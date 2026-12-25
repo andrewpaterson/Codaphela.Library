@@ -1,0 +1,126 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __PERSON_HOUSEHOLDS_H__
+#define __PERSON_HOUSEHOLDS_H__
+#include "BaseLib/ArrayTemplate.h"
+#include "StandardLib/Object.h"
+#include "StandardLib/ObjectReader.h"
+#include "StandardLib/ObjectWriter.h"
+#include "BehaviourPlace.h"
+
+
+//What a household has to have done, by one of them at a time.
+enum EPersonChore
+{
+	PCH_Food,
+	PCH_Rubbish,
+	PCH_Laundry,
+	PCH_Tidy,
+	PCH_Escort,
+	PCH_Fetch,
+
+	PCH_Num,
+};
+
+
+#define RENT_WEEKS_OWED		4		//How many weeks' rent they can owe before they have to go.
+#define RENT_WEEKS_SAVED	12		//How many of the next rung's they save before they move up to it.
+
+
+//Somewhere to live.  Its number is that of the area its offers are in.
+struct SDwelling
+{
+	uint16	uiHousehold;	//BEHAVIOUR_NONE if nobody lives there.
+	uint16	uiRent;			//A week.
+	uint8	uiBeds;
+	uint8	uiRung;			//Of the ladder: 0 is free.
+};
+
+DATA_OF_FIXED_WIDTH(SDwelling, 6);
+
+
+//Those who share a home, its rent and their money.  Their numbers follow one another.
+struct SHousehold
+{
+	int32	iMoney;					//Less than 0 for what they owe.
+	uint16	uiDwelling;
+	uint16	uiFirst;
+	uint8	uiPeople;
+	uint8	uiWeeksOwed;
+	uint8	uiMoves;				//How often they've moved home.
+	uint8	uiPad;
+	uint16	uiPad2;
+	uint16	auiClaimed[PCH_Num];	//Until when somebody has each of the chores in hand,
+	uint8	auiClaimer[PCH_Num];	//and which of them.
+	SPlace	sLitter;				//Where something was left lying,
+	uint32	uiLitter;				//how many times, 0 for nowhere.
+	uint32	uiLarder;				//Holders of items.
+	uint32	uiBin;
+};
+
+DATA_OF_FIXED_WIDTH(SHousehold, 48);
+
+
+enum ERentWeek
+{
+	RW_Paid,
+	RW_Owed,
+	RW_MustGo,
+	RW_CanMoveUp,
+};
+
+
+//The households, their accounts, and the homes there are.  Money comes from nowhere and what's spent is gone.
+//Design page: Docs/libraries/procedurallib/behaviour.md
+class CHouseholds : public CObject
+{
+CONSTRUCTABLE(CHouseholds);
+DESTRUCTABLE(CHouseholds);
+protected:
+	CArrayTemplate<SHousehold>	masHouseholds;
+	CArrayTemplate<SDwelling>	masDwellings;
+
+public:
+	void		Init(uint16 uiDwellings);
+	void		Class(void) override;
+	void		Free(void) override;
+
+	bool		Save(CObjectWriter* pcFile) override;
+	bool		Load(CObjectReader* pcFile) override;
+
+	uint16		Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
+	uint16		NumHouseholds(void);
+	uint16		NumDwellings(void);
+	SHousehold*	Get(uint16 uiHousehold);
+	SDwelling*	GetDwelling(uint16 uiDwelling);
+
+	void		Earn(uint16 uiHousehold, uint16 uiMoney);
+	bool		Spend(uint16 uiHousehold, uint16 uiMoney);
+	ERentWeek	PayRent(uint16 uiHousehold);
+
+	uint16		FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom);
+	uint16		FindOnLadder(uint16 uiHousehold, bool bUp);
+	void		Move(uint16 uiHousehold, uint16 uiDwelling);
+};
+
+
+#endif // __PERSON_HOUSEHOLDS_H__
+

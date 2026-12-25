@@ -91,10 +91,10 @@ public:
 
 	bool				IsNight(uint16 uiWho);
 	bool				IsAsleep(uint16 uiWho);
-	bool				IsHome(uint16 uiWho);
 	uint16				GetThem(uint16 uiWho);
 	uint8				GetUrgency(uint16 uiWho, uint8 uiNeed);
 
+	virtual bool		IsHome(uint16 uiWho);
 	virtual uint8		GetPlaceSafety(uint16 uiWho);
 	virtual SPlace		GetSafePlace(uint16 uiWho);
 	virtual void		LookAround(uint16 uiWho, CChooser* pcChooser);

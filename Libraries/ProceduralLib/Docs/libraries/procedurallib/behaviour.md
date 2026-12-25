@@ -1,7 +1,7 @@
 # Behaviour
 
 What people and animals do, and why. It's in layers, each of which uses only those before it: support for decisions,
-creatures, and people. The first two are here. Whatever is particular to a town, such as its shops, is that town's.
+creatures, and people. Whatever is particular to a town, such as its shops, is that town's.
 
 - It includes nothing from the mesh code, has no floating point, and keeps what's worked with often in 8 and 16 bits,
   so it's compiled for the W65C816 as well.
@@ -207,3 +207,32 @@ Each minute ([`CCreatureWorld::TakeTurn`]) someone's needs fall, they go on with
 they do whatever they want most ([`CCreatureWorld::FindWant`]). Someone who's busy looks for something better every 4
 minutes. A layer above adds what else they might want by its own `FindWant`, and says what's around them by
 [`CCreatureWorld::LookAround`].
+
+## People
+
+The third layer is what only people do. [`CPersonWorld`] is a world whose creatures are people as well: each has 20
+bytes more ([`SPerson`]), with four more scales, their habits, a household, a post, and the holders of what they own to
+wear and of what they've on.
+
+A household ([`SHousehold`]) shares a home, its rent and its money. [`CHouseholds`] keeps them all and every home there
+is ([`SDwelling`]). Money comes from nowhere and what's spent is gone, so nothing has to balance. Rent's due each week
+([`CHouseholds::PayRent`]). The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
+home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
+is free, so everyone always has a home. Those who are short borrow a week's rent from a friend first. It's a tie from
+then on, and the friend likes them a little less each week that it isn't given back.
+
+A post ([`SPost`]) is a place at work or at school, with its hours, its wage and how to dress for it. In its hours it's
+a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
+it is differs with how driven they are. They set off in time to be there, and nobody goes when they're ill. Somebody
+takes a young child to school and fetches them.
+
+A chore ([`EPersonChore`]) comes from what a home has run out of or has too much of: little in the larder is shopping, a
+full bin is a walk to the bins, clothes that are dirty are washing, and what somebody dropped is tidied up. One person
+at a time has a chore in hand.
+
+Before they do something they dress for it ([`EPersonDress`]), if they aren't, for the same reason and just as strongly.
+What there is to wear is the town's to say ([`CPersonWorld::DressFor`]).
+
+A town adds the rest: where things are ([`EPersonAt`], by `FindAt`), what an offer costs ([`CPersonWorld::GetPrice`]),
+which places look after whoever's in them without its being shown ([`CPersonWorld::IsServed`]), and what's done when a
+household moves ([`CPersonWorld::Settle`]).

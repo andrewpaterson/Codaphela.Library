@@ -1,0 +1,354 @@
+#include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
+#include "PersonTestWorld.h"
+
+
+#define TEST_STREET		TEST_DWELLINGS	//The area after the homes.
+#define TEST_MEAL_PRICE	9
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CPersonTestWorld> MakePersonTestWorld(uint32 uiSeed)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+
+	pWorld = OPMalloc<CPersonTestWorld>(uiSeed);
+	ORoot()->Add(pWorld);
+	return pWorld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::Init(uint32 uiSeed)
+{
+	static const uint8				auiAges[TEST_PEOPLE] = { CAG_Grown, CAG_Grown, CAG_Child, CAG_Baby, CAG_Grown, CAG_Grown };
+	static const STimetableEntry	sWork = { 8 * 60 + 30, 17 * 60, 0x1f, 0, 0, TIMETABLE_CERTAIN, 5 };
+	static const STimetableEntry	sSchool = { 9 * 60, 15 * 60, 0x1f, 0, 0, TIMETABLE_CERTAIN, 0 };
+	Ptr<CItemStore>					pItems;
+	Ptr<COfferTable>				pOffers;
+	SPlace							sPlace;
+	uint16							ui;
+	uint16							uiOther;
+	uint8							uiClothes;
+
+	pItems = OPMalloc<CItemStore>(TEST_PEOPLE, 3, 16);
+	pOffers = OPMalloc<COfferTable>(TEST_PEOPLE, TEST_DWELLINGS + 1);
+
+	PreInit();
+	CPersonWorld::Init(TEST_PEOPLE, uiSeed, TEST_DWELLINGS, pItems, pOffers);
+	muiDiary = 0;
+	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
+	{
+		mauiMinutes[ui] = 0;
+	}
+	AddDwelling(0, 3, 400, 4);
+	AddDwelling(1, 2, 200, 1);
+	AddDwelling(2, 1, 60, 1);
+	AddDwelling(3, 0, 0, 1);
+	AddDwelling(4, 1, 60, 1);
+	AddDwelling(5, 2, 200, 1);
+	AddOffer(PTA_EatFromMachine, TEST_STREET, 45, CN_Hunger, 110);
+	SetTime(0, 6 * 60);
+	for (ui = 0; ui < TEST_PEOPLE; ui++)
+	{
+		GetCreature(ui)->uiAge = auiAges[ui];
+		MakePersonality(ui, BEHAVIOUR_NONE);
+		MakeNature(ui);
+		sPlace.Init(0, 0);
+		GetPerson(ui)->uiWardrobe = mpItems->AddHolder(sPlace, 3, TEST_CLOTHES);
+		for (uiClothes = 0; uiClothes < TEST_CLOTHES; uiClothes++)
+		{
+			mpItems->AddHeld((uint8)(PIT_Own + uiClothes), 0, GetPerson(ui)->uiWardrobe);
+		}
+	}
+	AddHousehold(0, 0, 4, 900);
+	AddHousehold(1, 4, 1, 300);
+	AddHousehold(3, 5, 1, 50);
+	for (ui = 0; ui < 3; ui++)
+	{
+		Settle(ui);
+	}
+	for (ui = 0; ui < TEST_PEOPLE; ui++)
+	{
+		SetPlace(ui, GetCreature(ui)->sHome);
+	}
+	for (ui = 0; ui < 4; ui++)
+	{
+		for (uiOther = 0; uiOther < 4; uiOther++)
+		{
+			if (ui != uiOther)
+			{
+				mpTies->Add(ui, uiOther, (uint8)((ui + uiOther == 1) ? CTI_Partner : CTI_Family), 60, CTR_TimeTogether, 0);
+			}
+		}
+	}
+	sPlace.Init(TEST_WORK_ALONG, 0);
+	GivePost(0, AddPost(sPlace, &sWork, 160, PDR_Work, 0));
+	GivePost(5, AddPost(sPlace, &sWork, 90, PDR_Office, 0));
+	sPlace.Init(TEST_SCHOOL_ALONG, 0);
+	GivePost(2, AddPost(sPlace, &sSchool, 0, PDR_Office, 0));
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds)
+{
+	SDwelling*	psDwelling;
+	SPlace		sPlace;
+	uint16		uiAlong;
+	uint16		uiFirst;
+
+	uiAlong = (uint16)(uiDwelling * TEST_HOME_WIDTH);
+	psDwelling = mpHouseholds->GetDwelling(uiDwelling);
+	psDwelling->uiRung = uiRung;
+	psDwelling->uiRent = uiRent;
+	psDwelling->uiBeds = uiBeds;
+	sPlace.Init(uiAlong, 0);
+	mauiLarders[uiDwelling] = mpItems->AddHolder(sPlace, 1, LARDER_ROOM);
+	mauiBins[uiDwelling] = mpItems->AddHolder(sPlace, 2, BIN_FULL + 3);
+
+	uiFirst = (uint16)mpOffers->NumOffers();
+	AddOffer(PTA_EatAtHome, uiDwelling, uiAlong, CN_Hunger, 160);
+	mpOffers->Get(uiFirst)->uiHolder = mauiLarders[uiDwelling];
+	mpOffers->Get(uiFirst)->uiItemKind = PIT_Food;
+	AddOffer(PTA_Toilet, uiDwelling, uiAlong, CN_Toilet, 255);
+	AddOffer(PTA_Shower, uiDwelling, uiAlong, CN_Dirt, 255);
+	AddOffer(PTA_Television, uiDwelling, uiAlong, CN_Fun, 90);
+	AddOffer(PTA_PlayOnFloor, uiDwelling, uiAlong, CN_Fun, 70);
+	for (; uiBeds > 0; uiBeds--)
+	{
+		AddOffer(PTA_GoToBed, uiDwelling, uiAlong, CN_Tiredness, 240);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount)
+{
+	SOffer	sOffer;
+	SPlace	sPlace;
+
+	sPlace.Init(uiAlong, 0);
+	sOffer.Init(uiTask, uiArea, sPlace, uiNeed, uiAmount);
+	mpOffers->Add(&sOffer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::Class(void)
+{
+	CPersonWorld::Class();
+
+	U_UInt32Array(mauiLarders, TEST_DWELLINGS);
+	U_UInt32Array(mauiBins, TEST_DWELLINGS);
+	U_UInt16Array(mauiMinutes, TEST_PEOPLE * PTA_End);
+	U_UInt32(muiDiary);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::Free(void)
+{
+	CPersonWorld::Free();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonTestWorld::GetDistance(uint16 uiWho, SPlace sFrom, SPlace sTo)
+{
+	return (sFrom.uiLow > sTo.uiLow) ? (uint16)(sFrom.uiLow - sTo.uiLow) : (uint16)(sTo.uiLow - sFrom.uiLow);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SPlace CPersonTestWorld::GetPlaceOnWay(uint16 uiWho, SPlace sFrom, SPlace sTo, uint16 uiMinutes, uint16 uiAll)
+{
+	SPlace	sPlace;
+
+	uiMinutes = (uiMinutes > uiAll) ? uiAll : uiMinutes;
+	sPlace.Init((sFrom.uiLow > sTo.uiLow) ? (uint16)(sFrom.uiLow - uiMinutes) : (uint16)(sFrom.uiLow + uiMinutes), 0);
+	return sPlace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::IsHome(uint16 uiWho)
+{
+	return GetPlace(uiWho).Is(GetCreature(uiWho)->sHome);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::LookAround(uint16 uiWho, CChooser* pcChooser)
+{
+	CPersonWorld::LookAround(uiWho, pcChooser);
+	pcChooser->LookIn(TEST_STREET);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SStepAt* psAt)
+{
+	switch (uiAt)
+	{
+	case PAT_Shop:
+		psAt->sPlace.Init(TEST_SHOP_ALONG, 0);
+		return true;
+	case PAT_Larder:
+	case PAT_Wardrobe:
+	case PAT_Bin:
+	case PAT_Bins:
+	case PAT_Washer:
+	case PAT_Outside:
+		psAt->sPlace = GetCreature(uiWho)->sHome;
+		return true;
+	default:
+		return CPersonWorld::FindAt(uiWho, uiAt, psStep, psAt);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonTestWorld::GetPrice(uint32 uiOffer)
+{
+	return (uint16)((mpOffers->Get(uiOffer)->uiTask == PTA_EatFromMachine) ? TEST_MEAL_PRICE : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::IsServed(uint16 uiWho)
+{
+	return IsAtPost(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they go out in is one more thing to wash.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::DressFor(uint16 uiWho, uint8 uiDress)
+{
+	uint32	uiItem;
+
+	if (uiDress <= PDR_Office)
+	{
+		for (uiItem = mpItems->GetFirstHeld(GetPerson(uiWho)->uiWardrobe); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+		{
+			if ((mpItems->GetState(uiItem) & CLOTHES_DIRTY) == 0)
+			{
+				mpItems->SetState(uiItem, CLOTHES_DIRTY);
+				break;
+			}
+		}
+	}
+	return CPersonWorld::DressFor(uiWho, uiDress);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The larder and the bin are the home's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::Settle(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint8		ui;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	psHousehold->uiLarder = mauiLarders[psHousehold->uiDwelling];
+	psHousehold->uiBin = mauiBins[psHousehold->uiDwelling];
+	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	{
+		GetCreature((uint16)(psHousehold->uiFirst + ui))->sHome.Init((uint16)(psHousehold->uiDwelling * TEST_HOME_WIDTH), 0);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::Pass(uint16 uiMinutes)
+{
+	uint16	ui;
+	int		iTask;
+
+	for (; uiMinutes > 0; uiMinutes--)
+	{
+		NextMinute();
+		for (ui = 0; ui < TEST_PEOPLE; ui++)
+		{
+			TakeTurn(ui);
+			iTask = GetTaskOf(ui);
+			muiDiary = muiDiary * 1664525 + (uint32)(iTask + 1) * 7 + GetPlace(ui).uiLow;
+			if ((iTask >= 0) && (iTask < PTA_End))
+			{
+				mauiMinutes[ui * PTA_End + iTask]++;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -1 if they're free.
+//
+//////////////////////////////////////////////////////////////////////////
+int CPersonTestWorld::GetTaskOf(uint16 uiWho)
+{
+	return mpSteps->IsFree(uiWho) ? -1 : (int)mpSteps->Get(uiWho)->sWant.uiTask;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonTestWorld::GetMinutes(uint16 uiWho, uint16 uiTask)
+{
+	return mauiMinutes[uiWho * PTA_End + uiTask];
+}
+

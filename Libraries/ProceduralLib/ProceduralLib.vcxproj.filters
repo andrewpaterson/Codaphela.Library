@@ -88,6 +88,18 @@
     <Filter Include="Source\Behaviour\Creature\World">
       <UniqueIdentifier>{01e5870e-e0c2-4016-82a9-50168771d0ea}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Person">
+      <UniqueIdentifier>{e443d7c2-0078-4afb-9b69-aabd2e146f06}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Person\Tasks">
+      <UniqueIdentifier>{baba041f-988a-46ad-9b2d-cf67bdbbc843}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Person\Households">
+      <UniqueIdentifier>{eaea0130-c3d0-4111-941b-986d6ec7d20e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Person\World">
+      <UniqueIdentifier>{1136e0fa-1cbd-421a-98da-e8613acba4e0}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BehaviourChooser.cpp">
@@ -233,6 +245,15 @@
     </ClCompile>
     <ClCompile Include="MeshWood.cpp">
       <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonHouseholds.cpp">
+      <Filter>Source\Behaviour\Person\Households</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonTasks.cpp">
+      <Filter>Source\Behaviour\Person\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonWorld.cpp">
+      <Filter>Source\Behaviour\Person\World</Filter>
     </ClCompile>
     <ClCompile Include="MeshTree.cpp">
       <Filter>Source\Generator</Filter>
@@ -445,6 +466,15 @@
     </ClInclude>
     <ClInclude Include="MeshWood.h">
       <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonHouseholds.h">
+      <Filter>Source\Behaviour\Person\Households</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonTasks.h">
+      <Filter>Source\Behaviour\Person\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonWorld.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="MeshTree.h">
       <Filter>Source\Generator</Filter>

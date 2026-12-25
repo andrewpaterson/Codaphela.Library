@@ -1,0 +1,274 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/ErrorTypes.h"
+#include "StandardLib/ClassDefines.h"
+#include "PersonHouseholds.h"
+
+
+#define LADDER_RUNGS	8
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// All of them empty, free and for nobody until the town says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Init(uint16 uiDwellings)
+{
+	SDwelling*	psDwelling;
+	uint16		ui;
+
+	PreInit();
+	masHouseholds.Init();
+	masDwellings.Init();
+	masDwellings.GrowToAtLeastNumElements(uiDwellings);
+	for (ui = 0; ui < uiDwellings; ui++)
+	{
+		psDwelling = masDwellings.Get(ui);
+		psDwelling->uiHousehold = BEHAVIOUR_NONE;
+		psDwelling->uiRent = 0;
+		psDwelling->uiBeds = 0;
+		psDwelling->uiRung = 0;
+	}
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Class(void)
+{
+	U_Unknown(CArrayTemplate<SHousehold>, masHouseholds);
+	U_Unknown(CArrayTemplate<SDwelling>, masDwellings);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Free(void)
+{
+	masDwellings.Kill();
+	masHouseholds.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseholds::Save(CObjectWriter* pcFile)
+{
+	ReturnOnFalse(masHouseholds.Write(pcFile));
+	return masDwellings.Write(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseholds::Load(CObjectReader* pcFile)
+{
+	ReturnOnFalse(masHouseholds.Read(pcFile));
+	return masDwellings.Read(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::NumHouseholds(void) { return (uint16)masHouseholds.NumElements(); }
+uint16 CHouseholds::NumDwellings(void) { return (uint16)masDwellings.NumElements(); }
+SHousehold* CHouseholds::Get(uint16 uiHousehold) { return masHouseholds.Get(uiHousehold); }
+SDwelling* CHouseholds::GetDwelling(uint16 uiDwelling) { return masDwellings.Get(uiDwelling); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// People uiFirst and on live in a home that nobody does yet.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney)
+{
+	SHousehold*	psHousehold;
+	uint8		ui;
+
+	psHousehold = masHouseholds.Add();
+	psHousehold->iMoney = iMoney;
+	psHousehold->uiDwelling = uiDwelling;
+	psHousehold->uiFirst = uiFirst;
+	psHousehold->uiPeople = uiPeople;
+	psHousehold->uiWeeksOwed = 0;
+	psHousehold->uiMoves = 0;
+	psHousehold->uiPad = 0;
+	psHousehold->uiPad2 = 0;
+	for (ui = 0; ui < PCH_Num; ui++)
+	{
+		psHousehold->auiClaimed[ui] = 0;
+		psHousehold->auiClaimer[ui] = 0;
+	}
+	psHousehold->sLitter.Init(0, 0);
+	psHousehold->uiLitter = 0;
+	psHousehold->uiLarder = ITEM_NONE;
+	psHousehold->uiBin = ITEM_NONE;
+	GetDwelling(uiDwelling)->uiHousehold = (uint16)(NumHouseholds() - 1);
+	return (uint16)(NumHouseholds() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Earn(uint16 uiHousehold, uint16 uiMoney)
+{
+	Get(uiHousehold)->iMoney += uiMoney;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False if they haven't got it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseholds::Spend(uint16 uiHousehold, uint16 uiMoney)
+{
+	if (Get(uiHousehold)->iMoney < (int32)uiMoney)
+	{
+		return false;
+	}
+	Get(uiHousehold)->iMoney -= uiMoney;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A week's, and what's owed from before if there's enough for it.
+//
+//////////////////////////////////////////////////////////////////////////
+ERentWeek CHouseholds::PayRent(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	SDwelling*	psDwelling;
+	uint16		uiUp;
+
+	psHousehold = Get(uiHousehold);
+	psDwelling = GetDwelling(psHousehold->uiDwelling);
+	psHousehold->uiWeeksOwed++;
+	while ((psHousehold->uiWeeksOwed > 0) && Spend(uiHousehold, psDwelling->uiRent))
+	{
+		psHousehold->uiWeeksOwed--;
+	}
+	if (psHousehold->uiWeeksOwed >= RENT_WEEKS_OWED)
+	{
+		return RW_MustGo;
+	}
+	if (psHousehold->uiWeeksOwed > 0)
+	{
+		return RW_Owed;
+	}
+	uiUp = FindOnLadder(uiHousehold, true);
+	if ((uiUp != BEHAVIOUR_NONE) && (psHousehold->iMoney >= (int32)GetDwelling(uiUp)->uiRent * RENT_WEEKS_SAVED))
+	{
+		return RW_CanMoveUp;
+	}
+	return RW_Paid;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An empty home of a rung with beds for so many, the first there is from uiFrom
+// on.  BEHAVIOUR_NONE if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom)
+{
+	SDwelling*	psDwelling;
+	uint16		uiDwelling;
+	uint16		ui;
+
+	uiDwelling = uiFrom;
+	for (ui = 0; ui < NumDwellings(); ui++)
+	{
+		uiDwelling = (uiDwelling >= NumDwellings()) ? (uint16)0 : uiDwelling;
+		psDwelling = GetDwelling(uiDwelling);
+		if ((psDwelling->uiHousehold == BEHAVIOUR_NONE) && (psDwelling->uiRung == uiRung) && (psDwelling->uiBeds >= uiPeople))
+		{
+			return uiDwelling;
+		}
+		uiDwelling++;
+	}
+	return BEHAVIOUR_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The empty home on the nearest rung over theirs, or under it, that there's
+// one on.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::FindOnLadder(uint16 uiHousehold, bool bUp)
+{
+	SHousehold*	psHousehold;
+	uint16		uiFound;
+	uint8		uiRung;
+
+	psHousehold = Get(uiHousehold);
+	uiRung = GetDwelling(psHousehold->uiDwelling)->uiRung;
+	while (bUp ? (uiRung < LADDER_RUNGS) : (uiRung > 0))
+	{
+		uiRung = bUp ? (uint8)(uiRung + 1) : (uint8)(uiRung - 1);
+		uiFound = FindDwelling(uiRung, psHousehold->uiPeople, psHousehold->uiDwelling);
+		if (uiFound != BEHAVIOUR_NONE)
+		{
+			return uiFound;
+		}
+	}
+	return BEHAVIOUR_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they owed stays behind.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Move(uint16 uiHousehold, uint16 uiDwelling)
+{
+	SHousehold*	psHousehold;
+
+	psHousehold = Get(uiHousehold);
+	GetDwelling(psHousehold->uiDwelling)->uiHousehold = BEHAVIOUR_NONE;
+	psHousehold->uiDwelling = uiDwelling;
+	psHousehold->uiWeeksOwed = 0;
+	psHousehold->uiMoves = (uint8)(psHousehold->uiMoves + 1);
+	psHousehold->uiLitter = 0;
+	GetDwelling(uiDwelling)->uiHousehold = uiHousehold;
+}
+

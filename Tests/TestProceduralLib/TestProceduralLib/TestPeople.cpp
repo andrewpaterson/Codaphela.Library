@@ -1,0 +1,343 @@
+#include "StandardLib/Objects.h"
+#include "TestLib/Assert.h"
+#include "BehaviourFile.h"
+#include "PersonTestWorld.h"
+
+
+#define TEST_WEEKS_DAYS		35
+#define TEST_AGAIN_DAYS		3
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonTasks(void)
+{
+	uint16	ui;
+
+	for (ui = 0; ui < PTA_Num; ui++)
+	{
+		AssertTrue(IsTaskSound(&gasPersonTasks[ui]));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rent, what's owed, and which way they go on the ladder.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonHouseholds(void)
+{
+	Ptr<CHouseholds>	pHouseholds;
+	uint16				ui;
+
+	pHouseholds = OPMalloc<CHouseholds>((uint16)6);
+	ORoot()->Add(pHouseholds);
+	for (ui = 0; ui < 6; ui++)
+	{
+		pHouseholds->GetDwelling(ui)->uiRung = (uint8)(ui / 2);
+		pHouseholds->GetDwelling(ui)->uiRent = (uint16)(ui / 2 * 100);
+		pHouseholds->GetDwelling(ui)->uiBeds = (uint8)(1 + ui % 2 * 2);
+	}
+	AssertInt(0, pHouseholds->Add(2, 0, 1, 250));
+	AssertInt(0, pHouseholds->GetDwelling(2)->uiHousehold);
+
+	//Two weeks are paid, and four owed is the end of it.
+	AssertInt(RW_Paid, pHouseholds->PayRent(0));
+	AssertInt(RW_Paid, pHouseholds->PayRent(0));
+	AssertInt(50, pHouseholds->Get(0)->iMoney);
+	AssertInt(RW_Owed, pHouseholds->PayRent(0));
+	AssertInt(RW_Owed, pHouseholds->PayRent(0));
+	pHouseholds->Earn(0, 100);
+	AssertInt(RW_Owed, pHouseholds->PayRent(0));
+	AssertInt(50, pHouseholds->Get(0)->iMoney);
+	AssertInt(2, pHouseholds->Get(0)->uiWeeksOwed);
+	AssertInt(RW_Owed, pHouseholds->PayRent(0));
+	AssertInt(RW_MustGo, pHouseholds->PayRent(0));
+	AssertInt(0, pHouseholds->FindOnLadder(0, false));
+	pHouseholds->Move(0, 0);
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->GetDwelling(2)->uiHousehold);
+	AssertInt(0, pHouseholds->GetDwelling(0)->uiHousehold);
+	AssertInt(0, pHouseholds->Get(0)->uiWeeksOwed);
+
+	//The free one can always be paid, and they go up once they've saved for it.
+	AssertInt(RW_Paid, pHouseholds->PayRent(0));
+	pHouseholds->Earn(0, 100 * RENT_WEEKS_SAVED);
+	AssertInt(RW_CanMoveUp, pHouseholds->PayRent(0));
+	AssertInt(2, pHouseholds->FindOnLadder(0, true));
+	AssertFalse(pHouseholds->Spend(0, 0xffff));
+
+	//There have to be beds enough, and nobody there.
+	AssertInt(1, pHouseholds->Add(3, 1, 3, 0));
+	AssertInt(1, pHouseholds->FindOnLadder(1, false));
+	AssertInt(5, pHouseholds->FindOnLadder(1, true));
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->FindDwelling(1, 2, 0));
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->FindDwelling(2, 4, 0));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Five weeks of the street: they work, go to school and are fetched, shop, wash
+// and tidy up, and move up and down.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonWeeks(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psHousehold;
+	uint32					uiDiary;
+	uint16					uiDay;
+	uint16					ui;
+	uint16					uiSlept;
+
+	uiDiary = 0;
+	pWorld = MakePersonTestWorld(3);
+	for (uiDay = 0; uiDay < TEST_WEEKS_DAYS; uiDay++)
+	{
+		pWorld->Pass(MINUTES_IN_DAY);
+		for (ui = 0; ui < TEST_PEOPLE; ui++)
+		{
+			AssertTrue(pWorld->GetCreature(ui)->auiLevels[CN_Hunger] > 20);
+		}
+		AssertTrue(pWorld->GetPlace(2).uiLow != TEST_SCHOOL_ALONG);
+		AssertInt(0, pWorld->GetPlace(3).uiLow);
+		uiDiary = (uiDay == TEST_AGAIN_DAYS - 1) ? pWorld->muiDiary : uiDiary;
+	}
+	for (ui = 0; ui < TEST_PEOPLE; ui++)
+	{
+		uiSlept = (uint16)(pWorld->GetMinutes(ui, PTA_GoToBed) / TEST_WEEKS_DAYS);
+		if (ui == 3)
+		{
+			AssertInt(0, uiSlept);
+			continue;
+		}
+		AssertTrue((uiSlept > 5 * 60) && (uiSlept < 12 * 60));
+		AssertTrue(pWorld->GetMinutes(ui, PTA_EatAtHome) / TEST_WEEKS_DAYS >= 20);
+		AssertTrue(pWorld->GetMinutes(ui, PTA_Shower) > 0);
+		AssertTrue(pWorld->GetMinutes(ui, PTA_Toilet) > 0);
+	}
+
+	//25 days of 8.5 hours, less any that they were ill.
+	AssertTrue((pWorld->GetMinutes(0, PTA_Work) > 9000) && (pWorld->GetMinutes(0, PTA_Work) < 16500));
+	AssertTrue((pWorld->GetMinutes(2, PTA_Study) > 6000) && (pWorld->GetMinutes(2, PTA_Study) < 13000));
+	AssertInt(0, pWorld->GetMinutes(1, PTA_Work) + pWorld->GetMinutes(2, PTA_Work) + pWorld->GetMinutes(4, PTA_Work));
+	AssertTrue(pWorld->GetMinutes(0, PTA_Escort) + pWorld->GetMinutes(1, PTA_Escort) > 0);
+	AssertTrue(pWorld->GetMinutes(0, PTA_Fetch) + pWorld->GetMinutes(1, PTA_Fetch) > 0);
+	AssertTrue(pWorld->GetMinutes(0, PTA_Shop) + pWorld->GetMinutes(1, PTA_Shop) > 0);
+	AssertTrue(pWorld->GetMinutes(0, PTA_Rubbish) + pWorld->GetMinutes(1, PTA_Rubbish) > 0);
+	AssertTrue(pWorld->GetMinutes(0, PTA_Laundry) > 0);
+	AssertInt(0, pWorld->GetMinutes(2, PTA_Shop) + pWorld->GetMinutes(2, PTA_Rubbish) + pWorld->GetMinutes(2, PTA_Escort));
+
+	//The family stays where it is, 4 couldn't pay and 5 saved.
+	psHousehold = pWorld->GetHouseholdOf(0);
+	AssertInt(0, psHousehold->uiDwelling);
+	AssertInt(0, psHousehold->uiWeeksOwed);
+	psHousehold = pWorld->GetHouseholdOf(4);
+	AssertInt(1, psHousehold->uiMoves);
+	AssertInt(1, pWorld->GetHouseholds()->GetDwelling(psHousehold->uiDwelling)->uiRung);
+	psHousehold = pWorld->GetHouseholdOf(5);
+	AssertTrue(psHousehold->uiMoves >= 1);
+	AssertTrue(pWorld->GetHouseholds()->GetDwelling(psHousehold->uiDwelling)->uiRung >= 1);
+	AssertInt(psHousehold->uiDwelling, pWorld->GetCreature(5)->uiHome);
+	ORoot()->RemoveAll();
+
+	pWorld = MakePersonTestWorld(3);
+	for (uiDay = 0; uiDay < TEST_AGAIN_DAYS; uiDay++)
+	{
+		pWorld->Pass(MINUTES_IN_DAY);
+	}
+	AssertTrue(uiDiary == pWorld->muiDiary);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They dress for where they're going, and a post has its own hours.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonDress(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SWant					sWant;
+	uint16					ui;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->GetPerson(0)->uiDress = PDR_Home;
+	pWorld->GetPerson(0)->uiScales = 0;
+	pWorld->GetCreature(0)->uiUnwell = 0;
+	pWorld->SetTime(1, 7 * 60 + 50);
+	AssertTrue(pWorld->IsDue(0, 60));
+	AssertFalse(pWorld->IsDue(0, 0));
+	sWant.Init();
+	pWorld->FindWant(0, &sWant);
+	AssertInt(PTA_DressForPost, sWant.uiTask);
+	AssertInt(BL_Duty, sWant.sReason.uiLevel);
+	AssertInt(PDU_Work, sWant.sReason.uiWhat);
+	AssertTrue(pWorld->DressFor(0, PDR_Work));
+	AssertInt(1, pWorld->CountDirty(0));
+	sWant.Init();
+	pWorld->FindWant(0, &sWant);
+	AssertInt(PTA_Work, sWant.uiTask);
+
+	//Not when they're ill, and not at the weekend.
+	pWorld->GetCreature(0)->uiUnwell = 1;
+	sWant.Init();
+	pWorld->FindWant(0, &sWant);
+	AssertTrue((sWant.uiTask != PTA_Work) && (sWant.uiTask != PTA_DressForPost));
+	pWorld->GetCreature(0)->uiUnwell = 0;
+	pWorld->SetTime(5, 9 * 60);
+	AssertFalse(pWorld->IsDue(0, 0));
+
+	//An offer can be for one of a household only.
+	pWorld->GetOffers()->Get(0)->uiRole = 2;
+	AssertTrue(pWorld->MayTake(1, 0));
+	AssertFalse(pWorld->MayTake(0, 0));
+	pWorld->GetOffers()->Get(0)->uiRole = 0;
+	AssertTrue(pWorld->MayTake(0, 0));
+
+	//A post is one person's at a time.
+	ui = pWorld->GetPerson(5)->uiPost;
+	pWorld->GivePost(5, BEHAVIOUR_NONE);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPost(ui)->uiWho);
+	pWorld->GivePost(4, ui);
+	AssertInt(4, pWorld->GetPost(ui)->uiWho);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(5)->uiPost);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a meal costs counts for more with the poor and the thrifty.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonMoney(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint32					uiMachine;
+	int						iLiking;
+
+	pWorld = MakePersonTestWorld(3);
+	uiMachine = pWorld->GetOffers()->GetFirst(TEST_DWELLINGS);
+	pWorld->GetPerson(4)->uiScales = 0;
+	iLiking = pWorld->GetLiking(4, uiMachine);
+	AssertTrue(iLiking < 0);
+	pWorld->GetPerson(4)->uiScales = SetScaleSide(0, PSC_Thrifty, SS_First);
+	AssertTrue(pWorld->GetLiking(4, uiMachine) < iLiking);
+	pWorld->GetPerson(4)->uiScales = SetScaleSide(0, PSC_Thrifty, SS_Second);
+	AssertTrue(pWorld->GetLiking(4, uiMachine) > iLiking);
+	pWorld->GetHouseholdOf(4)->iMoney = 3;
+	AssertTrue(pWorld->GetLiking(4, uiMachine) < -500);
+
+	//A friend lends the rent, and likes them less each week that it isn't given back.
+	pWorld->GetTies()->Add(4, 0, PTI_Friend, 40, CTR_TimeTogether, 0);
+	pWorld->GetTies()->Add(0, 4, PTI_Friend, 40, CTR_TimeTogether, 0);
+	pWorld->GetHouseholdOf(0)->iMoney = 2000;
+	pWorld->GetHouseholdOf(4)->uiWeeksOwed = 1;
+	pWorld->SetTime(6, MINUTES_IN_DAY - 1);
+	pWorld->NextMinute();
+	AssertInt(1600, pWorld->GetHouseholdOf(0)->iMoney);
+	pWorld->NextMinute();
+	AssertInt(1400, pWorld->GetHouseholdOf(0)->iMoney);
+	AssertInt(3, pWorld->GetHouseholdOf(4)->iMoney);
+	AssertInt(1, pWorld->GetHouseholdOf(4)->uiWeeksOwed);
+	AssertInt(PTI_Owes, pWorld->GetTies()->Find(4, 0)->uiKind);
+	AssertInt(PTI_IsOwed, pWorld->GetTies()->Find(0, 4)->uiKind);
+	pWorld->SetTime(14, 0);
+	pWorld->NextMinute();
+	AssertInt(32, pWorld->GetTies()->GetFeeling(0, 4));
+	pWorld->GetHouseholdOf(4)->iMoney = 1000;
+	pWorld->SetTime(21, 0);
+	pWorld->NextMinute();
+	AssertInt(PTI_Friend, pWorld->GetTies()->Find(4, 0)->uiKind);
+	AssertInt(PTI_Friend, pWorld->GetTies()->Find(0, 4)->uiKind);
+	AssertInt(42, pWorld->GetTies()->GetFeeling(0, 4));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where they all are, how they all feel and what they've got.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint16 SumUpPeople(CPersonTestWorld* pcWorld)
+{
+	uint16	uiSum;
+	uint16	ui;
+	uint8	uiNeed;
+
+	uiSum = (uint16)pcWorld->GetItems()->NumItems();
+	for (ui = 0; ui < TEST_PEOPLE; ui++)
+	{
+		uiSum = (uint16)(uiSum * 7 + pcWorld->GetPlace(ui).uiLow + (uint16)pcWorld->GetHouseholdOf(ui)->iMoney + pcWorld->GetPerson(ui)->uiDress);
+		for (uiNeed = 0; uiNeed < CN_Num; uiNeed++)
+		{
+			uiSum = (uint16)(uiSum * 7 + pcWorld->GetCreature(ui)->auiLevels[uiNeed]);
+		}
+	}
+	return uiSum;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It goes on from where it was saved as it would have.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPeopleSaved(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					uiBefore;
+
+	pWorld = OPNMalloc<CPersonTestWorld>(BEHAVIOUR_FILE_NAME, (uint32)3);
+	ORoot()->Add(pWorld);
+	pWorld->Pass(900);
+	WriteBehaviourFile(pWorld);
+	pWorld->Pass(1500);
+	uiBefore = SumUpPeople(&pWorld);
+	pWorld = NULL;
+	RestartObjects();
+
+	gcObjects.AddConstructor<CPersonTestWorld>();
+	gcObjects.AddConstructor<CHouseholds>();
+	gcObjects.AddConstructor<CItemStore>();
+	gcObjects.AddConstructor<COfferTable>();
+	gcObjects.AddConstructor<CTieTable>();
+	gcObjects.AddConstructor<CStepQueue>();
+	pWorld = ReadBehaviourFile();
+	AssertInt(3, pWorld->GetHouseholds()->NumHouseholds());
+	pWorld->Pass(1500);
+	AssertInt(uiBefore, SumUpPeople(&pWorld));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPeople(void)
+{
+	BeginTests();
+	DataIOInit();
+	ObjectsInit();
+
+	TestPersonTasks();
+	TestPersonHouseholds();
+	TestPersonDress();
+	TestPersonMoney();
+	TestPersonWeeks();
+	TestPeopleSaved();
+
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill();
+	DataIOKill();
+	TestStatistics();
+}
+

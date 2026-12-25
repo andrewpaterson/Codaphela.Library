@@ -75,6 +75,7 @@
     <ClCompile Include="CreatureTestWorld.cpp" />
     <ClCompile Include="TestProceduralLib.cpp" />
     <ClCompile Include="MeshMeasures.cpp" />
+    <ClCompile Include="PersonTestWorld.cpp" />
     <ClCompile Include="TestMeshMeasures.cpp" />
     <ClCompile Include="TestIsosurfaceGrid.cpp" />
     <ClCompile Include="TestMarchingCubes.cpp" />
@@ -91,6 +92,7 @@
     <ClCompile Include="TestGrowth.cpp" />
     <ClCompile Include="TestShapeStems.cpp" />
     <ClCompile Include="TestMeshTree.cpp" />
+    <ClCompile Include="TestPeople.cpp" />
     <ClCompile Include="TestSurroundings.cpp" />
     <ClCompile Include="TestTreeSpecies.cpp" />
     <ClCompile Include="TestMeshPlant.cpp" />
@@ -122,6 +124,7 @@
     <ClInclude Include="BehaviourTestWorld.h" />
     <ClInclude Include="CreatureTestWorld.h" />
     <ClInclude Include="MeshMeasures.h" />
+    <ClInclude Include="PersonTestWorld.h" />
     <ClInclude Include="TestGyroid.h" />
     <ClInclude Include="IsosurfaceMeshes.h" />
     <ClInclude Include="ShapeSceneHelper.h" />

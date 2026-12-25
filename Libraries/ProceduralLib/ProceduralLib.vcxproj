@@ -67,6 +67,9 @@
     <ClCompile Include="MeshScatter.cpp" />
     <ClCompile Include="MeshTile.cpp" />
     <ClCompile Include="MeshWood.cpp" />
+    <ClCompile Include="PersonHouseholds.cpp" />
+    <ClCompile Include="PersonTasks.cpp" />
+    <ClCompile Include="PersonWorld.cpp" />
     <ClCompile Include="MeshTree.cpp" />
     <ClCompile Include="MeshPlant.cpp" />
     <ClCompile Include="SolidColour.cpp" />
@@ -139,6 +142,9 @@
     <ClInclude Include="MeshScatter.h" />
     <ClInclude Include="MeshTile.h" />
     <ClInclude Include="MeshWood.h" />
+    <ClInclude Include="PersonHouseholds.h" />
+    <ClInclude Include="PersonTasks.h" />
+    <ClInclude Include="PersonWorld.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />
     <ClInclude Include="SolidColour.h" />
