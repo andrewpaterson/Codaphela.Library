@@ -147,10 +147,14 @@ version in place of.
 Adds to paoi every index that has a record version.  [`CCodabase::SnapshotIndices`] uses it to find the records
 removed since a snapshot, which the store no longer lists.
 
+- Returns: false if there was no memory for some of them.
+
 ### [`CCodabaseVersions::GetNames`]
 
 Adds to paszNames every name that has a version.  [`CCodabase::SnapshotNames`] uses it to find the names removed
 since a snapshot.
+
+- Returns: false if there was no memory for some of them.
 
 ### [`CCodabaseVersions::NumVersions`]
 

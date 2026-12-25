@@ -48,8 +48,8 @@ typedef CArrayLargeTemplatePrimitive<OIndex>	CArrayOIndex;
 
 bool	IsValidIndex(OIndex oi);
 char*	IndexToString(OIndex oi);
-void	AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi);
-void	AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames);
+bool	AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi);
+bool	AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames);
 bool	AppendName(CChars* pszDest, const char* szName, size uiLength);
 
 

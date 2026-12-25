@@ -53,8 +53,8 @@ public:
 
 	void			RemoveUpTo(int64 iOldestSnapshot);
 
-	void			GetIndices(CArrayOIndex* paoi);
-	void			GetNames(CArrayChars* paszNames);
+	bool			GetIndices(CArrayOIndex* paoi);
+	bool			GetNames(CArrayChars* paszNames);
 	lsize			NumVersions(void);
 };
 

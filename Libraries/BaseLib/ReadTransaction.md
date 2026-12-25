@@ -35,6 +35,17 @@ Whether the transaction has begun and neither been killed nor lost its Codabase 
 
 The lists of indices and names its iterations step through.
 
+### [`CReadTransaction::mbIndicesFailed`]
+
+Whether the index iteration hasn't given every record: its list isn't whole, a record in it couldn't be read, or the
+transaction had ended when it was started.  StartIndexIteration sets it afresh, IndexIterate sets it at a record it
+passes over, and HasIterationFailed returns it.
+
+### [`CReadTransaction::mbNamesFailed`]
+
+Whether the name iteration hasn't given every name, as mbIndicesFailed says for the index iteration.  StartNameIteration
+sets it afresh, NameIterate sets it at a name it passes over, and HasIterationFailed returns it.
+
 ### [`CReadTransaction::Init`]
 
 Initialises the transaction for pcCodabase at snapshot iSnapshot, active, with empty iteration lists.
@@ -102,11 +113,13 @@ iteration in progress.
 
 ### [`CReadTransaction::IndexIterate`]
 
-Gives the next record of the list: its index, its length in piDataSize, and at most iMaxDataSize of its bytes in
-pvData, none if that is 0, read as the sized Get reads them.  It passes over an index whose record it can't read.
+Gives the next record of the list: its index, its length in piDataSize, and at most iMaxDataSize of its bytes in pvData,
+none if that is 0, read as the sized Get reads them.  It passes over an index whose record it can't read, and notes that
+it has (mbIndicesFailed).
 
 - `psIterator`: not used.
-- Returns: the next index, or [`INVALID_O_INDEX`] when the list is used up.
+- Returns: the next index, or [`INVALID_O_INDEX`] when the list is used up: ask HasIterationFailed whether it had them
+  all.
 
 ### [`CReadTransaction::StartNameIteration`]
 
@@ -120,9 +133,14 @@ returns.  Starting again forgets a name iteration in progress.
 
 Gives the next name of the list and the index it had at the snapshot.  It copies the name to szKey, which
 has room for [`MAX_KEY_SIZE`] chars and a zero, and sets poi.  At the end it sets poi to [`INVALID_O_INDEX`], since some
-callers test only that.
+callers test only that.  A name whose index can't be read is passed over, and it notes that (mbNamesFailed).
 
 - `psIterator`: not used.
 - `szKey`: where the name is copied.  It may be NULL.
 - `poi`: where the index is put.  It may be NULL.
-- Returns: false when the list is used up.
+- Returns: false when the list is used up: ask HasIterationFailed whether it had them all.
+
+### [`CReadTransaction::HasIterationFailed`]
+
+Whether the last index iteration or the last name iteration to be started didn't give everything there was at the
+snapshot: something couldn't be read, there was no memory for the list, or the transaction had ended.

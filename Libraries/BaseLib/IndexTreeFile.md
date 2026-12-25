@@ -62,6 +62,11 @@ Frees the key.  It is for a walk stopped before its end, and may be called more 
 Whether the iterator holds a key's array: true from Init, or the start of a walk, until the walk ends or Kill.
 [`CIndexTreeFile::Iterate`] returns false at once for one that doesn't.
 
+### [`SIndexTreeFileIterator::HasGivenAll`]
+
+Whether the walk came to its end and passed no node over, so it gave every key that was in the tree.  The end is known
+by the key's array, which only the end of a walk or Kill frees: ask it before Kill.
+
 ## [`CIndexTreeFile`]
 
 An index tree on disk: nodes read as needed, written through durable files.  It is the trie [`CIndexTree`]

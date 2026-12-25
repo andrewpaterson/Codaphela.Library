@@ -35,6 +35,7 @@ struct SIndexTreeFileIterator
 	void	Init(void);
 	void	Kill(void);
 	bool	IsLive(void) const;
+	bool	HasGivenAll(void) const;
 };
 
 

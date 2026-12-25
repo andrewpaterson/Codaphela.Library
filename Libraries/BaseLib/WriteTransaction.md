@@ -133,9 +133,10 @@ records while it is set; StartIndexIteration clears it.
 
 ### [`CWriteTransaction::mbStoreUnread`]
 
-Whether the store couldn't read all its indices or names when an iteration asked for them
-([`CCodabase::StoredIndices`], [`CCodabase::StoredNames`]).  The iteration gives those it could read.  It is never
-cleared: what couldn't be read is missing from the transaction's later iterations too.
+Whether an iteration's list hasn't all the indices or names, because the store couldn't read them
+([`CCodabase::StoredIndices`], [`CCodabase::StoredNames`]) or there was no memory for the list.  The iteration gives
+those in the list.  It is never cleared: what couldn't be read is missing from the transaction's later iterations too,
+and one that only wanted memory isn't told apart from it.
 
 ### [`CWriteTransaction::Init`]
 
@@ -363,9 +364,9 @@ iteration, because going on would leave a record out and say nothing.  It stops 
 
 ### [`CWriteTransaction::HasIterationFailed`]
 
-Whether the index iteration ended at a record it couldn't lock or read, the store couldn't list all its indices or
-names, or the transaction died or a commit of it failed.  An iteration that returned [`INVALID_O_INDEX`] with this
-false has given every record.
+Whether the index iteration ended at a record it couldn't lock or read, its list hasn't all the indices or names
+(mbStoreUnread), or the transaction died or a commit of it failed.  An iteration that returned [`INVALID_O_INDEX`] with
+this false has given every record.
 
 ### [`CWriteTransaction::StartNameIteration`]
 

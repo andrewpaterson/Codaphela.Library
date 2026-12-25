@@ -15,6 +15,8 @@ void CReadTransaction::Init(CCodabase* pcCodabase, int64 iSnapshot)
 	miSnapshot = iSnapshot;
 	mbActive = true;
 	mcIteration.Init();
+	mbIndicesFailed = false;
+	mbNamesFailed = false;
 }
 
 
@@ -222,11 +224,12 @@ OIndex CReadTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator,
 {
 	//The transaction iterates its own snapshot; the iterator is only made safe to Kill.
 	psIterator->Init();
-	if (!CheckActive())
+	mbIndicesFailed = !CheckActive();
+	if (mbIndicesFailed)
 	{
 		return INVALID_O_INDEX;
 	}
-	mpcCodabase->SnapshotIndices(miSnapshot, mcIteration.StartIndices());
+	mbIndicesFailed = !mpcCodabase->SnapshotIndices(miSnapshot, mcIteration.StartIndices());
 	mcIteration.SortIndices();
 	return IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
 }
@@ -253,6 +256,8 @@ OIndex CReadTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void* 
 			SafeAssign(piDataSize, uiDataSize);
 			return oi;
 		}
+		//Every index in the list had a record at the snapshot.
+		mbIndicesFailed = true;
 	}
 	return INVALID_O_INDEX;
 }
@@ -266,12 +271,13 @@ bool CReadTransaction::StartNameIteration(SIndexTreeFileIterator* psIterator, ch
 {
 	//The transaction iterates its own snapshot; the iterator is only made safe to Kill.
 	psIterator->Init();
-	if (!CheckActive())
+	mbNamesFailed = !CheckActive();
+	if (mbNamesFailed)
 	{
 		SafeAssign(poi, INVALID_O_INDEX);
 		return false;
 	}
-	mpcCodabase->SnapshotNames(miSnapshot, mcIteration.StartNames());
+	mbNamesFailed = !mpcCodabase->SnapshotNames(miSnapshot, mcIteration.StartNames());
 	mcIteration.SortNames();
 	return NameIterate(psIterator, szKey, poi);
 }
@@ -304,10 +310,22 @@ bool CReadTransaction::NameIterate(SIndexTreeFileIterator* psIterator, char* szK
 			SafeAssign(poi, oi);
 			return true;
 		}
+		//Every name in the list named a record at the snapshot.
+		mbNamesFailed = true;
 	}
 
 	//As the store does: the index is set to INVALID_O_INDEX at the end, and some callers only test that.
 	SafeAssign(poi, INVALID_O_INDEX);
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CReadTransaction::HasIterationFailed(void)
+{
+	return mbIndicesFailed || mbNamesFailed;
 }
 

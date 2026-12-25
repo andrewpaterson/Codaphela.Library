@@ -961,11 +961,11 @@ OIndex CWriteTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator
 	}
 	//The stored indices and the ones this transaction changed.  Removed ones are skipped when iterating.
 	paoi = mcIteration.StartIndices();
-	mpcSet->GetChangedIndices(paoi);
+	mbStoreUnread |= !mpcSet->GetChangedIndices(paoi);
 	pcSealed = GetSealed();
 	if (pcSealed != NULL)
 	{
-		pcSealed->GetChangedIndices(paoi);
+		mbStoreUnread |= !pcSealed->GetChangedIndices(paoi);
 	}
 	mbStoreUnread |= !mpcCodabase->StoredIndices(paoi);
 	mcIteration.SortIndices();
@@ -1030,11 +1030,11 @@ bool CWriteTransaction::StartNameIteration(SIndexTreeFileIterator* psIterator, c
 	}
 	//The stored names and the ones this transaction added or removed.  Removed ones are skipped when iterating.
 	paszNames = mcIteration.StartNames();
-	mpcSet->GetChangedNames(paszNames);
+	mbStoreUnread |= !mpcSet->GetChangedNames(paszNames);
 	pcSealed = GetSealed();
 	if (pcSealed != NULL)
 	{
-		pcSealed->GetChangedNames(paszNames);
+		mbStoreUnread |= !pcSealed->GetChangedNames(paszNames);
 	}
 	mbStoreUnread |= !mpcCodabase->StoredNames(paszNames);
 	mcIteration.SortNames();

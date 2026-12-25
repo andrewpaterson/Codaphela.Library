@@ -15,6 +15,8 @@ protected:
 	int64					miSnapshot;
 	bool					mbActive;
 	CTransactionIteration	mcIteration;
+	bool					mbIndicesFailed;
+	bool					mbNamesFailed;
 
 public:
 	void	Init(CCodabase* pcCodabase, int64 iSnapshot);
@@ -43,6 +45,7 @@ public:
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
+	bool	HasIterationFailed(void) override;
 
 protected:
 	bool	CheckActive(void);

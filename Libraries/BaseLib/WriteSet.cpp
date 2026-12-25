@@ -292,9 +292,9 @@ void CWriteSet::RestoreName(const char* szName, bool bChanged, OIndex oi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteSet::GetChangedIndices(CArrayOIndex* paoi)
+bool CWriteSet::GetChangedIndices(CArrayOIndex* paoi)
 {
-	AddMapIndices(&mcRecords, paoi);
+	return AddMapIndices(&mcRecords, paoi);
 }
 
 
@@ -302,9 +302,9 @@ void CWriteSet::GetChangedIndices(CArrayOIndex* paoi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteSet::GetChangedNames(CArrayChars* paszNames)
+bool CWriteSet::GetChangedNames(CArrayChars* paszNames)
 {
-	AddMapNames(&mcNames, paszNames);
+	return AddMapNames(&mcNames, paszNames);
 }
 
 

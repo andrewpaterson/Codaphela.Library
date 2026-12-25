@@ -620,14 +620,14 @@ Returns the index the committed store has for szName, under the store mutex.
 Adds every index the committed store holds to paoi, in one walk under the store mutex.  A write transaction starts
 its index iteration from this list.
 
-- Returns: false if a node of the index or a record couldn't be read, which is logged.  paoi then has those that could
-  be read, up to the record.
+- Returns: false if a node of the index or a record couldn't be read, which is logged, or there was no memory for an
+  index.  paoi then has those that could be read, up to the record.
 
 ### [`CCodabase::StoredNames`]
 
 Adds every name the committed store holds to paszNames, in one walk under the store mutex.
 
-- Returns: false if a node of the names' index couldn't be read, which is logged.
+- Returns: false if a node of the names' index couldn't be read, which is logged, or there was no memory for a name.
 
 ### [`CCodabase::SnapshotGet`]
 
@@ -660,12 +660,17 @@ Adds to paoi every index that existed at snapshot iSnapshot: the store's indices
 with old versions that the store no longer holds but that existed then.  Each index is added once; the list isn't
 sorted.
 
+- Returns: false if a node of the index or a record couldn't be read, or there was no memory for an index: paoi hasn't
+  them all.
+
 ### [`CCodabase::SnapshotNames`]
 
 Adds to paszNames every name that existed at snapshot iSnapshot, from the store's names and the names with old
 versions.  A name that is in both is added twice; [`CTransactionIteration::SortNames`] takes the repeat out.  The
 store's names are gathered in one locking of the store mutex and checked in a second, so a commit can come between;
 the check against the snapshot is what decides.
+
+- Returns: false if StoredNames does, or there was no memory for a name: paszNames hasn't them all.
 
 ### [`CCodabase::EndRead`]
 

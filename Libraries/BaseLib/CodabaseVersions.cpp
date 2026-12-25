@@ -334,9 +334,9 @@ void CCodabaseVersions::RemoveUpTo(int64 iOldestSnapshot)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabaseVersions::GetIndices(CArrayOIndex* paoi)
+bool CCodabaseVersions::GetIndices(CArrayOIndex* paoi)
 {
-	AddMapIndices(&mcRecords, paoi);
+	return AddMapIndices(&mcRecords, paoi);
 }
 
 
@@ -344,9 +344,9 @@ void CCodabaseVersions::GetIndices(CArrayOIndex* paoi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabaseVersions::GetNames(CArrayChars* paszNames)
+bool CCodabaseVersions::GetNames(CArrayChars* paszNames)
 {
-	AddMapNames(&mcNames, paszNames);
+	return AddMapNames(&mcNames, paszNames);
 }
 
 

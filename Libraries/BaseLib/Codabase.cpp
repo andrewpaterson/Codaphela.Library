@@ -1137,7 +1137,7 @@ OIndex CCodabase::SnapshotGetIndex(int64 iSnapshot, const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabase::SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi)
+bool CCodabase::SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi)
 {
 	SIndexTreeFileIterator	sIter;
 	OIndex					oi;
@@ -1145,33 +1145,39 @@ void CCodabase::SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi)
 	CArrayOIndex			aoiVersioned;
 	lsize					i;
 	lsize					uiNumElements;
+	bool					bAll;
 
 	//The indices that existed at the snapshot: those in the store that have not been added since, and those that have
 	//been removed since.
+	bAll = true;
 	mcMutex.Lock();
 	oi = mcNamedIndexedData.StartIndexIteration(&sIter, NULL, &iDataSize, 0);
 	while (oi != INVALID_O_INDEX)
 	{
 		if (SnapshotContainsLocked(iSnapshot, oi))
 		{
-			paoi->Add(oi);
+			bAll = paoi->Add(oi) && bAll;
 		}
 		oi = mcNamedIndexedData.IndexIterate(&sIter, NULL, &iDataSize, 0);
 	}
 
+	bAll = bAll && sIter.HasGivenAll();
+	sIter.Kill();
+
 	aoiVersioned.Init();
-	mcVersions.GetIndices(&aoiVersioned);
+	bAll = mcVersions.GetIndices(&aoiVersioned) && bAll;
 	uiNumElements = aoiVersioned.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		oi = aoiVersioned.GetValue(i);
 		if (!mcNamedIndexedData.Contains(oi) && SnapshotContainsLocked(iSnapshot, oi))
 		{
-			paoi->Add(oi);
+			bAll = paoi->Add(oi) && bAll;
 		}
 	}
 	aoiVersioned.Kill();
 	mcMutex.Unlock();
+	return bAll;
 }
 
 
@@ -1179,29 +1185,31 @@ void CCodabase::SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabase::SnapshotNames(int64 iSnapshot, CArrayChars* paszNames)
+bool CCodabase::SnapshotNames(int64 iSnapshot, CArrayChars* paszNames)
 {
 	CArrayChars	aszNames;
 	size		i;
 	char*		szName;
 	size		uiNumElements;
+	bool		bAll;
 
 	//The stored names and the names changed since the snapshot, if the name existed at the snapshot.
 	aszNames.Init();
-	StoredNames(&aszNames);
+	bAll = StoredNames(&aszNames);
 	mcMutex.Lock();
-	mcVersions.GetNames(&aszNames);
+	bAll = mcVersions.GetNames(&aszNames) && bAll;
 	uiNumElements = aszNames.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		szName = aszNames.GetText(i);
 		if (SnapshotGetIndexLocked(iSnapshot, szName) != INVALID_O_INDEX)
 		{
-			paszNames->Add(szName);
+			bAll = (paszNames->Add(szName) != NULL) && bAll;
 		}
 	}
 	mcMutex.Unlock();
 	aszNames.Kill();
+	return bAll;
 }
 
 
@@ -1482,17 +1490,17 @@ bool CCodabase::StoredIndices(CArrayOIndex* paoi)
 	lsize					iDataSize;
 	bool					bAll;
 
+	bAll = true;
 	mcMutex.Lock();
 	oi = mcNamedIndexedData.StartIndexIteration(&sIter, NULL, &iDataSize, 0);
 	while (oi != INVALID_O_INDEX)
 	{
-		paoi->Add(oi);
+		bAll = paoi->Add(oi) && bAll;
 		oi = mcNamedIndexedData.IndexIterate(&sIter, NULL, &iDataSize, 0);
 	}
 	mcMutex.Unlock();
 
-	//Only an iteration that came to its end has freed its key.
-	bAll = !sIter.bPassedOver && !sIter.IsLive();
+	bAll = bAll && sIter.HasGivenAll();
 	sIter.Kill();
 	return bAll;
 }
@@ -1509,18 +1517,23 @@ bool CCodabase::StoredNames(CArrayChars* paszNames)
 	OIndex					oi;
 	char					szKey[MAX_KEY_SIZE + 1];
 	bool					bExists;
+	bool					bAll;
 
+	bAll = true;
 	mcMutex.Lock();
 	memset(szKey, 0, MAX_KEY_SIZE + 1);
 	bExists = mcNamedIndexedData.StartNameIteration(&sIter, szKey, &oi);
 	while (bExists)
 	{
-		paszNames->Add(szKey);
+		bAll = (paszNames->Add(szKey) != NULL) && bAll;
 		memset(szKey, 0, MAX_KEY_SIZE + 1);
 		bExists = mcNamedIndexedData.NameIterate(&sIter, szKey, &oi);
 	}
 	mcMutex.Unlock();
-	return !sIter.bPassedOver;
+
+	bAll = bAll && sIter.HasGivenAll();
+	sIter.Kill();
+	return bAll;
 }
 
 
