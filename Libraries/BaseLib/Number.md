@@ -665,6 +665,15 @@ first, as its arc tangent is a quarter turn less its inverse's.  The angle is th
 series converges by two digits a term, the series is summed, and the sum is multiplied by 8.  Zero is left as it
 is.
 
+### [`CNumber::PrivateHyperbolic`]
+
+Replaces the number with its hyperbolic sine or cosine, for HyperbolicSine and HyperbolicCosine: e to the number
+and e to minus the number, subtracted or added, then halved.  It works with one more whole number digit, as e to the
+number can be twice the answer, and does nothing to a number that is an error.
+
+- `bCosine`: true for the cosine, false for the sine.
+- Returns: the number.
+
 ### [`CNumber::PrivateCompareToOne`]
 
 Compares the number, without its sign, to 1.
@@ -930,13 +939,13 @@ Replaces the number with its arc tangent in radians, from minus a quarter turn t
 
 ### [`CNumber::HyperbolicSine`]
 
-Replaces the number with its hyperbolic sine: e to the number less e to minus the number, halved.  It works with
-one more whole number digit, as e to the number can be twice the answer.
+Replaces the number with its hyperbolic sine: e to the number less e to minus the number, halved
+(PrivateHyperbolic).
 
 ### [`CNumber::HyperbolicCosine`]
 
-Replaces the number with its hyperbolic cosine: e to the number plus e to minus the number, halved, worked as
-HyperbolicSine is.
+Replaces the number with its hyperbolic cosine: e to the number plus e to minus the number, halved
+(PrivateHyperbolic).
 
 ### [`CNumber::HyperbolicTangent`]
 
