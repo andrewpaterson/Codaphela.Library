@@ -14,14 +14,14 @@ The order its sorted members use is [`ComparePrimitive`]`<M>`, a function templa
 two M with < and >, smallest first.  QuickSort and BubbleSort with no argument sort by it, and InsertIntoSorted,
 RemoveFromSorted and the other "sorted" members need the array to be in that order already.
 
-Several members here have the name of a member of the array and hide it.  Add, InsertAt, Find, AddIfUnique, Pop
-and Push take or return a value; a call that passes a pointer still reaches the array's own Add and InsertAt, and
-the header names QuickSort, FindInSorted, Resize and SetUsedElements with `using` so the array's forms stay
-callable too.  IsSorted and BubbleSort with a compare function are hidden, and are called through the array's
-class ([`CArrayBlockBase::IsSorted`]).
+Several members here have the name of a member of the array and hide it.  Add, InsertAt, Find, AddIfUnique, Pop and
+Push take or return a value, and the array's forms, which take or return a pointer, are called only by naming its
+class (`#!text a.CArrayTemplate<int>::Add(&i)`).  So are IsSorted and BubbleSort with a compare function
+([`CArrayBlockBase::IsSorted`]).  QuickSort with a compare function is called as it is: the header names it with
+`using`.
 
-Members that add an element by value don't report an array that couldn't grow: Add with one value writes it
-through NULL, and the others do nothing.
+Members that add an element by value don't report an array that couldn't grow: they add nothing, which only
+NumElements shows.
 
 ### [`CArrayTemplatePrimitiveBase::GetValue`]
 
@@ -42,23 +42,24 @@ Sets element iIndex to iElement.  It doesn't check iIndex, and never grows the a
 
 Adds numbers at the end.
 
-Add(iElement) adds one.  It doesn't check that the array grew: if the memory can't be had, it writes iElement
-through NULL.
+Add(iElement) adds one.
 
 Add(paElements, iNumElements) adds iNumElements numbers copied from paElements, growing the array once rather than
-once for each.  If the array can't grow it adds nothing, and doesn't say so.
+once for each.
+
+If the array can't grow neither adds anything, or says so.
 
 ### [`CArrayTemplatePrimitiveBase::InsertAt`]
 
 Inserts iElement before element iIndex, moving the elements from there on up by one
-([`CArrayBlockBase::InsertAt`], whose guard on the index is described there).  An index equal to the element count
-adds at the end.  If the array can't grow it inserts nothing, and doesn't say so.
+([`CArrayBlockBase::InsertAt`]).  An index equal to the element count adds at the end.  If the index is past the count
+or the array can't grow it inserts nothing, and doesn't say so.
 
 ### [`CArrayTemplatePrimitiveBase::SetArrayValues`]
 
 Sets every element the array holds.  SetArrayValues(iValue) sets them all to iValue;
 SetArrayValues(iStart, iIncrement) sets element 0 to iStart and each next one to iIncrement more than the one
-before.  It doesn't change how many elements there are: the array is sized first (Resize).
+before.  It doesn't change how many elements there are: the caller sizes the array first (Resize).
 
 ### [`CArrayTemplatePrimitiveBase::QuickSort`]
 
@@ -108,7 +109,7 @@ trace connector and its KiCad importer order indices with it, by what each index
 ### [`CArrayTemplatePrimitiveBase::RemoveFromSorted`]
 
 Removes one element equal to iElement from an array sorted smallest first, finding it by a binary search and
-keeping the order.  Nothing calls it.
+keeping the order.
 
 - Returns: whether an equal element was found and removed.
 
@@ -129,8 +130,8 @@ number.  The order the numbers were in is lost.
 
 Adds to this array every number of pcArray1 that pcArray2 also holds, in pcArray1's order.  It doesn't empty this
 array first, and it compares every number of the one with every number of the other.  A number pcArray1 holds twice
-is added twice: both arrays are expected to hold each number once.  SupportLib's [`CImageAccessorCreator`] and
-image combiner find the channels two images share with it.
+is added twice: both arrays are expected to hold each number once.  SupportLib's image combiner finds the channels two
+images share with it.
 
 ### [`CArrayTemplatePrimitiveBase::IsSorted`]
 

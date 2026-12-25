@@ -88,19 +88,15 @@ How it works:
 Init is given the element's size, which need not be M's: M can be the start of a larger element.
 [`CArrayDenseTemplate`] passes sizeof(M), and is the class the test makes.
 
-What is wrong with it.  Nothing outside TestBaseLib's test of it uses the class, so none of this is reached by a
-program:
+What is wrong with it.  Nothing outside TestBaseLib's test of it uses the class, so no program reaches any of this:
 
-- RemoveAt leaves a parent pointer aimed at a freed node when the node it removes has a node as its other child.
-  Later calls then return the wrong elements, write to freed memory or never return.  The test's removals happen not
-  to meet it.
 - Rebalance doesn't keep the tree balanced cheaply.  For a node of two or more elements one of its two tests is always
   true, so it rotates at every node it reaches and goes on down both sides wherever the rotation could be made.
   Measured with a test program (g++, optimised): after 16,000 appends the tree was 30 levels deep, where 14 would do,
-  and those appends took nearly five times as long as 8,000 did.
-- RemoveRange never returns when its range is empty.
-- Rebalance and TestStructure read through a NULL root when the array is empty.
-- Kill leaves mpsRoot pointing at freed memory; Init clears it.
+  and those appends took several times as long as 8,000 did.
+- Rebalance reads through a NULL root when the array is empty.  InsertAt and RemoveAt don't call it then.
+- The adds and InsertAt don't check that they got the memory for an element or a node, and write through NULL without
+  it.
 
 Not done: there is no search by value, no sort and no writing or reading.  RotateLeft, RotateRight, the Rebalance
 functions and the left count functions are public though only the class calls them.
@@ -134,7 +130,7 @@ Initialises the two free lists and makes the array empty.
 
 ### [`__CArrayDenseTemplate::Kill`]
 
-Frees every element and every node and sets the two counts to 0.  It doesn't clear mpsRoot.
+Frees every element and every node, sets mpsRoot to NULL and the two counts to 0.
 
 ### [`__CArrayDenseTemplate::Add`]
 
@@ -184,9 +180,8 @@ is the count or more does nothing.
 
 With two or more elements left, DecreaseLeftCounts takes the element out of the counts above, the other child of the
 node that held it is put where that node was (in its parent, or as the root), its psParent changed to match if it is a
-node, and the node is freed.  With one left,
-the root keeps it as its left child.  With none left, the root is freed and mpsRoot is NULL.  Then, unless the array
-is empty, it calls Rebalance.
+node, and the node is freed.  With one left, the root keeps it as its left child.  With none left, the root is freed
+and mpsRoot is NULL.  Then, unless the array is empty, it calls Rebalance.
 
 ### [`__CArrayDenseTemplate::RemoveRange`]
 
@@ -268,8 +263,7 @@ Returns the root node, for the test to look at the tree's shape.
 ### [`__CArrayDenseTemplate::TestStructure`]
 
 Whether the tree's parent pointers and child pointers agree, for the test: RecurseTestStructure1 and then
-RecurseTestStructure2 from the root.  With no root, whether the array has no
-elements.
+RecurseTestStructure2 from the root.  With no root, whether the array has no elements.
 
 ### [`__CArrayDenseTemplate::Search`]
 

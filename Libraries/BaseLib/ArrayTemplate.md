@@ -27,22 +27,22 @@ bits (the W65C816): ProceduralLib's isosurface arrays and SupportLib's meshes ([
 ### [`CArrayTemplateBase::Init`]
 
 Initialises the array empty, with no memory yet, for elements of sizeof(M) bytes.  Without pcMalloc the array
-allocates from [`gcSystemAllocator`].  Given pvData, it then copies uiNumData elements from there in; that copy
-isn't checked, so if the memory can't be had it copies into NULL.  Init frees nothing the array had: a second Init
-without a Kill leaks.
+allocates from [`gcSystemAllocator`].  Given pvData, it then copies uiNumData elements from there in; if the memory
+for them can't be had, the array is left empty.  Init frees nothing the array had: a second Init without a Kill leaks.
 
 - `pcMalloc`: the allocator the array's block comes from.
 - `iChunkSize`: the chunk the array first grows by; 1 if not given.  It only gets larger as the array does.
 
 ### [`CArrayTemplateBase::Fake`]
 
-Makes the array a view of uiNum elements at pvData, which it doesn't copy and doesn't own.  Its allocator becomes
+Makes the array a view of iNum elements at pvData, which it doesn't copy and doesn't own.  Its allocator becomes
 [`gcNullAllocator`], so Kill frees nothing, and anything that would need more memory fails (an Add returns NULL).
 [`CObjects::Adopt`] and [`CObjects::KillObjects`] use it to pass pointers they already hold to a function that takes
 an array.
 
 - `iChunkSize`: becomes the count of elements the array has room for ([`CArrayBlockBase::Fake`]), not a chunk size.
-  Left at 1, the array has room for fewer than it holds, so the first Add tries to grow and fails.
+  Left at 1, a view of one element or more has no room to spare, so an Add tries to grow and fails; a view of no
+  elements has room for one, which an Add puts at pvData.
 
 ### [`CArrayTemplateBase::TakeFrom`]
 
@@ -79,8 +79,8 @@ Adds a copy of pvData at the end unless an element with the same bytes is alread
 Adds a copy of pvData at the end unless an element's key, iKeySize bytes at iKeyOffset in it, has the same bytes as
 pvData's.
 
-- Returns: the index of the element with that key, or of the one added.  If the add fails it still returns the
-  index past the end.
+- Returns: the index of the element with that key, or of the one added.  If the add fails it still returns the last
+  index, that of an element that was there already.
 
 ### [`CArrayTemplateBase::Copy`]
 
@@ -118,10 +118,10 @@ Adds a copy of every element of pcOtherArray at the end.
 
 ### [`CArrayTemplateBase::InsertArrayAt`]
 
-Inserts a copy of every element of pcOtherArray at iIndex, moving the elements from there along.  iIndex past the
-end isn't checked (see InsertNumAt).
+Inserts a copy of every element of pcOtherArray at iIndex, moving the elements from there along.
 
-- Returns: the first element copied in; NULL if the array couldn't grow.
+- Returns: the first element copied in; NULL if the array couldn't grow or iIndex is past the count.  With nothing to
+  insert it checks nothing and returns the address of element iIndex.
 
 ### [`CArrayTemplateBase::InsertArrayBeforeStart`]
 
@@ -132,11 +132,9 @@ Inserts a copy of every element of pcOtherArray before the first.
 ### [`CArrayTemplateBase::InsertAt`]
 
 Inserts an element at iIndex, moving the elements from there along by one.  With pvData it copies pvData's bytes in;
-without, it constructs the element as Add with no argument does.  An iIndex equal to the count adds at the end.  It
-returns NULL for an iIndex past the elements the array has room for, but one past the end and within that room
-isn't refused: [`CArrayBlockBase::InsertAt`] then moves a count that has wrapped below zero.
+without, it constructs the element as Add with no argument does.  An iIndex equal to the count adds at the end.
 
-- Returns: the new element; NULL if the array couldn't grow or iIndex was refused.
+- Returns: the new element; NULL if the array couldn't grow or iIndex is past the count.
 
 ### [`CArrayTemplateBase::InsertBlockAfterEnd`]
 
@@ -146,10 +144,10 @@ Adds a copy of iLength elements from paElements at the end.
 
 ### [`CArrayTemplateBase::InsertBlockAt`]
 
-Inserts a copy of iLength elements from paElements at iIndex, moving the elements from there along.  iIndex past the
-end isn't checked (see InsertNumAt).
+Inserts a copy of iLength elements from paElements at iIndex, moving the elements from there along.
 
-- Returns: the first element copied in; NULL if the array couldn't grow.
+- Returns: the first element copied in; NULL if the array couldn't grow or iIndex is past the count.  With nothing to
+  insert it checks nothing and returns the address of element iIndex.
 
 ### [`CArrayTemplateBase::InsertBlockBeforeStart`]
 
@@ -169,10 +167,9 @@ before it, so the array then holds both.
 
 Inserts iNumElements elements at iIndex, moving the elements from there along, and constructs them as Add with no
 argument does.  A trivially constructible M's new elements aren't cleared: they hold the bytes that were moved out
-of them, or what the memory held.  As with InsertAt, an iIndex past the end but within the room the array has isn't
-refused, and the count of elements to move wraps.
+of them, or what the memory held.
 
-- Returns: the first new element; NULL if iNumElements is 0, the array couldn't grow, or iIndex was refused.
+- Returns: the first new element; NULL if iNumElements is 0, the array couldn't grow, or iIndex is past the count.
 
 ### [`CArrayTemplateBase::RemoveArray`]
 

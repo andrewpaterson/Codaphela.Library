@@ -2,8 +2,8 @@
 
 A linked list of Ms, each allocated apart, that stay where they are.  M is the class template's parameter.  It is a
 [`CBaseLinkedListBlock`] whose header is an [`SLLNode`]: each element is one allocation, the two links and then an M.
-Elements can be added and removed anywhere in the list while pointers to the others are held, which is what Collection
-Choice names it for; the cost is two pointers and an allocation for each element.
+Elements can be added and removed anywhere in the list while pointers to the others are held, which is what the
+Collection Choice page names it for; the cost is two pointers and an allocation for each element.
 
 Many classes keep a list of their parts in one: [`CGeneralMemory`] and [`CDataMemory`] their free lists
 ([`CLinkListFreeList`]), the compiler its translation units, libraries, configurations and header files
@@ -37,13 +37,13 @@ freed.
 
 Allocates an element and links it in last.
 
-- Returns: the new M, not constructed or cleared.
+- Returns: the new M, not constructed or cleared; NULL if the allocation failed.
 
 ### [`CLinkedListTemplate::InsertBeforeHead`]
 
 Allocates an element and links it in first.
 
-- Returns: the new M, not constructed or cleared.
+- Returns: the new M, not constructed or cleared; NULL if the allocation failed.
 
 ### [`CLinkedListTemplate::InsertBeforeNode`]
 
@@ -51,20 +51,20 @@ Allocates an element and links it in after psPos, though its name says before
 ([`CBaseLinkedListBlock::InsertDetachedBeforeNode`]).  If psPos is NULL the element is linked nowhere and is lost
 unless freed.
 
-- Returns: the new M, not constructed or cleared.
+- Returns: the new M, not constructed or cleared; NULL if the allocation failed.
 
 ### [`CLinkedListTemplate::InsertAfterNode`]
 
 Allocates an element and links it in after psPos.  If psPos is NULL the element is linked nowhere and is lost unless
 freed.
 
-- Returns: the new M, not constructed or cleared.
+- Returns: the new M, not constructed or cleared; NULL if the allocation failed.
 
 ### [`CLinkedListTemplate::Add`]
 
 Allocates an element and links it in last: InsertAfterTail.
 
-- Returns: the new M, not constructed or cleared.
+- Returns: the new M, not constructed or cleared; NULL if the allocation failed.
 
 ### [`CLinkedListTemplate::GetHead`]
 
@@ -119,9 +119,9 @@ Links a detached element in last.  It takes the M, where the base class's takes 
 
 ### [`CLinkedListTemplate::AllocateDetached`]
 
-Allocates an element in no list.  It doesn't check that the allocation succeeded.
+Allocates an element of sizeof(M) bytes in no list, its links cleared ([`CBaseLinkedListBlock::AllocateDetached`]).
 
-- Returns: the element's header.
+- Returns: the element's header; NULL if the allocation failed.
 
 ### [`CLinkedListTemplate::DataGetNode`]
 

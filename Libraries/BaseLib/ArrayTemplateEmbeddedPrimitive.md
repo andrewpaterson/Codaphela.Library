@@ -23,7 +23,7 @@ The class names the base's muiUsedElements with a `using` declaration, and then 
 
 AddRemap and RemoveRemap treat the array as a table from a position to a number in which -1 means no number: -1 as an
 M, which is the largest value of an unsigned one.  Only a test calls the two, and nothing calls AddList,
-SetArrayValues, SafeGetValue, AddIfUnique, Swap, Pop or Push.
+SetArrayValues, SafeGetValue, Swap, Pop or Push.
 
 ### [`CArrayTemplateEmbeddedPrimitive::GetValue`]
 
@@ -67,7 +67,8 @@ Looks for the first element equal to iValue, from the start.
 
 ### [`CArrayTemplateEmbeddedPrimitive::AddIfUnique`]
 
-Adds iValue at the end unless an element already equals it.
+Adds iValue at the end unless an element already equals it.  SupportLib's mesh connectivity adds an edge to its two
+corners with it.
 
 - Returns: the index of the element that already equals it; [`ARRAY_ELEMENT_NOT_FOUND`] if it was added, not the new
   element's index.
@@ -134,8 +135,7 @@ Adds iElement at the end, as Add does.
 ### [`CArrayTemplateEmbeddedPrimitive::AddRemap`]
 
 Sets position iElementPos of a table to iRemapNum.  If the array is that long it sets the element.  Otherwise it adds
-elements up to that position, each -1 converted to M (the largest value of an unsigned one),
-and then adds iRemapNum.
+elements up to that position, each -1 converted to M (the largest value of an unsigned one), and then adds iRemapNum.
 
 ### [`CArrayTemplateEmbeddedPrimitive::RemoveRemap`]
 

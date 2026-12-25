@@ -40,7 +40,7 @@ Makes tKey's value a copy of the V at pValue, whether the map had the key or not
 ### [`CHashMapPrimitiveTemplate::FindOrAdd`]
 
 Finds the value of tKey, or adds the key with a new value, zeroed, and says which
-([`CHashMapTemplate::FindOrAdd`]).  Nothing calls it.
+([`CHashMapTemplate::FindOrAdd`]).
 
 - `pbAdded`: gets whether the key was added, or NULL.
 - Returns: the value in its entry, or NULL if there is no memory for a new one.
@@ -89,7 +89,7 @@ by key, but it isn't the same map:
 
 A hash map from an int64 key to a V, in place of CMapLongTemplate.  It is
 [`CHashMapPrimitiveTemplate`]`<int64, V>` and adds nothing; it differs from [`CMapLongTemplate`] as
-[`CHashMapIntTemplate`] differs from [`CMapIntTemplate`].  Two numbers packed into one key, `(file << 32) | line`,
-make a key for which no text is built, allocated or compared, which Collection Choice names in place of a string
-map keyed by "file:line".  [`CImageFileDrive`] keeps a written sector's bytes by its number in one, and the compiler
-uses it widely.
+[`CHashMapIntTemplate`] differs from [`CMapIntTemplate`], except that both have [`int64`] keys.  Two numbers packed
+into one key, `(file << 32) | line`, make a key for which no text is built, allocated or compared, which Collection
+Choice names in place of a string map keyed by "file:line".  [`CImageFileDrive`] keeps a written sector's bytes by its
+number in one, and the compiler uses it widely.

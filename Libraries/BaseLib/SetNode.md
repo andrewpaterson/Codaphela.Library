@@ -25,8 +25,8 @@ the element's size, and [`CSetBlock::WriteSizes`] writes it before each element.
 ### [`SSNode::fCompare`]
 
 The function that compares two elements' bytes: the set's ([`CSetBlock::mfCompare`]) when the node was made, or NULL
-in a set that compares bytes.  [`CSetBlock::AllocateNode`] and [`CSetBlock::GetNode`] set it; nothing changes it
-afterwards, so a node keeps the function it was put with if the set's is changed ([`CSetString::SetCaseSensitive`]).
+in a set that compares bytes.  [`CSetBlock::AllocateNode`] and [`CSetBlock::GetNode`] set it, and nothing changes it
+afterwards.
 
 ### [`SSNode::Compare`]
 

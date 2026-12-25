@@ -41,7 +41,7 @@ Frees every element in the list ([`CBaseLinkedListBlock::Kill`]).  Detached elem
 
 Allocates an element of uiDataSize bytes and links it in last: InsertAfterTail.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if the allocation failed.
 
 ### [`CLinkedListBlock::ByteSize`]
 
@@ -73,13 +73,13 @@ Links a detached element in last.  It takes the element's bytes, where the base 
 
 Allocates an element of uiDataSize bytes, records its size, and links it in last.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if the allocation failed.
 
 ### [`CLinkedListBlock::InsertBeforeHead`]
 
 Allocates an element of uiDataSize bytes, records its size, and links it in first.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if the allocation failed.
 
 ### [`CLinkedListBlock::InsertBeforeNode`]
 
@@ -87,14 +87,14 @@ Allocates an element of uiDataSize bytes, records its size, and links it in afte
 ([`CBaseLinkedListBlock::InsertDetachedBeforeNode`]).  If pvPos is NULL the element is linked nowhere and is lost
 unless freed.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if the allocation failed.
 
 ### [`CLinkedListBlock::InsertAfterNode`]
 
-Allocates an element of uiDataSize bytes, records its size, and links it in after pvPos.  If pvPos is NULL the
-element is linked nowhere and is lost unless freed.
+Allocates an element of uiDataSize bytes, records its size, and links it in after pvPos.  If pvPos is NULL the element
+is linked nowhere and is lost unless freed.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if the allocation failed.
 
 ### [`CLinkedListBlock::GetNodeSize`]
 

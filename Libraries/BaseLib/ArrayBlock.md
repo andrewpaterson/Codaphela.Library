@@ -12,8 +12,9 @@ are the ordinary ones, which count in [`size`] there.
 
 ### [`SArrayNaturalSize::Max`]
 
-The largest count: [`MAX_SIZE`].  [`CArrayBlockBase`] checks byte sizes against it, and
-[`CArrayBlockBase::ReadHeader`] takes it to mean any element size in the file, or the file's in memory.
+The largest count: [`MAX_SIZE`].  [`CArrayBlockBase`] checks byte sizes against it.  [`CArrayBlockBase::ReadHeader`]
+also takes it as a marker: given as the file's element size it accepts any size, and given as the size in memory it
+takes the file's.
 
 ### [`SArrayNaturalSize::NotFound`]
 
@@ -182,28 +183,29 @@ frees its block.
 When the array can't grow, because the allocator has no memory or, where [`size`] is 16 bits, a natural array would
 need more than [`MAX_SIZE`] bytes, nothing changes: the elements, the counts and the block are as they were, and the
 member that asked returns NULL, the policy's NotFound or false.  Several members don't pass that on: SetUsedElements,
-Resize and RemoveNum return the old count whatever happened, Push with an element returns nothing, and
-AddExistingGetIndex and the Init that copies elements in then copy into NULL.
+Resize and RemoveNum return the old count whatever happened, and Push with an element returns nothing, nor does the
+Init that copies elements in, which leaves the array empty.
 
 Searching by value (Find, Contains, AddIfUnique, RemoveArray, Equals) compares elements byte for byte, padding
 included.  The sorts and the sorted members take a [`DataCompare`], which is given pointers to two elements.
 
 An array can be written to a file and read back (Write, Read): the name of its allocator, then a twelve-byte header
 ([`SArrayHeaderBase`]), then the elements' bytes as they are in memory.  Read fails for a header whose elements are of
-no size, or whose bytes don't fit in a count.  The count isn't checked against the file's length, so a damaged file
-can make it ask for a very large block before it fails.  Read takes the file's element size unless it is given the one
-the array needs, which a typed array's Read gives it ([`CArrayTemplateBase::Read`]); a plain [`CArrayBlock`] used as
-one type should give it too, or a file with smaller elements leaves it reading past the end of its block.  The maps
-and sets, which write pointers, give the header an element size of [`ARRAY_FILE_POINTER_SIZE`] so their files are the
-same in 32 and 64 bit builds, and check it when they read.
+no size, or whose bytes don't fit in a count.  The count isn't checked against the file's length, but the array grows
+as the elements are read (ReadElements), so a damaged file doesn't make it ask for a very large block.  Read takes the
+file's element size unless it is given the one the array needs, which a typed array's Read gives it
+([`CArrayTemplateBase::Read`]); a plain [`CArrayBlock`] used as one type should give it too, or a file with smaller
+elements leaves it reading past the end of its block.  The maps and sets, which write pointers, give the header an
+element size of [`ARRAY_FILE_POINTER_SIZE`] so their files are the same in 32 and 64 bit builds, and check it when
+they read.
 
-Not done: Get, Set and Swap check no index, and the guard InsertAt and InsertNumAt have tests the wrong count (see
-InsertAt).
+Get, Set and Swap check no index: SafeGet and SafeSet do.
 
 ### [`CArrayBlockBase::miNumElements`]
 
-How many elements the block has room for, which is at least miUsedElements and a whole number of chunks; 0 with no
-block.  SetArraySize sets it, and AllocatedElements returns it.  Fake sets it from its iChunkSize argument.
+How many elements the block has room for: at least miUsedElements, and 0 with no block.  AllocatedElements returns it.
+SetArraySize sets it to a whole number of chunks, Finalise to exactly the elements held, and Fake to its iChunkSize
+argument.
 
 ### [`CArrayBlockBase::mpvArray`]
 
@@ -214,7 +216,8 @@ comes from the array's allocator, except after Fake, when it is the caller's mem
 
 Sets the array to hold nothing: no block, the counts, the element size and the chunk size all 0.  It doesn't set
 the allocator, so the array can't be added to until it is initialised with Init.  [`CArrayBlockSorted::_Init`],
-[`CArrayChars::_Init`] and [`CCharsBase::_Init`] call it to make an object safe to look at before its Init.
+[`CArrayChars::_Init`] and [`CCharsBase::_Init`] call it to make an object safe to look at before its Init, and
+ReadAllocatorAndHeader so that a read that fails leaves an empty array.
 
 ### [`CArrayBlockBase::Init`]
 
@@ -225,8 +228,8 @@ second Init without a Kill leaks the block.
 - Init(pcMalloc, iElementSize) takes it from pcMalloc, with a first chunk of 1 element.
 - Init(pcMalloc, iElementSize, iChunkSize) also sets the chunk the array first grows by.
 - Init(pcMalloc, iElementSize, pvData, uiNumData) then makes the array uiNumData elements long and copies that many
-  elements' bytes in from pvData.  It doesn't check that the array grew: if the memory can't be had it copies into
-  NULL.
+  elements' bytes in from pvData.  If the memory can't be had the array is left empty, which nothing reports: compare
+  NumElements afterwards.
 
 ### [`CArrayBlockBase::ReInit`]
 
@@ -247,7 +250,8 @@ allocator becomes [`gcNullAllocator`], which frees nothing and allocates nothing
 member that needs more room fails.  [`CArrayTemplateBase::Fake`] is its only caller.
 
 - `iChunkSize`: becomes the count of elements the array has room for (miNumElements), not the chunk size, which is
-  set to 1.  Left at 1 the array has room for fewer than it holds, so the first Add tries to grow and fails.
+  set to 1.  Left at 1, a view of one element or more has no room to spare, so an Add tries to grow and fails; a view
+  of no elements has room for one, which an Add puts at pvData.
 
 ### [`CArrayBlockBase::TakeFrom`]
 
@@ -263,7 +267,7 @@ were, which ReInit relies on.  It destroys no element.
 ### [`CArrayBlockBase::SetAllocateSize`]
 
 Sets the chunk size to iSize and nothing else; it allocates nothing, whatever its name says.  ReInit calls it to put
-the chunk size back, and nothing else does.
+the chunk size back, and StandardLib's [`CArrayCommonUnknown::ReadArrayHeader`] to set the one its file has.
 
 ### [`CArrayBlockBase::FakeSetUsedElements`]
 
@@ -375,7 +379,8 @@ size.
 Inserts copies of all of pcOtherArray's elements before element iIndex, moving the elements from there on up
 (InsertNumAt).  The other array must have the same element size.
 
-- Returns: the first of the copies; NULL if the array couldn't grow or iIndex is past its room.
+- Returns: the first of the copies; NULL if the array couldn't grow or iIndex is past the element count.  With an
+  empty pcOtherArray it checks nothing and returns the address of element iIndex.
 
 ### [`CArrayBlockBase::InsertArrayBeforeStart`]
 
@@ -404,7 +409,8 @@ Adds copies of iLength elements from pvElements at the end, growing once.
 Inserts copies of iLength elements from pvElements before the element at iIndex, moving the elements from there on up
 (InsertNumAt).  [`CArrayTemplateBase::InsertBlockAt`] is its only caller.
 
-- Returns: the first of the copies; NULL if the array couldn't grow or the index is past its room.
+- Returns: the first of the copies; NULL if the array couldn't grow or iIndex is past the element count.  With an
+  iLength of 0 it checks nothing and returns the address of element iIndex.
 
 ### [`CArrayBlockBase::InsertBlockBeforeStart`]
 
@@ -481,9 +487,8 @@ larger number wraps round to a huge count, which the array then fails to grow to
 ### [`CArrayBlockBase::GrowToAtLeastNumElements`]
 
 Makes the array at least iNumElements long.  If it holds fewer, it grows to exactly that many, and with bClear fills
-the new elements' bytes with uiClear; without, they are as the memory was.  It never shortens the array.
-[`CDataMemory::GetOrAddFreeList`] and [`CTypeNames::AddType`] use it to index an array by a number that may be past
-its end.
+the new elements' bytes with uiClear; without, they are as the memory was.  It never shortens the array.  It is for an
+array indexed by a number that may be past its end, as [`CDataMemory::GetOrAddFreeList`] does.
 
 - Returns: element iNumElements less one, the last one asked for; NULL if iNumElements is 0 or the array couldn't
   grow.
@@ -566,7 +571,8 @@ either.
 ### [`CArrayBlockBase::FindWithSizeKey`]
 
 Looks from element 0 for the first element with the [`size`] iKey iKeyOffset bytes into it.  It is FindWithIntKey
-for a key that is a size, which isn't an int's width everywhere.  Nothing calls it.
+for a key that is a size, which isn't an int's width everywhere.  StandardLib's [`CChannels`] and SupportLib's image
+combiner find a channel by its number with it.
 
 - Returns: its index, or the policy's NotFound.
 
@@ -664,8 +670,8 @@ Fills every element held with zero bytes.
 
 ### [`CArrayBlockBase::One`]
 
-Fills every element held with 0xff bytes, so every bit is 1; the elements don't become the number 1.  Nothing calls
-it.
+Fills every element held with 0xff bytes, so every bit is 1; the elements don't become the number 1.
+[`CChannels::White`] calls it.
 
 ### [`CArrayBlockBase::ByteSize`]
 
@@ -776,8 +782,8 @@ memory.
 ### [`CArrayBlockBase::ReadElements`]
 
 Reads uiNumElements elements' bytes from the file and adds them at the end.  The count may be a damaged file's, so the
-array grows as they are read: first by [`ARRAY_READ_BYTES`] and then by no more than it already holds.  Read,
-[`CChars::ReadChars`] and [`CCharsImmutable::ReadString`] call it.
+array grows as they are read: first by [`ARRAY_READ_BYTES`] and then by no more than it already holds.  Read calls it,
+and so does code that has read the count itself, such as [`CCharsBase::ReadChars`].
 
 - Returns: false if they couldn't all be read or the array couldn't grow, when it holds the elements it held before.
 
@@ -845,9 +851,8 @@ the larger block and only lowers the count.
 ### [`CArrayBlockBase::Overflowed`]
 
 Reports that a natural array would need more than [`MAX_SIZE`] bytes: in a debug build it sets [`gcUserError`] to a
-message that says to make it a large array, and in a release build it does nothing.  It changes nothing in the
-array.  SetArraySize,
-Add, AddNum, InsertAt and InsertBatch call it, only where [`size`] is 16 bits.
+message that says to make it a large array, and in a release build it does nothing.  It changes nothing in the array.
+SetArraySize, Add, AddNum, InsertAt and InsertBatch call it, only where [`size`] is 16 bits.
 
 ## [`SArrayTemplateHeader`]
 

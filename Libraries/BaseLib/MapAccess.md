@@ -15,12 +15,15 @@ A call's name says its key, then its value:
   String, a text with its 0; Data, bytes the caller gives with their size.
 
 A Get of a number doesn't check the value's size: it reads as many bytes as its type has, so a value put shorter is
-read past its end.  A key with no value returns the null value given, -1 unless another is.  Some forms take a `char*`
-key, not a `const char*` (PutShortString's value, PutStringShort, GetStringShort, DataSizeString).  The access doesn't
-own its map: the caller Inits the map first and Kills the access before it.
+read past its end.  A key with no value returns the null value given, -1 unless another is.  Some forms take a `char*`,
+not a `const char*`: PutShortString for its value, and PutStringShort, GetStringShort and DataSizeString for their
+keys.  The access doesn't own its map: the caller Inits the map first and Kills the access before it.
 
-Only TestBaseLib's TestMapAccess uses the family; the same calls are made through both derived classes and give the
-same results.  The hash maps have no access class.
+A Put replaces the value a key had, but a [`CMapBlock`] that isn't to overwrite refuses a key it has.  A map also
+refuses a key longer than its most, and a [`CIndexBlock`] an empty one.  A Put that is refused returns NULL.
+
+Only TestBaseLib uses the family; its TestMapAccess makes the same calls through both derived classes, with the same
+results.  The hash maps have no access class.
 
 ### [`CMapAccess::Init`]
 
@@ -261,7 +264,7 @@ has no value.
 
 Returns where the map keeps the value of the key lliKey (its 8 bytes), or NULL if it has none.
 
-- `piDataSize`: gets the value's size, or NULL.
+- `piDataSize`: gets the value's size; may be NULL.
 
 ### [`CMapAccess::GetLongPtr`]
 
@@ -297,7 +300,7 @@ no value.
 
 Returns where the map keeps the value of the key iKey (its 2 bytes), or NULL if it has none.
 
-- `piDataSize`: gets the value's size, or NULL.
+- `piDataSize`: gets the value's size; may be NULL.
 
 ### [`CMapAccess::GetShortPtr`]
 
@@ -333,7 +336,7 @@ no value.
 
 Returns where the map keeps the value of the key iKey (its 4 bytes), or NULL if it has none.
 
-- `piDataSize`: gets the value's size, or NULL.
+- `piDataSize`: gets the value's size; may be NULL.
 
 ### [`CMapAccess::GetIntPtr`]
 
@@ -344,7 +347,7 @@ itself, though it is declared void*.  The caller reads the pointer through it.
 
 Returns where the map keeps the value of the key pszKey (its characters, without its 0), or NULL if it has none.
 
-- `piDataSize`: gets the value's size, or NULL.
+- `piDataSize`: gets the value's size; may be NULL.
 
 ### [`CMapAccess::GetStringString`]
 
@@ -385,7 +388,7 @@ if the key has no value; a value that isn't text is returned all the same.
 
 Returns where the map keeps the value of the key of the iKeySize bytes at pvKey, or NULL if it has none.
 
-- `piDataSize`: gets the value's size, or NULL.
+- `piDataSize`: gets the value's size; may be NULL.
 
 ### [`CMapAccess::GetKeyShort`]
 
@@ -500,7 +503,7 @@ value it had.  It is pure virtual: each derived class puts it in its map.  Every
 Finds the value of the key of the iKeySize bytes at pvKey.  It is pure virtual: each derived class asks its map.
 Every Get form calls it.
 
-- `piDataSize`: gets the value's size, or NULL.
+- `piDataSize`: gets the value's size; may be NULL.
 - Returns: where the map keeps the value, or NULL if the key has none.
 
 ### [`CMapAccess::DataSize`]

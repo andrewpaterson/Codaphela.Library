@@ -51,8 +51,7 @@ Finds szKey's value, or adds the key, its text copied, with a new value, zeroed,
 
 - `szKey`: the text, which needn't be terminated.
 - `uiLength`: the text's length in characters.
-- `pbAdded`: gets whether the key was added, or NULL.  It is left true if the key's entry was made but its text
-  couldn't be copied, when NULL is returned.
+- `pbAdded`: gets whether the key was added, or NULL.  It gets false if there was no memory for the key or its text.
 - Returns: the value in its entry, or NULL if there is no memory for a new one.
 
 ### [`CHashMapString::GetValue`]

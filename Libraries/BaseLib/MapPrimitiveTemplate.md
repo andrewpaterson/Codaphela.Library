@@ -10,7 +10,7 @@ give the compare: [`CMapIntTemplate`] ([`CompareInt`]) and [`CMapLongTemplate`] 
 through them [`CMapIntInt`], [`CMapIntString`], [`CMapLongLong`] and the compiler's symbol tables ([`CCPPScope`]),
 are what use it; TestBaseLib also tests it with a [`uint16`] key.
 
-Collection Choice lists it as a map for keys walked in order; any other integer, enum or pointer key is a
+The Collection Choice page lists it as a map for keys walked in order; any other integer, enum or pointer key is a
 [`CHashMapPrimitiveTemplate`].  What a walk gives, and how long a pointer into the map lasts, are as
 [`CMapTemplateTemplate`] says.
 

@@ -6,7 +6,7 @@ what meaning it likes ([`SIntAndPointer`] says it needn't be a registered type).
 apart, and give [`PT_Undefined`] as the type for a key not there.  The map copies the pointer only: what it points
 to is the caller's.
 
-Only TestBaseLib uses it.  Collection Choice lists it as not for new code: a new map is a
+Only TestBaseLib uses it.  The Collection Choice page lists it as unused: a new map is a
 [`CHashMapString`]`<`[`SIntAndPointer`]`>`.
 
 A walk is in the keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says.
@@ -37,8 +37,8 @@ doesn't logs an error and keeps the old value.
 Starts a walk of the map and gives its first key, pointer and type.  It hides the base's, which gives the pair.
 
 - `psIterator`: where the walk has got to, for Iterate.
-- `ppvKey`: gets the key's text, or NULL.
-- `piKeySize`: gets the key's size, its terminator counted, or NULL.
+- `ppvKey`: gets the key's text; may be NULL.
+- `piKeySize`: gets the key's size, its terminator counted; may be NULL.
 - `ppvData`: gets the pointer, or NULL if the map is empty; may be NULL.
 - `puiType`: gets the type, or [`PT_Undefined`] if the map is empty; may be NULL.
 - Returns: false if the map is empty.

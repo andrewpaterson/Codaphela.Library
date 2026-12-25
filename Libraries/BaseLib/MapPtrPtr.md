@@ -15,8 +15,9 @@ StandardLib loads an object that was a hollow, it rewrites, where they are, the 
 hollow, so a reader on another thread reads each word whole (StandardLib's `ThreadSafetyPlan.txt`, step 24d).  Put
 copies with a plain copy.
 
-Collection Choice lists it as a map for keys walked in order; anything else is a [`CHashMapPrimitiveTemplate`].
-A walk is in the keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says.
+The Collection Choice page lists it as a map for keys walked in order; anything else is a
+[`CHashMapPrimitiveTemplate`].  A walk is in the keys' order only while every key is in one of the map's arrays, as
+[`CMapTemplateTemplate`] says.
 
 ### [`CMapPtrPtr::Init`]
 
@@ -31,8 +32,8 @@ Initialises the map empty.  Put replaces a key the map has, whichever form is us
 
 Finds pvKey's value, read as an atomic load.
 
-- Returns: the value, or NULL if the map hasn't the key.  A NULL value looks the same: [`CMapBlock::HasKey`] tells
-  them apart.
+- Returns: the value, or NULL if the map hasn't the key.  A NULL value looks the same:
+  [`CMapTemplateTemplate::HasKey`], given the address of the key pointer, tells them apart.
 
 ### [`CMapPtrPtr::Put`]
 

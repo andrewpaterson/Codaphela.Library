@@ -19,9 +19,9 @@ Moves the walk on to the next key, the first at the first call, and hands back t
 the derived class says how its map is walked and in what order, and what it does with the key
 ([`CMapMapIterator::Iterate`], [`CIndexMapIterator::Iterate`]).  The value isn't copied: the pointer is into the map.
 
-- `piDataSize`: gets the value's size, or NULL.
-- `pvDestKey`: gets a copy of the key's bytes, or NULL to copy none.
-- `puiKeySize`: gets the key's size, or NULL.
-- `uiMaxKeySize`: the room at pvDestKey; the two derived classes differ in what 0 means and in whether a terminator
-  is added.
+- `piDataSize`: gets the value's size; may be NULL.
+- `pvDestKey`: gets a copy of the key's bytes; NULL to copy none.
+- `puiKeySize`: gets the key's size; may be NULL.
+- `uiMaxKeySize`: the room at pvDestKey; the two derived classes differ in what 0 means and in whether a terminator is
+  added.
 - Returns: the value where the map holds it, or NULL when there are no more keys.

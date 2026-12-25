@@ -14,8 +14,9 @@ call, so that two threads can't both take the same one.
 [`CThreadPool::ThreadStateChanged`], told a thread has stopped, detaches it, kills it and frees it.  Nothing else uses
 the class.
 
-Its list's traps are its own: inserting before an element inserts after it
-([`CBaseLinkedListBlock::InsertDetachedBeforeNode`]), and InsertDetachedIntoSorted fails on an empty list.
+It has the trap of the list it wraps: inserting before an element inserts after it
+([`CBaseLinkedListBlock::InsertDetachedBeforeNode`]).  A member that allocates an element returns NULL if there is no
+memory for it.
 
 ### [`CSafeLinkedListBlock::mcMutex`]
 
@@ -172,5 +173,5 @@ Sorts the list by fCompare, which is given two elements' bytes, under the mutex 
 
 ### [`CSafeLinkedListBlock::InsertDetachedIntoSorted`]
 
-Links a detached element in before the first element fCompare says is greater, or last, under the mutex.  It fails
-on an empty list ([`CLinkedList::InsertIntoSorted`]).
+Links a detached element in before the first element fCompare says is greater, or last, under the mutex
+([`CLinkedList::InsertIntoSorted`]).

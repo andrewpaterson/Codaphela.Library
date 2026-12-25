@@ -17,7 +17,8 @@ constructing.  Nothing destructs an M: RemoveAt, Pop and Kill only free them.
 
 Initialises the list empty, for elements of sizeof(M).
 
-- `uiAlignment`: what each element's address is a multiple of, once iOffset is taken off; 4 if not given.
+- `uiAlignment`: what each element's address is a multiple of, once iOffset is taken off; 4 if not given.  It is 1 to
+  255, which isn't checked ([`CListBlock::Init`]).
 - `iOffset`: 0 if not given.
 
 ### [`CListTemplate::Kill`]
@@ -29,7 +30,7 @@ Frees the elements, without destructing them, and the array of pointers to them.
 Allocates an M at the end of the list.  Without pvData it constructs the M; given pvData it copies sizeof(M) bytes
 from it instead, without constructing.
 
-- Returns: the new M.
+- Returns: the new M; NULL if it couldn't be added.
 
 ### [`CListTemplate::AddGetIndex`]
 
@@ -74,7 +75,7 @@ empty it does nothing; it returns nothing to say so.
 Allocates an M at the end of the list without constructing it.  Given pvElement it copies sizeof(M) bytes from it;
 without, the M's bytes are as the free list gives them.
 
-- Returns: the new M.
+- Returns: the new M; NULL if it couldn't be added.
 
 ### [`CListTemplate::Contains`]
 

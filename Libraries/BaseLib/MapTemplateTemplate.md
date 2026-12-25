@@ -10,9 +10,9 @@ keys by their bytes ([`MemCmp`]).  That finds equal keys, but a struct's padding
 little-endian host an integer's bytes don't sort as the number does.  The classes over it pass a compare:
 [`CMapIntTemplate`] [`CompareInt`], [`CMapLongTemplate`] [`CompareLong`] and [`CMapPtrPtr`] [`ComparePtrPtr`].
 
-Few use it directly: it is the base of [`CMapPrimitiveTemplate`], which gives the key by value, and of
-[`CMapPtrPtr`]; besides those only TestBaseLib's tests declare one.  Collection Choice lists it as a map for keys
-walked in order, and a hash map for anything else ([`CHashMapTemplate`]).
+Few use it directly: it is the base of [`CMapPrimitiveTemplate`], which gives the key by value, and of [`CMapPtrPtr`];
+besides those only TestBaseLib's tests declare one.  The Collection Choice page lists it as a map for keys walked in
+order, and a hash map for anything else ([`CHashMapTemplate`]).
 
 A walk ([`CMapBlock::StartIteration`]) goes through the sorted array and then each holding array, each in the keys'
 order.  So it is in the keys' order only while every key is in one array: no more than 256 put since Init, or none put
@@ -60,8 +60,8 @@ Makes a node at place iIndex of the sorted array, and hands back where its key a
 [`CMapObject::Load`] calls it, through its [`CMapPtrPtr`], for each saved key in order.  Nothing sorts what is put
 this way, so the keys must go in the order the compare sorts them.
 
-- `iIndex`: the place in the sorted array.  One just past the last adds a place; at any other the node goes over the
-  one there, which isn't freed.
+- `iIndex`: the place in the sorted array.  One just past the last adds a place; at any other the node takes the place
+  of the one there, which is freed.
 - `ppsKey`: gets where the key goes.
 - `ppsData`: gets where the value goes.
 - Returns: false if iIndex is further past the sorted array, or there isn't the memory.

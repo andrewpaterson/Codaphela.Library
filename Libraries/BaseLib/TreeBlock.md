@@ -30,8 +30,7 @@ A node's place is written as a path: from the root, the index of the child to ta
 [`CTreeBlock::WriteTreeUnknown`] writes each node's path and data, and [`CTreeBlock::ReadTreeUnknown`] puts each
 back where its path says.
 
-Nothing uses it but the tests: TestFileIO.cpp writes a root and a child with WriteTreeUnknown and reads them back, and
-TestTreeTemplate.cpp tests the removes.
+Nothing uses it but TestBaseLib's tests.
 
 ### [`CTreeBlock::Kill`]
 
@@ -73,9 +72,10 @@ crashes.
 
 ### [`CTreeBlock::InsertOnPath(size*, size, size, size*, size, void*)`]
 
-Allocates a node of uiDataSize bytes and puts it where the path says, as the other InsertOnPath does, but quicker
-when the node comes straight after one just put: if the old path is as long and differs only by one in its last
-index, the node is put after pvOldNode among its siblings without walking from the root.
+Allocates a node of uiDataSize bytes and puts it where the path says, as the other InsertOnPath does, but quicker when
+the node comes straight after one just put: if the two paths are the same length and the new one's last index is one
+more than the old one's, the node is put after pvOldNode among its siblings without walking from the root.  The indexes
+before the last aren't compared: the caller must know that the two have the same parent.
 
 - `auiPos`: the new node's path.
 - `uiLevel`: how many indexes the new path has.
@@ -88,7 +88,8 @@ index, the node is put after pvOldNode among its siblings without walking from t
 ### [`CTreeBlock::InsertAtChildNum`]
 
 Allocates a node of uiDataSize bytes and adds it as pvParent's child at iChildNum, before the child that was there.
-iChildNum may be the number of children, to add it last; past that crashes.
+iChildNum may be the number of children, to add it last; past that crashes.  If pvParent has no children the index is
+ignored.
 
 - Returns: the new node's data, for the caller to fill.
 
@@ -152,7 +153,7 @@ without freeing them, then puts each node where its path says and reads its data
 
 - Returns: false if a read or an allocation failed, a node's size is so large that it would wrap round, or a path has
   [`MAX_TREE_DEPTH`] (1024) indices or more, or no place in the tree.  The tree holds nothing then and needn't be
-  killed.
+  killed.  If the node count itself couldn't be read, the tree is left as it was.
 
 ### [`CTreeBlock::FreeDetached`]
 

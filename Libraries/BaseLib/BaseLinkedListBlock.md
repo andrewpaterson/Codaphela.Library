@@ -251,8 +251,8 @@ elements, so a pointer to an element stays good.  [`CInputDeviceValues::Sort`] s
 ### [`CBaseLinkedListBlock::InsertDetachedIntoSorted`]
 
 Links a detached element in before the first element fCompare says is greater, or last
-([`CLinkedList::InsertIntoSorted`]).  It fails on an empty list, as CLinkedList::InsertIntoSorted does.  Only
-[`CSafeLinkedListBlock::InsertDetachedIntoSorted`] calls it, and nothing calls that.
+([`CLinkedList::InsertIntoSorted`]).  Only [`CSafeLinkedListBlock::InsertDetachedIntoSorted`] calls it, and nothing
+calls that.
 
 ### [`CBaseLinkedListBlock::AllocateDetached`]
 

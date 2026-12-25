@@ -58,7 +58,7 @@ NULL unless uiDataSize is 0: the copy from it isn't checked.
 
 Finds the key's data ([`CMapBlock::Get`]).
 
-- `puiDataSize`: gets the data's size, or NULL; left as it was if the key isn't there.
+- `puiDataSize`: gets the data's size; may be NULL.  It is left as it was if the key isn't there.
 - Returns: the value where the map holds it, or NULL if the map hasn't the key.
 
 ### [`CMapMapAccess::DataSize`]

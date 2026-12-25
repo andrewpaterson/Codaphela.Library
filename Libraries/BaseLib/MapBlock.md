@@ -8,11 +8,11 @@ declares one on the stack for each walk and needn't initialise it.
 
 ## [`CMapBlock`]
 
-The sorted map under the CMap classes: keys and values of any size.  A key is a run of bytes, up to
-[`MAX_KEY_SIZE`] of them (4 KB, or 260 bytes on the W65C816), and so is a value; each Put gives both sizes.  Put
-copies the key into a node, one allocation from the map's allocator made of an [`SMNode`] header, the key's bytes
-and room for the value, and adds a pointer to the node to a [`CArrayBlockSorted`].  The map owns the nodes: Remove
-and Kill free them.
+The sorted map under the CMap classes: keys and values of any size.  A key is a run of bytes, up to [`MAX_KEY_SIZE`] of
+them (4 KB, or 260 bytes on the W65C816).  A value is a run of bytes of any size.  Each Put gives both sizes.  Put
+copies the key into a node, one allocation from the map's allocator made of an [`SMNode`] header, the key's bytes and
+room for the value, and adds a pointer to the node to a [`CArrayBlockSorted`].  The map owns the nodes: Remove and Kill
+free them.
 
 Keys are ordered one of two ways, chosen by Init:
 
@@ -39,16 +39,15 @@ Two callbacks change what is done with a node, and both are handed the node, an 
   writing the bytes; StandardLib's [`CMapStringUnknown`] and [`CMapUnknownUnknown`] give themselves, to save the
   objects their values point at.
 
-Almost nothing uses it bare: [`CWriteTransaction`] keeps its records in one by [`OIndex`].  The typed maps derive
-from it, [`CMapTemplateTemplate`] (and through it [`CMapPrimitiveTemplate`], [`CMapIntTemplate`],
+Almost nothing uses it bare: a write transaction's [`CWriteSet`] keeps its records in one by [`OIndex`].  The typed
+maps derive from it, [`CMapTemplateTemplate`] (and through it [`CMapPrimitiveTemplate`], [`CMapIntTemplate`],
 [`CMapLongTemplate`] and [`CMapPtrPtr`]) and [`CMapStringBlock`] (and through it [`CMapStringTemplate`] and
-[`CMapStringInt`]); [`CMapMapAccess`] and [`CMapIndexAccess`] wrap one in typed calls.  Collection Choice lists it
-as a part, and a sorted map as right only where the keys are walked in order: any other new map is a hash map
+[`CMapStringInt`]); [`CMapMapAccess`] and [`CMapIndexAccess`] wrap one in typed calls.  The Collection Choice page
+lists it as a part, and a sorted map as right only where the keys are walked in order: any other new map is a hash map
 ([`CHashMapTemplate`]), which makes no allocation for an entry and compares no keys to find one.
 
-Not done, or wrong: the file doesn't keep whether Put overwrites or how keys are compared, so Read is told the
-compare and leaves the overwrite as it was; Read(CFileReader*) doesn't work; ByteSize leaves the nodes out; and
-NonNullElements counts every key.  Their sections say how.
+The file doesn't keep whether Put overwrites or how keys are compared: Read is told the compare, and makes a map that
+overwrites.
 
 ### [`CMapBlock::mapArray`]
 
@@ -107,17 +106,17 @@ purpose: merging compares keys, and a key compare may read what a key points to,
 
 ### [`CMapBlock::ReInit`]
 
-Empties the map: kills it and initialises it again with the same allocator, key compare, array compare, overwrite
-and callbacks.  [`CWriteTransaction::ReleaseResources`] empties its records this way.
+Empties the map: kills it and initialises it again with the same allocator, key compare, array compare, overwrite and
+callbacks.  [`CWriteSet::ClearResources`] empties its map of locks this way.
 
 ### [`CMapBlock::Get`]
 
 Finds the value of the iKeySize bytes at pvKey (GetNode).  The longer form also gives the value's size.
 
-- `ppvData`: gets the value where the map holds it, or NULL.
-- `piDataSize`: gets the value's size, or NULL.
-- Returns: the short form, the value where the map holds it, or NULL if the map hasn't the key; the long form,
-  whether the map has the key, the outputs left as they were if not.
+- `ppvData`: gets the value where the map holds it; may be NULL.
+- `piDataSize`: gets the value's size; may be NULL.
+- Returns: the short form, the value where the map holds it, or NULL if the map hasn't the key; the long form, whether
+  the map has the key, the outputs left as they were if not.
 
 ### [`CMapBlock::GetNode(const void*, size)`]
 
@@ -138,13 +137,13 @@ its array.  [`CMapUnknownUnknown`] changes the key or the value of the entry its
 Makes a node for the iKeySize bytes at pvKey with room for iDataSize bytes of value, left uninitialised for the caller
 to fill, and adds it to the array.  If the map already has the key, one that overwrites then removes the old node
 (Remove) and frees it, so a pointer to the old value is dead; if the new node couldn't be allocated the old one stays.
-A map that doesn't overwrite logs an error and returns NULL.  The key is looked up twice on the way, once for that and
-once for the add.
+A map that doesn't overwrite logs an error and returns NULL.
 
-If the array refuses the node, it isn't freed.
+The key is looked up more than once: twice for a new key, and three times to replace one, as Remove finds the old node
+and then finds its place again to take it out.
 
-- Returns: the room for the value; NULL if the key is longer than [`MAX_KEY_SIZE`] (an error is logged), there
-  already in a map that doesn't overwrite, or the node couldn't be allocated.
+- Returns: the room for the value; NULL if the key is longer than [`MAX_KEY_SIZE`] (an error is logged), there already
+  in a map that doesn't overwrite, or the node couldn't be allocated or added to the array.
 
 ### [`CMapBlock::Put(const void*, size, const void*, size)`]
 
@@ -177,7 +176,7 @@ How many keys the map holds, in the sorted array and the holding arrays together
 ### [`CMapBlock::GetSortedSize`]
 
 How many keys are in the sorted array.  It counts them all only after a merge (Pack, Sort, Write or
-WriteMapBlockHeader): [`CMapObject::Save`] and [`CMapObject::Load`] loop to it with GetInSorted and PutInSorted.
+WriteMapBlockHeader): [`CMapObject::Save`] loops to it with GetInSorted.
 
 ### [`CMapBlock::GetHoldingSize`]
 
@@ -277,7 +276,8 @@ with PutInSorted, as [`CMapObject::Load`] does.
 - `pcDataIO`: reads each node's key and value.
 - `pcDataFree`: told of each node as it is freed, or NULL.
 - `puiNumElements`: gets how many nodes the file says it has.  A damaged file can say any number.
-- Returns: false if the allocator isn't known or a read failed.  The map holds nothing then.
+- Returns: false if the allocator isn't known, a read failed, or the sizes the header gives can't be a map's.  The map
+  holds nothing then.
 
 ### [`CMapBlock::WriteMapBlockElements`]
 

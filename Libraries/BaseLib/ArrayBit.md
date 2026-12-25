@@ -33,8 +33,9 @@ There is no AND, OR or XOR of two arrays.
 
 ### [`CArrayBit::miNumBits`]
 
-How many bits the array holds.  Init sets it to 0 and GrowBy adds to it; nothing lowers it.  Whether the bits are in
-the object or in a block follows from it alone (IsLarge), which is why GrowBy moves the bits as it passes 96.
+How many bits the array holds.  Init sets it to 0 and GrowBy adds to it.  Nothing takes single bits off it, but Kill,
+and so ReInit, sets it back to 0.  Whether the bits are in the object or in a block follows from it alone (IsLarge),
+which is why GrowBy moves the bits as it passes 96.
 
 ### [`CArrayBit::u`]
 
@@ -45,8 +46,8 @@ GetData picks between them by IsLarge.
 ### [`CArrayBit::aLarge`]
 
 The form of u for an array of more than 96 bits: a struct, SLarge, of one pointer, mpvData, to the block the bits
-are in.  GrowBy allocates the block as the array passes 96 bits, copying the twelve bytes of aSmall into it before
-it overwrites them with the pointer, and reallocates it after that.  Kill frees it.
+are in.  GrowBy allocates the block as the array passes 96 bits, copying the bytes of aSmall that hold bits into it
+before it overwrites them with the pointer, and reallocates it after that.  Kill frees it.
 
 ### [`CArrayBit::aSmall`]
 
@@ -158,7 +159,8 @@ are read ([`ARRAY_READ_BYTES`] at first, then by no more than it already holds),
 file's.
 
 A number of bits so large that ByteSize would wrap round to 0, or that the mallocator can't give the bytes for, fails.
-When Read fails, the array holds nothing and needn't be killed.
+When Read fails, the array needn't be killed.  It is empty, unless the file named no known mallocator: then Read
+hasn't touched it, so it is still not initialised.
 
 - Returns: false if the file names no known mallocator, the number of bits can't be held, or a read failed.
 

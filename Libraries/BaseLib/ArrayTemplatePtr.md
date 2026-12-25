@@ -117,5 +117,5 @@ Removes the last element and returns the pointer that was in it.
 
 ### [`CArrayTemplatePtr::ContainsVoidPtr`]
 
-Whether any element is the address pv.  It is Find for a pointer whose type isn't M's, answering only whether.
-Nothing calls it.
+Whether any element is the address pv.  It is Find for a pointer whose type isn't M's, answering only whether.  Only
+TestStandardLib calls it.

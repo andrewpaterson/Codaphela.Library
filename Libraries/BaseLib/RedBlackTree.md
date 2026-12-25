@@ -80,8 +80,8 @@ pointing at a freed node: take the next one first.
 ([`CSimultaneousEvents::GetTimeOffset`], [`CompareLong`]).  [`CTimeline::AddEvent`] gets the
 events at a time or adds a new set, [`CTimeline::RunToTime`] takes the earliest with GetFirst, and
 [`CTimeline::RemoveSimultaneousEvents`] kills a set and then removes it with RemoveElement.  [`CTimeline::Kill`]
-walks the tree killing each set before killing the tree.  HCP65's compiler tests also compile it for the W65C816
-(RedBlackTreeProject).
+walks the tree killing each set before killing the tree.  HCP65's compiler tests also compile it for the 65C64
+and the W65C816 (RedBlackTreeProject).
 
 It has no reading or writing, no copy, and no duplicate keys.  The functions that take an element
 ([`CRedBlackTree::GetNext`], [`CRedBlackTree::GetPrevious`], [`CRedBlackTree::RemoveElement`]) check nothing: the
@@ -97,8 +97,9 @@ The root node; NULL when the tree is empty.
 
 ### [`CRedBlackTree::mfCompare`]
 
-The function comparing two keys.  It is called with the key being looked for (or the key of the element being added)
-first and a node's key second, and returns less than, equal to or more than 0, as `#!text memcmp` does.
+The function comparing two keys.  It returns less than, equal to or more than 0, as `#!text memcmp` does.  A look-up
+passes the key being looked for (Add the key of the element being added) first and a node's key second, but a walk
+passes its end key second, so the function must take either way round.
 
 ### [`CRedBlackTree::miKeyOffset`]
 
@@ -119,7 +120,7 @@ fCompare.
 
 - `iElementSize`: the bytes of an element, copied into the tree as they are.
 - `iKeyOffset`: where the key is in an element, in bytes from its start.
-- `fCompare`: compares two keys; the caller's key is its first argument.
+- `fCompare`: compares two keys, the caller's key first or second (mfCompare).
 
 ### [`CRedBlackTree::Kill`]
 
@@ -330,8 +331,8 @@ links back to it, no red under red, and as many black nodes on the left as on th
 ## [`CRedBlackTreeTemplate`]
 
 A [`CRedBlackTree`] of elements of type M, its calls typed.  Each function casts and calls CRedBlackTree's: the
-element size is sizeof(M), and elements are copied in as bytes, so M is a struct or a class with no virtual
-functions (nothing sets a virtual table in the copy).  Keys are still passed untyped.  The one in use is
+element size is sizeof(M).  Elements are copied in as bytes, with no constructor called, so M must be a type that can
+be copied that way.  Keys are still passed untyped.  The one in use is
 [`CTimeline`]'s, of [`CSimultaneousEvents`].
 
 ### [`CRedBlackTreeTemplate::Init`]
@@ -339,7 +340,7 @@ functions (nothing sets a virtual table in the copy).  Keys are still passed unt
 Initialises the tree empty, for elements of type M whose keys are at iKeyOffset and compared by fCompare.
 
 - `iKeyOffset`: where the key is in an M, in bytes from its start.
-- `fCompare`: compares two keys; the caller's key is its first argument.
+- `fCompare`: compares two keys, the caller's key first or second ([`CRedBlackTree::mfCompare`]).
 
 ### [`CRedBlackTreeTemplate::Add`]
 

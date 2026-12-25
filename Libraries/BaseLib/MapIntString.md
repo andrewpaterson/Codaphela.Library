@@ -6,8 +6,8 @@ Get hands back that copy.  Init, Get, HasKey, Remove, Kill and Write are the bas
 
 SupportLib keeps the image channels' long and short names in two ([`gmiszImageChannelLongNames`],
 [`gmiszImageChannelShortNames`]), made by [`ImageChannelDescriptorInit`] and read by [`CImage::SetChannelDebugNames`];
-the HCP65 board tester keeps its pins' signal and bus names in them.  Collection Choice lists it as a map for keys
-walked in order; anything else is a [`CHashMapIntTemplate`].
+the HCP65 board tester keeps its pins' signal and bus names in them.  The Collection Choice page lists it as a map for
+keys walked in order; anything else is a [`CHashMapIntTemplate`].
 
 A text Get returns lasts until its key is removed or put again, or the map is killed.  A walk
 ([`CMapBlock::StartIteration`]) hands back each key and its text; it is in the keys' order only while every key is in

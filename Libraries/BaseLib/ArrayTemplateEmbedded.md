@@ -102,9 +102,14 @@ Kills and initialises the array, so it is empty and embedded again, keeping the 
 
 ### [`CArrayTemplateEmbedded::Add`]
 
-Add() adds an element at the end.  With room in the object it is the next embedded one; when the object is full,
-BecomeArray moves the elements to the array first; after that the array adds it.  The element is passed through
-PostMalloc (in the array twice: the array's own Add does it too).
+Add() adds an element at the end:
+
+- With room in the object, it is the next embedded one.
+- With the object full, BecomeArray moves the elements into an array one longer, and the new element is its last.
+- Once the elements are in the array, the array adds it.
+
+The new element is passed through PostMalloc.  In the last case the array's own Add has passed it through already, so
+a class's constructor runs on it twice.
 
 Add(pvData) adds an element and copies pvData's bytes into it.
 
@@ -114,8 +119,8 @@ Add(pvData) adds an element and copies pvData's bytes into it.
 ### [`CArrayTemplateEmbedded::AddPtr`]
 
 Adds an element and stores pv in it as a pointer.  It is only right for an M that is a pointer: it writes a pointer's
-bytes into the element whatever M is.  If the array can't grow it adds nothing.  Nothing in BaseLib or its tests calls
-it.
+bytes into the element whatever M is.  If the array can't grow it adds nothing.  [`CObject`] and [`CThread`] add to a
+[`CArrayTemplateEmbeddedPtr`] with it; that class's own Add does the same.
 
 ### [`CArrayTemplateEmbedded::ByteSize`]
 
@@ -161,8 +166,8 @@ and the copy writes there.
 
 ### [`CArrayTemplateEmbedded::SafeSet`]
 
-Copies pvData's bytes over the element at iIndex if there is one, and does nothing otherwise.  Nothing in BaseLib
-calls it.
+Copies pvData's bytes over the element at iIndex if there is one, and does nothing otherwise.  Only TestBaseLib calls
+it.
 
 ### [`CArrayTemplateEmbedded::AddNum`]
 
@@ -180,7 +185,7 @@ object is full.
 
 InsertAt(pvData, iIndex) does the same and copies pvData's bytes into the new element.
 
-- Returns: the new element; NULL if iIndex is past the end.
+- Returns: the new element; NULL if iIndex is past the end or the array couldn't grow.
 
 ### [`CArrayTemplateEmbedded::Resize`]
 
@@ -243,7 +248,6 @@ Removes the first element, moving the others down.
 
 Adds a copy of each of the other array's elements, in order, to the end of this one.  It doesn't empty this one first,
 so it only makes a copy when called on an empty array.  The other array may hold a different number in its object (J).
-Nothing in BaseLib or its tests calls it.
 
 ### [`CArrayTemplateEmbedded::TestInternalConsistency`]
 
@@ -302,11 +306,13 @@ Pop() only removes the last element.
 
 ### [`CArrayTemplateEmbedded::Push`]
 
-Push(pvData) adds an element at the end and copies pvData's bytes into it.  Push() adds one and returns it, as Add()
-does.
+Push(pvData) adds an element at the end and copies pvData's bytes into it.  While the elements are embedded it doesn't
+check that the element was added: when the object is full and there is no memory for the array, it copies to NULL.
+Push() adds one and returns it, as Add() does.
 
 ### [`CArrayTemplateEmbedded::PushCopy`]
 
-Adds an element at the end that is a copy of the one that was last.
+Adds an element at the end that is a copy of the one that was last.  It doesn't check that the element was added: if
+the array couldn't grow it copies to NULL.
 
 - Returns: the new element; NULL if there were no elements, when nothing is added.

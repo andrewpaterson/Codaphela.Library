@@ -42,9 +42,9 @@ element is an [`SSparseNode`] with the element's bytes after it, a piece of one 
 its address until Kill.
 
 Init is given the element's size, which need not be M's: M can be the start of a larger element.
-[`CArraySparseTemplate`] passes sizeof(M), and is the class that is made.  Its users are TestBaseLib's test of it and
-TestMicroprocessorLib's single step tests, which keep the bytes of memory an instruction touches in one of uint8, a
-node for each byte.
+[`CArraySparseTemplate`] passes sizeof(M), and is the class that is made.  It is for a large space of which little is
+touched: MicroprocessorLib's simulated SDRAM and SD card keep in one only the rows or the sectors written to, and its
+single step tests the bytes of memory an instruction touches.
 
 Not done: an element can't be removed, and there is no count of the elements and no way to walk them.  A new element's
 bytes are whatever was there.  Nothing checks that a node could be allocated.
