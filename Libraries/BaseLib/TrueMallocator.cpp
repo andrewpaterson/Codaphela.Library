@@ -796,7 +796,7 @@ lsize CTrueMallocator::BlockSize(lsize uiBytes)
 {
 	lsize	uiSize;
 
-	if (uiBytes > TRUE_MALLOCATOR_MAX_SIZE - TRUE_MALLOCATOR_HEADER - TRUE_MALLOCATOR_ALIGNMENT)
+	if (uiBytes > TRUE_MALLOCATOR_MAX_SIZE - TRUE_MALLOCATOR_HEADER)
 	{
 		return 0;
 	}

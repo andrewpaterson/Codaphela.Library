@@ -372,13 +372,14 @@ void TestTrueMallocatorLarge(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// CTrueMallocator's Mapping, which is protected.
+// CTrueMallocator's Mapping and BlockSize, which are protected.
 //
 //////////////////////////////////////////////////////////////////////////
 class CTestTrueMallocatorMapping : public CTrueMallocator
 {
 public:
 	void	Map(lsize uiSize, int* piFirst, int* piSecond) { Mapping(uiSize, piFirst, piSecond); }
+	lsize	Block(lsize uiBytes) { return BlockSize(uiBytes); }
 };
 
 
@@ -732,6 +733,29 @@ void TestTrueMallocatorWithin(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A block may be all of TRUE_MALLOCATOR_MAX_SIZE, as LargestFree says of a region that big, and no more.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTrueMallocatorLargestBlock(void)
+{
+	CTestTrueMallocatorMapping	cMallocator;
+	lsize						uiLargest;
+	int							iFirst;
+	int							iSecond;
+
+	uiLargest = TRUE_MALLOCATOR_MAX_SIZE - TRUE_MALLOCATOR_HEADER;
+	AssertLSize(TRUE_MALLOCATOR_MAX_SIZE, cMallocator.Block(uiLargest));
+	AssertLSize(TRUE_MALLOCATOR_MAX_SIZE, cMallocator.Block(uiLargest - 1));
+	AssertLSize(0, cMallocator.Block(uiLargest + 1));
+	AssertLSize(0, cMallocator.Block(MAX_LSIZE));
+	cMallocator.Map(TRUE_MALLOCATOR_MAX_SIZE, &iFirst, &iSecond);
+	AssertTrue(iFirst < TRUE_MALLOCATOR_FIRST_LEVELS);
+	AssertInt(0, iSecond);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTrueMallocator(void)
@@ -747,6 +771,7 @@ void TestTrueMallocator(void)
 	TestTrueMallocatorLarge();
 	TestTrueMallocatorRegions();
 	TestTrueMallocatorWithin();
+	TestTrueMallocatorLargestBlock();
 
 	TestStatistics();
 }
