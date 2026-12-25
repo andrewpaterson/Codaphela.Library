@@ -114,15 +114,16 @@ SCPP65Type* CCPPDeclarators::CompletedArray(SCPP65Type* psType, CCPPSyntax* pcIn
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a declarator is of a declaration that makes no object:
-// an extern one, or a typedef.  An array there may have no bound, an
-// incomplete type that is completed where the object is defined.
-// [dcl.array] 3
+// Whether a declarator is of a declaration that makes no object: an extern
+// one, a typedef, or a static data member's in its class.  An array there
+// may have no bound, an incomplete type that is completed where the object
+// is defined.  [dcl.array] 3, [class.static.data] 2
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPDeclarators::DeclaresNoObject(CCPPSyntaxDeclarator* pcDeclarator)
 {
 	CCPPSyntax*	pcDeclaration;
+	uint32		uiFlags;
 
 	for (pcDeclaration = pcDeclarator->mpcParent; pcDeclaration && ((pcDeclaration->GetKind() == CPPS_Declarator) || (pcDeclaration->GetKind() == CPPS_InitDeclarator)); pcDeclaration = pcDeclaration->mpcParent)
 	{
@@ -131,7 +132,12 @@ bool CCPPDeclarators::DeclaresNoObject(CCPPSyntaxDeclarator* pcDeclarator)
 	{
 		return false;
 	}
-	return (((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSpecifiers->muiFlags & (CPPDS_EXTERN | CPPDS_TYPEDEF)) != 0;
+	uiFlags = ((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSpecifiers->muiFlags;
+	if ((uiFlags & CPPDS_STATIC) && pcDeclaration->mpcParent && (pcDeclaration->mpcParent->GetKind() == CPPS_ClassSpecifier))
+	{
+		return true;
+	}
+	return (uiFlags & (CPPDS_EXTERN | CPPDS_TYPEDEF)) != 0;
 }
 
 

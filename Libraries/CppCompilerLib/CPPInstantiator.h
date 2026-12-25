@@ -171,6 +171,7 @@ public:
 	void					DefineInstanceData(void);
 	bool					DefineInstanceStatics(bool* pbResult);
 	CCPPSyntax*				InstanceStaticInitialiser(CCPPClass* pcClass, CCPPSymbol* pcSymbol, CCPPTemplateArguments** ppcBindings);
+	void					CompleteStaticArray(CCPPVariable* pcVariable);
 	bool					DefineVariableInstances(bool* pbResult);
 	CCPPSyntaxName*			VariableTemplateName(CCPPSyntaxSimpleDeclaration* pcSimple);
 	CCPPSyntaxName*			MemberVariableTemplateName(CCPPSyntaxSimpleDeclaration* pcSimple);
@@ -265,6 +266,7 @@ public:
 	CCPPTemplate*			FindFunctionSpecialisation(CCPPTemplate* pcPrimary, CChars* pszArguments, CCPPSyntax* pcNode);
 	CCPPTemplateArguments*	RenameBindings(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcDeclaration);
 	bool					DefinesStaticOf(SCPPOutsideDefinition* psDefinition, CCPPClass* pcClass);
+	SCPPOutsideDefinition*	FindStaticDefinition(CCPPClass* pcClass, CCPPSymbol* pcSymbol);
 	CCPPClass*				TemplateClass(CCPPClass* pcClass);
 	CCPPTemplateArguments*	RenamedBindings(CCPPTemplateArguments* pcFrom, CCPPSyntaxTemplateDeclaration* pcDeclaration);
 	CCPPSyntaxClassSpecifier*	ClassDefinition(CCPPSyntax* pcDeclaration);

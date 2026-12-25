@@ -422,14 +422,18 @@ ClassStaticVariableThroughCall ClassStaticConstantAssignedRefused ClassStaticPoi
 ClassStaticPointerConstantInstance ClassStaticNullptrConstant ClassStaticFunctionPointerConstant
 ClassStaticMemberFunctionPointerConstant ClassStaticPointerConstantOfMember
 ClassStaticPointerConstantInConstant ClassStaticPointerConstantInMember
-ClassStaticPointerConstantAddress -->
+ClassStaticPointerConstantAddress ClassStaticArrayBound ClassStaticArrayBoundUndefinedRefused
+ClassStaticArrayBoundFieldRefused -->
 
 A static data member is one object, not part of any object of its class ([class.static.data] p1):
 `a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
 (`#!case ClassStaticDataMember`, `#!case StaticMembers`).
 
 Its declaration in the class isn't a definition, and may be of an incomplete type, its own
-class's included: `static S zero;` in `S` (`#!case ClassStaticMemberOfOwnType`).  It is defined
+class's included: `static S zero;` in `S` (`#!case ClassStaticMemberOfOwnType`), or an array whose
+bound its definition gives, `static const int a[];` (`#!case ClassStaticArrayBound`), which `sizeof`
+can't be applied to until then (`#!case ClassStaticArrayBoundUndefinedRefused`).  A field can't be one
+(`#!case ClassStaticArrayBoundFieldRefused`).  It is defined
 at namespace scope, in a namespace enclosing the class, named with its class: `int S::n = 1;`, or
 `int N::S::s = 5;` for a class in a namespace (`#!case StaticMemberDefinedOutside`).  Its
 initialiser there is in the class's scope ([class.static.data] p2), and a definition without an
