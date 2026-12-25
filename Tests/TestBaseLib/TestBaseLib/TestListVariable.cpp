@@ -33,7 +33,11 @@ void TestListVariableAdd(void)
 	cList.Kill();
 
 	uiCount = 0;
+#ifdef __W65C816__
+	uiMaxSize = 2048;	//1 MB of elements: the 16 MB of the others' is all the processor's memory.
+#else
 	uiMaxSize = 8192;
+#endif // __W65C816__
 	cList.Init();
 	
 	for (i = 1; i < uiMaxSize; i += 2)

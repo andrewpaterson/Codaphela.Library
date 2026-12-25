@@ -1186,12 +1186,16 @@ void TestNamedIndexedDataIterateDuringTreeChange(void)
 
 #ifdef BUILD_64
 	AssertLong(4136, cDatabase.GetIndiciesSystemMemorySize());
+#elif defined(__W65C816__)
+	AssertLong(3098, cDatabase.GetIndiciesSystemMemorySize());
 #else
 	AssertLong(3100, cDatabase.GetIndiciesSystemMemorySize());
 #endif // BUILD_64
 	AssertLong(0, cDatabase.GetDataSystemMemorySize());
 #ifdef BUILD_64
 	AssertLong(4136, cDatabase.GetNamesSystemMemorySize());
+#elif defined(__W65C816__)
+	AssertLong(3098, cDatabase.GetNamesSystemMemorySize());
 #else
 	AssertLong(3100, cDatabase.GetNamesSystemMemorySize());
 #endif // BUILD_64
@@ -1224,6 +1228,16 @@ void TestNamedIndexedDataIterateDuringTreeChange(void)
 	AssertLong(1006, cIndexEvictionCounter.EvictionCount());
 	AssertLong(1006, cDataEvictionCounter.EvictionCount());
 	AssertLong(1017, cNameEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
+	AssertLong(8188, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(7334, cDatabase.GetDataSystemMemorySize());
+	AssertLong(16080, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(26, cDatabase.NumIndicesCached());
+	AssertLong(23, cDatabase.NumDataCached());
+	AssertLong(12, cDatabase.NumNamesCached());
+	AssertLong(997, cIndexEvictionCounter.EvictionCount());
+	AssertLong(1000, cDataEvictionCounter.EvictionCount());
+	AssertLong(1011, cNameEvictionCounter.EvictionCount());
 #else
 	AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
 	AssertLong(5756, cDatabase.GetDataSystemMemorySize());
@@ -1268,6 +1282,13 @@ void TestNamedIndexedDataIterateDuringTreeChange(void)
 	AssertLong(28, cDatabase.NumIndicesCached());
 	AssertLong(17, cDatabase.NumDataCached());
 	AssertLong(8, cDatabase.NumNamesCached());
+#elif defined(__W65C816__)
+	AssertLong(8140, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(5110, cDatabase.GetDataSystemMemorySize());
+	AssertLong(15438, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(21, cDatabase.NumIndicesCached());
+	AssertLong(16, cDatabase.NumDataCached());
+	AssertLong(15, cDatabase.NumNamesCached());
 #else
 	AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
 	AssertLong(4478, cDatabase.GetDataSystemMemorySize());
@@ -1279,6 +1300,8 @@ void TestNamedIndexedDataIterateDuringTreeChange(void)
 	AssertLong(1023, cIndexEvictionCounter.EvictionCount());
 #ifdef BUILD_64
 	AssertLong(1006, cDataEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
+	AssertLong(1007, cDataEvictionCounter.EvictionCount());
 #else
 	AssertLong(1009, cDataEvictionCounter.EvictionCount());
 #endif // BUILD_64
@@ -1304,18 +1327,24 @@ void TestNamedIndexedDataIterateDuringTreeChange(void)
 
 #ifdef BUILD_64
 	AssertLong(28, cDatabase.NumIndicesCached());
+#elif defined(__W65C816__)
+	AssertLong(21, cDatabase.NumIndicesCached());
 #else
 	AssertLong(18, cDatabase.NumIndicesCached());
 #endif // BUILD_64
 	AssertLong(0, cDatabase.NumDataCached());
 #ifdef BUILD_64
 	AssertLong(9, cDatabase.NumNamesCached());
+#elif defined(__W65C816__)
+	AssertLong(14, cDatabase.NumNamesCached());
 #else
 	AssertLong(16, cDatabase.NumNamesCached());
 #endif // BUILD_64
 	AssertLong(0, cIndexEvictionCounter.EvictionCount());
 	AssertLong(0, cDataEvictionCounter.EvictionCount());
 #ifdef BUILD_64
+	AssertLong(1023, cNameEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
 	AssertLong(1023, cNameEvictionCounter.EvictionCount());
 #else
 	AssertLong(1022, cNameEvictionCounter.EvictionCount());
@@ -1393,12 +1422,16 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 
 #ifdef BUILD_64
 	AssertLong(4136, cDatabase.GetIndiciesSystemMemorySize());
+#elif defined(__W65C816__)
+	AssertLong(3098, cDatabase.GetIndiciesSystemMemorySize());
 #else
 	AssertLong(3100, cDatabase.GetIndiciesSystemMemorySize());
 #endif // BUILD_64
 	AssertLong(0, cDatabase.GetDataSystemMemorySize());
 #ifdef BUILD_64
 	AssertLong(4136, cDatabase.GetNamesSystemMemorySize());
+#elif defined(__W65C816__)
+	AssertLong(3098, cDatabase.GetNamesSystemMemorySize());
 #else
 	AssertLong(3100, cDatabase.GetNamesSystemMemorySize());
 #endif // BUILD_64
@@ -1436,6 +1469,16 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 	AssertLong(1006, cIndexEvictionCounter.EvictionCount());
 	AssertLong(1006, cDataEvictionCounter.EvictionCount());
 	AssertLong(1017, cNameEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
+	AssertLong(8188, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(7334, cDatabase.GetDataSystemMemorySize());
+	AssertLong(16080, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(26, cDatabase.NumIndicesCached());
+	AssertLong(23, cDatabase.NumDataCached());
+	AssertLong(12, cDatabase.NumNamesCached());
+	AssertLong(997, cIndexEvictionCounter.EvictionCount());
+	AssertLong(1000, cDataEvictionCounter.EvictionCount());
+	AssertLong(1011, cNameEvictionCounter.EvictionCount());
 #else
 	AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
 	AssertLong(5756, cDatabase.GetDataSystemMemorySize());
@@ -1463,6 +1506,10 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 	AssertSize(9000, cDatabase.GetIndiciesSystemMemorySize());
 	AssertSize(330, cDatabase.GetDataSystemMemorySize());
 	AssertSize(15920, cDatabase.GetNamesSystemMemorySize());
+#elif defined(__W65C816__)
+	AssertLSize(6700, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLSize(314, cDatabase.GetDataSystemMemorySize());
+	AssertLSize(16184, cDatabase.GetNamesSystemMemorySize());
 #else
 	AssertLSize(6728, cDatabase.GetIndiciesSystemMemorySize());
 	AssertLSize(314, cDatabase.GetDataSystemMemorySize());
@@ -1473,6 +1520,9 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 #ifdef BUILD_64
 	AssertLong(5, cDatabase.NumNamesCached());
 	AssertLong(1050, cIndexEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
+	AssertLong(8, cDatabase.NumNamesCached());
+	AssertLong(1043, cIndexEvictionCounter.EvictionCount());
 #else
 	AssertLong(9, cDatabase.NumNamesCached());
 	AssertLong(1040, cIndexEvictionCounter.EvictionCount());
@@ -1480,6 +1530,8 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 	AssertLong(1022, cDataEvictionCounter.EvictionCount());
 #ifdef BUILD_64
 	AssertLong(1026, cNameEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
+	AssertLong(1029, cNameEvictionCounter.EvictionCount());
 #else
 	AssertLong(1028, cNameEvictionCounter.EvictionCount());
 #endif // BUILD_64
@@ -1499,6 +1551,10 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 	AssertSize(9112, cDatabase.GetIndiciesSystemMemorySize());
 	AssertSize(339, cDatabase.GetDataSystemMemorySize());
 	AssertSize(16048, cDatabase.GetNamesSystemMemorySize());
+#elif defined(__W65C816__)
+	AssertLSize(6784, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLSize(323, cDatabase.GetDataSystemMemorySize());
+	AssertLSize(15714, cDatabase.GetNamesSystemMemorySize());
 #else
 	AssertLSize(6812, cDatabase.GetIndiciesSystemMemorySize());
 	AssertLSize(323, cDatabase.GetDataSystemMemorySize());
@@ -1509,6 +1565,9 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 #ifdef BUILD_64
 	AssertLong(6, cDatabase.NumNamesCached());
 	AssertLong(1050, cIndexEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
+	AssertLong(9, cDatabase.NumNamesCached());
+	AssertLong(1043, cIndexEvictionCounter.EvictionCount());
 #else
 	AssertLong(9, cDatabase.NumNamesCached());
 	AssertLong(1040, cIndexEvictionCounter.EvictionCount());
@@ -1516,6 +1575,8 @@ void TestNamedIndexedDataGetDoesNotExceedCache(void)
 	AssertLong(1022, cDataEvictionCounter.EvictionCount());
 #ifdef BUILD_64
 	AssertLong(1026, cNameEvictionCounter.EvictionCount());
+#elif defined(__W65C816__)
+	AssertLong(1027, cNameEvictionCounter.EvictionCount());
 #else
 	AssertLong(1029, cNameEvictionCounter.EvictionCount());
 #endif // BUILD_64
