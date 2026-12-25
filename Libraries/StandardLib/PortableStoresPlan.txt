@@ -161,7 +161,7 @@ What was run (2026-12-24 and 25, every step in, from a snapshot of the commits; 
   TestStandardLib and TestSupportLib pass at x64.  Not run on Windows itself.
 - The 65 suites on the W65C816 and the 65C64: TestStandardLib65 and TestBaseLib65 0 failed.  TestSupportLib65's
   TestMeshUnwrap and TestMeshSourceModifier don't finish in their 6,000 million instructions, on either; nor do they
-  with the code from before step 3.
+  with the code from before step 3, though its TestMeshSourceModifier was run on the W65C816 only.
 - TestStandardLib on the HCP65's kernal, on the emulated machine (TestHCP65Lib's StandardLib0 to 2): 0 failed but for
   TestObjectsThreadsLoadStoredTree, in which one thread of the four sometimes doesn't reach every node of the tree
   (TestObjectsThreads.cpp line 2364).  The code from before step 3 fails there too, both within 40 runs of the test;
