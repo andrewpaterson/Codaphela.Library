@@ -406,6 +406,8 @@ protected:
 	CCPPSyntaxExpression*			ParseAssignmentExpression(CCPPSyntax* pcParent);
 	CCPPSyntaxExpression*			ParseConditionalExpression(CCPPSyntax* pcParent);
 	CCPPSyntaxExpression*			ParseConstantExpression(CCPPSyntax* pcParent);
+	CCPPSyntaxExpression*			MakeBinary(CCPPSyntax* pcParent, CCPPSyntaxExpression* pcLeft, ECppTokens eOperator, CCPPSyntax* pcRight);
+	CCPPSyntaxExpression*			ParseBracketedExpression(CCPPSyntax* pcParent);
 	CCPPSyntaxExpression*			ParseBinaryExpression(CCPPSyntax* pcParent, int iMinPrecedence);
 	CCPPSyntaxExpression*			ParseCastExpression(CCPPSyntax* pcParent);
 	CCPPSyntaxExpression*			ParseUnaryExpression(CCPPSyntax* pcParent);
@@ -419,6 +421,7 @@ protected:
 	CCPPSyntaxExpression*			ParseStringExpression(CCPPSyntax* pcParent);
 	CCPPSyntaxExpression*			ParseConstructExpression(CCPPSyntax* pcParent, CCPPSyntaxTypeId* pcType);
 	CCPPSyntaxInitializerList*		ParseBracedInitList(CCPPSyntax* pcParent);
+	CCPPSyntax*						AcceptPackExpansion(CCPPSyntax* pcParent, CCPPSyntax* pcPattern);
 	CCPPSyntax*						ParseInitializerClause(CCPPSyntax* pcParent);
 	bool							ParseExpressionList(CArraySyntax* papcExpressions, CCPPSyntax* pcParent, ECppTokens eClose);
 	bool							SkipCallArguments(CCPPSyntax* pcParent);

@@ -65,13 +65,32 @@ CCPPSyntaxExpression* CCPPParser::ParseExpression(CCPPSyntax* pcParent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A binary expression of two operands read, up to the token before the current one.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxExpression* CCPPParser::MakeBinary(CCPPSyntax* pcParent, CCPPSyntaxExpression* pcLeft, ECppTokens eOperator, CCPPSyntax* pcRight)
+{
+	CCPPSyntaxBinaryExpression*	pcBinary;
+
+	pcBinary = mpcMemory->Create<CCPPSyntaxBinaryExpression>(pcParent);
+	pcBinary->meOperator = eOperator;
+	pcBinary->mpcLeft = pcLeft;
+	pcBinary->mpcRight = pcRight;
+	pcLeft->mpcParent = pcBinary;
+	pcRight->mpcParent = pcBinary;
+	pcBinary->SetTokens(pcLeft->miFirstToken, PreviousToken());
+	return pcBinary;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxExpression* CCPPParser::ParseAssignmentExpression(CCPPSyntax* pcParent)
 {
 	CCPPSyntaxExpression*		pcLeft;
 	CCPPSyntax*					pcRight;
-	CCPPSyntaxBinaryExpression*	pcAssignment;
 	CCPPSyntaxThrowExpression*	pcThrow;
 	ECppTokens					eOperator;
 
@@ -109,14 +128,7 @@ CCPPSyntaxExpression* CCPPParser::ParseAssignmentExpression(CCPPSyntax* pcParent
 		{
 			return NULL;
 		}
-		pcAssignment = mpcMemory->Create<CCPPSyntaxBinaryExpression>(pcParent);
-		pcAssignment->meOperator = eOperator;
-		pcAssignment->mpcLeft = pcLeft;
-		pcAssignment->mpcRight = pcRight;
-		pcLeft->mpcParent = pcAssignment;
-		pcRight->mpcParent = pcAssignment;
-		pcAssignment->SetTokens(pcLeft->miFirstToken, PreviousToken());
-		return pcAssignment;
+		return MakeBinary(pcParent, pcLeft, eOperator, pcRight);
 	}
 	return pcLeft;
 }
@@ -240,7 +252,6 @@ CCPPSyntaxExpression* CCPPParser::ParseBinaryExpression(CCPPSyntax* pcParent, in
 {
 	CCPPSyntaxExpression*		pcLeft;
 	CCPPSyntaxExpression*		pcRight;
-	CCPPSyntaxBinaryExpression*	pcBinary;
 	ECppTokens					eOperator;
 	int							iPrecedence;
 
@@ -266,15 +277,7 @@ CCPPSyntaxExpression* CCPPParser::ParseBinaryExpression(CCPPSyntax* pcParent, in
 		{
 			return NULL;
 		}
-
-		pcBinary = mpcMemory->Create<CCPPSyntaxBinaryExpression>(pcParent);
-		pcBinary->meOperator = eOperator;
-		pcBinary->mpcLeft = pcLeft;
-		pcBinary->mpcRight = pcRight;
-		pcLeft->mpcParent = pcBinary;
-		pcRight->mpcParent = pcBinary;
-		pcBinary->SetTokens(pcLeft->miFirstToken, PreviousToken());
-		pcLeft = pcBinary;
+		pcLeft = MakeBinary(pcParent, pcLeft, eOperator, pcRight);
 	}
 }
 
@@ -523,6 +526,32 @@ CCPPSyntaxExpression* CCPPParser::ParseCastExpression(CCPPSyntax* pcParent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// ( expression ), in which a > is greater than, whatever it is outside.  NULL is an error.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxExpression* CCPPParser::ParseBracketedExpression(CCPPSyntax* pcParent)
+{
+	CCPPSyntaxExpression*	pcExpression;
+	bool					bNoGreater;
+
+	if (!Expect(CT_OpenRoundBracket))
+	{
+		return NULL;
+	}
+	bNoGreater = mbNoGreater;
+	mbNoGreater = false;
+	pcExpression = ParseExpression(pcParent);
+	mbNoGreater = bNoGreater;
+	if (!pcExpression || !Expect(CT_CloseRoundBracket))
+	{
+		return NULL;
+	}
+	return pcExpression;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxExpression* CCPPParser::ParseUnaryExpression(CCPPSyntax* pcParent)
@@ -531,7 +560,6 @@ CCPPSyntaxExpression* CCPPParser::ParseUnaryExpression(CCPPSyntax* pcParent)
 	CCPPSyntaxNoexceptExpression*	pcNoexcept;
 	CCPPToken*						pcToken;
 	ECppTokens						eToken;
-	bool							bNoGreater;
 
 	//[expr.unary]
 	pcToken = Peek(0);
@@ -575,15 +603,8 @@ CCPPSyntaxExpression* CCPPParser::ParseUnaryExpression(CCPPSyntax* pcParent)
 			pcNoexcept = mpcMemory->Create<CCPPSyntaxNoexceptExpression>(pcParent);
 			pcNoexcept->miFirstToken = CurrentToken();
 			Next();
-			if (!Expect(CT_OpenRoundBracket))
-			{
-				return NULL;
-			}
-			bNoGreater = mbNoGreater;
-			mbNoGreater = false;
-			pcNoexcept->mpcOperand = ParseExpression(pcNoexcept);
-			mbNoGreater = bNoGreater;
-			if (!pcNoexcept->mpcOperand || !Expect(CT_CloseRoundBracket))
+			pcNoexcept->mpcOperand = ParseBracketedExpression(pcNoexcept);
+			if (!pcNoexcept->mpcOperand)
 			{
 				return NULL;
 			}
@@ -1382,15 +1403,8 @@ CCPPSyntaxExpression* CCPPParser::ParseNamedCastExpression(CCPPSyntax* pcParent)
 		Error("Expected '>'.");
 		return NULL;
 	}
-	if (!Expect(CT_OpenRoundBracket))
-	{
-		return NULL;
-	}
-	bNoGreater = mbNoGreater;
-	mbNoGreater = false;
-	pcCast->mpcOperand = ParseExpression(pcCast);
-	mbNoGreater = bNoGreater;
-	if (!pcCast->mpcOperand || !Expect(CT_CloseRoundBracket))
+	pcCast->mpcOperand = ParseBracketedExpression(pcCast);
+	if (!pcCast->mpcOperand)
 	{
 		return NULL;
 	}
@@ -1655,13 +1669,34 @@ CCPPSyntaxExpression* CCPPParser::ParseDeleteExpression(CCPPSyntax* pcParent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pcPattern, or its pack expansion if a ... is next.  [temp.variadic]
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPParser::AcceptPackExpansion(CCPPSyntax* pcParent, CCPPSyntax* pcPattern)
+{
+	CCPPSyntaxPackExpansionExpression*	pcPack;
+
+	if (!Is(CT_Elipsis))
+	{
+		return pcPattern;
+	}
+	pcPack = mpcMemory->Create<CCPPSyntaxPackExpansionExpression>(pcParent);
+	pcPack->mpcPattern = pcPattern;
+	pcPattern->mpcParent = pcPack;
+	pcPack->SetTokens(pcPattern->miFirstToken, CurrentToken());
+	Next();
+	return pcPack;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxInitializerList* CCPPParser::ParseBracedInitList(CCPPSyntax* pcParent)
 {
 	CCPPSyntaxInitializerList*			pcList;
 	CCPPSyntax*							pcElement;
-	CCPPSyntaxPackExpansionExpression*	pcPack;
 	bool								bNoGreater;
 
 	//{ initializer-clause , ... }  [dcl.init.list]
@@ -1681,15 +1716,7 @@ CCPPSyntaxInitializerList* CCPPParser::ParseBracedInitList(CCPPSyntax* pcParent)
 			mbNoGreater = bNoGreater;
 			return NULL;
 		}
-		if (Is(CT_Elipsis))
-		{
-			pcPack = mpcMemory->Create<CCPPSyntaxPackExpansionExpression>(pcList);
-			pcPack->mpcPattern = pcElement;
-			pcElement->mpcParent = pcPack;
-			pcPack->SetTokens(pcElement->miFirstToken, CurrentToken());
-			Next();
-			pcElement = pcPack;
-		}
+		pcElement = AcceptPackExpansion(pcList, pcElement);
 		pcList->macpElements.Add(pcElement);
 		if (!Accept(CT_Comma))
 		{
@@ -1732,7 +1759,6 @@ CCPPSyntax* CCPPParser::ParseInitializerClause(CCPPSyntax* pcParent)
 bool CCPPParser::ParseExpressionList(CArraySyntax* papcExpressions, CCPPSyntax* pcParent, ECppTokens eClose)
 {
 	CCPPSyntax*							pcExpression;
-	CCPPSyntaxPackExpansionExpression*	pcPack;
 
 	//initializer-clause , ...  The closing token is not consumed.  [expr.post]
 	while (!Is(eClose))
@@ -1742,15 +1768,7 @@ bool CCPPParser::ParseExpressionList(CArraySyntax* papcExpressions, CCPPSyntax* 
 		{
 			return false;
 		}
-		if (Is(CT_Elipsis))
-		{
-			pcPack = mpcMemory->Create<CCPPSyntaxPackExpansionExpression>(pcParent);
-			pcPack->mpcPattern = pcExpression;
-			pcExpression->mpcParent = pcPack;
-			pcPack->SetTokens(pcExpression->miFirstToken, CurrentToken());
-			Next();
-			pcExpression = pcPack;
-		}
+		pcExpression = AcceptPackExpansion(pcParent, pcExpression);
 		papcExpressions->Add(pcExpression);
 		if (!Accept(CT_Comma))
 		{
