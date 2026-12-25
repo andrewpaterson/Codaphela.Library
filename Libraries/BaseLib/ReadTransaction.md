@@ -114,7 +114,7 @@ Starts going over every name that existed at the snapshot, in sorted order, and 
 psIterator, fills its list with the names ([`CCodabase::SnapshotNames`]), sorts it, and returns what NameIterate
 returns.  Starting again forgets a name iteration in progress.
 
-- Returns: false if there were no names.
+- Returns: false, with poi set to [`INVALID_O_INDEX`], if there were no names or its Codabase was killed.
 
 ### [`CReadTransaction::NameIterate`]
 

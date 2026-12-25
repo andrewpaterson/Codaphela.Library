@@ -263,6 +263,7 @@ bool CReadTransaction::StartNameIteration(SIndexTreeFileIterator* psIterator, ch
 	psIterator->Init();
 	if (!CheckActive())
 	{
+		SafeAssign(poi, INVALID_O_INDEX);
 		return false;
 	}
 	mpcCodabase->SnapshotNames(miSnapshot, mcIteration.StartNames());
