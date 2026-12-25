@@ -131,18 +131,7 @@ void ToStringActionCriteria(UInputChordCriteria* puCriteria, CChars* psz)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CActiveInputChordCriteria::Init(CInputSourceEvaluator* pcEvaluator)
-{
-	mpcEvaluator = pcEvaluator;
-	eAction = BAA_Active;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CActiveInputChordCriteria::Kill(void)
+void CActionInputChordCriteria::Kill(void)
 {
 	eAction = BAA_Unknown;
 }
@@ -152,7 +141,7 @@ void CActiveInputChordCriteria::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CActiveInputChordCriteria::ToArray(CArrayActionInputChordCriteria* pcDest)
+void CActionInputChordCriteria::ToArray(CArrayActionInputChordCriteria* pcDest)
 {
 	CActionInputChordCriteria*	psCriteria;
 
@@ -167,9 +156,20 @@ void CActiveInputChordCriteria::ToArray(CArrayActionInputChordCriteria* pcDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CActiveInputChordCriteria::Size(void) const
+size CActionInputChordCriteria::Size(void) const
 {
 	return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CActiveInputChordCriteria::Init(CInputSourceEvaluator* pcEvaluator)
+{
+	mpcEvaluator = pcEvaluator;
+	eAction = BAA_Active;
 }
 
 
@@ -192,41 +192,6 @@ void CInactiveInputChordCriteria::Init(CInputSourceEvaluator* pcEvaluator)
 {
 	mpcEvaluator = pcEvaluator;
 	eAction = BAA_Inactive;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CInactiveInputChordCriteria::Kill(void)
-{
-	eAction = BAA_Unknown;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CInactiveInputChordCriteria::ToArray(CArrayActionInputChordCriteria* pcDest)
-{
-	CActionInputChordCriteria*	psCriteria;
-
-	pcDest->FakeSetUsedElements(Size());
-	psCriteria = pcDest->Get(0);
-	psCriteria->mpcEvaluator = mpcEvaluator;
-	psCriteria->eAction = eAction;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CInactiveInputChordCriteria::Size(void) const
-{
-	return 1;
 }
 
 
