@@ -1260,7 +1260,6 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 	char		cCurrent;
 	char		cNext;
 	bool		bFirstZero;
-	bool		bEndsOnPoint;
 	uint16		uiBase;
 	ETristate	tResult;
 	uint16		iSuffix;
@@ -1323,11 +1322,10 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 				{
 					StepRight();
 
-					bEndsOnPoint = mbOutsideText;
 					iNumDecimalDigits = 0;
 					ulliDecimalNumber = 0;
 					uiDecimalDropped = 0;
-					if (!bEndsOnPoint)
+					if (!mbOutsideText)
 					{
 						tResult = GetDigits(&ulliDecimalNumber, NULL, &iNumDecimalDigits, &uiDecimalDropped, false, false, uiBase, uiAllowedSeparator);
 						if (tResult == TRIERROR)
@@ -1365,7 +1363,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 							}
 						}
 					}
-					else if (!bEndsOnPoint && (uiBase == 16) && (uiAllowedExponent & FLOAT_EXPONENT_BINARY))
+					else if ((uiBase == 16) && (uiAllowedExponent & FLOAT_EXPONENT_BINARY))
 					{
 						if (!mbOutsideText && ((mszParserPos[0] == 'P') || (mszParserPos[0] == 'p')))
 						{

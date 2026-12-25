@@ -314,7 +314,7 @@ void TestTextParserGetFloatLiteral(void)
 	cTextParser.Kill();
 	AssertTrierror(tResult);
 
-	//The text may end on the point, in either base: base 16 needs no exponent there, as it does with the text going on.
+	//The text may end on the point in base 10.  Base 16 needs its exponent there, as it does with the text going on.
 	cTextParser.Init("12.");
 	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
 	cTextParser.Kill();
@@ -328,9 +328,7 @@ void TestTextParserGetFloatLiteral(void)
 	cTextParser.Init("0x1.");
 	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
 	cTextParser.Kill();
-	AssertTritrue(tResult);
-	AssertDouble(1.0, ldValue, 9);
-	AssertInt(16, iBase);
+	AssertTrierror(tResult);
 
 	cTextParser.Init("0x1.8");
 	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
@@ -1430,6 +1428,24 @@ void TestTextParserAllowed(void)
 	AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_DECIMAL, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
 	AssertDouble(1.5, (double)ldf, 6);
 	AssertInt('p', cTextParser.Current());
+	cTextParser.Kill();
+
+	//A hexadecimal float with no p, whether the text ends at its point or goes on.
+	cTextParser.Init("0x5.");
+	AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_DECIMAL, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
+	AssertDouble(5.0, (double)ldf, 6);
+	AssertInt(FLOAT_EXPONENT_DEFAULT, uiExponent);
+	cTextParser.Kill();
+	cTextParser.Init("0x5.");
+	AssertTrierror(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_ALL, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
+	cTextParser.Kill();
+	cTextParser.Init("0x5. ");
+	AssertTrierror(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_ALL, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
+	cTextParser.Kill();
+	cTextParser.Init("5.");
+	AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_ALL, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
+	AssertDouble(5.0, (double)ldf, 6);
+	AssertInt(FLOAT_EXPONENT_DEFAULT, uiExponent);
 	cTextParser.Kill();
 }
 

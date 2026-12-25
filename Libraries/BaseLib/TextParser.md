@@ -543,7 +543,7 @@ What it does and doesn't take, tested:
 - A whole part or a fraction may be longer than 64 bits hold.  The digits past that don't change the number, but the
   whole part's count towards its size.
 - The decimal point is needed: `1e5` and `5` return [`TRIFALSE`], and so does `.5`.  `5.` is read as 5.
-- `0x5.` is an error where a `p` is allowed, but is read as 5 if the text ends at its point.
+- `0x5.` is an error where a `p` is allowed.
 - An exponent is read only if uiAllowedExponent has [`FLOAT_EXPONENT_DECIMAL`] for a decimal number's `e`, or
   [`FLOAT_EXPONENT_BINARY`] for a hexadecimal number's `p`.  Without it the number ends before the letter.
 
