@@ -306,6 +306,25 @@ float32 CFamilyVoltageConfiguration::InterpolateVoltage(float32 fHigherVoltage, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The configurations either side of fVcc, one of which may be NULL.  False
+// without power, or with neither.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFamilyVoltageConfiguration::GetConfigurations(float32 fVcc, CVoltageConfiguration** ppcHigher, CVoltageConfiguration** ppcLower)
+{
+	if (!HasPower(fVcc))
+	{
+		return false;
+	}
+
+	*ppcHigher = GetEqualOrHigherConfiguration(fVcc);
+	*ppcLower = GetLowerConfiguration(fVcc);
+	return (*ppcHigher != NULL) || (*ppcLower != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CFamilyVoltageConfiguration::GetHighVoltageIn(float32 fVcc)
@@ -313,14 +332,7 @@ float32 CFamilyVoltageConfiguration::GetHighVoltageIn(float32 fVcc)
 	CVoltageConfiguration*	pcHigher;
 	CVoltageConfiguration*	pcLower;
 
-	if (!HasPower(fVcc))
-	{
-		return NoVoltage();
-	}
-
-	pcHigher = GetEqualOrHigherConfiguration(fVcc);
-	pcLower = GetLowerConfiguration(fVcc);
-	if ((pcHigher == NULL) && (pcLower == NULL))
+	if (!GetConfigurations(fVcc, &pcHigher, &pcLower))
 	{
 		return NoVoltage();
 	}
@@ -337,14 +349,7 @@ float32 CFamilyVoltageConfiguration::GetLowVoltageIn(float32 fVcc)
 	CVoltageConfiguration*	pcHigher;
 	CVoltageConfiguration*	pcLower;
 
-	if (!HasPower(fVcc))
-	{
-		return NoVoltage();
-	}
-
-	pcHigher = GetEqualOrHigherConfiguration(fVcc);
-	pcLower = GetLowerConfiguration(fVcc);
-	if ((pcHigher == NULL) && (pcLower == NULL))
+	if (!GetConfigurations(fVcc, &pcHigher, &pcLower))
 	{
 		return NoVoltage();
 	}
@@ -361,14 +366,7 @@ float32 CFamilyVoltageConfiguration::GetVoltageOut(bool bValue, float32 fVcc)
 	CVoltageConfiguration*	pcHigher;
 	CVoltageConfiguration*	pcLower;
 
-	if (!HasPower(fVcc))
-	{
-		return NoVoltage();
-	}
-
-	pcHigher = GetEqualOrHigherConfiguration(fVcc);
-	pcLower = GetLowerConfiguration(fVcc);
-	if ((pcHigher == NULL) && (pcLower == NULL))
+	if (!GetConfigurations(fVcc, &pcHigher, &pcLower))
 	{
 		return NoVoltage();
 	}
