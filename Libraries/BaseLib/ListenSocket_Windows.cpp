@@ -168,11 +168,12 @@ bool CListenSocket::Listen(void)
 //////////////////////////////////////////////////////////////////////////
 bool CListenSocket::Accept(CSocket* pcConnection, int iTimeoutMilliseconds)
 {
-	int		iResult;
-	SOCKET	hListenSocket;
-	SOCKET	hSocket;
-	fd_set	sReadSet;
-	timeval	sTimeout;
+	int			iResult;
+	SOCKET		hListenSocket;
+	SOCKET		hSocket;
+	fd_set		sReadSet;
+	timeval		sTimeout;
+	timeval*	psTimeout;
 
 	hListenSocket = SocketHandle(maListenSocket);
 	if (hListenSocket == INVALID_SOCKET)
@@ -188,9 +189,18 @@ bool CListenSocket::Accept(CSocket* pcConnection, int iTimeoutMilliseconds)
 
 	FD_ZERO(&sReadSet);
 	FD_SET(hListenSocket, &sReadSet);
-	sTimeout.tv_sec = iTimeoutMilliseconds / 1000;
-	sTimeout.tv_usec = (iTimeoutMilliseconds % 1000) * 1000;
-	iResult = select(0, &sReadSet, NULL, NULL, &sTimeout);
+	if (iTimeoutMilliseconds < 0)
+	{
+		psTimeout = NULL;
+	}
+	else
+	{
+		sTimeout.tv_sec = iTimeoutMilliseconds / 1000;
+		sTimeout.tv_usec = (iTimeoutMilliseconds % 1000) * 1000;
+		psTimeout = &sTimeout;
+	}
+
+	iResult = select(0, &sReadSet, NULL, NULL, psTimeout);
 	if (iResult <= 0)
 	{
 		//Timed out or failed.
