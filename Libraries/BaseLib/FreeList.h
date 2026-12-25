@@ -27,7 +27,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "LinkedListTemplate.h"
 
 
-#define FREE_LIST_MAGIC	0x7b
+#define FREE_LIST_MAGIC			0x7b
+#define FREE_LIST_MAX_ALIGNMENT	128
 
 
 class CFreeList;
@@ -131,7 +132,7 @@ protected:
 	bool		FindNextAllocatedElement(SFreeListIterator* psIterator);
 	bool		FindPrevAllocatedElement(SFreeListIterator* psIterator);
 	bool		RemoveExisiting(SFNode* psNode, size iPosition);
-	size		CalculateStride(void);
+	lsize		CalculateStride(size uiElementSize);
 	uint8		CalculateOffset(int16 iOffset);
 	size		CalculateBitArraySize(size uiChunkSize);
 	lsize		CalculateNodeSize(size uiChunkSize);

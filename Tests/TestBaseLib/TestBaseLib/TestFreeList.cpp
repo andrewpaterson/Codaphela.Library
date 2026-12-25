@@ -1,4 +1,6 @@
 #include "BaseLib/FreeList.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/SlabAllocator.h"
 #include "TestLib/Assert.h"
 
 
@@ -495,6 +497,55 @@ void TestFreeListLargeNodes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Elements and alignments too large for what a free list keeps them in.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFreeListSizeLimits(void)
+{
+	CFreeList		cFreeList;
+	SLogConfig		sLogConfig;
+	void*			pv;
+
+	sLogConfig = gcLogger.SetSilent();
+
+	//An alignment kept in 8 bits: 256 was 0, and divided by.
+	cFreeList.Init(8, 256);
+	AssertNull(cFreeList.Add());
+	AssertSize(0, cFreeList.NumElements());
+	cFreeList.Kill();
+	cFreeList.Init(8, 0);
+	AssertNull(cFreeList.Add());
+	cFreeList.Kill();
+
+	//65533 bytes to a multiple of 4 is 65536: a stride kept in 16 bits as 0.
+	cFreeList.Init(65533, 4);
+	AssertNull(cFreeList.Add());
+	cFreeList.Kill();
+#ifndef SIZE_16
+	cFreeList.Init((size)65536 + 10, 4);
+	AssertNull(cFreeList.Add());
+	cFreeList.Kill();
+#endif
+	gcLogger.SetConfig(&sLogConfig);
+
+	//The largest alignment.
+	cFreeList.Init(8, FREE_LIST_MAX_ALIGNMENT);
+	pv = cFreeList.Add();
+	AssertNotNull(pv);
+	AssertInt(0, (int)((ptr)pv % FREE_LIST_MAX_ALIGNMENT));
+	AssertTrue(cFreeList.Remove(pv));
+	cFreeList.Kill();
+
+	//An element larger than a slab has room for.
+	cFreeList.Init(65532, 4, 0, true);
+	AssertNull(cFreeList.Add());
+	AssertSize(0, cFreeList.NumNodes());
+	cFreeList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFreeList(void)
@@ -510,6 +561,7 @@ void TestFreeList(void)
 	TestFreeListRemoveDuringIteration2();
 	TestFreeListRemoveDuringIteration3();
 	TestFreeListLargeNodes();
+	TestFreeListSizeLimits();
 
 	TestStatistics();
 }

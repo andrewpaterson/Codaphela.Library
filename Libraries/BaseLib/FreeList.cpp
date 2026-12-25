@@ -43,11 +43,9 @@ void CFreeList::Init(size uiElementSize, size uiAlignment, int16 iOffset)
 //////////////////////////////////////////////////////////////////////////
 void CFreeList::Init(size uiElementSize, size uiAlignment, int16 iOffset, bool bSlabs)
 {
-	muiMagic = FREE_LIST_MAGIC;
+	lsize	uiStride;
 
-	muiAlignment = (uint8)uiAlignment;
-	miSuppliedOffset = (uint8)iOffset;
-	muiElementSize = (uint16)uiElementSize;
+	muiMagic = FREE_LIST_MAGIC;
 
 	mbSlabs = bSlabs;
 	if (mbSlabs)
@@ -62,8 +60,33 @@ void CFreeList::Init(size uiElementSize, size uiAlignment, int16 iOffset, bool b
 	mpsNotFullHead = NULL;
 	muiNumElements = 0;
 
-	muiOffset = (uint8)CalculateOffset(iOffset);
-	muiStride = (uint16)CalculateStride();
+	muiElementSize = 0;
+	muiAlignment = 0;
+	muiStride = 0;
+	muiOffset = 0;
+	miSuppliedOffset = 0;
+
+	//A node's offset, less than the alignment, is in a signed byte.
+	if ((uiAlignment == 0) || (uiAlignment > FREE_LIST_MAX_ALIGNMENT))
+	{
+		gcLogger.Error2(__METHOD__, " A free list can't have an alignment of [", SizeToString(uiAlignment), "].", NULL);
+		return;
+	}
+
+	muiAlignment = (uint8)uiAlignment;
+	muiOffset = CalculateOffset(iOffset);
+	uiStride = CalculateStride(uiElementSize);
+	if (uiStride > MAX_UINT16)
+	{
+		muiAlignment = 0;
+		muiOffset = 0;
+		gcLogger.Error2(__METHOD__, " A free list can't have elements of [", SizeToString(uiElementSize), "] bytes.", NULL);
+		return;
+	}
+
+	miSuppliedOffset = (int8)iOffset;
+	muiElementSize = (uint16)uiElementSize;
+	muiStride = (uint16)uiStride;
 }
 
 
@@ -94,9 +117,13 @@ void CFreeList::Kill(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CFreeList::CalculateStride(void)
+lsize CFreeList::CalculateStride(size uiElementSize)
 {
-	return ::CalculateStride(muiElementSize + muiOffset, muiAlignment);
+	lsize	uiStride;
+
+	//Not IntegerHelper's CalculateStride, whose size can have only 16 bits.
+	uiStride = (lsize)uiElementSize + muiOffset + muiAlignment - 1;
+	return uiStride - (uiStride % muiAlignment);
 }
 
 
@@ -186,7 +213,7 @@ size CFreeList::CalculateSlabChunkSize(void)
 	//The most elements that fit in a slab after the linked list and free list node headers.
 	uiAvailable = SLAB_SIZE - sizeof(SLLBlockNode);
 	uiChunkSize = (size)((uiAvailable - sizeof(SFNode)) / muiStride);
-	while (CalculateNodeSize(uiChunkSize) > uiAvailable)
+	while ((uiChunkSize > 0) && (CalculateNodeSize(uiChunkSize) > uiAvailable))
 	{
 		uiChunkSize--;
 	}
@@ -377,6 +404,12 @@ SFNode* CFreeList::AllocateNew(void)
 	size		iBitArraySize;
 	size		iChunkSize;
 
+	//Init was given elements it can't have.
+	if (muiStride == 0)
+	{
+		return NULL;
+	}
+
 	if (mpsUnused)
 	{
 		psNew = mpsUnused;
@@ -390,6 +423,10 @@ SFNode* CFreeList::AllocateNew(void)
 		if (mbSlabs)
 		{
 			iChunkSize = CalculateSlabChunkSize();
+			if (iChunkSize == 0)
+			{
+				return NULL;
+			}
 		}
 		else
 		{
