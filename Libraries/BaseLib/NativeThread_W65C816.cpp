@@ -95,10 +95,6 @@ bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData, size uiS
 	{
 		uiStackSize = KERNAL_THREADS_STACK_SIZE;
 	}
-	else if (uiStackSize > 0xFFFF)
-	{
-		return gcLogger.Error2(__METHOD__, " A stack of [", IntToString((uint32)uiStackSize), "] bytes is more than bank 0.", NULL);
-	}
 
 	psStart = NewNativeThreadStart(fFunction, pvData);
 	uiResult = KernalStartThread(NativeThreadEntry, psStart, (uint16)uiStackSize, &uiThread);
