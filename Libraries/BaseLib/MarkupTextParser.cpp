@@ -113,16 +113,19 @@ bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pbBool, bool bLogEr
 	CChars					szBool;
 	CTextParser				cTextParser;
 	ETristate				tResult;
+	bool					bValue;
 
 	szBool.Init();
 	pcIntTag->GetText(&szBool);
 	cTextParser.Init(&szBool);
 	tResult = cTextParser.GetExactCaseInsensitiveCharacterSequence("true");
-	if (tResult == TRITRUE)
+	bValue = (tResult == TRITRUE);
+	if (tResult == TRIFALSE)
 	{
-		*pbBool = true;
+		tResult = cTextParser.GetExactCaseInsensitiveCharacterSequence("false");
 	}
-	else if (tResult == TRIERROR)
+	cTextParser.SkipWhitespace();
+	if ((tResult != TRITRUE) || !cTextParser.IsOutside())
 	{
 		if (bLogErrors)
 		{
@@ -132,25 +135,8 @@ bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pbBool, bool bLogEr
 		szBool.Kill();
 		return false;
 	}
-	else
-	{
-		tResult = cTextParser.GetExactCaseInsensitiveCharacterSequence("false");
-		if (tResult == TRITRUE)
-		{
-			*pbBool = false;
-		}
-		else
-		{
-			if (bLogErrors)
-			{
-				LogError(pcIntTag, "Tag body could not be parsed as a boolean.");
-			}
-			cTextParser.Kill();
-			szBool.Kill();
-			return false;
-		}
-	}
 
+	*pbBool = bValue;
 	cTextParser.Kill();
 	szBool.Kill();
 	return true;
