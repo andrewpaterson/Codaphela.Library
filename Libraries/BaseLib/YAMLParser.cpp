@@ -700,7 +700,19 @@ ETristate CYAMLParser::ParseBlockKey(CChars* pszKey)
 	ETristate	tResult;
 	char		c;
 
+	tResult = CheckIndicator();
+	ReturnOnError(tResult);
+
 	c = Peek(0);
+	if (c == '!')
+	{
+		return Error("Tags on keys are not supported");
+	}
+	if ((c == '[') || (c == '{'))
+	{
+		return Error("A key can't be a [ ] or { } collection");
+	}
+
 	if ((c == '"') || (c == '\''))
 	{
 		tResult = ParseQuoted(pszKey);
@@ -716,7 +728,7 @@ ETristate CYAMLParser::ParseBlockKey(CChars* pszKey)
 			{
 				break;
 			}
-			if ((c == '\n') || (c == '\0'))
+			if ((c == '\n') || (c == '\0') || (IsYAMLWhitespace(c) && (Peek(1) == '#')))
 			{
 				return Error("Expected ':' after a key");
 			}
@@ -736,6 +748,10 @@ ETristate CYAMLParser::ParseBlockKey(CChars* pszKey)
 	if (Peek(0) != ':')
 	{
 		return Error("Expected ':' after a key");
+	}
+	if (!IsYAMLSeparator(Peek(1)))
+	{
+		return Error("Expected a space after a key's ':'");
 	}
 	mcParser.StepRight();
 	return TRITRUE;
