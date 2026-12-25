@@ -1462,6 +1462,7 @@ void CTextEditing::Enter(void)
 	size		uiStart;
 	size		uiEnd;
 	size		uiCaret;
+	size		uiSpaces;
 	bool		bBrace;
 
 	if (mbSingleLine || !BeginEditIfEditable())
@@ -1481,16 +1482,21 @@ void CTextEditing::Enter(void)
 		szLine.Append('\t');
 	}
 	szText = mpcDocument->Text();
-	while (CTextNavigation::IsSpaceOrTab(szText[uiEnd]))
+	uiSpaces = 0;
+	while (CTextNavigation::IsSpaceOrTab(szText[uiEnd + uiSpaces]))
 	{
-		uiEnd++;
+		uiSpaces++;
 	}
-	bBrace = bBrace && (szText[uiEnd] == '}');
+	bBrace = bBrace && (szText[uiEnd + uiSpaces] == '}');
 
 	ReplaceSelection(szLine.Text());
 	if (bBrace)
 	{
 		uiCaret = muiCaret;
+		if (uiSpaces > 0)
+		{
+			RemoveText(uiCaret, uiCaret + uiSpaces);
+		}
 		szLine.Set("\n");
 		szLine.Append(szIndent);
 		InsertText(uiCaret, szLine.Text());

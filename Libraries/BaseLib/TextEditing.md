@@ -733,8 +733,8 @@ the caret after the indent.  The indent is the spaces and tabs the line starts w
 selection's start.
 
 In code, if the last thing before the caret on its line is a `{`, the new line has a tab more.  If a `}` then follows
-the caret, with only spaces between, the `}` is put on a line of its own after the new one, at the first line's
-indent.
+the caret, with only spaces and tabs between, they are taken out and the `}` is put on a line of its own after the new
+one, at the first line's indent.
 
 It does nothing in a single line text.  It ends a box.  It writes a line feed alone, so in a text whose lines end
 with a carriage return and a line feed the line ends are then mixed.

@@ -1823,6 +1823,33 @@ void TestTextEditingAnchorAtCaret(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The spaces between a "{" and its "}" go when the "}" goes on its own line, in the one edit.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingEnterBraceSpaces(void)
+{
+	STestTextEditing	s;
+
+	s.Init("\tif (a) { \t }");
+	s.cEditing.SetBraceIndent(true);
+	s.cEditing.SetCaretPosition(9);
+	s.cEditing.Enter();
+	AssertString("\tif (a) {\n\t\t\n\t}", s.Text());
+	AssertSize(12, s.Caret());
+	AssertTrue(s.cEditing.Undo());
+	AssertString("\tif (a) { \t }", s.Text());
+
+	//Not a "}": the spaces stay.
+	s.cEditing.ReplaceText("{  a}");
+	s.cEditing.SetCaretPosition(1);
+	s.cEditing.Enter();
+	AssertString("{\n\t  a}", s.Text());
+	s.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1856,6 +1883,7 @@ void TestTextEditing(void)
 	TestTextEditingUncommentShortLine();
 	TestTextEditingMoveLinesToEnd();
 	TestTextEditingAnchorAtCaret();
+	TestTextEditingEnterBraceSpaces();
 
 	TestStatistics();
 }
