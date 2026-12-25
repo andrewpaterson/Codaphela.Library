@@ -423,6 +423,8 @@ public:
 	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest, int32* piEnd = NULL);
 
 protected:
+	void				PrintPlace(CChars* pszDest, uint32 uiFile, int32 iLine, int32 iColumn);
+	void				PrintRange(CChars* pszDest, uint32 uiFile, int32 iFirstLine, int32 iFirstColumn, int32 iLastLine, int32 iLastColumn);
 	bool				AnyBaseFrom(CCPPIndexSymbol* pcClass, FCPPIndexClassTest fTest, const void* pvWith, int iDepth);
 	static void			GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	static void			GatherSuppressions(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);

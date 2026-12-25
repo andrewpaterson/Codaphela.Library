@@ -3317,6 +3317,66 @@ CCPPIndexSymbol* CCPPIndex::FindSymbolAt(const char* szFileName, int iLine, int 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A place, as File.cpp:line:column (1 based).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::PrintPlace(CChars* pszDest, uint32 uiFile, int32 iLine, int32 iColumn)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+
+	szFile.Init();
+	cFileUtil.GetFileName(&szFile, mcFiles.GetKey(uiFile));
+	pszDest->Append(szFile);
+	szFile.Kill();
+	pszDest->Append(':');
+	pszDest->Append(iLine + 1);
+	pszDest->Append(':');
+	pszDest->Append(iColumn + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part of a file something is about, on its own line: from a place to a line and
+// column.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::PrintRange(CChars* pszDest, uint32 uiFile, int32 iFirstLine, int32 iFirstColumn, int32 iLastLine, int32 iLastColumn)
+{
+	pszDest->Append("  ");
+	PrintPlace(pszDest, uiFile, iFirstLine, iFirstColumn);
+	pszDest->Append(" to ");
+	pszDest->Append(iLastLine + 1);
+	pszDest->Append(':');
+	pszDest->Append(iLastColumn + 1);
+}
+
+
+//What Print says of a location's flags, in the order it says them.
+struct SCPPIndexPrintedFlag
+{
+	uint16		uiFlag;
+	const char*	szName;
+};
+
+
+const SCPPIndexPrintedFlag	gasPrintedFlags[] =
+{
+	{CPPIF_AMBIGUOUS, " ambiguous"},
+	{CPPIF_INSTANCE, " instance"},
+	{CPPIF_MACRO, " macro"},
+	{CPPIF_MACRO_BODY, " macro-body"},
+	{CPPIF_C_LINKAGE, " extern-C"},
+	{CPPIF_INTERNAL, " internal"},
+	{CPPIF_PRIVATE, " private"},
+	{CPPIF_WRITE_READ, " write-read"},
+	{CPPIF_TYPEDEF, " typedef"},
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each symbol and its places, as File.cpp:line:column role (1 based),
 // for tests.
 //
@@ -3325,10 +3385,9 @@ char* CCPPIndex::Print(CChars* pszDest)
 {
 	size				i;
 	size				j;
+	size				k;
 	CCPPIndexSymbol*	pcSymbol;
 	SCPPIndexLocation*	psLocation;
-	CFileUtil			cFileUtil;
-	CChars				szFile;
 	SCPPIndexSuppression*	psSuppression;
 	SCPPIndexThreadMark*	psMark;
 
@@ -3340,53 +3399,17 @@ char* CCPPIndex::Print(CChars* pszDest)
 		for (j = 0; j < pcSymbol->masLocations.NumElements(); j++)
 		{
 			psLocation = pcSymbol->masLocations.Get(j);
-			szFile.Init();
-			cFileUtil.GetFileName(&szFile, mcFiles.GetKey(psLocation->uiFile));
 			pszDest->Append("  ");
-			pszDest->Append(szFile);
-			pszDest->Append(':');
-			pszDest->Append(psLocation->iLine + 1);
-			pszDest->Append(':');
-			pszDest->Append(psLocation->iColumn + 1);
+			PrintPlace(pszDest, psLocation->uiFile, psLocation->iLine, psLocation->iColumn);
 			pszDest->Append((psLocation->uiRole == CPPIR_Definition) ? " definition" : (psLocation->uiRole == CPPIR_Declaration) ? " declaration" : " reference");
-			if (psLocation->uiFlags & CPPIF_AMBIGUOUS)
+			for (k = 0; k < sizeof(gasPrintedFlags) / sizeof(SCPPIndexPrintedFlag); k++)
 			{
-				pszDest->Append(" ambiguous");
-			}
-			if (psLocation->uiFlags & CPPIF_INSTANCE)
-			{
-				pszDest->Append(" instance");
-			}
-			if (psLocation->uiFlags & CPPIF_MACRO)
-			{
-				pszDest->Append(" macro");
-			}
-			if (psLocation->uiFlags & CPPIF_MACRO_BODY)
-			{
-				pszDest->Append(" macro-body");
-			}
-			if (psLocation->uiFlags & CPPIF_C_LINKAGE)
-			{
-				pszDest->Append(" extern-C");
-			}
-			if (psLocation->uiFlags & CPPIF_INTERNAL)
-			{
-				pszDest->Append(" internal");
-			}
-			if (psLocation->uiFlags & CPPIF_PRIVATE)
-			{
-				pszDest->Append(" private");
-			}
-			if (psLocation->uiFlags & CPPIF_WRITE_READ)
-			{
-				pszDest->Append(" write-read");
-			}
-			if (psLocation->uiFlags & CPPIF_TYPEDEF)
-			{
-				pszDest->Append(" typedef");
+				if (psLocation->uiFlags & gasPrintedFlags[k].uiFlag)
+				{
+					pszDest->Append(gasPrintedFlags[k].szName);
+				}
 			}
 			pszDest->AppendNewLine();
-			szFile.Kill();
 		}
 	}
 	for (i = 0; i < masSuppressions.NumElements(); i++)
@@ -3395,47 +3418,19 @@ char* CCPPIndex::Print(CChars* pszDest)
 		pszDest->Append("//noinspection ");
 		pszDest->Append(psSuppression->szNames);
 		pszDest->AppendNewLine();
-		szFile.Init();
-		cFileUtil.GetFileName(&szFile, mcFiles.GetKey(psSuppression->uiFile));
-		pszDest->Append("  ");
-		pszDest->Append(szFile);
-		szFile.Kill();
-		pszDest->Append(':');
-		pszDest->Append(psSuppression->iFirstLine + 1);
-		pszDest->Append(':');
-		pszDest->Append(psSuppression->iFirstColumn + 1);
-		pszDest->Append(" to ");
-		pszDest->Append(psSuppression->iLastLine + 1);
-		pszDest->Append(':');
-		pszDest->Append(psSuppression->iLastColumn + 1);
+		PrintRange(pszDest, psSuppression->uiFile, psSuppression->iFirstLine, psSuppression->iFirstColumn, psSuppression->iLastLine, psSuppression->iLastColumn);
 		pszDest->AppendNewLine();
 	}
 	for (i = 0; i < masThreadMarks.NumElements(); i++)
 	{
 		psMark = masThreadMarks.Get(i);
-		szFile.Init();
-		cFileUtil.GetFileName(&szFile, mcFiles.GetKey(psMark->uiFile));
 		pszDest->Append(GetCPPThreadMarkName((ECPPThreadMark)psMark->uiKind));
 		pszDest->Append('(');
 		pszDest->Append(psMark->szThread);
 		pszDest->Append(") ");
-		pszDest->Append(szFile);
-		pszDest->Append(':');
-		pszDest->Append(psMark->iLine + 1);
-		pszDest->Append(':');
-		pszDest->Append(psMark->iColumn + 1);
+		PrintPlace(pszDest, psMark->uiFile, psMark->iLine, psMark->iColumn);
 		pszDest->AppendNewLine();
-		pszDest->Append("  ");
-		pszDest->Append(szFile);
-		szFile.Kill();
-		pszDest->Append(':');
-		pszDest->Append(psMark->iFirstLine + 1);
-		pszDest->Append(':');
-		pszDest->Append(psMark->iFirstColumn + 1);
-		pszDest->Append(" to ");
-		pszDest->Append(psMark->iLastLine + 1);
-		pszDest->Append(':');
-		pszDest->Append(psMark->iLastColumn + 1);
+		PrintRange(pszDest, psMark->uiFile, psMark->iFirstLine, psMark->iFirstColumn, psMark->iLastLine, psMark->iLastColumn);
 		pszDest->Append(' ');
 		pszDest->Append(psMark->bInBody ? "(in a body)" : (psMark->iSymbol >= 0) ? mapcSymbols.GetPtr((size)psMark->iSymbol)->mszKey.Text() : "(none)");
 		pszDest->AppendNewLine();
