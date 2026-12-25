@@ -134,8 +134,13 @@ size CLatin1::GetCodePointMulti(uint8* puiBuffer, size uiBufferLength)
 		return 0;
 	}
 
+	uiCodePointLength = GetUnicodeCodePointLength((uint32)mszText[muiPos]);
+	if (uiCodePointLength > uiBufferLength)
+	{
+		return muiError;
+	}
+
 	c32 = GetCodePointUint32();
-	uiCodePointLength = GetUnicodeCodePointLength(c32);
 	uiBufferPos = AppendCodePoint(c32, uiCodePointLength, puiBuffer, 0, uiBufferLength);
 	AppendCodePoint((uint16)0, 1, puiBuffer, uiBufferPos, uiBufferLength);  //Append a final trailing 0 if possible but don't include it in the buffer size.
 	return uiCodePointLength;
