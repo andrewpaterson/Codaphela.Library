@@ -4263,11 +4263,11 @@ CNumber* CNumber::HyperbolicTangent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// this degrees in radians: this * pi / 180, pi to the whole numbers'
-// digits more decimals than its own.
+// this radians in degrees, or this degrees in radians, with pi to the whole
+// numbers' digits more decimals than its own.
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::DegreesToRadians(void)
+CNumber* CNumber::PrivateConvertAngle(bool bToDegrees)
 {
 	CNumber*	pcX;
 	CNumber*	pcFactor;
@@ -4281,8 +4281,16 @@ CNumber* CNumber::DegreesToRadians(void)
 	pcX = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 	pcFactor = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 	pcX->Init(this, miMaxWholeNumbers, iDecimals);
-	pcX->Multiply(pcFactor->Pi(miMaxWholeNumbers, iDecimals));
-	pcX->Divide(pcFactor->Init(180, miMaxWholeNumbers, iDecimals));
+	if (bToDegrees)
+	{
+		pcX->Multiply(pcFactor->Init(180, miMaxWholeNumbers, iDecimals));
+		pcX->Divide(pcFactor->Pi(miMaxWholeNumbers, iDecimals));
+	}
+	else
+	{
+		pcX->Multiply(pcFactor->Pi(miMaxWholeNumbers, iDecimals));
+		pcX->Divide(pcFactor->Init(180, miMaxWholeNumbers, iDecimals));
+	}
 	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(2);
 	return this;
@@ -4291,29 +4299,23 @@ CNumber* CNumber::DegreesToRadians(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// this radians in degrees: this * 180 / pi, pi to the whole numbers'
-// digits more decimals than its own.
+// this degrees in radians: this * pi / 180.
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::DegreesToRadians(void)
+{
+	return PrivateConvertAngle(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// this radians in degrees: this * 180 / pi.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::RadiansToDegrees(void)
 {
-	CNumber*	pcX;
-	CNumber*	pcFactor;
-	int16		iDecimals;
-
-	if (IsError())
-	{
-		return this;
-	}
-	iDecimals = miMaxDecimals + miMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcX = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
-	pcFactor = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
-	pcX->Init(this, miMaxWholeNumbers, iDecimals);
-	pcX->Multiply(pcFactor->Init(180, miMaxWholeNumbers, iDecimals));
-	pcX->Divide(pcFactor->Pi(miMaxWholeNumbers, iDecimals));
-	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
-	gcNumberControl.Remove(2);
-	return this;
+	return PrivateConvertAngle(true);
 }
 
 
