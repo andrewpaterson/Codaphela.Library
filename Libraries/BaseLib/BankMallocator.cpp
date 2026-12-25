@@ -37,8 +37,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 // The heap over uiBytes from pvMemory, in banks of uiBankSize (a power
 // of two).  With a source none of them is the heap's until it needs it;
 // without one they are all there to be used.  uiSpares empty banks are
-// kept rather than given back.  False if there are no banks or more than
-// BANK_MALLOCATOR_MAX_BANKS.
+// kept rather than given back.  False if there are no banks, more than
+// BANK_MALLOCATOR_MAX_BANKS, or a bank could have more blocks than
+// mauiBlocks counts.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBankMallocator::Init(void* pvMemory, lsize uiBytes, lsize uiBankSize, CBankSource* pcSource, size uiSpares, bool bHighFirst)
@@ -61,6 +62,10 @@ bool CBankMallocator::Init(void* pvMemory, lsize uiBytes, lsize uiBankSize, CBan
 	muiNumBanks = 0;
 	miBankShift = 0;
 	if ((uiBytes == 0) || (uiBankSize == 0) || ((uiBankSize & (uiBankSize - 1)) != 0))
+	{
+		return false;
+	}
+	if (uiBankSize / TRUE_MALLOCATOR_MIN_BLOCK > 0xFFFF)
 	{
 		return false;
 	}
