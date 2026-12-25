@@ -446,8 +446,6 @@ void TestTransientObjectsSaveAndLoad(void)
 	OIndex							oiCache;
 	OIndex							oiListed;
 	OIndex							oiMapped;
-	OIndex							oiHolder;
-	CArrayOIndex					aoiHolders;
 
 	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
 
@@ -470,7 +468,6 @@ void TestTransientObjectsSaveAndLoad(void)
 	oiCache = pCache->GetIndex();
 	oiListed = pListed->GetIndex();
 	oiMapped = pMapped->GetIndex();
-	oiHolder = pHolder->GetIndex();
 
 	//The transient objects are reachable from the root and dirty, but aren't saved, and the flush succeeds.
 	AssertTrue(pCache->IsDirty());
@@ -482,13 +479,6 @@ void TestTransientObjectsSaveAndLoad(void)
 	AssertFalse(sStore.pcDatabase->Contains(oiCache));
 	AssertFalse(sStore.pcDatabase->Contains(oiListed));
 	AssertFalse(sStore.pcDatabase->Contains(oiMapped));
-
-	//Target's record has the holder as its only holder: the transient objects pointing at it were written as NULL.
-	aoiHolders.Init();
-	AssertTrue(gcObjects.GetStoredHeapFroms((CBaseObject*)pTarget.Object(), &aoiHolders));
-	AssertSize(1, aoiHolders.NumElements());
-	AssertLong(oiHolder, aoiHolders.GetValue(0));
-	aoiHolders.Kill();
 
 	pCache = NULL;
 	pListed = NULL;

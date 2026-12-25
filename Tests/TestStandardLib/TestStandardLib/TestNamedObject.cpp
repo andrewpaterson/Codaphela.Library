@@ -124,8 +124,9 @@ void TestNamedObjectName(void)
 	AssertLong(0, gcObjects.NumMemoryNames());
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 
+	//The set and its element's hollow, but nothing for the root that holds it.
 	pSet = gcObjects.Get(oiSet);
-	AssertLong(3, gcObjects.NumMemoryIndexes());
+	AssertLong(2, gcObjects.NumMemoryIndexes());
 	AssertString("CSetObject", pSet.ClassName());
 
 	AssertTrue(pSet.IsNotNull());

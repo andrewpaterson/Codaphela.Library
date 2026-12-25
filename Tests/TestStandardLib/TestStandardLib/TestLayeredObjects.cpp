@@ -260,7 +260,7 @@ void TestLayeredObjectsWriteDestroyLevel(void)
 //
 // Destroying a level object through the layered connection leaves a
 // tombstone in the writable layer; the level is unchanged.  Its holders
-// are copied up without it, so they load with a NULL pointer afterwards.
+// that aren't in memory aren't copied up, and load with a NULL pointer.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLayeredObjectsDestroy(void)
@@ -297,8 +297,9 @@ void TestLayeredObjectsDestroy(void)
 	AssertTrue(sGame.pcLevel->Contains("Door"));
 	AssertFalse(sGame.pcWritable->Contains(oiDoor));
 
-	//Its holders were copied up into the writable layer without it.
-	AssertTrue(sGame.pcWritable->Contains(oiHolder));
+	//Its holder wasn't loaded or copied up into the writable layer: the level's record of it still points at Door.
+	AssertTrue(gcObjects.TestGetFromMemory(oiHolder).IsNull());
+	AssertFalse(sGame.pcWritable->Contains(oiHolder));
 	pHolder = gcObjects.Get<CTestNamedString>("Holder");
 	AssertTrue(pHolder->mszString.IsNull());
 	pRoot = ORoot();

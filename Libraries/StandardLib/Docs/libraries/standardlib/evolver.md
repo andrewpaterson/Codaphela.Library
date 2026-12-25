@@ -120,8 +120,8 @@ class: the rows are in the wrong order.  The table is fixed and the run made aga
   changed base.
 - [`CEvolver::EvolveLoadBlock`] gives the class's `Load` what its `Save` wrote, and each embedded object's, where the
   block's version is the one the class saves now ([`CBaseObject::SaveVersion`]).
-- The drop of a class made transient deletes its records with no field read, sets the pointers to them to NULL through
-  each record's holders, and takes the class out of the schema.  The class's embedded layout must be unchanged.
+- The drop of a class made transient deletes its records with no field read, and takes the class out of the schema.
+  The pointers to them become NULL ([Merges](#merges)).  The class's embedded layout must be unchanged.
 
 ## Merges
 

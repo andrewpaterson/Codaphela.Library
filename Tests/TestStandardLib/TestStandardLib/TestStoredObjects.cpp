@@ -352,10 +352,10 @@ void TestStoredObjectsKillLeavesHollow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Destroy deletes an object from the database.  Its holders are loaded
-// (here none is in memory), their pointers to it cleared and saved.  The
-// objects it held are left in the database.  A pointer to an object that
-// is not in the database is loaded as NULL.
+// Destroy deletes an object from the database.  None of its holders is in
+// memory: they aren't loaded, and their records aren't changed.  The
+// objects it held are left in the database, neither loaded nor saved.  A
+// pointer to an object that is not in the database is loaded as NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStoredObjectsDestroy(void)
@@ -371,8 +371,8 @@ void TestStoredObjectsDestroy(void)
 	Ptr<CRoot>				pRoot;
 	OIndex					oiDoor;
 	OIndex					oiGhost;
-	OIndex					oiLampHolder;
-	CArrayOIndex			aoiHolders;
+	OIndex					oiHolder;
+	OIndex					oiLamp;
 
 	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
 
@@ -392,6 +392,8 @@ void TestStoredObjectsDestroy(void)
 	pRoot->Add(pGhostHolder);
 	oiDoor = pDoor->GetIndex();
 	oiGhost = pGhost->GetIndex();
+	oiHolder = pHolder->GetIndex();
+	oiLamp = pLamp->GetIndex();
 	pDoor = NULL;
 	pLamp = NULL;
 	pGhost = NULL;
@@ -410,31 +412,24 @@ void TestStoredObjectsDestroy(void)
 	AssertTrue(pDoor->Destroy());
 	AssertFalse(sStore.pcDatabase->Contains(oiDoor));
 	AssertFalse(sStore.pcDatabase->Contains("Door"));
+	AssertTrue(gcObjects.TestGetFromMemory(oiHolder).IsNull());
 	pHolder = gcObjects.Get<CTestNamedString>("Holder");
 	AssertTrue(pHolder->mszString.IsNull());
 	AssertFalse(pHolder->IsDirty());
 	pRoot = ORoot();
 	AssertLong(3, pRoot->NumObjects());
 
-	//Destroying LampHolder leaves Lamp in the database, saved without LampHolder as a holder.
+	//Destroying LampHolder, which has Lamp as a hollow, leaves Lamp in the database and frees the hollow.
 	pLampHolder = gcObjects.Get<CTestNamedString>("LampHolder");
-	oiLampHolder = pLampHolder->GetIndex();
-	pLamp = gcObjects.Get<CString>("Lamp");
-	aoiHolders.Init();
-	AssertTrue(gcObjects.GetStoredHeapFroms((CBaseObject*)pLamp.Object(), &aoiHolders));
-	AssertSize(1, aoiHolders.NumElements());
-	AssertLong(oiLampHolder, aoiHolders.GetValue(0));
-	aoiHolders.Kill();
-	pLamp = NULL;
+	AssertTrue(pLampHolder->mszString.IsHollow());
 	AssertTrue(pLampHolder->Destroy());
+	AssertTrue(gcObjects.TestGetFromMemory(oiLamp).IsNull());
 	AssertLong(2, pRoot->NumObjects());
 	AssertTrue(sStore.pcDatabase->Contains("Lamp"));
 	AssertFalse(sStore.pcDatabase->Contains("LampHolder"));
 	pLamp = gcObjects.Get<CString>("Lamp");
-	aoiHolders.Init();
-	AssertTrue(gcObjects.GetStoredHeapFroms((CBaseObject*)pLamp.Object(), &aoiHolders));
-	AssertSize(0, aoiHolders.NumElements());
-	aoiHolders.Kill();
+	AssertString("on", pLamp->Text());
+	AssertFalse(pLamp->IsDirty());
 	pLamp = NULL;
 	pDoor = NULL;
 	pHolder = NULL;
@@ -704,9 +699,9 @@ void TestStoredObjectsWriteHolders(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Second is pointed at Door while Door is a hollow, so Door isn't saved with
-// Second as a holder.  Destroying Door with Second not in memory leaves
-// Second's record pointing at it, and Second is loaded with a NULL.
+// Second is pointed at Door while Door is a hollow.  Destroying Door with
+// First and Second not in memory leaves both their records pointing at it,
+// and both are loaded with a NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStoredObjectsDestroyHeldWhileHollow(void)
@@ -716,7 +711,6 @@ void TestStoredObjectsDestroyHeldWhileHollow(void)
 	Ptr<CString>			pDoor;
 	Ptr<CTestNamedString>	pFirst;
 	Ptr<CTestNamedString>	pSecond;
-	CArrayOIndex			aoiHolders;
 
 	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
 	TestStoredObjectsWriteHolders();
@@ -738,15 +732,11 @@ void TestStoredObjectsDestroyHeldWhileHollow(void)
 	sStore.Init();
 	gcObjects.AddConstructor<CTestNamedString>();
 	pDoor = gcObjects.Get<CString>("Door");
-	aoiHolders.Init();
-	AssertTrue(gcObjects.GetStoredHeapFroms((CBaseObject*)pDoor.Object(), &aoiHolders));
-	AssertLong(1, aoiHolders.NumElements());
-	aoiHolders.Kill();
 	AssertTrue(pDoor->Destroy());
 	pDoor = NULL;
 	AssertTrue(ObjectsFlush());
 	sStore.Kill();
-	AssertSize(1, NumStoredPointersToMissing());
+	AssertSize(2, NumStoredPointersToMissing());
 
 	sStore.Init();
 	gcObjects.AddConstructor<CTestNamedString>();
@@ -897,8 +887,7 @@ void TestStoredObjectsMissingMembers(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Only a whole world is committed.  Door is destroyed, and its holder is in
-// memory (bHeld) and left dirty, or was loaded by Destroy and saved as it
-// was freed.  A commit with no flush is refused, and closing after the
+// memory (bHeld) and left dirty, or isn't.  A commit with no flush is refused, and closing after the
 // changes are discarded, or with them neither flushed nor discarded,
 // commits none of it.  Flushed, it is committed.
 //
@@ -1361,7 +1350,8 @@ void TestStoredObjectsDestroyUnstoredHolders(void)
 	pTransient = NULL;
 	AssertTrue(ObjectsFlush());
 	sStore.Kill();
-	AssertSize(0, NumStoredPointersToMissing());
+	//First, which wasn't in memory.
+	AssertSize(1, NumStoredPointersToMissing());
 
 	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
 }
@@ -1369,8 +1359,8 @@ void TestStoredObjectsDestroyUnstoredHolders(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A holder that can't be loaded, as its record is damaged: Door isn't
-// destroyed and nothing has changed.
+// A holder that can't be loaded, as its record is damaged, doesn't stop
+// Door being destroyed.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStoredObjectsDestroyHolderUnloadable(void)
@@ -1379,7 +1369,6 @@ void TestStoredObjectsDestroyHolderUnloadable(void)
 	STestStoredObjects		sStore;
 	Ptr<CString>			pDoor;
 	OIndex					oiFirst;
-	SLogConfig				sLogConfig;
 
 	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
 	TestStoredObjectsWriteHolders();
@@ -1389,17 +1378,137 @@ void TestStoredObjectsDestroyHolderUnloadable(void)
 	oiFirst = sStore.pcDatabase->GetIndex("First");
 	AssertTrue(sStore.pcDatabase->Set(oiFirst, (void*)"damaged", 8));
 	pDoor = gcObjects.Get<CString>("Door");
-	sLogConfig = gcLogger.SetSilent();
-	AssertFalse(pDoor->Destroy());
-	gcLogger.SetConfig(&sLogConfig);
-	AssertTrue(pDoor.IsNotNull());
-	AssertTrue(pDoor->IsStored());
-	AssertFalse(pDoor->IsDirty());
-	AssertString("closed", pDoor->Text());
-	pDoor = NULL;
+	AssertTrue(pDoor->Destroy());
+	AssertTrue(pDoor.IsNull());
+	AssertTrue(ObjectsFlush());
+	AssertFalse(sStore.pcDatabase->Contains("Door"));
+	AssertTrue(sStore.pcDatabase->Contains(oiFirst));
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a destroyed object points to is neither loaded, changed nor saved.
+// One Shed holds a hollow no other object in memory holds, one that Second
+// holds too, and one that is loaded and Second holds.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsDestroyPointsTo(bool bTogether)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CRoot>				pRoot;
+	Ptr<CArrayObject>		pShed;
+	Ptr<CArrayObject>		pOther;
+	Ptr<CArrayObject>		pSecond;
+	Ptr<CString>			pOnly;
+	Ptr<CString>			pShared;
+	Ptr<CString>			pLoaded;
+	OIndex					oiShed;
+	OIndex					oiOther;
+	OIndex					oiOnly;
+	OIndex					oiShared;
+	OIndex					oiLoaded;
+	CArrayOIndex			aoiDestroyed;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	sStore.Init();
+	pRoot = ORoot();
+	pOnly = OPMalloc<CString>("only");
+	pShared = OPMalloc<CString>("shared");
+	pLoaded = OPNMalloc<CString>("Loaded", "loaded");
+	pShed = OPNMalloc<CArrayObject>("Shed");
+	pOther = OPNMalloc<CArrayObject>("Other");
+	pSecond = OPNMalloc<CArrayObject>("Second");
+	pShed->Add(pOnly);
+	pShed->Add(pShared);
+	pShed->Add(pLoaded);
+	pShed->Add(pOther);
+	pOther->Add(pShed);
+	pOther->Add(pOnly);
+	pSecond->Add(pShared);
+	pSecond->Add(pLoaded);
+	pRoot->Add(pShed);
+	pRoot->Add(pOther);
+	pRoot->Add(pSecond);
+	oiOnly = pOnly.GetIndex();
+	oiShared = pShared.GetIndex();
+	oiLoaded = pLoaded.GetIndex();
+	oiShed = pShed.GetIndex();
+	oiOther = pOther.GetIndex();
+	pOnly = NULL;
+	pShared = NULL;
+	pLoaded = NULL;
+	pShed = NULL;
+	pOther = NULL;
+	pSecond = NULL;
+	pRoot = NULL;
 	AssertTrue(ObjectsFlush());
 	sStore.Kill();
-	AssertStoredDoor("closed");
+
+	sStore.Init();
+	pRoot = ORoot();
+	AssertLong(3, pRoot->NumObjects());
+	pSecond = gcObjects.Get<CArrayObject>("Second");
+	pLoaded = gcObjects.Get<CString>("Loaded");
+	pShed = gcObjects.Get<CArrayObject>("Shed");
+	AssertTrue(gcObjects.TestGetFromMemory(oiOnly).IsHollow());
+	AssertTrue(gcObjects.TestGetFromMemory(oiShared).IsHollow());
+	AssertFalse(pLoaded->IsDirty());
+
+	aoiDestroyed.Init();
+	aoiDestroyed.Add(oiShed);
+	if (bTogether)
+	{
+		//Other, which holds Shed and is held by it, is a hollow till now.
+		aoiDestroyed.Add(oiOther);
+	}
+	AssertTrue(gcObjects.Destroy(&aoiDestroyed));
+	aoiDestroyed.Kill();
+	AssertTrue(pShed.IsNull());
+
+	AssertTrue(gcObjects.TestGetFromMemory(oiOnly).IsNull());
+	AssertTrue(gcObjects.TestGetFromMemory(oiShared).IsHollow());
+	AssertString("loaded", pLoaded->Text());
+	AssertFalse(pLoaded->IsDirty());
+	AssertFalse(pSecond->IsDirty());
+	AssertLong(bTogether ? 1 : 2, pRoot->NumObjects());
+	AssertFalse(sStore.pcDatabase->Contains(oiShed));
+	AssertBool(!bTogether, sStore.pcDatabase->Contains(oiOther));
+	AssertTrue(sStore.pcDatabase->Contains(oiOnly));
+	AssertTrue(sStore.pcDatabase->Contains(oiShared));
+	AssertTrue(sStore.pcDatabase->Contains(oiLoaded));
+	pLoaded = NULL;
+	pSecond = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	//Other's record alone still points at Shed.
+	AssertSize(bTogether ? 0 : 1, NumStoredPointersToMissing());
+
+	sStore.Init();
+	pRoot = ORoot();
+	AssertLong(bTogether ? 1 : 2, pRoot->NumObjects());
+	pSecond = gcObjects.Get<CArrayObject>("Second");
+	AssertSize(2, pSecond->NumElements());
+	AssertString("shared", pSecond->Get<CString>(0)->Text());
+	AssertString("loaded", pSecond->Get<CString>(1)->Text());
+	pOther = gcObjects.Get<CArrayObject>("Other");
+	AssertBool(bTogether, pOther.IsNull());
+	if (!bTogether)
+	{
+		AssertSize(1, pOther->NumElements());
+		AssertString("only", pOther->Get<CString>(0)->Text());
+	}
+	pOther = NULL;
+	pSecond = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
 
 	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
 }
@@ -1650,6 +1759,8 @@ void TestStoredObjects(void)
 	TestStoredObjectsCrash();
 	TestStoredObjectsDestroyUnstoredHolders();
 	TestStoredObjectsDestroyHolderUnloadable();
+	TestStoredObjectsDestroyPointsTo(false);
+	TestStoredObjectsDestroyPointsTo(true);
 	TestStoredObjectsEvictOne();
 	TestStoredObjectsEvictRefused();
 

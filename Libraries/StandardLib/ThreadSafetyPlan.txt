@@ -277,7 +277,7 @@ The audit (step 8)
 
   CObjects, and the functions beside it
     W  Malloc, Get (all), GetPossiblyHollow, Root, Dehollow, Flush, Discard, Destroy (both), LoadForward,
-       GetStoredHeapFroms, ForceSave, UnloadAll, Remove (both), LogicalDirty, FreeObjects, AddFreeObject,
+       ForceSave, UnloadAll, Remove (both), LogicalDirty, FreeObjects, AddFreeObject,
        RemoveFreeObject, ValidateObjectsConsistency, ValidateEmpty, ValidateNoDirty, PrintGraph and
        PrintStackPointers (they mark what they have visited), Collect; OMalloc, ONMalloc, OMallocNoI, ONMallocNoI,
        ORoot, ObjectsFlush, ObjectsDiscard, ObjectsValidate, ObjectsDump, ObjectsCollect.

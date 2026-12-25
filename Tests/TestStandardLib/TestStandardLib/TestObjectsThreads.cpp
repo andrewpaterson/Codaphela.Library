@@ -1740,9 +1740,6 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	AssertWayIn(bResult = gcObjects.ForceSave(&pStored));
 	AssertTrue(bResult);
 	aoi.Init();
-	AssertWayIn(bResult = gcObjects.GetStoredHeapFroms(&pStored, &aoi));
-	AssertTrue(bResult);
-	aoi.ReInit();
 	AssertWayIn(bResult = gcObjects.LoadForward(&pStored, &aoi, 10));
 	AssertTrue(bResult);
 	aoi.Kill();

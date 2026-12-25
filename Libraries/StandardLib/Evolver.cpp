@@ -285,8 +285,8 @@ void CEvolver::AddDatabaseChangeAfter(EvolverDatabaseChange fRule)
 //////////////////////////////////////////////////////////////////////////
 //
 // The stock rule for szClass, made transient: in its turn its records
-// are deleted with no object loaded, the pointers to them set to NULL
-// through each record's holders, and its entry leaves the schema.
+// are deleted with no object loaded, the pointers to them become NULL,
+// and its entry leaves the schema.
 //
 //////////////////////////////////////////////////////////////////////////
 void CEvolver::AddDropTransient(const char* szClass)
@@ -1815,9 +1815,10 @@ bool CEvolver::WriteHolders(CObjectWriter* pcWriter, CBaseObject* pcObject, size
 //
 // One instance of a class made transient deleted, the stock rule: an
 // object of the class made at its index with no field read, standing for
-// the record, then destroyed as any stored object is, which loads the
-// holders its record lists, sets their pointers to it to NULL and
-// removes the record.
+// the record, then destroyed as any stored object is, which sets the
+// pointers to it from objects in memory to NULL and removes the record.
+// The others are set to NULL as their objects are loaded, or for a file
+// or a store with merges by RepointToRemoved.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::DropInstance(SEvolverInstance* psInstance)

@@ -212,7 +212,6 @@ public:
 						bool					Destroy(CBaseObject* pcObject);
 						bool					Destroy(CArrayOIndex* paoiDestroyed);
 						bool					LoadForward(CBaseObject* pcStart, CArrayOIndex* paoiLoaded, size uiMaxObjects);
-						bool					GetStoredHeapFroms(CBaseObject* pcObject, CArrayOIndex* paoiHolders);  //The holders its record in the database was saved with.
 						bool					ValidateNoDirty(void);
 						bool					ForceSave(CBaseObject* pcObject);
 						void					HeldByRecord(CBaseObject* pcObject);
