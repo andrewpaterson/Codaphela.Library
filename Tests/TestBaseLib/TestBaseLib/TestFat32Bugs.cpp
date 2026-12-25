@@ -2918,6 +2918,48 @@ void TestFatBugRenameLowerCase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A seek that couldn't read the FAT left the file at its old position in its
+// first cluster.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFailedSeek(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	uint8					auiData[512];
+	uint8					auiRead[512];
+	lsize					uiBytesRead;
+	int						i;
+
+	FatBugSmallVolume(&cDrive, &cVolume);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Seek.bin", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	for (i = 0; i < 20; i++)
+	{
+		memset(auiData, i, 512);
+		AssertInt(FAT_SUCCESS, cFile.Write(auiData, 512));
+	}
+	AssertInt(FAT_SUCCESS, cFile.Seek(15 * 512, FAT_SEEK_START));
+	FatBugForgetSectors(&cVolume);
+	cDrive.mbFailReads = true;
+	AssertInt(FAT_CORRUPTED_FILE, cFile.Seek(10 * 512, FAT_SEEK_START));
+	cDrive.mbFailReads = false;
+	AssertInt((uint32)(15 * 512), cFile.Tell());
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, 512, &uiBytesRead));
+	memset(auiData, 15, 512);
+	AssertMemory(auiData, auiRead, 512);
+	AssertInt(FAT_SUCCESS, cFile.Seek(10 * 512, FAT_SEEK_START));
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, 512, &uiBytesRead));
+	memset(auiData, 10, 512);
+	AssertMemory(auiData, auiRead, 512);
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2958,6 +3000,7 @@ void TestFatFaults(void)
 	TestFatBugLaterLabel();
 	TestFatBugEndWithAttributes();
 	TestFatBugRenameLowerCase();
+	TestFatBugFailedSeek();
 
 	TestStatistics();
 }

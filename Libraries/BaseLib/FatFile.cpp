@@ -385,6 +385,7 @@ EFatCode CFatFile::Seek(uint32 offset, EFatSeek eSeekMode) noexcept
 	uint32		uiStartIndex;
 	uint32		uiPositionIndex;
 	fatEntry	uiStartCluster;
+	fatEntry	uiPositionCluster;
 	fatEntry	uiNext;
 	bool		bEndOfFullCluster;
 	EFatCode	eResult;
@@ -435,10 +436,11 @@ EFatCode CFatFile::Seek(uint32 offset, EFatSeek eSeekMode) noexcept
 		}
 	}
 
-	msFile.uiFilePositionCluster = uiStartCluster;
+	//The file keeps its position if the walk fails.
+	uiPositionCluster = uiStartCluster;
 	if (uiClusterIndex > uiStartIndex)
 	{
-		eResult = mpcVolume->SeekByClusterCount(msFile.uiFilePositionCluster, uiClusterIndex - uiStartIndex, &msFile.uiFilePositionCluster);
+		eResult = mpcVolume->SeekByClusterCount(uiPositionCluster, uiClusterIndex - uiStartIndex, &uiPositionCluster);
 		if (eResult != FAT_SUCCESS)
 		{
 			msFile.bBusy = false;
@@ -446,15 +448,16 @@ EFatCode CFatFile::Seek(uint32 offset, EFatSeek eSeekMode) noexcept
 		}
 	}
 
-	if (bEndOfFullCluster && (msFile.uiFilePositionCluster != 0) && !mpcVolume->FatIsEOFEntry(msFile.uiFilePositionCluster))
+	if (bEndOfFullCluster && (uiPositionCluster != 0) && !mpcVolume->FatIsEOFEntry(uiPositionCluster))
 	{
-		if ((mpcVolume->GetNextClusterEntry(msFile.uiFilePositionCluster, &uiNext) == FAT_SUCCESS) && (uiNext != 0) && !mpcVolume->FatIsEOFEntry(uiNext))
+		if ((mpcVolume->GetNextClusterEntry(uiPositionCluster, &uiNext) == FAT_SUCCESS) && (uiNext != 0) && !mpcVolume->FatIsEOFEntry(uiNext))
 		{
-			msFile.uiFilePositionCluster = uiNext;
+			uiPositionCluster = uiNext;
 		}
 	}
 
 	msFile.uiFilePosition = uiBytePositionInFile;
+	msFile.uiFilePositionCluster = uiPositionCluster;
 
 	msFile.bBusy = false;
 	return FAT_SUCCESS;
