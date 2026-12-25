@@ -739,13 +739,9 @@ Open questions:
   must be read into a read-only view of the transaction's own, not the shared object graph (wanted for threads with a
   view of their own: level 3 of [`StandardLib/ThreadSafetyPlan.txt`]).
 - **Protecting write transactions' name lookups and iteration** (a second version).
-- **The database's garbage collection**: whether records drop the unreliable from list, perhaps with a version flag in
-  the record header; whether a run covers the whole database or one subroot's store (which needs the references coming
-  in from other stores); how, with a store a run, what a dead subroot held is collected: the run that finds it dead
-  doesn't look inside it, so its store needs a run that starts from only what other stores point to; a checkpointed
-  walk with its marks on disk, resumable after a crash.  Ideas not confirmed yet: reference counts in the database,
-  kept up by comparing to-lists at save, with trial deletion for cycles among suspects only; collection per subroot
-  store with a record of references crossing a boundary.
+- **The holders in an object's record**: whether records drop the list of what points at the object, which can miss
+  holders (Writing an object), perhaps with a version flag in the record header.  The garbage collector doesn't need
+  it; Destroy and the evolver's merges read it.
 - **Save games**, proposed with them: loading a save as a read-only layer between the world and the
   level, so loading needs no replay.  The other half, a pointer field the save walk doesn't follow, is built: a field
   declared [`M_TransientPointer`] may point at a transient object and is saved as NULL.
@@ -777,12 +773,10 @@ Not built:
   A newly made directory isn't synced into its parent.
 - Name edge cases (a name removed and added again, an uncommitted remove) are ignored.
 - The database's garbage collection, as designed:
-    - It runs on demand, offline, and may take days over tens of billions of objects, so a full mark and sweep in one
-      go isn't practical.
-    - Only the root is always alive.  A named object isn't a root.
-    - A subroot (typically a large store; a saved flag on collections) is a collection boundary and nothing more.
-      Collecting its own store starts from it, and takes it for alive.  To any other run it is an object like the
-      rest: if nothing reaches it, it is garbage, and so is what only it held.
+    - It runs on demand, offline, over the whole database, and in a single go: it saves no marks, so a run that is
+      stopped starts again from the beginning.  Over tens of billions of objects it may take days.
+    - Only the root is always alive.  A named object isn't a root, and nor is a subroot (a saved flag on collections):
+      if nothing reaches it, it is garbage, and so is what only it held.
     - The collector is built with the source of the classes in the store, so it reads each object to find what it
       points to, and records need no list of the indices they point to.
 - Destroying a large collection: [`CObjects::Destroy(CArrayOIndex*)`] loads every member and marks it dirty, and
