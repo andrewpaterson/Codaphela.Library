@@ -74,13 +74,18 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 		//It would be taken as the current folder.
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  The path is empty.", NULL);
 	}
-	if (IsRootDirectory(szPathName))
+
+	if (!InitPath(&szDirectory, szPathName) || !FullPath(&szDirectory))
 	{
+		//A part of the path would be another folder's.
+		szDirectory.Kill();
+		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Could not make the full path of [", szPathName, "].", NULL);
+	}
+	if (IsRootPath(&szDirectory))
+	{
+		szDirectory.Kill();
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Tried to delete root directory.", NULL);
 	}
-
-	szDirectory.Init(szPathName);
-	RemoveLastSeparator(&szDirectory);
 
 	hFindHandle = FindFirstFile(szDirectory.Text(), &sFindData);
 	if (hFindHandle != INVALID_HANDLE_VALUE)
@@ -95,8 +100,12 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 		}
 	}
 
-	szFindName.Init(szPathName);
-	AppendToPath(&szFindName, "*.*");
+	if (!InitPathIn(&szFindName, szDirectory.Text(), "*.*"))
+	{
+		szFindName.Kill();
+		szDirectory.Kill();
+		return false;
+	}
 
 	hFindHandle = FindFirstFile(szFindName.Text(), &sFindData);
 	bContinue = (hFindHandle != INVALID_HANDLE_VALUE);
@@ -106,25 +115,32 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 		if (IsDirectoryLink(&sFindData))
 		{
 			//A link to a directory: only the link goes, as on Linux.
-			szTemp.Init(szDirectory);
-			AppendToPath(&szTemp, sFindData.cFileName);
-			bDeleted &= (RemoveDirectory(szTemp.Text()) != 0);
+			bDeleted &= InitPathIn(&szTemp, szDirectory.Text(), sFindData.cFileName) && (RemoveDirectory(szTemp.Text()) != 0);
 			szTemp.Kill();
 		}
 		else if (sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
 			if (!((StringCompare(sFindData.cFileName, ".") == 0) || (StringCompare(sFindData.cFileName, "..") == 0)))
 			{
-				szTemp.Init(szDirectory);
-				AppendToPath(&szTemp, sFindData.cFileName);
-				RemoveDir(szTemp.Text());
+				if (InitPathIn(&szTemp, szDirectory.Text(), sFindData.cFileName))
+				{
+					RemoveDir(szTemp.Text());
+				}
+				else
+				{
+					//There is no memory for its path, and a part of it is this directory's.
+					bDeleted = false;
+				}
 				szTemp.Kill();
 			}
 		}
+		else if (!InitPathIn(&szTemp, szDirectory.Text(), sFindData.cFileName))
+		{
+			bDeleted = false;
+			szTemp.Kill();
+		}
 		else
 		{
-			szTemp.Init(szPathName);
-			AppendToPath(&szTemp, sFindData.cFileName);
 			if (sFindData.dwFileAttributes & FILE_ATTRIBUTE_READONLY)
 			{
 				//Read-only files are removed too (git makes its objects read-only), as Linux removes them.
@@ -158,22 +174,16 @@ bool CFileUtil::RecurseCopyDir(const char* szSource, const char* szDest)
 	bool				bContinue;
 	bool				bResult;
 	bool				bDirectory;
-	CChars				szSourceDirectory;
-	CChars				szDestDirectory;
-
-	szSourceDirectory.Init(szSource);
-	RemoveLastSeparator(&szSourceDirectory);
-	szDestDirectory.Init(szDest);
-	RemoveLastSeparator(&szDestDirectory);
-
-	szFindName.Init(szSourceDirectory);
-	AppendToPath(&szFindName, "*.*");
 
 	bResult = true;
-	hFindHandle = FindFirstFile(szFindName.Text(), &sFindData);
+	hFindHandle = INVALID_HANDLE_VALUE;
+	if (InitPathIn(&szFindName, szSource, "*.*"))
+	{
+		hFindHandle = FindFirstFile(szFindName.Text(), &sFindData);
+	}
 	if (hFindHandle == INVALID_HANDLE_VALUE)
 	{
-		bResult = gcLogger.Error2(__METHOD__, " Could not read directory [", szSourceDirectory.Text(), "].", NULL);
+		bResult = gcLogger.Error2(__METHOD__, " Could not read directory [", szSource, "].", NULL);
 	}
 	bContinue = bResult;
 	while (bContinue)
@@ -181,13 +191,10 @@ bool CFileUtil::RecurseCopyDir(const char* szSource, const char* szDest)
 		bDirectory = (sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 		if (!((StringCompare(sFindData.cFileName, ".") == 0) || (StringCompare(sFindData.cFileName, "..") == 0)))
 		{
-			szSourceTemp.Init(szSourceDirectory);
-			szDestTemp.Init(szDestDirectory);
-
-			AppendToPath(&szSourceTemp, sFindData.cFileName);
-			AppendToPath(&szDestTemp, sFindData.cFileName);
-
-			bResult = CopyDirEntry(szSourceTemp.Text(), szDestTemp.Text(), bDirectory);
+			szSourceTemp.Init();
+			szDestTemp.Init();
+			bResult = InitPathIn(&szSourceTemp, szSource, sFindData.cFileName) && InitPathIn(&szDestTemp, szDest, sFindData.cFileName) &&
+				CopyDirEntry(szSourceTemp.Text(), szDestTemp.Text(), bDirectory);
 
 			szSourceTemp.Kill();
 			szDestTemp.Kill();
@@ -199,8 +206,6 @@ bool CFileUtil::RecurseCopyDir(const char* szSource, const char* szDest)
 		FindClose(hFindHandle);
 	}
 
-	szSourceDirectory.Kill();
-	szDestDirectory.Kill();
 	szFindName.Kill();
 	return bResult;
 }
@@ -231,11 +236,11 @@ bool CFileUtil::IsSameFile(const char* szFilename1, const char* szFilename2)
 	CChars	sz2;
 	bool	bResult;
 
-	sz1.Init(szFilename1);
-	FullPath(&sz1);
-	sz2.Init(szFilename2);
-	FullPath(&sz2);
-	bResult = (StringInsensitiveCompare(sz1.Text(), sz2.Text()) == 0);
+	//Copy would empty a file taken for another, so without memory for their paths they are taken to be the same.
+	sz1.Init();
+	sz2.Init();
+	bResult = !InitPath(&sz1, szFilename1) || !FullPath(&sz1) || !InitPath(&sz2, szFilename2) || !FullPath(&sz2) ||
+		(StringInsensitiveCompare(sz1.Text(), sz2.Text()) == 0);
 	sz2.Kill();
 	sz1.Kill();
 	return bResult;
@@ -411,8 +416,13 @@ bool CFileUtil::WritePrivate(const char* szFilename, const void* pvContents, siz
 	sAttributes.bInheritHandle = FALSE;
 
 	//The access is given to a file that is made, not to one that is there.
-	szNew.Init(szFilename);
-	szNew.Append(".new");
+	if (!InitFilenameWithEnd(&szNew, szFilename, ".new"))
+	{
+		//What there is of the name may be szFilename, which mustn't be deleted.
+		szNew.Kill();
+		LocalFree(pvDescriptor);
+		return false;
+	}
 	Delete(szNew.Text());
 	hFile = CreateFileA(szNew.Text(), GENERIC_WRITE, 0, &sAttributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
 	LocalFree(pvDescriptor);
@@ -533,13 +543,21 @@ char CFileUtil::GetDriveLetter(const char* szPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::CurrentDirectory(CChars* szDest)
+bool CFileUtil::CurrentDirectory(CChars* szDest)
 {
 	char	szTemp[MAX_PATH];
+	DWORD	uiResult;
+	size	uiLength;
 
 	//Does not append a trailing separator.
-	GetCurrentDirectory(MAX_PATH, szTemp);
+	uiResult = GetCurrentDirectory(MAX_PATH, szTemp);
+	if ((uiResult == 0) || (uiResult >= MAX_PATH))
+	{
+		return false;
+	}
+	uiLength = szDest->Length();
 	szDest->Append(szTemp);
+	return szDest->Length() != uiLength;
 }
 
 
@@ -551,6 +569,7 @@ void CFileUtil::CurrentDirectory(CChars* szDest)
 bool CFileUtil::HomeDirectory(CChars* szDest)
 {
 	char	szTemp[MAX_PATH];
+	size	uiOldLength;
 	DWORD	uiLength;
 
 	uiLength = GetEnvironmentVariableA("USERPROFILE", szTemp, MAX_PATH);
@@ -558,8 +577,9 @@ bool CFileUtil::HomeDirectory(CChars* szDest)
 	{
 		return false;
 	}
+	uiOldLength = szDest->Length();
 	szDest->Append(szTemp);
-	return true;
+	return szDest->Length() != uiOldLength;
 }
 
 
@@ -601,13 +621,15 @@ void CFileUtil::FindRootDirectories(CArrayChars* paszRoots)
 bool CFileUtil::DesktopDirectory(CChars* szDest)
 {
 	char	szTemp[MAX_PATH];
+	size	uiOldLength;
 
 	if (SHGetFolderPathA(NULL, CSIDL_DESKTOPDIRECTORY, NULL, SHGFP_TYPE_CURRENT, szTemp) != S_OK)
 	{
 		return false;
 	}
+	uiOldLength = szDest->Length();
 	szDest->Append(szTemp);
-	return true;
+	return szDest->Length() != uiOldLength;
 }
 
 
@@ -623,14 +645,15 @@ bool CFileUtil::FindFiles(const char*szInDirectory, bool bDirs, const char*szInN
 	HANDLE				hFindHandle;
 	bool				bContinue;
 	bool				bValid;
+	bool				bResult;
 	CChars				szDirectory;
 
-	szDirectory.Init(szInDirectory);
-	FullPath(&szDirectory);
-	szFindName.Init(szDirectory);
-	AppendToPath(&szFindName, "*.*");
-
-	hFindHandle = FindFirstFile(szFindName.Text(), &sFindData);
+	szFindName.Init();
+	hFindHandle = INVALID_HANDLE_VALUE;
+	if (InitPath(&szDirectory, szInDirectory) && FullPath(&szDirectory) && InitPathIn(&szFindName, szDirectory.Text(), "*.*"))
+	{
+		hFindHandle = FindFirstFile(szFindName.Text(), &sFindData);
+	}
 	bContinue = (hFindHandle != INVALID_HANDLE_VALUE);
 
 	if (!bContinue)
@@ -640,6 +663,7 @@ bool CFileUtil::FindFiles(const char*szInDirectory, bool bDirs, const char*szInN
 		return false;
 	}
 
+	bResult = true;
 	while (bContinue)
 	{
 		if (!(sFindData.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) || bHidden)
@@ -655,9 +679,7 @@ bool CFileUtil::FindFiles(const char*szInDirectory, bool bDirs, const char*szInN
 		{
 			if (!((StringCompare(sFindData.cFileName, ".") == 0) || (StringCompare(sFindData.cFileName, "..") == 0)))
 			{
-				szTemp.Init(szDirectory);
-				AppendToPath(&szTemp, sFindData.cFileName);
-				paszFiles->Add(szTemp.Text());
+				bResult &= InitPathIn(&szTemp, szDirectory.Text(), sFindData.cFileName) && AddPath(paszFiles, &szTemp);
 				szTemp.Kill();
 			}
 		}
@@ -668,7 +690,7 @@ bool CFileUtil::FindFiles(const char*szInDirectory, bool bDirs, const char*szInN
 
 	szDirectory.Kill();
 	szFindName.Kill();
-	return true;
+	return bResult;
 }
 
 

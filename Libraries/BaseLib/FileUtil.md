@@ -48,13 +48,18 @@ folder (IsRootDirectory) and an empty path, which would be the current folder, a
 symbolic link, or a junction on Windows) is removed, not followed, whether it is inside the folder or is szPathName
 itself: what it points to stays.
 
-On Linux and Windows the result isn't whether the folder is gone.  It is false only if a file or a link in the folder
-itself couldn't be deleted: what happened in its sub-folders, and whether the folder could then be removed, aren't in
-it.  Under the HCP65's kernal it is whether the folder is gone: the removal stops at the first thing it can't remove.
-The kernal also refuses the folder the program is in, and any above it.
+It works on the folder's full path (FullPath).  A path cut short names another folder, so if there is no memory for the
+whole of it nothing is removed and an error is logged.  A thing in the folder whose own path there is no memory for is
+left, and so is the folder.
 
-- Returns: false for a root folder or an empty path, if something couldn't be deleted as told above, or, on Linux, if
-  the path is there and couldn't be opened as a folder.  A folder that isn't there returns true.
+On Linux and Windows the result isn't whether the folder is gone.  It is false only if a file or a link in the folder
+itself couldn't be deleted, or there was no memory for a path: what happened in its sub-folders, and whether the folder
+could then be removed, aren't in it.  Under the HCP65's kernal it is whether the folder is gone: the removal stops at
+the first thing it can't remove.  The kernal also refuses the folder the program is in, and any above it.
+
+- Returns: false for a root folder, an empty path or one there is no memory for, if something couldn't be deleted as
+  told above, or, on Linux, if the path is there and couldn't be opened as a folder.  A folder that isn't there returns
+  true.
 
 ### [`CFileUtil::CopyDir`]
 
@@ -64,7 +69,8 @@ error for each thing that stops it, and stops at the first.  Whether szDest is i
 paths, whatever the case of their letters but on Linux.
 
 - Returns: false if szSource isn't a folder, szDest is szSource or is inside it (the copy would never end), szDest
-  couldn't be made, or a file or folder couldn't be copied.  What was copied before that is left.
+  couldn't be made, a file or folder couldn't be copied, or there was no memory for a path.  What was copied before that
+  is left.
 
 ### [`CFileUtil::Touch`]
 
@@ -78,7 +84,7 @@ exist.
 
 Makes a folder and every folder above it that isn't there.  It first asks, with one call, whether the folder is
 there, since most calls are for one that is, and returns false then.  Otherwise it collapses the path
-(CollapsePath), splits it, and makes each folder from the first down (MakeDir).
+(CollapsePath) and makes each folder from the first down (MakeDir).
 
 The result is whether the last folder was made by this call.  False doesn't mean the folder isn't there: ask
 IsDirectory, as CopyDir does.
@@ -86,7 +92,8 @@ IsDirectory, as CopyDir does.
 - `szFilename`: the folder's path, or a file's path if bLastIsFilename.
 - `bLastIsFilename`: the path's last part is a file's name, and the folder to make is the one it is in.  The file
   isn't made.
-- Returns: true if the folder was made; false if it was there, the path is empty or a root, or it couldn't be made.
+- Returns: true if the folder was made; false if it was there, the path is empty or a root, it couldn't be made, or
+  there was no memory for the path, when nothing is made.
 
 ### [`CFileUtil::Delete`]
 
@@ -123,8 +130,8 @@ system that won't do it is left to its own journal.  Under Libc65 it only says w
 ### [`CFileUtil::SyncParentDirectory`]
 
 Calls SyncDirectory for the folder the file szFilename is in: the path with its last part taken off
-(RemoveLastFromPath), or `.` if nothing is left.  [`CDurableSet`] and [`CLogFile::Commit`] call it after making,
-deleting or renaming a file.
+(RemoveLastFromPath), or `.` if nothing is left.  It returns false if there is no memory for the path.  [`CDurableSet`]
+and [`CLogFile::Commit`] call it after making, deleting or renaming a file.
 
 ### [`CFileUtil::Exists`]
 
@@ -152,7 +159,8 @@ Whether two files have the same length, by opening both; their bytes aren't read
 ### [`CFileUtil::IsSameFile`]
 
 Whether two names are of one file.  On Linux both must exist, and links to one file are the same file.  On Windows and
-under Libc65 the full paths are compared, letters' case ignored, so a link counts as another file.
+under Libc65 the full paths are compared, letters' case ignored, so a link counts as another file.  If there is no
+memory for them it returns true, since Copy empties a file that it takes for another.
 
 ### [`CFileUtil::Copy`]
 
@@ -192,7 +200,8 @@ and takes nothing from its folder.  It isn't defined for Libc65, whose files hav
 that calls this doesn't link.
 
 - `szFilename`: a file of that name is replaced.  Its folder must exist.
-- Returns: false if it couldn't be written; szFilename is then as it was, and the new file is deleted.
+- Returns: false if it couldn't be written, or there was no memory for the new file's name; szFilename is then as it
+  was, and the new file is deleted.
 
 ### [`CFileUtil::MakeDirs`]
 
@@ -233,6 +242,8 @@ only collapsed.  An empty path becomes the current folder.  Only a root folder h
 
 It doesn't look at the disk: the path needn't exist, and symbolic links aren't resolved.
 
+- Returns: false, with the path as it was, if there is no memory for the full path or the current folder can't be read.
+
 ### [`CFileUtil::GetDriveLetter`]
 
 Returns the drive letter of a Windows path: its first character, if its second is a colon.
@@ -244,10 +255,14 @@ Returns the drive letter of a Windows path: its first character, if its second i
 Takes the `.` and `..` parts and the doubled separators out of the path in pszPathName, in place, and a separator at
 its end.  `a/./b/../c` becomes `a/c`.  A drive letter and a separator at the start are kept, and on Windows a network
 path keeps the two separators it starts with, since with one it would name a folder on the current drive.  It works on
-the text only.
+the text only, and moves what is left of it down over what it takes out, so it needs no memory.
 
 A `..` with nothing before it to take away stays at the start of a relative path: `a/../../b` becomes `../b`.  In a
 path from the root it is dropped, as nothing is above the root: `/../b` becomes `/b`.
+
+A drive letter alone (`C:`) gets a separator, and is the one path that gets longer.
+
+- Returns: false, with the path as it was, if there is no memory for that separator.
 
 ### [`CFileUtil::RelativePath`]
 
@@ -265,14 +280,15 @@ them out first).
 
 ### [`CFileUtil::CurrentDirectory`]
 
-Appends the process's current folder to pszDest, with no separator at its end unless it is a root folder.  On Linux and
-under Libc65 it appends nothing if the folder can't be read.
+Appends the process's current folder to pszDest, with no separator at its end unless it is a root folder.
+
+- Returns: false, with nothing appended, if the folder can't be read, or there is no memory for it.
 
 ### [`CFileUtil::HomeDirectory`]
 
 Appends the user's home folder to pszDest: the `HOME` environment variable on Linux, `USERPROFILE` on Windows.
 
-- Returns: false, with nothing appended, if it isn't known; always under Libc65.
+- Returns: false, with nothing appended, if it isn't known or there is no memory for it; always under Libc65.
 
 ### [`CFileUtil::DesktopDirectory`]
 
@@ -320,6 +336,8 @@ Finds the dot before a path's extension: the last dot in the path, unless a sepa
 Appends szItem to the path in pszPathName, with a separator between them unless the path is empty or ends with one.
 A NULL or empty item appends nothing.  A separator at the start of the item isn't taken off.
 
+- Returns: false, with the path as it was, if there is no memory for the whole of it.
+
 ### [`CFileUtil::PrependToPath`]
 
 Puts szItem and a separator before the path in pszPathName, after the path's drive letter and first separator if it
@@ -346,7 +364,8 @@ Whether the extension of szFilename is szExtension, which is given without its d
 ### [`CFileUtil::IsRootDirectory`]
 
 Whether szPathName is a root folder: its full path (FullPath) has one separator, at its end, as `/` and `C:\` have.
-RemoveDir refuses such a path.  An empty path is the current folder, so isn't a root folder unless that is.
+RemoveDir refuses such a path.  An empty path is the current folder, so isn't a root folder unless that is.  It returns
+false too if there is no memory for the full path; RemoveDir finds that out for itself.
 
 ### [`CFileUtil::FindFilesWithNameContaining`]
 
@@ -379,7 +398,8 @@ Adds to paszFiles the full path of every file in the folder szPathName.
 
 - `bIncludeSubDirs`: look in the folder's sub-folders too, each before the folder's own files.
 - `bHidden`: include hidden files, and look in hidden sub-folders.
-- Returns: false if the folder couldn't be listed.
+- Returns: false if the folder couldn't be listed, or there was no memory for the path of something in it.  A sub-folder
+  that couldn't be listed isn't told.
 
 ### [`CFileUtil::MakeNameFromDirectory`]
 
@@ -398,6 +418,39 @@ what is left means nothing.
 Changes every one of the other platform's separators ([`OTHER_OS_FILE_SEPARATOR`]) in pszPathName into this
 platform's.  On Linux that is every backslash, which a file's name may have there.
 
+### [`CFileUtil::InitPath`]
+
+Initialises pszDest with the path szPathName, for the caller to kill whatever is returned.  A string whose text there is
+no memory for is empty, which as a path is the current folder, so what removes or writes files makes its paths with this
+and InitPathIn, and does nothing with one that wasn't made.
+
+- Returns: false if there is no memory for it; true for a NULL or empty path, which gives an empty one.
+
+### [`CFileUtil::InitPathIn`]
+
+Initialises pszDest with the path of szName in the folder szDirectory (AppendToPath), for the caller to kill whatever is
+returned.
+
+- Returns: false if there is no memory for the whole of it.
+
+### [`CFileUtil::AddPath`]
+
+Adds a copy of pszPathName to paszPaths, for FindFiles.
+
+- Returns: false, with nothing added, if there is no memory for the whole of it.
+
+### [`CFileUtil::InitFilenameWithEnd`]
+
+Initialises pszDest with szFilename and szEnd after it, for the caller to kill whatever is returned: the name of the
+file WritePrivate writes first, which without its end would be the file it is to replace.
+
+- Returns: false if there is no memory for the whole of it.
+
+### [`CFileUtil::IsRootPath`]
+
+Whether pszPathName, which must be a full path (FullPath), is a root folder's: it has one separator, at its end.
+IsRootDirectory makes the full path first.
+
 ### [`CFileUtil::RecurseRemoveDir`]
 
 Removes what is in the folder szPathName and then the folder: each sub-folder with RemoveDir, whose result it
@@ -405,15 +458,16 @@ doesn't keep, and each file or symbolic link by unlinking it.  If szPathName is 
 nothing, it unlinks only that.  It is RemoveDir's work on Linux and under Libc65, where the host does it in one call.
 The Windows source doesn't define it: RemoveDir does the work itself there.
 
-- Returns: what RemoveDir returns: on Linux, false if a file couldn't be deleted, or the folder couldn't be opened for a
-  reason other than its not being there, or a link couldn't be unlinked or is to a file.
+- Returns: what RemoveDir returns: on Linux, false if a file couldn't be deleted, there was no memory for a path, or the
+  folder couldn't be opened for a reason other than its not being there, or a link couldn't be unlinked or is to a file.
 
 ### [`CFileUtil::RecurseCopyDir`]
 
 Copies each thing in the folder szSource into the folder szDest, which exists, with CopyDirEntry, stopping at the
 first that fails.
 
-- Returns: false, with an error logged, if szSource couldn't be listed or something couldn't be copied.
+- Returns: false if szSource couldn't be listed or something couldn't be copied, each with an error logged, or there was
+  no memory for a path.
 
 ### [`CFileUtil::CopyDirEntry`]
 
@@ -437,7 +491,7 @@ Libc65.  On Linux an entry that can't be examined, such as a broken symbolic lin
 - `szInName`: text the name must contain, or NULL.
 - `szExtension`: the extension a file must have, or NULL.
 - `bHidden`: include hidden entries.
-- Returns: false if the folder couldn't be listed.
+- Returns: false if the folder couldn't be listed, or there was no memory for the path of an entry, which isn't added.
 
 ### [`CFileUtil::IsFindMatch`]
 
@@ -457,7 +511,7 @@ Finds the files of the folder szPathName and of every folder under it: it lists 
 (FindFiles), calls itself for each, then adds the folder's own matching files.  So a sub-folder's files come before
 its parent's.  A hidden sub-folder is not looked in unless bHidden.
 
-- Returns: false if the folder couldn't be listed.
+- Returns: false if the folder couldn't be listed whole (FindFiles).  What it returned for the sub-folders isn't kept.
 
 ### [`CFileUtil::FindFirstSeparator`]
 

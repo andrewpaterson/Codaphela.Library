@@ -31,7 +31,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileBasic.h"
 #include "FileCopier.h"
 #include "ArrayChars.h"
-#include "StackMemory.h"
 #include "DiskFile.h"
 
 
@@ -145,33 +144,43 @@ bool CFileUtil::IsPathBelow(const char* szPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::FullPath(CChars* pszPathName)
+bool CFileUtil::FullPath(CChars* pszPathName)
 {
 	CChars	szTemp;
+	size	uiLength;
+	bool	bResult;
 
-	if (!pszPathName->Empty())
+	if (pszPathName->Empty())
 	{
-		if (IsAbsolutePath(pszPathName->Text()))
+		return CurrentDirectory(pszPathName) && CollapsePath(pszPathName);
+	}
+	if (IsAbsolutePath(pszPathName->Text()))
+	{
+		return CollapsePath(pszPathName);
+	}
+
+	szTemp.Init();
+	bResult = CurrentDirectory(&szTemp);
+	if (bResult)
+	{
+		//A part that there is no memory for would leave the path of another folder.
+		uiLength = szTemp.Length() + 1 + pszPathName->Length();
+		szTemp.Append(FILE_SEPARATOR);
+		szTemp.Append(pszPathName);
+		bResult = (szTemp.Length() == uiLength);
+		if (bResult)
 		{
-			CollapsePath(pszPathName);
-		}
-		else
-		{
-			szTemp.Init();
-			CurrentDirectory(&szTemp);
-			szTemp.Append(FILE_SEPARATOR);
-			szTemp.Append(pszPathName);
 			pszPathName->Set(szTemp);
-			szTemp.Kill();
-			FixSeparators(pszPathName);
-			CollapsePath(pszPathName);
+			bResult = (pszPathName->Length() == uiLength);
 		}
 	}
-	else
+	szTemp.Kill();
+	if (!bResult)
 	{
-		CurrentDirectory(pszPathName);
-		CollapsePath(pszPathName);
+		return false;
 	}
+	FixSeparators(pszPathName);
+	return CollapsePath(pszPathName);
 }
 
 
@@ -183,25 +192,85 @@ void CFileUtil::FullPath(CChars* pszPathName)
 bool CFileUtil::IsRootDirectory(const char* szPathName)
 {
 	CChars	sz;
-	size	iCount;
-	size	iEnd;
+	bool	bRoot;
 
-	sz.Init(szPathName);
-	FullPath(&sz);
-	CollapsePath(&sz);
-	iCount = sz.Occurrences(FILE_SEPARATOR[0]);
-	if (iCount == 1)
-	{
-		iEnd = sz.FindFromEnd(FILE_SEPARATOR[0]);
-		if (iEnd == sz.Length() - 1)
-		{
-			sz.Kill();
-			return true;
-		}
-	}
+	bRoot = InitPath(&sz, szPathName) && FullPath(&sz) && IsRootPath(&sz);
 	sz.Kill();
+	return bRoot;
+}
 
-	return false;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a full path (FullPath) is a root's: its one separator ends it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::IsRootPath(CChars* pszPathName)
+{
+	return pszPathName->EndsWith(FILE_SEPARATOR[0]) && (pszPathName->Occurrences(FILE_SEPARATOR[0]) == 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pszDest made a copy of szPathName.  False if there is no memory for it:
+// it is then empty, which mustn't be taken for a path.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::InitPath(CChars* pszDest, const char* szPathName)
+{
+	pszDest->Init(szPathName);
+	return !pszDest->Empty() || StrEmpty(szPathName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pszDest made the path of szName in the folder szDirectory.  False if
+// there is no memory for the whole of it: it is then another path.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::InitPathIn(CChars* pszDest, const char* szDirectory, const char* szName)
+{
+	return InitPath(pszDest, szDirectory) && AppendToPath(pszDest, szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of pszPathName added to paszPaths.  False, and nothing added, if
+// there is no memory for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::AddPath(CArrayChars* paszPaths, CChars* pszPathName)
+{
+	CChars*	pszAdded;
+
+	pszAdded = paszPaths->Add(pszPathName);
+	if (pszAdded == NULL)
+	{
+		return false;
+	}
+	if (pszAdded->Length() != pszPathName->Length())
+	{
+		paszPaths->Remove(paszPaths->NumElements() - 1);
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pszDest made szFilename with szEnd after it.  False if there is no
+// memory for the whole of it: it may then be the name of the file itself.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::InitFilenameWithEnd(CChars* pszDest, const char* szFilename, const char* szEnd)
+{
+	pszDest->Init(szFilename);
+	pszDest->Append(szEnd);
+	return pszDest->Length() == StrLen(szFilename) + StrLen(szEnd);
 }
 
 
@@ -267,6 +336,7 @@ bool CFileUtil::CopyDir(const char* szSource, const char* szDest)
 	CChars	szFullSource;
 	CChars	szFullDest;
 	bool	bInside;
+	bool	bPaths;
 
 	if (!IsDirectory(szSource))
 	{
@@ -274,23 +344,24 @@ bool CFileUtil::CopyDir(const char* szSource, const char* szDest)
 	}
 
 	//Copying a directory into itself would never finish.
-	szFullSource.Init(szSource);
-	FullPath(&szFullSource);
-	szFullDest.Init(szDest);
-	FullPath(&szFullDest);
+	szFullSource.Init();
+	szFullDest.Init();
+	bPaths = InitPath(&szFullSource, szSource) && FullPath(&szFullSource) && InitPath(&szFullDest, szDest) && FullPath(&szFullDest);
 #ifdef LINUX_GNU
 	bInside = szFullDest.Equals(szFullSource.Text());
-	RemoveLastSeparator(&szFullSource);  //A root folder's.
-	szFullSource.Append(FILE_SEPARATOR);
+	bPaths = bPaths && (szFullSource.EndsWith(FILE_SEPARATOR) || (szFullSource.Append(FILE_SEPARATOR)->EndsWith(FILE_SEPARATOR)));  //A root folder's does.
 	bInside |= szFullDest.StartsWith(szFullSource.Text());
 #else // Names there are the same whatever their case.
 	bInside = szFullDest.EqualsIgnoreCase(szFullSource.Text());
-	RemoveLastSeparator(&szFullSource);  //A root folder's.
-	szFullSource.Append(FILE_SEPARATOR);
+	bPaths = bPaths && (szFullSource.EndsWith(FILE_SEPARATOR) || (szFullSource.Append(FILE_SEPARATOR)->EndsWith(FILE_SEPARATOR)));  //A root folder's does.
 	bInside |= szFullDest.StartsWithIgnoreCase(szFullSource.Text());
 #endif // LINUX_GNU
 	szFullSource.Kill();
 	szFullDest.Kill();
+	if (!bPaths)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not make the full paths of [", szSource, "] and [", szDest, "].", NULL);
+	}
 	if (bInside)
 	{
 		return gcLogger.Error2(__METHOD__, " Destination [", szDest, "] is inside source [", szSource, "].", NULL);
@@ -340,13 +411,12 @@ bool CFileUtil::SyncParentDirectory(const char* szFilename)
 	CChars	szDirectory;
 	bool	bResult;
 
-	szDirectory.Init(szFilename);
-	RemoveLastFromPath(&szDirectory);
-	if (szDirectory.Empty())
+	bResult = InitPath(&szDirectory, szFilename);
+	if (bResult)
 	{
-		szDirectory.Append(".");
+		RemoveLastFromPath(&szDirectory);
+		bResult = SyncDirectory(szDirectory.Empty() ? "." : szDirectory.Text());
 	}
-	bResult = SyncDirectory(szDirectory.Text());
 	szDirectory.Kill();
 	return bResult;
 }
@@ -627,103 +697,84 @@ void CFileUtil::GetFileName(CChars* pszDest, const char* szPathName)
 // drive.
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::CollapsePath(CChars* pszPathName)
+bool CFileUtil::CollapsePath(CChars* pszPathName)
 {
-	CChars			szTemp;
-	CArrayChars		szNodes;
-	size			i;
-	CChars*			pszNode;
-	CChars**		apCharDirectories;
-	CStackMemory<256>	cStack;
-	size			iPos;
-	size			iNumElements;
-	bool			bLeadingSeparator;
-	bool			bRelative;
-	bool			bNetwork;
-	char			cDriveLetter;
+	char*	szText;
+	size	uiLength;
+	size	uiRead;
+	size	uiEnd;
+	size	uiWrite;
+	size	uiStart;
+	size	uiPart;
+	bool	bNetwork;
+	bool	bLeadingSeparator;
+	bool	bRelative;
+	bool	bUp;
+	bool	bAfterUp;
 
-	if (pszPathName->Empty())
+	uiLength = pszPathName->Length();
+	if (uiLength == 0)
 	{
-		return;
+		return true;
 	}
 
-	bNetwork = (FILE_SEPARATOR[0] == '\\') && (pszPathName->Text()[0] == '\\') && (pszPathName->Text()[1] == '\\');
-	cDriveLetter = GetDriveLetter(pszPathName->Text());
-
-	if (cDriveLetter != '\0')
+	szText = pszPathName->Text();
+	bNetwork = (FILE_SEPARATOR[0] == '\\') && (szText[0] == '\\') && (szText[1] == '\\');
+	uiRead = (GetDriveLetter(szText) != '\0') ? 2 : 0;
+	if (uiRead == uiLength)
 	{
-		szTemp.Init(pszPathName->Text(), 2);
-	}
-	else
-	{
-		szTemp.Init(pszPathName->Text());
-	}
-
-	szNodes.Init();
-	szTemp.Split(&szNodes, FILE_SEPARATOR[0]);
-	szTemp.Kill();
-
-	bLeadingSeparator = false;
-	if (szNodes.Get(0)->Empty())
-	{
-		bLeadingSeparator = true;
+		//Only a drive's letter: its root.
+		pszPathName->Append(FILE_SEPARATOR);
+		return pszPathName->Length() != uiLength;
 	}
 
 	//A path from the root has nothing above it to go up to.  In any other, a ".." with nothing before it to take away stays.
-	bRelative = !bLeadingSeparator && (cDriveLetter == '\0');
-	iNumElements = szNodes.NumElements();
-	apCharDirectories = (CChars**)cStack.Init((lsize)iNumElements * sizeof(CChars*));  //A pointer for each part of the path.
-	iPos = 0;
-	for (i = 0; i < iNumElements; i++)
+	bLeadingSeparator = (szText[uiRead] == FILE_SEPARATOR[0]);
+	bRelative = !bLeadingSeparator && (uiRead == 0);
+
+	//The parts are moved down over those taken out, so what is written is never past what is read.
+	uiStart = uiRead + (bLeadingSeparator ? (bNetwork ? 2 : 1) : 0);
+	uiWrite = uiStart;
+	while (uiRead < uiLength)
 	{
-		pszNode = szNodes.Get(i);
-		if (pszNode->Empty() || pszNode->Equals("."))
+		uiEnd = uiRead;
+		while ((uiEnd < uiLength) && (szText[uiEnd] != FILE_SEPARATOR[0]))
+		{
+			uiEnd++;
+		}
+		uiPart = uiEnd - uiRead;
+		bUp = (uiPart == 2) && (szText[uiRead] == '.') && (szText[uiRead + 1] == '.');
+		if ((uiPart == 0) || ((uiPart == 1) && (szText[uiRead] == '.')))
 		{
 		}
-		else if (!pszNode->Equals(".."))
+		else
 		{
-			apCharDirectories[iPos++] = pszNode;
+			bAfterUp = (uiWrite - uiStart >= 2) && (szText[uiWrite - 1] == '.') && (szText[uiWrite - 2] == '.') &&
+				((uiWrite - uiStart == 2) || (szText[uiWrite - 3] == FILE_SEPARATOR[0]));
+			if (bUp && (uiWrite != uiStart) && !bAfterUp)
+			{
+				//The part before it goes, and the separator before that.
+				do
+				{
+					uiWrite--;
+				}
+				while ((uiWrite != uiStart) && (szText[uiWrite] != FILE_SEPARATOR[0]));
+			}
+			else if (!bUp || bRelative)
+			{
+				if (uiWrite != uiStart)
+				{
+					szText[uiWrite] = FILE_SEPARATOR[0];
+					uiWrite++;
+				}
+				memmove(&szText[uiWrite], &szText[uiRead], uiPart);
+				uiWrite += uiPart;
+			}
 		}
-		else if ((iPos > 0) && !apCharDirectories[iPos - 1]->Equals(".."))
-		{
-			iPos--;
-		}
-		else if (bRelative)
-		{
-			apCharDirectories[iPos++] = pszNode;
-		}
+		uiRead = uiEnd + 1;
 	}
-
-	szTemp.Init();
-	if (cDriveLetter != '\0')
-	{
-		szTemp.Append(cDriveLetter);
-		szTemp.Append(':');
-	}
-
-	if (bLeadingSeparator)
-	{
-		if (bNetwork)
-		{
-			szTemp.Append(FILE_SEPARATOR);
-		}
-		szTemp.Append(FILE_SEPARATOR);
-	}
-
-	for (i = 0; i < iPos; i++)
-	{
-		szTemp.Append(apCharDirectories[i]);
-		if (i != iPos - 1)
-		{
-			szTemp.Append(FILE_SEPARATOR);
-		}
-	}
-
-	pszPathName->Set(szTemp.Text());
-	szTemp.Kill();
-
-	cStack.Kill();
-	szNodes.Kill();
+	pszPathName->SetLength(uiWrite);
+	return true;
 }
 
 
@@ -744,19 +795,31 @@ void CFileUtil::RemoveLastSeparator(CChars* pszPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::AppendToPath(CChars* pszPathName, const char* szItem)
+bool CFileUtil::AppendToPath(CChars* pszPathName, const char* szItem)
 {
+	size	uiOldLength;
+	size	uiLength;
+
 	if (StrEmpty(szItem))
 	{
-		return;
+		return true;
 	}
 
-	if ((!pszPathName->Empty()) && (!pszPathName->EndsWith(FILE_SEPARATOR)))
+	uiOldLength = pszPathName->Length();
+	uiLength = uiOldLength + StrLen(szItem);
+	if ((uiOldLength != 0) && (!pszPathName->EndsWith(FILE_SEPARATOR)))
 	{
 		pszPathName->Append(FILE_SEPARATOR);
+		uiLength++;
 	}
-
 	pszPathName->Append(szItem);
+	if (pszPathName->Length() != uiLength)
+	{
+		//What there was no memory for isn't there: neither is the rest.
+		pszPathName->RemoveEnd(uiOldLength);
+		return false;
+	}
+	return true;
 }
 
 
@@ -1014,7 +1077,7 @@ bool CFileUtil::RecurseFindFiles(const char* szDirectory, const char* szInName, 
 	aszDirs.Kill();
 
 	bFiles = FindFiles(szDirectory, false, szInName, szExtension, paszFiles, bHidden);
-	return bFiles || bDirectories;
+	return bFiles && bDirectories;
 }
 
 
@@ -1111,17 +1174,20 @@ void CFileUtil::MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CCha
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::TouchDir(const char* szDirectory, bool bLastIsFilename)
 {
-	CChars			szPath;
-	char			cDrive;
-	CArrayChars		aszPathComponents;
-	size			i;
-	CChars			szPartialPath;
-	bool			bResult;
-	size			uiNumElements;
+	CChars	szPath;
+	char*	szText;
+	char	cNext;
+	size	i;
+	size	uiLength;
+	bool	bResult;
 
-	szPath.Init(szDirectory);
+	if (!InitPath(&szPath, szDirectory))
+	{
+		szPath.Kill();
+		return false;
+	}
 
-	//Most calls are for a directory that already exists.  One stat is much cheaper than collapsing, splitting and making every part of the path.
+	//Most calls are for a directory that already exists.  One stat is much cheaper than collapsing and making every part of the path.
 	if (bLastIsFilename)
 	{
 		RemoveLastFromPath(&szPath);
@@ -1132,58 +1198,40 @@ bool CFileUtil::TouchDir(const char* szDirectory, bool bLastIsFilename)
 		szPath.Kill();
 		return false;
 	}
-	szPath.Set(szDirectory);
+	szPath.Kill();
 
-	CollapsePath(&szPath);
-
-	if (szPath.Empty())
+	if (!InitPath(&szPath, szDirectory) || !CollapsePath(&szPath))
 	{
 		szPath.Kill();
 		return false;
 	}
-
 	if (bLastIsFilename)
 	{
 		RemoveLastFromPath(&szPath);
-		if (szPath.Empty())
-		{
-			szPath.Kill();
-			return false;
-		}
 	}
-
-	if (IsAbsolutePath(szPath.Text()))
+	uiLength = szPath.Length();
+	if ((uiLength == 0) || (IsAbsolutePath(szPath.Text()) && (uiLength == ((GetDriveLetter(szPath.Text()) != '\0') ? 3 : 1))))
 	{
-		cDrive = GetDriveLetter(szPath.Text());
-		if ((cDrive != 0) && (szPath.Length() == 3))
-		{
-			szPath.Kill();
-			return false;
-		}
-		if (szPath.Length() == 1)
-		{
-			szPath.Kill();
-			return false;
-		}
+		//Nothing, or a root.
+		szPath.Kill();
+		return false;
 	}
 
-	aszPathComponents.Init();
-	SplitPath(szPath.Text(), &aszPathComponents);
-	szPath.Kill();
-	szPartialPath.Init();
+	//Each directory's path is the text up to a separator, or the whole of it.
+	FixSeparators(&szPath);
+	szText = szPath.Text();
 	bResult = false;
-	uiNumElements = aszPathComponents.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	for (i = 1; i <= uiLength; i++)
 	{
-		if (i != 0)
+		cNext = szText[i];
+		if ((cNext == FILE_SEPARATOR[0]) || (cNext == '\0'))
 		{
-			szPartialPath.Append(FILE_SEPARATOR);
+			szText[i] = '\0';
+			bResult = MakeDir(szText);
+			szText[i] = cNext;
 		}
-		szPartialPath.Append(aszPathComponents.Get(i));
-		bResult = MakeDir(szPartialPath.Text());
 	}
-	aszPathComponents.Kill();
-	szPartialPath.Kill();
+	szPath.Kill();
 	return bResult;
 }
 

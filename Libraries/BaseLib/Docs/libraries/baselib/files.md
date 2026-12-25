@@ -253,10 +253,13 @@ from their names:
   look into a path where it is, copying nothing.
 - [`CFileUtil::CollapsePath`] takes `.` and `..` out of a path.  [`CFileUtil::FullPath`] makes a path absolute from
   the current folder and collapses it.
+- [`CFileUtil::FullPath`], [`CFileUtil::CollapsePath`], [`CFileUtil::CurrentDirectory`] and [`CFileUtil::AppendToPath`]
+  return false, with the path as it was, if there is no memory for all of it.  A path cut short names another folder, so
+  [`CFileUtil::RemoveDir`], [`CFileUtil::CopyDir`] and [`CFileUtil::TouchDir`] stop rather than use one.
 - [`CFileUtil::RelativePath`] makes a full path one from a full folder, with a `..` for each folder left, and leaves
   it as it is when they have nothing in common, as on two drives.
 - [`CFileUtil::TouchDir`] makes a folder and every folder above it that isn't there.  It looks first with one
-  `stat`, since most calls are for a folder that exists, and returns true only if it made something.
+  `stat`, since most calls are for a folder that exists, and returns true only if it made the last folder.
 - [`CFileUtil::Rename`] replaces a file that already has the new name.
 - [`CFileUtil::SyncFile`] and [`CFileUtil::SyncDirectory`] ask the operating system to put a file, or a folder's
   list of files, on the disk, so that it survives a power loss.  The durable files use them.  Under Libc65 they only
