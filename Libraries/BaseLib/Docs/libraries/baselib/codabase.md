@@ -256,7 +256,7 @@ describes, and a crash leaves the two agreeing ([`TestStandardLib/TestObjectSche
 A store an evolver merged objects in also holds the merges.  They are a record of their own below the schema's
 ([`MERGES_O_INDEX`], named `@Merges`), which only the evolver of a layer made over the store reads
 ([Evolver](../standardlib/evolver.md#layered-stacks)).  [`CObjects::NumDatabaseIndexes`] and
-[`CObjects::NumDatabaseNames`] count neither the schema's record nor this one.
+[`CObjects::NumDatabaseNames`] count none of the store's own records.
 
 A program names the schema its stores are of, and its classes' major and minor version, before a store is first used
 ([`CObjects::SetSchemaIdentity`]).  Before the store's first read or write, [`CObjects::CheckSchema`] checks the
@@ -428,7 +428,7 @@ What a checkpoint of 1,000 changed objects takes, in a world of 100,000 (TestObj
 | A stored object's holders in memory | Point to a hollow that loads it again ([`CObjects::ReplaceWithHollow`]); the holders are not changed or made dirty | As Kill | The pointers cleared; the next flush saves the holders |
 | A stored object's holders not in memory | Unchanged | Unchanged | Not loaded or changed: their records keep the pointer, which is loaded as NULL |
 | Pointers on the stack | Point to the hollow if something in memory holds it, else NULL | Point to the hollow | NULL |
-| What it held | Unchanged | Unchanged | Not loaded or changed.  Its record stays (no cascade) for the database's garbage collection |
+| What it held | Unchanged | Unchanged | Not loaded or changed.  Its record stays (no cascade) for the [garbage collection](#garbage-collection) |
 | An object never stored | Freed, the pointers to it cleared | Saved, if it can find the root or a record points at it; refused if not | Killed |
 | While another thread holds a pointer to it on its stack | Refused if it is stored and held | Refused | Refused if it is stored |
 
@@ -452,6 +452,96 @@ holds stays.
 - A holder may let go of the hollow while the object is out.  The hollow is freed and the record stays.
 - The bytes saved wait in the session until the next commit, so evicting frees no memory that the object's record
   takes up before then.
+
+## Garbage collection
+
+A program that lets go of a stored object without destroying it leaves its record in the store: the object can't be
+told from one that is only out of memory.  [`CGarbageCollector`] finds such records and deletes them.
+
+It runs on demand, over a whole store that nothing else uses.  It has to load the objects to see what they point at, so
+a program that has the store's classes runs it, before it has loaded or made any object:
+
+<!-- cpp
+#include "BaseLib/Codabase.h"
+#include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/SequenceFactory.h"
+#include "StandardLib/GarbageCollector.h"
+#include "StandardLib/Objects.h"
+void AddGameConstructors(void);
+-->
+
+```cpp
+bool CollectGarbage(const char* szDirectory)
+{
+	CSequence*			pcSequence;
+	CCodabase*			pcDatabase;
+	CGarbageCollector	cCollector;
+	bool				bResult;
+
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_Yes);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_Yes);
+	bResult = pcDatabase->Open();
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.SetSchemaIdentity("Game", 7, 0);
+	AddGameConstructors();
+
+	cCollector.Init(&gcObjects);
+	bResult = bResult && cCollector.Collect(szDirectory);
+	cCollector.Kill();
+
+	ObjectsKill(false);
+	bResult &= pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	return bResult;
+}
+```
+
+[`CGarbageCollector::Mark`] alone finds the garbage and deletes nothing: [`CGarbageCollector::NumGarbage`] and
+[`CGarbageCollector::IsGarbage`] tell what a run would delete.
+
+**What is alive.**  Only the root is always alive, with whatever it reaches: through pointers, collections and embedded
+objects, and a pointer into an embedded object keeps the whole of the object it is in.  A named object isn't a root.
+If nothing reaches it, it is garbage, and so is what only it holds.  The store's own records (the schema, the merges)
+aren't objects and are never deleted.
+
+**Marking.**  The store's indices are listed first ([`CCodabase::NextStoredIndex`]) and each is marked unreached.  Then
+each reached object is loaded as any load does it, its pointers' objects are marked reached, and it is freed.  What is
+still unreached at the end is garbage.  A mark is 2 bits, in pages of 4 KB ([`CGarbageMarks`]), so 10 billion objects
+take about 2.5 GB.  All of it is taken while the indices are listed: a store too big for the memory is refused before
+an object is read.  Marking writes nothing.
+
+**Deleting.**  The garbage with names is deleted first, as a program could load it by its name and hold it again.  The
+marks of the rest are written to a file in the store's directory ([`GARBAGE_MARKS_FILE`]), their memory is freed, and
+the garbage is deleted from the file, [`GARBAGE_BATCH_SIZE`] objects to a commit ([`CGarbageCollector::SetBatchSize`]).
+
+**A run that is stopped.**  Stopped while it marks, or before the marks file is whole, it has to mark again.  From then
+on the next run goes on from where the last commit got to.  The store has a record of its own for that
+([`GARBAGE_RUN_O_INDEX`], named `@Garbage`), put in each commit of the deleting, so it always agrees with what is
+deleted.  Programs can use the store between the two runs.  What they make has new indices, and nothing they do can
+reach the garbage that is left, which has no names: so the marks stay right.  Garbage made in between waits for the run
+after.  The marks file is known by its MD5.  One that is damaged, or isn't the store's, is ignored and the store marked
+again, and so is one from before the store was evolved, as an evolver's rules see garbage too.
+
+**What is refused**, with nothing deleted: a store another program's classes wrote, one with no root, one in which a
+live object or part of the index can't be read, and one with objects in memory or changes not committed.  So is a stack
+of layers, and a layer opened without the layers below it if it has removed an object of theirs: what the others hold
+would look like garbage.
+
+!!! warning
+    A store that others are layered over must not be collected.  What only the layers above hold looks like garbage in
+    it, and it can't tell that they are there.  The same goes for a layer opened alone that has removed nothing:
+    [`CGarbageCollector::NumMissing`] is then the number of its pointers to objects of the layers below.
+
+**What it takes.**  Marking took about 6 microseconds a live object, and deleting 33 a garbage object with each commit
+synced to the disk, 11 without ([`TestStandardLib/TestObjectsSpeed.cpp`], Release x64, stores of 100,000 and 300,000
+small objects that were half garbage and in the machine's file cache).  A synced commit took about 40 milliseconds
+besides its deletions, so 1,000 to a commit took twice as long as 10,000, and more than 10,000 gained nothing.  Much
+bigger commits are slower: 50,000 in one took 49 microseconds each without syncing, because each write is looked for
+among all that wait ([`CLogFile::FindTouchingWriteCommands`]).
+
+The tests stop a run at every step of every commit, use the store, and run it again; and compare what is found in
+graphs made at random with what their pointers reach ([`TestStandardLib/TestGarbageCollector.cpp`]).
 
 ## Layered connections
 
@@ -756,6 +846,7 @@ because [`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and TestBas
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, unloading everything, Kill's checks, Kill leaving a hollow, Destroy, Evict; members missing from the database; new objects a record points at; sessions that aren't whole; a commit of a destroy and new objects stopped at every step |
 | [`TestCheckpoint.cpp`] | When a checkpoint is due, by time and by bytes; what it leaves out; one that fails; an object moved between two collections, with the commit stopped at every step; the objects used while one is being written |
+| [`TestGarbageMarks.cpp`], [`TestGarbageCollector.cpp`] | The marks, and memory that runs out; every kind of pointer kept, and what nothing reaches deleted; each thing a run refuses, with the files unchanged; a run stopped at every step of every commit, the store used, and the run made again; a store put back from a backup beside the marks file; a damaged file; graphs made at random |
 
 ## Not done
 
@@ -781,8 +872,6 @@ Not built:
 - A check for a missed SetDirty, in Debug builds only: each object's unmanaged fields hashed when it is loaded or saved,
   and an object not marked dirty whose fields have changed reported at flush and free.
 - Save games, and a level reserving and recording its range for the game.
-- Nothing deletes garbage from the database; Destroy is the only delete.  An object that a program lets go of without
-  destroying it leaves its record there for good: the store can't tell it from one that is only out of memory.
 - Going back to the last commit in a program that goes on, with its objects loaded again.  Now it closes the Codabase
   and starts again.
 - Two processes using one Codabase directory at the same time.  Each has caches and locks of its own and doesn't see
@@ -792,15 +881,11 @@ Not built:
 - [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which
   NTFS does though it is documented only for files and volumes; a file system that won't is left to its own journal.
   A newly made directory isn't synced into its parent.
-- The database's garbage collection, to be built after the read-only mode, as designed:
-    - It runs on demand, offline, over the whole database, and in a single go: it saves no marks, so a run that is
-      stopped starts again from the beginning.  Over tens of billions of objects it may take days.
-    - Only the root is always alive.  A named object isn't a root: if nothing reaches it, it is garbage, and so is what
-      only it held.
-    - The collector is built with the source of the classes in the store, so it reads each object to find what it
-      points to, and records need no list of the indices they point to.
+- A garbage collection of a stack of layers, or of a store while programs use it.
+- Compacting the files after a garbage collection.  Emptied slots are used again and a file with nothing in it is
+  deleted, but a file with any record left keeps its size.
 - Destroying a large collection: [`CObjects::Destroy(CArrayOIndex*)`] searches the list of the changed objects for each
-  member in memory, a hollow included, so one with millions of members would be very slow.  Letting go of it will do
-  instead, once there is a garbage collector to remove it.
+  member in memory, a hollow included, so one with millions of members would be very slow.  Letting go of it does
+  instead, and the garbage collector deletes it later.
 - Old versions grow with a long read transaction beside heavy writing; they could move to a [`CIndexTreeEvicting`] in
   a temporary directory if that matters.

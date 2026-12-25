@@ -704,6 +704,5 @@ copies; and the hubs, member locations and known-held distances above were added
   so ([Codabase](../baselib/codabase.md)), and refuses a transient one.
 - Copying objects by serialising them (undo snapshots, an object clipboard) would drop their transient pointers, as
   saving does.  No such copy exists (copies are made by hand), and none is written until that has a solution.
-- The database's garbage collector, not yet built, would run offline, so it may delete a stored object that only a
-  running program's transient object holds.  That is accepted: OT allocations keep the UI's objects out of the
-  database.
+- The [garbage collector](../baselib/codabase.md#garbage-collection) runs offline, so it deletes a stored object that
+  only a program's transient object held.  That is accepted: OT allocations keep the UI's objects out of the database.
