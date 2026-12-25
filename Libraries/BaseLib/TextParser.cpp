@@ -3139,6 +3139,21 @@ uint16 CTextParser::ChangeWidth(uint16 uiWidth, uint16 uiOldWidth, void* pvDest,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What GetLineLocationMarkerString says when the line's start or end isn't found.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextParser::AppendNoLine(CChars* pszDest, const char* szWhich, const char* szPos)
+{
+	pszDest->Append("!! Could not find ");
+	pszDest->Append(szWhich);
+	pszDest->Append(" of line at parser position [");
+	pszDest->Append((ptrdiff)(szPos - mszStartOfText));
+	pszDest->Append("] !!");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CTextParser::GetLineLocationMarkerString(CChars* pszDest)
@@ -3154,9 +3169,7 @@ void CTextParser::GetLineLocationMarkerString(CChars* pszDest)
 	tResult = FindStartOfLine();
 	if (tResult != TRITRUE)
 	{
-		pszDest->Append("!! Could not find start of line at parser position [");
-		pszDest->Append((ptrdiff)(sState.szPos - mszStartOfText));
-		pszDest->Append("] !!");
+		AppendNoLine(pszDest, "start", sState.szPos);
 		return;
 	}
 	szStartOfLine = mszParserPos;
@@ -3172,9 +3185,7 @@ void CTextParser::GetLineLocationMarkerString(CChars* pszDest)
 	tResult = FindEndOfLine();
 	if (tResult != TRITRUE)
 	{
-		pszDest->Append("!! Could not find end of line at parser position [");
-		pszDest->Append((ptrdiff)(sState.szPos - mszStartOfText));
-		pszDest->Append("] !!");
+		AppendNoLine(pszDest, "end", sState.szPos);
 		return;
 	}
 	szEndOfLine = mszParserPos;
