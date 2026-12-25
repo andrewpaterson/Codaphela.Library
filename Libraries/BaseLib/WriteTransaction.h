@@ -38,7 +38,7 @@ protected:
 	bool						mbStoreUnread;		//The store couldn't list all its indices or names for an iteration.
 
 public:
-	void	Init(CCodabase* pcCodabase, int64 iStartNumber);
+	bool	Init(CCodabase* pcCodabase, int64 iStartNumber);
 	void	Kill(void) override;
 	void	Detach(void);
 
@@ -118,7 +118,7 @@ protected:
 	bool			DropPartOfWorld(void);
 	bool			WaitForSealed(void);
 	ELockMode		HeldLock(OIndex oi);
-	void			PutLocked(OIndex oi, ELockMode eMode);
+	bool			PutLocked(OIndex oi, ELockMode eMode);
 	void			ReleaseResources(void);
 	void			ReleaseSet(CWriteSet* pcSet, CWriteSet* pcKept);
 	bool			ReserveNewName(const char* szName);

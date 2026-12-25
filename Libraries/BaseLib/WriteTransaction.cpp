@@ -18,7 +18,10 @@ static CWriteSet* NewWriteSet(void)
 	CWriteSet*	pcSet;
 
 	pcSet = NewMalloc<CWriteSet>();
-	pcSet->Init();
+	if (pcSet != NULL)
+	{
+		pcSet->Init();
+	}
 	return pcSet;
 }
 
@@ -27,14 +30,14 @@ static CWriteSet* NewWriteSet(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
+bool CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 {
 	mpcCodabase = pcCodabase;
 	miStartNumber = iStartNumber;
 	miThread = CurrentThreadId();
 	mpcSet = NewWriteSet();
 	mpcSealed = NULL;
-	mbActive = true;
+	mbActive = (mpcSet != NULL);
 	mbDied = false;
 	mbCommitFailed = false;
 	meWorldState = WS_Whole;
@@ -42,6 +45,7 @@ void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 	mcIteration.Init();
 	mbIterationFailed = false;
 	mbStoreUnread = false;
+	return mbActive;
 }
 
 
@@ -233,6 +237,8 @@ bool CWriteTransaction::DropPartOfWorld(void)
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::StartCommit(void)
 {
+	CWriteSet*	pcSet;
+
 	if (!CheckActive() || !WaitForSealed())
 	{
 		return false;
@@ -242,8 +248,13 @@ bool CWriteTransaction::StartCommit(void)
 		return CommitSoFar();
 	}
 
+	pcSet = NewWriteSet();
+	if (pcSet == NULL)
+	{
+		return CommitSoFar();
+	}
 	mpcSealed = mpcSet;
-	mpcSet = NewWriteSet();
+	mpcSet = pcSet;
 	mpcCodabase->mcCommitThread.Commit(this, mpcSealed->GetRecords());
 	return true;
 }
@@ -1185,11 +1196,20 @@ bool CWriteTransaction::CheckActive(void)
 bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 {
 	ELockResult	eResult;
+	ELockMode	eHeld;
 
 	//A lock already held strongly enough needs nothing from the lock manager.
-	if (HeldLock(oi) >= eMode)
+	eHeld = HeldLock(oi);
+	if (eHeld >= eMode)
 	{
 		return true;
+	}
+
+	//Its place in the set is made before the lock is asked for: one that was granted and isn't in the set would never be
+	//given back.
+	if (!PutLocked(oi, eHeld))
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  There is no memory to list it.", NULL);
 	}
 
 	if (mpcCodabase->WouldWaitForThisThread(miStartNumber, oi, eMode))
@@ -1206,6 +1226,10 @@ bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 	{
 		//The transaction, or the session, lives on, with what it has written and locked.
 		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  It waits, through other transactions, for a write transaction of the thread that asks for it, and waiting for it would never end.", NULL);
+	}
+	if (eResult == LR_NoMemory)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  There is no memory for the lock.", NULL);
 	}
 
 	PutLocked(oi, eMode);
@@ -1230,9 +1254,10 @@ ELockMode CWriteTransaction::HeldLock(OIndex oi)
 		if (mpcCodabase->mcCommitThread.HoldsResources())
 		{
 			eHeld = mpcSealed->GetLocked(oi);
-			if (eHeld != LM_None)
+			if ((eHeld != LM_None) && !mpcSet->PutLocked(oi, eHeld))
 			{
-				mpcSet->PutLocked(oi, eHeld);
+				//Given back when the sealed set's are, so it isn't this one's.
+				eHeld = LM_None;
 			}
 		}
 		mpcCodabase->mcCommitThread.Unlock();
@@ -1247,18 +1272,18 @@ ELockMode CWriteTransaction::HeldLock(OIndex oi)
 // set's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteTransaction::PutLocked(OIndex oi, ELockMode eMode)
+bool CWriteTransaction::PutLocked(OIndex oi, ELockMode eMode)
 {
+	bool	bResult;
+
 	if (mpcSealed == NULL)
 	{
-		mpcSet->PutLocked(oi, eMode);
+		return mpcSet->PutLocked(oi, eMode);
 	}
-	else
-	{
-		mpcCodabase->mcCommitThread.Lock();
-		mpcSet->PutLocked(oi, eMode);
-		mpcCodabase->mcCommitThread.Unlock();
-	}
+	mpcCodabase->mcCommitThread.Lock();
+	bResult = mpcSet->PutLocked(oi, eMode);
+	mpcCodabase->mcCommitThread.Unlock();
+	return bResult;
 }
 
 

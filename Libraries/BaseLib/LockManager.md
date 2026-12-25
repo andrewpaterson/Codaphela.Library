@@ -182,8 +182,8 @@ On the way out it takes the transaction out of mcWaiting, wakes the entry's othe
 changed, and frees the entry if nothing is left in it.
 
 - `iTransaction`: the transaction's start number; lower is older.
-- Returns: LR_Granted; LR_Died if the transaction must abort; LR_Refused if the request was refused as it waited, when
-  the transaction holds what it held before.
+- Returns: LR_Granted; LR_Died if the transaction must abort; LR_Refused if the request was refused as it waited;
+  LR_NoMemory if there was no memory for the request.  After the last two the transaction holds what it held before.
 
 ### [`CLockManager::Release`]
 
@@ -249,7 +249,7 @@ with update, and update with shared.  Everything else is false, LM_None included
 Returns the entry of the record of index oi.  The mutex must be locked.
 
 - `bCreate`: whether to allocate an empty entry and put it in the map if the record has none.
-- Returns: the entry, or NULL if there is none and bCreate is false.
+- Returns: the entry; NULL if there is none and bCreate is false, or there is no memory for one.
 
 ### [`CLockManager::RemoveEntryIfUnused`]
 
@@ -313,6 +313,8 @@ Does RefuseIfWaitsForThread's work; the mutex must be locked.
 
 Makes transaction iTransaction a holder of pcEntry in mode eMode: it raises the mode of the request the transaction
 already holds, or adds a holding request.
+
+- Returns: false if there is no memory for the holding request.
 
 ### [`CLockManager::WakeWaiters`]
 

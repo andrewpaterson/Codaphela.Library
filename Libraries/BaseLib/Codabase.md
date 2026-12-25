@@ -319,7 +319,8 @@ Starts the direct session.  It waits while another thread's session is open or a
 allocates a write transaction with start number 0 and makes it the session, noting the calling thread.
 
 - Returns: false, logged, if the Codabase isn't started, the calling thread has a write transaction (the session
-  could wait for it for ever), the calling thread already has the session open, or a commit has failed.
+  could wait for it for ever), the calling thread already has the session open, a commit has failed, or there is no
+  memory for the session.
 
 ### [`CCodabase::Close`]
 
@@ -335,8 +336,8 @@ tried the session is closed, whether or not it succeeded.
 Allocates a write transaction with the next start number, adds it to mapcWriters and returns it.  It doesn't wait
 for other transactions: they wait, or die, when they lock records.  The caller kills and frees it.
 
-- Returns: the transaction; NULL, logged, if the Codabase isn't started, the calling thread has the session open, or
-  a commit has failed.
+- Returns: the transaction; NULL, logged, if the Codabase isn't started, the calling thread has the session open, a
+  commit has failed, or there is no memory for the transaction.
 
 ### [`CCodabase::BeginReadTransaction`]
 
@@ -344,7 +345,7 @@ Allocates a read transaction whose snapshot is the last commit, and adds the sna
 old versions for it.  It waits for no writer, except while a commit is writing the files.  The caller kills and frees
 it.
 
-- Returns: the transaction; NULL, logged, if the Codabase isn't started.
+- Returns: the transaction; NULL, logged, if the Codabase isn't started or there is no memory for the transaction.
 
 ### [`CCodabase::GetLockManager`]
 
@@ -682,7 +683,7 @@ Locks the record of index oi for transaction iTransaction in mode eMode ([`CLock
 doesn't take the store mutex.
 
 - Returns: LR_Granted; LR_Died if the transaction must abort; LR_Refused if the request was refused as it waited,
-  which LockWaiting does.
+  which LockWaiting does; LR_NoMemory if there was no memory for the request.
 
 ### [`CCodabase::ReleaseLocks`]
 

@@ -163,7 +163,10 @@ Returns the mode the set lists index oi as locked in, or [`LM_None`].
 
 ### [`CWriteSet::PutLocked`]
 
-Lists index oi as locked in mode eMode, in place of the mode it was listed with.
+Lists index oi as locked in mode eMode, in place of the mode it was listed with.  An index listed with LM_None isn't
+locked: its place is kept for a lock that is asked for.
+
+- Returns: false if there is no memory to list a new index.
 
 ### [`CWriteSet::HasReserved`]
 

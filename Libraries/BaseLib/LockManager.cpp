@@ -1,5 +1,6 @@
 #include "ConstructorCall.h"
 #include "NativeThread.h"
+#include "PointerFunctions.h"
 #include "LockManager.h"
 
 
@@ -100,11 +101,17 @@ ELockResult CLockManager::Lock(int64 iTransaction, OIndex oi, ELockMode eMode)
 	bool				bConflict;
 	bool				bOlderThanAll;
 	bool				bWaited;
+	bool				bResult;
 	CConditionVariable	cWake;
 	ELockResult			eResult;
 
 	mcMutex.Lock();
 	pcEntry = GetEntry(oi, true);
+	if (pcEntry == NULL)
+	{
+		mcMutex.Unlock();
+		return LR_NoMemory;
+	}
 
 	//A lock already held at least as strongly is granted straight away.  Otherwise the stronger mode is requested.
 	iHeld = FindRequest(&pcEntry->masHolders, iTransaction);
@@ -126,11 +133,18 @@ ELockResult CLockManager::Lock(int64 iTransaction, OIndex oi, ELockMode eMode)
 	sRequest.iThread = CurrentThreadId();
 	if (iHeld != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		pcEntry->masWaiters.InsertAt(&sRequest, 0);
+		bResult = pcEntry->masWaiters.InsertAt(&sRequest, 0) != NULL;
 	}
 	else
 	{
-		pcEntry->masWaiters.Add(&sRequest);
+		bResult = pcEntry->masWaiters.Add(&sRequest) != NULL;
+	}
+	if (!bResult)
+	{
+		RemoveEntryIfUnused(oi, pcEntry);
+		mcMutex.Unlock();
+		cWake.Kill();
+		return LR_NoMemory;
 	}
 
 	bWaited = false;
@@ -149,8 +163,7 @@ ELockResult CLockManager::Lock(int64 iTransaction, OIndex oi, ELockMode eMode)
 		if (!bConflict)
 		{
 			pcEntry->masWaiters.RemoveAt(iWaiting);
-			Grant(pcEntry, iTransaction, eMode);
-			eResult = LR_Granted;
+			eResult = Grant(pcEntry, iTransaction, eMode) ? LR_Granted : LR_NoMemory;
 			break;
 		}
 
@@ -167,8 +180,14 @@ ELockResult CLockManager::Lock(int64 iTransaction, OIndex oi, ELockMode eMode)
 			//Who waits for whom has gained this request.  Whoever is to know of it is told with the mutex let go of, as
 			//it takes mutexes that come before this one, so whether the lock can be had is looked at again before the
 			//wait.  The entry stays: this request is in it.
+			if (!mcWaiting.Put(iTransaction, &oi))
+			{
+				//A wait that nobody can know of could be one that never ends.
+				pcEntry->masWaiters.RemoveAt(iWaiting);
+				eResult = LR_NoMemory;
+				break;
+			}
 			bWaited = true;
-			mcWaiting.Put(iTransaction, &oi);
 			if (mfWaiting != NULL)
 			{
 				mcMutex.Unlock();
@@ -412,8 +431,16 @@ CLockEntry* CLockManager::GetEntry(OIndex oi, bool bCreate)
 	}
 
 	pcEntry = NewMalloc<CLockEntry>();
+	if (pcEntry == NULL)
+	{
+		return NULL;
+	}
 	pcEntry->Init();
-	mcEntries.Put(oi, &pcEntry);
+	if (!mcEntries.Put(oi, &pcEntry))
+	{
+		SafeKill(pcEntry);
+		return NULL;
+	}
 	return pcEntry;
 }
 
@@ -722,7 +749,7 @@ void CLockManager::WakeWaiters(CLockEntry* pcEntry)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CLockManager::Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode)
+bool CLockManager::Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode)
 {
 	size			iHeld;
 	SLockRequest	sRequest;
@@ -734,6 +761,7 @@ void CLockManager::Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMod
 		{
 			pcEntry->masHolders.Get(iHeld)->eMode = eMode;
 		}
+		return true;
 	}
 	else
 	{
@@ -742,7 +770,7 @@ void CLockManager::Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMod
 		sRequest.pcWake = NULL;
 		sRequest.bRefused = false;
 		sRequest.iThread = 0;
-		pcEntry->masHolders.Add(&sRequest);
+		return pcEntry->masHolders.Add(&sRequest) != NULL;
 	}
 }
 
