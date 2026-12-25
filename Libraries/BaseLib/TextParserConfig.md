@@ -42,7 +42,7 @@ there, and [`TRIERROR`] if the parser was already at the end of the text.
 
 A format with no comments needn't write its white space function out either.  [`SkipWhitespaceAndFeeds`] moves the
 parser past spaces, tabs and line ends, to the next other character or the end of the text.  It is what
-[`SkipJSONWhitespace`] and GerberLib's [`SkipGerberWhitespace`] call.
+[`SkipJSONWhitespace`] and GerberLib's own function call.
 
 ### [`STextParserConfig::fSkipWhitespace`]
 
