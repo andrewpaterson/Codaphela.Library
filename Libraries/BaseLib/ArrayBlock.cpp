@@ -745,7 +745,7 @@ void CArrayBlockBase<SIZE>::Finalise(void)
 	{
 		return;
 	}
-	if (miUsedElements == 0)
+	if (IsEmpty())
 	{
 		SetArraySize(0);
 		return;

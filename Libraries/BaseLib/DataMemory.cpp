@@ -285,6 +285,7 @@ size CDataMemory::RemoveNode(CArrayVoidPtr* pav, size i, SDataMemoryAllocation* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CGeneralMemory's allocations have a header of their own.
 size CDataMemory::RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, CFreeList* pcList)
 {
 	void*					pv;

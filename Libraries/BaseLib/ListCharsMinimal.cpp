@@ -63,6 +63,7 @@ void CListCharsMinimal::Add(const char* sz, size iSize)
 	szDest = __CListCharsMinimal::Add(iSize + 1);
 	if (szDest)
 	{
+		//noinspection RepeatedExpression: a copy and its end.
 		memcpy(szDest, sz, iSize);
 		szDest[iSize] = 0;
 	}

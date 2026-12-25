@@ -34,6 +34,7 @@ void CDataOrderers::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: CMallocators holds another class.
 bool CDataOrderers::Add(CIndexTreeDataOrderer* pcDataOrderer)
 {
 	char* sz;
