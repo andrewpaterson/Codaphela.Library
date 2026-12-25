@@ -151,12 +151,9 @@ bool CDurableFile::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDurableFile::AddFile(void)
+bool CDurableFile::AddFile(void)
 {
-	if (mpcController)
-	{
-		mpcController->AddFile(this);
-	}
+	return (mpcController == NULL) || mpcController->AddFile(this);
 }
 
 
@@ -286,7 +283,10 @@ bool CDurableFile::OpenPrimaryFile(bool bOpenForWrite)
 		return gcLogger.Error2(__METHOD__, " Cannot change CDurableFile [", mszFilename.Text(), "] while the bracket is being written.", NULL);
 	}
 
-	AddFile();
+	if (!AddFile())
+	{
+		return false;
+	}
 
 	if (!bOpenForWrite)
 	{
@@ -831,8 +831,7 @@ bool CDurableFile::DeleteAtCommit(void)
 		return gcLogger.Error2(__METHOD__, " Cannot delete CDurableFile [", mszFilename.Text(), "] while the bracket is being written.", NULL);
 	}
 
-	AddFile();
-	if (!BeginLog())
+	if (!AddFile() || !BeginLog())
 	{
 		return false;
 	}

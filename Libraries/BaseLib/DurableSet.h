@@ -74,6 +74,7 @@ public:
 private:
 	bool			HasMarks(void) const;
 	bool			Step(void);
+	lsize			AddMarkLine(CChars* pszList, const char* szLine);
 	bool			Mark(const char* szMarkFile, CChars* pszContents);
 	bool			ReadMarkedFiles(CArrayChars* paszFiles, bool* pbComplete);
 	bool			CopyRecoveryFiles(bool bBackupToPrimary);

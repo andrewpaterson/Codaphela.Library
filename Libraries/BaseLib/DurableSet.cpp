@@ -200,7 +200,8 @@ bool CDurableSet::StartEnd(bool bKeepReading)
 		pcDurable = *mapcFiles.Get(i);
 		if (pcDurable->HasChanges())
 		{
-			mapcChanged.Add(pcDurable);
+			//One that isn't listed would be left out of the commit.
+			bResult &= mapcChanged.Add(pcDurable);
 			bResult &= pcDurable->PrepareToWrite(bKeepReading);
 		}
 	}
@@ -419,13 +420,13 @@ bool CDurableSet::Add(CDurableFile* pcFile)
 	bResult = mapcFiles.FindInSorted(&pcFile, ComparePtrPtr, &iIndex);
 	if (!bResult)
 	{
-		mapcFiles.InsertAt(&pcFile, iIndex);
-		return true;
+		if (mapcFiles.InsertAt(&pcFile, iIndex) == NULL)
+		{
+			//Its changes would be written nowhere.
+			return gcLogger.Error2(__METHOD__, " There is no memory to add file [", pcFile->GetFilename(), "].", NULL);
+		}
 	}
-	else
-	{
-		return false;
-	}
+	return true;
 }
 
 
@@ -463,28 +464,48 @@ bool CDurableSet::MarkStart(void)
 	size			uiNumElements;
 	CDurableFile*	pcDurable;
 	bool			bResult;
+	lsize			uiLength;
 
 	//The start mark lists the primary and rewrite name of every file to be written, one per line, so Recover knows which files to copy.
 	//The list ends with DURABLE_MARK_LIST_END so a mark only partly written before a crash is not used.
 	szList.Init();
+	uiLength = 0;
 	uiNumElements = mapcChanged.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcDurable = *mapcChanged.Get(i);
 		if (pcDurable->IsDurable())
 		{
-			szList.Append(pcDurable->GetFilename());
-			szList.AppendNewLine();
-			szList.Append(pcDurable->GetRewriteName());
-			szList.AppendNewLine();
+			uiLength += AddMarkLine(&szList, pcDurable->GetFilename());
+			uiLength += AddMarkLine(&szList, pcDurable->GetRewriteName());
 		}
 	}
-	szList.Append(DURABLE_MARK_LIST_END);
-	szList.AppendNewLine();
+	uiLength += AddMarkLine(&szList, DURABLE_MARK_LIST_END);
 
-	bResult = Mark(mszMarkStart.Text(), &szList);
+	if (szList.Length() == uiLength)
+	{
+		bResult = Mark(mszMarkStart.Text(), &szList);
+	}
+	else
+	{
+		//A file that the mark doesn't list isn't put right after a crash.
+		bResult = gcLogger.Error2(__METHOD__, " There is no memory for the list of files in mark file [", mszMarkStart.Text(), "].", NULL);
+	}
 	szList.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many characters the line is, whether or not there was memory to add it.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CDurableSet::AddMarkLine(CChars* pszList, const char* szLine)
+{
+	pszList->Append(szLine);
+	pszList->AppendNewLine();
+	return (lsize)StrLen(szLine) + 1;
 }
 
 
@@ -614,6 +635,7 @@ bool CDurableSet::ReadMarkedFiles(CArrayChars* paszFiles, bool* pbComplete)
 	CTextFile	cFile;
 	size		i;
 	size		uiNumLines;
+	lsize		uiExpected;
 
 	*pbComplete = false;
 	cFile.Init();
@@ -632,11 +654,17 @@ bool CDurableSet::ReadMarkedFiles(CArrayChars* paszFiles, bool* pbComplete)
 	}
 
 	cFile.PassifyNewlines();
+	uiExpected = (lsize)cFile.mcText.Occurrences('\n') + 1;
 	cFile.mcText.SplitLines(paszFiles);
 	cFile.Kill();
+	uiNumLines = paszFiles->NumElements();
+	if (uiNumLines != uiExpected)
+	{
+		//A file left out wouldn't be copied, and the mark that lists it would be deleted.
+		return gcLogger.Error2(__METHOD__, " There is no memory for the files listed in mark file [", mszMarkStart.Text(), "].", NULL);
+	}
 
 	//Everything from the end line on is dropped.  Without it the mark was cut short by a crash.
-	uiNumLines = paszFiles->NumElements();
 	for (i = 0; i < uiNumLines; i++)
 	{
 		if (paszFiles->Get(i)->Equals(DURABLE_MARK_LIST_END))
@@ -699,8 +727,11 @@ bool CDurableSet::CopyRecoveryFiles(bool bBackupToPrimary)
 		pcDurable = *mapcFiles.Get(i);
 		if (pcDurable->IsDurable() && !ContainsPair(&aszFiles, pcDurable->GetFilename()))
 		{
-			aszFiles.Add(pcDurable->GetFilename());
-			aszFiles.Add(pcDurable->GetRewriteName());
+			if ((aszFiles.Add(pcDurable->GetFilename()) == NULL) || (aszFiles.Add(pcDurable->GetRewriteName()) == NULL))
+			{
+				aszFiles.Kill();
+				return gcLogger.Error2(__METHOD__, " There is no memory to list file [", pcDurable->GetFilename(), "].", NULL);
+			}
 		}
 	}
 

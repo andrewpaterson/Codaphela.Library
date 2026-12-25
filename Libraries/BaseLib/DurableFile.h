@@ -85,7 +85,7 @@ public:
 
 	size		GetNumWrites(void);
 	void*		GetWriteData(size iWrite);
-	void		AddFile(void);
+	bool		AddFile(void);
 
 	bool		CheckIdentical(bool bThorough, bool bLogError);
 	bool		Delete(void);

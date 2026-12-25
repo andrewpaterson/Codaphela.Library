@@ -84,7 +84,8 @@ Opens the bracket ([`CDurableSet::Begin`]).  Begin(pcFirst, ...) first adds each
 files stay in the set if the bracket doesn't open.  Only tests call that form.
 
 - `pcFirst`: the first of a list of files that ends with NULL.
-- Returns: false, logged, if the bracket is open already, or a mark exists and Recover is needed first.
+- Returns: false, logged, if the bracket is open already, a mark exists and Recover is needed first, the marks have no
+  paths, or there is no memory to add a file.
 
 ### [`CDurableFileController::End`]
 
@@ -133,8 +134,8 @@ Recover(pcFirst, ...) first adds each file in its list to the set ([`CDurableFil
 copied or checked too.  The set isn't emptied afterwards: the files are still in it at the next Begin.
 
 - `pcFirst`: the first of a list of files that ends with NULL.
-- Returns: false, logged, if the bracket is open, a copy failed, or only the rewrite mark exists; with no marks,
-  whether every file in the set matched its backup.
+- Returns: false, logged, if the bracket is open, a copy failed, only the rewrite mark exists, the marks have no paths,
+  or there is no memory to add or list a file; with no marks, whether every file in the set matched its backup.
 
 ### [`CDurableFileController::Check`]
 
@@ -150,7 +151,7 @@ its backup.  Only tests call it.
 Adds a file to the set ([`CDurableSet::Add`]), so that End writes it if it was changed.  [`CDurableFile::AddFile`]
 calls it.
 
-- Returns: false if the file was in the set already.
+- Returns: whether the set has the file; false, logged, if there is no memory to add it.
 
 ### [`CDurableFileController::NumFiles`]
 
@@ -203,3 +204,5 @@ Returns the set.  Only the crash tests call it, to run End's steps one at a time
 
 Adds pcFile and each file left in vaMarker, up to the first NULL, to the controller each was made with
 ([`CDurableFile::AddFile`]).  Begin(pcFirst, ...) and Recover(pcFirst, ...) call it.
+
+- Returns: false if there was no memory to add one of them.

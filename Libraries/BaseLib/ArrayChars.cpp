@@ -216,7 +216,7 @@ CChars* CArrayChars::Add(CChars cChars)
 	{
 		pcChars2->Fake(cChars.Text());
 	}
-	return pcChars2;
+	return KeepAdded(pcChars2, cChars.Empty());
 }
 
 
@@ -245,7 +245,7 @@ CChars* CArrayChars::Add(CChars* pcChars)
 	{
 		pcChars2->Fake(pcChars->Text());
 	}
-	return pcChars2;
+	return KeepAdded(pcChars2, pcChars->Empty());
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -273,7 +273,7 @@ CChars* CArrayChars::Add(const char* szString)
 	{
 		pcChars2->Fake(szString);
 	}
-	return pcChars2;
+	return KeepAdded(pcChars2, StrEmpty(szString));
 }
 
 
@@ -331,7 +331,7 @@ CChars* CArrayChars::Add(const char* szString, size iStartInclusive, size iEndEx
 	{
 		pcChars2->Fake(szString, iStartInclusive, iEndExclusive);
 	}
-	return pcChars2;
+	return KeepAdded(pcChars2, iEndExclusive <= iStartInclusive);
 }
 
 
@@ -360,7 +360,7 @@ CChars* CArrayChars::Add(const char* szText, char* szLastCharInclusive)
 	{
 		pcChars2->Fake(szText, 0, (size)(szLastCharInclusive - szText)+1);
 	}
-	return pcChars2;
+	return KeepAdded(pcChars2, szLastCharInclusive < szText);
 }
 
 
@@ -521,6 +521,23 @@ CChars* CArrayChars::InsertIntoSorted(CChars* psz)
 		}
 		return KeepInserted(iIndex, psz->Length());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The string Add has just put at the end.  One that is empty and shouldn't be, as
+// there was no memory for its text, is taken out again.
+//
+//////////////////////////////////////////////////////////////////////////
+CChars* CArrayChars::KeepAdded(CChars* pcChars, bool bEmpty)
+{
+	if (pcChars->Empty() && !bEmpty)
+	{
+		RemoveTail();
+		return NULL;
+	}
+	return pcChars;
 }
 
 

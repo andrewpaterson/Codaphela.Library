@@ -71,7 +71,7 @@ public:
 	CDurableSet*	GetDurableSet(void);
 
 protected:
-	void			AddFiles(CDurableFile* pcFile, va_list vaMarker);
+	bool			AddFiles(CDurableFile* pcFile, va_list vaMarker);
 };
 
 
