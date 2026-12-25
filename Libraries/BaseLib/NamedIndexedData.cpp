@@ -975,60 +975,44 @@ bool CNamedIndexedData::ValidateOidToNameToOid(void)
 	OIndex					oi;
 	CStackMemory<2 KB>		cStackMemory;
 	lsize					uiDataSize;
-	lsize					uiMaxDataSize;
-	void*					pvData;
 	bool					bResult;
 	CNamedIndexedHeader*	pcHeader;
 	char*					szName;
 	OIndex					oiFromData;
 	int64					iNumWalked;
 
-	pvData = cStackMemory.Init();
-	uiMaxDataSize = cStackMemory.GetStackSize();
 	iNumWalked = 0;
-
+	bResult = true;
 	oi = StartIndexIteration(&sIter, NULL, NULL, 0);
-	while (oi != INVALID_O_INDEX)
+	while (bResult && (oi != INVALID_O_INDEX))
 	{
 		iNumWalked++;
-		bResult = mcData.Get(oi, &uiDataSize, pvData, uiMaxDataSize);
-		if (!bResult)
+		pcHeader = ReadHeader(oi, &cStackMemory, &uiDataSize);
+		if (!pcHeader)
 		{
-			cStackMemory.Kill();
-			sIter.Kill();
-			return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated index [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
+			bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated index [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
 		}
-		if (uiDataSize > uiMaxDataSize)
-		{
-			cStackMemory.Kill();
-			pvData = cStackMemory.Init(uiDataSize);
-			uiMaxDataSize = uiDataSize;
-
-			bResult = mcData.Get(oi, &uiDataSize, pvData, uiMaxDataSize);
-			if (!bResult)
-			{
-				cStackMemory.Kill();
-				sIter.Kill();
-				return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated index [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
-			}
-		}
-
-		pcHeader = (CNamedIndexedHeader*)pvData;
-		if (pcHeader->HasName())
+		else if (pcHeader->HasName())
 		{
 			szName = pcHeader->GetName();
 			oiFromData = GetIndex(szName);
 			if (oi != oiFromData)
 			{
-				cStackMemory.Kill();
-				sIter.Kill();
-				return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Index [0x", LongToString(oi, 16), "] maps to name [", szName, "] but the name maps to index [0x", LongToString(oiFromData, 16), "].", NULL);
+				bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Index [0x", LongToString(oi, 16), "] maps to name [", szName, "] but the name maps to index [0x", LongToString(oiFromData, 16), "].", NULL);
 			}
 		}
+		cStackMemory.Kill();
 
-		oi = IndexIterate(&sIter, NULL, NULL, 0);
+		if (bResult)
+		{
+			oi = IndexIterate(&sIter, NULL, NULL, 0);
+		}
 	}
-	cStackMemory.Kill();
+	if (!bResult)
+	{
+		sIter.Kill();
+		return false;
+	}
 
 	//A record that can't be read ends the walk early.
 	if (iNumWalked != NumIndices())
@@ -1051,56 +1035,40 @@ bool CNamedIndexedData::ValidateNameToOidToName(void)
 	bool					bExists;
 	CStackMemory<2 KB>		cStackMemory;
 	lsize					uiDataSize;
-	lsize					uiMaxDataSize;
-	void*					pvData;
 	CNamedIndexedHeader*	pcHeader;
 	bool					bResult;
 	char*					szNameFromData;
-	int						iResult;
 
-	pvData = cStackMemory.Init();
-	uiMaxDataSize = cStackMemory.GetStackSize();
-
+	bResult = true;
 	memset(szName, 0, MAX_KEY_SIZE + 1);
 	bExists = StartNameIteration(&sIter, szName, &oi);
-	while (bExists)
+	while (bResult && bExists)
 	{
-		bResult = mcData.Get(oi, &uiDataSize, pvData, uiMaxDataSize);
-		if (!bResult)
+		pcHeader = ReadHeader(oi, &cStackMemory, &uiDataSize);
+		if (!pcHeader)
 		{
-			cStackMemory.Kill();
-			sIter.Kill();
-			return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated oid [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
+			bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated oid [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
 		}
-		if (uiDataSize > uiMaxDataSize)
+		else
 		{
-			cStackMemory.Kill();
-			pvData = cStackMemory.Init(uiDataSize);
-			uiMaxDataSize = uiDataSize;
-
-			bResult = mcData.Get(oi, &uiDataSize, pvData, uiMaxDataSize);
-			if (!bResult)
+			szNameFromData = pcHeader->GetName();
+			if (StringCompare(szName, szNameFromData) != 0)
 			{
-				cStackMemory.Kill();
-				sIter.Kill();
-				return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated oid [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
+				bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Name [", szName, "] maps to index [0x", LongToString(oi, 16), "] but the index maps to name [", szNameFromData, "].", NULL);
 			}
 		}
+		cStackMemory.Kill();
 
-		pcHeader = (CNamedIndexedHeader*)pvData;
-		szNameFromData = pcHeader->GetName();
-		iResult = StringCompare(szName, szNameFromData);
-		if (iResult != 0)
+		if (bResult)
 		{
-			cStackMemory.Kill();
-			sIter.Kill();
-			return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Name [", szName, "] maps to index [0x", LongToString(oi, 16), "] but the index maps to name [", szNameFromData, "].", NULL);
+			bExists = NameIterate(&sIter, szName, &oi);
 		}
-
-		bExists = NameIterate(&sIter, szName, &oi);
 	}
-	cStackMemory.Kill();
-	return true;
+	if (!bResult)
+	{
+		sIter.Kill();
+	}
+	return bResult;
 }
 
 
