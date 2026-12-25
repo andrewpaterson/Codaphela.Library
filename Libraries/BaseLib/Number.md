@@ -101,7 +101,8 @@ them.
   the sign.  A second `.`, or a `-` after a digit, makes a not-a-number, and so does text with no digit.  Every
   other character is stepped over silently, so `1e5` is 15: a caller that wants a wrong character to be an error
   checks the text first.  More whole number digits than fit is an overflow.  Decimals past the last are dropped,
-  with underflow only if one of them isn't 0.  iLen is how many characters to read, 0 for all of a C string.
+  with underflow only if one of them isn't 0.  iLen is how many characters to read, 0 for all of a C string.  A text
+  of 64 characters or more needs memory, and makes a not-a-number without it.
 - From another number, it copies the value.  Between the same precisions the bytes are copied.  Otherwise
   PrivateCopy moves the digits: a value with too many whole number digits becomes an overflow, and decimals that
   don't fit are cut, with underflow.

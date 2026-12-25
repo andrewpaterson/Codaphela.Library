@@ -43,7 +43,10 @@ e with 1 whole digit and 255 decimals.
 
 ### [`CNumberControl::Init`]
 
-Initialises the scratch pad and reads pi and e from their text, each at the two precisions.
+Initialises the scratch pad, allocates its first chunk, and reads pi and e from their text, each at the two precisions.
+
+The chunk is kept until Kill, so the arithmetic finds its working numbers in it and allocates nothing more until they
+need more room than that at one time.  If there is no memory for the chunk that is logged, and Add tries again.
 
 - `uiScratchPadSize`: the size of a chunk of the scratch pad in bytes.  [`NumberInit`] passes
   [`NUMBER_CONTROL_SCRATCH_PAD_SIZE`] by default: 1 MB, or 32 KB on the W65C816.
@@ -73,7 +76,8 @@ Copies e into pcDest, negated if bPositive is false: at the default precision, o
 Allocates a working number on the scratch pad: room for one of the default precision, or of the precision given.
 The memory isn't initialised: the caller calls one of [`CNumber`]'s Init functions on it with the same precision.
 
-- Returns: the number, valid until it is removed.
+- Returns: the number, valid until it is removed.  NULL if it needs a new chunk and there is no memory for one, which
+  [`CNumber`]'s functions don't check for.
 
 ### [`CNumberControl::Remove`]
 

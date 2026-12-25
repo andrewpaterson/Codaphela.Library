@@ -1677,6 +1677,48 @@ void TestNumberIsClean(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//Shows how much memory the scratch pad has.
+class CTestNumberControl : public CNumberControl
+{
+public:
+	lsize ScratchPadMemory(void)
+	{
+		return mcScratchPad.GetTotalMemory();
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scratch pad has its first chunk before the first sum, and still has
+// it when the last working number is given back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNumberControlKeepsItsChunk(void)
+{
+	CTestNumberControl	cControl;
+
+	cControl.Init(16 KB);
+	AssertInt(0, cControl.NumElements());
+	AssertLSize(16 KB, cControl.ScratchPadMemory());
+
+	AssertNotNull(cControl.Add());
+	AssertNotNull(cControl.Add());
+	AssertInt(2, cControl.NumElements());
+	AssertLSize(16 KB, cControl.ScratchPadMemory());
+
+	cControl.Remove(2);
+	AssertInt(0, cControl.NumElements());
+	AssertLSize(16 KB, cControl.ScratchPadMemory());
+
+	cControl.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
 {
 	BeginTests();
@@ -1730,6 +1772,7 @@ void TestNumber(void)
 	TestTruncatePastPrecision();
 	TestShiftErrors();
 	TestNumberIsClean();
+	TestNumberControlKeepsItsChunk();
 
 	NumberKill();
 	TypeConverterKill();
