@@ -35,6 +35,7 @@ public:
 	struct SReading
 	{
 		const char*	szPath;
+		const char*	szFilename;		//From the first file's folder, unless it is an absolute path.
 		SReading*	psIncluder;
 
 		bool	IsReading(const char* szPath) const;
