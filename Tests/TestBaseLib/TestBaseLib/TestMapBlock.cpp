@@ -1045,6 +1045,28 @@ void TestMapBlockPutInSortedOver(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key's data may be asked for with nowhere to put it, to know its size.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapBlockAccessNoData(void)
+{
+	CMapBlock		cMap;
+	CMapIndexAccess	cAccess;
+	size			uiSize;
+
+	cMap.Init();
+	cAccess.Init(&cMap);
+	AssertTrue(cAccess.PutStringData("Key", "Value", 6));
+	uiSize = 0;
+	AssertTrue(cAccess.GetStringData("Key", NULL, &uiSize));
+	AssertSize(6, uiSize);
+	cAccess.Kill();
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapBlock(void)
@@ -1068,6 +1090,7 @@ void TestMapBlock(void)
 	TestMapBlockWriteSizesPastEnd();
 	TestMapBlockPutOwnKeyAndData();
 	TestMapBlockPutInSortedOver();
+	TestMapBlockAccessNoData();
 
 	MemoryKill();
 	TestStatistics();
