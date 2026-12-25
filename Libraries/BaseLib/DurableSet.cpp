@@ -572,10 +572,13 @@ bool CDurableSet::CheckFilesIdentical(bool bThorough, bool bLogError)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcDurable = *mapcFiles.Get(i);
-		bResult = pcDurable->CheckIdentical(bThorough, bLogError);
-		if (!bResult)
+		if (pcDurable->IsDurable())
 		{
-			return false;
+			bResult = pcDurable->CheckIdentical(bThorough, bLogError);
+			if (!bResult)
+			{
+				return false;
+			}
 		}
 	}
 	return true;
