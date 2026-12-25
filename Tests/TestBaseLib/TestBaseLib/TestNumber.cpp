@@ -1497,6 +1497,28 @@ void TestOverflowSign(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A point needs a digit on one side of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestInitPoint(void)
+{
+	CNumber		cNumber;
+
+	AssertTrue(cNumber.Init(".")->IsNAN());
+	AssertTrue(cNumber.Init("-.")->IsNAN());
+	AssertTrue(cNumber.Init(" . ")->IsNAN());
+	AssertTrue(cNumber.Init("..5")->IsNAN());
+	AssertTrue(cNumber.Init(".-5")->IsNAN());
+	AssertNumber("0.5", cNumber.Init(".5"));
+	AssertNumber("-0.05", cNumber.Init("-.05"));
+	AssertNumber("5", cNumber.Init("5."));
+	AssertNumber("0", cNumber.Init(".0"));
+	AssertNumber("0", cNumber.Init("0."));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1545,6 +1567,7 @@ void TestNumber(void)
 	TestNumberCompareErrors();
 	TestNumberEqualsEitherWay();
 	TestOverflowSign();
+	TestInitPoint();
 
 	NumberKill();
 	TypeConverterKill();

@@ -125,7 +125,7 @@ make the errors.
 **From text**, the rules are few, and nothing is refused that has a digit in it.
 
 - The digits are read in order, with one `.` for the decimal point.  A second `.` makes a not-a-number.
-- A `-` before the first digit makes the number negative.  A `-` after a digit makes a not-a-number.
+- A `-` before the first digit makes the number negative.  A `-` after a digit or the `.` makes a not-a-number.
 - Every other character is stepped over without a word: spaces, letters, a `+`, an `e`.
 - Text with no digit is a not-a-number.  More whole number digits than fit is an overflow.  Decimals past the last are
   dropped, and underflow is set only if one of them isn't 0.
