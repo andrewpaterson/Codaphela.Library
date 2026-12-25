@@ -78,16 +78,8 @@ CIndexedCacheResult CIndexedCache::Allocate(OIndex oi, lsize uiDataSize)
 	psCacheDesc->oi = oi;
 	psCacheDesc->iFlags = 0;
 
-	if (psCacheDesc->IsSize(uiDataSize))
-	{
-		cResult.Succeed(pvCache);
-		return cResult;
-	}
-	else
-	{
-		cResult.Fail();
-		return cResult;
-	}
+	cResult.Succeed(pvCache);
+	return cResult;
 }
 
 
