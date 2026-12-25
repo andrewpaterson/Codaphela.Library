@@ -64,10 +64,11 @@ void* CDataMemoryAllocator::Malloc(lsize uiSize)
 //////////////////////////////////////////////////////////////////////////
 void* CDataMemoryAllocator::Malloc(lsize uiSize, char(**pacDebugName)[4])
 {
-	void*					pv;
-
-	pv = mcMemory.Add(uiSize);
-	return pv;
+	if (pacDebugName)
+	{
+		*pacDebugName = NULL;
+	}
+	return mcMemory.Add(uiSize);
 }
 
 

@@ -1,5 +1,6 @@
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/DataMemory.h"
+#include "BaseLib/DataMemoryAllocator.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
 
@@ -323,7 +324,7 @@ void TestDataMemoryRemoveMultiple(void)
 		apv.Add(cMemory.Add(auiSizes[i]));
 	}
 	AssertSize(6, cMemory.NumElements());
-	AssertTrue(cMemory.RemoveMultiple(&apv));
+	AssertSize(6, cMemory.RemoveMultiple(&apv));
 	AssertSize(0, cMemory.NumElements());
 	apv.Kill();
 
@@ -332,6 +333,34 @@ void TestDataMemoryRemoveMultiple(void)
 	AssertNull(cMemory.Grow(cMemory.Add(5000), 0));
 	AssertSize(0, cMemory.NumElements());
 	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The allocator over a data memory frees many as CMallocator says, by their number, and gives no label.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDataMemoryAllocator(void)
+{
+	CDataMemoryAllocator	cAlloc;
+	CArrayVoidPtr			apv;
+	char					acLabel[4];
+	char(*					pacLabel)[4];
+	size					i;
+
+	cAlloc.Init();
+	apv.Init();
+	for (i = 0; i < 5; i++)
+	{
+		pacLabel = &acLabel;
+		apv.Add(cAlloc.Malloc(20, &pacLabel));
+		AssertNull(pacLabel);
+	}
+	AssertSize(5, cAlloc.FreeMultiple(&apv));
+	AssertSize(0, cAlloc.GetMemory()->NumElements());
+	apv.Kill();
+	cAlloc.Kill();
 }
 
 
@@ -351,6 +380,7 @@ void TestDataMemory(void)
 	TestDataMemoryAfterParamsKilled();
 	TestDataMemoryRemoveFillsFreed();
 	TestDataMemoryRemoveMultiple();
+	TestDataMemoryAllocator();
 
 	DataMemoryKill();
 	WordsKill();

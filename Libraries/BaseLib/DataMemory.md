@@ -91,7 +91,8 @@ node is freed whole where the array holds all its used elements (RemoveNode), an
 another (RemoveElements).  [`CDataMemoryAllocator::FreeMultiple`] calls it.
 
 - `pav`: the blocks; the array is left sorted.
-- Returns: true when every block was freed; false, with an error logged, if one in a free list couldn't be.
+- Returns: how many blocks were freed: all of them, unless one in a free list couldn't be, which logs an error and
+  stops there.
 
 ### [`CDataMemory::GetSize`]
 
