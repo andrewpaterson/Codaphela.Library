@@ -104,17 +104,33 @@ bool CCodabase::Start(void)
 		if (!bResult)
 		{
 			//Nothing has been written: what Init made is thrown away with the bracket.
-			mcFileController.Abort();
-			mcNamedIndexedData.Kill();
-			mcMutex.Unlock();
+			AbandonStart();
 			return gcLogger.Error2(__METHOD__, " Codabase [", mcFileController.GetDirectory(), "] could not be read.  Its files are left as they were.", NULL);
 		}
-		mbStarted = true;
 		bResult = mcFileController.End();
 		bResult = bResult && mcFileController.Begin();
+		if (!bResult)
+		{
+			//What End wrote before it failed is put back, or finished, by the next Start's Recover.
+			AbandonStart();
+			return gcLogger.Error2(__METHOD__, " Codabase [", mcFileController.GetDirectory(), "] could not be written.", NULL);
+		}
+		mbStarted = true;
 	}
 	mcMutex.Unlock();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::AbandonStart(void)
+{
+	mcFileController.Abort();
+	mcNamedIndexedData.Kill();
+	mcMutex.Unlock();
 }
 
 
