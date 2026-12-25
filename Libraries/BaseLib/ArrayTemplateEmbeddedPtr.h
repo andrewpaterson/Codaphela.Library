@@ -60,7 +60,10 @@ void CArrayTemplateEmbeddedPtr<M, I>::Add(M* pv)
 	M** pvTemp;
 
 	pvTemp = CArrayTemplateEmbedded<M*, I>::Add();
-	*pvTemp = pv;
+	if (pvTemp)
+	{
+		*pvTemp = pv;
+	}
 }
 
 

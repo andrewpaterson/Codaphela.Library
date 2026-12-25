@@ -64,10 +64,10 @@ flags.
 
 The local is an `M am[I]`: for an M with a constructor or a destructor it constructs I elements that are then
 overwritten, and destructs the copies when it returns (the header's "Problem because slow and potentially calls
-constructors").  It doesn't check that the array could allocate: if it couldn't, the copy back writes through a NULL
-pointer.
+constructors").
 
 - `iUsedElements`: how long the array is to be: the elements held and those being added.
+- Returns: false, with the elements in the object as they were, if the array couldn't grow.
 
 ### [`CArrayTemplateEmbedded::BecomeEmbedded`]
 
@@ -109,12 +109,13 @@ PostMalloc (in the array twice: the array's own Add does it too).
 Add(pvData) adds an element and copies pvData's bytes into it.
 
 - `pvData`: the element to copy; sizeof(M) bytes are read.
-- Returns: the new element; NULL if the array couldn't grow, which Add(pvData) doesn't check before it copies.
+- Returns: the new element; NULL, and nothing added, if the array couldn't grow.
 
 ### [`CArrayTemplateEmbedded::AddPtr`]
 
 Adds an element and stores pv in it as a pointer.  It is only right for an M that is a pointer: it writes a pointer's
-bytes into the element whatever M is.  Nothing in BaseLib or its tests calls it.
+bytes into the element whatever M is.  If the array can't grow it adds nothing.  Nothing in BaseLib or its tests calls
+it.
 
 ### [`CArrayTemplateEmbedded::ByteSize`]
 
@@ -168,7 +169,8 @@ calls it.
 Adds iNumElements elements at the end, moving the elements to the array if they no longer fit in the object.  The new
 elements aren't constructed or cleared.
 
-- Returns: the index of the first new element, which is the count before.
+- Returns: the index of the first new element, which is the count before; [`ARRAY_ELEMENT_NOT_FOUND`], and nothing
+  added, if the array couldn't grow.
 
 ### [`CArrayTemplateEmbedded::InsertAt`]
 
