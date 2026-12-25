@@ -256,6 +256,24 @@ void TestXMLWriterInlineText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A number of more than 16 bits is written whole.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLWriterLongNumber(void)
+{
+	CXMLWriter	cWriter;
+
+	cWriter.Init(false);
+	cWriter.Begin("a");
+	cWriter.Attribute("n", (int32)-2100000000);
+	cWriter.End();
+	AssertNotNull(strstr(cWriter.GetText(), "n=\"-2100000000\""));
+	cWriter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLWriter(void)
@@ -268,6 +286,7 @@ void TestXMLWriter(void)
 	TestXMLWriterReadAttributeEntities();
 	TestXMLWriterCommentsAndIndent();
 	TestXMLWriterInlineText();
+	TestXMLWriterLongNumber();
 
 	DataMemoryKill();
 	TestStatistics();

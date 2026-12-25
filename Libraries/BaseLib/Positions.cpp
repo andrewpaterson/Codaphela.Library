@@ -174,8 +174,8 @@ size CPositions::NumPositions(void)
 //////////////////////////////////////////////////////////////////////////
 void CPositions::CalculatePositions(CArrayInt32Vec2* pasPositions)
 {
-	CArrayInt			aiXs;
-	CArrayInt			aiYs;
+	CArrayInt32			aiXs;
+	CArrayInt32			aiYs;
 	size				i;
 	size				j;
 	CPositionColumn*	pcColumn;

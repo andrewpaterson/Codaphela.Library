@@ -22,7 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __POSITIONS_H__
 #define __POSITIONS_H__
-#include "ArrayInt.h"
+#include "ArrayInt32.h"
 #include "HashMapPrimitiveTemplate.h"
 #include "Line.h"
 
@@ -32,7 +32,7 @@ class CPositionColumn
 {
 protected:
 	int32		miX;
-	CArrayInt	maiYs;
+	CArrayInt32	maiYs;
 
 public:
 	void		Init(int32 x);
