@@ -126,10 +126,14 @@ void CRoot::NullifySet(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The lock is held from before the transient set is looked for: of two
+// threads that each add the first transient object, one makes the set.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRoot::Add(CPointer& pObject)
 {
+	OBJECTS_WRITE();
+
 	if (pObject.IsNull())
 	{
 		return;
