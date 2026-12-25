@@ -227,39 +227,6 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjectWriter::WriteHeapFroms(CBaseObject* pcThis)
-{
-	filePos			iStart;
-	filePos			iLength;
-
-	iStart = mcFile.GetFilePos();
-	if (!WriteSize((lsize)0))
-	{
-		return gcLogger.Error2(__METHOD__, " Could not write object stream size saving object [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-	if (!mcFile.WriteInt32(OBJECT_FROM_HEAP))
-	{
-		return gcLogger.Error2(__METHOD__, " Could not write object froms magic saving object [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-	if (!pcThis->SaveHeapFroms(this))
-	{
-		return gcLogger.Error2(__METHOD__, " Could not SaveHeapFroms() object [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-
-	iLength = mcFile.GetFilePos();
-	if (!mcFile.Seek(iStart) || !WriteSize((lsize)(iLength - iStart)))
-	{
-		return gcLogger.Error2(__METHOD__, " Could not write object stream size saving object [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-
-	return mcFile.Seek(iLength);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CObjectWriter::WritePointer(CPointer& pObject)
 {
 	CEmbeddedObject* pcEmbeddedObject;
@@ -301,18 +268,6 @@ bool CObjectWriter::WriteTransientPointer(CPointer& pObject)
 bool CObjectWriter::WriteTransientPointer(CPointer* ppObject)
 {
 	return WriteDependent(ppObject->Object(), true);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An object holding the one written, in its holders list: a transient
-// holder is written as NULL.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjectWriter::WriteHolder(CBaseObject* pcHolder)
-{
-	return WriteDependent(pcHolder, true);
 }
 
 
@@ -364,7 +319,7 @@ bool CObjectWriter::WriteDependent(CEmbeddedObject* pcDependent, bool bTransient
 	size				iNumEmbedded;
 	CObjectIdentifier	sIdentifier;
 
-	//A transient object is written as NULL where it may be (a declared field or collection, a holders list), and so
+	//A transient object is written as NULL where it may be (a declared field or collection), and so
 	//isn't written after this one.  Anywhere else it is an error: it would come back NULL with nothing to make it again.
 	if (pcDependent && pcDependent->GetEmbeddingContainer()->IsTransient() && !bTransientAllowed)
 	{

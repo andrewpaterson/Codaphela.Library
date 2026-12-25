@@ -58,11 +58,9 @@ public:
 
 protected:
 	CBaseObject*	GetFromMemory(CObjectIdentifier* pcIdentifier);
-	CBaseObject*	GetFromMemoryOrAllocateHollow(CObjectIdentifier* pcIdentifier, uint16 uiNumEmbedded);
 	CBaseObject*	AllocateHollow(CObjectIdentifier* pcIdentifier, uint16 uiNumEmbedded);
 	CBaseObject*	ReadSerialised(CSerialisedObject* pcSerialised, lsize iSize);
 	bool			AddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing) override;
-	bool			AddReverseDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override;
 };
 
 

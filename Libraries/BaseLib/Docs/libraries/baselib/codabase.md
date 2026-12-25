@@ -228,18 +228,20 @@ A record ([`CSerialisedObject`] maps onto its start) is:
 | [`OBJECT_DATA`] | Magic |
 | Header | The identifier (type, [`OIndex`], and the name if it is named) and the class's number, 2 bytes, which the store's schema names |
 | Fields | The fields the class declares, then what its own Save writes as a block, the block's length and the class's version ([`CBaseObject::SaveVersion`]) first ([`CBaseObject::SaveManaged`]).  A pointer is the identifier of the object it points into, the number of objects embedded in that object and which of them it points to; NULL is a NULL identifier. |
-| Length, [`OBJECT_FROM_HEAP`] | The froms part |
-| Froms | Each embedded object's froms, then the number of holders and each holder's identifier ([`CBaseObject::SaveHeapFroms`]) |
 
 A collection is one record, about 16 bytes for each unnamed member.  Adding or removing one member writes the whole
 record again: 1.6 MB, in both copies of the store, for an array of 100,000.  Changing a member's own fields doesn't.  A
 world that is saved often is better held in several smaller collections, one for each region of it say, than in one.
 
 A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is saved as NULL
-where one is allowed: in a field declared [`M_TransientPointer`], in a collection declared [`M_TransientEmbedded`] and
-in the list of holders.  In any other field it is an error, and the save fails ([`CObjectWriter::WriteDependent`]).
-Distances to the root are not saved: they describe objects in memory and are worked out there.  The holders saved are
-only those in memory when the object was written, so **a stored from list can miss holders** that were never loaded.
+where one is allowed: in a field declared [`M_TransientPointer`] and in a collection declared [`M_TransientEmbedded`].
+In any other field it is an error, and the save fails ([`CObjectWriter::WriteDependent`]).
+
+A record holds what its object points to, and nothing about what points at it.  Distances to the root and holders
+describe objects in memory, and are worked out there.  So pointing at an object, or away from it, changes only the
+holder's record.  Records once had a list of their holders after the fields.  It could name only those in memory when
+the object was written, so nothing could rely on it.  A reader stops at the end of the fields, so a record that still
+has one reads as it did.
 
 ### Schema
 
@@ -295,8 +297,8 @@ or a source ([`CObjects::Dehollow(const char*)`]).
 
 [`CInternalObjectDeserialiser`] reads the record into a [`CRecordMemory`] (most fit in 2 KB on the stack) and a
 [`CObjectReader`] makes the object.  Each pointer becomes the object in memory, or a hollow for it, loaded when it is
-used.  The froms are read and left: what holds a loaded object in memory is only what is loaded.  An object that reads
-is marked stored; one that fails to read leaves a hollow in its place.
+used.  What holds a loaded object in memory is only what is loaded.  An object that reads is marked stored; one that
+fails to read leaves a hollow in its place.
 
 A pointer to an object that isn't in memory, that the database doesn't have and that no source has by its name is
 loaded as NULL.  Its object was destroyed while the holder was out of memory, and a destroy leaves the pointers in
@@ -763,9 +765,6 @@ Open questions:
   must be read into a read-only view of the transaction's own, not the shared object graph (wanted for threads with a
   view of their own: level 3 of [`StandardLib/ThreadSafetyPlan.txt`]).
 - **Protecting write transactions' name lookups and iteration** (a second version).
-- **The holders in an object's record**: whether records drop the list of what points at the object, which can miss
-  holders (Writing an object), perhaps with a version flag in the record header.  Nothing uses it: not Destroy, the
-  evolver's merges or the garbage collector.
 - **Save games**, proposed with them: loading a save as a read-only layer between the world and the
   level, so loading needs no replay.  The other half, a pointer field the save walk doesn't follow, is built: a field
   declared [`M_TransientPointer`] may point at a transient object and is saved as NULL.
@@ -783,9 +782,8 @@ Not built:
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no
   fsync) isn't built either.
 - Save games, and a level reserving and recording its range for the game.
-- Nothing deletes garbage from the database; Destroy is the only delete, and nothing reads
-  [`CCollection::IsSubRoot`] yet.  An object that a program lets go of without destroying it leaves its record there for
-  good: the store can't tell it from one that is only out of memory.
+- Nothing deletes garbage from the database; Destroy is the only delete.  An object that a program lets go of without
+  destroying it leaves its record there for good: the store can't tell it from one that is only out of memory.
 - Going back to the last commit in a program that goes on, with its objects loaded again.  Now it closes the Codabase
   and starts again.
 - Two processes using one Codabase directory at the same time.  Each has caches and locks of its own and doesn't see
@@ -798,8 +796,8 @@ Not built:
 - The database's garbage collection, as designed:
     - It runs on demand, offline, over the whole database, and in a single go: it saves no marks, so a run that is
       stopped starts again from the beginning.  Over tens of billions of objects it may take days.
-    - Only the root is always alive.  A named object isn't a root, and nor is a subroot (a saved flag on collections):
-      if nothing reaches it, it is garbage, and so is what only it held.
+    - Only the root is always alive.  A named object isn't a root: if nothing reaches it, it is garbage, and so is what
+      only it held.
     - The collector is built with the source of the classes in the store, so it reads each object to find what it
       points to, and records need no list of the indices they point to.
 - Destroying a large collection: [`CObjects::Destroy(CArrayOIndex*)`] searches the list of the changed objects for each

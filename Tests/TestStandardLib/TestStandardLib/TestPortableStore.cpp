@@ -19,7 +19,7 @@
 
 
 //A store and files of objects written by a 64 bit build and kept, which every build writes the same and opens, and the
-//store as the W65C816 left it once it had changed it.
+//store as that build left it once it had changed it.
 #define TEST_PORTABLE_OUTPUT		"Output" _FS_ "PortableStore"
 #define TEST_PORTABLE_WRITTEN_FILE	"Output" _FS_ "PortableStore" _FS_ "Portable"
 #define TEST_PORTABLE_UNCHECKED_FILE	"Output" _FS_ "PortableStore" _FS_ "Unchecked"
@@ -743,7 +743,7 @@ void TestPortableStoreWritten(void)
 //
 // Every build opens the kept store, reads each object, changes every
 // field of one and the number of another, and adds one.  What it leaves
-// is what the W65C816 left, which it then opens.
+// is what a 64 bit build left, which it then opens.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPortableStoreChanged(void)

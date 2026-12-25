@@ -36,7 +36,7 @@ enum ETestReadFailure
 {
 	TRF_ObjectMagic,	//Fails before the object is allocated.
 	TRF_Length,			//Fails after its fields are loaded (and what it points to made hollow).
-	TRF_HeapFromsMagic,	//Fails reading what points to it, after it was loaded.
+	TRF_CutShort,		//Fails loading its last field.
 	TRF_NumFailures
 };
 
@@ -189,10 +189,8 @@ void TestReadFailureBreak(CCodabase* pcDatabase, OIndex oi, ETestReadFailure eFa
 	lsize	uiSize;
 	size	uiMagic;
 	int32	iObjectMagic;
-	int32	iHeapFromsMagic;
 
 	iObjectMagic = OBJECT_DATA;
-	iHeapFromsMagic = OBJECT_FROM_HEAP;
 
 	AssertTrue(pcDatabase->Get(oi, &uiSize, acData, READ_FAILURE_MAX_DATA));
 	AssertTrue(uiSize <= READ_FAILURE_MAX_DATA);
@@ -200,11 +198,9 @@ void TestReadFailureBreak(CCodabase* pcDatabase, OIndex oi, ETestReadFailure eFa
 	pacOriginal->AddNum((size)uiSize);
 	memcpy(pacOriginal->GetData(), acData, (size)uiSize);
 
-	if (eFailure == TRF_HeapFromsMagic)
+	if (eFailure == TRF_CutShort)
 	{
-		uiMagic = TestReadFailureFind(acData, (size)uiSize, (char*)&iHeapFromsMagic);
-		AssertTrue(uiMagic != ARRAY_ELEMENT_NOT_FOUND);
-		acData[uiMagic] ^= 0x5A;
+		uiSize--;
 	}
 	else
 	{
@@ -323,6 +319,7 @@ void TestReadFailureGet(ETestReadFailure eFailure, bool bByName)
 
 			AssertTrue(pObject.IsNull());
 			AssertTrue(strstr(szLog, "already exists") == NULL);
+			AssertBool(eFailure != TRF_ObjectMagic, strstr(szLog, "Fail/Shared") != NULL);
 			AssertNull(gcObjects.GetMemory()->Get("Fail/Shared"));
 			AssertNull(gcObjects.GetMemory()->Get(goiReadFailureShared));
 			AssertSize(uiNumIndexes, gcObjects.NumMemoryIndexes());

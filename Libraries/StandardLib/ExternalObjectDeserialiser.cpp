@@ -541,16 +541,6 @@ bool CExternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdenti
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CExternalObjectDeserialiser::AddReverseDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex)
-{
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The unread object with the smallest old index, NULL if all are read: the
 // objects read are given new indices in the order of their old ones.
 //

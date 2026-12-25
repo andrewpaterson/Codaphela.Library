@@ -92,7 +92,7 @@ protected:
 	CBaseObject*								mpcEmbedded;    //Object that 'this' is embedded in.
 	//noinspection LockConsistency: made by the thread allocating the object, before another can have it, then changed and read under the object system's lock.
 	CArrayTemplateEmbeddedPtr<CBaseObject, 4>		mapHeapFromObjects;		//Objects (not Collections) on the heap that 'this' is pointed to from.  This is a BaseObject not an EmbeddedObject because HollowEmbeddedObjects cannot point to anything.
-																		//Heap froms are an in memory only concept with the exception that the closest from to the root is persistent.
+																		//Heap froms are an in memory only concept: a record doesn't say what points at its object.
 	//noinspection LockConsistency: as mapHeapFromObjects.
 	CArrayTemplateEmbeddedPtr<CBaseObject, 2>	mapHeapFromCollections;	//Collections on the heap that 'this' is pointed to from.  NumHeapFroms and GetHeapFrom see the Objects first, then the Collections.
 	//noinspection LockConsistency: as mapHeapFromObjects.

@@ -56,7 +56,6 @@ public:
 	bool			EndBlock(filePos iStart);
 
 	bool			Write(CBaseObject* pcThis);
-	bool			WriteHeapFroms(CBaseObject* pcThis);
 	bool			WriteSchema(CObjectSchema* pcSchema);
 
 	bool			WritePointer(CPointer& pObject);
@@ -64,7 +63,6 @@ public:
 	bool			WriteTransientPointer(CPointer& pObject);
 	bool			WriteTransientPointer(CPointer* ppObject);
 	bool			WriteDependent(CEmbeddedObject* pcBaseObject);
-	bool			WriteHolder(CBaseObject* pcHolder);
 	bool			AllowTransient(bool bAllowed);
 
 protected:

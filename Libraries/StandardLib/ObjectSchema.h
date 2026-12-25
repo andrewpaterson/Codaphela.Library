@@ -58,6 +58,9 @@ class CBaseObject;
 #define OBJECT_SCHEMA_INT_SIZE	4
 #define OBJECT_SCHEMA_SIZE_SIZE	8
 
+//How deep embedded objects are followed before a schema is taken to be broken (one embedding itself).
+#define OBJECT_SCHEMA_MAX_DEPTH	64
+
 
 //Design page: Docs/libraries/standardlib/objects.md
 //A store's schema: the name of the schema whose store it is, its classes' major version and the minor
@@ -120,8 +123,10 @@ public:
 	void						RenameClass(const char* szOldName, const char* szNewName);
 	bool						RemoveClass(const char* szClassName);
 	bool						ReplaceClass(CObjectClassDescription* pcDescription);
+	bool						CountObjects(CObjectClassDescription* pcDescription, size* puiCount);
 
 protected:
+	bool						AddObjects(CObjectClassDescription* pcDescription, size* puiCount, size uiDepth);
 	void						Clear(void);
 	void						Reindex(void);
 	void						SetSizesOnDisk(void);

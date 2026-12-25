@@ -514,9 +514,8 @@ void TestTransientObjectsSaveAndLoad(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A transient object isn't in the holders lists of the objects it points
-// at, so pointing it at a clean stored object, or away from one, leaves
-// that object clean.  A saved holder marks it dirty.
+// Pointing an object, transient or saved, at a clean stored object, or
+// away from one, leaves that object clean: nothing it saves has changed.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjectsLeaveTargetsClean(void)
@@ -547,7 +546,10 @@ void TestTransientObjectsLeaveTargetsClean(void)
 
 	pHolder = OPMalloc<CTestTransientHolder>();
 	pHolder->mpName = pTarget;
-	AssertTrue(pTarget->IsDirty());
+	AssertFalse(pTarget->IsDirty());
+	AssertSize(2, pTarget->NumHeapFroms());
+	pHolder->mpName = NULL;
+	AssertFalse(pTarget->IsDirty());
 
 	pHolder = NULL;
 	pCache = NULL;
@@ -1084,8 +1086,7 @@ void TestTransientObjectsAssertUndeclaredFails(STestTransientObjects* psStore, P
 //
 // A transient object held through an undeclared field, an undeclared
 // collection's member, and a map's key and value each fail the save with
-// the error.  The holders lists stay quiet: a stored object a transient
-// one points at saves.
+// the error.  A stored object a transient one points at saves.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjectsUndeclared(void)

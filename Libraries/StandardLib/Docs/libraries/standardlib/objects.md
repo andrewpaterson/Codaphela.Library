@@ -167,9 +167,8 @@ NULL, quietly, and a class's own `Save` writes such a pointer with [`CObjectWrit
 
 Any other way to write a pointer to a transient object is a logged error, and the save fails: an undeclared field, a
 member of an undeclared collection, a map's key or value, a class's own `Save` through
-[`CObjectWriter::WriteDependent`].  Holders lists are the exception, and stay quiet: an object a transient one points at
-is saved without it among its holders.  So pointing a transient object at an object, or away from one, doesn't mark
-that object dirty ([`CPointer::IsHolderSaved`]): a stored image a blitter is made for isn't written again for it.
+[`CObjectWriter::WriteDependent`].  Pointing a transient object at an object, or away from one, doesn't mark that object
+dirty, as no pointer does: a stored image a blitter is made for isn't written again for it.
 
 After a load a transient pointer is NULL, and there is no hook to set it.  Its object makes it again the first time it
 is asked for ([`CImage::GetBlitterCache`]), or the owner that shows it gives it back ([`CMaps::SetCacheAndViewport`]);
@@ -564,8 +563,8 @@ and in [`TestStandardLib/TestExternalObjectDeserialiser.cpp`] a directory whose 
 `Input/PortableStore`, of classes with a field of every kind whose size depends on the build.  Every build writes both
 again, the file the same byte for byte and each of the store's records the same, and reads the kept ones.  Each build
 then changes the PC's store, every field of one object and a number of another, and adds an object.  What it leaves is
-compared with what the W65C816 left, which it also opens.  [`TestStandardLib/TestEvolver.cpp`] evolves a store a 64-bit
-build wrote on every build.
+compared with what a 64-bit build left, which it also opens.  [`TestStandardLib/TestEvolver.cpp`] evolves a store a
+64-bit build wrote on every build.
 
 ## Every build writes the same
 

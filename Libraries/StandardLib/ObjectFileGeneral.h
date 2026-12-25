@@ -33,7 +33,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CHUNKED_OBJECT_FILE		OBJECT_FILE_MAGIC('C', 'H', 'K')
 
 #define OBJECT_DATA				OBJECT_FILE_MAGIC('D', 'A', 'T')
-#define OBJECT_FROM_HEAP		OBJECT_FILE_MAGIC('H', 'E', 'A')
 
 #define OBJECT_POINTER_NULL		OBJECT_FILE_MAGIC('N', 'U', 'L')
 #define OBJECT_POINTER_ID		OBJECT_FILE_MAGIC('I', 'D', 'X')

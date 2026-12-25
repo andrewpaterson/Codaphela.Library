@@ -309,40 +309,6 @@ CBaseObject* CObjectReader::Read(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjectReader::ReadHeapFroms(CBaseObject* pcThis)
-{
-	filePos			iStart;
-	lsize			iExpectedLength;
-	filePos			iLength;
-	int32			iMagic;
-
-	iStart = mcFile.GetFilePos();
-	if (!ReadSize(&iExpectedLength))
-	{
-		return gcLogger.Error2(__METHOD__, " Could not read object stream size loading object [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-	if (!mcFile.ReadInt32(&iMagic) || (iMagic != OBJECT_FROM_HEAP))
-	{
-		return gcLogger.Error2(__METHOD__, " Could not read object froms magic loading object [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-	if (!pcThis->LoadHeapFroms(this))
-	{
-		return gcLogger.Error2(__METHOD__, " Could not LoadHeapFroms() object [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-
-	iLength = mcFile.GetFilePos();
-	if ((lsize)(iLength - iStart) != iExpectedLength)
-	{
-		return gcLogger.Error2(__METHOD__, " Size mismatch expected stream length [", LongToString((uint64)iExpectedLength), "] but read length [", LongToString(iLength - iStart), "] reading object froms [", ObjectToString(pcThis), "] 'froms'.", NULL);
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CObjectReader::ReadIdentifier(CObjectIdentifier* pcObjectIdentifier)
 {
 	pcObjectIdentifier->Init();
@@ -521,24 +487,4 @@ bool CObjectReader::SkipDependent(void)
 	return bResult;
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An object that points to pcContaining.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjectReader::ReadReverseDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining)
-{
-	CPointerHeader	cHeader;
-	bool			bResult;
-
-	SafeAssign(ppcObjectPtr, NULL);
-	bResult = ReadPointerHeader(&cHeader);
-	if (bResult && (cHeader.miType != OBJECT_POINTER_NULL))
-	{
-		bResult = mpcDependents->AddReverseDependent(&cHeader, ppcObjectPtr, pcContaining, cHeader.muiNumEmbedded, cHeader.muiEmbeddedIndex);
-	}
-	cHeader.Kill();
-	return bResult;
-}
 

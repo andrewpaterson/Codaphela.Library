@@ -56,21 +56,7 @@ struct SEvolverField
 };
 
 
-//A holder an old record lists (CBaseObject::SaveHeapFroms), and which of its embedded objects, counted as the holders
-//are written (each embedded object's before its container's), it holds.
-struct SEvolverHolder
-{
-	size		uiPosition;
-	int32		iType;
-	OIndex		oi;
-	CChars		szName;
-	uint16		uiNumEmbedded;
-	uint16		uiEmbeddedIndex;
-};
-
-
 typedef CArrayTemplate<SEvolverField>	CArrayEvolverField;
-typedef CArrayTemplate<SEvolverHolder>	CArrayEvolverHolder;
 
 
 //Design page: Docs/libraries/standardlib/evolver.md
@@ -96,7 +82,6 @@ protected:
 	CMemoryFile					mcFile;  //A copy of the record.
 	CObjectReader				mcReader;
 	CObjectHeader				mcHeader;
-	CArrayEvolverHolder			masHolders;
 	size						muiNumEmbedded;  //This object and every one embedded in it, at any depth.
 
 public:
@@ -127,8 +112,6 @@ public:
 	void						DropBlock(void);
 	bool						IsBlockLeft(void);
 
-	size						NumHolders(void);
-	SEvolverHolder*				GetHolder(size uiIndex);
 	size						NumEmbedded(void);
 
 protected:
@@ -137,7 +120,6 @@ protected:
 	bool						GetNumber(const char* szName, void* pvData, size uiSize, size uiDiskSize, EUnmanagedDisk eDisk, const char* szDeclaringClass);
 	bool						Parse(CObjectSchema* pcSchema);
 	bool						ParseFields(CObjectSchema* pcSchema, CArrayObjectFieldDescription* pasFields, EEvolverFieldKind eKind);
-	bool						ParseHolders(CObjectSchema* pcSchema, CObjectClassDescription* pcDescription, size* puiPosition);
 	SEvolverField*				Find(const char* szName, const char* szDeclaringClass, bool bTakenToo);
 	SEvolverField*				Find(SObjectFieldDescription* psNow, const char* szOldName);
 	CObjectReader*				SeekTo(filePos iPosition);

@@ -140,7 +140,6 @@ CBaseObject* CInternalObjectDeserialiser::ReadSerialised(CSerialisedObject* pcSe
 {
 	CObjectReader	cReader;
 	CBaseObject*	pcBaseObject;
-	bool			bResult;
 	CMemoryFile		cMemoryFile;
 
 	cMemoryFile.Init(pcSerialised, iSize);
@@ -157,17 +156,9 @@ CBaseObject* CInternalObjectDeserialiser::ReadSerialised(CSerialisedObject* pcSe
 		return NULL;
 	}
 
-	bResult = cReader.ReadHeapFroms(pcBaseObject);
-
 	cMemoryFile.Close();
 	cReader.Kill();
 	cMemoryFile.Kill();
-
-	if (!bResult)
-	{
-		mpcObjects->ReplaceWithHollow(pcBaseObject);
-		return NULL;
-	}
 
 	pcBaseObject->SetStored(true);
 	return pcBaseObject;
@@ -210,24 +201,6 @@ CBaseObject* CInternalObjectDeserialiser::GetFromMemory(CObjectIdentifier* pcIde
 	{
 		return NULL;
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The object already in memory (perhaps hollow), or else a hollow for it.
-//
-//////////////////////////////////////////////////////////////////////////
-CBaseObject* CInternalObjectDeserialiser::GetFromMemoryOrAllocateHollow(CObjectIdentifier* pcIdentifier, uint16 uiNumEmbedded)
-{
-	CBaseObject*	pcObject;
-
-	pcObject = GetFromMemory(pcIdentifier);
-	if (pcObject)
-	{
-		return pcObject;
-	}
-	return AllocateHollow(pcIdentifier, uiNumEmbedded);
 }
 
 
@@ -295,16 +268,4 @@ bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdenti
 	return PointTo(pcObject, uiEmbeddedIndex, ppcPtrToBeUpdated, pcObjectContainingPtrToBeUpdated);
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The holders a record lists are read and left: an object's holders in
-// memory are those whose pointers point at it, and one listed may have
-// been destroyed since.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInternalObjectDeserialiser::AddReverseDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex)
-{
-	return true;
-}
 

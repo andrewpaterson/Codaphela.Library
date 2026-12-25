@@ -92,7 +92,6 @@ void CRoot::CreateSet(void)
 
 	mpObjects = GetObjectsThisIn()->Malloc<CSetObject>(LT_Persistent);
 	mpObjects->Init(false);
-	mpObjects->MakeSubRoot();
 }
 
 
@@ -108,7 +107,6 @@ void CRoot::CreateTransientSet(void)
 
 	mpTransientObjects = GetObjectsThisIn()->Malloc<CSetObject>(LT_Transient);
 	mpTransientObjects->Init(false);
-	mpTransientObjects->MakeSubRoot();
 }
 
 
@@ -234,16 +232,6 @@ bool CRoot::RemoveAll(void)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRoot::IsRoot(void) const
-{
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CRoot::IsSubRoot(void) const
 {
 	return true;
 }

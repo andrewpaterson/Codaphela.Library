@@ -6,13 +6,13 @@
 #define EMBEDDED_OBJECT_SIZE	168
 #define BASE_OBJECT_SIZE		(EMBEDDED_OBJECT_SIZE + 72)
 #define OBJECT_SIZE				(BASE_OBJECT_SIZE + 56)
-#define COLLECTION_OBJECT_SIZE	(BASE_OBJECT_SIZE + 112)  //CSetObject and CArrayObject: their array is in the object.
+#define COLLECTION_OBJECT_SIZE	(BASE_OBJECT_SIZE + 104)  //CSetObject and CArrayObject: their array is in the object.
 #define POINTER_SIZE			16
 #elif defined(__W65C816__)
 #define EMBEDDED_OBJECT_SIZE	64
 #define BASE_OBJECT_SIZE		(EMBEDDED_OBJECT_SIZE + 44)
 #define OBJECT_SIZE				(BASE_OBJECT_SIZE + 18)
-#define COLLECTION_OBJECT_SIZE	(BASE_OBJECT_SIZE + 44)
+#define COLLECTION_OBJECT_SIZE	(BASE_OBJECT_SIZE + 42)
 #define POINTER_SIZE			8
 #else
 #define EMBEDDED_OBJECT_SIZE	84

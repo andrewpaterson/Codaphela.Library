@@ -31,7 +31,7 @@ Stored objects (decided 2026-11-06, implemented): an object read from or written
 
 Kill and Destroy (decided 2026-11-06, implemented):
   - Kill frees an object from memory.  A stored object stays in the database: its holders' pointers go to a hollow that loads it again, and the holders are not changed.  It is saved first if it is dirty.  An object that was never stored is freed with the pointers to it cleared.
-  - Destroy deletes an object from the database as well.  Everything that points to it (its stored holders, read from its record) and everything it points to is loaded; the pointers to it are cleared and those objects are saved; then its record and name are removed.  The objects it held are left in the database for the database's garbage collection (objects that are not loaded may still hold them): no cascade.  The root cannot be destroyed.
+  - Destroy deletes an object from the database as well.  The pointers to it from objects in memory are cleared and those objects are saved by the next flush, its record and name are removed, and a pointer to it in the record of an object not in memory is loaded as NULL.  The objects it held are left in the database for the database's garbage collection (objects that are not loaded may still hold them): no cascade.  The root cannot be destroyed.
   - A pointer to an object the database does not have is a programming error: gcLogger.Error2, and the pointer does not load.  Replaced 2026-12-24: it loads as NULL (the Codabase page, Reading an object).
 
 A database can be opened read-only (the document store as the game sees it).  A read-only database refuses writes.  What happens to a refused write is still open; the options were:

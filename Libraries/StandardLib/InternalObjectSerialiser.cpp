@@ -68,7 +68,6 @@ bool CInternalObjectSerialiser::Write(CBaseObject* pcObject)
 	cWriter.SetStoreObjects(mpcObjects);
 
 	bResult = cWriter.Write(pcObject);
-	bResult = bResult && cWriter.WriteHeapFroms(pcObject);
 	bResult = bResult && Put((CSerialisedObject*)cMemory.GetBufferPointer(), cMemory.GetBufferSize());
 
 	cMemory.Close();

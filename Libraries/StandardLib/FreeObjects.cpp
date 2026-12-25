@@ -30,7 +30,6 @@ void CFreeObjects::Init(void)
 {
 	PreInit();
 	mpFreeObjects = OPMalloc<CSetObject>();
-	mpFreeObjects->MakeSubRoot();
 	PostInit();
 }
 

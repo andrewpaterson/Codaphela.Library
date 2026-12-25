@@ -2067,11 +2067,6 @@ public:
 		return PointTo((CBaseObject*)pObject.Object(), uiEmbeddedIndex, ppcPtrToBeUpdated, pcContaining);
 	}
 
-	bool AddReverseDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcContaining, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
-	{
-		return true;
-	}
-
 	CBaseObject* AllocateForDeserialisation(CObjectHeader* pcHeader) override
 	{
 		return NULL;

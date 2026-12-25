@@ -290,7 +290,7 @@ void TestObjectDirtyOnPointerAssignment(void)
 
 	pObject1->mpNamedTest1 = pObject2;
 	AssertTrue(pObject1.IsDirty());
-	AssertTrue(pObject2.IsDirty());  //Because it's Froms changed.
+	AssertFalse(pObject2.IsDirty());  //Its froms aren't saved.
 	AssertFalse(pObject3.IsDirty());
 
 	ObjectsFlush();

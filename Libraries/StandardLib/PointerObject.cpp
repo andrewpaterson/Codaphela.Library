@@ -584,20 +584,6 @@ inline bool CPointer::IsFieldAcross(CEmbeddedObject* pcOldObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether this field's object is saved, and so is saved in the holders
-// lists of the objects it points at: pointing it at an object, or away
-// from one, changes what that object saves, and marks it dirty.  A
-// transient holder is written as NULL there, so changes nothing.
-//
-//////////////////////////////////////////////////////////////////////////
-inline bool CPointer::IsHolderSaved(void)
-{
-	return !OBJECTS_SELDOM(mpcEmbedding->IsTransient());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // PointTo for what holds the object system's lock already: the constructors and assignments, which read what they
 // are to point at under it.
 //
@@ -606,7 +592,6 @@ void CPointer::PointToInside(CEmbeddedObject* pcNewObject)
 {
 	CEmbeddedObject*	pcOldObject;
 	CPointer			cHoldEmbedding;
-	bool				bHolderSaved;
 
 	//A Ptr field reached through a NULL Ptr (pNull->mpField = p) is near address 0.  DereferenceArrow has already
 	//logged the NULL dereference, so the assignment is dropped rather than crashing.  See
@@ -636,28 +621,15 @@ void CPointer::PointToInside(CEmbeddedObject* pcNewObject)
 					cHoldEmbedding.PointToInside(mpcEmbedding);
 				}
 
-				bHolderSaved = IsHolderSaved();
 				if (mpcObject)
 				{
 					mpcObject->AddHeapFrom(mpcEmbedding, false);
-					if (bHolderSaved)
-					{
-						mpcObject->SetDirty(true);
-					}
-				}
-				if (bHolderSaved)
-				{
-					pcOldObject->SetDirty(true);
 				}
 				pcOldObject->RemoveHeapFromTryFree(mpcEmbedding);
 			}
 			else if (mpcObject)
 			{
 				mpcObject->AddHeapFrom(mpcEmbedding, true);
-				if (IsHolderSaved())
-				{
-					mpcObject->SetDirty(true);
-				}
 			}
 			mpcEmbedding->SetDirty(true);
 		}
@@ -710,10 +682,6 @@ NO_INLINE void CPointer::PointFieldAcross(CEmbeddedObject* pcOldObject)
 		else
 		{
 			mpcObject->AddHeapFrom(mpcEmbedding, pcOldObject == NULL);
-			if (IsHolderSaved())
-			{
-				mpcObject->SetDirty(true);
-			}
 		}
 	}
 	if (pcOldObject != NULL)
@@ -724,10 +692,6 @@ NO_INLINE void CPointer::PointFieldAcross(CEmbeddedObject* pcOldObject)
 		}
 		else
 		{
-			if (IsHolderSaved())
-			{
-				pcOldObject->SetDirty(true);
-			}
 			pcOldObject->RemoveHeapFromTryFree(mpcEmbedding);
 		}
 	}

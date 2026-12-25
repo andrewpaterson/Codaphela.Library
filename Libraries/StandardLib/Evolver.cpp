@@ -632,7 +632,6 @@ bool CEvolver::DescribeClasses(CChars* pszFailures)
 		psClass->pcOld = pcOld;
 		psClass->pcNow = GetNow(pcOld->mszName.Text());
 		psClass->bChanged = false;
-		psClass->bSameLayout = true;
 		psClass->bListed = false;
 		psClass->uiRow = NO_EVOLVER_ROW;
 		psClass->uiRecords = 0;
@@ -810,6 +809,7 @@ void CEvolver::CheckClasses(CChars* pszFailures)
 	CChars			szNow;
 	const char*		szName;
 	bool			bMore;
+	bool			bSameLayout;
 
 	//The classes the program hasn't, and those whose description changed.
 	for (i = 0; i < masClasses.NumElements(); i++)
@@ -919,15 +919,15 @@ void CEvolver::CheckClasses(CChars* pszFailures)
 			szNow.Init();
 			AppendLayout(mpcSchema, psClass->pcOld, true, &szOld);
 			AppendLayout(mpcSchema, psClass->pcNow, false, &szNow);
-			psClass->bSameLayout = szOld.Equals(szNow);
+			bSameLayout = szOld.Equals(szNow);
 			szOld.Kill();
 			szNow.Kill();
 			psRow = (psClass->uiRow != NO_EVOLVER_ROW) ? masRows.Get(psClass->uiRow) : NULL;
-			if (!psClass->bSameLayout && (psRow != NULL))
+			if (!bSameLayout && (psRow != NULL))
 			{
 				if (psRow->eKind == ERK_DropTransient)
 				{
-					AppendFailure(pszFailures, "class [", szName, "]'s embedded objects aren't where they were, so the records of it can't be dropped by their holders");
+					AppendFailure(pszFailures, "class [", szName, "]'s embedded objects aren't where they were, so the records of it can't be dropped");
 				}
 				else if (!psRow->bEmbeddedMoved)
 				{
@@ -1473,7 +1473,7 @@ bool CEvolver::EvolveInstance(SEvolverInstance* psInstance, size uiRow)
 
 	pcObject->SetDirty(false);
 	pcObject->Initialised();
-	bResult = WriteEvolved(pcObject, &cOld, psClass);
+	bResult = WriteEvolved(pcObject);
 	bResult = bResult && WriteMade(pcObject);
 	cOld.Kill();
 	psInstance->bDone = true;
@@ -1683,18 +1683,14 @@ bool CEvolver::CopyFields(CEvolverFields* pcOld, CBaseObject* pcObject, const ch
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcObject written to the store at its index: its fields as its class is
-// now, then its holders, those in memory and those the old record
-// listed (each embedded object's where the objects embedded in it are
-// where they were, else all the object's own).
+// pcObject written to the store at its index, its fields as its class is
+// now.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEvolver::WriteEvolved(CBaseObject* pcObject, CEvolverFields* pcOld, SEvolverClass* psClass)
+bool CEvolver::WriteEvolved(CBaseObject* pcObject)
 {
 	CMemoryFile		cMemory;
 	CObjectWriter	cWriter;
-	filePos			iFroms;
-	size			uiPosition;
 	bool			bAdded;
 	bool			bResult;
 	void*			pvData;
@@ -1712,10 +1708,6 @@ bool CEvolver::WriteEvolved(CBaseObject* pcObject, CEvolverFields* pcOld, SEvolv
 	cWriter.Init(&cMemory, NULL);
 	cWriter.SetSchema(mpcSchema);
 	bResult = cWriter.Write(pcObject);
-	bResult = bResult && cWriter.BeginBlock(OBJECT_FROM_HEAP, &iFroms);
-	uiPosition = 0;
-	bResult = bResult && WriteHolders(&cWriter, pcObject, &uiPosition, pcOld, psClass->bSameLayout, true);
-	bResult = bResult && cWriter.EndBlock(iFroms);
 	if (bResult)
 	{
 		pvData = cMemory.GetBufferPointer();
@@ -1737,76 +1729,6 @@ bool CEvolver::WriteEvolved(CBaseObject* pcObject, CEvolverFields* pcOld, SEvolv
 	{
 		pcObject->SetStored(true);
 	}
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The holders of pcObject and of each object embedded in it, in the
-// order CBaseObject::SaveHeapFroms writes them: those in memory, then
-// those the old record listed for the same position that aren't among
-// them.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CEvolver::WriteHolders(CObjectWriter* pcWriter, CBaseObject* pcObject, size* puiPosition, CEvolverFields* pcOld, bool bSameLayout, bool bOutermost)
-{
-	size				i;
-	size				j;
-	size				uiPosition;
-	size				uiNumInMemory;
-	size				uiCount;
-	SEvolverHolder*		psHolder;
-	CBaseObject*		pcHolder;
-	CArrayOIndex		aoiInMemory;
-	bool				bResult;
-
-	for (i = 0; i < pcObject->NumEmbeddedFields(); i++)
-	{
-		ReturnOnFalse(WriteHolders(pcWriter, pcObject->GetEmbeddedField(i), puiPosition, pcOld, bSameLayout, false));
-	}
-	uiPosition = *puiPosition;
-	(*puiPosition)++;
-
-	aoiInMemory.Init();
-	uiNumInMemory = pcObject->CEmbeddedObject::NumHeapFroms();
-	for (i = 0; i < uiNumInMemory; i++)
-	{
-		pcHolder = pcObject->CEmbeddedObject::GetHeapFrom(i);
-		aoiInMemory.Add(pcHolder->GetEmbeddingContainer()->GetIndex());
-	}
-
-	uiCount = uiNumInMemory;
-	for (j = 0; j < pcOld->NumHolders(); j++)
-	{
-		psHolder = pcOld->GetHolder(j);
-		if ((bSameLayout ? (psHolder->uiPosition == uiPosition) : bOutermost) && (aoiInMemory.Find(psHolder->oi) == ARRAY_LARGE_ELEMENT_NOT_FOUND))
-		{
-			uiCount++;
-		}
-	}
-
-	bResult = pcWriter->WriteSize(uiCount);
-	for (i = 0; bResult && (i < uiNumInMemory); i++)
-	{
-		bResult = pcWriter->WriteHolder(pcObject->CEmbeddedObject::GetHeapFrom(i));
-	}
-	for (j = 0; bResult && (j < pcOld->NumHolders()); j++)
-	{
-		psHolder = pcOld->GetHolder(j);
-		if ((bSameLayout ? (psHolder->uiPosition == uiPosition) : bOutermost) && (aoiInMemory.Find(psHolder->oi) == ARRAY_LARGE_ELEMENT_NOT_FOUND))
-		{
-			bResult = pcWriter->WriteInt32(psHolder->iType);
-			bResult = bResult && pcWriter->WriteInt64(psHolder->oi);
-			if (bResult && (psHolder->iType == OBJECT_POINTER_NAMED))
-			{
-				bResult = pcWriter->WriteString(psHolder->szName.Text());
-			}
-			bResult = bResult && pcWriter->WriteInt16(psHolder->uiNumEmbedded);
-			bResult = bResult && pcWriter->WriteInt16(psHolder->uiEmbeddedIndex);
-		}
-	}
-	aoiInMemory.Kill();
 	return bResult;
 }
 

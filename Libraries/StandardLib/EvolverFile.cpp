@@ -36,10 +36,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "EvolverFile.h"
 
 
-//How deep embedded objects are followed before a schema is taken to be broken (one embedding itself).
-#define EVOLVER_FILE_MAX_DEPTH	64
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -221,7 +217,7 @@ bool CEvolverFile::ReadRecords(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A record of the file held as a store's: its header's class name made
-// the schema's number, and a froms part, listing no holder, after it.
+// the schema's number.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection RepeatedPattern: each hands a memory file's buffer to its own sink (Store, Put) with its own arguments before
@@ -237,9 +233,7 @@ bool CEvolverFile::ReadRecord(CSerialisedObject* pcSerialised)
 	int32			iMagic;
 	filePos			iFields;
 	filePos			iEnd;
-	filePos			iFroms;
 	size			uiObjects;
-	size			i;
 	bool			bResult;
 
 	uiLength = pcSerialised->GetLength();
@@ -257,8 +251,7 @@ bool CEvolverFile::ReadRecord(CSerialisedObject* pcSerialised)
 	}
 
 	sHeader.muiClassType = mcSchema.GetClassType(sHeader.mszClassName.Text());
-	uiObjects = 0;
-	if ((sHeader.muiClassType == SCHEMA_NO_CLASS_TYPE) || !CountObjects(sHeader.mszClassName.Text(), &uiObjects, 0))
+	if ((sHeader.muiClassType == SCHEMA_NO_CLASS_TYPE) || !mcSchema.CountObjects(mcSchema.GetClass(sHeader.mszClassName.Text()), &uiObjects))
 	{
 		gcLogger.Error2(__METHOD__, " The record of index [", IndexToString(sHeader.moi), "] is of class [", sHeader.mszClassName.Text(), "], which the file's schema doesn't describe.", NULL);
 		sHeader.Kill();
@@ -273,12 +266,6 @@ bool CEvolverFile::ReadRecord(CSerialisedObject* pcSerialised)
 	bResult = bResult && cWriter.WriteData(RemapSinglePointer(pcSerialised, (size)iFields), uiLength - (lsize)iFields);
 	iEnd = cWriter.mcFile.GetFilePos();
 	bResult = bResult && cWriter.mcFile.Seek(0) && cWriter.WriteSize((lsize)iEnd) && cWriter.mcFile.Seek(iEnd);
-	bResult = bResult && cWriter.BeginBlock(OBJECT_FROM_HEAP, &iFroms);
-	for (i = 0; bResult && (i < uiObjects); i++)
-	{
-		bResult = cWriter.WriteSize((lsize)0);
-	}
-	bResult = bResult && cWriter.EndBlock(iFroms);
 	bResult = bResult && Store(sHeader.moi, sHeader.IsNamed() ? sHeader.mszObjectName.Text() : NULL, cOut.GetBufferPointer(), cOut.GetBufferSize(), true, false);
 	cOut.Close();
 	cWriter.Kill();
@@ -287,32 +274,6 @@ bool CEvolverFile::ReadRecord(CSerialisedObject* pcSerialised)
 	if (!bResult)
 	{
 		return gcLogger.Error2(__METHOD__, " A record of the file can't be held as a store's.", NULL);
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many objects an object of the class is, by the file's schema: the
-// object and each embedded in it, at every depth, each of which has its
-// list of holders in a store's record.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CEvolverFile::CountObjects(const char* szClassName, size* puiCount, size uiDepth)
-{
-	CObjectClassDescription*	pcDescription;
-	size						i;
-
-	pcDescription = mcSchema.GetClass(szClassName);
-	if ((pcDescription == NULL) || (uiDepth > EVOLVER_FILE_MAX_DEPTH))
-	{
-		return false;
-	}
-	(*puiCount)++;
-	for (i = 0; i < pcDescription->macEmbedded.NumElements(); i++)
-	{
-		ReturnOnFalse(CountObjects(pcDescription->macEmbedded.Get(i)->szClass.Text(), puiCount, uiDepth + 1));
 	}
 	return true;
 }
