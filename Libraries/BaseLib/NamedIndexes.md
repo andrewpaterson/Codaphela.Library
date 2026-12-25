@@ -56,6 +56,12 @@ iNameLength takes that many bytes of szName as the name, which needn't end there
 
 - Returns: false if it wasn't added.
 
+### [`CNamedIndexes::AddError`]
+
+Logs why Add refused a name, with the name's iNameLength bytes, and returns false.
+
+- `szReason`: the reason, as a sentence.
+
 ### [`CNamedIndexes::Set`]
 
 Sets the index of a name already there.  It logs an error for a name that isn't, and for a NULL or empty one.  Neither

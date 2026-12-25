@@ -80,6 +80,9 @@ public:
 	bool	ValidateIndex(void);
 	bool	ValidateConfigInitialised(void);
 	bool	ValidateConfigKilled(void);
+
+protected:
+	bool	AddError(const char* szName, size iNameLength, OIndex oi, const char* szReason);
 };
 
 

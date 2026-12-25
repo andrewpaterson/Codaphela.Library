@@ -109,13 +109,13 @@ bool CNamedIndexes::Add(const char* szName, size iNameLength, OIndex oi)
 	{
 		if (!IsValidIndex(oi))
 		{
-			return gcLogger.Error2(__METHOD__, " Cannot Add Name [", szName, "] with index [", IndexToString(oi), "].", NULL);
+			return AddError(szName, iNameLength, oi, "The index is invalid.");
 		}
 
 		bExists = mcIndexTree.HasKey((uint8*)szName, iNameLength);
 		if (bExists)
 		{
-			return gcLogger.Error2(__METHOD__, " Cannot Add Name [", szName, "] and index [", IndexToString(oi), "].  It already exists.", NULL);
+			return AddError(szName, iNameLength, oi, "It already exists.");
 		}
 		return mcIndexTree.Put((uint8*)szName, iNameLength, &oi, sizeof(OIndex));
 	}
@@ -123,6 +123,23 @@ bool CNamedIndexes::Add(const char* szName, size iNameLength, OIndex oi)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot Add index [", IndexToString(oi), "] with empty name.", NULL);;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNamedIndexes::AddError(const char* szName, size iNameLength, OIndex oi, const char* szReason)
+{
+	CChars	sz;
+
+	//The name needn't end with a zero.
+	sz.Init();
+	sz.AppendData2(szName, iNameLength);
+	gcLogger.Error2(__METHOD__, " Cannot Add Name [", sz.Text(), "] with index [", IndexToString(oi), "].  ", szReason, NULL);
+	sz.Kill();
+	return false;
 }
 
 
