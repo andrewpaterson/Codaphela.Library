@@ -7,12 +7,29 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A failed assert of a token: what was expected, and the token as it
+// prints.
+//
+//////////////////////////////////////////////////////////////////////////
+void FailJavaToken(const char* szExpected, CJavaToken* pcToken, size iLine, char* szFile)
+{
+	CChars	sz;
+
+	sz.Init();
+	pcToken->Print(&sz);
+	Failed(szExpected, (const char*)sz.Text(), "", iLine, szFile, false);
+	sz.Kill();
+	BREAK();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CJavaToken* PrivateAssertKeyword(CJavaTokenDefinitions* pcDefinitions, CJavaToken* pcToken, EJavaTokenKeyword eKeyword, size iLine, char* szFile)
 {
 	CJavaTokenKeyword*			pcKeyword;
-	CChars					sz;
 	CJavaTokenKeywordDefinition* pcDefinition;
 
 	AssertNotNull(pcToken);
@@ -24,12 +41,8 @@ CJavaToken* PrivateAssertKeyword(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 			pcKeyword = (CJavaTokenKeyword*)pcToken;
 			if (!pcKeyword->Is(eKeyword))
 			{
-				sz.Init();
-				pcKeyword->Print(&sz);
 				pcDefinition = pcDefinitions->GetKeyword(eKeyword);
-				Failed((const char*)pcDefinition->GetName(), (const char*)sz.Text(), "", iLine, szFile, false);
-				sz.Kill();
-				BREAK();
+				FailJavaToken((const char*)pcDefinition->GetName(), pcKeyword, iLine, szFile);
 			}
 
 		}
@@ -47,7 +60,6 @@ CJavaToken* PrivateAssertKeyword(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 CJavaToken* PrivateAssertIdentifier(CJavaTokenDefinitions* pcDefinitions, CJavaToken* pcToken, char* szIdentifier, size iLine, char* szFile)
 {
 	CJavaTokenIdentifier*			pcIdentifier;
-	CChars						sz;
 
 	AssertNotNull(pcToken);
 	if (pcToken)
@@ -58,11 +70,7 @@ CJavaToken* PrivateAssertIdentifier(CJavaTokenDefinitions* pcDefinitions, CJavaT
 			pcIdentifier = (CJavaTokenIdentifier*)pcToken;
 			if (!pcIdentifier->Is(szIdentifier))
 			{
-				sz.Init();
-				pcIdentifier->Print(&sz);
-				Failed((const char*)szIdentifier, (const char*)sz.Text(), "", iLine, szFile, false);
-				sz.Kill();
-				BREAK();
+				FailJavaToken((const char*)szIdentifier, pcIdentifier, iLine, szFile);
 			}
 		}
 		return pcToken->GetNext();
@@ -79,7 +87,6 @@ CJavaToken* PrivateAssertIdentifier(CJavaTokenDefinitions* pcDefinitions, CJavaT
 CJavaToken* PrivateAssertSeparator(CJavaTokenDefinitions* pcDefinitions, CJavaToken* pcToken, EJavaTokenSeparator eSeparator, size iLine, char* szFile)
 {
 	CJavaTokenSeparator*				pcSeparator;
-	CChars						sz;
 	CJavaTokenSeparatorDefinition*	pcDefinition;
 
 	AssertNotNull(pcToken);
@@ -91,12 +98,8 @@ CJavaToken* PrivateAssertSeparator(CJavaTokenDefinitions* pcDefinitions, CJavaTo
 			pcSeparator = (CJavaTokenSeparator*)pcToken;
 			if (!pcSeparator->Is(eSeparator))
 			{
-				sz.Init();
-				pcSeparator->Print(&sz);
 				pcDefinition = pcDefinitions->GetSeparator(eSeparator);
-				Failed((const char*)pcDefinition->GetName(), (const char*)sz.Text(), "", iLine, szFile, false);
-				sz.Kill();
-				BREAK();
+				FailJavaToken((const char*)pcDefinition->GetName(), pcSeparator, iLine, szFile);
 			}
 		}
 		return pcToken->GetNext();
@@ -113,7 +116,6 @@ CJavaToken* PrivateAssertSeparator(CJavaTokenDefinitions* pcDefinitions, CJavaTo
 CJavaToken* PrivateAssertOperator(CJavaTokenDefinitions* pcDefinitions, CJavaToken* pcToken, EJavaTokenOperator eOperator, size iLine, char* szFile)
 {
 	CJavaTokenOperator*				pcOperator;
-	CChars						sz;
 	CJavaTokenOperatorDefinition*	pcDefinition;
 
 	AssertNotNull(pcToken);
@@ -125,12 +127,8 @@ CJavaToken* PrivateAssertOperator(CJavaTokenDefinitions* pcDefinitions, CJavaTok
 		{
 			if (!pcOperator->Is(eOperator))
 			{
-				sz.Init();
-				pcOperator->Print(&sz);
 				pcDefinition = pcDefinitions->GetOperator(eOperator);
-				Failed((const char*)pcDefinition->GetName(), (const char*)sz.Text(), "", iLine, szFile, false);
-				sz.Kill();
-				BREAK();
+				FailJavaToken((const char*)pcDefinition->GetName(), pcOperator, iLine, szFile);
 			}
 		}
 		return pcToken->GetNext();
@@ -148,7 +146,6 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 {
 	CJavaTokenString*	pcString;
 	CJavaTokenLiteral*	pcLiteral;
-	CChars				sz;
 
 	AssertNotNull(pcToken);
 	if (pcToken)
@@ -163,11 +160,7 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 				pcString = (CJavaTokenString*)pcToken;
 				if (!pcString->Is(szString))
 				{
-					sz.Init();
-					pcString->Print(&sz);
-					Failed((const char*)szString, (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
+					FailJavaToken((const char*)szString, pcString, iLine, szFile);
 				}
 			}
 		}
@@ -186,7 +179,6 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 {
 	CJavaTokenInteger*	pcInteger;
 	CJavaTokenLiteral*	pcLiteral;
-	CChars			sz;
 
 	AssertNotNull(pcToken);
 	if (pcToken)
@@ -201,11 +193,7 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 				pcInteger = (CJavaTokenInteger*)pcToken;
 				if (!pcInteger->Is(lli))
 				{
-					sz.Init();
-					pcInteger->Print(&sz);
-					Failed(LongToString(lli), (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
+					FailJavaToken(LongToString(lli), pcInteger, iLine, szFile);
 				}
 			}
 		}
@@ -224,7 +212,6 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 {
 	CJavaTokenInteger*	pcInteger;
 	CJavaTokenLiteral*	pcLiteral;
-	CChars			sz;
 
 	AssertNotNull(pcToken);
 	if (pcToken)
@@ -239,11 +226,7 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 				pcInteger = (CJavaTokenInteger*)pcToken;
 				if (!pcInteger->Is(i))
 				{
-					sz.Init();
-					pcInteger->Print(&sz);
-					Failed(IntToString(i), (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
+					FailJavaToken(IntToString(i), pcInteger, iLine, szFile);
 				}
 			}
 		}
@@ -262,7 +245,6 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 {
 	CJavaTokenFloat*		pcFloat;
 	CJavaTokenLiteral*	pcLiteral;
-	CChars			sz;
 
 	AssertNotNull(pcToken);
 	if (pcToken)
@@ -277,11 +259,7 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 				pcFloat = (CJavaTokenFloat*)pcToken;
 				if (!pcFloat->Is(d))
 				{
-					sz.Init();
-					pcFloat->Print(&sz);
-					Failed(DoubleToString(d), (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
+					FailJavaToken(DoubleToString(d), pcFloat, iLine, szFile);
 				}
 			}
 		}
@@ -300,7 +278,6 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 {
 	CJavaTokenFloat*		pcFloat;
 	CJavaTokenLiteral*	pcLiteral;
-	CChars			sz;
 
 	AssertNotNull(pcToken);
 	if (pcToken)
@@ -315,11 +292,42 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 				pcFloat = (CJavaTokenFloat*)pcToken;
 				if (!pcFloat->Is(f))
 				{
-					sz.Init();
-					pcFloat->Print(&sz);
-					Failed(FloatToString(f), (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
+					FailJavaToken(FloatToString(f), pcFloat, iLine, szFile);
+				}
+			}
+		}
+		return pcToken->GetNext();
+	}
+
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A character literal of either width, char8 or char16.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class CHARACTER>
+CJavaToken* PrivateAssertCharacter(CJavaToken* pcToken, CHARACTER c, size iLine, char* szFile)
+{
+	CJavaTokenCharacter*	pcCharacter;
+	CJavaTokenLiteral*	pcLiteral;
+
+	AssertNotNull(pcToken);
+	if (pcToken)
+	{
+		AssertTrue(pcToken->IsLiteral());
+		if (pcToken->IsLiteral())
+		{
+			pcLiteral = (CJavaTokenLiteral*)pcToken;
+			AssertTrue(pcLiteral->IsCharacter());
+			if (pcLiteral->IsCharacter())
+			{
+				pcCharacter = (CJavaTokenCharacter*)pcToken;
+				if (!pcCharacter->Is(c))
+				{
+					FailJavaToken(CharToString(c), pcCharacter, iLine, szFile);
 				}
 			}
 		}
@@ -336,35 +344,7 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 //////////////////////////////////////////////////////////////////////////
 CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToken* pcToken, char8 c, size iLine, char* szFile)
 {
-	CJavaTokenCharacter*	pcCharacter;
-	CJavaTokenLiteral*	pcLiteral;
-	CChars			sz;
-
-	AssertNotNull(pcToken);
-	if (pcToken)
-	{
-		AssertTrue(pcToken->IsLiteral());
-		if (pcToken->IsLiteral())
-		{
-			pcLiteral = (CJavaTokenLiteral*)pcToken;
-			AssertTrue(pcLiteral->IsCharacter());
-			if (pcLiteral->IsCharacter())
-			{
-				pcCharacter = (CJavaTokenCharacter*)pcToken;
-				if (!pcCharacter->Is(c))
-				{
-					sz.Init();
-					pcCharacter->Print(&sz);
-					Failed(CharToString(c), (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
-				}
-			}
-		}
-		return pcToken->GetNext();
-	}
-
-	return NULL;
+	return PrivateAssertCharacter<char8>(pcToken, c, iLine, szFile);
 }
 
 
@@ -374,35 +354,7 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 //////////////////////////////////////////////////////////////////////////
 CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToken* pcToken, char16 c, size iLine, char* szFile)
 {
-	CJavaTokenCharacter*		pcCharacter;
-	CJavaTokenLiteral*		pcLiteral;
-	CChars				sz;
-
-	AssertNotNull(pcToken);
-	if (pcToken)
-	{
-		AssertTrue(pcToken->IsLiteral());
-		if (pcToken->IsLiteral())
-		{
-			pcLiteral = (CJavaTokenLiteral*)pcToken;
-			AssertTrue(pcLiteral->IsCharacter());
-			if (pcLiteral->IsCharacter())
-			{
-				pcCharacter = (CJavaTokenCharacter*)pcToken;
-				if (!pcCharacter->Is(c))
-				{
-					sz.Init();
-					pcCharacter->Print(&sz);
-					Failed(CharToString(c), (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
-				}
-			}
-		}
-		return pcToken->GetNext();
-	}
-
-	return NULL;
+	return PrivateAssertCharacter<char16>(pcToken, c, iLine, szFile);
 }
 
 
@@ -414,7 +366,6 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 {
 	CJavaTokenBoolean*	pcBoolean;
 	CJavaTokenLiteral*	pcLiteral;
-	CChars			sz;
 
 	AssertNotNull(pcToken);
 	if (pcToken)
@@ -429,11 +380,7 @@ CJavaToken* PrivateAssertLiteral(CJavaTokenDefinitions* pcDefinitions, CJavaToke
 				pcBoolean = (CJavaTokenBoolean*)pcToken;
 				if (!pcBoolean->Is(b))
 				{
-					sz.Init();
-					pcBoolean->Print(&sz);
-					Failed(BoolToString(b), (const char*)sz.Text(), "", iLine, szFile, false);
-					sz.Kill();
-					BREAK();
+					FailJavaToken(BoolToString(b), pcBoolean, iLine, szFile);
 				}
 			}
 		}
