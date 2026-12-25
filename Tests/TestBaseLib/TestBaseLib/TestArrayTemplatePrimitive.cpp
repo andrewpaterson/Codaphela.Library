@@ -78,6 +78,34 @@ static void TestArrayTemplatePrimitiveAddBlock(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The elements AddRemap fills with are -1, so RemoveRemap cuts them off, also
+// where M is wider than the count or isn't an integer.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class ARRAY>
+void TestArrayTemplatePrimitiveRemap(void)
+{
+	ARRAY	cArray;
+
+	cArray.Init();
+	cArray.AddRemap(0, 5);
+	cArray.AddRemap(3, 9);
+	AssertSize(4, cArray.NumElements());
+	AssertTrue(cArray.GetValue(0) == 5);
+	AssertTrue(cArray.GetValue(1) == -1);
+	AssertTrue(cArray.GetValue(2) == -1);
+	AssertTrue(cArray.GetValue(3) == 9);
+
+	cArray.RemoveRemap(3);
+	AssertSize(1, cArray.NumElements());
+	cArray.RemoveRemap(0);
+	AssertSize(0, cArray.NumElements());
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayTemplatePrimitive(void)
@@ -136,6 +164,8 @@ void TestArrayTemplatePrimitive(void)
 	aLongs.Kill();
 
 	TestArrayTemplatePrimitiveAddBlock();
+	TestArrayTemplatePrimitiveRemap<CArrayInt64>();
+	TestArrayTemplatePrimitiveRemap<CArrayFloat32>();
 
 	TestStatistics();
 }

@@ -135,7 +135,7 @@ Adds iElement at the end, as Add does.
 ### [`CArrayTemplateEmbeddedPrimitive::AddRemap`]
 
 Sets position iElementPos of a table to iRemapNum.  If the array is that long it sets the element.  Otherwise it adds
-elements up to that position, each [`MAX_SIZE`] converted to M (-1 for a signed M, all bits set for an unsigned one),
+elements up to that position, each -1 converted to M (the largest value of an unsigned one),
 and then adds iRemapNum.
 
 ### [`CArrayTemplateEmbeddedPrimitive::RemoveRemap`]

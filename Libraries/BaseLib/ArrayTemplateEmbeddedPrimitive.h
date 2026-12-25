@@ -553,7 +553,6 @@ void CArrayTemplateEmbeddedPrimitive<M, I>::AddRemap(size iElementPos, M iRemapN
 	M*		pi;
 	size	iIndex;
 	size	iNumToAdd;
-	size	iMinusOne;
 
 	if (this->NumElements() > iElementPos)
 	{
@@ -562,12 +561,11 @@ void CArrayTemplateEmbeddedPrimitive<M, I>::AddRemap(size iElementPos, M iRemapN
 	}
 	else
 	{
-		iMinusOne = MAX_SIZE;
 		iNumToAdd = (iElementPos - this->NumElements());
 
 		for (iIndex = 0; iIndex < iNumToAdd; iIndex++)
 		{
-			Add((M)iMinusOne);
+			Add((M)-1);
 		}
 		Add(iRemapNum);
 	}

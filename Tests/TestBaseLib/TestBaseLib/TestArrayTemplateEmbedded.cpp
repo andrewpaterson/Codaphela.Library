@@ -580,6 +580,26 @@ void TestArrayTemplateEmbeddedRemoveRemapUnsigned(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// AddRemap's filler is -1 for an M wider than size and for a float.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+void TestArrayTemplateEmbeddedRemapFiller(void)
+{
+	CArrayTemplateEmbeddedPrimitive<M, 2>	cArray;
+
+	cArray.Init();
+	cArray.AddRemap(3, 9);
+	AssertSize(4, cArray.NumElements());
+	AssertTrue(cArray.GetValue(2) == (M)-1);
+	cArray.RemoveRemap(3);
+	AssertSize(0, cArray.NumElements());
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayTemplateEmbedded(void)
@@ -596,6 +616,8 @@ void TestArrayTemplateEmbedded(void)
 	TestArrayTemplateEmbeddedPushAndTail();
 	TestArrayTemplateEmbeddedResize();
 	TestArrayTemplateEmbeddedRemoveRemapUnsigned();
+	TestArrayTemplateEmbeddedRemapFiller<int64>();
+	TestArrayTemplateEmbeddedRemapFiller<float32>();
 
 	TestStatistics();
 }
