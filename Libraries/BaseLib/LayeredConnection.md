@@ -242,6 +242,11 @@ Gives the next record of the iteration: the next of the layer the iteration is i
 
 Whether the index iteration ended because the iteration of the layer it was in failed: it asks that layer.
 
+### [`CLayeredConnection::NextStoredIndex`]
+
+The next index of the only layer ([`CDataReader::NextStoredIndex`]).  A stack of several gives none and sets the
+iterator's bPassedOver: an index can be in more than one of them, or removed by a layer above.
+
 ### [`CLayeredConnection::StartNameIteration`]
 
 Starts going over every name that leads to a record of the stack, each once, and gives the first with its index.

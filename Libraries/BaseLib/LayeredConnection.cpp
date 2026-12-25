@@ -893,6 +893,22 @@ bool CLayeredConnection::HasIterationFailed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The only layer's.  Several don't give theirs: an index can be in more
+// than one, or removed by a layer above.
+//
+//////////////////////////////////////////////////////////////////////////
+OIndex CLayeredConnection::NextStoredIndex(SIndexTreeFileIterator* psIterator)
+{
+	if (NumLayers() != 1)
+	{
+		return CDataConnection::NextStoredIndex(psIterator);
+	}
+	return mpcWritable->NextStoredIndex(psIterator);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every name the connection resolves, once, with the OIndex it resolves
 // to.  szKey (at least MAX_KEY_SIZE + 1 chars) and poi may be NULL.
 //
