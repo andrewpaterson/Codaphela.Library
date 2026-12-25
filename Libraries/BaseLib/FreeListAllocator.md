@@ -22,8 +22,8 @@ The free list the elements come from.  Init or Read initialises it and Kill free
 ### [`CFreeListAllocator::Init`]
 
 Initialises the free list for elements of iElementSize bytes.  Init(iElementSize) aligns them to 4 bytes;
-iAlignment and iOffset are passed to [`CFreeList::Init`], which keeps the element size in 16 bits and the
-alignment in 8.
+iAlignment and iOffset are passed to [`CFreeList::Init`], which refuses an element size that doesn't fit 16 bits and an
+alignment over [`FREE_LIST_MAX_ALIGNMENT`]: Malloc then returns NULL.
 
 - `iElementSize`: the most bytes one Malloc can ask for.
 - `iAlignment`: the elements' alignment, in bytes.

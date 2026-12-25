@@ -137,7 +137,7 @@ How it works:
 - A list of slabs (the last Init's bSlabs) takes each node as a 64KB slab from [`gcSlabAllocator`]; any other
   takes its nodes from [`gcSystemAllocator`] and makes them bigger as the list grows.
 
-An element's size is kept in 16 bits and the alignment in 8.  Elements aren't cleared, when they are added or
+An element's size and stride are kept in 16 bits and the alignment in 8, and Init refuses more.  Elements aren't cleared, when they are added or
 when they are freed.  An Add that needs a node and can't have one returns NULL.  The list has no lock.
 
 ### [`CFreeList::mcList`]
@@ -195,12 +195,15 @@ address (GetSlabNode).  Init sets it.
 Initialises the list with no nodes for elements of uiElementSize bytes.  The shorter forms fill in the rest: an
 alignment of 4, an offset of 0, and no slabs.
 
-- `uiElementSize`: the element's size in bytes; only its low 16 bits are kept.
-- `uiAlignment`: the elements' alignment in bytes; only its low 8 bits are kept.
+An element size or alignment the list can't have logs an error and leaves a list that can be killed but holds nothing:
+Add returns NULL.  One with an element size of 0 and an offset of 0 does the same without an error.
+
+- `uiElementSize`: the element's size in bytes; the stride it gives ([`CFreeList::muiStride`]) must be under 64 KB.
+- `uiAlignment`: the elements' alignment in bytes, 1 to [`FREE_LIST_MAX_ALIGNMENT`].
 - `iOffset`: how far past a multiple of the alignment each element starts; a negative one counts back from the
   multiple.  A memory uses it to align the data that follows a header at the element's start.
-- `bSlabs`: true for each node to be a 64KB slab from [`gcSlabAllocator`].  An element must then fit a slab, which
-  isn't checked.
+- `bSlabs`: true for each node to be a 64KB slab from [`gcSlabAllocator`].  Add returns NULL if an element doesn't
+  fit a slab.
 
 ### [`CFreeList::Kill`]
 
@@ -216,7 +219,7 @@ whatever was there.
 Add(pvData) does the same and then copies an element's worth of bytes from pvData into it.
 
 - `ppsNode`: if it isn't NULL, it is given the node the element is in, to pass to Remove(psNode, pvData) later.
-- Returns: the element; NULL if a node was needed and couldn't be allocated.
+- Returns: the element; NULL if a node was needed and AllocateNew couldn't make one.
 
 ### [`CFreeList::Remove`]
 
@@ -369,7 +372,8 @@ Makes a node with every element unused and puts it at the list's tail and at the
 aren't full.  It reuses the node kept aside if there is one.  Otherwise it allocates one: as many elements as
 fit a slab for a list of slabs, and else 8 to 256 by how many nodes the list has.
 
-- Returns: the node; NULL if there is no memory for one.
+- Returns: the node; NULL if there is no memory for one, an element doesn't fit a slab, or Init refused the element
+  size or the alignment.
 
 ### [`CFreeList::Deallocate`]
 
@@ -423,8 +427,8 @@ RemoveExisiting(psNode, pvData) works the position out from the address and call
 
 ### [`CFreeList::CalculateStride`]
 
-Returns the distance from one element's start to the next: the element size and muiOffset, rounded up to the
-alignment ([`CalculateStride`]).
+Returns the distance from one element's start to the next: uiElementSize and muiOffset, rounded up to the alignment.  It
+is worked out in 32 bits at least, for Init to refuse one that muiStride can't hold.
 
 ### [`CFreeList::CalculateOffset`]
 
@@ -448,7 +452,7 @@ alignment is 1.
 ### [`CFreeList::CalculateSlabChunkSize`]
 
 Returns how many elements fit a node that is one slab, after the linked list's header, the [`SFNode`], the bits
-and the room for aligning.
+and the room for aligning: 0 if one is too large.
 
 ### [`CFreeList::GetElementInNode`]
 
