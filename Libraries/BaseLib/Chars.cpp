@@ -119,6 +119,7 @@ STRING* CCharsBase<STRING, TEXT>::InitLength(Count iLength)
 		{
 			mcText.SetValue(iLength, '\0');
 		}
+		KeepText();
 		return (STRING*)this;
 	}
 	else
@@ -144,6 +145,7 @@ STRING* CCharsBase<STRING, TEXT>::InitLength(CMallocator* pcMalloc, Count iLengt
 		{
 			mcText.SetValue(iLength, '\0');
 		}
+		KeepText();
 		return (STRING*)this;
 	}
 	else
@@ -183,6 +185,7 @@ STRING* CCharsBase<STRING, TEXT>::Init(CMallocator* pcMalloc)
 	{
 		mcText.Init(pcMalloc);
 		mcText.Add('\0');
+		KeepText();
 	}
 	return (STRING*)this;
 }
@@ -270,6 +273,7 @@ STRING* CCharsBase<STRING, TEXT>::Init(STRING szString)
 	{
 		mcText.Init();
 		mcText.Copy(&(szString.mcText));
+		KeepText();
 		EndCopy();
 	}
 	else
@@ -292,6 +296,7 @@ STRING* CCharsBase<STRING, TEXT>::Init(STRING* psz)
 	{
 		mcText.Init();
 		mcText.Copy(&(psz->mcText));
+		KeepText();
 		EndCopy();
 	}
 	else
@@ -311,7 +316,7 @@ STRING* CCharsBase<STRING, TEXT>::Init(STRING* psz)
 template<class STRING, class TEXT>
 void CCharsBase<STRING, TEXT>::EndCopy(void)
 {
-	if (!mcText.IsEmpty())
+	if (!IsFakeEmpty())
 	{
 		*mcText.Tail() = '\0';
 	}
@@ -329,6 +334,7 @@ STRING* CCharsBase<STRING, TEXT>::Init(char cPadCharacter, Count iNumber)
 	{
 		mcText.Init();
 		Append(cPadCharacter, iNumber);
+		KeepText();
 	}
 	else
 	{
@@ -767,11 +773,6 @@ STRING* CCharsBase<STRING, TEXT>::Append(char cPadCharacter)
 	char*	pcText;
 
 	UnfakeIfFakeEmpty();
-	if (mcText.IsEmpty())
-	{
-		//There was no memory for its zero.
-		return Append(cPadCharacter, 1);
-	}
 
 	//The new character goes where the zero was, and only once there is room for the zero after it.
 	iZero = mcText.AddNum(1);
@@ -1415,7 +1416,10 @@ char* CCharsBase<STRING, TEXT>::PrivateGrow(Count iNumberOfCharacters)
 	{
 		if (iNumberOfCharacters != 0)
 		{
-			mcText.AddNum(iNumberOfCharacters + 1);  //To include trailing zero.
+			if (mcText.AddNum(iNumberOfCharacters + 1) == TEXT::SizePolicy::NotFound)  //To include trailing zero.
+			{
+				return NULL;
+			}
 		}
 		else
 		{
@@ -2496,6 +2500,11 @@ void CCharsBase<STRING, TEXT>::Difference(CArrayInt* paiNewToOldIndices, CArrayI
 	paiNewToOldIndices->SetArrayValues(-1);
 
 	iOldLen = szOldString.Length();
+	if ((paiOldToNewIndices->NumElements() != iOldLen) || (paiNewToOldIndices->NumElements() != uiLen))
+	{
+		return;
+	}
+
 	for (j = 0; j < uiLen; j++)
 	{
 		cNew = GetChar(j);
@@ -3358,7 +3367,7 @@ bool CCharsBase<STRING, TEXT>::WriteString(CFileWriter* pcWriter)
 	{
 		//Borrowed: its array's mallocator couldn't allocate what is read, and it may have no zero.
 		szOwn.Init((STRING*)this);
-		bResult = szOwn.WriteString(pcWriter);
+		bResult = (szOwn.Length() == Length()) && szOwn.WriteString(pcWriter);
 		szOwn.Kill();
 		return bResult;
 	}
@@ -3492,6 +3501,7 @@ void CCharsBase<STRING, TEXT>::Unfake(void)
 {
 	mcText.Init();
 	mcText.Add('\0');
+	KeepText();
 }
 
 

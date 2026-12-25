@@ -576,7 +576,10 @@ CChars CIndexAccess::GetStringString(const char* pszKey, size uiMaxDataSize)
 	if (uiDataSize != 0)
 	{
 		sz.InitLength(uiDataSize);
-		Get((uint8*)pszKey, iKeySize, sz.Text(), NULL, uiMaxDataSize);
+		if (sz.Length() == uiDataSize)
+		{
+			Get((uint8*)pszKey, iKeySize, sz.Text(), NULL, uiMaxDataSize);
+		}
 		return sz;
 	}
 	else

@@ -600,6 +600,10 @@ ETristate CTypeParser::ParseString(CChars* pszDest)
 	}
 
 	pszDest->InitLength(iLen);
+	if (pszDest->Length() != iLen)
+	{
+		return TRIERROR;
+	}
 	mpcParser->GetString(pszDest->Text(), iLen + 1);
 	return TRITRUE;
 }
@@ -624,6 +628,10 @@ ETristate CTypeParser::ParseString(CCharsImmutable* pszDest)
 	}
 
 	pszDest->InitLength(iLen);
+	if (pszDest->Length() != iLen)
+	{
+		return TRIERROR;
+	}
 	mpcParser->GetString(pszDest->Text(), iLen + 1);
 	return TRITRUE;
 }

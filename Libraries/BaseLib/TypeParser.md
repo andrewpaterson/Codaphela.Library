@@ -228,7 +228,8 @@ length: the caller kills pszDest after a [`TRITRUE`], and it isn't initialised o
 first and goes back to read it ([`CTextParser::GetString`]).  One form fills a [`CChars`] and the other a
 [`CCharsImmutable`].
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it or an escape is wrong.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it, an escape is
+  wrong or there is no memory for it.
 
 ### [`CTypeParser::ParseNumber`]
 

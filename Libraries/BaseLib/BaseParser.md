@@ -106,8 +106,8 @@ later where a name was.  It measures the string first, initialises psString's st
 reads into it; the caller kills psString after a [`TRITRUE`], and it isn't initialised otherwise.
 
 - `bSkipWhitespace`: skip white space before the string.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it or it has an escape
-  that is wrong.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it, it has an escape
+  that is wrong or there is no memory for it.
 
 ### [`CBaseParser::AddStringAttribute`]
 

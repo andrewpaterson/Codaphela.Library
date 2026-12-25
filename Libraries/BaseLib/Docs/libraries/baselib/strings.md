@@ -87,7 +87,10 @@ each time.  [`CChars::Minimize`] gives back what the last chunk left unused.
 **A string with its own mallocator keeps one byte when it is empty.**  Pointing at the shared byte would lose the
 mallocator, so the string holds its zero in the mallocator's memory instead.
 
-When the array can't grow, an append adds nothing and the string is as it was.
+**A string has a text even when there is no memory.**  An append that can't grow the array adds nothing and the string
+is as it was.  An Init that can't allocate its text leaves an empty string sharing the zero byte.  So
+[`CChars::Text`] is never [`NULL`] after an Init, but the text can be short of what was put in it.  Code that must have
+all of it compares the length, as [`CFileUtil`] does before it removes the folder a path names.
 
 ### Zero at the end
 
