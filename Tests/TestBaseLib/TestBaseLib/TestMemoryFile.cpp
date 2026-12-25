@@ -399,6 +399,44 @@ void TestMemoryFileClosed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file made over a block is empty once it is deleted, and can then be written.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryFileDelete(void)
+{
+	CMemoryFile	cFile;
+	char		ac[] = "ABCDEFGH";
+	int			i;
+
+	for (i = 0; i < 2; i++)
+	{
+		cFile.Init(ac, 8);
+		if (i == 1)
+		{
+			AssertTrue(cFile.Open(EFM_Read));
+			AssertFalse(cFile.Delete());
+			AssertTrue(cFile.Close());
+		}
+		AssertTrue(cFile.Delete());
+		AssertLong(0, cFile.Size());
+		AssertTrue(cFile.Open(EFM_Read));
+		AssertLong(0, cFile.Size());
+		AssertTrue(cFile.Close());
+
+		AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+		AssertLong(0, cFile.Size());
+		AssertLSize(9, cFile.Write("123456789", 1, 9));
+		AssertTrue(cFile.Close());
+		AssertLSize(9, cFile.GetBufferSize());
+		AssertMemory("123456789", cFile.GetBufferPointer(), 9);
+		AssertString("ABCDEFGH", ac);
+		cFile.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryFile(void)
@@ -413,6 +451,7 @@ void TestMemoryFile(void)
 	TestMemoryFileNoBytes();
 	TestMemoryFileCompareNames();
 	TestMemoryFileClosed();
+	TestMemoryFileDelete();
 
 	TestStatistics();
 }

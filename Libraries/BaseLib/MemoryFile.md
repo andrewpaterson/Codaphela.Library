@@ -25,10 +25,6 @@ How it differs from a file on disk:
   file, but Size, Tell, Seek and Truncate work on one.
 - Reading or writing an element of 0 bytes returns 1, where a [`CDiskFile`] returns 0.
 
-A fault: a file over a block that was opened to read can't then be opened to write.  The array still points at the
-block and can't grow, so the copy fails silently: writes go into the caller's block, and one that reaches past the
-block's end returns 0.  If the file was deleted in between (Delete), it stays empty and every Write returns 0.
-
 ### [`CMemoryFile::miFlags`]
 
 The mode Open left: a bit for reading, a bit for writing, and a bit that says the position is at the end.  Init and
@@ -48,17 +44,17 @@ on it.
 ### [`CMemoryFile::mpvInitialMem`]
 
 The block Init was given, or NULL.  An Open that reads points the array at it; an Open that writes copies it into the
-array and sets this to NULL.
+array and sets this to NULL, and so does Delete.
 
 ### [`CMemoryFile::miInitialLength`]
 
 How many bytes the block at mpvInitialMem holds.  Init sets it, and an Open that writes sets it to 0 once the block
-is copied or dropped.
+is copied or dropped, as Delete does.
 
 ### [`CMemoryFile::mbFakeArray`]
 
 Whether the array points at the block the file was given rather than at memory of its own.  An Open that reads a
-block sets it, an Open that writes clears it, and Kill doesn't kill the array while it is set.
+block sets it, an Open that writes and Delete clear it, and Kill doesn't kill the array while it is set.
 
 ### [`CMemoryFile::mcArray`]
 
@@ -157,7 +153,8 @@ Does nothing: the bytes are already where they are kept.
 
 ### [`CMemoryFile::Delete`]
 
-Empties the file: it frees the array's memory and starts it again with no bytes.  The file must be closed.
+Empties the file: it frees the array's memory and starts it again with no bytes, and forgets the block Init was given,
+which it doesn't free.  The file must be closed.
 
 - Returns: false if the file is open.
 
