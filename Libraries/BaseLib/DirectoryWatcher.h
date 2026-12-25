@@ -18,7 +18,7 @@ THREAD_NAME(DirectoryWatcher);	//The thread waiting for a CDirectoryWatcher's fo
 struct SFileStamp
 {
 	int64	iSize;			//FILE_STAMP_MISSING if there is no file.
-	int64	iWritten;		//Nanoseconds from the platform's own epoch; only compared, never shown.
+	int64	iWritten;		//The platform's own count from its own epoch; only compared, never shown.
 
 	void	Init(void);
 	bool	Equals(SFileStamp* psOther);
