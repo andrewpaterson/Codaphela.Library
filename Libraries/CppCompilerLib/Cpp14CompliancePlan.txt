@@ -2303,10 +2303,10 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPCheck::CheckInstanceData defines them as a build does (CCPPInstantiator::DefineInstanceStatics), for the
       members an evaluated expression names (CCPPCheck::Evaluated), and a variable template's instances with them, which
       had the same fault.  Eight cases in Clause14c.txt.  The checker over the 65 suites' units
-      (TEST_PROJECT65_CHECK=1) finds no false error, and the suites pass on both processors (2026-12-25), but for TestTree
-      on the W65C816: its tests have grown since it last ran there (2026-12-22), and it is stopped at the suite's limit of
-      6,000 million instructions; with the limit raised (TEST_PROJECT65_STEPS) it passes.  HCP65's 22
-      programs come out byte for byte as they did before B120, but for the times in their .debug files.
+      (TEST_PROJECT65_CHECK=1) finds no false error, and the suites pass on both processors (2026-12-25).  TestTree's
+      tests had grown to 6,400 to 6,600 million instructions on the W65C816, over the suites' limit of 6,000 million, which
+      is now 8,000 million (TEST_PROJECT65_MAX_STEPS).  HCP65's 22 programs come out byte for byte as they did before B120,
+      but for the times in their .debug files.
   123. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
       refused.  A static data member defined outside its class with its initialiser in round brackets was read as a
       function: struct K { K(int); }; struct X { static K k; static int i; }; K X::k(4); and int X::i(4); were refused,
