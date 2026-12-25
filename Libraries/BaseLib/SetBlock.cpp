@@ -185,13 +185,7 @@ void* CSetBlock::Put(const void* pvData, size iDataSize)
 		return NULL;
 	}
 
-	//This is really not optimal as it will have to find the node twice and may reallocate a new node with the same size as the old one.
-	if (mbOverwrite)
-	{
-		//It's safe to call remove if the key does not exist.
-		Remove(pvData, iDataSize);
-	}
-	else
+	if (!mbOverwrite)
 	{
 		pvExistingData = Get(pvData, iDataSize);
 		if (pvExistingData)
@@ -209,6 +203,14 @@ void* CSetBlock::Put(const void* pvData, size iDataSize)
 
 	pvDestData = RemapSinglePointer(psNode, sizeof(SSNode));
 	memcpy(pvDestData, pvData, iDataSize);
+
+	//This is really not optimal as it will have to find the node twice and may reallocate a new node with the same size as the old one.
+	//noinspection DuplicatedCode: CMapBlock has nodes of another type.
+	if (mbOverwrite)
+	{
+		//Last, as pvData may point into the node it frees.  It's safe to call remove if the key does not exist.
+		Remove(pvData, iDataSize);
+	}
 
 	bResult = mapArray.Add(&psNode);
 	if (bResult)

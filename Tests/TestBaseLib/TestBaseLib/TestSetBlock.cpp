@@ -547,6 +547,25 @@ void TestSetBlockWriteSizesPastEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An element's own bytes in the set may be put again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSetBlockPutOwnData(void)
+{
+	CSetBlock	cSet;
+	char*		szData;
+
+	cSet.Init();
+	szData = (char*)cSet.Put("A text of some length", 22);
+	szData = (char*)cSet.Put(szData, 22);
+	AssertString("A text of some length", szData);
+	AssertSize(1, cSet.NumElements());
+	cSet.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSetBlock(void)
@@ -563,6 +582,7 @@ void TestSetBlock(void)
 	TestSetBlockRemoveHalf();
 	TestSetBlockReadNoCompare();
 	TestSetBlockWriteSizesPastEnd();
+	TestSetBlockPutOwnData();
 
 	MemoryKill();
 	TestStatistics();
