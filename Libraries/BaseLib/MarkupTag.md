@@ -172,7 +172,7 @@ tag.  It is called on the tag the walk started on.
 
 Returns the first child tag after the index in psIter, with the name szTagName or (in the form without a name) any,
 and sets psIter to it.  A reference to an included document is tested by its root tag's name and returned as that root
-tag.  GetTag and GetNextTag are written with it; a caller uses those.
+tag; one to a document with no root tag is passed over.  GetTag and GetNextTag are written with it; a caller uses those.
 
 - Returns: the tag, or NULL, with psIter unchanged, if there is none.
 

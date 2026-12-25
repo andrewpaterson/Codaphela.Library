@@ -822,6 +822,48 @@ void TestXMLParserPrintKeepsPlaces(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A walk of a tag's children goes on past a reference to a document with no root tag.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserReferenceToNoRoot(void)
+{
+	CXMLParser		cXMLParser;
+	CMarkup			cMarkup;
+	CMarkupSubDoc*	pcSubDoc;
+	CMarkupDoc*		pcDoc;
+	CMarkupTag*		pcRoot;
+	CMarkupTag*		pcTag;
+	STagIterator	sIter;
+
+	cMarkup.Init();
+	cXMLParser.Init("<Root><First/>&none;<Last/></Root>", "InMemory", &cMarkup, &gcLogger);
+	AssertTritrue(cXMLParser.Parse());
+	cXMLParser.Kill();
+
+	pcDoc = cMarkup.AllocateDoc();
+	pcDoc->Init(&cMarkup);
+	pcSubDoc = cMarkup.AllocateSubDoc();
+	pcSubDoc->Init("none", pcDoc);
+	cMarkup.mpcDoc->AddSubstitute(pcSubDoc);
+	AssertTrue(cMarkup.mpcDoc->FixReferences());
+
+	pcRoot = cMarkup.GetRootTag();
+	pcTag = pcRoot->GetTag(&sIter);
+	AssertString("First", pcTag->GetName());
+	pcTag = pcRoot->GetNextTag(&sIter);
+	AssertNotNull(pcTag);
+	if (pcTag)
+	{
+		AssertString("Last", pcTag->GetName());
+		AssertNull(pcRoot->GetNextTag(&sIter));
+	}
+	AssertNotNull(pcRoot->GetTag("Last"));
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -836,6 +878,7 @@ void TestXMLParser(void)
 	TestXMLParserNamedReferences();
 	TestXMLParserNextTagOfNone();
 	TestXMLParserFixReferencesTwice();
+	TestXMLParserReferenceToNoRoot();
 	TestXMLParserErrors();
 	TestXMLParserEntities();
 	TestXMLParserLogisimFile();

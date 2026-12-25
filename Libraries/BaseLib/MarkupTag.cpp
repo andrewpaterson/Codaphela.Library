@@ -430,9 +430,12 @@ CMarkupTag* CMarkupTag::GetTagFromIndex(STagIterator* psIter)
 		{
 			pcRefDoc = (CMarkupRefDoc*)pcBase;
 			pcTag = pcRefDoc->GetRootTag();
-			psIter->iIndex = i;
-			psIter->mpcCurrent = pcTag;
-			return pcTag;
+			if (pcTag)
+			{
+				psIter->iIndex = i;
+				psIter->mpcCurrent = pcTag;
+				return pcTag;
+			}
 		}
 	}
 	return NULL;
