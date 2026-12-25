@@ -64,7 +64,7 @@ is freed with its Free.
 - `uiAdditionalSize`: bytes to allocate after the object, which aren't set to anything; StandardLib's [`CUnknowns`]
   asks for them.
 - `pacDebugName`: passed to the mallocator with the allocation.
-- Returns: the object, or NULL, with an error logged, if the name hasn't been added.
+- Returns: the object; NULL, with an error logged, if the name hasn't been added, or NULL if there is no memory for it.
 
 ### [`CConstructors::NumConstructors`]
 

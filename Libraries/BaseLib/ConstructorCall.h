@@ -46,9 +46,11 @@ Class* NewMalloc(void)
 	Class*	pv;
 
 	pv = (Class*)malloc(sizeof(Class));
-	memset(pv, 0, sizeof(Class));
-	new(pv) Class;
-
+	if (pv)
+	{
+		memset(pv, 0, sizeof(Class));
+		new(pv) Class;
+	}
 	return pv;
 }
 
