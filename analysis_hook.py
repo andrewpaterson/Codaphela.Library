@@ -28,9 +28,10 @@ A run says which of the changed files it didn't analyse (in no solution it read,
 findings on those means nothing, and `status` and the next commit say how many.
 
 Findings go to <repository>/.git/analysis/<commit>.txt (<commit>.part while running, <commit>.waiting before), the
-last KEEP of them kept.  Read them and answer them before the next commit: change the code, or keep a finding out
-with //noinspection <Check>: <reason> on the line above it.  ANALYSIS_HOOK=0 in the environment skips the run (a
-series of mechanical commits, a rebase); a commit made during a rebase or merge is skipped anyway.
+last KEEP of them kept.  A run that stops on an error says so there ("Run failed"), as nothing else would.  Read them
+and answer them before the next commit: change the code, or keep a finding out with //noinspection <Check>: <reason> on
+the line above it.  ANALYSIS_HOOK=0 in the environment skips the run (a series of mechanical commits, a rebase); a
+commit made during a rebase or merge is skipped anyway.
 """
 
 import argparse
@@ -40,6 +41,7 @@ import shutil
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -385,17 +387,22 @@ def run(arguments):
         for hash in waiting[:-1]:
             (folder / (hash + '.txt')).write_text('Taken with the run of %s: %s\n' % (last, folder / (last + '.txt')))
         commits = 'Commits: %s\n' % ', '.join('%s %s' % (hash[:9], git(repository, 'show', '-s', '--format=%s', hash)) for hash in waiting)
-        usual = list(SOLUTIONS[repository.name])
-        changed = changed_files(repository, first, last)
-        solutions, missing = choose_solutions(usual, changed)
-        options = HOST_OPTIONS + ['-repository', str(repository), '-changed', '%s~1..%s' % (first, last)]
-        if not solutions:
-            part.write_text('%s\nNot run: no solution has the files changed.\n%s\n' % (commits, '\n'.join(coverage_lines(changed, missing, []))))
-        elif solutions == usual:
-            analyse(part, commits, options, solutions, changed, missing)
-        else:
-            with Counts(solutions[0]):
+        try:
+            usual = list(SOLUTIONS[repository.name])
+            changed = changed_files(repository, first, last)
+            solutions, missing = choose_solutions(usual, changed)
+            options = HOST_OPTIONS + ['-repository', str(repository), '-changed', '%s~1..%s' % (first, last)]
+            if not solutions:
+                part.write_text('%s\nNot run: no solution has the files changed.\n%s\n' % (commits, '\n'.join(coverage_lines(changed, missing, []))))
+            elif solutions == usual:
                 analyse(part, commits, options, solutions, changed, missing)
+            else:
+                with Counts(solutions[0]):
+                    analyse(part, commits, options, solutions, changed, missing)
+        except Exception as error:
+            # Its own output goes nowhere (commit), so what stopped it is kept with the findings.
+            with open(part, 'a') as output:
+                output.write('%s\nRun failed: %s: %s\n\n%s' % (commits, type(error).__name__, error, traceback.format_exc()))
         part.replace(folder / (last + '.txt'))
     for path in finished(folder)[KEEP:]:
         path.unlink()
@@ -404,7 +411,11 @@ def run(arguments):
 def analyse(part, heading, options, solutions, changed, missing):
     """hcp65index's run over the solutions, into the file part; its exit code.  Called with the lock held."""
     program = WORK / hcp65index().name
-    shutil.copy2(hcp65index(), program)  # A copy, so that hcp65index can be built while it runs.
+    # A copy, so that hcp65index can be built while it runs.  Renamed into place, not written over the last one, which
+    # Linux refuses while anything runs that ("Text file busy").
+    new = program.with_name(program.name + '.new')
+    shutil.copy2(hcp65index(), new)
+    new.replace(program)
     command = [str(program), '-analyse', '-root', str(ROOT)] + options + [str(ROOT / solution) for solution in solutions]
     start = time.time()
     with open(part, 'w') as output:
