@@ -75,8 +75,9 @@ Steps
      from a backup.
   6. (built) Graphs made at random, against reachability worked out in memory.
   7. (built) Measured in TestObjectsSpeed, Release x64.  Marking took 6 us a live object and deleting 33 us a garbage
-     object with syncing, 11 without; the marks of 303,002 objects took 78 KB.  10,000 deletions to a commit is enough:
-     1,000 took twice as long, and 30,000 no less.
+     object with syncing, 11 without; the marks of 303,002 objects took 78 KB.  10,000 deletions to a commit was enough:
+     1,000 took twice as long, and 30,000 no less.  50,000 since 2026-12-25, when CLogFile stopped looking through all
+     the writes that wait: on a busy machine, with syncing, 37 us each, not 68, and 100,000 no less.
   8. (built) The W65C816 and the 65C64, with TestStandardLib65, and the HCP65's kernal, with TestStandardLibHCP65.  The
      refused, stopped and restored runs are tested natively only: each makes a store a hundred times and more.
   9. (built) Docs: a section on the Codabase page, objects.md, these status lines.
@@ -90,5 +91,5 @@ Not in this plan
   - Collecting while a program uses the store.
   - A reader that finds pointers without making the object.  Marking is the small part of a run (step 7), so it isn't
     worth asking about.
-  - A commit's time growing with the square of its writes (CLogFile::FindTouchingWriteCommands looks through all that
-    wait): 50,000 deletions in one commit took 49 us each, not 11.  It is BaseLib's, and any large commit pays it.
+  - (built apart, 2026-12-25) A commit's time growing with the square of its writes, which was BaseLib's: CLogFile finds
+    the writes that wait by position now.

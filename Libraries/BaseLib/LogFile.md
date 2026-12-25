@@ -1,6 +1,7 @@
 ## [`SLogFileWrite`]
 
-A logged write as [`CLogFile::mcWrites`] has it: where it starts, which it is looked up by, and the command.
+Where a logged write starts, which it is looked up by.  [`CLogFile::mcWrites`] has one for each write command, with a
+pointer to the command.
 
 ### [`SLogFileWrite::iPosition`]
 

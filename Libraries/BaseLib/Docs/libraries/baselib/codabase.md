@@ -177,6 +177,8 @@ never saved: StandardLib's objects use it when they have no database.
 A [`CLogFile`]'s log is a list of commands, each a small object: open, write (a position and a size, with the
 bytes after it), close, delete, and truncate (with the file's new length).  They are [`CLogFileCommand`] and the five
 classes under it.  Ending the bracket runs them in order against the real file, and then again against its backup.
+The writes are kept in a tree by position as well ([`CLogFile::mcWrites`]), so finding the ones a read or a write
+touches takes little longer in a bracket of 100,000 changes than in one of 100.
 
 ### Starting, opening and closing
 
@@ -535,10 +537,9 @@ would look like garbage.
 
 **What it takes.**  Marking took about 6 microseconds a live object, and deleting 33 a garbage object with each commit
 synced to the disk, 11 without ([`TestStandardLib/TestObjectsSpeed.cpp`], Release x64, stores of 100,000 and 300,000
-small objects that were half garbage and in the machine's file cache).  A synced commit took about 40 milliseconds
-besides its deletions, so 1,000 to a commit took twice as long as 10,000, and more than 10,000 gained nothing.  Much
-bigger commits are slower: 50,000 in one took 49 microseconds each without syncing, because each write is looked for
-among all that wait ([`CLogFile::FindTouchingWriteCommands`]).
+small objects that were half garbage and in the machine's file cache), at 10,000 to a commit.  Bigger commits sync less
+often: on a machine busy with other work, 50,000 to a commit took 37 microseconds each where 10,000 took 68, and
+100,000 were no faster.  So a commit deletes 50,000 ([`GARBAGE_BATCH_SIZE`], or [`CGarbageCollector::SetBatchSize`]).
 
 The tests stop a run at every step of every commit, use the store, and run it again; and compare what is found in
 graphs made at random with what their pointers reach ([`TestStandardLib/TestGarbageCollector.cpp`]).
@@ -837,6 +838,7 @@ because [`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and TestBas
 
 | Suite | Covers |
 |---|---|
+| [`TestLogFile.cpp`] | The log of a file's writes against a plain copy in memory, at random; the memory for a write running out |
 | [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End, files read by one thread as another writes them |
 | [`TestIndexedFiles.cpp`] | Emptied slots used again, files deleted and replaced, a damaged list of emptied slots, a bracket that does all of it stopped at every step |
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences; records that change size over 300 commits, whose files level off; such a commit stopped at every step |
