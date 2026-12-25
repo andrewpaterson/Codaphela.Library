@@ -1,12 +1,15 @@
 # Threads, Timers and Sockets
 
 This page is about what BaseLib gets from the system it runs on and gives the rest of the code in one form: threads,
-jobs, locks, atomic reads and writes, the clock, sockets and shared libraries.  Each has a file for every target
-(`Mutex_Linux.cpp`, `Mutex_Windows.cpp`, `Mutex_W65C816.cpp`, `Mutex_65C64.cpp`), and one header.
+jobs, locks, atomic reads and writes, the clock, sockets and shared libraries.
 
-How StandardLib's objects are used from threads is its own page, [Objects and
-Threads](../standardlib/threads.md).  ThreadLib builds on what is here: a pool of threads, and processes that talk to
-each other.
+Code that differs by target is in a file for each target behind one header: [`Mutex.h`] has `Mutex_Linux.cpp`,
+`Mutex_Windows.cpp`, `Mutex_W65C816.cpp` and `Mutex_65C64.cpp`.  Where the W65C816 needs nothing of its own, as for the
+clock, the `_65C64` file is for both processors.
+
+How StandardLib's objects are used from threads is its own page,
+[Objects and Threads](../standardlib/threads.md).  ThreadLib builds on what is here: a pool of threads, and processes
+that talk to each other.
 
 ## What each target has
 
@@ -23,8 +26,8 @@ each other.
 files.
 
 A lock or a thread keeps the system's own object in a few bytes of its own ([`MUTEX_HANDLE_SIZE`],
-[`NATIVE_THREAD_HANDLE_SIZE`]), sized for the largest target and checked when each is compiled.  So no header of
-BaseLib includes the system's.
+[`NATIVE_THREAD_HANDLE_SIZE`]), sized for the largest target and checked when each is compiled.  So the headers of the
+threads, the locks and the sockets include none of the system's.
 
 ## Threads
 
@@ -39,14 +42,16 @@ The stack size [`CNativeThread::Start`] can take is the HCP65's only: the hosts'
 
 Beside it are four functions:
 
-- [`ThreadYield`] gives up the rest of the thread's time slice, and [`ThreadSleep`] sleeps for milliseconds.
+- [`ThreadYield`] gives up the rest of the thread's time slice, and [`ThreadSleep`] sleeps for milliseconds.  On the
+  65C64, and the HCP65 without threads, both do nothing.
 - [`NumHardwareThreads`] says how many threads can run at once, which is how many a pool starts.
-- [`CurrentThreadId`] is a number for the running thread, never 0.  It asks the system once a thread and keeps the
-  answer, because the recursive lock asks every time it is taken.  On Linux a forked process forgets it.
+- [`CurrentThreadId`] is a number for the running thread, never 0.  On Linux and the HCP65's kernal it asks the system
+  once a thread and keeps the answer, because the recursive lock asks every time it is taken.  On Linux a forked
+  process forgets it.
 
 ## Jobs
 
-Most code that wants work done at once doesn't want threads of its own.  It takes a [`CJobs`] and gives it jobs: a
+Most code that wants work done in parallel doesn't want threads of its own.  It takes a [`CJobs`] and gives it jobs: a
 function and a pointer each.
 
 - [`CJobs::Run`] gives it one.  Jobs may run at the same time as each other and as the caller, and they start in
@@ -54,9 +59,9 @@ function and a pointer each.
 - [`CJobs::Wait`] returns when every job given so far has finished.
 - [`CJobs::NumThreads`] says how many can run at once, for a caller deciding how finely to split its work.
 
-[`CSerialJobs`] runs each job at once on the caller's thread: it is what a program for the HCP65 uses, and what a
-test uses to take threads out of a question.  ThreadLib's [`CWorkerThreadJobs`] runs them on a pool.  Code written
-to a [`CJobs`] is the same on both.
+[`CSerialJobs`] runs each job inside [`CJobs::Run`], on the caller's thread, so the job has finished when Run returns.
+It is for a program with one thread, and for a test that leaves threads out.  ThreadLib's [`CWorkerThreadJobs`] runs
+jobs on a pool.  Code written to a [`CJobs`] is the same on both.
 
 [`CJobs::Wait`] waits for every job given, whoever gave it.  Threads that share one pool have a [`CJobsGroup`] each, a
 [`CJobs`] over the pool's that waits for its own.
@@ -80,9 +85,15 @@ and after that gives up its time slice on every look: by then the holder has bee
 word until it sees it free, so it doesn't take the cache line from the holder.  On the HCP65's kernal there is no
 spinning at all: with one processor the holder can't let go while the waiter runs.
 
-**The shared mutex.**  A thread waiting to hold a [`CSharedMutex`] alone makes later readers wait behind it, on
-every target, so a writer is never starved.  The cost is that one long shared hold with a writer waiting holds up
-every reader that comes after.  A shared hold can't be made into an exclusive one.
+**The shared mutex.**  A thread waiting to hold a [`CSharedMutex`] alone makes later readers wait behind it, so that
+they can't keep it waiting for ever.
+
+- On the HCP65's kernal BaseLib's own counts do it.
+- On Linux it is asked of glibc, whose default lets later readers in.
+- On Windows it is left to the system's SRW lock.
+
+The cost is that one long shared hold with a writer waiting holds up every reader that comes after.  A shared hold
+can't be made into an exclusive one.
 
 **The recursive lock.**  [`CRecursiveLock`] keeps the id of the thread that holds it and a depth.  A thread that
 finds its own id there adds one to the depth and goes on.  No other thread can find its own id there, so that test
@@ -112,7 +123,7 @@ lost.  Data a handler shares uses Libc65's own atomics, which hold the interrupt
 
 With threads, a W65C816 program's threads are the kernal's
 ([the kernal's threads](../../hcp65/design/kernal.md#threads)), all on one processor.
-[`KernalThreads_W65C816.h`] declares the few kernal calls BaseLib uses and builds the locks from one of them: sleep
+[`KernalThreads_W65C816.h`] declares the few kernal calls BaseLib uses and builds the locks from two of them: sleep
 on a word while it holds a value, and wake the sleepers on a word.
 
 - **A mutex** is a word: 0 free, 1 held, 2 held with someone waiting (`#!text KernalWordLock`).  Taking a free one is
@@ -124,17 +135,24 @@ on a word while it holds a value, and wake the sleepers on a word.
 - **A shared mutex** is counts of readers and waiting writers under a lock word of their own, and a word the
   waiters sleep on.
 
-A thread's stack is in the program's bank 0, with its copy of every thread's own data.  BaseLib asks for 3 KB (`#!text
-KERNAL_THREADS_STACK_SIZE`) where the kernal's own default is 16 KB, which would leave room for three threads. The
-kernal's clock ticks 256 times a second, so [`ThreadSleep`] of any time above zero is at least one tick.
+A thread's stack is in the program's bank 0, and so is its copy of the program's `thread_local` variables.  BaseLib
+asks for a stack of 3 KB (`#!text KERNAL_THREADS_STACK_SIZE`).  The kernal's own default is 16 KB, which would leave
+room for three threads.
+
+The kernal's clock ticks 256 times a second, so [`ThreadSleep`] of any time above zero is at least one tick.
 
 ## Marks for the analyser
 
-[`ThreadRole.h`] has marks that say which thread code runs on: [`THREAD_NAME`] declares a thread's name,
-[`THREAD_ROLE`] marks a thread object, [`THREAD_RUNS`] a function that hands a job on to a thread,
-[`THREAD_WAITS`] and [`THREAD_RESUMES`] one that waits for a thread and lets it go on, and [`THREAD_ON`] one that
-must run on a thread.  Each is a `#!text static_assert` that names the thread's declaration, so a misspelt name
-doesn't compile and nothing is added to the program.  The HCP65 IDE's Analyse command reads them.
+[`ThreadRole.h`] has marks that say which thread code runs on.  [`THREAD_NAME`] declares a thread's name, and the
+others use it:
+
+- [`THREAD_ROLE`] marks a thread object.
+- [`THREAD_RUNS`] marks a function that hands a job on to a thread.
+- [`THREAD_WAITS`] marks one that waits for a thread, and [`THREAD_RESUMES`] one that lets it go on.
+- [`THREAD_ON`] marks one that must run on a thread.
+
+Each of these is a `#!text static_assert` that names the thread's declaration, so a misspelt name doesn't compile and
+nothing is added to the program.  The HCP65 IDE's Analyse command reads them.
 
 ## Progress
 
@@ -144,15 +162,17 @@ A [`CWorkProgress`] is how work says how far it has got to whoever shows it.  Th
 
 Work made of parts gives each part a progress of its own, a share of the whole
 ([`CWorkProgress::Init(CWorkProgress*, uint16, uint16)`]).  So a function that takes one steps through its own work
-and needn't know what it is a part of.  A function given [`NULL`] tells no one, and so do its parts: the pointer is
-passed on unchecked.
+and needn't know what it is a part of.
+
+The whole given to that Init may be [`NULL`], and the part made from it then tells no one.  So a function passes the
+pointer it was given to its parts' Init without testing it, and calls Step on a part, not through the pointer.
 
 ## Time
 
 [`GetDebugTickCount`] is milliseconds and [`GetDebugMicroseconds`] microseconds from a clock that only goes
 forward: changing the system's time doesn't move it.  They measure how long something took and say nothing of the
-date.  On the HCP65 they are the kernal's ticks, 3.90625 ms each; a 65C64 program, and one run with no kernal, has
-no clock, and no time passes.
+date.  On the HCP65 they are the kernal's ticks, 3.90625 ms each.  A 65C64 program, and one run with no kernal, has no
+clock, and both return the same number every time.
 
 A [`CTimer`] is a stopwatch over them.  [`CTimer::Update`] works out the time since it was initialised and since
 the last update, in milliseconds and in seconds, and the updates a second.  A frame loop calls it once a frame.
@@ -164,8 +184,8 @@ Dates are on [Types and Objects](types.md#dates-and-guids).
 
 [`CSocket`] is a TCP connection, and the two classes under it are the two ways of getting one:
 
-- A [`CConnectSocket`] connects to a server by name and port.  It tries each address the name has, of either
-  family, until one answers.  It gives up early if a socket can't be made for an address: see Not done.
+- A [`CConnectSocket`] connects to a server by name and port.  It tries each address the name has, IPv4 or IPv6, until
+  one answers.  It passes over an address it can't make a socket for, as an IPv6 one on a machine without IPv6.
 - A [`CListenSocket`] waits for connections on a port.  [`CListenSocket::Listen`] accepts one connection into the
   socket itself and stops listening.  [`CListenSocket::Accept`] accepts one into another [`CSocket`] and goes on
   listening, and fails if none comes in the time given.
@@ -183,7 +203,9 @@ A thread that mustn't wait calls [`CSocket::ReceiveNow`], which receives only wh
 [`CSocket::SendNow`], which sends only what the system has room for.  A receive that wouldn't block isn't enough for a
 whole message: only its first byte may have come.  A [`CListenSocket::Accept`] given no time doesn't wait either.
 
-A program started while a port is listened on doesn't inherit the listening socket or the connections it accepted.
+A program started while a port is listened on doesn't inherit the listening socket, nor a connection that
+[`CListenSocket::Accept`] accepted.  It can inherit one that [`CListenSocket::Listen`] accepted or a
+[`CConnectSocket`] made.
 
 A send on a connection the other end has closed returns an error on both hosts: on Linux the signal that would end
 the program is turned off for the call.  [`SocketsInit`] and [`SocketsKill`] start and end Windows' sockets, and do
@@ -200,12 +222,19 @@ it is opened, not when it is first called.  VulkanLib loads the Vulkan library t
 
 ## Tests
 
-TestBaseLib's TestMutex, TestSpinLock, TestRecursiveLock and TestSharedMutex start threads that fight over each lock.
-TestNativeThread starts a thread that is started already.  TestWorkProgress and TestSharedLibrary check theirs.
-ThreadLib's threads and pool are built on [`CNativeThread`] and the condition variable, so TestThreadLib runs both,
-and its TestProcessChannel the sockets between processes, as TestEmulatorDebugLib's TestDebugServer does.  TestBaseLib's
-TestSocket checks the calls that don't wait.  HCP65's TestBaseLibHCP65 is
-TestBaseLib built with threads for the kernal.  [`CTimer`] has no test.
+In TestBaseLib:
+
+- TestSpinLock, TestRecursiveLock and TestSharedMutex start threads that fight over each lock.  TestMutex locks and
+  unlocks on one thread.
+- TestNativeThread checks that a thread that is started can't be started again until it is joined.
+- TestSocket checks the calls that don't wait, and what a program started meanwhile inherits.
+- TestWorkProgress and TestSharedLibrary check theirs, and TestDate's TestTimer checks [`CTimer`] on the hosts.
+
+ThreadLib's threads and pool are built on [`CNativeThread`], [`CMutex`] and [`CConditionVariable`], so TestThreadLib
+runs all three between threads.  It also has the tests of [`CJobsGroup`], and its TestProcessChannel uses the sockets
+between processes, as TestEmulatorDebugLib's TestDebugServer does.
+
+HCP65's TestBaseLibHCP65 is TestBaseLib built with threads for the kernal.
 
 ## Not done
 
