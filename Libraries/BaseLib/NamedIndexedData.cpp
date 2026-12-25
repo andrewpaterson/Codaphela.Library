@@ -850,11 +850,7 @@ bool CNamedIndexedData::Flush(bool bClearCache)
 {
 	bool	bResult;
 
-	bResult = true;
-	if (!IsWriteThrough())
-	{
-		bResult = mcNames.Flush();
-	}
+	bResult = mcNames.Flush();
 	bResult &= mcData.Flush(bClearCache);
 	return bResult;
 }
@@ -937,16 +933,6 @@ int64 CNamedIndexedData::NumNamesCached(void)
 bool CNamedIndexedData::IsCaching(void) const
 {
 	return mcData.IsCaching();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::IsWriteThrough(void) const
-{
-	return mcData.IsWriteThrough();
 }
 
 

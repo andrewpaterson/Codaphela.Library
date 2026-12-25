@@ -64,7 +64,7 @@ void TestWriteTransactionCommit(void)
 	SafeKill(pcDatabase);
 
 	//The commit is durable.
-	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, DS_No);
 	AssertNotNull(pcDatabase);
 	AssertStoredString(pcDatabase, 1LL, szUno);
 	AssertStoredString(pcDatabase, 3LL, szThree);
@@ -119,7 +119,7 @@ void TestWriteTransactionAbort(void)
 	SafeKill(pcTransaction);
 	SafeKill(pcDatabase);
 
-	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, DS_No);
 	AssertStoredString(pcDatabase, 1LL, "One");
 	AssertTrue(pcDatabase->Contains(2LL));
 	SafeKill(pcDatabase);
@@ -306,7 +306,7 @@ void TestWriteTransactionDirectSession(void)
 	SafeKill(pcTransaction);
 	SafeKill(pcDatabase);
 
-	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, DS_No);
 	AssertStoredString(pcDatabase, 9LL, szDirect);
 	AssertFalse(pcDatabase->Contains(10LL));
 	SafeKill(pcDatabase);
@@ -372,7 +372,7 @@ void TestWriteTransactionCommitSoFar(void)
 
 	//Killed without Close, as in a crash: only the commit so far is kept.
 	SafeKill(pcDatabase);
-	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, DS_No);
 	AssertNotNull(pcDatabase);
 	AssertStoredString(pcDatabase, 9LL, szDirect);
 	AssertFalse(pcDatabase->Contains(10LL));
@@ -419,7 +419,7 @@ void TestWriteTransactionCommitFails(void)
 	SafeKill(pcDatabase);
 
 	//Starting again recovers the state before the failed commit.
-	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, DS_No);
 	AssertNotNull(pcDatabase);
 	AssertFalse(pcDatabase->IsFailed());
 	AssertStoredString(pcDatabase, 1LL, "One");
@@ -622,7 +622,6 @@ void TestWriteTransactionCodabaseKilled(void)
 	AssertFalse(pcWriter->Set(100LL, szData, 5));
 	AssertFalse(pcWriter->Commit());
 	AssertFalse(pcWriter->Restart());
-	AssertFalse(pcWriter->IsWriteThrough());
 	AssertFalse(pcCommitted->Commit());
 	AssertFalse(pcReader->Get(100LL, szResult));
 	AssertFalse(pcReader->Get(100LL, &uiSize, szResult, 256));

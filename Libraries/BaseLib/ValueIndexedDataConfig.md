@@ -17,10 +17,6 @@ The size in bytes of the cache of records in memory, 0 for none.  Init sets it; 
 
 The size in bytes the descriptor tree may use in memory.  Init sets it; GetIndexCacheSize returns it.
 
-### [`CValueIndexedDataConfig::meWriteThrough`]
-
-Whether changes are written to the files at once.  Init sets it; GetWriteThrough returns it.
-
 ### [`CValueIndexedDataConfig::mpcIndexTreeEvictionUserCallback`]
 
 The callback told when the descriptor tree evicts a descriptor, or NULL.  Init sets it;
@@ -67,10 +63,6 @@ Returns the data cache's size Init was given.
 ### [`CValueIndexedDataConfig::GetIndexCacheSize`]
 
 Returns the descriptor tree's cache size Init was given.
-
-### [`CValueIndexedDataConfig::GetWriteThrough`]
-
-Returns the write-through mode Init was given.
 
 ### [`CValueIndexedDataConfig::GetIndexTreeEvictionUserCallback`]
 

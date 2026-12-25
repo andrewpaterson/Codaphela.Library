@@ -104,7 +104,7 @@ void TestTransientChildrenNotWritten(void)
 	cFileUtil.RemoveDir(TRANSIENT_CHILDREN_DIRECTORY);
 	AssertTrue(cFileUtil.TouchDir(TRANSIENT_CHILDREN_DIRECTORY));
 	pcSequence = CSequenceFactory::Create(TRANSIENT_CHILDREN_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(TRANSIENT_CHILDREN_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(TRANSIENT_CHILDREN_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 
 	ObjectsInit(pcDatabase, pcSequence);

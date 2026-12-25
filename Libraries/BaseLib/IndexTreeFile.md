@@ -72,11 +72,10 @@ only inside the controller's Begin and End and each has a backup beside it with 
 A node's record holds its data and the places of its children's records.  A node whose size changes moves to the
 file for its new size, so its parent's record must be written again too, and so on up while places change.
 
-**Order of use.**  Begin the controller, Init the tree, use it, Flush it if it isn't write-through, End the
+**Order of use.**  Begin the controller, Init the tree, use it, Flush it, End the
 controller, Kill the tree.  Init fails if the controller hasn't begun, and Kill refuses while it has.
 
-**Write-through** ([`EIndexWriteThrough`], given to Init).  With [`IWT_Yes`] each Put and Remove writes the
-changed nodes to the files at once.  With [`IWT_No`] they are only marked, and Flush, or the eviction of a marked
+**When changes are written.**  Put and Remove only mark the nodes they change, and Flush, or the eviction of a marked
 node, writes them.  The marks are four flags on a node ([`CIndexTreeNode::muiFlags`]):
 
 - Dirty node: the node has changes to write.
@@ -100,11 +99,6 @@ The files of the nodes' records, one for each record size, and their list.
 ### [`CIndexTreeFile::mpcDurableFileControl`]
 
 The controller the tree's files belong to.  It isn't owned; Kill sets it to NULL.
-
-### [`CIndexTreeFile::meWriteThrough`]
-
-Whether changes are written at once ([`IWT_Yes`]) or wait for Flush ([`IWT_No`]).  With [`IWT_Unknown`] the
-functions that write log an error and fail.
 
 ### [`CIndexTreeFile::mcRootIndex`]
 
@@ -137,14 +131,13 @@ Initialises the tree over szSubDirectory of the controller's directories: it mak
 the list of record files and then the root, or makes and writes an empty root if the directory has none (InitRoot).
 The eight forms differ in what they leave to defaults: the data callback ([`CIndexTreeFileDefaultDataCallback`], which
 copies the bytes), the mallocator (the system's), the most data ([`MAX_DATA_SIZE`]), the longest key
-([`MAX_KEY_SIZE`]) and the data orderer (none).  The form that takes only the two sizes makes a write-through tree
-whose keys aren't reversed.
+([`MAX_KEY_SIZE`]) and the data orderer (none).  The form that takes only the two sizes makes a tree whose keys
+aren't reversed.
 
 - `pcDurableFileControl`: the controller; it must have begun.
 - `szSubDirectory`: the tree's directory under the controller's, or NULL for the controller's own.
 - `pcWriterCallback`: the data callback.
 - `cMalloc`: the mallocator for the nodes.
-- `eWriteThrough`: [`IWT_Yes`] or [`IWT_No`].
 - `eKeyReverse`: [`IKR_Yes`] to walk keys last byte first.
 - `iMaxDataSize`: the most data a key may have.
 - `iMaxKeySize`: the longest key.
@@ -186,26 +179,23 @@ Sets a key's data, adding the key if it isn't there.
 2. It walks the key from the root, reading the nodes that are on disk and making those that are missing
    (AllocateKey).
 3. It copies the data into the key's node, which is reallocated if the size differs (SetNodeData).
-4. A write-through tree writes the node and each ancestor whose record changed (WriteBackPathWriteThrough).  Any
-   other marks the node dirty and its path to the root, and unmarks a removal waiting on the key (DirtySetPaths).
+4. It marks the node dirty and its path to the root, and unmarks a removal waiting on the key (DirtySetPaths).
 5. It tells the data orderer, of a new entry if the key had no data, and the diagnostic callback.
 
 - `pvObject`: the data; it is copied.
 - `iDataSize`: its size in bytes.
-- Returns: false if a size is 0 or over the tree's limit, a node on the key's path couldn't be read, the node couldn't
-  be reallocated or a write failed.
+- Returns: false if a size is 0 or over the tree's limit, a node on the key's path couldn't be read, or the node
+  couldn't be reallocated.
 
 ### [`CIndexTreeFile::Remove`]
 
-Removes a key.  It tells the data orderer and the diagnostic callback, then a write-through tree frees the node,
-with each ancestor left with neither data nor children, and writes the first node left (RemoveWriteThrough,
-WriteBackPathWriteThrough).  Any other tree only marks the node deleted (RemoveWaitForFlush): its data and memory
-stay until Flush or its eviction.
+Removes a key.  It tells the data orderer and the diagnostic callback, then only marks
+the node deleted (RemoveWaitForFlush): its data and memory stay until Flush or its eviction.
 
 A second Remove of a key whose removal isn't written returns false, but tells the data orderer and the diagnostic
 callback of a removal before it finds that out.
 
-- Returns: false if the key is empty, isn't in the tree or has no data, or a write failed.
+- Returns: false if the key is empty, isn't in the tree or has no data.
 
 ### [`CIndexTreeFile::HasKey`]
 
@@ -219,12 +209,12 @@ the data orderer.
 
 ### [`CIndexTreeFile::Flush`]
 
-Writes changes that are waiting.  A write-through tree has none: every form logs an error and returns false.
+Writes changes that are waiting.
 
 - `Flush()` writes the removals (FlushDeleted) and then the changed nodes (FlushDirty) of the whole tree.
 - `Flush(puiKey, iKeySize)` writes one key's node, if it is in memory.
-- `Flush(ppcCurrent)`, protected, writes one node.  A deleted node is freed as RemoveWriteThrough frees it, the
-  first node left is written with its path (WriteBackPathCaching), and `*ppcCurrent` is set to NULL.  A dirty node
+- `Flush(ppcCurrent)`, protected, writes one node.  A deleted node is freed (FreeRemovedNodes), the
+  first node left is written with its path (WriteBackPath), and `*ppcCurrent` is set to NULL.  A dirty node
   is written with its path.  A node that is neither is left alone.
 
 - Returns: false if a write failed, the key's node isn't in memory, or a node is both deleted and dirty.
@@ -281,7 +271,7 @@ Frees a key's node from memory, leaving it on disk.  The public form finds the n
 memory; the protected form takes the node.
 
 1. A node with a child in memory can't be evicted (CanEvict).
-2. If the tree isn't write-through the node's changes are written first (Flush).  A node whose removal was waiting
+2. The node's changes are written first (Flush).  A node whose removal was waiting
    is gone after that, and Evict returns true.
 3. The diagnostic callback is told, and the node is freed with the ancestors that held nothing else in memory
    (EvictNode).
@@ -295,8 +285,7 @@ Sets the diagnostic callback; NULL for none.
 
 ### [`CIndexTreeFile::IsFlushed`]
 
-Whether nothing waits to be written: true for a write-through tree, and otherwise true if no node in memory has a
-dirty or deleted flag.
+Whether nothing waits to be written: true if no node in memory has a dirty or deleted flag.
 
 ### [`CIndexTreeFile::ValidateIndexTree`]
 
@@ -320,10 +309,6 @@ at.  The public form reads the whole tree.
 Returns the number of keys with data.  It counts them by walking the whole tree, reading every node on disk into
 memory, where they stay.
 
-### [`CIndexTreeFile::IsWriteThrough`]
-
-Whether the tree writes each change at once.  It logs an error and returns false for [`IWT_Unknown`].
-
 ### [`CIndexTreeFile::HasDiagnosticCallback`]
 
 Whether a diagnostic callback is set.
@@ -342,10 +327,6 @@ Appends a heading with the tree's memory and then every node in memory to pszDes
 ### [`CIndexTreeFile::Dump`]
 
 Prints what Print makes, with flags and sizes.
-
-### [`CIndexTreeFile::SetWriteThrough`]
-
-Changes the write-through mode after Init.  Only a test calls it.
 
 ### [`CIndexTreeFile::ParentPut`]
 
@@ -613,7 +594,7 @@ the orderer's list ([`CIndexTreeNode::RemapDataLinks`]).  It does nothing if the
 A node marked deleted still has its data until it is flushed, but the orderer has let go of it, so the list isn't
 touched for one (HasData).
 
-### [`CIndexTreeFile::RemoveWriteThrough`]
+### [`CIndexTreeFile::FreeRemovedNodes`]
 
 Takes a node's data away and frees what that leaves empty: while the node has neither data nor children, its slot
 in its parent is emptied (shrinking the parent's range, unless the parent is the root), its record is deleted, it
@@ -624,7 +605,7 @@ is freed, and the same is asked of the parent.
 
 ### [`CIndexTreeFile::RemoveWaitForFlush`]
 
-Marks a node's key removed, for a tree that isn't write-through (RemoveSetPaths).
+Marks a node's key removed (RemoveSetPaths).
 
 - Returns: false if the node has no data or is already marked.
 
@@ -634,7 +615,7 @@ Frees a node from memory and then each ancestor that has no data and no other ch
 Each freed node's slot in its parent is turned back into its place on disk
 ([`CIndexTreeNodeFile::ConvertToFileNode`]), and a node with data is taken off the data orderer's list.
 
-In a tree that isn't write-through, a node with changes is written before it is freed (WriteBackPathCaching).  Evict has
+A node with changes is written before it is freed (WriteBackPath).  Evict has
 written the first one, but an ancestor can have changes of its own: FlushDeleted leaves the node above a removed key so.
 
 - Returns: false if a node couldn't be written or its slot couldn't be turned back.  That node stays in memory, as its
@@ -765,8 +746,8 @@ Sets an iterator's key to pcNode's key, growing the key's array if it must.
 ### [`CIndexTreeFile::FlushDeleted`]
 
 Writes the removals that are waiting.  It finds the deleted nodes (FindWithFlags), clears their deleted flags and
-paths, takes copies of their keys, and for each key frees the node as a write-through removal does
-(RemoveWriteThrough), marking the first node left dirty with its path.  It doesn't write those nodes: FlushDirty
+paths, takes copies of their keys, and for each key frees the node
+(FreeRemovedNodes), marking the first node left dirty with its path.  It doesn't write those nodes: FlushDirty
 does, and [`CIndexTreeEvicting::PotentiallyEvict`], which calls this alone, leaves them to a later flush or
 eviction.
 
@@ -781,20 +762,14 @@ Writes every node that has changes, found from the root by the dirty path flag (
 ### [`CIndexTreeFile::RecurseFlushDirty`]
 
 FlushDirty's step.  For a node on a dirty path it first does the same for its children in memory, then tells the
-diagnostic callback if the node has data, writes the node with its path (WriteBackPathCaching) and clears its dirty
+diagnostic callback if the node has data, writes the node with its path (WriteBackPath) and clears its dirty
 flags.
 
-### [`CIndexTreeFile::WriteBackPathWriteThrough`]
+### [`CIndexTreeFile::WriteBackPath`]
 
 Writes a dirty node and then each ancestor that is dirty, stopping at the first that isn't.  When a node's record
-moves, its parent is marked dirty, so the writing goes up as far as places change.
-
-- Returns: false at the first write that fails.  That node stays dirty.
-
-### [`CIndexTreeFile::WriteBackPathCaching`]
-
-The same for a tree that isn't write-through, also clearing the dirty path flag of each node written that has no
-other dirty child, and of the ancestors above the last one written (ClearDirtyPath).
+moves, its parent is marked dirty, so the writing goes up as far as places change.  It also clears the dirty path flag
+of each node written that has no other dirty child, and of the ancestors above the last one written (ClearDirtyPath).
 
 - Returns: false at the first write that fails.  That node keeps its flags, so the next Flush writes it.
 
@@ -802,13 +777,13 @@ other dirty child, and of the ancestors above the last one written (ClearDirtyPa
 
 Sets the dirty path flag on a dirty node and on each ancestor up to the first that already has it.
 
-- Returns: false, logging an error, for a write-through tree.
+- Returns: true.
 
 ### [`CIndexTreeFile::SetDeletedPath`]
 
 Sets the deleted path flag on a node and on each ancestor up to the first that already has it.
 
-- Returns: false, logging an error, for a write-through tree or a node already marked deleted.
+- Returns: false, logging an error, for a node already marked deleted.
 
 ### [`CIndexTreeFile::ClearDeletedPath`]
 

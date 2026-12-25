@@ -1268,7 +1268,6 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 	AssertWayIn(ppSecond->AssignObject(pcOther));
 	AssertWayIn(ppSecond->PointToNull());
 	ppSecond->AssignObject(pcOther);
-	AssertWayIn(ppThird->LogicalDirty());
 	AssertWayIn(uiCount = ppThird->NumStackFroms());
 	AssertSize(3, uiCount);
 	AssertWayIn(uiCount = ppThird->NumHeapFroms());
@@ -1565,7 +1564,6 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	AssertTrue(bResult);
 	AssertWayIn(bResult = gcObjects.ForceSave(&pStored));
 	AssertTrue(bResult);
-	AssertWayIn(gcObjects.LogicalDirty(&pStored));
 	aoi.Init();
 	AssertWayIn(bResult = gcObjects.GetStoredHeapFroms(&pStored, &aoi));
 	AssertTrue(bResult);
@@ -1723,7 +1721,7 @@ void TestObjectsThreadsEveryWayIn(void)
 
 	cFileUtil.RemoveDir(TEST_OBJECTS_THREADS_DIRECTORY);
 	pcSequence = CSequenceFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.DisableValidation();
@@ -1788,7 +1786,7 @@ void TestObjectsThreadsStoredObjects(void)
 
 	cFileUtil.RemoveDir(TEST_OBJECTS_THREADS_DIRECTORY);
 	pcSequence = CSequenceFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -2045,7 +2043,7 @@ void TestObjectsThreadsKeptStackFromOfHollow(void)
 
 	cFileUtil.RemoveDir(TEST_OBJECTS_THREADS_DIRECTORY);
 	pcSequence = CSequenceFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -2155,7 +2153,7 @@ void TestObjectsThreadsForwardingHollow(void)
 
 	cFileUtil.RemoveDir(TEST_OBJECTS_THREADS_DIRECTORY);
 	pcSequence = CSequenceFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -2271,7 +2269,7 @@ static void TestObjectsThreadsBeginStored(void)
 
 	cFileUtil.RemoveDir(TEST_OBJECTS_THREADS_DIRECTORY);
 	gpcTestObjectsSequence = CSequenceFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
-	gpcTestObjectsDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, IWT_No, DS_No);
+	gpcTestObjectsDatabase = CCodabaseFactory::Create(TEST_OBJECTS_THREADS_DIRECTORY, DS_No);
 	AssertTrue(gpcTestObjectsDatabase->Open());
 	ObjectsInit(gpcTestObjectsDatabase, gpcTestObjectsSequence);
 	gcObjects.AddConstructor<CTestThreadNode>();
@@ -2597,7 +2595,7 @@ static void TestObjectsThreadsWalkStoredTree(void* pvThread)
 //The home thread's while the others read: the tree's top changed and everything saved.
 static void TestObjectsThreadsFlushTop(void)
 {
-	gcObjects.Get<CTestThreadNode>("Top").LogicalDirty();
+	gcObjects.Get<CTestThreadNode>("Top")->SetDirty(true);
 	ObjectsFlush();
 	ObjectsCollect();
 }

@@ -2778,34 +2778,6 @@ size CObjects::NumFreeObjects(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CObjects::LogicalDirty(CBaseObject* pcObject)
-{
-	OBJECTS_WRITE();
-
-	//A transient object is never saved: write-through passes it by, as Flush would refuse it.
-	if (IsWriteThrough() && !pcObject->IsTransient())
-	{
-		pcObject->Flush();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether an object is saved as soon as it is done being changed (LogicalDirty, which every pointer pointed at it
-// calls).  It doesn't change once the objects are initialised.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjects::IsWriteThrough(void)
-{
-	return (mpcDataConnection != NULL) && mpcDataConnection->IsWriteThrough();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 Ptr<CRoot> CObjects::GetRoot(void)
 {
 	if (!mbInitialised)

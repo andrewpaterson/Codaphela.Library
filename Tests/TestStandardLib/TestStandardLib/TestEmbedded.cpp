@@ -313,7 +313,7 @@ void TestEmbeddedObjectContainerDehollowfication(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupEmbeddedObjectConstructors();
@@ -346,7 +346,7 @@ void TestEmbeddedObjectContainerDehollowfication(void)
 	AssertLayoutSize(sizeof(CEmbeddedComplex), OBJECT_SIZE + uiEmbeddedTestSize + sizeof(int32) * 2 + sizeof(CArray<>) + uiEmbeddedContainerSize + POINTER_SIZE);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupEmbeddedObjectConstructors();
@@ -406,7 +406,7 @@ void TestEmbeddedObjectPointTo(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupEmbeddedObjectConstructors();
@@ -432,7 +432,7 @@ void TestEmbeddedObjectPointTo(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupEmbeddedObjectConstructors();

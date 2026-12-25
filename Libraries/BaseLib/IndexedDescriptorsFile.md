@@ -35,7 +35,7 @@ callback.
 ### [`CIndexedDescriptorsFile::Init`]
 
 Initialises the tree in szSubDirectory of the durable file controller's directories, with uiIndexCacheSize bytes of
-memory, the eviction strategy and write-through mode given, keys walked from their last byte, and pcIndexedData as
+memory, the eviction strategy given, keys walked from their last byte, and pcIndexedData as
 the owner told of evictions.  The longer overload also takes the user's eviction callback (put in front of this
 object's through the wrapper) and the tree's data orderer; [`CIndexedData::Init`] calls it with its config's.  Nothing
 calls the shorter one.
@@ -78,8 +78,7 @@ say it isn't cached.  It doesn't load the node or mark it changed: the cache par
 
 ### [`CIndexedDescriptorsFile::Flush`]
 
-`Flush()` writes the tree's changed nodes to disk ([`CIndexTreeEvicting::Flush`]); a write-through tree has none, and
-[`CIndexTreeFile::Flush`] logs an error and fails for it, so [`CIndexedData::Flush`] calls it only with [`IWT_No`].
+`Flush()` writes the tree's changed nodes to disk ([`CIndexTreeEvicting::Flush`]).
 `Flush(oi)`, which would write one descriptor's node, does nothing and returns false.
 
 ### [`CIndexedDescriptorsFile::NumElements`]

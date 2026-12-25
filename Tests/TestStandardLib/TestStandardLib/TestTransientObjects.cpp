@@ -415,9 +415,9 @@ bool CTestTransientManaged::CallLoad(CBaseObject* pcObject, CObjectReader* pcRea
 //////////////////////////////////////////////////////////////////////////
 struct STestTransientObjects : public STestObjectStore
 {
-	void Init(EIndexWriteThrough eWriteThrough = IWT_No)
+	void Init(void)
 	{
-		STestObjectStore::Init(TRANSIENT_OBJECTS_DIRECTORY, eWriteThrough);
+		STestObjectStore::Init(TRANSIENT_OBJECTS_DIRECTORY);
 		gcObjects.AddConstructor<CTestTransientHolder>();
 		gcObjects.AddConstructor<CTestTransientCache>();
 		gcObjects.AddConstructor<CTestTransientUndeclared>();
@@ -621,13 +621,12 @@ void TestTransientObjectsSaveDirectly(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A write-through database saves each object as a change to it is done
-// (CObjects::LogicalDirty), but passes transient objects by: making them,
-// pointing at them and changing them logs nothing and saves nothing of
-// them, while the saved objects around them are written at once.
+// A flush passes transient objects by: making them, pointing at them,
+// changing them and flushing logs nothing and saves nothing of them, while
+// the saved objects around them are written.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestTransientObjectsWriteThrough(void)
+void TestTransientObjectsFlushPassesBy(void)
 {
 	CFileUtil						cFileUtil;
 	STestTransientObjects			sStore;
@@ -644,8 +643,7 @@ void TestTransientObjectsWriteThrough(void)
 
 	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
 
-	sStore.Init(IWT_Yes);
-	AssertTrue(gcObjects.IsWriteThrough());
+	sStore.Init();
 
 	StartCapturingLog(&cLog, &sLogConfig);
 	pRoot = ORoot();
@@ -661,10 +659,11 @@ void TestTransientObjectsWriteThrough(void)
 	pCache->mpTarget = NULL;
 	oiCache = pCache->GetIndex();
 	oiListed = pListed->GetIndex();
+	AssertTrue(ObjectsFlush());
 	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
 	AssertString("", szLog);
 
-	//Written through: the saved objects are in the database, the transient ones aren't.
+	//The saved objects are in the database, the transient ones aren't.
 	AssertTrue(sStore.pcDatabase->Contains("Holder"));
 	AssertTrue(sStore.pcDatabase->Contains("Target"));
 	AssertFalse(sStore.pcDatabase->Contains(oiCache));
@@ -679,7 +678,7 @@ void TestTransientObjectsWriteThrough(void)
 	sStore.Kill();
 
 	//Loaded again, the holder's transient objects are NULL.
-	sStore.Init(IWT_Yes);
+	sStore.Init();
 	pHolder = gcObjects.Get<CTestTransientHolder>("Holder");
 	AssertTrue(pHolder.IsNotNull());
 	AssertTrue(pHolder->mpCache.IsNull());
@@ -857,8 +856,8 @@ void TestTransientObjectsAllocators(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An object of a saveable class made transient isn't written at its Init
-// written through, nor by a flush; UnloadAll frees it and writes nothing;
+// An object of a saveable class made transient isn't written at its Init,
+// nor by a flush; UnloadAll frees it and writes nothing;
 // flushing it directly is the logged error.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -875,7 +874,7 @@ void TestTransientObjectsSaveableClass(void)
 
 	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
 
-	sStore.Init(IWT_Yes);
+	sStore.Init();
 	pRoot = ORoot();
 	pHolder = OTMallocHeldByRoot<CTestTransientHolder>();
 	oiHolder = pHolder->GetIndex();
@@ -1053,11 +1052,12 @@ void TestTransientObjectsFirstWrite(void)
 	AssertTrue(ObjectsFlush());
 	sStore.Kill();
 
-	//Written through, an object held by the root before its Init is written at once.
+	//An object held by the root before its Init can be written as soon as it is made.
 	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
-	sStore.Init(IWT_Yes);
+	sStore.Init();
 	pRoot = ORoot();
 	pData = OPMallocHeldByRoot<CString>("through");
+	AssertTrue(pData->Flush());
 	AssertTrue(sStore.pcDatabase->Contains(pData->GetIndex()));
 	pData = NULL;
 	pRoot = NULL;
@@ -1419,7 +1419,7 @@ void TestTransientObjects(void)
 	TestTransientObjectsLeaveTargetsClean();
 	TestTransientObjectsSaveDirectly();
 	TestTransientObjectsSaveManaged();
-	TestTransientObjectsWriteThrough();
+	TestTransientObjectsFlushPassesBy();
 	TestTransientObjectsEmbedded();
 
 	DataIOKill();

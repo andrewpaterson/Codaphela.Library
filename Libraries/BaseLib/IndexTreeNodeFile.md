@@ -14,7 +14,7 @@ memory.  Growing or shrinking the range or the data means a new block
 RemapChildNodes and SetChildrensParent then mend the pointers to it.  The object itself is 32 bytes in a 64 bit build
 and 24 in a 32 bit one (measured with g++).
 
-The root always keeps all 256 slots, 0 to 255: [`CIndexTreeFile::RemoveWriteThrough`] empties a root slot with
+The root always keeps all 256 slots, 0 to 255: [`CIndexTreeFile::FreeRemovedNodes`] empties a root slot with
 ClearIndex but shrinks another node's range with ClearIndexAndUncontain.
 
 A node is written as one record in an index file ([`CIndexedFiles`]), and mcFileIndex says which file and which
@@ -112,7 +112,7 @@ Points the slot for byte uiIndex at a child in memory.  [`CIndexTreeFile::Alloca
 
 ### [`CIndexTreeNodeFile::ClearIndex`]
 
-Empties the slot for byte uiIndex, keeping the node's range.  [`CIndexTreeFile::RemoveWriteThrough`] calls it on the
+Empties the slot for byte uiIndex, keeping the node's range.  [`CIndexTreeFile::FreeRemovedNodes`] calls it on the
 root, whose range never shrinks.
 
 - Returns: false, changing nothing, if the node has no slot for uiIndex.
@@ -198,7 +198,7 @@ memory can't be evicted ([`CIndexTreeFile::CanEvict`]).
 ### [`CIndexTreeNodeFile::HasChildWithFlags`]
 
 Whether any child in memory has any of uiFlags.  CIndexTreeFile asks it of [`INDEX_TREE_NODE_FLAG_DIRTY_PATH`] and
-[`INDEX_TREE_NODE_FLAG_DELETED_PATH`] as it writes or clears a path ([`CIndexTreeFile::WriteBackPathCaching`],
+[`INDEX_TREE_NODE_FLAG_DELETED_PATH`] as it writes or clears a path ([`CIndexTreeFile::WriteBackPath`],
 [`CIndexTreeFile::ClearDirtyPath`], [`CIndexTreeFile::ClearDeletedPath`]), to keep a path's flag on a node that still
 leads to another change.
 

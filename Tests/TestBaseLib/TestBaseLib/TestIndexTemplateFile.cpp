@@ -31,7 +31,7 @@ void TestIndexTreeTemplateFileStuff(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 	
 	cObject1.Init("Hello");
@@ -59,6 +59,7 @@ void TestIndexTreeTemplateFileStuff(void)
 	AssertFalse(cIndexTree.Get((uint8*)cObject1.GetName(), cObject1.NameLength(), &cResult, NULL, 0));
 	AssertInt((uint32)0, cIndexTree.NumElements());
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cAccess.Kill();

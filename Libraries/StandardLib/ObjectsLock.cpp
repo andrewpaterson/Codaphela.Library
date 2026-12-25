@@ -85,8 +85,7 @@ bool ObjectsLocking(bool bLocking)
 
 	if (bLocking && !gbObjectsLocking)
 	{
-		//Threads read (level 2) unless pointing a pointer at an object can save the object.
-		ObjectsThreadsAddHome(!gcObjects.IsWriteThrough());
+		ObjectsThreadsAddHome();
 	}
 	else if (!bLocking && gbObjectsLocking)
 	{

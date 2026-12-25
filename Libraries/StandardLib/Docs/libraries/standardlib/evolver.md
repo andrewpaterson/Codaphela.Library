@@ -242,7 +242,7 @@ bool EvolveGameStore(const char* szDirectory)
 	TypesInit();
 	DataIOInit();
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcStore = CCodabaseFactory::Create(szDirectory, IWT_No, DS_Yes);
+	pcStore = CCodabaseFactory::Create(szDirectory, DS_Yes);
 	pcStore->Open();
 	ObjectsInit(pcStore, pcSequence);
 	gcObjects.SetSchemaIdentity("Game", 2, 0);

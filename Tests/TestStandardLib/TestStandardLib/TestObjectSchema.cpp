@@ -304,7 +304,7 @@ void TestObjectSchemaStore(void)
 	TypesInit();
 	DataIOInit();
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CDescribedLeaf>();
@@ -349,7 +349,7 @@ void TestObjectSchemaStore(void)
 
 	//The next session: a class new to the store is registered first.
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CDescribedLeaf>();
@@ -397,7 +397,7 @@ static void TestObjectSchemaOpen(const char* szDirectory, CCodabase** ppcDatabas
 	TypesInit();
 	DataIOInit();
 	*ppcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	*ppcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	*ppcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	(*ppcDatabase)->Open();
 	ObjectsInit(*ppcDatabase, *ppcSequence);
 	gcObjects.SetSchemaIdentity(szName, uiMajor, uiMinor);
@@ -473,7 +473,7 @@ static lsize TestObjectSchemaGetRecord(const char* szDirectory, char* pvRecord, 
 	CCodabase*	pcDatabase;
 	lsize		uiSize;
 
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	AssertTrue(pcDatabase->Open());
 	uiSize = 0;
 	if (!pcDatabase->Get(SCHEMA_O_INDEX, &uiSize, pvRecord, uiMaxSize) || (uiSize > uiMaxSize))
@@ -496,7 +496,7 @@ static void TestObjectSchemaPutRecord(const char* szDirectory, char* pvRecord, l
 {
 	CCodabase*	pcDatabase;
 
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	AssertTrue(pcDatabase->Open());
 	if (uiSize == 0)
 	{

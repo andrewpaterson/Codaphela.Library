@@ -49,7 +49,7 @@ void TestIndexTreeFileKeyDiagnosticCallbackStuff(void)
 #else
 	uiCacheSize = 8 KB;
 #endif // BUILD_64
-	cIndexTree.Init(&cController, NULL, uiCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IWT_No, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, NULL, uiCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cIndexTree.SetDiagnosticCallback(&cCallback);
 	cAccess.Init(&cIndexTree);
 

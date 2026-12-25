@@ -31,7 +31,7 @@ bool CNamedIndexes::Init(CDurableFileController* pcController, CLifeInit<CNamedI
 {
 	mpcConfig = NULL;
 	cConfig.ConfigureLife(&mcConfig, &mpcConfig);
-	return mcIndexTree.Init(pcController, mpcConfig->GetSubDirectory(), mpcConfig->GetIndexCacheSize(), mpcConfig->GetIndexTreeEvictionCallback(), mpcConfig->GetEvictionStrategy(), this, mpcConfig->GetWriteThrough(), IKR_No, mpcConfig->GetIndexTreeDataOrderer());
+	return mcIndexTree.Init(pcController, mpcConfig->GetSubDirectory(), mpcConfig->GetIndexCacheSize(), mpcConfig->GetIndexTreeEvictionCallback(), mpcConfig->GetEvictionStrategy(), this, IKR_No, mpcConfig->GetIndexTreeDataOrderer());
 }
 
 

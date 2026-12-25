@@ -23,8 +23,6 @@ The small sizes are [`CODABASE_SMALL_DATA_CACHE_SIZE`], [`CODABASE_SMALL_INDEX_C
 Makes a Codabase over szDirectory and starts it ([`CCodabase::Start`]), which recovers a commit a crash interrupted
 and loads the store.  The form without cache sizes uses the usual ones; the other takes each cache's size in bytes.
 
-- `eWriteThrough`: whether the store writes each change at once ([`IWT_Yes`]) or keeps changes in its caches until
-  they are flushed ([`IWT_No`]).
 - `eSync`: whether each commit is synced to the disk ([`EDurableSync`]).
 - Returns: the Codabase, started and not open; NULL if it couldn't be started, when it has been killed and freed.
 

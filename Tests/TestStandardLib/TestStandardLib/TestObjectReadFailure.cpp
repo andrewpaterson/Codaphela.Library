@@ -68,7 +68,7 @@ void TestReadFailureAddConstructors(void)
 void TestReadFailureOpen(CCodabase** ppcDatabase, CSequence** ppcSequence)
 {
 	*ppcSequence = CSequenceFactory::Create(READ_FAILURE_DATABASE, DS_No);
-	*ppcDatabase = CCodabaseFactory::Create(READ_FAILURE_DATABASE, IWT_No, DS_No);
+	*ppcDatabase = CCodabaseFactory::Create(READ_FAILURE_DATABASE, DS_No);
 	(*ppcDatabase)->Open();
 	ObjectsInit(*ppcDatabase, *ppcSequence);
 	TestReadFailureAddConstructors();

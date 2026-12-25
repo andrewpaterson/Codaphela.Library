@@ -10,9 +10,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedMap::Init(CDurableFileController* pcDurableFileControl, char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iDataCacheSize, EIndexWriteThrough eWriteThrough)
+bool CIndexedMap::Init(CDurableFileController* pcDurableFileControl, char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iDataCacheSize)
 {
-	return Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite, iDataCacheSize, eWriteThrough, NULL);
+	return Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite, iDataCacheSize, NULL);
 }
 
 
@@ -20,7 +20,7 @@ bool CIndexedMap::Init(CDurableFileController* pcDurableFileControl, char* szSub
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedMap::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iDataCacheSize, EIndexWriteThrough eWriteThrough, CIndexedDataEvictionCallback* pcEvictionUserCallback)
+bool CIndexedMap::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iDataCacheSize, CIndexedDataEvictionCallback* pcEvictionUserCallback)
 {
 	bool	bIndices;
 	bool	bData;
@@ -28,13 +28,11 @@ bool CIndexedMap::Init(CDurableFileController* pcDurableFileControl, const char*
 
 	CIndexedDataCommon::Init(pcEvictionUserCallback);
 
-	meWriteThrough = eWriteThrough;
-
 	pcDurableFileControl->Begin();
 
 	//Both, whatever the first returns, so Kill has both to kill.
 	bIndices = InitIndices(pcDurableFileControl);
-	bData = mcData.Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite, iDataCacheSize, eWriteThrough, this);
+	bData = mcData.Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite, iDataCacheSize, this);
 
 	bResult = bIndices && bData && pcDurableFileControl->End();
 	if (!bResult)

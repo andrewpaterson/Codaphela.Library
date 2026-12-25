@@ -71,7 +71,7 @@ int32									giObjectsThreadsKeeping = 0;
 OBJECTS_PER_THREAD SObjectsReader*		gpsObjectsReader = NULL;
 
 static CArrayObjectsThreadPtr			gapsObjectsThreads;			//Every thread's, the home thread's among them.  Initialised while the locking is on.
-static bool								gbObjectsReaders = false;	//Threads may read.  Changed by the home thread while it is the only one.
+static bool								gbObjectsReaders = false;	//Threads may read: the locking is on.  Changed by the home thread while it is the only one.
 
 static OBJECTS_PER_THREAD SObjectsThread*	gpsObjectsThread = NULL;	//The running thread's, NULL if it has none.
 
@@ -101,7 +101,7 @@ static SObjectsThread* ObjectsThreadNew(bool bHome)
 
 	gapsObjectsThreads.Add(psThread);
 	gpsObjectsThread = psThread;
-	gpsObjectsReader = gbObjectsReaders ? &psThread->sReader : NULL;
+	gpsObjectsReader = &psThread->sReader;
 	return psThread;
 }
 
@@ -128,10 +128,10 @@ static void ObjectsThreadFree(SObjectsThread* psThread)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void ObjectsThreadsAddHome(bool bReaders)
+void ObjectsThreadsAddHome(void)
 {
 	gapsObjectsThreads.Init();
-	gbObjectsReaders = bReaders;
+	gbObjectsReaders = true;
 	ObjectsThreadNew(true);
 }
 

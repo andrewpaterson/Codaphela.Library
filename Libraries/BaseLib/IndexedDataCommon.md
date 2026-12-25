@@ -11,7 +11,7 @@ RemoveDescriptor, and keeps the records' bytes in [`CIndexedFilesEvicting`].
 - [`CIndexedMap`] keeps every descriptor in a map in memory, written whole at Flush.  Only a test uses it.
 
 Each function looks up the descriptor, then hands it to the data files: Get reads through the cache, and Add, Set and
-Put write through it ([`CIndexedFilesEvicting::SetData`] says when the bytes reach the file).  Index 0
+Put go through it ([`CIndexedFilesEvicting::SetData`] says when the bytes reach the file).  Index 0
 ([`NULL_O_INDEX`]) and -1 ([`INVALID_O_INDEX`]) aren't valid ([`IsValidIndex`]): every function but Contains logs an
 error and fails for them.
 
@@ -23,11 +23,6 @@ emptied ones that wait to be used again.
 
 The records' bytes: the data files and the data cache.  The derived class's Init initialises it, with itself as the
 callback that keeps the descriptors; every read and write goes through it.
-
-### [`CIndexedDataCommon::meWriteThrough`]
-
-Whether a change is written to the files at once ([`IWT_Yes`]) or waits in the cache ([`IWT_No`]).  The derived
-class's Init sets it, the same mode it gives mcData; IsWriteThrough and [`CIndexedData::Flush`] read it.
 
 ### [`CIndexedDataCommon::mpcIndexedDataEvictionCallback`]
 
@@ -46,10 +41,6 @@ Kills the store.  [`CIndexedData::Kill`] and [`CIndexedMap::Kill`] say what each
 ### [`CIndexedDataCommon::IsCaching`]
 
 Whether there is a data cache.
-
-### [`CIndexedDataCommon::IsWriteThrough`]
-
-Whether the mode is [`IWT_Yes`].
 
 ### [`CIndexedDataCommon::IsFlushed`]
 

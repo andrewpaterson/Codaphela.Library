@@ -216,7 +216,6 @@ public:
 	template<class M>	Ptr<M>					Malloc(ELifetime eLifetime, const char* szObjectName);
 
 						Ptr<CRoot>				Root(void);
-						void					LogicalDirty(CBaseObject* pcObject);
 
 						void					Collect(void);  //The home thread's: frees what other threads found dead.
 						void					FreeForwarders(void);  //The home thread's: frees the forwarding hollows no thread can still ask.
@@ -224,7 +223,6 @@ public:
 						bool					IsWorker(void);
 						OIndex					ReserveIndexes(size uiCount);  //uiCount indexes in a row, the first: a worker's block, without waiting for writers.
 						bool					Adopt(CPointer& pTop);  //The main object system's, by a worker: pTop's graph becomes main's (ObjectsAdopt).
-						bool					IsWriteThrough(void);
 						size					NumWaitingToBeFreed(void);
 						size					NumForwarders(void);
 
@@ -454,8 +452,7 @@ void LogObjectDestruction(CBaseObject* pcObject, const char* szMethod);
 //////////////////////////////////////////////////////////////////////////
 //
 // A transient object is flagged before Allocate: it completes the class
-// (Class() and the embedding check ask IsTransient) and is before Init
-// (which, written through, would save it).
+// (Class() and the embedding check ask IsTransient) and is before Init.
 //
 //////////////////////////////////////////////////////////////////////////
 template<class SpecificClass>

@@ -5,9 +5,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CValueIndexedDataConfig::Init(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy)
+void CValueIndexedDataConfig::Init(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy)
 {
-	Init(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, eWriteThrough, cEvictionStrategy, NULL, NULL, LifeNull<CIndexTreeDataOrderer>());
+	Init(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, cEvictionStrategy, NULL, NULL, LifeNull<CIndexTreeDataOrderer>());
 }
 
 
@@ -15,13 +15,12 @@ void CValueIndexedDataConfig::Init(const char* szSubDirectory, lsize uiDataCache
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CValueIndexedDataConfig::Init(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcIndexTreeEvictionUserCallback, CIndexedDataEvictionCallback* pcIndexedDataEvictionUserCallback, CLifeInit<CIndexTreeDataOrderer> cIndexTreeDataOrderer)
+void CValueIndexedDataConfig::Init(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcIndexTreeEvictionUserCallback, CIndexedDataEvictionCallback* pcIndexedDataEvictionUserCallback, CLifeInit<CIndexTreeDataOrderer> cIndexTreeDataOrderer)
 {
 	mszSubDirectory = szSubDirectory;
 
 	muiDataCacheSize = uiDataCacheSize;
 	muiIndexCacheSize = uiIndexCacheSize;
-	meWriteThrough = eWriteThrough;
 	mpcIndexTreeEvictionUserCallback = pcIndexTreeEvictionUserCallback;
 	mpcIndexedDataEvictionUserCallback = pcIndexedDataEvictionUserCallback;
 	mcEvictionStrategy = cEvictionStrategy;
@@ -73,16 +72,6 @@ lsize CValueIndexedDataConfig::GetIndexCacheSize(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EIndexWriteThrough CValueIndexedDataConfig::GetWriteThrough(void) const
-{
-	return meWriteThrough;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CIndexTreeEvictionCallback* CValueIndexedDataConfig::GetIndexTreeEvictionUserCallback(void) const
 {
 	return mpcIndexTreeEvictionUserCallback;
@@ -123,9 +112,9 @@ CLifeInit<CIndexTreeDataOrderer> CValueIndexedDataConfig::GetIndexTreeDataOrdere
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy)
+CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy)
 {
-	CLifeInit<CIndexedDataConfig> cLife = LifeAlloc<CValueIndexedDataConfig, CIndexedDataConfig>(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, eWriteThrough, cEvictionStrategy);
+	CLifeInit<CIndexedDataConfig> cLife = LifeAlloc<CValueIndexedDataConfig, CIndexedDataConfig>(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, cEvictionStrategy);
 	return cLife;
 }
 
@@ -134,7 +123,7 @@ CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubD
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcIndexTreeEvictionUserCallback, CIndexedDataEvictionCallback* pcIndexedDataEvictionUserCallback)
+CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcIndexTreeEvictionUserCallback, CIndexedDataEvictionCallback* pcIndexedDataEvictionUserCallback)
 {
 	CIndexTreeEvictionStrategy*			pcEvictionStrategy;
 	CLifeInit<CIndexTreeDataOrderer>	cIndexTreeDataOrderer;
@@ -144,7 +133,7 @@ CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubD
 	pcIndexTreeDataOrderer = pcEvictionStrategy->GetDataOrderer();
 	cIndexTreeDataOrderer.Init(pcIndexTreeDataOrderer, false, false);
 
-	CLifeInit<CIndexedDataConfig> cLife = LifeAlloc<CValueIndexedDataConfig, CIndexedDataConfig>(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, eWriteThrough, cEvictionStrategy, pcIndexTreeEvictionUserCallback, pcIndexedDataEvictionUserCallback, cIndexTreeDataOrderer);
+	CLifeInit<CIndexedDataConfig> cLife = LifeAlloc<CValueIndexedDataConfig, CIndexedDataConfig>(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, cEvictionStrategy, pcIndexTreeEvictionUserCallback, pcIndexedDataEvictionUserCallback, cIndexTreeDataOrderer);
 	return cLife;
 }
 
@@ -153,9 +142,9 @@ CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubD
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcIndexTreeEvictionUserCallback, CIndexedDataEvictionCallback* pcIndexedDataEvictionUserCallback, CLifeInit<CIndexTreeDataOrderer> cIndexTreeDataOrderer)
+CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(char* szSubDirectory, lsize uiDataCacheSize, lsize uiIndexCacheSize, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcIndexTreeEvictionUserCallback, CIndexedDataEvictionCallback* pcIndexedDataEvictionUserCallback, CLifeInit<CIndexTreeDataOrderer> cIndexTreeDataOrderer)
 {
-	CLifeInit<CIndexedDataConfig> cLife = LifeAlloc<CValueIndexedDataConfig, CIndexedDataConfig>(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, eWriteThrough, cEvictionStrategy, pcIndexTreeEvictionUserCallback, pcIndexedDataEvictionUserCallback, cIndexTreeDataOrderer);
+	CLifeInit<CIndexedDataConfig> cLife = LifeAlloc<CValueIndexedDataConfig, CIndexedDataConfig>(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, cEvictionStrategy, pcIndexTreeEvictionUserCallback, pcIndexedDataEvictionUserCallback, cIndexTreeDataOrderer);
 	return cLife;
 }
 

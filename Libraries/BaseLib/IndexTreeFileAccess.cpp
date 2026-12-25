@@ -41,14 +41,7 @@ void CIndexTreeFileAccess::Dump(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFileAccess::Flush(void)
 {
-	if (!mpcTree->IsWriteThrough())
-	{
-		return mpcTree->Flush();
-	}
-	else
-	{
-		return true;
-	}
+	return mpcTree->Flush();
 }
 
 

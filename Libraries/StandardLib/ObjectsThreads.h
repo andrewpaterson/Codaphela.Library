@@ -67,8 +67,7 @@ class CEmbeddedObject;
 //  its own (the lock is the writers') before it looks at the other's, so one of the two always sees the other.
 //Each thread's flag is on a cache line of its own: threads that only read write nothing in common.  A writer costs
 //each reader that line once, which is why writers should be the fewer.
-//It is switched on with the locking (ObjectsLocking), unless the objects' database is written through to, where
-//pointing a pointer at an object can save the object.
+//It is switched on with the locking (ObjectsLocking).
 //
 //Everything else here is called with the object system's lock held, by a writer.  None of it is built for the 65C64
 //or the W65C816, which run one thread, but for a W65C816 program built with the HCP65's threads define
@@ -120,7 +119,7 @@ extern OBJECTS_PER_THREAD SObjectsReader*	gpsObjectsReader;			//The running thre
 
 
 //The home thread's, as the locking is switched on and off (ObjectsLocking's): with bReaders threads may read.
-void	ObjectsThreadsAddHome(bool bReaders);
+void	ObjectsThreadsAddHome(void);
 void	ObjectsThreadsRemoveHome(void);
 
 //A writer's, as it takes the lock from outside (ObjectsLock's).

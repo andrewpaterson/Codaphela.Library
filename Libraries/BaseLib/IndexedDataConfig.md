@@ -28,11 +28,6 @@ record then read from and written to its file each time.
 
 Returns the size in bytes the descriptor tree may use in memory before it evicts nodes ([`CIndexTreeEvicting`]).
 
-### [`CIndexedDataConfig::GetWriteThrough`]
-
-Returns whether a change is written to the files at once ([`IWT_Yes`]) or kept in the caches until a flush or an
-eviction writes it ([`IWT_No`]).
-
 ### [`CIndexedDataConfig::GetIndexTreeEvictionUserCallback`]
 
 Returns the callback the descriptor tree tells, before CIndexedData's own handling, when it evicts a descriptor, or

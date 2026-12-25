@@ -550,7 +550,7 @@ void TestTransactionConcurrencyBank(void)
 	int					iCommitted;
 
 	cFileUtil.RemoveDir(CONCURRENCY_DIR);
-	pcDatabase = CCodabaseFactory::Create(CONCURRENCY_DIR, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(CONCURRENCY_DIR, DS_No);
 	pcTransaction = pcDatabase->BeginWriteTransaction();
 	iBalance = BANK_START_BALANCE;
 	for (i = 0; i < BANK_ACCOUNTS; i++)
@@ -1981,7 +1981,7 @@ void TestTransactionConcurrencyDirectCallMix(void)
 	bool				bWaits;
 
 	cFileUtil.RemoveDir(CONCURRENCY_DIR);
-	pcDatabase = CCodabaseFactory::Create(CONCURRENCY_DIR, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(CONCURRENCY_DIR, DS_No);
 	AssertTrue(pcDatabase->Open());
 	iBalance = MIX_START;
 	for (i = 0; i < MIX_ACCOUNTS; i++)

@@ -142,7 +142,7 @@ void TestKillBestPractice(void)
 	cFileUtil.TouchDir("Output" _FS_ "TestKillBestPractice");
 
 	pcSequence = CSequenceFactory::Create("Output" _FS_ "TestKillBestPractice", DS_No);
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "TestKillBestPractice", IWT_Yes, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "TestKillBestPractice", DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -158,6 +158,7 @@ void TestKillBestPractice(void)
 	pRoot = ORoot();
 
 	//The store's counts include its schema's record.
+	AssertTrue(ObjectsFlush());
 	AssertLong(2, pcDatabase->NumNames());
 	pWorld = OPMalloc<CGameWorld>();
 	gcObjects.ValidateObjectsConsistency();
@@ -199,7 +200,8 @@ void TestKillBestPractice(void)
 	AssertString("Kill not called", sMaverickAfter.cPicture.mszPretenedImAPicture);
 	AssertLong(12, gcObjects.NumMemoryIndexes());
 	AssertLong(5, gcObjects.NumMemoryNames());
-	AssertLong(13, pcDatabase->NumIndices());  //Write-through: the arrays are written as their members change (CCollection::MembersChanged).
+	AssertTrue(ObjectsFlush());
+	AssertLong(13, pcDatabase->NumIndices());
 	AssertLong(6, pcDatabase->NumNames());
 	AssertInt(2, pWorld.GetDistToRoot());
 	AssertInt(3, pHarrier.GetDistToRoot());
@@ -319,7 +321,7 @@ void TestKillCanFindRoot(void)
 	cFileUtil.TouchDir("Output" _FS_ "TestKillCanFindRoot");
 
 	pcSequence = CSequenceFactory::Create("Output" _FS_ "TestKillCanFindRoot", DS_No);
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "TestKillCanFindRoot", IWT_Yes, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "TestKillCanFindRoot", DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -394,6 +396,7 @@ void TestKillCanFindRoot(void)
 	// 0              pRoot[1,GraphRoot](0)
 	//  
 
+	AssertTrue(ObjectsFlush());
 	pRoot->Remove(pWorld);
 	AssertFalse(pJeep->CanFindRoot());
 	AssertFalse(pRedJetMaverick->CanFindRoot());

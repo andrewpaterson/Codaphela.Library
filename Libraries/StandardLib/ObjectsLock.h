@@ -76,7 +76,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //from FieldsLock (every save holds it round the whole save) and its threads take round what they write to its fields;
 //or the program flushes between jobs.  Flush takes an object's fields lock before the object system's lock, the order
 //its threads take them in, so a thread holding one may use objects.  The saves that stay
-//inside the object system's lock (as an object is freed, an eviction, write-through) take it after: as an object is
+//inside the object system's lock (as an object is freed, an eviction) take it after: as an object is
 //freed no other thread holds it, and an eviction is refused while one holds a Ptr (any Ptr for UnloadAll, one to the
 //object for a held stored object's Kill).  A Debug build says so when such a save finds the lock held by another
 //thread.
@@ -202,7 +202,7 @@ size	ObjectsNumThreadErrors(void);		//How many times a thread has been told it u
 //the object, which its class returns from FieldsLock.  Every save of the object holds it while it reads the fields and
 //calls Save (CObjectWriter::Write); its threads take it round what they write.  Flush takes it before the object
 //system's lock, so a thread holding it may come into the object system; a save inside the object system's lock (an
-//object freed, an eviction, write-through) takes it after, and a Debug build says so (counted by
+//object freed, an eviction) takes it after, and a Debug build says so (counted by
 //ObjectsNumThreadErrors) when another thread holds it then: that thread, coming in, would wait for the save, and the
 //save for it.
 //It spins, and is recursive: all zeros is unlocked, so an object copied from its class's prototype (OPMalloc, a load)

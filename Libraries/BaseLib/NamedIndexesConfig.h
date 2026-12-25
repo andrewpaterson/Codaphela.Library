@@ -5,7 +5,6 @@
 #include "Killable.h"
 #include "LifeCycle.h"
 #include "DurableFileController.h"
-#include "IndexWriteThrough.h"
 #include "IndexTreeEvictionCallback.h"
 #include "IndexTreeEvictionStrategy.h"
 
@@ -20,7 +19,6 @@ public:
 
 	virtual lsize									GetIndexCacheSize(void) const =0;
 	virtual CLifeInit<CIndexTreeEvictionStrategy>	GetEvictionStrategy(void) const =0;
-	virtual EIndexWriteThrough						GetWriteThrough(void) const =0;
 	virtual CIndexTreeEvictionCallback*				GetIndexTreeEvictionCallback(void) const =0;
 	virtual const char*								GetSubDirectory(void) const =0;
 	virtual CLifeInit<CIndexTreeDataOrderer>		GetIndexTreeDataOrderer(void) const =0;

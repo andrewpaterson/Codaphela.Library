@@ -288,7 +288,6 @@ void CBaseObject::Initialised(void)
 {
 	SetFlag(OBJECT_FLAGS_CALLED_KILL, false);
 	SetFlag(OBJECT_FLAGS_CALLED_INIT, true);
-	LogicalDirty();
 }
 
 
@@ -635,8 +634,7 @@ ELifetime CBaseObject::Lifetime(void)
 // false if it couldn't be saved, or is dirty with nowhere to be saved.
 // A transient object is never saved, so flushing one is an error, as
 // saving one is (CObjectWriter::Write).  The object system never asks:
-// its flushes pass transient objects by (GatherDirty, NeedsSaving and
-// CObjects::LogicalDirty).
+// its flushes pass transient objects by (GatherDirty and NeedsSaving).
 // Its fields lock, if it has one, is taken before the object system's
 // lock, the order its threads take them in: the caller's Ptr keeps it
 // alive while neither is held.

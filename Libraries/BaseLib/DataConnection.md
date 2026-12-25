@@ -62,11 +62,6 @@ transaction has nothing to flush, and a Codabase flushes its store's caches but 
 - `bClearCache`: passed down to the store's data cache.
 - Returns: false if a write failed.
 
-### [`CDataConnection::IsWriteThrough`]
-
-Whether the store under the connection writes each change at once ([`IWT_Yes`]) rather than keeping it in its caches
-until a flush.  [`CObjects`] also saves each object as it changes when this is true.
-
 ### [`CDataConnection::CommitSoFar`]
 
 Commits what has been written so far, as far as the connection commits, and goes on taking writes.

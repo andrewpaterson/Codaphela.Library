@@ -38,7 +38,7 @@ How it is driven:
   order they were allocated, however lately they were read.  For each one the memory cache calls
   [`CIndexedFilesEvicting::CacheDataEvicted`], which writes it to its file if it is dirty and clears the pointer in
   its descriptor.
-- With write-through off, [`CIndexedFilesEvicting::SetData`] calls SetDirty on a record it has changed, and the
+- [`CIndexedFilesEvicting::SetData`] calls SetDirty on a record it has changed, and the
   record is written when it is evicted or flushed.
 - Invalidate takes one record out without writing it, when it is removed, replaced by one of another size, or
   evicted with its descriptor.

@@ -33,7 +33,7 @@ void TestLayeredConnectionWriteLevel(void)
 	CSequence*	pcSequence;
 
 	pcSequence = CSequenceFactory::Create(LEVEL_SEQUENCE, DS_No);
-	pcLevel = CCodabaseFactory::Create(LEVEL_DIRECTORY, IWT_No, DS_No);
+	pcLevel = CCodabaseFactory::Create(LEVEL_DIRECTORY, DS_No);
 	AssertTrue(pcLevel->Open());
 	AssertTrue(pcLevel->Add(pcSequence->GetNext(), "Door", (void*)"closed", 7));
 	AssertTrue(pcLevel->Add(pcSequence->GetNext(), (void*)"rock", 5));
@@ -152,8 +152,8 @@ void TestLayeredConnectionReadsAndWrites(void)
 	TestLayeredConnectionWriteLevel();
 
 	pcLevelSequence = CSequenceFactory::Create(LEVEL_SEQUENCE, DS_No);
-	pcLevel = CCodabaseFactory::Create(LEVEL_DIRECTORY, IWT_No, DS_No);
-	pcWritable = CCodabaseFactory::Create(WRITABLE_DIRECTORY, IWT_No, DS_No);
+	pcLevel = CCodabaseFactory::Create(LEVEL_DIRECTORY, DS_No);
+	pcWritable = CCodabaseFactory::Create(WRITABLE_DIRECTORY, DS_No);
 	pcGameSequence = CSequenceFactory::Create(GAME_SEQUENCE, DS_No);
 	AssertTrue(pcWritable->Open());
 
@@ -252,7 +252,7 @@ void TestLayeredConnectionReadsAndWrites(void)
 	SafeKill(pcGameSequence);
 
 	//The layers are as they were left when they are opened again.
-	pcWritable = CCodabaseFactory::Create(WRITABLE_DIRECTORY, IWT_No, DS_No);
+	pcWritable = CCodabaseFactory::Create(WRITABLE_DIRECTORY, DS_No);
 	pcGameSequence = CSequenceFactory::Create(GAME_SEQUENCE, DS_No);
 	AssertTrue(pcWritable->Open());
 	cLayered.Init(pcWritable, pcGameSequence);
@@ -296,7 +296,7 @@ struct STestLayer
 		szSequence.Append("Sequence");
 		pcSequence = CSequenceFactory::Create(szSequence.Text(), DS_No);
 		szSequence.Kill();
-		pcCodabase = CCodabaseFactory::CreateSmall(szDirectory, IWT_No, DS_No);
+		pcCodabase = CCodabaseFactory::CreateSmall(szDirectory, DS_No);
 		if (bOpen)
 		{
 			AssertTrue(pcCodabase->Open());

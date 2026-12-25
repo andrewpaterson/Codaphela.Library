@@ -74,8 +74,8 @@ write transactions and commits until it is killed and started again, when Start 
 working, but some of the failed commit's changes may be in the caches, so they can show records that were never
 committed.
 
-Before Start there is no store.  A direct read then fails with a logged error, a count is 0, and the checks and
-IsWriteThrough answer false.
+Before Start there is no store.  A direct read then fails with a logged error, a count is 0, and the checks
+answer false.
 
 Traps:
 
@@ -421,11 +421,6 @@ mutex.  It doesn't commit, and it doesn't touch a session's writes, which are in
 without bClearCache passes false.
 
 - Returns: false if a write failed, or, with an error logged, before Start.
-
-### [`CCodabase::IsWriteThrough`]
-
-Whether the store writes each change at once rather than keeping it in its caches ([`IWT_Yes`]).  Before Start it is
-false.
 
 ### [`CCodabase::CommitSoFar`]
 

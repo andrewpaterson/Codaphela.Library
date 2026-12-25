@@ -2,7 +2,6 @@
 #define __INDEXED_DATA_COMMON_H__
 #include "IndexedGeneral.h"
 #include "IndexedFilesEvicting.h"
-#include "IndexWriteThrough.h"
 
 
 class CIndexedDataDescriptor;
@@ -14,7 +13,6 @@ class CIndexedDataCommon
 {
 protected:
 	CIndexedFilesEvicting			mcData;
-	EIndexWriteThrough				meWriteThrough;
 	CIndexedDataEvictionCallback*	mpcIndexedDataEvictionCallback;
 
 public:
@@ -22,7 +20,6 @@ public:
 	virtual void			Kill(void) =0;
 
 			bool			IsCaching(void) const;
-			bool			IsWriteThrough(void) const;
 			bool			IsFlushed(void);
 
 			bool			Add(OIndex oi, void* pvData, lsize uiDataSize);

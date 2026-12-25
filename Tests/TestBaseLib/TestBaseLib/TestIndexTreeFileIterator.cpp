@@ -37,7 +37,7 @@ void TestIndexTreeFileIteratorUnsafeIterate(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cMap.Init();
@@ -115,7 +115,7 @@ void TestIndexTreeFileIteratorIterate(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	for (i = 0; i < gaszCommonWords.NumElements(); i++)

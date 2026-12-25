@@ -197,10 +197,6 @@ doesn't hold the record.
 
 Flushes the writable connection, and returns what it returns.
 
-### [`CLayeredConnection::IsWriteThrough`]
-
-Whether the writable layer's store writes each change at once.
-
 ### [`CLayeredConnection::CommitSoFar`]
 
 Commits the writable connection, which has the tombstones too, so the writes and the removals reach the disk in one

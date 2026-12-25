@@ -129,7 +129,7 @@ void TestCodabaseFormatRead(const char* szInput)
 	char		szDirectory[] = CODABASE_FORMAT_OUTPUT _FS_ "Read";
 
 	CopyFormatStore(szInput, szDirectory);
-	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
+	pcCodabase = OpenCodabaseFormat(szDirectory, false);
 	AssertNotNull(pcCodabase);
 	if (pcCodabase != NULL)
 	{
@@ -147,15 +147,15 @@ void TestCodabaseFormatRead(const char* szInput)
 // again.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCodabaseFormatChanged(const char* szInput, bool bSmallCaches, EIndexWriteThrough eWriteThrough)
+void TestCodabaseFormatChanged(const char* szInput, bool bSmallCaches)
 {
 	CFileUtil	cFileUtil;
 	CCodabase*	pcCodabase;
 	char		szDirectory[] = CODABASE_FORMAT_OUTPUT _FS_ "Changed";
 
 	CopyFormatStore(szInput, szDirectory);
-	AssertInt(0, ChangeCodabaseFormat(szDirectory, bSmallCaches, eWriteThrough));
-	pcCodabase = OpenCodabaseFormat(szDirectory, bSmallCaches, eWriteThrough);
+	AssertInt(0, ChangeCodabaseFormat(szDirectory, bSmallCaches));
+	pcCodabase = OpenCodabaseFormat(szDirectory, bSmallCaches);
 	AssertNotNull(pcCodabase);
 	if (pcCodabase != NULL)
 	{
@@ -224,7 +224,7 @@ static void AssertFormatRefused(const char* szDirectory)
 	cLog.Init();
 	sLogConfig = gcLogger.SetSilent();
 	gcLogger.AddOutput(&cLog);
-	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
+	pcCodabase = OpenCodabaseFormat(szDirectory, false);
 	gcLogger.RemoveOutput(&cLog);
 	gcLogger.SetConfig(&sLogConfig);
 
@@ -393,17 +393,17 @@ void TestCodabaseFormatEmpties(uint32 uiFirstEmpty, uint32 uiNumEmpties)
 	WriteFormatList(szBackup, auiList, uiSize);
 
 	sLogConfig = gcLogger.SetSilent();
-	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
+	pcCodabase = OpenCodabaseFormat(szDirectory, false);
 	AssertNotNull(pcCodabase);
 	if (pcCodabase != NULL)
 	{
 		AssertInt(0, CheckCodabaseFormat(pcCodabase));
 		SafeKill(pcCodabase);
 	}
-	AssertInt(0, ChangeCodabaseFormat(szDirectory, false, IWT_No));
+	AssertInt(0, ChangeCodabaseFormat(szDirectory, false));
 	gcLogger.SetConfig(&sLogConfig);
 
-	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
+	pcCodabase = OpenCodabaseFormat(szDirectory, false);
 	AssertNotNull(pcCodabase);
 	if (pcCodabase != NULL)
 	{
@@ -427,11 +427,10 @@ void TestCodabaseFormat(void)
 	TestCodabaseFormatWritten();
 	TestCodabaseFormatRead(CODABASE_FORMAT_INPUT_64);
 	TestCodabaseFormatRead(CODABASE_FORMAT_INPUT_OLD);
-	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, false, IWT_No);
-	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, true, IWT_No);
-	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, true, IWT_Yes);
-	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_OLD, false, IWT_No);
-	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_OLD, true, IWT_No);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, false);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, true);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_OLD, false);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_OLD, true);
 	TestCodabaseFormatOld32();
 	TestCodabaseFormatListRefused("Index" _FS_ "Files.IDX");
 	TestCodabaseFormatListRefused("Index" _FS_ "Index.IDX");

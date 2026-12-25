@@ -302,7 +302,7 @@ void TestIndexTreeFileAccessFlushEvictBug(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringLong("clearly", 0x7486498577436958LL));
@@ -355,7 +355,7 @@ void TestIndexTreeFileAccessRemoveEvictBug(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 	
 	AssertTrue(cAccess.PutStringInt("any", 0x03));
@@ -420,7 +420,7 @@ void TestIndexTreeFileAccessEvictBug()
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringLong("nonen", 0x7486498577436958LL));
@@ -481,7 +481,7 @@ void TestIndexTreeFileAccessFlushBug()
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_Yes);
+	cIndexTree.Init(&cController, NULL, IKR_Yes);
 	cAccess.Init(&cIndexTree);
 
 	iFlush = 0;
@@ -540,7 +540,7 @@ void TestIndexTreeFileAccessFlushBug()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileAccess(const char* szSubirectory, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, int32 iFlushFrequency)
+void TestIndexTreeFileAccess(const char* szSubirectory, EIndexKeyReverse eKeyReverse, int32 iFlushFrequency)
 {
 	CIndexTreeFileAccess	cAccess;
 	CIndexTreeFile			cIndexTree;
@@ -552,7 +552,7 @@ void TestIndexTreeFileAccess(const char* szSubirectory, EIndexWriteThrough eWrit
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, szSubirectory, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, szSubirectory, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 
 	TestIndexTreeAccessString(&cAccess, iFlushFrequency);
@@ -573,7 +573,7 @@ void TestIndexTreeFileAccess(const char* szSubirectory, EIndexWriteThrough eWrit
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeEvictingAccess(const char* szSubirectory, lsize sCacheSize, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, int32 iFlushFrequency)
+void TestIndexTreeEvictingAccess(const char* szSubirectory, lsize sCacheSize, EIndexKeyReverse eKeyReverse, int32 iFlushFrequency)
 {
 	CIndexTreeEvictingAccess 						cAccess;
 	CIndexTreeEvicting								cIndexTree;
@@ -589,7 +589,7 @@ void TestIndexTreeEvictingAccess(const char* szSubirectory, lsize sCacheSize, EI
 	cEvictionStrategy.Init(15);
 	cController.Begin();
 	cCallback.Init("any");
-	cIndexTree.Init(&cController, szSubirectory, sCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL,  eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, szSubirectory, sCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, eKeyReverse);
 	cIndexTree.SetDiagnosticCallback(&cCallback);
 	cAccess.Init(&cIndexTree);
 
@@ -629,33 +629,25 @@ void TestIndexTreeAccess(void)
 	TestIndexTreeMemoryAccess(IKR_No);
 	TestIndexTreeMemoryAccess(IKR_Yes);
 
-	TestIndexTreeFileAccess(NULL, IWT_Yes, IKR_No, -1);
-	TestIndexTreeFileAccess("Sub", IWT_Yes, IKR_No, -1);
-	TestIndexTreeFileAccess(NULL, IWT_No, IKR_No, -1);
-	TestIndexTreeFileAccess(NULL, IWT_Yes, IKR_Yes, -1);
-	TestIndexTreeFileAccess(NULL, IWT_No, IKR_Yes, -1);
-	TestIndexTreeFileAccess("Sub", IWT_No, IKR_Yes, -1);
+	TestIndexTreeFileAccess(NULL, IKR_No, -1);
+	TestIndexTreeFileAccess("Sub", IKR_No, -1);
+	TestIndexTreeFileAccess(NULL, IKR_Yes, -1);
+	TestIndexTreeFileAccess("Sub", IKR_Yes, -1);
 
-	TestIndexTreeFileAccess(NULL, IWT_No, IKR_No, 1);
+	TestIndexTreeFileAccess(NULL, IKR_No, 1);
 
-	TestIndexTreeFileAccess(NULL, IWT_Yes, IKR_No, 100);
-	TestIndexTreeFileAccess(NULL, IWT_No, IKR_No, 100);
-	TestIndexTreeFileAccess(NULL, IWT_Yes, IKR_Yes, 100);
-	TestIndexTreeFileAccess(NULL, IWT_No, IKR_Yes, 100);
+	TestIndexTreeFileAccess(NULL, IKR_No, 100);
+	TestIndexTreeFileAccess(NULL, IKR_Yes, 100);
 
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_Yes, IKR_No, -1);
-	TestIndexTreeEvictingAccess("Sub", 64 KB, IWT_Yes, IKR_No, -1);
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_No, IKR_No, -1);
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_Yes, IKR_Yes, -1);
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_No, IKR_Yes, -1);
-	TestIndexTreeEvictingAccess("Sub", 64 KB, IWT_No, IKR_Yes, -1);
+	TestIndexTreeEvictingAccess(NULL, 64 KB, IKR_No, -1);
+	TestIndexTreeEvictingAccess("Sub", 64 KB, IKR_No, -1);
+	TestIndexTreeEvictingAccess(NULL, 64 KB, IKR_Yes, -1);
+	TestIndexTreeEvictingAccess("Sub", 64 KB, IKR_Yes, -1);
 
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_No, IKR_No, 1);
+	TestIndexTreeEvictingAccess(NULL, 64 KB, IKR_No, 1);
 
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_Yes, IKR_No, 100);
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_No, IKR_No, 100);
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_Yes, IKR_Yes, 100);
-	TestIndexTreeEvictingAccess(NULL, 64 KB, IWT_No, IKR_Yes, 100);
+	TestIndexTreeEvictingAccess(NULL, 64 KB, IKR_No, 100);
+	TestIndexTreeEvictingAccess(NULL, 64 KB, IKR_Yes, 100);
 
 	TestStatistics();
 	WordsKill();

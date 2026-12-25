@@ -20,7 +20,7 @@ The Codabase is one database for three uses, often at the same time:
 
 | Use | Example | Needs |
 |---|---|---|
-| Virtual memory for objects | A game in limited RAM pages its changed map out to disk and back in | No transactions, no write-through, no durability |
+| Virtual memory for objects | A game in limited RAM pages its changed map out to disk and back in | No transactions, no durability |
 | A document store | The level an artist saved; the game never changes it | Opened read-only |
 | A transactional (ACID) database | A store changed only at transaction boundaries | Locks, snapshots, durable commits |
 
@@ -142,7 +142,6 @@ answers they are given.  A factory makes them, and a program that wants other se
 |---|---|
 | Subdirectory | Where the layer's files go under the store's directory. |
 | Cache sizes | The bytes of records kept in memory, and the bytes of index tree. |
-| Write-through | [`IWT_Yes`]: a change goes to its file as it is made.  [`IWT_No`]: it stays in the cache until it is flushed or evicted. |
 | Sync | [`DS_Yes`]: the files are synced to disk when a commit ends.  [`DS_No`] is for where losing data in a power failure doesn't matter, as in tests. |
 | Eviction strategy | Which part of an index tree leaves memory when its cache is full. |
 | Eviction callbacks | Functions of the caller's that are told what is evicted. |
@@ -176,7 +175,7 @@ under it).  Ending the bracket runs them in order against the real file, and the
 
 ```{.cpp .no-check}
 pcSequence = CSequenceFactory::Create("Output/Store", DS_No);
-pcDatabase = CCodabaseFactory::Create("Output/Store", IWT_No, DS_No);
+pcDatabase = CCodabaseFactory::Create("Output/Store", DS_No);
 pcDatabase->Open();
 ObjectsInit(pcDatabase, pcSequence);
 ...
@@ -323,10 +322,9 @@ collected without ever reaching the database, and they are freed as before.
 | Evicted ([`CBaseObject::Evict`]) | It is saved, then freed as above. |
 | [`CObjects::UnloadAll`] | Everything that needs saving is saved ([`CObjects::SaveDirtyInMemory`]), then everything is freed. |
 | [`ObjectsKill`] | Nothing is saved.  [`CObjects::ValidateNoDirty`] logs any object that still needs saving: [`ObjectsFlush`] or [`ObjectsDiscard`] (every object marked clean, changes thrown away) comes first. |
-| Write-through ([`IWT_Yes`]) | [`CObjects::LogicalDirty`] saves each object as soon as it changes. |
 
-A dirty object is saved before it is freed.  Freeing it with its changes lost, and leaving write-through to keep
-changes, would drop more than garbage: only garbage (objects nothing in the store can reach) may be dropped unsaved.
+A dirty object is saved before it is freed.  Freeing it with its changes lost
+would drop more than garbage: only garbage (objects nothing in the store can reach) may be dropped unsaved.
 This mattered once loaded objects stopped taking their distance to the root from the file: before, they leaked until
 Flush, which saved them.  [`CObjects::UnloadAll`] saves dirty objects that are stored or can find the root before it
 frees them.
@@ -463,8 +461,7 @@ The design and what is still open are in [`CodabaseLayers.txt`].
 ## Transactions
 
 The transactions are built in BaseLib (2026-10-17 to 2026-10-19).  [`CObjects`] doesn't use them: it writes through
-the direct session, which is an implicit write transaction.  They leave the write-through modes as they are:
-[`IWT_Yes`] also drives [`CObjects::LogicalDirty`], and they are to go (Not done).
+the direct session, which is an implicit write transaction.
 
 They are fully ACID, with one store of old versions and a private write set per transaction.  CoreLib's old
 transactions (Transaction, SubTransaction, TransactionController: a database per transaction holding copies of what
@@ -692,8 +689,7 @@ Not built:
 - A read-only mode.  When it is built, changing a stored object fails as the object is marked dirty, which points at
   the code making the change: with layering nothing writes to a read-only layer, so a refused write is a bug.  A new
   object is allowed, and it is an error only when it would have to be written.
-- Checkpoints that commit on a thread of their own, and the end of the write-through modes, which they replace
-  ([`CheckpointPlan.txt`]).
+- Checkpoints that commit on a thread of their own ([`CheckpointPlan.txt`]).
 - No application stores objects in a Codabase, and [`CObjects`] doesn't use transactions.
 - A write set doesn't spill: a session keeps everything [`CObjects`] saves in memory until Close, so flushing before a
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no

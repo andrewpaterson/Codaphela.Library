@@ -420,11 +420,7 @@ bool CCodabase::CommitLocked(void)
 		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
 	}
 
-	bResult = true;
-	if (!mcNamedIndexedData.IsWriteThrough())
-	{
-		bResult = mcNamedIndexedData.Flush(false);
-	}
+	bResult = mcNamedIndexedData.Flush(false);
 	bResult = bResult && mcFileController.End();
 	bResult = bResult && mcFileController.Begin();
 	if (!bResult)
@@ -2305,21 +2301,6 @@ void CCodabase::SetWorldState(EWorldState eWorldState)
 		}
 		EndDirectCall();
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCodabase::IsWriteThrough(void)
-{
-	bool	bResult;
-
-	mcMutex.Lock();
-	bResult = mbStarted && mcNamedIndexedData.IsWriteThrough();
-	mcMutex.Unlock();
-	return bResult;
 }
 
 

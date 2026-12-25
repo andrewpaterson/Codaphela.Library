@@ -19,7 +19,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedDataSimple(EIndexWriteThrough eWriteThrough)
+void TestIndexedDataSimple(void)
 {
 	CIndexedData						cIndexedData;
 	char								szInsipidity[] = "Insipidity the sufficient discretion imprudence resolution sir him decisively. Proceed how any engaged visitor. Explained propriety off out perpetual his you. Feel sold off felt nay rose met you. We so entreaties cultivated astonished is. Was sister for few longer mrs sudden talent become. Done may bore quit evil old mile. If likely am of beauty tastes.  Lose john poor same it case do year we.Full how way even the sigh.Extremely nor furniture fat questions now provision incommode preserved.Our side fail find like now.Discovered travelling for insensible partiality unpleasing impossible she.Sudden up my excuse to suffer ladies though or .Bachelor possible marianne directly confined relation as on he.";
@@ -47,7 +47,7 @@ void TestIndexedDataSimple(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(szSubDirectory, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(szSubDirectory, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -79,7 +79,7 @@ cIndexedData.Kill();
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(szSubDirectory, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(szSubDirectory, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -112,7 +112,7 @@ cIndexedData.Kill();
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedDataIteration(EIndexWriteThrough eWriteThrough)
+void TestIndexedDataIteration(void)
 {
 	CIndexedData						cIndexedData;
 	char								szInsipidity[] = "Insipidity the sufficient discretion imprudence resolution sir him decisively. Proceed how any engaged visitor. Explained propriety off out perpetual his you. Feel sold off felt nay rose met you. We so entreaties cultivated astonished is. Was sister for few longer mrs sudden talent become. Done may bore quit evil old mile. If likely am of beauty tastes.  Lose john poor same it case do year we.Full how way even the sigh.Extremely nor furniture fat questions now provision incommode preserved.Our side fail find like now.Discovered travelling for insensible partiality unpleasing impossible she.Sudden up my excuse to suffer ladies though or .Bachelor possible marianne directly confined relation as on he.";
@@ -140,7 +140,7 @@ void TestIndexedDataIteration(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(szSubDirectory, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(szSubDirectory, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -203,7 +203,7 @@ void TestIndexedDataFlushClearCache(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -261,7 +261,7 @@ void TestIndexedDataFlushClearCache(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -315,7 +315,7 @@ void TestIndexedDataFlushClearCache(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 1 MB, 1 MB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 1 MB, 1 MB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -406,7 +406,7 @@ void TestIndexedDataExplicitKeyEvictionOneKey(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -499,7 +499,7 @@ void TestIndexedDataExplicitKeyEvictionAllKeys(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -638,7 +638,7 @@ void TestIndexedDataExplicitKeyEvictionDataChanged(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -663,7 +663,7 @@ void TestIndexedDataExplicitKeyEvictionDataChanged(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -692,7 +692,7 @@ void TestIndexedDataExplicitKeyEvictionDataChanged(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -716,7 +716,7 @@ void TestIndexedDataExplicitKeyEvictionDataChanged(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -741,7 +741,7 @@ void TestIndexedDataExplicitKeyEvictionDataChanged(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -765,7 +765,7 @@ void TestIndexedDataExplicitKeyEvictionDataChanged(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -792,7 +792,7 @@ void TestIndexedDataExplicitKeyEvictionDataChanged(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -846,7 +846,7 @@ void TestIndexedDataEvictKey(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -992,7 +992,7 @@ void TestIndexedDataEvictKey(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1065,7 +1065,7 @@ void TestIndexedDataIndexEviction(void)
 #else
 	uiIndexCacheSize = 3580;
 #endif // BUILD_64
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 1024, uiIndexCacheSize, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cIndexEvictedList, &cKeyDataEvictedList, LifeNull<CIndexTreeDataOrderer>());
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 1024, uiIndexCacheSize, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cIndexEvictedList, &cKeyDataEvictedList, LifeNull<CIndexTreeDataOrderer>());
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1152,7 +1152,7 @@ void TestIndexedDataIndexEviction(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cIndexEvictedList, &cKeyDataEvictedList, LifeNull<CIndexTreeDataOrderer>());
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cIndexEvictedList, &cKeyDataEvictedList, LifeNull<CIndexTreeDataOrderer>());
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1207,7 +1207,7 @@ void TestIndexedDataIndexEviction(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1246,7 +1246,7 @@ void TestIndexedDataEvictAndFlush(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1270,7 +1270,7 @@ void TestIndexedDataEvictAndFlush(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1322,7 +1322,7 @@ void TestIndexedDataFlushAndFlush(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1340,7 +1340,7 @@ void TestIndexedDataFlushAndFlush(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1358,7 +1358,7 @@ void TestIndexedDataFlushAndFlush(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1411,7 +1411,7 @@ void TestIndexedDataLargeData(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 34, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 34, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1499,7 +1499,7 @@ void TestIndexedDataIndexedAdd(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 98 + 12, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 98 + 12, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1611,7 +1611,7 @@ void TestIndexedDataDescriptorCaching(void)
 #else
 	uiIndexCacheSize = 3690;
 #endif // BUILD_64
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, uiIndexCacheSize, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cIndexTreeEvictedList, &cIndexedDataEvictedList, LifeNull<CIndexTreeDataOrderer>());
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, uiIndexCacheSize, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cIndexTreeEvictedList, &cIndexedDataEvictedList, LifeNull<CIndexTreeDataOrderer>());
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1781,7 +1781,7 @@ void TestIndexedDataDescriptorCaching(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 96, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 96, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1835,7 +1835,7 @@ void TestIndexedDataNoCaching(void)
 #else
 	uiIndexCacheSize = 3670;
 #endif // BUILD_64
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 0, uiIndexCacheSize, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 0, uiIndexCacheSize, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1921,7 +1921,7 @@ void TestIndexedDataGet(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1943,7 +1943,7 @@ void TestIndexedDataGet(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -1996,7 +1996,7 @@ void TestIndexedDataSubDirectories(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, szRewriteDirectory);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("Forest of Solitude", 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create("Forest of Solitude", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -2023,7 +2023,7 @@ void TestIndexedDataSubDirectories(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedDataRemove(EIndexWriteThrough eWriteThrough)
+void TestIndexedDataRemove(void)
 {
 	CIndexedData						cIndexedData;
 	CFileUtil							cFileUtil;
@@ -2043,7 +2043,7 @@ void TestIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -2067,7 +2067,7 @@ void TestIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -2086,7 +2086,7 @@ void TestIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -2109,7 +2109,7 @@ void TestIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -2145,7 +2145,7 @@ void TestIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedDataRemove2(EIndexWriteThrough eWriteThrough)
+void TestIndexedDataRemove2(void)
 {
 	CIndexedData						cIndexedData;
 	CFileUtil							cFileUtil;
@@ -2165,7 +2165,7 @@ void TestIndexedDataRemove2(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	cController.End();
@@ -2189,7 +2189,7 @@ void TestIndexedDataRemove2(EIndexWriteThrough eWriteThrough)
 	AssertFalse(cIndexedData.Contains(0x0102LL));
 	AssertTrue(cIndexedData.Contains(0x0203LL));
 	AssertTrue(cIndexedData.Contains(0x0304LL));
-	if (eWriteThrough == IWT_No) cIndexedData.Flush();
+	cIndexedData.Flush();
 	cController.End();
 
 
@@ -2223,7 +2223,7 @@ void TestIndexedDataNoDataCache(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 0, 8 KB, IWT_Yes, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 0, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cController.Begin();
 	cIndexedData.Init(&cController, cIndexConfig);
 	AssertLSize(0, cIndexedData.GetDataSystemMemorySize());
@@ -2246,10 +2246,10 @@ void TestIndexedDataNoDataCache(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A record that could not be written when it was set is written by the next flush.
+// A record that could not be written by a flush is written by the next.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedDataWriteFails(EIndexWriteThrough eWriteThrough)
+void TestIndexedDataWriteFails(void)
 {
 	CIndexedData						cIndexedData;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -2267,7 +2267,7 @@ void TestIndexedDataWriteFails(EIndexWriteThrough eWriteThrough)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
 	AssertTrue(cIndexedData.Add(5, szOld, 10));
@@ -2276,7 +2276,7 @@ void TestIndexedDataWriteFails(EIndexWriteThrough eWriteThrough)
 
 	//Nothing can be written outside a bracket.
 	sLogConfig = gcLogger.SetSilent();
-	AssertBool(eWriteThrough == IWT_No, cIndexedData.Set(5, szNew, 10));
+	AssertTrue(cIndexedData.Set(5, szNew, 10));
 	AssertFalse(cIndexedData.Flush(true));
 	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(cIndexedData.IsDirty(5));
@@ -2290,7 +2290,7 @@ void TestIndexedDataWriteFails(EIndexWriteThrough eWriteThrough)
 	AssertTrue(cIndexedData.CanKill());
 	cIndexedData.Kill();
 
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
 	AssertTrue(cIndexedData.Get(5, &uiDataSize, szData, 16));
@@ -2329,7 +2329,7 @@ void TestIndexedDataFlushFailsInPart(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 600, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 600, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
 	memset(szData, 'a', 100);
@@ -2393,7 +2393,7 @@ void TestIndexedDataFlushKeepsCache(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 400, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, &cEvictedList);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 400, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, &cEvictedList);
 	AssertTrue(cController.Begin());
 	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
 	memset(szData, 'a', 100);
@@ -2442,7 +2442,7 @@ void TestIndexedDataNoBytes(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
 	AssertTrue(cIndexedData.Add(7, szData, 6));
@@ -2488,7 +2488,7 @@ void TestIndexedDataEvictRemoved(void)
 	cEvictionStrategy.Init(15);
 	cController.Init(szDirectory, NULL);
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
 	AssertTrue(cIndexedData.Add(5, szData, sizeof(szData)));
@@ -2525,10 +2525,8 @@ void TestIndexedData(void)
 	DataMemoryInit();
 	BeginTests();
 
-	TestIndexedDataSimple(IWT_Yes);
-	TestIndexedDataSimple(IWT_No);
-	TestIndexedDataIteration(IWT_Yes);
-	TestIndexedDataIteration(IWT_No);
+	TestIndexedDataSimple();
+	TestIndexedDataIteration();
 	TestIndexedDataFlushClearCache();
 	TestIndexedDataExplicitKeyEvictionOneKey();
 	TestIndexedDataEvictKey();
@@ -2543,13 +2541,10 @@ void TestIndexedData(void)
 	TestIndexedDataGet();
 	TestIndexedDataLargeData();
 	TestIndexedDataSubDirectories();
-	TestIndexedDataRemove(IWT_Yes);
-	TestIndexedDataRemove(IWT_No);
-	TestIndexedDataRemove2(IWT_Yes);
-	TestIndexedDataRemove2(IWT_No);
+	TestIndexedDataRemove();
+	TestIndexedDataRemove2();
 	TestIndexedDataNoDataCache();
-	TestIndexedDataWriteFails(IWT_Yes);
-	TestIndexedDataWriteFails(IWT_No);
+	TestIndexedDataWriteFails();
 	TestIndexedDataFlushFailsInPart();
 	TestIndexedDataFlushKeepsCache();
 	TestIndexedDataNoBytes();

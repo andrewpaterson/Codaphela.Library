@@ -657,10 +657,6 @@ bool CEvolverFile::Flush(bool bClearCache)
 {
 	return true;
 }
-bool CEvolverFile::IsWriteThrough(void)
-{
-	return false;
-}
 bool CEvolverFile::CommitSoFar(void)
 {
 	return true;

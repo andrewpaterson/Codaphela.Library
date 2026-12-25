@@ -21,7 +21,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedFilesEvictingFlush(EIndexWriteThrough eWriteThrough, bool bClearCache)
+void TestIndexedFilesEvictingFlush(bool bClearCache)
 {
 	CDurableFileController					cController;
 	CIndexTreeHelper						cHelper;
@@ -39,7 +39,7 @@ void TestIndexedFilesEvictingFlush(EIndexWriteThrough eWriteThrough, bool bClear
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 
 	AssertTrue(cController.Begin());
 	iLenMoreover = strlen(szMoreover) + 1;
@@ -62,7 +62,7 @@ void TestIndexedFilesEvictingFlush(EIndexWriteThrough eWriteThrough, bool bClear
 	cDescriptors.Kill();
 
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 	AssertInt(1, (int)cDescriptors.NumElements());
 
 	AssertTrue(cController.Begin());
@@ -80,7 +80,7 @@ void TestIndexedFilesEvictingFlush(EIndexWriteThrough eWriteThrough, bool bClear
 	cDescriptors.Kill();
 
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 	AssertInt(1, (int)cDescriptors.NumElements());
 
 	AssertTrue(cController.Begin());
@@ -106,7 +106,7 @@ void TestIndexedFilesEvictingFlush(EIndexWriteThrough eWriteThrough, bool bClear
 	cDescriptors.Kill();
 
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 	AssertInt(1, (int)cDescriptors.NumElements());
 
 	AssertTrue(cController.Begin());
@@ -136,11 +136,11 @@ void TestIndexedFilesEvictingFlush(EIndexWriteThrough eWriteThrough, bool bClear
 //////////////////////////////////////////////////////////////////////////
 //
 // A record that can't be written (the controller's bracket isn't open)
-// isn't lost: Set or Flush fails, its old bytes stay in its file and the
-// new ones in the cache, to be written by the next Flush.
+// isn't lost: Flush fails, its old bytes stay in its file and the new ones
+// in the cache, to be written by the next Flush.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedFilesEvictingWriteFails(EIndexWriteThrough eWriteThrough, char* szNew)
+void TestIndexedFilesEvictingWriteFails(char* szNew)
 {
 	CDurableFileController		cController;
 	CIndexTreeHelper			cHelper;
@@ -159,21 +159,14 @@ void TestIndexedFilesEvictingWriteFails(EIndexWriteThrough eWriteThrough, char* 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 	AssertTrue(cController.Begin());
 	AssertTrue(cDescriptors.Add(oi, szOld, uiOldSize));
 	AssertTrue(cDescriptors.Flush(false));
 	AssertTrue(cController.End());
 
 	sLogConfig = gcLogger.SetSilent();
-	if (eWriteThrough == IWT_Yes)
-	{
-		AssertFalse(cDescriptors.Set(oi, szNew, strlen(szNew) + 1));
-	}
-	else
-	{
-		AssertTrue(cDescriptors.Set(oi, szNew, strlen(szNew) + 1));
-	}
+	AssertTrue(cDescriptors.Set(oi, szNew, strlen(szNew) + 1));
 	AssertFalse(cDescriptors.Flush(true));
 	gcLogger.SetConfig(&sLogConfig);
 
@@ -191,7 +184,7 @@ void TestIndexedFilesEvictingWriteFails(EIndexWriteThrough eWriteThrough, char* 
 	AssertTrue(cDescriptors.CanKill());
 	cDescriptors.Kill();
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 	AssertTrue(cController.Begin());
 	AssertTrue(cDescriptors.Get(oi, &uiSize, sz, 200));
 	AssertLSize(strlen(szNew) + 1, uiSize);
@@ -225,7 +218,7 @@ void TestIndexedFilesEvictingWriteFailsUncached(char* szNew)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 0, IWT_Yes);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 0);
 	AssertTrue(cController.Begin());
 	AssertTrue(cDescriptors.Add(oi, szOld, strlen(szOld) + 1));
 	AssertTrue(cController.End());
@@ -256,10 +249,8 @@ void TestIndexedFilesEvictingWriteFails(void)
 	char	szAsMany[] = "These bytes are as many.";
 	char	szMore[] = "There are more of these bytes than of those.";
 
-	TestIndexedFilesEvictingWriteFails(IWT_Yes, szAsMany);
-	TestIndexedFilesEvictingWriteFails(IWT_No, szAsMany);
-	TestIndexedFilesEvictingWriteFails(IWT_Yes, szMore);
-	TestIndexedFilesEvictingWriteFails(IWT_No, szMore);
+	TestIndexedFilesEvictingWriteFails(szAsMany);
+	TestIndexedFilesEvictingWriteFails(szMore);
 	TestIndexedFilesEvictingWriteFailsUncached(szAsMany);
 	TestIndexedFilesEvictingWriteFailsUncached(szMore);
 }
@@ -269,7 +260,7 @@ void TestIndexedFilesEvictingWriteFails(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexedFilesEvictingEviction(EIndexWriteThrough eWriteThrough)
+void TestIndexedFilesEvictingEviction(void)
 {
 	CDurableFileController					cController;
 	CIndexTreeHelper						cHelper;
@@ -293,7 +284,7 @@ void TestIndexedFilesEvictingEviction(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 
 	cKeyDataEvictedList.Init();
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough, &cKeyDataEvictedList);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, &cKeyDataEvictedList);
 
 	AssertTrue(cController.Begin());
 	iLenMoreover = strlen(szMoreover) + 1;
@@ -345,7 +336,7 @@ void TestIndexedFilesEvictingEviction(EIndexWriteThrough eWriteThrough)
 	cKeyDataEvictedList.Kill();
 
 	cKeyDataEvictedList.Init();
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough, &cKeyDataEvictedList);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, &cKeyDataEvictedList);
 	AssertInt(3, (int)cDescriptors.NumElements());
 
 	AssertTrue(cController.Begin());
@@ -407,7 +398,7 @@ void TestIndexedFilesEvictingEviction(EIndexWriteThrough eWriteThrough)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cKeyDataEvictedList.Init();
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough, &cKeyDataEvictedList);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, &cKeyDataEvictedList);
 	AssertTrue(cController.Begin());
 	AssertInt(3, (int)cDescriptors.NumElements());
 
@@ -508,7 +499,6 @@ void TestIndexedFilesEvictingSetDataNoCacheNoFile(void)
 	CIndexedMap								cDescriptors;
 	char									sz[200];
 	char									sz6[] = "6Six6\0";
-	EIndexWriteThrough						eWriteThrough;
 	CIndexedDataDescriptor					cResult;
 
 #ifdef BUILD_64
@@ -518,12 +508,11 @@ void TestIndexedFilesEvictingSetDataNoCacheNoFile(void)
 #else
 	AssertSize(32, sizeof(CIndexedDataDescriptor));
 #endif // BUILD_64
-	eWriteThrough = IWT_No;
 	cHelper.Init("Output" _FS_ "TestEvicting3", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 
 	AssertTrue(cController.Begin());
 	AssertLSize(0, cDescriptors.NumDataCached());
@@ -553,7 +542,7 @@ void TestIndexedFilesEvictingSetDataNoCacheNoFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 	Pass();
@@ -584,14 +573,12 @@ void TestIndexedFilesEvictingSetDataCacheSameSizeNoFile(void)
 	char						sz[200];
 	char						sz6a[] = "6Six6\0";
 	char						sz6b[] = "xisix\0";
-	EIndexWriteThrough			eWriteThrough;
 
-	eWriteThrough = IWT_No;
 	cHelper.Init("Output" _FS_ "TestEvicting4", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 
 	AssertTrue(cController.Begin());
 	AssertLSize(0, cDescriptors.NumDataCached());
@@ -614,7 +601,7 @@ void TestIndexedFilesEvictingSetDataCacheSameSizeNoFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -641,14 +628,12 @@ void TestIndexedFilesEvictingSetDataCacheDiffSizeNoFile(void)
 	char						sz[200];
 	char						sz6[] = "6Six6\0";
 	char						sz5[] = "5ive\0";
-	EIndexWriteThrough			eWriteThrough;
 
-	eWriteThrough = IWT_No;
 	cHelper.Init("Output" _FS_ "TestEvicting5", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 
 	AssertTrue(cController.Begin());
 	AssertLSize(0, cDescriptors.NumDataCached());
@@ -671,7 +656,7 @@ void TestIndexedFilesEvictingSetDataCacheDiffSizeNoFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -698,14 +683,12 @@ void TestIndexedFilesEvictingSetDataNoCacheFileSameSize(void)
 	char						sz[200];
 	char						sz6a[] = "6Six6\0";
 	char						sz6b[] = "xisix\0";
-	EIndexWriteThrough			eWriteThrough;
 
-	eWriteThrough = IWT_No;
 	cHelper.Init("Output" _FS_ "TestEvicting6", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 
 	AssertTrue(cController.Begin());
 	AssertLSize(0, cDescriptors.NumDataCached());
@@ -724,7 +707,7 @@ void TestIndexedFilesEvictingSetDataNoCacheFileSameSize(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -740,7 +723,7 @@ void TestIndexedFilesEvictingSetDataNoCacheFileSameSize(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -767,14 +750,12 @@ void TestIndexedFilesEvictingSetDataNoCacheFileDiffSize(void)
 	char						sz[200];
 	char						sz6[] = "6Six6\0";
 	char						sz5[] = "5ive\0";
-	EIndexWriteThrough			eWriteThrough;
 
-	eWriteThrough = IWT_No;
 	cHelper.Init("Output" _FS_ "TestEvicting7", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 
 	AssertTrue(cController.Begin());
 	AssertLSize(0, cDescriptors.NumDataCached());
@@ -793,7 +774,7 @@ void TestIndexedFilesEvictingSetDataNoCacheFileDiffSize(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -809,7 +790,7 @@ void TestIndexedFilesEvictingSetDataNoCacheFileDiffSize(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -837,14 +818,12 @@ void TestIndexedFilesEvictingSetDataCacheSameSizeFile(void)
 	char									sz6a[] = "6Six6\0";
 	char									sz6b[] = "xisix\0";
 	char									sz5[] = "5ive\0";
-	EIndexWriteThrough						eWriteThrough;
 
-	eWriteThrough = IWT_No;
 	cHelper.Init("Output" _FS_ "TestEvicting8", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 
 	AssertTrue(cController.Begin());
 	AssertLSize(0, cDescriptors.NumDataCached());
@@ -863,7 +842,7 @@ void TestIndexedFilesEvictingSetDataCacheSameSizeFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -879,7 +858,7 @@ void TestIndexedFilesEvictingSetDataCacheSameSizeFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -895,7 +874,7 @@ void TestIndexedFilesEvictingSetDataCacheSameSizeFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -923,14 +902,12 @@ void TestIndexedFilesEvictingSetDataCacheDiffSizeFile(void)
 	char									sz6[] = "6Six6\0";
 	char									sz5[] = "5ive\0";
 	char									sz4[] = "4or\0";
-	EIndexWriteThrough   eWriteThrough;
 
-	eWriteThrough = IWT_No;
 	cHelper.Init("Output" _FS_ "TestEvicting8", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 
 	AssertTrue(cController.Begin());
 	AssertLSize(0, cDescriptors.NumDataCached());
@@ -949,7 +926,7 @@ void TestIndexedFilesEvictingSetDataCacheDiffSizeFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -965,7 +942,7 @@ void TestIndexedFilesEvictingSetDataCacheDiffSizeFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -981,7 +958,7 @@ void TestIndexedFilesEvictingSetDataCacheDiffSizeFile(void)
 
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE, eWriteThrough);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", TEST_INDEXED_FILES_CACHE_SIZE);
 	AssertTrue(cController.Begin());
 	AssertInt(1, (int)cDescriptors.NumElements());
 
@@ -1020,7 +997,7 @@ void TestIndexedFilesEvictionFails(void)
 	cHelper.Init("Output" _FS_ "TestEvictionFails", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 
 	AssertTrue(cController.Begin());
 	for (oi = 0; oi < 20; oi++)
@@ -1088,7 +1065,7 @@ void TestIndexedMapFormat(void)
 	cHelper.Init("Output" _FS_ "IndexedMapFormat", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
-	cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No);
+	cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 	AssertTrue(cController.Begin());
 	AssertTrue(cMap.Add(45, szFirst, sizeof(szFirst)));
 	AssertTrue(cMap.Add(0x4902385234347LL, szSecond, sizeof(szSecond)));
@@ -1104,7 +1081,7 @@ void TestIndexedMapFormat(void)
 	AssertFile("Input" _FS_ "IndexedMap" _FS_ "Descriptors.IDX", szFile.Text());
 	szFile.Kill();
 
-	cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No);
+	cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024);
 	AssertInt(3, (int)cMap.NumIndices());
 	AssertTrue(cController.Begin());
 	AssertTrue(cMap.Get(45, &uiSize, sz, 200));
@@ -1157,7 +1134,7 @@ void TestIndexedMapUnreadable(void)
 	cFile.Kill();
 
 	sLogConfig = gcLogger.SetSilent();
-	AssertFalse(cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No));
+	AssertFalse(cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024));
 	gcLogger.SetConfig(&sLogConfig);
 	AssertInt(0, (int)cMap.NumIndices());
 	AssertTrue(cMap.CanKill());
@@ -1190,13 +1167,10 @@ void TestIndexedFilesEvicting(void)
 	TestIndexedFilesEvictingSetDataCacheSameSizeFile();
 	TestIndexedFilesEvictingSetDataCacheDiffSizeFile();
 
-	TestIndexedFilesEvictingFlush(IWT_No, true);
-	TestIndexedFilesEvictingFlush(IWT_Yes, true);
-	TestIndexedFilesEvictingFlush(IWT_No, false);
-	TestIndexedFilesEvictingFlush(IWT_Yes, false);
+	TestIndexedFilesEvictingFlush(true);
+	TestIndexedFilesEvictingFlush(false);
 	TestIndexedFilesEvictingWriteFails();
-	TestIndexedFilesEvictingEviction(IWT_No);
-	TestIndexedFilesEvictingEviction(IWT_Yes);
+	TestIndexedFilesEvictingEviction();
 	TestIndexedFilesEvictionFails();
 	TestIndexedMapFormat();
 	TestIndexedMapUnreadable();

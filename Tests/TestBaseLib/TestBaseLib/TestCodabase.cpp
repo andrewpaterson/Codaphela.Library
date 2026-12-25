@@ -28,7 +28,7 @@ void TestCodabaseFactoryCreate(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CodabaseFactory1");
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseFactory1", IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseFactory1", DS_No);
 
 	AssertTrue(cFileUtil.Exists("Output" _FS_ "CodabaseFactory1" _FS_ "Primary" _FS_ "Index"));
 	AssertTrue(cFileUtil.Exists("Output" _FS_ "CodabaseFactory1" _FS_ "Primary" _FS_ "Names"));
@@ -68,9 +68,9 @@ void TestCodabaseNotStarted(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CodabaseNotStarted");
 	cIndexStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
-	cIndexConfig = CValueIndexedDataConfig::Create("Index", 64 KB, 64 KB, IWT_No, cIndexStrategy, NULL, NULL);
+	cIndexConfig = CValueIndexedDataConfig::Create("Index", 64 KB, 64 KB, cIndexStrategy, NULL, NULL);
 	cNamedStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 64 KB, cNamedStrategy, IWT_No, NULL);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 64 KB, cNamedStrategy, NULL);
 	cDatabase.Init("Output" _FS_ "CodabaseNotStarted", DS_No, cIndexConfig, cNamedConfig);
 
 	sLogConfig = gcLogger.SetSilent();
@@ -85,7 +85,6 @@ void TestCodabaseNotStarted(void)
 	AssertFalse(cDatabase.StartNameIteration(&sIterator, szData, &oi));
 	AssertFalse(cDatabase.Flush());
 	AssertFalse(cDatabase.Flush(true));
-	AssertFalse(cDatabase.IsWriteThrough());
 	AssertFalse(cDatabase.ValidateIdentifiers());
 	AssertFalse(cDatabase.ValidateConfigInitialised());
 	AssertLong(0LL, cDatabase.NumIndices());
@@ -134,7 +133,7 @@ void TestCodabaseOperations(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "Codabase1");
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase1", IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase1", DS_No);
 	AssertNotNull(pcDatabase);
 	Pass();
 	pcDatabase->Open();
@@ -153,7 +152,7 @@ void TestCodabaseOperations(void)
 	Pass();
 
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase1", IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase1", DS_No);
 	AssertNotNull(pcDatabase);
 	Pass();
 	pcDatabase->Open();
@@ -188,7 +187,7 @@ void TestCodabaseOperations(void)
 	Pass();
 
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase1", IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase1", DS_No);
 	AssertNotNull(pcDatabase);
 	Pass();
 	pcDatabase->Open();
@@ -213,7 +212,7 @@ void TestCodabaseOperations(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCodabaseSetPutRemove(EIndexWriteThrough eWriteThrough)
+void TestCodabaseSetPutRemove(void)
 {
 	CCodabase*	pcDatabase;
 	CFileUtil	cFileUtil;
@@ -234,7 +233,7 @@ void TestCodabaseSetPutRemove(EIndexWriteThrough eWriteThrough)
 
 	cFileUtil.RemoveDir("Output" _FS_ "Codabase2");
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase2", eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase2", DS_No);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 
@@ -312,7 +311,7 @@ void TestCodabaseSetPutRemove(EIndexWriteThrough eWriteThrough)
 	Pass();
 
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase2", eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase2", DS_No);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 
@@ -341,7 +340,7 @@ void TestCodabaseSetPutRemove(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCodabaseIterate(EIndexWriteThrough eWriteThrough)
+void TestCodabaseIterate(void)
 {
 	CCodabase*				pcDatabase;
 	CFileUtil				cFileUtil;
@@ -358,7 +357,7 @@ void TestCodabaseIterate(EIndexWriteThrough eWriteThrough)
 
 	cFileUtil.RemoveDir("Output" _FS_ "Codabase3");
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase3", eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase3", DS_No);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 
@@ -368,7 +367,7 @@ void TestCodabaseIterate(EIndexWriteThrough eWriteThrough)
 	AssertTrue(pcDatabase->Close());
 	SafeKill(pcDatabase);
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase3", eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Codabase3", DS_No);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 
@@ -439,7 +438,7 @@ void TestCodabaseCrashRecovery(bool bRewriteMark)
 	cFileUtil.RemoveDir("Output" _FS_ "CodabaseCrash");
 	cFileUtil.RemoveDir("Output" _FS_ "CodabaseCrashSaved");
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseCrash", IWT_No, DS_Yes);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseCrash", DS_Yes);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 	AssertTrue(pcDatabase->Add(1LL, "Alpha", szOne, strlen(szOne) + 1));
@@ -449,7 +448,7 @@ void TestCodabaseCrashRecovery(bool bRewriteMark)
 	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "CodabaseCrashSaved" _FS_ "Backup"));
 	AssertTrue(cFileUtil.CopyDir("Output" _FS_ "CodabaseCrash" _FS_ "Backup", "Output" _FS_ "CodabaseCrashSaved" _FS_ "Backup"));
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseCrash", IWT_No, DS_Yes);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseCrash", DS_Yes);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 	AssertTrue(pcDatabase->Set(1LL, szTwo, strlen(szTwo) + 1));
@@ -464,7 +463,7 @@ void TestCodabaseCrashRecovery(bool bRewriteMark)
 	WriteCodabaseCrashMarks("Output" _FS_ "CodabaseCrash", bRewriteMark);
 
 	sLogConfig = gcLogger.SetSilent();
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseCrash", IWT_No, DS_Yes);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseCrash", DS_Yes);
 	gcLogger.SetConfig(&sLogConfig);
 	AssertNotNull(pcDatabase);
 	AssertFalse(cFileUtil.Exists("Output" _FS_ "CodabaseCrash" _FS_ "Primary" _FS_ "Mark1.Write"));
@@ -518,19 +517,19 @@ void TestCodabaseInUse(void)
 	char									szResult[16];
 
 	cFileUtil.RemoveDir("Output" _FS_ "CodabaseInUse");
-	pcFirst = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", IWT_No, DS_No);
+	pcFirst = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", DS_No);
 	AssertNotNull(pcFirst);
 	AssertTrue(pcFirst->Open());
 	AssertTrue(pcFirst->Add(1LL, "Alpha", (void*)"One", 4));
 
 	cIndexStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
-	cIndexConfig = CValueIndexedDataConfig::Create("Index", 64 KB, 64 KB, IWT_No, cIndexStrategy, NULL, NULL);
+	cIndexConfig = CValueIndexedDataConfig::Create("Index", 64 KB, 64 KB, cIndexStrategy, NULL, NULL);
 	cNamedStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 64 KB, cNamedStrategy, IWT_No, NULL);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 64 KB, cNamedStrategy, NULL);
 	cWaiting.Init("Output" _FS_ "CodabaseInUse", DS_No, cIndexConfig, cNamedConfig);
 
 	sLogConfig = gcLogger.SetSilent();
-	pcSecond = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", IWT_No, DS_No);
+	pcSecond = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", DS_No);
 	AssertNull(pcSecond);
 	AssertFalse(cWaiting.Start());
 	gcLogger.SetConfig(&sLogConfig);
@@ -548,7 +547,7 @@ void TestCodabaseInUse(void)
 	AssertString("Two", szResult);
 	cWaiting.Kill();
 
-	pcFirst = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", IWT_No, DS_No);
+	pcFirst = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", DS_No);
 	AssertNotNull(pcFirst);
 	SafeKill(pcFirst);
 	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseInUse"));
@@ -688,7 +687,7 @@ void TestCodabaseThreads(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CodabaseThreads");
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseThreads", IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseThreads", DS_No);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 
@@ -712,7 +711,7 @@ void TestCodabaseThreads(void)
 	AssertTrue(pcDatabase->Close());
 	SafeKill(pcDatabase);
 
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseThreads", IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseThreads", DS_No);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 	AssertCodabaseThreadItems(pcDatabase);
@@ -762,7 +761,7 @@ void TestCodabaseMixedSizes(void)
 	const char*		szDirectory = "Output" _FS_ "CodabaseMixed";
 
 	cFileUtil.RemoveDir(szDirectory);
-	pcDatabase = CCodabaseFactory::CreateSmall(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::CreateSmall(szDirectory, DS_No);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 
@@ -788,7 +787,7 @@ void TestCodabaseMixedSizes(void)
 	AssertTrue(pcDatabase->Close());
 	SafeKill(pcDatabase);
 
-	pcDatabase = CCodabaseFactory::CreateSmall(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::CreateSmall(szDirectory, DS_No);
 	AssertNotNull(pcDatabase);
 	uiChange = 3;
 	for (oi = FIRST_O_INDEX; oi <= oiLast; oi++)
@@ -944,7 +943,7 @@ void TestCodabaseResizedFiles(size* puiFiles, filePos* piBytes)
 // used again, and files with nothing in them deleted.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCodabaseLevelsOff(EIndexWriteThrough eWriteThrough)
+void TestCodabaseLevelsOff(void)
 {
 	CCodabase*	pcDatabase;
 	CFileUtil	cFileUtil;
@@ -957,7 +956,7 @@ void TestCodabaseLevelsOff(EIndexWriteThrough eWriteThrough)
 	filePos		iMostBytesBefore;
 
 	cFileUtil.RemoveDir(CODABASE_RESIZED_DIRECTORY);
-	pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 	uiMostFiles = 0;
 	uiMostFilesBefore = 0;
@@ -973,7 +972,7 @@ void TestCodabaseLevelsOff(EIndexWriteThrough eWriteThrough)
 			SafeKill(pcDatabase);
 			uiMostFilesBefore = uiMostFiles;
 			iMostBytesBefore = iMostBytes;
-			pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, eWriteThrough, DS_No);
+			pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, DS_No);
 			AssertTrue(pcDatabase->Open());
 		}
 		TestCodabaseResizedFiles(&uiFiles, &iBytes);
@@ -986,7 +985,7 @@ void TestCodabaseLevelsOff(EIndexWriteThrough eWriteThrough)
 	AssertTrue(uiMostFiles <= uiMostFilesBefore + 4);
 	AssertTrue(iMostBytes <= iMostBytesBefore + iMostBytesBefore / 4);
 
-	pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, DS_No);
 	AssertTrue(TestCodabaseResizedIs(pcDatabase, 299));
 	SafeKill(pcDatabase);
 	AssertTrue(cFileUtil.RemoveDir(CODABASE_RESIZED_DIRECTORY));
@@ -1017,7 +1016,7 @@ void TestCodabaseResizedCrash(void)
 	for (uiSteps = 0; !bCommitted; uiSteps++)
 	{
 		cFileUtil.RemoveDir(CODABASE_RESIZED_DIRECTORY);
-		pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, IWT_No, DS_No);
+		pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, DS_No);
 		AssertTrue(pcDatabase->Open());
 		for (uiRound = 0; uiRound < 6; uiRound++)
 		{
@@ -1028,7 +1027,7 @@ void TestCodabaseResizedCrash(void)
 		bCommitted = TestCodabaseResizedCommit(pcDatabase, 6);
 		SafeKill(pcDatabase);
 
-		pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, IWT_No, DS_No);
+		pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, DS_No);
 		gcLogger.SetConfig(&sLogConfig);
 		AssertNotNull(pcDatabase);
 		uiHeld = TestCodabaseResizedIs(pcDatabase, 6) ? 6 : 5;
@@ -1072,16 +1071,13 @@ void TestCodabase(void)
 	TestCodabaseFactoryCreate();
 	TestCodabaseNotStarted();
 	TestCodabaseOperations();
-	TestCodabaseSetPutRemove(IWT_No);
-	TestCodabaseSetPutRemove(IWT_Yes);
-	TestCodabaseIterate(IWT_No);
-	TestCodabaseIterate(IWT_Yes);
+	TestCodabaseSetPutRemove();
+	TestCodabaseIterate();
 	TestCodabaseCrashRecovery(false);
 	TestCodabaseCrashRecovery(true);
 #ifndef __LIBC65__
 	TestCodabaseMixedSizes();
-	TestCodabaseLevelsOff(IWT_No);
-	TestCodabaseLevelsOff(IWT_Yes);
+	TestCodabaseLevelsOff();
 	TestCodabaseResizedCrash();
 #endif // __LIBC65__
 	TestCodabaseInUse();

@@ -6,7 +6,7 @@ is about to evict, whether its eviction strategy chose the node or [`CIndexTreeE
 key.  A node without data is evicted without a call.
 
 The callback can stop the eviction: returning false leaves the node in memory.  It is told before the tree writes
-the node (when it isn't write-through) and frees it, so it can still be told of a node that then fails to go, such as
+the node and frees it, so it can still be told of a node that then fails to go, such as
 one whose children are still in memory ([`CIndexTreeFile::CanEvict`]).
 
 What implements it:

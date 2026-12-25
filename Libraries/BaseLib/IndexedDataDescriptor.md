@@ -35,8 +35,8 @@ Written as 0, and not looked at when it is read.
 
 A record's size, its slot in a data file and where it is in the data cache.  The Codabase's record store
 ([`CIndexedData`]) keeps one for each record, by [`OIndex`], in its descriptor tree, and reads it before every read
-or write of the record.  A record can be in a data file, in the data cache, or in both; a record just added with
-write-through off is in the cache alone until it is flushed or evicted.
+or write of the record.  A record can be in a data file, in the data cache, or in both; a record just added
+is in the cache alone until it is flushed or evicted.
 
 The two halves change apart from each other:
 

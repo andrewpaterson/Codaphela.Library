@@ -19,7 +19,7 @@
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, int iMaxDataSize, int iMaxKeySize)
 {
-	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, LifeLocal<CMallocator>(&gcSystemAllocator), IWT_Yes, IKR_No, iMaxDataSize, iMaxKeySize);
+	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, LifeLocal<CMallocator>(&gcSystemAllocator), IKR_No, iMaxDataSize, iMaxKeySize);
 }
 
 
@@ -27,9 +27,9 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexKeyReverse eKeyReverse)
 {
-	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, LifeLocal<CMallocator>(&gcSystemAllocator), eWriteThrough, eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE);
+	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, LifeLocal<CMallocator>(&gcSystemAllocator), eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE);
 }
 
 
@@ -37,9 +37,9 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
+bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
 {
-	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, LifeLocal<CMallocator>(&gcSystemAllocator), eWriteThrough, eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE, cDataOrderer);
+	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, LifeLocal<CMallocator>(&gcSystemAllocator), eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE, cDataOrderer);
 }
 
 
@@ -47,9 +47,9 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse)
 {
-	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, cMalloc, eWriteThrough, eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE);
+	return Init(pcDurableFileControl, szSubDirectory, &gcIndexTreeFileDefaultCallback, cMalloc, eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE);
 }
 
 
@@ -57,9 +57,9 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, EIndexKeyReverse eKeyReverse)
 {
-	return Init(pcDurableFileControl, szSubDirectory, pcWriterCallback, LifeLocal<CMallocator>(&gcSystemAllocator), eWriteThrough, eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE);
+	return Init(pcDurableFileControl, szSubDirectory, pcWriterCallback, LifeLocal<CMallocator>(&gcSystemAllocator), eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE);
 }
 
 
@@ -67,18 +67,18 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
+bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
 {
-	return Init(pcDurableFileControl, szSubDirectory, pcWriterCallback, cMalloc, eWriteThrough, eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE, cDataOrderer);
+	return Init(pcDurableFileControl, szSubDirectory, pcWriterCallback, cMalloc, eKeyReverse, MAX_DATA_SIZE, MAX_KEY_SIZE, cDataOrderer);
 }
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize)
+bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize)
 {
-	return Init(pcDurableFileControl, szSubDirectory, pcWriterCallback, cMalloc, eWriteThrough, eKeyReverse, iMaxDataSize, iMaxKeySize, LifeNull<CIndexTreeDataOrderer>());
+	return Init(pcDurableFileControl, szSubDirectory, pcWriterCallback, cMalloc, eKeyReverse, iMaxDataSize, iMaxKeySize, LifeNull<CIndexTreeDataOrderer>());
 }
 
 
@@ -86,7 +86,7 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
+bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
 {
 	bool					bResult;
 	CFilePathBuilder		cWrite;
@@ -104,7 +104,6 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 	mpcDiagnosticCallback = NULL;
 	mpcDataCallback = pcWriterCallback;
 	mpcRoot = NULL;
-	meWriteThrough = eWriteThrough;
 	mpcDurableFileControl = pcDurableFileControl;
 	mcRootIndex.Init(mpcDurableFileControl, cWrite.Build(NullToEmpty(szSubDirectory), "Root.IDX", NULL), cRewrite.Build(NullToEmpty(szSubDirectory), "_Root.IDX", NULL));
 	cWrite.Kill(); cRewrite.Kill();
@@ -774,21 +773,9 @@ bool CIndexTreeFile::Put(uint8* puiKey, size iKeySize, const void* pvData, size 
 		return false;
 	}
 
-	if (meWriteThrough == IWT_Yes)
+	bResult = DirtySetPaths(pcCurrent);
+	if (!bResult)
 	{
-		bResult = WriteBackPathWriteThrough(pcCurrent);
-	}
-	else if (meWriteThrough == IWT_No)
-	{
-		bResult = DirtySetPaths(pcCurrent);
-		if (!bResult)
-		{
-			return false;
-		}
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to put data with Write Through [IWT_Unknown].", NULL);
 		return false;
 	}
 
@@ -875,19 +862,6 @@ CIndexTreeNodeFile* CIndexTreeFile::SetNodeData(CIndexTreeNodeFile* pcCurrent, c
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::SetDirtyPath(CIndexTreeNodeFile* pcCurrent)
 {
-	if (meWriteThrough == IWT_Yes)
-	{
-		return gcLogger.Error2(__METHOD__, " Cannot SetDirtyPath on an index tree that is write through.", NULL);
-	}
-	else if (meWriteThrough == IWT_No)
-	{
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to set dirty path with Write Through [IWT_Unknown].", NULL);
-		return false;
-	}
-
 	if (pcCurrent->IsDirty())
 	{
 		while ((pcCurrent) && (!pcCurrent->IsPathDirty()))
@@ -906,19 +880,6 @@ bool CIndexTreeFile::SetDirtyPath(CIndexTreeNodeFile* pcCurrent)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::SetDeletedPath(CIndexTreeNodeFile* pcCurrent)
 {
-	if (meWriteThrough == IWT_Yes)
-	{
-		return gcLogger.Error2(__METHOD__, " Cannot SetDeletedPath on an index tree that is write through.", NULL);
-	}
-	else if (meWriteThrough == IWT_No)
-	{
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-		return false;
-	}
-
 	if (pcCurrent->IsDeleted())
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot SetDeletedPath on an index tree file node that is already deleted.", NULL);
@@ -1151,7 +1112,6 @@ bool CIndexTreeFile::ValidateKey(char* pszKey)
 bool CIndexTreeFile::Remove(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeFile*		pcCurrent;
-	CIndexTreeNodeFile*		pcDirty;
 	size					uiOldDataSize;
 	void*					pvData;
 	void*					pv;
@@ -1185,28 +1145,7 @@ bool CIndexTreeFile::Remove(uint8* puiKey, size iKeySize)
 		cStack.Kill();
 	}
 
-	if (meWriteThrough == IWT_Yes)
-	{
-		pcDirty = RemoveWriteThrough(pcCurrent);
-		if (pcDirty != NULL)
-		{
-			pcDirty->SetDirtyNode(true);
-			return WriteBackPathWriteThrough(pcDirty);
-		}
-		else
-		{
-			return false;
-		}
-	}
-	else if (meWriteThrough == IWT_No)
-	{
-		return RemoveWaitForFlush(pcCurrent);
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to remove data with Write Through [IWT_Unknown].", NULL);
-		return false;
-	}
+	return RemoveWaitForFlush(pcCurrent);
 }
 
 
@@ -1214,7 +1153,7 @@ bool CIndexTreeFile::Remove(uint8* puiKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNodeFile* CIndexTreeFile::RemoveWriteThrough(CIndexTreeNodeFile* pcCurrent)
+CIndexTreeNodeFile* CIndexTreeFile::FreeRemovedNodes(CIndexTreeNodeFile* pcCurrent)
 {
 	size					c;
 	CIndexTreeNodeFile*		pcParent;
@@ -1394,20 +1333,9 @@ bool CIndexTreeFile::Evict(CIndexTreeNodeFile* pcNode)
 		return false;
 	}
 
-	if (meWriteThrough == IWT_No)
+	bResult = Flush(&pcNode);
+	if (!bResult)
 	{
-		bResult = Flush(&pcNode);
-		if (!bResult)
-		{
-			return false;
-		}
-	}
-	else if (meWriteThrough == IWT_Yes)
-	{
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to evict data with Write Through [IWT_Unknown].", NULL);
 		return false;
 	}
 
@@ -1449,10 +1377,10 @@ bool CIndexTreeFile::EvictNode(CIndexTreeNodeFile* pcCurrent)
 			return true;
 		}
 
-		if ((meWriteThrough == IWT_No) && pcNode->IsDirty())
+		if (pcNode->IsDirty())
 		{
 			//Writing the removals leaves a node above them changed, which nothing else has written.
-			if (!WriteBackPathCaching(pcNode))
+			if (!WriteBackPath(pcNode))
 			{
 				return false;
 			}
@@ -1495,19 +1423,6 @@ bool CIndexTreeFile::Flush(CIndexTreeNodeFile** ppcCurrent)
 	bool				bDirty;
 
 	pcCurrent = *ppcCurrent;
-	if (meWriteThrough == IWT_Yes)
-	{
-		return gcLogger.Error2(__METHOD__, " Cannot flush an index tree that is write through.", NULL);
-	}
-	else if (meWriteThrough == IWT_No)
-	{
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-		return false;
-	}
-
 	bDeleted = pcCurrent->IsDeleted();
 	bDirty = pcCurrent->IsDirty();
 	if (bDeleted && bDirty)
@@ -1524,12 +1439,12 @@ bool CIndexTreeFile::Flush(CIndexTreeNodeFile** ppcCurrent)
 		*ppcCurrent = NULL;
 		pcCurrent->SetDeletedNode(false);
 		bResult = ClearDeletedPath(pcCurrent);
-		pcDirty = RemoveWriteThrough(pcCurrent);
+		pcDirty = FreeRemovedNodes(pcCurrent);
 		if (pcDirty != NULL)
 		{
 			pcDirty->SetDirtyNode(true);
 			bResult &= SetDirtyPath(pcDirty);
-			bResult &= WriteBackPathCaching(pcDirty);
+			bResult &= WriteBackPath(pcDirty);
 			return bResult;
 		}
 		else
@@ -1544,7 +1459,7 @@ bool CIndexTreeFile::Flush(CIndexTreeNodeFile** ppcCurrent)
 			DiagnosticFlushCallback(pcCurrent);
 		}
 
-		bResult = WriteBackPathCaching(pcCurrent);
+		bResult = WriteBackPath(pcCurrent);
 		return bResult;
 	}
 	else
@@ -1673,28 +1588,6 @@ lsize CIndexTreeFile::GetSystemMemorySize(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::IsWriteThrough(void) const
-{
-	if (meWriteThrough == IWT_Yes)
-	{
-		return true;
-	}
-	else if (meWriteThrough == IWT_No)
-	{
-		return false;
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::HasDiagnosticCallback(void) const
 {
 	return mpcDiagnosticCallback != NULL;
@@ -1751,19 +1644,6 @@ lsize CIndexTreeFile::NumMemoryElements(size iSize)
 bool CIndexTreeFile::Flush(void)
 {
 	bool	bResult;
-
-	if (meWriteThrough == IWT_Yes)
-	{
-		return gcLogger.Error2(__METHOD__, " Cannot flush an index tree that is write through.", NULL);
-	}
-	else if (meWriteThrough == IWT_No)
-	{
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-		return false;
-	}
 
 	bResult = FlushDeleted();
 	bResult &= FlushDirty();
@@ -1831,7 +1711,7 @@ bool CIndexTreeFile::RecurseFlushDirty(CIndexTreeRecursor* pcCursor)
 			}
 		}
 
-		bResult = WriteBackPathCaching(pcNode);
+		bResult = WriteBackPath(pcNode);
 		if (!bResult)
 		{
 			pcCursor->Pop();
@@ -1880,7 +1760,7 @@ bool CIndexTreeFile::FlushDeleted(void)
 				mpcDiagnosticCallback->Flush(pszKey, iKeySize, NULL, 0);
 			}
 
-			pcDirty = RemoveWriteThrough(pcNode);
+			pcDirty = FreeRemovedNodes(pcNode);
 			if (pcDirty != NULL)
 			{
 				pcDirty->SetDirtyNode(true);
@@ -1923,23 +1803,11 @@ bool CIndexTreeFile::IsFlushed(void)
 	CIndexTreeRecursor	cCursor;
 	bool				bResult;
 
-	if (meWriteThrough == IWT_No)
-	{
-		cCursor.Init(mpcRoot);
-		bResult = RecurseIsFlushed(&cCursor);
-		cCursor.Kill();
+	cCursor.Init(mpcRoot);
+	bResult = RecurseIsFlushed(&cCursor);
+	cCursor.Kill();
 
-		return bResult;
-	}
-	else if (meWriteThrough == IWT_Yes)
-	{
-		return true;
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-		return false;
-	}
+	return bResult;
 }
 
 
@@ -1985,16 +1853,6 @@ bool CIndexTreeFile::RecurseIsFlushed(CIndexTreeRecursor* pcCursor)
 	return true;
 }
 
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIndexTreeFile::SetWriteThrough(EIndexWriteThrough eWriteThrough)
-{
-	meWriteThrough = eWriteThrough;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -3246,57 +3104,11 @@ bool CIndexTreeFile::Write(CIndexTreeNodeFile* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A node is dirty until it is written: one whose write failed stays so.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::WriteBackPathWriteThrough(CIndexTreeNodeFile* pcNode)
-{
-	bool				bWrite;
-	CIndexTreeNodeFile*	pcParent;
-	CFileDataIndex		cOldIndex;
-	CFileDataIndex*		pcNewIndex;
-
-	while (pcNode)
-	{
-		pcParent = (CIndexTreeNodeFile*)pcNode->GetParent();
-		if (pcNode->IsDirty())
-		{
-			cOldIndex = *pcNode->GetFileIndex();
-
-			bWrite = Write(pcNode);
-			if (!bWrite)
-			{
-				return false;
-			}
-			pcNode->SetDirtyNode(false);
-
-			pcNewIndex = pcNode->GetFileIndex();
-			if (!cOldIndex.Equals(pcNewIndex))
-			{
-				if (pcParent)
-				{
-					pcParent->SetDirtyNode(true);
-				}
-			}
-		}
-		else
-		{
-			break;
-		}
-		pcNode = pcParent;
-	}
-
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A node keeps its flags until it is written, so the next flush writes
 // one whose write failed.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::WriteBackPathCaching(CIndexTreeNodeFile* pcNode)
+bool CIndexTreeFile::WriteBackPath(CIndexTreeNodeFile* pcNode)
 {
 	bool				bWrite;
 	CIndexTreeNodeFile*	pcParent;

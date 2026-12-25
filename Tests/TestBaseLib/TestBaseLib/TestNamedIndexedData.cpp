@@ -29,7 +29,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataInit(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataInit(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -47,8 +47,8 @@ void TestNamedIndexedDataInit(EIndexWriteThrough eWriteThrough)
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
 
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 	
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -66,7 +66,7 @@ void TestNamedIndexedDataInit(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataAddString(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataAddString(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -87,8 +87,8 @@ void TestNamedIndexedDataAddString(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -97,13 +97,13 @@ void TestNamedIndexedDataAddString(EIndexWriteThrough eWriteThrough)
 	cController.Begin();
 	cObject1.Init("Rutherford", 1871, 1937);
 	cDatabase.Add(0x0102LL, "Ernest", &cObject1, cObject1.Size());
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cController.Begin();
 	cObject2.Init("Bohr", 1885, 1962);
 	cDatabase.Add(0x0203LL, "Niels", &cObject2, cObject2.Size());
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cDatabase.Kill();
@@ -118,8 +118,8 @@ void TestNamedIndexedDataAddString(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -149,8 +149,8 @@ void TestNamedIndexedDataAddString(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -180,8 +180,8 @@ void TestNamedIndexedDataAddString(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -209,7 +209,7 @@ void TestNamedIndexedDataAddString(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataAddChars(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataAddChars(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -231,8 +231,8 @@ void TestNamedIndexedDataAddChars(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -243,7 +243,7 @@ void TestNamedIndexedDataAddChars(EIndexWriteThrough eWriteThrough)
 	cObject1.Init("Rutherford", 1871, 1937);
 	cDatabase.Add(1LL, &szName, &cObject1, cObject1.Size());
 	szName.Kill();
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 	cIndexEvictionStrategy.Kill();
 	cNamedEvictionStrategy.Kill();
@@ -256,8 +256,8 @@ void TestNamedIndexedDataAddChars(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -290,7 +290,7 @@ void TestNamedIndexedDataAddChars(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataAddBad(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataAddBad(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -309,8 +309,8 @@ void TestNamedIndexedDataAddBad(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -349,7 +349,7 @@ void TestNamedIndexedDataAddBad(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataAddIndex(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataAddIndex(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -368,8 +368,8 @@ void TestNamedIndexedDataAddIndex(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -378,7 +378,7 @@ void TestNamedIndexedDataAddIndex(EIndexWriteThrough eWriteThrough)
 	cController.Begin();
 	cObject1.Init("Rutherford", 1871, 1937);
 	cDatabase.Add(0x56788435450563LL, &cObject1, cObject1.Size());
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 	cNamedEvictionStrategy.Kill();
 	cIndexEvictionStrategy.Kill();
@@ -391,8 +391,8 @@ void TestNamedIndexedDataAddIndex(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -422,7 +422,7 @@ void TestNamedIndexedDataAddIndex(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataGetName(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataGetName(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -440,8 +440,8 @@ void TestNamedIndexedDataGetName(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -459,7 +459,7 @@ void TestNamedIndexedDataGetName(EIndexWriteThrough eWriteThrough)
 	AssertFalse(cDatabase.GetName(0x89072fc4, &szName));
 	szName.Kill();
 
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cDatabase.Kill();
@@ -475,7 +475,7 @@ void TestNamedIndexedDataGetName(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataGetLargerThanCache(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataGetLargerThanCache(void)
 {
 	//A record bigger than the whole data cache is read straight from its file.  Reads asked for fewer bytes than
 	//the record holds must get only those bytes, not the whole record written past the end of the buffer.
@@ -500,8 +500,8 @@ void TestNamedIndexedDataGetLargerThanCache(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cNamedEvictionStrategy.Init(32);
 	cIndexEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -515,7 +515,7 @@ void TestNamedIndexedDataGetLargerThanCache(EIndexWriteThrough eWriteThrough)
 
 	cController.Begin();
 	AssertTrue(cDatabase.Add(oi, "large/record.bin", auiRecord, sizeof(auiRecord)));
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cController.Begin();
@@ -551,7 +551,7 @@ void TestNamedIndexedDataGetLargerThanCache(EIndexWriteThrough eWriteThrough)
 	AssertString("large/record.bin", szName.Text());
 	szName.Kill();
 
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cDatabase.Kill();
@@ -567,7 +567,7 @@ void TestNamedIndexedDataGetLargerThanCache(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataSetIndex(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataSetIndex(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -585,8 +585,8 @@ void TestNamedIndexedDataSetIndex(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -595,12 +595,12 @@ void TestNamedIndexedDataSetIndex(EIndexWriteThrough eWriteThrough)
 	cController.Begin();
 	cObject1.Init("Those an equal point no years do.", 456754674567, 192345324532);
 	cDatabase.Add(0xf97f3227894f783eLL, "Depend warmth fat but her but played", &cObject1, cObject1.Size());
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cController.Begin();
 	AssertTrue(cDatabase.Set(0xf97f3227894f783eLL, &cObject1));
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cController.Begin();
@@ -627,7 +627,7 @@ void TestNamedIndexedDataSetIndex(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataSet(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataSet(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -648,8 +648,8 @@ void TestNamedIndexedDataSet(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -662,7 +662,7 @@ void TestNamedIndexedDataSet(EIndexWriteThrough eWriteThrough)
 	cDatabase.Add(0xd678f6989c68234aLL, "Prudent cordial comfort do no on colonel as assured chicken", &cObject2, cObject2.Size());
 	cObject3.Init("Terminated uncommonly at at estimating.", 87632234423, 3948765293847);
 	cDatabase.Add(0xf9786d986987bcd1LL, "Ten behaviour met moonlight extremity acuteness direction", &cObject3, cObject2.Size());
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cController.Begin();
@@ -683,7 +683,7 @@ void TestNamedIndexedDataSet(EIndexWriteThrough eWriteThrough)
 	AssertTrue(cDatabase.Set(&sz, &cObject2));
 	cObject3.Init("Answer living law things either sir bed length.", 4657587587534, 327649823);
 	AssertTrue(cDatabase.Set(0xf97f3227894f783eLL, &cObject3));
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cController.Begin();
@@ -715,7 +715,7 @@ void TestNamedIndexedDataSet(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataSetBad(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataSetBad(void)
 {
 }
 
@@ -724,7 +724,7 @@ void TestNamedIndexedDataSetBad(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataPut(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataPut(void)
 {
 }
 
@@ -733,7 +733,7 @@ void TestNamedIndexedDataPut(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataRemove(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -753,8 +753,8 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cNamedEvictionStrategy.Init(32);
 	cController.Init("Output" _FS_ "Database7" _FS_ "R", "Output" _FS_ "Database7" _FS_ "W");
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -771,7 +771,7 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	AssertTrue(cDatabase.Contains(0x0203LL));
 	AssertTrue(cDatabase.Contains("Niels"));
 	AssertTrue(cDatabase.Contains(0x0304LL));
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 	cDatabase.Kill();
 	cController.Kill();
@@ -783,8 +783,8 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cNamedEvictionStrategy.Init(32);
 	cController.Init("Output" _FS_ "Database7" _FS_ "R", "Output" _FS_ "Database7" _FS_ "W");
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -807,8 +807,8 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cNamedEvictionStrategy.Init(32);
 	cController.Init("Output" _FS_ "Database7" _FS_ "R", "Output" _FS_ "Database7" _FS_ "W");
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -819,7 +819,7 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	AssertTrue(bResult);
 	AssertFalse(cDatabase.Contains(0x0102LL));
 	AssertFalse(cDatabase.Contains("Ernest"));
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 	cDatabase.Kill();
 	cController.Kill();
@@ -831,8 +831,8 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	cNamedEvictionStrategy.Init(32);
 	cController.Init("Output" _FS_ "Database7" _FS_ "R", "Output" _FS_ "Database7" _FS_ "W");
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -849,7 +849,7 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 	bResult = cDatabase.Remove(0x0304LL);
 	AssertTrue(bResult);
 	AssertFalse(cDatabase.Contains(0x0304LL));
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cDatabase.Kill();
@@ -866,7 +866,7 @@ void TestNamedIndexedDataRemove(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataIterate(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataIterate(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -893,8 +893,8 @@ void TestNamedIndexedDataIterate(EIndexWriteThrough eWriteThrough)
 	cNamedEvictionStrategy.Init(32);
 	cController.Init("Output" _FS_ "Database8" _FS_ "R", "Output" _FS_ "Database8" _FS_ "W");
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -984,7 +984,7 @@ void TestNamedIndexedDataIterate(EIndexWriteThrough eWriteThrough)
 	AssertLong(INVALID_O_INDEX, oi);
 
 
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 	cDatabase.Kill();
 	cController.Kill();
@@ -999,7 +999,7 @@ void TestNamedIndexedDataIterate(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataIterateDuringTreeChange(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataIterateDuringTreeChange(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -1045,8 +1045,8 @@ void TestNamedIndexedDataIterateDuringTreeChange(EIndexWriteThrough eWriteThroug
 	cNamedEvictionStrategy.Init(32);
 	cController.Init("Output" _FS_ "Database9" _FS_ "R", "Output" _FS_ "Database9" _FS_ "W");
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, EVICTION_TEST_INDEX_CACHE_SIZE, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy), &cIndexEvictionCounter, &cDataEvictionCounter);
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough, &cNameEvictionCounter);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, EVICTION_TEST_INDEX_CACHE_SIZE, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy), &cIndexEvictionCounter, &cDataEvictionCounter);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), &cNameEvictionCounter);
 	
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -1081,62 +1081,29 @@ void TestNamedIndexedDataIterateDuringTreeChange(EIndexWriteThrough eWriteThroug
 		sz.Kill();
 	}
 
-	if (eWriteThrough == IWT_Yes)
-	{
 #ifdef BUILD_64
-		AssertLong(10648, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5711, cDatabase.GetDataSystemMemorySize());
-		AssertLong(13968, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(17, cDatabase.NumIndicesCached());
-		AssertLong(17, cDatabase.NumDataCached());
-		AssertLong(6, cDatabase.NumNamesCached());
-		AssertLong(1006, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1006, cDataEvictionCounter.EvictionCount());
-		AssertLong(1017, cNameEvictionCounter.EvictionCount());
+	AssertLong(10648, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(5711, cDatabase.GetDataSystemMemorySize());
+	AssertLong(13968, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(17, cDatabase.NumIndicesCached());
+	AssertLong(17, cDatabase.NumDataCached());
+	AssertLong(6, cDatabase.NumNamesCached());
+	AssertLong(1006, cIndexEvictionCounter.EvictionCount());
+	AssertLong(1006, cDataEvictionCounter.EvictionCount());
+	AssertLong(1017, cNameEvictionCounter.EvictionCount());
 #else
-		AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5756, cDatabase.GetDataSystemMemorySize());
-		AssertLong(16308, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(21, cDatabase.NumIndicesCached());
-		AssertLong(18, cDatabase.NumDataCached());
-		AssertLong(10, cDatabase.NumNamesCached());
-		AssertLong(1002, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1005, cDataEvictionCounter.EvictionCount());
-		AssertLong(1013, cNameEvictionCounter.EvictionCount());
+	AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(5756, cDatabase.GetDataSystemMemorySize());
+	AssertLong(16308, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(21, cDatabase.NumIndicesCached());
+	AssertLong(18, cDatabase.NumDataCached());
+	AssertLong(10, cDatabase.NumNamesCached());
+	AssertLong(1002, cIndexEvictionCounter.EvictionCount());
+	AssertLong(1005, cDataEvictionCounter.EvictionCount());
+	AssertLong(1013, cNameEvictionCounter.EvictionCount());
 #endif // BUILD_64
-		AssertLong(1023, cDatabase.NumIndices());  //This causes evictions.
-		AssertLong(1023, cDatabase.NumNames());
-	}
-	else if (eWriteThrough == IWT_No)
-	{
-#ifdef BUILD_64
-		AssertLong(10648, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5711, cDatabase.GetDataSystemMemorySize());
-		AssertLong(13968, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(17, cDatabase.NumIndicesCached());
-		AssertLong(17, cDatabase.NumDataCached());
-		AssertLong(6, cDatabase.NumNamesCached());
-		AssertLong(1006, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1006, cDataEvictionCounter.EvictionCount());
-		AssertLong(1017, cNameEvictionCounter.EvictionCount());
-#else
-		AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5756, cDatabase.GetDataSystemMemorySize());
-		AssertLong(16308, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(21, cDatabase.NumIndicesCached());
-		AssertLong(18, cDatabase.NumDataCached());
-		AssertLong(10, cDatabase.NumNamesCached());
-		AssertLong(1002, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1005, cDataEvictionCounter.EvictionCount());
-		AssertLong(1013, cNameEvictionCounter.EvictionCount());
-#endif // BUILD_64
-		AssertLong(1023, cDatabase.NumIndices());  //This causes evictions.
-		AssertLong(1023, cDatabase.NumNames());
-	}
-	else
-	{
-		Fail();
-	}
+	AssertLong(1023, cDatabase.NumIndices());  //This causes evictions.
+	AssertLong(1023, cDatabase.NumNames());
 
 	cIndexEvictionCounter.Reset();
 	cDataEvictionCounter.Reset();
@@ -1161,66 +1128,31 @@ void TestNamedIndexedDataIterateDuringTreeChange(EIndexWriteThrough eWriteThroug
 	}
 	Pass();
 
-	if (eWriteThrough == IWT_Yes)
-	{
 #ifdef BUILD_64
-		AssertLong(12240, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5699, cDatabase.GetDataSystemMemorySize());
-		AssertLong(15696, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(28, cDatabase.NumIndicesCached());
-		AssertLong(17, cDatabase.NumDataCached());
-		AssertLong(8, cDatabase.NumNamesCached());
+	AssertLong(12240, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(5699, cDatabase.GetDataSystemMemorySize());
+	AssertLong(15696, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(28, cDatabase.NumIndicesCached());
+	AssertLong(17, cDatabase.NumDataCached());
+	AssertLong(8, cDatabase.NumNamesCached());
 #else
-		AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(4478, cDatabase.GetDataSystemMemorySize());
-		AssertLong(15668, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(18, cDatabase.NumIndicesCached());
-		AssertLong(14, cDatabase.NumDataCached());
-		AssertLong(15, cDatabase.NumNamesCached());
+	AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(4478, cDatabase.GetDataSystemMemorySize());
+	AssertLong(15668, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(18, cDatabase.NumIndicesCached());
+	AssertLong(14, cDatabase.NumDataCached());
+	AssertLong(15, cDatabase.NumNamesCached());
 #endif // BUILD_64
-		AssertLong(1023, cIndexEvictionCounter.EvictionCount());
+	AssertLong(1023, cIndexEvictionCounter.EvictionCount());
 #ifdef BUILD_64
-		AssertLong(1006, cDataEvictionCounter.EvictionCount());
+	AssertLong(1006, cDataEvictionCounter.EvictionCount());
 #else
-		AssertLong(1009, cDataEvictionCounter.EvictionCount());
+	AssertLong(1009, cDataEvictionCounter.EvictionCount());
 #endif // BUILD_64
-		AssertLong(0, cNameEvictionCounter.EvictionCount());
-		AssertLong(1023, cDatabase.NumIndices());	//This causes evictions.
-		AssertLong(1023, cDatabase.NumNames());
-		AssertLong(0, cDatabase.NumDataCached()); 
-	}
-	else if (eWriteThrough == IWT_No)
-	{
-#ifdef BUILD_64
-		AssertLong(12240, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5699, cDatabase.GetDataSystemMemorySize());
-		AssertLong(15696, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(28, cDatabase.NumIndicesCached());
-		AssertLong(17, cDatabase.NumDataCached());
-		AssertLong(8, cDatabase.NumNamesCached());
-#else
-		AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(4478, cDatabase.GetDataSystemMemorySize());
-		AssertLong(15668, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(18, cDatabase.NumIndicesCached());
-		AssertLong(14, cDatabase.NumDataCached());
-		AssertLong(15, cDatabase.NumNamesCached());
-#endif // BUILD_64
-		AssertLong(1023, cIndexEvictionCounter.EvictionCount());
-#ifdef BUILD_64
-		AssertLong(1006, cDataEvictionCounter.EvictionCount());
-#else
-		AssertLong(1009, cDataEvictionCounter.EvictionCount());
-#endif // BUILD_64
-		AssertLong(0, cNameEvictionCounter.EvictionCount());
-		AssertLong(1023, cDatabase.NumIndices());	//This causes evictions.
-		AssertLong(1023, cDatabase.NumNames());
-		AssertLong(0, cDatabase.NumDataCached());
-	}
-	else
-	{
-		Fail();
-	}
+	AssertLong(0, cNameEvictionCounter.EvictionCount());
+	AssertLong(1023, cDatabase.NumIndices());	//This causes evictions.
+	AssertLong(1023, cDatabase.NumNames());
+	AssertLong(0, cDatabase.NumDataCached());
 	cIndexEvictionCounter.Reset();
 	cDataEvictionCounter.Reset();
 	cNameEvictionCounter.Reset();
@@ -1259,7 +1191,7 @@ void TestNamedIndexedDataIterateDuringTreeChange(EIndexWriteThrough eWriteThroug
 	AssertLong(1023, cDatabase.NumNames());
 
 
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 	cDatabase.Kill();
 	cController.Kill();
@@ -1278,7 +1210,7 @@ void TestNamedIndexedDataIterateDuringTreeChange(EIndexWriteThrough eWriteThroug
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataGetDoesNotExceedCache(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataGetDoesNotExceedCache(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -1320,8 +1252,8 @@ void TestNamedIndexedDataGetDoesNotExceedCache(EIndexWriteThrough eWriteThrough)
 	cNamedEvictionStrategy.Init(32);
 	cController.Init("Output" _FS_ "Database9" _FS_ "R", "Output" _FS_ "Database9" _FS_ "W");
 	cController.SetSync(DS_No);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, EVICTION_TEST_INDEX_CACHE_SIZE, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy), &cIndexEvictionCounter, &cDataEvictionCounter);
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough, &cNameEvictionCounter);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, EVICTION_TEST_INDEX_CACHE_SIZE, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy), &cIndexEvictionCounter, &cDataEvictionCounter);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), &cNameEvictionCounter);
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -1361,62 +1293,29 @@ void TestNamedIndexedDataGetDoesNotExceedCache(EIndexWriteThrough eWriteThrough)
 		cDatabase.ValidateCache();
 	}
 
-	if (eWriteThrough == IWT_Yes)
-	{
 #ifdef BUILD_64
-		AssertLong(10648, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5711, cDatabase.GetDataSystemMemorySize());
-		AssertLong(13968, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(17, cDatabase.NumIndicesCached());
-		AssertLong(17, cDatabase.NumDataCached());
-		AssertLong(6, cDatabase.NumNamesCached());
-		AssertLong(1006, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1006, cDataEvictionCounter.EvictionCount());
-		AssertLong(1017, cNameEvictionCounter.EvictionCount());
+	AssertLong(10648, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(5711, cDatabase.GetDataSystemMemorySize());
+	AssertLong(13968, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(17, cDatabase.NumIndicesCached());
+	AssertLong(17, cDatabase.NumDataCached());
+	AssertLong(6, cDatabase.NumNamesCached());
+	AssertLong(1006, cIndexEvictionCounter.EvictionCount());
+	AssertLong(1006, cDataEvictionCounter.EvictionCount());
+	AssertLong(1017, cNameEvictionCounter.EvictionCount());
 #else
-		AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5756, cDatabase.GetDataSystemMemorySize());
-		AssertLong(16308, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(21, cDatabase.NumIndicesCached());
-		AssertLong(18, cDatabase.NumDataCached());
-		AssertLong(10, cDatabase.NumNamesCached());
-		AssertLong(1002, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1005, cDataEvictionCounter.EvictionCount());
-		AssertLong(1013, cNameEvictionCounter.EvictionCount());
+	AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
+	AssertLong(5756, cDatabase.GetDataSystemMemorySize());
+	AssertLong(16308, cDatabase.GetNamesSystemMemorySize());
+	AssertLong(21, cDatabase.NumIndicesCached());
+	AssertLong(18, cDatabase.NumDataCached());
+	AssertLong(10, cDatabase.NumNamesCached());
+	AssertLong(1002, cIndexEvictionCounter.EvictionCount());
+	AssertLong(1005, cDataEvictionCounter.EvictionCount());
+	AssertLong(1013, cNameEvictionCounter.EvictionCount());
 #endif // BUILD_64
-		AssertLong(1023, cDatabase.NumIndices());  //This causes evictions.
-		AssertLong(1023, cDatabase.NumNames());
-	}
-	else if (eWriteThrough == IWT_No)
-	{
-#ifdef BUILD_64
-		AssertLong(10648, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5711, cDatabase.GetDataSystemMemorySize());
-		AssertLong(13968, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(17, cDatabase.NumIndicesCached());
-		AssertLong(17, cDatabase.NumDataCached());
-		AssertLong(6, cDatabase.NumNamesCached());
-		AssertLong(1006, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1006, cDataEvictionCounter.EvictionCount());
-		AssertLong(1017, cNameEvictionCounter.EvictionCount());
-#else
-		AssertLong(8156, cDatabase.GetIndiciesSystemMemorySize());
-		AssertLong(5756, cDatabase.GetDataSystemMemorySize());
-		AssertLong(16308, cDatabase.GetNamesSystemMemorySize());
-		AssertLong(21, cDatabase.NumIndicesCached());
-		AssertLong(18, cDatabase.NumDataCached());
-		AssertLong(10, cDatabase.NumNamesCached());
-		AssertLong(1002, cIndexEvictionCounter.EvictionCount());
-		AssertLong(1005, cDataEvictionCounter.EvictionCount());
-		AssertLong(1013, cNameEvictionCounter.EvictionCount());
-#endif // BUILD_64
-		AssertLong(1023, cDatabase.NumIndices());  //This causes evictions.
-		AssertLong(1023, cDatabase.NumNames());
-	}
-	else
-	{
-		Fail();
-	}
+	AssertLong(1023, cDatabase.NumIndices());  //This causes evictions.
+	AssertLong(1023, cDatabase.NumNames());
 
 	cIndexEvictionCounter.Reset();
 	cDataEvictionCounter.Reset();
@@ -1490,7 +1389,7 @@ void TestNamedIndexedDataGetDoesNotExceedCache(EIndexWriteThrough eWriteThrough)
 	AssertLong(1023, cDatabase.NumIndices());
 	AssertLong(1023, cDatabase.NumNames());
 
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 	cDatabase.Kill();
 	cController.Kill();
@@ -1511,7 +1410,7 @@ void TestNamedIndexedDataGetDoesNotExceedCache(EIndexWriteThrough eWriteThrough)
 // free it again).
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataValidateIdentifiers(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataValidateIdentifiers(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -1529,8 +1428,8 @@ void TestNamedIndexedDataValidateIdentifiers(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -1539,7 +1438,7 @@ void TestNamedIndexedDataValidateIdentifiers(EIndexWriteThrough eWriteThrough)
 	AssertTrue(cDatabase.Add(0x0102LL, "Ernest", &cObject, cObject.Size()));
 	memset(acLarge, 'x', 3 KB);
 	AssertTrue(cDatabase.Add(0x0203LL, "Niels", acLarge, 3 KB));
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 
 	AssertTrue(cDatabase.ValidateIdentifiers());
 	cController.End();
@@ -1587,7 +1486,7 @@ static void AssertNamedIndexedDataName(const char* szExpected, CNamedIndexedData
 // the name's zero.  The 65C816's longest is shorter than all but one.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataLongNames(EIndexWriteThrough eWriteThrough)
+void TestNamedIndexedDataLongNames(void)
 {
 	CNamedIndexedData					cDatabase;
 	CLifeInit<CIndexedDataConfig>		cIndexConfig;
@@ -1612,8 +1511,8 @@ void TestNamedIndexedDataLongNames(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 32 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 32 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 
 	cController.Begin();
 	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
@@ -1673,7 +1572,7 @@ void TestNamedIndexedDataLongNames(EIndexWriteThrough eWriteThrough)
 	AssertLong(0, cDatabase.NumIndices());
 	AssertLong(0, cDatabase.NumNames());
 
-	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cDatabase.Flush();
 	cController.End();
 
 	cDatabase.Kill();
@@ -1711,8 +1610,8 @@ void TestNamedIndexedDataUnreadable(void)
 	cNamedEvictionStrategy.Init(32);
 
 	memset(acData, 'x', 100);
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_No);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
 	AssertTrue(cDatabase.Add(1, "One", acData, 10));
@@ -1727,8 +1626,8 @@ void TestNamedIndexedDataUnreadable(void)
 	AssertTrue(cFileUtil.Delete(szDataFile));
 	AssertTrue(cFileUtil.Touch(szDataFile));
 
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_No);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
 	AssertLong(3, cDatabase.NumIndices());
@@ -1747,7 +1646,7 @@ void TestNamedIndexedDataUnreadable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A flush writes what a write-through store could not write when it was set.
+// A flush writes what the one before it could not.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedDataWriteFails(void)
@@ -1764,6 +1663,9 @@ void TestNamedIndexedDataWriteFails(void)
 	char								szNew[] = "New bytes";
 	char								szData[16];
 	lsize								uiDataSize;
+	char*								szLarge;
+	bool								bLarge;
+	bool								bFlush;
 
 	cFileUtil.RemoveDir("Output" _FS_ "DatabaseWriteFails");
 	cController.Init("Output" _FS_ "DatabaseWriteFails" _FS_ "R", "Output" _FS_ "DatabaseWriteFails" _FS_ "W");
@@ -1771,26 +1673,37 @@ void TestNamedIndexedDataWriteFails(void)
 	cIndexEvictionStrategy.Init(32);
 	cNamedEvictionStrategy.Init(32);
 
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_Yes, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_Yes);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
 	AssertTrue(cDatabase.Add(5, "Five", szOld, 10));
+	AssertTrue(cDatabase.Flush());
 	AssertTrue(cController.End());
 
-	//Nothing can be written outside a bracket.
+	//Nothing can be written outside a bracket: a record too large for the cache fails as it is set, and is left as it
+	//was; one that fits fails as it is flushed.
+	szLarge = (char*)calloc(20 KB, 1);
 	sLogConfig = gcLogger.SetSilent();
-	AssertFalse(cDatabase.Set(5, szNew, 10));
-	AssertFalse(cDatabase.Flush());
+	bLarge = cDatabase.Set(5, szLarge, 20 KB);
 	gcLogger.SetConfig(&sLogConfig);
+	free(szLarge);
+	AssertFalse(bLarge);
+	AssertTrue(cDatabase.Get(5, &uiDataSize, szData, 16));
+	AssertString(szOld, szData);
+	AssertTrue(cDatabase.Set(5, szNew, 10));
+	sLogConfig = gcLogger.SetSilent();
+	bFlush = cDatabase.Flush();
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(bFlush);
 
 	AssertTrue(cController.Begin());
 	AssertTrue(cDatabase.Flush());
 	AssertTrue(cController.End());
 	cDatabase.Kill();
 
-	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_Yes, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_Yes);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
 	AssertTrue(cController.Begin());
 	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
 	AssertTrue(cDatabase.Get(5, &uiDataSize, szData, 16));
@@ -1816,40 +1729,23 @@ void TestNamedIndexedData(void)
 	DataMemoryInit();
 	BeginTests();
 
-	TestNamedIndexedDataInit(IWT_Yes);
-	TestNamedIndexedDataInit(IWT_No);
-	TestNamedIndexedDataAddString(IWT_Yes);
-	TestNamedIndexedDataAddString(IWT_No);
-	TestNamedIndexedDataAddChars(IWT_Yes);
-	TestNamedIndexedDataAddChars(IWT_No);
-	TestNamedIndexedDataAddIndex(IWT_Yes);
-	TestNamedIndexedDataAddIndex(IWT_No);
-	TestNamedIndexedDataAddBad(IWT_Yes);
-	TestNamedIndexedDataAddBad(IWT_No);
-	TestNamedIndexedDataGetName(IWT_Yes);
-	TestNamedIndexedDataGetName(IWT_No);
-	TestNamedIndexedDataGetLargerThanCache(IWT_Yes);
-	TestNamedIndexedDataGetLargerThanCache(IWT_No);
-	TestNamedIndexedDataSetIndex(IWT_Yes);
-	TestNamedIndexedDataSetIndex(IWT_No);
-	TestNamedIndexedDataSet(IWT_Yes);
-	TestNamedIndexedDataSet(IWT_No);
-	TestNamedIndexedDataSetBad(IWT_Yes);	//Why isn't this implemented?
-	TestNamedIndexedDataSetBad(IWT_No);
-	TestNamedIndexedDataPut(IWT_Yes);		//Why isn't this implemented?
-	TestNamedIndexedDataPut(IWT_No);
-	TestNamedIndexedDataRemove(IWT_Yes);
-	TestNamedIndexedDataRemove(IWT_No);
-	TestNamedIndexedDataIterate(IWT_Yes);
-	TestNamedIndexedDataIterate(IWT_No);
-	TestNamedIndexedDataGetDoesNotExceedCache(IWT_Yes);
-	TestNamedIndexedDataGetDoesNotExceedCache(IWT_No);
-	TestNamedIndexedDataIterateDuringTreeChange(IWT_Yes);
-	TestNamedIndexedDataIterateDuringTreeChange(IWT_No);
-	TestNamedIndexedDataValidateIdentifiers(IWT_Yes);
-	TestNamedIndexedDataValidateIdentifiers(IWT_No);
-	TestNamedIndexedDataLongNames(IWT_Yes);
-	TestNamedIndexedDataLongNames(IWT_No);
+	TestNamedIndexedDataInit();
+	TestNamedIndexedDataAddString();
+	TestNamedIndexedDataAddChars();
+	TestNamedIndexedDataAddIndex();
+	TestNamedIndexedDataAddBad();
+	TestNamedIndexedDataGetName();
+	TestNamedIndexedDataGetLargerThanCache();
+	TestNamedIndexedDataSetIndex();
+	TestNamedIndexedDataSet();
+	TestNamedIndexedDataSetBad();	//Why isn't this implemented?
+	TestNamedIndexedDataPut();		//Why isn't this implemented?
+	TestNamedIndexedDataRemove();
+	TestNamedIndexedDataIterate();
+	TestNamedIndexedDataGetDoesNotExceedCache();
+	TestNamedIndexedDataIterateDuringTreeChange();
+	TestNamedIndexedDataValidateIdentifiers();
+	TestNamedIndexedDataLongNames();
 	TestNamedIndexedDataUnreadable();
 	TestNamedIndexedDataWriteFails();
 

@@ -190,8 +190,7 @@ false: without it its objects would save with their declared fields only.
 
 Saving or flushing a transient object directly ([`CObjects::ForceSave`], [`CBaseObject::Flush`], or a serialiser given
 it) is an error, logged.  The object system's own flushes never ask it to: [`CObjects::Flush`] and
-[`CObjects::SaveDirtyInMemory`] pass it by, and so does a write-through database, which flushes each object as a change
-to it is done ([`CObjects::LogicalDirty`]: as it is made, and whenever a pointer is pointed at it).
+[`CObjects::SaveDirtyInMemory`] pass it by.
 
 A saved object whose own pointer changes between NULL and a transient object is still marked dirty and written again,
 though what it writes is the same: telling the two apart would cost every pointer assignment a look at its target.
@@ -199,7 +198,7 @@ though what it writes is the same: telling the two apart would cost every pointe
 The first write of an object checks its holders ([`CBaseObject::FlushInside`]).  An object not yet stored, with heap
 holders that are every one transient ([`CBaseObject::IsHeldOnlyByTransient`]), is a logged error naming it and its
 class, and isn't written: its holders will never point at it in the database.  This catches an OP allocation left in
-code a transient object runs.  An object with no heap holder yet (a write-through flush as it is made), or with any
+code a transient object runs.  An object with no heap holder yet, or with any
 persistent holder, is written as before.  So a program adds its database objects to the root: held by its transient app
 alone, one would be reported at every flush and never written.
 

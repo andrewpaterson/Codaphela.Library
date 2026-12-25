@@ -173,7 +173,7 @@ bool CIndexTreeSpillStore::Init(const char* szDirectory, lsize uiCacheSize)
 	mcController.Begin();
 	mcOrderer.Init();
 	mcStrategy.Init(LifeLocal<CIndexTreeDataOrderer>(&mcOrderer));
-	mcTree.Init(&mcController, NULL, uiCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&mcStrategy), NULL, IWT_No, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&mcOrderer));
+	mcTree.Init(&mcController, NULL, uiCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&mcStrategy), NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&mcOrderer));
 	muiCacheSize = uiCacheSize;
 	muiUncommitted = 0;
 	return true;

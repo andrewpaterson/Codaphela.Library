@@ -635,7 +635,7 @@ size NumStoredPointersToMissing(void)
 	lsize					i;
 
 	pcSequence = CSequenceFactory::Create(STORED_OBJECTS_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(STORED_OBJECTS_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(STORED_OBJECTS_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 	cConnection.Init(pcDatabase, pcSequence);
 	ObjectsInit(&cConnection, pcSequence);
