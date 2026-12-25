@@ -214,6 +214,11 @@ void TestMatrixInverseSmall(void)
 	Float32Vec3TransformCoord(&sPoint, &sPoint, &sInverse);
 	AssertFloat3(SFloat32Vec3(1, 2, 3), &sPoint, 2);
 
+	//Far from the origin it is as sound.
+	sMatrix.pos.Init(2e8f, 0, 0, 1);
+	AssertTrue(sMatrix.Inverse(&sInverse, NULL));
+	AssertFloat(1000.0f, sInverse.x.x, 2);
+
 	sX.Init(0.001f, 0.002f, 0);
 	sY.Init(0.002f, 0.004f, 0);
 	sMatrix.Init(&sX, &sY, &sZ, &sPosition);
@@ -230,6 +235,9 @@ void TestMatrixInverseSmall(void)
 	sDouble.x.x = 1e-6;
 	sDouble.y.y = 1e-6;
 	sDouble.z.z = 1e-6;
+	AssertTrue(sDouble.Inverse(&sDoubleInverse, NULL));
+	AssertDouble(1.0, sDoubleInverse.x.x / 1e6, 8);
+	sDouble.pos.x = 2e8;
 	AssertTrue(sDouble.Inverse(&sDoubleInverse, NULL));
 	AssertDouble(1.0, sDoubleInverse.x.x / 1e6, 8);
 	sDouble.x.x = 0;

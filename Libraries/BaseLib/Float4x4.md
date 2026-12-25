@@ -98,7 +98,8 @@ matrix.
 It refuses a matrix whose axes are in one plane or nearly so: it returns false and writes neither psOut nor
 pfDeterminant.  A determinant of 0.00001 ([`SMALL_NUMBER`]) or more is always divided by.  A smaller one may be only
 of small axes, so it is measured against the lengths of the four rows multiplied together, and refused if it is no
-more than 0.00001 of that, or too small for a [`float32`] to divide by.
+more than 0.00001 of that, or too small for a [`float32`] to divide by.  In a transform, whose axes' `w`s are 0, the
+position's `w` stands for its length, so how far away it is doesn't matter.
 
 - `psOut`: where the inverse goes; untouched on false.
 - `pfDeterminant`: where the determinant goes, or [`NULL`] if it isn't wanted; untouched on false.

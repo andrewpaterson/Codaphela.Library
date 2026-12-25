@@ -184,6 +184,7 @@ bool SDouble4x4::Inverse(SDouble4x4* psOut, double* pfDeterminant)
 	double		fDet;
 	double		fDetInv;
 	SDouble4x4	sOut;
+	double		fPosition;
 
 	/* calculate the adjoint matrix */
 	Adjoint(&sOut);
@@ -192,10 +193,12 @@ bool SDouble4x4::Inverse(SDouble4x4* psOut, double* pfDeterminant)
 	*  if the determinant is zero,
 	*  then the inverse matrix is not unique.
 	*  A small one is of small axes or of axes nearly in one plane: beside the volume they could enclose it says which.
+	*  A transform's doesn't change with its position, however far that is.
 	*/
 	fDet = Determinant();
+	fPosition = ((x.w == 0.0) && (y.w == 0.0) && (z.w == 0.0)) ? fabs(pos.w) : pos.Magnitude();
 
-	if ((fabs(fDet) < SMALL_NUMBER) && ((fabs(fDet) <= SMALL_NUMBER * x.Magnitude() * y.Magnitude() * z.Magnitude() * pos.Magnitude()) || (fabs(fDet) < DBL_MIN)))
+	if ((fabs(fDet) < SMALL_NUMBER) && ((fabs(fDet) <= SMALL_NUMBER * x.Magnitude() * y.Magnitude() * z.Magnitude() * fPosition) || (fabs(fDet) < DBL_MIN)))
 	{
 		return false;
 	}
