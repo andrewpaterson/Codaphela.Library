@@ -34,9 +34,6 @@ and its caches reach the storage only through it.  The drives are:
 - [`CKernalSDCard`], the kernal's: a real SD card.
 - The FAT tests have one of their own that keeps only the sectors written, so a test can have a 4 GB drive.
 
-[`CFileDrive::GetTotalSectors`] returns the last sector's number, which is one less than how many there are.
-[`FatFormat`] takes it as the drive's size, so a volume it makes leaves the drive's last sector unused.
-
 A drive can say its page size in sectors ([`CFileDrive::GetPageSize`]), and [`CFatVolume::AllocateClusters`] rounds
 what it takes up to whole pages when a page is bigger than a cluster.  No drive says anything but 1, so that code
 isn't used.

@@ -98,7 +98,7 @@ void TestImageFileDriveChanges(void)
 	cFileUtil.Delete(TEST_IMAGE_DRIVE_COPY);
 
 	AssertTrue(cDrive.Init(TEST_IMAGE_DRIVE_FILE));
-	AssertLong(TEST_IMAGE_DRIVE_SECTORS - 1, (int64)cDrive.GetTotalSectors());	//The last sector's number, as CFileDrive gives it.
+	AssertLong(TEST_IMAGE_DRIVE_SECTORS, (int64)cDrive.GetTotalSectors());
 	AssertTrue(cDrive.Read(5, auiSectors));
 	AssertTrue(TestImageFileDriveAll(auiSectors, 512, 5));
 	AssertFalse(cDrive.Read(TEST_IMAGE_DRIVE_SECTORS - 1, 2, auiSectors));

@@ -271,8 +271,10 @@ static void TestFatFormatWholeDriveClusters(uint32 uiFirst, uint32 uiLast, uint3
 	uint32					uiClusters;
 	EFatCode				eResult;
 	int						iFormatted;
+	int						iFilled;
 
 	iFormatted = 0;
+	iFilled = 0;
 	for (uiSectors = uiFirst; uiSectors <= uiLast; uiSectors++)
 	{
 		cDrive.Init((uint64)uiSectors);
@@ -282,7 +284,8 @@ static void TestFatFormatWholeDriveClusters(uint32 uiFirst, uint32 uiLast, uint3
 			iFormatted++;
 			AssertTrue(cDrive.Read(0, auiSector));
 			memcpy(&sBPB, auiSector, sizeof(sBPB));
-			AssertTrue(sBPB.uiTotalSectorsFat16 < uiSectors);
+			AssertTrue(sBPB.uiTotalSectorsFat16 <= uiSectors);
+			iFilled += (sBPB.uiTotalSectorsFat16 == uiSectors) ? 1 : 0;
 			uiClusters = ((uint32)sBPB.uiTotalSectorsFat16 - 1 - (2 * (uint32)sBPB.uiFATSzFat16) - 32) / uiSectorsPerCluster;
 			AssertTrue(uiClusters + 2 <= (uint32)sBPB.uiFATSzFat16 * 256);
 			AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
@@ -298,6 +301,7 @@ static void TestFatFormatWholeDriveClusters(uint32 uiFirst, uint32 uiLast, uint3
 		cDrive.Kill();
 	}
 	AssertTrue(iFormatted > 0);
+	AssertTrue(iFilled > 0);		//To the drive's last sector.
 }
 
 

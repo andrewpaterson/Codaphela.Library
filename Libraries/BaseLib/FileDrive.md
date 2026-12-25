@@ -18,7 +18,7 @@ A derived Init calls [`CFileDrive::Init`] for the sector size, then sets muiMaxS
 
 How many sectors the drive has, so one more than the last sector's number (the header's "Not inclusive").  Init sets
 it to 0; a derived Init sets it once it knows the size, and the derived Read, Write and Erase check sector numbers
-against it.  GetTotalSectors returns it less one, and SetMaxSectorForTesting replaces it.
+against it.  GetTotalSectors returns it, and SetMaxSectorForTesting replaces it.
 
 ### [`CFileDrive::muiSectorSize`]
 
@@ -59,11 +59,9 @@ zeros it needs ([`CFatVolume::ZeroSectors`]).
 
 ### [`CFileDrive::GetTotalSectors`]
 
-Returns muiMaxSector less one, which is the last sector's number, not how many sectors there are.  [`FatFormat`]
-and [`FatFormatPartitioned`] take it as the drive's size, so a volume they format leaves the last sector unused.
-[`CFatVolume::FindBiosParameterBlock`] adds the one back to skip a partition that would reach past the drive's end, and
-HCP65's kernal to show a card's sectors ([`KernalStartUp`]).  On a drive with no sectors it wraps round to the largest
-uint64.
+Returns how many sectors the drive has (muiMaxSector).  [`FatFormat`] and [`FatFormatPartitioned`] take it as the
+size to fill, [`CFatVolume::FindBiosParameterBlock`] skips a partition that would reach past it, and HCP65's kernal
+keeps a card's to show ([`KernalStartUp`]).
 
 ### [`CFileDrive::GetSectorSize`]
 
