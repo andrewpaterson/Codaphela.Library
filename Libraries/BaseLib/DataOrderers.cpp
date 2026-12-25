@@ -53,43 +53,41 @@ bool CDataOrderers::Add(CIndexTreeDataOrderer* pcMalloc)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeDataOrderer* CDataOrderers::Read(CFileReader* pcFileReader)
+bool CDataOrderers::Read(CFileReader* pcFileReader, CIndexTreeDataOrderer** ppcDataOrderer)
 {
 	char						szName[1024];
-	CIndexTreeDataOrderer**		ppcDataOrderer;
-	CIndexTreeDataOrderer*		pcDataOrderer;
+	CIndexTreeDataOrderer**		ppcPrototype;
+	const char*					szClassName;
 
+	*ppcDataOrderer = NULL;
 	if (!MemoryValidate() || !DataOrderersValidate())
 	{
-		return NULL;
+		return false;
 	}
 
 	if (!pcFileReader->ReadString(szName, sizeof(szName)))
 	{
-		gcLogger.Error2(__METHOD__, " Could not read data orderer name.", NULL);
-		return NULL;
+		return gcLogger.Error2(__METHOD__, " Could not read data orderer name.", NULL);
 	}
 
 	if (StrEmpty(szName))
 	{
-		return NULL;
+		return true;
 	}
 
-	ppcDataOrderer = mmszClasses.Get(szName);
-	if (!ppcDataOrderer)
+	ppcPrototype = mmszClasses.Get(szName);
+	if (!ppcPrototype)
 	{
-		gcLogger.Error2(__METHOD__, " Could not find data orderer named [", szName, "].", NULL);
-		return NULL;
+		return gcLogger.Error2(__METHOD__, " Could not find data orderer named [", szName, "].", NULL);
 	}
 
-	pcDataOrderer = *ppcDataOrderer;
-	pcDataOrderer = (CIndexTreeDataOrderer*)gcConstructors.Construct(pcDataOrderer->ClassName());
-	if (!pcDataOrderer)
+	szClassName = (*ppcPrototype)->ClassName();
+	*ppcDataOrderer = (CIndexTreeDataOrderer*)gcConstructors.Construct(szClassName);
+	if (!*ppcDataOrderer)
 	{
-		gcLogger.Error2(__METHOD__, " Could not construct data orderer [", (*ppcDataOrderer)->ClassName(), "].", NULL);
-		return NULL;
+		return gcLogger.Error2(__METHOD__, " Could not construct data orderer [", szClassName, "].", NULL);
 	}
-	return pcDataOrderer;
+	return true;
 }
 
 

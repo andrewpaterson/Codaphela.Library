@@ -90,8 +90,8 @@ mallocator is a new one, owned by the tree, if its class is local, or the shared
 ([`ReadMallocator`]).  The orderer is a new one of the class named, owned by the tree ([`CDataOrderers::Read`]); it
 isn't initialised.
 
-- Returns: false if the mallocator, the key order or a size couldn't be read; a local mallocator already made is then
-  killed and freed.  An orderer that can't be read leaves the config with none, and Read still returns true.
+- Returns: false if the mallocator, the key order, a size or the orderer couldn't be read; a local mallocator already
+  made is then killed and freed.
 
 ### [`CIndexTreeConfig::ReadKeyReverse`]
 
@@ -110,7 +110,8 @@ Writes eKeyReverse as the string [`IKR_Yes`] or [`IKR_No`].
 
 Reads an orderer's class name and makes a new orderer of that class ([`CDataOrderers::Read`] on [`gcDataOrderers`]).
 
-- Returns: the new orderer; NULL for none, or if it couldn't be read.
+- `ppcDataOrderer`: gets the new orderer, or NULL for none.
+- Returns: false if it couldn't be read.
 
 ### [`CIndexTreeConfig::WriteDataOrderer`]
 

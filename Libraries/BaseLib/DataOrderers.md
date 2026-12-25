@@ -49,8 +49,9 @@ memory from `#!text malloc` ([`CConstructors::Construct`]).  The orderer isn't i
 prototype's list and tree were zeroed when it was made, which is what Init would set.  The caller owns it; a tree
 given it kills and frees it.
 
-- Returns: the new orderer.  NULL for no orderer (an empty name), and NULL too, logging an error, if the name can't
-  be read or names no class here (one of more than 1023 characters is cut short).  The caller can't tell the two apart.
+- `ppcDataOrderer`: gets the new orderer, or NULL for no orderer (an empty name) and when Read returns false.
+- Returns: false, logging an error, if the name can't be read, names no class here (one of more than 1023 characters is
+  cut short) or DataOrderersInit hasn't run.
 
 ### [`CDataOrderers::Write`]
 
