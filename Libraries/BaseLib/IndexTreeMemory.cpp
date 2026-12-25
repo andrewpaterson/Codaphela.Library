@@ -2172,7 +2172,11 @@ size CIndexTreeMemory::GetDataSize(uint8* puiKey, size iKeySize)
 		return 0;
 	}
 
-	GetReorderData(pcNode);
+	//A node that is only on the way to longer keys has no data to reorder.
+	if (pcNode->HasData())
+	{
+		GetReorderData(pcNode);
+	}
 
 	return pcNode->GetDataSize();
 }

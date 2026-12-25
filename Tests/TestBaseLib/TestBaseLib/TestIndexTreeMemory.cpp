@@ -2728,6 +2728,54 @@ void TestIndexTreeMemoryIterateRemoving(void)
 }
 
 
+//An access order that counts its gets, and says if one was of no data.
+class CTestGetOrderer : public CAccessDataOrderer
+{
+CONSTRUCTABLE(CTestGetOrderer)
+public:
+	int		miGets = 0;
+	bool	mbNull = false;
+
+	void	Get(CIndexTreeDataNode* psNode) override
+	{
+		miGets++;
+		if (psNode == NULL)
+		{
+			mbNull = true;
+			return;
+		}
+		CAccessDataOrderer::Get(psNode);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A key's size is a get, and moves it to the head of the access order; the start of longer keys has no data to move.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryDataSizeOrder(void)
+{
+	CIndexTreeMemory	cIndex;
+	CTestGetOrderer		cOrderer;
+
+	cOrderer.Init();
+	cIndex.Init(IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	AssertNotNull(cIndex.Put((uint8*)"Longer", 6, "Data", 5));
+	cOrderer.miGets = 0;
+
+	AssertSize(5, cIndex.GetDataSize((uint8*)"Longer", 6));
+	AssertInt(1, cOrderer.miGets);
+	AssertSize(0, cIndex.GetDataSize((uint8*)"Long", 4));
+	AssertSize(0, cIndex.GetDataSize((uint8*)"Other", 5));
+	AssertInt(1, cOrderer.miGets);
+	AssertFalse(cOrderer.mbNull);
+
+	cIndex.Kill();
+	cOrderer.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -2784,6 +2832,7 @@ void TestIndexTreeMemory(void)
 	MemoryKill();
 	TypeConverterKill();
 	TestIndexTreeMemoryIterateRemoving();
+	TestIndexTreeMemoryDataSizeOrder();
 
 	TestStatistics();
 }
