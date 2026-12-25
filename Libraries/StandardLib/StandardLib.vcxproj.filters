@@ -624,6 +624,9 @@
     <ClInclude Include="GarbageMarks.h">
       <Filter>Source\Object\Object\IO</Filter>
     </ClInclude>
+    <ClInclude Include="GarbageCollector.h">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Unknown.cpp">
@@ -1050,6 +1053,9 @@
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="GarbageMarks.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClCompile>
+    <ClCompile Include="GarbageCollector.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
   </ItemGroup>

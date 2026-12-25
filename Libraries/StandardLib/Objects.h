@@ -134,6 +134,7 @@ friend class CInternalObjectDeserialiser;
 friend class CExternalObjectDeserialiser;
 friend class CRoot;
 friend class CEvolver;
+friend class CGarbageCollector;
 protected:
 	bool					mbInitialised;
 	CUnknowns*				mpcUnknownsAllocatingFrom;
