@@ -687,47 +687,39 @@ void CRedBlackTree::FixDoubleRed(SRedBlackNode* psChild)
 		return;
 	}
 
+	//The child and its parent in order, and the three subtrees around them.
+	if (psChild == psParent->psLeft)
+	{
+		n1 = psChild;
+		n2 = psParent;
+		t1 = psChild->psLeft;
+		t2 = psChild->psRight;
+		t3 = psParent->psRight;
+	}
+	else
+	{
+		n1 = psParent;
+		n2 = psChild;
+		t1 = psParent->psLeft;
+		t2 = psChild->psLeft;
+		t3 = psChild->psRight;
+	}
+
+	//The grandparent comes after them or before them.
 	if (psParent == psGrandParent->psLeft)
 	{
 		n3 = psGrandParent;
 		t4 = psGrandParent->psRight;
-		if (psChild == psParent->psLeft)
-		{
-			n1 = psChild;
-			n2 = psParent;
-			t1 = psChild->psLeft;
-			t2 = psChild->psRight;
-			t3 = psParent->psRight;
-		}
-		else
-		{
-			n1 = psParent;
-			n2 = psChild;
-			t1 = psParent->psLeft;
-			t2 = psChild->psLeft;
-			t3 = psChild->psRight;
-		}
 	}
 	else
 	{
+		n3 = n2;
+		n2 = n1;
 		n1 = psGrandParent;
+		t4 = t3;
+		t3 = t2;
+		t2 = t1;
 		t1 = psGrandParent->psLeft;
-		if (psChild == psParent->psLeft)
-		{
-			n2 = psChild;
-			n3 = psParent;
-			t2 = psChild->psLeft;
-			t3 = psChild->psRight;
-			t4 = psParent->psRight;
-		}
-		else
-		{
-			n2 = psParent;
-			n3 = psChild;
-			t2 = psParent->psLeft;
-			t3 = psChild->psLeft;
-			t4 = psChild->psRight;
-		}
 	}
 
 	Replace(psGrandParent, n2);
