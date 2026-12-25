@@ -252,61 +252,25 @@ void CMemoryManager::EvictUnsedEmptyCache(SMMNode* psAltered)
 	SMMNode*	psNext;
 	bool		bLast;
 
-	if (muiEmptyCacheSize == 0)
-	{
-		return;
-	}
-
-	bLast = true;
+	//There is always a next: Deallocate takes the last block out of the list instead.
 	psNext = (SMMNode*)psAltered->psNext;
-	if (psNext)
+	bLast = true;
+	ui = muiEmptyCacheSize;
+	while (ui != 0)
 	{
-		if (muiEmptyCacheSize != 0)
+		ui--;
+		if ((mapsEmpty[ui] >= psAltered) && (mapsEmpty[ui] < psNext))
 		{
-			ui = muiEmptyCacheSize;
-			do
+			if (bLast)
 			{
-				ui--;
-				if ((mapsEmpty[ui] >= psAltered) && (mapsEmpty[ui] < psNext))
-				{
-					if (bLast)
-					{
-						muiEmptyCacheSize--;
-					}
-					mapsEmpty[ui] = NULL;
-					mbCacheFull = false;
-				}
-				else
-				{
-					bLast = false;
-				}
+				muiEmptyCacheSize--;
 			}
-			while (ui != 0);
+			mapsEmpty[ui] = NULL;
+			mbCacheFull = false;
 		}
-	}
-	else
-	{
-		if (muiEmptyCacheSize != 0)
+		else
 		{
-			ui = muiEmptyCacheSize;
-			do
-			{
-				ui--;
-				if ((mapsEmpty[ui] >= psAltered))
-				{
-					if (bLast)
-					{
-						muiEmptyCacheSize--;
-					}
-					else
-					{
-						bLast = false;
-					}
-					mapsEmpty[ui] = NULL;
-					mbCacheFull = false;
-				}
-			}
-			while (ui != 0);
+			bLast = false;
 		}
 	}
 }
