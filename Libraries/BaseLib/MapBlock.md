@@ -269,7 +269,7 @@ settings ([`CArrayBlockSorted::WriteHeader`]) and the sorted array's own header,
 element size it writes is [`ARRAY_FILE_POINTER_SIZE`], not a pointer's own size, so the file is the same from 32 and
 64 bit builds.  [`CMapUnknownUnknown`] calls it and WriteMapBlockElements apart, to put its own flags first.
 
-- Returns: false if a write failed.
+- Returns: false if a write failed, or, with an error logged, if there is no memory to merge them.
 
 ### [`CMapBlock::ReadMapBlockHeader`]
 

@@ -207,7 +207,7 @@ be initialised: Read initialises it.  Whether Put overwrites isn't in the file, 
 Merges the holding arrays into the sorted array, then writes the mallocator ([`WriteMallocator`]), the sorted array's
 header (holding array size, pointer size, number of holding arrays, overwrite) and its inner array's header.
 
-- Returns: false if a write failed.
+- Returns: false if a write failed, or, with an error logged, if there is no memory to merge them.
 
 ### [`CSetBlock::ReadSetBlockHeader`]
 

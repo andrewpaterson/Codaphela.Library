@@ -90,16 +90,15 @@ void CSetBlock::Init(CMallocator* pcMalloc, DataCompare fCompare, DataCompare fN
 //////////////////////////////////////////////////////////////////////////
 void CSetBlock::Kill(void)
 {
-	size		i;
-	SSNode**	ppsNode;
-	size		uiNumElements;
+	SArraySortedIterator	sIter;
+	SSNode**				ppsNode;
 
-	mapArray.InsertHoldingIntoSorted();
-	uiNumElements = mapArray.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	//Every node, the holding arrays' too, as they are: there may be no memory to sort them in.
+	ppsNode = (SSNode**)mapArray.StartIteration(&sIter);
+	while (ppsNode != NULL)
 	{
-		ppsNode = (SSNode**)mapArray.GetInSorted(i);
 		FreeNode(*ppsNode);
+		ppsNode = (SSNode**)mapArray.Iterate(&sIter);
 	}
 
 	miLargestDataSize = 0;
@@ -219,6 +218,7 @@ void* CSetBlock::Put(const void* pvData, size iDataSize)
 	}
 	else
 	{
+		mpcMalloc->Free(psNode);
 		return NULL;
 	}
 }
@@ -401,6 +401,10 @@ bool CSetBlock::WriteSetBlockHeader(CFileWriter* pcFileWriter)
 	bool	bResult;
 
 	InsertHoldingIntoSorted();
+	if (mapArray.GetHoldingSize() != 0)
+	{
+		return gcLogger.Error2(__METHOD__, " There is no memory to merge the set's nodes.", NULL);
+	}
 
 	bResult = WriteMallocator(pcFileWriter, mpcMalloc);
 	if (!bResult)
