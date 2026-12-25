@@ -1138,11 +1138,27 @@ void CNamedIndexedData::Dump(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CNamedIndexedData::CopyIterated(CNamedIndexedHeader* pcHeader, lsize iStoredSize, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
+{
+	lsize	iDataSize;
+
+	iDataSize = iStoredSize - pcHeader->GetHeaderSize();
+	SafeAssign(piDataSize, iDataSize);
+	if (iMaxDataSize > 0)
+	{
+		memcpy(pvData, pcHeader->GetData(), MinDataSize(iDataSize, iMaxDataSize));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 OIndex CNamedIndexedData::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
 {
 	CStackMemory<8 KB>		cStack;
 	CNamedIndexedHeader*	pcHeader;
-	void*					pvHeaderData;
 	lsize					iMaxDataAndHeaderSize;
 	OIndex					oi;
 	lsize					iDataSize;
@@ -1153,13 +1169,7 @@ OIndex CNamedIndexedData::StartIndexIteration(SIndexTreeFileIterator* psIterator
 	oi = mcData.StartIteration(psIterator, pcHeader, &iDataSize, iMaxDataAndHeaderSize);
 	if (oi != INVALID_O_INDEX)
 	{
-		pvHeaderData = pcHeader->GetData();
-		iDataSize = iDataSize - pcHeader->GetHeaderSize();
-		SafeAssign(piDataSize, iDataSize);
-		if (iMaxDataSize > 0)
-		{
-			memcpy(pvData, pvHeaderData, MinDataSize(iDataSize, iMaxDataSize));
-		}
+		CopyIterated(pcHeader, iDataSize, pvData, piDataSize, iMaxDataSize);
 	}
 
 	cStack.Kill();
@@ -1175,7 +1185,6 @@ OIndex CNamedIndexedData::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 {
 	CStackMemory<8 KB>		cStack;
 	CNamedIndexedHeader*	pcHeader;
-	void*					pvHeaderData;
 	lsize					iMaxDataAndHeaderSize;
 	OIndex					oi;
 	lsize					iDataSize;
@@ -1186,13 +1195,7 @@ OIndex CNamedIndexedData::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 	oi = mcData.Iterate(psIterator, pcHeader, &iDataSize, iMaxDataAndHeaderSize);
 	if (oi != INVALID_O_INDEX)
 	{
-		pvHeaderData = pcHeader->GetData();
-		iDataSize = iDataSize - pcHeader->GetHeaderSize();
-		SafeAssign(piDataSize, iDataSize);
-		if (iMaxDataSize > 0)
-		{
-			memcpy(pvData, pvHeaderData, MinDataSize(iDataSize, iMaxDataSize));
-		}
+		CopyIterated(pcHeader, iDataSize, pvData, piDataSize, iMaxDataSize);
 	}
 
 	cStack.Kill();
