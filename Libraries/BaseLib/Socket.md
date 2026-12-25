@@ -1,11 +1,10 @@
 ## [`CSocket`]
 
 A TCP connection: sends and receives of bytes, those that wait and those that don't.  A plain CSocket doesn't make a
-connection itself.  The two
-classes under it are the two ways of getting one: a [`CConnectSocket`] connects to a server, and a
-[`CListenSocket`] waits for one to come in.  [`CListenSocket::Accept`] also fills a plain CSocket, or the CSocket
-part of a CConnectSocket, with a connection it accepted, which is how ThreadLib's [`CNetworkConnection`] is either
-end.
+connection itself.  The two classes under it are the two ways of getting one: a [`CConnectSocket`] connects to a
+server, and a [`CListenSocket`] waits for one to come in.  [`CListenSocket::Accept`] also fills a plain CSocket, or
+the CSocket part of a CConnectSocket, with a connection it accepted, which is how ThreadLib's [`CNetworkConnection`]
+is either end.
 
 How it is driven: a program calls [`SocketsInit`] once before any socket and [`SocketsKill`] at its end (they start
 and end Windows' sockets, and do nothing on Linux).  A socket is initialised with its port, gets its connection,
