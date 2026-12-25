@@ -977,6 +977,24 @@ void CCodeEditor::SetLineArrow(size uiLine, ARGB32 sColour)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// No glyph.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCodeEditorGlyph::Init(void)
+{
+	cGlyph = '\0';
+	sColour = 0;
+	sBackground = 0;
+	bBackground = false;
+	eShape = TAS_Rectangle;
+	iThickness = 0;
+	bArrow = false;
+	iCel = -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iThickness, bool bArrow)
@@ -994,15 +1012,7 @@ void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 
 	}
 	while (masGlyphs.NumElements() <= uiLine)
 	{
-		psGlyph = masGlyphs.Add();
-		psGlyph->cGlyph = '\0';
-		psGlyph->sColour = 0;
-		psGlyph->sBackground = 0;
-		psGlyph->bBackground = false;
-		psGlyph->eShape = TAS_Rectangle;
-		psGlyph->iThickness = 0;
-		psGlyph->bArrow = false;
-		psGlyph->iCel = -1;
+		masGlyphs.Add()->Init();
 	}
 	psGlyph = masGlyphs.Get(uiLine);
 	psGlyph->cGlyph = cGlyph;
@@ -1237,15 +1247,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 	uiIndex = uiLine * muiIconColumns + uiColumn;
 	while (masIcons.NumElements() < (uiLine + 1) * muiIconColumns)
 	{
-		psGlyph = masIcons.Add();
-		psGlyph->cGlyph = '\0';
-		psGlyph->sColour = 0;
-		psGlyph->sBackground = 0;
-		psGlyph->bBackground = false;
-		psGlyph->eShape = TAS_Rectangle;
-		psGlyph->iThickness = 0;
-		psGlyph->bArrow = false;
-		psGlyph->iCel = -1;
+		masIcons.Add()->Init();
 	}
 	psGlyph = masIcons.Get(uiIndex);
 	psGlyph->cGlyph = cIcon;
