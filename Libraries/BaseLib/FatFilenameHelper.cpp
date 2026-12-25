@@ -164,6 +164,34 @@ EFatCode MatchesFatFileName(bool* pbMatch, bool* pbUsingLFN, char* szConstructed
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first uiNumCharacters of szSource from c up to uiEnd as a short name's,
+// without the spaces and dots, then spaces.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FillFatShortNamePart(char* szDest, size uiNumCharacters, const char* szSource, uint8 c, size uiEnd) noexcept
+{
+	size	i;
+
+	for (i = 0; i < uiNumCharacters; i++)
+	{
+		while ((c < uiEnd) && ((szSource[c] == ' ') || (szSource[c] == '.')))
+		{
+			c++;
+		}
+		if (c < uiEnd)
+		{
+			szDest[i] = (char)FatShortCharacter(szSource[c++]);
+		}
+		else
+		{
+			szDest[i] = ' ';
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDisabled) noexcept
@@ -173,7 +201,6 @@ EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDi
 	size	uiDotIndex;
 	size	uiLength;
 	size	i;
-	uint8	c;
 	bool	bLFN;
 
 	bUppercase = false;
@@ -231,53 +258,8 @@ EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDi
 				}
 			}
 
-			c = 0;
-			for (i = 0; i < 8; i++)
-			{
-				while (c < uiDotIndex)
-				{
-					if (szSource[c] == ' ' || szSource[c] == '.')
-					{
-						c++;
-					}
-					else
-					{
-						break;
-					}
-				}
-				if (c < uiDotIndex)
-				{
-					szName[i] = (char)FatShortCharacter(szSource[c++]);
-				}
-				else
-				{
-					szName[i] = ' ';
-				}
-			}
-
-			c = (uint8)(uiDotIndex + 1);
-			for (i = 8; i < 11; i++)
-			{
-				while (c < uiLength)
-				{
-					if (szSource[c] == ' ' || szSource[c] == '.')
-					{
-						c++;
-					}
-					else
-					{
-						break;
-					}
-				}
-				if (c < uiLength)
-				{
-					szName[i] = (char)FatShortCharacter(szSource[c++]);
-				}
-				else
-				{
-					szName[i] = ' ';
-				}
-			}
+			FillFatShortNamePart(&szName[0], 8, szSource, 0, uiDotIndex);
+			FillFatShortNamePart(&szName[8], 3, szSource, (uint8)(uiDotIndex + 1), uiLength);
 
 			for (i = 0; i < 11; i++)
 			{
