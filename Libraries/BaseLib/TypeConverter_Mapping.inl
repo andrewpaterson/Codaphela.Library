@@ -69,6 +69,7 @@ mapvScaleTuncateConversion[PT_sixbits][PT_char8] = (ConversionFunc)&ConvertScale
 mapvScaleTuncateConversion[PT_int64][PT_int8] = (ConversionFunc)&ConvertScaleTruncate_int8_To_int64;
 mapvScaleTuncateConversion[PT_int32][PT_int8] = (ConversionFunc)&ConvertScaleTruncate_int8_To_int32;
 mapvScaleTuncateConversion[PT_int16][PT_int8] = (ConversionFunc)&ConvertScaleTruncate_int8_To_int16;
+mapvScaleTuncateConversion[PT_char8][PT_int8] = (ConversionFunc)&ConvertScaleTruncate_int8_To_int8;
 mapvScaleTuncateConversion[PT_int8][PT_int8] = (ConversionFunc)&ConvertScaleTruncate_int8_To_int8;
 mapvScaleTuncateConversion[PT_float32][PT_int8] = (ConversionFunc)&ConvertScaleTruncate_int8_To_float32;
 mapvScaleTuncateConversion[PT_float64][PT_int8] = (ConversionFunc)&ConvertScaleTruncate_int8_To_float64;
