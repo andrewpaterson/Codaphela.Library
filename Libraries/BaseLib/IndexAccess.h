@@ -122,6 +122,7 @@ public:
 
 protected:
 			char*	GetString(uint8* puiKey, size iKeySize, char* pszDest, size uiMaxDataSize);
+			void*	GetPtr(uint8* puiKey, size iKeySize);
 
 protected:
 	virtual bool	Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize) =0;

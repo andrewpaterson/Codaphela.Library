@@ -400,15 +400,7 @@ bool CIndexAccess::GetLongData(int64 lliKey, void* pvData, size* piDataSize, siz
 //////////////////////////////////////////////////////////////////////////
 void* CIndexAccess::GetLongPtr(int64 lliKey)
 {
-	void**	pv;
-	bool	bResult;
-
-	bResult = Get((uint8*)&lliKey, sizeof(int64), &pv, NULL, sizeof(void*));
-	if (bResult)
-	{
-		return pv;
-	}
-	return NULL;
+	return GetPtr((uint8*)&lliKey, sizeof(int64));
 }
 
 
@@ -418,15 +410,7 @@ void* CIndexAccess::GetLongPtr(int64 lliKey)
 //////////////////////////////////////////////////////////////////////////
 void* CIndexAccess::GetIntPtr(int32 iKey)
 {
-	void**	pv;
-	bool	bResult;
-
-	bResult = Get((uint8*)&iKey, sizeof(int32), &pv, NULL, sizeof(void*));
-	if (bResult)
-	{
-		return pv;
-	}
-	return NULL;
+	return GetPtr((uint8*)&iKey, sizeof(int32));
 }
 
 
@@ -577,22 +561,11 @@ bool CIndexAccess::GetStringData(const char* pszKey, void* pvData, size* piDataS
 //////////////////////////////////////////////////////////////////////////
 void* CIndexAccess::GetStringPtr(const char* pszKey)
 {
-	size	iKeySize;
-	void**	pv;
-	bool	bResult;
-
 	if (StrEmpty(pszKey))
 	{
 		return NULL;
 	}
-
-	iKeySize = StrLen(pszKey);
-	bResult = Get((uint8*)pszKey, iKeySize, &pv, NULL, sizeof(void*));
-	if (bResult)
-	{
-		return pv;
-	}
-	return NULL;
+	return GetPtr((uint8*)pszKey, StrLen(pszKey));
 }
 
 
@@ -614,9 +587,10 @@ int32 CIndexAccess::GetKeyInt(uint8* puiKey, size iKeySize, int32 iNullValue)
 {
 	int32	i;
 	bool	bResult;
+	size	uiDataSize;
 
-	bResult = Get(puiKey, iKeySize, &i, NULL, sizeof(int32));
-	if (bResult)
+	bResult = Get(puiKey, iKeySize, &i, &uiDataSize, sizeof(int32));
+	if (bResult && (uiDataSize == sizeof(int32)))
 	{
 		return i;
 	}
@@ -648,6 +622,25 @@ char* CIndexAccess::GetString(uint8* puiKey, size iKeySize, char* pszDest, size 
 	{
 		return pszDest;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void* CIndexAccess::GetPtr(uint8* puiKey, size iKeySize)
+{
+	void*	pv;
+	bool	bResult;
+	size	uiDataSize;
+
+	bResult = Get(puiKey, iKeySize, &pv, &uiDataSize, sizeof(void*));
+	if (bResult && (uiDataSize == sizeof(void*)))
+	{
+		return pv;
+	}
+	return NULL;
 }
 
 
@@ -759,7 +752,7 @@ int64 CIndexAccess::GetStringLong(const char* pszKey, int64 iNullValue)
 	size	uiDataSize;
 
 	bResult = Get((uint8*)pszKey, StrKeySize(pszKey), &lli, &uiDataSize, sizeof(int64));
-	if (bResult)
+	if (bResult && (uiDataSize == sizeof(int64)))
 	{
 		return lli;
 	}
