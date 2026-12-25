@@ -204,6 +204,7 @@ public:
 
 protected:
 	char*		PrivateGrow(Count iNumberOfCharacters);
+	void		AppendHexByte(char c);
 	STRING*		PrivateAppendHex(uint64 ulliValue, Count uiMinDigits, char cTen);
 	Count		ReplaceWithLonger(const char* szFind, const char* szReplace, Count iFindLen, Count iDifference);
 	void		AddPart(CArrayChars* aszDest, const char* szText, lsize uiLength) const;
