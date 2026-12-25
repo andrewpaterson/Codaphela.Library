@@ -259,6 +259,12 @@ bool CLayeredConnection::PutCopyingUp(OIndex oi, void* pvData, lsize uiDataSize)
 		return mpcWritable->Put(oi, pvData, uiDataSize) && ClearTombstone(oi);
 	}
 
+	//The writable layer hasn't the record, so can't keep its length.
+	if ((uiDataSize == 0) && !mapcLayers.GetPtr(uiLayer)->Get(oi, &uiDataSize, NULL, 0))
+	{
+		return false;
+	}
+
 	szName.Init();
 	if (mapcLayers.GetPtr(uiLayer)->GetName(oi, &szName) && !szName.Empty())
 	{
@@ -335,7 +341,6 @@ bool CLayeredConnection::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiD
 bool CLayeredConnection::Set(OIndex oi, void* pvData)
 {
 	size	uiLayer;
-	lsize	uiDataSize;
 
 	uiLayer = FindLayer(oi);
 	if (uiLayer == ARRAY_ELEMENT_NOT_FOUND)
@@ -346,12 +351,7 @@ bool CLayeredConnection::Set(OIndex oi, void* pvData)
 	{
 		return mpcWritable->Set(oi, pvData);
 	}
-
-	if (!mapcLayers.GetPtr(uiLayer)->Get(oi, &uiDataSize, NULL, 0))
-	{
-		return false;
-	}
-	return PutCopyingUp(oi, pvData, uiDataSize);
+	return PutCopyingUp(oi, pvData, 0);
 }
 
 
@@ -452,7 +452,8 @@ bool CLayeredConnection::Put(OIndex oi, const char* szName, void* pvData, lsize 
 		return false;
 	}
 
-	//The same rules as CNamedIndexedData::Put, over all the layers: an object keeps the name it has.
+	//CNamedIndexedData::Put's rules over all the layers, but for an empty name (above), which it refuses for an object
+	//that exists: an object keeps the name it has.
 	oiExisting = GetIndex(szName);
 	bExists = Contains(oi);
 	if (bExists && (oiExisting == oi))
