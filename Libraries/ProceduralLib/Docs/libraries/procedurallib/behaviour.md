@@ -72,3 +72,68 @@ A want breaks in on another only if it's stronger by [`WANT_STRONGER`], so nobod
 The reason is four bytes ([`SReason`]): the level that wants it, what of that level it is, and whom it has to do with.
 The levels are reactions, acts, tasks, needs, duties and ties ([`EBehaviourLevel`]). It's kept for as long as the task
 is under way, so that it can be shown.
+
+## The world
+
+[`CBehaviourWorld`] is what those who decide share and what they ask about where they are. It has the clock, the items,
+the offers, where everyone is, and the one source of chance, so the same world always goes the same way. When it's saved
+chance begins again from a number that's saved with it, both there and in whatever reads it.
+
+By itself it's an empty plain where it takes no time to get about. Each layer's world is a class of the one before's,
+and the last is a town. It answers:
+
+| Question | Is |
+|---|---|
+| [`CBehaviourWorld::GetDistance`] | how many minutes away a place is, or as good as |
+| [`CBehaviourWorld::GetLiking`] | how much more or less someone likes an offer than their need for it says |
+| [`CBehaviourWorld::MayTake`] | whether an offer is for the likes of them |
+| [`CBehaviourWorld::GetTask`] | a task's steps, by its number |
+| [`CBehaviourWorld::FindAt`] | where a step is done, if it's one of the layer's own places, such as the nearest free seat |
+| [`CBehaviourWorld::DoAct`] | what an act of the layer's own does, such as paying |
+| [`CBehaviourWorld::IsEnough`] | whether someone gets up now, from what goes on until they've had enough |
+
+and is told that a need has been met ([`CBehaviourWorld::Meet`]).
+
+## Choosing
+
+[`CChooser`] is given someone's needs ([`CChooser::Begin`]), looks at the offers of each area they might go to
+([`CChooser::LookIn`]), and chooses ([`CChooser::Choose`]). An offer's score ([`CChooser::Score`]) is:
+
+- the need's urgency times what it's met by, which is no more than what's missing;
+- less a little for how far off it is, and more the more urgent the need;
+- more or less for liking;
+- a little more if it's what they're doing already.
+
+One that's shut, held, full or not for them isn't scored, and each who's before them in a queue is as good as 5 minutes
+of distance.
+
+One of the best three is taken at random, so that nobody is mechanical, but none that scores less than three quarters of
+the best. Without that limit someone starving with one stall near by would walk past it two times in three.
+
+## Tasks
+
+A task is a table of steps ([`STaskStep`]), so a new one needs no code. A step has an act, where it's done, how they
+stand, sit or lie, the kind of item, and its minutes. The acts here ([`ETaskAct`]) are getting somewhere, waiting in a
+queue, finding a place, and all that can happen to an item. A layer adds others from [`TA_OwnAct`], and places from
+[`AT_Own`].
+
+Each step says which one to go on from if the task is broken off at it, to tidy up. Those steps come after the task's
+last. This is a meal at home:
+
+<!-- cpp
+#include "ProceduralLib/BehaviourTask.h"
+-->
+```cpp
+static const STaskStep gasEatAtHome[] =
+{
+	//Act			At			Pose	Item	State	Tidy		Flags					Minutes
+	{ TA_Go,		AT_Offer,	0,		0,		0,		TIDY_NONE,	0,						0 },	//To the fridge.
+	{ TA_Take,		AT_Offer,	0,		1,		0,		TIDY_NONE,	TS_FREES,				0 },	//A meal, and the fridge is free.
+	{ TA_Go,		AT_Own,		0,		0,		0,		5,			0,						0 },	//To the table.
+	{ TA_Do,		AT_Here,	0,		0,		0,		5,			TS_MEETS | TS_LONG,		20 },	//Eating.
+	{ TA_Use,		AT_Here,	0,		1,		0,		5,			TS_LAST,				0 },	//It's eaten.
+	{ TA_PutDown,	AT_Here,	0,		0,		0,		TIDY_NONE,	TS_LAST,				0 },	//Broken off: the meal's left where they are.
+};
+```
+
+[`IsTaskSound`] says whether every run of a task's steps comes to an end, for a test of a layer's tables.
