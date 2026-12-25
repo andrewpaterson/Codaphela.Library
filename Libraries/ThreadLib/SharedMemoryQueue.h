@@ -34,8 +34,8 @@ public:
 	bool	ValidateQueue(void);
 
 protected:
-	bool	InitMaster(char* szName, size uiByteSize);
-	bool	InitClient(char* szName);
+	bool	InitShared(char* szName, bool bMaster, size uiByteSize);
+	void	KillFailed(bool bMemory);
 };
 
 

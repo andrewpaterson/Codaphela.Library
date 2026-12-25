@@ -601,6 +601,38 @@ void TestSharedMemoryQueueLongNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A client of a queue no master has made fails to Init and holds
+// nothing: the master of that name is made after it, a client connects,
+// and what one pushes the other pops.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSharedMemoryQueueInitFails(void)
+{
+	CSharedMemoryQueue	cMaster;
+	CSharedMemoryQueue	cClient;
+	char				szData[16];
+	size				uiDataSize;
+	char				szName[TEST_THREAD_LIB_NAME_SIZE];
+
+	TestThreadLibName(szName, "TestSharedMemoryQueueInitFails");
+	AssertFalse(cClient.Init(szName));
+	AssertFalse(cClient.Init(szName));
+
+	AssertTrue(cMaster.Init(szName, 0));
+	AssertTrue(cClient.Init(szName));
+	AssertTrue(cClient.Push((void*)"Made", 5));
+	AssertTrue(cMaster.Pop(szData, &uiDataSize, 16));
+	AssertSize(5, uiDataSize);
+	AssertString("Made", szData);
+	AssertTrue(cMaster.IsEmpty());
+
+	cClient.Kill();
+	cMaster.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSharedMemoryQueue(void)
@@ -608,6 +640,7 @@ void TestSharedMemoryQueue(void)
 	BeginTests();
 
 	TestSharedMemoryQueueBasic();
+	TestSharedMemoryQueueInitFails();
 	TestSharedMemoryQueueLongNames();
 	TestSharedMemoryQueueOne();
 	TestSharedMemoryQueueMultiThread();

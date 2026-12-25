@@ -8,7 +8,7 @@
 //////////////////////////////////////////////////////////////////////////
 bool CSharedMemoryQueue::Init(char* szName, size uiByteSize)
 {
-	return InitMaster(szName, uiByteSize);
+	return InitShared(szName, true, uiByteSize);
 }
 
 
@@ -18,17 +18,19 @@ bool CSharedMemoryQueue::Init(char* szName, size uiByteSize)
 //////////////////////////////////////////////////////////////////////////
 bool CSharedMemoryQueue::Init(char* szName)
 {
-	return InitClient(szName);
+	return InitShared(szName, false, 0);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A queue whose Init fails holds nothing and isn't Killed: each failing
-// return here, and in InitClient, kills what it had initialised.
+// The mutex, locked while the memory is made (bMaster, uiByteSize of
+// queue) or connected to, and the queue in it.  A queue whose Init fails
+// holds nothing and isn't Killed: each failing return kills what it had
+// initialised.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
+bool CSharedMemoryQueue::InitShared(char* szName, bool bMaster, size uiByteSize)
 {
 	bool				bResult;
 	SSharedMemoryMap	sMap;
@@ -39,7 +41,7 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	mcMutex.Init(szMutexName.Text());
 	szMutexName.Kill();
 
-	bResult = mcMutex.Create();
+	bResult = bMaster ? mcMutex.Create() : mcMutex.Connect();
 	if (!bResult)
 	{
 		mcMutex.Close();
@@ -50,47 +52,37 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	bResult = mcMutex.Lock();
 	if (!bResult)
 	{
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
+		KillFailed(false);
 		return false;
 	}
 
 	InterProcessName(&szMemoryName, INTER_PROCESS_MEMORY_PREFIX, szName);
 	bResult = mcSharedMemory.Init(szMemoryName.Text());
 	szMemoryName.Kill();
-	if (!bResult)
+	if (bResult)
 	{
-		mcSharedMemory.Close();
-		mcSharedMemory.Kill();
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
-		return false;
+		bResult = bMaster ? mcSharedMemory.Create(uiByteSize + sizeof(SCircularMemoryList)) : mcSharedMemory.Connect();
 	}
-
-	bResult = mcSharedMemory.Create(uiByteSize + sizeof(SCircularMemoryList));
 	if (!bResult)
 	{
-		mcSharedMemory.Close();
-		mcSharedMemory.Kill();
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
+		KillFailed(true);
 		return false;
 	}
 
 	sMap = mcSharedMemory.Touch();
 	if (!sMap.pvMemory)
 	{
-		mcSharedMemory.Close();
-		mcSharedMemory.Kill();
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
+		KillFailed(true);
 		return false;
 	}
-	mcQueue.Init(sMap.pvMemory, sMap.uiSize);
+	if (bMaster)
+	{
+		mcQueue.Init(sMap.pvMemory, sMap.uiSize);
+	}
+	else
+	{
+		mcQueue.InitExisting((SCircularMemoryList*)sMap.pvMemory, sMap.uiSize);
+	}
 	mcMutex.Unlock();
 
 	return true;
@@ -99,74 +91,20 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a failing InitShared leaves: the memory closed (bMemory, once it
+// was initialised), and the mutex unlocked and closed.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSharedMemoryQueue::InitClient(char* szName)
+void CSharedMemoryQueue::KillFailed(bool bMemory)
 {
-	bool				bResult;
-	SSharedMemoryMap	sMap;
-	CChars				szMemoryName;
-	CChars				szMutexName;
-
-	InterProcessName(&szMutexName, INTER_PROCESS_MUTEX_PREFIX, szName);
-	mcMutex.Init(szMutexName.Text());
-	szMutexName.Kill();
-
-	bResult = mcMutex.Connect();
-	if (!bResult)
-	{
-		mcMutex.Close();
-		mcMutex.Kill();
-		return false;
-	}
-
-	bResult = mcMutex.Lock();
-	if (!bResult)
-	{
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
-		return false;
-	}
-
-	InterProcessName(&szMemoryName, INTER_PROCESS_MEMORY_PREFIX, szName);
-	bResult = mcSharedMemory.Init(szMemoryName.Text());
-	szMemoryName.Kill();
-	if (!bResult)
+	if (bMemory)
 	{
 		mcSharedMemory.Close();
 		mcSharedMemory.Kill();
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
-		return false;
 	}
-
-	bResult = mcSharedMemory.Connect();
-	if (!bResult)
-	{
-		mcSharedMemory.Close();
-		mcSharedMemory.Kill();
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
-		return false;
-	}
-
-	sMap = mcSharedMemory.Touch();
-	if (!sMap.pvMemory)
-	{
-		mcSharedMemory.Close();
-		mcSharedMemory.Kill();
-		mcMutex.Unlock();
-		mcMutex.Close();
-		mcMutex.Kill();
-		return false;
-	}
-	mcQueue.InitExisting((SCircularMemoryList*)sMap.pvMemory, sMap.uiSize);
 	mcMutex.Unlock();
-
-	return true;
+	mcMutex.Close();
+	mcMutex.Kill();
 }
 
 
