@@ -510,32 +510,23 @@ bool CSceneFileReader::ReadShininess(float32* pfPower, float32* pfBase)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk that is three floats and nothing else.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileReader::ReadLightValues(float32* pfDecayStart, float32* pfRange, float32* pfIntensity)
+bool CSceneFileReader::ReadThreeFloats(const char* szChunk, float32* pfFirst, float32* pfSecond, float32* pfThird)
 {
 	float32	afValues[3];
 
-	ReturnOnFalse(ReadFixed(SCENE_CHUNK_LIGHT_VALUES, afValues, sizeof(afValues)));
-	*pfDecayStart = afValues[0];
-	*pfRange = afValues[1];
-	*pfIntensity = afValues[2];
+	ReturnOnFalse(ReadFixed(szChunk, afValues, sizeof(afValues)));
+	*pfFirst = afValues[0];
+	*pfSecond = afValues[1];
+	*pfThird = afValues[2];
 	return true;
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSceneFileReader::ReadLens(float32* pfFieldOfView, float32* pfNear, float32* pfFar)
-{
-	float32	afLens[3];
+bool CSceneFileReader::ReadLightValues(float32* pfDecayStart, float32* pfRange, float32* pfIntensity) { return ReadThreeFloats(SCENE_CHUNK_LIGHT_VALUES, pfDecayStart, pfRange, pfIntensity); }
 
-	ReturnOnFalse(ReadFixed(SCENE_CHUNK_LENS, afLens, sizeof(afLens)));
-	*pfFieldOfView = afLens[0];
-	*pfNear = afLens[1];
-	*pfFar = afLens[2];
-	return true;
-}
+
+bool CSceneFileReader::ReadLens(float32* pfFieldOfView, float32* pfNear, float32* pfFar) { return ReadThreeFloats(SCENE_CHUNK_LENS, pfFieldOfView, pfNear, pfFar); }
 
