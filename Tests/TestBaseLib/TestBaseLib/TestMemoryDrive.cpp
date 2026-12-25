@@ -34,6 +34,14 @@ void TestMemoryDrive(void)
 
 	cDrive.Kill();
 
+	//More than an lsize holds isn't cut to its low 32 bits.
+	if (sizeof(lsize) == 4)
+	{
+		AssertFalse(cDrive.Init((uint64)0x100000000LL + 1024, 512));
+		AssertFalse(cDrive.Read(0, szActual));
+		cDrive.Kill();
+	}
+
 	TestStatistics();
 	TypeConverterKill();
 }
