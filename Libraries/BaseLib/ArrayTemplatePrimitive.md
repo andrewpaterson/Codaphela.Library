@@ -157,16 +157,14 @@ Adds iElement at the end, as Add with one value does.
 
 ### [`CArrayTemplatePrimitiveBase::AddRemap`]
 
-Sets element iElementPos to iRemapNum, first growing the array to reach it if it is past the end.  The elements
-added between the old end and iElementPos are filled with the size policy's Max converted to M, which is every bit
-set, -1 for a signed integer.  The array is then a table from an index to a number, with -1 for "no entry".
-Nothing calls it.
+Sets element iElementPos to iRemapNum, first growing the array to reach it if it is past the end.  The elements added
+between the old end and iElementPos are filled with -1 converted to M, the largest value of an unsigned one.  The array
+is then a table from an index to a number, with -1 for "no entry".  Only TestBaseLib calls it.
 
 ### [`CArrayTemplatePrimitiveBase::RemoveRemap`]
 
 Sets element iElementPos to -1, if the array holds it, and then cuts every element equal to -1 off the end of the
-array: the reverse of AddRemap.  For an M that is a float, AddRemap's filler isn't -1, so the two don't agree.
-Nothing calls it.
+array: the reverse of AddRemap.  Only TestBaseLib calls it.
 
 ### [`CArrayTemplatePrimitiveBase::AddList`]
 

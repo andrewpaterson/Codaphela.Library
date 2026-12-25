@@ -584,7 +584,6 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::AddRemap(Count iElementPos, M iRe
 	M*							pi;
 	typename TEMPLATE::Count	iIndex;
 	typename TEMPLATE::Count	iNumToAdd;
-	typename TEMPLATE::Count	iMinusOne;
 
 	if (miUsedElements > iElementPos)
 	{
@@ -593,12 +592,11 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::AddRemap(Count iElementPos, M iRe
 	}
 	else
 	{
-		iMinusOne = TEMPLATE::SizePolicy::Max;
 		iNumToAdd = (iElementPos - miUsedElements);
 
 		for (iIndex = 0; iIndex < iNumToAdd; iIndex++)
 		{
-			Add((M)iMinusOne);
+			Add((M)-1);
 		}
 		Add(iRemapNum);
 	}
