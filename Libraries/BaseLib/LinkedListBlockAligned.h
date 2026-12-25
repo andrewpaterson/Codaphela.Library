@@ -30,6 +30,7 @@ struct SAlignedData
 {
 	lsize	uiSize;
 	void*	pvAlloc;  //This is the original allocation pointer.
+	void*	pvAllocEnd;  //One past the allocation's last byte.
 	uint8	iAlignment;
 	int8	iOffset;
 };
@@ -74,6 +75,7 @@ public:
 	SLLAlignedNode*		AllocateDetached(lsize uiSize, uint16 uiAlignment, int16 iOffset);
 	void				Remove(void* pvData);
 	bool				SafeRemove(void* pvData);
+	void				RemoveTail(void);
 	void				FreeDetached(void* pvNodeData);
 	void				FreeNode(SLLAlignedNode* psNode);
 	void*				Grow(void* pvData, lsize uiNewSize);

@@ -174,11 +174,11 @@ void TestGeneralMemoryLargeAdd(void)
 	pcList = cMemory.TestGetFreeListsHead();
 	AssertNull(pcList);
 #ifdef BUILD_64
-	AssertSize(2124, cMemory.ByteSize());
+	AssertSize(2132, cMemory.ByteSize());
 #elif defined(__W65C816__)
-	AssertSize(2084, cMemory.ByteSize());
-#else
 	AssertSize(2088, cMemory.ByteSize());
+#else
+	AssertSize(2092, cMemory.ByteSize());
 #endif // BUILD_64
 
 	cMemory.TestGetLargeListsHead();

@@ -163,9 +163,8 @@ Returns the bytes of the element before pvData, or NULL if pvData is the first. 
 
 ### [`CBaseLinkedListBlock::RemoveTail`]
 
-Unlinks and frees the last element; nothing if the list is empty.  [`CLinkedListBlockAligned`] doesn't hide it, so
-on an aligned list it frees the wrong address (the element's link, not its allocation): it calls this class's
-Remove, not the aligned list's.  Only [`CSafeLinkedListBlock::RemoveTail`] calls it, on a [`CLinkedListBlock`].
+Unlinks and frees the last element; nothing if the list is empty.  [`CLinkedListBlockAligned`]
+hides it with its own.  Only [`CSafeLinkedListBlock::RemoveTail`] calls it, on a [`CLinkedListBlock`].
 
 ### [`CBaseLinkedListBlock::Remove`]
 
