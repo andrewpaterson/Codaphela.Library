@@ -206,7 +206,8 @@ Stops in the debugger ([`BREAK`]) if the logger is set to break on an error.  Er
 
 ### [`CLogger::Lock`]
 
-Takes the logger's lock; the thread that holds it may take it again.
+Takes the logger's lock; the thread that holds it may take it again.  [`CUserError::Set`], a friend, holds it over a
+message it writes in parts.
 
 ### [`CLogger::Unlock`]
 

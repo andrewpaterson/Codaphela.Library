@@ -41,6 +41,7 @@ class CAbstractFile;
 //Design page: Docs/libraries/baselib/errors.md
 class CLogger
 {
+	friend class CUserError;	//Holds the lock over a message written in parts.
 protected:
 	CArrayFile		mapcFiles;
 	SLogConfig		msConfig;
