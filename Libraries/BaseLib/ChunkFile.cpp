@@ -609,22 +609,7 @@ chunkName CChunkFile::GetTailChunkNameIndex(lsize iChunkNum)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFile::ReadChunkBegin(const char* szName)
 {
-	lsize					iChunkNum;
-	CChunkStackElement*		psElement;
-	SChunkIndex*			psIndex;
-
-	iChunkNum = FindFirstChunkWithName(szName);
-	psElement = mcChunkStack.Tail();
-	if (psElement)
-	{
-		psIndex = psElement->cChunkIndex.mcChunkIndices.SafeGet(iChunkNum);
-		if (psIndex)
-		{
-			CFileBasic::Seek(psIndex->miChunkDataPos - sizeof(CChunkHeader), EFSO_SET);
-			return __PrivateReadChunkBegin();
-		}
-	}
-	return false;
+	return ReadChunkBegin(FindFirstChunkWithName(szName));
 }
 
 
