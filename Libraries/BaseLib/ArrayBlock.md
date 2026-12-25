@@ -470,10 +470,11 @@ long array this way costs a move of the whole array each time: [`CQueueTemplate`
 
 ### [`CArrayBlockBase::AddNum`]
 
-Adds iNumElements elements at the end, their bytes as the memory was.  If the block has room it only raises the
-count; otherwise it grows once.
+Adds iNumElements elements at the end, their bytes as the memory was.  If the block has room it only raises the count;
+otherwise it grows once.
 
-- Returns: the index of the first new element (the count before); the policy's NotFound if the array couldn't grow.
+- Returns: the index of the first new element (the count before); the policy's NotFound, the array left as it was, if
+  it couldn't grow or the count would be more than the policy's Max.
 
 ### [`CArrayBlockBase::RemoveNum`]
 
