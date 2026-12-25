@@ -59,6 +59,7 @@ public:
 	void	Get(void* pvDest, lsize iDestOffset, lsize iOffset, lsize iNumBits);
 
 	bool	Add(bool bBit);
+	//noinspection DataClump: bits are named by where they are and how many, as memcpy's bytes are.
 	bool	Add(void* pvSource, lsize iSourceOffset, lsize iNumBits);
 
 	void	Set(lsize iBit, bool bBit);  //bBit can only take 1 or 0.
