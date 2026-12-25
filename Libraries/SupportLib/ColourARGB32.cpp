@@ -398,6 +398,7 @@ void ColourRGBToHSV(float32 fRed, float32 fGreen, float32 fBlue, float32* pfHue,
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a case for each sixth of the hues.
 void ColourHSVToRGB(float32 fHue, float32 fSaturation, float32 fValue, float32* pfRed, float32* pfGreen, float32* pfBlue)
 {
 	float32	fSixth;
