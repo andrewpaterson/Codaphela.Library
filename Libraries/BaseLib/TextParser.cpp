@@ -41,7 +41,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 bool CTextParser::Init(const char* szText)
 {
-	return Init(szText, (lsize)strlen32(szText));
+	return Init(szText, (szText != NULL) ? (lsize)strlen32(szText) : (lsize)0);
 }
 
 
@@ -85,7 +85,7 @@ bool CTextParser::Init(const char* szText, lsize iTextLen)
 //////////////////////////////////////////////////////////////////////////
 bool CTextParser::Init(const char* szText, STextParserConfig* psConfig)
 {
-	return Init(szText, (lsize)strlen32(szText), psConfig);
+	return Init(szText, (szText != NULL) ? (lsize)strlen32(szText) : (lsize)0, psConfig);
 }
 
 
@@ -257,7 +257,7 @@ void CTextParser::StepLeft(void)
 //////////////////////////////////////////////////////////////////////////
 void CTextParser::TestEnd(void)
 {
-	if ((mszParserPos >= mszStartOfText) && (mszParserPos <= mszEndOfText))
+	if ((mszStartOfText != NULL) && (mszParserPos >= mszStartOfText) && (mszParserPos <= mszEndOfText))
 	{
 		mbOutsideText = false;
 		return;

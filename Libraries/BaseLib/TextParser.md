@@ -117,7 +117,7 @@ The six forms differ in how the text and the config are given:
 - Init() makes a parser with no text: every read returns [`TRIERROR`].  Nothing is pushed.  ReadLine initialises the
   parser it is given this way before it knows the line.
 
-A NULL szText is the same as Init().  The text isn't copied.
+A NULL szText is the same as Init(), in every form.  The text isn't copied.
 
 - Returns: false if the text holds a carriage return, with the error logged and the parser left as Init() leaves one,
   with no text: every read returns [`TRIERROR`].  True otherwise.

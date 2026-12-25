@@ -1,3 +1,4 @@
+#include "BaseLib/Logger.h"
 #include "BaseLib/TextParser.h"
 #include "TestLib/Assert.h"
 
@@ -970,6 +971,34 @@ void TestTextParserCharacterDigits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A parser with no text: every read is an error, and asks nothing of the text.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserNoText(void)
+{
+	CTextParser		cTextParser;
+	SLogConfig		sLogConfig;
+	int32			iValue;
+
+	AssertTrue(cTextParser.Init((const char*)NULL));
+	AssertTrierror(cTextParser.GetInteger(&iValue));
+	AssertTrierror(cTextParser.GetInteger(&iValue));
+	AssertTrierror(cTextParser.GetExactCharacter('1'));
+	AssertTrue(cTextParser.IsOutside());
+	cTextParser.Kill();
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cTextParser.Init("1\r + 3"));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrierror(cTextParser.GetInteger(&iValue));
+	AssertTrierror(cTextParser.GetInteger(&iValue));
+	AssertTrue(cTextParser.IsOutside());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -994,6 +1023,7 @@ void TestTextParser(void)
 	TestTextParserColumns();
 	TestTextParserStringLiteralTooLong();
 	TestTextParserCharacterDigits();
+	TestTextParserNoText();
 
 	TestStatistics();
 }

@@ -31,7 +31,7 @@ void CBaseParser::Init(const char* szText, const char* szFileName, CLogger* pcLo
 {
 	lsize	uiLength;
 
-	uiLength = strlen32(szText);
+	uiLength = (szText != NULL) ? (lsize)strlen32(szText) : (lsize)0;
 
 	Init(szText, uiLength, szFileName, pcLogger, pfSkipWhitespace, pfParseString, pfParseExactIdentifier, pfParseIdentifier);
 }
