@@ -575,9 +575,9 @@ if not.
 
 ### [`CCodabase::StoredGet`]
 
-Copies a record's bytes from the committed store, under the store mutex, whether or not a session is open.  The
-write transactions read through it for records they haven't changed.  The form with puiDataSize sets it to the
-record's length and copies at most uiMaxDataSize bytes; the other copies the whole record.
+Copies a record's bytes from the committed store, under the store mutex, whether or not a session is open.  The write
+transactions read through it for records they haven't changed.  The form with puiDataSize sets it to the record's length
+and copies at most uiMaxDataSize bytes, or the whole record if that is 0; the other copies the whole record.
 
 - Returns: false if the store doesn't hold the record.
 
@@ -840,7 +840,7 @@ has an old version for the snapshot, it copies from that, or fails if the versio
 otherwise the store still has the record as it was, and it reads the store.
 
 - `puiDataSize`: set to the record's length.  It may be NULL.
-- `bAllData`: true to copy the whole record; false to copy at most uiMaxDataSize bytes.
+- `bAllData`: true to copy the whole record; false to copy at most uiMaxDataSize bytes, all of them if that is 0.
 - Returns: false if the record didn't exist at the snapshot.
 
 ### [`CCodabase::SnapshotContainsLocked`]

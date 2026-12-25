@@ -291,7 +291,7 @@ change if it has one, nothing if the transaction removed the record, and otherwi
 ([`CCodabase::StoredGet`]).  The forms with a name find the record and lock it first (FindAndLock).
 
 The forms without a size copy the whole record: pvData must have room for it.  The forms with puiDataSize set it to
-the record's length and copy at most uiMaxDataSize bytes, or none into a NULL pvData.
+the record's length and copy at most uiMaxDataSize bytes, the whole record if that is 0, or none into a NULL pvData.
 
 - Returns: false if the transaction sees no such record, isn't active, or died taking the lock.
 
@@ -341,9 +341,9 @@ the indices of its own changes, sorts it, and returns what IndexIterate returns.
 ### [`CWriteTransaction::IndexIterate`]
 
 Gives the next record of the list that the transaction still sees: its index, its length in piDataSize, and at most
-iMaxDataSize of its bytes in pvData.  Each index it tries is read with the sized Get, which locks it shared; one the
-transaction removed, or another has removed since, is passed over.  One it can't lock or read ends the iteration,
-because going on would leave a record out and say nothing.  It stops if the transaction dies.
+iMaxDataSize of its bytes in pvData, none if that is 0.  Each index it tries is read with the sized Get, which locks it
+shared; one the transaction removed, or another has removed since, is passed over.  One it can't lock or read ends the
+iteration, because going on would leave a record out and say nothing.  It stops if the transaction dies.
 
 - `psIterator`: not used.
 - Returns: the next index, or [`INVALID_O_INDEX`] when the list is used up, a record couldn't be locked or read

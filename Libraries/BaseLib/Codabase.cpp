@@ -1,5 +1,6 @@
 #include "Logger.h"
 #include "NativeThread.h"
+#include "MapHelper.h"
 #include "WriteTransaction.h"
 #include "ReadTransaction.h"
 #include "IndexTreeHelper.h"
@@ -1186,11 +1187,7 @@ bool CCodabase::SnapshotGetLocked(int64 iSnapshot, OIndex oi, lsize* puiDataSize
 	SafeAssign(puiDataSize, pcVersion->uiDataSize);
 	if (pvData)
 	{
-		uiCopySize = pcVersion->uiDataSize;
-		if (!bAllData && (uiMaxDataSize < uiCopySize))
-		{
-			uiCopySize = uiMaxDataSize;
-		}
+		uiCopySize = bAllData ? pcVersion->uiDataSize : MinDataSize(pcVersion->uiDataSize, uiMaxDataSize);
 		memcpy(pvData, pcVersion->GetData(), uiCopySize);
 	}
 	return true;

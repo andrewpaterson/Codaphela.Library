@@ -376,6 +376,73 @@ void TestReadTransactionThreads(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A maximum of 0 copies the whole of a record, wherever its bytes are, but going over the records it copies none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestReadTransactionNoMaximum(void)
+{
+	CCodabase*				pcDatabase;
+	CReadTransaction*		pcRead;
+	CWriteTransaction*		pcWrite;
+	CFileUtil				cFileUtil;
+	SIndexTreeFileIterator	sIterator;
+	char					szNew[] = "Changed";
+	char					szResult[256];
+	lsize					uiSize;
+
+	pcDatabase = CreateTransactionTestCodabase(READ_TRANSACTION_DIR, DS_No);
+
+	//The store's record, then the transaction's own.
+	pcRead = pcDatabase->BeginReadTransaction();
+	pcWrite = pcDatabase->BeginWriteTransaction();
+	memset(szResult, 'x', 256);
+	AssertTrue(pcWrite->Get(1LL, &uiSize, szResult, 0));
+	AssertLSize(4, uiSize);
+	AssertString("One", szResult);
+	AssertTrue(pcWrite->Set(1LL, szNew, strlen(szNew) + 1));
+	memset(szResult, 'x', 256);
+	AssertTrue(pcWrite->Get(1LL, &uiSize, szResult, 0));
+	AssertLSize(8, uiSize);
+	AssertString(szNew, szResult);
+	memset(szResult, 'x', 256);
+	AssertTrue(pcWrite->Get(1LL, &uiSize, szResult, 3));
+	AssertLSize(8, uiSize);
+	AssertInt(0, memcmp("Chax", szResult, 4));
+	memset(szResult, 'x', 256);
+	AssertLong(1LL, pcWrite->StartIndexIteration(&sIterator, szResult, &uiSize, 0));
+	AssertLSize(8, uiSize);
+	AssertChar('x', szResult[0]);
+	sIterator.Kill();
+
+	//The store's record, then the version kept of it once another commit has changed it.
+	memset(szResult, 'x', 256);
+	AssertTrue(pcRead->Get(1LL, &uiSize, szResult, 0));
+	AssertString("One", szResult);
+	AssertTrue(pcWrite->Commit());
+	SafeKill(pcWrite);
+	AssertTrue(pcDatabase->NumVersions() > 0);
+	memset(szResult, 'x', 256);
+	AssertTrue(pcRead->Get(1LL, &uiSize, szResult, 0));
+	AssertLSize(4, uiSize);
+	AssertString("One", szResult);
+	memset(szResult, 'x', 256);
+	AssertTrue(pcRead->Get(1LL, &uiSize, szResult, 2));
+	AssertInt(0, memcmp("Onx", szResult, 3));
+	memset(szResult, 'x', 256);
+	AssertLong(1LL, pcRead->StartIndexIteration(&sIterator, szResult, &uiSize, 0));
+	AssertLSize(4, uiSize);
+	AssertChar('x', szResult[0]);
+	sIterator.Kill();
+	SafeKill(pcRead);
+	AssertLSize(0, pcDatabase->NumVersions());
+
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(READ_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestReadTransaction(void)
@@ -389,6 +456,7 @@ void TestReadTransaction(void)
 	TestReadTransactionDirectSession();
 	TestReadTransactionVersions();
 	TestReadTransactionThreads();
+	TestReadTransactionNoMaximum();
 
 	TestStatistics();
 	DataMemoryKill();

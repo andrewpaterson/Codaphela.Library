@@ -65,7 +65,7 @@ Copies into pvData the bytes a record had at the snapshot ([`CCodabase::Snapshot
 the record's index first, as GetIndex does.
 
 The forms without a size copy the whole record: pvData must have room for it.  The forms with puiDataSize set it to
-the record's length and copy at most uiMaxDataSize bytes, or none into a NULL pvData.
+the record's length and copy at most uiMaxDataSize bytes, the whole record if that is 0, or none into a NULL pvData.
 
 - `pszName`: a NULL one names nothing.
 - Returns: false if no record of that index or name existed at the snapshot.
@@ -103,7 +103,7 @@ iteration in progress.
 ### [`CReadTransaction::IndexIterate`]
 
 Gives the next record of the list: its index, its length in piDataSize, and at most iMaxDataSize of its bytes in
-pvData, read as the sized Get reads them.  It passes over an index whose record it can't read.
+pvData, none if that is 0, read as the sized Get reads them.  It passes over an index whose record it can't read.
 
 - `psIterator`: not used.
 - Returns: the next index, or [`INVALID_O_INDEX`] when the list is used up.
