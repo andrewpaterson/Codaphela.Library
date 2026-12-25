@@ -48,10 +48,11 @@ A read looks in the transaction's set first, then in the sealed one, and in the 
 either set hides what is below it.  So the transaction sees what it has written and nothing another uncommitted
 transaction has.
 
-Write transactions run at the same time, each on its own thread; nothing in a transaction is locked, so it is used
-by one thread at a time (the commit thread only reads the sealed set, and what the new set has locked and reserved).  Each record is locked in the Codabase's [`CLockManager`] before it is used, shared to read
-it and exclusive to change it, and stays locked until the transaction commits or aborts.  A call that fails after
-it has locked its record leaves the record locked too.
+Write transactions run at the same time, each on its own thread; nothing in a transaction is locked, so it is used by
+one thread at a time (the commit thread only reads the sealed set, and what the new set has locked and reserved).  Each
+record is locked in the Codabase's [`CLockManager`] before it is used, shared to read it and exclusive to change it, and
+stays locked until the transaction commits or aborts.  A call that fails after it has locked its record leaves the
+record locked too.
 
 A transaction that would have to wait for an older one dies instead (wait-die).  Its changes are thrown away, its
 locks and names released, and the call that found the conflict returns false.  HasDied tells this from other
@@ -95,8 +96,8 @@ Kill, or the end of the commit it was sealed for, frees it.
 
 ### [`CWriteTransaction::mpcSealed`]
 
-The write set the commit thread is committing, or NULL.  StartCommit puts mpcSet here, and SettleSealed kills it when the
-commit has ended.  Only the direct session has one.  GetSealed gives it to what reads it.
+The write set the commit thread is committing, or NULL.  StartCommit puts mpcSet here, and SettleSealed kills it when
+the commit has ended.  Only the direct session has one.  GetSealed gives it to what reads it.
 
 ### [`CWriteTransaction::mbActive`]
 
@@ -163,15 +164,15 @@ on the direct session.
 
 ### [`CWriteTransaction::StartCommit`]
 
-Starts a commit of the changes made so far and goes on without waiting for the disk: seals mpcSet, hands it to the commit
-thread ([`CCommitThread::Commit`]) and gives the transaction an empty set.  [`CCodabase::StartCommit`] calls it on the
-direct session.
+Starts a commit of the changes made so far and goes on without waiting for the disk: seals mpcSet, hands it to the
+commit thread ([`CCommitThread::Commit`]) and gives the transaction an empty set.  [`CCodabase::StartCommit`] calls it
+on the direct session.
 
 If the commit before it is still under way it waits for that first, as there is one sealed set at a time.
 
 It does what CommitSoFar does, and so has committed when it returns, for a transaction that isn't the session, where
-there can be no commit thread (the HCP65), and if there are no changes.  Changes that aren't a whole world are refused as
-CommitSoFar refuses them.
+there can be no commit thread (the HCP65), and if there are no changes.  Changes that aren't a whole world are refused
+as CommitSoFar refuses them.
 
 - Returns: false if the transaction isn't active or the commit before it failed.  Whether this one is made is what
   CommitProgress, or the next commit, says.
@@ -184,16 +185,17 @@ StartCommit can be one.
 
 ### [`CWriteTransaction::SettleSealed`]
 
-Kills the sealed set if its commit has ended.  If that failed it also gives back the set's locks and names, and aborts the
-transaction (mbCommitFailed).  It does nothing while the commit is under way.
+Kills the sealed set if its commit has ended.  If that failed it also gives back the set's locks and names, and aborts
+the transaction (mbCommitFailed).  It does nothing while the commit is under way.
 
-[`CCodabase::BeginDirectCall`] calls it at the start of every direct call.  Within a call only WaitForSealed does, before
-anything is read, so a [`CWriteRecord`] that a call has found in the sealed set stays where it is until the call ends.
+[`CCodabase::BeginDirectCall`] calls it at the start of every direct call.  Within a call only WaitForSealed does,
+before anything is read, so a [`CWriteRecord`] that a call has found in the sealed set stays where it is until the call
+ends.
 
 ### [`CWriteTransaction::ReleaseSealed`]
 
-Gives back the locks and the names the sealed set has and the new one hasn't.  The commit thread calls it once the commit
-is durable, with its mutex locked ([`CCommitThread::Lock`]).
+Gives back the locks and the names the sealed set has and the new one hasn't.  The commit thread calls it once the
+commit is durable, with its mutex locked ([`CCommitThread::Lock`]).
 
 ### [`CWriteTransaction::UncommittedBytes`]
 
@@ -376,16 +378,16 @@ has room for [`MAX_KEY_SIZE`] chars and a zero, and sets poi.  It locks nothing.
 Fills psCounts with how the commit would change the store's counts of records and names, by comparing each change with
 what the committed store holds now.  A sealed set's changes count too, but for those the new set changes again.
 
-The store mutex must be locked, and the count these are added to read under the same lock.  The commit thread can put the
-sealed set's changes in the store at any other time, and they would be counted twice or not at all.
+The store mutex must be locked, and the count these are added to read under the same lock.  The commit thread can put
+the sealed set's changes in the store at any other time, and they would be counted twice or not at all.
 
 - `iCachedSize`: a stored record's size in bytes; the new records of exactly that size are counted in
   [`SWriteCounts::iNewIndicesOfSize`].
 
 ### [`CWriteTransaction::RemovesStored`]
 
-Whether the record the store has at oi goes when the transaction's changes, the sealed set's among them, are committed, so
-that the name it has there is free ([`CWriteSet::RemovesStored`]).  [`CCodabase::ReserveName`] asks.
+Whether the record the store has at oi goes when the transaction's changes, the sealed set's among them, are committed,
+so that the name it has there is free ([`CWriteSet::RemovesStored`]).  [`CCodabase::ReserveName`] asks.
 
 ### [`CWriteTransaction::CheckActive`]
 
@@ -416,8 +418,8 @@ the session has asked for it again.  Once the sealed set has given its locks bac
 
 ### [`CWriteTransaction::PutLocked`]
 
-Lists index oi as locked in mode eMode in the new set.  With a sealed set it locks the commit thread's mutex to do it, as
-that thread reads the list when it gives the sealed set's locks back.
+Lists index oi as locked in mode eMode in the new set.  With a sealed set it locks the commit thread's mutex to do it,
+as that thread reads the list when it gives the sealed set's locks back.
 
 ### [`CWriteTransaction::FindAndLock`]
 
@@ -462,27 +464,28 @@ Finishes a transaction whose changes aren't a whole world, without committing th
 
 ### [`CWriteTransaction::WaitForSealed`]
 
-Waits until the sealed set's commit, if there is one, has ended ([`CCommitThread::Wait`]), and settles it (SettleSealed).
+Waits until the sealed set's commit, if there is one, has ended ([`CCommitThread::Wait`]), and settles it
+(SettleSealed).
 
 - Returns: false if it failed, which finished the transaction.
 
 ### [`CWriteTransaction::ReleaseResources`]
 
-Gives back the reserved names and the locks listed in the new set, and empties its lists.  Those a sealed set lists too are
-kept, until that is committed.
+Gives back the reserved names and the locks listed in the new set, and empties its lists.  Those a sealed set lists too
+are kept, until that is committed.
 
 ### [`CWriteTransaction::ReleaseSet`]
 
-Gives back the reserved names ([`CCodabase::ReleaseNames`]) and the locks ([`CCodabase::ReleaseLocks`]) that pcSet lists and
-pcKept doesn't.
+Gives back the reserved names ([`CCodabase::ReleaseNames`]) and the locks ([`CCodabase::ReleaseLocks`]) that pcSet lists
+and pcKept doesn't.
 
 - `pcKept`: the transaction's other write set, or NULL if there is none.
 
 ### [`CWriteTransaction::ReserveNewName`]
 
 Reserves szName in the Codabase for this transaction ([`CCodabase::ReserveName`]) and notes it in the write set.  With a
-sealed set it does both with the commit thread's mutex locked: that thread might otherwise give back the same name, which
-the sealed set had reserved, between the two.
+sealed set it does both with the commit thread's mutex locked: that thread might otherwise give back the same name,
+which the sealed set had reserved, between the two.
 
 - Returns: false if the store holds the name or another transaction has reserved it.
 
@@ -509,13 +512,13 @@ store if not ([`CCodabase::StoredContains`]).
 
 ### [`CWriteTransaction::ExistsBelow`]
 
-Whether there is a record of index oi without the new set's changes: in the sealed set, or if that doesn't change it in the
-store.  By the time the new set is committed the sealed set has been, so this is what the store will have then.
+Whether there is a record of index oi without the new set's changes: in the sealed set, or if that doesn't change it in
+the store.  By the time the new set is committed the sealed set has been, so this is what the store will have then.
 
 ### [`CWriteTransaction::FindName`]
 
-Returns the index szName names as the transaction sees it: what the new set, or else the sealed one, says if the transaction
-added or removed the name, and the committed store's answer if not ([`CCodabase::StoredGetIndex`]).
+Returns the index szName names as the transaction sees it: what the new set, or else the sealed one, says if the
+transaction added or removed the name, and the committed store's answer if not ([`CCodabase::StoredGetIndex`]).
 
 - Returns: [`INVALID_O_INDEX`] if the name names nothing, is NULL or is empty.
 
@@ -561,8 +564,8 @@ Changes the bytes of the record of index oi in the transaction's changes, once t
 ### [`CWriteTransaction::RemoveLocked`]
 
 Removes the record of index oi in the transaction's changes, once the index is locked exclusively.  It marks the
-record's name as removed in the new set.  If the store, or the sealed set, has the record (ExistsBelow) it puts a removal
-as the change; if the record was only ever added in the new set, it takes the change out.
+record's name as removed in the new set.  If the store, or the sealed set, has the record (ExistsBelow) it puts a
+removal as the change; if the record was only ever added in the new set, it takes the change out.
 
 - Returns: false if the transaction sees no such record.
 
