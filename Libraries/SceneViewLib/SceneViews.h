@@ -43,7 +43,7 @@ SOFTWARE.
 #define SCENE_VIEWS_LOOK			10	//Between looks at whether one that waits may be drawn.
 
 
-//Above one of the views, its name.  A press on it makes the view the active one and opens the caption's context menu, as the right
+//Above one of the views, its name and how it's drawn ("Front, Wireframe").  A press on it makes the view the active one and opens the caption's context menu, as the right
 //button does.
 class CSceneViewCaption : public CCanvas
 {
@@ -120,6 +120,7 @@ public:
 	void							MaximiseCommand(void);
 	void							ZoomExtentsAll(void);
 	static void						AddKinds(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
+	static void						AddShadings(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
 	void							LinesChanged(void);
 
 	bool							AskTurn(CSceneCanvasDraw* pcDraw);
@@ -129,7 +130,7 @@ public:
 
 	void							ViewPressed(CSceneView* pcView);
 	void							CaptionPressed(CSceneViewCaption* pcCaption);
-	void							KindChanged(CSceneCanvasDraw* pcDraw);
+	void							LookChanged(CSceneCanvasDraw* pcDraw);
 	void							RowShared(CSplitContainer* pcRow);
 
 protected:

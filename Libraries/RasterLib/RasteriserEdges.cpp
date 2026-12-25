@@ -44,6 +44,14 @@ struct SRasterLine
 };
 
 
+//How far it is across and down the screen from one vertex to another, in subpixels.
+static void RasterScreenBetween(int64* piAcross, int64* piDown, SRasterScreenVertex* psFrom, SRasterScreenVertex* psTo)
+{
+	*piAcross = (int64)psTo->sPosition.x.miRaw - psFrom->sPosition.x.miRaw;
+	*piDown = (int64)psTo->sPosition.y.miRaw - psFrom->sPosition.y.miRaw;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The pixels of the line from one place on the screen to another that are in
@@ -65,8 +73,7 @@ static bool RasterLineInit(SRasterLine* psLine, CRasterTarget* pcTarget, SRaster
 	int32					iStart;
 	int32					iEnd;
 
-	iAcross = (int64)psEnd->sPosition.x.miRaw - psStart->sPosition.x.miRaw;
-	iDown = (int64)psEnd->sPosition.y.miRaw - psStart->sPosition.y.miRaw;
+	RasterScreenBetween(&iAcross, &iDown, psStart, psEnd);
 	psLine->bAcross = ((iAcross < 0) ? -iAcross : iAcross) >= ((iDown < 0) ? -iDown : iDown);
 	if ((psLine->bAcross ? iAcross : iDown) < 0)
 	{
@@ -283,10 +290,8 @@ int32 CRasteriser::FacePush(SRasterScreenVertex* psA, SRasterScreenVertex* psB, 
 	int64	iDown;
 	int32	iMost;
 
-	iBX = (int64)psB->sPosition.x.miRaw - psA->sPosition.x.miRaw;
-	iBY = (int64)psB->sPosition.y.miRaw - psA->sPosition.y.miRaw;
-	iCX = (int64)psC->sPosition.x.miRaw - psA->sPosition.x.miRaw;
-	iCY = (int64)psC->sPosition.y.miRaw - psA->sPosition.y.miRaw;
+	RasterScreenBetween(&iBX, &iBY, psA, psB);
+	RasterScreenBetween(&iCX, &iCY, psA, psC);
 	iB = (int64)psB->iDepth - psA->iDepth;
 	iC = (int64)psC->iDepth - psA->iDepth;
 	iArea = iBX * iCY - iCX * iBY;

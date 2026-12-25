@@ -18,7 +18,7 @@ public:
 		CProgramInput*	pcProgram;
 		Ptr<CInput>		pInput;
 		size			i;
-		const char*		aszKeys[] = { "Left Shift", "Left Control", "Left Alt", "W", "I", "Z", "Y", "[", "]", "Space", "Cursor Up", "Escape", "G", "T" };
+		const char*		aszKeys[] = { "Left Shift", "Left Control", "Left Alt", "W", "I", "Z", "Y", "[", "]", "Space", "Cursor Up", "Escape", "G", "T", "F3", "F4" };
 
 		mpcComponentInput = NULL;
 		pInput = OTMalloc<CInput>((CNativeInput*)NULL);

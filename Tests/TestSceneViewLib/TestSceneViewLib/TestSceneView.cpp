@@ -452,7 +452,7 @@ void TestSceneViewMax(void)
 		pWindow->SetContainer(pGrid);
 		AssertTrue(pView->UseWindowCommands());
 		AssertFalse(pView->AddCommands(pWindow->GetCommands()));
-		AssertSize(29, pWindow->GetCommands()->NumCommands());
+		AssertSize(32, pWindow->GetCommands()->NumCommands());
 		pWindow->Show();
 		sStart = pDraw->GetView();
 		AssertSize(0, pDraw->NumViewUndos());

@@ -178,8 +178,9 @@ Ptr<CComponent> CSceneViews::MakePane(Ptr<CWindowTheme> pTheme, size uiView, Ptr
 	mapViews[uiView]->GetPressEvent()->Add(this, &CSceneViews::ViewPressed);
 	mapViews[uiView]->GetDraw()->SetKind(gaeSceneViewsKinds[uiView]);
 	mapViews[uiView]->GetDraw()->SetViews(this);
-	mapViews[uiView]->GetDraw()->GetKindEvent()->Add(this, &CSceneViews::KindChanged);
-	KindChanged(&mapViews[uiView]->GetDraw());
+	mapViews[uiView]->GetDraw()->GetKindEvent()->Add(this, &CSceneViews::LookChanged);
+	mapViews[uiView]->GetDraw()->GetShadingEvent()->Add(this, &CSceneViews::LookChanged);
+	LookChanged(&mapViews[uiView]->GetDraw());
 
 	pGrid = OTMalloc<CGridContainer>(GetWindow());
 	pGrid->SetInsets(SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME);
@@ -387,6 +388,8 @@ void CSceneViews::FillMenu(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands
 {
 	AddKinds(pMenu, pCommands);
 	pMenu->AddSeparator();
+	AddShadings(pMenu, pCommands);
+	pMenu->AddSeparator();
 	pMenu->AddItem(pCommands->Find("View.Grid"));
 	pMenu->AddItem(pCommands->Find("View.Maximise"));
 	pMenu->AddSeparator();
@@ -416,6 +419,19 @@ void CSceneViews::AddKinds(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands
 		}
 		pMenu->AddItem(pCommands->Find(aszKinds[i]));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The commands that change how the active view is drawn, for a menu.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneViews::AddShadings(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands)
+{
+	pMenu->AddItem(pCommands->Find("View.Wireframe"));
+	pMenu->AddItem(pCommands->Find("View.Unlit"));
+	pMenu->AddItem(pCommands->Find("View.EdgedFaces"));
 }
 
 
@@ -599,9 +615,14 @@ void CSceneViews::LinesChanged(void)
 }
 
 
-void CSceneViews::KindChanged(CSceneCanvasDraw* pcDraw)
+void CSceneViews::LookChanged(CSceneCanvasDraw* pcDraw)
 {
-	mapCaptions[FindView(pcDraw)]->SetText(GetTurntableKindName(pcDraw->GetView().eKind));
+	CChars	szCaption;
+
+	szCaption.Init(GetTurntableKindName(pcDraw->GetView().eKind));
+	pcDraw->AppendShading(&szCaption);
+	mapCaptions[FindView(pcDraw)]->SetText(szCaption.Text());
+	szCaption.Kill();
 }
 
 

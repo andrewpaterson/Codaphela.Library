@@ -96,7 +96,8 @@ struct SSceneViewLeft
 //turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
 //wheel, Z and Home is kept to be undone by Shift+Z and redone by Shift+Y (CSceneCanvasDraw::KeepView).  G shows the home grid
 //and hides it.  T, B, F and L make the view Top, Bottom, Front and Left, U a flat view the way it looks and P one in perspective
-//(STurntable's kinds; Back and Right are commands with no key), each a change that is undone as the others are.
+//(STurntable's kinds; Back and Right are commands with no key), each a change that is undone as the others are.  F3 makes it a
+//wireframe and back, and F4 draws its meshes' edges over their faces and doesn't; unlit is a command with no key.
 //The up arrow, in perspective, starts walking, as Max's Walkthrough: W or the up arrow walks forward, S or the down arrow back, A or the
 //left arrow left, D or the right arrow right; Space, or Shift+up, rises and the right button, C or Shift+down falls;
 //Q rolls left and E right; a step every SCENE_VIEW_WALK_MILLISECONDS while a key or the right button is held.  The left
@@ -183,6 +184,10 @@ public:
 	bool							CanStartWalkCommand(void);
 	bool							CanSetKindCommand(void);
 	bool							IsGridCommand(void);
+	bool							IsWireframeCommand(void);
+	bool							IsUnlitCommand(void);
+	bool							AreEdgesCommand(void);
+	bool							CanShowEdgesCommand(void);
 
 	bool							IsWalking(void) const;
 	void							Leave(void);

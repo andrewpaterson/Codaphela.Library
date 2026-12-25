@@ -53,6 +53,9 @@ enum ESceneViewCommand
 	SVC_RedoView,
 	SVC_Grid,
 	SVC_SetKind,  //The kind of the view is its uiValue, an ETurntableKind.
+	SVC_Wireframe,
+	SVC_Unlit,
+	SVC_EdgedFaces,
 	SVC_StartWalk,
 	SVC_Walk,  //Held: its uiValue, a bit, while its keys are down.
 	SVC_Slower,
@@ -95,6 +98,9 @@ static SSceneViewCommand	gasSceneViewCommands[] =
 	{ "View.Back",				"Back",				"",				NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Back },
 	{ "View.Left",				"Left",				"L",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Left },
 	{ "View.Right",				"Right",			"",				NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Right },
+	{ "View.Wireframe",			"Wireframe",		"F3",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_Wireframe,		0 },
+	{ "View.Unlit",				"Unlit",			"",				NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_Unlit,			0 },
+	{ "View.EdgedFaces",		"Edged Faces",		"F4",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_EdgedFaces,		0 },
 	{ "Walk.Start",				"Walk Through",		"Cursor Up",	NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_StartWalk,		0 },
 	{ "Walk.Forward",			"Walk Forward",		"W",			"Cursor Up",			NULL,		SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Forward },
 	{ "Walk.Back",				"Walk Back",		"S",			"Cursor Down",			NULL,		SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Back },
@@ -766,6 +772,19 @@ bool CSceneView::AddCommands(Ptr<CCommandSet> pCommands)
 		{
 			pCommand->SetCheckedCheck(this, &CSceneView::IsGridCommand);
 		}
+		else if (psCommand->eCommand == SVC_Wireframe)
+		{
+			pCommand->SetCheckedCheck(this, &CSceneView::IsWireframeCommand);
+		}
+		else if (psCommand->eCommand == SVC_Unlit)
+		{
+			pCommand->SetCheckedCheck(this, &CSceneView::IsUnlitCommand);
+		}
+		else if (psCommand->eCommand == SVC_EdgedFaces)
+		{
+			pCommand->SetCheckedCheck(this, &CSceneView::AreEdgesCommand);
+			pCommand->SetEnabledCheck(this, &CSceneView::CanShowEdgesCommand);
+		}
 		else if (psCommand->eCommand == SVC_SetKind)
 		{
 			pCommand->SetEnabledCheck(this, &CSceneView::CanSetKindCommand);
@@ -930,6 +949,15 @@ void CSceneView::Run(SSceneViewCommand* psCommand)
 		mpDraw->KeepView();
 		mpDraw->SetKind((ETurntableKind)psCommand->uiValue);
 		break;
+	case SVC_Wireframe:
+		mpDraw->SwitchWireframe();
+		break;
+	case SVC_Unlit:
+		mpDraw->SetShading((mpDraw->GetShading() == RSH_Unlit) ? RSH_Shaded : RSH_Unlit);
+		break;
+	case SVC_EdgedFaces:
+		mpDraw->SetEdgesShown(!mpDraw->AreEdgesShown());
+		break;
 	case SVC_StartWalk:
 		StartWalk();
 		break;
@@ -1016,6 +1044,10 @@ bool CSceneView::CanWalkCommand(void) { return mpcCommandsView->mbWalking; }
 bool CSceneView::CanStartWalkCommand(void) { return CanSetKindCommand() && !mpcCommandsView->mpDraw->GetView().IsFlat(); }
 bool CSceneView::CanSetKindCommand(void) { return !mpcCommandsView->mbWalking; }
 bool CSceneView::IsGridCommand(void) { return mpcCommandsView->mpDraw->IsGridShown(); }
+bool CSceneView::IsWireframeCommand(void) { return mpcCommandsView->mpDraw->GetShading() == RSH_Wireframe; }
+bool CSceneView::IsUnlitCommand(void) { return mpcCommandsView->mpDraw->GetShading() == RSH_Unlit; }
+bool CSceneView::AreEdgesCommand(void) { return mpcCommandsView->mpDraw->AreEdgesShown(); }
+bool CSceneView::CanShowEdgesCommand(void) { return !IsWireframeCommand(); }  //A wireframe is all edges.
 
 
 //////////////////////////////////////////////////////////////////////////
