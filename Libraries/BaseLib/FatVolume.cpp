@@ -564,16 +564,16 @@ EFatCode CFatVolume::FindNextRawDirectoryEntrySectorInCluster(uint32* puiSector,
 	eResult = GetNextClusterEntry(psQuery->uiCurrentCluster, &uiFat);
 	RETURN_ON_FAT_FAILURE(eResult);
 
-	if (FatIsEOFEntry(uiFat))
+	//A chain that goes round has no end: the walk ends after as much as a directory can have.
+	if (FatIsEOFEntry(uiFat) || ((((uint32)psQuery->uiCurrentSector + 1) << muiBytesPerSectorShift) >= FAT_MAX_DIRECTORY_SIZE))
 	{
 		return EndQuery(psQuery);
 	}
 
 	psQuery->uiCurrentCluster = uiFat;
+	psQuery->uiCurrentSector++;
 
-	psQuery->uiCurrentSector = 0;
-
-	*puiSector = CalculateFirstSectorOfCluster(psQuery->uiCurrentCluster) + psQuery->uiCurrentSector;
+	*puiSector = CalculateQuerySector(psQuery);
 	return FAT_SUCCESS;
 }
 
@@ -596,18 +596,12 @@ EFatCode CFatVolume::FindNextRawDirectoryEntryCluster(uint32* puiSector, SFatQue
 {
 	psQuery->uiCurrentSector++;
 
-	if (IsRootDirectoryCluster(psQuery->uiCurrentCluster))
+	if (IsRootDirectoryCluster(psQuery->uiCurrentCluster) && (psQuery->uiCurrentSector == GetRootDirectorySectors()))
 	{
-		if (psQuery->uiCurrentSector == GetRootDirectorySectors())
-		{
-			return EndQuery(psQuery);
-		}
-		*puiSector = GetRootDirectorySector() + psQuery->uiCurrentSector;
+		return EndQuery(psQuery);
 	}
-	else
-	{
-		*puiSector = CalculateFirstSectorOfCluster(psQuery->uiCurrentCluster) + psQuery->uiCurrentSector;
-	}
+
+	*puiSector = CalculateQuerySector(psQuery);
 	return FAT_SUCCESS;
 }
 
@@ -633,9 +627,9 @@ EFatCode CFatVolume::FindNextRawDirectoryEntry(SFatQueryState* psQuery) noexcept
 	if (((uintptr_t)psQuery->psCurrentEntryRaw - (uintptr_t)psQuery->psFirstEntryRaw) == (uint32)GetSectorSize() - 0x20)
 	{
 		//Only the sector the query is in stays locked (the one it leaves is unlocked once the next is read).
-		uiPreviousSector = IsRootDirectoryCluster(psQuery->uiCurrentCluster) ? GetRootDirectorySector() + psQuery->uiCurrentSector : CalculateFirstSectorOfCluster(psQuery->uiCurrentCluster) + psQuery->uiCurrentSector;
+		uiPreviousSector = CalculateQuerySector(psQuery);
 
-		if ((psQuery->uiCurrentCluster > 0) && (psQuery->uiCurrentSector == NumSectorsPerCluster() - 1))
+		if ((psQuery->uiCurrentCluster > 0) && (((psQuery->uiCurrentSector + 1) & (NumSectorsPerCluster() - 1)) == 0))
 		{
 			eResult = FindNextRawDirectoryEntrySectorInCluster(&uiSector, psQuery);
 			RETURN_ON_FAT_FAILURE(eResult);
@@ -2205,15 +2199,15 @@ EFatCode CFatVolume::TerminalQueryEntry(SFatFileSystemQuery* psQuery) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CFatVolume::CalculateQuerySector(SFatFileSystemQuery* psQuery) noexcept
+uint32 CFatVolume::CalculateQuerySector(SFatQueryState* psQuery) noexcept
 {
-	if (IsRootDirectoryCluster(psQuery->sQuery.uiCurrentCluster))
+	if (IsRootDirectoryCluster(psQuery->uiCurrentCluster))
 	{
-		return GetRootDirectorySector() + psQuery->sQuery.uiCurrentSector;
+		return GetRootDirectorySector() + psQuery->uiCurrentSector;
 	}
 	else
 	{
-		return CalculateFirstSectorOfCluster(psQuery->sQuery.uiCurrentCluster) + psQuery->sQuery.uiCurrentSector;
+		return CalculateFirstSectorOfCluster(psQuery->uiCurrentCluster) + (psQuery->uiCurrentSector & (NumSectorsPerCluster() - 1));
 	}
 }
 
@@ -2269,7 +2263,7 @@ EFatCode CFatVolume::FindFirstFATEntry(const char* szParentPath, uint8 uiAttribu
 
 	FillDirectoryEntryFromRawEntry(&psQuery->sCurrentEntry, psQuery->sQuery.psCurrentEntryRaw);
 
-	psQuery->sCurrentEntry.uiSectorAddress = CalculateQuerySector(psQuery);
+	psQuery->sCurrentEntry.uiSectorAddress = CalculateQuerySector(&psQuery->sQuery);
 	psQuery->sCurrentEntry.uiSectorOffset = CalculateQuerySectorOffset(psQuery);
 	psQuery->sCurrentEntry.sRaw = *psQuery->sQuery.psCurrentEntryRaw;
 
@@ -2303,7 +2297,7 @@ EFatCode CFatVolume::FindNextFATEntry(SFatDirectoryEntry** ppsDirectoryEntry, SF
 
 	FillDirectoryEntryFromRawEntry(&psQuery->sCurrentEntry, psQuery->sQuery.psCurrentEntryRaw);
 
-	psQuery->sCurrentEntry.uiSectorAddress = CalculateQuerySector(psQuery);
+	psQuery->sCurrentEntry.uiSectorAddress = CalculateQuerySector(&psQuery->sQuery);
 	psQuery->sCurrentEntry.uiSectorOffset = CalculateQuerySectorOffset(psQuery);
 	psQuery->sCurrentEntry.sRaw = *psQuery->sQuery.psCurrentEntryRaw;
 
@@ -3109,15 +3103,7 @@ EFatCode CFatVolume::GetFileEntry(const char* szPath, SFatDirectoryEntry* psEntr
 		psEntry->uiAttributes = sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes;
 		psEntry->uiSize = sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.uiSize;
 
-		if (IsRootDirectoryCluster(sQuery.uiCurrentCluster))
-		{
-			psEntry->uiSectorAddress = GetRootDirectorySector() + sQuery.uiCurrentSector;
-		}
-		else
-		{
-			psEntry->uiSectorAddress = CalculateFirstSectorOfCluster(sQuery.uiCurrentCluster) + sQuery.uiCurrentSector;
-		}
-
+		psEntry->uiSectorAddress = CalculateQuerySector(&sQuery);
 		psEntry->uiSectorOffset = (uint16)((uintptr_t)sQuery.psCurrentEntryRaw - (uintptr_t)sQuery.psFirstEntryRaw);
 
 		psEntry->sRaw = *sQuery.psCurrentEntryRaw;

@@ -1102,10 +1102,15 @@ sector's.
 ### [`CFatVolume::FindNextRawDirectoryEntrySectorInCluster`]
 
 Moves a walk to the directory's next cluster, whatever its name says: reads the FAT entry of the walk's cluster,
-and either ends the walk, at the chain's end (EndQuery), or sets the walk's cluster and its sector 0.
+and either ends the walk, at the chain's end (EndQuery), or sets the walk's cluster and moves its sector on by one.
+
+A damaged directory's chain can go round, and then has no end.  So a walk also ends once it has seen as much as a
+directory can have, [`FAT_MAX_DIRECTORY_SIZE`]: 65,536 entries.  Every search and listing of a directory moves on
+through here, Mount's search for the label (InitialiseVolumeLabel) among them.
 
 - `puiSector`: set to the next cluster's first sector.
-- Returns: [`FAT_SUCCESS`]; [`FAT_SHORT_NAME_FOUND`] at the chain's end; or what reading the FAT returned.
+- Returns: [`FAT_SUCCESS`]; [`FAT_SHORT_NAME_FOUND`] at the chain's end, or at the most a directory can have; or what
+  reading the FAT returned.
 
 ### [`CFatVolume::FindNextRawDirectoryEntryCluster`]
 
@@ -1155,8 +1160,8 @@ Empties the name of psQuery's current entry.  It is called only when HasNoMoreEn
 
 ### [`CFatVolume::CalculateQuerySector`]
 
-Returns the drive's sector psQuery's walk is in, from its cluster and its sector in the cluster, or its sector in
-a FAT16 volume's root directory.
+Returns the drive's sector psQuery's walk is in, from its cluster and its sector's place in a cluster, or its sector
+in a FAT16 volume's root directory.
 
 ### [`CFatVolume::CalculateQuerySectorOffset`]
 

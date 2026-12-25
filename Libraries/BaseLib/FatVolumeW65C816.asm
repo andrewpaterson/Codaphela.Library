@@ -1075,8 +1075,8 @@ QueryReadSectorReturn:
 		rts
 
 
-; F_SECTOR = the sector the query is in: the root directory's (FAT16, cluster 0) or its cluster's first sector, plus
-; uiCurrentSector.
+; F_SECTOR = the sector the query is in: the root directory's first (FAT16, cluster 0) plus uiCurrentSector, or its
+; cluster's first plus uiCurrentSector's place in a cluster.
 QuerySector:
 		.width (A, X), 16
 		ldy SFatQueryState_uiCurrentCluster
@@ -1086,14 +1086,19 @@ QuerySector:
 		ora [[D + Q_QUERY]:24 + Y]
 		bne QuerySectorCluster
 		jsr RootDirectorySector
+		ldy SFatQueryState_uiCurrentSector
+		lda [[D + Q_QUERY]:24 + Y]
 		bra QuerySectorAdd
 QuerySectorCluster:
 		lda [[D + Q_QUERY]:24 + Y]
 		sta [D + F_CLUSTER + 2]
 		jsr FirstSector
-QuerySectorAdd:
+		ldy CFatVolume_muiNoOfSectorsPerCluster
+		lda [[D + F_THIS]:24 + Y]
+		dec A
 		ldy SFatQueryState_uiCurrentSector
-		lda [[D + Q_QUERY]:24 + Y]
+		and [[D + Q_QUERY]:24 + Y]
+QuerySectorAdd:
 		clc
 		adc [D + F_SECTOR]
 		sta [D + F_SECTOR]
@@ -1592,11 +1597,14 @@ NextRawEntrySector:
 		ldy SFatQueryState_uiCurrentCluster + 2
 		ora [[D + Q_QUERY]:24 + Y]
 		beq NextRawEntryNextSector
+		ldy SFatQueryState_uiCurrentSector
+		lda [[D + Q_QUERY]:24 + Y]
+		inc A
+		sta [D + Q_COUNT]
 		ldy CFatVolume_muiNoOfSectorsPerCluster
 		lda [[D + F_THIS]:24 + Y]
 		dec A
-		ldy SFatQueryState_uiCurrentSector
-		cmp [[D + Q_QUERY]:24 + Y]
+		and [D + Q_COUNT]
 		bne NextRawEntryNextSector
 		; The cluster's last sector: the chain's next cluster, or the end.
 		ldy SFatQueryState_uiCurrentCluster
@@ -1613,13 +1621,30 @@ NextRawEntryNextCluster:
 		ldx [D + F_CLUSTER + 2]
 		jsr IsEndOfChain
 		bcs EndQuery
+		; A chain that goes round has no end: the query ends after as many entries as a directory can have, 65536 (0 in
+		; 16 bits, come to exactly, as a cluster's entries are a power of two).
+		ldy CFatVolume_muiBytesPerSectorShift
+		lda [[D + F_THIS]:24 + Y]
+		and 0xFF
+		sec
+		sbc 5
+		tax
+		lda [D + Q_COUNT]
+		bra NextRawEntryCount
+NextRawEntryShift:
+		asl A
+NextRawEntryCount:
+		dex
+		bpl NextRawEntryShift
+		cmp 0
+		beq EndQuery
 		lda [D + F_CLUSTER]
 		ldy SFatQueryState_uiCurrentCluster
 		sta [[D + Q_QUERY]:24 + Y]
 		lda [D + F_CLUSTER + 2]
 		ldy SFatQueryState_uiCurrentCluster + 2
 		sta [[D + Q_QUERY]:24 + Y]
-		lda 0
+		lda [D + Q_COUNT]
 		ldy SFatQueryState_uiCurrentSector
 		sta [[D + Q_QUERY]:24 + Y]
 		bra NextRawEntryRead
