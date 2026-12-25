@@ -206,7 +206,7 @@ SMemoryFreeListParams* CMemoryFreeListParams::GetFreeListParamsForSize(size uiEl
 {
 	if ((uiElementSize != 0) && (uiElementSize <= muiFreeListSizeLimit))
 	{
-		return mcParams.Get(GetFreeListParamsIndexForSize(uiElementSize));
+		return GetFreeListParams(GetFreeListParamsIndexForSize(uiElementSize));
 	}
 	return NULL;
 }

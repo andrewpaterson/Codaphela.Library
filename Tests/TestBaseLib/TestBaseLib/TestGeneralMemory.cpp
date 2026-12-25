@@ -787,6 +787,28 @@ void TestGeneralMemoryNoRoom(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A size no class holds has none: over the last class's, though within the limit, which counts the header.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryParamsForSize(void)
+{
+	CMemoryFreeListParams	cParams;
+	size					uiMost;
+	size					uiSize;
+
+	cParams.Init(sizeof(SGeneralMemoryAllocation));
+	uiMost = cParams.GetMaxFreeListElementSize();
+	AssertPointer(cParams.GetFreeListParams(cParams.NumParams() - 1), cParams.GetFreeListParamsForSize(uiMost));
+	for (uiSize = uiMost + 1; uiSize <= cParams.GetFreeListSizeLimit() + 1; uiSize++)
+	{
+		AssertNull(cParams.GetFreeListParamsForSize(uiSize));
+	}
+	cParams.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeneralMemory(void)
@@ -806,6 +828,7 @@ void TestGeneralMemory(void)
 	TestGeneralMemoryAlignments();
 	TestGeneralMemoryAlignedBlock();
 	TestGeneralMemoryNoRoom();
+	TestGeneralMemoryParamsForSize();
 
 	TestStatistics();
 }

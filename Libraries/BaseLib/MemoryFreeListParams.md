@@ -155,9 +155,8 @@ classes have with this memory's header.
 
 Returns the class that uiElementSize falls in.
 
-- Returns: the class; NULL for a size of 0 or one over the limit.  A size between the last class's largest and the
-  limit, which the header's bytes make possible, isn't in any class, and what is returned for it is past the end of
-  the classes.
+- Returns: the class; NULL for a size of 0 or one larger than the last class's largest, though it is within the limit,
+  which counts the header.
 
 ### [`CMemoryFreeListParams::GetFreeListParamsIndexForSize`]
 
