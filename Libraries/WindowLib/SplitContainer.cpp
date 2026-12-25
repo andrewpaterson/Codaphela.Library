@@ -35,6 +35,7 @@ void CSplitContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, bool 
 
 	CContainer::Init(pWindow);
 	mbHorizontal = bHorizontal;
+	mbFirstShown = true;
 	mbSecondShown = true;
 	miShare = SPLIT_CONTAINER_WHOLE / 2;
 	miSashSize = pTheme->GetMetric(TM_SplitSashSize);
@@ -61,6 +62,7 @@ void CSplitContainer::Class(void)
 	M_Pointer(mpSecond);
 	M_Pointer(mpSash);
 	U_Bool(mbHorizontal);
+	U_Bool(mbFirstShown);
 	U_Bool(mbSecondShown);
 	U_Int32(miShare);
 	U_Int32(miSashSize);
@@ -113,18 +115,21 @@ bool CSplitContainer::AddComponent(Ptr<CComponent> pComponent)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Hidden, the second isn't drawn or laid out and the first has all the
-// room.
+// One hidden isn't drawn or laid out and the other has all the room.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSplitContainer::SetSecondShown(bool bShown)
+void CSplitContainer::SetShown(bool bFirst, bool bSecond)
 {
-	if (mbSecondShown != bShown)
+	if ((mbFirstShown != bFirst) || (mbSecondShown != bSecond))
 	{
-		mbSecondShown = bShown;
+		mbFirstShown = bFirst;
+		mbSecondShown = bSecond;
 		InvalidateLayout();
 	}
 }
+
+
+void CSplitContainer::SetSecondShown(bool bShown) { SetShown(mbFirstShown, bShown); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -175,7 +180,7 @@ void CSplitContainer::SashMoved(int32 iDelta)
 	int32	iMinimum;
 
 	iRoom = miAlong - miSashSize;
-	if (!mbSecondShown || (iRoom <= 0))
+	if (!IsSplit() || (iRoom <= 0))
 	{
 		return;
 	}
@@ -202,7 +207,8 @@ void CSplitContainer::SashMoved(int32 iDelta)
 //////////////////////////////////////////////////////////////////////////
 //
 // How much of iAlong the first has: its share of what the sash leaves,
-// neither side less than the minimum while there is room.
+// neither side less than the minimum while there is room.  All of it, or
+// none, with only one side shown.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CSplitContainer::WorkOutFirstSize(int32 iAlong)
@@ -211,9 +217,9 @@ int32 CSplitContainer::WorkOutFirstSize(int32 iAlong)
 	int32	iSize;
 	int32	iMinimum;
 
-	if (!mbSecondShown)
+	if (!IsSplit())
 	{
-		return iAlong;
+		return mbFirstShown ? iAlong : 0;
 	}
 	iRoom = iAlong - miSashSize;
 	if (iRoom <= 0)
@@ -244,7 +250,7 @@ void CSplitContainer::SetRequiredSize(void)
 	SInt32Vec2	sSize;
 	int32		iAlong;
 
-	iAlong = mbSecondShown ? 2 * SPLIT_CONTAINER_MINIMUM + miSashSize : SPLIT_CONTAINER_MINIMUM;
+	iAlong = IsSplit() ? 2 * SPLIT_CONTAINER_MINIMUM + miSashSize : SPLIT_CONTAINER_MINIMUM;
 	sSize.Init(mbHorizontal ? iAlong : 0, mbHorizontal ? 0 : iAlong);
 	AddInsets(&sSize);
 	msRequiredSize = sSize;
@@ -260,8 +266,7 @@ void CSplitContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 {
 	SInt32Vec2	sOrigin;
 	SInt32Vec2	sArea;
-	SInt32Vec2	sAt;
-	SInt32Vec2	sSize;
+	int32		iSash;
 	int32		iSecond;
 
 	sOrigin = sPosition;
@@ -271,58 +276,74 @@ void CSplitContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 
 	miAlong = mbHorizontal ? sArea.x : sArea.y;
 	miFirstSize = WorkOutFirstSize(miAlong);
-	if (mpFirst.IsNotNull())
+	iSash = IsSplit() ? miSashSize : 0;
+	iSecond = miAlong - miFirstSize - iSash;
+	if (iSecond < 0)
 	{
-		sSize.Init(mbHorizontal ? miFirstSize : sArea.x, mbHorizontal ? sArea.y : miFirstSize);
-		mpFirst->Layout(sOrigin, sSize);
+		iSecond = 0;
 	}
-	if (mbSecondShown)
-	{
-		sAt.Init(sOrigin.x + (mbHorizontal ? miFirstSize : 0), sOrigin.y + (mbHorizontal ? 0 : miFirstSize));
-		sSize.Init(mbHorizontal ? miSashSize : sArea.x, mbHorizontal ? sArea.y : miSashSize);
-		mpSash->Layout(sAt, sSize);
 
-		iSecond = miAlong - miFirstSize - miSashSize;
-		if (iSecond < 0)
-		{
-			iSecond = 0;
-		}
-		if (mpSecond.IsNotNull())
-		{
-			sAt.Init(sOrigin.x + (mbHorizontal ? miFirstSize + miSashSize : 0), sOrigin.y + (mbHorizontal ? 0 : miFirstSize + miSashSize));
-			sSize.Init(mbHorizontal ? iSecond : sArea.x, mbHorizontal ? sArea.y : iSecond);
-			mpSecond->Layout(sAt, sSize);
-		}
-	}
-	else
-	{
-		//Hidden, they are nowhere for the pointer to find.
-		sSize.Init(0, 0);
-		mpSash->Layout(sOrigin, sSize);
-		if (mpSecond.IsNotNull())
-		{
-			mpSecond->Layout(sOrigin, sSize);
-		}
-	}
+	//One that's hidden is nowhere for the pointer to find.
+	LayoutSide(mpFirst, mbFirstShown, sOrigin, sArea, 0, miFirstSize);
+	LayoutSide(mpSash, IsSplit(), sOrigin, sArea, miFirstSize, miSashSize);
+	LayoutSide(mpSecond, mbSecondShown, sOrigin, sArea, miFirstSize + iSash, iSecond);
 	SetActualBounds(sPosition, sAreaSize);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A hidden second, and the sash with it, aren't drawn.
+// pSide, which may be NULL, is laid out from iFrom along the split for
+// iLength, or with no size if it's hidden.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSplitContainer::LayoutSide(Ptr<CComponent> pSide, bool bShown, SInt32Vec2 sOrigin, SInt32Vec2 sArea, int32 iFrom, int32 iLength)
+{
+	if (pSide.IsNull())
+	{
+		return;
+	}
+	if (!bShown)
+	{
+		sArea.Init(0, 0);
+	}
+	else if (mbHorizontal)
+	{
+		sOrigin.x += iFrom;
+		sArea.x = iLength;
+	}
+	else
+	{
+		sOrigin.y += iFrom;
+		sArea.y = iLength;
+	}
+	pSide->Layout(sOrigin, sArea);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hidden one, and the sash with it, aren't drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSplitContainer::IsChildDrawn(CComponent* pcChild)
 {
-	return mbSecondShown || ((pcChild != &mpSecond) && (pcChild != &mpSash));
+	if (pcChild == &mpFirst)
+	{
+		return mbFirstShown;
+	}
+	return (pcChild == &mpSecond) ? mbSecondShown : IsSplit();
 }
+
+
+bool CSplitContainer::IsSplit(void) const { return mbFirstShown && mbSecondShown; }
 
 
 Ptr<CComponent> CSplitContainer::GetFirst(void) const { return mpFirst; }
 Ptr<CComponent> CSplitContainer::GetSecond(void) const { return mpSecond; }
 Ptr<CSash> CSplitContainer::GetSash(void) const { return mpSash; }
 bool CSplitContainer::IsHorizontal(void) const { return mbHorizontal; }
+bool CSplitContainer::IsFirstShown(void) const { return mbFirstShown; }
 bool CSplitContainer::IsSecondShown(void) const { return mbSecondShown; }
 int32 CSplitContainer::GetShare(void) const { return miShare; }
 int32 CSplitContainer::GetFirstSize(void) const { return miFirstSize; }

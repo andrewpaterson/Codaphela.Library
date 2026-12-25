@@ -685,6 +685,24 @@ given to each of the others as they are made ([`CSceneCanvasDraw::GetViewed`], [
   ([`CVulkanRenderer::NumTargetsMade`]). They share one rasteriser too, as the room it keeps for a
   frame's vertices is large.
 
+[`CSceneViews`] ([`SceneViewLib/SceneViews.h`]) shows four views of one scene, laid out as 3D Studio Max's viewports are:
+Top, Front, Left and Perspective, each under its name, with sashes between them.
+
+- One is active, with a frame round it. The view's commands and keys act on that one ([`CSceneViews::GetActive`]).
+- A press of any button in a view, or on its name, makes it active before the view does anything with the press. A right
+  click that did so is told to nobody else, so it can't also end a tool.
+- A press on the name opens a menu of the view's commands.
+- Alt+W has the active view fill the room, and puts the others back ([`CSceneViews::SetOne`]). Ctrl+Shift+Z is Zoom
+  Extents in all four.
+- Whoever holds the views asks each one for its events, and gives each its lines.
+
+When all four are to be drawn again the active one is drawn at once and the others take turns
+([`CSceneViews::AskTurn`]), so that a scene that takes long to draw doesn't hold up the mouse:
+
+- Those whose last frames took little are drawn together, up to [`SCENE_VIEWS_TURN`].
+- One that takes longer is drawn alone, once the active view has been still for [`SCENE_VIEWS_QUIET`] or it has itself
+  waited [`SCENE_VIEWS_LONGEST`].
+
 The view's own lines ([Lines over a scene](#lines-over-a-scene)) are given to it by [`CSceneCanvasDraw::AddLines`], and
 stay when another scene is set.  Whoever added a set changes it and calls [`CSceneCanvasDraw::LinesChanged`].
 [`CSceneCanvasDraw::HitLines`] is the line with a handle under the mouse, one on top before any that isn't.

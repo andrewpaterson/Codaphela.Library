@@ -40,6 +40,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CWindow;
+class CSceneViews;
 
 
 typedef CArrayTemplate<STurntable>	CArrayTurntable;
@@ -90,9 +91,11 @@ typedef bool (*SceneFocusFunc)(SFloat32Vec3* psCentre, float32* pfRadius, void* 
 //The draw has two sets of its own (SceneGuides.h), hidden until they're asked for: the home grid (SetGridShown), and the axis
 //tripod (SetTripodShown), made again for each frame as the view looks.
 //
+//One of several views (CSceneViews, SetViews) asks when it may be drawn again, as the one being worked in goes first.
+//
 //SetKind makes the view a flat one, Top or Front or another (STurntable), or puts it in perspective again.  A flat one's camera
 //stands far enough back that all of the scene is in front of it, and a named one's grid is its own plane's (MakePlaneGrid), made
-//again for each frame; the others have the ground's.
+//again for each frame; the others have the ground's.  GetKindEvent says that it's another kind than it was, however that came about.
 class CSceneCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CSceneCanvasDraw);
@@ -126,10 +129,14 @@ protected:
 	SceneFocusFunc				mfFocus;  //What Zoom Extents fits and Orbit turns about, NULL for the scene and what's looked at.
 	void*						mpvFocus;
 	CComponentEvent<CSceneCanvasDraw>	mcDrawing;  //A frame is about to be drawn: whoever's lines are made from the view makes them.
+	CComponentEvent<CSceneCanvasDraw>	mcKind;  //The view's kind isn't what it was.
+	ETurntableKind				meKind;  //What it was when mcKind was last called.
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
 	float64						mfDrawMilliseconds;  //What drawing the last frame took, leaving out one that first showed a changed scene.
 	bool						mbSceneChanged;  //The next frame is the first to show a changed scene: its time isn't kept.
+	int64						miLastDrawn;  //When its last frame was done, 0 for none.
+	CSceneViews*				mpcViews;  //What it's one of (SetViews), NULL for none: not held.
 	CLabel*						mpcStatus;  //The page's: not held.
 	CCanvas*					mpcCanvas;  //What it last drew, which holds it, and its window: not held.
 	CWindow*					mpcWindow;
@@ -152,6 +159,10 @@ public:
 	bool				IsVulkan(void);
 	void				SwitchRenderer(void);
 	void				SwitchPlaying(void);
+	void				SetStatusLabel(CLabel* pcStatus);
+	void				SetViews(CSceneViews* pcViews);
+	float64				GetDrawMilliseconds(void) const;
+	int64				GetLastDrawn(void) const;
 
 	void				SceneStarted(void);  //Its viewed scene's to call, as the next two are.
 	void				SceneRedraw(bool bChanged);
@@ -162,6 +173,7 @@ public:
 	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y, SScenePickHit* psHit = NULL, ScenePickPassFunc fPass = NULL, void* pvPass = NULL);
 	bool				GetLinesView(SRenderLinesView* psDest);
 	CComponentEvent<CSceneCanvasDraw>*	GetDrawingEvent(void);
+	CComponentEvent<CSceneCanvasDraw>*	GetKindEvent(void);
 	void				AddLines(Ptr<CRenderLines> pLines);
 	void				RemoveLines(Ptr<CRenderLines> pLines);
 	void				LinesChanged(void);

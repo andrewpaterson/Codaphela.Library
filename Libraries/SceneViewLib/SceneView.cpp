@@ -230,6 +230,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	mfStepScale = 1.0f;
 	mfLookSpeed = 1.0f;
 	mwCommands = (CEmbeddedObject*)NULL;
+	mbCommandsAdded = false;
 	mcClicked.Init();
 	memset(&msLeft, 0, sizeof(msLeft));
 	mbLeft = false;
@@ -237,6 +238,8 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	mbRight = false;
 	mcLeft.Init();
 	mcRight.Init();
+	mcPress.Init();
+	mpcCommandsView = this;
 
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	SetCanGetFocus(true);
@@ -246,6 +249,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	AddInputAction(IAF_KeyUp, "Button 1", this, &CSceneView::ReleaseAction);
 	if (meButtons == SVB_Max)
 	{
+		AddInputAction(IAF_KeyDown, "Button 3", this, &CSceneView::MiddlePressAction);
 		AddInputAction(IAF_KeyUp, "Button 3", this, &CSceneView::MiddleReleaseAction);
 		AddInputAction(CIC_StartDragSelect, this, &CSceneView::PressAction);  //The left button with Shift, Control or Alt held is a chord.
 		AddInputAction(CIC_StartDragBox, this, &CSceneView::PressAction);
@@ -288,6 +292,7 @@ void CSceneView::Class(void)
 	U_Float32(mfStepScale);
 	U_Float32(mfLookSpeed);
 	W_Pointer(mwCommands);
+	U_Bool(mbCommandsAdded);
 	U_Unknown(CComponentEvent<CSceneView>, mcClicked);
 	U_Data(SSceneViewLeft, msLeft);
 	U_Bool(mbLeft);
@@ -295,6 +300,8 @@ void CSceneView::Class(void)
 	U_Bool(mbRight);
 	U_Unknown(CComponentEvent<CSceneView>, mcLeft);
 	U_Unknown(CComponentEvent<CSceneView>, mcRight);
+	U_Unknown(CComponentEvent<CSceneView>, mcPress);
+	U_Pointer(mpcCommandsView);
 }
 
 
@@ -309,6 +316,7 @@ void CSceneView::Free(void)
 		GetWindow()->CancelPosted(this);
 	}
 	RemoveCommands();
+	mcPress.Kill();
 	mcRight.Kill();
 	mcLeft.Kill();
 	mcClicked.Kill();
@@ -353,6 +361,7 @@ CComponentEvent<CSceneView>* CSceneView::GetLeftEvent(void) { return &mcLeft; }
 SSceneViewLeft* CSceneView::GetLeft(void) { return &msLeft; }
 void CSceneView::SetHoverTold(bool bTold) { mbHoverTold = bTold; }
 CComponentEvent<CSceneView>* CSceneView::GetRightEvent(void) { return &mcRight; }
+CComponentEvent<CSceneView>* CSceneView::GetPressEvent(void) { return &mcPress; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -585,6 +594,7 @@ void CSceneView::WheelAt(int32 x, int32 y, bool bForward, int64 iNow)
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::PressAction(SComponentInputEvent* psEvent)
 {
+	mcPress.Call(this);
 	msPressed.Init(psEvent->x, psEvent->y);
 	msLastPointer.Init(psEvent->x, psEvent->y);
 	mbClick = !mbWalking && (mcClicked.NumCalls() > 0);
@@ -633,6 +643,7 @@ void CSceneView::ReleaseAction(SComponentInputEvent* psEvent)
 void CSceneView::RightPressAction(SComponentInputEvent* psEvent)
 {
 	mbRight = !mbLeft && !mbWalking;
+	mcPress.Call(this);  //Which may Leave the view.
 	if (mbLeft)
 	{
 		TellLeft(SVL_Cancelled);
@@ -672,6 +683,13 @@ void CSceneView::RendererAction(SComponentInputEvent* psEvent)
 void CSceneView::HomeAction(SComponentInputEvent* psEvent)
 {
 	mpDraw->ResetView();
+}
+
+
+void CSceneView::MiddlePressAction(SComponentInputEvent* psEvent)
+{
+	mcPress.Call(this);
+	psEvent->bPass = true;
 }
 
 
@@ -754,6 +772,8 @@ bool CSceneView::AddCommands(Ptr<CCommandSet> pCommands)
 		}
 	}
 	mwCommands = pCommands;
+	mbCommandsAdded = true;
+	mpcCommandsView->mwCommands = pCommands;
 	return true;
 }
 
@@ -769,7 +789,7 @@ void CSceneView::RemoveCommands(void)
 	Ptr<CCommandSet>	pCommands;
 	CComponentInput*	pcInput;
 
-	if (mwCommands.IsNull())
+	if (!mbCommandsAdded || mwCommands.IsNull())
 	{
 		return;
 	}
@@ -846,6 +866,22 @@ const char* CSceneView::GetKeyContext(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The commands this view added (AddCommands) run pcView, NULL for this one
+// itself.  Whoever gives it one takes it off before that one goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::SetCommandsView(CSceneView* pcView)
+{
+	mpcCommandsView = pcView ? pcView : this;
+	if (mbCommandsAdded)
+	{
+		mpcCommandsView->mwCommands = mwCommands;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A command of the view that isn't held (see gasSceneViewCommands).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -854,10 +890,19 @@ void CSceneView::RunCommand(CCommand* pcCommand)
 	SSceneViewCommand*	psCommand;
 
 	psCommand = SceneViewCommand(pcCommand->GetName());
-	if (psCommand == NULL)
+	if (psCommand != NULL)
 	{
-		return;
+		mpcCommandsView->Run(psCommand);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::Run(SSceneViewCommand* psCommand)
+{
 	miLastWheel = 0;
 	switch (psCommand->eCommand)
 	{
@@ -924,7 +969,7 @@ void CSceneView::HoldCommand(CCommand* pcCommand, bool bDown)
 	psCommand = SceneViewCommand(pcCommand->GetName());
 	if (psCommand != NULL)
 	{
-		HoldWalk(psCommand->uiValue, bDown, pcCommand->GetValue());
+		mpcCommandsView->HoldWalk(psCommand->uiValue, bDown, pcCommand->GetValue());
 	}
 }
 
@@ -967,10 +1012,10 @@ float32 CSceneView::WalkValue(uint32 uiBit)
 // while not.  And whether what View.Grid turns on and off is on.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneView::CanWalkCommand(void) { return mbWalking; }
-bool CSceneView::CanStartWalkCommand(void) { return !mbWalking && !mpDraw->GetView().IsFlat(); }
-bool CSceneView::CanSetKindCommand(void) { return !mbWalking; }
-bool CSceneView::IsGridCommand(void) { return mpDraw->IsGridShown(); }
+bool CSceneView::CanWalkCommand(void) { return mpcCommandsView->mbWalking; }
+bool CSceneView::CanStartWalkCommand(void) { return CanSetKindCommand() && !mpcCommandsView->mpDraw->GetView().IsFlat(); }
+bool CSceneView::CanSetKindCommand(void) { return !mpcCommandsView->mbWalking; }
+bool CSceneView::IsGridCommand(void) { return mpcCommandsView->mpDraw->IsGridShown(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1041,6 +1086,29 @@ void CSceneView::EndWalk(void)
 bool CSceneView::IsWalking(void) const
 {
 	return mbWalking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Another view is worked in from now: walking ends, and so does what the
+// buttons were doing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::Leave(void)
+{
+	if (mbWalking)
+	{
+		EndWalk();
+	}
+	if (mbLeft)
+	{
+		TellLeft(SVL_Cancelled);
+	}
+	mbClick = false;
+	mbMiddle = false;
+	mbRight = false;
+	miLastWheel = 0;
 }
 
 

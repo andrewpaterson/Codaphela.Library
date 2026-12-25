@@ -79,7 +79,11 @@
     <ClCompile Include="TestTransformGizmo.cpp" />
     <ClCompile Include="TestTurntable.cpp" />
     <ClCompile Include="TestViewedScene.cpp" />
+    <ClCompile Include="TestSceneViews.cpp" />
     <ClCompile Include="TestSceneView.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestSceneViewKeyboard.h" />
   </ItemGroup>
   <ItemGroup></ItemGroup>
   <ItemGroup>
