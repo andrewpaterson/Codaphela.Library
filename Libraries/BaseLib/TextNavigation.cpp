@@ -40,8 +40,9 @@ void CTextNavigation::Init(CChars* pszText)
 //////////////////////////////////////////////////////////////////////////
 //
 // The bytes in the character at uiPosition: a code point, or a sequence
-// of them joined by ZWJs.  A byte that doesn't start valid UTF8 is a
-// character by itself.
+// of them joined by ZWJs.  A ZWJ joins nothing over a line's end.  One with
+// nothing before it to join is a character by itself, as is a byte that
+// doesn't start valid UTF8.
 //
 //////////////////////////////////////////////////////////////////////////
 size CTextNavigation::CharacterLength(size uiPosition)
@@ -49,6 +50,8 @@ size CTextNavigation::CharacterLength(size uiPosition)
 	CUTF8	cUTF8;
 	size	uiRemaining;
 	size	uiCharLength;
+	size	i;
+	char*	szText;
 
 	if (uiPosition >= mpszText->Length())
 	{
@@ -56,11 +59,23 @@ size CTextNavigation::CharacterLength(size uiPosition)
 	}
 
 	uiRemaining = mpszText->Length() - uiPosition;
-	cUTF8.Init((uint8*)mpszText->Text() + uiPosition, uiRemaining);
+	szText = mpszText->Text() + uiPosition;
+	cUTF8.Init((uint8*)szText, uiRemaining);
 	uiCharLength = cUTF8.PeekUTFBytes();
 	if ((uiCharLength == 0) || cUTF8.IsError((uint32)uiCharLength))
 	{
-		uiCharLength = 1;
+		uiCharLength = cUTF8.IsError(cUTF8.GetCodePointUint32()) ? 1 : cUTF8.GetPosition();
+		if (uiCharLength == 0)
+		{
+			uiCharLength = 1;
+		}
+	}
+	for (i = 1; i < uiCharLength; i++)
+	{
+		if ((szText[i] == '\n') || (szText[i] == '\r'))
+		{
+			uiCharLength = i;
+		}
 	}
 	cUTF8.Kill();
 	return uiCharLength;
@@ -130,9 +145,10 @@ size CTextNavigation::FindCharacterStart(size uiPosition)
 		return mpszText->Length();
 	}
 
-	//Only a line feed after a carriage return, and bytes that aren't ASCII, can be inside a character.
+	//Only a line feed after a carriage return, bytes that aren't ASCII, and what is after a ZWJ, whose last byte is 0x8D, can be
+	//inside a character.
 	szText = mpszText->Text();
-	if ((uiPosition == 0) || ((((uint8)szText[uiPosition]) < 0x80) && ((szText[uiPosition] != '\n') || (szText[uiPosition - 1] != '\r'))))
+	if ((uiPosition == 0) || ((((uint8)szText[uiPosition]) < 0x80) && ((uint8)szText[uiPosition - 1] != 0x8D) && ((szText[uiPosition] != '\n') || (szText[uiPosition - 1] != '\r'))))
 	{
 		return uiPosition;
 	}

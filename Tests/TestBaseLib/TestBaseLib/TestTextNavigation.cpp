@@ -498,6 +498,63 @@ void TestTextNavigationInsideCharacter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A joiner with nothing before it to join is a character, none is cut in half, and going back stops where going forward did.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextNavigationJoiners(void)
+{
+	const char*		aszTexts[] = {
+		"\xE2\x80\x8D" "ab",
+		"a\xE2\x80\x8D" "bc",
+		"a\xE2\x80\x8D\xE2\x80\x8D" "bc",
+		"a\xE2\x80\x8D\nb",
+		"a\xE2\x80\x8D\r\nb",
+		"a\xE2\x80\x8D",
+		"\xC3\x8D" "ab" };
+	const char*		aszPositions[] = { "0 3 4 5", "0 5 6", "0 1 4 7 8 9", "0 4 5 6", "0 4 6 7", "0 4", "0 2 3 4" };
+	CChars			szText;
+	CChars			szForward;
+	CChars			szBack;
+	CChars			szPosition;
+	CTextNavigation	cNavigation;
+	size			uiPosition;
+	size			i;
+
+	szText.Init();
+	cNavigation.Init(&szText);
+	for (i = 0; i < sizeof(aszTexts) / sizeof(char*); i++)
+	{
+		szText.Set(aszTexts[i]);
+		szForward.Init("0");
+		for (uiPosition = 0; uiPosition < szText.Length();)
+		{
+			uiPosition = cNavigation.NextPosition(uiPosition);
+			szForward.Append(' ');
+			szForward.Append((uint32)uiPosition);
+		}
+		AssertString(aszPositions[i], szForward.Text());
+
+		szBack.Init();
+		szBack.Append((uint32)uiPosition);
+		while (uiPosition > 0)
+		{
+			uiPosition = cNavigation.PreviousPosition(uiPosition);
+			szPosition.Init();
+			szPosition.Append((uint32)uiPosition);
+			szPosition.Append(' ');
+			szBack.Insert(0, szPosition.Text());
+			szPosition.Kill();
+		}
+		AssertString(aszPositions[i], szBack.Text());
+		szBack.Kill();
+		szForward.Kill();
+	}
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextNavigation(void)
@@ -513,6 +570,7 @@ void TestTextNavigation(void)
 	TestTextNavigationInvalidByteOfMany();
 	TestTextNavigationPastTheEnd();
 	TestTextNavigationInsideCharacter();
+	TestTextNavigationJoiners();
 
 	TestStatistics();
 }

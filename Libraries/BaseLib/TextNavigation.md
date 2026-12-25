@@ -58,9 +58,11 @@ Sets the text the navigation reads.  There is no Kill, as nothing is held.
 
 ### [`CTextNavigation::CharacterLength`]
 
-Returns how many bytes the character at uiPosition has: a code point, with any code points joined to it by zero
-width joiners ([`CUTF8::PeekUTFBytes`] measures it).  A byte that doesn't start valid UTF-8, or a character cut short
-by the end of the text, is one byte.  It doesn't treat a carriage return and line feed as one; NextPosition does.
+Returns how many bytes the character at uiPosition has: a code point, with any code points joined to it by zero width
+joiners ([`CUTF8::PeekUTFBytes`] measures it).  A joiner joins nothing over a line's end.  One with nothing to join
+before it, at a line's start or after another, is a character of its own.  A byte that doesn't start valid UTF-8, or a
+character cut short by the end of the text, is one byte.  It doesn't treat a carriage return and line feed as one;
+NextPosition does.
 
 - Returns: the length in bytes, or 0 at or past the end of the text.
 
@@ -276,8 +278,8 @@ Whether c is `)`, `]` or `}`.
 
 ### [`CTextNavigation::IsWhitespace`]
 
-Whether c is a space, a tab, a line feed or a carriage return, as [`IsWhitespace`] says.  [`IsAsciiSpace`] takes a form feed and a vertical tab
-too.
+Whether c is a space, a tab, a line feed or a carriage return, as [`IsWhitespace`] says.  [`IsAsciiSpace`] takes a form
+feed and a vertical tab too.
 
 ### [`CTextNavigation::IsWordChar`]
 

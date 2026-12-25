@@ -108,6 +108,7 @@ last.  The editing keeps its positions at the starts of characters.
 
 - a code point, of one to four bytes;
 - code points joined by zero width joiners, as an emoji made of several is: all of them are one character;
+- a zero width joiner at a line's start or after another joiner, by itself;
 - a carriage return with the line feed after it;
 - a byte that doesn't start valid UTF-8, by itself.
 
