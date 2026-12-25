@@ -2,6 +2,19 @@
 #include "ColourFormat.h"
 
 
+//A colour's channels as each EColourOrder has them in memory.
+const EChannel	gaaeColourChannels[][3] =
+{
+	{IMAGE_CHANNEL_UNKNOWN, IMAGE_CHANNEL_UNKNOWN, IMAGE_CHANNEL_UNKNOWN},  //CCO_Unknown
+	{IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE},  //CCO_RGB
+	{IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN},  //CCO_BRG
+	{IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_RED},  //CCO_GBR
+	{IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED},  //CCO_BGR
+	{IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN},  //CCO_RBG
+	{IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_BLUE},  //CCO_GRB
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -161,78 +174,11 @@ EPrimitiveType CColourFormatHelper::GetType(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 EChannel CColourFormatHelper::GetColourChannel(size uiIndex)
 {
-	switch (meOrder)
+	if ((meOrder == CCO_Unknown) || (uiIndex > 2))
 	{
-	case CCO_RGB:
-		switch (uiIndex)
-		{
-		case 0:
-			return IMAGE_DIFFUSE_RED;
-		case 1:
-			return IMAGE_DIFFUSE_GREEN;
-		case 2:
-			return IMAGE_DIFFUSE_BLUE;
-		}
-		break;
-	case CCO_BRG:
-		switch (uiIndex)
-		{
-		case 1:
-			return IMAGE_DIFFUSE_RED;
-		case 2:
-			return IMAGE_DIFFUSE_GREEN;
-		case 0:
-			return IMAGE_DIFFUSE_BLUE;
-		}
-		break;
-	case CCO_GBR:
-		switch (uiIndex)
-		{
-		case 2:
-			return IMAGE_DIFFUSE_RED;
-		case 0:
-			return IMAGE_DIFFUSE_GREEN;
-		case 1:
-			return IMAGE_DIFFUSE_BLUE;
-		}
-		break;
-	case CCO_BGR:
-		switch (uiIndex)
-		{
-		case 2:
-			return IMAGE_DIFFUSE_RED;
-		case 1:
-			return IMAGE_DIFFUSE_GREEN;
-		case 0:
-			return IMAGE_DIFFUSE_BLUE;
-		}
-		break;
-	case CCO_RBG:
-		switch (uiIndex)
-		{
-		case 0:
-			return IMAGE_DIFFUSE_RED;
-		case 2:
-			return IMAGE_DIFFUSE_GREEN;
-		case 1:
-			return IMAGE_DIFFUSE_BLUE;
-		}
-		break;
-	case CCO_GRB:
-		switch (uiIndex)
-		{
-		case 1:
-			return IMAGE_DIFFUSE_RED;
-		case 0:
-			return IMAGE_DIFFUSE_GREEN;
-		case 2:
-			return IMAGE_DIFFUSE_BLUE;
-		}
-		break;
-	default:
-		break;
+		return IMAGE_CHANNEL_UNKNOWN;
 	}
-	return IMAGE_CHANNEL_UNKNOWN;
+	return gaaeColourChannels[meOrder][uiIndex];
 }
 
 
