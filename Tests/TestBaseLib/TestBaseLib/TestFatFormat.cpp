@@ -224,6 +224,36 @@ static void TestFatFormatPartitionTooSmall(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A cluster of sectors a volume can't have, 1 to 128 and a power of two, is
+// refused, and nothing is written.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFatFormatClusterSizes(void)
+{
+	static uint32	auiBad[] = { 3, 12, 129, 256, 258 };
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	size			i;
+
+	for (i = 0; i < sizeof(auiBad) / sizeof(uint32); i++)
+	{
+		cDrive.Init((uint64)5000 * auiBad[i]);
+		AssertInt(FAT_INVALID_FORMAT_PARAMETERS, FatFormat(FAT_FS_TYPE_FAT16, "Bad", auiBad[i], &cDrive));
+		AssertInt(FAT_INVALID_FORMAT_PARAMETERS, FatFormatPartitioned(FAT_FS_TYPE_FAT16, "Bad", auiBad[i], &cDrive));
+		AssertInt((uint32)0, cDrive.NumWrites());
+		cDrive.Kill();
+	}
+
+	cDrive.Init((uint64)5000 * 128);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Good", 128, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
 #ifndef NO_65X	//Its drive is 4.5MB of memory.
 //////////////////////////////////////////////////////////////////////////
 //
@@ -274,6 +304,7 @@ void TestFatFormat(void)
 	TestFatFormatPartitionedAndWhole();
 	TestFatFormatPartitionToLastSector();
 	TestFatFormatPartitionTooSmall();
+	TestFatFormatClusterSizes();
 #ifndef NO_65X
 	TestFatFormatBigSectors();
 #endif

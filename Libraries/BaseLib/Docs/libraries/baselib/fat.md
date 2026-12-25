@@ -310,10 +310,10 @@ one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in
   so a cluster isn't split between two of an SD card's erase blocks.  What is left before them goes to FAT32's
   reserved sectors, or before a FAT16 volume.
 
-A parameter that doesn't fit returns [`FAT_INVALID_FORMAT_PARAMETERS`]: a cluster size that gives FAT16 too many
-clusters or FAT32 too few, or a drive too small.  A drive whose sectors are over 512 bytes, which
-couldn't be mounted, returns [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  All this is worked out before anything is written, so
-a drive that is refused is left as it was.
+A parameter that doesn't fit returns [`FAT_INVALID_FORMAT_PARAMETERS`]: a cluster size that isn't a power of two from
+1 to 128 sectors, one that gives FAT16 too many clusters or FAT32 too few, or a drive too small.  A drive whose
+sectors are over 512 bytes, which couldn't be mounted, returns [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  All this is worked
+out before anything is written, so a drive that is refused is left as it was.
 
 The whole of a FAT32 root directory's cluster is cleared, not only its first sector.  A card formatted again would
 otherwise show its old root entries once the root directory grew past that sector.

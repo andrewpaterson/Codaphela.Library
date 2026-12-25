@@ -41,6 +41,7 @@
 #define FAT_FORMAT_INFO_SECTOR			1			//FAT32's file system information, and its boot sector's copy: the
 #define FAT_FORMAT_BACKUP_BOOT_SECTOR	6			//volume's sectors.
 #define FAT_FORMAT_ROOT_CLUSTER			3			//FAT32's.
+#define FAT_FORMAT_MAX_CLUSTER_SECTORS	128			//The biggest power of two in the boot sector's byte.
 #define FAT_FORMAT_ZERO_SECTORS			8			//Zeros are written so many sectors at a time: an SD card takes a run faster.
 
 
@@ -209,8 +210,9 @@ static void SetFatVolumeLabel(char* szDestination, const char* szVolumeLabel)
 //
 // The file system, if it wasn't given, and the sectors in a cluster, if
 // they weren't, for the drive's size.  False if there are none: a drive
-// too small or too big, FAT12, or sectors that aren't 512 bytes without
-// the cluster size given.
+// too small or too big, FAT12, sectors that aren't 512 bytes without
+// the cluster size given, or one Mount refuses: not a power of two, or too
+// big for the boot sector's byte.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool ChooseFatFileSystem(SFatFormat* psFormat)
@@ -235,7 +237,8 @@ static bool ChooseFatFileSystem(SFatFormat* psFormat)
 	{
 		psFormat->uiSectorsPerCluster = FatCalculateClusterSize(psFormat->eType, uiSectors, 1);
 	}
-	return psFormat->uiSectorsPerCluster != 0;
+	return (psFormat->uiSectorsPerCluster != 0) && (psFormat->uiSectorsPerCluster <= FAT_FORMAT_MAX_CLUSTER_SECTORS) &&
+		((psFormat->uiSectorsPerCluster & (psFormat->uiSectorsPerCluster - 1)) == 0);
 }
 
 
