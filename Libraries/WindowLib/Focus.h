@@ -93,6 +93,7 @@ public:
 	bool				Refresh(void);
 	void				Request(void);
 	void				SetFocus(Ptr<CComponent> pComponent);
+	void				GiveBack(Ptr<CComponent> pPrevious, Ptr<CComponent> pFrom);
 	bool				Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponentInput, bool* pbTaken);
 	bool				Repeat(SComponentInputEvent* psEvent, CComponentInput* pcComponentInput, CComponent* pcComponent, bool* pbLayoutKept);
 	bool				Command(EComponentInputCommand eCommand, bool bInsert);

@@ -168,17 +168,12 @@ void CPromptPopup::Close(void)
 //////////////////////////////////////////////////////////////////////////
 void CPromptPopup::PopupClosed(void)
 {
-	Ptr<CComponent>	pFocussed;
 	Ptr<CComponent>	pPrevious;
 
 	mpPopup = NULL;
 	pPrevious = mpPreviousFocus;
 	mpPreviousFocus = NULL;
-	pFocussed = mpWindow->GetFocus()->GetFocussedComponent();
-	if (pPrevious.IsNotNull() && (pFocussed.IsNull() || pFocussed->IsWithin(mpPanel)))
-	{
-		mpWindow->GetFocus()->SetFocus(pPrevious);
-	}
+	mpWindow->GetFocus()->GiveBack(pPrevious, mpPanel);
 	mcClosed.Call(this);
 }
 
