@@ -396,9 +396,9 @@ its name written ([`CPackFileNode::Save`]).
 
 ### [`CPackFiles::RecurseUnpack`]
 
-Writes each file at or under pcNode to szDestination, at its path in the pack: it makes the file's directory and
-copies the file's bytes there with [`CFileCopier::Copy`], replacing a file already there.  A directory goes on to its
-other children when one fails.
+Writes each file at or under pcNode to szDestination, at its path in the pack: it makes the file's directory, with
+those above it that aren't there ([`CFileUtil::TouchDir`]), and copies the file's bytes there with
+[`CFileCopier::Copy`], replacing a file already there.  A directory goes on to its other children when one fails.
 
 The path comes from the pack, which may be someone else's, so one that would leave szDestination (`../a`) is refused
 with a logged error ([`CFileUtil::IsPathBelow`]).

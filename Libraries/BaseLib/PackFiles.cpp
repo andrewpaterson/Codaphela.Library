@@ -1019,7 +1019,7 @@ bool CPackFiles::RecurseUnpack(CFileNodePackFileNode* pcNode, const char* szDest
 		cDiskFile.Init(szFilename.Text());
 
 		cFileUtil.RemoveLastFromPath(&szFilename);
-		cFileUtil.MakeDir(szFilename.Text());
+		cFileUtil.TouchDir(szFilename.Text(), false);
 		bResult = cCopier.Copy(pcPackFile, &cDiskFile);
 
 		cDiskFile.Kill();
