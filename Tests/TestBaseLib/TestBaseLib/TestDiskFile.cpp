@@ -1,3 +1,7 @@
+#ifdef LINUX_GNU
+#include <unistd.h>
+#include "BaseLib/NativeThread.h"
+#endif // LINUX_GNU
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NaiveFile.h"
@@ -410,6 +414,91 @@ void TestDiskFileNaiveReadAgain(void)
 }
 
 
+#ifdef LINUX_GNU
+#define DISK_FILE_TEST_PIPE_BYTES	200000		//More than a pipe holds.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A thread's: DISK_FILE_TEST_PIPE_BYTES bytes written to a pipe, which is then closed.
+//
+//////////////////////////////////////////////////////////////////////////
+static void WriteTestDiskFilePipe(void* pvPipe)
+{
+	uint8	auiData[1000];
+	int		iPipe;
+	lsize	uiDone;
+	int		i;
+
+	iPipe = *(int*)pvPipe;
+	for (uiDone = 0; uiDone < DISK_FILE_TEST_PIPE_BYTES; uiDone += sizeof(auiData))
+	{
+		for (i = 0; i < (int)sizeof(auiData); i++)
+		{
+			auiData[i] = (uint8)((uiDone + i) % 251);
+		}
+		if (write(iPipe, auiData, sizeof(auiData)) != (ssize_t)sizeof(auiData))
+		{
+			break;
+		}
+	}
+	close(iPipe);
+}
+#endif // LINUX_GNU
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A read goes on until it has every byte asked for, though the operating system gives them a part at a time, as a
+// pipe does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiskFileReadInParts(void)
+{
+#ifdef LINUX_GNU
+	CDiskFile		cFile;
+	CNativeThread	cThread;
+	CChars			szName;
+	uint8*			puiRead;
+	int				aiPipe[2];
+	lsize			uiWrong;
+	lsize			i;
+
+	AssertInt(0, pipe(aiPipe));
+	szName.Init("/proc/self/fd/");
+	szName.Append(aiPipe[0]);
+	cFile.Init(szName.Text());
+	AssertTrue(cFile.Open(EFM_Read));
+	cThread.Init();
+	AssertTrue(cThread.Start(WriteTestDiskFilePipe, &aiPipe[1]));
+
+	puiRead = (uint8*)malloc(DISK_FILE_TEST_PIPE_BYTES);
+	memset(puiRead, 0xEE, DISK_FILE_TEST_PIPE_BYTES);
+	AssertLSize(1, cFile.Read(puiRead, DISK_FILE_TEST_PIPE_BYTES, 1));
+	uiWrong = 0;
+	for (i = 0; i < DISK_FILE_TEST_PIPE_BYTES; i++)
+	{
+		if (puiRead[i] != (uint8)(i % 251))
+		{
+			uiWrong++;
+		}
+	}
+	AssertLSize(0, uiWrong);
+	while (cFile.Read(puiRead, 1, DISK_FILE_TEST_PIPE_BYTES) != 0)
+	{
+	}
+	free(puiRead);
+
+	cThread.Join();
+	cThread.Kill();
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	szName.Kill();
+	close(aiPipe[0]);
+#endif // LINUX_GNU
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -425,6 +514,7 @@ void TestDiskFile(void)
 	TestDiskFileSeekFar();
 	TestDiskFileNaiveCompare();
 	TestDiskFileNaiveReadAgain();
+	TestDiskFileReadInParts();
 
 	TestStatistics();
 }

@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 #include "FileUtil.h"
 #include "ConstructorCall.h"
+#include "PointerRemapper.h"
 #include "DiskFile.h"
 
 
@@ -257,8 +258,9 @@ bool CDiskFile::Close(void)
 lsize CDiskFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 {
 	bool	bResult;
-	size	iByteLength;
-	DWORD	uiTruncatedLength;
+	lsize	iByteLength;
+	lsize	iTotal;
+	DWORD	uiPartLength;
 	DWORD	uiReadLength;
 
 	if (iSize == 0)
@@ -268,26 +270,20 @@ lsize CDiskFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 
 	if (IsOpen())
 	{
-		//ReadFile reads at most 4GB so a bigger read is cut down to a whole number of elements.
+		//One call reads at most 4GB, and may read less than it was asked for.
 		iByteLength = iSize * iCount;
-		if (iByteLength <= MAX_UINT32)
+		iTotal = 0;
+		do
 		{
-			uiTruncatedLength = (DWORD)iByteLength;
+			uiPartLength = (iByteLength - iTotal <= MAX_UINT32) ? (DWORD)(iByteLength - iTotal) : MAX_UINT32;
+			bResult = ReadFile(GetHandle(this), RemapSinglePointer(pvBuffer, iTotal), uiPartLength, &uiReadLength, NULL) && (uiReadLength != 0);
+			if (bResult)
+			{
+				iTotal += uiReadLength;
+			}
 		}
-		else
-		{
-			uiTruncatedLength = (DWORD)((MAX_UINT32 / iSize) * iSize);
-		}
-
-		bResult = ReadFile(GetHandle(this), pvBuffer, uiTruncatedLength, &uiReadLength, NULL);
-		if (bResult)
-		{
-			return uiReadLength / iSize;
-		}
-		else
-		{
-			return 0;
-		}
+		while (bResult && (iTotal < iByteLength));
+		return iTotal / iSize;
 	}
 	else
 	{
@@ -339,29 +335,26 @@ lsize CDiskFile::Write(const void* pvBuffer, lsize iSize, lsize iCount)
 {
 	DWORD	uiWritten;
 	bool	bResult;
-	size	iByteLength;
-	DWORD	uiTruncatedLength;
+	lsize	iByteLength;
+	lsize	iTotal;
+	DWORD	uiPartLength;
 
 	if (IsOpen() && (iSize != 0) && (iCount != 0))
 	{
-		//WriteFile writes at most 4GB so a bigger write is cut down to a whole number of elements.
+		//One call writes at most 4GB, and may write less than it was asked for.
 		iByteLength = iSize * iCount;
-		if (iByteLength <= MAX_UINT32)
+		iTotal = 0;
+		do
 		{
-			uiTruncatedLength = (DWORD)iByteLength;
+			uiPartLength = (iByteLength - iTotal <= MAX_UINT32) ? (DWORD)(iByteLength - iTotal) : MAX_UINT32;
+			bResult = WriteFile(GetHandle(this), RemapSinglePointer(pvBuffer, iTotal), uiPartLength, &uiWritten, NULL) && (uiWritten != 0);
+			if (bResult)
+			{
+				iTotal += uiWritten;
+			}
 		}
-		else
-		{
-			uiTruncatedLength = (DWORD)((MAX_UINT32 / iSize) * iSize);
-		}
-
-		bResult = WriteFile(GetHandle(this), pvBuffer, uiTruncatedLength, &uiWritten, NULL);
-
-		if (bResult)
-		{
-			return uiWritten / iSize;
-		}
-		return 0;
+		while (bResult && (iTotal < iByteLength));
+		return iTotal / iSize;
 	}
 	else
 	{

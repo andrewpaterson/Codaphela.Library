@@ -27,13 +27,10 @@ How Open treats each [`EFileMode`]:
 | [`EFM_ReadWrite_Create`] | yes | yes | is made | kept |
 | [`EFM_Write_Replace`] | no | yes | is made | emptied |
 
-Two traps:
+Its traps:
 
 - Read and Write return 0 when the element size is 0, where a [`CMemoryFile`]'s return the count they were given.
   [`CFileReader::ReadData`] and [`CFileWriter::WriteData`] don't ask the file for no bytes, so they succeed on both.
-- The Windows source passes only the low 32 bits of a position to `#!text SetFilePointer` and reads only the low
-  32 bits of the length (`#!text GetFileSize`), so Seek, Tell, Size and Truncate are wrong for a file past 4GB there.
-  The Linux source uses all 64 bits.
 - Under the HCP65's kernal a position is 32 bits, as a FAT file's is: Seek refuses a position past 4GB and leaves
   the file where it was, and Truncate refuses a size past 4GB.
 
@@ -79,8 +76,8 @@ Closes the operating system's handle and forgets it.
 
 ### [`CDiskFile::Read`]
 
-Reads iSize times iCount bytes into pvBuffer with one call to the operating system, from the file's position.  On
-Windows a read of more than 4GB is cut down to a whole number of elements below that.
+Reads iSize times iCount bytes into pvBuffer from the file's position.  On Linux and Windows it calls the operating
+system again while a call reads only some of them, as one does for more than about 2GB on Linux and 4GB on Windows.
 
 - Returns: how many whole elements were read: the bytes read divided by iSize, so bytes of a last, partial element
   are read and not counted.  0 if the file isn't open, iSize is 0 or the read failed.
@@ -94,8 +91,8 @@ position past the end is allowed, as the operating system allows it; a [`CMemory
 
 ### [`CDiskFile::Write`]
 
-Writes iSize times iCount bytes from pvBuffer with one call to the operating system, at the file's position.  On
-Windows a write of more than 4GB is cut down to a whole number of elements below that.
+Writes iSize times iCount bytes from pvBuffer at the file's position.  On Linux and Windows it calls the operating
+system again while a call writes only some of them, as Read does.
 
 - Returns: how many whole elements were written; 0 if the file isn't open, iSize or iCount is 0, or the write failed.
 
