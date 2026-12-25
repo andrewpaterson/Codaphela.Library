@@ -455,9 +455,8 @@ writes its place to `Root.IDX`.
 
 ### [`CIndexTreeFile::PrivateKill`]
 
-Kills the mallocator's life, the root file and the record files, forgets the controller, frees every node in
-memory (RecurseKill) and kills the base.  The mallocator's life is killed before the nodes are freed, which matters
-only for a mallocator the tree owns.
+Kills the root file and the record files, forgets the controller, frees every node in memory (RecurseKill), kills
+the base, and last kills the mallocator if Init was told that the tree owns it.
 
 ### [`CIndexTreeFile::RecurseKill`]
 

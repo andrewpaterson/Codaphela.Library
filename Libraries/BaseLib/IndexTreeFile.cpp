@@ -176,13 +176,13 @@ void CIndexTreeFile::Discard(void)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeFile::PrivateKill(void)
 {
-	mcPassThruMallocLife.Kill();
 	mcRootIndex.Kill();
 	mcIndexFiles.Kill();
 	mpcDurableFileControl = NULL;
 	RecurseKill(mpcRoot);
 
 	CIndexTree::Kill();
+	mcPassThruMallocLife.Kill();  //The nodes were its.
 }
 
 
