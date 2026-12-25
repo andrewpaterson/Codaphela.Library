@@ -1053,6 +1053,7 @@ bool CCPP65IRFrontEnd::WhileStatement(CCPPSyntaxWhileStatement* pcWhile)
 	size			uiLiving;
 
 	pcTest = NewBlock();
+	//noinspection DuplicatedCode: a while's blocks and a for's, made in the order they are laid out in.
 	pcBody = NewBlock();
 	pcFalse = NewBlock();
 	pcEnd = NewBlock();
@@ -1131,6 +1132,7 @@ bool CCPP65IRFrontEnd::ForStatement(CCPPSyntaxForStatement* pcFor)
 	mpcUnit->GetWarner()->LoopCounterWidth(pcFor);
 	pcTest = NewBlock();
 	pcBody = NewBlock();
+	//noinspection DuplicatedCode: a while's blocks and a for's, made in the order they are laid out in.
 	pcNext = NewBlock();
 	pcFalse = NewBlock();
 	pcEnd = NewBlock();
