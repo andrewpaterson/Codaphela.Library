@@ -427,6 +427,38 @@ ETristate CXMLParser::ParseValue(CChars* pszValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The character of the entity named by the uiLength characters at szName, or
+// 0 if it isn't one of the five that XML itself has.
+//
+//////////////////////////////////////////////////////////////////////////
+static char GetXMLEntityCharacter(const char* szName, size uiLength)
+{
+	if ((uiLength == 3) && (memcmp(szName, "amp", 3) == 0))
+	{
+		return '&';
+	}
+	if ((uiLength == 2) && (memcmp(szName, "lt", 2) == 0))
+	{
+		return '<';
+	}
+	if ((uiLength == 2) && (memcmp(szName, "gt", 2) == 0))
+	{
+		return '>';
+	}
+	if ((uiLength == 4) && (memcmp(szName, "quot", 4) == 0))
+	{
+		return '"';
+	}
+	if ((uiLength == 4) && (memcmp(szName, "apos", 4) == 0))
+	{
+		return '\'';
+	}
+	return '\0';
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Replaces the predefined entities (&amp; &lt; &gt; &quot; &apos;) and
 // character references (&#65; &#x41;) in an attribute value, as text
 // between tags has them replaced.  An ampersand that starts none of these
@@ -442,6 +474,7 @@ void CXMLParser::AppendDecodedValue(CChars* pszValue, const char* szStart, const
 	bool			bHex;
 	const char*		pcDigit;
 	bool			bValid;
+	char			cEntity;
 
 	pc = szStart;
 	while (pc < szEnd)
@@ -466,25 +499,10 @@ void CXMLParser::AppendDecodedValue(CChars* pszValue, const char* szStart, const
 		}
 
 		uiLength = pcSemicolon - (pc + 1);
-		if ((uiLength == 3) && (memcmp(pc + 1, "amp", 3) == 0))
+		cEntity = GetXMLEntityCharacter(pc + 1, uiLength);
+		if (cEntity != '\0')
 		{
-			pszValue->Append('&');
-		}
-		else if ((uiLength == 2) && (memcmp(pc + 1, "lt", 2) == 0))
-		{
-			pszValue->Append('<');
-		}
-		else if ((uiLength == 2) && (memcmp(pc + 1, "gt", 2) == 0))
-		{
-			pszValue->Append('>');
-		}
-		else if ((uiLength == 4) && (memcmp(pc + 1, "quot", 4) == 0))
-		{
-			pszValue->Append('"');
-		}
-		else if ((uiLength == 4) && (memcmp(pc + 1, "apos", 4) == 0))
-		{
-			pszValue->Append('\'');
+			pszValue->Append(cEntity);
 		}
 		else if ((uiLength >= 2) && (pc[1] == '#'))
 		{
@@ -1017,69 +1035,34 @@ ETristate CXMLParser::ParseText(CChars* pszText)
 ETristate CXMLParser::ParseTextReplacement(CChars* pszText)
 {
 	ETristate	tResult;
+	char		szName[4];
+	size		uiLength;
+	char		c;
 
-	tResult = mcParser.GetExactCaseInsensitiveCharacterSequence("amp");
-	if (tResult == TRITRUE)
+	for (uiLength = 0;; uiLength++)
 	{
-		pszText->Append('&');
+		tResult = GetXMLIdentifierCharacter(&mcParser, &c, uiLength == 0);
+		ReturnOnError(tResult);
+		if (tResult == TRIFALSE)
+		{
+			break;
+		}
+		if (uiLength == sizeof(szName))
+		{
+			//Longer than any of the five.
+			return TRIFALSE;
+		}
+		szName[uiLength] = c;
 	}
-	else if (tResult == TRIERROR)
+
+	c = GetXMLEntityCharacter(szName, uiLength);
+	if (c == '\0')
 	{
-		return TRIERROR;
+		return TRIFALSE;
 	}
-	else
-	{
-		tResult = mcParser.GetExactCaseInsensitiveCharacterSequence("gt");
-		if (tResult == TRITRUE)
-		{
-			pszText->Append('>');
-		}
-		else if (tResult == TRIERROR)
-		{
-			return TRIERROR;
-		}
-		else
-		{
-			tResult = mcParser.GetExactCaseInsensitiveCharacterSequence("lt");
-			if (tResult == TRITRUE)
-			{
-				pszText->Append('<');
-			}
-			else if (tResult == TRIERROR)
-			{
-				return TRIERROR;
-			}
-			else
-			{
-				tResult = mcParser.GetExactCaseInsensitiveCharacterSequence("apos");
-				if (tResult == TRITRUE)
-				{
-					pszText->Append('\'');
-				}
-				else if (tResult == TRIERROR)
-				{
-					return TRIERROR;
-				}
-				else
-				{
-					tResult = mcParser.GetExactCaseInsensitiveCharacterSequence("quot");
-					if (tResult == TRITRUE)
-					{
-						pszText->Append('"');
-					}
-					else
-					{
-						return TRIFALSE;
-					}
-				}
-			}
-		}
-	}
+	pszText->Append(c);
 	tResult = mcParser.GetExactCharacter(';', false);
-	if (tResult == TRIERROR)
-	{
-		return TRIERROR;
-	}
+	ReturnOnError(tResult);
 	return TRITRUE;
 }
 

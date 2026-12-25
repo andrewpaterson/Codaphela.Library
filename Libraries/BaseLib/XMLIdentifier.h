@@ -6,6 +6,7 @@
 
 ETristate ParseXMLExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
 ETristate ParseXMLIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate GetXMLIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
 
 
 #endif // __XML_IDENTIFIER_H__
