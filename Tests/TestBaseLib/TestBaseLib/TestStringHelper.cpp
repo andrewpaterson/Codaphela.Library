@@ -96,6 +96,13 @@ void TestStrIStr(void)
 
 	sz = StrIStr(szFooBar, "FOO");
 	AssertString("FooBar", sz);
+
+	//As strstr, an empty text is found at the start.
+	sz = StrIStr(szFooBar, "");
+	AssertPointer(szFooBar, sz);
+	sz = StrIStr("", "");
+	AssertNotNull(sz);
+	AssertNull(StrIStr("", "FOO"));
 }
 
 

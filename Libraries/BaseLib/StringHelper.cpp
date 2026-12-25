@@ -707,9 +707,10 @@ const char* StrIStr(const char* sz1, const char* sz2)
 	iS1Len = strlen32(sz1);
 	iS2Len = strlen32(sz2);
 
-	if ((iS1Len == 0) || (iS2Len == 0))
+	if (iS2Len == 0)
 	{
-		return NULL;
+		//As strstr.
+		return sz1;
 	}
 
 	if (iS2Len > iS1Len)

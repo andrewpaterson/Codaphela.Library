@@ -382,6 +382,11 @@ bool CCharsImmutable::EndsWith(const char* szString) const
 		return false;
 	}
 
+	if (StrEmpty(szString))
+	{
+		return true;
+	}
+
 	uiLen = StrLen(szString);
 	if (uiLen > Length())
 	{

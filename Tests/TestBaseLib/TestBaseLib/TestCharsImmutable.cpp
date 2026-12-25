@@ -157,6 +157,25 @@ void TestCharsImmutableInitLengthReadWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As CChars answers for them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsImmutableEmptyWithin(void)
+{
+	CCharsImmutable	sz;
+
+	sz.Init("Hello");
+	AssertTrue(sz.Contains(""));
+	AssertTrue(sz.ContainsIgnoreCase(""));
+	AssertTrue(sz.EndsWith(""));
+	AssertTrue(sz.EndsWithIgnoreCase(""));
+	AssertFalse(sz.EndsWith((const char*)NULL));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsImmutable(void)
@@ -168,6 +187,7 @@ void TestCharsImmutable(void)
 	TestCharsImmutableSet();
 	TestCharsImmutableStartsWith();
 	TestCharsImmutableInitLengthReadWrite();
+	TestCharsImmutableEmptyWithin();
 
 	TestStatistics();
 }
