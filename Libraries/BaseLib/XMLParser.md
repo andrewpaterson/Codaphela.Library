@@ -155,8 +155,8 @@ reference to an entity.  It stops at the end tag, which its caller reads.
 
 Two functions.  ParseText() reads a run of text and adds it to the current tag as a [`CMarkupText`], unless it is only
 white space; the text node's line and column are those of the text's end.  ParseText(pszText) does the reading: it
-appends characters to pszText up to a `<`, a `>` or an `&` that isn't one of the five entities, turning those five
-into their characters.
+appends characters to pszText up to a `<` or an `&` that isn't one of the five entities, turning those five into
+their characters.
 
 - Returns: [`TRITRUE`] if at least one character was read; [`TRIFALSE`] if none; [`TRIERROR`] if the text ends in an
   entity.
@@ -255,7 +255,7 @@ Adds an internal entity named szName, with szContent as its text, to the entitie
 
 ### [`CXMLParser::IsAllowedTextChar`]
 
-Whether uiChar can be read as text as it is: anything but `&`, `<` and `>`.
+Whether uiChar can be read as text as it is: anything but `&` and `<`.
 
 ### [`CXMLParser::FailAlways`]
 
