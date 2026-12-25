@@ -1,4 +1,5 @@
 #include "Chars.h"
+#include "Logger.h"
 #include "SystemAllocator.h"
 #include "IndexTreeRecursor.h"
 #include "PointerFunctions.h"
@@ -34,11 +35,19 @@ void CIndexTreeRecursor::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeRecursor::Push(CIndexTreeNode *pcChild, uint8 c)
+bool CIndexTreeRecursor::Push(CIndexTreeNode *pcChild, uint8 c)
 {
-	macKey.Push(c);
-	mapcParents.Add(mpcCurrent);
+	if (!macKey.Add(c))
+	{
+		return gcLogger.Error2(__METHOD__, " There is no memory for the key.", NULL);
+	}
+	if (!mapcParents.Add(mpcCurrent))
+	{
+		macKey.FakeSetUsedElements(macKey.NumElements() - 1);
+		return gcLogger.Error2(__METHOD__, " There is no memory for the nodes above.", NULL);
+	}
 	mpcCurrent = pcChild;
+	return true;
 }
 
 

@@ -42,12 +42,12 @@ Sets element iIndex to iElement.  It doesn't check iIndex, and never grows the a
 
 Adds numbers at the end.
 
-Add(iElement) adds one.
+Add(iElement) adds one, and returns false if the array can't grow, when nothing is added.
 
 Add(paElements, iNumElements) adds iNumElements numbers copied from paElements, growing the array once rather than
 once for each.
 
-If the array can't grow neither adds anything, or says so.
+If the array can't grow the second adds nothing, and doesn't say so.
 
 ### [`CArrayTemplatePrimitiveBase::InsertAt`]
 

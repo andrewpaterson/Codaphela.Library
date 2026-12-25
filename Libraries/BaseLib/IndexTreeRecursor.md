@@ -1,10 +1,10 @@
 ## [`CIndexTreeRecursor`]
 
-The node a recursive walk of an index tree is at, and the key down to it.  The index trees' checks and their walks
-over every node are recursive functions that pass one of these along: [`CIndexTreeMemory`]'s ValidateLimits,
-ValidateParentIndex, ValidateNodeTree and PrintChildren, and [`CIndexTreeFile`]'s checks, its flush of changed
-nodes, its search for nodes by their flags, its node count and its dump.  Each makes a recursor at the tree's root
-(Init), calls its recursive function and kills the recursor.
+The node a recursive walk of an index tree is at, and the key down to it.  The index trees' checks are recursive
+functions that pass one of these along: [`CIndexTreeMemory`]'s ValidateLimits, ValidateParentIndex and
+ValidateNodeTree, and [`CIndexTreeFile`]'s.  Each makes a recursor at the tree's root (Init), calls its recursive
+function and kills the recursor.  A walk that has no use for the key, such as [`CIndexTreeFile::FlushDirty`]'s, passes
+the node itself.
 
 The recursive function reads the current node (GetNode), and for each slot of it calls Push with the child and the
 slot's byte, calls itself, and so comes back with the recursor where it was: every call ends with Pop, on each of
@@ -21,7 +21,7 @@ A check that finds a node wrong calls GenerateBad and then logs the node's and k
 
 The key and the stack of nodes are arrays from the system allocator, made for [`INDEX_TREE_RECURSOR_KEY_CHUNK_SIZE`]
 (64) entries at a time.  Pop keeps their memory, so a walk that goes up and down allocates only when it goes deeper
-than it has been.
+than it has been.  When there is no memory to go deeper, Push says so and the check fails.
 
 ### [`CIndexTreeRecursor::macKey`]
 
@@ -50,6 +50,7 @@ Goes down to pcChild: adds c to the key, keeps the node it was at, and makes pcC
 
 - `pcChild`: the child in the slot, or NULL for an empty slot.
 - `c`: the slot's byte.
+- Returns: false, logged, if there is no memory for the key or the node, when the recursor stays where it was.
 
 ### [`CIndexTreeRecursor::Pop`]
 

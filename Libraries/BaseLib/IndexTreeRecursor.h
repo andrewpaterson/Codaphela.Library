@@ -22,7 +22,7 @@ public:
 	void				Init(CIndexTreeNode* pcRoot);
 	void				Kill(void);
 
-	void				Push(CIndexTreeNode* pcChild, uint8 c);
+	bool				Push(CIndexTreeNode* pcChild, uint8 c);
 	void				Pop(void);
 
 	void				GenerateBad(void);
