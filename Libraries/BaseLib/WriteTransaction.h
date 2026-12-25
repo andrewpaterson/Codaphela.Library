@@ -109,6 +109,7 @@ public:
 protected:
 	bool			CheckActive(void);
 	bool			LockOrDie(OIndex oi, ELockMode eMode);
+	bool			LockForPut(OIndex oi);
 	bool			FindAndLock(const char* szName, ELockMode eMode, OIndex* poi);
 	void			Die(void);
 	bool			CommitRecords(bool bGoOn);

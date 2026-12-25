@@ -413,6 +413,14 @@ the transaction, or the direct session, stays active with what it has written an
 
 - Returns: false if the transaction died or was refused the lock.
 
+### [`CWriteTransaction::LockForPut`]
+
+Takes the exclusive lock on oi that both Puts need, after checking that the transaction is active and that oi is an
+index a record can have.
+
+- Returns: false if the transaction isn't active, with an error logged if oi isn't a valid index, or if the lock
+  couldn't be had, in which case the transaction is dead (LockOrDie).
+
 ### [`CWriteTransaction::HeldLock`]
 
 Returns how strongly the transaction has index oi locked, or [`LM_None`].
