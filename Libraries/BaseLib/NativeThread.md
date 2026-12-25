@@ -23,8 +23,8 @@ a file of its own:
 Beside the class, the header declares what a running thread asks of the system:
 
 - [`ThreadYield`] gives up the rest of the thread's time slice.
-- [`ThreadSleep`] sleeps for a number of milliseconds.  On the kernal it sleeps in ticks of 1/256 second, at least
-  one for any time above zero.
+- [`ThreadSleep`] sleeps for a number of milliseconds.  A time of 0 or less only yields, as ThreadYield.  On the kernal
+  it sleeps in ticks of 1/256 second, at least one for any time above zero.
 - [`NumHardwareThreads`] says how many threads can run at once: the processors on the hosts, 1 on the HCP65.
 - [`CurrentThreadId`] returns a number for the running thread, never 0.  On Linux and the kernal it asks the system
   once a thread and keeps the answer, because [`CRecursiveLock`] asks each time it is taken; a process just forked
