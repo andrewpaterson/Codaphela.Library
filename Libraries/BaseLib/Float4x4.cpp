@@ -563,6 +563,7 @@ void Float4x4Decompose(SFloat32Vec3* psScale, SQuaternion* psRotation, SFloat32V
 	float64		afRows[3][3];
 	float64		afScale[3];
 	float64		fDot;
+	float64		fLength;
 	float64		fDeterminant;
 	SFloat4x4	sRotation;
 	SFloat32Vec4*	psRow;
@@ -584,6 +585,7 @@ void Float4x4Decompose(SFloat32Vec3* psScale, SQuaternion* psRotation, SFloat32V
 		afRows[iRow][0] = psRow->x;
 		afRows[iRow][1] = psRow->y;
 		afRows[iRow][2] = psRow->z;
+		fLength = sqrt(afRows[iRow][0] * afRows[iRow][0] + afRows[iRow][1] * afRows[iRow][1] + afRows[iRow][2] * afRows[iRow][2]);
 		for (iBefore = 0; iBefore < iRow; iBefore++)
 		{
 			fDot = afRows[iRow][0] * afRows[iBefore][0] + afRows[iRow][1] * afRows[iBefore][1] + afRows[iRow][2] * afRows[iBefore][2];
@@ -593,7 +595,8 @@ void Float4x4Decompose(SFloat32Vec3* psScale, SQuaternion* psRotation, SFloat32V
 			}
 		}
 		afScale[iRow] = sqrt(afRows[iRow][0] * afRows[iRow][0] + afRows[iRow][1] * afRows[iRow][1] + afRows[iRow][2] * afRows[iRow][2]);
-		abLength[iRow] = (afScale[iRow] > 0.0);
+		//What is left of a row that lies along those before it is the rounding of its floats, not a direction.
+		abLength[iRow] = (afScale[iRow] > fLength * 0.000001);
 		if (abLength[iRow])
 		{
 			iLengths++;
@@ -602,6 +605,10 @@ void Float4x4Decompose(SFloat32Vec3* psScale, SQuaternion* psRotation, SFloat32V
 			{
 				afRows[iRow][k] /= afScale[iRow];
 			}
+		}
+		else
+		{
+			afScale[iRow] = 0.0;
 		}
 	}
 

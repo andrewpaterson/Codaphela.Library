@@ -298,6 +298,30 @@ void TestQuaternionDecomposeFlat(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A row along the one before it has no scale of its own, for all that its floats are rounded.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestQuaternionDecomposeParallel(void)
+{
+	SFloat4x4		sMatrix;
+	SFloat32Vec3	sScale;
+	SFloat32Vec3	sPosition;
+	SQuaternion		sTurn;
+
+	sMatrix.Identity();
+	sMatrix.x.Init(0.1f, 0.2f, 0.3f, 0);
+	sMatrix.y.Init(0.1f * 0.7f, 0.2f * 0.7f, 0.3f * 0.7f, 0);
+	sMatrix.z.Init(0.3f, 0, -0.1f, 0);
+	Float4x4Decompose(&sScale, &sTurn, &sPosition, &sMatrix);
+	AssertFloat(0.374166f, sScale.x, 4);
+	AssertTrue(sScale.y == 0.0f);
+	AssertFloat(0.316228f, sScale.z, 4);
+	AssertFloat(1.0f, sTurn.x * sTurn.x + sTurn.y * sTurn.y + sTurn.z * sTurn.z + sTurn.w * sTurn.w, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestQuaternion(void)
@@ -310,6 +334,7 @@ void TestQuaternion(void)
 	TestFloat4x4OfAxes();
 	TestMatrixInverseSmall();
 	TestQuaternionDecomposeFlat();
+	TestQuaternionDecomposeParallel();
 
 	TestStatistics();
 }
