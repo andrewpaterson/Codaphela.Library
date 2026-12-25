@@ -131,6 +131,7 @@ bool ResampleBicubicFloats(float64* pafSource, float64* pafDest, SBicubicAxis* p
 	{
 		return false;
 	}
+	//noinspection ScratchArray, RepeatedExpression: one block of just this size, tested for no memory, as the channels' are.
 	pafRows = (float64*)malloc(sizeof(float64) * (lsize)uiDestWidth * uiSourceHeight);
 	if (pafRows == NULL)
 	{
