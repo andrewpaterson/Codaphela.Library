@@ -208,6 +208,7 @@ void* CLinkedListBlockAligned::Add(lsize uiSize, uint16 uiAlignment)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CLinkedListBlock's: each asks its own kind of node its size, and none of it is virtual.
 lsize CLinkedListBlockAligned::ByteSize(void)
 {
 	lsize	iSize;
@@ -370,6 +371,7 @@ void* CLinkedListBlockAligned::Grow(void* pvData, lsize uiNewSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CLinkedListBlock's: each calls its own header and data functions, and none of them is virtual.
 bool CLinkedListBlockAligned::Write(CFileWriter* pcFileWriter)
 {
 	bool	bResult;
@@ -395,6 +397,7 @@ bool CLinkedListBlockAligned::Write(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CLinkedListBlock's, with the aligned list's own description of itself.
 bool CLinkedListBlockAligned::WriteHeader(CFileWriter* pcFileWriter)
 {
 	SLinkedListBlockDesc	sHeader;
@@ -451,6 +454,7 @@ bool CLinkedListBlockAligned::WriteData(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CLinkedListBlock's: each calls its own header and data functions, and none of them is virtual.
 bool CLinkedListBlockAligned::Read(CFileReader* pcFileReader)
 {
 	//Do not call .Init() before Read().
@@ -485,6 +489,7 @@ bool CLinkedListBlockAligned::Read(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CLinkedListBlock's, with the aligned list's own description of itself.
 bool CLinkedListBlockAligned::ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, size* piNumElements)
 {
 	SLinkedListBlockDesc	sDesc;

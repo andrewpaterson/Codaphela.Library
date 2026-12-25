@@ -304,6 +304,7 @@ void CLinkedListTemplate<M>::InsertDetachedAfterTail(M* pvData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CLinkedListBlock's: each calls its own header and data functions, and none of them is virtual.
 template<class M>
 bool CLinkedListTemplate<M>::Write(CFileWriter* pcFileWriter)
 {
@@ -375,6 +376,7 @@ bool CLinkedListTemplate<M>::WriteData(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CLinkedListBlock's: each calls its own header and data functions, and none of them is virtual.
 template<class M>
 bool CLinkedListTemplate<M>::Read(CFileReader* pcFileReader)
 {

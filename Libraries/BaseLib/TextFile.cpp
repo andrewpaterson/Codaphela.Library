@@ -72,6 +72,7 @@ void CTextFile::KillExceptBuffer(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CNaiveFile's, for a file read as text: the two classes share no base.
 bool CTextFile::Read(const char* szFilename)
 {
 	CDiskFile*	pcDiskFile;

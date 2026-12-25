@@ -123,6 +123,7 @@ void CArrayTemplateEmbeddedPtr<M, I>::QuickSort(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CArrayTemplatePtr's, over an embedded array: the two classes share no base that holds pointers.
 template<class M, int8 I>
 size CArrayTemplateEmbeddedPtr<M, I>::Find(M* pv)
 {

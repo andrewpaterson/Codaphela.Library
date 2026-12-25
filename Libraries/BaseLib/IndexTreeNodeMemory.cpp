@@ -245,6 +245,7 @@ size CIndexTreeNodeMemory::FindIndex(CIndexTreeNodeMemory* pcChild)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexTreeNodeFile's: each finds its first and last child among its own kind of nodes, which CIndexTreeNode can't.
 bool CIndexTreeNodeMemory::Uncontain(size uiIndex)
 {
 	size	uiNextFirstIndex;

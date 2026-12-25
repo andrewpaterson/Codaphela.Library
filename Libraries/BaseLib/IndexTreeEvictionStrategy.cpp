@@ -17,6 +17,7 @@ void CIndexTreeEvictionStrategy::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexTreeDataOrderer's, for a tree of another type and with its own message.
 void CIndexTreeEvictionStrategy::SetIndexTree(CIndexTreeEvicting* pcIndexTree)
 {
 	if (pcIndexTree != NULL)

@@ -75,6 +75,7 @@ void* CMemoryAllocator::Malloc(lsize uiSize, char(**pacDebugName)[4])
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CDataMemoryAllocator's, over a CGeneralMemory in place of a CDataMemory: the member's type is all that differs.
 void* CMemoryAllocator::Realloc(void* pv, lsize uiSize)
 {
 	void*	pvNew;
