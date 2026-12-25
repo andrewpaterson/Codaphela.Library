@@ -187,6 +187,8 @@ protected:
 	EFatCode				TerminalQueryEntry(SFatFileSystemQuery* psQuery) noexcept;
 	EFatCode				TakeQueryEntry(SFatDirectoryEntry** ppsDirectoryEntry, SFatFileSystemQuery* psQuery) noexcept;
 	EFatCode				GetExistingDirectory(const char* szPath, SFatDirectoryEntry* psEntry) noexcept;
+	EFatCode				WriteRawEntry(SFatDirectoryEntry* psEntry) noexcept;
+	EFatCode				DeleteEntry(const char* szParentPath, SFatDirectoryEntry* psEntry, uint8 uiChecksum) noexcept;
 	uint32					CalculateQuerySector(SFatQueryState* psQuery) noexcept;
 	uint32					CalculateQuerySectorOffset(SFatFileSystemQuery* psQuery) noexcept;
 

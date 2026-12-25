@@ -1173,6 +1173,23 @@ Reads the entry of the directory szPath into psEntry with GetFileEntry.  FindFir
 - Returns: [`FAT_SUCCESS`]; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if nothing has that path; [`FAT_NOT_A_DIRECTORY`] if a
   file has it; or the error of reading the card.
 
+### [`CFatVolume::WriteRawEntry`]
+
+Copies psEntry's raw entry over the 32 bytes at its sector and offset, in the sector cache, and marks the sector as
+changed.
+
+- Returns: [`FAT_SUCCESS`], or [`FAT_CANNOT_READ_MEDIA`] if the sector can't be read.
+
+### [`CFatVolume::DeleteEntry`]
+
+Marks the entries of psEntry's long name as deleted with DeleteLongNameEntries, then marks its own raw entry as deleted
+and writes it back.  It doesn't free the file's clusters: Delete frees them before it calls it, and Rename has given
+them to the new entry.
+
+- `szParentPath`: the directory the entry is in.
+- `uiChecksum`: the checksum of its short name, which its long name's entries have.
+- Returns: [`FAT_SUCCESS`], or the error of reading the card.
+
 ### [`CFatVolume::TerminalQueryEntry`]
 
 Empties the name of psQuery's current entry.  It is called only when HasNoMoreEntries is true, which it never is.
