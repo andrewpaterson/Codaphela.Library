@@ -1,9 +1,11 @@
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/MeshFlatFaces.h"
 #include "SupportLib/MeshModifierStack.h"
 #include "SupportLib/MeshPlaneEditor.h"
+#include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
 
@@ -371,6 +373,76 @@ void TestMeshPolygonsOnMesh(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mesh with polygons is saved and loaded, also one with more faces than
+// a polygon holds in itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshPolygonsSaveLoad(void)
+{
+	CFileUtil			cFileUtil;
+	Ptr<CMesh>			pMesh;
+	Ptr<CMeshEditor>	pEditor;
+	CMeshPolygon*		pcPolygon;
+	bool				bRefused;
+	int					i;
+
+	cFileUtil.RemoveDir("Output" _FS_ "MeshPolygons");
+	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "MeshPolygons"));
+	DataIOInit();
+
+	ObjectsInit();
+	pMesh = OPNMalloc<CMesh>("Mesh");
+	ORoot()->Add(pMesh);
+	pEditor = OPMalloc<CMeshEditor>(&pMesh);
+	pMesh->AddCorner(0, 0, 0);
+	for (i = 0; i < 9; i++)
+	{
+		pMesh->AddCorner(1, (float32)i, 0);
+	}
+	//A fan of six faces, and a polygon of the two after it.
+	for (i = 0; i < 8; i++)
+	{
+		pEditor->AddFace(0, i + 1, i + 2, (i < 6) ? 1 : 32767, (i == 0) || (i == 6), true, (i == 5) || (i == 7));
+	}
+	AssertLSize(2, pMesh->mcPolygons.mcPolygons.NumElements());
+	pEditor = NULL;
+	AssertTrue(WriteNamedObjectFile(pMesh.BaseObject(), "Output" _FS_ "MeshPolygons" _FS_ "Mesh"));
+	pMesh = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+
+	ObjectsInit();
+	gcObjects.AddConstructor<CMesh>();
+	bRefused = true;
+	pMesh = ReadNamedObjectFile("Output" _FS_ "MeshPolygons" _FS_ "Mesh", "Mesh", &bRefused);
+	AssertFalse(bRefused);
+	AssertTrue(pMesh.IsNotNull());
+	if (pMesh.IsNotNull())
+	{
+		AssertInt(8, pMesh->NumFaces());
+		AssertLSize(8, pMesh->mcPolygons.maiFacesToPolygons.NumElements());
+		AssertLSize(2, pMesh->mcPolygons.mcPolygons.NumElements());
+		pcPolygon = pMesh->mcPolygons.Get(0);
+		AssertInt(1, pcPolygon->miName);
+		AssertSize(6, pcPolygon->maiFaces.NumElements());
+		AssertInt(5, pcPolygon->maiFaces.GetValue(5));
+		pcPolygon = pMesh->mcPolygons.Get(1);
+		AssertInt(32767, pcPolygon->miName);
+		AssertSize(2, pcPolygon->maiFaces.NumElements());
+		AssertInt(6, pcPolygon->maiFaces.GetValue(0));
+		AssertInt(7, pcPolygon->maiFaces.GetValue(1));
+	}
+	pMesh = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+
+	DataIOKill();
+	cFileUtil.RemoveDir("Output" _FS_ "MeshPolygons");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshPolygons(void)
@@ -385,6 +457,7 @@ void TestMeshPolygons(void)
 	TestMeshPolygonsTwoEdgesToOnePolygon();
 	TestMeshPolygonsMergeThree();
 	TestMeshPolygonsNextToFaceWithNoPolygon();
+	TestMeshPolygonsSaveLoad();
 
 	TestStatistics();
 }
