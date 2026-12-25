@@ -1153,6 +1153,11 @@ size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, siz
 	{
 		return 0;
 	}
+	if (meReverseKey == IKR_Unknown)
+	{
+		gcLogger.Error2(__METHOD__, " Don't know how to order key bytes for direction [IKR_Unknown].", NULL);
+		return 0;
+	}
 
 	iKeySize = 0;
 	iLength = 0;
@@ -1171,11 +1176,6 @@ size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, siz
 	{
 		//The key is already reversed by revese node traversal.
 		ReverseBytes(puiDestKey, iLength);
-	}
-	else if (meReverseKey == IKR_Unknown)
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to order key bytes for direction [IKR_Unknown].", NULL);
-		return false;
 	}
 
 	if (iKeySize < iDestKeySize)
