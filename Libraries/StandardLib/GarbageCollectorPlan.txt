@@ -1,45 +1,61 @@
-Status: in progress 2026-12-25 — step 1 of 9 built; the user said to start with the recommended answers to its four decisions
-Next: step 2, the marks
+Status: in progress 2026-12-25 — steps 1 and 2 of 9 built; the user answered its four decisions one by one
+Next: step 3, the deserialiser and Mark
 
 Garbage collector plan
 ======================
 
 Deletes the records of a Codabase that nothing reaches from the root.  The design is the Codabase page's
-(BaseLib/Docs/libraries/baselib/codabase.md; 8242fdcab, 2026-12-25): it runs offline, over the whole store, in one go,
-saves no marks, and only the root is always alive.
+(BaseLib/Docs/libraries/baselib/codabase.md; 8242fdcab, 2026-12-25): it runs offline, over the whole store, and only the
+root is always alive.  The page also says that a run saves no marks and that a stopped one starts again: the user
+replaced that the same day (decision 1), and step 9 changes the page.
 
 
 What gets built
 ---------------
 
-  - CGarbageCollector in StandardLib, used as CEvolver is: a schema's own program opens the store, registers its classes
-    and calls Collect.  Mark alone says what a run would delete.  Collect always marks afresh.
+  - CGarbageCollector in StandardLib, used as CEvolver is: a schema's own program opens the store, registers its
+    classes and calls Collect.  Mark alone says what a run would delete.  Collect always marks afresh.
   - Mark starts at the record named GraphRoot.  Each reached record is loaded by its class, then freed.
-  - Finding pointers: a deserialiser of the collector's own, derived from CInternalObjectDeserialiser, whose AddDependent
-    takes each pointer's index and leaves the pointer NULL.  So nothing is asked and no hollow made for a pointer, and
-    normal loading isn't changed.  A pointer by name marks that name's record, as a load goes by the name.
-  - A map's entry whose key is gone is dropped by a load, and its value's pointer passed over (CObjectReader::
-    SkipDependent).  The collector's keys all look gone, so SkipDependent tells the deserialiser what it passed.
-  - Marks: two bits an index, in pages of memory made as indices are reached: about 2.5 GB for 10 billion indices.  Gaps
-    in the numbering cost nothing.  The four states are unreached, reached, read and garbage.
+  - Finding pointers: a deserialiser of the collector's own, derived from CInternalObjectDeserialiser, whose
+    AddDependent takes each pointer's index and leaves the pointer NULL.  So nothing is asked and no hollow made for a
+    pointer, and normal loading isn't changed.  A pointer by name marks that name's record, as a load goes by the
+    name.
+  - A map's entry whose key is gone is dropped by a load, and its value's pointer passed over
+    (CObjectReader::SkipDependent).  The collector's keys all look gone, so SkipDependent tells the deserialiser what
+    it passed.
+  - Marks: two bits an index, in pages of memory made as indices are reached: about 2.5 GB for 10 billion indices.
+    Gaps in the numbering cost nothing.  The four states are unreached, reached, read and garbage.
   - The work list is bounded.  When it is full, the reached records not yet read are found again from the marks.
-  - One pass lists the store's records and marks each unreached one as garbage.  Only then is anything removed, from the
-    marks: the store isn't iterated while it changes, and the sweep needs no more memory.
-  - The sweep commits in batches, by the number of records: a removal is 8 bytes to a session, whatever it removes.
+  - One pass lists the store's records and marks each unreached one as garbage.  Only then is anything removed, from
+    the marks: the store isn't iterated while it changes, and the sweep needs no more memory.
+  - The sweep deletes the named garbage first.  A program can load a named object though nothing reaches it, and give
+    it a holder (CObjects::Get, and AllocateReplacingNamed keeps its index), so what a name leads to could live again.
+  - Then the marks file is written, in the store's directory, once.  The garbage it lists is unnamed: new objects have
+    new indexes, a deleted index is never given out again, and nothing alive can come to point at it.  So the file
+    holds whatever programs do to the store after it.
+  - The rest is deleted in batches, by the number of records: a removal is 8 bytes to a session, whatever it removes.
+  - A record of the store's own holds the run's number and how far the sweep is, put in the commit that deletes each
+    batch, so the file and the store can't disagree.  A run that finds a whole file of the store's number goes on from
+    there; a file of another number, a restored backup's store say, is ignored.  So is one of another major version:
+    an evolver's rules see every object, garbage too, and may give one a holder.  The record and the file go at the
+    end.
   - Never removed: the root, the schema's and the merges' records.
-  - Refused with nothing deleted: a store CObjects::CheckSchema refuses, one with no root, a record that can't be read,
-    objects in memory or changes not committed, a mark pass after which anything waits to be saved, a stack of layers, a
-    store that holds tombstones (the top layer of a stack, opened alone: what its level holds would look like garbage).
+  - Refused with nothing deleted: a store CObjects::CheckSchema refuses, one with no root, a record that can't be
+    read, objects in memory or changes not committed, a mark pass after which anything waits to be saved, a stack of
+    layers, a store that holds tombstones (the top layer of a stack, opened alone: what its level holds would look
+    like garbage).
   - Marking writes nothing.  A sweep stopped part way leaves every live object whole.
 
 
-Decisions (the user, 2026-12-25: start, with the recommended answers)
----------------------------------------------------------------------
+Decisions (the user, 2026-12-25)
+--------------------------------
 
-  1. A sweep that stopped leaves the store usable.  Garbage still there may have lost pointers to garbage already
-     deleted, a named one too.  Not: the store marked and refused until a run finishes.
+  1. A sweep that stopped leaves the store usable, and the next run goes on with it from the marks file.  Garbage
+     still there may have lost pointers to garbage already deleted.  Stopped before the file is whole, the next run
+     marks again.
   2. The first version collects one store and refuses a CLayeredConnection.
-  3. Marks that don't fit in memory fail the run before it deletes anything.  Not: marks spilled to a file.
+  3. Marks that don't fit in memory fail the run before it deletes anything.  Not: marks spilled to a file.  The most
+     they can take is known at the start, from the highest index.
   4. The name is CGarbageCollector: "collector" alone could read as BaseLib's collections.
 
 
@@ -47,12 +63,14 @@ Steps
 -----
 
   1. This plan, and CodabaseLayers.txt corrected.  (built)
-  2. The marks, with sparse indices tested.
-  3. The deserialiser and Mark.  Tests: cycles, named garbage, pointers into embedded objects, each collection's members,
-     what a destroyed collection held, a full work list.
-  4. The sweep and Collect.  Tests: names removed, the store opens after, CCodabase::ValidateIdentifiers passes, emptied
-     slots used again, every refusal leaves the files byte for byte.
-  5. A sweep's commit stopped at every step, then the run made again.
+  2. The marks (CGarbageMarks), with sparse indices tested.  (built)
+  3. The deserialiser and Mark.  Tests: cycles, named garbage, pointers into embedded objects, each collection's
+     members, what a destroyed collection held, a full work list.
+  4. The sweep, named garbage first, and Collect.  Tests: names removed, the store opens after,
+     CCodabase::ValidateIdentifiers passes, emptied slots used again, every refusal leaves the files byte for byte.
+  5. The marks file and the run's record.  Tests: every commit and the file's writing stopped at every step, then the
+     run made again; a store used between the two; a named object given a holder; a damaged file; a store put back
+     from a backup.
   6. Graphs made at random, against reachability worked out in memory.
   7. Measured in TestObjectsSpeed, Release x64: records a second marking and sweeping, and the marks' memory.
   8. Built for the W65C816, with TestStandardLib65.

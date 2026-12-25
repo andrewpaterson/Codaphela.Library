@@ -621,6 +621,9 @@
     <ClInclude Include="EvolverFile.h">
       <Filter>Source\Object\Object\IO</Filter>
     </ClInclude>
+    <ClInclude Include="GarbageMarks.h">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Unknown.cpp">
@@ -1044,6 +1047,9 @@
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="EvolverFile.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClCompile>
+    <ClCompile Include="GarbageMarks.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
   </ItemGroup>

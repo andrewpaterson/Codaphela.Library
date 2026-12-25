@@ -35,6 +35,7 @@ void TestDescribedObject(void);
 void TestObjectSchema(void);
 void TestPortableStore(void);
 void TestEvolver(void);
+void TestGarbageMarks(void);
 void TestObjectsSimple(void);
 void TestLayeredObjects(void);
 void TestStoredObjects(void);
@@ -135,6 +136,7 @@ void TestStandardLibCalls(void)
 	TEST_PART(TestObjectSchema());
 	TEST_PART(TestPortableStore());
 	TEST_PART(TestEvolver());
+	TEST_PART(TestGarbageMarks());
 	TEST_PART(TestObjectGraphSerialiser());
 	TEST_PART(TestObjectReaderSimple());
 	TEST_PART(TestObjectReaderChunked());
