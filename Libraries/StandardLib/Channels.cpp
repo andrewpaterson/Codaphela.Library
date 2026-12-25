@@ -68,17 +68,28 @@ void CChannels::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CChannels::PrivateInit(lsize iSize, void* pvUserData, EPrimitiveType eType, size iFirst, va_list vaMarker)
+{
+	Init();
+	BeginChange();
+	AddChannelsOfType(eType, iFirst, vaMarker);
+	SetSize(iSize);
+	SetData(pvUserData);
+	EndChange();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CChannels::Init(lsize iSize, EPrimitiveType eType, size iFirst, ...)
 {
 	va_list		vaMarker;
 
-	Init();
-	BeginChange();
 	va_start(vaMarker, iFirst);
-	AddChannelsOfType(eType, iFirst, vaMarker);
+	PrivateInit(iSize, NULL, eType, iFirst, vaMarker);
 	va_end(vaMarker);
-	SetSize(iSize);
-	EndChange();
 }
 
 
@@ -90,14 +101,9 @@ void CChannels::Init(lsize iSize, void* pvUserData, EPrimitiveType eType, size i
 {
 	va_list		vaMarker;
 
-	Init();
-	BeginChange();
 	va_start(vaMarker, iFirst);
-	AddChannelsOfType(eType, iFirst, vaMarker);
+	PrivateInit(iSize, pvUserData, eType, iFirst, vaMarker);
 	va_end(vaMarker);
-	SetSize(iSize);
-	SetData(pvUserData);
-	EndChange();
 }
 
 
@@ -518,13 +524,40 @@ bool CChannels::IsChanging(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many channels the change removes, which it then has.
+//
+//////////////////////////////////////////////////////////////////////////
+size CChannels::RemoveChangingChannels(void)
+{
+	size		i;
+	size		uiRemoved;
+	SChannel*	psRemovedChannel;
+	CChannel*	pcChannel;
+
+	uiRemoved = mpsChangingDesc->asRemovedChannels.NumElements();
+	for (i = 0; i < uiRemoved; i++)
+	{
+		psRemovedChannel = mpsChangingDesc->asRemovedChannels.Get(i);
+		pcChannel = GetChannel(psRemovedChannel->iChannel);
+		masChannelOffsets.RemoveAt(masChannelOffsets.GetIndex(pcChannel), true);
+
+		if (mpmicChannelDebugs)
+		{
+			mpmicChannelDebugs->Remove((int)psRemovedChannel->iChannel);
+		}
+	}
+	return uiRemoved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CChannels::EndChange(void)
 {
 	size					i;
 	SChannel*				psAddedChannel;
-	SChannel*				psRemovedChannel;
 	CChannel*				pcChannel;
 	bool					bResult;
 	size					uiRemoved;
@@ -559,18 +592,7 @@ bool CChannels::EndChange(void)
 			uiOldBitStride = miBitStride;
 			uiOldSize = miSize;
 
-			uiRemoved = mpsChangingDesc->asRemovedChannels.NumElements();
-			for (i = 0; i < uiRemoved; i++)
-			{
-				psRemovedChannel = mpsChangingDesc->asRemovedChannels.Get(i);
-				pcChannel = GetChannel(psRemovedChannel->iChannel);
-				masChannelOffsets.RemoveAt(masChannelOffsets.GetIndex(pcChannel), true);
-
-				if (mpmicChannelDebugs)
-				{
-					mpmicChannelDebugs->Remove((int)psRemovedChannel->iChannel);
-				}
-			}
+			uiRemoved = RemoveChangingChannels();
 
 			//If any channel can't be added none are.
 			if (CanAddChannels())
@@ -604,18 +626,7 @@ bool CChannels::EndChange(void)
 		else  //Using user allocated memory.
 		{
 			//This assumes the mpuiUserData is *already* in the form being specified.
-			uiRemoved = mpsChangingDesc->asRemovedChannels.NumElements();
-			for (i = 0; i < uiRemoved; i++)
-			{
-				psRemovedChannel = mpsChangingDesc->asRemovedChannels.Get(i);
-				pcChannel = GetChannel(psRemovedChannel->iChannel);
-				masChannelOffsets.RemoveAt(masChannelOffsets.GetIndex(pcChannel), true);
-
-				if (mpmicChannelDebugs)
-				{
-					mpmicChannelDebugs->Remove((int)psRemovedChannel->iChannel);
-				}
-			}
+			RemoveChangingChannels();
 
 			//User data can describe the same channel more than once (bytes an image ignores, say), so these aren't
 			//checked by CanAddChannels.

@@ -137,8 +137,10 @@ public:
 
 protected:
 	void					PrivateInit(void);
+	void					PrivateInit(lsize iSize, void* pvUserData, EPrimitiveType eType, size iFirst, va_list vaMarker);
 	void					Recalculate(void);
 	bool					CanAddChannels(void);
+	size					RemoveChangingChannels(void);
 	void					RelayoutData(CArrayChannelOffset* pcOldChannels, size uiOldBitStride, lsize uiOldSize);
 	void					FreeChangingDesc(void);
 	bool					ValidateChanging(const char* szWhat);
