@@ -26,7 +26,7 @@ Beside that, and using none of it, is what people and animals do and why: [Behav
 | [Scatter](scatter.md) | copies of something over a surface: how many, how near, where it slopes, in clumps, or where a texture is bright |
 | [Tiles](tiles.md) | a square slice of a material whose opposite edges are the same: which textures repeat, and the blend for those that don't |
 | [Texture Generators](textures.md) | noise; the solid texture generators and operators; the graph and materials built from them; materials as files; filtering; and the bake |
-| [Behaviour](behaviour.md) | what people and animals do and why, apart from the meshes and textures: needs, items, offers, choosing among them, tasks as tables, doing them a step at a time, timetables |
+| [Behaviour](behaviour.md) | what people and animals do and why, apart from the meshes and textures: needs, items, offers, choosing among them, tasks as tables, doing them a step at a time, timetables, everyone's turns |
 
 ## Its parts
 

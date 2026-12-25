@@ -23,6 +23,7 @@
     <ClCompile Include="BehaviourItems.cpp" />
     <ClCompile Include="BehaviourNeeds.cpp" />
     <ClCompile Include="BehaviourOffers.cpp" />
+    <ClCompile Include="BehaviourStepper.cpp" />
     <ClCompile Include="BehaviourSteps.cpp" />
     <ClCompile Include="BehaviourTask.cpp" />
     <ClCompile Include="BehaviourTimetable.cpp" />
@@ -90,6 +91,7 @@
     <ClInclude Include="BehaviourNeeds.h" />
     <ClInclude Include="BehaviourOffers.h" />
     <ClInclude Include="BehaviourPlace.h" />
+    <ClInclude Include="BehaviourStepper.h" />
     <ClInclude Include="BehaviourSteps.h" />
     <ClInclude Include="BehaviourTask.h" />
     <ClInclude Include="BehaviourTimetable.h" />

@@ -165,3 +165,9 @@ strongest that's on. One that's over midnight belongs to the day it begins on.
 
 Whether something happens on a day, and how late, come from whose timetable it is and the day, and not from a throw. So
 it's asked every minute and says the same, and someone who's broken in on at work goes back to it.
+
+## The stepper
+
+[`CBehaviourStepper`] gives everyone their turns. A minute of the world's is 20 ticks. Each has one turn a minute
+([`CBehaviourWorld::TakeTurn`]), and they're spread evenly over the ticks, so that no tick has more work than another.
+Those who are seen have one every tick too ([`CBehaviourWorld::TakeSeenTurn`]). Who's seen isn't saved.

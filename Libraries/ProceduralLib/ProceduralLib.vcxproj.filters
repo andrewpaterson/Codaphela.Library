@@ -70,6 +70,9 @@
     <Filter Include="Source\Behaviour\Decision\Timetables">
       <UniqueIdentifier>{659b870e-c08d-4a61-aad9-9509577a9fe6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Decision\Stepper">
+      <UniqueIdentifier>{a8153529-fdea-4269-ae93-bde4ae6685ec}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BehaviourChooser.cpp">
@@ -83,6 +86,9 @@
     </ClCompile>
     <ClCompile Include="BehaviourOffers.cpp">
       <Filter>Source\Behaviour\Decision\Offers</Filter>
+    </ClCompile>
+    <ClCompile Include="BehaviourStepper.cpp">
+      <Filter>Source\Behaviour\Decision\Stepper</Filter>
     </ClCompile>
     <ClCompile Include="BehaviourSteps.cpp">
       <Filter>Source\Behaviour\Decision\Doing</Filter>
@@ -280,6 +286,9 @@
     </ClInclude>
     <ClInclude Include="BehaviourPlace.h">
       <Filter>Source\Behaviour\Decision\Items</Filter>
+    </ClInclude>
+    <ClInclude Include="BehaviourStepper.h">
+      <Filter>Source\Behaviour\Decision\Stepper</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourSteps.h">
       <Filter>Source\Behaviour\Decision\Doing</Filter>
