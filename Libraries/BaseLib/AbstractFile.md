@@ -33,6 +33,10 @@ a file ([`DiskFile`], [`MemoryFile`], [`BufferedFile`], [`MD5HashFile`], [`LogFi
 killed and freed with `#!text free` there ([`SafeKill`]), and one that isn't, a local variable or a member, is left
 for its owner to kill.
 
+A helper returns NULL if there is no memory for the file.  One that wraps another file then kills and frees that one,
+if it is marked, and it returns NULL when it is given NULL.  So a [`CFileBasic`] made with
+`BufferedFile(DiskFile(szName))` either has both files or has none, and doesn't open ([`CFileBasic::Open`]).
+
 ### [`CAbstractFile::Init`]
 
 Sets mbBasicFileMustFree to false.  It isn't virtual: each derived class's Init calls it first, before the helper

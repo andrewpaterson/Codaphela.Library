@@ -14,8 +14,9 @@ Who frees the file is said by the file's own flag ([`CAbstractFile::mbBasicFileM
 through it the files it wraps.  So `cFile.Init(BufferedFile(DiskFile(szName)))` needs only `cFile.Kill()`.  A file
 that is a local variable or a member isn't marked, and its owner kills it after the CFileBasic.
 
-It keeps nothing but the pointer: no position, no buffer and no mode.  Only IsOpen checks the pointer, so every other
-call needs Init to have been called and Kill not yet.
+It keeps nothing but the pointer: no position, no buffer and no mode.  Given NULL, which is what [`DiskFile`] and its
+like return when there is no memory, it is a file that can't be opened: Open and Delete return false, IsOpen false,
+GetFilename NULL, and Kill does nothing.  The other calls don't check the pointer: they are for a file that is open.
 
 ### [`CFileBasic::mpcFile`]
 
@@ -35,7 +36,7 @@ Logs an error if the file is still open (it doesn't close it), kills and frees t
 
 Opens the file as eMode says ([`CAbstractFile::Open`]).
 
-- Returns: false if the file couldn't be opened.
+- Returns: false if the file couldn't be opened, or there is no file.
 
 ### [`CFileBasic::Close`]
 
@@ -60,7 +61,7 @@ Asks the file to pass on what it has buffered ([`CAbstractFile::Flush`]).
 
 Deletes the file from where it is kept ([`CAbstractFile::Delete`]); a disk or memory file must be closed first.
 
-- Returns: false if it wasn't deleted.
+- Returns: false if it wasn't deleted, or there is no file.
 
 ### [`CFileBasic::IsOpen`]
 
@@ -90,7 +91,7 @@ Sets the file's length to iSize bytes ([`CAbstractFile::Truncate`]).
 
 ### [`CFileBasic::GetFilename`]
 
-Returns the file's name, or NULL if it has none ([`CAbstractFile::GetFilename`]).
+Returns the file's name, or NULL if it has none ([`CAbstractFile::GetFilename`]) or there is no file.
 
 ### [`CFileBasic::Write`]
 

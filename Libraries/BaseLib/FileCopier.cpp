@@ -60,10 +60,6 @@ bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest, bool* pbR
 	bool		bResult;
 
 	*pbReplaced = false;
-	if (!pcSource || !pcDest)
-	{
-		return false;
-	}
 	cSource.Init(pcSource);
 	cDest.Init(pcDest);
 	if (!cSource.Open(EFM_Read))
@@ -72,8 +68,17 @@ bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest, bool* pbR
 		cSource.Kill();
 		return false;
 	}
-	if (!cDest.Open(EFM_Write_Replace))
+
+	//The buffer comes first: opening pcDest empties it.
+	pvData = NULL;
+	iRemaining = cSource.GetFileLength();
+	if (iRemaining > 0)
 	{
+		pvData = malloc((iRemaining > FILE_COPIER_BLOCK_SIZE) ? FILE_COPIER_BLOCK_SIZE : (lsize)iRemaining);
+	}
+	if (((iRemaining > 0) && (pvData == NULL)) || !cDest.Open(EFM_Write_Replace))
+	{
+		SafeFree(pvData);
 		cSource.Close();
 		cDest.Kill();
 		cSource.Kill();
@@ -82,13 +87,6 @@ bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest, bool* pbR
 
 	*pbReplaced = true;
 	bResult = true;
-	pvData = NULL;
-	iRemaining = cSource.GetFileLength();
-	if (iRemaining > 0)
-	{
-		pvData = malloc((iRemaining > FILE_COPIER_BLOCK_SIZE) ? FILE_COPIER_BLOCK_SIZE : (lsize)iRemaining);
-		bResult = pvData != NULL;
-	}
 	while (bResult && (iRemaining > 0))
 	{
 		iChunk = (iRemaining > FILE_COPIER_BLOCK_SIZE) ? FILE_COPIER_BLOCK_SIZE : (lsize)iRemaining;

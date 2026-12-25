@@ -2,8 +2,13 @@
 #include <unistd.h>
 #include "BaseLib/NativeThread.h"
 #endif // LINUX_GNU
+#include "BaseLib/BufferedFile.h"
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/FileCopier.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/LogFile.h"
+#include "BaseLib/MD5HashFile.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/NaiveFile.h"
 #include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
@@ -503,6 +508,39 @@ void TestDiskFileReadInParts(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestFileNone(void)
+{
+	CFileBasic	cFile;
+	CFileCopier	cCopier;
+	bool		bReplaced;
+
+	//What DiskFile gives when there is no memory for the file.
+	cFile.Init(NULL);
+	AssertFalse(cFile.Open(EFM_Read));
+	AssertFalse(cFile.Open(EFM_Write_Create));
+	AssertFalse(cFile.IsOpen());
+	AssertFalse(cFile.Delete());
+	AssertNull(cFile.GetFilename());
+	cFile.Kill();
+
+	//One over it is none either.
+	AssertNull(BufferedFile(NULL));
+	AssertNull(MD5HashFile(NULL));
+	AssertNull(LogFile(NULL));
+
+	//The other file of a copy is freed.
+	bReplaced = true;
+	AssertFalse(cCopier.Copy(NULL, MemoryFile(), &bReplaced));
+	AssertFalse(bReplaced);
+	AssertFalse(cCopier.Copy(MemoryFile(), NULL, &bReplaced));
+	AssertFalse(bReplaced);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestDiskFile(void)
 {
 	BeginTests();
@@ -515,6 +553,7 @@ void TestDiskFile(void)
 	TestDiskFileNaiveCompare();
 	TestDiskFileNaiveReadAgain();
 	TestDiskFileReadInParts();
+	TestFileNone();
 
 	TestStatistics();
 }

@@ -389,6 +389,10 @@ CDiskFile* DiskFile(const char* szName)
 	CDiskFile* pcDiskFile;
 
 	pcDiskFile = NewMalloc<CDiskFile>();
+	if (pcDiskFile == NULL)
+	{
+		return NULL;
+	}
 	pcDiskFile->Init(szName);
 	pcDiskFile->mbBasicFileMustFree = true;
 	return pcDiskFile;

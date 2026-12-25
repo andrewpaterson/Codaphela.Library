@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include "BufferedFile.h"
+#include "FileBasic.h"
 #include "IntegerHelper.h"
 #include "FileUtil.h"
 #include "ConstructorCall.h"
@@ -516,9 +517,22 @@ CBufferedFile* BufferedFile(CAbstractFile* pcFile)
 //////////////////////////////////////////////////////////////////////////
 CBufferedFile* BufferedFile(CAbstractFile* pcFile, lsize iBufferSize)
 {
-	CBufferedFile* pCBufferedFile;
+	CBufferedFile*	pCBufferedFile;
+	CFileBasic		cFile;
+
+	if (pcFile == NULL)
+	{
+		return NULL;
+	}
 
 	pCBufferedFile = NewMalloc<CBufferedFile>();
+	if (pCBufferedFile == NULL)
+	{
+		//pcFile was given to it to free.
+		cFile.Init(pcFile);
+		cFile.Kill();
+		return NULL;
+	}
 	pCBufferedFile->Init(pcFile, iBufferSize);
 	pCBufferedFile->mbBasicFileMustFree = true;
 	return pCBufferedFile;

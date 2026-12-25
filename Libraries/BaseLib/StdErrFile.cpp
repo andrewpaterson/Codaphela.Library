@@ -169,6 +169,10 @@ CStdErrFile* StdErrFile(void)
 	CStdErrFile*	pcStdErrFile;
 
 	pcStdErrFile = NewMalloc<CStdErrFile>();
+	if (pcStdErrFile == NULL)
+	{
+		return NULL;
+	}
 	pcStdErrFile->Init();
 	pcStdErrFile->mbBasicFileMustFree = true;
 	return pcStdErrFile;

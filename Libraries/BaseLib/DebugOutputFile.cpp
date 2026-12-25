@@ -182,6 +182,10 @@ CDebugOutputFile* DebugOutputFile(void)
 	CDebugOutputFile*	pcDebugOutputFile;
 
 	pcDebugOutputFile = NewMalloc<CDebugOutputFile>();
+	if (pcDebugOutputFile == NULL)
+	{
+		return NULL;
+	}
 	pcDebugOutputFile->Init();
 	pcDebugOutputFile->mbBasicFileMustFree = true;
 	return pcDebugOutputFile;

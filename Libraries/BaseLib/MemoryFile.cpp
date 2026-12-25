@@ -459,6 +459,10 @@ CMemoryFile* MemoryFile(void)
 	CMemoryFile* pcMemoryFile;
 
 	pcMemoryFile = NewMalloc<CMemoryFile>();
+	if (pcMemoryFile == NULL)
+	{
+		return NULL;
+	}
 	pcMemoryFile->Init();
 	pcMemoryFile->mbBasicFileMustFree = true;
 	return pcMemoryFile;
@@ -474,6 +478,10 @@ CMemoryFile* MemoryFile(void* pvInitialMem, lsize iInitialLength)
 	CMemoryFile*	pcMemoryFile;
 
 	pcMemoryFile = NewMalloc<CMemoryFile>();
+	if (pcMemoryFile == NULL)
+	{
+		return NULL;
+	}
 	pcMemoryFile->Init(pvInitialMem, iInitialLength);
 	pcMemoryFile->mbBasicFileMustFree = true;
 	return pcMemoryFile;

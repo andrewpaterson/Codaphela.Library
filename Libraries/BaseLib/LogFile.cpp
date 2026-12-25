@@ -1639,11 +1639,25 @@ void CLogFile::Dump(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each class of file over another is made so, with a type of its own.
 CLogFile* LogFile(CAbstractFile* pcFile)
 {
-	CLogFile* pcLogFile;
+	CLogFile*	pcLogFile;
+	CFileBasic	cFile;
+
+	if (pcFile == NULL)
+	{
+		return NULL;
+	}
 
 	pcLogFile = NewMalloc<CLogFile>();
+	if (pcLogFile == NULL)
+	{
+		//pcFile was given to it to free.
+		cFile.Init(pcFile);
+		cFile.Kill();
+		return NULL;
+	}
 	pcLogFile->Init(pcFile);
 	pcLogFile->mbBasicFileMustFree = true;
 	return pcLogFile;

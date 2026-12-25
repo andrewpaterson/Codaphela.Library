@@ -229,6 +229,10 @@ CPackFile* PackFile(CPackFiles* pcPackFiles, CPackFileNode* psPackFile)
 	CPackFile*	pcPackFile;
 
 	pcPackFile = NewMalloc<CPackFile>();
+	if (pcPackFile == NULL)
+	{
+		return NULL;
+	}
 	pcPackFile->Init(pcPackFiles, psPackFile);
 	pcPackFile->mbBasicFileMustFree = true;
 	return pcPackFile;
