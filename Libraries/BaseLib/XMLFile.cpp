@@ -117,6 +117,7 @@ bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirect
 		return false;
 	}
 	sReading.szPath = szPath.Text();
+	sReading.szFilename = szFilename;
 	sReading.psIncluder = psIncluder;
 
 	cTextFile.Init();
@@ -192,6 +193,8 @@ bool CXMLFile::Entities(CXMLParser* pcXMLParser, CChars* pszDirectory, SReading*
 	bool				bResult;
 	CMarkupDoc*			pcParentDoc;
 	size				uiNumEntities;
+	CChars				szFilename;
+	CFileUtil			cFileUtil;
 
 	pcParentDoc = pcXMLParser->mpcDoc;
 	pcMarkup = pcXMLParser->mpcDoc->mpcMarkup;
@@ -207,7 +210,16 @@ bool CXMLFile::Entities(CXMLParser* pcXMLParser, CChars* pszDirectory, SReading*
 			pcSubDoc->Init(pcEntity->mszName.Text(), pcDoc);
 			pcParentDoc->AddSubstitute(pcSubDoc);
 
-			bResult = Read(pcEntity->mszValue.Text(), pcDoc, pszDirectory, psReading, bAnyFolder);
+			//Its name is from the folder of the file that declares it.
+			szFilename.Init();
+			if (!cFileUtil.IsAbsolutePath(pcEntity->mszValue.Text()))
+			{
+				szFilename.Set(psReading->szFilename);
+				cFileUtil.RemoveLastFromPath(&szFilename);
+			}
+			cFileUtil.AppendToPath(&szFilename, pcEntity->mszValue.Text());
+			bResult = Read(szFilename.Text(), pcDoc, pszDirectory, psReading, bAnyFolder);
+			szFilename.Kill();
 			if (!bResult)
 			{
 				return false;

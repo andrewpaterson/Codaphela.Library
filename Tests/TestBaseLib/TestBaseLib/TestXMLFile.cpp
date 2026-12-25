@@ -204,15 +204,19 @@ void TestXMLFileRepeatedExternalTags(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void WriteXMLInclude(const char* szFilename, const char* szIncluded)
+void WriteXMLInclude(const char* szFilename, const char* szIncluded, const char* szEntity = "part")
 {
 	CTextFile	cText;
 
 	if (szIncluded)
 	{
-		cText.Init("<!DOCTYPE A [\n<!ENTITY part SYSTEM \"");
+		cText.Init("<!DOCTYPE A [\n<!ENTITY ");
+		cText.mcText.Append(szEntity);
+		cText.mcText.Append(" SYSTEM \"");
 		cText.mcText.Append(szIncluded);
-		cText.mcText.Append("\">\n]>\n<A>&part;</A>\n");
+		cText.mcText.Append("\">\n]>\n<A>&");
+		cText.mcText.Append(szEntity);
+		cText.mcText.Append(";</A>\n");
 	}
 	else
 	{
@@ -225,10 +229,10 @@ void WriteXMLInclude(const char* szFilename, const char* szIncluded)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether an XML file that includes szIncluded is read.
+// Whether an XML file that includes szIncluded, whose root tag is a szTag, is read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool ReadXMLInclude(const char* szIncluded, bool bAnyFolder)
+bool ReadXMLInclude(const char* szIncluded, bool bAnyFolder, const char* szTag = "Part")
 {
 	CXMLFile	cXMLFile;
 	SLogConfig	sLogConfig;
@@ -240,7 +244,7 @@ bool ReadXMLInclude(const char* szIncluded, bool bAnyFolder)
 	bResult = cXMLFile.Read("Main.xml", "Output/XMLFile/In", bAnyFolder);
 	if (bResult)
 	{
-		AssertNotNull(cXMLFile.mcMarkup.GetRootTag()->GetTag("Part"));
+		AssertNotNull(cXMLFile.mcMarkup.GetRootTag()->GetTag(szTag));
 	}
 	cXMLFile.Kill();
 	gcLogger.SetConfig(&sLogConfig);
@@ -285,6 +289,19 @@ void TestXMLFileIncludes(void)
 	AssertFalse(ReadXMLInclude("Sub/../Main.xml", false));
 	WriteXMLInclude("Output/XMLFile/In/Other.xml", "Main.xml");
 	AssertFalse(ReadXMLInclude("Other.xml", false));
+
+	//A name in an included file is from that file's folder, and may lead no higher than the first's.
+	WriteXMLInclude("Output/XMLFile/In/Sub/Deep.xml", "Below.xml", "deep");
+	AssertTrue(ReadXMLInclude("Sub/Deep.xml", false, "A"));
+	WriteXMLInclude("Output/XMLFile/In/Sub/Deep.xml", "../Inside.xml", "deep");
+	AssertTrue(ReadXMLInclude("Sub/Deep.xml", false, "A"));
+	WriteXMLInclude("Output/XMLFile/In/Sub/Deep.xml", "Inside.xml", "deep");
+	AssertFalse(ReadXMLInclude("Sub/Deep.xml", false, "A"));
+	WriteXMLInclude("Output/XMLFile/In/Sub/Deep.xml", "../../Outside.xml", "deep");
+	AssertFalse(ReadXMLInclude("Sub/Deep.xml", false, "A"));
+	AssertTrue(ReadXMLInclude("Sub/Deep.xml", true, "A"));
+	WriteXMLInclude("Output/XMLFile/In/Sub/Deep.xml", "../Main.xml", "deep");
+	AssertFalse(ReadXMLInclude("Sub/Deep.xml", false, "A"));
 
 	cFileUtil.RemoveDir("Output/XMLFile");
 }
