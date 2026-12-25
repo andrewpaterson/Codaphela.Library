@@ -1926,6 +1926,76 @@ void TestTextEditingBoxWrapped(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An undo to a state with the same text ends a box too, and leaves the caret where the state had it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingUndoEndsBox(void)
+{
+	STestTextEditing	s;
+
+	s.Init("ab\ncd");
+	AssertTrue(s.cEditing.KeepState());
+	s.cEditing.BoxSelect(0, 0, 1, 1);
+	AssertTrue(s.cEditing.IsBox());
+	AssertTrue(s.cEditing.Undo());
+	AssertFalse(s.cEditing.IsBox());
+	AssertSize(0, s.Caret());
+	s.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A view that changes the text when it is told the text is "one".
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTextEditingEditingView : public CTestTextEditingView
+{
+public:
+	CTextEditing*	mpcEditing;
+
+	void	TextEdited(void) override
+	{
+		CTestTextEditingView::TextEdited();
+		if (StringCompare(mpcDocument->Text(), "one") == 0)
+		{
+			mpcEditing->ReplaceText("ONE");
+		}
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit the view makes when it is told of an undo is kept, after the state undone to.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingEditWhenTold(void)
+{
+	CTextDocument				cDocument;
+	CTestTextEditingEditingView	cView;
+	CTextEditing				cEditing;
+
+	cDocument.Init("one");
+	cView.Init(&cDocument);
+	cView.mpcEditing = &cEditing;
+	cEditing.Init(&cDocument, &cView);
+	cEditing.ClearUndo();
+	cEditing.ReplaceText("two");
+	AssertTrue(cEditing.Undo());
+	AssertString("ONE", cDocument.Text());
+	AssertFalse(cEditing.Redo());
+	cEditing.ReplaceText("three");
+	AssertTrue(cEditing.Undo());
+	AssertString("ONE", cDocument.Text());
+	cEditing.Kill();
+	cView.Kill();
+	cDocument.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1961,6 +2031,8 @@ void TestTextEditing(void)
 	TestTextEditingAnchorAtCaret();
 	TestTextEditingEnterBraceSpaces();
 	TestTextEditingBoxWrapped();
+	TestTextEditingUndoEndsBox();
+	TestTextEditingEditWhenTold();
 
 	TestStatistics();
 }

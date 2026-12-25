@@ -1202,7 +1202,7 @@ does nothing more if it answers false.
 
 ### [`CTextEditing::EditDone`]
 
-Ends an edit, or a load of an undo or redo.  If the document changed it keeps the edit (KeepEdit), clears
+Ends an edit.  If the document changed it keeps the edit (KeepEdit), clears
 mbCaretAtRowEnd and the x Up and Down hold, and tells the view the text was edited.  If the document didn't change
 it drops the edit from the history ([`CTextUndo::DropEdit`]) and tells the view only that the marks may have changed.
 
@@ -1216,8 +1216,10 @@ and after.  Nothing is told for the history's first state or for a load.
 ### [`CTextEditing::LoadUndo`]
 
 Changes the text to state uiIndex of the history, for Undo, Redo and UndoTo.  It has the document load the state
-([`CTextDocument::Load`]), puts the caret and the anchor where the state says, ends the changes as EditDone does,
-tells the history the load is done ([`CTextUndo::Loaded`]), and tells the view [`TUC_Undone`] or [`TUC_Redone`].
+([`CTextDocument::Load`]), puts the caret and the anchor where the state says, ends a box, and has the document count
+the change ([`CTextDocument::EndEdit`]).  It then tells the history the load is done ([`CTextUndo::Loaded`]), and the
+view that the text was edited and [`TUC_Undone`] or [`TUC_Redone`].  The load is over before the view is told, so an
+edit the view makes in its TextEdited is kept, as a state after the one loaded.
 
 If the state's text is the same as the text now, the view is told that only and not that the text was edited, and
 the change isn't counted.  Seen in a test.

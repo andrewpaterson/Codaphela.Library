@@ -2659,9 +2659,9 @@ bool CTextEditing::BeginEditIfEditable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit, or an undo or redo, has changed the text: it is kept and the
-// view told the text was edited.  Up and down start again from the caret.
-// An edit that changed nothing is dropped; only the marks may have moved.
+// An edit has changed the text: it is kept and the view told the text was
+// edited.  Up and down start again from the caret.  An edit that changed
+// nothing is dropped; only the marks may have moved.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTextEditing::EditDone(void)
@@ -2793,15 +2793,18 @@ bool CTextEditing::KeepState(void)
 //
 // Changes the text to state uiIndex of the history, the caret and
 // selection as they were: undone, as before the first edit undone;
-// redone, as after the last edit redone.
+// redone, as after the last edit redone.  The load is over before the view
+// is told, so an edit the view makes when it is told is kept as any other.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTextEditing::LoadUndo(size uiIndex)
 {
 	size	uiIdBefore;
+	size	uiIdAfter;
 	size	uiCaret;
 	size	uiAnchor;
 	bool	bUndo;
+	bool	bEdited;
 
 	if (!mpcDocument->IsUndoable() || !mpcDocument->GetUndo()->CanLoad(uiIndex))
 	{
@@ -2811,11 +2814,35 @@ bool CTextEditing::LoadUndo(size uiIndex)
 	uiIdBefore = mpcDocument->GetUndo()->GetCurrentId();
 	mpcDocument->Load(uiIndex, &uiCaret, &uiAnchor);
 
+	//A state with the same text changes nothing in the document, which would end a box.
 	muiCaret = uiCaret;
 	muiAnchor = uiAnchor;
-	EditDone();
+	mbBox = false;
+	mbCaretAtRowEnd = false;
+	miUpDownX = -1;
+
+	bEdited = mbEdited;
+	mbEdited = false;
+	if (bEdited)
+	{
+		mpcDocument->EndEdit(muiCaret, muiAnchor);
+	}
+	else
+	{
+		mpcDocument->GetUndo()->DropEdit();
+	}
+	uiIdAfter = mpcDocument->GetUndo()->GetCurrentId();
 	mpcDocument->GetUndo()->Loaded(muiCaret);
-	UndoChanged(bUndo ? TUC_Undone : TUC_Redone, uiIdBefore, mpcDocument->GetUndo()->GetCurrentId());
+
+	if (bEdited)
+	{
+		mpcView->TextEdited();
+	}
+	else
+	{
+		mpcView->MarksChanged();
+	}
+	UndoChanged(bUndo ? TUC_Undone : TUC_Redone, uiIdBefore, uiIdAfter);
 	return true;
 }
 
