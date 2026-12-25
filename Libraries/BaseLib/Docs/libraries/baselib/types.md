@@ -18,6 +18,7 @@ pointer helpers, dates and GUIDs.
 Each has its limits beside it ([`MAX_INT16`], [`MIN_INT32`], [`MAX_UINT64`], [`MAX_SIZE`]).  A signed type's lowest
 value is written as its bits, not as a negative number: [`MIN_INT8`] is 128 and [`MIN_INT16`] is 32,768.  Cast it to
 its type before comparing with it, as `(int8)MIN_INT8`: without the cast, -5 is less than [`MIN_INT8`].
+[`MIN_INT`] is the exception: it is the C library's `#!text INT_MIN`, a negative number.
 
 On 64 bit Linux [`int64`], [`uint64`], [`size`] and [`ptr`] are `long long` types, as they are with MSVC, and not
 the `long` that `#!text int64_t` and [`size_t`] are there.  So an overload on [`int64`] and one on `long long` are
@@ -27,17 +28,17 @@ the same function on both, and overloads resolve the same way.
 
 Counts and sizes are written in two types from [`PrimitiveTypes.h`]:
 
-- [`size`] is the target's natural count: [`size_t`] on the hosts (`unsigned long long` on 64 bit Linux, so that it
-  is the same type as on MSVC and overloads resolve the same way), and 16 bits on the W65C816, where `SIZE_16` is
-  defined.
+- [`size`] is the target's natural count: as wide as [`size_t`] on the hosts, and 16 bits on the W65C816, where
+  `SIZE_16` is defined.
 - [`lsize`] counts what can pass 64KB.  It is [`size`] everywhere but where `SIZE_16` is defined, where it is 32
   bits.  So only on the 16 bit target can a function be overloaded on [`size`] and [`lsize`] (elsewhere
   [`SIZE_IS_LSIZE`] is defined).
 
+Because a count can pass 64KB where [`size`] can't hold it, arrays, strings and hash maps come in two forms: a natural
+one counted in [`size`] and a large one counted in [`lsize`] ([Collection Types](collections.md)).
+
 The W65C816's size model is checked on the host by the `BASELIB_SIZE16` build: 32 bit g++ with [`size`] 16 bits and
-`-Wconversion`, which warns of every [`lsize`] narrowed to a [`size`].  Arrays, strings and hash maps come in a
-natural form counted in [`size`] and a large one counted in [`lsize`] for this reason ([Collection
-Types](collections.md)).
+`-Wconversion`, which warns of every [`lsize`] narrowed to a [`size`].
 
 [`BUILD_64`] is defined when pointers are 8 bytes (`_WIN64` or `__LP64__`); `LINUX_GNU` on Linux.  g++ in 32 bit
 aligns 64 bit types to 4 bytes in structs and MSVC to 8, so [`ALIGN_64`] and [`MSVC_ALIGN`] make g++ match MSVC:
@@ -58,15 +59,22 @@ On the W65C816 [`size_t`] is 16 bits, so `#!text memcpy`, `#!text malloc` and th
 and Libc65 has a second set for more (`#!text memcpy32`, `#!text malloc32`).  [`PrimitiveTypes.h`] overloads the
 usual names there: a call whose count is wider than a [`size_t`] (an [`lsize`], a `long`, a constant made with
 [`KB`] or [`MB`]) is a call of the 32 bit function, and one whose count is a [`size`] or a `sizeof` is the C
-library's own.  No call says which it wants.  `#!text calloc`, `#!text fread` and `#!text fwrite`
-choose the same way, going by the wider of their two counts.
+library's own.  `#!text calloc`, `#!text fread` and `#!text fwrite` choose the same way, going by the wider of their
+two counts.
+
+So most calls don't say which they want.  A few name the 32 bit function, where the code means it whatever the count's
+type ([`CSystemAllocator`]).  The length of a string that can pass 64KB is always asked for by name, with
+`#!text strlen32`: a call has no count to choose by.  [`Memory32.h`] makes these names the plain functions on every
+other target, so such a call compiles everywhere.
 
 ### What the Linux Release builds turn off
 
-The Release builds on Linux add `-U_FORTIFY_SOURCE` and `-fno-lifetime-dse` to match what MSVC does (they are in
-the `GccOptimised` options of the projects' property sheet, CommonLibraries' `Common.props`): a fortified
-[`strcpy`] aborts on a class's name stored past the end of its object, and g++ drops stores made in a destructor
-that [`CObject`]'s destructor relies on.
+The Release builds on Linux add two options to match what MSVC does.  They are in the `GccOptimised` options of the
+projects' property sheet, CommonLibraries' `Common.props`.
+
+- `-U_FORTIFY_SOURCE`: a fortified [`strcpy`] aborts when a class's name is stored past the end of its object.
+- `-fno-lifetime-dse`: without it g++ removes what a derived class's destructor stores in the object, which
+  [`CObject`]'s destructor then reads.
 
 ## Types by number
 
@@ -92,7 +100,8 @@ and [`TypesKill`] empties it.  A type has three names: a short one for people an
 [`CTypeNames::GetTypeFromPrettyName`] and [`CTypeNames::GetTypeFromCPPName`] go from a name back to the type.
 
 [`CTypeNames::GetByteSize`] and [`CTypeNames::GetBitSize`] give a type's size.  A type smaller than a byte has a
-size in bits only, and its size in bytes is 0.  A string's size is 0 too: its size isn't its type's.
+size in bits only, and its size in bytes is 0.  The size of a string or a [`CNumber`] is 0
+too: it isn't the same for every one.
 
 [`DataTypes.h`] has the sizes themselves as constants: one for each type in bytes ([`INT_BYTE_SIZE`],
 [`FLOAT3_BYTE_SIZE`], [`DOUBLE4x4_BYTE_SIZE`]) and one for each smaller than a byte in bits ([`BIT_SIZE`],
@@ -129,9 +138,10 @@ A type that can be saved has two functions, `Save` to a [`CFileWriter`] and `Loa
 ([Files](files.md)).  [`gcDataTypesIO`], a [`CDatasIO`], keeps a pointer to each type's pair under the type's name,
 so code holding only a name can save and load a value: StandardLib saves an object's primitive fields this way.
 
-[`DataIOInit`] fills it, after [`TypesInit`], with the number, vector and matrix types under their short names,
-and [`CChars`].  A plain number has no `Save` of its own, so [`DataTypesIO.h`] makes a struct for each that has
-([`SIOInt32`], [`SIOFloat64`] and the rest): one field and the two functions.
+[`DataIOInit`] fills it, after [`TypesInit`], with the number, character, vector and matrix types and `bool`
+under their short names, and [`CChars`] under its class's.  A plain number has no `Save` of its own, so
+[`DataTypesIO.h`] makes a struct for each that has ([`SIOInt32`], [`SIOFloat64`] and the rest): one field and the two
+functions.
 
 The pointers are kept as pointers to members of a stand-in type, [`SDataTypeIO`], and cast back when called.
 [`CDatasIO::Add`] takes any class with a `Save` and a `Load`.  [`DataIOValidate`] logs an error and returns false if
@@ -214,8 +224,8 @@ pointer to [`NULL`].  The object must be a [`CKillable`].
 
 A [`CRefered`] counts who holds it: [`CRefered::ReferenceAdded`] and [`CRefered::ReferenceFreed`], with a logged
 error if the count goes below zero.  [`TryKill`] kills and frees an object only when its count is zero
-([`CRefered::CanKill`]).  MicroprocessorLib's bus cycle parameters, which many instructions share, are counted this
-way.  StandardLib's objects aren't: they have their own scheme.
+([`CRefered::CanKill`]).  MicroprocessorLib's bus cycle parameters and interrupt vectors, which many instructions
+share, are counted this way.  StandardLib's objects aren't: they have their own scheme.
 
 ## Calling through function pointers
 
@@ -224,8 +234,8 @@ way.  StandardLib's objects aren't: they have their own scheme.
 single inheritance, and one of a class of multiple inheritance, which is a wider pointer.
 
 To call it the code needs a pointer type with the right parameters.  Three generated files have them all, 4,686
-each: every return type among `void`, `#!text int`, [`int16`], `char`, `float` and a pointer, with every list of
-up to four parameters of those five types ([`ThisCall_Void_IntInt`], [`CCall_Int_Pointer`] and so on).
+each ([`ThisCall_Void_IntInt`], [`CCall_Int_Pointer`] and so on).  A parameter is one of five types: `#!text int`,
+[`int16`], `char`, `float` and a pointer.  A function returns one of those or `void`, and takes none to four parameters.
 
 [`FunctionCast`] turns one member function pointer type into another by copying its bytes, which a cast isn't
 allowed to do.  [`GetThisCall`], [`GetThisMultiCall`] and [`GetCCall`] make an [`SFunctionPointer`] from a function,
@@ -283,12 +293,12 @@ GUID and reads it back.
   size is the compiler's.
 - [`PT_float96`], [`PT_int`], [`PT_uint`] and [`PT_size`] have no names and no sizes in [`gcTypeNames`].
 - The converter has no row for [`PT_bool`], the vectors or the matrices.
-- Of [`CDate`]'s functions only [`CDate::Init`]'s two forms, [`CDate::Today`], [`CDate::Save`] and [`CDate::Load`]
-  have bodies.  The others its header declares (adding days, the years and months between two dates, comparing,
-  printing) have none, and a call of one doesn't link.  Nothing reads a [`CDateTime`]'s time back as hours, minutes
-  and seconds.
-- [`CLife::Kill`] frees with `#!text free`, so an object to be freed must have come from `#!text malloc`, and one
-  life given to two receivers as to be killed and freed is ended twice.  This is read from the code.
-- Nothing but its test uses the function caller.
+- [`CDate::Equals`], [`CDate::After`] and [`CDate::Before`] are declared and have no bodies, so a call of one doesn't
+  link.  There is no function that adds days, gives the time between two dates or prints one, and none that gives a
+  [`CDateTime`]'s time as hours, minutes and seconds.
+- [`CLife::Kill`] frees with `#!text free`, so an object to be freed must have come from `#!text malloc`.
+- A [`CLifeInit`] that says kill and free must be given to one receiver only: given to two, its object is killed and
+  freed twice.
+- Only tests use the function caller.
 - [`CConstructors::Construct`] copies an object's bytes.  A class whose constructor allocates, or keeps a pointer
   to itself, would be wrong made this way; no class registered does.
