@@ -100,7 +100,9 @@ Adds a copy of pv's bytes at its place in the first holding array that isn't ful
 no holding arrays.  If that fills the last holding array, it merges the holding arrays into the big array
 (InsertHoldingIntoSorted).  Equal elements elsewhere aren't looked for (see the class).
 
-- Returns: false if the array the element goes into already holds an equal one and overwrite is off.
+- Returns: false if the array the element goes into already holds an equal one and overwrite is off, or can't grow.  If
+  there is no memory to merge the holding arrays they stay full, and each Add after tries again first: it returns false
+  while there is none.
 
 ### [`CArrayBlockSorted::Get`]
 
@@ -158,7 +160,7 @@ then their nodes themselves.
 Writes the allocator, the settings (WriteHeader) and the elements.  It merges the holding arrays into the big array
 first, so it writes only the big array, and the array is left merged.
 
-- Returns: false if a write failed.
+- Returns: false if a write failed, or, with an error logged, if there is no memory to merge them.
 
 ### [`CArrayBlockSorted::ReadHeader`]
 
@@ -228,7 +230,7 @@ elements moved up from the end, each moved once.
 [`CMapBlock`] and [`CSetBlock`] call it before writing and through Pack; Add calls it when the last holding array
 fills.
 
-- Returns: how many elements were merged.
+- Returns: how many elements were merged; 0, with every element where it was, if there isn't the memory.
 
 ### [`CArrayBlockSorted::GetSortedArray`]
 
@@ -274,9 +276,13 @@ Empties every holding array and frees its memory.
 
 Puts every holding array's elements in paMergedArray, sorted: a copy of the one holding array, or SortMerge.
 
+- Returns: false if paMergedArray couldn't grow.
+
 ### [`CArrayBlockSorted::SortMerge`]
 
 Appends every holding array's elements to paMergedArray, then quick sorts it.
+
+- Returns: false if paMergedArray couldn't grow.
 
 ### [`CArrayBlockSorted::InsertHoldingIntoSorted(size*, size, CArrayBlock*)`]
 
@@ -287,12 +293,20 @@ must already have room for both at its end.
 - `uiLength`: how many elements the big array had before it grew.
 - `paSourceArray`: the merged holding arrays' elements, sorted.
 
+### [`CArrayBlockSorted::InsertMergedIntoSorted`]
+
+Puts paMergedHoldingArrays' elements, already in order, in the big array, for InsertHoldingIntoSorted: copies them if
+the big array is empty, and otherwise finds their places (CalculateInsertionIndices), grows the big array and moves its
+elements up between them.
+
+- Returns: false, with the big array as it was, if there isn't the memory.
+
 ### [`CArrayBlockSorted::CalculateInsertionIndices`]
 
 Finds, by a binary search of the big array, the index each element of paMergedHoldingArrays goes to, and writes it
 in mpuiInsertionIndices, which it allocates the first time.
 
-- Returns: mpuiInsertionIndices.
+- Returns: mpuiInsertionIndices; NULL if it couldn't be allocated.
 
 ### [`CArrayBlockSorted::FindInHoldingArrays`]
 

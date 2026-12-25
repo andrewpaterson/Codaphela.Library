@@ -1,5 +1,6 @@
 #include "GlobalMemory.h"
 #include "Chars.h"
+#include "Logger.h"
 #include "ArrayBlockSorted.h"
 #include "ErrorTypes.h"
 
@@ -117,6 +118,11 @@ bool CArrayBlockSorted::Add(void* pv)
 
 	if (maaHoldingArrays.NumElements() > 0)
 	{
+		//They are only full here if there was no memory to merge them when the last filled.
+		if ((maaHoldingArrays.Tail()->NumElements() >= miHoldingBufferSize) && (InsertHoldingIntoSorted() == 0))
+		{
+			return false;
+		}
 		bAdded = AddIntoHoldingArrays(pv, &bUpdateSortedArray);
 		if (bUpdateSortedArray)
 		{
@@ -186,8 +192,7 @@ bool CArrayBlockSorted::InsertIntoArrayBlock(CArrayBlock* paBlock, void* pv)
 	bFound = paBlock->FindInSorted(pv, mfCompare, &iIndex);
 	if (!bFound)
 	{
-		paBlock->InsertAt(pv, iIndex);
-		return true;
+		return paBlock->InsertAt(pv, iIndex) != NULL;
 	}
 	else
 	{
@@ -211,35 +216,49 @@ bool CArrayBlockSorted::InsertIntoArrayBlock(CArrayBlock* paBlock, void* pv)
 size CArrayBlockSorted::InsertHoldingIntoSorted(void)
 {
 	CArrayBlock		aMergedHoldingArrays;
-	size*			paiInsertionIndices;
-	size			oldLength;
 	size			uiInserted;
 
 	aMergedHoldingArrays.Init(mpcMalloc, miElementSize);
-	MergeHoldingArrays(&aMergedHoldingArrays);
-	uiInserted = aMergedHoldingArrays.NumElements();
-
-	if (aMergedHoldingArrays.IsNotEmpty())
+	uiInserted = 0;
+	if (MergeHoldingArrays(&aMergedHoldingArrays) && aMergedHoldingArrays.IsNotEmpty() && InsertMergedIntoSorted(&aMergedHoldingArrays))
 	{
-		if (maSortedArray.IsEmpty())
-		{
-			maSortedArray.Copy(&aMergedHoldingArrays);
-		}
-		else
-		{
-			paiInsertionIndices = CalculateInsertionIndices(&aMergedHoldingArrays);
-
-			oldLength = maSortedArray.NumElements();
-			maSortedArray.InsertArrayAfterEnd(&aMergedHoldingArrays);
-
-			InsertHoldingIntoSorted(paiInsertionIndices, oldLength, &aMergedHoldingArrays);
-		}
-
+		uiInserted = aMergedHoldingArrays.NumElements();
 		ClearHoldingArrays();
 	}
 	aMergedHoldingArrays.Kill();
 
 	return uiInserted;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False, with the big array as it was, if there isn't the memory.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CArrayBlockSorted::InsertMergedIntoSorted(CArrayBlock* paMergedHoldingArrays)
+{
+	size*	paiInsertionIndices;
+	size	uiOldLength;
+
+	if (maSortedArray.IsEmpty())
+	{
+		maSortedArray.Copy(paMergedHoldingArrays);
+		return maSortedArray.NumElements() == paMergedHoldingArrays->NumElements();
+	}
+
+	paiInsertionIndices = CalculateInsertionIndices(paMergedHoldingArrays);
+	if (paiInsertionIndices == NULL)
+	{
+		return false;
+	}
+	uiOldLength = maSortedArray.NumElements();
+	if (maSortedArray.InsertArrayAfterEnd(paMergedHoldingArrays) == NULL)
+	{
+		return false;
+	}
+	InsertHoldingIntoSorted(paiInsertionIndices, uiOldLength, paMergedHoldingArrays);
+	return true;
 }
 
 
@@ -266,15 +285,16 @@ void CArrayBlockSorted::ClearHoldingArrays(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayBlockSorted::MergeHoldingArrays(CArrayBlock* paMergedArray)
+bool CArrayBlockSorted::MergeHoldingArrays(CArrayBlock* paMergedArray)
 {
 	if (maaHoldingArrays.NumElements() == 1)
 	{
 		paMergedArray->Copy(maaHoldingArrays.Get(0));
+		return paMergedArray->NumElements() == maaHoldingArrays.Get(0)->NumElements();
 	}
 	else
 	{
-		SortMerge(paMergedArray);
+		return SortMerge(paMergedArray);
 	}
 }
 
@@ -283,7 +303,7 @@ void CArrayBlockSorted::MergeHoldingArrays(CArrayBlock* paMergedArray)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayBlockSorted::SortMerge(CArrayBlock* paMergedArray)
+bool CArrayBlockSorted::SortMerge(CArrayBlock* paMergedArray)
 {
 	CArrayBlock*	paHoldingArray;
 	size			i;
@@ -293,10 +313,14 @@ void CArrayBlockSorted::SortMerge(CArrayBlock* paMergedArray)
 	for (i = 0; i < iNumElements; i++)
 	{
 		paHoldingArray = maaHoldingArrays.Get(i);
-		paMergedArray->InsertArrayAfterEnd(paHoldingArray);
+		if (paHoldingArray->IsNotEmpty() && (paMergedArray->InsertArrayAfterEnd(paHoldingArray) == NULL))
+		{
+			return false;
+		}
 	}
 
 	paMergedArray->QuickSort(mfCompare);
+	return true;
 }
 
 
@@ -370,6 +394,10 @@ size* CArrayBlockSorted::CalculateInsertionIndices(CArrayBlock* paMergedHoldingA
 	if (!mpuiInsertionIndices)
 	{
 		mpuiInsertionIndices = (size*)mpcMalloc->Malloc((lsize)miHoldingBufferSize * maaHoldingArrays.NumElements() * sizeof(size));
+		if (mpuiInsertionIndices == NULL)
+		{
+			return NULL;
+		}
 	}
 
 	iNumElements = paMergedHoldingArrays->NumElements();
@@ -668,6 +696,10 @@ bool CArrayBlockSorted::Write(CFileWriter* pcFileWriter)
 	}
 
 	InsertHoldingIntoSorted();
+	if (GetHoldingSize() != 0)
+	{
+		return gcLogger.Error2(__METHOD__, " There is no memory to merge the array's elements.", NULL);
+	}
 	return maSortedArray.Write(pcFileWriter);
 }
 
