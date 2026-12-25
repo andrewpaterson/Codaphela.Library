@@ -560,7 +560,7 @@ bool CWriteTransaction::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Put(OIndex oi, void* pvData, lsize uiDataSize)
+bool CWriteTransaction::LockForPut(OIndex oi)
 {
 	if (!CheckActive())
 	{
@@ -570,7 +570,17 @@ bool CWriteTransaction::Put(OIndex oi, void* pvData, lsize uiDataSize)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot Put Index [", IndexToString(oi), "].", NULL);
 	}
-	if (!LockOrDie(oi, LM_Exclusive))
+	return LockOrDie(oi, LM_Exclusive);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::Put(OIndex oi, void* pvData, lsize uiDataSize)
+{
+	if (!LockForPut(oi))
 	{
 		return false;
 	}
@@ -599,15 +609,7 @@ bool CWriteTransaction::Put(OIndex oi, const char* szName, void* pvData, lsize u
 	OIndex	oiExisting;
 	bool	bExists;
 
-	if (!CheckActive())
-	{
-		return false;
-	}
-	if (!IsValidIndex(oi))
-	{
-		return gcLogger.Error2(__METHOD__, " Cannot Put Index [", IndexToString(oi), "].", NULL);
-	}
-	if (!LockOrDie(oi, LM_Exclusive))
+	if (!LockForPut(oi))
 	{
 		return false;
 	}
