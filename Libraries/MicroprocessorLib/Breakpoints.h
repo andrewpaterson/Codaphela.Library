@@ -67,6 +67,7 @@ public:
 
 protected:
 	SBreakpointBank*	GetBank(uint32 uiAddress);
+	SBreakpointBank*	GetBankWith(uint32 uiAddress);
 };
 
 

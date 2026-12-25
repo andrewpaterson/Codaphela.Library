@@ -107,6 +107,28 @@ bool CBreakpoints::Add(uint32 uiAddress, bool bEnabled)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bank with a breakpoint at uiAddress, enabled or not; NULL if there isn't
+// one there.
+//
+//////////////////////////////////////////////////////////////////////////
+SBreakpointBank* CBreakpoints::GetBankWith(uint32 uiAddress)
+{
+	SBreakpointBank*	psBank;
+	uint32				uiOffset;
+
+	psBank = GetBank(uiAddress);
+	if (psBank == NULL)
+	{
+		return NULL;
+	}
+
+	uiOffset = uiAddress & 0xFFFF;
+	return (psBank->auiPresent[uiOffset >> 3] & (1 << (uiOffset & 7))) ? psBank : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Returns false if there was no breakpoint at uiAddress.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -116,7 +138,7 @@ bool CBreakpoints::Remove(uint32 uiAddress)
 	uint32				uiOffset;
 	uint8				uiBit;
 
-	psBank = GetBank(uiAddress);
+	psBank = GetBankWith(uiAddress);
 	if (psBank == NULL)
 	{
 		return false;
@@ -124,10 +146,6 @@ bool CBreakpoints::Remove(uint32 uiAddress)
 
 	uiOffset = uiAddress & 0xFFFF;
 	uiBit = (uint8)(1 << (uiOffset & 7));
-	if (!(psBank->auiPresent[uiOffset >> 3] & uiBit))
-	{
-		return false;
-	}
 
 	psBank->auiPresent[uiOffset >> 3] &= (uint8)~uiBit;
 	muiNumBreakpoints--;
@@ -153,7 +171,7 @@ bool CBreakpoints::Enable(uint32 uiAddress, bool bEnabled)
 	uint8				uiBit;
 	bool				bWasEnabled;
 
-	psBank = GetBank(uiAddress);
+	psBank = GetBankWith(uiAddress);
 	if (psBank == NULL)
 	{
 		return false;
@@ -161,10 +179,6 @@ bool CBreakpoints::Enable(uint32 uiAddress, bool bEnabled)
 
 	uiOffset = uiAddress & 0xFFFF;
 	uiBit = (uint8)(1 << (uiOffset & 7));
-	if (!(psBank->auiPresent[uiOffset >> 3] & uiBit))
-	{
-		return false;
-	}
 
 	bWasEnabled = (psBank->auiEnabled[uiOffset >> 3] & uiBit) != 0;
 	if (bEnabled && !bWasEnabled)
