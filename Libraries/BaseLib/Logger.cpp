@@ -167,7 +167,6 @@ void CLogger::Kill(void)
 		if (mpcDebugOutputFile->mbBasicFileMustFree)
 		{
 			SafeKill(mpcDebugOutputFile);
-			free(mpcDebugOutputFile);
 		}
 	}
 	mapcFiles.Kill();
