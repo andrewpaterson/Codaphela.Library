@@ -164,8 +164,9 @@ opacity, in the destination's colour order, are drawn, at their own size: anythi
 
 [`CImageDraw`] draws on an image it is given (a raw pointer: it isn't an object).  Its old calls set pixels in one
 colour without blending: [`CImageDraw::DrawPixel`], [`CImageDraw::DrawBox`] (filled or outlined),
-[`CImageDraw::DrawLine`].  Its anti-aliased calls fill a vector path and blend it with straight alpha
-([`BlendStraightOverPixel`]); the image must have an opacity channel:
+[`CImageDraw::DrawLine`].  A box is cut to the image once and filled a row at a time; where the colour is all of a
+pixel its rows after the first are copies ([`CImageDraw::FillBox`]).  Its anti-aliased calls fill a vector path and
+blend it with straight alpha ([`BlendStraightOverPixel`]); the image must have an opacity channel:
 
 - [`CImageDraw::DrawPath`]: any [`CVectorPath`], in pixels y down or placed by an origin, a scale and which way y
   goes;
@@ -222,6 +223,12 @@ grid is exactly symmetric about the axes and diagonals.  Vertices sit at r·sqrt
 flattened arc has the circle's area, and an arc ending on a grid angle gets that grid vertex.  So a quarter circle
 covers exactly the pixels of the half it is part of, and mirrored shapes cover mirrored pixels; quarter turns can
 still differ by 1 in 255, as the rasteriser cuts rows and columns differently.
+
+Floating point is software on the 65s, where an `atan2` is over 100,000 cycles, so arcs are drawn with as little of
+it as gives the same pixels.  A path's bounds ([`CVectorPath::CalculateBounds`]) need no angles: an arc reaches past
+its ends only straight right, up, left or down of its centre, and which of those it passes is told by the signs of
+products of its ends.  The steps to a circle are kept from one arc to the next and worked out again only for a radius
+that may have others ([`CVectorRasteriser::SetArcSteps`]), and each point is put in the grid once.
 
 ### Strokes
 

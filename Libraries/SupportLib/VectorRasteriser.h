@@ -54,6 +54,17 @@ protected:
 	int						miTop;
 	int						miWidth;
 	int						miHeight;
+	float64					mfLeft;		//miLeft and miTop.
+	float64					mfTop;
+
+	SCoverageSubpixel		msX;		//Where the outline has got to in the grid.
+	SCoverageSubpixel		msY;
+
+	int32					miArcSteps;	//The last arc's steps to a circle, or 0.
+	float64					mfArcStep;	//Their angle.
+	float64					mfArcOutward;	//How far out its vertices are, in radii.
+	float64					mfArcSmallest;	//Radii in pixels known to have those steps; so has any between them.
+	float64					mfArcLargest;
 
 public:
 	void		Init(float64 fTolerance = 0.05);
@@ -72,10 +83,13 @@ public:
 protected:
 	bool		RasterisePart(CVectorPath* pcPath, size uiStart, size uiEnd);
 	void		AddArc(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64Vec2* psCenter, bool bClockwise);
-	void		AddLine(SFloat64Vec2* psStart, SFloat64Vec2* psEnd);
+	void		MoveTo(SFloat64Vec2* psPoint);
+	void		LineTo(SFloat64Vec2* psPoint);
+	void		LineTo(SCoverageSubpixel x, SCoverageSubpixel y);
 	float64		ToPixelX(float64 x);
 	float64		ToPixelY(float64 y);
-	SCoverageSubpixel	ToSubpixel(float64 fPixel, int iCorner);
+	SCoverageSubpixel	ToSubpixel(float64 fPixel, float64 fCorner);
+	void		SetArcSteps(float64 fPixelRadius);
 	int32		ArcSteps(float64 fPixelRadius);
 	void		GridCosSin(int64 iIndex, int32 iSteps, float64* pfCos, float64* pfSin);
 };

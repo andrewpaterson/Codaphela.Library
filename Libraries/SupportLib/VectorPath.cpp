@@ -272,6 +272,84 @@ void IncludeVectorPoint(SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum, bool* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the arc from psFrom counterclockwise to psTo, both from its
+// centre, passes the x axis to the right (an end on it does).  Which side
+// of each other they are says so, without their angles.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool VectorArcPassesRight(SFloat64Vec2* psFrom, SFloat64Vec2* psTo)
+{
+	float64	fCross;
+	bool	bAxisFar;
+	bool	bEndFar;
+
+	//The start is on it, or the ends are the same: a full circle.
+	if (((psFrom->y == 0) && (psFrom->x > 0)) || ((psFrom->x == psTo->x) && (psFrom->y == psTo->y)))
+	{
+		return true;
+	}
+
+	//Far is half a turn or more from the start.  An end in the start's direction is a whole turn from it.
+	fCross = psFrom->x * psTo->y - psFrom->y * psTo->x;
+	if ((fCross == 0) && (psFrom->x * psTo->x + psFrom->y * psTo->y > 0))
+	{
+		return true;
+	}
+	bEndFar = fCross <= 0;
+	bAxisFar = psFrom->y >= 0;
+	if (bAxisFar != bEndFar)
+	{
+		return bEndFar;
+	}
+	return psTo->y >= 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An arc reaches past its ends only where it passes straight right, up,
+// left or down of its centre, a radius from it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVectorPath::IncludeArcBounds(SFloat64Vec2* psStart, SVectorSegment* psSegment)
+{
+	SFloat64Vec2	sFrom;
+	SFloat64Vec2	sTo;
+	SFloat64Vec2	sCenter;
+	float64			fRadius;
+	float64			fTurned;
+	uint			iQuarter;
+	bool			bPasses;
+
+	sCenter = psSegment->sCenter;
+	sFrom.Init(psStart->x - sCenter.x, psStart->y - sCenter.y);
+	sTo.Init(psSegment->sPoint.x - sCenter.x, psSegment->sPoint.y - sCenter.y);
+	fRadius = hypot(sFrom.x, sFrom.y);
+	for (iQuarter = 0; iQuarter < 4; iQuarter++)
+	{
+		bPasses = psSegment->bClockwise ? VectorArcPassesRight(&sTo, &sFrom) : VectorArcPassesRight(&sFrom, &sTo);
+		if (bPasses)
+		{
+			switch (iQuarter)
+			{
+			case 0: IncludeVectorPoint(&msMinimum, &msMaximum, &mbBounds, sCenter.x + fRadius, sCenter.y);	break;
+			case 1: IncludeVectorPoint(&msMinimum, &msMaximum, &mbBounds, sCenter.x, sCenter.y + fRadius);	break;
+			case 2: IncludeVectorPoint(&msMinimum, &msMaximum, &mbBounds, sCenter.x - fRadius, sCenter.y);	break;
+			default: IncludeVectorPoint(&msMinimum, &msMaximum, &mbBounds, sCenter.x, sCenter.y - fRadius);	break;
+			}
+		}
+
+		//A quarter turn clockwise brings the next axis to the right.
+		fTurned = sFrom.x;
+		sFrom.Init(sFrom.y, -fTurned);
+		fTurned = sTo.x;
+		sTo.Init(sTo.y, -fTurned);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CVectorPath::CalculateBounds(void)
@@ -280,11 +358,6 @@ void CVectorPath::CalculateBounds(void)
 	size					uiNumSegments;
 	SVectorSegment*			psSegment;
 	SFloat64Vec2			sCurrent;
-	float64					fRadius;
-	float64					fStart;
-	float64					fSweep;
-	float64					fAngle;
-	uint					iQuarter;
 
 	mbBounds = false;
 	sCurrent.Init(0, 0);
@@ -300,32 +373,7 @@ void CVectorPath::CalculateBounds(void)
 		IncludeVectorPoint(&msMinimum, &msMaximum, &mbBounds, psSegment->sPoint.x, psSegment->sPoint.y);
 		if (psSegment->eType == VS_Arc)
 		{
-			//The axis extremes the arc passes through.
-			fRadius = hypot(sCurrent.x - psSegment->sCenter.x, sCurrent.y - psSegment->sCenter.y);
-			fStart = atan2(sCurrent.y - psSegment->sCenter.y, sCurrent.x - psSegment->sCenter.x);
-			fSweep = Float64Vec2ArcSweep(&sCurrent, &psSegment->sPoint, &psSegment->sCenter, psSegment->bClockwise);
-			for (iQuarter = 0; iQuarter < 4; iQuarter++)
-			{
-				fAngle = iQuarter * N_PI_64 / 2 - fStart;
-				if (psSegment->bClockwise)
-				{
-					fAngle = -fAngle;
-				}
-				while (fAngle < 0)
-				{
-					fAngle += 2 * N_PI_64;
-				}
-				while (fAngle >= 2 * N_PI_64)
-				{
-					fAngle -= 2 * N_PI_64;
-				}
-				if (fAngle <= fSweep)
-				{
-					IncludeVectorPoint(&msMinimum, &msMaximum, &mbBounds,
-						psSegment->sCenter.x + fRadius * cos(iQuarter * N_PI_64 / 2),
-						psSegment->sCenter.y + fRadius * sin(iQuarter * N_PI_64 / 2));
-				}
-			}
+			IncludeArcBounds(&sCurrent, psSegment);
 		}
 		sCurrent = psSegment->sPoint;
 	}

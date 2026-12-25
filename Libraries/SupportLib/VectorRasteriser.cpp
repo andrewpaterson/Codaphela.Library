@@ -26,6 +26,9 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VectorRasteriser.h"
 
 
+#define VECTOR_ARC_COS_EIGHTH	0.70710678118654752	//The cosine, and the sine, of an eighth of a turn.
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -44,6 +47,15 @@ void CVectorRasteriser::Init(float64 fTolerance)
 	miTop = 0;
 	miWidth = 0;
 	miHeight = 0;
+	mfLeft = 0;
+	mfTop = 0;
+	msX = SCoverageSubpixel::FromInt(0);
+	msY = msX;
+	miArcSteps = 0;
+	mfArcStep = 0;
+	mfArcOutward = 1;
+	mfArcSmallest = 0;
+	mfArcLargest = 0;
 }
 
 
@@ -131,9 +143,9 @@ float64 CVectorRasteriser::ToPixelY(float64 y)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SCoverageSubpixel CVectorRasteriser::ToSubpixel(float64 fPixel, int iCorner)
+SCoverageSubpixel CVectorRasteriser::ToSubpixel(float64 fPixel, float64 fCorner)
 {
-	return SCoverageSubpixel::FromRaw((int32)llround((fPixel - iCorner) * (1 << SCoverageSubpixel::Bits)));
+	return SCoverageSubpixel::FromRaw((int32)llround((fPixel - fCorner) * (1 << SCoverageSubpixel::Bits)));
 }
 
 
@@ -141,9 +153,73 @@ SCoverageSubpixel CVectorRasteriser::ToSubpixel(float64 fPixel, int iCorner)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CVectorRasteriser::AddLine(SFloat64Vec2* psStart, SFloat64Vec2* psEnd)
+void CVectorRasteriser::MoveTo(SFloat64Vec2* psPoint)
 {
-	mcCoverage.AddLine(ToSubpixel(ToPixelX(psStart->x), miLeft), ToSubpixel(ToPixelY(psStart->y), miTop), ToSubpixel(ToPixelX(psEnd->x), miLeft), ToSubpixel(ToPixelY(psEnd->y), miTop));
+	msX = ToSubpixel(ToPixelX(psPoint->x), mfLeft);
+	msY = ToSubpixel(ToPixelY(psPoint->y), mfTop);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edge from where the outline has got to.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVectorRasteriser::LineTo(SFloat64Vec2* psPoint)
+{
+	LineTo(ToSubpixel(ToPixelX(psPoint->x), mfLeft), ToSubpixel(ToPixelY(psPoint->y), mfTop));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVectorRasteriser::LineTo(SCoverageSubpixel x, SCoverageSubpixel y)
+{
+	mcCoverage.AddLine(msX, msY, x, y);
+	msX = x;
+	msY = y;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The steps for an arc of the radius in pixels, worked out when they may
+// differ from the last arc's: a larger radius never has fewer.  A chord
+// inside the arc would lose area, so the vertices are moved out to the
+// radius at which a polygon of whole steps has the area of the circle;
+// r * sqrt(a / sin(a)).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVectorRasteriser::SetArcSteps(float64 fPixelRadius)
+{
+	int32	iSteps;
+
+	if ((miArcSteps != 0) && (fPixelRadius >= mfArcSmallest) && (fPixelRadius <= mfArcLargest))
+	{
+		return;
+	}
+
+	iSteps = ArcSteps(fPixelRadius);
+	if (iSteps == miArcSteps)
+	{
+		if (fPixelRadius < mfArcSmallest)
+		{
+			mfArcSmallest = fPixelRadius;
+		}
+		else
+		{
+			mfArcLargest = fPixelRadius;
+		}
+		return;
+	}
+
+	miArcSteps = iSteps;
+	mfArcStep = 2 * N_PI_64 / iSteps;
+	mfArcOutward = sqrt(mfArcStep / sin(mfArcStep));
+	mfArcSmallest = fPixelRadius;
+	mfArcLargest = fPixelRadius;
 }
 
 
@@ -208,7 +284,7 @@ void CVectorRasteriser::GridCosSin(int64 iIndex, int32 iSteps, float64* pfCos, f
 	}
 	else if (iStep == iEighth)
 	{
-		fCos = sqrt(0.5);
+		fCos = VECTOR_ARC_COS_EIGHTH;
 		fSin = fCos;
 	}
 	else
@@ -237,17 +313,14 @@ void CVectorRasteriser::GridCosSin(int64 iIndex, int32 iSteps, float64* pfCos, f
 // between the ends.  An end on a grid angle (to within a millionth of a
 // step) has that angle's vertex too, joined to it along the radius, so an
 // arc ending there covers the same pixels as a longer arc through it and
-// no sliver step is made next to it.  Chords inside
-// the arc would lose area, so the vertices are moved out to the radius at
-// which a polygon of whole steps has the area of the circle;
-// r * sqrt(a / sin(a)).
+// no sliver step is made next to it.  The outline has got to psStart.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVectorRasteriser::AddArc(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64Vec2* psCenter, bool bClockwise)
 {
 	float64			fRadius;
 	float64			fSweep;
-	float64			fStep;
+	float64			fAngle;
 	float64			fVertexRadius;
 	float64			fStart;
 	float64			fEnd;
@@ -255,28 +328,26 @@ void CVectorRasteriser::AddArc(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloa
 	float64			fCenterY;
 	float64			fCos;
 	float64			fSin;
-	int32			iSteps;
 	int64			iFirst;
 	int64			iLast;
 	int64			i;
-	SFloat64Vec2	sLast;
 	SFloat64Vec2	sPoint;
 
 	fRadius = hypot(psStart->x - psCenter->x, psStart->y - psCenter->y);
 	if (fRadius == 0)
 	{
-		AddLine(psStart, psEnd);
+		LineTo(psEnd);
 		return;
 	}
 
-	iSteps = ArcSteps(fRadius * fabs(mfScale));
-	fStep = 2 * N_PI_64 / iSteps;
-	fVertexRadius = fRadius * sqrt(fStep / sin(fStep));
+	SetArcSteps(fRadius * fabs(mfScale));
+	fVertexRadius = fRadius * mfArcOutward;
 
 	//The ends in steps around the grid.
-	fSweep = Float64Vec2ArcSweep(psStart, psEnd, psCenter, bClockwise);
-	fStart = atan2(psStart->y - psCenter->y, psStart->x - psCenter->x) / fStep;
-	fEnd = fStart + (bClockwise ? -fSweep : fSweep) / fStep;
+	fAngle = atan2(psStart->y - psCenter->y, psStart->x - psCenter->x);
+	fSweep = Float64Vec2ArcSweepFrom(fAngle, psStart, psEnd, psCenter, bClockwise);
+	fStart = fAngle / mfArcStep;
+	fEnd = fStart + (bClockwise ? -fSweep : fSweep) / mfArcStep;
 	if (!bClockwise)
 	{
 		iFirst = (int64)floor(fStart) + 1;
@@ -298,7 +369,6 @@ void CVectorRasteriser::AddArc(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloa
 
 	fCenterX = psCenter->x;
 	fCenterY = psCenter->y;
-	sLast = *psStart;
 	i = iFirst;
 	for (;;)
 	{
@@ -306,13 +376,12 @@ void CVectorRasteriser::AddArc(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloa
 		{
 			break;
 		}
-		GridCosSin(i, iSteps, &fCos, &fSin);
+		GridCosSin(i, miArcSteps, &fCos, &fSin);
 		sPoint.Init(fCenterX + fVertexRadius * fCos, fCenterY + fVertexRadius * fSin);
-		AddLine(&sLast, &sPoint);
-		sLast = sPoint;
+		LineTo(&sPoint);
 		i += bClockwise ? -1 : 1;
 	}
-	AddLine(&sLast, psEnd);
+	LineTo(psEnd);
 }
 
 
@@ -325,7 +394,8 @@ bool CVectorRasteriser::RasterisePart(CVectorPath* pcPath, size uiStart, size ui
 	size				i;
 	SVectorSegment*		psSegment;
 	SFloat64Vec2		sCurrent;
-	SFloat64Vec2		sContourStart;
+	SCoverageSubpixel	sContourX;
+	SCoverageSubpixel	sContourY;
 	bool				bContour;
 
 	if (!mcCoverage.Begin(miWidth, miHeight))
@@ -336,7 +406,9 @@ bool CVectorRasteriser::RasterisePart(CVectorPath* pcPath, size uiStart, size ui
 	//Contours are closed back to their start.
 	bContour = false;
 	sCurrent.Init(0, 0);
-	sContourStart.Init(0, 0);
+	MoveTo(&sCurrent);
+	sContourX = msX;
+	sContourY = msY;
 	for (i = uiStart; i < uiEnd; i++)
 	{
 		psSegment = pcPath->GetSegment(i);
@@ -345,13 +417,15 @@ bool CVectorRasteriser::RasterisePart(CVectorPath* pcPath, size uiStart, size ui
 		case VS_Move:
 			if (bContour)
 			{
-				AddLine(&sCurrent, &sContourStart);
+				LineTo(sContourX, sContourY);
 			}
-			sContourStart = psSegment->sPoint;
+			MoveTo(&psSegment->sPoint);
+			sContourX = msX;
+			sContourY = msY;
 			bContour = true;
 			break;
 		case VS_Line:
-			AddLine(&sCurrent, &psSegment->sPoint);
+			LineTo(&psSegment->sPoint);
 			break;
 		case VS_Arc:
 			AddArc(&sCurrent, &psSegment->sPoint, &psSegment->sCenter, psSegment->bClockwise);
@@ -366,7 +440,7 @@ bool CVectorRasteriser::RasterisePart(CVectorPath* pcPath, size uiStart, size ui
 	}
 	if (bContour)
 	{
-		AddLine(&sCurrent, &sContourStart);
+		LineTo(sContourX, sContourY);
 	}
 
 	mcCoverage.Accumulate();
@@ -397,6 +471,8 @@ bool CVectorRasteriser::Rasterise(CVectorPath* pcPath, int iLeft, int iTop, int 
 	miTop = iTop;
 	miWidth = iWidth;
 	miHeight = iHeight;
+	mfLeft = iLeft;
+	mfTop = iTop;
 	mpuiResult = NULL;
 	if ((iWidth <= 0) || (iHeight <= 0))
 	{
