@@ -468,100 +468,59 @@ void SetBits(size iStart, void* pvBitArray, bool bBit, size iLength)
 #ifndef __W65C816__
 //////////////////////////////////////////////////////////////////////////
 //
+// The lowest bit of the first iArraySize bits of pvArray that is set after
+// the bytes are xored with uiInvert.  Whole uint32s of the bits not looked
+// for are stepped over.
+//
+//////////////////////////////////////////////////////////////////////////
+static inline size FindFirstBit(void* pvArray, size iArraySize, uint8 uiInvert) noexcept
+{
+	size	iInts;
+	size	iBytes;
+	size	i;
+	uint32	uiSkip;
+	uint8	c;
+
+	uiSkip = (uiInvert == 0) ? 0 : 0xffffffff;
+	iInts = iArraySize / 32;
+	for (i = 0; i < iInts; i++)
+	{
+		if (((uint32*)pvArray)[i] != uiSkip)
+		{
+			break;
+		}
+	}
+
+	iBytes = iArraySize / 8;
+	for (i = i * 4; i < iBytes; i++)
+	{
+		c = (uint8)(((uint8*)pvArray)[i] ^ uiInvert);
+		if (c != 0)
+		{
+			return i * 8 + FindFirstClearBit(~(uint32)c);
+		}
+	}
+
+	if ((iArraySize % 8) != 0)
+	{
+		c = (uint8)((((uint8*)pvArray)[i] ^ uiInvert) & ((1 << (iArraySize % 8)) - 1));
+		if (c != 0)
+		{
+			return i * 8 + FindFirstClearBit(~(uint32)c);
+		}
+	}
+	return ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //	iArray size is in bits
 //
 //////////////////////////////////////////////////////////////////////////
 size FindFirstSetBit(void* pvArray, size iArraySize) noexcept
 {
-	//Use _BitScanForward (MSVC) or __builtin_ffs (GCC) rather.
-
-	size	iIntSize;
-	size	i;
-	size	iRemainder;
-	size	iCharSize;
-	size	iStart;
-	size	iEnd;
-	bool	bFound;
-	uint8	c;
-
-	iIntSize = iArraySize / 32;
-	iRemainder = iArraySize % 32;
-
-	for (i = 0; i < iIntSize; i++)
-	{
-		if (((uint32*)pvArray)[i] != 0x00000000)
-		{
-			break;
-		}
-	}
-
-
-	iCharSize = iRemainder / 8;
-	iRemainder = iRemainder % 8;
-	iStart = i * 4;
-	iEnd = iIntSize * 4 + iCharSize;
-
-	bFound = false;
-	for (i = iStart; i < iEnd; i++)
-	{
-		c = ((uint8*)pvArray)[i];
-		if (c != (uint8)0x00)
-		{
-			bFound = true;
-			break;
-		}
-	}
-
-	if ((i < iEnd) || (iRemainder == 0))
-	{
-		if (!bFound)
-		{
-			return ARRAY_ELEMENT_NOT_FOUND;
-		}
-
-		c = ((uint8*)pvArray)[i];
-		iStart = i * 8;
-		uint8 ucCmp = 1;
-
-		if ((c & ucCmp))
-			return iStart;
-		ucCmp <<= 1;
-		if ((c & ucCmp))
-			return iStart + 1;
-		ucCmp <<= 1;
-		if ((c & ucCmp))
-			return iStart + 2;
-		ucCmp <<= 1;
-		if ((c & ucCmp))
-			return iStart + 3;
-		ucCmp <<= 1;
-		if ((c & ucCmp))
-			return iStart + 4;
-		ucCmp <<= 1;
-		if ((c & ucCmp))
-			return iStart + 5;
-		ucCmp <<= 1;
-		if ((c & ucCmp))
-			return iStart + 6;
-		ucCmp <<= 1;
-		if ((c & ucCmp))
-			return iStart + 7;
-		return ARRAY_ELEMENT_NOT_FOUND;
-	}
-	else
-	{
-		c = ((uint8*)pvArray)[i];
-		iStart = i * 8;
-		uint8 ucCmp = 1;
-
-		for (i = 0; i < iRemainder; i++)
-		{
-			if ((c & ucCmp))
-				return iStart + i;
-			ucCmp <<= 1;
-		}
-		return ARRAY_ELEMENT_NOT_FOUND;
-	}
+	return FindFirstBit(pvArray, iArraySize, 0x00);
 }
 
 
@@ -572,92 +531,7 @@ size FindFirstSetBit(void* pvArray, size iArraySize) noexcept
 //////////////////////////////////////////////////////////////////////////
 size FindFirstClearBit(void* pvArray, size iArraySize) noexcept
 {
-	size	iIntSize;
-	size	i;
-	size	iRemainder;
-	size	iCharSize;
-	size	iStart;
-	size	iEnd;
-	bool	bFound;
-	uint8	c;
-
-	iIntSize = iArraySize / 32;
-	iRemainder = iArraySize % 32;
-
-	for (i = 0; i < iIntSize; i++)
-	{
-		if (((uint32*)pvArray)[i] != 0xffffffff)
-		{
-			break;
-		}
-	}
-
-	iCharSize = iRemainder / 8;
-	iRemainder = iRemainder % 8;
-	iStart = i * 4;
-	iEnd = iIntSize * 4 + iCharSize;
-
-	bFound = false;
-	for (i = iStart; i < iEnd; i++)
-	{
-		c = ((uint8*)pvArray)[i];
-		if (c != (uint8)0xff)
-		{
-			bFound = true;
-			break;
-		}
-	}
-
-	if ((i < iEnd) || (iRemainder == 0))
-	{
-		if (!bFound)
-		{
-			return ARRAY_ELEMENT_NOT_FOUND;
-		}
-
-		c = ((uint8*)pvArray)[i];
-		iStart = i * 8;
-		uint8 ucCmp = 1;
-
-		if (!(c & ucCmp))
-			return iStart;
-		ucCmp <<= 1;
-		if (!(c & ucCmp))
-			return iStart + 1;
-		ucCmp <<= 1;
-		if (!(c & ucCmp))
-			return iStart + 2;
-		ucCmp <<= 1;
-		if (!(c & ucCmp))
-			return iStart + 3;
-		ucCmp <<= 1;
-		if (!(c & ucCmp))
-			return iStart + 4;
-		ucCmp <<= 1;
-		if (!(c & ucCmp))
-			return iStart + 5;
-		ucCmp <<= 1;
-		if (!(c & ucCmp))
-			return iStart + 6;
-		ucCmp <<= 1;
-		if (!(c & ucCmp))
-			return iStart + 7;
-		return ARRAY_ELEMENT_NOT_FOUND;
-	}
-	else
-	{
-		c = ((uint8*)pvArray)[i];
-		iStart = i * 8;
-		uint8 ucCmp = 1;
-
-		for (i = 0; i < iRemainder; i++)
-		{
-			if (!(c & ucCmp))
-				return iStart + i;
-			ucCmp <<= 1;
-		}
-		return ARRAY_ELEMENT_NOT_FOUND;
-	}
+	return FindFirstBit(pvArray, iArraySize, 0xff);
 }
 
 
