@@ -291,6 +291,9 @@
     <ClCompile Include="TestGarbageMarks.cpp">
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
+    <ClCompile Include="TestGarbageCollector.cpp">
+      <Filter>Source\Object\Object</Filter>
+    </ClCompile>
     <ClCompile Include="TestDehollowfication.cpp">
       <Filter>Source\Object\Object\Hollow</Filter>
     </ClCompile>

@@ -115,7 +115,7 @@ EGarbageMark CGarbageMarks::Get(OIndex oi)
 	puiPage = GetPage(oi / GARBAGE_PAGE_MARKS);
 	if (puiPage == NULL)
 	{
-		return GM_Unreached;
+		return GM_NoRecord;
 	}
 	uiMark = (size)(oi % GARBAGE_PAGE_MARKS);
 	return (EGarbageMark)((puiPage[uiMark / GARBAGE_MARKS_PER_WORD] >> ((uiMark % GARBAGE_MARKS_PER_WORD) * GARBAGE_MARK_BITS)) & GARBAGE_MARK_MASK);
@@ -153,7 +153,7 @@ bool CGarbageMarks::Set(OIndex oi, EGarbageMark eMark)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The next index marked eMark, which isn't GM_Unreached, and the iterator
+// The next index marked eMark, which isn't GM_NoRecord, and the iterator
 // moved past it; INVALID_O_INDEX once the last page is done.
 //
 //////////////////////////////////////////////////////////////////////////

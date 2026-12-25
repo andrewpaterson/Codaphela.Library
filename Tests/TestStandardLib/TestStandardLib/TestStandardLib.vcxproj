@@ -124,6 +124,7 @@
     <ClCompile Include="TestEvolver.cpp" />
     <ClCompile Include="EvolverTestClasses.cpp" />
     <ClCompile Include="TestGarbageMarks.cpp" />
+    <ClCompile Include="TestGarbageCollector.cpp" />
     <ClCompile Include="TestObjectAllocator.cpp" />
     <ClCompile Include="TestObjectConverter.cpp" />
     <ClCompile Include="TestObjectDirty.cpp" />

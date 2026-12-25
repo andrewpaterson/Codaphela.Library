@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — steps 1 and 2 of 9 built; the user answered its four decisions one by one
-Next: step 3, the deserialiser and Mark
+Status: in progress 2026-12-25 — steps 1 to 3 of 9 built; the user answered its four decisions one by one
+Next: step 4, the sweep and Collect
 
 Garbage collector plan
 ======================
@@ -13,21 +13,21 @@ replaced that the same day (decision 1), and step 9 changes the page.
 What gets built
 ---------------
 
-  - CGarbageCollector in StandardLib, used as CEvolver is: a schema's own program opens the store, registers its
-    classes and calls Collect.  Mark alone says what a run would delete.  Collect always marks afresh.
+  - CGarbageCollector in StandardLib, used as CEvolver is: a schema's own program opens the store, registers its classes
+    and calls Collect.  Mark alone says what a run would delete, and changes nothing.
+  - One pass lists the store's records and marks each as unreached.  All the memory the marks need is taken by it, before
+    an object is read.
   - Mark starts at the record named GraphRoot.  Each reached record is loaded by its class, then freed.
-  - Finding pointers: a deserialiser of the collector's own, derived from CInternalObjectDeserialiser, whose
-    AddDependent takes each pointer's index and leaves the pointer NULL.  So nothing is asked and no hollow made for a
-    pointer, and normal loading isn't changed.  A pointer by name marks that name's record, as a load goes by the
-    name.
-  - A map's entry whose key is gone is dropped by a load, and its value's pointer passed over
-    (CObjectReader::SkipDependent).  The collector's keys all look gone, so SkipDependent tells the deserialiser what
-    it passed.
-  - Marks: two bits an index, in pages of memory made as indices are reached: about 2.5 GB for 10 billion indices.
-    Gaps in the numbering cost nothing.  The four states are unreached, reached, read and garbage.
+  - Finding pointers: a deserialiser of the collector's own, derived from CInternalObjectDeserialiser.  The object is
+    loaded as any load does it, with hollows for what it points at, as its class may use its pointers when it is freed.
+    The load asks of each whether it is missing (IsMissing); the marks answer, and it is reached.  A pointer by name marks
+    that name's record, as a load goes by the name.
+  - Each object is freed with its hollows as UnloadAll frees them, and nothing is saved.
+  - Marks: two bits an index, in pages of 4 KB: about 2.5 GB for 10 billion indices.  Gaps in the numbering cost nothing.
+    The four states are no record, unreached, reached and read.  What is unreached at the end is the garbage.
   - The work list is bounded.  When it is full, the reached records not yet read are found again from the marks.
-  - One pass lists the store's records and marks each unreached one as garbage.  Only then is anything removed, from
-    the marks: the store isn't iterated while it changes, and the sweep needs no more memory.
+  - The garbage is removed from the marks: the store isn't iterated while it changes, and the sweep needs no more memory
+    for them.
   - The sweep deletes the named garbage first.  A program can load a named object though nothing reaches it, and give
     it a holder (CObjects::Get, and AllocateReplacingNamed keeps its index), so what a name leads to could live again.
   - Then the marks file is written, in the store's directory, once.  The garbage it lists is unnamed: new objects have
@@ -40,10 +40,9 @@ What gets built
     an evolver's rules see every object, garbage too, and may give one a holder.  The record and the file go at the
     end.
   - Never removed: the root, the schema's and the merges' records.
-  - Refused with nothing deleted: a store CObjects::CheckSchema refuses, one with no root, a record that can't be
-    read, objects in memory or changes not committed, a mark pass after which anything waits to be saved, a stack of
-    layers, a store that holds tombstones (the top layer of a stack, opened alone: what its level holds would look
-    like garbage).
+  - Refused with nothing deleted: a store CObjects::CheckSchema refuses, one with no root, a record that can't be read,
+    objects in memory or changes not committed, a stack of layers, a store that holds tombstones (the top layer of a stack,
+    opened alone: what its level holds would look like garbage).
   - Marking writes nothing.  A sweep stopped part way leaves every live object whole.
 
 
@@ -55,7 +54,7 @@ Decisions (the user, 2026-12-25)
      marks again.
   2. The first version collects one store and refuses a CLayeredConnection.
   3. Marks that don't fit in memory fail the run before it deletes anything.  Not: marks spilled to a file.  The most
-     they can take is known at the start, from the highest index.
+     they can take is taken at the start, as the records are listed.
   4. The name is CGarbageCollector: "collector" alone could read as BaseLib's collections.
 
 
@@ -64,7 +63,7 @@ Steps
 
   1. This plan, and CodabaseLayers.txt corrected.  (built)
   2. The marks (CGarbageMarks), with sparse indices tested.  (built)
-  3. The deserialiser and Mark.  Tests: cycles, named garbage, pointers into embedded objects, each collection's
+  3. (built) The deserialiser and Mark.  Tests: cycles, named garbage, pointers into embedded objects, each collection's
      members, what a destroyed collection held, a full work list.
   4. The sweep, named garbage first, and Collect.  Tests: names removed, the store opens after,
      CCodabase::ValidateIdentifiers passes, emptied slots used again, every refusal leaves the files byte for byte.

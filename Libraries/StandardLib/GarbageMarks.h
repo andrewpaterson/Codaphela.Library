@@ -28,10 +28,10 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //What a garbage collection knows of a record.
 enum EGarbageMark
 {
-	GM_Unreached,
+	GM_NoRecord,  //The store has none of this index.
+	GM_Unreached,  //Nothing alive is known to point at it: once all that is alive is read, it is garbage.
 	GM_Reached,  //Something alive points at it, and what it points at isn't known yet.
 	GM_Read,  //Alive, and what it points at is reached.
-	GM_Garbage,  //In the store, and never reached.
 };
 
 
