@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B125, C1-C3, D1 (freestanding headers) and E done; B126 to B128, found building B123 to B125, and B129 planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B126 to B129, when I say so
+Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B128, C1-C3, D1 (freestanding headers) and E done; B129, and B130 to B134, found building B126 to B128, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B129 to B134, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -43,18 +43,18 @@ both targets.  Every case passes but those named:
 
     group          cases
     Clause2           65
-    Clause3          131
+    Clause3          133
     Clause4          102
     Clause5          535   all but ConstantInactiveUnionMemberRefused on the 65C64 (B 1, won't do)
     Clause6           79
-    Clause7          220
+    Clause7          223
     Clause8          279
-    Clause9          210
+    Clause9          221
     Clause10          85
     Clause11         101   all but AccessFriendByNameOnlyRefused (below)
     Clause12         189
-    Clause13         218
-    Clause14         458
+    Clause13         227
+    Clause14         494
     Clause16          50
     Clause18          10
     Clause20           7
@@ -65,7 +65,7 @@ both targets.  Every case passes but those named:
 
 AccessFriendByNameOnlyRefused: a friend function is known by its name alone (CCPPAccess::IsFriendFunction), so another
 function of the name is a friend too, which C++14 refuses ([class.friend] 5).  To be refused (my decision, 2026-12-25):
-B129, built with B128.
+B129.
 
 The rest of what the reference pages list under "Where the compiler differs" (Docs/compiler/reference) isn't planned
 either: of those I chose the ones that give a wrong result, B70 to B78 (2026-12-23).
@@ -2362,13 +2362,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPParser::CheckQualifiedKind.  The other way was taken too, which this entry didn't say, and is an error
       now: struct X { static int f(); }; int X::f = 3;, of a class template, and a namespace's function or function
       template.  Eight cases in Clause09t.txt, three in Clause07b.txt.
-  128. Planned (added 2026-12-25, the user's standing rule; found building B124, and older than it): valid code
+  128. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B124, and older than it): valid code
       refused.  A class template's friend that is a function template's specialisation for the class's own parameter
       isn't given access: with template<class T> class B { static const int k = 7; friend int F<T>(V<T>, int); };, F's
       B<T>::k is refused, "The member is private" ([temp.friend] 1, [class.friend] 1).  F<int>, F<> and a friend that
       isn't given its arguments are given it.
         a. CCPPAccess::IsFriendFunction works out the friend's arguments with the class's instance's bindings.
         b. As B66's c.
+      Built: the checks carry the class's instance with its definition (CCPPAccess::InstanceOf), so F<int> is B<int>'s
+      friend and not B<char>'s.  Seven cases in Clause14c.txt, and TempNamesOperatorFriend is as it was first written.
   129. Planned (decided 2026-12-25, to be built with B128, which changes the same function): wrong code accepted.  A
       friend function is known by its name and template arguments, not its parameters: with friend void Reset(CTank*);,
       Reset(CShip*) is a friend too ([class.friend] 5).
@@ -2377,6 +2379,36 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c.  AccessFriendByNameOnlyRefused passes, and access.md no longer lists it as a difference.
         c. Code built only for the 65s may rely on the loose rule, as g++ and MSVC refuse it already: the solutions'
            run below is made again with it built.
+  130. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
+      accepted.  A pointer to a function takes a function of another type where the name isn't overloaded:
+      int g(S, int); int (*p)(S, long) = &g;, and p = g; ([conv.func] 1, [over.over] 7).  As an argument it is refused.
+        a. The one function found is of the target's type, or it is an error, as for an overloaded name.
+        b. As B66's c, and the solutions' run below, as B129's c.
+  131. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
+      accepted.  A function's address that two using-directives find, one of the same type in each namespace, is the
+      first's: int g(int); in M and in N, using namespace M; using namespace N; int (*p)(int) = g; ([over.over] 4).
+        a. Two functions of the type wanted are ambiguous unless they are one function's declarations.
+        b. As B66's c.
+  132. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): valid code
+      refused.  A pointer to a function in constants: a call through a constexpr one, constexpr int (*p)(S, int) = &g;
+      int a[p(s, 4)];, "An array size must be a positive constant" ([expr.const] 2), and a function as the argument of a
+      parameter whose type is another's, template<class T, T P> struct C; C<int (*)(S, int), &g>, "The template
+      argument must be a constant" ([temp.arg.nontype] 1).
+        a. The interpreter calls the function a constant pointer is of, and the argument is bound by the type T is.
+        b. As B66's c.
+  133. Planned (added 2026-12-25, the user's standing rule; found building B128, and older than it): valid code
+      refused.  A specialisation's static data member is taken for the class template's of the same name: with
+      template<class T> class B { static const int k = 1; }; and a partial specialisation B<T*> whose k is public,
+      B<int*>::k is refused, "The member is private", and where the template's k is a function, "The function has not
+      been declared" ([temp.class.spec.mfunc] 1).  Member functions, fields, types and enumerators are right.
+        a. The name is the instance's own class's before its access, and what kind of thing it is, are asked.
+        b. As B66's c.
+  134. Planned (added 2026-12-25, the user's standing rule; found building B126 and B127, and older than both): valid
+      code refused.  The address of an assignment operator only the compiler declares, &X::operator=, "The class has no
+      member of that name" ([class.copy] 18), and a constructor defined by a member typedef of its class,
+      struct X { X(int); typedef X T; }; X::T::X(int i) { } ([class.qual] 2).
+        a. The implicit operator is declared for its address, and the qualifier's typedef is followed for a constructor.
+        b. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

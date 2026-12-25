@@ -52,7 +52,8 @@ struct SCPPSubstitution;
 //of that class which the use may itself reach.  [class.access.base] 5
 //
 //The instances of a class template are one class here (they have one definition), so an instance may name the
-//private members of another: more than the language allows.  A base's protected member that isn't static is
+//private members of another: more than the language allows.  But a friend that is a function template's
+//specialisation, friend int F<T>(T);, is the one for the instance's own arguments, where the instance is known.  A base's protected member that isn't static is
 //refused when it is taken from an object of the base ([class.protected] 1, CheckProtectedObject).
 //
 //That a member may not be named is an error where it is, whatever is being tried around it (it doesn't change
@@ -93,17 +94,18 @@ protected:
 	int					AccessAs(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared);
 	bool				IsNamedAccessible(CCPPClass* pcNaming, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode);
 	bool				IsAccessible(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode);
-	bool				IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool				IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
+	bool				IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode);
+	bool				IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode);
 	bool				IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode);
-	bool				IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
+	bool				IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode);
 	bool				IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool				IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode);
+	bool				IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcInstance, CCPPSyntax* pcNode);
 	bool				IsFriendDeclaration(CCPPSyntaxDeclarator* pcFriend, CCPPSyntax* pcNode);
 	CCPPClass*			FunctionClass(CCPPSyntax* pcNode);
 	SCPPSubstitution*	Substitution(CCPPSyntax* pcNode);
 	bool				Refused(CCPPSyntax* pcNode, const char* szMessage);
 	bool				HasBase(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcBase);
+	CCPPClass*			InstanceOf(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDefinition);
 };
 
 

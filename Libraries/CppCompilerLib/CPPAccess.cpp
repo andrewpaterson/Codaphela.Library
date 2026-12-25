@@ -84,7 +84,7 @@ bool CCPPAccess::ClassReaches(CCPPFunction* pcFunction, CCPPClass* pcFrom, bool 
 		return true;
 	}
 	mbClassAlone = true;
-	bReaches = IsInClass(pcDeclaring, pcFrom->mpcSpecifier);
+	bReaches = IsInClass(pcDeclaring, pcFunction->mpcClass, pcFrom->mpcSpecifier);
 	mbClassAlone = false;
 	return bReaches;
 }
@@ -178,7 +178,7 @@ bool CCPPAccess::IsNamedAccessible(CCPPClass* pcNaming, CCPPSyntaxClassSpecifier
 	{
 		return IsAccessible(pcNaming, pcDeclaring, iDeclared, pcNode);
 	}
-	return IsAllowed(iDeclared, pcDeclaring, pcNode);
+	return IsAllowed(iDeclared, pcDeclaring, InstanceOf(pcNaming, pcDeclaring), pcNode);
 }
 
 
@@ -490,14 +490,14 @@ bool CCPPAccess::IsAccessible(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDe
 	{
 		return false;
 	}
-	if ((iAccess != CPPA_INACCESSIBLE) && IsAllowed(iAccess, pcClass->mpcSpecifier, pcNode))
+	if ((iAccess != CPPA_INACCESSIBLE) && IsAllowed(iAccess, pcClass->mpcSpecifier, pcClass, pcNode))
 	{
 		return true;
 	}
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
 		psBase = pcClass->macBases.Get(i);
-		bReached = (psBase->eAccess == CPPA_Public) || IsInClass(pcClass->mpcSpecifier, pcNode) || ((psBase->eAccess == CPPA_Protected) && IsInDerivedFrom(pcClass->mpcSpecifier, pcNode));
+		bReached = (psBase->eAccess == CPPA_Public) || IsInClass(pcClass->mpcSpecifier, pcClass, pcNode) || ((psBase->eAccess == CPPA_Protected) && IsInDerivedFrom(pcClass->mpcSpecifier, pcNode));
 		if (bReached && IsAccessible(psBase->pcClass, pcDeclaring, iDeclared, pcNode))
 		{
 			return true;
@@ -509,20 +509,20 @@ bool CCPPAccess::IsAccessible(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a member that is iAccess as a member of pcClass may be named at
-// pcNode.
+// Whether a member that is iAccess as a member of pcClass (pcInstance's
+// definition, where the instance is known) may be named at pcNode.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode)
+bool CCPPAccess::IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode)
 {
 	switch (iAccess)
 	{
 	case CPPA_Public:
 		return true;
 	case CPPA_Protected:
-		return IsInClass(pcClass, pcNode) || IsInDerivedFrom(pcClass, pcNode);
+		return IsInClass(pcClass, pcInstance, pcNode) || IsInDerivedFrom(pcClass, pcNode);
 	case CPPA_Private:
-		return IsInClass(pcClass, pcNode);
+		return IsInClass(pcClass, pcInstance, pcNode);
 	default:
 		return false;
 	}
@@ -531,12 +531,13 @@ bool CCPPAccess::IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPS
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcNode is in a member or a friend of the class.
+// Whether pcNode is in a member or a friend of the class: the one pcClass
+// defines, or its instance pcInstance, NULL where it isn't known.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode)
+bool CCPPAccess::IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode)
 {
-	return !pcClass || IsInMemberOf(pcClass->mpcSymbol, pcNode) || IsInFriendOf(pcClass, pcNode);
+	return !pcClass || IsInMemberOf(pcClass->mpcSymbol, pcNode) || IsInFriendOf(pcClass, pcInstance, pcNode);
 }
 
 
@@ -634,7 +635,7 @@ bool CCPPAccess::IsNestedIn(CCPPSymbol* pcNested, CCPPSymbol* pcClass)
 // [class.friend]
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode)
+bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode)
 {
 	CCPPSyntax*						pcMember;
 	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
@@ -654,7 +655,7 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcN
 		if (pcMember && (pcMember->GetKind() == CPPS_FunctionDefinition))
 		{
 			pcDefinition = (CCPPSyntaxFunctionDefinition*)pcMember;
-			if (pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_FRIEND) && IsFriendFunction(pcDefinition->mpcDeclarator, pcNode))
+			if (pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_FRIEND) && IsFriendFunction(pcDefinition->mpcDeclarator, pcInstance, pcNode))
 			{
 				return true;
 			}
@@ -670,7 +671,7 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcN
 		}
 		for (j = 0; j < pcDeclaration->macpDeclarators.NumElements(); j++)
 		{
-			if ((pcDeclaration->macpDeclarators.GetPtr(j)->GetKind() == CPPS_InitDeclarator) && IsFriendFunction(((CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(j))->mpcDeclarator, pcNode))
+			if ((pcDeclaration->macpDeclarators.GetPtr(j)->GetKind() == CPPS_InitDeclarator) && IsFriendFunction(((CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(j))->mpcDeclarator, pcInstance, pcNode))
 			{
 				return true;
 			}
@@ -732,11 +733,12 @@ bool CCPPAccess::IsFriendDeclaration(CCPPSyntaxDeclarator* pcFriend, CCPPSyntax*
 //
 // Whether the function being written has the name a friend declaration's
 // declarator declares.  friend int Only<int>(int) is one specialisation of
-// the template: the function must be the instance for those arguments.
-// [temp.friend] 1
+// the template: the function must be the instance for those arguments, which
+// in a class template, friend int F<T>(T), are those of the class's instance
+// pcInstance: where that isn't known, no function is.  [temp.friend] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode)
+bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcInstance, CCPPSyntax* pcNode)
 {
 	CCPPFunction*				pcFunction;
 	CCPPTemplate*				pcTemplate;
@@ -780,9 +782,11 @@ bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax
 		return true;
 	}
 	szArguments.Init();
+	mpcUnit->GetContext()->EnterBindings(pcInstance ? pcInstance->mpcBindings : NULL);
 	mpcDiagnostics->BeginQuiet();
 	bSame = mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcDeclarator, NULL) && szArguments.Equals(pszFunction);
 	mpcDiagnostics->EndQuiet();
+	mpcUnit->GetContext()->LeaveBindings();
 	szArguments.Kill();
 	return bSame;
 }
@@ -799,7 +803,7 @@ bool CCPPAccess::CheckUsing(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing)
 {
 	CCPPSyntaxClassSpecifier*	pcDeclaring;
 
-	if (!pcSymbol || (DeclaredAccess(pcSymbol->mpcDeclaration, &pcDeclaring) != CPPA_Private) || IsInClass(pcDeclaring, pcUsing))
+	if (!pcSymbol || (DeclaredAccess(pcSymbol->mpcDeclaration, &pcDeclaring) != CPPA_Private) || IsInClass(pcDeclaring, NULL, pcUsing))
 	{
 		return true;
 	}
@@ -863,7 +867,7 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 	{
 		pcDeclaration = ((CCPPSyntaxInitDeclarator*)pcDeclaration)->mpcDeclarator;
 	}
-	if (!pcDeclaration || (pcDeclaration->GetKind() != CPPS_Declarator) || IsInClass(pcDeclaring, pcNode) || (pcNaming->mpcSpecifier && IsInClass(pcNaming->mpcSpecifier, pcNode)))
+	if (!pcDeclaration || (pcDeclaration->GetKind() != CPPS_Declarator) || IsInClass(pcDeclaring, InstanceOf(pcNaming, pcDeclaring), pcNode) || (pcNaming->mpcSpecifier && IsInClass(pcNaming->mpcSpecifier, pcNaming, pcNode)))
 	{
 		return true;
 	}
@@ -905,7 +909,7 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 	for (i = 0; i < papcClasses->NumElements(); i++)
 	{
 		pcDerived = papcClasses->GetPtr(i);
-		if ((pcDerived != pcIn) && pcDerived->mpcSpecifier && HasBase(pcDerived, pcDeclaring) && IsInFriendOf(pcDerived->mpcSpecifier, pcNode))
+		if ((pcDerived != pcIn) && pcDerived->mpcSpecifier && HasBase(pcDerived, pcDeclaring) && IsInFriendOf(pcDerived->mpcSpecifier, pcDerived, pcNode))
 		{
 			if ((pcNaming == pcDerived) || HasBase(pcNaming, pcDerived->mpcSpecifier))
 			{
@@ -943,7 +947,7 @@ bool CCPPAccess::IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* 
 	for (i = 0; i < papcClasses->NumElements(); i++)
 	{
 		pcDerived = papcClasses->GetPtr(i);
-		if (pcDerived->mpcSpecifier && HasBase(pcDerived, pcClass) && IsInClass(pcDerived->mpcSpecifier, pcNode))
+		if (pcDerived->mpcSpecifier && HasBase(pcDerived, pcClass) && IsInClass(pcDerived->mpcSpecifier, pcDerived, pcNode))
 		{
 			return true;
 		}
@@ -969,6 +973,33 @@ bool CCPPAccess::HasBase(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcBase)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcClass, or the base of it however far up, that pcDefinition defines: which
+// instance of a class template it is.  NULL if it is neither.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPAccess::InstanceOf(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDefinition)
+{
+	CCPPClass*	pcInstance;
+	size		i;
+
+	if (!pcClass || (pcClass->mpcSpecifier == pcDefinition))
+	{
+		return pcClass;
+	}
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		pcInstance = InstanceOf(pcClass->macBases.Get(i)->pcClass, pcDefinition);
+		if (pcInstance)
+		{
+			return pcInstance;
+		}
+	}
+	return NULL;
 }
 
 

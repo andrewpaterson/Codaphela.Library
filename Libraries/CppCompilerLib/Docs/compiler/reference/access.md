@@ -299,7 +299,8 @@ function of that name, of any parameters, in any namespace, member or not, is a 
 `friend int Peek(const C&);`, `Peek(const C&, int)` and `N::Peek(const C&)` read `C`'s private
 members, and with `friend int M::Get(const C&);` so does another class's `O::Get`.  C++14 makes
 only the function declared a friend ([class.friend] p5).  A function template's instance named
-with its arguments is the exception: only that instance is a friend.
+with its arguments is the exception: only that instance is a friend, and in a class template,
+`friend int F<T>(T);`, only the one for the class's own instance ([Templates](templates.md#friends)).
 
 A friend class is known by the class its name means.  `friend C;` and `friend class C;` work;
 `friend Ct;` with `Ct` a `typedef` of a class, and `friend T;` in a class template, are taken but
