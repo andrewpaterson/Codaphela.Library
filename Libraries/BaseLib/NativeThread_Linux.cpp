@@ -137,6 +137,11 @@ void ThreadSleep(int iMilliseconds)
 {
 	struct timespec	sRemaining;
 
+	if (iMilliseconds <= 0)
+	{
+		ThreadYield();
+		return;
+	}
 	sRemaining.tv_sec = iMilliseconds / 1000;
 	sRemaining.tv_nsec = (long)(iMilliseconds % 1000) * 1000000L;
 	while ((nanosleep(&sRemaining, &sRemaining) == -1) && (errno == EINTR))

@@ -132,7 +132,13 @@ void ThreadYield(void)
 //////////////////////////////////////////////////////////////////////////
 void ThreadSleep(int iMilliseconds)
 {
-	Sleep(iMilliseconds);
+	if (iMilliseconds <= 0)
+	{
+		//Sleep would take a time below zero as one of weeks, and -1 as for ever.
+		ThreadYield();
+		return;
+	}
+	Sleep((DWORD)iMilliseconds);
 }
 
 
