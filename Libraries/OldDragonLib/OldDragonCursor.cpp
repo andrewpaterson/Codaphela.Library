@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/PointerFunctions.h"
 #include <string.h>
 #include "OldDragonCursor.h"
 
@@ -286,25 +287,29 @@ void COldDragonCursor::ReadTaggedChars(char* szDest, size uiDestSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Tag, element size, number of elements, chunk size, elements.
+// Whether the next word is uiTag; the read has failed if it isn't.
 //
 //////////////////////////////////////////////////////////////////////////
-const uint8* COldDragonCursor::ReadTaggedArray(size* puiElementSize, size* puiNumElements)
+bool COldDragonCursor::ReadTag(uint32 uiTag)
 {
-	uint32	uiElementSize;
-	uint32	uiNumElements;
-	uint64	ulliByteSize;
-
-	*puiElementSize = 0;
-	*puiNumElements = 0;
-	if (ReadUint32() != OLD_DRAGON_TAG_ARRAY)
+	if (ReadUint32() != uiTag)
 	{
 		mbFailed = true;
-		return NULL;
+		return false;
 	}
-	uiElementSize = ReadUint32();
-	uiNumElements = ReadUint32();
-	ReadUint32();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An array's elements, and how many there are and their size (if wanted).  NULL, with
+// neither given, if the file ends before they do.
+//
+//////////////////////////////////////////////////////////////////////////
+const uint8* COldDragonCursor::ReadElements(size uiElementSize, uint32 uiNumElements, size* puiElementSize, size* puiNumElements)
+{
+	uint64	ulliByteSize;
 
 	ulliByteSize = (uint64)uiElementSize * (uint64)uiNumElements;
 	if (ulliByteSize > (uint64)Remaining())
@@ -312,9 +317,33 @@ const uint8* COldDragonCursor::ReadTaggedArray(size* puiElementSize, size* puiNu
 		mbFailed = true;
 		return NULL;
 	}
-	*puiElementSize = uiElementSize;
+	SafeAssign(puiElementSize, uiElementSize);
 	*puiNumElements = uiNumElements;
 	return ReadBytes((size)ulliByteSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Tag, element size, number of elements, chunk size, elements.
+//
+//////////////////////////////////////////////////////////////////////////
+const uint8* COldDragonCursor::ReadTaggedArray(size* puiElementSize, size* puiNumElements)
+{
+	uint32	uiElementSize;
+	uint32	uiNumElements;
+
+	*puiElementSize = 0;
+	*puiNumElements = 0;
+	if (!ReadTag(OLD_DRAGON_TAG_ARRAY))
+	{
+		return NULL;
+	}
+	uiElementSize = ReadUint32();
+	uiNumElements = ReadUint32();
+	ReadUint32();
+
+	return ReadElements(uiElementSize, uiNumElements, puiElementSize, puiNumElements);
 }
 
 
@@ -329,13 +358,11 @@ const uint8* COldDragonCursor::ReadTaggedArrayAugust(size* puiElementSize, size*
 {
 	uint32	uiElementSize;
 	uint32	uiNumElements;
-	uint64	ulliByteSize;
 
 	*puiElementSize = 0;
 	*puiNumElements = 0;
-	if (ReadUint32() != OLD_DRAGON_TAG_ARRAY)
+	if (!ReadTag(OLD_DRAGON_TAG_ARRAY))
 	{
-		mbFailed = true;
 		return NULL;
 	}
 	uiElementSize = ReadUint32();
@@ -349,15 +376,7 @@ const uint8* COldDragonCursor::ReadTaggedArrayAugust(size* puiElementSize, size*
 	ReadUint32();
 	ReadUint32();
 
-	ulliByteSize = (uint64)uiElementSize * (uint64)uiNumElements;
-	if (ulliByteSize > (uint64)Remaining())
-	{
-		mbFailed = true;
-		return NULL;
-	}
-	*puiElementSize = uiElementSize;
-	*puiNumElements = uiNumElements;
-	return ReadBytes((size)ulliByteSize);
+	return ReadElements(uiElementSize, uiNumElements, puiElementSize, puiNumElements);
 }
 
 
@@ -370,25 +389,16 @@ const uint8* COldDragonCursor::ReadTaggedArrayAugust(size* puiElementSize, size*
 const uint8* COldDragonCursor::ReadTaggedSimple(size uiElementSize, size* puiNumElements)
 {
 	uint32	uiNumElements;
-	uint64	ulliByteSize;
 
 	*puiNumElements = 0;
-	if (ReadUint32() != OLD_DRAGON_TAG_SIMPLE)
+	if (!ReadTag(OLD_DRAGON_TAG_SIMPLE))
 	{
-		mbFailed = true;
 		return NULL;
 	}
 	uiNumElements = ReadUint32();
 	ReadUint32();
 
-	ulliByteSize = (uint64)uiElementSize * (uint64)uiNumElements;
-	if (ulliByteSize > (uint64)Remaining())
-	{
-		mbFailed = true;
-		return NULL;
-	}
-	*puiNumElements = uiNumElements;
-	return ReadBytes((size)ulliByteSize);
+	return ReadElements(uiElementSize, uiNumElements, NULL, puiNumElements);
 }
 
 
@@ -400,25 +410,16 @@ const uint8* COldDragonCursor::ReadTaggedSimple(size uiElementSize, size* puiNum
 const uint8* COldDragonCursor::ReadTaggedSimple2009(size uiElementSize, size* puiNumElements)
 {
 	uint32	uiNumElements;
-	uint64	ulliByteSize;
 
 	*puiNumElements = 0;
-	if (ReadUint32() != OLD_DRAGON_TAG_SIMPLE)
+	if (!ReadTag(OLD_DRAGON_TAG_SIMPLE))
 	{
-		mbFailed = true;
 		return NULL;
 	}
 	ReadUint32();
 	uiNumElements = ReadUint32();
 
-	ulliByteSize = (uint64)uiElementSize * (uint64)uiNumElements;
-	if (ulliByteSize > (uint64)Remaining())
-	{
-		mbFailed = true;
-		return NULL;
-	}
-	*puiNumElements = uiNumElements;
-	return ReadBytes((size)ulliByteSize);
+	return ReadElements(uiElementSize, uiNumElements, NULL, puiNumElements);
 }
 
 

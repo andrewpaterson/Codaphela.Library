@@ -64,6 +64,8 @@ public:
 	void			ReadTaggedStruct(void* pvDest, size uiSize);
 	void			ReadTaggedName(char* szDest, size uiDestSize);
 	void			ReadTaggedChars(char* szDest, size uiDestSize);
+	bool			ReadTag(uint32 uiTag);
+	const uint8*	ReadElements(size uiElementSize, uint32 uiNumElements, size* puiElementSize, size* puiNumElements);
 	const uint8*	ReadTaggedArray(size* puiElementSize, size* puiNumElements);
 	const uint8*	ReadTaggedArrayAugust(size* puiElementSize, size* puiNumElements);
 	const uint8*	ReadTaggedSimple(size uiElementSize, size* puiNumElements);
