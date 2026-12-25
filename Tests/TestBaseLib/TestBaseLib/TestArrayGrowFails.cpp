@@ -734,6 +734,7 @@ void TestArrayGrowFailsStrings(void)
 	CUTF8					cReader;
 	CUnicodeWriter			cWriter;
 	CHashMapString<int32>	cMap;
+	CArrayChars				aszTexts;
 	bool					bAdded;
 	lsize					uiMaxDebugAllocatorSize;
 #if defined(BASELIB_SIZE16) && !defined(__W65C816__)
@@ -772,6 +773,24 @@ void TestArrayGrowFailsStrings(void)
 	cWriter.Kill();
 	cAlloc.mbFail = false;
 	auiDest.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+
+	//A list has a text whole or not at all.
+	aszTexts.Init(&cAlloc);
+	AssertNotNull(aszTexts.Add("One"));
+	cAlloc.mbFail = true;
+	AssertNull(aszTexts.Add("Two"));
+	AssertNull(aszTexts.Add(aszTexts.Get(0)));
+	AssertNull(aszTexts.Add("Three", 1, 3));
+	AssertSize(1, aszTexts.NumElements());
+	AssertString("One", aszTexts.GetText(0));
+	cAlloc.mbFail = false;
+	AssertNotNull(aszTexts.Add(""));
+	AssertNotNull(aszTexts.Add("Three", 1, 3));
+	AssertSize(3, aszTexts.NumElements());
+	AssertString("", aszTexts.GetText(1));
+	AssertString("hr", aszTexts.GetText(2));
+	aszTexts.Kill();
 	AssertInt(0, (int)cAlloc.miAllocations);
 
 	//The map's texts go in chunks no memory is large enough for.

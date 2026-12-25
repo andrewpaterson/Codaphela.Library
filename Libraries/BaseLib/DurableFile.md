@@ -228,8 +228,10 @@ log returns NULL, and what this returns isn't NULL but isn't valid either.
 
 ### [`CDurableFile::AddFile`]
 
-Marks the file added and adds it to the controller's set ([`CDurableSet::Add`], which keeps each file once).
+Adds the file to the controller's set ([`CDurableSet::Add`], which keeps each file once), if it has a controller.
 OpenPrimaryFile calls it at every read, write, seek, truncate and Create, and DeleteAtCommit calls it too.
+
+- Returns: false, logged, if there is no memory to add it.
 
 ### [`CDurableFile::CheckIdentical`]
 
@@ -254,7 +256,8 @@ Has the primary and the backup deleted when the bracket ends: it closes the prim
 ([`CLogFile::Delete`]).  Until then the file reads as one that isn't there.  A write makes it again, empty.
 [`CIndexedFile::DeleteFile`] calls it.
 
-- Returns: false, logging an error, outside a bracket, or if the log couldn't begin (BeginLog).
+- Returns: false, logging an error, outside a bracket or while it is ending, or if the file couldn't be added or
+  the log couldn't begin (BeginLog).
 
 ### [`CDurableFile::TestGetOpenedSinceBegin`]
 
@@ -317,4 +320,5 @@ ended again, as what was written at its end would be written over the primary's 
 
 Adds the file to the controller (AddFile), then opens the primary for writing or for reading.
 
-- Returns: what OpenPrimaryForWrite or OpenPrimaryForRead returns.
+- Returns: what OpenPrimaryForWrite or OpenPrimaryForRead returns; false if it is to be written and the bracket is
+  ending (logged), or it couldn't be added.

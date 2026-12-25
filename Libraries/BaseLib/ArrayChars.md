@@ -95,7 +95,16 @@ text given.
 - Add(szText, szLastCharInclusive) adds the characters from szText up to and including the one szLastCharInclusive
   points at.
 
-- Returns: the new string, in the array, so until the array next changes; NULL if the array couldn't grow.
+- Returns: the new string, in the array, so until the array next changes; NULL, with the list as it was, if there is no
+  memory for the string or its text (KeepAdded).
+
+### [`CArrayChars::KeepAdded`]
+
+Returns the string Add has just put at the end.  If it is empty because there was no memory for its text, it takes the
+string out of the list again, so that a list never has an empty string for a text it was given.
+
+- `bEmpty`: whether the text given was empty.
+- Returns: the string, or NULL if it was taken out.
 
 ### [`CArrayChars::AddLength`]
 

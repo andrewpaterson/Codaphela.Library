@@ -133,7 +133,8 @@ Adds each file of the set that was changed ([`CDurableFile::HasChanges`]) to map
 ([`CDurableFile::PrepareToWrite`]) and marks the bracket as ending.
 
 - `bKeepReading`: whether the files are to be read until FinishEnd.
-- Returns: false, logged, if the bracket isn't open or is ending already, or if a file couldn't be made ready.
+- Returns: false, logged, if the bracket isn't open or is ending already, or if a file couldn't be made ready; false if
+  there is no memory to list one.
 
 ### [`CDurableSet::WriteFiles`]
 
@@ -182,7 +183,8 @@ Checks that nothing needs recovering: with no marks, that each file in the set m
 
 Adds a file to the set, where the sorted order puts it, unless it is there already.
 
-- Returns: false if it was there already.
+- Returns: whether the set has the file; false, logged, if there is no memory to add it.  Its changes would be left out
+  of the commit then, so the file isn't used ([`CDurableFile::OpenPrimaryFile`]).
 
 ### [`CDurableSet::Num`]
 
@@ -197,7 +199,15 @@ Returns the file at iIndex in the set, sorted by address.  It doesn't check iInd
 Writes the start mark: for each durable file that was changed ([`CDurableFile::IsDurable`]), its primary's path on one
 line and its backup's on the next, then "#End".  A file without a backup isn't listed.
 
-- Returns: false, logged, if the mark couldn't be written.
+- Returns: false, logged, if the mark couldn't be written, or there is no memory for the whole list, when no mark is
+  made: a file it left out wouldn't be put right after a crash.
+
+### [`CDurableSet::AddMarkLine`]
+
+Appends szLine and a line end to the start mark's list.  MarkStart adds up what it returns, to know that the whole list
+is there.
+
+- Returns: how many characters the two are, whether or not there was memory to append them.
 
 ### [`CDurableSet::MarkRewrite`]
 
@@ -228,8 +238,8 @@ while it was being written, before any primary was: its lines are left in paszFi
 mark (one written before the list was added to it, or by hand) is complete and lists no files.
 
 - `pbComplete`: set to whether the mark ends with "#End".
-- Returns: false, logged, if the mark couldn't be read, or if a complete mark has a primary without a backup (an odd
-  number of lines).
+- Returns: false, logged, if the mark couldn't be read, if there is no memory for all of its lines, or if a complete
+  mark has a primary without a backup (an odd number of lines).
 
 ### [`CDurableSet::CopyRecoveryFiles`]
 
@@ -237,7 +247,8 @@ Copies each file the start mark lists, and each durable file in the set the mark
 bBackupToPrimary, primary over backup if not.  If the mark is incomplete, only the set's files are copied; that is
 refused when copying primary over backup, since the rewrite mark can't exist without a complete start mark.
 
-- Returns: false, logged, at the first file that couldn't be copied, or if the mark couldn't be read.
+- Returns: false, logged, at the first file that couldn't be copied, or if the mark couldn't be read or there is no
+  memory to list the set's files.  The marks are left then, for a later Recover.
 
 ### [`CDurableSet::ContainsPair`]
 
