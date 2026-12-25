@@ -61,6 +61,7 @@ public:
 			bool	IsError(uint16 ui);
 			bool	IsError(uint32 ui);
 			bool	IsTooSmall(uint16 ui);
+			size	GetElementLength(uint32 uiCodePoint, size uiLength) const;
 
 			uint32	MakeCodePointUint32FromBuffer(uint8* puiCodePointBuffer, size uiBufferLength);
 

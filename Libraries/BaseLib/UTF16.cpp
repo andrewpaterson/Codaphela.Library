@@ -271,11 +271,7 @@ size CUTF16::GetUTF16ElementLength(void) const
 	size	uiLength;
 
 	c32 = ReadCodePoint(&uiLength);
-	if ((c32 == muiError) || (c32 == UNICODE_ZWJ))
-	{
-		return (size)c32;
-	}
-	return uiLength;
+	return GetElementLength(c32, uiLength);
 }
 
 
