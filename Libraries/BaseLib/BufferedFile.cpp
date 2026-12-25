@@ -125,6 +125,11 @@ lsize CBufferedFile::Read(void* pvDest, lsize iSize, lsize iCount)
 	lsize		iBytesCopied;
 	lsize		iBytesRead;
 
+	if (iSize == 0)
+	{
+		return 0;
+	}
+
 	if (!WriteUnwritten())
 	{
 		return 0;
@@ -473,7 +478,7 @@ bool CBufferedFile::WriteUnwritten(void)
 {
 	lsize	iResult;
 
-	if (meType == BT_Write)
+	if ((meType == BT_Write) && (miBufferPos != 0))
 	{
 		iResult = mpcFile->Write(mpvMem, miBufferPos, 1);
 		meLastOp = BLO_Write;

@@ -432,6 +432,52 @@ void TestBufferedFileWriteFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writing no bytes leaves nothing to write, which isn't a failure, and an element of no bytes is never read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBufferedFileNoBytes(void)
+{
+	CDiskFile		cDisk;
+	CBufferedFile	cFile;
+	CFileUtil		cFileUtil;
+	char			ac[4];
+	int				i;
+
+	cFileUtil.TouchDir("Output" _FS_ "BufferedFile", false);
+	cDisk.Init("Output" _FS_ "BufferedFile" _FS_ "NoBytes.txt");
+	cFile.Init(&cDisk, 8);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertLSize(0, cFile.Write(ac, 4, 0));
+	AssertTrue(cFile.Flush());
+	AssertLSize(0, cFile.Write(ac, 4, 0));
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+	AssertLSize(0, cFile.Write(ac, 4, 0));
+	AssertTrue(cFile.Truncate(0));
+	AssertLSize(3, cFile.Write("abc", 1, 3));
+	AssertLSize(0, cFile.Write(ac, 4, 0));
+	AssertTrue(cFile.Flush());
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+
+	//With something read ahead, and with nothing.
+	AssertLSize(1, cFile.Read(ac, 1, 1));
+	AssertChar('a', ac[0]);
+	for (i = 0; i < 2; i++)
+	{
+		AssertLSize(0, cFile.Read(ac, 0, 3));
+		AssertLong(1, cFile.Tell());
+		AssertTrue(cFile.Seek(1, EFSO_SET));
+	}
+	AssertLSize(2, cFile.Read(ac, 1, 2));
+	AssertMemory("bc", ac, 2);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cDisk.Kill();
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "BufferedFile"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBufferedFile(void)
@@ -446,6 +492,7 @@ void TestBufferedFile(void)
 	TestBufferedFileSeekFromCurrent();
 	TestBufferedFilePartOfAnElement();
 	TestBufferedFileWriteFails();
+	TestBufferedFileNoBytes();
 
 	TestStatistics();
 }
