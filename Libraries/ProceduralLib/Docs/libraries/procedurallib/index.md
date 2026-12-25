@@ -10,6 +10,8 @@ graph baked onto it and edited as nodes. SupportLib's side is in its [Shapes](..
 Its tests are TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debug and Release, ASan
 and Size16.
 
+Beside that, and using none of it, is what people and animals do and why: [Behaviour](behaviour.md).
+
 ## Pages
 
 | Page | Covers |
@@ -24,6 +26,7 @@ and Size16.
 | [Scatter](scatter.md) | copies of something over a surface: how many, how near, where it slopes, in clumps, or where a texture is bright |
 | [Tiles](tiles.md) | a square slice of a material whose opposite edges are the same: which textures repeat, and the blend for those that don't |
 | [Texture Generators](textures.md) | noise; the solid texture generators and operators; the graph and materials built from them; materials as files; filtering; and the bake |
+| [Behaviour](behaviour.md) | what people and animals do and why, apart from the meshes and textures: needs |
 
 ## Its parts
 
@@ -41,6 +44,7 @@ and Size16.
 | Surface | [`SolidSlope.h`], [`SolidCavity.h`] | solid textures from the surface: which way the normal faces, and the shape's hollows and edges |
 | Operators | [`SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, channel, combine |
 | Materials | [`SolidMaterials.h`], [`SolidMaterialFile.h`] | graphs built by functions; a graph in a file |
+| Behaviour | the Behaviour* headers | decisions; nothing there includes anything of the rest |
 
 What other libraries will want is kept below ProceduralLib: noise and the eigen solver in BaseLib, as plain arithmetic
 with no objects; shapes, solid textures, their sampling and the bake in SupportLib.
