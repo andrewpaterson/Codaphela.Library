@@ -123,7 +123,7 @@ void CMemoryFreeListParams::InitFreeListParams(void)
 	SMemoryFreeListParams		sParam;
 
 	mcParams.Init();
-	mcParams.Add(sParam.Init(24, 16, 32 * 32, miHeaderSize));
+	mcParams.Add(sParam.Init(24, 0, 32 * 32, miHeaderSize));
 	mcParams.Add(sParam.Init(32, 24, 28 * 32, miHeaderSize));
 	mcParams.Add(sParam.Init(40, 32, 24 * 32, miHeaderSize));
 	mcParams.Add(sParam.Init(48, 40, 22 * 32, miHeaderSize));
