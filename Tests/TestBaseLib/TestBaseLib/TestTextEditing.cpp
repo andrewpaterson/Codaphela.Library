@@ -1780,6 +1780,49 @@ void TestTextEditingMoveLinesToEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An anchor left at the caret, by a selection made and taken back, doesn't become a selection when an edit moves the\ncaret.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingAnchorAtCaret(void)
+{
+	STestTextEditing	s;
+	CChars				sz;
+
+	s.Init("a = b");
+	s.cEditing.SetComments("//", "/*", "*/");
+	s.cEditing.SetCaretPosition(4);
+	s.cEditing.SelectRight();
+	s.cEditing.SelectLeft();
+	s.cEditing.ToggleBlockComment();
+	AssertString("a = /**/b", s.Text());
+	AssertFalse(s.cEditing.IsSelected());
+	s.cEditing.Printable('x', true);
+	AssertString("a = /*x*/b", s.Text());
+
+	sz.Init();
+	s.cEditing.ReplaceText("one\nthree");
+	s.cEditing.SetCaretPosition(2);
+	s.cEditing.SelectRight();
+	s.cEditing.SelectLeft();
+	s.cEditing.CutLine(&sz);
+	AssertString("one\n", sz.Text());
+	AssertFalse(s.cEditing.IsSelected());
+	AssertSize(2, s.Caret());
+	sz.Kill();
+
+	s.cEditing.ReplaceText("one");
+	s.cEditing.SetCaretPosition(0);
+	s.cEditing.SelectRight();
+	s.cEditing.SelectLeft();
+	s.cEditing.CommentLines(true);
+	AssertString("//one", s.Text());
+	AssertFalse(s.cEditing.IsSelected());
+	s.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1812,6 +1855,7 @@ void TestTextEditing(void)
 	TestTextEditingHistoryNotStarted();
 	TestTextEditingUncommentShortLine();
 	TestTextEditingMoveLinesToEnd();
+	TestTextEditingAnchorAtCaret();
 
 	TestStatistics();
 }

@@ -1192,7 +1192,8 @@ It sets the anchor if the anchor was the start, else the caret; a caret with no 
 ### [`CTextEditing::BeginEdit`]
 
 Begins an edit: clears mbEdited and has the document note the caret and the anchor as they are now, for an undo of
-the edit to put back ([`CTextDocument::BeginEdit`]).
+the edit to put back ([`CTextDocument::BeginEdit`]).  It then clears an anchor that is at the caret, which selects
+nothing, so that an edit that moves only the caret doesn't make it a selection.
 
 ### [`CTextEditing::BeginEditIfEditable`]
 

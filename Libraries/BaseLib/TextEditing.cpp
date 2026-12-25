@@ -2625,6 +2625,12 @@ void CTextEditing::BeginEdit(void)
 {
 	mbEdited = false;
 	mpcDocument->BeginEdit(muiCaret, muiAnchor);
+
+	//An anchor at the caret selects nothing: left there, an edit that moves one of them would select what is between.
+	if (muiAnchor == muiCaret)
+	{
+		muiAnchor = MAX_SIZE;
+	}
 }
 
 
