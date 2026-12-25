@@ -139,11 +139,11 @@ aren't reversed.
 - `pcWriterCallback`: the data callback.
 - `cMalloc`: the mallocator for the nodes.
 - `eKeyReverse`: [`IKR_Yes`] to walk keys last byte first.
-- `iMaxDataSize`: the most data a key may have.
-- `iMaxKeySize`: the longest key.
+- `iMaxDataSize`: the most data a key may have, [`MAX_DATA_SIZE`] at most.
+- `iMaxKeySize`: the longest key, [`MAX_KEY_SIZE`] at most.
 - `cDataOrderer`: the orderer told of each use of a key, for eviction by age or use.
-- Returns: false, logging an error, if the controller hasn't begun; false if the list or the root can't be read.
-  The tree is then partly initialised and nothing has been killed.
+- Returns: false, logging an error, if the controller hasn't begun or a size is over its limit; false if the list or
+  the root can't be read.  Every member is set all the same, so Kill the tree.
 
 ### [`CIndexTreeFile::Kill`]
 

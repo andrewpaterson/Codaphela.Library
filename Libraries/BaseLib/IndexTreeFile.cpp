@@ -92,14 +92,10 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 	CFilePathBuilder		cWrite;
 	CFilePathBuilder		cRewrite;
 
-	if (!pcDurableFileControl->IsBegun())
-	{
-		return gcLogger.Error2(__METHOD__, " DurableFileController.Begin must be called before Init.", NULL);
-	}
-
+	//Every member is set before anything can fail, so that Kill has them.
 	cMalloc.ConfigureLife(&mcPassThruMallocLife, &mpcPassThruMallocLife);
 	mcMalloc.Init(cMalloc.GetLife());
-	CIndexTree::Init(LifeLocal<CMallocator>(&mcMalloc), eKeyReverse, sizeof(CIndexTreeNodeFile), sizeof(CIndexTreeNodeFile) + sizeof(CIndexTreeDataNode), sizeof(CIndexTreeChildNode), iMaxDataSize, iMaxKeySize, cDataOrderer);
+	bResult = CIndexTree::Init(LifeLocal<CMallocator>(&mcMalloc), eKeyReverse, sizeof(CIndexTreeNodeFile), sizeof(CIndexTreeNodeFile) + sizeof(CIndexTreeDataNode), sizeof(CIndexTreeChildNode), iMaxDataSize, iMaxKeySize, cDataOrderer);
 
 	mpcDiagnosticCallback = NULL;
 	mpcDataCallback = pcWriterCallback;
@@ -108,6 +104,17 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 	mcRootIndex.Init(mpcDurableFileControl, cWrite.Build(NullToEmpty(szSubDirectory), "Root.IDX", NULL), cRewrite.Build(NullToEmpty(szSubDirectory), "_Root.IDX", NULL));
 	cWrite.Kill(); cRewrite.Kill();
 	mcIndexFiles.Init(mpcDurableFileControl, szSubDirectory, "IDAT", "Index.IDX", "_Index.IDX");
+	if (!bResult)
+	{
+		//A size over the limits, which has been logged.
+		return false;
+	}
+
+	if (!pcDurableFileControl->IsBegun())
+	{
+		return gcLogger.Error2(__METHOD__, " DurableFileController.Begin must be called before Init.", NULL);
+	}
+
 	bResult = mcIndexFiles.ReadIndexedFileDescriptors();
 	if (!bResult)
 	{

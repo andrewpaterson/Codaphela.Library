@@ -2516,6 +2516,42 @@ void TestIndexedDataEvictRemoved(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A store whose controller hasn't begun isn't initialised, and can be killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataInitNotBegun(void)
+{
+	CIndexedData*						pcIndexedData;
+	void*								pv;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	SLogConfig							sLogConfig;
+	CFileUtil							cFileUtil;
+	char								szDirectory[] = "Output" _FS_ "DatabaseNotBegun";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+
+	pv = malloc(sizeof(CIndexedData));
+	memset(pv, 0xCD, sizeof(CIndexedData));
+	pcIndexedData = new(pv) CIndexedData;
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcIndexedData->Init(&cController, cIndexConfig));
+	gcLogger.SetConfig(&sLogConfig);
+	pcIndexedData->Kill();
+	free(pv);
+
+	cController.Kill();
+	cEvictionStrategy.Kill();
+	AssertFalse(cFileUtil.Exists(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedData(void)
@@ -2549,6 +2585,7 @@ void TestIndexedData(void)
 	TestIndexedDataFlushKeepsCache();
 	TestIndexedDataNoBytes();
 	TestIndexedDataEvictRemoved();
+	TestIndexedDataInitNotBegun();
 
 	TestStatistics();
 	DataMemoryKill();
