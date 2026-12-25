@@ -200,8 +200,8 @@ it, and from the file's first cluster otherwise.  The position can't be put past
   it is; with [`FAT_SEEK_END`] how far before the file's end.
 - `eMode`: which of the three.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_HANDLE`] if the file isn't open; [`FAT_FILE_HANDLE_IN_USE`];
-  [`FAT_SEEK_FAILED`] for a position past the end or a mode that isn't one of the three, with the position
-  unchanged; [`FAT_CORRUPTED_FILE`] if the chain ended before the cluster or couldn't be read.
+  [`FAT_SEEK_FAILED`] for a position past the end or a mode that isn't one of the three; [`FAT_CORRUPTED_FILE`] if
+  the chain ended before the cluster or couldn't be read.  The position is unchanged after each of these.
 
 ### [`CFatFile::Flush`]
 

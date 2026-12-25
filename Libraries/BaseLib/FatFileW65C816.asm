@@ -951,9 +951,10 @@ SeekToFromPosition:
 		ldx F_PREVIOUS
 		jsr Copy32
 SeekToWalk:
-		ldy SFatFile_uiFilePositionCluster
-		ldx F_FIRST
-		jsr SetMember32
+		; F_CLUSTER the new position's cluster: the file keeps its position if the walk fails.
+		lda F_FIRST
+		ldx F_CLUSTER
+		jsr Copy32
 		lda [D + F_COUNT]
 		sec
 		sbc [D + F_PREVIOUS]
@@ -963,9 +964,9 @@ SeekToWalk:
 		sta [D + F_COUNT + 2]
 		ora [D + F_COUNT]
 		beq SeekToEnd
-		; SeekByClusterCount(uiFilePositionCluster, uiClusterCount, &msFile.uiFilePositionCluster)
-		lda SFatFile_uiFilePositionCluster
-		jsr ThisAddress
+		; SeekByClusterCount(F_FIRST, uiClusterCount, &F_CLUSTER)
+		lda F_CLUSTER
+		jsr FrameAddress
 		pei [D + F_ADDRESS + 2]
 		pei [D + F_ADDRESS]
 		pei [D + F_COUNT + 2]
@@ -982,12 +983,12 @@ SeekToWalk:
 		lda FAT_CORRUPTED_FILE
 		rts
 SeekToEnd:
+		ldy SFatFile_uiFilePositionCluster
+		ldx F_CLUSTER
+		jsr SetMember32
 		; At the end of a file that fills its last cluster: the cluster after the last, if the chain has one.
 		lda [D + F_INDEX]
 		beq SeekToDone
-		ldy SFatFile_uiFilePositionCluster
-		ldx F_CLUSTER
-		jsr GetMember32
 		lda [D + F_CLUSTER]
 		ora [D + F_CLUSTER + 2]
 		beq SeekToDone
