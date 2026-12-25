@@ -48,17 +48,17 @@ int GetPow2DigitsToPow10Digits(int iPow2)
 //////////////////////////////////////////////////////////////////////////
 static void EndNumberString(CChars* psz, bool bAppendType, const char* szType, int iMaxDecimals)
 {
-	int		iIndex;
+	size	uiIndex;
 	int		iMissing;
 
 	if (!psz->Contains("e"))
 	{
 		if (iMaxDecimals > 0)
 		{
-			iIndex = (int)psz->Find('.');
-			if (iIndex >= 0)
+			uiIndex = psz->Find('.');
+			if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
 			{
-				iMissing = iMaxDecimals - ((int)psz->Length() - iIndex - 1);
+				iMissing = iMaxDecimals - (int)(psz->Length() - uiIndex - 1);
 				if (iMissing > 0)
 				{
 					psz->Append('0', (size)iMissing);
