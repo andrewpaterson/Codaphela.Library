@@ -611,6 +611,7 @@ void TestWriteTransactionIterationUnread(const char* szSubDirectory, const char*
 	OIndex					oi;
 	int						iRecords;
 	int						iStored;
+	char					szUno[] = "Uno";
 
 	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
 	pcTransaction = pcDatabase->BeginWriteTransaction();
@@ -692,9 +693,22 @@ void TestWriteTransactionIterationUnread(const char* szSubDirectory, const char*
 	}
 	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(pcRead->HasIterationFailed());
-	SafeKill(pcRead);
 	pcTransaction->Abort();
 	SafeKill(pcTransaction);
+
+	if (bNames)
+	{
+		//The open read transaction can't be given the name as it was, so the record isn't changed.
+		pcTransaction = pcDatabase->BeginWriteTransaction();
+		sLogConfig = gcLogger.SetSilent();
+		AssertTrue(pcTransaction->Set(1LL, szUno, strlen(szUno) + 1));
+		AssertFalse(pcTransaction->Commit());
+		gcLogger.SetConfig(&sLogConfig);
+		AssertTrue(pcDatabase->IsFailed());
+		SafeKill(pcTransaction);
+		AssertStoredString(pcDatabase, 1LL, "One");
+	}
+	SafeKill(pcRead);
 	SafeKill(pcDatabase);
 	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
 }

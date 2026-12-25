@@ -77,6 +77,10 @@ tree's changed nodes.  `Flush()` is `Flush(false)`.
 
 Whether the controller keeps backup copies of the files ([`CDurableFileController::IsDurable`]).  Nothing calls it.
 
+### [`CIndexedData::NumUnread`]
+
+Returns how many times a node of the descriptor tree couldn't be read ([`CIndexTreeFile::NumUnread`]).
+
 ### [`CIndexedData::IsFlushed`]
 
 Whether neither the descriptor tree nor the data cache has anything waiting to be written.  It hides

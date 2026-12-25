@@ -57,6 +57,7 @@ public:
 	CIndexTreeDataOrderer*	GetDataOrderer(void) const;
 
 	int64					NumElements(void);
+	uint32					NumUnread(void) const;
 
 	bool					StartIteration(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
 	bool					Iterate(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);

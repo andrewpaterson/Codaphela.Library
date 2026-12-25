@@ -35,6 +35,7 @@ public:
 	bool			Flush(void);
 
 	int64			NumElements(void);
+	uint32			NumUnread(void) const;
 	int64			NumIndices(void);
 	lsize			NumIndicesCached(void);
 	int64			NumDatas(void) const;

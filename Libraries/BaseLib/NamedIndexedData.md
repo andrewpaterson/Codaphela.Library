@@ -237,6 +237,13 @@ Returns the number of names.
 
 Returns how many names are in memory.
 
+### [`CNamedIndexedData::NumUnread`]
+
+Returns how many times a node of either index, the records' or the names', couldn't be read
+([`CIndexTreeFile::NumUnread`]).  Contains, GetIndex and the Gets answer as if there were no such record or name when
+it happens, so a caller for whom that would be wrong asks this before and after: [`CCodabase`] and
+[`CCodabaseVersions`] do.
+
 ### [`CNamedIndexedData::IsCaching`]
 
 Whether the records have a data cache.  Nothing calls it.

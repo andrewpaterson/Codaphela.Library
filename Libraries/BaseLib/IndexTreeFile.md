@@ -142,6 +142,11 @@ The callback that converts a key's data between memory and a record.  It isn't o
 
 A test's hook, told of each Put, Get, Remove, flush and eviction of a key, or NULL.  It isn't owned.
 
+### [`CIndexTreeFile::muiNumUnread`]
+
+How many times ReadNode couldn't read a node that a slot of its parent says is there.  Init clears it, ReadNode adds to
+it, and NumUnread returns it.
+
 ### [`CIndexTreeFile::Init`]
 
 Initialises the tree over szSubDirectory of the controller's directories: it makes mcRootIndex over `Root.IDX`, reads
@@ -331,6 +336,12 @@ memory, where they stay.
 
 Whether a diagnostic callback is set.
 
+### [`CIndexTreeFile::NumUnread`]
+
+Returns how many times since Init a node that is there couldn't be read, from a damaged file or for want of memory
+(muiNumUnread).  Get, HasKey and Remove answer false for a key below such a node, as for one that isn't in the tree: a
+caller that must tell the two apart asks this before and after.
+
 ### [`CIndexTreeFile::GetController`]
 
 Returns the controller given to Init.
@@ -510,8 +521,8 @@ node with data.
 Returns pcParent's child at slot c, reading it from its record if it isn't in memory (Read).  The form with
 bReadNode false is ReadMemoryNode.
 
-- Returns: the child; NULL if the slot is empty or outside the parent's range, and NULL, logging an error, if the
-  record can't be read or the slot is corrupt.
+- Returns: the child; NULL if the slot is empty or outside the parent's range, and NULL, logging an error and adding
+  to muiNumUnread, if the record can't be read or the slot is corrupt.
 
 ### [`CIndexTreeFile::Read`]
 

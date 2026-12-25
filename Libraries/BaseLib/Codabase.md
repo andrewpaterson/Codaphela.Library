@@ -385,6 +385,12 @@ Returns whether a commit is writing the files, or is held back just before it do
 Returns how many old versions are kept for read transactions ([`CCodabaseVersions::NumVersions`]).  The tests check
 with it that versions are dropped when no read transaction needs them.
 
+### [`CCodabase::NumUnread`]
+
+Returns how many times a node of the store's indices couldn't be read ([`CNamedIndexedData::NumUnread`]), under the
+store mutex.  [`CWriteTransaction`]'s iterations ask it before and after they look for a record or a name: if it has
+changed, one that wasn't found may be there.  Another thread's reads count in it too.
+
 ### [`CCodabase::ValidateConfigInitialised`]
 
 Passes on [`CNamedIndexedData::ValidateConfigInitialised`], under the store mutex: whether the store's configs are
@@ -670,7 +676,8 @@ versions.  A name that is in both is added twice; [`CTransactionIteration::SortN
 store's names are gathered in one locking of the store mutex and checked in a second, so a commit can come between;
 the check against the snapshot is what decides.
 
-- Returns: false if StoredNames does, or there was no memory for a name: paszNames hasn't them all.
+- Returns: false if StoredNames does, a node of the names couldn't be read, or there was no memory for a name:
+  paszNames hasn't them all.
 
 ### [`CCodabase::EndRead`]
 
@@ -775,7 +782,8 @@ If any read transaction is open, it first keeps each record it is about to chang
 ([`CCodabaseVersions::SaveRecord`]), and the present owner of a name it is about to add
 ([`CCodabaseVersions::SaveName`]).  With none open it keeps nothing, and none can begin while the mutex is held.
 
-- Returns: false, logged, at the first change the store refuses; the changes before it stay applied.
+- Returns: false, logged, at the first change the store refuses, or the first for which a node of the indices couldn't
+  be read, since a record or a name that is there then looks as if it isn't; the changes before it stay applied.
 
 ### [`CCodabase::BeginDirectCall`]
 

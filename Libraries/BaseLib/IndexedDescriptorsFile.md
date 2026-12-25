@@ -104,6 +104,10 @@ counted.
 How many slots the owner's data files hold ([`CIndexedDataCommon::NumDatas`]), not a count of descriptors.  Nothing
 calls it.
 
+### [`CIndexedDescriptorsFile::NumUnread`]
+
+Returns how many times a node of the tree couldn't be read ([`CIndexTreeFile::NumUnread`]).
+
 ### [`CIndexedDescriptorsFile::IsFlushed`]
 
 Whether the tree has no changed node waiting to be written.

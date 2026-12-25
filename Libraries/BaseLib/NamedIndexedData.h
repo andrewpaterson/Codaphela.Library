@@ -90,6 +90,7 @@ public:
 	int64			NumDataCached(void);
 	int64			NumDataCached(lsize iSize);
 	int64			NumNames(void);
+	uint32			NumUnread(void) const;
 	int64			NumNamesCached(void);
 	bool			IsCaching(void) const;
 
