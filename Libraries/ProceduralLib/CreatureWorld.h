@@ -107,6 +107,7 @@ protected:
 	bool				IsNearby(uint16 uiWho, uint16 uiOther);
 	void				Decide(uint16 uiWho);
 	void				FindReaction(uint16 uiWho, SWant* psWant);
+	bool				ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant);
 	void				FindNeed(uint16 uiWho, SWant* psWant);
 	void				FindCompany(uint16 uiWho, SWant* psWant);
 	void				FindYoung(uint16 uiWho, SWant* psWant);

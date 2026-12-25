@@ -59,7 +59,7 @@ enum EPersonTask
 	PTA_DressForHome,
 	PTA_DressForStreet,
 	PTA_DressForPost,
-	PTA_Work,
+	PTA_Work,			//On their feet: at a machine, behind a counter.
 	PTA_Study,
 	PTA_Escort,			//A child to school.
 	PTA_Fetch,			//And home.
@@ -67,6 +67,10 @@ enum EPersonTask
 	PTA_Rubbish,
 	PTA_Laundry,
 	PTA_Tidy,
+	PTA_WorkAtDesk,
+	PTA_Rounds,			//Of all of a place, as a guard or a cleaner does.
+	PTA_NapAtPost,
+	PTA_FindWork,		//They queue where it's to be had.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -79,7 +83,7 @@ enum EPersonAct
 	PAC_Dress = CAC_Own,	//For what the step's state says, an EPersonDress.
 	PAC_DressForPost,
 	PAC_Pay,				//What the offer costs.
-	PAC_Paid,				//A day's wage.
+	PAC_ClockOn,			//They're there, and have the day's wage if they weren't there yet that day.
 	PAC_Buy,				//As much food as is wanted, in a bag.
 	PAC_Unpack,
 	PAC_Litter,				//What was eaten leaves something for the bin.
@@ -89,6 +93,8 @@ enum EPersonAct
 	PAC_Washed,
 	PAC_PickUp,				//What was left lying.
 	PAC_Smoked,
+	PAC_AskForWork,
+	PAC_Serve,				//A meal's put in their hands.
 	PAC_Own = CAC_Own + 32,
 };
 
@@ -108,6 +114,7 @@ enum EPersonAt
 	PAT_Litter,
 	PAT_TheirPost,		//Of whom the task's about.
 	PAT_Larder,
+	PAT_Round,			//Anywhere where they work that there's something to see to, another each time.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -148,6 +155,7 @@ enum EPersonDress
 extern const STaskKind gasPersonTasks[PTA_Num];
 
 
+bool	IsWorkTask(uint16 uiTask);
 bool	IsTaskOutdoors(uint16 uiTask);
 bool	IsTaskUndressed(uint16 uiTask);
 

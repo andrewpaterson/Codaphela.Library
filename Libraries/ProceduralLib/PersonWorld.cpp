@@ -25,14 +25,11 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonWorld.h"
 
 
-#define DUTY_STRENGTH	150		//Of being at work, before what they're like.
-#define SCHOOL_STRENGTH	160
-#define TRAVEL_MOST		180		//Minutes they'd set off early by.
 #define SMOKE_EACH		150		//Minutes.
 #define SMOKE_STRENGTH	45
+#define DUE_SOON		150		//Minutes: long enough to take a child to school and not be late.
 #define FETCH_SOONER	10		//Minutes before a child's out of school that somebody means to be there,
 #define FETCH_LATER		45		//and after it that a child comes home alone.
-#define EARLY_MOST		30		//Minutes before a post's hours that they'd wait there for them.
 #define SERVED_LEVEL	150		//What a place that has everything keeps their needs at.
 #define SHORT_OF_MONEY	60
 
@@ -50,6 +47,7 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 {
 	"it's a working day",
 	"it's a school day",
+	"they've no work",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -80,7 +78,7 @@ void SPerson::Init(void)
 	uiWardrobe = ITEM_NONE;
 	uiWorn = ITEM_NONE;
 	uiSmoked = 0;
-	uiPad = 0;
+	uiAtPost = 0;
 }
 
 
@@ -217,80 +215,6 @@ uint16 CPersonWorld::AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeo
 		GetCreature((uint16)(uiFirst + ui))->uiHome = uiDwelling;
 	}
 	return uiHousehold;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::AddPost(SPlace sPlace, const STimetableEntry* psHours, uint16 uiWage, uint8 uiDress, uint8 uiRank)
-{
-	SPost*	psPost;
-
-	psPost = masPosts.Add();
-	psPost->sPlace = sPlace;
-	psPost->sHours = *psHours;
-	psPost->uiWho = BEHAVIOUR_NONE;
-	psPost->uiWage = uiWage;
-	psPost->uiDress = uiDress;
-	psPost->uiRank = uiRank;
-	return (uint16)(NumPosts() - 1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// In place of any they had.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::GivePost(uint16 uiWho, uint16 uiPost)
-{
-	if (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE)
-	{
-		GetPost(GetPerson(uiWho)->uiPost)->uiWho = BEHAVIOUR_NONE;
-	}
-	GetPerson(uiWho)->uiPost = uiPost;
-	if (uiPost != BEHAVIOUR_NONE)
-	{
-		GetPost(uiPost)->uiWho = uiWho;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether they should be at their post in so many minutes, which is the same
-// however often it's asked.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsDue(uint16 uiWho, uint16 uiMinutesSooner)
-{
-	uint16	uiDay;
-	uint16	uiMinute;
-
-	if (GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE)
-	{
-		return false;
-	}
-	uiDay = muiDay;
-	uiMinute = (uint16)(muiMinute + uiMinutesSooner);
-	if (uiMinute >= MINUTES_IN_DAY)
-	{
-		uiMinute = (uint16)(uiMinute - MINUTES_IN_DAY);
-		uiDay++;
-	}
-	return FindInTimetable(&GetPost(GetPerson(uiWho)->uiPost)->sHours, 1, uiDay, uiMinute, HashMix32(muiSeed + uiWho)) != NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsAtPost(uint16 uiWho)
-{
-	return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && GetPlace(uiWho).Is(GetPost(GetPerson(uiWho)->uiPost)->sPlace);
 }
 
 
@@ -496,6 +420,14 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	uint8		ui;
 
 	CCreatureWorld::PassMinute(uiWho);
+	if (IsWorking(uiWho))
+	{
+		GetPerson(uiWho)->uiAtPost = muiNow;
+	}
+	if (muiMinute == uiWho % MINUTES_IN_DAY)
+	{
+		PassDay(uiWho);
+	}
 	if (IsServed(uiWho))
 	{
 		psCreature = GetCreature(uiWho);
@@ -530,6 +462,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 {
 	CCreatureWorld::FindWant(uiWho, psWant);
 	FindDuty(uiWho, psWant);
+	FindWork(uiWho, psWant);
 	FindChild(uiWho, psWant);
 	FindChore(uiWho, psWant);
 	FindHabit(uiWho, psWant);
@@ -541,51 +474,39 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	{
 		psWant->uiTask = PTA_SitAbout;
 	}
+	else if ((psWant->uiTask == CTA_Doze) && IsWorking(uiWho))
+	{
+		psWant->uiTask = PTA_NapAtPost;
+	}
 	DressFirst(uiWho, psWant);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// To be at their post, unless they're ill.  They set off in time to be there,
-// the driven sooner and the idle later, and it's stronger with some than with
-// others.
+// Whether they're to be at work before long and another of the household isn't, who can take a child to school.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
+bool CPersonWorld::IsOtherFreer(uint16 uiWho)
 {
-	SPost*		psPost;
-	SWant		sWant;
-	EScaleSide	eDriven;
-	uint16		uiTravel;
-	uint8		uiStrength;
-	bool		bSchool;
+	SHousehold*	psHousehold;
+	uint16		uiOther;
+	uint8		ui;
 
-	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0))
+	if (!IsDue(uiWho, 0) && !IsDue(uiWho, DUE_SOON))
 	{
-		return;
+		return false;
 	}
-	psPost = GetPost(GetPerson(uiWho)->uiPost);
-	eDriven = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Driven);
-	uiTravel = 0;
-	if (!IsAtPost(uiWho))
+	psHousehold = GetHouseholdOf(uiWho);
+	for (ui = 0; ui < psHousehold->uiPeople; ui++)
 	{
-		uiTravel = GetDistance(uiWho, GetPlace(uiWho), psPost->sPlace);
-		uiTravel = (uint16)(((uiTravel > TRAVEL_MOST) ? TRAVEL_MOST : uiTravel) + ((eDriven == SS_First) ? 20 : ((eDriven == SS_Second) ? 0 : 8)));
-		if (IsDue(uiWho, 0) && !IsDue(uiWho, uiTravel))
+		uiOther = (uint16)(psHousehold->uiFirst + ui);
+		if ((uiOther != uiWho) && (GetCreature(uiOther)->uiAge >= CAG_Grown) && (GetCreature(uiOther)->uiUnwell == 0) && !IsDue(uiOther, 0) && !IsDue(uiOther, DUE_SOON))
 		{
-			return;  //It'd be over by the time they were there.
+			return true;
 		}
 	}
-	if (!IsDue(uiWho, uiTravel))
-	{
-		return;
-	}
-	bSchool = GetCreature(uiWho)->uiAge <= CAG_Teen;
-	uiStrength = ScaleAmount((uint8)(bSchool ? SCHOOL_STRENGTH : DUTY_STRENGTH), eDriven, 40);
-	uiStrength = (uint8)(uiStrength + (HashMix32(muiSeed + uiWho) & 15));
-	sWant.Init((uint16)(bSchool ? PTA_Study : PTA_Work), uiStrength, ITEM_NONE, BL_Duty, (uint8)(bSchool ? PDU_School : PDU_Work), BEHAVIOUR_NONE);
-	KeepStronger(psWant, &sWant);
+	return false;
 }
 
 
@@ -601,7 +522,7 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 	uint16		uiTravel;
 	uint8		ui;
 
-	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0))
+	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || IsOtherFreer(uiWho))
 	{
 		return;
 	}
@@ -613,7 +534,7 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 		{
 			continue;
 		}
-		if ((mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study) && !IsAtPost(uiChild) && IsHome(uiChild) && IsHome(uiWho))
+		if ((mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study) && !IsAtPost(uiChild) && IsHome(uiChild) && IsHome(uiWho) && !IsWorkTask(mpSteps->Get(uiWho)->sWant.uiTask))
 		{
 			WantChore(uiWho, PCH_Escort, PTA_Escort, SCHOOL_STRENGTH + 20, uiChild, psWant);
 		}
@@ -773,7 +694,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	bPost = (psWant->uiTask == PTA_Work) || (psWant->uiTask == PTA_Study);
+	bPost = IsWorkTask(psWant->uiTask) || (psWant->uiTask == PTA_Study);
 	if (bPost)
 	{
 		uiFor = GetPost(psPerson->uiPost)->uiDress;
@@ -904,6 +825,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Shop:
 	case PAT_Outside:
 	case PAT_Larder:
+	case PAT_Round:
 		return true;
 	default:
 		return CCreatureWorld::FindAt(uiWho, uiAt, psStep, psAt);
@@ -925,8 +847,12 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && DressFor(uiWho, GetPost(GetPerson(uiWho)->uiPost)->uiDress);
 	case PAC_Pay:
 		return (uiOffer != ITEM_NONE) && mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, GetPrice(uiOffer));
-	case PAC_Paid:
-		mpHouseholds->Earn(GetPerson(uiWho)->uiHousehold, GetPost(GetPerson(uiWho)->uiPost)->uiWage);
+	case PAC_ClockOn:
+		return ClockOn(uiWho);
+	case PAC_AskForWork:
+		return AskForWork(uiWho);
+	case PAC_Serve:
+		mpItems->AddCarried(PIT_Food, FOOD_COOKED, uiWho);
 		return true;
 	case PAC_Buy:
 		return Buy(uiWho);
@@ -960,8 +886,8 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// They're at work until its hours are over, and a child is at school until
-// somebody has come for them.
+// They're in bed until they've slept or have to be up, at work until its hours
+// are over, and a child is at school until somebody has come for them.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
@@ -976,7 +902,11 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	{
 		return !IsAtPost(GetThem(uiWho)) || (mpSteps->Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);
 	}
-	if ((uiTask != PTA_Work) && (uiTask != PTA_Study))
+	if ((uiTask == PTA_GoToBed) && IsTimeToRise(uiWho))
+	{
+		return true;
+	}
+	if (!IsWorkTask(uiTask) && (uiTask != PTA_Study))
 	{
 		return CCreatureWorld::IsEnough(uiWho, psStep, uiOffer);
 	}

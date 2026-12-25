@@ -47,6 +47,7 @@ struct SReason
 	uint16	uiWho;		//Whom it has to do with, or BEHAVIOUR_NONE.
 
 	void	Init(EBehaviourLevel eLevel, uint8 uiSetWhat, uint16 uiSetWho);
+	bool	Is(const SReason* psOther) const;
 };
 
 DATA_OF_FIXED_WIDTH(SReason, 4);

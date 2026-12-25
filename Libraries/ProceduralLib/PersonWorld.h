@@ -68,6 +68,7 @@ enum EPersonDuty
 {
 	PDU_Work,
 	PDU_School,
+	PDU_FindWork,
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -92,7 +93,7 @@ struct SPerson
 	uint32	uiWardrobe;		//The holders of the clothes they own
 	uint32	uiWorn;			//and of what they've on.
 	uint16	uiSmoked;		//When they last did.
-	uint16	uiPad;
+	uint16	uiAtPost;		//When they were last at work, or if they've none, last asked for some.
 
 	void	Init(void);
 };
@@ -100,18 +101,31 @@ struct SPerson
 DATA_OF_FIXED_WIDTH(SPerson, 20);
 
 
+#define SCHOOL_STRENGTH		160			//Of being at school, before what they're like.
+#define EARLY_MOST			30			//Minutes before a post's hours that they'd wait there for them.
+
+
+//How often someone has been late or has left early is forgotten a little each week.
+#define POST_MARKS_MOST		4			//As many as this and it isn't theirs any more.
+#define POST_MARKS_NEW		0xff		//They haven't been there yet.
+#define POST_NO_WORKPLACE	0xffff
+
+
 //A place at work or at school.
 struct SPost
 {
 	SPlace			sPlace;
 	STimetableEntry	sHours;
-	uint16			uiWho;		//BEHAVIOUR_NONE for one that's empty.
-	uint16			uiWage;		//A day.  0 at school.
-	uint8			uiDress;	//EPersonDress.
-	uint8			uiRank;
+	uint16			uiWho;			//BEHAVIOUR_NONE for one that's empty.
+	uint16			uiWage;			//A day.  0 at school.
+	uint16			uiWorkplace;	//Those of one are filled from the rank below.  POST_NO_WORKPLACE for none.
+	uint8			uiDress;		//EPersonDress.
+	uint8			uiRank;			//0 for the lowest.
+	uint8			uiTask;			//What's done there, an EPersonTask.
+	uint8			uiMarks;		//Against whoever has it.
 };
 
-DATA_OF_FIXED_WIDTH(SPost, 20);
+DATA_OF_FIXED_WIDTH(SPost, 24);
 
 
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
@@ -142,9 +156,11 @@ public:
 	uint16				AddPost(SPlace sPlace, const STimetableEntry* psHours, uint16 uiWage, uint8 uiDress, uint8 uiRank);
 	SPost*				GetPost(uint16 uiPost);
 	uint16				NumPosts(void);
-	void				GivePost(uint16 uiWho, uint16 uiPost);
+	virtual void		GivePost(uint16 uiWho, uint16 uiPost);
+	void				LosePost(uint16 uiWho);
 	bool				IsDue(uint16 uiWho, uint16 uiMinutesSooner);
 	bool				IsAtPost(uint16 uiWho);
+	bool				IsWorking(uint16 uiWho);
 
 	void				NextMinute(void) override;
 	void				TakeTurn(uint16 uiWho) override;
@@ -161,6 +177,8 @@ public:
 	virtual bool		IsServed(uint16 uiWho);
 	virtual bool		DressFor(uint16 uiWho, uint8 uiDress);
 	virtual void		Settle(uint16 uiHousehold);
+	virtual uint32		FindWorkOffice(uint16 uiWho);
+	virtual uint16		FindPost(uint16 uiWho);
 
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
@@ -173,7 +191,20 @@ protected:
 	void				MoveHome(uint16 uiHousehold, bool bUp);
 
 	void				FindDuty(uint16 uiWho, SWant* psWant);
+	void				FindMeal(uint16 uiWho, SWant* psWant);
+	void				FindWork(uint16 uiWho, SWant* psWant);
+	bool				IsJob(uint16 uiWho);
+	bool				WasDue(uint16 uiWho, uint16 uiMinutesAgo);
+	int16				GetShiftMinute(uint16 uiWho);
+	bool				IsMealBreak(uint16 uiWho);
+	bool				IsTimeToRise(uint16 uiWho);
+	bool				ClockOn(uint16 uiWho);
+	bool				AskForWork(uint16 uiWho);
+	void				FillPost(uint16 uiPost);
+	void				SetHoursFor(uint16 uiWho);
+	void				PassDay(uint16 uiWho);
 	void				FindChild(uint16 uiWho, SWant* psWant);
+	bool				IsOtherFreer(uint16 uiWho);
 	void				FindChore(uint16 uiWho, SWant* psWant);
 	void				FindHabit(uint16 uiWho, SWant* psWant);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);

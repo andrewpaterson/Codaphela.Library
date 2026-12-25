@@ -223,8 +223,19 @@ then on, and the friend likes them a little less each week that it isn't given b
 
 A post ([`SPost`]) is a place at work or at school, with its hours, its wage and how to dress for it. In its hours it's
 a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
-it is differs with how driven they are. They set off in time to be there, and nobody goes when they're ill. Somebody
-takes a young child to school and fetches them.
+it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
+they're ill. Somebody takes a young child to school and fetches them.
+
+What's done at a post is its task: standing at a machine or a counter, sitting at a desk, or going round the whole
+place, with now and then something to see to elsewhere. About the middle of their hours those who are hungry go to eat.
+A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a seat if one's free.
+One who works at night has their nights by day ([`SCreature::iHours`]). They're paid for a day when they come in.
+
+Coming late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), and a mark's
+forgotten each week. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]). It goes to one of
+the rank below in the same workplace, the driven first, and theirs is filled in the same way. One with no work queues
+where it's to be had ([`CPersonWorld::FindWorkOffice`]) and is given the nearest empty post of the lowest rank that they
+can get to ([`CPersonWorld::FindPost`]).
 
 A chore ([`EPersonChore`]) comes from what a home has run out of or has too much of: little in the larder is shopping, a
 full bin is a walk to the bins, clothes that are dirty are washing, and what somebody dropped is tidied up. One person
