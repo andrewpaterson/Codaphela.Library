@@ -177,4 +177,5 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
 - No JSON or YAML writer.
+- [`CJSONParser`] refuses a number with an exponent (`1e3`) and the escapes `\u0041` and `\/`, all of which are JSON.
 - YAML anchors, aliases, block scalars, multi-line values and several documents aren't read.
