@@ -262,8 +262,8 @@ Changes the bytes of a record the transaction sees, keeping its name.  The forms
 the forms with a name find the record and lock it first (FindAndLock).  The forms without a size, and a size of 0,
 keep the record's length and read that many bytes from pvData.
 
-- Returns: false, logged, if there is no such record or pvData is NULL; false without a log if the transaction
-  died.
+- Returns: false, logged, if there is no such record, pvData is NULL or the lock was refused; false without a log if
+  the transaction died.
 
 ### [`CWriteTransaction::Put`]
 
