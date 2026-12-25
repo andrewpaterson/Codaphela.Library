@@ -202,6 +202,31 @@ void CGeometryMap::Clear(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A command with only its type and colour set, and its bounds still to be.
+//
+//////////////////////////////////////////////////////////////////////////
+SGeometryCommand* CGeometryMap::AddCommand(EGeometryCommand eType, ARGB32 sColour)
+{
+	SGeometryCommand*	psCommand;
+
+	psCommand = masCommands.Add();
+	psCommand->eType = eType;
+	psCommand->sColour = sColour;
+	psCommand->sStart.Init(0, 0);
+	psCommand->sEnd.Init(0, 0);
+	psCommand->fRadius = 0;
+	psCommand->fThickness = 0;
+	psCommand->eCap = GLC_Butt;
+	psCommand->uiFirstPoint = 0;
+	psCommand->uiNumPoints = 0;
+	psCommand->bClosed = false;
+	psCommand->uiCel = 0;
+	return psCommand;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A filled rectangle in map pixels.  An empty rectangle isn't kept.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -213,19 +238,8 @@ void CGeometryMap::AddRectangle(int32 iLeft, int32 iTop, int32 iWidth, int32 iHe
 	{
 		return;
 	}
-	psCommand = masCommands.Add();
-	psCommand->eType = GC_Rectangle;
+	psCommand = AddCommand(GC_Rectangle, sColour);
 	psCommand->cBounds.Init(iLeft, iTop, iLeft + iWidth, iTop + iHeight);
-	psCommand->sColour = sColour;
-	psCommand->sStart.Init(0, 0);
-	psCommand->sEnd.Init(0, 0);
-	psCommand->fRadius = 0;
-	psCommand->fThickness = 0;
-	psCommand->eCap = GLC_Butt;
-	psCommand->uiFirstPoint = 0;
-	psCommand->uiNumPoints = 0;
-	psCommand->bClosed = false;
-	psCommand->uiCel = 0;
 }
 
 
@@ -627,19 +641,8 @@ SGeometryCommand* CGeometryMap::AddShape(EGeometryCommand eType, float64 fLeft, 
 {
 	SGeometryCommand*	psCommand;
 
-	psCommand = masCommands.Add();
-	psCommand->eType = eType;
+	psCommand = AddCommand(eType, sColour);
 	psCommand->cBounds.Init((int32)floor(fLeft + 0.5), (int32)floor(fTop + 0.5), (int32)ceil(fRight + 0.5), (int32)ceil(fBottom + 0.5));
-	psCommand->sColour = sColour;
-	psCommand->sStart.Init(0, 0);
-	psCommand->sEnd.Init(0, 0);
-	psCommand->fRadius = 0;
-	psCommand->fThickness = 0;
-	psCommand->eCap = GLC_Butt;
-	psCommand->uiFirstPoint = 0;
-	psCommand->uiNumPoints = 0;
-	psCommand->bClosed = false;
-	psCommand->uiCel = 0;
 	return psCommand;
 }
 
