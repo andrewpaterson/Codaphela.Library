@@ -64,6 +64,7 @@ SFloat64Vec2*	Float64Vec2TransformCoord(SFloat64Vec2* psOut, SFloat64Vec2* psV, 
 SFloat64Vec2*	Float64Vec2TransformNormal(SFloat64Vec2* psOut, SFloat64Vec2* psV, SFloat4x4* psMat);
 void			Float64Vec2MinMax(SFloat64Vec2* psMin, SFloat64Vec2* psMax, SFloat64Vec2* asIn, int iInStride, size iNumPoints);
 float64			Float64Vec2ArcSweep(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64Vec2* psCenter, bool bClockwise);
+float64			Float64Vec2ArcSweepFrom(float64 fStart, SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64Vec2* psCenter, bool bClockwise);
 void 			Float64Vec2InterpolateNormal(SFloat64Vec2* psVecDest, const SFloat64Vec2* psVec1, const SFloat64Vec2* psVec2, float64 fWeight);
 void 			Float64Vec2RotateAboutNormalisedAxis(SFloat64Vec3* psVecDest, SFloat64Vec3 p, float64 fTheta, SFloat64Vec2 r);
 void 			Float64Vec2Normalise(SFloat64Vec2* psOut, SFloat64Vec2* psV);

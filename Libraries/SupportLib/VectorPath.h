@@ -87,6 +87,9 @@ public:
 	SFloat64Vec2*		GetMaximum(void);
 	bool				HasExposureOff(void);
 	float64				Area(void);
+
+protected:
+	void				IncludeArcBounds(SFloat64Vec2* psStart, SVectorSegment* psSegment);
 };
 
 

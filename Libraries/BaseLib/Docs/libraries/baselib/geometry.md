@@ -157,6 +157,7 @@ Two belong to [`SFloat64Vec2`] alone, for drawings:
   moved.  Mirroring in x negates x.  A turn of a whole number of quarter turns is exact ([`CosSinDegrees`]).
 - [`Float64Vec2ArcSweep`] is the angle of an arc from one point to another about a centre, clockwise or
   anticlockwise, in radians, more than 0 and at most a full turn.  An arc that ends where it starts is a full turn.
+  [`Float64Vec2ArcSweepFrom`] is the same for a caller that has the start's angle already.
 
 ### Arrays with a stride
 

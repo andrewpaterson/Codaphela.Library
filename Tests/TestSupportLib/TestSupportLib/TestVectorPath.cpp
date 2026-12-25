@@ -439,6 +439,139 @@ void TestVectorPathStrokeDegenerate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bounds of a path that is one arc about 100, 50, all from there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertArcBounds(float64 fStartX, float64 fStartY, float64 fEndX, float64 fEndY, bool bClockwise, float64 fMinX, float64 fMinY, float64 fMaxX, float64 fMaxY)
+{
+	CVectorPath		cPath;
+	SFloat64Vec2	sPoint;
+	SFloat64Vec2	sCenter;
+
+	cPath.Init();
+	sCenter.Init(100, 50);
+	sPoint.Init(100 + fStartX, 50 + fStartY);
+	cPath.MoveTo(&sPoint);
+	sPoint.Init(100 + fEndX, 50 + fEndY);
+	cPath.ArcTo(&sPoint, &sCenter, bClockwise);
+	cPath.CalculateBounds();
+	AssertDouble(100 + fMinX, cPath.GetMinimum()->x, 9);
+	AssertDouble(50 + fMinY, cPath.GetMinimum()->y, 9);
+	AssertDouble(100 + fMaxX, cPath.GetMaximum()->x, 9);
+	AssertDouble(50 + fMaxY, cPath.GetMaximum()->y, 9);
+	cPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An arc's bounds are its ends and where it passes right, up, left and
+// down of its centre, whichever way round it goes: less than a quarter
+// turn, a half, more, and all of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathArcBounds(void)
+{
+	CVectorPath		cPath;
+	SFloat64Vec2	sPoint;
+	SFloat64Vec2	sCenter;
+
+	//From axis to axis.
+	AssertArcBounds(10, 0, 0, 10, false, 0, 0, 10, 10);
+	AssertArcBounds(10, 0, 0, 10, true, -10, -10, 10, 10);
+	AssertArcBounds(0, 10, -10, 0, false, -10, 0, 0, 10);
+	AssertArcBounds(0, -10, -10, 0, true, -10, -10, 0, 0);
+	AssertArcBounds(10, 0, -10, 0, false, -10, 0, 10, 10);
+	AssertArcBounds(10, 0, -10, 0, true, -10, -10, 10, 0);
+
+	//Past one axis, and past the other three.
+	AssertArcBounds(3, 4, -3, 4, false, -3, 4, 3, 5);
+	AssertArcBounds(3, 4, -3, 4, true, -5, -5, 5, 4);
+	AssertArcBounds(4, 3, 4, -3, true, 4, -3, 5, 3);
+	AssertArcBounds(4, 3, 4, -3, false, -5, -5, 4, 5);
+
+	//Half a turn between the axes.
+	AssertArcBounds(3, 4, -3, -4, false, -5, -4, 3, 5);
+	AssertArcBounds(3, 4, -3, -4, true, -3, -5, 5, 4);
+
+	//Within a quarter, and all the way round to just before the start.
+	AssertArcBounds(3, 4, 4, 3, true, 3, 3, 4, 4);
+	AssertArcBounds(3, 4, 4, 3, false, -5, -5, 5, 5);
+
+	//Ends the same are a full circle.
+	AssertArcBounds(3, 4, 3, 4, false, -5, -5, 5, 5);
+	AssertArcBounds(3, 4, 3, 4, true, -5, -5, 5, 5);
+	AssertArcBounds(5, 0, 5, 0, false, -5, -5, 5, 5);
+
+	//An arc from an axis to an axis reaches them and no further, so it touches no more pixels.
+	cPath.Init();
+	sCenter.Init(0, 7);
+	sPoint.Init(0, 0);
+	cPath.MoveTo(&sPoint);
+	sPoint.Init(7, 7);
+	cPath.ArcTo(&sPoint, &sCenter, false);
+	cPath.CalculateBounds();
+	AssertTrue(cPath.GetMinimum()->x == 0);
+	AssertTrue(cPath.GetMinimum()->y == 0);
+	AssertTrue(cPath.GetMaximum()->x == 7);
+	AssertTrue(cPath.GetMaximum()->y == 7);
+	cPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A circle's coverage on 24 by 24 pixels, about their middle.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint8* RasteriseCircle(CVectorRasteriser* pcRasteriser, float64 fRadius)
+{
+	CVectorPath		cPath;
+	SFloat64Vec2	sCenter;
+
+	cPath.Init();
+	sCenter.Init(12, 12);
+	cPath.AddCircle(&sCenter, fRadius, false);
+	AssertTrue(pcRasteriser->Rasterise(&cPath, 0, 0, 24, 24));
+	cPath.Kill();
+	return pcRasteriser->GetCoverage();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A rasteriser keeps what it worked out for the last arc's radius: circles
+// of other sizes drawn between don't change what one covers.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathArcRadii(void)
+{
+	CVectorRasteriser	cKept;
+	CVectorRasteriser	cFresh;
+	float64				afRadii[8];
+	size				i;
+
+	afRadii[0] = 2;
+	afRadii[1] = 11;
+	afRadii[2] = 10.5;
+	afRadii[3] = 2.01;
+	afRadii[4] = 1.99;
+	afRadii[5] = 0.04;		//Under the tolerance.
+	afRadii[6] = 11;
+	afRadii[7] = 2;
+	cKept.Init();
+	for (i = 0; i < 8; i++)
+	{
+		cFresh.Init();
+		AssertMemory(RasteriseCircle(&cFresh, afRadii[i]), RasteriseCircle(&cKept, afRadii[i]), 24 * 24);
+		cFresh.Kill();
+	}
+	cKept.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVectorPath(void)
@@ -449,6 +582,8 @@ void TestVectorPath(void)
 	TestVectorPathCubicArea();
 	TestVectorPathFlattenCubic();
 	TestVectorPathEllipseArc();
+	TestVectorPathArcBounds();
+	TestVectorPathArcRadii();
 	TestVectorPathStrokeCaps();
 	TestVectorPathStrokeJoins();
 	TestVectorPathStrokeClosed();

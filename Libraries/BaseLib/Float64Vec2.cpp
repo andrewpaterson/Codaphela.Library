@@ -372,7 +372,17 @@ void Float64Vec2RotateAboutNormalisedAxis(SFloat64Vec3* psVecDest, SFloat64Vec3 
 //////////////////////////////////////////////////////////////////////////
 float64 Float64Vec2ArcSweep(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64Vec2* psCenter, bool bClockwise)
 {
-	float64	fStart;
+	return Float64Vec2ArcSweepFrom(atan2(psStart->y - psCenter->y, psStart->x - psCenter->x), psStart, psEnd, psCenter, bClockwise);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same with the start's angle (radians, atan2's) already worked out.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 Float64Vec2ArcSweepFrom(float64 fStart, SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64Vec2* psCenter, bool bClockwise)
+{
 	float64	fEnd;
 	float64	fSweep;
 
@@ -381,7 +391,6 @@ float64 Float64Vec2ArcSweep(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64
 		return 2 * N_PI_64;
 	}
 
-	fStart = atan2(psStart->y - psCenter->y, psStart->x - psCenter->x);
 	fEnd = atan2(psEnd->y - psCenter->y, psEnd->x - psCenter->x);
 	fSweep = bClockwise ? fStart - fEnd : fEnd - fStart;
 	while (fSweep <= 0)
