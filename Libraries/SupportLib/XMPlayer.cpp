@@ -89,6 +89,17 @@ int XMClampPan(int iPan)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static void XMSlideVolume(SXMChannel* psChannel, int iBy)
+{
+	psChannel->iVolume = XMClampVolume(psChannel->iVolume + iBy);
+	psChannel->iOutVolume = psChannel->iVolume;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A finetune (-128 to 127) in the period table's sixteenths of a
 // semitone, rounded down: -16 to 15.
 //
@@ -1104,12 +1115,10 @@ void CXMPlayer::VolumeColumnTickZero(SXMChannel* psChannel)
 	switch (iCommand)
 	{
 	case 0x8:
-		psChannel->iVolume = XMClampVolume(psChannel->iVolume - iValue);
-		psChannel->iOutVolume = psChannel->iVolume;
+		XMSlideVolume(psChannel, -iValue);
 		break;
 	case 0x9:
-		psChannel->iVolume = XMClampVolume(psChannel->iVolume + iValue);
-		psChannel->iOutVolume = psChannel->iVolume;
+		XMSlideVolume(psChannel, iValue);
 		break;
 	case 0xA:
 		if (iValue != 0)
@@ -1293,16 +1302,14 @@ void CXMPlayer::ExtendedTickZero(SXMChannel* psChannel, int iCommand, int iValue
 		{
 			psChannel->uiFineVolumeUp = (uint8)iValue;
 		}
-		psChannel->iVolume = XMClampVolume(psChannel->iVolume + psChannel->uiFineVolumeUp);
-		psChannel->iOutVolume = psChannel->iVolume;
+		XMSlideVolume(psChannel, psChannel->uiFineVolumeUp);
 		break;
 	case 0xB:
 		if (iValue != 0)
 		{
 			psChannel->uiFineVolumeDown = (uint8)iValue;
 		}
-		psChannel->iVolume = XMClampVolume(psChannel->iVolume - psChannel->uiFineVolumeDown);
-		psChannel->iOutVolume = psChannel->iVolume;
+		XMSlideVolume(psChannel, -psChannel->uiFineVolumeDown);
 		break;
 	case 0xC:
 		if (iValue == 0)
@@ -1362,12 +1369,10 @@ void CXMPlayer::VolumeColumnTick(SXMChannel* psChannel)
 	switch (psChannel->uiVolumeColumn >> 4)
 	{
 	case 0x6:
-		psChannel->iVolume = XMClampVolume(psChannel->iVolume - iValue);
-		psChannel->iOutVolume = psChannel->iVolume;
+		XMSlideVolume(psChannel, -iValue);
 		break;
 	case 0x7:
-		psChannel->iVolume = XMClampVolume(psChannel->iVolume + iValue);
-		psChannel->iOutVolume = psChannel->iVolume;
+		XMSlideVolume(psChannel, iValue);
 		break;
 	case 0xB:
 		Vibrato(psChannel);
@@ -1668,6 +1673,30 @@ int CXMPlayer::RelocatePeriod(SXMChannel* psChannel, int iPeriod, int iSemitones
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A vibrato's or tremolo's wave, 0 to 255: a sine, a ramp or a square by
+// iWave's low 2 bits.  The ramp falls in the second half of iRampPosition's
+// cycle.
+//
+//////////////////////////////////////////////////////////////////////////
+static int XMWave(int iWave, int iPosition, int iRampPosition)
+{
+	int		iStep;
+
+	iStep = (iPosition >> 2) & 0x1F;
+	switch (iWave & 0x03)
+	{
+	case 0:
+		return gauiXMVibratoSine[iStep];
+	case 1:
+		return (iRampPosition & 0x80) ? 255 - (iStep << 3) : iStep << 3;
+	default:
+		return 255;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // FastTracker 2's vibrato: a position of 0 to 255 moved on by the speed
 // each tick, and a depth of a 32nd of the period's units.
 //
@@ -1676,23 +1705,7 @@ void CXMPlayer::Vibrato(SXMChannel* psChannel)
 {
 	int		iValue;
 
-	iValue = (psChannel->iVibratoPosition >> 2) & 0x1F;
-	switch (psChannel->uiWaveControl & 0x03)
-	{
-	case 0:
-		iValue = gauiXMVibratoSine[iValue];
-		break;
-	case 1:
-		iValue <<= 3;
-		if (psChannel->iVibratoPosition & 0x80)
-		{
-			iValue = 255 - iValue;
-		}
-		break;
-	default:
-		iValue = 255;
-		break;
-	}
+	iValue = XMWave(psChannel->uiWaveControl, psChannel->iVibratoPosition, psChannel->iVibratoPosition);
 	iValue = (iValue * psChannel->iVibratoDepth) >> 5;
 	if (psChannel->iVibratoPosition & 0x80)
 	{
@@ -1716,23 +1729,7 @@ void CXMPlayer::Tremolo(SXMChannel* psChannel)
 {
 	int		iValue;
 
-	iValue = (psChannel->iTremoloPosition >> 2) & 0x1F;
-	switch ((psChannel->uiWaveControl >> 4) & 0x03)
-	{
-	case 0:
-		iValue = gauiXMVibratoSine[iValue];
-		break;
-	case 1:
-		iValue <<= 3;
-		if (psChannel->iVibratoPosition & 0x80)
-		{
-			iValue = 255 - iValue;
-		}
-		break;
-	default:
-		iValue = 255;
-		break;
-	}
+	iValue = XMWave(psChannel->uiWaveControl >> 4, psChannel->iTremoloPosition, psChannel->iVibratoPosition);
 	iValue = (iValue * psChannel->iTremoloDepth) >> 6;
 	if (psChannel->iTremoloPosition & 0x80)
 	{
