@@ -22,6 +22,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageDraw.h"
 #include "SupportLib/ImageColourConverter.h"
+#include "JewelImageGenerator.h"
 #include "ScrollBarImages.h"
 
 
@@ -108,22 +109,6 @@ void CScrollBarImages::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An image with straight (not premultiplied) opacity, like one read from
-// a PNG, that starts clear.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CScrollBarImages::CreateImage(int32 iWidth, int32 iHeight)
-{
-	Ptr<CImage>	pImage;
-
-	pImage = OTMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
-	pImage->Black();
-	return pImage;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The start of a horizontal thumb is the left half of a circle, its end
 // the right half.  A vertical thumb's are the top and bottom halves.  The
 // whole circle is drawn and the cap's image clips it so when the thumb is
@@ -140,14 +125,14 @@ Ptr<CImageCel> CScrollBarImages::CreateCap(EScrollBarOrientation eOrientation, E
 	iOffset = (ePiece == SBP_Start) ? 0 : GetCapLength() - miThickness;
 	if (eOrientation == SBO_Horizontal)
 	{
-		pImage = CreateImage(GetCapLength(), miThickness);
+		pImage = CJewelImageGenerator::CreateClearImage(GetCapLength(), miThickness);
 		cDraw.Init(&pImage);
 		cDraw.SetColour(sColour);
 		cDraw.DrawSemicircle(iOffset, 0, miThickness, 0, 360, true);
 	}
 	else
 	{
-		pImage = CreateImage(miThickness, GetCapLength());
+		pImage = CJewelImageGenerator::CreateClearImage(miThickness, GetCapLength());
 		cDraw.Init(&pImage);
 		cDraw.SetColour(sColour);
 		cDraw.DrawSemicircle(0, iOffset, miThickness, 0, 360, true);
@@ -171,11 +156,11 @@ Ptr<CImageCel> CScrollBarImages::CreateMiddle(EScrollBarOrientation eOrientation
 
 	if (eOrientation == SBO_Horizontal)
 	{
-		pImage = CreateImage(1, miThickness);
+		pImage = CJewelImageGenerator::CreateClearImage(1, miThickness);
 	}
 	else
 	{
-		pImage = CreateImage(miThickness, 1);
+		pImage = CJewelImageGenerator::CreateClearImage(miThickness, 1);
 	}
 
 	cDraw.Init(&pImage);

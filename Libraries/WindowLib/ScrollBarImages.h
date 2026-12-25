@@ -82,7 +82,6 @@ protected:
 	void			CreateCels(CArray<CImageCel>* paDest, ARGB32 sColour);
 	Ptr<CImageCel>	CreateCap(EScrollBarOrientation eOrientation, EScrollBarPiece ePiece, ARGB32 sColour);
 	Ptr<CImageCel>	CreateMiddle(EScrollBarOrientation eOrientation, ARGB32 sColour);
-	Ptr<CImage>		CreateImage(int32 iWidth, int32 iHeight);
 	Ptr<CImageCel>	CreateCel(Ptr<CImage> pImage);
 };
 
