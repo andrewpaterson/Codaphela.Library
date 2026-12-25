@@ -2243,6 +2243,30 @@ uint32 CFatVolume::CalculateQuerySectorOffset(SFatFileSystemQuery* psQuery) noex
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A directory's entry: an error if there is nothing there, whose empty entry would be
+// taken for the root directory, or it is a file, which may have no first cluster either.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::GetExistingDirectory(const char* szPath, SFatDirectoryEntry* psEntry) noexcept
+{
+	EFatCode	eResult;
+
+	eResult = GetFileEntry(szPath, psEntry);
+	RETURN_ON_FAT_FAILURE(eResult);
+	if (psEntry->szName[0] == '\0')
+	{
+		return FAT_DIRECTORY_DOES_NOT_EXIST;
+	}
+	if (!(psEntry->uiAttributes & FAT_ATTR_DIRECTORY))
+	{
+		return FAT_NOT_A_DIRECTORY;
+	}
+	return FAT_SUCCESS;
+}
+
+
 #ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
@@ -2284,16 +2308,8 @@ EFatCode CFatVolume::FindFirstFATEntry(const char* szParentPath, uint8 uiAttribu
 
 	if (szParentPath != NULL)
 	{
-		eResult = GetFileEntry(szParentPath, &sParentEntry);
+		eResult = GetExistingDirectory(szParentPath, &sParentEntry);
 		RETURN_ON_FAT_FAILURE(eResult);
-		if (sParentEntry.szName[0] == '\0')
-		{
-			return FAT_DIRECTORY_DOES_NOT_EXIST;		//Not there: its empty entry would query the root directory.
-		}
-		if (!(sParentEntry.uiAttributes & FAT_ATTR_DIRECTORY))
-		{
-			return FAT_NOT_A_DIRECTORY;					//An empty file has no first cluster either.
-		}
 
 		eResult = QueryFirstEntry(&sParentEntry.sRaw, uiAttributes, &psQuery->sQuery, 0);
 		RETURN_ON_FAT_FAILURE(eResult);
@@ -3397,16 +3413,8 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 
 		uiEntryCluster = GetFirstClusterFromFatEntry(&sOriginalEntry.sRaw, GetFileSystemType() == FAT_FS_TYPE_FAT32);
 
-		eResult = GetFileEntry(szNewParent, &parent);
+		eResult = GetExistingDirectory(szNewParent, &parent);
 		RETURN_ON_FAT_FAILURE(eResult);
-		if (parent.szName[0] == '\0')
-		{
-			return FAT_DIRECTORY_DOES_NOT_EXIST;
-		}
-		if (!(parent.uiAttributes & FAT_ATTR_DIRECTORY))
-		{
-			return FAT_NOT_A_DIRECTORY;
-		}
 		if (sOriginalEntry.uiAttributes & FAT_ATTR_DIRECTORY)
 		{
 			eResult = CheckPathAvoids(szNewParent, uiEntryCluster, &parent);
