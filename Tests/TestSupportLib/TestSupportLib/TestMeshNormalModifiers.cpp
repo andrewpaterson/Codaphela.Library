@@ -199,7 +199,7 @@ void TestMeshNormalModifiersAfterShape(void)
 	pOutput = cStack.GetOutput();
 	AssertInt(8, pOutput->NumFaces());
 	AssertLSize(8 + 9, pOutput->mcNormals.mcNormals.NumElements());
-	AssertSize(2, CountMeshMemoryObjects("CMesh"));
+	AssertSize(2, gcObjects.TestNumInMemory("CMesh"));
 	cStack.Kill();
 }
 

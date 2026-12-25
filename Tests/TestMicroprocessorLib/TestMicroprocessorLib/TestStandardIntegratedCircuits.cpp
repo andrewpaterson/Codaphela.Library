@@ -1217,34 +1217,6 @@ void TestStandardCounter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The objects in memory of the class.
-//
-//////////////////////////////////////////////////////////////////////////
-static size CountStandardObjects(const char* szClassName)
-{
-	SIndexesIterator	sIter;
-	OIndex				oi;
-	CPointer			p;
-	size				uiCount;
-
-	uiCount = 0;
-	oi = gcObjects.StartMemoryIteration(&sIter);
-	while (oi != INVALID_O_INDEX)
-	{
-		p = gcObjects.TestGetFromMemory(oi);
-		if (StringCompare(p->ClassName(), szClassName) == 0)
-		{
-			uiCount++;
-		}
-		oi = gcObjects.IterateMemory(&sIter);
-	}
-	p = NULL;
-	return uiCount;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A simulation taken out of the root, with its gates' events still on
 // its timeline, frees its circuit and gates and then itself; the gates
 // take their events off the timeline as they're freed.
@@ -1261,13 +1233,13 @@ void TestStandardSimulationFreed(void)
 	cBoard.Probe(cBoard.Gate(G_Xor, cBoard.Input("C", true), cBoard.Input("D", false)));
 	cBoard.Start();
 	AssertTrue(cBoard.mpcTimeline->NumSimultaneousEvents() > 0);
-	AssertSize(1, CountStandardObjects("CCircuitSimulation"));
-	AssertSize(1, CountStandardObjects("CCircuit"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuit"));
 	AssertTrue(gcObjects.NumMemoryIndexes() > uiObjects + 2);
 
 	cBoard.Kill();
-	AssertSize(0, CountStandardObjects("CCircuitSimulation"));
-	AssertSize(0, CountStandardObjects("CCircuit"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuit"));
 	AssertSize(uiObjects, gcObjects.NumMemoryIndexes());
 }
 
@@ -1289,12 +1261,12 @@ void TestStandardSimulationFreedInObjectsKill(void)
 
 	//Only the root holds the simulation now.
 	cBoard.mpSimulation = NULL;
-	AssertSize(1, CountStandardObjects("CCircuitSimulation"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitSimulation"));
 	ObjectsDiscard();
 	ObjectsKill(false);
 	ObjectsInit();
-	AssertSize(0, CountStandardObjects("CCircuitSimulation"));
-	AssertSize(0, CountStandardObjects("CCircuit"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuit"));
 	cBoard.mcStore.Kill();
 	//noinspection KillPaths: ObjectsKill has freed the board's objects: only its store is left to Kill.
 }

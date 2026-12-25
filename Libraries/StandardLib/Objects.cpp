@@ -3109,6 +3109,34 @@ CPointer CObjects::TestGetFromMemory(OIndex oi)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of the objects in memory are of the class szClassName: for a
+// test of what was made or freed.
+//
+//////////////////////////////////////////////////////////////////////////
+size CObjects::TestNumInMemory(const char* szClassName)
+{
+	SIndexesIterator	sIter;
+	OIndex				oi;
+	CPointer			p;
+	size				uiCount;
+
+	uiCount = 0;
+	oi = StartMemoryIteration(&sIter);
+	while (oi != INVALID_O_INDEX)
+	{
+		p = TestGetFromMemory(oi);
+		if (StringCompare(p->ClassName(), szClassName) == 0)
+		{
+			uiCount++;
+		}
+		oi = IterateMemory(&sIter);
+	}
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The object (szObject: its index or name) a pointer refers to isn't in
 // szWhere.  It should be: a programming error somewhere, say an object
 // destroyed by hand.

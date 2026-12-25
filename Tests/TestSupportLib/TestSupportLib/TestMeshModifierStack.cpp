@@ -38,33 +38,6 @@
 #include "TestMeshModifierStack.h"
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CountMeshMemoryObjects(const char* szClassName)
-{
-	SIndexesIterator	sIter;
-	OIndex				oi;
-	CPointer			p;
-	size				uiCount;
-
-	uiCount = 0;
-	oi = gcObjects.StartMemoryIteration(&sIter);
-	while (oi != INVALID_O_INDEX)
-	{
-		p = gcObjects.TestGetFromMemory(oi);
-		if (StringCompare(p->ClassName(), szClassName) == 0)
-		{
-			uiCount++;
-		}
-		oi = gcObjects.IterateMemory(&sIter);
-	}
-	p = NULL;
-	return uiCount;
-}
-
-
 //Returns a new mesh of the one corner it is given, moved.
 class CMeshTestMoveModifier : public CMeshModifier
 {
@@ -153,7 +126,7 @@ void TestMeshModifierStackOutput(void)
 	AssertFloat(7, pOutput->GetPosition(0)->x, 3);
 	AssertFloat(3, pSource->GetPosition(0)->x, 3);
 	AssertTrue(cStack.GetSource() == pSource);
-	AssertSize(2, CountMeshMemoryObjects("CMesh"));
+	AssertSize(2, gcObjects.TestNumInMemory("CMesh"));
 
 	cStack.Kill();
 }
@@ -207,7 +180,7 @@ void TestMeshModifierStackNothingToDo(void)
 
 	cStack.AddModifier<CMeshTestSameModifier>();
 	AssertTrue(cStack.GetOutput() == pSource);
-	AssertSize(1, CountMeshMemoryObjects("CMesh"));
+	AssertSize(1, gcObjects.TestNumInMemory("CMesh"));
 
 	cStack.Flatten();
 	AssertTrue(cStack.GetSource() == pSource);
@@ -246,7 +219,7 @@ void TestMeshModifierStackFlatten(void)
 
 	pOldSource = NULL;
 	pOutput = NULL;
-	AssertSize(1, CountMeshMemoryObjects("CMesh"));
+	AssertSize(1, gcObjects.TestNumInMemory("CMesh"));
 
 	cStack.Kill();
 }
@@ -270,7 +243,7 @@ void TestMeshEditorOutputIsMesh(void)
 	pEditor->AddCorner(3, 0, 0);
 	AssertTrue(pEditor->GetOutput() == pMesh);
 	AssertInt(1, pEditor->GetOutput()->NumCorners());
-	AssertSize(1, CountMeshMemoryObjects("CMesh"));
+	AssertSize(1, gcObjects.TestNumInMemory("CMesh"));
 }
 
 
@@ -320,7 +293,7 @@ void TestMeshEditorOutputChanges(void)
 	//Let go, it's made again from the same mesh.
 	pEditor->ClearOutput();
 	pOutput = NULL;
-	AssertSize(1, CountMeshMemoryObjects("CMesh"));
+	AssertSize(1, gcObjects.TestNumInMemory("CMesh"));
 	AssertFloat(6, pEditor->GetOutput()->GetPosition(0)->x, 3);
 	AssertInt(4, pAdd->miCalls);
 }
@@ -781,13 +754,13 @@ void TestMeshEditorModifiersAreObjects(void)
 	sCentre.Init(0, 0, 0);
 	pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, 4, 3);
 	AssertInt(2, pEditor->mcModifiers.NumModifiers());
-	AssertSize(1, CountMeshMemoryObjects("CMeshSphereEditor"));
-	AssertSize(1, CountMeshMemoryObjects("CMeshTestMoveModifier"));
+	AssertSize(1, gcObjects.TestNumInMemory("CMeshSphereEditor"));
+	AssertSize(1, gcObjects.TestNumInMemory("CMeshTestMoveModifier"));
 
 	pAdd = NULL;
 	pEditor = NULL;
-	AssertSize(0, CountMeshMemoryObjects("CMeshSphereEditor"));
-	AssertSize(0, CountMeshMemoryObjects("CMeshTestMoveModifier"));
+	AssertSize(0, gcObjects.TestNumInMemory("CMeshSphereEditor"));
+	AssertSize(0, gcObjects.TestNumInMemory("CMeshTestMoveModifier"));
 }
 
 

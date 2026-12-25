@@ -504,13 +504,13 @@ void TestShapeCombinationGraph(void)
 		pSphere = NULL;
 		pSubtraction = NULL;
 		pTransform = NULL;
-		AssertSize(1, CountMeshMemoryObjects("CSphere"));
+		AssertSize(1, gcObjects.TestNumInMemory("CSphere"));
 		ORoot()->Remove(pUnion);
 		pUnion = NULL;
-		AssertSize(0, CountMeshMemoryObjects("CSphere"));
-		AssertSize(0, CountMeshMemoryObjects("CBox"));
-		AssertSize(0, CountMeshMemoryObjects("CShapeSubtraction"));
-		AssertSize(0, CountMeshMemoryObjects("CShapeTransform"));
+		AssertSize(0, gcObjects.TestNumInMemory("CSphere"));
+		AssertSize(0, gcObjects.TestNumInMemory("CBox"));
+		AssertSize(0, gcObjects.TestNumInMemory("CShapeSubtraction"));
+		AssertSize(0, gcObjects.TestNumInMemory("CShapeTransform"));
 	}
 	ObjectsDiscard();
 	ObjectsKill();

@@ -273,6 +273,7 @@ public:
 						OIndex					IterateMemory(SIndexesIterator* psIter);
 						CPointer				TestGetFromMemory(OIndex oi);
 						CPointer				TestGetFromMemory(const char* szName);
+						size					TestNumInMemory(const char* szClassName);
 
 						Ptr<CFreeObjects>		FreeObjects(void);
 	template<class M>	M*						AddFreeObject(Ptr<M>& p);

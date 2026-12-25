@@ -353,7 +353,7 @@ void TestMeshSourceStackAddsShapes(void)
 	AssertInt(8 + 3, pOutput->NumFaces());
 	AssertInt(0, cStack.GetSource()->NumCorners());
 	AssertInt(9, pOutput->GetFaceCorners(8)[0]);
-	AssertSize(2, CountMeshMemoryObjects("CMesh"));  //The empty source and the output: what was between has gone.
+	AssertSize(2, gcObjects.TestNumInMemory("CMesh"));  //The empty source and the output: what was between has gone.
 
 	cStack.Touch();
 	pOutput = cStack.GetOutput();
