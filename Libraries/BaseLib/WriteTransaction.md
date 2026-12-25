@@ -362,8 +362,8 @@ and returns what NameIterate returns.
 
 ### [`CWriteTransaction::NameIterate`]
 
-Gives the next name of the list that the transaction still sees, with its index.  It copies the name to szKey, cut
-to [`MAX_KEY_SIZE`] chars with their zero, and sets poi.  It locks nothing.  At the end it sets poi to
+Gives the next name of the list that the transaction still sees, with its index.  It copies the name to szKey, which
+has room for [`MAX_KEY_SIZE`] chars and a zero, and sets poi.  It locks nothing.  At the end it sets poi to
 [`INVALID_O_INDEX`].
 
 - `psIterator`: not used.

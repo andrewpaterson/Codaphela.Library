@@ -1017,7 +1017,7 @@ void TestNamedIndexedDataIterate(void)
 	CTestNamedIndexedDataObject			cResult;
 	lsize								iDataSize;
 	OIndex								oi;
-	char								szKey[MAX_KEY_SIZE];
+	char								szKey[MAX_KEY_SIZE + 1];
 	bool								bResult;
 
 	cFileUtil.RemoveDir("Output" _FS_ "Database8");
@@ -1146,7 +1146,7 @@ void TestNamedIndexedDataIterateDuringTreeChange(void)
 	CTestNamedIndexedDataObject			cResult;
 	lsize								iDataSize;
 	OIndex								oi;
-	char								szKey[MAX_KEY_SIZE];
+	char								szKey[MAX_KEY_SIZE + 1];
 	bool								bResult;
 	CArrayChars							aszWords;
 	CRandom								cRandom;

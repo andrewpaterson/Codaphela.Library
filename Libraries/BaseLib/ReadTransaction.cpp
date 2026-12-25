@@ -294,7 +294,7 @@ bool CReadTransaction::NameIterate(SIndexTreeFileIterator* psIterator, char* szK
 		{
 			if (szKey)
 			{
-				StrCpySafe(szKey, szName, MAX_KEY_SIZE);
+				StrCpySafe(szKey, szName, MAX_KEY_SIZE + 1);
 			}
 			SafeAssign(poi, oi);
 			return true;
