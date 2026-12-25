@@ -685,6 +685,10 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignmen
 		if (uiParamsIndex >= mcDefaultFreeLists.NumElements())
 		{
 			mcDefaultFreeLists.GrowToAtLeastNumElements(uiParamsIndex + 1, true, 0);
+			if (uiParamsIndex >= mcDefaultFreeLists.NumElements())
+			{
+				return NULL;
+			}
 		}
 		ppcDefault = mcDefaultFreeLists.Get(uiParamsIndex);
 		if (*ppcDefault != NULL)
@@ -706,9 +710,18 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignmen
 	else
 	{
 		pcList = mcFreeLists.InsertAfterTail();
+		if (pcList == NULL)
+		{
+			return NULL;
+		}
 		pcList->Init(psParams->iMaxListSize, (uint8)uiAlignment, HeaderOffset(uiAlignment, iOffset), true);
 		sDesc.pcFreeList = pcList;
-		mcOrder.InsertAt(&sDesc, iIndex);
+		if (mcOrder.InsertAt(&sDesc, iIndex) == NULL)
+		{
+			pcList->Kill();
+			mcFreeLists.Remove(pcList);
+			return NULL;
+		}
 	}
 
 	if (ppcDefault != NULL)

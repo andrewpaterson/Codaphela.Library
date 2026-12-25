@@ -1,10 +1,9 @@
 ## [`CDataMemory`]
 
 A memory of free lists by size behind one collection; not a malloc replacement.  It is designed to sit behind a
-collection whose allocations are alike, many small blocks of a few sizes, and isn't a replacement for
-`#!text malloc` and `#!text free`: it has no lock, doesn't check for running out of memory, and gives nothing back
-to the system until Compact or Kill.  It is also a debugging tool: walked, it shows what sizes a collection really
-allocates.
+collection whose allocations are alike, many small blocks of a few sizes, and isn't a replacement for `#!text malloc`
+and `#!text free`: it has no lock and gives nothing back to the system until Compact or Kill.  It is also a debugging
+tool: walked, it shows what sizes a collection really allocates.
 
 It is [`CGeneralMemory`] made smaller, for when there are many memories and not one:
 
@@ -74,7 +73,7 @@ Frees each free list that has no elements, with the node it kept aside.  No bloc
 
 Allocates a block of iSize bytes and returns it.  The block's bytes are whatever was there.
 
-- Returns: the block; NULL for a size of 0.
+- Returns: the block; NULL for a size of 0, or if there is no memory.
 
 ### [`CDataMemory::Remove`]
 
@@ -160,13 +159,13 @@ Returns the free list for a size's class, making it if there is none.  It looks 
 class's index; the first time for a class it searches mcOrder by stride, and makes a free list of the class's list
 size, aligned to 4, if none is there.
 
-- Returns: the free list; NULL, with an error logged, if no class holds the size, which is so for 0 and when the
-  size classes were never initialised ([`DataMemoryInit`]).
+- Returns: the free list; NULL if there is no memory for one, or, with an error logged, if no class holds the size,
+  which is so for 0 and when the size classes were never initialised ([`DataMemoryInit`]).
 
 ### [`CDataMemory::AllocateInFreeList`]
 
 Takes an element from pcFreeList, writes the header at its start (the size and the element's node) and returns the
-bytes after the header.
+bytes after the header, or NULL if there is no memory.
 
 ### [`CDataMemory::DeallocateInFreeList`]
 
@@ -186,7 +185,7 @@ the stride worked out from the list's own), kills it and removes it from mcFreeL
 Allocates a large block: an element of the large list of uiSize bytes and a header, aligned to 4, with the header's
 node set to NULL.
 
-- Returns: the bytes after the header.
+- Returns: the bytes after the header, or NULL if there is no memory.
 
 ### [`CDataMemory::DeallocateInLargeList`]
 
