@@ -176,6 +176,34 @@ void CKeyboardKeyList::Released(uint32 uiVKey, uint32 uiFlags)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A channel of a state, and the value it equals.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKeyboardKeyList::AppendChannel(CChars* psz, const char* szName, uint32 uiValue)
+{
+	psz->Append("          <Channel Name=\""); psz->Append(szName); psz->Append("\">\n");
+	psz->Append("            <Equals>"); psz->Append(uiValue); psz->Append("</Equals>\n");
+	psz->Append("          </Channel>\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A state of a key: szValue, when it is sent with uiFlags.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKeyboardKeyList::AppendState(CChars* psz, uint32 uiVKey, uint32 uiFlags, const char* szValue)
+{
+	psz->Append("        <State>\n");
+	AppendChannel(psz, "VKey", uiVKey);
+	AppendChannel(psz, "Flags", uiFlags);
+	psz->Append("          <Value Type=\"Numeric\">"); psz->Append(szValue); psz->Append("</Value>\n");
+	psz->Append("        </State>\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CKeyboardKeyList::ToString(CChars* psz)
@@ -202,24 +230,8 @@ void CKeyboardKeyList::ToString(CChars* psz)
 
 			psz->Append("      <Source Type=\"State\">\n");
 			psz->Append("        <Friendly>"); psz->Append(maszKeys.Get(i)); psz->Append("</Friendly>\n");
-			psz->Append("        <State>\n");
-			psz->Append("          <Channel Name=\"VKey\">\n");
-			psz->Append("            <Equals>"); psz->Append(psKey->uiVKey); psz->Append("</Equals>\n");
-			psz->Append("          </Channel>\n");
-			psz->Append("          <Channel Name=\"Flags\">\n");
-			psz->Append("            <Equals>"); psz->Append(psKey->uiPressedFlags); psz->Append("</Equals>\n");
-			psz->Append("          </Channel>\n");
-			psz->Append("          <Value Type=\"Numeric\">1.0</Value>\n");
-			psz->Append("        </State>\n");
-			psz->Append("        <State>\n");
-			psz->Append("          <Channel Name=\"VKey\">\n");
-			psz->Append("            <Equals>"); psz->Append(psKey->uiVKey); psz->Append("</Equals>\n");
-			psz->Append("          </Channel>\n");
-			psz->Append("          <Channel Name=\"Flags\">\n");
-			psz->Append("            <Equals>"); psz->Append(psKey->uiReleasedFlags); psz->Append("</Equals>\n");
-			psz->Append("          </Channel>\n");
-			psz->Append("          <Value Type=\"Numeric\">0.0</Value>\n");
-			psz->Append("        </State>\n");
+			AppendState(psz, psKey->uiVKey, psKey->uiPressedFlags, "1.0");
+			AppendState(psz, psKey->uiVKey, psKey->uiReleasedFlags, "0.0");
 			psz->Append("      </Source>\n");
 		}
 	}
