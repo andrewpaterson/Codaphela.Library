@@ -236,6 +236,46 @@ void TestIndexAccessIndexTreeMemory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty text is kept with its 0, so it reads back as one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexAccessEmptyText(void)
+{
+	CIndexTreeMemory		cIndex;
+	CIndexTreeMemoryAccess	cIndexAccess;
+	CMapBlock				cMap;
+	CMapIndexAccess			cMapAccess;
+	CIndexAccess*			apcAccess[2] = { &cIndexAccess, &cMapAccess };
+	char					sz[16];
+	size					i;
+
+	cIndex.Init();
+	cIndexAccess.Init(&cIndex);
+	cMap.Init();
+	cMapAccess.Init(&cMap);
+
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue(apcAccess[i]->PutIntString(1, ""));
+		AssertTrue(apcAccess[i]->PutLongString(2, NULL));
+		AssertTrue(apcAccess[i]->PutStringString("Three", ""));
+		strcpy(sz, "junk");
+		AssertString("", apcAccess[i]->GetIntString(1, sz, sizeof(sz)));
+		strcpy(sz, "junk");
+		AssertString("", apcAccess[i]->GetLongString(2, sz, sizeof(sz)));
+		strcpy(sz, "junk");
+		AssertString("", apcAccess[i]->GetStringString("Three", sz, sizeof(sz)));
+	}
+
+	cMapAccess.Kill();
+	cMap.Kill();
+	cIndexAccess.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexAccess(void)
@@ -244,6 +284,7 @@ void TestIndexAccess(void)
 
 	TestIndexAccessMapBlock();
 	TestIndexAccessIndexTreeMemory();
+	TestIndexAccessEmptyText();
 
 	TestStatistics();
 }

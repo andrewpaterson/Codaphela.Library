@@ -71,14 +71,7 @@ void CopyData(void* pvDest, void* pvSource, size iSourceLength, size iMaxDestLen
 //////////////////////////////////////////////////////////////////////////
 size StrDataSize(const char* pszData)
 {
-	size uiDataSize;
-
-	if (StrEmpty(pszData))
-	{
-		return 0;
-	}
-	uiDataSize = StrLen(pszData) + 1;
-	return uiDataSize;
+	return StrLen(NullToEmpty(pszData)) + 1;
 }
 
 

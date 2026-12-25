@@ -331,6 +331,33 @@ void TestMapAccessIntShort(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty text is kept with its 0, so it reads back as one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapAccessEmptyText(void)
+{
+	CMapBlock		cMap;
+	CMapMapAccess	cAccess;
+
+	cMap.Init();
+	cAccess.Init(&cMap);
+
+	AssertString("", cAccess.PutIntString(1, ""));
+	AssertString("", cAccess.PutLongString(2, NULL));
+	AssertString("", cAccess.PutStringString("Three", ""));
+	AssertString("", cAccess.GetIntString(1));
+	AssertString("", cAccess.GetLongString(2));
+	AssertString("", cAccess.GetStringString("Three"));
+	AssertSize(1, cAccess.DataSizeString((char*)"Three"));
+	AssertNull(cAccess.GetIntString(4));
+
+	cAccess.Kill();
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapAccess(void)
@@ -340,6 +367,7 @@ void TestMapAccess(void)
 	TestMapAccessMapBlock();
 	TestMapAccessIndexBlock();
 	TestMapAccessIntShort();
+	TestMapAccessEmptyText();
 
 	TestStatistics();
 }

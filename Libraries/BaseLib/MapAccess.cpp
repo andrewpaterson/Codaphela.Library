@@ -1,3 +1,4 @@
+#include "StringHelper.h"
 #include "MapHelper.h"
 #include "MapAccess.h"
 
@@ -67,8 +68,7 @@ char* CMapAccess::PutLongChar(int64 lliKey, char cData)
 //////////////////////////////////////////////////////////////////////////
 char* CMapAccess::PutLongString(int64 lliKey, const char* pszData)
 {
-
-	return (char*)Put(&lliKey, sizeof(int64), pszData, StrDataSize(pszData));
+	return (char*)PutLongData(lliKey, NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
@@ -138,7 +138,7 @@ char* CMapAccess::PutShortChar(int16 iKey, char cData)
 //////////////////////////////////////////////////////////////////////////
 char* CMapAccess::PutShortString(int16 iKey, char* pszData)
 {
-	return (char*)Put(&iKey, sizeof(int16), pszData, StrDataSize(pszData));
+	return (char*)PutShortData(iKey, NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
@@ -208,7 +208,7 @@ char* CMapAccess::PutIntChar(int32 iKey, char cData)
 //////////////////////////////////////////////////////////////////////////
 char* CMapAccess::PutIntString(int32 iKey, const char* pszData)
 {
-	return (char*)Put(&iKey, sizeof(int32), pszData, StrDataSize(pszData));
+	return (char*)PutIntData(iKey, NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
@@ -288,7 +288,7 @@ int64* CMapAccess::PutStringLong(const char* pszKey, int64 lliData)
 //////////////////////////////////////////////////////////////////////////
 char* CMapAccess::PutStringString(const char* pszKey, const char* pszData)
 {
-	return (char*)Put(pszKey, StrKeySize(pszKey), pszData, StrDataSize(pszData));
+	return (char*)Put(pszKey, StrKeySize(pszKey), NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
@@ -318,7 +318,7 @@ int32* CMapAccess::PutKeyInt(void* pvKey, size iKeySize, int32 iData)
 //////////////////////////////////////////////////////////////////////////
 char* CMapAccess::PutKeyString(void* pvKey, size iKeySize, const char* pszData)
 {
-	return (char*)Put(pvKey, iKeySize, pszData, StrDataSize(pszData));
+	return (char*)Put(pvKey, iKeySize, NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
