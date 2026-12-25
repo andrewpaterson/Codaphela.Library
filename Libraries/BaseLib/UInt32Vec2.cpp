@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SUInt32Vec2::Print(CChars* psx, uint32 uiWholeNumbers)
 {
 	CChars			szzz;
@@ -66,6 +67,7 @@ void SUInt32Vec2::Print(CChars* psx, uint32 uiWholeNumbers)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 uint32 SUInt32Vec2::WholeNumbers(void)
 {
 	int32 i[2];
@@ -148,6 +150,7 @@ SUInt32Vec2* UInt32Vec2Lerp(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const S
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn, uint32 uiInStride, uint32 uiNumPoints)
 {
 	uint32			i;

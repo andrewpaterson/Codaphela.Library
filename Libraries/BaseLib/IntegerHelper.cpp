@@ -306,6 +306,7 @@ size CountBitsSingly(void* pvBitArray, size iBitLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 size CountDigits(int16 i)
 {
 	int16	iCmp;
@@ -334,6 +335,7 @@ size CountDigits(int16 i)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 size CountDigits(int32 i)
 {
 	int32	iCmp;
@@ -362,6 +364,7 @@ size CountDigits(int32 i)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 size CountDigits(int64 i)
 {
 	int64	iCmp;
@@ -1733,6 +1736,7 @@ int64 Absolute(int64 i)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 int16 SquareRoot(int16 i)
 {
 	int16	iLeft = 0;
@@ -1771,6 +1775,7 @@ int16 SquareRoot(int16 i)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 int32 SquareRoot(int32 i)
 {
 	int32	iLeft = 0;
@@ -1809,6 +1814,7 @@ int32 SquareRoot(int32 i)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 int64 SquareRoot(int64 i)
 {
 	int64	iLeft = 0;

@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat64Vec3::Normalize(void)
 {
 	float64 f;
@@ -132,6 +133,7 @@ int SFloat64Vec3::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat64Vec3::Print(CChars* psx, int iWholeNumbers, int iDecimals)
 {
 	CChars		szzz;
@@ -312,6 +314,7 @@ SFloat64Vec3* Float64Vec3TransformNormal(SFloat64Vec3* psOut, SFloat64Vec3* psV,
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float64Vec3MinMax(SFloat64Vec3* psMin, SFloat64Vec3* psMax, SFloat64Vec3* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -396,6 +399,7 @@ void Float64Vec3InterpolateNormal(SFloat64Vec3* psVecDest, const SFloat64Vec3* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float64Vec3RotateAboutNormalisedAxis(SFloat64Vec3* psVecDest, SFloat64Vec3 p, float64 fTheta, SFloat64Vec3 r)
 {
 	float64		fCosTheta;

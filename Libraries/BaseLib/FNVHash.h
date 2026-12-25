@@ -31,6 +31,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #define FNV_HASH64_PRIME	0x100000001B3ULL
 
 
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 inline uint32 FNVHash32(const void* pv, lsize uiLength, uint32 uiHash = FNV_HASH32_START)
 {
 	const uint8*	pui;
@@ -45,6 +46,7 @@ inline uint32 FNVHash32(const void* pv, lsize uiLength, uint32 uiHash = FNV_HASH
 }
 
 
+//noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 inline uint64 FNVHash64(const void* pv, lsize uiLength, uint64 ulliHash = FNV_HASH64_START)
 {
 	const uint8*	pui;

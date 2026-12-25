@@ -54,6 +54,7 @@ int SFloat64Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat64Vec2::Print(CChars* psx, int iWholeNumbers, int iDecimals)
 {
 	CChars	szzz;
@@ -91,6 +92,7 @@ void SFloat64Vec2::Print(CChars* psx, int iWholeNumbers, int iDecimals)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat64Vec2::Normalize(void)
 {
 	float64 f;
@@ -255,6 +257,7 @@ SFloat64Vec2* Float64Vec2TransformNormal(SFloat64Vec2 *psOut, SFloat64Vec2* psV,
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float64Vec2MinMax(SFloat64Vec2* psMin, SFloat64Vec2* psMax, SFloat64Vec2* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -331,6 +334,7 @@ void Float64Vec2InterpolateNormal(SFloat64Vec2* psVecDest, const SFloat64Vec2* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float64Vec2RotateAboutNormalisedAxis(SFloat64Vec3* psVecDest, SFloat64Vec3 p, float64 fTheta, SFloat64Vec2 r)
 {
 	float64		fCosTheta;

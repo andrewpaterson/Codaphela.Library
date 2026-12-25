@@ -7,6 +7,7 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SInt64Vec3::Print(CChars* psx, int iWholeNumbers)
 {
 	CChars		szzz;
@@ -156,6 +157,7 @@ SInt64Vec3* Int64Vec3Lerp(SInt64Vec3 *psOut, const SInt64Vec3 *psV1, const SInt6
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Int64Vec3MinMax(SInt64Vec3* psMin, SInt64Vec3* psMax, SInt64Vec3* asIn, int iInStride, size iNumPoints)
 {
 	size		i;

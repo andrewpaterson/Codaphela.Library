@@ -205,6 +205,7 @@ bool SQuaternion::operator != (const SQuaternion& q) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 float QuaternionDot(SQuaternion* ps1, SQuaternion* ps2)
 {
 	return ps1->x * ps2->x + ps1->y * ps2->y + ps1->z * ps2->z + ps1->w * ps2->w;

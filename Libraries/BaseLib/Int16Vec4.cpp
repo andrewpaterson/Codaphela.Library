@@ -20,6 +20,7 @@ SInt16Vec4::SInt16Vec4(int16 x, int16 y, int16 z, int16 w)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SInt16Vec4::Print(CChars* psx, int iWholeNumbers)
 {
 	CChars		szzz;
@@ -158,6 +159,7 @@ SInt16Vec4* Int16Vec4Lerp(SInt16Vec4 *psOut, const SInt16Vec4 *psV1, const SInt1
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Int16Vec4MinMax(SInt16Vec4* psMin, SInt16Vec4* psMax, SInt16Vec4* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
