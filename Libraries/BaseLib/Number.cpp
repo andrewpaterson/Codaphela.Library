@@ -1919,6 +1919,12 @@ CNumber* CNumber::Add(CNumber* pcNumber)
 	bool		bOtherNegative;
 	CNumber*	pcTemp;
 
+	if (IsError() || pcNumber->IsError())
+	{
+		PrivateError(pcNumber);
+		return this;
+	}
+
 	bThisNegative = IsNegative();
 	bOtherNegative = pcNumber->IsNegative();
 
@@ -1977,6 +1983,12 @@ CNumber* CNumber::Subtract(CNumber* pcNumber)
 	bool		bOtherNegative;
 	CNumber*	pcTemp;
 
+	if (IsError() || pcNumber->IsError())
+	{
+		PrivateError(pcNumber, true);
+		return this;
+	}
+
 	bThisNegative = IsNegative();
 	bOtherNegative = pcNumber->IsNegative();
 
@@ -2030,13 +2042,13 @@ CNumber* CNumber::Subtract(CNumber* pcNumber)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNumber::PrivateError(CNumber* pcNumber)
+bool CNumber::PrivateError(CNumber* pcNumber, bool bNegate)
 {
 	if (PrivateNAN(pcNumber))
 	{
 		return true;
 	}
-	if (PrivateOverflow(pcNumber))
+	if (PrivateOverflow(pcNumber, bNegate))
 	{
 		return true;
 	}
@@ -2046,6 +2058,30 @@ bool CNumber::PrivateError(CNumber* pcNumber)
 	}
 	PrivateUnderflow(pcNumber);
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An error in a product or a quotient: an overflow has the sign of both
+// numbers' signs multiplied.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNumber::PrivateProductError(CNumber* pcNumber)
+{
+	int16	iSign;
+
+	iSign = GetSign() * pcNumber->GetSign();
+	if (PrivateNAN(pcNumber))
+	{
+		return true;
+	}
+	if (IsOverflow() || pcNumber->IsOverflow())
+	{
+		Overflow(iSign);
+		return true;
+	}
+	return PrivateError(pcNumber);
 }
 
 
@@ -2272,7 +2308,7 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 	uint16*		pauiMultiple;
 	int16		iDecimals;
 
-	if (PrivateError(pcMultiplicand)) return this;
+	if (PrivateProductError(pcMultiplicand)) return this;
 
 	if ((pcMultiplicand->IsZero()) || (IsZero()))
 	{
@@ -2454,7 +2490,7 @@ CNumber* CNumber::Divide(CNumber* pcDivisorIn)
 	int16		iLastDivisorDigit;
 	int16		iDecimals;
 
-	if (PrivateError(pcDivisorIn)) return this;
+	if (PrivateProductError(pcDivisorIn)) return this;
 	if (pcDivisorIn->IsZero()) return DivisionByZero();
 
 	iDecimals = miMaxDecimals + 3;
@@ -2622,11 +2658,14 @@ bool CNumber::PrivateDivisionByZero(CNumber* pcNumber)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNumber::PrivateOverflow(CNumber* pcNumber)
+bool CNumber::PrivateOverflow(CNumber* pcNumber, bool bNegate)
 {
+	bool	bOtherNegative;
+
+	bOtherNegative = (pcNumber->IsNegative() != bNegate);
 	if (pcNumber->IsOverflow() && IsOverflow())
 	{
-		if (IsNegative() != pcNumber->IsNegative())
+		if (IsNegative() != bOtherNegative)
 		{
 			NotANumber();
 		}
@@ -2634,7 +2673,7 @@ bool CNumber::PrivateOverflow(CNumber* pcNumber)
 	}
 	else if (pcNumber->IsOverflow())
 	{
-		Overflow(pcNumber->GetSign());
+		Overflow(bOtherNegative ? -1 : 1);
 		return true;
 	}
 	else if (IsOverflow())

@@ -1455,6 +1455,50 @@ void TestNumberEqualsEitherWay(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+static void AssertOverflow(bool bNegative, CNumber* pcNumber)
+{
+	AssertTrue(pcNumber->IsOverflow());
+	AssertBool(bNegative, pcNumber->IsNegative());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An overflow has only its sign: a sum, a difference, a product and a quotient give it the answer's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestOverflowSign(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	AssertOverflow(false, cNumber.Init(1)->Overflow(1)->Add(cOther.Init(-5)));
+	AssertOverflow(true, cNumber.Init(1)->Overflow(-1)->Add(cOther.Init(5)));
+	AssertOverflow(false, cNumber.Init(-5)->Add(cOther.Init(1)->Overflow(1)));
+	AssertOverflow(true, cNumber.Init(-5)->Add(cOther.Init(1)->Overflow(-1)));
+	AssertTrue(cNumber.Init(1)->Overflow(1)->Add(cOther.Init(1)->Overflow(-1))->IsNAN());
+
+	AssertOverflow(true, cNumber.Init(5)->Subtract(cOther.Init(1)->Overflow(1)));
+	AssertOverflow(false, cNumber.Init(5)->Subtract(cOther.Init(1)->Overflow(-1)));
+	AssertOverflow(false, cNumber.Init(-5)->Subtract(cOther.Init(1)->Overflow(-1)));
+	AssertOverflow(true, cNumber.Init(1)->Overflow(-1)->Subtract(cOther.Init(-5)));
+	AssertOverflow(false, cNumber.Init(1)->Overflow(1)->Subtract(cOther.Init(1)->Overflow(-1)));
+	AssertTrue(cNumber.Init(1)->Overflow(1)->Subtract(cOther.Init(1)->Overflow(1))->IsNAN());
+
+	AssertOverflow(true, cNumber.Init(-5)->Multiply(cOther.Init(1)->Overflow(1)));
+	AssertOverflow(false, cNumber.Init(-5)->Multiply(cOther.Init(1)->Overflow(-1)));
+	AssertOverflow(true, cNumber.Init(1)->Overflow(1)->Multiply(cOther.Init(-5)));
+	AssertOverflow(true, cNumber.Init(1)->Overflow(1)->Multiply(cOther.Init(1)->Overflow(-1)));
+	AssertOverflow(false, cNumber.Init(1)->Overflow(-1)->Multiply(cOther.Init(1)->Overflow(-1)));
+	AssertOverflow(true, cNumber.Init(1)->Overflow(1)->Divide(cOther.Init(-5)));
+	AssertTrue(cNumber.Init(1)->Overflow(1)->Divide(cOther.Init(1)->NotANumber())->IsNAN());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
 {
 	BeginTests();
@@ -1500,6 +1544,7 @@ void TestNumber(void)
 	TestNumberValuesPastTheirType();
 	TestNumberCompareErrors();
 	TestNumberEqualsEitherWay();
+	TestOverflowSign();
 
 	NumberKill();
 	TypeConverterKill();

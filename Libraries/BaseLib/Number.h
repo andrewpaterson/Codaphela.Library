@@ -201,9 +201,10 @@ public:
 	char		PrivateDivide(CNumber* pcDivisor, bool* pbExact);
 	void		PrivateUnderflow(CNumber* pcNumber);
 	bool		PrivateNAN(CNumber* pcNumber);
-	bool		PrivateOverflow(CNumber* pcNumber);
+	bool		PrivateOverflow(CNumber* pcNumber, bool bNegate);
 	bool		PrivateDivisionByZero(CNumber* pcNumber);
-	bool		PrivateError(CNumber* pcNumber);
+	bool		PrivateError(CNumber* pcNumber, bool bNegate = false);
+	bool		PrivateProductError(CNumber* pcNumber);
 	void		PrivateIntegerRoot(int16 iRoot);
 	CNumber*	PrivateRoot(CNumber* pcRoot);
 	void		PrivateRounded(CNumber* pcNumber);

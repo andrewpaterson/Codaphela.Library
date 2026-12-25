@@ -511,6 +511,7 @@ Makes this number a not-a-number if pcNumber is one.
 Makes this number an overflow of pcNumber's sign if pcNumber is one.  If both are overflows and their signs
 differ, this number becomes a not-a-number.
 
+- `bNegate`: true to take pcNumber's sign as the other one, for a subtraction.
 - Returns: true if either is an overflow.
 
 ### [`CNumber::PrivateDivisionByZero`]
@@ -523,6 +524,14 @@ Makes this number a division by zero if pcNumber is one.
 
 Carries an error into this number before an operation: a not-a-number first, then an overflow, then a division by
 zero, from pcNumber or already in this number.  If there is none it carries pcNumber's underflow flag over.
+
+- `bNegate`: true for a subtraction, which turns the sign of an overflow in pcNumber round (PrivateOverflow).
+- Returns: true if this number is now an error, and the operation should stop.
+
+### [`CNumber::PrivateProductError`]
+
+Does what PrivateError does for a multiplication or a division: an overflow on either side becomes one with the sign
+of the two numbers' signs multiplied.
 
 - Returns: true if this number is now an error, and the operation should stop.
 
@@ -673,7 +682,7 @@ number is an error.  Equals calls it with the decimals of whichever has more.
 Adds pcNumber to the number.  It looks at the two signs: like signs add the digits, and unlike signs take the
 smaller digits from the greater and give the answer the sign of the greater.  pcNumber's decimals below this
 number's smallest are left out, with underflow; a sum too large is an overflow; an error on either side gives the
-error.
+error.  Two overflows of opposite signs give a not-a-number.
 
 A sum of zero has no sign.
 
@@ -681,7 +690,8 @@ A sum of zero has no sign.
 
 ### [`CNumber::Subtract`]
 
-Subtracts pcNumber from the number, by the signs as Add does.  A difference of zero has no sign.
+Subtracts pcNumber from the number, by the signs as Add does.  A difference of zero has no sign.  An overflow in
+pcNumber gives one of the other sign, and two overflows of the same sign give a not-a-number.
 
 - Returns: the number.
 
@@ -691,7 +701,8 @@ Multiplies the number by pcMultiplicand.  It is long multiplication in a working
 for each digit of pcMultiplicand it adds that multiple of this number, moved to the digit's place.  The multiples
 by 1 to 9 are made only as digits ask for them, each by one add to the one before.  The product is then cut to
 this number's decimals, with underflow if digits that weren't 0 were lost.  A product too large is an overflow
-with the product's sign; an error on either side gives the error; a zero on either side gives zero.
+with the product's sign, and so is a product with one; another error on either side gives the error; a zero on
+either side gives zero.
 
 - Returns: the number.
 
@@ -701,8 +712,8 @@ Divides the number by pcDivisorIn.  It is long division a digit at a time from t
 numbers three decimals longer.  It stops when nothing is left, or when the decimals run out, which sets underflow:
 1 / 3 is 0.3333333333333333 with underflow, and 1 / 4 is 0.25 with none.  The quotient is cut, not rounded.
 
-A divisor of zero makes the number a division by zero.  A quotient too large is an overflow, and an error on
-either side gives the error.
+A divisor of zero makes the number a division by zero.  A quotient too large is an overflow with the quotient's sign,
+and so is one with an overflow on either side.  Another error on either side gives the error.
 
 - Returns: the number.
 

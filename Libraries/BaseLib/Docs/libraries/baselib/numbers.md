@@ -101,8 +101,9 @@ A number carries four flags besides its sign.
 | Underflow | Decimals that weren't all 0 were dropped. | Is still a number: the value cut short. |
 
 The first three are errors: [`CNumber::IsError`] is true for them.  Adding, subtracting, multiplying or dividing with
-an error gives the error back, so a long sum needs one test at its end.  Two overflows of opposite signs make a
-not-a-number.  The roots, powers, logarithms and the modulus do the same.
+an error gives the error back, so a long sum needs one test at its end.  An overflow has the sign the answer would
+have, and the sum of two of opposite signs, or the difference of two of the same, is a not-a-number.  The roots,
+powers, logarithms and the modulus do the same.
 
 **The arithmetic cuts lost decimals and doesn't round them.**  1 / 3 is 0.3333333333333333 and 2 / 3 is
 0.6666666666666666, both with underflow set; 1 / 8 is 0.125 with nothing set.  Underflow is not an error and nothing
