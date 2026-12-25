@@ -286,9 +286,8 @@ isn't in the tree.
 
 ### [`CIndexTreeMemory::GetDataSize`]
 
-Returns the size of the key's data, or 0 if the key isn't in the tree.  It tells the orderer of a get.  For a key
-that is only the beginning of longer keys it passes the orderer a NULL data head, which
-[`CAccessDataOrderer::Get`] happens to do nothing with.
+Returns the size of the key's data, or 0 if the key isn't in the tree or is only the beginning of longer keys.  It
+tells the orderer of a get if the key has data.
 
 ### [`CIndexTreeMemory::FindAll`]
 
