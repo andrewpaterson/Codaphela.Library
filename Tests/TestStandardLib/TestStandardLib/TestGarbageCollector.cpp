@@ -28,8 +28,9 @@
 #include "TestObjectStore.h"
 
 
-#define GARBAGE_DIRECTORY		"Output" _FS_ "Garbage"
-#define GARBAGE_TOP_DIRECTORY	"Output" _FS_ "GarbageTop"
+#define GARBAGE_DIRECTORY			"Output" _FS_ "Garbage"
+#define GARBAGE_TOP_DIRECTORY		"Output" _FS_ "GarbageTop"
+#define GARBAGE_BACKUP_DIRECTORY	"Output" _FS_ "GarbageBackup"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -649,6 +650,7 @@ static bool TestGarbageCollectStopped(size uiCommit, size uiSteps, bool* pbCommi
 	sStore.Crash();
 	cConnection.Kill();
 	gcLogger.SetConfig(&sLogConfig);
+	//noinspection KillPaths: Crash kills the store.
 	return bResult;
 }
 
@@ -726,6 +728,40 @@ static bool TestGarbageCollectRest(STestGarbageWorld* psWorld)
 
 
 #ifndef __LIBC65__
+//////////////////////////////////////////////////////////////////////////
+//
+// The store is put back from a backup made before the run, with the run's
+// marks file still beside it.  In the backup the named garbage is there, and
+// a program holds it before the next run: the marks file's word would be
+// that what it holds is garbage.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestGarbageCollectRestored(void)
+{
+	CFileUtil			cFileUtil;
+	STestGarbageWorld	sWorld;
+	bool				bCommitted;
+
+	cFileUtil.RemoveDir(GARBAGE_BACKUP_DIRECTORY);
+	TestGarbageWriteWorld(&sWorld);
+	AssertTrue(cFileUtil.CopyDir(GARBAGE_DIRECTORY, GARBAGE_BACKUP_DIRECTORY));
+	AssertFalse(TestGarbageCollectStopped(4, 0, &bCommitted));
+	AssertTrue(cFileUtil.Exists(GARBAGE_DIRECTORY _FS_ GARBAGE_MARKS_FILE));
+
+	AssertTrue(cFileUtil.RemoveDir(GARBAGE_DIRECTORY _FS_ "Primary"));
+	AssertTrue(cFileUtil.RemoveDir(GARBAGE_DIRECTORY _FS_ "Backup"));
+	AssertTrue(cFileUtil.CopyDir(GARBAGE_BACKUP_DIRECTORY _FS_ "Primary", GARBAGE_DIRECTORY _FS_ "Primary"));
+	AssertTrue(cFileUtil.CopyDir(GARBAGE_BACKUP_DIRECTORY _FS_ "Backup", GARBAGE_DIRECTORY _FS_ "Backup"));
+	TestGarbageUseStore(&sWorld, true);
+	AssertLong(1, (int64)sWorld.aoiGarbage.NumElements());
+	AssertFalse(TestGarbageCollectRest(&sWorld));
+
+	sWorld.Kill();
+	cFileUtil.RemoveDir(GARBAGE_BACKUP_DIRECTORY);
+	cFileUtil.RemoveDir(GARBAGE_DIRECTORY);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Every step of every commit is where a run stops.
@@ -991,6 +1027,7 @@ void TestGarbageCollector(void)
 #else
 	//Each makes a store a hundred times and more, which is hours on a simulated CPU.
 	TestGarbageCollectRefused();
+	TestGarbageCollectRestored();
 	TestGarbageCollectStoppedAnywhere(false);
 	TestGarbageCollectStoppedAnywhere(true);
 	for (i = 0; i < 12; i++)

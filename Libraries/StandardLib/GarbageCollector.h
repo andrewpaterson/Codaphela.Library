@@ -39,11 +39,12 @@ class CGarbageCollector;
 #define GARBAGE_WORK_LIST_SIZE	((lsize)1024 * 1024)
 #endif // __LIBC65__
 
-//Garbage objects deleted in one commit, which keeps each one's index in memory until it is made.
+//Garbage objects deleted in one commit.  Fewer pay for more commits, and what a commit of many takes grows faster than
+//their number (CLogFile::FindTouchingWriteCommands looks through all the writes that wait).
 #ifdef __LIBC65__
 #define GARBAGE_BATCH_SIZE		1000
 #else
-#define GARBAGE_BATCH_SIZE		100000
+#define GARBAGE_BATCH_SIZE		10000
 #endif // __LIBC65__
 
 //The marks of the garbage being deleted, in the directory Collect is given.
@@ -107,6 +108,7 @@ protected:
 	lsize					muiInBatch;  //Removed since the last commit.
 	SGarbageRun				msRun;
 	CChars					mszMarksFile;
+	SGarbagePage*			mpsPage;  //The page of the marks file being written or read, while Collect runs.
 
 public:
 	void	Init(CObjects* pcObjects);
@@ -137,15 +139,16 @@ protected:
 	bool	Reach(OIndex oi);
 	bool	LetGoOfLocks(void);
 
+	bool	CollectGarbage(void);
 	bool	FindRun(void);
 	bool	RemoveNamed(void);
 	bool	FindNamed(CArrayOIndex* paoiNamed);
 	bool	StartRun(void);
-	bool	WriteMarks(SGarbagePage* psPage);
-	bool	HashMarks(SGarbagePage* psPage, uint8* puiMD5);
+	bool	WriteMarks(void);
+	bool	HashMarks(uint8* puiMD5);
 	bool	Sweep(void);
-	bool	SweepMarks(CDiskFile* pcFile, SGarbagePage* psPage);
-	bool	SweepPage(SGarbagePage* psPage);
+	bool	SweepMarks(CDiskFile* pcFile);
+	bool	SweepPage(void);
 	bool	Remove(OIndex oi);
 	bool	PutRun(void);
 	bool	CommitBatch(void);
