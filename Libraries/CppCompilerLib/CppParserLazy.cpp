@@ -51,6 +51,43 @@ void CCPPParser::SetHeaderIndex(CCPPHeaderIndex* pcIndex, bool bReads, bool bAdd
 
 //////////////////////////////////////////////////////////////////////////
 //
+// None of these headers' declarations is left unparsed, whatever the header
+// index has (full paths, the names their source files have, which the
+// caller keeps until the unit is parsed): a header the unit is parsed for
+// itself, as one being edited is.  NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::SetWholeHeaders(CArrayChars* paszHeaders)
+{
+	mpaszWholeHeaders = paszHeaders;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the header is one that is parsed whole (SetWholeHeaders).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsWholeHeader(CSourceFile* pcFile)
+{
+	size	i;
+
+	if (mpaszWholeHeaders)
+	{
+		for (i = 0; i < mpaszWholeHeaders->NumElements(); i++)
+		{
+			if (mpaszWholeHeaders->Get(i)->Equals(pcFile->FullName()))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 size CCPPParser::NumLazySkipped(void) const
@@ -291,7 +328,7 @@ bool CCPPParser::SkipLazy(CArraySyntax* papcDeclarations, CCPPSyntax* pcParent)
 		return false;
 	}
 	psSource = mpcTokeniser->GetSource(mpcTokeniser->Get(iFirst));
-	if (!psSource || !psSource->pcFile || psSource->pcFile->IsTranslationUnit() || (psSource->iExpansion >= 0))
+	if (!psSource || !psSource->pcFile || psSource->pcFile->IsTranslationUnit() || (psSource->iExpansion >= 0) || IsWholeHeader(psSource->pcFile))
 	{
 		return false;
 	}
