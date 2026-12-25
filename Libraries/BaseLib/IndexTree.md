@@ -198,6 +198,13 @@ either has no bytes or is too long.
 
 - Returns: false if the key or the data is empty or too long.
 
+### [`CIndexTree::ValidateKeySize`]
+
+Checks that a key of iKeySize bytes is within the tree's limit, and logs an error if it has no bytes or is too long.
+ValidatePut calls it, and [`CIndexTreeMemory::ReadElement`] before it reads a key.
+
+- Returns: false if the key is empty or too long.
+
 ### [`CIndexTree::InsertReorderData`]
 
 Tells the data orderer that pcNode has just been given data ([`CIndexTreeDataOrderer::New`], which puts it first in

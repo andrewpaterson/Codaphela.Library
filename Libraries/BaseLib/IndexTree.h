@@ -66,6 +66,7 @@ protected:
 			void					Free(void* pv);
 
 			bool					ValidatePut(size iKeySize, size iDataSize);
+			bool					ValidateKeySize(size iKeySize);
 
 			void					InsertReorderData(CIndexTreeNode* pcNode);
 			void					GetReorderData(CIndexTreeNode* pcNode);
