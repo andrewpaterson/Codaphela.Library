@@ -81,6 +81,7 @@ protected:
 	void				WorkOutSizes(int32 iAvailable, CArrayInt* paiSizes);
 	void				LayoutAlong(Ptr<CComponent> pComponent, SInt32Vec2 sPosition, SInt32Vec2 sAreaSize, int32 iAlong, int32 iSize);
 	size				StartSizes(int32 iAvailable, CArrayInt* paiSizes);
+	int32				ShareOfUnsized(int32 iAvailable);
 	void				FillSize(int32 iAvailable, size uiFill, CArrayInt* paiSizes);
 	void				ScaleSizes(int32 iAvailable, CArrayInt* paiSizes);
 	void				KeepMinimums(CArrayInt* paiSizes);

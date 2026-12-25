@@ -37,7 +37,8 @@ pManager->LoadLayout("Project.layout.user");
 ```
 
 [`CDockManager::AddPane`] takes the pane's default place ([`SDockPlace`]): beside the document well on a side with a
-size ([`SDockPlace::BesideWell`]), in the group of another pane ([`SDockPlace::WithPane`]), in the well
+size ([`SDockPlace::BesideWell`]), in the group of another pane ([`SDockPlace::WithPane`]), beside another pane's group on a side
+([`SDockPlace::BesidePane`]), in the well
 ([`SDockPlace::InWell`], documents only) or hidden.  The turned font, made with [`FT_Clockwise`], writes the left and right auto hide
 tabs top to bottom ([`CTurnedLabel`]); without one they are upright.
 
@@ -90,11 +91,13 @@ by components in several windows.
 
 ### Trees and sizes
 
-A dock area's root is a node ([`CDockNode`]): a split, a group or the document well.  A node's dock size is what it
-wants along its parent split, in pixels.  In a split holding the document well, the node with the well takes whatever
-the others leave, so when the main window grows or shrinks the tool groups keep their sizes and the documents get the
-change.  In a split without the well every node shares the space by its size.  No node is made smaller than
-[`DOCK_MINIMUM_SIZE`] (40) while there is room.
+A dock area's root is a node ([`CDockNode`]): a split, a group or the document well.  A node's dock
+size is what it wants along its parent split, in pixels.  In a split holding the document well, the
+node with the well takes whatever the others leave, so when the main window grows or shrinks the
+tool groups keep their sizes and the documents get the change.  In a split without the well every
+node shares the space by its size, one without a size (it was split before it was ever laid out)
+taking what the others leave.  No node is made smaller than [`DOCK_MINIMUM_SIZE`] (40) while there
+is room.
 
 A split is never left with one node (it is replaced by that node) nor holds a split of its own direction (that is
 merged into it); [`CDockTree::Tidy`] keeps them so after every edit, and the layout reader does the same as it reads.
@@ -229,6 +232,10 @@ neighbour ([`DOCK_WELL_NEIGHBOUR`]), and one beside a node holding the well and 
 ([`DOCK_AROUND_WELL_NEIGHBOUR`]); restoring climbs from the neighbour to the node in a split of the same direction and
 docks beside that ([`CDockTree::ClimbToSplit`]).  A floating group docked back gives up its own ID so its panes go
 back to their group, rather than each making one.
+
+A pane beside a group that is hidden too takes the group's whole place, and the group's panes then go back beside it,
+as large as they were ([`CDockRestorer::RestoreBesideHidden`]).  So two panes one over the other, both hidden, are as
+they were once both are shown, whichever is first.
 
 A pane being hidden also records what it was ([`CDockRestorer::RecordState`]): docked, floating, or auto hidden.  A
 floating one records its window's rectangle and another pane of that window as its floating neighbour.  Showing a

@@ -55,6 +55,19 @@ void SDockPlace::WithPane(const char* szPaneID)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SDockPlace::BesidePane(const char* szPaneID, EDockSide eSide, int32 iSize)
+{
+	eKind = DPL_BesidePane;
+	this->eSide = eSide;
+	this->iSize = iSize;
+	this->szPaneID = szPaneID;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void SDockPlace::InWell(void)
 {
 	eKind = DPL_InWell;
@@ -89,6 +102,7 @@ void SDockRestore::Init(void)
 	szNeighbour.Init();
 	eSide = DS_None;
 	iSize = 0;
+	iNeighbourSize = 0;
 	bInWell = false;
 	eState = DPS_Docked;
 	szFloatNeighbour.Init();
@@ -118,6 +132,7 @@ void SDockRestore::Copy(SDockRestore* psSource)
 	SetNeighbour(psSource->szNeighbour.Text());
 	eSide = psSource->eSide;
 	iSize = psSource->iSize;
+	iNeighbourSize = psSource->iNeighbourSize;
 	bInWell = psSource->bInWell;
 	eState = psSource->eState;
 	SetFloatNeighbour(psSource->szFloatNeighbour.Text());

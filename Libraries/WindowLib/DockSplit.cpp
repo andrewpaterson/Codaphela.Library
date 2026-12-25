@@ -363,8 +363,9 @@ void CDockSplit::WorkOutSizes(int32 iAvailable, CArrayInt* paiSizes)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each node's dock size, or an even share for a node without one.
-// Returns the index of the node with the document well, if any.
+// Each node's dock size, or a share for a node without one
+// (ShareOfUnsized).  Returns the index of the node with the document well,
+// if any.
 //
 //////////////////////////////////////////////////////////////////////////
 size CDockSplit::StartSizes(int32 iAvailable, CArrayInt* paiSizes)
@@ -374,7 +375,7 @@ size CDockSplit::StartSizes(int32 iAvailable, CArrayInt* paiSizes)
 	int32	iSize;
 	int32	iShare;
 
-	iShare = iAvailable / (int32)maNodes.NumElements();
+	iShare = ShareOfUnsized(iAvailable);
 	uiFill = ARRAY_ELEMENT_NOT_FOUND;
 	for (i = 0; i < maNodes.NumElements(); i++)
 	{
@@ -386,6 +387,35 @@ size CDockSplit::StartSizes(int32 iAvailable, CArrayInt* paiSizes)
 		}
 	}
 	return uiFill;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What each node without a dock size (one split before it was ever laid
+// out) has: what those with one leave, shared evenly, so that they are the
+// size that was asked for.  If they leave too little, or the document well
+// takes it, an even share of the whole.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CDockSplit::ShareOfUnsized(int32 iAvailable)
+{
+	size	i;
+	int32	iLeft;
+	int32	iNumUnsized;
+
+	iLeft = iAvailable;
+	iNumUnsized = 0;
+	for (i = 0; i < maNodes.NumElements(); i++)
+	{
+		iLeft -= maNodes.Get(i)->GetDockSize();
+		iNumUnsized += (maNodes.Get(i)->GetDockSize() > 0) ? 0 : 1;
+	}
+	if ((iNumUnsized == 0) || ContainsDocumentWell() || (iLeft < iNumUnsized * DOCK_MINIMUM_SIZE))
+	{
+		return iAvailable / (int32)maNodes.NumElements();
+	}
+	return iLeft / iNumUnsized;
 }
 
 

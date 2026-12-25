@@ -555,7 +555,7 @@ void CTrueTypeFontFactory::CopyGlyph(Ptr<CImage> pImage, int iGlyph, CSubImage* 
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: the programs' own font makers add their own steps to it; older than the lifetime parameter.
-Ptr<CFont> ReadTrueTypeFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder)
+Ptr<CFont> ReadTrueTypeFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder, EFontTurn eTurn)
 {
 	CTrueTypeFont			cTrueTypeFont;
 	CTrueTypeFontFactory	cFactory;
@@ -575,7 +575,7 @@ Ptr<CFont> ReadTrueTypeFont(const char* szFontFilename, const char* szName, floa
 
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	szCharacters.Init(TRUE_TYPE_FONT_ASCII);
-	cFactory.Init(&cTrueTypeFont, fPixelSize);
+	cFactory.Init(&cTrueTypeFont, fPixelSize, eTurn);
 	pDescription = cFactory.Describe((char*)szName, szCharacters.Text());
 	pImage = cFactory.Rasterise(pDescription, &cColour);
 	if (pImage.IsNotNull())

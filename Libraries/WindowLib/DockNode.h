@@ -131,6 +131,7 @@ public:
 
 bool		IsHorizontalDockSide(EDockSide eSide);
 bool		IsAfterDockSide(EDockSide eSide);
+EDockSide	OppositeDockSide(EDockSide eSide);
 const char*	DockSideToString(EDockSide eSide);
 EDockSide	StringToDockSide(const char* szSide);
 

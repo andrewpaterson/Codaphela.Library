@@ -72,6 +72,7 @@ static const char* gaszRectangleParts[4] = { "X", "Y", "Width", "Height" };
 //A node's Size is its dock size along its parent split, left out when 0.  <Panes> has every pane's state and where it
 //goes back to, where it last floated and its auto hide edge and size; a hidden pane's RestoreState is what it was when
 //it was hidden (Floating or AutoHidden; left out for Docked), its RestoreFloatNeighbour a pane of its floating window.
+//RestoreSize and RestoreNeighbourSize are the sizes it and what it was beside had.
 //Locked="true" is a pane locked in its place (CDockPane::SetLocked), left out when it isn't.
 //The application's own tags (CDockManagerListener::LayoutWriting) come last.  Positions are screen pixels of client
 //areas.
@@ -198,6 +199,10 @@ void WriteDockRestore(CXMLWriter* pcWriter, SDockRestore* psRestore)
 	{
 		pcWriter->Attribute("RestoreSize", psRestore->iSize);
 	}
+	if (psRestore->iNeighbourSize > 0)
+	{
+		pcWriter->Attribute("RestoreNeighbourSize", psRestore->iNeighbourSize);
+	}
 	if (psRestore->bInWell)
 	{
 		pcWriter->Attribute("RestoreInWell", true);
@@ -223,6 +228,7 @@ void ReadDockRestore(CMarkupTag* pcTag, SDockRestore* psRestore)
 	pcTag->GetInt32Attribute("RestoreGroup", &psRestore->iGroup);
 	pcTag->GetInt32Attribute("RestoreIndex", &psRestore->iIndex);
 	pcTag->GetInt32Attribute("RestoreSize", &psRestore->iSize);
+	pcTag->GetInt32Attribute("RestoreNeighbourSize", &psRestore->iNeighbourSize);
 	//noinspection IgnoredResult: written only when it is set; without it Init's false is right.
 	pcTag->GetBoolAttribute("RestoreInWell", &psRestore->bInWell);
 	psRestore->SetNeighbour(pcTag->GetStringAttribute("RestoreNeighbour"));
