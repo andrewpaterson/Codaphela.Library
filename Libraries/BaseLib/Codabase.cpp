@@ -2765,6 +2765,7 @@ bool CCodabase::StartNameIteration(SIndexTreeFileIterator* psIterator, char* szK
 {
 	bool	bResult;
 
+	SafeAssign(poi, INVALID_O_INDEX);
 	//A session sees its own changes.  Without one the committed store is read.
 	if (!BeginDirectCall())
 	{
@@ -2797,6 +2798,7 @@ bool CCodabase::NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIn
 {
 	bool	bResult;
 
+	SafeAssign(poi, INVALID_O_INDEX);
 	//A session sees its own changes.  Without one the committed store is read.
 	if (!BeginDirectCall())
 	{

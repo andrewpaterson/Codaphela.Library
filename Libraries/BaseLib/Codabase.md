@@ -561,7 +561,7 @@ Starts going over every name and gives the first with its index, from the sessio
 committed store if not.
 
 - Returns: false if there are no names or, with an error logged, before Start.  It is also false, logged, if the call
-  is refused (BeginDirectCall).
+  is refused (BeginDirectCall).  poi is then [`INVALID_O_INDEX`].
 
 ### [`CCodabase::NameIterate`]
 
@@ -569,7 +569,7 @@ Gives the next name of the iteration with its index, from the session if one is 
 if not.
 
 - Returns: false when there are no more or, with an error logged, before Start.  It is also false, logged, if the call
-  is refused (BeginDirectCall).
+  is refused (BeginDirectCall).  poi is then [`INVALID_O_INDEX`].
 
 ### [`CCodabase::StoredGet`]
 

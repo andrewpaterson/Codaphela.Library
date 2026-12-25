@@ -82,7 +82,12 @@ void TestCodabaseNotStarted(void)
 	AssertFalse(cDatabase.Contains(1LL));
 	AssertFalse(cDatabase.Contains("Name"));
 	AssertLong(INVALID_O_INDEX, cDatabase.StartIndexIteration(&sIterator, szData, &uiSize, 16));
+	oi = 1LL;
 	AssertFalse(cDatabase.StartNameIteration(&sIterator, szData, &oi));
+	AssertLong(INVALID_O_INDEX, oi);
+	oi = 1LL;
+	AssertFalse(cDatabase.NameIterate(&sIterator, szData, &oi));
+	AssertLong(INVALID_O_INDEX, oi);
 	AssertFalse(cDatabase.Flush());
 	AssertFalse(cDatabase.Flush(true));
 	AssertFalse(cDatabase.ValidateIdentifiers());
