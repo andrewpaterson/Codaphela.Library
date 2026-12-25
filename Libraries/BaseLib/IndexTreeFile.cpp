@@ -3702,15 +3702,28 @@ void CIndexTreeFile::ReadDebugNode(SIndexTreeDebugNode* psDebugNode, uint32 uiFi
 	int						iDataSize;
 	CStackMemory<2 KB>		cTemp;
 	void*					pvBuffer;
+	bool					bRead;
 
+	bRead = false;
 	pcFile = mcIndexFiles.GetFile(uiFile);
-	iDataSize = (int)pcFile->GetDataSize();
+	if (pcFile)
+	{
+		iDataSize = (int)pcFile->GetDataSize();
+		pvBuffer = cTemp.Init(iDataSize);
+		bRead = pcFile->Read(uiIndex, pvBuffer);
+		if (bRead)
+		{
+			psDebugNode->InitFromBuffer(pvBuffer, iDataSize, uiFile, uiIndex);
+		}
+		cTemp.Kill();
+	}
 
-	pvBuffer = cTemp.Init(iDataSize);
-	pcFile->Read(uiIndex, pvBuffer);
-
-	psDebugNode->InitFromBuffer(pvBuffer, iDataSize, uiFile, uiIndex);
-	cTemp.Kill();
+	if (!bRead)
+	{
+		psDebugNode->InitBroken(0);
+		psDebugNode->uiFileIndex = uiFile;
+		psDebugNode->uiIndexInFile = uiIndex;
+	}
 }
 
 
@@ -3869,14 +3882,27 @@ void CIndexTreeFile::PrintNodeFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars*
 	iFile = pcCurrent->GetFileIndex()->muiFile;
 
 	pcFile = mcIndexFiles.GetFile(iFile);
+	if (pcFile == NULL)
+	{
+		psz->Append("Broken ");
+		return;
+	}
 	iDataSize = (int)pcFile->GetDataSize();
 	uiIndex = pcCurrent->GetFileIndex()->muiIndex;
 
 	pucMemory = (char*)cTemp.Init(iDataSize);
-	pcFile->Read(uiIndex, pucMemory);
+	iPos = -1;
+	if (pcFile->Read(uiIndex, pucMemory))
+	{
+		iPos = sDebugNode.InitFromBuffer(pucMemory, iDataSize, iFile, uiIndex);
+	}
 
-	iPos = sDebugNode.InitFromBuffer(pucMemory, iDataSize, iFile, uiIndex);
-	if (!(sDebugNode.sFlags & INDEX_TREE_NODE_FLAG_NODES_EMPTY))
+	if (iPos < 0)
+	{
+		//The record is empty, or isn't a node's.
+		psz->Append("Broken ");
+	}
+	else if (!(sDebugNode.sFlags & INDEX_TREE_NODE_FLAG_NODES_EMPTY))
 	{
 		for (i = 0; i + sDebugNode.uiFirstIndex <= sDebugNode.uiLastIndex; i++)
 		{

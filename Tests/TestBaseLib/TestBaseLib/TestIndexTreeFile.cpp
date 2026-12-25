@@ -3842,6 +3842,70 @@ void TestIndexTreeFileCorruptSlot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The debug output of a node with no file, and of one whose record is gone, says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileDebugDamaged(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CIndexTreeNodeFile*		pcNode;
+	CIndexTreeChildNode*	pcSlot;
+	CFileDataIndex			cIndex;
+	CFileDataIndex			cNoFile;
+	CChars					sz;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeDebugDamaged", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("Slot", "Data"));
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+
+	cController.Begin();
+	pcNode = cIndexTree.GetMemoryNode((uint8*)"S", 1);
+	cIndex = *pcNode->GetFileIndex();
+	sz.Init();
+	cIndexTree.PrintNodeFileIndexes(pcNode, &sz);
+	AssertFalse(sz.Contains("Broken"));
+	sz.Kill();
+
+	AssertTrue(cIndexTree.GetIndexFiles()->Delete(&cIndex));
+	sz.Init();
+	sLogConfig = gcLogger.SetSilent();
+	cIndexTree.PrintNodeFileIndexes(pcNode, &sz);
+	AssertString("Broken ", sz.Text());
+	sz.Kill();
+
+	//A child in a file there isn't.
+	cNoFile.Init(77, 5);
+	pcSlot = pcNode->Get('l');
+	pcNode = pcSlot->u.mpcMemory;
+	pcSlot->Init(&cNoFile);
+	sz.Init();
+	cIndexTree.DebugKey(&sz, "Slot");
+	AssertTrue(sz.Contains("FileNumber[77], IndexInFile[5]"));
+	AssertTrue(sz.Contains("Broken Node: "));
+	sz.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+	pcSlot->Init(pcNode);
+
+	cController.Abort();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3903,6 +3967,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileInitFails();
 	TestIndexTreeFileRemoveTwice();
 	TestIndexTreeFileCorruptSlot();
+	TestIndexTreeFileDebugDamaged();
 
 	TestStatistics();
 	DataMemoryKill();

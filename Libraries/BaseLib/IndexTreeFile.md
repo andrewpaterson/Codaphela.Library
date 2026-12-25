@@ -826,7 +826,8 @@ they differ.
 
 ### [`CIndexTreeFile::ReadDebugNode`]
 
-Reads a node's record into a [`SIndexTreeDebugNode`] without making a node of it.  It doesn't check the read.
+Reads a node's record into a [`SIndexTreeDebugNode`] without making a node of it.  If uiFile names no file, or the
+record can't be read, it holds only the two numbers.
 
 ### [`CIndexTreeFile::PrintChildFileIndexes`]
 
@@ -835,7 +836,8 @@ memory that has no record yet and `.` for an empty slot.
 
 ### [`CIndexTreeFile::PrintNodeFileIndexes`]
 
-Appends the places of a node's children as the node's record on disk has them.
+Appends the places of a node's children as the node's record on disk has them, or `Broken` if the record can't be
+read, is empty or isn't a node's.
 
 ### [`CIndexTreeFile::RecurseDump`]
 
