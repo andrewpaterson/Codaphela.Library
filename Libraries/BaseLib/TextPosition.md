@@ -10,7 +10,7 @@ It points into a text it doesn't own, and it doesn't say which: whoever keeps on
 Two free functions of this header find the ends of a line for the code that prints a position.  [`FindLineFeedBefore`]
 returns the index of the last line feed before an index, and [`FindLineFeedFrom`] the index of the first at or after
 one, each looking only at the first iSearchLength bytes and returning [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] when there is
-none.
+none.  FindLineFeedBefore also finds nothing for an index more than one past iSearchLength.
 
 ### [`STextPosition::szPos`]
 
@@ -84,7 +84,8 @@ Clears the fields.  There is nothing to free.
 Appends the position's line and a marker under the position to pszDest.
 
 - A text with no line feed round the position is written whole, with the `^` on the next line
-  (PrintPositionSingleLineParser).
+  (PrintPositionSingleLineParser).  If the text ends in a line feed that is written too, so a blank line comes before
+  the `^`.
 - Otherwise the position's line is written after `[file:n]: `, or `[n]: ` with no file name
   (PrintPositionMultilineParser).
 - A position past the end of the text, or before its start, appends the text's first line and ` [^ OUT OF BOUNDS]`.
@@ -98,9 +99,10 @@ Appends the whole text, a new line, as many spaces as the position is from the s
 
 ### [`CTextPositionPrinter::PrintPositionMultilineParser`]
 
-Appends `[file:n]: ` and the position's line, then under it a `^` below the position, each with a new line after it.
-n is the position's line counted from 1.  The line is taken from the line feed before it to the one after, both made
-spaces, so it is shown with a space before it; the marker allows for that and for the width of the prefix.
+Appends `[file:n]: ` and the position's line, then under it a `^` below the position, each with a new line after it.  n
+is the position's line counted from 1.  The line is taken from the line feed before it to the one after, both made
+spaces, so it is shown with a space before it; the marker allows for that and for the width of the prefix.  The text's
+first line has no line feed before it and is shown without the space.
 
 ### [`CTextPositionPrinter::UsedLength`]
 

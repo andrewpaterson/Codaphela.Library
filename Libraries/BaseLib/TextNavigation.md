@@ -40,9 +40,10 @@ Selection goes on to the next thing around.
 The brackets are `(`, `[` and `{` and what closes them.  Brackets, quotes and comments are read as characters, not as
 a language: a bracket in a string or in a comment is paired like any other.
 
-Few positions are checked.  The functions that take a range return false for one that is backwards or past the text's
-end, and PreviousPosition, FindLineStart, FindLineEnd and CountColumns take a position past the text's end as the end.
-A position is otherwise trusted to be inside the text and at the start of a character.  FindCharacterStart gives the
+The functions that take a range return false for one that is backwards or past the text's end, and the others take a
+position past the end as the end, or answer that nothing is there.  Four don't.  FindClosingBracket and
+FindOpeningBracket read the byte they are given without a check, and FindLineIndent and FindColumn give a line start
+past the end back as it is.  Nothing checks that a position is at the start of a character: FindCharacterStart gives the
 start of the character that a position may be inside of.
 
 The five character tests are static, and the HCP65 IDE's inspections call IsWordChar and IsSpaceOrTab on their own.
@@ -102,9 +103,10 @@ A position past the end of the text is on the last line.
 ### [`CTextNavigation::FindLineEnd`]
 
 Returns the end of the line uiPosition is on: the position of its line feed, or of the carriage return before the line
-feed, or the end of the text.  So it is where a caret at the end of the line is.  A position past the end of the text
-is on the last line.  [`CTextDocument::GetLineEnd`] differs on a line that ends with a carriage return and a line
-feed: it gives the line feed.
+feed, or the end of the text.  So it is where a caret at the end of the line is.  From between a carriage return and its
+line feed it returns the line feed.  A position past the end of the text is on the last line.
+[`CTextDocument::GetLineEnd`] differs on a line that ends with a carriage return and a line feed: it gives the line
+feed.
 
 ### [`CTextNavigation::FindLineIndent`]
 
@@ -167,8 +169,8 @@ of the text, has no line feed or carriage return in it, and isn't only spaces an
 Adds to pasDest the other places the text from uiStart to uiEnd is in the text, byte for byte, in order.  It
 searches from the start of the text and, after a match, goes on from the match's end, so the ranges it adds don't
 overlap each other.  The match at uiStart itself isn't added.  An occurrence can still overlap the range asked
-about: for the middle two letters of `aaaa` it adds the first two and the last two.  Seen in a test.  It adds nothing
-for an empty range or one past the end of the text.
+about: for the middle two letters of `aaaa` it adds the first two and the last two.  It adds nothing for an empty
+range or one past the end of the text.
 
 - `uiMaxOccurrences`: the most ranges to add; the search stops there.
 - `pasDest`: an initialised collection, added to and not emptied first.
@@ -192,7 +194,7 @@ after it.  A range from just after the opening quote to just before the closing 
 opening quote or after the closing one is not.
 
 It never looks past the line, so a string over several lines isn't found.  A quote with no partner on the line ends
-the search: after the apostrophe in `don't` nothing later on the line is found.  Seen in a test.
+the search: after the apostrophe in `don't` nothing later on the line is found.
 
 - `puiOpen`: set to the position of the opening quote.
 - `puiClose`: set to the position of the closing quote.
@@ -258,7 +260,7 @@ from the `//` to the end of the line.
 
 Otherwise it looks back from uiStart for a `/*` and forward from that for the first `*/`.  If that closes at or after
 uiEnd, the comment is from the `/*` to just after the `*/`.  A caret just before the `/*` or just after the `*/`
-counts as in the comment.  Seen in a test.  The marks are fixed: they are not those given to
+counts as in the comment.  The marks are fixed: they are not those given to
 [`CTextEditing::SetComments`].
 
 - `puiStart`: set to the comment's start.

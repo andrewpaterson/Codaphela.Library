@@ -6,7 +6,7 @@ taken as the same file.  At most a set number are kept (RECENT_FILES_DEFAULT, 10
 the oldest is dropped.  The list also keeps the file that was open when the app was closed, so that the app can open
 it again when it starts.
 
-The HCP65 IDE ([`CIDESolutions`]) and LogiCim ([`CLogicimSettings`]) each keep one:
+The HCP65 IDE ([`CIDESolutions`]), LogiCim ([`CLogicimSettings`]) and HCP65-Sculpt ([`CSculptFiles`]) each keep one:
 
 - Their File menus list it (NumFiles, GetFile).
 - They call Add when a file is opened, and Remove when one fails to open because it isn't there any more.

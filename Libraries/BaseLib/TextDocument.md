@@ -50,9 +50,9 @@ Told each edit of a text document, after the text and its lines changed.  It is 
 line numbers stays in step with the text.  A class derives from it, writes DocumentChanged and is added with
 [`CTextDocument::AddListener`]; the document only points at it and never frees it.
 
-The listeners are [`CTextEditing`], for the caret and the selection, WindowLib's [`CTextSpans`], [`CTextBackgrounds`],
-[`CTextLineGaps`] and [`CTextAreaOccurrences`], for a text area's styles, backgrounds, gaps below lines and marked
-occurrences, and the HCP65 IDE's [`CIDEDocumentAnchor`], for a place kept in a file.
+[`CTextEditing`] is one, for the caret and the selection.  In WindowLib what a text area keeps beside its text are:
+styles ([`CTextSpans`]), backgrounds ([`CTextBackgrounds`]), gaps below lines ([`CTextLineGaps`]) and marked occurrences
+([`CTextAreaOccurrences`]).  [`CMergeView`] is one to tell its merge of the edits to the result.
 
 A listener is told of [`CTextDocument::Insert`] and [`CTextDocument::Remove`] only.  [`CTextDocument::SetText`] and
 [`CTextDocument::Append`] tell no one.
@@ -77,7 +77,7 @@ line feed has an empty line after it.
 
 The text is edited in two ways only, Insert and Remove.  Each moves the buffer's bytes after the change, puts the
 line starts right, and then tells every listener ([`CTextDocumentListener`]) what changed, in the order they were
-added.  Neither checks its positions: the caller keeps them inside the text.
+added.  An Insert past the end of the text does nothing, and a Remove stops at the end.
 
 SetText and Append are not edits.  They find the line starts again and do nothing else: no listener is told, the
 history is left as it is and the change count doesn't move.  So a caller that sets the text puts right what was
@@ -93,8 +93,10 @@ The history is a [`CTextUndo`], which the document owns and its editor drives th
   in its own place, so the listeners move as little as they can.
 
 A change made with Insert or Remove outside an edit is not counted or kept by itself: the next edit's state holds
-it.  A document that isn't undoable (SetUndoable) keeps no history.  The history has to be started, with ClearUndo,
-once the text is set.
+it.  A document that isn't undoable (SetUndoable) keeps no history.
+
+The history starts by itself, with the text as it is before the first edit (BeginEdit, KeepState).  A caller that sets
+the text later clears the history with ClearUndo, or an undo would bring the old text back.
 
 ### [`CTextDocument::mszText`]
 
@@ -130,8 +132,8 @@ The listeners, in the order they were added.  The document points at them and do
 ### [`CTextDocument::Init`]
 
 Initialises the document with a copy of szText, finds its line starts, and initialises the navigation and an empty
-history.  The document is undoable, has no listeners and a change count of 0.  The history isn't started: the caller
-does that with ClearUndo, or [`CTextEditing::ClearUndo`].
+history.  The document is undoable, has no listeners and a change count of 0.  The history isn't started: the first
+BeginEdit or KeepState starts it, or ClearUndo.
 
 - `szText`: the text, or NULL for an empty one.
 

@@ -117,7 +117,7 @@ Initialises the history empty, with the typing pause at 1,000 ms.  It keeps no t
 
 ### [`CTextUndo::Kill`]
 
-Frees the stack and its states.
+Frees the stack and its states, and the places kept.
 
 ### [`CTextUndo::BeginEdit`]
 
@@ -343,19 +343,19 @@ the same.  [`CTextUndo::FindPlaces`] gives them too, from the text as it is to t
 
 ### [`STextUndoPlace::uiFrom`]
 
-Where the place starts in the text before, in bytes.
+Where the place starts in the text before the edit, in bytes.
 
 ### [`STextUndoPlace::uiFromLength`]
 
-How many bytes it is in the text before; 0 if the edit only put text in.
+How many bytes the place has in the text before the edit; 0 if the edit only put text in.
 
 ### [`STextUndoPlace::uiTo`]
 
-Where it starts in the text after.
+Where the place starts in the text after the edit, in bytes.
 
 ### [`STextUndoPlace::uiToLength`]
 
-How many bytes it is in the text after; 0 if the edit only took text out.
+How many bytes the place has in the text after the edit; 0 if the edit only took text out.
 
 ### [`STextUndoPlace::uiId`]
 

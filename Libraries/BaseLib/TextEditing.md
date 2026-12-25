@@ -40,8 +40,9 @@ give a bRowEnd say which of the two is meant: true is the end of the row above.
 A view with no rows, one with no text laid out yet, answers false from HasRows and is then asked nothing about them
 by the caret moves.  [`CTextEditing::GetCaretRow`] and [`CTextEditing::GetCaretX`] ask without checking.
 
-After an edit the view is told TextEdited and nothing else: it is then the view's to lay the text out again, paint
-and show the caret.  MarksChanged and ShowCaret are for moves that left the text as it was.
+After an edit the view is told TextEdited, with UndoChanged before it if the edit was kept.  It is then the view's to
+lay the text out again, paint and show the caret.  MarksChanged and ShowCaret are for moves that left the text as it
+was, and an edit in a box calls them too, after TextEdited, as it puts the caret in its place.
 
 ### [`CTextEditingView::HasRows`]
 
@@ -96,11 +97,11 @@ the caret stays where it was in the view.
 ### [`CTextEditingView::MarksChanged`]
 
 Told that the caret or the selection may have changed, the text not: after every move of the caret, when a selection
-or a box is cleared, and after an edit that changed nothing.
+or a box is cleared, after an edit that changed nothing, and after an undo or a redo to a state with the same text.
 
 ### [`CTextEditingView::ShowCaret`]
 
-Told to bring the caret into view, after every move of the caret.
+Told to bring the caret into view, after every move of the caret and after an edit in a box.
 
 ### [`CTextEditingView::TextEdited`]
 
@@ -212,13 +213,14 @@ cEditing.Init(&cDocument, &cView);
 cEditing.ClearUndo();
 ```
 
-Positions are bytes of the UTF-8 text.  The editing keeps its caret at the starts of characters as long as it is
-given positions that are: SetCaretPosition, Select, ReplaceRanges and MoveText take any byte.
+Positions are bytes of the UTF-8 text, and the caret is kept at the starts of characters.  SetCaretPosition and Select
+move a position inside a character to its start.  ReplaceRanges and MoveText refuse one inside a code point.
+MoveCaret takes any position as it is.
 
 **The caret and the selection.**  There is one caret and one anchor.  The selection is from the anchor to the caret,
-either of which can be first, and an anchor of [`MAX_SIZE`], or at the caret, means nothing is selected.  Every move
-goes through MoveCaret.  The editing is one of the document's listeners (DocumentChanged), so its caret and anchor
-follow every change to the text, whoever makes it.
+either of which can be first, and an anchor of [`MAX_SIZE`], or at the caret, means nothing is selected.  Every move but
+a box's goes through MoveCaret.  The editing is one of the document's listeners (DocumentChanged), so its caret and
+anchor follow every change to the text, whoever makes it.
 
 **Rows.**  Up, Down, Home, End, the pages and box selections ask the view for rows and x, which is how they work on
 wrapped lines and in fonts whose characters differ in width.  With a view that has no rows, Up, Down and the pages
@@ -268,7 +270,8 @@ The position the selection started at, or [`MAX_SIZE`] for none.  An anchor at t
 ### [`CTextEditing::mbCaretAtRowEnd`]
 
 Whether a caret at the start of a wrapped row is drawn at the end of the row above instead.  MoveCaret sets it from
-what it is given (End and a click at a row's end give true), and EditDone clears it.
+what it is given (End and a click at a row's end give true), and a box's move from where the box's caret corner is.
+An edit, an undo and a redo clear it.
 
 ### [`CTextEditing::miUpDownX`]
 
@@ -428,9 +431,9 @@ inside a character is moved to that character's start ([`CTextNavigation::FindCh
 
 ### [`CTextEditing::MoveCaret`]
 
-Moves the caret to uiPosition, which every move ends in.  It ends a box, then either starts a selection at the old
-caret if there is none (bSelect) or drops the selection, sets the caret, and tells the view that the marks changed
-and to show the caret.  The position isn't checked.
+Moves the caret to uiPosition.  Every move but a box selection's ends here.  It ends a box, then either starts a
+selection at the old caret if there is none (bSelect) or drops the selection, sets the caret, and tells the view that
+the marks changed and to show the caret.  The position isn't checked.
 
 - `bSelect`: true to select from the anchor, or from where the caret was, to uiPosition.
 - `bRowEnd`: true to draw a caret at a wrapped row's start at the end of the row above.
@@ -714,10 +717,10 @@ between them.
 
 ### [`CTextEditing::Tab`]
 
-Types a tab character: it replaces the selection or goes in at the caret.  If the selection is over more than one
-line, a tab is put at the start of each of its lines that has anything on it instead, and the selection stays over
-them (IndentLines).  In a box a tab goes on every row.  A tab isn't told to the history as typing, so each is an
-undo.
+Types a tab character: it replaces the selection or goes in at the caret.  If the selection has a line feed in it, even
+that of a single line, a tab is put at the start of each of its lines that has anything on it instead, and the selection
+stays over them (IndentLines).  In a box a tab goes on every row.  A tab isn't told to the history as typing, so each is
+an undo.
 
 - `bInsert`: not used; a tab never types over.
 
@@ -821,7 +824,7 @@ appends the rows' ranges, joined by line feeds, and takes each out.  In a text t
 what it would have cut.
 
 When nothing is cut, or the text isn't editable, the edit it began is never ended.  Nothing comes of that: the next
-edit begins its own.  Seen in a test.
+edit begins its own.
 
 - `pszDest`: an initialised string, appended to.
 
@@ -865,8 +868,10 @@ overlap and not go past the end of the text; they may touch, and an empty one pu
 they are given: their line ends aren't made insertable.  A box ends as the text changes.
 
 - With szText alone, every range becomes szText: a rename's places in a file, say.
-- With paszTexts alone, each range becomes the text at its index, and there must be a text for each range.
-- With both, paszTexts is used unless it is NULL, and then szText.  The other two forms call this one.
+- With paszTexts alone, each range becomes the text at its index.  It returns false unless there is a text for each
+  range.
+- With both, paszTexts is used unless it is NULL, and then szText.  The other two forms call this one.  It doesn't
+  check how many texts there are, so there must be one for each range.
 
 It returns false, and changes nothing, if the text isn't editable, there are no ranges, the ranges aren't as they must
 be, or one starts or ends inside a code point, as the text left wouldn't be UTF-8
@@ -897,7 +902,7 @@ field sets its text with it.
 
 Changes pszText's line ends to those the editing puts in.  A carriage return with a line feed becomes a line feed,
 and a carriage return alone becomes one too.  For a single line text all three become a space each.  Paste,
-PasteBlock and ReplaceText call it on what they are given.
+PasteBlock, PasteInBox and ReplaceText call it on what they are given.
 
 ### [`CTextEditing::Undo`]
 
@@ -971,9 +976,9 @@ from either doesn't move.  It does nothing if the view has no rows.
 
 ### [`CTextEditing::MoveHome`]
 
-Moves the caret home.  On a wrapped row that isn't its line's first it goes to the row's start, if it isn't there
-already.  Otherwise it goes to the line's first character that isn't a space or tab, or from there to the line's
-start, so a second Home goes between the two.
+Moves the caret to the start of its row, of the line's text or of the line, whichever comes next.  On a wrapped row that
+isn't its line's first it goes to the row's start, if it isn't there already.  Otherwise it goes to the line's first
+character that isn't a space or tab, or from there to the line's start, so a second Home goes between the two.
 
 - `bSelect`: true to select to where the caret goes.
 
@@ -1036,9 +1041,10 @@ selected.
 ### [`CTextEditing::MoveBoxCorner`]
 
 Moves the box's caret corner as eMove says ([`ETextBoxMove`]), starting a box first if there is none, and puts the
-caret there.  The corner stays in the text: not above the first row or below the last, nor past its row's two ends.
-Left and Right step by a character from the position nearest the corner's x.  It does nothing if the view has no
-rows.
+caret at the position nearest it.  It does nothing if the view has no rows.
+
+A row up or down stops at the first and the last row and keeps the corner's x, which can be past the new row's end.
+Left and Right step by a character from the position nearest the corner's x, and don't go past the row's ends.
 
 - `eMove`: [`TBM_RowUp`], [`TBM_RowDown`], [`TBM_Left`], [`TBM_Right`], [`TBM_RowStart`] or [`TBM_RowEnd`].
 
@@ -1065,7 +1071,7 @@ end.  It asks the view for the position nearest the left x and whether that posi
 
 This is a trap: a row long enough, but with no gap between characters at exactly that x, counts as not reaching.
 That happens where characters differ in width.  Backspace and Delete in a box with no width then leave that row
-alone.  Seen in a test, with a view whose characters differ in width.
+alone.
 
 ### [`CTextEditing::FindBoxReferenceRow`]
 
@@ -1221,8 +1227,8 @@ the change ([`CTextDocument::EndEdit`]).  It then tells the history the load is 
 view that the text was edited and [`TUC_Undone`] or [`TUC_Redone`].  The load is over before the view is told, so an
 edit the view makes in its TextEdited is kept, as a state after the one loaded.
 
-If the state's text is the same as the text now, the view is told that only and not that the text was edited, and
-the change isn't counted.  Seen in a test.
+If the state's text is the same as the text now, the view is told MarksChanged in place of TextEdited, and the change
+isn't counted.
 
 - Returns: false, with nothing changed, if the document keeps no history or the index isn't a state other than the
   current one.

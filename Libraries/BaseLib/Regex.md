@@ -97,11 +97,12 @@ first search and after one that finds nothing.
 
 ## [`CRegex`]
 
-A regular expression, compiled once and then matched against any text.  The syntax is the one IntelliJ IDEA's find
-takes (Java's, which is ECMAScript's for what is here).  Init and then Compile make it; MatchAt says whether the
-pattern matches at one place in a text and Find looks for the first place it does; Kill frees it.  The text is a
-pointer and a length, so it needn't end with a zero.  [`CTextSearch`] is the search made from it, and the HCP65
-IDE's to-do pane uses it directly.
+A regular expression, compiled once and then matched against any text.  The syntax is a part of the one IntelliJ IDEA's
+find takes, which is Java's.  It differs in that `\v` is the vertical tab alone and `\0` the zero byte, as in
+ECMAScript, and a `{` that starts no count is a character.  Init and then Compile make it; MatchAt says whether the
+pattern matches at one place in a text and Find looks for the first place it does; Kill frees it.  The text is a pointer
+and a length, so it needn't end with a zero.  [`CTextSearch`] is the search made from it, and the HCP65 IDE's to-do pane
+uses it directly.
 
 | Written | Matches |
 |---|---|
@@ -122,7 +123,8 @@ IDE's to-do pane uses it directly.
 
 What a reader may not expect:
 
-- A `{` that doesn't start one of the counts is a `{`, so C++ can be searched for without escaping every brace.
+- A `{` that doesn't start one of the counts, or that has nothing before it to repeat, is a `{`, so C++ can be searched
+  for without escaping every brace.
 - Matching works a byte at a time, so a character outside ASCII is the bytes it is written with, and ignoring case
   is for the letters A to Z only.
 - `^` is the text's start or just after a line feed; `$` is the text's end or just before a line feed or a
@@ -197,8 +199,8 @@ match.
 ### [`CRegex::muiNumGroups`]
 
 How many remembered groups the pattern has, not counting the whole match: 0 to 9.  ParseGroup counts them as it
-meets them.  This is a trap: Compile sets it to 0 when it starts and doesn't when it fails, so after a pattern that
-was wrong it is the number of groups parsed before the error.
+meets them.  Compile sets it to 0 when it starts and doesn't when it fails, so after a pattern that was wrong it is the
+number of groups parsed before the error.
 
 ### [`CRegex::muiNumMarks`]
 
@@ -284,8 +286,8 @@ text left after uiPosition and runs the program from there (Run).  The match nee
 ### [`CRegex::Find`]
 
 Finds the first match that starts at or after index uiFrom.  It runs the program from each place in turn, uiLength
-included, until one matches.  When the pattern starts with a plain character whose case counts, it skips from one
-place that character is to the next with `#!text memchr`.
+included, until one matches.  When the pattern starts with a plain character, other than a letter with case ignored, it
+skips from one place that character is to the next with `#!text memchr`.
 
 The step limit is for each place, so a pattern that fails slowly from every place can take long without ever giving
 up.  If the matcher gives up at one place the search ends there.
@@ -420,8 +422,8 @@ error.
 
 Reads the repeat after a thing, if there is one: `*`, `+`, `?`, `{n}`, `{n,}` or `{n,m}`, and a `?` after it for as
 few as will do.  A `{` that doesn't go on as one of the three counts is left unread, for ParseAtom to take as a
-character: `x{,5}` and `x{2` are those characters.  Numbers the wrong way round (`{3,2}`) and a count over
-[`REGEX_MAX_REPEAT`] are errors.
+character: `x{,5}` and `x{2` are those characters.  Numbers the wrong way round (`{3,2}`) are an error.  So is a number
+over [`REGEX_MAX_REPEAT`], whatever follows it (`x{2000`).
 
 - `puiMinimum`: gets the fewest times the thing must match.
 - `puiMaximum`: gets the most, [`REGEX_UNBOUNDED`] for no limit.
