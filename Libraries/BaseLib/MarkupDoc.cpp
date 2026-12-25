@@ -205,6 +205,7 @@ bool CMarkupDoc::FixReferences(void)
 			pcSubstitute = mpcMarkup->GetSubstitute(pcNamedRef->mszName.Text());
 			if (!pcSubstitute)
 			{
+				gcLogger.Error2(__METHOD__, " Entity [", pcNamedRef->mszName.Text(), "] isn't declared.", NULL);
 				macRefs.RemoveRange(0, i);
 				mbFixing = false;
 				return false;

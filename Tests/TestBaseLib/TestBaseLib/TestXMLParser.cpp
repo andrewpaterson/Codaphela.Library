@@ -339,15 +339,27 @@ void TestXMLParserFixReferencesTwice(void)
 	CMarkup				cMarkup;
 	CMarkupSubText*		pcSubText;
 	CChars				szText;
+	CMemoryFile			cMemory;
+	SLogConfig			sLogConfig;
+	char				szZero[1] = { 0 };
 
 	cMarkup.Init();
 	cXMLParser.Init("<Root>One &who; &who; two</Root>", "InMemory", &cMarkup, &gcLogger);
 	AssertTritrue(cXMLParser.Parse());
 	cXMLParser.Kill();
 
-	//A name that isn't declared leaves the reference to be joined later.
+	//A name that isn't declared is an error, and leaves the reference to be joined later.
 	AssertSize(2, cMarkup.mpcDoc->macRefs.NumElements());
+	cMemory.Init();
+	cMemory.Open(EFM_ReadWrite_Create);
+	sLogConfig = gcLogger.SetSilent();
+	gcLogger.AddOutput(&cMemory);
 	AssertFalse(cMarkup.mpcDoc->FixReferences());
+	gcLogger.RemoveOutput(&cMemory);
+	gcLogger.SetConfig(&sLogConfig);
+	cMemory.Write(szZero, 1, 1);
+	AssertNotNull(StrIStr((char*)cMemory.GetBufferPointer(), "[who]"));
+	cMemory.Kill();
 	AssertSize(2, cMarkup.mpcDoc->macRefs.NumElements());
 
 	pcSubText = cMarkup.AllocateSubText();
