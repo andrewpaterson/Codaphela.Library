@@ -120,6 +120,16 @@ Gets the next name of a walk StartIteration began, as StartIteration does.
 
 - Returns: false when there are no more names.
 
+### [`CNamedIndexes::FinishIterated`]
+
+Finishes what the index tree gave for StartIteration and Iterate: writes a zero after the name in szKey.  When the
+walk has ended it makes szKey empty and sets poi to [`INVALID_O_INDEX`].
+
+- `bExists`: whether the walk came to a name.
+- `szKey`: the name's characters, iKeySize of them; NULL if not wanted.
+- `poi`: the name's index; NULL if not wanted.
+- Returns: bExists.
+
 ### [`CNamedIndexes::IndexTreeNodeEvicted`]
 
 Checks that the data evicted is an [`OIndex`], logging an error if it isn't.  The tree doesn't call it (Init gives
