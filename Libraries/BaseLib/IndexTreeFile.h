@@ -58,6 +58,7 @@ protected:
 
 	CIndexTreeFileDataCallback*				mpcDataCallback;
 	CIndexTreeFileDiagnosticCallback*		mpcDiagnosticCallback;
+	uint32									muiNumUnread;		//Times ReadNode couldn't read a node that is there.
 
 public:
 	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, int iMaxDataSize, int iMaxKeySize);
@@ -98,6 +99,7 @@ public:
 	bool					ValidateParentIndex(void);
 
 	uint32					NumElements(void);
+	uint32					NumUnread(void) const;
 	bool					HasDiagnosticCallback(void) const;
 	CDurableFileController*	GetController(void) const;
 

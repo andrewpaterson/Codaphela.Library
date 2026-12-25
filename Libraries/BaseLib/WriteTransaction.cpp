@@ -983,6 +983,7 @@ OIndex CWriteTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 {
 	OIndex	oi;
 	lsize	uiDataSize;
+	uint32	uiNumUnread;
 
 	//No room for the bytes copies none, where a Get's maximum of 0 is no maximum.
 	if (iMaxDataSize == 0)
@@ -991,12 +992,13 @@ OIndex CWriteTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 	}
 	while (mbActive && !mbIterationFailed && mcIteration.NextIndex(&oi))
 	{
+		uiNumUnread = mpcCodabase->NumUnread();
 		if (Get(oi, &uiDataSize, pvData, iMaxDataSize))
 		{
 			SafeAssign(piDataSize, uiDataSize);
 			return oi;
 		}
-		mbIterationFailed = (mpcSet->GetLocked(oi) == LM_None) || Exists(oi);
+		mbIterationFailed = (mpcSet->GetLocked(oi) == LM_None) || Exists(oi) || (mpcCodabase->NumUnread() != uiNumUnread);
 	}
 	return INVALID_O_INDEX;
 }
@@ -1050,6 +1052,7 @@ bool CWriteTransaction::NameIterate(SIndexTreeFileIterator* psIterator, char* sz
 {
 	char*	szName;
 	OIndex	oi;
+	uint32	uiNumUnread;
 
 	while (mbActive)
 	{
@@ -1059,6 +1062,7 @@ bool CWriteTransaction::NameIterate(SIndexTreeFileIterator* psIterator, char* sz
 			break;
 		}
 
+		uiNumUnread = mpcCodabase->NumUnread();
 		oi = FindName(szName);
 		if (oi != INVALID_O_INDEX)
 		{
@@ -1069,6 +1073,7 @@ bool CWriteTransaction::NameIterate(SIndexTreeFileIterator* psIterator, char* sz
 			SafeAssign(poi, oi);
 			return true;
 		}
+		mbStoreUnread |= (mpcCodabase->NumUnread() != uiNumUnread);
 	}
 
 	//As the store does: the index is set to INVALID_O_INDEX at the end, and some callers only test that.

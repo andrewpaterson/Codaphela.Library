@@ -431,6 +431,21 @@ lsize CCodabase::NumVersions(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+uint32 CCodabase::NumUnread(void)
+{
+	uint32	uiNumUnread;
+
+	mcMutex.Lock();
+	uiNumUnread = mcNamedIndexedData.NumUnread();
+	mcMutex.Unlock();
+	return uiNumUnread;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CCodabase::IsFailed(void)
 {
 	bool	bFailed;
@@ -1146,11 +1161,13 @@ bool CCodabase::SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi)
 	lsize					i;
 	lsize					uiNumElements;
 	bool					bAll;
+	uint32					uiNumUnread;
 
 	//The indices that existed at the snapshot: those in the store that have not been added since, and those that have
 	//been removed since.
 	bAll = true;
 	mcMutex.Lock();
+	uiNumUnread = mcNamedIndexedData.NumUnread();
 	oi = mcNamedIndexedData.StartIndexIteration(&sIter, NULL, &iDataSize, 0);
 	while (oi != INVALID_O_INDEX)
 	{
@@ -1176,6 +1193,8 @@ bool CCodabase::SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi)
 		}
 	}
 	aoiVersioned.Kill();
+	//One whose node couldn't be read was taken for one that isn't there.
+	bAll = bAll && (mcNamedIndexedData.NumUnread() == uiNumUnread);
 	mcMutex.Unlock();
 	return bAll;
 }
@@ -1192,11 +1211,13 @@ bool CCodabase::SnapshotNames(int64 iSnapshot, CArrayChars* paszNames)
 	char*		szName;
 	size		uiNumElements;
 	bool		bAll;
+	uint32		uiNumUnread;
 
 	//The stored names and the names changed since the snapshot, if the name existed at the snapshot.
 	aszNames.Init();
 	bAll = StoredNames(&aszNames);
 	mcMutex.Lock();
+	uiNumUnread = mcNamedIndexedData.NumUnread();
 	bAll = mcVersions.GetNames(&aszNames) && bAll;
 	uiNumElements = aszNames.NumElements();
 	for (i = 0; i < uiNumElements; i++)
@@ -1207,6 +1228,8 @@ bool CCodabase::SnapshotNames(int64 iSnapshot, CArrayChars* paszNames)
 			bAll = (paszNames->Add(szName) != NULL) && bAll;
 		}
 	}
+	//One whose node couldn't be read was taken for one that isn't there.
+	bAll = bAll && (mcNamedIndexedData.NumUnread() == uiNumUnread);
 	mcMutex.Unlock();
 	aszNames.Kill();
 	return bAll;
@@ -1367,11 +1390,13 @@ bool CCodabase::ApplyLocked(CMapBlock* pcRecords, bool bRemovals)
 	bool				bResult;
 	bool				bSaveVersions;
 	int64				iValidUntil;
+	uint32				uiNumUnread;
 
 	//mcMutex must be locked.  Open read transactions need the versions before this commit.  None can begin while the
 	//mutex is held, so without any open the versions are not kept.
 	bSaveVersions = maiSnapshots.NumElements() > 0;
 	iValidUntil = miCommitNumber + 1;
+	uiNumUnread = mcNamedIndexedData.NumUnread();
 	bExists = pcRecords->StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	while (bExists)
 	{
@@ -1417,6 +1442,11 @@ bool CCodabase::ApplyLocked(CMapBlock* pcRecords, bool bRemovals)
 			}
 		}
 
+		if (mcNamedIndexedData.NumUnread() != uiNumUnread)
+		{
+			//A record or a name that is there was taken for one that isn't.
+			bResult = gcLogger.Error2(__METHOD__, " Could not read the indices for Index [", IndexToString(oi), "].", NULL);
+		}
 		if (!bResult)
 		{
 			return gcLogger.Error2(__METHOD__, " Could not apply the change to Index [", IndexToString(oi), "].", NULL);

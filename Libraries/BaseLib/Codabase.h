@@ -90,6 +90,7 @@ public:
 	void				HoldWrites(bool bHold);
 	bool				IsWriting(void);
 	lsize				NumVersions(void);
+	uint32				NumUnread(void);
 
 	bool	ValidateConfigInitialised(void);
 	bool	ValidateConfigKilled(void);

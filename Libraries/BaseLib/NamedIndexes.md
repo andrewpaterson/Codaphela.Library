@@ -93,6 +93,10 @@ Takes szName out of the tree.
 How many names there are, counted by iterating over every one ([`CIndexTreeEvicting::NumElements`]): it reads the
 whole tree through the cache, evicting as it goes.
 
+### [`CNamedIndexes::NumUnread`]
+
+Returns how many times a node of the tree couldn't be read ([`CIndexTreeFile::NumUnread`]).
+
 ### [`CNamedIndexes::NumElementsCached`]
 
 How many names are in memory now.

@@ -134,9 +134,9 @@ records while it is set; StartIndexIteration clears it.
 ### [`CWriteTransaction::mbStoreUnread`]
 
 Whether an iteration's list hasn't all the indices or names, because the store couldn't read them
-([`CCodabase::StoredIndices`], [`CCodabase::StoredNames`]) or there was no memory for the list.  The iteration gives
-those in the list.  It is never cleared: what couldn't be read is missing from the transaction's later iterations too,
-and one that only wanted memory isn't told apart from it.
+([`CCodabase::StoredIndices`], [`CCodabase::StoredNames`]) or there was no memory for the list, or NameIterate passed
+a name over as it couldn't read its index.  The iteration gives the others.  It is never cleared: what couldn't be
+read is missing from the transaction's later iterations too, and one that only wanted memory isn't told apart from it.
 
 ### [`CWriteTransaction::Init`]
 
@@ -379,8 +379,8 @@ and returns what NameIterate returns.
 ### [`CWriteTransaction::NameIterate`]
 
 Gives the next name of the list that the transaction still sees, with its index.  It copies the name to szKey, which
-has room for [`MAX_KEY_SIZE`] chars and a zero, and sets poi.  It locks nothing.  At the end it sets poi to
-[`INVALID_O_INDEX`].
+has room for [`MAX_KEY_SIZE`] chars and a zero, and sets poi.  It locks nothing.  A name whose index can't be read is
+passed over, and HasIterationFailed then says so (mbStoreUnread).  At the end it sets poi to [`INVALID_O_INDEX`].
 
 - `psIterator`: not used.
 - `szKey`: where the name is copied.  It may be NULL.

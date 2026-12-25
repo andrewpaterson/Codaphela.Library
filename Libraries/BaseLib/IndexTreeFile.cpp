@@ -100,6 +100,7 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 	bResult = CIndexTree::Init(LifeLocal<CMallocator>(&mcMalloc), eKeyReverse, sizeof(CIndexTreeNodeFile), sizeof(CIndexTreeNodeFile) + sizeof(CIndexTreeDataNode), sizeof(CIndexTreeChildNode), iMaxDataSize, iMaxKeySize, cDataOrderer);
 
 	mpcDiagnosticCallback = NULL;
+	muiNumUnread = 0;
 	mpcDataCallback = pcWriterCallback;
 	mpcRoot = NULL;
 	mpcDurableFileControl = pcDurableFileControl;
@@ -642,6 +643,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ReadNode(CIndexTreeNodeFile* pcParent, size 
 			}
 			else
 			{
+				muiNumUnread++;
 				gcLogger.Error2(__METHOD__, " Could not load child node [", SizeToString(uiIndexInParent), "].", NULL);
 				return NULL;
 			}
@@ -653,6 +655,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ReadNode(CIndexTreeNodeFile* pcParent, size 
 		}
 		else
 		{
+			muiNumUnread++;
 			gcLogger.Error2(__METHOD__, " Child node [", SizeToString(uiIndexInParent), "] is corrupt.  Type is [", IntToString(pcChild->iType), "].", NULL);
 			return NULL;
 		}
@@ -1758,6 +1761,16 @@ CDurableFileController* CIndexTreeFile::GetController(void) const
 uint32 CIndexTreeFile::NumElements(void)
 {
 	return RecurseNumElements(mpcRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIndexTreeFile::NumUnread(void) const
+{
+	return muiNumUnread;
 }
 
 

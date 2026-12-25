@@ -145,6 +145,10 @@ Writes changes kept in memory to the files: the key's node's (a change or a remo
 Sets a callback the tree tells of each put, get, removal, flush and eviction, with the key and data, for tests that
 check what the tree did and in what order (TestIndexTreeEvictingDiagnosticCallback, TestIndexTreeAccess).
 
+### [`CIndexTreeEvicting::NumUnread`]
+
+Returns how many times a node of the tree couldn't be read ([`CIndexTreeFile::NumUnread`]).
+
 ### [`CIndexTreeEvicting::IsFlushed`]
 
 Whether the tree has no changes kept in memory.

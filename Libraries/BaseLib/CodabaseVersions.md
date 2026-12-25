@@ -114,8 +114,8 @@ Keeps the index szName has in pcStore now, as the name's version valid until com
 name's chain.  A name the store doesn't hold is kept with [`INVALID_O_INDEX`].  It does nothing if the name already
 has a version for this commit.
 
-- Returns: false, logging an error and keeping no version, if there is no memory for it: the commit then fails, as for
-  SaveRecord.
+- Returns: false, logging an error and keeping no version, if the name can't be looked for, as a node of the names
+  can't be read, or there is no memory for the version: the commit then fails, as for SaveRecord.
 
 ### [`CCodabaseVersions::FindRecord`]
 

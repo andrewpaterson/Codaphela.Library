@@ -63,6 +63,7 @@ public:
 	bool			IsFlushed(void);
 
 	int64			NumIndices(void) override;
+	uint32			NumUnread(void) const;
 	lsize			NumIndicesCached(void) override;
 
 	bool			IsDirty(OIndex oi) override;

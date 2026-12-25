@@ -59,6 +59,7 @@ public:
 	bool	Remove(CChars* pszName);
 
 	int64	NumElements(void);
+	uint32	NumUnread(void) const;
 	int64	NumElementsCached(void);
 	bool	Flush(void);
 

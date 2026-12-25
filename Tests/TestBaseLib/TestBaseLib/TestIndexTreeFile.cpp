@@ -3263,6 +3263,7 @@ void TestIndexTreeFilePutBelowUnreadable(void)
 	CArrayChars				aszFiles;
 	size					i;
 	SLogConfig				sLogConfig;
+	uint32					uiNumUnread;
 
 	cHelper.Init("Output" _FS_"IndexTreeUnreadable", "primary", "backup", true);
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
@@ -3296,6 +3297,13 @@ void TestIndexTreeFilePutBelowUnreadable(void)
 	AssertFalse(cAccess.PutStringString("Held", "Up"));
 	AssertFalse(cAccess.PutStringString("Hello", "There"));
 	AssertTrue(cAccess.PutStringString("Other", "Way"));
+
+	//A key below it looks as if it isn't there, but the tree tells that it couldn't look.
+	uiNumUnread = cIndexTree.NumUnread();
+	AssertFalse(cAccess.HasString("Hello"));
+	AssertInt((int)uiNumUnread + 1, (int)cIndexTree.NumUnread());
+	AssertFalse(cAccess.HasString("Nothing"));
+	AssertInt((int)uiNumUnread + 1, (int)cIndexTree.NumUnread());
 	gcLogger.SetConfig(&sLogConfig);
 	AssertString("Way", GetString(&cAccess, "Other"));
 	AssertTrue(cIndexTree.Flush());

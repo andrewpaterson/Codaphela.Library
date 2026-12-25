@@ -65,6 +65,7 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	bool				bResult;
 	CStackMemory<2 KB>	cStack;
 	void*				pvData;
+	uint32				uiNumUnread;
 
 	//Only the version before the first change in a commit is kept.
 	ppcHead = mcRecords.Get(oi);
@@ -87,11 +88,12 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	uiDataSize = 0;
 	bRead = true;
 	pvData = cStack.Init();
+	uiNumUnread = pcStore->NumUnread();
 	bExists = pcStore->GetWithName(oi, &szName, &uiDataSize, pvData, (size)cStack.GetStackSize());
 	if (!bExists)
 	{
 		uiDataSize = 0;
-		bRead = !pcStore->Contains(oi);
+		bRead = !pcStore->Contains(oi) && (pcStore->NumUnread() == uiNumUnread);
 	}
 	else if (uiDataSize > (size)cStack.GetStackSize())
 	{
@@ -155,6 +157,8 @@ bool CCodabaseVersions::SaveName(int64 iValidUntil, const char* szName, CNamedIn
 	SNameVersion**	ppsHead;
 	SNameVersion*	psTail;
 	SNameVersion*	psVersion;
+	OIndex			oi;
+	uint32			uiNumUnread;
 
 	ppsHead = mcNames.Get(szName);
 	psTail = NULL;
@@ -171,6 +175,13 @@ bool CCodabaseVersions::SaveName(int64 iValidUntil, const char* szName, CNamedIn
 		}
 	}
 
+	uiNumUnread = pcStore->NumUnread();
+	oi = pcStore->GetIndex(szName);
+	if (pcStore->NumUnread() != uiNumUnread)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not read the version of Name [", szName, "] that open read transactions see.", NULL);
+	}
+
 	psVersion = NewMalloc<SNameVersion>();
 	if (psVersion == NULL)
 	{
@@ -178,7 +189,7 @@ bool CCodabaseVersions::SaveName(int64 iValidUntil, const char* szName, CNamedIn
 	}
 	psVersion->iValidUntil = iValidUntil;
 	psVersion->psNext = NULL;
-	psVersion->oi = pcStore->GetIndex(szName);
+	psVersion->oi = oi;
 
 	if (psTail == NULL)
 	{
