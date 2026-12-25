@@ -16,8 +16,11 @@ ends.  TestLib does both for a test program.
   `Log.txt` in the current folder, and with [`NULL`] there is no file.
 - It always adds the console: standard error on Linux and on the HCP65 ([`CStdErrFile`]), and the debugger's output
   window on Windows ([`CDebugOutputFile`]).
-- [`CLogger::AddOutput`] and [`CLogger::RemoveOutput`] add and take away any other file.  The logger isn't meant
-  to own a file added this way, and yet frees some when it is killed: see Not done.
+- [`CLogger::AddOutput`] and [`CLogger::RemoveOutput`] add and take away any other file.
+
+[`CLogger::Kill`] kills and frees every output that is marked to be freed, and a file made by [`DiskFile`],
+[`MemoryFile`] or [`StdErrFile`] is marked so.  A caller that keeps such a file takes it back with
+[`CLogger::RemoveOutput`] before the logger is killed.
 
 Each message opens every output, seeks to its end, writes and closes it again.  So a log file is whole on disk after
 every message, whatever happens next, and logging is slow.
@@ -46,8 +49,9 @@ function, as `(Logger.cpp:27) void CLogger::Init()`.
 [`CLogger::Disable`]), whether the console is one of its outputs, and whether it breaks on an error and on a warning.
 [`CLogger::GetConfig`] and [`CLogger::SetConfig`] read and set all four.
 
-[`CLogger::SetSilent`] is for a test that expects an error.  It takes the console out of the outputs, turns the
-breaks off and returns the configuration as it was, for SetConfig to put back.
+[`CLogger::SetSilent`] is for a test that expects an error.  It turns the logger on, takes the console out of the
+outputs and turns the break on a warning off.  The break on an error is off too, unless its argument asks for it.  It
+returns the configuration as it was, for SetConfig to put back.
 
 **Threads.**  A recursive lock is held while a message is written, so two threads' messages don't mix.  It is
 recursive because an output can log an error of its own while the logger is writing to it.
@@ -102,8 +106,8 @@ parser for an escaped end of line.
 
 [`ErrorTypes.h`] has a macro for each way of passing an answer on, so a parser's steps read as a list:
 
-- [`ReturnOnError`], [`ReturnOnFalse`], [`ReturnOnTrue`] and [`ReturnOnErrorAndFalse`] return the answer from the
-  calling function when it is the one named.
+- [`ReturnOnError`], [`ReturnOnFalse`], [`ReturnOnTrue`], [`ReturnOnErrorAndFalse`] and [`ReturnOnErrorAndTrue`]
+  return the answer from the calling function when it is one of those named.
 - [`ReturnErrorOnFalse`], [`ReturnFalseOnError`], [`ReturnNullOnFalse`], [`ReturnErrorOnErrorAndFalse`] and
   [`ReturnFalseOnErrorAndFalse`] return a different answer from the one they got.
 - [`BreakOnError`], [`BreakOnFalse`], [`BreakOnTrue`], [`BreakOnErrorAndFalse`] and [`ContinueOnTrue`] leave or go
@@ -151,20 +155,17 @@ follows: built with GCC it goes to standard error, which isn't buffered, so a ru
 the HCP65 both do nothing.
 
 [`eprintf`] is a `#!text printf` whose output a program can take: [`SetPrintFunction`] gives it a function to hand
-the text to, and with none it goes to [`EngineOutput`].  Only its test uses it.
+the text to, and with none it goes to [`EngineOutput`].  Only its test uses it so far.
 
 ## Tests
 
-TestBaseLib's TestLogger checks the levels' lines, the outputs and the configuration.  TestLogString checks each
-value's string, TestReditectPrintf checks [`eprintf`], and TestErrorTypes the macros, on two threads at once among
-others.  The logger's breaks and `BASELIB_BREAK` are used by every test run, and have no test of their own.
+TestBaseLib's TestLogger checks the levels' lines, the outputs, the configuration, and what `BASELIB_BREAK` and the
+build make of the breaks.  The break itself has no test.  TestLogString checks each value's string, TestReditectPrintf
+checks [`eprintf`], and TestErrorTypes the macros, on four threads at once among others.
 
 ## Not done
 
 - The levels aren't filtered: a program can't ask for errors only.  A message has no time and no thread on it.
 - A string from [`LogString.h`] is written over after 32 more calls on its thread (8 on a W65C816 program's
   threads).  Nothing says so when it happens: a message built from more values than that shows the wrong ones.
-- [`CLogger::Kill`] kills and frees every output whose file is marked to be freed, and a file made by [`DiskFile`],
-  [`MemoryFile`] or [`StdErrFile`] is marked so.  So a file of those given to [`CLogger::AddOutput`] is the logger's
-  to free, and a caller that keeps it takes it back with [`CLogger::RemoveOutput`] before the kill.
 - An error has no number and no type: it is a line of text, and a caller learns only that the call failed.
