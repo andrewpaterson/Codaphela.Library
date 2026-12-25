@@ -834,7 +834,18 @@ void* CSetBlock::GetData(SSNode* psNode)
 //////////////////////////////////////////////////////////////////////////
 lsize CSetBlock::ByteSize(void)
 {
-	return mapArray.ByteSize();
+	SArraySortedIterator	sIter;
+	SSNode**				ppsNode;
+	SSNode*					psNode;
+	lsize					uiSize;
+
+	uiSize = mapArray.ByteSize();
+	for (ppsNode = (SSNode**)mapArray.StartIteration(&sIter); ppsNode != NULL; ppsNode = (SSNode**)mapArray.Iterate(&sIter))
+	{
+		psNode = *ppsNode;
+		uiSize += (lsize)sizeof(SSNode) + psNode->iDataSize;
+	}
+	return uiSize;
 }
 
 

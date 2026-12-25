@@ -1,3 +1,4 @@
+#include "BaseLib/CountingAllocator.h"
 #include "BaseLib/SetBlock.h"
 #include "BaseLib/SetString.h"
 #include "BaseLib/IntegerHelper.h"
@@ -566,6 +567,32 @@ void TestSetBlockPutOwnData(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A set's bytes are what it has allocated.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSetBlockByteSize(void)
+{
+	CSetBlock			cSet;
+	CCountingAllocator	cAllocator;
+	lsize				uiOne;
+
+	cAllocator.Init(&gcSystemAllocator);
+	cSet.Init(&cAllocator);
+	AssertLSize(cAllocator.AllocatedUserSize(), cSet.ByteSize());
+	cSet.Put("Something", 10);
+	uiOne = cSet.ByteSize();
+	cSet.Put("Else", 5);
+	AssertLSize(cAllocator.AllocatedUserSize(), cSet.ByteSize());
+	AssertTrue(cSet.ByteSize() > uiOne);
+	cSet.Remove("Else", 5);
+	AssertLSize(uiOne, cSet.ByteSize());
+	cSet.Kill();
+	cAllocator.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSetBlock(void)
@@ -583,6 +610,7 @@ void TestSetBlock(void)
 	TestSetBlockReadNoCompare();
 	TestSetBlockWriteSizesPastEnd();
 	TestSetBlockPutOwnData();
+	TestSetBlockByteSize();
 
 	MemoryKill();
 	TestStatistics();

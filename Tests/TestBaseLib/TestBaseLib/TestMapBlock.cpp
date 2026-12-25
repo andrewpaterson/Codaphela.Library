@@ -584,7 +584,7 @@ void TestMapBlockPutDifferenceSizeDuplicates(void)
 	AssertTrue(cAccess.PutStringData("SpoedlingZ", szKerfuffle, 10));
 	AssertSize(1, cIndex.NumElements());
 
-	//AssertInt(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
+	AssertLSize(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
 	pcNode = cIndex.GetNode("Spoedling", iKeyLength);
 	AssertNull(pcNode);
 	pcNode = cIndex.GetNode("SpoedlingZ", iKeyLength + 1);
@@ -592,7 +592,7 @@ void TestMapBlockPutDifferenceSizeDuplicates(void)
 
 	AssertTrue(cAccess.PutStringData("Spoedling", szTwo, 3));
 	AssertSize(2, cIndex.NumElements());
-	//AssertInt(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
+	AssertLSize(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
 	AssertString("kerfuffle", cAccess.GetStringString("SpoedlingZ", szResult));
 	AssertString("22", cAccess.GetStringString("Spoedling", szResult));
 
@@ -601,7 +601,7 @@ void TestMapBlockPutDifferenceSizeDuplicates(void)
 
 	AssertTrue(cAccess.PutStringData("Spoedling", szOtherTwo, 3));
 	AssertSize(2, cIndex.NumElements());
-	//AssertInt(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
+	AssertLSize(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
 	AssertString("kerfuffle", cAccess.GetStringString("SpoedlingZ", szResult));
 	AssertString("OT", cAccess.GetStringString("Spoedling", szResult));
 
@@ -610,7 +610,7 @@ void TestMapBlockPutDifferenceSizeDuplicates(void)
 
 	AssertTrue(cAccess.PutStringData("Spoedling", szThree, 4));
 	AssertSize(2, cIndex.NumElements());
-	//AssertInt(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
+	AssertLSize(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
 	AssertString("kerfuffle", cAccess.GetStringString("SpoedlingZ", szResult));
 	AssertString("333", cAccess.GetStringString("Spoedling", szResult));
 
@@ -619,7 +619,7 @@ void TestMapBlockPutDifferenceSizeDuplicates(void)
 
 	AssertTrue(cAccess.PutStringData("Spoedling", szOne, 2));
 	AssertSize(2, cIndex.NumElements());
-	//AssertInt(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
+	AssertLSize(cAllocator.AllocatedUserSize(), cIndex.ByteSize());
 	AssertString("kerfuffle", cAccess.GetStringString("SpoedlingZ", szResult));
 	AssertString("1", cAccess.GetStringString("Spoedling", szResult));
 

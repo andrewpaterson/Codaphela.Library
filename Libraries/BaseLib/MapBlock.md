@@ -308,9 +308,8 @@ failed on is freed without telling the free callback, as its key and value aren'
 
 ### [`CMapBlock::ByteSize`]
 
-Returns how many bytes the sorted array and its holding arrays take ([`CArrayBlockSorted::ByteSize`]).  This is a
-bug: it walks the map adding up every node's header, key and value, and then returns only the array's size, so the
-nodes are left out.
+Returns how many bytes the map has allocated: the sorted array and its holding arrays ([`CArrayBlockSorted::ByteSize`])
+and every node, its header, key and value.  It walks the whole map.
 
 ### [`CMapBlock::Dump`]
 
