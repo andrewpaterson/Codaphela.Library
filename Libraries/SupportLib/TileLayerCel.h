@@ -112,6 +112,7 @@ public:
 
 protected:
 	size						TileIndex(size x, size y);
+	uint32						TileNumber(size x, size y);
 	bool						CreateCelBlitter(size uiCel);
 	void						InsertTiles(size y, size uiIndex, size uiCount);
 	void						RemoveTiles(size y, size uiIndex, size uiCount);
