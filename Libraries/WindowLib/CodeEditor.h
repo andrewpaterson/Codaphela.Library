@@ -68,6 +68,8 @@ struct SCodeEditorGlyph
 	int32			iThickness;
 	bool			bArrow;
 	int32			iCel;  //An icon's image's index (SetLineIconCel), -1 if it has none.
+
+	void	Init(void);
 };
 
 
