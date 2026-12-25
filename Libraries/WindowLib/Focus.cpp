@@ -329,6 +329,21 @@ void CFocus::SetFocus(Ptr<CComponent> pComponent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Gives focus back to pPrevious, which had it when pFrom's popup opened, if
+// there was one, unless something outside pFrom has been given it since.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFocus::GiveBack(Ptr<CComponent> pPrevious, Ptr<CComponent> pFrom)
+{
+	if (pPrevious.IsNotNull() && (mpFocussedComponent.IsNull() || mpFocussedComponent->IsWithin(pFrom)))
+	{
+		SetFocus(pPrevious);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Translates a queued event (see CComponentInput::Translate) and
 // dispatches the events it means.  Returns true if the window needn't be
 // laid out again after it: a key typing a character
