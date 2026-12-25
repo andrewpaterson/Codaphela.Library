@@ -1207,7 +1207,7 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 uiAllowedPrefix, 
 
 			if (bFirstZero)
 			{
-				if (uiBase == 10)
+				if ((uiBase == 10) && (uiAllowedPrefix & NUMBER_PREFIX_OCTAL))
 				{
 					//0_17 is octal as 017 is.
 					if (bSeparator && (mszParserPos < mszEndOfText))
@@ -1219,7 +1219,7 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 uiAllowedPrefix, 
 						uiBase = 8;
 					}
 				}
-				else
+				else if (uiBase != 10)
 				{
 					StepRight();
 				}
@@ -1368,7 +1368,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 					iExponent = FLOAT_EXPONENT_DEFAULT;
 					lliExponentNumber = 0;
 					iNumExponentDigits = 0;
-					if (uiBase == 10)
+					if ((uiBase == 10) && (uiAllowedExponent & FLOAT_EXPONENT_DECIMAL))
 					{
 						if (!mbOutsideText && ((mszParserPos[0] == 'E') || (mszParserPos[0] == 'e')))
 						{
@@ -1393,7 +1393,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 							}
 						}
 					}
-					else if (uiBase == 16)
+					else if ((uiBase == 16) && (uiAllowedExponent & FLOAT_EXPONENT_BINARY))
 					{
 						if (!mbOutsideText && ((mszParserPos[0] == 'P') || (mszParserPos[0] == 'p')))
 						{

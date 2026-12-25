@@ -1365,6 +1365,54 @@ void TestTextParserLastSlash(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The octal prefix and the exponents are read only where the caller allows them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserAllowed(void)
+{
+	CTextParser		cTextParser;
+	uint64			ulliValue;
+	uint16			uiBase;
+	uint16			uiExponent;
+	float128		ldf;
+
+	cTextParser.Init("010");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, &uiBase, INTEGER_SUFFIX_CPP, NULL, NUMBER_SEPARATOR_NONE, NULL, false));
+	AssertLong(8, ulliValue);
+	AssertInt(8, uiBase);
+	cTextParser.Kill();
+	cTextParser.Init("010");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, NUMBER_PREFIX_HEXADECIMAL, &uiBase, INTEGER_SUFFIX_CPP, NULL, NUMBER_SEPARATOR_NONE, NULL, false));
+	AssertLong(10, ulliValue);
+	AssertInt(10, uiBase);
+	AssertTrue(cTextParser.IsOutside());
+	cTextParser.Kill();
+	cTextParser.Init("0x10");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, NUMBER_PREFIX_HEXADECIMAL, &uiBase, INTEGER_SUFFIX_CPP, NULL, NUMBER_SEPARATOR_NONE, NULL, false));
+	AssertLong(16, ulliValue);
+	cTextParser.Kill();
+
+	cTextParser.Init("1.5e2");
+	AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_ALL, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
+	AssertDouble(150.0, (double)ldf, 6);
+	AssertInt(FLOAT_EXPONENT_DECIMAL, uiExponent);
+	cTextParser.Kill();
+	cTextParser.Init("1.5e2");
+	AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_BINARY, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
+	AssertDouble(1.5, (double)ldf, 6);
+	AssertInt(FLOAT_EXPONENT_DEFAULT, uiExponent);
+	AssertInt('e', cTextParser.Current());
+	cTextParser.Kill();
+	cTextParser.Init("0x1.8p1");
+	AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_DECIMAL, &uiExponent, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, false));
+	AssertDouble(1.5, (double)ldf, 6);
+	AssertInt('p', cTextParser.Current());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1401,6 +1449,7 @@ void TestTextParser(void)
 	TestTextParserCharacterHighByte();
 	TestTextParserCommentPositions();
 	TestTextParserLastSlash();
+	TestTextParserAllowed();
 
 	TestStatistics();
 }

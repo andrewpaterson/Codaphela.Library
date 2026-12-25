@@ -455,8 +455,8 @@ Reads a whole number as a programming language writes one, with the prefixes, su
 language allows, and says which base and suffix it found.  The Java tokeniser reads its integers with it.
 
 - A `0x` gives base 16 and a `0b` base 2, when uiAllowedPrefix allows them.  A `0` with a digit 0 to 7 after it, or
-  after an allowed separator (`0_17`), gives base 8 always: [`NUMBER_PREFIX_OCTAL`] isn't looked at.  `08` reads as
-  decimal 8.
+  after an allowed separator (`0_17`), gives base 8 when it allows [`NUMBER_PREFIX_OCTAL`], and is decimal otherwise.
+  `08` reads as decimal 8.
 - A suffix is read after the digits: `u`, `l`, `ul`, `ll` and `ull` in either case, as uiAllowedSuffix allows.  The
   `u` comes first: `12lu` reads `12l` and leaves the `u` (tested).
 - A sign isn't read: the caller's grammar has the minus.
@@ -538,14 +538,16 @@ What it does and doesn't take, tested:
 - A whole part or a fraction may be longer than 64 bits hold.  The digits past that don't change the number, but the
   whole part's count towards its size.
 - The decimal point is needed: `1e5` and `5` return [`TRIFALSE`], and so does `.5`.  `5.` is read as 5.
-- uiAllowedExponent isn't read.
+- An exponent is read only if uiAllowedExponent has [`FLOAT_EXPONENT_DECIMAL`] for a decimal number's `e`, or
+  [`FLOAT_EXPONENT_BINARY`] for a hexadecimal number's `p`.  Without it the number ends before the letter.
 
 - `puiBase`: is set to 10 or 16.  May be NULL, as may the other outputs.
 - `puiSuffix`: is set to [`FLOAT_SUFFIX_F`], [`FLOAT_SUFFIX_D`], [`FLOAT_SUFFIX_L`] or [`FLOAT_SUFFIX_NONE`].
 - `puiExponent`: is set to [`FLOAT_EXPONENT_DECIMAL`], [`FLOAT_EXPONENT_BINARY`] or [`FLOAT_EXPONENT_DEFAULT`] with
   none.
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no number with a point is next; [`TRIERROR`] for an exponent with no digits,
-  as `1.5e` and `1.5e+x`, and for a hexadecimal float with no `p`.
+  as `1.5e` and `1.5e+x`, and for a hexadecimal float with no `p` where
+  one is allowed.
 
 ### [`CTextParser::FindExactIdentifier`]
 
