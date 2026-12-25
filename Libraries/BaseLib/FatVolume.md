@@ -1224,8 +1224,8 @@ Call it before the short name's entry is marked deleted: a listing passes over d
 
 ### [`CFatVolume::CopyRawEntry`]
 
-Copies a raw entry's fields from psOriginalEntry to psNewEntry, all but the short name: the attributes, the lower
-case bits, the dates and times, the first cluster and the size.  Rename calls it.
+Copies a raw entry's fields from psOriginalEntry to psNewEntry, all but the short name and the lower case bits, which
+belong to the name: the attributes, the dates and times, the first cluster and the size.  Rename calls it.
 
 ### [`CFatVolume::CheckPathAvoids`]
 
