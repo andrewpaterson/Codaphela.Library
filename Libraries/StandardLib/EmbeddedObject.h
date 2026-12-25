@@ -162,6 +162,7 @@ public:
 			bool				AddStackFrom(CCollection* pcCollection, bool bValidate);
 			bool				AddStackPointersForRemap(CStackPointer* pcStackPointer);
 			bool				HasStackFroms(void);
+			CEmbeddedObject*	LoadedAs(void);
 			bool				UnlinkHeapFrom(CBaseObject* pcFrom);  //These only unlink; they never free.  See CObjects::FromRemoved.
 			bool				HasOwnHeapFromCloserThan(int iDistToRoot);
 			bool				IsBeingFreed(void);

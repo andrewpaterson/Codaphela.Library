@@ -28,6 +28,8 @@
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Integer.h"
 #include "StandardLib/Object.h"
+#include "StandardLib/ObjectReader.h"
+#include "StandardLib/ObjectWriter.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/String.h"
 #include "StandardLib/WeakPointer.h"
@@ -59,6 +61,7 @@
 #define TEST_OBJECTS_THREADS_FREED		0xDEAD
 #define TEST_OBJECTS_THREADS_DIRECTORY	"Output" _FS_ "ObjectsThreads"
 #define TEST_OBJECTS_THREADS_COUNTERS	64
+#define TEST_OBJECTS_THREADS_HALF_LOADED	100		//Milliseconds a load stops half way for a thread that would see it.
 #define TEST_OBJECTS_THREADS_ASSIGNS	20
 #define TEST_OBJECTS_THREADS_STACK		0x2000	//The HCP65's thread stacks: those of
 														//TestObjectsRunThreads free objects, 5.4KB deep at most (measured), past
@@ -302,6 +305,96 @@ void CTestThreadNeeder::Free(void)
 	{
 		AtomicAdd(&giTestThreadNeedersFreedLate, 1);
 	}
+}
+
+
+static int32	giTestObjectsHalfLoaded = 0;	//CTestThreadHalfLoaded's Load has begun, and waits half way,
+static int32	giTestObjectsHalfSeen = 0;		//for the other thread to have looked at the object.
+static bool		gbTestObjectsHalfFails = false;	//Load fails.
+static bool		gbTestObjectsHalfUsesOthers = false;	//Load uses other objects (TestObjectsHalfLoadedUses).
+static int32	giTestObjectsHalfOther = 0;		//The state of the stored one it loaded.
+static CPointer*	gppTestObjectsHalfOnStack = NULL;	//A Ptr to the object being loaded, for Load to clear.
+
+
+//An object that isn't whole until its Load ends, which gives another thread time to look at it before.
+class CTestThreadHalfLoaded : public CObject
+{
+CONSTRUCTABLE(CTestThreadHalfLoaded)
+DESTRUCTABLE(CTestThreadHalfLoaded)
+public:
+	int32						miState;	//Load's.
+	Ptr<CTestThreadHalfLoaded>	mpNext;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+};
+
+
+void CTestThreadHalfLoaded::Init(void)
+{
+	PreInit();
+	miState = TEST_OBJECTS_THREADS_LIVE;
+	PostInit();
+}
+
+
+void CTestThreadHalfLoaded::Class(void)
+{
+	U_Unknown(int32, miState);
+	M_Pointer(mpNext);
+}
+
+
+void CTestThreadHalfLoaded::Free(void)
+{
+	miState = TEST_OBJECTS_THREADS_FREED;
+}
+
+
+bool CTestThreadHalfLoaded::Save(CObjectWriter* pcFile)
+{
+	return pcFile->WriteInt32(miState);
+}
+
+
+//From inside a load: a stored object is loaded, used and let go of, in a Ptr and in a set, which frees it, and the Ptrs
+//and the set's member that point to the object being loaded let go of it.
+static void TestObjectsHalfLoadedUses(void)
+{
+	Ptr<CTestThreadNode>		pOther;
+	Ptr<CTestThreadHalfLoaded>	pHolder;
+	Ptr<CSetObject>				pSet;
+
+	gbTestObjectsHalfUsesOthers = false;
+	pOther = ORoot()->Get("Other");
+	giTestObjectsHalfOther = pOther->miState;
+	pOther = NULL;
+
+	pHolder = ORoot()->Get("Holder");
+	pHolder->mpNext = NULL;
+	pSet = ORoot()->Get("Holders");
+	pSet->RemoveAll();
+	*gppTestObjectsHalfOnStack = NULL;
+}
+
+
+bool CTestThreadHalfLoaded::Load(CObjectReader* pcFile)
+{
+	int		i;
+
+	AtomicStore(&giTestObjectsHalfLoaded, 1);
+	for (i = 0; (i < TEST_OBJECTS_THREADS_HALF_LOADED) && (AtomicLoad(&giTestObjectsHalfSeen) == 0); i++)
+	{
+		ThreadSleep(1);
+	}
+	if (gbTestObjectsHalfUsesOthers)
+	{
+		TestObjectsHalfLoadedUses();
+	}
+	return pcFile->ReadInt32(&miState) && !gbTestObjectsHalfFails;
 }
 
 
@@ -2412,6 +2505,237 @@ void TestObjectsThreadsLoadStoredTree(void)
 }
 
 
+//Registered, so that a load forwards its hollow, and nothing else.
+static void TestObjectsThreadsOnlyRegisters(void* pvSteps)
+{
+	STestObjectsSteps*	psSteps;
+
+	psSteps = (STestObjectsSteps*)pvSteps;
+	ObjectsThreadInit();
+	AtomicStore(&psSteps->iDone, 1);
+	TestObjectsStepWait(psSteps, 2);
+	ObjectsThreadKill();
+	AtomicStore(&psSteps->iDone, 2);
+}
+
+
+//Holds pointers to stored objects not loaded yet, one of its own and one a field of an object's, and uses each once
+//the home thread is half way through loading what it points to.
+static void TestObjectsThreadsSeesLoad(void* pvSteps)
+{
+	STestObjectsSteps*			psSteps;
+	Ptr<CTestThreadHalfLoaded>	pFirst;
+	CTestThreadHalfLoaded*		pcFirst;
+	int32						iState;
+
+	psSteps = (STestObjectsSteps*)pvSteps;
+	psSteps->bRegistered = ObjectsThreadInit();
+	pFirst = ORoot()->Get("First");
+	psSteps->bHollow = pFirst.IsHollow();
+	AtomicStore(&psSteps->iDone, 1);
+
+	while (AtomicLoad(&giTestObjectsHalfLoaded) == 0)
+	{
+		ThreadYield();
+	}
+	if (gbTestObjectsHalfFails)
+	{
+		psSteps->bLoaded = (&pFirst) != NULL;
+		AtomicStore(&giTestObjectsHalfSeen, 1);
+		AtomicStore(&psSteps->iDone, 2);
+	}
+	else
+	{
+		iState = pFirst->miState;
+		AtomicStore(&giTestObjectsHalfSeen, 1);
+		psSteps->bLoaded = (iState == TEST_OBJECTS_THREADS_LIVE);
+		pcFirst = &pFirst;
+		AtomicStore(&psSteps->iDone, 2);
+
+		TestObjectsStepWait(psSteps, 3);
+		AtomicStore(&psSteps->iDone, 3);
+		while (AtomicLoad(&giTestObjectsHalfLoaded) == 0)
+		{
+			ThreadYield();
+		}
+		iState = pcFirst->mpNext->miState;
+		AtomicStore(&giTestObjectsHalfSeen, 1);
+		psSteps->bLoaded = psSteps->bLoaded && (iState == TEST_OBJECTS_THREADS_LIVE);
+	}
+
+	TestObjectsStepWait(psSteps, 4);
+	pFirst = NULL;
+	psSteps->bUnregistered = ObjectsThreadKill();
+	AtomicStore(&psSteps->iDone, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A thread that uses a pointer to a stored object while another thread
+// loads it sees it whole, or waits: its own pointer, or a field of an
+// object it holds.  The load stops half way until the thread has looked,
+// which it can't until the load ends.
+//
+// A load that fails leaves the thread's pointer to a hollow, which loads
+// once it can be read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsSeeObjectsWhole(void)
+{
+	STestObjectsSteps			sSteps;
+	Ptr<CTestThreadHalfLoaded>	pFirst;
+	Ptr<CTestThreadHalfLoaded>	pNext;
+	SLogConfig					sLogConfig;
+	size						i;
+
+	TestObjectsThreadsBeginStored();
+	gcObjects.AddConstructor<CTestThreadHalfLoaded>();
+	pFirst = OPNMalloc<CTestThreadHalfLoaded>("First");
+	ORoot()->Add(pFirst);
+	pNext = OPNMalloc<CTestThreadHalfLoaded>("Next");
+	pFirst->mpNext = pNext;
+	pFirst = NULL;
+	pNext = NULL;
+	AssertTrue(ObjectsFlush());
+
+	for (i = 0; i < 2; i++)
+	{
+		gbTestObjectsHalfFails = (i == 1);
+		AtomicStore(&giTestObjectsHalfLoaded, 0);
+		AtomicStore(&giTestObjectsHalfSeen, 0);
+		AssertTrue(gcObjects.UnloadAll());
+		AssertTrue(ObjectsLocking(true));
+		sSteps.iAsked = 0;
+		sSteps.iDone = 0;
+		sSteps.bHollow = false;
+		sSteps.bLoaded = false;
+		sSteps.cThread.Init();
+		sSteps.cThread.Start(TestObjectsThreadsSeesLoad, &sSteps, TEST_OBJECTS_THREAD_STACK);
+		TestObjectsStep(&sSteps, 1);
+		AssertTrue(sSteps.bRegistered);
+		AssertTrue(sSteps.bHollow);
+
+		pFirst = ORoot()->Get("First");
+		AssertTrue(pFirst.IsHollow());
+		if (gbTestObjectsHalfFails)
+		{
+			sLogConfig = gcLogger.SetSilent();
+			AssertNull(&pFirst);
+			TestObjectsStep(&sSteps, 2);
+			gcLogger.SetConfig(&sLogConfig);
+			AssertFalse(sSteps.bLoaded);
+			AssertTrue(pFirst.IsHollow());
+			gbTestObjectsHalfFails = false;
+			AssertInt(TEST_OBJECTS_THREADS_LIVE, pFirst->miState);
+			AssertFalse(pFirst.IsHollow());
+			AssertInt(TEST_OBJECTS_THREADS_LIVE, pFirst->mpNext->miState);
+		}
+		else
+		{
+			AssertInt(TEST_OBJECTS_THREADS_LIVE, pFirst->miState);
+			TestObjectsStep(&sSteps, 2);
+			AssertTrue(sSteps.bLoaded);
+
+			AtomicStore(&giTestObjectsHalfLoaded, 0);
+			AtomicStore(&giTestObjectsHalfSeen, 0);
+			TestObjectsStep(&sSteps, 3);
+			AssertInt(TEST_OBJECTS_THREADS_LIVE, pFirst->mpNext->miState);
+		}
+
+		TestObjectsStep(&sSteps, 4);
+		sSteps.cThread.Join();
+		sSteps.cThread.Kill();
+		AssertTrue(sSteps.bLoaded == (i == 0));
+		AssertTrue(sSteps.bUnregistered);
+		pFirst = NULL;
+		ObjectsCollect();
+		AssertSize(0, gcObjects.NumForwarders());
+		gcObjects.EnableValidation();
+		gcObjects.ValidateObjectsConsistency();
+		gcObjects.DisableValidation();
+		AssertTrue(ObjectsLocking(false));
+	}
+	TestObjectsThreadsEndStored();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object's Load may use other objects, with other threads registered: it
+// loads one, which is whole at once, and frees it by letting go; and lets
+// go of the object being loaded, from a Ptr, a field and a set that pointed
+// to its hollow.  None of them is a from of it afterwards.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsLoadUsesOthers(void)
+{
+	STestObjectsSteps			sSteps;
+	Ptr<CTestThreadHalfLoaded>	pFirst;
+	Ptr<CTestThreadHalfLoaded>	pHolder;
+	Ptr<CTestThreadHalfLoaded>	pOnStack;
+	Ptr<CSetObject>				pSet;
+	Ptr<CTestThreadNode>		pOther;
+
+	TestObjectsThreadsBeginStored();
+	gcObjects.AddConstructor<CTestThreadHalfLoaded>();
+	pFirst = OPNMalloc<CTestThreadHalfLoaded>("First");
+	ORoot()->Add(pFirst);
+	pOther = OPNMalloc<CTestThreadNode>("Other");
+	ORoot()->Add(pOther);
+	pOther = NULL;
+	pFirst = NULL;
+	AssertTrue(ObjectsFlush());
+	AssertTrue(gcObjects.UnloadAll());
+
+	AssertTrue(ObjectsLocking(true));
+	sSteps.iAsked = 0;
+	sSteps.iDone = 0;
+	sSteps.cThread.Init();
+	sSteps.cThread.Start(TestObjectsThreadsOnlyRegisters, &sSteps, TEST_OBJECTS_THREAD_STACK);
+	TestObjectsStep(&sSteps, 1);
+
+	pFirst = ORoot()->Get("First");
+	pOnStack = pFirst;
+	pHolder = OPNMalloc<CTestThreadHalfLoaded>("Holder");
+	ORoot()->Add(pHolder);
+	pHolder->mpNext = pFirst;
+	pSet = OPNMalloc<CSetObject>("Holders");
+	ORoot()->Add(pSet);
+	pSet->Add(pFirst);
+	AssertTrue(pFirst.IsHollow());
+	AssertSize(3, pFirst.NumHeapFroms());
+	AssertSize(2, pFirst.NumStackFroms());
+
+	giTestObjectsHalfOther = 0;
+	gppTestObjectsHalfOnStack = pOnStack.This();
+	gbTestObjectsHalfUsesOthers = true;
+	AtomicStore(&giTestObjectsHalfSeen, 1);
+	AssertInt(TEST_OBJECTS_THREADS_LIVE, pFirst->miState);
+	AssertInt(TEST_OBJECTS_THREADS_LIVE, giTestObjectsHalfOther);
+	AssertFalse(pFirst.IsHollow());
+	AssertTrue(pOnStack.IsNull());
+	AssertTrue(pHolder->mpNext.IsNull());
+	AssertSize(0, pSet->NumElements());
+	AssertSize(1, pFirst.NumHeapFroms());
+	AssertSize(1, pFirst.NumStackFroms());
+
+	TestObjectsStep(&sSteps, 2);
+	sSteps.cThread.Join();
+	sSteps.cThread.Kill();
+	pFirst = NULL;
+	pHolder = NULL;
+	pSet = NULL;
+	ObjectsCollect();
+	AssertSize(0, gcObjects.NumForwarders());
+	gcObjects.EnableValidation();
+	gcObjects.ValidateObjectsConsistency();
+	gcObjects.DisableValidation();
+	AssertTrue(ObjectsLocking(false));
+	TestObjectsThreadsEndStored();
+}
+
+
 //Reads the set of stored nodes, the map from them and the index of them, over and over: each pass sees every
 //member, and finds each one's value, while other threads load them.
 static void TestObjectsThreadsReadStored(void* pvThread)
@@ -4473,6 +4797,8 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsKeptStackFromOfHollow();
 	TestObjectsThreadsForwardingHollow();
 	TestObjectsThreadsLoadStoredTree();
+	TestObjectsThreadsSeeObjectsWhole();
+	TestObjectsThreadsLoadUsesOthers();
 	TestObjectsThreadsStoredCollections();
 	TestObjectsThreadsFlushWhileRead();
 	TestObjectsThreadsKillStoredHeld();

@@ -205,6 +205,7 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 	miLastCommit = GetDebugTickCount();
 	masForwarders.Init();
 	muiForwardersMarked = 0;
+	muiLoading = 0;
 	mbWorker = false;
 	mcDistCalculators.Init();
 }
@@ -2329,29 +2330,34 @@ void CObjects::Forward(CHollowObject* pcHollow, CBaseObject* pcObject)
 	psForwarder = masForwarders.Add();
 	psForwarder->pcHollow = pcHollow;
 	psForwarder->pcObject = pcObject;
+	psForwarder->bPointed = (muiLoading == 0);
 	guiObjectsForwarders++;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What pcHollow was loaded as, if it forwards; otherwise NULL.
+// What pcHollow was loaded as, if it forwards; otherwise NULL.  If the load
+// failed it is the hollow put in its place, or what that was loaded as
+// since, which is forwarded later.
 //
 //////////////////////////////////////////////////////////////////////////
 CBaseObject* CObjects::GetForwarded(CHollowObject* pcHollow)
 {
 	SForwardingHollow*	psForwarder;
+	CBaseObject*		pcObject;
 	size				i;
 
+	pcObject = NULL;
 	for (i = 0; i < masForwarders.NumElements(); i++)
 	{
 		psForwarder = masForwarders.Get(i);
-		if (psForwarder->pcHollow == pcHollow)
+		if ((psForwarder->pcHollow == pcHollow) || ((pcObject != NULL) && (psForwarder->pcHollow == pcObject)))
 		{
-			return psForwarder->pcObject;
+			pcObject = psForwarder->pcObject;
 		}
 	}
-	return NULL;
+	return pcObject;
 }
 
 
@@ -2399,11 +2405,109 @@ void CObjects::FreeForwarders(void)
 {
 	OBJECTS_WRITE();
 
-	if (!IsHomeThread() || mcRemovalContext.IsBusy())
+	if (!IsHomeThread() || mcRemovalContext.IsBusy() || (muiLoading != 0))
 	{
 		return;
 	}
 	FreeForwardersInside(ObjectsNumThreads() == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Round the reading of a record, or of a file's objects.  An object takes
+// its hollow's place before its fields are read, but with other threads
+// registered what pointed to the hollow goes on doing so until the load
+// ends: operator-> takes no lock, so a thread that followed a pointer to
+// the object would see it half loaded.  The hollow it finds instead waits
+// for the lock, and answers with the object, whole.
+//
+// The number of hollows forwarding, for LoadEnds: a load inside another
+// (an object's Load that uses a stored object) ends its own.
+//
+//////////////////////////////////////////////////////////////////////////
+size CObjects::LoadBegins(void)
+{
+	OBJECTS_INSIDE();
+
+	muiLoading++;
+	return masForwarders.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The load that began with uiForwarders hollows forwarding has ended, well
+// or not: what pointed to each hollow loaded since points to what it was
+// loaded as (or, if that couldn't be read, to the hollow put in its place).
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::LoadEnds(size uiForwarders)
+{
+	OBJECTS_INSIDE();
+
+	size	i;
+
+	for (i = uiForwarders; i < masForwarders.NumElements(); i++)
+	{
+		PointForwarded(masForwarders.Get(i));
+	}
+	muiLoading--;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcObject, which a hollow has been loaded as by a load still under way,
+// is about to be freed with nothing in its place: what still points to the
+// hollow points to pcObject, which clears it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::LoadedGoes(CBaseObject* pcObject)
+{
+	size	i;
+
+	for (i = 0; (muiLoading != 0) && (i < masForwarders.NumElements()); i++)
+	{
+		if (masForwarders.Get(i)->pcObject == pcObject)
+		{
+			PointForwarded(masForwarders.Get(i));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Points what still points to psForwarder's hollow to what the hollow was
+// loaded as, once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::PointForwarded(SForwardingHollow* psForwarder)
+{
+	CObjectRemapFrom	cRemapper;
+	CBaseObject*		pcHollow;
+
+	if (!psForwarder->bPointed)
+	{
+		pcHollow = psForwarder->pcHollow;
+		cRemapper.PointFroms(pcHollow, psForwarder->pcObject);
+		psForwarder->bPointed = true;
+
+		//A distance worked out meanwhile may have come to it by a pointer: it isn't attached (Forward).
+		pcHollow->SetDistToRoot(UNATTACHED_DIST_TO_ROOT);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a load is under way on the thread that holds the lock.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::IsLoading(void)
+{
+	return muiLoading != 0;
 }
 
 
@@ -3165,7 +3269,8 @@ CBaseObject* CObjects::Dehollow(CHollowObject* pcHollow)
 				gcLogger.Error2(__METHOD__, " A hollow was asked for the object it was loaded as once that object had gone.", NULL);
 			}
 #endif // _DEBUG
-			return pcObject;
+			//The load failed: it is tried again, as it is for a pointer to the hollow put in its place.
+			return pcObject->IsHollow() ? pcObject->Dehollow() : pcObject;
 		}
 	}
 
@@ -3892,6 +3997,7 @@ bool CObjects::ReplaceBaseObject(CBaseObject* pcExisting, CBaseObject* pcObject)
 	OBJECTS_INSIDE();
 
 	CObjectRemapFrom	cRemapper;
+	size				i;
 
 	if ((pcExisting == NULL) || (pcObject == NULL))
 	{
@@ -3913,11 +4019,20 @@ bool CObjects::ReplaceBaseObject(CBaseObject* pcExisting, CBaseObject* pcObject)
 
 	if (pcExisting->IsHollow() && !pcObject->IsHollow() && MustForward())
 	{
-		cRemapper.RemapFroms(pcExisting, pcObject);
+		//While a load is under way what points to pcExisting does until it ends (LoadBegins).
+		cRemapper.RemapFroms(pcExisting, pcObject, muiLoading == 0);
 		Forward((CHollowObject*)pcExisting, pcObject);
 	}
 	else
 	{
+		//A hollow being loaded as pcExisting (which couldn't be read) forwards to what replaces that.
+		for (i = 0; (muiLoading != 0) && (i < masForwarders.NumElements()); i++)
+		{
+			if (!masForwarders.Get(i)->bPointed && (masForwarders.Get(i)->pcObject == pcExisting))
+			{
+				masForwarders.Get(i)->pcObject = pcObject;
+			}
+		}
 		cRemapper.Remap(pcExisting, pcObject);
 	}
 	return AddIntoMemory(pcObject);
@@ -4045,6 +4160,7 @@ void CObjects::ReplaceWithHollow(CBaseObject* pcObject)
 	{
 		//Nothing stands in for it, so it is freed as an object not in the database is.  Not by Kill: this is reached from
 		//Kill, which has already marked it killed.
+		LoadedGoes(pcObject);
 		pcObject->KillInternal(pcObject->HasHeapFroms(), true);
 		return;
 	}
@@ -4052,6 +4168,7 @@ void CObjects::ReplaceWithHollow(CBaseObject* pcObject)
 	//Both ask about the hollow and the hollows embedded in it.
 	if (!pcHollow->HasHeapFroms() && !pcHollow->HasStackFroms())
 	{
+		LoadedGoes(pcHollow);
 		pcHollow->Kill();
 	}
 }

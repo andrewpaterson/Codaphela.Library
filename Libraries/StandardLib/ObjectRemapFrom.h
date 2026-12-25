@@ -27,10 +27,12 @@ class CObjectRemapFrom
 {
 public:
 	size	Remap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
-	size	RemapFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
+	size	RemapFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew, bool bPoint);
+	void	PointFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
 
 private:
-	size	RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pcOld);
+	size	RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pcOld, bool bPoint);
+	void	PointEmbedded(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
 	void	WarnDroppedEmbedded(CEmbeddedObject* pcOld, size uiNumRemapped);
 	size	CalculateNumEmbedded(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
 };

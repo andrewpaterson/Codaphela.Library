@@ -226,6 +226,15 @@ thread may have read the hollow's address in `operator->` and not yet called int
   was loaded as; nothing is added to the hollow, whose size the 65 targets assert.  Its Dehollow
   ([`CObjects::Dehollow(CHollowObject*)`]) takes the lock before reading anything and answers the object, loading
   nothing.
+- What pointed to the hollow goes on doing so until the object is whole.  The object takes the hollow's place before
+  its fields are read, and `operator->` takes no lock, so a thread whose pointer already named the object would see it
+  half loaded.  So the froms move to the object at the start of its load ([`CObjects::LoadBegins`]), and the pointers
+  themselves when its load ends ([`CObjects::LoadEnds`]), with the lock held throughout.  A thread that follows its
+  pointer meanwhile finds the hollow, which waits for the lock.
+- An object's Load may use other stored objects.  Each is whole when its own load ends, inside the first.  A pointer
+  to the object being loaded that is let go of from its Load still names the hollow, so its from is taken off the
+  object ([`CEmbeddedObject::LoadedAs`]).
+- A load that fails leaves the pointers at the hollow that is put in the object's place, and the next use tries again.
 - Each thread counts its reads and its takings of the lock ([`SObjectsReader`]); it can't do either inside the
   window.  The home thread's [`ObjectsCollect()`] marks the counts, and a later one frees what was forwarding at the
   mark once every count has moved ([`CObjects::FreeForwarders`]).  Not when the home thread takes the lock, as queued
@@ -318,10 +327,11 @@ flags, which fits on all three targets).
 [`TestStandardLib/TestObjectsThreads.cpp`] holds the threads tests: Ptrs copied on many threads to one object and to
 objects being re-pointed; unrooted graphs built and dropped on threads; the last Ptr dropped on a worker (freed on
 the home thread, once, in Nes order); weak Get against the last strong Ptr going; stored trees walked and loaded by
-8 threads; stored sets and maps iterated while others load their members; flush while threads read; and workers
-building and adopting named trees, with and without a database.  Every test ends with exact counts and
-[`CObjects::ValidateObjectsConsistency`].  One test calls every guarded way in with the locking on and checks it came
-in exactly once ([`ObjectsNumWaysIn`]) and reached nothing without the lock ([`ObjectsNumThreadErrors`]).
+8 threads; an object used by one thread while another is half way through loading it, whose Load succeeds, fails or
+uses other objects; stored sets and maps iterated while others load their members; flush while threads read; and
+workers building and adopting named trees, with and without a database.  Every test ends with exact counts and
+[`CObjects::ValidateObjectsConsistency`].  One test calls every guarded way in with the locking on and checks it
+came in exactly once ([`ObjectsNumWaysIn`]) and reached nothing without the lock ([`ObjectsNumThreadErrors`]).
 
 Each level was proved by mutation: a harness (kept outside the repositories with the prototypes, in
 `~/Codaphela/documents/ThreadSafetyPrototype/mutation`) takes out each guard or protocol step in turn and requires a

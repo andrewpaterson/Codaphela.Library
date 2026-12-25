@@ -106,6 +106,7 @@ struct SForwardingHollow
 {
 	CHollowObject*	pcHollow;
 	CBaseObject*	pcObject;
+	bool			bPointed;	//What pointed to pcHollow points to pcObject: it does once the load ends (CObjects::LoadEnds).
 };
 typedef CArrayTemplate<SForwardingHollow>	CArrayForwardingHollow;
 
@@ -130,6 +131,7 @@ class CObjects
 {
 friend class CBaseObject;
 friend class CInternalObjectDeserialiser;
+friend class CExternalObjectDeserialiser;
 friend class CRoot;
 friend class CEvolver;
 protected:
@@ -167,6 +169,7 @@ protected:
 	CArrayBaseObjectPtr		mapcWaitingToBeFreed;  //Objects other threads found dead, for the home thread to free (Collect).
 	CArrayForwardingHollow	masForwarders;  //Hollows loaded while other threads were registered, until none can still ask one (FreeForwarders).
 	size					muiForwardersMarked;  //The first of masForwarders, forwarding when the threads' ways in were last marked.
+	size					muiLoading;  //Loads under way, one inside another (LoadBegins).
 	uint32					muiWalkStamp;  //The base of the last walk started.  See WALK_STAMP_STEP.
 	bool					mbWorker;  //A worker thread's own object system (ObjectsWorkerInit): that thread is its home.
 	bool					mbCountUnrooted;  //Count heap pointers removed inside objects not attached to the root (SetCountUnrooted).
@@ -225,6 +228,7 @@ public:
 						bool					Adopt(CPointer& pTop);  //The main object system's, by a worker: pTop's graph becomes main's (ObjectsAdopt).
 						size					NumWaitingToBeFreed(void);
 						size					NumForwarders(void);
+						bool					IsLoading(void);
 
 						bool					Remove(CArrayBaseObjectPtr* papcKilled);
 						bool					Remove(CArrayBaseObjectPtr* papcKilled, CArrayBaseObjectPtr* papcKilledAfter);
@@ -379,6 +383,10 @@ protected:
 						void					Forward(CHollowObject* pcHollow, CBaseObject* pcObject);
 						CBaseObject*			GetForwarded(CHollowObject* pcHollow);
 						void					FreeForwardersInside(bool bAll);
+						size					LoadBegins(void);
+						void					LoadEnds(size uiForwarders);
+						void					LoadedGoes(CBaseObject* pcObject);
+						void					PointForwarded(SForwardingHollow* psForwarder);
 
 public:
 						CBaseObject*			AllocateUninitialisedByClassNameAndAddIntoMemory(const char* szClassName, const char* szObjectName);

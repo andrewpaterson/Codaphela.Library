@@ -66,20 +66,21 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //with a lock of its own can check the second where it takes that lock: ObjectsAssertNoFree says (in a Debug build)
 //when it is reached from inside a Free().
 //
-//Stored objects.  Any registered thread may use stored objects, loading them as it goes.  A hollow loaded while other
-//threads are registered isn't freed at once, as another thread may have read it and not yet asked it for its object:
-//it forwards to the object until the home thread's ObjectsCollect finds every other thread has come in since
-//(CObjects::FreeForwarders), so a registered thread that does nothing with objects keeps a hollow or two waiting.  The
-//Kill of a stored object (which leaves a hollow for what held it) is refused while another thread holds a Ptr to it,
-//and UnloadAll while another thread holds any.  Flush, and the save of a dirty stored object as it is freed, read
-//its fields: an object whose fields other threads write has a CObjectsFieldsLock of its own, which its class returns
-//from FieldsLock (every save holds it round the whole save) and its threads take round what they write to its fields;
-//or the program flushes between jobs.  Flush takes an object's fields lock before the object system's lock, the order
-//its threads take them in, so a thread holding one may use objects.  The saves that stay
-//inside the object system's lock (as an object is freed, an eviction) take it after: as an object is
-//freed no other thread holds it, and an eviction is refused while one holds a Ptr (any Ptr for UnloadAll, one to the
-//object for a held stored object's Kill).  A Debug build says so when such a save finds the lock held by another
-//thread.
+//Stored objects.  Any registered thread may use stored objects, loading them as it goes.  A hollow loaded while
+//other threads are registered isn't freed at once, as another thread may have read it and not yet asked it for its
+//object: it forwards to the object until the home thread's ObjectsCollect finds every other thread has come in since
+//(CObjects::FreeForwarders), so a registered thread that does nothing with objects keeps a hollow or two waiting.
+//What pointed to the hollow points to the object only once its load has ended (CObjects::LoadBegins), so no thread
+//sees an object half loaded.  The Kill of a stored object (which leaves a hollow for what held it) is refused while
+//another thread holds a Ptr to it, and UnloadAll while another thread holds any.  Flush, and the save of a dirty
+//stored object as it is freed, read its fields: an object whose fields other threads write has a CObjectsFieldsLock
+//of its own, which its class returns from FieldsLock (every save holds it round the whole save) and its threads take
+//round what they write to its fields; or the program flushes between jobs.  Flush takes an object's fields lock
+//before the object system's lock, the order its threads take them in, so a thread holding one may use objects.  The
+//saves that stay inside the object system's lock (as an object is freed, an eviction) take it after:
+//as an object is freed no other thread holds it, and an eviction is refused while one holds a Ptr (any Ptr for
+//UnloadAll, one to the object for a held stored object's Kill).  A Debug build says so when such a save finds the
+//lock held by another thread.
 //
 //What it doesn't do: it keeps the object system right, and no object is freed while a thread holds a Ptr to it, but
 //an object's own fields are the object's to guard (as are a collection's elements) when threads share it.

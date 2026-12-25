@@ -64,6 +64,7 @@ CBaseObject* CInternalObjectDeserialiser::Read(OIndex oi)
 	lsize				uiDataSize;
 	CRecordMemory		cMemory;
 	CBaseObject*		pcBaseObject;
+	size				uiForwarders;
 
 	//While the store is evolved, a record of a changed class whose rule hasn't run isn't read, and the run stops.
 	if ((mpcObjects->mpcEvolver != NULL) && !mpcObjects->mpcEvolver->AllowsRead(oi))
@@ -76,7 +77,9 @@ CBaseObject* CInternalObjectDeserialiser::Read(OIndex oi)
 		return NULL;
 	}
 
+	uiForwarders = mpcObjects->LoadBegins();
 	pcBaseObject = ReadSerialised(pcSerialised, uiDataSize);
+	mpcObjects->LoadEnds(uiForwarders);
 	cMemory.Kill();
 	return pcBaseObject;
 }
