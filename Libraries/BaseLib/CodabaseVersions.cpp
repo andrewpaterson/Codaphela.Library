@@ -106,6 +106,12 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	}
 
 	pcVersion = (CVersion*)malloc(sizeof(CVersion) + szName.Length() + 1 + uiDataSize);
+	if (pcVersion == NULL)
+	{
+		cStack.Kill();
+		szName.Kill();
+		return gcLogger.Error2(__METHOD__, " Could not allocate the version of Index [", IndexToString(oi), "] that open read transactions see.", NULL);
+	}
 	pcVersion->iValidUntil = iValidUntil;
 	pcVersion->pcNext = NULL;
 	pcVersion->bExists = bExists;
