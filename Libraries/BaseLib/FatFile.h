@@ -55,6 +55,7 @@ public:
 
 protected:
 	EFatCode	OpenFileByEntry(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept;
+	size		GetEndInPositionCluster(void) noexcept;
 	EFatCode	WriteIntoExistingClusters(uint32 uiBytesRemaining, uint8* puiSource) noexcept;
 
 	bool		IsFat32Volume(void) const noexcept;
