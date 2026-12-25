@@ -119,7 +119,7 @@ bool CNaiveFile::Read(CAbstractFile* pcAbstractFile)
 		{
 			//The file must fit in memory and be read completely.
 			miSize = cFile.Size();
-			mpvMem = NULL;
+			SafeFree(mpvMem);
 			bResult = (miSize >= 0) && ((filePos)(lsize)miSize == miSize);
 			if (bResult && (miSize != 0))
 			{

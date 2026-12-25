@@ -387,6 +387,31 @@ void TestDiskFileNaiveCompare(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file read again, or after Set, frees the bytes held before (an address sanitiser build says if it doesn't).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiskFileNaiveReadAgain(void)
+{
+	CNaiveFile	cFile;
+	CFileUtil	cFileUtil;
+	char		szData[] = "Naive";
+	int			i;
+
+	cFileUtil.TouchDir("Output" _FS_ "Naive", false);
+	cFile.Init(szData, 5);
+	AssertTrue(cFile.Write("Output" _FS_ "Naive" _FS_ "Five.txt"));
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue(cFile.Read("Output" _FS_ "Naive" _FS_ "Five.txt"));
+		AssertInt(0, cFile.Compare(szData, 5));
+	}
+	cFile.Kill();
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "Naive"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiskFile(void)
@@ -399,6 +424,7 @@ void TestDiskFile(void)
 	TestDiskFileNaiveWrite();
 	TestDiskFileSeekFar();
 	TestDiskFileNaiveCompare();
+	TestDiskFileNaiveReadAgain();
 
 	TestStatistics();
 }
