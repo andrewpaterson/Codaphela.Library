@@ -3659,6 +3659,42 @@ void TestIndexTreeFileFlushFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A look-up of a key that isn't there leaves the size it was given alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileAccessMissingSize(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	size					uiSize;
+	char					sz[8];
+
+	cHelper.Init("Output" _FS_"IndexTreeMissingSize", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("Here", "It"));
+	uiSize = 7710;
+	AssertFalse(cAccess.GetKeyData((uint8*)"There", 5, sz, &uiSize, 8));
+	AssertSize(7710, uiSize);
+	AssertTrue(cAccess.GetKeyData((uint8*)"Here", 4, sz, &uiSize, 8));
+	AssertSize(3, uiSize);
+
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3716,6 +3752,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFilePutEmpty();
 	TestIndexTreeFileValidateKey();
 	TestIndexTreeFileIterateRemoving();
+	TestIndexTreeFileAccessMissingSize();
 
 	TestStatistics();
 	DataMemoryKill();

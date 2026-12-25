@@ -73,7 +73,7 @@ Puts the key's data in the tree ([`CIndexTreeFile::Put`]), replacing any it had.
 Copies the key's data into pvData ([`CIndexTreeFile::Get`]), cut to uiMaxDataSize bytes unless that is 0.
 
 - `pvData`: gets the data, or NULL to copy none.
-- `puiDataSize`: gets the data's whole size, or NULL.  When the key has no data it gets an uninitialised value.
+- `puiDataSize`: gets the data's whole size, or NULL.  It is left alone when the key has no data.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 - Returns: whether the key has data.
 

@@ -89,13 +89,7 @@ bool CIndexTreeEvictingAccess::Put(uint8* puiKey, size iKeySize, const void* pvD
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeEvictingAccess::Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
 {
-	size	iDataSize;
-	bool	bResult;
-
-	bResult = mpcTree->Get(puiKey, iKeySize, pvData, &iDataSize, uiMaxDataSize);
-
-	SafeAssign(piDataSize, iDataSize);
-	return bResult;
+	return mpcTree->Get(puiKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
 }
 
 
