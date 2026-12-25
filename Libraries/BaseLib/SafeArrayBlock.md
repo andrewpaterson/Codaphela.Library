@@ -96,10 +96,11 @@ Makes the array a copy of another's elements.
 - [`CSafeArrayBlock::Copy(CArrayBlock*)`]: copies pcTemplateArray under this array's lock only; nothing stops
   another thread changing pcTemplateArray meanwhile.
 - [`CSafeArrayBlock::Copy(CSafeArrayBlock*)`]: copies pcTemplateArray's elements out under its lock (Copy into a
-  [`CStackMemory`]), then into this array under this one's.  The element sizes must be the same.  If this
-  array can't grow it is left as it was.
+  [`CStackMemory`]), then into this array under this one's.  The element sizes must be the same.  If there is
+  no memory for the elements this array is left as it was.
 - [`CSafeArrayBlock::Copy(CStackMemory<>*)`]: initialises pcTemp with room for the elements and copies them there,
-  under the lock.  The caller kills pcTemp.  Returns how many elements were copied.
+  under the lock.  The caller kills pcTemp.  Returns how many elements were copied, or
+  [`ARRAY_ELEMENT_NOT_FOUND`] if there is no memory for them.
 
 ### [`CSafeArrayBlock::Get`]
 
