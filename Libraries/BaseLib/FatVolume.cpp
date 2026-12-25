@@ -207,8 +207,14 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 				continue;
 			}
 
-			// retrieve the 1st sector of partition
-			READ_SECTOR(sLBASector, psPartitionEntry->uiLBAFirstSector);
+			// retrieve the 1st sector of partition; another partition may be a volume if it can't be read
+			sLBASector = mcSectorCache.ReadSector(psPartitionEntry->uiLBAFirstSector);
+			if (!sLBASector.IsValid())
+			{
+				eRefused = FAT_CANNOT_READ_MEDIA;
+				uiPartitionsTried++;
+				continue;
+			}
 
 			// set our pointer to the BPB
 			memcpy(&msBPB, sLBASector.pvCachedSector, sizeof(SFatBIOSParameterBlock));
@@ -243,7 +249,13 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 		}
 
 		uiFATSector = muiNoOfReservedSectors;
-		READ_SECTOR(sFATSector, uiFATSector);
+		sFATSector = mcSectorCache.ReadSector(uiFATSector);
+		if (!sFATSector.IsValid())
+		{
+			eRefused = FAT_CANNOT_READ_MEDIA;
+			uiPartitionsTried++;
+			continue;
+		}
 
 		// if the lower byte of the 1st FAT entry is not the same as uiMediaType then this is not a valid volume
 		if (sFATSector.Get()[0] != msBPB.uiMediaType)

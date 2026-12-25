@@ -2644,6 +2644,36 @@ void TestFatBugPartitions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A partition that couldn't be read stopped those after it being tried.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugUnreadPartition(void)
+{
+	CFatBugOffsetDrive		cDrive;
+	CFatVolume				cVolume;
+
+	//The first partition's boot sector, and no other's.
+	FatBugPartitionedDrive(&cDrive, 2, 0x1000);
+	cDrive.muiBadSector = 100;
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertString("PARTED", cVolume.GetLabel());
+	FatBugKill(&cDrive, &cVolume);
+
+	//The volume's own FAT can't be read: none can be mounted, and that is why.
+	FatBugPartitionedDrive(&cDrive, 3, 0x8E00);
+	cDrive.muiBadSector = 1001;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cVolume.Mount(&cDrive));
+	FatBugKill(&cDrive, &cVolume);
+
+	FatBugPartitionedDrive(&cDrive, 0, 0x8E00);
+	cDrive.muiBadSector = 0;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cVolume.Mount(&cDrive));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A volume that said its sectors were smaller than 512 bytes was mounted, and
 // reading a directory went past the end of a sector smaller than an entry.
 //
@@ -3085,6 +3115,7 @@ void TestFatFaults(void)
 	TestFatBugRenameLowerCase();
 	TestFatBugFailedSeek();
 	TestFatBugFatTooSmall();
+	TestFatBugUnreadPartition();
 
 	TestStatistics();
 }
