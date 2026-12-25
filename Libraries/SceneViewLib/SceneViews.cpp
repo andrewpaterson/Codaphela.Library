@@ -30,6 +30,7 @@ SOFTWARE.
 
 
 #define SCENE_VIEWS_CAPTION_LEFT	6	//Pixels from a caption's left to its text.
+#define SCENE_VIEWS_CAPTION_INSET	1	//And above and below it.
 
 
 static const ETurntableKind	gaeSceneViewsKinds[SCENE_VIEWS_NUM] = { TTK_Top, TTK_Front, TTK_Left, TTK_Perspective };
@@ -51,12 +52,14 @@ void CSceneViewCaption::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpLabel->SetShortens(true);
 	mpLabel->SetAlignment(CSH_Stretch, CSV_Center);
 	pGrid = OTMalloc<CGridContainer>(pWindow);
-	pGrid->SetInsets(1, SCENE_VIEWS_CAPTION_LEFT, 1, SCENE_VIEWS_CAPTION_LEFT);
+	pGrid->SetInsets(SCENE_VIEWS_CAPTION_INSET, SCENE_VIEWS_CAPTION_LEFT, SCENE_VIEWS_CAPTION_INSET, SCENE_VIEWS_CAPTION_LEFT);
 	pGrid->AddComponent(mpLabel, 0, 0, 1, 1, 1, 1);
 	SetContainer(pGrid);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
-	AddInputAction(IAF_KeyDown, "Button 1", this, &CSceneViewCaption::PressAction);
-	AddInputAction(IAF_KeyDown, "Button 2", this, &CSceneViewCaption::RightPressAction);
+	SetDesiredSize(-1, pTheme->GetFont()->GetLineHeight() + 2 * SCENE_VIEWS_CAPTION_INSET);  //A canvas asks for no size of its own.
+	SetCanGetFocus(true);  //A press is given to what it gives the keys to.
+	AddInputAction(CIC_ActivateComponent, this, &CSceneViewCaption::PressAction);
+	AddInputAction(CIC_ContextMenu, this, &CSceneViewCaption::RightPressAction);
 
 	PostInit();
 }

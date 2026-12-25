@@ -186,6 +186,8 @@ static void TestSceneViewsFour(void)
 	{
 		AssertString(aszNames[i], s.pViews->GetCaption(i)->GetText());
 		AssertBool(i != SCENE_VIEWS_PERSPECTIVE, s.GetDraw(i)->GetView().IsNamed());
+		AssertTrue(s.pViews->GetCaption(i)->GetActualSize().y >= s.pTheme->GetFont()->GetLineHeight());
+		AssertInt(s.pViews->GetCaption(i)->GetPosition().y + s.pViews->GetCaption(i)->GetActualSize().y, s.pViews->GetView(i)->GetPosition().y);
 		AssertPointer(&s.pViews->GetViewed(), &s.GetDraw(i)->GetViewed());
 		AssertTrue(s.pViews->GetView(i)->GetActualSize().x > TEST_SCENE_VIEWS_WIDTH / 3);
 		AssertTrue(s.pViews->GetView(i)->GetActualSize().y > TEST_SCENE_VIEWS_HEIGHT / 3);
@@ -244,10 +246,16 @@ static void TestSceneViewsActive(void)
 	s.PointAt(s.pViews->GetCaption(1));
 	s.Click("Button 1");
 	AssertSize(1, s.sActivated.uiActive);
+
+	//Its menu has the keys while it's open, and then the view.
+	AssertTrue(s.pWindow->GetFocus()->GetFocussedComponent() != s.pViews->GetView(1));
+	s.cKeyboard.Tap("Escape");
 	AssertPointer(&s.pViews->GetView(1), &s.pWindow->GetFocus()->GetFocussedComponent());
 	s.PointAt(s.pViews->GetCaption(0));
 	s.Click("Button 2");
 	AssertSize(0, s.sActivated.uiActive);
+	s.cKeyboard.Tap("Escape");
+	AssertPointer(&s.pViews->GetView(0), &s.pWindow->GetFocus()->GetFocussedComponent());
 	AssertInt(5, s.sActivated.iTimes);
 
 	//The keys act on it alone.
