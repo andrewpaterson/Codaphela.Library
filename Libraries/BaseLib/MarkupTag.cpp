@@ -688,20 +688,15 @@ bool CMarkupTag::AddStringAttribute(const char* szAttribute, const char* szStrin
 {
 	char*	szAllocatedString;
 	char*	szAllocatedName;
-	bool	bExists;
 
 	if (StrEmpty(szAttribute))
 	{
 		return false;
 	}
 
-	if (!bAllowDuplicates)
+	if (!bAllowDuplicates && GetAttribute(szAttribute, NULL, NULL))
 	{
-		bExists = GetAttribute(szAttribute, NULL, NULL);
-		if (bExists)
-		{
-			return false;
-		}
+		return false;
 	}
 
 	szAllocatedName = MallocString(szAttribute);
@@ -737,15 +732,10 @@ bool CMarkupTag::AddNumberAttribute(const char* szAttribute, CNumber* pcNumber, 
 	size			uiByteSize;
 	CNumber*		pcAllocatedNumber;
 	char*			szAllocatedName;
-	bool			bExists;
 
-	if (!bAllowDuplicates)
+	if (!bAllowDuplicates && GetAttribute(szAttribute, NULL, NULL))
 	{
-		bExists = GetAttribute(szAttribute, NULL, NULL);
-		if (bExists)
-		{
-			return false;
-		}
+		return false;
 	}
 
 	szAllocatedName = MallocString(szAttribute);
@@ -792,15 +782,10 @@ bool CMarkupTag::AddBooleanAttribute(const char* szAttribute, bool bValue, bool 
 	CMallocator*	pcMalloc;
 	bool*			pbValue;
 	char*			szAllocatedName;
-	bool			bExists;
 
-	if (!bAllowDuplicates)
+	if (!bAllowDuplicates && GetAttribute(szAttribute, NULL, NULL))
 	{
-		bExists = GetAttribute(szAttribute, NULL, NULL);
-		if (bExists)
-		{
-			return false;
-		}
+		return false;
 	}
 
 	szAllocatedName = MallocString(szAttribute);
@@ -841,15 +826,10 @@ bool CMarkupTag::AddBooleanAttribute(bool bValue)
 bool CMarkupTag::AddNullAttribute(const char* szAttribute, bool bAllowDuplicates)
 {
 	char*	szAllocatedName;
-	bool	bExists;
 
-	if (!bAllowDuplicates)
+	if (!bAllowDuplicates && GetAttribute(szAttribute, NULL, NULL))
 	{
-		bExists = GetAttribute(szAttribute, NULL, NULL);
-		if (bExists)
-		{
-			return false;
-		}
+		return false;
 	}
 
 	szAllocatedName = MallocString(szAttribute);
