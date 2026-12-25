@@ -43,7 +43,7 @@ struct STestLazyUnit
 	CCPPParser			cParser;
 	CCPPSemanticPass	cPass;
 
-	void	Init(STestLazyHeaders* psHeaders, ETestLazyUnit eUnit, const char* szSource);
+	void	Init(STestLazyHeaders* psHeaders, ETestLazyUnit eUnit, const char* szSource, CArrayChars* paszWhole = NULL);
 	void	Kill(void);
 	void	Places(const char* szFile, CChars* pszDest);
 	void	Types(CChars* pszDest);
@@ -96,7 +96,7 @@ void STestLazyHeaders::Add(const char* szFileName, const char* szText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void STestLazyUnit::Init(STestLazyHeaders* psHeaders, ETestLazyUnit eUnit, const char* szSource)
+void STestLazyUnit::Init(STestLazyHeaders* psHeaders, ETestLazyUnit eUnit, const char* szSource, CArrayChars* paszWhole)
 {
 	CCPPPreprocessor	cPreprocessor;
 
@@ -114,6 +114,7 @@ void STestLazyUnit::Init(STestLazyHeaders* psHeaders, ETestLazyUnit eUnit, const
 	{
 		cParser.SetHeaderIndex(&psHeaders->cIndex, eUnit != TLU_Records, eUnit != TLU_Reads);
 	}
+	cParser.SetWholeHeaders(paszWhole);
 	cParser.Parse();
 	cPass.Init();
 }
@@ -360,6 +361,49 @@ void TestCppLazyHeadersModes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A header said to be parsed whole is, though the index has it, and its own
+// code is checked in a unit that doesn't use it.  The unit's other headers
+// are left unparsed all the same, but what the whole one uses of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppLazyHeadersWhole(void)
+{
+	STestLazyHeaders	sHeaders;
+	STestLazyUnit		sUnit;
+	CArrayChars			aszWhole;
+	CChars				sz;
+
+	sHeaders.Init();
+	sHeaders.Add("Foo.h", TEST_LAZY_FOO);
+	sHeaders.Add("Edited.h", "struct SEdited { CFoo c; void Init(void) { c.Init(); } };\nstruct SOther { int i; };\n");
+	sUnit.Init(&sHeaders, TLU_Records, "#include \"Foo.h\"\n#include \"Edited.h\"\n");
+	sUnit.Kill();
+
+	sz.Init();
+	sUnit.Init(&sHeaders, TLU_Reads, "#include \"Foo.h\"\n#include \"Edited.h\"\n");
+	AssertSize(9, sUnit.cParser.NumLazySkipped());
+	sUnit.Places("Edited.h", &sz);
+	AssertString("", sz.Text());
+	sUnit.Kill();
+
+	aszWhole.Init();
+	aszWhole.Add("NoSuchHeader.h");
+	aszWhole.Add(sHeaders.cHeaders.GetFile((char*)"Edited.h")->FullName());
+	sUnit.Init(&sHeaders, TLU_Reads, "#include \"Foo.h\"\n#include \"Edited.h\"\n", &aszWhole);
+	AssertSize(7, sUnit.cParser.NumLazySkipped());
+	sUnit.Places("Edited.h", &sz);
+	AssertTrue(sz.Contains("1:46 CFoo::Init()"));
+	AssertTrue(sz.Contains("2:8 SOther"));
+	AssertSize(1, sUnit.cParser.NumLazyLoaded());
+	sUnit.Kill();
+	aszWhole.Kill();
+	sz.Kill();
+	sHeaders.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A unit that leaves its headers' declarations unparsed until it uses them
 // names the same things as one that parses them all, and its check finds
 // the same: members through an object, overloads, a template's instance,
@@ -594,6 +638,7 @@ void TestCppLazyHeaders(void)
 	BeginTests();
 
 	TestCppLazyHeadersModes();
+	TestCppLazyHeadersWhole();
 	TestCppLazyHeadersNames();
 	TestCppLazyHeadersOwnCode();
 	TestCppLazyHeadersInCheck();
