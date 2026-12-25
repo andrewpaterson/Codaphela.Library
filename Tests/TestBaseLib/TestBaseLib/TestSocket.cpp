@@ -202,8 +202,8 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A program started while a port is listened on gets neither it nor a
-// connection it took.
+// A program started while a port is listened on gets neither it nor
+// either end of a connection it took.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSocketNotInherited(void)
@@ -216,11 +216,51 @@ void TestSocketNotInherited(void)
 	ConnectTestSockets(&cListen, &cClient, &cServer);
 	AssertInt(FD_CLOEXEC, fcntl(cListen.GetDescriptor(), F_GETFD) & FD_CLOEXEC);
 	AssertInt(FD_CLOEXEC, fcntl(SocketHandle(cServer.maSocket), F_GETFD) & FD_CLOEXEC);
+	AssertInt(FD_CLOEXEC, fcntl(SocketHandle(cClient.maSocket), F_GETFD) & FD_CLOEXEC);
 
 	cServer.Kill();
 	cClient.Kill();
 	cListen.Kill();
 #endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Listen makes its socket the connection it takes, stops listening, and a
+// program started then doesn't get the connection.  The client connects
+// first, to a port an Accept that didn't wait has begun listening on, so
+// Listen has nothing to wait for.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSocketListen(void)
+{
+	CListenSocket	cListen;
+	CConnectSocket	cClient;
+	CSocket			cNone;
+	char			szHello[] = "Hello";
+	char			szDest[6];
+
+	AssertTrue(cListen.Init("127.0.0.1", 0));
+	cNone.Init(0);
+	AssertFalse(cListen.Accept(&cNone, 0));
+	cClient.Init("127.0.0.1", cListen.GetPort());
+	AssertTrue(cClient.Connect());
+
+	AssertTrue(cListen.Listen());
+	AssertTrue(cListen.IsOpen());
+	AssertInt(0, cListen.GetPort());
+#ifdef LINUX_GNU
+	AssertInt(FD_CLOEXEC, fcntl(SocketHandle(cListen.maSocket), F_GETFD) & FD_CLOEXEC);
+#endif // LINUX_GNU
+
+	AssertTrue(cClient.SendAll(szHello, 6));
+	AssertTrue(cListen.ReceiveAll(szDest, 6));
+	AssertString("Hello", szDest);
+
+	cNone.Kill();
+	cClient.Kill();
+	cListen.Kill();
 }
 
 
@@ -238,6 +278,7 @@ void TestSocket(void)
 	TestSocketSendNow();
 	TestSocketSendNowClosed();
 	TestSocketNotInherited();
+	TestSocketListen();
 
 	SocketsKill();
 	TestStatistics();

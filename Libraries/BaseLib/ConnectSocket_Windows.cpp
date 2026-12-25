@@ -30,6 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //Defined in Socket_Windows.cpp.
 SOCKET&	SocketHandle(uint8* paSocket);
+void	SetSocketNotInherited(SOCKET hSocket);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -97,6 +98,8 @@ bool CConnectSocket::Connect(void)
 			iError = WSAGetLastError();
 			continue;
 		}
+
+		SetSocketNotInherited(hSocket);
 
 		// Connect to server.
 		iResult = connect(hSocket, pAddrInfo->ai_addr, (int)pAddrInfo->ai_addrlen);

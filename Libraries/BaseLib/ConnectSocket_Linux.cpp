@@ -100,6 +100,8 @@ bool CConnectSocket::Connect(void)
 			continue;
 		}
 
+		SetSocketNotInherited(iSocket);
+
 		// Connect to server.
 		iResult = connect(iSocket, pAddrInfo->ai_addr, pAddrInfo->ai_addrlen);
 
