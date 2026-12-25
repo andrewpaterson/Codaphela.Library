@@ -30,9 +30,8 @@ A node's place is written as a path: from the root, the index of the child to ta
 [`CTreeBlock::WriteTreeUnknown`] writes each node's path and data, and [`CTreeBlock::ReadTreeUnknown`] puts each
 back where its path says.
 
-Nothing uses it but TestFileIO.cpp, which writes a root and a child with WriteTreeUnknown and reads them back.  Its
-traps are said under the functions that have them: removing the root, [`CTreeBlock::RemoveBranch`]'s tree that is
-never initialised, and paths deeper than 1023.
+Nothing uses it but the tests: TestFileIO.cpp writes a root and a child with WriteTreeUnknown and reads them back, and
+TestTreeTemplate.cpp tests the removes.
 
 ### [`CTreeBlock::Kill`]
 
@@ -112,23 +111,27 @@ the tree counts one node less.  It does nothing to the root.
 
 ### [`CTreeBlock::RemoveLeaf`]
 
-Takes the node pvNodeData out of the tree and frees it, if it has no children.  On the root it frees the node though
-Detach left it in place: the tree's root then points at freed memory.
+Takes the node pvNodeData out of the tree and frees it, if it has no children.  Removing the root leaves the tree
+empty.
 
 - Returns: false if pvNodeData is NULL or has children.
 
 ### [`CTreeBlock::RemoveBranch`]
 
-Takes the node pvNodeData out of the tree with every node under it, and frees them.  A node with no children is
-removed as RemoveLeaf does.  Otherwise the branch is moved into a CTreeBlock on the stack, which is never initialised,
-and killed there: the frees go through that tree's unset mallocator.
+Takes the node pvNodeData out of the tree with every node under it, and frees them.  A node with no children is removed
+as RemoveLeaf does.  Otherwise the branch is moved into a CTreeBlock on the stack with the same mallocator, and killed
+there.
 
-- Returns: how many nodes were removed.
+- Returns: how many nodes were removed; 0 if pvNodeData is NULL.
 
 ### [`CTreeBlock::Remove`]
 
-Takes the node pvNodeData out of the tree, its children taking its place among its siblings, and frees it.  On the
-root it frees the node though Detach left it in place.
+Takes the node pvNodeData out of the tree, its children taking its place among its siblings, and frees it.
+
+The root may be removed if it has no children, which leaves the tree empty, or one, which becomes the root.
+
+- Returns: whether it was removed; false if pvNodeData is NULL, or is a root with more than one child: they can't all
+  take its place.
 
 ### [`CTreeBlock::ByteSize`]
 

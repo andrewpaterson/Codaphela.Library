@@ -140,6 +140,7 @@ protected:
 	void	RecursiveFreeNodes(STNode* psNode);
 	void	RecursiveAddNodeForCreate(CTreeTemplate<M>* pcTreeSource, M* pvData1Source, M* pvData2Dest);
 	STNode*	PrivateFindLeftChild(STNode* psNodeHeader);
+	bool	PrivateRemove(STNode* psNodeHeader);
 	bool	CanInsertOnPath(size* auiPos, size uiLevel);
 	bool	ReadNodes(CFileReader* pcFileReader, size uiNumElements);
 
@@ -1279,25 +1280,40 @@ bool CTreeTemplate<M>::Remove(M* psNodeData)
 	}
 
 	psNodeHeader = DataGetHeader<STNode, M>(psNodeData);
-	if (psNodeHeader == mpsRoot)
+	if (!PrivateRemove(psNodeHeader))
 	{
-		if (psNodeHeader->psUp && psNodeHeader->psUp->psAcross)
-		{
-			//A tree has one root: its children can't all take its place.
-			return false;
-		}
-		mpsRoot = psNodeHeader->psUp;
-		if (mpsRoot)
-		{
-			mpsRoot->psDown = NULL;
-		}
-		miNumElements--;
-	}
-	else
-	{
-		Detach(psNodeHeader);
+		return false;
 	}
 	Free(psNodeHeader);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Takes a node out of the tree for Remove, which frees it.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+bool CTreeTemplate<M>::PrivateRemove(STNode* psNodeHeader)
+{
+	if (psNodeHeader != mpsRoot)
+	{
+		Detach(psNodeHeader);
+		return true;
+	}
+
+	if (psNodeHeader->psUp && psNodeHeader->psUp->psAcross)
+	{
+		//A tree has one root: its children can't all take its place.
+		return false;
+	}
+	mpsRoot = psNodeHeader->psUp;
+	if (mpsRoot)
+	{
+		mpsRoot->psDown = NULL;
+	}
+	miNumElements--;
 	return true;
 }
 

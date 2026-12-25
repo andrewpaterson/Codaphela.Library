@@ -414,6 +414,13 @@ Finds the sibling just before the node psNodeHeader, by walking its parent's chi
 
 - Returns: that sibling's links; NULL if the node is its parent's first child, or the root.
 
+### [`CTreeTemplate::PrivateRemove`]
+
+Takes the node with the links psNodeHeader out of the tree without freeing it, for Remove and [`CTreeBlock::Remove`],
+which free it.  A node that isn't the root is taken out by Detach.  A root's only child becomes the root.
+
+- Returns: false, with nothing changed, for a root with more than one child.
+
 ### [`CTreeTemplate::CountElements`]
 
 Counts the nodes by walking the whole tree, without using or changing the count the tree keeps.  DetachTree counts
