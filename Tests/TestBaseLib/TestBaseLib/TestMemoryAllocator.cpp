@@ -352,6 +352,39 @@ void TestMemoryAllocatorWriteWrapped(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Over a global mallocator too: its short name is written, and it is what is read back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryAllocatorWriteWrappedGlobal(void)
+{
+	CCountingAllocator	cCounting;
+	CTrackingAllocator	cTracking;
+	CFileBasic			cFile;
+
+	MemoryInit();
+	cCounting.Init(&gcSystemAllocator);
+	cTracking.Init(&gcMemoryAllocator);
+	AssertString(gcSystemAllocator.ShortName(), cCounting.ShortName());
+	AssertString(gcMemoryAllocator.ShortName(), cTracking.ShortName());
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_ReadWrite_Create);
+	AssertTrue(gcMallocators.Write(&cFile, &cCounting));
+	AssertTrue(gcMallocators.Write(&cFile, &cTracking));
+	cFile.Seek(0);
+	AssertPointer(&gcSystemAllocator, gcMallocators.Read(&cFile));
+	AssertPointer(&gcMemoryAllocator, gcMallocators.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+
+	cTracking.Kill();
+	cCounting.Kill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryAllocator(void)
@@ -364,6 +397,7 @@ void TestMemoryAllocator(void)
 	TestMallocatorsNull();
 	TestMemoryAllocatorDataReadWrite();
 	TestMemoryAllocatorWriteWrapped();
+	TestMemoryAllocatorWriteWrappedGlobal();
 
 	TestStatistics();
 }
