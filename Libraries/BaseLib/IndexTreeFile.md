@@ -421,6 +421,8 @@ Makes a list of the keys of the nodes in apvNodes, in the same order, as a LIST:
 caller frees.  GetNodesKeys calls it for a [`CListTemplateMinimal`] of characters and GetNodesStringKeys for a
 [`CListCharsMinimal`], which ends each key with a zero.
 
+- Returns: the list; NULL if there was no memory for it.
+
 ### [`CIndexTreeFile::ValidateKey`]
 
 Walks a key's path, reading its nodes, and checks that each is there and is on disk as it is in memory
@@ -691,6 +693,8 @@ uiFollowFlags.  FlushDeleted finds the removed nodes with it, by the deleted pat
 
 It looks only at nodes in memory, as a node on disk has none of the flags.
 
+- Returns: false if papNodes couldn't grow, when it has only the nodes found until then.
+
 ### [`CIndexTreeFile::RecurseNumElements`]
 
 Counts the keys with data at and under pcNode, reading every node.
@@ -713,15 +717,18 @@ Adds up the memory the nodes at and under pcNode need.
 
 ### [`CIndexTreeFile::RecurseFindWithFlags`]
 
-FindWithFlags' step for the node the recursor is at.
+FindWithFlags' step for pcNode and the nodes under it.  It does nothing for a NULL pcNode, a slot with no node in
+memory.
+
+- Returns: false if papNodes couldn't grow.
 
 ### [`CIndexTreeFile::RecurseNumNodes`]
 
-Counts the nodes at and under the recursor's node, reading each.
+Counts pcNode and the nodes under it, reading each.  It returns 0 for a NULL pcNode, an empty slot.
 
 ### [`CIndexTreeFile::RecurseNumMemoryNodes`]
 
-Counts the nodes in memory at and under the recursor's node.
+Counts pcNode and the nodes in memory under it.  It returns 0 for a NULL pcNode, a slot with no node in memory.
 
 ### [`CIndexTreeFile::ValidateLimits`]
 
@@ -811,7 +818,7 @@ with its path.  It doesn't write those nodes: FlushDirty does, and [`CIndexTreeE
 this alone, leaves them to a later flush or eviction.
 
 - Returns: false if a node couldn't be freed; the rest are still tried.  It is false too, with an error logged and the
-  removals still waiting, if there was no memory for the keys.
+  removals still waiting, if there was no memory for the list of the nodes or for their keys.
 
 ### [`CIndexTreeFile::FlushDirty`]
 
@@ -821,9 +828,9 @@ Writes every node that has changes, found from the root by the dirty path flag (
 
 ### [`CIndexTreeFile::RecurseFlushDirty`]
 
-FlushDirty's step.  For a node on a dirty path it first does the same for its children in memory, then tells the
-diagnostic callback if the node has data, writes the node with its path (WriteBackPath) and clears its dirty
-flags.
+FlushDirty's step.  If pcNode is on a dirty path it first does the same for the node's children in memory, then tells
+the diagnostic callback if the node has data, writes the node with its path (WriteBackPath) and clears its dirty
+flags.  It does nothing for a NULL pcNode, a slot with no node in memory.
 
 ### [`CIndexTreeFile::WriteBackPath`]
 
@@ -866,7 +873,8 @@ flag and path and sets the dirty path and flag.
 
 ### [`CIndexTreeFile::RecurseIsFlushed`]
 
-IsFlushed's step: false if the recursor's node or a node in memory under it has a dirty or deleted flag.
+IsFlushed's step: false if pcNode or a node in memory under it has a dirty or deleted flag.  It is true for a NULL
+pcNode, a slot with no node in memory.
 
 ### [`CIndexTreeFile::ReadRootFileIndex`]
 
@@ -909,8 +917,8 @@ read, is empty or isn't a node's.
 
 ### [`CIndexTreeFile::RecurseDump`]
 
-Appends the path of each node in memory that has data, or no child in memory, under a heading with its key
-(DebugKey).
+Appends the path of each node in memory, from pcNode down, that has data or no child in memory, under a heading with
+its key (DebugKey).
 
 ### [`CIndexTreeFile::DiagnosticFlushCallback`]
 

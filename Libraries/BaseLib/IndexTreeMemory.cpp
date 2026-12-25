@@ -1605,14 +1605,8 @@ void CIndexTreeMemory::Dump(void)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeMemory::PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowSize)
 {
-	CIndexTreeRecursor	cCursor;
-
-	cCursor.Init(mpcRoot);
-
 	DebugNodeChildren(pszDest, mpcRoot, -1, bShowFlags, bShowSize);
-	RecursePrintNodes(pszDest, &cCursor, bShowFlags, bShowSize);
-
-	cCursor.Kill();
+	RecursePrintNodes(pszDest, mpcRoot, bShowFlags, bShowSize);
 }
 
 
@@ -1660,12 +1654,11 @@ void CIndexTreeMemory::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeMemory::RecursePrintNodes(CChars* pszDest, CIndexTreeRecursor* pcCursor, bool bShowFlags, bool bShowSize)
+//noinspection NearDuplicate: a tree in files and a tree in memory have no walk in common.
+void CIndexTreeMemory::RecursePrintNodes(CChars* pszDest, CIndexTreeNodeMemory* pcNode, bool bShowFlags, bool bShowSize)
 {
-	CIndexTreeNodeMemory*	pcNode;
 	size					i;
 	size					iKeySize;
-	CIndexTreeNodeMemory*	pcChild;
 	CStackMemory<32>		cStack;
 	uint8*					pvKey;
 	CChars					szKey;
@@ -1674,7 +1667,6 @@ void CIndexTreeMemory::RecursePrintNodes(CChars* pszDest, CIndexTreeRecursor* pc
 	size					iFirst;
 	size					iLast;
 
-	pcNode = (CIndexTreeNodeMemory*)pcCursor->GetNode();
 	if (pcNode != NULL)
 	{
 		bHasNodes = pcNode->HasNodes();
@@ -1701,13 +1693,10 @@ void CIndexTreeMemory::RecursePrintNodes(CChars* pszDest, CIndexTreeRecursor* pc
 			iLast = pcNode->GetLastIndex();
 			for (i = iFirst; i <= iLast; i++)
 			{
-				pcChild = pcNode->Get(i);
-				pcCursor->Push(pcChild, (uint8)i);
-				RecursePrintNodes(pszDest, pcCursor, bShowFlags, bShowSize);
+				RecursePrintNodes(pszDest, pcNode->Get(i), bShowFlags, bShowSize);
 			}
 		}
 	}
-	pcCursor->Pop();
 }
 
 
@@ -1940,8 +1929,7 @@ bool CIndexTreeMemory::RecurseValidateLimits(CIndexTreeRecursor* pcCursor)
 			for (i = iFirst; i <= iLast; i++)
 			{
 				pcChild = pcNode->Get(i);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateLimits(pcCursor);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateLimits(pcCursor);
 				if (!bResult)
 				{
 					pcCursor->Pop();
@@ -2022,8 +2010,7 @@ bool CIndexTreeMemory::RecurseValidateParentIndex(CIndexTreeRecursor* pcCursor)
 			for (i = iFirst; i <= iLast; i++)
 			{
 				pcChild = pcNode->Get(i);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateParentIndex(pcCursor);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateParentIndex(pcCursor);
 				if (!bResult)
 				{
 					pcCursor->Pop();
@@ -2101,8 +2088,7 @@ bool CIndexTreeMemory::RecurseValidateNodeTree(CIndexTreeRecursor* pcCursor)
 			for (i = iFirst; i <= iLast; i++)
 			{
 				pcChild = pcNode->Get(i);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateNodeTree(pcCursor);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateNodeTree(pcCursor);
 				if (!bResult)
 				{
 					pcCursor->Pop();

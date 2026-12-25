@@ -65,7 +65,7 @@ public:
 	M		SafeGetValue(Count iIndex, M iNotFound);
 	M		operator[](Count iIndex);
 	void	SetValue(Count iIndex, M iElement);
-	void	Add(M iElement);
+	bool	Add(M iElement);
 	void	Add(M* paElements, Count iNumElements);
 	void	InsertAt(M iElement, Count iIndex);
 	void	SetArrayValues(M iValue);
@@ -148,7 +148,7 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::SetValue(Count iIndex, M iElement
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M, class TEMPLATE>
-void CArrayTemplatePrimitiveBase<M, TEMPLATE>::Add(M iElement)
+bool CArrayTemplatePrimitiveBase<M, TEMPLATE>::Add(M iElement)
 {
 	M*	pvTemp;
 
@@ -156,7 +156,9 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::Add(M iElement)
 	if (pvTemp)
 	{
 		*pvTemp = iElement;
+		return true;
 	}
+	return false;
 }
 
 

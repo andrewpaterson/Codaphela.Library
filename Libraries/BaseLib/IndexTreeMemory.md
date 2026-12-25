@@ -762,8 +762,8 @@ says root in place of a byte.
 
 ### [`CIndexTreeMemory::RecursePrintNodes`]
 
-Appends, for the node at pcCursor if it has data, a line with its key and then a line for each node on the key's path
-(DebugKey).  It then does the same for each of the node's slots in order.
+Appends, for pcNode if it has data, a line with its key and then a line for each node on the key's path (DebugKey).
+It then does the same for each of the node's slots in order.  It does nothing for a NULL pcNode, an empty slot.
 
 ### [`CIndexTreeMemory::DebugKey`]
 

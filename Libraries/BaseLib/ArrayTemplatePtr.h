@@ -15,7 +15,7 @@ public:
 	void	Init(CMallocator* pcMalloc, size iChunkSize);
 	void	Kill(void);
 
-	void	Add(M* pv);
+	bool	Add(M* pv);
 
 	bool	Get(size iIndex, M** pv);
 	M**		Get(size iIndex);
@@ -93,8 +93,9 @@ void CArrayTemplatePtr<M>::Kill(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: Get reads an element, this adds one: only the test for NULL is shared.
 template<class M>
-void CArrayTemplatePtr<M>::Add(M* pv)
+bool CArrayTemplatePtr<M>::Add(M* pv)
 {
 	M** pvTemp;
 
@@ -102,7 +103,9 @@ void CArrayTemplatePtr<M>::Add(M* pv)
 	if (pvTemp)
 	{
 		*pvTemp = pv;
+		return true;
 	}
+	return false;
 }
 
 

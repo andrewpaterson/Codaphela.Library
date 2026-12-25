@@ -184,15 +184,16 @@ protected:
 	bool					CanEvict(CIndexTreeNodeFile* pcNode);
 
 	void					ClearNodesFlags(CArrayVoidPtr* papNodes, uint8 uiFlags);
-	void					FindWithFlags(CArrayVoidPtr* papNodes, uint8 uiFollowFlags, uint8 uiAddFlags);
+	//noinspection DataClump: which marks to go on through and which to list, for one search; nothing keeps them.
+	bool					FindWithFlags(CArrayVoidPtr* papNodes, uint8 uiFollowFlags, uint8 uiAddFlags);
 	uint32					RecurseNumElements(CIndexTreeNodeFile* pcNode);
 	lsize					RecurseNumMemoryElements(CIndexTreeNodeFile* pcNode);
 	lsize					CountListSize(void);
 	lsize					RecurseCountListSize(CIndexTreeNodeFile* pcNode);
 	lsize					RecurseByteSize(CIndexTreeNodeFile* pcNode);
-	void					RecurseFindWithFlags(CIndexTreeRecursor* pcCursor, uint8 uiFollowFlags, uint8 uiAddFlags, CArrayVoidPtr* papNodes);
-	uint32					RecurseNumNodes(CIndexTreeRecursor* pcCursor);
-	lsize					RecurseNumMemoryNodes(CIndexTreeRecursor* pcCursor);
+	bool					RecurseFindWithFlags(CIndexTreeNodeFile* pcNode, uint8 uiFollowFlags, uint8 uiAddFlags, CArrayVoidPtr* papNodes);
+	uint32					RecurseNumNodes(CIndexTreeNodeFile* pcNode);
+	lsize					RecurseNumMemoryNodes(CIndexTreeNodeFile* pcNode);
 
 	bool					ValidateLimits(bool bReadNodes);
 	bool					RecurseValidateLimits(CIndexTreeRecursor* pcCursor, bool bReadNodes);
@@ -216,7 +217,7 @@ protected:
 
 	bool					FlushDeleted(void);
 	bool					FlushDirty(void);
-	bool					RecurseFlushDirty(CIndexTreeRecursor* pcCursor);
+	bool					RecurseFlushDirty(CIndexTreeNodeFile* pcNode);
 	bool					WriteBackPath(CIndexTreeNodeFile* pcNode);
 	bool					SetDirtyPath(CIndexTreeNodeFile* pcCurrent);
 	bool					SetDeletedPath(CIndexTreeNodeFile* pcCurrent);
@@ -224,7 +225,7 @@ protected:
 	bool					ClearDirtyPath(CIndexTreeNodeFile* pcNode);
 	bool					RemoveSetPaths(CIndexTreeNodeFile* pcCurrent);
 	bool					DirtySetPaths(CIndexTreeNodeFile* pcCurrent);
-	bool					RecurseIsFlushed(CIndexTreeRecursor* pcCursor);
+	bool					RecurseIsFlushed(CIndexTreeNodeFile* pcNode);
 
 	CFileDataIndex			ReadRootFileIndex(void);
 	bool					WriteRootFileIndex(CFileDataIndex* pcRootIndex);
@@ -236,7 +237,7 @@ protected:
 	void					PrintChildFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars* psz);
 	void					PrintNodeFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars* psz);
 
-	void					RecurseDump(CChars* pszDest, CIndexTreeRecursor* pcCursor, bool bShowFlags, bool bShowSize);
+	void					RecurseDump(CChars* pszDest, CIndexTreeNodeFile* pcNode, bool bShowFlags, bool bShowSize);
 
 	void					DiagnosticFlushCallback(CIndexTreeNodeFile* pcNode);
 	void					DiagnosticEvictCallback(CIndexTreeNodeFile* pcNode);

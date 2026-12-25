@@ -182,7 +182,7 @@ protected:
 
 	void					PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowSize);
 	void					DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* pcCurrent, size uiIndexFromParent, bool bShowFlags, bool bShowSize);
-	void					RecursePrintNodes(CChars* pszDest, CIndexTreeRecursor* pcCursor, bool bShowFlags, bool bShowSize);
+	void					RecursePrintNodes(CChars* pszDest, CIndexTreeNodeMemory* pcNode, bool bShowFlags, bool bShowSize);
 	void					DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
 	CIndexTreeNodeMemory*	DebugNode(CChars* pszDest, CIndexTreeNodeMemory* pcParent, size uiIndexInParent, bool bShowFlags, bool bShowSize);
 

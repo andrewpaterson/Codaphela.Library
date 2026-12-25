@@ -1638,13 +1638,9 @@ bool CIndexTreeFile::CanEvict(CIndexTreeNodeFile* pcNode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeFile::FindWithFlags(CArrayVoidPtr* papNodes, uint8 uiFollowFlags, uint8 uiAddFlags)
+bool CIndexTreeFile::FindWithFlags(CArrayVoidPtr* papNodes, uint8 uiFollowFlags, uint8 uiAddFlags)
 {
-	CIndexTreeRecursor	cCursor;
-
-	cCursor.Init(mpcRoot);
-	RecurseFindWithFlags(&cCursor, uiFollowFlags, uiAddFlags, papNodes);
-	cCursor.Kill();
+	return RecurseFindWithFlags(mpcRoot, uiFollowFlags, uiAddFlags, papNodes);
 }
 
 
@@ -1652,41 +1648,38 @@ void CIndexTreeFile::FindWithFlags(CArrayVoidPtr* papNodes, uint8 uiFollowFlags,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeFile::RecurseFindWithFlags(CIndexTreeRecursor* pcCursor, uint8 uiFollowFlags, uint8 uiAddFlags, CArrayVoidPtr* papNodes)
+//noinspection NearDuplicate: both walk a node's children in memory; this lists nodes and RecurseIsFlushed stops at one.
+bool CIndexTreeFile::RecurseFindWithFlags(CIndexTreeNodeFile* pcNode, uint8 uiFollowFlags, uint8 uiAddFlags, CArrayVoidPtr* papNodes)
 {
-	size					i;
-	CIndexTreeNodeFile*		pcChild;
-	size					iFirst;
-	size					iLast;
-	CIndexTreeNodeFile*		pcNode;
+	size	i;
+	size	iFirst;
+	size	iLast;
 
-	pcNode = (CIndexTreeNodeFile*)pcCursor->GetNode();
-	if (pcNode != NULL)
+	if (pcNode == NULL)
 	{
-		if (pcNode->HasFlags(uiAddFlags))
-		{
-			papNodes->Add(pcNode);
-		}
+		return true;
+	}
 
-		if (pcNode->HasFlags(uiFollowFlags))
+	if (pcNode->HasFlags(uiAddFlags) && !papNodes->Add(pcNode))
+	{
+		return false;
+	}
+
+	if (pcNode->HasFlags(uiFollowFlags) && pcNode->HasNodes())
+	{
+		iFirst = pcNode->GetFirstIndex();
+		iLast = pcNode->GetLastIndex();
+		for (i = iFirst; i <= iLast; i++)
 		{
-			if (pcNode->HasNodes())
+			//A node with a flag is in memory: a child on file has none.
+			//noinspection RepeatedExpression: each walk goes on to its next child so
+			if (!RecurseFindWithFlags(ReadMemoryNode(pcNode, i), uiFollowFlags, uiAddFlags, papNodes))
 			{
-				iFirst = pcNode->GetFirstIndex();
-				iLast = pcNode->GetLastIndex();
-
-				for (i = iFirst; i <= iLast; i++)
-				{
-					//A node with a flag is in memory: a child on file has none.
-					//noinspection RepeatedExpression: each walk goes on to its next child so
-					pcChild = ReadMemoryNode(pcNode, i);
-					pcCursor->Push(pcChild, (uint8)i);
-					RecurseFindWithFlags(pcCursor, uiFollowFlags, uiAddFlags, papNodes);
-				}
+				return false;
 			}
 		}
 	}
-	pcCursor->Pop();
+	return true;
 }
 
 
@@ -1794,30 +1787,20 @@ bool CIndexTreeFile::Flush(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::FlushDirty(void)
 {
-	CIndexTreeRecursor	cCursor;
-	bool				bResult;
-
-	cCursor.Init(mpcRoot);
-	bResult = RecurseFlushDirty(&cCursor);
-	cCursor.Kill();
-
-	return bResult;
+	return RecurseFlushDirty(mpcRoot);
 }
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::RecurseFlushDirty(CIndexTreeRecursor* pcCursor)
+bool CIndexTreeFile::RecurseFlushDirty(CIndexTreeNodeFile* pcNode)
 {
-	CIndexTreeNodeFile*		pcNode;
-	size					i;
-	CIndexTreeNodeFile*		pcChild;
-	bool					bResult;
-	size					uiFirstIndex;
-	size					uiLastIndex;
+	size	i;
+	bool	bResult;
+	size	uiFirstIndex;
+	size	uiLastIndex;
 
-	pcNode = (CIndexTreeNodeFile*)pcCursor->GetNode();
 	if ((pcNode != NULL) && pcNode->IsPathDirty())
 	{
 		if (pcNode->HasNodes())
@@ -1828,12 +1811,8 @@ bool CIndexTreeFile::RecurseFlushDirty(CIndexTreeRecursor* pcCursor)
 			{
 				//Only children in memory can be dirty.  ReadNode would load every child on file, and leave each in memory
 				//with no data and only file children: nothing evicts those.
-				pcChild = ReadMemoryNode(pcNode, i);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseFlushDirty(pcCursor);
-				if (!bResult)
+				if (!RecurseFlushDirty(ReadMemoryNode(pcNode, i)))
 				{
-					pcCursor->Pop();
 					return false;
 				}
 			}
@@ -1850,13 +1829,11 @@ bool CIndexTreeFile::RecurseFlushDirty(CIndexTreeRecursor* pcCursor)
 		bResult = WriteBackPath(pcNode);
 		if (!bResult)
 		{
-			pcCursor->Pop();
 			return false;
 		}
 
 		pcNode->ClearFlags(INDEX_TREE_NODE_FLAG_DIRTY_PATH | INDEX_TREE_NODE_FLAG_DIRTY_NODE);
 	}
-	pcCursor->Pop();
 	return true;
 }
 
@@ -1878,9 +1855,10 @@ bool CIndexTreeFile::FlushDeleted(void)
 	uint8*							pszKey;
 
 	apvDeletedNodes.Init();
-	FindWithFlags(&apvDeletedNodes, INDEX_TREE_NODE_FLAG_DELETED_PATH, INDEX_TREE_NODE_FLAG_DELETED_NODE);
+	bResult = FindWithFlags(&apvDeletedNodes, INDEX_TREE_NODE_FLAG_DELETED_PATH, INDEX_TREE_NODE_FLAG_DELETED_NODE);
 
-	paszKeys = GetNodesKeys(&apvDeletedNodes);
+	//With some not found, clearing the marks on the way to the others could take those on the way to them.
+	paszKeys = bResult ? GetNodesKeys(&apvDeletedNodes) : NULL;
 	if (paszKeys == NULL)
 	{
 		//Still marked, for the next flush.
@@ -1943,14 +1921,7 @@ void CIndexTreeFile::SetDiagnosticCallback(CIndexTreeFileDiagnosticCallback* pcC
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::IsFlushed(void)
 {
-	CIndexTreeRecursor	cCursor;
-	bool				bResult;
-
-	cCursor.Init(mpcRoot);
-	bResult = RecurseIsFlushed(&cCursor);
-	cCursor.Kill();
-
-	return bResult;
+	return RecurseIsFlushed(mpcRoot);
 }
 
 
@@ -1958,16 +1929,13 @@ bool CIndexTreeFile::IsFlushed(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::RecurseIsFlushed(CIndexTreeRecursor* pcCursor)
+//noinspection NearDuplicate: both walk a node's children in memory; this stops at a node and RecurseFindWithFlags lists them.
+bool CIndexTreeFile::RecurseIsFlushed(CIndexTreeNodeFile* pcNode)
 {
-	CIndexTreeNodeFile*		pcNode;
-	size					i;
-	CIndexTreeNodeFile*		pcChild;
-	bool					bResult;
-	size					uiFirstIndex;
-	size					uiLastIndex;
+	size	i;
+	size	uiFirstIndex;
+	size	uiLastIndex;
 
-	pcNode = (CIndexTreeNodeFile*)pcCursor->GetNode();
 	if (pcNode != NULL)
 	{
 		if (pcNode->HasFlags(INDEX_TREE_NODE_TRANSIENT_FLAGS))
@@ -1981,18 +1949,13 @@ bool CIndexTreeFile::RecurseIsFlushed(CIndexTreeRecursor* pcCursor)
 			uiLastIndex = pcNode->GetLastIndex();
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
-				pcChild = ReadMemoryNode(pcNode, i);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseIsFlushed(pcCursor);
-				if (!bResult)
+				if (!RecurseIsFlushed(ReadMemoryNode(pcNode, i)))
 				{
-					pcCursor->Pop();
 					return false;
 				}
 			}
 		}
 	}
-	pcCursor->Pop();
 	return true;
 }
 
@@ -2552,8 +2515,7 @@ bool CIndexTreeFile::RecurseValidateKeys(CIndexTreeRecursor* pcCursor, bool bRea
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
 				pcChild = ReadNode(pcNode, i, bReadNodes);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateKeys(pcCursor, bReadNodes);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateKeys(pcCursor, bReadNodes);
 				if (!bResult)
 				{
 					pcCursor->Pop();
@@ -2735,8 +2697,7 @@ bool CIndexTreeFile::RecurseValidateLimits(CIndexTreeRecursor* pcCursor, bool bR
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
 				pcChild = ReadNode(pcNode, i, bReadNodes);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateLimits(pcCursor, bReadNodes);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateLimits(pcCursor, bReadNodes);
 				if (!bResult)
 				{
 					pcCursor->Pop();
@@ -2800,8 +2761,7 @@ bool CIndexTreeFile::RecurseValidateTransientFlags(CIndexTreeRecursor* pcCursor,
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
 				pcChild = ReadNode(pcNode, i, bReadNodes);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateTransientFlags(pcCursor, bReadNodes);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateTransientFlags(pcCursor, bReadNodes);
 				if (!bResult)
 				{
 					pcCursor->Pop();
@@ -2864,8 +2824,7 @@ bool CIndexTreeFile::RecurseValidateFileIndexes(CIndexTreeRecursor* pcCursor, bo
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
 				pcChild = ReadNode(pcNode, i, bReadNodes);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateFileIndexes(pcCursor, bReadNodes);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateFileIndexes(pcCursor, bReadNodes);
 				if (!bResult)
 				{
 					pcCursor->Pop();
@@ -2925,8 +2884,7 @@ bool CIndexTreeFile::RecurseValidateMagic(CIndexTreeRecursor* pcCursor, bool bRe
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
 				pcChild = ReadNode(pcNode, i, bReadNodes);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateMagic(pcCursor, bReadNodes);
+				bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateMagic(pcCursor, bReadNodes);
 				if (!bResult)
 				{
 					pcCursor->Pop();
@@ -3037,8 +2995,7 @@ bool CIndexTreeFile::RecurseValidateParentIndex(CIndexTreeRecursor* pcCursor, bo
 						return gcLogger.Error2(__METHOD__, " This node is corrupt on the parents child node for key [", pcCursor->GetBadNode(), "].", NULL);
 					}
 
-					pcCursor->Push(pcChild, (uint8)i);
-					bResult = RecurseValidateParentIndex(pcCursor, bReadNodes);
+					bResult = pcCursor->Push(pcChild, (uint8)i) && RecurseValidateParentIndex(pcCursor, bReadNodes);
 					if (!bResult)
 					{
 						pcCursor->Pop();
@@ -3389,14 +3346,7 @@ void CIndexTreeFile::GetFiles(CArrayIndexedFilePtr* papc)
 //////////////////////////////////////////////////////////////////////////
 uint32 CIndexTreeFile::NumNodes(void)
 {
-	CIndexTreeRecursor	cCursor;
-	uint32				iResult;
-
-	cCursor.Init(mpcRoot);
-	iResult = RecurseNumNodes(&cCursor);
-	cCursor.Kill();
-
-	return iResult;
+	return RecurseNumNodes(mpcRoot);
 }
 
 
@@ -3404,17 +3354,14 @@ uint32 CIndexTreeFile::NumNodes(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CIndexTreeFile::RecurseNumNodes(CIndexTreeRecursor* pcCursor)
+uint32 CIndexTreeFile::RecurseNumNodes(CIndexTreeNodeFile* pcNode)
 {
-	CIndexTreeNodeFile*		pcNode;
-	size					i;
-	CIndexTreeNodeFile*		pcChild;
-	uint32					uiCount;
-	size					uiFirstIndex;
-	size					uiLastIndex;
+	size	i;
+	uint32	uiCount;
+	size	uiFirstIndex;
+	size	uiLastIndex;
 
 	uiCount = 0;
-	pcNode = (CIndexTreeNodeFile*)pcCursor->GetNode();
 	if (pcNode != NULL)
 	{
 		uiCount++;
@@ -3425,13 +3372,10 @@ uint32 CIndexTreeFile::RecurseNumNodes(CIndexTreeRecursor* pcCursor)
 			uiLastIndex = pcNode->GetLastIndex();
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
-				pcChild = ReadNode(pcNode, i);
-				pcCursor->Push(pcChild, (uint8)i);
-				uiCount += RecurseNumNodes(pcCursor);
+				uiCount += RecurseNumNodes(ReadNode(pcNode, i));
 			}
 		}
 	}
-	pcCursor->Pop();
 	return uiCount;
 }
 
@@ -3442,14 +3386,7 @@ uint32 CIndexTreeFile::RecurseNumNodes(CIndexTreeRecursor* pcCursor)
 //////////////////////////////////////////////////////////////////////////
 lsize CIndexTreeFile::NumMemoryNodes(void)
 {
-	CIndexTreeRecursor		cCursor;
-	lsize					iResult;
-
-	cCursor.Init(mpcRoot);
-	iResult = RecurseNumMemoryNodes(&cCursor);
-	cCursor.Kill();
-
-	return iResult;
+	return RecurseNumMemoryNodes(mpcRoot);
 }
 
 
@@ -3457,17 +3394,14 @@ lsize CIndexTreeFile::NumMemoryNodes(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-lsize CIndexTreeFile::RecurseNumMemoryNodes(CIndexTreeRecursor* pcCursor)
+lsize CIndexTreeFile::RecurseNumMemoryNodes(CIndexTreeNodeFile* pcNode)
 {
-	CIndexTreeNodeFile*		pcNode;
-	size					i;
-	CIndexTreeNodeFile*		pcChild;
-	lsize					iCount;
-	size					uiFirstIndex;
-	size					uiLastIndex;
+	size	i;
+	lsize	iCount;
+	size	uiFirstIndex;
+	size	uiLastIndex;
 
 	iCount = 0;
-	pcNode = (CIndexTreeNodeFile*)pcCursor->GetNode();
 	if (pcNode != NULL)
 	{
 		iCount++;
@@ -3478,13 +3412,10 @@ lsize CIndexTreeFile::RecurseNumMemoryNodes(CIndexTreeRecursor* pcCursor)
 			uiLastIndex = pcNode->GetLastIndex();
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
-				pcChild = ReadMemoryNode(pcNode, i);
-				pcCursor->Push(pcChild, (uint8)i);
-				iCount += RecurseNumMemoryNodes(pcCursor);
+				iCount += RecurseNumMemoryNodes(ReadMemoryNode(pcNode, i));
 			}
 		}
 	}
-	pcCursor->Pop();
 	return iCount;
 }
 
@@ -4122,14 +4053,8 @@ void CIndexTreeFile::Print(CChars* pszDest, bool bShowFlags, bool bShowSize)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeFile::PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowSize)
 {
-	CIndexTreeRecursor	cCursor;
-
-	cCursor.Init(mpcRoot);
-
 	DebugNodeChildren(pszDest, mpcRoot, -1, bShowFlags, bShowSize);
-	RecurseDump(pszDest, &cCursor, bShowFlags, bShowSize);
-
-	cCursor.Kill();
+	RecurseDump(pszDest, mpcRoot, bShowFlags, bShowSize);
 }
 
 
@@ -4137,12 +4062,11 @@ void CIndexTreeFile::PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowS
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeFile::RecurseDump(CChars* pszDest, CIndexTreeRecursor* pcCursor, bool bShowFlags, bool bShowSize)
+//noinspection NearDuplicate: a tree in files and a tree in memory have no walk in common.
+void CIndexTreeFile::RecurseDump(CChars* pszDest, CIndexTreeNodeFile* pcNode, bool bShowFlags, bool bShowSize)
 {
-	CIndexTreeNodeFile*		pcNode;
 	size					i;
 	size					iKeySize;
-	CIndexTreeNodeFile*		pcChild;
 	CStackMemory<32>		cStack;
 	uint8*					pvKey;
 	CChars					szKey;
@@ -4152,7 +4076,6 @@ void CIndexTreeFile::RecurseDump(CChars* pszDest, CIndexTreeRecursor* pcCursor, 
 	size					uiFirstIndex;
 	size					uiLastIndex;
 
-	pcNode = (CIndexTreeNodeFile*)pcCursor->GetNode();
 	if (pcNode != NULL)
 	{
 		bHasMemoryNodes = HasMemoryNodes(pcNode);
@@ -4180,13 +4103,10 @@ void CIndexTreeFile::RecurseDump(CChars* pszDest, CIndexTreeRecursor* pcCursor, 
 			uiLastIndex = pcNode->GetLastIndex();
 			for (i = uiFirstIndex; i <= uiLastIndex; i++)
 			{
-				pcChild = ReadMemoryNode(pcNode, i);
-				pcCursor->Push(pcChild, (uint8)i);
-				RecurseDump(pszDest, pcCursor, bShowFlags, bShowSize);
+				RecurseDump(pszDest, ReadMemoryNode(pcNode, i), bShowFlags, bShowSize);
 			}
 		}
 	}
-	pcCursor->Pop();
 }
 
 

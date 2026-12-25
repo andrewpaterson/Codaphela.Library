@@ -1423,6 +1423,71 @@ void TestArrayGrowFailsPaths(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index tree whose search for marked nodes can be called.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestGrowIndexTreeFile : public CIndexTreeFile
+{
+public:
+	bool Find(CArrayVoidPtr* papNodes, uint8 uiFollowFlags, uint8 uiAddFlags)
+	{
+		return FindWithFlags(papNodes, uiFollowFlags, uiAddFlags);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A search of an index tree for its marked nodes says when its list can't
+// grow, and leaves the marks as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsIndexTreeFlags(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestGrowIndexTreeFile	cTree;
+	CArrayVoidPtr			apvNodes;
+	char					szKey[4];
+	char					c;
+
+	cHelper.Init("Output" _FS_"GrowFailsFlags", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cTree.Init(&cController, NULL, IKR_No));
+	for (c = 'A'; c <= 'Z'; c++)
+	{
+		sprintf(szKey, "%cx", c);
+		AssertTrue(cTree.Put((uint8*)szKey, 2, "One", 4));
+	}
+
+	cAlloc.Init();
+	apvNodes.Init(&cAlloc, 4);
+	cAlloc.FailAfter(3);
+	AssertFalse(cTree.Find(&apvNodes, INDEX_TREE_NODE_FLAG_DIRTY_PATH, INDEX_TREE_NODE_FLAG_DIRTY_NODE));
+	AssertTrue(apvNodes.NumElements() < 26);
+	cAlloc.FailNever();
+	apvNodes.ReInit();
+	AssertTrue(cTree.Find(&apvNodes, INDEX_TREE_NODE_FLAG_DIRTY_PATH, INDEX_TREE_NODE_FLAG_DIRTY_NODE));
+	AssertTrue(apvNodes.NumElements() >= 26);
+	apvNodes.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+
+	AssertFalse(cTree.IsFlushed());
+	AssertTrue(cTree.Flush());
+	AssertTrue(cTree.IsFlushed());
+	AssertTrue(cTree.ValidateIndexTree());
+	cController.End();
+	cTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayGrowFails(void)
@@ -1452,6 +1517,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsLists();
 	TestArrayGrowFailsIndexTree();
 	TestArrayGrowFailsIndexTreeFile();
+	TestArrayGrowFailsIndexTreeFlags();
 	TestArrayGrowFailsEmbedded();
 
 	TestStatistics();
