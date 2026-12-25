@@ -32,7 +32,8 @@ allocates the block and fills it with zeros.  It doesn't free a block an earlier
 
 - `uiSizeInBytes`: the drive's size; a part sector at the end becomes a whole one.
 - `uiSectorSize`: how many bytes a sector holds.
-- Returns: false if the block couldn't be allocated; the drive then has no sectors.
+- Returns: false if the block couldn't be allocated, or is 4GB or more on a 32 bit target; the drive then has no
+  sectors.
 
 ### [`CMemoryDrive::Kill`]
 

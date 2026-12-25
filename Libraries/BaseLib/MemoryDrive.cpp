@@ -26,6 +26,10 @@ bool CMemoryDrive::Init(uint64 uiSizeInBytes, uint32 uiSectorSize)
 	}
 
 	muiDataSize = uiSectorCount * muiSectorSize;
+	if (muiDataSize > MAX_LSIZE)
+	{
+		return false;
+	}
 	mpvData = malloc((lsize)muiDataSize);
 	if (mpvData)
 	{
