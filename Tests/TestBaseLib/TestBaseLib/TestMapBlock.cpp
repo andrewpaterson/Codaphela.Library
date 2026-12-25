@@ -1015,6 +1015,36 @@ void TestMapBlockPutOwnKeyAndData(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node put over another in the sorted array frees it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapBlockPutInSortedOver(void)
+{
+	CMapBlock			cMap;
+	CCountingAllocator	cAllocator;
+	void*				pvKey;
+	void*				pvData;
+
+	cAllocator.Init(&gcSystemAllocator);
+	cMap.Init(&cAllocator);
+	AssertTrue(cMap.PutInSorted(0, &pvKey, 4, &pvData, 6));
+	memcpy(pvKey, "Key", 4);
+	memcpy(pvData, "First", 6);
+	AssertTrue(cMap.PutInSorted(0, &pvKey, 4, &pvData, 7));
+	memcpy(pvKey, "Key", 4);
+	memcpy(pvData, "Second", 7);
+	AssertFalse(cMap.PutInSorted(2, &pvKey, 4, &pvData, 7));
+	AssertSize(1, cMap.NumElements());
+	AssertString("Second", (char*)cMap.Get("Key", 4));
+	AssertLSize(cAllocator.AllocatedUserSize(), cMap.ByteSize());
+	cMap.Kill();
+	AssertLSize(0, cAllocator.AllocatedUserSize());
+	cAllocator.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapBlock(void)
@@ -1037,6 +1067,7 @@ void TestMapBlock(void)
 	TestMapBlockReadNoCompare();
 	TestMapBlockWriteSizesPastEnd();
 	TestMapBlockPutOwnKeyAndData();
+	TestMapBlockPutInSortedOver();
 
 	MemoryKill();
 	TestStatistics();

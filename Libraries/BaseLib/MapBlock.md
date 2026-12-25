@@ -390,7 +390,7 @@ arrays aren't counted: merge first.  [`CMapObject::Save`] writes its map's keys 
 
 Allocates a node for a key of uiKeySize bytes and a value of uiValueSize, puts it at iIndex of the sorted array, and
 hands back where its key and value go, for the caller to fill.  An iIndex just past the last place adds one; at any
-other the node goes over the pointer there, whose node isn't freed.  It is for loading a map whose header has been
+other the node takes the place of the one there, which is freed.  It is for loading a map whose header has been
 read, node by node in the keys' order ([`CMapTemplateTemplate::PutInSorted`]): the order isn't checked.
 
 - Returns: false if iIndex is further past the sorted array, or there isn't the memory.

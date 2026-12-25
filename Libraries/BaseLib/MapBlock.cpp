@@ -972,6 +972,7 @@ bool CMapBlock::PutInSorted(size iIndex, void** ppvKey, size uiKeySize, void** p
 	ppsNode = (SMNode**)mapArray.GetInSorted(iIndex);
 	if (ppsNode)
 	{
+		FreeNode(*ppsNode);
 		*ppsNode = psNode;
 	}
 	else if (!mapArray.GetSortedArray()->Add(&psNode))
