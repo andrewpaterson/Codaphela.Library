@@ -639,7 +639,9 @@ void TestWriteTransactionCodabaseKilled(void)
 	szName.Kill();
 	AssertLong(INVALID_O_INDEX, pcReader->StartIndexIteration(&sIter, szResult, &uiSize, 256));
 	sIter.Kill();
+	oi = 100LL;
 	AssertFalse(pcReader->StartNameIteration(&sIter, szResult, &oi));
+	AssertLong(INVALID_O_INDEX, oi);
 	sIter.Kill();
 	gcLogger.SetConfig(&sLogConfig);
 	//noinspection DuplicatedCode: a test's steps read as the case they check.

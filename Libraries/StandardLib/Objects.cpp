@@ -3558,6 +3558,7 @@ int64 CObjects::NumDatabaseNames(void) const
 	SIndexTreeFileIterator	sIter;
 	OIndex					oi;
 	int64					iCount;
+	bool					bExists;
 
 	if (mpcDataConnection == NULL)
 	{
@@ -3565,14 +3566,14 @@ int64 CObjects::NumDatabaseNames(void) const
 	}
 
 	iCount = 0;
-	mpcDataConnection->StartNameIteration(&sIter, NULL, &oi);
-	while (oi != INVALID_O_INDEX)
+	bExists = mpcDataConnection->StartNameIteration(&sIter, NULL, &oi);
+	while (bExists)
 	{
 		if (oi < FIRST_RESERVED_O_INDEX)
 		{
 			iCount++;
 		}
-		mpcDataConnection->NameIterate(&sIter, NULL, &oi);
+		bExists = mpcDataConnection->NameIterate(&sIter, NULL, &oi);
 	}
 
 	return iCount;
