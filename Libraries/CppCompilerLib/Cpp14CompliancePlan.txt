@@ -1,4 +1,6 @@
-Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B119, C1-C3, D1 (freestanding headers) and E done; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B119, C1-C3, D1 (freestanding headers) and E done; B120 to B122, found building B118, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B120 to B122, when I say so
+Waiting on the user: whether a friend function is known by more than its name (AccessFriendByNameOnlyRefused, "Where it stands")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -37,22 +39,37 @@ Done: Part A (the preprocessor and tokeniser to C++17) and Part B's stages (the 
 by clause sweeps of clauses 4, 5 and 8 with everything they found, and the steps that followed (the 40 cases, the 35
 items, the 18 steps): CppParserTodo.txt says what each did, and git log has one commit for each.
 
-The conformance test (Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformance.cpp) on 2026-11-20, both targets:
+The conformance test (HCP65's Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformance.cpp) on 2026-12-25,
+both targets.  Every case passes but those named:
 
-    group     cases   done
-    Clause3       4      4      a few cases from other work: never swept
-    Clause4      68     68      swept
-    Clause5     397    397      swept (396 on the 65C64: see 1 below)
-    Clause8     118    118      swept
-    Clause10     20     20      a few cases: never swept
-    Clause14     21     21      a few cases: never swept
-    Works and Stage1 to Stage10 (the hand written cases of Part B): all done
-    Exceptions  180    180      all done (ExceptionsPlan.txt): clause 15 and what the library throws, compiled with
-                                the option on (checked again 2026-11-20 with master at 4431f1b2f)
+    group          cases
+    Clause2           65
+    Clause3          131
+    Clause4          102
+    Clause5          535   all but ConstantInactiveUnionMemberRefused on the 65C64 (B 1, won't do)
+    Clause6           79
+    Clause7          220
+    Clause8          279
+    Clause9          210
+    Clause10          85
+    Clause11         101   all but AccessFriendByNameOnlyRefused (below)
+    Clause12         189
+    Clause13         218
+    Clause14         458
+    Clause16          50
+    Clause18          10
+    Clause20           7
+    Clause29           3
+    Differential      67   the fixed findings of DifferentialFindings.txt
+    Works, Stage1 to Stage10 (the hand written cases of Part B) and Exceptions (clause 15 and what the library
+    throws, compiled with the option on): all pass
 
-The whole of TestCppCompilerLib passes (269626 checks), BaseLib, StandardLib and SupportLib compile and pass their
-tests on both targets (TestBaseLib65, TestStandardLib65, TestSupportLib65), TestLibc65 passes on both, and the twenty
-HCP65 projects build.
+AccessFriendByNameOnlyRefused: a friend function is known by its name alone (CCPPAccess::IsFriendFunction), so another
+function of the name is a friend too, which C++14 refuses ([class.friend] 5).  Not planned: it takes more than C++14
+does and gives no wrong result, and refusing it could refuse code that builds now.  Mine to decide.
+
+The rest of what the reference pages list under "Where the compiler differs" (Docs/compiler/reference) isn't planned
+either: of those I chose the ones that give a wrong result, B70 to B78 (2026-12-23).
 
 
 What is left, in the order suggested
@@ -2257,6 +2274,25 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       values are its own.  TestWorkspaceIndexTarget failed first, TestIndexLib passes, and TestBaseLib.sln has no unit
       that doesn't parse.  The index of HCP65IDE.sln and LogiCim.sln differs from the one before it only as it should
       and takes the same time, and the IDE's checks pass.
+  120. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): valid code
+      refused.  The type a conversion function converts to isn't looked for in the class where the function is defined
+      outside it: with I a type of A, public or private, A::operator I() { ... } is refused, "The type's name isn't
+      declared where it is used" ([basic.lookup.unqual] 8).  A::operator A::I() is taken.
+        a. The type after operator is looked for in the class that qualifies it, then where the definition is, as a
+           parameter's type is (CCPPParser::ParseConversionTypeId reads it with neither).
+        b. As B66's c.
+  121. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): valid code that
+      doesn't link.  A class that declares a friend specialisation and whose type the specialisation's definition then
+      names: class A { public: typedef int I; friend int h<int>(int); }; template<> int h<int>(A::I p) { ... } leaves
+      _h__Fi undefined.  With int p, or with a type of another class, it links.  Why isn't known: perhaps the friend,
+      declared as A is laid out in the middle of reading the definition, is taken as the specialisation in its place.
+        a. The definition is the specialisation, whenever the class is laid out.
+        b. As B66's c.
+  122. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): the IDE's check
+      only.  The definition of a class template's static member isn't checked in an instance: template<class T> int
+      X<T>::s = nothing; has no error in the IDE, and a build refuses it.
+        a. The semantic pass checks the definition for each instance whose member is used, as a build does.
+        b. As B66's c, and the checker over the solutions finds no new false error.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
@@ -2314,7 +2350,7 @@ C. Checks that are owed.
       configuration say "every Win32 configuration", and Find Usages' empty pane draws its toolbar squashed; put to
       me, planned with me and built 2026-12-05 (HCP65-IDE's NextIDEWork.txt, item 12).
 
-D. Waiting for my word.  Don't start either unasked (1 is planned, 2026-11-22, and waits for a go-ahead).
+D. The library.  1 is done (2026-12-06) and 2 won't be (2026-12-22): nothing here waits.
    1. The freestanding headers ([compliance] 17.6.1.3, Table 16).  Libc65 has <new>, <exception> and <typeinfo>.
       Missing: <ciso646>, <cstddef>, <cfloat>, <limits>, <climits>, <cstdint>, <cstdlib> (at least abort, atexit,
       at_quick_exit, exit, quick_exit), <initializer_list>, <cstdalign>, <cstdarg>, <cstdbool>, <type_traits> and
@@ -2590,17 +2626,18 @@ Status from Claude's notes (2026-11-26)
 What the compliance session's private notes held that this file didn't, still true on 2026-11-26.  The design, the
 rulings and what is done are in Docs/compiler/design/front-end.md.
 
-Where the conformance lists stand (TestCPPConformance.cpp, 2026-12-04): every group empty but Clause5 on the 65C64
-(ConstantInactiveUnionMemberRefused, B 1).  Clause7's two (found by SemanticLayerPlan.txt's stage 0, 2026-11-22, and
-left by its stage 11) were fixed 2026-12-04 (I asked: "Fix the two Clause 7 constexpr cases"): constexpr P p; with no
-initialiser is made by P's default constructor and is a constant where that is constexpr (CCPPConstants::
-DefaultConstructs, for globals, locals and arrays of them); a constexpr static data member with no initialiser in its
-class is refused by the parser (CCPPParser::CheckClassMembers), in a class template too.  Cases beside them in
-Clause07a.txt: DclConstexprObjectsDefaultConstructedConstants, DclConstexprDefaultNotConstexprRefused,
-DclConstexprGlobalDefaultNotConstexprRefused, DclConstexprDefaultUninitialisedRefused,
-DclConstexprStaticMemberOfTemplateNeverInitialisedRefused, DclConstexprStaticMemberInitialisedInClass.  The
-semantic pass now finds the static member's refusal, and misses DclConstexprDefaultNotConstexprRefused, which needs a
-constructor run as a constant (one of the 20 below that need constant evaluation, so there are still 37).
+Where the conformance lists stood (TestCPPConformance.cpp, 2026-12-04; "Where it stands" above has them now): every
+group empty but Clause5 on the 65C64 (ConstantInactiveUnionMemberRefused, B 1).  Clause7's two (found by
+SemanticLayerPlan.txt's stage 0, 2026-11-22, and left by its stage 11) were fixed 2026-12-04 (I asked: "Fix the two
+Clause 7 constexpr cases"): constexpr P p; with no initialiser is made by P's default constructor and is a constant
+where that is constexpr (CCPPConstants::DefaultConstructs, for globals, locals and arrays of them); a constexpr
+static data member with no initialiser in its class is refused by the parser (CCPPParser::CheckClassMembers), in a
+class template too.  Cases beside them in Clause07a.txt: DclConstexprObjectsDefaultConstructedConstants,
+DclConstexprDefaultNotConstexprRefused, DclConstexprGlobalDefaultNotConstexprRefused,
+DclConstexprDefaultUninitialisedRefused, DclConstexprStaticMemberOfTemplateNeverInitialisedRefused,
+DclConstexprStaticMemberInitialisedInClass.  The semantic pass now finds the static member's refusal, and misses
+DclConstexprDefaultNotConstexprRefused, which needs a constructor run as a constant (one of the 20 below that need
+constant evaluation, so there are still 37).
 TestCPPConformanceChecked.h listed 37 cases the semantic pass gets wrong: 20 needed constant evaluation, 6 are
 templates', 5 exceptions' and the rest one-offs.  I asked, 2026-12-04: "Implement all of them group 1, 3, 2 and 4 in
 order" (the groups: 1 constexpr locals, 2 template instances checked quietly, 3 one-offs, 4 exceptions).  Group 1
