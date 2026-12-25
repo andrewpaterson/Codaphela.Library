@@ -58,7 +58,6 @@ public:
 	char*			GetKeyForData(void* pvData);
 
 	bool			IsCaseSensitive(void) const;
-	void			SetCaseSensitive(bool bCaseSensitive);
 
 	void			GetKeysAsString(CChars* pszDest, char* szSeparator);
 

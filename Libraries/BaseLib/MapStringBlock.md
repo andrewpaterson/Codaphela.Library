@@ -110,12 +110,6 @@ Finds the key whose value is at pvData, walking every key and comparing each val
 
 Whether the keys are compared with case: whether the map's key compare is [`StringCompare`].
 
-### [`CMapStringBlock::SetCaseSensitive`]
-
-Sets the key compare the map uses from then on (CalculateCompareFunc).  Only an empty map should be given another:
-the keys it holds stay in the old compare's order, and each node keeps the compare it was made with, so a search
-afterwards may miss a key the new compare would put elsewhere.  Nothing calls it.
-
 ### [`CMapStringBlock::GetKeysAsString`]
 
 Appends every key to pszDest in the walk's order, szSeparator between each two.  It adds to what pszDest holds.

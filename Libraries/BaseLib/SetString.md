@@ -88,12 +88,6 @@ initialises it.  The form without callbacks reads the strings itself and has no 
 
 Whether the set compares with [`StringCompare`].
 
-### [`CSetString::SetCaseSensitive`]
-
-Sets the compare function new nodes and look-ups use.  Strings already in the set keep the function they were put
-with ([`SSNode::fCompare`]) and aren't sorted again, so on a set that isn't empty the two functions are mixed and a
-look-up can miss.  Call it only while the set is empty.
-
 ### [`CSetString::GetKeysAsString`]
 
 Appends every string to pszDest, szSeparator between each two, in the order a walk visits them: the sorted array's,
