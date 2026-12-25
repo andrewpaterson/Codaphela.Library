@@ -1,3 +1,4 @@
+#include "BaseLib/ArrayInt.h"
 #include "BaseLib/Float32Bounds.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
@@ -570,20 +571,34 @@ void TestMeshSourceSphereParameters(void)
 //////////////////////////////////////////////////////////////////////////
 static int TestMeshSourceOpenEdges(CMesh* pcMesh, SFloat32Bounds* psBounds)
 {
-	int*	piCorners;
-	int*	piOthers;
-	int		iOpen;
-	int		iSame;
-	int		i;
-	int		j;
-	int		k;
-	int		n;
+	CArrayLargeInt	aiFirst;
+	CArrayLargeInt	aiNext;
+	int*			piCorners;
+	int				iOpen;
+	int				iSame;
+	int				i;
+	int				k;
+	int				n;
 
+	//Each corner's sides that start at it are a list: aiFirst's, then aiNext's, three to a face.
 	psBounds->Init();
+	aiFirst.Init();
+	aiNext.Init();
 	for (i = 0; i < pcMesh->NumCorners(); i++)
 	{
 		psBounds->Add(pcMesh->GetPosition(i));
+		aiFirst.Add(-1);
 	}
+	for (i = 0; i < pcMesh->NumFaces(); i++)
+	{
+		piCorners = pcMesh->GetFaceCorners(i);
+		for (k = 0; k < 3; k++)
+		{
+			aiNext.Add(aiFirst.GetValue(piCorners[k]));
+			aiFirst.SetValue(piCorners[k], i * 3 + k);
+		}
+	}
+
 	iOpen = 0;
 	for (i = 0; i < pcMesh->NumFaces(); i++)
 	{
@@ -591,17 +606,15 @@ static int TestMeshSourceOpenEdges(CMesh* pcMesh, SFloat32Bounds* psBounds)
 		for (k = 0; k < 3; k++)
 		{
 			iSame = 0;
-			for (j = 0; j < pcMesh->NumFaces(); j++)
+			for (n = aiFirst.GetValue(piCorners[(k + 1) % 3]); n != -1; n = aiNext.GetValue(n))
 			{
-				piOthers = pcMesh->GetFaceCorners(j);
-				for (n = 0; n < 3; n++)
-				{
-					iSame += ((piOthers[n] == piCorners[(k + 1) % 3]) && (piOthers[(n + 1) % 3] == piCorners[k])) ? 1 : 0;
-				}
+				iSame += (pcMesh->GetFaceCorners(n / 3)[(n % 3 + 1) % 3] == piCorners[k]) ? 1 : 0;
 			}
 			iOpen += (iSame == 1) ? 0 : 1;
 		}
 	}
+	aiNext.Kill();
+	aiFirst.Kill();
 	return iOpen;
 }
 
