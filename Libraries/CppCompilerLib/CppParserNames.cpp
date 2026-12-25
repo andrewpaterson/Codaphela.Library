@@ -376,6 +376,7 @@ bool CCPPParser::SkipCallArguments(CCPPSyntax* pcParent)
 // name.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection FeatureEnvy: it makes the component from the parser's tokens, which a CCPPSyntaxNameComponent knows nothing of.
 CCPPSyntaxNameComponent* CCPPParser::ParseOperatorName(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope)
 {
 	CCPPSyntaxNameComponent*	pcComponent;
