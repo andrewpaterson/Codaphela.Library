@@ -329,7 +329,7 @@ bool CNamedIndexedData::Set(OIndex oi, const char* szName, int iNameLength, void
 			{
 				if (iNameLength != iOldNameLength)
 				{
-					gcLogger.Error2(__METHOD__, " Old Name [", pcHeaderGet->GetName() , "] may not be different to set Name [", szName, "].", NULL);
+					gcLogger.Error2(__METHOD__, " Old Name [", NullToEmpty(pcHeaderGet->GetName()), "] may not be different to set Name [", szName, "].", NULL);
 					cStackGet.Kill();
 					return false;
 				}
@@ -1030,7 +1030,7 @@ bool CNamedIndexedData::ValidateNameToIndexToName(void)
 			szNameFromData = pcHeader->GetName();
 			if (StringCompare(szName, szNameFromData) != 0)
 			{
-				bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Name [", szName, "] maps to index [0x", LongToString(oi, 16), "] but the index maps to name [", szNameFromData, "].", NULL);
+				bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Name [", szName, "] maps to index [0x", LongToString(oi, 16), "] but the index maps to name [", NullToEmpty(szNameFromData), "].", NULL);
 			}
 		}
 		cStackMemory.Kill();
