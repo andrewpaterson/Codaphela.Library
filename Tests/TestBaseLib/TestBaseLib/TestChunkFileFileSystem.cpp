@@ -3,6 +3,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/PointerFunctions.h"
 #include "TestLib/Assert.h"
 
 
@@ -616,6 +617,47 @@ void TestChunkFileFileSystemContainersCase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk whose header is damaged isn't begun: the next with its name is, if there is one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileFileSystemDamaged(void)
+{
+	CMemoryFile				cMemory;
+	CChunkFile				cChunkFile;
+	CChunkFileFileSystem	cFileSystem;
+	CChunkHeader*			psHeader;
+
+	cMemory.Init();
+	cChunkFile.Init(&cMemory);
+	cFileSystem.Init(&cChunkFile);
+	AssertTrue(cFileSystem.WriteOpen());
+	TestChunkFileFileSystemWriteText(&cFileSystem, "Box/One", "1");
+	TestChunkFileFileSystemWriteText(&cFileSystem, "Box/One", "2");
+	AssertTrue(cFileSystem.WriteClose());
+
+	AssertTrue(cFileSystem.ReadOpen());
+	TestChunkFileFileSystemAssertText(&cFileSystem, "Box/One", "1");
+	AssertTrue(cFileSystem.ReadChunkBegin("Box/One"));
+	psHeader = (CChunkHeader*)RemapSinglePointer(cMemory.GetBufferPointer(), (lsize)cChunkFile.ChunkStart() - sizeof(CChunkHeader));
+	AssertTrue(cFileSystem.ReadChunkEnd());
+	psHeader->muiMagic = 0;
+	TestChunkFileFileSystemAssertText(&cFileSystem, "Box/One", "2");
+
+	AssertTrue(cFileSystem.ReadChunkBegin("Box/One"));
+	psHeader = (CChunkHeader*)RemapSinglePointer(cMemory.GetBufferPointer(), (lsize)cChunkFile.ChunkStart() - sizeof(CChunkHeader));
+	AssertTrue(cFileSystem.ReadChunkEnd());
+	psHeader->muiMagic = 0;
+	AssertFalse(cFileSystem.ReadChunkBegin("Box/One"));
+	AssertSize(1, cChunkFile.StackDepth());
+	AssertTrue(cFileSystem.ReadClose());
+	cFileSystem.Kill();
+	cChunkFile.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChunkFileFileSystem(void)
@@ -628,6 +670,7 @@ void TestChunkFileFileSystem(void)
 	TestChunkFileFileSystemNameIteration();
 	TestChunkFileFileSystemReadingKeepsContainersOpen();
 	TestChunkFileFileSystemContainersCase();
+	TestChunkFileFileSystemDamaged();
 
 	MemoryKill();
 	TestStatistics();

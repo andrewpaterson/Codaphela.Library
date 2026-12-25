@@ -137,7 +137,7 @@ chunk isn't there and some were kept, it ends them all and searches from the fil
 containers become the open ones, and the chunk file is at the start of the chunk's data.
 
 - Returns: false for a NULL or empty path, or one that names no chunk ("new/age/Duke", "CCC//XX/xx" and "/" in the
-  test).
+  test) or only damaged ones.
 
 ### [`CChunkFileFileSystem::ReadChunkEnd`]
 
@@ -218,7 +218,8 @@ the open containers' names to uiKeep.
 Searches for the chunk at a path below the uiDepth containers already begun on it, depth first.  At each level it
 begins the first chunk with that level's name ([`CChunkFile::FindFirstChunkWithName`]) and goes down; when a level
 has no more chunks with its name, it ends the chunk above and tries that level's next one
-([`CChunkFile::FindNextChunkWithName`]).  It keeps a flag a level, in memory from malloc whose result it doesn't
+([`CChunkFile::FindNextChunkWithName`]).  A chunk that can't be begun, being damaged, is passed over in the same way.
+It keeps a flag a level, in memory from malloc whose result it doesn't
 check.
 
 - Returns: true with every chunk on the path begun; false with only the first uiDepth begun.
