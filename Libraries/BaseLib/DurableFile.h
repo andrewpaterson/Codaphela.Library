@@ -77,6 +77,7 @@ public:
 
 	bool		Create(void);
 	bool		Exists(void);
+	bool		IsUnopenable(void);
 
 	filePos		Tell(void);
 	filePos		Size(void);
@@ -103,6 +104,7 @@ protected:
 	bool		Seek(EFileSeekOrigin eOrigin, filePos iDistance, bool bSeekForWrite);
 	bool		OpenPrimaryForRead(void);
 	bool		OpenPrimaryForWrite(void);
+	bool		BeginLog(void);
 
 	bool		OpenPrimaryFile(bool bOpenForWrite);
 };

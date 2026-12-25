@@ -364,7 +364,7 @@ filePos CIndexedFile::Write(const void* pvData, lsize uiCount)
 	}
 
 	iFilePos = mcFile.Size();
-	if ((iFilePos % muiDataSize) != 0)
+	if ((iFilePos < 0) || ((iFilePos % muiDataSize) != 0))
 	{
 		return INDEXED_FILE_WRITE_ERROR;
 	}

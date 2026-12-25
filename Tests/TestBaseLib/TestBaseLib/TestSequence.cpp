@@ -1,3 +1,7 @@
+#if defined(LINUX_GNU) && !defined(__LIBC65__)
+#include <sys/stat.h>
+#include <unistd.h>
+#endif // LINUX_GNU
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/GlobalMemory.h"
@@ -463,6 +467,49 @@ void TestSequenceOtherMarks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A sequence whose file is there and can't be opened hands out nothing: from the
+// start again, its indices would be ones that are used.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSequenceUnopenable(void)
+{
+#if defined(LINUX_GNU) && !defined(__LIBC65__)
+	CSequence*	pcSequence;
+	CFileUtil	cFileUtil;
+	SLogConfig	sLogConfig;
+	const char*	szDirectory = "Output" _FS_ "SequenceUnopenable";
+	const char*	szFile = "Output" _FS_ "SequenceUnopenable" _FS_ "Primary" _FS_ "Sequence.DAT";
+
+	if (geteuid() == 0)
+	{
+		//Root may read any file.
+		return;
+	}
+
+	cFileUtil.RemoveDir(szDirectory);
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	AssertNotNull(pcSequence);
+	AssertLong(1, pcSequence->GetNext());
+	AssertLong(2, pcSequence->GetNext());
+	SafeKill(pcSequence);
+
+	AssertInt(0, chmod(szFile, 0));
+	sLogConfig = gcLogger.SetSilent();
+	AssertNull(CSequenceFactory::Create(szDirectory, DS_No));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertInt(0, chmod(szFile, 0644));
+
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	AssertNotNull(pcSequence);
+	AssertLong(3, pcSequence->GetNext());
+	SafeKill(pcSequence);
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+#endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSequence(void)
@@ -482,6 +529,7 @@ void TestSequence(void)
 	TestSequenceLevelAndGame();
 	TestSequenceUnsaved();
 	TestSequenceOtherMarks();
+	TestSequenceUnopenable();
 
 	TestStatistics();
 	DataMemoryKill();

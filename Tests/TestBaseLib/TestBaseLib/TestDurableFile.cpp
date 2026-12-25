@@ -1,4 +1,8 @@
 #include <string.h>
+#if defined(LINUX_GNU) && !defined(__LIBC65__)
+#include <sys/stat.h>
+#include <unistd.h>
+#endif // LINUX_GNU
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
@@ -615,6 +619,65 @@ void TestDurableFileReadThenWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file that is there and can't be opened isn't one that was never written: it
+// has no size, and nothing is written over it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDurableFileUnopenable(void)
+{
+#if defined(LINUX_GNU) && !defined(__LIBC65__)
+	CFileUtil				cFileUtil;
+	CDurableFileController	cController;
+	CDurableFile			cDurableFile;
+	char					szDirectory[] = "Output" _FS_ "DurableUnopenable";
+	char					szRewrite[] = "Output" _FS_ "_DurableUnopenable";
+	const char*				szFile = "Output" _FS_ "DurableUnopenable" _FS_ "File.txt";
+	char					sz[8];
+	SLogConfig				sLogConfig;
+
+	if (geteuid() == 0)
+	{
+		//Root may read any file.
+		return;
+	}
+
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, szRewrite, NULL));
+	AssertTrue(cController.Init(szDirectory, szRewrite));
+	AssertTrue(cDurableFile.Init(&cController, "File.txt", "_File.txt"));
+	AssertTrue(cController.Begin());
+	AssertLong(0, cDurableFile.Size());
+	AssertTrue(cDurableFile.Write(EFSO_SET, 0, "0123456", 7, 1) == 1);
+	AssertTrue(cController.End());
+
+	chmod(szFile, 0);
+	sLogConfig = gcLogger.SetSilent();
+	AssertTrue(cController.Begin());
+	AssertLong(-1, cDurableFile.Size());
+	AssertFalse(cDurableFile.Exists());
+	AssertTrue(cDurableFile.IsUnopenable());
+	AssertTrue(cDurableFile.Read(EFSO_SET, 0, sz, 7, 1) != 1);
+	AssertTrue(cDurableFile.Write(EFSO_END, 0, "789", 3, 1) != 1);
+	AssertFalse(cDurableFile.DeleteAtCommit());
+	AssertTrue(cController.End());
+	gcLogger.SetConfig(&sLogConfig);
+
+	chmod(szFile, 0644);
+	AssertFileString(szFile, "0123456");
+	AssertTrue(cController.Begin());
+	AssertLong(7, cDurableFile.Size());
+	AssertTrue(cDurableFile.Write(EFSO_END, 0, "789", 3, 1) == 1);
+	AssertTrue(cController.End());
+	AssertFileString(szFile, "0123456789");
+
+	AssertTrue(cDurableFile.Kill());
+	cController.Kill();
+	AssertTrue(cFileUtil.RemoveDirs(szDirectory, szRewrite, NULL));
+#endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDurableFile(void)
@@ -640,6 +703,7 @@ void TestDurableFile(void)
 	TestDurableFileNoController();
 	TestDurableFileWriteNothing();
 	TestDurableFileReadThenWrite();
+	TestDurableFileUnopenable();
 
 	TestStatistics();
 	DataMemoryKill();

@@ -268,6 +268,10 @@ OIndex CSequence::ReadIndex(void)
 			return INVALID_O_INDEX;
 		}
 	}
+	else if (mcFile.IsUnopenable())
+	{
+		return INVALID_O_INDEX;
+	}
 	else
 	{
 		return mpcConfig->GetFirstIndex();

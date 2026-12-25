@@ -91,7 +91,7 @@ bool CIndexedMap::InitIndices(CDurableFileController* pcDurableFileControl)
 	{
 		return ReadDescriptors();
 	}
-	return true;
+	return !mcDescriptorsFile.IsUnopenable();
 }
 
 
