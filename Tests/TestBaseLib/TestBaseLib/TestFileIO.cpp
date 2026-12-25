@@ -1,4 +1,6 @@
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/DiskFile.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/LinkedListTemplate.h"
 #include "BaseLib/LinkedListBlockAligned.h"
 #include "BaseLib/LinkedListBlock.h"
@@ -8,6 +10,7 @@
 #include "BaseLib/SystemAllocator.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayBit.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/MapStringInt.h"
 #include "BaseLib/MapStringPrimitive.h"
@@ -704,6 +707,57 @@ void TestFileIOMap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Reading or writing nothing succeeds, whatever the file makes of being asked to.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileIONoBytes(void)
+{
+	CFileUtil	cFileUtil;
+	CFileBasic	cFile;
+	CArrayBit	cBits;
+	int32		ai[2] = { 1, 2 };
+	char		sz[8];
+
+	cFileUtil.TouchDir("Output" _FS_ "FileIO", false);
+	cFile.Init(DiskFile("Output" _FS_ "FileIO" _FS_ "NoBytes.dat"));
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cFile.WriteData(ai, 0));
+	AssertTrue(cFile.WriteBits(ai, 0));
+	AssertTrue(cFile.WriteIntArray(ai, 0));
+	AssertLong(0, cFile.GetFilePos());
+	cBits.Init();
+	AssertTrue(cBits.Write(&cFile));
+	cBits.Kill();
+	AssertTrue(cFile.WriteString("Too long"));
+	AssertTrue(cFile.WriteIntArray(ai, 2));
+
+	AssertTrue(cFile.Seek(0));
+	AssertTrue(cFile.ReadData(ai, 0));
+	AssertTrue(cFile.ReadBits(ai, 0));
+	AssertTrue(cFile.ReadIntArray(ai, 0));
+	AssertTrue(cFile.ReadStringChars(sz, 0));
+	AssertLong(0, cFile.GetFilePos());
+	AssertTrue(cBits.Read(&cFile));
+	AssertLSize(0, cBits.NumElements());
+	cBits.Kill();
+
+	//A buffer of one byte has room for the zero alone; the string is passed over.
+	sz[0] = 'x';
+	AssertTrue(cFile.ReadString(sz, 1));
+	AssertString("", sz);
+	ai[0] = 0;
+	ai[1] = 0;
+	AssertTrue(cFile.ReadIntArray(ai, 2));
+	AssertInt((int32)1, ai[0]);
+	AssertInt((int32)2, ai[1]);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "FileIO"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileIO(void)
@@ -722,6 +776,7 @@ void TestFileIO(void)
 	TestFileIOLinkList();
 	TestFileIOLinkedListBlockAligned();
 	TestFileIOMap();
+	TestFileIONoBytes();
 
 	MemoryKill();
 	TestStatistics();

@@ -22,8 +22,8 @@ A value whose width differs between targets is read at one width, so a file writ
 - An `int` is four bytes in the file (ReadSInt).
 - ReadBool reads the target's own `bool`.
 
-A read of no bytes (ReadData or ReadBits with a length of 0, ReadIntArray with no elements) succeeds and doesn't ask
-the file for any.
+A read of no bytes (ReadData, ReadStringChars or ReadBits with a length of 0, ReadIntArray with no elements) succeeds
+and doesn't ask the file for any.
 
 ### [`CFileReader::ReadData`]
 
@@ -52,8 +52,6 @@ terminating zero; the one [`CFileWriter::WriteString`] wrote is among the bytes.
 Reads a string that [`CFileWriter::WriteString`] wrote into szString, a buffer of iMaxLength bytes, and terminates
 it.  A string too long for the buffer is cut to iMaxLength less one characters, and the rest of it is read and
 dropped, 64 bytes at a time, so the next read starts after the string.
-
-On a [`CDiskFile`] a buffer of one byte fails: there are then no characters to read, and reading none fails there.
 
 - `iMaxLength`: the size of szString in bytes, the terminating zero included.
 - Returns: false if iMaxLength is 0, or the length or the characters couldn't be read.

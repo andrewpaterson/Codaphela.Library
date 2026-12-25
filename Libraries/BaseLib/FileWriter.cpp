@@ -326,8 +326,7 @@ bool CFileWriter::WriteInt64(uint64 ulli)
 //////////////////////////////////////////////////////////////////////////
 bool CFileWriter::WriteBits(void* pvData, lsize iByteLength)
 {
-	CheckWrite(pvData, iByteLength);
-	return true;
+	return WriteData(pvData, iByteLength);
 }
 
 
@@ -337,8 +336,7 @@ bool CFileWriter::WriteBits(void* pvData, lsize iByteLength)
 //////////////////////////////////////////////////////////////////////////
 bool CFileWriter::WriteIntArray(int32* pai, size iLength)
 {
-	CheckWrite(pai, (lsize)iLength * sizeof(int32));
-	return true;
+	return WriteData(pai, (lsize)iLength * sizeof(int32));
 }
 
 

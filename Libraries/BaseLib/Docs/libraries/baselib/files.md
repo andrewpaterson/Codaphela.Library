@@ -310,7 +310,7 @@ neighbours.
 - The directory watcher isn't built for the HCP65: [`DirectoryWatcher.cpp`] compiles to nothing there.  Its
   header says its Init returns false on the HCP65, but no such Init exists.
 - [`CAbstractFile::Read`] and [`CAbstractFile::Write`] of an element of no bytes return 0 on a [`CDiskFile`] and 1 on
-  a [`CMemoryFile`].
+  a [`CMemoryFile`].  The typed reads and writes don't ask a file for no bytes.
 - If the directory watcher's wait on the operating system fails, its thread ends, [`CDirectoryWatcher::IsRunning`]
   says so, and what is asked of it afterwards is never done.  On Linux a watched folder that is itself deleted isn't
   told.  This is read from the code.
