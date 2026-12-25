@@ -295,8 +295,8 @@ end, before the zero, and one past Length does nothing.
 
 ### [`CCharsBase::Minimize`]
 
-Asks the array to give back the room it isn't using ([`CArrayBlockBase::Finalise`], which trims less than it is
-meant to).  It does nothing to an empty string sharing the zero byte.  Nothing calls it.
+Has the array give back the room it isn't using ([`CArrayBlockBase::Finalise`]).  It does nothing to an empty string
+sharing the zero byte.  Nothing calls it.
 
 ### [`CCharsBase::Text`]
 

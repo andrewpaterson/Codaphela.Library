@@ -264,9 +264,8 @@ Returns character x of string y, reading the list as rows of characters.
 
 ### [`CArrayChars::Finalise`]
 
-Calls the array's [`CArrayBlockBase::Finalise`], which is meant to trim the array's memory to the strings it holds
-once no more will be added.  That function's own comment says it doesn't work: the chunk size it sets is worked out
-again when the array is resized.
+Trims the array's memory to the strings it holds, once no more will be added ([`CArrayBlockBase::Finalise`]).  The
+strings' own memory isn't touched.
 
 ### [`CArrayChars::Print`]
 
