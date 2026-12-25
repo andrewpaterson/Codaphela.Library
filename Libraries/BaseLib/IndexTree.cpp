@@ -47,11 +47,8 @@ bool CIndexTree::Init(CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyRever
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTree::_Init(void)
+void CIndexTree::ClearFields(void)
 {
-	mcDataOrdererLife._Init();
-	mcMallocLife._Init();
-
 	mpcMalloc = NULL;
 	mpcDataOrderer = NULL;
 
@@ -68,20 +65,25 @@ void CIndexTree::_Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CIndexTree::_Init(void)
+{
+	mcDataOrdererLife._Init();
+	mcMallocLife._Init();
+
+	ClearFields();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CIndexTree::Kill(void)
 {
 	mcDataOrdererLife.Kill();
 	mcMallocLife.Kill();
 
-	mpcMalloc = NULL;
-	mpcDataOrderer = NULL;
-
-	meReverseKey = IKR_Unknown;
-	muiSizeofNode = 0;
-	muiSizeofNodePtr = 0;
-	muiSizeofDataNode = 0;
-	miMaxDataSize = 0;
-	miMaxKeySize = 0;
+	ClearFields();
 }
 
 

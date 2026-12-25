@@ -61,6 +61,8 @@ public:
 			CMallocator*			GetMalloc(void) const;
 
 protected:
+			void					ClearFields(void);
+
 			void*					Malloc(lsize uiSize);
 			void*					Realloc(void* pv, lsize uiSize);
 			void					Free(void* pv);
