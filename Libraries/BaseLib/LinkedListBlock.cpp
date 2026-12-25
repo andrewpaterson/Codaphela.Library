@@ -193,6 +193,7 @@ void CLinkedListBlock::InsertDetachedAfterTail(void* pvData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the aligned list and the list template have the same: each calls its own header and data functions.
 bool CLinkedListBlock::Write(CFileWriter* pcFileWriter)
 {
 	bool	bResult;
@@ -267,6 +268,7 @@ bool CLinkedListBlock::WriteData(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the aligned list and the list template have the same: each calls its own header and data functions.
 bool CLinkedListBlock::Read(CFileReader* pcFileReader)
 {
 	//Do not call .Init() before Read().

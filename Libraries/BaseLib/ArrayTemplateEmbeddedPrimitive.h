@@ -272,6 +272,7 @@ size CArrayTemplateEmbeddedPrimitive<M, I>::AddIfUnique(M iValue)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CArrayTemplatePrimitiveBase's, over an embedded array: the two classes share no base.
 template<class M, int8 I>
 void CArrayTemplateEmbeddedPrimitive<M, I>::Swap(size iIndex1, size iIndex2)
 {
@@ -611,6 +612,7 @@ void CArrayTemplateEmbeddedPrimitive<M, I>::RemoveRemap(size iElementPos)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CArrayTemplatePrimitiveBase's, over an embedded array: the two classes share no base.
 template<class M, int8 I>
 void CArrayTemplateEmbeddedPrimitive<M, I>::AddList(M iStop, ...)
 {
