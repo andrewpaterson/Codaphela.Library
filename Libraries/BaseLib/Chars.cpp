@@ -594,10 +594,10 @@ void CCharsBase<STRING, TEXT>::Set(const char* szString)
 {
 	Count uiLen;
 
-	if (!StrEmpty(szString))
+	uiLen = StrEmpty(szString) ? 0 : CStringLength(szString);  //A text too long has length 0 too.
+	if (uiLen != 0)
 	{
-		uiLen = (CStringLength(szString)) + 1;
-		SetNonNull(szString, uiLen);
+		SetNonNull(szString, uiLen + 1);
 	}
 	else
 	{

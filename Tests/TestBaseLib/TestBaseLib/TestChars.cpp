@@ -1463,6 +1463,46 @@ void TestCharsEmptyWithin(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many characters a CChars made from a text of uiLength holds: none if
+// they are more than a size counts.
+//
+//////////////////////////////////////////////////////////////////////////
+size CharsThatFit(lsize uiLength)
+{
+	return (uiLength < MAX_SIZE) ? (size)uiLength : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text with more characters than the string can count is taken as empty.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsSetTooLong(void)
+{
+	CChars	sz;
+	char*	szLong;
+
+	szLong = (char*)malloc32(70001);
+	memset32(szLong, 'x', 70000);
+	szLong[70000] = '\0';
+
+	sz.Init("abc");
+	sz.Set(szLong);
+	AssertSize(CharsThatFit(70000), sz.Length());
+	AssertChar(0, sz.Text()[sz.Length()]);
+	sz.Kill();
+
+	sz.Init(szLong);
+	AssertSize(CharsThatFit(70000), sz.Length());
+	AssertChar(0, sz.Text()[sz.Length()]);
+	sz.Kill();
+	free(szLong);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1510,6 +1550,7 @@ void TestChars(void)
 	TestCharsWriteBorrowed();
 	TestCharsDifference();
 	TestCharsEmptyWithin();
+	TestCharsSetTooLong();
 
 	TestStatistics();
 }
