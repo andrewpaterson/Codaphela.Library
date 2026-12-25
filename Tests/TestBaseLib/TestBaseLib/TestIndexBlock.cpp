@@ -1,4 +1,5 @@
 #include "BaseLib/IndexBlock.h"
+#include "BaseLib/IndexTemplate.h"
 #include "BaseLib/IndexMapAccess.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/StdRandom.h"
@@ -975,6 +976,28 @@ void TestIndexBlockNullConfig(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Both forms of Get find a value where it is in the index.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexBlockTemplateGet(void)
+{
+	CIndexTemplate<int32>	cIndex;
+	int32					iValue;
+	int32*					piValue;
+
+	cIndex.Init();
+	iValue = 77;
+	AssertTrue(cIndex.Put((uint8*)"Key", 3, &iValue));
+	AssertTrue(cIndex.Get((uint8*)"Key", 3, &piValue));
+	AssertInt(77, *piValue);
+	AssertPointer(cIndex.Get((uint8*)"Key", 3), piValue);
+	AssertFalse(cIndex.Get((uint8*)"Kez", 3, &piValue));
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexBlock(void)
@@ -999,6 +1022,7 @@ void TestIndexBlock(void)
 	TestIndexBlockReadWriteSizes();
 	TestIndexBlockPutRefused();
 	TestIndexBlockNullConfig();
+	TestIndexBlockTemplateGet();
 
 	DataOrderersKill();
 	MemoryKill();

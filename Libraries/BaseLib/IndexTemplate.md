@@ -16,8 +16,7 @@ value rather than the value, as [`CIndexBlock::StartIteration`] does: [`CFontDes
 ### [`CIndexTemplate::Get`]
 
 Finds the value of the key iKeySize bytes long at puiKey.  The value isn't copied: what is handed back is where it is
-in the index.  The three argument form passes ppvData, a D**, where [`CIndexBlock::Get`] takes a void**, so a call to
-it doesn't compile.
+in the index.
 
 - Returns: the two argument form, the value, or NULL if the key has none.
 
