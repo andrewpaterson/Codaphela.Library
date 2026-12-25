@@ -66,3 +66,8 @@ larger than the block, that writes past the block's end.
 
 Returns the block, so a caller can fill the drive with an image or write it out whole.  NULL if Init failed or after
 Kill.
+
+### [`CMemoryDrive::AreOnDrive`]
+
+Whether uiSector, and the uiNumSectors sectors from it on, are all below the drive's end.  With no sectors only
+uiSector is asked about.  Read and Write call it.

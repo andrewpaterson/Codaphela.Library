@@ -23,6 +23,9 @@ public:
 	bool    Erase(void);
 
 	void*	GetMemory(void) const;
+
+protected:
+	bool	AreOnDrive(uint64 uiSector, uint32 uiNumSectors) const;
 };
 
 
