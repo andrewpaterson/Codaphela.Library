@@ -10,9 +10,9 @@ The Codabase knows nothing about objects; it stores bytes.  How objects live in 
 to the root, hollows, freeing) is on [Objects](../standardlib/objects.md); this page is about how they get to the
 database and back.
 
-Only the tests use a database-backed [`CObjects`].  Every application (LogiCim, HCP65-Sculpt, the HCP65 emulator and
-tester, the IDE, WindowInputTester, CommonLibraries' tools and the HCP65's own programs) calls [`ObjectsInit(void)`]
-with no data connection and saves in formats of its own.
+Only the tests keep objects in a Codabase.  The applications call [`ObjectsInit(void)`], which gives [`CObjects`] no
+data connection, and save in formats of their own.  HCP65-Sculpt's program that evolves old files gives it one, but
+that is a file of objects and not a Codabase.
 
 ## What it is for
 
@@ -44,14 +44,14 @@ A Codabase directory holds `Primary` and `Backup`, each with `Index` (the record
 `Codabase.lock`, an empty file (Threads and processes).
 [`CCodabaseFactory::Create`] makes one with caches by access order ([`ITESST_Access`]):
 
-| Cache | Host | W65C816 | [`CCodabaseFactory::CreateSmall`] |
+| Cache | PC and 65C64 | W65C816 | [`CCodabaseFactory::CreateSmall`] |
 |---|---|---|---|
 | Data | 16 MB | 2 MB | 256 KB |
 | Index | 8 MB | 1 MB | 256 KB |
 | Names | 1 MB | 256 KB | 64 KB |
 
-The small one is for a Codabase that holds little, or one of several open at once: the 65C64's test heap didn't fit
-two full-sized ones.
+The small one is for a Codabase that holds little, or one of several open at once: two full-sized ones don't fit in the
+65C64's test heap.
 
 ### An index
 
@@ -105,14 +105,16 @@ emptied, as a removed record's is.  The next record written to that file takes t
   removed, with two slots for the next records of 24 bytes.
 - **The files of a store that is always changing level off.**  With 20,000 strings in 200 arrays, and 400 of them
   destroyed, made or given another length at each of 400 commits, the records' files went from 2.0 MB to 5.5 by about
-  the 200th commit and stayed there.  The index trees' went from 0.94 MB to 1.5, and still rose by about 1.3 KB a commit.
+  the 200th commit and stayed there.  The index trees' went from 0.94 MB to 1.5, and still rose by about 1.3 KB a
+  commit.
 - **It is safe in the same commit that emptied the slot.**  Nothing is written to the files before the commit, and a
   crash leaves one whole copy of them, before it or after it (Durability).
 - **A store from before this** opens and changes as it did.  The slots it had emptied by then stay
   unused, and may still hold the bytes of the records removed from them.
 
-**In memory** there are two caches, one of records ([`CIndexedCache`]) and one of tree nodes, and they evict on
-their own.  Each eviction keeps the other right:
+**In memory** the records have two caches, one of the records themselves ([`CIndexedCache`]) and one of their index
+tree's nodes.  (The names' tree has a third, of its own nodes.)  The two evict on their own, and each eviction keeps the
+other right:
 
 - A descriptor that leaves memory takes its record out of the cache with it, written first if it had changed, as only
   the descriptor in memory says where in the cache the record is.
@@ -157,7 +159,8 @@ An eviction strategy is one of four ([`CIndexTreeEvictionStrategyFactory::Create
   orderer, a list of the tree's data that the tree moves an entry in as it is put, read or removed
   ([`CAccessDataOrderer`], [`CModificationDataOrderer`], [`CCreationDataOrderer`]).  Asking whether a key is there,
   asking its data's size and each step of an iteration count as a read, so a walk of the store reorders the list
-  of an access orderer.  A tree on disk doesn't keep the list right when a node moves: see Not done.
+  of an access orderer.  When a node moves in memory, the tree points the list at its new place
+  ([`CIndexTreeFile::RemapNodePointers`]).
 - [`ITESST_Random`] evicts a node found by a random walk ([`CIndexTreeEvictionStrategyRandom`]), and keeps no list.
 
 The configs, strategies and orderers are handed over as lives ([`CLifeInit`]), so the layer that takes one ends it
@@ -171,9 +174,9 @@ that asked for the index: a program that makes many objects gives [`CSequenceFac
 65,536.  [`gcTransientSequence`] is a sequence with no file, counting from 1, for objects that are
 never saved: StandardLib's objects use it when they have no database.
 
-A [`CLogFile`]'s log is a list of commands, each a small struct: open, write (a position and a size, with the
-bytes after it), close, delete and truncate, whose size is in its struct ([`CLogFileCommand`] and the five classes
-under it).  Ending the bracket runs them in order against the real file, and then again against its backup.
+A [`CLogFile`]'s log is a list of commands, each a small object: open, write (a position and a size, with the
+bytes after it), close, delete, and truncate (with the file's new length).  They are [`CLogFileCommand`] and the five
+classes under it.  Ending the bracket runs them in order against the real file, and then again against its backup.
 
 ### Starting, opening and closing
 
@@ -232,46 +235,63 @@ A collection is one record, about 16 bytes for each unnamed member.  Adding or r
 record again: 1.6 MB, in both copies of the store, for an array of 100,000.  Changing a member's own fields doesn't.  A
 world that is saved often is better held in several smaller collections, one for each region of it say, than in one.
 
-The store's schema ([`CObjectSchema`]) is a record of its own, laid out as an object's, at [`SCHEMA_O_INDEX`] and
-named `@Schema`: it holds every class the store has stored, each with its number and its description.  [`CObjects`]
-reads it as it is made, before any class is registered, so a class has the store's number in memory too; a class new
-to the store joins the schema as its first object is saved, and the schema's record is put before that object's
-([`CObjects::ForceSave`]).  So the schema is written in the commit that writes the records it describes, and a crash
-leaves the two agreeing ([`TestStandardLib/TestObjectSchema.cpp`]).  A store an evolver merged objects in also holds
-the merges, a record of its own below the schema's ([`MERGES_O_INDEX`], named `@Merges`), which only the evolver of a
-layer made over it reads ([Evolver](../standardlib/evolver.md#layered-stacks)).  [`CObjects::NumDatabaseIndexes`] and
-[`CObjects::NumDatabaseNames`] count neither.
+A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is saved as NULL
+where one is allowed: in a field declared [`M_TransientPointer`], in a collection declared [`M_TransientEmbedded`] and
+in the list of holders.  In any other field it is an error, and the save fails ([`CObjectWriter::WriteDependent`]).
+Distances to the root are not saved: they describe objects in memory and are worked out there.  The holders saved are
+only those in memory when the object was written, so **a stored from list can miss holders** that were never loaded.
+
+### Schema
+
+The store's schema ([`CObjectSchema`]) holds every class the store has stored, each with its number and its
+description.  It is a record of its own, laid out as an object's, at [`SCHEMA_O_INDEX`] and named `@Schema`.
+
+[`CObjects`] reads the schema as it is made, before any class is registered, so a class has the store's number in
+memory too.  A class new to the store joins the schema as its first object is saved, and the schema's record is put
+before that object's ([`CObjects::ForceSave`]).  So the schema is written in the commit that writes the records it
+describes, and a crash leaves the two agreeing ([`TestStandardLib/TestObjectSchema.cpp`]).
+
+A store an evolver merged objects in also holds the merges.  They are a record of their own below the schema's
+([`MERGES_O_INDEX`], named `@Merges`), which only the evolver of a layer made over the store reads
+([Evolver](../standardlib/evolver.md#layered-stacks)).  [`CObjects::NumDatabaseIndexes`] and
+[`CObjects::NumDatabaseNames`] count neither the schema's record nor this one.
 
 A program names the schema its stores are of, and its classes' major and minor version, before a store is first used
-([`CObjects::SetSchemaIdentity`]).  Before the store's first read or write, [`CObjects::CheckSchema`] checks its
-schema against the program, in this order: an evolution started and not finished, the schema's name, the sizes on
-disk, the major version, then every class the store holds, described as an object of it is now.  What fails is logged
-once and the store refused from then.  A store that holds objects but no schema was written before stores held one,
-and is refused too.  A new store takes the program's name and versions, and a store written to takes its minor
-version. Object files hold a schema too, checked the same way before they're read
-([Objects](../standardlib/objects.md#files-hold-their-schema)).  The schema and the evolver were built from
-SchemaPlan.txt, finished and deleted 2026-12-22; d2aa27727 is the last commit that has it.
+([`CObjects::SetSchemaIdentity`]).  Before the store's first read or write, [`CObjects::CheckSchema`] checks the
+store's schema against the program.  These are checked in order:
+
+1. No evolution of the store was started and not finished.
+2. The schema's name is the program's.
+3. The sizes on disk are the ones every build writes.
+4. The major version is the program's.
+5. Every class the store holds is one the program has, described as an object of it is now.
+
+The first that fails is logged once, and the store is refused from then.  A store that holds objects but no schema was
+written before stores held one, and is refused too.  A new store takes the program's name and versions, and a store
+written to takes its minor version.  Object files hold a schema too, checked the same way before they're read
+([Objects](../standardlib/objects.md#files-hold-their-schema)).
+
+The schema and the evolver were built from SchemaPlan.txt, finished and deleted 2026-12-22; d2aa27727 is the last commit
+that has it.
 
 In a stack of layers ([`CLayeredConnection`]) every layer's schema record is at the same index, so the stack's schema
 is the highest layer's that holds one.  The writable layer writes its own there before its first record, so each layer
 holds the schema its records were written with, which an evolver reads them by once the layers under it are evolved
 ([Evolver](../standardlib/evolver.md#layered-stacks)).  [`CObjects::ReadSchema`] also
 reads each layer below the top on its own ([`CDataReader::GetLayer`]), and [`CObjects::CheckSchema`] checks each of
-them as it checks the store's.  A layer made apart, such as an asset store written by another process, may have
-numbered its classes otherwise: a record is read by the numbers of the layer it comes from
-([`CDataReader::LayerOf`], [`CObjects::GetSchemaOfRecord`]), and written with the stack's.  A game made over its level
-starts from the level's numbers, so their records agree.
+them as it checks the store's.
 
-A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is written as NULL:
-such an object is never saved.  Distances to the root are not saved: they describe objects in memory and are worked
-out there.  The holders saved are only those in memory when the object was written, so **a stored from list can miss
-holders** that were never loaded.
+A layer made apart, such as an asset store written by another process, may have numbered its classes otherwise.  So a
+record is read by the numbers of the layer it comes from ([`CDataReader::LayerOf`], [`CObjects::GetSchemaOfRecord`]),
+and written with the stack's.  A game made over its level starts from the level's numbers, so their records agree.
 
 ## Reading an object
 
 [`CObjects::GetPossiblyHollow(const char*)`] looks for a name in memory, then in the database, then in the external
-object sources ([`CObjects::GetFromSources`]).  An object found by [`OIndex`] (a hollow being used,
-[`CObjects::Dehollow(OIndex)`]) is looked for in memory and then in the database; sources are found by name only.
+object sources ([`CObjects::GetFromSources`]).  [`CObjects::GetPossiblyHollow(OIndex)`] looks for an [`OIndex`] in
+memory and then in the database; sources are found by name only.  A hollow being used stands for an object that isn't
+in memory, so it is read from the database at once ([`CObjects::Dehollow(OIndex)`]), or by its name from the database
+or a source ([`CObjects::Dehollow(const char*)`]).
 
 [`CInternalObjectDeserialiser`] reads the record into a [`CRecordMemory`] (most fit in 2 KB on the stack) and a
 [`CObjectReader`] makes the object.  Each pointer becomes the object in memory, or a hollow for it, loaded when it is
@@ -326,13 +346,10 @@ collected without ever reaching the database, and they are freed as before.
 | Freed ([`CObjects::RemoveBatch`]: garbage collection, Kill) | A stored one is saved first ([`CObjects::SaveStoredDirty`]), and so is one held by a record.  Any other that never reached the database is freed unsaved. |
 | Evicted ([`CBaseObject::Evict`]) | It is saved, then freed as above. |
 | [`CObjects::UnloadAll`] | Everything that needs saving is saved ([`CObjects::SaveDirtyInMemory`]), then everything is freed. |
-| [`ObjectsKill`] | Nothing is saved.  [`CObjects::ValidateNoDirty`] logs any object that still needs saving: [`ObjectsFlush`] or [`ObjectsDiscard`] (every object marked clean, changes thrown away) comes first. |
+| [`ObjectsKill`] | Nothing is saved.  [`CObjects::ValidateNoDirty`] logs the first object that still needs saving: [`ObjectsFlush`] or [`ObjectsDiscard`] (every object marked clean, changes thrown away) comes first. |
 
-A dirty object is saved before it is freed.  Freeing it with its changes lost
-would drop more than garbage: only garbage (objects nothing in the store can reach) may be dropped unsaved.
-This mattered once loaded objects stopped taking their distance to the root from the file: before, they leaked until
-Flush, which saved them.  [`CObjects::UnloadAll`] saves dirty objects that are stored or can find the root before it
-frees them.
+Only garbage, objects that nothing in the store can reach, may be dropped unsaved.  Having no path to the root in memory
+doesn't make a stored object garbage, so it is saved before it is freed.
 
 Pointer fields and collections mark their object dirty when they change ([`CCollection::MembersChanged`]).
 Unmanaged fields need [`CBaseObject::SetDirty`] by hand.
@@ -382,14 +399,14 @@ isn't due costs a read of the clock and of that total.
 - **No other thread may be part way through a change** when it is called.  The object system's lock covers one call,
   not a tick, so the caller sees to that.
 - **New objects that nothing in the world holds are left out**, and the checkpoint succeeds.
-- **A failed commit makes the next checkpoint return false**, at once and not when it would have been due, and leaves the
-  Codabase read only.  Each checkpoint after it returns false too.
+- **A failed commit makes the next checkpoint return false**, at once and not when it would have been due, and leaves
+  the Codabase read only.  Each checkpoint after it returns false too.
 - **With no changes nothing is written**: [`CWriteTransaction::StartCommit`] has nothing to hand on.
 
 [`CObjects::CommitSoFar`] doesn't return before everything is on the disk, a checkpoint still being written too.
 
-What a checkpoint of 1,000 changed objects takes, in a world of 100,000 (TestObjectsSpeed, Release x64, the least of 20,
-2026-12-24):
+What a checkpoint of 1,000 changed objects takes, in a world of 100,000 (TestObjectsSpeed, Release x64, the least of
+20):
 
 | Part | On | Time |
 |---|---|---|
@@ -400,7 +417,7 @@ What a checkpoint of 1,000 changed objects takes, in a world of 100,000 (TestObj
 - **The caller's part grows faster than the number of changes.**  With 10,000 changed it was 78 ms.
 - **There is no list of the changed objects**, which would save only the walk.
 - **A load rarely waits for a commit** (Reads while a commit is written).  The longest read of a record during a commit
-  of 200 changes among 20,000 objects was 0.3 to 1.6 ms, where it was 22 to 25 when reads waited for the files.
+  of 200 changes among 20,000 objects was 0.3 to 1.6 ms; one that waited for the files would take 22 to 25.
 
 ### Kill, Evict and Destroy
 
@@ -458,10 +475,9 @@ nothing is written to them.
 - The tombstones aren't seen through the connection: no iteration gives one, and it refuses an index below 0.
 - Names need no tombstones: a name found in a lower layer counts only if no higher layer holds (or has removed) its
   [`OIndex`].
-- The layered connection uses the writable sequence and its caller owns it, as it owns the layers.
-  [`CLayeredConnection::AddReadOnly`] moves it above each
-  read-only layer's own sequence ([`CSequence::AdvanceTo`] the layer's [`CSequence::PeekNext`]), so a new object never
-  hides one below.
+- The layered connection uses the writable layer's sequence.  Its caller owns the sequence, as it owns the layers.
+  [`CLayeredConnection::AddReadOnly`] moves the sequence above each read-only layer's own ([`CSequence::AdvanceTo`] the
+  layer's [`CSequence::PeekNext`]), so a new object never hides one below.
 - A sequence can reserve a range ([`CSequence::ReserveRange`]), written to its file if it passes what the file already
   reserves, and never handed out by GetNext; a range-limited sequence ([`CSequenceFactory::CreateRange`]) hands out
   only from one range.  The plan: a released level reserves a range for the game, and the game's sequence (virtual
@@ -471,29 +487,30 @@ nothing is written to them.
 |---|---|---|
 | Game | the world (writable, durable), level | Kept, and carried on from next time |
 | Artist editing a level | level (writable) | Kept |
-| Transaction | write set (spillable), base | Commit merges it into the base; abort drops it |
+
+A write transaction works in the same way, with its write set over the store, but it isn't a [`CLayeredConnection`]:
+Commit merges the write set into the store and Abort drops it.
 
 An [`OIndex`] stays a plain sequence counter, with no database ID: its top 8 bits would only have said where an
 object was made, and the lookup order finds it without them.
 
-The game case has three stores: the level (unchanging, read-only), the world (only the objects changed since the level
-was loaded, saved in checkpoints and kept at shutdown) and save games.  A save game is a serialisation into its
-own database of what is reachable from a list of named roots: unchanged level objects are written as references;
-changed and new ones are copied; garbage never reaches a save.  Saves depend on a level's [`OIndex`]es staying put, so
-editing a level must never renumber its objects.
+The game case is to have three stores: the level (unchanging, read-only), the world (only the objects changed since the
+level was loaded, saved in checkpoints and kept at shutdown) and save games.
+
+Save games aren't built.  One is to be a serialisation into its own database of what is reachable from a list of named
+roots: unchanged level objects are written as references, changed and new ones are copied, and garbage never reaches a
+save.  Saves will depend on a level's [`OIndex`]es staying put, so editing a level must never renumber its objects.
 
 The design and what is still open are in [`CodabaseLayers.txt`].
 
 ## Transactions
 
-The transactions are built in BaseLib (2026-10-17 to 2026-10-19).  [`CObjects`] doesn't use them: it writes through
-the direct session, which is an implicit write transaction.
+The transactions are in BaseLib.  [`CObjects`] doesn't use them: it writes through the direct session, which is an
+implicit write transaction.
 
-They are fully ACID, with one store of old versions and a private write set per transaction.  CoreLib's old
-transactions (Transaction, SubTransaction, TransactionController: a database per transaction holding copies of what
-others wrote) were removed in 2016 (commits b17537b5, fa534136): writers had to copy old values into every concurrent
-reader's database, and phantoms couldn't be prevented.  There are no nested transactions: the old SubTransaction was
-a bad idea.
+They are fully ACID.  Each write transaction has a private write set, and the Codabase keeps one set of old versions for
+all the read transactions.  A database per transaction would be worse: a writer would have to copy old values into every
+concurrent reader's, and phantoms couldn't be prevented.  There are no nested transactions.
 
 ### Guarantee
 
@@ -615,8 +632,8 @@ makes the commit above, and the session goes on with an empty one.
 - **A failed commit finishes the session**: what it wrote since was made over changes the store never got.  Its next
   call fails, and the Codabase is read only.
 
-Only the session has this.  Any other write transaction's StartCommit is CommitSoFar.  The thread is started by the first
-commit it is given, so a Codabase that isn't used in this way has none.
+Only the session has this.  Any other write transaction's StartCommit is CommitSoFar.  The thread is started by the
+first commit it is given, so a Codabase that isn't used in this way has none.
 
 ### Reads while a commit is written
 
@@ -627,14 +644,17 @@ The store mutex is held but for the writing of the files, which is where the fsy
   evicted then waits for no disk but its own read.  The caches have nothing to write, and a file reads as its log has it
   (Durability).  A record that is being committed is still locked by its transaction.
 - **Another commit waits**, and so do [`CCodabase::Flush`] and the counts.
-- **What would see the commit too soon waits**: a new read transaction, whose snapshot is the last commit on the disk, and
-  direct reads made without a session.
+- **What would see the commit too soon waits**: a new read transaction, whose snapshot is the last commit on the disk,
+  and direct reads made without a session.
 
 On the HCP65 the mutex is held throughout, as a file there can't be read through one handle while it is written through
 another.
 
-Every commit costs fsyncs; a write-ahead log could make it cheaper if needed.  If a commit fails part way (a full disk,
-a failed write) the Codabase refuses writes until it is closed and started again, and Start recovers from the marks.
+Every commit costs fsyncs; a write-ahead log could make it cheaper if needed.
+
+If a commit fails part way (a full disk, a failed write) the Codabase refuses writes from then on.  [`CCodabase::Close`]
+doesn't end that, as it only ends the session.  The Codabase must be killed ([`CCodabase::Kill`]) and made again, with
+Init and Start or by the factory, and Start recovers from the marks.
 
 ### Names
 
@@ -644,11 +664,15 @@ another transaction; it never waits, so it can't deadlock and isn't part of the 
 into the store; abort frees it.  If the first transaction then aborts, the second has failed for a name that turned
 out free; it can retry.
 
+A transaction can remove a name and add it again, for the same object or another.  Until it commits, the name is still
+in the store, so another transaction that adds it fails and can retry.
+
 ### Locks
 
 Writers lock pessimistically, per object, not by optimistic validation.  [`CLockManager`] locks by [`OIndex`] only;
-names aren't locked.  A new object needs no lock: its index comes fresh
-from the sequence and no other transaction knows it.
+names aren't locked.  Adding an object locks its index exclusively, as changing one does
+([`CWriteTransaction::Add(OIndex, const char*, void*, lsize)`]).  The caller gives the index, so the transaction can't
+know that no other uses it, and an Add can wait or die as a change can.
 
 | Requested \ Held | Shared | Update | Exclusive |
 |---|---|---|---|
@@ -710,13 +734,13 @@ in ordinary memory.  A second is refused: [`CCodabase::Start`] locks the file `C
 ([`CDiskFile::Lock`]) until [`CCodabase::Kill`], and fails with an error if something else has it, a second Codabase
 in the same process too.  A process that only wants to read is refused as well, as it couldn't see what the other
 changes.  The operating system holds the lock, so a program that crashes leaves none behind; the empty file stays,
-and means nothing by itself.  [`CNativeThread`] and [`CConditionVariable`] moved from ThreadLib into BaseLib for this.
+and means nothing by itself.
 
 Checkpoints, the commit thread and the reads beside it were built from CheckpointPlan.txt, finished and deleted
 2026-12-25.  The last commit that has it is "The store can be read while a commit's files are written".
 
-The transactions' design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it is built; it is kept because
-[`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and TestBaseLib's [`TestFileUtil.cpp`] cite it.
+The transactions' design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it is built; it is kept
+because [`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and TestBaseLib's [`TestFileUtil.cpp`] cite it.
 
 ## Tests
 
@@ -725,6 +749,7 @@ The transactions' design, step by step, is in [`CodabaseTransactions.txt`].  Eve
 | [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End, files read by one thread as another writes them |
 | [`TestIndexedFiles.cpp`] | Emptied slots used again, files deleted and replaced, a damaged list of emptied slots, a bracket that does all of it stopped at every step |
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences; records that change size over 300 commits, whose files level off; such a commit stopped at every step |
+| [`TestCodabaseFormat.cpp`] | The files' fixed format: every build writes the same bytes and reads them, and lists that make no sense are refused |
 | [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
 | [`TestSealedCommit.cpp`] | The session over a commit under way: what it reads, changes, removes, counts and iterates, its locks and names, a kill, a commit stopped at every step; reads while a commit's files are written, also of one that fails part way; changes and commits at random against a model; a bank with other threads' transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
@@ -754,7 +779,7 @@ Not built:
 - A read-only mode.  When it is built, changing a stored object fails as the object is marked dirty, which points at
   the code making the change: with layering nothing writes to a read-only layer, so a refused write is a bug.  A new
   object is allowed, and it is an error only when it would have to be written.
-- No application stores objects in a Codabase, and [`CObjects`] doesn't use transactions.
+- [`CObjects`] doesn't use transactions, and no application stores its objects in a Codabase.
 - A write set doesn't spill: a session keeps everything [`CObjects`] saves in memory until Close, so flushing before a
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no
   fsync) isn't built either.
@@ -771,7 +796,6 @@ Not built:
 - [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which
   NTFS does though it is documented only for files and volumes; a file system that won't is left to its own journal.
   A newly made directory isn't synced into its parent.
-- Name edge cases (a name removed and added again, an uncommitted remove) are ignored.
 - The database's garbage collection, as designed:
     - It runs on demand, offline, over the whole database, and in a single go: it saves no marks, so a run that is
       stopped starts again from the beginning.  Over tens of billions of objects it may take days.
