@@ -29,11 +29,12 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds *pv, moving it up past larger parents.
+// Adds *pv, moving it up past larger parents.  Returns false, and adds nothing,
+// if the array can't grow.
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void BinaryHeapPush(CArrayTemplate<M>* pacHeap, M* pv, bool (*fLess)(M*, M*))
+bool BinaryHeapPush(CArrayTemplate<M>* pacHeap, M* pv, bool (*fLess)(M*, M*))
 {
 	M		sItem;
 	size	uiChild;
@@ -42,7 +43,10 @@ void BinaryHeapPush(CArrayTemplate<M>* pacHeap, M* pv, bool (*fLess)(M*, M*))
 
 	sItem = *pv;
 	uiChild = pacHeap->NumElements();
-	pacHeap->Add();
+	if (pacHeap->Add() == NULL)
+	{
+		return false;
+	}
 	while (uiChild > 0)
 	{
 		uiParent = (uiChild - 1) / 2;
@@ -55,6 +59,7 @@ void BinaryHeapPush(CArrayTemplate<M>* pacHeap, M* pv, bool (*fLess)(M*, M*))
 		uiChild = uiParent;
 	}
 	*pacHeap->Get(uiChild) = sItem;
+	return true;
 }
 
 

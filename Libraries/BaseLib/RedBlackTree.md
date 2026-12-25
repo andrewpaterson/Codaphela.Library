@@ -132,13 +132,14 @@ Copies pvElement into a new node, puts the node in order by the key inside it, a
 (FixAfterAdd).
 
 - `pvElement`: the element to copy; its key is at the tree's key offset.
-- Returns: the copy in the tree, or NULL if an element with that key is already there (nothing is copied then).
+- Returns: the copy in the tree; NULL, and nothing copied, if an element with that key is already there or there is no
+  memory for the node.
 
 ### [`CRedBlackTree::Put`]
 
 Copies pvElement over the element with the same key if there is one, else adds it as Add does.
 
-- Returns: the copy in the tree.
+- Returns: the copy in the tree, or NULL if there is no memory for a new one.
 
 ### [`CRedBlackTree::Get`]
 
@@ -344,13 +345,13 @@ Initialises the tree empty, for elements of type M whose keys are at iKeyOffset 
 
 Copies pvElement into the tree as [`CRedBlackTree::Add`] does.
 
-- Returns: the copy, or NULL if its key is already there.
+- Returns: the copy, or NULL if its key is already there or there is no memory.
 
 ### [`CRedBlackTreeTemplate::Put`]
 
 Copies pvElement over the element with its key, or adds it, as [`CRedBlackTree::Put`] does.
 
-- Returns: the copy in the tree.
+- Returns: the copy in the tree, or NULL if there is no memory for a new one.
 
 ### [`CRedBlackTreeTemplate::Get`]
 

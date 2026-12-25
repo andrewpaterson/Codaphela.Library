@@ -185,6 +185,10 @@ void* CRedBlackTree::Add(void* pvElement)
 	}
 
 	psNode = (SRedBlackNode*)mcNodes.Add();
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	psNode->psParent = psParent;
 	psNode->psLeft = NULL;
 	psNode->psRight = NULL;

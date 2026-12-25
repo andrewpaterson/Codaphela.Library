@@ -309,10 +309,9 @@ couldn't grow.
 
 ### [`CArrayBlockBase::AddExistingGetIndex`]
 
-Adds an element at the end and copies its bytes in from pvData.  It doesn't check that the array grew: if it
-couldn't, it copies into NULL.  [`CSafeArrayBlock::AddGetIndex`] is its only caller.
+Adds an element at the end and copies its bytes in from pvData.  [`CSafeArrayBlock::AddGetIndex`] is its only caller.
 
-- Returns: the new element's index.
+- Returns: the new element's index; the size policy's `NotFound`, and nothing added, if the array couldn't grow.
 
 ### [`CArrayBlockBase::AddIfUnique`]
 
