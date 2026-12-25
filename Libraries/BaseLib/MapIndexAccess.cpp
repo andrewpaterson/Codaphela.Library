@@ -90,7 +90,10 @@ bool CMapIndexAccess::Get(uint8* puiKey, size iKeySize, void* pvDestData, size* 
 	if (bResult)
 	{
 		SafeAssign(piDataSize, uiDataSize);
-		memcpy(pvDestData, pvData, MinDataSize(uiDataSize, uiMaxDataSize));
+		if (pvDestData)
+		{
+			memcpy(pvDestData, pvData, MinDataSize(uiDataSize, uiMaxDataSize));
+		}
 	}
 	return bResult;
 }

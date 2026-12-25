@@ -71,10 +71,9 @@ one that doesn't logs an error and keeps the old data.
 ### [`CMapIndexAccess::Get`]
 
 Copies the key's data into pvData, cut to uiMaxDataSize bytes unless that is 0.  Text cut short isn't given a
-terminator.  pvData must not be NULL when the key is there: the copy into it isn't checked, where the index trees'
-accesses take NULL to copy nothing.
+terminator.
 
-- `pvData`: gets the data.
+- `pvData`: gets the data; NULL to copy nothing, as the index trees' accesses take it.
 - `piDataSize`: gets the data's whole size, or NULL; left as it was if the key isn't there.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 - Returns: whether the map has the key.
