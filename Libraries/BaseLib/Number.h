@@ -223,6 +223,7 @@ public:
 	CNumber*	PrivateCosine(void);
 	void		PrivateTrigonometricSeries(bool bCosine);
 	void		PrivateArcTangent(void);
+	CNumber*	PrivateHyperbolic(bool bCosine);
 	int16		PrivateCompareToOne(void);
 	void		PrivateInit(void);
 	void		PrivateInit(size uiWholeNumbers, size uiMaxDecimals);

@@ -4151,11 +4151,11 @@ int16 CNumber::PrivateCompareToOne(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// sinh(this): (e^this - e^-this) / 2.
+// cosh(this), or sinh(this): (e^this + e^-this) / 2, or the difference's half.
 // It works to one whole number more, as e^this can be twice the answer.
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::HyperbolicSine(void)
+CNumber* CNumber::PrivateHyperbolic(bool bCosine)
 {
 	CNumber*	pcExp;
 	CNumber*	pcInverse;
@@ -4175,7 +4175,15 @@ CNumber* CNumber::HyperbolicSine(void)
 	pcExp->Init(this, iWholeNumbers, iDecimals)->Exponential();
 	pcInverse->Init(this, iWholeNumbers, iDecimals)->Negate()->Exponential();
 	pcTwo->Two(iWholeNumbers, iDecimals);
-	pcExp->Subtract(pcInverse)->Divide(pcTwo);
+	if (bCosine)
+	{
+		pcExp->Add(pcInverse);
+	}
+	else
+	{
+		pcExp->Subtract(pcInverse);
+	}
+	pcExp->Divide(pcTwo);
 	Init(pcExp, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
 	return this;
@@ -4184,34 +4192,23 @@ CNumber* CNumber::HyperbolicSine(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// sinh(this): (e^this - e^-this) / 2.
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::HyperbolicSine(void)
+{
+	return PrivateHyperbolic(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // cosh(this): (e^this + e^-this) / 2.
-// It works to one whole number more, as e^this can be twice the answer.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::HyperbolicCosine(void)
 {
-	CNumber*	pcExp;
-	CNumber*	pcInverse;
-	CNumber*	pcTwo;
-	int16		iDecimals;
-	int16		iWholeNumbers;
-
-	if (IsError())
-	{
-		return this;
-	}
-	iDecimals = miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	iWholeNumbers = miMaxWholeNumbers + 1;
-	pcExp = gcNumberControl.Add(iWholeNumbers, iDecimals);
-	pcInverse = gcNumberControl.Add(iWholeNumbers, iDecimals);
-	pcTwo = gcNumberControl.Add(iWholeNumbers, iDecimals);
-	pcExp->Init(this, iWholeNumbers, iDecimals)->Exponential();
-	pcInverse->Init(this, iWholeNumbers, iDecimals)->Negate()->Exponential();
-	pcTwo->Two(iWholeNumbers, iDecimals);
-	pcExp->Add(pcInverse)->Divide(pcTwo);
-	Init(pcExp, miMaxWholeNumbers, miMaxDecimals);
-	gcNumberControl.Remove(3);
-	return this;
+	return PrivateHyperbolic(true);
 }
 
 
