@@ -1638,251 +1638,87 @@ uint64 CBC7Encoder::CompressCell(uint32 uiMode, SBC7CellParams* psParams, SBC7Ce
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An estimate of a subset's error in mode 1: endpoints at the corners of
-// its bounding box, each texel's selector by its projection.  It stops
-// once past uiBestErrorSoFar.
+// An estimate of a subset's error in mode 1 or, with bAlpha, mode 7: its
+// endpoints at the corners of its bounding box, each texel's selector by its
+// projection, one of uiLevels.  It stops once past uiBestErrorSoFar.
 //
 //////////////////////////////////////////////////////////////////////////
-static uint64 BC7EstimateMode1(uint32 uiTexels, SBC7Colour* psTexels, bool bPerceptual, uint32* puiWeights, uint64 uiBestErrorSoFar)
+static inline uint64 BC7EstimateError(uint32 uiTexels, SBC7Colour* psTexels, bool bPerceptual, uint32* puiWeights, uint64 uiBestErrorSoFar, uint32 uiLevels, const uint32* puiLevelWeights, bool bAlpha)
 {
-	uint32		lr, lg, lb;
-	uint32		hr, hg, hb;
+	uint32		uiChannels;
 	uint32		i;
+	uint32		c;
 	SBC7Colour*	psTexel;
 	SBC7Colour	sLow;
 	SBC7Colour	sHigh;
-	uint32		N;
-	SBC7Colour	asWeighted[8];
-	int32		ar, ag, ab;
+	SBC7Colour	asLevels[8];
+	int32		aiAxis[4];
 	int32		aiDots[8];
 	int32		aiThresholds[8 - 1];
 	uint64		uiTotalError;
 	int32		al1[8], acr1[8], acb1[8];
-	int32		j;
-	SBC7Colour*	psE1;
-	int32		d;
-	uint32		s;
-	int32		l2, cr2, cb2;
-	int32		dl, dcr, dcb;
-	int32		ie;
-	int32		dr, dg, db;
-
-	lr = 255; lg = 255; lb = 255;
-	hr = 0; hg = 0; hb = 0;
-	for (i = 0; i < uiTexels; i++)
-	{
-		psTexel = &psTexels[i];
-		if (psTexel->aui[0] < lr) lr = psTexel->aui[0];
-		if (psTexel->aui[1] < lg) lg = psTexel->aui[1];
-		if (psTexel->aui[2] < lb) lb = psTexel->aui[2];
-		if (psTexel->aui[0] > hr) hr = psTexel->aui[0];
-		if (psTexel->aui[1] > hg) hg = psTexel->aui[1];
-		if (psTexel->aui[2] > hb) hb = psTexel->aui[2];
-	}
-
-	BC7SetColour(&sLow, lr, lg, lb, 0);
-	BC7SetColour(&sHigh, hr, hg, hb, 0);
-
-	N = 8;
-
-	asWeighted[0] = sLow;
-	asWeighted[N - 1] = sHigh;
-	for (i = 1; i < (N - 1); i++)
-	{
-		asWeighted[i].aui[0] = (uint8)((sLow.aui[0] * (64 - gauiBC7Weights3[i]) + sHigh.aui[0] * gauiBC7Weights3[i] + 32) >> 6);
-		asWeighted[i].aui[1] = (uint8)((sLow.aui[1] * (64 - gauiBC7Weights3[i]) + sHigh.aui[1] * gauiBC7Weights3[i] + 32) >> 6);
-		asWeighted[i].aui[2] = (uint8)((sLow.aui[2] * (64 - gauiBC7Weights3[i]) + sHigh.aui[2] * gauiBC7Weights3[i] + 32) >> 6);
-	}
-
-	ar = sHigh.aui[0] - sLow.aui[0];
-	ag = sHigh.aui[1] - sLow.aui[1];
-	ab = sHigh.aui[2] - sLow.aui[2];
-
-	for (i = 0; i < N; i++)
-	{
-		aiDots[i] = asWeighted[i].aui[0] * ar + asWeighted[i].aui[1] * ag + asWeighted[i].aui[2] * ab;
-	}
-
-	for (i = 0; i < (N - 1); i++)
-	{
-		aiThresholds[i] = (aiDots[i] + aiDots[i + 1] + 1) >> 1;
-	}
-
-	uiTotalError = 0;
-	if (bPerceptual)
-	{
-		for (j = 0; j < 8; j++)
-		{
-			psE1 = &asWeighted[j];
-			al1[j] = (int32)psE1->aui[0] * 109 + (int32)psE1->aui[1] * 366 + (int32)psE1->aui[2] * 37;
-			acr1[j] = ((int32)psE1->aui[0] << 9) - al1[j];
-			acb1[j] = ((int32)psE1->aui[2] << 9) - al1[j];
-		}
-
-		for (i = 0; i < uiTexels; i++)
-		{
-			psTexel = &psTexels[i];
-
-			d = ar * psTexel->aui[0] + ag * psTexel->aui[1] + ab * psTexel->aui[2];
-
-			s = 0;
-			if (d >= aiThresholds[6]) s = 7;
-			else if (d >= aiThresholds[5]) s = 6;
-			else if (d >= aiThresholds[4]) s = 5;
-			else if (d >= aiThresholds[3]) s = 4;
-			else if (d >= aiThresholds[2]) s = 3;
-			else if (d >= aiThresholds[1]) s = 2;
-			else if (d >= aiThresholds[0]) s = 1;
-
-			l2 = (int32)psTexel->aui[0] * 109 + (int32)psTexel->aui[1] * 366 + (int32)psTexel->aui[2] * 37;
-			cr2 = ((int32)psTexel->aui[0] << 9) - l2;
-			cb2 = ((int32)psTexel->aui[2] << 9) - l2;
-
-			dl = (al1[s] - l2) >> 8;
-			dcr = (acr1[s] - cr2) >> 8;
-			dcb = (acb1[s] - cb2) >> 8;
-
-			ie = (puiWeights[0] * dl * dl) + (puiWeights[1] * dcr * dcr) + (puiWeights[2] * dcb * dcb);
-
-			uiTotalError += ie;
-			if (uiTotalError > uiBestErrorSoFar)
-			{
-				break;
-			}
-		}
-	}
-	else
-	{
-		for (i = 0; i < uiTexels; i++)
-		{
-			psTexel = &psTexels[i];
-
-			d = ar * psTexel->aui[0] + ag * psTexel->aui[1] + ab * psTexel->aui[2];
-
-			s = 0;
-			if (d >= aiThresholds[6]) s = 7;
-			else if (d >= aiThresholds[5]) s = 6;
-			else if (d >= aiThresholds[4]) s = 5;
-			else if (d >= aiThresholds[3]) s = 4;
-			else if (d >= aiThresholds[2]) s = 3;
-			else if (d >= aiThresholds[1]) s = 2;
-			else if (d >= aiThresholds[0]) s = 1;
-
-			psE1 = &asWeighted[s];
-
-			dr = (int32)psE1->aui[0] - (int32)psTexel->aui[0];
-			dg = (int32)psE1->aui[1] - (int32)psTexel->aui[1];
-			db = (int32)psE1->aui[2] - (int32)psTexel->aui[2];
-
-			uiTotalError += puiWeights[0] * (dr * dr) + puiWeights[1] * (dg * dg) + puiWeights[2] * (db * db);
-			if (uiTotalError > uiBestErrorSoFar)
-			{
-				break;
-			}
-		}
-	}
-
-	return uiTotalError;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// As BC7EstimateMode1, in mode 7 with alpha.
-//
-//////////////////////////////////////////////////////////////////////////
-static uint64 BC7EstimateMode7(uint32 uiTexels, SBC7Colour* psTexels, bool bPerceptual, uint32* puiWeights, uint64 uiBestErrorSoFar)
-{
-	uint32		lr, lg, lb, la;
-	uint32		hr, hg, hb, ha;
-	uint32		i;
-	SBC7Colour*	psTexel;
-	SBC7Colour	sLow;
-	SBC7Colour	sHigh;
-	uint32		N;
-	SBC7Colour	asWeighted[4];
-	int32		ar, ag, ab, aa;
-	int32		aiDots[4];
-	int32		aiThresholds[4 - 1];
-	uint64		uiTotalError;
-	int32		al1[4], acr1[4], acb1[4];
-	int32		j;
-	SBC7Colour*	psE1;
+	SBC7Colour*	psLevel;
 	int32		d;
 	uint32		s;
 	int32		l2, cr2, cb2;
 	int32		dl, dcr, dcb, dca;
-	int32		ie;
-	int32		dr, dg, db, da;
+	int32		dr, dg, db;
+	uint32		uiError;
 
-	lr = 255; lg = 255; lb = 255; la = 255;
-	hr = 0; hg = 0; hb = 0; ha = 0;
+	uiChannels = bAlpha ? 4 : 3;
+	BC7SetColour(&sLow, 255, 255, 255, bAlpha ? 255 : 0);
+	BC7SetColour(&sHigh, 0, 0, 0, 0);
 	for (i = 0; i < uiTexels; i++)
 	{
-		psTexel = &psTexels[i];
-		if (psTexel->aui[0] < lr) lr = psTexel->aui[0];
-		if (psTexel->aui[1] < lg) lg = psTexel->aui[1];
-		if (psTexel->aui[2] < lb) lb = psTexel->aui[2];
-		if (psTexel->aui[3] < la) la = psTexel->aui[3];
-
-		if (psTexel->aui[0] > hr) hr = psTexel->aui[0];
-		if (psTexel->aui[1] > hg) hg = psTexel->aui[1];
-		if (psTexel->aui[2] > hb) hb = psTexel->aui[2];
-		if (psTexel->aui[3] > ha) ha = psTexel->aui[3];
+		for (c = 0; c < uiChannels; c++)
+		{
+			sLow.aui[c] = (uint8)BC7MinUint(sLow.aui[c], psTexels[i].aui[c]);
+			sHigh.aui[c] = (uint8)BC7MaxUint(sHigh.aui[c], psTexels[i].aui[c]);
+		}
 	}
 
-	BC7SetColour(&sLow, lr, lg, lb, la);
-	BC7SetColour(&sHigh, hr, hg, hb, ha);
-
-	N = 4;
-
-	asWeighted[0] = sLow;
-	asWeighted[N - 1] = sHigh;
-	for (i = 1; i < (N - 1); i++)
+	for (c = 0; c < 4; c++)
 	{
-		asWeighted[i].aui[0] = (uint8)((sLow.aui[0] * (64 - gauiBC7Weights2[i]) + sHigh.aui[0] * gauiBC7Weights2[i] + 32) >> 6);
-		asWeighted[i].aui[1] = (uint8)((sLow.aui[1] * (64 - gauiBC7Weights2[i]) + sHigh.aui[1] * gauiBC7Weights2[i] + 32) >> 6);
-		asWeighted[i].aui[2] = (uint8)((sLow.aui[2] * (64 - gauiBC7Weights2[i]) + sHigh.aui[2] * gauiBC7Weights2[i] + 32) >> 6);
-		asWeighted[i].aui[3] = (uint8)((sLow.aui[3] * (64 - gauiBC7Weights2[i]) + sHigh.aui[3] * gauiBC7Weights2[i] + 32) >> 6);
+		aiAxis[c] = sHigh.aui[c] - sLow.aui[c];
 	}
-
-	ar = sHigh.aui[0] - sLow.aui[0];
-	ag = sHigh.aui[1] - sLow.aui[1];
-	ab = sHigh.aui[2] - sLow.aui[2];
-	aa = sHigh.aui[3] - sLow.aui[3];
-
-	for (i = 0; i < N; i++)
+	for (i = 0; i < uiLevels; i++)
 	{
-		aiDots[i] = asWeighted[i].aui[0] * ar + asWeighted[i].aui[1] * ag + asWeighted[i].aui[2] * ab + asWeighted[i].aui[3] * aa;
+		aiDots[i] = 0;
+		for (c = 0; c < 4; c++)
+		{
+			asLevels[i].aui[c] = (uint8)((sLow.aui[c] * (64 - puiLevelWeights[i]) + sHigh.aui[c] * puiLevelWeights[i] + 32) >> 6);
+			aiDots[i] += asLevels[i].aui[c] * aiAxis[c];
+		}
 	}
-
-	for (i = 0; i < (N - 1); i++)
+	for (i = 0; i < (uiLevels - 1); i++)
 	{
 		aiThresholds[i] = (aiDots[i] + aiDots[i + 1] + 1) >> 1;
 	}
 
-	uiTotalError = 0;
 	if (bPerceptual)
 	{
-		for (j = 0; j < 4; j++)
+		for (i = 0; i < uiLevels; i++)
 		{
-			psE1 = &asWeighted[j];
-			al1[j] = (int32)psE1->aui[0] * 109 + (int32)psE1->aui[1] * 366 + (int32)psE1->aui[2] * 37;
-			acr1[j] = ((int32)psE1->aui[0] << 9) - al1[j];
-			acb1[j] = ((int32)psE1->aui[2] << 9) - al1[j];
+			psLevel = &asLevels[i];
+			al1[i] = (int32)psLevel->aui[0] * 109 + (int32)psLevel->aui[1] * 366 + (int32)psLevel->aui[2] * 37;
+			acr1[i] = ((int32)psLevel->aui[0] << 9) - al1[i];
+			acb1[i] = ((int32)psLevel->aui[2] << 9) - al1[i];
+		}
+	}
+
+	uiTotalError = 0;
+	for (i = 0; i < uiTexels; i++)
+	{
+		psTexel = &psTexels[i];
+		d = aiAxis[0] * psTexel->aui[0] + aiAxis[1] * psTexel->aui[1] + aiAxis[2] * psTexel->aui[2] + aiAxis[3] * psTexel->aui[3];
+		s = uiLevels - 1;
+		while ((s > 0) && (d < aiThresholds[s - 1]))
+		{
+			s--;
 		}
 
-		for (i = 0; i < uiTexels; i++)
+		if (bPerceptual)
 		{
-			psTexel = &psTexels[i];
-
-			d = ar * psTexel->aui[0] + ag * psTexel->aui[1] + ab * psTexel->aui[2] + aa * psTexel->aui[3];
-
-			s = 0;
-			if (d >= aiThresholds[2]) s = 3;
-			else if (d >= aiThresholds[1]) s = 2;
-			else if (d >= aiThresholds[0]) s = 1;
-
 			l2 = (int32)psTexel->aui[0] * 109 + (int32)psTexel->aui[1] * 366 + (int32)psTexel->aui[2] * 37;
 			cr2 = ((int32)psTexel->aui[0] << 9) - l2;
 			cb2 = ((int32)psTexel->aui[2] << 9) - l2;
@@ -1890,46 +1726,28 @@ static uint64 BC7EstimateMode7(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 			dl = (al1[s] - l2) >> 8;
 			dcr = (acr1[s] - cr2) >> 8;
 			dcb = (acb1[s] - cb2) >> 8;
-
-			dca = (int32)psTexel->aui[3] - (int32)asWeighted[s].aui[3];
-
-			ie = (puiWeights[0] * dl * dl) + (puiWeights[1] * dcr * dcr) + (puiWeights[2] * dcb * dcb) + (puiWeights[3] * dca * dca);
-
-			uiTotalError += ie;
-			if (uiTotalError > uiBestErrorSoFar)
-			{
-				break;
-			}
+			uiError = (puiWeights[0] * dl * dl) + (puiWeights[1] * dcr * dcr) + (puiWeights[2] * dcb * dcb);
 		}
-	}
-	else
-	{
-		for (i = 0; i < uiTexels; i++)
+		else
 		{
-			psTexel = &psTexels[i];
+			psLevel = &asLevels[s];
+			dr = (int32)psLevel->aui[0] - (int32)psTexel->aui[0];
+			dg = (int32)psLevel->aui[1] - (int32)psTexel->aui[1];
+			db = (int32)psLevel->aui[2] - (int32)psTexel->aui[2];
+			uiError = puiWeights[0] * (dr * dr) + puiWeights[1] * (dg * dg) + puiWeights[2] * (db * db);
+		}
+		if (bAlpha)
+		{
+			dca = (int32)psTexel->aui[3] - (int32)asLevels[s].aui[3];
+			uiError += puiWeights[3] * (dca * dca);
+		}
 
-			d = ar * psTexel->aui[0] + ag * psTexel->aui[1] + ab * psTexel->aui[2] + aa * psTexel->aui[3];
-
-			s = 0;
-			if (d >= aiThresholds[2]) s = 3;
-			else if (d >= aiThresholds[1]) s = 2;
-			else if (d >= aiThresholds[0]) s = 1;
-
-			psE1 = &asWeighted[s];
-
-			dr = (int32)psE1->aui[0] - (int32)psTexel->aui[0];
-			dg = (int32)psE1->aui[1] - (int32)psTexel->aui[1];
-			db = (int32)psE1->aui[2] - (int32)psTexel->aui[2];
-			da = (int32)psE1->aui[3] - (int32)psTexel->aui[3];
-
-			uiTotalError += puiWeights[0] * (dr * dr) + puiWeights[1] * (dg * dg) + puiWeights[2] * (db * db) + puiWeights[3] * (da * da);
-			if (uiTotalError > uiBestErrorSoFar)
-			{
-				break;
-			}
+		uiTotalError += uiError;
+		if (uiTotalError > uiBestErrorSoFar)
+		{
+			break;
 		}
 	}
-
 	return uiTotalError;
 }
 
@@ -2002,11 +1820,11 @@ static uint32 BC7EstimatePartition(SBC7Colour* psTexels, SBC7Settings* psSetting
 		{
 			if (uiMode == 7)
 			{
-				uiTotalSubsetError += BC7EstimateMode7(auiSubsetTexels[uiSubset], &aasSubsetColours[uiSubset][0], psSettings->bPerceptual, puiWeights, uiBestError);
+				uiTotalSubsetError += BC7EstimateError(auiSubsetTexels[uiSubset], &aasSubsetColours[uiSubset][0], psSettings->bPerceptual, puiWeights, uiBestError, 4, gauiBC7Weights2, true);
 			}
 			else
 			{
-				uiTotalSubsetError += BC7EstimateMode1(auiSubsetTexels[uiSubset], &aasSubsetColours[uiSubset][0], psSettings->bPerceptual, puiWeights, uiBestError);
+				uiTotalSubsetError += BC7EstimateError(auiSubsetTexels[uiSubset], &aasSubsetColours[uiSubset][0], psSettings->bPerceptual, puiWeights, uiBestError, 8, gauiBC7Weights3, false);
 			}
 		}
 
