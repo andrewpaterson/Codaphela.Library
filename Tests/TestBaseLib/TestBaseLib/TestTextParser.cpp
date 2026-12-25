@@ -1212,6 +1212,29 @@ void TestTextParserNumberComment(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An identifier is found whole, not at the end of a longer one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserFindWholeIdentifier(void)
+{
+	CTextParser		cTextParser;
+
+	cTextParser.Init("mywid + 3wid - wid");
+	AssertTritrue(cTextParser.FindExactIdentifier("wid"));
+	AssertLSize(9, cTextParser.Column());
+	cTextParser.StepRight();
+	AssertTritrue(cTextParser.FindExactIdentifier("wid"));
+	AssertLSize(15, cTextParser.Column());
+	cTextParser.Kill();
+	cTextParser.Init("mywid");
+	AssertTrifalse(cTextParser.FindExactIdentifier("wid"));
+	AssertLSize(0, cTextParser.Column());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1243,6 +1266,7 @@ void TestTextParser(void)
 	TestTextParserOctalSeparator();
 	TestTextParserTextEnd();
 	TestTextParserNumberComment();
+	TestTextParserFindWholeIdentifier();
 
 	TestStatistics();
 }

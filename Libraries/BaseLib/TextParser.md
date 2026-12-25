@@ -548,8 +548,8 @@ What it does and doesn't take, tested:
 
 ### [`CTextParser::FindExactIdentifier`]
 
-Searches forward from the position for szIdentifier as a whole identifier and stops at its first character.  Only its
-test calls it.
+Searches forward from the position for szIdentifier as a whole identifier and stops at its first character: `wid` isn't
+found in `mywid`.  Only its test calls it.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if it isn't found, with the position put back.
 

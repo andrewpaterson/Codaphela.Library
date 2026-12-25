@@ -2078,8 +2078,11 @@ ETristate CTextParser::FindExactIdentifier(char* szIdentifier)
 		}
 		else if (result == TRIFALSE)
 		{
-			//Try the next actual character along.
-			StepRight();
+			//Try after the whole of an identifier: its tail isn't one.
+			if (GetIdentifier(NULL, 0, NULL, false) != TRITRUE)
+			{
+				StepRight();
+			}
 			SkipWhitespace();
 		}
 		else if (result == TRITRUE)
