@@ -58,7 +58,7 @@ public:
 	void	Init(void);
 	void	Init(CMallocator* pcMalloc);
 	void	Kill(void);
-	void	Copy(CTreeTemplate* pcTreeSrc);
+	bool	Copy(CTreeTemplate* pcTreeSrc);
 	size	NumElements(void) const;
 	lsize	ByteSize(void);
 
@@ -106,7 +106,7 @@ public:
 	size	GetNodeDepth(M* psNode);
 
 	//Tree insertion functions.
-	void	InitTreeFromNode(CTreeTemplate<M>* pcTreeSource, M* psNodeSource);
+	bool	InitTreeFromNode(CTreeTemplate<M>* pcTreeSource, M* psNodeSource);
 
 	//Comparison functions.
 	bool	Equals(CTreeTemplate<M>* pcTree);
@@ -138,7 +138,7 @@ public:
 
 protected:
 	void	RecursiveFreeNodes(STNode* psNode);
-	void	RecursiveAddNodeForCreate(CTreeTemplate<M>* pcTreeSource, M* pvData1Source, M* pvData2Dest);
+	bool	RecursiveAddNodeForCreate(CTreeTemplate<M>* pcTreeSource, M* pvData1Source, M* pvData2Dest);
 	STNode*	PrivateFindLeftChild(STNode* psNodeHeader);
 	bool	PrivateRemove(STNode* psNodeHeader);
 	bool	CanInsertOnPath(size* auiPos, size uiLevel);
@@ -178,9 +178,9 @@ void CTreeTemplate<M>::Init(CMallocator* pcMalloc)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void CTreeTemplate<M>::Copy(CTreeTemplate<M>* pcTreeSrc)
+bool CTreeTemplate<M>::Copy(CTreeTemplate<M>* pcTreeSrc)
 {
-	InitTreeFromNode(pcTreeSrc, HeaderGetData<STNode, M>(pcTreeSrc->mpsRoot));
+	return InitTreeFromNode(pcTreeSrc, pcTreeSrc->GetRoot());
 }
 
 
@@ -230,7 +230,10 @@ void CTreeTemplate<M>::InsertRoot(M* psData)
 	M*	psNode;
 
 	psNode = InsertRoot();
-	memcpy(psNode, psData, sizeof(M));
+	if (psNode)
+	{
+		memcpy(psNode, psData, sizeof(M));
+	}
 }
 
 
@@ -278,7 +281,10 @@ M* CTreeTemplate<M>::InsertOnRightOfChildren(M* psParent)
 	M*	psNode;
 
 	psNode = AllocateDetached();
-	InsertDetachedOnRightOfChildren(psParent, psNode);
+	if (psNode)
+	{
+		InsertDetachedOnRightOfChildren(psParent, psNode);
+	}
 	return psNode;
 }
 
@@ -293,7 +299,10 @@ M* CTreeTemplate<M>::InsertOnRightOfChildren(M* psParent, M* psData)
 	M*	psNode;
 
 	psNode = InsertOnRightOfChildren(psParent);
-	memcpy(psNode, psData, sizeof(M));
+	if (psNode)
+	{
+		memcpy(psNode, psData, sizeof(M));
+	}
 	return psNode;
 }
 
@@ -341,7 +350,10 @@ M* CTreeTemplate<M>::InsertOnLeftOfChildren(M* psParent)
 	M* psNode;
 
 	psNode = AllocateDetached();
-	InsertDetachedOnLeftOfChildren(psParent, psNode);
+	if (psNode)
+	{
+		InsertDetachedOnLeftOfChildren(psParent, psNode);
+	}
 	return psNode;
 }
 
@@ -356,7 +368,10 @@ M* CTreeTemplate<M>::InsertOnLeftOfChildren(M* psParent, M* psData)
 	M*		psNode;
 
 	psNode = InsertOnLeftOfChildren(psParent);
-	memcpy(psNode, psData, sizeof(M));
+	if (psNode)
+	{
+		memcpy(psNode, psData, sizeof(M));
+	}
 	return psNode;
 }
 
@@ -421,7 +436,10 @@ M* CTreeTemplate<M>::InsertAtChildNum(M* psParent, size iChildNum)
 	M*	psNode;
 
 	psNode = AllocateDetached();
-	InsertDetachedAtChildNum(psParent, iChildNum, psNode);
+	if (psNode)
+	{
+		InsertDetachedAtChildNum(psParent, iChildNum, psNode);
+	}
 	return psNode;
 }
 
@@ -436,7 +454,10 @@ M* CTreeTemplate<M>::InsertAtChildNum(M* psParent, size iChildNum, M* psData)
 	M*	psNode;
 
 	psNode = InsertAtChildNum(psParent, iChildNum);
-	memcpy(psNode, psData, sizeof(M));
+	if (psNode)
+	{
+		memcpy(psNode, psData, sizeof(M));
+	}
 	return psNode;
 }
 
@@ -490,7 +511,10 @@ M* CTreeTemplate<M>::InsertOnPath(size* auiPos, size uiLevel, size* aiOldPos, si
 	M*	psNode;
 
 	psNode = AllocateDetached();
-	InsertDetachedOnPath(auiPos, uiLevel, psNode, aiOldPos, uiOldLevel, psOldData);
+	if (psNode)
+	{
+		InsertDetachedOnPath(auiPos, uiLevel, psNode, aiOldPos, uiOldLevel, psOldData);
+	}
 	return psNode;
 }
 
@@ -536,7 +560,10 @@ M* CTreeTemplate<M>::InsertOnPath(size* auiPos, size uiLevel)
 	M*	psNode;
 
 	psNode = AllocateDetached();
-	InsertDetachedOnPath(auiPos, uiLevel, psNode);
+	if (psNode)
+	{
+		InsertDetachedOnPath(auiPos, uiLevel, psNode);
+	}
 	return psNode;
 }
 
@@ -547,7 +574,10 @@ M* CTreeTemplate<M>::InsertOnPath(size* puiPos, size uiLevel, M* psData)
 	M*	psNode;
 
 	psNode = InsertOnPath(puiPos, uiLevel);
-	memcpy(psNode, psData, sizeof(M));
+	if (psNode)
+	{
+		memcpy(psNode, psData, sizeof(M));
+	}
 	return psNode;
 }
 
@@ -942,26 +972,25 @@ bool CTreeTemplate<M>::Equals(CTreeTemplate<M>* pcTree, size iKeyOffset, size iK
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void CTreeTemplate<M>::InitTreeFromNode(CTreeTemplate<M>* pcTreeSource, M* psNodeSource)
+bool CTreeTemplate<M>::InitTreeFromNode(CTreeTemplate<M>* pcTreeSource, M* psNodeSource)
 {
 	M*			pvData1;
 	M*			pvData2;
 	STNode*		pNode;
 
+	Init();
 	pNode = DataGetHeader<STNode, M>(psNodeSource);
 	if (pNode != NULL)
 	{
-		Init();
-
 		pvData1 = psNodeSource;
 		pvData2 = InsertOnPath(NULL, 0);
-
-		RecursiveAddNodeForCreate(pcTreeSource, pvData1, pvData2);
+		if ((pvData2 == NULL) || !RecursiveAddNodeForCreate(pcTreeSource, pvData1, pvData2))
+		{
+			Kill();
+			return false;
+		}
 	}
-	else
-	{
-		Init();
-	}
+	return true;
 }
 
 
@@ -970,7 +999,7 @@ void CTreeTemplate<M>::InitTreeFromNode(CTreeTemplate<M>* pcTreeSource, M* psNod
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void CTreeTemplate<M>::RecursiveAddNodeForCreate(CTreeTemplate* pcTreeSource, M* pvData1Source, M* pvData2Dest)
+bool CTreeTemplate<M>::RecursiveAddNodeForCreate(CTreeTemplate* pcTreeSource, M* pvData1Source, M* pvData2Dest)
 {
 	size	iNumNodes;
 	size	i;
@@ -985,8 +1014,12 @@ void CTreeTemplate<M>::RecursiveAddNodeForCreate(CTreeTemplate* pcTreeSource, M*
 	{
 		pvChildData1 = pcTreeSource->GetChildNum(pvData1Source, i);
 		pvChildData2 = InsertOnRightOfChildren(pvData2Dest);
-		RecursiveAddNodeForCreate(pcTreeSource, pvChildData1, pvChildData2);
+		if ((pvChildData2 == NULL) || !RecursiveAddNodeForCreate(pcTreeSource, pvChildData1, pvChildData2))
+		{
+			return false;
+		}
 	}
+	return true;
 }
 
 
@@ -1025,7 +1058,10 @@ M* CTreeTemplate<M>::InsertOnUp(M* psPos)
 	M*	psNode;
 
 	psNode = AllocateDetached();
-	InsertDetachedOnUp(psPos, psNode);
+	if (psNode)
+	{
+		InsertDetachedOnUp(psPos, psNode);
+	}
 	return psNode;
 }
 
@@ -1036,7 +1072,10 @@ M* CTreeTemplate<M>::InsertOnUp(M* psPos, M* psNewData)
 	M*	psNode;
 
 	psNode = InsertOnUp(psPos);
-	memcpy(psNode, psNewData, sizeof(M));
+	if (psNode)
+	{
+		memcpy(psNode, psNewData, sizeof(M));
+	}
 	return psNode;
 }
 
@@ -1072,7 +1111,10 @@ M* CTreeTemplate<M>::InsertOnAcross(M* psPos)
 	M*	psNode;
 
 	psNode = AllocateDetached();
-	InsertDetachedOnAcross(psPos, psNode);
+	if (psNode)
+	{
+		InsertDetachedOnAcross(psPos, psNode);
+	}
 	return psNode;
 }
 
@@ -1083,7 +1125,10 @@ M* CTreeTemplate<M>::InsertOnAcross(M* psPos, M* psNewData)
 	M*	psNode;
 
 	psNode = InsertOnAcross(psPos);
-	memcpy(psNode, psNewData, sizeof(M));
+	if (psNode)
+	{
+		memcpy(psNode, psNewData, sizeof(M));
+	}
 	return psNode;
 }
 
@@ -1115,6 +1160,10 @@ M* CTreeTemplate<M>::AllocateDetached(void)
 	STNode*		psNode;
 
 	psNode = (STNode*)Malloc(sizeof(STNode) + sizeof(M));
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	return PostMalloc((M*)HeaderGetData<STNode, M>(psNode));
 }
 
@@ -1536,7 +1585,7 @@ bool CTreeTemplate<M>::ReadNodes(CFileReader* pcFileReader, size uiNumElements)
 			}
 			pvData = InsertOnPath(puiPath, uiPathSize);
 		}
-		if (!pcFileReader->ReadData(pvData, sizeof(M)))
+		if ((pvData == NULL) || !pcFileReader->ReadData(pvData, sizeof(M)))
 		{
 			return false;
 		}

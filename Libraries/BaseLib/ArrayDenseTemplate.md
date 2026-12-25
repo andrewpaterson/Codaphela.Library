@@ -137,13 +137,13 @@ Frees every element and every node, sets mpsRoot to NULL and the two counts to 0
 Add() inserts a new element after the last one (InsertAt at the count) and returns it; its bytes are whatever was
 there.  Add(pvData) does the same and copies an element's worth of bytes from pvData into it.
 
-- Returns: the new element.
+- Returns: the new element; NULL if there was no memory for it.
 
 ### [`__CArrayDenseTemplate::AddGetIndex`]
 
 Adds an element at the end, as Add() does, and sets *piPos to its position.
 
-- Returns: the new element.
+- Returns: the new element; NULL if there was no memory for it, with *piPos [`ARRAY_ELEMENT_NOT_FOUND`].
 
 ### [`__CArrayDenseTemplate::Set`]
 
@@ -168,10 +168,10 @@ position later, though none of them moves in memory.  iElementPos may be the cou
 
 Then it calls Rebalance.  The new element's bytes are whatever was there.
 
-InsertAt(pvData, iElementPos) does the same and copies pvData's bytes into the element.  It doesn't check that there
-is one: with a position past the end it copies to NULL.
+InsertAt(pvData, iElementPos) does the same and copies pvData's bytes into the element.
 
-- Returns: the new element; NULL, from InsertAt(iElementPos), if the position is more than the count.
+- Returns: the new element; NULL, with the array as it was, if the position is more than the count or there was no
+  memory for the element or its node.
 
 ### [`__CArrayDenseTemplate::RemoveAt`]
 
@@ -279,9 +279,13 @@ Finds the node that holds the element at iElementPos, walking down from the root
 
 Takes a node from mcDenseNodes and counts it.  It sets none of the node's fields.
 
+- Returns: the node; NULL if there was no memory for it.
+
 ### [`__CArrayDenseTemplate::PrivateAddElement`]
 
 Takes an element from mcElementNodes and counts it.
+
+- Returns: the element; NULL if there was no memory for it.
 
 ### [`__CArrayDenseTemplate::PrivateRemoveElement`]
 

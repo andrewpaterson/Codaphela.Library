@@ -4,7 +4,11 @@
 #include "BaseLib/ArrayBit.h"
 #include "BaseLib/ArrayBlockSorted.h"
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/TreeTemplate.h"
 #include "BaseLib/ArrayTemplateEmbeddedPtr.h"
 #include "BaseLib/ArrayTemplateEmbeddedPrimitive.h"
 #include "BaseLib/ArrayTemplatePtr.h"
@@ -1267,6 +1271,100 @@ void TestArrayGrowFailsIndices(void)
 }
 
 
+//A record, for the reading of them into an array that can't grow.
+struct STestGrowRecord
+{
+	uint32	uiValue;
+
+	bool	Write(CFileWriter* pcFile)	{ return pcFile->WriteInt32(uiValue); }
+	bool	Read(CFileReader* pcFile)	{ return pcFile->ReadInt32(&uiValue); }
+	void	Kill(void)					{ }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A tree with no memory for a node is left as it was, and records read
+// into an array that can't grow fail.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsTrees(void)
+{
+	CTestFailingAllocator			cAlloc;
+	CTreeTemplate<int32>			cTree;
+	CTreeTemplate<int32>			cCopy;
+	CArrayTemplate<STestGrowRecord>	asRecords;
+	CMemoryFile*					pcMemory;
+	CFileBasic						cFile;
+	STestGrowRecord					sRecord;
+	int32*							piRoot;
+	int32							iValue;
+	size							auiPath[1];
+
+	cAlloc.Init();
+	cTree.Init(&cAlloc);
+	iValue = 7;
+	cAlloc.mbFail = true;
+	AssertNull(cTree.InsertRoot());
+	cTree.InsertRoot(&iValue);
+	AssertNull(cTree.GetRoot());
+	cAlloc.mbFail = false;
+	piRoot = cTree.InsertRoot();
+	*piRoot = 1;
+	AssertNotNull(cTree.InsertOnRightOfChildren(piRoot, &iValue));
+
+	cAlloc.mbFail = true;
+	auiPath[0] = 0;
+	AssertNull(cTree.InsertOnRightOfChildren(piRoot));
+	AssertNull(cTree.InsertOnRightOfChildren(piRoot, &iValue));
+	AssertNull(cTree.InsertOnLeftOfChildren(piRoot));
+	AssertNull(cTree.InsertOnLeftOfChildren(piRoot, &iValue));
+	AssertNull(cTree.InsertAtChildNum(piRoot, 0));
+	AssertNull(cTree.InsertAtChildNum(piRoot, 0, &iValue));
+	AssertNull(cTree.InsertOnPath(auiPath, 1));
+	AssertNull(cTree.InsertOnPath(auiPath, 1, &iValue));
+	AssertNull(cTree.InsertOnUp(piRoot));
+	AssertNull(cTree.InsertOnUp(piRoot, &iValue));
+	AssertNull(cTree.InsertOnAcross(cTree.GetUp(piRoot)));
+	AssertNull(cTree.InsertOnAcross(cTree.GetUp(piRoot), &iValue));
+	AssertPointer(piRoot, cTree.GetRoot());
+	AssertSize(2, cTree.NumElements());
+	AssertSize(1, cTree.GetNumChildren(piRoot));
+	AssertInt(7, (int)*cTree.GetUp(piRoot));
+	cAlloc.mbFail = false;
+
+	AssertTrue(cCopy.Copy(&cTree));
+	AssertTrue(cCopy.Equals(&cTree));
+	cCopy.Kill();
+	cTree.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+
+	//Records read into an array that can't grow.
+	asRecords.Init(&cAlloc);
+	sRecord.uiValue = 5;
+	asRecords.Add(&sRecord);
+	pcMemory = MemoryFile();
+	cFile.Init(pcMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(WriteRecords(&cFile, &asRecords));
+	asRecords.Kill();
+	asRecords.Init(&cAlloc);
+	cAlloc.mbFail = true;
+	AssertTrue(cFile.Seek(0));
+	AssertFalse(ReadRecords(&cFile, &asRecords));
+	AssertSize(0, asRecords.NumElements());
+	cAlloc.mbFail = false;
+	AssertTrue(cFile.Seek(0));
+	AssertTrue(ReadRecords(&cFile, &asRecords));
+	AssertSize(1, asRecords.NumElements());
+	AssertInt(5, (int)asRecords.Get(0)->uiValue);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	asRecords.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Putting over what a set or a map holds doesn't lose it when there is no
@@ -1346,6 +1444,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsBits();
 	TestArrayGrowFailsSorted();
 	TestArrayGrowFailsIndices();
+	TestArrayGrowFailsTrees();
 	TestArrayGrowFailsStrings();
 	TestArrayGrowFailsMemory();
 	TestArrayGrowFailsLists();

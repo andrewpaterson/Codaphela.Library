@@ -73,11 +73,17 @@ bool ReadRecords(CFileReader* pcFile, CArrayTemplate<M>* pasRecords)
 {
 	size	i;
 	size	uiNumRecords;
+	M*		psRecord;
 
 	ReturnOnFalse(pcFile->ReadSize(&uiNumRecords));
 	for (i = 0; i < uiNumRecords; i++)
 	{
-		ReturnOnFalse(pasRecords->Add()->Read(pcFile));
+		psRecord = pasRecords->Add();
+		if (psRecord == NULL)
+		{
+			return false;
+		}
+		ReturnOnFalse(psRecord->Read(pcFile));
 	}
 	return true;
 }

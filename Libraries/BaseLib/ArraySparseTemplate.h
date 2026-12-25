@@ -138,7 +138,10 @@ M* __CArraySparseTemplate<M>::Set(size iElementPos, M* pvData)
 	M*	psElement;
 
 	psElement = Set(iElementPos);
-	memcpy(psElement, pvData, miElementSize);
+	if (psElement)
+	{
+		memcpy(psElement, pvData, miElementSize);
+	}
 	return psElement;
 }
 
@@ -153,6 +156,10 @@ SSparseNode* __CArraySparseTemplate<M>::AllocateNode(size iElementPos, SSparseNo
 	SSparseNode*	psNode;
 
 	psNode = (SSparseNode*)mcNodes.Add();
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 
 	psNode->psLeft = NULL;
 	psNode->psRight = NULL;
@@ -255,11 +262,19 @@ M* __CArraySparseTemplate<M>::Set(size iElementPos)
 		if (iElementPos < psNode->iIndex)
 		{
 			psNewNode = AllocateNode(iElementPos, psNode);
+			if (psNewNode == NULL)
+			{
+				return NULL;
+			}
 			psNode->psLeft = psNewNode;
 		}
 		else if (iElementPos > psNode->iIndex)
 		{
 			psNewNode = AllocateNode(iElementPos, psNode);
+			if (psNewNode == NULL)
+			{
+				return NULL;
+			}
 			psNode->psRight = psNewNode;
 		}
 		else
@@ -272,7 +287,7 @@ M* __CArraySparseTemplate<M>::Set(size iElementPos)
 	else
 	{
 		mpsRoot = AllocateNode(iElementPos, NULL);
-		return HeaderGetData<SSparseNode, M>(mpsRoot);
+		return mpsRoot ? HeaderGetData<SSparseNode, M>(mpsRoot) : NULL;
 	}
 }
 
