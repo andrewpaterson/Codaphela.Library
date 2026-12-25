@@ -707,6 +707,31 @@ void TestCopy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A number copied onto itself at another precision keeps its value.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCopyOntoItself(void)
+{
+	UNumber(30, 30)		uNumber;
+	UNumber(100, 60)	uLarge;
+
+	uNumber.c.Init("-1234.56789", 30, 30);
+	uNumber.c.Copy(&uNumber.c, 10, 3);
+	AssertNumber("-1234.567", &uNumber.c);
+	AssertInt(10, uNumber.c.GetMaxWholeNumbers());
+	AssertInt(3, uNumber.c.GetMaxDecimals());
+	uNumber.c.Copy(&uNumber.c, 10, 3);
+	AssertNumber("-1234.567", &uNumber.c);
+
+	uLarge.c.Init("12.25", 100, 60);
+	uLarge.c.Copy(&uLarge.c);
+	AssertNumber("12.25", &uLarge.c);
+	AssertInt(26, uLarge.c.GetMaxWholeNumbers());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnderflow(void)
@@ -1638,6 +1663,7 @@ void TestNumber(void)
 	TestInit();
 	TestConstants();
 	TestCopy();
+	TestCopyOntoItself();
 	TestUnderflow();
 	TestIntValue();
 	TestGreaterThan();

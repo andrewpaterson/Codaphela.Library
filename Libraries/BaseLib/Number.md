@@ -146,7 +146,8 @@ one outside the precision an overflow or an underflow (SetDigit).  Each has a fo
 ### [`CNumber::Copy`]
 
 Initialises the number as a copy of pcNumber's value, as Init from a number does.  The plain form makes this
-number the default precision whatever pcNumber's is; the sized form makes it the precision given.
+number the default precision whatever pcNumber's is; the sized form makes it the precision given.  pcNumber may be
+this number, to change its precision where it is; there must be room for the new one.
 
 ### [`CNumber::BinaryOne`]
 

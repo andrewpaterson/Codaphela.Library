@@ -499,9 +499,19 @@ CNumber* CNumber::Init(const char* szNumber, size iLen)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Init(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
+	CNumber*	pcTemp;
+
 	if ((iMaxWholeNumbers == pcNumber->miMaxWholeNumbers) && (iMaxDecimals == pcNumber->miMaxDecimals))
 	{
 		memcpy(this, pcNumber, NUMBER_SIZE(iMaxWholeNumbers, iMaxDecimals));
+		return this;
+	}
+	else if (pcNumber == this)
+	{
+		pcTemp = gcNumberControl.Add(pcNumber->miMaxWholeNumbers, pcNumber->miMaxDecimals);
+		pcTemp->Init(pcNumber, pcNumber->miMaxWholeNumbers, pcNumber->miMaxDecimals);
+		PrivateCopy(pcTemp, iMaxWholeNumbers, iMaxDecimals);
+		gcNumberControl.Remove();
 		return this;
 	}
 	else
@@ -518,16 +528,7 @@ CNumber* CNumber::Init(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDeci
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Init(CNumber* pcNumber)
 {
-	if ((DEFAULT_WHOLE_NUMBERS == pcNumber->miMaxWholeNumbers) && (DEFAULT_DECIMALS == pcNumber->miMaxDecimals))
-	{
-		memcpy(this, pcNumber, NUMBER_SIZE(DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS));
-		return this;
-	}
-	else
-	{
-		PrivateCopy(pcNumber, DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS);
-		return this;
-	}
+	return Init(pcNumber, DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS);
 }
 
 
