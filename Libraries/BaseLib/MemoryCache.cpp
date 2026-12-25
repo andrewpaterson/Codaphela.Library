@@ -90,12 +90,12 @@ bool CMemoryCache::PreAllocate(CMemoryCacheAllocation* pcPreAllocationResult)
 	SMemoryCacheDescriptor*		psTail;
 	lsize						iDescriptorSize;
 
-	iDescriptorSize = mcMemoryList.GetDescriptorSize();
-	iCachedSize = iDescriptorSize + pcPreAllocationResult->muiSize;
-	if (iCachedSize > mcMemoryList.GetCacheSize())
+	if (!mcMemoryList.CanCache(pcPreAllocationResult->muiSize))
 	{
 		return false;
 	}
+	iDescriptorSize = mcMemoryList.GetDescriptorSize();
+	iCachedSize = iDescriptorSize + pcPreAllocationResult->muiSize;
 
 	iRemainingAfterLast = mcMemoryList.RemainingAfterTail();
 	if (!mcMemoryList.IsEmpty())
@@ -117,7 +117,7 @@ bool CMemoryCache::PreAllocate(CMemoryCacheAllocation* pcPreAllocationResult)
 		psCacheBasedDescriptor = mcMemoryList.GetCache();
 	}
 
-	pcPreAllocationResult->muiCachedSize = (uint32)iCachedSize;
+	pcPreAllocationResult->muiCachedSize = iCachedSize;
 	pcPreAllocationResult->mpsDescriptor = psCacheBasedDescriptor;  //psCacheBasedDescriptor will look like garbage until it is initialised in PostAllocate.
 
 	return true;
@@ -182,7 +182,7 @@ void* CMemoryCache::Allocate(lsize uiDataSize)
 	SMemoryCacheDescriptor*	psDescriptor;
 	void*					pvEvictedData;
 
-	cPreAllocation.Init((uint32)uiDataSize);
+	cPreAllocation.Init(uiDataSize);
 
 	bResult = PreAllocate(&cPreAllocation);
 	if (!bResult)

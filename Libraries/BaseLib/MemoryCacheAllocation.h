@@ -8,13 +8,13 @@ class CMemoryCacheAllocation
 {
 friend class CMemoryCache;
 protected:
-	uint32						muiSize;
+	lsize						muiSize;
 	CArrayVoidPtr				mapEvictedCacheDescriptors;
 	SMemoryCacheDescriptor*		mpsDescriptor;
-	uint32						muiCachedSize;
+	lsize						muiCachedSize;
 
 public:
-	void						Init(uint32 uiSize);
+	void						Init(lsize uiSize);
 	void						Kill(void);
 
 	bool						HasOverlaps(void) const;
