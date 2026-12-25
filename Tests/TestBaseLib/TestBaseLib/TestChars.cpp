@@ -1243,6 +1243,29 @@ void TestCharsSetBorrowed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Set from part of a text has that part and an end of its own, as Init has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsSetFakePart(void)
+{
+	CChars	szPart;
+	CChars	sz;
+
+	szPart.Fake("Hello world", 0, 3);
+	sz.Init("Something");
+	sz.Set(szPart);
+	AssertString("Hel", sz.Text());
+	AssertSize(3, sz.Length());
+	sz.Set("Something");
+	sz.Set(&szPart);
+	AssertString("Hel", sz.Text());
+	sz.Kill();
+	szPart.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1282,6 +1305,7 @@ void TestChars(void)
 	TestCharsInsertCount();
 	TestCharsAppendTooLong();
 	TestCharsSetBorrowed();
+	TestCharsSetFakePart();
 
 	TestStatistics();
 }

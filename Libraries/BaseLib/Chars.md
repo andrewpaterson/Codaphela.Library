@@ -686,9 +686,9 @@ the string is empty or all white space.  StripWhitespace calls it.
 
 ### [`CCharsBase::SetNonNull`]
 
-Replaces the text with uiLen bytes at szString, which count the zero: it resizes the array to that and copies them
-in, giving an empty string an array of its own first.  If the array can't be resized, or is borrowed (Fake), it copies
-nothing.  The three Set functions call it for a text that isn't empty.
+Replaces the text with uiLen bytes at szString, which count the zero: it resizes the array to that, copies them in and
+puts a zero at the end, giving an empty string an array of its own first.  If the array can't be resized, or is
+borrowed (Fake), it copies nothing.  The three Set functions call it for a text that isn't empty.
 
 ### [`CCharsBase::SetEmpty`]
 
