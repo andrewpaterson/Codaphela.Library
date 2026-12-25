@@ -14,7 +14,7 @@ A [`CChunkFile`] is a [`CFileBasic`]: it is given a file to write to or read fro
 writes.  StandardLib's object readers and writers, SupportLib's scene files and the assemblers' object files and
 debug records are chunk files.
 
-### Format
+### Chunk file format
 
 | Part | What it holds |
 |---|---|
@@ -30,7 +30,7 @@ written once, in the map, however many chunks have it.
 The headers and the index are written as they are in memory.  Their padding is explicit fields, so every compiler
 lays them out the same, the W65C816's too, and positions in the file are 64 bits on every target.
 
-### Writing
+### Writing a chunk file
 
 1. [`CChunkFile::WriteOpen`] replaces the file, writes the header and begins the file's own chunk.
 2. [`CChunkFile::WriteChunkBegin`] begins a chunk inside the one that is open.  The chunk's bytes are then written
@@ -44,7 +44,7 @@ The chunks that are open are a stack ([`CChunkStack`]), each with the index it i
 front to back except in two places: a chunk's header is written again when the chunk ends, once its size is known,
 and so is the file's header when the file is closed.  So the file underneath must be able to seek.
 
-### Reading
+### Reading a chunk file
 
 [`CChunkFile::ReadOpen`] reads the header, checks the magic number, reads the names and opens the file's own chunk.
 From there a reader moves down and up the tree.
@@ -54,7 +54,7 @@ From there a reader moves down and up the tree.
 - [`CChunkFile::FindFirstChunkWithName`] and [`CChunkFile::FindNextChunkWithName`] give the place of each chunk
   with a name, for chunks that share one.  [`CChunkFile::GetNumChunks`] is how many chunks the open one holds.
 - A chunk's index is read when the chunk is opened.  [`CChunkFile::NumIndicesRead`] counts the indexes read, which
-  the tests use to check that a container is read once for many chunks.
+  the tests use to check that the index of a chunk is read once however many of the chunks in it are read.
 
 To find chunks by name, a [`CChunkIndex`] makes a copy of its entries sorted by name and then by place, the first
 time it is searched, and searches that with a binary search.
@@ -68,7 +68,7 @@ time it is searched, and searches that with a binary search.
   part of it: the hash's state is put aside when a chunk begins inside another and put back when it ends.
 - The file's header gets the hash of the names.
 - Nothing checks a hash when a file is read.  A chunk is rarely read from start to end, which is all a hash could
-  check.  [`CChunkFile::GetMD5Hash`] gives the open chunk's hash to a caller that wants to.
+  check.  [`CChunkFile::GetMD5Hash`] gives the open chunk's hash to a caller that wants to check it.
 
 ### A chunk as a file
 
@@ -80,21 +80,22 @@ write, it passes writes to the chunk file.  It can't be truncated, flushed or de
 
 A [`CChunkFileFileSystem`] names chunks by paths, as files are named in folders: the chunk `Scene/Meshes/Wheel` is
 the chunk `Wheel` in the chunk `Meshes` in the chunk `Scene`.  It is a [`CFileIO`], so the typed reads and writes
-work on the chunk it has open.
+work on the chunk it has open.  A chunk on the way to another, as `Scene` and `Meshes` are here, is called a folder
+chunk below.
 
-**Writing.**  [`CChunkFileFileSystem::WriteChunkBegin`] takes a path.  It ends the open containers that aren't on
-the path and begins those the path adds, then begins the chunk.  Chunks written one after another into the same
-container therefore land in one container.  Going back to a container that was ended makes a second chunk with its
-name.
+**Writing.**  [`CChunkFileFileSystem::WriteChunkBegin`] takes a path.  It ends the open folder chunks that aren't on
+the path and begins those the path adds, then begins the chunk.  So chunks written one after another with the same
+folders land in the same folder chunk.  Going back to a folder chunk that was ended makes a second one with its name.
 
-**Reading.**  [`CChunkFileFileSystem::ReadChunkBegin`] opens the chunk at a path.  The containers of the last chunk
-read are still open, and those that are on the way to the new one are kept, so reading many chunks from one
-container reads its index once.  Since containers can share a name, it tries every chunk with each name on the path
-until it finds the chunk, and if the chunk isn't under the containers that were kept, it searches again from the
-top.
+**Reading.**  [`CChunkFileFileSystem::ReadChunkBegin`] opens the chunk at a path.
+
+- The folder chunks of the last chunk read are still open, and those that are on the way to the new one are kept.  So
+  reading many chunks from one folder chunk reads its index once.
+- Folder chunks can share a name, so it tries every chunk with each name on the path until it finds the chunk.
+- If the chunk isn't under the folder chunks that were kept, it searches again from the top.
 
 [`CChunkFileFileSystem::StartNameIteration`] and [`CChunkFileFileSystem::IterateName`] walk the whole tree and give
-each chunk's path.
+the path of each chunk that holds no chunks.
 
 ## Pack files
 
@@ -102,18 +103,21 @@ A [`CPackFiles`] is a pack file: it is given the file to keep everything in, and
 ([`EPackFileMode`]).  HCP65's assembler writes a library as one: each object file is written as a chunk file in
 memory and copied into the pack.
 
-### Format
+### Pack file format
 
 | Part | What it holds |
 |---|---|
 | The header | A [`CFileHeader`] whose type is `PACKED FILE` and version `V1.0`. |
 | A position | Where the first block of names is. |
 | The files | Each file's bytes, one file after another in the order they were written. |
-| A block of names | How many names it has, then for each file its path and where its bytes are and how many ([`CPackFileNode`]). |
+| A block of names | How many names it has, then for each file its path and where its bytes are and how many ([`CPackFileNode`]).  After them, the position of the next block of names, or 0 if this is the last. |
 
 The names are kept in memory as a tree, a [`CFilenames`] (below), with a [`CPackFileNode`] at each file.
 
-### Writing
+### Writing a pack file
+
+A pack file that is already there is added to.  Its names are read, the new files go after its last block of names, and
+their names go in a new block.
 
 [`CPackFiles::WriteOpen`] makes a new file in the pack and returns it as a [`CPackFile`], a [`CAbstractFile`], to be
 written and closed.  Its bytes go on the end of the pack file.
@@ -122,12 +126,15 @@ written and closed.  Its bytes go on the end of the pack file.
 - A path that is already in the pack can't be written again.
 - [`CPackFiles::AddFile`] copies a whole file in.  [`CPackFiles::AddDirectory`] adds every file under a folder that
   isn't hidden, under a folder name of its own in the pack if one is given.
-- [`CPackFiles::Kill`] writes the block of names.  A pack file that isn't killed has no names in it.
+- [`CPackFiles::Close`] writes the block of names, and returns false if it couldn't.  [`CPackFiles::Kill`] closes a
+  pack file that wasn't closed, but can't say that it failed.
+- A new pack file that was never closed has no names in it, and can't be opened again.  One that was being added to is
+  as it was before.
 
 [`CPackFilePacker`] does the whole job by name: it packs a folder into a pack file on disk (deleting the pack file
 first if it is there), unpacks one into a folder, or lists its files and their sizes.
 
-### Reading
+### Reading a pack file
 
 A pack opened to read has its header checked and its names read at once.  [`CPackFiles::ReadOpen`] returns a file
 of the pack as a [`CPackFile`].
@@ -178,7 +185,8 @@ were a folder.
    longer paths are tried first.
 
 So a file on disk hides one of the same path in a pack file.  [`CFiles::StartIteration`] gives every file, those
-hidden by another included, the pack files' first and then the folder's.  Each comes with a rank: 8192
+hidden by another included, the pack files' first and then the folder's.  It leaves out the pack files themselves,
+though [`CFiles::GetFile`] does find one by its path.  Each file comes with a rank: 8192
 ([`FILE_SYSTEM_RANK`]) for a file on disk, and for a packed file how deep its pack file is in the folder.
 [`CFiles::GetFilenames`] gathers the names into a map, each with its highest rank and how many files have it.
 
