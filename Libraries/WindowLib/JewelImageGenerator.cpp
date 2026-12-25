@@ -638,36 +638,20 @@ Ptr<CImageCel> CJewelImageGenerator::CreateKeyboard(ARGB32 sColour, CColourForma
 	Ptr<CImage>			pImage;
 	CImageDraw			cDraw;
 	CVectorPath			cPath;
-	SFloat64Vec2		sMinimum;
-	SFloat64Vec2		sMaximum;
 	uint				x;
 
 	pImage = CreateClearImage(16, 16);
 
 	cPath.Init();
-	cPath.BeginPart(true);
-	sMinimum.Init(1, 3);
-	sMaximum.Init(16, 14);
-	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, 2);
-
-	cPath.BeginPart(false);
-	sMinimum.Init(2, 4);
-	sMaximum.Init(15, 13);
-	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, 1);
+	AddBorder(&cPath, 1, 3, 16, 14, 2);
 
 	cPath.BeginPart(true);
 	for (x = 4; x <= 12; x += 2)
 	{
-		sMinimum.Init(x, 6);
-		sMaximum.Init(x + 1, 7);
-		AddVectorRectangle(&cPath, &sMinimum, &sMaximum);
-		sMinimum.Init(x, 8);
-		sMaximum.Init(x + 1, 9);
-		AddVectorRectangle(&cPath, &sMinimum, &sMaximum);
+		AddRectangle(&cPath, x, 6, x + 1, 7);
+		AddRectangle(&cPath, x, 8, x + 1, 9);
 	}
-	sMinimum.Init(6, 10);
-	sMaximum.Init(11, 11);
-	AddVectorRectangle(&cPath, &sMinimum, &sMaximum);
+	AddRectangle(&cPath, 6, 10, 11, 11);
 
 	cDraw.Init(&pImage);
 	cDraw.SetColour(sColour);
@@ -886,6 +870,45 @@ void CJewelImageGenerator::AddStrokes(CVectorPath* pcPath, const float64* afPoin
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds a filled rectangle.
+//
+//////////////////////////////////////////////////////////////////////////
+void CJewelImageGenerator::AddRectangle(CVectorPath* pcPath, float64 fLeft, float64 fTop, float64 fRight, float64 fBottom)
+{
+	SFloat64Vec2	sMinimum;
+	SFloat64Vec2	sMaximum;
+
+	sMinimum.Init(fLeft, fTop);
+	sMaximum.Init(fRight, fBottom);
+	AddVectorRectangle(pcPath, &sMinimum, &sMaximum);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds a rectangle's one pixel border, its corners fRadius round: the outside, then
+// the inside, taken out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CJewelImageGenerator::AddBorder(CVectorPath* pcPath, float64 fLeft, float64 fTop, float64 fRight, float64 fBottom, float64 fRadius)
+{
+	SFloat64Vec2	sMinimum;
+	SFloat64Vec2	sMaximum;
+
+	pcPath->BeginPart(true);
+	sMinimum.Init(fLeft, fTop);
+	sMaximum.Init(fRight, fBottom);
+	AddVectorRoundedRectangle(pcPath, &sMinimum, &sMaximum, fRadius);
+
+	pcPath->BeginPart(false);
+	sMinimum.Init(fLeft + 1, fTop + 1);
+	sMaximum.Init(fRight - 1, fBottom - 1);
+	AddVectorRoundedRectangle(pcPath, &sMinimum, &sMaximum, fRadius - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A 16 x 16 cel of one pixel wide strokes around the closed shape
 // asPoints, and along the open line asExtra (which can be NULL).  Points
 // on pixel centres keep straight edges sharp.
@@ -1080,25 +1103,14 @@ Ptr<CImageCel> CJewelImageGenerator::CreateLock(ARGB32 sColour, bool bLocked, CC
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
 	CVectorPath		cPath;
-	SFloat64Vec2	sMinimum;
-	SFloat64Vec2	sMaximum;
 	float64			fTop;
 
 	pImage = CreateClearImage(16, 16);
 
 	cPath.Init();
+	AddBorder(&cPath, 3, 7, 13, 14, 1.5);
 	cPath.BeginPart(true);
-	sMinimum.Init(3, 7);
-	sMaximum.Init(13, 14);
-	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, 1.5);
-	cPath.BeginPart(false);
-	sMinimum.Init(4, 8);
-	sMaximum.Init(12, 13);
-	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, 0.5);
-	cPath.BeginPart(true);
-	sMinimum.Init(7, 10);
-	sMaximum.Init(9, 11);
-	AddVectorRectangle(&cPath, &sMinimum, &sMaximum);
+	AddRectangle(&cPath, 7, 10, 9, 11);
 
 	cDraw.Init(&pImage);
 	cDraw.SetColour(sColour);
