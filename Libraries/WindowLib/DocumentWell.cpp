@@ -81,6 +81,7 @@ void CDocumentWell::GetPanes(CArray<CDockPane>* paPanes)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CDockArea's: each holds its own root, which CDockNodeHolder doesn't.
 Ptr<CDockGroup> CDocumentWell::FindGroupAt(int x, int y)
 {
 	if (mpRoot.IsNotNull() && mpRoot->IsPointIn(x, y))
@@ -161,6 +162,7 @@ void CDocumentWell::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CDockArea's: each holds its own root, which CDockNodeHolder doesn't.
 bool CDocumentWell::ReplaceNode(Ptr<CDockNode> pOld, Ptr<CDockNode> pNew)
 {
 	if (pOld != mpRoot)

@@ -448,6 +448,7 @@ bool CExcellonInterpreter::Error(const char* szError)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CGerberInterpreter's DCodeError, for the drill files' interpreter: the two share no base.
 bool CExcellonInterpreter::ToolError(const char* szLeft, uint32 uiTool, const char* szRight)
 {
 	CChars	sz;

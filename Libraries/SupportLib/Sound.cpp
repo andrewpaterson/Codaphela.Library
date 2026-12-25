@@ -1010,6 +1010,7 @@ bool CSound::HasChannel(size iChannel)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CChannels', for a sound's channels: a variable list of arguments can't be passed on.
 bool CSound::HasChannels(size iFirst, ...)
 {
 	va_list		vaMarker;

@@ -55,6 +55,7 @@ void CX11Canvas::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CWinGDICanvas', for another window system: only one of the two is ever built.
 bool CX11Canvas::CreateNativeCanvas(void)
 {
 	//This is split from .Init() so that it can fail on its own.
@@ -243,6 +244,7 @@ void CX11Canvas::DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect*
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CWinGDICanvas', for another window system: only one of the two is ever built.
 void CX11Canvas::DrawImage(int iX, int iY, Ptr<CImage> pSource)
 {
 	if (pSource.IsNull() || GetImage().IsNull())

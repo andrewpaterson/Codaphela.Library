@@ -177,6 +177,7 @@ void CCheckBox::SetCaption(const char* szCaption)
 // Whether the check box can be used now (the class's comment).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CButton's: the two components share no base that has a caption's fonts.
 void CCheckBox::SetEnabled(bool bEnabled)
 {
 	if (mbEnabled == bEnabled)

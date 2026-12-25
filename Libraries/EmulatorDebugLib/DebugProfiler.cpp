@@ -362,6 +362,7 @@ bool WriteDebugProfileProgram(CAsmProfileProgram* pcProgram, CArrayChar* pacDest
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: WriteDebugProfileProgram's, of a class with no base in common with a program's.
 bool WriteDebugProfileCounts(CAsmProfileCounts* pcCounts, CArrayChar* pacDest)
 {
 	CFileBasic		cFile;
@@ -400,6 +401,7 @@ bool ReadDebugProfileProgram(CAsmProfileProgram* pcProgram, void* pvData, size u
 // they are cut short, or have bytes after them.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: ReadDebugProfileProgram's, of a class with no base in common with a program's.
 bool ReadDebugProfileCounts(CAsmProfileCounts* pcCounts, void* pvData, size uiSize)
 {
 	CFileBasic	cFile;

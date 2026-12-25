@@ -94,6 +94,7 @@ EAddressingMode CW65InstructionCycles::GetAddressingMode(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: C65C64InstructionCycles', over cycles of another class.
 CW65BusCycle* CW65InstructionCycles::GetBusCycle(int16 iIndex)
 {
 	if ((iIndex >= 0) && (iIndex < (int16)mapcCycles.NumElements()))

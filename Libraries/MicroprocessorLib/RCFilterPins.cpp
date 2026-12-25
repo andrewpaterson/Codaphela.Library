@@ -42,6 +42,7 @@ void CRCFilterPins::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a class's own list of its fields.
 void CRCFilterPins::Class(void)
 {
 	CPins::Class();
