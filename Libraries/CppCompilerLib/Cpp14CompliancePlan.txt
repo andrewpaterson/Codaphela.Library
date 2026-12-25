@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B119, C1-C3, D1 (freestanding headers) and E done; B120 to B122, found building B118, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B120 to B122, when I say so
+Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B122, C1-C3, D1 (freestanding headers) and E done; B123 to B125, found building B120 to B122, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: the checks B120 to B122 still owe (the 65 suites, and the IDE's checker over the solutions), then B123 to B125, when I say so
 Waiting on the user: whether a friend function is known by more than its name (AccessFriendByNameOnlyRefused, "Where it stands")
 
 C++14 compliance: where it stands and what is left
@@ -2304,6 +2304,25 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       members an evaluated expression names (CCPPCheck::Evaluated), and a variable template's instances with them, which
       had the same fault.  Eight cases in Clause14c.txt.  Still owed: b, the checker over the solutions
       (TEST_PROJECT65_CHECK=1 on the 65 suites; the compiler before found nothing in them that is still there).
+  123. Planned (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
+      refused.  A static data member defined outside its class with its initialiser in round brackets is read as a
+      function: struct K { K(int); }; struct X { static K k; static int i; }; K X::k(4); and int X::i(4); are refused,
+      "Expected a parameter", in a class template too ([dcl.init] 16, [dcl.ambig.res] 1).  K X::k{4}; and = 4 are taken.
+        a. What follows a qualified name in brackets is parameters only if it can be, as for a simple name.
+        b. As B66's c.
+  124. Planned (added 2026-12-25, the user's standing rule; found building B121, and older than it): valid code
+      refused.  An operator's name takes no template arguments: template<> int operator+<int>(V<int>, int) { ... } and
+      friend int operator+<int>(V<int>, int); are refused, "Expected ';'" at the < ([temp.names] 1).  Without the <int>
+      the specialisation is taken.
+        a. CCPPParser::ParseName reads the arguments after an operator's or a literal operator's name that is a
+           template's.
+        b. As B66's c.
+  125. Planned (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
+      refused.  A class template's static member that is an array whose bound its definition gives:
+      template<class T> struct X { static const T a[]; }; template<class T> const T X<T>::a[] = { 1, 2 };.  X<int>::a[0]
+      is refused, "A member that isn't static is used without an object" ([dcl.init.aggr] 4, [temp.static] 1).
+        a. The member is declared with the bound not known yet, as a class's own is.
+        b. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
