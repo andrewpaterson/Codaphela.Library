@@ -337,7 +337,9 @@ protected:
 						CPointer				GetDirtyFromMemory(OIndex oi);
 						bool					FlushDataConnection(bool bWhole);
 						bool					CommitDataConnection(void);
+						bool					StartCommitDataConnection(void);
 						bool					IsCheckpointDue(void);
+						bool					HasCheckpointFailed(void);
 						CBaseObject*			GetFromDatabase(OIndex oi);
 						CBaseObject*			GetFromDatabase(const char* szObjectName);
 						CBaseObject*			GetFromSources(const char* szObjectName);

@@ -849,6 +849,9 @@
     <ClCompile Include="TestTransactionConcurrency.cpp">
       <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
+    <ClCompile Include="TestSealedCommit.cpp">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClCompile>
     <ClCompile Include="TestTransactionHelper.cpp">
       <Filter>Source\Database\Codabase</Filter>
     </ClCompile>

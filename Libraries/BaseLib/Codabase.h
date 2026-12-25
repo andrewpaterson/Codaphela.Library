@@ -8,6 +8,7 @@
 #include "ConditionVariable.h"
 #include "CodabaseVersions.h"
 #include "LockManager.h"
+#include "CommitThread.h"
 #include "MapStringTemplate.h"
 #include "ArrayInt64.h"
 #include "ArrayTemplatePtr.h"
@@ -30,6 +31,7 @@ class CCodabase : public CDataConnection, public CKillable
 {
 friend class CWriteTransaction;
 friend class CReadTransaction;
+friend class CCommitThread;
 protected:
 	CNamedIndexedData				mcNamedIndexedData;
 	CDurableFileController			mcFileController;
@@ -51,6 +53,7 @@ protected:
 	CMutex							mcSessionMutex;		//Guards the session's and the direct calls' fields.  Never held through a call.
 	CConditionVariable				mcSessionFinished;	//What an Open waits on.
 	CConditionVariable				mcDirectCallEnded;	//What a direct call waits on while another is under way.
+	CCommitThread					mcCommitThread;		//Commits what the session has sealed (StartCommit).
 	CWriteTransaction*				mpcSession;
 	int								miSessionThread;
 	bool							mbDirectCall;		//A direct call is under way.  They run one at a time.
@@ -72,6 +75,7 @@ public:
 	CLockManager*		GetLockManager(void);
 	bool				IsFailed(void);
 	void				StopCommitAfter(size uiSteps);
+	void				HoldStartedCommits(bool bHold);
 	lsize				NumVersions(void);
 
 	bool	ValidateConfigInitialised(void);
@@ -117,6 +121,8 @@ public:
 	bool	Flush(void) override;
 	bool	Flush(bool bClearCache) override;
 	bool	CommitSoFar(void) override;
+	bool	StartCommit(void) override;
+	ECommitProgress	CommitProgress(void) override;
 	lsize	UncommittedBytes(void) override;
 	void	SetWorldState(EWorldState eWorldState) override;
 
@@ -163,7 +169,7 @@ protected:
 
 	ELockResult	LockObject(int64 iTransaction, OIndex oi, ELockMode eMode);
 	void		ReleaseLocks(int64 iTransaction, CArrayOIndex* paoiLocked);
-	bool		ReserveName(const char* szName, int64 iTransaction, bool bRemovedByTransaction);
+	bool		ReserveName(const char* szName, CWriteTransaction* pcTransaction);
 	void		ReleaseNames(CArrayChars* paszNames, int64 iTransaction);
 	bool		CommitWriteSet(CMapBlock* pcRecords);
 	void		RemoveWriter(CWriteTransaction* pcTransaction);

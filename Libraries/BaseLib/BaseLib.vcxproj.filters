@@ -1536,6 +1536,12 @@
     <ClInclude Include="WriteTransaction.h">
       <Filter>Source\Database\Codabase</Filter>
     </ClInclude>
+    <ClInclude Include="WriteSet.h">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClInclude>
+    <ClInclude Include="CommitThread.h">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClInclude>
     <ClInclude Include="LockManager.h">
       <Filter>Source\Database\Codabase</Filter>
     </ClInclude>
@@ -2876,6 +2882,12 @@
     <ClCompile Include="WriteTransaction.cpp">
       <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
+    <ClCompile Include="WriteSet.cpp">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClCompile>
+    <ClCompile Include="CommitThread.cpp">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClCompile>
     <ClCompile Include="LockManager.cpp">
       <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
@@ -3435,6 +3447,9 @@
       <Filter>Source\Database\Codabase</Filter>
     </None>
     <None Include="CodabaseVersions.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
+    <None Include="CommitThread.md">
       <Filter>Source\Database\Codabase</Filter>
     </None>
     <None Include="ConditionVariable.md">
@@ -4291,6 +4306,9 @@
     </None>
     <None Include="WorkProgress.md">
       <Filter>Source\Thread</Filter>
+    </None>
+    <None Include="WriteSet.md">
+      <Filter>Source\Database\Codabase</Filter>
     </None>
     <None Include="WriteTransaction.md">
       <Filter>Source\Database\Codabase</Filter>

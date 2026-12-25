@@ -1110,12 +1110,17 @@ bool CObjects::CommitSoFar(void)
 // bytes wait in the data connection (SetCheckpointLimits).  A crash takes the
 // world back to the last checkpoint, never to part of a change.
 //
+// The changed objects are saved before it returns, but a Codabase writes its
+// files on a thread of its own while the program goes on.  A checkpoint that
+// comes due before that is done waits for a later call, unless the bytes
+// waiting have reached the limit again: then this waits for the disk.
+//
 // Called between two ticks, when every change that belongs with another has
 // been made: no other thread may be part way through one.  The caller sees
 // to that, as the object system's lock covers one call only.
 //
-// False if the world couldn't be saved; the next is due as long after it as
-// after one that could.
+// False if the world couldn't be saved, or if the last checkpoint turns out
+// not to have been.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CObjects::Checkpoint(void)
@@ -1124,7 +1129,12 @@ bool CObjects::Checkpoint(void)
 	{
 		return true;
 	}
-	return CommitSoFar();
+	if (HasCheckpointFailed())
+	{
+		return gcLogger.Error2(__METHOD__, " The last checkpoint could not be written.  Nothing more can be saved until the store is opened again.", NULL);
+	}
+	ReturnOnFalse(Flush());
+	return StartCommitDataConnection();
 }
 
 
@@ -1153,15 +1163,35 @@ bool CObjects::IsCheckpointDue(void)
 {
 	OBJECTS_WRITE();
 
+	ECommitProgress	eProgress;
+
 	if (mpcDataConnection == NULL)
 	{
 		return false;
 	}
-	if ((GetDebugTickCount() - miLastCommit) >= miCheckpointMilliseconds)
+	eProgress = mpcDataConnection->CommitProgress();
+	if (eProgress == CP_Failed)
+	{
+		//To be told of at once, not when the next one would have been.
+		return true;
+	}
+	if ((eProgress == CP_None) && ((GetDebugTickCount() - miLastCommit) >= miCheckpointMilliseconds))
 	{
 		return true;
 	}
 	return mpcDataConnection->UncommittedBytes() >= muiCheckpointBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::HasCheckpointFailed(void)
+{
+	OBJECTS_WRITE();
+
+	return mpcDataConnection->CommitProgress() == CP_Failed;
 }
 
 
@@ -1291,6 +1321,24 @@ bool CObjects::CommitDataConnection(void)
 
 	//The time to the next checkpoint starts once this is done, so a slow disk leaves the program its time between them.
 	bResult = mpcDataConnection->CommitSoFar();
+	miLastCommit = GetDebugTickCount();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As CommitDataConnection, but the connection may write it on a thread of its
+// own.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::StartCommitDataConnection(void)
+{
+	OBJECTS_WRITE();
+
+	bool	bResult;
+
+	bResult = mpcDataConnection->StartCommit();
 	miLastCommit = GetDebugTickCount();
 	return bResult;
 }

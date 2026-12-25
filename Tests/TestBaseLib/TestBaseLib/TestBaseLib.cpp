@@ -218,6 +218,7 @@ void TestLayeredConnection(void);
 void TestWriteTransaction(void);
 void TestReadTransaction(void);
 void TestTransactionConcurrency(void);
+void TestSealedCommit(void);
 void TestMemoryDrive(void);
 void TestFatCache(void);
 void TestFat32(void);
@@ -476,6 +477,7 @@ void TestBaseLibCalls(void)
 	TEST_PART(TestWriteTransaction());
 	TEST_PART(TestReadTransaction());
 	TEST_PART(TestTransactionConcurrency());
+	TEST_PART(TestSealedCommit());
 #endif
 	TEST_PART(TestMemoryDrive());
 	TEST_PART(TestFatCache());

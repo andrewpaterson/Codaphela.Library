@@ -628,6 +628,71 @@ void TestLayeredConnectionWriteFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// While a started commit is being written the layered connection reads what
+// it hands on, and what is changed after it, over the level.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredConnectionStartCommit(void)
+{
+	CFileUtil			cFileUtil;
+	STestLayer			sLevel;
+	STestLayer			sWorld;
+	CLayeredConnection	cLayered;
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+	TestLayeredConnectionWriteLevel();
+
+	sLevel.Init(LEVEL_DIRECTORY, false);
+	sWorld.Init(WRITABLE_DIRECTORY, true);
+	cLayered.Init(sWorld.pcCodabase, sWorld.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertInt(CP_None, cLayered.CommitProgress());
+
+	sWorld.pcCodabase->HoldStartedCommits(true);
+	AssertTrue(cLayered.Remove(1));
+	AssertTrue(cLayered.Put(2, (void*)"pebble", 7));
+	AssertTrue(cLayered.StartCommit());
+#ifndef __LIBC65__
+	AssertInt(CP_UnderWay, cLayered.CommitProgress());
+#endif // __LIBC65__
+	AssertFalse(cLayered.Contains(1));
+	AssertFalse(cLayered.Contains("Door"));
+	AssertLayeredString("pebble", &cLayered, 2);
+	AssertLayeredString("oak", &cLayered, 3);
+	AssertLayeredNames("Tree", &cLayered);
+	AssertLong(2, TestLayeredConnectionNumIndices(&cLayered));
+
+	AssertTrue(cLayered.Add(1, "Door", (void*)"open", 5));
+	AssertTrue(cLayered.Remove(3));
+	AssertLayeredString("open", &cLayered, 1);
+	AssertFalse(cLayered.Contains(3));
+	AssertLayeredNames("Door", &cLayered);
+	AssertLong(2, TestLayeredConnectionNumIndices(&cLayered));
+
+	sWorld.pcCodabase->HoldStartedCommits(false);
+	AssertTrue(cLayered.CommitSoFar());
+	AssertInt(CP_None, cLayered.CommitProgress());
+	AssertTrue(cLayered.Remove(2));
+	AssertTrue(cLayered.StartCommit());
+	cLayered.Kill();
+	sWorld.Kill(true);
+
+	sWorld.Init(WRITABLE_DIRECTORY, true);
+	cLayered.Init(sWorld.pcCodabase, sWorld.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertLayeredString("open", &cLayered, 1);
+	AssertLayeredNames("Door", &cLayered);
+	AssertLong(1, TestLayeredConnectionNumIndices(&cLayered));
+	cLayered.Kill();
+	sWorld.Kill(true);
+	sLevel.Kill(false);
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An iteration that comes to a record of the writable layer it isn't given
 // the lock of ends there, and doesn't go on to the layers below.
 //
@@ -700,6 +765,7 @@ void TestLayeredConnection(void)
 	TestLayeredConnectionThreeDeep();
 	TestLayeredConnectionDropped();
 	TestLayeredConnectionWriteFails();
+	TestLayeredConnectionStartCommit();
 	TestLayeredConnectionIterationRefused();
 	TestLayeredConnectionCrash();
 

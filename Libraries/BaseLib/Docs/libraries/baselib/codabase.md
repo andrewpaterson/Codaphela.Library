@@ -362,19 +362,26 @@ to the last checkpoint, never to half a change.
 
 One is due when either is so:
 
-- It is 5 seconds since the last commit ended, whoever asked for that commit ([`CHECKPOINT_MILLISECONDS`]).
+- It is 5 seconds since the last commit, whoever asked for it ([`CHECKPOINT_MILLISECONDS`]), and that one is done.
 - 32 MB wait in the session to be committed ([`CHECKPOINT_BYTES`], [`CDataConnection::UncommittedBytes`]).
 
 [`CObjects::SetCheckpointLimits`] changes both.  The bytes are those of objects saved as they were freed, evicted or
 destroyed; an object changed and still in memory isn't counted.  A session keeps the total as it goes, so a call that
 isn't due costs a read of the clock and of that total.
 
-- **It runs on the calling thread**, which waits for the commit, and its fsyncs with [`DS_Yes`].
+- **The calling thread copies, another writes.**  The changed objects are saved into the session on the calling thread,
+  and the commit is made on a thread of the Codabase's own (Commit thread), so the caller waits for no fsync.  On the
+  HCP65 the caller makes the commit too.
+- **One is written at a time.**  Changes made while one is being written wait for the next.  If 32 MB wait again before
+  it is done, the checkpoint waits for the disk, as memory would otherwise have no bound.
 - **No other thread may be part way through a change** when it is called.  The object system's lock covers one call,
   not a tick, so the caller sees to that.
 - **New objects that nothing in the world holds are left out**, and the checkpoint succeeds.
-- **A failed commit returns false** and leaves the Codabase read only.  Each checkpoint after it returns false too.
-- **With no changes nothing is written**: [`CWriteTransaction::CommitSoFar`] has nothing to hand on.
+- **A failed commit makes the next checkpoint return false**, at once and not when it would have been due, and leaves the
+  Codabase read only.  Each checkpoint after it returns false too.
+- **With no changes nothing is written**: [`CWriteTransaction::StartCommit`] has nothing to hand on.
+
+[`CObjects::CommitSoFar`] doesn't return before everything is on the disk, a checkpoint still being written too.
 
 ### Kill, Evict and Destroy
 
@@ -531,7 +538,7 @@ itself.  A call is refused whether the circle is there when it begins or closes 
 when a lock request that has to wait joins a record's queue, so the lock manager tells the Codabase each time one
 does ([`CCodabase::LockWaiting`]), having let go of its own mutex first, and the Codabase looks at all three cases
 again and wakes the waiting calls to look.  The mutexes are taken in one order: the session mutex, the store mutex,
-the lock manager's.
+the lock manager's.  The commit thread's is taken before the store mutex, and never with the session's.
 
 Where a circle goes through a direct call, that is what is refused, not a write transaction's call.  The thread told
 is always the one that has both ends of the circle, and it can call again once its other transaction has committed or
@@ -571,6 +578,26 @@ the whole commit, so commits run one at a time:
 
 [`CWriteTransaction::CommitSoFar`] commits in the same way, then empties the write set and goes on with the same start
 number, so what the transaction does after is the next commit's.
+
+### Commit thread
+
+[`CCodabase::StartCommit`] commits what the direct session has written so far without the session waiting for the disk.
+The session's write set ([`CWriteSet`]) is sealed and handed to the Codabase's commit thread ([`CCommitThread`]), which
+makes the commit above, and the session goes on with an empty one.
+
+- **Reads look in three places**: the new set, the sealed one, and the store.  A removal in either set hides what is
+  below it.  Names, counts and iterations do the same, so the session can't tell that a commit is under way except by
+  asking ([`CCodabase::CommitProgress`]).
+- **The sealed set keeps its locks and reserved names** until its commit is durable.  Then the commit thread lets go of
+  those that the session hasn't taken again for its new set.  From that moment the session no longer reads the sealed
+  set: another transaction can change the same objects in the store.
+- **There is one sealed set at a time.**  Another StartCommit, CommitSoFar and Close wait for it.
+- **Killing the Codabase makes the commit first**, if one was started, and throws away only what came after it.
+- **A failed commit finishes the session**: what it wrote since was made over changes the store never got.  Its next
+  call fails, and the Codabase is read only.
+
+Only the session has this.  Any other write transaction's StartCommit is CommitSoFar.  The thread is started by the first
+commit it is given, so a Codabase that isn't used in this way has none.
 
 The store mutex is held through End's fsyncs, so read transactions and direct reads wait while a commit is written
 (never for an uncommitted writer).  Every commit costs fsyncs; a write-ahead log could make it cheaper if needed.  If
@@ -659,9 +686,10 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 | [`TestIndexedFiles.cpp`] | Emptied slots used again, files deleted and replaced, a damaged list of emptied slots, a bracket that does all of it stopped at every step |
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences; records that change size over 300 commits, whose files level off; such a commit stopped at every step |
 | [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
+| [`TestSealedCommit.cpp`] | The session over a commit under way: what it reads, changes, removes, counts and iterates, its locks and names, a kill, a commit stopped at every step; changes and commits at random against a model; a bank with other threads' transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, unloading everything, Kill's checks, Kill leaving a hollow, Destroy, Evict; members missing from the database; new objects a record points at; sessions that aren't whole; a commit of a destroy and new objects stopped at every step |
-| [`TestCheckpoint.cpp`] | When a checkpoint is due, by time and by bytes; what it leaves out; one that fails; an object moved between two collections, with the commit stopped at every step |
+| [`TestCheckpoint.cpp`] | When a checkpoint is due, by time and by bytes; what it leaves out; one that fails; an object moved between two collections, with the commit stopped at every step; the objects used while one is being written |
 
 ## Not done
 
@@ -689,7 +717,6 @@ Not built:
 - A read-only mode.  When it is built, changing a stored object fails as the object is marked dirty, which points at
   the code making the change: with layering nothing writes to a read-only layer, so a refused write is a bug.  A new
   object is allowed, and it is an error only when it would have to be written.
-- Checkpoints that commit on a thread of their own ([`CheckpointPlan.txt`]).
 - No application stores objects in a Codabase, and [`CObjects`] doesn't use transactions.
 - A write set doesn't spill: a session keeps everything [`CObjects`] saves in memory until Close, so flushing before a
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no

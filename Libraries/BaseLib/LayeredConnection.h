@@ -68,6 +68,8 @@ public:
 	bool	Flush(void) override;
 	bool	Flush(bool bClearCache) override;
 	bool	CommitSoFar(void) override;
+	bool	StartCommit(void) override;
+	ECommitProgress	CommitProgress(void) override;
 	lsize	UncommittedBytes(void) override;
 	void	SetWorldState(EWorldState eWorldState) override;
 

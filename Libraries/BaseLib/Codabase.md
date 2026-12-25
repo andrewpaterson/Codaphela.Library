@@ -15,10 +15,11 @@ How it is driven:
 1. [`CCodabaseFactory::Create`] calls Init, which does no disk work, and Start, which recovers a commit a crash
    interrupted and loads the store.
 2. Open starts the direct session; the direct calls (Add, Set, Put, Get, Remove and the rest) then go through it,
-   from any thread.  Close commits it.  CommitSoFar commits it and goes on.
+   from any thread.  Close commits it.  CommitSoFar commits it and goes on.  StartCommit does too, without waiting for
+   the disk.
 3. Or BeginWriteTransaction and BeginReadTransaction make transactions, each used and killed by its caller, with or
    without a session open on another thread.
-4. Kill throws away whatever wasn't committed, as a crash would.  It ends the transactions still alive: every call on
+4. Kill throws away whatever no commit was asked for, as a crash would.  It ends the transactions still alive: every call on
    one fails from then on, and it still has to be killed.
 
 The store is only ever changed inside a commit.  A commit applies one write transaction's changes to the store,
@@ -29,8 +30,12 @@ committed, and a bracket is always open while the Codabase is started, since eve
 The direct session is a write transaction ([`CWriteTransaction`]) with start number 0, which makes it the oldest:
 when it conflicts with another transaction it waits and never dies.  Only one session is open at a time, and a
 second Open waits for the first to close.  Without a session, direct reads see the committed store and direct writes
-fail, logged.  A session's writes are kept in the session, in memory, until Close or CommitSoFar: Flush writes the
-store's caches, not the session.
+fail, logged.  A session's writes are kept in the session, in memory, until Close, CommitSoFar or StartCommit: Flush
+writes the store's caches, not the session.
+
+StartCommit hands the session's changes to a thread that commits them ([`CCommitThread`]), and the session goes on over
+them.  CommitProgress says when they are durable, or that they failed.  A session has one such commit at a time: another
+StartCommit, CommitSoFar and Close wait for it first.
 
 Write transactions run at the same time as each other and as the session.  They lock the records they use in mcLocks
 (wait-die) and reserve the names they add in mcReservedNames; both are held until the transaction commits or aborts.
@@ -41,6 +46,7 @@ Two mutexes serialise it.  mcMutex, the store mutex, is held for each read of th
 included: nothing below this class is thread safe, and even a read changes the caches.  mcSessionMutex, the session
 mutex, guards the session's fields and the mark that a direct call is under way; it is held only to read and change
 them, never through a call.  They are taken in one order: the session mutex, the store mutex, then the lock manager's.
+The commit thread's mutex is taken before the store mutex too, and never with the session mutex.
 
 The direct calls, Close among them, run one at a time.  Each begins with BeginDirectCall, which waits while another
 thread's call is under way and then marks its own (mbDirectCall), and ends with EndDirectCall.  A call under way holds
@@ -197,6 +203,10 @@ every waiter, so Close's own call wakes them as it ends.
 The condition variable a direct call waits on, in BeginDirectCall, while another thread's is under way.  EndDirectCall
 wakes one waiter, and LockWaiting wakes them all, to look again at whether their wait can end.
 
+### [`CCodabase::mcCommitThread`]
+
+The thread that commits what the session has sealed ([`CCommitThread`]).  It isn't started before the first StartCommit.
+
 ### [`CCodabase::mpcSession`]
 
 The direct session, or NULL when none is open.  Open allocates it, and Close and Kill kill and free it.  Open and
@@ -326,6 +336,12 @@ which recovers.
 
 - `uiSteps`: how many of the commit's steps are done first.  With as many as it has, or more, it isn't stopped.
 
+### [`CCodabase::HoldStartedCommits`]
+
+Sets whether a commit that StartCommit starts is left unbegun ([`CCommitThread::Hold`]), so that a test can use the session
+over it for as long as it needs.  While it is held back, whatever waits for that commit doesn't return: CommitSoFar, Close
+and another StartCommit.  Kill makes the commit and ends.
+
 ### [`CCodabase::NumVersions`]
 
 Returns how many old versions are kept for read transactions ([`CCodabaseVersions::NumVersions`]).  The tests check
@@ -430,6 +446,20 @@ Close then Open would, but with no other thread's session between.
 - Returns: false, logged, if no session is open; false if the commit failed, when the session is finished and must be
   closed.  It is also false, logged, if what the session holds isn't a whole world (SetWorldState), when it goes on
   with it uncommitted, or if the call is refused (BeginDirectCall).
+
+### [`CCodabase::StartCommit`]
+
+Starts a commit of what the session has written so far and goes on with the session, without waiting for the disk
+([`CWriteTransaction::StartCommit`]).  If the last commit started is still under way it waits for that first.
+
+- Returns: false, logged, if no session is open, if what it holds isn't a whole world (SetWorldState), or if the call is
+  refused (BeginDirectCall); false if the last commit started failed, when the session is finished and must be closed.
+  Whether this one is made is what CommitProgress says.
+
+### [`CCodabase::CommitProgress`]
+
+Returns how far the commit the session started is ([`CWriteTransaction::CommitProgress`]).  With no session open, or if the
+call is refused (BeginDirectCall), it returns CP_None.
 
 ### [`CCodabase::UncommittedBytes`]
 
@@ -615,12 +645,14 @@ Releases transaction iTransaction's locks on the records listed in paoiLocked ([
 
 ### [`CCodabase::ReserveName`]
 
-Reserves szName for transaction iTransaction, which is about to add a record with it.  Under the store mutex, so
-that no other transaction can add the name between the check and the reservation, it fails if the committed store
-holds the name or another transaction has it reserved, and otherwise records the transaction as its owner.  It
-never waits, so it can't deadlock.
+Reserves szName for pcTransaction, which is about to add a record with it.  Under the store mutex, so that no other
+transaction can add the name between the check and the reservation, it fails if the committed store holds the name or
+another transaction has it reserved, and otherwise records the transaction as its owner.  It never waits, so it can't
+deadlock.
 
-- `bRemovedByTransaction`: true if the transaction removed the name itself, which skips the check of the store.
+A name the store holds is free all the same if the record it names there goes with pcTransaction's changes
+([`CWriteTransaction::RemovesStored`]).
+
 - Returns: false, logged, if the name is taken.
 
 ### [`CCodabase::ReleaseNames`]
