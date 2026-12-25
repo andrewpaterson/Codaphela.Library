@@ -691,12 +691,8 @@ void CChooserPopup::Close(void)
 //////////////////////////////////////////////////////////////////////////
 void CChooserPopup::PopupClosed(void)
 {
-	Ptr<CComponent>	pPrevious;
-
 	mpPopup = NULL;
-	pPrevious = mpPreviousFocus;
-	mpPreviousFocus = NULL;
-	mpWindow->GetFocus()->GiveBack(pPrevious, mpPanel);
+	mpWindow->GetFocus()->GiveBack(mpPreviousFocus, mpPanel);
 	mcClosed.Call(this);
 }
 
@@ -945,6 +941,7 @@ SGoToItem* CChooserPopup::GetSelectedItem(void)
 // The item chosen, NULL if none was since it was last opened.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the finders' dialogs have it too, each of its own items: they share no base that has them.
 SGoToItem* CChooserPopup::GetChosen(void)
 {
 	if ((miChosen < 0) || ((size)miChosen >= mcItems.NumItems()))

@@ -329,15 +329,20 @@ void CFocus::SetFocus(Ptr<CComponent> pComponent)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Gives focus back to pPrevious, which had it when pFrom's popup opened, if
-// there was one, unless something outside pFrom has been given it since.
+// Gives focus back to pPrevious, a popup's field for what had it when the
+// popup opened, unless something outside pFrom, what the popup showed, has
+// been given it since.  The field is emptied first, whatever it had.
 //
 //////////////////////////////////////////////////////////////////////////
-void CFocus::GiveBack(Ptr<CComponent> pPrevious, Ptr<CComponent> pFrom)
+void CFocus::GiveBack(Ptr<CComponent>& pPrevious, Ptr<CComponent> pFrom)
 {
-	if (pPrevious.IsNotNull() && (mpFocussedComponent.IsNull() || mpFocussedComponent->IsWithin(pFrom)))
+	Ptr<CComponent>	pComponent;
+
+	pComponent = pPrevious;
+	pPrevious = NULL;
+	if (pComponent.IsNotNull() && (mpFocussedComponent.IsNull() || mpFocussedComponent->IsWithin(pFrom)))
 	{
-		SetFocus(pPrevious);
+		SetFocus(pComponent);
 	}
 }
 
