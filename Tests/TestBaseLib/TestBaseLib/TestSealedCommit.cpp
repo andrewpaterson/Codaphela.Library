@@ -1199,7 +1199,7 @@ void TestSealedCommitReadsWhileWritten(size uiSteps)
 	int					i;
 	bool				bFails;
 
-	bFails = uiSteps != SIZE_MAX;
+	bFails = uiSteps != MAX_SIZE;
 	cFileUtil.RemoveDir(SEALED_DIR);
 	pcDatabase = CCodabaseFactory::Create(SEALED_DIR, DS_No, 8 KB, 64 KB, 64 KB);
 	AssertTrue(pcDatabase->Open());
@@ -1320,7 +1320,7 @@ void TestSealedCommit(void)
 	TestSealedCommitRandom(20261225);
 	TestSealedCommitChangedInCall();
 #ifndef __LIBC65__
-	TestSealedCommitReadsWhileWritten(SIZE_MAX);
+	TestSealedCommitReadsWhileWritten(MAX_SIZE);
 	TestSealedCommitReadsWhileWritten(0);
 	TestSealedCommitReadsWhileWritten(3);
 	TestSealedCommitReadsWhileWritten(12);
