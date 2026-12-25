@@ -35,6 +35,7 @@ protected:
 	bool						mbWholeWaiting;	//What isn't whole was written over a whole world that was never committed.
 	CTransactionIteration		mcIteration;
 	bool						mbIterationFailed;	//The index iteration ended at a record it couldn't lock or read.
+	bool						mbStoreUnread;		//The store couldn't list all its indices or names for an iteration.
 
 public:
 	void	Init(CCodabase* pcCodabase, int64 iStartNumber);

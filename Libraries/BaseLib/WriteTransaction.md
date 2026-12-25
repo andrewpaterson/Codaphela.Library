@@ -131,6 +131,12 @@ The lists of indices and names its iterations step through ([`CTransactionIterat
 Whether the index iteration ended at a record it couldn't lock or read.  IndexIterate sets it, and gives no more
 records while it is set; StartIndexIteration clears it.
 
+### [`CWriteTransaction::mbStoreUnread`]
+
+Whether the store couldn't read all its indices or names when an iteration asked for them
+([`CCodabase::StoredIndices`], [`CCodabase::StoredNames`]).  The iteration gives those it could read.  It is never
+cleared: what couldn't be read is missing from the transaction's later iterations too.
+
 ### [`CWriteTransaction::Init`]
 
 Initialises the transaction for pcCodabase with start number iStartNumber: active, with no changes, names or locks,
@@ -355,8 +361,9 @@ iteration, because going on would leave a record out and say nothing.  It stops 
 
 ### [`CWriteTransaction::HasIterationFailed`]
 
-Whether the index iteration ended at a record it couldn't lock or read, or the transaction died or a commit of it
-failed.  An iteration that returned [`INVALID_O_INDEX`] with this false has given every record.
+Whether the index iteration ended at a record it couldn't lock or read, the store couldn't list all its indices or
+names, or the transaction died or a commit of it failed.  An iteration that returned [`INVALID_O_INDEX`] with this
+false has given every record.
 
 ### [`CWriteTransaction::StartNameIteration`]
 

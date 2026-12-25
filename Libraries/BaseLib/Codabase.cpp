@@ -1431,13 +1431,16 @@ void CCodabase::EndRead(CReadTransaction* pcTransaction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// False if some couldn't be read, with those that could in paoi.  The walk
+// passes over a node of the index it can't read, and ends at a record.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabase::StoredIndices(CArrayOIndex* paoi)
+bool CCodabase::StoredIndices(CArrayOIndex* paoi)
 {
 	SIndexTreeFileIterator	sIter;
 	OIndex					oi;
 	lsize					iDataSize;
+	bool					bAll;
 
 	mcMutex.Lock();
 	oi = mcNamedIndexedData.StartIndexIteration(&sIter, NULL, &iDataSize, 0);
@@ -1447,14 +1450,20 @@ void CCodabase::StoredIndices(CArrayOIndex* paoi)
 		oi = mcNamedIndexedData.IndexIterate(&sIter, NULL, &iDataSize, 0);
 	}
 	mcMutex.Unlock();
+
+	//Only an iteration that came to its end has freed its key.
+	bAll = !sIter.bPassedOver && !sIter.IsLive();
+	sIter.Kill();
+	return bAll;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As StoredIndices.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabase::StoredNames(CArrayChars* paszNames)
+bool CCodabase::StoredNames(CArrayChars* paszNames)
 {
 	SIndexTreeFileIterator	sIter;
 	OIndex					oi;
@@ -1471,6 +1480,7 @@ void CCodabase::StoredNames(CArrayChars* paszNames)
 		bExists = mcNamedIndexedData.NameIterate(&sIter, szKey, &oi);
 	}
 	mcMutex.Unlock();
+	return !sIter.bPassedOver;
 }
 
 
@@ -2775,6 +2785,39 @@ void CCodabase::SetIterationRefused(bool bRefused)
 	mcSessionMutex.Lock();
 	mbIterationRefused = bRefused;
 	mcSessionMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The committed store's next index, whether a session is open or not: what a
+// session has changed isn't seen.  False in bPassedOver at the end says all
+// were given.
+//
+//////////////////////////////////////////////////////////////////////////
+OIndex CCodabase::NextStoredIndex(SIndexTreeFileIterator* psIterator)
+{
+	OIndex	oi;
+
+	if (!BeginDirectCall())
+	{
+		psIterator->bPassedOver = true;
+		RefusedDirectCall(__METHOD__);
+		return INVALID_O_INDEX;
+	}
+	if (!IsStarted(__METHOD__))
+	{
+		psIterator->bPassedOver = true;
+		oi = INVALID_O_INDEX;
+	}
+	else
+	{
+		LockWritten();
+		oi = mcNamedIndexedData.NextIndex(psIterator);
+		mcMutex.Unlock();
+	}
+	EndDirectCall();
+	return oi;
 }
 
 

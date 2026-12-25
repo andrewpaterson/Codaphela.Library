@@ -567,6 +567,12 @@ Whether the index iteration ended because a call of it was refused (BeginDirectC
 iteration failed ([`CWriteTransaction::HasIterationFailed`]).  Without a session it doesn't tell of a record the
 committed store couldn't read.
 
+### [`CCodabase::NextStoredIndex`]
+
+The next index of the committed store, whether a session is open or not ([`CDataReader::NextStoredIndex`]).  Each call
+is locked on its own.  A refused call (BeginDirectCall), or one before Start, ends the walk with the iterator's
+bPassedOver set.
+
 ### [`CCodabase::StartNameIteration`]
 
 Starts going over every name and gives the first with its index, from the session if one is open and from the
@@ -612,9 +618,14 @@ Returns the index the committed store has for szName, under the store mutex.
 Adds every index the committed store holds to paoi, in one walk under the store mutex.  A write transaction starts
 its index iteration from this list.
 
+- Returns: false if a node of the index or a record couldn't be read, which is logged.  paoi then has those that could
+  be read, up to the record.
+
 ### [`CCodabase::StoredNames`]
 
 Adds every name the committed store holds to paszNames, in one walk under the store mutex.
+
+- Returns: false if a node of the names' index couldn't be read, which is logged.
 
 ### [`CCodabase::SnapshotGet`]
 

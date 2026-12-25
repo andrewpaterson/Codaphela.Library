@@ -41,6 +41,7 @@ void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 	mbWholeWaiting = false;
 	mcIteration.Init();
 	mbIterationFailed = false;
+	mbStoreUnread = false;
 }
 
 
@@ -955,7 +956,7 @@ OIndex CWriteTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator
 	{
 		pcSealed->GetChangedIndices(paoi);
 	}
-	mpcCodabase->StoredIndices(paoi);
+	mbStoreUnread |= !mpcCodabase->StoredIndices(paoi);
 	mcIteration.SortIndices();
 	return IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
 }
@@ -996,7 +997,7 @@ OIndex CWriteTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::HasIterationFailed(void)
 {
-	return mbIterationFailed || mbDied || mbCommitFailed;
+	return mbIterationFailed || mbStoreUnread || mbDied || mbCommitFailed;
 }
 
 
@@ -1024,7 +1025,7 @@ bool CWriteTransaction::StartNameIteration(SIndexTreeFileIterator* psIterator, c
 	{
 		pcSealed->GetChangedNames(paszNames);
 	}
-	mpcCodabase->StoredNames(paszNames);
+	mbStoreUnread |= !mpcCodabase->StoredNames(paszNames);
 	mcIteration.SortNames();
 	return NameIterate(psIterator, szKey, poi);
 }

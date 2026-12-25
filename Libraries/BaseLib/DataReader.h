@@ -35,6 +35,7 @@ public:
 	virtual OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) =0;
 	virtual OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) =0;
 	virtual bool	HasIterationFailed(void);
+	virtual OIndex	NextStoredIndex(SIndexTreeFileIterator* psIterator);
 	virtual bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) =0;
 	virtual bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) =0;
 };
@@ -94,6 +95,21 @@ inline bool CDataReader::HasRecord(OIndex oi)
 inline bool CDataReader::HasIterationFailed(void)
 {
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next index of the committed store, for a program that alone uses it
+// and has to look at them all: nothing is locked, listed or read.  The
+// iterator is only initialised before the first.  At the end, its
+// bPassedOver says whether some couldn't be read.  This reader can't.
+//
+//////////////////////////////////////////////////////////////////////////
+inline OIndex CDataReader::NextStoredIndex(SIndexTreeFileIterator* psIterator)
+{
+	psIterator->bPassedOver = true;
+	return INVALID_O_INDEX;
 }
 
 

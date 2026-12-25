@@ -20,6 +20,7 @@ struct SIndexTreeFileUnsafeIterator
 {
 	CIndexTreeNodeFile*		pcNode;
 	size					iIndex;
+	bool					bPassedOver;	//A node couldn't be read, so it and what is below it weren't given.
 };
 
 
@@ -29,6 +30,7 @@ struct SIndexTreeFileIterator
 	CArrayTemplateEmbedded<uint8, INDEX_TREE_ITERATOR_KEY_SIZE>	acKey;
 	size	iKeyLength;
 	size	iIndex;
+	bool	bPassedOver;	//A node couldn't be read, so it and what is below it weren't given.  Kept at the end.
 
 	void	Init(void);
 	void	Kill(void);
@@ -210,6 +212,7 @@ protected:
 	CIndexTreeNodeFile*		StepNext(SIndexTreeFileIterator* psIterator);
 	void					SetIteratorKey(SIndexTreeFileIterator* psIterator, CIndexTreeNodeFile* pcNode);
 	bool					StepNext(SIndexTreeFileUnsafeIterator* psIterator);
+	bool					IsUnread(CIndexTreeNodeFile* pcParent, size uiIndexInParent);
 
 	bool					FlushDeleted(void);
 	bool					FlushDirty(void);

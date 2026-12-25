@@ -13,6 +13,11 @@ The node the walk is at: the node of the key last given, or the root before the 
 
 The slot of pcNode the walk tries next.
 
+### [`SIndexTreeFileUnsafeIterator::bPassedOver`]
+
+Whether the walk came to a node that couldn't be read.  It logs the error and goes on without that node and those
+below it.
+
 ## [`SIndexTreeFileIterator`]
 
 Where a walk of a CIndexTreeFile is, kept as a key so the tree can change.  [`CIndexTreeFile::StartIteration`] and
@@ -36,6 +41,12 @@ The length in bytes of the key of the entry last given.
 ### [`SIndexTreeFileIterator::iIndex`]
 
 The slot of that key's node the walk tries next.
+
+### [`SIndexTreeFileIterator::bPassedOver`]
+
+Whether the walk came to a node that couldn't be read, and so didn't give every key: it logs the error and goes on
+without that node and those below it.  It keeps its value when the walk ends and after Kill; the start of a walk
+clears it.
 
 ### [`SIndexTreeFileIterator::Init`]
 
@@ -782,6 +793,11 @@ The form for [`SIndexTreeFileIterator`] does the same from the iterator's key an
 Nothing calls that form: Iterate does its work with the other.
 
 - Returns: for the unsafe form, false at the end of the tree; for the other, the node, or NULL at the end.
+
+### [`CIndexTreeFile::IsUnread`]
+
+Whether the slot uiIndexInParent of pcParent, which ReadNode has just given no node for, has one that couldn't be read.
+StepNext asks it, to set the iterator's bPassedOver.
 
 ### [`CIndexTreeFile::SetIteratorKey`]
 
