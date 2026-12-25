@@ -73,7 +73,6 @@ protected:
 	uint32					NumNodes(void);
 	lsize					NumMemoryNodes(void);
 	lsize					NumMemoryElements(void);
-	lsize					NumMemoryElements(size iSize);
 
 	void					DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
 

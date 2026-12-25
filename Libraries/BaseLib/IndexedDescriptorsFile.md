@@ -91,8 +91,8 @@ How many descriptors the tree holds, in memory and on disk.
 
 ### [`CIndexedDescriptorsFile::NumIndicesCached`]
 
-How many descriptors are in memory: all of them, or those whose value is iSize bytes.  The nodes in memory that hold
-no descriptor (the tree's inner nodes) aren't counted.
+How many descriptors are in memory.  The nodes in memory that hold no descriptor (the tree's inner nodes) aren't
+counted.
 
 ### [`CIndexedDescriptorsFile::NumDatas`]
 

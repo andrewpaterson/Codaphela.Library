@@ -2532,35 +2532,6 @@ int64 CCodabase::NumIndicesCached(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int64 CCodabase::NumIndicesCached(size iSize)
-{
-	int64			iResult;
-	SWriteCounts	sCounts;
-
-	if (!BeginDirectCall())
-	{
-		RefusedDirectCall(__METHOD__);
-		return 0;
-	}
-	LockWritten();
-	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached(iSize) : 0;
-
-	//A session's new objects are counted as cached, though they are in the session until Close.
-	if (mpcSession != NULL)
-	{
-		mpcSession->CountChangesLocked(&sCounts, iSize);
-		iResult += sCounts.iNewIndicesOfSize;
-	}
-	mcMutex.Unlock();
-	EndDirectCall();
-	return iResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 int64 CCodabase::NumDataCached(void)
 {
 	int64			iResult;

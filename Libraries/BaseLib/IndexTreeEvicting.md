@@ -224,7 +224,7 @@ How many of the tree's nodes are in memory, the root included.
 
 ### [`CIndexTreeEvicting::NumMemoryElements`]
 
-How many keys with data are in memory; with iSize, only those whose data is iSize bytes.
+How many keys with data are in memory.
 
 ### [`CIndexTreeEvicting::DebugKey`]
 

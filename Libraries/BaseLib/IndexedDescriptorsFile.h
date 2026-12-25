@@ -37,7 +37,6 @@ public:
 	int64			NumElements(void);
 	int64			NumIndices(void);
 	lsize			NumIndicesCached(void);
-	lsize			NumIndicesCached(size iSize);
 	int64			NumDatas(void) const;
 	bool			IsFlushed(void);
 

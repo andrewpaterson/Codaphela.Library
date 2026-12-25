@@ -64,7 +64,6 @@ public:
 
 	int64			NumIndices(void) override;
 	lsize			NumIndicesCached(void) override;
-	lsize			NumIndicesCached(size iSize);
 
 	bool			IsDirty(OIndex oi) override;
 	bool			EvictKey(OIndex oi);

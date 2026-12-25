@@ -200,8 +200,7 @@ Returns the number of records.
 
 ### [`CNamedIndexedData::NumIndicesCached`]
 
-Returns how many records' descriptors are in memory; with iSize, only those whose data is that size
-([`CIndexedData::NumIndicesCached`]).
+Returns how many records' descriptors are in memory ([`CIndexedData::NumIndicesCached`]).
 
 ### [`CNamedIndexedData::NumDataCached`]
 

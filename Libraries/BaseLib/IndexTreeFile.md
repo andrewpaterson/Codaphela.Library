@@ -429,7 +429,7 @@ Returns the number of nodes in memory, the root included.
 
 ### [`CIndexTreeFile::NumMemoryElements`]
 
-Returns the number of keys with data whose nodes are in memory; with iSize, only those whose data is that size.
+Returns the number of keys with data whose nodes are in memory.
 
 ### [`CIndexTreeFile::DebugKey`]
 
@@ -657,7 +657,7 @@ Counts the keys with data at and under pcNode, reading every node.
 
 ### [`CIndexTreeFile::RecurseNumMemoryElements`]
 
-Counts the keys with data at and under pcNode among the nodes in memory; with iSize, those with data of that size.
+Counts the keys with data at and under pcNode among the nodes in memory.
 
 ### [`CIndexTreeFile::CountListSize`]
 

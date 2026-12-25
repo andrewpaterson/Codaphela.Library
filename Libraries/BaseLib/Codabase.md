@@ -508,15 +508,13 @@ Returns how many records the store counts as having their index entry in memory
 they are in the session.  Records the session only changed aren't added.  It returns 0, logged, if the call is refused
 (BeginDirectCall).
 
-- `iSize`: count only the records whose stored size, header and name included, is this many bytes.
-
 ### [`CCodabase::NumDataCached`]
 
 Returns how many records the store counts as having their bytes in its data cache
 ([`CNamedIndexedData::NumDataCached`]), plus the records an open session adds, counted as NumIndicesCached counts
 them.  Nothing calls it.  It returns 0, logged, if the call is refused (BeginDirectCall).
 
-- `iSize`: count only the records whose stored size is this many bytes.
+- `iSize`: count only the records whose stored size, header and name included, is this many bytes.
 
 ### [`CCodabase::NumNames`]
 

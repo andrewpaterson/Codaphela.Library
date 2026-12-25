@@ -505,16 +505,6 @@ lsize CIndexTreeEvicting::NumMemoryElements(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-lsize CIndexTreeEvicting::NumMemoryElements(size iSize)
-{
-	return mcIndexTree.NumMemoryElements(iSize);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIndexTreeEvicting::DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed)
 {
 	return mcIndexTree.DebugKey(pszDest, puiKey, iKeySize, bSkipRoot, bShowFlags, bShowSize, bKeyAlreadyReversed);
