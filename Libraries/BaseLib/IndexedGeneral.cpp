@@ -1,4 +1,6 @@
 #include "LogString.h"
+#include "ArrayChars.h"
+#include "MapBlock.h"
 #include "IndexedGeneral.h"
 
 
@@ -34,5 +36,51 @@ char* IndexToString(OIndex oi)
 bool IsValidIndex(OIndex oi)
 {
 	return oi != INVALID_O_INDEX && oi != NULL_O_INDEX;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the keys of a map whose keys are indices.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi)
+{
+	SMapIterator	sIter;
+	void*			pvKey;
+	void*			pvData;
+	size			iKeySize;
+	size			iDataSize;
+	bool			bExists;
+
+	bExists = pcMap->StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+	while (bExists)
+	{
+		paoi->Add(*((OIndex*)pvKey));
+		bExists = pcMap->Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the keys of a map whose keys are text, which keep their terminating zero.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames)
+{
+	SMapIterator	sIter;
+	void*			pvKey;
+	void*			pvData;
+	size			iKeySize;
+	size			iDataSize;
+	bool			bExists;
+
+	bExists = pcMap->StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+	while (bExists)
+	{
+		paszNames->Add((char*)pvKey);
+		bExists = pcMap->Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+	}
 }
 

@@ -166,6 +166,7 @@ bool CWriteSet::RemoveRecord(OIndex oi)
 // Frees every record's data (before the records are killed).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a walk of a map, all it shares with AddMapIndices: this frees and that lists.
 void CWriteSet::FreeRecords(void)
 {
 	SMapIterator	sIter;
@@ -256,19 +257,7 @@ void CWriteSet::PutName(const char* szName, OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 void CWriteSet::GetChangedIndices(CArrayOIndex* paoi)
 {
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvRecord;
-	size			iKeySize;
-	size			iRecordSize;
-	bool			bExists;
-
-	bExists = mcRecords.StartIteration(&sIter, &pvKey, &iKeySize, &pvRecord, &iRecordSize);
-	while (bExists)
-	{
-		paoi->Add(*((OIndex*)pvKey));
-		bExists = mcRecords.Iterate(&sIter, &pvKey, &iKeySize, &pvRecord, &iRecordSize);
-	}
+	AddMapIndices(&mcRecords, paoi);
 }
 
 
@@ -278,20 +267,7 @@ void CWriteSet::GetChangedIndices(CArrayOIndex* paoi)
 //////////////////////////////////////////////////////////////////////////
 void CWriteSet::GetChangedNames(CArrayChars* paszNames)
 {
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvIndex;
-	size			iKeySize;
-	size			iIndexSize;
-	bool			bExists;
-
-	//String map keys keep their terminating zero.
-	bExists = mcNames.StartIteration(&sIter, &pvKey, &iKeySize, &pvIndex, &iIndexSize);
-	while (bExists)
-	{
-		paszNames->Add((char*)pvKey);
-		bExists = mcNames.Iterate(&sIter, &pvKey, &iKeySize, &pvIndex, &iIndexSize);
-	}
+	AddMapNames(&mcNames, paszNames);
 }
 
 

@@ -25,6 +25,7 @@ public:
 CCodabase*	CreateTransactionTestCodabase(const char* szDirectory, EDurableSync eSync);
 void		AssertStoredString(CCodabase* pcDatabase, OIndex oi, const char* szExpected);
 void		AssertTransactionString(CWriteTransaction* pcTransaction, OIndex oi, const char* szExpected);
+int			CountAccounts(CCodabase* pcDatabase, int iNumAccounts);
 void		AssertReadString(CReadTransaction* pcRead, OIndex oi, const char* szExpected);
 
 

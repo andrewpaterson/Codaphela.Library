@@ -8,6 +8,7 @@
 
 
 class CCodabase;
+//noinspection LargeClass: most of its functions are CDataConnection's, a form for each way to name a record; its changes are a CWriteSet's.
 class CWriteTransaction;
 
 

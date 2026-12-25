@@ -501,27 +501,13 @@ void BankTeller(void* pvData)
 //////////////////////////////////////////////////////////////////////////
 void BankAuditor(void* pvData)
 {
-	SBankThread*		psData;
-	CReadTransaction*	pcRead;
-	int					i;
-	int					iBalance;
-	int					iTotal;
+	SBankThread*	psData;
 
 	//Every snapshot must hold all the money, however the transfers interleave.
 	psData = (SBankThread*)pvData;
 	do
 	{
-		pcRead = psData->pcDatabase->BeginReadTransaction();
-		iTotal = 0;
-		for (i = 0; i < BANK_ACCOUNTS; i++)
-		{
-			iBalance = 0;
-			pcRead->Get((OIndex)(i + 1), &iBalance);
-			iTotal += iBalance;
-			ThreadYield();
-		}
-		SafeKill(pcRead);
-		if (iTotal != BANK_ACCOUNTS * BANK_START_BALANCE)
+		if (CountAccounts(psData->pcDatabase, BANK_ACCOUNTS) != BANK_ACCOUNTS * BANK_START_BALANCE)
 		{
 			psData->iWrongTotals++;
 		}
