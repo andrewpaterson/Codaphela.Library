@@ -364,6 +364,41 @@ void TestMemoryFileReadThenWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file that is closed neither reads nor writes; its bytes stay.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryFileClosed(void)
+{
+	CMemoryFile	cFile;
+	char		c;
+
+	cFile.Init();
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertLSize(3, cFile.Write("abc", 1, 3));
+	AssertTrue(cFile.Close());
+	AssertFalse(cFile.Close());
+	c = 'x';
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+	AssertLSize(0, cFile.Read(&c, 1, 1));
+	AssertChar('x', c);
+	AssertLSize(0, cFile.Write("z", 1, 1));
+	AssertLSize(3, cFile.GetBufferSize());
+	AssertMemory("abc", cFile.GetBufferPointer(), 3);
+
+	AssertTrue(cFile.Open(EFM_Read));
+	AssertLSize(1, cFile.Read(&c, 1, 1));
+	AssertChar('a', c);
+	AssertTrue(cFile.Close());
+	AssertLSize(0, cFile.Read(&c, 1, 1));
+	AssertTrue(cFile.Open(EFM_Read));
+	AssertLSize(1, cFile.Read(&c, 1, 1));
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryFile(void)
@@ -377,6 +412,7 @@ void TestMemoryFile(void)
 	TestMemoryFileTruncate();
 	TestMemoryFileNoBytes();
 	TestMemoryFileCompareNames();
+	TestMemoryFileClosed();
 
 	TestStatistics();
 }

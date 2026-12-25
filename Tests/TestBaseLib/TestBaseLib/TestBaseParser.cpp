@@ -49,6 +49,8 @@ void TestBaseParserLogger(void)
 	cParser.Init("Hello", "InMemory", &cLogger, SkipCPPWhitespace, ParseCPPString, ParseCPPExactIdentifier, ParseCPPIdentifier);
 	AssertPointer(&cLogger, cParser.GetLogger());
 	AssertInt(TRIERROR, cParser.MakeError("Expected a greeting"));
+	AssertTrue(cMemory.Open(EFM_ReadWrite));  //The logger closed it.
+	AssertTrue(cMemory.Seek(0, EFSO_END));
 	cMemory.Write(szZero, 1, 1);
 	szLog = (const char*)cMemory.GetBufferPointer();
 	AssertNotNull(StrIStr(szLog, "InMemory(0,0): Expected a greeting"));
@@ -90,6 +92,8 @@ ETristate ParseLogged(const char* szText, size uiMaxDepth, CChars* pszLog)
 		cParser.Init(szText, "InMemory", &cMarkup, &cLogger, uiMaxDepth);
 	}
 	tResult = cParser.Parse();
+	AssertTrue(cMemory.Open(EFM_ReadWrite));  //The logger closed it.
+	AssertTrue(cMemory.Seek(0, EFSO_END));
 	cMemory.Write(szZero, 1, 1);
 	pszLog->Init((const char*)cMemory.GetBufferPointer());
 

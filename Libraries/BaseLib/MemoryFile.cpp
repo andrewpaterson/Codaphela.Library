@@ -131,14 +131,8 @@ bool CMemoryFile::Close(void)
 	if (mbOpen)
 	{
 		mbOpen = false;
-		if (miFlags & MEMORY_FILE_WRITE_FLAG)
-		{
-			return true;
-		}
-		if (miFlags & MEMORY_FILE_READ_FLAG)
-		{
-			return true;
-		}
+		miFlags = 0;  //Not open: Read and Write do nothing.
+		return true;
 	}
 	return false;
 }

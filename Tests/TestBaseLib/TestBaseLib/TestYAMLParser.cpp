@@ -51,6 +51,8 @@ void AssertYAMLError(const char* szYAML, const char* szMessage)
 	cMarkup.Init();
 	cYAMLParser.Init(szYAML, "InMemory", &cMarkup, &cLogger);
 	tResult = cYAMLParser.Parse();
+	AssertTrue(cMemory.Open(EFM_ReadWrite));  //The logger closed it.
+	AssertTrue(cMemory.Seek(0, EFSO_END));
 	cMemory.Write(szZero, 1, 1);
 
 	if (tResult != TRIERROR)

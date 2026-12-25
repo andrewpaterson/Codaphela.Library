@@ -404,6 +404,8 @@ void TestXMLParserErrors(void)
 	cMarkup.Init();
 	cXMLParser.Init(szXML, "InMemory", &cMarkup, &cLogger);
 	cXMLParser.Parse();
+	AssertTrue(cMemory.Open(EFM_ReadWrite));  //The logger closed it.
+	AssertTrue(cMemory.Seek(0, EFSO_END));
 	cMemory.Write(szZero, 1, 1);
 
 	AssertStringStartsWith("WARNING: Expected [=].", (char*)cMemory.GetBufferPointer());
@@ -480,6 +482,8 @@ void TestXMLParserLogisimFile(void)
 	cMarkup.Init();
 	cXMLParser.Init(szXML, "InMemory", &cMarkup, &cLogger);
 	tResult = cXMLParser.Parse();
+	AssertTrue(cMemory.Open(EFM_ReadWrite));  //The logger closed it.
+	AssertTrue(cMemory.Seek(0, EFSO_END));
 	cMemory.Write(szZero, 1, 1);
 
 	AssertTristate(TRITRUE, tResult);
