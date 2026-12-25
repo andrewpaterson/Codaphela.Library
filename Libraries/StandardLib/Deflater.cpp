@@ -462,6 +462,18 @@ lsize CDeflater::CountSymbolBits(uint8* puiLiteralLengths, uint8* puiDistances)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static inline void AddCodeLengthSymbol(uint8 uiSymbol, uint8 uiExtra, uint8* puiSymbols, uint8* puiExtras, size* puiCount)
+{
+	puiSymbols[*puiCount] = uiSymbol;
+	puiExtras[*puiCount] = uiExtra;
+	(*puiCount)++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Run length encodes code lengths into code length symbols (0-15 a
 // length, 16 repeat the previous length, 17 and 18 runs of zeros) and
 // their extra bits.  Returns the number of symbols.
@@ -491,34 +503,26 @@ size CDeflater::BuildCodeLengthSymbols(uint8* puiLengths, int iNumLengths, uint8
 			while (iRun >= 11)
 			{
 				iChunk = (iRun < 138) ? iRun : 138;
-				puiSymbols[uiCount] = 18;
-				puiExtras[uiCount] = (uint8)(iChunk - 11);
-				uiCount++;
+				AddCodeLengthSymbol(18, (uint8)(iChunk - 11), puiSymbols, puiExtras, &uiCount);
 				i += iChunk;
 				iRun -= iChunk;
 			}
 			if (iRun >= 3)
 			{
-				puiSymbols[uiCount] = 17;
-				puiExtras[uiCount] = (uint8)(iRun - 3);
-				uiCount++;
+				AddCodeLengthSymbol(17, (uint8)(iRun - 3), puiSymbols, puiExtras, &uiCount);
 				i += iRun;
 				iRun = 0;
 			}
 		}
 		else
 		{
-			puiSymbols[uiCount] = uiLength;
-			puiExtras[uiCount] = 0;
-			uiCount++;
+			AddCodeLengthSymbol(uiLength, 0, puiSymbols, puiExtras, &uiCount);
 			i++;
 			iRun--;
 			while (iRun >= 3)
 			{
 				iChunk = (iRun < 6) ? iRun : 6;
-				puiSymbols[uiCount] = 16;
-				puiExtras[uiCount] = (uint8)(iChunk - 3);
-				uiCount++;
+				AddCodeLengthSymbol(16, (uint8)(iChunk - 3), puiSymbols, puiExtras, &uiCount);
 				i += iChunk;
 				iRun -= iChunk;
 			}
@@ -526,9 +530,7 @@ size CDeflater::BuildCodeLengthSymbols(uint8* puiLengths, int iNumLengths, uint8
 
 		while (iRun > 0)
 		{
-			puiSymbols[uiCount] = uiLength;
-			puiExtras[uiCount] = 0;
-			uiCount++;
+			AddCodeLengthSymbol(uiLength, 0, puiSymbols, puiExtras, &uiCount);
 			i++;
 			iRun--;
 		}
