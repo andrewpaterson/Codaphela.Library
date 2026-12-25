@@ -39,9 +39,12 @@ struct SCPPHeaderDeclaration
 	//noinspection LockConsistency: as uiTokens.
 	uint64		uiHash;
 	bool		bLazy;
+	//noinspection LockConsistency: filled in by the thread that made it, before Publish adds it under the index's lock; it doesn't change after.
 	CArrayChars	aszNames;
+	//noinspection LockConsistency: as aszNames.
 	CArrayInt	aiKinds;		//ECPPSymbolKind of each name.
 	CChars		szClass;		//A member function defined outside its class (which is in the same namespace): the class.
+	//noinspection LockConsistency: as aszNames.
 	CArrayUint8	auiBlock;		//A lazy one as parsed (CPPSyntaxBlock), read where it is used, or empty to parse it there.
 
 	//noinspection LockConsistency: as uiTokens.
