@@ -23,7 +23,7 @@ insert; the holding arrays keep that cost to one merge for many adds.
 An add goes into the first holding array that isn't full, at its place in that array.  When the last holding array
 becomes full, InsertHoldingIntoSorted sorts the holding arrays' elements together and merges them into the big
 array in one pass, moving each run of the big array once; then the holding arrays are emptied.  With no holding
-arrays (Init given 0 of them) an add goes straight into the big array.
+arrays (Init given 0 of them, or 0 elements in each) an add goes straight into the big array.
 
 A look-up (Get, Contains, Remove) is a binary search of the big array, then of each holding array.  Only the
 holding array an element goes into is searched when it is added, so an element equal to one in the big array or in
@@ -84,7 +84,7 @@ is off.
 
 - `pcMalloc`: the allocator for the arrays and the insertion indices.
 - `iElementSize`: an element's size in bytes.
-- `iHoldingBufferSize`: the most elements a holding array holds.
+- `iHoldingBufferSize`: the most elements a holding array holds; 0 makes no holding arrays.
 - `iHoldingBuffers`: how many holding arrays; 0 adds straight into the big array.
 - `fCompare`: the order, as mfCompare says.
 - Returns: from the form given pcMalloc, false if the holding arrays couldn't be allocated, and then there are none;
@@ -262,8 +262,8 @@ Returns the compare function the elements are sorted by.
 
 Adds pv to the first holding array that isn't full (InsertIntoArrayBlock).
 
-- `pbUpdateSortedArray`: set to whether the add filled the last holding array, so the caller merges.  It is left
-  unset if every holding array is full, which Add's merging stops from happening.
+- `pbUpdateSortedArray`: set to whether the add filled the last holding array, so the caller merges; false
+  if the element wasn't added.
 - Returns: false if the element wasn't added.
 
 ### [`CArrayBlockSorted::ClearHoldingArrays`]

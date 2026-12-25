@@ -60,7 +60,8 @@ bool CArrayBlockSorted::Init(CMallocator* pcMalloc, size iElementSize, size iHol
 	maaHoldingArrays.Init(pcMalloc);
 	//Made when first needed (CalculateInsertionIndices): an array nothing is added to stays small.
 	mpuiInsertionIndices = NULL;
-	if (iHoldingBuffers > 0)
+	//Holding arrays of no elements would always be full: there are none then.
+	if ((iHoldingBuffers > 0) && (iHoldingBufferSize > 0))
 	{
 		maaHoldingArrays.Resize(iHoldingBuffers);
 		if (maaHoldingArrays.NumElements() != iHoldingBuffers)
@@ -168,6 +169,7 @@ bool CArrayBlockSorted::AddIntoHoldingArrays(void* pv, bool* pbUpdateSortedArray
 		}
 	}
 
+	*pbUpdateSortedArray = false;
 	return false;
 }
 
