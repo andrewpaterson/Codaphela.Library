@@ -2658,6 +2658,21 @@ void CCPP65IRFrontEnd::PrintIR(CIRFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A phi in pcBlock, to be given its arguments (AddPhiArgument).
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::StartPhi(CIRBlock* pcBlock, SIRType sType, SIRPhi** ppsPhi)
+{
+	SIRReference	sResult;
+
+	sResult = mpcFunction->AddTemporary(sType);
+	*ppsPhi = pcBlock->AddPhi(sType, sResult);
+	return sResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A phi in pcBlock of sValue1 from pcFrom1 and sValue2 from pcFrom2.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2666,8 +2681,7 @@ SIRReference CCPP65IRFrontEnd::Phi(CIRBlock* pcBlock, SIRType sType, CIRBlock* p
 	SIRReference	sResult;
 	SIRPhi*			psPhi;
 
-	sResult = mpcFunction->AddTemporary(sType);
-	psPhi = pcBlock->AddPhi(sType, sResult);
+	sResult = StartPhi(pcBlock, sType, &psPhi);
 	pcBlock->AddPhiArgument(psPhi, pcFrom1, sValue1);
 	pcBlock->AddPhiArgument(psPhi, pcFrom2, sValue2);
 	return sResult;
