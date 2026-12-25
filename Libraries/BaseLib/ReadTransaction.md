@@ -118,8 +118,8 @@ returns.  Starting again forgets a name iteration in progress.
 
 ### [`CReadTransaction::NameIterate`]
 
-Gives the next name of the list and the index it had at the snapshot.  It copies the name to szKey, cut to
-[`MAX_KEY_SIZE`] chars with their zero, and sets poi.  At the end it sets poi to [`INVALID_O_INDEX`], since some
+Gives the next name of the list and the index it had at the snapshot.  It copies the name to szKey, which
+has room for [`MAX_KEY_SIZE`] chars and a zero, and sets poi.  At the end it sets poi to [`INVALID_O_INDEX`], since some
 callers test only that.
 
 - `psIterator`: not used.
