@@ -63,7 +63,7 @@ CountFreeClusters counts the FAT and makes the count right.
 What isn't done, and the faults:
 
 - The volume doesn't know which files are open: Delete and Rename change an open file's entry under it.
-- Not there at all: FAT12, exFAT, sectors of more than 512 bytes, names past Latin-1, the FAT's marks for a clean
+- Not there at all: FAT12, exFAT, sectors of other than 512 bytes, names past Latin-1, the FAT's marks for a clean
   shutdown and a hard error ([`FAT32_CLEAN_SHUTDOWN`] and [`FAT32_HARD_ERROR`] are defined and unused), marking
   bad clusters, and any locking between threads.
 
@@ -154,7 +154,7 @@ How many sectors a FAT16 volume's root directory takes.  It is 0 on FAT32.
 
 ### [`CFatVolume::muiBytesPerSector`]
 
-How many bytes a sector holds, at most 512.
+How many bytes a sector holds, which is 512: Mount refuses any other size.
 
 ### [`CFatVolume::muiNoOfSectorsPerCluster`]
 
@@ -223,7 +223,7 @@ cache.  Unmount after a Mount that failed too.
 
 - `pcDevice`: the drive.  It must stay until the volume is unmounted.
 - Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_READ_MEDIA`] if a sector couldn't be read;
-  [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] for sectors of more than 512 bytes; [`FAT_INVALID_FAT_VOLUME`] if neither
+  [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] for sectors of other than 512 bytes; [`FAT_INVALID_FAT_VOLUME`] if neither
   sector 0 nor any of its four partitions is a FAT16 or FAT32 volume; [`FAT_INVALID_FAT_CACHE`] from the sector
   cache.
 
@@ -1020,10 +1020,10 @@ A sector is taken as a volume's boot sector if its sector size and sectors in a 
 first byte of its first FAT is its media type.
 
 - `sMBRSector`: the drive's sector 0 from the sector cache.
-- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FAT_VOLUME`] if nothing it tried is one;
-  [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] if nothing is and one has a sector size that is a power of two of more than
-  [`MAX_SECTOR_LENGTH`] bytes; [`FAT_CANNOT_READ_MEDIA`]; [`FAT_INVALID_FAT_CACHE`] if sMBRSector is no longer
-  in the cache.
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FAT_VOLUME`] if nothing it tried is one; [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] if
+  nothing is and one has a sector size that is a power of two of less than [`MIN_SECTOR_LENGTH`] or more than
+  [`MAX_SECTOR_LENGTH`] bytes; [`FAT_CANNOT_READ_MEDIA`]; [`FAT_INVALID_FAT_CACHE`] if sMBRSector is no longer in the
+  cache.
 
 ### [`CFatVolume::CheckSectorsPerClusterIsPowerOfTwo`]
 

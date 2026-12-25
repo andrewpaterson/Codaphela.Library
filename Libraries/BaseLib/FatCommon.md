@@ -164,8 +164,9 @@ Eight characters naming what formatted the volume: [`FatFormat`] writes "FAT32LI
 
 ### [`SFatBIOSParameterBlock::uiBytsPerSector`]
 
-How many bytes a sector holds.  Mounting refuses the volume if it is more than [`MAX_SECTOR_LENGTH`] (512), and
-doesn't take the sector as a boot sector if it is 0 or not a power of two.
+How many bytes a sector holds.  Mounting refuses the volume if it is less than [`MIN_SECTOR_LENGTH`] or more than
+[`MAX_SECTOR_LENGTH`], which are both 512, and doesn't take the sector as a boot sector if it is 0 or not a power of
+two.
 
 ### [`SFatBIOSParameterBlock::uiSectorsPerCluster`]
 

@@ -227,9 +227,9 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 			continue;
 		}
 
-		// a sector size larger than what this build allows isn't mounted: it may be a partition table's boot code, so
-		// the partitions are tried all the same.
-		if (msBPB.uiBytsPerSector > MAX_SECTOR_LENGTH)
+		// a sector size outside what this build allows isn't mounted: it may be a partition table's boot code, so the
+		// partitions are tried all the same.  A walk of a directory would read past a sector smaller than an entry.
+		if ((msBPB.uiBytsPerSector < MIN_SECTOR_LENGTH) || (msBPB.uiBytsPerSector > MAX_SECTOR_LENGTH))
 		{
 			eRefused = FAT_SECTOR_SIZE_NOT_SUPPORTED;
 			uiPartitionsTried++;

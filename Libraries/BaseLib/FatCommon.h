@@ -182,9 +182,10 @@ uint32	GetFirstClusterFromFatEntry(SFatRawDirectoryEntry* psRawEntry, bool bFat3
 const char*	FatAttributeToString(uint8 uiAttribute);
 
 
-// Defines the maximun sector size (in bytes) that this library should
-// support. An attempt to mount a volume with a sector size larger than this
-// value will fail.
+// Defines the smallest and largest sector size (in bytes) that this library
+// supports: formatting a drive or mounting a volume with any other fails.
+// The smallest is the FAT specification's.
+#define MIN_SECTOR_LENGTH				0x200
 #define MAX_SECTOR_LENGTH				0x200
 
 

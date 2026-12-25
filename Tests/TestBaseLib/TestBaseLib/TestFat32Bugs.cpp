@@ -2644,6 +2644,39 @@ void TestFatBugPartitions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A volume that said its sectors were smaller than 512 bytes was mounted, and
+// reading a directory went past the end of a sector smaller than an entry.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugSmallSectors(void)
+{
+	CFatTestDrive				cDrive;
+	CFatVolume					cVolume;
+	SFatBIOSParameterBlock*		psBPB;
+	uint8						auiSector[512];
+	uint16						uiBytes;
+
+	//All else about the volume is right for its sector size: the FAT is big enough, and its clusters are FAT16's.
+	for (uiBytes = 1; uiBytes < 512; uiBytes *= 2)
+	{
+		cDrive.Init((uint64)30000);
+		AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Small", 1, &cDrive));
+		AssertTrue(cDrive.Read(0, auiSector));
+		psBPB = (SFatBIOSParameterBlock*)auiSector;
+		psBPB->uiBytsPerSector = uiBytes;
+		psBPB->uiNumFileAllocationTables = 1;
+		psBPB->uiRootEntryCount = 16;
+		psBPB->uiTotalSectorsFat16 = 30000;
+		psBPB->uiFATSzFat16 = 20001;
+		AssertTrue(cDrive.Write(0, auiSector));
+		AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, cVolume.Mount(&cDrive));
+		FatBugKill(&cDrive, &cVolume);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A path of more than 32 directories couldn't be followed, and left the last
 // one's sector locked: a query kept each directory's on the way.
 //
@@ -3042,6 +3075,7 @@ void TestFatFaults(void)
 	TestFatBugFat32TopBits();
 	TestFatBugWritePast4GB();
 	TestFatBugPartitions();
+	TestFatBugSmallSectors();
 	TestFatBugDeepPath();
 	TestFatBugShortNameNumbers();
 	TestFatBugPrintFat16Root();

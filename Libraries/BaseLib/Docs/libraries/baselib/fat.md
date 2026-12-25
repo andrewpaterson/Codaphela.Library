@@ -75,9 +75,11 @@ A boot sector is taken as a volume's only if all of these hold, and otherwise th
 - Its FAT is big enough for its clusters.
 - The first byte of its FAT is its media type.
 
-A sector size above 512 bytes ([`MAX_SECTOR_LENGTH`]) isn't supported.  In sector 0 it may be a partition table's boot
-code, so the partitions are tried all the same, and the mount fails with [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] only if none
-of them is a volume.  A volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger one FAT32.
+Only sectors of 512 bytes are supported ([`MIN_SECTOR_LENGTH`], [`MAX_SECTOR_LENGTH`]).  The FAT specification allows
+none smaller, and reading a directory would run past the end of a sector too small for one entry, so a damaged card that
+says it has such sectors is refused.  In sector 0 another size may be a partition table's boot code, so the partitions
+are tried all the same, and the mount fails with [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] only if none of them is a volume.  A
+volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger one FAT32.
 
 [`CFatVolume::Unmount`] writes FAT32's free cluster count back, writes every changed sector to the drive and frees the
 cache.  If the drive refuses a sector it still frees everything, and returns what failed.  It is called after a mount
@@ -313,7 +315,7 @@ one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in
 
 A parameter that doesn't fit returns [`FAT_INVALID_FORMAT_PARAMETERS`]: a cluster size that isn't a power of two from
 1 to 128 sectors, one that gives FAT16 too many clusters or FAT32 too few, or a drive too small.  A drive whose
-sectors are over 512 bytes, which couldn't be mounted, returns [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  All this is worked
+sectors aren't 512 bytes, which couldn't be mounted, returns [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  All this is worked
 out before anything is written, so a drive that is refused is left as it was.
 
 The whole of a FAT32 root directory's cluster is cleared, not only its first sector.  A card formatted again would
@@ -403,7 +405,7 @@ its programs.
 
 What isn't there:
 
-- FAT12, exFAT, and sectors bigger than 512 bytes.
+- FAT12, exFAT, and sectors of other than 512 bytes.
 - Clusters of 64 KB on the W65C816, where a size is 16 bits: such a volume mounts, and its files can't be read or
   written.
 - Characters in names that aren't in Latin-1.
