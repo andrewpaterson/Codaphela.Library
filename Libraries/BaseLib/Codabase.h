@@ -35,10 +35,12 @@ friend class CCommitThread;
 protected:
 	//noinspection LockConsistency: used with mcMutex held, which a commit takes by LockWritten and lets go of only to write the files.
 	CNamedIndexedData				mcNamedIndexedData;
+	//noinspection LockConsistency: used with mcMutex held, but by EndBracketLocked, which has mbWriting hold back whatever would change the store.
 	CDurableFileController			mcFileController;
 	CLifeInit<CIndexedDataConfig>	mcIndexConfig;
 	CLifeInit<CNamedIndexesConfig>	mcNamedConfig;
 	CDiskFile						mcLockFile;			//Locked from Start to Kill, so nothing else starts on the directory.
+	//noinspection LockConsistency: set once, by Start, before any other thread has the Codabase.
 	bool							mbStarted;
 	bool							mbControllerInitialised;
 	CMutex							mcMutex;			//Held for each operation.  Even reads change the caches.
@@ -50,6 +52,7 @@ protected:
 	bool							mbFailed;			//A commit failed part way.  No more writes until it is initialised and started again.
 	//noinspection LockConsistency: as mcNamedIndexedData.
 	CCodabaseVersions				mcVersions;			//Old versions for read transactions.
+	//noinspection LockConsistency: as mcNamedIndexedData.
 	int64							miCommitNumber;		//The last commit.  The commit in progress is miCommitNumber + 1.
 	CArrayInt64						maiSnapshots;		//The snapshot of every open read transaction.
 	CLockManager					mcLocks;

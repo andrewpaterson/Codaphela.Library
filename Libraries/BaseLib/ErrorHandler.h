@@ -34,6 +34,7 @@ class CUserError
 {
 private:
 	char	mszUserError[MAX_USER_ERROR_CHARS];
+	//noinspection LockConsistency: Set writes it under gcLogger's lock, the text first; no program calls Get, only tests.
 	bool	mbUserError;
 
 public:
