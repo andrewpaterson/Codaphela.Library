@@ -31,6 +31,8 @@ How it works:
 - Deallocate marks a block unused and joins it with the unused blocks either side into one.  When the last block is
   freed, it and any unused blocks before it are taken off the list, so the last block is always a used one and the
   room after it is the heap's free end.
+- Unused blocks are joined up to [`MM_MAX_UNUSED_SIZE`], 0x7fffff bytes, the most a block's size holds.  A longer run
+  of them is several unused blocks.
 - A block's size with its header can be at most [`MM_MAX_SIZE`], 0x4fffff bytes.
 
 The manager also keeps up to 32 unused blocks in an array, the empty cache ([`MM_EMPTY_NODE_CACHE_SIZE`]).
@@ -93,7 +95,8 @@ else from a new block after the last (AllocateNodeAfterEnd).  The bytes are what
 Frees the block pvData was returned for; NULL is ignored.  It clears the block's used bit.  If the block is the
 last, DeallocateLastNode takes it off the list.  Otherwise it finds the first of the run of unused blocks the block
 is now in, takes the unused blocks after that one off the list, and sets the first one's size to reach the next
-used block.  It then takes the blocks it swallowed out of the empty cache and puts the joined block in.
+used block.  It then takes the blocks it swallowed out of the empty cache and puts the joined block in.  Where the
+joined size would be over [`MM_MAX_UNUSED_SIZE`] it starts another unused block and goes on from there.
 
 It doesn't check that pvData is a block of this heap or that the block is used.
 

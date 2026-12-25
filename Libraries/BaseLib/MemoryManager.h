@@ -5,6 +5,7 @@
 
 
 #define MM_MAX_SIZE	0x4f'ff'ff
+#define MM_MAX_UNUSED_SIZE	0x7f'ff'ff	//The most SMMNode's 23 bits of size hold.
 #define MM_NODE_USED 0x80
 #define MM_NODE_SIZE_MASK 0x7f
 
