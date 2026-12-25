@@ -814,19 +814,9 @@ int CJavaSyntaxParser::ParseArrayDeclaration(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CJavaSyntaxVariableInitialiser* CJavaSyntaxParser::ParseVariableInitialiser(CJavaSyntax* pcParent)
+CJavaSyntaxVariableInitialiser* CJavaSyntaxParser::ParseSingleInitialiser(CJavaSyntaxVariableInitialiser* pcVariableInitialiser)
 {
-	CJavaSyntaxValueExpression*			pcExpression;
-	CJavaSyntaxVariableInitialiser*		pcVariableInitialiser;
-
-	PushPosition();
-
-	if (!GetOperator(JO_Assign))
-	{
-		return Mismatch<CJavaSyntaxVariableInitialiser>();
-	}
-
-	pcVariableInitialiser = mpcSyntaxes->CreateVariableInitialiser(&mcSyntaxTree, pcParent);
+	CJavaSyntaxValueExpression*		pcExpression;
 
 	pcExpression = ParseExpression(pcVariableInitialiser);
 	if (pcExpression->IsValueExpression())
@@ -850,9 +840,28 @@ CJavaSyntaxVariableInitialiser* CJavaSyntaxParser::ParseVariableInitialiser(CJav
 //
 //
 //////////////////////////////////////////////////////////////////////////
+CJavaSyntaxVariableInitialiser* CJavaSyntaxParser::ParseVariableInitialiser(CJavaSyntax* pcParent)
+{
+	CJavaSyntaxVariableInitialiser*		pcVariableInitialiser;
+
+	PushPosition();
+
+	if (!GetOperator(JO_Assign))
+	{
+		return Mismatch<CJavaSyntaxVariableInitialiser>();
+	}
+
+	pcVariableInitialiser = mpcSyntaxes->CreateVariableInitialiser(&mcSyntaxTree, pcParent);
+	return ParseSingleInitialiser(pcVariableInitialiser);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 CJavaSyntaxVariableInitialiser* CJavaSyntaxParser::ParseArrayVariableInitialiser(CJavaSyntax* pcParent)
 {
-	CJavaSyntaxValueExpression*			pcSingleExpression;
 	CJavaSyntaxArrayValueExpression*	pcArrayExpression;
 	CJavaSyntaxVariableInitialiser*		pcVariableInitialiser;
 
@@ -877,21 +886,7 @@ CJavaSyntaxVariableInitialiser* CJavaSyntaxParser::ParseArrayVariableInitialiser
 		return Error<CJavaSyntaxVariableInitialiser>();
 	}
 
-	pcSingleExpression = ParseExpression(pcVariableInitialiser);
-	if (pcSingleExpression->IsValueExpression())
-	{
-		pcVariableInitialiser->SetSingleValueExpression(pcSingleExpression);
-		PassPosition();
-		return pcVariableInitialiser;
-	}
-	else if (pcSingleExpression->IsMismatch())
-	{
-		return Error<CJavaSyntaxVariableInitialiser>(EXPECTED_EXPRESSION);
-	}
-	else
-	{
-		return Error<CJavaSyntaxVariableInitialiser>();
-	}
+	return ParseSingleInitialiser(pcVariableInitialiser);
 }
 
 
@@ -1053,14 +1048,10 @@ CJavaSyntaxParentheses* CJavaSyntaxParser::ParseParentheses(CJavaSyntax* pcParen
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CJavaSyntaxOperator* CJavaSyntaxParser::ParsePrefixOperator(CJavaSyntax* pcParent)
+CJavaSyntaxOperator* CJavaSyntaxParser::MakeOperator(CJavaTokenOperator* pcTokenOperator, CJavaSyntax* pcParent)
 {
-	CJavaTokenOperator*		pcTokenOperator;
 	CJavaSyntaxOperator*	pcSyntaxOperator;
 
-	PushPosition();
-
-	pcTokenOperator = GetPrefixOperator();
 	if (pcTokenOperator)
 	{
 		pcSyntaxOperator = mpcSyntaxes->CreateOperator(&mcSyntaxTree, pcParent);
@@ -1079,25 +1070,21 @@ CJavaSyntaxOperator* CJavaSyntaxParser::ParsePrefixOperator(CJavaSyntax* pcParen
 //
 //
 //////////////////////////////////////////////////////////////////////////
+CJavaSyntaxOperator* CJavaSyntaxParser::ParsePrefixOperator(CJavaSyntax* pcParent)
+{
+	PushPosition();
+	return MakeOperator(GetPrefixOperator(), pcParent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 CJavaSyntaxOperator* CJavaSyntaxParser::ParseOperator(CJavaSyntax* pcParent)
 {
-	CJavaTokenOperator*		pcTokenOperator;
-	CJavaSyntaxOperator*	pcSyntaxOperator;
-
 	PushPosition();
-
-	pcTokenOperator = GetOperator();
-	if (pcTokenOperator)
-	{
-		pcSyntaxOperator = mpcSyntaxes->CreateOperator(&mcSyntaxTree, pcParent);
-		pcSyntaxOperator->SetOperator(pcTokenOperator);
-		PassPosition();
-		return pcSyntaxOperator;
-	}
-	else
-	{
-		return Mismatch<CJavaSyntaxOperator>();
-	}
+	return MakeOperator(GetOperator(), pcParent);
 }
 
 
