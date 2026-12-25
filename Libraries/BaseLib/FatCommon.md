@@ -32,7 +32,7 @@ The entry as a short name's.  Its fields, in the entry's order:
   three, are to be shown in lower case.  The volume shows such a name so ([`CFatVolume::QueryNextEntry`]), and writes
   0 in the entries it makes, giving a lower case name long name entries.
 - uiCreateTimeTenths: [`CFatVolume::InitialiseNewEntry`] writes 0, and a new directory's `.` and `..` get 0xC6
-  ([`CFatVolume::InitialiseDottyDirectoryEntry`]); the code doesn't say why.  Nothing reads it.
+  ([`CFatVolume::InitialiseDottyDirectoryEntry`]).  Renaming copies it to the new entry; nothing else reads it.
 - uiCreateTime, uiCreateDate: when the entry was made, as FAT packs them ([`FatEncodeDateTime`]).
 - uiAccessDate: a date only.  It is the create date in a new entry, and [`CFatFile::Flush`] sets it to the modify
   date; reading a file doesn't change it.
@@ -180,7 +180,8 @@ How many sectors come before the first FAT, the boot sector among them.
 ### [`SFatBIOSParameterBlock::uiNumFileAllocationTables`]
 
 How many copies of the FAT the volume has.  [`FatFormat`] makes two.  The volume counts them all to find where the
-clusters start, but reads and writes only the first.
+clusters start.  It reads one of them, the first unless a FAT32 volume's uiExtendedFlags names another, and writes a
+change to all of them unless those flags say only one is kept.
 
 ### [`SFatBIOSParameterBlock::uiRootEntryCount`]
 
@@ -231,7 +232,9 @@ padding, to make this layout as long as sFat32.  Mounting reads the ID and the l
 What follows the common fields on a FAT32 volume:
 
 - uiFATSzFat32: how many sectors one FAT takes.
-- uiExtendedFlags, uiFileSystemVersion: written 0 and not read.
+- uiExtendedFlags: written 0.  Mounting reads from it whether only one FAT is kept ([`FAT32_ONE_FAT_WRITTEN`]) and
+  which ([`FAT32_FAT_IN_USE`]).
+- uiFileSystemVersion: written 0 and not read.
 - uiRootCluster: the first cluster of the root directory.  [`FatFormat`] writes 3.
 - uiFileSystemInformation: which sector of the volume is its information sector ([`SFatFileSystemInfo`]):
   [`FatFormat`] writes 1.
@@ -244,8 +247,8 @@ What follows the common fields on a FAT32 volume:
 
 The bytes after the common fields, as FAT16's layout or FAT32's.  Which one applies isn't written in the block:
 mounting works the volume's cluster count out from the common fields, and up to [`FAT16_MAX_CLUSTERS`] it is FAT16.
-It reads uFatEx.sFat32's FAT size and information sector before it knows, which on a FAT16 volume are bytes of
-other fields (the boot signature and the ID, and the label); the FAT size is used only if uiFATSzFat16 is 0.
+It reads uFatEx.sFat32's FAT size before it knows, if uiFATSzFat16 is 0.  It reads uFatEx.sFat32's information sector
+whichever it is: on a FAT16 volume that is two bytes of the label, and nothing uses it.
 
 ## [`SFatDirectoryEntry`]
 

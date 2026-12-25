@@ -60,7 +60,7 @@ exact.  Mounting a FAT32 volume takes them from its information sector, if that 
 every cluster but one as free and no place to start; taking and freeing clusters move the count on from there.
 CountFreeClusters counts the FAT and makes the count right.
 
-What isn't done, and the faults:
+What isn't done:
 
 - The volume doesn't know which files are open: Delete and Rename change an open file's entry under it.
 - Not there at all: FAT12, exFAT, sectors of other than 512 bytes, names past Latin-1, the FAT's marks for a clean
@@ -162,29 +162,29 @@ How many sectors a cluster has, a power of two.
 
 ### [`CFatVolume::muiBytesPerSectorShift`]
 
-The power of two the sector size is.  The three shifts are there because the sizes are powers of two, which Mount
-checks: bytes and sectors are shifted and masked into sectors and clusters, not divided, and the HCP65's
-processors divide in software.
+How far to shift a count of bytes right to get sectors: 9 for sectors of 512 bytes.  The three shifts are there
+because the sizes are powers of two, which Mount checks: bytes and sectors are shifted and masked into sectors and
+clusters, not divided, as the HCP65's processors divide in software.
 
 ### [`CFatVolume::muiBytesPerClusterShift`]
 
-The power of two the cluster size is.
+How far to shift a count of bytes right to get clusters: 12 for clusters of 4 KB.
 
 ### [`CFatVolume::muiSectorsPerClusterShift`]
 
-The power of two the sectors in a cluster are.
+How far to shift a count of sectors right to get clusters: 3 for clusters of 8 sectors.
 
 ### [`CFatVolume::meFileSystem`]
 
 Which file system the volume is: [`FAT_FS_TYPE_FAT16`] or [`FAT_FS_TYPE_FAT32`] once mounted.  Mount sets it to
 [`FAT_FS_TYPE_UNSPECIFIED`] first, and InitialiseVolumeParametersFromBPB sets it for each sector that is tried as a
-boot sector, before it knows whether the sector is one.  So after a Mount that found no volume it can be any of
-the three.
+boot sector, before it knows whether the sector is one.  A Mount that fails after that sets it back to unspecified.
 
 ### [`CFatVolume::muiNoOfFatTables`]
 
-How many copies of the FAT the volume has.  It is used to find where the root directory and the clusters start, and
-Mount tells the sector cache of it, which writes a changed sector to every copy.  Only the first copy is read.
+How many copies of the FAT the volume has.  It is used to find where the root directory and the clusters start.  Mount
+tells the sector cache of it, which then writes a changed sector to every copy, unless a FAT32 volume says that only one
+is kept.  Only the FAT in use is read (muiNoOfReservedSectors).
 
 ### [`CFatVolume::mszLabel`]
 
@@ -360,7 +360,7 @@ Marks sCachedSector's sector changed in the sector cache, so that Flush writes i
 
 ### [`CFatVolume::CalculateFATIndexAndOffset`]
 
-Works out where cluster uiClusterIndex's entry is in the first FAT.
+Works out where cluster uiClusterIndex's entry is in the FAT in use.
 
 - `puiOffsetInSector`: set to the entry's offset in its sector, in bytes.
 - `puiSector`: set to the drive's sector the entry is in.
@@ -386,9 +386,9 @@ Read-only, hidden and system entries are found as any other is ([`FAT_ATTR_ANY_F
 
 - `szPath`: the path; its first backslash can be left out.  Nothing here checks the length of the whole path.
 - `psEntry`: filled in with the entry.
-- Returns: [`FAT_SUCCESS`], found or not; [`FAT_INVALID_FILENAME`] for a part longer than [`FAT_MAX_PATH`] or one
-  FAT doesn't take; [`FAT_NOT_A_DIRECTORY`] if a part before the last is a file; otherwise what
-  reading the directory returned.
+- Returns: [`FAT_SUCCESS`], found or not; [`FAT_INVALID_FILENAME`] for a part longer than [`FAT_MAX_PATH`];
+  [`FAT_NOT_A_DIRECTORY`] if a part before the last is a file; otherwise what reading the directory returned.  A part
+  with a character FAT doesn't take is not found, as any other missing name.
 
 ### [`CFatVolume::CalculateFirstSectorOfCluster`]
 
@@ -421,7 +421,7 @@ false on a volume that isn't mounted.
 
 Frees the chain of clusters from uiClusterIndex to its end: sets each one's FAT entry to 0 and adds one to the
 count of free clusters (FreeFat16Chain, FreeFat32Chain).  The clusters' contents are left, and the next free
-cluster isn't lowered.  Like every write of the FAT it changes the first FAT only.
+cluster isn't lowered.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_CLUSTER`] if uiClusterIndex is below 2 or past the volume's last cluster, or
   the chain leads to such a cluster, as it does when it runs into a free one; [`FAT_CANNOT_READ_MEDIA`].  The clusters
@@ -429,7 +429,7 @@ cluster isn't lowered.  Like every write of the FAT it changes the first FAT onl
 
 ### [`CFatVolume::SetClusterEntry`]
 
-Writes uiClusterInVolume as cluster uiClusterIndex's entry in the first FAT, in the sector cache
+Writes uiClusterInVolume as cluster uiClusterIndex's entry in the FAT in use, in the sector cache
 (SetFat16ClusterEntry, SetFat32ClusterEntry).  It links one cluster to the next, or ends a chain when given the
 end of chain mark.
 
@@ -446,8 +446,8 @@ doesn't use uiClusterIndex.
 ### [`CFatVolume::UpdateDirectoryEntry`]
 
 Writes a file's first cluster into its directory entry, when the file had none.  If uiFirstCluster is 0 it sets
-uiNewClusterInVolume as the first cluster in psEntry's raw entry, sets the raw entry's attributes to archive
-alone, and copies it over the entry in the sector cache.  If uiFirstCluster isn't 0 it does nothing: the FAT
+uiNewClusterInVolume as the first cluster in psEntry's raw entry, adds the archive attribute to the raw entry's
+attributes, and copies it over the entry in the sector cache.  If uiFirstCluster isn't 0 it does nothing: the FAT
 already links the new clusters to the file's last.  It doesn't use uiClustersInFile.
 [`CFatFile::AllocateClusters`] calls it.
 
@@ -473,7 +473,8 @@ directory other than the root lists its `.` and `..` entries too.
 ### [`CFatVolume::FindNextFATEntry`]
 
 Moves psQuery's walk to the directory's next entry (QueryNextEntry) and fills its current entry in again, as
-FindFirstFATEntry does.  Past the last entry the name is empty; calling it again there leaves it so.
+FindFirstFATEntry does.  Past the last entry the name is empty.  Don't call it again there: unless the directory filled
+its last sector, it would step on to the unused entry after.
 
 - `ppsDirectoryEntry`: set to point at psQuery's current entry, unless NULL.
 - Returns: [`FAT_SUCCESS`], or what reading the directory returned.
@@ -543,7 +544,7 @@ Returns how many bytes a cluster holds.
 
 ### [`CFatVolume::GetID`]
 
-Returns the volume's ID from its boot sector.  Nothing calls it.
+Returns the volume's ID from its boot sector.  [`PrintBiosParameterBlock`] prints it.
 
 ### [`CFatVolume::GetFatSize`]
 
@@ -551,11 +552,11 @@ Returns how many sectors one FAT takes.
 
 ### [`CFatVolume::GetFirstDataSector`]
 
-Returns the drive's sector cluster 2 starts at.  Nothing calls it.
+Returns the drive's sector cluster 2 starts at.  [`PrintBiosParameterBlock`] prints it.
 
 ### [`CFatVolume::GetNoOfSectors`]
 
-Returns how many sectors the volume has.  Nothing calls it.
+Returns how many sectors the volume has.  [`PrintBiosParameterBlock`] prints it.
 
 ### [`CFatVolume::GetNumClusters`]
 
@@ -576,7 +577,7 @@ by what was taken and freed since.  CountFreeClusters returns the true count.
 
 ### [`CFatVolume::CountFreeClusters`]
 
-Counts the free clusters by reading the first FAT, a sector at a time, and counting the entries that are 0.  It
+Counts the free clusters by reading the FAT in use, a sector at a time, and counting the entries that are 0.  It
 keeps the count as the volume's, so GetTotalFreeClusters is right from then on.
 
 - `puiFreeClusters`: set to the count.
@@ -584,7 +585,8 @@ keeps the count as the volume's, so GetTotalFreeClusters is right from then on.
 
 ### [`CFatVolume::GetFileSystemInfoSector`]
 
-Returns the drive's sector of a FAT32 volume's information sector (muiFileSystemInfoSector).  Only a test calls it.
+Returns the drive's sector of a FAT32 volume's information sector (muiFileSystemInfoSector).
+[`PrintBiosParameterBlock`] prints it.
 
 ### [`CFatVolume::GetRootDirectorySectors`]
 
@@ -665,8 +667,8 @@ the volume's clusters.  Otherwise it leaves no cluster to start from and all but
 
 ### [`CFatVolume::PowerOfTwoShift`]
 
-Returns the power of two uiSize is: how far 1 must be shifted left to reach it.  For a size that isn't a power of
-two it returns the next one up's.
+Returns how far 1 must be shifted left to reach uiSize: 9 for 512.  For a size that isn't a power of two it returns
+the shift for the next power of two up.
 
 ### [`CFatVolume::InitialiseVolumeParametersFromBPB`]
 
@@ -1013,8 +1015,7 @@ start.
 Finds the volume's boot sector, starting from the drive's sector 0, and sets the layout from it.  It tries sector
 0 as a boot sector itself, for a drive with no partitions.  If that isn't one, it tries the first sector of each
 of sector 0's four partitions in turn ([`SFatPartitionEntry`]), skipping one that reaches past the drive's end
-or whose boot sector or FAT can't be read.  It
-doesn't read a partition's type.
+or whose boot sector or FAT can't be read.  It doesn't read a partition's type.
 
 A sector is taken as a volume's boot sector if its sector size and sectors in a cluster are powers of two, not
 0, the volume it describes is FAT16 or FAT32 with FATs large enough (InitialiseVolumeParametersFromBPB), and the

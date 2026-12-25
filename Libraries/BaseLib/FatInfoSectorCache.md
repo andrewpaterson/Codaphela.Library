@@ -8,8 +8,8 @@ The bytes stay where they are while the cache lives, but the slot they are in ca
 cache needs room, unless the sector is locked.  The stamp says whether that has happened:
 [`CFatInfoSectorCache::ValidateTimeStamp`] compares it with the slot's ([`CFatVolume::ValidateFatCache`] asks it).
 
-Its three methods are written in the header, so the compilers inline them.  As calls into the W65C816's FAT assembly
-they made the C++ that used them 2KB bigger.
+Its three methods are written in the header, so the compilers inline them.  The W65C816's FAT assembly has no copies of
+them.
 
 ### [`SFatCache::pvCachedSector`]
 
@@ -106,9 +106,10 @@ How it is driven:
 The slots are a linked list ([`CLinkedListBlock`]), searched from the start for every read.  When a sector isn't in
 it, ReadSector finds a slot for it (GetOrCacheSector):
 
-- If fewer slots than the minimum are unlocked, it adds a slot.  So the cache grows by one for each slot locked past
-  that and never shrinks until Kill.  The kernal's design page measured a card's at three unlocked slots and those a
-  directory listing locks.
+- It takes an empty slot, one whose sector the drive couldn't read, if there is one.
+- Otherwise, if fewer slots than the minimum are unlocked, it adds a slot.  So the cache grows by one for each slot
+  locked past that and never shrinks until Kill.  The kernal's design page measured a card's at three unlocked slots and
+  those a directory listing locks.
 - Otherwise it takes the unlocked slot read the longest ago, writing its bytes to the drive first if they changed.
   That is the slot filled first, not the one used least lately: a sector found in the cache often still goes before
   one read once since.
@@ -209,7 +210,7 @@ holding that sector (a directory query unlocks the sectors it locked this way, i
 
 ### [`CFatInfoSectorCache::GetNumAllocatedSectors`]
 
-How many slots there are.  Nothing calls it.
+How many slots there are.  Only tests call it, to check that Kill freed the slots.
 
 ### [`CFatInfoSectorCache::GetNumCachedSectors`]
 

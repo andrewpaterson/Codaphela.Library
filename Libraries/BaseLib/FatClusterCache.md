@@ -125,6 +125,7 @@ covers and the buffer doesn't hold are read from the drive, each run of them in 
 copied out of the buffer.
 
 With no bytes to copy, because *puiLength is 0 or uiOffset is at uiMaximumOffset, it copies nothing and returns true.
+The exception is a uiOffset at uiMaximumOffset on the start of a sector after the first, for which it returns false.
 
 - `uiCluster`: the cluster's number, which says whether the buffer already holds it.
 - `uiClusterFirstSector`: the drive's number for the cluster's first sector.
@@ -134,8 +135,8 @@ With no bytes to copy, because *puiLength is 0 or uiOffset is at uiMaximumOffset
   cluster.
 - Returns: false if uiOffset is past uiMaximumOffset or the cluster's end, if uiMaximumOffset is past the cluster's
   end, if uiOffset is at uiMaximumOffset on the start of a sector after the first, if the cluster held before couldn't
-  be written to the drive (its changes are then lost), or if the drive couldn't read a sector (*puiLength is then
-  unchanged).
+  be written to the drive (the cache then still holds it, changed), or if the drive couldn't read a sector (*puiLength
+  is then unchanged).
 
 ### [`CFatClusterCache::Write`]
 
@@ -170,7 +171,7 @@ always the cache's.  With no cluster held, or nothing changed, it writes nothing
 ### [`CFatClusterCache::Clear`]
 
 Empties the cache without writing anything: it holds no cluster afterwards, and the changes it held are dropped.
-Only TestFatCache calls it.
+[`CFatFile::Truncate`] and [`CFatFile::TruncateAfterPosition`] call it.
 
 ### [`CFatClusterCache::GetCache`]
 
