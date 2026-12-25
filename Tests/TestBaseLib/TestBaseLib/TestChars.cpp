@@ -1262,6 +1262,13 @@ void TestCharsSetBorrowed(void)
 	AssertString("Hello", sz.Text());
 	sz.Set("Worlds");
 	AssertString("Hello", sz.Text());
+	sz.Set("Hi");
+	AssertString("Hello", sz.Text());
+	AssertSize(5, sz.Length());
+	AssertString("Hello", szBuffer);
+	sz.Set("");
+	AssertSize(0, sz.Length());
+	AssertString("Hello", szBuffer);
 	sz.Kill();
 }
 

@@ -146,7 +146,7 @@ empty string.  A zero inside the text is counted like any character.
 Replaces the text with a copy of szString's or psz's, resizing the array to fit.  An empty or NULL C string, an empty
 STRING, or a C string with more characters than the string can count (65,535 or more where a [`size`] is 16 bits),
 empties the string (SetEmpty).  The STRING forms copy the other's Length characters and its zero, so a
-zero inside it is kept.  A NULL psz crashes.  It copies nothing into a string made by Fake.
+zero inside it is kept.  A NULL psz crashes.  A string made by Fake is left as it was, unless Set empties it.
 
 ### [`CCharsBase::Append`]
 
