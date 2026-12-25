@@ -18,6 +18,7 @@
 #include "BaseLib/DataIO.h"
 #include "StandardLib/ArrayObject.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/GarbageCollector.h"
 #include "StandardLib/Integer.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Objects.h"
@@ -48,7 +49,8 @@
 //
 //A checkpoint, everything changed flushed and committed as a game that saves itself every few seconds would, is
 //measured over a world of 1,000 objects times OBJECTS_SPEED, one in a hundred of them changed.  Its fsyncs are
-//measured only with OBJECTS_SPEED set.
+//measured only with OBJECTS_SPEED set.  So is deleting garbage with fsyncs, from a store of as many objects that is
+//half garbage, with a tenth of the collector's own batch to a commit, all of it and ten times it.
 //
 //With threads: OBJECTS_SPEED_THREADS set to a number (with OBJECTS_SPEED) switches the object system's locking on
 //and registers that many other threads while the operations are timed.  They do nothing but be registered, unless
@@ -1477,6 +1479,109 @@ void TestObjectsSpeedSets(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A store collected that is half garbage: arrays of 100 nodes each, every
+// other one let go of by the root.  What each object takes to mark, and each
+// that is garbage to delete, uiBatchSize to a commit.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsSpeedGarbage(EDurableSync eSync, lsize uiBatchSize)
+{
+	CFileUtil				cFileUtil;
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	CGarbageCollector		cCollector;
+	CArrayBaseObjectPtr		apcArrays;
+	Ptr<CArrayObject>		pArray;
+	Ptr<CTestSpeedNode>		pNode;
+	CChars					szWhat;
+	size					uiObjects;
+	size					i;
+	int64					iStart;
+	int64					iMark;
+	int64					iCollect;
+	char					szDirectory[] = "Output" _FS_ "ObjectsSpeed" _FS_ "Garbage";
+
+	uiObjects = 1000 * TestObjectsSpeedScale();
+	cFileUtil.RemoveDir(szDirectory);
+	pcSequence = CSequenceFactory::Create(szDirectory, eSync);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, eSync);
+	AssertTrue(pcDatabase->Open());
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.DisableValidation();
+
+	apcArrays.Init();
+	for (i = 0; i < uiObjects; i++)
+	{
+		if ((i % 100) == 0)
+		{
+			pArray = OPMalloc<CArrayObject>();
+			ORoot()->Add(pArray);
+			apcArrays.Add(&pArray);
+		}
+		pNode = OPMalloc<CTestSpeedNode>();
+		pArray->Add(pNode);
+		if ((i % 10000) == 9999)
+		{
+			AssertTrue(gcObjects.CommitSoFar());
+		}
+	}
+	pNode = NULL;
+	AssertTrue(gcObjects.CommitSoFar());
+	for (i = 0; i < apcArrays.NumElements(); i += 2)
+	{
+		pArray = (CArrayObject*)apcArrays.GetPtr(i);
+		ORoot()->Remove(pArray);
+	}
+	pArray = NULL;
+	apcArrays.Kill();
+	AssertTrue(gcObjects.UnloadAll());
+	AssertTrue(gcObjects.CommitSoFar());
+	ObjectsKill(false);
+	AssertTrue(pcDatabase->Close());
+
+	AssertTrue(pcDatabase->Open());
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.DisableValidation();
+	gcObjects.AddConstructor<CArrayObject>();
+	gcObjects.AddConstructor<CSetObject>();
+	gcObjects.AddConstructor<CTestSpeedNode>();
+	cCollector.Init(&gcObjects);
+	cCollector.SetBatchSize(uiBatchSize);
+	iStart = GetDebugMicroseconds();
+	AssertTrue(cCollector.Mark());
+	iMark = GetDebugMicroseconds() - iStart;
+	if (getenv("OBJECTS_SPEED"))
+	{
+		gcLogger.Info2("Garbage, marks of ", LongToString(cCollector.NumLive() + cCollector.NumGarbage()), " objects: ", LongToString((int64)cCollector.NumMarkBytes()), " bytes", NULL);
+	}
+
+	//Collect marks again, so what the deleting takes is what is left of it.
+	iStart = GetDebugMicroseconds();
+	AssertTrue(cCollector.Collect(szDirectory));
+	iCollect = GetDebugMicroseconds() - iStart;
+	AssertLong((int64)(uiObjects / 2 + uiObjects / 200), cCollector.NumRemoved());
+	szWhat.Init((eSync == DS_Yes) ? "Garbage, DS_Yes" : "Garbage, DS_No");
+	szWhat.Append(", marked, each live object");
+	TestObjectsSpeedLogTime(szWhat.Text(), iMark, (size)cCollector.NumLive());
+	szWhat.Set((eSync == DS_Yes) ? "Garbage, DS_Yes" : "Garbage, DS_No");
+	szWhat.Append(", deleted ");
+	szWhat.Append((int64)uiBatchSize);
+	szWhat.Append(" to a commit, each");
+	TestObjectsSpeedLogTime(szWhat.Text(), (iCollect > iMark) ? iCollect - iMark : 0, (size)cCollector.NumRemoved());
+	szWhat.Kill();
+	cCollector.Kill();
+
+	gcObjects.EnableValidation();
+	ObjectsKill(false);
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsSpeed(void)
@@ -1495,6 +1600,13 @@ void TestObjectsSpeed(void)
 	if (getenv("OBJECTS_SPEED"))
 	{
 		TestObjectsSpeedCheckpoint(DS_Yes);
+	}
+	TestObjectsSpeedGarbage(DS_No, GARBAGE_BATCH_SIZE);
+	if (getenv("OBJECTS_SPEED"))
+	{
+		TestObjectsSpeedGarbage(DS_Yes, GARBAGE_BATCH_SIZE / 10);
+		TestObjectsSpeedGarbage(DS_Yes, GARBAGE_BATCH_SIZE);
+		TestObjectsSpeedGarbage(DS_Yes, GARBAGE_BATCH_SIZE * 10);
 	}
 	TestObjectsSpeedSets();
 

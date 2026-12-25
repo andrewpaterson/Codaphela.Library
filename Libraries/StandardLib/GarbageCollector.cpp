@@ -106,6 +106,7 @@ void CGarbageCollector::Init(CObjects* pcObjects, CMallocator* pcMalloc)
 	muiInBatch = 0;
 	memset(&msRun, 0, sizeof(SGarbageRun));
 	mszMarksFile.Init();
+	mpsPage = NULL;
 }
 
 
@@ -419,12 +420,31 @@ bool CGarbageCollector::ReadObject(OIndex oi)
 bool CGarbageCollector::Collect(const char* szDirectory)
 {
 	CFileUtil	cFileUtil;
+	bool		bResult;
 
 	mszMarksFile.Set(szDirectory);
 	cFileUtil.AppendToPath(&mszMarksFile, GARBAGE_MARKS_FILE);
 	miRemoved = 0;
 	muiInBatch = 0;
 
+	mpsPage = (SGarbagePage*)mpcMalloc->Malloc(sizeof(SGarbagePage));
+	if (mpsPage == NULL)
+	{
+		return Refuse(__METHOD__, "there isn't enough memory for a page of its marks");
+	}
+	bResult = CollectGarbage();
+	mpcMalloc->Free(mpsPage);
+	mpsPage = NULL;
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGarbageCollector::CollectGarbage(void)
+{
 	ReturnOnFalse(CheckStore());
 	if (!FindRun())
 	{
@@ -445,10 +465,8 @@ bool CGarbageCollector::Collect(const char* szDirectory)
 //////////////////////////////////////////////////////////////////////////
 bool CGarbageCollector::FindRun(void)
 {
-	SGarbagePage*	psPage;
-	uint8			auiMD5[sizeof(msRun.auiMD5)];
-	lsize			uiSize;
-	bool			bResult;
+	uint8	auiMD5[sizeof(msRun.auiMD5)];
+	lsize	uiSize;
 
 	if (!mpcConnection->Contains(GARBAGE_RUN_O_INDEX))
 	{
@@ -463,15 +481,7 @@ bool CGarbageCollector::FindRun(void)
 	{
 		return false;
 	}
-
-	psPage = (SGarbagePage*)mpcMalloc->Malloc(sizeof(SGarbagePage));
-	if (psPage == NULL)
-	{
-		return false;
-	}
-	bResult = HashMarks(psPage, auiMD5) && (memcmp(auiMD5, msRun.auiMD5, sizeof(auiMD5)) == 0);
-	mpcMalloc->Free(psPage);
-	return bResult;
+	return HashMarks(auiMD5) && (memcmp(auiMD5, msRun.auiMD5, sizeof(auiMD5)) == 0);
 }
 
 
@@ -480,7 +490,7 @@ bool CGarbageCollector::FindRun(void)
 // The MD5 of the marks file.  False if there isn't one that can be read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGarbageCollector::HashMarks(SGarbagePage* psPage, uint8* puiMD5)
+bool CGarbageCollector::HashMarks(uint8* puiMD5)
 {
 	CFileUtil	cFileUtil;
 	CDiskFile	cFile;
@@ -496,9 +506,9 @@ bool CGarbageCollector::HashMarks(SGarbagePage* psPage, uint8* puiMD5)
 	if (bResult)
 	{
 		MD5Init(&sMD5);
-		while (cFile.Read(psPage, sizeof(SGarbagePage), 1) == 1)
+		while (cFile.Read(mpsPage, sizeof(SGarbagePage), 1) == 1)
 		{
-			MD5Update(&sMD5, (uint8*)psPage, sizeof(SGarbagePage));
+			MD5Update(&sMD5, (uint8*)mpsPage, sizeof(SGarbagePage));
 		}
 		bResult = (cFile.Tell() == cFile.Size());
 		MD5Final(&sMD5);
@@ -575,20 +585,10 @@ bool CGarbageCollector::FindNamed(CArrayOIndex* paoiNamed)
 //////////////////////////////////////////////////////////////////////////
 bool CGarbageCollector::StartRun(void)
 {
-	SGarbagePage*	psPage;
-	bool			bResult;
-
-	psPage = (SGarbagePage*)mpcMalloc->Malloc(sizeof(SGarbagePage));
-	if (psPage == NULL)
-	{
-		return Refuse(__METHOD__, "there isn't enough memory for a page of its marks");
-	}
 	memset(&msRun, 0, sizeof(SGarbageRun));
 	msRun.uiFormat = GARBAGE_RUN;
 	msRun.uiMajorVersion = mpcObjects->muiMajorVersion;
-	bResult = WriteMarks(psPage);
-	mpcMalloc->Free(psPage);
-	if (!bResult)
+	if (!WriteMarks())
 	{
 		return Refuse(__METHOD__, "its marks file can't be written");
 	}
@@ -605,7 +605,7 @@ bool CGarbageCollector::StartRun(void)
 // The pages that have garbage in them, in the order the marks are walked.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGarbageCollector::WriteMarks(SGarbagePage* psPage)
+bool CGarbageCollector::WriteMarks(void)
 {
 	CFileUtil	cFileUtil;
 	CDiskFile	cFile;
@@ -621,12 +621,12 @@ bool CGarbageCollector::WriteMarks(SGarbagePage* psPage)
 		MD5Init(&sMD5);
 		for (i = 0; bResult && (i < mcMarks.NumPages()); i++)
 		{
-			mcMarks.CopyPage(i, psPage);
+			mcMarks.CopyPage(i, mpsPage);
 			uiMark = 0;
-			if (psPage->FindNext(&uiMark, GM_Unreached))
+			if (mpsPage->FindNext(&uiMark, GM_Unreached))
 			{
-				MD5Update(&sMD5, (uint8*)psPage, sizeof(SGarbagePage));
-				bResult = (cFile.Write(psPage, sizeof(SGarbagePage), 1) == 1);
+				MD5Update(&sMD5, (uint8*)mpsPage, sizeof(SGarbagePage));
+				bResult = (cFile.Write(mpsPage, sizeof(SGarbagePage), 1) == 1);
 			}
 		}
 		MD5Final(&sMD5);
@@ -648,21 +648,15 @@ bool CGarbageCollector::WriteMarks(SGarbagePage* psPage)
 //////////////////////////////////////////////////////////////////////////
 bool CGarbageCollector::Sweep(void)
 {
-	CFileUtil		cFileUtil;
-	CDiskFile		cFile;
-	SGarbagePage*	psPage;
-	bool			bResult;
+	CFileUtil	cFileUtil;
+	CDiskFile	cFile;
+	bool		bResult;
 
-	psPage = (SGarbagePage*)mpcMalloc->Malloc(sizeof(SGarbagePage));
-	if (psPage == NULL)
-	{
-		return Refuse(__METHOD__, "there isn't enough memory for a page of its marks");
-	}
 	cFile.Init(mszMarksFile.Text());
 	bResult = cFile.Open(EFM_Read);
 	if (bResult)
 	{
-		bResult = SweepMarks(&cFile, psPage);
+		bResult = SweepMarks(&cFile);
 		cFile.Close();
 	}
 	else
@@ -670,7 +664,6 @@ bool CGarbageCollector::Sweep(void)
 		Refuse(__METHOD__, "its marks file can't be opened");
 	}
 	cFile.Kill();
-	mpcMalloc->Free(psPage);
 
 	bResult = bResult && mpcConnection->Remove(GARBAGE_RUN_O_INDEX) && CommitBatch();
 	if (bResult)
@@ -685,7 +678,7 @@ bool CGarbageCollector::Sweep(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGarbageCollector::SweepMarks(CDiskFile* pcFile, SGarbagePage* psPage)
+bool CGarbageCollector::SweepMarks(CDiskFile* pcFile)
 {
 	int64	iPages;
 
@@ -696,11 +689,11 @@ bool CGarbageCollector::SweepMarks(CDiskFile* pcFile, SGarbagePage* psPage)
 	}
 	while (msRun.iPage < iPages)
 	{
-		if (pcFile->Read(psPage, sizeof(SGarbagePage), 1) != 1)
+		if (pcFile->Read(mpsPage, sizeof(SGarbagePage), 1) != 1)
 		{
 			return Refuse(__METHOD__, "its marks file can't be read");
 		}
-		ReturnOnFalse(SweepPage(psPage));
+		ReturnOnFalse(SweepPage());
 		msRun.iPage++;
 		msRun.iMark = 0;
 	}
@@ -712,14 +705,14 @@ bool CGarbageCollector::SweepMarks(CDiskFile* pcFile, SGarbagePage* psPage)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGarbageCollector::SweepPage(SGarbagePage* psPage)
+bool CGarbageCollector::SweepPage(void)
 {
 	size	uiMark;
 
 	uiMark = (size)msRun.iMark;
-	while (psPage->FindNext(&uiMark, GM_Unreached))
+	while (mpsPage->FindNext(&uiMark, GM_Unreached))
 	{
-		ReturnOnFalse(Remove(psPage->iPage * GARBAGE_PAGE_MARKS + (OIndex)(uiMark - 1)));
+		ReturnOnFalse(Remove(mpsPage->iPage * GARBAGE_PAGE_MARKS + (OIndex)(uiMark - 1)));
 		msRun.iMark = (int64)uiMark;
 		if (muiInBatch >= muiBatchSize)
 		{
