@@ -289,7 +289,7 @@ thread does it so that the program's own thread isn't held up by thousands of `s
 ### Lost changes
 
 Changes can be lost.  The platform's queue of them overflows when thousands of files are written at once, as a
-checkout does, or a folder can't be watched.  The thread then compares the tracked files by itself, and
+checkout does, or a folder can't be watched, or is deleted.  The thread then compares the tracked files by itself, and
 [`CDirectoryWatcher::TakeChanges`] says that changes were lost.
 
 ### Threads
@@ -312,6 +312,5 @@ neighbours.
 - [`CAbstractFile::Read`] and [`CAbstractFile::Write`] of an element of no bytes return 0 on a [`CDiskFile`] and 1 on
   a [`CMemoryFile`].  The typed reads and writes don't ask a file for no bytes.
 - If the directory watcher's wait on the operating system fails, its thread ends, [`CDirectoryWatcher::IsRunning`]
-  says so, and what is asked of it afterwards is never done.  On Linux a watched folder that is itself deleted isn't
-  told.  This is read from the code.
+  says so, and what is asked of it afterwards is never done.  This is read from the code.
 - No file of the chain compresses or encrypts what passes through it.

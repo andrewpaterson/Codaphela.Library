@@ -212,6 +212,7 @@ bool CDirectoryWatcher::WaitNative(void)
 	if (!bDone)
 	{
 		//The folder went away (deleted, its drive gone): its files' changes aren't seen any more.
+		RemoveWatched(psNative->szDirectory.Text());
 		Lost();
 		return true;
 	}
@@ -242,6 +243,7 @@ bool CDirectoryWatcher::WaitNative(void)
 
 	if (!IssueWindowsRead(psNative))
 	{
+		RemoveWatched(psNative->szDirectory.Text());
 		Lost();
 	}
 	return true;
