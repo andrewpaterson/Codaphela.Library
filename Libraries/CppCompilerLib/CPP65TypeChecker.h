@@ -299,6 +299,9 @@ protected:
 	SCPP65Type*		OperatorCall(CCPPSyntax* pcObject, ECppTokens eOperator, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	SCPP65Type*		OperatorExpression(ECppTokens eOperator, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, CCPPSyntax* pcNode);
 	SCPP65Type*		ArrowPointer(CCPPSyntax* pcObject, CCPPSyntax* pcNode);
+	bool			CheckScalar(SCPP65Type* psType, CCPPSyntax* pcNode, const char* szArray, const char* szFunction, const char* szOther);
+	SCPP65Type*		PointedObject(SCPP65Type* psPointer, CCPPSyntax* pcNode, const char* szError);
+	SCPP65Type*		CheckObject(SCPP65Type* psObject, CCPPSyntax* pcNode, const char* szError);
 	SCPP65Type*		MemberPlace(CCPPSyntaxMemberExpression* pcMember);
 	SCPP65Type*		MemberPointerObject(CCPPSyntaxBinaryExpression* pcBinary, SCPP65Type** ppsObject);
 	SCPP65Type*		MemberPointerPlace(CCPPSyntaxBinaryExpression* pcBinary);

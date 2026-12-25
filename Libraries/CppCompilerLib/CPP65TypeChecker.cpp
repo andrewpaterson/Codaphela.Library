@@ -1520,6 +1520,23 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether psType is a scalar: the error for an array, a function or anything
+// else if it isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::CheckScalar(SCPP65Type* psType, CCPPSyntax* pcNode, const char* szArray, const char* szFunction, const char* szOther)
+{
+	if (psType->IsScalar())
+	{
+		return true;
+	}
+	Error(pcNode, psType->IsArray() ? szArray : (psType->IsFunction() ? szFunction : szOther));
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // x = y and x op= y: the type of x.  An object's own operator= (or op=) is called if
 // it has one; otherwise an object is copied.
 //
@@ -1594,15 +1611,9 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 		}
 		return CopyObject(psPlace->pcClass, pcBinary->mpcRight, pcBinary) ? psPlace : NULL;
 	}
-	if (psPlace->IsArray() || psPlace->IsFunction())
+	//An array or a function is no modifiable lvalue.  [basic.lval] 6, [expr.ass] 1
+	if (!CheckScalar(psPlace, pcBinary, "An array can't be assigned: its elements can", "A function can't be assigned", "Only integers, pointers and objects can be assigned by the compiler yet"))
 	{
-		//An array or a function is no modifiable lvalue.  [basic.lval] 6, [expr.ass] 1
-		Error(pcBinary, psPlace->IsArray() ? "An array can't be assigned: its elements can" : "A function can't be assigned");
-		return NULL;
-	}
-	if (!psPlace->IsScalar())
-	{
-		Error(pcBinary, "Only integers, pointers and objects can be assigned by the compiler yet");
 		return NULL;
 	}
 
@@ -2843,6 +2854,42 @@ SCPP65Type* CCPP65TypeChecker::FieldType(SCPPField* psField, bool bConst, bool b
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class psPointer (NULL after an error) points at, or NULL and szError.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65TypeChecker::PointedObject(SCPP65Type* psPointer, CCPPSyntax* pcNode, const char* szError)
+{
+	if (!psPointer)
+	{
+		return NULL;
+	}
+	if (!psPointer->IsPointer() || !psPointer->psBase->IsClass())
+	{
+		Error(pcNode, szError);
+		return NULL;
+	}
+	return psPointer->psBase;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psObject (NULL after an error) if it is a class, else NULL and szError.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65TypeChecker::CheckObject(SCPP65Type* psObject, CCPPSyntax* pcNode, const char* szError)
+{
+	if (psObject && !psObject->IsClass())
+	{
+		Error(pcNode, szError);
+		return NULL;
+	}
+	return psObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // object.member and pointer->member: a field (a reference field is what it refers
 // to; a const object's fields are const) or a static data member.
 //
@@ -2855,30 +2902,15 @@ SCPP65Type* CCPP65TypeChecker::MemberPlace(CCPPSyntaxMemberExpression* pcMember)
 
 	if (pcMember->mbArrow)
 	{
-		psType = ArrowPointer(pcMember->mpcObject, pcMember);
-		if (!psType)
-		{
-			return NULL;
-		}
-		if (!psType->IsPointer() || !psType->psBase->IsClass())
-		{
-			Error(pcMember, "-> needs a pointer to an object");
-			return NULL;
-		}
-		psType = psType->psBase;
+		psType = PointedObject(ArrowPointer(pcMember->mpcObject, pcMember), pcMember, "-> needs a pointer to an object");
 	}
 	else
 	{
-		psType = Place(pcMember->mpcObject);
-		if (!psType)
-		{
-			return NULL;
-		}
-		if (!psType->IsClass())
-		{
-			Error(pcMember, ". needs an object");
-			return NULL;
-		}
+		psType = CheckObject(Place(pcMember->mpcObject), pcMember, ". needs an object");
+	}
+	if (!psType)
+	{
+		return NULL;
 	}
 
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
@@ -2929,30 +2961,15 @@ SCPP65Type* CCPP65TypeChecker::MemberPointerObject(CCPPSyntaxBinaryExpression* p
 	}
 	if (pcBinary->meOperator == CT_MemberByPointerFunctionPointerIndirection)
 	{
-		psObject = Value(pcBinary->mpcLeft);
-		if (!psObject)
-		{
-			return NULL;
-		}
-		if (!psObject->IsPointer() || !psObject->psBase->IsClass())
-		{
-			Error(pcBinary, "The left of ->* must be a pointer to an object");
-			return NULL;
-		}
-		psObject = psObject->psBase;
+		psObject = PointedObject(Value(pcBinary->mpcLeft), pcBinary, "The left of ->* must be a pointer to an object");
 	}
 	else
 	{
-		psObject = Place(pcBinary->mpcLeft);
-		if (!psObject)
-		{
-			return NULL;
-		}
-		if (!psObject->IsClass())
-		{
-			Error(pcBinary, "The left of .* must be an object");
-			return NULL;
-		}
+		psObject = CheckObject(Place(pcBinary->mpcLeft), pcBinary, "The left of .* must be an object");
+	}
+	if (!psObject)
+	{
+		return NULL;
 	}
 	pcClass = psObject->pcClass;
 	if (psMember->pcClass && (pcClass != psMember->pcClass))
@@ -3511,15 +3528,9 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 		//(int32)((ui + 1) * 7) still multiplies in ui's width.
 		mpcUnit->GetWarner()->WideningArithmetic(pcOperand, psFrom, psTo);
 	}
-	if (psTo->IsArray() || psTo->IsFunction())
+	//[expr.cast] 4, [expr.static.cast] 4
+	if (!CheckScalar(psTo, pcNode, "A cast can't make an array", "A cast can't make a function", "Only casts to integers and pointers are supported by the compiler yet"))
 	{
-		//[expr.cast] 4, [expr.static.cast] 4
-		Error(pcNode, psTo->IsArray() ? "A cast can't make an array" : "A cast can't make a function");
-		return NULL;
-	}
-	if (!psTo->IsScalar())
-	{
-		Error(pcNode, "Only casts to integers and pointers are supported by the compiler yet");
 		return NULL;
 	}
 	if (psFrom->IsMemberPointer() && !psTo->IsMemberPointer() && (psTo->eKind != CPP65TK_Bool))
