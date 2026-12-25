@@ -298,6 +298,7 @@ public:
 
 protected:
 	void				ResetInstructionState(void);
+	void				ResetRunning(void);
 	void				SampleInterrupts(CTimeline* pcTimeline);
 	bool				EnterInterrupt(void);
 	void				StartInterrupt(uint16 uiVector, uint16 uiDisable);

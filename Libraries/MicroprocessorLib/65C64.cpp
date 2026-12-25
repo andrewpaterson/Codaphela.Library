@@ -226,14 +226,6 @@ void C65C64::Init(C65C64Pins* pcPins)
 	msState.uiOpcode = 0;
 	memset(&msDecoded, 0, sizeof(S65C64Decoded));
 	mpcInstruction = NULL;
-	msState.iCycle = -1;
-	msState.iNextCycle = 0;
-	msState.bNextInstruction = false;
-	msState.bStopped = false;
-
-	msState.bWaiting = false;
-	msState.uiWakeMask = 0;
-	msState.uiPendingEdges = 0;
 	msState.uiEdgeLow = 0;
 	msState.bLevelInterrupt = false;
 
@@ -242,7 +234,7 @@ void C65C64::Init(C65C64Pins* pcPins)
 	msState.bPreviousClockHigh = false;
 	msState.bReset = false;
 
-	ResetInstructionState();
+	ResetRunning();
 }
 
 
@@ -693,6 +685,18 @@ void C65C64::DoneInstruction(void)
 void C65C64::ResetPulled(void)
 {
 	mpcInstruction = C65C64InstructionFactory::GetInstance()->GetReset();
+	ResetRunning();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before an instruction's first cycle, neither stopped nor waiting, with no
+// edge interrupt pending.
+//
+//////////////////////////////////////////////////////////////////////////
+void C65C64::ResetRunning(void)
+{
 	msState.iCycle = -1;
 	msState.iNextCycle = 0;
 	msState.bNextInstruction = false;
