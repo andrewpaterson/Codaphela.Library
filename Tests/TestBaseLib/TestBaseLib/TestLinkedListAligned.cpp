@@ -414,6 +414,35 @@ void TestLinkedListBlockAlignedRemoveTail(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In 32 bits the end of an element grown to this size wrapped to before its
+// start, so it was taken to have room.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLinkedListBlockAlignedGrowTooLarge(void)
+{
+	CLinkedListBlockAligned		cList;
+	void*						pv;
+	lsize						uiMaxDebugAllocatorSize;
+
+	//A debug build breaks on an allocation this big.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
+
+	cList.Init();
+	pv = cList.InsertAfterTail(16, 4, 0);
+	AssertNotNull(pv);
+	AssertNull(cList.Grow(pv, (MAX_LSIZE / 16) * 15));
+	AssertSize(1, cList.NumElements());
+	AssertLSize(16, cList.GetNode(pv)->sAligned.uiSize);
+	AssertPointer(pv, cList.Grow(pv, 8));
+	cList.Kill();
+
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLinkedListBlockAligned(void)
@@ -427,6 +456,7 @@ void TestLinkedListBlockAligned(void)
 	TestLinkedListBlockAlignedExhaustive();
 	TestLinkedListBlockAlignedGrowInPlace();
 	TestLinkedListBlockAlignedRemoveTail();
+	TestLinkedListBlockAlignedGrowTooLarge();
 
 	MemoryKill();
 	TestStatistics();

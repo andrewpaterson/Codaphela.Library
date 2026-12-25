@@ -349,7 +349,6 @@ void CLinkedListBlockAligned::FreeDetached(void* pvData)
 void* CLinkedListBlockAligned::Grow(void* pvData, lsize uiNewSize)
 {
 	SLLAlignedNode*		psNodeHeader;
-	void*				pvObjectEnd;
 	void*				pvNew;
 	lsize				uiSize;
 
@@ -361,9 +360,8 @@ void* CLinkedListBlockAligned::Grow(void* pvData, lsize uiNewSize)
 		return NULL;
 	}
 
-	pvObjectEnd = (void*)((ptr)pvData + uiNewSize);
-
-	if (psNodeHeader->sAligned.pvAllocEnd >= pvObjectEnd)
+	//What the allocation has room for: pvData and a size too large to be had can come past the end of the addresses.
+	if ((lsize)((ptr)psNodeHeader->sAligned.pvAllocEnd - (ptr)pvData) >= uiNewSize)
 	{
 		psNodeHeader->sAligned.uiSize = uiNewSize;
 		return pvData;
