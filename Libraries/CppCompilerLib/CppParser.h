@@ -327,6 +327,8 @@ protected:
 	bool							IsMemberPointerAhead(void);
 	CCPPSyntaxFunctionSuffix*		ParseFunctionSuffix(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope);
 	CCPPScope*						QualifierScope(CCPPSyntaxDeclarator* pcDeclarator);
+	bool							DeclaresFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntaxDeclSpecifiers* pcSpecifiers);
+	void							CheckQualifiedKind(CCPPSymbol* pcSymbol, bool bFunction, int iToken);
 	void							CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bExtern, int iToken, CCPPScope* pcScope);
 	void							CheckDeclSpecifiers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, ECPPDeclarationContext eContext);
 	void							CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum, bool bSpecialisation = false);

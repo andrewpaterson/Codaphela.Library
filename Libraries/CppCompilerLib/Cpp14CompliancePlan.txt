@@ -2354,11 +2354,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       it a wrong answer this entry didn't say, an ordinary function's: in a member function of a class with a g of its
       own, N::g(1) called the class's (CCPPBinder::Resolve).  Two cases in Clause03s.txt, nine in Clause13v.txt.  What
       it found that isn't an operator's name's is B130 to B134.
-  127. Planned (added 2026-12-25, the user's standing rule; found building B123, and older than it): wrong code
+  127. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B123, and older than it): wrong code
       accepted.  A variable of a class or a namespace declared again outside it as a function: struct X { static int k; };
       int X::k();, and namespace N { extern int k; } int N::k(); ([class.mfct] 2, [namespace.memdef] 2).
         a. A declaration whose qualified name is a variable's, and that is a function's by its declarator, is an error.
         b. As B66's c.
+      Built: CCPPParser::CheckQualifiedKind.  The other way was taken too, which this entry didn't say, and is an error
+      now: struct X { static int f(); }; int X::f = 3;, of a class template, and a namespace's function or function
+      template.  Eight cases in Clause09t.txt, three in Clause07b.txt.
   128. Planned (added 2026-12-25, the user's standing rule; found building B124, and older than it): valid code
       refused.  A class template's friend that is a function template's specialisation for the class's own parameter
       isn't given access: with template<class T> class B { static const int k = 7; friend int F<T>(V<T>, int); };, F's

@@ -868,7 +868,8 @@ DclNamespaceMemberUndeclaredRefused MemberDefinedOutside NestedMemberDefinedInEn
 DefinedInNonEnclosing MemberDefinitionLooksInNamespace MemberDefinitionParameterType
 DefaultArgumentInNamespace NamespaceClassOutside DclNamespaceFunctionUnmatchedRefused
 DclNamespaceOperatorUndeclaredRefused DclNamespaceOperatorDefinedOutside
-DclNamespaceClassUndeclaredRefused -->
+DclNamespaceClassUndeclaredRefused DclNamespaceVariableAsFunctionRefused
+DclNamespaceFunctionAsVariableRefused DclNamespaceFunctionTemplateAsVariableRefused -->
 
 A member declared in a namespace may be defined outside it, named with its namespace
 ([namespace.memdef] p2): `int N::F(int x) { ... }`, `int N::v = 5;`, `int N::M::G() { ... }`
@@ -881,7 +882,10 @@ must have been declared in the namespace already: `int N::F()` for an `N` withou
 refused `#!case DclNamespaceMemberUndeclaredRefused`, and so are a class it doesn't declare
 (`#!case DclNamespaceClassUndeclaredRefused`), a function whose parameters are none of
 `N::F`'s (`#!case DclNamespaceFunctionUnmatchedRefused`) and an operator `N` doesn't declare for
-them (`#!case DclNamespaceOperatorUndeclaredRefused`).  An operator defined outside is its
+them (`#!case DclNamespaceOperatorUndeclaredRefused`).  It is declared again as what it is:
+`int N::k();` of a variable `k` (`#!case DclNamespaceVariableAsFunctionRefused`) and `int N::f = 3;` of
+a function `f` (`#!case DclNamespaceFunctionAsVariableRefused`) or a function template
+(`#!case DclNamespaceFunctionTemplateAsVariableRefused`) are refused.  An operator defined outside is its
 namespace's, `int N::operator+(S s, int i) { ... }`, found by its operands as the one declared
 there `#!case DclNamespaceOperatorDefinedOutside`.
 
