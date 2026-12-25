@@ -270,6 +270,7 @@ void MD5Final(SMD5Context *psContext)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the algorithm's 64 steps, each a line as its description lists them.
 void MD5Transform(uint32 *buf, uint32 *in)
 {
 	uint32 a = buf[0], b = buf[1], c = buf[2], d = buf[3];
