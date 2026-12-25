@@ -510,6 +510,7 @@ bool CCodabase::EndBracketLocked(void)
 		return false;
 	}
 
+	//noinspection HiddenArgumentMember: it is for the other threads, which LockWritten holds back, not for what is called here.
 	mbWriting = true;
 	while (mbWritesHeld)
 	{
