@@ -18,7 +18,7 @@ void CFileDrive::Init(uint32 uiSectorSize)
 //////////////////////////////////////////////////////////////////////////
 uint64 CFileDrive::GetTotalSectors(void) const
 {
-	return muiMaxSector - 1;
+	return muiMaxSector;
 }
 
 

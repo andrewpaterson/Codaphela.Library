@@ -2371,7 +2371,7 @@ FindBPBTableRead:
 		lda [[D + M_PARTITION]:24 + Y]
 		sta [D + M_HIDDEN + 2]
 		sta [D + F_SECTOR + 2]
-		; It must be on the device: first + total <= muiMaxSector (GetTotalSectors() + 1), in 32 bits as the C++.
+		; It must be on the device: first + total <= muiMaxSector (GetTotalSectors), in 32 bits as the C++.
 		ldy SFatPartitionEntry_uiTotalSectors
 		lda [[D + M_PARTITION]:24 + Y]
 		clc

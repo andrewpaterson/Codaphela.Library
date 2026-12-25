@@ -651,7 +651,8 @@ static EFatCode FatFormatDrive(EFatFileSystemType e_type, const char* const sz_l
 	sFormat.eType = e_type;
 	sFormat.uiBytesPerSector = device->GetSectorSize();
 	sFormat.uiSectorsPerCluster = uiSectorsPerCluster;
-	sFormat.uiTotalSectors = (uint32)device->GetTotalSectors();
+	//A volume counts its sectors in 32 bits.
+	sFormat.uiTotalSectors = (device->GetTotalSectors() > 0xFFFFFFFF) ? 0xFFFFFFFF : (uint32)device->GetTotalSectors();
 	sFormat.uiFirstSector = 0;
 	sFormat.uiAlignment = 0;
 	if (bPartition)
