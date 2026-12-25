@@ -8,7 +8,6 @@ base class's, frees only the array.
 [`SIntAndPointer`] calls the number a type (uiType), but it is whatever the user needs beside the pointer:
 
 - [`CCSVFileImmutable`] keeps each row it has read (mapsCSVRows) with the row's position in the file.
-- [`CLogFile`] gathers the write commands that touch a range of a file, each with its index among the commands.
 - InputLib gathers the source descriptions of a device ([`CInputDeviceDesc::GetSources`]) with AddIfUnique, all with
   the number -1.
 

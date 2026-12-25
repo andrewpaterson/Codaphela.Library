@@ -1,9 +1,21 @@
+## [`SLogFileWrite`]
+
+A logged write as [`CLogFile::mcWrites`] has it: where it starts, which it is looked up by, and the command.
+
+### [`SLogFileWrite::iPosition`]
+
+The write's position, the same as its command's.
+
+### [`SLogFileWrite::psWrite`]
+
+The write command, in [`CLogFile::mllcCommands`].
+
 ## [`CLogFile`]
 
 A file whose changes wait in memory until Commit makes them to another file.  It is a [`CAbstractFile`] over a
 backing file, another CAbstractFile, and what it logs is file operations: it isn't a logger of messages
 ([`CLogger`]).  Each open, write, truncate, close and delete made through it is added to a list of commands
-(macCommands), and the backing file isn't changed.  A read sees the backing file as it was at Begin with the logged
+(mllcCommands), and the backing file isn't changed.  A read sees the backing file as it was at Begin with the logged
 writes on top.  Commit carries the commands out on the backing file, in order; End or Abort throws them away.
 
 [`CDurableFile`] is the one user outside the tests.  It holds a CLogFile over its primary [`CDiskFile`] and reads and
@@ -16,10 +28,17 @@ Both use WriteTo, which leaves the log as it is, so that it can be read meanwhil
 3. Commit, once or more, to the backing file or another; or ReleaseBackingFile and WriteTo.
 4. End, which empties the log; or Abort instead of Commit, which closes the backing file and Ends.
 
-Writes are kept merged: a write that overlaps or touches logged writes is merged with them into one write command
-(ExtendLastWrite, else AmalgamateOverlappingWrites), so the logged writes don't overlap and a run of appends is one
-command.  A Truncate that grows the file logs a write of zeros, which isn't merged.  The length is kept as the log has
-it (miLength): the backing file's at Begin, grown by writes and Truncate, cut by Truncate.
+Writes are kept merged: a write that overlaps or touches logged writes goes into the one it lies in or makes longer
+(OverwriteInPlace), or is merged with them into a new write command (AmalgamateTouchingWrites), so the logged writes
+don't overlap and a run of appends is one command.  A Truncate that grows the file logs a write of zeros, which isn't
+merged.
+
+As no two overlap, the writes a read or a write touches are found by position in a tree (mcWrites): the last to start
+at or before it, and those after that start before its end.  A large commit has hundreds of thousands of writes in one
+file, too many to look through for each.
+
+The length is kept as the log has it (miLength): the backing file's at Begin, grown by writes and Truncate, cut by
+Truncate.
 
 Commit syncs by default: it flushes the file before a Close, and at the end, if anything was written or truncated since
 the last flush, and syncs the directory of a file it made or deleted ([`CFileUtil::SyncParentDirectory`]).
@@ -38,13 +57,20 @@ Some of its behaviour differs from a disk file's, and some is a trap:
 - Begin opens the backing file for reading if it wasn't open, and only Commit with no file, ReleaseBackingFile and Abort
   close it again; End and Kill don't.  A Begin after such an End finds it open and keeps the old mbBackingFileExists.
 
-### [`CLogFile::macCommands`]
+### [`CLogFile::mllcCommands`]
 
 The commands, in the order Commit carries them out: each a [`CLogFileCommand`] of one of the kinds in
-[`BaseLib/LogFileCommands.h`], held by value in a [`CListVariable`], a write's bytes straight after its
-[`CLogFileCommandWrite`].  The Add...Command methods add to its end.  Truncate shortens and removes writes in it,
-AmalgamateOverlappingWrites removes the writes it merges, and ExtendLastWrite grows the last one in place
-([`CListVariable::Grow`]).  End and Delete empty it; Commit, the reads and the test methods read it.
+[`BaseLib/LogFileCommands.h`], held by value in a [`CLinkedListBlock`], a write's bytes straight after its
+[`CLogFileCommandWrite`].  The Add...Command methods and LogWriteCommand add to its end.  Truncate removes writes from
+it, AmalgamateTouchingWrites the writes it merges, and OverwriteInPlace replaces the last one when it needs more room.
+End and Delete empty it; Commit, HasChanges and the test methods go through it.
+
+### [`CLogFile::mcWrites`]
+
+The write commands in mllcCommands by where they start, a [`SLogFileWrite`] each.  AddWriteCommand adds to it; Truncate
+and AmalgamateTouchingWrites remove from it, and AmalgamateTouchingWrites moves a start back to where the merged write
+begins, which passes no other write's start.  Reads only look in it, so one thread may read while another carries the
+commands out.
 
 ### [`CLogFile::miPosition`]
 
@@ -197,11 +223,10 @@ doesn't check that the file is open.
 ### [`CLogFile::Write`]
 
 Logs a write of iSize times iCount bytes from pvSource at the position, and moves the position past them, growing the
-length if they end past it.  If the bytes overlap or touch logged writes, they are merged with them: into the last
-command if that is the one write they touch and they don't start before it (ExtendLastWrite), else into a new write
-at the end of the log that replaces all of them (AmalgamateOverlappingWrites).  Otherwise they are a new write
-command.  If the command can't be added, or the writes it touches can't be listed, the bytes aren't logged and the
-position stays where it was.  A write of no bytes logs nothing.
+length if they end past it.  If the bytes overlap or touch logged writes, they go into the one they lie in, or the
+last command if they make it longer (OverwriteInPlace), else into a new write at the end of the log that replaces all
+they touch (AmalgamateTouchingWrites).  Otherwise they are a new write command.  If the command can't be added, the
+bytes aren't logged and the position stays where it was.  A write of no bytes logs nothing.
 
 - Returns: iCount; 0 if the file isn't open for writing or there is no memory for the write.
 
@@ -301,13 +326,16 @@ Returns the write command at iWrite, counting write commands only; its bytes fol
 
 ### [`CLogFile::TestFindHoles`]
 
-Finds the logged writes from command iWriteIndex on that overlap the range and adds them to papvOverlapping, then
-says whether they leave part of the range uncovered.  It lets the tests try FindTouchingWriteCommands and FindHoles
-together.
+Counts the logged writes that overlap the range, and says whether they leave part of it uncovered (FindFirstWrite,
+FindNextWrite and HasHoles), for the tests.
 
-- `papvOverlapping`: gets the writes found, and is initialised again (FindTouchingWriteCommands).
-- Returns: whether part of the range is uncovered; true if no write overlaps it, or there is no memory to list one,
-  and its length isn't 0.
+- `puiNumWrites`: gets how many overlap the range.
+- Returns: whether part of the range is uncovered; false if it is empty.
+
+### [`CLogFile::IsValid`]
+
+Checks, for the tests, that mcWrites has the writes of mllcCommands and no others, that none is empty or overlaps
+another, and that none passes the end of the file.
 
 ### [`CLogFile::IsBegun`]
 
@@ -317,44 +345,46 @@ Whether Begin has been called since the last End.
 
 Sets whether Commit flushes the file and syncs its directory.
 
-### [`CLogFile::FindTouchingWriteCommands`]
+### [`CLogFile::FindFirstWrite`]
 
-Finds the write commands, from iStartIndex to the end of the log, that overlap the range; with bMustOverlap false,
-also those that only touch it, ending just before it or starting just after.  It adds each to papvOverlapping with its
-index in the log.  It initialises papvOverlapping, which the caller kills whatever is returned.
+Finds the first logged write that has a byte from iStart to before iEnd.  Write asks for a byte more at each end, to
+find those its bytes only touch.  It changes nothing and needs no memory.
 
-- Returns: false if there is no memory to list one of them.
+- Returns: the write; NULL if there is none.
 
-### [`CLogFile::Overlaps`]
+### [`CLogFile::FindNextWrite`]
 
-Whether the range of iLength bytes at iPosition shares a byte with the write psWrite.
+Returns the write that follows psTouching in the file, or NULL if it starts at iEnd or later.  After FindFirstWrite it
+gives the rest of the writes in the range, in the order of their positions.
 
-### [`CLogFile::AmalgamateOverlappingWrites`]
+### [`CLogFile::OverwriteInPlace`]
 
-Merges the writes in papvOverlapping and the new bytes into one write: adds a write command covering all of them at
-the end of the log, copies the old writes into it in the order they were logged and the new bytes over them, then
-removes the old writes.  The merged write goes after any command between, which leaves the result the same: a write
-before a later Truncate lies inside the truncated length (Truncate cuts it).
-
-- Returns: true; false if the new command couldn't be added, which changes nothing.
-
-### [`CLogFile::ExtendLastWrite`]
-
-Writes the new bytes into the last command when it is the one write they touch and they start at or after its start,
-growing it if they end past it.  When it must grow past the memory it has, it at least doubles it, so a run of
-appends is copied only a few times.  It gives the same result as AmalgamateOverlappingWrites, without copying
-everything written so far at each append.
+Writes the bytes into psTouching, the first write they touch.  They must start in it or just after it.  If they end past
+it, it grows, which it does only if it is the last command, as a Truncate after it would cut it, and the one write they
+touch.  When it must grow past the memory it has, it at least doubles it, so a run of appends is copied only a few
+times.
 
 - Returns: true if it wrote the bytes; false if the conditions don't hold or the memory couldn't be had, and Write
   then amalgamates.
 
-### [`CLogFile::FindHoles`]
+### [`CLogFile::AmalgamateTouchingWrites`]
 
-Whether the writes in papvOverlapping leave a byte of the range uncovered: it sorts a copy of them by position and
-looks for a gap before, between or after them.
+Merges the new bytes and every write they touch, of which psTouching is the first, into one write: logs a write command
+covering all of them at the end of the log, copies the old writes into it and the new bytes over them, then removes the
+old writes.  The merged write goes after any command between, which leaves the result the same: a write before a later
+Truncate lies inside the truncated length (Truncate cuts it).
 
-- Returns: whether there is a gap; false if the range is empty or there are no writes.  It is true too if there is no
-  memory for the copy, as ReadTouchingWrites then only reads the backing file under the writes as well.
+- Returns: true; false if the new command couldn't be added, which changes nothing.
+
+### [`CLogFile::HasHoles`]
+
+Whether a byte from iStart to before iEnd is in no logged write.
+
+- `psTouching`: the first write in the range (FindFirstWrite), NULL if there are none.
+
+### [`CLogFile::ClearCommands`]
+
+Frees every command and forgets the writes.  End and Delete call it.
 
 ### [`CLogFile::UpdateLength`]
 
@@ -372,34 +402,19 @@ It seeks the backing file but doesn't move the position.
 
 - Returns: how many bytes it read, not items; 0 if the position is at or past miBackingFileLength or the read failed.
 
-### [`CLogFile::ReadWithNoTouchingWrites`]
-
-Reads from the backing file (ReadFromBackingFile), for a Read that no logged write overlaps.
-
-- Returns: how many bytes it read, not items.
-
 ### [`CLogFile::ReadTouchingWrites`]
 
-Builds the bytes of a read at the position from the writes, from the one at the given index on, and the backing
-file.  If writes overlap the read and leave gaps, it fills pvDest with zeros and reads the backing file under them;
-then it copies the writes over it.  If none overlaps, it fills pvDest with zeros and reads what the backing file has.
-So bytes past the backing file's end and not written read as zeros, as in a disk file.
+Builds the bytes of a read at the position from the logged writes and the backing file.  If the writes leave some
+uncovered, it fills pvDest with zeros and reads what the backing file has under them; then it copies the writes over
+it.  So bytes past the backing file's end and not written read as zeros, as in a disk file.
 
 - Returns: iCount, which Read limits to the file's length; 0 if the backing file has bytes under the read and they
-  can't be read, or there is no memory to list the writes.
+  can't be read.
 
 ### [`CLogFile::CopyWritesToRead`]
 
-Copies the part of each write in papvOverlapping that lies in the iByteSize bytes at the position into pvDest, at its
-offset from the position, in the order the writes were logged.
-
-### [`CLogFile::FindFirstWriteCommand`]
-
-Finds the first write command that follows an Open in a mode that writes, with no Close or Delete between.  Write and
-Truncate only log a write while the file is open for writing, so in practice it finds the first write logged.  Read
-builds its bytes from that write and those after it.
-
-- Returns: its index; [`ARRAY_ELEMENT_NOT_FOUND`] if there is none.
+Copies the part of each write from psTouching on that lies between the position and iEnd into pvDest, at its offset
+from the position.
 
 ### [`CLogFile::FailBegun`]
 
@@ -438,8 +453,15 @@ the log is begun.
 
 ### [`CLogFile::AddWriteCommand`]
 
-Adds a write command of iByteLength bytes at iPosition to the end of the log.  The overload with pvSource copies the
-bytes from it; the other leaves them unset, for the caller to fill (AmalgamateOverlappingWrites, Truncate).
+Logs a write of iByteLength bytes at iPosition that touches no other: LogWriteCommand, and mcWrites gets it.  Write and
+Truncate fill its bytes in.
+
+- Returns: the command; NULL if it couldn't be added, which changes nothing.
+
+### [`CLogFile::LogWriteCommand`]
+
+Adds a write command of iByteLength bytes at iPosition to the end of the log, its bytes unset, and leaves mcWrites to
+the caller (AddWriteCommand, AmalgamateTouchingWrites).
 
 - Returns: the command; NULL if it couldn't be added.
 

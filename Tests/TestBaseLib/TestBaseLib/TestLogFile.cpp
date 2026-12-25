@@ -1,4 +1,5 @@
 #include <string.h>
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/DiskFile.h"
@@ -6,7 +7,9 @@
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogFile.h"
+#include "BaseLib/StdRandom.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -542,7 +545,7 @@ void TestLogFileFindHoles(void)
 	int32					iInt1;
 	int32					iInt2;
 	int32					iInt3;
-	CArrayIntAndPointer		apvOverlapping;
+	size					uiNumWrites;
 	size					i;
 	CMemoryFile*			pcMemoryFile;
 
@@ -559,110 +562,74 @@ void TestLogFileFindHoles(void)
 	iInt2 = 763421934;
 	iInt3 = 158723346;
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, 1);
+	bResult = pcLogFile->TestFindHoles(0, 1, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(0, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(0, uiNumWrites);
 
-	apvOverlapping.Init();
 	cFile.Write(&iInt1, 4, 1);
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, 4);
+	bResult = pcLogFile->TestFindHoles(0, 4, &uiNumWrites);
 	AssertFalse(bResult);
-	apvOverlapping.Kill();
 
-	apvOverlapping.Init();
 	cFile.Write(&iInt2, 4, 1);
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, 8);
+	bResult = pcLogFile->TestFindHoles(0, 8, &uiNumWrites);
 	AssertFalse(bResult);
-	apvOverlapping.Kill();
 
 	for (i = 0; i < 8; i++)
 	{
-		apvOverlapping.Init();
-		bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, i);
+		bResult = pcLogFile->TestFindHoles(0, i, &uiNumWrites);
 		AssertFalse(bResult);
-		apvOverlapping.Kill();
 	}
 	for (i = 0; i < 8; i++)
 	{
-		apvOverlapping.Init();
-		bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, i, 8 -i);
+		bResult = pcLogFile->TestFindHoles(i, 8 -i, &uiNumWrites);
 		AssertFalse(bResult);
-		apvOverlapping.Kill();
 	}
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 7, 2);
+	bResult = pcLogFile->TestFindHoles(7, 2, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(1, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(1, uiNumWrites);
 
-	apvOverlapping.Init();
 	cFile.Seek(4, EFSO_CURRENT);
 	cFile.Write(&iInt3, 4, 1);
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, 16);
+	bResult = pcLogFile->TestFindHoles(0, 16, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(2, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(2, uiNumWrites);
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 12, 4);
+	bResult = pcLogFile->TestFindHoles(12, 4, &uiNumWrites);
 	AssertFalse(bResult);
-	apvOverlapping.Kill();
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 11, 5);
+	bResult = pcLogFile->TestFindHoles(11, 5, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(1, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(1, uiNumWrites);
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, 8);
+	bResult = pcLogFile->TestFindHoles(0, 8, &uiNumWrites);
 	AssertFalse(bResult);
-	apvOverlapping.Kill();
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, 9);
+	bResult = pcLogFile->TestFindHoles(0, 9, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(1, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(1, uiNumWrites);
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 7, 2);
+	bResult = pcLogFile->TestFindHoles(7, 2, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(1, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(1, uiNumWrites);
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 8, 1);
+	bResult = pcLogFile->TestFindHoles(8, 1, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(0, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(0, uiNumWrites);
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 8, 4);
+	bResult = pcLogFile->TestFindHoles(8, 4, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(0, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(0, uiNumWrites);
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 8, 5);
+	bResult = pcLogFile->TestFindHoles(8, 5, &uiNumWrites);
 	AssertTrue(bResult);
-	AssertSize(1, apvOverlapping.NumElements());
-	apvOverlapping.Kill();
+	AssertSize(1, uiNumWrites);
 
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 0, 0);
+	bResult = pcLogFile->TestFindHoles(0, 0, &uiNumWrites);
 	AssertFalse(bResult);
-	apvOverlapping.Kill();
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 7, 0);
+	bResult = pcLogFile->TestFindHoles(7, 0, &uiNumWrites);
 	AssertFalse(bResult);
-	apvOverlapping.Kill();
-	apvOverlapping.Init();
-	bResult = pcLogFile->TestFindHoles(1, &apvOverlapping, 8, 0);
+	bResult = pcLogFile->TestFindHoles(8, 0, &uiNumWrites);
 	AssertFalse(bResult);
-	apvOverlapping.Kill();
 
 	cFile.Close();
 	cFile.Kill();
@@ -1374,12 +1341,251 @@ void TestLogFileTruncateHole(void)
 }
 
 
+#define LOG_MODEL_SIZE		3000	//The longest the random files get.
+#define LOG_MODEL_MAX_WRITE	300
+#ifdef __LIBC65__
+#define LOG_MODEL_ROUNDS	6
+#else
+#define LOG_MODEL_ROUNDS	200
+#endif // __LIBC65__
+#define LOG_MODEL_STEPS		120
+
+
+//What a file should hold, as plain bytes: 0 past its length, so that a gap reads as a disk file's does.
+struct STestLogModel
+{
+	uint8	auiData[LOG_MODEL_SIZE];
+	int32	iLength;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One operation at random on the log and on the model.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLogFileModelStep(CLogFile* pcLogFile, STestLogModel* psModel, CRandom* pcRandom)
+{
+	uint8	auiData[LOG_MODEL_SIZE];
+	int32	iWhat;
+	int32	iPosition;
+	int32	iSize;
+	int32	i;
+
+	iWhat = pcRandom->Next(0, 99);
+	if (iWhat < 60)
+	{
+		//Mostly short writes near multiples of 16, so that many touch, overlap or lie inside others.
+		iPosition = pcRandom->Next(0, (LOG_MODEL_SIZE - LOG_MODEL_MAX_WRITE) / 16 - 1) * 16 + pcRandom->Next(0, 3) / 3;
+		iSize = (pcRandom->Next(0, 9) == 0) ? pcRandom->Next(1, LOG_MODEL_MAX_WRITE) : pcRandom->Next(1, 32);
+		for (i = 0; i < iSize; i++)
+		{
+			auiData[i] = (uint8)pcRandom->Next(1, 255);
+		}
+		AssertTrue(pcLogFile->Seek(iPosition, EFSO_SET));
+		AssertLSize(1, pcLogFile->Write(auiData, iSize, 1));
+		memcpy(&psModel->auiData[iPosition], auiData, iSize);
+		if (iPosition + iSize > psModel->iLength)
+		{
+			psModel->iLength = iPosition + iSize;
+		}
+	}
+	else if (iWhat < 90)
+	{
+		if (psModel->iLength > 0)
+		{
+			iPosition = pcRandom->Next(0, psModel->iLength - 1);
+			iSize = pcRandom->Next(1, psModel->iLength - iPosition);
+			AssertTrue(pcLogFile->Seek(iPosition, EFSO_SET));
+			AssertLSize(1, pcLogFile->Read(auiData, iSize, 1));
+			AssertMemory(&psModel->auiData[iPosition], auiData, iSize);
+		}
+	}
+	else if (iWhat < 95)
+	{
+		iSize = pcRandom->Next(psModel->iLength / 2, LOG_MODEL_SIZE - 1);
+		AssertTrue(pcLogFile->Truncate(iSize));
+		if (iSize < psModel->iLength)
+		{
+			memset(&psModel->auiData[iSize], 0, psModel->iLength - iSize);
+		}
+		psModel->iLength = iSize;
+	}
+	else
+	{
+		AssertTrue(pcLogFile->Close());
+		if (iWhat == 99)
+		{
+			AssertTrue(pcLogFile->Open(EFM_Read));
+			AssertTrue(pcLogFile->Close());
+		}
+		AssertTrue(pcLogFile->Open(EFM_ReadWrite));
+	}
+	AssertLong(psModel->iLength, pcLogFile->Size());
+	AssertTrue(pcLogFile->IsValid());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes, reads, truncations and reopens at random read as they do on plain
+// memory, and the backing file has the same bytes once they are committed.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLogFileModel(uint32 uiSeed)
+{
+	CLogFile*		pcLogFile;
+	CDiskFile*		pcDiskFile;
+	CFileUtil		cFileUtil;
+	STestLogModel	sModel;
+	CRandom			cRandom;
+	uint8			auiData[LOG_MODEL_SIZE];
+	int32			i;
+	int32			iBracket;
+
+	cRandom.Init(uiSeed);
+	memset(&sModel, 0, sizeof(sModel));
+	cFileUtil.Delete("Output" _FS_ "LogFileModel.dat");
+	pcDiskFile = DiskFile("Output" _FS_ "LogFileModel.dat");  //A memory file can't be written past its end.
+	pcLogFile = LogFile(pcDiskFile);
+	pcLogFile->SetSync(false);
+
+	//Each bracket after the first is over what the one before it left.
+	for (iBracket = 0; iBracket < 3; iBracket++)
+	{
+		AssertTrue(pcLogFile->Begin());
+		AssertTrue(pcLogFile->Open(EFM_ReadWrite_Create));
+		for (i = 0; i < LOG_MODEL_STEPS; i++)
+		{
+			TestLogFileModelStep(pcLogFile, &sModel, &cRandom);
+		}
+		AssertTrue(pcLogFile->Close());
+		AssertTrue(pcLogFile->Commit());
+		AssertTrue(pcLogFile->End());
+
+		AssertTrue(pcDiskFile->Open(EFM_Read));
+		AssertLong(sModel.iLength, pcDiskFile->Size());
+		AssertLSize(1, pcDiskFile->Read(auiData, sModel.iLength, 1));
+		AssertMemory(sModel.auiData, auiData, sModel.iLength);
+		AssertTrue(pcDiskFile->Close());
+	}
+
+	pcLogFile->Kill();
+	SafeFree(pcLogFile);
+	cRandom.Kill();
+	AssertTrue(cFileUtil.Delete("Output" _FS_ "LogFileModel.dat"));
+}
+
+
+//A log file whose commands' memory can be told to run out.
+class CTestLogFileNoMemory : public CLogFile
+{
+public:
+	CTestFailingAllocator	mcAlloc;
+
+	void Init(CAbstractFile* pcBackingFile)
+	{
+		CLogFile::Init(pcBackingFile);
+		mcAlloc.Init();
+		mllcCommands.Kill();
+		mllcCommands.Init(&mcAlloc);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A write or a longer length there is no memory for leaves the log as it was,
+// whether it touches no write, grows the last or merges some.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLogFileNoMemory(void)
+{
+	CTestLogFileNoMemory	cLogFile;
+	CMemoryFile				cMemory;
+	STestLogModel			sModel;
+	CRandom					cRandom;
+	uint8					auiData[LOG_MODEL_SIZE];
+	int32					iPosition;
+	int32					iSize;
+	int32					i;
+	int32					j;
+	int32					iRefused;
+	bool					bTruncate;
+	bool					bResult;
+
+	cRandom.Init(77);
+	memset(&sModel, 0, sizeof(sModel));
+	cMemory.Init();
+	cMemory.mbBasicFileMustFree = false;
+	cLogFile.Init(&cMemory);
+	AssertTrue(cLogFile.Begin());
+	AssertTrue(cLogFile.Open(EFM_ReadWrite_Create));
+
+	iRefused = 0;
+	for (i = 0; i < 300; i++)
+	{
+		bTruncate = (i % 20) == 19;
+		iPosition = cRandom.Next(0, 80) * 16;
+		iSize = cRandom.Next(1, 40);
+		if (bTruncate)
+		{
+			iPosition = 0;
+			iSize = sModel.iLength + iSize;
+		}
+		memset(auiData, 1 + (i % 200), iSize);
+
+		cLogFile.mcAlloc.FailAfter(0);
+		AssertTrue(cLogFile.Seek(iPosition, EFSO_SET));
+		bResult = bTruncate ? cLogFile.Truncate(iSize) : (cLogFile.Write(auiData, iSize, 1) == 1);
+		cLogFile.mcAlloc.FailNever();
+		AssertTrue(cLogFile.IsValid());
+		if (!bResult)
+		{
+			iRefused++;
+			AssertLong(sModel.iLength, cLogFile.Size());
+			for (j = 0; j < sModel.iLength; j += 100)
+			{
+				AssertTrue(cLogFile.Seek(j, EFSO_SET));
+				AssertLSize(1, cLogFile.Read(&auiData[LOG_MODEL_SIZE - 1], 1, 1));
+				AssertInt(sModel.auiData[j], auiData[LOG_MODEL_SIZE - 1]);
+			}
+			AssertTrue(cLogFile.Seek(iPosition, EFSO_SET));
+			bResult = bTruncate ? cLogFile.Truncate(iSize) : (cLogFile.Write(auiData, iSize, 1) == 1);
+			AssertTrue(bResult);
+		}
+
+		if (!bTruncate)
+		{
+			memcpy(&sModel.auiData[iPosition], auiData, iSize);
+		}
+		if (iPosition + iSize > sModel.iLength)
+		{
+			sModel.iLength = iPosition + iSize;
+		}
+		AssertTrue(cLogFile.IsValid());
+		AssertTrue(cLogFile.Seek(0, EFSO_SET));
+		AssertLSize(1, cLogFile.Read(auiData, sModel.iLength, 1));
+		AssertMemory(sModel.auiData, auiData, sModel.iLength);
+	}
+	AssertTrue(iRefused > 100);
+
+	cLogFile.Abort();
+	cLogFile.Kill();
+	AssertInt(0, cLogFile.mcAlloc.miAllocations);
+	cMemory.Kill();
+	cRandom.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogFile(void)
 {
+	uint32	i;
+
 	TypeConverterInit();
 	DataMemoryInit();
 	BeginTests();
@@ -1403,6 +1609,11 @@ void TestLogFile(void)
 	TestLogFileReadFails();
 	TestLogFileTruncateHole();
 	TestLogFileWriteTo();
+	TestLogFileNoMemory();
+	for (i = 0; i < LOG_MODEL_ROUNDS; i++)
+	{
+		TestLogFileModel(1000 + i);
+	}
 
 	TestStatistics();
 	DataMemoryKill();

@@ -24,6 +24,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileBasic.h"
 #include "FileUtil.h"
 #include "PointerRemapper.h"
+#include "IntegerHelper.h"
+#include <stddef.h>
 #include <string.h>
 #include "DiskFile.h"
 #include "ConstructorCall.h"
@@ -55,7 +57,8 @@ void CLogFile::Init(CAbstractFile* pcBackingFile)
 	mbBegun = false;
 	mbSync = true;
 
-	macCommands.Init();
+	mllcCommands.Init();
+	mcWrites.Init(offsetof(SLogFileWrite, iPosition), CompareLong);
 }
 
 
@@ -65,7 +68,8 @@ void CLogFile::Init(CAbstractFile* pcBackingFile)
 //////////////////////////////////////////////////////////////////////////
 void CLogFile::Kill(void)
 {
-	macCommands.Kill();
+	mcWrites.Kill();
+	mllcCommands.Kill();
 
 	if ((mpcBackingFile != NULL) && mpcBackingFile->mbBasicFileMustFree)
 	{
@@ -82,7 +86,7 @@ bool CLogFile::Begin(void)
 {
 	bool	bExists;
 
-	if (macCommands.NumElements() != 0)
+	if (mllcCommands.GetHead() != NULL)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot begin when log file already has outstanding commands.", NULL);
 	}
@@ -145,7 +149,7 @@ bool CLogFile::End(void)
 
 	meFileMode = EFM_Unknown;
 
-	macCommands.ReInit();
+	ClearCommands();
 	return true;
 }
 
@@ -312,14 +316,10 @@ bool CLogFile::ReleaseBackingFile(bool bKeepReading)
 //////////////////////////////////////////////////////////////////////////
 bool CLogFile::HasChanges(void)
 {
-	size					i;
-	size					uiNumCommands;
-	CLogFileCommand*		psCommand;
+	CLogFileCommand*	psCommand;
 
-	uiNumCommands = macCommands.NumElements();
-	for (i = 0; i < uiNumCommands; i++)
+	for (psCommand = (CLogFileCommand*)mllcCommands.GetHead(); psCommand; psCommand = (CLogFileCommand*)mllcCommands.GetNext(psCommand))
 	{
-		psCommand = (CLogFileCommand*)macCommands.Get(i);
 		if (psCommand->IsOpen())
 		{
 			if (IsFileModeCreate(((CLogFileCommandOpen*)psCommand)->eMode))
@@ -345,8 +345,6 @@ bool CLogFile::HasChanges(void)
 //////////////////////////////////////////////////////////////////////////
 bool CLogFile::WriteTo(CAbstractFile* pcFile)
 {
-	size						i;
-	void*						pvData;
 	CLogFileCommand*			psCommand;
 	CLogFileCommandWrite*		psWrite;
 	CLogFileCommandOpen*		psOpen;
@@ -355,7 +353,6 @@ bool CLogFile::WriteTo(CAbstractFile* pcFile)
 	CLogFileCommandTruncate*	psTruncate;
 	bool						bResult;
 	CChars						szError;
-	size						iNumCommands;
 	bool						bWritten;
 	bool						bDirectoryChanged;
 	bool						bOnlyRead;
@@ -371,12 +368,8 @@ bool CLogFile::WriteTo(CAbstractFile* pcFile)
 	bWritten = false;
 	bDirectoryChanged = false;
 	bOnlyRead = false;
-	iNumCommands = macCommands.NumElements();
-	for (i = 0; i < iNumCommands; i++)
+	for (psCommand = (CLogFileCommand*)mllcCommands.GetHead(); psCommand; psCommand = (CLogFileCommand*)mllcCommands.GetNext(psCommand))
 	{
-		macCommands.Get(i, &pvData);
-		psCommand = (CLogFileCommand*)pvData;
-
 		switch (psCommand->eCommand)
 		{
 		case LFC_Write:
@@ -505,12 +498,13 @@ CLogFileCommandOpen* CLogFile::AddOpenCommand(EFileMode eFileMode)
 	}
 
 
-	psCommand = (CLogFileCommandOpen*)macCommands.Add(&sCommand, sizeof(CLogFileCommandOpen));
+	psCommand = (CLogFileCommandOpen*)mllcCommands.Add(sizeof(CLogFileCommandOpen));
 	if (!psCommand)
 	{
 		return NULL;
 	}
 
+	psCommand->Init(eFileMode);
 	return psCommand;
 }
 
@@ -540,7 +534,7 @@ CLogFileCommandClose* CLogFile::AddCloseCommand(void)
 {
 	CLogFileCommandClose*	psCommand;
 
-	psCommand = (CLogFileCommandClose*)macCommands.Add(sizeof(CLogFileCommandClose));
+	psCommand = (CLogFileCommandClose*)mllcCommands.Add(sizeof(CLogFileCommandClose));
 	if (!psCommand)
 	{
 		return NULL;
@@ -559,7 +553,7 @@ CLogFileCommandDelete* CLogFile::AddDeleteCommand(void)
 {
 	CLogFileCommandDelete*	psCommand;
 
-	psCommand = (CLogFileCommandDelete*)macCommands.Add(sizeof(CLogFileCommandDelete));
+	psCommand = (CLogFileCommandDelete*)mllcCommands.Add(sizeof(CLogFileCommandDelete));
 	if (!psCommand)
 	{
 		return NULL;
@@ -578,7 +572,7 @@ CLogFileCommandTruncate* CLogFile::AddTruncateCommand(filePos iSize)
 {
 	CLogFileCommandTruncate*	psCommand;
 
-	psCommand = (CLogFileCommandTruncate*)macCommands.Add(sizeof(CLogFileCommandTruncate));
+	psCommand = (CLogFileCommandTruncate*)mllcCommands.Add(sizeof(CLogFileCommandTruncate));
 	if (!psCommand)
 	{
 		return NULL;
@@ -591,82 +585,87 @@ CLogFileCommandTruncate* CLogFile::AddTruncateCommand(filePos iSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
 //////////////////////////////////////////////////////////////////////////
 lsize CLogFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 {
-	CArrayIntAndPointer		apvOverlapping;
-	bool					bResult;
+	SLogFileWrite*			psTouching;
+	CLogFileCommandWrite*	psWrite;
 	lsize					iByteLength;
 
-	if (IsFileModeWritable(meFileMode))
-	{
-
-		iByteLength = iSize * iCount;
-		if (iByteLength == 0)
-		{
-			//Nothing to write, and a write command of none couldn't be written at the end.
-			return iCount;
-		}
-
-		//Merged with only some of the writes it touches, their bytes would go over newer ones in the others.
-		bResult = FindTouchingWriteCommands(0, &apvOverlapping, miPosition, iByteLength, false);
-		if (bResult)
-		{
-			if (apvOverlapping.NumElements() != 0)
-			{
-				bResult = ExtendLastWrite(&apvOverlapping, pvSource, miPosition, iByteLength) || AmalgamateOverlappingWrites(&apvOverlapping, pvSource, miPosition, iByteLength);
-			}
-			else
-			{
-				bResult = AddWriteCommand(miPosition, (void*)pvSource, iByteLength) != NULL;
-			}
-		}
-		apvOverlapping.Kill();
-		if (!bResult)
-		{
-			return 0;
-		}
-
-		miPosition += iByteLength;
-		UpdateLength();
-		return iCount;
-	}
-	else
+	if (!IsFileModeWritable(meFileMode))
 	{
 		return 0;
 	}
+
+	iByteLength = iSize * iCount;
+	if (iByteLength == 0)
+	{
+		//Nothing to write, and a write command of none couldn't be written at the end.
+		return iCount;
+	}
+
+	//Writes it only touches are merged with it too.
+	psTouching = FindFirstWrite(miPosition - 1, miPosition + (filePos)iByteLength + 1);
+	if (psTouching == NULL)
+	{
+		psWrite = AddWriteCommand(miPosition, iByteLength);
+		if (!psWrite)
+		{
+			return 0;
+		}
+		memcpy(psWrite->GetData(), pvSource, iByteLength);
+	}
+	else if (!OverwriteInPlace(psTouching, pvSource, miPosition, iByteLength))
+	{
+		if (!AmalgamateTouchingWrites(psTouching, pvSource, miPosition, iByteLength))
+		{
+			return 0;
+		}
+	}
+
+	miPosition += iByteLength;
+	UpdateLength();
+	return iCount;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Logs a write that touches no other.  The caller fills in its bytes.
 //
 //////////////////////////////////////////////////////////////////////////
-CLogFileCommandWrite* CLogFile::AddWriteCommand(filePos iPosition, void* pvSource, lsize iByteLength)
+CLogFileCommandWrite* CLogFile::AddWriteCommand(filePos iPosition, lsize iByteLength)
 {
 	CLogFileCommandWrite*	psCommand;
+	SLogFileWrite			sWrite;
 
-	psCommand = (CLogFileCommandWrite*)macCommands.Add(sizeof(CLogFileCommandWrite) + iByteLength);
+	psCommand = LogWriteCommand(iPosition, iByteLength);
 	if (!psCommand)
 	{
 		return NULL;
 	}
 
-	psCommand->Init(iPosition, pvSource, iByteLength);
+	sWrite.iPosition = iPosition;
+	sWrite.psWrite = psCommand;
+	if (!mcWrites.Add(&sWrite))
+	{
+		mllcCommands.Remove(psCommand);
+		return NULL;
+	}
 	return psCommand;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds a write command to the list alone: the caller sees that it can be found.
 //
 //////////////////////////////////////////////////////////////////////////
-CLogFileCommandWrite* CLogFile::AddWriteCommand(filePos iPosition, lsize iByteLength)
+CLogFileCommandWrite* CLogFile::LogWriteCommand(filePos iPosition, lsize iByteLength)
 {
 	CLogFileCommandWrite*	psCommand;
 
-	psCommand = (CLogFileCommandWrite*)macCommands.Add(sizeof(CLogFileCommandWrite) + iByteLength);
+	psCommand = (CLogFileCommandWrite*)mllcCommands.Add(sizeof(CLogFileCommandWrite) + iByteLength);
 	if (!psCommand)
 	{
 		return NULL;
@@ -679,136 +678,113 @@ CLogFileCommandWrite* CLogFile::AddWriteCommand(filePos iPosition, lsize iByteLe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writing just after (or inside) the last write grows that write in place.
-// Amalgamating would copy everything written so far on every append.
-// The result is the same as AmalgamateOverlappingWrites: one write command,
-// last in the list, covering both.
+// Writes the bytes into the first write they touch, if they start in it or just
+// after it, and end in it or it is the last command and touches no other: then
+// it grows.  Amalgamating would copy everything written so far on every append.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogFile::ExtendLastWrite(CArrayIntAndPointer* papvOverlapping, const void* pvSource, filePos iPosition, lsize iLength)
+bool CLogFile::OverwriteInPlace(SLogFileWrite* psTouching, const void* pvSource, filePos iPosition, lsize iLength)
 {
 	CLogFileCommandWrite*	psWrite;
-	uint					iIndex;
-	lsize					uiNewSize;
+	CLogFileCommandWrite*	psGrown;
+	filePos					iEnd;
 	lsize					uiNeeded;
 	lsize					uiAllocated;
-	void*					pvDest;
 
-	if (papvOverlapping->NumElements() != 1)
+	psWrite = psTouching->psWrite;
+	iEnd = iPosition + (filePos)iLength;
+	if (iPosition < psWrite->iPosition)
 	{
 		return false;
 	}
 
-	papvOverlapping->Get(0, (void**)&psWrite, &iIndex);
-	if (((size)iIndex != macCommands.NumElements() - 1) || (iPosition < psWrite->iPosition))
+	if (iEnd > psWrite->GetEnd())
 	{
-		return false;
-	}
-
-	uiNewSize = (lsize)(iPosition - psWrite->iPosition) + iLength;
-	if (uiNewSize < psWrite->iSize)
-	{
-		uiNewSize = psWrite->iSize;
-	}
-
-	uiNeeded = sizeof(CLogFileCommandWrite) + uiNewSize;
-	uiAllocated = macCommands.GetSize(iIndex);
-	if (uiNeeded > uiAllocated)
-	{
-		//Double so a run of appends is copied a logarithmic number of times.
-		if (uiNeeded < uiAllocated * 2)
-		{
-			uiNeeded = uiAllocated * 2;
-		}
-		psWrite = (CLogFileCommandWrite*)macCommands.Grow(iIndex, uiNeeded);
-		if (!psWrite)
+		//Grown where it is, a write before a Truncate would be cut by it.
+		if ((psWrite != mllcCommands.GetTail()) || FindNextWrite(psTouching, iEnd + 1))
 		{
 			return false;
 		}
+
+		uiNeeded = sizeof(CLogFileCommandWrite) + (lsize)(iEnd - psWrite->iPosition);
+		uiAllocated = mllcCommands.GetDataSize(psWrite);
+		if (uiNeeded > uiAllocated)
+		{
+			//Double so a run of appends is copied a logarithmic number of times.
+			if (uiNeeded < uiAllocated * 2)
+			{
+				uiNeeded = uiAllocated * 2;
+			}
+			psGrown = (CLogFileCommandWrite*)mllcCommands.Add(uiNeeded);
+			if (!psGrown)
+			{
+				return false;
+			}
+			memcpy(psGrown, psWrite, sizeof(CLogFileCommandWrite) + psWrite->iSize);
+			mllcCommands.Remove(psWrite);
+			psTouching->psWrite = psGrown;
+			psWrite = psGrown;
+		}
+		psWrite->iSize = (lsize)(iEnd - psWrite->iPosition);
 	}
 
-	pvDest = RemapSinglePointer(psWrite->GetData(), (ptrdiff)(iPosition - psWrite->iPosition));
-	memcpy(pvDest, (void*)pvSource, iLength);
-	psWrite->iSize = uiNewSize;
+	memcpy(RemapSinglePointer(psWrite->GetData(), (ptrdiff)(iPosition - psWrite->iPosition)), pvSource, iLength);
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes one write, last in the list, of the bytes and every write they touch.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogFile::AmalgamateOverlappingWrites(CArrayIntAndPointer* papvOverlapping, const void* pvSource, filePos iPosition, lsize iLength)
+bool CLogFile::AmalgamateTouchingWrites(SLogFileWrite* psTouching, const void* pvSource, filePos iPosition, lsize iLength)
 {
 	filePos					iStart;
-	filePos					iEnd;  //Inclusive;
-	size					i;
-	CLogFileCommandWrite*	psWrite;
-	uint					iIndex;
-	lsize					iIndeedSize;
+	filePos					iEnd;
+	filePos					iTouchingEnd;
+	SLogFileWrite*			psOther;
+	SLogFileWrite*			psNext;
 	CLogFileCommandWrite*	psCommand;
 	void*					pvData;
-	void*					pvDest;
-	void*					pvNewSource;
-	size					uiNumElements;
 
-	//Find the total size of the write chunk.
-	iStart = iPosition;
-	iEnd = iPosition + iLength - 1;
-	uiNumElements = papvOverlapping->NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	//The first starts before the others and the last ends after them.
+	iTouchingEnd = iPosition + (filePos)iLength + 1;
+	iStart = (psTouching->iPosition < iPosition) ? psTouching->iPosition : iPosition;
+	iEnd = iPosition + (filePos)iLength;
+	for (psOther = psTouching; psOther; psOther = FindNextWrite(psOther, iTouchingEnd))
 	{
-		papvOverlapping->Get(i, (void**)&psWrite, &iIndex);
-
-		if (psWrite->iPosition < iStart)
+		if (psOther->psWrite->GetEnd() > iEnd)
 		{
-			iStart = psWrite->iPosition;
-		}
-
-		if ((psWrite->iPosition + (filePos)psWrite->iSize - 1) > iEnd)
-		{
-			iEnd = psWrite->iPosition + psWrite->iSize - 1;
+			iEnd = psOther->psWrite->GetEnd();
 		}
 	}
 
-	iIndeedSize = (lsize)(iEnd - iStart + 1);
-
-	//Allocate enough memory for the new chunk.
-	psCommand = AddWriteCommand(iStart, iIndeedSize);
+	psCommand = LogWriteCommand(iStart, (lsize)(iEnd - iStart));
 	if (!psCommand)
 	{
 		return false;
 	}
 
-	pvData = RemapSinglePointer(psCommand, sizeof(CLogFileCommandWrite));
-
-	//Copy all the overlapping chunks into the new one.
-	uiNumElements = papvOverlapping->NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	//They go into the new command, the new bytes over them.
+	pvData = psCommand->GetData();
+	psOther = psTouching;
+	while (psOther)
 	{
-		iIndex = papvOverlapping->GetType(i);
-		psWrite = (CLogFileCommandWrite*)macCommands.Get(iIndex);
-		pvDest = RemapSinglePointer(pvData, (ptrdiff)(psWrite->iPosition - iStart));
-		pvNewSource = RemapSinglePointer(psWrite, sizeof(CLogFileCommandWrite));
-		memcpy(pvDest, pvNewSource, psWrite->iSize);
-	}
-
-	pvDest = RemapSinglePointer(pvData, (ptrdiff)(iPosition - iStart));
-	memcpy(pvDest, (void*)pvSource, iLength);
-
-	//Remove all the old overlapping chunks.
-	i = papvOverlapping->NumElements();
-	if (i != 0)
-	{
-		do
+		psNext = FindNextWrite(psOther, iTouchingEnd);
+		memcpy(RemapSinglePointer(pvData, (ptrdiff)(psOther->iPosition - iStart)), psOther->psWrite->GetData(), psOther->psWrite->iSize);
+		mllcCommands.Remove(psOther->psWrite);
+		if (psOther != psTouching)
 		{
-			i--;
-			iIndex = papvOverlapping->GetType(i);
-			macCommands.RemoveAt(iIndex, true);
+			mcWrites.RemoveElement(psOther);
 		}
-		while (i != 0);
+		psOther = psNext;
 	}
+	memcpy(RemapSinglePointer(pvData, (ptrdiff)(iPosition - iStart)), pvSource, iLength);
 
+	//The first becomes the new one: nothing is logged between its start and the new start.
+	psTouching->iPosition = iStart;
+	psTouching->psWrite = psCommand;
 	return true;
 }
 
@@ -820,18 +796,16 @@ bool CLogFile::AmalgamateOverlappingWrites(CArrayIntAndPointer* papvOverlapping,
 lsize CLogFile::Read(void* pvDest, lsize iSize, lsize iCount)
 {
 	lsize	uiBytesRead;
-	size	uiWriteIndex;
 	lsize	uiByteSize;
 
 	uiByteSize = iSize * iCount;
 
 	if (IsFileModeReadable(meFileMode))
 	{
-		uiWriteIndex = FindFirstWriteCommand();
-		if (uiWriteIndex == ARRAY_ELEMENT_NOT_FOUND)
+		if (mcWrites.IsEmpty())
 		{
 			//The bytes there are before the end are read, though the count is 0 if they aren't all there.
-			uiBytesRead = ReadWithNoTouchingWrites(pvDest, iSize, iCount);
+			uiBytesRead = ReadFromBackingFile(pvDest, iSize, iCount);
 			if (uiBytesRead != NumBackingFileBytes(uiByteSize))
 			{
 				return 0;
@@ -847,7 +821,7 @@ lsize CLogFile::Read(void* pvDest, lsize iSize, lsize iCount)
 			return iCount;
 		}
 
-		uiBytesRead = ReadTouchingWrites(uiWriteIndex, pvDest, iSize, iCount);
+		uiBytesRead = ReadTouchingWrites(pvDest, iSize, iCount);
 		if (uiBytesRead != iCount)
 		{
 			return uiBytesRead;
@@ -879,157 +853,50 @@ lsize CLogFile::Read(void* pvDest, lsize iSize, lsize iCount)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
 //////////////////////////////////////////////////////////////////////////
-lsize CLogFile::ReadWithNoTouchingWrites(void* pvDest, lsize iSize, lsize iCount)
+lsize CLogFile::ReadTouchingWrites(void* pvDest, lsize iSize, lsize iCount)
 {
-	lsize		iBytesReadFromFile;
-
-	iBytesReadFromFile = ReadFromBackingFile(pvDest, iSize, iCount);
-	return iBytesReadFromFile;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-lsize CLogFile::ReadTouchingWrites(size uiWriteIndex, void* pvDest, lsize iSize, lsize iCount)
-{
-	CArrayIntAndPointer	apvOverlapping;
-	bool				bHoles;
-	lsize				iByteSize;
-	lsize				iBackingBytes;
+	SLogFileWrite*	psTouching;
+	filePos			iEnd;
+	lsize			iByteSize;
 
 	iByteSize = iSize * iCount;
-	iBackingBytes = NumBackingFileBytes(iByteSize);
-	if (!FindTouchingWriteCommands(uiWriteIndex, &apvOverlapping, miPosition, iByteSize, true))
+	iEnd = miPosition + (filePos)iByteSize;
+	psTouching = FindFirstWrite(miPosition, iEnd);
+	if (HasHoles(psTouching, miPosition, iEnd))
 	{
-		apvOverlapping.Kill();
-		return 0;
-	}
-	if (apvOverlapping.NumElements() != 0)
-	{
-		bHoles = FindHoles(&apvOverlapping, miPosition, iByteSize);
-		if (bHoles)
-		{
-			//Holes past the end of the backing file read as zeros, as they do in a disk file.
-			memset(pvDest, 0, iByteSize);
-			if (ReadFromBackingFile(pvDest, iSize, iCount) != iBackingBytes)
-			{
-				apvOverlapping.Kill();
-				return 0;
-			}
-		}
-
-		CopyWritesToRead(&apvOverlapping, iByteSize, pvDest);
-		apvOverlapping.Kill();
-		return iCount;
-	}
-	else
-	{
-		//Writes or a truncation elsewhere can make the file longer than the backing file.  The rest reads as zeros and Read limits it to the file length.
+		//Holes past the end of the backing file read as zeros, as they do in a disk file.  Read limits what it returns to the file's length.
 		memset(pvDest, 0, iByteSize);
-		if (ReadWithNoTouchingWrites(pvDest, iSize, iCount) != iBackingBytes)
+		if (ReadFromBackingFile(pvDest, iSize, iCount) != NumBackingFileBytes(iByteSize))
 		{
 			return 0;
 		}
-		return iCount;
 	}
+
+	CopyWritesToRead(psTouching, iEnd, pvDest);
+	return iCount;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
 //////////////////////////////////////////////////////////////////////////
-void CLogFile::CopyWritesToRead(CArrayIntAndPointer* papvOverlapping, lsize iByteSize, void* pvDest)
+void CLogFile::CopyWritesToRead(SLogFileWrite* psTouching, filePos iEnd, void* pvDest)
 {
-	size					i;
-	size					iNumWrites;
 	CLogFileCommandWrite*	psWrite;
-	uint					iIndex;
-	void*					pvData;
-	lsize					iDestOffset;
-	lsize					iSourceOffset;
+	filePos					iCopyStart;
+	filePos					iCopyEnd;
 	void*					pvSource;
-	void*					pvNewDest;
-	lsize					iLength;
-	filePos					iWriteEnd;
-	filePos					iPositionEnd;
 
-	iNumWrites = papvOverlapping->NumElements();
-	for (i = 0; i < iNumWrites; i++)
+	for (; psTouching; psTouching = FindNextWrite(psTouching, iEnd))
 	{
-		papvOverlapping->Get(i, (void**)&psWrite, &iIndex);
+		psWrite = psTouching->psWrite;
+		iCopyStart = (psWrite->iPosition > miPosition) ? psWrite->iPosition : miPosition;
+		iCopyEnd = (psWrite->GetEnd() < iEnd) ? psWrite->GetEnd() : iEnd;
 
-		pvData = RemapSinglePointer(psWrite, sizeof(CLogFileCommandWrite));
-
-		iLength = psWrite->iSize;
-		iWriteEnd = psWrite->iPosition + psWrite->iSize;
-		iPositionEnd = miPosition + iByteSize;
-		if (iWriteEnd > iPositionEnd)
-		{
-			iLength -= (lsize)(iWriteEnd - iPositionEnd);
-		}
-
-		iSourceOffset = 0;
-		iDestOffset = (lsize)(psWrite->iPosition - miPosition);
-		if (psWrite->iPosition < miPosition)
-		{
-			iSourceOffset = (lsize)(miPosition - psWrite->iPosition);
-			iDestOffset = 0;
-		}
-
-		iLength -= iSourceOffset;
-
-		pvSource = RemapSinglePointer(pvData, (ptrdiff)iSourceOffset);
-		pvNewDest = RemapSinglePointer(pvDest, (ptrdiff)iDestOffset);
-
-		memcpy(pvNewDest, pvSource, iLength);
+		pvSource = RemapSinglePointer(psWrite->GetData(), (ptrdiff)(iCopyStart - psWrite->iPosition));
+		memcpy(RemapSinglePointer(pvDest, (ptrdiff)(iCopyStart - miPosition)), pvSource, (lsize)(iCopyEnd - iCopyStart));
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CLogFile::FindFirstWriteCommand(void)
-{
-	size					i;
-	CLogFileCommand*		psCommand;
-	CLogFileCommandOpen*	psOpen;
-	bool					bFoundWriteOpen;
-	size					uiNumCommands;
-
-	bFoundWriteOpen = false;
-	uiNumCommands = macCommands.NumElements();
-	for (i = 0; i < uiNumCommands; i++)
-	{
-		psCommand = (CLogFileCommand*)macCommands.Get(i);
-		if (psCommand->IsOpen())
-		{
-			psOpen = (CLogFileCommandOpen*)psCommand;
-			if (IsFileModeWritable(psOpen->eMode))
-			{
-				bFoundWriteOpen = true;
-			}
-		}
-		else if (psCommand->IsWrite() && bFoundWriteOpen)
-		{
-			return i;
-		}
-		else if (psCommand->IsTruncate())
-		{
-			//A truncation happens while the file is open and does not end the writes.
-		}
-		else if (bFoundWriteOpen)
-		{
-			bFoundWriteOpen = false;
-		}
-	}
-	return ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
@@ -1081,44 +948,65 @@ lsize CLogFile::ReadFromBackingFile(void* pvDest, lsize iSize, lsize iCount)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
 //////////////////////////////////////////////////////////////////////////
-int CompareLogFileWrite(const void* pv1, const void* pv2)
+bool CLogFile::TestFindHoles(filePos iPosition, lsize iLength, size* puiNumWrites)
 {
-	SPointerAndSize*		psTypedPointer1;
-	SPointerAndSize*		psTypedPointer2;
-	CLogFileCommandWrite*	psWrite1;
-	CLogFileCommandWrite*	psWrite2;
+	SLogFileWrite*	psFirst;
+	SLogFileWrite*	psTouching;
+	filePos			iEnd;
 
-	psTypedPointer1 = (SPointerAndSize*)pv1;
-	psTypedPointer2 = (SPointerAndSize*)pv2;
-
-	psWrite1 = (CLogFileCommandWrite*)psTypedPointer1->pvData;
-	psWrite2 = (CLogFileCommandWrite*)psTypedPointer2->pvData;
-
-	if (psWrite1->iPosition < psWrite2->iPosition)
+	iEnd = iPosition + (filePos)iLength;
+	psFirst = FindFirstWrite(iPosition, iEnd);
+	*puiNumWrites = 0;
+	for (psTouching = psFirst; psTouching; psTouching = FindNextWrite(psTouching, iEnd))
 	{
-		return -1;
+		(*puiNumWrites)++;
 	}
-	if (psWrite1->iPosition > psWrite2->iPosition)
-	{
-		return 1;
-	}
-	return 0;
+	return HasHoles(psFirst, iPosition, iEnd);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the writes found by position are the ones in the list, and none overlaps
+// another or passes the end of the file.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogFile::TestFindHoles(size uiWriteIndex, CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength)
+bool CLogFile::IsValid(void)
 {
-	if (!FindTouchingWriteCommands(uiWriteIndex, papvOverlapping, iPosition, iLength, true) || (papvOverlapping->NumElements() == 0))
+	CLogFileCommand*		psCommand;
+	CLogFileCommandWrite*	psWrite;
+	SLogFileWrite*			psLogged;
+	filePos					iEnd;
+
+	if (!mcWrites.IsValid() || (mcWrites.NumElements() != GetNumWrites()))
 	{
-		return iLength != 0;
+		return false;
 	}
-	return FindHoles(papvOverlapping, iPosition, iLength);
+
+	for (psCommand = (CLogFileCommand*)mllcCommands.GetHead(); psCommand; psCommand = (CLogFileCommand*)mllcCommands.GetNext(psCommand))
+	{
+		if (psCommand->IsWrite())
+		{
+			psWrite = (CLogFileCommandWrite*)psCommand;
+			psLogged = mcWrites.Get(&psWrite->iPosition);
+			if (!psLogged || (psLogged->psWrite != psWrite))
+			{
+				return false;
+			}
+		}
+	}
+
+	iEnd = 0;
+	for (psLogged = mcWrites.GetFirst(); psLogged; psLogged = mcWrites.GetNext(psLogged))
+	{
+		if ((psLogged->iPosition < iEnd) || (psLogged->psWrite->iSize == 0))
+		{
+			return false;
+		}
+		iEnd = psLogged->psWrite->GetEnd();
+	}
+	return iEnd <= miLength;
 }
 
 
@@ -1144,72 +1032,58 @@ void CLogFile::SetSync(bool bSync)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a byte from iStart to before iEnd is in none of the writes, of which
+// psTouching is the first in that range, NULL if there are none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogFile::FindHoles(CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength)
+bool CLogFile::HasHoles(SLogFileWrite* psTouching, filePos iStart, filePos iEnd)
 {
-	CArrayIntAndPointer		apvOverlappingSorted;  //Should be an CArraySizeAndPointer
-	size					i;
-	CLogFileCommandWrite*	psWrite;
-	uint					eCommand;
-	bool					bHoles;
-	filePos					iEnd;
-	size					uiNumElements;
+	filePos		iCovered;
 
-	if (iLength == 0)
+	iCovered = iStart;
+	for (; psTouching; psTouching = FindNextWrite(psTouching, iEnd))
 	{
-		return false;
-	}
-	if (papvOverlapping->NumElements() == 0)
-	{
-		return false;
-	}
-
-	apvOverlappingSorted.Init();
-	apvOverlappingSorted.Copy(papvOverlapping);
-	if (apvOverlappingSorted.NumElements() != papvOverlapping->NumElements())
-	{
-		//Reading the backing file under writes that leave no gap does no harm.
-		apvOverlappingSorted.Kill();
-		return true;
-	}
-	apvOverlappingSorted.QuickSort(CompareLogFileWrite);
-
-	apvOverlappingSorted.Get(0, (void**)&psWrite, &eCommand);
-	if (psWrite->iPosition > iPosition)
-	{
-		apvOverlappingSorted.Kill();
-		return true;
-	}
-	else
-	{
-		iEnd = psWrite->iPosition + psWrite->iSize - 1;
-	}
-
-	bHoles = false;
-	uiNumElements = apvOverlappingSorted.NumElements();
-	for (i = 1; i < uiNumElements; i++)
-	{
-		apvOverlappingSorted.Get(i, (void**)&psWrite, &eCommand);
-		if (psWrite->iPosition > (iEnd + 1))
+		if (psTouching->iPosition > iCovered)
 		{
-			bHoles = true;
-			break;
+			return true;
 		}
-		iEnd = psWrite->iPosition + psWrite->iSize - 1;
-		if (iEnd >= (iPosition + (filePos)iLength - 1))
-		{
-			break;
-		}
+		iCovered = psTouching->psWrite->GetEnd();
 	}
+	return iCovered < iEnd;
+}
 
-	if (iEnd < (iPosition + (filePos)iLength - 1))
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first write with a byte from iStart to before iEnd, NULL if there is none.
+// It changes nothing: a thread may read while another writes the commands to a file.
+//
+//////////////////////////////////////////////////////////////////////////
+SLogFileWrite* CLogFile::FindFirstWrite(filePos iStart, filePos iEnd)
+{
+	SLogFileWrite*	psWrite;
+
+	//Writes don't overlap, so only the last to start at or before iStart can reach it from there.
+	psWrite = mcWrites.GetOnOrBefore(&iStart);
+	if (psWrite && (psWrite->psWrite->GetEnd() > iStart))
 	{
-		bHoles = true;
+		return psWrite;
 	}
 
-	apvOverlappingSorted.Kill();
-	return bHoles;
+	psWrite = psWrite ? mcWrites.GetNext(psWrite) : mcWrites.GetFirst();
+	return (psWrite && (psWrite->iPosition < iEnd)) ? psWrite : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The write after psTouching, NULL if it starts at iEnd or later.
+//
+//////////////////////////////////////////////////////////////////////////
+SLogFileWrite* CLogFile::FindNextWrite(SLogFileWrite* psTouching, filePos iEnd)
+{
+	psTouching = mcWrites.GetNext(psTouching);
+	return (psTouching && (psTouching->iPosition < iEnd)) ? psTouching : NULL;
 }
 
 
@@ -1217,71 +1091,11 @@ bool CLogFile::FindHoles(CArrayIntAndPointer* papvOverlapping, filePos iPosition
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogFile::FindTouchingWriteCommands(size iStartIndex, CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength, bool bMustOverlap)
+void CLogFile::ClearCommands(void)
 {
-	size					iIndex;
-	CLogFileCommandWrite*	psWrite;
-	CLogFileCommand*		psCommand;
-	size					uiNumCommands;
-
-	papvOverlapping->Init();
-	if (!bMustOverlap)
-	{
-		iPosition--;
-		iLength += 2;
-	}
-
-	uiNumCommands = macCommands.NumElements();
-	for (iIndex = iStartIndex; iIndex < uiNumCommands; iIndex++)
-	{
-		macCommands.Get(iIndex, (void**)&psCommand);
-		if (psCommand->IsWrite())
-		{
-			psWrite = (CLogFileCommandWrite*)psCommand;
-			if (Overlaps(iPosition, iLength, psWrite))
-			{
-				if (!papvOverlapping->Add(psWrite, (uint)iIndex))
-				{
-					return false;
-				}
-			}
-		}
-	}
-
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CLogFile::Overlaps(filePos iPosition, lsize iLength, CLogFileCommandWrite* psWrite)
-{
-	filePos		iNewStart;
-	filePos		iNewEnd;  //Inclusive
-	filePos		iNextStart;
-	filePos		iNextEnd; //Inclusive
-
-	iNewStart = iPosition;
-	iNewEnd = iPosition + iLength - 1;
-
-	iNextStart = psWrite->iPosition;
-	iNextEnd = iNextStart + psWrite->iSize - 1;
-
-	if ((iNewStart <= iNextStart) && (iNewEnd >= iNextStart))
-	{
-		return true;
-	}
-	if ((iNewStart <= iNextEnd) && (iNewEnd >= iNextEnd))
-	{
-		return true;
-	}
-	if ((iNewStart >= iNextStart) && (iNewStart <= iNextEnd))
-	{
-		return true;
-	}
-	return false;
+	mcWrites.RemoveAll();
+	mllcCommands.Kill();
+	mllcCommands.Init();
 }
 
 
@@ -1324,10 +1138,9 @@ filePos CLogFile::Size(void)
 //////////////////////////////////////////////////////////////////////////
 bool CLogFile::Truncate(filePos iSize)
 {
-	size						i;
-	CLogFileCommand*			psCommand;
-	CLogFileCommandWrite*		psWrite;
-	lsize						uiGrowth;
+	CLogFileCommandWrite*	psWrite;
+	SLogFileWrite*			psLast;
+	lsize					uiGrowth;
 
 	if (!IsFileModeWritable(meFileMode) || (iSize < 0))
 	{
@@ -1343,29 +1156,22 @@ bool CLogFile::Truncate(filePos iSize)
 		{
 			return false;
 		}
-		memset(RemapSinglePointer(psWrite, sizeof(CLogFileCommandWrite)), 0, uiGrowth);
+		memset(psWrite->GetData(), 0, uiGrowth);
 		miLength = iSize;
 	}
 	else if (iSize < miLength)
 	{
 		//Writes past the new end are cut back or removed, and the backing file is no longer read past it.
-		i = macCommands.NumElements();
-		while (i > 0)
+		psLast = mcWrites.GetLast();
+		while (psLast && (psLast->iPosition >= iSize))
 		{
-			i--;
-			psCommand = (CLogFileCommand*)macCommands.Get(i);
-			if (psCommand->IsWrite())
-			{
-				psWrite = (CLogFileCommandWrite*)psCommand;
-				if (psWrite->iPosition >= iSize)
-				{
-					macCommands.RemoveAt(i, true);
-				}
-				else if ((psWrite->iPosition + (filePos)psWrite->iSize) > iSize)
-				{
-					psWrite->iSize = (lsize)(iSize - psWrite->iPosition);
-				}
-			}
+			mllcCommands.Remove(psLast->psWrite);
+			mcWrites.RemoveElement(psLast);
+			psLast = mcWrites.GetLast();
+		}
+		if (psLast && (psLast->psWrite->GetEnd() > iSize))
+		{
+			psLast->psWrite->iSize = (lsize)(iSize - psLast->iPosition);
 		}
 
 		if (miBackingFileLength > iSize)
@@ -1436,7 +1242,7 @@ bool CLogFile::Delete(void)
 		return false;
 	}
 
-	macCommands.ReInit();
+	ClearCommands();
 	mbBackingFileExists = false;
 	miBackingFileLength = 0;
 	miLength = 0;
@@ -1460,16 +1266,12 @@ const char* CLogFile::GetFilename(void) const
 //////////////////////////////////////////////////////////////////////////
 size CLogFile::GetNumWrites(void)
 {
-	size				i;
 	CLogFileCommand*	psCommand;
 	size				iNumWrites;
-	size				uiNumCommands;
 
 	iNumWrites = 0;
-	uiNumCommands = macCommands.NumElements();
-	for (i = 0; i < uiNumCommands; i++)
+	for (psCommand = (CLogFileCommand*)mllcCommands.GetHead(); psCommand; psCommand = (CLogFileCommand*)mllcCommands.GetNext(psCommand))
 	{
-		psCommand = (CLogFileCommand*)macCommands.Get(i);
 		if (psCommand->IsWrite())
 		{
 			iNumWrites++;
@@ -1485,16 +1287,12 @@ size CLogFile::GetNumWrites(void)
 //////////////////////////////////////////////////////////////////////////
 CLogFileCommandWrite* CLogFile::GetWriteData(size iWrite)
 {
-	size				i;
 	CLogFileCommand*	psCommand;
 	size				iNumWrites;
-	size				uiNumCommands;
 
 	iNumWrites = 0;
-	uiNumCommands = macCommands.NumElements();
-	for (i = 0; i < uiNumCommands; i++)
+	for (psCommand = (CLogFileCommand*)mllcCommands.GetHead(); psCommand; psCommand = (CLogFileCommand*)mllcCommands.GetNext(psCommand))
 	{
-		psCommand = (CLogFileCommand*)macCommands.Get(i);
 		if (psCommand->IsWrite())
 		{
 			if (iNumWrites == iWrite)
@@ -1514,18 +1312,13 @@ CLogFileCommandWrite* CLogFile::GetWriteData(size iWrite)
 //////////////////////////////////////////////////////////////////////////
 lsize CLogFile::GetWriteSize(size iIndex)
 {
-	size					i;
 	CLogFileCommand*		psCommand;
 	size					iNumWrites;
 	CLogFileCommandWrite*	psWrite;
-	size					uiNumCommands;
 
 	iNumWrites = 0;
-	uiNumCommands = macCommands.NumElements();
-	for (i = 0; i < uiNumCommands; i++)
-
+	for (psCommand = (CLogFileCommand*)mllcCommands.GetHead(); psCommand; psCommand = (CLogFileCommand*)mllcCommands.GetNext(psCommand))
 	{
-		psCommand = (CLogFileCommand*)macCommands.Get(i);
 		if (psCommand->IsWrite())
 		{
 			if (iNumWrites == iIndex)
@@ -1544,9 +1337,9 @@ lsize CLogFile::GetWriteSize(size iIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CLogFile::GetNumCommands(void) const
+size CLogFile::GetNumCommands(void)
 {
-	return macCommands.NumElements();
+	return mllcCommands.NumElements();
 }
 
 
@@ -1556,24 +1349,20 @@ size CLogFile::GetNumCommands(void) const
 //////////////////////////////////////////////////////////////////////////
 void CLogFile::Print(CChars* psz)
 {
-	size						i;
 	CLogFileCommand*			psCommand;
 	CLogFileCommandWrite*		psWrite;
 	CLogFileCommandOpen*		psOpen;
 	CLogFileCommandTruncate*	psTruncate;
-	size						uiNumCommands;
 	size						uiShown;
 
-	uiNumCommands = macCommands.NumElements();
 	psz->Append("Log File [");
 	GetSafeFilename(psz, mpcBackingFile);
 	psz->Append("] Commands: ");
-	psz->Append(uiNumCommands);
+	psz->Append(mllcCommands.NumElements());
 	psz->AppendNewLine();
 
-	for (i = 0; i < uiNumCommands; i++)
+	for (psCommand = (CLogFileCommand*)mllcCommands.GetHead(); psCommand; psCommand = (CLogFileCommand*)mllcCommands.GetNext(psCommand))
 	{
-		psCommand = (CLogFileCommand*)macCommands.Get(i);
 		psz->Append("   ");
 		psz->Append(psCommand->GetType());
 		switch (psCommand->eCommand)

@@ -23,6 +23,7 @@ It is used where elements differ in size or are made in place:
   emptied detached, to reuse.
 - [`CClass`] (StandardLib) keeps its fields' descriptions in one ([`CClass::macFields`]).
 - [`CTileMapGenerator`] keeps its tile sources, and [`CFatInfoSectorCache`] its cached sectors.
+- [`CLogFile`] keeps its commands in one, a write's bytes after its command.
 - [`CSafeLinkedListBlock`] wraps one in a mutex.
 
 Inserting before an element inserts after it, as for every [`CBaseLinkedListBlock`]

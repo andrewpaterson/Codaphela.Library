@@ -1,3 +1,4 @@
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/TypeConverter.h"

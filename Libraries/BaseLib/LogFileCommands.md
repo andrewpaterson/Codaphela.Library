@@ -76,8 +76,8 @@ How many bytes the write is.
 
 ### [`CLogFileCommandWrite::Init`]
 
-Makes the command a write of iSize bytes at iPosition.  The form with pvSource also copies the bytes into the block
-after the command, which must have room for them; the form without leaves the bytes for the caller to fill.
+Makes the command a write of iSize bytes at iPosition.  It leaves the bytes, in the block after the command, for the
+caller to fill.
 
 ### [`CLogFileCommandWrite::Write`]
 
@@ -91,6 +91,10 @@ A write of no bytes fails here, as the file reports no element written.  [`CLogF
 ### [`CLogFileCommandWrite::GetData`]
 
 Returns the write's bytes: the memory straight after the command.
+
+### [`CLogFileCommandWrite::GetEnd`]
+
+Returns the position one past the last byte the write writes.
 
 ## [`CLogFileCommandClose`]
 

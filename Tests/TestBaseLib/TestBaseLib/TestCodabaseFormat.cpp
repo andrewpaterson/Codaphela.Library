@@ -1,4 +1,5 @@
 #include <string.h>
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FileBasic.h"

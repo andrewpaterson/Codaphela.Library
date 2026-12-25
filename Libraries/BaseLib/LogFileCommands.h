@@ -51,10 +51,10 @@ public:
 	lsize		iSize;
 
 	void	Init(filePos iPosition, lsize iSize);
-	void	Init(filePos iPosition, void* pvSource, lsize iSize);
 
 	bool	Write(CAbstractFile* pcFile);
 	void*	GetData(void) const;
+	filePos	GetEnd(void) const;
 };
 
 

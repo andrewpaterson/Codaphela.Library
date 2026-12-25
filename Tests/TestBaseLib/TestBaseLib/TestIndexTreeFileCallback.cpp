@@ -1,3 +1,4 @@
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/TypeConverter.h"

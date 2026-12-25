@@ -1,3 +1,4 @@
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/DiskFile.h"
