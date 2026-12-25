@@ -201,7 +201,7 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 			uiHiddenSectors = psPartitionEntry->uiLBAFirstSector;
 
 			// make sure the partition doesn't exceeds the physical boundries of the device
-			if (psPartitionEntry->uiLBAFirstSector + psPartitionEntry->uiTotalSectors > mpcDevice->GetTotalSectors())
+			if ((uint64)psPartitionEntry->uiLBAFirstSector + psPartitionEntry->uiTotalSectors > mpcDevice->GetTotalSectors())
 			{
 				uiPartitionsTried++;
 				continue;

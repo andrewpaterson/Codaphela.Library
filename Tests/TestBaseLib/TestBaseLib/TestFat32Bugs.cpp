@@ -2674,6 +2674,29 @@ void TestFatBugUnreadPartition(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A partition whose end passes 2^32 sectors was taken to be on the drive.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugPartitionPastEnd(void)
+{
+	CFatBugOffsetDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatPartitionEntry*		psPartitions;
+	uint8					auiSector[512];
+
+	FatBugPartitionedDrive(&cDrive, 2, 0x8E00);
+	AssertTrue(cDrive.Read(0, auiSector));
+	psPartitions = (SFatPartitionEntry*)&auiSector[FAT_PARTITION_TABLE_OFFSET];
+	//1000 and this come to 2^32 + 8.
+	psPartitions[2].uiTotalSectors = (uint32)0 - 992;
+	AssertTrue(cDrive.Write(0, auiSector));
+	AssertInt(FAT_INVALID_FAT_VOLUME, cVolume.Mount(&cDrive));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A volume that said its sectors were smaller than 512 bytes was mounted, and
 // reading a directory went past the end of a sector smaller than an entry.
 //
@@ -3116,6 +3139,7 @@ void TestFatFaults(void)
 	TestFatBugFailedSeek();
 	TestFatBugFatTooSmall();
 	TestFatBugUnreadPartition();
+	TestFatBugPartitionPastEnd();
 
 	TestStatistics();
 }
