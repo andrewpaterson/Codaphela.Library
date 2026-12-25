@@ -1949,7 +1949,7 @@ CNumber* CNumber::Add(CNumber* pcNumber)
 			pcTemp->PrivateSubtract(this);
 			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
 			gcNumberControl.Remove();
-			SetSign(-1);
+			SetSign(IsZero() ? 1 : -1);  //Zero has no sign.
 		}
 	}
 	else if (bThisNegative && !bOtherNegative)
@@ -2029,8 +2029,8 @@ CNumber* CNumber::Subtract(CNumber* pcNumber)
 			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
 			pcTemp->PrivateSubtract(this);
 			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
-			SetSign(-1);
 			gcNumberControl.Remove();
+			SetSign(IsZero() ? 1 : -1);  //Zero has no sign.
 		}
 	}
 	return this;
