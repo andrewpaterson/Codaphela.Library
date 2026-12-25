@@ -326,7 +326,7 @@ gives the IDE what it needs to refactor: the type of each expression and how its
 tests, are on [the IDE's code model page](../../ide/design/code-model.md#semantic-pass).
 
 What the check is known to get wrong of the conformance cases is listed in
-`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h`: six cases, four of clause 11's
+`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h`: three cases, one of clause 11's
 access rules and two of clause 20's type traits on incomplete classes.
 
 What an expression is (its type, whether it is an object, an rvalue, a place) is worked out once in the type checker
@@ -336,6 +336,9 @@ it.  The check and a build agree on these too ("findings" are those of
 
 - A template's instance that a checked call evaluates is checked aloud, as a build instantiates it ([temp.inst] 3).
   One only made quietly (in an unevaluated operand, or in a trial) is checked quietly.
+- A class template's static member and a variable template's instance are defined by the check where an expression it
+  evaluates names them ([`CCPPCheck::Evaluated`], [`CCPPCheck::CheckInstanceData`]), as a build defines those whose
+  labels its code asks for ([temp.inst] 2).
 - A `constexpr` local's value is worked out by the check as by a build ([`CCPP65TypeChecker::CheckConstexprLocal`],
   called from [`CCPPCheck::CheckLocal`]).
 - A cast between pointers (or references) to two classes, where neither is the other's base or one is only

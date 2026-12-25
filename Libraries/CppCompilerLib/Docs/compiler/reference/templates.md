@@ -1174,7 +1174,8 @@ g++ also finds it.
 <!-- tests TempInstMembersOnDemand TempInstMemberUsedRefused TempInstCompleteRequiredRefused
 TempInstUncalledMemberNotChecked TempInstCalledOnlyFromUncalledMember
 TempInstUnevaluatedCallNotInstantiated TempInstCalledInstanceChecked TempRecursiveSpecialisation
-TempInstStaticInClass* TempInstStaticConstexprFloat* -->
+TempInstStaticInClass* TempInstStaticConstexprFloat* TempInstStaticOutside*
+TempInstVariableTemplateUsedRefused -->
 
 A class template's instance is made when it must be complete, as when an object or a member of it
 is used.  A pointer to it needs only the name, and doesn't make it ([temp.inst] p1): `Bad<int>* p`
@@ -1201,6 +1202,20 @@ and checked with the instance's arguments, only where the member is used for its
   `#!case TempInstStaticConstexprFloatNotConstantRefused`).
 - A valid one is the member's value (`#!case TempInstStaticInClassUsedValid`,
   `#!case TempInstStaticConstexprFloatUsedValid`).
+
+One defined outside the class, `template<class T> int X<T>::s = T::none;`, has its definition made
+where the member is used ([temp.inst] p2), in a build and in the IDE's check alike:
+
+- Used, what is wrong in it is an error: a name the argument doesn't have
+  `#!case TempInstStaticOutsideUsedRefused`, one nothing declares, used in a member function that is
+  called `#!case TempInstStaticOutsideNotDependentRefused`, a value of another type
+  `#!case TempInstStaticOutsideTypeRefused`, or a class with no default constructor
+  `#!case TempInstStaticOutsideConstructorRefused`.  Another member's definition that is made uses
+  what it names `#!case TempInstStaticOutsideThroughAnotherRefused`.
+- Not used, it isn't made: named only in `sizeof` or in a member function nothing calls
+  `#!case TempInstStaticOutsideUnusedValid`.
+- A nested class's member is made the same way `#!case TempInstStaticOutsideNested`, and so is a
+  variable template's instance `#!case TempInstVariableTemplateUsedRefused`.
 
 A function template's instance is made when a call that is evaluated needs its definition
 ([temp.inst] p3).  One called only from a member function that isn't made isn't made either

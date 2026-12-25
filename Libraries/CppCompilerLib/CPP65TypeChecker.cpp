@@ -2892,7 +2892,12 @@ SCPP65Type* CCPP65TypeChecker::MemberPlace(CCPPSyntaxMemberExpression* pcMember)
 	}
 	mpcUnit->GetCheck()->Resolved(pcMember->mpcName, cBound.mpcSymbol);
 	mpcUnit->GetAttributes()->WarnDeprecatedSymbol(cBound.mpcSymbol, pcMember->mpcName);
-	return (cBound.meWhat == CPPBN_Field) ? FieldType(cBound.mpsField, psType->bConst, psType->bVolatile) : cBound.mpcVariable->mpsType;
+	if (cBound.meWhat == CPPBN_Field)
+	{
+		return FieldType(cBound.mpsField, psType->bConst, psType->bVolatile);
+	}
+	mpcUnit->GetCheck()->Evaluated(cBound.mpcVariable);
+	return cBound.mpcVariable->mpsType;
 }
 
 
@@ -3095,6 +3100,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 				mpcDiagnostics->ReportOnce(pcId, "A default argument can't use a variable or a parameter of a function");
 				return NULL;
 			}
+			mpcUnit->GetCheck()->Evaluated(cBound.mpcVariable);
 			return cBound.mpcVariable->mpsType->WithoutReference();
 		}
 		if (cBound.meWhat == CPPBN_TemplateArgument)

@@ -206,7 +206,7 @@ bool CCPPCheck::Check(CCPPSemanticPass* pcPass, bool bRemember)
 			CheckTemplatesAsThemselves();
 		}
 	}
-	while (CheckDefinitions() | CheckDefaultInitialisers() | CheckDefaultArguments(false) | CheckStaticMembers());
+	while (CheckDefinitions() | CheckDefaultInitialisers() | CheckDefaultArguments(false) | CheckStaticMembers() | CheckInstanceData());
 	mpcDiagnostics->ReportDeferred();
 	ReportUndeclaredTypes();
 	ReportNamedInstances();
@@ -606,6 +606,24 @@ bool CCPPCheck::CheckStaticMembers(void)
 		bChecked = true;
 	}
 	return bChecked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The definitions of the class template instances' static members and the
+// variable templates' instances that what is checked evaluates (Evaluated),
+// each checked once as a build defines it: one nothing uses isn't
+// instantiated, so what is wrong in it isn't an error.  True if any was
+// checked.  [temp.inst] 2, 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::CheckInstanceData(void)
+{
+	bool	bResult;
+
+	bResult = true;
+	return mpcUnit->GetInstantiator()->DefineInstanceStatics(&bResult) | mpcUnit->GetInstantiator()->DefineVariableInstances(&bResult);
 }
 
 
@@ -2028,6 +2046,23 @@ void CCPPCheck::Resolved(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol)
 		return;
 	}
 	mpcUnit->GetObserver()->Resolved(pcName->GetLast()->miName, pcSymbol, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type checker found the variable an expression names.  When checking,
+// one that is evaluated is used, as it is in a build that writes its label:
+// a template's is then instantiated, and checked (CheckInstanceData).
+// [temp.inst] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPCheck::Evaluated(CCPPVariable* pcVariable)
+{
+	if (mpcUnit->GetSemanticPass() && !mpcContext->IsQuiet() && !mpcContext->IsUnevaluated())
+	{
+		pcVariable->Refer();
+	}
 }
 
 

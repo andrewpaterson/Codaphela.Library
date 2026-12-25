@@ -2295,11 +2295,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       no template, defined in the class, inline or with a default argument ([temp.friend] 1, [class.friend] 6,
       [temp.expl.spec] 20): none of these was refused.  With it: an explicit specialisation defined twice is refused
       when its parameter's type is written two ways, which built with the first.  Eight cases in Clause14b.txt.
-  122. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): the IDE's check
-      only.  The definition of a class template's static member isn't checked in an instance: template<class T> int
-      X<T>::s = nothing; has no error in the IDE, and a build refuses it.
+  122. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B118, and older than it): the
+      IDE's check only.  The definition of a class template's static member wasn't checked in an instance: template<class T> int
+      X<T>::s = nothing; had no error in the IDE, and a build refused it.
         a. The semantic pass checks the definition for each instance whose member is used, as a build does.
         b. As B66's c, and the checker over the solutions finds no new false error.
+      Built: CCPPCheck::CheckInstanceData defines them as a build does (CCPPInstantiator::DefineInstanceStatics), for the
+      members an evaluated expression names (CCPPCheck::Evaluated), and a variable template's instances with them, which
+      had the same fault.  Eight cases in Clause14c.txt.  Still owed: b, the checker over the solutions
+      (TEST_PROJECT65_CHECK=1 on the 65 suites; the compiler before found nothing in them that is still there).
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

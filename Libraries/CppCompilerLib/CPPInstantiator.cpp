@@ -399,7 +399,7 @@ bool CCPPInstantiator::DefineInstanceStatics(bool* pbResult)
 				continue;
 			}
 			pcVariable = OwnStatic(pcClass, pcName->mpcSymbol);
-			if (pcVariable && !pcVariable->mbUsed)
+			if (!pcVariable->mbUsed)
 			{
 				//Only a member that is used is instantiated, its initialiser with it.  [temp.inst] 1, 2
 				continue;
@@ -407,6 +407,7 @@ bool CCPPInstantiator::DefineInstanceStatics(bool* pbResult)
 			mpcContext->EnterBindings(RenameBindings(pcClass, pcDeclaration));
 			*pbResult &= mpcUnit->GetGlobals()->GlobalDeclaration(pcSimple, pcVariable);
 			mpcContext->LeaveBindings();
+			pcVariable->mbDefined = true;
 			bDefined = true;
 		}
 	}
@@ -482,8 +483,9 @@ bool CCPPInstantiator::DefineVariableInstances(bool* pbResult)
 	for (i = 0; i < mapcVariableInstances.NumElements(); i++)
 	{
 		pcVariable = mapcVariableInstances.GetPtr(i);
-		if (pcVariable->mbDefined)
+		if (pcVariable->mbDefined || (mpcUnit->GetSemanticPass() && !pcVariable->mbUsed))
 		{
+			//(A check makes the instances of code that nothing calls too, whose errors aren't the program's.)
 			continue;
 		}
 		mpcContext->EnterBindings(pcVariable->mpcBindings);
