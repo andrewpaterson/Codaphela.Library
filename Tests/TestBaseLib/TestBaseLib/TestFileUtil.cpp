@@ -1389,6 +1389,57 @@ void TestFileUtilInRoot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A folder of one character is a folder, and so is the root.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilSplitPath(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	CChars		szDirectory;
+	const char*	aszPaths[5] = { "a/file", "/file", "/a/file", "Some/Folder/file.txt", "file" };
+	const char*	aszDirectories[5] = { "a", _FS_, _FS_ "a", "Some" _FS_ "Folder", "" };
+	int			i;
+
+	for (i = 0; i < 5; i++)
+	{
+		szName.Init();
+		szDirectory.Init();
+		cFileUtil.SplitPath(aszPaths[i], &szName, &szDirectory);
+		AssertString((i == 3) ? "file.txt" : "file", szName.Text());
+		AssertString(aszDirectories[i], szDirectory.Text());
+		szName.Kill();
+		szDirectory.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files in a folder whose name ends with a full stop are found.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilFindInDottedFolder(void)
+{
+#ifndef _WIN32
+	//Windows drops a full stop at a name's end.
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+
+	cFileUtil.RemoveDir("Output" _FS_ "Dotted");
+	AssertTrue(cFileUtil.MakeDirs(true, "Output" _FS_ "Dotted" _FS_ "etc.", NULL));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "Dotted" _FS_ "etc." _FS_ "In.txt"));
+	aszFiles.Init();
+	cFileUtil.FindAllFiles("Output" _FS_ "Dotted", &aszFiles, true, false);
+	AssertSize(1, aszFiles.NumElements());
+	aszFiles.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Dotted");
+#endif // _WIN32
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtil(void)
@@ -1429,6 +1480,8 @@ void TestFileUtil(void)
 	TestFileUtilFindWholeExtension();
 	TestFileUtilWritePrivate();
 	TestFileUtilInRoot();
+	TestFileUtilSplitPath();
+	TestFileUtilFindInDottedFolder();
 
 	MemoryKill();
 	TestStatistics();

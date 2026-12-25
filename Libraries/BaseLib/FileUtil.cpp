@@ -374,6 +374,7 @@ bool CFileUtil::Compare(const char* szFilename1, const char* szFilename2, bool b
 	bool		bBackup;
 	filePos		iRemaining;
 	lsize		iChunk;
+	lsize		uiBlockSize;
 	void*		pvPrimary;
 	void*		pvBackup;
 	bool		bResult;
@@ -394,11 +395,24 @@ bool CFileUtil::Compare(const char* szFilename1, const char* szFilename2, bool b
 		bResult = (iRemaining == cBackup.GetFileLength());
 		if (bResult && !bSizeOnly)
 		{
-			pvPrimary = malloc(FILE_BLOCK_SIZE);
-			pvBackup = malloc(FILE_BLOCK_SIZE);
+			//Smaller blocks if there is no memory for these: the HCP65 may not have 2 MB free.
+			uiBlockSize = (iRemaining > FILE_BLOCK_SIZE) ? FILE_BLOCK_SIZE : (lsize)iRemaining;
+			for (;;)
+			{
+				pvPrimary = malloc32(uiBlockSize + 1);
+				pvBackup = malloc32(uiBlockSize + 1);
+				if ((pvPrimary && pvBackup) || (uiBlockSize < 1024))
+				{
+					break;
+				}
+				SafeFree(pvPrimary);
+				SafeFree(pvBackup);
+				uiBlockSize /= 2;
+			}
+			bResult = pvPrimary && pvBackup;
 			while (bResult && (iRemaining > 0))
 			{
-				iChunk = (iRemaining > FILE_BLOCK_SIZE) ? FILE_BLOCK_SIZE : (lsize)iRemaining;
+				iChunk = (iRemaining > (filePos)uiBlockSize) ? uiBlockSize : (lsize)iRemaining;
 				bResult = cPrimary.ReadData(pvPrimary, iChunk) && cBackup.ReadData(pvBackup, iChunk);
 				bResult = bResult && (memcmp(pvPrimary, pvBackup, iChunk) == 0);
 				iRemaining -= iChunk;
@@ -530,17 +544,11 @@ void CFileUtil::SplitPath(const char* szPathName, CChars* pszDestFilename, CChar
 		szTemp.Init(szPathName);
 		FixSeparators(&szTemp);
 		iIndex = FindLastSeparator(szTemp.Text());
-		if ((iIndex != 0) && (iIndex != ARRAY_ELEMENT_NOT_FOUND))
+		if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
 		{
-			if (iIndex > 1)
-			{
-				pszDestDirectory->Append(szTemp.Text(), iIndex);
-				pszDestFilename->AppendSubString(szTemp.Text(), iIndex + 1, szTemp.Length());
-			}
-			else
-			{
-				pszDestFilename->AppendSubString(szTemp.Text(), iIndex + 1, szTemp.Length());
-			}
+			//The separator is the root's name.
+			pszDestDirectory->Append(szTemp.Text(), (iIndex == 0) ? 1 : iIndex);
+			pszDestFilename->AppendSubString(szTemp.Text(), iIndex + 1, szTemp.Length());
 		}
 		else
 		{
@@ -1001,10 +1009,7 @@ bool CFileUtil::RecurseFindFiles(const char* szDirectory, const char* szInName, 
 	for (i = 0; i < uiNumElements; i++)
 	{
 		szDir = aszDirs.Get(i);
-		if (!(szDir->EndsWith(".") || szDir->EndsWith("..")))
-		{
-			RecurseFindFiles(szDir->Text(), szInName, szExtension, paszFiles, bHidden);
-		}
+		RecurseFindFiles(szDir->Text(), szInName, szExtension, paszFiles, bHidden);
 	}
 	aszDirs.Kill();
 

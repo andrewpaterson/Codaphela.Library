@@ -135,11 +135,11 @@ Whether szPathName is there and is a folder.
 ### [`CFileUtil::Compare`]
 
 Whether two files have the same bytes.  It opens both, compares their lengths, and then reads and compares them a
-megabyte ([`FILE_BLOCK_SIZE`]) at a time, in two buffers it allocates without checking.  The private overload takes
-bSizeOnly, which stops after the lengths: Compare passes false and CompareSize true.
+megabyte ([`FILE_BLOCK_SIZE`]) at a time, or in smaller blocks if there is no memory for two of those.  The private
+overload takes bSizeOnly, which stops after the lengths: Compare passes false and CompareSize true.
 
 - Returns: true if the files are the same, and also if neither can be opened; false if they differ, one can't be
-  opened, or a read fails.
+  opened, a read fails, or there is no memory for the smallest blocks.
 
 ### [`CFileUtil::CompareSize`]
 
@@ -287,9 +287,8 @@ whether or not the drive has anything in it.  Under Libc65 it adds none.  Window
 Splits a path, in one of two ways.  Both fix the separators of a copy first.
 
 SplitPath(szPathName, pszDestFilename, pszDestDirectory) appends what follows the last separator to pszDestFilename
-and what comes before it to pszDestDirectory, with no separator at its end.  A path with no separator is all file
-name.  It has two bugs.  A folder of one character is dropped: `a/file` gives the name `file` and no folder.  And a
-path whose only separator is its first character isn't split: `/file` gives the name `/file` and no folder.
+and what comes before it to pszDestDirectory, with no separator at its end unless it is the root: `/file` gives the
+name `file` and the folder `/`.  A path with no separator is all file name.
 
 SplitPath(szPathName, paszComponents) adds each part of the path between separators to paszComponents.  For an
 absolute path the first component is the root with the first folder: `/usr/lib/x` gives `/usr`, `lib` and `x`.
@@ -452,8 +451,6 @@ Whether a folder's entry named szName is one FindFiles wants.
 Finds the files of the folder szPathName and of every folder under it: it lists the folder's sub-folders
 (FindFiles), calls itself for each, then adds the folder's own matching files.  So a sub-folder's files come before
 its parent's.  A hidden sub-folder is not looked in unless bHidden.
-
-It skips a sub-folder whose name ends with a dot.  The check is for `.` and `..`, which FindFiles never gives.
 
 - Returns: false if the folder couldn't be listed.
 
