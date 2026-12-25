@@ -65,6 +65,20 @@ bool CUnicodeReader::IsTooSmallOrError(uint16 ui)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+size CUnicodeReader::GetElementLength(uint32 uiCodePoint, size uiLength) const
+{
+	if ((uiCodePoint == muiError) || (uiCodePoint == UNICODE_ZWJ))
+	{
+		return (size)uiCodePoint;
+	}
+	return uiLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
 bool CUnicodeReader::IsError(uint16 ui)
 {
 	return ui == muiError;

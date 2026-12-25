@@ -145,6 +145,12 @@ made.  It takes 16 bits, and a wider value passed to it is cut to its low 16.
 
 Whether a value, a code point or a length, is the error value.
 
+### [`CUnicodeReader::GetElementLength`]
+
+What a reader says of the element at its position, from the code point read there and its length: the length, or
+the code point itself if it is the error value or a zero width joiner ([`UNICODE_ZWJ`]).  CUTF8's
+GetUTF8ElementLength and CUTF16's GetUTF16ElementLength are this.
+
 ### [`CUnicodeReader::IsTooSmall`]
 
 Whether a value is the too small value: a code point that has to be read with GetCodePointUint32.  SupportLib's fonts
