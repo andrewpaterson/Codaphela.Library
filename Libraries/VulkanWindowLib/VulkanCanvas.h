@@ -76,6 +76,7 @@ protected:
 	void					DrawRect(int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, ARGB32 sColour);
 	bool					CanBlit(Ptr<CImage> pSource);
 	bool					ClipToCanvas(CInt32Rect* pcRect, CInt32Rect* pcClip);
+	void					DrawCelQuad(SVulkanCanvasQuad* psQuad, Ptr<CImage> pImage, CSubImage* pcSubImage);
 	void					InitQuad(SVulkanCanvasQuad* psQuad, CInt32Rect* pcRect);
 };
 

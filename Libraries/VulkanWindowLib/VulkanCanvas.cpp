@@ -419,6 +419,29 @@ bool CVulkanCanvas::CanBlit(Ptr<CImage> pSource)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Draws the quad from the cel's rectangle of its image, and none of the image
+// outside it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanCanvas::DrawCelQuad(SVulkanCanvasQuad* psQuad, Ptr<CImage> pImage, CSubImage* pcSubImage)
+{
+	SVulkanCanvasImage*	psTexture;
+
+	psQuad->aiValid[0] = pcSubImage->mcImageRect.GetLeft();
+	psQuad->aiValid[1] = pcSubImage->mcImageRect.GetTop();
+	psQuad->aiValid[2] = pcSubImage->mcImageRect.GetRight();
+	psQuad->aiValid[3] = pcSubImage->mcImageRect.GetBottom();
+
+	psTexture = mpcPainter->GetTexture(pImage);
+	if (psTexture)
+	{
+		mpcPainter->DrawTextured(&msImage, psTexture, VCB_StraightOver, psQuad);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The cel's image with its top left (borders and alignment included) at
 // iX, iY, blended straight over the canvas, as CImageBlitter::Blit.
 //
@@ -429,7 +452,6 @@ bool CVulkanCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* 
 	CSubImage*			pcSubImage;
 	SVulkanCanvasQuad	sQuad;
 	CInt32Rect			cRect;
-	SVulkanCanvasImage*	psTexture;
 	int32				iLeft;
 	int32				iTop;
 
@@ -456,16 +478,7 @@ bool CVulkanCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* 
 	sQuad.aiOrigin[1] = iTop;
 	sQuad.aiSource[0] = pcSubImage->mcImageRect.GetLeft();
 	sQuad.aiSource[1] = pcSubImage->mcImageRect.GetTop();
-	sQuad.aiValid[0] = pcSubImage->mcImageRect.GetLeft();
-	sQuad.aiValid[1] = pcSubImage->mcImageRect.GetTop();
-	sQuad.aiValid[2] = pcSubImage->mcImageRect.GetRight();
-	sQuad.aiValid[3] = pcSubImage->mcImageRect.GetBottom();
-
-	psTexture = mpcPainter->GetTexture(pImage);
-	if (psTexture)
-	{
-		mpcPainter->DrawTextured(&msImage, psTexture, VCB_StraightOver, &sQuad);
-	}
+	DrawCelQuad(&sQuad, pImage, pcSubImage);
 	return true;
 }
 
@@ -482,7 +495,6 @@ bool CVulkanCanvas::DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageC
 	CSubImage*			pcSubImage;
 	SVulkanCanvasQuad	sQuad;
 	CInt32Rect			cRect;
-	SVulkanCanvasImage*	psTexture;
 	int32				iFullWidth;
 	int32				iFullHeight;
 	int32				iLeft;
@@ -526,16 +538,7 @@ bool CVulkanCanvas::DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageC
 	sQuad.aiSized[1] = iHeight;
 	sQuad.aiSource[0] = pcSubImage->mcImageRect.GetLeft() - pcSubImage->msOffsetTopLeft.x;
 	sQuad.aiSource[1] = pcSubImage->mcImageRect.GetTop() - pcSubImage->msOffsetTopLeft.y;
-	sQuad.aiValid[0] = pcSubImage->mcImageRect.GetLeft();
-	sQuad.aiValid[1] = pcSubImage->mcImageRect.GetTop();
-	sQuad.aiValid[2] = pcSubImage->mcImageRect.GetRight();
-	sQuad.aiValid[3] = pcSubImage->mcImageRect.GetBottom();
-
-	psTexture = mpcPainter->GetTexture(pImage);
-	if (psTexture)
-	{
-		mpcPainter->DrawTextured(&msImage, psTexture, VCB_StraightOver, &sQuad);
-	}
+	DrawCelQuad(&sQuad, pImage, pcSubImage);
 	return true;
 }
 
