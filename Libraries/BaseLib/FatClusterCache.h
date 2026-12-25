@@ -59,6 +59,7 @@ protected:
 	bool	FlushAndInvalidate(SClusterCache* psCluster) noexcept;
 	bool	IsCached(uint32 uiSectorIndex) noexcept;
 	uint16	LastSectorBefore(size uiEnd) noexcept;
+	bool	SelectCluster(uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, size uiMaximumOffset) noexcept;
 	bool	CacheSector(SClusterCache* psCluster, uint32 uiSectorIndex) noexcept;
 
 	bool	SetCachedSector(size uiSectorIndex, bool bCached) noexcept;

@@ -214,6 +214,16 @@ cluster.  Write asks it before reading a sector.
 Returns the index of the sector that holds the byte before offset uiEnd, and 0 when uiEnd is 0.  Read and Write
 use it for the last sector that has any of the file's contents.
 
+### [`CFatClusterCache::SelectCluster`]
+
+Makes the cache the cluster's, for Read and Write: if it held another cluster, that one is written out first
+(FlushAndInvalidate).
+
+- `uiOffset`: where in the cluster the read or write starts.
+- `uiMaximumOffset`: how far the file's contents go in the cluster.
+- Returns: false if uiOffset isn't inside the cluster or is past uiMaximumOffset, if uiMaximumOffset is past the
+  cluster's end, or if the other cluster couldn't be written.
+
 ### [`CFatClusterCache::CacheSector`]
 
 Reads sector uiSectorIndex of psCluster from the drive into its place in the buffer, and marks it held and not

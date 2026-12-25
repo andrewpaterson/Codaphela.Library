@@ -71,19 +71,14 @@ uint16 CFatClusterCache::LastSectorBefore(size uiEnd) noexcept
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the cache the cluster's for a read or a write at uiOffset, what
+// it held of another cluster written out first.  False if the offset
+// isn't inside the cluster and no further than uiMaximumOffset, itself
+// inside it, or if the other cluster couldn't be written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiMaximumOffset) noexcept
+bool CFatClusterCache::SelectCluster(uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, size uiMaximumOffset) noexcept
 {
-	bool	bResult;
-	uint32	uiLength;
-	uint16	uiFirstSectorIndex;
-	uint16	uiLastSectorIndexInclusive;
-	uint16	uiMaximumSector;
-	size	iStart;
-	size	iEnd;
-	uint16	uiNumSectors;
-
 	if (uiOffset >= muiClusterSize)
 	{
 		return false;
@@ -99,13 +94,34 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 
 	if (uiCluster != msCluster.uiCluster)
 	{
-		bResult = FlushAndInvalidate(&msCluster);
-		if (!bResult)
+		if (!FlushAndInvalidate(&msCluster))
 		{
 			return false;
 		}
 		msCluster.uiCluster = uiCluster;
 		msCluster.uiClusterFirstSector = uiClusterFirstSector;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiMaximumOffset) noexcept
+{
+	uint32	uiLength;
+	uint16	uiFirstSectorIndex;
+	uint16	uiLastSectorIndexInclusive;
+	uint16	uiMaximumSector;
+	size	iStart;
+	size	iEnd;
+	uint16	uiNumSectors;
+
+	if (!SelectCluster(uiCluster, uiClusterFirstSector, uiOffset, uiMaximumOffset))
+	{
+		return false;
 	}
 
 	uiLength = *puiLength;
@@ -178,28 +194,9 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 	uint16	uiSectorLength;
 	size	uiIndex;
 
-	if (uiOffset >= muiClusterSize)
+	if (!SelectCluster(uiCluster, uiClusterFirstSector, uiOffset, uiPreviousMaximumOffset))
 	{
 		return false;
-	}
-	if (uiOffset > uiPreviousMaximumOffset)
-	{
-		return false;
-	}
-	if (uiPreviousMaximumOffset > muiClusterSize)
-	{
-		return false;
-	}
-
-	if (uiCluster != msCluster.uiCluster)
-	{
-		bResult = FlushAndInvalidate(&msCluster);
-		if (!bResult)
-		{
-			return false;
-		}
-		msCluster.uiCluster = uiCluster;
-		msCluster.uiClusterFirstSector = uiClusterFirstSector;
 	}
 
 	uiLength = *puiLength;
