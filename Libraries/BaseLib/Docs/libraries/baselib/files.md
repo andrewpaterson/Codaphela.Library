@@ -264,7 +264,7 @@ from their names:
 - The finders give full paths, in the order NTFS lists a folder: names compared in upper case
   ([`CompareFileNamesNTFS`]).  Linux sorts its entries that way, so a folder lists the same on both.  A hidden file
   is one with the hidden attribute on Windows and one whose name starts with a dot on Linux.
-- Paths are [`CChars`] of any length.  The few fixed buffers, such as the current folder's, are `MAX_PATH`: 4,096
+- Paths are [`CChars`] of any length.  The few fixed buffers, such as the current folder's, are [`MAX_PATH`]: 4,096
   characters on Linux, and 260 on Windows and under Libc65.  [`MAX_DIRECTORY_LENGTH`] is only for the names of the
   Codabase's indexed files.
 - Under Libc65 the files are the host's, or the SD card's when the HCP65's kernal runs the program.

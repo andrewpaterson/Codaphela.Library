@@ -1,9 +1,9 @@
 ## [`CTrackingAllocator`]
 
-A mallocator that allocates through another and keeps a list of the pointers not yet freed.  It is given a mallocator
-when it is initialised, passes every Malloc, Realloc and Free on to it, and keeps the pointers that are allocated now in
-a sorted array.  AllocatedCount says how many there are: a test allocates through one and checks for 0 at its end, which
-finds a leak.  Only tests use it.
+A mallocator that wraps another and lists the pointers not yet freed.  It is given a mallocator when it is initialised,
+passes every Malloc, Realloc and Free on to it, and keeps the pointers that are allocated now in a sorted array.
+AllocatedCount says how many there are: a test allocates through one and checks for 0 at its end, which finds a leak.
+Only tests use it.
 
 It can say how many allocations are outstanding and not which: the array is protected and no function returns its
 pointers.  The array is ordered by address ([`ComparePtrPtr`]), refuses a pointer it has already, and takes its own

@@ -15,7 +15,7 @@
 
 class CMarkupTag;
 class CMarkupDoc;
-//What the XML, JSON and YAML parsers share: the text, the tag and the errors.
+//What the XML, JSON and YAML parsers share: the text, the tag and how deep it is.
 //Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CBaseParser
 {

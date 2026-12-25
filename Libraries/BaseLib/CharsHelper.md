@@ -1,7 +1,7 @@
 ## [`CCharsHelper`]
 
-Functions that compare two lists of strings ([`CArrayChars`]).  Both are static: the class is never initialised and
-has no fields.  Only TestBaseLib calls them.
+Functions that compare two lists of strings.  The lists are each a [`CArrayChars`].  Both functions are static: the
+class is never initialised and has no fields.  Only TestBaseLib calls them.
 
 ### [`CCharsHelper::Intersect`]
 

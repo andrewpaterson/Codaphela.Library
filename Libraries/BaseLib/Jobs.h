@@ -39,7 +39,7 @@ public:
 };
 
 
-//Runs each job at once, on the caller's thread.
+//Runs each job as it is given, on the caller's thread.
 class CSerialJobs : public CJobs
 {
 public:

@@ -4,7 +4,7 @@
 #include "FileIteratorReturn.h"
 
 
-//This iterator gives back every file, including duplicates.
+//Where a walk of files has got to; the walk gives back duplicates too.
 class CFileIterator
 {
 public:

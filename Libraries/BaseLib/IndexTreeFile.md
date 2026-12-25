@@ -226,8 +226,8 @@ each node it passes into memory, and counts as a read of each key for the data o
 
 - `psIterator`: the walk's place; it is initialised here.
 - `puiKey`: gets the key's first iMaxKeySize bytes, and a zero after them if there is room; NULL not to get it.
-- `iMaxKeySize`: the most bytes of key copied; 0 for the whole key and the zero after it, whatever room puiKey has.
 - `piKeySize`: set to the key's whole length, if not NULL.
+- `iMaxKeySize`: the most bytes of key copied; 0 for the whole key and the zero after it, whatever room puiKey has.
 - `pvData`: gets the data; NULL not to get it.
 - `piDataSize`: set to the data's whole size, if not NULL.
 - `iMaxDataSize`: the most bytes of data copied; 0 for all.
