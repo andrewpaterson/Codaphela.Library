@@ -555,6 +555,7 @@ void TestCanvasDrawResize(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a window made and taken apart by hand, as each window test's is; what it draws is its own.
 size DrawBorderCanvasInFormat(EColourOrder eCanvasOrder)
 {
 	Ptr<CWinRefWindowFactory>	pNativeFactory;
