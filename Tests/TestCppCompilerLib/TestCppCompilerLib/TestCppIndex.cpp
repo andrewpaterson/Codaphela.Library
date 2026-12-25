@@ -3441,6 +3441,124 @@ Locals 13:1\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A statement a macro wrote is one statement, whatever the macro put in
+// it, and the statements of a block a macro wrote are none: a run of
+// statements is as long as it is written.  The ; after such a macro's use
+// is an empty statement, and none.  A statement that only ends at a
+// macro's use (a call, CHECK(n);, whose ; is written) is counted as any.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexMacroStatements(void)
+{
+	CCPPIndex	cIndex;
+	CChars		sz;
+	size		i;
+
+	cIndex.Init();
+	IndexText(&cIndex, "M.cpp", "\
+#define KILL(p) if (p) { p->Kill(); p->Free(); p = 0; }\n\
+#define TRY(x) { int e = x; if (e) { return e; } }\n\
+#define CHECK(x) Check(x)\n\
+struct SThing { void Kill(void); void Free(void); };\n\
+int Check(int i);\n\
+int Tidy(SThing* psThing, SThing* psOther, int n)\n\
+{\n\
+	KILL(psThing);\n\
+	KILL(psOther)\n\
+	TRY(n);\n\
+	CHECK(n);\n\
+	if (n)\n\
+	{\n\
+		KILL(psThing);\n\
+		n++;\n\
+	}\n\
+	return n;\n\
+}\n");
+
+	sz.Init();
+	for (i = 0; i < cIndex.GetBodies()->NumBodies(); i++)
+	{
+		PrintIndexBody(&cIndex, cIndex.GetBodies()->GetBody(i), &sz);
+	}
+	AssertString("\
+Tidy 6:1\n\
+  { if ( $psThing ) { $psThing -> Kill ( ) ; $psThing -> Free ( ) ; $psThing = #0 ; } ; if ( $psOther ) { $psOther -> Kill ( ) ; $psOther -> Free ( ) ; $psOther = #0 ; } { int $e = $n ; if ( $e ) { return $e ; } } ; Check ( $n ) ; if ( $n ) { if ( $psThing ) { $psThing -> Kill ( ) ; $psThing -> Free ( ) ; $psThing = #0 ; } ; $n ++ ; } return $n ; }\n\
+  block 0 tokens 1-22 size 1 at 8:2 to 8:2\n\
+  block 0 tokens 23-23 size 0 at 8:15 to 8:15\n\
+  block 0 tokens 24-45 size 1 at 9:2 to 9:2\n\
+  block 0 tokens 46-61 size 1 at 10:2 to 10:2\n\
+  block 0 tokens 62-62 size 0 at 10:8 to 10:8\n\
+  block 0 tokens 63-67 size 1 at 11:2 to 11:10\n\
+  block 0 tokens 68-99 size 3 at 12:2 to 16:2\n\
+  block 0 tokens 100-102 size 1 at 17:2 to 17:10\n\
+  block 1 tokens 6-11 size 0 at 8:7 to 8:2\n\
+  block 1 tokens 12-17 size 0 at 8:7 to 8:2\n\
+  block 1 tokens 18-21 size 0 at 8:7 to 8:2\n\
+  block 2 tokens 29-34 size 0 at 9:7 to 9:2\n\
+  block 2 tokens 35-40 size 0 at 9:7 to 9:2\n\
+  block 2 tokens 41-44 size 0 at 9:7 to 9:2\n\
+  block 3 tokens 47-51 size 0 at 10:2 to 10:2\n\
+  block 3 tokens 52-60 size 0 at 10:2 to 10:2\n\
+  block 4 tokens 57-59 size 0 at 10:2 to 10:2\n\
+  block 5 tokens 73-94 size 1 at 14:3 to 14:3\n\
+  block 5 tokens 95-95 size 0 at 14:16 to 14:16\n\
+  block 5 tokens 96-98 size 1 at 15:3 to 15:6\n\
+  block 6 tokens 78-83 size 0 at 14:8 to 14:3\n\
+  block 6 tokens 84-89 size 0 at 14:8 to 14:3\n\
+  block 6 tokens 90-93 size 0 at 14:8 to 14:3\n", sz.Text());
+	sz.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A //noinspection comment above a macro's use applies to the statement
+// or declaration the macro wrote, from the macro's name to the last thing
+// written in its use; to the name alone if nothing of the use is in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexMacroSuppressions(void)
+{
+	CCPPIndex			cIndex;
+	CChars				sz;
+	const char*			szSuppressions;
+
+	cIndex.Init();
+	IndexText(&cIndex, "S.cpp", "\
+#define KILL(p) if (p) { p->Kill(); p = 0; }\n\
+#define COUNTER static int giCounter = 0\n\
+#define STOP return\n\
+struct SThing { void Kill(void); };\n\
+//noinspection UnusedStaticFunction\n\
+COUNTER;\n\
+void Tidy(SThing* psThing, SThing* psOther)\n\
+{\n\
+	//noinspection DuplicatedCode\n\
+	KILL(psThing);\n\
+	KILL(psOther);\n\
+	//noinspection DeadStore\n\
+	STOP;\n\
+}\n");
+
+	sz.Init();
+	cIndex.Print(&sz);
+	szSuppressions = strstr(sz.Text(), "//noinspection");
+	AssertNotNull(szSuppressions);
+	AssertString("\
+//noinspection UnusedStaticFunction\n\
+  S.cpp:6:1 to 6:8\n\
+//noinspection DuplicatedCode\n\
+  S.cpp:10:2 to 10:7\n\
+//noinspection DeadStore\n\
+  S.cpp:13:2 to 13:6\n", szSuppressions);
+	sz.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexMemberNameStart(void)
@@ -3466,6 +3584,8 @@ void TestCppIndex(void)
 
 	TestCppIndexUnits();
 	TestCppIndexMemberNameStart();
+	TestCppIndexMacroStatements();
+	TestCppIndexMacroSuppressions();
 	TestCppIndexSignatures();
 	TestCppIndexConstructorDefinitions();
 	TestCppIndexSemanticPass();

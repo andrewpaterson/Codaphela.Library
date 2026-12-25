@@ -32,6 +32,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxClassSpecifier.h"
 #include "CPPSyntaxCompoundStatement.h"
 #include "CPPSyntaxForStatement.h"
+#include "CPPSyntaxExpressionStatement.h"
 #include "CPPSyntaxDeclarationStatement.h"
 #include "CPPSyntaxSimpleDeclaration.h"
 #include "CPPSyntaxInitDeclarator.h"
@@ -40,11 +41,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxEnums.h"
 
 
-//Counts the statements under a node, CountCPPStatements's.
+//Counts the statements under a node, CountCPPStatements's.  With a tokeniser, a statement a macro wrote is one
+//whatever the macro put inside it, and an empty statement, the ; written after such a macro's use, is none.
 class CCPPStatementCounter : public CCPPSyntaxChildVisitor
 {
 public:
-	size	muiStatements;
+	CCPPTokeniser*	mpcTokeniser;
+	size			muiStatements;
 
 	void	Visit(CCPPSyntax* pcChild) override
 	{
@@ -55,10 +58,24 @@ public:
 	{
 		bool	bInitialiser;
 
+		//A block a macro wrote, ReturnOnError(x)'s, is the one statement its use is.
+		if (mpcTokeniser && (pcNode->GetKind() == CPPS_CompoundStatement) && IsCPPMacroStatement(mpcTokeniser, pcNode))
+		{
+			muiStatements++;
+			return;
+		}
 		bInitialiser = pcNode->mpcParent && (pcNode->mpcParent->GetKind() == CPPS_ForStatement) && (((CCPPSyntaxForStatement*)pcNode->mpcParent)->mpcInitialiser == pcNode);
 		if ((pcNode->GetKind() > CPPS_CompoundStatement) && (pcNode->GetKind() <= CPPS_SkippedStatement) && !bInitialiser)
 		{
+			if (mpcTokeniser && IsCPPEmptyStatement(pcNode))
+			{
+				return;
+			}
 			muiStatements++;
+			if (mpcTokeniser && IsCPPMacroStatement(mpcTokeniser, pcNode))
+			{
+				return;
+			}
 		}
 		pcNode->VisitFields(this);
 	}
@@ -74,11 +91,53 @@ public:
 //////////////////////////////////////////////////////////////////////////
 size CountCPPStatements(CCPPSyntax* pcNode)
 {
+	return CountCPPStatements(pcNode, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same as the code is written: a statement a macro wrote
+// (IsCPPMacroStatement), SafeKill(p)'s if and the three statements in it,
+// is one statement, and an empty statement, the ; after it, is none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CountCPPStatements(CCPPSyntax* pcNode, CCPPTokeniser* pcTokeniser)
+{
 	CCPPStatementCounter	cCounter;
 
+	cCounter.mpcTokeniser = pcTokeniser;
 	cCounter.muiStatements = 0;
 	cCounter.Count(pcNode);
 	return cCounter.muiStatements;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a statement's last token, its ; or }, is one a macro made: the
+// macro wrote the statement, though its use may have given it names.  A
+// statement whose own ; follows a macro's use, Assert(x);, isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsCPPMacroStatement(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcStatement)
+{
+	if ((pcStatement->miLastToken < 0) || ((size)pcStatement->miLastToken >= pcTokeniser->NumTokens()))
+	{
+		return false;
+	}
+	return pcTokeniser->GetSource(pcTokeniser->Get((size)pcStatement->miLastToken))->iExpansion != -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a statement is a ; alone.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsCPPEmptyStatement(CCPPSyntax* pcStatement)
+{
+	return (pcStatement->GetKind() == CPPS_ExpressionStatement) && (((CCPPSyntaxExpressionStatement*)pcStatement)->mpcExpression == NULL);
 }
 
 
@@ -131,6 +190,7 @@ public:
 		SCPPIndexStatement*				psStatement;
 		size							i;
 		int32							iBlock;
+		bool							bMacroBlock;
 
 		if (pcChild->GetKind() == CPPS_ClassSpecifier)
 		{
@@ -141,6 +201,8 @@ public:
 			pcBlock = (CCPPSyntaxCompoundStatement*)pcChild;
 			iBlock = miBlocks;
 			miBlocks++;
+			//A block a macro wrote is inside a statement counted once, where the macro is used: its own count none.
+			bMacroBlock = IsCPPMacroStatement(mpcTokeniser, pcBlock);
 			for (i = 0; i < pcBlock->macpStatements.NumElements(); i++)
 			{
 				pcStatement = pcBlock->macpStatements.GetPtr(i);
@@ -152,7 +214,7 @@ public:
 				psStatement->iBlock = iBlock;
 				psStatement->iFirst = pcStatement->miFirstToken - miFirstToken;
 				psStatement->iLast = pcStatement->miLastToken - miFirstToken;
-				psStatement->iSize = (int32)CountCPPStatements(pcStatement);
+				psStatement->iSize = bMacroBlock ? 0 : (int32)CountCPPStatements(pcStatement, mpcTokeniser);
 				GetPlace(pcStatement->miFirstToken, &psStatement->iLine, &psStatement->iColumn);
 				GetPlace(pcStatement->miLastToken, &psStatement->iLastLine, &psStatement->iLastColumn);
 				psStatement->iFlags = DeclaresOnly(pcStatement) ? CPPIS_DECLARES_ONLY : 0;

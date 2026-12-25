@@ -63,7 +63,8 @@ inline bool	IsCPPBodyLiteral(int32 iKind) { return (iKind == CPPBT_Number) || (i
 
 
 //A statement of one of a body's blocks: its block (numbered in the body from 0, the body's own), its tokens in the
-//body's, how many statements it is (it and those inside it, CountCPPStatements), its first and last tokens' places,
+//body's, how many statements it is (it and those inside it, CountCPPStatements: one if a macro wrote it, none in a
+//block a macro wrote, none if it is empty), its first and last tokens' places,
 //lines and columns from 0 (a statement a macro wrote is at the macro's name), and CPPIS_ flags.
 struct SCPPIndexStatement
 {
@@ -132,6 +133,9 @@ public:
 
 void	KillIndexBody(SCPPIndexBody* psBody);
 size	CountCPPStatements(CCPPSyntax* pcNode);
+size	CountCPPStatements(CCPPSyntax* pcNode, CCPPTokeniser* pcTokeniser);
+bool	IsCPPMacroStatement(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcStatement);
+bool	IsCPPEmptyStatement(CCPPSyntax* pcStatement);
 
 
 #endif // __C_P_P_INDEX_BODIES_H__

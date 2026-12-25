@@ -938,8 +938,9 @@ bool CCPPIndex::ReadSuppressedNames(const char* szComment, int32 iLength, CChars
 //
 // The comment ending at iEnd (a byte offset in pcFile) applies to the
 // outermost declaration or statement whose first token is the file's
-// next written token (one a macro made is skipped), as far as its last
-// token in the file.
+// next token, as far as its last token in the file.  A token a macro
+// made is where the macro is used, so a comment above SafeKill(p);
+// applies to the statement the macro wrote, from the macro's name.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, const char* szNames, int32 iEnd, CCPPIndexUnit* pcDest)
@@ -950,6 +951,7 @@ void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 	int32					iFirst;
 	SPreprocessedToken*		psSource;
 	SPreprocessedToken*		psLast;
+	SPreprocessedToken		sUse;
 	SCPPIndexSuppression*	psSuppression;
 
 	if (!pcFile->GetLineAndColumn((size)iEnd, &iLine, &iColumn))
@@ -961,7 +963,15 @@ void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 	for (i = 0; i < pcTokeniser->NumTokens(); i++)
 	{
 		psSource = pcTokeniser->GetSource(pcTokeniser->Get(i));
-		if ((psSource->pcFile == pcFile) && (psSource->iExpansion == -1) && ((psSource->iLine > iLine) || ((psSource->iLine == iLine) && (psSource->iColumn >= iColumn))))
+		if (psSource->iExpansion != -1)
+		{
+			if (!GetMacroUse(pcTokeniser, psSource, &sUse))
+			{
+				continue;
+			}
+			psSource = &sUse;
+		}
+		if ((psSource->pcFile == pcFile) && ((psSource->iLine > iLine) || ((psSource->iLine == iLine) && (psSource->iColumn >= iColumn))))
 		{
 			iFirst = (int32)i;
 			break;
@@ -970,6 +980,11 @@ void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 	if ((iFirst < 0) || (FindAppliedTo(pcTokeniser, pcTree, pcFile, iFirst, &psLast) == NULL))
 	{
 		return;
+	}
+	//A statement that is all a macro's, with nothing of its use written inside it, ends where it starts.
+	if ((psLast->pcFile != pcFile) || (psLast->iExpansion != -1) || (psLast->iLine < psSource->iLine) || ((psLast->iLine == psSource->iLine) && (psLast->iColumn < psSource->iColumn)))
+	{
+		psLast = psSource;
 	}
 
 	psSuppression = pcDest->masSuppressions.Add();
