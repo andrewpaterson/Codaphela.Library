@@ -110,7 +110,7 @@ bool CWriteSet::PutRecord(OIndex oi, bool bRemoved, bool bReplacesStored, const 
 	int32			iNameLength;
 	void*			pvCopy;
 
-	//szName and pvData may point into the record being replaced, so the data is copied before it is removed.
+	//pvData may point into the record being replaced, so it is copied before that is removed.  szName may not.
 	pvCopy = NULL;
 	if (uiDataSize > 0)
 	{
