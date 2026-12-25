@@ -803,7 +803,7 @@ Each fault below was seen in a test program written for this page, unless it say
 - **Power isn't written.**  `^^` is in the table and `2 ^^ 3` is an error.
 - **Hexadecimal and the bit operators are 64 bits and signed.**  `0xFFFFFFFFFFFFFFFF` is -1, and a decimal number that
   64 bits don't hold is the nearest that they do: `99999999999999999999 | 0` is 9223372036854775807.  A hexadecimal
-  number of more than 16 digits keeps the last 16.
+  number of more than 16 digits is an error.
 - With skipping of spaces turned off, `1 + 2` is 1: the parse stops at the space and says nothing.
 - An operator that nothing can evaluate sets [`gcUserError`] directly, whatever the calculator was told about passing
   errors on.  This is read from the code.

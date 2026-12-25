@@ -417,10 +417,20 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 	ETristate				tResult;
 	CNumber					cNumber;
 	uint64					ulli;
+	uint16					uiDigit;
+	uint16					uiNumDigits;
 	CCalcConstExpression*	pcConst;
 
-	if (ReadsHexadecimal() && (mpcParser->GetHexadecimal(&ulli, NULL, mbSkipWhitespace) == TRITRUE))
+	if (ReadsHexadecimal() && (mpcParser->GetHexadecimal(&ulli, &uiNumDigits, mbSkipWhitespace) == TRITRUE))
 	{
+		if ((uiNumDigits == 16) && (mpcParser->GetDigit(&uiDigit, 16) == TRITRUE))
+		{
+			//The rest are read too: left, they are a second operand and a second error.
+			mpcCalculator->SetError("Hexadecimal number has more than [16] digits.");
+			while (mpcParser->GetDigit(&uiDigit, 16) == TRITRUE)
+			{
+			}
+		}
 		pcConst = NewMalloc<CCalcConstExpression>();
 		pcConst->Init(mpcCalculator->GetErrors());
 		pcConst->SetValue(cNumber.Init((int64)ulli));

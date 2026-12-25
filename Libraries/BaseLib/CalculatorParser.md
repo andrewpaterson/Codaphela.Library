@@ -35,8 +35,8 @@ parentheses.".
 
 What to watch for:
 
-- A hexadecimal number is 64 bits and signed: "0xFFFFFFFFFFFFFFFF" is -1.  One of more than 16 digits keeps its low 64
-  bits and says nothing.
+- A hexadecimal number is 64 bits and signed: "0xFFFFFFFFFFFFFFFF" is -1.  One of more than 16 digits is the error
+  "Hexadecimal number has more than [16] digits.".
 - With white space not skipped, an expression ends at the first space: "1 + 2" parses as "1".
 
 ### [`CCalculatorParser::mpcCalculator`]
@@ -149,7 +149,8 @@ Reads a number and returns it in a new [`CCalcConstExpression`].  It tries a hex
 ends in its point (NumberEndingInPoint), after which it reads past an "L" or "l" if one comes straight after the
 digits.
 
-The hexadecimal value goes into the number as a signed 64 bit integer.
+The hexadecimal value goes into the number as a signed 64 bit integer.  More than 16 digits set the calculator's error,
+and Value reads past the rest of them.
 
 - Returns: the number's expression, or NULL if no number is next.
 

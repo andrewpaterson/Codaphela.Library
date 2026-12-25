@@ -1281,6 +1281,19 @@ void TestCalculatorOverflowSign(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// More digits than 64 bits hold are one error, that says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorLongHexadecimal(void)
+{
+	AssertCalculation("-1", NULL, NULL, "0xFFFFFFFFFFFFFFFF");
+	AssertCalculation("Hexadecimal number has more than [16] digits.", NULL, NULL, "0x1FFFFFFFFFFFFFFFF");
+	AssertCalculation("Hexadecimal number has more than [16] digits.", NULL, NULL, "1 + 0x1FFFFFFFFFFFFFFFFABC");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCalculator(void)
@@ -1319,6 +1332,7 @@ void TestCalculator(void)
 	TestCalculator64Bits();
 	TestCalculatorPrefixOperators();
 	TestCalculatorOverflowSign();
+	TestCalculatorLongHexadecimal();
 
 	TestStatistics();
 	NumberKill();
