@@ -712,7 +712,7 @@ void TestMemoryManagerLargeUnused(void)
 	size			i;
 
 	uiBlock = (uint32)(3 MB + MM_NODE_HEADER_SIZE);
-	puiHeap = (uint8*)malloc(10 MB);
+	puiHeap = (uint8*)calloc(1, 10 MB);
 	AssertNotNull(puiHeap);
 	cMemory.Init(puiHeap, &puiHeap[10 MB - 1]);
 	for (i = 0; i < 3; i++)
