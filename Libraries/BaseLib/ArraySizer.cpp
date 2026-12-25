@@ -8,6 +8,7 @@
 // largest).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a ladder of sizes, a step each.
 lsize CalculateChunkSize(lsize iNumElements)
 {
 	if (iNumElements < 192)
