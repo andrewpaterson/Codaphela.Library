@@ -38,8 +38,7 @@ Traps, each said again at its member:
 
 The characters, in an array whose last element is the zero that ends them.  For an empty string it is a view of the
 shared zero byte and owns nothing (InitEmpty), or one zero in the string's own mallocator's memory (KeepsArray).
-After _Init it has no memory and no elements.  Kill frees it.  [`CFileReader`] and [`CFileWriter`] are declared
-friends so that they can reach it.
+After _Init it has no memory and no elements.  Kill frees it.
 
 ### [`CCharsBase::_Init`]
 

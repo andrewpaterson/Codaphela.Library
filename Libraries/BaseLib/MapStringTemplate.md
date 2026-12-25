@@ -17,7 +17,7 @@ allocates no node for it.  It is kept where the keys are walked in order.  [`CMa
 the assembler's profiler its functions and lines ([`CAsmProfile`]).
 
 StandardLib's [`CMapStringUnknown`] holds a `CMapStringTemplate<CUnknown*>` and is the map's data free and data IO
-callbacks.  The header names it a friend, though it calls nothing of the map's that isn't public.
+callbacks.
 
 A pointer Get or Put returns points into the key's node, and lasts until the key is removed or put again.  A walk
 ([`CMapBlock::StartIteration`]) is in the keys' order only while every key is in one of the map's arrays, as
