@@ -1292,6 +1292,25 @@ void TestCharsAlignEmpty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// All 32 digits of a number with its top bit set.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsAppendBase2(void)
+{
+	CChars	sz;
+
+	sz.Init();
+	sz.Append((uint32)0x80000001, 2);
+	AssertString("10000000000000000000000000000001", sz.Text());
+	sz.Clear();
+	sz.Append((int32)-2, 2);
+	AssertString("11111111111111111111111111111110", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1333,6 +1352,7 @@ void TestChars(void)
 	TestCharsSetBorrowed();
 	TestCharsSetFakePart();
 	TestCharsAlignEmpty();
+	TestCharsAppendBase2();
 
 	TestStatistics();
 }
