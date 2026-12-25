@@ -442,6 +442,7 @@ void TestVectorPathStrokeDegenerate(void)
 // The bounds of a path that is one arc about 100, 50, all from there.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection LongParameterList: the arc's two ends and the bounds expected, a line of numbers in each check.
 static void AssertArcBounds(float64 fStartX, float64 fStartY, float64 fEndX, float64 fEndY, bool bClockwise, float64 fMinX, float64 fMinY, float64 fMaxX, float64 fMaxY)
 {
 	CVectorPath		cPath;

@@ -322,8 +322,8 @@ void CVectorPath::IncludeArcBounds(SFloat64Vec2* psStart, SVectorSegment* psSegm
 	bool			bPasses;
 
 	sCenter = psSegment->sCenter;
-	sFrom.Init(psStart->x - sCenter.x, psStart->y - sCenter.y);
-	sTo.Init(psSegment->sPoint.x - sCenter.x, psSegment->sPoint.y - sCenter.y);
+	sFrom = *psStart - sCenter;
+	sTo = psSegment->sPoint - sCenter;
 	fRadius = hypot(sFrom.x, sFrom.y);
 	for (iQuarter = 0; iQuarter < 4; iQuarter++)
 	{

@@ -185,18 +185,18 @@ void CImageDraw::FillBox(int iLeft, int iTop, int iRight, int iBottom)
 	uiWidth = (size)(iRight - iLeft + 1);
 	uiPixelStride = pcAccessor->GetChannels()->GetByteStride();
 	uiPixelBytes = pcAccessor->GetByteSize();
-	puiFirst = (uint8*)mpcAccessor->Get(iLeft, iTop);
-	FillRow(puiFirst, uiWidth, uiPixelStride, uiPixelBytes);
-	for (y = iTop + 1; y <= iBottom; y++)
+	puiFirst = NULL;
+	for (y = iTop; y <= iBottom; y++)
 	{
 		puiRow = (uint8*)mpcAccessor->Get(iLeft, y);
-		if (uiPixelBytes == uiPixelStride)
+		if ((puiFirst != NULL) && (uiPixelBytes == uiPixelStride))
 		{
 			memcpy(puiRow, puiFirst, (lsize)uiWidth * uiPixelStride);
 		}
 		else
 		{
 			FillRow(puiRow, uiWidth, uiPixelStride, uiPixelBytes);
+			puiFirst = puiRow;
 		}
 	}
 }
