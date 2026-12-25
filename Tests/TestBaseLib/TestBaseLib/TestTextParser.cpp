@@ -1413,6 +1413,68 @@ void TestTextParserAllowed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The lengths of a text that isn't there, a position before the start, and a string with no room for its zero.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserEdges(void)
+{
+	CTextParser		cTextParser;
+	CChars			szPosition;
+	char			sz[4];
+	size			uiLength;
+	uint16			uiWidth;
+	uint16			c;
+
+	cTextParser.Init();
+	AssertLSize(0, cTextParser.Length());
+	cTextParser.Kill();
+	cTextParser.Init("");
+	AssertLSize(0, cTextParser.Length());
+	cTextParser.Kill();
+
+	cTextParser.Init("abc");
+	AssertLSize(3, cTextParser.Length());
+	cTextParser.StepLeft();
+	AssertTrue(cTextParser.IsOutside());
+	AssertLSize(0, cTextParser.UsedLength());
+	szPosition.Init();
+	cTextParser.PrintPosition(&szPosition);
+	AssertString("abc\n^\n", szPosition.Text());
+	szPosition.Kill();
+	cTextParser.StepRight();
+	AssertFalse(cTextParser.IsOutside());
+	AssertInt('a', cTextParser.Current());
+	cTextParser.Kill();
+
+	cTextParser.Init(&"\nab"[1]);
+	cTextParser.StepLeft();
+	cTextParser.StepRight();
+	AssertLSize(0, cTextParser.Line());
+	cTextParser.Restart();
+	AssertTritrue(cTextParser.GetExactIdentifier("ab"));
+	cTextParser.Kill();
+
+	sz[0] = 'x';
+	cTextParser.Init("\"\"");
+	AssertTrierror(cTextParser.GetStringLiteral(sz, 0, true, &uiLength, &uiWidth, false));
+	AssertInt('x', sz[0]);
+	AssertTritrue(cTextParser.GetStringLiteral(sz, 1, true, &uiLength, &uiWidth, false));
+	AssertSize(0, uiLength);
+	AssertInt(0, sz[0]);
+	cTextParser.Kill();
+
+	cTextParser.Init("'\\u0041'");
+	AssertTrierror(cTextParser.GetCharacterLiteral(&c, false, &uiWidth, false));
+	cTextParser.Kill();
+	cTextParser.Init("'\\x41'");
+	AssertTritrue(cTextParser.GetCharacterLiteral(&c, false, &uiWidth, false));
+	AssertInt('A', c);
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1450,6 +1512,7 @@ void TestTextParser(void)
 	TestTextParserCommentPositions();
 	TestTextParserLastSlash();
 	TestTextParserAllowed();
+	TestTextParserEdges();
 
 	TestStatistics();
 }

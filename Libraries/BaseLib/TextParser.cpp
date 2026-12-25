@@ -204,7 +204,8 @@ void CTextParser::StepRight(void)
 	//Can only move right if we are not sitting to the right of the last character.
 	if (mszParserPos <= mszEndOfText)
 	{
-		if (*mszParserPos == '\n')
+		//Before the start there is no character to be a line feed.
+		if ((mszParserPos >= mszStartOfText) && (*mszParserPos == '\n'))
 		{
 			miLine++;
 			miColumn = 0;
@@ -2135,7 +2136,7 @@ void CTextParser::Restart(void)
 	miLine = 0;
 	miColumn = 0;
 	masPositions.Kill();
-	masPositions.Init();
+	masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
 	PushPosition();
 	TestEnd();
 }
@@ -2452,7 +2453,7 @@ lsize CTextParser::Column(void)
 //////////////////////////////////////////////////////////////////////////
 lsize CTextParser::Length(void) const
 {
-	return (lsize)(mszEndOfText - mszStartOfText) + 1;
+	return miTextLen;
 }
 
 
@@ -2472,7 +2473,7 @@ lsize CTextParser::RemainingLength(void)
 //////////////////////////////////////////////////////////////////////////
 lsize CTextParser::UsedLength(void)
 {
-	return (lsize)(mszParserPos - mszStartOfText);
+	return (mszParserPos > mszStartOfText) ? (lsize)(mszParserPos - mszStartOfText) : 0;
 }
 
 
@@ -2977,6 +2978,10 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 					return TRIERROR;
 				}
 
+				if ((iWidth == 2) && !bAllowUTF16)
+				{
+					return TRIERROR;
+				}
 				*puiCharacterWidth = iWidth;
 				*pc = ui;
 				return tResult;
@@ -3026,6 +3031,12 @@ ETristate CTextParser::GetStringLiteral(void* pvDest, size uiDestByteLength, boo
 	iOldWidth = 0;
 	if (tResult == TRITRUE)
 	{
+		if (uiDestByteLength == 0)
+		{
+			//No room for the zero of an empty string.
+			PopPosition();
+			return TRIERROR;
+		}
 		iPosition = 0;
 		for (;;)
 		{
