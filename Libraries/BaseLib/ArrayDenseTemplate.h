@@ -287,7 +287,10 @@ M* __CArrayDenseTemplate<M>::Add(M* pvData)
 	M*	psElement;
 
 	psElement = Add();
-	memcpy(psElement, pvData, mcElementNodes.GetElementSize());
+	if (psElement)
+	{
+		memcpy(psElement, pvData, mcElementNodes.GetElementSize());
+	}
 	return psElement;
 }
 
@@ -302,7 +305,7 @@ M* __CArrayDenseTemplate<M>::AddGetIndex(size* piPos)
 	M*	psElement;
 
 	psElement = Add();
-	*piPos = miUsedElements - 1;
+	*piPos = psElement ? miUsedElements - 1 : ARRAY_ELEMENT_NOT_FOUND;
 	return psElement;
 }
 
@@ -347,7 +350,10 @@ SDenseNode* __CArrayDenseTemplate<M>::PrivateAddNode(void)
 	SDenseNode*		psNode;
 
 	psNode = (SDenseNode*)mcDenseNodes.Add();
-	miUsedNodes++;
+	if (psNode)
+	{
+		miUsedNodes++;
+	}
 	return psNode;
 }
 
@@ -362,7 +368,10 @@ M* __CArrayDenseTemplate<M>::PrivateAddElement(void)
 	M*				psElement;
 
 	psElement = (M*)mcElementNodes.Add();
-	miUsedElements++;
+	if (psElement)
+	{
+		miUsedElements++;
+	}
 	return psElement;
 }
 
@@ -551,10 +560,25 @@ M* __CArrayDenseTemplate<M>::InsertAt(size iElementPos)
 
 	Search(iElementPos, &psNode, &bLeft, &bInsertionLeft);
 	psElement = PrivateAddElement();
+	if (psElement == NULL)
+	{
+		return NULL;
+	}
+
+	//Every element but the second, which goes in the root, needs a node.
+	psNewNode = NULL;
+	if (miUsedElements != 2)
+	{
+		psNewNode = PrivateAddNode();
+		if (psNewNode == NULL)
+		{
+			PrivateRemoveElement(psElement);
+			return NULL;
+		}
+	}
 
 	if (miUsedElements > 2)
 	{
-		psNewNode = PrivateAddNode();
 		psNewNode->Set(1, true, true);
 
 		if (bLeft)
@@ -588,7 +612,7 @@ M* __CArrayDenseTemplate<M>::InsertAt(size iElementPos)
 	}
 	else if (miUsedElements == 1)
 	{
-		mpsRoot = PrivateAddNode();
+		mpsRoot = psNewNode;
 		mpsRoot->psParent = NULL;
 		mpsRoot->psLeftNode = (SDenseNode*)psElement;
 		mpsRoot->psRightNode = NULL;
@@ -621,7 +645,10 @@ M* __CArrayDenseTemplate<M>::InsertAt(M* pvData, size iElementPos)
 	M*	psElement;
 
 	psElement = InsertAt(iElementPos);
-	memcpy(psElement, pvData, mcElementNodes.GetElementSize());
+	if (psElement)
+	{
+		memcpy(psElement, pvData, mcElementNodes.GetElementSize());
+	}
 	return psElement;
 }
 

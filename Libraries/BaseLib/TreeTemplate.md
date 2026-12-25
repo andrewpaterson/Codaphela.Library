@@ -95,6 +95,8 @@ Initialises this tree as a copy of pcTreeSrc: the same shape, each M copied by i
 source's root).  It initialises this tree first, so what it held isn't freed, and the copy's nodes come from
 [`gcSystemAllocator`] whatever the source's allocator is.
 
+- Returns: false if there was no memory for a node; this tree is then empty.
+
 ### [`CTreeTemplate::NumElements`]
 
 How many nodes the tree holds, as counted by the inserts and removes (miNumElements).
@@ -109,7 +111,8 @@ Allocates a node and makes it the root, with no children.  InsertRoot() returns 
 InsertRoot(psData) copies an M's bytes into it and returns nothing.  A root that was there is dropped, with every
 node under it, without being freed, and those nodes stay counted.
 
-- Returns: InsertRoot(), the new root's data.
+- Returns: InsertRoot(), the new root's data; NULL, with the root that was there still in place, if there was no memory
+  for it.
 
 ### [`CTreeTemplate::InsertDetachedOnRightOfChildren`]
 
@@ -120,7 +123,7 @@ links are set here, so it comes in with no children of its own.
 
 Allocates a node and adds it as psParent's last child.  With psData it copies an M's bytes into it.
 
-- Returns: the new node's data.
+- Returns: the new node's data; NULL, with the tree as it was, if there was no memory for it.
 
 ### [`CTreeTemplate::InsertDetachedOnLeftOfChildren`]
 
@@ -131,7 +134,7 @@ of its own.
 
 Allocates a node and adds it as psParent's first child.  With psData it copies an M's bytes into it.
 
-- Returns: the new node's data.
+- Returns: the new node's data; NULL, with the tree as it was, if there was no memory for it.
 
 ### [`CTreeTemplate::InsertDetachedAtChildNum`]
 
@@ -144,7 +147,7 @@ the index is ignored and psChild becomes its only child.
 Allocates a node and adds it as psParent's child at index iChildNum, as InsertDetachedAtChildNum does.  With psData
 it copies an M's bytes into it.
 
-- Returns: the new node's data.
+- Returns: the new node's data; NULL, with the tree as it was, if there was no memory for it.
 
 ### [`CTreeTemplate::InsertDetachedOnPath`]
 
@@ -181,7 +184,7 @@ Allocates a node and puts it where a path says, as InsertDetachedOnPath does.
 - InsertOnPath(auiPos, uiLevel, aiOldPos, uiOldLevel, psOldData) takes the short way when the node comes straight
   after psOldData.
 
-- Returns: the new node's data.
+- Returns: the new node's data; NULL, with the tree as it was, if there was no memory for it.
 
 ### [`CTreeTemplate::StartTraversal`]
 
@@ -263,6 +266,8 @@ tree's root, and every node under it is copied with its M's bytes and in its ord
 tree is left empty.  It calls Init first, so what the tree held isn't freed and the nodes come from
 [`gcSystemAllocator`].
 
+- Returns: false if there was no memory for a node; the tree is then empty.
+
 ### [`CTreeTemplate::Equals`]
 
 Whether pcTree has the same shape and the same data: the two trees hold the same number of nodes, and walking both
@@ -279,7 +284,7 @@ children psPosData had become its children, in their order.
 Allocates a node and puts it between the node psPos and its children, as InsertDetachedOnUp does.  With psNewData
 it copies an M's bytes into it.
 
-- Returns: the new node's data.
+- Returns: the new node's data; NULL, with the tree as it was, if there was no memory for it.
 
 ### [`CTreeTemplate::InsertDetachedOnAcross`]
 
@@ -292,7 +297,7 @@ new node would be linked beside it with no parent.
 Allocates a node and adds it as the next sibling of the node psPos, as InsertDetachedOnAcross does.  With psNewData
 it copies an M's bytes into it.
 
-- Returns: the new node's data.
+- Returns: the new node's data; NULL, with the tree as it was, if there was no memory for it.
 
 ### [`CTreeTemplate::Detach`]
 
@@ -309,9 +314,9 @@ goes down by one only, which DetachTree puts right.
 ### [`CTreeTemplate::AllocateDetached`]
 
 Allocates a node, links and M in one block, and constructs the M as the class says.  The node is in no tree and its
-links aren't set: an insert sets them.  The allocation isn't checked.
+links aren't set: an insert sets them.
 
-- Returns: the node's data.
+- Returns: the node's data; NULL if there was no memory for it.
 
 ### [`CTreeTemplate::FreeDetached`]
 
@@ -377,7 +382,8 @@ Reads uiNumElements nodes into the tree.  For each it reads the path, puts a new
 into it.  A node one to the right of the node before, as most are, is put after it without walking from the root
 (InsertOnPath, the form with an old path); any other must have a place in the tree (CanInsertOnPath).
 
-- Returns: false if a read failed, or a path has [`MAX_TREE_DEPTH`] (1024) indices or more, or no place in the tree.
+- Returns: false if a read failed, there was no memory for a node, or a path has [`MAX_TREE_DEPTH`] (1024) indices or
+  more, or no place in the tree.
   The nodes read so far stay in the tree, for ReadTreeTemplate to free.
 
 ### [`CTreeTemplate::WriteTreeObject`]
@@ -408,6 +414,7 @@ the destination node and calls itself for the pair.  InitTreeFromNode calls it w
 - `pcTreeSource`: the tree the source node is in.
 - `pvData1Source`: the node to copy from.
 - `pvData2Dest`: the node of this tree to copy into, already linked in.
+- Returns: false if there was no memory for a child.
 
 ### [`CTreeTemplate::PrivateFindLeftChild`]
 

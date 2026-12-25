@@ -89,7 +89,7 @@ rotates where they call for it.  A new element's bytes aren't cleared.
 Set(iElementPos, pvData) does the same and then copies an element's worth of bytes from pvData into the element, over
 what an element already there held.
 
-- Returns: the element.
+- Returns: the element; NULL if the index was never set and there was no memory to make it.
 
 ### [`__CArraySparseTemplate::Search`]
 
@@ -122,7 +122,7 @@ Returns the root node, for a test to look at the tree's shape.
 Takes a node from mcNodes and sets its fields: no children, the parent and index given, and a depth of 0.  It doesn't
 make the parent point to it; Set does.
 
-- Returns: the new node.
+- Returns: the new node; NULL if there was no memory for it.
 
 ### [`__CArraySparseTemplate::RotateLeft`]
 
