@@ -487,14 +487,22 @@ Returns -1 if the number is below zero, 0 if it is zero, whatever its sign flag,
 Whether this number is greater than pcNumber, or equal to it if bOrEqual, by their signs and then their digits.
 GreaterThan and GreaterThanOrEquals are this.
 
+### [`CNumber::PrivateCompareMagnitude`]
+
+Compares this number's digits with pcNumber's, taking no notice of either sign.  Zero is tested for first, as its
+first digit is the units and would look greater than any number below 1.
+
+- Returns: 1 if this number's are the greater, -1 if they are the less, and 0 if they are the same.
+
 ### [`CNumber::PrivateGreaterThan`]
 
-Whether this number's digits are greater than pcNumber's, taking no notice of either sign.  Zero is tested for
-first, as its first digit is the units and would look greater than any number below 1.
+Whether this number's digits are greater than pcNumber's, taking no notice of either sign
+(PrivateCompareMagnitude).
 
 ### [`CNumber::PrivateGreaterThanOrEquals`]
 
-Whether this number's digits are greater than or the same as pcNumber's, taking no notice of either sign.
+Whether this number's digits are greater than or the same as pcNumber's, taking no notice of either sign
+(PrivateCompareMagnitude).
 
 ### [`CNumber::PrivateDivide`]
 
