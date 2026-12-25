@@ -543,7 +543,7 @@ which are 64 bit.
   lost, a commit was refused and the Codabase became read only, or it crashed.  Records of ordinary sizes do it: one in
   40 of 20,000 bytes among small ones, or a 1.6 MB one in the 16 MB cache.  CCircularMemoryList::FindOverlapping
   stopped at the oldest record, which the new one didn't reach.  It now takes those from the oldest to the cache's end
-  first.  It was found by the checkpoints' measurements (CheckpointPlan.txt step 1).  Test: TestMemoryCacheEvictWrapped,
+  first.  It was found by the checkpoints' measurements (TestObjectsSpeed).  Test: TestMemoryCacheEvictWrapped,
   TestMemoryCacheRandomSizes, TestCodabaseMixedSizes.
 
 Left out

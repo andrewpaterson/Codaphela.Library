@@ -103,9 +103,13 @@ emptied, as a removed record's is.  The next record written to that file takes t
   array that grows by an element a commit has a record of a new size each time, and leaves no file behind.
 - **Nothing compacts a file.**  `24_0.DAT` was still 7,200 bytes after one of its records was made longer and another
   removed, with two slots for the next records of 24 bytes.
+- **The files of a store that is always changing level off.**  With 20,000 strings in 200 arrays, and 400 of them
+  destroyed, made or given another length at each of 400 commits, the records' files went from 2.0 MB to 5.5 by about
+  the 200th commit and stayed there.  The index trees' went from 0.94 MB to 1.5, and still rose by about 1.3 KB a commit.
 - **It is safe in the same commit that emptied the slot.**  Nothing is written to the files before the commit, and a
   crash leaves one whole copy of them, before it or after it (Durability).
-- **A store from before this** opens and changes as it did.  The slots it had emptied by then stay unused.
+- **A store from before this** opens and changes as it did.  The slots it had emptied by then stay
+  unused, and may still hold the bytes of the records removed from them.
 
 **In memory** there are two caches, one of records ([`CIndexedCache`]) and one of tree nodes, and they evict on
 their own.  Each eviction keeps the other right:
@@ -384,6 +388,20 @@ isn't due costs a read of the clock and of that total.
 
 [`CObjects::CommitSoFar`] doesn't return before everything is on the disk, a checkpoint still being written too.
 
+What a checkpoint of 1,000 changed objects takes, in a world of 100,000 (TestObjectsSpeed, Release x64, the least of 20,
+2026-12-24):
+
+| Part | On | Time |
+|---|---|---|
+| Finding the changed objects, a walk of every object in memory | The calling thread | 2.1 to 2.4 ms |
+| Copying them into the session | The calling thread | 4 to 5 ms |
+| The commit, with its fsyncs | The commit thread | 34 to 36 ms |
+
+- **The caller's part grows faster than the number of changes.**  With 10,000 changed it was 78 ms.
+- **There is no list of the changed objects**, which would save only the walk.
+- **A load rarely waits for a commit** (Reads while a commit is written).  The longest read of a record during a commit
+  of 200 changes among 20,000 objects was 0.3 to 1.6 ms, where it was 22 to 25 when reads waited for the files.
+
 ### Kill, Evict and Destroy
 
 | | Kill ([`CBaseObject::Kill`]) | Evict ([`CBaseObject::Evict`]) | Destroy ([`CBaseObject::Destroy`], [`CObjects::Destroy(CArrayOIndex*)`]) |
@@ -459,7 +477,7 @@ An [`OIndex`] stays a plain sequence counter, with no database ID: its top 8 bit
 object was made, and the lookup order finds it without them.
 
 The game case has three stores: the level (unchanging, read-only), the world (only the objects changed since the level
-was loaded, to be saved in checkpoints and kept at shutdown) and save games.  A save game is a serialisation into its
+was loaded, saved in checkpoints and kept at shutdown) and save games.  A save game is a serialisation into its
 own database of what is reachable from a list of named roots: unchanged level objects are written as references;
 changed and new ones are copied; garbage never reaches a save.  Saves depend on a level's [`OIndex`]es staying put, so
 editing a level must never renumber its objects.
@@ -694,7 +712,10 @@ in the same process too.  A process that only wants to read is refused as well, 
 changes.  The operating system holds the lock, so a program that crashes leaves none behind; the empty file stays,
 and means nothing by itself.  [`CNativeThread`] and [`CConditionVariable`] moved from ThreadLib into BaseLib for this.
 
-The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it is built; it is kept because
+Checkpoints, the commit thread and the reads beside it were built from CheckpointPlan.txt, finished and deleted
+2026-12-25.  The last commit that has it is "The store can be read while a commit's files are written".
+
+The transactions' design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it is built; it is kept because
 [`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and TestBaseLib's [`TestFileUtil.cpp`] cite it.
 
 ## Tests
@@ -742,7 +763,10 @@ Not built:
   fsync) isn't built either.
 - Save games, and a level reserving and recording its range for the game.
 - Nothing deletes garbage from the database; Destroy is the only delete, and nothing reads
-  [`CCollection::IsSubRoot`] yet.
+  [`CCollection::IsSubRoot`] yet.  An object that a program lets go of without destroying it leaves its record there for
+  good: the store can't tell it from one that is only out of memory.
+- Going back to the last commit in a program that goes on, with its objects loaded again.  Now it closes the Codabase
+  and starts again.
 - Two processes using one Codabase directory at the same time.  Each has caches and locks of its own and doesn't see
   the other's, so for now the second is refused (Threads and processes).  Later both are to work.
 - IPC: no front end; when there is one, each transaction belongs to its client's session, closing or losing the
