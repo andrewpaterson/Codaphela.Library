@@ -271,17 +271,33 @@ static uint32 FatSectorsBeforeClusters(SFatFormat* psFormat)
 //////////////////////////////////////////////////////////////////////////
 //
 // The volume as the whole drive: as many clusters as fit with their FATs.
+// False if none do.
 //
 //////////////////////////////////////////////////////////////////////////
-static void LayOutFatWholeDrive(SFatFormat* psFormat)
+static bool LayOutFatWholeDrive(SFatFormat* psFormat)
 {
+	uint32	uiSectors;
+
+	if (psFormat->uiTotalSectors <= psFormat->uiReservedSectors + psFormat->uiRootDirectorySectors)
+	{
+		return false;
+	}
+
 	psFormat->uiClusters = (psFormat->uiTotalSectors - psFormat->uiReservedSectors - psFormat->uiRootDirectorySectors) / psFormat->uiSectorsPerCluster;
 	psFormat->uiFatSectors = FatTableSectors(psFormat);
-	while (psFormat->uiReservedSectors + (FAT_FORMAT_FAT_TABLES * psFormat->uiFatSectors) + (psFormat->uiClusters * psFormat->uiSectorsPerCluster) > psFormat->uiTotalSectors)
+	while ((psFormat->uiClusters > 0) && (FatSectorsBeforeClusters(psFormat) + (psFormat->uiClusters * psFormat->uiSectorsPerCluster) > psFormat->uiTotalSectors))
 	{
 		psFormat->uiClusters--;
 		psFormat->uiFatSectors = FatTableSectors(psFormat);
 	}
+
+	//Mount works the clusters out from the volume's sectors: it ends before one the FATs have no room for.
+	uiSectors = FatSectorsBeforeClusters(psFormat) + ((psFormat->uiClusters + 1) * psFormat->uiSectorsPerCluster) - 1;
+	if (psFormat->uiTotalSectors > uiSectors)
+	{
+		psFormat->uiTotalSectors = uiSectors;
+	}
+	return true;
 }
 
 
@@ -338,11 +354,7 @@ static bool LayOutFatVolume(SFatFormat* psFormat)
 		psFormat->uiRootDirectorySectors = ((FAT_FORMAT_FAT16_ROOT_ENTRIES * 32) + (psFormat->uiBytesPerSector - 1)) / psFormat->uiBytesPerSector;
 	}
 
-	if (!psFormat->uiAlignment)
-	{
-		LayOutFatWholeDrive(psFormat);
-	}
-	else if (!LayOutFatPartition(psFormat))
+	if (!(psFormat->uiAlignment ? LayOutFatPartition(psFormat) : LayOutFatWholeDrive(psFormat)))
 	{
 		return false;
 	}

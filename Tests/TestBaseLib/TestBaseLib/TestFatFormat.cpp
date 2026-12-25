@@ -254,6 +254,75 @@ static void TestFatFormatClusterSizes(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The clusters of a whole drive are the ones its boot sector's sizes give:
+// Mount counts them so.  Its FATs have room for them all, and it isn't taken
+// for FAT12.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFatFormatWholeDriveClusters(uint32 uiFirst, uint32 uiLast, uint32 uiSectorsPerCluster)
+{
+	CFatTestDrive			cDrive;
+	CFatVolume				cVolume;
+	SFatBIOSParameterBlock	sBPB;
+	uint8					auiSector[512];
+	uint32					uiSectors;
+	uint32					uiClusters;
+	EFatCode				eResult;
+	int						iFormatted;
+
+	iFormatted = 0;
+	for (uiSectors = uiFirst; uiSectors <= uiLast; uiSectors++)
+	{
+		cDrive.Init((uint64)uiSectors);
+		eResult = FatFormat(FAT_FS_TYPE_FAT16, "Whole", uiSectorsPerCluster, &cDrive);
+		if (eResult == FAT_SUCCESS)
+		{
+			iFormatted++;
+			AssertTrue(cDrive.Read(0, auiSector));
+			memcpy(&sBPB, auiSector, sizeof(sBPB));
+			AssertTrue(sBPB.uiTotalSectorsFat16 < uiSectors);
+			uiClusters = ((uint32)sBPB.uiTotalSectorsFat16 - 1 - (2 * (uint32)sBPB.uiFATSzFat16) - 32) / uiSectorsPerCluster;
+			AssertTrue(uiClusters + 2 <= (uint32)sBPB.uiFATSzFat16 * 256);
+			AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+			AssertInt((int)FAT_FS_TYPE_FAT16, (int)cVolume.GetFileSystemType());
+			AssertInt(uiClusters, cVolume.GetNumClusters());
+			AssertInt(FAT_SUCCESS, cVolume.Unmount());
+		}
+		else
+		{
+			AssertInt(FAT_INVALID_FORMAT_PARAMETERS, eResult);
+			AssertInt(0, iFormatted);		//Only those too small.
+		}
+		cDrive.Kill();
+	}
+	AssertTrue(iFormatted > 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A drive smaller than what goes before the clusters is refused, and nothing
+// is written to it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFatFormatWholeDriveTooSmall(void)
+{
+	CFatTestDrive	cDrive;
+	int				i;
+
+	for (i = 2; i < 60; i++)
+	{
+		cDrive.Init((uint64)i);
+		AssertInt(FAT_INVALID_FORMAT_PARAMETERS, FatFormat(FAT_FS_TYPE_FAT16, "Tiny", 1, &cDrive));
+		AssertInt(FAT_INVALID_FORMAT_PARAMETERS, FatFormat(FAT_FS_TYPE_FAT32, "Tiny", 1, &cDrive));
+		AssertInt((uint32)0, cDrive.NumWrites());
+		cDrive.Kill();
+	}
+}
+
+
 #ifndef NO_65X	//Its drive is 4.5MB of memory.
 //////////////////////////////////////////////////////////////////////////
 //
@@ -305,6 +374,9 @@ void TestFatFormat(void)
 	TestFatFormatPartitionToLastSector();
 	TestFatFormatPartitionTooSmall();
 	TestFatFormatClusterSizes();
+	TestFatFormatWholeDriveClusters(8200, 8260, 2);		//The smallest a FAT16 volume is.
+	TestFatFormatWholeDriveClusters(4410, 4425, 1);		//A cluster more needs another sector of FAT.
+	TestFatFormatWholeDriveTooSmall();
 #ifndef NO_65X
 	TestFatFormatBigSectors();
 #endif
