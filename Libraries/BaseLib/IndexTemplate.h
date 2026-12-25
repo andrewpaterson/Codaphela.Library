@@ -36,7 +36,7 @@ bool CIndexTemplate<D>::Get(uint8* puiKey, size iKeySize, D** ppvData)
 {
 	size iDataSize;
 
-	return CIndexBlock::Get(puiKey, iKeySize, ppvData, &iDataSize);
+	return CIndexBlock::Get(puiKey, iKeySize, (void**)ppvData, &iDataSize);
 }
 
 
