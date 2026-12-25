@@ -151,6 +151,38 @@ void TestTimer(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestDateCompare(void)
+{
+	CDate	cDate;
+	CDate	cOther;
+
+	cDate.Init(2026, 5, 10);
+	cOther.Init(2026, 5, 10);
+	AssertTrue(cDate.Equals(&cOther));
+	AssertFalse(cDate.Before(&cOther));
+	AssertFalse(cDate.After(&cOther));
+
+	//A later day, month or year, those after it earlier.
+	cOther.Init(2026, 5, 11);
+	AssertFalse(cDate.Equals(&cOther));
+	AssertTrue(cDate.Before(&cOther));
+	AssertFalse(cDate.After(&cOther));
+	cOther.Init(2026, 6, 1);
+	AssertFalse(cDate.Equals(&cOther));
+	AssertTrue(cDate.Before(&cOther));
+	AssertTrue(cOther.After(&cDate));
+	cOther.Init(2027, 1, 1);
+	AssertFalse(cDate.Equals(&cOther));
+	AssertTrue(cDate.Before(&cOther));
+	AssertTrue(cOther.After(&cDate));
+	AssertFalse(cOther.Before(&cDate));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestDate(void)
 {
 	BeginTests();
@@ -160,6 +192,7 @@ void TestDate(void)
 	TestDateSaveFails();
 #ifndef __LIBC65__
 	TestTimer();
+	TestDateCompare();
 #endif // !__LIBC65__
 
 	TestStatistics();

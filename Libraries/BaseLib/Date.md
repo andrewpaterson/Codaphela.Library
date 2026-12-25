@@ -3,10 +3,8 @@
 A calendar date: a year, a month and a day in four bytes.  It is the type behind [`PT_Date`]
 ([`CTypeNames`] gives its size), a value that is copied freely and has nothing to free.
 
-Most of the class isn't written.  Only the two Inits, Today, Save and Load have bodies; Equals, After and Before
-have none, so a call of one compiles and then fails to link.  Nothing checks that a date is
-a real one: the month and day are kept as given.  [`CTypeParser::ParseDate`] returns an error for any text, so a
-date can't be read from text either.
+Nothing checks that a date is a real one: the month and day are kept as given.  [`CTypeParser::ParseDate`] returns an
+error for any text, so a date can't be read from text.
 
 [`NAMED_CLASS`] gives it StaticClassName, ClassName and ClassSize.
 
@@ -33,15 +31,15 @@ Sets the date to the machine's local date now, which it takes from a [`CDateTime
 
 ### [`CDate::Equals`]
 
-Declared, with no body: a call of it doesn't link.
+Whether pcRight is the same date: the same year, month and day.
 
 ### [`CDate::After`]
 
-Declared, with no body: a call of it doesn't link.
+Whether the date is later than pcRight.
 
 ### [`CDate::Before`]
 
-Declared, with no body: a call of it doesn't link.
+Whether the date is earlier than pcRight.  It compares the years, then the months, then the days.
 
 ### [`CDate::Save`]
 
