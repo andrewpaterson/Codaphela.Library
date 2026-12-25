@@ -1,6 +1,5 @@
-Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B125, C1-C3, D1 (freestanding headers) and E done; B126 to B128, found building B123 to B125, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B126 to B128, when I say so
-Waiting on the user: whether a friend function is known by more than its name (AccessFriendByNameOnlyRefused, "Where it stands")
+Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B125, C1-C3, D1 (freestanding headers) and E done; B126 to B128, found building B123 to B125, and B129 planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B126 to B129, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -65,8 +64,8 @@ both targets.  Every case passes but those named:
     throws, compiled with the option on): all pass
 
 AccessFriendByNameOnlyRefused: a friend function is known by its name alone (CCPPAccess::IsFriendFunction), so another
-function of the name is a friend too, which C++14 refuses ([class.friend] 5).  Not planned: it takes more than C++14
-does and gives no wrong result, and refusing it could refuse code that builds now.  Mine to decide.
+function of the name is a friend too, which C++14 refuses ([class.friend] 5).  To be refused (my decision, 2026-12-25):
+B129, built with B128.
 
 The rest of what the reference pages list under "Where the compiler differs" (Docs/compiler/reference) isn't planned
 either: of those I chose the ones that give a wrong result, B70 to B78 (2026-12-23).
@@ -2362,6 +2361,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       isn't given its arguments are given it.
         a. CCPPAccess::IsFriendFunction works out the friend's arguments with the class's instance's bindings.
         b. As B66's c.
+  129. Planned (decided 2026-12-25, to be built with B128, which changes the same function): wrong code accepted.  A
+      friend function is known by its name and template arguments, not its parameters: with friend void Reset(CTank*);,
+      Reset(CShip*) is a friend too ([class.friend] 5).
+        a. CCPPAccess::IsFriendFunction compares the parameters' types as well, a member function's class and
+           qualifiers among them.
+        b. As B66's c.  AccessFriendByNameOnlyRefused passes, and access.md no longer lists it as a difference.
+        c. Code built only for the 65s may rely on the loose rule, as g++ and MSVC refuse it already: the solutions'
+           run below is made again with it built.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
