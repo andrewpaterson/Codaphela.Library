@@ -48,7 +48,8 @@ Initialises the stack with no chunks; the first Add allocates one.
 ### [`CMemoryStackExtended::Clear`]
 
 Gives back every piece.  It frees every chunk but the first, which it empties and keeps, so a stack used again has
-one chunk ready.  The spares are left as they are.  [`CScratchPad::Reset`] and [`CHashStringBase::ReInit`] call it.
+one chunk ready and needs no memory for it.  The spares are left as they are.  [`CScratchPad::Reset`] and
+[`CHashStringBase::ReInit`] call it.
 
 ### [`CMemoryStackExtended::Recycle`]
 

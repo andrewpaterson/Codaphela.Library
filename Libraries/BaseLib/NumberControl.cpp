@@ -70,6 +70,18 @@ bool FailNumberControlInitialised(char* szMethod)
 void CNumberControl::Init(lsize uiScratchPadSize)
 {
 	mcScratchPad.Init(uiScratchPadSize);
+
+	//Its first chunk is allocated now and kept.  Arithmetic takes its working numbers from it, and has no way to say that
+	//there is no memory for one.
+	if (Add() != NULL)
+	{
+		Remove();
+	}
+	else
+	{
+		gcLogger.Error2(__METHOD__, " There is no memory for the working numbers.", NULL);
+	}
+
 	mc_pi.Init(gsz_pi);
 	mc_e.Init(gsz_e);
 	mc_pi_lots.c.Init(gsz_pi, 1, 255);

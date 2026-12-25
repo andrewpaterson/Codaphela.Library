@@ -228,6 +228,37 @@ void TestMemoryStackSizeWraps(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestMemoryStackExtendedClear(void)
+{
+	CMemoryStackExtended	cStack;
+	char*					sz0;
+
+	//With nothing in it there is nothing to keep.
+	cStack.Init(16);
+	cStack.Clear();
+	AssertSize(0, cStack.NumStacks());
+
+	//Every chunk but the first is freed, and the first is empty where it was.
+	sz0 = (char*)cStack.Add(16);
+	cStack.Add(16);
+	cStack.Add(40);
+	AssertSize(3, cStack.NumStacks());
+	cStack.Clear();
+	AssertSize(1, cStack.NumStacks());
+	AssertSize(0, cStack.NumElements());
+	AssertLSize(16, cStack.GetTotalMemory());
+	AssertLSize(0, cStack.GetUsedMemory());
+	AssertPointer(sz0, cStack.Add(16));
+	AssertSize(1, cStack.NumStacks());
+
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestMemoryStack(void)
 {
 	BeginTests();
@@ -235,6 +266,7 @@ void TestMemoryStack(void)
 	TestMemoryStackAdd();
 	TestMemoryStackOutOfMemory();
 	TestMemoryStackExtendedAdd();
+	TestMemoryStackExtendedClear();
 	TestMemoryStackExtendedRecycle();
 	TestMemoryStackSizeWraps();
 

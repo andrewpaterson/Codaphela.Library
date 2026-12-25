@@ -380,6 +380,11 @@ CNumber* CNumber::Init(const char* szNumber, int16 iMaxWholeNumbers, int16 iMaxD
 		return NotANumber();
 	}
 	cDigits = (char*)cStack.Init(iLen + 1);  //Each digit, and a 0 before a leading point.  Usually on the stack.
+	if (cDigits == NULL)
+	{
+		cStack.Kill();
+		return NotANumber();
+	}
 
 	iPos = 0;
 	bAnyDigits = false;

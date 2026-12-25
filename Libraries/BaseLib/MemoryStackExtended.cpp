@@ -43,26 +43,15 @@ void CMemoryStackExtended::Init(lsize iChunkSize)
 //////////////////////////////////////////////////////////////////////////
 void CMemoryStackExtended::Clear(void)
 {
-	size			i;
-	CMemoryStack*	pcStack;
-	CMemoryStack	cStack;
-	size			uiNumElements;
-
-	uiNumElements = mcStacks.NumElements();
-	if (uiNumElements != 0)
+	//The array isn't made again, so what is kept needs no memory.
+	while (mcStacks.NumElements() > 1)
 	{
-		for (i = 1; i < uiNumElements; i++)
-		{
-			pcStack = mcStacks.Get(i);
-			pcStack->Kill();
-		}
-
-		pcStack = mcStacks.Get(0);
-		memcpy(&cStack, pcStack, sizeof(CMemoryStack));
-		mcStacks.Kill();
-		mcStacks.Init();
-		cStack.Clear();
-		mcStacks.Add(&cStack);
+		mcStacks.Tail()->Kill();
+		mcStacks.RemoveTail();
+	}
+	if (mcStacks.NumElements() != 0)
+	{
+		mcStacks.Get(0)->Clear();
 	}
 	muiElements = 0;
 }
