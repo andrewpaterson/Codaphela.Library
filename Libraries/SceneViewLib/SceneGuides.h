@@ -34,15 +34,24 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define AXIS_TRIPOD_LEAST		120		//The least picture it's drawn on, pixels a side.
 
 
+//A grid's lines: how far apart they are, and that every iHeavy of them from the origin is in the heavier colour.
+struct SGridLook
+{
+	float32	fSpacing;
+	int32	iHeavy;
+	ARGB32	uiLight;
+	ARGB32	uiHeavy;
+};
+
+
 //What a view draws to say where things are, as lines (CRenderLines).  Each puts its lines in place of what the set had.
 //
-//The home grid is 3D Studio Max's: the ground, the plane of x and z through the origin with y up, its lines fSpacing apart and
-//iEachWay of them each way from the origin, every iHeavy of them in the heavier colour.
+//The home grid is 3D Studio Max's: the ground, the plane of x and z through the origin with y up, iEachWay of its lines
+//each way from the origin.
 //
 //The plane grid is a flat view's own that looks along an axis (Top, Front): the plane across the view through the origin, over all of
 //the view and behind everything in it.  Its lines are fSpacing apart, or ten times that, or a hundred, whichever is the least that
-//has them PLANE_GRID_CLOSEST pixels from each other; every iHeavy of them is heavier.  Spacing is which it was.  It's made again
-//whenever the view moves.
+//has them PLANE_GRID_CLOSEST pixels from each other, which MakePlaneGrid gives.  It's made again whenever the view moves.
 //
 //The axis tripod says which way x (red), y (green) and z (blue) are, each with its letter, in the picture's bottom left corner.
 //It's as it would be seen with no perspective, so where the eye is makes no difference to it.  It's made again whenever the way
@@ -52,8 +61,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //round things to select them.
 //
 //Design page: Docs/libraries/supportlib/scenes.md
-void	MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy);
-float32	MakePlaneGrid(CRenderLines* pcLines, SRenderLinesView* psView, float32 fSpacing, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy);
+void	MakeHomeGrid(CRenderLines* pcLines, SGridLook* psLook, int32 iEachWay);
+float32	MakePlaneGrid(CRenderLines* pcLines, SRenderLinesView* psView, SGridLook* psLook);
 void	MakeAxisTripod(CRenderLines* pcLines, SRenderLinesView* psView);
 ARGB32	GetAxisColour(int32 iAxis);  //0 for x, 1 for y and 2 for z.
 void	MakePictureRectangle(CRenderLines* pcLines, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo, ARGB32 uiColour);

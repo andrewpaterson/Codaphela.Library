@@ -363,9 +363,9 @@ own images.
 Lifetimes: a render mesh holds a Nes pointer to its [`CRenderer`], so every mesh is freed before the renderer and the
 pointer is still valid in the mesh's Free (only a cycle made entirely of Nes pointers can't be ordered; see
 [`TestStandardLib/TestStandardLib/TestObjectFreeOrdering.cpp`]).  The factory ([`CRenderFactory`]) isn't an object in
-the graph: what draws holds it as a plain field ([`CSceneCanvasDraw`] holds one of each), and it outlives
-everything it makes: [`CSceneCanvasDraw::Free`] lets go of its frames and renderer, and with them the render scenes
-and meshes, before it kills the factories.  A mesh's Free shouldn't read a collection on the renderer: after an explicit Kill only pointer
+the graph: what draws holds it as a plain field ([`CViewedScene`] holds one of each), and it outlives
+everything it makes: [`CViewedScene::Free`] lets go of its render scenes and renderer, and with them the meshes, before
+it kills the factories.  A mesh's Free shouldn't read a collection on the renderer: after an explicit Kill only pointer
 fields are put back for it.  Textures are held by the meshes drawn with them and found by their renderer weakly, so a
 texture is freed with the last mesh that uses it ([Weak references](../standardlib/weak-references.md)).
 
@@ -671,6 +671,20 @@ key. With no Vulkan 1.3 device it is the rasteriser. It loops the scene's animat
 own ([`SceneViewLib/Turntable.h`]) that starts at the scene's first camera. [`SceneViewLib/SceneView.h`] is the canvas
 with the view's mouse and keys.
 
+Several views may look at one scene ([`CViewedScene`], [`SceneViewLib/ViewedScene.h`]). The first view makes it, and it is
+given to each of the others as they are made ([`CSceneCanvasDraw::GetViewed`], [`CSceneView::Init`]).
+
+- It holds what is the same in every view: the scene, its renderers and their meshes, what is picked and the
+  animations. So a mesh is made once however many views there are.
+- A view holds its camera, frame, lines, and history of where it looked from.
+- A change to the scene draws every view again ([`CViewedScene::SceneChanged`]), and R switches them all to the other
+  renderer.
+- Views drawn one after another show the animations in one pose ([`CViewedScene::Advance`]).
+- The views are held weakly, so one that is closed is no longer told anything.
+- Vulkan draws them all in one target, as large as the largest needs, which only grows
+  ([`CVulkanRenderer::NumTargetsMade`]). They share one rasteriser too, as the room it keeps for a
+  frame's vertices is large.
+
 The view's own lines ([Lines over a scene](#lines-over-a-scene)) are given to it by [`CSceneCanvasDraw::AddLines`], and
 stay when another scene is set.  Whoever added a set changes it and calls [`CSceneCanvasDraw::LinesChanged`].
 [`CSceneCanvasDraw::HitLines`] is the line with a handle under the mouse, one on top before any that isn't.
@@ -680,9 +694,9 @@ Lines made from the view, or only while they're drawn, are made again in the dra
 a point of the world is on the canvas, and [`MakePictureRectangle`] makes a rectangle of the canvas's pixels, such as
 one dragged round what is to be selected.
 
-A mesh made elsewhere and given cooked ([`CSceneCanvasDraw::SetCooked`]) is let go once it is drawn.  The other renderer,
+A mesh made elsewhere and given cooked ([`CViewedScene::SetCooked`]) is let go once it is drawn.  The other renderer,
 switched to later, never had it, so the view asks for it again: whoever gives meshes gives them in the event before a
-renderer's first frame ([`CSceneCanvasDraw::GetMeshesWantedEvent`]).
+renderer's first frame ([`CViewedScene::GetMeshesWantedEvent`]).
 
 Two sets are the view's own, hidden until they are asked for ([`SceneViewLib/SceneGuides.h`]):
 
@@ -866,7 +880,7 @@ its output changed.
 
 An editor whose meshes are made elsewhere, on a worker's thread say, isn't asked for its output, which it might have
 to make again.  Whoever makes the mesh makes a [`CScenePickMade`] of it there, the tree and the bounds, and gives it
-to [`CScenePick::SetMade`] (or [`CSceneCanvasDraw::SetMade`]) beside giving the renderer the mesh cooked.  Every rigid
+to [`CScenePick::SetMade`] (or [`CViewedScene::SetMade`]) beside giving the renderer the mesh cooked.  Every rigid
 instance of the editor is then picked with that one tree, whatever the editor's counters say, until another is given.
 The same one may be given for several editors whose meshes are the same, as a copied object's is.
 The scene's bounds, which Zoom Extents and the walking speed are found from, come from it as well.

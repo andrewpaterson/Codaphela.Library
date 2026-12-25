@@ -34,8 +34,6 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_FRAME_MILLISECONDS	16		//From the start of a frame to the start of the next while it plays, about 60 a second.
 #define SCENE_STATUS_MILLISECONDS	500		//After a frame, when the status shows its time.
 #define SCENE_VIEW_HISTORY			100		//Changes to the view kept for UndoView.
-#define SCENE_LONGEST_STEP			0.1f	//Seconds the animations move on by at most in a frame, after a pause say.
-#define SCENE_RASTER_UNITS			(1 << 20)	//The raster renderer's units the scene's radius is.
 #define SCENE_FARTHEST_LINES		300.0f	//The scene's radiuses in front of the eye that lines are drawn to at most, which the raster renderer's units have room for.
 #define SCENE_NEAR_SHARE		0.01f	//The near plane is never farther than this much of the way to what's looked at.
 #define SCENE_FLAT_BACK			1.1f	//A flat view's camera is this many times as far from what's looked at as the scene goes.
@@ -68,9 +66,11 @@ static ARGB32 SceneAgainst(ARGB32 sColour, float32 fHowFar)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pViewed is what it draws, with whatever other views there are of it; NULL
+// for one of its own.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
+void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus, Ptr<CViewedScene> pViewed)
 {
 	ARGB32	sColour;
 
@@ -82,55 +82,45 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	muiBackground = 0xFF000000 | ((uint32)Get8BitRedColour(sColour) << 16) | ((uint32)Get8BitGreenColour(sColour) << 8) | (uint32)Get8BitBlueColour(sColour);
 	msSize.Init(-1, -1);
 
-	mszName.Init();
-	mapPlayers.Init();
+	mpViewed = pViewed;
+	if (mpViewed.IsNull())
+	{
+		mpViewed = OLMalloc<CViewedScene>(Lifetime());
+	}
+	mpViewed->AddView(this);
+	muiPose = mpViewed->GetPose();
 	mpCamera = OLMalloc<CCamera>(Lifetime());
 	mpCamera->mpConnection = OLMalloc<CConnection>(Lifetime());
-	mpPick = NULL;
-	mpPicked = NULL;
 	mpLines = OTMalloc<CArrayRenderLines>();
 	mpGrid = OTMalloc<CRenderLines>(false);
-	muiGridLight = SceneAgainst(sColour, SCENE_GRID_LIGHT);
-	muiGridHeavy = SceneAgainst(sColour, SCENE_GRID_HEAVY);
-	mfGridSpacing = HOME_GRID_SPACING;
+	msGrid.fSpacing = HOME_GRID_SPACING;
+	msGrid.iHeavy = HOME_GRID_HEAVY;
+	msGrid.uiLight = SceneAgainst(sColour, SCENE_GRID_LIGHT);
+	msGrid.uiHeavy = SceneAgainst(sColour, SCENE_GRID_HEAVY);
 	mfGridShown = HOME_GRID_SPACING;
 	mbPlaneGrid = false;
-	MakeHomeGrid(&mpGrid, mfGridSpacing, HOME_GRID_LINES, HOME_GRID_HEAVY, muiGridLight, muiGridHeavy);
+	MakeHomeGrid(&mpGrid, &msGrid, HOME_GRID_LINES);
 	mpGrid->SetShown(false);
 	mpLines->Add(mpGrid);
 	mpTripod = OTMalloc<CRenderLines>(true);
 	mpTripod->SetShown(false);
 	mpLines->Add(mpTripod);
 	mcDrawing.Init();
-	mcMeshesWanted.Init();
-	mbMeshesWanted = false;
 	mfFocus = NULL;
 	mpvFocus = NULL;
 
-	mcVulkanFactory.Init();
-	mpVulkanDevice = NULL;
-	mcRasteriser.Init();
-	mcRasteriser.SetFilter(RF_Bilinear);
 	memset(&mcTarget, 0, sizeof(mcTarget));
-	mbRasterFactory = false;
-	mbVulkan = true;
-	mbUseVulkan = true;
 
-	msCentre.Init(0, 0, 0);
-	mfRadius = 1.0f;
 	muiView = 0;
 	msStart.Init();
 	msView.Init();
 	mfBack = msView.fDistance;
 	masViewUndo.Init();
 	masViewRedo.Init();
-	mbBoundsStale = false;
 	mbWalking = false;
 	mszWalking.Init();
 	PlaceCamera();
 
-	mbPlaying = true;
-	miLastFrame = 0;
 	mfDrawMilliseconds = 0;
 	mbSceneChanged = false;
 	mpcStatus = pcStatus;
@@ -138,6 +128,10 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpcWindow = NULL;
 	mbPosted = false;
 	mbStatusPosted = false;
+	if (mpViewed->GetScene().IsNotNull())
+	{
+		SceneStarted();
+	}
 
 	PostInit();
 }
@@ -154,49 +148,29 @@ void CSceneCanvasDraw::Class(void)
 	M_Pointer(mpImage);
 	U_UInt32(muiBackground);
 	U_2Int32(msSize);
-	M_Pointer(mpScene);
-	U_String(mszName);
-	M_Embedded(mapPlayers);
+	M_Pointer(mpViewed);
+	U_UInt32(muiPose);
 	M_Pointer(mpCamera);
-	M_Pointer(mpPick);
-	M_Pointer(mpPicked);
 	M_Pointer(mpLines);
 	M_Pointer(mpGrid);
 	M_Pointer(mpTripod);
-	U_UInt32(muiGridLight);
-	U_UInt32(muiGridHeavy);
-	U_Float32(mfGridSpacing);
+	U_Data(SGridLook, msGrid);
 	U_Float32(mfGridShown);
 	U_Bool(mbPlaneGrid);
 	U_Unknown(SceneFocusFunc, mfFocus);
 	U_Pointer(mpvFocus);
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcDrawing);
-	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcMeshesWanted);
-	U_Bool(mbMeshesWanted);
-	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
-	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
-	M_Pointer(mpVulkanRenderer);
 	M_Pointer(mpVulkanFrame);
-	U_Unknown(CRasterRenderFactory, mcRasterFactory);
-	U_Unknown(CRasteriser, mcRasteriser);
 	U_Unknown(CRasterTarget, mcTarget);
-	U_Bool(mbRasterFactory);
 	M_Pointer(mpRasterFrame);
-	U_Bool(mbVulkan);
-	U_Bool(mbUseVulkan);
-	U_3Float32(msCentre);
-	U_Float32(mfRadius);
 	U_Size(muiView);
 	U_Unknown(STurntable, msStart);
 	U_Unknown(STurntable, msView);
 	U_Float32(mfBack);
 	U_Unknown(CArrayTurntable, masViewUndo);
 	U_Unknown(CArrayTurntable, masViewRedo);
-	U_Bool(mbBoundsStale);
 	U_Bool(mbWalking);
 	U_String(mszWalking);
-	U_Bool(mbPlaying);
-	U_Int64(miLastFrame);
 	U_Float64(mfDrawMilliseconds);
 	U_Bool(mbSceneChanged);
 	U_Pointer(mpcStatus);
@@ -209,8 +183,7 @@ void CSceneCanvasDraw::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The frames go before their renderers, and the meshes, which the render
-// scenes hold, before their device.
+// The frames go before what they're of.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::Free(void)
@@ -221,22 +194,13 @@ void CSceneCanvasDraw::Free(void)
 	}
 	mpRasterFrame = NULL;
 	mpVulkanFrame = NULL;
-	mpVulkanRenderer = NULL;
 	if (mcTarget.mpiDepths != NULL)
 	{
 		mcTarget.Kill();
 	}
-	mcRasteriser.Kill();
-	if (mbRasterFactory)
-	{
-		mcRasterFactory.Kill();
-	}
-	mcVulkanFactory.Kill();
 	masViewRedo.Kill();
 	masViewUndo.Kill();
 	mszWalking.Kill();
-	mszName.Kill();
-	mcMeshesWanted.Kill();
 	mcDrawing.Kill();
 	CCanvasDraw::Free();
 }
@@ -244,109 +208,31 @@ void CSceneCanvasDraw::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Before a scene is set or read: false has it drawn by the rasteriser
-// whether or not there's a device for Vulkan, which is then never looked
-// for.
+// Another scene is viewed: it's looked at from its first camera, or framed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::UseVulkan(bool bUse)
+void CSceneCanvasDraw::SceneStarted(void)
 {
-	mbUseVulkan = bUse;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Before a scene is set or read: the device the window's canvases are on,
-// which Vulkan draws the scene on rather than on a device of its own.
-// NULL for its own.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SetVulkanDevice(Ptr<CVulkanDevice> pDevice)
-{
-	mpVulkanDevice = pDevice;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Reads the scene, starts its animations and sets the view.  False if it
-// can't be read, which leaves nothing drawn.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSceneCanvasDraw::ReadScene(const char* szFilename)
-{
-	CFileUtil	cFileUtil;
-	Ptr<CScene>	pScene;
-	CChars		szName;
-
-	pScene = OLMalloc<CScene>(Lifetime());
-	if (!pScene->ReadFile(szFilename))
-	{
-		return false;
-	}
-	szName.Init();
-	cFileUtil.GetFileName(&szName, szFilename);
-	SetScene(pScene, szName.Text());
-	szName.Kill();
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A scene made rather than read: its view starts as a read one's does,
-// from its first camera or framed on it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName)
-{
-	mpScene = pScene;
-	mszName.Set(szName);
-	mpPick = OTMalloc<CScenePick>(mpScene);
-	mpPicked = NULL;
-
-	MakePlayers();
-	Advance(0);
-	FindBounds();
-	mbBoundsStale = false;
+	mpRasterFrame = NULL;
+	mpVulkanFrame = NULL;
+	muiPose = mpViewed->GetPose();
 	masViewUndo.ReInit();
 	masViewRedo.ReInit();
 	StartView();
-
-	mbVulkan = false;
-	if (mbUseVulkan)
-	{
-		MakeVulkanFrame(mpVulkanRenderer.IsNotNull() ? mpVulkanRenderer->GetVulkanDevice() : mpVulkanDevice);
-	}
 	SetStatus();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Vulkan renderer and frame, on pDevice (a window's) or, if NULL, on
-// a device of its own.
+// The renderer that draws the scene now is another.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::MakeVulkanFrame(Ptr<CVulkanDevice> pDevice)
+void CSceneCanvasDraw::RendererSwitched(void)
 {
-	mpVulkanFrame = NULL;
-	if (pDevice.IsNull())
-	{
-		mpVulkanRenderer = mcVulkanFactory.CreateRenderer();
-	}
-	else
-	{
-		mpVulkanRenderer = OTMalloc<CVulkanRenderer>(pDevice);
-	}
-	mbVulkan = mpVulkanRenderer->IsReady();
-	if (mbVulkan)
-	{
-		mpVulkanFrame = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(mpScene, &mcVulkanFactory, mpVulkanRenderer), mpCamera);
-		mpVulkanFrame->SetLines(mpLines);
-		mbMeshesWanted = true;
-	}
+	mfDrawMilliseconds = 0;
+	SetStatus();
+	Changed();
 }
 
 
@@ -361,24 +247,14 @@ CVulkanTarget* CSceneCanvasDraw::FindVulkanTarget(Ptr<CCanvas> pCanvas)
 {
 	CVulkanTarget*	pcTarget;
 
-	if (!mbVulkan)
+	if (!mpViewed->IsVulkan())
 	{
 		return NULL;
 	}
 	pcTarget = dynamic_cast<CVulkanTarget*>(pCanvas->GetNativeCanvas());
-	if (pcTarget == NULL)
+	if ((pcTarget == NULL) || !mpViewed->UseDevice(pcTarget->GetTargetDevice()))
 	{
 		return NULL;
-	}
-	if (&pcTarget->GetTargetDevice() != &mpVulkanRenderer->GetVulkanDevice())
-	{
-		MakeVulkanFrame(pcTarget->GetTargetDevice());
-		if (!mbVulkan)
-		{
-			//Not on that device, so not on any: the rasteriser draws it.
-			mpVulkanRenderer = NULL;
-			return NULL;
-		}
 	}
 	return pcTarget;
 }
@@ -386,77 +262,15 @@ CVulkanTarget* CSceneCanvasDraw::FindVulkanTarget(Ptr<CCanvas> pCanvas)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the status calls the scene (NULL keeps the name it has), and that
-// it changed: its meshes' editors' counters say what to make again, and
-// the canvas is drawn again.
+// It's drawn again.  bChanged is whether the scene has changed, whose next
+// frame makes what's drawn of it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SceneChanged(const char* szName)
+void CSceneCanvasDraw::SceneRedraw(bool bChanged)
 {
-	if (szName != NULL)
-	{
-		mszName.Set(szName);
-	}
-	mbSceneChanged = true;
-	mbBoundsStale = true;
+	mbSceneChanged |= bChanged;
 	SetStatus();
 	Changed();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pCooked is the editor's output as the editor is now, cooked elsewhere
-// (on the thread that made the output, say): whichever renderer draws the
-// scene makes the editor's next mesh of it, without the editor being
-// asked for its output or that being cooked as the canvas is drawn (see
-// CRenderScene::SetCooked).  Before the rasteriser has first drawn there
-// is nothing to give it to, and it is cooked then as it would be.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked)
-{
-	if (mbVulkan && mpVulkanFrame.IsNotNull())
-	{
-		mpVulkanFrame->GetRenderScene()->SetCooked(pEditor, pCooked);
-	}
-	else if (!mbVulkan && mpRasterFrame.IsNotNull())
-	{
-		mpRasterFrame->GetRenderScene()->SetCooked(pEditor, pCooked);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pEditor's instances are picked, and their bounds found, by pMade, and
-// it isn't asked for its output for either (CScenePick::SetMade); NULL
-// for it to be asked.  There must be a scene.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade)
-{
-	mpPick->SetMade(pEditor, pMade);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The mesh drawn for pEditor is kept though the editor has changed, until
-// it's given the editor's next (SetCooked; CRenderScene::KeepMesh).
-// Before the canvas has first drawn there is nothing to keep.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::KeepMesh(Ptr<CMeshEditor> pEditor)
-{
-	if (mbVulkan && mpVulkanFrame.IsNotNull())
-	{
-		mpVulkanFrame->GetRenderScene()->KeepMesh(pEditor);
-	}
-	else if (!mbVulkan && mpRasterFrame.IsNotNull())
-	{
-		mpRasterFrame->GetRenderScene()->KeepMesh(pEditor);
-	}
 }
 
 
@@ -502,28 +316,18 @@ bool CSceneCanvasDraw::ScreenRay(int32 x, int32 y, SFloat32Ray* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The instance mesh drawn at the canvas's pixel x, y, as the scene is
-// posed now, kept for the status; NULL for none, or before the canvas has
-// been drawn.  psHit, if it isn't NULL, is given what was met when
-// something was.  What fPass passes over is picked through.
+// The instance mesh drawn at the canvas's pixel x, y (CViewedScene::Pick);
+// NULL for none, or before the canvas has been drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y, SScenePickHit* psHit, ScenePickPassFunc fPass, void* pvPass)
 {
-	SFloat32Ray		sRay;
-	SScenePickHit	sHit;
+	Ptr<CInstanceMesh>	pPicked;
+	SFloat32Ray			sRay;
 
-	mpPicked = NULL;
-	if (mpScene.IsNotNull() && ScreenRay(x, y, &sRay) && mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit, fPass, pvPass))
-	{
-		mpPicked = sHit.pcInstanceMesh;
-		if (psHit != NULL)
-		{
-			*psHit = sHit;
-		}
-	}
+	pPicked = mpViewed->Pick(ScreenRay(x, y, &sRay) ? &sRay : NULL, psHit, fPass, pvPass);
 	SetStatus();
-	return mpPicked;
+	return pPicked;
 }
 
 
@@ -590,11 +394,11 @@ void CSceneCanvasDraw::SetTripodShown(bool bShown)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::SetGridSpacing(float32 fSpacing)
 {
-	if (fSpacing == mfGridSpacing)
+	if (fSpacing == msGrid.fSpacing)
 	{
 		return;
 	}
-	mfGridSpacing = fSpacing;
+	msGrid.fSpacing = fSpacing;
 	mbPlaneGrid = true;  //So that the ground's is made again.
 	Changed();
 }
@@ -619,7 +423,6 @@ bool CSceneCanvasDraw::GetLinesView(SRenderLinesView* psDest)
 
 
 CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetDrawingEvent(void) { return &mcDrawing; }
-CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetMeshesWantedEvent(void) { return &mcMeshesWanted; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -675,135 +478,21 @@ Ptr<CImage> CSceneCanvasDraw::GetImage(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's drawn, NULL before a scene is read or set.
+// What's viewed, for a program with one view of it: what they do is
+// CViewedScene's, and every view of it sees it.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CScene> CSceneCanvasDraw::GetScene(void) const
-{
-	return mpScene;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The device Vulkan draws the scene on: NULL if it isn't drawn by Vulkan.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CVulkanDevice> CSceneCanvasDraw::GetVulkanDevice(void)
-{
-	if (!mbVulkan || mpVulkanRenderer.IsNull())
-	{
-		return NULL;
-	}
-	return mpVulkanRenderer->GetVulkanDevice();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A skeleton's animation is played on each instance of the skeleton, and
-// the scene's own on the scene.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::MakePlayers(void)
-{
-	Ptr<CSceneAnimation>	pAnimation;
-	Ptr<CInstance>			pInstance;
-	size					i;
-	size					j;
-
-	mapPlayers.RemoveAll();
-	for (i = 0; i < mpScene->mapAnimations.NumElements(); i++)
-	{
-		pAnimation = mpScene->mapAnimations.Get(i);
-		if (pAnimation->mpSkeleton.IsNull())
-		{
-			mapPlayers.Add(OLMalloc<CAnimationPlayer>(Lifetime(), pAnimation, true));
-		}
-		else
-		{
-			for (j = 0; j < mpScene->mapInstances.NumElements(); j++)
-			{
-				pInstance = mpScene->mapInstances.Get(j);
-				if (pInstance->mpSkeleton == pAnimation->mpSkeleton)
-				{
-					mapPlayers.Add(OLMalloc<CAnimationPlayer>(Lifetime(), pAnimation, pInstance, true));
-				}
-			}
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Moves the animations on to iNow, by the time since the last frame, or
-// none for the first, and places the scene's connections.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::Advance(int64 iNow)
-{
-	Ptr<CAnimationPlayer>	pPlayer;
-	float32					fSeconds;
-	size					i;
-
-	fSeconds = 0;
-	if ((miLastFrame != 0) && mbPlaying)
-	{
-		fSeconds = (float32)(iNow - miLastFrame) / 1000.0f;
-		if (fSeconds > SCENE_LONGEST_STEP)
-		{
-			fSeconds = SCENE_LONGEST_STEP;
-		}
-	}
-	miLastFrame = iNow;
-
-	for (i = 0; i < mapPlayers.NumElements(); i++)
-	{
-		pPlayer = mapPlayers.Get(i);
-		pPlayer->Advance(fSeconds);
-		pPlayer->Apply();
-	}
-	mpScene->UpdateConnections();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The middle of where the scene's meshes are posed, and how far they go
-// from it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::FindBounds(void)
-{
-	Ptr<CInstance>	pInstance;
-	SFloat32Bounds	sWorld;
-	SFloat32Vec3	sOut;
-	float32			fRadius;
-	size			i;
-	size			j;
-
-	sWorld.Init();
-	for (i = 0; i < mpScene->mapInstances.NumElements(); i++)
-	{
-		pInstance = mpScene->mapInstances.Get(i);
-		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
-		{
-			mpPick->AddBounds(&pInstance->mapMeshes.Get(j), &sWorld);
-		}
-	}
-	msCentre.Init(0, 0, 0);
-	mfRadius = 1.0f;
-	if (sWorld.IsEmpty())
-	{
-		return;
-	}
-
-	sWorld.GetCenter(&msCentre);
-	sOut = sWorld.sMaximum - msCentre;
-	fRadius = sqrtf(sOut.x * sOut.x + sOut.y * sOut.y + sOut.z * sOut.z);
-	mfRadius = (fRadius > 0) ? fRadius : 1.0f;
-}
+Ptr<CViewedScene> CSceneCanvasDraw::GetViewed(void) const { return mpViewed; }
+void CSceneCanvasDraw::UseVulkan(bool bUse) { mpViewed->UseVulkan(bUse); }
+void CSceneCanvasDraw::SetVulkanDevice(Ptr<CVulkanDevice> pDevice) { mpViewed->SetVulkanDevice(pDevice); }
+bool CSceneCanvasDraw::ReadScene(const char* szFilename) { return mpViewed->ReadScene(szFilename); }
+void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName) { mpViewed->SetScene(pScene, szName); }
+void CSceneCanvasDraw::SceneChanged(const char* szName) { mpViewed->SceneChanged(szName); }
+Ptr<CScene> CSceneCanvasDraw::GetScene(void) { return mpViewed->GetScene(); }
+Ptr<CVulkanDevice> CSceneCanvasDraw::GetVulkanDevice(void) { return mpViewed->GetVulkanDevice(); }
+bool CSceneCanvasDraw::IsVulkan(void) { return mpViewed->IsVulkan(); }
+void CSceneCanvasDraw::SwitchRenderer(void) { mpViewed->SwitchRenderer(); }
+void CSceneCanvasDraw::SwitchPlaying(void) { mpViewed->SwitchPlaying(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -813,10 +502,13 @@ void CSceneCanvasDraw::FindBounds(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::StartView(void)
 {
+	Ptr<CScene>	pScene;
+
+	pScene = mpViewed->GetScene();
 	muiView = 0;
-	if ((mpScene->mapCameras.NumElements() == 0) || !StartFromCamera(mpScene->mapCameras.Get(0)))
+	if ((pScene->mapCameras.NumElements() == 0) || !StartFromCamera(pScene->mapCameras.Get(0)))
 	{
-		muiView = mpScene->mapCameras.NumElements();
+		muiView = pScene->mapCameras.NumElements();
 		StartFramed();
 	}
 	ResetView();
@@ -831,10 +523,12 @@ void CSceneCanvasDraw::StartView(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::StepView(bool bForward)
 {
-	size	uiNumViews;
-	size	i;
+	Ptr<CScene>	pScene;
+	size		uiNumViews;
+	size		i;
 
-	uiNumViews = mpScene->mapCameras.NumElements() + 1;
+	pScene = mpViewed->GetScene();
+	uiNumViews = pScene->mapCameras.NumElements() + 1;
 	for (i = 0; i < uiNumViews; i++)
 	{
 		muiView = bForward ? ((muiView + 1) % uiNumViews) : ((muiView + uiNumViews - 1) % uiNumViews);
@@ -843,7 +537,7 @@ void CSceneCanvasDraw::StepView(bool bForward)
 			StartFramed();
 			break;
 		}
-		if (StartFromCamera(mpScene->mapCameras.Get(muiView)))
+		if (StartFromCamera(pScene->mapCameras.Get(muiView)))
 		{
 			break;
 		}
@@ -860,11 +554,14 @@ void CSceneCanvasDraw::StepView(bool bForward)
 //////////////////////////////////////////////////////////////////////////
 bool CSceneCanvasDraw::StartFromCamera(Ptr<CCamera> pCamera)
 {
+	SFloat32Vec3	sCentre;
+
 	if (pCamera.IsNull() || pCamera->mpConnection.IsNull())
 	{
 		return false;
 	}
-	return msStart.From(&pCamera->mpConnection->msWorldMatrix, pCamera->mfFOV, &msCentre, mfRadius);
+	sCentre = mpViewed->GetCentre();
+	return msStart.From(&pCamera->mpConnection->msWorldMatrix, pCamera->mfFOV, &sCentre, mpViewed->GetRadius());
 }
 
 
@@ -875,7 +572,10 @@ bool CSceneCanvasDraw::StartFromCamera(Ptr<CCamera> pCamera)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::StartFramed(void)
 {
-	msStart.Frame(&msCentre, mfRadius);
+	SFloat32Vec3	sCentre;
+
+	sCentre = mpViewed->GetCentre();
+	msStart.Frame(&sCentre, mpViewed->GetRadius());
 }
 
 
@@ -925,20 +625,22 @@ void CSceneCanvasDraw::PlaceCamera(void)
 	SFloat4x4*		psWorld;
 	SFloat32Vec3	sEye;
 	float32			fLines;
+	float32			fRadius;
 
-	if (msView.IsFlat() && mpScene.IsNotNull())
+	if (msView.IsFlat() && mpViewed->GetScene().IsNotNull())
 	{
 		PlaceFlatCamera();
 		return;
 	}
 	mfBack = msView.fDistance;
+	fRadius = mpViewed->GetRadius();
 	psWorld = &mpCamera->mpConnection->msWorldMatrix;
 	msView.World(psWorld);
 	mpCamera->mpConnection->msLocalMatrix = *psWorld;
 	mpCamera->meCameraType = CAT_Perspective;
 	mpCamera->mfFOV = msView.fFOV;
-	mpCamera->mfNear = fminf(mfRadius * 0.001f, msView.fDistance * SCENE_NEAR_SHARE);  //Nearer once something small in a large scene is close to.
-	mpCamera->mfFar = (msView.fDistance + mfRadius) * 4.0f;
+	mpCamera->mfNear = fminf(fRadius * 0.001f, msView.fDistance * SCENE_NEAR_SHARE);  //Nearer once something small in a large scene is close to.
+	mpCamera->mfFar = (msView.fDistance + fRadius) * 4.0f;
 
 	sEye.Init(psWorld->pos.x, psWorld->pos.y, psWorld->pos.z);
 	fLines = FindLinesReach(&sEye);
@@ -973,7 +675,7 @@ float32 CSceneCanvasDraw::FindLinesReach(SFloat32Vec3* psWhere)
 			fFarthest = (fReach > fFarthest) ? fReach : fFarthest;
 		}
 	}
-	fReach = mfRadius * SCENE_FARTHEST_LINES;
+	fReach = mpViewed->GetRadius() * SCENE_FARTHEST_LINES;
 	return (fFarthest < fReach) ? fFarthest : fReach;
 }
 
@@ -992,9 +694,9 @@ void CSceneCanvasDraw::PlaceFlatCamera(void)
 	float32			fReach;
 	float32			fLines;
 
-	FindChangedBounds();
-	sOut = msView.sTarget - msCentre;
-	fReach = (float32)sOut.Magnitude() + mfRadius;
+	mpViewed->FindBounds();
+	sOut = msView.sTarget - mpViewed->GetCentre();
+	fReach = (float32)sOut.Magnitude() + mpViewed->GetRadius();
 	fLines = FindLinesReach(&msView.sTarget);
 	fReach = (fLines > fReach) ? fLines : fReach;
 	mfBack = fReach * SCENE_FLAT_BACK;
@@ -1033,7 +735,7 @@ void CSceneCanvasDraw::MakeGuides(void)
 	}
 	if (msView.IsNamed())
 	{
-		mfGridShown = MakePlaneGrid(&mpGrid, &sView, mfGridSpacing, HOME_GRID_HEAVY, muiGridLight, muiGridHeavy);
+		mfGridShown = MakePlaneGrid(&mpGrid, &sView, &msGrid);
 		mbPlaneGrid = true;
 	}
 }
@@ -1049,8 +751,8 @@ void CSceneCanvasDraw::MakeGroundGrid(void)
 {
 	if (mbPlaneGrid && !msView.IsNamed())
 	{
-		MakeHomeGrid(&mpGrid, mfGridSpacing, HOME_GRID_LINES, HOME_GRID_HEAVY, muiGridLight, muiGridHeavy);
-		mfGridShown = mfGridSpacing;
+		MakeHomeGrid(&mpGrid, &msGrid, HOME_GRID_LINES);
+		mfGridShown = msGrid.fSpacing;
 		mbPlaneGrid = false;
 	}
 }
@@ -1119,7 +821,7 @@ void CSceneCanvasDraw::ZoomAbout(float32 fFactor, int32 x, int32 y)
 //
 // Looking the way it does at what's being worked on, if there's a focus
 // (SetFocus), or at all of the scene (STurntable::Fit), its bounds found
-// again if it changed (FindChangedBounds).
+// again if it changed (CViewedScene::FindBounds).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::ZoomExtents(void)
@@ -1127,15 +829,13 @@ void CSceneCanvasDraw::ZoomExtents(void)
 	SFloat32Vec3	sCentre;
 	float32			fRadius;
 
-	FindChangedBounds();
-	if ((mfFocus != NULL) && mfFocus(&sCentre, &fRadius, mpvFocus) && (fRadius > 0.0f))
+	mpViewed->FindBounds();
+	if ((mfFocus == NULL) || !mfFocus(&sCentre, &fRadius, mpvFocus) || (fRadius <= 0.0f))
 	{
-		msView.Fit(&sCentre, fRadius, msSize.x, msSize.y);
+		sCentre = mpViewed->GetCentre();
+		fRadius = mpViewed->GetRadius();
 	}
-	else
-	{
-		msView.Fit(&msCentre, mfRadius, msSize.x, msSize.y);
-	}
+	msView.Fit(&sCentre, fRadius, msSize.x, msSize.y);
 	Changed();
 }
 
@@ -1254,25 +954,8 @@ void CSceneCanvasDraw::SetView(STurntable* psView)
 //////////////////////////////////////////////////////////////////////////
 float32 CSceneCanvasDraw::GetRadius(void)
 {
-	FindChangedBounds();
-	return mfRadius;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The bounds found again if the scene changed (SceneChanged), when the
-// meshes' editors hold their outputs (as SceneChanged's caller has given
-// them), so nothing is made again.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::FindChangedBounds(void)
-{
-	if (mbBoundsStale)
-	{
-		FindBounds();
-		mbBoundsStale = false;
-	}
+	mpViewed->FindBounds();
+	return mpViewed->GetRadius();
 }
 
 
@@ -1339,38 +1022,6 @@ void CSceneCanvasDraw::SetWalking(bool bWalking, const char* szHow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SwitchPlaying(void)
-{
-	mbPlaying = !mbPlaying;
-	SetStatus();
-	Changed();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The raster renderer's scale makes the scene's radius SCENE_RASTER_UNITS
-// of its units.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SwitchRenderer(void)
-{
-	if (mpVulkanRenderer.IsNull() || !mpVulkanRenderer->IsReady())
-	{
-		return;
-	}
-	mbVulkan = !mbVulkan;
-	mbMeshesWanted = true;
-	mfDrawMilliseconds = 0;
-	SetStatus();
-	Changed();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Something drawn has changed: the canvas is drawn again at the next paint.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1414,36 +1065,27 @@ void CSceneCanvasDraw::PostedStatus(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::SetStatus(void)
 {
-	CChars	szStatus;
+	CChars				szStatus;
+	Ptr<CScene>			pScene;
+	Ptr<CInstanceMesh>	pPicked;
 
-	if (mpcStatus == NULL)
+	pScene = mpViewed->GetScene();
+	if ((mpcStatus == NULL) || pScene.IsNull())
 	{
 		return;
 	}
-	szStatus.Init(mszName.Text());
+	szStatus.Init(mpViewed->GetSceneName());
 	szStatus.Append(": ");
-	if (mbVulkan)
-	{
-		szStatus.Append("Vulkan on ");
-		szStatus.Append(mpVulkanRenderer->GetDeviceName());
-	}
-	else if (mpVulkanRenderer.IsNotNull() && mpVulkanRenderer->IsReady())
-	{
-		szStatus.Append("the raster renderer");
-	}
-	else
-	{
-		szStatus.Append("the raster renderer, as there's no device with Vulkan 1.3");
-	}
+	mpViewed->AppendRenderer(&szStatus);
 	if (mfDrawMilliseconds > 0)
 	{
 		szStatus.Append(", ");
 		szStatus.Append((int32)(mfDrawMilliseconds + 0.5));
 		szStatus.Append(" ms a frame");
 	}
-	if (mapPlayers.NumElements() > 0)
+	if (mpViewed->HasAnimations())
 	{
-		szStatus.Append(mbPlaying ? ", playing" : ", paused");
+		szStatus.Append(mpViewed->IsPlaying() ? ", playing" : ", paused");
 	}
 	if (mbWalking)
 	{
@@ -1455,30 +1097,31 @@ void CSceneCanvasDraw::SetStatus(void)
 			szStatus.Append(')');
 		}
 	}
-	if (mpScene->mapCameras.NumElements() > 0)
+	if (pScene->mapCameras.NumElements() > 0)
 	{
-		if (muiView < mpScene->mapCameras.NumElements())
+		if (muiView < pScene->mapCameras.NumElements())
 		{
 			szStatus.Append(", camera ");
 			szStatus.Append((int32)(muiView + 1));
 			szStatus.Append(" of ");
-			szStatus.Append((int32)mpScene->mapCameras.NumElements());
+			szStatus.Append((int32)pScene->mapCameras.NumElements());
 		}
 		else
 		{
 			szStatus.Append(", the whole scene");
 		}
 	}
-	if (mpPicked.IsNotNull())
+	pPicked = mpViewed->GetPicked();
+	if (pPicked.IsNotNull())
 	{
 		szStatus.Append(", picked ");
-		if (mpPicked->mpEditor->mszName.Empty())
+		if (pPicked->mpEditor->mszName.Empty())
 		{
 			szStatus.Append("a mesh");
 		}
 		else
 		{
-			szStatus.Append(mpPicked->mpEditor->mszName);
+			szStatus.Append(pPicked->mpEditor->mszName);
 		}
 	}
 	szStatus.Append(".");
@@ -1489,21 +1132,28 @@ void CSceneCanvasDraw::SetStatus(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The rasteriser's frame is made the first time it's to draw.
+// The frame of the renderer that draws the scene, made the first time it's
+// to draw and again when what it draws was made again, as for another
+// device.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::MakeRasterFrame(void)
+void CSceneCanvasDraw::MakeFrame(void)
 {
-	int32	iScale;
+	Ptr<CRenderScene>	pRenderScene;
 
-	if (mpRasterFrame.IsNull())
+	pRenderScene = mpViewed->GetRenderScene();
+	if (mpViewed->IsVulkan())
 	{
-		iScale = (int32)(SCENE_RASTER_UNITS / mfRadius);
-		mcRasterFactory.Init((iScale > 0) ? iScale : 1);
-		mbRasterFactory = true;
-		mpRasterFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(mpScene, &mcRasterFactory, mcRasterFactory.CreateRenderer()), mpCamera);
+		if (mpVulkanFrame.IsNull() || (mpVulkanFrame->GetRenderScene() != pRenderScene))
+		{
+			mpVulkanFrame = OTMalloc<CVulkanFrame>(pRenderScene, mpCamera);
+			mpVulkanFrame->SetLines(mpLines);
+		}
+	}
+	else if (mpRasterFrame.IsNull() || (mpRasterFrame->GetRenderScene() != pRenderScene))
+	{
+		mpRasterFrame = OTMalloc<CRasterFrame>(pRenderScene, mpCamera);
 		mpRasterFrame->SetLines(mpLines);
-		mbMeshesWanted = true;
 	}
 }
 
@@ -1523,7 +1173,7 @@ bool CSceneCanvasDraw::DrawRaster(void)
 		}
 	}
 	mcTarget.Clear(muiBackground);
-	mpRasterFrame->Draw(&mcRasteriser, &mcTarget);
+	mpRasterFrame->Draw(mpViewed->GetRasteriser(), &mcTarget);
 	mpImage->Changed();  //Drawn through the target's pointer to its pixels.
 	return true;
 }
@@ -1547,7 +1197,7 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	CVulkanTarget*	pcTarget;
 
 	sSize = pCanvas->GetActualSize();
-	if ((sSize.x <= 0) || (sSize.y <= 0) || mpScene.IsNull())
+	if ((sSize.x <= 0) || (sSize.y <= 0) || mpViewed->GetScene().IsNull())
 	{
 		return true;
 	}
@@ -1577,20 +1227,13 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	}
 
 	iNow = GetDebugTickCount();
-	Advance(iNow);
+	mpViewed->Advance(iNow, &muiPose);
 	MakeGroundGrid();
 	mcDrawing.Call(this);
 	PlaceCamera();
 	MakeGuides();
-	if (!mbVulkan)
-	{
-		MakeRasterFrame();
-	}
-	if (mbMeshesWanted)
-	{
-		mbMeshesWanted = false;
-		mcMeshesWanted.Call(this);
-	}
+	MakeFrame();
+	mpViewed->GiveMeshes();
 
 	iStart = GetDebugTickCount();
 	if (pcTarget)
@@ -1598,7 +1241,7 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 		sOrigin = pCanvas->GetNativeOrigin();
 		bDrawn = mpVulkanFrame->Draw(pcTarget, msSize.x, msSize.y, sOrigin.x, sOrigin.y, muiBackground);
 	}
-	else if (mbVulkan)
+	else if (mpViewed->IsVulkan())
 	{
 		bDrawn = mpVulkanFrame->Draw((uint32*)mpImage->GetData(), msSize.x, msSize.y, muiBackground);
 	}
@@ -1622,7 +1265,7 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 		mbStatusPosted = true;
 	}
 
-	if (mbPlaying && !mbPosted && (mapPlayers.NumElements() > 0))
+	if (mpViewed->IsPlaying() && mpViewed->HasAnimations() && !mbPosted)
 	{
 		//Less the time this frame took, so it's drawn every SCENE_FRAME_MILLISECONDS, not that long after the last; a frame that
 		//took longer has the next straight after it.

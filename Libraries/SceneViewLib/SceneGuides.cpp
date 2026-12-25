@@ -30,6 +30,16 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define AXIS_TRIPOD_NEARER			0.05f	//How much nearer the eye than the tripod's middle an axis pointing at it ends, of the depth.
 
 
+//One way a plane grid's lines go: the way from one to the next, the way they go, and how far the view goes each way from its middle.
+struct SPlaneGridWay
+{
+	SFloat32Vec3	sAcross;
+	SFloat32Vec3	sAlong;
+	float32			fHalfAcross;
+	float32			fHalfAlong;
+};
+
+
 //A letter's stroke, in pixels from the letter's middle, y down.
 struct SAxisStroke
 {
@@ -60,7 +70,7 @@ static const uint8	gaauiAxisColours[3][3] = { { 224, 72, 72 }, { 88, 192, 88 }, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy)
+void MakeHomeGrid(CRenderLines* pcLines, SGridLook* psLook, int32 iEachWay)
 {
 	SFloat32Vec3	sStart;
 	SFloat32Vec3	sEnd;
@@ -70,11 +80,11 @@ void MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32
 	int32			i;
 
 	pcLines->Clear();
-	fReach = fSpacing * (float32)iEachWay;
+	fReach = psLook->fSpacing * (float32)iEachWay;
 	for (i = -iEachWay; i <= iEachWay; i++)
 	{
-		fWhere = fSpacing * (float32)i;
-		uiColour = ((i % iHeavy) == 0) ? uiHeavy : uiLight;
+		fWhere = psLook->fSpacing * (float32)i;
+		uiColour = ((i % psLook->iHeavy) == 0) ? psLook->uiHeavy : psLook->uiLight;
 		sStart.Init(fWhere, 0.0f, -fReach);
 		sEnd.Init(fWhere, 0.0f, fReach);
 		pcLines->AddLine(&sStart, &sEnd, uiColour, 1.0f);
@@ -87,11 +97,10 @@ void MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The lines across one way of the view: psAcross is the way from one to the
-// next and psAlong the way they go.
+// The heavy lines, or the rest, across one way of the view.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddPlaneGridLines(CRenderLines* pcLines, SFloat32Vec3* psMiddle, SFloat32Vec3* psAcross, SFloat32Vec3* psAlong, float32 fHalfAcross, float32 fHalfAlong, float32 fSpacing, int32 iHeavy, bool bHeavy, ARGB32 uiColour)
+static void AddPlaneGridLines(CRenderLines* pcLines, SPlaneGridWay* psWay, SFloat32Vec3* psMiddle, SGridLook* psLook, bool bHeavy)
 {
 	SFloat32Vec3	sStart;
 	SFloat32Vec3	sEnd;
@@ -100,17 +109,17 @@ static void AddPlaneGridLines(CRenderLines* pcLines, SFloat32Vec3* psMiddle, SFl
 	int32			iLast;
 	int32			i;
 
-	fMiddle = Float32Vec3Dot(psMiddle, psAcross);
-	iFirst = (int32)ceilf((fMiddle - fHalfAcross) / fSpacing);
-	iLast = (int32)floorf((fMiddle + fHalfAcross) / fSpacing);
+	fMiddle = Float32Vec3Dot(psMiddle, &psWay->sAcross);
+	iFirst = (int32)ceilf((fMiddle - psWay->fHalfAcross) / psLook->fSpacing);
+	iLast = (int32)floorf((fMiddle + psWay->fHalfAcross) / psLook->fSpacing);
 	for (i = iFirst; i <= iLast; i++)
 	{
-		if (((i % iHeavy) == 0) == bHeavy)
+		if (((i % psLook->iHeavy) == 0) == bHeavy)
 		{
-			sStart = *psMiddle + *psAcross * ((float32)i * fSpacing - fMiddle);
-			sEnd = sStart + *psAlong * fHalfAlong;
-			sStart -= *psAlong * fHalfAlong;
-			pcLines->AddLine(&sStart, &sEnd, uiColour, 1.0f);
+			sStart = *psMiddle + psWay->sAcross * ((float32)i * psLook->fSpacing - fMiddle);
+			sEnd = sStart + psWay->sAlong * psWay->fHalfAlong;
+			sStart -= psWay->sAlong * psWay->fHalfAlong;
+			pcLines->AddLine(&sStart, &sEnd, bHeavy ? psLook->uiHeavy : psLook->uiLight, 1.0f);
 		}
 	}
 }
@@ -122,38 +131,48 @@ static void AddPlaneGridLines(CRenderLines* pcLines, SFloat32Vec3* psMiddle, SFl
 // lines would be past what a number of them can count.
 //
 //////////////////////////////////////////////////////////////////////////
-float32 MakePlaneGrid(CRenderLines* pcLines, SRenderLinesView* psView, float32 fSpacing, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy)
+float32 MakePlaneGrid(CRenderLines* pcLines, SRenderLinesView* psView, SGridLook* psLook)
 {
+	SGridLook		sLook;
+	SPlaneGridWay	asWays[2];
 	SFloat32Vec3	sMiddle;
-	float32			fHalfWidth;
-	float32			fHalfHeight;
 	float32			fDepth;
+	int				iHeavy;
 	int				i;
 
 	pcLines->Clear();
-	if (!psView->bFlat || (fSpacing <= 0.0f))
+	sLook = *psLook;
+	if (!psView->bFlat || (sLook.fSpacing <= 0.0f))
 	{
 		return 0.0f;
 	}
-	while (fSpacing * psView->fPixels < PLANE_GRID_CLOSEST)
+	while (sLook.fSpacing * psView->fPixels < PLANE_GRID_CLOSEST)
 	{
-		fSpacing *= 10.0f;
+		sLook.fSpacing *= 10.0f;
 	}
-	fHalfWidth = (float32)psView->iWidth * 0.5f / psView->fPixels;
-	fHalfHeight = (float32)psView->iHeight * 0.5f / psView->fPixels;
+	asWays[0].sAcross = psView->sRight;
+	asWays[0].sAlong = psView->sUp;
+	asWays[0].fHalfAcross = (float32)psView->iWidth * 0.5f / psView->fPixels;
+	asWays[0].fHalfAlong = (float32)psView->iHeight * 0.5f / psView->fPixels;
+	asWays[1].sAcross = psView->sUp;
+	asWays[1].sAlong = psView->sRight;
+	asWays[1].fHalfAcross = asWays[0].fHalfAlong;
+	asWays[1].fHalfAlong = asWays[0].fHalfAcross;
 	fDepth = psView->fNear + (psView->fFar - psView->fNear) * PLANE_GRID_DEPTH;
 	sMiddle = psView->sEye + psView->sForward * fDepth;
-	if ((sMiddle.Magnitude() + fHalfWidth + fHalfHeight) / fSpacing > PLANE_GRID_MOST)
+	if ((sMiddle.Magnitude() + asWays[0].fHalfAcross + asWays[0].fHalfAlong) / sLook.fSpacing > PLANE_GRID_MOST)
 	{
 		return 0.0f;
 	}
-	for (i = 0; i < 2; i++)
+	for (iHeavy = 0; iHeavy < 2; iHeavy++)
 	{
-		sMiddle = psView->sEye + psView->sForward * (fDepth - (float32)i * PLANE_GRID_HEAVY_NEARER * (psView->fFar - psView->fNear));
-		AddPlaneGridLines(pcLines, &sMiddle, &psView->sRight, &psView->sUp, fHalfWidth, fHalfHeight, fSpacing, iHeavy, i == 1, (i == 1) ? uiHeavy : uiLight);
-		AddPlaneGridLines(pcLines, &sMiddle, &psView->sUp, &psView->sRight, fHalfHeight, fHalfWidth, fSpacing, iHeavy, i == 1, (i == 1) ? uiHeavy : uiLight);
+		sMiddle = psView->sEye + psView->sForward * (fDepth - (float32)iHeavy * PLANE_GRID_HEAVY_NEARER * (psView->fFar - psView->fNear));
+		for (i = 0; i < 2; i++)
+		{
+			AddPlaneGridLines(pcLines, &asWays[i], &sMiddle, &sLook, iHeavy == 1);
+		}
 	}
-	return fSpacing;
+	return sLook.fSpacing;
 }
 
 

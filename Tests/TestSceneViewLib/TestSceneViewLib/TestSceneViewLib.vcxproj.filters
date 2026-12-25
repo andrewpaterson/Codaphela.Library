@@ -27,6 +27,9 @@
     <ClCompile Include="TestTurntable.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>
+    <ClCompile Include="TestViewedScene.cpp">
+      <Filter>Source\View</Filter>
+    </ClCompile>
     <ClCompile Include="TestSceneView.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>

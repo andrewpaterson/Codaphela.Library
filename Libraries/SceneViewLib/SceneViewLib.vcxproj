@@ -22,6 +22,7 @@
     <ClCompile Include="Turntable.cpp" />
     <ClCompile Include="SceneCanvasDraw.cpp" />
     <ClCompile Include="SceneGuides.cpp" />
+    <ClCompile Include="ViewedScene.cpp" />
     <ClCompile Include="SceneView.cpp" />
     <ClCompile Include="TransformGizmo.cpp" />
     <ClCompile Include="ModifierParameterRows.cpp" />
@@ -31,6 +32,7 @@
     <ClInclude Include="Turntable.h" />
     <ClInclude Include="SceneCanvasDraw.h" />
     <ClInclude Include="SceneGuides.h" />
+    <ClInclude Include="ViewedScene.h" />
     <ClInclude Include="SceneView.h" />
     <ClInclude Include="TransformGizmo.h" />
     <ClInclude Include="ModifierParameterRows.h" />

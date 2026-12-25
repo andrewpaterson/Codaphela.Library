@@ -99,6 +99,9 @@ void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 	ClearVulkanBuffer(&msReadback);
 	miWidth = 0;
 	miHeight = 0;
+	miFrameWidth = 0;
+	miFrameHeight = 0;
+	muiTargetsMade = 0;
 	mszDeviceName.Init();
 
 	mpDevice = pDevice;
@@ -870,6 +873,9 @@ size CVulkanRenderer::NumTextures(void)
 }
 
 
+size CVulkanRenderer::NumTargetsMade(void) const { return muiTargetsMade; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The device's (CVulkanDevice).
@@ -1203,11 +1209,15 @@ void CVulkanRenderer::FreeSet(VkDescriptorPool hPool, VkDescriptorSet hSet)
 //////////////////////////////////////////////////////////////////////////
 //
 // The colour and depth images drawn into, and the buffer the colour is read
-// back into.  Made again when a frame is another size.
+// back into: as wide as the widest frame drawn and as high as the highest,
+// so that views of several sizes drawn in turn have the one target.  They
+// are made again when a frame is larger, and each frame uses a corner.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreateTarget(int32 iWidth, int32 iHeight)
 {
+	iWidth = (iWidth > miWidth) ? iWidth : miWidth;
+	iHeight = (iHeight > miHeight) ? iHeight : miHeight;
 	DestroyTarget();
 	if (!CreateImage(&msColour, iWidth, iHeight, VULKAN_COLOUR_FORMAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT) ||
 		!CreateImage(&msDepth, iWidth, iHeight, VULKAN_DEPTH_FORMAT, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_ASPECT_DEPTH_BIT) ||
@@ -1218,6 +1228,7 @@ bool CVulkanRenderer::CreateTarget(int32 iWidth, int32 iHeight)
 	}
 	miWidth = iWidth;
 	miHeight = iHeight;
+	muiTargetsMade++;
 	return true;
 }
 
@@ -1267,10 +1278,12 @@ bool CVulkanRenderer::BeginFrame(int32 iWidth, int32 iHeight, uint32 uiBackgroun
 	{
 		return false;
 	}
-	if (((iWidth != miWidth) || (iHeight != miHeight)) && !CreateTarget(iWidth, iHeight))
+	if (((iWidth > miWidth) || (iHeight > miHeight)) && !CreateTarget(iWidth, iHeight))
 	{
 		return false;
 	}
+	miFrameWidth = iWidth;
+	miFrameHeight = iHeight;
 	pvFrame = StageCopy(&msFrameData, 0, sizeof(SVulkanFrameData));
 	if (pvFrame == NULL)
 	{
@@ -1379,8 +1392,8 @@ void CVulkanRenderer::ClearDepth(void)
 	sDepth.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
 	sDepth.clearValue.depthStencil.depth = 1.0f;
 	memset(&sRect, 0, sizeof(sRect));
-	sRect.rect.extent.width = (uint32)miWidth;
-	sRect.rect.extent.height = (uint32)miHeight;
+	sRect.rect.extent.width = (uint32)miFrameWidth;
+	sRect.rect.extent.height = (uint32)miFrameHeight;
 	sRect.layerCount = 1;
 	mcVulkan.vkCmdClearAttachments(mhCommands, 1, &sDepth, 1, &sRect);
 }
@@ -1482,8 +1495,8 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 	memset(&sCopy, 0, sizeof(sCopy));
 	sCopy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 	sCopy.imageSubresource.layerCount = 1;
-	sCopy.imageExtent.width = (uint32)miWidth;
-	sCopy.imageExtent.height = (uint32)miHeight;
+	sCopy.imageExtent.width = (uint32)miFrameWidth;
+	sCopy.imageExtent.height = (uint32)miFrameHeight;
 	sCopy.imageExtent.depth = 1;
 	mcVulkan.vkCmdCopyImageToBuffer(mhCommands, msColour.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, msReadback.hBuffer, 1, &sCopy);
 
@@ -1501,7 +1514,7 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 	{
 		return false;
 	}
-	memcpy(puiPixels, msReadback.pvMapped, (size)miWidth * miHeight * sizeof(uint32));
+	memcpy(puiPixels, msReadback.pvMapped, (size)miFrameWidth * miFrameHeight * sizeof(uint32));
 	return true;
 }
 
@@ -1532,13 +1545,13 @@ bool CVulkanRenderer::EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY)
 
 	iWidth = psTarget->iWidth;
 	iHeight = psTarget->iHeight;
-	if (iX + iWidth > miWidth)
+	if (iX + iWidth > miFrameWidth)
 	{
-		iWidth = miWidth - iX;
+		iWidth = miFrameWidth - iX;
 	}
-	if (iY + iHeight > miHeight)
+	if (iY + iHeight > miFrameHeight)
 	{
-		iHeight = miHeight - iY;
+		iHeight = miFrameHeight - iY;
 	}
 	if ((iX >= 0) && (iY >= 0) && (iWidth > 0) && (iHeight > 0))
 	{
