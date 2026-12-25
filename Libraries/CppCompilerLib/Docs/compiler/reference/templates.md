@@ -1175,7 +1175,9 @@ g++ also finds it.
 TempInstUncalledMemberNotChecked TempInstCalledOnlyFromUncalledMember
 TempInstUnevaluatedCallNotInstantiated TempInstCalledInstanceChecked TempRecursiveSpecialisation
 TempInstStaticInClass* TempInstStaticConstexprFloat* TempInstStaticOutside*
-TempInstVariableTemplateUsedRefused -->
+TempInstVariableTemplateUsedRefused TempStaticArrayBound TempStaticArrayBoundKnown
+TempStaticArrayBoundSpecialised TempStaticArrayBoundLater TempStaticArrayBoundUndefinedRefused
+TempStaticArrayBoundElementRefused -->
 
 A class template's instance is made when it must be complete, as when an object or a member of it
 is used.  A pointer to it needs only the name, and doesn't make it ([temp.inst] p1): `Bad<int>* p`
@@ -1216,6 +1218,19 @@ where the member is used ([temp.inst] p2), in a build and in the IDE's check ali
   `#!case TempInstStaticOutsideUnusedValid`.
 - A nested class's member is made the same way `#!case TempInstStaticOutsideNested`, and so is a
   variable template's instance `#!case TempInstVariableTemplateUsedRefused`.
+
+A static member that is an array may be declared without its bound, `static const T a[];`, which its
+definition gives, `template<class T> const T X<T>::a[] = { 1, 2 };` ([dcl.array] p3)
+`#!case TempStaticArrayBound`:
+
+- The member may be used before the definition is seen `#!case TempStaticArrayBoundLater`, but its type
+  is incomplete until then, so `sizeof(X<int>::a)` is refused
+  `#!case TempStaticArrayBoundUndefinedRefused`.
+- After it the bound is known: to `sizeof`, a range `for` and a parameter `const T (&)[N]`
+  `#!case TempStaticArrayBoundKnown` ([`CCPPInstantiator::CompleteStaticArray`]).
+- An explicit specialisation gives its own `#!case TempStaticArrayBoundSpecialised`.
+- What is wrong in the definition is an error as any other's
+  `#!case TempStaticArrayBoundElementRefused`.
 
 A function template's instance is made when a call that is evaluated needs its definition
 ([temp.inst] p3).  One called only from a member function that isn't made isn't made either

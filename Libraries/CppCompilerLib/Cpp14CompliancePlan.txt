@@ -2328,12 +2328,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       template is an error, where it was left out in silence; one of an inline namespace's operator template, which was
       left out too, is made; and a member operator template is found by its name alone in its class's functions.  Seven
       cases in Clause14c.txt.  The address of one, &operator+<int>, is refused still, as any operator function's is: B126.
-  125. Planned (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
+  125. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
       refused.  A class template's static member that is an array whose bound its definition gives:
       template<class T> struct X { static const T a[]; }; template<class T> const T X<T>::a[] = { 1, 2 };.  X<int>::a[0]
-      is refused, "A member that isn't static is used without an object" ([dcl.init.aggr] 4, [temp.static] 1).
-        a. The member is declared with the bound not known yet, as a class's own is.
+      was refused, "A member that isn't static is used without an object" ([dcl.init.aggr] 4, [temp.static] 1).
+        a. The member is declared with the bound not known yet.
         b. As B66's c.
+      Built: a class's own was refused too, which this entry didn't say.  CCPPDeclarators::DeclaresNoObject takes a static
+      member's declaration for one that makes no object, as an extern one is, and an instance's member is given its bound
+      once its definition is seen (CCPPInstantiator::CompleteStaticArray).  Six cases in Clause14c.txt, three in
+      Clause09t.txt.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

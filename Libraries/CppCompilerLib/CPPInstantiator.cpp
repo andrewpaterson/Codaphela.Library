@@ -445,23 +445,79 @@ CCPPSyntax* CCPPInstantiator::InstanceStaticInitialiser(CCPPClass* pcClass, CCPP
 {
 	SCPPOutsideDefinition*	psDefinition;
 	CCPPVariable*			pcVariable;
-	size					i;
 
 	pcVariable = OwnStatic(pcClass, pcSymbol);
 	if (pcVariable && pcVariable->mbSpecialised)
 	{
 		return NULL;
 	}
+	psDefinition = FindStaticDefinition(pcClass, pcSymbol);
+	if (!psDefinition || !psDefinition->pcInit->mpcInitializer)
+	{
+		return NULL;
+	}
+	*ppcBindings = RenameBindings(pcClass, psDefinition->pcDeclaration);
+	return psDefinition->pcInit->mpcInitializer;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The definition outside its class template of the static data member of
+// the symbol, for the instance pcClass, or NULL if none is seen yet.
+// [temp.static] 1
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPOutsideDefinition* CCPPInstantiator::FindStaticDefinition(CCPPClass* pcClass, CCPPSymbol* pcSymbol)
+{
+	SCPPOutsideDefinition*	psDefinition;
+	size					i;
+
 	for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
 	{
 		psDefinition = masOutsideDefinitions.Get(i);
-		if ((psDefinition->eKind == CPPOD_StaticMember) && (psDefinition->pcName->mpcSymbol == pcSymbol) && psDefinition->pcInit->mpcInitializer && DefinesStaticOf(psDefinition, pcClass))
+		if ((psDefinition->eKind == CPPOD_StaticMember) && (psDefinition->pcName->mpcSymbol == pcSymbol) && DefinesStaticOf(psDefinition, pcClass))
 		{
-			*ppcBindings = RenameBindings(pcClass, psDefinition->pcDeclaration);
-			return psDefinition->pcInit->mpcInitializer;
+			return psDefinition;
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance's static data member that its class template declares an array
+// of unknown bound (static const T a[];) is given the bound its definition
+// has, so that sizeof and a range for know it: the definition itself is
+// made at the end of the unit (DefineInstanceStatics).  Nothing if it has
+// its bound, or no definition is seen yet.  [temp.inst] 9, [dcl.array] 3
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::CompleteStaticArray(CCPPVariable* pcVariable)
+{
+	SCPPOutsideDefinition*	psDefinition;
+	SCPP65Type*				psType;
+
+	if (!pcVariable->mpsType || !pcVariable->mpsType->IsArray() || (pcVariable->mpsType->iCount != 0) || !pcVariable->mpcClass || pcVariable->mbSpecialised)
+	{
+		return;
+	}
+	psDefinition = FindStaticDefinition(pcVariable->mpcClass, pcVariable->mpcSymbol);
+	if (!psDefinition)
+	{
+		return;
+	}
+	mpcDiagnostics->BeginQuiet();
+	mpcContext->EnterBindings(RenameBindings(pcVariable->mpcClass, psDefinition->pcDeclaration));
+	psType = mpcDeclarators->GetType(psDefinition->pcSimple->mpcSpecifiers, psDefinition->pcInit->mpcDeclarator, psDefinition->pcInit, psDefinition->pcInit->mpcInitializer);
+	mpcContext->LeaveBindings();
+	mpcDiagnostics->EndQuiet();
+	if (psType)
+	{
+		//(What is wrong with one that has no type is said where it is defined.)
+		pcVariable->mpsType = psType;
+	}
 }
 
 
