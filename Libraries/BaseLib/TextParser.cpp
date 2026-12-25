@@ -515,6 +515,7 @@ ETristate CTextParser::GetLongest(const char* const* aszNames, size uiNumNames, 
 	size			uiLength;
 	bool			bFound;
 	STextPosition	sStartPosition;
+	STextPosition	sNamePosition;
 	STextPosition	sFoundPosition;
 
 	GetPosition(&sStartPosition);
@@ -522,6 +523,7 @@ ETristate CTextParser::GetLongest(const char* const* aszNames, size uiNumNames, 
 	{
 		SkipWhitespace();
 	}
+	GetPosition(&sNamePosition);
 
 	uiLongestLength = 0;
 	bFound = false;
@@ -546,10 +548,11 @@ ETristate CTextParser::GetLongest(const char* const* aszNames, size uiNumNames, 
 				bFound = true;
 				GetPosition(&sFoundPosition);
 			}
-			SetPosition(&sStartPosition);
+			SetPosition(&sNamePosition);
 		}
 		else if (tReturn == TRIERROR)
 		{
+			SetPosition(&sStartPosition);
 			return TRIERROR;
 		}
 	}

@@ -999,6 +999,35 @@ void TestTextParserNoText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The longest name wins after white space too, whatever the order of the names.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserLongest(void)
+{
+	CTextParser			cTextParser;
+	const char* const	aszNames[3] = { ">", ">>", ">>=" };
+	size				uiIndex;
+
+	cTextParser.Init("  >>= x");
+	AssertTritrue(cTextParser.GetLongestCharacterSequence(aszNames, 3, &uiIndex));
+	AssertSize(2, uiIndex);
+	AssertLSize(5, cTextParser.Column());
+	cTextParser.Kill();
+
+	cTextParser.Init("  x");
+	AssertTrifalse(cTextParser.GetLongestCharacterSequence(aszNames, 3, &uiIndex));
+	AssertLSize(0, cTextParser.Column());
+	cTextParser.Kill();
+
+	cTextParser.Init("  ");
+	AssertTrierror(cTextParser.GetLongestCharacterSequence(aszNames, 3, &uiIndex));
+	AssertLSize(0, cTextParser.Column());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1024,6 +1053,7 @@ void TestTextParser(void)
 	TestTextParserStringLiteralTooLong();
 	TestTextParserCharacterDigits();
 	TestTextParserNoText();
+	TestTextParserLongest();
 
 	TestStatistics();
 }

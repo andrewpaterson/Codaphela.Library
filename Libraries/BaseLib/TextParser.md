@@ -694,7 +694,8 @@ Could not find start of line at parser position [n] !!` instead (tested).
 ### [`CTextParser::GetLongest`]
 
 Reads whichever of aszNames is next, the longest if several are: it tries every name from the same place, remembers
-where the longest one that matched ended, and goes there.  GetLongestIdentifier and GetLongestCharacterSequence call
+where the longest one that matched ended, and goes there.  Leading white space is skipped once, before the first name,
+and only stays skipped if a name matches.  GetLongestIdentifier and GetLongestCharacterSequence call
 it.
 
 - `bIdentifier`: match each name with GetExactIdentifier, else with GetExactCharacterSequence.
