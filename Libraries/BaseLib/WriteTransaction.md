@@ -505,17 +505,21 @@ are kept, until that is committed.
 ### [`CWriteTransaction::ReleaseSet`]
 
 Gives back the reserved names ([`CCodabase::ReleaseNames`]) and the locks ([`CCodabase::ReleaseLocks`]) that pcSet lists
-and pcKept doesn't.
+and pcKept doesn't.  The locks are listed to be released together.  One there is no memory to list is released on its
+own ([`CCodabase::ReleaseLock`]).
 
 - `pcKept`: the transaction's other write set, or NULL if there is none.
 
 ### [`CWriteTransaction::ReserveNewName`]
 
-Reserves szName in the Codabase for this transaction ([`CCodabase::ReserveName`]) and notes it in the write set.  With a
-sealed set it does both with the commit thread's mutex locked: that thread might otherwise give back the same name,
-which the sealed set had reserved, between the two.
+Lists szName in the write set and reserves it in the Codabase for this transaction ([`CCodabase::ReserveName`]).  It is
+listed first, as a name that was reserved and isn't listed would never be given back.  One that then can't be reserved
+stays listed, which does nothing: only the names a transaction owns are given back.
 
-- Returns: false if the store holds the name or another transaction has reserved it.
+With a sealed set it does both with the commit thread's mutex locked: that thread might otherwise give back the same
+name, which the sealed set had reserved, between the two.
+
+- Returns: false if the store holds the name, another transaction has reserved it, or there is no memory for it.
 
 ### [`CWriteTransaction::GetSealed`]
 

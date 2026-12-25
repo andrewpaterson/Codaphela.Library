@@ -689,6 +689,10 @@ doesn't take the store mutex.
 
 Releases transaction iTransaction's locks on the records listed in paoiLocked ([`CLockManager::Release`]).
 
+### [`CCodabase::ReleaseLock`]
+
+Releases transaction iTransaction's lock on the record of index oi ([`CLockManager::Release`]).
+
 ### [`CCodabase::ReserveName`]
 
 Reserves szName for pcTransaction, which is about to add a record with it.  Under the store mutex, so that no other
@@ -699,12 +703,14 @@ deadlock.
 A name the store holds is free all the same if the record it names there goes with pcTransaction's changes
 ([`CWriteTransaction::RemovesStored`]).
 
-- Returns: false, logged, if the name is taken.
+- Returns: false, logged, if the name is taken or there is no memory to reserve it.
 
 ### [`CCodabase::ReleaseNames`]
 
-Takes out of mcReservedNames each name in paszNames that transaction iTransaction owns.  A transaction calls it when
-it commits, aborts or dies.
+Takes out of mcReservedNames each name in paszNames that transaction iTransaction owns, leaving out those in paszKept.
+A transaction calls it when it commits, aborts or dies.
+
+- `paszKept`: names in order that aren't to be given back yet, or NULL.
 
 ### [`CCodabase::CommitWriteSet`]
 

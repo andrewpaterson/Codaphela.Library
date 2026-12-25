@@ -479,7 +479,7 @@ CChars* CArrayChars::InsertIntoSorted(char* szText, char* szLastCharInclusive)
 		{
 			pcChars2->Init(szText, 0, (size)(szLastCharInclusive - szText)+1);
 		}
-		return pcChars2;
+		return KeepInserted(iIndex, (size)(szLastCharInclusive - szText)+1);
 	}
 }
 
@@ -519,8 +519,29 @@ CChars* CArrayChars::InsertIntoSorted(CChars* psz)
 		{
 			pcChars2->Init(psz);
 		}
-		return pcChars2;
+		return KeepInserted(iIndex, psz->Length());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The string inserted at iIndex, taken out again if there was no memory for
+// its uiLength characters: an empty one there would be out of order.
+//
+//////////////////////////////////////////////////////////////////////////
+CChars* CArrayChars::KeepInserted(lsize iIndex, size uiLength)
+{
+	CChars*	pcChars;
+
+	pcChars = mcArray.Get(iIndex);
+	if (pcChars->Length() != uiLength)
+	{
+		pcChars->Kill();
+		mcArray.RemoveAt(iIndex);
+		return NULL;
+	}
+	return pcChars;
 }
 
 

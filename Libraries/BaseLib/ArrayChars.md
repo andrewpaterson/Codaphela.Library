@@ -129,7 +129,15 @@ next byte must be the caller's.
 
 On a faked list both add nothing: its strings have no terminating zero to compare to.
 
-- Returns: the string in the list, the one already there or the new one; NULL on a faked list.
+- Returns: the string in the list, the one already there or the new one; NULL on a faked list, or if there is no memory
+  for a new one, when the list is as it was.
+
+### [`CArrayChars::KeepInserted`]
+
+Returns the string InsertIntoSorted has just put at iIndex.  If it hasn't the uiLength characters it should, because
+there was no memory for them, it takes the string out of the list again: an empty one there would be out of order.
+
+- Returns: the string, or NULL if it was taken out.
 
 ### [`CArrayChars::Remove`]
 

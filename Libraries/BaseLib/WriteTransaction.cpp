@@ -1361,15 +1361,26 @@ void CWriteTransaction::ReleaseResources(void)
 //////////////////////////////////////////////////////////////////////////
 void CWriteTransaction::ReleaseSet(CWriteSet* pcSet, CWriteSet* pcKept)
 {
+	SMapIterator	sIter;
 	CArrayOIndex	aoiLocked;
-	CArrayChars		aszReserved;
+	OIndex			oi;
+	bool			bExists;
 
+	mpcCodabase->ReleaseNames(pcSet->GetReserved(), (pcKept != NULL) ? pcKept->GetReserved() : NULL, miStartNumber);
+
+	//They are listed to be released together.  One there is no memory to list is released on its own: every later
+	//transaction that wanted it would wait for it for ever.
 	aoiLocked.Init();
-	aszReserved.Init();
-	pcSet->GetResources(pcKept, &aoiLocked, &aszReserved);
-	mpcCodabase->ReleaseNames(&aszReserved, miStartNumber);
+	bExists = pcSet->StartLocked(&sIter, &oi);
+	while (bExists)
+	{
+		if (((pcKept == NULL) || (pcKept->GetLocked(oi) == LM_None)) && !aoiLocked.Add(oi))
+		{
+			mpcCodabase->ReleaseLock(miStartNumber, oi);
+		}
+		bExists = pcSet->IterateLocked(&sIter, &oi);
+	}
 	mpcCodabase->ReleaseLocks(miStartNumber, &aoiLocked);
-	aszReserved.Kill();
 	aoiLocked.Kill();
 }
 
@@ -1389,10 +1400,16 @@ bool CWriteTransaction::ReserveNewName(const char* szName)
 	{
 		mpcCodabase->mcCommitThread.Lock();
 	}
-	bReserved = mpcCodabase->ReserveName(szName, this);
+	//It is listed first: one that was reserved and isn't in the set would never be given back.  One listed that isn't
+	//this transaction's is passed over then.
+	bReserved = mpcSet->AddReserved(szName);
 	if (bReserved)
 	{
-		mpcSet->AddReserved(szName);
+		bReserved = mpcCodabase->ReserveName(szName, this);
+	}
+	else
+	{
+		gcLogger.Error2(__METHOD__, " Cannot Add Name [", szName, "].  There is no memory to list it.", NULL);
 	}
 	if (mpcSealed != NULL)
 	{

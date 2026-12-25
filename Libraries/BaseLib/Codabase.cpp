@@ -933,9 +933,10 @@ bool CCodabase::ReserveName(const char* szName, CWriteTransaction* pcTransaction
 		mcMutex.Unlock();
 		return gcLogger.Error2(__METHOD__, " Cannot Add Name [", szName, "].  Another transaction is adding it.", NULL);
 	}
-	if (piOwner == NULL)
+	if ((piOwner == NULL) && !mcReservedNames.Put(szName, &iTransaction))
 	{
-		mcReservedNames.Put(szName, &iTransaction);
+		mcMutex.Unlock();
+		return gcLogger.Error2(__METHOD__, " Cannot Add Name [", szName, "].  There is no memory to reserve it.", NULL);
 	}
 	mcMutex.Unlock();
 	return true;
@@ -947,7 +948,7 @@ bool CCodabase::ReserveName(const char* szName, CWriteTransaction* pcTransaction
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabase::ReleaseNames(CArrayChars* paszNames, int64 iTransaction)
+void CCodabase::ReleaseNames(CArrayChars* paszNames, CArrayChars* paszKept, int64 iTransaction)
 {
 	size	i;
 	int64*	piOwner;
@@ -959,6 +960,10 @@ void CCodabase::ReleaseNames(CArrayChars* paszNames, int64 iTransaction)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		szName = paszNames->GetText(i);
+		if ((paszKept != NULL) && (paszKept->FindInSorted(szName) != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			continue;
+		}
 		piOwner = mcReservedNames.Get(szName);
 		if ((piOwner != NULL) && (*piOwner == iTransaction))
 		{
@@ -1291,6 +1296,16 @@ ELockResult CCodabase::LockObject(int64 iTransaction, OIndex oi, ELockMode eMode
 void CCodabase::ReleaseLocks(int64 iTransaction, CArrayOIndex* paoiLocked)
 {
 	mcLocks.Release(iTransaction, paoiLocked);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::ReleaseLock(int64 iTransaction, OIndex oi)
+{
+	mcLocks.Release(iTransaction, oi);
 }
 
 
