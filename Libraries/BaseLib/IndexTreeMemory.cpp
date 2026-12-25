@@ -95,7 +95,7 @@ void CIndexTreeMemory::Init(CIndexTreeConfig* pcConfig, CDataIO* pcDataIO, CInde
 	}
 	else
 	{
-		Init();
+		Init(LifeLocal<CMallocator>(&gcSystemAllocator), pcDataIO, pcDataSize, pcDataFree);
 	}
 }
 
