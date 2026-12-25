@@ -588,6 +588,48 @@ void TestImageResampleBicubicOvershoot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tall, narrow image made wide and short: the rows between the two
+// passes are 112,000 bytes, though neither image's channel is over 64KB,
+// and the last dest row is read from past their first 64KB.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageResampleBicubicLargeRows(void)
+{
+	int32	aiDest[10 * 2];
+	int32*	paiSource;
+	int		i;
+	int		iMismatches;
+
+	//Each source row is twice its number, so a dest row is twice the place it samples: 349.5 and 1049.5.
+	paiSource = (int32*)malloc(sizeof(int32) * 2 * 1400);
+	for (i = 0; i < 1400; i++)
+	{
+		paiSource[i * 2] = i * 2;
+		paiSource[i * 2 + 1] = i * 2;
+	}
+
+	Ptr<CImage> pcSource = OPMalloc<CImage>(2, 1400, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	SetResampleIntegers(pcSource, 0, paiSource);
+	free(paiSource);
+	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 10, 2);
+	AssertTrue(ResampleBicubic(pcSource, pcDest));
+	GetResampleIntegers(pcDest, 0, aiDest);
+
+	iMismatches = 0;
+	for (i = 0; i < 10; i++)
+	{
+		iMismatches += (aiDest[i] == 699) ? 0 : 1;
+		iMismatches += (aiDest[10 + i] == 2099) ? 0 : 1;
+	}
+	AssertInt(0, iMismatches);
+
+	pcSource = NULL;
+	pcDest = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The RMS difference from a smooth image.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1265,8 +1307,6 @@ void TestImageResampler(void)
 	TestImageResampleBoxEighth();
 	TestImageResampleBoxThirds();
 	TestImageResampleBoxFlat();
-	TestImageResampleBicubicRamp();
-	TestImageResampleBicubicOvershoot();
 	TestImageResampleSmartSmooth();
 	TestImageResampleSmartEdge();
 	TestImageResampleSmartStaircase();
@@ -1276,6 +1316,30 @@ void TestImageResampler(void)
 	TestImageResamplerMethods();
 	TestImageResamplerModify();
 	TestImageResamplerRealImage();
+
+	ObjectsKill(false);
+	DataIOKill();
+
+	TestStatistics();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Apart from the other filters' tests, which take too long for the 65
+// targets, so that these run there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageResampleBicubic(void)
+{
+	BeginTests();
+
+	DataIOInit();
+	ObjectsInit();
+
+	TestImageResampleBicubicRamp();
+	TestImageResampleBicubicOvershoot();
+	TestImageResampleBicubicLargeRows();
 
 	ObjectsKill(false);
 	DataIOKill();

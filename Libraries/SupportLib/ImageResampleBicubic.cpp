@@ -125,12 +125,13 @@ bool ResampleBicubicFloats(float64* pafSource, float64* pafDest, SBicubicAxis* p
 	uiDestWidth = psX->uiDest;
 	uiSourceHeight = psY->uiSource;
 
-	//The dest's width by the source's height: neither image has that many, so that they exist doesn't say it fits.
-	if (uiDestWidth > MAX_SIZE / sizeof(float64) / uiSourceHeight)
+	//The dest's width by the source's height: neither image has that many, so that they exist doesn't say it fits.  They can
+	//pass 64KB with a 16 bit size.
+	if (uiDestWidth > MAX_LSIZE / sizeof(float64) / uiSourceHeight)
 	{
 		return false;
 	}
-	pafRows = (float64*)malloc(sizeof(float64) * uiDestWidth * uiSourceHeight);
+	pafRows = (float64*)malloc(sizeof(float64) * (lsize)uiDestWidth * uiSourceHeight);
 	if (pafRows == NULL)
 	{
 		return false;
