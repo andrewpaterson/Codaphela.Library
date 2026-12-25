@@ -43,6 +43,9 @@ typedef CArrayTemplate<SRasterScreenVertex>	CArrayRasterScreenVertex;
 //
 //A skinned mesh's instance has its own vertices, pcPosed, which are drawn in place of the mesh's, its triangles being the
 //mesh's.  They're already where they go, so its axes are none, and its bounds are its own.  Init puts a mesh where it is.
+//
+//With bEdges its mesh's edges (CRasterMesh::mauiEdges) are drawn a pixel wide in uiEdgeColour, whatever the lights, and without
+//bFaces its triangles aren't.
 struct SRasterInstance
 {
 	CRasterMesh*	pcMesh;
@@ -52,6 +55,9 @@ struct SRasterInstance
 	SInt32Vec3		sOffset;
 	bool			bMirrored;
 	bool			bUnlit;  //Shaded the most, whatever the lights: its colour is its own (particles).
+	bool			bFaces;
+	bool			bEdges;
+	uint32			uiEdgeColour;  //0xAARRGGBB, solid whatever its alpha.
 
 	void			Init(CRasterMesh* pcRasterMesh);
 	void			OnlyTurns(void);
@@ -192,6 +198,32 @@ struct SRasterListJob
 };
 
 
+//An edge that may draw, the first of its two vertices in its job's puiEdges, and the rows of the target it's drawn on.
+struct SRasterEdgeDrawable
+{
+	uint32	uiEdge;
+	int32	iTop;
+	int32	iBottom;
+};
+
+
+//Some of an instance's edges, to find the drawables in and then to draw.
+struct SRasterEdgeJob
+{
+	CRasteriser*			pcRasteriser;
+	CRasterTarget*			pcTarget;
+	uint32*					puiEdges;
+	size					uiNumEdges;
+	SRasterScreenVertex*	psScreen;  //The instance's first vertex, on the screen
+	SRasterViewVertex*		psView;  //and in the eye's space, for an edge that crosses the near plane.
+	uint32					uiColour;
+	SRasterEdgeDrawable*	psDrawables;  //Room for all its edges.
+	size					uiNumDrawables;
+	int32					iTop;  //Of all its drawables.
+	int32					iBottom;
+};
+
+
 //Some rows of the target to draw.
 struct SRasterBandJob
 {
@@ -207,6 +239,8 @@ typedef CArrayTemplate<SRasterProjectJob>	CArrayRasterProjectJob;
 typedef CArrayTemplate<SRasterListJob>		CArrayRasterListJob;
 typedef CArrayTemplate<SRasterBandJob>		CArrayRasterBandJob;
 typedef CArrayTemplate<SRasterDrawable>		CArrayRasterDrawable;
+typedef CArrayTemplate<SRasterEdgeJob>		CArrayRasterEdgeJob;
+typedef CArrayTemplate<SRasterEdgeDrawable>	CArrayRasterEdgeDrawable;
 typedef CArrayTemplatePrimitive<uint64>		CArrayRasterLightMask;
 
 
@@ -224,6 +258,12 @@ typedef CArrayTemplatePrimitive<uint64>		CArrayRasterLightMask;
 //GetLights is what it shades with, which starts as the light it has always had (see CRasterLights).  A vertex's shade is
 //worked out when it's projected.  A point light is only worked out for an instance it may reach, by its mesh's bounds
 //turned and moved, so msMin and msMax must be up to date, and then only for a vertex within its reach.
+//
+//Instances' edges (SRasterInstance's bEdges) are drawn after every opaque triangle and before any transparent one, testing and
+//writing depth.  One is a pixel in each column it crosses, or in each row if it's steeper, with no end drawn twice where two meet.
+//It's drawn as if it were nearer by as far as SetEdgePixels' pixels are wide there, and while any instance's are drawn every triangle
+//as if it were farther by as much as its depth changes across a pixel, so that the faces it's the edge of don't hide it however steep
+//they're seen: neither moves anything a pixel or more on the screen.
 //
 //Given jobs that can run at the same time (SetJobs), instances are drawn by them: vertices are projected, then the triangles
 //that may draw are found, then the target is drawn a band of rows at a time.  A band draws its triangles in the order they'd
@@ -257,6 +297,11 @@ protected:
 	CArrayRasterListJob			masListJobs;
 	CArrayRasterBandJob			masBandJobs;
 	CArrayRasterDrawable		masDrawables;
+	size						muiOpaqueLists;  //How many of masListJobs are opaque: edges are drawn after them.
+	CArrayRasterEdgeJob			masEdgeJobs;
+	CArrayRasterEdgeDrawable	masEdgeDrawables;
+	int32						miEdgePixels;
+	bool						mbPushFaces;  //Edges are being drawn: triangles are pushed back (FacePush).
 
 public:
 	void	Init(void);
@@ -265,6 +310,7 @@ public:
 	void			SetCullBackFaces(bool bCullBackFaces);
 	void			SetFilter(ERasterFilter eFilter);
 	void			SetBumps(ERasterBumps eBumps);
+	void			SetEdgePixels(int32 iPixels);
 	void			SetVirtual(CRasterVirtual* pcVirtual);
 	CRasterVirtual*	GetVirtual(void);
 	void			WantedPages(CArrayInt* paiDest);
@@ -291,6 +337,14 @@ protected:
 	void	InitDrawRun(SRasterDrawRun* psDest, CRasterMesh* pcMesh, size uiRun, SRasterScreenVertex* psScreen, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
 	void	DrawMesh(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables);
 	void	AddListJobs(SRasterDrawRun* psRun, CRasterTarget* pcTarget, SRasterDrawable** ppsDrawables);
+	void	DrawInstance(SRasterInstance* psInstance, size uiInstance, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, SRasterDrawable** ppsDrawables);
+	void	BandTriangles(SRasterBandJob* psJob, size uiFirstList, size uiEndList);
+	bool	InitEdgeJob(SRasterEdgeJob* psJob, SRasterInstance* psInstance, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget);
+	void	AddEdgeJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterTarget* pcTarget);
+	bool	EdgeEnds(SRasterEdgeJob* psJob, uint32 uiEdge, SRasterScreenVertex* asEnds);
+	void	DrawEdge(SRasterEdgeJob* psJob, uint32 uiEdge, int32 iTop, int32 iBottom);
+	void	BandEdges(SRasterBandJob* psJob);
+	int32	FacePush(SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC);
 	void	DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
 	template<int CHANNELS>
 	void	FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
@@ -306,6 +360,7 @@ protected:
 
 	static void	ProjectJob(void* pvJob);
 	static void	ListJob(void* pvJob);
+	static void	EdgeJob(void* pvJob);
 	static void	BandJob(void* pvJob);
 };
 

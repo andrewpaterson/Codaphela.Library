@@ -673,6 +673,29 @@ void CRasterCamera::ViewToMesh(SRasterUnitVec3* psDest, SRasterUnitVec3* psView)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pixel is as wide as a perspective view's distance over its focal
+// length, and what's nearer by a part of the distance is deeper by that part
+// of the depth.  No deeper than a depth can be.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CRasterCamera::Nearer(int32 iDepth, int32 iPixels) const
+{
+	int64	iNearer;
+
+	if (meProjection == RP_Perspective)
+	{
+		iNearer = iDepth + (((int64)iDepth * iPixels) / ((miFocalLength > 0) ? miFocalLength : 1));
+	}
+	else
+	{
+		iNearer = iDepth + (((int64)iPixels << 32) / ((msOrthographicScale.miRaw > 0) ? msOrthographicScale.miRaw : 1));
+	}
+	return (iNearer > 0x7FFFFFFF) ? 0x7FFFFFFF : (int32)iNearer;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ERasterProjection CRasterCamera::GetProjection(void) const

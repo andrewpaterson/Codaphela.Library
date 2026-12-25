@@ -21,6 +21,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __RASTER_MESH_H__
 #define __RASTER_MESH_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayTemplatePrimitive.h"
 #include "BaseLib/FixedPoint.h"
 #include "BaseLib/Int32Vec2.h"
 #include "BaseLib/Int32Vec3.h"
@@ -118,6 +119,7 @@ typedef CArrayTemplate<SRasterTriangle>		CArrayRasterTriangle;
 typedef CArrayTemplate<SRasterSkinVertex>	CArrayRasterSkinVertex;
 typedef CArrayTemplate<SRasterSkinWeight>	CArrayRasterSkinWeight;
 typedef CArrayTemplate<SRasterTextureRun>	CArrayRasterTextureRun;
+typedef CArrayTemplatePrimitive<uint32>		CArrayRasterEdge;
 typedef CArray<CRasterTexture>				CArrayRasterTexture;
 
 
@@ -142,6 +144,9 @@ typedef CArray<CRasterTexture>				CArrayRasterTexture;
 //textures aren't in its file: they're given again after ReadFile, and a run of a texture it hasn't got is drawn with none.
 //
 //A mesh with a run whose bump is in tangent space has each vertex's tangent space in masTangents, and one with none has none.
+//
+//One made to have its edges drawn (SRasterInstance's bEdges) has them in mauiEdges, two of its vertices each.  They aren't in its
+//file either.
 //
 //Its vertices from muiFirstUnlit on are shaded the most whatever the lights, as an unlit instance's are (particles): they're
 //an unlit material's (CMaterialProperties' mbUnlit), whose triangles BuildRasterMesh gives their own copies of the vertices
@@ -178,6 +183,7 @@ public:
 	CArrayRasterTextureRun	masAdditiveRuns;
 	CArrayRasterTexture		mapTextures;
 	bool					mbVirtual;  //Every triangle textured by the rasteriser's virtual texture (CRasteriser::SetVirtual), its UVs over the whole of it.
+	CArrayRasterEdge		mauiEdges;  //Two vertices for each edge, or none.
 
 	void	Init(void);
 	void	Free(void) override;
@@ -192,6 +198,7 @@ public:
 	bool	ReadFile(const char* szFilename, uint64 uiSource);
 
 	size			NumTriangles(void) const;
+	size			NumEdges(void) const;
 	bool			IsSkinned(void) const;
 	bool			IsTextured(void) const;
 	int32			AddTexture(Ptr<CRasterTexture> pTexture);

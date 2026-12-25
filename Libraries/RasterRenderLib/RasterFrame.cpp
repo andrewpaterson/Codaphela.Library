@@ -187,6 +187,7 @@ void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	masTop.Init();
 	masLineCorners.Init();
 	mauiLineColours.Init();
+	msShading.Init();
 
 	PostInit();
 }
@@ -225,6 +226,7 @@ void CRasterFrame::Class(void)
 	U_Unknown(CArrayRasterInstance, masTop);
 	U_Unknown(CArrayFloat32Vec3, masLineCorners);
 	U_Unknown(CArrayRenderColour, mauiLineColours);
+	U_Unknown(SRenderShading, msShading);
 }
 
 
@@ -389,6 +391,11 @@ void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth, int32 iHeigh
 	Ptr<CRasterRenderer>	pRenderer;
 	int32					iScale;
 
+	if (msShading.HasEdges())
+	{
+		mpRenderScene->WantEdges();
+		pcRasteriser->SetEdgePixels(RENDER_EDGE_PIXELS);
+	}
 	mpRenderScene->Update();
 	pRenderer = mpRenderScene->GetRenderer();
 	iScale = pRenderer->GetScale();
@@ -681,6 +688,7 @@ void CRasterFrame::ExtractInstances(int32 iScale)
 				if (ExtractPosed(&pInstance, &pInstanceMesh, &pRasterMesh, iScale))
 				{
 					Hold(pRasterMesh);
+					Shade(masInstances.Tail(), &pInstanceMesh);
 				}
 			}
 			else if (!pInstanceMesh->mpEditor->mpMesh->mcSkin.InUse())
@@ -688,10 +696,24 @@ void CRasterFrame::ExtractInstances(int32 iScale)
 				pConnection = pInstanceMesh->mapConnections.Get(0);
 				Hold(pRasterMesh);
 				RasterPlace(masInstances.Add(), &pRasterMesh, &pConnection->msWorldMatrix, iScale);
+				Shade(masInstances.Tail(), &pInstanceMesh);
 			}
 		}
 	}
 	ReleaseUnusedPosed();
+}
+
+
+//An instance's mesh is drawn as the frame's shading says.
+void CRasterFrame::Shade(SRasterInstance* psInstance, CInstanceMesh* pcInstanceMesh)
+{
+	psInstance->bUnlit = msShading.eShading != RSH_Shaded;
+	psInstance->bFaces = msShading.HasFaces();
+	psInstance->bEdges = msShading.HasEdges();
+	if (psInstance->bEdges)
+	{
+		psInstance->uiEdgeColour = msShading.EdgeColour(pcInstanceMesh);
+	}
 }
 
 
@@ -792,6 +814,9 @@ void CRasterFrame::SetLines(Ptr<CArrayRenderLines> pLines)
 {
 	mpLines = pLines;
 }
+
+
+void CRasterFrame::SetShading(SRenderShading* psShading) { msShading = *psShading; }
 
 
 //////////////////////////////////////////////////////////////////////////

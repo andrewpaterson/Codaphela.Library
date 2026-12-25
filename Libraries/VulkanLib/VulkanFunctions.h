@@ -102,6 +102,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 	F(vkCmdSetScissor) \
 	F(vkCmdSetFrontFace) \
 	F(vkCmdSetCullMode) \
+	F(vkCmdSetDepthBias) \
 	F(vkCmdBindPipeline) \
 	F(vkCmdBindDescriptorSets) \
 	F(vkCmdBindVertexBuffers) \

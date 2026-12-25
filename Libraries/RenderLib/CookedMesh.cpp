@@ -77,6 +77,8 @@ void CCookedMesh::Init(void)
 	msMin.Zero();
 	msMax.Zero();
 	mbVirtual = false;
+	mauiEdges.Init();
+	mbEdges = false;
 
 	PostInit();
 }
@@ -88,6 +90,7 @@ void CCookedMesh::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CCookedMesh::Free(void)
 {
+	mauiEdges.Kill();
 	masSubmeshes.Kill();
 	mauiIndices.Kill();
 	masSkinWeights.Kill();
@@ -124,6 +127,8 @@ void CCookedMesh::Class(void)
 	U_3Float32(msMin);
 	U_3Float32(msMax);
 	U_Bool(mbVirtual);
+	U_Unknown(CArrayCookedUint, mauiEdges);
+	U_Bool(mbEdges);
 }
 
 
@@ -851,6 +856,8 @@ void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress,
 	masSubmeshes.ReInit();
 	mapMaterials.RemoveAll();
 	mapMade.RemoveAll();
+	mauiEdges.ReInit();
+	mbEdges = false;
 	muiNumMatrices = 0;
 
 	aiFaceVertices.Init();
@@ -972,4 +979,6 @@ bool CCookedMesh::IsSkinned(void) const { return masSkinVertices.NumElements() >
 bool CCookedMesh::HasColours(void) const { return mauiColours.NumElements() > 0; }
 bool CCookedMesh::HasUVs(void) const { return masUVs.NumElements() > 0; }
 bool CCookedMesh::HasTangents(void) const { return masTangents.NumElements() > 0; }
+bool CCookedMesh::HasEdges(void) const { return mbEdges; }
+size CCookedMesh::NumEdges(void) const { return mauiEdges.NumElements() / 2; }
 

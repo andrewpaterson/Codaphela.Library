@@ -1281,7 +1281,9 @@ static void TestRasterMakeTwoSided(CArrayRasterTextureRun* pasRuns)
 // textured, the second time runs of them are, which draw something else,
 // the third time those runs are bumped too, lit at each pixel, and the
 // fourth time with a coloured point light, worked out at each bumped pixel
-// (RBU_AllLights).  The last time every other run is two sided.
+// (RBU_AllLights).  The fifth time every other run is two sided.  The last
+// time they have edges, long and short, more than one job's: one instance's
+// over its triangles and one's alone.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasteriserJobs(void)
@@ -1383,7 +1385,7 @@ void TestRasteriserJobs(void)
 	asInstances[2] = asInstances[0];
 	asInstances[2].sOffset.Init(-(1 << 17), 1 << 16, 1 << 17);
 
-	for (iTextured = 0; iTextured < 5; iTextured++)
+	for (iTextured = 0; iTextured < 6; iTextured++)
 	{
 		if (iTextured == 1)
 		{
@@ -1412,6 +1414,27 @@ void TestRasteriserJobs(void)
 				AssertTrue(apRaster[i]->IsTwoSided());
 			}
 		}
+		else if (iTextured == 5)
+		{
+			for (i = 0; i < 90000; i++)
+			{
+				uiRandom = uiRandom * 1103515245 + 12345;
+				iCorner = (int)((uiRandom >> 8) % 23333) * 3;
+				apRaster[0]->mauiEdges.Add((uint32)iCorner);
+				apRaster[0]->mauiEdges.Add((uint32)(((i % 500) == 0) ? 69999 - iCorner : iCorner + 1));
+			}
+			for (i = 0; i < 299; i++)
+			{
+				apRaster[1]->mauiEdges.Add((uint32)i);
+				apRaster[1]->mauiEdges.Add((uint32)i + 1);
+			}
+			asInstances[1].bEdges = true;
+			asInstances[1].uiEdgeColour = 0x0012FE34;
+			asInstances[2].bEdges = true;
+			asInstances[2].bFaces = false;
+			asInstances[2].uiEdgeColour = 0xFFFE1234;
+			cRasteriser.SetEdgePixels(2);
+		}
 		for (iCull = 0; iCull < 2; iCull++)
 		{
 			cRasteriser.SetCullBackFaces(iCull == 0);
@@ -1420,6 +1443,8 @@ void TestRasteriserJobs(void)
 			cWithout.Clear(TEST_BLACK);
 			cRasteriser.Draw(asInstances, 3, &cCamera, &cWithout);
 			AssertTrue(CountPixels(&cWithout, TEST_BLACK) < 200 * 150 - 1000);
+			AssertBool(iTextured == 5, CountPixels(&cWithout, 0xFF12FE34) > 500);
+			AssertBool(iTextured == 5, CountPixels(&cWithout, 0xFFFE1234) > 50);
 			if (iCull == 0)
 			{
 				if (iTextured == 0)

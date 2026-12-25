@@ -56,7 +56,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
-	bool				IsOutOfDate(void);
+	bool				IsOutOfDate(bool bEdges);  //bEdges says its render mesh is to have them (CRenderScene::WantEdges).
 	void				Made(Ptr<CRenderMesh> pMesh);
 	void				SetCooked(Ptr<CCookedMesh> pCooked);
 	Ptr<CCookedMesh>	GetCooked(void);  //NULL if none was given, or the editor has changed since it was.
@@ -89,6 +89,10 @@ typedef CHashMapPrimitiveTemplate<CMeshEditor*, CRenderSceneMesh*>	CHashMapRende
 //again.  A material is told from another by its object, so one changed in place isn't seen: give the instance another.  In
 //a scene with a virtual texture these are drawn with their materials' own images, not from it.
 //
+//WantEdges is for a frame that draws its meshes' edges (SRenderShading): from then on every render mesh has them
+//(CCookedMesh::FindEdges), and one that hasn't is made again at the next update.  A scene never drawn so finds none.  A mesh made
+//of a cooked one whose edges had been found already (SetCooked) isn't made again.
+//
 //The factory isn't an object in the graph, so the app keeps it for as long as this.
 class CRenderScene : public CObject
 {
@@ -100,6 +104,7 @@ protected:
 	CRenderFactory*				mpcFactory;
 	CArray<CRenderSceneMesh>	mapMeshes;
 	CHashMapRenderSceneMeshes	mcByEditor;  //mapMeshes', by their editors: a scene of a thousand editors looked each one up by walking them all, twice a frame.
+	bool						mbEdges;  //Render meshes are made with their edges.
 
 public:
 	void				Init(Ptr<CScene> pScene, CRenderFactory* pcFactory, Ptr<CRenderer> pRenderer);
@@ -112,6 +117,7 @@ public:
 	//noinspection UnusedLibraryFunction: called by SceneViewLib's CViewedScene::KeepMesh for HCP65-Sculpt, which the analysed solutions don't build.
 	void				KeepMesh(Ptr<CMeshEditor> pEditor);
 	CRenderFactory*		GetFactory(void) const;
+	void				WantEdges(void);
 
 	Ptr<CRenderMesh>	GetMesh(Ptr<CMeshEditor> pEditor);  //NULL if the scene's instances didn't use it at the last update.
 	Ptr<CRenderMesh>	GetInstanceMesh(CInstanceMesh* pcInstanceMesh);  //What an instance's mesh is drawn with: the editor's, or that of its own materials.

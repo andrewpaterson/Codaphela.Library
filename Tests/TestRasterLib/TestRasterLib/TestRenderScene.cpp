@@ -454,6 +454,64 @@ void TestRenderSceneOwnMaterials(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Render meshes have no edges until they're wanted.  Then one without is
+// made again, once, and one made of a cooked mesh whose edges had been
+// found isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRenderSceneWantEdges(void)
+{
+	CRasterRenderFactory	cFactory;
+	Ptr<CScene>				pScene;
+	Ptr<CRenderScene>		pRenderScene;
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CMeshEditor>		pFound;
+	Ptr<CCookedMesh>		pCooked;
+	Ptr<CRasterRenderMesh>	pMesh;
+	Ptr<CRasterRenderMesh>	pFoundMesh;
+
+	cFactory.Init(100);
+	pScene = OPMalloc<CScene>();
+	pEditor = TestRenderSceneEditor();
+	pFound = TestRenderSceneEditor();
+	TestRenderSceneAddInstance(pScene, pEditor);
+	TestRenderSceneAddInstance(pScene, pFound);
+	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pCooked = OTMalloc<CCookedMesh>();
+	pCooked->Cook(&pFound->GetOutput());
+	pCooked->FindEdges();
+	pRenderScene->SetCooked(pFound, pCooked);
+
+	pRenderScene->Update();
+	pMesh = pRenderScene->GetMesh(pEditor);
+	pFoundMesh = pRenderScene->GetMesh(pFound);
+	AssertFalse(pMesh->HasEdges());
+	AssertSize(0, pMesh->GetRasterMesh()->NumEdges());
+	AssertTrue(pFoundMesh->HasEdges());
+	AssertSize(3, pFoundMesh->GetRasterMesh()->NumEdges());
+
+	pRenderScene->WantEdges();
+	pRenderScene->Update();
+	AssertFalse(pRenderScene->GetMesh(pEditor) == pMesh);
+	AssertTrue(pRenderScene->GetMesh(pFound) == pFoundMesh);
+	pMesh = pRenderScene->GetMesh(pEditor);
+	AssertTrue(pMesh->HasEdges());
+	AssertSize(3, pMesh->GetRasterMesh()->NumEdges());
+	pRenderScene->WantEdges();
+	pRenderScene->Update();
+	AssertTrue(pRenderScene->GetMesh(pEditor) == pMesh);
+
+	pFoundMesh = NULL;
+	pMesh = NULL;
+	pCooked = NULL;
+	pRenderScene = NULL;
+	pScene = NULL;
+	cFactory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRenderScene(void)
@@ -469,6 +527,7 @@ void TestRenderScene(void)
 	TestRenderSceneUnused();
 	TestRenderSceneMadeElsewhere();
 	TestRenderSceneOwnMaterials();
+	TestRenderSceneWantEdges();
 
 	ObjectsKill(false);
 	NumberKill();

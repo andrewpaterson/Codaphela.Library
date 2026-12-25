@@ -30,6 +30,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SceneParticles.h"
 #include "RenderLib/RenderLines.h"
 #include "RenderLib/RenderScene.h"
+#include "RenderLib/RenderShading.h"
 #include "VulkanRenderMesh.h"
 #include "VulkanTarget.h"
 #include "VulkanVirtual.h"
@@ -48,7 +49,10 @@ struct SVulkanFrameInstance
 	VkDescriptorSet		hSkin;
 	uint32				uiPaletteOffset;
 	bool				bMirrored;
-	bool				bUnlit;  //Particles: every submesh drawn unlit, as an unlit material's is.
+	bool				bUnlit;  //Particles, and every mesh of an unlit view: every submesh drawn unlit, as an unlit material's is.
+	bool				bEdges;  //Its edges are drawn, in uiEdgeColour (0xAARRGGBB),
+	bool				bEdgesOnly;  //and its triangles aren't.
+	uint32				uiEdgeColour;
 };
 
 
@@ -93,6 +97,9 @@ typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 //The lines it's given (SetLines, NULL for none) are drawn after the scene as ribbons facing the eye (CRenderLines), those on top
 //once the depth is cleared.  A set's ribbons are a mesh kept as particles' are, with room for more than it has, so it's only
 //made again when it has too many.
+//
+//SetShading says how it draws its meshes: with no lights, as wireframes, or with their edges (SRenderShading).  Particles and lines
+//are drawn the same in each.
 class CVulkanFrame : public CObject
 {
 CONSTRUCTABLE(CVulkanFrame);
@@ -123,6 +130,7 @@ protected:
 	Ptr<CArrayRenderLines>		mpLines;			//What it draws over the scene, whoever draws it's.
 	CArray<CVulkanRenderMesh>	mapLineMeshes;		//Each of those's ribbons, kept between frames (NULL for none).
 	CArrayVulkanFrameInstance	masTop;				//The ones on top, drawn after everything else.
+	SRenderShading				msShading;
 
 public:
 	void	Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
@@ -134,6 +142,7 @@ public:
 	bool	Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, int32 iX, int32 iY, uint32 uiBackground);
 	void	SetVirtualCache(int32 iSlots, int32 iPagesAFrame, bool bDecoded = false);
 	void	SetLines(Ptr<CArrayRenderLines> pLines);
+	void	SetShading(SRenderShading* psShading);
 
 	Ptr<CVulkanVirtual>	GetVirtual(void) const;  //NULL until a scene with a virtual texture is drawn.
 	size				NumPagesLoaded(void) const;
@@ -156,6 +165,7 @@ protected:
 	void	ExtractLights(void);
 	void	DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst);
 	void	SortFarFirst(CArrayInt* paiOrder);
+	void	DrawEdges(CVulkanRenderer* pcRenderer);
 	bool	PrepareVirtual(void);
 	void	LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY);
 	void	LoadWanted(void);

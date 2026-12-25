@@ -33,13 +33,15 @@ CONSTRUCTABLE(CRenderMesh);
 DESTRUCTABLE(CRenderMesh);
 protected:
 	Ptr<CRenderer>	mpRenderer;
+	bool			mbEdges;  //Made of a cooked mesh whose edges had been found, so they can be drawn.
 
 public:
-	void			Init(Ptr<CRenderer> pRenderer);
+	void			Init(Ptr<CRenderer> pRenderer, bool bEdges = false);
 	void			Class(void) override;
 	void			Free(void) override;
 
 	Ptr<CRenderer>	GetRenderer(void) const;
+	bool			HasEdges(void) const;
 };
 
 
