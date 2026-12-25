@@ -255,7 +255,7 @@ size CDataMemory::RemoveNode(CArrayVoidPtr* pav, size i, SDataMemoryAllocation* 
 			uiNodeElements = pcList->NumNodeElements(psNode);
 		}
 
-		if ((i != 0) && (uiNodeElements != 0))
+		if (uiNodeElements != 0)
 		{
 			if (i + uiNodeElements - 1 < uiNumElements)
 			{
