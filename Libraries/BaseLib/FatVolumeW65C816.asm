@@ -2417,7 +2417,9 @@ CopyBPB:
 		rts
 
 
-; InitialiseVolumeLabel: the root directory's volume ID entry, if it has one, is the label.  A = the result.
+; InitialiseVolumeLabel: the root directory's volume ID entry, if it has one, is the label.  It can be anywhere in the
+; directory (a label made after files).  A = the result of starting the walk: if not all of the directory can be read
+; the volume is mounted without its label.
 InitialiseVolumeLabel:
 		.width (A, X), 16
 		; The query on the stack, under the return address (which is pulled and pushed again around it).
@@ -2450,6 +2452,7 @@ InitialiseVolumeLabel:
 		adc 16
 		tcs
 		lda [D + M_RESULT]
+InitialiseLabelEntry:
 		cmp FAT_SUCCESS
 		bne InitialiseLabelDone
 		ldy SFatQueryState_psCurrentEntryRaw
@@ -2465,7 +2468,22 @@ InitialiseVolumeLabel:
 		lda [[D + F_POINTER]:24 + Y]
 		and 0xFF
 		cmp FAT_ATTR_VOLUME_ID
-		bne InitialiseLabelDone
+		beq InitialiseLabelFound
+		pea 0
+		pea 1
+		pei [D + M_QUERY + 2]
+		pei [D + M_QUERY]
+		pei [D + F_THIS + 2]
+		pei [D + F_THIS]
+		jsl QueryNextEntry
+		tay
+		tsc
+		clc
+		adc 12
+		tcs
+		tya
+		bra InitialiseLabelEntry
+InitialiseLabelFound:
 		jsr SetLabel
 InitialiseLabelDone:
 		jsr SectorCache

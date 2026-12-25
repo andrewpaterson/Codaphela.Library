@@ -188,10 +188,7 @@ Mount tells the sector cache of it, which writes a changed sector to every copy.
 ### [`CFatVolume::mszLabel`]
 
 The volume's label, with the spaces round it taken off.  Mount takes it from the boot sector, then from the root
-directory if the first entry there is a label's (InitialiseVolumeLabel).
-
-This is a bug: both take the first ten characters of the label's eleven, so a label of eleven characters loses
-its last.
+directory's label entry if there is one (InitialiseVolumeLabel).
 
 ### [`CFatVolume::mpcDevice`]
 
@@ -1095,10 +1092,10 @@ first.
 
 ### [`CFatVolume::InitialiseVolumeLabel`]
 
-Reads the volume's label from the root directory when the volume is mounted.  It starts a walk of the root that
-lets the label's entry through, and if the entry the walk stops at has the label attribute alone, takes its short
-name as the label, in place of the boot sector's.  A label's entry that isn't the
-first the walk stops at isn't found.
+Reads the volume's label from the root directory when the volume is mounted.  It walks the root, letting the label's
+entry through, to the first entry that has the label attribute alone, and takes its short name as the label, in place
+of the boot sector's.  If there is none, or the rest of the directory can't be read, the label stays the boot
+sector's.
 
 - Returns: what starting the walk returned.
 

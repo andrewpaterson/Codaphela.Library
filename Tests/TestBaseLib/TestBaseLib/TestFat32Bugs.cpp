@@ -2775,6 +2775,40 @@ void TestFatBugPrintFat16Root(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A label made after the root directory's first file wasn't found, and the
+// boot sector's was given.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugLaterLabel(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	char					szPath[16];
+	int						i;
+
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugSetRootEntry(&cVolume, 0, "\xE5MALL      ", FAT_ATTR_VOLUME_ID);
+	for (i = 0; i < 20; i++)
+	{
+		sprintf(szPath, "\\File%d", i);
+		FatBugCreate(&cVolume, szPath, NULL, 0);
+	}
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertString("SMALL", cVolume.GetLabel());		//The boot sector's.
+
+	//Each file has a long name's entry and its own, from the first, which was deleted.
+	FatBugSetRootEntry(&cVolume, 40, "LATER      ", FAT_ATTR_VOLUME_ID);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertString("LATER", cVolume.GetLabel());
+	AssertInt((uint16)0, cVolume.GetSectorCache()->GetLockedCachedSectors());
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2811,6 +2845,7 @@ void TestFatFaults(void)
 	TestFatBugDeepPath();
 	TestFatBugShortNameNumbers();
 	TestFatBugPrintFat16Root();
+	TestFatBugLaterLabel();
 
 	TestStatistics();
 }
