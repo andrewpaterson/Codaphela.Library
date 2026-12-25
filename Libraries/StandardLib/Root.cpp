@@ -160,6 +160,8 @@ void CRoot::Add(CPointer& pObject)
 //////////////////////////////////////////////////////////////////////////
 bool CRoot::Remove(CPointer& pObject)
 {
+	OBJECTS_WRITE();
+
 	if (pObject.IsNull())
 	{
 		return false;
@@ -178,6 +180,8 @@ bool CRoot::Remove(CPointer& pObject)
 //////////////////////////////////////////////////////////////////////////
 bool CRoot::Remove(CBaseObject* pcObject)
 {
+	OBJECTS_WRITE();
+
 	if ((pcObject != NULL) && pcObject->IsTransient())
 	{
 		return mpTransientObjects.IsNotNull() && mpTransientObjects->Remove(pcObject);
