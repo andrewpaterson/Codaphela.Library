@@ -166,6 +166,37 @@ void TestPropertiesFileLines(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file of more than 64KB is read to its end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPropertiesFileLong(void)
+{
+	CPropertiesFile	cFile;
+	CFileUtil		cFileUtil;
+	CTextFile		cText;
+	size			i;
+
+	cFileUtil.MakeDir("Output");
+	cFileUtil.Delete("Output/LongProperties.txt");
+	cText.Init();
+	for (i = 0; i < 700; i++)
+	{
+		cText.mcText.Append("# A comment that is one hundred characters long, so that seven hundred of them are longer than 64KB...\n");
+	}
+	cText.mcText.Append("Last = 1\n");
+	cText.Write("Output/LongProperties.txt");
+	cText.Kill();
+
+	cFile.Init("Output/LongProperties.txt");
+	AssertTrue(cFile.Read());
+	AssertString("1", cFile.Get("Last"));
+	cFile.Kill();
+	cFileUtil.Delete("Output/LongProperties.txt");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPropertiesFile(void)
@@ -176,6 +207,7 @@ void TestPropertiesFile(void)
 	TestPropertiesFileWrite();
 	TestPropertiesFileLongName();
 	TestPropertiesFileLines();
+	TestPropertiesFileLong();
 
 	TestStatistics();
 }
