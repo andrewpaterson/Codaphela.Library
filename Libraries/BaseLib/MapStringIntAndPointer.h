@@ -18,6 +18,9 @@ public:
 
 	bool				StartIteration(SMapIterator* psIterator, void** ppvKey, size* piKeySize, void** ppvData, uint* puiType = NULL);
 	bool				Iterate(SMapIterator* psIterator, void** ppvKey, size* piKeySize, void** ppvData, uint* puiType = NULL);
+
+protected:
+	bool				GetIterated(bool bValid, SIntAndPointer* ps, void** ppvData, uint* puiType);
 };
 
 

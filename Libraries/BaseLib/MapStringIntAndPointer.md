@@ -48,3 +48,10 @@ Starts a walk of the map and gives its first key, pointer and type.  It hides th
 Moves the walk psIterator holds to the next key and gives it, its pointer and its type, as StartIteration does.
 
 - Returns: false when there are no more keys, ppvData then getting NULL and puiType [`PT_Undefined`].
+
+### [`CMapStringIntAndPointer::GetIterated`]
+
+Gives the pointer and the type of the pair a walk has reached, for StartIteration and Iterate.
+
+- `bValid`: whether the walk gave a pair, ps.
+- Returns: bValid; when false ppvData gets NULL and puiType [`PT_Undefined`].
