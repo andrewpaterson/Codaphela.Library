@@ -152,6 +152,8 @@ protected:
 
 	CIndexTreeNodeMemory*	GetOrAllocateKey(uint8* puiKey, size iKeySize);
 	CIndexTreeNodeMemory*	SetNodeData(CIndexTreeNodeMemory* pcCurrent, const void* pvData, size uiDataSize);
+	void					RemoveEmptyNodes(CIndexTreeNodeMemory* pcNode);
+	void					FreeNodeData(CIndexTreeNodeMemory* pcNode);
 
 	void					RemapNodePointers(CIndexTreeNodeMemory* pcOldNode, CIndexTreeNodeMemory* pcNode);
 

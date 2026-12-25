@@ -197,7 +197,10 @@ CIndexTreeNodeMemory* CIndexTreeMemory::AllocateRoot(void)
 	CIndexTreeNodeMemory*	pcNode;
 
 	pcNode = (CIndexTreeNodeMemory*)Malloc(CalculateRootNodeSize());
-	pcNode->Init(this, NULL, 0, MAX_UINT8, 0);
+	if (pcNode)
+	{
+		pcNode->Init(this, NULL, 0, MAX_UINT8, 0);
+	}
 	return pcNode;
 }
 
@@ -211,7 +214,10 @@ CIndexTreeNodeMemory* CIndexTreeMemory::AllocateNode(CIndexTreeNodeMemory* pcPar
 	CIndexTreeNodeMemory*	pcNode;
 
 	pcNode = (CIndexTreeNodeMemory*)Malloc(SizeofNode());
-	pcNode->Init(this, pcParent, uiIndexInParent);
+	if (pcNode)
+	{
+		pcNode->Init(this, pcParent, uiIndexInParent);
+	}
 	return pcNode;
 }
 
@@ -247,7 +253,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetNode(uint8* puiKey, size iKeySize)
 	size					c;
 	bool					bExecute;
 
-	if ((iKeySize == 0) || (puiKey == NULL))
+	if ((iKeySize == 0) || (puiKey == NULL) || (mpcRoot == NULL))
 	{
 		return NULL;
 	}
@@ -281,7 +287,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetNodeFromLongestPartialKey(uint8* puiK
 	bool					bExecute;
 	CIndexTreeNodeMemory*	pcFound;
 
-	if ((iKeySize == 0) || (puiKey == NULL))
+	if ((iKeySize == 0) || (puiKey == NULL) || (mpcRoot == NULL))
 	{
 		return NULL;
 	}
@@ -377,6 +383,7 @@ bool CIndexTreeMemory::GetNodeData(CIndexTreeNodeMemory* pcNode, size& uiDataSiz
 void* CIndexTreeMemory::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
 	CIndexTreeNodeMemory*	pcCurrent;
+	CIndexTreeNodeMemory*	pcReallocatedCurrent;
 	size					uiDataSize;
 	bool					bNewNode;
 
@@ -390,28 +397,19 @@ void* CIndexTreeMemory::Put(uint8* puiKey, size iKeySize, const void* pvData, si
 		return NULL;
 	}
 
-	bNewNode = false;
-	if (!pcCurrent->HasData())
-	{
-		miSize++;
-		bNewNode = true;
-	}
-	else
-	{
-		if (mpcDataFree)
-		{
-			mpcDataFree->FreeData(GetDataForNode(pcCurrent));
-		}
-	}
+	bNewNode = !pcCurrent->HasData();
 
-	pcCurrent = SetNodeData(pcCurrent, pvData, uiDataSize);
-	if (pcCurrent == NULL)
+	pcReallocatedCurrent = SetNodeData(pcCurrent, pvData, uiDataSize);
+	if (pcReallocatedCurrent == NULL)
 	{
+		RemoveEmptyNodes(pcCurrent);
 		return NULL;
 	}
+	pcCurrent = pcReallocatedCurrent;
 
 	if (bNewNode)
 	{
+		miSize++;
 		InsertReorderData(pcCurrent);
 	}
 	PutReorderData(pcCurrent);
@@ -427,11 +425,12 @@ void* CIndexTreeMemory::Put(uint8* puiKey, size iKeySize, const void* pvData, si
 CIndexTreeNodeMemory* CIndexTreeMemory::GetOrAllocateKey(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeMemory*	pcCurrent;
+	CIndexTreeNodeMemory*	pcChild;
 	size					c;
 	bool					bExecute;
 	size					i;
 
-	if (iKeySize == 0)
+	if ((iKeySize == 0) || (mpcRoot == NULL))
 	{
 		return NULL;
 	}
@@ -441,7 +440,13 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetOrAllocateKey(uint8* puiKey, size iKe
 	while (bExecute)
 	{
 		c = ((uint8*)puiKey)[i];
-		pcCurrent = SetOldWithCurrent(pcCurrent, c);
+		pcChild = SetOldWithCurrent(pcCurrent, c);
+		if (pcChild == NULL)
+		{
+			RemoveEmptyNodes(pcCurrent);
+			return NULL;
+		}
+		pcCurrent = pcChild;
 		bExecute = LoopKey(&i, iKeySize);
 	}
 	return pcCurrent;
@@ -464,19 +469,15 @@ CIndexTreeNodeMemory* CIndexTreeMemory::SetNodeData(CIndexTreeNodeMemory* pcCurr
 	}
 	else if (uiDataSize < uiOldDataSize)
 	{
+		FreeNodeData(pcCurrent);
 		pcReallocatedCurrent = ReallocateNodeForSmallerData(pcCurrent, pvData, uiDataSize);
 	}
 	else
 	{
+		FreeNodeData(pcCurrent);
 		pcReallocatedCurrent = pcCurrent;
 		pcReallocatedCurrent->SetData(pvData, uiDataSize);
 	}
-
-	if (pcReallocatedCurrent == NULL)
-	{
-		return NULL;
-	}
-
 	return pcReallocatedCurrent;
 }
 
@@ -528,6 +529,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForLargerData(CIndexTreeNo
 	pcNode = (CIndexTreeNodeMemory*)Realloc(pcNode, tNewNodeSize);
 	if (pcNode)
 	{
+		FreeNodeData(pcNode);
 		pcNode->SetData(pvData, uiDataSize);
 
 		RemapNodePointers(pcOldNode, pcNode);
@@ -561,7 +563,8 @@ CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForSmallerData(CIndexTreeN
 	}
 	else
 	{
-		return NULL;
+		//The block is only larger than it need be.
+		return pcOldNode;
 	}
 }
 
@@ -583,7 +586,8 @@ CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForRemove(CIndexTreeNodeMe
 	}
 	else
 	{
-		return NULL;
+		//The block is only larger than it need be.
+		return pcOldNode;
 	}
 }
 
@@ -626,9 +630,22 @@ CIndexTreeNodeMemory* CIndexTreeMemory::SetOldWithCurrent(CIndexTreeNodeMemory* 
 	pcChildNodeOnParent = pcParent->Get(uiIndexInParent);
 	if (pcChildNodeOnParent == NULL)
 	{
+		pcNew = AllocateNode(pcParent, uiIndexInParent);
+		if (pcNew == NULL)
+		{
+			return NULL;
+		}
 		pcReallocedParent = ReallocateNodeForIndex(pcParent, uiIndexInParent);
-		pcNew = AllocateNode(pcReallocedParent, uiIndexInParent);
+		if (pcReallocedParent == NULL)
+		{
+			Free(pcNew);
+			return NULL;
+		}
 		pcReallocedParent->Set(uiIndexInParent, pcNew);
+		if (pcReallocedParent != pcParent)
+		{
+			pcReallocedParent->SetChildrensParent();
+		}
 		return pcNew;
 	}
 	else
@@ -644,29 +661,13 @@ CIndexTreeNodeMemory* CIndexTreeMemory::SetOldWithCurrent(CIndexTreeNodeMemory* 
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeMemory::Remove(uint8* puiKey, size iKeySize)
 {
-	size					c;
 	CIndexTreeNodeMemory*	pcCurrent;
-	size					i;
-	bool					bExecute;
 
-	if ((iKeySize == 0) || (puiKey == NULL))
+	pcCurrent = GetNode(puiKey, iKeySize);
+	if (pcCurrent == NULL)
 	{
 		return false;
 	}
-
-	pcCurrent = mpcRoot;
-	bExecute = StartKey(&i, iKeySize);
-	while (bExecute)
-	{
-		c = ((uint8*)puiKey)[i];
-		pcCurrent = pcCurrent->Get(c);
-		if (pcCurrent == NULL)
-		{
-			return false;
-		}
-		bExecute = LoopKey(&i, iKeySize);
-	}
-
 	return Remove(pcCurrent);
 }
 
@@ -677,65 +678,62 @@ bool CIndexTreeMemory::Remove(uint8* puiKey, size iKeySize)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeMemory::Remove(CIndexTreeNodeMemory*	pcCurrent)
 {
-	size					c;
-	CIndexTreeNodeMemory*	pcParent;
-	CIndexTreeNodeMemory*	pcNode;
-	bool					bResizeNode;
-	size					tNewNodeSize;
-	size					uiOldDataSize;
-
-	uiOldDataSize = pcCurrent->GetDataSize();
-	if (uiOldDataSize == 0)
+	if (pcCurrent->GetDataSize() == 0)
 	{
 		return false;
 	}
 
 	RemoveReorderData(pcCurrent);
-	if (mpcDataFree)
-	{
-		mpcDataFree->FreeData(GetDataForNode(pcCurrent));
-	}
-	pcNode = ReallocateNodeForSmallerData(pcCurrent, NULL, 0);
-
-	pcParent = (CIndexTreeNodeMemory*)pcNode->GetParent();
-	for (;;)
-	{
-		c = pcNode->GetIndexInParent();
-
-		if (pcNode->IsEmpty())
-		{
-			if (pcParent != mpcRoot)
-			{
-				bResizeNode = pcParent->ClearAndUncontain(c);
-				if (bResizeNode)
-				{
-					tNewNodeSize = pcParent->CalculateRequiredNodeSizeForCurrent();
-
-					pcParent = ReallocateNodeForRemove(pcParent, tNewNodeSize);
-				}
-			}
-			else
-			{
-				pcParent->ClearIndex(c);
-			}
-
-			Free(pcNode);
-		}
-		else
-		{
-			break;
-		}
-
-		pcNode = pcParent;
-		pcParent = (CIndexTreeNodeMemory*)pcNode->GetParent();
-		if (!pcParent)
-		{
-			break;
-		}
-	}
+	FreeNodeData(pcCurrent);
+	RemoveEmptyNodes(ReallocateNodeForSmallerData(pcCurrent, NULL, 0));
 
 	miSize--;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeMemory::RemoveEmptyNodes(CIndexTreeNodeMemory* pcNode)
+{
+	CIndexTreeNodeMemory*	pcParent;
+	size					c;
+
+	for (;;)
+	{
+		pcParent = (CIndexTreeNodeMemory*)pcNode->GetParent();
+		if (!pcParent || !pcNode->IsEmpty())
+		{
+			return;
+		}
+
+		c = pcNode->GetIndexInParent();
+		if (pcParent == mpcRoot)
+		{
+			pcParent->ClearIndex(c);
+		}
+		else if (pcParent->ClearAndUncontain(c))
+		{
+			pcParent = ReallocateNodeForRemove(pcParent, pcParent->CalculateRequiredNodeSizeForCurrent());
+		}
+		Free(pcNode);
+		pcNode = pcParent;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeMemory::FreeNodeData(CIndexTreeNodeMemory* pcNode)
+{
+	if (mpcDataFree && pcNode->HasData())
+	{
+		mpcDataFree->FreeData(GetDataForNode(pcNode));
+	}
 }
 
 
