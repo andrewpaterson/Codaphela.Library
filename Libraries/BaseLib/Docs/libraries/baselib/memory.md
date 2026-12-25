@@ -1,9 +1,12 @@
 # Memory
 
-Everything in BaseLib that allocates does it through a [`CMallocator`], given to it when it is initialised: an
-array, a map or a list holds one in its [`CMalloc`] base and never calls [`malloc`] itself.  So a collection can be
-pointed at a pool, a counting or tracking allocator, a scratch pad, or a memory that knows the collection's
-allocation pattern, without changing its code.
+BaseLib's collections allocate through a [`CMallocator`], given to them when they are initialised: an array, a map or
+a list holds one in its [`CMalloc`] base and never calls [`malloc`] itself.  So a collection can be pointed at a
+pool, a counting or tracking allocator, a scratch pad, or a memory that knows the collection's allocation pattern,
+without changing its code.
+
+The stacks, the temporary buffers and the caches on this page aren't collections of that kind.  They take their
+blocks from [`malloc`].
 
 ## Mallocators
 
@@ -15,8 +18,12 @@ its mallocator and has one when it is read ([`CMallocators::Write`], [`CMallocat
 back as the same object.  A local one comes back as a new object with the settings that were written.
 
 Not every mallocator is registered.  [`MemoryInit`] registers the system, null and global memory allocators, and
-[`LocalMallocatorsInit`] the free list, memory and scratch pad ones.  The slab, reuse, data memory, counting and
-tracking allocators aren't, so a collection that uses one of those can be written and can't be read back.
+[`LocalMallocatorsInit`] the free list, memory and scratch pad ones.  The others aren't:
+
+- A collection on a slab or a data memory allocator can be written and can't be read back.
+- One on a reuse allocator can't be written.
+- One on a counting or a tracking allocator is written as the mallocator that wraps, and is read back on that one
+  alone.
 
 | Mallocator | What it is |
 |---|---|
@@ -26,45 +33,67 @@ tracking allocators aren't, so a collection that uses one of those can be writte
 | [`CDataMemoryAllocator`] | A [`CDataMemory`] of its own (each [`CMarkup`] has one). |
 | [`CSlabAllocator`] ([`gcSlabAllocator`]) | Whole 64KB slabs, each on a 64KB boundary. |
 | [`CReuseAllocator`] | One buffer's allocator: keeps the block it gave out, so a string emptied and filled over and over is allocated once. |
-| [`CCountingAllocator`], [`CTrackingAllocator`], [`CNullAllocator`], [`CScratchPadAllocator`], [`CFreeListAllocator`] | Counting, leak tracking, nothing, a scratch pad, one free list. |
+| [`CCountingAllocator`] | Wraps another mallocator and counts the bytes allocated through it. |
+| [`CTrackingAllocator`] | Wraps another mallocator and keeps each pointer it gives out until that is freed. |
+| [`CNullAllocator`] ([`gcNullAllocator`]) | Allocates nothing: Malloc and Realloc return NULL. |
+| [`CScratchPadAllocator`] | A [`CScratchPad`] of its own: no memory comes back until the pad is reset. |
+| [`CFreeListAllocator`] | A [`CFreeList`] of its own: each allocation is one element, and one bigger than an element is refused. |
 
 ## General and data memories
 
-[`CGeneralMemory`] and [`CDataMemory`] sit behind many small allocations of similar sizes (the Codabase's objects,
-markup trees, maps of strings).  Each has a free list for each size class ([`CMemoryFreeListParams`]: element sizes
-up to a limit, each class a range of sizes), and puts anything larger in a linked list of its own.  An allocation
-has a small header before it.  A general memory's is an [`SGeneralMemoryAllocation`]: its size, an allocation count
-for breaking on the n-th, and four characters of debug name, 24 bytes on 64 bit and 16 on 32 bit, padded so that 8
-byte aligned elements have 8 byte aligned data.  A data memory's is an [`SDataMemoryAllocation`]: its size and the
-node it is in, with no count and no name.
+[`CGeneralMemory`] and [`CDataMemory`] are for many small allocations of similar sizes, such as StandardLib's objects
+and a markup tree.  Each has a free list for each size class ([`CMemoryFreeListParams`]: element sizes up to a limit,
+each class a range of sizes), and puts anything larger in a linked list of its own.
+
+An allocation has a small header before it:
+
+| Memory | Header | What it holds |
+|---|---|---|
+| [`CGeneralMemory`] | [`SGeneralMemoryAllocation`], 24 bytes in a 64 bit build and 16 in a 32 bit one | The size, the allocation's number (for breaking on the n-th) and four characters of debug name. |
+| [`CDataMemory`] | [`SDataMemoryAllocation`], 16 bytes in a 64 bit build and 8 in a 32 bit one | The size and the node the allocation is in. |
+
+The general memory's header is a multiple of 8 bytes, so that data asked for on an 8 byte boundary is on one.
 
 [`CFreeList`] keeps fixed size elements in nodes, a bit for each element saying whether it is used.  Its counts are
-kept, not walked: a node has its used count and is on a list of nodes that aren't full, so Add, Remove,
+kept, not walked: a node has its used count and is on a list of nodes that aren't full, so Add,
 [`CFreeList::NumElements`] and [`CFreeList::HasElements`] are O(1), and the first clear bit is found with a count
-trailing zeros instruction ([`FindFirstClearBit(uint32)`]).  Removing an element by its address alone
-([`CFreeList::Remove(void*)`]) is the exception: it walks the nodes to find the one the address is in, unless the
-list is slabbed.
+trailing zeros instruction ([`FindFirstClearBit(uint32)`]).  Removing an element is O(1) too when the caller has its
+node ([`CFreeList::Remove(SFNode*, void*)`]).  Given the address alone, [`CFreeList::Remove(void*)`] walks the nodes
+to find the one the address is in.
 
-[`CGeneralMemory`]'s free lists put each node in a 64KB slab from [`gcSlabAllocator`] ([`CSlabAllocator`]:
-`VirtualAlloc` on Windows, `posix_memalign` on Linux), so the node an allocation is in is found by masking its
-address ([`CFreeList::GetSlabNode`]) and the allocation's header needs no pointer to it.  A free list for a size
-class is found through an index by the class's params, not a search.  [`CDataMemory`] isn't slabbed: there is one
-per markup, map of strings or variable list, and a slab for each size class would cost each of them 64KB per class.
-Empty free lists are kept until [`CGeneralMemory::Compact`] or [`CDataMemory::Compact`] frees them.
+[`CGeneralMemory`]'s free lists put each node in a 64KB slab from [`gcSlabAllocator`].  So the node an allocation is
+in is found by masking its address ([`CFreeList::GetSlabNode`]), and the allocation's header needs no pointer to it.
+[`CSlabAllocator`] gets a slab from:
 
-## CTrueMallocator
+- Windows: `VirtualAlloc`.
+- Linux: `posix_memalign`.
+- The 65C64 and the W65C816: [`malloc`] of twice a slab, with the slab on its boundary inside it.
+
+[`CDataMemory`] isn't slabbed.  There is one in each markup and each variable list, and a slab for each size class
+would cost each of them 64KB a class.
+
+The free list for a size class is found through an index by the class's params, not a search.  Empty free lists are
+kept until [`CGeneralMemory::Compact`] or [`CDataMemory::Compact`] frees them.
+
+## General purpose allocators
+
+### CTrueMallocator
 
 [`CTrueMallocator`] is a general purpose allocator over regions of memory it is given: a two level segregated fit
-(TLSF) allocator.  A free block is on one of a list for each size range, found from two levels of bitmaps (the power
-of two of its size, then which of 16 parts of that power), so Malloc and Free take the same time however many blocks
-there are.  Blocks have boundary tags (the previous block's size while it is free, and the block's own size with two
-flag bits), so a freed block is joined to free blocks either side of it at once, and each region ends in a used
-block of no size.  Blocks are aligned to 8 bytes (16 in a 64 bit build), and the largest is 1GB, so sizes and their
-rounding fit in 32 bits.
+(TLSF) allocator.
+
+Free blocks are kept on lists, one for each range of sizes.  Two levels of bitmaps say which lists have a block: the
+first is by the power of two of the size, the second by which of 16 parts of that power.  So Malloc and Free take
+the same time however many blocks there are.
+
+Blocks have boundary tags: the previous block's size while that is free, and the block's own size with two flag
+bits.  So a freed block is joined at once to a free block on either side of it.  Each region ends in a used block of
+no size.  Blocks are aligned to 8 bytes (16 in a 64 bit build), and the largest is 1GB, so sizes and their rounding
+fit in 32 bits.
 
 - Malloc rounds the size up to the next list's, so any block on the list it finds fits.  If no list from there on
-  has one, it looks through the request's own list (which can hold smaller blocks) for one that is big enough, so
-  that what [`CTrueMallocator::LargestFree`] says can be had can be.
+  has one, it looks through the request's own list (which can hold smaller blocks) for one that is big enough.  So a
+  Malloc of the size [`CTrueMallocator::LargestFree`] returns succeeds.
 - Realloc shrinks in place, and grows in place when the block after it is free and big enough.
 - [`CTrueMallocator::MallocWithin`] is Malloc for memory that mustn't cross a boundary in its addresses: a W65C816
   bank, which an index register doesn't count past.  Only its tests call it: [`CBankMallocator`] keeps a block
@@ -72,19 +101,33 @@ rounding fit in 32 bits.
 - [`CTrueMallocator::IsValid`] walks every block, list and bitmap.
 
 It uses nothing else from BaseLib but [`Atomic.h`], so a program that only uses Libc65 links it alone, and
-it isn't a [`CMallocator`] for the same reason.  It isn't safe between threads.  Three allocators are built on it:
+it isn't a [`CMallocator`] for the same reason.  It isn't safe between threads.
 
-- Libc65's [`malloc`] on the 65C64.  On the W65C816 it is [`CBankMallocator`]: a [`CTrueMallocator`] region for each
-  64KB bank that small blocks are in, so no block crosses a bank, and runs of whole banks for what doesn't fit one.
-  Banks are asked of a [`CBankSource`] as they are needed (under the HCP65 kernal, mapped into the program by system
-  calls) and given back as they empty, but for a spare.
-- [`CThreadMallocator`] ([`gcThreadMallocator`]), the hosts' system allocator: an arena per thread, each a
-  [`CTrueMallocator`] over 4MB chunks from the operating system, so a thread allocates without a lock.  In front of
-  each arena are lists of freed blocks by size, a push and a pop with no joining or splitting.  A block's arena is
-  found from its address (chunks are aligned and name their arena); a block freed by another thread goes on its
-  arena's remote list with a compare and exchange.  Blocks too big for an arena are each the operating system's, and
-  the last few freed are kept for the next of about the same size, since getting memory from the operating system
-  costs far more than anything else here.
+Libc65's [`malloc`] on the 65C64 is one [`CTrueMallocator`] over the heap.  The two allocators below are built on
+it too.
+
+### Bank allocator
+
+[`CBankMallocator`] is Libc65's [`malloc`] on the W65C816, and the HCP65 kernal's main memory heap.  Its memory is
+64KB banks.
+
+- Each bank that small blocks are in is a region of a [`CTrueMallocator`], so no block crosses a bank.
+- What doesn't fit in one bank gets a run of whole banks.
+- Banks are asked of a [`CBankSource`] as they are needed: under the HCP65 kernal, a program's are mapped into it by
+  system calls.  They are given back as they empty, all but one, which is kept spare.
+
+### Thread allocator
+
+[`CThreadMallocator`] ([`gcThreadMallocator`]) is the hosts' system allocator.  Each thread has an arena, a
+[`CTrueMallocator`] over 4MB chunks from the operating system, so a thread allocates without a lock.
+
+- In front of each arena are lists of freed blocks by size.  Using them is a push or a pop, with no joining or
+  splitting.
+- A block's arena is found from its address: chunks are aligned and name their arena.  A block freed by another
+  thread goes on its arena's remote list with a compare and exchange.
+- An allocation of more than 1MB is a piece of memory of its own from the operating system.  The last few freed are
+  kept for the next of about the same size, since getting memory from the operating system costs far more than
+  anything else here.
 
 ## Memory given back all at once
 
@@ -124,13 +167,11 @@ it is too small.  What was in it is lost when it grows.
 A [`CCircularMemoryList`] is a ring of elements of any size in one block of memory, oldest to newest.  A new
 element goes straight after the newest, or back at the block's start when it doesn't fit before the block's end.
 The list's ends and each element's links are in the block, as offsets and not addresses, so the block can be
-moved, or shared between processes that map it at different addresses.  Only the size of an element's descriptor
-is kept outside it, in the object.
+moved, or shared between processes that map it at different addresses.  The object itself keeps only where the
+block is and the size of an element's descriptor.
 
 Two classes use it:
 
-- A [`CMemoryCache`] whose memory can't be allocated logs an error and holds nothing: its size is 0, and each
-  [`CMemoryCache::Allocate`] returns NULL, as for an element bigger than the cache.
 - A [`CMemoryCache`] makes room for a new element by evicting the oldest ones that lie where it goes.  It calls a
   [`CMemoryCacheEvictionCallback`] with each first, which is where a changed record is written to its file.  The
   Codabase's caches of records are these ([Codabase](codabase.md)).
@@ -138,8 +179,14 @@ Two classes use it:
   or makes the block bigger.  ThreadLib's queue between processes is one in shared memory.
 
 Elements leave in the order they came, not by how lately they were used.  The bytes left at the block's end each
-time round aren't used, so a queue can refuse an element smaller than its free bytes.  A cache refuses only an
-element bigger than all of it.
+time round aren't used, so a queue can refuse an element smaller than its free bytes.
+
+[`CMemoryCache::Allocate`] returns NULL when the cache refuses an element:
+
+- The element is bigger than all of the cache.
+- The eviction callback returned false for an element in the way, which then stays.  The ones evicted before it are
+  gone.
+- The cache's memory couldn't be allocated.  [`CMemoryCache::Init`] logs that as an error, and the cache's size is 0.
 
 ## Memory from the system
 
@@ -149,9 +196,10 @@ operating system, in multiples of 64 KB ([`SYSTEM_MEMORY_PAGE`]) and on a bounda
 out in.  The 65C64 and the W65C816 have neither function.  [`SystemMemoryPages`] rounds a number of bytes up
 to whole multiples.
 
-[`SystemMemoryAvailable`] says how many bytes the process can still take before the system swaps or kills it,
-with any limit the process runs under counted.  It is for choosing how much work to run at once, not for
-allocating: the indexer chooses its threads by it.
+[`SystemMemoryAvailable`] says how many bytes the process can still take before the system swaps or kills it.  On
+Linux that is no more than the memory limits of the process's cgroups (version 2) leave.  On Windows it is the
+physical memory available, and no limit on the process is counted.  It is for choosing how much work to run at once,
+not for allocating: the indexer chooses its threads by it.
 
 [`Memory32.h`] gives every target the names Libc65 has for counts past 64 KB (`#!text memcpy32`,
 `#!text memmove32`, `#!text memset32`, `#!text memcmp32`, `#!text memchr32`, `#!text malloc32`, `#!text calloc32`,
@@ -160,59 +208,52 @@ allocating: the indexer chooses its threads by it.
 
 ## Finding leaks and bad frees
 
-- A [`CCountingAllocator`] wraps another mallocator and counts what is allocated and freed through it.  A test
-  checks the count is zero when it ends.  A [`CTrackingAllocator`] keeps every pointer, so it can say which are
-  left.
+- A [`CCountingAllocator`] wraps another mallocator and counts the bytes allocated through it and not yet freed.  A
+  test checks the count is zero when it ends.
+- A [`CTrackingAllocator`] wraps another too, and says how many allocations are left
+  ([`CTrackingAllocator::AllocatedCount`]), but not which.
 - A [`CGeneralMemory`] numbers its allocations, and can break on the n-th: a leak that a first run names by
   number is caught being made in a second.
 - A debug build fills an allocation of the general and data memories with `0xef` ([`MEMORY_FREED_FILL`]) when it
-  is freed into a free list, by itself or with others, so a use after the free reads something that is plainly
-  wrong.  A large block isn't filled.
+  is freed into a free list, singly or with others, so a use after the free reads something that is plainly wrong.
+  The size in its header is left as it was.  A large block isn't filled.
 - [`LeakDetection`] asks the tool the program was built with for its report: MSVC's debug heap, or the leak
   sanitiser in an AddressSanitizer build.  Elsewhere it does nothing.  [`BreakOnAllocation`] is MSVC's only.
 
 ## Kept and not used
 
 - A [`CMemoryManager`] is a heap in a range of memory it is given, its blocks in one linked list with a small cache
-  of the empty ones.  Only its test uses it.
-- A [`CMemoryBlock`] is one block that is made bigger as asked.  Only its test uses it, as only its test uses
-  [`CTemporaryMemory`].
+  of the empty ones.  Only tests use it.
+- A [`CMemoryBlock`] is one block that is made bigger as asked.  Only tests use it, and [`CTemporaryMemory`].
 
-## What profiling found
+## What a general memory costs
 
-TestBaseLib and TestStandardLib were profiled on Linux (64 bit, `-O2`, with `perf`) on 2026-10-21.  Measured then,
-64 bit `-O2`, nanoseconds an operation before and after the free list rework: bulk FIFO frees 67 to 44, churn 35 to
-16, ping-pong 49 to 14, realloc 205 to 124, a growing heap 1715 and 3005 to 49 and 39.  A 40 byte allocation costs
-64 bytes (it was 81); the price is that a tiny heap takes a 64KB slab for each size class it uses.
+Nanoseconds an operation on a [`CGeneralMemory`], measured on 64 bit Linux with `-O2` on 2026-10-21:
 
-- [`CountBits`] counted bit by bit; it counts 32 bit words with a population count.  [`CFreeList::HasElements`], run
-  on every [`CGeneralMemory`] free, used it: FIFO frees became twice as fast before the rework made it O(1).
-- The free lists' counts and not-full list (above), the index of free lists by params, and the slabs, which took the
-  node pointer out of every allocation's header.
-- Pre-existing bugs found on the way and fixed: growing a large allocation left out its header (in both memories);
-  [`CGeneralMemory`]'s FreeFreeList rebuilt its order key wrongly when the header wasn't a multiple of the
-  alignment; [`CIndexTreeDataNode`]'s RemapListNode never moved the orderer's head and tail.
-- A debugging walk of the evicted data written for the descriptor cache bug (WriteEvictedData3) was removed with all
-  its pass-throughs.
-- System time was larger than user time in TestStandardLib (1.8 million system calls, 169,000 after; the suite 4.4 s
-  to 1.3 s): check `strace -c` as well as `perf`.  [`CSequence`] hands out indexes in blocks ([`SEQUENCE_BLOCK_SIZE`],
-  256), writing "reserved up to" once a block rather than once an index; [`CFileUtil::TouchDir`] stats a directory
-  that exists instead of making it; [`CLogFile`] grows its last write in place, doubling ([`CListVariable::Grow`]),
-  instead of joining writes with a [`memmove`] each time.
+| Operation | Nanoseconds |
+|---|---|
+| Bulk frees, first in first out | 44 |
+| Churn: allocations and frees mixed | 16 |
+| Ping-pong: an allocation, then its free | 14 |
+| Realloc | 124 |
+| A growing heap | 39 to 49 |
 
-Measured 2026-10-24 on the 65C64 simulator, in instructions: [`CTrueMallocator`] took TestStandardLib65's
-TestArrayObject from over 60G to 23.4G, TestSetObject from over 60G to 20.7G (with a word-wise [`memmove`]) and
-TestMapObject from 28G to 11.3G.  TestSetUnknown and TestCompressionZLib barely changed: their time is in free list
-bit scans and [`memcpy`].
+A 40 byte allocation takes 64 bytes in a 64 bit build, its header included.  A tiny heap still takes a 64KB slab for
+each size class it uses.
 
 ## Not done
 
 - A block freed twice through [`CThreadMallocator`] isn't noticed when it was handed out again between the two.
 - A collection that uses a [`CReuseAllocator`] can't be written to a file.
+- A collection read back from a file with a local mallocator never frees that mallocator.
+  [`CMallocators::Read`] makes a new one, and the collection keeps only a pointer to it, which its Kill drops.  A
+  caller that wants the memory back takes the pointer first ([`CMalloc::GetMallocator`]), kills the collection, and
+  then kills the mallocator and gives it to [`free`].  An index tree's config is the exception: what
+  [`CIndexTreeConfig::Read`] makes is freed with the tree.
 - No [`CMallocator`] over [`CTrueMallocator`]; one could be added.
 - StandardLib's CIterableList::Remove is a linear scan (128 microseconds a Kill at 200,000 objects), but only test
   classes are iterable; whether to change it is open.
-- TestStandardLib65 still leaves out four tests that take more than the 4G instructions it gives a program
-  (TestCompressionZLib, TestArrayObject, TestSetObject, TestMapObject), and two more on the W65C816 (TestSetUnknown,
-  TestMapUnknownUnknown): TestStandardLib's main puts their calls inside `#ifndef NO_65X` and `#ifndef NO_816`
+- TestStandardLib65 leaves out tests that allocate so much that they take more instructions than it gives a program:
+  TestArrayObject, TestSetObject and TestMapObject on both processors, and TestCompressionZLib on the W65C816.
+  TestStandardLib's calls to them are inside `#ifndef NO_65X` and `#ifndef NO_816`
   ([`Tests/TestStandardLib/TestStandardLib/TestStandardLib.cpp`]).
