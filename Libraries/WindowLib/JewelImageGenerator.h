@@ -72,8 +72,9 @@ protected:
 	static Ptr<CImageCel>		DrawCheckBox(bool bTicked, bool bFocusRing, bool bMouseOver, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>		DrawPartlyTickedBox(CColourFormatHelper* pcFormat);
 	static void					AddArc(CVectorPath* pcPath, float64 fCentreX, float64 fCentreY, float64 fRadiusX, float64 fRadiusY, float64 fFrom, float64 fTo);
+	static void					AddStrokes(CVectorPath* pcPath, const float64* afPoints, size uiNumPoints, bool bClosed);
 	static Ptr<CImageCel>		DrawPath(CVectorPath* pcPath, ARGB32 sColour, CColourFormatHelper* pcFormat);
-	static Ptr<CImageCel>		DrawOutline(SFloat64Vec2* asPoints, size uiNumPoints, SFloat64Vec2* asExtra, size uiNumExtra, ARGB32 sColour, CColourFormatHelper* pcFormat);
+	static Ptr<CImageCel>		DrawOutline(const float64* afPoints, size uiNumPoints, const float64* afExtra, size uiNumExtra, ARGB32 sColour, CColourFormatHelper* pcFormat);
 	static void					DrawLayer(CImageDraw* pcDraw, int iTile, int iInset, int iRadius, ARGB32 sColour);
 	static void					DrawCorner(CImageDraw* pcDraw, int iTile, int iTileTop, bool bRight, bool bBottom, int iInset, int iRadius);
 };
