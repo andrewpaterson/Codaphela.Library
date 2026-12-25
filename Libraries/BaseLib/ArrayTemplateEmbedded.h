@@ -271,12 +271,12 @@ M* CArrayTemplateEmbedded<M, I>::Add(void)
 			muiUsedElements++;
 			pv = &mam[muiUsedElements - 1];
 		}
+		return PostMalloc(pv);
 	}
 	else
 	{
-		pv = mcArray.Add();
+		return mcArray.Add();  //Which constructs it.
 	}
-	return PostMalloc(pv);
 }
 
 
@@ -567,12 +567,12 @@ M* CArrayTemplateEmbedded<M, I>::InsertAt(size iIndex)
 			memmove(pDest, pSource, (size)(sizeof(M) * (iOldUsedElements - iIndex)));
 			pv = (M*)pSource;
 		}
+		return PostMalloc(pv);
 	}
 	else
 	{
-		pv = mcArray.InsertAt(iIndex);
+		return mcArray.InsertAt(iIndex);  //Which constructs it.
 	}
-	return PostMalloc(pv);
 }
 
 
