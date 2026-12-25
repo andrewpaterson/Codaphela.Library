@@ -18,7 +18,7 @@ void CScratchPadAllocator::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CScratchPadAllocator::Init(size uiChunkSize)
+void CScratchPadAllocator::Init(lsize uiChunkSize)
 {
 	mcScratchPad.Init(uiChunkSize);
 }
@@ -194,7 +194,7 @@ CLifeInit<CMallocator> CScratchPadAllocator::Create(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CLifeInit<CMallocator> CScratchPadAllocator::Create(size uiChunkSize)
+CLifeInit<CMallocator> CScratchPadAllocator::Create(lsize uiChunkSize)
 {
 	return LifeAlloc<CScratchPadAllocator, CMallocator>(uiChunkSize);
 }
