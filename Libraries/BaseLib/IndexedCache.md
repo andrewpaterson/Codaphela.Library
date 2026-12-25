@@ -78,11 +78,8 @@ Allocates memory for a record of uiDataSize bytes ([`CMemoryCache::Allocate`], w
 records lie where it goes), and sets its header's OIndex to oi and its flags to 0.  The bytes aren't set: the caller
 copies the record in.
 
-It then checks that the memory it got is uiDataSize bytes.  The memory cache cuts the size to 32 bits, so in a 64 bit
-build a record of 4GB or more gets too few; Allocate fails then, but the short element stays in the cache under oi's
-name.
-
-- Returns: the record's memory, or a failed result if the record and its header are larger than the whole cache
+- Returns: the record's memory, or a failed result if the memory cache has no room for it: the record and its header
+  are larger than the whole cache, the record is over 4 GB, or an eviction was refused
   ([`CIndexedCacheResult`]).
 
 ### [`CIndexedCache::Clear`]
