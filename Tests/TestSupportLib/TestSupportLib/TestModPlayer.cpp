@@ -555,7 +555,7 @@ void TestModPlayerStereo(void)
 // render that changes if the player plays anything differently.
 //
 //////////////////////////////////////////////////////////////////////////
-void PrintModRowLevels(Ptr<CSound> pcSound, size uiRowFrames, CChars* psz)
+void PrintSoundRowLevels(Ptr<CSound> pcSound, size uiRowFrames, CChars* psz)
 {
 	size	uiRow;
 	size	uiNumRows;
@@ -642,7 +642,7 @@ void TestModPlayerTune(void)
 	//Checked against libopenmpt when written: each channel alone matched (drums and bass to 0.99999 correlation, chords to
 	//0.9986, the lead's pitch and level tick by tick), allowing for libopenmpt's 75% panning and quieter mix.
 	sz.Init();
-	PrintModRowLevels(pcSound, 6 * 640, &sz);
+	PrintSoundRowLevels(pcSound, 6 * 640, &sz);
 	cFile.Init(DiskFile("Output" _FS_ "Tune-levels.txt"));
 	if (cFile.Open(EFM_Write_Create))
 	{

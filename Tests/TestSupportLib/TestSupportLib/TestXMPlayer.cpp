@@ -11,6 +11,9 @@
 #include "TestLib/Assert.h"
 
 
+void PrintSoundRowLevels(Ptr<CSound> pcSound, size uiRowFrames, CChars* psz);	//TestModPlayer.cpp's.
+
+
 //The modules are made by Input/XM/MakeXM.py, which documents what each row does.  Each was checked against libopenmpt
 //when written (CommonLibraries' Tools/RenderSong/RenderSong/CompareXM.py), channel by channel: every one matched but Instruments.xm's
 //L08, where libopenmpt fades the note and FastTracker 2 (and this player) holds it at the envelope's sustain point.
@@ -645,45 +648,6 @@ void TestXMPlayerInstruments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The RMS level of each side for every row: a small fingerprint of a
-// render that changes if the player plays anything differently.
-//
-//////////////////////////////////////////////////////////////////////////
-void PrintXMRowLevels(Ptr<CSound> pcSound, size uiRowFrames, CChars* psz)
-{
-	size	uiRow;
-	size	uiNumRows;
-	lsize	i;
-	size	c;
-	float64	fSample;
-	float64	afSum[2];
-
-	uiNumRows = (size)(pcSound->GetNumFrames() / uiRowFrames);
-	for (uiRow = 0; uiRow < uiNumRows; uiRow++)
-	{
-		afSum[0] = 0.0;
-		afSum[1] = 0.0;
-		for (i = (lsize)uiRow * uiRowFrames; i < ((lsize)uiRow + 1) * uiRowFrames; i++)
-		{
-			for (c = 0; c < 2; c++)
-			{
-				fSample = pcSound->GetSample(i, c);
-				afSum[c] += fSample * fSample;
-			}
-		}
-		//Millionths, as integers.
-		psz->Append((int32)uiRow);
-		psz->Append(" ");
-		psz->Append((int32)floor(sqrt(afSum[0] / uiRowFrames) * 1000000.0 + 0.5));
-		psz->Append(" ");
-		psz->Append((int32)floor(sqrt(afSum[1] / uiRowFrames) * 1000000.0 + 0.5));
-		psz->AppendNewLine();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The original tune in Input/XM/MakeXM.py: orders 0, 1, 1 of 64 rows at
 // speed 6 and 140 BPM.  Written to Output/XMTune.wav.
 //
@@ -733,7 +697,7 @@ void TestXMPlayerTune(void)
 	AssertTrue(SaveWAV(pcSound, "Output" _FS_ "XMTune.wav"));
 
 	sz.Init();
-	PrintXMRowLevels(pcSound, 6 * 571, &sz);
+	PrintSoundRowLevels(pcSound, 6 * 571, &sz);
 	cFile.Init(DiskFile("Output" _FS_ "XMTune-levels.txt"));
 	if (cFile.Open(EFM_Write_Create))
 	{

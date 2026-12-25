@@ -47,6 +47,7 @@ static EDiagramLineStyle TestDiagramRingStyle(const char* szName)
 // The key the website's ring diagrams have under them.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the key HCP65-IDE's CClassRings::AddKey writes, which SupportLib's tests can't call.
 static void AddTestDiagramRingKey(CDiagram* pcDiagram)
 {
 	pcDiagram->AddKey(DLS_Base, DA_HollowTriangle, "derives from it");
