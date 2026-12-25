@@ -674,6 +674,15 @@ number can be twice the answer, and does nothing to a number that is an error.
 - `bCosine`: true for the cosine, false for the sine.
 - Returns: the number.
 
+### [`CNumber::PrivateConvertAngle`]
+
+Turns the number from radians to degrees or from degrees to radians, for RadiansToDegrees and DegreesToRadians.  It
+takes pi to the whole number digits' count more decimals than the number has, and does nothing to a number that is
+an error.
+
+- `bToDegrees`: true from radians to degrees, false from degrees to radians.
+- Returns: the number.
+
 ### [`CNumber::PrivateCompareToOne`]
 
 Compares the number, without its sign, to 1.

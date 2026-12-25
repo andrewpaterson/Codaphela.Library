@@ -224,6 +224,7 @@ public:
 	void		PrivateTrigonometricSeries(bool bCosine);
 	void		PrivateArcTangent(void);
 	CNumber*	PrivateHyperbolic(bool bCosine);
+	CNumber*	PrivateConvertAngle(bool bToDegrees);
 	int16		PrivateCompareToOne(void);
 	void		PrivateInit(void);
 	void		PrivateInit(size uiWholeNumbers, size uiMaxDecimals);
