@@ -36,6 +36,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BehaviourFile.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
     <ClCompile Include="TestProceduralLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -138,11 +141,17 @@
     <ClCompile Include="SolidSampling.cpp">
       <Filter>Source\Solid</Filter>
     </ClCompile>
+    <ClCompile Include="TestBehaviourItems.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
     <ClCompile Include="TestBehaviourNeeds.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BehaviourFile.h">
+      <Filter>Source\Behaviour</Filter>
+    </ClInclude>
     <ClInclude Include="MeshMeasures.h">
       <Filter>Source\Isosurface</Filter>
     </ClInclude>

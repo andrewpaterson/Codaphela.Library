@@ -39,6 +39,7 @@ void TestSolidMaterials(void);
 void TestSolidFiltering(void);
 void TestSolidSurface(void);
 void TestBehaviourNeeds(void);
+void TestBehaviourItems(void);
 
 
 int __cdecl main(void)
@@ -81,6 +82,7 @@ int __cdecl main(void)
 	TestSolidFiltering();
 	TestSolidSurface();
 	TestBehaviourNeeds();
+	TestBehaviourItems();
 
 	MemoryKill();
 	TypeConverterKill();
