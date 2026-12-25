@@ -23,127 +23,38 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "KeyboardKeyList.h"
 
 
+//The keys asked for, in the order they are pressed.
+static const char*	gaszKeyboardKeys[] =
+{
+	"Play/Pause", "Volume Down", "Volume Up", "Mute Sound", "Left Control", "Left Special", "Left Alt",
+	"Space", "Right Alt", "Right Special", "Menu", "Right Control", "Cursor Left", "Cursor Down",
+	"Cursor Right", "Numpad 0", "Numpad .", "Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9",
+	"F10", "F11", "F12", "PrtScn", "ScrLk", "Pause", "Calculator", "`", "1", "2", "3", "4", "5", "6", "7",
+	"8", "9", "0", "-", "=", "Backspace", "Insert", "Home", "Page Up", "Num Lock", "Num Lock", "Numpad /",
+	"Numpad *", "Numpad -", "Tab", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", "\\", "Delete",
+	"End", "Page Down", "Numpad 7", "Numpad 8", "Numpad 9", "Numpad +", "Caps Lock", "Caps Lock", "A", "S",
+	"D", "F", "G", "H", "J", "K", "L", ";", "'", "Enter", "Numpad 4", "Numpad 5", "Numpad 6", "Left Shift",
+	"Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "Right Shift", "Cursor Up", "Numpad 1", "Numpad 2",
+	"Numpad 3", "Numpad Enter", "Fuck"
+};
+#define NUM_KEYBOARD_KEYS	(sizeof(gaszKeyboardKeys) / sizeof(gaszKeyboardKeys[0]))
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 void CKeyboardKeyList::Init(void)
 {
+	size	i;
+
 	maszKeys.Init();
 	masKeys.Init();
 
-	maszKeys.Add("Play/Pause");
-	maszKeys.Add("Volume Down");
-	maszKeys.Add("Volume Up");
-	maszKeys.Add("Mute Sound");
-	maszKeys.Add("Left Control");
-	maszKeys.Add("Left Special");
-	maszKeys.Add("Left Alt");
-	maszKeys.Add("Space");
-	maszKeys.Add("Right Alt");
-	maszKeys.Add("Right Special");
-	maszKeys.Add("Menu");
-	maszKeys.Add("Right Control");
-	maszKeys.Add("Cursor Left");
-	maszKeys.Add("Cursor Down");
-	maszKeys.Add("Cursor Right");
-	maszKeys.Add("Numpad 0");
-	maszKeys.Add("Numpad .");
-	maszKeys.Add("Esc");
-	maszKeys.Add("F1");
-	maszKeys.Add("F2");
-	maszKeys.Add("F3");
-	maszKeys.Add("F4");
-	maszKeys.Add("F5");
-	maszKeys.Add("F6");
-	maszKeys.Add("F7");
-	maszKeys.Add("F8");
-	maszKeys.Add("F9");
-	maszKeys.Add("F10");
-	maszKeys.Add("F11");
-	maszKeys.Add("F12");
-	maszKeys.Add("PrtScn");
-	maszKeys.Add("ScrLk");
-	maszKeys.Add("Pause");
-	maszKeys.Add("Calculator");
-	maszKeys.Add("`");
-	maszKeys.Add("1");
-	maszKeys.Add("2");
-	maszKeys.Add("3");
-	maszKeys.Add("4");
-	maszKeys.Add("5");
-	maszKeys.Add("6");
-	maszKeys.Add("7");
-	maszKeys.Add("8");
-	maszKeys.Add("9");
-	maszKeys.Add("0");
-	maszKeys.Add("-");
-	maszKeys.Add("=");
-	maszKeys.Add("Backspace");
-	maszKeys.Add("Insert");
-	maszKeys.Add("Home");
-	maszKeys.Add("Page Up");
-	maszKeys.Add("Num Lock");
-	maszKeys.Add("Num Lock");
-	maszKeys.Add("Numpad /");
-	maszKeys.Add("Numpad *");
-	maszKeys.Add("Numpad -");
-	maszKeys.Add("Tab");
-	maszKeys.Add("Q");
-	maszKeys.Add("W");
-	maszKeys.Add("E");
-	maszKeys.Add("R");
-	maszKeys.Add("T");
-	maszKeys.Add("Y");
-	maszKeys.Add("U");
-	maszKeys.Add("I");
-	maszKeys.Add("O");
-	maszKeys.Add("P");
-	maszKeys.Add("[");
-	maszKeys.Add("]");
-	maszKeys.Add("\\");
-	maszKeys.Add("Delete");
-	maszKeys.Add("End");
-	maszKeys.Add("Page Down");
-	maszKeys.Add("Numpad 7");
-	maszKeys.Add("Numpad 8");
-	maszKeys.Add("Numpad 9");
-	maszKeys.Add("Numpad +");
-	maszKeys.Add("Caps Lock");
-	maszKeys.Add("Caps Lock");
-	maszKeys.Add("A");
-	maszKeys.Add("S");
-	maszKeys.Add("D");
-	maszKeys.Add("F");
-	maszKeys.Add("G");
-	maszKeys.Add("H");
-	maszKeys.Add("J");
-	maszKeys.Add("K");
-	maszKeys.Add("L");
-	maszKeys.Add(";");
-	maszKeys.Add("'");
-	maszKeys.Add("Enter");
-	maszKeys.Add("Numpad 4");
-	maszKeys.Add("Numpad 5");
-	maszKeys.Add("Numpad 6");
-	maszKeys.Add("Left Shift");
-	maszKeys.Add("Z");
-	maszKeys.Add("X");
-	maszKeys.Add("C");
-	maszKeys.Add("V");
-	maszKeys.Add("B");
-	maszKeys.Add("N");
-	maszKeys.Add("M");
-	maszKeys.Add(",");
-	maszKeys.Add(".");
-	maszKeys.Add("/");
-	maszKeys.Add("Right Shift");
-	maszKeys.Add("Cursor Up");
-	maszKeys.Add("Numpad 1");
-	maszKeys.Add("Numpad 2");
-	maszKeys.Add("Numpad 3");
-	maszKeys.Add("Numpad Enter");
-	maszKeys.Add("Fuck");
+	for (i = 0; i < NUM_KEYBOARD_KEYS; i++)
+	{
+		maszKeys.Add(gaszKeyboardKeys[i]);
+	}
 
 	miCurrent = 0;
 	StartKey();
