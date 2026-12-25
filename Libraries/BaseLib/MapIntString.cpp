@@ -21,60 +21,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "MapHelper.h"
 #include "MapIntString.h"
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-void CMapIntString::Init(bool bOverwrite)
-{
-	mcMemory.Init();
-	CMapIntTemplate<char*>::Init(bOverwrite);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-void CMapIntString::Init(CMallocator* pcMalloc, bool bOverwrite)
-{
-	mcMemory.Init();
-	CMapIntTemplate<char*>::Init(pcMalloc, bOverwrite);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-void CMapIntString::Kill(void)
-{
-	CMapIntTemplate<char*>::Kill();
-	mcMemory.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-char* CMapIntString::Get(int iKey)
-{
-	char**	pp;
-
-	pp = CMapIntTemplate<char*>::Get(iKey);
-	if (pp)
-	{
-		return *pp;
-	}
-	else
-	{
-		return NULL;
-	}
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -83,22 +31,22 @@ char* CMapIntString::Get(int iKey)
 //////////////////////////////////////////////////////////////////////////
 bool CMapIntString::Put(int iKey, const char* szValue)
 {
-	char*	szData;
-	size	uiLength;
-
-	uiLength = StrLen(szValue) + 1;
-	if (mbOverwrite)
+	if (szValue == NULL)
 	{
-		szData = Get(iKey);
-		if (szData)
-		{
-			mcMemory.Remove(szData);
-		}
+		return false;
 	}
 
-	szData = (char*)mcMemory.Add(uiLength);
-	memcpy(szData, szValue, uiLength);
-	return CMapIntTemplate<char*>::Put(iKey, &szData);
+	return CMapBlock::Put(&iKey, sizeof(int), szValue, StrLen(szValue) + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CMapIntString::Read(CFileReader* pcFileReader)
+{
+	return CMapBlock::Read(pcFileReader, &CompareInt, this, NULL, sizeof(int), MAP_ANY_SIZE) && CheckTextValues();
 }
 
 

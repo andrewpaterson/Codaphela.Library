@@ -324,7 +324,7 @@ stack.  A Put with overwrite on looks the key up twice, once to remove and once 
 | [`CMapPrimitiveTemplate`]`<M, D>` | An `M`, by value | A `D` |
 | [`CMapIntTemplate`]`<D>`, [`CMapLongTemplate`]`<D>` | An int or an [`int64`], in number order ([`CompareInt`], [`CompareLong`]) | A `D` |
 | [`CMapIntInt`], [`CMapLongLong`] | The same | The same type as the key, by value |
-| [`CMapIntString`] | An int | Text, copied into a [`CDataMemory`] of the map's |
+| [`CMapIntString`] | An int | Text |
 | [`CMapPtrPtr`] | A pointer, by address | A pointer |
 | [`CMapStringBlock`] | Text | Bytes |
 | [`CMapStringTemplate`]`<D>`, [`CMapStringPrimitive`]`<D>` | Text | A `D`, by pointer or by value |

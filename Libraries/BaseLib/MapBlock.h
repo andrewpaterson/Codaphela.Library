@@ -97,6 +97,7 @@ public:
 protected:
 	void				InsertHoldingIntoSorted(void);
 	bool				GetIterated(SMNode** ppsNode, void** ppvKey, size* piKeySize, void** ppvData, size* piDataSize);
+	bool				CheckTextValues(void);
 	void*				PrivatePut(const void* pvKey, size iKeySize, const void* pvData, size iDataSize);
 
 	bool				WriteData(CFileWriter* pcFileWriter, void* pvData) override;

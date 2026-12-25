@@ -20,6 +20,7 @@
 #include "BaseLib/Mallocators.h"
 #include "BaseLib/MapBlock.h"
 #include "BaseLib/MapIntInt.h"
+#include "BaseLib/MapIntString.h"
 #include "BaseLib/MapLongLong.h"
 #include "BaseLib/MapStringInt.h"
 #include "BaseLib/MapStringString.h"
@@ -1423,6 +1424,30 @@ static void DamagedMemoryLimit(struct rlimit* psOld)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool DamagedReadMapIntString(CFileReader* pcFile)
+{
+	CMapIntString	cMap;
+	char*			szText;
+
+	if (!cMap.Read(pcFile))
+	{
+		return false;
+	}
+	szText = cMap.Get(2);
+	if (szText)
+	{
+		StrLen(szText);
+	}
+	cMap.Put(9, "Nine");
+	cMap.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 template<int8 I>
 bool DamagedReadArrayEmbedded(CFileReader* pcFile)
 {
@@ -1433,6 +1458,27 @@ bool DamagedReadArrayEmbedded(CFileReader* pcFile)
 	*cArray.Add() = 78;
 	cArray.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedMapIntString(void)
+{
+	CMapIntString	cMap;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+
+	cMap.Init();
+	AssertTrue(cMap.Put(1, "One"));
+	AssertTrue(cMap.Put(2, "Two"));
+	AssertTrue(cMap.Put(3, ""));
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cMap.Write(&cFile));
+	cMap.Kill();
+	DamagedFileEnd(&DamagedReadMapIntString, pcMemory, &cFile);
 }
 
 
@@ -1491,6 +1537,7 @@ void TestDamagedFiles(void)
 	TestDamagedTexts();
 	TestDamagedCounts();
 	TestDamagedArrayCounts();
+	TestDamagedMapIntString();
 	TestDamagedArrayEmbedded();
 	TestReadLongArrays();
 	TestDamagedSizes();

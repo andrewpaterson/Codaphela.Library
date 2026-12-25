@@ -217,6 +217,32 @@ void* CMapBlock::Put(const void* pvKey, size iKeySize, size iDataSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether every value is a text that ends in its zero.  The map is killed if one isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMapBlock::CheckTextValues(void)
+{
+	SMapIterator	sIter;
+	void*			pvValue;
+	size			uiValueSize;
+	bool			bExists;
+
+	bExists = StartIteration(&sIter, NULL, NULL, &pvValue, &uiValueSize);
+	while (bExists)
+	{
+		if (!StrFills((char*)pvValue, uiValueSize))
+		{
+			Kill();
+			return false;
+		}
+		bExists = Iterate(&sIter, NULL, NULL, &pvValue, &uiValueSize);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The value's bytes are left as they are if pvData is NULL.
 //
 //////////////////////////////////////////////////////////////////////////
