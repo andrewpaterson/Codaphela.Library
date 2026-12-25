@@ -52,25 +52,24 @@ void* CMemoryBlock::GetMemory(void) const
 //////////////////////////////////////////////////////////////////////////
 void* CMemoryBlock::Allocate(size uiSize)
 {
+	void*	pvMem;
+
 	if (mpvMem == NULL)
 	{
-		mpvMem = Malloc(uiSize);
+		pvMem = Malloc(uiSize);
 	}
 	else
 	{
-		mpvMem = Realloc(mpvMem, uiSize);
+		pvMem = Realloc(mpvMem, uiSize);
 	}
 
-	if (mpvMem != NULL)
+	if (pvMem != NULL)
 	{
+		mpvMem = pvMem;
 		muiSize = uiSize;
 	}
-	else
-	{
-		muiSize = 0;
-	}
 
-	return mpvMem;
+	return pvMem;
 }
 
 

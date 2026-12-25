@@ -37,10 +37,7 @@ Returns the block, or NULL if there is none.  An Allocate can move it, so the po
 Makes the block uiSize bytes: allocated if there is none, else reallocated by the mallocator, which keeps the
 bytes that fit.  It records uiSize as the block's size.
 
-This is a trap: when the mallocator returns NULL the block's pointer is set to NULL and its size to 0.  If the
-mallocator left the old block in place, as [`gcSystemAllocator`]'s does, that block is lost and never freed.
-
-- Returns: the block, or NULL if the mallocator had no memory.
+- Returns: the block; NULL, with the block it had kept, if the mallocator had no memory.
 
 ### [`CMemoryBlock::GetSize`]
 

@@ -11,7 +11,7 @@ The block, or NULL before the first Size.
 
 ### [`CTemporaryMemory::muiTempSize`]
 
-The block's size in bytes: the largest size ever asked for.
+The block's size in bytes: the largest size asked for since there was last no block.
 
 ### [`CTemporaryMemory::Init`]
 
@@ -26,8 +26,7 @@ Frees the block and sets the size to 0.
 Returns a block of at least uiSize bytes.  If uiSize is more than the block has, it frees the block and allocates
 one of uiSize with `#!text malloc`, without copying anything across; otherwise it returns the block as it is.
 
-If the allocation fails it still records the new size, so a later call for the same size returns NULL without
-trying again.
+If the allocation fails there is no block, the old one having been freed, and the next call tries again.
 
 - Returns: the block; NULL if it couldn't be allocated, or for a size of 0 before any block has been made.
 
