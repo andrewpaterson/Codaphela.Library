@@ -680,6 +680,37 @@ bool CInputDevicesReader::ReadChanges(CMarkupTag* pcParentTag, CInputDeviceDesc*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The device whose ID is a 'Named' tag's text; NULL, with the error logged, if
+// there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+CInputDeviceDesc* CInputDevicesReader::GetNamedDevice(CMarkupTag* pcParentTag, CInputDeviceDesc* pcDeviceDesc)
+{
+	CChars				szNamedID;
+	CInputDeviceDesc*	pcSourceDesc;
+
+	szNamedID.Init();
+	pcParentTag->GetText(&szNamedID);
+	pcSourceDesc = NULL;
+	if (szNamedID.Empty())
+	{
+		gcLogger.Error2("'", pcParentTag->GetName(), "' tag is empty for 'Named'", NULL);
+	}
+	else
+	{
+		pcSourceDesc = mpcInputDevices->GetDescription(szNamedID.Text());
+		if (!pcSourceDesc)
+		{
+			gcLogger.Error2("'", pcParentTag->GetName(), "' tag attribute 'Named' did not contain a valid device ID [", szNamedID.Text(), "] while parsing [", pcDeviceDesc->GetID(), "]", NULL);
+		}
+	}
+	szNamedID.Kill();
+	return pcSourceDesc;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CInputDevicesReader::ReadSources(CMarkupTag* pcParentTag, CInputDeviceDesc* pcDeviceDesc, CTypeNames* pcTypeNames, bool bDump)
@@ -690,7 +721,6 @@ bool CInputDevicesReader::ReadSources(CMarkupTag* pcParentTag, CInputDeviceDesc*
 	CInputDataFormat*			pcDataFormat;
 	CMarkupTag*					pcFormatTag;
 	STagIterator				sIter;
-	CChars						szNamedID;
 	CInputDeviceDesc*			pcSourceDesc;
 	CInputDeviceCopyContext		cCopyContext;
 	CChars						szDump;
@@ -748,38 +778,26 @@ bool CInputDevicesReader::ReadSources(CMarkupTag* pcParentTag, CInputDeviceDesc*
 	}
 	else if (StringCompare(szAttribute, "Named") == 0)
 	{
-		szNamedID.Init();
-		pcParentTag->GetText(&szNamedID);
-		if (szNamedID.Empty())
+		pcSourceDesc = GetNamedDevice(pcParentTag, pcDeviceDesc);
+		if (!pcSourceDesc)
 		{
-			gcLogger.Error2("'", pcParentTag->GetName(), "' tag is empty for 'Named'", NULL);
-			szNamedID.Kill();
 			return false;
 		}
-		pcSourceDesc = mpcInputDevices->GetDescription(szNamedID.Text());
-		if (pcSourceDesc)
-		{
-			if (pcDeviceDesc->GetDataFormat() == NULL)
-			{
-				pcDeviceDesc->SetDataFormat(pcSourceDesc->GetDataFormat());
-			}
-			else if (pcDeviceDesc->GetDataFormat() != pcSourceDesc->GetDataFormat())
-			{
-				gcLogger.Error("The devices current data format is different to the new sources data format");
-				return false;
-			}
 
-			cCopyContext.Init(pcSourceDesc, pcDeviceDesc);
-			pcDeviceDesc->CopySources(&cCopyContext);
-			cCopyContext.Kill();
-			szNamedID.Kill();
-			return true;
-		}
-		else
+		if (pcDeviceDesc->GetDataFormat() == NULL)
 		{
-			gcLogger.Error2("'", pcParentTag->GetName(), "' tag attribute 'Named' did not contain a valid device ID [", szNamedID.Text(), "] while parsing [", pcDeviceDesc->GetID(), "]", NULL);
+			pcDeviceDesc->SetDataFormat(pcSourceDesc->GetDataFormat());
+		}
+		else if (pcDeviceDesc->GetDataFormat() != pcSourceDesc->GetDataFormat())
+		{
+			gcLogger.Error("The devices current data format is different to the new sources data format");
 			return false;
 		}
+
+		cCopyContext.Init(pcSourceDesc, pcDeviceDesc);
+		pcDeviceDesc->CopySources(&cCopyContext);
+		cCopyContext.Kill();
+		return true;
 	}
 	else
 	{
@@ -1309,8 +1327,6 @@ bool CInputDevicesReader::ReadVariables1(CMarkupTag* pcParentTag, CInputDeviceDe
 	CMarkupTag*					pcValueTag;
 	STagIterator				sValueIter;
 	bool						bResult;
-	CChars						szNamedID;
-	CInputDeviceDesc*			pcSourceDesc;
 	char*						szAttribute;
 	int							iInitialValue;
 
@@ -1366,26 +1382,7 @@ bool CInputDevicesReader::ReadVariables1(CMarkupTag* pcParentTag, CInputDeviceDe
 	}
 	else if (StringCompare(szAttribute, "Named") == 0)
 	{
-		szNamedID.Init();
-		pcParentTag->GetText(&szNamedID);
-		if (szNamedID.Empty())
-		{
-			gcLogger.Error2("'", pcParentTag->GetName(), "' tag is empty for 'Named'", NULL);
-			szNamedID.Kill();
-			return false;
-		}
-		pcSourceDesc = mpcInputDevices->GetDescription(szNamedID.Text());
-		if (pcSourceDesc)
-		{
-			szNamedID.Kill();
-			return true;
-		}
-		else
-		{
-			gcLogger.Error2("'", pcParentTag->GetName(), "' tag attribute 'Named' did not contain a valid device ID [", szNamedID.Text(), "] while parsing [", pcDeviceDesc->GetID(), "]", NULL);
-			szNamedID.Kill();
-			return false;
-		}
+		return GetNamedDevice(pcParentTag, pcDeviceDesc) != NULL;
 	}
 	else
 	{
