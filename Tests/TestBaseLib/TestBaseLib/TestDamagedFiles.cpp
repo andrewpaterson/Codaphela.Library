@@ -977,6 +977,46 @@ void TestDamagedTreeDepth(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tree with a node deeper than a path can be isn't written, and no path is
+// made longer than there is room for.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedTreeTooDeep(void)
+{
+	CTreeTemplate<int32>	cTree;
+	CTreeBlock				cBlock;
+	CFileBasic				cFile;
+	int32*					pi;
+	void*					pv;
+	int32					i;
+
+	cTree.Init();
+	cBlock.Init();
+	pi = cTree.InsertRoot();
+	*pi = 0;
+	pv = cBlock.InsertRoot(1);
+	memset(pv, 0, 1);
+	for (i = 1; i < MAX_TREE_DEPTH + 64; i++)
+	{
+		pi = cTree.InsertOnRightOfChildren(pi);
+		*pi = i;
+		pv = cBlock.InsertOnRightOfChildren(pv, 1);
+		memset(pv, 0, 1);
+	}
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertFalse(cTree.WriteTreeTemplate(&cFile));
+	AssertFalse(cBlock.WriteTreeUnknown(&cFile));
+	cFile.Close();
+	cFile.Kill();
+	cBlock.Kill();
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool DamagedReadString(CFileReader* pcFile)
@@ -1457,6 +1497,7 @@ void TestDamagedFiles(void)
 	TestDamagedLists();
 	TestDamagedTrees();
 	TestDamagedTreeDepth();
+	TestDamagedTreeTooDeep();
 	TestDamagedStrings();
 	TestDamagedMallocators();
 	TestDamagedChunkFile();

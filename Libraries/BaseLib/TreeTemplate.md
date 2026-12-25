@@ -363,9 +363,6 @@ Writes the tree to a file: its allocator's name ([`WriteMallocator`]), the size 
 object (WriteTreeObject), then each node in the order a walk visits them, parents before children: the length of
 its path, the path's indices, four bytes each, and the M's bytes as they are in memory.
 
-This is a trap: GetPathTo fills a path of [`MAX_TREE_DEPTH`] (1024) indices on the stack before the length is
-checked, so a node deeper than that writes past it.
-
 - Returns: false if a write failed or a node's path has 1024 indices or more.
 
 ### [`CTreeTemplate::ReadTreeTemplate`]

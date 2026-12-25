@@ -1409,11 +1409,11 @@ bool CTreeTemplate<M>::WriteTreeTemplate(CFileWriter* pcFileWriter)
 		pvData = StartTraversal();
 		while (pvData != NULL)
 		{
-			uiPathSize = GetPathTo(auiPath, pvData);
-			if (uiPathSize >= MAX_TREE_DEPTH)
+			if (GetNodeDepth(pvData) >= MAX_TREE_DEPTH)
 			{
 				return false;
 			}
+			uiPathSize = GetPathTo(auiPath, pvData);
 			if (!pcFileWriter->WriteSize(uiPathSize))
 			{
 				return false;
