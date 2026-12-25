@@ -170,6 +170,8 @@ void TestBankMallocatorInit(void)
 	cMallocator.Kill();
 	AssertFalse(cMallocator.Init(puiFirst, TEST_BANKS * TEST_BANK_SIZE, 32, &cSource, 1, false));
 	cMallocator.Kill();
+	AssertFalse(cMallocator.Init(puiFirst, TEST_BANKS * TEST_BANK_SIZE, (lsize)4 MB, &cSource, 1, false));
+	cMallocator.Kill();
 	AssertFalse(cMallocator.Init(puiFirst, 0, TEST_BANK_SIZE, &cSource, 1, false));
 	cMallocator.Kill();
 	AssertFalse(cSource.mbWrong);

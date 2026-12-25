@@ -129,11 +129,13 @@ isn't small.
 Initialises the heap over uiBytes of memory from pvMemory, in banks of uiBankSize, every bank free.  It takes no
 bank from the source yet.
 
-- `uiBankSize`: a power of two.
+- `uiBankSize`: a power of two, of at most 65,535 of [`CTrueMallocator`]'s smallest blocks
+  ([`TRUE_MALLOCATOR_MIN_BLOCK`]), as [`CBankMallocator::mauiBlocks`] counts a bank's in 16 bits: 512KB in a 32 bit
+  build and 1MB in a 64 bit one.
 - `pcSource`: where banks come from, or NULL if all the memory is the heap's already.
 - `uiSpares`: how many empty banks to keep.
 - `bHighFirst`: true to take small blocks' banks highest first, false for lowest first.
-- Returns: false if uiBytes is 0, uiBankSize isn't a power of two, or the memory is more than
+- Returns: false if uiBytes is 0, uiBankSize isn't a power of two or is too big, or the memory is more than
   [`BANK_MALLOCATOR_MAX_BANKS`] banks; the heap then has no banks and every Malloc returns NULL.
 
 ### [`CBankMallocator::Kill`]
