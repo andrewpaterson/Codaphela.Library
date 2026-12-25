@@ -832,6 +832,8 @@ OverAddressWrittenSpecialised OverAddressWrittenNamespace OverAddressWrittenNotV
 OverAddressWrittenDependent OverAddressResultDeduced OverAddressResultDeducedMembers
 OverAddressWrittenNoMatchRefused
 OverAddressWrittenNoTargetRefused OverAddressWrittenArgumentRefused
+OverOperatorAddress OverOperatorAddressNoTargetRefused OverOperatorAddressUndeclaredRefused
+OverOperatorAddressTemplate OverOperatorAddressMember
 TestCPP65IROverloadedFunctionPointers TestCPP816OverloadedFunctionPointers -->
 
 An overloaded function's name used without a call, with or without `&`, means the overload whose
@@ -919,6 +921,16 @@ static `P`, unless the nested class has one ([basic.lookup.unqual] p7,
 `#!case OverAddressOfEnclosingClassFunction`); and `::Ov` and `N::Ov` are the namespace's though
 the class has an `Ov` ([namespace.qual] p1, `#!case OverAddressOfQualifiedNamespaceFunction`).
 
+An operator function's name is one of these names as well ([over.oper] p1).  `&operator+`,
+`operator+` and `&N::operator-` are the overload of the type wanted, as a value, a reference, an
+argument, a template's argument and a cast's operand (`#!case OverOperatorAddress`).  An operator
+template's is its instance, `&operator+<char>` or one deduced (`#!case OverOperatorAddressTemplate`),
+and a member's is a pointer to member, `&S::operator()` (`#!case OverOperatorAddressMember`).
+`auto p = &operator+` of two is refused (`#!case OverOperatorAddressNoTargetRefused`), and so is
+`&N::operator+` where `N` has none (`#!case OverOperatorAddressUndeclaredRefused`).  The parser gives
+an operator no symbol, so [`CCPPOverloads::NamesOperator`] says whether such a name finds a function
+and [`CCPPOverloads::AddNamedOperators`] in which namespaces.
+
 ## Overloaded operators
 
 <!-- tests TestCppParserOperatorNames TestCppParserOperators OverOperatorNoClassOperandRefused
@@ -927,7 +939,8 @@ OverOperatorArityNonMemberRefused OverOperatorStaticMemberRefused OverOperatorIn
 OverOperatorImplicitAssignmentByName Operators OperatorChain
 OverOperatorArityDeclaredOnlyRefused OverOperatorNoClassOperandDeclaredOnlyRefused
 OverOperatorDefaultArgumentDeclaredOnlyRefused OverOperatorPostfixDeclaredOnlyRefused
-OverOperatorFriendDeclaredOnlyRefused OverLiteralDeclaredOnlyRefused OverOperatorsDeclaredOnly -->
+OverOperatorFriendDeclaredOnlyRefused OverLiteralDeclaredOnlyRefused OverOperatorsDeclaredOnly
+OverOperatorNameQualified OverOperatorNameQualifiedRefused OverOperatorNameDependent -->
 
 A function named `operator@` is an *operator function*, and a function template so named is an
 operator function template ([over.oper] p1).  `@` is one of `new`, `delete`, `new[]`, `delete[]`,
@@ -971,6 +984,13 @@ many parameters as its operator has operands, less one for a member (p8): a memb
   members by their nature and aren't operator functions here.
 - One that isn't a member has a parameter of a class or enumeration.
 - A postfix `++` or `--` has an `int` as its extra parameter.
+
+A name finds what any function's does (p4).  `B::operator+(s, 4)` is `B`'s, or an inline
+namespace's of it, a using-declaration's, or, when `B` has none, one its using-directives reach;
+`operator+(s, 4)` is looked for in the arguments' namespaces as well, and `(operator+)(s, 4)` isn't
+(`#!case OverOperatorNameQualified`).  So `::operator+(s, 4)` with none in the global namespace is
+refused (`#!case OverOperatorNameQualifiedRefused`).  In a template a qualified one is of those
+declared before the template (`#!case OverOperatorNameDependent`).
 
 An operator function that is only declared, and that nothing defines or calls, is held to these
 as one that is defined is: what its declaration gets wrong is kept and said when the unit ends
@@ -1162,7 +1182,8 @@ the operands ([Operators in expressions](#operators-in-expressions)).
 
 <!-- tests OverLiteralOperators OverLiteralBadParametersRefused
 LexUserDefinedLiteralBadParametersRefused LiteralOperators LiteralOperatorRaw LiteralOperatorForms
-LiteralOperatorMissing OverLiteralConstexpr OverLiteralUsing OverLiteralUsingOtherBlockRefused -->
+LiteralOperatorMissing OverLiteralConstexpr OverLiteralUsing OverLiteralUsingOtherBlockRefused
+OverLiteralOperatorNamed -->
 
 A function named `operator"" X` (or `operator""X`) is a *literal operator*, and a function template
 so named a *literal operator template*; `X` is its *literal suffix identifier* ([over.literal] p1,
@@ -1202,17 +1223,15 @@ bound and a `static_assert`'s condition; and several of one suffix overload, `1.
 calling the `long double` one and the `unsigned long long` one `#!case OverLiteralConstexpr`.  A
 literal operator in a namespace is found by a literal in that namespace, and where a
 using-directive or a using-declaration of it is in reach `#!case OverLiteralUsing`, not after the
-block that has one `#!case OverLiteralUsingOtherBlockRefused`.
+block that has one `#!case OverLiteralUsingOtherBlockRefused`.  It is called by its name too,
+`operator"" _k(5ull)` or `N::operator"" _m(7)`, and `&operator"" _k` is its address
+(`#!case OverLiteralOperatorNamed`).
 
-The compiler differs here:
-
-- It refuses a literal operator named as an expression, `operator"" _k(4)` or its address, which
-  C++14 takes (p7, [Expressions](expressions.md#names)).
-- It accepts these, which C++14 refuses: a default argument on a literal operator's parameter
-  (p3); a literal operator that is a class's member (p2); one declared `extern "C"` (p6); a literal
-  operator template with parameters, `template<char...> int operator"" _j(const char*)`, or whose
-  template parameter isn't a `char` pack, `template<class T> int operator"" _j()` (p5).  g++
-  refuses all but the first (tried).
+The compiler differs here.  It accepts these, which C++14 refuses: a default argument on a literal
+operator's parameter (p3); a literal operator that is a class's member (p2); one declared
+`extern "C"` (p6); a literal operator template with parameters,
+`template<char...> int operator"" _j(const char*)`, or whose template parameter isn't a `char` pack,
+`template<class T> int operator"" _j()` (p5).  g++ refuses all but the first (tried).
 
 ## Left to the implementation
 
@@ -1264,7 +1283,6 @@ It refuses these, which C++14 takes:
 - An rvalue reference to a function bound to a function lvalue: `void (&&r)() = g;`, and `f(g)`
   of an `f(void (&&)())` ([Ranking within a rank](#ranking-within-a-rank)).
 - `(&f)(args)` of an overloaded `f` ([Calls of named functions](#calls-of-named-functions)).
-- A literal operator named as an expression ([User-defined literals](#user-defined-literals)).
 - A direct initialisation of a type that isn't a class by an `explicit` conversion function
   ([Initialisation by conversion function](#initialisation-by-conversion-function)).
 - A move of a class whose defaulted move constructor is defined as deleted: such a constructor is no

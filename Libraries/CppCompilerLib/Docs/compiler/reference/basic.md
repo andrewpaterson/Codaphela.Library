@@ -407,14 +407,17 @@ ambiguous.  Whether the search is made is decided by [`CCPPOverloads::UsesArgume
 
 <!-- tests BasicQualifiedLookupIgnoresVariables BasicQualifiedDestructorName
 BasicLookupConstructorNameRefused BasicConstructorNameQualifierAllowed BasicLookupInjectedClassName
-FriendNotFoundByQualifiedLookup FriendThenDeclared TestCPP65GeneratorNestedQualifiers -->
+FriendNotFoundByQualifiedLookup FriendThenDeclared TestCPP65GeneratorNestedQualifiers
+BasicNamespaceQualifiedNotMember BasicNamespaceQualifiedNotBaseMember -->
 
 A name after `::` is looked up in the class or namespace before it ([basic.lookup.qual] p1).  The
 name before `::` is looked up among namespaces, types and templates only, so a variable of the
 same name doesn't hide it: with a local `int N`, `N::v + N` is the namespace's `v` plus the local
 (`#!case BasicQualifiedLookupIgnoresVariables`).  A name after `::` in a namespace is looked up in
 the namespace and in the namespaces its `using` directives name ([namespace.qual] p2); in a class,
-in the class and its bases ([class.qual] p1).
+in the class and its bases ([class.qual] p1).  So in a member function `N::g(1)` calls the
+namespace's `g`, whatever the class (`#!case BasicNamespaceQualifiedNotMember`) or a base of it
+(`#!case BasicNamespaceQualifiedNotBaseMember`) has of the name.
 
 In a class `A`, `A::A` names `A`'s constructor where a function's name could be written, so
 `A::A a;` declares nothing (`#!case BasicLookupConstructorNameRefused`).  Followed by `::`, and

@@ -553,7 +553,7 @@ int CCPPOverloads::OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
 			return CPPCR_None;
 		}
 	}
-	pcFound = FindAddressedFunction(pcFunction->mpcName, pcFunction->mpcName->mpcSymbol->mlliName, psPointer->psBase, pcFunction, &bOverloaded);
+	pcFound = FindAddressedFunction(pcFunction->mpcName, mpcUnit->GetFunctionName(pcFunction->mpcName), psPointer->psBase, pcFunction, &bOverloaded);
 	return (pcFound && psPointer->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound))) ? CPPCR_Exact : CPPCR_None;
 }
 
@@ -1085,15 +1085,149 @@ void CCPPOverloads::AddOperatorNamespaces(int64 lliName, CCPPSyntax* pcNode, CCP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Qualified lookup of an operator in the namespace pcScope: whether it or an
+// inline namespace of it has the operator, or else a namespace its
+// using-directives nominate (CCPPScope::GatherQualified, for a name with no
+// symbol).  [namespace.qual] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::AddQualifiedOperators(int64 lliName, CCPPScope* pcScope, CCPPSyntax* pcNode, CCPPOverloadScopes* pcNamespaces, int iDepth)
+{
+	CCPPScope*	pcNamespace;
+	CCPPScope*	pcUsing;
+	size		i;
+	bool		bFound;
+
+	if (iDepth > CPP65_MAX_ASSOCIATED_DEPTH)
+	{
+		return false;
+	}
+	pcNamespace = pcScope->GetNamespace();
+	if (pcNamespace)
+	{
+		mpcUnit->DeclareNamed(pcNamespace, lliName);
+	}
+	bFound = HidesOperator(lliName, pcNamespace, pcNode);
+	if (bFound)
+	{
+		AddOperatorNamespace(lliName, pcNamespace, pcNamespaces);
+	}
+	for (i = 0; i < pcScope->mapcUsings.NumElements(); i++)
+	{
+		pcUsing = pcScope->mapcUsings.GetPtr(i);
+		if (pcUsing->mpcParent == pcScope)
+		{
+			bFound |= AddQualifiedOperators(lliName, pcUsing, pcNode, pcNamespaces, iDepth + 1);
+		}
+	}
+	if (bFound)
+	{
+		return true;
+	}
+	for (i = 0; i < pcScope->mapcUsings.NumElements(); i++)
+	{
+		bFound |= AddQualifiedOperators(lliName, pcScope->mapcUsings.GetPtr(i), pcNode, pcNamespaces, iDepth + 1);
+	}
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The namespaces the functions an operator's name, pcName, finds are in: the
+// one that qualifies it, or those a lookup from where it is finds, but for a
+// member function's, whose class has the operator and hides them.
+// [basic.lookup.qual] 1, [basic.lookup.unqual] 8
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::AddNamedOperators(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces)
+{
+	CCPPClass*	pcClass;
+
+	if (pcName->mbGlobal || pcName->GetQualifier())
+	{
+		if (pcName->mpcLookup && (pcName->mpcLookup->meKind == CPPSC_Namespace))
+		{
+			AddQualifiedOperators(lliName, pcName->mpcLookup, pcName, pcNamespaces, 0);
+		}
+		return;
+	}
+	pcClass = mpcUnit->GetClosures()->MemberClass();
+	if (!pcClass || !mpcUnit->GetNames()->HasMember(pcClass, lliName))
+	{
+		AddOperatorNamespaces(lliName, pcName, pcNamespaces);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the name is an operator function's or a literal operator's, which
+// has no symbol, and finds one: a member of the class that qualifies it or
+// whose member function it is in, or a function or function template of a
+// namespace.  [over.oper] 1, [over.literal] 7
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::NamesOperator(CCPPSyntaxName* pcName)
+{
+	CCPPOverloadScopes		apcNamespaces;
+	CCPPClass*				pcClass;
+	int64					lliName;
+	size					i;
+	bool					bFound;
+
+	if (pcName->mpcSymbol || ((pcName->GetLast()->meKind != CPPNC_Operator) && (pcName->GetLast()->meKind != CPPNC_Literal)))
+	{
+		return false;
+	}
+	lliName = mpcUnit->GetFunctionName(pcName);
+	if (lliName == -1)
+	{
+		return false;
+	}
+	if (pcName->IsQualifiedByClass())
+	{
+		mpcDiagnostics->BeginQuiet();
+		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcName);
+		mpcDiagnostics->EndQuiet();
+	}
+	else
+	{
+		pcClass = pcName->IsQualified() ? NULL : mpcUnit->GetClosures()->MemberClass();
+	}
+	if (pcClass && mpcUnit->GetNames()->HasMember(pcClass, lliName))
+	{
+		return true;
+	}
+	if (pcName->IsQualifiedByClass())
+	{
+		return false;
+	}
+	bFound = false;
+	apcNamespaces.Init();
+	AddNamedOperators(pcName, lliName, &apcNamespaces);
+	for (i = 0; !bFound && (i < apcNamespaces.NumElements()); i++)
+	{
+		bFound = HidesOperator(lliName, apcNamespaces.GetPtr(i), pcName);
+	}
+	apcNamespaces.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The operator function (not a member) for the arguments: the best of those
 // declared and the instance of a function template of that name (only an
 // instance, for papcExplicit's template arguments).  Those a lookup from pcNode finds
 // (AddOperatorNamespaces), and those of the namespaces the arguments are
-// associated with.  NULL, quietly, if none matches.  [over.match.oper] 3,
-// [lex.ext] 2
+// associated with.  A call by the operator's name, pcName, finds what the
+// name does (AddNamedOperators), and those of the arguments' only as any
+// name's call does.  NULL, quietly, if none matches.  [over.match.oper] 3,
+// [over.oper] 4, [lex.ext] 2
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode)
+CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPSyntaxName* pcName)
 {
 	CCPPFunction*					pcFunction;
 	CCPPFunction*					pcInstance;
@@ -1109,14 +1243,24 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	apcNamespaces.Init();
 	apcAssociated.Init();
 	bInstance = mpcUnit->GetContext()->GetBindings() != NULL;
-	AddOperatorNamespaces(lliName, pcNode, &apcNamespaces);
+	if (pcName)
+	{
+		AddNamedOperators(pcName, lliName, &apcNamespaces);
+	}
+	else
+	{
+		AddOperatorNamespaces(lliName, pcNode, &apcNamespaces);
+	}
 	if (bInstance)
 	{
 		LimitToUse(pcNode, &apcNamespaces);
 	}
-	AddArgumentNamespaces(papcArguments, &apcAssociated);
-	NormaliseNamespaces(&apcAssociated);
-	DeclareNamed(lliName, &apcAssociated);
+	if (!pcName || UsesArgumentLookup(pcName))
+	{
+		AddArgumentNamespaces(papcArguments, &apcAssociated);
+		NormaliseNamespaces(&apcAssociated);
+		DeclareNamed(lliName, &apcAssociated);
+	}
 	bDeclared = false;
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
@@ -1539,7 +1683,8 @@ void CCPPOverloads::LimitToUse(CCPPSyntax* pcUse, CCPPOverloadScopes* pcNamespac
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The namespaces as functions have them: NULL for the global one.
+// The namespaces as functions have them: NULL for the global one, as an
+// operator's name's are already.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::NormaliseNamespaces(CCPPOverloadScopes* pcNamespaces)
@@ -1548,7 +1693,10 @@ void CCPPOverloads::NormaliseNamespaces(CCPPOverloadScopes* pcNamespaces)
 
 	for (i = 0; i < pcNamespaces->NumElements(); i++)
 	{
-		pcNamespaces->SetPtr(i, pcNamespaces->GetPtr(i)->GetNamespace());
+		if (pcNamespaces->GetPtr(i))
+		{
+			pcNamespaces->SetPtr(i, pcNamespaces->GetPtr(i)->GetNamespace());
+		}
 	}
 }
 
@@ -1556,11 +1704,17 @@ void CCPPOverloads::NormaliseNamespaces(CCPPOverloadScopes* pcNamespaces)
 //////////////////////////////////////////////////////////////////////////
 //
 // The namespaces (as the scopes they are) a name's function can be in
-// (CCPPScope::GatherOverloadScopes).
+// (CCPPScope::GatherOverloadScopes, and for an operator's name
+// AddNamedOperators).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::GetOverloadNamespaces(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces)
 {
+	if (!pcName->mpcSymbol && ((pcName->GetLast()->meKind == CPPNC_Operator) || (pcName->GetLast()->meKind == CPPNC_Literal)))
+	{
+		AddNamedOperators(pcName, lliName, pcNamespaces);
+		return;
+	}
 	if (pcName->mpcLookup)
 	{
 		pcName->mpcLookup->GatherOverloadScopes(lliName, pcName->mbGlobal || (pcName->GetQualifier() != NULL), pcNamespaces);
@@ -1728,7 +1882,7 @@ void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloa
 	int64				lliName;
 	size				i;
 
-	lliName = pcName->mpcSymbol->mlliName;
+	lliName = mpcUnit->GetFunctionName(pcName);
 	apcOverloads.Init();
 	GetOverloadNamespaces(pcName, lliName, &apcOverloads);
 	NormaliseNamespaces(&apcOverloads);
@@ -1969,7 +2123,7 @@ void CCPPOverloads::GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* 
 		return;
 	}
 	pcName = pcId->mpcName;
-	lliName = pcName->mpcSymbol->mlliName;
+	lliName = mpcUnit->GetFunctionName(pcName);
 	mpcDiagnostics->BeginQuiet();
 	pcClass = pcName->IsQualifiedByClass() ? mpcUnit->GetNames()->NameQualifierClass(pcName, pcId) : (pcName->IsQualified() ? NULL : mpcUnit->GetClosures()->MemberClass());
 	mpcDiagnostics->EndQuiet();

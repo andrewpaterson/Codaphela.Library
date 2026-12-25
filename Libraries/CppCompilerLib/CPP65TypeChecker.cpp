@@ -469,7 +469,7 @@ SCPP65Type* CCPP65TypeChecker::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* ps
 	pcFunctionName = mpcBinder->FunctionNameFor(pcExpression, psTo);
 	if (pcFunctionName)
 	{
-		return FunctionAddress(pcFunctionName, pcFunctionName->mpcName->mpcSymbol->mlliName, psTo->psBase) ? psTo : NULL;
+		return FunctionAddress(pcFunctionName, mpcUnit->GetFunctionName(pcFunctionName->mpcName), psTo->psBase) ? psTo : NULL;
 	}
 	pcFunctionName = mpcBinder->MemberFunctionNameFor(pcExpression, psTo);
 	if (pcFunctionName && MemberAddress(pcFunctionName, psTo->psBase, &psMember))
@@ -1068,7 +1068,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 		psType = (pcParameter && (pcParameter->GetKind() == CPPS_Parameter)) ? mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter) : NULL;
 		return (psType && (psType->IsInteger() || psType->IsNullPointer())) ? psType : &mpcTypes->msInt;
 	case CPPBN_Function:
-		return FunctionAddress(pcId, cBound.mpcSymbol->mlliName, NULL);
+		return FunctionAddress(pcId, mpcUnit->GetFunctionName(pcId->mpcName), NULL);
 	case CPPBN_FunctionTemplate:
 		return FunctionTemplateAddress(pcId);
 	case CPPBN_TemplateArgument:
@@ -1146,7 +1146,7 @@ bool CCPP65TypeChecker::BindsFunction(SCPP65Type* psReference, CCPPSyntaxIdExpre
 {
 	SCPP65Type*	psPointer;
 
-	psPointer = FunctionAddress(pcFunction, pcFunction->mpcName->mpcSymbol->mlliName, psReference->psBase);
+	psPointer = FunctionAddress(pcFunction, mpcUnit->GetFunctionName(pcFunction->mpcName), psReference->psBase);
 	if (!psPointer)
 	{
 		return false;
@@ -1335,9 +1335,9 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 			{
 				return FunctionTemplateAddress(pcId);
 			}
-			if (pcSymbol && (pcSymbol->meKind == CPPSK_Function))
+			if (mpcBinder->FunctionNameOf(pcId))
 			{
-				return FunctionAddress(pcId, pcSymbol->mlliName, NULL);
+				return FunctionAddress(pcId, mpcUnit->GetFunctionName(pcId->mpcName), NULL);
 			}
 		}
 		psType = Place(pcUnary->mpcOperand);
@@ -2530,7 +2530,7 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 			psParameter = psParameter->psBase->Unqualified();
 		}
 		pcFunctionName = (psParameter->IsReference() && psParameter->psBase->IsFunction()) ? mpcBinder->FunctionNameOf(pcArgument) : NULL;
-		if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+		if (pcFunctionName)
 		{
 			if (!BindsFunction(psParameter, pcFunctionName, pcArgument))
 			{
@@ -3128,7 +3128,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 		if (cBound.meWhat == CPPBN_Function)
 		{
 			//A function's name is the function, an lvalue.
-			psType = FunctionAddress(pcId, cBound.mpcSymbol->mlliName, NULL);
+			psType = FunctionAddress(pcId, mpcUnit->GetFunctionName(pcId->mpcName), NULL);
 			return psType ? psType->psBase : NULL;
 		}
 		if (cBound.meWhat == CPPBN_Capture)
@@ -3511,7 +3511,7 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 	pcFunction = mpcBinder->FunctionNameFor(pcOperand, psTo);
 	if (pcFunction && !pcFunction->mpcName->IsQualifiedByClass())
 	{
-		return FunctionAddress(pcFunction, pcFunction->mpcName->mpcSymbol->mlliName, psTo->psBase) ? psTo : NULL;
+		return FunctionAddress(pcFunction, mpcUnit->GetFunctionName(pcFunction->mpcName), psTo->psBase) ? psTo : NULL;
 	}
 
 	psFrom = ValueFor(pcOperand, psTo, true);
@@ -4747,7 +4747,7 @@ bool CCPP65TypeChecker::InitialiseReference(SCPP65Type* psType, CCPPSyntax* pcIn
 	SCPP65Type*				psValue;
 
 	pcFunctionName = psType->psBase->IsFunction() ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;
-	if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+	if (pcFunctionName)
 	{
 		return BindsFunction(psType, pcFunctionName, pcInitialiser);
 	}

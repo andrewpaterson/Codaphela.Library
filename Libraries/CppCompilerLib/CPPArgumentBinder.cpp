@@ -507,7 +507,7 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 		return true;
 	}
 	pcVariable = pcSymbol ? mpcUnit->GetVariable(pcSymbol) : NULL;
-	if (!(pcVariable && (pcVariable->meStorage == CPPVS_Global)) && !(pcSymbol && pcSymbol->IsFunction()))
+	if (!(pcVariable && (pcVariable->meStorage == CPPVS_Global)) && !(pcEntity && (pcEntity->GetKind() == CPPS_IdExpression) && mpcUnit->GetBinder()->FunctionNameOf(pcEntity)))
 	{
 		return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a global or a function");
 	}
@@ -523,7 +523,7 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 		psBinding->pcFunction = pcFunction;
 		mpcContext->LeaveBindings();
 		pcBindings->mpcOuter = NULL;
-		if (!pcFunction && (pcSymbol->meKind == CPPSK_FunctionTemplate))
+		if (!pcFunction && pcSymbol && (pcSymbol->meKind == CPPSK_FunctionTemplate))
 		{
 			return mpcDiagnostics->Error(psArgument->pcArgument, "No instance of the function template has these arguments and the type wanted");
 		}
@@ -541,7 +541,7 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 	}
 	else
 	{
-		mpcMangler->AppendFunctionName(pszArguments, pcSymbol->mlliName);
+		mpcMangler->AppendFunctionName(pszArguments, mpcUnit->GetFunctionName(((CCPPSyntaxIdExpression*)pcEntity)->mpcName));
 	}
 	pszArguments->Append('E');
 	return true;
@@ -575,7 +575,7 @@ CCPPFunction* CCPPArgumentBinder::EntityFunction(CCPPSyntaxIdExpression* pcEntit
 		}
 	}
 	mpcDiagnostics->BeginQuiet();
-	pcFunction = mpcUnit->GetBinder()->FindAddressedFunction(pcEntity->mpcName, pcEntity->mpcName->mpcSymbol->mlliName, psType, pcEntity, &bOverloaded);
+	pcFunction = mpcUnit->GetBinder()->FindAddressedFunction(pcEntity->mpcName, mpcUnit->GetFunctionName(pcEntity->mpcName), psType, pcEntity, &bOverloaded);
 	mpcDiagnostics->EndQuiet();
 	return bOverloaded ? NULL : pcFunction;
 }

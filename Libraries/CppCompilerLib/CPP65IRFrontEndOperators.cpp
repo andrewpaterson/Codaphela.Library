@@ -90,13 +90,13 @@ bool CCPP65IRFrontEnd::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnary, SCPP6
 			//&object with an operator& that takes it.
 			return OperatorExpression(CT_BitwiseAnd, pcOperand, NULL, psValue);
 		}
-		if ((pcOperand->GetKind() == CPPS_IdExpression) && ((CCPPSyntaxIdExpression*)pcOperand)->mpcName->mpcSymbol && (((CCPPSyntaxIdExpression*)pcOperand)->mpcName->mpcSymbol->meKind == CPPSK_Function))
-		{
-			return FunctionAddress((CCPPSyntaxIdExpression*)pcOperand, NULL, psValue);
-		}
 		if ((pcOperand->GetKind() == CPPS_IdExpression) && ((CCPPSyntaxIdExpression*)pcOperand)->mpcName->mpcSymbol && (((CCPPSyntaxIdExpression*)pcOperand)->mpcName->mpcSymbol->meKind == CPPSK_FunctionTemplate))
 		{
 			return FunctionTemplateAddress((CCPPSyntaxIdExpression*)pcOperand, psValue);
+		}
+		if ((pcOperand->GetKind() == CPPS_IdExpression) && mpcUnit->GetBinder()->FunctionNameOf(pcOperand))
+		{
+			return FunctionAddress((CCPPSyntaxIdExpression*)pcOperand, NULL, psValue);
 		}
 		if ((pcOperand->GetKind() == CPPS_IdExpression) && ((CCPPSyntaxIdExpression*)pcOperand)->mpcName->IsQualifiedByClass())
 		{

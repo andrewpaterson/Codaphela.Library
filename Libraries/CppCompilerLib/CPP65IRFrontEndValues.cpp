@@ -823,7 +823,7 @@ bool CCPP65IRFrontEnd::FunctionAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type*
 	bool				bOverloaded;
 
 	pcName = pcId->mpcName;
-	lliName = pcName->mpcSymbol->mlliName;
+	lliName = mpcUnit->GetFunctionName(pcName);
 	pcFound = mpcUnit->GetBinder()->FindAddressedFunction(pcName, lliName, psTarget, pcId, &bOverloaded);
 	if (bOverloaded || !pcFound)
 	{

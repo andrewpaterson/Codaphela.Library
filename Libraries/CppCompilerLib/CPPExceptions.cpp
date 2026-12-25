@@ -991,7 +991,7 @@ bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer,
 	pcName = mpcBinder->FunctionNameFor(pcValue, psPointer);
 	if (pcName)
 	{
-		pcFunction = mpcBinder->FindAddressedFunction(pcName->mpcName, pcName->mpcName->mpcSymbol->mlliName, psPointer->psBase, pcName, &bOverloaded);
+		pcFunction = mpcBinder->FindAddressedFunction(pcName->mpcName, mpcUnit->GetFunctionName(pcName->mpcName), psPointer->psBase, pcName, &bOverloaded);
 		return !pcFunction || AllowsOnlyWhat(ExceptionsOf(pcFunction), pcPointer);
 	}
 	pcName = mpcBinder->MemberFunctionNameFor(pcValue, psPointer);

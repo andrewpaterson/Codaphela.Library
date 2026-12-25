@@ -216,7 +216,8 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	pcInClass = mpcUnit->GetClosures()->MemberClass();
 
 	//In a class but not in its member functions (sizeof(test<T>(0)) in an enumerator), a member's name is its member.
-	if (pcName && !pcName->mbGlobal && !pcInClass && mcNames.MemberScopeClass(pcSymbol))
+	//(N::f() and ::f(), here and below, are never one: a namespace qualifies them.  [namespace.qual] 1)
+	if (pcName && !pcName->IsQualified() && !pcInClass && mcNames.MemberScopeClass(pcSymbol))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;
@@ -226,7 +227,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	if (pcSymbol && (pcSymbol->meKind == CPPSK_FunctionTemplate))
 	{
 		pcBound->mlliName = pcSymbol->mlliName;
-		if (pcInClass && !pcName->mbGlobal && (mcOverloads.FindMemberTemplate(pcInClass, pcSymbol->mlliName, pcBound->mpapcArguments->NumElements()) || mcNames.HasMember(pcInClass, pcSymbol->mlliName)))
+		if (pcInClass && !pcName->IsQualified() && (mcOverloads.FindMemberTemplate(pcInClass, pcSymbol->mlliName, pcBound->mpapcArguments->NumElements()) || mcNames.HasMember(pcInClass, pcSymbol->mlliName)))
 		{
 			ResolveMember(pcCall, pcBound);
 			return;
@@ -292,12 +293,12 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	lliName = pcSymbol ? pcSymbol->mlliName : mpcUnit->GetFunctionName(pcComponent);
 	pcBound->mlliName = lliName;
 	bOperatorTemplate = !pcSymbol && pcInClass && pcComponent && (pcComponent->meKind == CPPNC_Operator) && mcOverloads.FindMemberTemplate(pcInClass, lliName, pcBound->mpapcArguments->NumElements());
-	if (!mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcCall) && pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || bOperatorTemplate || mcNames.HasMember(pcInClass, lliName)))
+	if (!mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcCall) && pcName && !pcName->IsQualified() && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || bOperatorTemplate || mcNames.HasMember(pcInClass, lliName)))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;
 	}
-	if (pcName && !pcName->mbGlobal && pcSymbol && (pcSymbol->meKind == CPPSK_Function) && mcNames.MemberScopeClass(pcSymbol))
+	if (pcName && !pcName->IsQualified() && pcSymbol && (pcSymbol->meKind == CPPSK_Function) && mcNames.MemberScopeClass(pcSymbol))
 	{
 		//A member function of a class the function's class is nested in (or the function is a friend in): one of its
 		//static members, with no object.  [class.nest] 1
@@ -324,6 +325,21 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		pcBound->meHow = CPPBC_Unchecked;
 		return;
 	}
+	if (!pcSymbol && pcComponent && ((pcComponent->meKind == CPPNC_Operator) || (pcComponent->meKind == CPPNC_Literal)))
+	{
+		//operator delete(p), operator+(a, b), N::operator+<int>(a, b) and operator""_k(1): an operator function called by
+		//its name, which no symbol has.  [over.oper] 4, [over.literal] 7
+		pcFunction = mcOverloads.FindFreeOperator(lliName, mpcUnit->GetInstantiator()->WrittenArguments(pcComponent), pcBound->mpapcArguments, pcCall, pcName);
+		if (!pcFunction)
+		{
+			mpcDiagnostics->Error(pcCallee, "No operator function of the name takes these arguments");
+			return;
+		}
+		mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
+		pcBound->meHow = CPPBC_Function;
+		pcBound->mpcFunction = pcFunction;
+		return;
+	}
 	if (!pcSymbol && pcName && mcOverloads.UsesArgumentLookup(pcName))
 	{
 		//Nothing declares it here: it may be in a namespace of its arguments'.
@@ -340,20 +356,6 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		{
 			return;
 		}
-	}
-	if (!pcSymbol && pcComponent && ((pcComponent->meKind == CPPNC_Operator) || ((pcComponent->meKind == CPPNC_Literal) && pcComponent->mbTemplateArguments)))
-	{
-		//operator delete(p), operator+(a, b) and operator+<int>(a, b): an operator function called by its name, which no
-		//symbol has.  [over.oper] 4
-		pcFunction = mcOverloads.FindFreeOperator(lliName, mpcUnit->GetInstantiator()->WrittenArguments(pcComponent), pcBound->mpapcArguments, pcCall);
-		if (!pcFunction)
-		{
-			mpcDiagnostics->Error(pcCallee, "No operator function of the name takes these arguments");
-			return;
-		}
-		pcBound->meHow = CPPBC_Function;
-		pcBound->mpcFunction = pcFunction;
-		return;
 	}
 	if (!pcSymbol || (pcSymbol->meKind != CPPSK_Function))
 	{
@@ -2119,6 +2121,12 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	if (mpcUnit->GetStrings()->IsFunctionName(pcId))
 	{
 		pcBound->meWhat = CPPBN_FunctionName;
+		return;
+	}
+	if (!pcSymbol && mcOverloads.NamesOperator(pcId->mpcName))
+	{
+		//operator+, which has no symbol.  [over.oper] 1
+		pcBound->meWhat = CPPBN_Function;
 		return;
 	}
 
@@ -3893,7 +3901,8 @@ CCPPSyntaxIdExpression* CCPPBinder::MemberPointerName(CCPPSyntaxUnaryExpression*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// f or &f: the name of a function (overloaded or not), else NULL.
+// f or &f: the name of a function (overloaded or not) or an operator
+// function's, else NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
@@ -3915,5 +3924,5 @@ CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
 	pcSymbol = pcId->mpcName->mpcSymbol;
 	//A function template's name is an overload set too, of its instances: their arguments are those written or
 	//deduced from the type wanted.  [over.over] 2
-	return (pcSymbol && pcSymbol->IsFunction()) ? pcId : NULL;
+	return (pcSymbol ? pcSymbol->IsFunction() : mcOverloads.NamesOperator(pcId->mpcName)) ? pcId : NULL;
 }
