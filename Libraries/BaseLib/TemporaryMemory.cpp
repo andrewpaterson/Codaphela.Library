@@ -36,7 +36,7 @@ void* CTemporaryMemory::Size(lsize uiSize)
 	{
 		SafeFree(mpvTemp);
 		mpvTemp = malloc(uiSize);
-		muiTempSize = uiSize;
+		muiTempSize = mpvTemp ? uiSize : 0;
 	}
 
 	return mpvTemp;
