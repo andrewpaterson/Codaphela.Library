@@ -76,23 +76,25 @@ bool CMemoryDrive::Read(uint64 uiSector, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMemoryDrive::Read(uint64 uiSector, uint32 uiNumSectors, void* pvData)
+bool CMemoryDrive::AreOnDrive(uint64 uiSector, uint32 uiNumSectors) const
 {
-	uint64	uiEnd;
-	void*	pvSource;
-
-	uiEnd = uiSector + uiNumSectors - 1;
 	if (uiSector >= muiMaxSector)
 	{
 		return false;
 	}
+	return (uiNumSectors == 0) || (uiSector + uiNumSectors - 1 < muiMaxSector);
+}
 
-	if (uiNumSectors == 0)
-	{
-		return true;
-	}
 
-	if (uiEnd >= muiMaxSector)
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemoryDrive::Read(uint64 uiSector, uint32 uiNumSectors, void* pvData)
+{
+	void*	pvSource;
+
+	if (!AreOnDrive(uiSector, uiNumSectors))
 	{
 		return false;
 	}
@@ -127,20 +129,7 @@ bool CMemoryDrive::Write(uint64 uiSector, void* pvData)
 //////////////////////////////////////////////////////////////////////////
 bool CMemoryDrive::Write(uint64 uiSector, uint32 uiNumSectors, void* pvData)
 {
-	uint64 uiEnd;
-
-	uiEnd = uiSector + uiNumSectors - 1;
-	if (uiSector >= muiMaxSector)
-	{
-		return false;
-	}
-
-	if (uiNumSectors == 0)
-	{
-		return true;
-	}
-
-	if (uiEnd >= muiMaxSector)
+	if (!AreOnDrive(uiSector, uiNumSectors))
 	{
 		return false;
 	}
