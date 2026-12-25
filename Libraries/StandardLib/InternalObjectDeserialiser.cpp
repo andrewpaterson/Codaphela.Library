@@ -270,8 +270,8 @@ bool CInternalObjectDeserialiser::IsMissing(CObjectIdentifier* pcIdentifier)
 //////////////////////////////////////////////////////////////////////////
 //
 // An object the store no longer has: it was destroyed while the holder
-// being read was out of memory and wasn't on its list.  The pointer is
-// NULL, as a destroy leaves those in memory.
+// being read was out of memory.  The pointer is NULL, as a destroy leaves
+// those in memory.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing)
@@ -298,18 +298,13 @@ bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdenti
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The holders a record lists are read and left: an object's holders in
+// memory are those whose pointers point at it, and one listed may have
+// been destroyed since.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CInternalObjectDeserialiser::AddReverseDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex)
 {
-	CBaseObject*	pcObject;
-
-	pcObject = GetFromMemoryOrAllocateHollow(pcObjectIdentifier, uiNumEmbedded);
-	if (pcObject == NULL)
-	{
-		return false;
-	}
-	SafeAssign(ppcPtrToBeUpdated, pcObject);
 	return true;
 }
 

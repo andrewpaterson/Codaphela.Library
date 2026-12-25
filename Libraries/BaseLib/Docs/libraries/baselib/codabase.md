@@ -295,14 +295,12 @@ or a source ([`CObjects::Dehollow(const char*)`]).
 
 [`CInternalObjectDeserialiser`] reads the record into a [`CRecordMemory`] (most fit in 2 KB on the stack) and a
 [`CObjectReader`] makes the object.  Each pointer becomes the object in memory, or a hollow for it, loaded when it is
-used.  The froms are read and a hollow is made for each stored holder that isn't in memory, but they are not linked to
-the object: what holds a loaded object in memory is only what is loaded.  An object that reads is marked stored; one
-that fails to read leaves a hollow in its place.
+used.  The froms are read and left: what holds a loaded object in memory is only what is loaded.  An object that reads
+is marked stored; one that fails to read leaves a hollow in its place.
 
 A pointer to an object that isn't in memory, that the database doesn't have and that no source has by its name is
-loaded as NULL.  Its object was destroyed while the holder was out of memory and not on the object's list of holders,
-and a destroy leaves the pointers in memory NULL too.  An index is never given out twice, so the pointer can't find
-another object.
+loaded as NULL.  Its object was destroyed while the holder was out of memory, and a destroy leaves the pointers in
+memory NULL too.  An index is never given out twice, so the pointer can't find another object.
 
 - An array or a set loses the element, and an index object the key.
 - A map loses the entry whose key it was.  A map's value becomes NULL.
@@ -425,19 +423,20 @@ What a checkpoint of 1,000 changed objects takes, in a world of 100,000 (TestObj
 |---|---|---|---|
 | Memory | Freed | Freed | Freed |
 | Database | Its changes are saved if it is stored | It is saved | The record and its name are removed |
-| A stored object's holders in memory | Point to a hollow that loads it again ([`CObjects::ReplaceWithHollow`]); the holders are not changed or made dirty | As Kill | Loaded, the pointers cleared; the next flush saves them |
+| A stored object's holders in memory | Point to a hollow that loads it again ([`CObjects::ReplaceWithHollow`]); the holders are not changed or made dirty | As Kill | The pointers cleared; the next flush saves the holders |
+| A stored object's holders not in memory | Unchanged | Unchanged | Not loaded or changed: their records keep the pointer, which is loaded as NULL |
 | Pointers on the stack | Point to the hollow if something in memory holds it, else NULL | Point to the hollow | NULL |
-| What it held | Unchanged | Unchanged | Loaded, and the next flush saves it without the destroyed object as a holder.  Its record stays (no cascade) for the database's garbage collection |
+| What it held | Unchanged | Unchanged | Not loaded or changed.  Its record stays (no cascade) for the database's garbage collection |
 | An object never stored | Freed, the pointers to it cleared | Saved, if it can find the root or a record points at it; refused if not | Killed |
 | While another thread holds a pointer to it on its stack | Refused if it is stored and held | Refused | Refused if it is stored |
 
-Destroy reads the holders from the object's record ([`CObjects::GetStoredHeapFroms`]), loads them and what the
-object points to, marks those dirty, clears the destroyed objects' pointers, kills them, lets anything only they held
-be freed (saving it as it goes), and removes the records.  The objects it changed that stay in memory are left dirty
-for the next flush.  If a holder can't be loaded nothing has changed and it returns false.  A holder its record doesn't
-name keeps its pointer in the database, and is loaded with a NULL.  Destroying a set destroys pointers between its
-members without saving them.  The root can't be destroyed.  [`CObjects::LoadForward`] loads everything an object
-reaches, breadth first, up to a limit, to make such a set.
+Destroy loads only the objects destroyed.  It clears the pointers to them from the objects in memory and marks those
+dirty, clears the destroyed objects' pointers, kills them, lets anything in memory that only they held be freed (saving
+it as it goes), and removes the records.  The objects it changed that stay in memory are left dirty for the next flush.
+Nothing looks for the holders that aren't in memory: finding them would mean reading the whole database, and a pointer
+to a missing object is loaded as NULL anyway.  Destroying a set destroys pointers between its members without saving
+them.  The root can't be destroyed.  [`CObjects::LoadForward`] loads everything an object reaches, breadth first, up to
+a limit, to make such a set.
 
 Evict is for an object the program is done with for now.  Every pointer to it, on the heap and on the stack, points at
 a hollow that loads it again when it is used.  What only it holds goes with it, saved too, and what something else
@@ -765,8 +764,8 @@ Open questions:
   view of their own: level 3 of [`StandardLib/ThreadSafetyPlan.txt`]).
 - **Protecting write transactions' name lookups and iteration** (a second version).
 - **The holders in an object's record**: whether records drop the list of what points at the object, which can miss
-  holders (Writing an object), perhaps with a version flag in the record header.  The garbage collector doesn't need
-  it; Destroy and the evolver's merges read it.
+  holders (Writing an object), perhaps with a version flag in the record header.  Nothing uses it: not Destroy, the
+  evolver's merges or the garbage collector.
 - **Save games**, proposed with them: loading a save as a read-only layer between the world and the
   level, so loading needs no replay.  The other half, a pointer field the save walk doesn't follow, is built: a field
   declared [`M_TransientPointer`] may point at a transient object and is saved as NULL.
@@ -803,8 +802,8 @@ Not built:
       if nothing reaches it, it is garbage, and so is what only it held.
     - The collector is built with the source of the classes in the store, so it reads each object to find what it
       points to, and records need no list of the indices they point to.
-- Destroying a large collection: [`CObjects::Destroy(CArrayOIndex*)`] loads every member and marks it dirty, and
-  searches the list of the changed objects for each, so one with millions of members would be very slow or run out of
-  memory.  Letting go of it will do instead, once there is a garbage collector to remove it.
+- Destroying a large collection: [`CObjects::Destroy(CArrayOIndex*)`] searches the list of the changed objects for each
+  member in memory, a hollow included, so one with millions of members would be very slow.  Letting go of it will do
+  instead, once there is a garbage collector to remove it.
 - Old versions grow with a long read transaction beside heavy writing; they could move to a [`CIndexTreeEvicting`] in
   a temporary directory if that matters.

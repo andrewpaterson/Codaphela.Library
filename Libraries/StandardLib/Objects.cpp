@@ -1397,84 +1397,6 @@ void CObjects::Discard(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Collects the holders a serialised object was saved with (their
-// OIndexes) instead of allocating anything.
-//
-//////////////////////////////////////////////////////////////////////////
-class CStoredHeapFromsCollector : public CDependentReadObjects
-{
-public:
-	CArrayOIndex*		mpaoiHolders;
-	CDataConnection*	mpcDataConnection;
-
-	//noinspection DataClump: a pointer as its record has it, which is taken apart as soon as it is read.
-	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing) override
-	{
-		return true;
-	}
-
-	bool AddReverseDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
-	{
-		OIndex	oi;
-
-		oi = pcHeader->moi;
-		if ((oi == INVALID_O_INDEX) && pcHeader->IsNamed())
-		{
-			oi = mpcDataConnection->GetIndex(pcHeader->mszObjectName.Text());
-		}
-		if ((oi != INVALID_O_INDEX) && (oi != NULL_O_INDEX))
-		{
-			mpaoiHolders->Add(oi);
-		}
-		return true;
-	}
-
-	CBaseObject* AllocateForDeserialisation(CObjectHeader* pcHeader) override
-	{
-		return NULL;
-	}
-};
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The holders pcObject's record in the database was saved with.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjects::GetStoredHeapFroms(CBaseObject* pcObject, CArrayOIndex* paoiHolders)
-{
-	OBJECTS_WRITE();
-
-	CStoredHeapFromsCollector	cCollector;
-	CObjectReader				cReader;
-	CMemoryFile					cMemoryFile;
-	CRecordMemory				cTemp;
-	void*						pvSerialised;
-	lsize						uiDataSize;
-	bool						bResult;
-
-	pvSerialised = CInternalObjectDeserialiser::GetRecord(mpcDataConnection, pcObject->GetIndex(), &cTemp, &uiDataSize);
-	if (pvSerialised == NULL)
-	{
-		return gcLogger.Error2(__METHOD__, " Object [", IndexToString(pcObject->GetIndex()), "] is not in the database.", NULL);
-	}
-
-	cCollector.mpaoiHolders = paoiHolders;
-	cCollector.mpcDataConnection = mpcDataConnection;
-	cMemoryFile.Init(pvSerialised, uiDataSize);
-	cMemoryFile.Open(EFM_Read);
-	cReader.Init(&cMemoryFile, &cCollector);
-	bResult = cReader.ReadStoredHeapFroms(pcObject);
-	cMemoryFile.Close();
-	cReader.Kill();
-	cMemoryFile.Kill();
-	cTemp.Kill();
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The object oi in memory, loaded if it is not or is a hollow.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1556,12 +1478,12 @@ static void AddUniqueIndex(CArrayOIndex* paoi, OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 //
 // Deletes the objects paoiDestroyed lists from the database as well as
-// from memory.  Everything that points to them (their stored holders,
-// read from their records) and everything they point to is loaded; the
-// pointers from outside the set to them are cleared and those objects are
-// left dirty, for the next flush to save without them (the database's
-// records of them still point at the destroyed until it does); then the
-// destroyed objects' records and names are removed.
+// from memory.  Only they are loaded.  The pointers to them from objects
+// in memory outside the set are cleared, and those objects are left
+// dirty, for the next flush to save without them; then the destroyed
+// objects' records and names are removed.
+// An object that isn't in memory may still point at one in its record,
+// which nothing finds or changes: the pointer is loaded as NULL.
 // Pointers between the objects destroyed are not saved: they all go.  The
 // objects they held that are not destroyed are left in the database for
 // the database's garbage collection (objects that are not loaded may
@@ -1572,7 +1494,6 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 {
 	OBJECTS_WRITE();
 
-	CArrayOIndex				aoiHolders;
 	CArrayOIndex				aoiChanged;
 	CArrayEmbeddedObjectPtr		apcTos;
 	CEmbeddedObject*			pcEmbedded;
@@ -1583,7 +1504,6 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 	lsize						i;
 	size						j;
 	size						k;
-	lsize						uiHolder;
 	bool						bResult;
 	bool						bValidateConsistency;
 
@@ -1592,7 +1512,7 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		return gcLogger.Error2(__METHOD__, " Cannot destroy objects without a database.", NULL);
 	}
 
-	//The objects destroyed, everything that points to them, as the database has it, and everything they point to, in memory.
+	//The objects destroyed, in memory.
 	for (i = 0; i < paoiDestroyed->NumElements(); i++)
 	{
 		oi = paoiDestroyed->GetValue(i);
@@ -1607,40 +1527,8 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		}
 		ReturnOnFalse(ValidateNoOtherThreadHolds(__METHOD__, pcObject));
 	}
-	bResult = true;
-	for (i = 0; bResult && (i < paoiDestroyed->NumElements()); i++)
-	{
-		pcObject = GetFromMemory(paoiDestroyed->GetValue(i));
-		if (pcObject->IsStored())
-		{
-			aoiHolders.Init();
-			bResult = GetStoredHeapFroms(pcObject, &aoiHolders);
-			for (uiHolder = 0; bResult && (uiHolder < aoiHolders.NumElements()); uiHolder++)
-			{
-				//The record can name a holder that has gone since without it being saved again: nothing to clear.
-				oiOther = aoiHolders.GetValue(uiHolder);
-				if ((GetFromMemory(oiOther) != NULL) || mpcDataConnection->Contains(oiOther))
-				{
-					bResult = LoadForDestroy(oiOther);
-				}
-			}
-			aoiHolders.Kill();
-		}
-
-		apcTos.Init();
-		pcObject->GetPointerTos(&apcTos);
-		for (j = 0; bResult && (j < apcTos.NumElements()); j++)
-		{
-			bResult = LoadForDestroy(apcTos.GetPtr(j)->GetEmbeddingContainer()->GetIndex());
-		}
-		apcTos.Kill();
-	}
-	if (!bResult)
-	{
-		return gcLogger.Error2(__METHOD__, " Could not load the objects pointing to or from the objects destroyed.", NULL);
-	}
-
-	//The objects outside the set whose pointers to them, or holders, change.
+	//The objects outside the set: those in memory that point to them, whose pointers are cleared, are changed.  A holder
+	//that isn't in memory keeps its pointer, and is loaded with a NULL.  Those they point to only lose a holder.
 	aoiChanged.Init();
 	for (i = 0; i < paoiDestroyed->NumElements(); i++)
 	{
@@ -1650,9 +1538,11 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 			pcEmbedded = pcObject->GetEmbeddedObject(j);
 			for (k = 0; k < pcEmbedded->NumHeapFroms(); k++)
 			{
-				oiOther = pcEmbedded->GetHeapFrom(k)->GetEmbeddingContainer()->GetIndex();
+				pcChanged = pcEmbedded->GetHeapFrom(k)->GetEmbeddingContainer();
+				oiOther = pcChanged->GetIndex();
 				if (paoiDestroyed->Find(oiOther) == ARRAY_LARGE_ELEMENT_NOT_FOUND)
 				{
+					pcChanged->SetDirty(true);
 					AddUniqueIndex(&aoiChanged, oiOther);
 				}
 			}
@@ -1669,20 +1559,12 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		}
 		apcTos.Kill();
 	}
-	for (i = 0; i < aoiChanged.NumElements(); i++)
-	{
-		pcChanged = GetFromMemory(aoiChanged.GetValue(i));
-		if (pcChanged != NULL)
-		{
-			pcChanged->SetDirty(true);
-		}
-	}
 
-	//The objects destroyed are not saved again.  Their own pointers are cleared first, so what they point to is saved
-	//without them as holders.  Nothing is freed while they are cleared: the objects loaded here may have no path to the
-	//root (they were loaded for this) and a free could take ones still being worked on.  So until FromRemoved has been
-	//asked of each changed object the graph isn't consistent (an object that lost its only holder still has its old
-	//distance to the root), and it isn't validated: Kill would otherwise do so after each destroyed object.
+	//The objects destroyed are not saved again.  Nothing is freed while their own pointers are cleared: the objects
+	//loaded here may have no path to the root (they were loaded for this) and a free could take ones still being worked
+	//on.  So until FromRemoved has been asked of each object that lost a holder or a pointer the graph isn't consistent
+	//(an object that lost its only holder still has its old distance to the root), and it isn't validated: Kill would
+	//otherwise do so after each destroyed object.
 	bValidateConsistency = mbValidateConsistency;
 	mbValidateConsistency = false;
 	for (i = 0; i < paoiDestroyed->NumElements(); i++)
@@ -1707,7 +1589,7 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		}
 	}
 
-	//The objects changed are left dirty for the next flush: saving them here, with the
+	//The holders changed are left dirty for the next flush: saving them here, with the
 	//object system's lock held, would wait for their fields locks, which other threads may hold.  They are freed if
 	//nothing reaches them any more (the objects only the destroyed ones held), and saved as they are freed.
 	for (i = 0; i < aoiChanged.NumElements(); i++)
@@ -1720,6 +1602,7 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 	}
 	aoiChanged.Kill();
 
+	bResult = true;
 	mbValidateConsistency = bValidateConsistency;
 #ifdef _DEBUG
 	ValidateObjectsConsistency();

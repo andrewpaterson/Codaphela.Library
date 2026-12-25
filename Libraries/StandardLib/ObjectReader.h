@@ -63,7 +63,6 @@ public:
 
 	bool			ReadHeapFroms(CBaseObject* pcThis);
 	bool			ReadSchema(CObjectSchema* pcSchema);
-	bool			ReadStoredHeapFroms(CBaseObject* pcThis);
 
 	bool			ReadPointer(CPointer* ppObject);
 	bool			ReadIdentifier(CObjectIdentifier* pcPointerHeader);
