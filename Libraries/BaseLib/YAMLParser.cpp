@@ -898,6 +898,7 @@ ETristate CYAMLParser::ParseEscape(CChars* pszValue)
 	size		uiDigits;
 	size		i;
 	size		uiDigit;
+	char		szUTF8[UTF8_MAX_BYTES];
 
 	mcParser.StepRight();
 	c = Peek(0);
@@ -948,32 +949,11 @@ ETristate CYAMLParser::ParseEscape(CChars* pszValue)
 		return Error("\\0 can't be held in a value");
 	}
 
-	if (uiCode < 0x80)
-	{
-		pszValue->Append((char)uiCode);
-	}
-	else if (uiCode < 0x800)
-	{
-		pszValue->Append((char)(0xC0 | (uiCode >> 6)));
-		pszValue->Append((char)(0x80 | (uiCode & 0x3F)));
-	}
-	else if (uiCode < 0x10000)
-	{
-		pszValue->Append((char)(0xE0 | (uiCode >> 12)));
-		pszValue->Append((char)(0x80 | ((uiCode >> 6) & 0x3F)));
-		pszValue->Append((char)(0x80 | (uiCode & 0x3F)));
-	}
-	else if (uiCode < 0x110000)
-	{
-		pszValue->Append((char)(0xF0 | (uiCode >> 18)));
-		pszValue->Append((char)(0x80 | ((uiCode >> 12) & 0x3F)));
-		pszValue->Append((char)(0x80 | ((uiCode >> 6) & 0x3F)));
-		pszValue->Append((char)(0x80 | (uiCode & 0x3F)));
-	}
-	else
+	if (uiCode >= 0x110000)
 	{
 		return Error("An escape's code point is past U+10FFFF");
 	}
+	pszValue->Append(szUTF8, EncodeUTF8(uiCode, szUTF8));
 	return TRITRUE;
 }
 

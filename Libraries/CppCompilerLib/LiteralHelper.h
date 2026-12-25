@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __LITERAL_HELPER_H__
 #define __LITERAL_HELPER_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/StringHelper.h"
 #include "CTString.h"
 
 
@@ -101,11 +102,8 @@ bool					IsCharacterCodePoint(uint32 uiCharacter);
 int64					CharacterLiteralValue(SCharacterLiteral* psLiteral);
 bool					DecodeEscape(const char** psz, const char* szEnd, uint32* puiValue);
 
-//The source is UTF-8, and so are narrow strings.
-#define UTF8_MAX_BYTES	4
-
+//The source is UTF-8, and so are narrow strings (EncodeUTF8 is StringHelper.h's).
 uint32					DecodeUTF8(const char** psz, const char* szEnd);
-size					EncodeUTF8(uint32 uiCharacter, char* szDest);
 
 
 #endif // !__LITERAL_HELPER_H__

@@ -1,4 +1,5 @@
 #include "BaseLib/PointerFunctions.h"
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/TextParser.h"
 #include "BaseLib/Logger.h"
 #include "GerberString.h"
@@ -165,41 +166,12 @@ ETristate ParseGerberEscapeCharacter(CTextParser* pcTextParser, char* szUTF8, si
 	ReturnOnError(tResult);
 	ReturnErrorOnFalse(tResult);
 
-	if (ulli < 0x80)
+	if ((ulli > 0x10FFFF) || ((ulli >= 0xD800) && (ulli <= 0xDFFF)))
 	{
-		szUTF8[0] = (char)ulli;
-		*puiLength = 1;
-	}
-	else if (ulli < 0x800)
-	{
-		szUTF8[0] = (char)(0xC0 | (ulli >> 6));
-		szUTF8[1] = (char)(0x80 | (ulli & 0x3F));
-		*puiLength = 2;
-	}
-	else if (ulli < 0x10000)
-	{
-		if ((ulli >= 0xD800) && (ulli <= 0xDFFF))
-		{
-			//Surrogates are not characters.
-			return TRIERROR;
-		}
-		szUTF8[0] = (char)(0xE0 | (ulli >> 12));
-		szUTF8[1] = (char)(0x80 | ((ulli >> 6) & 0x3F));
-		szUTF8[2] = (char)(0x80 | (ulli & 0x3F));
-		*puiLength = 3;
-	}
-	else if (ulli <= 0x10FFFF)
-	{
-		szUTF8[0] = (char)(0xF0 | (ulli >> 18));
-		szUTF8[1] = (char)(0x80 | ((ulli >> 12) & 0x3F));
-		szUTF8[2] = (char)(0x80 | ((ulli >> 6) & 0x3F));
-		szUTF8[3] = (char)(0x80 | (ulli & 0x3F));
-		*puiLength = 4;
-	}
-	else
-	{
+		//Surrogates are not characters.
 		return TRIERROR;
 	}
+	*puiLength = EncodeUTF8((uint32)ulli, szUTF8);
 	return TRITRUE;
 }
 
