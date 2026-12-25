@@ -1185,6 +1185,37 @@ bool CCPP65IRFrontEnd::ReferenceCastPlace(CCPPSyntax* pcCast, SCPP65Type* psRefe
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Throws with the routine szThrowLabel if sAddress is NULL, or without
+// exceptions stops at R_BadCast; else goes on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::ThrowIfNull(SIRReference sAddress, const char* szThrowLabel)
+{
+	CIRBlock*		pcNull;
+	CIRBlock*		pcObject;
+	SIRReference	sCondition;
+
+	pcNull = NewBlock();
+	pcObject = NewBlock();
+	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_Pointer), sAddress, mpcFunction->AddConstant(IRType(IRTK_Pointer), 0));
+	mpcBlock->Branch(sCondition, pcNull, pcObject);
+	StartBlock(pcNull);
+	if (mpcUnit->GetOptions()->mbExceptions)
+	{
+		ThrowRoutine(szThrowLabel);
+	}
+	else
+	{
+		mpcUnit->UseBadCast();
+		mpcFunction->Call(mpcBlock, IRType(IRTK_None), mcModule.Symbol("R_BadCast"));
+	}
+	JumpTo(pcObject);
+	StartBlock(pcObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // dynamic_cast<T&>(x): the T of the object x is part of, found as
 // dynamic_cast<T*>(&x) finds it.  If there is none std::bad_cast is thrown
 // (without exceptions the program stops at R_BadCast).
@@ -1197,9 +1228,6 @@ bool CCPP65IRFrontEnd::DynamicCastPlace(CCPPSyntax* pcCast, SCPP65Type* psRefere
 	SCPP65IRPlace	sOperand;
 	CCPPClass*		pcFrom;
 	CCPPClass*		pcTo;
-	CIRBlock*		pcFailed;
-	CIRBlock*		pcFound;
-	SIRReference	sCondition;
 
 	pcOperand = ((CCPPSyntaxNamedCastExpression*)pcCast)->mpcOperand;
 	if (!psReference->psBase->IsClass() || !Place(pcOperand, &sOperand) || !sOperand.psType->IsClass())
@@ -1225,22 +1253,7 @@ bool CCPP65IRFrontEnd::DynamicCastPlace(CCPPSyntax* pcCast, SCPP65Type* psRefere
 	}
 
 	psPlace->sAddress = DynamicCast(sOperand.sAddress, pcFrom, pcTo);
-	pcFailed = NewBlock();
-	pcFound = NewBlock();
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_Pointer), psPlace->sAddress, mpcFunction->AddConstant(IRType(IRTK_Pointer), 0));
-	mpcBlock->Branch(sCondition, pcFailed, pcFound);
-	StartBlock(pcFailed);
-	if (mpcUnit->GetOptions()->mbExceptions)
-	{
-		ThrowRoutine(CPP65_THROW_BAD_CAST_LABEL);
-	}
-	else
-	{
-		mpcUnit->UseBadCast();
-		mpcFunction->Call(mpcBlock, IRType(IRTK_None), mcModule.Symbol("R_BadCast"));
-	}
-	JumpTo(pcFound);
-	StartBlock(pcFound);
+	ThrowIfNull(psPlace->sAddress, CPP65_THROW_BAD_CAST_LABEL);
 	return true;
 }
 
@@ -1259,9 +1272,6 @@ bool CCPP65IRFrontEnd::TypeidPlace(CCPPSyntaxTypeidExpression* pcTypeid, SCPP65I
 	SCPP65Type*		psType;
 	SCPP65IRPlace	sObject;
 	SIRReference	sVtable;
-	SIRReference	sCondition;
-	CIRBlock*		pcNull;
-	CIRBlock*		pcObject;
 	CChars			szLabel;
 	bool			bDynamic;
 
@@ -1278,22 +1288,7 @@ bool CCPP65IRFrontEnd::TypeidPlace(CCPPSyntaxTypeidExpression* pcTypeid, SCPP65I
 		{
 			return false;
 		}
-		pcNull = NewBlock();
-		pcObject = NewBlock();
-		sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_Pointer), sObject.sAddress, mpcFunction->AddConstant(IRType(IRTK_Pointer), 0));
-		mpcBlock->Branch(sCondition, pcNull, pcObject);
-		StartBlock(pcNull);
-		if (mpcUnit->GetOptions()->mbExceptions)
-		{
-			ThrowRoutine(CPP65_THROW_BAD_TYPEID_LABEL);
-		}
-		else
-		{
-			mpcUnit->UseBadCast();
-			mpcFunction->Call(mpcBlock, IRType(IRTK_None), mcModule.Symbol("R_BadCast"));
-		}
-		JumpTo(pcObject);
-		StartBlock(pcObject);
+		ThrowIfNull(sObject.sAddress, CPP65_THROW_BAD_TYPEID_LABEL);
 		sVtable = mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), AddressAt(sObject.sAddress, sObject.psType->pcClass->GetVtablePointerOffset()));
 		psPlace->sAddress = mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), AddressAt(sVtable, CPP65_VTABLE_TYPE_INFO_OFFSET));
 		return true;

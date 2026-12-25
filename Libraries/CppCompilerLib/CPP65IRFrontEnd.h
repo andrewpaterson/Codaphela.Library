@@ -558,6 +558,7 @@ protected:
 	bool			Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace);
 	bool			IsReferenceCast(CCPPSyntax* pcExpression);
 	bool			ReferenceCastPlace(CCPPSyntax* pcCast, SCPP65Type* psReference, SCPP65IRPlace* psPlace);
+	void			ThrowIfNull(SIRReference sAddress, const char* szThrowLabel);
 	bool			DynamicCastPlace(CCPPSyntax* pcCast, SCPP65Type* psReference, SCPP65IRPlace* psPlace);
 	bool			TypeidPlace(CCPPSyntaxTypeidExpression* pcTypeid, SCPP65IRPlace* psPlace);
 	bool			TypeInfoCall(CCPPFunction* pcFunction, SIRReference sObject, CArrayIRReferences* pasArguments, SCPP65IRValue* psValue);
