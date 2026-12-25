@@ -95,8 +95,8 @@ public:
 	bool			IsWriteThrough(void) const;
 
 	bool			ValidateIdentifiers(void);
-	bool			ValidateNameToOidToName(void);
-	bool			ValidateOidToNameToOid(void);
+	bool			ValidateNameToIndexToName(void);
+	bool			ValidateIndexToNameToIndex(void);
 
 	bool			ValidateConfigInitialised(void);
 	bool			ValidateConfigKilled(void);

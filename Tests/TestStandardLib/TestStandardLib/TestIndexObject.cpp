@@ -999,7 +999,7 @@ void TestIndexObjectMorphInto(void)
 		Ptr<CTestObject>			pTest3;
 		Ptr<CTestTriPointerObject>	pTest4;
 		bool						bResult;
-		int64						oid;
+		int64						iIndex;
 		size						uiRemapped;
 
 		pRoot = ORoot();
@@ -1010,11 +1010,11 @@ void TestIndexObjectMorphInto(void)
 		pTest2 = OPMalloc<CTestTriPointerObject>(&sNotifier2);
 		pTest3 = OPMalloc<CTestObject>(&sNotifier3);
 		pTest4 = OPMalloc<CTestTriPointerObject>(&sNotifier4);
-		oid = 1;
-		bResult = pIndex1->Put((uint8*)&oid, sizeof(int64), pTest1);
+		iIndex = 1;
+		bResult = pIndex1->Put((uint8*)&iIndex, sizeof(int64), pTest1);
 		AssertTrue(bResult);
-		oid = 2;
-		AssertTrue(pIndex1->Put((uint8*)&oid, sizeof(int64), pTest2));
+		iIndex = 2;
+		AssertTrue(pIndex1->Put((uint8*)&iIndex, sizeof(int64), pTest2));
 		
 		CIndexObject		cIndex2;
 
@@ -1046,7 +1046,7 @@ void TestIndexObjectMorphInto(void)
 		AssertTrue(sNotifier2.bFreed);
 		AssertPointer(&pTest5, &pTest4->mpObject1);
 		AssertPointer(&pTest5, &pTest4->mpObject2);
-		pPtr = pIndex1->Get((uint8*)&oid, sizeof(int64));
+		pPtr = pIndex1->Get((uint8*)&iIndex, sizeof(int64));
 		AssertPointer(&pTest5, &pPtr);
 		pPtr = cIndex2.Get("3");
 		AssertPointer(&pTest5, &pPtr);

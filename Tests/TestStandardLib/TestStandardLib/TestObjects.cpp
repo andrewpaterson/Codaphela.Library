@@ -634,7 +634,7 @@ void TestObjectDehollowfication(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestObjectsFlushClearGetByOid(void)
+void TestObjectsFlushClearGetByIndex(void)
 {
 	CFileUtil						cFileUtil;
 	CPointer						pObject;
@@ -1369,7 +1369,7 @@ void TestObjects(void)
 	TestObjectsObjectSave();
 	TestObjectsFlushRemovesStackPointers();
 	TestObjectsFlushNoClear();
-	TestObjectsFlushClearGetByOid();
+	TestObjectsFlushClearGetByIndex();
 	TestObjectsFlushClearGetByName();
 	TestObjectsFlushDurable();
 	TestObjectsEvict();

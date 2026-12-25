@@ -958,8 +958,8 @@ bool CNamedIndexedData::ValidateIdentifiers(void)
 {
 	bool bResult;
 
-	bResult = ValidateNameToOidToName();
-	bResult &= ValidateOidToNameToOid();
+	bResult = ValidateNameToIndexToName();
+	bResult &= ValidateIndexToNameToIndex();
 
 	return bResult;
 }
@@ -969,7 +969,7 @@ bool CNamedIndexedData::ValidateIdentifiers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::ValidateOidToNameToOid(void)
+bool CNamedIndexedData::ValidateIndexToNameToIndex(void)
 {
 	SIndexTreeFileIterator	sIter;
 	OIndex					oi;
@@ -990,7 +990,7 @@ bool CNamedIndexedData::ValidateOidToNameToOid(void)
 		pcHeader = ReadHeader(oi, &cStackMemory, &uiDataSize);
 		if (!pcHeader)
 		{
-			bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated index [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
+			bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated index [0x", LongToString(oi, 16), "] but it does not exist.", NULL);
 		}
 		else if (pcHeader->HasName())
 		{
@@ -1027,7 +1027,7 @@ bool CNamedIndexedData::ValidateOidToNameToOid(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::ValidateNameToOidToName(void)
+bool CNamedIndexedData::ValidateNameToIndexToName(void)
 {
 	SIndexTreeFileIterator	sIter;
 	char					szName[MAX_KEY_SIZE + 1];
@@ -1047,7 +1047,7 @@ bool CNamedIndexedData::ValidateNameToOidToName(void)
 		pcHeader = ReadHeader(oi, &cStackMemory, &uiDataSize);
 		if (!pcHeader)
 		{
-			bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated oid [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
+			bResult = gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated index [0x", LongToString(oi, 16), "] but it does not exist.", NULL);
 		}
 		else
 		{

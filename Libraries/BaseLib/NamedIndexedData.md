@@ -232,13 +232,13 @@ Checks that the names and the records agree, both ways.  It walks everything, so
 
 - Returns: false, with the first difference logged, if they don't.
 
-### [`CNamedIndexedData::ValidateNameToOidToName`]
+### [`CNamedIndexedData::ValidateNameToIndexToName`]
 
 Walks the names and checks that each one's index holds a record whose own name is that name.
 
 - Returns: false, logging "NamedIndexedData corrupt", at the first that doesn't.
 
-### [`CNamedIndexedData::ValidateOidToNameToOid`]
+### [`CNamedIndexedData::ValidateIndexToNameToIndex`]
 
 Walks the records and checks that each named one's name gives its index back, and that the walk reached every record:
 one that can't be read ends it early.
