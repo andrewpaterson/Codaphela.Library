@@ -897,6 +897,7 @@ ETristate CYAMLParser::ParseSingleQuoted(CChars* pszValue)
 // points are appended as UTF-8.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: YAML's escapes, a line each.
 ETristate CYAMLParser::ParseEscape(CChars* pszValue)
 {
 	char		c;
