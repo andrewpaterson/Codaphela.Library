@@ -126,6 +126,49 @@ void TestListVariableGetPastEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// By the first character of the elements' text.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareListVariableText(const void* pvLeft, const void* pvRight)
+{
+	return *((char*)((SPointerAndSize*)pvLeft)->pvData) - *((char*)((SPointerAndSize*)pvRight)->pvData);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An element goes in before the greater ones, which are kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestListVariableInsertIntoSorted(void)
+{
+	CListVariable	cList;
+
+	cList.Init();
+	AssertSize(0, cList.InsertIntoSorted(CompareListVariableText, (void*)"M 1", false, 4));
+	AssertSize(1, cList.InsertIntoSorted(CompareListVariableText, (void*)"T 1", false, 4));
+	AssertSize(0, cList.InsertIntoSorted(CompareListVariableText, (void*)"C 1", true, 4));
+	AssertSize(2, cList.InsertIntoSorted(CompareListVariableText, (void*)"P 1", true, 4));
+	AssertSize(4, cList.NumElements());
+
+	//An equal one is kept, or overwritten if asked.
+	AssertSize(1, cList.InsertIntoSorted(CompareListVariableText, (void*)"M 2 longer", false, 11));
+	AssertSize(5, cList.NumElements());
+	AssertSize(0, cList.InsertIntoSorted(CompareListVariableText, (void*)"C 2 longer", true, 11));
+	AssertSize(5, cList.NumElements());
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cList.InsertIntoSorted(CompareListVariableText, (void*)"A", false, 0));
+
+	AssertString("C 2 longer", (char*)cList.Get(0));
+	AssertString("M 2 longer", (char*)cList.Get(1));
+	AssertString("M 1", (char*)cList.Get(2));
+	AssertString("P 1", (char*)cList.Get(3));
+	AssertString("T 1", (char*)cList.Get(4));
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestListVariable(void)
@@ -136,6 +179,7 @@ void TestListVariable(void)
 	TestListVariableAdd();
 	TestListVariableInsertPastEnd();
 	TestListVariableGetPastEnd();
+	TestListVariableInsertIntoSorted();
 
 	DataMemoryKill();
 	TestStatistics();

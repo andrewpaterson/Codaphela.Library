@@ -30,10 +30,7 @@ rest) their parsed items, GerberLib's `CGerberCommands` its commands, [`CLogFile
 callbacks ([`CIndexTreeEvictedList`], [`CIndexedDataEvictedList`], [`CMemoryCacheEvictedData`]) what was evicted.  The
 first two of those empty theirs with ReInit for each pass.
 
-Bugs and traps:
-
-- [`CListVariable::InsertIntoSorted`] overwrites an element it should insert before; nothing calls it.
-- The compare function given to the sorted members is passed [`SPointerAndSize`]s, not the elements' bytes.
+A trap: the compare function given to the sorted members is passed [`SPointerAndSize`]s, not the elements' bytes.
 
 ### [`CListVariable::mcArray`]
 
@@ -138,13 +135,12 @@ Allocates an element of iElementSize bytes and puts it at iIndex, the elements f
 
 ### [`CListVariable::InsertIntoSorted`]
 
-Finds pvElement's place in a list kept sorted by fCompare and puts a copy of it there, but it inserts only when no
-equal element is there and bOverwriteExisting is false.  Otherwise it overwrites the element at that place: an equal
-one even when bOverwriteExisting is false, and, when none is equal and bOverwriteExisting is true, the greater element
-there, which is lost.  At the end of the list it adds the copy.  Nothing calls it.
+Finds pvElement's place in a list kept sorted by fCompare and inserts a copy of it there.  Only its test calls it.
 
 - `fCompare`: passed two [`SPointerAndSize`]s, as for FindInSorted.
-- Returns: the index it put the copy at.
+- `bOverwriteExisting`: true to overwrite an element that is equal, rather than insert the copy before it.
+- Returns: the index it put the copy at; [`ARRAY_ELEMENT_NOT_FOUND`], with the list as it was, if there is no memory or
+  iElementSize is 0.
 
 ### [`CListVariable::GetSize`]
 
