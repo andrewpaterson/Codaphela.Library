@@ -53,7 +53,7 @@ public:
 	bool	Get(size iIndex, void** ppvData);
 	void*	Get(size iIndex);
 	void*	Get(size iIndex, lsize* puiElementSize);
-	void	Set(size iIndex, void* pvData, lsize iElementSize);
+	bool	Set(size iIndex, void* pvData, lsize iElementSize);
 	void*	Resize(size iIndex, lsize iElementSize = 0);
 	void*	Grow(size iIndex, lsize iElementSize);
 	void	RemoveAt(size iIndex, bool bPreserveOrder = true);
