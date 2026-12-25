@@ -3732,12 +3732,12 @@ CNumber* CNumber::NaturalLogarithm(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::CommonLogarithm(void)
+CNumber* CNumber::PrivateLogarithmTo(int32 iBase)
 {
-	CNumber*	pcTen;
+	CNumber*	pcBase;
 
-	pcTen = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-	Logarithm(pcTen->Init(10, miMaxWholeNumbers, miMaxDecimals));
+	pcBase = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	Logarithm(pcBase->Init(iBase, miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3747,12 +3747,32 @@ CNumber* CNumber::CommonLogarithm(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::CommonLogarithm(void)
+{
+	return PrivateLogarithmTo(10);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::BinaryLogarithm(void)
 {
-	CNumber*	pcTwo;
+	return PrivateLogarithmTo(2);
+}
 
-	pcTwo = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-	Logarithm(pcTwo->Init(2, miMaxWholeNumbers, miMaxDecimals));
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::PrivateWholeRoot(int32 iRoot)
+{
+	CNumber*	pcRoot;
+
+	pcRoot = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	PrivateRoot(pcRoot->Init(iRoot, miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3764,12 +3784,7 @@ CNumber* CNumber::BinaryLogarithm(void)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::SquareRoot(void)
 {
-	CNumber*	pcTwo;
-
-	pcTwo = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-	PrivateRoot(pcTwo->Init(2, miMaxWholeNumbers, miMaxDecimals));
-	gcNumberControl.Remove();
-	return this;
+	return PrivateWholeRoot(2);
 }
 
 
@@ -3779,12 +3794,7 @@ CNumber* CNumber::SquareRoot(void)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::CubeRoot(void)
 {
-	CNumber*	pcThree;
-
-	pcThree = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-	PrivateRoot(pcThree->Init(3, miMaxWholeNumbers, miMaxDecimals));
-	gcNumberControl.Remove();
-	return this;
+	return PrivateWholeRoot(3);
 }
 
 

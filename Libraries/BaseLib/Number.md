@@ -797,13 +797,23 @@ above 100.
 Replaces the number with its logarithm to base e, worked with decimals to spare (PrivateLogarithmDecimals) and
 rounded.  The logarithm of zero or of a negative number is a not-a-number, and an error is left as it is.
 
+### [`CNumber::PrivateLogarithmTo`]
+
+Replaces the number with its logarithm to a whole number's base (Logarithm), the base made as a working number of
+the number's own size.
+
 ### [`CNumber::CommonLogarithm`]
 
-Replaces the number with its logarithm to base 10 (Logarithm).
+Replaces the number with its logarithm to base 10 (PrivateLogarithmTo).
 
 ### [`CNumber::BinaryLogarithm`]
 
-Replaces the number with its logarithm to base 2 (Logarithm).
+Replaces the number with its logarithm to base 2 (PrivateLogarithmTo).
+
+### [`CNumber::PrivateWholeRoot`]
+
+Replaces the number with its iRoot'th root, rounded (PrivateRoot), iRoot made as a working number of the number's
+own size.
 
 ### [`CNumber::SquareRoot`]
 
