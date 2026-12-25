@@ -1996,6 +1996,35 @@ void TestTextEditingEditWhenTold(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A replaced text is told to the view as an edit, with no caret shown before it; the same text only moves the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingReplaceTextView(void)
+{
+	STestTextEditing	s;
+
+	s.Init("one");
+	s.cEditing.SetCaretPosition(0);
+	s.cView.miTextEdited = 0;
+	s.cView.miCaretShown = 0;
+	s.cEditing.ReplaceText("longer than that");
+	AssertString("longer than that", s.Text());
+	AssertSize(16, s.Caret());
+	AssertInt(1, s.cView.miTextEdited);
+	AssertInt(0, s.cView.miCaretShown);
+
+	s.cEditing.SetCaretPosition(3);
+	s.cView.miCaretShown = 0;
+	s.cEditing.ReplaceText("longer than that");
+	AssertSize(16, s.Caret());
+	AssertInt(1, s.cView.miTextEdited);
+	AssertInt(1, s.cView.miCaretShown);
+	s.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -2033,6 +2062,7 @@ void TestTextEditing(void)
 	TestTextEditingBoxWrapped();
 	TestTextEditingUndoEndsBox();
 	TestTextEditingEditWhenTold();
+	TestTextEditingReplaceTextView();
 
 	TestStatistics();
 }
