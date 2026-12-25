@@ -698,6 +698,37 @@ void TestChunkFileReadOpenFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk file killed, or opened again, with chunks begun frees them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileKillOpen(void)
+{
+	CMemoryFile	cMemory;
+	CChunkFile	cChunkFile;
+	SLogConfig	sLogConfig;
+
+	cMemory.Init();
+	cChunkFile.Init(&cMemory);
+	AssertTrue(cChunkFile.WriteOpen());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteChunkEnd("Inner"));
+	AssertTrue(cChunkFile.WriteOpen());
+	AssertSize(1, cChunkFile.StackDepth());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteChunkEnd("Inner"));
+	AssertSize(2, cChunkFile.StackDepth());
+	sLogConfig = gcLogger.SetSilent();
+	cChunkFile.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(0, cChunkFile.StackDepth());
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChunkFile(void)
@@ -718,6 +749,7 @@ void TestChunkFile(void)
 	TestChunkFileReadChunkEnd();
 	TestChunkFileSeekStart();
 	TestChunkFileReadOpenFails();
+	TestChunkFileKillOpen();
 
 	MemoryKill();
 	TestStatistics();
