@@ -64,16 +64,15 @@ void CMemoryCache::Resize(lsize uiNewCacheSize)
 {
 	SCircularMemoryList*	pvNewDetail;
 
-	mpvCache = realloc(mpvCache, uiNewCacheSize + sizeof(SCircularMemoryList));
-	pvNewDetail = (SCircularMemoryList*)mpvCache;
+	pvNewDetail = (SCircularMemoryList*)realloc(mpvCache, uiNewCacheSize + sizeof(SCircularMemoryList));
 	if (pvNewDetail)
 	{
+		mpvCache = pvNewDetail;
 		mcMemoryList.Remap(pvNewDetail, uiNewCacheSize + sizeof(SCircularMemoryList));
 	}
 	else
 	{
-		gcLogger.Error2(__METHOD__, " Could not realloc.");
-		mcMemoryList.Remap((SCircularMemoryList*)NULL, 0);
+		gcLogger.Error2(__METHOD__, " Could not reallocate the cache to [", LongToString((uint64)uiNewCacheSize), "] bytes.", NULL);
 	}
 }
 
