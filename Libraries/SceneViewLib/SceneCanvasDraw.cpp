@@ -166,6 +166,7 @@ void CSceneCanvasDraw::Class(void)
 	U_Unknown(SceneFocusFunc, mfFocus);
 	U_Pointer(mpvFocus);
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcDrawing);
+	//noinspection RepeatedExpression: the fields described, as each class describes its own.
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcKind);
 	U_Enum(meKind);
 	M_Pointer(mpVulkanFrame);

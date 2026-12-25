@@ -12,6 +12,7 @@
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TestSceneViewKeyboard.h"
+#include "TestSceneViewBox.h"
 
 
 #define TEST_SCENE_VIEWS_WIDTH	400
@@ -19,7 +20,6 @@
 #define TEST_SCENE_VIEWS_FONT	".." _FS_ ".." _FS_ "TestWindowLib" _FS_ "TestWindowLib" _FS_ "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf"
 
 
-Ptr<CScene>	TestSceneViewBox(void);
 
 
 class CTestSceneViewsTick : public CWindowTick
@@ -291,7 +291,7 @@ static void TestSceneViewsActive(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Alt+W has the active view fill the room, wherever it is, and puts the
-// others back as they were; Ctrl+Shift+Z is every view's Zoom Extents; one
+// others back as they were; Alt+Z is every view's Zoom Extents; one
 // row's sash dragged is both rows'.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -343,9 +343,7 @@ static void TestSceneViewsLayout(void)
 	s.pViews->SetOne(false);
 	s.pWindow->Layout();
 
-	s.cKeyboard.Press("Left Control");
-	s.cKeyboard.With("Left Shift", "Z");
-	s.cKeyboard.Release("Left Control");
+	s.cKeyboard.With("Left Alt", "Z");
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
 		AssertSize(1, s.GetDraw(i)->NumViewUndos());

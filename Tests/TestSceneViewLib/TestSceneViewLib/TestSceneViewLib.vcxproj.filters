@@ -38,6 +38,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="TestSceneViewBox.h">
+      <Filter>Source\View</Filter>
+    </ClInclude>
     <ClInclude Include="TestSceneViewKeyboard.h">
       <Filter>Source\View</Filter>
     </ClInclude>
