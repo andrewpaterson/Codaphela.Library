@@ -113,8 +113,11 @@ Takes the record at oi out of the data cache, writing it first if it is dirty ([
 
 ### [`CIndexedData::FlushKey`]
 
-Would write oi's descriptor, but [`CIndexedDescriptorsFile::Flush`] for one index does nothing, so it always returns
-false.  [`CIndexedDataAccess::Flush`] calls it.
+Writes oi's record to its file if it is in the data cache with changes ([`CIndexedFilesEvicting::FlushData`]), then its
+descriptor if that changed ([`CIndexedDescriptorsFile::Flush`]).  The record stays cached.  For an oi that was removed
+it writes the removal.  [`CIndexedDataAccess::Flush`] calls it.
+
+- Returns: false if a write failed or oi's descriptor isn't in memory, as when it was evicted: evicting it wrote it.
 
 ### [`CIndexedData::GetIndiciesSystemMemorySize`]
 

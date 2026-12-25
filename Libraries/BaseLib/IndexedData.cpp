@@ -247,6 +247,13 @@ bool CIndexedData::EvictData(OIndex oi, CIndexedDataDescriptor* pcDescriptor)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedData::FlushKey(OIndex oi)
 {
+	CIndexedDataDescriptor	cDescriptor;
+
+	//The record first: writing it gives its descriptor the slot it was written to.
+	if (mcIndices.GetIfInMemory(&cDescriptor, oi) && !mcData.FlushData(&cDescriptor))
+	{
+		return false;
+	}
 	return mcIndices.Flush(oi);
 }
 

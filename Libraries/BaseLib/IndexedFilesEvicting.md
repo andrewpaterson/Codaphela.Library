@@ -88,6 +88,13 @@ that can't be written stays dirty, and the others are still written.
   a write failed, every record stays in the cache.
 - Returns: false if a write failed or the owner couldn't change a descriptor; true with no cache.
 
+### [`CIndexedFilesEvicting::FlushData`]
+
+Writes the record pcDescriptor describes to its file if it is in the cache and dirty, telling the owner its new slot,
+and marks it clean.  It stays in the cache.  [`CIndexedData::FlushKey`] calls it.
+
+- Returns: false if the write failed or the owner couldn't change the descriptor; true if it wasn't cached or dirty.
+
 ### [`CIndexedFilesEvicting::IsFlushed`]
 
 Whether no record in the cache is dirty.  True with no cache.
@@ -178,7 +185,8 @@ Flush and CacheDataEvicted call it.
 ### [`CIndexedFilesEvicting::EvictWriteData`]
 
 Does what WriteEvictedData1b does, for the record pcDescriptor describes: writes it if dirty.  For a clean one, with
-[`CC_Yes`], it has the owner clear the cache part of the record's descriptor and gives the block back.  Evict calls it.
+[`CC_Yes`], it has the owner clear the cache part of the record's descriptor and gives the block back.  Evict and
+FlushData call it.
 
 ### [`CIndexedFilesEvicting::WriteEvictedData2`]
 

@@ -29,8 +29,8 @@ Forgets the indexed data, without killing it, and kills the access ([`CIndexAcce
 ### [`CIndexedDataAccess::Flush`]
 
 `Flush()` flushes the indexed data, keeping its data cache ([`CIndexedData::Flush`]), and returns false if a write
-failed.  The protected `Flush(puiKey, iKeySize)` would write one key's descriptor, but [`CIndexedData::FlushKey`]
-always fails, so it always returns false.
+failed.  The protected `Flush(puiKey, iKeySize)` writes one key's record and descriptor ([`CIndexedData::FlushKey`]),
+and returns false if a write failed, the key's descriptor isn't in memory or iKeySize isn't an [`OIndex`]'s.
 
 ### [`CIndexedDataAccess::NumElements`]
 
