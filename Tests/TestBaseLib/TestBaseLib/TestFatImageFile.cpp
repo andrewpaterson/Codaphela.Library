@@ -468,6 +468,27 @@ void TestFatImageFileUnicodeNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Forward slashes don't separate a path's parts, and no name has one: a
+// path with them is refused before a folder is made for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatImageFileForwardSlash(void)
+{
+	CFatImage			cImage;
+	SFatDirectoryEntry	sEntry;
+
+	cImage.Init();
+	AssertTrue(cImage.Open(TEST_FAT_IMAGE_FILE));
+	AssertFalse(cImage.PutFile("\\Slash/In.txt", (void*)"Text", 4));
+	AssertFalse(cImage.PutFile("/Slash/In.txt", (void*)"Text", 4));
+	AssertTrue(cImage.Save("Output" _FS_ "FatImageSlash.img"));
+	cImage.Kill();
+	AssertFalse(FatGetEntryFromImage("Output" _FS_ "FatImageSlash.img", "\\Slash", &sEntry));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFatImageFile(void)
@@ -479,6 +500,7 @@ void TestFatImageFile(void)
 	TestFatImageFilePut();
 	TestFatImageFileFolder();
 	TestFatImageFileUnicodeNames();
+	TestFatImageFileForwardSlash();
 
 	TestStatistics();
 }
