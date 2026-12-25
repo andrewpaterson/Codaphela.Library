@@ -346,8 +346,8 @@ StandardLib's pointers and the logger compare a pointer with it before they use 
 There is no arithmetic that checks for overflow.  Nothing here adds or multiplies two integers and says whether the
 result fitted.
 
-Some answers at the edges are not what the name promises.  [`IsPowerOfTwo`] of 0 is true.  [`CountDigits`] of 0 is 0,
-and so is CountDigits of the most negative number of each width.  [`Absolute`] of the most negative number is that
+Some answers at the edges are not what the name promises.  [`IsPowerOfTwo`] of 0 is true.  [`CountDigits`] of 0 is 0.
+[`Absolute`] of the most negative number is that
 number.  [`GetPowerOf2SizeUp`] and [`GetBestHighBit`] of a number above 2,147,483,648 are 0, because the answer
 doesn't fit.  All of these were seen in a test program.
 

@@ -312,6 +312,11 @@ size CountDigits(int16 i)
 	int16	iCmp;
 	size	iDigits;
 
+	//Which has no positive to look at.
+	if (i == (int16)MIN_INT16)
+	{
+		return 5;
+	}
 	i = Absolute(i);
 	if (i >= 10000)
 	{
@@ -341,6 +346,11 @@ size CountDigits(int32 i)
 	int32	iCmp;
 	size	iDigits;
 
+	//Which has no positive to look at.
+	if (i == (int32)MIN_INT32)
+	{
+		return 10;
+	}
 	i = Absolute(i);
 	if (i >= 1000000000)
 	{
@@ -370,6 +380,11 @@ size CountDigits(int64 i)
 	int64	iCmp;
 	size	iDigits;
 
+	//Which has no positive to look at.
+	if (i == (int64)MIN_INT64)
+	{
+		return 19;
+	}
 	i = Absolute(i);
 	if (i >= 1000000000000000000LL)
 	{
