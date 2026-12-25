@@ -2371,7 +2371,17 @@ FindBPBTableRead:
 		lda [[D + M_PARTITION]:24 + Y]
 		sta [D + M_HIDDEN + 2]
 		sta [D + F_SECTOR + 2]
-		; It must be on the device: first + total <= muiMaxSector (GetTotalSectors), in 32 bits as the C++.
+		; It must be on the device: first + total <= muiMaxSector (GetTotalSectors), which a device of 2^32 sectors or more
+		; always has.
+		ldy CFatVolume_mpcDevice
+		ldx F_POINTER
+		jsr GetMember32
+		ldy CFileDrive_muiMaxSector + 4
+		lda [[D + F_POINTER]:24 + Y]
+		iny
+		iny
+		ora [[D + F_POINTER]:24 + Y]
+		bne FindBPBOnDevice
 		ldy SFatPartitionEntry_uiTotalSectors
 		lda [[D + M_PARTITION]:24 + Y]
 		clc
@@ -2382,15 +2392,10 @@ FindBPBTableRead:
 		lda [[D + M_PARTITION]:24 + Y]
 		adc [D + M_HIDDEN + 2]
 		sta [D + F_WORK + 2]
-		ldy CFatVolume_mpcDevice
-		ldx F_POINTER
-		jsr GetMember32
-		ldy CFileDrive_muiMaxSector + 4
-		lda [[D + F_POINTER]:24 + Y]
-		iny
-		iny
-		ora [[D + F_POINTER]:24 + Y]
-		bne FindBPBOnDevice
+		; Past 2^32 it is past the end of any other.
+		bcc FindBPBCompare
+		jmp FindBPBTryNext
+FindBPBCompare:
 		ldy CFileDrive_muiMaxSector
 		lda [[D + F_POINTER]:24 + Y]
 		sta [D + F_WORK2]
