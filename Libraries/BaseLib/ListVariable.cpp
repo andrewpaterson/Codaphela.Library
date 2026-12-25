@@ -65,7 +65,7 @@ bool CListVariable::Get(size iIndex, void** ppvData)
 	SPointerAndSize*	ps;
 
 	ps = mcArray.SafeGet(iIndex);
-	*ppvData = ps->pvData;
+	*ppvData = ps ? ps->pvData : NULL;
 	return ps != NULL;
 }
 

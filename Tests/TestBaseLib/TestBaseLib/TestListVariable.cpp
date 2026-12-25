@@ -103,6 +103,29 @@ void TestListVariableInsertPastEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// There is no element past the end, however it is asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestListVariableGetPastEnd(void)
+{
+	CListVariable	cList;
+	void*			pvData;
+	lsize			uiSize;
+
+	cList.Init();
+	cList.Add(8);
+	AssertTrue(cList.Get(0, &pvData));
+	AssertPointer(cList.Get(0), pvData);
+	AssertFalse(cList.Get(1, &pvData));
+	AssertNull(pvData);
+	AssertNull(cList.Get(1));
+	AssertNull(cList.Get(1, &uiSize));
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestListVariable(void)
@@ -112,6 +135,7 @@ void TestListVariable(void)
 
 	TestListVariableAdd();
 	TestListVariableInsertPastEnd();
+	TestListVariableGetPastEnd();
 
 	DataMemoryKill();
 	TestStatistics();
