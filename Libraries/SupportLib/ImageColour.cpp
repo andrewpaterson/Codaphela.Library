@@ -189,21 +189,31 @@ void CImageColourRGB::Init(float32 r, float32 g, float32 b)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-float32 CImageColourRGB::GetValue(EChannel eChannel)
+static float32 RGBValue(EChannel eChannel, float32 fRed, float32 fGreen, float32 fBlue)
 {
 	if (eChannel == IMAGE_DIFFUSE_RED)
 	{
-		return mfRed;
+		return fRed;
 	}
 	if (eChannel == IMAGE_DIFFUSE_GREEN)
 	{
-		return mfGreen;
+		return fGreen;
 	}
 	if (eChannel == IMAGE_DIFFUSE_BLUE)
 	{
-		return mfBlue;
+		return fBlue;
 	}
 	return gf32Nan;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CImageColourRGB::GetValue(EChannel eChannel)
+{
+	return RGBValue(eChannel, mfRed, mfGreen, mfBlue);
 }
 
 
@@ -277,19 +287,7 @@ float32 CImageColourARGB::GetValue(EChannel eChannel)
 	{
 		return mfAlpha;
 	}
-	if (eChannel == IMAGE_DIFFUSE_RED)
-	{
-		return mfRed;
-	}
-	if (eChannel == IMAGE_DIFFUSE_GREEN)
-	{
-		return mfGreen;
-	}
-	if (eChannel == IMAGE_DIFFUSE_BLUE)
-	{
-		return mfBlue;
-	}
-	return gf32Nan;
+	return RGBValue(eChannel, mfRed, mfGreen, mfBlue);
 }
 
 
