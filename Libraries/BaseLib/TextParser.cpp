@@ -101,52 +101,43 @@ bool CTextParser::Init(const char* szText, lsize iTextLen, STextParserConfig* ps
 
 	if (szText == NULL)
 	{
-		meError = TPE_NotSet;
-		miLine = 0;
-		miColumn = 0;
-		mszStartOfText = NULL;
-		mszParserPos = NULL;
-		mszEndOfText = NULL;
-		miTextLen = 0;
-		mbCaseSensitive = true;
-		mbAnnotated = false;
-		mbOutsideText = true;
-		masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
+		SetText(NULL, 0);
 		return true;
 	}
 	else if (CountCarriageReturns(szText, iTextLen) == 0)
 	{
-		meError = TPE_NotSet;
-		miLine = 0;
-		miColumn = 0;
-		mszStartOfText = szText;
-		mszParserPos = szText;
-		mszEndOfText = &mszStartOfText[iTextLen] - 1;  //Before the start when the text is empty.
-		miTextLen = iTextLen;
-		mbCaseSensitive = true;
-		mbAnnotated = false;
-		TestEnd();
-		masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
+		SetText(szText, iTextLen);
 		PushPosition();
 		return true;
 	}
 	else
 	{
-		meError = TPE_NotSet;
-		miLine = 0;
-		miColumn = 0;
-		mszStartOfText = NULL;
-		mszParserPos = NULL;
-		mszEndOfText = NULL;
-		miTextLen = 0;
-		mbCaseSensitive = true;
-		mbAnnotated = false;
-		mbOutsideText = true;  //There is no text to read.
-		masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
+		SetText(NULL, 0);  //There is no text to read.
 
 		gcLogger.Error2(__METHOD__, " Parsed text contains carriage returns.", NULL);
 		return false;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parser at the start of a text, or with none if szText is NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextParser::SetText(const char* szText, lsize iTextLen)
+{
+	meError = TPE_NotSet;
+	miLine = 0;
+	miColumn = 0;
+	mszStartOfText = szText;
+	mszParserPos = szText;
+	mszEndOfText = szText ? &szText[iTextLen] - 1 : NULL;  //Before the start when the text is empty.
+	miTextLen = iTextLen;
+	mbCaseSensitive = true;
+	mbAnnotated = false;
+	TestEnd();
+	masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
 }
 
 
