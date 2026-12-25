@@ -170,6 +170,10 @@ protected:
 	CIndexTreeNodeFile*		FreeRemovedNodes(CIndexTreeNodeFile* pcCurrent);
 	bool					RemoveWaitForFlush(CIndexTreeNodeFile* pcCurrent);
 	bool					EvictNode(CIndexTreeNodeFile* pcCurrent);
+	bool					EvictNodeWithoutData(CIndexTreeNodeFile* pcNode);
+	void					EvictPathWithoutData(uint8* puiKey, size iKeySize);
+	void					EvictNodesWithoutData(void);
+	void					RecurseEvictWithoutData(CIndexTreeNodeFile* pcNode);
 	bool					Flush(CIndexTreeNodeFile** ppcCurrent);
 	bool					CanEvict(CIndexTreeNodeFile* pcNode);
 

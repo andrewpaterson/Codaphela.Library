@@ -20,10 +20,14 @@ has data and the tree has a callback; the callback can refuse.  Then [`CIndexTre
 it has changes, and frees it, with any parents left holding nothing in
 memory.  Only a node with no children in memory can be evicted ([`CIndexTreeFile::CanEvict`]).
 
+**A look-up that finds nothing** frees the nodes it read that have no data and nothing in memory below them
+([`CIndexTreeEvicting::EvictAfterLookUp`]): a strategy that goes by the data's order would never evict them.
+
 **When changes reach the files.**  A put or a removal stays in memory until Flush, or until its node is evicted.  A
-removed key keeps its memory until its removal is written, and the strategies evict only keys with data, so when the strategy finds nothing PotentiallyEvict writes the removals
-([`CIndexTreeFile::FlushDeleted`]) and tries again, once.  The files are [`CDurableFile`]s of a
-[`CDurableFileController`]: they are written only between its Begin and End.
+removed key keeps its memory until its removal is written, and the strategies evict only keys with data, so when the
+strategy finds nothing PotentiallyEvict writes the removals ([`CIndexTreeFile::FlushDeleted`]), frees the nodes left
+without data and tries again, once.  The files are [`CDurableFile`]s of a [`CDurableFileController`]: they are written
+only between its Begin and End.
 
 A tree with no strategy evicts nothing: PotentiallyEvict logs an error at every touch that leaves the memory over the
 cutoff.  The key order ([`EIndexKeyReverse`]) is the [`CIndexTreeFile`]'s: [`IKR_Yes`] stores a key's bytes last
@@ -115,7 +119,7 @@ the cutoff if the key was found.
 ### [`CIndexTreeEvicting::GetDataSize`]
 
 How many bytes of data the key has, 0 if it isn't in the tree, reading its nodes if they aren't in memory.  It then
-evicts down to the cutoff, found or not.
+evicts down to the cutoff if the key was found.
 
 ### [`CIndexTreeEvicting::Evict`]
 
@@ -243,10 +247,10 @@ Returns the key's node if it is in memory, without reading anything from the fil
 
 ### [`CIndexTreeEvicting::EvictNode`]
 
-Evicts pcNode: if it has data, tells the callback (EvictNodeWithObject), then has [`CIndexTreeFile::Evict`] write it
-if needed and free it.  A key that was removed has no data ([`CIndexTreeFile::HasData`]), though the node still holds
-its bytes until the removal is flushed, so the callback isn't told of it.  The callback is told before the tree checks the node can go, so it can hear of a node
-that is then kept.
+Evicts pcNode: if it has data, tells the callback (EvictNodeWithObject), then has [`CIndexTreeFile::Evict`] write it if
+needed and free it.  A key that was removed has no data ([`CIndexTreeFile::HasData`]), though the node still holds its
+bytes until the removal is flushed, so the callback isn't told of it.  The callback is told before the tree checks the
+node can go, so it can hear of a node that is then kept.
 
 - Returns: false if the callback refused, or the node couldn't be evicted.
 
@@ -274,11 +278,19 @@ How many bytes the tree's nodes take in memory, without the allocator's headers.
 
 Returns the root node's flags, for tests to check.
 
+### [`CIndexTreeEvicting::EvictAfterLookUp`]
+
+Evicts down to the cutoff (PotentiallyEvict) after a look-up that found its key.  After one that didn't, it frees the
+nodes the look-up read that nothing in memory needs ([`CIndexTreeFile::EvictPathWithoutData`]).
+
+- `bFound`: whether the key was found.
+
 ### [`CIndexTreeEvicting::PotentiallyEvict`]
 
 Asks the strategy to evict nodes, one at a time, until the tree's memory is at or under the cutoff, sparing the
 key's node.  It stops early when an eviction didn't reduce the memory, and when the strategy finds nothing: it
-first writes the removals and tries again, once.  When it can't get under the cutoff it logs an
+first writes the removals, frees the nodes without data ([`CIndexTreeFile::EvictNodesWithoutData`]) and tries again,
+once.  When it can't get under the cutoff it logs an
 error naming the key.
 
 - `puiKey`: the key just touched, whose node isn't evicted, or NULL to spare none.

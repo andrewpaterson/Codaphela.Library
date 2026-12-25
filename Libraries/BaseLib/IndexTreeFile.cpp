@@ -1411,6 +1411,113 @@ bool CIndexTreeFile::EvictNode(CIndexTreeNodeFile* pcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool CIndexTreeFile::EvictNodeWithoutData(CIndexTreeNodeFile* pcNode)
+{
+	CIndexTreeNodeFile*		pcParent;
+
+	if ((pcNode == mpcRoot) || pcNode->HasData() || !pcNode->HasOnlyFileNodes())
+	{
+		return false;
+	}
+
+	if (pcNode->IsDirty() && !WriteBackPath(pcNode))
+	{
+		return false;
+	}
+
+	pcParent = (CIndexTreeNodeFile*)pcNode->GetParent();
+	if (!pcNode->HasFile() || !pcParent->ConvertToFileNode(pcNode))
+	{
+		return false;
+	}
+
+	Free(pcNode);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nodes with changes are left: they are written by the next flush, and a
+// look-up writes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeFile::EvictPathWithoutData(uint8* puiKey, size iKeySize)
+{
+	CIndexTreeNodeFile*		pcNode;
+	CIndexTreeNodeFile*		pcNext;
+	size					i;
+	bool					bExecute;
+
+	if ((iKeySize == 0) || (puiKey == NULL))
+	{
+		return;
+	}
+
+	pcNode = mpcRoot;
+	bExecute = StartKey(&i, iKeySize);
+	while (bExecute)
+	{
+		pcNext = ReadMemoryNode(pcNode, puiKey[i]);
+		if (pcNext == NULL)
+		{
+			break;
+		}
+		pcNode = pcNext;
+		bExecute = LoopKey(&i, iKeySize);
+	}
+
+	while (!pcNode->HasFlags(INDEX_TREE_NODE_TRANSIENT_FLAGS))
+	{
+		pcNext = (CIndexTreeNodeFile*)pcNode->GetParent();
+		if (!EvictNodeWithoutData(pcNode))
+		{
+			return;
+		}
+		pcNode = pcNext;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeFile::EvictNodesWithoutData(void)
+{
+	RecurseEvictWithoutData(mpcRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: both walk a node's children, and do different things to them
+void CIndexTreeFile::RecurseEvictWithoutData(CIndexTreeNodeFile* pcNode)
+{
+	size					i;
+	size					iNumNodes;
+	CIndexTreeChildNode*	apcChildren;
+
+	iNumNodes = pcNode->NumIndexes();
+	apcChildren = pcNode->GetNodes();
+	for (i = 0; i < iNumNodes; i++)
+	{
+		if (apcChildren[i].IsMemory())
+		{
+			RecurseEvictWithoutData(apcChildren[i].u.mpcMemory);
+		}
+	}
+
+	EvictNodeWithoutData(pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::Flush(CIndexTreeNodeFile** ppcCurrent)
 {
 	bool				bResult;

@@ -11,8 +11,9 @@ So the same orderer is given to both: for the Codabase's names and index, [`CVal
 [`CValueIndexedDataConfig::Create`] give the tree the strategy's, without ownership, and the compiler's
 [`CIndexTreeSpillStore`] gives both a local one.  SetIndexTree logs an error if the tree has another or none.
 
-Only nodes with data are on the list, so a node without data is evicted only as part of evicting one below it
-([`CIndexTreeFile::EvictNode`] frees the parents left with nothing in memory).
+Only nodes with data are on the list, so Run evicts a node without data only as part of evicting one below it
+([`CIndexTreeFile::EvictNode`] frees the parents left with nothing in memory).  [`CIndexTreeEvicting`] frees the others
+itself, after a look-up that finds nothing and when the strategy has nothing left to evict.
 
 ### [`CIndexTreeEvictionStrategyDataOrderer::mcLifeOrderer`]
 

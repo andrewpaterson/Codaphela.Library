@@ -94,10 +94,7 @@ bool CIndexTreeEvicting::Get(uint8* puiKey, size iKeySize, void* pvData, size* p
 	bool	bFound;
 
 	bFound = mcIndexTree.Get(puiKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
-	if (bFound)
-	{
-		PotentiallyEvict(puiKey, iKeySize);
-	}
+	EvictAfterLookUp(puiKey, iKeySize, bFound);
 	return bFound;
 }
 
@@ -151,10 +148,7 @@ bool CIndexTreeEvicting::Remove(uint8* puiKey, size iKeySize)
 	bool	bFound;
 
 	bFound = mcIndexTree.Remove(puiKey, iKeySize);
-	if (bFound)
-	{
-		PotentiallyEvict(puiKey, iKeySize);
-	}
+	EvictAfterLookUp(puiKey, iKeySize, bFound);
 	return bFound;
 }
 
@@ -168,10 +162,7 @@ bool CIndexTreeEvicting::HasKey(uint8* puiKey, size iKeySize)
 	bool	bFound;
 
 	bFound = mcIndexTree.HasKey(puiKey, iKeySize);
-	if (bFound)
-	{
-		PotentiallyEvict(puiKey, iKeySize);
-	}
+	EvictAfterLookUp(puiKey, iKeySize, bFound);
 	return bFound;
 }
 
@@ -185,8 +176,25 @@ size CIndexTreeEvicting::GetDataSize(uint8* puiKey, size iKeySize)
 	size	uiSize;
 
 	uiSize = mcIndexTree.GetDataSize(puiKey, iKeySize);
-	PotentiallyEvict(puiKey, iKeySize);
+	EvictAfterLookUp(puiKey, iKeySize, uiSize != 0);
 	return uiSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeEvicting::EvictAfterLookUp(uint8* puiKey, size iKeySize, bool bFound)
+{
+	if (bFound)
+	{
+		PotentiallyEvict(puiKey, iKeySize);
+	}
+	else
+	{
+		mcIndexTree.EvictPathWithoutData(puiKey, iKeySize);
+	}
 }
 
 
@@ -224,9 +232,11 @@ size CIndexTreeEvicting::PotentiallyEvict(uint8* puiKey, size iKeySize)
 			if (!bResult && !bFlushedDeleted)
 			{
 				//Removed keys (written back) keep their memory until their removal is written, and the strategy only
-				//evicts keys that have data: write the removals and try again.  The touched key's node may be gone.
+				//evicts keys that have data: write the removals, free the nodes with no data and try again.  The
+				//touched key's node may be gone.
 				bFlushedDeleted = true;
 				mcIndexTree.FlushDeleted();
+				mcIndexTree.EvictNodesWithoutData();
 				pcDontEvict = mcIndexTree.GetMemoryNode(puiKey, iKeySize);
 				uiLastSize = 0;
 				continue;
