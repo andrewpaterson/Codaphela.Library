@@ -237,6 +237,7 @@ static inline uint64 BC7RoundError(uint64 uiError) { return (uint64)((float32)ui
 
 static inline void BC7SetColourClamped(SBC7Colour* psColour, int32 r, int32 g, int32 b, int32 a) { psColour->aui[0] = (uint8)BC7ClampInt(r, 0, 255); psColour->aui[1] = (uint8)BC7ClampInt(g, 0, 255); psColour->aui[2] = (uint8)BC7ClampInt(b, 0, 255); psColour->aui[3] = (uint8)BC7ClampInt(a, 0, 255); }
 static inline void BC7SetColour(SBC7Colour* psColour, int32 r, int32 g, int32 b, int32 a) { psColour->aui[0] = (uint8)r; psColour->aui[1] = (uint8)g; psColour->aui[2] = (uint8)b; psColour->aui[3] = (uint8)a; }
+static inline void BC7HalveColour(SBC7Colour* psColour, SBC7Colour* psWhole) { psColour->aui[0] = psWhole->aui[0] >> 1; psColour->aui[1] = psWhole->aui[1] >> 1; psColour->aui[2] = psWhole->aui[2] >> 1; psColour->aui[3] = psWhole->aui[3] >> 1; }
 static inline bool BC7ColoursDiffer(SBC7Colour* ps1, SBC7Colour* ps2) { return (ps1->aui[0] != ps2->aui[0]) || (ps1->aui[1] != ps2->aui[1]) || (ps1->aui[2] != ps2->aui[2]) || (ps1->aui[3] != ps2->aui[3]); }
 
 static inline void BC7Float4SetScalar(SBC7Float4* ps, float32 f) { ps->af[0] = f; ps->af[1] = f; ps->af[2] = f; ps->af[3] = f; }
@@ -1061,7 +1062,6 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 	float32		fError1;
 	float32		fError;
 	int32		i;
-	uint32		j;
 	int32		iScale;
 	float32		fScale;
 	SBC7Colour	sTrialMin;
@@ -1125,10 +1125,7 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 					fBestError0 = fError0;
 					auiBestPBits[0] = p;
 
-					sBestMin.aui[0] = sMin.aui[0] >> 1;
-					sBestMin.aui[1] = sMin.aui[1] >> 1;
-					sBestMin.aui[2] = sMin.aui[2] >> 1;
-					sBestMin.aui[3] = sMin.aui[3] >> 1;
+					BC7HalveColour(&sBestMin, &sMin);
 				}
 
 				if (fError1 < fBestError1)
@@ -1136,10 +1133,7 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 					fBestError1 = fError1;
 					auiBestPBits[1] = p;
 
-					sBestMax.aui[0] = sMax.aui[0] >> 1;
-					sBestMax.aui[1] = sMax.aui[1] >> 1;
-					sBestMax.aui[2] = sMax.aui[2] >> 1;
-					sBestMax.aui[3] = sMax.aui[3] >> 1;
+					BC7HalveColour(&sBestMax, &sMax);
 				}
 			}
 		}
@@ -1186,11 +1180,8 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 					fBestError = fError;
 					auiBestPBits[0] = p;
 					auiBestPBits[1] = p;
-					for (j = 0; j < 4; j++)
-					{
-						sBestMin.aui[j] = sMin.aui[j] >> 1;
-						sBestMax.aui[j] = sMax.aui[j] >> 1;
-					}
+					BC7HalveColour(&sBestMin, &sMin);
+					BC7HalveColour(&sBestMax, &sMax);
 				}
 			}
 		}
