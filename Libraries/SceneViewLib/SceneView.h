@@ -91,6 +91,8 @@ struct SSceneViewLeft
 //(SetHoverTold: a height set by moving, after a drag); and the right event of the right button let go when it cancelled
 //nothing.  Neither tells of anything while walking.  The press event tells of any button going down, before the view does anything
 //with it.
+//The view's context menu isn't opened by the right button going down, as another component's is, but by whoever is told of the
+//right event, with OpenMenu, if the click wasn't for something else.
 //
 //With SVB_Max, as 3D Studio Max's: the wheel zooms about the point under the pointer, Shift held while turning keeps the
 //turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
@@ -159,6 +161,7 @@ public:
 	SSceneViewLeft*					GetLeft(void);
 	void							SetHoverTold(bool bTold);
 	CComponentEvent<CSceneView>*	GetRightEvent(void);
+	bool							OpenMenu(void);
 	CComponentEvent<CSceneView>*	GetPressEvent(void);
 	void							FocusView(void);
 
@@ -172,6 +175,7 @@ public:
 	void							MiddleReleaseAction(SComponentInputEvent* psEvent);
 	void							RightPressAction(SComponentInputEvent* psEvent);
 	void							RightReleaseAction(SComponentInputEvent* psEvent);
+	void							MenuAction(SComponentInputEvent* psEvent);
 
 	bool							AddCommands(Ptr<CCommandSet> pCommands);
 	static bool						AddContexts(CComponentInput* pcInput);

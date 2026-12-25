@@ -814,6 +814,8 @@ of the buttons:
 - Pressing the right button meanwhile cancels it, as in Max, and so does starting to walk. The left event says so, and
   then nothing until the next press.
 - The right event ([`CSceneView::GetRightEvent`]) is called when the right button is let go, unless it cancelled.
+- The view's context menu doesn't open as the right button goes down, as other components' do, since the click may end a
+  tool. Whoever is told of the right event opens it ([`CSceneView::OpenMenu`]).
 - A page that asks for it ([`CSceneView::SetHoverTold`]) is told by the left event of the pointer moving with the
   button up too, as the height of a box is set after its base is dragged.
 

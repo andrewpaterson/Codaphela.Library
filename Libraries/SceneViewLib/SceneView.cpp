@@ -262,6 +262,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 		AddInputAction(CIC_StopDragSelect, this, &CSceneView::ReleaseAction);
 		AddInputAction(IAF_KeyDown, "Button 2", this, &CSceneView::RightPressAction);
 		AddInputAction(IAF_KeyUp, "Button 2", this, &CSceneView::RightReleaseAction);
+		AddInputAction(CIC_ContextMenu, this, &CSceneView::MenuAction)->SetGoesFirst(true);  //Before the menu's own.
 	}
 	else
 	{
@@ -663,9 +664,39 @@ void CSceneView::RightReleaseAction(SComponentInputEvent* psEvent)
 	if (mbRight)
 	{
 		mbRight = false;
+		msLastPointer.Init(psEvent->x, psEvent->y);
 		mcRight.Call(this);
 	}
 	psEvent->bPass = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right button going down doesn't open the view's context menu, as it
+// may end a tool or cancel a drag.  Without a menu it's its parents'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::MenuAction(SComponentInputEvent* psEvent)
+{
+	psEvent->bPass = GetContextMenu().IsNull();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view's context menu, with its top left at the pointer: for the right
+// event.  False if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneView::OpenMenu(void)
+{
+	SInt32Vec2	sPosition;
+
+	sPosition = GetPosition();
+	sPosition.x += msLastPointer.x;
+	sPosition.y += msLastPointer.y;
+	return OpenContextMenu(sPosition);
 }
 
 
