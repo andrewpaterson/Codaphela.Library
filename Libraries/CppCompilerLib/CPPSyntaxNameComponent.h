@@ -33,7 +33,7 @@ public:
 	ECPPNameComponent		meKind;
 	bool					mbTemplateKeyword;
 	int32					miName;
-	bool					mbTemplateArguments;
+	bool					mbTemplateArguments;	//Written with template arguments, though there may be none: f<>.
 	CArraySyntax			macpTemplateArguments;
 	CCPPSyntaxTypeId*		mpcType;	//operator int's type, and decltype(e)::'s.
 	CCPPSymbol*				mpcSymbol;
@@ -43,6 +43,9 @@ public:
 	CPP_SYNTAX_NODE(NameComponent)
 	void					PrettyPrint(CChars* pszDest, int iDepth) override;
 	void					VisitFields(CCPPSyntaxFields* pcFields) override;
+
+	int						GetOperatorEnd(void);
+	void					PrintArguments(CChars* pszDest, int iDepth);
 };
 
 

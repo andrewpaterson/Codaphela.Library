@@ -59,7 +59,7 @@ int64 CCPPUnit::GetFunctionName(CCPPSyntaxNameComponent* pcComponent)
 		return -1;
 	}
 	eToken = ((CCTReservedWord*)pcToken)->GetToken();
-	bArray = (pcComponent->miLastToken > pcComponent->miName) && ((eToken == CT_new) || (eToken == CT_delete));
+	bArray = (pcComponent->GetOperatorEnd() > pcComponent->miName) && ((eToken == CT_new) || (eToken == CT_delete));
 	return GetOperatorName(eToken, bArray);
 }
 

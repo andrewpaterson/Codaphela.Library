@@ -183,6 +183,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	CCPPTemplate*				pcTemplate;
 	size						uiErrors;
 	bool						bInlineMemcpy;
+	bool						bOperatorTemplate;
 	int64						lliName;
 
 	pcCallee = pcCall->mpcCallee->WithoutParentheses();
@@ -290,7 +291,8 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	//declares it, which hides the member.  [basic.scope.hiding] 1
 	lliName = pcSymbol ? pcSymbol->mlliName : mpcUnit->GetFunctionName(pcComponent);
 	pcBound->mlliName = lliName;
-	if (!mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcCall) && pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || mcNames.HasMember(pcInClass, lliName)))
+	bOperatorTemplate = !pcSymbol && pcInClass && pcComponent && (pcComponent->meKind == CPPNC_Operator) && mcOverloads.FindMemberTemplate(pcInClass, lliName, pcBound->mpapcArguments->NumElements());
+	if (!mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcCall) && pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || bOperatorTemplate || mcNames.HasMember(pcInClass, lliName)))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;
@@ -339,10 +341,11 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 			return;
 		}
 	}
-	if (!pcSymbol && pcComponent && (pcComponent->meKind == CPPNC_Operator))
+	if (!pcSymbol && pcComponent && ((pcComponent->meKind == CPPNC_Operator) || ((pcComponent->meKind == CPPNC_Literal) && pcComponent->mbTemplateArguments)))
 	{
-		//operator delete(p), operator+(a, b): an operator function called by its name, which no symbol has.  [over.oper] 4
-		pcFunction = mcOverloads.FindFreeOperator(lliName, NULL, pcBound->mpapcArguments, pcCall);
+		//operator delete(p), operator+(a, b) and operator+<int>(a, b): an operator function called by its name, which no
+		//symbol has.  [over.oper] 4
+		pcFunction = mcOverloads.FindFreeOperator(lliName, mpcUnit->GetInstantiator()->WrittenArguments(pcComponent), pcBound->mpapcArguments, pcCall);
 		if (!pcFunction)
 		{
 			mpcDiagnostics->Error(pcCallee, "No operator function of the name takes these arguments");

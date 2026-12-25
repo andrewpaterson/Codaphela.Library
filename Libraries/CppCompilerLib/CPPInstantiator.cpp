@@ -1518,10 +1518,12 @@ void CCPPInstantiator::FunctionSpecialisation(SCPPTemplateForm* psForm)
 
 	pcDeclarator = psForm->FunctionDeclarator();
 	NoDefaultArguments(pcDeclarator, "An explicit specialisation is given no default argument");
-	pcPrimary = SpecialisedTemplate(psForm->pcName->mpcSymbol, CPPS_FunctionDefinition, psForm->pcName->GetLast());
+	pcPrimary = SpecialisedFunctionTemplate(pcDeclarator);
 	if (!pcPrimary && (psForm->pcName->GetLast()->meKind != CPPNC_Identifier))
 	{
-		pcPrimary = mpcUnit->GetBinder()->OperatorTemplate(pcDeclarator);
+		//(An identifier that is no template's is the parser's error.)
+		mpcDiagnostics->Error(pcDeclarator, "The explicit specialisation is of no function template declared before it");
+		return;
 	}
 	if (!pcPrimary || (pcPrimary->DefinitionKind() != CPPS_FunctionDefinition))
 	{
@@ -1592,7 +1594,7 @@ void CCPPInstantiator::CheckFriendSpecialisation(CCPPSyntaxDeclSpecifiers* pcSpe
 	}
 	NoDefaultArguments(pcDeclarator, "A friend that is a template's specialisation is given no default argument");
 	pcPattern = pcDeclarator->GetName()->GetLast();
-	pcTemplate = SpecialisedTemplate(pcPattern->mpcSymbol, CPPS_FunctionDefinition, pcPattern);
+	pcTemplate = SpecialisedFunctionTemplate(pcDeclarator);
 	if (pcTemplate && (pcTemplate->DefinitionKind() == CPPS_FunctionDefinition) && !mpcUnit->GetBinder()->DeclaredTemplate(pcTemplate, pcSpecifiers, pcDeclarator, WrittenArguments(pcPattern)))
 	{
 		mpcDiagnostics->Defer(pcDeclarator->miFirstToken, "The friend is a specialisation of no function template declared before it");
@@ -2184,6 +2186,24 @@ CCPPTemplate* CCPPInstantiator::SpecialisedTemplate(CCPPSymbol* pcSymbol, ECPPSy
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A function template of the name a specialisation's declarator has: one
+// of the operator, which has no symbol, for an operator's name.  Which
+// overload is specialised is DeclaredTemplate's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPInstantiator::SpecialisedFunctionTemplate(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPSyntaxNameComponent*	pcPattern;
+	CCPPTemplate*				pcPrimary;
+
+	pcPattern = pcDeclarator->GetName()->GetLast();
+	pcPrimary = SpecialisedTemplate(pcPattern->mpcSymbol, CPPS_FunctionDefinition, pcPattern);
+	return (pcPrimary || (pcPattern->meKind == CPPNC_Identifier)) ? pcPrimary : mpcUnit->GetBinder()->OperatorTemplate(pcDeclarator);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A template is specialised in its own namespace or one around it: an error
 // (and false) elsewhere.  [temp.expl.spec] 2, [temp.class.spec] 6
 //
@@ -2736,7 +2756,7 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	if (!pcName->IsQualifiedByClass() && (!pcTemplate || !pcTemplate->IsFunction()))
 	{
 		lliName = mpcUnit->GetComponentName(pcComponent);
-		pcTemplate = (lliName != -1) ? GetTemplateByName(lliName, CPPS_FunctionDefinition, mpcUnit->GetNames()->ComponentLookup(pcComponent)) : NULL;
+		pcTemplate = (lliName != -1) ? GetTemplateByName(lliName, CPPS_FunctionDefinition, mpcUnit->GetNames()->ComponentLookup(pcComponent)) : mpcUnit->GetBinder()->OperatorTemplate(pcInit->mpcDeclarator);
 	}
 	pcSimple = pcInit->GetDeclaration();
 	if (pcTemplate && pcSimple)

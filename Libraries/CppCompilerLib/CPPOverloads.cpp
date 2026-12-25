@@ -4009,6 +4009,7 @@ CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator
 	CCPPSyntaxNameComponent*	pcQualifier;
 	CCPPSyntaxName*				pcName;
 	CCPPScope*					pcNamespace;
+	CCPPScope*					pcScope;
 	int64						lliName;
 	CCPPTemplate*				pcTemplate;
 	size						i;
@@ -4020,7 +4021,15 @@ CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (!pcTemplate->mpcSymbol && (pcTemplate->mpcNamespace == pcNamespace) && IsOperatorTemplate(pcTemplate, lliName))
+		if (pcTemplate->mpcSymbol || !IsOperatorTemplate(pcTemplate, lliName))
+		{
+			continue;
+		}
+		//One of an inline namespace is specialised as if it were of the namespace around it.  [namespace.def] 8
+		for (pcScope = pcTemplate->mpcNamespace; pcScope && (pcScope != pcNamespace) && pcScope->IsInlineNamespace(); pcScope = pcScope->mpcParent->GetNamespace())
+		{
+		}
+		if (pcScope == pcNamespace)
 		{
 			return pcTemplate;
 		}
