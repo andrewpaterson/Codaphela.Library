@@ -132,11 +132,11 @@ void* CMemoryManager::Allocate(uint32 uiSize)
 		return NULL;
 	}
 
-	uiSize += MM_NODE_HEADER_SIZE;
-	if (uiSize > MM_MAX_SIZE)
+	if (uiSize > MM_MAX_SIZE - MM_NODE_HEADER_SIZE)
 	{
 		return NULL;
 	}
+	uiSize += MM_NODE_HEADER_SIZE;
 
 	psNode = (SMMNode*)mcLinkedList.GetTail();
 	while (psNode)
