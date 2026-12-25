@@ -38,6 +38,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_RASTER_UNITS			(1 << 20)	//The raster renderer's units the scene's radius is.
 #define SCENE_FARTHEST_LINES		300.0f	//The scene's radiuses in front of the eye that lines are drawn to at most, which the raster renderer's units have room for.
 #define SCENE_NEAR_SHARE		0.01f	//The near plane is never farther than this much of the way to what's looked at.
+#define SCENE_FLAT_BACK			1.1f	//A flat view's camera is this many times as far from what's looked at as the scene goes.
 #define SCENE_GRID_LIGHT			0.13f	//How far from the background's colour the grid's are, towards white or black.
 #define SCENE_GRID_HEAVY			0.32f
 
@@ -89,7 +90,12 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpPicked = NULL;
 	mpLines = OTMalloc<CArrayRenderLines>();
 	mpGrid = OTMalloc<CRenderLines>(false);
-	MakeHomeGrid(&mpGrid, HOME_GRID_SPACING, HOME_GRID_LINES, HOME_GRID_HEAVY, SceneAgainst(sColour, SCENE_GRID_LIGHT), SceneAgainst(sColour, SCENE_GRID_HEAVY));
+	muiGridLight = SceneAgainst(sColour, SCENE_GRID_LIGHT);
+	muiGridHeavy = SceneAgainst(sColour, SCENE_GRID_HEAVY);
+	mfGridSpacing = HOME_GRID_SPACING;
+	mfGridShown = HOME_GRID_SPACING;
+	mbPlaneGrid = false;
+	MakeHomeGrid(&mpGrid, mfGridSpacing, HOME_GRID_LINES, HOME_GRID_HEAVY, muiGridLight, muiGridHeavy);
 	mpGrid->SetShown(false);
 	mpLines->Add(mpGrid);
 	mpTripod = OTMalloc<CRenderLines>(true);
@@ -115,6 +121,7 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	muiView = 0;
 	msStart.Init();
 	msView.Init();
+	mfBack = msView.fDistance;
 	masViewUndo.Init();
 	masViewRedo.Init();
 	mbBoundsStale = false;
@@ -156,6 +163,11 @@ void CSceneCanvasDraw::Class(void)
 	M_Pointer(mpLines);
 	M_Pointer(mpGrid);
 	M_Pointer(mpTripod);
+	U_UInt32(muiGridLight);
+	U_UInt32(muiGridHeavy);
+	U_Float32(mfGridSpacing);
+	U_Float32(mfGridShown);
+	U_Bool(mbPlaneGrid);
 	U_Unknown(SceneFocusFunc, mfFocus);
 	U_Pointer(mpvFocus);
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcDrawing);
@@ -177,6 +189,7 @@ void CSceneCanvasDraw::Class(void)
 	U_Size(muiView);
 	U_Unknown(STurntable, msStart);
 	U_Unknown(STurntable, msView);
+	U_Float32(mfBack);
 	U_Unknown(CArrayTurntable, masViewUndo);
 	U_Unknown(CArrayTurntable, masViewRedo);
 	U_Bool(mbBoundsStale);
@@ -463,12 +476,27 @@ bool CSceneCanvasDraw::ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // The ray from the eye through the middle of the canvas's pixel x, y.
-// False before the canvas has been drawn.
+// False before the canvas has been drawn.  A flat view's is from where its
+// camera stands, with all of the scene in front.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSceneCanvasDraw::ScreenRay(int32 x, int32 y, SFloat32Ray* psDest)
 {
-	return msView.ScreenRay(x, y, msSize.x, msSize.y, psDest);
+	SFloat32Vec3	sEye;
+	SFloat32Vec3	sDirection;
+
+	if (!msView.ScreenRay(x, y, msSize.x, msSize.y, psDest))
+	{
+		return false;
+	}
+	if (msView.IsFlat())
+	{
+		PlaceCamera();
+		sDirection = psDest->sDirection;
+		sEye = psDest->sOrigin - sDirection * (mfBack - msView.fDistance);
+		return psDest->Init(&sEye, &sDirection);
+	}
+	return true;
 }
 
 
@@ -554,6 +582,25 @@ void CSceneCanvasDraw::SetTripodShown(bool bShown)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// How far apart the grid's lines are, but where a flat view has them
+// further.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetGridSpacing(float32 fSpacing)
+{
+	if (fSpacing == mfGridSpacing)
+	{
+		return;
+	}
+	mfGridSpacing = fSpacing;
+	mbPlaneGrid = true;  //So that the ground's is made again.
+	Changed();
+}
+
+
+float32 CSceneCanvasDraw::GetGridShown(void) const { return mfGridShown; }
 bool CSceneCanvasDraw::IsGridShown(void) { return mpGrid->IsShown(); }
 bool CSceneCanvasDraw::IsTripodShown(void) { return mpTripod->IsShown(); }
 
@@ -834,11 +881,34 @@ void CSceneCanvasDraw::StartFramed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flat view stays the way it looks, at what the view started at.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::ResetView(void)
 {
+	STurntable	sWas;
+
+	sWas = msView;
 	msView = msStart;
+	if (sWas.IsFlat())
+	{
+		msView.fYaw = sWas.fYaw;
+		msView.fPitch = sWas.fPitch;
+		msView.fRoll = sWas.fRoll;
+		msView.SetKind(sWas.eKind);
+	}
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// STurntable::SetKind.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetKind(ETurntableKind eKind)
+{
+	msView.SetKind(eKind);
 	Changed();
 }
 
@@ -852,33 +922,26 @@ void CSceneCanvasDraw::ResetView(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::PlaceCamera(void)
 {
-	Ptr<CRenderLines>	pLines;
-	SFloat4x4*			psWorld;
-	SFloat32Vec3		sEye;
-	float32				fLines;
-	float32				fReach;
-	size				i;
+	SFloat4x4*		psWorld;
+	SFloat32Vec3	sEye;
+	float32			fLines;
 
+	if (msView.IsFlat() && mpScene.IsNotNull())
+	{
+		PlaceFlatCamera();
+		return;
+	}
+	mfBack = msView.fDistance;
 	psWorld = &mpCamera->mpConnection->msWorldMatrix;
 	msView.World(psWorld);
 	mpCamera->mpConnection->msLocalMatrix = *psWorld;
+	mpCamera->meCameraType = CAT_Perspective;
 	mpCamera->mfFOV = msView.fFOV;
 	mpCamera->mfNear = fminf(mfRadius * 0.001f, msView.fDistance * SCENE_NEAR_SHARE);  //Nearer once something small in a large scene is close to.
 	mpCamera->mfFar = (msView.fDistance + mfRadius) * 4.0f;
 
 	sEye.Init(psWorld->pos.x, psWorld->pos.y, psWorld->pos.z);
-	fLines = 0.0f;
-	for (i = 0; i < mpLines->NumElements(); i++)
-	{
-		pLines = mpLines->Get(i);
-		if (pLines->IsShown() && !pLines->IsOnTop())
-		{
-			fReach = pLines->FarthestFrom(&sEye);
-			fLines = (fReach > fLines) ? fReach : fLines;
-		}
-	}
-	fReach = mfRadius * SCENE_FARTHEST_LINES;
-	fLines = (fLines < fReach) ? fLines : fReach;
+	fLines = FindLinesReach(&sEye);
 	if (fLines > mpCamera->mfFar)
 	{
 		mpCamera->mfFar = fLines;
@@ -888,16 +951,107 @@ void CSceneCanvasDraw::PlaceCamera(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The axis tripod as the view looks, once its camera is placed.
+// How far from psWhere the lines shown over the scene go, but not past
+// SCENE_FARTHEST_LINES of its radius.  A flat view's grid isn't one of them:
+// it goes behind everything, wherever that is.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::MakeTripod(void)
+float32 CSceneCanvasDraw::FindLinesReach(SFloat32Vec3* psWhere)
+{
+	Ptr<CRenderLines>	pLines;
+	float32				fFarthest;
+	float32				fReach;
+	size				i;
+
+	fFarthest = 0.0f;
+	for (i = 0; i < mpLines->NumElements(); i++)
+	{
+		pLines = mpLines->Get(i);
+		if (pLines->IsShown() && !pLines->IsOnTop() && !((pLines == mpGrid) && msView.IsNamed()))
+		{
+			fReach = pLines->FarthestFrom(psWhere);
+			fFarthest = (fReach > fFarthest) ? fReach : fFarthest;
+		}
+	}
+	fReach = mfRadius * SCENE_FARTHEST_LINES;
+	return (fFarthest < fReach) ? fFarthest : fReach;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The camera of a flat view: as far back as has all of the scene, and the
+// lines shown over it, in front of it and before its far plane.  How far
+// back makes no difference to how anything looks.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::PlaceFlatCamera(void)
+{
+	SFloat4x4*		psWorld;
+	SFloat32Vec3	sOut;
+	float32			fReach;
+	float32			fLines;
+
+	FindChangedBounds();
+	sOut = msView.sTarget - msCentre;
+	fReach = (float32)sOut.Magnitude() + mfRadius;
+	fLines = FindLinesReach(&msView.sTarget);
+	fReach = (fLines > fReach) ? fLines : fReach;
+	mfBack = fReach * SCENE_FLAT_BACK;
+
+	psWorld = &mpCamera->mpConnection->msWorldMatrix;
+	msView.World(psWorld);
+	psWorld->pos.x += psWorld->z.x * (mfBack - msView.fDistance);
+	psWorld->pos.y += psWorld->z.y * (mfBack - msView.fDistance);
+	psWorld->pos.z += psWorld->z.z * (mfBack - msView.fDistance);
+	mpCamera->mpConnection->msLocalMatrix = *psWorld;
+	mpCamera->meCameraType = CAT_Orthonormal;
+	mpCamera->mfFOV = msView.fFOV;
+	mpCamera->mfWidth = msView.GetWidth();
+	mpCamera->mfNear = fReach * (SCENE_FLAT_BACK - 1.0f) * 0.5f;
+	mpCamera->mfFar = mfBack + fReach * SCENE_FLAT_BACK;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The axis tripod as the view looks, and the grid if it's a named flat
+// view's, once its camera is placed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::MakeGuides(void)
 {
 	SRenderLinesView	sView;
 
-	if (mpTripod->IsShown() && sView.Init(&mpCamera, msSize.x, msSize.y))
+	if (!sView.Init(&mpCamera, msSize.x, msSize.y))
+	{
+		return;
+	}
+	if (mpTripod->IsShown())
 	{
 		MakeAxisTripod(&mpTripod, &sView);
+	}
+	if (msView.IsNamed())
+	{
+		mfGridShown = MakePlaneGrid(&mpGrid, &sView, mfGridSpacing, HOME_GRID_HEAVY, muiGridLight, muiGridHeavy);
+		mbPlaneGrid = true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ground's grid, if the lines there are aren't it and the view shows
+// that one: before the camera is placed, which goes by how far it reaches.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::MakeGroundGrid(void)
+{
+	if (mbPlaneGrid && !msView.IsNamed())
+	{
+		MakeHomeGrid(&mpGrid, mfGridSpacing, HOME_GRID_LINES, HOME_GRID_HEAVY, muiGridLight, muiGridHeavy);
+		mfGridShown = mfGridSpacing;
+		mbPlaneGrid = false;
 	}
 }
 
@@ -1424,9 +1578,10 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 
 	iNow = GetDebugTickCount();
 	Advance(iNow);
+	MakeGroundGrid();
 	mcDrawing.Call(this);
 	PlaceCamera();
-	MakeTripod();
+	MakeGuides();
 	if (!mbVulkan)
 	{
 		MakeRasterFrame();

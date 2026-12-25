@@ -69,7 +69,7 @@ bool STransformGizmo::GetArm(SRenderLinesView* psView, float32* pfArm)
 	{
 		return false;
 	}
-	*pfArm = TRANSFORM_GIZMO_ARM * sView.z / psView->fPixels;
+	*pfArm = TRANSFORM_GIZMO_ARM * psView->Spread(sView.z) / psView->fPixels;
 	return true;
 }
 
@@ -180,8 +180,7 @@ void STransformGizmo::AddRotate(CRenderLines* pcLines, SRenderLinesView* psView,
 	{
 		AddRing(pcLines, psView, &asAxes[iAxis], fArm, true, GizmoColour(iAxis, 1 << iAxis, iHot), 1 << iAxis);
 	}
-	sToEye = psView->sEye - sCentre;
-	Float32Vec3Normalise(&sToEye, &sToEye);
+	psView->ToEye(&sToEye, &sCentre);
 	AddRing(pcLines, psView, &sToEye, fArm * TRANSFORM_GIZMO_OUTER, false, (iHot == TRANSFORM_GIZMO_SCREEN) ? GizmoColour(0, iHot, iHot) : uiGrey, TRANSFORM_GIZMO_SCREEN);
 }
 
@@ -215,8 +214,7 @@ void STransformGizmo::AddRing(CRenderLines* pcLines, SRenderLinesView* psView, S
 	Float32Vec3Cross(&sSecond, psAxis, &sFirst);
 	Float32Vec3Normalise(&sSecond, &sSecond);
 	Float32Vec3Cross(&sFirst, &sSecond, psAxis);
-	sToEye = psView->sEye - sCentre;
-	Float32Vec3Normalise(&sToEye, &sToEye);
+	psView->ToEye(&sToEye, &sCentre);
 
 	sFrom = sFirst * fRadius;
 	for (i = 1; i <= TRANSFORM_GIZMO_RING_LINES; i++)
@@ -428,15 +426,17 @@ void STransformDrag::FindTurn(SRenderLinesView* psView, int32 x, int32 y)
 		return;  //Its axis is as it's dragged.
 	}
 	sGizmo.GetArm(psView, &fArm);
-	if (sGizmo.HandleAt(psView, x, y, &sOut) != iHandle)
+	if (sGizmo.HandleAt(psView, x, y, &sOut) == iHandle)
 	{
-		sOut = psView->sEye;
+		sOut -= sGizmo.sCentre;
 	}
-	sOut -= sGizmo.sCentre;
+	else
+	{
+		psView->ToEye(&sOut, &sGizmo.sCentre);
+	}
 	if (iHandle == TRANSFORM_GIZMO_SCREEN)
 	{
-		sAxis = psView->sEye - sGizmo.sCentre;
-		Float32Vec3Normalise(&sAxis, &sAxis);
+		psView->ToEye(&sAxis, &sGizmo.sCentre);
 	}
 	else
 	{
@@ -484,10 +484,8 @@ bool STransformDrag::FindDistances(SRenderLinesView* psView, int32 x, int32 y, S
 	{
 		return false;
 	}
-	psView->Place(&sAlong, (float32)x, (float32)y, 1.0f);
-	sAlong -= psView->sEye;
-	Float32Vec3Normalise(&sAlong, &sAlong);
-	sEye = psView->sEye - sGizmo.sCentre;
+	psView->Ray((float32)x, (float32)y, &sEye, &sAlong);
+	sEye -= sGizmo.sCentre;
 
 	if ((iHandle == TRANSFORM_GIZMO_X) || (iHandle == TRANSFORM_GIZMO_Y) || (iHandle == TRANSFORM_GIZMO_Z))
 	{
@@ -513,7 +511,7 @@ bool STransformDrag::FindDistances(SRenderLinesView* psView, int32 x, int32 y, S
 		fRay = -Float32Vec3Dot(&sEye, &sNormal) / fAlong;
 		sPoint = sEye + sAlong * fRay;
 	}
-	if ((fRay <= 0.0f) || (sPoint.Magnitude() > fArm * TRANSFORM_GIZMO_FURTHEST))
+	if ((!psView->bFlat && (fRay <= 0.0f)) || (sPoint.Magnitude() > fArm * TRANSFORM_GIZMO_FURTHEST))
 	{
 		return false;
 	}

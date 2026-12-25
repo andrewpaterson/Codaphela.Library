@@ -93,8 +93,9 @@ struct SSceneViewLeft
 //With SVB_Max, as 3D Studio Max's: the wheel zooms about the point under the pointer, Shift held while turning keeps the
 //turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
 //wheel, Z and Home is kept to be undone by Shift+Z and redone by Shift+Y (CSceneCanvasDraw::KeepView).  G shows the home grid
-//and hides it.
-//The up arrow starts walking, as Max's Walkthrough: W or the up arrow walks forward, S or the down arrow back, A or the
+//and hides it.  T, B, F and L make the view Top, Bottom, Front and Left, U a flat view the way it looks and P one in perspective
+//(STurntable's kinds; Back and Right are commands with no key), each a change that is undone as the others are.
+//The up arrow, in perspective, starts walking, as Max's Walkthrough: W or the up arrow walks forward, S or the down arrow back, A or the
 //left arrow left, D or the right arrow right; Space, or Shift+up, rises and the right button, C or Shift+down falls;
 //Q rolls left and E right; a step every SCENE_VIEW_WALK_MILLISECONDS while a key or the right button is held.  The left
 //button's drag looks about from where the eye is (as fast as SetLookSpeed says); Shift+Space looks level and unrolled.
@@ -172,6 +173,7 @@ public:
 	void							HoldCommand(CCommand* pcCommand, bool bDown);
 	bool							CanWalkCommand(void);
 	bool							CanStartWalkCommand(void);
+	bool							CanSetKindCommand(void);
 	bool							IsGridCommand(void);
 
 	bool							IsWalking(void) const;

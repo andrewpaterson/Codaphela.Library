@@ -24,6 +24,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define AXIS_TRIPOD_AXIS_WIDTH		2.0f	//Pixels.
 #define AXIS_TRIPOD_LETTER_WIDTH	1.25f
+#define PLANE_GRID_DEPTH			0.999f	//Where a flat view's grid is, of the way to the far plane: behind everything, and in front of that.
+#define PLANE_GRID_HEAVY_NEARER		0.001f	//How much nearer its heavy lines are, of the same, so that they're over the light ones where they cross.
+#define PLANE_GRID_MOST				1.0e6f	//Lines from the origin: further off than this no grid is made, as a number holds no more of them exactly.
 #define AXIS_TRIPOD_NEARER			0.05f	//How much nearer the eye than the tripod's middle an axis pointing at it ends, of the depth.
 
 
@@ -79,6 +82,78 @@ void MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32
 		sEnd.Init(fReach, 0.0f, fWhere);
 		pcLines->AddLine(&sStart, &sEnd, uiColour, 1.0f);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lines across one way of the view: psAcross is the way from one to the
+// next and psAlong the way they go.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddPlaneGridLines(CRenderLines* pcLines, SFloat32Vec3* psMiddle, SFloat32Vec3* psAcross, SFloat32Vec3* psAlong, float32 fHalfAcross, float32 fHalfAlong, float32 fSpacing, int32 iHeavy, bool bHeavy, ARGB32 uiColour)
+{
+	SFloat32Vec3	sStart;
+	SFloat32Vec3	sEnd;
+	float32			fMiddle;
+	int32			iFirst;
+	int32			iLast;
+	int32			i;
+
+	fMiddle = Float32Vec3Dot(psMiddle, psAcross);
+	iFirst = (int32)ceilf((fMiddle - fHalfAcross) / fSpacing);
+	iLast = (int32)floorf((fMiddle + fHalfAcross) / fSpacing);
+	for (i = iFirst; i <= iLast; i++)
+	{
+		if (((i % iHeavy) == 0) == bHeavy)
+		{
+			sStart = *psMiddle + *psAcross * ((float32)i * fSpacing - fMiddle);
+			sEnd = sStart + *psAlong * fHalfAlong;
+			sStart -= *psAlong * fHalfAlong;
+			pcLines->AddLine(&sStart, &sEnd, uiColour, 1.0f);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The spacing used, 0 for a view that isn't flat, or sees so wide that its
+// lines would be past what a number of them can count.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 MakePlaneGrid(CRenderLines* pcLines, SRenderLinesView* psView, float32 fSpacing, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy)
+{
+	SFloat32Vec3	sMiddle;
+	float32			fHalfWidth;
+	float32			fHalfHeight;
+	float32			fDepth;
+	int				i;
+
+	pcLines->Clear();
+	if (!psView->bFlat || (fSpacing <= 0.0f))
+	{
+		return 0.0f;
+	}
+	while (fSpacing * psView->fPixels < PLANE_GRID_CLOSEST)
+	{
+		fSpacing *= 10.0f;
+	}
+	fHalfWidth = (float32)psView->iWidth * 0.5f / psView->fPixels;
+	fHalfHeight = (float32)psView->iHeight * 0.5f / psView->fPixels;
+	fDepth = psView->fNear + (psView->fFar - psView->fNear) * PLANE_GRID_DEPTH;
+	sMiddle = psView->sEye + psView->sForward * fDepth;
+	if ((sMiddle.Magnitude() + fHalfWidth + fHalfHeight) / fSpacing > PLANE_GRID_MOST)
+	{
+		return 0.0f;
+	}
+	for (i = 0; i < 2; i++)
+	{
+		sMiddle = psView->sEye + psView->sForward * (fDepth - (float32)i * PLANE_GRID_HEAVY_NEARER * (psView->fFar - psView->fNear));
+		AddPlaneGridLines(pcLines, &sMiddle, &psView->sRight, &psView->sUp, fHalfWidth, fHalfHeight, fSpacing, iHeavy, i == 1, (i == 1) ? uiHeavy : uiLight);
+		AddPlaneGridLines(pcLines, &sMiddle, &psView->sUp, &psView->sRight, fHalfHeight, fHalfWidth, fSpacing, iHeavy, i == 1, (i == 1) ? uiHeavy : uiLight);
+	}
+	return fSpacing;
 }
 
 

@@ -71,6 +71,7 @@ void CRasterCamera::Init(void)
 	miFocalLength = 1;
 	miNearDistance = RASTER_NEAR_DISTANCE;
 	msOrthographicScale = SFixed<int64, int64, 32>::FromRaw(0);
+	msSetScale = SFixed<int64, int64, 32>::FromRaw(0);
 	msScreenCentre.Init(SRasterSubpixel::FromRaw(0), SRasterSubpixel::FromRaw(0));
 	masAxes[0].Init(SRasterAxis::FromInt(1), SRasterAxis::FromRaw(0), SRasterAxis::FromRaw(0));
 	masAxes[1].Init(SRasterAxis::FromRaw(0), SRasterAxis::FromInt(1), SRasterAxis::FromRaw(0));
@@ -427,8 +428,8 @@ bool CRasterCamera::LookAtScreen(int32 iX, int32 iY, SInt32Vec3* psMin, SInt32Ve
 	}
 	else
 	{
-		afViewOrigin[0] = (fRight * miDistance) / miFocalLength - msPan.x;
-		afViewOrigin[1] = (fUp * miDistance) / miFocalLength - msPan.y;
+		afViewOrigin[0] = fRight / msOrthographicScale.ToDouble() - msPan.x;
+		afViewOrigin[1] = fUp / msOrthographicScale.ToDouble() - msPan.y;
 		afViewOrigin[2] = (float64)RASTER_ORTHOGRAPHIC_DEPTH;
 		afViewDirection[0] = 0.0;
 		afViewDirection[1] = 0.0;
@@ -508,7 +509,7 @@ void CRasterCamera::Prepare(int32 iWidth, int32 iHeight)
 	masAxes[1].Init(SRasterAxis::FromFloat(msRotation.x.y), SRasterAxis::FromFloat(msRotation.y.y), SRasterAxis::FromFloat(msRotation.z.y));
 	masAxes[2].Init(SRasterAxis::FromFloat(msRotation.x.z), SRasterAxis::FromFloat(msRotation.y.z), SRasterAxis::FromFloat(msRotation.z.z));
 
-	msOrthographicScale = SFixed<int64, int64, 32>::FromRaw(((int64)miFocalLength << 32) / miDistance);
+	msOrthographicScale = (msSetScale.miRaw != 0) ? msSetScale : SFixed<int64, int64, 32>::FromRaw(((int64)miFocalLength << 32) / miDistance);
 	msScreenCentre.Init(SRasterSubpixel::FromRaw(iWidth * 8), SRasterSubpixel::FromRaw(iHeight * 8));
 }
 
@@ -730,6 +731,18 @@ int32 CRasterCamera::GetDistance(void) const
 void CRasterCamera::SetNearDistance(int32 iNearDistance)
 {
 	miNearDistance = (iNearDistance < RASTER_MIN_NEAR_DISTANCE) ? RASTER_MIN_NEAR_DISTANCE : iNearDistance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Not a change NumChanges counts, as SetNearDistance isn't.  From the next
+// Prepare.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterCamera::SetOrthographicScale(float64 fPixelsPerUnit)
+{
+	msSetScale = SFixed<int64, int64, 32>::FromRaw((int64)(fPixelsPerUnit * 4294967296.0));
 }
 
 

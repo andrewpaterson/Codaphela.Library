@@ -34,6 +34,7 @@ Ptr<CCamera> CCamera::Init(void)
 	mfFOV = 0.0f;
 	mfNear = 0.0f;
 	mfFar = 0.0f;
+	mfWidth = 0.0f;
 	mpConnection = NULL;
 
 	PostInit();
@@ -63,6 +64,10 @@ void CCamera::Class(void)
 	U_Float32(mfFOV);
 	U_Float32(mfNear);
 	U_Float32(mfFar);
+	U_Float32(mfWidth);
 	M_Pointer(mpConnection);
 }
+
+
+bool CCamera::IsFlat(void) const { return (meCameraType == CAT_Orthonormal) && (mfWidth > 0.0f); }
 

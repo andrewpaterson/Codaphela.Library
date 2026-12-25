@@ -591,15 +591,25 @@ bool CVulkanFrame::ExtractCamera(int32 iWidth, int32 iHeight)
 	pConnection = mpCamera->mpConnection;
 	Float4x4Inverse(&sView, NULL, &pConnection->msWorldMatrix);
 
-	fAcross = 1.0f / tanf(mpCamera->mfFOV * 0.5f);
 	fNear = mpCamera->mfNear;
 	fFar = mpCamera->mfFar;
 	memset(&sProjection, 0, sizeof(sProjection));
+	if (mpCamera->IsFlat())
+	{
+		fAcross = 2.0f / mpCamera->mfWidth;
+		sProjection.z.z = 1.0f / (fNear - fFar);
+		sProjection.pos.z = fNear / (fNear - fFar);
+		sProjection.pos.w = 1.0f;
+	}
+	else
+	{
+		fAcross = 1.0f / tanf(mpCamera->mfFOV * 0.5f);
+		sProjection.z.z = fFar / (fNear - fFar);
+		sProjection.z.w = -1.0f;
+		sProjection.pos.z = fNear * fFar / (fNear - fFar);
+	}
 	sProjection.x.x = fAcross;
 	sProjection.y.y = -fAcross * (float32)iWidth / (float32)iHeight;
-	sProjection.z.z = fFar / (fNear - fFar);
-	sProjection.z.w = -1.0f;
-	sProjection.pos.z = fNear * fFar / (fNear - fFar);
 
 	Float4x4Multiply(&sViewProjection, &sView, &sProjection);
 	memcpy(msData.afViewProjection, &sViewProjection, sizeof(msData.afViewProjection));

@@ -75,6 +75,9 @@ struct SRasterViewVertex
 //The eye looks along -Z from miDistance away, with the mesh turned around msPivot by a rotation held in BaseLib's float
 //matrix.  Prepare converts it to fixed point once a frame and Project's results are then exact integers.
 //
+//SetOrthographicScale is how many pixels a unit is with an orthographic camera.  Unless it's set, and once it's set to 0, that's
+//what a perspective one has at the pivot.
+//
 //Drag, Pan, PanStep, Zoom and LookAtScreen move the camera as KiCad's 3D viewer does: a virtual trackball, a pan that
 //keeps what is at the pivot's depth under the pointer, and zooming by moving the eye (so a very close eye can cut
 //off triangles, see Project).
@@ -101,6 +104,7 @@ protected:
 	int32				miFocalLength;  //Pixels.
 	int32				miNearDistance;
 	SFixed<int64, int64, 32>	msOrthographicScale;  //Pixels per unit.  At the pivot both projections are the same size.
+	SFixed<int64, int64, 32>	msSetScale;  //What SetOrthographicScale set, 0 for none.
 	SRasterSubpixelVec2	msScreenCentre;
 	SRasterAxisVec3		masAxes[3];  //What the mesh's position is dotted with for the screen's x (right), y (up) and z (out).
 	size				muiChanges;
@@ -118,6 +122,7 @@ public:
 	void				SetView(SFloat4x4* psRotation, SInt32Vec3* psPivot, int32 iDistance);
 	void				SetFocalLength(int32 iFocalLength);
 	void				SetNearDistance(int32 iNearDistance);
+	void				SetOrthographicScale(float64 fPixelsPerUnit);
 
 	void				Drag(int32 iLastX, int32 iLastY, int32 iX, int32 iY, int32 iWidth, int32 iHeight);
 	void				Pan(int32 iRight, int32 iDown);

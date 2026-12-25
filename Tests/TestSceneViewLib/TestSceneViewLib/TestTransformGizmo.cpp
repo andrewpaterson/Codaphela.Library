@@ -24,6 +24,7 @@ static void TestTransformGizmoView(SRenderLinesView* psView, float32 fEyeX, floa
 	psView->fFar = 1000.0f;
 	psView->iWidth = 1000;
 	psView->iHeight = 800;
+	psView->bFlat = false;
 }
 
 
@@ -310,6 +311,67 @@ void TestTransformGizmoTurnAndScale(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In a flat view it's as long however far off it is and whatever's behind
+// the eye, its ring about the view's way is round, and what's moved goes
+// as far as the pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransformGizmoFlat(void)
+{
+	ObjectsInit();
+	{
+		STransformGizmo		sGizmo;
+		STransformDrag		sDrag;
+		SRenderLinesView	sView;
+		SFloat32Vec3		sCentre;
+		SFloat32Vec3		sMoved;
+		SInt32Vec2			sPixel;
+		float32				fArm;
+		float32				fNear;
+
+		//Ten pixels a unit.
+		sCentre.Init(1.0f, 2.0f, 3.0f);
+		TestTransformGizmoView(&sView, 0.0f, 0.0f, 10.0f);
+		sView.bFlat = true;
+		sView.fPixels = 10.0f;
+		sGizmo.Init(TG_Move, &sCentre);
+		AssertTrue(sGizmo.GetArm(&sView, &fNear));
+		AssertFloat(TRANSFORM_GIZMO_ARM / 10.0f, fNear, 4);
+		sView.sEye.z = 500.0f;
+		AssertTrue(sGizmo.GetArm(&sView, &fArm));
+		AssertFloat(fNear, fArm, 4);
+
+		sPixel = TestTransformGizmoPixel(&sView, 1.0f, 2.0f, 3.0f);
+		AssertInt(510, sPixel.x);
+		AssertInt(380, sPixel.y);
+		sPixel = TestTransformGizmoPixel(&sView, 1.0f + fArm * 0.7f, 2.0f, 3.0f);
+		AssertInt(TRANSFORM_GIZMO_X, sGizmo.HandleAt(&sView, sPixel.x, sPixel.y));
+		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_X, sPixel.x, sPixel.y);
+		AssertTrue(sDrag.bStarted);
+		AssertTrue(sDrag.Move(&sView, sPixel.x + 30, sPixel.y + 50, &sMoved));
+		AssertFloat3(SFloat32Vec3(3.0f, 0.0f, 0.0f), &sMoved, 3);
+		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_X | TRANSFORM_GIZMO_Y, sPixel.x, sPixel.y);
+		AssertTrue(sDrag.Move(&sView, sPixel.x + 30, sPixel.y + 50, &sMoved));
+		AssertFloat3(SFloat32Vec3(3.0f, -5.0f, 0.0f), &sMoved, 3);
+
+		//The axis it looks along says nothing, as in perspective.
+		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_Z, 510, 380);
+		AssertFalse(sDrag.bStarted);
+
+		//The outer ring is a circle, turned about the way the view looks.
+		sGizmo.Init(TG_Rotate, &sCentre);
+		AssertInt(TRANSFORM_GIZMO_SCREEN, sGizmo.HandleAt(&sView, 510 + 92, 380));
+		AssertInt(TRANSFORM_GIZMO_SCREEN, sGizmo.HandleAt(&sView, 510, 380 - 92));
+		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_SCREEN, 510 + 92, 380);
+		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 1.0f), &sDrag.sAxis, 5);
+	}
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransformGizmo(void)
@@ -319,6 +381,7 @@ void TestTransformGizmo(void)
 	TestTransformGizmoHandles();
 	TestTransformGizmoMove();
 	TestTransformGizmoTurnAndScale();
+	TestTransformGizmoFlat();
 
 	TestStatistics();
 }

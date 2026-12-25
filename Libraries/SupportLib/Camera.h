@@ -34,6 +34,10 @@ enum ECameraType
 
 
 //Looks along its connection's -z with y up.  mfFOV is horizontal, in radians.  mpConnection is NULL if it isn't placed anywhere.
+//
+//An orthographic one (CAT_Orthonormal) sees mfWidth of the scene's units across its picture, whatever is how far off.  One with
+//none, 0, as a scene file's is since the file doesn't say, isn't told how wide: CRasterFrame draws it as wide as mfFOV sees at the
+//point its camera turns about, and CVulkanFrame draws it in perspective.
 class CCamera : public CObject
 {
 CONSTRUCTABLE(CCamera);
@@ -44,11 +48,14 @@ public:
 	float32				mfFOV;
 	float32				mfNear;
 	float32				mfFar;
+	float32				mfWidth;
 	Ptr<CConnection>	mpConnection;
 
 	Ptr<CCamera>	Init(void);
 	void			Free(void) override;
 	void			Class(void) override;
+
+	bool			IsFlat(void) const;  //Orthographic, and told how wide it sees.
 };
 
 

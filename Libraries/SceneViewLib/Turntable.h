@@ -31,10 +31,32 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TURNTABLE_PITCH_LIMIT		1.55f	//Radians up or down, short of straight, where up would flip.
 
 
+//What a view is: in perspective, or flat (orthographic), where nothing gets smaller further off.  The named flat ones look straight
+//along an axis, as 3D Studio Max's: Top down it from above, with x to the right, and Front along -z, from in front, x to the right again.
+//A file may keep one as its number, so a new one goes at the end.
+enum ETurntableKind
+{
+	TTK_Perspective,
+	TTK_Flat,		//Whichever way it's turned: Max's Orthographic view.
+	TTK_Top,
+	TTK_Bottom,
+	TTK_Front,
+	TTK_Back,
+	TTK_Left,		//From the left, -x.
+	TTK_Right,
+	TTK_Count,
+};
+
+
 //A view that turns about a point by its yaw and pitch, so up (y) stays up but for its roll: where it looks at, from which
 //way and how far, how it's rolled, and how wide it sees.  It knows nothing of what draws it: World is the camera's matrix, and the pixels it's told of are
 //the view's.  ScreenRay is the ray from the eye through the middle of a pixel, a distance along it as far along the way the
 //view looks, so fDistance along it is on the plane ScreenToPlane gives.
+//
+//A flat view sees as wide everywhere as one in perspective sees at its target (GetWidth), so its distance is how wide it sees and
+//not where its eye is: what draws it puts the eye as far back as it needs.  Changed from one to the other (SetKind) what it
+//looks at stays the size it was.  SetKind turns it the way a named kind looks, and one turned any other way after is
+//TTK_Flat.
 struct STurntable
 {
 	SFloat32Vec3	sTarget;  //What the view turns about.
@@ -43,8 +65,13 @@ struct STurntable
 	float32			fRoll;  //Radians about the way it looks, its up leaning left: 0 but when walking rolls it.
 	float32			fDistance;  //From the target.
 	float32			fFOV;  //Radians across the width.
+	ETurntableKind	eKind;
 
 	void	Init(void);
+	void	SetKind(ETurntableKind eNewKind);
+	bool	IsFlat(void) const;
+	bool	IsNamed(void) const;  //Top, Front and the others that look along an axis.
+	float32	GetWidth(void) const;  //How many units across the view its target's plane is.
 	void	Frame(SFloat32Vec3* psCentre, float32 fRadius);
 	void	Fit(SFloat32Vec3* psCentre, float32 fRadius, int32 iWidth, int32 iHeight);
 	bool	From(SFloat4x4* psWorld, float32 fCameraFOV, SFloat32Vec3* psCentre, float32 fRadius);
@@ -65,10 +92,11 @@ struct STurntable
 
 protected:
 	bool	ScreenEye(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psEye, SFloat32Vec3* psDirection);
+	void	Turned(void);
 };
 
 
-DATA_OF_FIXED_WIDTH(STurntable, 32);
+const char*	GetTurntableKindName(ETurntableKind eKind);  //As it's shown: "Perspective", "Orthographic", "Top".
 
 
 #endif // __TURNTABLE_H__

@@ -56,12 +56,18 @@ typedef CArrayTemplatePrimitive<ARGB32>		CArrayRenderColour;
 
 
 //How a camera sees lines on a picture iWidth by iHeight: where its eye is, its axes (units), and how many pixels a unit is at a
-//depth of one.  Init is false for a camera that isn't placed, or is orthographic, which draws no lines.
+//depth of one, or at any depth in a flat view, an orthographic camera's.  Init is false for a camera that isn't placed, or is
+//orthographic and isn't told how wide it sees (CCamera::mfWidth), which draws no lines.
+//
+//Spread is how many times wider a pixel is at a depth than at a depth of one: the depth itself, or 1 in a flat view.  Whatever
+//turns pixels into units, or units into pixels, goes by it, and so is right in both.  ToEye is the way from a point of the world to
+//the eye, a unit: in a flat view the same from everywhere.
 //
 //Clip cuts a line to what's between the near and far planes and just past the picture's sides: what goes behind the eye has no
 //place on the screen, and what goes on for ever has no place in the rasteriser's integers.  It gives the ends across, up and
 //in front of the eye, and is false for a line that's all out of view.  Corners are the four of the ribbon a line is drawn as,
-//in the world, anticlockwise as the eye sees them; false for a line out of view.  Screen is where a point across, up and in
+//in the world, anticlockwise as the eye sees them; false for a line out of view.  Ray is the line of sight through a point of the
+//picture, from the eye, or in a flat view from the point of the eye's plane there, and the way it goes, a unit.  Screen is where a point across, up and in
 //front of the eye is on the picture, in pixels, x right and y down.  Place is the point of the world that's there on the picture,
 //fDepth in front of the eye.
 struct SRenderLinesView
@@ -75,12 +81,16 @@ struct SRenderLinesView
 	float32			fFar;
 	int32			iWidth;
 	int32			iHeight;
+	bool			bFlat;
 
 	bool	Init(CCamera* pcCamera, int32 iPictureWidth, int32 iPictureHeight);
+	float32	Spread(float32 fDepth);
+	void	ToEye(SFloat32Vec3* psDest, SFloat32Vec3* psWorld);
 	void	ToView(SFloat32Vec3* psDest, SFloat32Vec3* psWorld);
 	void	ToWorld(SFloat32Vec3* psDest, SFloat32Vec3* psView);
 	void	Screen(float32* pfX, float32* pfY, SFloat32Vec3* psView);
 	void	Place(SFloat32Vec3* psWorld, float32 fX, float32 fY, float32 fDepth);
+	void	Ray(float32 fX, float32 fY, SFloat32Vec3* psFrom, SFloat32Vec3* psAlong);
 	bool	Clip(SFloat32Vec3* psStart, SFloat32Vec3* psEnd, SRenderLine* psLine);
 	bool	Corners(SFloat32Vec3* asCorners, SRenderLine* psLine);
 };

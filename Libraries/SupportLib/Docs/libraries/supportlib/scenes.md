@@ -453,7 +453,8 @@ a pick know nothing of them.  A frame of either renderer draws the sets it is gi
 - A line may have a handle, a number for what it is a line of.  [`CRenderLines::Hit`] finds the line with a handle nearest a
   pixel, so a gizmo's axis can be taken hold of within a few pixels of it.
 
-Lines are drawn with a perspective camera only.
+Lines are drawn with a perspective camera, or an orthographic one that says how wide it sees ([`CCamera::IsFlat`]), where
+a line has a place on the screen behind the eye too but is still cut at the near plane.
 
 A frame of three boxes at 1280 by 800, Release x64 and one thread, takes these milliseconds (Vulkan's read back):
 
@@ -693,6 +694,20 @@ Two sets are the view's own, hidden until they are asked for ([`SceneViewLib/Sce
 The far plane reaches the lines shown that aren't on top, so a grid round a small scene isn't cut off, up to 300 times
 the scene's radius ([`CSceneCanvasDraw::PlaceCamera`]).
 
+The view is in perspective or flat ([`ETurntableKind`], [`CSceneCanvasDraw::SetKind`]), as 3D Studio Max's are.  Its keys,
+with SVB_Max, are Max's: P, U, T, B, F and L.
+
+- A flat view sees as wide everywhere as one in perspective sees at what it looks at ([`STurntable::GetWidth`]), so
+  what is looked at stays the size it was as the view changes between the two.
+- Top, Bottom, Front, Back, Left and Right look along an axis.  One that is turned becomes Orthographic, a flat view
+  that looks any way.
+- Its camera ([`CCamera::mfWidth`]) stands far enough back that all of the scene, and the lines shown over it, are in
+  front ([`CSceneCanvasDraw::PlaceFlatCamera`]).  A ray through a pixel ([`CSceneCanvasDraw::ScreenRay`]) starts there.
+- A named one's grid is on its own plane, not the ground, and is made again for each frame ([`MakePlaneGrid`]).  It is
+  behind everything and over the whole view.  Its lines are ten times further apart each time they'd be nearer than 8
+  pixels, and [`CSceneCanvasDraw::GetGridShown`] says how far that is.
+- It doesn't walk.
+
 With 3D Studio Max's navigation (SVB_Max), the view's keys are commands, View.* and Walk.*
 ([`CSceneView::AddCommands`]), so a keymap can change them.  They are bound in the view's key contexts: "3D View",
 and "Walking" inside it while walking ([`CSceneView::AddContexts`]).  Walking's commands are held commands.  They
@@ -730,6 +745,7 @@ What is moved, turned or scaled in the view is dragged by a gizmo as 3D Studio M
 - What is moved stays under the pointer: at the nearest point of the axis, or on the plane of the two axes.  Where that
   says nothing, past the plane's horizon or along an axis that points at the eye, the drag has no answer and what is
   dragged stays as it was.
+- In a flat view it's as many pixels long as in perspective, and is seen wherever it is, behind the eye too.
 - Neither knows what is dragged.  The page applies the distances, the turn or the factors to it.
 
 A program with no keymap of its own puts the commands in its window's set ([`CSceneView::UseWindowCommands`]).  There
