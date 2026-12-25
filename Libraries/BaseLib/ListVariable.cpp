@@ -387,29 +387,17 @@ size CListVariable::InsertIntoSorted(DataCompare fCompare, void* pvElement, bool
 	void*	pvData;
 
 	bExists = FindInSorted(pvElement, fCompare, &iPos);
-	if (iPos < mcArray.NumElements())
+	if (bExists && bOverwriteExisting)
 	{
-		if ((!bExists) && (!bOverwriteExisting))
-		{
-			pvData = InsertAt(iPos, iElementSize);
-			if (pvData)
-			{
-				memcpy(pvData, pvElement, iElementSize);
-			}
-		}
-		else
-		{
-			Set(iPos, pvElement, iElementSize);
-		}
+		return Set(iPos, pvElement, iElementSize) ? iPos : ARRAY_ELEMENT_NOT_FOUND;
 	}
-	else
+
+	pvData = InsertAt(iPos, iElementSize);
+	if (!pvData)
 	{
-		pvData = Add(iElementSize);
-		if (pvData)
-		{
-			memcpy(pvData, pvElement, iElementSize);
-		}
+		return ARRAY_ELEMENT_NOT_FOUND;
 	}
+	memcpy(pvData, pvElement, iElementSize);
 	return iPos;
 }
 
