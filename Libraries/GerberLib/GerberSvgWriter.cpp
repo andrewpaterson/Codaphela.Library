@@ -82,11 +82,12 @@ void CGerberSvgWriter::WritePoint(SFloat64Vec2* psPoint)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An element's x, y, width and height.
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberSvgWriter::WriteRectangle(SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum, const char* szFill)
+void CGerberSvgWriter::WriteBounds(SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum)
 {
-	mpsz->Append("<rect x=\"");
+	mpsz->Append("x=\"");
 	WriteNumber(psMinimum->x);
 	mpsz->Append("\" y=\"");
 	WriteNumber(-psMaximum->y);
@@ -94,7 +95,19 @@ void CGerberSvgWriter::WriteRectangle(SFloat64Vec2* psMinimum, SFloat64Vec2* psM
 	WriteNumber(psMaximum->x - psMinimum->x);
 	mpsz->Append("\" height=\"");
 	WriteNumber(psMaximum->y - psMinimum->y);
-	mpsz->Append("\" fill=\"");
+	mpsz->Append("\"");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CGerberSvgWriter::WriteRectangle(SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum, const char* szFill)
+{
+	mpsz->Append("<rect ");
+	WriteBounds(psMinimum, psMaximum);
+	mpsz->Append(" fill=\"");
 	mpsz->Append(szFill);
 	mpsz->Append("\"/>");
 	mpsz->AppendNewLine();
@@ -109,15 +122,9 @@ void CGerberSvgWriter::WriteMaskStart(int iMask, SFloat64Vec2* psMinimum, SFloat
 {
 	mpsz->Append("<mask id=\"m");
 	mpsz->Append(iMask);
-	mpsz->Append("\" maskUnits=\"userSpaceOnUse\" x=\"");
-	WriteNumber(psMinimum->x);
-	mpsz->Append("\" y=\"");
-	WriteNumber(-psMaximum->y);
-	mpsz->Append("\" width=\"");
-	WriteNumber(psMaximum->x - psMinimum->x);
-	mpsz->Append("\" height=\"");
-	WriteNumber(psMaximum->y - psMinimum->y);
-	mpsz->Append("\">");
+	mpsz->Append("\" maskUnits=\"userSpaceOnUse\" ");
+	WriteBounds(psMinimum, psMaximum);
+	mpsz->Append(">");
 	mpsz->AppendNewLine();
 	WriteRectangle(psMinimum, psMaximum, "white");
 	mpsz->Append("<g fill=\"black\">");
