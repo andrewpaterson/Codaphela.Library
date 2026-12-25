@@ -1125,6 +1125,111 @@ void TestFileUtilRemoveDir(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty path isn't the current folder, whose contents would all go.
+// The current folder is one of the test's meanwhile.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilRemoveDirEmptyPath(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szCurrent;
+	SLogConfig	sLogConfig;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR _FS_ "Current", false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Current" _FS_ "Keep.txt", "x");
+
+	szCurrent.Init();
+	cFileUtil.CurrentDirectory(&szCurrent);
+#ifdef _WIN32
+	AssertTrue(SetCurrentDirectory(FILE_UTIL_TEST_DIR _FS_ "Current") != 0);
+#elif defined(LINUX_GNU)
+	AssertInt(0, chdir(FILE_UTIL_TEST_DIR _FS_ "Current"));
+#endif // _WIN32
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cFileUtil.RemoveDir(""));
+	AssertFalse(cFileUtil.RemoveDirs("", NULL));
+	AssertFalse(cFileUtil.RemoveDir(NULL));
+	gcLogger.SetConfig(&sLogConfig);
+
+#ifdef _WIN32
+	AssertTrue(SetCurrentDirectory(szCurrent.Text()) != 0);
+#elif defined(LINUX_GNU)
+	AssertInt(0, chdir(szCurrent.Text()));
+#endif // _WIN32
+	szCurrent.Kill();
+
+	AssertTrue(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "Current" _FS_ "Keep.txt"));
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A path that is a link to a folder is removed as a link inside a folder
+// is: what it points to stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilRemoveDirLink(void)
+{
+#ifdef LINUX_GNU
+	CFileUtil		cFileUtil;
+	struct stat		sBuffer;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR _FS_ "Target" _FS_ "Sub", false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Target" _FS_ "Keep.txt", "x");
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Target" _FS_ "Sub" _FS_ "Keep.txt", "x");
+
+	AssertInt(0, symlink("Target", FILE_UTIL_TEST_DIR _FS_ "Link"));
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR _FS_ "Link"));
+	AssertInt(-1, lstat(FILE_UTIL_TEST_DIR _FS_ "Link", &sBuffer));
+
+	//The system follows a link whose path has a separator at its end.
+	AssertInt(0, symlink("Target", FILE_UTIL_TEST_DIR _FS_ "Separator"));
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR _FS_ "Separator" _FS_));
+	AssertInt(-1, lstat(FILE_UTIL_TEST_DIR _FS_ "Separator", &sBuffer));
+
+	AssertTrue(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "Target" _FS_ "Keep.txt"));
+	AssertTrue(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "Target" _FS_ "Sub" _FS_ "Keep.txt"));
+
+	//One that points to nothing goes too.
+	AssertInt(0, symlink("Nowhere", FILE_UTIL_TEST_DIR _FS_ "Broken"));
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR _FS_ "Broken"));
+	AssertInt(-1, lstat(FILE_UTIL_TEST_DIR _FS_ "Broken", &sBuffer));
+
+	//A link to a file is no folder, as the file isn't, and both stay.
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "File.txt", "x");
+	AssertInt(0, symlink("File.txt", FILE_UTIL_TEST_DIR _FS_ "FileLink"));
+	AssertFalse(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR _FS_ "FileLink"));
+	AssertFalse(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR _FS_ "File.txt"));
+	AssertInt(0, lstat(FILE_UTIL_TEST_DIR _FS_ "FileLink", &sBuffer));
+	AssertTrue(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "File.txt"));
+
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+#elif defined(_WIN32)
+	CFileUtil	cFileUtil;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR _FS_ "Target", false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Target" _FS_ "Keep.txt", "x");
+
+	//Windows may not let this user make links.
+	if (CreateSymbolicLink(FILE_UTIL_TEST_DIR _FS_ "Link", "Target", SYMBOLIC_LINK_FLAG_DIRECTORY))
+	{
+		AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR _FS_ "Link"));
+		AssertTrue(GetFileAttributes(FILE_UTIL_TEST_DIR _FS_ "Link") == INVALID_FILE_ATTRIBUTES);
+		AssertTrue(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "Target" _FS_ "Keep.txt"));
+	}
+
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+#endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtilPathParts(void)
@@ -1474,6 +1579,8 @@ void TestFileUtil(void)
 	TestFileUtilCopyAndCompare();
 	TestFileUtilRename();
 	TestFileUtilRemoveDir();
+	TestFileUtilRemoveDirEmptyPath();
+	TestFileUtilRemoveDirLink();
 	TestFileUtilPathParts();
 	TestFileUtilCopyOntoItself();
 	TestFileUtilMakeDirsExisting();

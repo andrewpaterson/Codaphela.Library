@@ -138,6 +138,11 @@ bool CFileUtil::RemoveDir(const char*szPathName)
 	CChars	sz;
 	bool	bResult;
 
+	if (StrEmpty(szPathName))
+	{
+		//It would be taken as the current folder.
+		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  The path is empty.", NULL);
+	}
 	if (IsRootDirectory(szPathName))
 	{
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Tried to delete root directory.", NULL);
@@ -167,6 +172,16 @@ bool CFileUtil::RecurseRemoveDir(const char*szPathName)
 
 	szDirectory.Init(szPathName);
 	RemoveLastSeparator(&szDirectory);
+
+	iStatus = lstat(szDirectory.Text(), &sBuffer);
+	if ((iStatus == 0) && S_ISLNK(sBuffer.st_mode))
+	{
+		//Only a link to a directory, or to nothing, goes, and not what it points to, which opendir would open.
+		iStatus = stat(szDirectory.Text(), &sBuffer);
+		bDeleted = ((iStatus != 0) || S_ISDIR(sBuffer.st_mode)) && (unlink(szDirectory.Text()) == 0);
+		szDirectory.Kill();
+		return bDeleted;
+	}
 
 	pDIR = opendir(szPathName);
 

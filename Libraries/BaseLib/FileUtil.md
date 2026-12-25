@@ -21,8 +21,8 @@ the HCP65's kernal, FindFiles).
 
 The functions that give a path append it to a [`CChars`] the caller initialised (CurrentDirectory, GetFileName,
 SplitPath), and those that change one change it in place (FullPath, CollapsePath, RelativePath, AppendToPath).  A
-function that fails returns false and logs nothing, but for RemoveDir on a root, Copy of a file onto itself and
-CopyDir, which log an error.
+function that fails returns false and logs nothing, but for RemoveDir of a root or an empty path, Copy of a file onto
+itself and CopyDir, which log an error.
 
 The disk functions have a source file for each platform ([`FileUtil_Linux.cpp`], [`FileUtil_Windows.cpp`], and
 [`FileUtil_65C64.cpp`] for programs built with Libc65, whose files are the simulator's host's, or the card's under the
@@ -33,7 +33,6 @@ Its traps, each told at its function:
 
 - TouchDir returns false for a folder that is already there.
 - RemoveDir's result says only whether files couldn't be deleted, but under the HCP65's kernal.
-- RemoveDir given a link to a folder empties the folder it points to.
 
 ### [`CFileUtil::MakeDir`]
 
@@ -45,17 +44,17 @@ makes the parents too.
 ### [`CFileUtil::RemoveDir`]
 
 Removes the folder szPathName and everything in it: files, read-only ones too, and sub-folders.  It refuses a root
-folder (IsRootDirectory) and logs an error.  A link to a folder (a symbolic link, or a junction on Windows) that is
-inside the folder is removed, not followed: what it points to stays.  But if szPathName is itself such a link, the
-folder it points to is emptied.
+folder (IsRootDirectory) and an empty path, which would be the current folder, and logs an error.  A link to a folder (a
+symbolic link, or a junction on Windows) is removed, not followed, whether it is inside the folder or is szPathName
+itself: what it points to stays.
 
 On Linux and Windows the result isn't whether the folder is gone.  It is false only if a file or a link in the folder
 itself couldn't be deleted: what happened in its sub-folders, and whether the folder could then be removed, aren't in
 it.  Under the HCP65's kernal it is whether the folder is gone: the removal stops at the first thing it can't remove.
 The kernal also refuses the folder the program is in, and any above it.
 
-- Returns: false for a root folder, if something couldn't be deleted as told above, or, on Linux, if the path is there
-  and couldn't be opened as a folder.  A folder that isn't there returns true.
+- Returns: false for a root folder or an empty path, if something couldn't be deleted as told above, or, on Linux, if
+  the path is there and couldn't be opened as a folder.  A folder that isn't there returns true.
 
 ### [`CFileUtil::CopyDir`]
 
@@ -347,7 +346,7 @@ Whether the extension of szFilename is szExtension, which is given without its d
 ### [`CFileUtil::IsRootDirectory`]
 
 Whether szPathName is a root folder: its full path (FullPath) has one separator, at its end, as `/` and `C:\` have.
-RemoveDir refuses such a path.  An empty path is the current folder.
+RemoveDir refuses such a path.  An empty path is the current folder, so isn't a root folder unless that is.
 
 ### [`CFileUtil::FindFilesWithNameContaining`]
 
@@ -402,11 +401,12 @@ platform's.  On Linux that is every backslash, which a file's name may have ther
 ### [`CFileUtil::RecurseRemoveDir`]
 
 Removes what is in the folder szPathName and then the folder: each sub-folder with RemoveDir, whose result it
-doesn't keep, and each file or symbolic link by unlinking it.  It is RemoveDir's work on Linux and under Libc65,
-where the host does it in one call.  The Windows source doesn't define it: RemoveDir does the work itself there.
+doesn't keep, and each file or symbolic link by unlinking it.  If szPathName is a symbolic link to a folder, or to
+nothing, it unlinks only that.  It is RemoveDir's work on Linux and under Libc65, where the host does it in one call.
+The Windows source doesn't define it: RemoveDir does the work itself there.
 
 - Returns: what RemoveDir returns: on Linux, false if a file couldn't be deleted, or the folder couldn't be opened for a
-  reason other than its not being there.
+  reason other than its not being there, or a link couldn't be unlinked or is to a file.
 
 ### [`CFileUtil::RecurseCopyDir`]
 

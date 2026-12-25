@@ -44,6 +44,19 @@ bool CFileUtil::MakeDir(const char* szPathName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether what was found is a link to a directory (a symbolic link or a
+// junction).  A cloud folder is a reparse point too, and no link.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsDirectoryLink(const WIN32_FIND_DATA* psFindData)
+{
+	return (psFindData->dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && (psFindData->dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+		((psFindData->dwReserved0 == IO_REPARSE_TAG_SYMLINK) || (psFindData->dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::RemoveDir(const char* szPathName)
@@ -56,6 +69,11 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 	CChars				szDirectory;
 	bool				bDeleted;
 
+	if (StrEmpty(szPathName))
+	{
+		//It would be taken as the current folder.
+		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  The path is empty.", NULL);
+	}
 	if (IsRootDirectory(szPathName))
 	{
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Tried to delete root directory.", NULL);
@@ -63,6 +81,19 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 
 	szDirectory.Init(szPathName);
 	RemoveLastSeparator(&szDirectory);
+
+	hFindHandle = FindFirstFile(szDirectory.Text(), &sFindData);
+	if (hFindHandle != INVALID_HANDLE_VALUE)
+	{
+		FindClose(hFindHandle);
+		if (IsDirectoryLink(&sFindData))
+		{
+			//Only the link goes: looking in it would find what is in the directory it points to.
+			bDeleted = (RemoveDirectory(szDirectory.Text()) != 0);
+			szDirectory.Kill();
+			return bDeleted;
+		}
+	}
 
 	szFindName.Init(szPathName);
 	AppendToPath(&szFindName, "*.*");
@@ -72,8 +103,7 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 	bDeleted = true;
 	while (bContinue)
 	{
-		if ((sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && (sFindData.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
-			((sFindData.dwReserved0 == IO_REPARSE_TAG_SYMLINK) || (sFindData.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT)))
+		if (IsDirectoryLink(&sFindData))
 		{
 			//A link to a directory: only the link goes, as on Linux.
 			szTemp.Init(szDirectory);
