@@ -61,6 +61,7 @@ public:
 	bool	Copy(const char* szSource, const char* szDest);
 	filePos	Size(const char* szFilename);
 	void*	ReadAll(const char* szFilename, size* puiSize);
+	bool	WritePrivate(const char* szFilename, const void* pvContents, size uiSize);  //Readable by its user alone.  Not on the HCP65.
 	bool	MakeDirs(bool bRemoveFirst, const char* szPathName, ...);
 	bool	RemoveDirs(const char* szPathName, ...);
 

@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <string.h>
 #include "WindowsHeaders.h"
 #include <shlobj.h>
+#include <sddl.h>
 #include "Logger.h"
 #include "FilePosition.h"
 #include "FileUtil.h"
@@ -306,6 +307,99 @@ bool CFileUtil::Delete(const char* szFilename)
 bool CFileUtil::Rename(const char* szOld, const char* szNew)
 {
 	return MoveFileEx(szOld, szNew, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Who the process runs as, as text ("S-1-5-21-...").  Not the owner of
+// the files it makes, which for an administrator can be the group.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FindUserSid(CChars* pszDest)
+{
+	HANDLE		hToken;
+	uint8		auiUser[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+	DWORD		uiLength;
+	char*		szSid;
+	bool		bResult;
+
+	if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &hToken))
+	{
+		return false;
+	}
+	bResult = false;
+	if (GetTokenInformation(hToken, TokenUser, auiUser, sizeof(auiUser), &uiLength) && ConvertSidToStringSidA(((TOKEN_USER*)auiUser)->User.Sid, &szSid))
+	{
+		pszDest->Append(szSid);
+		LocalFree(szSid);
+		bResult = true;
+	}
+	CloseHandle(hToken);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file with uiSize bytes of pvContents that only its user, and Windows
+// itself, can read or write, whatever its folder allows, in place of any
+// szFilename there was.  It is written beside it as szFilename.new and
+// renamed, so another program reading it finds the old file or the whole
+// of the new, and nothing is in it before it is private.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::WritePrivate(const char* szFilename, const void* pvContents, size uiSize)
+{
+	SECURITY_ATTRIBUTES		sAttributes;
+	PSECURITY_DESCRIPTOR	pvDescriptor;
+	CChars					szAccess;
+	CChars					szUser;
+	CChars					szNew;
+	HANDLE					hFile;
+	DWORD					uiWritten;
+	bool					bResult;
+
+	//A protected list (nothing from the folder) of two entries: the user and the system, each all of it.
+	szUser.Init();
+	if (!FindUserSid(&szUser))
+	{
+		szUser.Kill();
+		return false;
+	}
+	szAccess.Init("D:P(A;;FA;;;");
+	szAccess.Append(szUser)->Append(")(A;;FA;;;SY)");
+	szUser.Kill();
+	bResult = ConvertStringSecurityDescriptorToSecurityDescriptorA(szAccess.Text(), SDDL_REVISION_1, &pvDescriptor, NULL) != 0;
+	szAccess.Kill();
+	if (!bResult)
+	{
+		return false;
+	}
+	sAttributes.nLength = sizeof(sAttributes);
+	sAttributes.lpSecurityDescriptor = pvDescriptor;
+	sAttributes.bInheritHandle = FALSE;
+
+	//The access is given to a file that is made, not to one that is there.
+	szNew.Init(szFilename);
+	szNew.Append(".new");
+	Delete(szNew.Text());
+	hFile = CreateFileA(szNew.Text(), GENERIC_WRITE, 0, &sAttributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+	LocalFree(pvDescriptor);
+	if (hFile == INVALID_HANDLE_VALUE)
+	{
+		szNew.Kill();
+		return false;
+	}
+	bResult = (uiSize <= MAXDWORD) && WriteFile(hFile, pvContents, (DWORD)uiSize, &uiWritten, NULL) && (uiWritten == (DWORD)uiSize);
+	bResult = CloseHandle(hFile) && bResult;
+	bResult = bResult && Rename(szNew.Text(), szFilename);
+	if (!bResult)
+	{
+		Delete(szNew.Text());
+	}
+	szNew.Kill();
+	return bResult;
 }
 
 

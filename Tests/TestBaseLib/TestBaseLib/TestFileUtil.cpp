@@ -9,6 +9,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertFile.h"
 
 
 #define FILE_UTIL_TEST_DIR	"Output" _FS_ "FileUtil"
@@ -1307,6 +1308,52 @@ void TestFileUtilFindWholeExtension(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The whole of what is written, in place of what was there, that no one
+// but the user can read, and nothing left beside it.  Its modes are looked
+// at on Linux; on Windows only that the user can read it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilWritePrivate(void)
+{
+#ifndef NO_65X	//The host's: the 65s have no users.
+	CFileUtil	cFileUtil;
+	char		szName[] = "Output" _FS_ "Private.txt";
+#ifdef LINUX_GNU
+	struct stat	sStat;
+	mode_t		uiMask;
+#endif // LINUX_GNU
+
+	cFileUtil.TouchDir("Output");
+	cFileUtil.Delete(szName);
+	AssertTrue(cFileUtil.WritePrivate(szName, "Secret", 6));
+	AssertFileString(szName, "Secret");
+#ifdef LINUX_GNU
+	AssertInt(0, stat(szName, &sStat));
+	AssertInt(0600, (int)(sStat.st_mode & 07777));
+
+	//One that others could read, in its place.
+	AssertInt(0, chmod(szName, 0644));
+	uiMask = umask(0);
+	AssertTrue(cFileUtil.WritePrivate(szName, "Other", 5));
+	umask(uiMask);
+	AssertInt(0, stat(szName, &sStat));
+	AssertInt(0600, (int)(sStat.st_mode & 07777));
+#else
+	AssertTrue(cFileUtil.WritePrivate(szName, "Other", 5));
+#endif // LINUX_GNU
+	AssertFileString(szName, "Other");
+	AssertFalse(cFileUtil.Exists("Output" _FS_ "Private.txt.new"));
+
+	AssertTrue(cFileUtil.WritePrivate(szName, "", 0));
+	AssertInt(0, (int)cFileUtil.Size(szName));
+	AssertFalse(cFileUtil.WritePrivate("Output" _FS_ "NoFolder" _FS_ "Private.txt", "Secret", 6));
+	cFileUtil.Delete(szName);
+#endif // !NO_65X
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtil(void)
@@ -1345,6 +1392,7 @@ void TestFileUtil(void)
 	TestFileUtilCopyOntoItself();
 	TestFileUtilMakeDirsExisting();
 	TestFileUtilFindWholeExtension();
+	TestFileUtilWritePrivate();
 
 	MemoryKill();
 	TestStatistics();

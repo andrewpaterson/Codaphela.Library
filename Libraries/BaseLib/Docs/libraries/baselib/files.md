@@ -160,13 +160,14 @@ files that have one.
 
 ## Whole files
 
-These read a file into memory in one go, or work on two files from start to end.
+These read or write a whole file in one go, or work on two files from start to end.
 
 | Class or function | What it does |
 |---|---|
 | [`CTextFile`] | A text file read whole into a [`CLargeChars`], or a text written as a file, replacing what was there.  [`CTextFile::PassifyNewlines`] takes every `\r` out of the text, which the text parser needs. |
 | [`CNaiveFile`] | A file read whole into memory from `#!text malloc`, as bytes.  [`CompareFileToMemory`] reads a file with one and compares it with a block of memory. |
 | [`CFileUtil::ReadAll`] | The same in one call: the file's bytes in memory the caller frees. |
+| [`CFileUtil::WritePrivate`] | Bytes written as a file only the user can read, in one step. |
 | [`CFileCopier`] | Copies one file to another, 1MB at a time.  The destination is replaced.  Both files are closed when it is done, and one that a helper made for the copy is freed. |
 | [`CFileCompare`], [`MemCompare`] | Compares two files, or a file and a block of memory, and says how they differ in two strings, one for each side. |
 

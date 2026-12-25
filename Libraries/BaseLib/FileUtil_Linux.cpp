@@ -390,6 +390,59 @@ bool CFileUtil::Rename(const char* szOld, const char* szNew)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file with uiSize bytes of pvContents that only its user can read or
+// write, whatever the umask, in place of any szFilename there was.  It is
+// written beside it as szFilename.new and renamed, so another program
+// reading it finds the old file or the whole of the new, and nothing is
+// in it before it is private.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::WritePrivate(const char* szFilename, const void* pvContents, size uiSize)
+{
+	CChars			szNew;
+	const uint8*	puiContents;
+	ssize_t			iWritten;
+	int				iFile;
+	bool			bResult;
+
+	szNew.Init(szFilename);
+	szNew.Append(".new");
+	unlink(szNew.Text());
+	iFile = open(szNew.Text(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, S_IRUSR | S_IWUSR);
+	if (iFile < 0)
+	{
+		szNew.Kill();
+		return false;
+	}
+
+	puiContents = (const uint8*)pvContents;
+	bResult = true;
+	while (bResult && (uiSize > 0))
+	{
+		iWritten = write(iFile, puiContents, uiSize);
+		if (iWritten > 0)
+		{
+			puiContents += iWritten;
+			uiSize -= (size)iWritten;
+		}
+		else if ((iWritten == 0) || (errno != EINTR))
+		{
+			bResult = false;
+		}
+	}
+	bResult = (close(iFile) == 0) && bResult;
+	bResult = bResult && Rename(szNew.Text(), szFilename);
+	if (!bResult)
+	{
+		unlink(szNew.Text());
+	}
+	szNew.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::Exists(const char* szFilename)

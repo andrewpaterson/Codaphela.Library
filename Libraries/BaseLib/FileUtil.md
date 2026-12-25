@@ -179,6 +179,19 @@ string.  [`CTextFile`] is the class for a file read as text.
 - Returns: the block, which for an empty file is a block of no bytes and not NULL; NULL if the file couldn't be
   opened or read, is too long for a [`size`], or the block couldn't be allocated.
 
+### [`CFileUtil::WritePrivate`]
+
+Writes a file that only the user running the program can read or write, for something that lets its reader in, such as
+a token.  It writes the bytes to a new file, szFilename with `.new` after it, and renames that to szFilename.  So a
+program reading szFilename finds the old file or all of the new one, and the bytes are never in a file others can read.
+
+On Linux the file's mode is 0600 whatever the umask is.  On Windows its access list has the user and the system alone,
+and takes nothing from its folder.  It isn't defined for the HCP65, whose files have no users: a program there that
+calls it doesn't link.
+
+- `szFilename`: a file of that name is replaced.  Its folder must exist.
+- Returns: false if it couldn't be written; szFilename is then as it was, and the new file is deleted.
+
 ### [`CFileUtil::MakeDirs`]
 
 Makes each folder in a list of paths that ends with NULL, with TouchDir, so with the folders above each.  It stops at
