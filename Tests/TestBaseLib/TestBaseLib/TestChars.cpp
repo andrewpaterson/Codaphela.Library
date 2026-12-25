@@ -3,6 +3,7 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/ArrayInt.h"
 #include "TestLib/Assert.h"
 
 
@@ -1377,6 +1378,41 @@ void TestCharsWriteBorrowed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each character is paired with the first equal one not taken, whatever its value.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsDifference(void)
+{
+	CChars		szNew;
+	CChars		szOld;
+	CArrayInt	aiNewToOld;
+	CArrayInt	aiOldToNew;
+
+	aiNewToOld.Init();
+	aiOldToNew.Init();
+	szOld.Init("ab\1a");
+	szNew.Init("a\1\1ax");
+	szNew.Difference(&aiNewToOld, &aiOldToNew, szOld);
+	AssertSize(5, aiNewToOld.NumElements());
+	AssertInt(0, aiNewToOld.GetValue(0));
+	AssertInt(2, aiNewToOld.GetValue(1));
+	AssertInt(-1, aiNewToOld.GetValue(2));
+	AssertInt(3, aiNewToOld.GetValue(3));
+	AssertInt(-1, aiNewToOld.GetValue(4));
+	AssertSize(4, aiOldToNew.NumElements());
+	AssertInt(0, aiOldToNew.GetValue(0));
+	AssertInt(-1, aiOldToNew.GetValue(1));
+	AssertInt(1, aiOldToNew.GetValue(2));
+	AssertInt(3, aiOldToNew.GetValue(3));
+	szNew.Kill();
+	szOld.Kill();
+	aiOldToNew.Kill();
+	aiNewToOld.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1421,6 +1457,7 @@ void TestChars(void)
 	TestCharsAppendBase2();
 	TestCharsInsertTextPastEnd();
 	TestCharsWriteBorrowed();
+	TestCharsDifference();
 
 	TestStatistics();
 }
