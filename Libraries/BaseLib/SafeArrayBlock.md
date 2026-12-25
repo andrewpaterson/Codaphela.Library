@@ -85,7 +85,8 @@ Adds a copy of pvData at the end unless an element has the same bytes.
 Adds a copy of pvData at the end unless an element's key, iKeySize bytes at iKeyOffset, has the same bytes as
 pvData's.
 
-- Returns: the index of the element with that key, or of the one added.
+- Returns: the index of the element with that key, or of the one added; [`ARRAY_ELEMENT_NOT_FOUND`] if the array
+  couldn't grow.
 
 ### [`CSafeArrayBlock::Copy`]
 
@@ -121,7 +122,7 @@ Inserts a copy of pvData at iIndex, moving the elements from there along ([`CArr
 Inserts a copy of pvData where fCompare puts it in an array sorted by fCompare
 ([`CArrayBlockBase::InsertIntoSorted`]): over an equal element if bOverwriteExisting, else before it.
 
-- Returns: the index it went to.
+- Returns: the index it went to; [`ARRAY_ELEMENT_NOT_FOUND`] if the array couldn't grow.
 
 ### [`CSafeArrayBlock::Pop`]
 

@@ -29,14 +29,19 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayNameIntAndPointer::Add(void* pvData, uint uiType, char* szName)
+bool CArrayNameIntAndPointer::Add(void* pvData, uint uiType, char* szName)
 {
 	SNameIntAndPointer*	psPtr;
 
 	psPtr = CArrayTemplate<SNameIntAndPointer>::Add();
+	if (psPtr == NULL)
+	{
+		return false;
+	}
 	psPtr->uiType = uiType;
 	psPtr->pvData = pvData;
 	psPtr->szName = szName;
+	return true;
 }
 
 

@@ -27,13 +27,18 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayIntAndPointer::Add(void* pvData, uint uiType)
+bool CArrayIntAndPointer::Add(void* pvData, uint uiType)
 {
 	SIntAndPointer*	psPtr;
 
 	psPtr = CArrayTemplate<SIntAndPointer>::Add();
+	if (psPtr == NULL)
+	{
+		return false;
+	}
 	psPtr->uiType = uiType;
 	psPtr->pvData = pvData;
+	return true;
 }
 
 
@@ -41,7 +46,7 @@ void CArrayIntAndPointer::Add(void* pvData, uint uiType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayIntAndPointer::AddIfUnique(void* pvData, uint uiType)
+bool CArrayIntAndPointer::AddIfUnique(void* pvData, uint uiType)
 {
 	SIntAndPointer*		psPtr;
 	size				i;
@@ -51,11 +56,11 @@ void CArrayIntAndPointer::AddIfUnique(void* pvData, uint uiType)
 		psPtr = CArrayTemplate<SIntAndPointer>::Get(i);
 		if ((psPtr->pvData == pvData) && (psPtr->uiType == uiType))
 		{
-			return;
+			return true;
 		}
 	}
 
-	Add(pvData, uiType);
+	return Add(pvData, uiType);
 }
 
 
@@ -165,6 +170,7 @@ void* CArrayIntAndPointer::InsertIntoSorted(DataCompare fCompare, void* pvElemen
 	size			iPos;
 	SIntAndPointer	sTypedPointer;
 	bool			bExists;
+	bool			bInserted;
 
 	//This function never overwrites because it does not know how to free an existing object.
 
@@ -174,16 +180,17 @@ void* CArrayIntAndPointer::InsertIntoSorted(DataCompare fCompare, void* pvElemen
 	sTypedPointer.pvData = pvElement;
 	if (iPos < miUsedElements)
 	{
-		InsertAt(&sTypedPointer, iPos);
+		bInserted = InsertAt(&sTypedPointer, iPos) != NULL;
 	}
 	else
 	{
-		CArrayTemplate<SIntAndPointer>::Add(&sTypedPointer);
+		bInserted = CArrayTemplate<SIntAndPointer>::Add(&sTypedPointer) != NULL;
 	}
 
 	if (bExists)
 	{
-		return GetPtr(iPos + 1);
+		//The one that was there is after the new one, if there is a new one.
+		return GetPtr(bInserted ? iPos + 1 : iPos);
 	}
 	else
 	{

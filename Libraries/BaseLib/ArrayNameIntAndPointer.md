@@ -15,8 +15,9 @@ compare of each in turn, so it suits a handful of elements, not a map's worth.
 
 ### [`CArrayNameIntAndPointer::Add`]
 
-Adds an element at the end holding pvData, uiType and szName.  The name's pointer is kept, not its text.  It doesn't
-check that the array grew: with no memory it writes through a NULL pointer.
+Adds an element at the end holding pvData, uiType and szName.  The name's pointer is kept, not its text.
+
+- Returns: false if the array couldn't grow, when nothing is added.
 
 ### [`CArrayNameIntAndPointer::Get`]
 
