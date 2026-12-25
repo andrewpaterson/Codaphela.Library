@@ -6,6 +6,7 @@
 #include "SceneViewLib/SceneViews.h"
 #include "WindowLib/ComponentInput.h"
 #include "WindowLib/JewelTheme.h"
+#include "WindowLib/MenuContainer.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowInputSource.h"
 #include "WindowLib/WindowTick.h"
@@ -87,6 +88,7 @@ struct STestSceneViews
 	Ptr<CSceneCanvasDraw>	GetDraw(size uiView);
 	void					PointAt(Ptr<CComponent> pComponent);
 	void					Click(const char* szButton);
+	void					RightClicked(CSceneView* pcView);
 };
 
 
@@ -158,6 +160,9 @@ void STestSceneViews::PointAt(Ptr<CComponent> pComponent)
 	sWhere = pComponent->GetPosition();
 	pWindow->PointerMoved(sWhere.x + pComponent->GetActualSize().x / 2, sWhere.y + pComponent->GetActualSize().y / 2);
 }
+
+
+void STestSceneViews::RightClicked(CSceneView* pcView) { pcView->OpenMenu(); }
 
 
 void STestSceneViews::Click(const char* szButton)
@@ -290,6 +295,53 @@ static void TestSceneViewsActive(void)
 	s.Click("Button 1");
 	AssertFalse(s.pViews->GetView(SCENE_VIEWS_PERSPECTIVE)->IsWalking());
 	AssertPointer(&s.pViews->GetView(0), &s.pWindow->GetFocus()->GetFocussedComponent());
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A view's menu doesn't open as the right button goes down, as a caption's
+// does, but when whoever is told of its being let go says so: at the pointer.
+// The view has the keys again when it closes.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSceneViewsMenu(void)
+{
+	STestSceneViews		s;
+	Ptr<CSceneView>		pView;
+	Ptr<CMenuContainer>	pMenu;
+	SInt32Vec2			sMiddle;
+
+	ObjectsInit();
+	s.Init();
+	s.pViews->SetActive(0);  //In the window's top left, so its menu has room.
+	pView = s.pViews->GetActive();
+	AssertFalse(pView->OpenMenu());
+	pMenu = pView->CreateContextMenu(s.pTheme);
+	pMenu->AddItem(s.pWindow->GetCommands()->Find("View.Grid"));
+	s.PointAt(pView);
+	s.Click("Button 2");
+	AssertFalse(pMenu->IsOpen());
+	pView->GetRightEvent()->Add(&s, &STestSceneViews::RightClicked);
+	s.cKeyboard.PressButton("Button 2");
+	AssertFalse(pMenu->IsOpen());
+	s.cKeyboard.ReleaseButton("Button 2");
+	AssertTrue(pMenu->IsOpen());
+	sMiddle = pView->GetPosition();
+	sMiddle.x += pView->GetActualSize().x / 2;
+	sMiddle.y += pView->GetActualSize().y / 2;
+	AssertTrue(abs(pMenu->GetPosition().x - sMiddle.x) < 10);  //Within its popup's border.
+	AssertTrue(abs(pMenu->GetPosition().y - sMiddle.y) < 10);
+	s.cKeyboard.Tap("Escape");
+	AssertFalse(pMenu->IsOpen());
+	AssertPointer(&pView, &s.pWindow->GetFocus()->GetFocussedComponent());
+
+	pView->GetRightEvent()->Remove(&s);
+	pMenu = NULL;
+	pView = NULL;
 	s.Kill();
 	ObjectsFlush();
 	ObjectsKill();
@@ -566,6 +618,7 @@ void TestSceneViews(void)
 	BeginTests();
 	TestSceneViewsFour();
 	TestSceneViewsActive();
+	TestSceneViewsMenu();
 	TestSceneViewsShading();
 	TestSceneViewsLayout();
 	TestSceneViewsTurns();
