@@ -171,7 +171,8 @@ Returns the largest list size, header included.
 ### [`CMemoryFreeListParams::GetMaxFreeListElementSize`]
 
 Returns the largest size a caller can ask for that goes in a free list: the limit less the header.  The memories
-compare every size with it to choose between a free list and their large allocations.
+compare every size with it to choose between a free list and their large allocations.  It is 0 when there are no classes:
+every allocation is then a large one.
 
 ### [`CMemoryFreeListParams::NumParams`]
 
