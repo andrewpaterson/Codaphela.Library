@@ -27,7 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ConditionVariable.h"
 
 
-//How many jobs have been given and not finished, for whoever gives them to wait until there are none.
+//Counts the jobs given and not finished, to wait until there are none.
 //Facility: Threads and jobs
 //Design page: Docs/libraries/baselib/threads.md
 class CJobsUnfinished
@@ -47,9 +47,7 @@ public:
 };
 
 
-//Some of the jobs given to another CJobs, waited for by themselves: several threads can share one pool with a group each,
-//where CJobs' Wait would have each wait for the others' jobs.  They start in the order the other is given them, whichever
-//group's they are.  Not to be waited for by a job of the same pool, which could then have no thread left to run them.
+//Some of the jobs given to another CJobs, waited for by themselves.
 //Facility: Threads and jobs
 //Design page: Docs/libraries/baselib/threads.md
 class CJobsGroup : public CJobs
@@ -63,7 +61,7 @@ public:
 	void	Kill(void);  //Waits first.
 
 	void	Run(JobFunction fJob, void* pvData) override;
-	void	Wait(void) override;
+	void	Wait(void) override;  //Not in a job of the same pool, which could then have no thread left to run them.
 	int		NumThreads(void) override;
 
 protected:
