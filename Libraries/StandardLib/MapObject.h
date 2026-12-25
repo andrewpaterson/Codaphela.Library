@@ -31,7 +31,9 @@ class CMapObject : public CCollection
 {
 CONSTRUCTABLE(CMapObject)
 protected:
+	//noinspection LockConsistency: changed under the object system's lock; what reads or sorts it without is its user's to keep from its changes (threads.md, the audit).
 	CMapUnknownUnknown		mcMap;
+	//noinspection LockConsistency: as mcMap.
 	bool					mbSorted;	//Whether mcMap is in key order: it keeps no flag of its own, and a key remapped where it is to another object (not one loaded for its hollow, which has its index) changes the order.
 
 public:

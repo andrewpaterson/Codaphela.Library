@@ -47,6 +47,7 @@ class CHeaderFiles
 {
 protected:
 	CHeaderFileMap*		mpcFileMap;  //Relative names
+	//noinspection LockConsistency: listed when this is made; one without its sub directories is added to later, holding the file map's lock (FindInSubDirectory).
 	CHeaderFilePtrMap	mcFileNames;		//NULL for a name looked for in a sub directory and not there.
 	CChars				mszBaseDirectory;
 	bool				mbSystem;

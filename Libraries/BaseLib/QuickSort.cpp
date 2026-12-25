@@ -45,7 +45,9 @@ void QuickSort(DataCompare fCompare, void* pvArray, lsize uiStride, lsize uiNumE
 /* Stack node declarations used to store unfulfilled partition obligations. */
 typedef struct
 {
+	//noinspection LockConsistency: the stack of these is a local of one call.
 	char*	lo;
+	//noinspection LockConsistency: as lo.
 	char*	hi;
 } stack_node;
 

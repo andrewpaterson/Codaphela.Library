@@ -90,10 +90,14 @@ friend class CHollowObject;
 CONSTRUCTABLE(CEmbeddedObject)
 protected:
 	CBaseObject*								mpcEmbedded;    //Object that 'this' is embedded in.
+	//noinspection LockConsistency: made by the thread allocating the object, before another can have it, then changed and read under the object system's lock.
 	CArrayTemplateEmbeddedPtr<CBaseObject, 4>		mapHeapFromObjects;		//Objects (not Collections) on the heap that 'this' is pointed to from.  This is a BaseObject not an EmbeddedObject because HollowEmbeddedObjects cannot point to anything.
 																		//Heap froms are an in memory only concept with the exception that the closest from to the root is persistent.
+	//noinspection LockConsistency: as mapHeapFromObjects.
 	CArrayTemplateEmbeddedPtr<CBaseObject, 2>	mapHeapFromCollections;	//Collections on the heap that 'this' is pointed to from.  NumHeapFroms and GetHeapFrom see the Objects first, then the Collections.
+	//noinspection LockConsistency: as mapHeapFromObjects.
 	CStackPointer*								mpcStackFroms;  //Objects on the stack that 'this' is pointed to from.
+	//noinspection LockConsistency: as mapHeapFromObjects.
 	SHeapFromHub*								mpsHub;			//Once 'this' has HEAP_FROM_HUB_MIN_FROMS heap froms, NULL until then (and again below half that).
 
 public:

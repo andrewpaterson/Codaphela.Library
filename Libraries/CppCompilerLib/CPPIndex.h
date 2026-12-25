@@ -97,13 +97,20 @@ enum ECPPUsageType
 //Where a symbol is named in a file.
 struct SCPPIndexLocation
 {
+	//noinspection LockConsistency: an index is merged into and read under its owner's lock (CWorkspaceIndex's mcIndexMutex).
 	uint32	uiFile;
+	//noinspection LockConsistency: as uiFile.
 	int32	iLine;		//0 based.
+	//noinspection LockConsistency: as uiFile.
 	int32	iColumn;	//0 based.
+	//noinspection LockConsistency: as uiFile.
 	int32	iLength;
 	uint16	uiFlags;	//CPPIF_ (first of the three: the place is 24 bytes, as it was with eight flags).
+	//noinspection LockConsistency: as uiFile.
 	uint8	uiRole;
+	//noinspection LockConsistency: as uiFile.
 	uint8	uiUsage;	//ECPPUsageType.
+	//noinspection LockConsistency: as uiFile.
 	int32	iContainer;	//The symbol of the class or function definition the name is in, -1 if it is in neither.
 };
 
@@ -326,7 +333,9 @@ public:
 	CChars					mszKey;
 	ECPPSymbolKind			meKind;
 	CArrayIndexLocations	masLocations;
+	//noinspection LockConsistency: an index is merged into and read under its owner's lock (CWorkspaceIndex's mcIndexMutex).
 	CArrayInt				maiBases;		//A class's base classes, by symbol index (from CCPPIndex::masBaseLinks).
+	//noinspection LockConsistency: as maiBases.
 	CArrayInt				maiDerived;		//The classes that have it as a base, by symbol index.
 	bool					mbVirtual;		//A member function a file declares virtual (masVirtuals); override and final don't make it one.
 

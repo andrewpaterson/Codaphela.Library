@@ -96,8 +96,10 @@ protected:
 	bool							mbFullPathErrors;		//Errors name files by their full paths (SetFullPathErrors).
 	bool							mbSkippedDirective;		//One was.
 	bool							mbKeepPragmaPack;		//#pragma pack(...) is output as __pragma(pack(...)) (CConfig).
+	//noinspection LockConsistency: each unit has a preprocessor of its own.
 	CCPPErrors						mcErrors;
 	CCPPErrors						mcWarnings;				//#warning's.
+	//noinspection LockConsistency: each unit has a preprocessor of its own, and is given the cache before it starts.
 	CPPHeaderCache*					mpcHeaderCache;			//Headers' output kept for all units (SetHeaderCache), NULL for none.
 	CArrayHeaderOverrides			masOverrides;			//The headers preprocessed from other files' texts (AddFileOverride): the IDE's texts of headers being edited.
 	CArrayPPRecorders				masRecorders;			//The headers being kept, innermost last.

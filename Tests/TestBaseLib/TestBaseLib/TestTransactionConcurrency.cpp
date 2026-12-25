@@ -37,6 +37,7 @@ void KillConcurrencyCodabase(CCodabase* pcDatabase)
 struct SLockWaiter
 {
 	CLockManager*		pcLocks;
+	//noinspection LockConsistency: a CTestStage has a lock of its own.
 	CTestStage			cStage;
 	ELockResult			eResult;
 };

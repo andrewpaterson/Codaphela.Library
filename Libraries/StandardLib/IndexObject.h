@@ -31,6 +31,7 @@ class CIndexObject : public CCollection
 {
 CONSTRUCTABLE(CIndexObject)
 protected:
+	//noinspection LockConsistency: changed under the object system's lock; what reads it without is its user's to keep from its changes (threads.md, the audit).
 	CIndexUnknown	mcIndex;
 
 public:

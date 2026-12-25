@@ -135,6 +135,7 @@ protected:
 	CCPPHeaderIndex					mcHeaderIndex;			//The header declarations the units have parsed.
 	size							muiLazySkipped;			//The units' header declarations left unparsed (CCPPBuild::SetLazyHeaders)...
 	size							muiLazyLoaded;			//...and loaded when used...
+	//noinspection LockConsistency: added to once the units' jobs are waited for (FinishUnit), and asked for after that.
 	size							muiLazyRead;			//...of them read as parsed before, not parsed again.
 	CJobs*							mpcJobs;				//What compiles the units (SetJobs), or NULL for one at a time.
 	CJobs*							mpcUnitJobs;			//What CompileUnits is compiling the units with (units waiting for their turns are resumed on it).

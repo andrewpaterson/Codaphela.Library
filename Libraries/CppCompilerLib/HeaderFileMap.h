@@ -36,7 +36,9 @@ typedef CLinkedListTemplate<CHeaderFile>	CHeadFileList;
 class CHeaderFileMap
 {
 protected:
+	//noinspection LockConsistency: AddFile's callers hold mcMutex (CHeaderFiles), so it doesn't take it.
 	CHeaderFilePtrMap	mcFileMap;
+	//noinspection LockConsistency: as mcFileMap.
 	CHeadFileList		mcFileList;
 	CSharedMutex		mcMutex;
 
