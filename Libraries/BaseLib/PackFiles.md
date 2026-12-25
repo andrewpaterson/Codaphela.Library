@@ -156,7 +156,8 @@ The public AddFile copies pcFile into the pack as szFilename: it opens it with W
 [`CFileCopier::Copy`], which opens pcFile, reads it whole, closes it and kills it (freeing it if it must be freed).
 pcFile must not be open.  If the copy fails part way, the path stays in the pack with the bytes written.
 
-- `pcFile`: the file to copy in; the pack takes it over.
+- `pcFile`: the file to copy in; the pack takes it over, and frees it if it must be freed when the path is refused
+  too.
 - `szFilename`: its path in the pack, as WriteOpen takes it.
 - Returns: false if WriteOpen refuses the path, or the copy fails.
 
