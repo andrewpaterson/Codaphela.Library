@@ -34,10 +34,10 @@ Calls Init, so it clears the error too.  There is nothing to free.
 
 Logs the error, and keeps it if none is kept yet.
 
-Set(szError) writes `FATAL ERROR: `, the text and a newline to the logger as three calls of
-[`CLogger::Add(const char*)`], so another thread's message can come between them.  If no error is kept it copies
-the text into mszUserError, cut to 4,095 characters, marks an error kept and calls [`CLogger::Break`], which
-stops in the debugger if the logger is set to break on an error.  A later error is logged only.
+Set(szError) writes `FATAL ERROR: `, the text and a newline to the logger, holding its lock ([`CLogger::Lock`]) so
+that no other thread's message comes between them.  If no error is kept it copies the text into mszUserError, cut to
+4,095 characters, and marks an error kept, still under the lock; then it calls [`CLogger::Break`], which stops in
+the debugger if the logger is set to break on an error.  A later error is logged only.
 
 Set(pszError, bKillErrorString) does the same with a [`CChars`]' text.
 

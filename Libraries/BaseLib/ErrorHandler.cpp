@@ -56,13 +56,23 @@ void CUserError::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CUserError::Set(const char* szError)
 {
+	bool	bFirst;
+
+	//Lock so another thread's message can't come between the parts, nor its first error with this one.
+	gcLogger.Lock();
 	gcLogger.Add("FATAL ERROR: ");
 	gcLogger.Add(szError);
 	gcLogger.Add("\n");
-	if (!mbUserError)
+	bFirst = !mbUserError;
+	if (bFirst)
 	{
 		StrCpySafe(mszUserError, szError, MAX_USER_ERROR_CHARS);
 		mbUserError = true;
+	}
+	gcLogger.Unlock();
+
+	if (bFirst)
+	{
 		gcLogger.Break();
 	}
 	return false;
