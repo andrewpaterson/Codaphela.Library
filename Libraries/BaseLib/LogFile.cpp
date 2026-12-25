@@ -187,12 +187,12 @@ void CLogFile::Abort(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogFile::ExecuteCommandErrorString(CChars* pszDest, char* szMethod, CLogFileCommand* psCommand, CAbstractFile* pcFile)
+void CLogFile::CommandErrorString(CChars* pszDest, char* szMethod, const char* szCouldNot, const char* szOnFile, CLogFileCommand* psCommand, CAbstractFile* pcFile)
 {
 	pszDest->Init(szMethod);
-	pszDest->Append(" Could not execute command [");
+	pszDest->Append(szCouldNot);
 	pszDest->Append(psCommand->GetType());
-	pszDest->Append("] on file [");
+	pszDest->Append(szOnFile);
 	GetSafeFilename(pszDest, pcFile);
 	pszDest->Append("].");
 }
@@ -202,14 +202,19 @@ void CLogFile::ExecuteCommandErrorString(CChars* pszDest, char* szMethod, CLogFi
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CLogFile::ExecuteCommandErrorString(CChars* pszDest, char* szMethod, CLogFileCommand* psCommand, CAbstractFile* pcFile)
+{
+	CommandErrorString(pszDest, szMethod, " Could not execute command [", "] on file [", psCommand, pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CLogFile::AddCommandErrorString(CChars* pszDest, char* szMethod, CLogFileCommand* psCommand, CAbstractFile* pcFile)
 {
-	pszDest->Init(szMethod);
-	pszDest->Append(" Could not Add command [");
-	pszDest->Append(psCommand->GetType());
-	pszDest->Append("] if not begun on file [");
-	GetSafeFilename(pszDest, pcFile);
-	pszDest->Append("].");
+	CommandErrorString(pszDest, szMethod, " Could not Add command [", "] if not begun on file [", psCommand, pcFile);
 }
 
 
