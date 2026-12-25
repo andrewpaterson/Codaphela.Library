@@ -1,3 +1,4 @@
+#include "BaseLib/LogToMemory.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
@@ -36,27 +37,11 @@ public:
 //////////////////////////////////////////////////////////////////////////
 static void CaptureThemeLog(Ptr<CWindowTheme> pTheme, void (*fCall)(Ptr<CWindowTheme>), char* szDest, size uiSize)
 {
-	CMemoryFile		cMemory;
-	CFileBasic		cBasicMemory;
-	SLogConfig		sLogConfig;
+	CLogToMemory	cLog;
 
-	memset(szDest, 0, uiSize);
-	sLogConfig = gcLogger.SetSilent();
-	cMemory.Init();
-	gcLogger.AddOutput(&cMemory);
+	cLog.Start(true);
 	fCall(pTheme);
-	gcLogger.RemoveOutput(&cMemory);
-	gcLogger.SetConfig(&sLogConfig);
-
-	cMemory.Open(EFM_Read);
-	cBasicMemory.Init(&cMemory);
-	if (cBasicMemory.Size() > 0)
-	{
-		cBasicMemory.ReadStringChars(szDest, (int)((cBasicMemory.Size() < (filePos)uiSize - 1) ? cBasicMemory.Size() : (filePos)uiSize - 1));
-	}
-	cMemory.Close();
-	cBasicMemory.Kill();
-	cMemory.Kill();
+	cLog.Stop(szDest, uiSize);
 }
 
 

@@ -37,6 +37,7 @@ void AssertTextAreaBackground(ETextAreaBackground eType, size uiStart, size uiEn
 // fAddBackgrounds adds into szDirectory, made empty first.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a window made and taken apart by hand, as each window test's is; what it draws is its own.
 void DrawTextAreaBackgrounds(char* szDirectory, const char* szText, void(*fAddBackgrounds)(Ptr<CTextArea> pTextArea))
 {
 	Ptr<CWinRefWindowFactory>	pNativeFactory;

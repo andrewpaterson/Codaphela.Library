@@ -1558,6 +1558,7 @@ Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize)
 // as sprites.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a window made and taken apart by hand, as each window test's is; what it draws is its own.
 void DrawMonoTextArea(char* szDirectory, bool bTiles, int32 iGapRows)
 {
 	Ptr<CWinRefWindowFactory>	pNativeFactory;
@@ -1680,6 +1681,7 @@ void TestTextAreaTilesMatchSprites(int32 iGapRows)
 // szDirectory.  Its required size is put in psSize.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a window made and taken apart by hand, as each window test's is; what it draws is its own.
 void DrawAppendedTextArea(char* szDirectory, bool bAppend, bool bTiles, bool bWrap, SInt32Vec2* psSize)
 {
 	static const char*		aszPieces[] = { "int Sum(int* aiValues,", " int iCount)\n{", "\n\tint iTotal = 0;\r\n", "    return", " iTotal;\n}\n", "Main.cpp (2/400) and some more words to wrap", " and more" };

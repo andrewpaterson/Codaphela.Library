@@ -293,6 +293,7 @@ public:
 	}
 
 	//With how far its keys are pushed, in hundredths.
+	//noinspection DuplicatedCode: four lines of a test's commands, which log what they are told; the gamepad test's are its own class.
 	void HeldValue(CCommand* pcCommand, bool bDown)
 	{
 		mpszLog->Append(pcCommand->GetName());

@@ -370,6 +370,7 @@ void TestCanvasImageConvert(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a window made and taken apart by hand, as each window test's is; what it draws is its own.
 void RenderCanvasDrawFrames(char* szDirectory, size uiNumFrames, SInt32Vec2* asMapsSizes, SInt32Vec2* asImageSizes, SInt32Vec2* asViewports, bool bClearWindow)
 {
 	CFileUtil					cFileUtil;
@@ -1674,6 +1675,7 @@ Ptr<CCanvas> CreateFillCanvas(Ptr<CWindow> pWindow, ARGB32 sColour, bool bSolid)
 #define SOLID_WINDOW_HEIGHT	24
 #define SOLID_SCROLLS		3
 
+//noinspection DuplicatedCode: a window made and taken apart by hand, as each window test's is; what it draws is its own.
 void DrawSolidFills(bool bSolid, uint8 auiWindows[SOLID_SCROLLS][SOLID_WINDOW_WIDTH * SOLID_WINDOW_HEIGHT * 3])
 {
 	Ptr<CWinRefWindowFactory>	pFactory;

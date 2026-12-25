@@ -464,6 +464,7 @@ public:
 	CProgramDeviceDetail*	mpcMouse;
 	CComponentInput*		mpcComponentInput;
 
+	//noinspection DuplicatedCode: each test's devices are its own, with the keys and buttons it presses.
 	void Init(bool bRightModifiers = true)
 	{
 		CProgramInput*	pcProgram;

@@ -19,6 +19,7 @@ public:
 	CProgramDeviceDetail*	mpcMouse;
 	CComponentInput*		mpcComponentInput;  //Updates the input through its source once it is set.
 
+	//noinspection DuplicatedCode: each test's devices are its own, with the keys and buttons it presses.
 	void Init(void)
 	{
 		CProgramInput*	pcProgram;
