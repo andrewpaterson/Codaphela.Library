@@ -29,10 +29,8 @@ How Open treats each [`EFileMode`]:
 
 Two traps:
 
-- Read and Write return 0 when the element size is 0.  [`CFileReader::ReadData`] and [`CFileWriter::WriteData`]
-  take 0 elements as a failure, so reading or writing no bytes fails on a disk file, where it succeeds on a
-  [`CMemoryFile`].  [`CNaiveFile::Write`] and [`CTextFile::Write`] of an empty file return false for this reason,
-  having made the file.
+- Read and Write return 0 when the element size is 0, where a [`CMemoryFile`]'s return the count they were given.
+  [`CFileReader::ReadData`] and [`CFileWriter::WriteData`] don't ask the file for no bytes, so they succeed on both.
 - The Windows source passes only the low 32 bits of a position to `#!text SetFilePointer` and reads only the low
   32 bits of the length (`#!text GetFileSize`), so Seek, Tell, Size and Truncate are wrong for a file past 4GB there.
   The Linux source uses all 64 bits.

@@ -68,8 +68,7 @@ bool CFileReader::ReadStringLength(size* piLength)
 //////////////////////////////////////////////////////////////////////////
 bool CFileReader::ReadStringChars(char* szString, size iLength)
 {
-	CheckRead(szString, iLength);
-	return true;
+	return ReadData(szString, iLength);
 }
 
 
@@ -402,8 +401,7 @@ bool CFileReader::ReadInt8(uint8* pi)
 //////////////////////////////////////////////////////////////////////////
 bool CFileReader::ReadBits(void* pvData, lsize iByteLength)
 {
-	CheckRead(pvData, iByteLength);
-	return true;
+	return ReadData(pvData, iByteLength);
 }
 
 
@@ -413,8 +411,7 @@ bool CFileReader::ReadBits(void* pvData, lsize iByteLength)
 //////////////////////////////////////////////////////////////////////////
 bool CFileReader::ReadIntArray(int32* pai, size iLength)
 {
-	CheckRead(pai, (lsize)iLength * sizeof(int32));
-	return true;
+	return ReadData(pai, (lsize)iLength * sizeof(int32));
 }
 
 
