@@ -1,4 +1,5 @@
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/MapIntInt.h"
 #include "BaseLib/MapIntString.h"
 #include "BaseLib/MapPrimitiveTemplate.h"
@@ -351,6 +352,60 @@ void TestMapIntReadWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The texts are read back, not where they were, and a text the map itself holds
+// may be put again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapIntStringReadWrite(void)
+{
+	CMapIntString	cMap;
+	CMapIntString	cMapIn;
+	CFileBasic		cFile;
+	SLogConfig		sLogConfig;
+	SMapIterator	sIter;
+	int*			piKey;
+	char*			szValue;
+
+	cMap.Init(false);
+	AssertTrue(cMap.Put(3, "Three"));
+	AssertTrue(cMap.Put(-1, "Minus one"));
+	AssertTrue(cMap.Put(7, ""));
+	AssertFalse(cMap.Put(8, NULL));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cMap.Put(3, "Another three"));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertString("Three", cMap.Get(3));
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(cMap.Write(&cFile));
+	cFile.Close();
+	cMap.Kill();
+
+	cFile.Open(EFM_Read);
+	AssertTrue(cMapIn.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+	AssertSize(3, cMapIn.NumElements());
+	AssertString("Three", cMapIn.Get(3));
+	AssertString("Minus one", cMapIn.Get(-1));
+	AssertString("", cMapIn.Get(7));
+	AssertTrue(cMapIn.StartIteration(&sIter, (void**)&piKey, NULL, (void**)&szValue, NULL));
+	AssertInt(-1, *piKey);
+	AssertString("Minus one", szValue);
+
+	AssertTrue(cMapIn.Put(4, "Four"));
+	AssertTrue(cMapIn.Put(-1, cMapIn.Get(-1)));
+	AssertString("Minus one", cMapIn.Get(-1));
+	AssertTrue(cMapIn.Put(-1, &cMapIn.Get(-1)[6]));
+	AssertString("one", cMapIn.Get(-1));
+	AssertSize(4, cMapIn.NumElements());
+	cMapIn.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapInt(void)
@@ -361,6 +416,7 @@ void TestMapInt(void)
 	TestMapIntTemplate();
 	TestMapIntInt();
 	TestMapIntString();
+	TestMapIntStringReadWrite();
 	TestMapPrimitiveTemplate();
 	TestMapIntReadWrite();
 

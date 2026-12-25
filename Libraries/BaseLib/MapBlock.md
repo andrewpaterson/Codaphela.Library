@@ -415,6 +415,13 @@ Hands back the key and the value of the node a walk has reached, for StartIterat
 - `ppsNode`: the walk's place in the map's array, NULL at its end.
 - Returns: false if ppsNode is NULL, the outputs left as they were.
 
+### [`CMapBlock::CheckTextValues`]
+
+Checks that every value in the map is a text that ends in its zero ([`StrFills`]), and kills the map if one isn't.  The
+maps to text call it after they read a file: [`CMapStringString::Read`] and [`CMapIntString::Read`].
+
+- Returns: whether every value is; false if the map was killed.
+
 ### [`CMapBlock::PrivatePut`]
 
 Does both Puts' work.  It fills the new node before it removes the old one, so pvKey and pvData may point into that.

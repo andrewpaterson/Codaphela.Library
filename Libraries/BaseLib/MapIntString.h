@@ -23,22 +23,15 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __MAP_INT_STRING_H__
 #define __MAP_INT_STRING_H__
 #include "MapIntTemplate.h"
-#include "DataMemory.h"
 
 
-//A sorted map from int to text, each text copied into the map's own memory.
-class CMapIntString : public CMapIntTemplate<char*>
+//A sorted map from int to text, each text copied into the map.
+//Its value is the text itself, of any length, so to the base class it is a map to the text's first char.
+class CMapIntString : public CMapIntTemplate<char>
 {
-protected:
-	CDataMemory		mcMemory;
-
 public:
-	void	Init(bool bOverwrite = true);
-	void	Init(CMallocator* pcMalloc, bool bOverwrite = true);
-	void	Kill(void);
-
-	char*	Get(int iKey);
 	bool	Put(int iKey, const char* szValue);
+	bool	Read(CFileReader* pcFileReader);
 	void	Dump(void);
 };
 
