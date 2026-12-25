@@ -71,7 +71,8 @@ Initialises the string with a copy of a text.
 - Init(sz, uiLength) and Init(sz, uiLength, pcMalloc) copy uiLength bytes at sz and put the zero after them, so sz
   needn't be zero terminated.
 
-None of them frees what the string held before: Kill first, or use Set.
+A text there is no memory for leaves the string empty.  None of them frees what the string held before: Kill first, or
+use Set.
 
 ### [`CCharsImmutable::InitLength`]
 

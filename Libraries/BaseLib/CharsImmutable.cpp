@@ -58,6 +58,11 @@ void CCharsImmutable::Init(const char* sz, CMallocator* pcMalloc)
 		muString.sStringAlloc.pcMalloc = pcMalloc;
 		muString.sStringAlloc.szString = (char*)pcMalloc->Malloc(uiLength + 1);
 		muString.sStringAlloc.uiLength = uiLength;
+		if (muString.sStringAlloc.szString == NULL)
+		{
+			Init();
+			return;
+		}
 		memcpy(muString.sStringAlloc.szString, sz, uiLength + 1);
 	}
 	else
@@ -90,6 +95,11 @@ void CCharsImmutable::Init(const char* sz, size uiLength, CMallocator* pcMalloc)
 		muString.sStringAlloc.pcMalloc = pcMalloc;
 		muString.sStringAlloc.szString = (char*)pcMalloc->Malloc(uiLength + 1);
 		muString.sStringAlloc.uiLength = uiLength;
+		if (muString.sStringAlloc.szString == NULL)
+		{
+			Init();
+			return;
+		}
 		memcpy(muString.sStringAlloc.szString, sz, uiLength);
 		muString.sStringAlloc.szString[uiLength] = '\0';
 	}
@@ -701,7 +711,7 @@ bool CCharsImmutable::ReadString(CFileReader* pcReader)
 	if (bResult)
 	{
 		Init(acText.GetData(), uiLength - 1, pcMalloc);
-		bResult = Text() != NULL;
+		bResult = Length() == uiLength - 1;
 	}
 	acText.Kill();
 	if (!bResult)
