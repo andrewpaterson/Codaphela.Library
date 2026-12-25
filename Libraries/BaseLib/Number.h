@@ -292,6 +292,8 @@ public:
 	char		SafeGetDigit(int16 iDigit);
 	void		Print(CChars* pcChars);
 	bool		PrintFloating(CChars* pcChars);
+	void		PrivatePrintDigits(CChars* pcChars, int32 iFirst, int32 iLast);
+	void		PrivatePrintScientific(CChars* pcChars, int32 iFirst, int32 iLast);
 	void		Dump(void);
 	void		Dump(bool bNewLine);
 
