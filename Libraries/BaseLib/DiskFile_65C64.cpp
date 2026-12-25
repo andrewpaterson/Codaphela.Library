@@ -307,9 +307,15 @@ bool CDiskFile::IsOpen(void)
 //////////////////////////////////////////////////////////////////////////
 filePos CDiskFile::Size(void)
 {
+	filePos	iSize;
+
 	if (IsOpen())
 	{
-		return HostSize(GetHostHandle(this));
+		iSize = HostSize(GetHostHandle(this));
+		if (iSize != -1)
+		{
+			return iSize;
+		}
 	}
 	return 0;
 }
