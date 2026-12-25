@@ -56,7 +56,7 @@ void TestJavaParserGetCharacterSimple(void)
 	AssertCharacter(tResult, c, 'a', iWidth, 1);
 
 	tResult = ParseCharacter("'Â'", &c, &iWidth);
-	AssertCharacter(tResult, c, 'Â', iWidth, 1);
+	AssertCharacter(tResult, c, (uint8)'Â', iWidth, 1);
 
 	Pass();
 }
