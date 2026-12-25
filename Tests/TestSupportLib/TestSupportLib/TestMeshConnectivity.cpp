@@ -226,6 +226,7 @@ void TestMeshConnectivitySaveLoad(void)
 	}
 	cMesh.AddFace(0, 1, 2);
 	cMesh.AddFace(2, 1, 3);
+	cMesh.SetFaceName(1, 7);
 
 	cMemory.Init();
 	cMemory.Open(EFM_ReadWrite_Create);
@@ -245,6 +246,8 @@ void TestMeshConnectivitySaveLoad(void)
 	AssertLSize(4, cLoaded.NumCorners());
 	AssertLSize(2, cLoaded.NumFaces());
 	AssertInt(3, cLoaded.GetFaceCorners(1)[2]);
+	AssertInt(0, cLoaded.mcFaces.Get(0)->miName);
+	AssertInt(7, cLoaded.mcFaces.Get(1)->miName);
 	AssertFalse(cLoaded.IsGenerated());
 
 	AssertLSize(5, cLoaded.NumEdges());

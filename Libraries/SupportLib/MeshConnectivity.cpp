@@ -403,6 +403,7 @@ bool CMeshConnectivity::Load(CObjectReader* pcFile)
 	lsize		i;
 	lsize		uiNumFaces;
 	CMeshFace*	pcFace;
+	int			iName;
 
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 	ReturnOnFalse(pcFile->ReadSize(&muiNumCorners));
@@ -412,7 +413,9 @@ bool CMeshConnectivity::Load(CObjectReader* pcFile)
 	for (i = 0; i < uiNumFaces; i++)
 	{
 		pcFace = mcFaces.Get(i);
+		iName = pcFace->miName;
 		pcFace->Init(pcFace->maiCorner[0], pcFace->maiCorner[1], pcFace->maiCorner[2]);
+		pcFace->miName = iName;
 	}
 
 	mcCorners.Init();
