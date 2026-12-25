@@ -3,8 +3,10 @@
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/Mallocators.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/PointerRemapper.h"
+#include "BaseLib/SystemAllocator.h"
 #include "TestLib/Assert.h"
 
 
@@ -504,6 +506,49 @@ void TestArrayBlockAddTooMany(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An array whose allocator or header can't be read is left empty, whatever was
+// in its memory, and may be killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayBlockReadNoHeader(void)
+{
+	CArrayBlock*	pcArray;
+	CMemoryFile*	pcMemory;
+	CFileBasic		cFile;
+
+	pcArray = (CArrayBlock*)malloc(sizeof(CArrayBlock));
+	pcMemory = MemoryFile();
+	cFile.Init(pcMemory);
+	cFile.Open(EFM_Write_Create);
+	cFile.Close();
+
+	memset((void*)pcArray, 0xaa, sizeof(CArrayBlock));
+	cFile.Open(EFM_Read);
+	AssertFalse(pcArray->Read(&cFile));
+	cFile.Close();
+	AssertTrue(pcArray->IsEmpty());
+	AssertNull(pcArray->GetData());
+	pcArray->Kill();
+
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(WriteMallocator(&cFile, &gcSystemAllocator));
+	cFile.Close();
+
+	memset((void*)pcArray, 0xaa, sizeof(CArrayBlock));
+	cFile.Open(EFM_Read);
+	AssertFalse(pcArray->Read(&cFile));
+	cFile.Close();
+	AssertTrue(pcArray->IsEmpty());
+	AssertNull(pcArray->GetData());
+	pcArray->Kill();
+
+	cFile.Kill();
+	free(pcArray);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlock(void)
@@ -523,6 +568,7 @@ void TestArrayBlock(void)
 	TestArrayBlockNothingToDo();
 	TestArrayBlockAddTooMany<CArrayBlock>();
 	TestArrayBlockAddTooMany<CArrayLargeBlock>();
+	TestArrayBlockReadNoHeader();
 
 	MemoryKill();
 	TestStatistics();

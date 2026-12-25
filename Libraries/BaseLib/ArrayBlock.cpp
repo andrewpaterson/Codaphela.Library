@@ -2063,6 +2063,8 @@ bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Co
 {
 	CMallocator*	pcMalloc;
 
+	//A read that fails before the header's Init leaves an empty array too, which Kill can be given.
+	_Init();
 	pcMalloc = ReadMallocator(pcFileReader);
 	if (pcMalloc == NULL)
 	{
