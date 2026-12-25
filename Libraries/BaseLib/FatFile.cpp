@@ -541,6 +541,25 @@ FAT_WRITE_ENTRY EFatCode CFatFile::Write(uint8* puiSource, lsize uiLength) noexc
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How far the file's contents go in the position's cluster: all of it, unless
+// it is the file's last.
+//
+//////////////////////////////////////////////////////////////////////////
+size CFatFile::GetEndInPositionCluster(void) noexcept
+{
+	if (mpcVolume->BytesToClusters(msFile.uiFilePosition) < mpcVolume->BytesToClusters(msFile.uiFileSize))
+	{
+		return (size)mpcVolume->GetClusterSize();
+	}
+	else
+	{
+		return (size)mpcVolume->OffsetInCluster(msFile.uiFileSize);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatFile::WriteIntoExistingClusters(uint32 uiBytesRemaining, uint8* puiSource) noexcept
@@ -548,8 +567,6 @@ EFatCode CFatFile::WriteIntoExistingClusters(uint32 uiBytesRemaining, uint8* pui
 	EFatCode	uiResult;
 	bool		bSuccess;
 	uint32		uiFirstSectorOfCluster;
-	uint32		uiClustersInFile;
-	uint32		uiWriteClusterIndex;
 	size		uiWriteOffsetInCluster;
 	size		uiPreviousMaximumOffset;
 	uint32		uiBytesWritten;
@@ -559,17 +576,8 @@ EFatCode CFatFile::WriteIntoExistingClusters(uint32 uiBytesRemaining, uint8* pui
 	for (;;)
 	{
 		uiFirstSectorOfCluster = mpcVolume->CalculateFirstSectorOfCluster(msFile.uiFilePositionCluster);
-		uiClustersInFile = mpcVolume->BytesToClusters(msFile.uiFileSize);
-		uiWriteClusterIndex = mpcVolume->BytesToClusters(msFile.uiFilePosition);
 		uiWriteOffsetInCluster = (size)mpcVolume->OffsetInCluster(msFile.uiFilePosition);
-		if (uiWriteClusterIndex < uiClustersInFile)
-		{
-			uiPreviousMaximumOffset = (size)mpcVolume->GetClusterSize();
-		}
-		else
-		{
-			uiPreviousMaximumOffset = (size)mpcVolume->OffsetInCluster(msFile.uiFileSize);
-		}
+		uiPreviousMaximumOffset = GetEndInPositionCluster();
 
 		uiBytesWritten = uiBytesRemaining;
 		bSuccess = mcCache.Write(puiSource, msFile.uiFilePositionCluster, uiFirstSectorOfCluster, uiWriteOffsetInCluster, &uiBytesRemaining, uiPreviousMaximumOffset);
@@ -655,8 +663,6 @@ EFatCode CFatFile::ReadFromClusters(uint32 uiBytesRemaining, lsize* puiBytesRead
 	EFatCode	eResult;
 	bool		bSuccess;
 	uint32		uiFirstSector;
-	uint32		uiClustersInFile;
-	uint32		uiReadClusterIndex;
 	size		uiReadOffsetInCluster;
 	size		uiPreviousMaximumOffset;
 	uint32		uiBytesRead;
@@ -673,17 +679,8 @@ EFatCode CFatFile::ReadFromClusters(uint32 uiBytesRemaining, lsize* puiBytesRead
 	for (;;)
 	{
 		uiFirstSector = mpcVolume->CalculateFirstSectorOfCluster(msFile.uiFilePositionCluster);
-		uiClustersInFile = mpcVolume->BytesToClusters(msFile.uiFileSize);
-		uiReadClusterIndex = mpcVolume->BytesToClusters(msFile.uiFilePosition);
 		uiReadOffsetInCluster = (size)mpcVolume->OffsetInCluster(msFile.uiFilePosition);
-		if (uiReadClusterIndex < uiClustersInFile)
-		{
-			uiPreviousMaximumOffset = (size)mpcVolume->GetClusterSize();
-		}
-		else
-		{
-			uiPreviousMaximumOffset = (size)mpcVolume->OffsetInCluster(msFile.uiFileSize);
-		}
+		uiPreviousMaximumOffset = GetEndInPositionCluster();
 
 		uiBytesRead = uiBytesRemaining;
 		bSuccess = mcCache.Read(puiDestination, msFile.uiFilePositionCluster, uiFirstSector, uiReadOffsetInCluster, &uiBytesRemaining, uiPreviousMaximumOffset);

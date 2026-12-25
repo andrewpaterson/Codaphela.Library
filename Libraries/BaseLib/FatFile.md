@@ -308,6 +308,11 @@ last one, so the cache reads a sector from the drive only where bytes that were 
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_WRITE_MEDIA`] if the cache failed; or what reading the FAT returned.
 
+### [`CFatFile::GetEndInPositionCluster`]
+
+Returns how far the file's contents go in the cluster the position is in: the cluster's size, or in the file's last
+cluster the offset of the file's end.  WriteIntoExistingClusters and ReadFromClusters give it to the cluster cache.
+
 ### [`CFatFile::IsFat32Volume`]
 
 Whether the file's volume is FAT32, where a directory entry's first cluster has a high word.
