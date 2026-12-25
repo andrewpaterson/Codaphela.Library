@@ -251,6 +251,41 @@ SIRReference CCPP65IRFrontEnd::TypeInfoSymbol(CCPPClass* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ends the block with a branch to pcEqual if two pointers are the same, else to pcNot.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::BranchIfEqual(SIRReference sLeft, SIRReference sRight, CIRBlock* pcEqual, CIRBlock* pcNot)
+{
+	SIRReference	sCondition;
+
+	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_Pointer), sLeft, sRight);
+	mpcBlock->Branch(sCondition, pcEqual, pcNot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends the block with a branch on the pointer sAddress: to a new block *ppcEnd if it
+// is NULL, else to a new block *ppcLook.  *ppcStart is the block it ended.  Returns NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::BranchIfNull(SIRReference sAddress, CIRBlock** ppcStart, CIRBlock** ppcLook, CIRBlock** ppcEnd)
+{
+	SIRType			sPointer;
+	SIRReference	sNullPointer;
+
+	sPointer = IRType(IRTK_Pointer);
+	sNullPointer = mpcFunction->AddConstant(sPointer, 0);
+	*ppcLook = NewBlock();
+	*ppcEnd = NewBlock();
+	*ppcStart = mpcBlock;
+	BranchIfEqual(sAddress, sNullPointer, *ppcEnd, *ppcLook);
+	return sNullPointer;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The start of the whole object that the pcFrom at sAddress is, or is a
 // base of (dynamic_cast<void*>): NULL stays NULL.  The part's vtable has
 // the distance from its vtable pointer (CPP65_VTABLE_TOP_OFFSET).
@@ -263,17 +298,10 @@ SIRReference CCPP65IRFrontEnd::WholeObject(SIRReference sAddress, CCPPClass* pcF
 	CIRBlock*		pcEnd;
 	SIRType			sPointer;
 	SIRReference	sNullPointer;
-	SIRReference	sCondition;
 	SIRReference	sTop;
 
 	sPointer = IRType(IRTK_Pointer);
-	sNullPointer = mpcFunction->AddConstant(sPointer, 0);
-	pcLook = NewBlock();
-	pcEnd = NewBlock();
-
-	pcStart = mpcBlock;
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sAddress, sNullPointer);
-	mpcBlock->Branch(sCondition, pcEnd, pcLook);
+	sNullPointer = BranchIfNull(sAddress, &pcStart, &pcLook, &pcEnd);
 
 	StartBlock(pcLook);
 	sTop = ObjectTop(AddressAt(sAddress, pcFrom->GetVtablePointerOffset()), NULL);
@@ -305,6 +333,42 @@ SIRReference CCPP65IRFrontEnd::ObjectTop(SIRReference sVtablePointer, SIRReferen
 		*psVtable = sVtable;
 	}
 	return mpcFunction->Add(mpcBlock, IRO_PtrAdd, sPointer, sVtablePointer, sTop);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the subobject of a type info's entry is, in the whole object at sTop.
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::SubobjectAddress(SIRReference sEntry, SIRReference sTop)
+{
+	SIRType			sWord;
+	SIRReference	sOffset;
+
+	sWord = IRIntegerType(CPP65_VTABLE_ENTRY_BYTES);
+	sOffset = ConvertIR(mpcFunction->Load(mpcBlock, sWord, AddressAt(sEntry, CPP65_TYPE_INFO_OFFSET_OFFSET)), sWord, IRIntegerType(mcModule.GetPointerSize(0)), true);
+	return mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sTop, sOffset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends the block with a branch to pcPublic if a type info's entry is of a subobject
+// reached through public bases, else to pcNot.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::BranchIfPublic(SIRReference sEntry, CIRBlock* pcPublic, CIRBlock* pcNot)
+{
+	SIRType			sWord;
+	SIRReference	sFlags;
+	SIRReference	sCondition;
+
+	sWord = IRIntegerType(CPP65_VTABLE_ENTRY_BYTES);
+	sFlags = mpcFunction->Load(mpcBlock, sWord, AddressAt(sEntry, CPP65_TYPE_INFO_FLAGS_OFFSET));
+	sFlags = mpcFunction->Add(mpcBlock, IRO_And, sWord, sFlags, mpcFunction->AddConstant(sWord, CPP65_TYPE_INFO_PUBLIC));
+	sCondition = mpcFunction->Add(mpcBlock, IRO_Ne, sWord, sFlags, mpcFunction->AddConstant(sWord, 0));
+	mpcBlock->Branch(sCondition, pcPublic, pcNot);
 }
 
 
@@ -361,7 +425,6 @@ bool CCPP65IRFrontEnd::DynamicCastRoutine(const char* szLabel)
 	SIRReference	sHasPlace;
 	SIRReference	sNullPointer;
 	SIRReference	sSpoilt;
-	SIRReference	sCondition;
 	SIRReference	sVtableOffset;
 	SIRReference	sVtable;
 	SIRReference	sTop;
@@ -392,12 +455,7 @@ bool CCPP65IRFrontEnd::DynamicCastRoutine(const char* szLabel)
 	sTarget = mpcFunction->AddParameter(sPointer);
 	sDown = mpcFunction->AddParameter(sOffset);
 
-	sNullPointer = mpcFunction->AddConstant(sPointer, 0);
-	pcLook = NewBlock();
-	pcEnd = NewBlock();
-	pcStart = mpcBlock;
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sAddress, sNullPointer);
-	mpcBlock->Branch(sCondition, pcEnd, pcLook);
+	sNullPointer = BranchIfNull(sAddress, &pcStart, &pcLook, &pcEnd);
 
 	//The start of the whole object, and its type info's entries.
 	StartBlock(pcLook);
@@ -412,12 +470,14 @@ bool CCPP65IRFrontEnd::DynamicCastRoutine(const char* szLabel)
 	//them.  sFound is the one target found so far: null for none, and sSpoilt (an address no object has) once the
 	//answer can only be null.  sFrom is whether the object's own entry has been met and is public (null until then).
 	sSpoilt = mpcFunction->AddConstant(sPointer, 1);
+	//noinspection DuplicatedCode: the routine's blocks, a line each.
 	pcLoop = NewBlock();
 	pcCheck = NewBlock();
 	pcMatch = NewBlock();
 	pcPlace = NewBlock();
 	pcAccess = NewBlock();
 	pcFirst = NewBlock();
+	//noinspection DuplicatedCode: the routine's blocks, a line each.
 	pcTake = NewBlock();
 	pcSpoil = NewBlock();
 	pcNext = NewBlock();
@@ -435,59 +495,44 @@ bool CCPP65IRFrontEnd::DynamicCastRoutine(const char* szLabel)
 	sFound = LoopPhi(pcLoop, sPointer, pcLook, sNullPointer);
 	sFrom = LoopPhi(pcLoop, sPointer, pcLook, sNullPointer);
 	sClass = mpcFunction->Load(mpcBlock, sPointer, sEntry);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sClass, sNullPointer);
-	mpcBlock->Branch(sCondition, pcDone, pcCheck);
+	BranchIfEqual(sClass, sNullPointer, pcDone, pcCheck);
 
 	//The object's own entry: a source class's, where the object is.
 	StartBlock(pcCheck);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sClass, sSource);
-	mpcBlock->Branch(sCondition, pcIsSource, pcTarget);
+	BranchIfEqual(sClass, sSource, pcIsSource, pcTarget);
 
 	StartBlock(pcIsSource);
-	sHere = ConvertIR(mpcFunction->Load(mpcBlock, sWord, AddressAt(sEntry, CPP65_TYPE_INFO_OFFSET_OFFSET)), sWord, sOffset, true);
-	sHere = mpcFunction->Add(mpcBlock, IRO_PtrAdd, sPointer, sTop, sHere);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sHere, sAddress);
-	mpcBlock->Branch(sCondition, pcSourceHere, pcTarget);
+	sHere = SubobjectAddress(sEntry, sTop);
+	BranchIfEqual(sHere, sAddress, pcSourceHere, pcTarget);
 
 	StartBlock(pcSourceHere);
-	sFlags = mpcFunction->Load(mpcBlock, sWord, AddressAt(sEntry, CPP65_TYPE_INFO_FLAGS_OFFSET));
-	sFlags = mpcFunction->Add(mpcBlock, IRO_And, sWord, sFlags, mpcFunction->AddConstant(sWord, CPP65_TYPE_INFO_PUBLIC));
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Ne, sWord, sFlags, mpcFunction->AddConstant(sWord, 0));
-	mpcBlock->Branch(sCondition, pcSourcePublic, pcTarget);
+	BranchIfPublic(sEntry, pcSourcePublic, pcTarget);
 
 	StartBlock(pcSourcePublic);
 	JumpTo(pcTarget);
 
 	StartBlock(pcTarget);
-	sNextFrom = mpcFunction->AddTemporary(sPointer);
-	psPhi = pcTarget->AddPhi(sPointer, sNextFrom);
+	sNextFrom = StartPhi(pcTarget, sPointer, &psPhi);
 	pcTarget->AddPhiArgument(psPhi, pcCheck, sFrom);
 	pcTarget->AddPhiArgument(psPhi, pcIsSource, sFrom);
 	pcTarget->AddPhiArgument(psPhi, pcSourceHere, sFrom);
 	pcTarget->AddPhiArgument(psPhi, pcSourcePublic, sSpoilt);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sClass, sTarget);
-	mpcBlock->Branch(sCondition, pcMatch, pcNext);
+	BranchIfEqual(sClass, sTarget, pcMatch, pcNext);
 
 	//A target subobject.  With the object where its source base is, it is the answer, whatever else there is.
 	StartBlock(pcMatch);
-	sCandidate = ConvertIR(mpcFunction->Load(mpcBlock, sWord, AddressAt(sEntry, CPP65_TYPE_INFO_OFFSET_OFFSET)), sWord, sOffset, true);
-	sCandidate = mpcFunction->Add(mpcBlock, IRO_PtrAdd, sPointer, sTop, sCandidate);
+	sCandidate = SubobjectAddress(sEntry, sTop);
 	mpcBlock->Branch(sHasPlace, pcPlace, pcAccess);
 
 	StartBlock(pcPlace);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, mpcFunction->Add(mpcBlock, IRO_PtrAdd, sPointer, sCandidate, sDown), sAddress);
-	mpcBlock->Branch(sCondition, pcEnd, pcAccess);
+	BranchIfEqual(mpcFunction->Add(mpcBlock, IRO_PtrAdd, sPointer, sCandidate, sDown), sAddress, pcEnd, pcAccess);
 
 	//A second one, or one not reached through public bases, spoils the answer.
 	StartBlock(pcAccess);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sFound, sNullPointer);
-	mpcBlock->Branch(sCondition, pcFirst, pcSpoil);
+	BranchIfEqual(sFound, sNullPointer, pcFirst, pcSpoil);
 
 	StartBlock(pcFirst);
-	sFlags = mpcFunction->Load(mpcBlock, sWord, AddressAt(sEntry, CPP65_TYPE_INFO_FLAGS_OFFSET));
-	sFlags = mpcFunction->Add(mpcBlock, IRO_And, sWord, sFlags, mpcFunction->AddConstant(sWord, CPP65_TYPE_INFO_PUBLIC));
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Ne, sWord, sFlags, mpcFunction->AddConstant(sWord, 0));
-	mpcBlock->Branch(sCondition, pcTake, pcSpoil);
+	BranchIfPublic(sEntry, pcTake, pcSpoil);
 
 	StartBlock(pcTake);
 	JumpTo(pcNext);
@@ -496,8 +541,7 @@ bool CCPP65IRFrontEnd::DynamicCastRoutine(const char* szLabel)
 	JumpTo(pcNext);
 
 	StartBlock(pcNext);
-	sNextFound = mpcFunction->AddTemporary(sPointer);
-	psPhi = pcNext->AddPhi(sPointer, sNextFound);
+	sNextFound = StartPhi(pcNext, sPointer, &psPhi);
 	pcNext->AddPhiArgument(psPhi, pcTarget, sFound);
 	pcNext->AddPhiArgument(psPhi, pcTake, sCandidate);
 	pcNext->AddPhiArgument(psPhi, pcSpoil, sSpoilt);
@@ -509,19 +553,16 @@ bool CCPP65IRFrontEnd::DynamicCastRoutine(const char* szLabel)
 
 	//The list's end: sFound is the answer if it wasn't spoilt and the object was seen to be a public base.
 	StartBlock(pcDone);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sFound, sSpoilt);
-	mpcBlock->Branch(sCondition, pcSpoilt, pcUnspoilt);
+	BranchIfEqual(sFound, sSpoilt, pcSpoilt, pcUnspoilt);
 
 	StartBlock(pcUnspoilt);
-	sCondition = mpcFunction->Add(mpcBlock, IRO_Eq, sPointer, sFrom, sNullPointer);
-	mpcBlock->Branch(sCondition, pcSpoilt, pcEnd);
+	BranchIfEqual(sFrom, sNullPointer, pcSpoilt, pcEnd);
 
 	StartBlock(pcSpoilt);
 	JumpTo(pcEnd);
 
 	StartBlock(pcEnd);
-	sResult = mpcFunction->AddTemporary(sPointer);
-	psPhi = pcEnd->AddPhi(sPointer, sResult);
+	sResult = StartPhi(pcEnd, sPointer, &psPhi);
 	pcEnd->AddPhiArgument(psPhi, pcStart, sNullPointer);
 	pcEnd->AddPhiArgument(psPhi, pcPlace, sCandidate);
 	pcEnd->AddPhiArgument(psPhi, pcUnspoilt, sFound);
