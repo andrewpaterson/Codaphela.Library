@@ -54,7 +54,6 @@ public:
 	size				NumElements(void);
 	size				GetSortedSize(void) const;
 	size				GetHoldingSize(void);
-	size				NonNullElements(void);
 
 	CArrayBlockSorted*	GetArray(void);
 	void				SetDataFreeCallback(CDataFree* pcDataFree);

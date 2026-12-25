@@ -183,12 +183,6 @@ WriteMapBlockHeader): [`CMapObject::Save`] and [`CMapObject::Load`] loop to it w
 
 How many keys are in the holding arrays, waiting to be merged.
 
-### [`CMapBlock::NonNullElements`]
-
-Walks the map and counts the keys whose value's address isn't NULL, which is every key: a value's address is its
-place in its node.  So it returns what NumElements returns, after a walk.  It doesn't look at what a value holds, so
-in a map of pointers a NULL pointer is counted too.  [`CMapUnknownUnknown::NonNullElements`] returns it.
-
 ### [`CMapBlock::GetArray`]
 
 Returns the sorted array, for the tests that look inside the map.

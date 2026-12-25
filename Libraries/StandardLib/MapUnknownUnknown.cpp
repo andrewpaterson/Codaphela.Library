@@ -268,7 +268,23 @@ size CMapUnknownUnknown::GetHoldingSize(void)
 //////////////////////////////////////////////////////////////////////////
 size CMapUnknownUnknown::NonNullElements(void)
 {
-	return mcMap.NonNullElements();
+	SMapIterator	sIter;
+	CUnknown*		pcKey;
+	CUnknown*		pcValue;
+	size			uiCount;
+	bool			bExists;
+
+	uiCount = 0;
+	bExists = StartIteration(&sIter, &pcKey, &pcValue);
+	while (bExists)
+	{
+		if (pcValue)
+		{
+			uiCount++;
+		}
+		bExists = Iterate(&sIter, &pcKey, &pcValue);
+	}
+	return uiCount;
 }
 
 
