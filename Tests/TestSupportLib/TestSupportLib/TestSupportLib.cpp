@@ -111,6 +111,7 @@ void TestSkeleton(void);
 void TestSceneGoober(void);
 void TestSceneGooberResave(void);
 void TestImageResampler(void);
+void TestImageResampleBicubic(void);
 void TestSound(void);
 void TestSoundWAV(void);
 void TestSoundResampler(void);
@@ -165,6 +166,7 @@ int __cdecl main(void)
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 24.0G on the 65C64; passes given longer.
 	TestImageResampler();
 #endif
+	TestImageResampleBicubic();
 	TestImageModifierDrawBox();
 	TestColourBlend();
 	TestColourHSV();
