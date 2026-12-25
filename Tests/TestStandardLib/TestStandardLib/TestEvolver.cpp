@@ -961,9 +961,9 @@ struct STestEvolverStack
 		TestEvolverAddConstructors(iVersion);
 	}
 
+	//noinspection DuplicatedCode: the stack of a test of its own; TestLayeredObjects' ends without closing too.
 	void Kill(void)
 	{
-		//noinspection DuplicatedCode: the stack of a test of its own; TestLayeredObjects' ends without closing too.
 		ObjectsKill(false);
 		cLayered.Kill();
 		AssertTrue(pcWritable->Close());

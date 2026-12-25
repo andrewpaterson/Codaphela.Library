@@ -128,3 +128,17 @@ void CTestDoubleNamedString::Free(void)
 {
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The four classes' constructors, for a test that reads their objects
+// back.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddChunkFileObjectWriterTestConstructors(void)
+{
+	gcObjects.AddConstructor<CTestWithArray>();
+	gcObjects.AddConstructor<CTestInteger>();
+	gcObjects.AddConstructor<CTestNamedString>();
+	gcObjects.AddConstructor<CTestDoubleNamedString>();
+}

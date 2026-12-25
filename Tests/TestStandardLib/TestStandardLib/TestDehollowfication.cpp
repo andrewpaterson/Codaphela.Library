@@ -38,19 +38,6 @@ void LogDistToRootSpeed(const char* szWhat, size uiDepth, float fMilliseconds); 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SetupDehollowficationConstructors(void)
-{
-	gcObjects.AddConstructor<CTestWithArray>();
-	gcObjects.AddConstructor<CTestInteger>();
-	gcObjects.AddConstructor<CTestNamedString>();
-	gcObjects.AddConstructor<CTestDoubleNamedString>();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 Ptr<CTestDoubleNamedString> SetupDehollowficationScene(void)
 {
 	Ptr<CTestNamedString>			cNS1;
@@ -234,7 +221,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
-	SetupDehollowficationConstructors();
+	AddChunkFileObjectWriterTestConstructors();
 	AssertLong(0, gcUnknowns.NumElements());
 	AssertSize(0, gcObjects.GetStackPointers()->NumElements());
 
@@ -408,7 +395,7 @@ void TestDehollowficationFromDatabaseOfTwoPointers(void)
 	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
-	SetupDehollowficationConstructors();
+	AddChunkFileObjectWriterTestConstructors();
 
 	Ptr<CRoot> pRoot = ORoot();
 	Ptr<CTestDoubleNamedString> pDouble = pRoot->Get<CTestDoubleNamedString>("Double Start");
@@ -486,7 +473,7 @@ void TestDehollowficationFromChunkFileSource(void)
 	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Dehollowfication" _FS_ "Temp", IWT_No, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
-	SetupDehollowficationConstructors();
+	AddChunkFileObjectWriterTestConstructors();
 
 	pcObjectSourceChunked = (CObjectSourceChunked*)gcObjects.AddSource<CObjectConverterNative>(pcDiskFile, "Double");  //Note the .DRG is intentionally dropped.
 	AssertNotNull(pcObjectSourceChunked);

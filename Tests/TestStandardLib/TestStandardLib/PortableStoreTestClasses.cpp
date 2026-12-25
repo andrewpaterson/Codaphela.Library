@@ -76,10 +76,10 @@ void CPortablePart::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each test class sets and declares its own fields.
 void CPortablePlain::Init(void)
 {
 	PreInit();
-	//noinspection DuplicatedCode: each test class sets and declares its own fields.
 	miInt = 0;
 	miNegative = 0;
 	memset(maiInts, 0, sizeof(maiInts));
@@ -106,9 +106,9 @@ void CPortablePlain::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each test class sets and declares its own fields.
 void CPortablePlain::Class(void)
 {
-	//noinspection DuplicatedCode: each test class sets and declares its own fields.
 	U_SInt(miInt);
 	U_SInt(miNegative);
 	U_SIntArray(maiInts, 3);

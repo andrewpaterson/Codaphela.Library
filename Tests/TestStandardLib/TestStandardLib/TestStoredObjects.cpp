@@ -622,6 +622,7 @@ public:
 // record of.  Each object is loaded with nothing else in memory.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
 size NumStoredPointersToMissing(void)
 {
 	CCodabase*				pcDatabase;
@@ -664,7 +665,6 @@ size NumStoredPointersToMissing(void)
 	ObjectsKill(false);
 	cConnection.Kill();
 	AssertTrue(pcDatabase->Close());
-	//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
 	return cConnection.muiMissing;

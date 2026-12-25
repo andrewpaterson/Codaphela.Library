@@ -65,19 +65,6 @@ Ptr<CTestDoubleNamedString> SetupObjectsForDehollowfication(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SetupObjectsConstructors(void)
-{
-	gcObjects.AddConstructor<CTestWithArray>();
-	gcObjects.AddConstructor<CTestInteger>();
-	gcObjects.AddConstructor<CTestNamedString>();
-	gcObjects.AddConstructor<CTestDoubleNamedString>();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void TestObjectsInMemoryIteration(void)
 {
 	SIndexesIterator	sIter;
@@ -603,7 +590,7 @@ void TestObjectDehollowfication(void)
 	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
-	SetupObjectsConstructors();
+	AddChunkFileObjectWriterTestConstructors();
 	AssertLong(10, pcDatabase->NumIndices());
 
 	AssertTrue(gcObjects.Contains("Double"));
@@ -665,7 +652,7 @@ void TestObjectsFlushClearGetByOid(void)
 	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
-	SetupObjectsConstructors();
+	AddChunkFileObjectWriterTestConstructors();
 	
 	pRoot = ORoot();
 	pDouble = OPNMalloc<CTestDoubleNamedString>("Double");
@@ -723,7 +710,7 @@ void TestObjectsFlushClearGetByName(void)
 	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
-	SetupObjectsConstructors();
+	AddChunkFileObjectWriterTestConstructors();
 
 	pRoot = ORoot();
 	pDouble = OPNMalloc<CTestDoubleNamedString>("Double");
@@ -776,7 +763,7 @@ void TestObjectsFlushRemovesStackPointers(void)
 	ObjectsInit(pcDatabase, pcSequence);
 
 
-	SetupObjectsConstructors();
+	AddChunkFileObjectWriterTestConstructors();
 
 	pRoot = ORoot();
 

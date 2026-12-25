@@ -217,6 +217,7 @@ void CEvolveHolderTwo::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the second of two holders an evolver's rows tell apart, its fields CEvolveHolderOne's.
 void CEvolveHolderTwo::Class(void)
 {
 	M_Embedded(mcPart);

@@ -714,6 +714,7 @@ void CTestEmbeddedTestObject::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CTestNesHolderObject again, but for how it is freed; each test class is its own.
 void CTestNesHolderReleaseObject::Init(STestObjectFreedNotifier* psKilledNotifier, Ptr<CTestObject> pDependsOnForFree)
 {
 	PreInit();

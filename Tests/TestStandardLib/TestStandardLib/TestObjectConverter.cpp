@@ -20,19 +20,6 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SetupObjectConverterConstructors(void)
-{
-	gcObjects.AddConstructor<CTestWithArray>();
-	gcObjects.AddConstructor<CTestInteger>();
-	gcObjects.AddConstructor<CTestNamedString>();
-	gcObjects.AddConstructor<CTestDoubleNamedString>();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 Ptr<CTestDoubleNamedString> SetupObjectConverterChunkFile(void)
 {
 	Ptr<CTestNamedString>			cNS1;
@@ -130,7 +117,7 @@ void TestObjectConverterDragonExistingHollows(void)
 		CTestNamedString* pcTestNamedString2;
 		OIndex							oiNew;
 
-		SetupObjectConverterConstructors();
+		AddChunkFileObjectWriterTestConstructors();
 
 		pcDiskFile = DiskFile("Output" _FS_ "ObjectConverter" _FS_ "Double.DRG");
 		cChunkedConverter.Init(&gcObjects);
@@ -513,7 +500,7 @@ void TestObjectConverterDragonRootDistance(void)
 		Ptr<CTestNamedString>			pNS3InMemory;
 		Ptr<CTestNamedString>			pDiamondInMemory;
 
-		SetupObjectConverterConstructors();
+		AddChunkFileObjectWriterTestConstructors();
 
 		pcDiskFile = DiskFile("Output" _FS_ "ObjectConverter" _FS_ "Trouble.DRG");
 		cChunkedConverter.Init(&gcObjects);
@@ -592,7 +579,7 @@ void TestObjectConverterDragonSimple(void)
 		CObjectSource*			pcSource;
 		Ptr<CTestInteger>		pInteger;
 
-		SetupObjectConverterConstructors();
+		AddChunkFileObjectWriterTestConstructors();
 
 		cConverter.Init(&gcObjects);
 		pcSource = cConverter.CreateSource(DiskFile("Output" _FS_ "ObjectConverter" _FS_ "Simple.DRG"), "Simple");

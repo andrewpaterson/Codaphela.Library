@@ -74,5 +74,8 @@ public:
 };
 
 
+void AddChunkFileObjectWriterTestConstructors(void);
+
+
 #endif // __OBJECT_WRITER_CHUNKED_TEST_CLASSES_H__
 
