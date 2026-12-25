@@ -333,7 +333,7 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget)
 
 	mszCode.Init();
 	maszRuntime.Init();
-	mcBackendScratch.Init((size)CPP65_BACKEND_SCRATCH_CHUNK);
+	mcBackendScratch.Init(CPP65_BACKEND_SCRATCH_CHUNK);
 	mpcImports = NULL;
 	muiImportsTurn = 0;
 	mbMissedImports = false;

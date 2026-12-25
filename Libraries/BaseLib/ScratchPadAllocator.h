@@ -14,7 +14,7 @@ protected:
 
 public:
 	void			Init(void);
-	void			Init(size uiChunkSize);
+	void			Init(lsize uiChunkSize);
 	void			Kill(void) override;
 
 	void*			Malloc(lsize uiSize) override;
@@ -32,7 +32,7 @@ public:
 
 public:
 	static CLifeInit<CMallocator>	Create(void);
-	static CLifeInit<CMallocator>	Create(size uiChunkSize);
+	static CLifeInit<CMallocator>	Create(lsize uiChunkSize);
 };
 
 

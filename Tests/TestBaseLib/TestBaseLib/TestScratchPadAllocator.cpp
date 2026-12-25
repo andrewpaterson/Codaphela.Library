@@ -197,6 +197,26 @@ void TestScratchPadAllocatorArrayChars(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk of more than 64KB: two pieces are in one of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestScratchPadAllocatorLargeChunk(void)
+{
+	CScratchPadAllocator	cAlloc;
+	uint8*					pui1;
+	uint8*					pui2;
+
+	cAlloc.Init((lsize)128 KB);
+	pui1 = (uint8*)cAlloc.Malloc(100);
+	pui2 = (uint8*)cAlloc.Malloc(100);
+	AssertInt((int32)(100 + sizeof(SSPNode)), (int32)(pui2 - pui1));
+	AssertTrue(cAlloc.GetScratchPad()->GetMemorySize() >= (lsize)128 KB);
+	cAlloc.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestScratchPadAllocator(void)
@@ -207,6 +227,7 @@ void TestScratchPadAllocator(void)
 	TestScratchPadAllocatorReadWrite();
 	TestScratchPadAllocatorRealloc();
 	TestScratchPadAllocatorArrayChars();
+	TestScratchPadAllocatorLargeChunk();
 
 	TestStatistics();
 }
