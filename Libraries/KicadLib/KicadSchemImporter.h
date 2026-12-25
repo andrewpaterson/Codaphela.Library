@@ -65,7 +65,9 @@ protected:
 	bool		IsHidden(CKicadSchemExpression* pcExpression);
 	bool		GetUnitAndBodyStyle(const char* szSubSymbolName, int32* piUnit, int32* piBodyStyle);
 
-	ETristate	Error(CKicadSchemExpression* pcExpression, char* szError);
+	ETristate	GetInstancePath(CKicadSchemExpression* pcPath, const char** pszPath, const char** pszReference);
+	ETristate	GetTwoTexts(CKicadSchemExpression* pcChild, const char* szTag, const char** pszFirst, const char** pszSecond, const char* szError);
+	ETristate	Error(CKicadSchemExpression* pcExpression, const char* szError);
 };
 
 
