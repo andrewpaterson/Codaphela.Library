@@ -64,6 +64,8 @@ and WriteIndexedFileDescriptors writes it.
 Initialises the files empty, keeps the controller, subdirectory and extension, and names the list file
 (szDescriptorName, with szDescriptorRewrite as its backup's name).  It reads nothing: ReadIndexedFileDescriptors does.
 
+- Returns: false, logged, if there is no memory for the whole of a name.  Kill is still called.
+
 ### [`CIndexedFiles::Kill`]
 
 Kills every data file and the list file, and frees the names.  It writes nothing.
@@ -114,10 +116,17 @@ Sets every field of a list file entry from a data file.
 
 ### [`CIndexedFiles::DataFilename`]
 
-Writes the path of the data file for records of uiDataSize bytes numbered uiFileNum into szFile1, as
-`<subdirectory>/<size>_<number>.<extension>`, and the backup's, the same name with a `_` in front, into szFile2.
+The form with two names writes the path of the data file for records of uiDataSize bytes numbered uiFileNum into
+szFile1, as `<subdirectory>/<size>_<number>.<extension>`, and the backup's, the same name with a `_` in front, into
+szFile2.  Each has room for [`MAX_DIRECTORY_LENGTH`] characters.  It allocates nothing, so ReplaceEmptyFile can always
+name a file as it was named before.
 
-- Returns: false, writing neither, if the backup's path is [`MAX_DIRECTORY_LENGTH`] characters or longer.
+- Returns: false, logged and writing neither, if the backup's path is [`MAX_DIRECTORY_LENGTH`] characters or longer.
+
+The form with one name writes one of those paths into szFile, from the two numbers as text.  It doesn't check that there
+is room: the other form has.
+
+- `szBefore`: what goes before the file's name, "" or "_".
 
 ### [`CIndexedFiles::GetOrCreateFile`]
 

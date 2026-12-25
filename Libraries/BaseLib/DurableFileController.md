@@ -68,8 +68,9 @@ or each would take the other's mark for its own.
 - `szRewriteDirectory`: where the backups are; NULL or empty for a controller that isn't durable.
 - `szMarkWrite`: the start mark's file name; NULL for "Mark1.Write".
 - `szMarkRewrite`: the rewrite mark's file name; NULL for "Mark2.Rewrite".
-- Returns: false, logged, if szDirectory is empty or the two directories are the same name (compared without case).
-  The fields are initialised all the same, so Kill is still called.
+- Returns: false, logged, if szDirectory is empty, the two directories are the same name (compared without case), or
+  there is no memory for the whole of a path; the set then has no marks, and its Begin and Recover fail.  The fields are
+  initialised all the same, so Kill is still called.
 
 ### [`CDurableFileController::Kill`]
 

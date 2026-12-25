@@ -67,7 +67,8 @@ Which file of its record size this is, 0 for the first, a part of its name.  Ini
 Initialises the file: keeps its place, record size and number, initialises the durable file under the names given,
 and counts its slots from its size.
 
-- Returns: false if the file's size can't be read (the bracket isn't open) or isn't a whole number of slots.
+- Returns: false if the durable file can't be initialised ([`CDurableFile::Init`]), or its size can't be read (the
+  bracket isn't open) or isn't a whole number of slots.
 
 ### [`CIndexedFile::Kill`]
 

@@ -47,7 +47,11 @@ bool CIndexedFile::Init(CDurableFileController* pcDurableFileControl, size uiFil
 	muiFirstEmpty = INDEXED_FILE_NOT_FOUND;
 	mbEmptiesChanged = false;
 
-	mcFile.Init(pcDurableFileControl, szFilename, szRewriteName);
+	if (!mcFile.Init(pcDurableFileControl, szFilename, szRewriteName))
+	{
+		miNumDatas = 0;
+		return false;
+	}
 	miNumDatas = CalculateNumDatas();
 	return miNumDatas >= 0;
 }

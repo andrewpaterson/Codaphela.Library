@@ -6,36 +6,36 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeHelper::Init(const char* szWorkingDirectory, const char* szPrimary, const char* szBackup, bool bRemoveWorkingDirectory)
+bool CIndexTreeHelper::Init(const char* szWorkingDirectory, const char* szPrimary, const char* szBackup, bool bRemoveWorkingDirectory)
 {
 	CFileUtil					cFileUtil;
 	bool						bPrimary;
 	bool						bBackup;
+	bool						bResult;
 
 	if (bRemoveWorkingDirectory)
 	{
 		cFileUtil.RemoveDir(szWorkingDirectory);
 	}
 
-	mszDirectory.Init(szWorkingDirectory);
+	bResult = cFileUtil.InitPath(&mszDirectory, szWorkingDirectory);
 	bPrimary = !StrEmpty(szPrimary);
 	if (bPrimary)
 	{
-		cFileUtil.AppendToPath(&mszDirectory, szPrimary);
+		bResult = cFileUtil.AppendToPath(&mszDirectory, szPrimary) && bResult;
 	}
 
 	bBackup = !StrEmpty(szBackup);
 	if (bPrimary && bBackup)
 	{
-		mszRewriteDirectory.Init(szWorkingDirectory);
-		cFileUtil.AppendToPath(&mszRewriteDirectory, szBackup);
+		bResult = cFileUtil.InitPathIn(&mszRewriteDirectory, szWorkingDirectory, szBackup) && bResult;
 	}
 	else
 	{
 		mszRewriteDirectory.Init();
 	}
 
-	mszWorkingDirectory.Init(szWorkingDirectory);
+	return cFileUtil.InitPath(&mszWorkingDirectory, szWorkingDirectory) && bResult;
 }
 
 

@@ -18,8 +18,8 @@ bool CIndexedFilesEvicting::Init(CDurableFileController* pcDurableFileControl, c
 
 	mpcEvictionCallback = pcEvictionCallback;
 
-	mcDataFiles.Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite);
-	bResult = mcDataFiles.ReadIndexedFileDescriptors();
+	bResult = mcDataFiles.Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite);
+	bResult = bResult && mcDataFiles.ReadIndexedFileDescriptors();
 
 	if (iCacheSize != 0)
 	{

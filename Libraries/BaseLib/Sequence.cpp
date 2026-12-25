@@ -12,19 +12,20 @@ bool CSequence::Init(CLifeInit<CSequenceConfig> cConfig)
 {
 	CIndexTreeHelper	cHelper;
 	bool				bResult;
+	bool				bPaths;
 
 	cConfig.ConfigureLife(&mcConfig, &mpcConfig);
 
-	cHelper.Init(mpcConfig->Getdirectory(), "Primary", "Backup", false);
+	bPaths = cHelper.Init(mpcConfig->Getdirectory(), "Primary", "Backup", false);
 	//Marks of its own: a Codabase in the same directory has a controller too.
 	bResult = mcFileController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory(), "Sequence_Mark1.Write", "Sequence_Mark2.Rewrite");
 	mcFileController.SetSync(mpcConfig->GetSync());
 	cHelper.Kill(false);
 
-	mcFile.Init(&mcFileController, "Sequence.DAT", "_Sequence.DAT");
+	bPaths = mcFile.Init(&mcFileController, "Sequence.DAT", "_Sequence.DAT") && bPaths;
 
 	//A crash while the sequence was being written must be recovered, otherwise indices already handed out would be handed out again.
-	bResult = bResult && mcFileController.Recover();
+	bResult = bResult && bPaths && mcFileController.Recover();
 	if (bResult)
 	{
 		bResult = mcFileController.Begin();

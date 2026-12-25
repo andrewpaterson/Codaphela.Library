@@ -91,6 +91,8 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 	bool					bResult;
 	CFilePathBuilder		cWrite;
 	CFilePathBuilder		cRewrite;
+	const char*				szWrite;
+	const char*				szRewrite;
 
 	//Every member is set before anything can fail, so that Kill has them.
 	cMalloc.ConfigureLife(&mcPassThruMallocLife, &mpcPassThruMallocLife);
@@ -101,12 +103,15 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 	mpcDataCallback = pcWriterCallback;
 	mpcRoot = NULL;
 	mpcDurableFileControl = pcDurableFileControl;
-	mcRootIndex.Init(mpcDurableFileControl, cWrite.Build(NullToEmpty(szSubDirectory), "Root.IDX", NULL), cRewrite.Build(NullToEmpty(szSubDirectory), "_Root.IDX", NULL));
+	szWrite = cWrite.Build(NullToEmpty(szSubDirectory), "Root.IDX", NULL);
+	szRewrite = cRewrite.Build(NullToEmpty(szSubDirectory), "_Root.IDX", NULL);
+	//Without the backup's name the file would take its own for it.
+	bResult = mcRootIndex.Init(mpcDurableFileControl, (szRewrite != NULL) ? szWrite : NULL, szRewrite) && bResult;
 	cWrite.Kill(); cRewrite.Kill();
-	mcIndexFiles.Init(mpcDurableFileControl, szSubDirectory, "IDAT", "Index.IDX", "_Index.IDX");
+	bResult = mcIndexFiles.Init(mpcDurableFileControl, szSubDirectory, "IDAT", "Index.IDX", "_Index.IDX") && bResult;
 	if (!bResult)
 	{
-		//A size over the limits, which has been logged.
+		//A size over the limits, or no memory for a file's path, which has been logged.
 		return false;
 	}
 

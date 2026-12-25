@@ -99,9 +99,11 @@ public:
 	void	MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CChars* pszDirectory);
 	void	FixSeparators(CChars* pszPathName);
 
-private:
+	//Make a path to write to or remove: false if there is no memory for the whole of it.
 	bool	InitPath(CChars* pszDest, const char* szPathName);
 	bool	InitPathIn(CChars* pszDest, const char* szDirectory, const char* szName);
+
+private:
 	bool	AddPath(CArrayChars* paszPaths, CChars* pszPathName);
 	bool	InitFilenameWithEnd(CChars* pszDest, const char* szFilename, const char* szEnd);
 	bool	IsRootPath(CChars* pszPathName);

@@ -46,7 +46,8 @@ Initialises the record files in szSubDirectory under the names given and reads t
 bracket open), then makes a cache of iCacheSize bytes, or none if it is 0.  [`CIndexedData::Init`] gives the names
 `DAT`, `Files.IDX` and `_Files.IDX`.
 
-- Returns: false, logged, if the list couldn't be read ([`CIndexedFiles::ReadIndexedFileDescriptors`]).  Kill it all
+- Returns: false, logged, if a file couldn't be named ([`CIndexedFiles::Init`]) or the list couldn't be read
+  ([`CIndexedFiles::ReadIndexedFileDescriptors`]).  Kill it all
   the same.
 
 ### [`CIndexedFilesEvicting::Kill`]

@@ -97,7 +97,7 @@ Copies oi's descriptor into pcDescriptor.  The tests use it.
 Starts the map empty and marked written, names the descriptors file and, if it exists, reads the map from it
 (ReadDescriptors).
 
-- Returns: false if the file exists and couldn't be read.
+- Returns: false if the file couldn't be initialised ([`CDurableFile::Init`]), or exists and couldn't be read.
 
 ### [`CIndexedMap::ReadDescriptors`]
 

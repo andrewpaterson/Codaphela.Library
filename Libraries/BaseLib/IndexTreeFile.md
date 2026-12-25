@@ -154,7 +154,8 @@ aren't reversed.
 - `iMaxDataSize`: the most data a key may have, [`MAX_DATA_SIZE`] at most.
 - `iMaxKeySize`: the longest key, [`MAX_KEY_SIZE`] at most.
 - `cDataOrderer`: the orderer told of each use of a key, for eviction by age or use.
-- Returns: false, logging an error, if the controller hasn't begun or a size is over its limit; false if the list or
+- Returns: false, logging an error, if the controller hasn't begun, a size is over its limit or there is no memory for
+  the path of a file; false if the list or
   the root can't be read.  Every member is set all the same, so Kill the tree.
 
 ### [`CIndexTreeFile::Kill`]

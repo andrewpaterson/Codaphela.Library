@@ -45,12 +45,13 @@ protected:
 	CDurableFile				mcFileDescriptors;
 
 public:
-	void			Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite);
+	bool			Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite);
 	bool			Kill(void);
 
 	bool			ReadIndexedFileDescriptors(void);
 	bool			WriteIndexedFileDescriptors(void);
-	bool			DataFilename(char* szFile1, char* szFile2, lsize iDataSize, uint32 uiFileNum);
+	bool			DataFilename(char* szFile1, char* szFile2, lsize uiDataSize, uint32 uiFileNum);
+	void			DataFilename(char* szFile, const char* szBefore, const char* szSize, const char* szFileNum);
 
 	CIndexedFile*	GetOrCreateFile(lsize uiDataSize);
 	CIndexedFile*	GetFile(lsize uiDataSize, uint32 uiFileNum);

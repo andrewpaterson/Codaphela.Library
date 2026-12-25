@@ -71,8 +71,8 @@ Initialises the sequence from cConfig and reads where it had got to.  It initial
 config's directory with the config's sync setting, recovers an interrupted write, and reads the next index from the
 file in a bracket of its own.  With no file yet, the next index is the config's first.
 
-It fails, logged, if the controller can't be initialised, the recovery or the read fails, or the index read is
-outside the config's range, as it is when a range-limited sequence is opened over another sequence's directory.  The
+It fails, logged, if the controller or the file can't be initialised, the recovery or the read fails, or the index read
+is outside the config's range, as it is when a range-limited sequence is opened over another sequence's directory.  The
 sequence then hands out nothing, and still needs Kill.
 
 - Returns: false if the sequence can't be used.

@@ -134,7 +134,8 @@ directly look at it first (IsStarted).
 
 ### [`CCodabase::mbControllerInitialised`]
 
-Whether Init could initialise the file controller.  Start fails, logged, if it couldn't.
+Whether Init could initialise the file controller and make the paths of the lock file and the two folders.  Start fails,
+logged, if it couldn't.
 
 ### [`CCodabase::mcMutex`]
 

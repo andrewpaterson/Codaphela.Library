@@ -11,7 +11,7 @@ public:
 	CChars	mszDirectory;
 	CChars	mszRewriteDirectory;
 
-	void		Init(const char* szWorkingDirectory, const char* szPrimary, const char* szBackup, bool bRemoveWorkingDirectory);
+	bool		Init(const char* szWorkingDirectory, const char* szPrimary, const char* szBackup, bool bRemoveWorkingDirectory);
 	void		Kill(bool bRemoveWorkingDirectory);
 
 	const char*	GetPrimaryDirectory(void) const;

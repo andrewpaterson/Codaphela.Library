@@ -71,8 +71,8 @@ Initialises the file: the primary's path in the controller's directory, the log 
 durable, the backup's path in its rewrite directory.  It opens nothing, and doesn't add the file to the controller.
 
 - `szRewriteName`: the backup's name; NULL or empty to use szFilename.
-- Returns: false, logged, if szFilename is empty or pcController is NULL.  The file is then set up with no names
-  (InitError), so Kill still works.
+- Returns: false, logged, if szFilename is empty, pcController is NULL or there is no memory for the whole of a path.
+  The file is then set up with no names (InitError), so Kill still works.
 
 ### [`CDurableFile::Kill`]
 
@@ -88,7 +88,7 @@ Marks the file as not yet used in this bracket: no open mode, the log not begun.
 
 ### [`CDurableFile::InitError`]
 
-Initialises the names empty and the files over disk files with no name.  Init calls it when its arguments are bad.
+Initialises the names empty and the files over disk files with no name.  Init calls it when it fails.
 
 ### [`CDurableFile::HasChanges`]
 

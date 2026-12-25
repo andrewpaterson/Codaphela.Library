@@ -46,7 +46,7 @@ private:
 	size					muiStepsLeft;
 
 public:
-	void			Init(const char* szMarkStartFile, const char* szMarkRewriteFile);
+	bool			Init(const char* szMarkStartFile, const char* szMarkRewriteFile);
 	void			Kill(void);
 
 	bool			HasBegun(void) const;
@@ -72,6 +72,7 @@ public:
 	bool			MarkFinish(void);
 
 private:
+	bool			HasMarks(void) const;
 	bool			Step(void);
 	bool			Mark(const char* szMarkFile, CChars* pszContents);
 	bool			ReadMarkedFiles(CArrayChars* paszFiles, bool* pbComplete);

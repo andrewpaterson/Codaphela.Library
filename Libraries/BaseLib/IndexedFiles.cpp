@@ -51,19 +51,27 @@ static_assert(sizeof(SIndexedFileDescriptor) == 24, "SIndexedFileDescriptor is w
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedFiles::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite)
+bool CIndexedFiles::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite)
 {
 	CFilePathBuilder	cPathName;
 	CFilePathBuilder	cPathRewrite;
+	const char*			szPathName;
+	const char*			szPathRewrite;
+	CFileUtil			cFileUtil;
+	bool				bResult;
 
 	mpcDurableFileControl = pcDurableFileControl;
-	mszDataExtension.Init(szDataExtension);
-	mszSubDirectory.Init(szSubDirectory);
+	bResult = cFileUtil.InitPath(&mszDataExtension, szDataExtension);
+	bResult = cFileUtil.InitPath(&mszSubDirectory, szSubDirectory) && bResult;
 	mcFiles.Init();
 
-	mcFileDescriptors.Init(mpcDurableFileControl, cPathName.Build(NullToEmpty(szSubDirectory), szDescriptorName, NULL), cPathRewrite.Build(NullToEmpty(szSubDirectory), szDescriptorRewrite, NULL));
+	szPathName = cPathName.Build(NullToEmpty(szSubDirectory), szDescriptorName, NULL);
+	szPathRewrite = cPathRewrite.Build(NullToEmpty(szSubDirectory), szDescriptorRewrite, NULL);
+	//Without the backup's name the file would take its own for it.
+	bResult = mcFileDescriptors.Init(mpcDurableFileControl, (szPathRewrite != NULL) ? szPathName : NULL, szPathRewrite) && bResult;
 	cPathName.Kill();
 	cPathRewrite.Kill();
+	return bResult;
 }
 
 
@@ -177,11 +185,7 @@ bool CIndexedFiles::ReadIndexedFileDescriptors(void)
 	{
 		uiDataSize = (lsize)pasFileDescriptors[i].uiDataSize;
 		bResult = DataFilename(szDataFilename, szDataRewriteName, uiDataSize, pasFileDescriptors[i].uiFileNum);
-		if (!bResult)
-		{
-			gcLogger.Error2(__METHOD__, " Data file [", SizeToString(i), "]'s name is too long.", NULL);
-		}
-		else
+		if (bResult)
 		{
 			pcIndexedFile = mcFiles.Add();
 			if (pcIndexedFile == NULL)
@@ -192,7 +196,7 @@ bool CIndexedFiles::ReadIndexedFileDescriptors(void)
 			bResult = pcIndexedFile->Init(mpcDurableFileControl, i, szDataFilename, szDataRewriteName, uiDataSize, pasFileDescriptors[i].uiFileNum);
 			if (!bResult)
 			{
-				gcLogger.Error2(__METHOD__, " Data file [", szDataFilename, "] is not a whole number of records of [", LongToString((uint64)uiDataSize), "] bytes.", NULL);
+				gcLogger.Error2(__METHOD__, " Data file [", szDataFilename, "] can't be used, or is not a whole number of records of [", LongToString((uint64)uiDataSize), "] bytes.", NULL);
 			}
 			else if (!pcIndexedFile->SetEmpties(pasFileDescriptors[i].uiFirstEmpty - 1, pasFileDescriptors[i].uiNumEmpties))
 			{
@@ -319,49 +323,53 @@ bool CIndexedFiles::WriteEmpties(CIndexedFile* pcIndexedFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the names where they are wanted, with no other memory: a file whose
+// place is given to another must be able to have its own name back.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedFiles::DataFilename(char* szFile1, char* szFile2, lsize uiDataSize, uint32 uiFileNum)
 {
-	CChars		szFilename;
-	CChars		szRewriteName;
-	CFileUtil	cFileUtil;
-	CChars		sz;
+	char	szSize[24];
+	char	szFileNum[12];
+	lsize	uiLength;
 
-	sz.Init();
-	sz.Append(uiDataSize);
-	sz.Append("_");
-	sz.Append(uiFileNum);
-	sz.Append(".");
-	sz.Append(mszDataExtension);
+	LongToString(szSize, 24, (uint64)uiDataSize);
+	IntToString(szFileNum, 12, uiFileNum);
 
-	szFilename.Init();
-	cFileUtil.AppendToPath(&szFilename, mszSubDirectory.Text());
-	cFileUtil.AppendToPath(&szFilename, sz.Text());
-
-	sz.Insert(0, '_');
-
-	szRewriteName.Init();
-	cFileUtil.AppendToPath(&szRewriteName, mszSubDirectory.Text());
-	cFileUtil.AppendToPath(&szRewriteName, sz.Text());
-
-	sz.Kill();
-
-	//The rewrite name is the longer (by its '_').
-	if (szRewriteName.Length() < MAX_DIRECTORY_LENGTH)
+	//The rewrite name is the longer (by its '_').  The 3 are that '_', the one between the numbers and the '.'.
+	uiLength = (lsize)mszSubDirectory.Length() + StrLen(szSize) + StrLen(szFileNum) + mszDataExtension.Length() + 3;
+	if (!mszSubDirectory.Empty() && !mszSubDirectory.EndsWith(FILE_SEPARATOR))
 	{
-		StrCpySafe(szFile1, szFilename.Text(), MAX_DIRECTORY_LENGTH);
-		szFilename.Kill();
-		StrCpySafe(szFile2, szRewriteName.Text(), MAX_DIRECTORY_LENGTH);
-		szRewriteName.Kill();
-		return true;
+		uiLength++;
 	}
-	else
+	if (uiLength >= MAX_DIRECTORY_LENGTH)
 	{
-		szFilename.Kill();
-		szRewriteName.Kill();
-		return false;
+		return gcLogger.Error2(__METHOD__, " The name of the file for records of [", LongToString((uint64)uiDataSize), "] bytes is too long.", NULL);
 	}
+
+	DataFilename(szFile1, "", szSize, szFileNum);
+	DataFilename(szFile2, "_", szSize, szFileNum);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedFiles::DataFilename(char* szFile, const char* szBefore, const char* szSize, const char* szFileNum)
+{
+	StrCpySafe(szFile, mszSubDirectory.Text(), MAX_DIRECTORY_LENGTH);
+	if (!mszSubDirectory.Empty() && !mszSubDirectory.EndsWith(FILE_SEPARATOR))
+	{
+		StrCatSafe(szFile, FILE_SEPARATOR, MAX_DIRECTORY_LENGTH);
+	}
+	StrCatSafe(szFile, szBefore, MAX_DIRECTORY_LENGTH);
+	StrCatSafe(szFile, szSize, MAX_DIRECTORY_LENGTH);
+	StrCatSafe(szFile, "_", MAX_DIRECTORY_LENGTH);
+	StrCatSafe(szFile, szFileNum, MAX_DIRECTORY_LENGTH);
+	StrCatSafe(szFile, ".", MAX_DIRECTORY_LENGTH);
+	StrCatSafe(szFile, mszDataExtension.Text(), MAX_DIRECTORY_LENGTH);
 }
 
 
@@ -423,7 +431,6 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 
 	if (!DataFilename(szFilename, szRewriteName, uiDataSize, (uint32)iNumFilesWithSize))
 	{
-		gcLogger.Error2(__METHOD__, " The name of the file for records of [", LongToString((uint64)uiDataSize), "] bytes is too long.", NULL);
 		return NULL;
 	}
 
