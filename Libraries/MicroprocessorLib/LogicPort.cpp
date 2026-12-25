@@ -342,6 +342,7 @@ void CLogicPort::Disconnect(CTimeline* pcTimeline)
 // Takes the port's events off the timeline.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIntegratedCircuit's Disconnect, over a port's events, which are of another class.
 void CLogicPort::RemoveEvents(CTimeline* pcTimeline)
 {
 	CArrayEventPtr	apcEvents;

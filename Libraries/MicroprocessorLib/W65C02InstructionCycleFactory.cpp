@@ -630,6 +630,7 @@ CW65InstructionCycles* CreateW65C02StackPullCycles(CW65C02Func fOperation)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each processor's cycles are written out as its data sheet has them.
 CW65InstructionCycles* CreateW65C02WaitForInterruptCycles(void)
 {
 	return InstructionCycles(AM_WaitForInterrupt,

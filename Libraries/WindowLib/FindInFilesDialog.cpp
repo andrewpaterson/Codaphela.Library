@@ -1143,6 +1143,7 @@ size CFindInFilesDialog::GetScope(void)
 // The result chosen, NULL if none was.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CChooserPopup's, of an item of another type.
 SFindInFilesItem* CFindInFilesDialog::GetChosen(void)
 {
 	if ((miChosen < 0) || ((size)miChosen >= mcItems.NumItems()))

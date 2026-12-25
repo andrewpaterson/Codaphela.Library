@@ -1180,6 +1180,7 @@ bool CChannels::HasChannel(size iChannel1, size iChannel2, size iChannel3)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CImage and CSound have it too: a variable list of arguments can't be passed on.
 bool CChannels::HasChannels(size iFirst, ...)
 {
 	va_list		vaMarker;

@@ -444,6 +444,7 @@ void CGoToDialog::AddRow(SGoToItem* psItem)
 // Enter chooses the selected result; with none it does nothing.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CFindInFilesDialog's, of the dialog's own items: the two share no base that has them.
 bool CGoToDialog::Approve(void)
 {
 	int32	iRow;
@@ -551,6 +552,7 @@ size CGoToDialog::GetTab(void)
 // The result chosen, NULL if none was.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CChooserPopup's, of the dialog's own items: the two share no base that has them.
 SGoToItem* CGoToDialog::GetChosen(void)
 {
 	if ((miChosen < 0) || ((size)miChosen >= mcItems.NumItems()))

@@ -157,6 +157,7 @@ EDebugAddressFormat CFlatW65C816DebugTarget::GetAddressFormat(void) const	{ retu
 // while a program is profiled.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CFlat65C64DebugTarget's, over a processor of another class.
 void CFlatW65C816DebugTarget::Run(uint64 uiBudget)
 {
 	uint64	ulli;

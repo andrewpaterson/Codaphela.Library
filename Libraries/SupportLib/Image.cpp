@@ -479,6 +479,7 @@ void CImage::AddChannel(size iChannel1, size iChannel2, size iChannel3, EPrimiti
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CChannels', by the image's own AddChannel.
 void CImage::AddChannel(size iChannel1, size iChannel2, size iChannel3, size iChannel4, EPrimitiveType eType, bool bReverse)
 {
 	AddChannel(iChannel1, eType, bReverse);
@@ -1047,6 +1048,7 @@ bool CImage::HasChannel(size iChannel)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CChannels', for an image's channels: a variable list of arguments can't be passed on.
 bool CImage::HasChannels(size iFirst, ...)
 {
 	va_list		vaMarker;
