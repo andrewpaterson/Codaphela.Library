@@ -3877,6 +3877,7 @@ void CNumber::PrivateTrigonometricSeries(bool bCosine)
 	int32		iFirst;
 	bool		bNegate;
 
+	//noinspection DuplicatedCode: this series' scratch numbers, as another series takes its own.
 	pcPi = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 	pcHalfPi = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 	pcTurn = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
@@ -4066,6 +4067,7 @@ void CNumber::PrivateArcTangent(void)
 	{
 		return;
 	}
+	//noinspection DuplicatedCode: this series' scratch numbers, as another series takes its own.
 	pcX = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 	pcXSquared = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 	pcPower = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
