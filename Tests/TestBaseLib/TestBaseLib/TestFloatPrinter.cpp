@@ -419,6 +419,27 @@ void TestFloatPrinterTypeAndDecimals(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Zero prints without a sign, with the decimals and the type asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloatPrinterZero(void)
+{
+	char	sz[64];
+
+	AssertString("0", FloatToString(sz, 64, 0.0f, -1, false));
+	AssertString("0", FloatToString(sz, 64, -0.0f, 0, false));
+	AssertString("0.f", FloatToString(sz, 64, 0.0f, -1, true));
+	AssertString("0.00", FloatToString(sz, 64, 0.0f, 2, false));
+	AssertString("0.00f", FloatToString(sz, 64, -0.0f, 2, true));
+	AssertString("0.000000000", FloatToString(sz, 64, 0.0f, 20, false));
+	AssertString("0", DoubleToString(sz, 64, 0.0, -1, false));
+	AssertString("0.", DoubleToString(sz, 64, -0.0, -1, true));
+	AssertString("0.000", DoubleToString(sz, 64, 0.0, 3, false));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloatPrinter(void)
@@ -434,6 +455,7 @@ void TestFloatPrinter(void)
 	TestDoublePrinterSubnormal();
 	TestFloatPrinterTypeAndDecimals();
 	TestFloatPrinterNotANumber();
+	TestFloatPrinterZero();
 
 	TestStatistics();
 }
