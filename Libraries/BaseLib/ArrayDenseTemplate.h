@@ -120,7 +120,7 @@ public:
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void SDenseNode::Set(size iLeftCount, bool bLeftElement, bool bRightElement)
+inline void SDenseNode::Set(size iLeftCount, bool bLeftElement, bool bRightElement)
 {
 	iFlags = (uint32)iLeftCount;
 	if (bLeftElement)
@@ -138,7 +138,7 @@ void SDenseNode::Set(size iLeftCount, bool bLeftElement, bool bRightElement)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size SDenseNode::GetLeftCount(void) const
+inline size SDenseNode::GetLeftCount(void) const
 {
 	return iFlags & DENSE_NODE_LEFT_COUNT_MASK;
 }
@@ -148,7 +148,7 @@ size SDenseNode::GetLeftCount(void) const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void SDenseNode::SetLeftCount(size iLeftCount)
+inline void SDenseNode::SetLeftCount(size iLeftCount)
 {
 	iFlags &= (DENSE_NODE_LEFT_ELEMENT | DENSE_NODE_RIGHT_ELEMENT);
 	iFlags |= (uint32)iLeftCount;
@@ -159,7 +159,7 @@ void SDenseNode::SetLeftCount(size iLeftCount)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool SDenseNode::IsLeftElement(void) const
+inline bool SDenseNode::IsLeftElement(void) const
 {
 	return iFlags & DENSE_NODE_LEFT_ELEMENT;
 }
@@ -169,7 +169,7 @@ bool SDenseNode::IsLeftElement(void) const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool SDenseNode::IsRightElement(void) const
+inline bool SDenseNode::IsRightElement(void) const
 {
 	return iFlags & DENSE_NODE_RIGHT_ELEMENT;
 }
@@ -179,7 +179,7 @@ bool SDenseNode::IsRightElement(void) const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void SDenseNode::SetRightElement(bool bRightElement)
+inline void SDenseNode::SetRightElement(bool bRightElement)
 {
 	SetFlagInt(&iFlags, DENSE_NODE_RIGHT_ELEMENT, bRightElement);
 }
@@ -189,7 +189,7 @@ void SDenseNode::SetRightElement(bool bRightElement)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void SDenseNode::SetLeftElement(bool bLeftElement)
+inline void SDenseNode::SetLeftElement(bool bLeftElement)
 {
 	SetFlagInt(&iFlags, DENSE_NODE_LEFT_ELEMENT, bLeftElement);
 }
@@ -199,7 +199,7 @@ void SDenseNode::SetLeftElement(bool bLeftElement)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SDenseNode* SDenseNode::GetRight(void) const
+inline SDenseNode* SDenseNode::GetRight(void) const
 {
 	return psRightNode;  //Or psNode... it's all the same, ask the node what you got back.
 }
@@ -209,7 +209,7 @@ SDenseNode* SDenseNode::GetRight(void) const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SDenseNode** SDenseNode::GetParentPointer(void) const
+inline SDenseNode** SDenseNode::GetParentPointer(void) const
 {
 	if (psParent)
 	{
@@ -230,7 +230,7 @@ SDenseNode** SDenseNode::GetParentPointer(void) const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SDenseNode* SDenseNode::GetLeft(void) const
+inline SDenseNode* SDenseNode::GetLeft(void) const
 {
 	return psLeftNode;
 }

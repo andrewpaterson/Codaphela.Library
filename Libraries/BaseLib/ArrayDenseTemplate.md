@@ -6,9 +6,6 @@ and two bits of iFlags say which.  The rest of iFlags counts the elements under 
 from the root needs to find the element at a position: it goes left when the position is less than the count, and
 otherwise takes the count off the position and goes right.
 
-The methods are written in the header without `inline`, so a program that includes [`ArrayDenseTemplate.h`] in two
-source files defines each of them twice and doesn't link.  Only the array's test includes it.
-
 ### [`SDenseNode::iFlags`]
 
 The count and the two kinds of child in one word.  The low 30 bits ([`DENSE_NODE_LEFT_COUNT_MASK`]) are how many
