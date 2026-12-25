@@ -1566,7 +1566,8 @@ void TestUnderflowCarried(void)
 	AssertTrue(cNumber.Init(2)->Add(&cOther)->IsUnderflow());
 	AssertTrue(cNumber.Init(2)->Multiply(&cOther)->IsUnderflow());
 	AssertTrue(cNumber.Init(0)->Multiply(&cOther)->IsUnderflow());
-	AssertTrue(cNumber.Init(&cOther)->Multiply(cOther.Init(2))->IsUnderflow());
+	cNumber.Init(&cOther);
+	AssertTrue(cNumber.Multiply(cOther.Init(2))->IsUnderflow());
 	AssertTrue(cNumber.Divide(cOther.Init(2))->IsUnderflow());
 	cOther.Init("0.1250000000000000001");
 	AssertTrue(cNumber.Init(2)->Divide(&cOther)->IsUnderflow());
