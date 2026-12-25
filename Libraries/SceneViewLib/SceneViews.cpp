@@ -24,14 +24,15 @@ SOFTWARE.
 #include <math.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "WindowLib/FillContainer.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/Window.h"
 #include "SceneViews.h"
 
 
-#define SCENE_VIEWS_CAPTION_LEFT	6	//Pixels from a caption's left to its text.
-#define SCENE_VIEWS_CAPTION_INSET	1	//And above and below it.
+#define SCENE_VIEWS_CAPTION_LEFT	6	//Pixels from a view's left to its caption.
+#define SCENE_VIEWS_CAPTION_TOP		4	//And from its top.
 
 
 static const ETurntableKind	gaeSceneViewsKinds[SCENE_VIEWS_NUM] = { TTK_Top, TTK_Front, TTK_Left, TTK_Perspective };
@@ -41,26 +42,22 @@ static const ETurntableKind	gaeSceneViewsKinds[SCENE_VIEWS_NUM] = { TTK_Top, TTK
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneViewCaption::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
+void CSceneViewCaption::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CSceneView* pcView)
 {
-	Ptr<CGridContainer>	pGrid;
-
 	PreInit();
 
-	CCanvas::Init(pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_DockTitleBar)));
+	CLabel::Init(pWindow, pTheme->GetFont(), "");
+	mpcView = pcView;
+	msClicks.Init();
 	mcPressed.Init();
-	mpLabel = OTMalloc<CLabel>(pWindow, pTheme->GetFont(), "");
-	mpLabel->SetShortens(true);
-	mpLabel->SetAlignment(CSH_Stretch, CSV_Center);
-	pGrid = OTMalloc<CGridContainer>(pWindow);
-	pGrid->SetInsets(SCENE_VIEWS_CAPTION_INSET, SCENE_VIEWS_CAPTION_LEFT, SCENE_VIEWS_CAPTION_INSET, SCENE_VIEWS_CAPTION_LEFT);
-	pGrid->AddComponent(mpLabel, 0, 0, 1, 1, 1, 1);
-	SetContainer(pGrid);
-	SetAlignment(CSH_Stretch, CSV_Stretch);
-	SetDesiredSize(-1, pTheme->GetFont()->GetLineHeight() + 2 * SCENE_VIEWS_CAPTION_INSET);  //A canvas asks for no size of its own.
+	mcDoubleClicked.Init();
+	SetAlignment(CSH_Left, CSV_Top);
 	SetCanGetFocus(true);  //A press is given to what it gives the keys to.
-	AddInputAction(CIC_ActivateComponent, this, &CSceneViewCaption::PressAction);
-	AddInputAction(CIC_ContextMenu, this, &CSceneViewCaption::RightPressAction);
+	AddInputAction(IAF_KeyDown, "Button 1", this, &CSceneViewCaption::PressAction);  //The buttons themselves, as the view takes them.
+	AddInputAction(CIC_StartDragSelect, this, &CSceneViewCaption::PressAction);  //With Shift, Control or Alt held.
+	AddInputAction(CIC_StartDragBox, this, &CSceneViewCaption::PressAction);
+	AddInputAction(IAF_KeyDown, "Button 2", this, &CSceneViewCaption::RightPressAction);
+	AddInputAction(IAF_KeyDown, "Button 3", this, &CSceneViewCaption::MiddlePressAction);
 
 	PostInit();
 }
@@ -72,9 +69,11 @@ void CSceneViewCaption::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 //////////////////////////////////////////////////////////////////////////
 void CSceneViewCaption::Class(void)
 {
-	CCanvas::Class();
-	M_Pointer(mpLabel);
+	CLabel::Class();
+	U_Pointer(mpcView);
+	U_Data(SClickCount, msClicks);
 	U_Unknown(CComponentEvent<CSceneViewCaption>, mcPressed);
+	U_Unknown(CComponentEvent<CSceneViewCaption>, mcDoubleClicked);
 }
 
 
@@ -84,39 +83,65 @@ void CSceneViewCaption::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneViewCaption::Free(void)
 {
+	mcDoubleClicked.Kill();
 	mcPressed.Kill();
-	CCanvas::Free();
+	CLabel::Free();
 }
 
 
-void CSceneViewCaption::SetText(const char* szText) { mpLabel->SetText(szText); }
-const char* CSceneViewCaption::GetText(void) { return mpLabel->GetText(); }
 CComponentEvent<CSceneViewCaption>* CSceneViewCaption::GetPressedEvent(void) { return &mcPressed; }
+CComponentEvent<CSceneViewCaption>* CSceneViewCaption::GetDoubleClickEvent(void) { return &mcDoubleClicked; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The menu is under the caption, by its left.
+// A double click is told of as the button goes down again: letting it go
+// is told to the view, which has the keys by then.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneViewCaption::PressAction(SComponentInputEvent* psEvent)
 {
-	SInt32Vec2	sUnder;
-
 	mcPressed.Call(this);
-	sUnder = GetPosition();
-	sUnder.y += GetActualSize().y;
-	OpenContextMenu(sUnder);
+	if (msClicks.Pressed(psEvent->x, psEvent->y, GetInputTime()) == 2)
+	{
+		msClicks.Forget();
+		mcDoubleClicked.Call(this);
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// It goes on, for the menu.
+// The menu is at the pointer.  While the view walks the button is one of
+// its keys.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneViewCaption::RightPressAction(SComponentInputEvent* psEvent)
 {
+	SInt32Vec2	sPointer;
+
+	msClicks.Forget();
+	mcPressed.Call(this);
+	if (mpcView->IsWalking())
+	{
+		psEvent->bPass = true;
+		return;
+	}
+	sPointer = GetPosition();
+	sPointer.x += psEvent->x;
+	sPointer.y += psEvent->y;
+	OpenContextMenu(sPointer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view's, which has the keys first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneViewCaption::MiddlePressAction(SComponentInputEvent* psEvent)
+{
+	msClicks.Forget();
 	mcPressed.Call(this);
 	psEvent->bPass = true;
 }
@@ -167,18 +192,20 @@ void CSceneViews::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A view under its caption, with the frame's colour behind them.
+// A view with its caption in its corner, and the frame's colour behind it.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CSceneViews::MakePane(Ptr<CWindowTheme> pTheme, size uiView, Ptr<CViewedScene> pViewed)
 {
+	Ptr<CFillContainer>	pOver;
 	Ptr<CGridContainer>	pGrid;
 	Ptr<CCanvas>		pPane;
 
 	mapFrames[uiView] = OTMalloc<CClearCanvasDraw>(muiFrame);
-	mapCaptions[uiView] = OTMalloc<CSceneViewCaption>(GetWindow(), pTheme);
-	mapCaptions[uiView]->GetPressedEvent()->Add(this, &CSceneViews::CaptionPressed);
 	mapViews[uiView] = OTMalloc<CSceneView>(GetWindow(), pTheme, (CLabel*)NULL, SVB_Max, pViewed);
+	mapCaptions[uiView] = OTMalloc<CSceneViewCaption>(GetWindow(), pTheme, &mapViews[uiView]);
+	mapCaptions[uiView]->GetPressedEvent()->Add(this, &CSceneViews::CaptionPressed);
+	mapCaptions[uiView]->GetDoubleClickEvent()->Add(this, &CSceneViews::CaptionDoubleClicked);
 	mapViews[uiView]->GetPressEvent()->Add(this, &CSceneViews::ViewPressed);
 	mapViews[uiView]->GetDraw()->SetKind(gaeSceneViewsKinds[uiView]);
 	mapViews[uiView]->GetDraw()->SetViews(this);
@@ -186,10 +213,14 @@ Ptr<CComponent> CSceneViews::MakePane(Ptr<CWindowTheme> pTheme, size uiView, Ptr
 	mapViews[uiView]->GetDraw()->GetShadingEvent()->Add(this, &CSceneViews::LookChanged);
 	LookChanged(&mapViews[uiView]->GetDraw());
 
+	pOver = OTMalloc<CFillContainer>(GetWindow());
+	pOver->SetInsets(SCENE_VIEWS_CAPTION_TOP, 0, 0, SCENE_VIEWS_CAPTION_LEFT);
+	pOver->AddComponent(mapCaptions[uiView]);
+	mapViews[uiView]->SetContainer(pOver);
+
 	pGrid = OTMalloc<CGridContainer>(GetWindow());
 	pGrid->SetInsets(SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME);
-	pGrid->AddComponent(mapCaptions[uiView], 0, 0, 1, 1, 1, 0);
-	pGrid->AddComponent(mapViews[uiView], 0, 1, 1, 1, 1, 1);
+	pGrid->AddComponent(mapViews[uiView], 0, 0, 1, 1, 1, 1);
 	pPane = OTMalloc<CCanvas>(GetWindow(), mapFrames[uiView]);
 	pPane->SetContainer(pGrid);
 	pPane->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -245,6 +276,7 @@ void CSceneViews::Free(void)
 		mapViews[i]->GetDraw()->GetKindEvent()->Remove(this);
 		mapViews[i]->GetDraw()->SetViews(NULL);
 		mapCaptions[i]->GetPressedEvent()->Remove(this);
+		mapCaptions[i]->GetDoubleClickEvent()->Remove(this);
 	}
 	for (i = 0; i < SCENE_VIEWS_NUM / SCENE_VIEWS_ACROSS; i++)
 	{
@@ -601,6 +633,10 @@ void CSceneViews::CaptionPressed(CSceneViewCaption* pcCaption)
 		}
 	}
 }
+
+
+//Its view is active: it was pressed first.
+void CSceneViews::CaptionDoubleClicked(CSceneViewCaption* pcCaption) { MaximiseCommand(); }
 
 
 //////////////////////////////////////////////////////////////////////////

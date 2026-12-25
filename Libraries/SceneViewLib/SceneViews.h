@@ -26,6 +26,7 @@ SOFTWARE.
 #include "WindowLib/ClearCanvasDraw.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/ComponentEvent.h"
+#include "WindowLib/DoubleClick.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/SplitContainer.h"
 #include "WindowLib/WindowTheme.h"
@@ -44,32 +45,36 @@ SOFTWARE.
 #define SCENE_VIEWS_LOOK			10	//Between looks at whether one that waits may be drawn.
 
 
-//Above one of the views, its name and how it's drawn ("Front, Wireframe").  A press on it makes the view the active one and opens the caption's context menu, as the right
-//button does.
-class CSceneViewCaption : public CCanvas
+//In a view's top left corner, drawn over its scene: its name and how it's drawn ("Front, Wireframe").  A press on it makes the view
+//the active one, and is no press in the view.  The right button opens its context menu, and a double click has the view fill the
+//room, or puts the others back.  It's part of the view: the pointer moving over it, the wheel and the middle button are the view's,
+//and the right button too while the view walks.
+class CSceneViewCaption : public CLabel
 {
 CONSTRUCTABLE(CSceneViewCaption);
 DESTRUCTABLE(CSceneViewCaption);
 protected:
-	Ptr<CLabel>							mpLabel;
+	CSceneView*							mpcView;  //Which it's in, not held.
+	SClickCount							msClicks;
 	CComponentEvent<CSceneViewCaption>	mcPressed;
+	CComponentEvent<CSceneViewCaption>	mcDoubleClicked;
 
 public:
-	void								Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
+	void								Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CSceneView* pcView);
 	void								Class(void) override;
 	void								Free(void) override;
 
-	void								SetText(const char* szText);
-	const char*							GetText(void);
 	CComponentEvent<CSceneViewCaption>*	GetPressedEvent(void);
+	CComponentEvent<CSceneViewCaption>*	GetDoubleClickEvent(void);
 
 	void								PressAction(SComponentInputEvent* psEvent);
 	void								RightPressAction(SComponentInputEvent* psEvent);
+	void								MiddlePressAction(SComponentInputEvent* psEvent);
 };
 
 
-//Four views of one scene as 3D Studio Max's viewports are: Top, Front, Left and Perspective, two by two, each under its caption,
-//with sashes between them that are dragged.  The two rows are split at the same place.  They're SVB_Max views (CSceneView) of the
+//Four views of one scene as 3D Studio Max's viewports are: Top, Front, Left and Perspective, two by two, each with its caption
+//in its corner, with sashes between them that are dragged.  The two rows are split at the same place.  They're SVB_Max views (CSceneView) of the
 //one CViewedScene, and what is the holder's to be told it asks each of them for.
 //
 //One is active, with a frame round it: the view's commands act on it (AddCommands), it says what it draws in the status label, and it
@@ -77,8 +82,8 @@ public:
 //press; the activated event says so.  A right click that did isn't told of as one.  One left while walking stops.  A caption's menu
 //is the view's commands (FillMenu).
 //
-//View.Maximise (Alt+W) has the active one fill the room, and puts the others back (SetOne); View.ZoomExtentsAll (Alt+Z)
-//is Zoom Extents in every view.
+//View.Maximise (Alt+W) has the active one fill the room, and puts the others back (SetOne), as a double click on a caption
+//does with its view; View.ZoomExtentsAll (Alt+Z) is Zoom Extents in every view.
 //
 //When all of them are to be drawn again the active one is, and the others take turns (AskTurn), so that a scene that takes long to
 //draw doesn't hold up the mouse: at once if they're quick, else one at a time once the active one is still.
@@ -89,7 +94,7 @@ CONSTRUCTABLE(CSceneViews);
 DESTRUCTABLE(CSceneViews);
 protected:
 	Ptr<CSplitContainer>			mapRows[SCENE_VIEWS_NUM / SCENE_VIEWS_ACROSS];
-	Ptr<CClearCanvasDraw>			mapFrames[SCENE_VIEWS_NUM];  //What's behind a view and its caption, seen round them.
+	Ptr<CClearCanvasDraw>			mapFrames[SCENE_VIEWS_NUM];  //What's behind a view, seen round it.
 	Ptr<CSceneViewCaption>			mapCaptions[SCENE_VIEWS_NUM];
 	Ptr<CSceneView>					mapViews[SCENE_VIEWS_NUM];
 	int64							maiWaiting[SCENE_VIEWS_NUM];  //Since when a view has waited to be drawn, 0 if it isn't.
@@ -131,6 +136,7 @@ public:
 
 	void							ViewPressed(CSceneView* pcView);
 	void							CaptionPressed(CSceneViewCaption* pcCaption);
+	void							CaptionDoubleClicked(CSceneViewCaption* pcCaption);
 	void							LookChanged(CSceneCanvasDraw* pcDraw);
 	void							RowShared(CSplitContainer* pcRow);
 
