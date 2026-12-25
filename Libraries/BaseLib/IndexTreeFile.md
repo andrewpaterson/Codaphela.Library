@@ -613,6 +613,29 @@ written the first one, but an ancestor can have changes of its own: FlushDeleted
 - Returns: false if a node couldn't be written or its slot couldn't be turned back.  That node stays in memory, as its
   parent still points to it.
 
+### [`CIndexTreeFile::EvictNodeWithoutData`]
+
+Frees one node from memory if it has no data and no child in memory, writing it first if it has changes.  Such a node
+is only on the way to keys that are on disk.  Its slot in its parent is turned back into its place on disk.
+
+- Returns: false if the node was kept: it is the root, has data or a child in memory, or couldn't be written.
+
+### [`CIndexTreeFile::EvictPathWithoutData`]
+
+Frees the nodes that a look-up of a key that isn't there read and left: from the last node of the key's path in memory
+upwards, each that has no data and no child in memory (EvictNodeWithoutData).  It stops at a node with changes, so it
+writes nothing.  [`CIndexTreeEvicting`] calls it after a look-up that finds nothing.
+
+### [`CIndexTreeFile::EvictNodesWithoutData`]
+
+Frees every node in the tree that has no data and nothing in memory below it, writing those with changes.  A removal
+leaves such nodes too, and an eviction strategy that goes by the data's order never finds them, so
+[`CIndexTreeEvicting::PotentiallyEvict`] calls it when its strategy finds nothing to evict.
+
+### [`CIndexTreeFile::RecurseEvictWithoutData`]
+
+EvictNodesWithoutData's step for a node: those under it first, then the node.
+
 ### [`CIndexTreeFile::CanEvict`]
 
 Whether a node may be evicted: it has no child in memory.  It logs an error when it has.

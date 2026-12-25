@@ -29,6 +29,23 @@ void AssertTree(const char* szExpected, CIndexTreeEvicting* pcTree);
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Initialises the tree with a strategy of its own and, for one that goes by
+// the data's order, the strategy's orderer.
+//
+//////////////////////////////////////////////////////////////////////////
+bool InitEvicting(CTestIndexTreeEvicting* pcIndexTree, CDurableFileController* pcController, const char* szSubDirectory, lsize uiCutoff, EIndexTreeEvctionStrategySystemType eStrategy)
+{
+	CLifeInit<CIndexTreeEvictionStrategy>	cStrategy;
+	CLifeInit<CIndexTreeDataOrderer>		cDataOrderer;
+
+	cStrategy = CIndexTreeEvictionStrategyFactory::Create(eStrategy);
+	cDataOrderer.Init(cStrategy.GetLife()->GetDataOrderer(), false, false);
+	return pcIndexTree->Init(pcController, szSubDirectory, uiCutoff, NULL, cStrategy, NULL, IKR_No, cDataOrderer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeEvictingAdd(EIndexKeyReverse eKeyReverse)
@@ -1151,7 +1168,7 @@ void TestIndexTreeEvictingSmallCache(EIndexTreeEvctionStrategySystemType eStrate
 	for (iPass = 0; iPass < 3; iPass++)
 	{
 		cController.Begin();
-		AssertTrue(cIndexTree.Init(&cController, "Small", uiCutoff, NULL, CIndexTreeEvictionStrategyFactory::Create(eStrategy), NULL, IKR_No));
+		AssertTrue(InitEvicting(&cIndexTree, &cController, "Small", uiCutoff, eStrategy));
 		for (i = 0; i < SMALL_CACHE_STEPS; i++)
 		{
 			uiKey = (size)cRandom.Next(0, SMALL_CACHE_KEYS - 1);
@@ -1217,6 +1234,91 @@ void TestIndexTreeEvictingSmallCaches(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Look-ups of keys that aren't there leave no nodes in memory, and those another way leaves are freed when
+// there is nothing else to evict.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeEvictingLookUpsMissing(void)
+{
+	CIndexTreeHelper						cHelper;
+	CDurableFileController					cController;
+	CTestIndexTreeEvicting					cIndexTree;
+	CIndexTreeEvictingAccess				cAccess;
+	CChars									szKey;
+	lsize									uiNodes;
+	lsize									uiCutoff;
+	int										i;
+
+	cHelper.Init("Output" _FS_"IndexTreeEvictingMissing", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	uiCutoff = (lsize)((int32)256 * (int32)sizeof(CIndexTreeChildNode) + 1500);
+
+	cController.Begin();
+	AssertTrue(InitEvicting(&cIndexTree, &cController, NULL, uiCutoff, ITESST_Access));
+	cAccess.Init(&cIndexTree);
+	for (i = 0; i < 100; i++)
+	{
+		szKey.Init();
+		//noinspection HelperBypassed: that is another test's element
+		szKey.Append((char)('A' + i % 26));
+		szKey.Append((char)('a' + i / 26));
+		szKey.Append("Key");
+		AssertTrue(cAccess.PutStringInt(szKey.Text(), i));
+		szKey.Kill();
+	}
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	cController.Begin();
+	AssertTrue(InitEvicting(&cIndexTree, &cController, NULL, uiCutoff, ITESST_Access));
+	cAccess.Init(&cIndexTree);
+	AssertInt(0, cAccess.GetStringInt("AaKey"));
+	uiNodes = cIndexTree.NumMemoryNodes();
+	AssertLSize(6, uiNodes);
+	for (i = 0; i < 26; i++)
+	{
+		szKey.Init();
+		szKey.Append((char)('A' + i));
+		szKey.Append("bKeen");
+		AssertFalse(cIndexTree.Get((uint8*)szKey.Text(), szKey.Length(), NULL, NULL, 0));
+		AssertFalse(cIndexTree.HasKey((uint8*)szKey.Text(), 4));
+		AssertFalse(cIndexTree.Remove((uint8*)szKey.Text(), 3));
+		AssertSize(0, cIndexTree.GetDataSize((uint8*)szKey.Text(), szKey.Length()));
+		szKey.Kill();
+		AssertLSize(uiNodes, cIndexTree.NumMemoryNodes());
+	}
+	AssertInt(0, cAccess.GetStringInt("AaKey"));
+
+	//These stay, until the next key can't find room.
+	for (i = 0; i < 26; i++)
+	{
+		szKey.Init();
+		szKey.Append((char)('A' + i));
+		szKey.Append("bKeen");
+		AssertFalse(cIndexTree.GetWithoutEviction((uint8*)szKey.Text(), szKey.Length(), NULL, NULL, 0));
+		szKey.Kill();
+	}
+	AssertTrue(cIndexTree.GetSystemMemorySize() > uiCutoff);
+	AssertInt(1, cAccess.GetStringInt("BaKey"));
+	AssertTrue(cIndexTree.GetSystemMemorySize() <= uiCutoff);
+	AssertInt(27, cAccess.GetStringInt("BbKey"));
+	AssertLSize(2, cIndexTree.NumMemoryElements());
+
+	AssertTrue(cIndexTree.Flush());
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeEvicting(void)
@@ -1238,6 +1340,7 @@ void TestIndexTreeEvicting(void)
 	TestIndexTreeEvictingEvictLastAccessed();
 	TestIndexTreeEvictingEvictRemoved();
 	TestIndexTreeEvictingSmallCaches();
+	TestIndexTreeEvictingLookUpsMissing();
 	
 	TestStatistics();
 	DataMemoryKill();

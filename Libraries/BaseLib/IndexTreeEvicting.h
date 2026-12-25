@@ -83,6 +83,7 @@ protected:
 	lsize					GetUserMemorySize(void);
 	size					GetRootFlags(void) const;
 
+	void					EvictAfterLookUp(uint8* puiKey, size iKeySize, bool bFound);
 	size					PotentiallyEvict(uint8* puiKey, size iKeySize);
 	bool					GetWithoutEviction(uint8* puiKey, size iKeySize, void* pvObject, size* piDataSize, size uiMaxDataSize);
 	bool					PutWithoutEviction(uint8* puiKey, size iKeySize, void* pvObject, size iDataSize);

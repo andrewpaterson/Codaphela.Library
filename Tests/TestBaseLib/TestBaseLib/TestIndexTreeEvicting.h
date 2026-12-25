@@ -21,6 +21,11 @@ public:
 		return CIndexTreeEvicting::NumMemoryNodes();
 	}
 
+	bool GetWithoutEviction(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
+	{
+		return CIndexTreeEvicting::GetWithoutEviction(puiKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
+	}
+
 	lsize NumMemoryElements(void)
 	{
 		return CIndexTreeEvicting::NumMemoryElements();
