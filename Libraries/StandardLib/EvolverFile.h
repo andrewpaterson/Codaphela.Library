@@ -47,8 +47,8 @@ typedef CArrayTemplate<SEvolverFileRecord>	CArrayEvolverFileRecord;
 //Design page: Docs/libraries/standardlib/evolver.md
 //A chunk file of objects made into a store for the evolver to evolve: the object system of the file's evolver program
 //is made over it, as its data connection and its sequence.  Each record is read once, and held as a store's record
-//would be: its class by the file's schema's number, with a froms part that lists no holder (a file's records list
-//none).  What the run writes is kept, nothing is written to the file, and Write puts the evolved file in its place.
+//would be: its class by the file's schema's number.  What the run writes is kept, nothing is written to the file, and
+//Write puts the evolved file in its place.
 class CEvolverFile : public CDataConnection, public CSequenceConnection
 {
 protected:
@@ -109,7 +109,6 @@ public:
 protected:
 	bool					ReadRecords(void);
 	bool					ReadRecord(CSerialisedObject* pcSerialised);
-	bool					CountObjects(const char* szClassName, size* puiCount, size uiDepth);
 	bool					MakeSchemaRecord(void);
 	bool					Store(OIndex oi, const char* szName, void* pvData, lsize uiDataSize, bool bMayAdd, bool bMayReplace);
 	SEvolverFileRecord*		Find(OIndex oi);

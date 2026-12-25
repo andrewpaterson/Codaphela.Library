@@ -32,20 +32,18 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // The fields of the record pvRecord, of uiSize bytes, read by pcSchema,
-// the schema the store had when it was written: each field's place, each
-// block's, and the holders the record lists.  False, logged, if the
-// record doesn't read by it.  The record is copied.
+// the schema the store had when it was written: each field's place and
+// each block's.  False, logged, if the record doesn't read by it.  The
+// record is copied.  A list of holders after the fields, which records
+// had once, isn't read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolverFields::Init(CEvolver* pcEvolver, CObjectSchema* pcSchema, void* pvRecord, lsize uiSize)
 {
 	lsize	uiObjectLength;
-	lsize	uiFromsLength;
 	int32	iMagic;
-	size	uiPosition;
 
 	InitEmbedded(pcEvolver, this, NULL);
-	masHolders.Init();
 	mcHeader.Init();
 	muiNumEmbedded = 0;
 	mcFile.Init();
@@ -64,7 +62,7 @@ bool CEvolverFields::Init(CEvolver* pcEvolver, CObjectSchema* pcSchema, void* pv
 	{
 		return gcLogger.Error2(__METHOD__, " The class [", mcHeader.mszClassName.Text(), "] of record [", IndexToString(mcHeader.moi), "] isn't in the store's schema.", NULL);
 	}
-	if (!Parse(pcSchema))
+	if (!pcSchema->CountObjects(mpcDescription, &muiNumEmbedded) || !Parse(pcSchema))
 	{
 		return gcLogger.Error2(__METHOD__, " Record [", IndexToString(mcHeader.moi), "] of class [", mcHeader.mszClassName.Text(), "] doesn't read by the store's schema.", NULL);
 	}
@@ -72,14 +70,6 @@ bool CEvolverFields::Init(CEvolver* pcEvolver, CObjectSchema* pcSchema, void* pv
 	{
 		return gcLogger.Error2(__METHOD__, " Record [", IndexToString(mcHeader.moi), "] of class [", mcHeader.mszClassName.Text(), "] is longer than the store's schema reads.", NULL);
 	}
-
-	if (!mcReader.ReadSize(&uiFromsLength) || !mcReader.ReadInt32(&iMagic) || (iMagic != OBJECT_FROM_HEAP))
-	{
-		return gcLogger.Error2(__METHOD__, " Record [", IndexToString(mcHeader.moi), "] has no holders after its fields.", NULL);
-	}
-	uiPosition = 0;
-	ReturnOnFalse(ParseHolders(pcSchema, mpcDescription, &uiPosition));
-	muiNumEmbedded = uiPosition;
 	return true;
 }
 
@@ -111,7 +101,6 @@ void CEvolverFields::Kill(void)
 {
 	size			i;
 	SEvolverField*	psField;
-	SEvolverHolder*	psHolder;
 
 	for (i = 0; i < masFields.NumElements(); i++)
 	{
@@ -122,12 +111,6 @@ void CEvolverFields::Kill(void)
 
 	if (mpcOutermost == this)
 	{
-		for (i = 0; i < masHolders.NumElements(); i++)
-		{
-			psHolder = masHolders.Get(i);
-			psHolder->szName.Kill();
-		}
-		masHolders.Kill();
 		mcHeader.Kill();
 		mcFile.Close();
 		mcReader.Kill();
@@ -269,59 +252,6 @@ bool CEvolverFields::ParseFields(CObjectSchema* pcSchema, CArrayObjectFieldDescr
 		{
 			return false;
 		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The holders the record lists, each embedded object's (at any depth)
-// before its container's, counted in *puiPosition in that order.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CEvolverFields::ParseHolders(CObjectSchema* pcSchema, CObjectClassDescription* pcDescription, size* puiPosition)
-{
-	size						i;
-	size						uiNumHolders;
-	size						uiPosition;
-	CObjectClassDescription*	pcEmbeddedClass;
-	CPointerHeader				cHeader;
-	SEvolverHolder*				psHolder;
-
-	for (i = 0; i < pcDescription->macEmbedded.NumElements(); i++)
-	{
-		pcEmbeddedClass = pcSchema->GetClass(pcDescription->macEmbedded.Get(i)->szClass.Text());
-		if (pcEmbeddedClass == NULL)
-		{
-			return false;
-		}
-		ReturnOnFalse(ParseHolders(pcSchema, pcEmbeddedClass, puiPosition));
-	}
-
-	uiPosition = *puiPosition;
-	(*puiPosition)++;
-	if (!mcReader.ReadSize(&uiNumHolders))
-	{
-		return gcLogger.Error2(__METHOD__, " Record [", IndexToString(mcHeader.moi), "]'s holders don't read.", NULL);
-	}
-	for (i = 0; i < uiNumHolders; i++)
-	{
-		if (!mcReader.ReadPointerHeader(&cHeader))
-		{
-			return gcLogger.Error2(__METHOD__, " Record [", IndexToString(mcHeader.moi), "]'s holders don't read.", NULL);
-		}
-		if (cHeader.miType != OBJECT_POINTER_NULL)
-		{
-			psHolder = masHolders.Add();
-			psHolder->uiPosition = uiPosition;
-			psHolder->iType = cHeader.miType;
-			psHolder->oi = cHeader.moi;
-			psHolder->szName.Init(cHeader.mszObjectName.Text());
-			psHolder->uiNumEmbedded = cHeader.muiNumEmbedded;
-			psHolder->uiEmbeddedIndex = cHeader.muiEmbeddedIndex;
-		}
-		cHeader.Kill();
 	}
 	return true;
 }
@@ -739,26 +669,6 @@ bool CEvolverFields::IsBlockLeft(void)
 		}
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CEvolverFields::NumHolders(void)
-{
-	return mpcOutermost->masHolders.NumElements();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SEvolverHolder* CEvolverFields::GetHolder(size uiIndex)
-{
-	return mpcOutermost->masHolders.Get(uiIndex);
 }
 
 

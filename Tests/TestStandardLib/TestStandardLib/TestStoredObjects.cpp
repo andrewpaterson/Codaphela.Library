@@ -1391,6 +1391,73 @@ void TestStoredObjectsDestroyHolderUnloadable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record once had a list of the object's holders after its fields.  A
+// record that still has one is read as one without: the list is neither
+// read nor checked (Door's names an object that was never there), and it is
+// gone once the object is saved again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsOldHoldersList(void)
+{
+	//Its length, what it is, one holder: a pointer's header of index 0x77, one object, embedded at 0.
+	static const uint8	auiList[] = { 28, 0, 0, 0, 'H', 'E', 'A', 0, 1, 0, 0, 0, 'I', 'D', 'X', 0, 0x77, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0 };
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CString>			pDoor;
+	Ptr<CTestNamedString>	pFirst;
+	OIndex					oiDoor;
+	uint8					auiRecord[512];
+	lsize					uiRecord;
+	lsize					uiSaved;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	oiDoor = sStore.pcDatabase->GetIndex("Door");
+	uiRecord = 0;
+	AssertTrue(sStore.pcDatabase->Get(oiDoor, &uiRecord, auiRecord, sizeof(auiRecord) - sizeof(auiList)));
+	AssertTrue(uiRecord != 0);
+	memcpy(&auiRecord[(size)uiRecord], auiList, sizeof(auiList));
+	AssertTrue(sStore.pcDatabase->Set(oiDoor, auiRecord, uiRecord + sizeof(auiList)));
+	sStore.Kill();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pDoor = gcObjects.Get<CString>("Door");
+	AssertTrue(pDoor.IsNotNull());
+	AssertString("closed", pDoor->Text());
+	AssertFalse(pDoor->IsDirty());
+	AssertSize(0, pDoor->NumHeapFroms());
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	AssertTrue(pFirst->mszString == pDoor);
+	AssertSize(1, pDoor->NumHeapFroms());
+	uiSaved = 0;
+	AssertTrue(sStore.pcDatabase->Get(oiDoor, &uiSaved, auiRecord, sizeof(auiRecord)));
+	AssertLSize(uiRecord + sizeof(auiList), uiSaved);
+
+	pDoor->Set("opened");
+	pDoor = NULL;
+	pFirst = NULL;
+	AssertTrue(ObjectsFlush());
+	AssertTrue(sStore.pcDatabase->Get(oiDoor, &uiSaved, auiRecord, sizeof(auiRecord)));
+	AssertLSize(uiRecord, uiSaved);
+	sStore.Kill();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pDoor = gcObjects.Get<CString>("Door");
+	AssertString("opened", pDoor->Text());
+	pDoor = NULL;
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What a destroyed object points to is neither loaded, changed nor saved.
 // One Shed holds a hollow no other object in memory holds, one that Second
 // holds too, and one that is loaded and Second holds.
@@ -1759,6 +1826,7 @@ void TestStoredObjects(void)
 	TestStoredObjectsCrash();
 	TestStoredObjectsDestroyUnstoredHolders();
 	TestStoredObjectsDestroyHolderUnloadable();
+	TestStoredObjectsOldHoldersList();
 	TestStoredObjectsDestroyPointsTo(false);
 	TestStoredObjectsDestroyPointsTo(true);
 	TestStoredObjectsEvictOne();

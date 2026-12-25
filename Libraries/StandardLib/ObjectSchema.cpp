@@ -725,6 +725,41 @@ bool CObjectSchema::ReplaceClass(CObjectClassDescription* pcDescription)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many objects an object of the class pcDescription describes is:
+// the object and each embedded in it, at every depth.  False if the
+// schema doesn't hold a class embedded, or one embeds itself.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectSchema::CountObjects(CObjectClassDescription* pcDescription, size* puiCount)
+{
+	*puiCount = 0;
+	return AddObjects(pcDescription, puiCount, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectSchema::AddObjects(CObjectClassDescription* pcDescription, size* puiCount, size uiDepth)
+{
+	size	i;
+
+	if ((pcDescription == NULL) || (uiDepth > OBJECT_SCHEMA_MAX_DEPTH))
+	{
+		return false;
+	}
+	(*puiCount)++;
+	for (i = 0; i < pcDescription->macEmbedded.NumElements(); i++)
+	{
+		ReturnOnFalse(AddObjects(GetClass(pcDescription->macEmbedded.Get(i)->szClass.Text()), puiCount, uiDepth + 1));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The indices of the classes by name and by number made again from the
 // classes held.
 //

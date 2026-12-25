@@ -1087,7 +1087,6 @@ lsize CBaseObject::SerialisedSize(void)
 	cWriter.Init(&cMemory, NULL);
 	cWriter.SetSchema(GetObjectsThisIn()->GetSchema());  //As its store's record: its class a number.
 	cWriter.Write(this);
-	cWriter.WriteHeapFroms(this);
 	iLength = cMemory.GetBufferSize();
 	cMemory.Close();
 	cWriter.Kill();
@@ -1113,16 +1112,6 @@ bool CBaseObject::IsRoot(void) const
 bool CBaseObject::IsNamed(void) const
 {
 	return !mon.Empty();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::IsSubRoot(void) const
-{
-	return false;
 }
 
 
@@ -1568,37 +1557,6 @@ uint32 CBaseObject::SaveVersion(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::SaveHeapFroms(CObjectWriter* pcFile)
-{
-	bool			bResult;
-	size			i;
-	size			uiNumElements;
-	CBaseObject*	pcHeapFrom;
-
-	//Distances to the root are not saved.  They describe the objects in memory and are worked out from the froms there.
-	bResult = SaveEmbeddedObjectsHeapFroms(pcFile);
-	ReturnOnFalse(bResult);
-
-	uiNumElements = CEmbeddedObject::NumHeapFroms();
-	bResult = pcFile->WriteSize(uiNumElements);
-
-	ReturnOnFalse(bResult);
-
-	for (i = 0; i < uiNumElements; i++)
-	{
-		pcHeapFrom = CEmbeddedObject::GetHeapFrom(i);
-		bResult = pcFile->WriteHolder(pcHeapFrom);
-		ReturnOnFalse(bResult);
-	}
-
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The objects embedded in this as fields of its class (not those
 // embedded in them), for the loops over them.
 //
@@ -1642,24 +1600,6 @@ bool CBaseObject::SaveEmbeddedObjectsManaged(CObjectWriter* pcFile)
 		bResult = pcField->GetEmbeddedObject(this)->SaveManaged(pcFile);
 		pcFile->AllowTransient(bAllowed);
 		ReturnOnFalse(bResult);
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::SaveEmbeddedObjectsHeapFroms(CObjectWriter* pcFile)
-{
-	size	i;
-	size	uiNumFields;
-
-	uiNumFields = NumEmbeddedFields();
-	for (i = 0; i < uiNumFields; i++)
-	{
-		ReturnOnFalse(GetEmbeddedField(i)->SaveHeapFroms(pcFile));
 	}
 	return true;
 }
@@ -2056,51 +1996,6 @@ bool CBaseObject::LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcF
 		return true;
 	}
 }
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::LoadHeapFroms(CObjectReader* pcFile)
-{
-	bool				bResult;
-	size				i;
-	size				uiNumElements;
-
-	//The distance to the root is not loaded.  It is the one the replaced hollow had from its froms in memory (unattached if none).
-	bResult = LoadEmbeddedObjectsHeapFroms(pcFile);
-	ReturnOnFalse(bResult);
-
-	bResult = pcFile->ReadSize(&uiNumElements);
-	ReturnOnFalse(bResult);
-
-	for (i = 0; i < uiNumElements; i++)
-	{
-		bResult = pcFile->ReadReverseDependent(NULL, this);
-		ReturnOnFalse(bResult);
-	}
-
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::LoadEmbeddedObjectsHeapFroms(CObjectReader* pcFile)
-{
-	size	i;
-	size	uiNumFields;
-
-	uiNumFields = NumEmbeddedFields();
-	for (i = 0; i < uiNumFields; i++)
-	{
-		ReturnOnFalse(GetEmbeddedField(i)->LoadHeapFroms(pcFile));
-	}
-	return true;
-}
-
 
 //////////////////////////////////////////////////////////////////////////
 //

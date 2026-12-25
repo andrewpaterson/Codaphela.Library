@@ -97,7 +97,7 @@ is alive: a pointer is the identifier the record holds, made into a pointer only
   [`CEvolverFields::GetSInt`] and an old [`size`] with [`CEvolverFields::GetSize`].  They give it as the build running
   the evolver has it, and a value too big for that build is a logged error that fails the rule.
   [`CEvolverFields::GetData`] gives the bytes as they are on disk, 4 for an `int` and 8 for a size.
-- The object is written as the record, its holders those in memory and those the old record listed.
+- The object is written as the record.
 - Each object the rule made or changed that the object points to, at any depth, is written with it
   ([`CObjects::ForceSave`]), since they leave memory with it.  A split makes one.  An object a rule makes isn't
   evolved again: only the instances listed before the run are.
@@ -147,8 +147,7 @@ file's evolver program makes its object system over it, as its data connection a
 [`CEvolver::Init(CObjects*, CEvolverFile*, const char*, uint32, uint32)`].
 
 - [`CEvolverFile::Init`] reads the file's schema and every record once.  Each record is held as a store holds one: its
-  class is the schema's number in place of its name, and a froms part follows it that lists no holder, since a file's
-  records list none.
+  class is the schema's number in place of its name.
 - The run reads records by index and makes each object only when something reaches it, so the wrong-order stop is a
   store's.  What it writes is held in memory, and nothing is written to the file during the run.
 - The pointers are repointed as a store's are, whether or not there were merges: a pointer to an object the run deleted
@@ -175,13 +174,13 @@ level under it is refused, with nothing written.
 - A stack's top layer is given its own schema record before its first record ([`CObjects::ForceSave`]).  Its records
   are written with the numbers it starts from, the level's, and the evolver reads them by the top's schema once the
   level under it is evolved and numbers its classes anew.
-- When the top points to an object of a layer under it, that object's list of holders changes, so the top holds a copy
-  of it.  The top's run evolves that copy as the level's run evolved the level's.  A rule run for the top that changes
-  an object of a layer under it writes it to the top, as a stack writes every change.
-- The level's run may merge an object the top holds a copy of.  So each run keeps its merges, with those of the layers
-  under it, in the store's merges record ([`MERGES_O_INDEX`], named `@Merges`).  A stack's run reads the merges records
-  of the layers under its top first, so [`CEvolver::GetMergedInto`] answers for the copy.  Only an evolver reads the
-  record; a store whose run merged nothing has none.
+- The top holds a copy of each object of a layer under it that it changed, and not of one it only points to.  The top's
+  run evolves that copy as the level's run evolved the level's.  A rule run for the top that changes an object of a
+  layer under it writes it to the top, as a stack writes every change.
+- The level's run may merge an object the top holds a copy of, or points to.  So each run keeps its merges, with those
+  of the layers under it, in the store's merges record ([`MERGES_O_INDEX`], named `@Merges`).  A stack's run reads the
+  merges records of the layers under its top first, so [`CEvolver::GetMergedInto`] answers for it.  Only an evolver
+  reads the record; a store whose run merged nothing has none.
 
 ## Checking a store after a run
 
@@ -204,9 +203,6 @@ None of them checks the records themselves:
   that can't be read is logged.
 - that each pointer in a record names a record the store holds.  Loading the object pointed to logs one that doesn't
   ([`CObjects::Dehollow`]).
-- that the holders a record lists point to it.  A stored list can miss holders that weren't in memory when it was
-  written ([Codabase](../baselib/codabase.md#writing-an-object)), so only the holders listed can be checked, not that
-  every holder is listed.
 
 ## Making an evolver program
 

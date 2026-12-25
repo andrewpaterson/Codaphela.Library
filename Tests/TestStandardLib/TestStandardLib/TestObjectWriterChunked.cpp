@@ -90,8 +90,8 @@ void TestChunkFileObjectWriterSerialised(void)
 		AssertTrue(cInputFile.Init()->Read(TEST_CHUNK_FILE_INPUT));
 		AssertTrue(cOutputFile.Init()->Read("Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test" _FS_ "Base" _FS_ "Level 1" _FS_ "ChunkFile.DRG"));
 
-		AssertLong(2305LL, cInputFile.Size());
-		AssertLong(2305LL, cOutputFile.Size());
+		AssertLong(2178LL, cInputFile.Size());
+		AssertLong(2178LL, cOutputFile.Size());
 		psInputHeader = (SChunkFileHeader*)cInputFile.Get();
 		psOutputHeader = (SChunkFileHeader*)cOutputFile.Get();
 		AssertInt(CHUNK_HEADER_MAGIC, psInputHeader->muiMagic);
@@ -119,7 +119,7 @@ void TestChunkFileObjectWriterSerialised(void)
 		//CArrayObject
 		AssertTrue(cChunkFileFileSystem.ReadChunkBegin("Unnamed/0000000000000002"));
 		AssertTrue(cChunkFileFileSystem.ReadInt32(&iLength));
-		AssertInt((int32)108, iLength);
+		AssertInt((int32)107, iLength);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
 		AssertString("DAT", szTest);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));

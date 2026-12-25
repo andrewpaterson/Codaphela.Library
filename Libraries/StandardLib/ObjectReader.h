@@ -61,7 +61,6 @@ public:
 
 	CBaseObject*	Read(void);
 
-	bool			ReadHeapFroms(CBaseObject* pcThis);
 	bool			ReadSchema(CObjectSchema* pcSchema);
 
 	bool			ReadPointer(CPointer* ppObject);
@@ -70,7 +69,6 @@ public:
 	bool			ReadObjectHeader(CObjectHeader* pcObjectHeader);
 	bool			ReadDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining, bool* pbMissing = NULL);
 	bool			SkipDependent(void);
-	bool			ReadReverseDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining);
 
 protected:
 	lsize			Read(void* pvDest, lsize iSize, lsize iCount) override;

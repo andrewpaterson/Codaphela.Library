@@ -411,7 +411,9 @@ static void TestEvolverRows(CEvolver* pcEvolver, bool bWrongOrder)
 //
 // A store of every group evolved from major version 1 to 2, then opened
 // as version 2's program opens it.  If bKept the store is a copy of one a
-// 64 bit build wrote, which every build evolves.
+// 64 bit build wrote, which every build evolves.  It was written when a
+// collection saved whether it was a subroot and a record listed its
+// object's holders after its fields.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestEvolverEvolve(bool bKept)
@@ -460,6 +462,10 @@ void TestEvolverEvolve(bool bKept)
 
 	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
 	TestEvolverRows(&cEvolver, false);
+	if (bKept)
+	{
+		cEvolver.AddFieldChange("CArrayCommonObject", CEvolver::EvolveLoadBlock);
+	}
 	AssertTrue(cEvolver.Evolve());
 	AssertFalse(cEvolver.IsStopped());
 	AssertSize(2, cEvolver.NumInstances("CEvolveNode"));
@@ -1005,11 +1011,12 @@ static void TestEvolverEvolveLevel(const char* szLevel)
 // A layered stack evolved a layer at a time, the bottom first.  Its top
 // layer, run before the level under it, is refused with nothing written.
 // The level evolved on its own, the top is evolved over it: only the
-// top's records, among them the level's nodes copied up when the top
-// pointed to them, which the level's own were evolved under.
+// top's records, among them the level's second node, copied up when the
+// top changed it, and if bCopied its first and the object that is merged,
+// which the level's own were evolved under.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestEvolverLayers(void)
+void TestEvolverLayers(bool bCopied)
 {
 	CFileUtil				cFileUtil;
 	STestEvolverStack		sStack;
@@ -1053,6 +1060,11 @@ void TestEvolverLayers(void)
 	pAny = OPNMalloc<CEvolveAnyHolder>("GameAny");
 	pAny->mpAny = gcObjects.Get(oiMergeB);
 	ORoot()->Add(pAny);
+	if (bCopied)
+	{
+		pNode1->SetDirty(true);
+		pAny->mpAny.BaseObject()->SetDirty(true);
+	}
 	pAny = NULL;
 	pNode1 = NULL;
 	pNode2 = NULL;
@@ -1060,8 +1072,8 @@ void TestEvolverLayers(void)
 	pReader = NULL;
 	AssertTrue(ObjectsFlush());
 	AssertSize(0, sStack.cLayered.LayerOf(SCHEMA_O_INDEX));
-	AssertSize(0, sStack.cLayered.LayerOf(oiNode1));
-	AssertSize(0, sStack.cLayered.LayerOf(oiMergeB));
+	AssertSize(bCopied ? 0 : 1, sStack.cLayered.LayerOf(oiNode1));
+	AssertSize(bCopied ? 0 : 1, sStack.cLayered.LayerOf(oiMergeB));
 	sStack.Kill();
 
 	//The top first is refused: the level under it is still at major version 1.
@@ -1095,10 +1107,10 @@ void TestEvolverLayers(void)
 	TestEvolverRows(&cEvolver, false);
 	AssertTrue(cEvolver.Evolve());
 	AssertFalse(cEvolver.IsStopped());
-	AssertSize(3, cEvolver.NumInstances("CEvolveNode"));
+	AssertSize(bCopied ? 3 : 2, cEvolver.NumInstances("CEvolveNode"));
 	AssertSize(1, cEvolver.NumInstances("CEvolveReader"));
 	AssertSize(0, cEvolver.NumInstances("CEvolveHolder"));
-	AssertSize(1, cEvolver.NumInstances("CEvolveMergeB"));
+	AssertSize(bCopied ? 1 : 0, cEvolver.NumInstances("CEvolveMergeB"));
 	AssertTrue(cEvolver.GetMergedInto(oiMergeB) != INVALID_O_INDEX);
 	cEvolver.Kill();
 	sStack.Kill();
@@ -1824,7 +1836,8 @@ void TestEvolver(void)
 	TestEvolverWrongOrder();
 	TestEvolverBlockLeft();
 	TestEvolverFile();
-	TestEvolverLayers();
+	TestEvolverLayers(false);
+	TestEvolverLayers(true);
 	TestEvolverMergeUnlisted(false);
 	TestEvolverMergeUnlisted(true);
 	TestEvolverOwnClassUnreached();

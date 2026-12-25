@@ -194,7 +194,6 @@ public:
 			void					FreeIdentifiers(void) override;
 
 			bool					IsRoot(void) const override;
-	virtual bool					IsSubRoot(void) const;
 			bool					IsHollow(void) const override;
 	virtual bool					IsCollection(void) const =0;
 	virtual bool					IsObject(void) const =0;
@@ -312,8 +311,6 @@ protected:
 			bool					LoadManaged(CObjectReader* pcFile);
 			bool					LoadSaveBlock(CObjectReader* pcFile);
 
-			bool					SaveHeapFroms(CObjectWriter* pcFile);
-			bool					LoadHeapFroms(CObjectReader* pcFile);
 
 			bool					IsBaseObject(void) const override;
 			size					NumHeapFromHolders(void) const;
@@ -329,13 +326,11 @@ protected:
 			bool					SaveUnmanaged(CObjectWriter* pcFile);
 			bool					SaveUnmanagedField(CObjectWriter* pcFile, CUnmanagedField* pcField);
 			bool					FailUncheckedField(CUnmanagedField* pcField);
-			bool					SaveEmbeddedObjectsHeapFroms(CObjectWriter* pcFile);
 			bool					LoadEmbeddedObjectsManaged(CObjectReader* pcFile);
 			bool					LoadPointers(CObjectReader* pcFile);
 			bool					LoadPrimitives(CObjectReader* pcFile);
 			bool					LoadUnmanaged(CObjectReader* pcFile);
 			bool					LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcField);
-			bool					LoadEmbeddedObjectsHeapFroms(CObjectReader* pcFile);
 
 
 			void					Nes(CPointerField* pcField);

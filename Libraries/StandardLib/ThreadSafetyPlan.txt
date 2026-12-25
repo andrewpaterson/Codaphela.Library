@@ -260,8 +260,8 @@ The audit (step 8)
        HaveMembersMoved, NumLocatedMembers), RemoveCopies, ValidateConsistency, ValidateMemberLocations,
        GetIndexForTesting, GetUnknownMap.
     -  Init, Get, UnsafeGet, Contains, NumElements, NonNullElements, IsEmpty, StartIteration, Iterate,
-       StartIterationPointer, IteratePointer, Sort, EnsureSorted, IsSorted, CalculateIsSorted, IsMustSort, IsSubRoot,
-       MakeSubRoot, GrowTo, Dump, PrintSlots.  (What they return is a CPointer, whose own constructor is the guard.  A set that sorts
+       StartIterationPointer, IteratePointer, Sort, EnsureSorted, IsSorted, CalculateIsSorted, IsMustSort,
+       GrowTo, Dump, PrintSlots.  (What they return is a CPointer, whose own constructor is the guard.  A set that sorts
        itself when it is read is, like any collection, not to be read on one thread while another changes it.)
 
   CArrayWeakObject
@@ -273,7 +273,7 @@ The audit (step 8)
     W  Add (all), Remove (both), RemoveAll, KillAll, TouchAll.
     R  Get, UnsafeGet, GetAll, GetFirst, NumObjects, IsSetHollow.
     I  CreateSet, NullifySet, KillInternal, TestGetSet.
-    -  Init, IsRoot, IsSubRoot.
+    -  Init, IsRoot.
 
   CObjects, and the functions beside it
     W  Malloc, Get (all), GetPossiblyHollow, Root, Dehollow, Flush, Discard, Destroy (both), LoadForward,
@@ -309,7 +309,7 @@ The audit (step 8)
        EmbedIn, the Save and Load pieces), and the field declarations Class() makes (Pointer, WeakPointer, Embedded,
        Primitive, the Unmanageds, Nes), which run inside the allocation that completes the class.
     -  Destroy (it is CObjects'), the Dumps; Init, PostInit and PreInit for an object allocated in Objects (it is
-       known to nobody but the thread making it), GetIndex, GetName, IsNamed, GetClass, HasClass, ClassName, IsRoot, IsSubRoot, IsHollow, IsCollection,
+       known to nobody but the thread making it), GetIndex, GetName, IsNamed, GetClass, HasClass, ClassName, IsRoot, IsHollow, IsCollection,
        IsObject, IsEmbedded, GetEmbeddingContainer, GetEmbedding, NumEmbedded, GetObjectsThisIn, GetClasses,
        IsAllocatedInObjects, SerialisedSize, PrintIdentifier.
 

@@ -97,7 +97,6 @@ struct SEvolverClass
 	CObjectClassDescription*	pcOld;  //The store's (the schema's, renamed).
 	CObjectClassDescription*	pcNow;  //As it is now (the evolver's), NULL if the program hasn't it.
 	bool						bChanged;  //Its records are rewritten.
-	bool						bSameLayout;  //Its embedded objects, at any depth, are where they were.
 	bool						bListed;  //Its instances are listed: it is changed or named by a row.
 	size						uiRow;  //The FieldChange or stock row that serves it, its own or its nearest base's; NO_EVOLVER_ROW if none.
 	size						uiRecords;  //How many records of it the store holds: objects of it stored on their own.
@@ -248,8 +247,7 @@ protected:
 	bool					DropInstance(SEvolverInstance* psInstance);
 	bool					CopyFields(CEvolverFields* pcOld, CBaseObject* pcObject, const char* szClassName);
 	const char*				GetOldFieldName(SObjectFieldDescription* psNow);
-	bool					WriteEvolved(CBaseObject* pcObject, CEvolverFields* pcOld, SEvolverClass* psClass);
-	bool					WriteHolders(CObjectWriter* pcWriter, CBaseObject* pcObject, size* puiPosition, CEvolverFields* pcOld, bool bSameLayout, bool bOutermost);
+	bool					WriteEvolved(CBaseObject* pcObject);
 	bool					RunInstanceChanges(void);
 	bool					EndRun(void);
 	bool					RepointToRemoved(void);

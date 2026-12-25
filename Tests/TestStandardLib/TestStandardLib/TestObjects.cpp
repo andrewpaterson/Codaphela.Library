@@ -136,7 +136,7 @@ void TestObjectsObjectSave(void)
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(121, pDouble->SerialisedSize());
+	AssertLSize(93, pDouble->SerialisedSize());
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(2, pcDatabase->NumDataCached());
 	Pass();
@@ -144,7 +144,7 @@ void TestObjectsObjectSave(void)
 	AssertTrue(pDouble.BaseObject()->Flush());
 	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(121, iSerialisedSize);
+	AssertLSize(93, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(2, pcDatabase->NumDataCached());
 	
@@ -154,18 +154,18 @@ void TestObjectsObjectSave(void)
 	AssertTrue(pDouble.BaseObject()->Flush());
 	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(133, iSerialisedSize);
+	AssertLSize(105, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(2, pcDatabase->NumDataCached());
 
 	pDouble->mszString = OPMalloc<CString>("Different Object");
 
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(133, iSerialisedSize);
+	AssertLSize(105, iSerialisedSize);
 	AssertTrue(pDouble.BaseObject()->Flush());
 	AssertLong(3, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(133, iSerialisedSize);
+	AssertLSize(105, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(3, pcDatabase->NumDataCached());
 
@@ -261,16 +261,14 @@ void TestObjectsFlushDurable(void)
 	ObjectsKill(false);
 
 
-	//Every build writes the same files.  The schema's record, Index/1650_0.DAT, isn't kept: it changes with the classes.
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "90_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "90_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "94_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "94_0.DAT");
+	//Every build writes the same files.  The schema's record, Index/1524_0.DAT, isn't kept: it changes with the classes.
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "58_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "58_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "75_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "75_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "78_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "78_0.DAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "98_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "98_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "118_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "118_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "132_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "132_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "137_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "137_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "141_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "141_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "150_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "150_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "162_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "162_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "102_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "102_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "104_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "104_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "114_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "114_0.DAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "22_0.IDAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "22_0.IDAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "38_0.IDAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "38_0.IDAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "86_0.IDAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "86_0.IDAT");
@@ -849,7 +847,6 @@ void TestObjectsFileMagic(void)
 	AssertObjectFileMagic("BAS", BASIC_OBJECT_FILE);
 	AssertObjectFileMagic("CHK", CHUNKED_OBJECT_FILE);
 	AssertObjectFileMagic("DAT", OBJECT_DATA);
-	AssertObjectFileMagic("HEA", OBJECT_FROM_HEAP);
 	AssertObjectFileMagic("NUL", OBJECT_POINTER_NULL);
 	AssertObjectFileMagic("IDX", OBJECT_POINTER_ID);
 	AssertObjectFileMagic("NAM", OBJECT_POINTER_NAMED);
@@ -1049,17 +1046,16 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A failure to write or read an object says which object it was.
+// A failure to write an object says which object it was.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestObjectsWriteAndReadFailuresNameTheObject(void)
+void TestObjectsWriteFailureNamesTheObject(void)
 {
 	CMemoryFile		cLog;
 	SLogConfig		sLogConfig;
 	char			szLogged[1024];
 	CMemoryFile		cMemory;
 	CObjectWriter	cWriter;
-	CObjectReader	cReader;
 
 	ObjectsInit();
 	{
@@ -1076,37 +1072,6 @@ void TestObjectsWriteAndReadFailuresNameTheObject(void)
 		AssertNotNull(strstr(szLogged, "Could not Save() object ["));
 		AssertNotNull(strstr(szLogged, "Unsaveable"));
 		cMemory.Close();
-		cWriter.Kill();
-		cMemory.Kill();
-
-		//Nothing to read.
-		cMemory.Init();
-		cMemory.Open(EFM_ReadWrite_Create);
-		cReader.Init(&cMemory, NULL);
-		StartCapturingLog(&cLog, &sLogConfig);
-		AssertFalse(cReader.ReadHeapFroms(&pObject));
-		StopCapturingLog(&cLog, &sLogConfig, szLogged, sizeof(szLogged));
-		AssertNotNull(strstr(szLogged, "Could not read object stream size"));
-		AssertNotNull(strstr(szLogged, "Unsaveable"));
-		cMemory.Close();
-		cReader.Kill();
-		cMemory.Kill();
-
-		//A length, then something that isn't the froms' magic.
-		cMemory.Init();
-		cMemory.Open(EFM_ReadWrite_Create);
-		cWriter.Init(&cMemory, NULL);
-		AssertTrue(cWriter.WriteSize((lsize)8));
-		AssertTrue(cWriter.WriteInt32(12345));
-		AssertTrue(cMemory.Seek(0, EFSO_SET));
-		cReader.Init(&cMemory, NULL);
-		StartCapturingLog(&cLog, &sLogConfig);
-		AssertFalse(cReader.ReadHeapFroms(&pObject));
-		StopCapturingLog(&cLog, &sLogConfig, szLogged, sizeof(szLogged));
-		AssertNotNull(strstr(szLogged, "Could not read object froms magic"));
-		AssertNotNull(strstr(szLogged, "Unsaveable"));
-		cMemory.Close();
-		cReader.Kill();
 		cWriter.Kill();
 		cMemory.Kill();
 
@@ -1378,7 +1343,7 @@ void TestObjects(void)
 	TestObjectsMallocArgumentsNotCopied();
 	TestObjectsMallocArgumentsValues();
 	TestObjectsLifeAllocArgumentsNotCopied();
-	TestObjectsWriteAndReadFailuresNameTheObject();
+	TestObjectsWriteFailureNamesTheObject();
 	TestObjectsFileMagic();
 	TestObjectsDependentWriteObjectCompare();
 	TestObjectsCallbacks();

@@ -34,7 +34,6 @@ class CCollection : public CBaseObject
 {
 CONSTRUCTABLE(CCollection)
 protected:
-	bool				mbSubRoot;
 	CPointerLocations*	mpcMemberLocations;  //Where each member is, once there are many to find one in.  NULL until then.
 
 public:
@@ -50,9 +49,6 @@ public:
 	virtual size			NumElements(void) =0;
 	virtual size			NonNullElements(void) =0;
 	virtual bool			IsEmpty(void) =0;
-
-			void			MakeSubRoot(void);
-			bool			IsSubRoot(void) const override;
 
 			void			ValidateConsistency(void) override;
 			void			ValidateMemberLocations(void);
