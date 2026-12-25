@@ -236,7 +236,8 @@ Writes the array's allocator, header and elements ([`CArrayBlockBase::Write`]), 
 
 Reads an array Write wrote, in place of an Init: it initialises the mutex, then reads the array.
 
-- Returns: false if a read failed.
+- Returns: false if a read failed.  The array holds nothing then, its mutex too, and mustn't be used or killed before
+  an Init or another Read.
 
 ### [`CSafeArrayBlock::MemcpyDestAndUnlock`]
 

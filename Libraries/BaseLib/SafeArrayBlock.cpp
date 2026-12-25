@@ -628,6 +628,11 @@ bool CSafeArrayBlock::Read(CFileReader* pcFileReader)
 	m.Lock();
 	bResult = c.Read(pcFileReader);
 	m.Unlock();
+	if (!bResult)
+	{
+		//As the array: one that can't be read needn't be killed.
+		m.Kill();
+	}
 
 	return bResult;
 }
