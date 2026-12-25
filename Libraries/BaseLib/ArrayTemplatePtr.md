@@ -36,8 +36,8 @@ Frees the block of pointers.  It frees nothing the pointers point at.
 
 ### [`CArrayTemplatePtr::Add`]
 
-Adds the pointer pv at the end, growing the block if it is full.  It doesn't check that the array grew: if the
-memory can't be had, it writes pv through NULL.
+Adds the pointer pv at the end, growing the block if it is full.  If the memory can't be had nothing is added, which
+only NumElements shows.
 
 ### [`CArrayTemplatePtr::Get`]
 

@@ -73,7 +73,10 @@ void CArrayBlockBase<SIZE>::Init(CMallocator* pcMalloc, Count iElementSize, void
 {
 	Init(pcMalloc, iElementSize);
 	Resize(uiNumData);
-	SIZE::Copy(mpvArray, pvData, iElementSize * uiNumData);
+	if (miUsedElements == uiNumData)
+	{
+		SIZE::Copy(mpvArray, pvData, iElementSize * uiNumData);
+	}
 }
 
 
@@ -396,6 +399,10 @@ typename SIZE::Count CArrayBlockBase<SIZE>::AddExistingGetIndex(void* pvData)
 	void* pv;
 
 	pv = Add();
+	if (pv == NULL)
+	{
+		return SIZE::NotFound;
+	}
 	SIZE::Copy(pv, pvData, miElementSize);
 	return miUsedElements - 1;
 }

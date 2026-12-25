@@ -99,7 +99,10 @@ void CArrayTemplatePtr<M>::Add(M* pv)
 	M** pvTemp;
 
 	pvTemp = CArrayTemplate<M*>::Add();
-	*pvTemp = pv;
+	if (pvTemp)
+	{
+		*pvTemp = pv;
+	}
 }
 
 
