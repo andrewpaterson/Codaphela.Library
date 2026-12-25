@@ -50,6 +50,18 @@ static float64 gaafPinStrokes[NUM_PIN_STROKES][4] =
 };
 
 
+//The outlined icons' lines in a 16 x 16 cel: each point's x, then its y.
+const float64	gafFolder[] = {1.5, 3.5,  6.5, 3.5,  8.5, 5.5,  14.5, 5.5,  14.5, 12.5,  1.5, 12.5};
+const float64	gafPage[] = {3.5, 1.5,  9.5, 1.5,  12.5, 4.5,  12.5, 14.5,  3.5, 14.5};
+const float64	gafPageFold[] = {9.5, 1.5,  9.5, 4.5,  12.5, 4.5};
+const float64	gafHouse[] = {2.5, 14.5,  2.5, 7.5,  8.0, 2.0,  13.5, 7.5,  13.5, 14.5};
+const float64	gafHouseDoor[] = {6.5, 14.5,  6.5, 10.5,  9.5, 10.5,  9.5, 14.5};
+const float64	gafOpenFolder[] = {8.5, 12.5,  1.5, 12.5,  1.5, 3.5,  6.5, 3.5,  8.5, 5.5,  14.5, 5.5,  14.5, 8.5};
+const float64	gafPlus[] = {12.5, 9.5,  12.5, 15.5,  9.5, 12.5,  15.5, 12.5};
+const float64	gafScreen[] = {1.5, 2.5,  14.5, 2.5,  14.5, 11.5,  1.5, 11.5};
+const float64	gafStand[] = {7.5, 11.5,  7.5, 13.5,  4.5, 13.5,  11.5, 13.5};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // An image to draw an icon or a strip on: red, green, blue and opacity,
@@ -675,15 +687,7 @@ Ptr<CImageCel> CJewelImageGenerator::CreateKeyboard(ARGB32 sColour, CColourForma
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateFolder(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
-	SFloat64Vec2	asPoints[6];
-
-	asPoints[0].Init(1.5, 3.5);
-	asPoints[1].Init(6.5, 3.5);
-	asPoints[2].Init(8.5, 5.5);
-	asPoints[3].Init(14.5, 5.5);
-	asPoints[4].Init(14.5, 12.5);
-	asPoints[5].Init(1.5, 12.5);
-	return DrawOutline(asPoints, 6, NULL, 0, sColour, pcFormat);
+	return DrawOutline(gafFolder, 6, NULL, 0, sColour, pcFormat);
 }
 
 
@@ -695,18 +699,7 @@ Ptr<CImageCel> CJewelImageGenerator::CreateFolder(ARGB32 sColour, CColourFormatH
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateFile(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
-	SFloat64Vec2	asPoints[5];
-	SFloat64Vec2	asFold[3];
-
-	asPoints[0].Init(3.5, 1.5);
-	asPoints[1].Init(9.5, 1.5);
-	asPoints[2].Init(12.5, 4.5);
-	asPoints[3].Init(12.5, 14.5);
-	asPoints[4].Init(3.5, 14.5);
-	asFold[0].Init(9.5, 1.5);
-	asFold[1].Init(9.5, 4.5);
-	asFold[2].Init(12.5, 4.5);
-	return DrawOutline(asPoints, 5, asFold, 3, sColour, pcFormat);
+	return DrawOutline(gafPage, 5, gafPageFold, 3, sColour, pcFormat);
 }
 
 
@@ -718,19 +711,7 @@ Ptr<CImageCel> CJewelImageGenerator::CreateFile(ARGB32 sColour, CColourFormatHel
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateHome(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
-	SFloat64Vec2	asPoints[5];
-	SFloat64Vec2	asDoor[4];
-
-	asPoints[0].Init(2.5, 14.5);
-	asPoints[1].Init(2.5, 7.5);
-	asPoints[2].Init(8.0, 2.0);
-	asPoints[3].Init(13.5, 7.5);
-	asPoints[4].Init(13.5, 14.5);
-	asDoor[0].Init(6.5, 14.5);
-	asDoor[1].Init(6.5, 10.5);
-	asDoor[2].Init(9.5, 10.5);
-	asDoor[3].Init(9.5, 14.5);
-	return DrawOutline(asPoints, 5, asDoor, 4, sColour, pcFormat);
+	return DrawOutline(gafHouse, 5, gafHouseDoor, 4, sColour, pcFormat);
 }
 
 
@@ -744,30 +725,12 @@ Ptr<CImageCel> CJewelImageGenerator::CreateNewFolder(ARGB32 sColour, CColourForm
 {
 	Ptr<CImageCel>	pCel;
 	CVectorPath		cPath;
-	SFloat64Vec2	asFolder[7];
-	SFloat64Vec2	asPlus[4];
-	size			i;
-
-	asFolder[0].Init(8.5, 12.5);
-	asFolder[1].Init(1.5, 12.5);
-	asFolder[2].Init(1.5, 3.5);
-	asFolder[3].Init(6.5, 3.5);
-	asFolder[4].Init(8.5, 5.5);
-	asFolder[5].Init(14.5, 5.5);
-	asFolder[6].Init(14.5, 8.5);
-	asPlus[0].Init(12.5, 9.5);
-	asPlus[1].Init(12.5, 15.5);
-	asPlus[2].Init(9.5, 12.5);
-	asPlus[3].Init(15.5, 12.5);
 
 	cPath.Init();
 	cPath.BeginPart(true);
-	for (i = 1; i < 7; i++)
-	{
-		AddVectorStroke(&cPath, &asFolder[i - 1], &asFolder[i], 0.5);
-	}
-	AddVectorStroke(&cPath, &asPlus[0], &asPlus[1], 0.5);
-	AddVectorStroke(&cPath, &asPlus[2], &asPlus[3], 0.5);
+	AddStrokes(&cPath, gafOpenFolder, 7, false);
+	AddStrokes(&cPath, gafPlus, 2, false);
+	AddStrokes(&cPath, &gafPlus[4], 2, false);
 	pCel = DrawPath(&cPath, sColour, pcFormat);
 	cPath.Kill();
 	return pCel;
@@ -782,18 +745,7 @@ Ptr<CImageCel> CJewelImageGenerator::CreateNewFolder(ARGB32 sColour, CColourForm
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateDesktop(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
-	SFloat64Vec2	asScreen[4];
-	SFloat64Vec2	asStand[4];
-
-	asScreen[0].Init(1.5, 2.5);
-	asScreen[1].Init(14.5, 2.5);
-	asScreen[2].Init(14.5, 11.5);
-	asScreen[3].Init(1.5, 11.5);
-	asStand[0].Init(7.5, 11.5);
-	asStand[1].Init(7.5, 13.5);
-	asStand[2].Init(4.5, 13.5);
-	asStand[3].Init(11.5, 13.5);
-	return DrawOutline(asScreen, 4, asStand, 4, sColour, pcFormat);
+	return DrawOutline(gafScreen, 4, gafStand, 4, sColour, pcFormat);
 }
 
 
@@ -911,34 +863,46 @@ Ptr<CImageCel> CJewelImageGenerator::DrawPath(CVectorPath* pcPath, ARGB32 sColou
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds a one pixel stroke from each point (its x, then its y) to the next, and
+// from the last to the first if bClosed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CJewelImageGenerator::AddStrokes(CVectorPath* pcPath, const float64* afPoints, size uiNumPoints, bool bClosed)
+{
+	SFloat64Vec2	sStart;
+	SFloat64Vec2	sEnd;
+	size			uiEnd;
+	size			i;
+
+	for (i = 1; i < uiNumPoints + (bClosed ? 1 : 0); i++)
+	{
+		uiEnd = i % uiNumPoints;
+		sStart.Init(afPoints[(i - 1) * 2], afPoints[(i - 1) * 2 + 1]);
+		sEnd.Init(afPoints[uiEnd * 2], afPoints[uiEnd * 2 + 1]);
+		AddVectorStroke(pcPath, &sStart, &sEnd, 0.5);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A 16 x 16 cel of one pixel wide strokes around the closed shape
 // asPoints, and along the open line asExtra (which can be NULL).  Points
 // on pixel centres keep straight edges sharp.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImageCel> CJewelImageGenerator::DrawOutline(SFloat64Vec2* asPoints, size uiNumPoints, SFloat64Vec2* asExtra, size uiNumExtra, ARGB32 sColour, CColourFormatHelper* pcFormat)
+Ptr<CImageCel> CJewelImageGenerator::DrawOutline(const float64* afPoints, size uiNumPoints, const float64* afExtra, size uiNumExtra, ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>			pImage;
 	CImageDraw			cDraw;
 	CVectorPath			cPath;
-	SFloat64Vec2*		psStart;
-	SFloat64Vec2*		psEnd;
-	size				i;
 
 	pImage = CreateClearImage(16, 16);
 
 	cPath.Init();
 	cPath.BeginPart(true);
-	for (i = 0; i < uiNumPoints; i++)
-	{
-		psStart = &asPoints[i];
-		psEnd = &asPoints[(i + 1) % uiNumPoints];
-		AddVectorStroke(&cPath, psStart, psEnd, 0.5);
-	}
-	for (i = 1; i < uiNumExtra; i++)
-	{
-		AddVectorStroke(&cPath, &asExtra[i - 1], &asExtra[i], 0.5);
-	}
+	AddStrokes(&cPath, afPoints, uiNumPoints, true);
+	AddStrokes(&cPath, afExtra, uiNumExtra, false);
 
 	cDraw.Init(&pImage);
 	cDraw.SetColour(sColour);
