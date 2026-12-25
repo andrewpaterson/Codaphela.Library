@@ -169,7 +169,6 @@ void TestPartialRedrawEverywhere(size uiMismatchesBefore)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection DuplicatedCode: a test program's main starts and ends what its tests use, as each program's does.
 int __cdecl main(void)
 {
 	CFileUtil	cFileUtil;

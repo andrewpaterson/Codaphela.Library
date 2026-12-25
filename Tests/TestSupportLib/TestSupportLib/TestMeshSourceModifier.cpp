@@ -17,7 +17,6 @@
 #include "SupportLib/MeshTorusEditor.h"
 #include "SupportLib/MeshTubeEditor.h"
 #include "TestLib/Assert.h"
-#include "TestMeshModifierStack.h"
 
 
 enum ETestMeshShape
