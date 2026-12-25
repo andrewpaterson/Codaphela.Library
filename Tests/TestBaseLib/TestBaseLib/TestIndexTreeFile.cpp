@@ -3957,6 +3957,35 @@ void TestIndexTreeFileRootSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tree given its mallocator to own frees its nodes before it (AddressSanitizer says if not).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileOwnsMallocator(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+
+	cHelper.Init("Output" _FS_"IndexTreeOwnsMallocator", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, CMemoryAllocator::Create(), IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("Slot", "Data"));
+	AssertString("Data", GetString(&cAccess, "Slot"));
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -4020,6 +4049,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileCorruptSlot();
 	TestIndexTreeFileDebugDamaged();
 	TestIndexTreeFileRootSize();
+	TestIndexTreeFileOwnsMallocator();
 
 	TestStatistics();
 	DataMemoryKill();
