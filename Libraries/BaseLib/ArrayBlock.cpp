@@ -201,6 +201,11 @@ typename SIZE::Count CArrayBlockBase<SIZE>::SetUsedElements(Count iUsedElements)
 template<class SIZE>
 bool CArrayBlockBase<SIZE>::SetChunkSize(Count iChunkSize)
 {
+	if ((iChunkSize == 0) || (miChunkSize == 0))
+	{
+		return false;
+	}
+
 	if (iChunkSize < miChunkSize)
 	{
 		if (miChunkSize % iChunkSize == 0)
@@ -563,7 +568,7 @@ void CArrayBlockBase<SIZE>::PrivateRemoveRange(Count iStartIndex, Count iEndInde
 	void*	pvStart;
 	void*	pv;
 
-	if (iEndIndexExclusive <= iStartIndex)
+	if ((iEndIndexExclusive <= iStartIndex) || (iStartIndex >= miUsedElements))
 	{
 		return;
 	}
@@ -1672,7 +1677,11 @@ void CArrayBlockBase<SIZE>::InsertBatch(Count iFirstElementPos, Count iNumInBatc
 	Count	iRemaining;
 	Count	iStride;
 
-	if (SIZE::CheckSize && ((iNumBatches != 0) && (iNumInBatch > SIZE::Max / iNumBatches)))
+	if ((iNumInBatch == 0) || (iNumBatches == 0))
+	{
+		return;
+	}
+	if (SIZE::CheckSize && (iNumInBatch > SIZE::Max / iNumBatches))
 	{
 		Overflowed();
 		return;

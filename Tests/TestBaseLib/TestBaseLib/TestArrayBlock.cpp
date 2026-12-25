@@ -425,6 +425,53 @@ void TestArrayBlockInts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A batch of nothing, a range that starts past the end and a chunk size of 0
+// change nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayBlockNothingToDo(void)
+{
+	CArrayBlock		cArray;
+	int32			i;
+	bool			bSame;
+
+	cArray.Init(sizeof(int32));
+	for (i = 0; i < 6; i++)
+	{
+		cArray.Add(&i);
+	}
+
+	cArray.InsertBatch(1, 2, 0, 1);
+	AssertSize(6, cArray.NumElements());
+	cArray.InsertBatch(1, 0, 3, 1);
+	AssertSize(6, cArray.NumElements());
+
+	cArray.RemoveRange(8, 10);
+	AssertSize(6, cArray.NumElements());
+	cArray.RemoveRange(6, 7);
+	AssertSize(6, cArray.NumElements());
+
+	AssertFalse(cArray.SetChunkSize(0));
+	AssertTrue(cArray.SetChunkSize(cArray.ChunkSize() * 2));
+
+	bSame = true;
+	for (i = 0; i < 6; i++)
+	{
+		bSame &= (*(int32*)cArray.Get((size)i) == i);
+	}
+	AssertTrue(bSame);
+
+	cArray.RemoveRange(4, 10);
+	AssertSize(4, cArray.NumElements());
+	cArray.Kill();
+
+	cArray._Init();
+	AssertFalse(cArray.SetChunkSize(4));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlock(void)
@@ -441,6 +488,7 @@ void TestArrayBlock(void)
 	TestArrayBlockFindInSorted<CArrayLargeBlock, lsize>();
 	TestArrayBlockTakeFrom<CArrayBlock>();
 	TestArrayBlockTakeFrom<CArrayLargeBlock>();
+	TestArrayBlockNothingToDo();
 
 	MemoryKill();
 	TestStatistics();
