@@ -94,14 +94,11 @@ Finds the file a path names on disk ([`CFileSystem::GetFileNode`]).
 
 ### [`CFiles::GetPackFile`]
 
-Finds a file in the pack files.  With a path only, it tries, in order, each pack file whose path szFullName starts
-with, and returns the first that has the file.  With a pack file too, it looks for the rest of the path, after the
-pack file's path and one more character (the '/'), in that pack file alone.
+Finds a file in the pack files.  With a path only, it tries, in order, each pack file whose path and a '/'
+szFullName starts with, and returns the first that has the file.  With a pack file too, it looks for the rest of the
+path, after the pack file's path and the '/', in that pack file alone.
 
-The first doesn't check that a '/' follows the pack file's path: "Sounds/CheeseCake.txt" starts with
-"Sounds/Cheese", so Sounds/Cheese.PAK is asked for "ake.txt".
-
-- Returns: a new [`CPackFile`] on the file ([`PackFile`]), or NULL.
+- Returns: a new [`CPackFile`] on the file ([`PackFile`]), or NULL, also if the path is a directory's.
 
 ### [`CFiles::AddPackFile`]
 

@@ -241,7 +241,7 @@ CPackFile* CFiles::GetPackFile(const char* szFullName)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcPackFiles = mcPackFilesArray.Get(i);
-		bResult = sz.StartsWith(pcPackFiles->mszOffset.Text());
+		bResult = sz.StartsWith(pcPackFiles->mszOffset.Text()) && (szFullName[pcPackFiles->mszOffset.Length()] == '/');
 		if (bResult)
 		{
 			pcPackFile = GetPackFile(pcPackFiles, szFullName);
@@ -269,7 +269,7 @@ CPackFile* CFiles::GetPackFile(CPackFileOffset*	pcPackFiles, const char* szFullN
 	sz.Init(szFullName, pcPackFiles->mszOffset.Length()+1);
 	pcNode = pcPackFiles->mcPackFiles.GetNode(sz.Text());
 	sz.Kill();
-	if (pcNode)
+	if (pcNode && pcNode->IsFile())
 	{
 		pcPackFile = PackFile(&pcPackFiles->mcPackFiles, pcNode->File());
 		return pcPackFile;
