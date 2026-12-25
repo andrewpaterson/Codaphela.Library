@@ -99,9 +99,6 @@ size in bits only, and its size in bytes is 0.  A string's size is 0 too: its si
 [`NYBBLE_SIZE`]).  Those in bits have the flag [`SIZE_IN_BITS`] set, so the two kinds can be told apart.  An
 enumeration's, [`ENUM_BYTE_SIZE`], is room for two values: the enumerator and which enumeration it is of.
 
-[`IntPrimitive`], [`UIntPrimitive`] and [`SizePrimitive`] say which fixed type an `#!text int`, a [`uint`] and a
-[`size`] are on the target being built for.
-
 ## Converting a value
 
 [`gcTypeConverter`], a [`CTypeConverter`], turns a value of one type into another's:

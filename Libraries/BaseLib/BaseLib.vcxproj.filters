@@ -2978,9 +2978,6 @@
     <ClCompile Include="BinarySearch.cpp">
       <Filter>Source\Search</Filter>
     </ClCompile>
-    <ClCompile Include="DataTypes.cpp">
-      <Filter>Source\Data\Primitive</Filter>
-    </ClCompile>
     <ClCompile Include="MapIntString.cpp">
       <Filter>Source\Data\Map\Map\Primitive</Filter>
     </ClCompile>

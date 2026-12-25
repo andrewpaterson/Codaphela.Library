@@ -147,10 +147,5 @@ enum EPrimitiveType
 #endif // SIZE_16
 
 
-EPrimitiveType IntPrimitive(void);
-EPrimitiveType SizePrimitive(void);
-EPrimitiveType UIntPrimitive(void);
-
-
 #endif // __DATA_TYPES_H__
 
