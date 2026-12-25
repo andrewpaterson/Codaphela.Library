@@ -200,10 +200,10 @@ Logs a write of iSize times iCount bytes from pvSource at the position, and move
 length if they end past it.  If the bytes overlap or touch logged writes, they are merged with them: into the last
 command if that is the one write they touch and they don't start before it (ExtendLastWrite), else into a new write
 at the end of the log that replaces all of them (AmalgamateOverlappingWrites).  Otherwise they are a new write
-command.  If the command can't be added the bytes aren't logged and the position stays where it was.  A write of no
-bytes logs nothing.
+command.  If the command can't be added, or the writes it touches can't be listed, the bytes aren't logged and the
+position stays where it was.  A write of no bytes logs nothing.
 
-- Returns: iCount; 0 if the file isn't open for writing or a new write command couldn't be added.
+- Returns: iCount; 0 if the file isn't open for writing or there is no memory for the write.
 
 ### [`CLogFile::Read`]
 
@@ -305,8 +305,9 @@ Finds the logged writes from command iWriteIndex on that overlap the range and a
 says whether they leave part of the range uncovered.  It lets the tests try FindTouchingWriteCommands and FindHoles
 together.
 
-- `papvOverlapping`: gets the writes found, and is initialised again if any are (FindTouchingWriteCommands).
-- Returns: whether part of the range is uncovered; true if no write overlaps it and its length isn't 0.
+- `papvOverlapping`: gets the writes found, and is initialised again (FindTouchingWriteCommands).
+- Returns: whether part of the range is uncovered; true if no write overlaps it, or there is no memory to list one,
+  and its length isn't 0.
 
 ### [`CLogFile::IsBegun`]
 
@@ -320,9 +321,9 @@ Sets whether Commit flushes the file and syncs its directory.
 
 Finds the write commands, from iStartIndex to the end of the log, that overlap the range; with bMustOverlap false,
 also those that only touch it, ending just before it or starting just after.  It adds each to papvOverlapping with its
-index in the log.  It initialises papvOverlapping only when it finds one, so the caller kills it only then.
+index in the log.  It initialises papvOverlapping, which the caller kills whatever is returned.
 
-- Returns: whether it found any.
+- Returns: false if there is no memory to list one of them.
 
 ### [`CLogFile::Overlaps`]
 
@@ -352,7 +353,8 @@ everything written so far at each append.
 Whether the writes in papvOverlapping leave a byte of the range uncovered: it sorts a copy of them by position and
 looks for a gap before, between or after them.
 
-- Returns: whether there is a gap; false if the range is empty or there are no writes.
+- Returns: whether there is a gap; false if the range is empty or there are no writes.  It is true too if there is no
+  memory for the copy, as ReadTouchingWrites then only reads the backing file under the writes as well.
 
 ### [`CLogFile::UpdateLength`]
 
@@ -384,7 +386,7 @@ then it copies the writes over it.  If none overlaps, it fills pvDest with zeros
 So bytes past the backing file's end and not written read as zeros, as in a disk file.
 
 - Returns: iCount, which Read limits to the file's length; 0 if the backing file has bytes under the read and they
-  can't be read.
+  can't be read, or there is no memory to list the writes.
 
 ### [`CLogFile::CopyWritesToRead`]
 

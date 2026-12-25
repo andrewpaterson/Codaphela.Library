@@ -596,10 +596,8 @@ CLogFileCommandTruncate* CLogFile::AddTruncateCommand(filePos iSize)
 lsize CLogFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 {
 	CArrayIntAndPointer		apvOverlapping;
-	bool					bAny;
 	bool					bResult;
 	lsize					iByteLength;
-	CLogFileCommandWrite*	pcWrite;
 
 	if (IsFileModeWritable(meFileMode))
 	{
@@ -611,27 +609,26 @@ lsize CLogFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 			return iCount;
 		}
 
-		bAny = FindTouchingWriteCommands(0, &apvOverlapping, miPosition, iByteLength, false);
-		if (bAny)
+		//Merged with only some of the writes it touches, their bytes would go over newer ones in the others.
+		bResult = FindTouchingWriteCommands(0, &apvOverlapping, miPosition, iByteLength, false);
+		if (bResult)
 		{
-			bResult = ExtendLastWrite(&apvOverlapping, pvSource, miPosition, iByteLength) || AmalgamateOverlappingWrites(&apvOverlapping, pvSource, miPosition, iByteLength);
-			apvOverlapping.Kill();
-			if (!bResult)
+			if (apvOverlapping.NumElements() != 0)
 			{
-				return 0;
+				bResult = ExtendLastWrite(&apvOverlapping, pvSource, miPosition, iByteLength) || AmalgamateOverlappingWrites(&apvOverlapping, pvSource, miPosition, iByteLength);
 			}
-			miPosition += iByteLength;
+			else
+			{
+				bResult = AddWriteCommand(miPosition, (void*)pvSource, iByteLength) != NULL;
+			}
 		}
-		else
+		apvOverlapping.Kill();
+		if (!bResult)
 		{
-			pcWrite = AddWriteCommand(miPosition, (void*)pvSource, iByteLength);
-			if (!pcWrite)
-			{
-				return 0;
-			}
+			return 0;
+		}
 
-			miPosition += iByteLength;
-		}
+		miPosition += iByteLength;
 		UpdateLength();
 		return iCount;
 	}
@@ -900,15 +897,18 @@ lsize CLogFile::ReadWithNoTouchingWrites(void* pvDest, lsize iSize, lsize iCount
 lsize CLogFile::ReadTouchingWrites(size uiWriteIndex, void* pvDest, lsize iSize, lsize iCount)
 {
 	CArrayIntAndPointer	apvOverlapping;
-	bool			bAny;
-	bool			bHoles;
-	lsize			iByteSize;
-	lsize			iBackingBytes;
+	bool				bHoles;
+	lsize				iByteSize;
+	lsize				iBackingBytes;
 
 	iByteSize = iSize * iCount;
 	iBackingBytes = NumBackingFileBytes(iByteSize);
-	bAny = FindTouchingWriteCommands(uiWriteIndex, &apvOverlapping, miPosition, iByteSize, true);
-	if (bAny)
+	if (!FindTouchingWriteCommands(uiWriteIndex, &apvOverlapping, miPosition, iByteSize, true))
+	{
+		apvOverlapping.Kill();
+		return 0;
+	}
+	if (apvOverlapping.NumElements() != 0)
 	{
 		bHoles = FindHoles(&apvOverlapping, miPosition, iByteSize);
 		if (bHoles)
@@ -1114,24 +1114,11 @@ int CompareLogFileWrite(const void* pv1, const void* pv2)
 //////////////////////////////////////////////////////////////////////////
 bool CLogFile::TestFindHoles(size uiWriteIndex, CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength)
 {
-	bool	bAny;
-
-	bAny = FindTouchingWriteCommands(uiWriteIndex, papvOverlapping, iPosition, iLength, true);
-	if (bAny)
+	if (!FindTouchingWriteCommands(uiWriteIndex, papvOverlapping, iPosition, iLength, true) || (papvOverlapping->NumElements() == 0))
 	{
-		return FindHoles(papvOverlapping, iPosition, iLength);
+		return iLength != 0;
 	}
-	else
-	{
-		if (iLength == 0)
-		{
-			return false;
-		}
-		else
-		{
-			return true;
-		}
-	}
+	return FindHoles(papvOverlapping, iPosition, iLength);
 }
 
 
@@ -1180,6 +1167,12 @@ bool CLogFile::FindHoles(CArrayIntAndPointer* papvOverlapping, filePos iPosition
 
 	apvOverlappingSorted.Init();
 	apvOverlappingSorted.Copy(papvOverlapping);
+	if (apvOverlappingSorted.NumElements() != papvOverlapping->NumElements())
+	{
+		//Reading the backing file under writes that leave no gap does no harm.
+		apvOverlappingSorted.Kill();
+		return true;
+	}
 	apvOverlappingSorted.QuickSort(CompareLogFileWrite);
 
 	apvOverlappingSorted.Get(0, (void**)&psWrite, &eCommand);
@@ -1229,10 +1222,9 @@ bool CLogFile::FindTouchingWriteCommands(size iStartIndex, CArrayIntAndPointer* 
 	size					iIndex;
 	CLogFileCommandWrite*	psWrite;
 	CLogFileCommand*		psCommand;
-	bool					bInitialised;
 	size					uiNumCommands;
 
-	bInitialised = false;
+	papvOverlapping->Init();
 	if (!bMustOverlap)
 	{
 		iPosition--;
@@ -1248,18 +1240,15 @@ bool CLogFile::FindTouchingWriteCommands(size iStartIndex, CArrayIntAndPointer* 
 			psWrite = (CLogFileCommandWrite*)psCommand;
 			if (Overlaps(iPosition, iLength, psWrite))
 			{
-				if (!bInitialised)
+				if (!papvOverlapping->Add(psWrite, (uint)iIndex))
 				{
-					papvOverlapping->Init();
-					bInitialised = true;
+					return false;
 				}
-
-				papvOverlapping->Add(psWrite, (uint)iIndex);
 			}
 		}
 	}
 
-	return bInitialised;
+	return true;
 }
 
 
