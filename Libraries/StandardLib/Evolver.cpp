@@ -38,6 +38,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //The bytes of records an evolution writes before it commits them as a batch, unless SetBatchSize says otherwise.
 #define EVOLVER_BATCH_SIZE	((lsize)16 * 1024 * 1024)
 
+//How many objects in memory, or repointed, before RepointToRemoved commits and empties memory.
+#define EVOLVER_REPOINT_OBJECTS	1000
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -325,7 +328,8 @@ CInternalObjectDeserialiser* CEvolver::GetDependents(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The object an old pointer identifies, or the one embedded in it that
-// it points to: the object in memory, or a hollow standing for it.
+// it points to: the object in memory, or a hollow standing for it.  NULL
+// if the run deleted it and it lives on in none.
 //
 //////////////////////////////////////////////////////////////////////////
 CEmbeddedObject* CEvolver::Resolve(CPointerHeader* pcHeader)
@@ -339,6 +343,10 @@ CEmbeddedObject* CEvolver::Resolve(CPointerHeader* pcHeader)
 	}
 	if (pcObject == NULL)
 	{
+		if (mcDependents.IsMissing(pcHeader))
+		{
+			return NULL;
+		}
 		pcObject = mpcObjects->AllocateInternalHollow(pcHeader->IsNamed() ? pcHeader->GetName() : "", pcHeader->moi, pcHeader->muiNumEmbedded);
 		if (pcObject == NULL)
 		{
@@ -1223,9 +1231,9 @@ bool CEvolver::Evolve(void)
 	bResult = bResult && RunDatabaseChanges(ERK_DatabaseBefore);
 	bResult = bResult && RunFieldChanges();
 	bResult = bResult && RunInstanceChanges();
-	bResult = bResult && ((mpcFile == NULL) || RepointToRemoved());
+	bResult = bResult && RepointToRemoved();
 	bResult = bResult && RunDatabaseChanges(ERK_DatabaseAfter);
-	bResult = bResult && ((mpcFile == NULL) || (FindRow(ERK_DatabaseAfter, "") == NO_EVOLVER_ROW) || RepointToRemoved());
+	bResult = bResult && ((FindRow(ERK_DatabaseAfter, "") == NO_EVOLVER_ROW) || RepointToRemoved());
 	bResult = bResult && EndRun();
 	mpcObjects->mpcEvolver = NULL;
 	bResult = bResult && ((mpcFile == NULL) || mpcFile->Write(mpcSchema));
@@ -2153,11 +2161,15 @@ bool CEvolver::ReadLayerMerges(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file's records list no holders, so a pointer to an object the run
-// deleted (dropped, retired, or destroyed by a rule) may be left in a
-// record whose object wasn't loaded then.  Each object is loaded, and
-// each pointer to an index the file no longer holds is pointed at the
-// object it was merged into, or set to NULL.
+// A pointer to an object the run deleted (dropped, retired, or destroyed
+// by a rule) is left in each record whose object wasn't loaded then.
+// Each object is loaded (of a stack's top layer: those under it were by
+// their own runs), and each pointer to an index that is gone is pointed
+// at the object it was merged into, or set to NULL.  A store without
+// merges needs none of it: its pointers to deleted objects are loaded as
+// NULL (CInternalObjectDeserialiser::IsMissing).  Memory is emptied as it
+// goes, or everything the root reaches would stay once the root is loaded,
+// and as it ends.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::RepointToRemoved(void)
@@ -2175,14 +2187,20 @@ bool CEvolver::RepointToRemoved(void)
 	OIndex						oiInto;
 	lsize						i;
 	size						j;
+	size						uiRepointed;
 	bool						bResult;
+
+	if ((mpcFile == NULL) && (masMerges.NumElements() == 0))
+	{
+		return true;
+	}
 
 	pcConnection = mpcObjects->mpcDataConnection;
 	aoiRecords.Init();
 	oi = pcConnection->StartIndexIteration(&sIter, NULL, NULL, 0);
 	while (oi != INVALID_O_INDEX)
 	{
-		if (oi < FIRST_RESERVED_O_INDEX)
+		if ((oi < FIRST_RESERVED_O_INDEX) && (pcConnection->LayerOf(oi) == 0))
 		{
 			aoiRecords.Add(oi);
 		}
@@ -2194,6 +2212,7 @@ bool CEvolver::RepointToRemoved(void)
 	{
 		bResult = Stop("the store's records can't all be listed to repoint their pointers to deleted objects");
 	}
+	uiRepointed = 0;
 	for (i = 0; bResult && (i < aoiRecords.NumElements()); i++)
 	{
 		pObject = mpcObjects->Get(aoiRecords.GetValue(i));
@@ -2220,7 +2239,8 @@ bool CEvolver::RepointToRemoved(void)
 		for (j = 0; bResult && (j < apcRemoved.NumElements()); j++)
 		{
 			pcContainer = apcRemoved.GetPtr(j);
-			oiInto = GetMergedInto(pcContainer->GetIndex());
+			SetHoldersDirty(pcContainer);
+			oiInto = GetLivingInto(pcContainer->GetIndex());
 			if (oiInto != INVALID_O_INDEX)
 			{
 				pInto = mpcObjects->Get(oiInto);
@@ -2238,17 +2258,44 @@ bool CEvolver::RepointToRemoved(void)
 				pcContainer->KillInternal(true, true);
 			}
 		}
-		if (bResult && (apcRemoved.NumElements() > 0))
+		if (apcRemoved.NumElements() > 0)
 		{
-			pObject.BaseObject()->SetDirty(true);
-			bResult = Commit();
+			uiRepointed++;
 		}
 		apcRemoved.Kill();
 		pObject = NULL;
 		pInto = NULL;
+		if (bResult && ((uiRepointed >= EVOLVER_REPOINT_OBJECTS) || (mpcObjects->NumMemoryIndexes() >= EVOLVER_REPOINT_OBJECTS)))
+		{
+			uiRepointed = 0;
+			bResult = Commit() && mpcObjects->UnloadAll();
+		}
 	}
 	aoiRecords.Kill();
-	return bResult;
+	return bResult && Commit() && mpcObjects->UnloadAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The objects in memory that point at pcObject, or at one embedded in it,
+// marked as changed: their pointers are about to be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CEvolver::SetHoldersDirty(CBaseObject* pcObject)
+{
+	CEmbeddedObject*	pcEmbedded;
+	size				i;
+	size				j;
+
+	for (i = 0; i < pcObject->NumEmbedded(); i++)
+	{
+		pcEmbedded = pcObject->GetEmbeddedObject(i);
+		for (j = 0; j < pcEmbedded->CEmbeddedObject::NumHeapFroms(); j++)
+		{
+			pcEmbedded->CEmbeddedObject::GetHeapFrom(j)->GetEmbeddingContainer()->SetDirty(true);
+		}
+	}
 }
 
 
@@ -2266,6 +2313,19 @@ void CEvolver::Merged(OIndex oiMerged, OIndex oiInto)
 	sMerge.oiMerged = oiMerged;
 	sMerge.oiInto = oiInto;
 	masMerges.InsertIntoSorted(CompareEvolverMerge, &sMerge, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a pointer to oi, which has no record, is kept as it is loaded,
+// for RepointToRemoved to find: a file's, and one to an object that was
+// merged into another.  Any other is loaded as NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::IsRepointed(OIndex oi)
+{
+	return (mpcFile != NULL) || (GetMergedInto(oi) != INVALID_O_INDEX);
 }
 
 
@@ -2290,46 +2350,50 @@ OIndex CEvolver::GetMergedInto(OIndex oiMerged)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The instance the store holds that oiMerged lives on in, through each
+// merge of what it was merged into, INVALID_O_INDEX if it wasn't merged.
+//
+//////////////////////////////////////////////////////////////////////////
+OIndex CEvolver::GetLivingInto(OIndex oiMerged)
+{
+	OIndex	oiInto;
+	OIndex	oiNext;
+	size	i;
+
+	//As many steps as there are merges, should the rules have merged objects into each other.
+	oiInto = GetMergedInto(oiMerged);
+	for (i = 0; (oiInto != INVALID_O_INDEX) && (i < masMerges.NumElements()) && !mpcObjects->mpcDataConnection->Contains(oiInto); i++)
+	{
+		oiNext = GetMergedInto(oiInto);
+		if (oiNext == INVALID_O_INDEX)
+		{
+			break;
+		}
+		oiInto = oiNext;
+	}
+	return oiInto;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A merged instance's last act, from its class's InstanceChange rule:
-// its holders, loaded from its record's list, point at pcInto instead,
-// and it is destroyed.  pcInto's class must have the embedded objects
-// pcMerged's holders point into.
+// its holders in memory point at pcInto instead, and it is destroyed.
+// Those that aren't are repointed after the rules, by the merge, which is
+// recorded here if no rule did (RepointToRemoved).  pcInto's class must
+// have the embedded objects pcMerged's holders point into.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::Retire(CBaseObject* pcMerged, CBaseObject* pcInto)
 {
-	CArrayOIndex		aoiHolders;
 	CObjectRemapFrom	cRemap;
-	CBaseObject*		pcHolder;
 	OIndex				oiMerged;
-	lsize				i;
-	bool				bResult;
 
 	oiMerged = pcMerged->GetIndex();
-	aoiHolders.Init();
-	bResult = mpcObjects->GetStoredHeapFroms(pcMerged, &aoiHolders);
-	for (i = 0; bResult && (i < aoiHolders.NumElements()); i++)
-	{
-		bResult = mpcObjects->LoadForDestroy(aoiHolders.GetValue(i));
-	}
-	if (bResult)
-	{
-		cRemap.Remap(pcMerged, pcInto);
-		for (i = 0; i < aoiHolders.NumElements(); i++)
-		{
-			pcHolder = mpcObjects->GetFromMemory(aoiHolders.GetValue(i));
-			if (pcHolder != NULL)
-			{
-				pcHolder->SetDirty(true);
-			}
-		}
-		if (mpcObjects->mpcDataConnection->Contains(oiMerged))
-		{
-			bResult = mpcObjects->mpcDataConnection->Remove(oiMerged);
-		}
-	}
-	aoiHolders.Kill();
-	return bResult;
+	Merged(oiMerged, pcInto->GetIndex());
+	SetHoldersDirty(pcMerged);
+	cRemap.Remap(pcMerged, pcInto);
+	return !mpcObjects->mpcDataConnection->Contains(oiMerged) || mpcObjects->mpcDataConnection->Remove(oiMerged);
 }
 
 

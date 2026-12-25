@@ -202,6 +202,7 @@ public:
 	bool					Retire(CBaseObject* pcMerged, CBaseObject* pcInto);
 	size					NumInstances(const char* szClassName);
 	bool					AllowsRead(OIndex oi);
+	bool					IsRepointed(OIndex oi);
 	bool					IsStopped(void);
 
 	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
@@ -252,6 +253,8 @@ protected:
 	bool					RunInstanceChanges(void);
 	bool					EndRun(void);
 	bool					RepointToRemoved(void);
+	OIndex					GetLivingInto(OIndex oiMerged);
+	static void				SetHoldersDirty(CBaseObject* pcObject);
 	bool					Commit(void);
 	bool					Stop(const char* szWhy);
 	static bool				LoadBlocks(CEvolverFields* pcOld, CBaseObject* pcObject);
