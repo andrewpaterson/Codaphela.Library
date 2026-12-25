@@ -52,8 +52,9 @@ Works out a binary operator's result into pcAnswer:
 - The bitwise and, or and exclusive or turn both numbers into signed 64 bit integers ([`CNumber::LongValue`], which
   drops the fraction and stops at the largest and the smallest), apply C++'s operator, and make the answer from the
   result: "7.9 & 3.9" is 3.
-- The shifts do the same with ShiftLeft, a right shift as a left one of less than 0: "6.5 >> 2" is 1 and "1 << 40" is
-  1099511627776.
+- The shifts turn the left number into a signed 64 bit integer the same way, and the right one into a 32 bit integer
+  ([`CNumber::IntValue`]).  They call ShiftLeft, a right shift as a left one of less than 0: "6.5 >> 2" is 1 and "1 <<
+  40" is 1099511627776.
 
 Any other operator is an error given to [`gcUserError`], not to the calculator ("Unknown binary operator"), and
 pcAnswer is left as it was, which in [`CCalcBinaryExpression::Evaluate`] is a number never initialised.

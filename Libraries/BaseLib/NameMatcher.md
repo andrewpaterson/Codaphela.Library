@@ -16,8 +16,10 @@ How many characters the run has, 1 or more.
 
 How well a name matched a pattern, and the runs of it to highlight.  [`CNameMatcher::Match`] and
 [`CNameMatcher::MatchPath`] fill one for a name that matches.  The caller keeps it beside the name, sorts its names
-by iScore, highest first, and draws the ranges.  For a name that doesn't match it is left with a score of 0 and no
-ranges.
+by iScore, highest first, and draws the ranges.
+
+For a name Match refuses it is left with a score of 0 and no ranges.  For a path MatchPath refuses it may have the file
+name's score and ranges, so only the return value says whether the path matched.
 
 ### [`SNameMatch::iScore`]
 
@@ -140,7 +142,7 @@ Fills psDest's ranges from the places Find gave the pattern's characters, and wo
 - 10 for each character matched, and 2 more if its case is the same as the pattern's;
 - 15 off for each run of matched characters;
 - 500 if the first match is the name's first character; 1000 more if every character of the name was matched; and
-  1000 more again if the name and the pattern are the same bytes;
+  1000 more again if the pattern starts with the name's own bytes, case and all (only wild cards can follow them);
 - otherwise 1 off for each character before the first match;
 - 1 off for each character of the name.
 

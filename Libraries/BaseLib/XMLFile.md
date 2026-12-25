@@ -11,8 +11,9 @@ Read does what a [`CXMLParser`] alone doesn't:
   who "World">`) becomes a text.  An external one (`<!ENTITY part SYSTEM "part.xml">`) names another XML file, from the
   directory of the file that declares it.  That is read into a document of its own, with its own entities, in the same
   way.
-- It joins each `&name;` of the main file to what the name stands for ([`CMarkupDoc::FixReferences`]), so that the
-  tree reads as if the entity's text or the other file's root element were written there.
+- It joins each `&name;` of the main file, and of the files it includes, to what the name stands for
+  ([`CMarkupDoc::FixReferences`]), so that the tree reads as if the entity's text or the other file's root element were
+  written there.
 
 An entity's file name comes from the XML, which may be anyone's, so it is checked ([`CFileUtil::IsPathBelow`]): a name
 that leads out of the directory given to Read fails the read, unless the program lets Read include files from any
@@ -43,7 +44,8 @@ Kills the markup, which frees the whole tree.
 ### [`CXMLFile::Read`]
 
 Two functions.  The public one, Read(szFilename, szDirectory, bAnyFolder), reads the XML file szFilename of the
-directory szDirectory into the markup, then its external entities' files, and joins the main document's references.
+directory szDirectory into the markup, then its external entities' files, and joins the references of the main document
+and of those it refers to.
 
 The private one, Read(szFilename, pcDoc, pszDirectory, psIncluder, bAnyFolder), reads one file into one document:
 reads the text, turns its line ends into line feeds, parses it with a [`CXMLParser`] logging to the global logger, and

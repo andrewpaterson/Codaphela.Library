@@ -34,11 +34,12 @@ This is not C's order: divide and modulus bind tighter than multiply, so "12 * 8
 
 [`CCalculatorParser::Operator`] tries the operators in the enum's order and takes the first whose symbol matches the
 text, which is why the enum has the two character operators before the one character ones.  It matches characters
-only: with "x" as multiply, an "x" where an operator may come is the operator, even at the start of a name ("2 x x1"
-doesn't parse).
+only: with "x" as multiply, an "x" straight after an operand is the operator, so "2 x3" is 2 times 3.  Where an
+operand is next, a symbol that starts with a letter is read as a name ([`CCalculatorParser::IsNameNotOperator`]): "2 x
+x1" is 2 times x1.
 
-An assignment symbol must be set.  Left empty it matches anywhere, so [`CCalculatorParser::Parse`] takes any text
-that starts with a name as a variable's definition: with only add set, "x + 1" doesn't parse.
+An assignment symbol needn't be set.  Without one no text is a variable's definition
+([`CCalculatorParser::Assignment`]).
 
 ### [`CCalculatorSymbols::macOperators`]
 

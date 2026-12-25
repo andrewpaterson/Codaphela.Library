@@ -2,12 +2,11 @@
 
 Reads a tag's text as a number or a boolean, logging where it failed.  It is a set of static functions for code that
 reads a settings file from a markup tree: get a child tag that must be there, read `<Rate>0.5</Rate>` as a float, and
-if either fails log an error that says which tag and which line.  InputLib's device reader is written with it.
-Nothing is made of the class.
+if either fails log an error that says which tag and which line.  InputLib's device reader is written with it.  No
+object of the class is made.
 
-The numbers are read by a [`CTextParser`] over the tag's text ([`CMarkupTag::GetText`]), not by a [`CTypeParser`]; a
-comment in the header asked why, and the code doesn't answer.  A read takes the number at the start of the text and
-doesn't look at what follows it, so `12 apples` reads as 12.
+The numbers are read by a [`CTextParser`] over the tag's text ([`CMarkupTag::GetText`]).  A read of a number takes the
+number at the start of the text and doesn't look at what follows it, so `12 apples` reads as 12.
 
 An error is logged through the global logger ([`gcLogger`]) as `XML Line 12, Devices.Device.Rate Tag body could not be
 parsed as a float.`: the line the tag was read from, counted from 1, the names of the tags from the root down to it,
@@ -35,8 +34,7 @@ Reads the text of pcIntTag as a decimal whole number ([`CTextParser::GetInteger`
 decimal point after it isn't read.
 
 - `bLogErrors`: false to log nothing.
-- Returns: true; false, with an error logged, if the text doesn't start with a whole number.  piInt is written to in
-  that case too.
+- Returns: true; false, with piInt untouched and an error logged, if the text doesn't start with a whole number.
 
 ### [`CMarkupTextParser::ReadBool`]
 

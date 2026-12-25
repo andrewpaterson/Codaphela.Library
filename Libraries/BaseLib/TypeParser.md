@@ -9,10 +9,10 @@ It works on a text parser in one of two ways.  Init with a text allocates a text
 and frees.  Init with a text parser borrows the caller's, so that a larger parser can read a typed value in the middle
 of its own text and carry on after it; Kill then leaves the parser alone.
 
-The functions return an [`ETristate`] as the text parser's do.  After a [`TRIFALSE`] the position is back where it
-was, but for one case: a whole number that doesn't fit its type returns [`TRIFALSE`] with the position after the
-number (tested).  A caller that wants to try something else after that saves the position itself first
-([`CTextParser::PushPosition`]).
+The functions return an [`ETristate`] as the text parser's do.  After a [`TRIFALSE`] the position is back where it was,
+but for one case: a whole number that doesn't fit its type returns [`TRIFALSE`] with the position after the number
+(tested), unless it is too large for 64 bits.  A caller that wants to try something else after that saves the position
+itself first ([`CTextParser::PushPosition`]).
 
 Not done:
 
@@ -37,8 +37,7 @@ Initialises the type parser.  Four forms:
 - Init(pcParser) borrows a text parser that the caller has initialised and will kill.
 
 - Returns: for the forms with a text, what [`CTextParser::Init`] returned: false for a text with a carriage return in
-  it.  The text parser is allocated all the same, so Kill is still called, but nothing may be read: a text parser
-  whose Init failed isn't safe to read from.
+  it.  The text parser is allocated all the same, so Kill is still called, but it reads as an empty text does.
 
 ### [`CTypeParser::AllocateParser`]
 
@@ -54,9 +53,9 @@ it is, at the position the reads reached.
 Reads a decimal whole number with an optional sign and checks that it is within lliMin to lliMax.  Every whole number
 function but ParseULong is written with it.
 
-A number out of the range returns [`TRIFALSE`] with the position after the number, not back before it.  The number is
-read as an unsigned 64 bit value and a sign, and a value over [`MAX_INT64`] is refused whatever the sign, so the most
-negative 64 bit number can't be read (tested).
+A number out of the range returns [`TRIFALSE`] with the position after the number, not back before it.  One too large
+for an unsigned 64 bit value puts the position back.  The number is read as an unsigned 64 bit value and a sign, and a
+value over [`MAX_INT64`] is refused whatever the sign, so the most negative 64 bit number can't be read (tested).
 
 - `plliValue`: is set to the number, only on [`TRITRUE`].
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no whole number is next or it is out of the range; [`TRIERROR`] if the text
@@ -166,10 +165,11 @@ can't read.
 ### [`CTypeParser::ParseULong`]
 
 Reads a whole number of up to 64 bits into puiDest.  A number with a minus sign returns [`TRIFALSE`], with its digits
-written to puiDest and the position after it.  A number too big for 64 bits isn't noticed: it wraps round
-([`CTextParser::GetDigits`]).
+written to puiDest and the position after it.  A number too large for 64 bits returns [`TRIFALSE`] with the position put
+back ([`CTextParser::GetDigits`]).
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no whole number is next or it is negative; [`TRIERROR`] if the text has ended.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no whole number is next, or it is negative or too large; [`TRIERROR`] if the
+  text has ended.
 
 ### [`CTypeParser::ParseFloat2`]
 

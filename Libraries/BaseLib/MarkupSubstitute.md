@@ -7,7 +7,8 @@ which of the two it is, and a count.
 
 One substitute serves every `&name;` that refers to it.  The count is how many hold it: one for the document that
 declared it ([`CMarkupDoc::AddSubstitute`]) and one for each reference joined to it ([`CMarkupRefText::Init`],
-[`CMarkupRefDoc::Init`]).  A reference that is killed takes one off and kills the substitute if none are left.
+[`CMarkupRefDoc::Init`]).  A reference or a document that is killed takes one off, and kills the substitute if none are
+left.
 
 [`CXMLFile`] makes them after a parse, from the parser's entities; [`CMarkup`] allocates them and keeps a list of each
 kind to find them by name.
@@ -44,8 +45,8 @@ Takes one off the count of holders, unless it is 0 already.
 
 ### [`CMarkupSubstitute::RemoveAndKill`]
 
-Takes one off the count of holders and kills the substitute if none is left.  The references call it as they are
-killed.
+Takes one off the count of holders and kills the substitute if none is left.  The references, and [`CMarkupDoc::Kill`],
+call it as they are killed.
 
 ### [`CMarkupSubstitute::Is`]
 

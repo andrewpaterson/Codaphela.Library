@@ -82,8 +82,8 @@ A reference as the parser found it: an entity's name, not yet joined.  [`CMarkup
 for each `&name;` in an element's content and adds it to its document's list.  [`CMarkupDoc::FixReferences`] then
 replaces it with a reference to what the name stands for, kills it and frees it.
 
-One that is never replaced (a parser used without [`CXMLFile`], a name with no entity, a reference inside an included
-file) stays in the tree.  It reads as nothing: neither [`CMarkupTag::GetText`] nor [`CMarkupTag::GetTag`] sees it.
+One that is never replaced (a parser used without [`CXMLFile`], a name with no entity) stays in the tree.  It reads as
+nothing: neither [`CMarkupTag::GetText`] nor [`CMarkupTag::GetTag`] sees it.
 
 ### [`CMarkupNamedRef::mszName`]
 

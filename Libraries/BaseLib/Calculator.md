@@ -23,12 +23,11 @@ calculator, parses with it, and walks the tree itself to evaluate it with the ma
 
 What isn't done, or goes wrong, in the calculator's own code:
 
-- The power operator has a symbol and a precedence but nothing works it out: "2 ^^ 3" is an error.  The modulus
-  operator returns its left operand, because [`CNumber::Modulus`] has no body.
+- The power operator has a symbol and a precedence but nothing works it out: "2 ^^ 3" is an error.
 - Both sides of a logical and or or are always evaluated, and the increment and decrement operators return a value
   one more or less without changing a variable.
-- A variable whose definition uses itself ("x = x + 1") recurses until the stack overflows when it is evaluated.
-- The not a number that Eval returns is made on a number never initialised.
+- A variable whose definition uses itself ("x = x + 1"), or uses another that does, has no value: evaluating it sets
+  an error.
 
 [`CCalculatorParser`]'s section says what the parsing gets wrong.
 
@@ -49,7 +48,7 @@ The error text.  Every object the parser makes is given a pointer to it (GetErro
 
 ### [`CCalculator::mbSkipWhitespace`]
 
-Whether the parser skips white space before each operator, number and name.  Init sets it;
+Whether the parser skips white space before each operator, number, name and parenthesis.  Init sets it;
 [`CCalculatorParser::Init`] copies it, and BuildExpression passes it to each binary expression as whether to print
 spaces round its operator.  With it false, "1 + 2" parses as "1" and stops at the space.
 
@@ -60,7 +59,7 @@ user error; Init(pcSymbols, bUseUserError) skips white space; Init(pcSymbols, bS
 both.
 
 - `pcSymbols`: the operators, which must outlive the calculator.
-- `bSkipWhitespace`: whether the parser skips white space before each operator, number and name.
+- `bSkipWhitespace`: whether the parser skips white space before each operator, number, name and parenthesis.
 - `bUseUserError`: whether each error is also given to [`gcUserError`] ([`CUserError::Set`]), which logs it as a
   fatal error and breaks into the debugger on the first one.
 
@@ -151,11 +150,8 @@ leaves any other operator.  It leaves an add or subtract too if the symbols don'
 Finds the operator to fold next: the leftmost operator in the list whose precedence number
 ([`CCalculatorOperator::GetPrecedence`]) is the lowest.
 
-It looks for a precedence below the symbols' highest plus one, and the highest is worked out only once
-([`CCalculatorSymbols::ValidateSymbols`]).  So an operator given a higher precedence with
-[`CCalculatorSymbols::SetOperator`] after the first parse is never found: after parsing once, setting add's
-precedence to 20 makes "1 + 2" fail with "Confused trying to find order of precedence".  With a highest precedence of
-65535 the plus one wraps to 0 and no operator is found.
+It looks for a precedence below the symbols' highest plus one ([`CCalculatorSymbols::GetMaxPrecedence`]).  With a
+highest precedence of 65535 the plus one wraps to 0 and no operator is found.
 
 - Returns: the operator's index in the list, or [`ARRAY_ELEMENT_NOT_FOUND`] if it found none.
 

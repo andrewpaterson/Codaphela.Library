@@ -4,14 +4,13 @@ One row of a CCSVFileImmutable: its cells packed in one allocation.  It is a [`C
 the struct: one malloc'd block holds the list's counts, each cell's offset, then each cell's text with a zero after
 it.  [`CCSVFileImmutable::AllocateRow`] makes it the size its line needs and [`CCSVFileImmutable::FreeRow`] frees it,
 so a cell can't be made longer and no cell can be added.  Its cells are read with what it inherits:
-[`CListCharsMinimal::IndexOf`], and its base's NumElements and Get, which doesn't check the index it is given.
-[`CFamilyVoltageConfigurationStore`] reads its rows this way, checking the index against NumElements first.
+[`CListCharsMinimal::IndexOf`], and its base's NumElements and Get, which returns NULL for an index past the last
+cell.  [`CFamilyVoltageConfigurationStore`] reads its rows this way.
 
 ### [`SCSVRowImmutable::Dump`]
 
 Writes the row as one line to the debug output ([`CChars::Dump`]): each cell padded with spaces to 15 characters,
-or cut to 15, with "| " between cells.  An empty cell isn't padded, so the cells after it don't line up with other
-rows' ([`SCSVRowEditable::Dump`] pads one).
+or cut to 15, with "| " between cells.
 
 ## [`CCSVFileImmutable`]
 
@@ -32,9 +31,9 @@ CCSVFileImmutable.
 
 ### [`CCSVFileImmutable::mapsCSVRows`]
 
-The rows read, in the order they were read, each with the position in the file its line started at.  ReadLine()
-adds to it, Get, NumRows and Dump read it, and Kill frees its rows.  The positions are kept in each entry's type, cut
-to 32 bits, and nothing reads them.
+The rows read, in the order they were read, each with the position in the file where reading it began.  That is before
+any empty lines ahead of the row's.  ReadLine() adds to it, Get, NumRows and Dump read it, and Kill frees its rows.
+The positions are kept in each entry's type, cut to a uint, and nothing reads them.
 
 ### [`CCSVFileImmutable::Init`]
 

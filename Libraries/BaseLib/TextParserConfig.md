@@ -17,11 +17,12 @@ destination and still give the length, since callers measure with them first.  T
 the position on a failure: [`CTextParser::GetString`], [`CTextParser::GetIdentifier`] and
 [`CTextParser::GetExactIdentifier`] do both round the call.
 
-The sets that exist: C++'s ([`SkipCPPWhitespace`], [`ParseCPPString`], [`ParseCPPExactIdentifier`],
+BaseLib's sets are C++'s ([`SkipCPPWhitespace`], [`ParseCPPString`], [`ParseCPPExactIdentifier`],
 [`ParseCPPIdentifier`]), which a parser initialised without a config gets; XML's ([`SkipXMLWhitespace`],
 [`ParseXMLValueString`], [`ParseXMLExactIdentifier`], [`ParseXMLIdentifier`]); JSON's ([`SkipJSONWhitespace`],
-[`ParseJSONString`]); and YAML's white space ([`SkipYAMLWhitespace`]).  GerberLib has its own and changes the string
-and identifier functions as it reads ([`CTextParser::SetStringParser`]).
+[`ParseJSONString`], [`ParseJSONExactIdentifier`], [`ParseJSONIdentifier`]); and YAML's white space
+([`SkipYAMLWhitespace`]) with C++'s other three.  A reader outside BaseLib makes a set of its own where its format needs
+one.  GerberLib's changes the string and identifier functions as it reads ([`CTextParser::SetStringParser`]).
 
 The parser copies the struct (it is four pointers), so the caller's can be a local.
 

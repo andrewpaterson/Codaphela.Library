@@ -8,8 +8,8 @@ entity declaration it reads:
   ([`CXMLParser::ParseExternalEntity`]).
 
 After the parse, [`CXMLFile`] adds each one to the document as a substitute ([`CMarkupDoc::AddSubstitute`]).  An
-internal one is added as its text.  For an external one it reads the file, from the directory of the file being read,
-into a document of its own; if that file can't be read, the whole read fails.
+internal one is added as its text.  For an external one it reads the file, from the directory of the file that declares
+it, into a document of its own; if that file can't be read, the whole read fails.
 
 ### [`CXMLEntity::mszName`]
 

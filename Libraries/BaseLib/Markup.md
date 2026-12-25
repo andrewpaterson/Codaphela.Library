@@ -27,8 +27,9 @@ One markup holds one tree.  Nothing empties it for a second parse: kill it and i
 
 ### [`CMarkup::mcMemory`]
 
-The allocator all of the tree's memory comes from: the nodes, the documents, the substitutes, and the attributes'
-names and values.  Kill frees it all.
+The allocator the tree's nodes, documents and substitutes come from, and its attributes' names and values.  The tags'
+names, the texts and the lists of children come from [`gcSystemAllocator`], which is why Kill kills the document before
+it frees this.
 
 ### [`CMarkup::mapcSubDocs`]
 

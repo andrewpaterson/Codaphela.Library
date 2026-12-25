@@ -1,6 +1,6 @@
 ## [`CBaseParser`]
 
-What the XML, JSON and YAML parsers share: the text, the tag and the errors.  [`CXMLParser`], [`CJSONParser`] and
+What the XML, JSON and YAML parsers share: the text, the tag and how deep it is.  [`CXMLParser`], [`CJSONParser`] and
 [`CYAMLParser`] derive from it.  It holds the [`CTextParser`] the format's parser reads with, the file's name for
 messages, the logger the messages go to, and the tag of the markup tree that is being filled.  It is never made on its
 own (a test derives from it to reach its logger).
@@ -10,15 +10,17 @@ How a derived parser uses it:
 - Its Init calls Init here with the text and the four functions that say what white space, a string and an identifier
   are in its format ([`STextParserConfig`]).  The text isn't copied and must outlive the parser.
 - As it reads it keeps mpcCurrent on the tag it is inside: BeginTag makes a tag and sets it, and EndTag sets it back
-  to the tag's parent.  BeginTag also limits how deep the text may nest, to 256 tags inside one another unless the
-  program gives the parser's Init another limit.
+  to the tag's parent.  BeginTag also limits how deep the text may nest, to [`PARSER_MAX_DEPTH`] tags inside one
+  another (256, or 32 on the W65C816) unless the program gives the parser's Init another limit.
 - It adds the values it reads to that tag with the four Add functions.  A value with no name, as an element of a JSON
   array has none, becomes an unnamed attribute.
-- It reports text that is wrong with Error, which returns [`TRIERROR`] for the caller to return.
+- The JSON and YAML parsers report text that is wrong with Error, which returns [`TRIERROR`] for the caller to return.
+  The XML parser logs a warning of its own instead ([`CXMLParser::FailAlways`]), and only BeginTag's errors come from
+  Error.
 
 A text with a carriage return in it isn't read by any of these parsers: [`CTextParser::Init`] logs an error for it and
-refuses it, and then the format's Parse returns [`TRIERROR`].  [`CXMLFile`] and [`CYAMLFile`] pass their files' line ends before they parse, and a
-caller with a text of its own does the same ([`CChars::PassifyNewlines`]).
+refuses it, and then the format's Parse returns [`TRIERROR`].  [`CXMLFile`] and [`CYAMLFile`] pass their files' line
+ends before they parse, and a caller with a text of its own does the same ([`CChars::PassifyNewlines`]).
 
 ### [`CBaseParser::mcParser`]
 
@@ -73,8 +75,9 @@ Frees the file's name and kills the text parser.  It frees neither the text nor 
 
 Logs szError as an error with the place the text parser is at, and sets the text parser's error to a syntax error.
 The message is the file's name, the line and column in brackets, both counted from 0, the text, and under it the line
-of the text with a `^` below the position ([`CTextParser::GetLineLocationMarkerString`]): `settings.json(3,14):
-Expected ','`.
+of the text with a `^` below the position ([`CTextParser::GetLineLocationMarkerString`]):
+`settings.json(3,14): Expected ','`.  An error found past the end of the text has no line to show, and the message
+ends with `!! Could not find start of line at parser position [n] !!` instead.
 
 The logger's break on error is turned off while the message is logged and its configuration put back after, so that
 text that is wrong doesn't stop a program in the debugger.
@@ -89,7 +92,7 @@ enough of them would overflow the stack and end the program.
 
 - `pcDoc`: the document being filled.
 - `uiLine`, `uiColumn`: where the tag is in the text.
-- Returns: [`TRITRUE`]; [`TRIERROR`], with the error `Nested more than 256 deep` logged (or whatever the limit is), or
+- Returns: [`TRITRUE`]; [`TRIERROR`], with the error `Nested more than 256 deep` (or whatever the limit is) logged, or
   `The document has a root tag already` for a second parse into one document.
 
 ### [`CBaseParser::EndTag`]

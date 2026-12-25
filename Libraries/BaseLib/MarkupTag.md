@@ -42,11 +42,11 @@ a text as that text, so a caller doesn't see them.
 
 The typed attribute readers (GetInt32Attribute, GetBoolAttribute, GetFloat64Attribute) read string attributes only,
 which is what XML has.  For a number or boolean attribute of a JSON or YAML tree they return false; a caller reads
-those with GetAttribute and the type (tested).
+those with GetAttribute and the type.
 
 How it is built.  A parser appends tags through its document ([`CMarkupDoc::AppendTag`]), and adds attributes and text
-with the Add and Append functions here.  Everything is allocated from the tree's memory ([`CMarkup`]), names and
-values copied.  Nothing removes an attribute or a child.
+with the Add and Append functions here.  The tags, texts and references, and the attributes' names and values, are
+allocated from the tree's memory ([`CMarkup`]); every text given is copied.  Nothing removes an attribute or a child.
 
 Names are compared exactly, case and all.
 
@@ -92,12 +92,10 @@ tree's own copy: a string's characters, a [`CNumber`], a bool, or NULL for a nul
 Returns a pointer to the value of the attribute at uiIndex, from 0, and gives its type and name.  It is how unnamed
 attributes, a JSON array's elements, are read, with GetNumAttributes for how many there are.
 
-An index past the last attribute isn't tested for: the pointer returned for one is whatever was in memory, and the
-type and name aren't set.
-
 - `puiType`: is set to the value's type.  May be NULL.
 - `pszName`: is set to the attribute's name, NULL for an unnamed one.  May be NULL.
-- Returns: the value: a string's characters, a [`CNumber`], a bool, or NULL for a null.
+- Returns: the value: a string's characters, a [`CNumber`], a bool, or NULL for a null.  NULL too for an index past the
+  last attribute, when the type and the name aren't set.
 
 ### [`CMarkupTag::GetStringAttribute`]
 
@@ -189,14 +187,15 @@ between them, as the file had them but with XML's five entities turned into char
 included.
 
 With the defaults it appends the text before the first child tag and stops, which for an element that holds only text
-is all of it.  A tag whose first child is a tag gives nothing, though text follows (read from the code).
+is all of it.  A tag whose first child is a tag gives nothing, though text follows.
 
-- `bFirstContiguous`: stop at the first text that comes after a child tag.  False appends every text, those between
-  and after child tags too.
+- `bFirstContiguous`: stop at the first text that comes after a child tag.  False appends every text, those between and
+  after child tags too.
 - `bFirstTag`: stop after the first text or text reference, whatever follows.  Despite its name it has nothing to do
   with tags.
 - Returns: true if no text was met after a child tag, which is to say all the tag's text is one run; false if one was,
-  whether or not it was appended.
+  whether or not it was appended.  With bFirstTag it looks no further than the first text, so true says nothing of what
+  follows that.
 
 ### [`CMarkupTag::SetName`]
 
@@ -306,8 +305,8 @@ Prints the tag as Print writes it.  Nothing calls it: it is for debugging.
 
 ### [`CMarkupTag::Error`]
 
-Sets pszError, which is initialised, to what is wrong with the tag: szMessage, szDetail (which may be NULL) and the tag's
-name and line, from 1, as in "Missing Type (<Board> line 12)".
+Sets pszError, which is initialised, to what is wrong with the tag: szMessage, szDetail (which may be NULL) and the
+tag's name and line, from 1, as in "Missing Type (<Board> line 12)".
 
 - Returns: false, so that what reads a tag can return it.
 
