@@ -1266,6 +1266,32 @@ void TestCharsSetFakePart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty text is a column of padding, whichever form it is given in.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsAlignEmpty(void)
+{
+	CChars	sz;
+	CChars	szEmpty;
+
+	szEmpty.Init();
+	sz.Init("[");
+	sz.LeftAlign("", '.', 4);
+	sz.Append('|');
+	sz.LeftAlign(szEmpty, '.', 4);
+	sz.Append('|');
+	sz.RightAlign("", '.', 4);
+	sz.Append('|');
+	sz.RightAlign(szEmpty, '.', 4);
+	sz.Append(']');
+	AssertString("[....|....|....|....]", sz.Text());
+	sz.Kill();
+	szEmpty.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1306,6 +1332,7 @@ void TestChars(void)
 	TestCharsAppendTooLong();
 	TestCharsSetBorrowed();
 	TestCharsSetFakePart();
+	TestCharsAlignEmpty();
 
 	TestStatistics();
 }

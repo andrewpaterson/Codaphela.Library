@@ -1476,18 +1476,14 @@ void CCharsBase<STRING, TEXT>::LeftAlign(const char* szString, char cPadCharacte
 	Count	uiLen;
 
 	uiLen = CStringLength(szString);
-	if (uiLen != 0)
+	if (uiLen <= uiWidth)
 	{
-		uiLen = CStringLength(szString);
-		if (uiLen <= uiWidth)
-		{
-			Append(szString);
-			Append(cPadCharacter, uiWidth - uiLen);
-		}
-		else
-		{
-			AppendSubString(szString, 0, uiWidth);
-		}
+		Append(szString);
+		Append(cPadCharacter, uiWidth - uiLen);
+	}
+	else
+	{
+		AppendSubString(szString, 0, uiWidth);
 	}
 }
 
@@ -1502,17 +1498,14 @@ void CCharsBase<STRING, TEXT>::RightAlign(const char* szString, char cPadCharact
 	Count	uiLen;
 
 	uiLen = CStringLength(szString);
-	if (uiLen != 0)
+	if (uiLen <= uiWidth)
 	{
-		if (uiLen <= uiWidth)
-		{
-			Append(cPadCharacter, uiWidth - uiLen);
-			Append(szString);
-		}
-		else
-		{
-			AppendSubString(szString, 0, uiWidth);
-		}
+		Append(cPadCharacter, uiWidth - uiLen);
+		Append(szString);
+	}
+	else
+	{
+		AppendSubString(szString, 0, uiWidth);
 	}
 }
 

@@ -315,9 +315,8 @@ Whether the string has no characters: Length is 0.
 ### [`CCharsBase::LeftAlign`]
 
 Adds szString to the end of the text in a column iWidth wide, at the column's left: the text and then
-cPadCharacter up to the width.  A text longer than the width is cut to its first iWidth characters.  The two forms
-differ for an empty text, which is a trap: the C string form adds nothing, and the STRING form adds iWidth pad
-characters.  The CSV rows' Dump functions print their columns with it.
+cPadCharacter up to the width.  A text longer than the width is cut to its first iWidth characters, and an empty one
+adds iWidth pad characters.  The CSV rows' Dump functions print their columns with it.
 
 ### [`CCharsBase::RightAlign`]
 
@@ -325,7 +324,7 @@ Pads text to a width with cPadCharacter on its left.
 
 - RightAlign(szString, cPadCharacter, iWidth) adds szString to the end of the text in a column iWidth wide, at the
   column's right: the pad characters and then the text.  A text longer than the width is cut to its first iWidth
-  characters.  As with LeftAlign, an empty C string adds nothing and an empty STRING adds iWidth pad characters.
+  characters, and an empty one adds iWidth pad characters.
 - RightAlign(cPadCharacter, iWidth) pads the whole string: if it is shorter than iWidth it puts pad characters
   before it to make it that long.  The Print functions of the vectors line their numbers up with it.
 - RightAlign(uiOffset, cPadCharacter, uiWidth) pads the text from index uiOffset to the end in the same way,
