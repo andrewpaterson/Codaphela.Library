@@ -154,6 +154,42 @@ void TestArrayInt2DInsertion(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A column and a row are added after the last ones, whose cells stay where
+// they are, in a grid with none too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayInt2DAdd(void)
+{
+	CArrayInt2D	cArray;
+	size		x;
+	size		y;
+
+	cArray.Init();
+	AssertSize(0, cArray.AddColumn());
+	AssertSize(0, cArray.AddRow());
+	cArray.Set(0, 0, 1);
+	AssertSize(1, cArray.AddColumn());
+	cArray.Set(1, 0, 2);
+	AssertSize(1, cArray.AddRow());
+	cArray.Set(0, 1, 3);
+	cArray.Set(1, 1, 4);
+	AssertSize(2, cArray.AddColumn());
+	cArray.Set(2, 0, 0);
+	cArray.Set(2, 1, 0);
+	for (y = 0; y < 2; y++)
+	{
+		for (x = 0; x < 2; x++)
+		{
+			AssertInt((int)(y * 2 + x + 1), (int)cArray.Get(x, y));
+		}
+	}
+	AssertInt(0, (int)cArray.Get(2, 1));
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayInt2D(void)
@@ -162,6 +198,7 @@ void TestArrayInt2D(void)
 
 	TestArrayInt2DInsertion();
 	TestArrayInt2DRemoval();
+	TestArrayInt2DAdd();
 
 	TestStatistics();
 }

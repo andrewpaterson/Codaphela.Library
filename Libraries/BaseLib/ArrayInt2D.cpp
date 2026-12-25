@@ -55,7 +55,7 @@ size CArrayInt2D::AddColumn(void)
 	size	iOldWidth;
 
 	iOldWidth = miWidth;
-	InsertColumns(miWidth - 1, 1);
+	InsertColumns(miWidth, 1);
 	return iOldWidth;
 }
 
@@ -69,7 +69,7 @@ size CArrayInt2D::AddRow(void)
 	size	iOldHeight;
 
 	iOldHeight = miHeight;
-	InsertRows(miHeight - 1, 1);
+	InsertRows(miHeight, 1);
 	return iOldHeight;
 }
 
