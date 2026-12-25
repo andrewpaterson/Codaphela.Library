@@ -331,7 +331,7 @@ Makes a new node in memory at an empty slot of pcParent, marks it dirty, and mar
 change needs writing.  [`CIndexTreeWriter`] builds a whole tree with it.  One form makes a node with slots from
 uiFirstIndex to uiLastIndex, the other a node with none.
 
-- Returns: the node; NULL, logging an error, if the slot already holds a child.
+- Returns: the node; NULL, logging an error, if the slot already holds a child or is outside the parent's range.
 
 ### [`CIndexTreeFile::GetRoot`]
 

@@ -204,6 +204,54 @@ void TestIndexTreeWriterLargeData(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A directory that has a tree isn't written to: the tree there stays as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeWriterTwice(void)
+{
+	CIndexTreeMemory		cIndexTree;
+	CIndexTreeMemory		cOther;
+	CIndexTreeFile			cIndexTreeFile;
+	CDurableFileController	cController;
+	CIndexTreeWriter		cWriter;
+	CIndexTreeHelper		cHelper;
+	CFileUtil				cFileUtil;
+	SLogConfig				sLogConfig;
+	char					szDirectory[] = "Output" _FS_ "IndexTreeWriterTwice";
+	char					sz[16];
+
+	cFileUtil.RemoveDir(szDirectory);
+	cIndexTree.Init();
+	AssertNotNull(cIndexTree.Put((uint8*)"AA", 2, "nutritious", 11));
+	cOther.Init();
+	AssertNotNull(cOther.Put((uint8*)"BB", 2, "spotted", 8));
+
+	AssertTrue(cWriter.Write(&cIndexTree, szDirectory));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cWriter.Write(&cIndexTree, szDirectory));
+	AssertFalse(cWriter.Write(&cOther, szDirectory));
+	gcLogger.SetConfig(&sLogConfig);
+
+	cHelper.Init(szDirectory, NULL, NULL, false);
+	AssertTrue(cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexTreeFile.Init(&cController, NULL, IKR_No));
+	AssertTrue(cIndexTreeFile.Get((uint8*)"AA", 2, sz, NULL, 16));
+	AssertString("nutritious", sz);
+	AssertFalse(cIndexTreeFile.HasKey((uint8*)"BB", 2));
+	AssertTrue(cController.End());
+	cIndexTreeFile.Kill();
+	cController.Kill();
+	cHelper.Kill(false);
+
+	cOther.Kill();
+	cIndexTree.Kill();
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeWriter(void)
@@ -216,6 +264,7 @@ void TestIndexTreeWriter(void)
 	TestIndexTreeWriterWrite();
 	TestIndexTreeWriterWriteFails();
 	TestIndexTreeWriterLargeData();
+	TestIndexTreeWriterTwice();
 
 	TestStatistics();
 	DataMemoryKill();

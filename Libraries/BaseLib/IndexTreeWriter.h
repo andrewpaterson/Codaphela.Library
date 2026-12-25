@@ -14,7 +14,7 @@ public:
 	bool	Write(CIndexTreeMemory* pcIndexTree, char* szDirectory);
 
 protected:
-	void	RecurseAllocate(CIndexTreeNodeMemory* pcNode, CIndexTreeFile* pcFileTree, CIndexTreeNodeFile* pcFileNode);
+	bool	RecurseAllocate(CIndexTreeNodeMemory* pcMemoryNode, CIndexTreeFile* pcFileTree, CIndexTreeNodeFile* pcFileNode);
 	bool	RecurseWrite(CIndexTreeFile* pcFileTree, CIndexTreeNodeFile* pcFileNode);
 };
 

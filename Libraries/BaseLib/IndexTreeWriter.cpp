@@ -31,7 +31,10 @@ bool CIndexTreeWriter::Write(CIndexTreeMemory* pcIndexTreeMemory, char* szDirect
 	bResult = cIndexTreeFile.Init(&cController, NULL, pcIndexTreeMemory->ReverseKeys());
 	if (bResult)
 	{
-		RecurseAllocate(pcIndexTreeMemory->GetRoot(), &cIndexTreeFile, cIndexTreeFile.GetRoot());
+		bResult = RecurseAllocate(pcIndexTreeMemory->GetRoot(), &cIndexTreeFile, cIndexTreeFile.GetRoot());
+	}
+	if (bResult)
+	{
 		bResult = RecurseWrite(&cIndexTreeFile, cIndexTreeFile.GetRoot());
 	}
 
@@ -60,7 +63,7 @@ bool CIndexTreeWriter::Write(CIndexTreeMemory* pcIndexTreeMemory, char* szDirect
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeWriter::RecurseAllocate(CIndexTreeNodeMemory* pcMemoryNode, CIndexTreeFile* pcFileTree, CIndexTreeNodeFile* pcFileNode)
+bool CIndexTreeWriter::RecurseAllocate(CIndexTreeNodeMemory* pcMemoryNode, CIndexTreeFile* pcFileTree, CIndexTreeNodeFile* pcFileNode)
 {
 	size						i;
 	CIndexTreeNodeMemory*		pcMemoryChild;
@@ -95,18 +98,25 @@ void CIndexTreeWriter::RecurseAllocate(CIndexTreeNodeMemory* pcMemoryNode, CInde
 					iChildLastIndex = pcMemoryChild->GetLastIndex();
 
 					pcFileChild = pcFileTree->ParentPut(pcFileNode, i, iChildDataSize, (uint8)iChildFirstIndex, (uint8)iChildLastIndex);
-
-					RecurseAllocate(pcMemoryChild, pcFileTree, pcFileChild);
 				}
 				else
 				{
 					pcFileChild = pcFileTree->ParentPut(pcFileNode, i, iChildDataSize);
+				}
 
-					RecurseAllocate(pcMemoryChild, pcFileTree, pcFileChild);
+				if (pcFileChild == NULL)
+				{
+					//The directory had a tree with a key that starts the same.
+					return false;
+				}
+				if (!RecurseAllocate(pcMemoryChild, pcFileTree, pcFileChild))
+				{
+					return false;
 				}
 			}
 		}
 	}
+	return true;
 }
 
 

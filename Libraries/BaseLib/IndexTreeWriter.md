@@ -17,29 +17,31 @@ Writes pcIndexTree under szDirectory.  It makes a [`CDurableFileController`] ove
 [`CIndexTreeHelper`] no subdirectories, and the directory isn't emptied first), begins it, initialises a
 [`CIndexTreeFile`] in it, copies the nodes, writes them, ends the controller and kills both.
 
-If the tree on disk can't be initialised, a node can't be written or the controller can't be ended, it aborts the
-controller ([`CDurableFileController::Abort`]) and discards the tree ([`CIndexTreeFile::Discard`]).  Whether it worked
-or not, it frees everything it made.  An end that fails part way can leave its marks in the directory, which the next
-controller there recovers from.
+If the tree on disk can't be initialised, the directory has a tree with keys already, a node can't be written or the
+controller can't be ended, it aborts the controller ([`CDurableFileController::Abort`]) and discards the tree
+([`CIndexTreeFile::Discard`]).  Whether it worked or not, it frees everything it made.  An end that fails part way can
+leave its marks in the directory, which the next controller there recovers from.
 
 - `pcIndexTree`: the tree to write; it isn't changed.
 - `szDirectory`: the directory the tree's files go in.
-- Returns: false if the controller couldn't be initialised, begun or ended, the tree on disk couldn't be initialised,
-  or a node couldn't be written.
+- Returns: false if the controller couldn't be initialised, begun or ended, the tree on disk couldn't be initialised
+  or had keys already, or a node couldn't be written.
 
 ### [`CIndexTreeWriter::RecurseAllocate`]
 
-Copies pcNode's data into pcFileNode, then for each child of pcNode makes a node of the same range of slots and
+Copies pcMemoryNode's data into pcFileNode, then for each of its children makes a node of the same range of slots and
 data size under pcFileNode ([`CIndexTreeFile::ParentPut`]) and does the same for it.  The new nodes are marked
 dirty and are in memory only.
 
-- `pcNode`: the node of the tree in memory.
+- `pcMemoryNode`: the node of the tree in memory.
 - `pcFileTree`: the tree on disk being built.
-- `pcFileNode`: pcNode's copy in it, already allocated.
+- `pcFileNode`: pcMemoryNode's copy in it, already allocated.
+- Returns: false, logged, if the tree on disk already has a node where one is to go.
 
 ### [`CIndexTreeWriter::RecurseWrite`]
 
 Writes pcFileNode's children in memory, each with its own children first, and then pcFileNode itself
-([`CIndexTreeFile::Write`]), and marks each clean, as Kill refuses a tree with changes.  A child that is only on disk is an error, logged: every node was just made in memory.
+([`CIndexTreeFile::Write`]), and marks each clean, as Kill refuses a tree with changes.  A child that is only on disk is
+an error, logged: every node was just made in memory.
 
 - Returns: false if a node couldn't be written; the nodes after it aren't.

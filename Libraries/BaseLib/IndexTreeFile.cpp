@@ -3439,7 +3439,12 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	bool					bDirty;
 
 	pcCurrent = pcParent->Get(uiIndexInParent);
-	if ((pcCurrent == NULL) || pcCurrent->IsUnallocated())
+	if (pcCurrent == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " The parent has no slot [", SizeToString(uiIndexInParent), "].", NULL);
+		return NULL;
+	}
+	else if (pcCurrent->IsUnallocated())
 	{
 		pcNewFileNode = AllocateNodeRange(pcParent, uiIndexInParent, uiFirstIndex, uiLastIndex, uiDataSize);
 		pcNewFileNode->SetDirtyNode(true);
@@ -3453,7 +3458,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	}
 	else
 	{
-		gcLogger.Error2(__METHOD__, " Set [", SizeToString(uiIndexInParent), "].  Should only ever be called with NULL or Unallocated nodes.", NULL);
+		gcLogger.Error2(__METHOD__, " Set [", SizeToString(uiIndexInParent), "].  Should only ever be called with unallocated nodes.", NULL);
 		return NULL;
 	}
 }
@@ -3471,7 +3476,12 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	bool					bDirty;
 
 	pcCurrent = pcParent->Get(uiIndexInParent);
-	if ((pcCurrent == NULL) || pcCurrent->IsUnallocated())
+	if (pcCurrent == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " The parent has no slot [", SizeToString(uiIndexInParent), "].", NULL);
+		return NULL;
+	}
+	else if (pcCurrent->IsUnallocated())
 	{
 		pcNewFileNode = AllocateNodeSingle(pcParent, uiIndexInParent, uiDataSize);
 		pcNewFileNode->SetDirtyNode(true);
@@ -3485,7 +3495,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	}
 	else
 	{
-		gcLogger.Error2(__METHOD__, " Set [", SizeToString(uiIndexInParent), "].  Should only ever be called with NULL or Unallocated nodes.", NULL);
+		gcLogger.Error2(__METHOD__, " Set [", SizeToString(uiIndexInParent), "].  Should only ever be called with unallocated nodes.", NULL);
 		return NULL;
 	}
 }
