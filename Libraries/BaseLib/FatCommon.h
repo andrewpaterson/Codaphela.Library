@@ -10,6 +10,7 @@
 #define FAT_MAX_LFN_ENTRIES				20  //(FAT_MAX_FILENAME + 12) / 13
 #define FAT_MAX_SECTOR_QUERY_LOCKS		32
 #define FAT_MAX_DIRECTORY_ENTRIES		0xFFFF
+#define FAT_MAX_DIRECTORY_SIZE			0x200000  //65536 entries of 32 bytes: a walk ends there, as a damaged chain of clusters may go round.
 #define FAT_LONG_NAME_END_WCHAR			0xFFFF
 
 // FAT entry data type
@@ -293,7 +294,7 @@ char* FatCodeToString(EFatCode eCode);
 struct SFatQueryState
 {
 	uint8					uiAttributes;
-	uint16					uiCurrentSector;
+	uint16					uiCurrentSector;		//From the directory's first.
 	uint32					uiCurrentCluster;
 	SFatRawDirectoryEntry*	psCurrentEntryRaw;
 	SFatRawDirectoryEntry*	psFirstEntryRaw;

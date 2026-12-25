@@ -2775,6 +2775,52 @@ void TestFatBugPrintFat16Root(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Fills the root directory's one cluster with entries whose names start with cFirst, points the cluster's FAT entry
+// at itself, and mounts the volume again.  A walk of the root goes round until it has seen all a directory can have.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FatBugLoopedRoot(char cFirst, uint32 uiExpectedCount)
+{
+	CFatTestDrive			cDrive;
+	CFatVolume				cVolume;
+	char					szShortName[16];
+	uint32					uiSize;
+	uint32					uiCount;
+	uint16					i;
+
+	FatBugVolume(&cDrive, &cVolume, 2);
+	for (i = 0; i < 32; i++)
+	{
+		sprintf(szShortName, "%cFILE%03d   ", cFirst, (int)i);
+		FatBugSetRootEntry(&cVolume, i, szShortName, FAT_ATTR_ARCHIVE);
+	}
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(cVolume.GetRootCluster(), cVolume.GetRootCluster()));
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertString("BUGS", cVolume.GetLabel());		//The boot sector's.
+	AssertFalse(FatBugListed(&cVolume, "\\", "MISSING", &uiSize, &uiCount));
+	AssertInt(uiExpectedCount, uiCount);
+	AssertInt((uint16)0, cVolume.GetSectorCache()->GetLockedCachedSectors());
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A root directory whose chain of clusters goes round, and has no entry
+// that ends it, was walked for ever: by Mount, looking for the label.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugLoopedRoot(void)
+{
+	FatBugLoopedRoot('\xE5', 0);
+	FatBugLoopedRoot('A', 65536);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A label made after the root directory's first file wasn't found, and the
 // boot sector's was given.
 //
@@ -2845,6 +2891,7 @@ void TestFatFaults(void)
 	TestFatBugDeepPath();
 	TestFatBugShortNameNumbers();
 	TestFatBugPrintFat16Root();
+	TestFatBugLoopedRoot();
 	TestFatBugLaterLabel();
 
 	TestStatistics();

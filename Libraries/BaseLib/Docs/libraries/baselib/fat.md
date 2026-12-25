@@ -156,7 +156,8 @@ FAT sector once while the chain stays in it.
 ## Directories and names
 
 A directory is a chain of 32 byte entries ([`SFatRawDirectoryEntry`]).  A FAT16 volume's root directory is not a
-chain: it is a fixed run of sectors before the clusters, 512 entries on a volume BaseLib formats.
+chain: it is a fixed run of sectors before the clusters, 512 entries on a volume BaseLib formats.  Searching or listing
+a directory ends after 65,536 entries, the most FAT allows, so a damaged directory whose chain goes round has an end.
 
 **Short and long names.**  Every file has a short name: eight characters and three, in capitals.  A name that isn't
 one already also gets long name entries, written before the short name's entry, 13 characters each and up to 20 of

@@ -352,8 +352,9 @@ passed over.
 
 ### [`SFatQueryState::uiCurrentSector`]
 
-Which sector of the current cluster the walk is in, from 0.  In a FAT16 volume's root directory, which isn't in a
-cluster, it counts from the directory's first sector.
+Which of the directory's sectors the walk is in, counted from 0 at its first, through all its clusters.  Its remainder
+by the sectors in a cluster is the sector's place in the current cluster.  It is also how a walk knows when it has seen
+as much as a directory can have ([`CFatVolume::FindNextRawDirectoryEntrySectorInCluster`]).
 
 ### [`SFatQueryState::uiCurrentCluster`]
 
