@@ -120,6 +120,11 @@ void CDatasIO::Add(const char* szFilename, DataIO_FileWriter fSpecificClassFileS
 	SDataIO*	psIO;
 
 	psIO = (SDataIO*)mcDataIOs.Put(szFilename, sizeof(SDataIO));
+	if (psIO == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Could not add the functions of type [", StringToString(szFilename), "].", NULL);
+		return;
+	}
 	psIO->fWriter = (DataIO_FileWriter)fSpecificClassFileSave;
 	psIO->fReader = (DataIO_FileReader)fSpecificClassFileLoad;
 }
