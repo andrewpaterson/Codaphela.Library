@@ -314,6 +314,7 @@ protected:
 	void							ParseDeferredBodies(void);
 	CCPPSyntaxTypeSpecifier*		ParseEnumSpecifier(CCPPSyntax* pcParent);
 	CCPPSyntaxDeclaration*			ParseTemplateDeclaration(CCPPSyntax* pcParent, ECPPDeclarationContext eContext);
+	CCPPSyntax*						EndTypeParameter(CCPPSyntaxTypeParameter* pcType);
 	CCPPSyntax*						ParseTemplateTemplateParameter(CCPPSyntax* pcParent);
 	bool							ParseTemplateParameters(CCPPSyntaxTemplateDeclaration* pcTemplate);
 	CCPPSyntax*						ParseTemplateParameter(CCPPSyntax* pcParent);
@@ -392,6 +393,8 @@ protected:
 	CCPPSyntaxStatement*			ParseStatement(CCPPSyntax* pcParent);
 	CCPPSyntaxStatement*			ParseIfStatement(CCPPSyntax* pcParent);
 	template<class M> M*			ParseConditionStatement(CCPPSyntax* pcParent, ECppTokens eKeyword);
+	template<class M> M*			ParseWordStatement(CCPPSyntax* pcParent);
+	template<class M> M*			ParseForBody(M* pcFor, CCPPScope* pcScope);
 	CCPPSyntaxStatement*			ParseDoStatement(CCPPSyntax* pcParent);
 	CCPPSyntaxStatement*			ParseForStatement(CCPPSyntax* pcParent);
 	CCPPSyntaxStatement*			ParseReturnStatement(CCPPSyntax* pcParent);
@@ -472,6 +475,48 @@ M* CCPPParser::ParseConditionStatement(CCPPSyntax* pcParent, ECppTokens eKeyword
 	}
 	pcStatement->miLastToken = PreviousToken();
 	return pcStatement;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// keyword ;  as break and continue are.  [stmt.jump]
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+M* CCPPParser::ParseWordStatement(CCPPSyntax* pcParent)
+{
+	M*	pcStatement;
+
+	pcStatement = mpcMemory->Create<M>(pcParent);
+	pcStatement->miFirstToken = CurrentToken();
+	Next();
+	if (!Expect(CT_SemiColon))
+	{
+		return NULL;
+	}
+	pcStatement->miLastToken = PreviousToken();
+	return pcStatement;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The statement a for or a range for repeats, after its ), and the end of its
+// scope.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+M* CCPPParser::ParseForBody(M* pcFor, CCPPScope* pcScope)
+{
+	pcFor->mpcBody = ParseStatement(pcFor);
+	PopScope(pcScope);
+	if (!pcFor->mpcBody)
+	{
+		return NULL;
+	}
+	pcFor->miLastToken = PreviousToken();
+	return pcFor;
 }
 
 
