@@ -62,8 +62,8 @@ thread's handle.
 
 - `pvData`: what the function is called with; it must stay alive as long as the thread uses it.
 - `uiStackSize`: the thread's stack in bytes, on the HCP65's kernal only, where the stack is part of the program's
-  bank 0: 0 asks for BaseLib's 3 KB (`#!text KERNAL_THREADS_STACK_SIZE`), and more than 65,535 is refused.  The
-  hosts ignore it: their threads have the system's default stack.
+  bank 0 and so at most the 65,535 bytes a [`size`] holds: 0 asks for BaseLib's 3 KB (`#!text
+  KERNAL_THREADS_STACK_SIZE`).  The hosts ignore it: their threads have the system's default stack.
 - Returns: false, with an error logged, if the object has a thread already or the system couldn't start one; always
   false on the 65C64, which runs one thread.
 
