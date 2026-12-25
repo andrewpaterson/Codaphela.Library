@@ -678,6 +678,71 @@ void TestMemoryManagerSmallBlockAgain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A size that wraps with its header is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryManagerSizeWraps(void)
+{
+	CMemoryManager	cMemory;
+	uint8			auiHeap[400];
+
+	memset(auiHeap, 0, sizeof(auiHeap));
+	cMemory.Init(auiHeap, &auiHeap[sizeof(auiHeap) - 1]);
+	AssertNull(cMemory.Allocate(0xFFFFFFF8));
+	AssertNull(cMemory.Allocate(0xFFFFFFFF));
+	AssertNull(cMemory.Allocate((uint32)(MM_MAX_SIZE - MM_NODE_HEADER_SIZE + 1)));
+	AssertNull(cMemory.StartIteration());
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unused blocks are joined as far as a block's 23 bit size goes, and what is over is an unused block of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryManagerLargeUnused(void)
+{
+#ifndef __LIBC65__
+	CMemoryManager	cMemory;
+	uint8*			puiHeap;
+	void*			apv[4];
+	SMMNode*		psNode;
+	uint32			uiBlock;
+	size			i;
+
+	uiBlock = (uint32)(3 MB + MM_NODE_HEADER_SIZE);
+	puiHeap = (uint8*)malloc(10 MB);
+	AssertNotNull(puiHeap);
+	cMemory.Init(puiHeap, &puiHeap[10 MB - 1]);
+	for (i = 0; i < 3; i++)
+	{
+		apv[i] = cMemory.Allocate(3 MB);
+	}
+	apv[3] = cMemory.Allocate(10);
+	for (i = 0; i < 3; i++)
+	{
+		cMemory.Deallocate(apv[i]);
+	}
+	AssertInt(uiBlock * 3, cMemory.GetUnusedAllocationSize());
+	AssertInt(3, cMemory.GetNumAllocations(true));
+	psNode = cMemory.StartIteration();
+	psNode = AssertNode(psNode, (uint32)(uiBlock * 2 - MM_NODE_HEADER_SIZE), false);
+	psNode = AssertNode(psNode, 3 MB, false);
+	psNode = AssertNode(psNode, 10, true);
+	AssertNull(psNode);
+
+	//The space is used again: the last unused block first, then the joined one.
+	AssertPointer(apv[2], cMemory.Allocate(2 MB));
+	AssertPointer(apv[0], cMemory.Allocate(4 MB));
+	cMemory.Kill();
+	free(puiHeap);
+#endif // !__LIBC65__
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryManager(void)
@@ -693,6 +758,8 @@ void TestMemoryManager(void)
 	TestMemoryManagerEmptyCache();
 	TestMemoryManagerLargeBlocks();
 	TestMemoryManagerSmallBlockAgain();
+	TestMemoryManagerSizeWraps();
+	TestMemoryManagerLargeUnused();
 
 	TestStatistics();
 }
