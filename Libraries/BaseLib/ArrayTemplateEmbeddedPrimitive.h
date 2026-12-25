@@ -70,25 +70,6 @@ public:
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M, int8 I>
-int ComparePrimitive(const void* pv1, const void* pv2)
-{
-	if ((*((M*)pv1)) < (*((M*)pv2)))
-	{
-		return -1;
-	}
-	if ((*((M*)pv1)) > (*((M*)pv2)))
-	{
-		return 1;
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-template<class M, int8 I>
 M CArrayTemplateEmbeddedPrimitive<M, I>::GetValue(size iIndex)
 {
 	return (*(CArrayTemplateEmbedded<M, I>::Get(iIndex)));
