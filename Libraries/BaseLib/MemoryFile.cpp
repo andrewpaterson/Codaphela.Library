@@ -394,7 +394,18 @@ bool CMemoryFile::Delete(void)
 		return false;
 	}
 
-	mcArray.ReInit();
+	if (mbFakeArray)
+	{
+		//An Open to read pointed the array at the caller's block, which isn't the file's to free.
+		mcArray.Init();
+		mbFakeArray = false;
+	}
+	else
+	{
+		mcArray.ReInit();
+	}
+	mpvInitialMem = NULL;
+	miInitialLength = 0;
 	return true;
 }
 
