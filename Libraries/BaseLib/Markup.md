@@ -114,8 +114,8 @@ Returns the document's root tag, or NULL if nothing has been parsed into it.
 ### [`CMarkup::GetSubstitute`]
 
 Returns the substitute named szName, searching the document substitutes and then the text ones, in the order they were
-allocated; NULL if there is none.  The names are compared exactly.  [`CMarkupDoc::FixReferences`] finds what each
-named reference stands for with it.
+allocated; NULL if there is none.  The names are compared exactly.  [`CMarkupDoc::GetSubstitute`] asks it for
+a name its own document didn't declare.
 
 ### [`CMarkup::GetMemory`]
 
