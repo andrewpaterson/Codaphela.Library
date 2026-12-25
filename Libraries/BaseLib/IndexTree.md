@@ -176,6 +176,11 @@ Returns the tree's data orderer, NULL if it has none.
 
 Returns the mallocator the nodes are allocated with.  [`CIndexBlock`] allocates its values with its tree's.
 
+### [`CIndexTree::ClearFields`]
+
+Sets every field but the two lives to nothing: no mallocator or orderer, the key's direction unknown and the sizes 0.
+_Init and Kill call it.
+
 ### [`CIndexTree::Malloc`]
 
 Allocates uiSize bytes with the tree's mallocator.
