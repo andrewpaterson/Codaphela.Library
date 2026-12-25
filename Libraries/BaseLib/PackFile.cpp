@@ -35,7 +35,6 @@ void CPackFile::Init(CPackFiles* pcPackFiles, CPackFileNode* psPackFileNode)
 	CAbstractFile::Init();
 	mpcPackFiles = pcPackFiles;
 	mpsPackFileNode = psPackFileNode;
-	miPos = 0;
 	meMode = EFM_Unknown;
 }
 
@@ -46,7 +45,6 @@ void CPackFile::Init(CPackFiles* pcPackFiles, CPackFileNode* psPackFileNode)
 //////////////////////////////////////////////////////////////////////////
 void CPackFile::Kill(void)
 {
-	//You need to free mpsPackFileNode
 }
 
 

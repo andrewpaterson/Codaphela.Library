@@ -29,10 +29,6 @@ and Seek count from it.
 The size of the chunk's data in bytes ([`CChunkFile::ChunkSize`]) when open for reading; -1 when open for writing, 0
 when closed.  Read, Seek, Tell and Size keep reads within it.
 
-### [`CChunkFileFile::mbEndOfFile`]
-
-Whether a read or seek reached the chunk's end.  Init, Open, Close, Read and Seek set it, and nothing reads it.
-
 ### [`CChunkFileFile::mbWriteMode`]
 
 Whether the file is open for writing.  Open sets it, and Close and Init clear it.  Write refuses without it.
