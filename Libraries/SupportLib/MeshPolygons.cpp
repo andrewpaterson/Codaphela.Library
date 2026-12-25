@@ -56,8 +56,17 @@ void CMeshPolygon::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CMeshPolygon::Save(CFileWriter* pcFile)
 {
+	size	i;
+	size	uiNumFaces;
+
+	uiNumFaces = maiFaces.NumElements();
 	ReturnOnFalse(pcFile->WriteInt32(miName));
-	ReturnOnFalse(maiFaces.Write(pcFile));
+	ReturnOnFalse(pcFile->WriteSize(uiNumFaces));
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		//Not maiFaces.Write: an int is 4 bytes in a file on every build.
+		ReturnOnFalse(pcFile->WriteSInt(maiFaces.GetValue(i)));
+	}
 	return true;
 }
 
@@ -68,8 +77,19 @@ bool CMeshPolygon::Save(CFileWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CMeshPolygon::Load(CFileReader* pcFile)
 {
+	size	i;
+	size	uiNumFaces;
+	int		iFace;
+
+	//First, so that a polygon whose load fails can be killed.
+	Init(-1);
 	ReturnOnFalse(pcFile->ReadInt32(&miName));
-	ReturnOnFalse(maiFaces.Read(pcFile));
+	ReturnOnFalse(pcFile->ReadSize(&uiNumFaces));
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		ReturnOnFalse(pcFile->ReadSInt(&iFace));
+		maiFaces.Add(iFace);
+	}
 	return true;
 }
 
