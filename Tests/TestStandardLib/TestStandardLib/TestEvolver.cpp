@@ -1143,6 +1143,195 @@ void TestEvolverLayers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The rules of TestEvolverMergeUnlisted: MergeA records that MergeB is
+// merged into it, and MergeFirst into MergeB.  Gone is retired into Kept
+// before the instances' rules and GoneLast after them, neither recorded as
+// a merge.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverMergeChain(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	Ptr<CEvolveMergeBTwo>	pMergeB;
+	Ptr<CEvolveMergeBTwo>	pMergeFirst;
+
+	pMergeB = pcOld->GetPointer("mpB");
+	pMergeFirst = pcEvolver->GetObjects()->Get("MergeFirst");
+	pcEvolver->Merged(pMergeFirst.GetIndex(), pMergeB.GetIndex());
+	return TestEvolverMergeA(pcOld, pcObject, pcEvolver);
+}
+static bool TestEvolverRetireNamed(CEvolver* pcEvolver, const char* szGone)
+{
+	Ptr<CEvolveAnyHolder>	pGone;
+	Ptr<CEvolveAnyHolder>	pKept;
+
+	pGone = pcEvolver->GetObjects()->Get(szGone);
+	pKept = pcEvolver->GetObjects()->Get("Kept");
+	return pcEvolver->Retire(pGone.BaseObject(), pKept.BaseObject());
+}
+static bool TestEvolverRetireGone(CEvolver* pcEvolver)
+{
+	return TestEvolverRetireNamed(pcEvolver, "Gone");
+}
+static bool TestEvolverRetireGoneLast(CEvolver* pcEvolver)
+{
+	return TestEvolverRetireNamed(pcEvolver, "GoneLast");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Holders pointed at objects while those were hollows, which aren't
+// loaded as those are merged, retired or dropped: each points at what
+// its object was merged into, through a chain of merges too, or at NULL
+// if it was dropped.  Pair points at two merged objects, and what the first
+// was merged into, Kept, at the second: as Pair is repointed Kept is too.
+// Without a rule after (bAfter) the pointers are repointed only once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestEvolverMergeUnlisted(bool bAfter)
+{
+	CFileUtil					cFileUtil;
+	CCodabase*					pcDatabase;
+	CSequence*					pcSequence;
+	CEvolver					cEvolver;
+	Ptr<CEvolveMergeAOne>		pMergeA;
+	Ptr<CEvolveMergeBOne>		pMergeFirst;
+	Ptr<CEvolveMergeBOne>		pMergeB;
+	Ptr<CEvolveAnyHolder>		pAny;
+	Ptr<CEvolveAnyHolder>		pLate;
+	Ptr<CArrayObject>			pPair;
+	Ptr<CEvolveCacheUserOne>	pUser;
+	Ptr<CEvolveCacheUserOne>	pLateUser;
+	Ptr<CEvolveCacheUserTwo>	pLateUserTwo;
+	Ptr<CEvolveMergeATwo>		pMergeATwo;
+	size						i;
+	char						szDirectory[] = "Output" _FS_ "Evolver" _FS_ "Unlisted";
+	const char*					aszHeld[] = {"MergeB", "MergeFirst", "Gone", "GoneLast"};
+	const char*					aszHolder[] = {"HolderB", "HolderFirst", "HolderGone", "HolderGoneLast"};
+	const char*					aszLate[] = {"LateB", "LateFirst", "LateGone", "LateGoneLast"};
+	const char*					aszInto[] = {"MergeA", "MergeA", "Kept", bAfter ? "Kept" : "GoneLast"};
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 1, 1);
+	//MergeFirst is made first, so is retired first.
+	pMergeFirst = OPNMalloc<CEvolveMergeBOne>("MergeFirst");
+	pMergeFirst->miB = 40;
+	pMergeB = OPNMalloc<CEvolveMergeBOne>("MergeB");
+	pMergeB->miB = 41;
+	pMergeA = OPNMalloc<CEvolveMergeAOne>("MergeA");
+	pMergeA->miA = 42;
+	pMergeA->mpB = pMergeB;
+	ORoot()->Add(pMergeA);
+	pPair = OPNMalloc<CArrayObject>("Pair");
+	ORoot()->Add(pPair);
+	pAny = OPNMalloc<CEvolveAnyHolder>("Gone");
+	pPair->Add(pAny);
+	pPair->Add(pMergeB);
+	ORoot()->Add(pAny);
+	pAny = OPNMalloc<CEvolveAnyHolder>("GoneLast");
+	ORoot()->Add(pAny);
+	pAny = OPNMalloc<CEvolveAnyHolder>("Kept");
+	pAny->mpAny = pMergeB;
+	ORoot()->Add(pAny);
+	for (i = 0; i < 4; i++)
+	{
+		pAny = OPNMalloc<CEvolveAnyHolder>(aszHolder[i]);
+		pAny->mpAny = gcObjects.Get(aszHeld[i]);
+		ORoot()->Add(pAny);
+		pLate = OPNMalloc<CEvolveAnyHolder>(aszLate[i]);
+		ORoot()->Add(pLate);
+	}
+	pUser = OPNMalloc<CEvolveCacheUserOne>("CacheUser");
+	pUser->mpCache = OPMalloc<CEvolveCacheOne>();
+	pUser->mpCache->mi = 51;
+	ORoot()->Add(pUser);
+	pLateUser = OPNMalloc<CEvolveCacheUserOne>("LateUser");
+	ORoot()->Add(pLateUser);
+	pMergeFirst = NULL;
+	pMergeB = NULL;
+	pMergeA = NULL;
+	pPair = NULL;
+	pAny = NULL;
+	pLate = NULL;
+	pUser = NULL;
+	pLateUser = NULL;
+	ObjectsFlush();
+	TestEvolverEnd(pcDatabase, pcSequence);
+
+	//Each late holder is pointed at its object without it being loaded.
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 1, 1);
+	for (i = 0; i < 4; i++)
+	{
+		pAny = gcObjects.Get(aszHolder[i]);
+		pLate = gcObjects.Get(aszLate[i]);
+		pLate->mpAny = pAny->mpAny;
+		AssertTrue(pLate->mpAny.IsHollow());
+	}
+	pUser = gcObjects.Get("CacheUser");
+	pLateUser = gcObjects.Get("LateUser");
+	pLateUser->mpCache = pUser->mpCache;
+	AssertTrue(pLateUser->mpCache.IsHollow());
+	pAny = NULL;
+	pLate = NULL;
+	pUser = NULL;
+	pLateUser = NULL;
+	ObjectsFlush();
+	TestEvolverEnd(pcDatabase, pcSequence);
+
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	cEvolver.AddDropTransient("CEvolveCache");
+	cEvolver.AddFieldChange("CEvolveMergeA", TestEvolverMergeChain);
+	cEvolver.AddInstanceChange("CEvolveMergeB", TestEvolverRetireMergeB);
+	cEvolver.AddDatabaseChangeBefore(TestEvolverRetireGone);
+	if (bAfter)
+	{
+		cEvolver.AddDatabaseChangeAfter(TestEvolverRetireGoneLast);
+	}
+	AssertTrue(cEvolver.Evolve());
+	AssertFalse(cEvolver.IsStopped());
+	cEvolver.Kill();
+	AssertFalse(pcDatabase->Contains("MergeFirst"));
+	AssertFalse(pcDatabase->Contains("MergeB"));
+	AssertFalse(pcDatabase->Contains("Gone"));
+	AssertBool(!bAfter, pcDatabase->Contains("GoneLast"));
+	TestEvolverEnd(pcDatabase, pcSequence);
+
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+	pMergeATwo = gcObjects.Get("MergeA");
+	AssertInt(41, pMergeATwo->miFromB);
+	for (i = 0; i < 4; i++)
+	{
+		pAny = gcObjects.Get(aszHolder[i]);
+		pLate = gcObjects.Get(aszLate[i]);
+		AssertTrue(pAny->mpAny.IsNotNull());
+		AssertTrue(pLate->mpAny.IsNotNull());
+		AssertString(aszInto[i], pAny->mpAny.IsNotNull() ? pAny->mpAny->GetName() : "");
+		AssertString(aszInto[i], pLate->mpAny.IsNotNull() ? pLate->mpAny->GetName() : "");
+	}
+	pPair = gcObjects.Get("Pair");
+	AssertSize(2, pPair->NumElements());
+	pAny = pPair->Get<CEvolveAnyHolder>(0);
+	AssertString("Kept", pAny->GetName());
+	AssertLong(pMergeATwo.GetIndex(), pPair->Get<CObject>(1).GetIndex());
+	AssertTrue(pAny->mpAny.IsNotNull());
+	AssertLong(pMergeATwo.GetIndex(), pAny->mpAny.GetIndex());
+	pLateUserTwo = gcObjects.Get("LateUser");
+	AssertTrue(pLateUserTwo.IsNotNull());
+	AssertTrue(pLateUserTwo->mpCache.IsNull());
+	pMergeATwo = NULL;
+	pPair = NULL;
+	pAny = NULL;
+	pLate = NULL;
+	pLateUserTwo = NULL;
+	TestEvolverEnd(pcDatabase, pcSequence);
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A node's rule that reads the next node, another instance of its own
 // class, which the walk may not have reached.
 //
@@ -1636,6 +1825,8 @@ void TestEvolver(void)
 	TestEvolverBlockLeft();
 	TestEvolverFile();
 	TestEvolverLayers();
+	TestEvolverMergeUnlisted(false);
+	TestEvolverMergeUnlisted(true);
 	TestEvolverOwnClassUnreached();
 	TestEvolverMore();
 	TestEvolverCrash(false);

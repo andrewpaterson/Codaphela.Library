@@ -54,6 +54,7 @@ public:
 	static void*	GetRecord(CDataReader* pcDataReader, OIndex oi, CRecordMemory* pcMemory, lsize* puiDataSize);
 
 	CBaseObject*	AllocateForDeserialisation(CObjectHeader* pcHeader) override;
+	bool			IsMissing(CObjectIdentifier* pcIdentifier);
 
 protected:
 	CBaseObject*	GetFromMemory(CObjectIdentifier* pcIdentifier);
@@ -61,7 +62,6 @@ protected:
 	CBaseObject*	AllocateHollow(CObjectIdentifier* pcIdentifier, uint16 uiNumEmbedded);
 	CBaseObject*	ReadSerialised(CSerialisedObject* pcSerialised, lsize iSize);
 	bool			AddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing) override;
-	bool			IsMissing(CObjectIdentifier* pcIdentifier);
 	bool			AddReverseDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override;
 };
 

@@ -245,14 +245,17 @@ CBaseObject* CInternalObjectDeserialiser::AllocateHollow(CObjectIdentifier* pcId
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether an object that isn't in memory can't be loaded either: the store
-// has neither its index nor its name, and no source has the name.  While
-// the store is evolved none is missing: the evolver points a pointer to an
-// object it deleted at what that was merged into.
+// has neither its index nor its name, and no source has the name.  One the
+// evolver is to repoint, at what its object was merged into, isn't missing.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CInternalObjectDeserialiser::IsMissing(CObjectIdentifier* pcIdentifier)
 {
-	if ((mpcDataConnection == NULL) || (mpcObjects->mpcEvolver != NULL) || mpcDataConnection->HasRecord(pcIdentifier->moi))
+	if ((mpcDataConnection == NULL) || mpcDataConnection->HasRecord(pcIdentifier->moi))
+	{
+		return false;
+	}
+	if ((mpcObjects->mpcEvolver != NULL) && mpcObjects->mpcEvolver->IsRepointed(pcIdentifier->moi))
 	{
 		return false;
 	}

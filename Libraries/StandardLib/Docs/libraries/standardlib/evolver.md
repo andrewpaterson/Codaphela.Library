@@ -65,7 +65,8 @@ the classes a row names are kept for the run.
 - The InstanceChange rules run, each on each instance of its class still in the store.  The objects a rule made are
   written before its instance is let go, so each must be held then by the instance, or by something the instance
   reaches.  One held only by another object the rule loaded and let go of is lost.
-- The DatabaseChange rules after run.
+- The pointers to merged objects are repointed (Merges, below).
+- The DatabaseChange rules after run.  If there are any, the pointers are repointed again.
 - The last batch puts each changed class's description in the schema, takes out the deprecated and transient
   classes, gives the schema the new major version and takes off the mark.
 
@@ -127,8 +128,17 @@ class: the rows are in the wrong order.  The table is fixed and the run made aga
 A class may be merged into another.  The merging class's FieldChange rule copies what it needs from the merged object
 and records the merge ([`CEvolver::Merged`]).  The merged class, deprecated, has an InstanceChange rule that finds the
 object it was merged into ([`CEvolver::GetMergedInto`]) and retires it ([`CEvolver::Retire`]).  Retire points the
-merged object's holders at the object it was merged into, then destroys it.  A merge is the run's only, never
-written.
+merged object's holders that are in memory at the object it was merged into, and destroys it.  It records the merge
+too, if no rule has.
+
+The holders that aren't in memory are repointed after the InstanceChange rules, and again after the DatabaseChange
+rules after if there are any ([`CEvolver::RepointToRemoved`]).  Every object of the store, or of a stack's top layer, is
+loaded, and each pointer to a merged object is pointed at the object it lives on in, through a chain of merges if there
+is one.  So a run with merges, its own or those of a layer under it, reads the whole store once or twice more.  A run
+with none doesn't.
+
+A pointer to an object the run deleted without merging it needs no such pass in a store: it is loaded as NULL, during
+the run and after it ([Codabase](../baselib/codabase.md#reading-an-object)).
 
 ## Files of objects
 
@@ -141,10 +151,8 @@ file's evolver program makes its object system over it, as its data connection a
   records list none.
 - The run reads records by index and makes each object only when something reaches it, so the wrong-order stop is a
   store's.  What it writes is held in memory, and nothing is written to the file during the run.
-- With no holders listed, a pointer to an object the run deleted may be left in a record whose object wasn't loaded
-  then.  So, after the InstanceChange rules, each object is loaded, and each pointer to an index the file no longer
-  holds is pointed at the object it was merged into, or set to NULL.  This runs again after the DatabaseChange rules
-  after, if there are any.
+- The pointers are repointed as a store's are, whether or not there were merges: a pointer to an object the run deleted
+  is set to NULL in the file, since a file's reader needs each object a record points to.
 - [`CEvolverFile::Write`] then writes the evolved file beside the file, each record with its class's name again and the
   new schema after them, and renames it onto the file ([`CFileUtil::Rename`]).  A run that stops leaves the file as it
   was.
