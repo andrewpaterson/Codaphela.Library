@@ -123,3 +123,13 @@ an [`SCountingMemoryAllocation`].  It is never 0, so a counting allocator can it
 
 Returns the counted mallocator's short name, which [`CMallocators::Write`] writes and [`CMallocators::Read`] finds
 that mallocator by.
+
+### [`CCountingAllocator::GetSizes`]
+
+Works out what an allocation of uiSize bytes asks the other mallocator for and what it is counted as.  A mallocator
+that keeps the size before its data (SizeOffset isn't 0) is asked for uiSize bytes and counted with that offset; any
+other is asked for a [`SCountingMemoryAllocation`] more, which holds the size.  Malloc and Realloc call it.
+
+- `puiAllocSize`: set to the bytes to ask for.
+- `puiSystemSize`: set to the bytes to count in muiSystemSize.
+- Returns: the other mallocator's SizeOffset.

@@ -50,6 +50,29 @@ lsize CCountingAllocator::AllocatedSystemSize(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+lsize CCountingAllocator::GetSizes(lsize uiSize, lsize* puiAllocSize, lsize* puiSystemSize)
+{
+	lsize	uiOffset;
+
+	uiOffset = mpcAlloc->SizeOffset();
+	if (uiOffset == 0)
+	{
+		*puiAllocSize = uiSize + sizeof(SCountingMemoryAllocation);
+		*puiSystemSize = *puiAllocSize;
+	}
+	else
+	{
+		*puiAllocSize = uiSize;
+		*puiSystemSize = uiSize + uiOffset;
+	}
+	return uiOffset;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void* CCountingAllocator::Malloc(lsize uiSize)
 {
 	SCountingMemoryAllocation*	ps;
@@ -58,17 +81,7 @@ void* CCountingAllocator::Malloc(lsize uiSize)
 	lsize						tAllocSize;
 	lsize						tSystemSize;
 
-	tOffset = mpcAlloc->SizeOffset();
-	if (tOffset == 0)
-	{
-		tAllocSize = uiSize + sizeof(SCountingMemoryAllocation);
-		tSystemSize = tAllocSize;
-	}
-	else
-	{
-		tAllocSize = uiSize;
-		tSystemSize = uiSize + tOffset;
-	}
+	tOffset = GetSizes(uiSize, &tAllocSize, &tSystemSize);
 
 	pv = mpcAlloc->Malloc(tAllocSize);
 	if (pv)
@@ -101,17 +114,7 @@ void* CCountingAllocator::Realloc(void* pv, lsize uiSize)
 	lsize						uiOldSize;
 	lsize						uiOldSystemSize;
 
-	tOffset = mpcAlloc->SizeOffset();
-	if (tOffset == 0)
-	{
-		tAllocSize = uiSize + sizeof(SCountingMemoryAllocation);
-		tSystemSize = tAllocSize;
-	}
-	else
-	{
-		tAllocSize = uiSize;
-		tSystemSize = uiSize + tOffset;
-	}
+	tOffset = GetSizes(uiSize, &tAllocSize, &tSystemSize);
 
 	//The old size is read now, as the header may have gone after, and comes off the totals only if pv is reallocated.
 	uiOldSize = 0;

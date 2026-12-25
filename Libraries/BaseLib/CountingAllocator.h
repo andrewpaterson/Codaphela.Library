@@ -40,6 +40,9 @@ public:
 
 	//This looks so very wrong.  CONSTRUCTABLE(CCountingAllocator) should be used!
 	const char*		ShortName(void) override;
+
+protected:
+	lsize			GetSizes(lsize uiSize, lsize* puiAllocSize, lsize* puiSystemSize);
 };
 
 
