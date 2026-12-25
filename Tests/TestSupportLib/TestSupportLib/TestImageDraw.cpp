@@ -235,6 +235,118 @@ void TestImageDrawBoxWholeImage(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A filled box sets its pixels that are on the image and no others.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertFilledBox(Ptr<CImage> pImage, int iLeft, int iTop, int iRight, int iBottom)
+{
+	CImageDraw			cDraw;
+	CImageColourRGB		cColour;
+	int					x;
+	int					y;
+	int					iOpacity;
+	int					iWrong;
+	bool				bInside;
+
+	pImage->Black();
+	iOpacity = GetCircleOpacity(pImage, 0, 0);
+	cDraw.Init(&pImage);
+	cColour.Init(1.0f, 0.2f, 0.4f);
+	cDraw.SetColour(&cColour);
+	cColour.Kill();
+	cDraw.DrawBox(iLeft, iTop, iRight, iBottom, true);
+	cDraw.Kill();
+
+	iWrong = 0;
+	for (y = 0; y < 7; y++)
+	{
+		for (x = 0; x < 11; x++)
+		{
+			bInside = (x >= iLeft) && (x <= iRight) && (y >= iTop) && (y <= iBottom);
+			if ((GetCircleChannel(pImage, x, y, 0) != (bInside ? 255 : 0)) ||
+				(GetCircleChannel(pImage, x, y, 1) != (bInside ? 51 : 0)) ||
+				(GetCircleChannel(pImage, x, y, 2) != (bInside ? 102 : 0)) ||
+				(GetCircleOpacity(pImage, x, y) != iOpacity))
+			{
+				iWrong++;
+			}
+		}
+	}
+	AssertInt(0, iWrong);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Boxes of every width, past each edge, off the image and with nothing in
+// them, in a colour of part of a pixel, which leaves the opacity alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawBoxClipped(void)
+{
+	Ptr<CImage>		pImage;
+	int				i;
+
+	pImage = OPMalloc<CImage>(11, 7, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	for (i = 0; i < 11; i++)
+	{
+		AssertFilledBox(pImage, 0, 2, i, 4);
+		AssertFilledBox(pImage, i, 0, 10, 6);
+	}
+	AssertFilledBox(pImage, -5, 1, 3, 2);
+	AssertFilledBox(pImage, 7, 1, 20, 2);
+	AssertFilledBox(pImage, 2, -9, 4, 1);
+	AssertFilledBox(pImage, 2, 5, 4, 30);
+	AssertFilledBox(pImage, -100, -100, 100, 100);
+	AssertFilledBox(pImage, 11, 0, 15, 6);
+	AssertFilledBox(pImage, -5, 0, -1, 6);
+	AssertFilledBox(pImage, 0, 7, 10, 9);
+	AssertFilledBox(pImage, 5, 3, 4, 5);
+	AssertFilledBox(pImage, 5, 3, 6, 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rows after the first are copies of it where the colour is all of a
+// pixel: each is the same as pixels drawn one at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawBoxWholePixels(void)
+{
+	Ptr<CImage>		pBoxes;
+	Ptr<CImage>		pPixels;
+	CImageDraw		cBoxes;
+	CImageDraw		cPixels;
+	int				x;
+	int				y;
+	int				iWidth;
+
+	pBoxes = OPMalloc<CImage>(19, 9);
+	pPixels = OPMalloc<CImage>(19, 9);
+	for (iWidth = 1; iWidth <= 18; iWidth++)
+	{
+		pBoxes->Black();
+		pPixels->Black();
+		cBoxes.Init(&pBoxes);
+		cPixels.Init(&pPixels);
+		cBoxes.DrawBox(1, 2, iWidth, 6, true);
+		for (y = 2; y <= 6; y++)
+		{
+			for (x = 1; x <= iWidth; x++)
+			{
+				cPixels.DrawPixel(x, y);
+			}
+		}
+		cBoxes.Kill();
+		cPixels.Kill();
+		AssertMemory(pPixels->GetData(), pBoxes->GetData(), (size)pPixels->GetByteSize());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageDrawSemicircle(void)
@@ -2391,6 +2503,8 @@ void TestImageDraw(void)
 	TestImageDrawBox1();
 	TestImageDrawBox2();
 	TestImageDrawBoxWholeImage();
+	TestImageDrawBoxClipped();
+	TestImageDrawBoxWholePixels();
 	TestImageDrawLine();
 	TestImageDrawLineExtents();
 	TestImageDrawSemicircle();

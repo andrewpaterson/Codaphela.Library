@@ -62,6 +62,8 @@ public:
 	bool	DrawCel(int x, int y, int iWidth, int iHeight, Ptr<CImageCel> pCel, CInt32Rect* pcClip = NULL);
 
 protected:
+	void	FillBox(int iLeft, int iTop, int iRight, int iBottom);
+	void	FillRow(uint8* puiRow, size uiWidth, size uiPixelStride, size uiPixelBytes);
 	bool	DrawCentredPath(CVectorPath* pcPath, float64 x, float64 y);
 	bool	BlendCoverage(void);
 };

@@ -1,3 +1,4 @@
+#include <string.h>
 #include "BaseLib/Logger.h"
 #include "ImageAccessorCreator.h"
 #include "ColourBlend.h"
@@ -127,32 +128,107 @@ void CImageDraw::DrawBox(CInt32Rect* pcRetangle, bool bFilled)
 //////////////////////////////////////////////////////////////////////////
 void CImageDraw::DrawBox(int iLeft, int iTop, int iRight, int iBottom, bool bFilled)
 {
-	int		x;
-	int		y;
-
 	if (bFilled)
+	{
+		FillBox(iLeft, iTop, iRight, iBottom);
+	}
+	else
+	{
+		FillBox(iLeft, iTop, iRight, iTop);
+		FillBox(iLeft, iBottom, iRight, iBottom);
+		FillBox(iLeft, iTop, iLeft, iBottom);
+		FillBox(iRight, iTop, iRight, iBottom);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pixels from iLeft to iRight of the rows iTop to iBottom, both of
+// each included, that are on the image.  Where the colour is all of a
+// pixel the rows after the first are copies of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageDraw::FillBox(int iLeft, int iTop, int iRight, int iBottom)
+{
+	int					x;
+	int					y;
+	size				uiWidth;
+	size				uiPixelStride;
+	size				uiPixelBytes;
+	uint8*				puiFirst;
+	uint8*				puiRow;
+	CChannelsAccessor*	pcAccessor;
+
+	iLeft = (iLeft < 0) ? 0 : iLeft;
+	iTop = (iTop < 0) ? 0 : iTop;
+	iRight = (iRight >= (int)mpcImage->GetImageWidth()) ? (int)mpcImage->GetImageWidth() - 1 : iRight;
+	iBottom = (iBottom >= (int)mpcImage->GetImageHeight()) ? (int)mpcImage->GetImageHeight() - 1 : iBottom;
+	if ((iRight < iLeft) || (iBottom < iTop))
+	{
+		return;
+	}
+
+	pcAccessor = mpcAccessor->GetAccessor();
+	if (!pcAccessor->IsContiguous())
 	{
 		for (y = iTop; y <= iBottom; y++)
 		{
 			for (x = iLeft; x <= iRight; x++)
 			{
-				mpcAccessor->SafeSet(x, y, &msColour);
+				mpcAccessor->Set(x, y, &msColour);
 			}
 		}
+		return;
 	}
-	else
-	{
-		for (x = iLeft; x <= iRight; x++)
-		{
-			mpcAccessor->SafeSet(x, iTop, &msColour);
-			mpcAccessor->SafeSet(x, iBottom, &msColour);
-		}
 
-		for (y = iTop; y <= iBottom; y++)
+	uiWidth = (size)(iRight - iLeft + 1);
+	uiPixelStride = pcAccessor->GetChannels()->GetByteStride();
+	uiPixelBytes = pcAccessor->GetByteSize();
+	puiFirst = (uint8*)mpcAccessor->Get(iLeft, iTop);
+	FillRow(puiFirst, uiWidth, uiPixelStride, uiPixelBytes);
+	for (y = iTop + 1; y <= iBottom; y++)
+	{
+		puiRow = (uint8*)mpcAccessor->Get(iLeft, y);
+		if (uiPixelBytes == uiPixelStride)
 		{
-			mpcAccessor->SafeSet(iLeft, y, &msColour);
-			mpcAccessor->SafeSet(iRight, y, &msColour);
+			memcpy(puiRow, puiFirst, (lsize)uiWidth * uiPixelStride);
 		}
+		else
+		{
+			FillRow(puiRow, uiWidth, uiPixelStride, uiPixelBytes);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiWidth pixels from puiRow.  Where the colour is all of a pixel what is
+// filled is copied after itself, twice as much each time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageDraw::FillRow(uint8* puiRow, size uiWidth, size uiPixelStride, size uiPixelBytes)
+{
+	size	i;
+	size	uiFilled;
+	size	uiCopied;
+
+	if (uiPixelBytes != uiPixelStride)
+	{
+		for (i = 0; i < uiWidth; i++)
+		{
+			memcpy(puiRow, &msColour, uiPixelBytes);
+			puiRow += uiPixelStride;
+		}
+		return;
+	}
+
+	memcpy(puiRow, &msColour, uiPixelBytes);
+	for (uiFilled = 1; uiFilled < uiWidth; uiFilled += uiCopied)
+	{
+		uiCopied = (uiWidth - uiFilled < uiFilled) ? uiWidth - uiFilled : uiFilled;
+		memcpy(puiRow + (lsize)uiFilled * uiPixelStride, puiRow, (lsize)uiCopied * uiPixelStride);
 	}
 }
 
