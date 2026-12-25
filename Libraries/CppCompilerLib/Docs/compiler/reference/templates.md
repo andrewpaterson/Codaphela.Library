@@ -596,7 +596,9 @@ arguments as it has elements, and a call with fewer is refused
 TempFriendSpecialisationCalled TempFriendSpecialisationAndFunction
 TempFriendSpecialisationNoMatchRefused TempFriendSpecialisationReturnRefused
 TempFriendSpecialisationDefinedRefused TempFriendSpecialisationDefaultRefused
-TempFriendSpecialisationInlineRefused -->
+TempFriendSpecialisationInlineRefused TempFriendDependentArguments TempFriendDependentMembers
+TempFriendDependentPlaces TempFriendDependentProtected TempFriendDependentOtherRefused
+TempFriendDependentObjectRefused TempFriendDependentPointerRefused -->
 
 A class or class template may make friends of a function template, a class template, one
 specialisation of a function template, or a function ([temp.friend] p1)
@@ -605,6 +607,20 @@ specialisation of `Peek` a friend of every `A`, and `template<class U> friend st
 every `Reader` `#!case TemplateFriend`.  `friend int Only<int>(int);` makes only that
 specialisation a friend: `Only<char>` reading the class's private member is refused
 `#!case TempFriendSpecialisationOnlyRefused`.
+
+In a class template the arguments may be its own parameters: with `friend int F<T>(T);`, `F<int>` is
+`B<int>`'s friend and no other instance's.
+
+- They are worked out for the instance whose member is named, `friend int G<U, T>(U, T);` and
+  `friend int H<N + 1>();` as well (`#!case TempFriendDependentArguments`).
+- The friend may name any kind of member (`#!case TempFriendDependentMembers`), and a protected one
+  through a class derived from the instance (`#!case TempFriendDependentProtected`).
+- It may be a namespace's template or a class's, an explicit specialisation, or a partial
+  specialisation's friend (`#!case TempFriendDependentPlaces`).
+- `F<int>` naming a member of `B<char>` is refused, by a qualified name
+  (`#!case TempFriendDependentOtherRefused`) or through an object
+  (`#!case TempFriendDependentObjectRefused`), and `friend int F<T*>(T*);` makes no friend of `F<T>`
+  (`#!case TempFriendDependentPointerRefused`).
 
 A friend named with template arguments declares no function of its own
 ([`CCPPInstantiator::CheckFriendSpecialisation`]).  It is the template's instance or its explicit
