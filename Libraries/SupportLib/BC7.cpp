@@ -285,6 +285,50 @@ void SBC7Settings::Init(bool bPerceptual, uint32 uiEffort)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The midpoints between the values of an endpoint of uiBits bits and a p bit,
+// for each p bit.
+//
+//////////////////////////////////////////////////////////////////////////
+static void BC7PBitMidpoints(float32 (*paafMidpoints)[2], uint32 uiBits)
+{
+	uint32		p;
+	uint32		i;
+	uint32		uiValues;
+	uint32		uiShift;
+	uint32		uiLow;
+	uint32		uiHigh;
+	float32		fLow;
+	float32		fHigh;
+
+	uiValues = 1 << uiBits;
+	uiShift = 7 - uiBits;
+	for (p = 0; p < 2; p++)
+	{
+		for (i = 0; i < uiValues; i++)
+		{
+			uiLow = ((i << 1) | p) << uiShift;
+			uiLow |= (uiLow >> (uiBits + 1));
+			fLow = uiLow / 255.0f;
+
+			uiHigh = ((BC7MinUint(uiValues - 1, (i + 1)) << 1) | p) << uiShift;
+			uiHigh |= (uiHigh >> (uiBits + 1));
+			fHigh = uiHigh / 255.0f;
+
+			if (i == uiValues - 1)
+			{
+				paafMidpoints[i][p] = 1.0f;
+			}
+			else
+			{
+				paafMidpoints[i][p] = (fLow + fHigh) / 2.0f;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The midpoints between a mode's quantised endpoint values, and for each
 // value of a channel the endpoints whose interpolation by mode 1's (and
 // mode 7's) middle index is nearest it (bc7enc_compress_block_init).
@@ -292,7 +336,6 @@ void SBC7Settings::Init(bool bPerceptual, uint32 uiEffort)
 //////////////////////////////////////////////////////////////////////////
 void CBC7Encoder::Init(void)
 {
-	uint32			p;
 	uint32			i;
 	uint32			uiLow;
 	uint32			uiHigh;
@@ -307,53 +350,8 @@ void CBC7Encoder::Init(void)
 	int32			iError;
 	SBC7Endpoint	sBest;
 
-	//Mode 7's endpoint midpoints.
-	for (p = 0; p < 2; p++)
-	{
-		for (i = 0; i < 32; i++)
-		{
-			uiLow = ((i << 1) | p) << 2;
-			uiLow |= (uiLow >> 6);
-			fLow = uiLow / 255.0f;
-
-			uiHigh = ((BC7MinUint(31, (i + 1)) << 1) | p) << 2;
-			uiHigh |= (uiHigh >> 6);
-			fHigh = uiHigh / 255.0f;
-
-			if (i == 31)
-			{
-				maafMode7Midpoints[i][p] = 1.0f;
-			}
-			else
-			{
-				maafMode7Midpoints[i][p] = (fLow + fHigh) / 2.0f;
-			}
-		}
-	}
-
-	//Mode 1's.
-	for (p = 0; p < 2; p++)
-	{
-		for (i = 0; i < 64; i++)
-		{
-			uiLow = ((i << 1) | p) << 1;
-			uiLow |= (uiLow >> 7);
-			fLow = uiLow / 255.0f;
-
-			uiHigh = ((BC7MinUint(63, (i + 1)) << 1) | p) << 1;
-			uiHigh |= (uiHigh >> 7);
-			fHigh = uiHigh / 255.0f;
-
-			if (i == 63)
-			{
-				maafMode1Midpoints[i][p] = 1.0f;
-			}
-			else
-			{
-				maafMode1Midpoints[i][p] = (fLow + fHigh) / 2.0f;
-			}
-		}
-	}
+	BC7PBitMidpoints(maafMode7Midpoints, 5);
+	BC7PBitMidpoints(maafMode1Midpoints, 6);
 
 	//Mode 5's.
 	for (i = 0; i < 128; i++)
