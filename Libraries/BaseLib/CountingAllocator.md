@@ -85,11 +85,8 @@ size it allocates one lsize more, writes uiSize there and returns the memory aft
 Changes pv's allocation to uiSize bytes through the counted mallocator's Realloc, taking its old size off the
 totals and adding the new.  A NULL pv has no old size and is passed on as NULL.
 
-It takes the old size off before it calls the counted mallocator.  This is a trap: when that Realloc fails the
-old size isn't added back, so the totals are short by an allocation that a mallocator which leaves a failed
-allocation in place still holds.
-
-- Returns: the memory, which may have moved, or NULL if the counted mallocator returned NULL.
+- Returns: the memory, which may have moved, or NULL, with the totals as they were, if the counted mallocator returned
+  NULL.
 
 ### [`CCountingAllocator::Free`]
 
