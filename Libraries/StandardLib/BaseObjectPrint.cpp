@@ -327,6 +327,30 @@ void CBaseObject::PrintFlagsShorthand(CChars* psz)
 }
 
 
+struct SObjectFlagName
+{
+	uint16		uiFlag;
+	const char*	szName;
+};
+
+
+static const SObjectFlagName	gasObjectFlagNames[] =
+{
+	{ OBJECT_FLAGS_INVALIDATED, "INVALIDATED" },
+	{ OBJECT_FLAGS_CALLED_CONSTRUCTOR, "CALLED_CONSTRUCTOR" },
+	{ OBJECT_FLAGS_DIRTY, "DIRTY" },
+	{ OBJECT_FLAGS_FREED, "FREED" },
+	{ OBJECT_FLAGS_DUMPED, "DUMPED" },
+	{ OBJECT_FLAGS_STORED, "STORED" },
+	{ OBJECT_FLAGS_TESTED_FOR_SANITY, "TESTED_FOR_SANITY" },
+	{ OBJECT_FLAGS_CALLED_ALLOCATE, "CALLED_ALLOCATE" },
+	{ OBJECT_FLAGS_CALLED_INIT, "CALLED_INIT" },
+	{ OBJECT_FLAGS_CALLED_KILL, "CALLED_KILL" },
+	{ OBJECT_FLAGS_CALLED_CLASS, "CALLED_CLASS" },
+	{ OBJECT_FLAGS_TRANSIENT, "TRANSIENT" },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -334,55 +358,16 @@ void CBaseObject::PrintFlagsShorthand(CChars* psz)
 void CBaseObject::PrintFlags(CChars* psz)
 {
 	uint16	uiFlags;
+	size	i;
 
 	uiFlags = GetFlags();
-	if (uiFlags & OBJECT_FLAGS_INVALIDATED)
+	for (i = 0; i < sizeof(gasObjectFlagNames) / sizeof(gasObjectFlagNames[0]); i++)
 	{
-		psz->Append("INVALIDATED, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_CALLED_CONSTRUCTOR)
-	{
-		psz->Append("CALLED_CONSTRUCTOR, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_DIRTY)
-	{
-		psz->Append("DIRTY, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_FREED)
-	{
-		psz->Append("FREED, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_DUMPED)
-	{
-		psz->Append("DUMPED, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_STORED)
-	{
-		psz->Append("STORED, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_TESTED_FOR_SANITY)
-	{
-		psz->Append("TESTED_FOR_SANITY, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_CALLED_ALLOCATE)
-	{
-		psz->Append("CALLED_ALLOCATE, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_CALLED_INIT)
-	{
-		psz->Append("CALLED_INIT, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_CALLED_KILL)
-	{
-		psz->Append("CALLED_KILL, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_CALLED_CLASS)
-	{
-		psz->Append("CALLED_CLASS, ");
-	}
-	if (uiFlags & OBJECT_FLAGS_TRANSIENT)
-	{
-		psz->Append("TRANSIENT, ");
+		if (uiFlags & gasObjectFlagNames[i].uiFlag)
+		{
+			psz->Append(gasObjectFlagNames[i].szName);
+			psz->Append(", ");
+		}
 	}
 
 	if (psz->EndsWith(", "))
