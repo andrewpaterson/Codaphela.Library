@@ -506,33 +506,6 @@ bool CDataMemory::DeallocateInLargeList(SDataMemoryAllocation* psAlloc)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CFreeList* CDataMemory::GetFreeList(size iElementSize)
-{
-	SFreeListDesc			sDesc;
-	bool					bResult;
-	size					iIndex;
-	SFreeListDesc*			psDesc;
-	SMemoryFreeListParams*	psParams;
-	size					iStride;
-
-	psParams = mpcFreeListParams->GetFreeListParamsForSize(iElementSize);
-	iStride = CalculateStride(psParams->iMaxElementSize, DATA_MEMORY_ALIGNMENT);
-
-	sDesc.Init(iStride);
-	bResult = mcOrder.FindInSorted(&sDesc, CompareAlignedFreeListDesc, &iIndex);
-	if (bResult)
-	{
-		psDesc = mcOrder.Get(iIndex);
-		return psDesc->pcFreeList;
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CFreeList* CDataMemory::GetOrAddFreeList(size iElementSize)
 {
 	SFreeListDesc			sDesc;
