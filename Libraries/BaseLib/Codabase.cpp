@@ -1348,7 +1348,7 @@ bool CCodabase::ApplyLocked(CMapBlock* pcRecords, bool bRemovals)
 				bResult = mcVersions.SaveRecord(iValidUntil, oi, &mcNamedIndexedData);
 				if (pcRecord->iNameLength > 0)
 				{
-					mcVersions.SaveName(iValidUntil, pcRecord->GetName(), &mcNamedIndexedData);
+					bResult = bResult && mcVersions.SaveName(iValidUntil, pcRecord->GetName(), &mcNamedIndexedData);
 				}
 			}
 			if (!bResult)

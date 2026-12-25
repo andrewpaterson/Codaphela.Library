@@ -106,7 +106,7 @@ the name's version too.
 - `pcStore`: the store the record is read from.
 - Returns: false, logging an error and keeping no version, if the store holds the record and it can't be read: the
   commit then fails, as open read transactions couldn't be given the record as it was.  It is false too, with an error
-  logged, if there is no memory for the version.
+  logged, if there is no memory for the version, or for its name's (the record's own version is then kept).
 
 ### [`CCodabaseVersions::SaveName`]
 
@@ -114,7 +114,8 @@ Keeps the index szName has in pcStore now, as the name's version valid until com
 name's chain.  A name the store doesn't hold is kept with [`INVALID_O_INDEX`].  It does nothing if the name already
 has a version for this commit.
 
-- Returns: true always.
+- Returns: false, logging an error and keeping no version, if there is no memory for it: the commit then fails, as for
+  SaveRecord.
 
 ### [`CCodabaseVersions::FindRecord`]
 
