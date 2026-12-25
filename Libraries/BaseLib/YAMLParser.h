@@ -46,6 +46,7 @@ public:
 
 protected:
 	ETristate	ParseRoot(void);
+	ETristate	StepOverMarker(const char* szError);
 	ETristate	ParseBlockNode(const char* szName, lsize uiParentIndent, bool bSameIndentSequence);
 	ETristate	ParseBlockMapping(const char* szName, lsize uiIndent);
 	ETristate	ParseBlockSequence(const char* szName, lsize uiIndent);

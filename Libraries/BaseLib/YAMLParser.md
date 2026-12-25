@@ -77,6 +77,13 @@ It chooses the root's reader by its first line, a sequence entry, a key, a flow 
 tag for a scalar root itself.  A value on the `---` or the `...` line is an error, and so is anything after the
 document.
 
+### [`CYAMLParser::StepOverMarker`]
+
+Moves the position over the `---` or `...` it is at and on to the next line's content.  ParseRoot calls it.
+
+- `szError`: the error to give if anything but a comment is on the marker's line.
+- Returns: [`TRITRUE`], or [`TRIERROR`] with the error set.
+
 ### [`CYAMLParser::ParseBlockNode`]
 
 Reads the value of a key, or of a `- ` entry, that has nothing after it on its line.  It ends that line and looks at
