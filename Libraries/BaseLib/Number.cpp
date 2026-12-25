@@ -508,6 +508,7 @@ CNumber* CNumber::Init(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDeci
 	}
 	else if (pcNumber == this)
 	{
+		//noinspection RepeatedExpression: a copy on the number stack, with its number's own size.
 		pcTemp = gcNumberControl.Add(pcNumber->miMaxWholeNumbers, pcNumber->miMaxDecimals);
 		pcTemp->Init(pcNumber, pcNumber->miMaxWholeNumbers, pcNumber->miMaxDecimals);
 		PrivateCopy(pcTemp, iMaxWholeNumbers, iMaxDecimals);

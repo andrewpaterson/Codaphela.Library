@@ -187,6 +187,7 @@ CSystemFileNode* CFileSystem::StartIteration(CFileSystemIterator* psIter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a pack file's nodes and iterator are other classes.
 CSystemFileNode* CFileSystem::Iterate(CFileSystemIterator* psIter)
 {
 	SFileSystemIteratorPosition*	psCurrent;

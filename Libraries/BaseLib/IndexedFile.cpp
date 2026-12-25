@@ -623,7 +623,7 @@ void CIndexedFile::Dump(void)
 	iPos = mcFile.Tell();
 	for (i = 0; i < (uint64)iNumDatas; i++)
 	{
-		if (!pcFile->Seek(i * muiDataSize, EFSO_SET) || (pcFile->Read(pvData, uiReadSize, 1) != 1))
+		if (!pcFile->Seek(i * muiDataSize, EFSO_SET) || !pcFile->ReadData(pvData, uiReadSize))
 		{
 			sz.Append("Could not be read.\n");
 			break;

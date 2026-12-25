@@ -1063,6 +1063,7 @@ CFileNodePackFileNode* CPackFiles::StartIteration(CPackFileIterator* psIter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a file system's nodes and iterator are other classes.
 CFileNodePackFileNode* CPackFiles::Iterate(CPackFileIterator* psIter)
 {
 	SPackFileIteratorPosition*	psCurrent;

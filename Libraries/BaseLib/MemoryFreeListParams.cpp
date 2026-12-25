@@ -118,6 +118,7 @@ void CMemoryFreeListParams::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a table of sizes, a line each.
 void CMemoryFreeListParams::InitFreeListParams(void)
 {
 	SMemoryFreeListParams		sParam;
