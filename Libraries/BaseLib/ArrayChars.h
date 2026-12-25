@@ -93,6 +93,7 @@ public:
 	void		Dump(void);
 
 protected:
+	void			AddArguments(const char* sz, va_list vaMarker);
 	CMallocator*	StringMallocator(void);
 	void			InitChars(CChars* pszChars, const char* szText, size uiLength);
 };
