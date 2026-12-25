@@ -554,9 +554,10 @@ size CCharsImmutable::FindFromEnd(size iIndex, char c) const
 	size		i;
 	const char*	szText;
 
+	//An index past the end starts at the last character.
 	szText = Text();
-	i = iIndex + 1;
-	do
+	i = (iIndex < Length()) ? iIndex + 1 : Length();
+	while (i != 0)
 	{
 		i--;
 		if (szText[i] == c)
@@ -564,7 +565,6 @@ size CCharsImmutable::FindFromEnd(size iIndex, char c) const
 			return i;
 		}
 	}
-	while (i != 0);
 	return ARRAY_ELEMENT_NOT_FOUND;
 }
 
