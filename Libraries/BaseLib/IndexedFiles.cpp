@@ -138,6 +138,10 @@ bool CIndexedFiles::ReadIndexedFileDescriptors(void)
 	}
 
 	iFileSize = mcFileDescriptors.Size();
+	if (iFileSize < 0)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not read the size of list file [", mcFileDescriptors.GetFilename(), "].", NULL);
+	}
 	if (iFileSize == 0)
 	{
 		bResult = mcFileDescriptors.Create();

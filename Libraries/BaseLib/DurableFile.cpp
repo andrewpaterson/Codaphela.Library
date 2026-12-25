@@ -300,18 +300,56 @@ bool CDurableFile::OpenPrimaryFile(bool bOpenForWrite)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Begins the log over the primary, once in a bracket.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::BeginLog(void)
+{
+	if (!mbLogFileBegun)
+	{
+		mbLogFileBegun = mcLogFile.Begin();
+		if (mbLogFileBegun && !mcPrimaryDiskFile.IsOpen() && IsUnopenable())
+		{
+			//The log takes a file it can't open for an empty one: what is written would go over what is there.
+			mcLogFile.Abort();
+			mbLogFileBegun = false;
+		}
+	}
+	return mbLogFileBegun;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a primary that didn't open is there all the same, so that it isn't
+// taken for one that was never written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::IsUnopenable(void)
+{
+	CFileUtil	cFileUtil;
+
+	if (mszFilename.Empty() || cFileUtil.Exists(mszFilename.Text()))
+	{
+		gcLogger.Error2(__METHOD__, " Durable file [", mszFilename.Text(), "] is there but can't be opened.", NULL);
+		return true;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDurableFile::OpenPrimaryForWrite(void)
 {
 	bool		bResult;
-	bool		bFileExists;
 	filePos		iPosition;
 
-	if (!mbLogFileBegun)
+	if (!BeginLog())
 	{
-		bFileExists = mcLogFile.Begin();
-		mbLogFileBegun = bFileExists;
+		return false;
 	}
 
 	if (meOpenMode == EFM_Unknown)
@@ -372,21 +410,11 @@ bool CDurableFile::OpenPrimaryForWrite(void)
 bool CDurableFile::OpenPrimaryForRead(void)
 {
 	bool	bResult;
-	bool	bFileExists;
 
-	if (!mbLogFileBegun)
+	if (!BeginLog())
 	{
-		bFileExists = mcLogFile.Begin();
-		if (!bFileExists)
-		{
-			mbLogFileBegun = false;
-			meOpenMode = EFM_Unknown;
-			return false;
-		}
-		else
-		{
-			mbLogFileBegun = true;
-		}
+		meOpenMode = EFM_Unknown;
+		return false;
 	}
 
 	if (meOpenMode == EFM_Unknown)
@@ -597,7 +625,7 @@ filePos CDurableFile::Size(void)
 		{
 			if (!mcPrimaryDiskFile.Open(EFM_Read))
 			{
-				return 0;
+				return IsUnopenable() ? -1 : 0;
 			}
 			else
 			{
@@ -804,9 +832,9 @@ bool CDurableFile::DeleteAtCommit(void)
 	}
 
 	AddFile();
-	if (!mbLogFileBegun)
+	if (!BeginLog())
 	{
-		mbLogFileBegun = mcLogFile.Begin();
+		return false;
 	}
 	if (mcPrimaryFile.IsOpen())
 	{

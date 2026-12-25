@@ -119,7 +119,8 @@ moves the sequence back: an oiNext at or below the next index changes nothing an
 
 Reads the number in the file.  It must be called in a bracket of the controller.
 
-- Returns: the number; the config's first index if there is no file; [`INVALID_O_INDEX`] if the file can't be read.
+- Returns: the number; the config's first index if there is no file; [`INVALID_O_INDEX`] if the file is there and can't
+  be opened or read, as starting again would give indices that are used.
 
 ### [`CSequence::WriteIndex`]
 

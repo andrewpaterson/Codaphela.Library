@@ -61,7 +61,7 @@ How the primary is open through the log in this bracket: [`EFM_Unknown`] before 
 
 ### [`CDurableFile::mbLogFileBegun`]
 
-Whether the log has been begun ([`CLogFile::Begin`]) in this bracket.  OpenPrimaryForRead and OpenPrimaryForWrite set
+Whether the log has been begun ([`CLogFile::Begin`]) in this bracket.  BeginLog sets
 it, and InitBasic clears it; Size reads it, and TestGetOpenedSinceBegin returns it.  OpenPrimaryForWrite sets it again
 to whether the primary opened, whatever Begin did.
 
@@ -183,7 +183,17 @@ Whether the primary exists as the log sees it, so a file created in this bracket
 reading through the log (OpenPrimaryForRead), beginning the log, but doesn't add the file to the controller or check
 for a bracket.  [`CIndexedMap`] and [`CSequence`] call it before reading.
 
-- Returns: true if the file was already open in this bracket.
+- Returns: true if the file was already open in this bracket.  False if it isn't there, or is there and can't be opened,
+  which IsUnopenable tells apart.
+
+### [`CDurableFile::IsUnopenable`]
+
+Whether a primary that couldn't be opened is on the disk all the same: another program has it, this one mayn't read it,
+or too many files are open.  It is asked after an opening has failed, by Size and BeginLog and by the owners of a file
+that start again when there isn't one ([`CSequence::ReadIndex`], [`CIndexedMap::InitIndices`]), so that a file that
+can't be read isn't taken for one that was never written, and written over.
+
+- Returns: true, logged, if it is there, or if the file has no name because its Init failed.
 
 ### [`CDurableFile::Tell`]
 
@@ -196,7 +206,8 @@ Returns where the file is, as the log sees it.
 Returns the file's size.  Once the file is used in the bracket it is the log's size, the writes included; before
 that, the size of the primary on disk, opening and closing it if it isn't open.
 
-- Returns: 0 if the primary doesn't exist and the file isn't used yet; -1, logged, outside a bracket.
+- Returns: 0 if the primary doesn't exist and the file isn't used yet; -1, logged, outside a bracket, or if the primary
+  is there and can't be opened (IsUnopenable).
 
 ### [`CDurableFile::Truncate`]
 
@@ -243,7 +254,7 @@ Has the primary and the backup deleted when the bracket ends: it closes the prim
 ([`CLogFile::Delete`]).  Until then the file reads as one that isn't there.  A write makes it again, empty.
 [`CIndexedFile::DeleteFile`] calls it.
 
-- Returns: false, logging an error, outside a bracket.
+- Returns: false, logging an error, outside a bracket, or if the log couldn't begin (BeginLog).
 
 ### [`CDurableFile::TestGetOpenedSinceBegin`]
 
@@ -282,8 +293,8 @@ reading (OpenPrimaryFile, which adds the file to the controller).  The positione
 Begins the log if it isn't begun in this bracket, then, if the primary isn't open, opens it for reading through the
 log.
 
-- Returns: true if it was already open, for reading or for writing; false if the log couldn't begin (it still held
-  commands) or the file doesn't exist.
+- Returns: true if it was already open, for reading or for writing; false if the log couldn't begin (BeginLog) or the
+  file doesn't exist.
 
 ### [`CDurableFile::OpenPrimaryForWrite`]
 
@@ -291,8 +302,16 @@ Begins the log if it isn't begun in this bracket, then opens the primary through
 creating it if it wasn't open, or closing and opening it again if it was open for reading, which leaves its position
 where it was.
 
-- Returns: false, logged, if it can't be opened, and the open mode is then left unknown; false, not logged, if the
-  open mode is none of the three.
+- Returns: false, logged, if it can't be opened, and the open mode is then left unknown; false if the log couldn't begin
+  (BeginLog); false, not logged, if the open mode is none of the three.
+
+### [`CDurableFile::BeginLog`]
+
+Begins the log over the primary ([`CLogFile::Begin`]), if it isn't begun in this bracket.  The log takes a primary it
+can't open for one that isn't there, and starts empty.  If the primary is there after all (IsUnopenable) the log is
+ended again, as what was written at its end would be written over the primary's start.
+
+- Returns: whether the log is begun; false, logged, if it still held commands or the primary can't be opened.
 
 ### [`CDurableFile::OpenPrimaryFile`]
 
