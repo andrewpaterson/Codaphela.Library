@@ -55,8 +55,20 @@
     <Filter Include="Source\Behaviour\Decision\Reasons">
       <UniqueIdentifier>{0575be47-efac-496f-ac5a-949ebe839815}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Decision\World">
+      <UniqueIdentifier>{20d8a420-077c-4bc7-b126-e3ac5f3f6bb0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Decision\Choosing">
+      <UniqueIdentifier>{ec6ad038-0ac3-4788-920a-910aa7ab2cfd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Decision\Tasks">
+      <UniqueIdentifier>{d77b3a2f-a06c-4514-8547-2aef66758d63}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BehaviourChooser.cpp">
+      <Filter>Source\Behaviour\Decision\Choosing</Filter>
+    </ClCompile>
     <ClCompile Include="BehaviourItems.cpp">
       <Filter>Source\Behaviour\Decision\Items</Filter>
     </ClCompile>
@@ -66,8 +78,14 @@
     <ClCompile Include="BehaviourOffers.cpp">
       <Filter>Source\Behaviour\Decision\Offers</Filter>
     </ClCompile>
+    <ClCompile Include="BehaviourTask.cpp">
+      <Filter>Source\Behaviour\Decision\Tasks</Filter>
+    </ClCompile>
     <ClCompile Include="BehaviourWant.cpp">
       <Filter>Source\Behaviour\Decision\Reasons</Filter>
+    </ClCompile>
+    <ClCompile Include="BehaviourWorld.cpp">
+      <Filter>Source\Behaviour\Decision\World</Filter>
     </ClCompile>
     <ClCompile Include="IsosurfaceGrid.cpp">
       <Filter>Source\Isosurface</Filter>
@@ -236,6 +254,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BehaviourChooser.h">
+      <Filter>Source\Behaviour\Decision\Choosing</Filter>
+    </ClInclude>
     <ClInclude Include="BehaviourItems.h">
       <Filter>Source\Behaviour\Decision\Items</Filter>
     </ClInclude>
@@ -248,8 +269,14 @@
     <ClInclude Include="BehaviourPlace.h">
       <Filter>Source\Behaviour\Decision\Items</Filter>
     </ClInclude>
+    <ClInclude Include="BehaviourTask.h">
+      <Filter>Source\Behaviour\Decision\Tasks</Filter>
+    </ClInclude>
     <ClInclude Include="BehaviourWant.h">
       <Filter>Source\Behaviour\Decision\Reasons</Filter>
+    </ClInclude>
+    <ClInclude Include="BehaviourWorld.h">
+      <Filter>Source\Behaviour\Decision\World</Filter>
     </ClInclude>
     <ClInclude Include="IsosurfaceGrid.h">
       <Filter>Source\Isosurface</Filter>

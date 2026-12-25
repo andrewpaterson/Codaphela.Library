@@ -19,10 +19,13 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BehaviourChooser.cpp" />
     <ClCompile Include="BehaviourItems.cpp" />
     <ClCompile Include="BehaviourNeeds.cpp" />
     <ClCompile Include="BehaviourOffers.cpp" />
+    <ClCompile Include="BehaviourTask.cpp" />
     <ClCompile Include="BehaviourWant.cpp" />
+    <ClCompile Include="BehaviourWorld.cpp" />
     <ClCompile Include="IsosurfaceGrid.cpp" />
     <ClCompile Include="MarchingCubes.cpp" />
     <ClCompile Include="IsosurfaceFit.cpp" />
@@ -80,11 +83,14 @@
     <ClCompile Include="SolidMaterialFile.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BehaviourChooser.h" />
     <ClInclude Include="BehaviourItems.h" />
     <ClInclude Include="BehaviourNeeds.h" />
     <ClInclude Include="BehaviourOffers.h" />
     <ClInclude Include="BehaviourPlace.h" />
+    <ClInclude Include="BehaviourTask.h" />
     <ClInclude Include="BehaviourWant.h" />
+    <ClInclude Include="BehaviourWorld.h" />
     <ClInclude Include="IsosurfaceGrid.h" />
     <ClInclude Include="MarchingCubes.h" />
     <ClInclude Include="IsosurfaceFit.h" />
