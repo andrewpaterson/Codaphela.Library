@@ -60,6 +60,7 @@ public:
 	virtual CVoltageConfiguration*	Get(float32 fVcc);
 			CVoltageConfiguration*	GetEqualOrHigherConfiguration(float32 fVcc);
 			CVoltageConfiguration*	GetLowerConfiguration(float32 fVcc);
+			bool					GetConfigurations(float32 fVcc, CVoltageConfiguration** ppcHigher, CVoltageConfiguration** ppcLower);
 			CVoltageConfiguration*	GetDefaultVoltageConfiguration(const char* szLogicLevel);
 			const char*				GetLogicLevel(float32 fVcc);
 			size					NumConfigurations(void) const;
