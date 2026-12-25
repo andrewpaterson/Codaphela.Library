@@ -44,6 +44,19 @@ SOCKET& SocketHandle(uint8* paSocket)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Otherwise a program started while it is open (CProcess has programs
+// inherit handles) keeps it: a port stays listened on after this process
+// has ended, by one that never answers.
+//
+//////////////////////////////////////////////////////////////////////////
+void SetSocketNotInherited(SOCKET hSocket)
+{
+	SetHandleInformation((HANDLE)hSocket, HANDLE_FLAG_INHERIT, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSocket::Init(int iPort)
@@ -190,6 +203,76 @@ bool CSocket::SendAll(void* pvBuffer, int iLength)
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the socket's calls wait.  Windows has no way of asking for one
+// call that doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SetSocketWaits(SOCKET hSocket, bool bWaits)
+{
+	u_long	uiNoWait;
+
+	uiNoWait = bWaits ? 0 : 1;
+	return ioctlsocket(hSocket, FIONBIO, &uiNoWait) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What has arrived, up to iBufferLength bytes of it, without waiting.
+// False if the other end has closed the connection or it has failed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSocket::ReceiveNow(void* pvBuffer, int iBufferLength, int* piReceived)
+{
+	int		iResult;
+	int		iError;
+
+	*piReceived = 0;
+	if (!SetSocketWaits(SocketHandle(maSocket), false))
+	{
+		return false;
+	}
+	iResult = recv(SocketHandle(maSocket), (char*)pvBuffer, iBufferLength, 0);
+	iError = (iResult == SOCKET_ERROR) ? WSAGetLastError() : 0;
+	SetSocketWaits(SocketHandle(maSocket), true);
+	if (iResult > 0)
+	{
+		*piReceived = iResult;
+		return true;
+	}
+	return iError == WSAEWOULDBLOCK;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the system has room for, without waiting.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSocket::SendNow(const void* pvBuffer, int iLength, int* piSent)
+{
+	int		iResult;
+	int		iError;
+
+	*piSent = 0;
+	if (!SetSocketWaits(SocketHandle(maSocket), false))
+	{
+		return false;
+	}
+	iResult = send(SocketHandle(maSocket), (const char*)pvBuffer, iLength, 0);
+	iError = (iResult == SOCKET_ERROR) ? WSAGetLastError() : 0;
+	SetSocketWaits(SocketHandle(maSocket), true);
+	if (iResult >= 0)
+	{
+		*piSent = iResult;
+		return true;
+	}
+	return iError == WSAEWOULDBLOCK;
 }
 
 

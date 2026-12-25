@@ -30,6 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //Defined in Socket_Windows.cpp.
 SOCKET&	SocketHandle(uint8* paSocket);
+void	SetSocketNotInherited(SOCKET hSocket);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -87,6 +88,8 @@ bool CListenSocket::Bind(const char* szAddress, int iPort)
 		freeaddrinfo(psResult);
 		return false;
 	}
+
+	SetSocketNotInherited(hListenSocket);
 
 	// Setup the TCP listening socket
 	iResult = bind(hListenSocket, psResult->ai_addr, (int)psResult->ai_addrlen);
@@ -201,6 +204,7 @@ bool CListenSocket::Accept(CSocket* pcConnection, int iTimeoutMilliseconds)
 		return false;
 	}
 
+	SetSocketNotInherited(hSocket);
 	SocketHandle(pcConnection->maSocket) = hSocket;
 	return true;
 }

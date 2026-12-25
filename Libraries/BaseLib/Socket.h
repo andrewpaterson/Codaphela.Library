@@ -38,7 +38,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define SOCKET_WAIT_ERROR		-1
 
 
-//A TCP connection: blocking sends and receives of bytes.
+//A TCP connection: blocking sends and receives of bytes, and ones that move only what they can at once.
 //Design page: Docs/libraries/baselib/threads.md
 class CSocket
 {
@@ -58,6 +58,12 @@ public:
 	//Return false if the connection fails or is closed before every byte is received or sent.
 	bool	ReceiveAll(void* pvBuffer, int iLength);
 	bool	SendAll(void* pvBuffer, int iLength);
+
+	//Only what can be moved at once: neither waits, so a thread that mustn't can call them.  Each says how many bytes it
+	//moved, 0 if none has arrived or there is no room, and returns false once the connection has failed or, for
+	//ReceiveNow, been closed by the other end and everything sent before that received.
+	bool	ReceiveNow(void* pvBuffer, int iBufferLength, int* piReceived);
+	bool	SendNow(const void* pvBuffer, int iLength, int* piSent);
 
 	//Send small writes immediately instead of waiting to combine them (TCP_NODELAY).
 	bool	SetNoDelay(bool bNoDelay);

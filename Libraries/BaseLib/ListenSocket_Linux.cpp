@@ -92,6 +92,8 @@ bool CListenSocket::Bind(const char* szAddress, int iPort)
 		return false;
 	}
 
+	SetSocketNotInherited(iListenSocket);
+
 	//Without SO_REUSEADDR Linux will not bind a port that was recently used (TIME_WAIT); Windows allows it.
 	iReuse = 1;
 	setsockopt(iListenSocket, SOL_SOCKET, SO_REUSEADDR, &iReuse, sizeof(iReuse));
@@ -211,6 +213,7 @@ bool CListenSocket::Accept(CSocket* pcConnection, int iTimeoutMilliseconds)
 		return false;
 	}
 
+	SetSocketNotInherited(iSocket);
 	SocketHandle(pcConnection->maSocket) = iSocket;
 	return true;
 }

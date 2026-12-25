@@ -179,6 +179,12 @@ one call, and [`CSocket::SendAll`] and [`CSocket::ReceiveAll`] go on until every
 ends.  [`CSocket::WaitForData`] waits, with a timeout, until a receive wouldn't block.  [`CSocket::SetNoDelay`]
 sends small writes at once.
 
+A thread that mustn't wait calls [`CSocket::ReceiveNow`], which receives only what has arrived, and
+[`CSocket::SendNow`], which sends only what the system has room for.  A receive that wouldn't block isn't enough for a
+whole message: only its first byte may have come.  A [`CListenSocket::Accept`] given no time doesn't wait either.
+
+A program started while a port is listened on doesn't inherit the listening socket or the connections it accepted.
+
 A send on a connection the other end has closed returns an error on both hosts: on Linux the signal that would end
 the program is turned off for the call.  [`SocketsInit`] and [`SocketsKill`] start and end Windows' sockets, and do
 nothing on Linux.
@@ -197,7 +203,8 @@ it is opened, not when it is first called.  VulkanLib loads the Vulkan library t
 TestBaseLib's TestMutex, TestSpinLock, TestRecursiveLock and TestSharedMutex start threads that fight over each lock.
 TestNativeThread starts a thread that is started already.  TestWorkProgress and TestSharedLibrary check theirs.
 ThreadLib's threads and pool are built on [`CNativeThread`] and the condition variable, so TestThreadLib runs both,
-and its TestProcessChannel the sockets, as TestEmulatorDebugLib's TestDebugServer does.  HCP65's TestBaseLibHCP65 is
+and its TestProcessChannel the sockets between processes, as TestEmulatorDebugLib's TestDebugServer does.  TestBaseLib's
+TestSocket checks the calls that don't wait.  HCP65's TestBaseLibHCP65 is
 TestBaseLib built with threads for the kernal.  [`CTimer`] has no test.
 
 ## Not done

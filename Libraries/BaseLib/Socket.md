@@ -1,6 +1,7 @@
 ## [`CSocket`]
 
-A TCP connection: blocking sends and receives of bytes.  A plain CSocket doesn't make a connection itself.  The two
+A TCP connection: sends and receives of bytes, those that wait and those that don't.  A plain CSocket doesn't make a
+connection itself.  The two
 classes under it are the two ways of getting one: a [`CConnectSocket`] connects to a server, and a
 [`CListenSocket`] waits for one to come in.  [`CListenSocket::Accept`] also fills a plain CSocket, or the CSocket
 part of a CConnectSocket, with a connection it accepted, which is how ThreadLib's [`CNetworkConnection`] is either
@@ -10,8 +11,9 @@ How it is driven: a program calls [`SocketsInit`] once before any socket and [`S
 and end Windows' sockets, and do nothing on Linux).  A socket is initialised with its port, gets its connection,
 sends and receives, and is killed, which closes it.
 
-Everything blocks: Receive waits for bytes and Send for room.  WaitForData waits with a timeout for a Receive that
-wouldn't block.  Receive and Send move what the system will in one call and log an error when they fail;
+Receive waits for bytes and Send for room.  WaitForData waits with a timeout for a Receive that wouldn't block.  A
+thread that mustn't wait, such as one that draws a window, calls ReceiveNow and SendNow, which move only the bytes they
+can at once.  Receive and Send move what the system will in one call and log an error when they fail;
 ReceiveAll and SendAll go on until every byte has moved and log nothing.  A send on a connection the other end has
 closed returns an error on both hosts: on Linux the signal that would end the program is turned off for the call
 (`#!text MSG_NOSIGNAL`).  [`LastSocketErrorToString`] gives the system's words for the last failure on the thread.
@@ -86,6 +88,27 @@ Sends exactly iLength bytes from pvBuffer, calling the system's send until they 
 again when a signal interrupts it.  It logs nothing.
 
 - Returns: false if the connection fails or is closed before every byte is sent.
+
+### [`CSocket::ReceiveNow`]
+
+Receives up to iBufferLength bytes that have arrived into pvBuffer, and doesn't wait for any.  What the other end sent
+before it closed is received first, over as many calls as it takes, and the call after that returns false.  It logs
+nothing.
+
+On Windows, which has no way to ask for one call that doesn't wait, it makes the socket one that never does and puts
+it back after, so another thread mustn't be using the socket.
+
+- `piReceived`: set to how many bytes it received; 0 if none have arrived.
+- Returns: false if the other end has closed the connection or it has failed.
+
+### [`CSocket::SendNow`]
+
+Sends as many of iLength bytes from pvBuffer as the system has room for, and doesn't wait for more room.  The caller
+sends the rest later, from where it stopped, or gives up.  It logs nothing.  On Windows it changes how the socket waits
+for the length of the call, as ReceiveNow does.
+
+- `piSent`: set to how many bytes it sent; 0 if there is no room.
+- Returns: false if the connection has failed, as it has once the other end has closed.
 
 ### [`CSocket::SetNoDelay`]
 

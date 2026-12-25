@@ -102,6 +102,7 @@ void TestTypeParser(void);
 void TestEscapeCodes(void);
 void TestFileUtil(void);
 void TestDirectoryWatcher(void);
+void TestSocket(void);
 void TestTextFile(void);
 void TestAllocator(void);
 void TestMemoryBlock(void);
@@ -393,6 +394,9 @@ void TestBaseLibCalls(void)
 	TEST_PART(TestFileUtil());
 #ifndef NO_65X	//The host's notifications of folders changing; the 65s have none.
 	TEST_PART(TestDirectoryWatcher());
+#endif
+#ifndef NO_65X	//Sockets are the host's.
+	TEST_PART(TestSocket());
 #endif
 	TEST_PART(TestTextFile());
 	TEST_PART(TestFileFinder());

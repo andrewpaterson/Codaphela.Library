@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <poll.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include "Logger.h"
 #include "LinuxError.h"
@@ -46,6 +47,18 @@ static_assert(sizeof(int) <= SOCKET_HANDLE_SIZE, "SOCKET_HANDLE_SIZE is too smal
 int& SocketHandle(uint8* puiSocket)
 {
 	return *(int*)puiSocket;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Otherwise a program started while it is open keeps it: a port stays
+// listened on after this process has ended, by one that never answers.
+//
+//////////////////////////////////////////////////////////////////////////
+void SetSocketNotInherited(int iSocket)
+{
+	fcntl(iSocket, F_SETFD, FD_CLOEXEC);
 }
 
 
@@ -214,6 +227,55 @@ bool CSocket::SendAll(void* pvBuffer, int iLength)
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What has arrived, up to iBufferLength bytes of it, without waiting.
+// False if the other end has closed the connection or it has failed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSocket::ReceiveNow(void* pvBuffer, int iBufferLength, int* piReceived)
+{
+	ssize_t		iResult;
+
+	*piReceived = 0;
+	do
+	{
+		iResult = recv(SocketHandle(maSocket), pvBuffer, iBufferLength, MSG_DONTWAIT);
+	}
+	while ((iResult < 0) && (errno == EINTR));
+	if (iResult > 0)
+	{
+		*piReceived = (int)iResult;
+		return true;
+	}
+	return (iResult < 0) && ((errno == EAGAIN) || (errno == EWOULDBLOCK));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the system has room for, without waiting.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSocket::SendNow(const void* pvBuffer, int iLength, int* piSent)
+{
+	ssize_t		iResult;
+
+	*piSent = 0;
+	do
+	{
+		iResult = send(SocketHandle(maSocket), pvBuffer, iLength, MSG_NOSIGNAL | MSG_DONTWAIT);
+	}
+	while ((iResult < 0) && (errno == EINTR));
+	if (iResult >= 0)
+	{
+		*piSent = (int)iResult;
+		return true;
+	}
+	return (errno == EAGAIN) || (errno == EWOULDBLOCK);
 }
 
 

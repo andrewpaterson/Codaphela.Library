@@ -16,6 +16,9 @@ to the network.  A port of 0 lets the system choose a free one, and GetPort says
 It is IPv4 only.  On Linux the port is bound with `#!text SO_REUSEADDR`, so a port used a moment ago can be bound
 again; Windows allows that without it.  Init and Kill aren't virtual: they are this class's own.
 
+A program this one starts gets neither the listening socket nor a connection Accept took.  If it did, the port would
+stay listened on after this program ended, for as long as the other ran, and nothing would answer what connected.
+
 ### [`CListenSocket::maListenSocket`]
 
 The system's listening socket, bound to the port: a file descriptor on Linux, a `#!text SOCKET` on Windows.  Bind

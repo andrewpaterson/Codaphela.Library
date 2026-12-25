@@ -402,6 +402,9 @@
     <ClCompile Include="TestDirectoryWatcher.cpp">
       <Filter>Source\File\Watcher</Filter>
     </ClCompile>
+    <ClCompile Include="TestSocket.cpp">
+      <Filter>Source\File\Watcher</Filter>
+    </ClCompile>
     <ClCompile Include="TestTextFile.cpp">
       <Filter>Source\File\Text</Filter>
     </ClCompile>

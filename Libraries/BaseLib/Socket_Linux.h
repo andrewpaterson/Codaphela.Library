@@ -31,6 +31,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 //A socket's descriptor in its handle's bytes (CSocket's maSocket).  Defined in Socket_Linux.cpp.
 int&	SocketHandle(uint8* puiSocket);
 
+//A program this one starts doesn't get the socket (CListenSocket's: a port listened on, and the connections it takes).
+void	SetSocketNotInherited(int iSocket);
+
 
 #endif // __SOCKET_LINUX_H__
 
