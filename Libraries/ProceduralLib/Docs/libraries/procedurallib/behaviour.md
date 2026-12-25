@@ -60,3 +60,15 @@ What serves many has a queue, of so many at most. Whoever's next has it as soon 
 
 What a holder has in it turns an offer on and off ([`COfferTable::IsOn`]): a fridge with a meal in it offers a meal, and
 an empty one doesn't.
+
+## Wants and reasons
+
+What someone would do is a want ([`SWant`]): a task, the offer it's done at, how strong it is, and why. Strengths are on
+one scale whatever they come from, so that a need can be told against a duty.
+
+A want breaks in on another only if it's stronger by [`WANT_STRONGER`], so nobody goes back and forth between two
+([`SWant::BreaksIn`]). A reaction breaks in on anything that isn't one.
+
+The reason is four bytes ([`SReason`]): the level that wants it, what of that level it is, and whom it has to do with.
+The levels are reactions, acts, tasks, needs, duties and ties ([`EBehaviourLevel`]). It's kept for as long as the task
+is under way, so that it can be shown.
