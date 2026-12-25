@@ -39,6 +39,7 @@ char	gszEmptyString[4] = { '\0', '\0', '\0', '\0' };
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each comparison looks for NULL itself, to be one call.
 int StringCompare(const char* sz1, const char* sz2)
 {
 	int	s1;
@@ -281,6 +282,7 @@ size FindStringInTable(const char* szText, size uiLength, const char* const* psz
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each comparison looks for NULL itself, to be one call.
 int StringInsensitiveCompare(const char* sz1, const char* sz2)
 {
 	int	s1;
@@ -319,6 +321,7 @@ int StringInsensitiveCompare(const char* sz1, const char* sz2)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each comparison looks for NULL itself, to be one call.
 int MemICmp(const void* pv1, const void* pv2, size iLength)
 {
 	size	i;
