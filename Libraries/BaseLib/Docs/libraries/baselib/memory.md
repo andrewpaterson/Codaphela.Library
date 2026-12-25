@@ -166,8 +166,8 @@ allocating: the indexer chooses its threads by it.
 - A [`CGeneralMemory`] numbers its allocations, and can break on the n-th: a leak that a first run names by
   number is caught being made in a second.
 - A debug build fills an allocation of the general and data memories with `0xef` ([`MEMORY_FREED_FILL`]) when it
-  is freed by itself into a free list, so a use after the free reads something that is plainly wrong.  A large
-  block isn't filled, nor is a node freed whole, and [`CGeneralMemory::RemoveMultiple`] fills with `0xcc`.
+  is freed into a free list, by itself or with others, so a use after the free reads something that is plainly
+  wrong.  A large block isn't filled.
 - [`LeakDetection`] asks the tool the program was built with for its report: MSVC's debug heap, or the leak
   sanitiser in an AddressSanitizer build.  Elsewhere it does nothing.  [`BreakOnAllocation`] is MSVC's only.
 

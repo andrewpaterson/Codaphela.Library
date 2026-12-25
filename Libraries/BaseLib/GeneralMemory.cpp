@@ -170,6 +170,20 @@ SFNode* CGeneralMemory::GetNode(void* pv)
 }
 
 
+#ifdef _DEBUG
+//////////////////////////////////////////////////////////////////////////
+//
+// Fills an element about to be freed, its header too but for its size,
+// which the free list's callers may still read.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FillFreed(SGeneralMemoryAllocation* psAlloc)
+{
+	memset(RemapSinglePointer(psAlloc, sizeof(psAlloc->uiSize)), MEMORY_FREED_FILL, sizeof(*psAlloc) - sizeof(psAlloc->uiSize) + psAlloc->uiSize);
+}
+#endif // _DEBUG
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -193,11 +207,6 @@ size CGeneralMemory::RemoveMultiple(CArrayVoidPtr* pav)
 	{
 		pv = pav->GetPtr(i);
 		psAlloc = GENERAL_MEMORY_GET_ALLOCATION(pv);
-
-#ifdef _DEBUG
-		memset(pv, 0xcc, psAlloc->uiSize);
-#endif // _DEBUG
-
 
 		if (psAlloc->uiSize <= mcFreeListParams.GetMaxFreeListElementSize())
 		{
@@ -247,6 +256,9 @@ size CGeneralMemory::RemoveMultiple(CArrayVoidPtr* pav)
 //////////////////////////////////////////////////////////////////////////
 size CGeneralMemory::RemoveNode(CArrayVoidPtr* pav, size i, SGeneralMemoryAllocation* psAlloc, SFNode* psNode, CFreeList* pcList)
 {
+#ifdef _DEBUG
+	size							j;
+#endif // _DEBUG
 	void*							pvLast;
 	SGeneralMemoryAllocation*		psPotentialLast;
 	size							iNodeElements;
@@ -276,6 +288,12 @@ size CGeneralMemory::RemoveNode(CArrayVoidPtr* pav, size i, SGeneralMemoryAlloca
 
 			if (psPotentialLast == psLast)
 			{
+#ifdef _DEBUG
+				for (j = 0; j < iNodeElements; j++)
+				{
+					FillFreed(GENERAL_MEMORY_GET_ALLOCATION(pav->GetPtr(i + j)));
+				}
+#endif // _DEBUG
 				pcList->RemoveNode(psNode);
 				return iNodeElements;
 			}
@@ -308,6 +326,9 @@ size CGeneralMemory::RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, 
 
 	while (psAlloc <= psLast)
 	{
+#ifdef _DEBUG
+		FillFreed(psAlloc);
+#endif // _DEBUG
 		pcList->Remove(psNode, psAlloc);
 
 		i++;
@@ -501,13 +522,8 @@ bool CGeneralMemory::DeallocateInFreeList(CFreeList* pcFreeList, SGeneralMemoryA
 	psFreeListNode = CFreeList::GetSlabNode(psAlloc);
 
 #ifdef _DEBUG
-	size		iSize;
-	void*		pvMem;
-
-	iSize = sizeof(*psAlloc) - sizeof(psAlloc->uiSize) + psAlloc->uiSize;
-	pvMem = RemapSinglePointer(psAlloc, sizeof(psAlloc->uiSize));
-	memset(pvMem, MEMORY_FREED_FILL, iSize);
-#endif
+	FillFreed(psAlloc);
+#endif // _DEBUG
 
 	//Empty free lists are kept so allocating and freeing one element doesn't create and destroy a free list each time.  See Compact.
 	bFreed = pcFreeList->Remove(psFreeListNode, psAlloc);

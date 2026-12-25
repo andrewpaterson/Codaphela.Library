@@ -120,9 +120,8 @@ Frees the block at pv, into its free list or out of the large list as its header
 
 Frees every block in pav, which it sorts by address first.  Sorted, the blocks of one free list node are together,
 so where the array holds all of a node's used elements the node is freed whole (RemoveNode), and otherwise its
-elements one after another without finding the node again (RemoveElements).  Large blocks are freed singly.  A debug
-build fills each block's bytes with 0xcc first.  [`CMemoryAllocator::FreeMultiple`] calls it, for StandardLib's
-[`CUnknowns`] to free many objects at once.
+elements one after another without finding the node again (RemoveElements).  Large blocks are freed singly.
+[`CMemoryAllocator::FreeMultiple`] calls it, for StandardLib's [`CUnknowns`] to free many objects at once.
 
 - `pav`: the blocks; the array is left sorted.  A block twice in it isn't guarded against.
 - Returns: how many blocks were freed, which is all of them unless one failed and an error was logged.
