@@ -42,7 +42,7 @@ struct SScenePickHit
 {
 	//noinspection UnusedField: TestScenePick reads it, which the analysed solutions don't build.
 	CInstance*		pcInstance;
-	//noinspection UnusedField: SceneViewLib's CSceneCanvasDraw::PickAt reads it, which the analysed solutions don't build.
+	//noinspection UnusedField: SceneViewLib's CViewedScene::Pick reads it, which the analysed solutions don't build.
 	CInstanceMesh*	pcInstanceMesh;
 	//noinspection UnusedField: TestScenePick reads it, which the analysed solutions don't build.
 	int				iFace;

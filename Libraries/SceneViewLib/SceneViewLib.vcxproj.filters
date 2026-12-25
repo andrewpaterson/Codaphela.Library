@@ -24,6 +24,9 @@
     <ClCompile Include="SceneGuides.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>
+    <ClCompile Include="ViewedScene.cpp">
+      <Filter>Source\View</Filter>
+    </ClCompile>
     <ClCompile Include="SceneView.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>
@@ -45,6 +48,9 @@
       <Filter>Source\View</Filter>
     </ClInclude>
     <ClInclude Include="SceneGuides.h">
+      <Filter>Source\View</Filter>
+    </ClInclude>
+    <ClInclude Include="ViewedScene.h">
       <Filter>Source\View</Filter>
     </ClInclude>
     <ClInclude Include="SceneView.h">

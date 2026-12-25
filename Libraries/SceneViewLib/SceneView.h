@@ -142,7 +142,7 @@ protected:
 	CComponentEvent<CSceneView>	mcRight;
 
 public:
-	void							Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons);
+	void							Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons, Ptr<CViewedScene> pViewed = Ptr<CViewedScene>());
 	void							Class(void) override;
 	void							Free(void) override;
 

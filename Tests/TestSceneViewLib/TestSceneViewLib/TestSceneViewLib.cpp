@@ -12,6 +12,7 @@
 void TestTurntable(void);
 void TestTransformGizmo(void);
 void TestSceneView(void);
+void TestViewedScene(void);
 void TestModifierStackPanel(void);
 
 
@@ -30,6 +31,7 @@ int __cdecl main(void)
 	TestTurntable();
 	TestTransformGizmo();
 	TestSceneView();
+	TestViewedScene();
 	TestModifierStackPanel();
 
 	DataIOKill();

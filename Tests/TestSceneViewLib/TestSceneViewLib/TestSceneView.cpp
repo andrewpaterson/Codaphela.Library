@@ -119,10 +119,10 @@ struct STestSceneViewDrawing
 //
 // A scene of one box, two units a side about the point 3, 0, 0, with a
 // checker baked onto it (a mesh with no material isn't drawn), and no
-// camera.
+// camera.  TestViewedScene's too.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CScene> TestSceneViewBox(void)
+Ptr<CScene> TestSceneViewBox(void)
 {
 	Ptr<CScene>			pScene;
 	Ptr<CMeshEditor>	pEditor;
@@ -308,12 +308,12 @@ void TestSceneViewDrawnAndDriven(void)
 		AssertTrue((sHit.iFace >= 0) && (sHit.iFace < pEditor->GetOutput()->NumFaces()));
 		sPoint = sHit.sPoint;
 		fRadius = pDraw->GetRadius();
-		pDraw->SetMade(pEditor, OTMalloc<CScenePickMade>(pEditor->GetOutput()));
+		pDraw->GetViewed()->SetMade(pEditor, OTMalloc<CScenePickMade>(pEditor->GetOutput()));
 		pDraw->SceneChanged(NULL);
 		AssertTrue(pDraw->PickAt(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, &sHit).IsNotNull());
 		AssertFloat3(sPoint, &sHit.sPoint, 5);
 		AssertFloat(fRadius, pDraw->GetRadius(), 5);
-		pDraw->SetMade(pEditor, NULL);
+		pDraw->GetViewed()->SetMade(pEditor, NULL);
 		pEditor = NULL;
 
 		//Closer, the corner of the view is nearer the middle; Home puts it back.
@@ -1440,6 +1440,7 @@ void TestSceneViewGuides(void)
 		Ptr<CRenderLines>	pGrid;
 		Ptr<CRenderLines>	pTripod;
 		Ptr<CCamera>		pCamera;
+		SGridLook			sLook;
 		SRenderLinesView	sView;
 		SRenderLine*		psLine;
 		STurntable			sTurntable;
@@ -1450,9 +1451,13 @@ void TestSceneViewGuides(void)
 		int32				iHeavy;
 		int32				iWrong;
 
+		sLook.fSpacing = 0.5f;
+		sLook.iHeavy = 10;
+		sLook.uiLight = 1;
+		sLook.uiHeavy = 2;
 		pGrid = OTMalloc<CRenderLines>(false);
-		MakeHomeGrid(&pGrid, 0.5f, 20, 10, 1, 2);
-		MakeHomeGrid(&pGrid, 0.5f, 20, 10, 1, 2);
+		MakeHomeGrid(&pGrid, &sLook, 20);
+		MakeHomeGrid(&pGrid, &sLook, 20);
 		AssertSize(82, pGrid->NumLines());
 		iHeavy = 0;
 		iWrong = 0;
@@ -1868,10 +1873,10 @@ struct STestSceneViewMeshes
 	Ptr<CCookedMesh>	pCooked;
 	int32				iAsked;
 
-	void Wanted(CSceneCanvasDraw* pcDraw)
+	void Wanted(CViewedScene* pcViewed)
 	{
 		iAsked++;
-		pcDraw->SetCooked(pEditor, pCooked);
+		pcViewed->SetCooked(pEditor, pCooked);
 	}
 };
 
@@ -1931,7 +1936,7 @@ static void TestSceneViewMeshesWanted(void)
 		pDraw->Draw(pView);
 		auiEmpty.Init();
 		TestSceneViewKeep(&auiEmpty, pDraw->GetImage());
-		pDraw->GetMeshesWantedEvent()->Add(&sMeshes, &STestSceneViewMeshes::Wanted);
+		pDraw->GetViewed()->GetMeshesWantedEvent()->Add(&sMeshes, &STestSceneViewMeshes::Wanted);
 		pDraw->SetScene(TestSceneViewBox(), "Another");
 		pDraw->SetScene(pScene, "Box");
 		for (i = 0; i < iTurns; i++)
@@ -1945,7 +1950,7 @@ static void TestSceneViewMeshesWanted(void)
 			pDraw->SwitchRenderer();
 		}
 
-		pDraw->GetMeshesWantedEvent()->Remove(&sMeshes);
+		pDraw->GetViewed()->GetMeshesWantedEvent()->Remove(&sMeshes);
 		auiEmpty.Kill();
 		sMeshes.pEditor = NULL;
 		sMeshes.pCooked = NULL;

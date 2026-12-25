@@ -186,8 +186,11 @@ protected:
 	SVulkanImage						msColour;
 	SVulkanImage						msDepth;
 	SVulkanBuffer						msReadback;
-	int32								miWidth;
+	int32								miWidth;			//The target's,
 	int32								miHeight;
+	int32								miFrameWidth;		//and the frame's, in its top left corner.
+	int32								miFrameHeight;
+	size								muiTargetsMade;		//Since Init.
 	CChars								mszDeviceName;
 	bool								mbReady;
 
@@ -210,6 +213,7 @@ public:
 	bool					HasBC7(void) const;
 	void					UseVirtual(CVulkanVirtual* pcVirtual);  //Before BeginFrame; NULL for none.
 	size					NumTextures(void);  //Those some mesh still holds.
+	size					NumTargetsMade(void) const;
 	VkDescriptorSet			AllocateSkin(SVulkanBuffer* psVertices, SVulkanBuffer* psWeights);
 	void					FreeSkin(VkDescriptorSet hSkin);
 	void					ClearPalette(void);

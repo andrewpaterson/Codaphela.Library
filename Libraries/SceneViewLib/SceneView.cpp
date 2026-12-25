@@ -197,18 +197,19 @@ static const char*	gaszSceneViewStepSaid[] = { "walks slower", "lengthens the st
 //
 // pcStatus is the label the draw says what it's drawing on, which whoever
 // holds the view holds: NULL for none.  If its window's factory has a
-// Vulkan device (CVulkanDeviceSource) the scene is drawn on that.
+// Vulkan device (CVulkanDeviceSource) the scene is drawn on that.  pViewed
+// is what another view looks at, to look at it too, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons)
+void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons, Ptr<CViewedScene> pViewed)
 {
 	CVulkanDeviceSource*	pcDeviceSource;
 
 	PreInit();
 
-	mpDraw = OLMalloc<CSceneCanvasDraw>(Lifetime(), pTheme, pcStatus);
+	mpDraw = OLMalloc<CSceneCanvasDraw>(Lifetime(), pTheme, pcStatus, pViewed);
 	pcDeviceSource = dynamic_cast<CVulkanDeviceSource*>(pWindow->GetFactory());
-	if (pcDeviceSource)
+	if (pcDeviceSource && pViewed.IsNull())
 	{
 		mpDraw->SetVulkanDevice(pcDeviceSource->GetVulkanDevice());
 	}
