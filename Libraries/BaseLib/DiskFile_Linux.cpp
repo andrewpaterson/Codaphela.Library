@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <fcntl.h>
 #include "FileUtil.h"
 #include "ConstructorCall.h"
+#include "PointerRemapper.h"
 #include "DiskFile.h"
 
 
@@ -257,6 +258,8 @@ bool CDiskFile::Close(void)
 lsize CDiskFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 {
 	ssize_t	iReadLength;
+	lsize	iByteLength;
+	lsize	iTotal;
 
 	if (iSize == 0)
 	{
@@ -265,15 +268,19 @@ lsize CDiskFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 
 	if (IsOpen())
 	{
-		iReadLength = read(GetDescriptor(this), pvBuffer, iSize * iCount);
-		if (iReadLength >= 0)
+		//One call reads at most about 2GB, and may read less than it was asked for.
+		iByteLength = iSize * iCount;
+		iTotal = 0;
+		do
 		{
-			return (lsize)iReadLength / iSize;
+			iReadLength = read(GetDescriptor(this), RemapSinglePointer(pvBuffer, iTotal), iByteLength - iTotal);
+			if (iReadLength > 0)
+			{
+				iTotal += iReadLength;
+			}
 		}
-		else
-		{
-			return 0;
-		}
+		while ((iReadLength > 0) && (iTotal < iByteLength));
+		return iTotal / iSize;
 	}
 	else
 	{
@@ -324,15 +331,24 @@ bool CDiskFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 lsize CDiskFile::Write(const void* pvBuffer, lsize iSize, lsize iCount)
 {
 	ssize_t	iWritten;
+	lsize	iByteLength;
+	lsize	iTotal;
 
 	if (IsOpen() && (iSize != 0) && (iCount != 0))
 	{
-		iWritten = write(GetDescriptor(this), pvBuffer, iSize * iCount);
-		if (iWritten >= 0)
+		//One call writes at most about 2GB, and may write less than it was asked for.
+		iByteLength = iSize * iCount;
+		iTotal = 0;
+		do
 		{
-			return (lsize)iWritten / iSize;
+			iWritten = write(GetDescriptor(this), RemapSinglePointer(pvBuffer, iTotal), iByteLength - iTotal);
+			if (iWritten > 0)
+			{
+				iTotal += iWritten;
+			}
 		}
-		return 0;
+		while ((iWritten > 0) && (iTotal < iByteLength));
+		return iTotal / iSize;
 	}
 	else
 	{
