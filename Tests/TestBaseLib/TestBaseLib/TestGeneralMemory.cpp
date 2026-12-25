@@ -845,6 +845,23 @@ void TestGeneralMemoryRemovedFill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With no size classes nothing goes in a free list.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryNoFreeListParams(void)
+{
+	CMemoryFreeListParams	cParams;
+
+	//The limit of 0 less the header was nearly the largest size there is.
+	cParams.Init(sizeof(SGeneralMemoryAllocation), false);
+	AssertSize(0, cParams.NumParams());
+	AssertSize(0, cParams.GetMaxFreeListElementSize());
+	cParams.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeneralMemory(void)
@@ -866,6 +883,7 @@ void TestGeneralMemory(void)
 	TestGeneralMemoryNoRoom();
 	TestGeneralMemoryParamsForSize();
 	TestGeneralMemoryRemovedFill();
+	TestGeneralMemoryNoFreeListParams();
 
 	TestStatistics();
 }

@@ -454,7 +454,7 @@ bool CMemoryFreeListParams::Write(CFileWriter* pcFileWriter)
 //////////////////////////////////////////////////////////////////////////
 size CMemoryFreeListParams::GetMaxFreeListElementSize(void) const
 {
-	return muiFreeListSizeLimit - miHeaderSize;
+	return (muiFreeListSizeLimit > miHeaderSize) ? muiFreeListSizeLimit - miHeaderSize : 0;
 }
 
 
