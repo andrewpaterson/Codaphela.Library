@@ -196,14 +196,8 @@ template<class STRING, class TEXT>
 STRING* CCharsBase<STRING, TEXT>::Init(const char* szString)
 {
 	mcText.Init();
-	if (!StrEmpty(szString))
-	{
-		Set(szString);
-	}
-	else
-	{
-		SetEmpty();
-	}
+	Set(szString);
+	KeepText();
 	return (STRING*)this;
 }
 
@@ -260,6 +254,7 @@ STRING* CCharsBase<STRING, TEXT>::Init(const char* szString, Count iStartInclusi
 {
 	mcText.Init();
 	Set(&szString[iStartInclusive]);
+	KeepText();
 	return (STRING*)this;
 }
 
@@ -602,6 +597,23 @@ void CCharsBase<STRING, TEXT>::Set(const char* szString)
 	else
 	{
 		SetEmpty();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An Init whose text couldn't be allocated leaves an empty string, not one
+// with no text at all.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
+void CCharsBase<STRING, TEXT>::KeepText(void)
+{
+	if (mcText.IsEmpty())
+	{
+		mcText.Kill();
+		InitEmpty();
 	}
 }
 

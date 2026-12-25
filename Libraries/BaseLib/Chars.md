@@ -55,7 +55,8 @@ Initialises the string.  Each form frees nothing the string held before: Kill fi
 - Init(pcMalloc) makes it empty with its memory to come from pcMalloc: an array of one zero there, which the string
   keeps whenever it is empty.  With a [`CReuseAllocator`] emptying and refilling the string then reuses the same
   memory.  NULL or [`gcSystemAllocator`] gives the same string as Init(void).
-- Init(szString) copies a C string.  NULL or an empty one gives an empty string.
+- Init(szString) copies a C string.  NULL or an empty one gives an empty string, and so does one there is no memory
+  for.
 - Init(szString) and Init(psz) with a STRING copy another string's array, zero and all.  A NULL psz gives an empty
   string.  A copy of a string that borrows part of a text (Fake) has that piece's characters and a zero of its own.
 - Init(szString, iStartInclusive) copies a C string from index iStartInclusive to its zero.  It doesn't check that
@@ -663,6 +664,11 @@ zero.
 
 Adds szText's first uiLength characters to aszDest as a [`CChars`], for Split.  Where a [`size`] is 16 bits and they are
 65,535 or more, which a [`CChars`] can't hold, it adds an empty string and a debug build says so in the user's error.
+
+### [`CCharsBase::KeepText`]
+
+Makes the string the shared empty one if its array has no elements, which is how an Init's Set leaves it when the text
+can't be allocated: Text is then never NULL.
 
 ### [`CCharsBase::ReplaceWithEqualLength`]
 
