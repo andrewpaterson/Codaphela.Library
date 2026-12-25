@@ -62,7 +62,7 @@ public:
 	bool			WritePointer(CPointer* ppObject);
 	bool			WriteTransientPointer(CPointer& pObject);
 	bool			WriteTransientPointer(CPointer* ppObject);
-	bool			WriteDependent(CEmbeddedObject* pcBaseObject);
+	bool			WriteDependent(CEmbeddedObject* pcDependent);
 	bool			AllowTransient(bool bAllowed);
 
 protected:
