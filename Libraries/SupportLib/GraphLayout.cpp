@@ -608,6 +608,25 @@ void CGraphLayout::OrderLayers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The node a segment joins iNode to in the layer above it (bByUpper) or below;
+// -1 if it doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 SegmentNeighbour(SGraphLayoutSegment* psSegment, int32 iNode, bool bByUpper)
+{
+	if (bByUpper)
+	{
+		return (psSegment->iLower == iNode) ? psSegment->iUpper : -1;
+	}
+	else
+	{
+		return (psSegment->iUpper == iNode) ? psSegment->iLower : -1;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The layer's nodes sorted by the mean order of the nodes they link to in
 // the layer above (bByUpper) or below; one linked to none keeps its
 // place.  The sort is stable.
@@ -617,7 +636,6 @@ void CGraphLayout::SortLayer(int32 iLayer, bool bByUpper)
 {
 	CArrayInt*				paiLayer;
 	SGraphLayoutNode*		psNode;
-	SGraphLayoutSegment*	psSegment;
 	size					i;
 	size					j;
 	int32					iNode;
@@ -633,16 +651,7 @@ void CGraphLayout::SortLayer(int32 iLayer, bool bByUpper)
 		iSum = 0;
 		for (j = 0; j < masSegments.NumElements(); j++)
 		{
-			psSegment = masSegments.Get(j);
-			iOther = -1;
-			if (bByUpper && (psSegment->iLower == iNode))
-			{
-				iOther = psSegment->iUpper;
-			}
-			else if (!bByUpper && (psSegment->iUpper == iNode))
-			{
-				iOther = psSegment->iLower;
-			}
+			iOther = SegmentNeighbour(masSegments.Get(j), iNode, bByUpper);
 			if (iOther >= 0)
 			{
 				iSum += masNodes.Get(iOther)->iOrder;
@@ -882,7 +891,6 @@ void CGraphLayout::AlignLayer(int32 iLayer, bool bByUpper)
 	SGraphLayoutNode*		psNode;
 	SGraphLayoutNode*		psOther;
 	SGraphLayoutNode*		psBefore;
-	SGraphLayoutSegment*	psSegment;
 	size					i;
 	size					j;
 	int32					iNode;
@@ -905,16 +913,7 @@ void CGraphLayout::AlignLayer(int32 iLayer, bool bByUpper)
 		iSum = 0;
 		for (j = 0; j < masSegments.NumElements(); j++)
 		{
-			psSegment = masSegments.Get(j);
-			iOther = -1;
-			if (bByUpper && (psSegment->iLower == iNode))
-			{
-				iOther = psSegment->iUpper;
-			}
-			else if (!bByUpper && (psSegment->iUpper == iNode))
-			{
-				iOther = psSegment->iLower;
-			}
+			iOther = SegmentNeighbour(masSegments.Get(j), iNode, bByUpper);
 			if (iOther >= 0)
 			{
 				psOther = masNodes.Get(iOther);
