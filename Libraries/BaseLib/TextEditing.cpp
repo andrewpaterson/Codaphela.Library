@@ -2095,12 +2095,17 @@ void CTextEditing::ReplaceText(const char* szText)
 	MakeInsertable(&szNew);
 	if (!szNew.Equals(mpcDocument->Text()))
 	{
+		mbBox = false;
 		muiAnchor = MAX_SIZE;
 		RemoveText(0, mpcDocument->Length());
 		InsertText(0, szNew.Text());
+		muiCaret = mpcDocument->Length();
+	}
+	else
+	{
+		MoveCaret(mpcDocument->Length(), false);
 	}
 	szNew.Kill();
-	MoveCaret(mpcDocument->Length(), false);
 	EditDone();
 }
 
