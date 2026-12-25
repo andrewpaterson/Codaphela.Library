@@ -55,7 +55,7 @@ protected:
 	};
 
 protected:
-	void	BecomeArray(size iUsedElements);
+	bool	BecomeArray(size iUsedElements);
 	void	BecomeEmbedded(size iUsedElements);
 
 public:
@@ -202,18 +202,28 @@ bool CArrayTemplateEmbedded<M, I>::IsArray(void) const
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M, int8 I>
-void CArrayTemplateEmbedded<M, I>::BecomeArray(size iUsedElements)
+bool CArrayTemplateEmbedded<M, I>::BecomeArray(size iUsedElements)
 {
 	M	am[I];  //Problem because slow and potentially calls constructors.
 
 	memcpy(am, mam, (size)(muiUsedElements * sizeof(M)));
 	mcArray.Init();
 	mcArray.AddNum(iUsedElements);
-	memcpy(mcArray.GetData(), am, (size)(muiUsedElements * sizeof(M)));
+	if (mcArray.NumElements() != iUsedElements)
+	{
+		mcArray.Kill();
+		memcpy(mam, am, (size)(muiUsedElements * sizeof(M)));
+		return false;
+	}
+	if (iUsedElements != 0)
+	{
+		memcpy(mcArray.GetData(), am, (size)(muiUsedElements * sizeof(M)));
+	}
 	muiUsedElements = ARRAY_EMBEDDED_SIZE_UNUSED;
 
 	SetFlagByte(&muiFlags, ARRAY_EMBEDDED_FLAG_ARRAY, true);
 	SetFlagByte(&muiFlags, ARRAY_EMBEDDED_FLAG_EMBEDDED, false);
+	return true;
 }
 
 
@@ -250,7 +260,10 @@ M* CArrayTemplateEmbedded<M, I>::Add(void)
 	{
 		if (muiUsedElements + 1 > I)
 		{
-			BecomeArray(muiUsedElements + 1);
+			if (!BecomeArray(muiUsedElements + 1))
+			{
+				return NULL;
+			}
 			pv = mcArray.Tail();
 		}
 		else
@@ -277,7 +290,10 @@ M* CArrayTemplateEmbedded<M, I>::Add(M* pvData)
 	M*	pvAdded;
 
 	pvAdded = Add();
-	memcpy(pvAdded, pvData, sizeof(M));
+	if (pvAdded)
+	{
+		memcpy(pvAdded, pvData, sizeof(M));
+	}
 	return pvAdded;
 }
 
@@ -292,7 +308,10 @@ void CArrayTemplateEmbedded<M, I>::AddPtr(void* pv)
 	void** pvTemp;
 
 	pvTemp = (void**)Add();
-	*pvTemp = pv;
+	if (pvTemp)
+	{
+		*pvTemp = pv;
+	}
 }
 
 
@@ -450,7 +469,10 @@ size CArrayTemplateEmbedded<M, I>::AddNum(size iNumElements)
 		iOldUsedElements = muiUsedElements;
 		if ((size)iOldUsedElements + iNumElements > I)
 		{
-			BecomeArray((size)iOldUsedElements + iNumElements);
+			if (!BecomeArray((size)iOldUsedElements + iNumElements))
+			{
+				return ARRAY_ELEMENT_NOT_FOUND;
+			}
 			return iOldUsedElements;
 		}
 		else
@@ -527,7 +549,10 @@ M* CArrayTemplateEmbedded<M, I>::InsertAt(size iIndex)
 
 		if (muiUsedElements + 1 > I)
 		{
-			BecomeArray(iOldUsedElements + 1);
+			if (!BecomeArray(iOldUsedElements + 1))
+			{
+				return NULL;
+			}
 
 			pSource = mcArray.Get(iIndex);
 			pDest = RemapSinglePointer(pSource, sizeof(M));

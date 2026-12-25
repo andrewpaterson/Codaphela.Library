@@ -22,8 +22,8 @@ Frees the array if the pointers had moved into one.  What they point to is left 
 
 ### [`CArrayTemplateEmbeddedPtr::Add`]
 
-Adds pv at the end, moving the pointers into an array if the object's own room is full.  If that array can't grow,
-it writes through NULL.
+Adds pv at the end, moving the pointers into an array if the object's own room is full.  If that array can't grow
+nothing is added, which only NumElements shows.
 
 ### [`CArrayTemplateEmbeddedPtr::GetPtr`]
 

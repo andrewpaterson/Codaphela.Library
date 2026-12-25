@@ -40,7 +40,7 @@ Sets the element at iIndex to iElement.  It doesn't check the index.
 ### [`CArrayTemplateEmbeddedPrimitive::Add`]
 
 Add(iElement) adds the value at the end.  Add(paElements, iNumElements) adds iNumElements values from paElements, in
-order, one at a time.
+order, one at a time.  Once the array can't grow nothing more is added, which only NumElements shows.
 
 ### [`CArrayTemplateEmbeddedPrimitive::InsertAt`]
 

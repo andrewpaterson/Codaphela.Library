@@ -123,7 +123,10 @@ void CArrayTemplateEmbeddedPrimitive<M, I>::Add(M iElement)
 	M*	pvTemp;
 
 	pvTemp = CArrayTemplateEmbedded<M, I>::Add();
-	*pvTemp = iElement;
+	if (pvTemp)
+	{
+		*pvTemp = iElement;
+	}
 }
 
 
@@ -140,6 +143,10 @@ void CArrayTemplateEmbeddedPrimitive<M, I>::Add(M* paElements, size iNumElements
 	for (i = 0; i < iNumElements; i++)
 	{
 		pvTemp = CArrayTemplateEmbedded<M, I>::Add();
+		if (pvTemp == NULL)
+		{
+			return;
+		}
 		*pvTemp = paElements[i];
 	}
 }
