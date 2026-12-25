@@ -1269,6 +1269,26 @@ void CCPPParser::CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTempl
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The default of a type parameter, if it has one, after its name.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPParser::EndTypeParameter(CCPPSyntaxTypeParameter* pcType)
+{
+	if (Accept(CT_Assignment))
+	{
+		pcType->mpcDefault = ParseTypeId(pcType);
+		if (!pcType->mpcDefault)
+		{
+			return NULL;
+		}
+	}
+	pcType->miLastToken = PreviousToken();
+	return pcType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // template<class> class C (= Default): a template parameter that is a class
 // template, with template parameters of its own, in a scope of their own.
 // [temp.param] 1
@@ -1306,16 +1326,7 @@ CCPPSyntax* CCPPParser::ParseTemplateTemplateParameter(CCPPSyntax* pcParent)
 		Next();
 		pcType->mpcSymbol = Declare(lliName, pcType->miName, CPPSK_TemplateTemplateParameter, pcType, mpcScope);
 	}
-	if (Accept(CT_Assignment))
-	{
-		pcType->mpcDefault = ParseTypeId(pcType);
-		if (!pcType->mpcDefault)
-		{
-			return NULL;
-		}
-	}
-	pcType->miLastToken = PreviousToken();
-	return pcType;
+	return EndTypeParameter(pcType);
 }
 
 
@@ -1395,16 +1406,7 @@ CCPPSyntax* CCPPParser::ParseTemplateParameter(CCPPSyntax* pcParent)
 				Next();
 				pcType->mpcSymbol = Declare(lliName, pcType->miName, CPPSK_TypeParameter, pcType, mpcScope);
 			}
-			if (Accept(CT_Assignment))
-			{
-				pcType->mpcDefault = ParseTypeId(pcType);
-				if (!pcType->mpcDefault)
-				{
-					return NULL;
-				}
-			}
-			pcType->miLastToken = PreviousToken();
-			return pcType;
+			return EndTypeParameter(pcType);
 		}
 	}
 

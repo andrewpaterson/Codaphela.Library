@@ -77,8 +77,6 @@ CCPPSyntaxStatement* CCPPParser::ParseStatement(CCPPSyntax* pcParent)
 	CCPPSyntaxStatement*			pcStatement;
 	CCPPSyntaxExpressionStatement*	pcExpression;
 	CCPPSyntaxLabelStatement*		pcLabel;
-	CCPPSyntaxBreakStatement*		pcBreak;
-	CCPPSyntaxContinueStatement*	pcContinue;
 	CCPPSyntaxGotoStatement*		pcGoto;
 	CCPPSyntaxSkippedStatement*		pcSkipped;
 	CCPPSyntaxAttributedStatement*	pcAttributed;
@@ -143,24 +141,10 @@ CCPPSyntaxStatement* CCPPParser::ParseStatement(CCPPSyntax* pcParent)
 			pcStatement = ParseTryStatement(pcParent);
 			break;
 		case CT_break:
-			pcBreak = mpcMemory->Create<CCPPSyntaxBreakStatement>(pcParent);
-			pcBreak->miFirstToken = CurrentToken();
-			Next();
-			if (Expect(CT_SemiColon))
-			{
-				pcBreak->miLastToken = PreviousToken();
-				pcStatement = pcBreak;
-			}
+			pcStatement = ParseWordStatement<CCPPSyntaxBreakStatement>(pcParent);
 			break;
 		case CT_continue:
-			pcContinue = mpcMemory->Create<CCPPSyntaxContinueStatement>(pcParent);
-			pcContinue->miFirstToken = CurrentToken();
-			Next();
-			if (Expect(CT_SemiColon))
-			{
-				pcContinue->miLastToken = PreviousToken();
-				pcStatement = pcContinue;
-			}
+			pcStatement = ParseWordStatement<CCPPSyntaxContinueStatement>(pcParent);
 			break;
 		case CT_goto:
 			pcGoto = mpcMemory->Create<CCPPSyntaxGotoStatement>(pcParent);
@@ -564,14 +548,7 @@ CCPPSyntaxStatement* CCPPParser::ParseForStatement(CCPPSyntax* pcParent)
 				PopScope(pcScope);
 				return NULL;
 			}
-			pcRange->mpcBody = ParseStatement(pcRange);
-			PopScope(pcScope);
-			if (!pcRange->mpcBody)
-			{
-				return NULL;
-			}
-			pcRange->miLastToken = PreviousToken();
-			return pcRange;
+			return ParseForBody(pcRange, pcScope);
 		}
 	}
 
@@ -640,14 +617,7 @@ CCPPSyntaxStatement* CCPPParser::ParseForStatement(CCPPSyntax* pcParent)
 		return NULL;
 	}
 
-	pcFor->mpcBody = ParseStatement(pcFor);
-	PopScope(pcScope);
-	if (!pcFor->mpcBody)
-	{
-		return NULL;
-	}
-	pcFor->miLastToken = PreviousToken();
-	return pcFor;
+	return ParseForBody(pcFor, pcScope);
 }
 
 
