@@ -120,3 +120,11 @@ key.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no key is next, which is how an object's end and a trailing comma are met;
   [`TRIERROR`], with an error logged for a missing `:` or value.
+
+### [`CJSONParser::Require`]
+
+Logs szError at the parser's place when eResult says something wasn't there.  ParseMember calls it for the colon and
+the value a name must have after it.
+
+- `eResult`: what parsing the thing returned.
+- Returns: [`TRIERROR`] for [`TRIFALSE`]; any other eResult as it is.

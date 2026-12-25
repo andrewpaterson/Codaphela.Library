@@ -50,6 +50,7 @@ public:
 	ETristate	ParseString(const char* szElementName);
 	ETristate	ParseNumber(const char* szElementName);
 	ETristate	ParseMember(void);
+	ETristate	Require(ETristate eResult, const char* szError);
 };
 
 
