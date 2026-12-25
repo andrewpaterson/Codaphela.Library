@@ -242,8 +242,8 @@ it failed on is freed without telling the free callback, as its element isn't th
 
 ### [`CSetBlock::ByteSize`]
 
-Returns the bytes the sorted array and its holding arrays take.  It walks the elements adding up their nodes' sizes
-too, then returns only the array's, so the nodes are left out.
+Returns how many bytes the set has allocated: the sorted array and its holding arrays and every element's node.  It
+walks the whole set.
 
 ### [`CSetBlock::Dump`]
 

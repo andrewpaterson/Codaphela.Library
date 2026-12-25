@@ -1033,7 +1033,18 @@ void* CMapBlock::GetKey(SMNode* psNode)
 //////////////////////////////////////////////////////////////////////////
 lsize CMapBlock::ByteSize(void)
 {
-	return mapArray.ByteSize();
+	SArraySortedIterator	sIter;
+	SMNode**				ppsNode;
+	SMNode*					psNode;
+	lsize					uiSize;
+
+	uiSize = mapArray.ByteSize();
+	for (ppsNode = (SMNode**)mapArray.StartIteration(&sIter); ppsNode != NULL; ppsNode = (SMNode**)mapArray.Iterate(&sIter))
+	{
+		psNode = *ppsNode;
+		uiSize += (lsize)sizeof(SMNode) + psNode->iKeySize + psNode->iValueSize;
+	}
+	return uiSize;
 }
 
 
