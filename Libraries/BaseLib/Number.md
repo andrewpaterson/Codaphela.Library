@@ -1077,6 +1077,16 @@ A number that isn't clean has ` (Unclean!)` after it, as Print gives it.
 
 - Returns: false for an error; true otherwise.
 
+### [`CNumber::PrivatePrintDigits`]
+
+Appends the number's digits from iFirst down to iLast to pcChars, for PrintFloating.  Both are on one side of the
+point.  It appends none if iFirst is below iLast.
+
+### [`CNumber::PrivatePrintScientific`]
+
+Appends the number's digits from iFirst down to iLast to pcChars with the point after the first of them, then `e` and
+the exponent, for PrintFloating.  Both digits are on one side of the point.
+
 ### [`CNumber::Dump`]
 
 Prints the number to the program's output as Print writes it ([`CChars::Dump`]), with a new line after it unless

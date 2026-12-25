@@ -4843,14 +4843,55 @@ int16 CNumber::PrivateCompareDigits(CNumber* pcOther, int16 iFirst, int16 iOther
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The digits from iFirst down to iLast, one side of the point: none if iFirst
+// is below iLast.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNumber::PrivatePrintDigits(CChars* pcChars, int32 iFirst, int32 iLast)
+{
+	int32	i;
+	char	c;
+
+	for (i = iFirst; i >= iLast; i--)
+	{
+		c = GetDigitUnsafe(i) + ZERO;
+		pcChars->Append(c);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits from iFirst down to iLast, one side of the point, with the point
+// after the first of them and the exponent that puts it there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNumber::PrivatePrintScientific(CChars* pcChars, int32 iFirst, int32 iLast)
+{
+	PrivatePrintDigits(pcChars, iFirst, iFirst);
+	pcChars->Append(DOT);
+	PrivatePrintDigits(pcChars, iFirst - 1, iLast);
+	pcChars->Append('e');
+	if (iFirst > 0)
+	{
+		pcChars->Append('+');
+		pcChars->Append(iFirst - 1);
+	}
+	else
+	{
+		pcChars->Append(iFirst);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::PrintFloating(CChars* pcChars)
 {
 	int32	iFirstDigit;
 	int32	iLastDigit;
-	int32	i;
-	char	c;
 	int32	iStart;
 	int32	iStop;
 
@@ -4884,52 +4925,24 @@ bool CNumber::PrintFloating(CChars* pcChars)
 
 	if ((iStart >= 1) && (iStop <= -1))
 	{
-		for (i = iStart; i >= iStop; i--)
-		{
-			if (i != 0)
-			{
-				c = GetDigitUnsafe(i) + ZERO;
-				pcChars->Append(c);
-			}
-			else
-			{
-				pcChars->Append(DOT);
-			}
-		}
+		PrivatePrintDigits(pcChars, iStart, 1);
+		pcChars->Append(DOT);
+		PrivatePrintDigits(pcChars, -1, iStop);
 	}
 	else if ((iStart >= 1) && (iStop == 1))
 	{
-		for (i = iStart; i >= iStop; i--)
-		{
-			c = GetDigitUnsafe(i) + ZERO;
-			pcChars->Append(c);
-		}
+		PrivatePrintDigits(pcChars, iStart, iStop);
 		pcChars->Append(DOT);
 	}
 	else if ((iStart >= 1)  && (iStart <= 8) && (iStop >= 1) && (iStop <= 4))
 	{
-		for (i = iStart; i >= iStop; i--)
-		{
-			c = GetDigitUnsafe(i) + ZERO;
-			pcChars->Append(c);
-		}
+		PrivatePrintDigits(pcChars, iStart, iStop);
 		pcChars->Append(ZERO, iStop - 1);
 		pcChars->Append(DOT);
 	}
 	else if ((iStart >= 1) && (iStop >= 1))
 	{
-		for (i = iStart; i >= iStop; i--)
-		{
-			c = GetDigitUnsafe(i) + ZERO;
-			pcChars->Append(c);
-			if (i == iStart)
-			{
-				pcChars->Append(DOT);
-			}
-		}
-		pcChars->Append('e');
-		pcChars->Append('+');
-		pcChars->Append(iStart - 1);
+		PrivatePrintScientific(pcChars, iStart, iStop);
 	}
 	else if ((iStart <= -1) && (iStart >= -4)  && (iStop <= -1))
 	{
@@ -4937,25 +4950,11 @@ bool CNumber::PrintFloating(CChars* pcChars)
 		pcChars->Append(DOT);
 		pcChars->Append(ZERO, (-iStart) -1);
 
-		for (i = iStart; i >= iStop; i--)
-		{
-			c = GetDigitUnsafe(i) + ZERO;
-			pcChars->Append(c);
-		}
+		PrivatePrintDigits(pcChars, iStart, iStop);
 	}
 	else if ((iStart < 0) && (iStop < 0))
 	{
-		for (i = iStart; i >= iStop; i--)
-		{
-			c = GetDigitUnsafe(i) + ZERO;
-			pcChars->Append(c);
-			if (i == iStart)
-			{
-				pcChars->Append(DOT);
-			}
-		}
-		pcChars->Append('e');
-		pcChars->Append(iStart);
+		PrivatePrintScientific(pcChars, iStart, iStop);
 	}
 
 	if (!IsClean())
