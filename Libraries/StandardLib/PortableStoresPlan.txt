@@ -1,6 +1,6 @@
-Status: in progress 2026-12-25 — every step built and proved (What was run, below); questions 1 to 3 are the user's
-Next: with the answers, this is deleted; objects.md is its design page and names its last commit
-Waiting on the user: questions 1 to 3 (Questions, at the end); nothing built depends on them
+Status: finished 2026-12-25 — every step built and proved (What was run, below); the questions are answered
+Next: nothing; this is deleted, and objects.md is its design page and names its last commit
+Waiting on the user: nothing
 
 Object stores that open on every build
 ======================================
@@ -302,3 +302,11 @@ Questions
 3. Found on the way, not this plan's: a saved face's name is lost on load (CMeshConnectivity::Load, one line to keep
    it), and a mesh with polygons or a skin in use can't be saved (CArrayTemplateEmbedded::Write and Read aren't done).
    Recommended: fix the first now, as a commit of its own with a test; the second when something needs it.
+
+Answers (the user, 2026-12-25: the recommended one of each)
+-----------------------------------------------------------
+
+1. (b): an int in a mesh's collections stays an int in memory, and is converted as it is written and read.
+2. IntPrimitive, UIntPrimitive, SizePrimitive and DataTypes.cpp are deleted.
+3. A saved face's name is kept on load, with a test, as a commit of its own.  A mesh with polygons or a skin still
+   can't be saved, and waits until something needs it.
