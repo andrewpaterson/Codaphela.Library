@@ -273,7 +273,8 @@ enum EFatCode
 	FAT_NOT_ALL_CLUSTERS_ALLOCATED		= 0x20 + 0x22,
 	FAT_DIRECTORY_NOT_EMPTY				= 0x20 + 0x23,	//CFatVolume::RemoveDirectory.
 	FAT_FILE_IS_READ_ONLY				= 0x20 + 0x24,	//Opened to be written, or deleted.
-	FAT_LAST_ERROR_ENUM					= FAT_FILE_IS_READ_ONLY
+	FAT_OUT_OF_MEMORY					= 0x20 + 0x25,	//A file's cache couldn't be allocated.
+	FAT_LAST_ERROR_ENUM					= FAT_OUT_OF_MEMORY
 };
 
 

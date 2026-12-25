@@ -110,6 +110,8 @@ puiCache is NULL, the buffer (`#!text malloc`), fills the buffer with zeros and 
 - `uiSectorSize`: bytes a sector, a power of two.
 - `puiCache`: the buffer to use, uiClusterSize bytes that the caller keeps until Kill, or NULL to allocate one.
   HCP65's kernal gives each open file a buffer from its main memory heap this way.
+- Returns: false if there was no memory for the buffer or the flags, with none kept: the cache can be killed, or
+  initialised again, but not used.
 
 ### [`CFatClusterCache::Kill`]
 

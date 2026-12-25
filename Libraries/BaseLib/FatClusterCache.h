@@ -38,7 +38,7 @@ public:
 	//puiCache is the cluster's buffer (uiClusterSize bytes the caller keeps until Kill), or NULL to malloc it: the
 	//HCP65 kernal gives its open files buffers in main memory.  Offsets are a size: a cluster can be 64KB, though not
 	//where a size is 16 bits.
-	void	Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSectorSize, uint8* puiCache = NULL) noexcept;
+	bool	Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSectorSize, uint8* puiCache = NULL) noexcept;
 	void	Kill(void) noexcept;
 
 	bool	Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiMaximumOffset) noexcept;

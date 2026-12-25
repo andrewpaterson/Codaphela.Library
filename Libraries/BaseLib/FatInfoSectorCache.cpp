@@ -176,6 +176,10 @@ CFatSectorCache* CFatInfoSectorCache::AddNewCache(void) noexcept
 
 	uiSize = sizeof(CFatSectorCache) + muiSectorSize;
 	pcSectorCache = (CFatSectorCache*)mllcCachedSectors.Add(uiSize);
+	if (pcSectorCache == NULL)
+	{
+		return NULL;
+	}
 
 	memset(pcSectorCache, 0, uiSize);
 	return pcSectorCache;
@@ -241,6 +245,10 @@ CFatSectorCache* CFatInfoSectorCache::GetOrCacheSector(uint32 uiInfoSector) noex
 	if (uiUnlockedCaches < muiMinimumUnlockedCaches)
 	{
 		pcCachedSector = AddNewCache();
+		if (pcCachedSector == NULL)
+		{
+			return NULL;
+		}
 		return InitialiseCache(uiInfoSector, pcCachedSector);
 	}
 	else

@@ -422,7 +422,8 @@ FindBackslashNoPath:
 		jmp Leave
 
 
-; mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache).
+; mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache).  Z set if
+; there was no memory for it, and A then FAT_OUT_OF_MEMORY.
 CacheInitialise:
 		.width (A, X), 16
 		ldy CFatFile_mpuiCache + 2
@@ -450,6 +451,11 @@ CacheInitialise:
 		jsl _CFatClusterCache__Init
 		ldx 16
 		jsr Drop
+		and 0xFF
+		bne CacheInitialised
+		lda FAT_OUT_OF_MEMORY
+		cmp FAT_OUT_OF_MEMORY
+CacheInitialised:
 		rts
 
 
@@ -482,6 +488,9 @@ OpenClearName:
 		cpy CFatFile_mszName + ((FAT_MAX_FILENAME + 1) & 0xFFFE)
 		bne OpenClearName
 		jsr CacheInitialise
+		bne OpenCached
+		jmp Leave
+OpenCached:
 		; szFilename NULL or longer than FAT_MAX_PATH.
 		lda [D + F_ARGUMENT]
 		ora [D + F_ARGUMENT + 2]
@@ -670,6 +679,9 @@ _CFatFile__Open__FPC18SFatDirectoryEntryh:
 		.width (A, X), 16
 		jsr Enter
 		jsr CacheInitialise
+		bne OpenEntryCached
+		jmp Leave
+OpenEntryCached:
 		lda [D + F_ARGUMENT]
 		sta [D + F_POINTER]
 		lda [D + F_ARGUMENT + 2]
