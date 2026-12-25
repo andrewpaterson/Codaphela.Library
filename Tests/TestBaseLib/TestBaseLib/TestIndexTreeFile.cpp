@@ -3986,6 +3986,50 @@ void TestIndexTreeFileOwnsMallocator(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writing a removal reads none of the nodes beside the removed key's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileFlushRemovalLoadsNoFileNodes(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+
+	cHelper.Init("Output" _FS_"IndexTreeFlushRemoval", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("AB", "1"));
+	AssertTrue(cAccess.PutStringString("AC", "2"));
+	AssertTrue(cAccess.PutStringString("AD", "3"));
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	//The root, A and AC are in memory, then the root and A.
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.DeleteString("AC"));
+	AssertLSize(3, cIndexTree.NumMemoryNodes());
+	AssertTrue(cIndexTree.Flush());
+	AssertLSize(2, cIndexTree.NumMemoryNodes());
+	AssertInt((uint32)2, cIndexTree.NumElements());
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -4050,6 +4094,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileDebugDamaged();
 	TestIndexTreeFileRootSize();
 	TestIndexTreeFileOwnsMallocator();
+	TestIndexTreeFileFlushRemovalLoadsNoFileNodes();
 
 	TestStatistics();
 	DataMemoryKill();

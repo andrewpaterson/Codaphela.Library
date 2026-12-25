@@ -626,8 +626,7 @@ Clears uiFlags on each node in papNodes and on each of its ancestors, going up w
 Adds to papNodes every node that has any of uiAddFlags, searching from the root through the nodes that have any of
 uiFollowFlags.  FlushDeleted finds the removed nodes with it, by the deleted path flag.
 
-The search reads every child of each node it follows, so a Flush after a removal brings the brothers of each node
-on the removed key's path into memory.
+It looks only at nodes in memory, as a node on disk has none of the flags.
 
 ### [`CIndexTreeFile::RecurseNumElements`]
 
