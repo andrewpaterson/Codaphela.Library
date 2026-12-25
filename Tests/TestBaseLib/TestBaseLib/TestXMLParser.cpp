@@ -747,6 +747,25 @@ void TestXMLParserReadBool(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A code that doesn't fit a byte is kept as written, however many digits it has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserLargeCharacterReference(void)
+{
+	CMarkup		cMarkup;
+	CXMLParser	cXMLParser;
+
+	cMarkup.Init();
+	cXMLParser.Init("<A b='&#4294967361;&#x100000041;&#0000000000065;&#255;&#256;'/>", "", &cMarkup, NULL);
+	AssertTritrue(cXMLParser.Parse());
+	AssertString("&#4294967361;&#x100000041;A\xff&#256;", cMarkup.GetRootTag()->GetStringAttribute("b"));
+	cXMLParser.Kill();
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -773,6 +792,7 @@ void TestXMLParser(void)
 	TestXMLParserGreaterInText();
 	TestXMLParserEntityNames();
 	TestXMLParserReadBool();
+	TestXMLParserLargeCharacterReference();
 
 	DataMemoryKill();
 	TestStatistics();
