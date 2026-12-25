@@ -326,6 +326,46 @@ void TestFilesPackNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A walk stopped at any file frees what it holds (a leak check sees it).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFilesStopIteration(void)
+{
+	CFiles					cFiles;
+	CFileIterator			cIter;
+	CFileIteratorReturn*	pcReturn;
+	int						iFiles;
+	int						iStop;
+	int						i;
+
+	cFiles.Init("Input" _FS_ "Game2", "PAK");
+	iFiles = 0;
+	pcReturn = cFiles.StartIteration(&cIter);
+	while (pcReturn)
+	{
+		iFiles++;
+		pcReturn = cFiles.Iterate(&cIter);
+	}
+	cFiles.StopIteration(&cIter);
+	AssertTrue(iFiles > 2);
+
+	for (iStop = 1; iStop <= iFiles; iStop++)
+	{
+		pcReturn = cFiles.StartIteration(&cIter);
+		for (i = 1; i < iStop; i++)
+		{
+			pcReturn = cFiles.Iterate(&cIter);
+		}
+		AssertNotNull(pcReturn);
+		cFiles.StopIteration(&cIter);
+		AssertNull(cIter.GetCurrent());
+	}
+	cFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFiles(void)
@@ -340,6 +380,7 @@ void TestFiles(void)
 	TestGetFileNames();
 	TestFilesWholeDirectory();
 	TestFilesPackNames();
+	TestFilesStopIteration();
 
 	TestStatistics();
 	MemoryKill();
