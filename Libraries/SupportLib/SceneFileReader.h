@@ -182,6 +182,7 @@ protected:
 	lsize	NumElements(const char* szChunk, size uiElementSize);
 	bool	ReadChunk(const char* szChunk, void* pvData, size uiElementSize);
 	bool	ReadFixed(const char* szChunk, void* pvData, size uiSize);
+	bool	ReadThreeFloats(const char* szChunk, float32* pfFirst, float32* pfSecond, float32* pfThird);
 	int32	GetInt32(const char* szChunk, int32 iDefault);
 	bool	ReadString(const char* szChunk, CChars* psz);
 };
