@@ -300,6 +300,11 @@ void CCircularMemoryList::Deallocate(void* pvData)
 //////////////////////////////////////////////////////////////////////////
 void CCircularMemoryList::Deallocate(SMemoryCacheDescriptor* psCacheBasedDescriptor)
 {
+	if (IsEmpty())
+	{
+		return;
+	}
+
 	if (IsFirst(psCacheBasedDescriptor) && IsLast(psCacheBasedDescriptor))
 	{
 		mpsDetail->mpsHead = NULL;
@@ -640,6 +645,11 @@ SMemoryCacheDescriptor* CCircularMemoryList::OneAllocation(void)
 {
 	SMemoryCacheDescriptor* psCacheBasedDescriptor;
 
+	if (mpsDetail == NULL)
+	{
+		return NULL;
+	}
+
 	psCacheBasedDescriptor = (SMemoryCacheDescriptor*)mpvCache;
 
 	mpsDetail->mpsHead = CIRCULAR_MEMORY_LIST_ONE;
@@ -729,7 +739,7 @@ lsize CCircularMemoryList::RemainingAfterTail(void)
 {
 	if (IsEmpty())
 	{
-		return mpsDetail->muiCacheSize;
+		return GetCacheSize();
 	}
 	else
 	{
@@ -766,6 +776,11 @@ bool CCircularMemoryList::ValidateEnds(void)
 {
 	SMemoryCacheDescriptor*		psTail;
 	SMemoryCacheDescriptor*		psHead;
+
+	if (mpsDetail == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Cache is NULL.", NULL);
+	}
 
 	psHead = mpsDetail->mpsHead;
 	psTail = mpsDetail->mpsTail;
@@ -960,7 +975,7 @@ void CCircularMemoryList::SetEndsForPostAllocate(SMemoryCacheDescriptor* psCache
 //////////////////////////////////////////////////////////////////////////
 bool CCircularMemoryList::IsFirst(SMemoryCacheDescriptor* psCacheBasedDescriptor)
 {
-	return MapFromZeroBasedToCacheBased(mpsDetail->mpsHead) == psCacheBasedDescriptor;
+	return GetFirstDescriptor() == psCacheBasedDescriptor;
 }
 
 
@@ -970,7 +985,7 @@ bool CCircularMemoryList::IsFirst(SMemoryCacheDescriptor* psCacheBasedDescriptor
 //////////////////////////////////////////////////////////////////////////
 bool CCircularMemoryList::IsLast(SMemoryCacheDescriptor* psCacheBasedDescriptor)
 {
-	return MapFromZeroBasedToCacheBased(mpsDetail->mpsTail) == psCacheBasedDescriptor;
+	return GetLastDescriptor() == psCacheBasedDescriptor;
 }
 
 

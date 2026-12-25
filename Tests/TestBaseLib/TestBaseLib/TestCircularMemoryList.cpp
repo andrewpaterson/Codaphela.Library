@@ -1,5 +1,34 @@
 #include "BaseLib/CircularMemoryList.h"
+#include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
+
+
+//A list whose ends a test can ask about.
+class CTestCircularMemoryList : public CCircularMemoryList
+{
+public:
+	void	AssertNoBlock(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestCircularMemoryList::AssertNoBlock(void)
+{
+	SLogConfig	sLogConfig;
+
+	AssertTrue(IsEmpty());
+	AssertTrue(IsFirst(NULL));
+	AssertTrue(IsLast(NULL));
+	AssertLSize(0, RemainingAfterTail());
+	AssertNull(OneAllocation());
+	AssertNull(GetFirst());
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(ValidateEnds());
+	gcLogger.SetConfig(&sLogConfig);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -29,6 +58,25 @@ void TestCircularMemoryListRemapSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A list with no block is an empty one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircularMemoryListNoBlock(void)
+{
+	CTestCircularMemoryList		cList;
+	SCircularMemoryList			sBlock;
+
+	//Too small a block for the list's header, and no block.
+	cList.Init(&sBlock, sizeof(SCircularMemoryList) - 1);
+	cList.AssertNoBlock();
+	cList.Kill();
+	//noinspection KillPaths: a killed list is an empty one, which is what is tested.
+	cList.AssertNoBlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircularMemoryList(void)
@@ -37,6 +85,7 @@ void TestCircularMemoryList(void)
 
 	//TestCircularMemoryListPush();
 	TestCircularMemoryListRemapSize();
+	TestCircularMemoryListNoBlock();
 
 	TestStatistics();
 }

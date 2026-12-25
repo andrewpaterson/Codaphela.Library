@@ -190,7 +190,7 @@ Checks the head and tail: that both are NULL or neither is, and that neither off
 logs a fault through [`gcLogger`].  [`CMemoryCache::PostAllocate`] calls it before linking a new element, and ignores
 the result.
 
-- Returns: false if a check failed.
+- Returns: false if a check failed, or, logged too, the list has no block.
 
 ### [`CCircularMemoryList::Dump`]
 
@@ -204,7 +204,7 @@ Makes the list hold one element, at the block's start: sets the head and tail to
 caller sets its size.  It is how the first element is added, and how [`CMemoryCache::PostAllocate`] replaces every
 element with a new one.
 
-- Returns: the descriptor at the block's start.
+- Returns: the descriptor at the block's start; NULL if the list has no block.
 
 ### [`CCircularMemoryList::InsertNext`]
 
@@ -222,7 +222,7 @@ psExisting overlaps nothing.
 ### [`CCircularMemoryList::RemainingAfterTail`]
 
 Returns how many bytes lie between the newest element's end and the block's end: the room for a new element without
-going back to the start.  For an empty list that is all the elements' bytes.
+going back to the start.  For an empty list that is all the elements' bytes, 0 if it has no block.
 
 ### [`CCircularMemoryList::RemainingAfter`]
 
@@ -321,11 +321,11 @@ tail, and makes the element after psLastOverlap the head, so the overlapped elem
 
 ### [`CCircularMemoryList::IsFirst`]
 
-Whether psCacheBasedDescriptor is the head.  NULL is the head of an empty list.
+Whether psCacheBasedDescriptor is the head.  NULL is the head of an empty list, and of one with no block.
 
 ### [`CCircularMemoryList::IsLast`]
 
-Whether psCacheBasedDescriptor is the tail.
+Whether psCacheBasedDescriptor is the tail.  NULL is the tail of an empty list, and of one with no block.
 
 ### [`CCircularMemoryList::FindOverlapping`]
 
