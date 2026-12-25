@@ -185,7 +185,7 @@ void SFloat32Triangle::ClosestPoint(SFloat32Vec3* psDest, SFloat32Vec3* psPositi
 	fSum = fVA + fVB + fVC;
 	if (fSum == 0.0f)
 	{
-		//No area and no edge region took it: its corners are all in one place.
+		//The three areas underflowed to nothing, the triangle too small for the products: any corner will do.
 		*psDest = asPositions[0];
 		return;
 	}

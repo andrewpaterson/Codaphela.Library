@@ -467,7 +467,7 @@ bool Float4x4Equals(SFloat4x4* ps1, SFloat4x4* ps2)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Only the rotation's rows and columns are set, and no position.
+// Sets all 16 numbers: the rotation, and a position of zero.
 //
 //////////////////////////////////////////////////////////////////////////
 void Float4x4RotationQuaternion(SFloat4x4* psOut, SQuaternion* psRotation)
