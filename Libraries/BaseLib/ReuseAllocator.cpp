@@ -59,7 +59,7 @@ void* CReuseAllocator::Malloc(lsize uiSize)
 		return gcSystemAllocator.Malloc(uiSize);
 	}
 
-	if (uiSize > muiBlockSize)
+	if ((mpvBlock == NULL) || (uiSize > muiBlockSize))
 	{
 		FreeBlock();
 		mpvBlock = gcSystemAllocator.Malloc(uiSize);
@@ -77,7 +77,7 @@ void* CReuseAllocator::Malloc(lsize uiSize)
 //////////////////////////////////////////////////////////////////////////
 //
 // The kept block only grows, unless it is bigger than the keep limit and uiSize is not (a CChars made with this
-// allocator is emptied with a Realloc, not a Free).
+// allocator is emptied with a Realloc, not a Free).  No bytes is Free, and returns NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 void* CReuseAllocator::Realloc(void* pv, lsize uiSize)
@@ -91,6 +91,11 @@ void* CReuseAllocator::Realloc(void* pv, lsize uiSize)
 	if (pv != mpvBlock)
 	{
 		return gcSystemAllocator.Realloc(pv, uiSize);
+	}
+	if (uiSize == 0)
+	{
+		Free(pv);
+		return NULL;
 	}
 
 	if ((uiSize > muiBlockSize) || ((muiKeepLimit != 0) && (muiBlockSize > muiKeepLimit) && (uiSize <= muiKeepLimit)))

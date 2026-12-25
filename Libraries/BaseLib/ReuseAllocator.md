@@ -58,10 +58,6 @@ Returns the kept block if it is free and at least uiSize bytes, and marks it in 
 it is freed and a new block of uiSize bytes is allocated and kept in its place.  If the kept block is in use, the
 memory comes straight from [`gcSystemAllocator`] and isn't kept.
 
-This is a trap: asked for 0 bytes while there is no kept block, it marks the allocator in use and returns the
-NULL block.  Free returns early for NULL, so nothing clears the mark, and every later Malloc goes to
-[`gcSystemAllocator`]: nothing is reused until Kill.
-
 - Returns: the memory; NULL if [`gcSystemAllocator`] has none, in which case no block is kept.
 
 ### [`CReuseAllocator::Realloc`]
@@ -71,7 +67,10 @@ by [`gcSystemAllocator`].  The kept block is returned as it is unless uiSize is 
 grown, or it is over the keep limit and uiSize is within it, when it is shrunk to uiSize.  A [`CChars`] made
 with this allocator is emptied with a Realloc, not a Free, which is why the limit is applied here too.
 
-- Returns: the memory, which may have moved; NULL, with the block as it was, if it couldn't be grown.
+No bytes frees pv, as Free does.
+
+- Returns: the memory, which may have moved; NULL for no bytes; NULL, with the block as it was, if it couldn't be
+  grown.
 
 ### [`CReuseAllocator::Free`]
 
