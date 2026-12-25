@@ -459,17 +459,15 @@ CPackFile* CPackFiles::ReadOpen(const char* szFilename)
 
 		pcFile = PackFile(this, pcFileNode->File());
 		bResult = pcFile->Open(EFM_Read);
+		if (bResult && (mpsLastAccessed != NULL))
+		{
+			bResult = ChangeReadFiles(pcFileNode->File());
+		}
 		if (!bResult)
 		{
+			maReads.EndReadPos(pcFileNode->File());
+			SafeKill(pcFile);
 			return NULL;
-		}
-
-		if (mpsLastAccessed != NULL)
-		{
-			if (!ChangeReadFiles(pcFileNode->File()))
-			{
-				return NULL;
-			}
 		}
 
 		return pcFile;
