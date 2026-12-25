@@ -176,8 +176,8 @@ then an emptied one, the file is deleted (DeleteFile).
 A slot mustn't be deleted twice.  That is found only when the count says that every slot is empty, or when the slot is
 used a second time; the list is then dropped, and no slot in use is written over.
 
-- Returns: true if the slots are emptied or all past the end; false if iCount is 0, a write fails, or, logged, a slot
-  is found to have been deleted twice.
+- Returns: true if the slots are emptied or all past the end; false if iCount is 0, there is no memory for a slot larger
+  than 2 KB, a write fails, or, logged, a slot is found to have been deleted twice.
 
 ### [`CIndexedFile::GetFileIndex`]
 
@@ -226,7 +226,8 @@ Returns the slot the next write uses, or [`INDEXED_FILE_NOT_FOUND`].
 Adds a bit to pab for each slot, in order: set if it holds a record, clear if it is in the list of emptied ones or is
 filled with [`INDEX_FILE_EMPTY_CHAR`] bytes.  A record whose bytes are all 0x55 reads as empty.  The tests use it.
 
-- Returns: how many slots hold a record, or -1 if a slot can't be read or is in the list twice.
+- Returns: how many slots hold a record, or -1 if a slot can't be read, there is no memory to read it into, or it
+  is in the list twice.
 
 ### [`CIndexedFile::GetFileSize`]
 

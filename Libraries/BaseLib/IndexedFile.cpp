@@ -524,6 +524,11 @@ bool CIndexedFile::Delete(filePos iIndex, lsize uiCount)
 	}
 
 	pvData = cTemp.Init(uiChunkCount * muiDataSize);
+	if (pvData == NULL)
+	{
+		cTemp.Kill();
+		return false;
+	}
 	memset(pvData, INDEX_FILE_EMPTY_CHAR, uiChunkCount * muiDataSize);
 	iPosition = iIndex * muiDataSize;
 	while (uiCount > 0)
@@ -656,10 +661,16 @@ filePos CIndexedFile::GetUsedDataIndices(CArrayBit* pab)
 	filePos				iUsed;
 
 	pvCompare = cCompare.Init(muiDataSize);
+	pv = cData.Init(muiDataSize);
+	if ((pvCompare == NULL) || (pv == NULL))
+	{
+		cData.Kill();
+		cCompare.Kill();
+		return -1;
+	}
 	memset(pvCompare, INDEX_FILE_EMPTY_CHAR, muiDataSize);
 
 	iUsed = 0;
-	pv = cData.Init(muiDataSize);
 	for (i = 0; i < (uint64)miNumDatas; i++)
 	{
 		if (!Read(i, pv))
