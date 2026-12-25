@@ -18,8 +18,8 @@ static pthread_rwlock_t& NativeSharedMutex(uint8* puiMutex)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A writer waiting makes later readers wait, as Windows' SRW lock does:
-// glibc's default lets readers in past it for ever.
+// A writer waiting makes later readers wait: glibc's default lets readers in
+// past it for ever.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSharedMutex::Init(void)

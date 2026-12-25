@@ -27,7 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //The HCP65's kernal's threads: the shared mutex's counts in maMutex, read and
 //changed under its own lock word, and a word its waiters sleep on, which every release that may let one in changes.
-//A thread waiting to hold it alone stops later shared holds being taken, as Windows' and Linux's do.
+//A thread waiting to hold it alone stops later shared holds being taken, as Linux's does.
 struct SSharedMutexW65C816
 {
 	uint16	uiLock;			//KernalWordLock's word, over the rest.

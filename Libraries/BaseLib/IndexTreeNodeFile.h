@@ -13,7 +13,7 @@
 class CIndexTreeNodeFile : public CIndexTreeNode
 {
 private:
-	CFileDataIndex			mcFileIndex;  //This index is not valid if the node is dirty; the node will need to be rewritten.
+	CFileDataIndex			mcFileIndex;  //The node as last written: a dirty node's is out of date until it is written again.
 
 public:
 	void					Init(CIndexTree* pcIndexTree, CIndexTreeNodeFile* pcParent, size uiFirstIndex, size uiLastIndex, CFileDataIndex cFileIndex, size uiIndexInParent);

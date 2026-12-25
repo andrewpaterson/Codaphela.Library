@@ -94,5 +94,5 @@ char* CMapStringPrimitive<D>::GetWithValue(D sData)
 }
 
 
-#endif // __MAP_STRING_INT_H__
+#endif // __MAP_STRING_PRIMITIVE_H__
 

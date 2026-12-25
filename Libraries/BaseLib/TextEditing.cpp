@@ -1950,8 +1950,8 @@ void CTextEditing::PasteBlock(char* szSource)
 // there, as one edit: one undo puts it back, with the selection before
 // it.  The text at uiTo is selected after, the caret at its end, as a
 // dropped drag leaves it.  uiTo inside the text, or at either end of it,
-// moves nothing.  False if nothing was moved: the text can't be edited, or
-// the range is empty or past the end.
+// moves nothing.  False if nothing was moved: the text can't be edited, the
+// range is empty, or one of the three is past the end or inside a code point.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTextEditing::MoveText(size uiStart, size uiEnd, size uiTo, bool bCopy)
