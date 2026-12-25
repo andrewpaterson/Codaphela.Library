@@ -44,6 +44,7 @@ public:
 	bool	ContainsChord(CInputChord* pcChord);
 	bool	MatchCondition(CInputChord* pcChord);
 	bool	MatchNonChordCondition(void);
+	bool	MatchValues(void);
 };
 
 
