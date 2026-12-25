@@ -118,6 +118,7 @@ Ptr<CSolidTexture> MakeSolidMarble(ELifetime eLifetime, uint32 uiSeed)
 // streaks of grain.  Late wood stands a little proud and shines less.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the material's colours, a line each.
 Ptr<CSolidTexture> MakeSolidWood(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidGradient>	pRings;
@@ -148,6 +149,7 @@ Ptr<CSolidTexture> MakeSolidWood(ELifetime eLifetime, uint32 uiSeed)
 // noise and it has almost no highlight.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the material's colours, a line each.
 Ptr<CSolidTexture> MakeSolidStone(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>		pPale;
@@ -188,6 +190,7 @@ Ptr<CSolidTexture> MakeSolidStone(ELifetime eLifetime, uint32 uiSeed)
 // edge.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the material's colours, a line each.
 Ptr<CSolidTexture> MakeSolidRust(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>	pSteel;
@@ -236,6 +239,7 @@ static Ptr<CSolidTexture> SolidMaterialBlocks(ELifetime eLifetime, Ptr<CSolidTex
 // the mortar is a pale gritty grey, lower than the bricks' faces.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the material's colours, a line each.
 Ptr<CSolidTexture> MakeSolidBricks(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>	pBricks;
@@ -264,6 +268,7 @@ Ptr<CSolidTexture> MakeSolidBricks(ELifetime eLifetime, uint32 uiSeed)
 // little lighter or darker; they're glazed, and the grout is dark.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the material's colours, a line each.
 Ptr<CSolidTexture> MakeSolidTiles(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>	pTiles;
