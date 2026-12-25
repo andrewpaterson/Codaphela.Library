@@ -70,6 +70,7 @@
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
   </PropertyGroup>
   <ItemGroup>
+    <ClCompile Include="BehaviourFile.cpp" />
     <ClCompile Include="TestProceduralLib.cpp" />
     <ClCompile Include="MeshMeasures.cpp" />
     <ClCompile Include="TestMeshMeasures.cpp" />
@@ -104,9 +105,11 @@
     <ClCompile Include="TestSolidFiltering.cpp" />
     <ClCompile Include="TestSolidSurface.cpp" />
     <ClCompile Include="SolidSampling.cpp" />
+    <ClCompile Include="TestBehaviourItems.cpp" />
     <ClCompile Include="TestBehaviourNeeds.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BehaviourFile.h" />
     <ClInclude Include="MeshMeasures.h" />
     <ClInclude Include="TestGyroid.h" />
     <ClInclude Include="IsosurfaceMeshes.h" />

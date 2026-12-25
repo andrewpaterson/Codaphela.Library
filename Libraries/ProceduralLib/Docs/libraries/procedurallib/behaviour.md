@@ -31,3 +31,15 @@ half met, it has a quarter of its weight.
 
 A scale is one way, the other, or neither, in 2 bits ([`EScaleSide`]). It changes an amount, such as how fast a need
 falls ([`ScaleAmount`]).
+
+## Items
+
+Every item is a thing of its own, kept in 6 bytes ([`SItem`]): its kind, its state, and where it is. It's in one place
+at a time: lying at a place, in something that holds items, or carried by someone. [`CItemStore`] has them all.
+
+- What holds items has room for so many ([`SItemHolder`]), and nobody carries more than a number that's the store's.
+  What doesn't fit stays where it was, and [`CItemStore::PutIn`] and [`CItemStore::PickUp`] say so.
+- The kind and the state are numbers that mean something to the layers above. Kind 0 is an item there isn't.
+- The items in one place are a linked list in the order of their numbers. The lists aren't saved: they're made from the
+  items when a store is loaded, and come out the same.
+- An item that's used up leaves its number to the next one made.
