@@ -95,6 +95,11 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 	CChars	sz;
 	bool	bResult;
 
+	if (StrEmpty(szPathName))
+	{
+		//It would be taken as the current folder.
+		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  The path is empty.", NULL);
+	}
 	if (IsRootDirectory(szPathName))
 	{
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Tried to delete root directory.", NULL);
