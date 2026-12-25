@@ -319,9 +319,12 @@ typename SIZE::Count CArrayBlockBase<SIZE>::AddNum(Count iNumElements)
 {
 	Count	iOldUsedElements;
 
-	if (SIZE::CheckSize && (iNumElements > SIZE::Max - miUsedElements))
+	if (iNumElements > SIZE::Max - miUsedElements)
 	{
-		Overflowed();
+		if (SIZE::CheckSize)
+		{
+			Overflowed();
+		}
 		return SIZE::NotFound;
 	}
 

@@ -2,6 +2,7 @@
 #include "BaseLib/ArrayBlock.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/PointerRemapper.h"
 #include "TestLib/Assert.h"
@@ -472,6 +473,37 @@ void TestArrayBlockNothingToDo(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// More elements than the count can hold are refused, the array left as it
+// was.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+void TestArrayBlockAddTooMany(void)
+{
+	M					cArray;
+	int32				i;
+	SLogConfig			sLogConfig;
+	typename M::Count	uiMax;
+
+	cArray.Init(sizeof(int32));
+	for (i = 0; i < 3; i++)
+	{
+		cArray.Add(&i);
+	}
+
+	uiMax = M::SizePolicy::Max;
+	sLogConfig = gcLogger.SetSilent();
+	AssertTrue(cArray.AddNum(uiMax - 1) == M::SizePolicy::NotFound);
+	AssertNull(cArray.InsertNumAt(uiMax - 1, 1));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cArray.NumElements() == 3);
+	AssertInt(2, (int)*(int32*)cArray.Get(2));
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlock(void)
@@ -489,6 +521,8 @@ void TestArrayBlock(void)
 	TestArrayBlockTakeFrom<CArrayBlock>();
 	TestArrayBlockTakeFrom<CArrayLargeBlock>();
 	TestArrayBlockNothingToDo();
+	TestArrayBlockAddTooMany<CArrayBlock>();
+	TestArrayBlockAddTooMany<CArrayLargeBlock>();
 
 	MemoryKill();
 	TestStatistics();
