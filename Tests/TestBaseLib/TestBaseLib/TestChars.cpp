@@ -1311,6 +1311,38 @@ void TestCharsAppendBase2(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A text inserted at the end is added; past it, it is not.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsInsertTextPastEnd(void)
+{
+	CChars	sz;
+	CChars	szInsert;
+
+	szInsert.Init("xy");
+	sz.Init("Hello");
+	sz.Insert(6, "xy");
+	sz.Insert(6, &szInsert);
+	sz.Insert(7, "xy");
+	AssertSize(5, sz.Length());
+	AssertString("Hello", sz.Text());
+	sz.Insert(5, "xy");
+	sz.Insert(7, &szInsert);
+	AssertString("Helloxyxy", sz.Text());
+	sz.Kill();
+
+	sz.Init();
+	sz.Insert(1, "xy");
+	AssertString("", sz.Text());
+	sz.Insert(0, "xy");
+	AssertString("xy", sz.Text());
+	sz.Kill();
+	szInsert.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1353,6 +1385,7 @@ void TestChars(void)
 	TestCharsSetFakePart();
 	TestCharsAlignEmpty();
 	TestCharsAppendBase2();
+	TestCharsInsertTextPastEnd();
 
 	TestStatistics();
 }
