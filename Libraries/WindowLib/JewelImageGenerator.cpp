@@ -330,24 +330,35 @@ Ptr<CButtonImages> CJewelImageGenerator::CreateFlatButtonImages(ARGB32 sBackgrou
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two one pixel lines, from sStart to sPoint and on to sEnd, on nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::CreateChevronCel(int32 iWidth, int32 iHeight, SInt32Vec2 sStart, SInt32Vec2 sPoint, SInt32Vec2 sEnd, ARGB32 sColour, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>			pImage;
+	CImageDraw			cDraw;
+
+	pImage = CreateClearImage(iWidth, iHeight);
+
+	cDraw.Init(&pImage);
+	cDraw.SetColour(sColour);
+	cDraw.DrawLine(sStart.x, sStart.y, sPoint.x, sPoint.y);
+	cDraw.DrawLine(sPoint.x, sPoint.y, sEnd.x, sEnd.y);
+	cDraw.Kill();
+
+	return FinishCel(pImage, pcFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The chevron on a menu item that opens another menu.  Two one pixel
 // lines meet at a point on the right, with nothing around them.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateChevron(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
-	Ptr<CImage>			pImage;
-	CImageDraw			cDraw;
-
-	pImage = CreateClearImage(8, 9);
-
-	cDraw.Init(&pImage);
-	cDraw.SetColour(sColour);
-	cDraw.DrawLine(2, 1, 5, 4);
-	cDraw.DrawLine(5, 4, 2, 7);
-	cDraw.Kill();
-
-	return FinishCel(pImage, pcFormat);
+	return CreateChevronCel(8, 9, SInt32Vec2(2, 1), SInt32Vec2(5, 4), SInt32Vec2(2, 7), sColour, pcFormat);
 }
 
 
@@ -358,18 +369,7 @@ Ptr<CImageCel> CJewelImageGenerator::CreateChevron(ARGB32 sColour, CColourFormat
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateDownChevron(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
-	Ptr<CImage>			pImage;
-	CImageDraw			cDraw;
-
-	pImage = CreateClearImage(9, 8);
-
-	cDraw.Init(&pImage);
-	cDraw.SetColour(sColour);
-	cDraw.DrawLine(1, 2, 4, 5);
-	cDraw.DrawLine(4, 5, 7, 2);
-	cDraw.Kill();
-
-	return FinishCel(pImage, pcFormat);
+	return CreateChevronCel(9, 8, SInt32Vec2(1, 2), SInt32Vec2(4, 5), SInt32Vec2(7, 2), sColour, pcFormat);
 }
 
 

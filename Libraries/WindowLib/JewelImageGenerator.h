@@ -63,6 +63,7 @@ public:
 	static Ptr<CImage>			CreateClearImage(int32 iWidth, int32 iHeight);  //Straight (not premultiplied) opacity, like one read from a PNG; starts clear.
 
 protected:
+	static Ptr<CImageCel>		CreateChevronCel(int32 iWidth, int32 iHeight, SInt32Vec2 sStart, SInt32Vec2 sPoint, SInt32Vec2 sEnd, ARGB32 sColour, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>		FinishCel(Ptr<CImage> pImage, CColourFormatHelper* pcFormat);
 	static void					AddChevron(CVectorPath* pcPath, float64 fAlong, float64 fPoint, bool bDown);
 	static Ptr<CImage>			DrawStrip(bool bFocusRing, ARGB32 sFocusRing, ARGB32 sBorder, ARGB32 sFace, CColourFormatHelper* pcFormat);
