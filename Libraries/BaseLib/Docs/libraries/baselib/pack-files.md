@@ -174,8 +174,8 @@ were a folder.
 [`CFiles::GetFile`] finds a file by such a path and returns it unopened:
 
 1. A file on disk with that path, as a [`CDiskFile`].
-2. Otherwise a file in a pack file whose path the name starts with, as a [`CPackFile`].  Pack files with longer
-   paths are tried first.
+2. Otherwise a file in a pack file whose path and a `/` the name starts with, as a [`CPackFile`].  Pack files with
+   longer paths are tried first.
 
 So a file on disk hides one of the same path in a pack file.  [`CFiles::StartIteration`] gives every file, those
 hidden by another included, the pack files' first and then the folder's.  Each comes with a rank: 8192

@@ -306,6 +306,26 @@ void AssertPakFile(const char* szFileName, const char* szContents, CFiles* pcFil
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file is found in a pack only by a name with a / after the pack's path, and only a file is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFilesPackNames(void)
+{
+	CFiles	cFiles;
+
+	cFiles.Init("Input" _FS_ "Game2", "PAK");
+	AssertPakFile("Sounds/Santa/Slay/Spelling.txt", "Spelling", &cFiles);
+	AssertNull(cFiles.GetFile("Sounds/SantaXSlay/Spelling.txt"));
+	AssertNull(cFiles.GetFile("Sounds/Santa/Slay"));
+	AssertNull(cFiles.GetFile("Sounds/Santa"));
+	AssertNull(cFiles.GetFile("Sounds/Cheese"));
+	AssertNull(cFiles.GetFile("Sounds"));
+	cFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFiles(void)
@@ -319,6 +339,7 @@ void TestFiles(void)
 	TestFilesIteration();
 	TestGetFileNames();
 	TestFilesWholeDirectory();
+	TestFilesPackNames();
 
 	TestStatistics();
 	MemoryKill();
