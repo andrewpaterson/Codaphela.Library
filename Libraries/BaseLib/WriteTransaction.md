@@ -334,7 +334,7 @@ Starts going over every record the transaction sees, lowest index first, and giv
 psIterator, which is all it does with it, fills its list with the store's indices ([`CCodabase::StoredIndices`]) and
 the indices of its own changes, sorts it, and returns what IndexIterate returns.
 
-- Returns: the first index, or [`INVALID_O_INDEX`] if it sees no records.
+- Returns: the first index, or [`INVALID_O_INDEX`] if it sees no records or isn't active.
 
 ### [`CWriteTransaction::IndexIterate`]
 
@@ -358,7 +358,7 @@ Starts going over every name the transaction sees, in sorted order, and gives th
 fills its list with the store's names ([`CCodabase::StoredNames`]) and the names it has added or removed, sorts it,
 and returns what NameIterate returns.
 
-- Returns: false if it sees no names.
+- Returns: false, with poi set to [`INVALID_O_INDEX`], if it sees no names or isn't active.
 
 ### [`CWriteTransaction::NameIterate`]
 

@@ -939,6 +939,10 @@ OIndex CWriteTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator
 	//The transaction iterates its own records; the iterator is only made safe to Kill.
 	psIterator->Init();
 	mbIterationFailed = false;
+	if (!CheckActive())
+	{
+		return INVALID_O_INDEX;
+	}
 	//The stored indices and the ones this transaction changed.  Removed ones are skipped when iterating.
 	paoi = mcIteration.StartIndices();
 	mpcSet->GetChangedIndices(paoi);
@@ -998,6 +1002,11 @@ bool CWriteTransaction::StartNameIteration(SIndexTreeFileIterator* psIterator, c
 
 	//The transaction iterates its own records; the iterator is only made safe to Kill.
 	psIterator->Init();
+	if (!CheckActive())
+	{
+		SafeAssign(poi, INVALID_O_INDEX);
+		return false;
+	}
 	//The stored names and the ones this transaction added or removed.  Removed ones are skipped when iterating.
 	paszNames = mcIteration.StartNames();
 	mpcSet->GetChangedNames(paszNames);

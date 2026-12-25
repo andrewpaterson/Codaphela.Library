@@ -623,6 +623,12 @@ void TestWriteTransactionCodabaseKilled(void)
 	AssertFalse(pcWriter->Commit());
 	AssertFalse(pcWriter->Restart());
 	AssertFalse(pcCommitted->Commit());
+	AssertLong(INVALID_O_INDEX, pcWriter->StartIndexIteration(&sIter, szResult, &uiSize, 256));
+	sIter.Kill();
+	oi = 100LL;
+	AssertFalse(pcWriter->StartNameIteration(&sIter, szResult, &oi));
+	AssertLong(INVALID_O_INDEX, oi);
+	sIter.Kill();
 	AssertFalse(pcReader->Get(100LL, szResult));
 	AssertFalse(pcReader->Get(100LL, &uiSize, szResult, 256));
 	AssertFalse(pcReader->Contains(100LL));
