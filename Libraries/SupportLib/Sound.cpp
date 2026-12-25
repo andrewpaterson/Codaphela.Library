@@ -592,6 +592,27 @@ float64 CSound::GetDuration(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Takes another sound's sample rate, and what it is changing to if it is changing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSound::CopyRate(CSound* pcSource)
+{
+	muiSampleRate = pcSource->muiSampleRate;
+	if (pcSource->mpsSoundChangingDesc)
+	{
+		mpsSoundChangingDesc = NewMalloc<SSoundChangingDesc>();
+		mpsSoundChangingDesc->uiSampleRate = pcSource->mpsSoundChangingDesc->uiSampleRate;
+		mpsSoundChangingDesc->uiNumFrames = pcSource->mpsSoundChangingDesc->uiNumFrames;
+	}
+	else
+	{
+		mpsSoundChangingDesc = NULL;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSound::Copy(Ptr<CSound> pSource)
@@ -599,18 +620,7 @@ void CSound::Copy(Ptr<CSound> pSource)
 	//This assumes Sound is not initialised.
 	PreInit();
 
-	muiSampleRate = pSource->muiSampleRate;
-	if (pSource->mpsSoundChangingDesc)
-	{
-		mpsSoundChangingDesc = NewMalloc<SSoundChangingDesc>();
-		mpsSoundChangingDesc->uiSampleRate = pSource->mpsSoundChangingDesc->uiSampleRate;
-		mpsSoundChangingDesc->uiNumFrames = pSource->mpsSoundChangingDesc->uiNumFrames;
-	}
-	else
-	{
-		mpsSoundChangingDesc = NULL;
-	}
-
+	CopyRate(&pSource);
 	mcChannels.Copy(&pSource->mcChannels);
 
 	PostInit();
@@ -625,18 +635,7 @@ void CSound::CopyIntoInitialised(Ptr<CSound> pSource)
 {
 	//This assumes Sound IS initialised.
 
-	muiSampleRate = pSource->muiSampleRate;
-	if (pSource->mpsSoundChangingDesc)
-	{
-		mpsSoundChangingDesc = NewMalloc<SSoundChangingDesc>();
-		mpsSoundChangingDesc->uiSampleRate = pSource->mpsSoundChangingDesc->uiSampleRate;
-		mpsSoundChangingDesc->uiNumFrames = pSource->mpsSoundChangingDesc->uiNumFrames;
-	}
-	else
-	{
-		mpsSoundChangingDesc = NULL;
-	}
-
+	CopyRate(&pSource);
 	mcChannels.CopyIntoInitialised(&pSource->mcChannels);
 }
 
