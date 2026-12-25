@@ -271,7 +271,7 @@ bool CCodabase::Open(void)
 	if (IsFailed())
 	{
 		mcSessionMutex.Unlock();
-		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
+		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is initialised and started again.", NULL);
 	}
 
 	pcSession = NewMalloc<CWriteTransaction>();
@@ -346,7 +346,7 @@ CWriteTransaction* CCodabase::BeginWriteTransaction(void)
 	if (mbFailed)
 	{
 		mcMutex.Unlock();
-		gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
+		gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is initialised and started again.", NULL);
 		return NULL;
 	}
 	miLastStartNumber++;
@@ -486,7 +486,7 @@ bool CCodabase::CommitLocked(void)
 	//mcMutex must be locked.  The open bracket is committed and the next one begun.
 	if (mbFailed)
 	{
-		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
+		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is initialised and started again.", NULL);
 	}
 
 	bResult = mcNamedIndexedData.Flush(false);
@@ -496,7 +496,7 @@ bool CCodabase::CommitLocked(void)
 	{
 		//The files may be part way through the commit and the caches may not match them.  Start recovers.
 		mbFailed = true;
-		return gcLogger.Error2(__METHOD__, " Commit failed.  The Codabase is read only until it is restarted.", NULL);
+		return gcLogger.Error2(__METHOD__, " Commit failed.  The Codabase is read only until it is initialised and started again.", NULL);
 	}
 
 	//Publish the commit only once it is durable.  Read transactions that start from now on see it.
@@ -1280,7 +1280,7 @@ bool CCodabase::CommitWriteSet(CMapBlock* pcRecords)
 	LockWritten();
 	if (mbFailed)
 	{
-		bResult = gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
+		bResult = gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is initialised and started again.", NULL);
 	}
 	else
 	{
@@ -1294,7 +1294,7 @@ bool CCodabase::CommitWriteSet(CMapBlock* pcRecords)
 		{
 			//Some of the changes may already be in the caches, so nothing more may be written.
 			mbFailed = true;
-			gcLogger.Error2(__METHOD__, " Could not apply the transaction.  The Codabase is read only until it is restarted.", NULL);
+			gcLogger.Error2(__METHOD__, " Could not apply the transaction.  The Codabase is read only until it is initialised and started again.", NULL);
 		}
 	}
 	mcMutex.Unlock();
