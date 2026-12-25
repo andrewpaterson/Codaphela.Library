@@ -1343,6 +1343,40 @@ void TestCharsInsertTextPastEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A borrowed string, whole or part of a text, is written so that it can be read back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsWriteBorrowed(void)
+{
+	CChars		sz;
+	CChars		szIn;
+	CFileBasic	cFile;
+
+	MemoryInit();
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_ReadWrite_Create);
+	sz.Fake("Hello world");
+	AssertTrue(sz.WriteString(&cFile));
+	sz.Kill();
+	sz.Fake("Hello world", 6, 8);
+	AssertTrue(sz.WriteString(&cFile));
+	sz.Kill();
+
+	cFile.Seek(0);
+	AssertTrue(szIn.ReadString(&cFile));
+	AssertString("Hello world", szIn.Text());
+	szIn.Kill();
+	AssertTrue(szIn.ReadString(&cFile));
+	AssertString("wo", szIn.Text());
+	szIn.Kill();
+	cFile.Close();
+	cFile.Kill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1386,6 +1420,7 @@ void TestChars(void)
 	TestCharsAlignEmpty();
 	TestCharsAppendBase2();
 	TestCharsInsertTextPastEnd();
+	TestCharsWriteBorrowed();
 
 	TestStatistics();
 }
