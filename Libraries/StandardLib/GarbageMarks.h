@@ -41,6 +41,16 @@ enum EGarbageMark
 #define GARBAGE_PAGE_MARKS		(GARBAGE_PAGE_WORDS * GARBAGE_MARKS_PER_WORD)
 
 
+//A page as it is in a marks file: its indices are from iPage * GARBAGE_PAGE_MARKS on.
+struct SGarbagePage
+{
+	int64	iPage;
+	uint32	auiMarks[GARBAGE_PAGE_WORDS];
+
+	bool	FindNext(size* puiMark, EGarbageMark eMark);
+};
+
+
 //Where a walk of the marks is (CGarbageMarks::FindNext).  Pages are walked in the order they were made, so marking as it
 //goes neither moves it nor hides a page from it.
 struct SGarbageMarkIterator
@@ -70,6 +80,8 @@ public:
 	bool			Set(OIndex oi, EGarbageMark eMark);
 	OIndex			FindNext(SGarbageMarkIterator* psIter, EGarbageMark eMark);
 
+	size			NumPages(void);
+	void			CopyPage(size uiPage, SGarbagePage* psPage);
 	lsize			NumBytes(void);
 
 protected:

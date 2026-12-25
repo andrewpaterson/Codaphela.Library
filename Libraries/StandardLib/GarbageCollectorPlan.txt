@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — steps 1 to 3 of 9 built; the user answered its four decisions one by one
-Next: step 4, the sweep and Collect
+Status: in progress 2026-12-25 — steps 1 to 6 of 9 built; the user answered its four decisions one by one
+Next: step 7, the measuring
 
 Garbage collector plan
 ======================
@@ -15,8 +15,9 @@ What gets built
 
   - CGarbageCollector in StandardLib, used as CEvolver is: a schema's own program opens the store, registers its classes
     and calls Collect.  Mark alone says what a run would delete, and changes nothing.
-  - One pass lists the store's records and marks each as unreached.  All the memory the marks need is taken by it, before
-    an object is read.
+  - One pass lists the store's indices and marks each as unreached (CCodabase::NextStoredIndex, made for it: a session's
+    iteration keeps a list of the indices and locks and reads every record).  All the memory the marks need is taken
+    by it, before an object is read.
   - Mark starts at the record named GraphRoot.  Each reached record is loaded by its class, then freed.
   - Finding pointers: a deserialiser of the collector's own, derived from CInternalObjectDeserialiser.  The object is
     loaded as any load does it, with hollows for what it points at, as its class may use its pointers when it is freed.
@@ -34,11 +35,12 @@ What gets built
     new indexes, a deleted index is never given out again, and nothing alive can come to point at it.  So the file
     holds whatever programs do to the store after it.
   - The rest is deleted in batches, by the number of records: a removal is 8 bytes to a session, whatever it removes.
-  - A record of the store's own holds the run's number and how far the sweep is, put in the commit that deletes each
-    batch, so the file and the store can't disagree.  A run that finds a whole file of the store's number goes on from
-    there; a file of another number, a restored backup's store say, is ignored.  So is one of another major version:
-    an evolver's rules see every object, garbage too, and may give one a holder.  The record and the file go at the
-    end.
+  - A record of the store's own holds the file's MD5 and how far the sweep is, put in the commit that deletes each
+    batch, so the file and the store can't disagree.  A run that finds the file whole goes on from there; one with
+    another MD5, damaged or beside a backup's store, is ignored.  So is one of another major version: an evolver's
+    rules see every object, garbage too, and may give one a holder.  The record and the file go at the end.
+  - The sweep reads the garbage back from the file a page at a time, whether it has just been written or is left from
+    a run that was stopped: there is one path, and the marks' memory is free by then.
   - Never removed: the root, the schema's and the merges' records.
   - Refused with nothing deleted: a store CObjects::CheckSchema refuses, one with no root, a record that can't be read,
     objects in memory or changes not committed, a stack of layers, a store that holds tombstones (the top layer of a stack,
@@ -52,7 +54,7 @@ Decisions (the user, 2026-12-25)
   1. A sweep that stopped leaves the store usable, and the next run goes on with it from the marks file.  Garbage
      still there may have lost pointers to garbage already deleted.  Stopped before the file is whole, the next run
      marks again.
-  2. The first version collects one store and refuses a CLayeredConnection.
+  2. The first version collects one store.  A CLayeredConnection of several layers is refused.
   3. Marks that don't fit in memory fail the run before it deletes anything.  Not: marks spilled to a file.  The most
      they can take is taken at the start, as the records are listed.
   4. The name is CGarbageCollector: "collector" alone could read as BaseLib's collections.
@@ -65,12 +67,12 @@ Steps
   2. The marks (CGarbageMarks), with sparse indices tested.  (built)
   3. (built) The deserialiser and Mark.  Tests: cycles, named garbage, pointers into embedded objects, each collection's
      members, what a destroyed collection held, a full work list.
-  4. The sweep, named garbage first, and Collect.  Tests: names removed, the store opens after,
+  4. (built) The sweep, named garbage first, and Collect.  Tests: names removed, the store opens after,
      CCodabase::ValidateIdentifiers passes, emptied slots used again, every refusal leaves the files byte for byte.
-  5. The marks file and the run's record.  Tests: every commit and the file's writing stopped at every step, then the
+  5. (built) The marks file and the run's record.  Tests: every commit and the file's writing stopped at every step, then the
      run made again; a store used between the two; a named object given a holder; a damaged file; a store put back
      from a backup.
-  6. Graphs made at random, against reachability worked out in memory.
+  6. (built) Graphs made at random, against reachability worked out in memory.
   7. Measured in TestObjectsSpeed, Release x64: records a second marking and sweeping, and the marks' memory.
   8. Built for the W65C816, with TestStandardLib65.
   9. Docs: a section on the Codabase page, the classes' pages, objects.md, these status lines.
@@ -79,6 +81,7 @@ Steps
 Not in this plan
 ----------------
 
-  - Compacting the files.  Emptied slots are used again, but a file never shrinks.
+  - Compacting the files.  Emptied slots are used again and a file with nothing in it is deleted, but a file with any
+    record left keeps its size.
   - Collecting while a program uses the store.
   - A reader that finds pointers without making the object.  Step 7 says whether it is worth asking about.
