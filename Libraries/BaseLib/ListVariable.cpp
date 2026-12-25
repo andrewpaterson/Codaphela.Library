@@ -370,6 +370,10 @@ void* CListVariable::InsertAt(size iIndex, lsize iElementSize)
 	}
 
 	psType = mcArray.InsertAt(iIndex);
+	if (psType == NULL)
+	{
+		return NULL;
+	}
 	psType->iSize = iElementSize;
 	psType->pvData = PrivateMalloc(iElementSize);
 

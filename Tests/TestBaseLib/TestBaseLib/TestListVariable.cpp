@@ -75,6 +75,30 @@ void TestListVariableAdd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index past the end inserts nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestListVariableInsertPastEnd(void)
+{
+	CListVariable	cList;
+	char*			szText;
+
+	cList.Init();
+	AssertNull(cList.InsertAt(1, 8));
+	AssertSize(0, cList.NumElements());
+
+	szText = (char*)cList.InsertAt(0, 6);
+	StrCpySafe(szText, "Hello", 6);
+	AssertNull(cList.InsertAt(2, 8));
+	AssertSize(1, cList.NumElements());
+	AssertPointer(szText, cList.Get(0));
+	AssertString("Hello", szText);
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestListVariable(void)
@@ -83,6 +107,7 @@ void TestListVariable(void)
 	DataMemoryInit();
 
 	TestListVariableAdd();
+	TestListVariableInsertPastEnd();
 
 	DataMemoryKill();
 	TestStatistics();

@@ -213,7 +213,11 @@ void* CListBlock::InsertAt(size iIndex)
 	void*	pv;
 
 	pv = mcFreeList.Add();
-	mapIndices.InsertAt(&pv, iIndex);
+	if ((pv != NULL) && (mapIndices.InsertAt(&pv, iIndex) == NULL))
+	{
+		mcFreeList.Remove(pv);
+		pv = NULL;
+	}
 	return pv;
 }
 
@@ -226,8 +230,12 @@ void* CListBlock::InsertAt(void* pvData, size iIndex)
 {
 	void*	pv;
 
-	pv = mcFreeList.Add();
-	mapIndices.InsertAt(&pv, iIndex);
+	pv = mcFreeList.Add(pvData);
+	if ((pv != NULL) && (mapIndices.InsertAt(&pv, iIndex) == NULL))
+	{
+		mcFreeList.Remove(pv);
+		pv = NULL;
+	}
 	return pv;
 }
 

@@ -333,6 +333,41 @@ void TestListBlockPushPop(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// InsertAt copies the data it is given, and an index past the end inserts
+// nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestListBlockInsertAt(void)
+{
+	CListBlock				cList;
+	STestListBlockItem		sItem;
+	STestListBlockItem*		psItem;
+
+	cList.Init(sizeof(STestListBlockItem));
+	sItem.Init(1, 101);
+	cList.Add(&sItem);
+	sItem.Init(2, 202);
+	psItem = (STestListBlockItem*)cList.InsertAt(&sItem, 0);
+	AssertPointer(psItem, cList.Get(0));
+	AssertInt((int32)2, psItem->mi1);
+	AssertInt((int32)202, psItem->mi2);
+
+	AssertNull(cList.InsertAt(3));
+	AssertNull(cList.InsertAt(&sItem, 3));
+	AssertSize(2, cList.NumElements());
+	AssertSize(2, cList.NumElementsFromFreeList());
+
+	sItem.Init(3, 303);
+	psItem = (STestListBlockItem*)cList.InsertAt(&sItem, 2);
+	AssertPointer(psItem, cList.Tail());
+	AssertInt((int32)303, psItem->mi2);
+	AssertSize(3, cList.NumElementsFromFreeList());
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestListBlock(void)
@@ -344,6 +379,7 @@ void TestListBlock(void)
 	TestListBlockRemove();
 	TestListBlockRemoveRange();
 	TestListBlockPushPop();
+	TestListBlockInsertAt();
 
 	MemoryKill();
 	TestStatistics();

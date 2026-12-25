@@ -111,6 +111,32 @@ void TestListTemplateMethods(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An item inserted with its data is a copy of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestListTemplateInsertAt(void)
+{
+	CListTemplate<STestListTemplateItem>	cList;
+	STestListTemplateItem					sItem;
+	STestListTemplateItem*					psItem;
+
+	cList.Init();
+	sItem.Init(1, 10);
+	cList.Add(&sItem);
+	sItem.Init(2, 20);
+	psItem = cList.InsertAt(&sItem, 0);
+	AssertPointer(psItem, cList.Get(0));
+	AssertSize(2, psItem->mi1);
+	AssertSize(20, psItem->mi2);
+	AssertNull(cList.InsertAt(5));
+	AssertNull(cList.InsertAt(&sItem, 5));
+	AssertSize(2, cList.NumElements());
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestListTemplate(void)
@@ -119,6 +145,7 @@ void TestListTemplate(void)
 	MemoryInit();
 
 	TestListTemplateMethods();
+	TestListTemplateInsertAt();
 
 	MemoryKill();
 	TestStatistics();

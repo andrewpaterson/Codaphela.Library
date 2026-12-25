@@ -18,8 +18,6 @@ What it doesn't do:
 - It doesn't construct, clear or destruct elements; [`CListTemplate`] constructs some.
 - It can't be written to a file.
 - The free list keeps the element size in 16 bits, so an element is at most 65,535 bytes.
-- [`CListBlock::InsertAt`] with an element to copy doesn't copy it ([`CListBlock::InsertAt(void*, size)`]).
-
 ### [`CListBlock::mcFreeList`]
 
 Where the elements are: a free list of elements of the list's size, allocated in chunks.
@@ -101,12 +99,14 @@ Returns the last element, or NULL if the list is empty.
 
 Allocates an element and puts it at iIndex, the elements from there on moving up one index.
 
-- Returns: the new element, not cleared.
+- Returns: the new element, not cleared; NULL, and nothing inserted, if iIndex is more than the number of elements or
+  the element couldn't be allocated.
 
 ### [`CListBlock::InsertAt(void*, size)`]
 
-Allocates an element and puts it at iIndex, as the other overload does.  It ignores pvData: the new element isn't a
-copy of it, and isn't cleared.
+Puts a copy of the element at pvData at iIndex, the elements from there on moving up one index.
+
+- Returns: the new element; NULL, and nothing inserted, where the other overload returns NULL.
 
 ### [`CListBlock::Pop`]
 

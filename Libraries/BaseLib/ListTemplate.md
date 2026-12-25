@@ -8,10 +8,10 @@ removed.
 [`CIndexedFiles`] keeps its [`CIndexedFile`]s in one ([`CListIndexedFile`]), adding a file for each data size and
 reading them by index.  Nothing else outside the tests uses it.
 
-Some members construct the new M and some don't.  Add (without an element to copy), AddGetIndex and both InsertAts
+Some members construct the new M and some don't.  Add and InsertAt without an element to copy, and AddGetIndex,
 construct it with M's default constructor ([`CPostMalloc::PostMalloc`], which does nothing for a type that needs no
-constructor).  Push (either) and Add given an element copy bytes or leave them as they are, without constructing.
-Nothing destructs an M: RemoveAt, Pop and Kill only free them.
+constructor).  Push (either), and Add and InsertAt given an element, copy bytes or leave them as they are, without
+constructing.  Nothing destructs an M: RemoveAt, Pop and Kill only free them.
 
 ### [`CListTemplate::Init`]
 
@@ -58,10 +58,11 @@ Returns the last M, or NULL if the list is empty.
 
 ### [`CListTemplate::InsertAt`]
 
-Allocates and constructs an M and puts it at iIndex, the Ms from there on moving up one index.  The overload given
-pvData ignores it, as [`CListBlock::InsertAt(void*, size)`] does: the new M is constructed, not copied.
+Allocates an M and puts it at iIndex, the Ms from there on moving up one index.  Without pvData it constructs the M;
+given pvData it copies sizeof(M) bytes from it instead, without constructing.
 
-- Returns: the new M.
+- Returns: the new M; NULL, and nothing inserted, if iIndex is more than the number of elements or the M couldn't be
+  allocated.
 
 ### [`CListTemplate::Pop`]
 

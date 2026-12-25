@@ -197,8 +197,8 @@ It costs a pointer an element more than an array, and a walk follows a pointer f
 The list has no sort, no search by value and no Write or Read.
 
 [`CListTemplate`]`<M>` types it.  Its [`CListTemplate::Add`], [`CListTemplate::AddGetIndex`] and
-[`CListTemplate::InsertAt`] pass the new element through [`CPostMalloc::PostMalloc`], so an `M` with virtual
-functions gets its table; its Push with no argument doesn't.  [`CIndexedFiles`] keeps its files in one
+[`CListTemplate::InsertAt`] pass a new element that isn't a copy through [`CPostMalloc::PostMalloc`], so an `M` with
+virtual functions gets its table; its Push with no argument doesn't.  [`CIndexedFiles`] keeps its files in one
 ([`CListIndexedFile`]), since other objects hold pointers to them.
 
 ### List of elements of any size
