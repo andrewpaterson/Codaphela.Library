@@ -34,19 +34,16 @@ Frees the cells.
 
 ### [`CArrayInt2D::AddColumn`]
 
-Inserts a column before the last one, not after it: it calls InsertColumns at width - 1.  The new column holds the
-last column's values, as [`CArrayTemplateBase::InsertNumAt`] leaves them, and the last column moves to the new
-end, so the grid reads as though the last column had been copied.  In a grid with rows and no columns it inserts
-nothing but still counts a column, and the array is then too small.
+Adds a column after the last one (InsertColumns).  Its cells aren't cleared.  In a grid with no rows it is only
+counted.
 
-- Returns: the width before; the index of the column that moved, not of the new one.
+- Returns: the new column's index, which is the width before.
 
 ### [`CArrayInt2D::AddRow`]
 
-Inserts a row before the last one, not after it: it calls InsertRows at height - 1.  As with AddColumn the new row
-holds the last row's values.  In a grid with columns and no rows it inserts nothing but still counts a row.
+Adds a row after the last one (InsertRows).  Its cells aren't cleared.  In a grid with no columns it is only counted.
 
-- Returns: the height before.
+- Returns: the new row's index, which is the height before.
 
 ### [`CArrayInt2D::InsertColumn`]
 
