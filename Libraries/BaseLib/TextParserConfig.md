@@ -25,6 +25,20 @@ and identifier functions as it reads ([`CTextParser::SetStringParser`]).
 
 The parser copies the struct (it is four pointers), so the caller's can be a local.
 
+A format whose identifiers differ from another's only in their characters needn't write the two identifier functions
+out.  This header declares two that take the characters as a function, [`TextParserIdentifierCharacter`], which says
+whether the character at the parser is an identifier's and moves the parser past it if so.  It is told which character
+is the first, as fewer may start an identifier.
+
+- [`ParseExactIdentifierWith`] reads one given identifier: the text must be szIdentifier, and no character of an
+  identifier may follow it.  It is what [`ParseCPPExactIdentifier`] and [`ParseXMLExactIdentifier`] call.
+- [`ParseIdentifierWith`] reads an identifier of any name into szIdentifier, with its terminator, and gives its length
+  in piLength; either may be NULL.  It is what [`ParseCPPIdentifier`], [`ParseXMLIdentifier`] and GerberLib's own
+  function call.
+
+Both return [`TRITRUE`] with the parser past the identifier, [`TRIFALSE`] with the parser where it was if it isn't
+there, and [`TRIERROR`] if the parser was already at the end of the text.
+
 ### [`STextParserConfig::fSkipWhitespace`]
 
 The function [`CTextParser::SkipWhitespace`] calls.  It must not be NULL: nearly every read calls it.
@@ -45,23 +59,3 @@ The function [`CTextParser::GetIdentifier`] calls to read an identifier of any n
 ### [`STextParserConfig::Init`]
 
 Sets the four functions from its four parameters.
-
-### [`ParseExactIdentifierWith`]
-
-Reads one given identifier, as [`ParseCPPExactIdentifier`] and [`ParseXMLExactIdentifier`] do, each with its own
-characters: the text must be szIdentifier, and no character of an identifier may follow it.
-
-- `fCharacter`: says whether the character at the parser is an identifier's, moving past it if so.
-- Returns: [`TRITRUE`] with the parser past it; [`TRIFALSE`] with the parser where it was; [`TRIERROR`] at the text's
-  end.
-
-### [`ParseIdentifierWith`]
-
-Reads an identifier of any name, as [`ParseCPPIdentifier`], [`ParseXMLIdentifier`] and GerberLib's
-[`ParseGerberIdentifier`] do, each with its own characters.
-
-- `szIdentifier`: gets the identifier and its terminator; NULL to read past it only.
-- `piLength`: gets its length; may be NULL.
-- `fCharacter`: says whether the character at the parser is an identifier's, its first told apart from the rest.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no identifier starts there, the parser where it was; [`TRIERROR`] at the
-  text's end.

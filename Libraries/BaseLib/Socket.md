@@ -1,6 +1,6 @@
 ## [`CSocket`]
 
-A TCP connection: sends and receives of bytes, those that wait and those that don't.  A plain CSocket doesn't make a
+A TCP connection that sends and receives bytes, waiting or without waiting.  A plain CSocket doesn't make a
 connection itself.  The two classes under it are the two ways of getting one: a [`CConnectSocket`] connects to a
 server, and a [`CListenSocket`] waits for one to come in.  [`CListenSocket::Accept`] also fills a plain CSocket, or
 the CSocket part of a CConnectSocket, with a connection it accepted, which is how ThreadLib's [`CNetworkConnection`]
