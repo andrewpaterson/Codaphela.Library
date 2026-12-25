@@ -29,6 +29,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Socket.h"
 
 
+//A program that links BaseLib needn't name the library Windows' sockets are in.
+#ifdef _MSC_VER
+#pragma comment(lib, "ws2_32.lib")
+#endif
+
+
 static_assert(sizeof(SOCKET) <= SOCKET_HANDLE_SIZE, "SOCKET_HANDLE_SIZE is too small for a SOCKET.");
 
 
