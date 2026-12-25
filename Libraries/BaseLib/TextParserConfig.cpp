@@ -1,4 +1,5 @@
 #include "PointerFunctions.h"
+#include "CharHelper.h"
 #include "TextParser.h"
 #include "TextParserConfig.h"
 
@@ -13,6 +14,39 @@ void STextParserConfig::Init(TextParserSkipWhitespace pfSkipWhitespace, TextPars
 	fParseString = pfParseString;
 	fParseExactIdentifier = pfParseExactIdentifier;
 	fParseIdentifier = pfParseIdentifier;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Moves the parser past spaces, tabs and line ends, to the next other
+// character or the text's end.
+//
+//////////////////////////////////////////////////////////////////////////
+void SkipWhitespaceAndFeeds(CTextParser* pcTextParser)
+{
+	char	cCurrent;
+
+	for (;;)
+	{
+		if (pcTextParser->IsOutside())
+		{
+			return;
+		}
+
+		cCurrent = pcTextParser->Current();
+
+		//Nice clean white space...
+		if (IsWhitespaceOrFeed(cCurrent))
+		{
+			pcTextParser->StepRight();
+		}
+		else
+		{
+			//Was not white-space at all.
+			break;
+		}
+	}
 }
 
 
