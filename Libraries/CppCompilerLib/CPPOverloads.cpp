@@ -1089,16 +1089,6 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	bool							bInstance;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindFreeOperator);
-	bDeclared = false;
-	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
-	{
-		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate)
-		{
-			bDeclared = true;
-		}
-	}
-
-	pcFunction = NULL;
 	mpcDiagnostics->BeginSilent();
 	apcNamespaces.Init();
 	apcAssociated.Init();
@@ -1110,6 +1100,16 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	}
 	AddArgumentNamespaces(papcArguments, &apcAssociated);
 	NormaliseNamespaces(&apcAssociated);
+	DeclareNamed(lliName, &apcAssociated);
+	bDeclared = false;
+	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
+	{
+		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate)
+		{
+			bDeclared = true;
+		}
+	}
+	pcFunction = NULL;
 	for (i = 0; i < apcAssociated.NumElements(); i++)
 	{
 		AddOperatorNamespace(lliName, apcAssociated.GetPtr(i), &apcNamespaces);
@@ -1679,6 +1679,28 @@ void CCPPOverloads::AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverl
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The namespaces' functions called lliName that are in header declarations
+// left unparsed are declared.  A name found where the call is written was
+// looked up by the parser, which parsed them; only the arguments' types
+// lead here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::DeclareNamed(int64 lliName, CCPPOverloadScopes* pcNamespaces)
+{
+	size	i;
+
+	for (i = 0; i < pcNamespaces->NumElements(); i++)
+	{
+		if (pcNamespaces->GetPtr(i))
+		{
+			mpcUnit->DeclareNamed(pcNamespaces->GetPtr(i), lliName);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An argument that names a function (z(N::cb)) is associated with what its
 // overloads' parameter and return types are.  [basic.lookup.argdep] 2
 //
@@ -1737,6 +1759,7 @@ void CCPPOverloads::GetCallNamespaces(CCPPSyntaxName* pcName, int64 lliName, CAr
 	if (UsesArgumentLookup(pcName))
 	{
 		AddArgumentNamespaces(papcArguments, pcNamespaces);
+		DeclareNamed(lliName, pcNamespaces);
 	}
 	if (bLimited && !bInstance)
 	{

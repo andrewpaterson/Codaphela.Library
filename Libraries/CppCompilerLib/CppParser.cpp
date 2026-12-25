@@ -74,6 +74,8 @@ void CCPPParser::Init(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree)
 	miPack = 0;
 	maiPacks.Init();
 	mpcHeaderIndex = NULL;
+	mbHeaderReads = false;
+	mbHeaderAdds = false;
 	mpapcRecorded = NULL;
 	mpcRecordScope = NULL;
 	muiLazySkipped = 0;

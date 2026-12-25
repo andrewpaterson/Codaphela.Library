@@ -396,6 +396,8 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget)
 	mbRecursiveInit = false;
 
 	mapsFunctionScopes.Init();
+	masLazyPlaces.Init();
+	mapcLoaded.Init();
 	PushFunctionScope();
 	miLabels = 0;
 }
@@ -418,6 +420,8 @@ void CCPPUnit::Kill(void)
 		PopFunctionScope();
 	}
 	mapsFunctionScopes.Kill();
+	mapcLoaded.Kill();
+	masLazyPlaces.Kill();
 	mcGlobals.Kill();
 	mcBackendScratch.Kill();
 
@@ -795,11 +799,10 @@ int64 CCPPUnit::GetName(CCPPSyntaxDeclarator* pcDeclarator)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnit::Declarations(CArraySyntax* papcDeclarations)
 {
-	size								i;
-	CCPPSyntax*							pcDeclaration;
-	CCPPSyntaxLinkageSpecification*		pcLinkage;
-	bool								bResult;
-	CArrayBit							acOutside;
+	size		i;
+	CCPPSyntax*	pcDeclaration;
+	bool		bResult;
+	CArrayBit	acOutside;
 
 	bResult = true;
 	acOutside.Init();
@@ -814,61 +817,186 @@ bool CCPPUnit::Declarations(CArraySyntax* papcDeclarations)
 	}
 	for (i = 0; i < papcDeclarations->NumElements(); i++)
 	{
-		pcDeclaration = papcDeclarations->GetPtr(i);
-		if ((pcDeclaration->GetKind() != CPPS_LinkageSpecification) && (pcDeclaration->GetKind() != CPPS_Namespace))
-		{
-			GetNames()->BindBaseMembers(pcDeclaration);
-		}
-		bResult &= mcTemplateHeads.Check(pcDeclaration) && mcTemplateDefinitions.Check(pcDeclaration);
-		if (acOutside.Get(i))
-		{
-			continue;
-		}
-		switch (pcDeclaration->GetKind())
-		{
-		case CPPS_FunctionDefinition:
-			bResult &= Function((CCPPSyntaxFunctionDefinition*)pcDeclaration, NULL);
-			break;
-		case CPPS_SimpleDeclaration:
-			bResult &= mcGlobals.GlobalDeclaration((CCPPSyntaxSimpleDeclaration*)pcDeclaration);
-			break;
-		case CPPS_LinkageSpecification:
-			//extern "C" int x; declares x, as if it were extern; extern "C" { int x; } defines it.  [dcl.link]
-			pcLinkage = (CCPPSyntaxLinkageSpecification*)pcDeclaration;
-			mcContext.EnterLinkage(IsCLinkage(pcLinkage), !pcLinkage->mbBraced);
-			bResult &= Declarations(&pcLinkage->macpDeclarations);
-			mcContext.LeaveLinkage();
-			break;
-		case CPPS_TemplateDeclaration:
-			bResult &= mcInstantiator.TemplateDeclaration((CCPPSyntaxTemplateDeclaration*)pcDeclaration);
-			break;
-		case CPPS_Namespace:
-			mcContext.EnterNamespace(((CCPPSyntaxNamespace*)pcDeclaration)->mpcScope);
-			bResult &= Declarations(&((CCPPSyntaxNamespace*)pcDeclaration)->macpDeclarations);
-			mcContext.LeaveNamespace();
-			break;
-		case CPPS_StaticAssert:
-			bResult &= StaticAssert((CCPPSyntaxStaticAssert*)pcDeclaration);
-			break;
-		case CPPS_UsingDeclaration:
-			mcBinder.AddOperatorUsing((CCPPSyntaxUsingDeclaration*)pcDeclaration);
-			break;
-		case CPPS_AliasDeclaration:
-			bResult &= CheckTypedefBounds(pcDeclaration);
-			break;
-		case CPPS_EmptyDeclaration:
-		case CPPS_LazyDeclaration:		//A header declaration the unit never used, so never parsed.
-			break;
-		default:
-			if (!IsScopeDeclaration(pcDeclaration))
-			{
-				bResult &= mcDiagnostics.Error(pcDeclaration, "This declaration is not supported by the compiler yet");
-			}
-			break;
-		}
+		bResult &= Declaration(papcDeclarations->GetPtr(i), acOutside.Get(i));
 	}
 	acOutside.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of a namespace's declarations; with bOutside a member template
+// defined outside its class, which Declarations has declared already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPUnit::Declaration(CCPPSyntax* pcDeclaration, bool bOutside)
+{
+	CCPPSyntaxLinkageSpecification*	pcLinkage;
+	SCPPLazyPlace					sPlace;
+	bool							bResult;
+
+	if ((pcDeclaration->GetKind() != CPPS_LinkageSpecification) && (pcDeclaration->GetKind() != CPPS_Namespace))
+	{
+		GetNames()->BindBaseMembers(pcDeclaration);
+	}
+	bResult = mcTemplateHeads.Check(pcDeclaration) && mcTemplateDefinitions.Check(pcDeclaration);
+	if (bOutside)
+	{
+		return bResult;
+	}
+	switch (pcDeclaration->GetKind())
+	{
+	case CPPS_FunctionDefinition:
+		bResult &= Function((CCPPSyntaxFunctionDefinition*)pcDeclaration, NULL);
+		break;
+	case CPPS_SimpleDeclaration:
+		bResult &= mcGlobals.GlobalDeclaration((CCPPSyntaxSimpleDeclaration*)pcDeclaration);
+		break;
+	case CPPS_LinkageSpecification:
+		//extern "C" int x; declares x, as if it were extern; extern "C" { int x; } defines it.  [dcl.link]
+		pcLinkage = (CCPPSyntaxLinkageSpecification*)pcDeclaration;
+		mcContext.EnterLinkage(IsCLinkage(pcLinkage), !pcLinkage->mbBraced);
+		bResult &= Declarations(&pcLinkage->macpDeclarations);
+		mcContext.LeaveLinkage();
+		break;
+	case CPPS_TemplateDeclaration:
+		bResult &= mcInstantiator.TemplateDeclaration((CCPPSyntaxTemplateDeclaration*)pcDeclaration);
+		break;
+	case CPPS_Namespace:
+		mcContext.EnterNamespace(((CCPPSyntaxNamespace*)pcDeclaration)->mpcScope);
+		bResult &= Declarations(&((CCPPSyntaxNamespace*)pcDeclaration)->macpDeclarations);
+		mcContext.LeaveNamespace();
+		break;
+	case CPPS_StaticAssert:
+		bResult &= StaticAssert((CCPPSyntaxStaticAssert*)pcDeclaration);
+		break;
+	case CPPS_UsingDeclaration:
+		mcBinder.AddOperatorUsing((CCPPSyntaxUsingDeclaration*)pcDeclaration);
+		break;
+	case CPPS_AliasDeclaration:
+		bResult &= CheckTypedefBounds(pcDeclaration);
+		break;
+	case CPPS_EmptyDeclaration:
+		break;
+	case CPPS_LazyDeclaration:
+		//A header declaration the unit hasn't used, so not parsed.  What it calls may use it yet (DeclareLoaded).
+		sPlace.pcLazy = (CCPPSyntaxLazyDeclaration*)pcDeclaration;
+		sPlace.pcNamespace = mcContext.GetNamespace();
+		sPlace.bCLinkage = mcContext.IsCLinkage();
+		sPlace.bExtern = mcContext.IsLinkageExtern();
+		masLazyPlaces.Add(&sPlace);
+		break;
+	default:
+		if (!IsScopeDeclaration(pcDeclaration))
+		{
+			bResult &= mcDiagnostics.Error(pcDeclaration, "This declaration is not supported by the compiler yet");
+		}
+		break;
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The header declarations Declarations passed unparsed, or this did, that
+// have been parsed since (a lookup of one of their names did it): each is
+// declared as Declarations would have, in the order they are in, and noted
+// for the check (GetLoadedDeclarations).  False if there were none.  It is
+// called where a function is being checked or generated, too, so what is
+// around that is put aside.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPUnit::DeclareLoaded(void)
+{
+	CArrayCPPLazyPlaces	asLeft;
+	CArrayCPPLazyPlaces	asLoaded;
+	SCPPLazyPlace*		psPlace;
+	CCPPSyntax*			pcDeclaration;
+	size				i;
+	bool				bLoaded;
+
+	asLoaded.Init();
+	for (i = 0; i < masLazyPlaces.NumElements(); i++)
+	{
+		psPlace = masLazyPlaces.Get(i);
+		if (psPlace->pcLazy->mbLoaded)
+		{
+			asLoaded.Add(psPlace);
+		}
+	}
+	bLoaded = asLoaded.NumElements() > 0;
+	if (bLoaded)
+	{
+		asLeft.Init();
+		for (i = 0; i < masLazyPlaces.NumElements(); i++)
+		{
+			psPlace = masLazyPlaces.Get(i);
+			if (!psPlace->pcLazy->mbLoaded)
+			{
+				asLeft.Add(psPlace);
+			}
+		}
+		masLazyPlaces.Kill();
+		masLazyPlaces = asLeft;
+	}
+
+	for (i = 0; i < asLoaded.NumElements(); i++)
+	{
+		psPlace = asLoaded.Get(i);
+		pcDeclaration = psPlace->pcLazy->mpapcOwner->GetPtr(psPlace->pcLazy->muiIndex);
+		if (pcDeclaration->GetKind() == CPPS_LazyDeclaration)
+		{
+			//It couldn't be parsed.
+			continue;
+		}
+		mcContext.EnterBindings(NULL);
+		EnterFunction(NULL);
+		mcContext.EnterSubstitution(NULL);
+		mcContext.EnterNamespace(psPlace->pcNamespace);
+		mcContext.EnterLinkage(psPlace->bCLinkage, psPlace->bExtern);
+		mcDiagnostics.BeginLoud();
+		Declaration(pcDeclaration, false);
+		mcDiagnostics.EndLoud();
+		mcContext.LeaveLinkage();
+		mcContext.LeaveNamespace();
+		mcContext.LeaveSubstitution();
+		LeaveFunction();
+		mcContext.LeaveBindings();
+		mapcLoaded.Add(pcDeclaration);
+	}
+	asLoaded.Kill();
+	return bLoaded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pcNamespace's header declarations left unparsed declare as lliName
+// is parsed and declared: the functions of a name nothing has looked up
+// there, which an argument's type can lead a call to
+// ([basic.lookup.argdep]).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnit::DeclareNamed(CCPPScope* pcNamespace, int64 lliName)
+{
+	if ((masLazyPlaces.NumElements() > 0) && pcNamespace->LoadLazy(lliName))
+	{
+		DeclareLoaded();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The header declarations declared since they were passed unparsed, for the
+// check to go on from: it empties them as it does.
+//
+//////////////////////////////////////////////////////////////////////////
+CArraySyntax* CCPPUnit::GetLoadedDeclarations(void)
+{
+	return &mapcLoaded;
 }
 
 
@@ -925,7 +1053,7 @@ bool CCPPUnit::IsCLinkage(CCPPSyntaxLinkageSpecification* pcLinkage)
 // locals are made (AddParameters, AllocateLocals) and its expressions typed
 // or its body written.  LeaveFunction lets its locals go and what was being
 // written is as it was, its function, its this and its locals.  Who enters
-// a function leaves it.
+// a function leaves it.  NULL is no function: what is declared outside them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnit::EnterFunction(CCPPFunction* pcFunction)

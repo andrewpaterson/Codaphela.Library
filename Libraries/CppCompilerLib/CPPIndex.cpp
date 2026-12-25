@@ -1380,7 +1380,8 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 	CSourceFile*				pcLastFile;
 	bool						bLastIndexed;
 	int64						lliPlace;
-	int32*						piSeen;
+	int32*						piSeen;		//The place's last entry.
+	int32						iEntry;
 	int							iFile;
 	int							iKey;
 	size						i;
@@ -1427,11 +1428,17 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 		iFile = pcDest->AddFile(psPlace->pcFile);
 		lliPlace = GetCPPIndexLocationKey((uint32)iFile, psPlace->iLine, psPlace->iColumn);
 		piSeen = cSeen.Get(lliPlace);
-		if (piSeen && (*piSeen == iKey))
+		if (piSeen && (pcDest->masEntries.Get((size)*piSeen)->uiKey == (uint32)iKey))
 		{
+			if (psPlace->bBody)
+			{
+				//Kept from now on, as it is in a unit that finds the file indexed and has only this use of it.
+				pcDest->masEntries.Get((size)*piSeen)->bKeptIndexed = true;
+			}
 			continue;
 		}
-		cSeen.Put(lliPlace, &iKey);
+		iEntry = (int32)pcDest->masEntries.NumElements();
+		cSeen.Put(lliPlace, &iEntry);
 
 		sName.Init(PTK_Identifier, psPlace->szName, psPlace->uiPlaceLength, psPlace->pcFile, psPlace->iLine, psPlace->iColumn);
 		switch (psPlace->uiKind)

@@ -35,12 +35,17 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //
 // Header declarations the index has seen are left unparsed, their names
 // declared as lazy symbols, until one is looked up (CCPPScope::LoadLazy).
-// NULL parses everything.
+// NULL parses everything.  A build's units both read the index and add to
+// it.  With bReads false the unit parses everything and only adds what it
+// parsed; with bAdds false it only reads what is there, so what it leaves
+// unparsed doesn't depend on which other units have been parsed since.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPParser::SetHeaderIndex(CCPPHeaderIndex* pcIndex)
+void CCPPParser::SetHeaderIndex(CCPPHeaderIndex* pcIndex, bool bReads, bool bAdds)
 {
 	mpcHeaderIndex = pcIndex;
+	mbHeaderReads = bReads;
+	mbHeaderAdds = bAdds;
 }
 
 
@@ -135,10 +140,12 @@ bool CCPPParser::HeaderTokens(int iFirst, int iLast, CSourceFile** ppcFile, uint
 // A namespace declaration of a header that names a class, enum, typedef,
 // template or function (and declares no variable), or defines a member
 // function outside its class, can be left unparsed; but not the definition
-// of a function that isn't inline, which the unit must define.
+// of a function that isn't inline, which the unit must define, nor one
+// bWrong says something in was wrong (a statement was skipped): every unit
+// that includes it parses it and says so.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPParser::RecordHeaderDeclaration(int iFirst, int iLast, CCPPSyntaxDeclaration* pcDeclaration, CArrayTemplate<CCPPSymbol*>* papcDeclared)
+void CCPPParser::RecordHeaderDeclaration(int iFirst, int iLast, CCPPSyntaxDeclaration* pcDeclaration, CArrayTemplate<CCPPSymbol*>* papcDeclared, bool bWrong)
 {
 	SPreprocessedToken*		psSource;
 	CSourceFile*			pcFile;
@@ -174,7 +181,7 @@ void CCPPParser::RecordHeaderDeclaration(int iFirst, int iLast, CCPPSyntaxDeclar
 	}
 
 	eKind = pcDeclaration->GetKind();
-	bLazy = ((eKind == CPPS_SimpleDeclaration) || (eKind == CPPS_FunctionDefinition) || (eKind == CPPS_TemplateDeclaration) || (eKind == CPPS_AliasDeclaration)) && (papcDeclared->NumElements() > 0);
+	bLazy = ((eKind == CPPS_SimpleDeclaration) || (eKind == CPPS_FunctionDefinition) || (eKind == CPPS_TemplateDeclaration) || (eKind == CPPS_AliasDeclaration)) && (papcDeclared->NumElements() > 0) && !bWrong;
 	for (i = 0; bLazy && (i < papcDeclared->NumElements()); i++)
 	{
 		pcSymbol = *papcDeclared->Get(i);
@@ -207,7 +214,7 @@ void CCPPParser::RecordHeaderDeclaration(int iFirst, int iLast, CCPPSyntaxDeclar
 
 	//A member function defined outside its class declares no name: it is parsed after the class.
 	pcClass = NULL;
-	if ((papcDeclared->NumElements() == 0) && ((eKind == CPPS_FunctionDefinition) || (eKind == CPPS_TemplateDeclaration)))
+	if (!bWrong && (papcDeclared->NumElements() == 0) && ((eKind == CPPS_FunctionDefinition) || (eKind == CPPS_TemplateDeclaration)))
 	{
 		pcClass = MemberDefinitionClass(pcDeclaration);
 		if (pcClass)
@@ -248,7 +255,7 @@ void CCPPParser::RecordHeaderDeclaration(int iFirst, int iLast, CCPPSyntaxDeclar
 	//A declaration later units leave unparsed is kept as it was parsed here, to be read where one of them uses it.
 	if (bLazy)
 	{
-		CCPPSyntaxBlockWriter::Write(mpcTree, pcDeclaration, mpcSymbols->GetGlobalScope(), &psRecord->auiBlock);
+		CCPPSyntaxBlockWriter::Write(mpcTree, pcDeclaration, mpcSymbols->GetGlobalScope(), &psRecord->auiBlock, NULL, mpcScope);
 	}
 	mpcHeaderIndex->Publish(szFile, psSource->iLine, psSource->iColumn, psRecord);
 }
@@ -464,7 +471,7 @@ bool CCPPParser::ReadDeclaration(CCPPSyntaxLazyDeclaration* pcLazy)
 	{
 		return false;
 	}
-	pcDeclaration = CCPPSyntaxBlockReader::Read(pauiBlock->GetData(), pauiBlock->NumElements(), mpcTree, pcLazy->miFirstToken, mpcSymbols->GetGlobalScope(), pcLazy->mpcParent, this);
+	pcDeclaration = CCPPSyntaxBlockReader::Read(pauiBlock->GetData(), pauiBlock->NumElements(), mpcTree, pcLazy->miFirstToken, mpcSymbols->GetGlobalScope(), pcLazy->mpcParent, this, NULL, pcLazy->mpcScope);
 	if (!pcDeclaration || (pcDeclaration->miLastToken != pcLazy->miLastToken))
 	{
 		return false;

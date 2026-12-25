@@ -32,6 +32,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define CPP_SYNTAX_BLOCK_PARENT		3		//The parent of a scope (a class template's parameters: its members' parent).
 #define CPP_SYNTAX_BLOCK_NO_LINE	0xFFFFFFFF	//A symbol with no declaration (a compiler type).
 
+//How an external symbol's name alone, looked up from the namespace the block's declaration is in, finds it.
+#define CPP_SYNTAX_BLOCK_FOUND_NOT		0	//It doesn't (the name is qualified, or a class's member), or it wasn't asked.
+#define CPP_SYNTAX_BLOCK_FOUND_ORDINARY	1	//As any name.
+#define CPP_SYNTAX_BLOCK_FOUND_TYPE		2	//Only where a type is wanted (something else of the name hides it).
+
 
 //A symbol or scope outside the block that it refers to.
 struct SCPPSyntaxBlockExternal
@@ -43,6 +48,7 @@ struct SCPPSyntaxBlockExternal
 	uint16	uiFile;		//Where a symbol's declaration starts: the file's string, its line and column.
 	uint32	uiLine;
 	uint16	uiColumn;
+	uint8	uiFound;	//CPP_SYNTAX_BLOCK_FOUND_...
 };
 
 
@@ -105,6 +111,7 @@ class CCPPSyntaxBlockWriting
 public:
 	CCPPSyntaxTree*				mpcTree;
 	CCPPScope*					mpcGlobal;
+	CCPPScope*					mpcFrom;		//The namespace the declaration is in, or NULL not to look its externals up from it.
 	int							miFirstToken;
 	int							miTokens;
 	CArraySyntax				mapcNodes;
@@ -122,7 +129,7 @@ public:
 	ECPPSyntaxBlock				meResult;
 	CArrayUint8*				mpauiDest;
 
-	void	Init(CCPPSyntaxTree* pcTree, CCPPScope* pcGlobal, CArrayUint8* pauiDest);
+	void	Init(CCPPSyntaxTree* pcTree, CCPPScope* pcGlobal, CArrayUint8* pauiDest, CCPPScope* pcFrom);
 	void	Kill(void);
 
 	void	CollectNodes(CCPPSyntax* pcDeclaration);
@@ -131,6 +138,7 @@ public:
 	bool	IsOwn(CCPPSymbol* pcSymbol);
 	bool	IsDeclared(CCPPSymbol* pcSymbol);
 	CCPPSymbol*	TemplateClass(CCPPScope* pcScope);
+	CCPPSymbol*	Next(CCPPSymbol* pcSymbol);
 	uint16	String(const char* sz, int iLength);
 	uint16	Name(int64 lliName);
 	uint16	File(CSourceFile* pcFile);
@@ -213,10 +221,11 @@ public:
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPSyntaxBlockWriting::Init(CCPPSyntaxTree* pcTree, CCPPScope* pcGlobal, CArrayUint8* pauiDest)
+void CCPPSyntaxBlockWriting::Init(CCPPSyntaxTree* pcTree, CCPPScope* pcGlobal, CArrayUint8* pauiDest, CCPPScope* pcFrom)
 {
 	mpcTree = pcTree;
 	mpcGlobal = pcGlobal;
+	mpcFrom = pcFrom;
 	miFirstToken = -1;
 	miTokens = 0;
 	mapcNodes.Init();
@@ -589,6 +598,33 @@ uint16 CCPPSyntaxBlockWriting::Scope(CCPPScope* pcScope)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The symbol after one of the block's own in its scope's chain of the name.
+// One declared outside the block is put in its scope's chain when the block
+// is read, so has none here; but a class's name is in its own scope too,
+// where its constructors are after it, and the first of those is given.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPSyntaxBlockWriting::Next(CCPPSymbol* pcSymbol)
+{
+	CCPPSymbol*	pcNext;
+
+	if (!IsDeclared(pcSymbol))
+	{
+		return pcSymbol->mpcNext;
+	}
+	if (!pcSymbol->IsClass() || !pcSymbol->mpcMembers)
+	{
+		return NULL;
+	}
+	for (pcNext = pcSymbol->mpcNext; pcNext && (pcNext->mpcScope != pcSymbol->mpcMembers); pcNext = pcNext->mpcNext)
+	{
+	}
+	return pcNext;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The reference of pcSymbol: the block's own symbol (IsOwn), an external's
 // (found by its name in its scope and where its declaration is), or CPP_
 // SYNTAX_BLOCK_NULL.  The block's own symbol's scopes, and next if it is
@@ -629,10 +665,7 @@ uint16 CCPPSyntaxBlockWriting::Symbol(CCPPSymbol* pcSymbol)
 		Name(pcSymbol->mlliName);
 		Scope(pcSymbol->mpcScope);
 		Scope(pcSymbol->mpcMembers);
-		if (!IsDeclared(pcSymbol))
-		{
-			Symbol(pcSymbol->mpcNext);
-		}
+		Symbol(Next(pcSymbol));
 		return uiReference;
 	}
 
@@ -666,6 +699,17 @@ uint16 CCPPSyntaxBlockWriting::Symbol(CCPPSymbol* pcSymbol)
 			meResult = CPPSB_UnnamedSymbol;
 		}
 		return CPP_SYNTAX_BLOCK_NULL;
+	}
+	if (mpcFrom && (pcSymbol->mpcScope->meKind == CPPSC_Namespace))
+	{
+		if (mpcFrom->Find(pcSymbol->mlliName, CPPL_Ordinary) == pcSymbol)
+		{
+			sExternal.uiFound = CPP_SYNTAX_BLOCK_FOUND_ORDINARY;
+		}
+		else if (mpcFrom->Find(pcSymbol->mlliName, CPPL_Type) == pcSymbol)
+		{
+			sExternal.uiFound = CPP_SYNTAX_BLOCK_FOUND_TYPE;
+		}
 	}
 	uiReference = Add((uint16)masExternals.NumElements()) | CPP_SYNTAX_BLOCK_EXTERNAL;
 	mcSymbols.Put((uint64)(ptr)pcSymbol, uiReference);
@@ -810,6 +854,7 @@ void CCPPSyntaxBlockWriting::WriteAll(void)
 			U16(psExternal->uiFile);
 			U32(psExternal->uiLine);
 			U16(psExternal->uiColumn);
+			U8(psExternal->uiFound);
 		}
 	}
 
@@ -866,7 +911,7 @@ void CCPPSyntaxBlockWriting::WriteAll(void)
 		U16(NodeIndex(pcSymbol->mpcDeclaration));
 		U16(Scope(pcSymbol->mpcScope));
 		U16(Scope(pcSymbol->mpcMembers));
-		U16(IsDeclared(pcSymbol) ? CPP_SYNTAX_BLOCK_NULL : Symbol(pcSymbol->mpcNext));
+		U16(Symbol(Next(pcSymbol)));
 		U16(NodeIndex(pcSymbol->mpcLazy));
 	}
 
@@ -900,7 +945,7 @@ void CCPPSyntaxBlockWriting::WriteAll(void)
 // or is pasDeclared, if it is given (as a block read with it gives them).
 //
 //////////////////////////////////////////////////////////////////////////
-ECPPSyntaxBlock CCPPSyntaxBlockWriter::Write(CCPPSyntaxTree* pcTree, CCPPSyntax* pcDeclaration, CCPPScope* pcGlobal, CArrayUint8* pauiDest, CArraySyntaxBlockDeclared* pasDeclared)
+ECPPSyntaxBlock CCPPSyntaxBlockWriter::Write(CCPPSyntaxTree* pcTree, CCPPSyntax* pcDeclaration, CCPPScope* pcGlobal, CArrayUint8* pauiDest, CArraySyntaxBlockDeclared* pasDeclared, CCPPScope* pcFrom)
 {
 	CCPPSyntaxBlockWriting		cWriting;
 	CCPPSyntaxBlockReferences	cReferences;
@@ -919,7 +964,7 @@ ECPPSyntaxBlock CCPPSyntaxBlockWriter::Write(CCPPSyntaxTree* pcTree, CCPPSyntax*
 	bool						bMore;
 
 	uiStart = pauiDest->NumElements();
-	cWriting.Init(pcTree, pcGlobal, pauiDest);
+	cWriting.Init(pcTree, pcGlobal, pauiDest, pcFrom);
 	cWriting.CollectNodes(pcDeclaration);
 
 	//The scopes the nodes have are the block's own, then every scope and symbol the nodes and tokens refer to gets
@@ -1053,6 +1098,7 @@ public:
 	int64			Name(uint16 uiIndex);
 	bool			IsFile(uint16 uiIndex, CSourceFile* pcFile);
 	CCPPSymbol*		FindExternal(CCPPScope* pcScope, int64 lliName, uint16 uiFile, uint32 uiLine, uint16 uiColumn);
+	bool			IsFound(CCPPScope* pcFrom, CCPPSymbol* pcSymbol, uint8 uiFound);
 	CCPPScope*		Scope(uint16 uiReference);
 	CCPPSymbol*		Symbol(uint16 uiReference);
 	int				Token(uint16 uiToken);
@@ -1311,6 +1357,28 @@ CCPPSymbol* CCPPSyntaxBlockReading::FindExternal(CCPPScope* pcScope, int64 lliNa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether pcSymbol's name alone still finds it from pcFrom, the namespace
+// the block's declaration is in, as it did where the block was written
+// (uiFound).  If this unit has declared another of the name before the
+// declaration, nearer or first, a parse would find that one, so the block
+// can't be read.  One declared after it a parse there wouldn't have seen.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPSyntaxBlockReading::IsFound(CCPPScope* pcFrom, CCPPSymbol* pcSymbol, uint8 uiFound)
+{
+	CCPPSymbol*	pcOther;
+
+	if (uiFound == CPP_SYNTAX_BLOCK_FOUND_NOT)
+	{
+		return true;
+	}
+	pcOther = pcFrom->Find(pcSymbol->mlliName, (uiFound == CPP_SYNTAX_BLOCK_FOUND_TYPE) ? CPPL_Type : CPPL_Ordinary);
+	return !pcOther || (pcOther == pcSymbol) || (pcOther->mpcDeclaration && (pcOther->mpcDeclaration->miFirstToken > miFirstToken));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPScope* CCPPSyntaxBlockReading::Scope(uint16 uiReference)
@@ -1376,6 +1444,29 @@ int CCPPSyntaxBlockReading::Token(uint16 uiToken)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class's constructors, the first of them pcFirst (NULL for none), put
+// after its name in the chain of the name, where parsing the class puts
+// them (CCPPScope::Add) and X::X(...) outside it looks for them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddCPPSyntaxBlockConstructors(CCPPSymbol* pcClass, CCPPSymbol* pcFirst)
+{
+	CCPPSymbol*	pcLast;
+
+	if (!pcFirst)
+	{
+		return;
+	}
+	for (pcLast = pcFirst; pcLast->mpcNext && (pcLast->mpcNext->mpcScope == pcFirst->mpcScope); pcLast = pcLast->mpcNext)
+	{
+	}
+	pcLast->mpcNext = pcClass->mpcNext;
+	pcClass->mpcNext = pcFirst;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Reads a block (CCPPSyntaxBlockWriter::Write) into pcTree, its tokens
 // from iFirstToken, its externals found from pcGlobal: its declaration,
 // whose parent is pcParent, or NULL if the block is wrong or an external
@@ -1385,7 +1476,7 @@ int CCPPSyntaxBlockReading::Token(uint16 uiToken)
 // is given, they are only given to it.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntax* CCPPSyntaxBlockReader::Read(uint8* puiBlock, size uiLength, CCPPSyntaxTree* pcTree, int iFirstToken, CCPPScope* pcGlobal, CCPPSyntax* pcParent, CCPPLazyLoader* pcLoader, CArraySyntaxBlockDeclared* pasDeclared)
+CCPPSyntax* CCPPSyntaxBlockReader::Read(uint8* puiBlock, size uiLength, CCPPSyntaxTree* pcTree, int iFirstToken, CCPPScope* pcGlobal, CCPPSyntax* pcParent, CCPPLazyLoader* pcLoader, CArraySyntaxBlockDeclared* pasDeclared, CCPPScope* pcFrom)
 {
 	CCPPSyntaxBlockReading		cReading;
 	CCPPSyntaxBlockFieldReader	cFields;
@@ -1412,6 +1503,7 @@ CCPPSyntax* CCPPSyntaxBlockReader::Read(uint8* puiBlock, size uiLength, CCPPSynt
 	uint16						uiFile;
 	uint32						uiLine;
 	uint16						uiColumn;
+	uint8						uiFound;
 	uint16						uiParent;
 	uint8						uiKind;
 	uint8						uiRole;
@@ -1506,6 +1598,8 @@ CCPPSyntax* CCPPSyntaxBlockReader::Read(uint8* puiBlock, size uiLength, CCPPSynt
 			uiColumn = cReading.U16();
 			pcSymbol = cReading.FindExternal(pcScope, cReading.Name(uiName), uiFile, uiLine, uiColumn);
 			pcScope = NULL;
+			uiFound = cReading.U8();
+			cReading.mbError |= pcSymbol && pcFrom && !cReading.IsFound(pcFrom, pcSymbol, uiFound);
 		}
 		cReading.mbError |= !pcScope && !pcSymbol;
 		cReading.mapcExternalScopes.Add(pcScope);
@@ -1621,6 +1715,7 @@ CCPPSyntax* CCPPSyntaxBlockReader::Read(uint8* puiBlock, size uiLength, CCPPSynt
 			{
 				psDeclared->pcSymbol->mpcDeclaration = pcSymbol->mpcDeclaration;
 				psDeclared->pcSymbol->mpcMembers = pcSymbol->mpcMembers;
+				AddCPPSyntaxBlockConstructors(psDeclared->pcSymbol, pcSymbol->mpcNext);
 			}
 		}
 		else if (psDeclared->bAlias)
@@ -1630,8 +1725,10 @@ CCPPSyntax* CCPPSyntaxBlockReader::Read(uint8* puiBlock, size uiLength, CCPPSynt
 		}
 		else
 		{
+			pcSymbol = psDeclared->pcSymbol->mpcNext;
 			psDeclared->pcSymbol->mpcNext = NULL;
 			psDeclared->pcScope->Add(psDeclared->pcSymbol);
+			AddCPPSyntaxBlockConstructors(psDeclared->pcSymbol, pcSymbol);
 		}
 	}
 	asDeclared.Kill();

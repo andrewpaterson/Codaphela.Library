@@ -112,6 +112,9 @@
     <ClCompile Include="TestCPPSyntaxBlock.cpp">
       <Filter>Source\Syntax</Filter>
     </ClCompile>
+    <ClCompile Include="TestCppLazyHeaders.cpp">
+      <Filter>Source\Syntax</Filter>
+    </ClCompile>
     <ClCompile Include="TestCppHighlighter.cpp">
       <Filter>Source\Highlighter</Filter>
     </ClCompile>

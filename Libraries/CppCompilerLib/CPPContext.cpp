@@ -193,7 +193,7 @@ void CCPPContext::LeaveLinkage(void)
 // A function is being written, or its parameters and locals made to type
 // what is in it, until LeaveFunction: a member function that isn't static
 // has this.  The function it was entered from, and whether that had a
-// this, come back when it is left.
+// this, come back when it is left.  NULL is no function, and has no this.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPContext::EnterFunction(CCPPFunction* pcFunction)
@@ -204,7 +204,7 @@ void CCPPContext::EnterFunction(CCPPFunction* pcFunction)
 	psEntry->pvSaved = mpcFunction;
 	psEntry->bSaved = mbThis;
 	mpcFunction = pcFunction;
-	mbThis = pcFunction->mpcClass && !pcFunction->mbStatic;
+	mbThis = pcFunction && pcFunction->mpcClass && !pcFunction->mbStatic;
 }
 
 
