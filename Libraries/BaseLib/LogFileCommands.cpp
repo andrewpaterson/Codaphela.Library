@@ -118,21 +118,6 @@ void CLogFileCommandWrite::Init(filePos iPosition, lsize iSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogFileCommandWrite::Init(filePos iPosition, void* pvSource, lsize iSize)
-{
-	void*	pvData;
-
-	Init(iPosition, iSize);
-
-	pvData = RemapSinglePointer(this, sizeof(CLogFileCommandWrite));
-	memcpy(pvData, (void*)pvSource, iSize);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CLogFileCommandWrite::Write(CAbstractFile* pcFile)
 {
 	void*	pvData;
@@ -160,6 +145,17 @@ bool CLogFileCommandWrite::Write(CAbstractFile* pcFile)
 void* CLogFileCommandWrite::GetData(void) const
 {
 	return RemapSinglePointer(this, sizeof(CLogFileCommandWrite));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One past the last byte it writes.
+//
+//////////////////////////////////////////////////////////////////////////
+filePos CLogFileCommandWrite::GetEnd(void) const
+{
+	return iPosition + (filePos)iSize;
 }
 
 

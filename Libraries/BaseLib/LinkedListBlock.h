@@ -44,6 +44,7 @@ public:
 	void*			Add(lsize uiDataSize);
 
 	lsize			ByteSize(void);
+	lsize			GetDataSize(void* pvData);
 
 	bool			Write(CFileWriter* pcFileWriter);
 	bool			Read(CFileReader* pcFileReader);
@@ -56,7 +57,6 @@ public:
 
 protected:
 	lsize			GetNodeSize(void* pvData);
-	lsize			GetDataSize(void* pvData);
 	SLLBlockNode*	AllocateDetached(lsize uiDataSize);
 	SLLBlockNode*	DataGetNode(void *pvData);
 

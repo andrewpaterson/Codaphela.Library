@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"

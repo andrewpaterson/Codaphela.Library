@@ -607,7 +607,7 @@ scans in [`IntegerHelper.h`] ([`CountBits`], [`FindNextSetBitLarge`]) rather tha
 
 [`CRedBlackTree`] holds elements of one size, smallest key first.  Each element holds its own key, at an offset, and
 keys are compared by a [`DataCompare`].  Keys are unique.  [`CRedBlackTreeTemplate`]`<M>` types it.  MicroprocessorLib's
-timeline keeps its events in one ([`CSimultaneousEventsTree`]).
+timeline keeps its events in one ([`CSimultaneousEventsTree`]), and [`CLogFile`] its writes by position.
 
 The nodes are in a [`CFreeList`], each element's data after its [`SRedBlackNode`], and an element stays at its address
 until it is removed.  A node with two children is removed by moving its successor's node into its place, not by copying

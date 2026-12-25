@@ -1,6 +1,7 @@
 #ifdef LINUX_GNU
 #include <sys/stat.h>
 #endif // LINUX_GNU
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/CharsHelper.h"

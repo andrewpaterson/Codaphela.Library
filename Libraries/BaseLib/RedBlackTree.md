@@ -80,7 +80,8 @@ pointing at a freed node: take the next one first.
 ([`CSimultaneousEvents::GetTimeOffset`], [`CompareLong`]).  [`CTimeline::AddEvent`] gets the
 events at a time or adds a new set, [`CTimeline::RunToTime`] takes the earliest with GetFirst, and
 [`CTimeline::RemoveSimultaneousEvents`] kills a set and then removes it with RemoveElement.  [`CTimeline::Kill`]
-walks the tree killing each set before killing the tree.  HCP65's compiler tests also compile it for the 65C64
+walks the tree killing each set before killing the tree.  [`CLogFile`] keeps another ([`CLogFile::mcWrites`]), its
+writes by position: GetOnOrBefore and GetNext find the ones in a range of the file.  HCP65's compiler tests also compile it for the 65C64
 and the W65C816 (RedBlackTreeProject).
 
 It has no reading or writing, no copy, and no duplicate keys.  The functions that take an element
@@ -332,8 +333,8 @@ links back to it, no red under red, and as many black nodes on the left as on th
 
 A [`CRedBlackTree`] of elements of type M, its calls typed.  Each function casts and calls CRedBlackTree's: the
 element size is sizeof(M).  Elements are copied in as bytes, with no constructor called, so M must be a type that can
-be copied that way.  Keys are still passed untyped.  The one in use is
-[`CTimeline`]'s, of [`CSimultaneousEvents`].
+be copied that way.  Keys are still passed untyped.  Two are in use:
+[`CTimeline`]'s, of [`CSimultaneousEvents`], and [`CLogFile`]'s, of [`SLogFileWrite`].
 
 ### [`CRedBlackTreeTemplate::Init`]
 

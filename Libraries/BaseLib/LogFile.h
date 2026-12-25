@@ -1,15 +1,25 @@
 #ifndef __LOG_FILE_H__
 #define __LOG_FILE_H__
 #include "AbstractFile.h"
-#include "ListVariable.h"
+#include "LinkedListBlock.h"
+#include "RedBlackTree.h"
 #include "LogFileCommands.h"
+
+
+//Where a logged write starts, which it is looked up by.
+struct SLogFileWrite
+{
+	filePos					iPosition;
+	CLogFileCommandWrite*	psWrite;
+};
 
 
 //A file whose changes wait in memory until Commit makes them to another file.
 class CLogFile : public CAbstractFile
 {
 protected:
-	CListVariable		macCommands;
+	CLinkedListBlock	mllcCommands;  //In the order Commit carries them out.
+	CRedBlackTreeTemplate<SLogFileWrite>	mcWrites;  //The writes among them by position.  None overlaps another.
 	filePos				miPosition;
 	filePos				miLength;
 
@@ -53,25 +63,25 @@ public:
 	void					Dump(void);
 	size					GetNumWrites(void);
 	lsize					GetWriteSize(size iIndex);
-	size					GetNumCommands(void) const;
+	size					GetNumCommands(void);
 	CLogFileCommandWrite*	GetWriteData(size iWrite);
-	bool					TestFindHoles(size iWriteIndex, CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength);
+	bool					TestFindHoles(filePos iPosition, lsize iLength, size* puiNumWrites);
+	bool					IsValid(void);
 	bool					IsBegun(void) const;
 	void					SetSync(bool bSync);
 
 protected:
-	bool					FindTouchingWriteCommands(size iStartIndex, CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength, bool bMustOverlap);
-	bool					Overlaps(filePos iPosition, lsize iLength, CLogFileCommandWrite* psWrite);
-	bool					AmalgamateOverlappingWrites(CArrayIntAndPointer* papvOverlapping, const void* pvSource, filePos iPosition, lsize iLength);
-	bool					ExtendLastWrite(CArrayIntAndPointer* papvOverlapping, const void* pvSource, filePos iPosition, lsize iLength);
-	bool					FindHoles(CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength);
+	SLogFileWrite*			FindFirstWrite(filePos iStart, filePos iEnd);
+	SLogFileWrite*			FindNextWrite(SLogFileWrite* psTouching, filePos iEnd);
+	bool					OverwriteInPlace(SLogFileWrite* psTouching, const void* pvSource, filePos iPosition, lsize iLength);
+	bool					AmalgamateTouchingWrites(SLogFileWrite* psTouching, const void* pvSource, filePos iPosition, lsize iLength);
+	bool					HasHoles(SLogFileWrite* psTouching, filePos iStart, filePos iEnd);
+	void					ClearCommands(void);
 	void					UpdateLength(void);
 	lsize					NumBackingFileBytes(lsize iByteSize) const;
 	lsize					ReadFromBackingFile(void* pvDest, lsize iSize, lsize iCount);
-	lsize					ReadWithNoTouchingWrites(void* pvDest, lsize iSize, lsize iCount);
-	lsize					ReadTouchingWrites(size iWriteIndex, void* pvDest, lsize iSize, lsize iCount);
-	void					CopyWritesToRead(CArrayIntAndPointer* papvOverlapping, lsize iByteSize, void* pvDest);
-	size					FindFirstWriteCommand(void);
+	lsize					ReadTouchingWrites(void* pvDest, lsize iSize, lsize iCount);
+	void					CopyWritesToRead(SLogFileWrite* psTouching, filePos iEnd, void* pvDest);
 
 	bool					FailBegun(char* szMethod, const char* szTask, CAbstractFile* pcFile);
 	bool					FailFlush(char* szMethod, CAbstractFile* pcFile);
@@ -82,8 +92,8 @@ protected:
 	void					AddCommandErrorString(CChars* pszDest, char* szMethod, CLogFileCommand* psCommand, CAbstractFile* pcFile);
 
 	CLogFileCommandOpen*	AddOpenCommand(EFileMode eFileMode);
-	CLogFileCommandWrite*	AddWriteCommand(filePos iPosition, void* pvSource, lsize iByteLength);
 	CLogFileCommandWrite*	AddWriteCommand(filePos iPosition, lsize iByteLength);
+	CLogFileCommandWrite*	LogWriteCommand(filePos iPosition, lsize iByteLength);
 	CLogFileCommandClose*	AddCloseCommand(void);
 	CLogFileCommandDelete*	AddDeleteCommand(void);
 	CLogFileCommandTruncate*	AddTruncateCommand(filePos iSize);

@@ -1,6 +1,7 @@
 #ifdef LINUX_GNU
 #include <dirent.h>
 #endif // LINUX_GNU
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"

@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/IndexedFile.h"
 #include "TestLib/Assert.h"

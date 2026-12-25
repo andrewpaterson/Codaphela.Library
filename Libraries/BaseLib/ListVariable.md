@@ -26,7 +26,7 @@ Changing its size moves it: [`CListVariable::Set`] with another size, [`CListVar
 [`CListVariable::Grow`] may each return a new address.  Elements are bytes: nothing constructs or destructs them.
 
 Many classes keep a list of things of mixed sizes in one: KicadLib's schematic classes ([`CKicadSchemFile`] and the
-rest) their parsed items, GerberLib's `CGerberCommands` its commands, [`CLogFile`] its commands, and the eviction
+rest) their parsed items, GerberLib's `CGerberCommands` its commands, and the eviction
 callbacks ([`CIndexTreeEvictedList`], [`CIndexedDataEvictedList`], [`CMemoryCacheEvictedData`]) what was evicted.  The
 first two of those empty theirs with ReInit for each pass.
 
@@ -90,8 +90,7 @@ aren't cleared.  iElementSize's default of 0 makes it do nothing.
 ### [`CListVariable::Grow`]
 
 Makes the element at iIndex iElementSize bytes, keeping its contents up to the smaller size ([`CDataMemory::Grow`]):
-in place when the data memory can, else at a new address.  [`CLogFile`] grows a pending write
-with it.
+in place when the data memory can, else at a new address.
 
 - Returns: the element, moved or not; NULL if iIndex is past the end, iElementSize is 0, or the data memory failed.
 
