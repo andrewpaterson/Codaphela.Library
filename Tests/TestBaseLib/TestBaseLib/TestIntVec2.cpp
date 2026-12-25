@@ -157,7 +157,7 @@ void TestWholeNumberVecDots(void)
 	AssertLong(30000000000LL, Int32Vec3Dot(&sInt32Vec3, &sInt32Vec3));
 	AssertLong(40000000000LL, Int32Vec4Dot(&sInt32Vec4, &sInt32Vec4));
 	AssertLong(901000000LL, IntVec2Dot(&sIntVec2, &sIntVec2));
-	AssertLong(3000000LL, Int32Vec3Dot(&sIntVec3, &sIntVec3));
+	AssertLong(3000000LL, IntVec3Dot(&sIntVec3, &sIntVec3));
 	AssertLong(4000000LL, IntVec4Dot(&sIntVec4, &sIntVec4));
 }
 
@@ -240,7 +240,7 @@ void TestWholeNumberVecLerps(void)
 	AssertTrue(sInt16Vec2 == SInt16Vec2(0, 3));
 
 	SIntVec3	sInts(3, -3, 101);
-	Int32Vec3Lerp(&sIntVec3, &sInts, &sInts, 0.3f);
+	IntVec3Lerp(&sIntVec3, &sInts, &sInts, 0.3f);
 	AssertTrue(sIntVec3 == sInts);
 
 	SUInt32Vec2	sUnsigned(0, 4000000001U);
