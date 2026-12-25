@@ -345,29 +345,20 @@ lsize CPackFiles::Write(CPackFileNode* psPackFile, const void* pvBuffer, lsize i
 //////////////////////////////////////////////////////////////////////////
 filePos CPackFiles::Tell(CPackFileNode* psPackFile)
 {
-	if (mpsLastAccessed == psPackFile)
+	if (mpsLastAccessed != psPackFile)
 	{
-		return miPosition - psPackFile->FilePos();
-	}
-	else
-	{
-		if (meMode == PFM_Read)
+		if ((meMode != PFM_Read) || !ChangeReadFiles(psPackFile))
 		{
-			if (mpsLastAccessed == psPackFile)
-			{
-				return miPosition - psPackFile->FilePos();
-			}
-			else
-			{
-				if (!ChangeReadFiles(psPackFile))
-				{
-					return -1;
-				}
-				return miPosition - psPackFile->FilePos();
-			}
+			return -1;
 		}
 	}
-	return -1;
+
+	//A file being written has no place in the pack until its first byte.
+	if (!psPackFile->IsInitialised())
+	{
+		return 0;
+	}
+	return miPosition - psPackFile->FilePos();
 }
 
 
