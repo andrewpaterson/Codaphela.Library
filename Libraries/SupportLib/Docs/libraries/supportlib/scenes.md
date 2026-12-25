@@ -729,12 +729,15 @@ given to each of the others as they are made ([`CSceneCanvasDraw::GetViewed`], [
   frame's vertices is large.
 
 [`CSceneViews`] ([`SceneViewLib/SceneViews.h`]) shows four views of one scene, laid out as 3D Studio Max's viewports are:
-Top, Front, Left and Perspective, each under its name, with sashes between them.
+Top, Front, Left and Perspective, with sashes between them.
 
 - One is active, with a frame round it. The view's commands and keys act on that one ([`CSceneViews::GetActive`]).
 - A press of any button in a view, or on its name, makes it active before the view does anything with the press. A right
   click that did so is told to nobody else, so it can't also end a tool.
-- A press on the name opens a menu of the view's commands.
+- Its name is drawn over the scene in its top left corner ([`CSceneViewCaption`]). A right click on the name opens a menu
+  of the view's commands, and a double click has the view fill the room, or puts the others back.
+- A press on the name is no press in the view, but a drag that passes over it, the wheel and the middle button there are
+  the view's.
 - Each has its own shading ([Wireframes and edges](#wireframes-and-edges)), and its caption says any that isn't the
   usual: "Top, Wireframe".
 - Alt+W has the active view fill the room, and puts the others back ([`CSceneViews::SetOne`]). Alt+Z is Zoom

@@ -70,6 +70,20 @@ struct STestSceneViewsActivated
 };
 
 
+//Told of a view's left button.
+struct STestSceneViewsLeft
+{
+	int32			iTimes;
+	ESceneViewLeft	ePhase;
+
+	void Told(CSceneView* pcView)
+	{
+		iTimes++;
+		ePhase = pcView->GetLeft()->ePhase;
+	}
+};
+
+
 //A window of four views of the box, drawn by the rasteriser, with a keyboard and a mouse.
 struct STestSceneViews
 {
@@ -174,7 +188,7 @@ void STestSceneViews::Click(const char* szButton)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The four are Max's, two by two, one scene's, under their names, which
+// The four are Max's, two by two, one scene's, their names over them, which
 // follow what kind each is however it comes to be another.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -192,7 +206,10 @@ static void TestSceneViewsFour(void)
 		AssertString(aszNames[i], s.pViews->GetCaption(i)->GetText());
 		AssertBool(i != SCENE_VIEWS_PERSPECTIVE, s.GetDraw(i)->GetView().IsNamed());
 		AssertTrue(s.pViews->GetCaption(i)->GetActualSize().y >= s.pTheme->GetFont()->GetLineHeight());
-		AssertInt(s.pViews->GetCaption(i)->GetPosition().y + s.pViews->GetCaption(i)->GetActualSize().y, s.pViews->GetView(i)->GetPosition().y);
+		AssertTrue(s.pViews->GetCaption(i)->GetActualSize().x < s.pViews->GetView(i)->GetActualSize().x / 2);
+		AssertTrue(s.pViews->GetCaption(i)->IsTransparent());
+		AssertInt(6, s.pViews->GetCaption(i)->GetPosition().x - s.pViews->GetView(i)->GetPosition().x);
+		AssertInt(4, s.pViews->GetCaption(i)->GetPosition().y - s.pViews->GetView(i)->GetPosition().y);
 		AssertPointer(&s.pViews->GetViewed(), &s.GetDraw(i)->GetViewed());
 		AssertTrue(s.pViews->GetView(i)->GetActualSize().x > TEST_SCENE_VIEWS_WIDTH / 3);
 		AssertTrue(s.pViews->GetView(i)->GetActualSize().y > TEST_SCENE_VIEWS_HEIGHT / 3);
@@ -251,15 +268,17 @@ static void TestSceneViewsActive(void)
 	s.PointAt(s.pViews->GetCaption(1));
 	s.Click("Button 1");
 	AssertSize(1, s.sActivated.uiActive);
-
-	//Its menu has the keys while it's open, and then the view.
-	AssertTrue(s.pWindow->GetFocus()->GetFocussedComponent() != s.pViews->GetView(1));
-	s.cKeyboard.Tap("Escape");
+	AssertFalse(s.pViews->GetCaption(1)->GetContextMenu()->IsOpen());
 	AssertPointer(&s.pViews->GetView(1), &s.pWindow->GetFocus()->GetFocussedComponent());
+
+	//Its menu, which only the right button opens, has the keys while it's open, and then the view.
 	s.PointAt(s.pViews->GetCaption(0));
 	s.Click("Button 2");
 	AssertSize(0, s.sActivated.uiActive);
+	AssertTrue(s.pViews->GetCaption(0)->GetContextMenu()->IsOpen());
+	AssertTrue(s.pWindow->GetFocus()->GetFocussedComponent() != s.pViews->GetView(0));
 	s.cKeyboard.Tap("Escape");
+	AssertFalse(s.pViews->GetCaption(0)->GetContextMenu()->IsOpen());
 	AssertPointer(&s.pViews->GetView(0), &s.pWindow->GetFocus()->GetFocussedComponent());
 	AssertInt(5, s.sActivated.iTimes);
 
@@ -295,6 +314,81 @@ static void TestSceneViewsActive(void)
 	s.Click("Button 1");
 	AssertFalse(s.pViews->GetView(SCENE_VIEWS_PERSPECTIVE)->IsWalking());
 	AssertPointer(&s.pViews->GetView(0), &s.pWindow->GetFocus()->GetFocussedComponent());
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A double click on a view's caption has it fill the room, and another puts
+// the others back.  The view isn't told of a press there, but the wheel and
+// a drag that began in the view are the view's.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSceneViewsCaption(void)
+{
+	STestSceneViews			s;
+	STestSceneViewsLeft		sLeft;
+	Ptr<CSceneViewCaption>	pCaption;
+	float32					fDistance;
+
+	ObjectsInit();
+	s.Init();
+	pCaption = s.pViews->GetCaption(1);
+	sLeft.iTimes = 0;
+	sLeft.ePhase = SVL_Cancelled;
+	s.pViews->GetView(1)->GetLeftEvent()->Add(&sLeft, &STestSceneViewsLeft::Told);
+
+	s.PointAt(pCaption);
+	s.Click("Button 1");
+	AssertFalse(s.pViews->IsOne());
+	s.Click("Button 1");
+	AssertTrue(s.pViews->IsOne());
+	AssertSize(1, s.pViews->GetActiveIndex());
+	AssertPointer(&s.pViews->GetView(1), &s.pWindow->GetFocus()->GetFocussedComponent());
+	s.pWindow->Layout();
+
+	//A third press soon after is the first of another, and two with the right button's between are no double click.
+	s.PointAt(pCaption);
+	s.Click("Button 1");
+	AssertTrue(s.pViews->IsOne());
+	s.Click("Button 2");
+	s.cKeyboard.Tap("Escape");
+	s.PointAt(pCaption);
+	s.Click("Button 1");
+	AssertTrue(s.pViews->IsOne());
+	s.Click("Button 1");
+	AssertFalse(s.pViews->IsOne());
+	s.pWindow->Layout();
+	AssertInt(0, sLeft.iTimes);
+
+	s.PointAt(pCaption);
+	fDistance = s.GetDraw(1)->GetView().fDistance;
+	s.pWindow->GetFocus()->Command(CIC_WheelUp, true);
+	AssertTrue(s.GetDraw(1)->GetView().fDistance < fDistance);
+
+	s.PointAt(s.pViews->GetView(1));
+	s.cKeyboard.PressButton("Button 1");
+	AssertInt(1, sLeft.iTimes);
+	AssertInt(SVL_Pressed, sLeft.ePhase);
+	s.PointAt(pCaption);
+	s.cKeyboard.ReleaseButton("Button 1");
+	AssertInt(SVL_Released, sLeft.ePhase);
+
+	//The middle button there is the view's, and the right one while it walks.
+	s.Click("Button 3");
+	AssertPointer(&s.pViews->GetView(1), &s.pWindow->GetFocus()->GetFocussedComponent());
+	s.pViews->GetView(1)->GetLeftEvent()->Remove(&sLeft);
+	pCaption = s.pViews->GetCaption(SCENE_VIEWS_PERSPECTIVE);
+	s.pViews->SetActive(SCENE_VIEWS_PERSPECTIVE);
+	s.cKeyboard.Tap("Cursor Up");
+	s.PointAt(pCaption);
+	s.Click("Button 2");
+	AssertTrue(s.pViews->GetActive()->IsWalking());
+	AssertFalse(pCaption->GetContextMenu()->IsOpen());
+	pCaption = NULL;
 	s.Kill();
 	ObjectsFlush();
 	ObjectsKill();
@@ -634,6 +728,7 @@ void TestSceneViews(void)
 	BeginTests();
 	TestSceneViewsFour();
 	TestSceneViewsActive();
+	TestSceneViewsCaption();
 	TestSceneViewsMenu();
 	TestSceneViewsShading();
 	TestSceneViewsLayout();
