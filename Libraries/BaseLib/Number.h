@@ -187,6 +187,7 @@ public:
 	//Private Math
 	void		PrivateAdd(CNumber* pcNumber);
 	void		PrivateSubtract(CNumber* pcNumber);
+	void		PrivateSubtractFrom(CNumber* pcNumber);
 	uint16		PrivateAddWords(CNumber* pcNumber, int16 iFirst, int16 iLast, bool bSubtract);
 	uint16		PrivateRipple(int16 iWord, uint16 uiCarry, bool bSubtract);
 	int16		PrivateLowestLast(CNumber* pcNumber);

@@ -1841,13 +1841,30 @@ bool CNumber::PrivateGreaterThanOrEquals(CNumber* pcNumber)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// This number is pcNumber less this number, whatever their signs: pcNumber's
+// digits must be the greater or the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNumber::PrivateSubtractFrom(CNumber* pcNumber)
+{
+	CNumber*	pcTemp;
+
+	pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
+	pcTemp->PrivateSubtract(this);
+	Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
+	gcNumberControl.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Add(CNumber* pcNumber)
 {
-	bool		bThisNegative;
-	bool		bOtherNegative;
-	CNumber*	pcTemp;
+	bool	bThisNegative;
+	bool	bOtherNegative;
 
 	if (IsError() || pcNumber->IsError())
 	{
@@ -1875,11 +1892,7 @@ CNumber* CNumber::Add(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
-			gcNumberControl.Remove();
+			PrivateSubtractFrom(pcNumber);
 			SetSign(IsZero() ? 1 : -1);  //Zero has no sign.
 		}
 	}
@@ -1892,11 +1905,7 @@ CNumber* CNumber::Add(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
-			gcNumberControl.Remove();
+			PrivateSubtractFrom(pcNumber);
 		}
 	}
 	return this;
@@ -1909,9 +1918,8 @@ CNumber* CNumber::Add(CNumber* pcNumber)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Subtract(CNumber* pcNumber)
 {
-	bool		bThisNegative;
-	bool		bOtherNegative;
-	CNumber*	pcTemp;
+	bool	bThisNegative;
+	bool	bOtherNegative;
 
 	if (IsError() || pcNumber->IsError())
 	{
@@ -1940,11 +1948,7 @@ CNumber* CNumber::Subtract(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
-			gcNumberControl.Remove();
+			PrivateSubtractFrom(pcNumber);
 			SetSign(1);
 		}
 	}
@@ -1956,11 +1960,7 @@ CNumber* CNumber::Subtract(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
-			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
-			gcNumberControl.Remove();
+			PrivateSubtractFrom(pcNumber);
 			SetSign(IsZero() ? 1 : -1);  //Zero has no sign.
 		}
 	}

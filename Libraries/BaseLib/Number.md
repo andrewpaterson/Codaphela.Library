@@ -430,6 +430,11 @@ are becomes an overflow of this number's sign.  It then finds the first and last
 Takes pcNumber's digits from this number's, taking no notice of either sign.  This number's must be the greater
 or equal: the caller sees to it.  Errors and lost decimals are handled as in PrivateAdd.
 
+### [`CNumber::PrivateSubtractFrom`]
+
+Makes this number pcNumber less itself, taking no notice of either sign.  pcNumber's digits must be the greater or
+the same: Add and Subtract, which call it, see to it, and set the sign after it.
+
 ### [`CNumber::PrivateAddWords`]
 
 Adds pcNumber's digits from iFirst down to iLast to this number's, a packed BCD word at a time ([`BCDAdd`]), or
