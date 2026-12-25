@@ -1,3 +1,4 @@
+#include "BaseLib/Logger.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/MemoryFile.h"
@@ -148,6 +149,37 @@ void TestTypeNamesNumber(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A second DataIOInit, or DataIOKill, is an error and changes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGlobalDataTypesIOInitTwice(void)
+{
+	SLogConfig	sLogConfig;
+	SDataIO*	psIO;
+
+	DataIOInit();
+	gcDataTypesIO.Add("Kept", (DataIO_FileWriter)NULL, (DataIO_FileReader)NULL);
+	psIO = gcDataTypesIO.GetIO("Kept");
+	AssertNotNull(psIO);
+
+	sLogConfig = gcLogger.SetSilent();
+	DataIOInit();
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(gbDataTypesIO);
+	AssertPointer(psIO, gcDataTypesIO.GetIO("Kept"));
+	AssertNotNull(gcDataTypesIO.GetIO("Byte"));
+
+	DataIOKill();
+	AssertFalse(gbDataTypesIO);
+	sLogConfig = gcLogger.SetSilent();
+	DataIOKill();
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(gbDataTypesIO);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGlobalDataTypesIO(void)
@@ -157,6 +189,7 @@ void TestGlobalDataTypesIO(void)
 
 	TestGlobalDataTypesIOPrimitives();
 	TestGlobalDataTypesIOIntVectors();
+	TestGlobalDataTypesIOInitTwice();
 	TestTypeNamesNumber();
 
 	TypesKill();
