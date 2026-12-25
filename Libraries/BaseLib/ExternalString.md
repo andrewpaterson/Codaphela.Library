@@ -24,9 +24,8 @@ Sets the piece.
 - Init(void) makes it name nothing: a NULL pointer and no length, as Clear does.
 - Init(sz, iLen) makes it the iLen characters starting at sz.
 - Init(szStart, szLastCharInclusive) makes it the characters from szStart up to and including the one
-  szLastCharInclusive points at.  With a NULL szLastCharInclusive it is szStart up to its zero, and if
-  szLastCharInclusive is before szStart it is szStart with no length.  So this form can't make an empty piece from
-  two pointers into a text: the same pointer twice is one character.
+  szLastCharInclusive points at, so the same pointer twice is one character.  A szLastCharInclusive before szStart
+  gives an empty piece, at szStart with no length.  With a NULL szLastCharInclusive it is szStart up to its zero.
 
 ### [`CExternalString::Clear`]
 

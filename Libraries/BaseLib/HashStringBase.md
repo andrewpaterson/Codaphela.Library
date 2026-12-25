@@ -6,9 +6,9 @@ makes an SHashText of it on the stack and looks that up; only when a key is new 
 key pointed at the copy.  `MAP` is a [`CHashMapTemplate`] or a [`CHashSetTemplate`] keyed by SHashText, and `SIZE`
 its size policy; [`CHashMapString`] and [`CHashSetString`] are the two classes made from it.
 
-Each call has two forms.  One takes a C string and measures it; it must not be NULL.  The other takes a length, and
-its text needn't be terminated, so a piece of a longer text can be looked up where it lies.  An empty text is a key
-like any other.
+Each call that takes a text has two forms.  One takes a C string and measures it; it must not be NULL.  The other
+takes a length, and its text needn't be terminated, so a piece of a longer text can be looked up where it lies.  An
+empty text is a key like any other.
 
 The copies are terminated, so GetKey gives a C string.  They are kept in a [`CMemoryStackExtended`], in chunks of
 2,048 bytes ([`HASH_MAP_STRING_CHUNK`]) unless Init is given another size; a text longer than a chunk gets a chunk
@@ -30,8 +30,8 @@ The hash map or set, keyed by [`SHashText`].  Each key points at its text in mcT
 
 ### [`CHashStringBase::mcText`]
 
-The keys' texts, each with its terminator, in the order the keys were first added.  FindOrAddIndex adds to it;
-only ReInit and Kill take anything out.
+The keys' texts, each with its terminator, in no order to rely on: a short one goes in the room left at the end of an
+earlier chunk.  FindOrAddIndex adds to it; only ReInit and Kill take anything out.
 
 ### [`CHashStringBase::Init`]
 

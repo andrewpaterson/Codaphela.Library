@@ -49,8 +49,8 @@ function for the pair.  The two may be the same type, which copies.
 
 A pair with no conversion leaves pvDest untouched and sets the user's error: to `Conversion not defined for types` for
 one of the 90 pairs, with `(invalid).` after it for a pair not in [`TypeConverter_Mapping.inl`], and with
-`(out of bounds).` for a type past the table.  Nothing is returned, so a caller that
-may pass such a pair checks the error.
+`(out of bounds).` for a type past the table.  Nothing is returned, so a caller that may pass such a pair checks the
+error.
 
 - `pvDest`: where the converted value is written; it must have room for eDest.
 - `pvSource`: the value to convert.

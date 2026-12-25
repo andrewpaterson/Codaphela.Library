@@ -1,9 +1,8 @@
 ## [`CUserError`]
 
 Keeps the first fatal error's message for the program to show its user.  There is one, [`gcUserError`], and code
-that fails in a way its user must be told of calls Set on it: the type converter given a pair of types it can't
-convert, the calculator, the preprocessor and StandardLib's channels do.  The program asks Get when it is ready to
-show the message.
+that fails in a way its user must be told of calls Set on it, as the calculator and the preprocessor do.  The program
+asks Get when it is ready to show the message.
 
 Every Set logs its text through [`gcLogger`] as a line starting `FATAL ERROR: `.  Only the first is kept: what
 follows a failure is usually its consequence, so later ones are logged and dropped.  Each Set returns false, so
@@ -11,8 +10,8 @@ a function that returns a bool can fail in one line, `return gcUserError.Set(...
 
 The message is kept in the object itself, [`MAX_USER_ERROR_CHARS`] (4,096) characters with its end, so setting an
 error allocates nothing.  Nothing in the libraries calls Init on gcUserError: as a global it starts as zeros, which
-is no error.  A test that expects an error calls Init to clear the one before.  The fields have no lock: two
-threads that fail at once can both find no error kept and both copy their text.
+is no error.  A test that expects an error calls Init to clear the one before.  Two threads can fail at once: Set
+changes the fields under the logger's lock, so one message is kept whole.  Get, Init and Kill take no lock.
 
 ### [`CUserError::mszUserError`]
 

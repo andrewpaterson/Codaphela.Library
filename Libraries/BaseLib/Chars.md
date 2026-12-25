@@ -27,11 +27,11 @@ How it is driven:
 
 Traps, each said again at its member:
 
-- A string borrowed with Fake can't change: Set and the Appends that take text do nothing to it.  One that borrows
-  part of a text has no zero at its end, so Text and everything that reads Text as a C string runs on past it.
+- A string borrowed with Fake is for reading: Set and the Appends copy nothing into it, but a function that changes
+  text in place writes to the text it borrows.  One that borrows part of a text has no zero at its end, so Text and
+  everything that reads Text as a C string runs on past it.
 - Append(STRING), Equals, Compare, Contains and the other functions that go through Text as a C string stop at a
   zero inside the text, though Length counts it.
-- CopyIntoBuffer leaves a byte unset when the text doesn't fit.
 - Replace with a longer text replaces the occurrences found from the end, the others those found from the start.
 
 ### [`CCharsBase::mcText`]
@@ -43,7 +43,7 @@ After _Init it has no memory and no elements.  Kill frees it.
 ### [`CCharsBase::_Init`]
 
 Sets the array's fields to nothing, so that Kill is safe on a string that was never initialised.  It doesn't make
-the string usable: Text is then NULL, and appending to it writes through that.  [`CChunkFileFileSystem`],
+the string usable: Text is then NULL, and appending to it crashes, as it has no mallocator.  [`CChunkFileFileSystem`],
 [`CFileNodeSystemFile`] and [`CNaiveFile`] call it on a string they initialise later.
 
 ### [`CCharsBase::Init`]
@@ -99,7 +99,8 @@ key's text with it.
 ### [`CCharsBase::Kill`]
 
 Frees the characters.  An empty string sharing the zero byte has nothing to free, and a string made by Fake frees
-nothing, since its array has no mallocator.  The string can't be used again until it is initialised.
+nothing, since its array's mallocator is [`gcNullAllocator`], which has no memory.  The string can't be used again
+until it is initialised.
 
 ### [`CCharsBase::DumpKill`]
 
@@ -120,13 +121,18 @@ that takes a STRING.
   take a length (GetChar, the Equals that takes a length), not those that read a C string.  It is empty if the end
   isn't after the start.
 
-A borrowed string is for reading.  Its array can't grow or be resized, so Set and the Appends of text leave it as
-it was; Append(char) is worse, and says so in its section.  The text must outlast the string and must not move.
+A borrowed string is for reading, and the text must outlast it and must not move.  What the functions that change a
+string do to it:
+
+- Its array can't grow, so the Appends leave it as it was.
+- Set copies nothing into it.  A longer text leaves it as it was, a shorter one only cuts it to that length, and an
+  empty one makes it an ordinary empty string.
+- The functions that change text in place (SetChar, Overwrite, Replace, LowerCase and the like) write to the text it
+  borrows.
 
 ### [`CCharsBase::ReInit`]
 
 Kills the string and initialises it empty, as Init(void).  A string that had a mallocator of its own loses it.
-Nothing calls it.
 
 - Returns: the string.
 
@@ -140,12 +146,12 @@ empty string.  A zero inside the text is counted like any character.
 Replaces the text with a copy of szString's or psz's, resizing the array to fit.  An empty or NULL C string, an empty
 STRING, or a C string with more characters than the string can count (65,535 or more where a [`size`] is 16 bits),
 empties the string (SetEmpty).  The STRING forms copy the other's Length characters and its zero, so a
-zero inside it is kept.  A NULL psz crashes.  It does nothing to a string made by Fake, which can't be resized.
+zero inside it is kept.  A NULL psz crashes.  It copies nothing into a string made by Fake.
 
 ### [`CCharsBase::Append`]
 
-Adds to the end of the text and puts the zero back.  Each form returns the string.  If the array can't grow, the
-forms that add text add nothing.
+Adds to the end of the text and puts the zero back.  Each form returns the string.  If the array can't grow it adds
+nothing.
 
 - Append(szString) adds a C string, up to its zero.  NULL or an empty one adds nothing.  A C string too long for
   the string's Count is taken to have no length (CStringLength), and adds nothing; this can only happen where
@@ -156,14 +162,15 @@ forms that add text add nothing.
   added on past its length, up to the borrowed text's zero.
 - Append(cPadCharacter) adds one character: the character goes over the zero, and a new zero after it.
 - Append(cPadCharacter, iNumber) adds the character iNumber times.
-- Append(i) and Append(ui) add a 32 bit number in decimal, and with uiBase in that base ([`IntToString`]: bases 2
-  to 16, digits a to f in lower case).  The int64 and uint64 forms add decimal only ([`LongToString`]).  On the
-  W65C816, where an int is 16 bits, there are int16 and uint16 forms too, which call the 32 bit ones: without them
-  an int would match none of the forms exactly.
+- Append(i) and Append(ui) add a 32 bit number in decimal, and with uiBase in that base ([`IntToString`]: bases 2 to
+  16, digits a to f in lower case).  A negative number has a minus sign only in base 10; in another base its 32 bits
+  are written as an unsigned number.  A base outside 2 to 16 adds nothing.  The int64 and uint64 forms add decimal
+  only ([`LongToString`]).  On the W65C816, where an int is 16 bits, there are int16 and uint16 forms too, which call
+  the 32 bit ones: without them an int would match none of the forms exactly.
 - Append(f) and Append(d) add a float or a double through [`FloatToString`] and [`DoubleToString`], which need
-  [`NumberInit`] to have been called: without it they add nothing.  iMaxDecimals is the most decimals to write, -1
-  for as many as the number needs.  bAppendF asks for an f after the number; bAppendD is passed to the printer
-  too, which has no letter for a double and adds none.
+  [`NumberInit`] to have been called: without it they add nothing.  iMaxDecimals is how many decimals to write: the
+  number is rounded to them, or has zeros added if it has a point and fewer.  -1 writes as many as the number needs.
+  bAppendF puts an f after the number ("2.f"), and bAppendD keeps the point of a whole number ("2.").
 - Append(pcString) adds a [`CExternalString`]'s piece.  NULL or a piece of no length adds nothing.
 
 ### [`CCharsBase::AppendList`]
@@ -186,7 +193,7 @@ Adds a line feed, '\n'.  AppendNewLine(szString) adds the string and then the li
 
 ### [`CCharsBase::AppendCarriageReturn`]
 
-Adds a carriage return, '\r'.  Nothing calls it.
+Adds a carriage return, '\r'.
 
 - Returns: the string.
 
@@ -264,16 +271,16 @@ byte as two hexadecimal digits in lower case, a space between bytes.  The index 
 
 ### [`CCharsBase::AppendPointer`]
 
-Adds "0x" and the pointer's bytes as hexadecimal digits, highest first (AppendHexHiLo), so 16 digits where a
-pointer is 64 bits.  Nothing calls it.
+Adds "0x" and the pointer's bytes as hexadecimal digits, highest first (AppendHexHiLo), so 16 digits where a pointer
+is 64 bits.  StandardLib's dumps print objects' addresses with it.
 
 - Returns: the string.
 
 ### [`CCharsBase::AppendFlag`]
 
 Adds szFlagName if uiFlags has any bit of uiFlag set, with ", " before it when bAppendComma is true.
-[`CIndexTreeNode::GetFlagsString`] builds a list of a node's flags with it, passing what the call before returned
-as the next call's bAppendComma.
+[`CIndexTreeNode::GetFlagsString`] builds a list of a node's flags with it, passing as each call's bAppendComma
+whether any call before it added a name.
 
 - Returns: true if the name was added.
 
@@ -295,7 +302,7 @@ end, before the zero, and one past Length does nothing.
 ### [`CCharsBase::Minimize`]
 
 Has the array give back the room it isn't using ([`CArrayBlockBase::Finalise`]).  It does nothing to an empty string
-sharing the zero byte.  Nothing calls it.
+sharing the zero byte.  Only [`CString`]'s function of the same name calls it, and nothing calls that.
 
 ### [`CCharsBase::Text`]
 
@@ -457,7 +464,8 @@ an empty string.
 
 ### [`CCharsBase::FindDigit`]
 
-Looks for the first digit, 0 to 9, at or after index iStartIndex.  Nothing calls it.
+Looks for the first digit, 0 to 9, at or after index iStartIndex.  Only [`CString`]'s function of the same name calls
+it, and nothing calls that.
 
 - Returns: the digit's index, or not found.
 
@@ -476,7 +484,8 @@ or lengthen the string.
 
 Pairs this string's characters with those of szOldString: for each character of this string, in order, it finds
 the first equal character of the old string not yet paired with one.  Both arrays must be initialised; they are
-resized, and an element with no pair is -1.  Nothing calls it.
+resized, and an element with no pair is -1.  Only its test and [`CString`]'s function of the same name call it, and
+nothing calls that one.
 
 - `paiNewToOldIndices`: gets an element for each character of this string, the index of its pair in szOldString.
 - `paiOldToNewIndices`: gets an element for each character of szOldString, the index of its pair in this string.
@@ -606,10 +615,10 @@ and MakeCPlusPlus.
 ### [`CCharsBase::MakeCPlusPlus`]
 
 Turns the text into C++ string literals, one for each line: a double quote before each line and after it, and each
-line feed written as "\n" inside the quotes with a real line feed after them.  A double quote, a backslash, a tab and
-a carriage return are escaped with a backslash, and any other character that isn't printable ASCII below 128 is a
-backslash and three octal digits.  Bytes of 128 and more are left as they are.  An empty string becomes two quotes.
-Only its test calls it.
+line feed written as "\n" inside the quotes with a real line feed after them, except at the end of the text.  A double
+quote, a backslash, a tab and a carriage return are escaped with a backslash, and any other character below 32, and
+127, is a backslash and three octal digits.  Bytes of 128 and more are left as they are.  An empty string becomes two
+quotes.  Only its test calls it.
 
 ### [`CCharsBase::Dump`]
 
@@ -622,8 +631,7 @@ Dump(szString) prints a C string.
 
 Makes room at the end of the text for iNumberOfCharacters more characters, and one for the zero if the string had
 no array, giving an empty string an array of its own first.  The caller copies the characters in and writes the
-zero.  Asked for no characters it empties the string, which Append(szString) runs into with a C string too long for
-the Count.
+zero.  Asked for no characters it empties the string; its callers test for that first.
 
 - Returns: where the new characters go, which is where the old zero was; NULL if the array couldn't grow.
 
@@ -732,7 +740,8 @@ of the shared byte.  It frees nothing, so it is only for a string that shares th
 ### [`CCharsBase::UnfakeIfFakeEmpty`]
 
 Gives the string an array of its own (Unfake) if it is an empty one sharing the zero byte, so that what follows can
-write to it.  The Appends and Inserts of one character or of text and SetLength start with it.
+write to it.  Append of one character, the Inserts and SetLength call it before they touch the array.  The other
+Appends go through PrivateGrow, which does the same itself.
 
 ## [`CChars`]
 

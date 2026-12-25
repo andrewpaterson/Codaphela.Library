@@ -18,8 +18,8 @@ The encoding to write.  Init sets it and Kill sets it to [`UE_Unknown`].
 
 ### [`CUnicodeWriter::mpcReader`]
 
-The reader the characters come from, which is the caller's.  Its conversions and its copies of the byte order
-marks and the zero width joiner are used too.
+The reader the characters come from, which is the caller's.  Its conversions and its copies of the byte order marks are
+used too.
 
 ### [`CUnicodeWriter::mpauiDest`]
 
