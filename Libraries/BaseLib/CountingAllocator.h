@@ -30,7 +30,7 @@ public:
 	void*			Realloc(void* pv, lsize uiSize) override;
 	bool			Free(void* pv) override;
 
-	//This looks so very wrong.  CONSTRUCTABLE(CCountingAllocator) should be used!
+	//The wrapped mallocator's, not CONSTRUCTABLE's: a file names that one.
 	const char*		ClassName(void) override;
 	size			ClassSize(void) override;
 
@@ -38,7 +38,6 @@ public:
 	bool			Write(CFileWriter* pcFileWriter) override;
 	size			SizeOffset(void) override;
 
-	//This looks so very wrong.  CONSTRUCTABLE(CCountingAllocator) should be used!
 	const char*		ShortName(void) override;
 
 protected:

@@ -39,8 +39,8 @@ bool SFileStamp::Exists(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The thread is started, with each folder's notifications read into a
-// buffer of the platform's usual size.  False if it couldn't be (or this
-// platform has no notifications): Kill is still to be called.
+// buffer of the platform's usual size.  False if it couldn't be: Kill is
+// still to be called.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDirectoryWatcher::Init(void)

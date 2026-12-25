@@ -571,7 +571,7 @@ void CHashBlockBase<SIZE>::Rebuild(void)
 	Count	uiNumElements;
 	Count	uiSlot;
 
-	memset32(mauiSlots, 0, (lsize)muiNumSlots * sizeof(Count));  //In lsize, as SetNumSlots allocates them.
+	memset32(mauiSlots, 0, (lsize)muiNumSlots * sizeof(Count));  //In lsize, as Grow allocates them.
 	uiMask = muiNumSlots - 1;
 	uiNumElements = muiNumEntries;
 	for (ui = 0; ui < uiNumElements; ui++)

@@ -34,8 +34,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 struct SUndoLogStep
 {
 	CChars	szDocument;
-	CChars	szRenamed;		//Empty for an edit.
-	CChars	szContent;		//A document made: its text, while its making is undone.
+	CChars	szRenamed;		//A rename's new name, or the document one made or removed was beside.  Empty for an edit.
+	CChars	szContent;		//The text of a document removed, or of one made while its making is undone.
 	size	uiIdBefore;
 	size	uiIdAfter;
 	size	uiGroup;

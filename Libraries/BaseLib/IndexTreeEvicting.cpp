@@ -246,8 +246,8 @@ size CIndexTreeEvicting::PotentiallyEvict(uint8* puiKey, size iKeySize)
 			uiLastSize = uiSize;
 			if (!bResult && !bFlushedDeleted)
 			{
-				//Removed keys (written back) keep their memory until their removal is written, and the strategy only
-				//evicts keys that have data: write the removals, free the nodes with no data and try again.  The
+				//Removed keys (written back) keep their memory until their removal is written, and most strategies only
+				//evict keys that have data: write the removals, free the nodes with no data and try again.  The
 				//touched key's node may be gone.
 				bFlushedDeleted = true;
 				mcIndexTree.FlushDeleted();
