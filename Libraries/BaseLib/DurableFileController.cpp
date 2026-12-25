@@ -128,19 +128,26 @@ bool CDurableFileController::Begin(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CDurableFileController::AddFiles(CDurableFile* pcFile, va_list vaMarker)
+{
+	while (pcFile != NULL)
+	{
+		pcFile->AddFile();
+		pcFile = va_arg(vaMarker, CDurableFile*);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CDurableFileController::Begin(CDurableFile* pcFirst, ...)
 {
-	va_list			vaMarker;
-	CDurableFile*	pc;
-
-	pc = pcFirst;
+	va_list		vaMarker;
 
 	va_start(vaMarker, pcFirst);
-	while (pc != NULL)
-	{
-		pc->AddFile();
-		pc = va_arg(vaMarker, CDurableFile*);
-	}
+	AddFiles(pcFirst, vaMarker);
 	va_end(vaMarker);
 
 	return Begin();
@@ -227,17 +234,10 @@ bool CDurableFileController::Recover(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDurableFileController::Recover(CDurableFile* pcFirst, ...)
 {
-	va_list			vaMarker;
-	CDurableFile*	pc;
-
-	pc = pcFirst;
+	va_list		vaMarker;
 
 	va_start(vaMarker, pcFirst);
-	while (pc != NULL)
-	{
-		pc->AddFile();
-		pc = va_arg(vaMarker, CDurableFile*);
-	}
+	AddFiles(pcFirst, vaMarker);
 	va_end(vaMarker);
 
 	return Recover();

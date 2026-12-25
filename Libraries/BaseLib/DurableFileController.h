@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __FILE_DISTRIBUTOR_H__
 #define __FILE_DISTRIBUTOR_H__
+#include <stdarg.h>
 #include "FileBasic.h"
 #include "FileUtil.h"
 #include "DurableFile.h"
@@ -68,6 +69,9 @@ public:
 	void			SetSync(EDurableSync eSync);
 	bool			IsSync(void) const;
 	CDurableSet*	GetDurableSet(void);
+
+protected:
+	void			AddFiles(CDurableFile* pcFile, va_list vaMarker);
 };
 
 
