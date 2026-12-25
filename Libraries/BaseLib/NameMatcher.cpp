@@ -255,10 +255,12 @@ int32 CNameMatcher::Score(const char* szName, size uiLength, const char* szPatte
 	size				uiMatched;
 	SNameMatchRange*	psRange;
 	size				uiFirst;
+	size				uiNext;
 
 	iScore = 0;
 	uiMatched = 0;
 	uiFirst = NAME_MATCHER_NOT_MATCHED;
+	uiNext = NAME_MATCHER_NOT_MATCHED;
 	psRange = NULL;
 	for (i = 0; i < uiPatternLength; i++)
 	{
@@ -277,9 +279,13 @@ int32 CNameMatcher::Score(const char* szName, size uiLength, const char* szPatte
 		{
 			iScore += 2;
 		}
-		if (psRange && (psRange->uiStart + psRange->uiLength == uiPosition))
+		if (uiPosition == uiNext)
 		{
-			psRange->uiLength++;
+			//A run past the last kept is scored as one too.
+			if (psRange)
+			{
+				psRange->uiLength++;
+			}
 		}
 		else
 		{
@@ -296,6 +302,7 @@ int32 CNameMatcher::Score(const char* szName, size uiLength, const char* szPatte
 				psRange = NULL;
 			}
 		}
+		uiNext = uiPosition + 1;
 	}
 
 	if (uiFirst == 0)

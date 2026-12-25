@@ -184,6 +184,30 @@ void TestNameMatcherPaths(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A run past the sixteenth, which isn't kept, is scored as the others: each character that goes on with it adds, as it\ndoes to one that is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNameMatcherManyRuns(void)
+{
+	CNameMatcher	cMatcher;
+	SNameMatch		sShort;
+	SNameMatch		sLong;
+
+	//Sixteen runs of one and a last of one or of four, the names of one length.
+	cMatcher.Init("AaBbCcDdEeFfGgHhI");
+	AssertTrue(cMatcher.Match("A_a_B_b_C_c_D_d_E_e_F_f_G_g_H_h_Ijkl", &sShort));
+	cMatcher.Kill();
+	cMatcher.Init("AaBbCcDdEeFfGgHhIjkl");
+	AssertTrue(cMatcher.Match("A_a_B_b_C_c_D_d_E_e_F_f_G_g_H_h_Ijkl", &sLong));
+	cMatcher.Kill();
+	AssertSize(NAME_MATCHER_RANGES, sShort.uiNumRanges);
+	AssertSize(NAME_MATCHER_RANGES, sLong.uiNumRanges);
+	AssertInt(sShort.iScore + 36, sLong.iScore);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNameMatcher(void)
@@ -194,6 +218,7 @@ void TestNameMatcher(void)
 	TestNameMatcherMatches();
 	TestNameMatcherScores();
 	TestNameMatcherPaths();
+	TestNameMatcherManyRuns();
 
 	TestStatistics();
 }
