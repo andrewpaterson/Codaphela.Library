@@ -328,7 +328,7 @@ start becomes its start.
 Makes psPackFile the file the underlying file's position belongs to.  It saves the last file's position in maReads,
 looks up psPackFile's, and seeks the underlying file there, or to psPackFile's start if maReads has none for it.
 
-- Returns: true.
+- Returns: false if the underlying file can't be moved there, when no file's position is current.
 
 ### [`CPackFiles::WriteHeader`]
 
