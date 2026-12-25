@@ -120,6 +120,8 @@ protected:
 	CListTemplateMinimal<char>*	GetNodesKeys(CArrayVoidPtr* apvNodes);
 	CListCharsMinimal*			GetNodesStringKeys(CArrayVoidPtr* apvNodes);
 	size						GetNodeKeysSize(CArrayVoidPtr* apvNodes);
+	template<class LIST>
+	LIST*						MakeNodesKeys(CArrayVoidPtr* apvNodes);
 
 	bool					ValidateIndexTree(bool bReadNodes);
 	bool					ValidateKey(uint8* puiKey, size iKeySize);
