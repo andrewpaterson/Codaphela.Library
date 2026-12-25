@@ -11,13 +11,8 @@ whole file is in memory at once, so it is not for a file that might not fit.
 
 The free function [`CompareFileToMemory`] reads a file with one and compares it with a block of memory.
 
-Its traps:
-
-- Read doesn't free the buffer the object already holds.  A second Read, or a Read after Init(pvMem, iSize) or Set,
-  leaks it.  This is a bug.
-- Write of an object with no bytes returns false, though it has made the empty file.
-- Compare's result for blocks of different lengths has the opposite sense to its result for blocks of the same
-  length.
+A trap: Read doesn't free the buffer the object already holds.  A second Read, or a Read after Init(pvMem, iSize) or
+Set, leaks it.  This is a bug.
 
 ### [`CNaiveFile::mszFilename`]
 
@@ -98,8 +93,9 @@ How many bytes the object holds, as Size, for a caller that has a const object.
 Compares the object's bytes with the iSize bytes at pvOther.  [`CompareFileToMemory`] and the tests call it, and
 they only ask whether it is 0.
 
-The sign means two things.  For the same length it is `#!text memcmp` of the object's bytes against the other's:
-negative if the object's come first.  For different lengths it is -1 if the other block is shorter and 1 if it is
-longer, which is the other way round.  The length it gives `#!text memcmp` is narrowed to an `int`.
+Blocks of different lengths aren't compared byte by byte: the shorter comes first.  Blocks of the same length are
+compared with `#!text memcmp`.
 
-- Returns: 0 if the lengths and the bytes are the same; -1 too if just one of the two blocks is NULL.
+- Returns: 0 if the lengths and the bytes are the same, also when both blocks have no bytes, whatever pvOther is;
+  less than 0 if the object's bytes come first; more than 0 if the other's do.  It is -1 for a NULL pvOther with the
+  object's length, if that isn't 0.
