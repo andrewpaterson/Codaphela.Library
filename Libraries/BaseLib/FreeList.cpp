@@ -921,7 +921,7 @@ SFNode* CFreeList::FindNode(void* pvData, bool bIsAllocated)
 //////////////////////////////////////////////////////////////////////////
 lsize CFreeList::ByteSize(void)
 {
-	//This returns just the size of the allocated memory allocated blocks.  It does not include the free list 'header' or the link list 'header.
+	//The nodes' whole allocations: the elements, and the free list's and the linked list's headers with them.
 	//Slabs are always allocated whole.
 	if (mbSlabs)
 	{
