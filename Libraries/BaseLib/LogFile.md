@@ -70,11 +70,6 @@ The file the log describes, which Commit with no file changes.  Init sets it.  B
 its length, the reads read from it, GetFilename and Flush pass on to it, and Kill frees it if it is marked to be
 freed.
 
-### [`CLogFile::mbTouched`]
-
-Whether anything has been written or truncated since Begin.  Write and Truncate set it, and Init and End clear it.
-Nothing reads it.
-
 ### [`CLogFile::meFileMode`]
 
 The mode the file is open in as the log has it, EFM_Unknown when it is closed.  Open sets it, and Close and End set it
@@ -105,7 +100,7 @@ Whether Commit flushes the file and syncs its directory.  Init sets it, SetSync 
 ### [`CLogFile::Init`]
 
 Initialises the log over pcBackingFile, empty, closed, not begun and syncing.  If pcBackingFile is NULL it logs an
-error and returns, leaving every field but the base class's unset: Kill on such a log reads an unset pointer.
+error, and the log is only to be killed.
 
 - `pcBackingFile`: the file the log describes and Commit changes; it must stay alive while the log does.
 
@@ -405,8 +400,7 @@ builds its bytes from that write and those after it.
 
 ### [`CLogFile::FailBegun`]
 
-Logs an error that szTask can't be done before Begin, naming the file, and returns false.  The message has a stray
-']' after "if not begun.".
+Logs an error that szTask can't be done before Begin, naming the file, and returns false.
 
 ### [`CLogFile::FailFlush`]
 

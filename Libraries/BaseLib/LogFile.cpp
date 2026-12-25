@@ -41,7 +41,6 @@ void CLogFile::Init(CAbstractFile* pcBackingFile)
 	if (pcBackingFile == NULL)
 	{
 		gcLogger.Error2(__METHOD__, " Log file must have a backing file.", NULL);
-		return;
 	}
 
 	mpcBackingFile = pcBackingFile;
@@ -51,7 +50,6 @@ void CLogFile::Init(CAbstractFile* pcBackingFile)
 	miBackingFileLength = 0;
 	mbBackingFileExists = false;
 
-	mbTouched = false;
 	meFileMode = EFM_Unknown;
 	mbOpenedBackingFile = false;
 	mbBegun = false;
@@ -69,7 +67,7 @@ void CLogFile::Kill(void)
 {
 	macCommands.Kill();
 
-	if (mpcBackingFile->mbBasicFileMustFree)
+	if ((mpcBackingFile != NULL) && mpcBackingFile->mbBasicFileMustFree)
 	{
 		SafeKill(mpcBackingFile);
 	}
@@ -156,7 +154,6 @@ bool CLogFile::End(void)
 	miBackingFileLength = 0;
 	mbBegun = false;
 
-	mbTouched = false;
 	meFileMode = EFM_Unknown;
 
 	macCommands.ReInit();
@@ -249,9 +246,7 @@ bool CLogFile::FailBegun(char* szMethod, const char* szTask, CAbstractFile* pcFi
 	szError.Init(szMethod);
 	szError.Append(" Cannot ");
 	szError.Append(szTask);
-	szError.Append(" if not begun.");
-
-	szError.Append("] on file [");
+	szError.Append(" if not begun on file [");
 	GetSafeFilename(&szError, pcFile);
 	szError.Append("].");
 
@@ -619,7 +614,6 @@ lsize CLogFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 
 	if (IsFileModeWritable(meFileMode))
 	{
-		mbTouched = true;
 
 		iByteLength = iSize * iCount;
 		if (iByteLength == 0)
@@ -1362,7 +1356,6 @@ bool CLogFile::Truncate(filePos iSize)
 		return false;
 	}
 
-	mbTouched = true;
 	if (iSize > miLength)
 	{
 		//Growing fills with zeros, as a disk file does.

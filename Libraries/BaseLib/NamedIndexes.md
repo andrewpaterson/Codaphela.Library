@@ -84,10 +84,9 @@ Returns the index of szName, reading it from the files if it isn't in memory.
 
 ### [`CNamedIndexes::Remove`]
 
-Takes szName out of the tree.  Remove(const char\*) returns false for NULL; Remove(CChars\*) doesn't check, and
-crashes on NULL.
+Takes szName out of the tree.
 
-- Returns: false if the name wasn't there.
+- Returns: false if the name wasn't there or is NULL.
 
 ### [`CNamedIndexes::NumElements`]
 
@@ -172,9 +171,7 @@ size, until the next touch of a name evicts down to it.  Nothing calls it.
 
 ### [`CNamedIndexes::ValidateConfigInitialised`]
 
-Checks that Init took a config: that the config's [`CLife`] is initialised and holds it.  Its errors call it the
-"IndexedData config", copied from [`CIndexedData`]'s.
-
+Checks that Init took a config: that the config's [`CLife`] is initialised and holds it.
 - Returns: false, logging an error, if it isn't.
 
 ### [`CNamedIndexes::ValidateConfigKilled`]

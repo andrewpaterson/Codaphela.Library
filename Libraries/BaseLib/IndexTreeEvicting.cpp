@@ -279,7 +279,7 @@ size CIndexTreeEvicting::PotentiallyEvict(uint8* puiKey, size iKeySize)
 		{
 			sz.Init();
 			sz.AppendData2((const char*)puiKey, iKeySize);
-			gcLogger.Error2(__METHOD__, " Could not anything while touching evict key [", sz.Text(), "].  Tree size [", LongToString((uint64)uiSize), "] could not be reduced below cache size [", LongToString((uint64)muiCutoff), "].", NULL);
+			gcLogger.Error2(__METHOD__, " Could not evict anything while touching key [", sz.Text(), "].  Tree size [", LongToString((uint64)uiSize), "] could not be reduced below cache size [", LongToString((uint64)muiCutoff), "].", NULL);
 			sz.Kill();
 			return 0;
 		}

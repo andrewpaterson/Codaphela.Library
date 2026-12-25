@@ -37,7 +37,8 @@ strategy after its tree, which may use the orderer until then.
 ### [`CIndexTreeEvictionStrategyDataOrderer::SetIndexTree`]
 
 Sets the tree whose nodes it evicts, as [`CIndexTreeEvictionStrategy::SetIndexTree`] does, then checks that the
-tree's data orderer is this strategy's, logging an error if it isn't.  The tree is kept either way.
+tree's data orderer is this strategy's, logging an error if it isn't.  The tree is kept either way.  NULL is no tree,
+and isn't checked.
 
 ### [`CIndexTreeEvictionStrategyDataOrderer::Run`]
 

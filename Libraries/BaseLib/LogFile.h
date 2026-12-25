@@ -15,7 +15,6 @@ protected:
 
 	filePos				miBackingFileLength;
 	CAbstractFile*		mpcBackingFile;
-	bool				mbTouched;
 	EFileMode			meFileMode;
 
 	bool				mbOpenedBackingFile;
