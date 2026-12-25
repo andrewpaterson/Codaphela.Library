@@ -69,7 +69,7 @@ void CObjects::ValidateObjectsConsistency(void)
 	//Objects being Removed are flagged FREED but are still in memory while their Free() runs.  If Free()
 	//causes other objects to be killed (e.g. RemoveFreeObject) the graph is not yet consistent.
 	//Nor is it while a load is under way with hollows forwarding, which may still be pointed to (LoadBegins).
-	if (mbValidateConsistency && !mcRemovalContext.IsBusy() && ((muiLoading == 0) || masForwarders.IsEmpty()))
+	if (mbValidateConsistency && !mcRemovalContext.IsBusy() && (!IsLoading() || masForwarders.IsEmpty()))
 	{
 		apcObjects.Init();
 		GetObjectsInMemory(&apcObjects);

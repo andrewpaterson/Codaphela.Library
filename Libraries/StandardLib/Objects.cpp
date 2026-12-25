@@ -2330,7 +2330,7 @@ void CObjects::Forward(CHollowObject* pcHollow, CBaseObject* pcObject)
 	psForwarder = masForwarders.Add();
 	psForwarder->pcHollow = pcHollow;
 	psForwarder->pcObject = pcObject;
-	psForwarder->bPointed = (muiLoading == 0);
+	psForwarder->bPointed = !IsLoading();
 	guiObjectsForwarders++;
 }
 
@@ -2405,7 +2405,7 @@ void CObjects::FreeForwarders(void)
 {
 	OBJECTS_WRITE();
 
-	if (!IsHomeThread() || mcRemovalContext.IsBusy() || (muiLoading != 0))
+	if (!IsHomeThread() || mcRemovalContext.IsBusy() || IsLoading())
 	{
 		return;
 	}
@@ -2467,7 +2467,7 @@ void CObjects::LoadedGoes(CBaseObject* pcObject)
 {
 	size	i;
 
-	for (i = 0; (muiLoading != 0) && (i < masForwarders.NumElements()); i++)
+	for (i = 0; IsLoading() && (i < masForwarders.NumElements()); i++)
 	{
 		if (masForwarders.Get(i)->pcObject == pcObject)
 		{
@@ -4020,13 +4020,13 @@ bool CObjects::ReplaceBaseObject(CBaseObject* pcExisting, CBaseObject* pcObject)
 	if (pcExisting->IsHollow() && !pcObject->IsHollow() && MustForward())
 	{
 		//While a load is under way what points to pcExisting does until it ends (LoadBegins).
-		cRemapper.RemapFroms(pcExisting, pcObject, muiLoading == 0);
+		cRemapper.RemapFroms(pcExisting, pcObject, !IsLoading());
 		Forward((CHollowObject*)pcExisting, pcObject);
 	}
 	else
 	{
 		//A hollow being loaded as pcExisting (which couldn't be read) forwards to what replaces that.
-		for (i = 0; (muiLoading != 0) && (i < masForwarders.NumElements()); i++)
+		for (i = 0; IsLoading() && (i < masForwarders.NumElements()); i++)
 		{
 			if (!masForwarders.Get(i)->bPointed && (masForwarders.Get(i)->pcObject == pcExisting))
 			{

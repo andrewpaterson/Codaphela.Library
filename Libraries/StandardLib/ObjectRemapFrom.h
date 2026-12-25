@@ -27,6 +27,7 @@ class CObjectRemapFrom
 {
 public:
 	size	Remap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
+	//noinspection DataClump: what one remap is asked to do, passed down through its steps; nothing keeps the three together.
 	size	RemapFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew, bool bPoint);
 	void	PointFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
 

@@ -169,6 +169,7 @@ protected:
 	CArrayBaseObjectPtr		mapcWaitingToBeFreed;  //Objects other threads found dead, for the home thread to free (Collect).
 	CArrayForwardingHollow	masForwarders;  //Hollows loaded while other threads were registered, until none can still ask one (FreeForwarders).
 	size					muiForwardersMarked;  //The first of masForwarders, forwarding when the threads' ways in were last marked.
+	//noinspection LockConsistency: every use holds the object system's lock but a Debug check of a pointer found wrong (CPointer::Dehollow).
 	size					muiLoading;  //Loads under way, one inside another (LoadBegins).
 	uint32					muiWalkStamp;  //The base of the last walk started.  See WALK_STAMP_STEP.
 	bool					mbWorker;  //A worker thread's own object system (ObjectsWorkerInit): that thread is its home.
