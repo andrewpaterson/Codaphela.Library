@@ -507,6 +507,11 @@ void TestYAMLParserErrors(void)
 	AssertYAMLError("a: 1\n[b]: 2\n", "A key can't be a [ ] or { } collection");
 	AssertYAMLError("? a: b\n", "Complex keys (?) are not supported");
 	AssertYAMLError("a: 1\n? b: c\n", "Complex keys (?) are not supported");
+	AssertYAMLError("a: {&x b: 2}\n", "InMemory(0,4): Anchors (&) are not supported");
+	AssertYAMLError("a: {b: 1, *c : 3}\n", "Aliases (*) are not supported");
+	AssertYAMLError("a: {!!str b: 2}\n", "Tags on keys are not supported");
+	AssertYAMLError("a: {[b]: 2}\n", "A key can't be a [ ] or { } collection");
+	AssertYAMLError("a: {, b: 2}\n", "A value can't start with ',', ']' or '}' (quote it)");
 	AssertYAMLError("a: 1\nb #c: 2\n", "Expected ':' after a key");
 	AssertYAMLError("a: 1\nb\n", "InMemory(1,1): Expected ':' after a key");
 	AssertYAMLError("a: 1\n\"b\":2\n", "Expected a space after a key's ':'");
