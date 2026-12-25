@@ -863,6 +863,56 @@ void TestIndexBlockMapIterator(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A value's size isn't held to what a tree's node may hold: what is written is read back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexBlockReadWriteSizes(void)
+{
+	CIndexBlock		cIndex;
+	CFileBasic		cFile;
+	size			auiSizes[4] = { 0, 1, 8192, 8193 };
+	uint8*			puiData;
+	void*			pvData;
+	size			uiDataSize;
+	size			i;
+	uint8			uiKey;
+
+	puiData = (uint8*)malloc(8193);
+	for (i = 0; i < 8193; i++)
+	{
+		puiData[i] = (uint8)(i * 7);
+	}
+
+	cIndex.Init();
+	for (i = 0; i < 4; i++)
+	{
+		uiKey = (uint8)i;
+		AssertTrue(cIndex.Put(&uiKey, 1, puiData, auiSizes[i]));
+	}
+	cFile.Init(MemoryFile());
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cIndex.Write(&cFile));
+	cIndex.Kill();
+
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+	AssertTrue(cIndex.Read(&cFile));
+	AssertSize(4, cIndex.NumElements());
+	for (i = 0; i < 4; i++)
+	{
+		uiKey = (uint8)i;
+		AssertTrue(cIndex.Get(&uiKey, 1, &pvData, &uiDataSize));
+		AssertSize(auiSizes[i], uiDataSize);
+		AssertMemory(puiData, pvData, auiSizes[i]);
+	}
+	cIndex.Kill();
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	free(puiData);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexBlock(void)
@@ -884,6 +934,7 @@ void TestIndexBlock(void)
 	TestIndexBlockPrimitiveBlock();
 	TestIndexBlockStringBlock();
 	TestIndexBlockMapIterator();
+	TestIndexBlockReadWriteSizes();
 
 	DataOrderersKill();
 	MemoryKill();

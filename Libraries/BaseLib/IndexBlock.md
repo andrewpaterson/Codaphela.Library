@@ -163,10 +163,9 @@ which calls back [`CIndexBlock::AdjustDataSize`] and [`CIndexBlock::WriteData`])
 
 Reads an index Write wrote into an index that isn't initialised: it initialises it from the configuration in the file,
 then puts each key with a block of its value's bytes ([`CIndexBlock::ReadData`]).  An index already initialised is
-overwritten, its blocks leaked.  [`CIndexTreeMemory::ReadElement`] reads each key into 1024 bytes on the stack, so a
-key longer than that, which [`MAX_KEY_SIZE`] allows, overruns it.
+overwritten, its blocks leaked.
 
-- Returns: false if a read failed.
+- Returns: false if a read failed, a key is empty or longer than the tree takes, or a block couldn't be allocated.
 
 ### [`CIndexBlock::WriteData`]
 

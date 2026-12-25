@@ -1035,8 +1035,9 @@ bool CIndexTreeMemory::ReadElement(CFileReader* pcFileReader)
 	{
 		return false;
 	}
-	//The sizes are the file's: Put checks them too, but the key is read first.
-	if (!ValidatePut(iKeySize, iValueSize))
+	//The key's size is the file's: Put checks it too, but the key is read first.  Put checks the value's too, if the
+	//tree is to hold it: mpcDataIO may keep it elsewhere.
+	if (!ValidateKeySize(iKeySize))
 	{
 		return false;
 	}

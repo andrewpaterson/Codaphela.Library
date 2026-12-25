@@ -411,11 +411,12 @@ data through mpcDataIO's WriteData, which is passed an [`SIndexIOElement`] point
 Reads one key: its length, its data's size and its bytes, and then calls mpcDataIO's ReadData with an
 [`SIndexIOElement`] pointing at the key.  The callback puts the key and reads the data.
 
-The key's bytes go in a buffer of [`MAX_KEY_SIZE`] on the stack, so both sizes are checked against the tree's limits
-first ([`CIndexTree::ValidatePut`]).
+The key's bytes go in a buffer of [`MAX_KEY_SIZE`] on the stack, so the key's size is checked against the tree's limit
+first ([`CIndexTree::ValidateKeySize`]).  The data's size is left to the callback, which may keep the data outside the
+tree, as [`CIndexBlock::ReadData`] does, where the tree's limit doesn't hold.
 
-- Returns: false if a read failed or the callback returned false, or, logging an error, if the key or its data is
-  empty or longer than the tree takes.
+- Returns: false if a read failed or the callback returned false, or, logging an error, if the key is empty or longer
+  than the tree takes.
 
 ### [`CIndexTreeMemory::WriteIndexTreeHeader`]
 
