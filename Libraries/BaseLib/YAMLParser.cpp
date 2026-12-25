@@ -121,6 +121,28 @@ ETristate CYAMLParser::Parse(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// From a document marker to the next line's content: szError if anything else is on the
+// marker's line.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CYAMLParser::StepOverMarker(const char* szError)
+{
+	ETristate	tResult;
+
+	Step(3);
+	mcParser.SkipWhitespace();
+	if (!IsLineEnd())
+	{
+		return Error(szError);
+	}
+	tResult = EndLine();
+	ReturnOnError(tResult);
+	return SkipToContent();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // One document: an optional --- line, the root node, an optional ...
 // line.  The root of a mapping or a sequence is its tag, named ""; a
 // scalar root is an unnamed attribute of a root tag named "".
@@ -142,15 +164,7 @@ ETristate CYAMLParser::ParseRoot(void)
 
 	if (IsDocumentMarker("---"))
 	{
-		Step(3);
-		mcParser.SkipWhitespace();
-		if (!IsLineEnd())
-		{
-			return Error("A value on the --- line is not supported");
-		}
-		tResult = EndLine();
-		ReturnOnError(tResult);
-		tResult = SkipToContent();
+		tResult = StepOverMarker("A value on the --- line is not supported");
 		ReturnOnError(tResult);
 	}
 
@@ -199,15 +213,7 @@ ETristate CYAMLParser::ParseRoot(void)
 
 	if (IsDocumentMarker("..."))
 	{
-		Step(3);
-		mcParser.SkipWhitespace();
-		if (!IsLineEnd())
-		{
-			return Error("A value on the ... line is not supported");
-		}
-		tResult = EndLine();
-		ReturnOnError(tResult);
-		tResult = SkipToContent();
+		tResult = StepOverMarker("A value on the ... line is not supported");
 		ReturnOnError(tResult);
 	}
 
