@@ -226,7 +226,7 @@ void TestGerberParserCommandMeasurementMode(void)
 	szSyntaxError = strstr(szLogText, "Syntax Error");
 	AssertString(
 "Syntax Error, could not parse Command:\n"
-"%MOPT*\n"
+"%MOPT*%\n"
 "   ^\n", szSyntaxError);
 
 	cCommands.Kill();
