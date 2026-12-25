@@ -159,8 +159,9 @@ Returns the free list for a size's class, making it if there is none.  It looks 
 class's index; the first time for a class it searches mcOrder by stride, and makes a free list of the class's list
 size, aligned to 4, if none is there.
 
-- Returns: the free list; NULL if there is no memory for one, or, with an error logged, if no class holds the size,
-  which is so for 0 and when the size classes were never initialised ([`DataMemoryInit`]).
+- Returns: the free list; NULL if there is no memory for one, or, with an error logged, if no class holds the size.
+  AllocateInFreeList is only for sizes that one does, so with classes never initialised ([`DataMemoryInit`]) nothing
+  gets here: every block is a large one.
 
 ### [`CDataMemory::AllocateInFreeList`]
 
