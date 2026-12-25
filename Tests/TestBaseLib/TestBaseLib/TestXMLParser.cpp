@@ -614,6 +614,25 @@ void TestXMLParserPositions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The letters 0xf8 to 0xff are letters of a name, as those below them are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserLatin1Names(void)
+{
+	CMarkup		cMarkup;
+	CXMLParser	cXMLParser;
+
+	cMarkup.Init();
+	cXMLParser.Init("<\xe9\xfc\xff \xf9=\"1\"/>", "", &cMarkup, NULL);
+	AssertTritrue(cXMLParser.Parse());
+	AssertTrue(cMarkup.mpcDoc->Is("\xe9\xfc\xff"));
+	cXMLParser.Kill();
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -635,6 +654,7 @@ void TestXMLParser(void)
 	TestXMLParserEncoding();
 	TestXMLParserSpaceBeforeValue();
 	TestXMLParserPositions();
+	TestXMLParserLatin1Names();
 
 	DataMemoryKill();
 	TestStatistics();
