@@ -662,7 +662,7 @@ NO_INLINE size ThreadStackFromsClearInside(CEmbeddedObject* pcObject)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-NO_INLINE size ThreadStackFromsRemapInside(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew)
+NO_INLINE size ThreadStackFromsRemapInside(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew, bool bPoint)
 {
 	SObjectsThread*		psThread;
 	SThreadStackFrom*	pasFroms;
@@ -690,13 +690,53 @@ NO_INLINE size ThreadStackFromsRemapInside(CEmbeddedObject* pcOld, CEmbeddedObje
 		{
 			if (pasFroms[j].pcObject == pcOld)
 			{
-				pasFroms[j].pcPointer->UnsafePointTo(pcNew);
+				if (bPoint)
+				{
+					pasFroms[j].pcPointer->UnsafePointTo(pcNew);
+				}
 				pasFroms[j].pcObject = pcNew;
 				uiNum++;
 			}
 		}
 	}
 	return uiNum;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+NO_INLINE void ThreadStackFromsPointInside(CEmbeddedObject* pcObject)
+{
+	SObjectsThread*		psThread;
+	SThreadStackFrom*	pasFroms;
+	size				uiNumFroms;
+	size				i;
+	size				j;
+
+	if (pcObject->IsThreadsOwn())
+	{
+		return;
+	}
+
+	for (i = 0; i < gapsObjectsThreads.NumElements(); i++)
+	{
+		psThread = ObjectsThreadKeeping(i);
+		if (psThread == NULL)
+		{
+			continue;
+		}
+		pasFroms = psThread->asStackFroms.GetData();
+		uiNumFroms = psThread->asStackFroms.NumElements();
+		for (j = 0; j < uiNumFroms; j++)
+		{
+			if (pasFroms[j].pcObject == pcObject)
+			{
+				pasFroms[j].pcPointer->UnsafePointTo(pcObject);
+			}
+		}
+	}
 }
 
 

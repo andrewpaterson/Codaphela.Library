@@ -35,7 +35,7 @@ size CObjectRemapFrom::Remap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew)
 	bool	bHeapFromChanged;
 
 	bHeapFromChanged = pcOld->HasHeapFroms();
-	iCount = RemapFroms(pcOld, pcNew);
+	iCount = RemapFroms(pcOld, pcNew, true);
 	pcOld->KillInternal(bHeapFromChanged, true);
 	return iCount;
 }
@@ -47,8 +47,11 @@ size CObjectRemapFrom::Remap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew)
 // Pointers to an embedded object pcNew doesn't have are left for pcOld's
 // Kill to clear.
 //
+// Without bPoint they become pcNew's froms, but each goes on pointing to
+// pcOld until PointFroms: other threads mustn't see pcNew yet.
+//
 //////////////////////////////////////////////////////////////////////////
-size CObjectRemapFrom::RemapFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew)
+size CObjectRemapFrom::RemapFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew, bool bPoint)
 {
 	size				iCount;
 	CEmbeddedObject*	pcEmbeddedOld;
@@ -64,7 +67,7 @@ size CObjectRemapFrom::RemapFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew
 		pcEmbeddedOld = pcOld->GetEmbeddedObject(i);
 		pcEmbeddedNew = pcNew->GetEmbeddedObject(i);
 
-		iCount += RemapEmbedded(pcEmbeddedNew, pcEmbeddedOld);
+		iCount += RemapEmbedded(pcEmbeddedNew, pcEmbeddedOld, bPoint);
 	}
 
 	//An embedded object pcNew doesn't have (it is of a class with fewer) keeps its froms until pcOld is killed, which
@@ -80,7 +83,7 @@ size CObjectRemapFrom::RemapFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew
 // froms (and any thread's) and its weak froms.
 //
 //////////////////////////////////////////////////////////////////////////
-size CObjectRemapFrom::RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pcOld)
+size CObjectRemapFrom::RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pcOld, bool bPoint)
 {
 	size				iNumHeapFroms;
 	size				i;
@@ -101,7 +104,10 @@ size CObjectRemapFrom::RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pc
 			//The old object points to itself.  That pointer is killed with the old object so it must not be moved to the new object.
 			continue;
 		}
-		iCount += pvFrom->RemapPointerTos(pcOld, pcNew);
+		if (bPoint)
+		{
+			iCount += pvFrom->RemapPointerTos(pcOld, pcNew);
+		}
 
 		if (pcNew->IsInitialised())
 		{
@@ -120,7 +126,7 @@ size CObjectRemapFrom::RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pc
 	pcStackPointer = pcFirstStackPointer;
 	if (pcStackPointer)
 	{
-		while (pcStackPointer)
+		while (bPoint && pcStackPointer)
 		{
 			psStackPointer = pcStackPointer->Get();
 			if (psStackPointer->eType == SPT_Pointer)
@@ -140,7 +146,7 @@ size CObjectRemapFrom::RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pc
 		}
 		pcNew->AddStackPointersForRemap(pcFirstStackPointer);
 	}
-	iCount += ThreadStackFromsRemap(pcOld, pcNew);
+	iCount += ThreadStackFromsRemap(pcOld, pcNew, bPoint);
 
 	//Weak references follow the object, as its pointers do.
 	pcOld->GetObjectsOrDefault()->MoveWeakFroms(pcOld, pcNew);
@@ -148,6 +154,58 @@ size CObjectRemapFrom::RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pc
 	pcOld->PostRemapFroms();
 
 	return iCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rest of RemapFroms without bPoint: pcNew's froms (and those of its
+// embedded objects) that still point to pcOld are pointed to pcNew.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectRemapFrom::PointFroms(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew)
+{
+	size	uiNumEmbedded;
+	size	i;
+
+	uiNumEmbedded = CalculateNumEmbedded(pcOld, pcNew);
+	for (i = 0; i < uiNumEmbedded; i++)
+	{
+		PointEmbedded(pcOld->GetEmbeddedObject(i), pcNew->GetEmbeddedObject(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectRemapFrom::PointEmbedded(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew)
+{
+	size				uiNumHeapFroms;
+	size				i;
+	CStackPointer*		pcStackPointer;
+	SStackPointer*		psStackPointer;
+
+	uiNumHeapFroms = pcNew->CEmbeddedObject::NumHeapFroms();
+	for (i = 0; i < uiNumHeapFroms; i++)
+	{
+		pcNew->CEmbeddedObject::GetHeapFrom(i)->RemapPointerTos(pcOld, pcNew);
+	}
+
+	for (pcStackPointer = pcNew->GetFirstStackFrom(); pcStackPointer != NULL; pcStackPointer = pcStackPointer->GetNext())
+	{
+		psStackPointer = pcStackPointer->Get();
+		if (psStackPointer->eType == SPT_Collection)
+		{
+			psStackPointer->u.pcCollection->RemapPointerTos(pcOld, pcNew);
+		}
+		else if (psStackPointer->u.pcPointer->Object() == pcOld)
+		{
+			psStackPointer->u.pcPointer->UnsafePointTo(pcNew);
+		}
+	}
+	ThreadStackFromsPoint(pcNew);
 }
 
 

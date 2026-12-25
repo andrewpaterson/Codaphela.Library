@@ -800,6 +800,7 @@ CEmbeddedObject* CPointer::Return(void)
 	pOldObject = mpcObject;
 	if (pOldObject)
 	{
+		pOldObject = pOldObject->LoadedAs();
 		pOldObject->UnlinkStackFrom(this);
 		mpcObject = NULL;
 	}
@@ -973,7 +974,8 @@ CEmbeddedObject* CPointer::Dehollow(CEmbeddedObject* pcObject)
 
 	pcLoaded = pcObject->Dehollow();
 #ifdef _DEBUG
-	if ((pcLoaded != NULL) && (pcLoaded != pcObject) && (LoadObject() != pcLoaded))
+	//Inside a load what pointed to a hollow does until the load ends (CObjects::LoadBegins).
+	if ((pcLoaded != NULL) && (pcLoaded != pcObject) && (LoadObject() != pcLoaded) && !pcLoaded->GetObjectsOrDefault()->IsLoading())
 	{
 		gcLogger.Error2(__METHOD__, " A pointer ", (mpcEmbedding != NULL) ? "field" : "on the stack", " to hollow {", ObjectToString(pcObject), "} wasn't pointed at what the hollow was loaded as, {", ObjectToString(pcLoaded), "}: it points at {", ObjectToString(LoadObject()), "}.", NULL);
 	}

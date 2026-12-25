@@ -537,16 +537,31 @@ void CEmbeddedObject::GetPointerFieldsTo(CEmbeddedObject* pcTo, CArrayHeapFromPo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What this was loaded as, if it is a hollow (or in one) that has been;
+// otherwise this.  What pointed to a hollow does until its load ends, with
+// the from on the object (CObjects::LoadBegins): a pointer that lets go of
+// it meanwhile, from an object's Load, lets go of the object.
+//
+//////////////////////////////////////////////////////////////////////////
+CEmbeddedObject* CEmbeddedObject::LoadedAs(void)
+{
+	return OBJECTS_SELDOM(guiObjectsForwarders != 0) ? GetObjectsOrDefault()->Forwarded(this) : this;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFreeResult CEmbeddedObject::RemoveHeapFromTryFree(CBaseObject* pcFromObject)
 {
 	OBJECTS_INSIDE();
 
-	bool			bRemoved;
-	EFreeResult		eResult;
+	CEmbeddedObject*	pcLoaded;
+	bool				bRemoved;
+	EFreeResult			eResult;
 #ifdef _DEBUG
-	CObjects*		pcObjectsThisIn;
+	CObjects*			pcObjectsThisIn;
 
 	pcObjectsThisIn = GetObjectsThisIn();
 #endif
@@ -555,6 +570,12 @@ EFreeResult CEmbeddedObject::RemoveHeapFromTryFree(CBaseObject* pcFromObject)
 	bRemoved = UnlinkHeapFrom(pcFromObject);
 	if (!bRemoved)
 	{
+		//A hollow being loaded is still pointed to, but its froms are the object's (CObjects::LoadBegins).
+		pcLoaded = LoadedAs();
+		if (pcLoaded != this)
+		{
+			return pcLoaded->RemoveHeapFromTryFree(pcFromObject);
+		}
 		gcLogger.Error2(__METHOD__, " Could not remove Object {", ObjectToString(pcFromObject), "} Heap-From from Object {", ObjectToString(this), "}.", NULL);
 		return FR_Error;
 	}
@@ -1008,11 +1029,18 @@ EFreeResult CEmbeddedObject::RemoveStackFromTryFree(CPointer* ppPointer)
 {
 	OBJECTS_INSIDE();
 
-	bool	bRemoved;
+	CEmbeddedObject*	pcLoaded;
+	bool				bRemoved;
 
 	bRemoved = UnlinkStackFrom(ppPointer);
 	if (!bRemoved)
 	{
+		//A hollow being loaded is still pointed to, but its froms are the object's (CObjects::LoadBegins).
+		pcLoaded = LoadedAs();
+		if (pcLoaded != this)
+		{
+			return pcLoaded->RemoveStackFromTryFree(ppPointer);
+		}
 		gcLogger.Error2(__METHOD__, " Could not remove Pointer Stack-From from Object {", ObjectToString(this), "}.", NULL);
 		return FR_Error;
 	}

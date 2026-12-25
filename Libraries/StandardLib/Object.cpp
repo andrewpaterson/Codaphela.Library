@@ -527,6 +527,7 @@ bool CObject::ClearPointerTos(bool bFree)
 	CBaseObject*		pcEmbedded;
 	size				uiNumPointers;
 	CPointer*			pcPointer;
+	CEmbeddedObject*	pcPointee;
 	bool				bResult;
 	CObjects*			pcWorker;
 
@@ -556,9 +557,10 @@ bool CObject::ClearPointerTos(bool bFree)
 		{
 			//An object freed with this drops its froms anyway: unlinking from a hub (one search of its froms for each
 			//object freed with it) was the cost of freeing them together.  Others, embedded hollow objects too, keep living.
-			if (pcPointer->Object() && !pcPointer->Object()->IsBeingFreed())
+			pcPointee = pcPointer->Object() ? pcPointer->Object()->LoadedAs() : NULL;
+			if (pcPointee && !pcPointee->IsBeingFreed())
 			{
-				pcPointer->Object()->UnlinkHeapFrom(this);
+				pcPointee->UnlinkHeapFrom(this);
 			}
 			pcPointer->UnsafeClearObject();
 		}

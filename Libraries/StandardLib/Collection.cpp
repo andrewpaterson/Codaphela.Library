@@ -276,7 +276,12 @@ bool CCollection::UnlinkFrom(CEmbeddedObject* pcObject)
 //////////////////////////////////////////////////////////////////////////
 bool CCollection::UnlinkFromUnlessFreed(CEmbeddedObject* pcObject)
 {
-	if ((pcObject == NULL) || pcObject->IsBeingFreed())
+	if (pcObject == NULL)
+	{
+		return true;
+	}
+	pcObject = pcObject->LoadedAs();
+	if (pcObject->IsBeingFreed())
 	{
 		return true;
 	}
@@ -312,6 +317,7 @@ bool CCollection::RemoveObjectTryFree(CEmbeddedObject* pcObject, bool bValidate)
 		return true;
 	}
 
+	pcObject = pcObject->LoadedAs();
 	if (OBJECTS_SELDOM(IsAcross(GetWorkerObjects(), pcObject)))
 	{
 		return RemoveAcrossTryFree(pcObject);
@@ -391,6 +397,7 @@ bool CCollection::RemoveObjectCopiesTryFree(CEmbeddedObject* pcObject, size uiRe
 	}
 
 	bResult = true;
+	pcObject = pcObject->LoadedAs();
 	for (i = 1; i < uiRemoved; i++)
 	{
 		bResult &= UnlinkFrom(pcObject);

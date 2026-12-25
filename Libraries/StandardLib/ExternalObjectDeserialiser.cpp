@@ -103,6 +103,7 @@ bool CExternalObjectDeserialiser::IsRefused(void) const
 CBaseObject* CExternalObjectDeserialiser::Read(const char* szObjectName)
 {
 	CBaseObject*	pvObject;
+	size			uiForwarders;
 
 	if (!mpcReader->Begin())
 	{
@@ -131,7 +132,9 @@ CBaseObject* CExternalObjectDeserialiser::Read(const char* szObjectName)
 		}
 	}
 
+	uiForwarders = mpcObjects->LoadBegins();
 	pvObject = ReadObjectAndDependents(szObjectName);
+	mpcObjects->LoadEnds(uiForwarders);
 	if (!mpcReader->End())
 	{
 		//What was read is in memory already: it's still the result.

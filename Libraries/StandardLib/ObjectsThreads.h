@@ -92,7 +92,8 @@ inline bool ThreadStackFromRemoveAnywhere(CEmbeddedObject* pcObject, CPointer* p
 inline bool ThreadStackFromsHas(CEmbeddedObject* pcObject) { return false; }
 inline size ThreadStackFromsNum(CEmbeddedObject* pcObject) { return 0; }
 inline size ThreadStackFromsClear(CEmbeddedObject* pcObject) { return 0; }
-inline size ThreadStackFromsRemap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew) { return 0; }
+inline size ThreadStackFromsRemap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew, bool bPoint) { return 0; }
+inline void ThreadStackFromsPoint(CEmbeddedObject* pcObject) {}
 inline bool ThreadStackFromsHasOnAnotherThread(CEmbeddedObject* pcObject) { return false; }
 inline size ThreadStackFromsNumOnOtherThreads(void) { return 0; }
 inline void ThreadStackFromsAddresses(CArrayVoidPtr* papvAddresses) {}
@@ -139,7 +140,8 @@ bool	ThreadStackFromRemoveAnywhereInside(CEmbeddedObject* pcObject, CPointer* pp
 bool	ThreadStackFromsHasInside(CEmbeddedObject* pcObject);
 size	ThreadStackFromsNumInside(CEmbeddedObject* pcObject);
 size	ThreadStackFromsClearInside(CEmbeddedObject* pcObject);
-size	ThreadStackFromsRemapInside(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew);
+size	ThreadStackFromsRemapInside(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew, bool bPoint);
+void	ThreadStackFromsPointInside(CEmbeddedObject* pcObject);
 bool	ThreadStackFromsHasOnAnotherThreadInside(CEmbeddedObject* pcObject);
 size	ThreadStackFromsNumOnOtherThreadsInside(void);
 void	ThreadStackFromsAddressesInside(CArrayVoidPtr* papvAddresses);
@@ -264,10 +266,21 @@ inline size ThreadStackFromsClear(CEmbeddedObject* pcObject)
 
 
 //pcOld has become pcNew (a hollow loaded): each pointer the threads keep as a from of pcOld is pointed at pcNew, and
-//is a from of it.  How many.
-inline size ThreadStackFromsRemap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew)
+//is a from of it.  How many.  Without bPoint each is a from of pcNew but isn't pointed at it until
+//ThreadStackFromsPoint.
+inline size ThreadStackFromsRemap(CEmbeddedObject* pcOld, CEmbeddedObject* pcNew, bool bPoint)
 {
-	return ObjectsThreadsKeeping() ? ThreadStackFromsRemapInside(pcOld, pcNew) : 0;
+	return ObjectsThreadsKeeping() ? ThreadStackFromsRemapInside(pcOld, pcNew, bPoint) : 0;
+}
+
+
+//Each pointer the threads keep as a from of pcObject is pointed at it.
+inline void ThreadStackFromsPoint(CEmbeddedObject* pcObject)
+{
+	if (ObjectsThreadsKeeping())
+	{
+		ThreadStackFromsPointInside(pcObject);
+	}
 }
 
 
