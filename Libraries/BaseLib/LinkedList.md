@@ -160,3 +160,13 @@ equal to it, so a list kept this way stays in the order nodes were added among e
 
 - `fCompare`: called with psNode's value first, then a node's.
 - `iOffset`: how far after each node's start the value compared is, as for BubbleSort.
+
+### [`CLinkedList::SetNextOf`]
+
+Makes psNext the node after psNode, or the list's first when psNode is NULL.  It sets that one pointer only: psNext's
+own is the caller's to set.  Swap calls it.
+
+### [`CLinkedList::SetPrevOf`]
+
+Makes psPrev the node before psNode, or the list's last when psNode is NULL.  It sets that one pointer only: psPrev's
+own is the caller's to set.  Swap calls it.
