@@ -464,6 +464,13 @@ char* CChunkFileFileSystem::IterateName(SChunkFilenameIterator* psIter)
 		mpcChunkFile->ReadChunkEnd();
 		psIter->aiIndex.Pop();
 
+		if (psIter->aiIndex.NumElements() == 0)
+		{
+			//The file's own chunk has none.
+			psIter->bDone = true;
+			return NULL;
+		}
+
 		piIndex = psIter->aiIndex.Tail();
 		szName = mpcChunkFile->GetTailChunkNameForIndex(*piIndex);
 		iLength = StrLen(szName);

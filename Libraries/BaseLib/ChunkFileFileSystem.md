@@ -166,9 +166,7 @@ Returns the path of the next chunk that holds no chunks, in the order they were 
 It walks the chunks depth first, beginning each in turn ([`CChunkFile::ReadChunkBegin`]) and ending it as it leaves;
 at the end it ends the file's own chunk too, which StopIteration begins again.
 
-Two cases go wrong.  A chunk file with no chunks: the file's own chunk is taken for a chunk without chunks, and after
-ending it IterateName reads the number of a chunk above it, which there isn't (a NULL pointer).  A chunk whose name
-isn't among the file's names: it returns NULL as at the end, but the walk hasn't ended.
+At a chunk whose name isn't among the file's names it returns NULL as at the end, but the walk hasn't ended.
 
 - Returns: the path, without a leading '/' (psIter's szValue, until the next call); NULL at the end.
 
