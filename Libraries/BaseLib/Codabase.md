@@ -19,8 +19,8 @@ How it is driven:
    the disk.
 3. Or BeginWriteTransaction and BeginReadTransaction make transactions, each used and killed by its caller, with or
    without a session open on another thread.
-4. Kill throws away whatever no commit was asked for, as a crash would.  It ends the transactions still alive: every call on
-   one fails from then on, and it still has to be killed.
+4. Kill throws away whatever no commit was asked for, as a crash would.  It ends the transactions still alive: every
+   call on one fails from then on, and it still has to be killed.
 
 The store is only ever changed inside a commit.  A commit applies one write transaction's changes to the store,
 flushes it, ends the durable bracket (EndBracketLocked), which is what puts the changes on the disk,
@@ -139,8 +139,8 @@ Whether Init could initialise the file controller.  Start fails, logged, if it c
 ### [`CCodabase::mcMutex`]
 
 The store mutex.  It guards the store, the versions, the commit number, the open snapshots, the reserved names, the
-start numbers, the list of write transactions and mbFailed.  A commit holds it as it changes the store, and lets go of it
-while it writes the files (EndBracketLocked).
+start numbers, the list of write transactions and mbFailed.  A commit holds it as it changes the store, and lets go of
+it while it writes the files (EndBracketLocked).
 
 ### [`CCodabase::mcWritten`]
 
@@ -328,8 +328,9 @@ for other transactions: they wait, or die, when they lock records.  The caller k
 
 ### [`CCodabase::BeginReadTransaction`]
 
-Allocates a read transaction whose snapshot is the last commit, and adds the snapshot to maiSnapshots so commits
-keep old versions for it.  It waits for no writer, except while a commit is writing the files.  The caller kills and frees it.
+Allocates a read transaction whose snapshot is the last commit, and adds the snapshot to maiSnapshots so commits keep
+old versions for it.  It waits for no writer, except while a commit is writing the files.  The caller kills and frees
+it.
 
 - Returns: the transaction; NULL, logged, if the Codabase isn't started.
 
@@ -351,15 +352,15 @@ which recovers.
 
 ### [`CCodabase::HoldStartedCommits`]
 
-Sets whether a commit that StartCommit starts is left unbegun ([`CCommitThread::Hold`]), so that a test can use the session
-over it for as long as it needs.  While it is held back, whatever waits for that commit doesn't return: CommitSoFar, Close
-and another StartCommit.  Kill makes the commit and ends.
+Sets whether a commit that StartCommit starts is left unbegun ([`CCommitThread::Hold`]), so that a test can use the
+session over it for as long as it needs.  While it is held back, whatever waits for that commit doesn't return:
+CommitSoFar, Close and another StartCommit.  Kill makes the commit and ends.
 
 ### [`CCodabase::HoldWrites`]
 
-Sets whether a commit waits just before it writes the files, the store mutex let go of, so that a test can read the store
-meanwhile for as long as it needs.  While it is held back, whatever would change the store waits (LockWritten), Close and
-Kill among it.
+Sets whether a commit waits just before it writes the files, the store mutex let go of, so that a test can read the
+store meanwhile for as long as it needs.  While it is held back, whatever would change the store waits (LockWritten),
+Close and Kill among it.
 
 ### [`CCodabase::IsWriting`]
 
@@ -481,8 +482,8 @@ Starts a commit of what the session has written so far and goes on with the sess
 
 ### [`CCodabase::CommitProgress`]
 
-Returns how far the commit the session started is ([`CWriteTransaction::CommitProgress`]).  With no session open, or if the
-call is refused (BeginDirectCall), it returns CP_None.
+Returns how far the commit the session started is ([`CWriteTransaction::CommitProgress`]).  With no session open, or if
+the call is refused (BeginDirectCall), it returns CP_None.
 
 ### [`CCodabase::UncommittedBytes`]
 
@@ -685,10 +686,10 @@ it commits, aborts or dies.
 
 ### [`CCodabase::CommitWriteSet`]
 
-Commits a write transaction's changes.  It waits for a commit that is being written (LockWritten).  Then it applies the removals, then the
-additions and changes (ApplyLocked), so a name taken from one record can be given to another, and then commits
-(CommitLocked).  If a change can't be applied it marks the Codabase failed, since some of the changes may be in the
-caches already.
+Commits a write transaction's changes.  It waits for a commit that is being written (LockWritten).  Then it applies the
+removals, then the additions and changes (ApplyLocked), so a name taken from one record can be given to another, and
+then commits (CommitLocked).  If a change can't be applied it marks the Codabase failed, since some of the changes may
+be in the caches already.
 
 - `pcRecords`: the transaction's changes, each index to its [`CWriteRecord`].
 - Returns: false, logged, if a commit has failed before, a change couldn't be applied, or the commit failed.
@@ -710,11 +711,11 @@ the commit and the caches may not match them.
 ### [`CCodabase::EndBracketLocked`]
 
 Ends the durable bracket, letting other threads read the store while the files are written.  The store mutex must be
-locked, and the caches flushed.  It starts the end ([`CDurableFileController::StartEnd`]), sets mbWriting, lets go of the
-store mutex for [`CDurableFileController::WriteFiles`], and locks it again to finish.
+locked, and the caches flushed.  It starts the end ([`CDurableFileController::StartEnd`]), sets mbWriting, lets go of
+the store mutex for [`CDurableFileController::WriteFiles`], and locks it again to finish.
 
-A read meanwhile may load a record from the files and evict others from the caches.  Nothing evicted has to be written, as
-the caches were flushed, and a durable file refuses to be written then.
+A read meanwhile may load a record from the files and evict others from the caches.  Nothing evicted has to be written,
+as the caches were flushed, and a durable file refuses to be written then.
 
 On the HCP65 it is [`CDurableFileController::End`], the store mutex held throughout.
 
@@ -722,10 +723,10 @@ On the HCP65 it is [`CDurableFileController::End`], the store mutex held through
 
 ### [`CCodabase::LockWritten`]
 
-Locks the store mutex once no commit is writing the files.  Whatever changes the store or its caches' contents takes it so
-(CommitWriteSet, Flush), and whatever mustn't see a commit that isn't on the disk yet: a new read transaction, and the
-direct calls made without a session.  The transactions' own reads don't: a record that a commit is writing is still locked
-by its transaction.
+Locks the store mutex once no commit is writing the files.  Whatever changes the store or its caches' contents takes it
+so (CommitWriteSet, Flush), and whatever mustn't see a commit that isn't on the disk yet: a new read transaction, and
+the direct calls made without a session.  The transactions' own reads don't: a record that a commit is writing is still
+locked by its transaction.
 
 ### [`CCodabase::ApplyLocked`]
 
