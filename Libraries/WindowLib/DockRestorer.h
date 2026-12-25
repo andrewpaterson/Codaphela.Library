@@ -50,12 +50,17 @@ public:
 	void						Restore(Ptr<CDockPane> pPane);
 	void						Reopen(Ptr<CDockPane> pPane);
 	void						DockDefault(Ptr<CDockPane> pPane, int32 iGroup = 0);
+	void						DockInNewGroup(Ptr<CDockPane> pPane, int32 iGroup, Ptr<CDockNode> pBeside, EDockSide eSide, int32 iSize);
+	bool						DockInPlaceOf(Ptr<CDockPane> pPane, int32 iGroup, Ptr<CDockPane> pOther);
 
 protected:
 	bool						GetForGroup(Ptr<CDockGroup> pGroup, SDockRestore* psDest);
 	void						SetNeighbour(SDockRestore* psDest, Ptr<CDockNode> pSibling);
+	int32						SizeAlong(Ptr<CDockNode> pNode, bool bHorizontal);
 	void						RestoreFrom(Ptr<CDockPane> pPane, Ptr<CDockPane> pFrom, int iDepth);
 	bool						RestoreByNeighbour(Ptr<CDockPane> pPane, Ptr<CDockPane> pNeighbour, SDockRestore* psFrom);
+	void						RestoreBesideHidden(Ptr<CDockPane> pPane, Ptr<CDockPane> pNeighbour, SDockRestore* psFrom, int iDepth);
+	void						PutBesideWhenShown(int32 iGroup, Ptr<CDockPane> pBeside, EDockSide eSide, int32 iSize);
 	void						DockBeside(Ptr<CDockPane> pPane, Ptr<CDockNode> pNear, SDockRestore* psFrom);
 };
 

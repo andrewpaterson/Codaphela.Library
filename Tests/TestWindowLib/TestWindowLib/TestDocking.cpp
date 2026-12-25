@@ -3129,6 +3129,154 @@ void TestDockingIslands(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pane whose default place is beside another's group goes there, and to
+// the other's own place while that is hidden.  Resetting the layout puts it
+// back beside it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDockingBesidePane(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		SDockTest				sTest;
+		SDockPlace				sPlace;
+		Ptr<CDockPane>			pMaterials;
+		CInt32Rect				cExplorer;
+		CInt32Rect				cMaterials;
+
+		pNativeFactory = SDockTest::NewFactory();
+		sTest.Init(&pNativeFactory);
+		sPlace.BesidePane("Explorer", DS_Bottom, 180);
+		pMaterials = sTest.pManager->AddPane("Materials", "Materials", NULL, CreateTabbedPage(sTest.pWindow), DPK_Tool, &sPlace);
+		sTest.pWindow->Layout();
+		AssertTrue(pMaterials->GetState() == DPS_Docked);
+		AssertTrue(pMaterials->GetGroup() != sTest.pExplorer->GetGroup());
+		sTest.pExplorer->GetGroup()->GetActualBounds(&cExplorer);
+		pMaterials->GetGroup()->GetActualBounds(&cMaterials);
+		AssertInt(cExplorer.GetLeft(), cMaterials.GetLeft());
+		AssertInt(200, cMaterials.GetWidth());
+		AssertInt(180, cMaterials.GetHeight());
+		AssertInt(cExplorer.GetTop() + cExplorer.GetHeight() + sTest.pTheme->GetMetric(TM_DockSashSize), cMaterials.GetTop());
+
+		//Where the other would be, with it hidden.
+		sTest.pManager->Hide(sTest.pExplorer);
+		sTest.pManager->Hide(pMaterials);
+		pMaterials->ClearRestore();
+		sTest.pManager->Show(pMaterials);
+		sTest.pWindow->Layout();
+		pMaterials->GetGroup()->GetActualBounds(&cMaterials);
+		AssertInt(cExplorer.GetLeft(), cMaterials.GetLeft());
+		AssertInt(200, cMaterials.GetWidth());
+
+		sTest.pManager->ResetLayout();
+		sTest.pWindow->Layout();
+		pMaterials->GetGroup()->GetActualBounds(&cMaterials);
+		AssertInt(180, cMaterials.GetHeight());
+		AssertInt(200, cMaterials.GetWidth());
+
+		pMaterials = NULL;
+		sTest.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The explorer over the materials, iHeight high, beside the well.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertDockingStacked(SDockTest* psTest, Ptr<CDockPane> pMaterials, int32 iHeight)
+{
+	CInt32Rect	cExplorer;
+	CInt32Rect	cMaterials;
+
+	psTest->pWindow->Layout();
+	AssertTrue(psTest->pExplorer->GetState() == DPS_Docked);
+	AssertTrue(pMaterials->GetState() == DPS_Docked);
+	AssertTrue(pMaterials->GetGroup() != psTest->pExplorer->GetGroup());
+	psTest->pExplorer->GetGroup()->GetActualBounds(&cExplorer);
+	pMaterials->GetGroup()->GetActualBounds(&cMaterials);
+	AssertInt(cExplorer.GetLeft(), cMaterials.GetLeft());
+	AssertInt(200, cExplorer.GetWidth());
+	AssertInt(200, cMaterials.GetWidth());
+	AssertInt(iHeight, cMaterials.GetHeight());
+	AssertInt(cExplorer.GetTop() + cExplorer.GetHeight() + psTest->pTheme->GetMetric(TM_DockSashSize), cMaterials.GetTop());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two panes one over the other, both hidden and shown again, in each order,
+// before the first layout, after it and through a layout file: they're as
+// they were.  So is one beside a group of which only the pane it remembers
+// is hidden.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDockingBothHidden(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		SDockTest				sTest;
+		SDockPlace				sPlace;
+		Ptr<CDockPane>			pMaterials;
+		Ptr<CDockPane>			pLibrary;
+		Ptr<CDockPane>			apPanes[2];
+		size					i;
+
+		pNativeFactory = SDockTest::NewFactory();
+		sTest.Init(&pNativeFactory);
+		sPlace.BesidePane("Explorer", DS_Bottom, 180);
+		pMaterials = sTest.pManager->AddPane("Materials", "Materials", NULL, CreateTabbedPage(sTest.pWindow), DPK_Tool, &sPlace);
+		apPanes[0] = sTest.pExplorer;
+		apPanes[1] = pMaterials;
+		for (i = 0; i < 8; i++)
+		{
+			sTest.pManager->Hide(apPanes[i & 1]);
+			sTest.pManager->Hide(apPanes[1 - (i & 1)]);
+			if (i >= 4)
+			{
+				sTest.pWindow->Layout();
+				AssertTrue(sTest.pManager->SaveLayout("Output" _FS_ "BothHidden.xml"));
+				sTest.pManager->ResetLayout();
+				AssertTrue(sTest.pManager->LoadLayout("Output" _FS_ "BothHidden.xml"));
+			}
+			sTest.pManager->Show(apPanes[(i >> 1) & 1]);
+			sTest.pManager->Show(apPanes[1 - ((i >> 1) & 1)]);
+			AssertDockingStacked(&sTest, pMaterials, 180);
+		}
+
+		//The pane remembered is hidden, and another of its group isn't.
+		sPlace.WithPane("Materials");
+		pLibrary = sTest.pManager->AddPane("Library", "Library", NULL, CreateTabbedPage(sTest.pWindow), DPK_Tool, &sPlace);
+		sTest.pManager->Hide(sTest.pExplorer);
+		sTest.pManager->Hide(pMaterials);
+		sTest.pManager->Show(sTest.pExplorer);
+		AssertTrue(sTest.pExplorer->GetGroup() != pLibrary->GetGroup());
+		sTest.pManager->Show(pMaterials);
+		AssertTrue(pMaterials->GetGroup() == pLibrary->GetGroup());
+		AssertDockingStacked(&sTest, pMaterials, 180);
+
+		apPanes[0] = NULL;
+		apPanes[1] = NULL;
+		pLibrary = NULL;
+		pMaterials = NULL;
+		sTest.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDocking(void)
@@ -3138,6 +3286,8 @@ void TestDocking(void)
 
 	TestDockingTabbedContainer();
 	TestDockingDefaults();
+	TestDockingBesidePane();
+	TestDockingBothHidden();
 	TestDockingHideFloatAutoHide();
 	TestDockingHiddenKeepsState();
 	TestDockingPaneVisible();

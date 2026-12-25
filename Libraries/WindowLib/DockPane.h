@@ -38,11 +38,12 @@ enum EDockPaneKind
 
 
 //Where a pane goes when nothing better is known, see CDockManager::AddPane.  Beside the document well on a side, in
-//the group of another pane (by ID), in the document well, or hidden.
+//the group of another pane (by ID), beside another pane's group on a side, in the document well, or hidden.
 enum EDockPlaceKind
 {
 	DPL_BesideWell,
 	DPL_WithPane,
+	DPL_BesidePane,
 	DPL_InWell,
 	DPL_Hidden,
 };
@@ -51,12 +52,13 @@ enum EDockPlaceKind
 struct SDockPlace
 {
 	EDockPlaceKind	eKind;
-	EDockSide		eSide;		//Beside the well.
+	EDockSide		eSide;		//Beside the well or the pane.
 	int32			iSize;		//Along the side, 0 for DOCK_DEFAULT_SIZE.
-	const char*		szPaneID;	//With this pane.
+	const char*		szPaneID;	//With this pane, or beside it.
 
 	void	BesideWell(EDockSide eSide, int32 iSize);
 	void	WithPane(const char* szPaneID);
+	void	BesidePane(const char* szPaneID, EDockSide eSide, int32 iSize);
 	void	InWell(void);
 	void	Hidden(void);
 };
@@ -74,6 +76,7 @@ struct SDockRestore
 	CChars			szNeighbour;  //Empty for none.
 	EDockSide		eSide;
 	int32			iSize;  //0 for the default.
+	int32			iNeighbourSize;  //What the neighbour has beside it, for one hidden too that's shown after it.  0 for half.
 	bool			bInWell;
 	EDockPaneState	eState;  //DPS_Docked, DPS_Floating or DPS_AutoHidden: what it was when it was hidden.
 	CChars			szFloatNeighbour;  //A pane of the floating window it was in, empty for none.

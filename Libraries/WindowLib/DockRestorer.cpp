@@ -102,13 +102,13 @@ bool CDockRestorer::GetForGroup(Ptr<CDockGroup> pGroup, SDockRestore* psDest)
 	Ptr<CDockNode>		pSibling;
 	size				uiIndex;
 	bool				bAfter;
-	SInt32Vec2			sSize;
 
 	psDest->iGroup = pGroup->GetID();
 	psDest->iIndex = 0;
 	psDest->SetNeighbour(NULL);
 	psDest->eSide = DS_None;
 	psDest->iSize = 0;
+	psDest->iNeighbourSize = 0;
 	psDest->bInWell = mpcManager->IsInWell(pGroup);
 
 	pSplit = pGroup->GetParentSplit();
@@ -132,8 +132,7 @@ bool CDockRestorer::GetForGroup(Ptr<CDockGroup> pGroup, SDockRestore* psDest)
 		return true;
 	}
 
-	sSize = pGroup->GetActualSize();
-	psDest->iSize = pSplit->IsHorizontal() ? sSize.x : sSize.y;
+	psDest->iSize = SizeAlong(pGroup, pSplit->IsHorizontal());
 	if (pSplit->IsHorizontal())
 	{
 		psDest->eSide = bAfter ? DS_Right : DS_Left;
@@ -143,7 +142,28 @@ bool CDockRestorer::GetForGroup(Ptr<CDockGroup> pGroup, SDockRestore* psDest)
 		psDest->eSide = bAfter ? DS_Bottom : DS_Top;
 	}
 	SetNeighbour(psDest, pSibling);
+	if (!pSibling->ContainsDocumentWell())
+	{
+		psDest->iNeighbourSize = SizeAlong(pSibling, pSplit->IsHorizontal());
+	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The node's size as it's laid out, or before it ever has been the size it
+// was given.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CDockRestorer::SizeAlong(Ptr<CDockNode> pNode, bool bHorizontal)
+{
+	SInt32Vec2	sSize;
+	int32		iSize;
+
+	sSize = pNode->GetActualSize();
+	iSize = bHorizontal ? sSize.x : sSize.y;
+	return (iSize > 0) ? iSize : pNode->GetDockSize();
 }
 
 
@@ -305,7 +325,8 @@ void CDockRestorer::Restore(Ptr<CDockPane> pPane)
 // Puts pPane where pFrom remembers being docked.  When pFrom's neighbour
 // isn't docked either, auto hidden or hidden say, pPane goes where that
 // neighbour would go back to, a few neighbours along at most: a pane
-// hidden with the rest of its group comes back where the group was.
+// hidden with the rest of its group comes back where the group was, and
+// one that was beside a group hidden too as RestoreBesideHidden says.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockRestorer::RestoreFrom(Ptr<CDockPane> pPane, Ptr<CDockPane> pFrom, int iDepth)
@@ -344,7 +365,14 @@ void CDockRestorer::RestoreFrom(Ptr<CDockPane> pPane, Ptr<CDockPane> pFrom, int 
 	}
 	else if (pNeighbour.IsNotNull() && (pNeighbour != pPane) && (pNeighbour != pFrom) && pNeighbour->HasRestore() && (iDepth < DOCK_RESTORE_DEPTH))
 	{
-		RestoreFrom(pPane, pNeighbour, iDepth + 1);
+		if (OppositeDockSide(psFrom->eSide) != psFrom->eSide)
+		{
+			RestoreBesideHidden(pPane, pNeighbour, psFrom, iDepth);
+		}
+		else
+		{
+			RestoreFrom(pPane, pNeighbour, iDepth + 1);
+		}
 		return;
 	}
 	if (pPane->IsDocument())
@@ -356,6 +384,75 @@ void CDockRestorer::RestoreFrom(Ptr<CDockPane> pPane, Ptr<CDockPane> pFrom, int 
 	//Its neighbours are too many to follow back, or remember nothing: its default place, in a group with the ID of
 	//the one it remembers, so that the others of that group shown after it join it there.
 	DockDefault(pPane, pPane->GetRestore()->iGroup);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pPane was beside the group pNeighbour was in, which psFrom remembers, and
+// pNeighbour isn't docked now.  If others of that group are, pPane goes
+// beside them.  If not it has the group's place, all of it, in a group of
+// its own, and the neighbour goes back beside pPane once it's shown, so
+// that the two are as they were whichever is shown first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockRestorer::RestoreBesideHidden(Ptr<CDockPane> pPane, Ptr<CDockPane> pNeighbour, SDockRestore* psFrom, int iDepth)
+{
+	Ptr<CDockGroup>	pGroup;
+	EDockSide		eSide;
+	int32			iGroup;
+	int32			iNeighbourGroup;
+	int32			iSize;
+
+	iNeighbourGroup = pNeighbour->GetRestore()->iGroup;
+	pGroup = mpcManager->FindGroup(iNeighbourGroup);
+	if (pGroup.IsNotNull() && pGroup->IsWithin(mpcState->GetArea()) && !mpcManager->IsInWell(pGroup))
+	{
+		DockBeside(pPane, pGroup, psFrom);
+		return;
+	}
+
+	eSide = OppositeDockSide(psFrom->eSide);
+	iGroup = psFrom->iGroup;
+	iSize = psFrom->iNeighbourSize;
+	RestoreFrom(pPane, pNeighbour, iDepth + 1);
+	pGroup = pPane->GetGroup();
+	if (pGroup.IsNull() || (pGroup->NumPanes() != 1))
+	{
+		return;
+	}
+	if (pGroup->GetID() != iGroup)
+	{
+		pGroup->SetID(mpcState->TakeGroupID(mpcManager->FindGroup(iGroup).IsNull() ? iGroup : 0));
+	}
+	PutBesideWhenShown(iNeighbourGroup, pPane, eSide, iSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The panes not docked that were in the group iGroup go back on eSide of
+// pBeside.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockRestorer::PutBesideWhenShown(int32 iGroup, Ptr<CDockPane> pBeside, EDockSide eSide, int32 iSize)
+{
+	Ptr<CDockPane>	pPane;
+	SDockRestore*	psRestore;
+	size			i;
+
+	for (i = 0; i < mpcState->GetPanes()->NumElements(); i++)
+	{
+		pPane = mpcState->GetPanes()->Get(i);
+		psRestore = pPane->GetRestore();
+		if ((pPane != pBeside) && (pPane->GetState() != DPS_Docked) && !pPane->IsDocument() && (psRestore->iGroup == iGroup))
+		{
+			psRestore->SetNeighbour(pBeside->GetID());
+			psRestore->eSide = eSide;
+			psRestore->iSize = iSize;
+			psRestore->iNeighbourSize = 0;
+		}
+	}
 }
 
 
@@ -420,9 +517,7 @@ void CDockRestorer::DockBeside(Ptr<CDockPane> pPane, Ptr<CDockNode> pNear, SDock
 //////////////////////////////////////////////////////////////////////////
 void CDockRestorer::DockDefault(Ptr<CDockPane> pPane, int32 iGroup)
 {
-	Ptr<CDockGroup>	pGroup;
 	Ptr<CDockPane>	pWith;
-	int32			iSize;
 
 	switch (pPane->GetDefaultKind())
 	{
@@ -433,12 +528,20 @@ void CDockRestorer::DockDefault(Ptr<CDockPane> pPane, int32 iGroup)
 			mpcManager->PlaceInGroup(pWith->GetGroup(), pPane);
 			return;
 		}
-		if (pWith.IsNotNull() && (pWith != pPane) && (pWith->GetState() == DPS_Hidden || pWith->GetState() == DPS_Removed) && (pWith->GetDefaultKind() == DPL_BesideWell))
+		if (DockInPlaceOf(pPane, iGroup, pWith))
 		{
-			pGroup = mpcManager->CreateGroup(false, iGroup);
-			mpcManager->PlaceInGroup(pGroup, pPane);
-			iSize = pWith->GetDefaultSize();
-			mpcState->GetTree()->DockBeside(mpcState->GetWell(), pGroup, pWith->GetDefaultSide(), (iSize > 0) ? iSize : DOCK_DEFAULT_SIZE);
+			return;
+		}
+		break;
+	case DPL_BesidePane:
+		pWith = mpcManager->GetPane(pPane->GetDefaultPane());
+		if (pWith.IsNotNull() && (pWith != pPane) && (pWith->GetState() == DPS_Docked) && !mpcManager->IsInWell(pWith->GetGroup()))
+		{
+			DockInNewGroup(pPane, iGroup, pWith->GetGroup(), pPane->GetDefaultSide(), pPane->GetDefaultSize());
+			return;
+		}
+		if (DockInPlaceOf(pPane, iGroup, pWith))
+		{
 			return;
 		}
 		break;
@@ -460,9 +563,39 @@ void CDockRestorer::DockDefault(Ptr<CDockPane> pPane, int32 iGroup)
 		mpcManager->AddToWell(pPane);
 		return;
 	}
+	DockInNewGroup(pPane, iGroup, mpcState->GetWell(), (pPane->GetDefaultKind() == DPL_BesideWell) ? pPane->GetDefaultSide() : DS_Left, pPane->GetDefaultSize());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pane is docked in a group of its own on a side of pBeside.  iSize is 0
+// for the default.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockRestorer::DockInNewGroup(Ptr<CDockPane> pPane, int32 iGroup, Ptr<CDockNode> pBeside, EDockSide eSide, int32 iSize)
+{
+	Ptr<CDockGroup>	pGroup;
+
 	pGroup = mpcManager->CreateGroup(false, iGroup);
 	mpcManager->PlaceInGroup(pGroup, pPane);
-	iSize = pPane->GetDefaultSize();
-	mpcState->GetTree()->DockBeside(mpcState->GetWell(), pGroup, (pPane->GetDefaultKind() == DPL_BesideWell) ? pPane->GetDefaultSide() : DS_Left, (iSize > 0) ? iSize : DOCK_DEFAULT_SIZE);
+	mpcState->GetTree()->DockBeside(pBeside, pGroup, eSide, (iSize > 0) ? iSize : DOCK_DEFAULT_SIZE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pane is docked where pOther would be, if that isn't shown and its
+// default place is beside the well.  False if it isn't so.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDockRestorer::DockInPlaceOf(Ptr<CDockPane> pPane, int32 iGroup, Ptr<CDockPane> pOther)
+{
+	if (pOther.IsNull() || (pOther == pPane) || (pOther->GetDefaultKind() != DPL_BesideWell) || ((pOther->GetState() != DPS_Hidden) && (pOther->GetState() != DPS_Removed)))
+	{
+		return false;
+	}
+	DockInNewGroup(pPane, iGroup, mpcState->GetWell(), pOther->GetDefaultSide(), pOther->GetDefaultSize());
+	return true;
 }
 
