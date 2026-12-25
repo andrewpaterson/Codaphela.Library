@@ -347,6 +347,46 @@ void TestDiskFileSeekFar(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Compare is 0 for the same bytes, none among them, and otherwise has memcmp's sign; the shorter comes first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiskFileNaiveCompare(void)
+{
+	CNaiveFile	cFile;
+	CFileUtil	cFileUtil;
+	char		szData[] = "Naive";
+
+	cFileUtil.TouchDir("Output" _FS_ "Naive", false);
+
+	cFile.Init(szData, 5);
+	AssertInt(0, cFile.Compare(szData, 5));
+	AssertTrue(cFile.Compare(szData, 4) > 0);
+	AssertTrue(cFile.Compare(szData, 6) < 0);
+	AssertTrue(cFile.Compare((void*)"Naivf", 5) < 0);
+	AssertTrue(cFile.Compare((void*)"Naiva", 5) > 0);
+	AssertTrue(cFile.Compare(NULL, 5) != 0);
+	AssertTrue(cFile.Compare(NULL, 0) > 0);
+	AssertTrue(cFile.Write("Output" _FS_ "Naive" _FS_ "Five.txt"));
+	cFile.Kill();
+
+	cFile.Init();
+	AssertInt(0, cFile.Compare(NULL, 0));
+	AssertInt(0, cFile.Compare(szData, 0));
+	AssertTrue(cFile.Compare(szData, 5) < 0);
+	cFile.Kill();
+
+	cFileUtil.Touch("Output" _FS_ "Naive" _FS_ "Empty.txt");
+	AssertInt(0, CompareFileToMemory("Output" _FS_ "Naive" _FS_ "Empty.txt", szData, 0));
+	AssertInt(0, CompareFileToMemory("Output" _FS_ "Naive" _FS_ "Empty.txt", NULL, 0));
+	AssertTrue(CompareFileToMemory("Output" _FS_ "Naive" _FS_ "Empty.txt", szData, 5) != 0);
+	AssertInt(0, CompareFileToMemory("Output" _FS_ "Naive" _FS_ "Five.txt", szData, 5));
+
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "Naive"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiskFile(void)
@@ -358,6 +398,7 @@ void TestDiskFile(void)
 	TestDiskFileTruncate();
 	TestDiskFileNaiveWrite();
 	TestDiskFileSeekFar();
+	TestDiskFileNaiveCompare();
 
 	TestStatistics();
 }

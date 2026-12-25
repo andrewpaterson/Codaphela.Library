@@ -232,24 +232,24 @@ filePos CNaiveFile::Length(void) const
 //////////////////////////////////////////////////////////////////////////
 int CNaiveFile::Compare(void* pvOther, size iSize)
 {
-	int		iResult;
-
-	if ((!pvOther && mpvMem) || (pvOther && !mpvMem))
+	if (miSize < (filePos)iSize)
 	{
 		return -1;
 	}
-
-	if ((filePos)iSize < miSize)
-	{
-		return -1;
-	}
-	if ((filePos)iSize > miSize)
+	if (miSize > (filePos)iSize)
 	{
 		return 1;
 	}
+	if (iSize == 0)
+	{
+		return 0;
+	}
+	if (!pvOther || !mpvMem)
+	{
+		return -1;
+	}
 
-	iResult = memcmp(mpvMem, pvOther, (int)miSize);
-	return iResult;
+	return memcmp(mpvMem, pvOther, iSize);
 }
 
 
