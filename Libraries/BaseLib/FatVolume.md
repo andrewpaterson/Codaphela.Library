@@ -1166,6 +1166,13 @@ its long name.  FindFirstFATEntry and FindNextFATEntry end with it.
 - `ppsDirectoryEntry`: is set to the current entry, or NULL.
 - Returns: [`FAT_SUCCESS`], or what TerminalQueryEntry returns if there are no more entries.
 
+### [`CFatVolume::GetExistingDirectory`]
+
+Reads the entry of the directory szPath into psEntry with GetFileEntry.  FindFirstFATEntry and Rename call it.
+
+- Returns: [`FAT_SUCCESS`]; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if nothing has that path; [`FAT_NOT_A_DIRECTORY`] if a
+  file has it; or the error of reading the card.
+
 ### [`CFatVolume::TerminalQueryEntry`]
 
 Empties the name of psQuery's current entry.  It is called only when HasNoMoreEntries is true, which it never is.
