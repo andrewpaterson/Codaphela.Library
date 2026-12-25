@@ -181,6 +181,22 @@ static void AddOBJName(CMesh* pcMesh, CLargeChars* psz)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddOBJVector(CLargeChars* psz, const char* szStart, SFloat32Vec3* psVector)
+{
+	psz->Append(szStart);
+	AddOBJNumber(psz, psVector->x);
+	psz->Append(" ");
+	AddOBJNumber(psz, psVector->y);
+	psz->Append(" ");
+	AddOBJNumber(psz, psVector->z);
+	psz->AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where they are in the mesh, or for one that's placed in the world.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -196,13 +212,7 @@ static void AddOBJVertices(CMesh* pcMesh, SOBJPlace* psPlace, CLargeChars* psz)
 		sPosition = (psPlace == NULL) ? *pcMesh->GetPosition(i) : *psPlace->asPositions.Get(i);
 		sPosition.Fix();
 
-		psz->Append("v  ");
-		AddOBJNumber(psz, sPosition.x);
-		psz->Append(" ");
-		AddOBJNumber(psz, sPosition.y);
-		psz->Append(" ");
-		AddOBJNumber(psz, sPosition.z);
-		psz->AppendNewLine();
+		AddOBJVector(psz, "v  ", &sPosition);
 	}
 
 	psz->Append("# ");
@@ -526,13 +536,7 @@ static int AddOBJNormals(SOBJFaces* psFaces, SOBJPlace* psPlace, CLargeChars* ps
 			}
 			sNormal.Fix();
 
-			psz->Append("vn ");
-			AddOBJNumber(psz, sNormal.x);
-			psz->Append(" ");
-			AddOBJNumber(psz, sNormal.y);
-			psz->Append(" ");
-			AddOBJNumber(psz, sNormal.z);
-			psz->AppendNewLine();
+			AddOBJVector(psz, "vn ", &sNormal);
 		}
 	}
 
