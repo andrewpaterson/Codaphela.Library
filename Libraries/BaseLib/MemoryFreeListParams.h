@@ -63,7 +63,7 @@ public:
 private:
 	void					InitFreeListParams(void);
 	size					FindFreeListParamsIndex(size uiElementSize);
-	void					BuildSizeIndices(void);
+	bool					BuildSizeIndices(void);
 	bool					AreParamsOrdered(void);
 	bool					IsNextParams(SMemoryFreeListParams* psParams, size uiPrevElementSize, bool bFirst);
 };

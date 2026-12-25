@@ -121,40 +121,48 @@ void CMemoryFreeListParams::Kill(void)
 //noinspection DuplicatedCode: a table of sizes, a line each.
 void CMemoryFreeListParams::InitFreeListParams(void)
 {
-	SMemoryFreeListParams		sParam;
+	SMemoryFreeListParams	sParam;
+	bool					bResult;
 
 	mcParams.Init();
-	mcParams.Add(sParam.Init(24, 0, 32 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(32, 24, 28 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(40, 32, 24 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(48, 40, 22 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(64, 48, 20 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(80, 64, 18 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(96, 80, 17 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(112, 96, 16 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(160, 112, 12 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(192, 160, 10 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(224, 192, 9 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(256, 224, 8 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(288, 256, 7 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(320, 288, 6 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(384, 320, 5 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(448, 384, 4 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(512, 448, 4 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(576, 512, 3 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(640, 576, 3 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(704, 640, 2 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(768, 704, 2 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(896, 768, 2 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(1024, 896, 2 * 32, miHeaderSize));
-	mcParams.Add(sParam.Init(1152, 1024, 32, miHeaderSize));
-	mcParams.Add(sParam.Init(1280, 1152, 32, miHeaderSize));
-	mcParams.Add(sParam.Init(1408, 1280, 32, miHeaderSize));
-	mcParams.Add(sParam.Init(1536, 1408, 32, miHeaderSize));
-	mcParams.Add(sParam.Init(1664, 1536, 32, miHeaderSize));
-	mcParams.Add(sParam.Init(1792, 1664, 16, miHeaderSize));
-	mcParams.Add(sParam.Init(1920, 1792, 16, miHeaderSize));
-	mcParams.Add(sParam.Init(muiFreeListSizeLimit, 1920, 16, miHeaderSize));
+	bResult = true;
+	bResult &= mcParams.Add(sParam.Init(24, 0, 32 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(32, 24, 28 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(40, 32, 24 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(48, 40, 22 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(64, 48, 20 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(80, 64, 18 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(96, 80, 17 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(112, 96, 16 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(160, 112, 12 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(192, 160, 10 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(224, 192, 9 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(256, 224, 8 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(288, 256, 7 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(320, 288, 6 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(384, 320, 5 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(448, 384, 4 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(512, 448, 4 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(576, 512, 3 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(640, 576, 3 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(704, 640, 2 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(768, 704, 2 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(896, 768, 2 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1024, 896, 2 * 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1152, 1024, 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1280, 1152, 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1408, 1280, 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1536, 1408, 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1664, 1536, 32, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1792, 1664, 16, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(1920, 1792, 16, miHeaderSize)) != NULL;
+	bResult &= mcParams.Add(sParam.Init(muiFreeListSizeLimit, 1920, 16, miHeaderSize)) != NULL;
+	if (!bResult)
+	{
+		//Without all of them some size would have none: every size is then too large for a free list.
+		mcParams.ReInit();
+		muiFreeListSizeLimit = 0;
+	}
 }
 
 
@@ -169,7 +177,10 @@ void CMemoryFreeListParams::AddParamBlock(size iFreeListSize, size iPrevSize, si
 	iFreeListSize += miHeaderSize;
 	iPrevSize += miHeaderSize;
 
-	mcParams.Add(sParam.Init(iFreeListSize, iPrevSize, iChunkSize, miHeaderSize));
+	if (mcParams.Add(sParam.Init(iFreeListSize, iPrevSize, iChunkSize, miHeaderSize)) == NULL)
+	{
+		return;
+	}
 	if (muiFreeListSizeLimit < iFreeListSize)
 	{
 		muiFreeListSizeLimit = iFreeListSize;
@@ -220,9 +231,10 @@ SMemoryFreeListParams* CMemoryFreeListParams::GetFreeListParamsForSize(size uiEl
 size CMemoryFreeListParams::GetFreeListParamsIndexForSize(size uiElementSize)
 {
 	//uiElementSize must be greater than zero and not more than the free list size limit.
-	if (!mbSizeIndicesValid)
+	if (!mbSizeIndicesValid && !BuildSizeIndices())
 	{
-		BuildSizeIndices();
+		//The index is only a quicker way to it.
+		return (uiElementSize == 0) ? 0 : FindFreeListParamsIndex(uiElementSize);
 	}
 	return *mcSizeIndices.Get(uiElementSize);
 }
@@ -245,7 +257,7 @@ size CMemoryFreeListParams::FindFreeListParamsIndex(size uiElementSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMemoryFreeListParams::BuildSizeIndices(void)
+bool CMemoryFreeListParams::BuildSizeIndices(void)
 {
 	size					uiElementSize;
 	uint16*					puiIndices;
@@ -258,6 +270,10 @@ void CMemoryFreeListParams::BuildSizeIndices(void)
 
 	mcSizeIndices.ReInit();
 	mcSizeIndices.GrowToAtLeastNumElements(muiFreeListSizeLimit + 1, true, 0);
+	if (mcSizeIndices.NumElements() <= muiFreeListSizeLimit)
+	{
+		return false;
+	}
 	puiIndices = mcSizeIndices.GetData();
 	if (AreParamsOrdered())
 	{
@@ -294,6 +310,7 @@ void CMemoryFreeListParams::BuildSizeIndices(void)
 		}
 	}
 	mbSizeIndicesValid = true;
+	return true;
 }
 
 
