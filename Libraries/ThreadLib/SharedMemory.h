@@ -19,6 +19,9 @@ public:
 	void*	Create(size_t uiSize);
 	void*	Open(void);
 	void	Close(void);
+
+protected:
+	void*	MapResult(SSharedMemoryResult sResult, const char* szAction);
 };
 
 
