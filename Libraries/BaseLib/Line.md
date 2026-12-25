@@ -13,8 +13,7 @@ line, and that is what the class works on:
 - A line whose ends share a y is [`LD_West`] when x goes up and [`LD_East`] when it goes down.  The names are
   Logicim's, not a map's.
 - Any other line, one at a slant or one whose ends are the same point, is [`LD_Cannot`].  It can be held, but no point
-  is on it (IsPositionOn), it overlaps nothing (GetOverlap) and Extend leaves it alone.  It can still touch another
-  line: Touches answers [`LO_Orthogonal`] when one of its ends is on a horizontal or vertical line.
+  is on it (IsPositionOn), it overlaps nothing (GetOverlap), it touches nothing (Touches) and Extend leaves it alone.
 
 Coordinates are [`int32`]s in grid units and are added and subtracted as [`int32`]s, so GetCenter, GetLength and
 GetBoundingBox wrap for ends more than 2,147,483,647 apart (GetCenter: that add up to more).

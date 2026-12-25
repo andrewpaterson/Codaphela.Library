@@ -62,7 +62,8 @@ The fourth row: where the origin goes, which is the translation, and a fourth nu
 Sets the matrix.  Init() sets the identity: 1 down the diagonal and 0 elsewhere.
 
 Init(psX, psY, psZ, psPos) sets the four rows from three axes and a position, the fourth number of each row 0 for the
-axes and 1 for the position.  Nothing but its test calls it.
+axes and 1 for the position.  Outside the tests only HCP65-Sculpt calls it: its create tool makes the matrix of the
+plane it draws on this way.
 
 ### [`SFloat4x4::Zero`]
 
@@ -134,7 +135,7 @@ follow each other with nothing between and the numbers aren't padded.  Without i
 every number is right aligned in a column wide enough for the longest whole part in the matrix; a minus sign isn't
 counted, so a negative number with the longest whole part overruns its column by one.
 
-The numbers are written by the number system: before [`NumberInit`] has been called they come out empty.
+The numbers are written by the number system: before [`NumberInit`] has been called they come out as spaces.
 
 - `bOneLine`: one line with no padding, or four aligned lines.
 - `iWholeNumbers`: how many digits to leave room for before the decimal point.  The default, -1, leaves none for one

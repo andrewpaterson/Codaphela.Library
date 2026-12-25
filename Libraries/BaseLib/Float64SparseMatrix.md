@@ -125,9 +125,10 @@ Whether Init's factoring succeeded, which is what Init returns.  Nothing reads i
 
 ### [`CFloat64SparseLeastSquares::Init`]
 
-Builds and factors the normal equations for pcA.  It numbers the columns, works out each one's first row in the
-envelope, adds each row of A's products into A'A, and factors.  When it returns false the arrays are still
-allocated, so Kill is still owed; Solve must not be called.
+Builds and factors the normal equations for pcA.  It numbers the columns ([`Float64SparseColumnOrder`]), works out the
+first column of each row of A'A, adds the products of each row of A into A'A, and factors.  The first column of a row
+of A'A is the least place, in that numbering, that shares a row of A with it.  When it returns false the arrays are
+still allocated, so Kill is still owed; Solve must not be called.
 
 - `pcA`: the matrix; kept, not copied.
 - Returns: false if A's columns aren't independent, which shows as A'A not being positive definite.

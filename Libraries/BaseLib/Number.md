@@ -55,8 +55,8 @@ replaced.  There is no Kill, as a number owns nothing.
 
 **Its digits.**  Digits are numbered from the decimal point, 1 for the units upward and -1 for the tenths
 downward, with no digit 0.  The header keeps the first and the last digit that isn't 0, and every digit outside
-them is 0.  A number that keeps that rule is clean (IsClean), and the arithmetic relies on it: it works only
-between the two ends.  Zero is the number whose first and last digits are both 1, whose units digit is 0 and which
+them is 0.  A number that keeps that rule is clean, and the arithmetic relies on it: it works only between the two
+ends.  Zero is the number whose first and last digits are both 1, whose units digit is 0 and which
 isn't negative.
 
 **Errors.**  Not a number, overflow and division by zero are errors (IsError): the number then has no value.  Adding,
@@ -73,7 +73,9 @@ numbers.
 What to watch for, each said again at its function:
 
 - IntValue, LongValue, ULongValue, FloatValue and DoubleValue are right only for values that fit what they go through.
-- The compares don't look for an error, and Init from text steps over any character it doesn't know.
+- Every compare with an error on either side is false, so a GreaterThan that is false doesn't mean less than or equal.
+- IsPositive, IsZero and IsInteger don't look for an error.
+- Init from text steps over any character it doesn't know.
 
 ### [`CNumber::mauiDigits`]
 
@@ -130,9 +132,13 @@ Initialises the number as 0.5, or -0.5 if bPositive is false, at the default pre
 Initialises the number as pi, or minus pi if bPositive is false ([`CNumberControl::Pi`]).  The plain form copies
 the default precision's pi.  The sized form cuts the pi kept to 255 decimals to the precision given.
 
+The number has underflow set, as pi's decimals past its last are dropped, and so has what is worked out with it.  Only
+one with 255 decimals or more doesn't.
+
 ### [`CNumber::E`]
 
-Initialises the number as e, or minus e if bPositive is false, as Pi does ([`CNumberControl::E`]).
+Initialises the number as e, or minus e if bPositive is false, as Pi does ([`CNumberControl::E`]).  It has underflow
+set, as pi has.
 
 ### [`CNumber::Digit`]
 
@@ -258,9 +264,11 @@ Whether the negative flag is clear.
 
 ### [`CNumber::IsClean`]
 
-Whether the header's first and last digits are the true ones and the number isn't a negative zero.  It copies the
-number to the scratch pad, cleans the copy and compares.  It is false for every error, as Equals is.  Print marks
-a number that isn't clean, which is how a fault in the arithmetic shows.
+Whether the header's first and last digits aren't 0 themselves and the number isn't a negative zero.  It copies the
+number to the scratch pad, cleans the copy and compares.  It doesn't look at the digits outside the two ends, so one
+there that isn't 0 isn't found.  It is false for every error, as Equals is.
+
+Print marks a number that isn't clean, which is how a fault in the arithmetic shows.
 
 ### [`CNumber::IsDivisionByZero`]
 
@@ -362,8 +370,8 @@ Returns the digit iOffset places above iCurrentDigit, or below it for a negative
 ### [`CNumber::RoundSignificant`]
 
 Rounds the number to iSignificantDigits significant digits, halves away from zero: 123.456 to four digits is
-123.5, and 999.96 is 1000.  A number with no more digits than that, and a count of 0 or less, are left alone.  It
-is the one place a number is rounded; Init from a float and the float printer call it.
+123.5, and 999.96 is 1000.  A number with no more digits than that, and a count of 0 or less, are left alone.  Init
+from a float and the float printer call it.  PrivateRounded is what rounds to a count of decimals.
 
 ### [`CNumber::PrivateZeroDigits`]
 
@@ -585,14 +593,14 @@ one to PrivateInversePower.
 
 The form that takes a number calls the first if the power has nine digits or fewer.  A longer one is copied to a
 working number, which PrivateWholePower or PrivateInversePower halves until it is 0: a number to the power
-10,000,000,001 takes 34 squarings.
+10,000,000,001 takes 34 halvings and 33 squarings.
 
 ### [`CNumber::PrivateWholePower`]
 
 Raises the number to a whole number power above 0 by squaring and multiplying: it squares the number once for each bit
-of the power and multiplies the answer by the squares whose bits are 1.  It works with three decimals to spare and one
-more for each digit of the power, since each squaring doubles what the last decimal is out by.  The answer is cut.
-Each PrivateIntegerExponent calls it with one of the two arguments.
+of the power after the first, and multiplies the answer by the squares whose bits are 1.  It works with three decimals
+to spare and one more for each digit of the power, since each squaring doubles what the last decimal is out by.  The
+answer is cut.  Each PrivateIntegerExponent calls it with one of the two arguments.
 
 - `uiExponent`: the power, when pcExponent is NULL.
 - `pcExponent`: the power as a number, or NULL.  It is left 0.
@@ -653,7 +661,8 @@ Compares the number, without its sign, to 1.
 ### [`CNumber::PrivateInit`]
 
 Zeroes the whole number, header and digits, for a precision, and sets the two counts: the default's, or the ones
-given.  The first and last digits are left 0, for the caller to set.  Every Init starts with it.
+given.  The first and last digits are left 0, for the caller to set.  Every Init starts with it but those from another
+number.
 
 ### [`CNumber::PrivateWholeDigits`]
 
@@ -770,7 +779,8 @@ spare (PrivateLogarithmDecimals).
 
 For a base between 1 and 2 it divides the number's natural logarithm by the base's instead, as dividing by a base just
 above 1 until nothing is left could take for ever.  Such a base's natural logarithm is close to 0, so two more
-decimals are kept for each 0 that starts the base's fraction.
+decimals are kept for each place down to the first digit of the base's fraction that isn't 0: two for a base of 1.5, six
+for 1.005.
 
 The logarithm of zero or of a negative number is a not-a-number, and so is one to a base of 1 or less.  The logarithm
 of 1 is 0.  An error on either side gives the error.
@@ -1016,11 +1026,16 @@ has ` (Unclean!)` after it.
 
 ### [`CNumber::PrintFloating`]
 
-Appends the number to pcChars the way a float is written, for the float printer.  A whole number is written out
-with a `.` after it if its last digit that isn't 0 is its units, or if it has 8 digits or fewer and at most three
-zeros at its end (`1200.`); a larger one gets an exponent (`1.23e+11`).  A fraction is written out if it starts
-in its first four decimals (`0.0001`), and gets an exponent otherwise (`1.e-5`).  A not-a-number and a division
-by zero are `nan`, and an overflow `inf` or `-inf`.
+Appends the number to pcChars the way a float is written, for the float printer.
+
+- A number with whole digits and decimals is written out in full (`123.456`).
+- A whole number is written out with a `.` after it if its last digit that isn't 0 is its units, or if it has 8 digits
+  or fewer and at most three zeros at its end (`1200.`).  Any other gets an exponent (`1.23e+11`).
+- A fraction is written out if it starts in its first four decimals (`0.0001`), and gets an exponent otherwise
+  (`1.e-5`).
+- A not-a-number and a division by zero are `nan`, and an overflow `inf` or `-inf`.
+
+A number that isn't clean has ` (Unclean!)` after it, as Print gives it.
 
 - Returns: false for an error; true otherwise.
 

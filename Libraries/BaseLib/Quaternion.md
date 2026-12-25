@@ -9,7 +9,7 @@ The struct itself only holds the four numbers and does plain arithmetic on them,
 product of two quaternions, no turning of a vector by one and no maker from an axis and an angle: a caller makes the
 matrix.  The default constructor sets nothing.  It can't be saved, though [`Quaternion.h`] includes the file classes.
 
-Its operators, which the class pages don't list as members, so they are described here:
+The class pages don't list operators as members, so they are described here:
 
 - `+=` and `-=` add the other quaternion's four numbers to this one's, or subtract them, and return this one.  The sum
   of two rotations isn't the two rotations one after the other.

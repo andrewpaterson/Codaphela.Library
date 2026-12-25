@@ -35,11 +35,11 @@ returns that, unless its line says otherwise:
   each iInStride bytes after the one before.  With no points it leaves both as they were.  It returns nothing.
 - [`Float32Vec3RotateAboutNormalisedAxis`] turns the point p by fTheta radians about the axis r, which goes through
   the origin and must be one long, and returns nothing.  The turn is anticlockwise seen from the axis's positive end:
-  the x axis turned a quarter turn about z is the y axis.  SupportLib's mesh editors (discs, rings, spheres) turn
+  the x axis turned a quarter turn about z is the y axis.  SupportLib's mesh editors and ProceduralLib's plants turn
   points with it.
 - [`Float32Vec3Axis`] returns the element for an axis number: x for 0, y for 1 and z for any other number.
-  [`SFloat32Ray`]'s tests of a triangle and a bounds and SupportLib's mesh face tree pick an axis with it.
-  [`SFloat64Vec3`] has no such function.
+  [`SFloat32Ray`]'s Init and its test of a triangle pick an axis with it, as do SupportLib's mesh face tree and
+  ProceduralLib's stems.  [`SFloat64Vec3`] has no such function.
 - [`CArrayFloat32Vec3`] is an array of them ([`CArrayTemplate`]) and [`CArrayLargeFloat32Vec3`] one that can pass 64KB
   where a [`size`] is 16 bits (a mesh's positions and normals).
 

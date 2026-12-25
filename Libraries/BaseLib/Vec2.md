@@ -10,7 +10,8 @@ Each vector of two is a struct derived from it for one number type: [`SFloat32Ve
 constructors and its assignment with `using` and adds printing.  The functions that take two vectors and write a third
 (a sum, a dot product, the smaller of each element) are beside each struct and aren't members.  What they work out is
 the same for every type and is written once, in templates beside this one ([`Vec2Add`], [`Vec2Lerp`]), which each
-calls, but the whole number vectors' Lerp ([`LerpInteger`]).  RasterLib also makes one straight from the template, of a number type of its own, with a typedef
+function calls.  The one exception is the whole number vectors' Lerp, which calls [`LerpInteger`] for each element.
+RasterLib also makes one straight from the template, of a number type of its own, with a typedef
 ([`SRasterSubpixelVec2`]).
 
 The operators have no sections of their own, so they are described here:
@@ -113,6 +114,6 @@ functions beside the structs that do this for two vectors are spelled with a z (
 
 ### [`SVec2::Contains`]
 
-Whether the point (x, y) is inside this vector taken as a size: x is at least 0 and less than this vector's x, and y
-is at least 0 and less than this vector's y.  For an unsigned vector the test against 0 is always true.  Nothing in
-BaseLib or its tests calls it.
+Whether the point (x, y) is inside this vector taken as a size: x is at least 0 and less than this vector's x, and y is
+at least 0 and less than this vector's y.  For an unsigned vector the test against 0 is always true.  SupportLib's tile
+grid string source tests a cell against its size with it.

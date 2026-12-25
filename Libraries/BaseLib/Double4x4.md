@@ -1,8 +1,8 @@
 ## [`SDouble4x4`]
 
-A 4x4 transform of float64s: its rows are the three axes and the position.  It is [`SFloat4x4`] over again in
-[`float64`]: four [`SFloat64Vec4`]s, 16 numbers in 128 bytes, with no constructor, so a matrix is whatever was in its
-memory until Init, Identity or a maker sets it.  Its array is [`CArrayDouble4x4`].
+A 4x4 transform of float64s: its rows are the three axes and the position.  It is [`SFloat4x4`] over again with
+[`float64`] numbers: four [`SFloat64Vec4`]s, 16 numbers in 128 bytes, with no constructor, so a matrix is whatever was
+in its memory until Init, Identity or a maker sets it.  Its array is [`CArrayDouble4x4`].
 
 The conventions are [`SFloat4x4`]'s.  A point is a row with the matrix on its right, so row x is where the x axis
 goes, rows y and z likewise, and row pos is where the origin goes; the fourth number of each row is 0 for the axes and
