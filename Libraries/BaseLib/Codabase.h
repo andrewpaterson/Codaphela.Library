@@ -33,6 +33,7 @@ friend class CWriteTransaction;
 friend class CReadTransaction;
 friend class CCommitThread;
 protected:
+	//noinspection LockConsistency: used with mcMutex held, which a commit takes by LockWritten and lets go of only to write the files.
 	CNamedIndexedData				mcNamedIndexedData;
 	CDurableFileController			mcFileController;
 	CLifeInit<CIndexedDataConfig>	mcIndexConfig;
@@ -47,6 +48,7 @@ protected:
 	bool							mbWriting;			//A commit is writing the files, without mcMutex.  The store may be read and not changed.
 	bool							mbWritesHeld;		//For a test: it waits before it writes them.
 	bool							mbFailed;			//A commit failed part way.  No more writes until restarted.
+	//noinspection LockConsistency: as mcNamedIndexedData.
 	CCodabaseVersions				mcVersions;			//Old versions for read transactions.
 	int64							miCommitNumber;		//The last commit.  The commit in progress is miCommitNumber + 1.
 	CArrayInt64						maiSnapshots;		//The snapshot of every open read transaction.

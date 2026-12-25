@@ -14,7 +14,9 @@ class CVersion
 public:
 	int64		iValidUntil;
 	CVersion*	pcNext;
+	//noinspection LockConsistency: made, then read, with the Codabase's mcMutex held, which a commit takes by LockWritten.
 	bool		bExists;
+	//noinspection LockConsistency: as bExists.
 	int32		iNameLength;
 	lsize		uiDataSize;
 
