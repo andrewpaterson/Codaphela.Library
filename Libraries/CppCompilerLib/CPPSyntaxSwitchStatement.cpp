@@ -40,11 +40,7 @@ void CCPPSyntaxSwitchStatement::Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParen
 //////////////////////////////////////////////////////////////////////////
 void CCPPSyntaxSwitchStatement::PrettyPrint(CChars* pszDest, int iDepth)
 {
-	Indent(pszDest, iDepth);
-	pszDest->Append("switch (");
-	PrintCondition(pszDest, mpcCondition);
-	pszDest->Append(")\n");
-	PrintSubStatement(pszDest, mpcBody, iDepth);
+	PrintConditionStatement(pszDest, "switch", mpcCondition, mpcBody, iDepth);
 }
 
 
