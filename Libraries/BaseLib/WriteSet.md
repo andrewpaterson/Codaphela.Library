@@ -176,12 +176,24 @@ Whether szName is in maszReserved.
 
 Adds szName to maszReserved, unless it is there.
 
-### [`CWriteSet::GetResources`]
+- Returns: false if there is no memory to add it.
 
-Adds the indices in mcLocked to paoiLocked and the names in maszReserved to paszReserved, leaving out those pcKept has
-too.
+### [`CWriteSet::GetReserved`]
 
-- `pcKept`: another set of the same transaction, whose locks and names aren't to be given back, or NULL.
+Returns maszReserved, the names reserved, in order.
+
+### [`CWriteSet::StartLocked`]
+
+Puts the first index in mcLocked in poi, and sets psIterator to it for IterateLocked.  An index listed with LM_None is
+given too.
+
+- Returns: false if none is listed.
+
+### [`CWriteSet::IterateLocked`]
+
+Moves psIterator to the next index in mcLocked and puts it in poi.
+
+- Returns: false if there are no more.
 
 ### [`CWriteSet::ClearResources`]
 

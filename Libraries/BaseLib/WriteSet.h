@@ -57,8 +57,10 @@ public:
 	ELockMode		GetLocked(OIndex oi);
 	bool			PutLocked(OIndex oi, ELockMode eMode);
 	bool			HasReserved(const char* szName);
-	void			AddReserved(const char* szName);
-	void			GetResources(CWriteSet* pcKept, CArrayOIndex* paoiLocked, CArrayChars* paszReserved);
+	bool			AddReserved(const char* szName);
+	CArrayChars*	GetReserved(void);
+	bool			StartLocked(SMapIterator* psIterator, OIndex* poi);
+	bool			IterateLocked(SMapIterator* psIterator, OIndex* poi);
 	void			ClearResources(void);
 
 protected:

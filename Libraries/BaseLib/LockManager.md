@@ -187,9 +187,9 @@ changed, and frees the entry if nothing is left in it.
 
 ### [`CLockManager::Release`]
 
-Releases transaction iTransaction's lock on each record listed in paoiLocked (ReleaseFromEntry), waking the
-requests waiting for each.  A record the transaction doesn't hold is passed over.  It doesn't take out a waiting
-request: that belongs to the thread waiting in Lock.
+Releases transaction iTransaction's lock on each record listed in paoiLocked, or on the one of index oi
+(ReleaseFromEntry), waking the requests waiting for each.  A record the transaction doesn't hold is passed over.  It
+doesn't take out a waiting request: that belongs to the thread waiting in Lock.
 
 The last listed is released first.  A transaction lists its records in order of index, and taking an entry from the
 end of mcEntries, which is sorted, moves none of the others.

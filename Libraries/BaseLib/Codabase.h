@@ -181,8 +181,9 @@ protected:
 
 	ELockResult	LockObject(int64 iTransaction, OIndex oi, ELockMode eMode);
 	void		ReleaseLocks(int64 iTransaction, CArrayOIndex* paoiLocked);
+	void		ReleaseLock(int64 iTransaction, OIndex oi);
 	bool		ReserveName(const char* szName, CWriteTransaction* pcTransaction);
-	void		ReleaseNames(CArrayChars* paszNames, int64 iTransaction);
+	void		ReleaseNames(CArrayChars* paszNames, CArrayChars* paszKept, int64 iTransaction);
 	bool		CommitWriteSet(CMapBlock* pcRecords);
 	void		RemoveWriter(CWriteTransaction* pcTransaction);
 

@@ -326,58 +326,67 @@ bool CWriteSet::HasReserved(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteSet::AddReserved(const char* szName)
+bool CWriteSet::AddReserved(const char* szName)
 {
 	CChars	szReserved;
+	bool	bResult;
 
-	if (!HasReserved(szName))
-	{
-		szReserved.Init(szName);
-		maszReserved.InsertIntoSorted(&szReserved);
-		szReserved.Kill();
-	}
+	szReserved.Fake(szName);
+	bResult = maszReserved.InsertIntoSorted(&szReserved) != NULL;
+	szReserved.Kill();
+	return bResult;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Lists the objects locked and the names reserved for the set, leaving out
-// those pcKept has too, if it is given.
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteSet::GetResources(CWriteSet* pcKept, CArrayOIndex* paoiLocked, CArrayChars* paszReserved)
+CArrayChars* CWriteSet::GetReserved(void)
 {
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvData;
-	size			iKeySize;
-	size			iDataSize;
-	bool			bExists;
-	OIndex			oi;
-	size			i;
-	size			uiNumElements;
-	char*			szName;
+	return &maszReserved;
+}
 
-	bExists = mcLocked.StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	while (bExists)
-	{
-		oi = *((OIndex*)pvKey);
-		if ((pcKept == NULL) || (pcKept->GetLocked(oi) == LM_None))
-		{
-			paoiLocked->Add(oi);
-		}
-		bExists = mcLocked.Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	}
 
-	uiNumElements = maszReserved.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+//////////////////////////////////////////////////////////////////////////
+//
+// The first object locked, false if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteSet::StartLocked(SMapIterator* psIterator, OIndex* poi)
+{
+	void*	pvKey;
+	void*	pvData;
+	size	iKeySize;
+	size	iDataSize;
+
+	if (!mcLocked.StartIteration(psIterator, &pvKey, &iKeySize, &pvData, &iDataSize))
 	{
-		szName = maszReserved.GetText(i);
-		if ((pcKept == NULL) || !pcKept->HasReserved(szName))
-		{
-			paszReserved->Add(szName);
-		}
+		return false;
 	}
+	*poi = *((OIndex*)pvKey);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next object locked, false if there are no more.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteSet::IterateLocked(SMapIterator* psIterator, OIndex* poi)
+{
+	void*	pvKey;
+	void*	pvData;
+	size	iKeySize;
+	size	iDataSize;
+
+	if (!mcLocked.Iterate(psIterator, &pvKey, &iKeySize, &pvData, &iDataSize))
+	{
+		return false;
+	}
+	*poi = *((OIndex*)pvKey);
+	return true;
 }
 
 

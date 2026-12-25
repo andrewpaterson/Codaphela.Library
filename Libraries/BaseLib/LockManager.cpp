@@ -271,6 +271,24 @@ void CLockManager::Release(int64 iTransaction, CArrayOIndex* paoiLocked)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CLockManager::Release(int64 iTransaction, OIndex oi)
+{
+	CLockEntry*	pcEntry;
+
+	mcMutex.Lock();
+	pcEntry = GetEntry(oi, false);
+	if (pcEntry != NULL)
+	{
+		ReleaseFromEntry(oi, pcEntry, iTransaction);
+	}
+	mcMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 ELockMode CLockManager::GetMode(int64 iTransaction, OIndex oi)
 {
 	CLockEntry*	pcEntry;

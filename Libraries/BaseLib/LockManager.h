@@ -85,6 +85,7 @@ public:
 
 	ELockResult		Lock(int64 iTransaction, OIndex oi, ELockMode eMode);
 	void			Release(int64 iTransaction, CArrayOIndex* paoiLocked);
+	void			Release(int64 iTransaction, OIndex oi);
 	void			ReleaseAll(int64 iTransaction);
 
 	ELockMode		GetMode(int64 iTransaction, OIndex oi);

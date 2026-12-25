@@ -131,6 +131,11 @@ void TestLockManagerRules(void)
 	AssertSize(1, cLocks.NumLocked());
 	AssertInt(LM_None, cLocks.GetMode(9, 200LL));
 	AssertInt(LM_Update, cLocks.GetMode(9, 202LL));
+	cLocks.Release(8, 202LL);
+	cLocks.Release(9, 203LL);
+	AssertInt(LM_Update, cLocks.GetMode(9, 202LL));
+	cLocks.Release(9, 202LL);
+	AssertSize(0, cLocks.NumLocked());
 	cLocks.ReleaseAll(9);
 	AssertSize(0, cLocks.NumLocked());
 
