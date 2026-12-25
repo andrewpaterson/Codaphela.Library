@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BehaviourNeeds.cpp" />
     <ClCompile Include="IsosurfaceGrid.cpp" />
     <ClCompile Include="MarchingCubes.cpp" />
     <ClCompile Include="IsosurfaceFit.cpp" />
@@ -76,6 +77,7 @@
     <ClCompile Include="SolidMaterialFile.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BehaviourNeeds.h" />
     <ClInclude Include="IsosurfaceGrid.h" />
     <ClInclude Include="MarchingCubes.h" />
     <ClInclude Include="IsosurfaceFit.h" />
@@ -189,6 +191,7 @@
     <None Include="Docs\libraries\procedurallib\wood.md" />
     <None Include="Docs\libraries\procedurallib\leaves.md" />
     <None Include="Docs\libraries\procedurallib\plants.md" />
+    <None Include="Docs\libraries\procedurallib\behaviour.md" />
     <None Include="Docs\libraries\procedurallib\climbers.md" />
     <None Include="Docs\libraries\procedurallib\scatter.md" />
     <None Include="Docs\libraries\procedurallib\tiles.md" />

@@ -104,6 +104,7 @@
     <ClCompile Include="TestSolidFiltering.cpp" />
     <ClCompile Include="TestSolidSurface.cpp" />
     <ClCompile Include="SolidSampling.cpp" />
+    <ClCompile Include="TestBehaviourNeeds.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MeshMeasures.h" />

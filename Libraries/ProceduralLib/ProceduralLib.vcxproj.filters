@@ -37,8 +37,20 @@
     <Filter Include="Source\Solid\Materials">
       <UniqueIdentifier>{b2565e04-3d9c-4a07-9ccc-ab3d3b471b67}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour">
+      <UniqueIdentifier>{b9e93850-6e81-4cf3-8730-6431ce3abf11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Decision">
+      <UniqueIdentifier>{f1fe1fdc-1650-4119-bacb-cf02fc76709d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Decision\Needs">
+      <UniqueIdentifier>{c64c0886-86f6-405b-addb-e7e087c136c5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BehaviourNeeds.cpp">
+      <Filter>Source\Behaviour\Decision\Needs</Filter>
+    </ClCompile>
     <ClCompile Include="IsosurfaceGrid.cpp">
       <Filter>Source\Isosurface</Filter>
     </ClCompile>
@@ -206,6 +218,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BehaviourNeeds.h">
+      <Filter>Source\Behaviour\Decision\Needs</Filter>
+    </ClInclude>
     <ClInclude Include="IsosurfaceGrid.h">
       <Filter>Source\Isosurface</Filter>
     </ClInclude>
@@ -392,6 +407,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\plants.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\behaviour.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\climbers.md">
