@@ -1216,6 +1216,31 @@ static void MeshEdgeCollapseNearestOnTriangle(SFloat64Vec3* psPoint, SFloat64Vec
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The distance squared from psPoint to the nearest place on a triangle, and that
+// place's weights of its corners.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 MeshEdgeCollapseDistanceToTriangle(SFloat64Vec3* psPoint, SFloat64Vec3** apsCorners, float64* afWeights)
+{
+	SFloat64Vec3	sOn;
+	SFloat64Vec3	sApart;
+	int				k;
+
+	MeshEdgeCollapseNearestOnTriangle(psPoint, apsCorners[0], apsCorners[1], apsCorners[2], afWeights);
+	sOn.Init(0.0, 0.0, 0.0);
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		sOn.x += afWeights[k] * apsCorners[k]->x;
+		sOn.y += afWeights[k] * apsCorners[k]->y;
+		sOn.z += afWeights[k] * apsCorners[k]->z;
+	}
+	Float64Vec3Subtract(&sApart, psPoint, &sOn);
+	return Float64Vec3Dot(&sApart, &sApart);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The faces at one end of an edge: the nearest to psPoint so far in psPlace.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1224,8 +1249,6 @@ static void MeshEdgeCollapseNearestAt(SMeshEdgeCollapse* ps, int iVertex, SFloat
 	SMeshEdgeCollapseFace*	psFace;
 	SFloat64Vec3*			apsCorners[NUM_FACE_CORNERS];
 	SFloat64Vec3			sNormal;
-	SFloat64Vec3			sOn;
-	SFloat64Vec3			sApart;
 	float64					afWeights[NUM_FACE_CORNERS];
 	float64					fDistance;
 	int						iFaceCorner;
@@ -1252,16 +1275,7 @@ static void MeshEdgeCollapseNearestAt(SMeshEdgeCollapse* ps, int iVertex, SFloat
 		{
 			apsCorners[k] = &ps->asVertices.Get(psFace->aiVertex[k])->sPosition;
 		}
-		MeshEdgeCollapseNearestOnTriangle(psPoint, apsCorners[0], apsCorners[1], apsCorners[2], afWeights);
-		sOn.Init(0.0, 0.0, 0.0);
-		for (k = 0; k < NUM_FACE_CORNERS; k++)
-		{
-			sOn.x += afWeights[k] * apsCorners[k]->x;
-			sOn.y += afWeights[k] * apsCorners[k]->y;
-			sOn.z += afWeights[k] * apsCorners[k]->z;
-		}
-		Float64Vec3Subtract(&sApart, psPoint, &sOn);
-		fDistance = Float64Vec3Dot(&sApart, &sApart);
+		fDistance = MeshEdgeCollapseDistanceToTriangle(psPoint, apsCorners, afWeights);
 		if ((psPlace->iFace < 0) || (fDistance < *pfNearest))
 		{
 			*pfNearest = fDistance;
@@ -1345,8 +1359,6 @@ static float64 MeshEdgeCollapseWeightChangeAt(SMeshEdgeCollapse* ps, int iVertex
 	SFloat64Vec3			sB;
 	SFloat64Vec3			sC;
 	SFloat64Vec3			sNormal;
-	SFloat64Vec3			sOn;
-	SFloat64Vec3			sApart;
 	CMeshSkinVert			cMixed;
 	float64					afWeights[NUM_FACE_CORNERS];
 	float64					afNearest[NUM_FACE_CORNERS];
@@ -1399,16 +1411,7 @@ static float64 MeshEdgeCollapseWeightChangeAt(SMeshEdgeCollapse* ps, int iVertex
 				continue;
 			}
 
-			MeshEdgeCollapseNearestOnTriangle(psWhere, apsCorners[0], apsCorners[1], apsCorners[2], afWeights);
-			sOn.Init(0.0, 0.0, 0.0);
-			for (k = 0; k < NUM_FACE_CORNERS; k++)
-			{
-				sOn.x += afWeights[k] * apsCorners[k]->x;
-				sOn.y += afWeights[k] * apsCorners[k]->y;
-				sOn.z += afWeights[k] * apsCorners[k]->z;
-			}
-			Float64Vec3Subtract(&sApart, psWhere, &sOn);
-			fDistance = Float64Vec3Dot(&sApart, &sApart);
+			fDistance = MeshEdgeCollapseDistanceToTriangle(psWhere, apsCorners, afWeights);
 			if (!bFound || (fDistance < fNearest))
 			{
 				bFound = true;
