@@ -177,7 +177,7 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::Add(M* paElements, Count iNumElem
 	iFirst = TEMPLATE::AddNum(iNumElements);
 	if (iFirst != TEMPLATE::SizePolicy::NotFound)
 	{
-		memcpy(&((M*)mpvArray)[iFirst], paElements, (lsize)iNumElements * sizeof(M));
+		TEMPLATE::SizePolicy::Copy(&((M*)mpvArray)[iFirst], paElements, (Count)(iNumElements * sizeof(M)));
 	}
 }
 
