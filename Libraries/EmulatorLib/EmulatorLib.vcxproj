@@ -70,7 +70,6 @@
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
   </PropertyGroup>
   <ItemGroup>
-    <ClCompile Include="EmulatorFont.cpp" />
     <ClCompile Include="EmulatorRunner.cpp" />
     <ClCompile Include="EmulatorScreenDraw.cpp" />
     <ClCompile Include="SNESControllerDraw.cpp" />
@@ -79,7 +78,6 @@
     <ClCompile Include="SNESMappingDialog.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="EmulatorFont.h" />
     <ClInclude Include="EmulatorRunner.h" />
     <ClInclude Include="EmulatorScreen.h" />
     <ClInclude Include="EmulatorScreenDraw.h" />
