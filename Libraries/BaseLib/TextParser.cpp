@@ -416,14 +416,12 @@ ETristate CTextParser::GetCharacter(char* pc)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Saves the position a read starts from, before any white space it skips.  At the
+// end of the text it goes back there, sets the error and returns false.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetExactCharacterSequence(const char* szSequence, bool bSkipWhitespace)
+bool CTextParser::StartRead(bool bSkipWhitespace)
 {
-	char	cCurrent;
-	size	iPos;
-
-	iPos = 0;
 	PushPosition();
 
 	if (bSkipWhitespace)
@@ -436,6 +434,24 @@ ETristate CTextParser::GetExactCharacterSequence(const char* szSequence, bool bS
 	{
 		PopPosition();
 		SetErrorEndOfFile();
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CTextParser::GetExactCharacterSequence(const char* szSequence, bool bSkipWhitespace)
+{
+	char	cCurrent;
+	size	iPos;
+
+	iPos = 0;
+	if (!StartRead(bSkipWhitespace))
+	{
 		return TRIERROR;
 	}
 
@@ -569,20 +585,9 @@ ETristate CTextParser::GetExactCaseInsensitiveCharacterSequence(const char* szSe
 	char	c1;
 	char	c2;
 
-	PushPosition();
-
-	if (bSkipWhitespace)
-	{
-		SkipWhitespace();
-	}
-
 	iPos = 0;
-
-	//Make sure we're not off the end of the file.
-	if (mbOutsideText)
+	if (!StartRead(bSkipWhitespace))
 	{
-		PopPosition();
-		SetErrorEndOfFile();
 		return TRIERROR;
 	}
 
@@ -1035,18 +1040,8 @@ ETristate CTextParser::GetInteger(uint64* pulli, int16* piSign, uint16* puiNumDi
 {
 	ETristate	tResult;
 
-	PushPosition();
-
-	if (bSkipWhitespace)
+	if (!StartRead(bSkipWhitespace))
 	{
-		SkipWhitespace();
-	}
-
-	//Make sure we're not off the end of the file.
-	if (mbOutsideText)
-	{
-		PopPosition();
-		SetErrorEndOfFile();
 		return TRIERROR;
 	}
 

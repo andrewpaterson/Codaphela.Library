@@ -702,6 +702,14 @@ positions.  Init calls it.  With NULL the parser has no text, so its position is
 
 - `iTextLen`: how many bytes of szText to read, 0 for an empty text or NULL.
 
+### [`CTextParser::StartRead`]
+
+Saves the position with PushPosition, then skips white space if bSkipWhitespace.  A function that reads something calls
+it first, and ends with PopPosition or PassPosition.
+
+- Returns: true if there is text to read; false if the text has ended, when it has put the position back and set the
+  end of file error.
+
 ### [`CTextParser::GetLongest`]
 
 Reads whichever of aszNames is next, the longest if several are: it tries every name from the same place, remembers
