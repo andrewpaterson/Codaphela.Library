@@ -142,6 +142,7 @@ protected:
 			void		PrintStatements(CChars* pszDest, CArraySyntax* papcNodes, int iDepth);
 			void		PrintCondition(CChars* pszDest, CCPPSyntax* pcCondition);
 			void		PrintSubStatement(CChars* pszDest, CCPPSyntax* pcStatement, int iDepth);
+			void		PrintConditionStatement(CChars* pszDest, const char* szKeyword, CCPPSyntax* pcCondition, CCPPSyntax* pcBody, int iDepth);
 };
 
 

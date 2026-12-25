@@ -40,11 +40,7 @@ void CCPPSyntaxWhileStatement::Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent
 //////////////////////////////////////////////////////////////////////////
 void CCPPSyntaxWhileStatement::PrettyPrint(CChars* pszDest, int iDepth)
 {
-	Indent(pszDest, iDepth);
-	pszDest->Append("while (");
-	PrintCondition(pszDest, mpcCondition);
-	pszDest->Append(")\n");
-	PrintSubStatement(pszDest, mpcBody, iDepth);
+	PrintConditionStatement(pszDest, "while", mpcCondition, mpcBody, iDepth);
 }
 
 

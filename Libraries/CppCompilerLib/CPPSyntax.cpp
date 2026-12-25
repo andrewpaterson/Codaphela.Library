@@ -402,6 +402,22 @@ void CCPPSyntax::PrintSubStatement(CChars* pszDest, CCPPSyntax* pcStatement, int
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A statement that is a keyword, a condition in brackets and a body.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSyntax::PrintConditionStatement(CChars* pszDest, const char* szKeyword, CCPPSyntax* pcCondition, CCPPSyntax* pcBody, int iDepth)
+{
+	Indent(pszDest, iDepth);
+	pszDest->Append(szKeyword);
+	pszDest->Append(" (");
+	PrintCondition(pszDest, pcCondition);
+	pszDest->Append(")\n");
+	PrintSubStatement(pszDest, pcBody, iDepth);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether this is object.*member or pointer->*member.
 //
 //////////////////////////////////////////////////////////////////////////

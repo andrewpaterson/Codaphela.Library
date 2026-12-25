@@ -41,11 +41,7 @@ void CCPPSyntaxIfStatement::Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent)
 //////////////////////////////////////////////////////////////////////////
 void CCPPSyntaxIfStatement::PrettyPrint(CChars* pszDest, int iDepth)
 {
-	Indent(pszDest, iDepth);
-	pszDest->Append("if (");
-	PrintCondition(pszDest, mpcCondition);
-	pszDest->Append(")\n");
-	PrintSubStatement(pszDest, mpcThen, iDepth);
+	PrintConditionStatement(pszDest, "if", mpcCondition, mpcThen, iDepth);
 	if (mpcElse)
 	{
 		Indent(pszDest, iDepth);
