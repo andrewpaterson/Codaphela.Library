@@ -30,6 +30,7 @@ public:
 	CChars			mszName;
 	CArrayChars		maszDefines;
 	bool			mbKeepPragmaPack;	//#pragma pack(...) is kept as __pragma(pack(...)) for the parser (the class layout, CPPClassLayout.cpp, lays classes out with it).
+	//noinspection LockConsistency: set as the configuration is made, before a unit reads it.
 	bool			mbHostDefines;		//The macros of the compiler this is built with (_MSC_VER, _WIN32, ...) are defined.  Not for the 65 targets.
 
 	void	Init(char* szName);

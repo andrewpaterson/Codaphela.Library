@@ -135,6 +135,7 @@ public:
 	CArrayChars					maszSpaces;
 	CArrayIRSpaceSizes			maucSpaceSizes;
 
+	//noinspection LockConsistency: each unit has a module of its own; the imports' is used holding CIRImports' mcModuleLock.
 	CArrayChars					maszSymbols;
 	CHashMapString<int32>		mmSymbols;
 	CArrayIRSymbolDefinitions	masDefinitions;

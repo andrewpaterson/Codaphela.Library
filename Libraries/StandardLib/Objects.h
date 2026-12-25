@@ -138,6 +138,7 @@ protected:
 	bool					mbInitialised;
 	CUnknowns*				mpcUnknownsAllocatingFrom;
 
+	//noinspection LockConsistency: reached from the ways in that take the lock (threads.md, the audit); Init is before any other thread.
 	CNamedIndexedObjects	mcMemory;			//Objects (BaseObject*) allocated in Unknowns referenced by name and OIndex.
 	CStackPointers*			mpcStackPointers;	//The pointers on the stack to this's objects.
 	CObjectsSource			mcSource;			//An object found on disk will be deserialised and then placed in memory.
@@ -145,11 +146,14 @@ protected:
 
 	CDataConnection*		mpcDataConnection;
 	CSequenceConnection*	mpcSequenceConnection;
+	//noinspection LockConsistency: checked, added to and written by the ways in that take the lock (Malloc, Dehollow, ForceSave), or by the evolver, alone.
 	CObjectSchema			mcSchema;  //The data connection's store's, read as this is made, or a new store's; numbers every class.
+	//noinspection LockConsistency: as mcSchema.
 	bool					mbSchemaChanged;  //A class was added to mcSchema since it was last written, or its minor version changed.
 	bool					mbSchemaStored;  //The store held a schema: it isn't new.
 	bool					mbSchemaUnreadable;  //Its schema's record didn't read.
 	bool					mbSchemaMissing;  //It holds objects but no schema: it was written before stores held one.
+	//noinspection LockConsistency: as mcSchema.
 	bool					mbSchemaInWritable;  //The writable layer holds the schema; a stack's top may not until its first record.
 	CArrayTemplatePtr<CObjectSchema>	mapcLayerSchemas;  //Of each layer below a stack's top, NULL for one holding none: its records' numbers.
 	ESchemaCheck			meSchemaCheck;
@@ -165,6 +169,7 @@ protected:
 
 	bool					mbValidateConsistency;
 	CObjectRemovalContext	mcRemovalContext;
+	//noinspection LockConsistency: changed under the lock; GetWeakFroms is for what already holds it, and the tests.
 	CWeakFroms				mcWeakFroms;  //Every weakly held object's weak references.
 	CArrayBaseObjectPtr		mapcWaitingToBeFreed;  //Objects other threads found dead, for the home thread to free (Collect).
 	CArrayForwardingHollow	masForwarders;  //Hollows loaded while other threads were registered, until none can still ask one (FreeForwarders).
@@ -174,6 +179,7 @@ protected:
 	uint32					muiWalkStamp;  //The base of the last walk started.  See WALK_STAMP_STEP.
 	bool					mbWorker;  //A worker thread's own object system (ObjectsWorkerInit): that thread is its home.
 	bool					mbCountUnrooted;  //Count heap pointers removed inside objects not attached to the root (SetCountUnrooted).
+	//noinspection LockConsistency: only the tests pause the count, with no other thread using objects.
 	bool					mbCountUnrootedPaused;  //A test of objects held only from the stack is under way (PauseCountUnrooted).
 	size					muiUnrootedRemovals;
 	size					muiUnrootedWalked;  //The objects those removals' walks touched.

@@ -83,6 +83,7 @@ class CThreadMallocatorArena;
 struct SThreadMallocatorChunk
 {
 	CThreadMallocatorArena*		pcArena;
+	//noinspection LockConsistency: written as the chunk is made, before anything is allocated from it, then only read by its arena's owner.
 	lsize						uiBytes;		//All of it, this included: what is given back to the operating system.
 	lsize						uiMagic;		//THREAD_MALLOCATOR_MAGIC: what tells memory from here from memory given to Free by mistake.
 	lsize						uiUnused;		//So that what follows is aligned as blocks are, in 32 bits and in 64.

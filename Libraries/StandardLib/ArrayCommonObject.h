@@ -29,6 +29,7 @@ class CArrayCommonObject : public CCollection
 {
 CONSTRUCTABLE(CArrayCommonObject)
 protected:
+	//noinspection LockConsistency: changed under the object system's lock; what reads or sorts it without is its user's to keep from its changes (threads.md, the audit).
 	CArrayCommonUnknown		mcArray;
 
 public:

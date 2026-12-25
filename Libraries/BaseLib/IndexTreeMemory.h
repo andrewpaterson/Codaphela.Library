@@ -13,6 +13,7 @@
 //Where a walk of a CIndexTreeMemory is, as a pointer to its node.
 struct SIndexTreeMemoryUnsafeIterator
 {
+	//noinspection LockConsistency: an iterator is the walk's own, on its caller's stack.
 	CIndexTreeNodeMemory*	pcNode;
 	size					iIndex;
 };
@@ -21,7 +22,9 @@ struct SIndexTreeMemoryUnsafeIterator
 //Where a walk of a CIndexTreeMemory is, as the last key it gave.
 struct SIndexTreeMemoryIterator
 {
+	//noinspection LockConsistency: an iterator is the walk's own, on its caller's stack.
 	CArrayTemplateEmbedded<uint8, INDEX_TREE_ITERATOR_KEY_SIZE>	acKey;
+	//noinspection LockConsistency: as acKey.
 	size	iKeyLength;
 	size	iIndex;
 

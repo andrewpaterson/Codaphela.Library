@@ -60,6 +60,7 @@ DESTRUCTABLE(CSoundMixer);
 protected:
 	CNativeSoundMixer*		mpcNativeMixer;
 	Ptr<CNativeSoundFactory>	mpFactory;	//Made mpcNativeMixer.  Nes: freed after the mixer.
+	//noinspection LockConsistency: changed only on the window's thread, under the lock, so that thread reads it without; the mixer reads it under the lock.
 	CArray<CSoundVoice>		maVoices;
 	uint32					muiSampleRate;
 	uint32					muiLeadMs;

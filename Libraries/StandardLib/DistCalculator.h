@@ -54,6 +54,7 @@ private:
 	CArrayBaseObjectPtr					mapcTouched;
 	CArrayEmbeddedObjectPtr				mapcTos;  //One object's pointer tos at a time (StartPointerTos).
 	CArrayBaseObjectPtr					mapcDetachedFromRoot;
+	//noinspection LockConsistency: a calculator is used under the object system's lock; the Prints are for debugging.
 	CArrayBaseObjectPtr					mapcCompletelyDetached;
 	CArrayBaseObjectPtr					mapcWalk;  //One walk's own stack or queue at a time (StartWalkArray).
 	CArrayBaseObjectPtr					mapcCleared;  //RecalculateKnownHeldFromStack's cleared objects.

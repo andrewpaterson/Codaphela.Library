@@ -71,8 +71,11 @@ struct SPreprocessedToken
 	uint8			uiKind;
 	uint8			uiFlags;
 	int16			iParameter;		//In a macro body, the parameter this token names, otherwise -1.
+	//noinspection LockConsistency: each unit's tokens are its own; a macro's are copied before they are changed.
 	CSourceFile*	pcFile;
+	//noinspection LockConsistency: as pcFile.
 	int32			iLine;			//0 based.
+	//noinspection LockConsistency: as pcFile.
 	int32			iColumn;		//0 based.
 	int32			iExpansion;		//Index of the macro expansion that made this token, -1 if it came from the source text.
 

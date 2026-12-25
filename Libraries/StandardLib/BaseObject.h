@@ -152,11 +152,13 @@ protected:
 	OIndex				moi;
 	CCharsImmutable		mon;
 	CObjects*			mpcObjectsThisIn;
+	//noinspection LockConsistency: set once, by the thread allocating the object, before another can have it.
 	CClass*				mpcClass;
 	int					miDistToRoot;	//EMBEDDED_DIST_TO_ROOT in an embedded object: its distance is its embedding container's.
 	uint32				muiWalkStamp;
 	uint16				muiFlags;
 	uint16				muiNumEmbedded;	//This and every object embedded in it at any depth: 1 until its fields are embedded.  A hollow's is what was saved.
+	//noinspection LockConsistency: counted by the thread allocating the object, before another can have it.
 	uint16				muiPreInits;
 	uint16				muiPostInits;
 

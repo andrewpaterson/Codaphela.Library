@@ -7,7 +7,9 @@ struct SLogConfig
 {
 	bool	bEnabled;
 	bool	bDebugOutput;
+	//noinspection LockConsistency: a debugging switch: a thread logging as it is changed breaks, or not, as it was a moment before.
 	bool	bBreakOnError;
+	//noinspection LockConsistency: as bBreakOnError.
 	bool	bBreakOnWarning;
 };
 

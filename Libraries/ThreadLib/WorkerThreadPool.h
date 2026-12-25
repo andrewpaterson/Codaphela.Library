@@ -14,6 +14,7 @@ typedef void (*WorkerFunction)(int iThreadId, void* pvData);
 struct SWorkerTask
 {
 	WorkerFunction	fFunction;
+	//noinspection LockConsistency: written and taken under the pool's mutex; Work then reads its own copy.
 	void*			pvData;
 };
 

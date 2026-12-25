@@ -190,6 +190,7 @@ protected:
 	int64					mlliPack;
 	int						miPack;					//The current #pragma pack, as __pragma(pack(n)): 0 for none.
 	CArrayInt				maiPacks;				//pack(push) saves miPack here.
+	//noinspection LockConsistency: each unit has a parser of its own, and is given the index before it starts.
 	CCPPHeaderIndex*		mpcHeaderIndex;			//Header declarations seen before, which are parsed when first used (SetHeaderIndex), or NULL.
 	CArrayTemplate<CCPPSymbol*>*	mpapcRecorded;	//The symbols the namespace declaration being parsed declares, for the index.
 	CCPPScope*				mpcRecordScope;

@@ -30,6 +30,7 @@ class CUnknown : public CConstructable, public CKillable
 {
 CONSTRUCTABLE(CUnknown)
 protected:
+	//noinspection LockConsistency: set as the unknown is added, before another thread can have it, or moved (CUnknowns::MoveTo) under both locks.
 	CUnknowns*	mpcUnknownsThisIn;
 
 public:

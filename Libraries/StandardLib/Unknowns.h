@@ -51,11 +51,13 @@ public:
 class CUnknowns
 {
 protected:
+	//noinspection LockConsistency: changed under mcLock; a walk of them isn't, and is only right while no other thread adds or frees (nothing but the tests walks them).
 	CIterables				mcIterables;
 	CChars					mszName;
 	CConstructors*			mpcConstructors;
 	CLife<CMallocator>		mcMallocLife;
 	CMallocator*			mpcMalloc;
+	//noinspection LockConsistency: changed under mcLock; read without it for a count that can be old as soon as it is returned either way.
 	size					miNumElements;
 	CSpinLock				mcLock;			//Over mpcMalloc's memory, miNumElements and mcIterables.  See CUnknownsGuard.
 

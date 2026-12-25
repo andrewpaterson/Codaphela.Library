@@ -75,6 +75,7 @@ typedef CArrayTemplate<SIRParkedUnit> CArrayIRParkedUnits;
 class CIRImports
 {
 protected:
+	//noinspection LockConsistency: changed only in a unit's turn, which one thread has at a time, and holding mcModuleLock.
 	CIRModule			mcModule;
 	size				muiMaxInstructions;
 	CMutex				mcMutex;
@@ -89,6 +90,7 @@ protected:
 	IRImportsResume		mfResume;
 	void*				mpvResumeContext;
 	bool				mbForceMisses;	//Every unit misses once (SetForceMisses), for testing.
+	//noinspection LockConsistency: reset before the units start; Missed reads it in its own unit's turn, when no other thread moves it on.
 	size				muiForcedTurn;	//The turn last made to miss.
 
 public:

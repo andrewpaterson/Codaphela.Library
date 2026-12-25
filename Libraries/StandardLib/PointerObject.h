@@ -55,6 +55,7 @@ class CPointer
 	template<class M>
 	friend class Ptr;
 protected:
+	//noinspection LockConsistency: read and written whole, as atomics (LoadObject, UnsafePointTo); changed under the object system's lock, or by a reader for a stack pointer (ObjectsThreads.h).
 	CEmbeddedObject*	mpcObject;
 	CObject*			mpcEmbedding;  //Collections do not embed pointer objects.  They manage their own pointers.
 

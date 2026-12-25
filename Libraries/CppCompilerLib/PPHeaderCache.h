@@ -98,6 +98,7 @@ struct SPPCachedHeader;
 //A run of a header's own output, or a header it included (psChild, cached on its own).
 struct SPPHeaderSegment
 {
+	//noinspection LockConsistency: filled in by the thread that makes the header and not changed once it is published; Forget is called with no unit being preprocessed.
 	SPPCachedHeader*	psChild;
 	uint32				uiFirstToken;
 	uint32				uiNumTokens;
@@ -138,6 +139,7 @@ struct SPPCachedHeader
 	CArrayPPHeaderNames				asDefined;				//Names it (or a header it included) defined or undefined.
 	CArrayPPHeaderFiles				apcPragmaOnced;			//Files it (or a header it included) pragma'd once.
 
+	//noinspection LockConsistency: filled in by the thread that makes the header and not changed once it is published; Forget is called with no unit being preprocessed.
 	CArrayPPHeaderSegments			asSegments;
 	CArrayPreprocessedTokens		asTokens;
 	CArrayMacroExpansions			asExpansions;
@@ -149,6 +151,7 @@ struct SPPCachedHeader
 	size							uiTotalTokens;			//With its children's.
 	CMemoryStackExtended			mcStrings;
 
+	//noinspection LockConsistency: set as the header is published, holding the cache's lock, and not changed after; Forget is called with no unit being preprocessed.
 	SPPCachedHeader*				psNext;					//Another kept with the same key (SPPHeaderCacheKey), older.
 	CArrayPPHeaderFiles				apcFiles;				//The files its own records refer to, each once (NoteFiles).
 	bool							bForget;				//Depends on the file being forgotten (CPPHeaderCache::Forget).

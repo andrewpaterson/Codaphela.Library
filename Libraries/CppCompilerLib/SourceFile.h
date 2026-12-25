@@ -31,14 +31,22 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CSourceFile
 {
 protected:
+	//noinspection LockConsistency: a unit's file is its own; a header's is loaded and tokenised once, under its own mutex (CCPPPreprocessor::TokeniseFile), and unloaded or changed with no unit being preprocessed.
 	CChars				mszContents;
 	CChars				mszFullName;
+	//noinspection LockConsistency: as mszContents.
 	bool				mbLoaded;
+	//noinspection LockConsistency: as mszContents.
 	bool				mbContentsSet;		//The contents were given (SetContents), not read from the file.
+	//noinspection LockConsistency: as mszContents.
 	CPPTokenMemory		mcTokenMemory;
+	//noinspection LockConsistency: as mszContents.
 	CPPBlockSetArray	macBlockSets;
+	//noinspection LockConsistency: as mszContents.
 	bool				mbBlockSetsKilled;
+	//noinspection LockConsistency: as mszContents.
 	CArrayPPComments	macComments;		//Filled when the file is tokenised.
+	//noinspection LockConsistency: as mszContents.
 	CArrayInt			maiLineStarts;		//Offset of the start of each line, made when first needed.
 	CMutex				mcMutex;			//Held while the file is loaded and tokenised (Lock).
 

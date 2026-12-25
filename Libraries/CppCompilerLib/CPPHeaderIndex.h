@@ -34,7 +34,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //namespace.  bLazy if later units may leave it unparsed until one of its names is used.
 struct SCPPHeaderDeclaration
 {
+	//noinspection LockConsistency: New is called, and what it found followed, with the index locked by its caller; one doesn't change once it is in the index.
 	uint32		uiTokens;
+	//noinspection LockConsistency: as uiTokens.
 	uint64		uiHash;
 	bool		bLazy;
 	CArrayChars	aszNames;
@@ -42,6 +44,7 @@ struct SCPPHeaderDeclaration
 	CChars		szClass;		//A member function defined outside its class (which is in the same namespace): the class.
 	CArrayUint8	auiBlock;		//A lazy one as parsed (CPPSyntaxBlock), read where it is used, or empty to parse it there.
 
+	//noinspection LockConsistency: as uiTokens.
 	SCPPHeaderDeclaration*	psNext;		//Another declaration starting at the same place (a header included again with other macros).
 };
 
