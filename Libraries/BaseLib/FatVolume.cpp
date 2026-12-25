@@ -3212,6 +3212,40 @@ EFatCode CFatVolume::DeleteLongNameEntries(const char* szParentPath, uint32 uiSe
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes an entry's 32 bytes back to their place on the card.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::WriteRawEntry(SFatDirectoryEntry* psEntry) noexcept
+{
+	SFatCache	sBuffer;
+
+	READ_SECTOR(sBuffer, psEntry->uiSectorAddress);
+
+	memcpy(sBuffer.Get() + psEntry->uiSectorOffset, &psEntry->sRaw, sizeof(psEntry->sRaw));
+	DirtySector(sBuffer);
+	return FAT_SUCCESS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Marks an entry deleted, and those of its long name.  Its clusters aren't freed.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::DeleteEntry(const char* szParentPath, SFatDirectoryEntry* psEntry, uint8 uiChecksum) noexcept
+{
+	EFatCode	eResult;
+
+	eResult = DeleteLongNameEntries(szParentPath, psEntry->uiSectorAddress, psEntry->uiSectorOffset, uiChecksum);
+	RETURN_ON_FAT_FAILURE(eResult);
+
+	psEntry->sRaw.uEntry.sFatRawCommon.szShortName[0] = (char)FAT_DELETED_ENTRY;
+	return WriteRawEntry(psEntry);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::Delete(const char* szFilename) noexcept
@@ -3222,7 +3256,6 @@ EFatCode CFatVolume::Delete(const char* szFilename) noexcept
 	char				szPathPart[FAT_MAX_PATH + 1];
 	const char*			szNamePart;
 	uint8				uiChecksum;
-	SFatCache			sBuffer;
 
 	if (!IsPathLengthValid(szFilename))
 	{
@@ -3254,15 +3287,8 @@ EFatCode CFatVolume::Delete(const char* szFilename) noexcept
 		}
 
 		ParsePathAndFilename(szFilename, szPathPart, &szNamePart);
-		eResult = DeleteLongNameEntries(szPathPart, sEntry.uiSectorAddress, sEntry.uiSectorOffset, uiChecksum);
+		eResult = DeleteEntry(szPathPart, &sEntry, uiChecksum);
 		RETURN_ON_FAT_FAILURE(eResult);
-
-		sEntry.sRaw.uEntry.sFatRawCommon.szShortName[0] = (char)FAT_DELETED_ENTRY;
-
-		READ_SECTOR(sBuffer, sEntry.uiSectorAddress);
-
-		memcpy(sBuffer.Get() + sEntry.uiSectorOffset, &sEntry.sRaw, sizeof(sEntry.sRaw));
-		DirtySector(sBuffer);
 	}
 	else
 	{
@@ -3379,7 +3405,6 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 	uint8				uiChecksum = 0;
 	char				szOriginalParent[FAT_MAX_PATH + 1];
 	const char*			szNewFilenamePart;
-	SFatCache			sBuffer;
 
 	if (!IsPathLengthValid(szOriginalFilename) || !IsPathLengthValid(szNewFilename))
 	{
@@ -3426,10 +3451,8 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 
 		CopyRawEntry(&sOriginalEntry, &sNewEntry);
 
-		READ_SECTOR(sBuffer, sNewEntry.uiSectorAddress);
-
-		memcpy(sBuffer.Get() + sNewEntry.uiSectorOffset, &sNewEntry.sRaw, sizeof(sNewEntry.sRaw));
-		DirtySector(sBuffer);
+		eResult = WriteRawEntry(&sNewEntry);
+		RETURN_ON_FAT_FAILURE(eResult);
 
 		if (sOriginalEntry.uiAttributes & FAT_ATTR_DIRECTORY)
 		{
@@ -3437,15 +3460,8 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 			RETURN_ON_FAT_FAILURE(eResult);
 		}
 
-		eResult = DeleteLongNameEntries(szOriginalParent, sOriginalEntry.uiSectorAddress, sOriginalEntry.uiSectorOffset, uiChecksum);
+		eResult = DeleteEntry(szOriginalParent, &sOriginalEntry, uiChecksum);
 		RETURN_ON_FAT_FAILURE(eResult);
-
-		sOriginalEntry.sRaw.uEntry.sFatRawCommon.szShortName[0] = (char)FAT_DELETED_ENTRY;
-
-		READ_SECTOR(sBuffer, sOriginalEntry.uiSectorAddress);
-
-		memcpy(sBuffer.Get() + sOriginalEntry.uiSectorOffset, &sOriginalEntry.sRaw, sizeof(sOriginalEntry.sRaw));
-		DirtySector(sBuffer);
 	}
 	else
 	{
