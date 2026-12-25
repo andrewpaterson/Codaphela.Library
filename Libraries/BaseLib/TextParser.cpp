@@ -899,152 +899,59 @@ bool CTextParser::IsDigit(char cCurrent, uint16 uiBase)
 //////////////////////////////////////////////////////////////////////////
 ETristate CTextParser::GetIntegerSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix)
 {
-	char	cCurrent;
-	bool	bU;
-	bool	bL;
+	char			cCurrent;
+	uint16			uiSuffix;
+	STextPosition	sSuffixPosition;
+	ETristate		tResult;
 
-	if (!mbOutsideText)
-	{
-		bU = false;
-		bL = false;
-
-		PushPosition();
-
-		cCurrent = mszParserPos[0];
-		if ((uiAllowedSuffix & INTEGER_SUFFIX_ULL) || (uiAllowedSuffix & INTEGER_SUFFIX_UL) || (uiAllowedSuffix & INTEGER_SUFFIX_U))
-		{
-			if ((cCurrent == 'u') || (cCurrent == 'U'))
-			{
-				bU = true;
-				StepRight();
-
-				if (mbOutsideText)
-				{
-					*puiSuffix = INTEGER_SUFFIX_U;
-					PassPosition();
-					return TRITRUE;
-				}
-			}
-			else if ((cCurrent == 'l') || (cCurrent == 'L'))
-			{
-			}
-			else
-			{
-				PopPosition();
-				return TRIFALSE;
-			}
-		}
-
-		cCurrent = mszParserPos[0];
-		if ((uiAllowedSuffix & INTEGER_SUFFIX_ULL) || (uiAllowedSuffix & INTEGER_SUFFIX_UL) || (uiAllowedSuffix & INTEGER_SUFFIX_LL) || (uiAllowedSuffix & INTEGER_SUFFIX_L))
-		{
-			if ((cCurrent == 'l') || (cCurrent == 'L'))
-			{
-				bL = true;
-				StepRight();
-
-				if (mbOutsideText)
-				{
-					if (bU)
-					{
-						*puiSuffix = INTEGER_SUFFIX_UL;
-					}
-					else
-					{
-						*puiSuffix = INTEGER_SUFFIX_L;
-					}
-					PassPosition();
-					return TRITRUE;
-				}
-			}
-			else
-			{
-				if (bU && bL)
-				{
-					*puiSuffix = INTEGER_SUFFIX_UL;
-				}
-				else if (bL && !bU)
-				{
-					*puiSuffix = INTEGER_SUFFIX_L;
-				}
-				else if (!bL && !bU)
-				{
-					*puiSuffix = INTEGER_SUFFIX_NONE;
-				}
-				PassPosition();
-				return TRITRUE;
-			}
-		}
-
-		cCurrent = mszParserPos[0];
-		if ((uiAllowedSuffix & INTEGER_SUFFIX_ULL) || (uiAllowedSuffix & INTEGER_SUFFIX_LL))
-		{
-			if ((cCurrent == 'l') || (cCurrent == 'L'))
-			{
-				StepRight();
-
-				if (bU && bL)
-				{
-					*puiSuffix = INTEGER_SUFFIX_ULL;
-				}
-				else if (!bU && bL)
-				{
-					*puiSuffix = INTEGER_SUFFIX_LL;
-				}
-				else
-				{
-					PopPosition();
-					return TRIFALSE;
-				}
-				PassPosition();
-				return TRITRUE;
-			}
-			else
-			{
-				if (bU && bL)
-				{
-					*puiSuffix = INTEGER_SUFFIX_UL;
-				}
-				else if (!bU && bL)
-				{
-					*puiSuffix = INTEGER_SUFFIX_L;
-				}
-				else
-				{
-					PopPosition();
-					return TRIFALSE;
-				}
-				PassPosition();
-				return TRITRUE;
-			}
-		}
-		else
-		{
-			if (bU && bL)
-			{
-				*puiSuffix = INTEGER_SUFFIX_UL;
-			}
-			else if (!bU && bL)
-			{
-				*puiSuffix = INTEGER_SUFFIX_L;
-			}
-			else
-			{
-				PopPosition();
-				return TRIFALSE;
-			}
-			PassPosition();
-			return TRITRUE;
-		}
-
-		PopPosition();
-		return TRIFALSE;
-	}
-	else
+	if (mbOutsideText)
 	{
 		SetErrorEndOfFile();
 		return TRIERROR;
 	}
+
+	//Reads on for as long as the letters make a suffix, and goes back to the end of the last one that is allowed.
+	GetPosition(&sSuffixPosition);
+	uiSuffix = INTEGER_SUFFIX_NONE;
+	tResult = TRIFALSE;
+	while (!mbOutsideText)
+	{
+		cCurrent = ToLower(mszParserPos[0]);
+		if ((cCurrent == 'u') && (uiSuffix == INTEGER_SUFFIX_NONE))
+		{
+			uiSuffix = INTEGER_SUFFIX_U;
+		}
+		else if ((cCurrent == 'l') && (uiSuffix == INTEGER_SUFFIX_NONE))
+		{
+			uiSuffix = INTEGER_SUFFIX_L;
+		}
+		else if ((cCurrent == 'l') && (uiSuffix == INTEGER_SUFFIX_L))
+		{
+			uiSuffix = INTEGER_SUFFIX_LL;
+		}
+		else if ((cCurrent == 'l') && (uiSuffix == INTEGER_SUFFIX_U))
+		{
+			uiSuffix = INTEGER_SUFFIX_UL;
+		}
+		else if ((cCurrent == 'l') && (uiSuffix == INTEGER_SUFFIX_UL))
+		{
+			uiSuffix = INTEGER_SUFFIX_ULL;
+		}
+		else
+		{
+			break;
+		}
+
+		StepRight();
+		if (uiSuffix & uiAllowedSuffix)
+		{
+			*puiSuffix = uiSuffix;
+			GetPosition(&sSuffixPosition);
+			tResult = TRITRUE;
+		}
+	}
+	SetPosition(&sSuffixPosition);
+	return tResult;
 }
 
 

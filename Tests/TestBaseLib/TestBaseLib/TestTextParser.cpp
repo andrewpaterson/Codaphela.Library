@@ -1028,6 +1028,49 @@ void TestTextParserLongest(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A suffix is read whether the text ends after it or not, and only one that is allowed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserIntegerSuffix(void)
+{
+	CTextParser		cTextParser;
+	uint64			ulliValue;
+	uint16			uiSuffix;
+
+	cTextParser.Init("12u;");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, NULL, INTEGER_SUFFIX_CPP, &uiSuffix, NUMBER_SEPARATOR_NONE, NULL, true));
+	AssertInt(INTEGER_SUFFIX_U, uiSuffix);
+	AssertLSize(3, cTextParser.Column());
+	cTextParser.Kill();
+
+	cTextParser.Init("12U;");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, NULL, INTEGER_SUFFIX_U, &uiSuffix, NUMBER_SEPARATOR_NONE, NULL, true));
+	AssertInt(INTEGER_SUFFIX_U, uiSuffix);
+	AssertLSize(3, cTextParser.Column());
+	cTextParser.Kill();
+
+	//One l of the two, and none of the ul, when only an l is allowed.
+	cTextParser.Init("12ll");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, NULL, INTEGER_SUFFIX_L, &uiSuffix, NUMBER_SEPARATOR_NONE, NULL, true));
+	AssertInt(INTEGER_SUFFIX_L, uiSuffix);
+	AssertLSize(3, cTextParser.Column());
+	cTextParser.Kill();
+	cTextParser.Init("12ul");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, NULL, INTEGER_SUFFIX_L, &uiSuffix, NUMBER_SEPARATOR_NONE, NULL, true));
+	AssertInt(INTEGER_SUFFIX_NONE, uiSuffix);
+	AssertLSize(2, cTextParser.Column());
+	cTextParser.Kill();
+
+	cTextParser.Init("12ul;");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, NULL, INTEGER_SUFFIX_UL, &uiSuffix, NUMBER_SEPARATOR_NONE, NULL, true));
+	AssertInt(INTEGER_SUFFIX_UL, uiSuffix);
+	AssertLSize(4, cTextParser.Column());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1054,6 +1097,7 @@ void TestTextParser(void)
 	TestTextParserCharacterDigits();
 	TestTextParserNoText();
 	TestTextParserLongest();
+	TestTextParserIntegerSuffix();
 
 	TestStatistics();
 }

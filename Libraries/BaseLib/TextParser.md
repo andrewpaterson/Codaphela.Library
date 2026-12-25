@@ -715,10 +715,11 @@ Whether cCurrent is a digit of the base, letters in either case for a base over 
 
 ### [`CTextParser::GetIntegerSuffix`]
 
-Reads an integer's suffix, if one of those uiAllowedSuffix allows is next, and writes its flag to puiSuffix: `u`, `l`,
-`ul`, `ll` or `ull` in either case.
+Reads the longest integer suffix next that uiAllowedSuffix allows and writes its flag to puiSuffix: `u`, `l`, `ul`,
+`ll` or `ull` in either case.  Letters after the longest allowed are left: with only [`INTEGER_SUFFIX_L`] allowed, `ll`
+reads one `l`.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if none is next; [`TRIERROR`] if the text has ended.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if none is next, with puiSuffix left alone; [`TRIERROR`] if the text has ended.
 
 ### [`CTextParser::GetIntegerSeparator`]
 
