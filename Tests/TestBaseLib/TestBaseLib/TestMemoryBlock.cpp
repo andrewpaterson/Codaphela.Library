@@ -22,6 +22,15 @@ void TestMemoryBlockAllocate(void)
 	AssertNotNull(pvMem);
 	AssertPointer(pvMem, cBlock.GetMemory());
 	AssertInt(20, (int)cBlock.GetSize());
+
+	//No bytes is no block.
+	AssertNull(cBlock.Allocate(0));
+	AssertNull(cBlock.GetMemory());
+	AssertInt(0, (int)cBlock.GetSize());
+	AssertNull(cBlock.Allocate(0));
+	AssertNotNull(cBlock.Allocate(30));
+	AssertInt(30, (int)cBlock.GetSize());
+	AssertNull(cBlock.Allocate(0));
 	cBlock.Kill();
 	AssertNull(cBlock.GetMemory());
 	AssertInt(0, (int)cBlock.GetSize());
