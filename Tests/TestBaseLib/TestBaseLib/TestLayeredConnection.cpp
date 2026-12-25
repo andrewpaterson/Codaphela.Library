@@ -715,12 +715,27 @@ void TestLayeredConnectionIterationRefused(void)
 	CWriteTransaction*		pcTransaction;
 	CWriteTransaction*		pcHolder;
 	SLogConfig				sLogConfig;
+	SIndexTreeFileIterator	sIter;
 
 	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
 	TestLayeredConnectionWriteLevel();
 
 	sLevel.Init(LEVEL_DIRECTORY, false);
 	sWorld.Init(WRITABLE_DIRECTORY, false);
+
+	//The stored indices are given for a layer alone, and not for a stack.
+	cLayered.Init(sLevel.pcCodabase, sLevel.pcSequence);
+	sIter.Init();
+	AssertTrue(cLayered.NextStoredIndex(&sIter) != INVALID_O_INDEX);
+	AssertFalse(sIter.bPassedOver);
+	sIter.Kill();
+	AssertTrue(cLayered.AddReadOnly(sWorld.pcCodabase, sWorld.pcSequence));
+	sIter.Init();
+	AssertLong(INVALID_O_INDEX, cLayered.NextStoredIndex(&sIter));
+	AssertTrue(sIter.bPassedOver);
+	sIter.Kill();
+	cLayered.Kill();
+
 	pcTransaction = sWorld.pcCodabase->BeginWriteTransaction();
 	pcHolder = sWorld.pcCodabase->BeginWriteTransaction();
 	cLayered.Init(pcTransaction, sWorld.pcSequence);
