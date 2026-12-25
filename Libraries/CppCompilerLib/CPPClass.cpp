@@ -226,6 +226,31 @@ bool CCPPClass::HasBase(CCPPClass* pcBase)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// psField, found iOffset into psBase or, if pcVirtual isn't NULL, into that
+// virtual base of psBase's: the results FindField has for it.
+//
+//////////////////////////////////////////////////////////////////////////
+static SCPPField* FieldInBase(SCPPField* psField, SCPPBase* psBase, int iOffset, CCPPClass* pcVirtual, int* piOffset, CCPPClass** ppcVirtual)
+{
+	if (!pcVirtual && !psBase->bVirtual)
+	{
+		*piOffset = psBase->iOffset + iOffset;
+		return psField;
+	}
+
+	//Through a virtual base: where it is in the base, which the object says.
+	if (!ppcVirtual)
+	{
+		return NULL;
+	}
+	*ppcVirtual = pcVirtual ? pcVirtual : psBase->pcClass;
+	*piOffset = iOffset;
+	return psField;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A field of the class, of an anonymous union or struct in it, or of its bases.
 // *piOffset is set to its offset in this class.
 //
@@ -266,20 +291,7 @@ SCPPField* CCPPClass::FindField(int64 lliName, int* piOffset, CCPPClass** ppcVir
 		{
 			continue;
 		}
-		if (!pcVirtual && !psBase->bVirtual)
-		{
-			*piOffset = psBase->iOffset + iOffset;
-			return psField;
-		}
-
-		//Through a virtual base: where it is in the base, which the object says.
-		if (!ppcVirtual)
-		{
-			return NULL;
-		}
-		*ppcVirtual = pcVirtual ? pcVirtual : psBase->pcClass;
-		*piOffset = iOffset;
-		return psField;
+		return FieldInBase(psField, psBase, iOffset, pcVirtual, piOffset, ppcVirtual);
 	}
 	return NULL;
 }
@@ -387,20 +399,7 @@ SCPPField* CCPPClass::FindFieldSymbol(CCPPSymbol* pcSymbol, int* piOffset, CCPPC
 		{
 			continue;
 		}
-		if (!pcVirtual && !psBase->bVirtual)
-		{
-			*piOffset = psBase->iOffset + iOffset;
-			return psField;
-		}
-
-		//Through a virtual base: where it is in the base, which the object says.
-		if (!ppcVirtual)
-		{
-			return NULL;
-		}
-		*ppcVirtual = pcVirtual ? pcVirtual : psBase->pcClass;
-		*piOffset = iOffset;
-		return psField;
+		return FieldInBase(psField, psBase, iOffset, pcVirtual, piOffset, ppcVirtual);
 	}
 
 	//Names in templates are not always resolved to the instance's fields.
