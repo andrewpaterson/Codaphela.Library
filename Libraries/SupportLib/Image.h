@@ -163,6 +163,7 @@ protected:
 	void					PrivateInit(void);
 	void					PrivateInit(uint32 uiWidth, uint32 uiHeight, void* pvUserData, EPrimitiveType eType, EChannel eFirst, va_list vaMarker);
 	void					AddChannels(EPrimitiveType eType, EChannel eFirst, va_list vaMarker);
+	void					CopySize(CImage* pcSource);
 };
 
 

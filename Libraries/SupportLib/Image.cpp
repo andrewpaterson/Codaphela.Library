@@ -680,6 +680,28 @@ bool CImage::IsChanging(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Takes another image's size, and the size it is changing to if it is changing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImage::CopySize(CImage* pcSource)
+{
+	msSize.x = pcSource->msSize.x;
+	msSize.y = pcSource->msSize.y;
+	if (pcSource->mpsImageChangingDesc)
+	{
+		mpsImageChangingDesc = NewMalloc<SImageChangingDesc>();
+		mpsImageChangingDesc->uiWidth = pcSource->mpsImageChangingDesc->uiWidth;
+		mpsImageChangingDesc->uiHeight = pcSource->mpsImageChangingDesc->uiHeight;
+	}
+	else
+	{
+		mpsImageChangingDesc = NULL;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CImage::Copy(Ptr<CImage> pSource)
@@ -687,19 +709,7 @@ void CImage::Copy(Ptr<CImage> pSource)
 	//This assumes Image is not initialised.
 	PreInit();
 
-	msSize.x = pSource->msSize.x;
-	msSize.y = pSource->msSize.y;
-	if (pSource->mpsImageChangingDesc)
-	{
-		mpsImageChangingDesc = NewMalloc<SImageChangingDesc>();
-		mpsImageChangingDesc->uiWidth = pSource->mpsImageChangingDesc->uiWidth;
-		mpsImageChangingDesc->uiHeight = pSource->mpsImageChangingDesc->uiHeight;
-	}
-	else
-	{
-		mpsImageChangingDesc = NULL;
-	}
-
+	CopySize(&pSource);
 	mcChannels.Copy(&pSource->mcChannels);
 	mpBlitterCache = NULL;
 	Changed();
@@ -732,19 +742,7 @@ void CImage::CopyIntoInitialised(Ptr<CImage> pSource)
 {
 	//This assumes Image IS initialised.
 
-	msSize.x = pSource->msSize.x;
-	msSize.y = pSource->msSize.y;
-	if (pSource->mpsImageChangingDesc)
-	{
-		mpsImageChangingDesc = NewMalloc<SImageChangingDesc>();
-		mpsImageChangingDesc->uiWidth = pSource->mpsImageChangingDesc->uiWidth;
-		mpsImageChangingDesc->uiHeight = pSource->mpsImageChangingDesc->uiHeight;
-	}
-	else
-	{
-		mpsImageChangingDesc = NULL;
-	}
-
+	CopySize(&pSource);
 	mcChannels.CopyIntoInitialised(&pSource->mcChannels);
 	mpBlitterCache = NULL;  //The blitters were made for the image as it was.
 	Changed();
