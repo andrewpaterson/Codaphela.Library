@@ -255,6 +255,9 @@
     <ClCompile Include="PersonTasks.cpp">
       <Filter>Source\Behaviour\Person\Tasks</Filter>
     </ClCompile>
+    <ClCompile Include="PersonOutings.cpp">
+      <Filter>Source\Behaviour\Person\Outings</Filter>
+    </ClCompile>
     <ClCompile Include="PersonWork.cpp">
       <Filter>Source\Behaviour\Person\Work</Filter>
     </ClCompile>

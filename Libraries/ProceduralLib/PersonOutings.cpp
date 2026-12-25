@@ -1,0 +1,371 @@
+//////////////////////////////////////////////////////////////////////////
+//
+// ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+// 
+// Copyright (c) 2026 Andrew Paterson
+// 
+// This file is part of The Codaphela Project: Codaphela ProceduralLib
+// 
+// Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Lesser General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+// 
+// Codaphela ProceduralLib is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Lesser General Public License for more details.
+// 
+// You should have received a copy of the GNU Lesser General Public License
+// along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+// 
+// ** ------------------------------------------------------------------------
+//
+//////////////////////////////////////////////////////////////////////////
+#include "PersonWorld.h"
+
+
+#define SMOKE_STRENGTH		45
+#define DRINK_STRENGTH		44
+#define GAMBLE_STRENGTH		43
+#define HAIR_STRENGTH		32
+#define MEDIC_STRENGTH		95
+#define MONEY_STRENGTH		70
+#define REDEEM_STRENGTH		30
+#define GO_OUT_FREE			180		//Minutes before they're due anywhere that somebody still goes out.
+#define HAIR_HOURS			331		//One of these is when somebody's hair wants cutting.  It isn't a number of days, so that it's another hour each time.
+#define WIN_CHANCE			45		//Of 100, at cards.
+#define FRIEND_THERE		14
+#define NOISE_LIKED			12
+#define MONEY_NONE_LEFT		12
+#define DEBT_MOST			60000
+#define TIE_NEW				12
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they've nowhere to be for a while and are up and well.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsFreeToGo(uint16 uiWho)
+{
+	if ((GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiAge < CAG_Teen) || (GetCreature(uiWho)->uiUnwell != 0) || IsNight(uiWho))
+	{
+		return false;
+	}
+	return !IsDue(uiWho, 0) && !IsDue(uiWho, GO_OUT_FREE / 2) && !IsDue(uiWho, GO_OUT_FREE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The town's best offer of a task, which they keep to once they've begun.  False
+// if there's none, if they haven't the money or if something else comes first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant)
+{
+	SWant	sWant;
+	uint32	uiOffer;
+
+	if ((psWant->uiTask != BEHAVIOUR_NONE) && (psWant->uiStrength >= uiStrength))
+	{
+		return false;
+	}
+	if (mpSteps->Get(uiWho)->sWant.uiTask == uiTask)
+	{
+		uiOffer = mpSteps->Get(uiWho)->sWant.uiOffer;
+	}
+	else
+	{
+		uiOffer = FindOffer(uiWho, uiTask);
+		if ((uiOffer == ITEM_NONE) || (GetHouseholdOf(uiWho)->iMoney < (int32)GetPrice(uiOffer)))
+		{
+			return false;
+		}
+	}
+	sWant.Init(uiTask, uiStrength, uiOffer, eLevel, uiWhat, BEHAVIOUR_NONE);
+	KeepStronger(psWant, &sWant);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A smoke by the door of where they live, a drink at a bar once a day, cards in a
+// back room every other one, and once in a while a haircut.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
+{
+	SPerson*	psPerson;
+	SWant		sWant;
+
+	psPerson = GetPerson(uiWho);
+	if (((psPerson->uiHabits & HABIT_SMOKES) != 0) && IsMinutePast(muiNow, (uint16)(psPerson->uiSmoked + SMOKE_EACH)) && IsHome(uiWho) && !IsNight(uiWho))
+	{
+		sWant.Init(PTA_Smoke, SMOKE_STRENGTH, ITEM_NONE, BL_Need, CN_Fun, BEHAVIOUR_NONE);
+		KeepStronger(psWant, &sWant);
+	}
+	if (!IsFreeToGo(uiWho))
+	{
+		return;
+	}
+	if ((psPerson->uiHabits & (HABIT_DRINKS | HABIT_DRANK)) == HABIT_DRINKS)
+	{
+		WantOffer(uiWho, PTA_Drink, DRINK_STRENGTH, BL_Need, CN_Company, psWant);
+	}
+	if (((psPerson->uiHabits & (HABIT_GAMBLES | HABIT_GAMBLED)) == HABIT_GAMBLES) && (((muiDay + uiWho) & 1) == 0))
+	{
+		WantOffer(uiWho, PTA_PlayCards, GAMBLE_STRENGTH, BL_Need, CN_Fun, psWant);
+	}
+	if ((uint16)(muiDay * 24 + muiMinute / 60 + uiWho) % HAIR_HOURS == 0)
+	{
+		WantOffer(uiWho, PTA_Haircut, HAIR_STRENGTH, BL_Duty, PDU_Hair, psWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever's ill goes to a clinic, or buys something for it if that's all they can
+// pay for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindCare(uint16 uiWho, SWant* psWant)
+{
+	if ((GetCreature(uiWho)->uiUnwell == 0) || (GetCreature(uiWho)->uiAge < CAG_Teen) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsNight(uiWho))
+	{
+		return;
+	}
+	if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_BuyMedicine) || !WantOffer(uiWho, PTA_SeeMedic, MEDIC_STRENGTH, BL_Duty, PDU_Unwell, psWant))
+	{
+		WantOffer(uiWho, PTA_BuyMedicine, MEDIC_STRENGTH, BL_Duty, PDU_Unwell, psWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first of a household pawns something when there's nothing left or the rent's
+// owed, and gets it back when they can.  With nothing more to pawn there's the
+// moneylender.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
+{
+	SHousehold*	psHousehold;
+
+	if (!IsFreeToGo(uiWho) || (GetCreature(uiWho)->uiAge < CAG_Grown) || (GetHouseholdOf(uiWho)->uiFirst != uiWho))
+	{
+		return;
+	}
+	psHousehold = GetHouseholdOf(uiWho);
+	if ((psHousehold->uiPledges > 0) && (psHousehold->uiWeeksOwed == 0) && (psHousehold->iMoney >= PLEDGE_COSTS * 5))
+	{
+		WantOffer(uiWho, PTA_Pawn, REDEEM_STRENGTH, BL_Duty, PDU_Money, psWant);
+	}
+	else if ((psHousehold->iMoney >= MONEY_NONE_LEFT) && ((psHousehold->uiWeeksOwed == 0) || (psHousehold->iMoney >= PLEDGE_COSTS * 2)))
+	{
+		return;
+	}
+	else if (psHousehold->uiPledges < PLEDGES_MOST)
+	{
+		WantOffer(uiWho, PTA_Pawn, MONEY_STRENGTH, BL_Duty, PDU_Money, psWant);
+	}
+	else if (psHousehold->uiDebt == 0)
+	{
+		WantOffer(uiWho, PTA_BorrowMoney, MONEY_STRENGTH, BL_Duty, PDU_Money, psWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It's better where a friend's at it already, and by how much noise they like.
+//
+//////////////////////////////////////////////////////////////////////////
+int16 CPersonWorld::GetSocialLiking(uint16 uiWho, uint32 uiOffer)
+{
+	SCreatureTie*	psTie;
+	EScaleSide		eLively;
+	int16			iLiking;
+	uint8			ui;
+
+	eLively = GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Lively);
+	iLiking = (int16)((eLively == SS_First) ? NOISE_LIKED : ((eLively == SS_Second) ? -NOISE_LIKED : 0));
+	for (ui = 0; ui < TIES_EACH; ui++)
+	{
+		psTie = mpTies->Get(uiWho, ui);
+		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || !IsTaskSocial(mpSteps->Get(psTie->uiWho)->sWant.uiTask))
+		{
+			continue;
+		}
+		if (GetDistance(uiWho, GetPlace(psTie->uiWho), mpOffers->Get(uiOffer)->sPlace) <= TIE_NEARBY)
+		{
+			return (int16)(iLiking + FRIEND_THERE);
+		}
+	}
+	return iLiking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
+{
+	SPerson*	psPerson;
+
+	psPerson = GetPerson(uiWho);
+	switch (psStep->uiAct)
+	{
+	case PAC_ServeDrink:
+		return mpItems->AddCarried(PIT_Drink, 0, uiWho) != ITEM_NONE;
+	case PAC_Drank:
+		psPerson->uiHabits |= HABIT_DRANK;
+		Meet(uiWho, CN_Fun, CREATURE_FUN);
+		return true;
+	case PAC_Cards:
+		psPerson->uiHabits |= HABIT_GAMBLED;
+		if ((uiOffer != ITEM_NONE) && (Random(0, 99) < WIN_CHANCE))
+		{
+			mpHouseholds->Earn(psPerson->uiHousehold, (uint16)(GetPrice(uiOffer) * 2));
+		}
+		return true;
+	case PAC_Treated:
+		GetCreature(uiWho)->uiUnwell = 0;
+		return true;
+	case PAC_Medicine:
+		GetCreature(uiWho)->uiUnwell = (uint8)(GetCreature(uiWho)->uiUnwell >> 1);
+		return true;
+	case PAC_Pawn:
+		Pawn(uiWho);
+		return true;
+	case PAC_Borrow:
+		if (GetHouseholdOf(uiWho)->uiDebt == 0)
+		{
+			mpHouseholds->Earn(psPerson->uiHousehold, LOAN);
+			GetHouseholdOf(uiWho)->uiDebt = LOAN_OWED;
+		}
+		return true;
+	case PAC_Mix:
+		Mix(uiWho);
+		return true;
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One more thing of theirs, or one that's there already back if they can well pay
+// for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Pawn(uint16 uiWho)
+{
+	SHousehold*	psHousehold;
+
+	psHousehold = GetHouseholdOf(uiWho);
+	if ((psHousehold->uiPledges > 0) && (psHousehold->iMoney >= PLEDGE_COSTS * 4))
+	{
+		mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, PLEDGE_COSTS);
+		psHousehold->uiPledges--;
+	}
+	else if (psHousehold->uiPledges < PLEDGES_MOST)
+	{
+		mpHouseholds->Earn(GetPerson(uiWho)->uiHousehold, PLEDGE_WORTH);
+		psHousehold->uiPledges++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Half of what they have each week until it's paid, and a tenth more is owed for
+// what isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::PayDebt(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	int32		iPaid;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	if (psHousehold->uiDebt == 0)
+	{
+		return;
+	}
+	iPaid = (psHousehold->iMoney > 0) ? (psHousehold->iMoney >> 1) : 0;
+	iPaid = (iPaid > (int32)psHousehold->uiDebt) ? (int32)psHousehold->uiDebt : iPaid;
+	psHousehold->iMoney -= iPaid;
+	psHousehold->uiDebt = (uint16)(psHousehold->uiDebt - (uint16)iPaid);
+	if (psHousehold->uiDebt < DEBT_MOST - DEBT_MOST / 10)
+	{
+		psHousehold->uiDebt = (uint16)(psHousehold->uiDebt + psHousehold->uiDebt / 10);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They've company of somebody who's there for the same, and two who didn't know
+// each other do from then on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Mix(uint16 uiWho)
+{
+	uint16	uiOther;
+
+	uiOther = FindCompanion(uiWho);
+	if ((uiOther == BEHAVIOUR_NONE) || (uiOther == uiWho))
+	{
+		return;
+	}
+	if (mpTies->Find(uiWho, uiOther) == NULL)
+	{
+		mpTies->Add(uiWho, uiOther, PTI_Friend, TIE_NEW, CTR_TimeTogether, muiDay);
+	}
+	if (mpTies->Find(uiOther, uiWho) == NULL)
+	{
+		mpTies->Add(uiOther, uiWho, PTI_Friend, TIE_NEW, CTR_TimeTogether, muiDay);
+	}
+	SpendTime(uiWho, uiOther);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The best offer of a task that the town has open for someone, or ITEM_NONE.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindOffer(uint16 uiWho, uint16 uiTask)
+{
+	return ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Somebody who's where they are and there for the same, by the town.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::FindCompanion(uint16 uiWho)
+{
+	return BEHAVIOUR_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of a machine that isn't their own, by the town.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetWashPrice(uint16 uiWho)
+{
+	return 0;
+}

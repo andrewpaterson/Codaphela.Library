@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "CreatureNeeds.h"
 #include "PersonTasks.h"
 
 
@@ -212,11 +213,12 @@ static const STaskStep gasPersonFetch[] =
 
 static const STaskStep gasPersonShop[] =
 {
+	{ TA_Go,	PAT_Goods,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	7 },
 	{ TA_Go,	PAT_Shop,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
-	{ PAC_Buy,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	5,	0,	12 },
-	{ TA_Go,	PAT_Larder,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	5,	0,	0 },
-	{ PAC_Unpack,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	5,	TS_LAST,	3 },
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+	{ PAC_Buy,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	6,	0,	5 },
+	{ TA_Go,	PAT_Larder,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	6,	0,	0 },
+	{ PAC_Unpack,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	6,	TS_LAST,	3 },
 	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
@@ -236,10 +238,13 @@ static const STaskStep gasPersonLaundry[] =
 {
 	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ PAC_Gather,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
-	{ TA_Go,	PAT_Washer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	6,	0,	0 },
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	6,	0,	3 },
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	6,	TS_LONG,	30 },
-	{ PAC_Washed,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	6,	TS_LAST,	2 },
+	{ TA_Go,	PAT_Washer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	9,	0,	3 },
+	{ TA_Find,	PAT_Seat,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	9,	TS_LONG,	30 },
+	{ TA_Go,	PAT_Washer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Washed,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	9,	TS_LAST,	2 },
 	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
@@ -294,6 +299,154 @@ static const STaskStep gasPersonFindWork[] =
 };
 
 
+static const STaskStep gasPersonDrink[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	20 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ PAC_ServeDrink,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_FREES,	1 },
+	{ TA_Find,	PAT_Seat,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	9,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	9,	TS_MEETS,	18 },
+	{ PAC_Mix,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	9,	0,	4 },
+	{ PAC_Drank,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	9,	0,	14 },
+	{ TA_Use,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_Drink,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonPlayCards[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS,	25 },
+	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	5 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	20 },
+	{ PAC_Cards,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonPlayMachine[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LAST,	16 },
+};
+
+
+static const STaskStep gasPersonDance[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	5 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	4 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	5 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_MEETS,	6 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Leaning, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	4 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	5 },
+	{ PAC_Mix,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	5 },
+};
+
+
+static const STaskStep gasPersonSing[] =
+{
+	{ TA_Go,	PAT_Till,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	6 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_MEETS,	18 },
+	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	6 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	10 },
+};
+
+
+static const STaskStep gasPersonBatheOut[] =
+{
+	{ TA_Go,	PAT_Till,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Locker,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Wash,	TIDY_NONE,	0,	3 },
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	8,	0,	0 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Bare,	7,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	7,	TS_MEETS,	35 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Wash,	8,	TS_FREES,	1 },
+	{ TA_Go,	PAT_Locker,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Street,	TIDY_NONE,	TS_LAST,	4 },
+};
+
+
+static const STaskStep gasPersonShowerOut[] =
+{
+	{ TA_Go,	PAT_Till,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Locker,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Wash,	TIDY_NONE,	0,	3 },
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	8,	0,	0 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Bare,	7,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	7,	TS_MEETS,	12 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Wash,	8,	TS_FREES,	1 },
+	{ TA_Go,	PAT_Locker,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Street,	TIDY_NONE,	TS_LAST,	4 },
+};
+
+
+static const STaskStep gasPersonHaircut[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	30 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	20 },
+};
+
+
+static const STaskStep gasPersonSeeMedic[] =
+{
+	{ TA_Go,	PAT_Till,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	60 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	20 },
+	{ PAC_Treated,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	2 },
+};
+
+
+static const STaskStep gasPersonBuyMedicine[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ PAC_Medicine,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	2 },
+};
+
+
+static const STaskStep gasPersonPawn[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	5 },
+	{ PAC_Pawn,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonBorrowMoney[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	12 },
+	{ PAC_Borrow,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	2 },
+};
+
+
+static const STaskStep gasPersonHangAbout[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Leaning, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	8 },
+	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	6 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Leaning, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_MEETS,	10 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	6 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
@@ -326,6 +479,19 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "doing the rounds",	TASK_STEPS(gasPersonRounds) },
 	{ "napping at work",	TASK_STEPS(gasPersonNapAtPost) },
 	{ "looking for work",	TASK_STEPS(gasPersonFindWork) },
+	{ "having a drink",	TASK_STEPS(gasPersonDrink) },
+	{ "playing cards",	TASK_STEPS(gasPersonPlayCards) },
+	{ "at a games machine",	TASK_STEPS(gasPersonPlayMachine) },
+	{ "dancing",	TASK_STEPS(gasPersonDance) },
+	{ "singing",	TASK_STEPS(gasPersonSing) },
+	{ "at the bathhouse",	TASK_STEPS(gasPersonBatheOut) },
+	{ "showering at the bathhouse",	TASK_STEPS(gasPersonShowerOut) },
+	{ "having their hair cut",	TASK_STEPS(gasPersonHaircut) },
+	{ "seeing a medic",	TASK_STEPS(gasPersonSeeMedic) },
+	{ "buying medicine",	TASK_STEPS(gasPersonBuyMedicine) },
+	{ "at the pawn shop",	TASK_STEPS(gasPersonPawn) },
+	{ "borrowing money",	TASK_STEPS(gasPersonBorrowMoney) },
+	{ "hanging about",	TASK_STEPS(gasPersonHangAbout) },
 };
 
 
@@ -358,6 +524,20 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Escort:
 	case PTA_Fetch:
 	case PTA_Shop:
+	case PTA_Laundry:
+	case PTA_Drink:
+	case PTA_PlayCards:
+	case PTA_PlayMachine:
+	case PTA_Dance:
+	case PTA_Sing:
+	case PTA_BatheOut:
+	case PTA_ShowerOut:
+	case PTA_Haircut:
+	case PTA_SeeMedic:
+	case PTA_BuyMedicine:
+	case PTA_Pawn:
+	case PTA_BorrowMoney:
+	case PTA_HangAbout:
 		return true;
 	default:
 		return false;
@@ -390,3 +570,56 @@ bool IsTaskUndressed(uint16 uiTask)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's more fun with friends, and for those who like noise.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsTaskSocial(uint16 uiTask)
+{
+	switch (uiTask)
+	{
+	case PTA_Drink:
+	case PTA_PlayCards:
+	case PTA_PlayMachine:
+	case PTA_Dance:
+	case PTA_Sing:
+	case PTA_HangAbout:
+		return true;
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it's for someone as old as that.  Whoever's younger is seen to by those
+// they live with.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
+{
+	switch (uiTask)
+	{
+	case PTA_HangAbout:
+		return uiAge == CAG_Teen;
+	case PTA_Drink:
+	case PTA_PlayCards:
+	case PTA_Dance:
+	case PTA_BatheOut:
+	case PTA_ShowerOut:
+	case PTA_Pawn:
+	case PTA_BorrowMoney:
+		return uiAge >= CAG_Grown;
+	case PTA_PlayMachine:
+	case PTA_Sing:
+	case PTA_Haircut:
+	case PTA_SeeMedic:
+	case PTA_BuyMedicine:
+		return uiAge >= CAG_Teen;
+	default:
+		return true;
+	}
+}

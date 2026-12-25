@@ -41,6 +41,8 @@ enum EPersonScale
 #define HABIT_SMOKES		0x01
 #define HABIT_DRINKS		0x02
 #define HABIT_GAMBLES		0x04
+#define HABIT_DRANK			0x10	//Today, which begins before anyone's up.
+#define HABIT_GAMBLED		0x20
 
 
 enum EPersonTie
@@ -69,6 +71,9 @@ enum EPersonDuty
 	PDU_Work,
 	PDU_School,
 	PDU_FindWork,
+	PDU_Unwell,
+	PDU_Money,
+	PDU_Hair,
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -79,6 +84,11 @@ enum EPersonDuty
 #define SHOPPING_MEALS		14		//In one bag.
 #define PRICE_OF_MEAL		4		//To cook at home.
 #define MEALS_FOR_NOTHING	3		//What those with no money are given.
+#define PLEDGE_WORTH		60		//What a pawn shop gives for a thing,
+#define PLEDGE_COSTS		75		//and wants for it again.
+#define PLEDGES_MOST		3
+#define LOAN				200		//A moneylender's,
+#define LOAN_OWED			240		//and what's owed for it from the first day.
 
 
 //What there is to a person beside the creature they are.
@@ -103,6 +113,8 @@ DATA_OF_FIXED_WIDTH(SPerson, 20);
 
 #define SCHOOL_STRENGTH		160			//Of being at school, before what they're like.
 #define EARLY_MOST			30			//Minutes before a post's hours that they'd wait there for them.
+#define SMOKE_EACH			150			//Minutes between one and the next.
+#define HABITS_ANEW			(4 * 60)	//When those of a day are forgotten, and not everybody's in the same minute.
 
 
 //How often someone has been late or has left early is forgotten a little each week.
@@ -179,6 +191,9 @@ public:
 	virtual void		Settle(uint16 uiHousehold);
 	virtual uint32		FindWorkOffice(uint16 uiWho);
 	virtual uint16		FindPost(uint16 uiWho);
+	virtual uint32		FindOffer(uint16 uiWho, uint16 uiTask);
+	virtual uint16		FindCompanion(uint16 uiWho);
+	virtual uint16		GetWashPrice(uint16 uiWho);
 
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
@@ -207,6 +222,15 @@ protected:
 	bool				IsOtherFreer(uint16 uiWho);
 	void				FindChore(uint16 uiWho, SWant* psWant);
 	void				FindHabit(uint16 uiWho, SWant* psWant);
+	void				FindCare(uint16 uiWho, SWant* psWant);
+	void				FindMoney(uint16 uiWho, SWant* psWant);
+	bool				IsFreeToGo(uint16 uiWho);
+	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
+	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
+	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
+	void				Pawn(uint16 uiWho);
+	void				PayDebt(uint16 uiHousehold);
+	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
 	void				DressFirst(uint16 uiWho, SWant* psWant);
 	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);

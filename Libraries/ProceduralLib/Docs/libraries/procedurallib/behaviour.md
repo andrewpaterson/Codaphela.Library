@@ -241,6 +241,17 @@ A chore ([`EPersonChore`]) comes from what a home has run out of or has too much
 full bin is a walk to the bins, clothes that are dirty are washing, and what somebody dropped is tidied up. One person
 at a time has a chore in hand.
 
+What people go out for is an offer that the town finds for them ([`CPersonWorld::FindOffer`]). Some of it is a habit:
+a drink once a day for those who drink, cards every other day for those who gamble, a haircut now and then
+([`CPersonWorld::FindHabit`]). Whoever's ill sees a medic, or buys medicine if that's all they can pay for
+([`CPersonWorld::FindCare`]). What's done in company ([`IsTaskSocial`]) is better where a friend's at it, and those who
+are at it side by side get to know each other ([`CPersonWorld::Mix`]). Each task is for some ages only
+([`IsTaskForAge`]).
+
+A household with nothing left pawns something of theirs ([`CPersonWorld::FindMoney`]), up to [`PLEDGES_MOST`] times, and
+gets it back for more than it fetched when they can well pay for it. With nothing more to pawn they borrow from a
+moneylender, who takes half of what they have each week and adds a tenth to the rest ([`CPersonWorld::PayDebt`]).
+
 Before they do something they dress for it ([`EPersonDress`]), if they aren't, for the same reason and just as strongly.
 What there is to wear is the town's to say ([`CPersonWorld::DressFor`]).
 

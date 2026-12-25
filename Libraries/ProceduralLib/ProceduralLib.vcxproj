@@ -69,6 +69,7 @@
     <ClCompile Include="MeshWood.cpp" />
     <ClCompile Include="PersonHouseholds.cpp" />
     <ClCompile Include="PersonTasks.cpp" />
+    <ClCompile Include="PersonOutings.cpp" />
     <ClCompile Include="PersonWork.cpp" />
     <ClCompile Include="PersonWorld.cpp" />
     <ClCompile Include="MeshTree.cpp" />
