@@ -22,13 +22,16 @@ pointers to elements as [`CArrayBlockBase::FindInSorted`]'s is.  Nothing outside
 
 ### [`CArrayIntAndPointer::Add`]
 
-Adds an element at the end holding pvData and uiType.  It doesn't check that the array grew: with no memory it
-writes through a NULL pointer.
+Adds an element at the end holding pvData and uiType.
+
+- Returns: false if the array couldn't grow, when nothing is added.
 
 ### [`CArrayIntAndPointer::AddIfUnique`]
 
 Adds pvData and uiType at the end unless an element already holds both: the same pointer and the same number.  It
 looks at every element in turn.
+
+- Returns: false if it had to be added and the array couldn't grow.
 
 ### [`CArrayIntAndPointer::Get`]
 
@@ -69,7 +72,8 @@ inserted before it, and the array then holds both.  Nothing calls it.
 - `fCompare`: compares two of the pointers (pvElement first), not two elements.
 - `pvElement`: the pointer to insert.
 - `uiType`: the number kept with it.
-- Returns: the pointer of the equal element that was already there; NULL if there was none.
+- Returns: the pointer of the equal element that was already there; NULL if there was none.  It doesn't say whether the
+  array could grow; if it couldn't, nothing is inserted.
 
 ### [`CArrayIntAndPointer::FindInSorted`]
 

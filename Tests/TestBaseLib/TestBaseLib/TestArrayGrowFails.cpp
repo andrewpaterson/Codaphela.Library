@@ -1,4 +1,6 @@
 #include "BaseLib/SystemAllocator.h"
+#include "BaseLib/ArrayIntAndPointer.h"
+#include "BaseLib/ArrayNameIntAndPointer.h"
 #include "BaseLib/ArrayBit.h"
 #include "BaseLib/ArrayBlockSorted.h"
 #include "BaseLib/ArrayChars.h"
@@ -1188,12 +1190,80 @@ void TestArrayGrowFailsEmbedded(void)
 	AssertNull(paBig->Add(&sBig));
 	AssertNull(paBig->InsertAt(0));
 	AssertSize(ARRAY_ELEMENT_NOT_FOUND, paBig->AddNum(20));
+	paBig->Push(&sBig);
+	AssertNull(paBig->Push());
+	AssertNull(paBig->PushCopy());
 	AssertSize(60, paBig->NumElements());
 	AssertInt(59, paBig->Get(59)->auiBytes[1029]);
 	AssertInt(0, paBig->Get(0)->auiBytes[0]);
 	paBig->Kill();
 	free(paBig);
 #endif
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An add that finds no memory says so, and never gives the index of an
+// element it didn't add.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsIndices(void)
+{
+	CTestFailingAllocator		cAlloc;
+	CArrayTemplate<int32>		aiValues;
+	CArrayIntAndPointer			apvTyped;
+	CArrayNameIntAndPointer		apvNamed;
+	int32						iValue;
+	int							iTypes;
+	size						uiCount;
+
+	cAlloc.Init();
+	aiValues.Init(&cAlloc);
+	apvTyped.Init(&cAlloc);
+	apvNamed.Init(&cAlloc);
+	iValue = 2;
+	AssertSize(0, aiValues.InsertIntoSorted(&CompareInt, &iValue, false));
+	AssertTrue(apvTyped.Add(&iValue, 1));
+	AssertTrue(apvNamed.Add(&iValue, 1, (char*)"One"));
+	iTypes = 0;
+
+	//Until each has no room left, and then none is added.
+	cAlloc.mbFail = true;
+	for (iValue = 4; aiValues.InsertIntoSorted(&CompareInt, &iValue, false) != ARRAY_ELEMENT_NOT_FOUND; iValue += 2)
+	{
+	}
+	uiCount = aiValues.NumElements();
+	AssertInt((int)uiCount * 2, *aiValues.Tail());
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, aiValues.AddIfUniqueKey(&iValue, 0, sizeof(int32)));
+	iValue = 1;
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, aiValues.InsertIntoSorted(&CompareInt, &iValue, true));
+	iValue = 2;
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, aiValues.InsertIntoSorted(&CompareInt, &iValue, false));
+	AssertSize(0, aiValues.InsertIntoSorted(&CompareInt, &iValue, true));
+	AssertSize(0, aiValues.AddIfUniqueKey(&iValue, 0, sizeof(int32)));
+	AssertSize(uiCount, aiValues.NumElements());
+
+	while (apvTyped.Add(&iTypes, 2))
+	{
+		iTypes++;
+	}
+	uiCount = apvTyped.NumElements();
+	AssertFalse(apvTyped.AddIfUnique(&iTypes, 3));
+	AssertTrue(apvTyped.AddIfUnique(&iValue, 1));
+	AssertPointer(&iValue, apvTyped.InsertIntoSorted(&CompareInt, &iValue, 4));
+	AssertSize(uiCount, apvTyped.NumElements());
+
+	while (apvNamed.Add(&iTypes, 2, (char*)"Two"))
+	{
+		iTypes++;
+	}
+	AssertSize((size)(iTypes + 2), (size)(uiCount + apvNamed.NumElements()));
+
+	apvNamed.Kill();
+	apvTyped.Kill();
+	aiValues.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
 }
 
 
@@ -1218,6 +1288,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsPointers();
 	TestArrayGrowFailsBits();
 	TestArrayGrowFailsSorted();
+	TestArrayGrowFailsIndices();
 	TestArrayGrowFailsStrings();
 	TestArrayGrowFailsMemory();
 	TestArrayGrowFailsLists();

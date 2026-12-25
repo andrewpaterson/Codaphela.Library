@@ -325,13 +325,12 @@ Looks for an element with the same bytes as pvData's (Find) and, if there is non
 ### [`CArrayBlockBase::AddIfUniqueKey`]
 
 Looks for an element whose key has the same bytes as pvData's (FindWithKey) and, if there is none, adds a copy of
-pvData at the end.  It doesn't check that the add worked: if the array couldn't grow, it still returns the last
-index.
+pvData at the end.
 
 - `pvData`: a whole element; its key is read from it at iKeyOffset.
 - `iKeyOffset`: where the key starts in an element, in bytes.
 - `iKeySize`: how many bytes the key has.
-- Returns: the index of the element found, or of the one added.
+- Returns: the index of the element found, or of the one added; the policy's NotFound if the array couldn't grow.
 
 ### [`CArrayBlockBase::Copy`]
 
@@ -424,7 +423,7 @@ Inserts a copy of pvData where it belongs in an array already sorted by fCompare
 (FindInSorted).  If an element that compares equal is there already, it is overwritten when bOverwriteExisting is
 true; otherwise the copy is inserted before it, so the array holds both.
 
-- Returns: the index the copy went to.  It is returned even if the array couldn't grow.
+- Returns: the index the copy went to; the policy's NotFound if the array couldn't grow.
 
 ### [`CArrayBlockBase::InsertNumAt`]
 

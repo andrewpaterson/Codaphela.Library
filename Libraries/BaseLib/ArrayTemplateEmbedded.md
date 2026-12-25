@@ -305,13 +305,11 @@ Pop() only removes the last element.
 
 ### [`CArrayTemplateEmbedded::Push`]
 
-Push(pvData) adds an element at the end and copies pvData's bytes into it.  While the elements are embedded it doesn't
-check that the element was added: when the object is full and there is no memory for the array, it copies to NULL.
-Push() adds one and returns it, as Add() does.
+Push(pvData) adds an element at the end and copies pvData's bytes into it.  It doesn't say whether it could: when the
+object is full and there is no memory for the array, it adds nothing.  Push() adds one and returns it, as Add() does.
 
 ### [`CArrayTemplateEmbedded::PushCopy`]
 
-Adds an element at the end that is a copy of the one that was last.  It doesn't check that the element was added: if
-the array couldn't grow it copies to NULL.
+Adds an element at the end that is a copy of the one that was last.
 
-- Returns: the new element; NULL if there were no elements, when nothing is added.
+- Returns: the new element; NULL, with nothing added, if there were no elements or the array couldn't grow.

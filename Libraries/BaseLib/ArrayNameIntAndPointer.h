@@ -30,7 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CArrayNameIntAndPointer : public CArrayTemplate<SNameIntAndPointer>
 {
 public:
-	void					Add(void* pvData, uint uiType, char* szName);
+	bool					Add(void* pvData, uint uiType, char* szName);
 	bool					Get(size uiIndex, void** ppvData, uint* puiType, char** pszName);
 	void*					GetPtr(size uiIndex);
 	uint					GetType(size uiIndex);

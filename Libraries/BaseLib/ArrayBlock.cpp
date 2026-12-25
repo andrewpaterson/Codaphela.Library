@@ -978,8 +978,10 @@ typename SIZE::Count CArrayBlockBase<SIZE>::AddIfUniqueKey(void* pvData, Count i
 	iElementNum = FindWithKey(pvData, iKeyOffset, iKeySize);
 	if (iElementNum == SIZE::NotFound)
 	{
-		Add(pvData);
-		iElementNum = miUsedElements - 1;
+		if (Add(pvData) != NULL)
+		{
+			iElementNum = miUsedElements - 1;
+		}
 	}
 	return iElementNum;
 }
@@ -1172,31 +1174,17 @@ typename SIZE::Count CArrayBlockBase<SIZE>::InsertIntoSorted(DataCompare fCompar
 {
 	Count	iIndex;
 	bool	bExists;
+	void*	pvInserted;
 
 	bExists = FindInSorted(pvData, fCompare, &iIndex);
-	if (iIndex < miUsedElements)
+	if (bExists && bOverwriteExisting)
 	{
-		if (!bExists)
-		{
-			InsertAt(pvData, iIndex);
-		}
-		else
-		{
-			if (bOverwriteExisting)
-			{
-				Set(iIndex, pvData);
-			}
-			else
-			{
-				InsertAt(pvData, iIndex);
-			}
-		}
+		Set(iIndex, pvData);
+		return iIndex;
 	}
-	else
-	{
-		Add(pvData);
-	}
-	return iIndex;
+
+	pvInserted = (iIndex < miUsedElements) ? InsertAt(pvData, iIndex) : Add(pvData);
+	return (pvInserted != NULL) ? iIndex : SIZE::NotFound;
 }
 
 

@@ -961,7 +961,10 @@ void CArrayTemplateEmbedded<M, I>::Push(M* pvData)
 	{
 		//Add moves the elements into the array when the embedded ones are full.
 		pvDest = Add();
-		memcpy(pvDest, pvData, sizeof(M));
+		if (pvDest)
+		{
+			memcpy(pvDest, pvData, sizeof(M));
+		}
 	}
 	else
 	{
@@ -994,8 +997,11 @@ M* CArrayTemplateEmbedded<M, I>::PushCopy(void)
 	if (NumElements() > 0)
 	{
 		pvDest = Add();
-		pvSource = Get(NumElements() - 2);
-		memcpy(pvDest, pvSource, sizeof(M));
+		if (pvDest)
+		{
+			pvSource = Get(NumElements() - 2);
+			memcpy(pvDest, pvSource, sizeof(M));
+		}
 		return pvDest;
 	}
 	else

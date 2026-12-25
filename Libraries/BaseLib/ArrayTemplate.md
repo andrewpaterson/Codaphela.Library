@@ -79,8 +79,8 @@ Adds a copy of pvData at the end unless an element with the same bytes is alread
 Adds a copy of pvData at the end unless an element's key, iKeySize bytes at iKeyOffset in it, has the same bytes as
 pvData's.
 
-- Returns: the index of the element with that key, or of the one added.  If the add fails it still returns the last
-  index, that of an element that was there already.
+- Returns: the index of the element with that key, or of the one added; the not-found value if the array
+  couldn't grow.
 
 ### [`CArrayTemplateBase::Copy`]
 
@@ -161,7 +161,7 @@ Inserts a copy of pvData where fCompare puts it in an array already sorted by fC
 (FindInSorted).  An element that compares equal is overwritten if bOverwriteExisting; if not, pvData is inserted
 before it, so the array then holds both.
 
-- Returns: the index pvData went to.
+- Returns: the index pvData went to; the not-found value if the array couldn't grow.
 
 ### [`CArrayTemplateBase::InsertNumAt`]
 

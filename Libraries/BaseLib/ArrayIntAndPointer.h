@@ -30,8 +30,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CArrayIntAndPointer : public CArrayTemplate<SIntAndPointer>
 {
 public:
-	void	Add(void* pvData, uint uiType);
-	void	AddIfUnique(void* pvData, uint uiType);
+	bool	Add(void* pvData, uint uiType);
+	bool	AddIfUnique(void* pvData, uint uiType);
 	bool	Get(size uiIndex, void** ppvData, uint* puiType);
 	void*	GetPtr(size uiIndex);
 	void*	SafeGetPtr(size uiIndex);
