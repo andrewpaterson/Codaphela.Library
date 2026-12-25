@@ -626,7 +626,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ReadNode(CIndexTreeNodeFile* pcParent, size 
 		}
 		else
 		{
-			gcLogger.Error2(__METHOD__, " Child node [", SizeToString(uiIndexInParent), "] is corrupt.  Type is [", pcChild->iType, "].", NULL);
+			gcLogger.Error2(__METHOD__, " Child node [", SizeToString(uiIndexInParent), "] is corrupt.  Type is [", IntToString(pcChild->iType), "].", NULL);
 			return NULL;
 		}
 	}
@@ -661,7 +661,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ReadMemoryNode(CIndexTreeNodeFile* pcParent,
 		}
 		else
 		{
-			gcLogger.Error2(__METHOD__, " Child node [", SizeToString(uiIndexInParent), "] is corrupt.  Type is [", pcChild->iType, "].", NULL);
+			gcLogger.Error2(__METHOD__, " Child node [", SizeToString(uiIndexInParent), "] is corrupt.  Type is [", IntToString(pcChild->iType), "].", NULL);
 			return NULL;
 		}
 	}
@@ -3663,7 +3663,7 @@ CIndexTreeNodeFile* CIndexTreeFile::DebugNode(CChars* pszDest, CIndexTreeNodeFil
 		}
 		else
 		{
-			gcLogger.Error2(__METHOD__, " Child node [", SizeToString(uiIndexInParent), "] is corrupt.  Type is [", pcChild->iType, "].", NULL);
+			gcLogger.Error2(__METHOD__, " Child node [", SizeToString(uiIndexInParent), "] is corrupt.  Type is [", IntToString(pcChild->iType), "].", NULL);
 			return NULL;
 		}
 	}

@@ -3796,6 +3796,52 @@ void TestIndexTreeFileRemoveTwice(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A child slot of no type there is is an error that names it, and no child.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileCorruptSlot(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CIndexTreeChildNode*	pcSlot;
+	uint32					uiType;
+	CChars					sz;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeCorruptSlot", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("Slot", "Data"));
+
+	pcSlot = cIndexTree.GetRoot()->Get('S');
+	uiType = pcSlot->iType;
+	pcSlot->iType = 0x12345678;
+	sz.Init();
+	sLogConfig = gcLogger.SetSilent();
+	AssertNull(cIndexTree.ReadNode(cIndexTree.GetRoot(), 'S'));
+	AssertNull(cIndexTree.ReadMemoryNode(cIndexTree.GetRoot(), 'S'));
+	cIndexTree.DebugKey(&sz, "Slot");
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(sz.Contains("Broken Node: "));
+	sz.Kill();
+	pcSlot->iType = uiType;
+
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3856,6 +3902,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileAccessMissingSize();
 	TestIndexTreeFileInitFails();
 	TestIndexTreeFileRemoveTwice();
+	TestIndexTreeFileCorruptSlot();
 
 	TestStatistics();
 	DataMemoryKill();

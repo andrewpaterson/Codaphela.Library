@@ -117,6 +117,41 @@ public:
 		CIndexTreeFile::FreeNode(pcNode);
 	}
 
+	CIndexTreeNodeFile* ReadNode(CIndexTreeNodeFile* pcParent, size uiIndexInParent)
+	{
+		return CIndexTreeFile::ReadNode(pcParent, uiIndexInParent);
+	}
+
+	CIndexTreeNodeFile* ReadMemoryNode(CIndexTreeNodeFile* pcParent, size uiIndexInParent)
+	{
+		return CIndexTreeFile::ReadMemoryNode(pcParent, uiIndexInParent);
+	}
+
+	CIndexTreeNodeFile* ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize)
+	{
+		return CIndexTreeFile::ParentPut(pcParent, uiIndexInParent, uiDataSize);
+	}
+
+	CIndexTreeNodeFile* ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize, uint8 uiFirstIndex, uint8 uiLastIndex)
+	{
+		return CIndexTreeFile::ParentPut(pcParent, uiIndexInParent, uiDataSize, uiFirstIndex, uiLastIndex);
+	}
+
+	bool ValidateLimits(void)
+	{
+		return CIndexTreeFile::ValidateLimits(false);
+	}
+
+	void DebugKey(CChars* pszDest, const char* szKey)
+	{
+		CIndexTreeFile::DebugKey(pszDest, (uint8*)szKey, strlen(szKey), true, false, false, false);
+	}
+
+	void PrintNodeFileIndexes(CIndexTreeNodeFile* pcNode, CChars* pszDest)
+	{
+		CIndexTreeFile::PrintNodeFileIndexes(pcNode, pszDest);
+	}
+
 	bool FlushDeleted(void)
 	{
 		return CIndexTreeFile::FlushDeleted();
