@@ -48,28 +48,7 @@ void CCharsImmutable::Init(const char* sz)
 //////////////////////////////////////////////////////////////////////////
 void CCharsImmutable::Init(const char* sz, CMallocator* pcMalloc)
 {
-	size	uiLength;
-
-	uiLength = StrLen(sz);
-
-	if (uiLength >= MAX_EMBEDDED_CHARS)
-	{
-		mbMallocated = true;
-		muString.sStringAlloc.pcMalloc = pcMalloc;
-		muString.sStringAlloc.szString = (char*)pcMalloc->Malloc(uiLength + 1);
-		muString.sStringAlloc.uiLength = uiLength;
-		if (muString.sStringAlloc.szString == NULL)
-		{
-			Init();
-			return;
-		}
-		memcpy(muString.sStringAlloc.szString, sz, uiLength + 1);
-	}
-	else
-	{
-		mbMallocated = false;
-		memcpy(muString.sz, sz, uiLength + 1);
-	}
+	Init(sz, StrLen(sz), pcMalloc);
 }
 
 
