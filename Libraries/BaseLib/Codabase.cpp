@@ -2517,12 +2517,30 @@ int64 CCodabase::NumIndices(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The objects the open session adds, which are counted as cached though they
+// are in the session until Close.  0 with no session.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CCodabase::NumSessionNewIndicesLocked(void)
+{
+	SWriteCounts	sCounts;
+
+	if (mpcSession == NULL)
+	{
+		return 0;
+	}
+	mpcSession->CountChangesLocked(&sCounts, 0);
+	return sCounts.iNewIndices;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CCodabase::NumIndicesCached(void)
 {
-	int64			iResult;
-	SWriteCounts	sCounts;
+	int64	iResult;
 
 	if (!BeginDirectCall())
 	{
@@ -2531,13 +2549,7 @@ int64 CCodabase::NumIndicesCached(void)
 	}
 	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached() : 0;
-
-	//A session's new objects are counted as cached, though they are in the session until Close.
-	if (mpcSession != NULL)
-	{
-		mpcSession->CountChangesLocked(&sCounts, 0);
-		iResult += sCounts.iNewIndices;
-	}
+	iResult += NumSessionNewIndicesLocked();
 	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
@@ -2550,8 +2562,7 @@ int64 CCodabase::NumIndicesCached(void)
 //////////////////////////////////////////////////////////////////////////
 int64 CCodabase::NumDataCached(void)
 {
-	int64			iResult;
-	SWriteCounts	sCounts;
+	int64	iResult;
 
 	if (!BeginDirectCall())
 	{
@@ -2560,13 +2571,7 @@ int64 CCodabase::NumDataCached(void)
 	}
 	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached() : 0;
-
-	//A session's new objects are counted as cached, though they are in the session until Close.
-	if (mpcSession != NULL)
-	{
-		mpcSession->CountChangesLocked(&sCounts, 0);
-		iResult += sCounts.iNewIndices;
-	}
+	iResult += NumSessionNewIndicesLocked();
 	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;

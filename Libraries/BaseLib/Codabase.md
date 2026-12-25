@@ -295,6 +295,11 @@ so both would have the directory.
 - Returns: false if it couldn't be opened, as in a directory that can't be written to, or something else has it
   locked.
 
+### [`CCodabase::NumSessionNewIndicesLocked`]
+
+Returns how many records the open session adds ([`CWriteTransaction::CountChangesLocked`]), or 0 when no session is
+open.  NumIndicesCached and NumDataCached add it to the store's counts.  The caller holds mcMutex.
+
 ### [`CCodabase::KillTreeObjects`]
 
 Ends a data orderer and an eviction strategy that a config holds, as each was given to it ([`CLife::Kill`]).  An index
