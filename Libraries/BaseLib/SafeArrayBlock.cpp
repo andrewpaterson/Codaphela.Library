@@ -208,6 +208,10 @@ void CSafeArrayBlock::Copy(CSafeArrayBlock* pcTemplateArray)
 	size				iNumElements;
 
 	iNumElements = pcTemplateArray->Copy(&cTemp);
+	if (iNumElements == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return;
+	}
 
 	m.Lock();
 	c.Resize(iNumElements);
@@ -234,7 +238,14 @@ size CSafeArrayBlock::Copy(CStackMemory<>* pcTemp)
 	iByteSize = c.ByteSize();
 	iUsedElements = c.NumElements();
 	pv = pcTemp->Init(iByteSize);
-	memcpy(pv, c.GetData(), iByteSize);
+	if (pv)
+	{
+		memcpy(pv, c.GetData(), iByteSize);
+	}
+	else
+	{
+		iUsedElements = ARRAY_ELEMENT_NOT_FOUND;
+	}
 	m.Unlock();
 	return iUsedElements;
 }
