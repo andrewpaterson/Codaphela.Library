@@ -24,8 +24,8 @@ answer first and returns that, unless its line says otherwise:
 - [`UInt32Vec2Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
   fraction cut off towards zero ([`LerpInteger`]).  The difference is worked out as an [`int64`], so an element may go
   down as well as up.  At an s of 0 the answer is psV1 exactly, whatever its size.
-- [`UInt32Vec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over uiNumPoints vectors,
-  each uiInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
+- [`UInt32Vec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
+  each iInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
   both as they were.  It returns nothing.
 - [`CArrayUInt32Vec2`] is an array of them ([`CArrayTemplate`]).
 

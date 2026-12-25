@@ -151,7 +151,7 @@ SSizeVec2* SizeVec2Lerp(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
-void SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, size iInStride, size iNumPoints)
+void SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, int iInStride, size iNumPoints)
 {
 	size			i;
 	SSizeVec2*		psIn;
