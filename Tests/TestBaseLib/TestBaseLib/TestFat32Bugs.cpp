@@ -2644,6 +2644,35 @@ void TestFatBugPartitions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A path of more than 32 directories couldn't be followed, and left the last
+// one's sector locked: a query kept each directory's on the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugDeepPath(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	char					szPath[100];
+	uint8					auiData[20];
+	size					i;
+
+	FatBugFill(auiData, 20, 37);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	for (i = 0; i < 40; i++)
+	{
+		strcpy(&szPath[i * 2], "\\D");
+		AssertInt(FAT_SUCCESS, cVolume.CreateDirectory(szPath));
+	}
+	strcpy(&szPath[i * 2], "\\F.BIN");
+	FatBugCreate(&cVolume, szPath, auiData, 20);
+	FatBugCheckFile(&cVolume, szPath, auiData, 20);
+	AssertInt((uint16)0, cVolume.GetSectorCache()->GetLockedCachedSectors());
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2677,6 +2706,7 @@ void TestFatFaults(void)
 	TestFatBugFat32TopBits();
 	TestFatBugWritePast4GB();
 	TestFatBugPartitions();
+	TestFatBugDeepPath();
 
 	TestStatistics();
 }

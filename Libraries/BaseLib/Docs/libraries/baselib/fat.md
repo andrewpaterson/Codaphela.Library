@@ -116,9 +116,9 @@ handle across other reads asks whether it is still good ([`CFatVolume::ValidateF
 [`FAT_INVALID_FAT_CACHE`] if it isn't.
 
 **Locks.**  A locked slot isn't given to another sector.  A walk along a directory locks the sector it is in and
-unlocks the one it has left.  It can hold up to 32 at once ([`FAT_MAX_SECTOR_QUERY_LOCKS`]), and ending the walk
-unlocks what it still holds.  A cache killed with a sector still locked makes [`CFatVolume::Unmount`] return
-[`FAT_NO_CACHE_LOCK`], if nothing else went wrong.
+unlocks the one it has left, and ending the walk, or starting it again in another directory, unlocks what it still
+holds.  A cache killed with a sector still locked makes [`CFatVolume::Unmount`] return [`FAT_NO_CACHE_LOCK`], if
+nothing else went wrong.
 
 **Changes.**  A changed sector is marked, and is written when its slot is taken or the cache is flushed.  Nothing
 flushes it on its own, so a file written and closed has its directory entry and its FAT chain only in the cache until

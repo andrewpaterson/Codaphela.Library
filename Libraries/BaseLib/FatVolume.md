@@ -226,8 +226,8 @@ cache.  Unmount after a Mount that failed too.
 - `pcDevice`: the drive.  It must stay until the volume is unmounted.
 - Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_READ_MEDIA`] if a sector couldn't be read;
   [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] for sectors of more than 512 bytes; [`FAT_INVALID_FAT_VOLUME`] if neither
-  sector 0 nor any of its four partitions is a FAT16 or FAT32 volume; [`FAT_INVALID_FAT_CACHE`] or
-  [`FAT_NO_CACHE_LOCK`] from the sector cache.
+  sector 0 nor any of its four partitions is a FAT16 or FAT32 volume; [`FAT_INVALID_FAT_CACHE`] from the sector
+  cache.
 
 ### [`CFatVolume::Unmount`]
 
@@ -378,8 +378,8 @@ Backslashes together count as one.  A path that ends in a backslash after a dire
 
 It takes the path a part at a time (the text between backslashes), walks the directory found so far
 (QueryFirstEntry, QueryNextEntry) and compares the part with each entry's long name, whatever the case, and its
-short name.  It uses one query for the whole path, so it holds a locked sector a part until it ends, when it kills
-the query.
+short name.  It uses one query for the whole path, which holds one locked sector at a time, and kills it at the end.
+A path can go through any number of directories.
 
 A path that names nothing is not an error: it returns [`FAT_SUCCESS`] with psEntry's name empty and the rest of
 psEntry untouched.  Check the name.
@@ -685,17 +685,17 @@ It refuses the block if the volume would be FAT12, or if a FAT is too small for 
 
 ### [`CFatVolume::QueryFirstEntry`]
 
-Starts a walk along a directory's entries and moves it to the first entry that the filter lets through.  It reads
-the directory's first sector through the sector cache and locks it, records the lock in the query, points the
-query at the sector's first entry, and calls QueryNextEntry for that entry.  It doesn't use bBufferLocked.
+Starts a walk along a directory's entries and moves it to the first entry that the filter lets through.  It unlocks
+the sector the query still holds from a walk before this one, reads the directory's first sector through the sector
+cache and locks it, records the lock in the query, points the query at the sector's first entry, and calls
+QueryNextEntry for that entry.  It doesn't use bBufferLocked.
 
 - `directory`: the directory's raw entry.  NULL, or a directory's entry with no first cluster, is the root
-  directory.
+  directory.  It can be the entry the query is at: it is read before that one's sector is unlocked.
 - `attributes`: the filter ([`SFatQueryState::uiAttributes`]).
 - `query`: the walk's state, initialised by the caller.
 - Returns: [`FAT_SUCCESS`], with the query at an entry or at the directory's end; [`FAT_NOT_A_DIRECTORY`] if the
-  entry isn't a directory's; [`FAT_CANNOT_READ_MEDIA`]; [`FAT_NO_CACHE_LOCK`] if the query
-  already holds 32 locked sectors.
+  entry isn't a directory's; [`FAT_CANNOT_READ_MEDIA`].
 
 ### [`CFatVolume::QueryNextEntry`]
 
@@ -1079,8 +1079,7 @@ it, unlocks the one it left, and points the query at its first entry.  A walk th
 sector stays there.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_SHORT_NAME_FOUND`] when the walk is at, or has just reached, the end past the
-  last sector, which QueryNextEntry turns into success; [`FAT_INVALID_FAT_CACHE`]; [`FAT_CANNOT_READ_MEDIA`];
-  [`FAT_NO_CACHE_LOCK`].
+  last sector, which QueryNextEntry turns into success; [`FAT_INVALID_FAT_CACHE`]; [`FAT_CANNOT_READ_MEDIA`].
 
 ### [`CFatVolume::EndQuery`]
 

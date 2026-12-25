@@ -485,6 +485,9 @@ EFatCode CFatVolume::QueryFirstEntry(SFatRawDirectoryEntry* psDirectoryEntry, ui
 		uiFirstSector = CalculateFirstSectorOfCluster(psQuery->uiCurrentCluster);
 	}
 
+	//The sector a walk of another directory left it in, which psDirectoryEntry may have been in, isn't kept locked.
+	psQuery->Kill(GetSectorCache());
+
 	psQuery->sBuffer = ReadSector(uiFirstSector, true);
 	if (!psQuery->sBuffer.IsValid())
 	{
