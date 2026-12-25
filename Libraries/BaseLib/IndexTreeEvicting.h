@@ -62,6 +62,8 @@ public:
 	void					Dump(void);
 
 protected:
+	void					KillStrategy(void);
+
 	CIndexedFiles*			GetIndexFiles(void);
 	CIndexTreeFile*			GetIndexTree(void);
 

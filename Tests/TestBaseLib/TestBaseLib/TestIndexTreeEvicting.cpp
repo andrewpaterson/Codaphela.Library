@@ -1372,6 +1372,42 @@ void TestIndexTreeEvictingPrefix(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tree that refuses to be killed can be used, flushed and killed again (AddressSanitizer says if its orderer has gone).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeEvictingKillRefused(void)
+{
+	CIndexTreeHelper						cHelper;
+	CDurableFileController					cController;
+	CTestIndexTreeEvicting					cIndexTree;
+	CIndexTreeEvictingAccess				cAccess;
+	SLogConfig								sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeEvictingRefused", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(InitEvicting(&cIndexTree, &cController, NULL, 64 KB, ITESST_Access));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringInt("Kept", 73));
+	sLogConfig = gcLogger.SetSilent();
+	cIndexTree.Kill();
+	cIndexTree.Discard();
+	gcLogger.SetConfig(&sLogConfig);
+	AssertInt(73, cAccess.GetStringInt("Kept"));
+	AssertTrue(cAccess.PutStringInt("Other", 74));
+	AssertTrue(cIndexTree.Remove((uint8*)"Kept", 4));
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeEvicting(void)
@@ -1395,6 +1431,7 @@ void TestIndexTreeEvicting(void)
 	TestIndexTreeEvictingSmallCaches();
 	TestIndexTreeEvictingLookUpsMissing();
 	TestIndexTreeEvictingPrefix();
+	TestIndexTreeEvictingKillRefused();
 	
 	TestStatistics();
 	DataMemoryKill();

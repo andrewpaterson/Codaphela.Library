@@ -32,8 +32,7 @@ Initialises it with no tree, taking the orderer it evicts by.
 ### [`CIndexTreeEvictionStrategyDataOrderer::Kill`]
 
 Kills and frees the orderer if Init was told to, and forgets the tree.  [`CIndexTreeEvicting::Kill`] kills its
-strategy before its tree, so an orderer the strategy owns is gone while the tree is killed (unsettled whether the
-tree's Kill still touches it).
+strategy after its tree, which may use the orderer until then.
 
 ### [`CIndexTreeEvictionStrategyDataOrderer::SetIndexTree`]
 
