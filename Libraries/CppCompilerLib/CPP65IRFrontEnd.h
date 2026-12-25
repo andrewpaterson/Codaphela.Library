@@ -606,6 +606,10 @@ protected:
 	bool			DynamicCastExpression(CCPPSyntaxNamedCastExpression* pcCast, SCPP65IRValue* psValue);
 	SIRReference	DynamicCast(SIRReference sAddress, CCPPClass* pcFrom, CCPPClass* pcTo);
 	SIRReference	TypeInfoSymbol(CCPPClass* pcClass);
+	void			BranchIfEqual(SIRReference sLeft, SIRReference sRight, CIRBlock* pcEqual, CIRBlock* pcNot);
+	SIRReference	BranchIfNull(SIRReference sAddress, CIRBlock** ppcStart, CIRBlock** ppcLook, CIRBlock** ppcEnd);
+	SIRReference	SubobjectAddress(SIRReference sEntry, SIRReference sTop);
+	void			BranchIfPublic(SIRReference sEntry, CIRBlock* pcPublic, CIRBlock* pcNot);
 	SIRReference	WholeObject(SIRReference sAddress, CCPPClass* pcFrom);
 	SIRReference	ObjectTop(SIRReference sVtablePointer, SIRReference* psVtable);
 	bool			Convert(SCPP65IRValue* psValue, SCPP65Type* psTo);
