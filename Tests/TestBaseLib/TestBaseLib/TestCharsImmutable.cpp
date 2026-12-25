@@ -176,6 +176,29 @@ void TestCharsImmutableEmptyWithin(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index past the end starts at the last character.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsImmutableFindFromEnd(void)
+{
+	CCharsImmutable	sz;
+
+	sz.Init("abcabc");
+	AssertSize(3, sz.FindFromEnd(5, 'a'));
+	AssertSize(0, sz.FindFromEnd(2, 'a'));
+	AssertSize(5, sz.FindFromEnd(100, 'c'));
+	AssertSize(5, sz.FindFromEnd(6, 'c'));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, sz.FindFromEnd(6, '\0'));
+	sz.Kill();
+
+	sz.Init();
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, sz.FindFromEnd(0, '\0'));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsImmutable(void)
@@ -188,6 +211,7 @@ void TestCharsImmutable(void)
 	TestCharsImmutableStartsWith();
 	TestCharsImmutableInitLengthReadWrite();
 	TestCharsImmutableEmptyWithin();
+	TestCharsImmutableFindFromEnd();
 
 	TestStatistics();
 }

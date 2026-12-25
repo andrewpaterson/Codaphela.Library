@@ -171,8 +171,8 @@ Looks backwards through the text for a C string or a character.
 - FindFromEnd(iPos, szString) returns the last place at or before index iPos that szString starts.  An iPos past
   the string's length finds nothing.
 - FindFromEnd(c) returns the index of the last c.
-- FindFromEnd(iIndex, c) returns the last c at or before iIndex.  It doesn't check iIndex against the length, and
-  reads the byte there wherever it is.
+- FindFromEnd(iIndex, c) returns the last c at or before iIndex.  An index past the end starts at the last
+  character.
 
 - Returns: the index, or [`ARRAY_ELEMENT_NOT_FOUND`].
 
