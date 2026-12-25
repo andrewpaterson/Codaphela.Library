@@ -821,6 +821,42 @@ void TestPackFileInit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pack unpacks its folders within folders, into a folder that isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileUnpackDirectories(void)
+{
+	CMemoryFile*	pcMemoryFile;
+	CPackFiles		cPackFiles;
+	CFileUtil		cFileUtil;
+
+	cFileUtil.RemoveDir("Output" _FS_ "PackDirectories");
+
+	pcMemoryFile = MemoryFile();
+	pcMemoryFile->mbBasicFileMustFree = false;
+	AssertTrue(cPackFiles.Init(pcMemoryFile, PFM_Write));
+	WritePackFileString(&cPackFiles, "Sub/Deep/X.txt", "x");
+	WritePackFileString(&cPackFiles, "Sub/Y.txt", "y");
+	WritePackFileString(&cPackFiles, "Z.txt", "z");
+	cPackFiles.Kill();
+
+	AssertTrue(cPackFiles.Init(pcMemoryFile, PFM_Read));
+	AssertTrue(cPackFiles.Unpack("Output" _FS_ "PackDirectories" _FS_ "In"));
+	AssertTrue(cPackFiles.Unpack("Output" _FS_ "PackDirectories" _FS_ "In"));
+	cPackFiles.Kill();
+
+	AssertLong(6, cFileUtil.Size("Output" _FS_ "PackDirectories" _FS_ "In" _FS_ "Sub" _FS_ "Deep" _FS_ "X.txt"));
+	AssertLong(6, cFileUtil.Size("Output" _FS_ "PackDirectories" _FS_ "In" _FS_ "Sub" _FS_ "Y.txt"));
+	AssertLong(6, cFileUtil.Size("Output" _FS_ "PackDirectories" _FS_ "In" _FS_ "Z.txt"));
+
+	pcMemoryFile->Kill();
+	free(pcMemoryFile);
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "PackDirectories"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -843,6 +879,7 @@ void TestPackFile(void)
 	TestPackFileReadAgain();
 	TestPackFileUnpackOutside();
 	TestPackFileInit();
+	TestPackFileUnpackDirectories();
 
 	MemoryKill();
 	TestStatistics();
