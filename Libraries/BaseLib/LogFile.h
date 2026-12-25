@@ -46,6 +46,9 @@ public:
 	const char*				GetFilename(void) const override;
 
 	bool					Commit(CAbstractFile* pcFile);
+	bool					WriteTo(CAbstractFile* pcFile);
+	bool					ReleaseBackingFile(bool bKeepReading);
+	bool					HasChanges(void);
 
 	void					Print(CChars* psz);
 	void					Dump(void);

@@ -8,8 +8,17 @@
 #include "BaseLib/DurableFile.h"
 #include "BaseLib/DurableSet.h"
 #include "BaseLib/DurableFileController.h"
+#include "BaseLib/NativeThread.h"
+#include "TestTransactionHelper.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
+
+
+#define ENDING_DIRECTORY	"Output" _FS_ "Durable8"
+#define ENDING_FILES		4
+#define ENDING_MAX_SIZE		20000
+#define ENDING_ROUNDS		60
+#define ENDING_STACK		0x4000
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -415,7 +424,7 @@ void TestDurableFileControllerCrash(int iCrashPoint, bool bPassFiles)
 	cDurableFile2.Write("Old Two Is Longer", 17, 1);
 	AssertTrue(cController.End());
 
-	//Change the files, then do the steps of CDurableSet::End one at a time and stop at iCrashPoint as if the process died.
+	//Change the files, then do the steps of CDurableSet::WriteFiles one at a time and stop at iCrashPoint as if the process died.
 	AssertTrue(cController.Begin());
 	cDurableFile1.Write(0, "New One Longer", 14, 1);
 	AssertTrue(cDurableFile2.Truncate(0));
@@ -429,13 +438,14 @@ void TestDurableFileControllerCrash(int iCrashPoint, bool bPassFiles)
 	iStep = 0;
 	if (iStep++ < iCrashPoint)
 	{
+		AssertTrue(cController.StartEnd(false));
 		AssertTrue(cController.GetDurableSet()->MarkStart());
 	}
 	for (i = 0; i < 3; i++)
 	{
 		if (iStep++ < iCrashPoint)
 		{
-			AssertTrue(apcFiles[i]->Commit());
+			AssertTrue(apcFiles[i]->WritePrimary());
 		}
 	}
 	if (iStep++ < iCrashPoint)
@@ -446,7 +456,7 @@ void TestDurableFileControllerCrash(int iCrashPoint, bool bPassFiles)
 	{
 		if (iStep++ < iCrashPoint)
 		{
-			AssertTrue(apcFiles[i]->Recommit());
+			AssertTrue(apcFiles[i]->WriteBackup());
 		}
 	}
 	if (iStep++ < iCrashPoint)
@@ -617,12 +627,311 @@ void TestDurableFileControllerInit(void)
 }
 
 
+#ifndef __LIBC65__
+//////////////////////////////////////////////////////////////////////////
+//
+// Between StartEnd and FinishEnd every file reads as it was left, whichever of the
+// steps of WriteFiles have been taken, and none can be changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDurableFileControllerReadEnding(size uiSteps)
+{
+	CFileUtil				cFileUtil;
+	CDurableFileController	cController;
+	CDurableFile			cChanged;
+	CDurableFile			cDeleted;
+	CDurableFile			cNew;
+	CDurableFile			cRead;
+	CDurableFile			cUnused;
+	SLogConfig				sLogConfig;
+	char					szData[32];
+	bool					bResult;
+
+	cFileUtil.RemoveDir(ENDING_DIRECTORY);
+	cController.Init(ENDING_DIRECTORY _FS_ "Write", ENDING_DIRECTORY _FS_ "Rewrite");
+	cController.SetSync(DS_No);
+	cChanged.Init(&cController, "Changed.txt", "Changed.txt");
+	cDeleted.Init(&cController, "Deleted.txt", "Deleted.txt");
+	cNew.Init(&cController, "New.txt", "New.txt");
+	cRead.Init(&cController, "Read.txt", "Read.txt");
+	cUnused.Init(&cController, "Unused.txt", "Unused.txt");
+
+	AssertFalse(cController.IsEnding());
+	AssertTrue(cController.Begin());
+	AssertLSize(1, cChanged.Write("The quick brown fox", 19, 1));
+	AssertLSize(1, cDeleted.Write("Gone", 4, 1));
+	AssertLSize(1, cRead.Write("Only read", 9, 1));
+	AssertLSize(1, cUnused.Write("Not looked at", 13, 1));
+	AssertTrue(cController.End());
+
+	AssertTrue(cController.Begin());
+	AssertLSize(1, cChanged.Write(4, "slow ", 5, 1));
+	AssertTrue(cChanged.Truncate(15));
+	AssertTrue(cDeleted.DeleteAtCommit());
+	AssertLSize(1, cNew.Write("New", 3, 1));
+	AssertLSize(1, cRead.Read(0, szData, 4, 1));
+	AssertFalse(cRead.HasChanges());
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertTrue(cController.StartEnd(true));
+	AssertFalse(cController.StartEnd(true));
+	AssertTrue(cController.IsEnding());
+	AssertLSize(0, cChanged.Write(0, "Too late", 8, 1));
+	AssertFalse(cChanged.Truncate(0));
+	AssertFalse(cChanged.DeleteAtCommit());
+	AssertLSize(0, cUnused.Write("Too late", 8, 1));
+
+	cController.StopEndAfter(uiSteps);
+	bResult = cController.WriteFiles();
+	AssertBool(uiSteps >= 10, bResult);
+
+	memset(szData, 0, 32);
+	AssertLong(15, cChanged.Size());
+	AssertLSize(1, cChanged.Read(0, szData, 15, 1));
+	AssertString("The slow  brown", szData);
+	AssertLong(0, cDeleted.Size());
+	AssertLSize(0, cDeleted.Read(0, szData, 1, 1));
+	memset(szData, 0, 32);
+	AssertLSize(1, cNew.Read(0, szData, 3, 1));
+	AssertString("New", szData);
+	AssertLSize(1, cRead.Read(0, szData, 9, 1));
+	AssertString("Only read", szData);
+	AssertLSize(1, cUnused.Read(0, szData, 13, 1));
+	AssertString("Not looked at", szData);
+	gcLogger.SetConfig(&sLogConfig);
+
+	if (bResult)
+	{
+		cController.FinishEnd();
+		AssertFalse(cController.IsEnding());
+		AssertFileMemory(ENDING_DIRECTORY _FS_ "Write" _FS_ "Changed.txt", (void*)"The slow  brown", 15);
+		AssertFileMemory(ENDING_DIRECTORY _FS_ "Rewrite" _FS_ "Changed.txt", (void*)"The slow  brown", 15);
+		AssertFalse(cFileUtil.Exists(ENDING_DIRECTORY _FS_ "Write" _FS_ "Deleted.txt"));
+		AssertFalse(cFileUtil.Exists(ENDING_DIRECTORY _FS_ "Rewrite" _FS_ "Deleted.txt"));
+	}
+	else
+	{
+		cController.Abort();
+		AssertFalse(cController.IsEnding());
+		sLogConfig = gcLogger.SetSilent();
+		AssertTrue(cController.Recover());
+		gcLogger.SetConfig(&sLogConfig);
+	}
+	AssertTrue(cController.Begin());
+	AssertLong((uiSteps >= 5) ? 15 : 19, cChanged.Size());
+	AssertTrue(cController.End());
+
+	cChanged.Kill();
+	cDeleted.Kill();
+	cNew.Kill();
+	cRead.Kill();
+	cUnused.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir(ENDING_DIRECTORY);
+}
+
+
+struct SEndingFile
+{
+	CDurableFile	cFile;
+	filePos			iSize;
+	char			acData[ENDING_MAX_SIZE];
+
+	void Change(uint32* puiRandom)
+	{
+		static char	acWrite[3000];
+		int			iKind;
+		filePos		iPosition;
+		lsize		uiLength;
+
+		iKind = (int)(NextEndingRandom(puiRandom) % 12);
+		if (iKind == 0)
+		{
+			AssertTrue(cFile.DeleteAtCommit());
+			iSize = 0;
+			memset(acData, 0, ENDING_MAX_SIZE);
+		}
+		else if (iKind <= 2)
+		{
+			iPosition = (filePos)(NextEndingRandom(puiRandom) % ENDING_MAX_SIZE);
+			AssertTrue(cFile.Truncate((lsize)iPosition));
+			if (iPosition < iSize)
+			{
+				memset(&acData[iPosition], 0, (size)(iSize - iPosition));
+			}
+			iSize = iPosition;
+		}
+		else
+		{
+			uiLength = 1 + NextEndingRandom(puiRandom) % 3000;
+			iPosition = (filePos)(NextEndingRandom(puiRandom) % (ENDING_MAX_SIZE - uiLength));
+			memset(acWrite, (int)(1 + NextEndingRandom(puiRandom) % 250), (size)uiLength);
+			AssertLSize(1, cFile.Write(iPosition, acWrite, uiLength, 1));
+			memcpy(&acData[iPosition], acWrite, (size)uiLength);
+			if (iPosition + (filePos)uiLength > iSize)
+			{
+				iSize = iPosition + (filePos)uiLength;
+			}
+		}
+	}
+
+	bool ReadsRight(uint32* puiRandom)
+	{
+		static char	acRead[ENDING_MAX_SIZE];
+		filePos		iPosition;
+		lsize		uiLength;
+
+		if (cFile.Size() != iSize)
+		{
+			return false;
+		}
+		if (iSize == 0)
+		{
+			return true;
+		}
+		iPosition = (filePos)(NextEndingRandom(puiRandom) % (uint32)iSize);
+		uiLength = 1 + NextEndingRandom(puiRandom) % (uint32)(iSize - iPosition);
+		return (cFile.Read(iPosition, acRead, uiLength, 1) == 1) && (memcmp(acRead, &acData[iPosition], (size)uiLength) == 0);
+	}
+
+	static uint32 NextEndingRandom(uint32* puiRandom)
+	{
+		*puiRandom = *puiRandom * 1103515245u + 12345u;
+		return *puiRandom >> 8;
+	}
+};
+
+
+struct SEndingThread
+{
+	CDurableFileController*	pcController;
+	CTestStage				cDone;
+	bool					bResult;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void WriteEnding(void* pvData)
+{
+	SEndingThread*	psData;
+
+	psData = (SEndingThread*)pvData;
+	psData->bResult = psData->pcController->WriteFiles();
+	psData->cDone.Set(1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Files changed at random are written by one thread while another reads them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDurableFileControllerReadThread(void)
+{
+	CFileUtil				cFileUtil;
+	CDurableFileController	cController;
+	SEndingFile*			asFiles;
+	SEndingThread			sThread;
+	CNativeThread			cThread;
+	char					szName[16];
+	CChars					szPath;
+	uint32					uiRandom;
+	int						i;
+	int						j;
+	int						iRound;
+	int						iReads;
+	int						iWrong;
+
+	cFileUtil.RemoveDir(ENDING_DIRECTORY);
+	cController.Init(ENDING_DIRECTORY _FS_ "Write", ENDING_DIRECTORY _FS_ "Rewrite");
+	asFiles = new SEndingFile[ENDING_FILES]();
+	for (i = 0; i < ENDING_FILES; i++)
+	{
+		snprintf(szName, 16, "%d.bin", i);
+		asFiles[i].cFile.Init(&cController, szName, szName);
+	}
+	sThread.pcController = &cController;
+	sThread.cDone.Init();
+
+	uiRandom = 20261225;
+	iReads = 0;
+	iWrong = 0;
+	for (iRound = 0; iRound < ENDING_ROUNDS; iRound++)
+	{
+		cController.SetSync((iRound % 4 == 0) ? DS_Yes : DS_No);
+		AssertTrue(cController.Begin());
+		for (i = 0; i < ENDING_FILES; i++)
+		{
+			//Some rounds leave a file unchanged, to be read for the first time while the others are written.
+			for (j = (int)(SEndingFile::NextEndingRandom(&uiRandom) % 6); j > 0; j--)
+			{
+				asFiles[i].Change(&uiRandom);
+			}
+		}
+
+		sThread.bResult = false;
+		sThread.cDone.Set(0);
+		AssertTrue(cController.StartEnd(true));
+		cThread.Init();
+		AssertTrue(cThread.Start(WriteEnding, &sThread, ENDING_STACK));
+		do
+		{
+			iWrong += asFiles[iReads % ENDING_FILES].ReadsRight(&uiRandom) ? 0 : 1;
+			iReads++;
+		}
+		while (sThread.cDone.Get() == 0);
+		cThread.Join();
+		cThread.Kill();
+		AssertTrue(sThread.bResult);
+		for (i = 0; i < ENDING_FILES; i++)
+		{
+			iWrong += asFiles[i].ReadsRight(&uiRandom) ? 0 : 1;
+		}
+		cController.FinishEnd();
+
+		for (i = 0; i < ENDING_FILES; i++)
+		{
+			AssertTrue(asFiles[i].cFile.CheckIdentical(true, true));
+			szPath.Init(asFiles[i].cFile.GetFilename());
+			if (cFileUtil.Exists(szPath.Text()))
+			{
+				AssertFileMemory(szPath.Text(), asFiles[i].acData, (size)asFiles[i].iSize);
+			}
+			else
+			{
+				AssertLong(0, asFiles[i].iSize);
+			}
+			szPath.Kill();
+		}
+	}
+	AssertInt(0, iWrong);
+	AssertTrue(iReads > ENDING_ROUNDS);
+
+	sThread.cDone.Kill();
+	for (i = 0; i < ENDING_FILES; i++)
+	{
+		asFiles[i].cFile.Kill();
+	}
+	delete[] asFiles;
+	cController.Kill();
+	cFileUtil.RemoveDir(ENDING_DIRECTORY);
+}
+#endif // __LIBC65__
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDurableFileController(void)
 {
+#ifndef __LIBC65__
+	size	uiSteps;
+#endif // __LIBC65__
+
 	TypeConverterInit();
 	DataMemoryInit();
 	BeginTests();
@@ -645,6 +954,13 @@ void TestDurableFileController(void)
 	TestDurableFileControllerIncompleteMark();
 	TestDurableFileControllerNoSync();
 	TestDurableFileControllerInit();
+#ifndef __LIBC65__
+	for (uiSteps = 0; uiSteps <= 10; uiSteps++)
+	{
+		TestDurableFileControllerReadEnding(uiSteps);
+	}
+	TestDurableFileControllerReadThread();
+#endif // __LIBC65__
 
 	TestStatistics();
 	DataMemoryKill();

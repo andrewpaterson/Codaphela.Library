@@ -32,6 +32,9 @@
 #define SEALED_ACCOUNTS		8
 #define SEALED_BALANCE		1000
 
+#define SEALED_LOADED		300
+#define SEALED_LOADED_SIZE	700
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -1074,6 +1077,226 @@ void TestSealedCommitBank(void)
 }
 
 
+#ifndef __LIBC65__
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void FillSealedLoaded(char* acData, int iObject, int iVersion)
+{
+	memset(acData, 'a' + (iObject + iVersion) % 26, SEALED_LOADED_SIZE);
+	snprintf(acData, 32, "Object %d version %d", iObject, iVersion);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SetSealedLoaded(CDataConnection* pcConnection, int iObject, int iVersion)
+{
+	char	acData[SEALED_LOADED_SIZE];
+
+	FillSealedLoaded(acData, iObject, iVersion);
+	return pcConnection->Put((OIndex)iObject, acData, SEALED_LOADED_SIZE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every object from iFirst on is as it was first written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool AreSealedLoaded(CDataReader* pcReader, int iFirst)
+{
+	char	acExpected[SEALED_LOADED_SIZE];
+	char	acData[SEALED_LOADED_SIZE];
+	lsize	uiSize;
+	int		i;
+	bool	bResult;
+
+	bResult = true;
+	for (i = iFirst; i <= SEALED_LOADED; i++)
+	{
+		FillSealedLoaded(acExpected, i, 0);
+		uiSize = 0;
+		bResult = bResult && pcReader->Get((OIndex)i, &uiSize, acData, SEALED_LOADED_SIZE);
+		bResult = bResult && (uiSize == SEALED_LOADED_SIZE) && (memcmp(acExpected, acData, SEALED_LOADED_SIZE) == 0);
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsSealedLoaded(CDataReader* pcReader, int iObject, int iVersion)
+{
+	char	acExpected[SEALED_LOADED_SIZE];
+	char	acData[SEALED_LOADED_SIZE];
+	lsize	uiSize;
+
+	FillSealedLoaded(acExpected, iObject, iVersion);
+	return pcReader->Get((OIndex)iObject, &uiSize, acData, SEALED_LOADED_SIZE) && (memcmp(acExpected, acData, SEALED_LOADED_SIZE) == 0);
+}
+
+
+struct SSealedLater
+{
+	CCodabase*	pcDatabase;
+	CTestStage*	pcStage;
+	bool		bSet;
+	bool		bRead;
+	bool		bCommitted;
+	bool		bSnapshot;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A transaction reads and changes objects while the commit is written, but its own
+// commit waits for that one to end, as does a snapshot.
+//
+//////////////////////////////////////////////////////////////////////////
+void SealedLater(void* pvData)
+{
+	SSealedLater*		psData;
+	CWriteTransaction*	pcTransaction;
+	CReadTransaction*	pcRead;
+
+	psData = (SSealedLater*)pvData;
+	pcTransaction = psData->pcDatabase->BeginWriteTransaction();
+	psData->bRead = IsSealedLoaded(pcTransaction, 10, 0);
+	psData->bSet = SetSealedLoaded(pcTransaction, 11, 1);
+	psData->pcStage->Set(1);
+	psData->bCommitted = pcTransaction->Commit();
+	psData->pcStage->Set(2);
+	SafeKill(pcTransaction);
+
+	pcRead = psData->pcDatabase->BeginReadTransaction();
+	psData->bSnapshot = IsSealedLoaded(pcRead, 1, 1) && IsSealedLoaded(pcRead, 11, 1) && !pcRead->Contains(2LL);
+	SafeKill(pcRead);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// While a commit writes the files the store is read, from the files as the caches
+// are small, and is not changed.  With uiSteps the commit fails after so many of
+// its steps, and what is read stays right.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSealedCommitReadsWhileWritten(size uiSteps)
+{
+	CCodabase*			pcDatabase;
+	CReadTransaction*	pcRead;
+	CFileUtil			cFileUtil;
+	SSealedLater		sLater;
+	CTestStage			cStage;
+	CNativeThread		cThread;
+	SLogConfig			sLogConfig;
+	int					i;
+	bool				bFails;
+
+	bFails = uiSteps != SIZE_MAX;
+	cFileUtil.RemoveDir(SEALED_DIR);
+	pcDatabase = CCodabaseFactory::Create(SEALED_DIR, DS_No, 8 KB, 64 KB, 64 KB);
+	AssertTrue(pcDatabase->Open());
+	for (i = 1; i <= SEALED_LOADED; i++)
+	{
+		AssertTrue(SetSealedLoaded(pcDatabase, i, 0));
+	}
+	AssertTrue(pcDatabase->CommitSoFar());
+	pcRead = pcDatabase->BeginReadTransaction();
+
+	AssertTrue(SetSealedLoaded(pcDatabase, 1, 1));
+	AssertTrue(pcDatabase->Remove(2LL));
+	AssertTrue(AddSealedString(pcDatabase, SEALED_LOADED + 1, "Added", "Added"));
+	pcDatabase->HoldWrites(true);
+	if (bFails)
+	{
+		pcDatabase->StopCommitAfter(uiSteps);
+	}
+	AssertTrue(pcDatabase->StartCommit());
+	while (!pcDatabase->IsWriting())
+	{
+		ThreadYield();
+	}
+
+	//Not the first ones: reading locks them, and the other transaction wants them.
+	AssertTrue(AreSealedLoaded(pcDatabase, 12));
+	AssertTrue(IsSealedLoaded(pcDatabase, 1, 1));
+	AssertFalse(pcDatabase->Contains(2LL));
+	AssertLong(SEALED_LOADED + 1, pcDatabase->GetIndex("Added"));
+	AssertTrue(AreSealedLoaded(pcRead, 1));
+	AssertFalse(pcRead->Contains((OIndex)(SEALED_LOADED + 1)));
+	AssertTrue(SetSealedLoaded(pcDatabase, 3, 1));
+	AssertTrue(IsSealedLoaded(pcDatabase, 3, 1));
+	AssertInt(CP_UnderWay, pcDatabase->CommitProgress());
+
+	if (!bFails)
+	{
+		memset(&sLater, 0, sizeof(SSealedLater));
+		cStage.Init();
+		sLater.pcDatabase = pcDatabase;
+		sLater.pcStage = &cStage;
+		cThread.Init();
+		AssertTrue(cThread.Start(SealedLater, &sLater, SEALED_STACK));
+		cStage.WaitFor(1);
+		AssertTrue(sLater.bRead);
+		AssertTrue(sLater.bSet);
+		ThreadSleep(20);
+		AssertInt(1, cStage.Get());
+		AssertTrue(pcDatabase->IsWriting());
+
+		pcDatabase->HoldWrites(false);
+		AssertTrue(AreSealedLoaded(pcDatabase, 12));
+		cThread.Join();
+		cThread.Kill();
+		cStage.Kill();
+		AssertTrue(sLater.bCommitted);
+		AssertTrue(sLater.bSnapshot);
+		AssertTrue(AreSealedLoaded(pcRead, 1));
+		SafeKill(pcRead);
+		AssertTrue(IsSealedLoaded(pcDatabase, 11, 1));
+		AssertTrue(pcDatabase->Close());
+		AssertFalse(pcDatabase->IsWriting());
+	}
+	else
+	{
+		sLogConfig = gcLogger.SetSilent();
+		pcDatabase->HoldWrites(false);
+		while (pcDatabase->CommitProgress() == CP_UnderWay)
+		{
+			ThreadYield();
+		}
+		AssertInt(CP_Failed, pcDatabase->CommitProgress());
+		AssertTrue(pcDatabase->IsFailed());
+		AssertTrue(AreSealedLoaded(pcRead, 1));
+		SafeKill(pcRead);
+	}
+	SafeKill(pcDatabase);
+
+	pcDatabase = CCodabaseFactory::Create(SEALED_DIR, DS_No, 8 KB, 64 KB, 64 KB);
+	if (bFails)
+	{
+		gcLogger.SetConfig(&sLogConfig);
+	}
+	AssertNotNull(pcDatabase);
+	AssertTrue(AreSealedLoaded(pcDatabase, 12));
+	AssertTrue(IsSealedLoaded(pcDatabase, 3, bFails ? 0 : 1));
+	if (!bFails)
+	{
+		AssertTrue(IsSealedLoaded(pcDatabase, 1, 1));
+		AssertFalse(pcDatabase->Contains(2LL));
+		AssertTrue(IsSealedLoaded(pcDatabase, 11, 1));
+	}
+	SafeKill(pcDatabase);
+}
+#endif // __LIBC65__
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1096,6 +1319,12 @@ void TestSealedCommit(void)
 	TestSealedCommitRandom(1);
 	TestSealedCommitRandom(20261225);
 	TestSealedCommitChangedInCall();
+#ifndef __LIBC65__
+	TestSealedCommitReadsWhileWritten(SIZE_MAX);
+	TestSealedCommitReadsWhileWritten(0);
+	TestSealedCommitReadsWhileWritten(3);
+	TestSealedCommitReadsWhileWritten(12);
+#endif // __LIBC65__
 	TestSealedCommitBank();
 	AssertTrue(cFileUtil.RemoveDir(SEALED_DIR));
 

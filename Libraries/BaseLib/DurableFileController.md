@@ -86,12 +86,29 @@ the files stay in the set if the bracket doesn't open.  Only tests call that for
 
 ### [`CDurableFileController::End`]
 
-Commits the bracket ([`CDurableSet::End`]): writes the start mark, each file's changes to its primary, the rewrite
+Commits the bracket ([`CDurableSet::End`]): writes the start mark, each changed file's changes to its primary, the rewrite
 mark, the same changes to each backup, then deletes the marks, closes the bracket and empties the set.
 
 - Returns: false, logged, if the bracket isn't open or a step failed.  After a failed step the bracket is still open
   and the marks are on disk, for Recover; Recover refuses while the bracket is open, so it runs after Abort or when
   the program next starts.
+
+### [`CDurableFileController::StartEnd`]
+
+Starts the end of the bracket ([`CDurableSet::StartEnd`]): the files can't be changed any more, and with bKeepReading they
+can be read.  [`CCodabase::EndBracketLocked`] calls it and the next two instead of End.
+
+- Returns: false, logged, if the bracket isn't open or is ending already, or if a file couldn't be made ready.
+
+### [`CDurableFileController::WriteFiles`]
+
+Writes the changed files and the marks ([`CDurableSet::WriteFiles`]).
+
+- Returns: false, logged, if a step failed.
+
+### [`CDurableFileController::FinishEnd`]
+
+Closes the bracket once WriteFiles has returned true ([`CDurableSet::FinishEnd`]).
 
 ### [`CDurableFileController::Abort`]
 
@@ -146,6 +163,10 @@ test calls it.
 Whether the bracket is open.  The durable files ask it before each read and write.  [`CIndexTreeFile::Init`] and
 [`CIndexedFiles::ReadIndexedFileDescriptors`] refuse outside a bracket, and [`CIndexTreeFile::Kill`] and
 [`CIndexedFiles::Kill`] refuse inside one.
+
+### [`CDurableFileController::IsEnding`]
+
+Returns whether the bracket is being written ([`CDurableSet::IsEnding`]).  The durable files refuse to be changed then.
 
 ### [`CDurableFileController::GetDirectory`]
 

@@ -1168,6 +1168,7 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 	STestSpeedRounds		sWalk;
 	STestSpeedRounds		sFlush;
 	STestSpeedRounds		sCommit;
+	STestSpeedRounds		sLoad;
 	STestSpeedRounds		sEmpty;
 	STestSpeedRounds		sGrowing;
 	STestSpeedRounds		sAdded;
@@ -1185,6 +1186,8 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 	size					uiRound;
 	size					i;
 	int64					iStart;
+	int64					iLongest;
+	lsize					uiSize;
 	const char*				szSync;
 	char					szDirectory[] = "Output" _FS_ "ObjectsSpeed" _FS_ "Checkpoint";
 
@@ -1195,6 +1198,7 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 	sWalk.Init();
 	sFlush.Init();
 	sCommit.Init();
+	sLoad.Init();
 	sEmpty.Init();
 	sGrowing.Init();
 	sAdded.Init();
@@ -1255,6 +1259,32 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 	iBefore = TestObjectsSpeedDirectorySize(szDirectory);
 	iSame = iBefore - iWorld;
 
+	//Each round adds its longest read.
+	for (uiRound = 0; uiRound < uiRounds; uiRound++)
+	{
+		for (i = 0; i < uiChanged; i++)
+		{
+			((CTestSpeedNode*)apcNodes.GetPtr(i * 100 + uiRound))->Touch();
+			apcNodes.GetPtr(i * 100 + uiRound)->SetDirty(true);
+		}
+		AssertTrue(TestObjectsSpeedCheckpointFlush());
+		AssertTrue(pcDatabase->StartCommit());
+		iLongest = 0;
+		i = 50;
+		do
+		{
+			oi = apcNodes.GetPtr(i)->GetIndex();
+			i = (i + 100) % uiObjects;
+			iStart = GetDebugMicroseconds();
+			AssertTrue(pcDatabase->Get(oi, &uiSize, NULL, 0));
+			iStart = GetDebugMicroseconds() - iStart;
+			iLongest = (iStart > iLongest) ? iStart : iLongest;
+		}
+		while (pcDatabase->CommitProgress() == CP_UnderWay);
+		sLoad.Add(GetDebugMicroseconds() - iLongest);
+	}
+	iBefore = TestObjectsSpeedDirectorySize(szDirectory);
+
 	szText.Init();
 	for (uiRound = 0; uiRound < uiRounds; uiRound++)
 	{
@@ -1299,6 +1329,7 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 	sFlush.Log(szSync, "a flush with one object in a hundred changed");
 	sEmpty.Log(szSync, "a commit of nothing");
 	sCommit.Log(szSync, "the commit of the changes");
+	sLoad.Log(szSync, "the longest read of a record while that commit is made on its thread");
 	sGrowing.Log(szSync, "the flush and commit of changes that make each record longer");
 	sAdded.Log(szSync, "the flush and commit of one object added to the world's array");
 	sReserve.Log(szSync, "a block of indices from the sequence");

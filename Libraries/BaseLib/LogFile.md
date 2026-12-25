@@ -7,13 +7,13 @@ backing file, another CAbstractFile, and what it logs is file operations: it isn
 writes on top.  Commit carries the commands out on the backing file, in order; End or Abort throws them away.
 
 [`CDurableFile`] is the one user outside the tests.  It holds a CLogFile over its primary [`CDiskFile`] and reads and
-writes it through a [`CFileBasic`], so nothing reaches the disk until [`CDurableFile::Commit`] commits the log.
-[`CDurableFile::Recommit`] then commits the same commands again to the backup file (the overload of Commit that takes
-a file) and Ends the log.  The order a caller drives it in:
+writes it through a [`CFileBasic`], so nothing reaches the disk until
+[`CDurableFile::WritePrimary`] carries the commands out on the primary, and [`CDurableFile::WriteBackup`] on the backup.
+Both use WriteTo, which leaves the log as it is, so that it can be read meanwhile.  The order a caller drives it in:
 
 1. Begin, which reads the backing file's length and opens it for reading if it wasn't open.
 2. Open, then Read, Write, Seek and Truncate, then Close, as on any file; Delete while it is closed.
-3. Commit, once or more, to the backing file or another.
+3. Commit, once or more, to the backing file or another; or ReleaseBackingFile and WriteTo.
 4. End, which empties the log; or Abort instead of Commit, which closes the backing file and Ends.
 
 Writes are kept merged: a write that overlaps or touches logged writes is merged with them into one write command
@@ -31,12 +31,12 @@ The function [`LogFile`] makes one on the heap over the file it is given, and ma
 
 Some of its behaviour differs from a disk file's, and some is a trap:
 
-- A Read with no writes logged returns 0 unless every byte asked for is in the backing file; with writes logged it
+- A Read with no writes logged returns 0 unless every byte asked for is in the file; with writes logged it
   returns the whole items there are, as a disk file does.
 - Flush flushes the backing file only: nothing logged is written.
 - Seek takes any position, even a negative one, and Truncate doesn't move the position back inside the file.
-- Begin opens the backing file for reading if it wasn't open, and only Commit with no file and Abort close it again;
-  End and Kill don't.  A Begin after such an End finds it open and keeps the old mbBackingFileExists.
+- Begin opens the backing file for reading if it wasn't open, and only Commit with no file, ReleaseBackingFile and Abort
+  close it again; End and Kill don't.  A Begin after such an End finds it open and keeps the old mbBackingFileExists.
 
 ### [`CLogFile::macCommands`]
 
@@ -82,8 +82,9 @@ to EFM_Unknown.  IsOpen reads it; Write and Truncate need a mode that writes, an
 
 ### [`CLogFile::mbOpenedBackingFile`]
 
-Whether Begin opened the backing file for reading, so that it is closed again before Commit writes to it.  Begin sets
-it; Commit with no file and Abort close the backing file and clear it.
+Whether the log has the backing file open for reading, so that it closes it before it is written to.  Begin sets it;
+Commit with no file, ReleaseBackingFile and Abort close the backing file and clear it, and ReleaseBackingFile sets it
+again if it opens the file again.
 
 ### [`CLogFile::mbBegun`]
 
@@ -128,18 +129,45 @@ as it was.
 
 Carries the logged commands out, in order, on a file.  The overload with no file first closes the backing file if
 Begin opened it for reading, then carries them out on the backing file.  The overload taking pcFile carries them out
-on pcFile, which may be another file: [`CDurableFile::Recommit`] commits a log a second time, to the backup file.
+on pcFile, which may be another file.  WriteTo does the writing; Commit then sets miBackingFileLength to miLength, as the
+file is that long now.
 
-Each command calls the file ([`CLogFileCommandOpen::Open`] makes the file's directory first for a mode that makes the
-file, and [`CLogFileCommandWrite::Write`] seeks then writes).  With syncing on, it flushes the file before a Close if
-anything was written or truncated since the last flush, and again at the end, and then syncs the file's directory if a
-command opened the file in a mode that makes it, or deleted it, and the file has a name.  It stops at the first
-command that fails, logging an error; the commands before it have been carried out.  It doesn't End the log: the
-commands stay, for another Commit.
+It doesn't End the log: the commands stay, for another Commit.
 
 - `pcFile`: the file to change, opened and closed by the logged Open and Close.
 - Returns: true if every command, flush and sync succeeded; false, with an error logged, if one failed or the log
   isn't begun.
+
+### [`CLogFile::WriteTo`]
+
+Carries the logged commands out, in order, on a file, and changes nothing in the log.  Another thread may read the log
+meanwhile, even when the file is the backing file: every byte a command writes is one that a read takes from the log,
+and a read takes nothing from the backing file past the shortest it was truncated to.  The two must use handles of
+their own, as a file has one position.
+
+An Open in EFM_Read and its Close are passed over, as nothing is written between them.  Each other command calls the file ([`CLogFileCommandOpen::Open`] makes the file's directory first for a mode that makes the
+file, and [`CLogFileCommandWrite::Write`] seeks then writes).  With syncing on, it flushes the file before a Close if
+anything was written or truncated since the last flush, and again at the end, and then syncs the file's directory if a
+command opened the file in a mode that makes it, or deleted it, and the file has a name.  It stops at the first
+command that fails, logging an error; the commands before it have been carried out.
+
+- `pcFile`: the file to change.  It is left open if the log's last Open has no Close.
+- Returns: true if every command, flush and sync succeeded; false, with an error logged, if one failed or the log
+  isn't begun.
+
+### [`CLogFile::ReleaseBackingFile`]
+
+Closes the backing file if Begin opened it, so that another handle can write to it.  With bKeepReading it opens it again
+in EFM_ReadWrite, for the reads that go on meanwhile: Windows lets nobody else write a file that is open in EFM_Read.  A
+backing file of which no read may see anything (miBackingFileLength is 0) stays closed, as it may be about to be deleted.
+
+- `bKeepReading`: whether the log is still to be read.  Without it, a read of what isn't in the log fails.
+- Returns: false if the file couldn't be opened again.
+
+### [`CLogFile::HasChanges`]
+
+Returns whether carrying the commands out could change a file: whether there is one that writes, truncates, deletes, or
+opens in a mode that makes the file.
 
 ### [`CLogFile::End`]
 
@@ -186,15 +214,18 @@ bytes logs nothing.
 Reads iSize times iCount bytes at the position into pvDest, as the file is with the logged writes, and moves the
 position past the whole items it returns.  The file must be open in a mode that reads.
 
-With no writes logged, it reads from the backing file, and all or nothing: it returns iCount if every byte is there,
-else 0, and moves nowhere.  With writes logged, it builds the bytes: where the writes don't cover them all, it fills
-pvDest with zeros and reads what the backing file has under them, then copies the writes over it
-(ReadFirstTouchingWrites, CopyWritesToRead).  It then counts only the whole items before the end of the file, though
-it has filled all of pvDest.  It looks for writes again from each one after the first (ReadNextTouchingWrites),
-copying again writes that ReadFirstTouchingWrites has already copied; the bytes come out the same.
+With no writes logged, it reads from the backing file and counts all or nothing: it returns iCount if every byte is
+before the end of the file as the log has it, else it returns 0 and moves nowhere, though pvDest has the bytes the
+backing file had.  A hole a truncation left past the end of the backing file reads as zeros.
+
+With writes logged, it builds the bytes: where the writes don't cover them all, it fills pvDest with zeros and reads
+what the backing file has under them, then copies the writes over it (ReadFirstTouchingWrites, CopyWritesToRead).  It
+then counts only the whole items before the end of the file, though it has filled all of pvDest.  It looks for writes
+again from each one after the first (ReadNextTouchingWrites), copying again writes that ReadFirstTouchingWrites has
+already copied; the bytes come out the same.
 
 - Returns: how many items were read; 0 if the file isn't open for reading, the position is at or past the end, the
-  backing file can't be read, or (with no writes logged) the backing file doesn't hold every byte asked for.
+  backing file can't be read, or (with no writes logged) the end of the file comes before the last byte asked for.
 
 ### [`CLogFile::Tell`]
 
@@ -265,7 +296,7 @@ Returns the size in bytes of the write at iIndex, counting write commands only.
 
 ### [`CLogFile::GetNumCommands`]
 
-How many commands the log holds.  [`CDurableFile`] commits only a log that has some.
+How many commands the log holds.
 
 ### [`CLogFile::GetWriteData`]
 

@@ -164,36 +164,79 @@ void CDurableFile::AddFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the bracket has changed the file: one that was only read has nothing
+// to be written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDurableFile::Commit(void)
+bool CDurableFile::HasChanges(void)
 {
+	return mcLogFile.HasChanges();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Called before WritePrimary.  With bKeepReading the file can be read until Abort,
+// while the two copies are written too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::PrepareToWrite(bool bKeepReading)
+{
+	mcLogFile.SetSync(IsSync());
+	if (!mcLogFile.ReleaseBackingFile(bKeepReading))
+	{
+		return gcLogger.Error2(__METHOD__, " Could not open durable file [", mszFilename.Text(), "] to read while it is written.", NULL);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the bracket's changes to the primary through a handle of its own, as the
+// log's may be in use.  Nothing in this object is changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::WritePrimary(void)
+{
+	CDiskFile	cFile;
 	bool		bResult;
 
-	if (!IsBegun())
-	{
-		return false;
-	}
+	cFile.Init(mszFilename.Text());
+	bResult = WriteLog(&cFile);
+	cFile.Kill();
+	return bResult;
+}
 
-	if (mcLogFile.GetNumCommands() == 0)
-	{
-		InitBasic();
-		return true;
-	}
 
-	if (mcPrimaryFile.IsOpen())
-	{
-		mcPrimaryFile.Close();
-	}
+//////////////////////////////////////////////////////////////////////////
+//
+// The same to the backup.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::WriteBackup(void)
+{
+	return !IsDurable() || WriteLog(&mcRewriteDiskFile);
+}
 
-	mcLogFile.SetSync(IsSync());
-	bResult = mcLogFile.Commit();
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::WriteLog(CDiskFile* pcFile)
+{
+	bool	bResult;
+
+	bResult = mcLogFile.WriteTo(pcFile);
+	if (pcFile->IsOpen())
+	{
+		bResult &= pcFile->Close();
+	}
 	if (!bResult)
 	{
-		return gcLogger.Error2(__METHOD__, " Commit durable file [", mszFilename.Text(), "] failed.", NULL);
+		return gcLogger.Error2(__METHOD__, " Writing durable file [", pcFile->GetFilename(), "] failed.", NULL);
 	}
-
-	InitBasic();
 	return true;
 }
 
@@ -202,51 +245,9 @@ bool CDurableFile::Commit(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDurableFile::Recommit(void)
-{
-	bool		bResult;
-
-	if (IsDurable())
-	{
-		if (mcRewriteFile.IsOpen())
-		{
-			return gcLogger.Error2(__METHOD__, " Did not expect durable file [", mszRewriteName.Text(), "] to be open already.", NULL);
-		}
-
-		if (mcLogFile.GetNumCommands() == 0)
-		{
-			return true;
-		}
-
-		mcLogFile.SetSync(IsSync());
-		bResult = mcLogFile.Commit(&mcRewriteDiskFile);
-		if (!bResult)
-		{
-			return false;
-		}
-
-		mcLogFile.End();
-		return true;
-	}
-	else
-	{
-		if (mcLogFile.IsBegun())
-		{
-			mcLogFile.End();
-		}
-		return true;
-	}
-}
-
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CDurableFile::Abort(void)
 {
-	//Nothing was written to disk before Commit, so throwing the log away undoes everything since Begin.
+	//Before the files are written this undoes everything since Begin.  Once they are, they have what the log had.
 	mcLogFile.Abort();
 	InitBasic();
 }
@@ -282,6 +283,11 @@ bool CDurableFile::Seek(EFileSeekOrigin eOrigin, filePos iDistance, bool bSeekFo
 //////////////////////////////////////////////////////////////////////////
 bool CDurableFile::OpenPrimaryFile(bool bOpenForWrite)
 {
+	if (bOpenForWrite && IsEnding())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot change CDurableFile [", mszFilename.Text(), "] while the bracket is being written.", NULL);
+	}
+
 	AddFile();
 
 	if (!bOpenForWrite)
@@ -683,6 +689,17 @@ bool CDurableFile::IsBegun(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the bracket's changes are being written, so there can be no more of them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::IsEnding(void) const
+{
+	return (mpcController != NULL) && mpcController->IsEnding();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDurableFile::TestGetOpenedSinceBegin(void)
@@ -782,6 +799,10 @@ bool CDurableFile::DeleteAtCommit(void)
 	if (!IsBegun())
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot delete CDurableFile [", mszFilename.Text(), "] that is not Begun.", NULL);
+	}
+	if (IsEnding())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot delete CDurableFile [", mszFilename.Text(), "] while the bracket is being written.", NULL);
 	}
 
 	AddFile();

@@ -1,6 +1,5 @@
-Status: in progress 2026-12-25 — steps 1 to 4 and 7 done: a world saves itself with CObjects::Checkpoint, on a thread of its own, the files it is in level off, and write-through is gone
-Next: step 5 (reads while a commit is written).  Step 6 isn't to be built
-Waiting on the user: questions 10 and 11, below; neither stops the steps being built
+Status: in progress 2026-12-25 — steps 1 to 5 and 7 done: a world saves itself with CObjects::Checkpoint, on a thread of its own, objects load while it is written, the files it is in level off, and write-through is gone
+Next: nothing is left to build; step 6 isn't to be.  Every question is answered, so this becomes part of the Codabase page
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -270,6 +269,19 @@ Step 5, reads while a commit is written.  The store mutex is held through the fs
   from a read-only layer don't: it is another Codabase with a mutex of its own.  Let reads through while the files are
   written and synced.  This is the riskiest step: CDurableFile::Commit closes the primary file and empties its log as
   it goes, and a read must find the bytes in one or the other.  Build it only if step 1 shows a pause that matters.
+  Done 2026-12-25.  The commit lets go of the store mutex while it writes the files, and the direct session and the open
+  read transactions read the store (the Codabase page, Reads while a commit is written).  Another commit, a Flush, the
+  counts, a new read transaction and direct reads without a session wait.
+  - A file's two copies are written from its log through handles of their own, and the log is dropped only when every
+    file is written.  So a read always finds the bytes in the log, not in one or the other.
+  - The longest read of a record during a synced commit of 200 changes among 20,000 objects: 0.3 to 1.6 ms where it was
+    22 to 25 (the least of 20 commits), and 1.3 to 2.8 ms where it was 33 to 35 (their average).  The commit takes as
+    long as it did, 22 to 29 ms at the least.  Release x64, three runs of each in turn, on a busy machine.
+  - On the HCP65 the mutex is held as before: a file there can't be read and written through two handles at once.
+  - CLogFile::Read failed on a hole that a truncation had left past the end of the backing file, once no write was left
+    in the log.  It reads as zeros.
+  - Tests: TestSealedCommit (reads of every kind while the files are written, and by a commit that stops part way),
+    TestDurableFileController (each file read at every step of the writing, and by another thread), TestLogFile.
 
 Step 6, a list of the changed objects, in place of GatherDirty's walk.  Only if step 1 shows that the walk matters.
 
@@ -334,12 +346,10 @@ One at a time, in this order.  Each has what is recommended first.
 8. Answered 2026-12-24: an unattached new object is left out of a save, which succeeds (step 3).
 8a. Answered 2026-12-24: the size limit measures the bytes waiting in the session (step 3).
 9. Answered 2026-12-25: steps 4 and 5 are built, in that order after step 7, and step 6 isn't.
-10. Is the time D1 adds to loading a big collection right?  Leave it: it is about 3,000 instructions an object, and the
-    read of the index is one that loading the object needs too, if the cache still has it then.  The other way is to find
-    out when the pointer is used, but then an array's count would include objects that are gone.
-11. A discard after a flush, with nothing committed between, drops what was flushed too when anything was saved since.
-    Leave it: a game commits what it means to keep (CommitSoFar, Checkpoint), and Close says when it happens.  The other
-    way is to keep a copy of the session as it was at the flush.
+10. Answered 2026-12-25: the time D1 adds to loading a big collection is left (170 ms rather than 23 for an array of
+    100,000).  A program can hold its objects in smaller arrays and group those.  The Codabase page says so.
+11. Answered 2026-12-25: a discard after a flush, with nothing committed between, goes on dropping what was flushed too
+    when anything was saved since.  The Codabase page says so.
 12. Answered 2026-12-25: step 7 is built before step 4.
 
 Found in the review, 2026-12-24

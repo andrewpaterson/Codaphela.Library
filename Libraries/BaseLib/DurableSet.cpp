@@ -42,9 +42,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 void CDurableSet::Init(const char* szMarkStartFile, const char* szMarkRewriteFile)
 {
 	mapcFiles.Init();
+	mapcChanged.Init();
 	mszMarkStart.Init(szMarkStartFile);
 	mszMarkRewrite.Init(szMarkRewriteFile);
 	mbBegun = false;
+	mbEnding = false;
 	mbSync = true;
 	mbStopping = false;
 	muiStepsLeft = 0;
@@ -58,6 +60,7 @@ void CDurableSet::Init(const char* szMarkStartFile, const char* szMarkRewriteFil
 void CDurableSet::Kill(void)
 {
 	mapcFiles.Kill();
+	mapcChanged.Kill();
 	mszMarkStart.Kill();
 	mszMarkRewrite.Kill();
 }
@@ -138,15 +141,65 @@ bool CDurableSet::Begin(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDurableSet::End(void)
 {
+	if (!StartEnd(false) || !WriteFiles())
+	{
+		return false;
+	}
+	FinishEnd();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first of End's three parts.  Finds the files that were changed.  From here
+// on no file can be changed, and with bKeepReading each can still be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableSet::StartEnd(bool bKeepReading)
+{
 	size			i;
+	size			uiNumElements;
 	CDurableFile*	pcDurable;
 	bool			bResult;
-	size			uiNumElements;
 
 	if (!mbBegun)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot end.  Not begun.", NULL);
 	}
+	if (mbEnding)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot end.  Already ending.", NULL);
+	}
+
+	mbEnding = true;
+	bResult = true;
+	uiNumElements = mapcFiles.NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		pcDurable = *mapcFiles.Get(i);
+		if (pcDurable->HasChanges())
+		{
+			mapcChanged.Add(pcDurable);
+			bResult &= pcDurable->PrepareToWrite(bKeepReading);
+		}
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The second part, and the only one that writes to the disk.  Other threads may
+// read the files meanwhile: it uses only what they don't change, so not mapcFiles,
+// which a file that is read joins.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableSet::WriteFiles(void)
+{
+	size			i;
+	size			uiNumElements;
+	bool			bResult;
 
 	if (!Step() || !MarkStart())
 	{
@@ -154,12 +207,11 @@ bool CDurableSet::End(void)
 	}
 
 	bResult = true;
-	uiNumElements = mapcFiles.NumElements();
+	uiNumElements = mapcChanged.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		ReturnOnFalse(Step());
-		pcDurable = *mapcFiles.Get(i);
-		bResult &= pcDurable->Commit();
+		bResult &= (*mapcChanged.Get(i))->WritePrimary();
 	}
 	ReturnOnFalse(bResult);
 
@@ -169,24 +221,26 @@ bool CDurableSet::End(void)
 	}
 
 	bResult = true;
-	uiNumElements = mapcFiles.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		ReturnOnFalse(Step());
-		pcDurable = *mapcFiles.Get(i);
-		bResult &= pcDurable->Recommit();
+		bResult &= (*mapcChanged.Get(i))->WriteBackup();
 	}
 	ReturnOnFalse(bResult);
 
-	if (!MarkFinish())
-	{
-		return false;
-	}
-	mbBegun = false;
-	mbStopping = false;
+	return MarkFinish();
+}
 
-	mapcFiles.ReInit();
-	return true;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last part.  The files have what the logs had, so the logs go, and the
+// bracket is closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDurableSet::FinishEnd(void)
+{
+	Abort();
 }
 
 
@@ -233,7 +287,7 @@ void CDurableSet::Abort(void)
 	size			uiNumElements;
 	CDurableFile*	pcDurable;
 
-	//Ends the bracket without committing.  The files are left as they were at Begin.
+	//Closes the bracket.  The files are left as they were at Begin, or as WriteFiles wrote them.
 	uiNumElements = mapcFiles.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
@@ -241,7 +295,9 @@ void CDurableSet::Abort(void)
 		pcDurable->Abort();
 	}
 	mapcFiles.ReInit();
+	mapcChanged.ReInit();
 	mbBegun = false;
+	mbEnding = false;
 	mbStopping = false;
 }
 
@@ -388,13 +444,13 @@ bool CDurableSet::MarkStart(void)
 	CDurableFile*	pcDurable;
 	bool			bResult;
 
-	//The start mark lists the primary and rewrite name of every file in this bracket, one per line, so Recover knows which files to copy.
+	//The start mark lists the primary and rewrite name of every file to be written, one per line, so Recover knows which files to copy.
 	//The list ends with DURABLE_MARK_LIST_END so a mark only partly written before a crash is not used.
 	szList.Init();
-	uiNumElements = mapcFiles.NumElements();
+	uiNumElements = mapcChanged.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
-		pcDurable = *mapcFiles.Get(i);
+		pcDurable = *mapcChanged.Get(i);
 		if (pcDurable->IsDurable())
 		{
 			szList.Append(pcDurable->GetFilename());
@@ -731,5 +787,15 @@ void CDurableSet::SetSync(bool bSync)
 bool CDurableSet::HasBegun(void) const
 {
 	return mbBegun;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableSet::IsEnding(void) const
+{
+	return mbEnding;
 }
 
