@@ -1198,6 +1198,7 @@ struct SW65C816Computer
 // The same with a 65C64 running Load65C64Program.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the W65C816's computer again with the 65C64's chip, pins and memory, each its own type.
 struct S65C64Computer
 {
 	CTest65C64Context*	pcContext;

@@ -45,6 +45,7 @@ public:
 		PostInit();
 	}
 
+	//noinspection DuplicatedCode: a Class() lists its own class's fields, here two ports named as another's are.
 	void Class(void) override
 	{
 		CPins::Class();
@@ -217,6 +218,7 @@ public:
 		return pcPower;
 	}
 
+	//noinspection DuplicatedCode: two lines, as CTestBoard's are; the two tests' circuits share no class.
 	void Power(CIntegratedCircuit* pcIntegratedCircuit)
 	{
 		pcIntegratedCircuit->GetPins()->GetVoltageCommon()->Connect(mpcVCC);

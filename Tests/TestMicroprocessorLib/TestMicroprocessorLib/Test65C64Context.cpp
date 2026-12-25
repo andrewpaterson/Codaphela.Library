@@ -838,6 +838,48 @@ uint16 Op65BranchEqualImmediate(bool bNotEqual, uint8 uiFirst, uint8 uiSecond, u
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A full addressing mode's place among the minimal modes, 7 if it has
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 Find65MinimalMode(uint8 uiMode)
+{
+	uint16	uiMinimal;
+
+	for (uiMinimal = 0; uiMinimal < 7; uiMinimal++)
+	{
+		if (gaui65MinimalModes[uiMinimal] == uiMode)
+		{
+			break;
+		}
+	}
+	return uiMinimal;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy's width in bytes, its place among those cpyx extends: 3 if it
+// isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 Find65CopyExtendWidth(uint8 uiBytes)
+{
+	uint16	uiWidth;
+
+	for (uiWidth = 0; uiWidth < 3; uiWidth++)
+	{
+		if (gaui65CopyExtendBytes[uiWidth] == uiBytes)
+		{
+			break;
+		}
+	}
+	return uiWidth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // uiMode is a full addressing mode; it must have a minimal mode.  eRegister is A, B, X
 // or Y and eAddress None, V, X or Y.
 //
@@ -847,20 +889,8 @@ uint16 Op65Cpyx(bool bSwap, E65Register eRegister, uint8 uiMode, E65Register eAd
 	uint16	uiMinimal;
 	uint16	uiWidth;
 
-	for (uiMinimal = 0; uiMinimal < 7; uiMinimal++)
-	{
-		if (gaui65MinimalModes[uiMinimal] == uiMode)
-		{
-			break;
-		}
-	}
-	for (uiWidth = 0; uiWidth < 3; uiWidth++)
-	{
-		if (gaui65CopyExtendBytes[uiWidth] == uiBytes)
-		{
-			break;
-		}
-	}
+	uiMinimal = Find65MinimalMode(uiMode);
+	uiWidth = Find65CopyExtendWidth(uiBytes);
 	return (uint16)((bSwap << 15) | (Get65C64RegisterIndex(eRegister, gae65ABXY, 4) << 13) | (Get65C64RegisterIndex(eAddress, gae65NoneVXY, 4) << 11) | (uiMinimal << 8) | (uiWidth << 6) | (3 << 4) | 12);
 }
 
@@ -875,20 +905,8 @@ uint16 Op65CpyxSigned(E65Register eRegister, uint8 uiMode, E65Register eAddress,
 	uint16	uiMinimal;
 	uint16	uiWidth;
 
-	for (uiMinimal = 0; uiMinimal < 7; uiMinimal++)
-	{
-		if (gaui65MinimalModes[uiMinimal] == uiMode)
-		{
-			break;
-		}
-	}
-	for (uiWidth = 0; uiWidth < 3; uiWidth++)
-	{
-		if (gaui65CopyExtendBytes[uiWidth] == uiBytes)
-		{
-			break;
-		}
-	}
+	uiMinimal = Find65MinimalMode(uiMode);
+	uiWidth = Find65CopyExtendWidth(uiBytes);
 	return (uint16)((Get65C64RegisterIndex(eRegister, gae65ABXY, 4) << 14) | (Get65C64RegisterIndex(eAddress, gae65NoneVXY, 4) << 12) | (uiMinimal << 9) | (uiWidth << 7) | (6 << 4) | 15);
 }
 

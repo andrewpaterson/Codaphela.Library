@@ -179,6 +179,7 @@ struct SGroupChipTest
 	}
 
 	//What it remembers, saved into the writer.
+	//noinspection DuplicatedCode: four lines, as SClockedTest's are; the two tests' chips share no class.
 	void Save(CXMLWriter* pcWriter)
 	{
 		pcWriter->Init();
