@@ -89,8 +89,9 @@ has: up to where the next element starts, or for the last element up to the end 
 
 ### [`CListTemplateMinimal::Add`]
 
-Copies iSize bytes from pv into the block after the last element and records where they start, as the next element.
-It adds nothing if the list already holds as many elements as Init gave room for, or has fewer than iSize bytes left.
+Adds an element of iSize bytes after the last one in the block and records where it starts.  Given pv it copies the
+bytes from there; without it the element's bytes are left for the caller to fill.  It adds nothing if the list already
+holds as many elements as Init gave room for, or has fewer than iSize bytes left.
 
 - `pv`: the bytes to copy.
 - `iSize`: how many bytes, not how many `M`.
