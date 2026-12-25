@@ -137,3 +137,22 @@ static const STaskStep gasEatAtHome[] =
 ```
 
 [`IsTaskSound`] says whether every run of a task's steps comes to an end, for a test of a layer's tables.
+
+## Doing
+
+[`CStepQueue`] has what each of them is doing ([`SDoing`]) and takes it a step at a time. Someone who's free is given a
+want ([`CStepQueue::Begin`]), and from then has a turn at least once a minute ([`CStepQueue::TakeTurn`]) until they've
+done.
+
+- What a step does is done at its end. A meal's in their hands after the minute it takes to get it out.
+- A need is met bit by bit over the minutes of the step that meets it, so half a night's sleep does half the good.
+- A step that can't be done, because the last meal's gone or there's no seat, breaks the task off.
+- A stronger want breaks in ([`CStepQueue::BreakIn`]). They stop at once if they're on their way, waiting, or at
+  something long. Otherwise they finish the act they're in first. Then they tidy up, and are free to choose again.
+- The offer is theirs until the task's over, or until a step that lets it go ([`TS_FREES`]). A seat found on the way is
+  held as well.
+
+Out of view, getting somewhere takes the minutes the world says, and every step that takes none is done in the same
+turn, so a task is a few turns' work. Someone who's seen ([`CStepQueue::SetSeen`]) is on the way until whoever draws
+them says they're there ([`CStepQueue::Arrive`]), and is at least a minute over each act. Both go through the same
+steps, so whoever comes into view is where they should be, with what they should be carrying.

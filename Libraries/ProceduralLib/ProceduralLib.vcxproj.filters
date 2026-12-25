@@ -64,6 +64,9 @@
     <Filter Include="Source\Behaviour\Decision\Tasks">
       <UniqueIdentifier>{d77b3a2f-a06c-4514-8547-2aef66758d63}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Decision\Doing">
+      <UniqueIdentifier>{02fd50eb-6c84-4645-ba64-2e4cb0be24b1}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BehaviourChooser.cpp">
@@ -77,6 +80,9 @@
     </ClCompile>
     <ClCompile Include="BehaviourOffers.cpp">
       <Filter>Source\Behaviour\Decision\Offers</Filter>
+    </ClCompile>
+    <ClCompile Include="BehaviourSteps.cpp">
+      <Filter>Source\Behaviour\Decision\Doing</Filter>
     </ClCompile>
     <ClCompile Include="BehaviourTask.cpp">
       <Filter>Source\Behaviour\Decision\Tasks</Filter>
@@ -268,6 +274,9 @@
     </ClInclude>
     <ClInclude Include="BehaviourPlace.h">
       <Filter>Source\Behaviour\Decision\Items</Filter>
+    </ClInclude>
+    <ClInclude Include="BehaviourSteps.h">
+      <Filter>Source\Behaviour\Decision\Doing</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourTask.h">
       <Filter>Source\Behaviour\Decision\Tasks</Filter>

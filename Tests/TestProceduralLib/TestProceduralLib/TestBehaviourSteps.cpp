@@ -1,0 +1,456 @@
+#include "BaseLib/GlobalDataTypesIO.h"
+#include "StandardLib/ArrayObject.h"
+#include "StandardLib/Objects.h"
+#include "ProceduralLib/BehaviourNeeds.h"
+#include "ProceduralLib/BehaviourSteps.h"
+#include "TestLib/Assert.h"
+#include "BehaviourFile.h"
+#include "BehaviourTestWorld.h"
+
+
+#define TEST_FRIDGE		10
+
+
+//Two people, a fridge ten minutes along with two raw meals in it, and nothing under way.
+struct STestHome
+{
+	CBehaviourTestWorld*	pcWorld;
+	CStepQueue*				pcSteps;
+	CItemStore*				pcItems;
+	uint32					uiFridge;
+	uint32					uiEat;
+
+	void		Init(void);
+	void		Use(CBehaviourTestWorld* pcSetWorld, CStepQueue* pcSetSteps);
+	bool		Begin(uint16 uiWho, uint16 uiTask, uint8 uiStrength, uint32 uiOffer);
+	bool		BreakIn(uint16 uiWho, EBehaviourLevel eLevel, uint8 uiStrength);
+	EStepsTurn	Pass(uint16 uiWho, uint16 uiMinutes);
+	int			GetStep(uint16 uiWho);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void STestHome::Init(void)
+{
+	Ptr<CBehaviourTestWorld>	pWorld;
+	Ptr<CStepQueue>				pSteps;
+
+	pWorld = MakeTestWorld();
+	pSteps = OPMalloc<CStepQueue>(TEST_WORLD_WHOS);
+	ORoot()->Add(pSteps);
+	Use(&pWorld, &pSteps);
+	uiFridge = pcItems->AddHolder(StreetPlace(TEST_FRIDGE), 0, 5);
+	pcItems->AddHeld(TK_Food, TEST_FOOD_RAW, uiFridge);
+	pcItems->AddHeld(TK_Food, TEST_FOOD_RAW, uiFridge);
+	uiEat = pcWorld->AddOffer(TT_EatAtHome, TN_Hunger, 180, TEST_FRIDGE, 0);
+	pcWorld->GetOffers()->Get(uiEat)->uiHolder = uiFridge;
+	pcWorld->GetOffers()->Get(uiEat)->uiItemKind = TK_Food;
+}
+
+
+void STestHome::Use(CBehaviourTestWorld* pcSetWorld, CStepQueue* pcSetSteps)
+{
+	pcWorld = pcSetWorld;
+	pcSteps = pcSetSteps;
+	pcItems = pcWorld->GetItems();
+}
+
+
+bool STestHome::Begin(uint16 uiWho, uint16 uiTask, uint8 uiStrength, uint32 uiOffer)
+{
+	SWant	sWant;
+
+	sWant.Init(uiTask, uiStrength, uiOffer, BL_Need, 0, BEHAVIOUR_NONE);
+	return pcSteps->Begin(pcWorld, uiWho, &sWant);
+}
+
+
+bool STestHome::BreakIn(uint16 uiWho, EBehaviourLevel eLevel, uint8 uiStrength)
+{
+	SWant	sWant;
+
+	sWant.Init(TT_Run, uiStrength, ITEM_NONE, eLevel, 0, BEHAVIOUR_NONE);
+	return pcSteps->BreakIn(pcWorld, uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How their turns end over some minutes: the last, or the one that left them
+// free.
+//
+//////////////////////////////////////////////////////////////////////////
+EStepsTurn STestHome::Pass(uint16 uiWho, uint16 uiMinutes)
+{
+	EStepsTurn	eTurn;
+
+	eTurn = pcSteps->TakeTurn(pcWorld, uiWho);
+	for (; (uiMinutes > 0) && ((eTurn == ST_Doing) || (eTurn == ST_Free)); uiMinutes--)
+	{
+		pcWorld->NextMinute();
+		eTurn = pcSteps->TakeTurn(pcWorld, uiWho);
+	}
+	return eTurn;
+}
+
+
+int STestHome::GetStep(uint16 uiWho)
+{
+	return pcSteps->IsFree(uiWho) ? -1 : (int)pcSteps->Get(uiWho)->uiStep;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourTasksSound(void)
+{
+	STaskStep	asSteps[2];
+	STaskKind	sTask;
+	int			i;
+
+	for (i = 0; i < TT_Num; i++)
+	{
+		AssertTrue(IsTaskSound(&gasTestTasks[i]));
+	}
+
+	asSteps[0] = gasTestTasks[TT_Sleep].asSteps[0];
+	asSteps[1] = gasTestTasks[TT_Sleep].asSteps[1];
+	sTask.szName = "";
+	sTask.asSteps = asSteps;
+	sTask.uiSteps = 2;
+	AssertTrue(IsTaskSound(&sTask));
+	asSteps[0].uiTidy = 2;
+	AssertFalse(IsTaskSound(&sTask));
+	asSteps[0].uiTidy = 0;
+	AssertFalse(IsTaskSound(&sTask));
+	asSteps[0].uiTidy = 1;
+	AssertTrue(IsTaskSound(&sTask));
+	asSteps[1].uiFlags = 0;
+	AssertFalse(IsTaskSound(&sTask));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Out of view a meal at home takes the minutes it takes, and what needs none
+// is done in one go.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsMeal(void)
+{
+	STestHome	sHome;
+	uint32		uiMeal;
+
+	sHome.Init();
+	uiMeal = sHome.pcItems->GetFirstHeld(sHome.uiFridge);
+	AssertInt(ST_Free, sHome.pcSteps->TakeTurn(sHome.pcWorld, 0));
+	AssertNull(sHome.pcSteps->GetStep(sHome.pcWorld, 0));
+	AssertTrue(sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat));
+	AssertFalse(sHome.pcWorld->GetOffers()->CanTake(sHome.uiEat, 1, 0));
+
+	AssertInt(ST_Doing, sHome.Pass(0, 9));
+	AssertInt(0, sHome.GetStep(0));
+	AssertInt(ST_Doing, sHome.Pass(0, 1));
+	AssertInt(2, sHome.GetStep(0));  //There, with the meal in hand, and off to the cooker.
+	AssertInt(TEST_FRIDGE, sHome.pcWorld->GetAlong(0));
+	AssertInt(IW_Carried, sHome.pcItems->GetWhere(uiMeal));
+	sHome.Pass(0, 2);
+	AssertInt(3, sHome.GetStep(0));
+	sHome.Pass(0, 10);
+	AssertInt(TEST_FOOD_COOKED, sHome.pcItems->GetState(uiMeal));
+	AssertInt(TEST_COOKER, sHome.pcWorld->GetAlong(0));
+	sHome.Pass(0, 2 + 10);
+	AssertInt(5, sHome.GetStep(0));
+	AssertInt(90, sHome.pcWorld->mauiMet[TN_Hunger]);
+	AssertInt(ST_Doing, sHome.Pass(0, 9));
+	AssertInt(ST_Done, sHome.Pass(0, 1));
+
+	AssertInt(180, sHome.pcWorld->mauiMet[TN_Hunger]);
+	AssertTrue(sHome.pcSteps->IsFree(0));
+	AssertInt(44, sHome.pcWorld->GetNow());
+	AssertInt(0, sHome.pcItems->NumCarried(0));
+	AssertTrue(sHome.pcItems->FindLying(StreetPlace(TEST_TABLE), TK_Dish) != ITEM_NONE);
+	AssertTrue(sHome.pcItems->NumItems() == 2);
+	AssertTrue(sHome.pcWorld->GetOffers()->CanTake(sHome.uiEat, 1, 44));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Broken in on at the cooker they finish cooking and put the meal down
+// there, where it stays.  Asleep they get up at once.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsBrokenOff(void)
+{
+	STestHome	sHome;
+	uint32		uiMeal;
+	uint32		uiBed;
+
+	sHome.Init();
+	uiMeal = sHome.pcItems->GetFirstHeld(sHome.uiFridge);
+	AssertTrue(sHome.BreakIn(0, BL_Need, 1));  //They're free.
+	sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat);
+	sHome.Pass(0, 15);
+	AssertInt(3, sHome.GetStep(0));
+	AssertFalse(sHome.BreakIn(0, BL_Need, 100));
+	sHome.Pass(0, 1);
+	AssertInt(0, sHome.pcSteps->Get(0)->uiFlags);
+	AssertFalse(sHome.BreakIn(0, BL_Need, 120));
+	AssertFalse(sHome.BreakIn(0, BL_Need, 130));
+	AssertInt(ST_Doing, sHome.Pass(0, 5));
+	AssertInt(ST_BrokenOff, sHome.Pass(0, 1));
+	AssertInt(TEST_FOOD_COOKED, sHome.pcItems->GetState(uiMeal));
+	AssertTrue(sHome.pcItems->FindLying(StreetPlace(TEST_COOKER), TK_Food) == uiMeal);
+	AssertInt(0, sHome.pcWorld->mauiMet[TN_Hunger]);
+	AssertTrue(sHome.pcWorld->GetOffers()->CanTake(sHome.uiEat, 1, sHome.pcWorld->GetNow()));
+
+	uiBed = sHome.pcWorld->AddOffer(TT_Sleep, TN_Sleep, 240, 20, 0);
+	sHome.Begin(0, TT_Sleep, 90, uiBed);
+	sHome.Pass(0, 8 + 60);
+	AssertInt(30, sHome.pcWorld->mauiMet[TN_Sleep]);
+	AssertTrue(sHome.BreakIn(0, BL_Reaction, 5));
+	AssertTrue(sHome.pcSteps->IsFree(0));
+	AssertInt(20, sHome.pcWorld->GetAlong(0));
+
+	//On the way somewhere they stop where they've got to.
+	sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat);
+	sHome.Pass(0, 4);
+	AssertTrue(sHome.BreakIn(0, BL_Reaction, 5));
+	AssertInt(16, sHome.pcWorld->GetAlong(0));
+
+	//They wake when they've had enough.
+	sHome.Begin(0, TT_Sleep, 90, uiBed);
+	sHome.Pass(0, 100);
+	sHome.pcWorld->mbEnough = true;
+	AssertInt(ST_Done, sHome.Pass(0, 0));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last meal's gone when they get there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsGone(void)
+{
+	STestHome	sHome;
+	uint32		uiOther;
+
+	sHome.Init();
+	uiOther = sHome.pcWorld->AddOffer(TT_EatAtHome, TN_Hunger, 180, TEST_FRIDGE, 0);
+	*sHome.pcWorld->GetOffers()->Get(uiOther) = *sHome.pcWorld->GetOffers()->Get(sHome.uiEat);
+	sHome.pcItems->Remove(sHome.pcItems->GetFirstHeld(sHome.uiFridge));
+	sHome.pcWorld->SetPlace(1, StreetPlace(5));
+	AssertTrue(sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat));
+	AssertFalse(sHome.Begin(1, TT_EatAtHome, 90, sHome.uiEat));
+	AssertTrue(sHome.pcSteps->IsFree(1));
+	AssertTrue(sHome.Begin(1, TT_EatAtHome, 90, uiOther));
+	sHome.Pass(1, 6);
+	AssertInt(ST_BrokenOff, sHome.Pass(0, 10));
+	AssertTrue(sHome.pcSteps->IsFree(0));
+	AssertInt(ST_Doing, sHome.Pass(1, 1));
+
+	//Too late in coming: it's someone else's by now.
+	sHome.pcWorld->GetOffers()->Get(sHome.uiEat)->uiHolder = ITEM_NONE;
+	sHome.pcWorld->SetPlace(2, StreetPlace(TEST_FRIDGE));
+	AssertTrue(sHome.Begin(2, TT_EatAtHome, 90, sHome.uiEat));
+	sHome.pcWorld->GetOffers()->Leave(sHome.uiEat, 2, sHome.pcWorld->GetNow());
+	sHome.pcWorld->GetOffers()->Take(sHome.uiEat, 3, sHome.pcWorld->GetNow(), 100);
+	AssertInt(ST_BrokenOff, sHome.Pass(2, 1));
+	AssertFalse(sHome.pcWorld->GetOffers()->CanTake(sHome.uiEat, 2, sHome.pcWorld->GetNow()));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Three at a counter: one is served while the others queue, and the one seat
+// is held until whoever has it has eaten.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsQueue(void)
+{
+	STestHome	sHome;
+	EStepsTurn	aeTurns[3];
+	uint32		uiCounter;
+	uint16		uiMinute;
+	uint16		uiPaidAt;
+	uint16		ui;
+	int			aiDone[3];
+
+	sHome.Init();
+	uiCounter = sHome.pcWorld->AddOffer(TT_EatOut, TN_Hunger, 200, 5, 1);
+	sHome.pcWorld->GetOffers()->Get(uiCounter)->uiQueueMost = 4;
+	sHome.pcWorld->muiSeat = sHome.pcWorld->AddOffer(TT_Watch, NEED_NONE, 0, 6, 1);
+	sHome.pcWorld->GetOffers()->Get(sHome.pcWorld->muiSeat)->uiRole = 1;
+	uiPaidAt = 0;
+	for (ui = 0; ui < 3; ui++)
+	{
+		aiDone[ui] = -1;
+		AssertTrue(sHome.Begin(ui, TT_EatOut, 90, uiCounter));
+	}
+	AssertInt(2, sHome.pcWorld->GetOffers()->Get(uiCounter)->uiQueued);
+
+	for (uiMinute = 0; uiMinute < 80; uiMinute++)
+	{
+		for (ui = 0; ui < 3; ui++)
+		{
+			aeTurns[ui] = sHome.pcSteps->TakeTurn(sHome.pcWorld, ui);
+			if ((aeTurns[ui] == ST_Done) || (aeTurns[ui] == ST_BrokenOff))
+			{
+				AssertInt(-1, aiDone[ui]);
+				aiDone[ui] = (int)uiMinute;
+				uiPaidAt = (uint16)(uiPaidAt + (aeTurns[ui] == ST_Done));
+			}
+		}
+		sHome.pcWorld->NextMinute();
+	}
+
+	//The first is at the table from 8 to 23, and the others, served while there was no seat, put their meals down.
+	AssertInt(5 + 2 + 1 + 15, aiDone[0]);
+	AssertInt(1, uiPaidAt);
+	AssertInt(3, sHome.pcWorld->muiPaid);
+	AssertInt(200, sHome.pcWorld->mauiMet[TN_Hunger]);
+	AssertTrue((aiDone[1] > 5) && (aiDone[1] < aiDone[2]) && (aiDone[2] < aiDone[0]));
+	AssertInt(BEHAVIOUR_NONE, sHome.pcWorld->GetOffers()->Get(uiCounter)->uiHeldBy);
+	AssertInt(BEHAVIOUR_NONE, sHome.pcWorld->GetOffers()->Get(sHome.pcWorld->muiSeat)->uiHeldBy);
+	AssertTrue(sHome.pcItems->FindLying(StreetPlace(5), TK_Food) != ITEM_NONE);
+
+	//An act of the world's that can't be done.
+	sHome.pcWorld->mbCanPay = false;
+	AssertTrue(sHome.Begin(0, TT_EatOut, 90, uiCounter));
+	AssertInt(ST_BrokenOff, sHome.Pass(0, 10));
+	AssertInt(3, sHome.pcWorld->muiPaid);
+
+	//Nobody waits for ever.
+	sHome.pcWorld->GetOffers()->Take(uiCounter, 7, sHome.pcWorld->GetNow(), 1000);
+	AssertTrue(sHome.Begin(0, TT_EatOut, 90, uiCounter));
+	AssertInt(ST_Doing, sHome.Pass(0, 59));
+	AssertInt(ST_BrokenOff, sHome.Pass(0, 2));
+	AssertInt(0, sHome.pcWorld->GetOffers()->Get(uiCounter)->uiQueued);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Someone who's seen gets about at their own pace, and every act takes long
+// enough to be seen.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsSeen(void)
+{
+	STestHome	sHome;
+
+	sHome.Init();
+	sHome.pcSteps->SetSeen(0, true);
+	sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat);
+	sHome.Pass(0, 14);
+	AssertInt(0, sHome.GetStep(0));  //Slower than was thought.
+	sHome.pcSteps->Arrive(0);
+	sHome.Pass(0, 0);
+	AssertInt(1, sHome.GetStep(0));
+	AssertInt(TA_Take, sHome.pcSteps->GetStep(sHome.pcWorld, 0)->uiAct);
+	AssertInt(0, sHome.pcItems->NumCarried(0));
+	sHome.Pass(0, 1);
+	AssertInt(2, sHome.GetStep(0));
+	AssertInt(1, sHome.pcItems->NumCarried(0));
+
+	//Out of view on the way, and back.
+	sHome.pcSteps->SetSeen(0, false);
+	sHome.Pass(0, 5);
+	AssertInt(3, sHome.GetStep(0));
+	sHome.pcSteps->SetSeen(0, true);
+	sHome.Pass(0, 7);
+	AssertInt(4, sHome.GetStep(0));
+	sHome.Pass(0, 50);
+	AssertInt(4, sHome.GetStep(0));
+	sHome.pcSteps->Arrive(0);
+	AssertInt(ST_Doing, sHome.Pass(0, 22));
+	AssertInt(8, sHome.GetStep(0));
+	AssertInt(ST_Done, sHome.Pass(0, 1));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Saved half way through a meal, and finished by whoever reads it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsSaved(void)
+{
+	Ptr<CArrayObject>			pBoth;
+	Ptr<CBehaviourTestWorld>	pWorld;
+	Ptr<CStepQueue>				pSteps;
+	STestHome					sHome;
+
+	pWorld = MakeTestWorld();
+	pSteps = OPMalloc<CStepQueue>(TEST_WORLD_WHOS);
+	pBoth = OPNMalloc<CArrayObject>(BEHAVIOUR_FILE_NAME);
+	ORoot()->Add(pBoth);
+	pBoth->Add(pWorld);
+	pBoth->Add(pSteps);
+	sHome.Use(&pWorld, &pSteps);
+	sHome.uiFridge = sHome.pcItems->AddHolder(StreetPlace(TEST_FRIDGE), 0, 5);
+	sHome.pcItems->AddHeld(TK_Food, TEST_FOOD_RAW, sHome.uiFridge);
+	sHome.uiEat = pWorld->AddOffer(TT_EatAtHome, TN_Hunger, 180, TEST_FRIDGE, 0);
+	pWorld->GetOffers()->Get(sHome.uiEat)->uiHolder = sHome.uiFridge;
+	sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat);
+	sHome.Pass(0, 30);
+	AssertInt(5, sHome.GetStep(0));
+	WriteBehaviourFile(pBoth);
+	pBoth = NULL;
+	pSteps = NULL;
+	pWorld = NULL;
+	RestartObjects();
+
+	gcObjects.AddConstructor<CBehaviourTestWorld>();
+	gcObjects.AddConstructor<CItemStore>();
+	gcObjects.AddConstructor<COfferTable>();
+	gcObjects.AddConstructor<CStepQueue>();
+	pBoth = ReadBehaviourFile();
+	pWorld = pBoth->Get(0);
+	pSteps = pBoth->Get(1);
+	sHome.Use(&pWorld, &pSteps);
+	AssertInt(30, pWorld->GetNow());
+	AssertInt(5, sHome.GetStep(0));
+	AssertFalse(pWorld->GetOffers()->CanTake(sHome.uiEat, 1, 30));
+	AssertInt(ST_Doing, sHome.Pass(0, 13));
+	AssertInt(ST_Done, sHome.Pass(0, 1));
+	AssertInt(180, pWorld->mauiMet[TN_Hunger]);
+	AssertInt(1, (int)pWorld->GetItems()->NumItems());
+}
+
+
+void TestBehaviourSteps(void)
+{
+	BeginTests();
+	DataIOInit();
+	ObjectsInit();
+
+	TestBehaviourTasksSound();
+	TestBehaviourStepsMeal();
+	TestBehaviourStepsBrokenOff();
+	TestBehaviourStepsGone();
+	TestBehaviourStepsQueue();
+	TestBehaviourStepsSeen();
+	TestBehaviourStepsSaved();
+
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill();
+	DataIOKill();
+	TestStatistics();
+}
+

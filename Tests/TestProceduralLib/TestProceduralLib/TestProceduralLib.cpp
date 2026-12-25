@@ -43,6 +43,7 @@ void TestBehaviourItems(void);
 void TestBehaviourOffers(void);
 void TestBehaviourWant(void);
 void TestBehaviourChooser(void);
+void TestBehaviourSteps(void);
 
 
 int __cdecl main(void)
@@ -89,6 +90,7 @@ int __cdecl main(void)
 	TestBehaviourOffers();
 	TestBehaviourWant();
 	TestBehaviourChooser();
+	TestBehaviourSteps();
 
 	MemoryKill();
 	TypeConverterKill();
