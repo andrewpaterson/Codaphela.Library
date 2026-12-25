@@ -7,6 +7,7 @@
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/MapStringString.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/PointerRemapper.h"
 #include "BaseLib/StdRandom.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/LogString.h"
@@ -987,6 +988,33 @@ void TestMapBlockWriteSizesPastEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key and a value the map itself holds may be put again, the value at
+// another size.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapBlockPutOwnKeyAndData(void)
+{
+	CMapBlock		cMap;
+	SMapIterator	sIter;
+	void*			pvKey;
+	void*			pvData;
+	size			uiKeySize;
+	size			uiDataSize;
+
+	cMap.Init();
+	AssertTrue(cMap.Put("A key of some length", 21, "A value of some length", 23));
+	AssertTrue(cMap.StartIteration(&sIter, &pvKey, &uiKeySize, &pvData, &uiDataSize));
+	AssertTrue(cMap.Put(pvKey, uiKeySize, RemapSinglePointer(pvData, 2), uiDataSize - 2));
+	AssertSize(1, cMap.NumElements());
+	AssertTrue(cMap.Get("A key of some length", 21, &pvData, &uiDataSize));
+	AssertSize(21, uiDataSize);
+	AssertString("value of some length", (char*)pvData);
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapBlock(void)
@@ -1008,6 +1036,7 @@ void TestMapBlock(void)
 	TestMapBlockMapIterator();
 	TestMapBlockReadNoCompare();
 	TestMapBlockWriteSizesPastEnd();
+	TestMapBlockPutOwnKeyAndData();
 
 	MemoryKill();
 	TestStatistics();

@@ -2,7 +2,9 @@
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/QueueTemplate.h"
+#include "BaseLib/MapBlock.h"
 #include "BaseLib/SafeArrayBlock.h"
+#include "BaseLib/SetBlock.h"
 #include "TestLib/Assert.h"
 
 
@@ -491,6 +493,36 @@ void TestArrayGrowFailsSafeCopy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A map and a set that can't replace an entry keep the one they have.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsMapAndSetPut(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CMapBlock				cMap;
+	CSetBlock				cSet;
+
+	cAlloc.Init();
+	cMap.Init(&cAlloc);
+	AssertTrue(cMap.Put("Key", 4, "Value", 6));
+	cSet.Init(&cAlloc);
+	AssertNotNull(cSet.Put("Text", 5));
+
+	cAlloc.mbFail = true;
+	AssertFalse(cMap.Put("Key", 4, "Other", 6));
+	AssertNull(cSet.Put("Text", 5));
+	cAlloc.mbFail = false;
+
+	AssertString("Value", (char*)cMap.Get("Key", 4));
+	AssertString("Text", (char*)cSet.Get("Text", 5));
+	cSet.Kill();
+	cMap.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayGrowFails(void)
@@ -505,6 +537,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsBorrowed();
 	TestArrayGrowFailsQueue();
 	TestArrayGrowFailsSafeCopy();
+	TestArrayGrowFailsMapAndSetPut();
 	TestArrayGrowFailsMaxSize();
 
 	TestStatistics();

@@ -105,11 +105,11 @@ Returns the node the walk is at, or NULL if the walk is past the end.
 ### [`CSetBlock::Put`]
 
 Copies pvData's iDataSize bytes into a new node and adds it to the set.  If the element is there already, an
-overwriting set removes and frees the old node first, so a pointer to the old copy is left dangling; a set that
-doesn't overwrite logs an error and returns NULL.
+overwriting set then removes and frees the old node, so a pointer to the old copy is left dangling; a set that doesn't
+overwrite logs an error and returns NULL.  pvData may point at the element the set holds.
 
-- Returns: the copy's bytes in the set; NULL if it is longer than [`MAX_KEY_SIZE`] (an error is logged), already
-  there in a set that doesn't overwrite, or couldn't be allocated.
+- Returns: the copy's bytes in the set; NULL if it is longer than [`MAX_KEY_SIZE`] (an error is logged), already there
+  in a set that doesn't overwrite, or couldn't be allocated, when the set is left as it was.
 
 ### [`CSetBlock::Remove`]
 

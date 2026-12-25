@@ -135,11 +135,11 @@ its array.  [`CMapUnknownUnknown`] changes the key or the value of the entry its
 
 ### [`CMapBlock::Put(const void*, size, size)`]
 
-Makes a node for the iKeySize bytes at pvKey with room for iDataSize bytes of value, left uninitialised for the
-caller to fill, and adds it to the array.  First it deals with a key the map already has.  A map that overwrites
-removes the key (Remove), which frees the old node, so a pointer to the old value is dead whether or not the new
-node can then be allocated.  A map that doesn't logs an error and returns NULL.  The key is looked up twice on the
-way, once for that and once for the add.
+Makes a node for the iKeySize bytes at pvKey with room for iDataSize bytes of value, left uninitialised for the caller
+to fill, and adds it to the array.  If the map already has the key, one that overwrites then removes the old node
+(Remove) and frees it, so a pointer to the old value is dead; if the new node couldn't be allocated the old one stays.
+A map that doesn't overwrite logs an error and returns NULL.  The key is looked up twice on the way, once for that and
+once for the add.
 
 If the array refuses the node, it isn't freed.
 
@@ -149,7 +149,7 @@ If the array refuses the node, it isn't freed.
 ### [`CMapBlock::Put(const void*, size, const void*, size)`]
 
 Puts the key in the map with a copy of iDataSize bytes of pvData, as the other Put does.  If pvData is NULL the
-value is left uninitialised.
+value is left uninitialised.  pvKey and pvData may point at the key and the value the map holds.
 
 - Returns: false where the other Put returns NULL.
 
@@ -414,6 +414,13 @@ Hands back the key and the value of the node a walk has reached, for StartIterat
 
 - `ppsNode`: the walk's place in the map's array, NULL at its end.
 - Returns: false if ppsNode is NULL, the outputs left as they were.
+
+### [`CMapBlock::PrivatePut`]
+
+Does both Puts' work.  It fills the new node before it removes the old one, so pvKey and pvData may point into that.
+
+- `pvData`: the value to copy; NULL leaves it uninitialised.
+- Returns: the room for the value in the new node, or NULL as Put says.
 
 ### [`CMapBlock::WriteData`]
 
