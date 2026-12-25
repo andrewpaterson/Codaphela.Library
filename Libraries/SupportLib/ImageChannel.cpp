@@ -50,27 +50,33 @@ size CChannelRGB::NumChannels(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Red, green and blue, then eFourth if there is one, a byte each.
+//
+//////////////////////////////////////////////////////////////////////////
+static SChannel GetRGBChannel(size iIndex, EChannel eFourth)
+{
+	SChannel	sChannel;
+	EChannel	aeChannels[] = { IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, eFourth };
+
+	if ((iIndex < 4) && (aeChannels[iIndex] != CHANNEL_STOP))
+	{
+		sChannel.Init(aeChannels[iIndex], PT_uint8, false);
+	}
+	else
+	{
+		sChannel.Init(CHANNEL_STOP, PT_Undefined, false);
+	}
+	return sChannel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 SChannel CChannelRGB::GetChannel(size iIndex)
 {
-	SChannel	sChannel;
-
-	switch (iIndex)
-	{
-	case 0:
-		sChannel.Init(IMAGE_DIFFUSE_RED, PT_uint8, false);
-		break;
-	case 1:
-		sChannel.Init(IMAGE_DIFFUSE_GREEN, PT_uint8, false);
-		break;
-	case 2:
-		sChannel.Init(IMAGE_DIFFUSE_BLUE, PT_uint8, false);
-		break;
-	default:
-		sChannel.Init(CHANNEL_STOP, PT_Undefined, false);
-	}
-	return sChannel;
+	return GetRGBChannel(iIndex, CHANNEL_STOP);
 }
 
 CChannelRGB		gcRGB;
@@ -102,26 +108,7 @@ size CChannelRGBA::NumChannels(void) const
 //////////////////////////////////////////////////////////////////////////
 SChannel CChannelRGBA::GetChannel(size iIndex)
 {
-	SChannel	sChannel;
-
-	switch (iIndex)
-	{
-	case 0:
-		sChannel.Init(IMAGE_DIFFUSE_RED, PT_uint8, false);
-		break;
-	case 1:
-		sChannel.Init(IMAGE_DIFFUSE_GREEN, PT_uint8, false);
-		break;
-	case 2:
-		sChannel.Init(IMAGE_DIFFUSE_BLUE, PT_uint8, false);
-		break;
-	case 3:
-		sChannel.Init(IMAGE_OPACITY, PT_uint8, false);
-		break;
-	default:
-		sChannel.Init(CHANNEL_STOP, PT_Undefined, false);
-	}
-	return sChannel;
+	return GetRGBChannel(iIndex, IMAGE_OPACITY);
 }
 
 
@@ -154,26 +141,7 @@ size CChannelRGBX::NumChannels(void) const
 //////////////////////////////////////////////////////////////////////////
 SChannel CChannelRGBX::GetChannel(size iIndex)
 {
-	SChannel	sChannel;
-
-	switch (iIndex)
-	{
-	case 0:
-		sChannel.Init(IMAGE_DIFFUSE_RED, PT_uint8, false);
-		break;
-	case 1:
-		sChannel.Init(IMAGE_DIFFUSE_GREEN, PT_uint8, false);
-		break;
-	case 2:
-		sChannel.Init(IMAGE_DIFFUSE_BLUE, PT_uint8, false);
-		break;
-	case 3:
-		sChannel.Init(IMAGE_IGNORED, PT_uint8, false);
-		break;
-	default:
-		sChannel.Init(CHANNEL_STOP, PT_Undefined, false);
-	}
-	return sChannel;
+	return GetRGBChannel(iIndex, IMAGE_IGNORED);
 }
 
 
