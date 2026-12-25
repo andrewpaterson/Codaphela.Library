@@ -39,6 +39,7 @@ void CCPPParser::ParseDeclarations(CArraySyntax* papcDeclarations, CCPPSyntax* p
 	CArrayTemplate<CCPPSymbol*>*	papcRecorded;
 	CCPPScope*					pcRecordScope;
 	size						uiSpecialisedBases;
+	int							iErrors;
 
 	papcRecorded = NULL;
 	pcRecordScope = NULL;
@@ -58,10 +59,11 @@ void CCPPParser::ParseDeclarations(CArraySyntax* papcDeclarations, CCPPSyntax* p
 		sStart = Mark();
 		sState = SaveState();
 		bRecord = mpcHeaderIndex && (miTentative == 0) && (mpcScope->meKind == CPPSC_Namespace);
-		if (bRecord && SkipLazy(papcDeclarations, pcParent))
+		if (bRecord && mbHeaderReads && SkipLazy(papcDeclarations, pcParent))
 		{
 			continue;
 		}
+		bRecord = bRecord && mbHeaderAdds;
 		if (bRecord)
 		{
 			apcDeclared.Init();
@@ -71,6 +73,7 @@ void CCPPParser::ParseDeclarations(CArraySyntax* papcDeclarations, CCPPSyntax* p
 			mpcRecordScope = mpcScope;
 		}
 		uiSpecialisedBases = muiSpecialisedBases;
+		iErrors = NumErrors();
 		pcDeclaration = ParseDeclaration(pcParent, CPPDC_Namespace);
 		if (bRecord)
 		{
@@ -79,7 +82,7 @@ void CCPPParser::ParseDeclarations(CArraySyntax* papcDeclarations, CCPPSyntax* p
 			if (pcDeclaration && (muiSpecialisedBases == uiSpecialisedBases))
 			{
 				//(What a base's specialisation has to do with isn't kept with a declaration's block.)
-				RecordHeaderDeclaration(sStart.iToken, PreviousToken(), pcDeclaration, &apcDeclared);
+				RecordHeaderDeclaration(sStart.iToken, PreviousToken(), pcDeclaration, &apcDeclared, NumErrors() != iErrors);
 			}
 			apcDeclared.Kill();
 		}

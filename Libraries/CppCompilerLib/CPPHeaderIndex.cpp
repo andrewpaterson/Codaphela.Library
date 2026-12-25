@@ -181,6 +181,35 @@ size CCPPHeaderIndex::NumDeclarations(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The memory the declarations take, near enough: their structures, their
+// names and their blocks, not the maps that find them.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPHeaderIndex::NumBytes(void)
+{
+	SCPPHeaderDeclaration*	psDeclaration;
+	size					uiBytes;
+	size					i;
+	size					j;
+
+	mcMutex.Lock();
+	uiBytes = 0;
+	for (i = 0; i < mapsDeclarations.NumElements(); i++)
+	{
+		psDeclaration = mapsDeclarations.GetPtr(i);
+		uiBytes += sizeof(SCPPHeaderDeclaration) + psDeclaration->auiBlock.NumElements() + psDeclaration->aiKinds.NumElements() * sizeof(int);
+		for (j = 0; j < psDeclaration->aszNames.NumElements(); j++)
+		{
+			uiBytes += sizeof(CChars) + psDeclaration->aszNames.Get(j)->Length() + 1;
+		}
+	}
+	mcMutex.Unlock();
+	return uiBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPHeaderIndex::Free(SCPPHeaderDeclaration* psDeclaration)

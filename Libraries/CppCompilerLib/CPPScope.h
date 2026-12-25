@@ -121,7 +121,7 @@ public:
 	SCPPScopeUsedFunction*	FindUsedFunctions(int64 lliName, CCPPScope* pcNamespace);
 	CCPPSymbol*		FindHere(int64 lliName);
 	CCPPSymbol*		FindParsed(int64 lliName);
-	void			LoadLazy(int64 lliName);
+	bool			LoadLazy(int64 lliName);
 	CCPPSymbol*		FindMember(int64 lliName, ECPPLookup eLookup = CPPL_Ordinary);
 	CCPPSymbol*		Find(int64 lliName, ECPPLookup eLookup = CPPL_Ordinary);
 	CCPPSymbol*		FindInClasses(int64 lliName, ECPPLookup eLookup, CCPPScope** ppcNamespace);

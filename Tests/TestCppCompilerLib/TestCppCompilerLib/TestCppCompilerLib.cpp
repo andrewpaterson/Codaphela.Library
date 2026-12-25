@@ -11,6 +11,7 @@ void TestProject(void);
 void TestCppTokeniser(void);
 void TestCppParser(void);
 void TestCPPSyntaxBlock(void);
+void TestCppLazyHeaders(void);
 void TestCppHighlighter(void);
 void TestCppIndex(void);
 void TestIR(void);
@@ -36,6 +37,7 @@ static const STestFile gasTestFiles[] =
 	{ TestCppTokeniser, "TestCppTokeniser", false },
 	{ TestCppParser, "TestCppParser", false },
 	{ TestCPPSyntaxBlock, "TestCPPSyntaxBlock", false },
+	{ TestCppLazyHeaders, "TestCppLazyHeaders", false },
 	{ TestCppHighlighter, "TestCppHighlighter", false },
 	{ TestCppIndex, "TestCppIndex", false },
 	{ TestIR, "TestIR", false },

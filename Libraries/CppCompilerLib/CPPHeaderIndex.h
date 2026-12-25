@@ -85,6 +85,7 @@ public:
 	SCPPHeaderDeclaration*	New(void);
 	void					Publish(const char* szFile, int iLine, int iColumn, SCPPHeaderDeclaration* psDeclaration);
 	size					NumDeclarations(void);
+	size					NumBytes(void);
 
 protected:
 	static void				Free(SCPPHeaderDeclaration* psDeclaration);

@@ -159,10 +159,10 @@ void CCPPScope::AddAlias(int64 lliName, CCPPSymbol* pcSymbol, int iBefore)
 //////////////////////////////////////////////////////////////////////////
 //
 // Parses the header declarations of the name that haven't been parsed yet
-// (lazy symbols, CCPPParser::LoadLazy).
+// (lazy symbols, CCPPParser::LoadLazy).  False if there were none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPScope::LoadLazy(int64 lliName)
+bool CCPPScope::LoadLazy(int64 lliName)
 {
 	CCPPSymbol**	ppcSymbol;
 	CCPPSymbol*		pcSymbol;
@@ -170,16 +170,17 @@ void CCPPScope::LoadLazy(int64 lliName)
 	ppcSymbol = mcSymbols.Get(lliName);
 	if (!ppcSymbol)
 	{
-		return;
+		return false;
 	}
 	for (pcSymbol = *ppcSymbol; pcSymbol; pcSymbol = pcSymbol->mpcNext)
 	{
 		if (pcSymbol->mpcLazy)
 		{
 			pcSymbol->mpcLoader->LoadLazy(this, lliName);
-			return;
+			return true;
 		}
 	}
+	return false;
 }
 
 

@@ -192,6 +192,8 @@ protected:
 	CArrayInt				maiPacks;				//pack(push) saves miPack here.
 	//noinspection LockConsistency: each unit has a parser of its own, and is given the index before it starts.
 	CCPPHeaderIndex*		mpcHeaderIndex;			//Header declarations seen before, which are parsed when first used (SetHeaderIndex), or NULL.
+	bool					mbHeaderReads;			//A declaration it has is left unparsed,
+	bool					mbHeaderAdds;			//and one it hasn't is added to it.
 	CArrayTemplate<CCPPSymbol*>*	mpapcRecorded;	//The symbols the namespace declaration being parsed declares, for the index.
 	CCPPScope*				mpcRecordScope;
 	size					muiLazySkipped;			//Header declarations left unparsed...
@@ -208,7 +210,7 @@ public:
 	int								NumSkimmedErrors(void) const;
 	void							ReportSkimmedErrors(bool bReport);
 	void							SetSystemBodies(bool bSystemBodies);
-	void							SetHeaderIndex(CCPPHeaderIndex* pcIndex);
+	void							SetHeaderIndex(CCPPHeaderIndex* pcIndex, bool bReads = true, bool bAdds = true);
 	void							LoadLazy(CCPPScope* pcScope, int64 lliName) override;
 	size							NumLazySkipped(void) const;
 	size							NumLazyLoaded(void) const;
@@ -219,7 +221,7 @@ protected:
 	//Lazy header declarations.  CppParserLazy.cpp
 	bool							HeaderTokens(int iFirst, int iLast, CSourceFile** ppcFile, uint64* puiHash);
 	bool							SkipLazy(CArraySyntax* papcDeclarations, CCPPSyntax* pcParent);
-	void							RecordHeaderDeclaration(int iFirst, int iLast, CCPPSyntaxDeclaration* pcDeclaration, CArrayTemplate<CCPPSymbol*>* papcDeclared);
+	void							RecordHeaderDeclaration(int iFirst, int iLast, CCPPSyntaxDeclaration* pcDeclaration, CArrayTemplate<CCPPSymbol*>* papcDeclared, bool bWrong);
 	void							LoadDeclaration(CCPPSyntaxLazyDeclaration* pcLazy);
 	bool							ReadDeclaration(CCPPSyntaxLazyDeclaration* pcLazy);
 	void							LoadMembers(CCPPSyntaxLazyDeclaration* pcLazy);

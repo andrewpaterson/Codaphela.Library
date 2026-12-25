@@ -59,7 +59,8 @@ typedef CArrayTemplate<SCPPSyntaxBlockDeclared>	CArraySyntaxBlockDeclared;
 //  kinds       u8 per node (so every node can be made before any record that refers to one is read)
 //  strings     u16 length, the characters (names, and files')
 //  externals   u8 kind: global scope; members of (u16 symbol); symbol (u16 scope, u16 name, and where its declaration
-//              starts: u16 file's name, u32 line, u16 column);
+//              starts: u16 file's name, u32 line, u16 column, and u8 how its name alone finds it from where the
+//              declaration is: CPP_SYNTAX_BLOCK_FOUND_...);
 //              parent of (u16 scope: a class template's parameters are its members' parent)
 //  declared    u16 count + (u8 alias 1 | reuse << 1, u16 scope, u16 name, u16 symbol): what it put in scopes outside
 //              it, in order: its own symbols declared there (added when read; a class reuses the class there), and
@@ -73,7 +74,7 @@ typedef CArrayTemplate<SCPPSyntaxBlockDeclared>	CArraySyntaxBlockDeclared;
 //A symbol or scope reference is an index in the block's own, or with CPP_SYNTAX_BLOCK_EXTERNAL its external's.  The
 //block's own scopes are those its nodes have and the members of its own symbols; its own symbols those its nodes
 //declare and those in its own scopes.  So an external is found only from externals before it.
-#define CPP_SYNTAX_BLOCK_MAGIC		0x34425343		//"CSB4": an opaque enum declaration keeps its scope key and base.
+#define CPP_SYNTAX_BLOCK_MAGIC		0x35425343		//"CSB5": a symbol says how its name alone finds it.
 #define CPP_SYNTAX_BLOCK_NULL		0xFFFF
 #define CPP_SYNTAX_BLOCK_OUTSIDE	0xFFFE			//A node outside the block (a link to one, or the declaration's parent).
 #define CPP_SYNTAX_BLOCK_EXTERNAL	0x8000
@@ -94,14 +95,14 @@ enum ECPPSyntaxBlock
 class CCPPSyntaxBlockWriter
 {
 public:
-	static ECPPSyntaxBlock	Write(CCPPSyntaxTree* pcTree, CCPPSyntax* pcDeclaration, CCPPScope* pcGlobal, CArrayUint8* pauiDest, CArraySyntaxBlockDeclared* pasDeclared = NULL);
+	static ECPPSyntaxBlock	Write(CCPPSyntaxTree* pcTree, CCPPSyntax* pcDeclaration, CCPPScope* pcGlobal, CArrayUint8* pauiDest, CArraySyntaxBlockDeclared* pasDeclared = NULL, CCPPScope* pcFrom = NULL);
 };
 
 
 class CCPPSyntaxBlockReader
 {
 public:
-	static CCPPSyntax*		Read(uint8* puiBlock, size uiLength, CCPPSyntaxTree* pcTree, int iFirstToken, CCPPScope* pcGlobal, CCPPSyntax* pcParent, CCPPLazyLoader* pcLoader, CArraySyntaxBlockDeclared* pasDeclared = NULL);
+	static CCPPSyntax*		Read(uint8* puiBlock, size uiLength, CCPPSyntaxTree* pcTree, int iFirstToken, CCPPScope* pcGlobal, CCPPSyntax* pcParent, CCPPLazyLoader* pcLoader, CArraySyntaxBlockDeclared* pasDeclared = NULL, CCPPScope* pcFrom = NULL);
 };
 
 

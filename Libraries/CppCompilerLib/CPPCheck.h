@@ -79,6 +79,7 @@ public:
 	void					UndeclaredType(CCPPSyntaxNamedTypeSpecifier* pcNamed);
 	bool					CheckDefinitions(void);
 	void					CheckClasses(CArraySyntax* papcDeclarations);
+	bool					CheckLoaded(void);
 	void					CheckFunction(CCPPFunction* pcFunction);
 	void					CheckUncalledFunctions(void);
 	bool					IsLocalOfInstance(CCPPFunction* pcFunction);

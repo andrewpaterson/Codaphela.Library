@@ -206,7 +206,7 @@ bool CCPPCheck::Check(CCPPSemanticPass* pcPass, bool bRemember)
 			CheckTemplatesAsThemselves();
 		}
 	}
-	while (CheckDefinitions() | CheckDefaultInitialisers() | CheckDefaultArguments(false) | CheckStaticMembers() | CheckInstanceData());
+	while (CheckDefinitions() | CheckDefaultInitialisers() | CheckDefaultArguments(false) | CheckStaticMembers() | CheckInstanceData() | CheckLoaded());
 	mpcDiagnostics->ReportDeferred();
 	ReportUndeclaredTypes();
 	ReportNamedInstances();
@@ -364,6 +364,33 @@ void CCPPCheck::CheckClasses(CArraySyntax* papcDeclarations)
 			break;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The header declarations parsed since they were last asked for, which the
+// parser had left unparsed (CCPPParser::SetHeaderIndex) and what has been
+// checked used: those not declared since are, and their classes completed, as those
+// parsed at the start were, for the rounds that follow to check.  False if
+// there were none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::CheckLoaded(void)
+{
+	CArraySyntax	apcLoaded;
+
+	mpcUnit->DeclareLoaded();
+	if (mpcUnit->GetLoadedDeclarations()->IsEmpty())
+	{
+		return false;
+	}
+	//Checking them can have more declared.
+	apcLoaded = *mpcUnit->GetLoadedDeclarations();
+	mpcUnit->GetLoadedDeclarations()->Init();
+	CheckClasses(&apcLoaded);
+	apcLoaded.Kill();
+	return true;
 }
 
 

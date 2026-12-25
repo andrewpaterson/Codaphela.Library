@@ -145,6 +145,7 @@ public:
 	void					GetOverloadNamespaces(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces);
 	void					GetCallNamespaces(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces);
 	void					AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces);
+	void					DeclareNamed(int64 lliName, CCPPOverloadScopes* pcNamespaces);
 	bool					UsesArgumentLookup(CCPPSyntaxName* pcName);
 	void					AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloadScopes* pcNamespaces);
 	void					AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScopes* pcNamespaces, int iDepth);
