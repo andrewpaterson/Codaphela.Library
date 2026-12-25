@@ -542,7 +542,8 @@ void QuaternionRotationMatrix(SQuaternion* psOut, SFloat4x4* psRotation)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A row of no length is taken as along its own axis.
+// A row of no length is given a direction at right angles to the others,
+// its own axis if they leave it free.
 //
 //////////////////////////////////////////////////////////////////////////
 void Float4x4Decompose(SFloat32Vec3* psScale, SQuaternion* psRotation, SFloat32Vec3* psPosition, SFloat4x4* psIn)
@@ -553,10 +554,18 @@ void Float4x4Decompose(SFloat32Vec3* psScale, SQuaternion* psRotation, SFloat32V
 	float64		fDeterminant;
 	SFloat4x4	sRotation;
 	SFloat32Vec4*	psRow;
+	bool		abLength[3];
+	int			iLengths;
+	int			iLong;
+	int			iNext;
+	int			iLast;
+	int			iAxis;
 	int			iRow;
 	int			iBefore;
 	int			k;
 
+	iLengths = 0;
+	iLong = 0;
 	for (iRow = 0; iRow < 3; iRow++)
 	{
 		psRow = &(&psIn->x)[iRow];
@@ -572,9 +581,54 @@ void Float4x4Decompose(SFloat32Vec3* psScale, SQuaternion* psRotation, SFloat32V
 			}
 		}
 		afScale[iRow] = sqrt(afRows[iRow][0] * afRows[iRow][0] + afRows[iRow][1] * afRows[iRow][1] + afRows[iRow][2] * afRows[iRow][2]);
+		abLength[iRow] = (afScale[iRow] > 0.0);
+		if (abLength[iRow])
+		{
+			iLengths++;
+			iLong = iRow;
+			for (k = 0; k < 3; k++)
+			{
+				afRows[iRow][k] /= afScale[iRow];
+			}
+		}
+	}
+
+	if (iLengths == 0)
+	{
+		afRows[0][0] = 1.0;
+		abLength[0] = true;
+		iLengths = 1;
+	}
+	if (iLengths == 1)
+	{
+		//The row after the only one starts as the axis that one is least along.
+		iNext = (iLong + 1) % 3;
+		iAxis = iNext;
+		for (k = 1; k < 3; k++)
+		{
+			if (fabs(afRows[iLong][(iNext + k) % 3]) < fabs(afRows[iLong][iAxis]))
+			{
+				iAxis = (iNext + k) % 3;
+			}
+		}
+		fDot = afRows[iLong][iAxis];
 		for (k = 0; k < 3; k++)
 		{
-			afRows[iRow][k] = (afScale[iRow] > 0.0) ? afRows[iRow][k] / afScale[iRow] : ((k == iRow) ? 1.0 : 0.0);
+			afRows[iNext][k] = (((k == iAxis) ? 1.0 : 0.0) - fDot * afRows[iLong][k]) / sqrt(1.0 - fDot * fDot);
+		}
+		abLength[iNext] = true;
+	}
+	for (iRow = 0; iRow < 3; iRow++)
+	{
+		if (!abLength[iRow])
+		{
+			//The cross product of the other two.
+			iNext = (iRow + 1) % 3;
+			iLast = (iRow + 2) % 3;
+			for (k = 0; k < 3; k++)
+			{
+				afRows[iRow][k] = afRows[iNext][(k + 1) % 3] * afRows[iLast][(k + 2) % 3] - afRows[iNext][(k + 2) % 3] * afRows[iLast][(k + 1) % 3];
+			}
 		}
 	}
 
