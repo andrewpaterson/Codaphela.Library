@@ -313,6 +313,29 @@ void TestTextParserGetFloatLiteral(void)
 	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
 	cTextParser.Kill();
 	AssertTrierror(tResult);
+
+	//The text may end on the point, in either base: base 16 needs no exponent there, as it does with the text going on.
+	cTextParser.Init("12.");
+	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
+	cTextParser.Kill();
+	AssertTritrue(tResult);
+	AssertDouble(12.0, ldValue, 9);
+	AssertInt(10, iBase);
+	AssertInt(2, iNumWholeDigits);
+	AssertInt(0, iNumDecimalDigits);
+	AssertInt(0, iNumExponentDigits);
+
+	cTextParser.Init("0x1.");
+	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
+	cTextParser.Kill();
+	AssertTritrue(tResult);
+	AssertDouble(1.0, ldValue, 9);
+	AssertInt(16, iBase);
+
+	cTextParser.Init("0x1.8");
+	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
+	cTextParser.Kill();
+	AssertTrierror(tResult);
 }
 
 
