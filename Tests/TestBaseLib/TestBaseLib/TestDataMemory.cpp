@@ -402,6 +402,34 @@ void TestDataMemoryRemovedFill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A block that grows within the smallest class that holds anything stays where it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDataMemoryGrowSmall(void)
+{
+	CDataMemory			cMemory;
+	CMemoryFreeListParams	cParams;
+	void*				pv;
+	size				uiSize;
+
+	cMemory.Init();
+	pv = cMemory.Add(1);
+	for (uiSize = 2; uiSize <= 8; uiSize++)
+	{
+		AssertPointer(pv, cMemory.Grow(pv, uiSize));
+	}
+	cMemory.Kill();
+
+	cParams.Init(8, true);
+	AssertSize(1, cParams.GetFreeListParams(0)->iMinElementSize);
+	AssertSize(16, cParams.GetFreeListParams(0)->iMaxElementSize);
+	AssertSize(17, cParams.GetFreeListParams(1)->iMinElementSize);
+	cParams.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDataMemory(void)
@@ -418,6 +446,7 @@ void TestDataMemory(void)
 	TestDataMemoryRemoveMultiple();
 	TestDataMemoryAllocator();
 	TestDataMemoryRemovedFill();
+	TestDataMemoryGrowSmall();
 
 	DataMemoryKill();
 	WordsKill();
