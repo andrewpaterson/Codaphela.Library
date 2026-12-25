@@ -271,9 +271,7 @@ int __cdecl main(void)
 		TestTable();
 		TestTree();
 		TestTreeTable();
-#ifndef NO_816	//Over the 6G instructions a 65 suite gives it on the W65C816 (2026-12-22): 35.7G cycles; passes given longer.
 		TestMenu();
-#endif
 		TestTextField();
 		TestClipboardHistory();
 		TestPasteHistoryDialog();
