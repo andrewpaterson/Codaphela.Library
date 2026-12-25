@@ -24,6 +24,10 @@ void TestLinkedListBlockAlignedAdd(void)
 
 	cList.Init();
 
+	//Divided by.
+	AssertNull(cList.InsertAfterTail(65, 0, 0));
+	AssertSize(0, cList.ByteSize());
+
 	iPrevTotalSize = 0;
 	for (iAlignment = 2; iAlignment <= 48; iAlignment++)
 	{
