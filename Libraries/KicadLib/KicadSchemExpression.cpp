@@ -437,6 +437,23 @@ void CKicadSchemExpression::Print(CChars* psz)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Steps over a sign.  False if a digit isn't next.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ParseKicadSchemSign(const char* szText, size* pi, bool* pbNegative)
+{
+	*pbNegative = false;
+	if ((szText[*pi] == '-') || (szText[*pi] == '+'))
+	{
+		*pbNegative = szText[*pi] == '-';
+		(*pi)++;
+	}
+	return (szText[*pi] >= '0') && (szText[*pi] <= '9');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool ParseKicadSchemDouble(const char* szText, float64* pfValue)
@@ -501,14 +518,7 @@ bool ParseKicadSchemDouble(const char* szText, float64* pfValue)
 	if ((szText[i] == 'e') || (szText[i] == 'E'))
 	{
 		i++;
-		bNegativeExponent = false;
-		if ((szText[i] == '-') || (szText[i] == '+'))
-		{
-			bNegativeExponent = szText[i] == '-';
-			i++;
-		}
-
-		if ((szText[i] < '0') || (szText[i] > '9'))
+		if (!ParseKicadSchemSign(szText, &i, &bNegativeExponent))
 		{
 			return false;
 		}
@@ -564,14 +574,7 @@ bool ParseKicadSchemInt(const char* szText, int32* piValue)
 	int64	lliValue;
 
 	i = 0;
-	bNegative = false;
-	if ((szText[i] == '-') || (szText[i] == '+'))
-	{
-		bNegative = szText[i] == '-';
-		i++;
-	}
-
-	if ((szText[i] < '0') || (szText[i] > '9'))
+	if (!ParseKicadSchemSign(szText, &i, &bNegative))
 	{
 		return false;
 	}
