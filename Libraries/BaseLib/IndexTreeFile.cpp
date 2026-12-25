@@ -1716,10 +1716,7 @@ CDurableFileController* CIndexTreeFile::GetController(void) const
 //////////////////////////////////////////////////////////////////////////
 uint32 CIndexTreeFile::NumElements(void)
 {
-	int		iNumElements;
-
-	iNumElements = RecurseNumElements(mpcRoot);
-	return iNumElements;
+	return RecurseNumElements(mpcRoot);
 }
 
 
@@ -3345,15 +3342,15 @@ uint32 CIndexTreeFile::RecurseNumNodes(CIndexTreeRecursor* pcCursor)
 	CIndexTreeNodeFile*		pcNode;
 	size					i;
 	CIndexTreeNodeFile*		pcChild;
-	int						iCount;
+	uint32					uiCount;
 	size					uiFirstIndex;
 	size					uiLastIndex;
 
-	iCount = 0;
+	uiCount = 0;
 	pcNode = (CIndexTreeNodeFile*)pcCursor->GetNode();
 	if (pcNode != NULL)
 	{
-		iCount++;
+		uiCount++;
 
 		if (pcNode->HasNodes())
 		{
@@ -3363,12 +3360,12 @@ uint32 CIndexTreeFile::RecurseNumNodes(CIndexTreeRecursor* pcCursor)
 			{
 				pcChild = ReadNode(pcNode, i);
 				pcCursor->Push(pcChild, (uint8)i);
-				iCount += RecurseNumNodes(pcCursor);
+				uiCount += RecurseNumNodes(pcCursor);
 			}
 		}
 	}
 	pcCursor->Pop();
-	return iCount;
+	return uiCount;
 }
 
 

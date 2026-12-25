@@ -191,7 +191,7 @@ void CXMLWriter::Attribute(const char* szName, int32 iValue)
 {
 	char	sz[32];
 
-	snprintf(sz, sizeof(sz), "%d", (int)iValue);
+	snprintf(sz, sizeof(sz), "%ld", (long)iValue);  //An int is 16 bits on the W65C816.
 	Attribute(szName, sz);
 }
 

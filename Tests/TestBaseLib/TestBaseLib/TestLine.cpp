@@ -559,6 +559,33 @@ void TestLinePositionCacheOverlap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Coordinates that need more than 16 bits, two of them the same in the low 16.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLinePositionsFarApart(void)
+{
+	CPositions		cPositions;
+	CArrayInt32Vec2	asPositions;
+
+	cPositions.Init();
+	cPositions.Add(100000, 70000);
+	cPositions.Add(100000, 70000 + 65536);
+	cPositions.Add(-100000, 5);
+	AssertSize(3, cPositions.NumPositions());
+	AssertInt((int32)135536, cPositions.GetColumn(0)->GetY(1));
+	asPositions.Init();
+	cPositions.CalculatePositions(&asPositions);
+	AssertInt((int32)-100000, asPositions.Get(0)->x);
+	AssertInt((int32)100000, asPositions.Get(1)->x);
+	AssertInt((int32)70000, asPositions.Get(1)->y);
+	AssertInt((int32)135536, asPositions.Get(2)->y);
+	asPositions.Kill();
+	cPositions.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLine(void)
@@ -577,6 +604,7 @@ void TestLine(void)
 	TestLineOverlapLength();
 	TestLineTouchesSlanted();
 	TestLinePositionCacheOverlap();
+	TestLinePositionsFarApart();
 
 	TestStatistics();
 }
