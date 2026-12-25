@@ -112,7 +112,7 @@ to the caller's position if the last call on it was a write.  Then:
 At the end of the file it reads what there is.  A last element only partly there isn't counted, but its bytes are
 copied and the position moves past them.
 
-- Returns: how many whole elements it read; 0 if what was in the buffer couldn't be written.
+- Returns: how many whole elements it read; 0 if iSize is 0 or what was in the buffer couldn't be written.
 
 ### [`CBufferedFile::Seek`]
 
@@ -191,8 +191,8 @@ does.
 
 ### [`CBufferedFile::WriteUnwritten`]
 
-Writes the bytes the buffer holds to the wrapped file, if it holds written bytes, and empties it.  If the write fails
-the buffer keeps them, and the wrapped file is put back where it was, so the next call that writes the buffer tries
-again.
+Writes the bytes the buffer holds to the wrapped file, if it holds any written bytes, and empties it.  If the write
+fails the buffer keeps them, and the wrapped file is put back where it was, so the next call that writes the buffer
+tries again.
 
 - Returns: false if the write failed; true if it succeeded or there was nothing to write.
