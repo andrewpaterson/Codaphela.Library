@@ -335,10 +335,9 @@ list of locked sectors.  It is driven so:
 3. Kill, with the volume's sector cache, which unlocks what the walk still holds.
 
 The walk reads each directory sector through the sector cache and locks it, so the entry it points at stays in
-memory, and unlocks the sector it has left once it has the next.  A walk in one directory so holds one sector.
-[`CFatVolume::GetFileEntry`] uses one query for every part of a path without killing it between, so it holds a
-sector a part; the list has room for [`FAT_MAX_SECTOR_QUERY_LOCKS`] (32), and a walk that needs more fails with
-[`FAT_NO_CACHE_LOCK`].
+memory, and unlocks the sector it has left once it has the next.  A walk so holds one sector, and two while it moves
+between them.  Starting another walk with the same query, as [`CFatVolume::GetFileEntry`] does for each part of a
+path, unlocks the last one's.  The list has room for [`FAT_MAX_SECTOR_QUERY_LOCKS`] (32).
 
 A query used on its own is for the volume's own searches.  A caller listing a directory uses an
 [`SFatFileSystemQuery`], which has one inside it.

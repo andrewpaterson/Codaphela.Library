@@ -1150,6 +1150,8 @@ QueryFirstSector:
 		lda [D + F_CLUSTER + 2]
 		ldy SFatQueryState_uiCurrentCluster + 2
 		sta [[D + Q_QUERY]:24 + Y]
+		; The sector a walk of another directory left it in, which the entry may have been in, isn't kept locked.
+		jsr KillQuery
 		jsr QueryReadSector
 		bcc QueryFirstRead
 		jmp Leave
