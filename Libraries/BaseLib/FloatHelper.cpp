@@ -234,20 +234,11 @@ float32 NormaliseFloat(float32 fSize, float32 fPos)
 //noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 float32 NormaliseFloat(float32 fMax, float32 fMin, float32 fPos)
 {
-	if (fMax != fMin)
+	if (fMax == fMin)
 	{
-		return (fPos - fMin) / (fMax - fMin);
-	}
-	else
-	{
-		if (FloatEqual(fMax, fPos))
-		{
-			return fMax;
-		}
-
-		//In this case the result is undefined.
 		return 0.0f;
 	}
+	return (fPos - fMin) / (fMax - fMin);
 }
 
 
@@ -485,20 +476,11 @@ float64 NormaliseDouble(float64 fSize, float64 fPos)
 //noinspection DuplicatedCode: one function for each width of number, written out as the maths types' functions are.
 float64 NormaliseDouble(float64 fMax, float64 fMin, float64 fPos)
 {
-	if (fMax != fMin)
+	if (fMax == fMin)
 	{
-		return (fPos - fMin) / (fMax - fMin);
-	}
-	else
-	{
-		if (FloatEqual(fMax, fPos))
-		{
-			return fMax;
-		}
-
-		//In this case the result is undefined.
 		return 0.0f;
 	}
+	return (fPos - fMin) / (fMax - fMin);
 }
 
 
