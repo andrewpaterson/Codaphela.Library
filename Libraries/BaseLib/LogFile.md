@@ -219,10 +219,8 @@ before the end of the file as the log has it, else it returns 0 and moves nowher
 backing file had.  A hole a truncation left past the end of the backing file reads as zeros.
 
 With writes logged, it builds the bytes: where the writes don't cover them all, it fills pvDest with zeros and reads
-what the backing file has under them, then copies the writes over it (ReadFirstTouchingWrites, CopyWritesToRead).  It
-then counts only the whole items before the end of the file, though it has filled all of pvDest.  It looks for writes
-again from each one after the first (ReadNextTouchingWrites), copying again writes that ReadFirstTouchingWrites has
-already copied; the bytes come out the same.
+what the backing file has under them, then copies the writes over it (ReadTouchingWrites, CopyWritesToRead).  It then
+counts only the whole items before the end of the file, though it has filled all of pvDest.
 
 - Returns: how many items were read; 0 if the file isn't open for reading, the position is at or past the end, the
   backing file can't be read, or (with no writes logged) the end of the file comes before the last byte asked for.
@@ -382,7 +380,7 @@ Reads from the backing file (ReadFromBackingFile), for a Read that no logged wri
 
 - Returns: how many bytes it read, not items.
 
-### [`CLogFile::ReadFirstTouchingWrites`]
+### [`CLogFile::ReadTouchingWrites`]
 
 Builds the bytes of a read at the position from the writes, from the one at the given index on, and the backing
 file.  If writes overlap the read and leave gaps, it fills pvDest with zeros and reads the backing file under them;
@@ -392,23 +390,16 @@ So bytes past the backing file's end and not written read as zeros, as in a disk
 - Returns: iCount, which Read limits to the file's length; 0 if the backing file has bytes under the read and they
   can't be read.
 
-### [`CLogFile::ReadNextTouchingWrites`]
-
-Copies into pvDest the writes, from the one at the given index on, that overlap a read at the position.  Read calls
-it after ReadFirstTouchingWrites, which has already copied them.
-
-- Returns: iCount always.
-
 ### [`CLogFile::CopyWritesToRead`]
 
 Copies the part of each write in papvOverlapping that lies in the iByteSize bytes at the position into pvDest, at its
 offset from the position, in the order the writes were logged.
 
-### [`CLogFile::FindNextWriteCommand`]
+### [`CLogFile::FindFirstWriteCommand`]
 
-Finds the first write command, from iIndex on, that follows an Open in a mode that writes with no Close or Delete
-between.  Write and Truncate only log a write while the file is open for writing, so in practice it finds the next
-write.
+Finds the first write command that follows an Open in a mode that writes, with no Close or Delete between.  Write and
+Truncate only log a write while the file is open for writing, so in practice it finds the first write logged.  Read
+builds its bytes from that write and those after it.
 
 - Returns: its index; [`ARRAY_ELEMENT_NOT_FOUND`] if there is none.
 

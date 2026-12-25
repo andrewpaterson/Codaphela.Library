@@ -70,10 +70,9 @@ protected:
 	lsize					NumBackingFileBytes(lsize iByteSize) const;
 	lsize					ReadFromBackingFile(void* pvDest, lsize iSize, lsize iCount);
 	lsize					ReadWithNoTouchingWrites(void* pvDest, lsize iSize, lsize iCount);
-	lsize					ReadFirstTouchingWrites(size iWriteIndex, void* pvDest, lsize iSize, lsize iCount);
-	lsize					ReadNextTouchingWrites(size iWriteIndex, void* pvDest, lsize iSize, lsize iCount);
+	lsize					ReadTouchingWrites(size iWriteIndex, void* pvDest, lsize iSize, lsize iCount);
 	void					CopyWritesToRead(CArrayIntAndPointer* papvOverlapping, lsize iByteSize, void* pvDest);
-	size					FindNextWriteCommand(size iIndex);
+	size					FindFirstWriteCommand(void);
 
 	bool					FailBegun(char* szMethod, const char* szTask, CAbstractFile* pcFile);
 	bool					FailFlush(char* szMethod, CAbstractFile* pcFile);

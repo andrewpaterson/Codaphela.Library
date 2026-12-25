@@ -842,7 +842,7 @@ lsize CLogFile::Read(void* pvDest, lsize iSize, lsize iCount)
 
 	if (IsFileModeReadable(meFileMode))
 	{
-		uiWriteIndex = FindNextWriteCommand(0);
+		uiWriteIndex = FindFirstWriteCommand();
 		if (uiWriteIndex == ARRAY_ELEMENT_NOT_FOUND)
 		{
 			//The bytes there are before the end are read, though the count is 0 if they aren't all there.
@@ -862,21 +862,10 @@ lsize CLogFile::Read(void* pvDest, lsize iSize, lsize iCount)
 			return iCount;
 		}
 
-		uiBytesRead = ReadFirstTouchingWrites(uiWriteIndex, pvDest, iSize, iCount);
+		uiBytesRead = ReadTouchingWrites(uiWriteIndex, pvDest, iSize, iCount);
 		if (uiBytesRead != iCount)
 		{
 			return uiBytesRead;
-		}
-
-		uiWriteIndex = FindNextWriteCommand(uiWriteIndex + 1);
-		while (uiWriteIndex != ARRAY_ELEMENT_NOT_FOUND)
-		{
-			uiBytesRead = ReadNextTouchingWrites(uiWriteIndex, pvDest, iSize, iCount);
-			if (uiBytesRead != iCount)
-			{
-				return 0;
-			}
-			uiWriteIndex = FindNextWriteCommand(uiWriteIndex + 1);
 		}
 
 		if (miPosition >= miLength)
@@ -920,7 +909,7 @@ lsize CLogFile::ReadWithNoTouchingWrites(void* pvDest, lsize iSize, lsize iCount
 //
 //
 //////////////////////////////////////////////////////////////////////////
-lsize CLogFile::ReadFirstTouchingWrites(size uiWriteIndex, void* pvDest, lsize iSize, lsize iCount)
+lsize CLogFile::ReadTouchingWrites(size uiWriteIndex, void* pvDest, lsize iSize, lsize iCount)
 {
 	CArrayIntAndPointer	apvOverlapping;
 	bool			bAny;
@@ -959,27 +948,6 @@ lsize CLogFile::ReadFirstTouchingWrites(size uiWriteIndex, void* pvDest, lsize i
 		}
 		return iCount;
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-lsize CLogFile::ReadNextTouchingWrites(size uiWriteIndex, void* pvDest, lsize iSize, lsize iCount)
-{
-	CArrayIntAndPointer		apvOverlapping;
-	bool					bAny;
-	lsize					iByteSize;
-
-	iByteSize = iSize * iCount;
-	bAny = FindTouchingWriteCommands(uiWriteIndex, &apvOverlapping, miPosition, iByteSize, true);
-	if (bAny)
-	{
-		CopyWritesToRead(&apvOverlapping, iByteSize, pvDest);
-		apvOverlapping.Kill();
-	}
-	return iCount;
 }
 
 
@@ -1039,7 +1007,7 @@ void CLogFile::CopyWritesToRead(CArrayIntAndPointer* papvOverlapping, lsize iByt
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CLogFile::FindNextWriteCommand(size iIndex)
+size CLogFile::FindFirstWriteCommand(void)
 {
 	size					i;
 	CLogFileCommand*		psCommand;
@@ -1049,7 +1017,7 @@ size CLogFile::FindNextWriteCommand(size iIndex)
 
 	bFoundWriteOpen = false;
 	uiNumCommands = macCommands.NumElements();
-	for (i = iIndex; i < uiNumCommands; i++)
+	for (i = 0; i < uiNumCommands; i++)
 	{
 		psCommand = (CLogFileCommand*)macCommands.Get(i);
 		if (psCommand->IsOpen())
