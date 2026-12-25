@@ -75,9 +75,10 @@ bool CPropertiesFile::Read(void)
 {
 	CTextFile		cFile;
 	const char*		szText;
-	size			uiLength;
-	size			uiStart;
-	size			uiEnd;
+	lsize			uiLength;
+	lsize			uiStart;
+	lsize			uiEnd;
+	bool			bRead;
 
 	cFile.Init();
 	if (!cFile.Read(mszName.Text()))
@@ -90,6 +91,7 @@ bool CPropertiesFile::Read(void)
 
 	szText = cFile.mcText.Text();
 	uiLength = cFile.mcText.Length();
+	bRead = true;
 	for (uiStart = 0; uiStart < uiLength; uiStart = uiEnd + 1)
 	{
 		uiEnd = uiStart;
@@ -97,11 +99,18 @@ bool CPropertiesFile::Read(void)
 		{
 			uiEnd++;
 		}
-		ReadLine(&szText[uiStart], uiEnd - uiStart);
+		if (uiEnd - uiStart < MAX_SIZE)
+		{
+			ReadLine(&szText[uiStart], (size)(uiEnd - uiStart));
+		}
+		else
+		{
+			bRead = false;
+		}
 	}
 
 	cFile.Kill();
-	return true;
+	return bRead;
 }
 
 

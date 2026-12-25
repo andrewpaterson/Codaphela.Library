@@ -56,7 +56,8 @@ line end a newline ([`CChars::PassifyNewlines`]), then takes the lines one by on
 
 The last line needs no newline after it.
 
-- Returns: false only if the file couldn't be read.
+- Returns: false if the file couldn't be read, or if a line is longer than a [`size`] counts (65,534 characters on the
+  W65C816): the other lines' properties are still added.
 
 ### [`CPropertiesFile::ReadLine`]
 
