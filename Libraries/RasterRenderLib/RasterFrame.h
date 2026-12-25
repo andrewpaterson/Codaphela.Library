@@ -32,6 +32,7 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 #include "RasterLib/RasterVirtual.h"
 #include "RenderLib/RenderLines.h"
 #include "RenderLib/RenderScene.h"
+#include "RenderLib/RenderShading.h"
 
 
 class CInstance;
@@ -95,6 +96,9 @@ typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 //
 //The lines it's given (SetLines, NULL for none) are drawn after the scene as ribbons facing the eye (CRenderLines), those on top
 //once the depths are cleared.
+//
+//SetShading says how it draws its meshes: with no lights, as wireframes, or with their edges (SRenderShading).  Particles and lines
+//are drawn the same in each.
 class CRasterFrame : public CObject
 {
 CONSTRUCTABLE(CRasterFrame);
@@ -125,6 +129,7 @@ protected:
 	CArrayRasterInstance	masTop;  //The ones on top, drawn after everything else.
 	CArrayFloat32Vec3		masLineCorners;
 	CArrayRenderColour		mauiLineColours;
+	SRenderShading			msShading;
 
 public:
 	void				Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
@@ -135,6 +140,7 @@ public:
 	void				Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget);
 	void				SetVirtualCache(int32 iSlots, int32 iPagesAFrame);
 	void				SetLines(Ptr<CArrayRenderLines> pLines);
+	void				SetShading(SRenderShading* psShading);
 	CRasterVirtual*		GetVirtual(void);
 	size				NumPagesLoaded(void) const;
 
@@ -146,6 +152,7 @@ public:
 protected:
 	void				ExtractInstances(int32 iScale);
 	void				Hold(Ptr<CRasterMesh>& pRasterMesh);
+	void				Shade(SRasterInstance* psInstance, CInstanceMesh* pcInstanceMesh);
 	void				ExtractParticles(int32 iWidth, int32 iScale);
 	void				ExtractLines(int32 iWidth, int32 iHeight, int32 iScale);
 	void				MakeLineMesh(CRasterMesh* pcRasterMesh, int32 iScale);

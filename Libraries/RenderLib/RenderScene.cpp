@@ -84,9 +84,9 @@ void CRenderSceneMesh::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderSceneMesh::IsOutOfDate(void)
+bool CRenderSceneMesh::IsOutOfDate(bool bEdges)
 {
-	return mpMesh.IsNull() ||
+	return mpMesh.IsNull() || (bEdges && !mpMesh->HasEdges()) ||
 		(muiStructureChanges != mpEditor->NumStructureChanges()) ||
 		(muiShapeChanges != mpEditor->NumShapeChanges()) ||
 		(muiModifierChanges != mpEditor->NumModifierChanges());
@@ -200,6 +200,7 @@ void CRenderScene::Init(Ptr<CScene> pScene, CRenderFactory* pcFactory, Ptr<CRend
 	mpcFactory = pcFactory;
 	mapMeshes.Init();
 	mcByEditor.Init();
+	mbEdges = false;
 
 	PostInit();
 }
@@ -217,6 +218,7 @@ void CRenderScene::Class(void)
 	U_Pointer(mpcFactory);
 	M_Embedded(mapMeshes);
 	U_Unknown(CHashMapRenderSceneMeshes, mcByEditor);
+	U_Bool(mbEdges);
 }
 
 
@@ -390,7 +392,7 @@ void CRenderScene::UpdateMesh(Ptr<CRenderSceneMesh> pSceneMesh)
 	{
 		pSceneMesh->mpMesh = NULL;
 	}
-	else if (pSceneMesh->IsOutOfDate())
+	else if (pSceneMesh->IsOutOfDate(mbEdges))
 	{
 		Make(pSceneMesh, pSceneMesh);
 		bMade = true;
@@ -402,7 +404,7 @@ void CRenderScene::UpdateMesh(Ptr<CRenderSceneMesh> pSceneMesh)
 		{
 			pSceneMesh->mapLooks.RemoveAt(i - 1);
 		}
-		else if (pLook->IsOutOfDate())
+		else if (pLook->IsOutOfDate(mbEdges))
 		{
 			Make(pSceneMesh, pLook);
 			bMade = true;
@@ -446,12 +448,26 @@ void CRenderScene::Make(Ptr<CRenderSceneMesh> pSceneMesh, Ptr<CRenderSceneMesh> 
 			pCooked->Cook(&pOutput, true, NULL, &pLook->mapOwn);
 		}
 	}
+	if (mbEdges && !pCooked->HasEdges())
+	{
+		pCooked->FindEdges();
+	}
 	if (pSceneMesh->mapLooks.NumElements() == 0)
 	{
 		pOutput = NULL;  //Nothing else is made of it: it goes before the render mesh is made, which is its size again.
 		pEditor->ClearOutput();
 	}
 	pLook->Made(mpcFactory->CreateMesh(mpRenderer, &pCooked));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderScene::WantEdges(void)
+{
+	mbEdges = true;
 }
 
 

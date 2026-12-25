@@ -340,6 +340,10 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 		}
 	}
 	pcRaster->muiNumMatrices = pcCooked->IsSkinned() ? pcCooked->muiNumMatrices : 0;
+	for (i = 0; i < pcCooked->mauiEdges.NumElements(); i++)
+	{
+		pcRaster->mauiEdges.Add(pcCooked->mauiEdges.GetValue(i));  //A vertex is the cooked mesh's.
+	}
 
 	uiUnlit = 0;
 	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)

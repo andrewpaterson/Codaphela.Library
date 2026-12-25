@@ -59,6 +59,9 @@ typedef CArrayTemplate<SVulkanSubmesh>	CArrayVulkanSubmesh;
 //is drawn where its instance's palette poses it (see CVulkanFrame).  Its buffers are destroyed when it's freed, as nothing is in flight between frames (see
 //CVulkanRenderer).
 //
+//One made of a cooked mesh with its edges found (CCookedMesh::FindEdges) has them too, two of its vertices each: BindEdges is Bind for
+//drawing them, as lines (CVulkanRenderer::UseEdges).
+//
 //A mesh that's moved each frame, as particles are, is made once: KeepCorners keeps the cooked mesh's corner of each vertex
 //(CCookedMesh::maiCorners), and MoveCorners writes the vertices' positions from the mesh's corners, put somewhere else, and its
 //middle from their bounds.  RecolourCorners writes its vertices' colours and UVs from its mesh's corners' (particles that age);
@@ -78,6 +81,8 @@ protected:
 	SVulkanBuffer		msUVs;
 	SVulkanBuffer		msTangents;
 	SVulkanBuffer		msIndices;
+	SVulkanBuffer		msEdges;
+	uint32				muiNumEdgeIndices;
 	SVulkanBuffer		msSkinVertices;
 	SVulkanBuffer		msSkinWeights;
 	VkDescriptorSet		mhSkin;
@@ -101,6 +106,8 @@ public:
 	uint32			NumMatrices(void) const;
 	VkDescriptorSet	GetSkin(void) const;
 	void			Bind(void);
+	void			BindEdges(void);
+	uint32			NumEdgeIndices(void) const;
 	size			NumSubmeshes(void) const;
 	SVulkanSubmesh*	GetSubmesh(size uiIndex);
 	SFloat32Vec3*	GetMiddle(void);
@@ -113,6 +120,8 @@ public:
 protected:
 	bool			Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked);
 	bool			MakeSkin(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked);
+	bool			MakeEdges(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked);
+	void			BindWith(VkBuffer hIndices);
 };
 
 

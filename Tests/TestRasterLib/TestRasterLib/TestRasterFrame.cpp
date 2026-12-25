@@ -1130,6 +1130,93 @@ void TestRasterFrameNearCut(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A triangle's wireframe is an outline a pixel wide with no gaps, one pixel
+// of each of its upright and level sides in each row and column, the same
+// over its faces; unlit it's its own colour however little light there is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterFrameShading(void)
+{
+	CRasterRenderFactory	cFactory;
+	CRasteriser				cRasteriser;
+	CRasterTarget			cTarget;
+	Ptr<CScene>				pScene;
+	Ptr<CCamera>			pCamera;
+	Ptr<CLight>				pLight;
+	Ptr<CRasterFrame>		pFrame;
+	SRenderShading			sShading;
+	SFloat4x4				sWorld;
+	uint32					auiPixels[64 * 64];
+	int						aiEdges[3];
+	int						aiFaces[3];
+	int						iShading;
+	int						i;
+	int						iUnlit;
+
+	pScene = OPMalloc<CScene>();
+	Float4x4Translation(&sWorld, -0.5f, -0.5f, 0.0f);
+	TestFrameAddInstance(pScene, &sWorld);
+	pCamera = OPMalloc<CCamera>();
+	pCamera->mfFOV = 3.14159265f / 2.0f;
+	pCamera->mfNear = 0.1f;
+	pCamera->mfFar = 10.0f;
+	pCamera->mpConnection = OPMalloc<CConnection>();
+	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 1.0f);
+	pScene->mapCameras.Add(pCamera);
+	pLight = OPMalloc<CLight>();
+	pLight->meType = LT_Ambient;
+	pLight->mfIntensity = 0.1f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pScene->mapLights.Add(pLight);
+
+	cFactory.Init(1000);
+	cRasteriser.Init();
+	cTarget.Init(auiPixels, 64, 64, 64);
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pCamera);
+	iUnlit = 0;
+	for (iShading = 0; iShading < 3; iShading++)
+	{
+		//Edged faces, a wireframe, and unlit.
+		sShading.Init();
+		sShading.eShading = (iShading == 0) ? RSH_Shaded : ((iShading == 1) ? RSH_Wireframe : RSH_Unlit);
+		sShading.bEdges = (iShading == 0);
+		cTarget.Clear(0xFF101010);
+		pFrame->SetShading(&sShading);
+		pFrame->Draw(&cRasteriser, &cTarget);
+		aiEdges[iShading] = 0;
+		aiFaces[iShading] = 0;
+		for (i = 0; i < 64 * 64; i++)
+		{
+			if (auiPixels[i] == RENDER_EDGE_COLOUR)
+			{
+				aiEdges[iShading]++;
+			}
+			else if (auiPixels[i] != 0xFF101010)
+			{
+				aiFaces[iShading]++;
+				iUnlit = (iShading == 2) ? (int)(auiPixels[i] & 0xFF) : iUnlit;
+			}
+		}
+	}
+
+	//Each side is 32 pixels along, and the slope a pixel a column.
+	AssertTrue(abs(aiEdges[0] - 96) <= 3);
+	AssertInt(aiEdges[0], aiEdges[1]);
+	AssertInt(0, aiEdges[2]);
+	AssertTrue(aiFaces[0] > 400);
+	AssertInt(0, aiFaces[1]);
+	AssertTrue(aiFaces[2] > 480);
+	AssertTrue(iUnlit > 100);
+
+	pFrame = NULL;
+	cTarget.Kill();
+	cRasteriser.Kill();
+	cFactory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterFrame(void)
@@ -1149,6 +1236,7 @@ void TestRasterFrame(void)
 	TestRasterFrameFarFirst();
 	TestRasterFrameNearPlane();
 	TestRasterFrameNearCut();
+	TestRasterFrameShading();
 
 	ObjectsKill(false);
 	NumberKill();

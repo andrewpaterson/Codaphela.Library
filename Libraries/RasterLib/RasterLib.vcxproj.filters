@@ -45,6 +45,9 @@
     <ClCompile Include="Rasteriser.cpp">
       <Filter>Source\Rasteriser</Filter>
     </ClCompile>
+    <ClCompile Include="RasteriserEdges.cpp">
+      <Filter>Source\Rasteriser</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="RasterMesh.h">

@@ -519,6 +519,105 @@ void TestCookedMeshTwoSided(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many edges are found in a mesh of these corners and faces.
+//
+//////////////////////////////////////////////////////////////////////////
+static size TestCookedNumEdges(SFloat32Vec3* asCorners, int iNumCorners, int (*aaiFaces)[3], int iNumFaces)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CCookedMesh>	pCooked;
+	size				i;
+
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	for (i = 0; i < (size)iNumCorners; i++)
+	{
+		pEditor->AddCorner(asCorners[i].x, asCorners[i].y, asCorners[i].z);
+	}
+	for (i = 0; i < (size)iNumFaces; i++)
+	{
+		pEditor->AddFace(aaiFaces[i][0], aaiFaces[i][1], aaiFaces[i][2]);
+	}
+	pCooked = OTMalloc<CCookedMesh>();
+	pCooked->Cook(&pEditor->GetOutput());
+	AssertFalse(pCooked->HasEdges());
+	AssertSize(0, pCooked->NumEdges());
+	pCooked->FindEdges();
+	AssertTrue(pCooked->HasEdges());
+	for (i = 0; i < pCooked->mauiEdges.NumElements(); i++)
+	{
+		AssertTrue(pCooked->mauiEdges.GetValue(i) < pCooked->NumVertices());
+	}
+
+	//Found again they're the same, not twice as many.
+	i = pCooked->NumEdges();
+	pCooked->FindEdges();
+	AssertSize(i, pCooked->NumEdges());
+	return i;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box has twelve edges, though its corners are three vertices each and
+// its sides two triangles; so it has with every face's corners its own.  A
+// flat square has its four sides, and one folded its diagonal too, however
+// far, right over included.  An edge three triangles share is one edge.  A
+// triangle with no area has none, and cooking again forgets them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCookedMeshEdges(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CCookedMesh>	pCooked;
+	SFloat32Vec3		asBox[8];
+	SFloat32Vec3		asApart[36];
+	SFloat32Vec3		asSquare[5];
+	int					aaiBox[12][3] = { { 0, 2, 3 }, { 0, 3, 1 }, { 4, 5, 7 }, { 4, 7, 6 }, { 0, 1, 5 }, { 0, 5, 4 }, { 2, 6, 7 }, { 2, 7, 3 }, { 0, 4, 6 }, { 0, 6, 2 }, { 1, 3, 7 }, { 1, 7, 5 } };
+	int					aaiApart[12][3];
+	int					aaiSquare[4][3] = { { 0, 1, 2 }, { 0, 2, 3 }, { 0, 2, 4 }, { 0, 1, 1 } };
+	int					i;
+
+	for (i = 0; i < 8; i++)
+	{
+		asBox[i].Init((i & 1) ? 1.0f : 0.0f, (i & 2) ? 2.0f : 0.0f, (i & 4) ? 3.0f : -0.0f);
+	}
+	for (i = 0; i < 36; i++)
+	{
+		asApart[i] = asBox[aaiBox[i / 3][i % 3]];
+		aaiApart[i / 3][i % 3] = i;
+	}
+	AssertSize(12, TestCookedNumEdges(asBox, 8, aaiBox, 12));
+	AssertSize(12, TestCookedNumEdges(asApart, 36, aaiApart, 12));
+
+	asSquare[0].Init(0.0f, 0.0f, 0.0f);
+	asSquare[1].Init(1.0f, 0.0f, 0.0f);
+	asSquare[2].Init(1.0f, 1.0f, 0.0f);
+	asSquare[3].Init(0.0f, 1.0f, 0.0f);
+	asSquare[4].Init(0.0f, 0.0f, 1.0f);
+	AssertSize(3, TestCookedNumEdges(asSquare, 5, aaiSquare, 1));
+	AssertSize(4, TestCookedNumEdges(asSquare, 5, aaiSquare, 2));
+	AssertSize(7, TestCookedNumEdges(asSquare, 5, aaiSquare, 3));
+	AssertSize(3, TestCookedNumEdges(asSquare, 5, &aaiSquare[0], 1));
+	AssertSize(0, TestCookedNumEdges(asSquare, 5, &aaiSquare[3], 1));
+	asSquare[3].Init(0.0f, 1.0f, 0.01f);
+	AssertSize(5, TestCookedNumEdges(asSquare, 5, aaiSquare, 2));
+	asSquare[3].Init(1.0f, 0.2f, 0.0f);
+	AssertSize(5, TestCookedNumEdges(asSquare, 5, aaiSquare, 2));
+
+	//The three faces of TestCookedSquare in a plane, of two materials and with a corner of two UVs: a shape of five sides.
+	pEditor = TestCookedSquare();
+	pCooked = OTMalloc<CCookedMesh>();
+	pCooked->Cook(&pEditor->mpMesh);
+	pCooked->FindEdges();
+	AssertSize(5, pCooked->NumEdges());
+	pCooked->Cook(&pEditor->mpMesh);
+	AssertFalse(pCooked->HasEdges());
+	AssertSize(0, pCooked->NumEdges());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCookedMesh(void)
@@ -535,6 +634,7 @@ void TestCookedMesh(void)
 	TestCookedMeshUVLayers();
 	TestCookedMeshTangents();
 	TestCookedMeshTwoSided();
+	TestCookedMeshEdges();
 
 	ObjectsKill(false);
 	NumberKill();

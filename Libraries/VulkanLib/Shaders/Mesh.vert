@@ -9,6 +9,10 @@
 #define DECAY_SQUARE			2
 
 
+//Set for the pipeline that draws a mesh's edges, as lines: their colour is the draw's own, whatever the lights and the vertices'
+//colours, and they're nearer the eye than they are by sFrame.vLights.x, so that the faces they're the edges of don't hide them.
+layout(constant_id = 0) const bool	EDGES = false;
+
 layout(location = 0) in vec3	inPosition;
 layout(location = 1) in vec3	inNormal;
 layout(location = 2) in vec4	inColour;
@@ -53,7 +57,8 @@ struct SPointLight
 	vec4	vAxis;
 };
 
-//vAmbient is the ambient amount of red, green and blue, and vLights' y and z how many of each kind of light there are.
+//vAmbient is the ambient amount of red, green and blue, vLights' x what's added to an edge's clip z, and its y and z how many of
+//each kind of light there are.
 layout(set = 0, binding = 0) uniform SFrame
 {
 	mat4				mViewProjection;
@@ -234,6 +239,14 @@ void main()
 
 	outColour = inColour * sDraw.vColour;
 	outUV = inUV;
+	if (EDGES)
+	{
+		gl_Position.z += sFrame.vLights.x;
+		outColour = sDraw.vColour;
+		outShade = vec3(1.0);
+		outBackShade = vec3(1.0);
+		return;
+	}
 	if (sDraw.avNormal[1].w > 0.5)
 	{
 		outShade = vec3(1.0);

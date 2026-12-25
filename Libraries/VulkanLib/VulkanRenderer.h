@@ -61,7 +61,7 @@ struct SVulkanFrameData
 {
 	float32	afViewProjection[16];
 	float32	afAmbient[4];								//The ambient amount of red, green and blue.
-	float32	afLights[4];								//Nothing, and how many lights far away and points there are.
+	float32	afLights[4];								//What's added to an edge's clip z (UseEdges), and how many lights far away and points there are.
 	float32	aafDirectional[VULKAN_MAX_DIRECTIONAL_LIGHTS][8];	//Towards each, then its amount of red, green and blue.
 	float32	aafPoint[VULKAN_MAX_POINT_LIGHTS][16];		//Where each is and its brightest amount; where it starts to fall off, its reach, decay and a spot's inner cosine; its amount of red, green and blue and a spot's outer cosine; a spot's axis and 1 if it's a spot.
 };
@@ -182,6 +182,7 @@ protected:
 	VkPipeline							mhOpaquePipeline;
 	VkPipeline							mhTransparentPipeline;
 	VkPipeline							mhAdditivePipeline;
+	VkPipeline							mhEdgePipeline;		//Lines: a mesh's edges.
 	SVulkanBuffer						msFrameData;
 	SVulkanImage						msColour;
 	SVulkanImage						msDepth;
@@ -232,6 +233,8 @@ public:
 	void					UseOpaque(void);
 	void					UseTransparent(void);
 	void					UseAdditive(void);
+	void					PushFaces(bool bPush);  //Each triangle drawn from now on is as if farther by as much as its depth changes across a pixel, so that it doesn't hide its edges however steep it's seen.  A frame begins with none.
+	void					UseEdges(void);  //What's drawn next is a mesh's edges (CVulkanRenderMesh::BindEdges), a pixel wide, writing depth, in the draw's colour.
 	void					ClearDepth(void);  //In a frame: what's drawn next is over everything drawn so far.
 	void					UseTexture(VkDescriptorSet hTexture);
 	void					UseBump(VkDescriptorSet hBump);
@@ -259,7 +262,7 @@ protected:
 	void					DestroyTexture(SVulkanTexture* psTexture);
 	bool					Upload(SVulkanImage* psImage, uint32* puiTexels, int32 iNumLevels, int32* paiWidths, int32* paiHeights);
 	bool					CreatePipelines(void);
-	VkPipeline				CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend);
+	VkPipeline				CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend, bool bEdges = false);
 	VkShaderModule			CreateShader(const uint32* puiCode, size uiSize);
 	bool					CreateTarget(int32 iWidth, int32 iHeight);
 	void					DestroyTarget(void);

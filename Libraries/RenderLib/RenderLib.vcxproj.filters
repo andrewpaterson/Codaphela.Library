@@ -30,10 +30,16 @@
     <ClCompile Include="CookedMesh.cpp">
       <Filter>Source\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="CookedMeshEdges.cpp">
+      <Filter>Source\Mesh</Filter>
+    </ClCompile>
     <ClCompile Include="RenderMesh.cpp">
       <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="RenderScene.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="RenderShading.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="ImageTexels.cpp">
@@ -63,6 +69,9 @@
       <Filter>Source\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="RenderScene.h">
+      <Filter>Source\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="RenderShading.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="ImageTexels.h">

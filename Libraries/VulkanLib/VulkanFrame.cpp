@@ -84,6 +84,7 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	mpLines = NULL;
 	mapLineMeshes.Init();
 	masTop.Init();
+	msShading.Init();
 
 	PostInit();
 }
@@ -121,6 +122,7 @@ void CVulkanFrame::Class(void)
 	M_Pointer(mpLines);
 	M_Embedded(mapLineMeshes);
 	U_Unknown(CArrayVulkanFrameInstance, masTop);
+	U_Unknown(SRenderShading, msShading);
 }
 
 
@@ -297,6 +299,13 @@ void CVulkanFrame::ExtractInstances(void)
 				VulkanNormalRows(sInstance.sDraw.aafNormal, psWorld);
 				sInstance.bMirrored = psWorld->Determinant() < 0.0f;
 			}
+			sInstance.bUnlit = msShading.eShading != RSH_Shaded;
+			sInstance.bEdgesOnly = !msShading.HasFaces();
+			sInstance.bEdges = msShading.HasEdges();
+			if (sInstance.bEdges)
+			{
+				sInstance.uiEdgeColour = msShading.EdgeColour(&pInstanceMesh);
+			}
 			Hold(pRenderMesh);
 			masInstances.Add(&sInstance);
 		}
@@ -461,6 +470,9 @@ void CVulkanFrame::SetLines(Ptr<CArrayRenderLines> pLines)
 }
 
 
+void CVulkanFrame::SetShading(SRenderShading* psShading) { msShading = *psShading; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Each set of lines' ribbons in view, drawn unlit where they are in the
@@ -573,6 +585,10 @@ Ptr<CVulkanRenderMesh> CVulkanFrame::GetLineMesh(size uiSet, size uiNumRibbons)
 // down the screen, and its depth 0 at the near plane and 1 at the far, as
 // Vulkan has them.  Vectors are on the left.
 //
+// An edge is nearer by RENDER_EDGE_PIXELS pixels' width where it is, which
+// is more the farther it is in perspective: that much of the distance is
+// the same amount of clip z wherever it is.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::ExtractCamera(int32 iWidth, int32 iHeight)
 {
@@ -581,6 +597,7 @@ bool CVulkanFrame::ExtractCamera(int32 iWidth, int32 iHeight)
 	SFloat4x4			sProjection;
 	SFloat4x4			sViewProjection;
 	float32				fAcross;
+	float32				fNearer;
 	float32				fNear;
 	float32				fFar;
 
@@ -608,6 +625,8 @@ bool CVulkanFrame::ExtractCamera(int32 iWidth, int32 iHeight)
 		sProjection.z.w = -1.0f;
 		sProjection.pos.z = fNear * fFar / (fNear - fFar);
 	}
+	fNearer = (float32)RENDER_EDGE_PIXELS * 2.0f / (fAcross * (float32)iWidth);
+	msData.afLights[0] = fNearer * (mpCamera->IsFlat() ? sProjection.z.z : sProjection.pos.z);
 	sProjection.x.x = fAcross;
 	sProjection.y.y = -fAcross * (float32)iWidth / (float32)iHeight;
 
@@ -801,7 +820,6 @@ void CVulkanFrame::ExtractLights(void)
 	msData.afAmbient[1] = afAmbient[1];
 	msData.afAmbient[2] = afAmbient[2];
 	msData.afAmbient[3] = 0.0f;
-	msData.afLights[0] = 0.0f;
 	msData.afLights[1] = (float32)uiNumDirectional;
 	msData.afLights[2] = (float32)uiNumPoint;
 	msData.afLights[3] = 0.0f;
@@ -815,6 +833,10 @@ void CVulkanFrame::ExtractLights(void)
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::Extract(int32 iWidth, int32 iHeight)
 {
+	if (msShading.HasEdges())
+	{
+		mpRenderScene->WantEdges();
+	}
 	mpRenderScene->Update();
 	ExtractInstances();
 	if (!ExtractCamera(iWidth, iHeight))
@@ -825,6 +847,16 @@ bool CVulkanFrame::Extract(int32 iWidth, int32 iHeight)
 	ExtractLines(iWidth, iHeight);
 	ExtractLights();
 	return true;
+}
+
+
+//0xAARRGGBB as red, green, blue and alpha, each to 1.
+static void VulkanColour(float32* pafColour, uint32 uiColour)
+{
+	pafColour[0] = (float32)((uiColour >> 16) & 0xFF) / 255.0f;
+	pafColour[1] = (float32)((uiColour >> 8) & 0xFF) / 255.0f;
+	pafColour[2] = (float32)(uiColour & 0xFF) / 255.0f;
+	pafColour[3] = (float32)(uiColour >> 24) / 255.0f;
 }
 
 
@@ -855,6 +887,10 @@ void CVulkanFrame::DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulka
 	for (i = 0; i < pasInstances->NumElements(); i++)
 	{
 		psInstance = pasInstances->Get(bFarFirst ? (size)aiOrder.GetValue(i) : i);
+		if (psInstance->bEdgesOnly)
+		{
+			continue;
+		}
 		bBound = false;
 		bVirtual = mbVirtualDrawn && psInstance->pcMesh->IsVirtual();
 		for (j = 0; j < psInstance->pcMesh->NumSubmeshes(); j++)
@@ -878,10 +914,7 @@ void CVulkanFrame::DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulka
 				}
 				bBound = true;
 			}
-			psInstance->sDraw.afColour[0] = (float32)((psSubmesh->uiColour >> 16) & 0xFF) / 255.0f;
-			psInstance->sDraw.afColour[1] = (float32)((psSubmesh->uiColour >> 8) & 0xFF) / 255.0f;
-			psInstance->sDraw.afColour[2] = (float32)(psSubmesh->uiColour & 0xFF) / 255.0f;
-			psInstance->sDraw.afColour[3] = (float32)(psSubmesh->uiColour >> 24) / 255.0f;
+			VulkanColour(psInstance->sDraw.afColour, psSubmesh->uiColour);
 			pcRenderer->UseTexture(psSubmesh->hTexture);
 			pcRenderer->UseBump(psSubmesh->hBump ? psSubmesh->hBump : pcRenderer->GetWhite());
 			psInstance->sDraw.aafNormal[1][3] = (psInstance->bUnlit || psSubmesh->bUnlit) ? 1.0f : 0.0f;
@@ -900,6 +933,53 @@ void CVulkanFrame::DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulka
 		}
 	}
 	aiOrder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edges of the instances that have them drawn, one draw a mesh whatever
+// its submeshes are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::DrawEdges(CVulkanRenderer* pcRenderer)
+{
+	SVulkanFrameInstance*	psInstance;
+	SVulkanDraw				sDraw;
+	size					i;
+	bool					bUsed;
+
+	bUsed = false;
+	for (i = 0; i < masInstances.NumElements(); i++)
+	{
+		psInstance = masInstances.Get(i);
+		if (!psInstance->bEdges || (psInstance->pcMesh->NumEdgeIndices() == 0))
+		{
+			continue;
+		}
+		if (!bUsed)
+		{
+			pcRenderer->UseEdges();
+			pcRenderer->UseTexture(pcRenderer->GetWhite());
+			pcRenderer->UseBump(pcRenderer->GetWhite());
+			bUsed = true;
+		}
+		psInstance->pcMesh->BindEdges();
+		if (psInstance->hSkin)
+		{
+			pcRenderer->UseSkin(psInstance->hSkin, psInstance->uiPaletteOffset);
+		}
+		else
+		{
+			pcRenderer->UseNoSkin();
+		}
+		sDraw = psInstance->sDraw;
+		sDraw.afWorld[3] = 0.0f;
+		sDraw.afWorld[7] = 0.0f;
+		sDraw.aafNormal[2][3] = 0.0f;
+		VulkanColour(sDraw.afColour, psInstance->uiEdgeColour | 0xFF000000);
+		pcRenderer->Draw(&sDraw, false, true, 0, psInstance->pcMesh->NumEdgeIndices());
+	}
 }
 
 
@@ -1018,9 +1098,9 @@ bool CVulkanFrame::Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, in
 //
 // Extracts the frame and records its draws, while the renderer records
 // (what the CPU writes for it is copied in its commands), for EndDraw once
-// the renderer's frame has ended: every opaque triangle, then the transparent
-// ones the farthest instance first, then the additive ones, as CRasteriser
-// draws them, and last the lines on top.
+// the renderer's frame has ended: every opaque triangle, then the edges,
+// then the transparent triangles the farthest instance first, then the
+// additive ones, as CRasteriser draws them, and last the lines on top.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground)
@@ -1038,8 +1118,10 @@ bool CVulkanFrame::BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground)
 	{
 		return false;
 	}
+	pRenderer->PushFaces(msShading.HasEdges());
 	pRenderer->UseOpaque();
 	DrawSubmeshes(&masInstances, &pRenderer, VB_Opaque, false);
+	DrawEdges(&pRenderer);
 	pRenderer->UseTransparent();
 	DrawSubmeshes(&masInstances, &pRenderer, VB_Alpha, true);
 	pRenderer->UseAdditive();
@@ -1047,6 +1129,7 @@ bool CVulkanFrame::BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground)
 	if (masTop.NumElements() > 0)
 	{
 		pRenderer->ClearDepth();
+		pRenderer->PushFaces(false);
 		pRenderer->UseOpaque();
 		DrawSubmeshes(&masTop, &pRenderer, VB_Opaque, false);
 	}

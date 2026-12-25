@@ -469,6 +469,49 @@ A frame of three boxes at 1280 by 800, Release x64 and one thread, takes these m
 Each renderer subclasses [`CRenderMesh`] directly.  A [`CCanvas`] has a native object beneath it because it has a lot
 of logic that doesn't depend on the host; a render mesh has little, and a native object couldn't hold a [`Ptr`].
 
+### Wireframes and edges
+
+[`SRenderShading`] says how a frame draws its meshes, and is given to [`CVulkanFrame::SetShading`] or
+[`CRasterFrame::SetShading`].  It belongs to the view: nothing in the scene says it.
+
+- Shaded is the usual: the meshes' faces, lit.
+- Unlit is the faces with each pixel its material's own colour, whatever the lights and with no bumps, as an unlit
+  material's are.
+- A wireframe is the meshes' edges and no faces, so every edge is seen.
+- With bEdges the edges are drawn over the faces, lit or unlit, and what is in front of an edge hides it.
+
+Particles and lines are drawn the same whatever it says.  An edge is one pixel wide.  Its colour is the mesh's own, from
+the function it holds, or [`RENDER_EDGE_COLOUR`].
+
+[`CCookedMesh::FindEdges`] finds which edges a mesh has:
+
+- An edge between two triangles in one plane is left out, so a box has 12 edges and not 18.
+- One with a triangle on one side only is kept, and so is one that three or more triangles share, once.
+- Vertices in one place are one corner, whatever their normals and UVs, so a seam in a texture isn't an edge.
+- Four corners bent out of a plane show the diagonal between them.  Nothing in a mesh says which of its edges its maker
+  meant to hide.
+
+A mesh's edges are found only for a scene that is drawn with them.  The frame calls [`CRenderScene::WantEdges`], and
+from the next update that scene's render meshes are made with edges.  A program that cooks its meshes on another thread
+can find their edges there, and then nothing is made again when the first wireframe is drawn.
+
+Both renderers draw the edges after the opaque triangles and before the transparent ones, testing and writing depth.  An
+edge is as deep as the faces it is the edge of, so two things keep those faces from hiding it:
+
+- The edge is drawn as if it were nearer by the width of [`RENDER_EDGE_PIXELS`] pixels where it is.
+- While edges are drawn, every triangle is drawn as if it were farther by as much as its depth changes across one pixel.
+  A pixel of an edge is up to half a pixel off it, and on a face seen nearly from the side that is a long way in depth:
+  a box's far edge was lost there with the first alone.  In Vulkan it is the depth bias's slope factor
+  ([`CVulkanRenderer::PushFaces`]), and in the rasteriser [`CRasteriser::FacePush`].
+
+Neither moves anything by as much as a pixel on the screen.
+
+The rasteriser's edges are [`RasterLib/RasteriserEdges.cpp`]'s.  A line has one pixel in each column it crosses, or in
+each row if it is steeper, and its place in each is worked out from its ends, so that bands drawn by different jobs meet
+exactly.  An end behind the near plane is cut there.  In Vulkan they are a line list with its own pipeline, which uses
+the meshes' vertex buffers and their vertex shader with its constant EDGES set, so skinned meshes' edges are posed too.
+TestVulkanFrameEdges and TestVulkanFrameEdgesCutAndPosed compare the two renderers' edges pixel by pixel.
+
 ### Raster renderer
 
 [`CRasterRenderer`] draws everything at one scale, integer units to each of the scene's, so meshes are drawn together

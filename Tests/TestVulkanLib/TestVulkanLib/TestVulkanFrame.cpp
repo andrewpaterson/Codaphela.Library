@@ -377,10 +377,11 @@ static void TestVulkanCompare(uint32* puiRaster, uint32* puiVulkan, STestVulkanL
 //////////////////////////////////////////////////////////////////////////
 //
 // The scene drawn iWidth by iHeight by the raster renderer and by Vulkan,
-// which draws uiInstances, both with bumps lit as eBumps says.
+// which draws uiInstances, both with bumps lit as eBumps says, and shaded as
+// psShading does if it isn't NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkanRenderFactory* pcVulkanFactory, size uiInstances, int32 iWidth, int32 iHeight, uint32* puiRaster, uint32* puiVulkan, ERenderBumps eBumps = REB_FarLights)
+static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkanRenderFactory* pcVulkanFactory, size uiInstances, int32 iWidth, int32 iHeight, uint32* puiRaster, uint32* puiVulkan, ERenderBumps eBumps = REB_FarLights, SRenderShading* psShading = NULL)
 {
 	CRasterRenderFactory	cRasterFactory;
 	CRasteriser				cRasteriser;
@@ -397,11 +398,19 @@ static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkan
 	pRasterRenderer = cRasterFactory.CreateRenderer();
 	pRasterRenderer->SetBumps(eBumps);
 	pRasterFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pCamera);
+	if (psShading)
+	{
+		pRasterFrame->SetShading(psShading);
+	}
 	pRasterFrame->Draw(&cRasteriser, &cTarget);
 
 	pVulkanRenderer = pcVulkanFactory->CreateRenderer();
 	pVulkanRenderer->SetBumps(eBumps);
 	pVulkanFrame = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(pScene, pcVulkanFactory, pVulkanRenderer), pCamera);
+	if (psShading)
+	{
+		pVulkanFrame->SetShading(psShading);
+	}
 	AssertTrue(pVulkanFrame->Draw(puiVulkan, iWidth, iHeight, TEST_VULKAN_BACKGROUND));
 	AssertSize(uiInstances, pVulkanFrame->NumInstances());
 
@@ -2232,6 +2241,250 @@ void TestVulkanFrameFlat(CVulkanRenderFactory* pcFactory)
 }
 
 
+#define TEST_VULKAN_RED_EDGES	0xFFFF0000
+
+
+//Red for the instance's mesh that's the data, the usual colour for any other.
+static uint32 TestVulkanEdgeColour(CInstanceMesh* pcInstanceMesh, void* pvData)
+{
+	return (pcInstanceMesh == pvData) ? TEST_VULKAN_RED_EDGES : RENDER_EDGE_COLOUR;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many pixels of a colour are in row y.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestVulkanColourInRow(uint32* puiPixels, int y, uint32 uiColour)
+{
+	int	x;
+	int	iFound;
+
+	iFound = 0;
+	for (x = 0; x < TEST_VULKAN_WIDTH; x++)
+	{
+		iFound += ((puiPixels[y * TEST_VULKAN_WIDTH + x] ^ uiColour) & 0xFFFFFF) == 0;
+	}
+	return iFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the pixels of a colour in one picture have none of it within
+// a pixel of there in the other.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestVulkanColourAstray(uint32* puiPixels, uint32* puiOther, uint32 uiColour)
+{
+	int		x;
+	int		y;
+	int		i;
+	int		iAstray;
+	int		iX;
+	int		iY;
+	bool	bNear;
+
+	iAstray = 0;
+	for (y = 1; y < TEST_VULKAN_HEIGHT - 1; y++)
+	{
+		for (x = 1; x < TEST_VULKAN_WIDTH - 1; x++)
+		{
+			if (((puiPixels[y * TEST_VULKAN_WIDTH + x] ^ uiColour) & 0xFFFFFF) != 0)
+			{
+				continue;
+			}
+			bNear = false;
+			for (i = 0; i < 9; i++)
+			{
+				iX = x - 1 + (i % 3);
+				iY = y - 1 + (i / 3);
+				bNear = bNear || (((puiOther[iY * TEST_VULKAN_WIDTH + iX] ^ uiColour) & 0xFFFFFF) == 0);
+			}
+			iAstray += bNear ? 0 : 1;
+		}
+	}
+	return iAstray;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The two renderers draw as many edge pixels, but for a few where lines
+// cross or end, in the same places.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestVulkanEdgesAlike(uint32* puiRaster, uint32* puiVulkan, uint32 uiColour)
+{
+	int	iRaster;
+	int	iVulkan;
+
+	iRaster = TestVulkanCount(puiRaster, uiColour & 0xFFFFFF);
+	iVulkan = TestVulkanCount(puiVulkan, uiColour & 0xFFFFFF);
+	AssertTrue(iRaster > 100);
+	AssertTrue(abs(iRaster - iVulkan) <= 8 + iRaster / 20);
+	AssertTrue(TestVulkanColourAstray(puiRaster, puiVulkan, uiColour) <= 2 + iRaster / 50);
+	AssertTrue(TestVulkanColourAstray(puiVulkan, puiRaster, uiColour) <= 2 + iRaster / 50);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Both renderers draw a box's twelve edges, in perspective and flat.  As a
+// wireframe its far edges show and nothing of its faces does; with edged
+// faces its near ones are over its faces, one of which is seen nearly from
+// the side, whose far edge shows too, and the far ones hidden, by it and
+// by a box in front, which hides nothing of a wireframe.  Each mesh's edges
+// are the colour asked for, whatever the lights.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameEdges(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>		pScene;
+	Ptr<CCamera>	pCamera;
+	SRenderShading	sShading;
+	SFloat4x4		sWorld;
+	uint32*			apuiPixels[2];
+	int				iFlat;
+	int				iWire;
+	int				i;
+	int				iFirst;
+
+	apuiPixels[0] = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	apuiPixels[1] = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	for (iFlat = 0; iFlat < 2; iFlat++)
+	{
+		//Turned about y, so that flat its near and far edges aren't in one place.
+		pScene = OPMalloc<CScene>();
+		pCamera = AddTestVulkanCamera(pScene, 0, 0, (iFlat == 1) ? 6.0f : 4.0f);
+		if (iFlat == 1)
+		{
+			pCamera->meCameraType = CAT_Orthonormal;
+			pCamera->mfWidth = 6.0f;
+		}
+		AddTestVulkanLight(pScene, LT_Ambient, 0.1f);
+		Float4x4RotationY(&sWorld, 0.4f);
+		AddTestVulkanInstance(pScene, TestVulkanBox(2.0f, 1.0f, 0.0f, 0.0f, 1.0f), &sWorld);
+
+		for (iWire = 0; iWire < 2; iWire++)
+		{
+			sShading.Init();
+			sShading.eShading = (iWire == 1) ? RSH_Wireframe : RSH_Shaded;
+			sShading.bEdges = (iWire == 0);
+			TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1], REB_FarLights, &sShading);
+			AssertTestVulkanEdgesAlike(apuiPixels[0], apuiPixels[1], RENDER_EDGE_COLOUR);
+			for (i = 0; i < 2; i++)
+			{
+				//The middle row crosses the four upright edges, of which one is hidden.
+				AssertInt((iWire == 1) ? 4 : 3, TestVulkanColourInRow(apuiPixels[i], TEST_VULKAN_HEIGHT / 2, RENDER_EDGE_COLOUR));
+				if (iWire == 1)
+				{
+					AssertInt(4, TestVulkanInRow(apuiPixels[i], TEST_VULKAN_HEIGHT / 2, &iFirst));
+				}
+				else
+				{
+					AssertTrue(TestVulkanInRow(apuiPixels[i], TEST_VULKAN_HEIGHT / 2, &iFirst) > 60);
+				}
+			}
+		}
+
+		//One in front of all of it, whose edges are red.
+		Float4x4Translation(&sWorld, 0.0f, 0.0f, (iFlat == 1) ? 3.0f : 2.2f);
+		AddTestVulkanInstance(pScene, TestVulkanBox((iFlat == 1) ? 3.0f : 1.2f, 1.0f, 0.0f, 0.5f, 0.0f), &sWorld);
+		sShading.fEdgeColour = TestVulkanEdgeColour;
+		sShading.pvEdgeColour = &pScene->mapInstances.Get(1)->mapMeshes.Get(0);
+		for (iWire = 0; iWire < 2; iWire++)
+		{
+			sShading.eShading = (iWire == 1) ? RSH_Wireframe : RSH_Unlit;
+			sShading.bEdges = (iWire == 0);
+			TestVulkanDrawBoth(pScene, pCamera, pcFactory, 2, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1], REB_FarLights, &sShading);
+			for (i = 0; i < 2; i++)
+			{
+				AssertTrue(TestVulkanCount(apuiPixels[i], TEST_VULKAN_RED_EDGES & 0xFFFFFF) > 100);
+				AssertInt((iWire == 1) ? 4 : 0, TestVulkanColourInRow(apuiPixels[i], TEST_VULKAN_HEIGHT / 2, RENDER_EDGE_COLOUR));
+				if (iWire == 0)
+				{
+					AssertInt(0, TestVulkanCount(apuiPixels[i], RENDER_EDGE_COLOUR & 0xFFFFFF));
+					AssertTestVulkanColour(0xFF008000, apuiPixels[i][(TEST_VULKAN_HEIGHT / 2) * TEST_VULKAN_WIDTH + TEST_VULKAN_WIDTH / 2]);
+				}
+			}
+			AssertTestVulkanEdgesAlike(apuiPixels[0], apuiPixels[1], TEST_VULKAN_RED_EDGES);
+		}
+	}
+	free(apuiPixels[1]);
+	free(apuiPixels[0]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Edges that cross the near plane are cut there: a long box the camera is
+// in has the four that go away from it drawn, from the sides of the picture
+// to the box's far end.  A skinned mesh's edges are where it's posed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameEdgesCutAndPosed(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CCamera>		pCamera;
+	Ptr<CSkeleton>		pSkeleton;
+	Ptr<CMeshEditor>	pEditor;
+	SRenderShading		sShading;
+	SFloat4x4			sMatrix;
+	uint32*				apuiPixels[2];
+	int					i;
+
+	apuiPixels[0] = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	apuiPixels[1] = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	sShading.Init();
+	sShading.eShading = RSH_Wireframe;
+
+	pScene = OPMalloc<CScene>();
+	pCamera = AddTestVulkanCamera(pScene, 0, 0, 0);
+	sMatrix.Identity();
+	AddTestVulkanInstance(pScene, TestVulkanBox(4.0f, 1.0f, 1.0f, 1.0f, 1.0f), &sMatrix);
+	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1], REB_FarLights, &sShading);
+	for (i = 0; i < 2; i++)
+	{
+		//The far end is as wide as the picture and higher than it, so it's stood nearer the eye's middle by a deeper box.
+		AssertTrue(TestVulkanCount(apuiPixels[i], RENDER_EDGE_COLOUR & 0xFFFFFF) <= TEST_VULKAN_HEIGHT * 2 + 8);
+	}
+	sMatrix.z.z = 4.0f;
+	pScene->mapInstances.RemoveAll();
+	AddTestVulkanInstance(pScene, TestVulkanBox(2.0f, 1.0f, 1.0f, 1.0f, 1.0f), &sMatrix);
+	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1], REB_FarLights, &sShading);
+	AssertTestVulkanEdgesAlike(apuiPixels[0], apuiPixels[1], RENDER_EDGE_COLOUR);
+	for (i = 0; i < 2; i++)
+	{
+		//Its far end is a square of 50 pixels, and in the top row are the two edges that go off it.
+		AssertInt(2, TestVulkanColourInRow(apuiPixels[i], 2, RENDER_EDGE_COLOUR));
+		AssertInt(2, TestVulkanColourInRow(apuiPixels[i], TEST_VULKAN_HEIGHT / 2, RENDER_EDGE_COLOUR));
+		AssertInt(2, TestVulkanColourInRow(apuiPixels[i], TEST_VULKAN_HEIGHT - 3, RENDER_EDGE_COLOUR));
+	}
+
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	pScene->mapInstances.RemoveAll();
+	pSkeleton = OPMalloc<CSkeleton>();
+	sMatrix.Identity();
+	pSkeleton->AddBone("Root", NULL, &sMatrix);
+	pSkeleton->AddBone("Tip", NULL, &sMatrix);
+	pEditor = TestVulkanSkinnedBox(pSkeleton);
+	AddTestVulkanSkinned(pScene, pSkeleton, pEditor, -1.3f, 0.4f);
+	AddTestVulkanSkinned(pScene, pSkeleton, pEditor, 1.3f, -0.7f);
+	pScene->UpdateConnections();
+	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 2, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1], REB_FarLights, &sShading);
+	AssertTestVulkanEdgesAlike(apuiPixels[0], apuiPixels[1], RENDER_EDGE_COLOUR);
+	sShading.eShading = RSH_Shaded;
+	sShading.bEdges = true;
+	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 2, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1], REB_FarLights, &sShading);
+	AssertTestVulkanEdgesAlike(apuiPixels[0], apuiPixels[1], RENDER_EDGE_COLOUR);
+	free(apuiPixels[1]);
+	free(apuiPixels[0]);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // What's here needs a device that has Vulkan 1.3.  With none it's said,
@@ -2266,6 +2519,10 @@ void TestVulkanFrame(void)
 		TestVulkanFrameLikeRaster(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameFlat(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameEdges(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameEdgesCutAndPosed(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameTexture(&cFactory);
 		ObjectsFlush();

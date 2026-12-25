@@ -27,6 +27,7 @@
     <ClCompile Include="RasterTexture.cpp" />
     <ClCompile Include="RasterVirtual.cpp" />
     <ClCompile Include="Rasteriser.cpp" />
+    <ClCompile Include="RasteriserEdges.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="RasterMesh.h" />

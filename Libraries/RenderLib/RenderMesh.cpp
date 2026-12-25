@@ -26,11 +26,12 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderMesh::Init(Ptr<CRenderer> pRenderer)
+void CRenderMesh::Init(Ptr<CRenderer> pRenderer, bool bEdges)
 {
 	PreInit();
 
 	mpRenderer = pRenderer;
+	mbEdges = bEdges;
 
 	PostInit();
 }
@@ -44,6 +45,7 @@ void CRenderMesh::Class(void)
 {
 	Transient();  //Made by a renderer from a mesh: never saved.
 	Nes(M_Pointer(mpRenderer));
+	U_Bool(mbEdges);
 }
 
 
@@ -64,4 +66,7 @@ Ptr<CRenderer> CRenderMesh::GetRenderer(void) const
 {
 	return mpRenderer;
 }
+
+
+bool CRenderMesh::HasEdges(void) const { return mbEdges; }
 

@@ -77,6 +77,7 @@ void CRasterMesh::Init(void)
 	masTransparentRuns.Init();
 	masAdditiveRuns.Init();
 	mapTextures.Init();
+	mauiEdges.Init();
 
 	PostInit();
 }
@@ -88,6 +89,7 @@ void CRasterMesh::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasterMesh::Free(void)
 {
+	mauiEdges.Kill();
 	masTransparentRuns.Kill();
 	masAdditiveRuns.Kill();
 	masOpaqueRuns.Kill();
@@ -127,6 +129,7 @@ void CRasterMesh::Class(void)
 	U_Unknown(CArrayRasterTextureRun, masTransparentRuns);
 	U_Unknown(CArrayRasterTextureRun, masAdditiveRuns);
 	M_Embedded(mapTextures);
+	U_Unknown(CArrayRasterEdge, mauiEdges);
 }
 
 
@@ -153,6 +156,7 @@ void CRasterMesh::Clear(void)
 	masTransparentRuns.ReInit();
 	masAdditiveRuns.ReInit();
 	mapTextures.RemoveAll();
+	mauiEdges.ReInit();
 }
 
 
@@ -188,6 +192,9 @@ size CRasterMesh::NumTriangles(void) const
 {
 	return masOpaque.NumElements() + masTransparent.NumElements() + masAdditive.NumElements();
 }
+
+
+size CRasterMesh::NumEdges(void) const { return mauiEdges.NumElements() / 2; }
 
 
 //////////////////////////////////////////////////////////////////////////

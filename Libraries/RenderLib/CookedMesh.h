@@ -102,6 +102,10 @@ typedef CArrayTemplate<SCookedSkinWeight>		CArrayCookedSkinWeight;
 //that need no other vertices, as one of another colour doesn't, can be put on a mesh already cooked by Dress, which is a
 //walk of its submeshes: one cooked mesh is dressed for each look its instances have, and a render mesh made of each.
 //
+//FindEdges finds the edges a wireframe of it has, for whoever will draw one (SRenderShading): two of its vertices each in
+//mauiEdges.  Vertices in one place are one corner there, whatever their normals and UVs.  An edge between two triangles in one
+//plane isn't one of them, so a box has twelve and not eighteen, and one with a triangle on one side only is.
+//
 //It holds its materials, in submesh order, so it's an object.
 class CCookedMesh : public CObject
 {
@@ -124,6 +128,8 @@ public:
 	SFloat32Vec3			msMin;
 	SFloat32Vec3			msMax;
 	bool					mbVirtual;  //Textured by its scene's virtual texture: its UVs are over the whole of it (CRenderScene).
+	CArrayCookedUint		mauiEdges;  //Two vertices for each edge, once FindEdges has found them.
+	bool					mbEdges;  //It has.
 
 	void	Init(void);
 	void	Free(void) override;
@@ -131,6 +137,7 @@ public:
 
 	void	Cook(CMesh* pcMesh, bool bTangents = true, CWorkProgress* pcProgress = NULL, CArrayMaterial* papOwn = NULL);
 	bool	Dress(CArrayMaterial* papOwn);
+	void	FindEdges(void);
 
 	size	NumVertices(void) const;
 	size	NumTriangles(void) const;
@@ -138,12 +145,16 @@ public:
 	bool	HasColours(void) const;
 	bool	HasUVs(void) const;
 	bool	HasTangents(void) const;
+	bool	HasEdges(void) const;
+	size	NumEdges(void) const;
 
 protected:
 	void	CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress);
 	void	CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
 	void	CookTangents(void);
 	void	CookBounds(void);
+	void	WeldPositions(CArrayCookedUint* pauiCorners);
+	void	FindFaceNormals(CArrayCookedVec3* pasNormals);
 };
 
 

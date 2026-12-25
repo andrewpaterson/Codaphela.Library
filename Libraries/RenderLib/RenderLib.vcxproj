@@ -21,8 +21,10 @@
   <ItemGroup>
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="CookedMesh.cpp" />
+    <ClCompile Include="CookedMeshEdges.cpp" />
     <ClCompile Include="RenderMesh.cpp" />
     <ClCompile Include="RenderScene.cpp" />
+    <ClCompile Include="RenderShading.cpp" />
     <ClCompile Include="ImageTexels.cpp" />
     <ClCompile Include="ParticleQuads.cpp" />
     <ClCompile Include="RenderLines.cpp" />
@@ -36,6 +38,7 @@
     <ClInclude Include="RenderLines.h" />
     <ClInclude Include="RenderMesh.h" />
     <ClInclude Include="RenderScene.h" />
+    <ClInclude Include="RenderShading.h" />
     <ClInclude Include="ImageTexels.h" />
     <ClInclude Include="TextureLevels.h" />
   </ItemGroup>

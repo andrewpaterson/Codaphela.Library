@@ -46,6 +46,8 @@ class CRasterTexture;
 //A skinned mesh's vertices get its weights, in integers that add up to exactly RASTER_SKIN_ONE, most first (see CRasterMesh),
 //and it has a matrix for each of its inverse matrices.  The vertices stay where the mesh was bound.
 //
+//It has the cooked mesh's edges, if they've been found (CCookedMesh::FindEdges).
+//
 //A submesh whose material has a diffuse image that's bytes is textured by it, and then the mesh has UVs, its cooked mesh's or
 //all 0 if it has none, as the Vulkan renderer draws it.  Given a renderer, its textures are the renderer's, shared with every
 //other mesh it draws; without one, the mesh has its own.  MakeRasterTexture is a material image as a texture with every mip level

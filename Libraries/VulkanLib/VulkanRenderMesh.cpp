@@ -35,13 +35,15 @@ void CVulkanRenderMesh::Init(Ptr<CVulkanRenderer> pRenderer, CCookedMesh* pcCook
 {
 	PreInit();
 
-	CRenderMesh::Init(pRenderer);
+	CRenderMesh::Init(pRenderer, pcCooked->HasEdges());
 	memset(&msPositions, 0, sizeof(SVulkanBuffer));
 	memset(&msNormals, 0, sizeof(SVulkanBuffer));
 	memset(&msColours, 0, sizeof(SVulkanBuffer));
 	memset(&msUVs, 0, sizeof(SVulkanBuffer));
 	memset(&msTangents, 0, sizeof(SVulkanBuffer));
 	memset(&msIndices, 0, sizeof(SVulkanBuffer));
+	memset(&msEdges, 0, sizeof(SVulkanBuffer));
+	muiNumEdgeIndices = 0;
 	memset(&msSkinVertices, 0, sizeof(SVulkanBuffer));
 	memset(&msSkinWeights, 0, sizeof(SVulkanBuffer));
 	mhSkin = VK_NULL_HANDLE;
@@ -71,6 +73,8 @@ void CVulkanRenderMesh::Class(void)
 	U_Data(SVulkanBuffer, msUVs);
 	U_Data(SVulkanBuffer, msTangents);
 	U_Data(SVulkanBuffer, msIndices);
+	U_Data(SVulkanBuffer, msEdges);
+	U_UInt32(muiNumEdgeIndices);
 	U_Data(SVulkanBuffer, msSkinVertices);
 	U_Data(SVulkanBuffer, msSkinWeights);
 	U_Pointer(mhSkin);
@@ -100,6 +104,7 @@ void CVulkanRenderMesh::Free(void)
 		pRenderer->FreeSkin(mhSkin);
 		pRenderer->DestroyBuffer(&msSkinWeights);
 		pRenderer->DestroyBuffer(&msSkinVertices);
+		pRenderer->DestroyBuffer(&msEdges);
 		pRenderer->DestroyBuffer(&msIndices);
 		pRenderer->DestroyBuffer(&msTangents);
 		pRenderer->DestroyBuffer(&msUVs);
@@ -199,7 +204,31 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 			psSubmesh->hBump = pBump->GetSet();
 		}
 	}
-	return !pcCooked->IsSkinned() || MakeSkin(pcRenderer, pcCooked);
+	return MakeEdges(pcRenderer, pcCooked) && (!pcCooked->IsSkinned() || MakeSkin(pcRenderer, pcCooked));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cooked mesh whose edges weren't found has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderMesh::MakeEdges(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
+{
+	size	uiBytes;
+
+	uiBytes = pcCooked->mauiEdges.NumElements() * sizeof(uint32);
+	if (uiBytes == 0)
+	{
+		return true;
+	}
+	if (!pcRenderer->CreateBuffer(&msEdges, uiBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT))
+	{
+		return false;
+	}
+	memcpy(msEdges.pvMapped, pcCooked->mauiEdges.GetData(), uiBytes);
+	muiNumEdgeIndices = (uint32)pcCooked->mauiEdges.NumElements();
+	return true;
 }
 
 
@@ -235,10 +264,18 @@ bool CVulkanRenderMesh::MakeSkin(CVulkanRenderer* pcRenderer, CCookedMesh* pcCoo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Its buffers, for the frame's draws.
+// Its buffers, for the frame's draws: of its triangles, or of its edges.
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanRenderMesh::Bind(void)
+void CVulkanRenderMesh::Bind(void) { BindWith(msIndices.hBuffer); }
+void CVulkanRenderMesh::BindEdges(void) { BindWith(msEdges.hBuffer); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderMesh::BindWith(VkBuffer hIndices)
 {
 	Ptr<CVulkanRenderer>	pRenderer;
 	VkBuffer				ahBuffers[5];
@@ -252,7 +289,7 @@ void CVulkanRenderMesh::Bind(void)
 	ahBuffers[4] = msTangents.hBuffer;
 	memset(auiOffsets, 0, sizeof(auiOffsets));
 	pRenderer->GetFunctions()->vkCmdBindVertexBuffers(pRenderer->GetCommands(), 0, 5, ahBuffers, auiOffsets);
-	pRenderer->GetFunctions()->vkCmdBindIndexBuffer(pRenderer->GetCommands(), msIndices.hBuffer, 0, VK_INDEX_TYPE_UINT32);
+	pRenderer->GetFunctions()->vkCmdBindIndexBuffer(pRenderer->GetCommands(), hIndices, 0, VK_INDEX_TYPE_UINT32);
 }
 
 
@@ -375,6 +412,7 @@ size CVulkanRenderMesh::NumCorners(void) const { return muiNumCorners; }
 bool CVulkanRenderMesh::IsSkinned(void) const { return mhSkin != VK_NULL_HANDLE; }
 bool CVulkanRenderMesh::IsVirtual(void) const { return mbVirtual; }
 uint32 CVulkanRenderMesh::NumMatrices(void) const { return muiNumMatrices; }
+uint32 CVulkanRenderMesh::NumEdgeIndices(void) const { return muiNumEdgeIndices; }
 VkDescriptorSet CVulkanRenderMesh::GetSkin(void) const { return mhSkin; }
 size CVulkanRenderMesh::NumSubmeshes(void) const { return masSubmeshes.NumElements(); }
 SVulkanSubmesh* CVulkanRenderMesh::GetSubmesh(size uiIndex) { return masSubmeshes.Get(uiIndex); }

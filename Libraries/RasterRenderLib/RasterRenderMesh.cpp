@@ -20,6 +20,7 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "RenderLib/CookedMesh.h"
 #include "RasterMeshBuild.h"
 #include "RasterRenderMesh.h"
 
@@ -32,7 +33,7 @@ void CRasterRenderMesh::Init(Ptr<CRasterRenderer> pRenderer, CCookedMesh* pcCook
 {
 	PreInit();
 
-	CRenderMesh::Init(pRenderer);
+	CRenderMesh::Init(pRenderer, pcCooked->HasEdges());
 	mpRasterMesh = OTMalloc<CRasterMesh>();
 	BuildRasterMesh(&mpRasterMesh, pcCooked, pRenderer->GetScale(), &pRenderer);
 

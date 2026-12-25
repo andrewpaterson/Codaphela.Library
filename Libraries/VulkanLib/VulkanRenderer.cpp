@@ -93,6 +93,7 @@ void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 	mhOpaquePipeline = VK_NULL_HANDLE;
 	mhTransparentPipeline = VK_NULL_HANDLE;
 	mhAdditivePipeline = VK_NULL_HANDLE;
+	mhEdgePipeline = VK_NULL_HANDLE;
 	ClearVulkanBuffer(&msFrameData);
 	ClearVulkanImage(&msColour);
 	ClearVulkanImage(&msDepth);
@@ -195,6 +196,7 @@ void CVulkanRenderer::Free(void)
 		if (mhOpaquePipeline)		mcVulkan.vkDestroyPipeline(mhDevice, mhOpaquePipeline, NULL);
 		if (mhTransparentPipeline)	mcVulkan.vkDestroyPipeline(mhDevice, mhTransparentPipeline, NULL);
 		if (mhAdditivePipeline)		mcVulkan.vkDestroyPipeline(mhDevice, mhAdditivePipeline, NULL);
+		if (mhEdgePipeline)			mcVulkan.vkDestroyPipeline(mhDevice, mhEdgePipeline, NULL);
 		if (mhPipelineLayout)		mcVulkan.vkDestroyPipelineLayout(mhDevice, mhPipelineLayout, NULL);
 		mpDevice->DestroyPoolAfter(mhDescriptorPool, &msLastMark);
 		if (mhSetLayout)			mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhSetLayout, NULL);
@@ -895,9 +897,10 @@ VkShaderModule CVulkanRenderer::CreateShader(const uint32* puiCode, size uiSize)
 // mirrored mesh's are wound the other way, are set for each draw.  A
 // transparent triangle tests depth and doesn't write it, and blends.
 // Alpha isn't written: the target's stays as it was cleared, opaque.
+// With bEdges they're lines, and the vertex shader's EDGES is set.
 //
 //////////////////////////////////////////////////////////////////////////
-VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend)
+VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend, bool bEdges)
 {
 	VkPipelineShaderStageCreateInfo				asStages[2];
 	VkVertexInputBindingDescription				asBindings[5];
@@ -910,10 +913,13 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	VkPipelineDepthStencilStateCreateInfo		sDepth;
 	VkPipelineColorBlendAttachmentState			sBlendAttachment;
 	VkPipelineColorBlendStateCreateInfo			sBlend;
-	VkDynamicState								aeDynamic[4];
+	VkDynamicState								aeDynamic[5];
 	VkPipelineDynamicStateCreateInfo			sDynamic;
 	VkPipelineRenderingCreateInfo				sRendering;
 	VkGraphicsPipelineCreateInfo				sCreate;
+	VkSpecializationMapEntry					sEdgesEntry;
+	VkSpecializationInfo						sEdges;
+	VkBool32									uiEdges;
 	VkFormat									eColourFormat;
 	VkPipeline									hPipeline;
 	uint32										i;
@@ -923,6 +929,15 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	asStages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
 	asStages[0].module = hVertex;
 	asStages[0].pName = "main";
+	uiEdges = VK_TRUE;
+	memset(&sEdgesEntry, 0, sizeof(sEdgesEntry));
+	sEdgesEntry.size = sizeof(uiEdges);
+	memset(&sEdges, 0, sizeof(sEdges));
+	sEdges.mapEntryCount = 1;
+	sEdges.pMapEntries = &sEdgesEntry;
+	sEdges.dataSize = sizeof(uiEdges);
+	sEdges.pData = &uiEdges;
+	asStages[0].pSpecializationInfo = bEdges ? &sEdges : NULL;
 	asStages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
 	asStages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
 	asStages[1].module = hFragment;
@@ -955,7 +970,7 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 
 	memset(&sAssembly, 0, sizeof(sAssembly));
 	sAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-	sAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+	sAssembly.topology = bEdges ? VK_PRIMITIVE_TOPOLOGY_LINE_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
 	memset(&sViewport, 0, sizeof(sViewport));
 	sViewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
@@ -968,6 +983,7 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	sRasterisation.cullMode = VK_CULL_MODE_BACK_BIT;  //Set for each draw, as the front face is.
 	sRasterisation.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
 	sRasterisation.lineWidth = 1.0f;
+	sRasterisation.depthBiasEnable = bEdges ? VK_FALSE : VK_TRUE;  //By what PushFaces says.
 
 	memset(&sMultisample, 0, sizeof(sMultisample));
 	sMultisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
@@ -1011,9 +1027,10 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	aeDynamic[1] = VK_DYNAMIC_STATE_SCISSOR;
 	aeDynamic[2] = VK_DYNAMIC_STATE_FRONT_FACE;
 	aeDynamic[3] = VK_DYNAMIC_STATE_CULL_MODE;
+	aeDynamic[4] = VK_DYNAMIC_STATE_DEPTH_BIAS;
 	memset(&sDynamic, 0, sizeof(sDynamic));
 	sDynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-	sDynamic.dynamicStateCount = 4;
+	sDynamic.dynamicStateCount = 5;
 	sDynamic.pDynamicStates = aeDynamic;
 
 	eColourFormat = VULKAN_COLOUR_FORMAT;
@@ -1046,8 +1063,9 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A pipeline for opaque triangles, one for transparent and one for
-// additive, sharing the shaders, which are only needed while they're made.
+// A pipeline for opaque triangles, one for transparent, one for additive
+// and one for edges, sharing the shaders, which are only needed while
+// they're made.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreatePipelines(void)
@@ -1083,6 +1101,7 @@ bool CVulkanRenderer::CreatePipelines(void)
 		mhOpaquePipeline = CreatePipeline(hVertex, hFragment, VB_Opaque);
 		mhTransparentPipeline = CreatePipeline(hVertex, hFragment, VB_Alpha);
 		mhAdditivePipeline = CreatePipeline(hVertex, hFragment, VB_Additive);
+		mhEdgePipeline = CreatePipeline(hVertex, hFragment, VB_Opaque, true);
 	}
 	if (hVertex)
 	{
@@ -1092,7 +1111,7 @@ bool CVulkanRenderer::CreatePipelines(void)
 	{
 		mcVulkan.vkDestroyShaderModule(mhDevice, hFragment, NULL);
 	}
-	return (mhOpaquePipeline != VK_NULL_HANDLE) && (mhTransparentPipeline != VK_NULL_HANDLE) && (mhAdditivePipeline != VK_NULL_HANDLE);
+	return (mhOpaquePipeline != VK_NULL_HANDLE) && (mhTransparentPipeline != VK_NULL_HANDLE) && (mhAdditivePipeline != VK_NULL_HANDLE) && (mhEdgePipeline != VK_NULL_HANDLE);
 }
 
 
@@ -1341,6 +1360,7 @@ bool CVulkanRenderer::BeginFrame(int32 iWidth, int32 iHeight, uint32 uiBackgroun
 	sScissor.extent.width = (uint32)iWidth;
 	sScissor.extent.height = (uint32)iHeight;
 	mcVulkan.vkCmdSetScissor(mhCommands, 0, 1, &sScissor);
+	PushFaces(false);
 	return true;
 }
 
@@ -1375,6 +1395,20 @@ void CVulkanRenderer::UseTransparent(void)
 void CVulkanRenderer::UseAdditive(void)
 {
 	mcVulkan.vkCmdBindPipeline(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhAdditivePipeline);
+	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &masFrameSets.Get(muiFrameSet)->hSet, 0, NULL);
+}
+
+
+void CVulkanRenderer::PushFaces(bool bPush) { mcVulkan.vkCmdSetDepthBias(mhCommands, 0.0f, 0.0f, bPush ? 1.0f : 0.0f); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::UseEdges(void)
+{
+	mcVulkan.vkCmdBindPipeline(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhEdgePipeline);
 	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &masFrameSets.Get(muiFrameSet)->hSet, 0, NULL);
 }
 

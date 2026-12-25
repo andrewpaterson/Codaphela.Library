@@ -89,6 +89,9 @@ struct SRasterViewVertex
 //FitOrbit is for a view that spins by itself: a box turns around its middle with SetOrbit's yaw and stays on the screen.
 //A mesh is y up (SupportLib's Mesh.h), so SetOrbit's yaw turns it around its Y and its pitch tilts it around the screen's X.
 //
+//Nearer is the depth of what's nearer than iDepth by as far as iPixels pixels are wide there: how an edge is kept in front of the
+//faces it's the edge of.
+//
 //SetView puts the camera somewhere: what turns the mesh onto the screen's axes, the point it turns around, and how far the eye is
 //from it.  The Get functions read it back.  NumChanges goes up whenever what it shows changes, so that what set it can tell the
 //controls have moved it.
@@ -135,6 +138,7 @@ public:
 	void				ToView(SRasterViewVertex* psDest, SInt32Vec3* psPosition);
 	void				FromView(SRasterScreenVertex* psDest, SRasterViewVertex* psView);
 	void				ViewToMesh(SRasterUnitVec3* psDest, SRasterUnitVec3* psView);
+	int32				Nearer(int32 iDepth, int32 iPixels) const;
 
 	ERasterProjection	GetProjection(void) const;
 	SFloat4x4*			GetRotation(void);
