@@ -189,6 +189,15 @@ void TestLayeredConnectionReadsAndWrites(void)
 	AssertTrue(cLayered.Get(3, &uiSize, NULL, 0));
 	AssertLSize(4, uiSize);
 
+	//So does a size of 0.
+	AssertTrue(cLayered.Set(2, (void*)"lava", 0));
+	AssertLayeredString("lava", &cLayered, 2);
+	AssertLayeredString("rock", pcLevel, 2);
+	AssertTrue(cLayered.Put(2, (void*)"rock", 0));
+	AssertLayeredString("rock", &cLayered, 2);
+	AssertTrue(cLayered.Get(2, &uiSize, NULL, 0));
+	AssertLSize(5, uiSize);
+
 	//New objects number above the level.
 	oiRabbit = pcGameSequence->GetNext();
 	AssertLong(4LL, oiRabbit);

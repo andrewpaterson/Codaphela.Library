@@ -132,8 +132,8 @@ stays removed if the write fails.  A NULL or empty name adds it without one.
 ### [`CLayeredConnection::Set`]
 
 Changes the bytes of a record the stack holds, found by its index or its name.  A record of the writable layer is
-changed there.  A record of a lower layer is copied up with the new bytes (PutCopyingUp); the forms without a size
-ask the lower layer for the record's length first.
+changed there.  A record of a lower layer is copied up with the new bytes (PutCopyingUp); the forms without a size,
+and a size of 0, keep the record's length and read that many bytes from pvData.
 
 - Returns: false if no layer holds the record or the name.
 
@@ -149,7 +149,8 @@ The form without a name copies the record up with the name it has below, or adds
   index is taken out.
 - The name is another record's, or the index exists under another name or none: an error.
 
-A NULL or empty name is the form without a name.
+A NULL or empty name is the form without a name, where [`CNamedIndexedData::Put`] refuses it for a record that exists.
+A size of 0 keeps the length of a record that exists.
 
 - Returns: false, logged, on those errors and for an index below 0; otherwise what the writable layer returns.
 
@@ -308,6 +309,8 @@ Checks that oi can be a record's index.  Add and Put call it before they write.
 Writes the record of index oi to the writable layer.  If the writable layer holds it, or no layer does, it puts the
 bytes without a name and then takes out any tombstone.  If only a lower layer holds it, it reads the record's name from
 that layer and puts the bytes under that name, so the copy in the writable layer carries the record's name.
+
+- `uiDataSize`: 0 keeps the length of a record that exists, which it reads from the lower layer.
 
 - Returns: false, logged, if oi is below 0; false if the writable layer's Put fails or the tombstone can't be removed.
 
