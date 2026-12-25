@@ -18,7 +18,7 @@ that leads out of the directory fails the read, unless the program lets Read inc
 that includes itself, or one that is including it, always fails the read.  Nothing limits how many files a file may
 include, or how often it includes the same one.
 
-One object reads one file: a second Read would add to a tree that has a root already.  Kill and Init between.
+One object reads one file: a second Read fails, as the tree has a root already.  Kill and Init between.
 
 Not done, or wrong:
 

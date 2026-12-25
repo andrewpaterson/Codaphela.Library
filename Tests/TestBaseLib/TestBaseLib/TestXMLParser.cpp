@@ -633,6 +633,34 @@ void TestXMLParserLatin1Names(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A document that has a root tag takes no second one: the parse fails and the tree stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserSecondParse(void)
+{
+	CMarkup		cMarkup;
+	CXMLParser	cXMLParser;
+	SLogConfig	sLogConfig;
+
+	cMarkup.Init();
+	cXMLParser.Init("<A/>", "InMemory", &cMarkup, &gcLogger);
+	AssertTritrue(cXMLParser.Parse());
+	cXMLParser.Kill();
+
+	sLogConfig = gcLogger.SetSilent();
+	cXMLParser.Init("<B/>", "InMemory", &cMarkup, &gcLogger);
+	AssertTrierror(cXMLParser.Parse());
+	cXMLParser.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+
+	AssertTrue(cMarkup.mpcDoc->Is("A"));
+	AssertNull(cMarkup.mpcDoc->AppendTag(NULL, "C", 0, 0));
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -655,6 +683,7 @@ void TestXMLParser(void)
 	TestXMLParserSpaceBeforeValue();
 	TestXMLParserPositions();
 	TestXMLParserLatin1Names();
+	TestXMLParserSecondParse();
 
 	DataMemoryKill();
 	TestStatistics();
