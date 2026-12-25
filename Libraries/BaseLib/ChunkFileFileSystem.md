@@ -70,7 +70,7 @@ WriteClose ends the containers but leaves their names here.
 ### [`CChunkFileFileSystem::mszLastChunkName`]
 
 The last name of the path WriteChunkBegin was given, which WriteChunkEnd names the chunk with and then frees.  Init
-and _Init make it empty.  Kill doesn't free it.
+and _Init make it empty.
 
 ### [`CChunkFileFileSystem::mpcChunkFile`]
 
@@ -88,13 +88,14 @@ initialised on its file ([`CChunkFile::Init`]).
 
 ### [`CChunkFileFileSystem::Kill`]
 
-Frees the open containers' names and forgets the chunk file.  It doesn't close or Kill the chunk file.
+Frees the open containers' names and the last name, and forgets the chunk file.  It doesn't close or Kill the chunk
+file.
 
 ### [`CChunkFileFileSystem::WriteOpen`]
 
 Empties the open containers and opens the chunk file for writing ([`CChunkFile::WriteOpen`]), which writes its header
-and begins the file's own chunk.  With uiUserID, the header says what kind of chunk file it is ([`CChunkFile::GetUserID`]);
-[`CChunkFileObjectWriter::Begin`] gives CHUNKED_OBJECT_FILE.
+and begins the file's own chunk.  With uiUserID, the header says what kind of chunk file it is
+([`CChunkFile::GetUserID`]); [`CChunkFileObjectWriter::Begin`] gives CHUNKED_OBJECT_FILE.
 
 - Returns: false if the file couldn't be created or its header written.
 
@@ -105,7 +106,7 @@ containers past those the path shares with them (WriteUnmatchedChunkEnds), begin
 (WriteNewUnmatchedChunks), keeps the path's containers as the open ones, and begins the chunk.  Without a path
 (protected), it begins a chunk in the chunk file ([`CChunkFile::WriteChunkBegin`]), unnamed until it is ended.
 
-- Returns: false if ending or beginning a chunk failed.
+- Returns: false if ending or beginning a chunk failed, or, with an error logged, for a NULL or empty path.
 
 ### [`CChunkFileFileSystem::WriteChunkEnd`]
 

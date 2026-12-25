@@ -1,3 +1,4 @@
+#include "Logger.h"
 #include "ChunkFileFileSystem.h"
 #include "ErrorTypes.h"
 
@@ -57,6 +58,7 @@ void CChunkFileFileSystem::Init(CChunkFile* pcChunkFile)
 //////////////////////////////////////////////////////////////////////////
 void CChunkFileFileSystem::Kill(void)
 {
+	mszLastChunkName.Kill();
 	maszOpenChunkNames.Kill();
 	mpcChunkFile = NULL;
 }
@@ -141,23 +143,30 @@ bool CChunkFileFileSystem::WriteChunkBegin(const char* szChunkName)
 {
 	CArrayChars		aszChunkNames;
 	size			iMatchingOpen;
+	bool			bResult;
 
 	aszChunkNames.Init();
 	aszChunkNames.Split(szChunkName, '/');
+	if (aszChunkNames.NumElements() == 0)
+	{
+		aszChunkNames.Kill();
+		return gcLogger.Error2(__METHOD__, " Could not write a chunk that has no name.", NULL);
+	}
+	mszLastChunkName.Kill();
 	mszLastChunkName.Init(aszChunkNames.Tail()->Text());
 	aszChunkNames.RemoveTail();
 
 	iMatchingOpen = FindChunkNamesMatching(&maszOpenChunkNames, &aszChunkNames);
 
-	ReturnOnFalse(WriteUnmatchedChunkEnds(iMatchingOpen));
-
-	ReturnOnFalse(WriteNewUnmatchedChunks(iMatchingOpen, &aszChunkNames));
-
-	maszOpenChunkNames.ReInit();
-	maszOpenChunkNames.Copy(&aszChunkNames);
+	bResult = WriteUnmatchedChunkEnds(iMatchingOpen) && WriteNewUnmatchedChunks(iMatchingOpen, &aszChunkNames);
+	if (bResult)
+	{
+		maszOpenChunkNames.ReInit();
+		maszOpenChunkNames.Copy(&aszChunkNames);
+	}
 	aszChunkNames.Kill();
 
-	return WriteChunkBegin();
+	return bResult && WriteChunkBegin();
 }
 
 
