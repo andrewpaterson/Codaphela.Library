@@ -118,7 +118,8 @@ directory.
 
 ### [`CFatVolume::muiNoOfClusters`]
 
-How many clusters the volume has.  They are numbered from 2, so the last is this number and one more.
+How many clusters the volume has.  They are numbered from 2, so the last is this number and one more.  It is no more
+than the FAT has entries for.
 
 ### [`CFatVolume::muiNoOfReservedSectors`]
 
@@ -674,7 +675,9 @@ counts of sectors and clusters, the file system, where the first FAT, the root d
 the shifts, the ID and the label.  The file system follows from the cluster count.
 
 It refuses the block if the volume would be FAT12, or if a FAT is too small for the clusters
-(CheckFileAllocationTableLargeEnough).  Some fields are already set by then.
+(CheckFileAllocationTableLargeEnough).  Some fields are already set by then.  A FAT that is short only of its first
+two entries, which aren't clusters', is accepted, and the clusters it has no entry for are left out of the count, so
+they are never used.
 
 - `puiPartitionsTried`: one is added to it when the block is refused.
 - `uiHiddenSectors`: the drive's sector the volume starts at, which is added to every sector number.
@@ -1028,7 +1031,8 @@ Whether uiSectorsPerCluster is a power of two.  It must not be 0, which would lo
 
 ### [`CFatVolume::CheckFileAllocationTableLargeEnough`]
 
-Whether a FAT of uiFatSize sectors has room for uiNoOfClusters entries, of two bytes on FAT16 and four on FAT32.
+Whether a FAT of uiFatSize sectors has room for uiNoOfClusters entries, of two bytes on FAT16 and four on FAT32.  It
+doesn't count the FAT's first two entries, which InitialiseVolumeParametersFromBPB allows for.
 
 ### [`CFatVolume::GenerateUniqueShortNameWithSuffix`]
 

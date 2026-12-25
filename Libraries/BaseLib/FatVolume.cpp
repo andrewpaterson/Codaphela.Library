@@ -90,6 +90,8 @@ uint8 CFatVolume::PowerOfTwoShift(uint32 uiSize) noexcept
 //////////////////////////////////////////////////////////////////////////
 bool CFatVolume::InitialiseVolumeParametersFromBPB(uint8* puiPartitionsTried, SFatBIOSParameterBlock* psBPB, uint32 uiHiddenSectors) noexcept
 {
+	uint32	uiEntriesPerSector;
+
 	// get all the info we need from BPB.
 	muiRootDirectorySectors = ((psBPB->uiRootEntryCount * 32) + (psBPB->uiBytsPerSector - 1)) / psBPB->uiBytsPerSector;
 	muiFatSize = (psBPB->uiFATSzFat16) ? psBPB->uiFATSzFat16 : psBPB->uFatEx.sFat32.uiFATSzFat32;
@@ -104,6 +106,13 @@ bool CFatVolume::InitialiseVolumeParametersFromBPB(uint8* puiPartitionsTried, SF
 	{
 		(*puiPartitionsTried)++;
 		return false;
+	}
+
+	//The FAT's first two entries aren't clusters': a cluster it has no entry for isn't used.
+	uiEntriesPerSector = muiBytesPerSector / ((meFileSystem == FAT_FS_TYPE_FAT16) ? 2 : 4);
+	if (muiFatSize <= (muiNoOfClusters + 1) / uiEntriesPerSector)
+	{
+		muiNoOfClusters = muiFatSize * uiEntriesPerSector - 2;
 	}
 
 	muiHiddenSectors = uiHiddenSectors;

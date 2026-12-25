@@ -2960,6 +2960,55 @@ void TestFatBugFailedSeek(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A volume's last one or two clusters, which its FAT had no room for past the
+// two entries before the first cluster's, had their entries in the sector after
+// the FAT.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFatTooSmall(void)
+{
+	CFatBugOffsetDrive		cDrive;
+	CFatVolume				cVolume;
+	uint8					auiSector[512];
+	SFatBIOSParameterBlock*	psBPB;
+	uint16					uiSectors;
+	uint32					uiEntries;
+	int						i;
+
+	cDrive.muiOffset = 0;
+	cDrive.muiBadSector = 0xFFFFFFFF;
+	cDrive.Init((uint64)4500);
+	cDrive.SetMaxSectorForTesting(4300);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Full", 1, &cDrive));
+	cDrive.SetMaxSectorForTesting(4500);
+	AssertTrue(cDrive.Read(0, auiSector));
+	psBPB = (SFatBIOSParameterBlock*)auiSector;
+	uiEntries = (uint32)psBPB->uiFATSzFat16 * 256;
+
+	//From two clusters fewer than the FAT's entries, which are all it has room for, to one more than them.
+	uiSectors = (uint16)(psBPB->uiReservedSectorCount + 2 * psBPB->uiFATSzFat16 + 32 + uiEntries - 2);
+	for (i = 0; i < 4; i++)
+	{
+		psBPB->uiTotalSectorsFat16 = uiSectors + (uint16)i;
+		AssertTrue(cDrive.Write(0, auiSector));
+		if (i < 3)
+		{
+			AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+			AssertInt(uiEntries - 2, cVolume.GetNumClusters());
+			AssertInt(uiEntries - 3, cVolume.GetTotalFreeClusters());
+		}
+		else
+		{
+			AssertInt(FAT_INVALID_FAT_VOLUME, cVolume.Mount(&cDrive));
+		}
+		AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	}
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -3001,6 +3050,7 @@ void TestFatFaults(void)
 	TestFatBugEndWithAttributes();
 	TestFatBugRenameLowerCase();
 	TestFatBugFailedSeek();
+	TestFatBugFatTooSmall();
 
 	TestStatistics();
 }

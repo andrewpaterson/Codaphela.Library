@@ -1989,6 +1989,47 @@ VolumeFatCompared:
 		bcs VolumeLargeEnough
 		jmp VolumeNotMounted
 VolumeLargeEnough:
+		; The FAT's first two entries aren't clusters': a cluster it has no entry for isn't used.  M_SHIFT the shift of
+		; a sector's entries; muiNoOfClusters = (muiFatSize << it) - 2 if muiFatSize <= (muiNoOfClusters + 1) >> it.
+		dec [D + M_SHIFT]
+		jsr IsFat32
+		bne VolumeEntriesShift
+		dec [D + M_SHIFT]
+VolumeEntriesShift:
+		ldy CFatVolume_muiNoOfClusters
+		ldx F_WORK
+		jsr GetMember32
+		inc [D + F_WORK]
+		bne VolumeLastEntry
+		inc [D + F_WORK + 2]
+VolumeLastEntry:
+		lda [D + M_SHIFT]
+		ldx F_WORK
+		jsr ShiftRight32
+		ldy CFatVolume_muiFatSize
+		ldx F_CLUSTER
+		jsr GetMember32
+		lda [D + F_WORK]
+		cmp [D + F_CLUSTER]
+		lda [D + F_WORK + 2]
+		sbc [D + F_CLUSTER + 2]
+		bcc VolumeClustersKnown
+VolumeFatClusters:
+		asl [D + F_CLUSTER]
+		rol [D + F_CLUSTER + 2]
+		dec [D + M_SHIFT]
+		bne VolumeFatClusters
+		lda [D + F_CLUSTER]
+		sec
+		sbc 2
+		sta [D + F_CLUSTER]
+		bcs VolumeFatClustersSet
+		dec [D + F_CLUSTER + 2]
+VolumeFatClustersSet:
+		ldy CFatVolume_muiNoOfClusters
+		ldx F_CLUSTER
+		jsr SetMember32
+VolumeClustersKnown:
 
 		; muiHiddenSectors, muiNoOfReservedSectors (with the hidden sectors), muiFirstDataSector, the information
 		; sector.
