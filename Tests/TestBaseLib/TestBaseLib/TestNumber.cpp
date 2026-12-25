@@ -1604,6 +1604,21 @@ void TestTruncatePastPrecision(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An error has no digits to move.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestShiftErrors(void)
+{
+	CNumber		cNumber;
+
+	AssertTrue(cNumber.Init(5)->DivisionByZero()->Shift(3)->IsDivisionByZero());
+	AssertTrue(cNumber.Init(5)->NotANumber()->Shift(-3)->IsNAN());
+	AssertTrue(cNumber.Init(5)->Overflow(-1)->Shift(3)->IsOverflow());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1656,6 +1671,7 @@ void TestNumber(void)
 	TestUnderflowCarried();
 	TestLogarithmFewWholeNumbers();
 	TestTruncatePastPrecision();
+	TestShiftErrors();
 
 	NumberKill();
 	TypeConverterKill();

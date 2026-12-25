@@ -1451,7 +1451,7 @@ CNumber* CNumber::Shift(int16 iOffset)
 		return this;
 	}
 
-	if (IsOverflow() || IsNAN())
+	if (IsError())
 	{
 		return this;
 	}

@@ -916,7 +916,7 @@ Multiplies the number by 180 and divides it by pi, with pi taken to the whole nu
 Multiplies the number by 10 to the power iOffset by moving its digits: up for a positive offset, down for a
 negative one.  123.456 shifted by 2 is 12345.6.  A digit moved above the most whole numbers makes an overflow.
 Digits moved below the smallest decimal are lost, with underflow; if all go, the number is zero with underflow.
-Zero, an overflow and a not-a-number are left as they are.
+Zero and an error are left as they are.
 
 - Returns: the number.
 
