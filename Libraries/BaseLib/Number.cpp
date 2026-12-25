@@ -411,13 +411,12 @@ CNumber* CNumber::Init(const char* szNumber, int16 iMaxWholeNumbers, int16 iMaxD
 			{
 				cDigits[iPos] = 0;
 				iPos++;
-				bAnyDigits = true;
 			}
 			iDecimalPoint = iPos;
 		}
 		else if (c == '-')
 		{
-			if (!bAnyDigits)
+			if (!bAnyDigits && (iDecimalPoint == 0))
 			{
 				iSign = -1;
 			}
