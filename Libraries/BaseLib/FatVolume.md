@@ -704,7 +704,7 @@ comes to (FindNextRawDirectoryEntry):
 - A deleted entry drops the long name gathered and is passed over.
 - Any other entry is passed over if the filter doesn't let its attributes through
   ([`SFatQueryState::uiAttributes`]).
-- An entry whose first byte is 0 is the directory's end, and the walk stops there.
+- An entry whose first byte is 0 is the directory's end, and the walk stops there whatever its attributes.
 
 Where it stops, it keeps the gathered long name only if every part came just before the entry and their checksum
 is the short name's.  An entry with no long name but with a lower case bit gets one made from its short name
