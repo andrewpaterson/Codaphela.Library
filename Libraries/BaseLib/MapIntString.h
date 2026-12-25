@@ -26,7 +26,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //A sorted map from int to text, each text copied into the map.
-//Its value is the text itself, of any length, so to the base class it is a map to the text's first char.
 class CMapIntString : public CMapIntTemplate<char>
 {
 public:
