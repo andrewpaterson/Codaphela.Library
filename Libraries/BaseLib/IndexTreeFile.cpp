@@ -257,6 +257,10 @@ bool CIndexTreeFile::InitRoot(void)
 	{
 		//The data size on the root is always zero.
 		mpcRoot = AllocateRoot(cRootDataIndex);
+		if (mpcRoot == NULL)
+		{
+			return gcLogger.Error2(__METHOD__, " Could not allocate the root node.", NULL);
+		}
 		iFileSize = mpcRoot->CalculateFileSize(mpcDataCallback);
 
 		pcRootIndexFile = mcIndexFiles.GetFile(cRootDataIndex.muiFile);
@@ -296,6 +300,10 @@ bool CIndexTreeFile::InitRoot(void)
 		}
 
 		mpcRoot = AllocateRoot();
+		if (mpcRoot == NULL)
+		{
+			return gcLogger.Error2(__METHOD__, " Could not allocate the root node.", NULL);
+		}
 		bResult = Write(mpcRoot);
 		if (!bResult)
 		{
@@ -361,7 +369,10 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateRoot(void)
 
 	iRootNodeSize = CalculateRootNodeSize();
 	pcNode = (CIndexTreeNodeFile*)Malloc(iRootNodeSize);
-	pcNode->Init(this, NULL, 0, MAX_UINT8, 0);
+	if (pcNode)
+	{
+		pcNode->Init(this, NULL, 0, MAX_UINT8, 0);
+	}
 	return pcNode;
 }
 
@@ -377,7 +388,10 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateRoot(CFileDataIndex cFileIndex)
 
 	iAdditionalSize = CalculateRootNodeSize();
 	pcNode = (CIndexTreeNodeFile*)Malloc(SizeofNode() + iAdditionalSize);
-	pcNode->Init(this, NULL, 0, MAX_UINT8, cFileIndex, 0);
+	if (pcNode)
+	{
+		pcNode->Init(this, NULL, 0, MAX_UINT8, cFileIndex, 0);
+	}
 	return pcNode;
 }
 
@@ -394,7 +408,10 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeSingle(CIndexTreeNodeFile* pcPar
 	pcNode = NULL;
 	uiSize = CalculateNodeSize(0, uiDataSize);
 	pcNode = (CIndexTreeNodeFile*)Malloc(uiSize);
-	pcNode->Init(this, pcParent, uiIndexInParent);
+	if (pcNode)
+	{
+		pcNode->Init(this, pcParent, uiIndexInParent);
+	}
 	return pcNode;
 }
 
@@ -412,7 +429,10 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeRange(CIndexTreeNodeFile* pcPare
 	iRequiredIndices = CIndexTreeNodeFile::NumIndexes(uiFirstIndex, uiLastIndex);
 	uiSize = CalculateNodeSize(iRequiredIndices, uiDataSize);
 	pcNode = (CIndexTreeNodeFile*)Malloc(uiSize);
-	pcNode->Init(this, pcParent, uiFirstIndex, uiLastIndex, uiDataSize, uiIndexInParent);
+	if (pcNode)
+	{
+		pcNode->Init(this, pcParent, uiFirstIndex, uiLastIndex, uiDataSize, uiIndexInParent);
+	}
 	return pcNode;
 }
 
@@ -808,7 +828,7 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateKey(uint8* puiKey, size iKeySize)
 		pcCurrent = AllocateChildNode(pcCurrent, c);
 		if (pcCurrent == NULL)
 		{
-			//A node on the way couldn't be read.
+			//A node on the way couldn't be read or allocated.
 			return NULL;
 		}
 		bExecute = LoopKey(&i, iKeySize);
@@ -908,6 +928,10 @@ CIndexTreeNodeFile* CIndexTreeFile::ReallocateNodeForContainIndex(CIndexTreeNode
 
 	pcOldNode = pcNode;
 	pcNode = (CIndexTreeNodeFile*)Realloc(pcNode, tNewNodeSize);
+	if (pcNode == NULL)
+	{
+		return NULL;
+	}
 
 	pcNode->Contain(uiIndex, INDEX_TREE_FILE_NODE_UNALLOCATED_BYTE);
 	//pcNode->SetDirtyNode(true);
@@ -966,7 +990,8 @@ CIndexTreeNodeFile* CIndexTreeFile::ReallocateNodeForSmallerData(CIndexTreeNodeF
 	}
 	else
 	{
-		return NULL;
+		//The block is only larger than it need be.
+		return pcOldNode;
 	}
 }
 
@@ -1010,11 +1035,20 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateChildNode(CIndexTreeNodeFile* pcPare
 	pcChildNodeOnParent = pcParent->Get(uiIndexInParent);
 	if (pcChildNodeOnParent == NULL)  //Uncontained, off the left or the right of the parent node's indexes.
 	{
-		//This causes the parent node to be re-allocated as its indexes must be grown.
-		pcReallocedParent = ReallocateNodeForContainIndex(pcParent, uiIndexInParent);
+		pcNewFileNode = AllocateNodeSingle(pcParent, uiIndexInParent, 0);
+		if (pcNewFileNode == NULL)
+		{
+			return NULL;
+		}
 
-		//The new node must also still be allocated.  Two nodes have been altered (the parent and the new node).
-		pcNewFileNode = AllocateNodeSingle(pcReallocedParent, uiIndexInParent, 0);
+		//This causes the parent node to be re-allocated as its indexes must be grown.  Two nodes have been altered (the
+		//parent and the new node).
+		pcReallocedParent = ReallocateNodeForContainIndex(pcParent, uiIndexInParent);
+		if (pcReallocedParent == NULL)
+		{
+			FreeNode(pcNewFileNode);
+			return NULL;
+		}
 
 		pcReallocedParent->SetMemory(uiIndexInParent, pcNewFileNode);
 
@@ -1047,6 +1081,10 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateChildNode(CIndexTreeNodeFile* pcPare
 		else if (pcChildNodeOnParent->IsUnallocated())
 		{
 			pcNewFileNode = AllocateNodeSingle(pcParent, uiIndexInParent, 0);
+			if (pcNewFileNode == NULL)
+			{
+				return NULL;
+			}
 
 			pcChildNodeOnParent->Init(pcNewFileNode);
 
@@ -1218,6 +1256,11 @@ CIndexTreeNodeFile* CIndexTreeFile::ReallocateNodeForUncontainIndex(CIndexTreeNo
 		pcOldNode = pcNode;
 
 		pcNode = (CIndexTreeNodeFile*)Realloc(pcNode, tNewNodeSize);
+		if (pcNode == NULL)
+		{
+			//The block is only larger than it need be.
+			return pcOldNode;
+		}
 		RemapNodePointers(pcOldNode, pcNode);
 	}
 
@@ -3508,6 +3551,10 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	else if (pcCurrent->IsUnallocated())
 	{
 		pcNewFileNode = AllocateNodeRange(pcParent, uiIndexInParent, uiFirstIndex, uiLastIndex, uiDataSize);
+		if (pcNewFileNode == NULL)
+		{
+			return NULL;
+		}
 		pcNewFileNode->SetDirtyNode(true);
 
 		bDirty = pcParent->SetMemory(uiIndexInParent, pcNewFileNode);
@@ -3545,6 +3592,10 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	else if (pcCurrent->IsUnallocated())
 	{
 		pcNewFileNode = AllocateNodeSingle(pcParent, uiIndexInParent, uiDataSize);
+		if (pcNewFileNode == NULL)
+		{
+			return NULL;
+		}
 		pcNewFileNode->SetDirtyNode(true);
 
 		bDirty = pcParent->SetMemory(uiIndexInParent, pcNewFileNode);
