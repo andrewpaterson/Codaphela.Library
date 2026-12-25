@@ -139,7 +139,7 @@ bool CIndexAccess::PutLongChar(int64 lliKey, char cData)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexAccess::PutLongString(int64 lliKey, const char* pszData)
 {
-	return Put((uint8*)&lliKey, sizeof(int64), pszData, StrDataSize(pszData));
+	return Put((uint8*)&lliKey, sizeof(int64), NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
@@ -209,7 +209,7 @@ bool CIndexAccess::PutIntChar(int32 iKey, char cData)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexAccess::PutIntString(int32 iKey, const char* pszData)
 {
-	return Put((uint8*)&iKey, sizeof(int32), pszData, StrDataSize(pszData));
+	return Put((uint8*)&iKey, sizeof(int32), NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
@@ -229,7 +229,7 @@ bool CIndexAccess::PutIntData(int32 iKey, void* pvData, size iDataSize)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexAccess::PutStringString(const char* pszKey, const char* pszData)
 {
-	return Put((uint8*)pszKey, StrKeySize(pszKey), pszData, StrDataSize(pszData));
+	return Put((uint8*)pszKey, StrKeySize(pszKey), NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 
@@ -279,7 +279,7 @@ bool CIndexAccess::PutKeyLong(uint8* puiKey, size iKeySize, int64 iData)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexAccess::PutKeyString(uint8* puiKey, size iKeySize, const char* pszData)
 {
-	return Put((uint8*)puiKey, iKeySize, pszData, StrDataSize(pszData));
+	return Put((uint8*)puiKey, iKeySize, NullToEmpty(pszData), StrDataSize(pszData));
 }
 
 

@@ -86,8 +86,8 @@ Puts cData (1 byte) as the value of the key lliKey (its 8 bytes), replacing any 
 
 ### [`CIndexAccess::PutLongString`]
 
-Puts a copy of pszData with its 0 as the value of the key lliKey (its 8 bytes), replacing any value it had.  For NULL
-or "" it passes a value of no bytes.
+Puts a copy of pszData with its 0 as the value of the key lliKey (its 8 bytes), replacing any value it had.  NULL is put
+as "".
 
 - Returns: whether it was put.
 
@@ -171,8 +171,8 @@ Puts cData (1 byte) as the value of the key iKey (its 4 bytes), replacing any va
 
 ### [`CIndexAccess::PutIntString`]
 
-Puts a copy of pszData with its 0 as the value of the key iKey (its 4 bytes), replacing any value it had.  For NULL or
-"" it passes a value of no bytes.
+Puts a copy of pszData with its 0 as the value of the key iKey (its 4 bytes), replacing any value it had.  NULL is put
+as "".
 
 - Returns: whether it was put.
 
@@ -223,7 +223,7 @@ Puts lliData (8 bytes) as the value of the key pszKey (its characters, without i
 ### [`CIndexAccess::PutStringString`]
 
 Puts a copy of pszData with its 0 as the value of the key pszKey (its characters, without its 0), replacing any value
-it had.  For NULL or "" it passes a value of no bytes.
+it had.  NULL is put as "".
 
 - Returns: whether it was put.
 
@@ -255,7 +255,7 @@ Puts lliData (8 bytes) as the value of the key of the iKeySize bytes at puiKey, 
 ### [`CIndexAccess::PutKeyString`]
 
 Puts a copy of pszData with its 0 as the value of the key of the iKeySize bytes at puiKey, replacing any value it had.
-For NULL or "" it passes a value of no bytes.
+NULL is put as "".
 
 - Returns: whether it was put.
 

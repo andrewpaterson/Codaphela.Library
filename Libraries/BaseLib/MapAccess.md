@@ -68,8 +68,8 @@ Puts cData (1 byte) as the value of the key lliKey (its 8 bytes), replacing any 
 
 ### [`CMapAccess::PutLongString`]
 
-Puts a copy of pszData with its 0 as the value of the key lliKey (its 8 bytes), replacing any value it had.  For NULL
-or "" it passes a value of no bytes.
+Puts a copy of pszData with its 0 as the value of the key lliKey (its 8 bytes), replacing any value it had.  NULL is put
+as "".
 
 - Returns: the copy, or NULL if it couldn't be put.
 
@@ -112,8 +112,8 @@ Puts cData (1 byte) as the value of the key iKey (its 2 bytes), replacing any va
 
 ### [`CMapAccess::PutShortString`]
 
-Puts a copy of pszData with its 0 as the value of the key iKey (its 2 bytes), replacing any value it had.  For NULL or
-"" it passes a value of no bytes.
+Puts a copy of pszData with its 0 as the value of the key iKey (its 2 bytes), replacing any value it had.  NULL is put
+as "".
 
 - Returns: the copy, or NULL if it couldn't be put.
 
@@ -156,8 +156,8 @@ Puts cData (1 byte) as the value of the key iKey (its 4 bytes), replacing any va
 
 ### [`CMapAccess::PutIntString`]
 
-Puts a copy of pszData with its 0 as the value of the key iKey (its 4 bytes), replacing any value it had.  For NULL or
-"" it passes a value of no bytes.
+Puts a copy of pszData with its 0 as the value of the key iKey (its 4 bytes), replacing any value it had.  NULL is put
+as "".
 
 - Returns: the copy, or NULL if it couldn't be put.
 
@@ -208,7 +208,7 @@ Puts lliData (8 bytes) as the value of the key pszKey (its characters, without i
 ### [`CMapAccess::PutStringString`]
 
 Puts a copy of pszData with its 0 as the value of the key pszKey (its characters, without its 0), replacing any value
-it had.  For NULL or "" it passes a value of no bytes.
+it had.  NULL is put as "".
 
 - Returns: the copy, or NULL if it couldn't be put.
 
@@ -228,7 +228,7 @@ Puts iData (4 bytes) as the value of the key of the iKeySize bytes at pvKey, rep
 ### [`CMapAccess::PutKeyString`]
 
 Puts a copy of pszData with its 0 as the value of the key of the iKeySize bytes at pvKey, replacing any value it had.
-For NULL or "" it passes a value of no bytes.
+NULL is put as "".
 
 - Returns: the copy, or NULL if it couldn't be put.
 
