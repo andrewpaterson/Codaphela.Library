@@ -121,6 +121,7 @@ public:
 	virtual	void				FreeIterator(CIndexTreeIterator* pcIter) =0;
 
 protected:
+			bool	GetSized(uint8* puiKey, size iKeySize, void* pvData, size uiDataSize);
 			char*	GetString(uint8* puiKey, size iKeySize, char* pszDest, size uiMaxDataSize);
 			void*	GetPtr(uint8* puiKey, size iKeySize);
 

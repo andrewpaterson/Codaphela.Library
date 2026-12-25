@@ -295,32 +295,24 @@ char* CIndexAccess::GetLongString(int64 lliKey, char* pszDest, size uiMaxDataSiz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key's value, if it has one of exactly uiDataSize bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexAccess::GetSized(uint8* puiKey, size iKeySize, void* pvData, size uiDataSize)
+{
+	return (DataSize(puiKey, iKeySize) == uiDataSize) && Get(puiKey, iKeySize, pvData, NULL, uiDataSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CIndexAccess::GetLongInt(int64 lliKey, int32 iNullValue)
 {
-	size	iKeySize;
-	bool	bResult;
 	int32	i;
-	size	uiDataSize;
 
-	//noinspection CloneInconsistency: the key is an int64 and the value an int32.
-	iKeySize = sizeof(int64);
-	uiDataSize = DataSize((uint8*)&lliKey, iKeySize);
-	if (uiDataSize != sizeof(int32))
-	{
-		return iNullValue;
-	}
-
-	bResult = Get((uint8*)&lliKey, iKeySize, &i, NULL, sizeof(int32));
-	if (bResult)
-	{
-		return i;
-	}
-	else
-	{
-		return iNullValue;
-	}
+	return GetSized((uint8*)&lliKey, sizeof(lliKey), &i, sizeof(int32)) ? i : iNullValue;
 }
 
 
@@ -330,27 +322,9 @@ int32 CIndexAccess::GetLongInt(int64 lliKey, int32 iNullValue)
 //////////////////////////////////////////////////////////////////////////
 int64 CIndexAccess::GetLongLong(int64 lliKey, int64 lliNullValue)
 {
-	size	iKeySize;
-	bool	bResult;
 	int64	lli;
-	size	uiDataSize;
 
-	iKeySize = sizeof(int64);
-	uiDataSize = DataSize((uint8*)&lliKey, iKeySize);
-	if (uiDataSize != sizeof(int64))
-	{
-		return lliNullValue;
-	}
-
-	bResult = Get((uint8*)&lliKey, iKeySize, &lli, NULL, sizeof(int64));
-	if (bResult)
-	{
-		return lli;
-	}
-	else
-	{
-		return lliNullValue;
-	}
+	return GetSized((uint8*)&lliKey, sizeof(lliKey), &lli, sizeof(int64)) ? lli : lliNullValue;
 }
 
 
@@ -360,27 +334,9 @@ int64 CIndexAccess::GetLongLong(int64 lliKey, int64 lliNullValue)
 //////////////////////////////////////////////////////////////////////////
 char CIndexAccess::GetLongChar(int64 lliKey, char cNullValue)
 {
-	size	iKeySize;
-	bool	bResult;
 	char	c;
-	size	uiDataSize;
 
-	iKeySize = sizeof(int64);
-	uiDataSize = DataSize((uint8*)&lliKey, iKeySize);
-	if (uiDataSize != sizeof(char))
-	{
-		return cNullValue;
-	}
-
-	bResult = Get((uint8*)&lliKey, iKeySize, &c, NULL, sizeof(char));
-	if (bResult)
-	{
-		return c;
-	}
-	else
-	{
-		return cNullValue;
-	}
+	return GetSized((uint8*)&lliKey, sizeof(lliKey), &c, sizeof(char)) ? c : cNullValue;
 }
 
 
@@ -430,27 +386,9 @@ char* CIndexAccess::GetIntString(int32 iKey, char* pszDest, size uiMaxDataSize)
 //////////////////////////////////////////////////////////////////////////
 int32 CIndexAccess::GetIntInt(int32 iKey, int32 iNullValue)
 {
-	size	iKeySize;
-	bool	bResult;
 	int32	i;
-	size	uiDataSize;
 
-	iKeySize = sizeof(int32);
-	uiDataSize = DataSize((uint8*)&iKey, iKeySize);
-	if (uiDataSize != sizeof(int32))
-	{
-		return iNullValue;
-	}
-
-	bResult = Get((uint8*)&iKey, iKeySize, &i, NULL, sizeof(int32));
-	if (bResult)
-	{
-		return i;
-	}
-	else
-	{
-		return iNullValue;
-	}
+	return GetSized((uint8*)&iKey, sizeof(iKey), &i, sizeof(int32)) ? i : iNullValue;
 }
 
 
@@ -460,28 +398,9 @@ int32 CIndexAccess::GetIntInt(int32 iKey, int32 iNullValue)
 //////////////////////////////////////////////////////////////////////////
 int64 CIndexAccess::GetIntLong(int32 iKey, int64 lliNullValue)
 {
-	size	iKeySize;
-	bool	bResult;
 	int64	lli;
-	size	uiDataSize;
 
-	//noinspection CloneInconsistency: the key is an int32 and the value an int64.
-	iKeySize = sizeof(int32);
-	uiDataSize = DataSize((uint8*)&iKey, iKeySize);
-	if (uiDataSize != sizeof(int64))
-	{
-		return lliNullValue;
-	}
-
-	bResult = Get((uint8*)&iKey, iKeySize, &lli, NULL, sizeof(int64));
-	if (bResult)
-	{
-		return lli;
-	}
-	else
-	{
-		return lliNullValue;
-	}
+	return GetSized((uint8*)&iKey, sizeof(iKey), &lli, sizeof(int64)) ? lli : lliNullValue;
 }
 
 
@@ -491,27 +410,9 @@ int64 CIndexAccess::GetIntLong(int32 iKey, int64 lliNullValue)
 //////////////////////////////////////////////////////////////////////////
 char CIndexAccess::GetIntChar(int32 iKey, char cNullValue)
 {
-	size	iKeySize;
-	bool	bResult;
 	char	c;
-	size	uiDataSize;
 
-	iKeySize = sizeof(int32);
-	uiDataSize = DataSize((uint8*)&iKey, iKeySize);
-	if (uiDataSize != sizeof(char))
-	{
-		return cNullValue;
-	}
-
-	bResult = Get((uint8*)&iKey, iKeySize, &c, NULL, sizeof(char));
-	if (bResult)
-	{
-		return c;
-	}
-	else
-	{
-		return cNullValue;
-	}
+	return GetSized((uint8*)&iKey, sizeof(iKey), &c, sizeof(char)) ? c : cNullValue;
 }
 
 

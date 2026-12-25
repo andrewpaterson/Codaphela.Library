@@ -576,6 +576,13 @@ Allocates an iterator over the index's keys and values, for the caller to free w
 
 Kills and frees an iterator CreateIterator made.  It is pure virtual.
 
+### [`CIndexAccess::GetSized`]
+
+Copies the value of the key of the iKeySize bytes at puiKey into pvData if it is exactly uiDataSize bytes.  The GetLong
+and GetInt functions that return an int32, an int64 or a char call it.
+
+- Returns: false, with pvData left alone, if the key has no value or one of another size.
+
 ### [`CIndexAccess::GetString`]
 
 Copies the value of the key of the iKeySize bytes at puiKey into pszDest, at most uiMaxDataSize bytes, and returns
