@@ -171,6 +171,50 @@ void TestFileSystemIterator(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file with no extension has an empty one, a full stop in its folder's name
+// or not, and a folder isn't a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileSystemNoExtension(void)
+{
+	CFileUtil			cFileUtil;
+	CFileSystem			cSystem;
+	CArraySystemFilePtr	cArrayFiles;
+	CChars				szRemaining;
+
+	cFileUtil.RemoveDir("Output" _FS_ "FileSystem.dir");
+	AssertTrue(cFileUtil.MakeDirs(true, "Output" _FS_ "FileSystem.dir" _FS_ "Sub.", NULL));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "FileSystem.dir" _FS_ "Plain"));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "FileSystem.dir" _FS_ "Name.dir"));
+
+	cSystem.Init("Output" _FS_ "FileSystem.dir");
+	szRemaining.Init();
+	AssertString("", cSystem.GetFileNode("Plain", &szRemaining)->GetExtension());
+	AssertString("dir", cSystem.GetFileNode("Name.dir", &szRemaining)->GetExtension());
+	szRemaining.Kill();
+	AssertNotNull(cSystem.GetFilename("Plain"));
+	AssertNull(cSystem.GetFilename("Missing"));
+
+	cArrayFiles.Init();
+	cSystem.GetFiles(&cArrayFiles, "dir");
+	AssertSize(1, cArrayFiles.NumElements());
+	cArrayFiles.Kill();
+	cArrayFiles.Init();
+	cSystem.GetFiles(&cArrayFiles, "");
+	AssertSize(1, cArrayFiles.NumElements());
+	AssertString("Plain", (*cArrayFiles.Get(0))->GetName());
+	cArrayFiles.Kill();
+	cSystem.Kill();
+
+	cSystem.Init("Finder");
+	AssertNull(cSystem.GetFilename("Lord"));
+	AssertNotNull(cSystem.GetFilename("Lord/1.rar"));
+	cSystem.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileSystem(void)
@@ -182,6 +226,7 @@ void TestFileSystem(void)
 	TestFileSystemFindExtension();
 	TestFileSystemGetFiles();
 	TestFileSystemIterator();
+	TestFileSystemNoExtension();
 
 	TestStatistics();
 }

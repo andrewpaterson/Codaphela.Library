@@ -31,7 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 void CFileNodeSystemFile::Init(void)
 {
 	mszFullPath._Init();
-	miExtensionIndex = -1;
+	miExtensionIndex = ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
@@ -63,7 +63,7 @@ void CFileNodeSystemFile::SetFullName(char* szFullName)
 {
 	CFileUtil	cFileUtil;
 
-	miExtensionIndex = (int)cFileUtil.FindExtension(szFullName);
+	miExtensionIndex = cFileUtil.FindExtension(szFullName);
 	mszFullPath.Init(szFullName);
 }
 
@@ -74,6 +74,10 @@ void CFileNodeSystemFile::SetFullName(char* szFullName)
 //////////////////////////////////////////////////////////////////////////
 const char* CFileNodeSystemFile::GetExtension(void) const
 {
+	if (miExtensionIndex == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return "";
+	}
 	return mszFullPath.Text(miExtensionIndex + 1);
 }
 

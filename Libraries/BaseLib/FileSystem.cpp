@@ -92,7 +92,7 @@ const char* CFileSystem::GetFilename(const char* szFilename)
 	CSystemFileNode*	pcNode;
 
 	pcNode = mcNames.GetNode(szFilename);
-	if (pcNode)
+	if (pcNode && pcNode->IsFile())
 	{
 		return pcNode->File()->GetFullName();
 	}
@@ -141,15 +141,13 @@ void CFileSystem::GetFiles(CArraySystemFilePtr* pcSystemFiles, const char* szExt
 {
 	CFileSystemIterator		cIter;
 	CSystemFileNode*		pcNode;
-	CFileNodeSystemFile*	pcFile;
-	CChars					szFake;
+	CFileUtil				cFileUtil;
 
 	pcNode = StartIteration(&cIter);
 	while (pcNode)
 	{
-		pcFile = pcNode->File();
-		szFake.Fake(pcFile->GetExtension());
-		if (szFake.Equals(szExtension))
+		//As CFiles tells a pack file from the others.
+		if (cFileUtil.IsExtension(pcNode->GetName(), szExtension))
 		{
 			pcSystemFiles->Add(pcNode);
 		}
