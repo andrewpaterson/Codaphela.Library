@@ -751,7 +751,7 @@ void TestMemoryCacheTooBig(void)
 	SLogConfig		sLogConfig;
 
 	sLogConfig = gcLogger.SetSilent();
-	cCache.Init((MAX_SIZE / 4) * 3, NULL);
+	cCache.Init((MAX_LSIZE / 4) * 3, NULL);
 	gcLogger.SetConfig(&sLogConfig);
 	AssertNull(cCache.GetCache());
 	AssertFalse(cCache.CanCache(1));
