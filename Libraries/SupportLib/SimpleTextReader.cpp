@@ -58,39 +58,27 @@ CUnicodeReader* CSimpleTextReader::CreateReader(char* szFilename)
 	{
 		pcUTF8 = NewMalloc<CUTF8>();
 		pcUTF8->Init((uint8*)pvData, uiLength);
-		if (eEncoding == UE_UTF8BOM)
-		{
-			bResult = pcUTF8->GetByteOrderMark();
-			if (!bResult)
-			{
-				pcUTF8->Kill();
-				free(pcUTF8);
-				mcFile.Kill();
-				return NULL;
-			}
-		}
 		pcReader = pcUTF8;
 	}
 	else if (eEncoding == UE_UTF16LE || eEncoding == UE_UTF16BE)
 	{
 		pcUTF16 = NewMalloc<CUTF16>();
 		pcUTF16->Init((uint16*)pvData, uiLength / sizeof(uint16));
-		bResult = pcUTF16->GetByteOrderMark();
-		if (!bResult)
-		{
-			pcUTF16->Kill();
-			free(pcUTF16);
-			mcFile.Kill();
-			return NULL;
-		}
 		pcReader = pcUTF16;
 	}
 	else
 	{
 		mcFile.Kill();
-		pcReader = NULL;
+		return NULL;
 	}
 
+	if ((eEncoding != UE_UTF8) && !pcReader->GetByteOrderMark())
+	{
+		pcReader->Kill();
+		free(pcReader);
+		mcFile.Kill();
+		return NULL;
+	}
 	return pcReader;
 }
 
