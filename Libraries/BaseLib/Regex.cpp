@@ -863,6 +863,32 @@ bool CRegex::ParseHexadecimal(CTextParser* pcParser, char* pc)
 }
 
 
+static const char	gacRegexControlLetters[] = { 't', 'n', 'r', 'f', 'v', '0' };
+static const char	gacRegexControlCharacters[] = { '\t', '\n', '\r', '\f', '\v', '\0' };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The control character a letter after a \ stands for, in a class or out of
+// one.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool RegexControlCharacter(char cLetter, char* pc)
+{
+	size	i;
+
+	for (i = 0; i < sizeof(gacRegexControlLetters); i++)
+	{
+		if (gacRegexControlLetters[i] == cLetter)
+		{
+			*pc = gacRegexControlCharacters[i];
+			return true;
+		}
+	}
+	return false;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // After a \ outside a class: a set (\d), a place (\b), what a group
@@ -899,21 +925,13 @@ bool CRegex::ParseEscape(CTextParser* pcParser, bool* pbNullable)
 	case 'B':
 		*pbNullable = true;
 		return Emit(pcParser, RO_NotWordBoundary, 0, 0);
-	case 't':
-		return EmitCharacter(pcParser, '\t');
-	case 'n':
-		return EmitCharacter(pcParser, '\n');
-	case 'r':
-		return EmitCharacter(pcParser, '\r');
-	case 'f':
-		return EmitCharacter(pcParser, '\f');
-	case 'v':
-		return EmitCharacter(pcParser, '\v');
-	case '0':
-		return EmitCharacter(pcParser, '\0');
 	case 'x':
 		return ParseHexadecimal(pcParser, &c) && EmitCharacter(pcParser, c);
 	default:
+		if (RegexControlCharacter(c, &c))
+		{
+			return EmitCharacter(pcParser, c);
+		}
 		break;
 	}
 
@@ -970,30 +988,16 @@ bool CRegex::ParseClassCharacter(CTextParser* pcParser, SRegexClass* psClass, ch
 		AddRegexClassSet(psClass, RegexLower(c), true);
 		*pbSet = true;
 		return true;
-	case 't':
-		*pc = '\t';
-		return true;
-	case 'n':
-		*pc = '\n';
-		return true;
-	case 'r':
-		*pc = '\r';
-		return true;
-	case 'f':
-		*pc = '\f';
-		return true;
-	case 'v':
-		*pc = '\v';
-		return true;
 	case 'b':
 		*pc = '\b';
-		return true;
-	case '0':
-		*pc = '\0';
 		return true;
 	case 'x':
 		return ParseHexadecimal(pcParser, pc);
 	default:
+		if (RegexControlCharacter(c, pc))
+		{
+			return true;
+		}
 		break;
 	}
 	if (IsAsciiNameCharacter(c) && (c != '_'))
