@@ -1209,7 +1209,7 @@ bool CCPP65IRFrontEnd::ReferredPlace(CCPPSyntax* pcExpression, SCPP65Type* psRef
 	bool					bBinds;
 
 	pcName = psReference->psBase->IsFunction() ? mpcUnit->GetBinder()->FunctionNameOf(pcExpression) : NULL;
-	if (!pcName || !pcName->mpcName->mpcSymbol)
+	if (!pcName)
 	{
 		return Place(pcExpression, psPlace);
 	}

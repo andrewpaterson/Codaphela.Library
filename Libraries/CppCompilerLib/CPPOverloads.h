@@ -143,6 +143,9 @@ public:
 	CCPPFunction*			FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, SCPP65Type* psTarget, bool bStatic, CCPPSyntax* pcNode, CCPPClass** ppcClass, bool* pbOverloaded);
 	CCPPFunction*			FindAssociatedFunction(CCPPSyntaxName* pcName, int64 lliName, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments);
 	void					GetOverloadNamespaces(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces);
+	bool					AddQualifiedOperators(int64 lliName, CCPPScope* pcScope, CCPPSyntax* pcNode, CCPPOverloadScopes* pcNamespaces, int iDepth);
+	void					AddNamedOperators(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces);
+	bool					NamesOperator(CCPPSyntaxName* pcName);
 	void					GetCallNamespaces(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces);
 	void					AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces);
 	void					DeclareNamed(int64 lliName, CCPPOverloadScopes* pcNamespaces);
@@ -209,7 +212,7 @@ public:
 	void					AddOperatorNamespace(int64 lliName, CCPPScope* pcNamespace, CCPPOverloadScopes* pcNamespaces);
 	bool					AddBlockOperators(int64 lliName, CCPPSyntax* pcNode, CArrayScopes* papcNominated, CCPPOverloadScopes* pcNamespaces);
 	void					AddOperatorNamespaces(int64 lliName, CCPPSyntax* pcNode, CCPPOverloadScopes* pcNamespaces);
-	CCPPFunction*			FindFreeOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
+	CCPPFunction*			FindFreeOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPSyntaxName* pcName = NULL);
 };
 
 

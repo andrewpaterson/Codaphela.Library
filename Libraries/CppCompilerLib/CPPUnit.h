@@ -367,6 +367,7 @@ public:
 
 	//The names of a function's and a name's components.  CPPUnitLabels.cpp
 	int64					GetFunctionName(CCPPSyntaxNameComponent* pcComponent);
+	int64					GetFunctionName(CCPPSyntaxName* pcName);
 	int64					GetOperatorName(ECppTokens eToken, bool bArray);
 	int64					GetComponentName(CCPPSyntaxNameComponent* pcComponent);
 };

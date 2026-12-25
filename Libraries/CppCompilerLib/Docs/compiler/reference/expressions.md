@@ -221,8 +221,10 @@ base's (`#!case PrimDestructorName`).  An operator function or a conversion func
 is called as any function is (`#!case CallOperatorFunctionByName`, under
 [Calls](#how-a-function-is-named)).
 
-A literal operator's name, `operator"" _k`, is refused as an expression: `operator"" _k(4)` and
-`&operator"" _k` aren't found, though `4_k` calls it.  C++14 allows both.
+An operator function's name is an expression without a call too, as is a literal operator's:
+`&operator+`, `operator"" _k(4)` and `&operator"" _k` ([Address of an overloaded
+function](overloading.md#address-of-an-overloaded-function), [User-defined
+literals](overloading.md#user-defined-literals)).
 
 ## Qualified names
 
@@ -621,7 +623,8 @@ What is called may be a data member, `a.m(1)`, `p->m(1)`, `A::m(1)` or `m(1)` in
 An operator function is called by its name as any function is: `operator+(a, b)`,
 `operator==(a, a)`, `a.operator-()`, `a.operator[](2)`, the global `operator new(8)` and
 `operator delete(p)`, and a template's instance `operator*(a, 5L)` with its arguments deduced
-(`#!case CallOperatorFunctionByName`).
+(`#!case CallOperatorFunctionByName`).  A qualified name, `N::operator+(a, b)`, is the namespace's
+only (`#!case OverOperatorNameQualified`, [Overloaded operators](overloading.md#overloaded-operators)).
 
 ### Arguments and parameters
 
@@ -875,10 +878,9 @@ section:
 
 - It accepts what C++14 refuses: a default capture, `[&]` or `[=]`, on a lambda at namespace
   scope ([Captures](#captures)).
-- It refuses what C++14 takes: a literal operator named as an expression, `operator"" _k(4)`
-  ([Names](#names)); a `constexpr` local of a floating type read in a lambda that doesn't capture it
-  ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)); an object passed to
-  `...` ([Variadic calls](#variadic-calls)).
+- It refuses what C++14 takes: a `constexpr` local of a floating type read in a lambda that doesn't
+  capture it ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)); an object
+  passed to `...` ([Variadic calls](#variadic-calls)).
 
 What isn't supported: a lambda with C's `...` among its parameters, and template arguments given
 to a generic lambda's `operator()` by name ([Lambda expressions](#lambda-expressions)).

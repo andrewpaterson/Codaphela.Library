@@ -2337,9 +2337,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       member's declaration for one that makes no object, as an extern one is, and an instance's member is given its bound
       once its definition is seen (CCPPInstantiator::CompleteStaticArray).  Six cases in Clause14c.txt, three in
       Clause09t.txt.
-  126. Planned (added 2026-12-25, the user's standing rule; found building B124, and older than it): a wrong answer,
-      and valid code refused.  An operator function that isn't a member is looked for by its operator only where it is
-      used as one ([over.oper] 1, 4):
+  126. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B124, and older than it): a
+      wrong answer, and valid code refused.  An operator function that isn't a member is looked for by its operator only
+      where it is used as one ([over.oper] 1, 4):
         - A call by a qualified name ignores what qualifies it: with namespace A { struct S { }; int operator+(S, int); }
           and namespace B { int operator+(A::S, long); }, B::operator+(s, 4) calls A's ([basic.lookup.qual] 1,
           [basic.lookup.argdep] 1).
@@ -2349,6 +2349,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. A name that is an operator's finds the functions its scope, or the one that qualifies it, declares, as an
            identifier does, and is bound to them (CCPPBinder::ResolveName, CCPPOverloads::FindAddressedFunction).
         b. As B66's c.
+      Built: CCPPOverloads::AddNamedOperators gives the namespaces such a name finds and NamesOperator says whether it
+      finds a function, for a call, an address and a template argument alike; the parser still gives it no symbol.  With
+      it a wrong answer this entry didn't say, an ordinary function's: in a member function of a class with a g of its
+      own, N::g(1) called the class's (CCPPBinder::Resolve).  Two cases in Clause03s.txt, nine in Clause13v.txt.  What
+      it found that isn't an operator's name's is B130 to B134.
   127. Planned (added 2026-12-25, the user's standing rule; found building B123, and older than it): wrong code
       accepted.  A variable of a class or a namespace declared again outside it as a function: struct X { static int k; };
       int X::k();, and namespace N { extern int k; } int N::k(); ([class.mfct] 2, [namespace.memdef] 2).
