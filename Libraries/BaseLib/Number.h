@@ -207,12 +207,14 @@ public:
 	bool		PrivateProductError(CNumber* pcNumber);
 	void		PrivateIntegerRoot(int16 iRoot);
 	CNumber*	PrivateRoot(CNumber* pcRoot);
+	CNumber*	PrivateWholeRoot(int32 iRoot);
 	void		PrivateRounded(CNumber* pcNumber);
 	void		PrivateIntegerExponent(CNumber* pcExponent);  //The number returned is not this.
 	void		PrivateIntegerExponent(int32 iExponent);
 	void		PrivateWholePower(uint32 uiExponent, CNumber* pcExponent);
 	void		PrivateInversePower(uint32 uiExponent, CNumber* pcExponent);
 	void		PrivateLogarithm(CNumber* pcBase);
+	CNumber*	PrivateLogarithmTo(int32 iBase);
 	int16		PrivateLogarithmDecimals(void) const;
 	void		PrivateIntegerFactorial(int16 iN, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	CNumber*	PrivateSine(void);
