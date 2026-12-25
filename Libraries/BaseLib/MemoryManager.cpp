@@ -381,25 +381,27 @@ void CMemoryManager::Deallocate(void* pvData)
 		psCurrent = psNode;
 		psNode = (SMMNode*)psNode->psPrev;
 	}
-	psNode = psCurrent;
-	psNext = (SMMNode*)psNode->psNext;
 
-	if ((psNext->uiFlags & MM_NODE_USED) == 0)
+	//Join the unused nodes from there to the next used one, starting another where the size would be too much to record.
+	do
 	{
-		while ((psNext->uiFlags & MM_NODE_USED) == 0)
+		psNext = (SMMNode*)psCurrent->psNext;
+		while (((psNext->uiFlags & MM_NODE_USED) == 0) && ((ptr)psNext->psNext - (ptr)psCurrent <= MM_MAX_UNUSED_SIZE))
 		{
 			psNode = psNext;
 			psNext = (SMMNode*)psNode->psNext;
 			mcLinkedList.Remove(psNode);
 			MarkNodeRemoved(psNode);
 		}
+
+		uiUnusedNodeSize = (uint32)((ptr)psNext - (ptr)psCurrent);
+		SetUnusedMMNodeDataSize(psCurrent, uiUnusedNodeSize);
+
+		EvictUnsedEmptyCache(psCurrent);
+		InsertEmptyIntoCache(psCurrent);
+		psCurrent = psNext;
 	}
-
-	uiUnusedNodeSize = (uint32)((ptr)psCurrent->psNext - (ptr)psCurrent);
-	SetUnusedMMNodeDataSize(psCurrent, uiUnusedNodeSize);
-
-	EvictUnsedEmptyCache(psCurrent);
-	InsertEmptyIntoCache(psCurrent);
+	while ((psNext->uiFlags & MM_NODE_USED) == 0);
 }
 
 
