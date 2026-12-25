@@ -491,19 +491,6 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeFromBuffer(CIndexTreeNodeFile* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNodeFile* CIndexTreeFile::GetNodeForData(void* pvData)
-{
-	CIndexTreeNodeFile*		psNode;
-
-	psNode = DataGetHeader<CIndexTreeNodeFile, void>(pvData);
-	return psNode;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CIndexedFile* CIndexTreeFile::GetFile(int iFile)
 {
 	return mcIndexFiles.GetFile(iFile);

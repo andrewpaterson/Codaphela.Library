@@ -109,7 +109,6 @@ protected:
 	CIndexTreeNodeFile*		GetRoot(void) const;
 	CIndexTreeNodeFile*		GetNode(uint8* puiKey, size iKeySize);
 	CIndexTreeNodeFile*		GetMemoryNode(uint8* puiKey, size iKeySize);
-	CIndexTreeNodeFile*		GetNodeForData(void* pvData);
 	size					GetNodeKeySize(CIndexTreeNode* pcNode) override;
 	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize) override;
 	size					GetNodeDataSize(CIndexTreeNode* pcNode) override;

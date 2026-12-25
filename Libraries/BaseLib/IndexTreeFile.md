@@ -349,10 +349,6 @@ GetNode among the nodes in memory only: it reads nothing.
 
 - Returns: the node; NULL if any node on the path isn't in memory.
 
-### [`CIndexTreeFile::GetNodeForData`]
-
-Returns the node a data pointer belongs to, by stepping back over the node's header.  Nothing calls it.
-
 ### [`CIndexTreeFile::GetNodeKeySize`]
 
 Returns the length of a node's key: the number of nodes from it up to the root.
