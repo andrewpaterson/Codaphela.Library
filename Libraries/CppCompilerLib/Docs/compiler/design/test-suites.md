@@ -120,7 +120,8 @@ Each program gets 8,000 million instructions (`TEST_PROJECT65_MAX_STEPS`); one s
 limit keeps a whole run to minutes, and a test that needs more is excluded, with the count it took when given longer
 (`TEST_PROJECT65_STEPS`).  Until 2026-12-19 the limit was 4,000 million, and the reasons below that say "over 4G"
 were written against it; until 2026-12-25 it was 6,000 million, which "over 6G" was written against.  TestTree runs
-6,400 to 6,600 million on the W65C816 (2026-12-25), and TestRichView 5,000 to 5,500 million (2026-12-22).
+6,400 to 6,600 million on the W65C816 and TestCompressionZLib about 7,200 million (2026-12-25), and TestRichView
+5,000 to 5,500 million (2026-12-22).
 TestRichView ran 6,500 to 7,000 million before a one-byte channel was copied by assignment
 ([`CChannelAccessor::GetNative`]), the drawn-image check hashed with [`CAdler32`] and [`CImageDraw::BlendCoverage`]
 found a row's first pixel once.
@@ -206,7 +207,6 @@ constants, and the test fails when the generated file no longer matches the one 
 | Left out | On | Why |
 |---|---|---|
 | TestMapObject, TestSetObject, TestArrayObject | both | Over 6G instructions: 9.7G, 12.7G and 20.0G on the 65C64; they pass given longer. |
-| TestCompressionZLib | W65C816 | Over 6G instructions (2026-12-22); 5.1G on the 65C64, where it runs. |
 | TestObjectsSpeed | both | Times the host's object system, and reads how long to run from the environment. |
 | TestObjectsThreads | both | Threads. |
 

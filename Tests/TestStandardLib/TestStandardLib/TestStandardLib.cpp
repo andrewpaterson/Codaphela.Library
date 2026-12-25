@@ -186,9 +186,7 @@ void TestStandardLibCalls(void)
 	TEST_PART(TestChannels());
 	TEST_PART(TestChannelsAccessor());
 	TEST_PART(TestSingleChannelAccessor());
-#ifndef NO_816	//Over the 6G instructions a 65 suite gives it on the W65C816 (2026-12-22); 5.1G on the 65C64.
 	TEST_PART(TestCompressionZLib());
-#endif
 }
 
 
