@@ -148,7 +148,7 @@ int TestProcessOutputMain(int argc, char* argv[])
 	CChars		szDirectory;
 	int			i;
 
-	if ((argc >= 2) && (strcmp(argv[0], "codabase") == 0) && (CCodabaseFactory::Create(argv[1], IWT_No, DS_No) == NULL))
+	if ((argc >= 2) && (strcmp(argv[0], "codabase") == 0) && (CCodabaseFactory::Create(argv[1], DS_No) == NULL))
 	{
 		return 6;
 	}
@@ -369,13 +369,13 @@ void TestProcessCodabaseInUse(void)
 	AssertTrue(bRunning);
 
 	sLogConfig = gcLogger.SetSilent();
-	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", IWT_No, DS_No);
+	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", DS_No);
 	gcLogger.SetConfig(&sLogConfig);
 	AssertNull(pcCodabase);
 
 	cProcess.Terminate();
 	cProcess.Wait(&aszLines);
-	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", IWT_No, DS_No);
+	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", DS_No);
 	AssertNotNull(pcCodabase);
 
 	//Started while this program has the Codabase, "wait" outlives its hold on it.
@@ -384,7 +384,7 @@ void TestProcessCodabaseInUse(void)
 	aszArguments.Add("wait");
 	AssertTrue(cProcess.Start(szExecutable.Text(), &aszArguments));
 	SafeKill(pcCodabase);
-	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", IWT_No, DS_No);
+	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", DS_No);
 	AssertNotNull(pcCodabase);
 	SafeKill(pcCodabase);
 	cProcess.Kill();

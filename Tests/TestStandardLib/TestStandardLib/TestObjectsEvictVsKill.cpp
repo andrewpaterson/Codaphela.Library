@@ -16,7 +16,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestObjectsEvictVsKillUserEvictAfterSave(EIndexWriteThrough eWriteThrough)
+void TestObjectsEvictVsKillUserEvictAfterSave(void)
 {
 	CFileUtil					cFileUtil;
 	char						szDirectory[] = "Output" _FS_ "ObjectsUserFree";
@@ -32,7 +32,7 @@ void TestObjectsEvictVsKillUserEvictAfterSave(EIndexWriteThrough eWriteThrough)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -42,14 +42,14 @@ void TestObjectsEvictVsKillUserEvictAfterSave(EIndexWriteThrough eWriteThrough)
 	pTest1b = OPMalloc<CTestObject>(&sFreeNotifier1b);
 	pTest1a->mpTest = pTest1b;
 	//The store's counts include its schema's record.
-	AssertLong(eWriteThrough == IWT_No ? 0LL : 4LL , pcDatabase->NumIndices());
+	AssertLong(0, pcDatabase->NumIndices());
 	AssertLong(4, gcObjects.NumMemoryIndexes());
 
 	AssertInt((int32)0x07070707, pTest1a->mi);
 
 	pTest1a->Flush();
 
-	AssertLong(eWriteThrough == IWT_No ? 2LL : 5LL, pcDatabase->NumIndices());
+	AssertLong(2, pcDatabase->NumIndices());
 	AssertLong(4, gcObjects.NumMemoryIndexes());
 
 	ObjectsFlush();
@@ -71,8 +71,7 @@ void TestObjectsEvictVsKill(void)
 	TypesInit();
 	DataIOInit();
 
-	TestObjectsEvictVsKillUserEvictAfterSave(IWT_No);
-	TestObjectsEvictVsKillUserEvictAfterSave(IWT_Yes);
+	TestObjectsEvictVsKillUserEvictAfterSave();
 
 	DataIOKill();
 	TypesKill();

@@ -54,7 +54,7 @@ enum ECollectionChange
 void TestCollectionDirtyOpen(CCodabase** ppcDatabase, CSequence** ppcSequence)
 {
 	*ppcSequence = CSequenceFactory::Create(COLLECTION_DIRTY_DATABASE, DS_No);
-	*ppcDatabase = CCodabaseFactory::Create(COLLECTION_DIRTY_DATABASE, IWT_No, DS_No);
+	*ppcDatabase = CCodabaseFactory::Create(COLLECTION_DIRTY_DATABASE, DS_No);
 	(*ppcDatabase)->Open();
 	ObjectsInit(*ppcDatabase, *ppcSequence);
 }

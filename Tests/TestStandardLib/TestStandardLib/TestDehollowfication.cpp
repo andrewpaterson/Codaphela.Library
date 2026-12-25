@@ -140,7 +140,7 @@ void TestDehollowficationFromDatabaseSimple(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CTestEmbeddedStrings>();
@@ -162,7 +162,7 @@ void TestDehollowficationFromDatabaseSimple(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -205,7 +205,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	
@@ -218,7 +218,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	AddChunkFileObjectWriterTestConstructors();
@@ -240,7 +240,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -379,7 +379,7 @@ void TestDehollowficationFromDatabaseOfTwoPointers(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -392,7 +392,7 @@ void TestDehollowficationFromDatabaseOfTwoPointers(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	AddChunkFileObjectWriterTestConstructors();
@@ -451,7 +451,7 @@ void TestDehollowficationFromChunkFileSource(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -470,7 +470,7 @@ void TestDehollowficationFromChunkFileSource(void)
 	CDiskFile*	pcDiskFile = DiskFile("Output" _FS_ "Dehollowfication" _FS_ "ChunkFile" _FS_ "Double.DRG");
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Dehollowfication" _FS_ "Temp", IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "Dehollowfication" _FS_ "Temp", DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	AddChunkFileObjectWriterTestConstructors();
@@ -521,7 +521,7 @@ void TestDehollowficationEmbeddedFromDatabase(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CTestEmbeddedStrings>();
@@ -590,7 +590,7 @@ void TestDehollowficationEmbeddedFromDatabase(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -671,7 +671,7 @@ void TestDehollowficationFromDatabaseEmbeddedPointer(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CTestEmbeddedStrings>();
@@ -705,7 +705,7 @@ void TestDehollowficationFromDatabaseEmbeddedPointer(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -763,7 +763,7 @@ void SaveDehollowficationEmbeddedPointers(char* szDirectory)
 	CSequence*		pcSequence;
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CTestEmbeddedStrings>();
@@ -811,7 +811,7 @@ void TestDehollowficationHeldOnlyThroughEmbedded(void)
 	SaveDehollowficationEmbeddedPointers(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -883,7 +883,7 @@ void TestDehollowficationEmbeddedPointerToLoadedObject(void)
 	SaveDehollowficationEmbeddedPointers(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -938,7 +938,7 @@ void TestDehollowficationStackPointerToEmbeddedHollow(void)
 	SaveDehollowficationEmbeddedPointers(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -970,7 +970,7 @@ void TestDehollowficationStackPointerToEmbeddedHollow(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1026,7 +1026,7 @@ void TestDehollowficationLoadedByName(void)
 	SaveDehollowficationEmbeddedPointers(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1074,7 +1074,7 @@ void TestDehollowficationFreedObjectUnlinksFromEmbeddedHollow(void)
 	SaveDehollowficationEmbeddedPointers(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1130,7 +1130,7 @@ float TestDehollowficationLoadArrayMembers(size uiMembers)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1153,7 +1153,7 @@ float TestDehollowficationLoadArrayMembers(size uiMembers)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.DisableValidation();
@@ -1232,7 +1232,7 @@ void TestDehollowficationLoadIndexMembers(void)
 	DataOrderersInit();
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1264,7 +1264,7 @@ void TestDehollowficationLoadIndexMembers(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1344,7 +1344,7 @@ void TestDehollowficationLoadMapMembers(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1378,7 +1378,7 @@ void TestDehollowficationLoadMapMembers(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1442,7 +1442,7 @@ void TestDehollowficationLoadArrayAndSetMembers(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1483,7 +1483,7 @@ void TestDehollowficationLoadArrayAndSetMembers(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1572,7 +1572,7 @@ void TestDehollowficationLoadHub(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1602,7 +1602,7 @@ void TestDehollowficationLoadHub(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{

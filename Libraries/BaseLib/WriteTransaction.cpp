@@ -822,16 +822,6 @@ bool CWriteTransaction::Flush(bool bClearCache)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::IsWriteThrough(void)
-{
-	return (mpcCodabase != NULL) && mpcCodabase->IsWriteThrough();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 OIndex CWriteTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
 {
 	CArrayOIndex*	paoi;

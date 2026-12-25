@@ -92,7 +92,7 @@ void TestIndexTreeFileInit(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cController.End();
 
 	cIndexTree.Kill();
@@ -107,7 +107,7 @@ void TestIndexTreeFileInit(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileAdd(EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+void TestIndexTreeFileAdd(EIndexKeyReverse eKeyReverse)
 {
 	CIndexTreeHelper			cHelper;
 	CDurableFileController		cController;
@@ -130,7 +130,7 @@ void TestIndexTreeFileAdd(EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKe
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 
 	a.Init("A");
@@ -250,7 +250,7 @@ void TestIndexTreeFileGetNodeKey(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	a.Init("Helper");
@@ -266,6 +266,7 @@ void TestIndexTreeFileGetNodeKey(void)
 	cIndexTree.GetNodeKey(pcNode, szKey, 7);
 	AssertString(a.GetName(), szKey);
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cAccess.Kill();
@@ -280,7 +281,7 @@ void TestIndexTreeFileGetNodeKey(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileAddLongKeys(EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+void TestIndexTreeFileAddLongKeys(EIndexKeyReverse eKeyReverse)
 {
 	CIndexTreeHelper			cHelper;
 	CDurableFileController		cController;
@@ -294,7 +295,7 @@ void TestIndexTreeFileAddLongKeys(EIndexWriteThrough eWriteThrough, EIndexKeyRev
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 
 	szAmicable.Init("Amicable");
@@ -321,7 +322,7 @@ void TestIndexTreeFileAddLongKeys(EIndexWriteThrough eWriteThrough, EIndexKeyRev
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileAddSimple(EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+void TestIndexTreeFileAddSimple(EIndexKeyReverse eKeyReverse)
 {
 	CIndexTreeHelper			cHelper;
 	CDurableFileController		cController;
@@ -337,7 +338,7 @@ void TestIndexTreeFileAddSimple(EIndexWriteThrough eWriteThrough, EIndexKeyRever
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 
 	ab.Init("AB");
@@ -387,6 +388,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutLongString(0x0000000000000000LL, "Zero"));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)1, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree())
 
@@ -406,6 +408,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertFalse(cAccess.PutLongString(0xEE89DD67CC45BB23LL, "Character Count & Word Count Tool is a free character counter tool that provides instant character count & word count statistics for a given text. The tool reports the number of character with spaces and without spaces, also the number of words and sente."));
 	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(cAccess.PutLongString(0xEE89DD67CC45BB23LL, "Character Count & Word Count Tool is a free character counter tool that provides instant character count & word count statistics for a given text. The tool reports the number of character with spaces and without spaces, also the number of words and sent."));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)2, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree())
 
@@ -424,6 +427,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertFalse(bContinue);
 
 	AssertTrue(cAccess.PutLongString(0x0098DD67CC45BB23LL, "MORE node DATA"));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)3, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
@@ -431,6 +435,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertString("MORE node DATA", sz);
 
 	AssertTrue(cAccess.PutLongString(0x0000DD00CC54BB23LL, "Another DATUM of doom"));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)4, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
@@ -438,6 +443,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertString("Another DATUM of doom", sz);
 
 	AssertTrue(cAccess.PutLongString(0x0098DD67CC45BB23LL, "Changed your data lengh"));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)4, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
@@ -451,6 +457,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertString("Another DATUM of doom", sz);
 
 	AssertTrue(cAccess.PutLongString(0xEE89DD67CC45BB23LL, "Make the long int16."));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)4, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
@@ -466,6 +473,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertFalse(cAccess.DeleteLong(0x0100000000000000LL));
 	AssertFalse(cAccess.DeleteLong(0x00000000000000FFLL));
 	AssertTrue(cAccess.DeleteLong(0x0000000000000000LL));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)3, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
@@ -477,6 +485,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertString("Another DATUM of doom", sz);
 
 	AssertTrue(cAccess.DeleteLong(0x0098DD67CC45BB23LL));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)2, cIndexTree.NumElements());
 	AssertTrue(cIndexTree.ValidateIndexTree());
 	AssertNull(cAccess.GetLongString(0x0098DD67CC45BB23LL, sz));
@@ -500,6 +509,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertFalse(bContinue);
 
 	AssertTrue(cAccess.DeleteLong(0x0000DD00CC54BB23LL));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)1, cIndexTree.NumElements());
 	AssertNull(cAccess.GetLongString(0x0000DD00CC54BB23LL, sz));
 
@@ -515,6 +525,7 @@ void TestIndexTreeFileNoCacheEviction(void)
 	AssertString("Make the long int16.", sz);
 
 	AssertTrue(cAccess.DeleteLong(0xEE89DD67CC45BB23LL));
+	AssertTrue(cAccess.Flush());
 	AssertInt((uint32)0, cIndexTree.NumElements());
 	AssertNull(cAccess.GetLongString(0xEE89DD67CC45BB23LL, sz));
 
@@ -558,7 +569,7 @@ void TestIndexTreeFileResizeData(void)
 	pcMemory = cAllocator.GetMemory();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringData("AA", szAAObject, strlen(szAAObject) + 1);
@@ -587,6 +598,7 @@ void TestIndexTreeFileResizeData(void)
 	AssertString(szACObject, GetString(&cAccess, "AC"));
 	AssertString(szAObject, GetString(&cAccess, "A"));
 
+	AssertTrue(cIndexTree.Flush());
 	pcRoot = cIndexTree.GetRoot();
 	sz.Init(); pcRoot->Print(&sz, false);
 	AssertString("0:255 .................................................................X..............................................................................................................................................................................................", sz.Text()); sz.Kill();
@@ -599,6 +611,7 @@ void TestIndexTreeFileResizeData(void)
 	sz.Init(); pcNode->Get('C')->u.mpcMemory->Print(&sz, false);
 	AssertString("0:0 (8)", sz.Text()); sz.Kill();
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cIndexTree.Kill();
@@ -627,7 +640,7 @@ void TestIndexTreeFileRemoveNearestFirstFlushed(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_Yes);
+	cIndexTree.Init(&cController, NULL, IKR_Yes);
 	cAccess.Init(&cIndexTree);
 
 
@@ -688,7 +701,7 @@ void TestIndexTreeFileRemoveNearestFirstFlushed(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileRemoveNearestFirst(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileRemoveNearestFirst(void)
 {
 	char					szAAA[] = "NEAR";
 	char					szA[] = "Florida";
@@ -702,7 +715,7 @@ void TestIndexTreeFileRemoveNearestFirst(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringData("AAA", szAAA, strlen(szAAA) + 1);
@@ -740,7 +753,7 @@ void TestIndexTreeFileRemoveNearestFirst(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileRemoveFurthestFirst(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileRemoveFurthestFirst(void)
 {
 	char					szAA[] = "MEDIUM";
 	char					szAAA[] = "NEAR";
@@ -755,7 +768,7 @@ void TestIndexTreeFileRemoveFurthestFirst(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringData("AA", szAA, strlen(szAA) + 1);
@@ -803,7 +816,7 @@ void TestIndexTreeFileRemoveFurthestFirst(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileRemove(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileRemove(void)
 {
 	char					szAAAA[] = "One and Ony";
 	CTestIndexTreeFile		cIndexTree;
@@ -819,7 +832,7 @@ void TestIndexTreeFileRemove(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringData("AAAA", szAAAA, strlen(szAAAA) + 1);
@@ -909,7 +922,7 @@ void InitTestIndexTreeFileFlushDirtyAndDeleted(CIndexTreeHelper* pcHelper, CInde
 	pcController->SetSync(DS_No);
 
 	pcController->Begin();
-	pcIndexTree->Init(pcController, NULL, IWT_No, IKR_No);
+	pcIndexTree->Init(pcController, NULL, IKR_No);
 	pcAccess->Init(pcIndexTree);
 }
 
@@ -1039,7 +1052,7 @@ void TestIndexTreeFileRemoveAndEvict(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cIndexTree.IsFlushed());
@@ -1140,7 +1153,7 @@ void TestIndexTreeFileRemoveAndFlush(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringString(szAABAA, szAABAA));
@@ -1153,11 +1166,12 @@ void TestIndexTreeFileRemoveAndFlush(void)
 	AssertNotNull(cAccess.GetStringString(szAACAA, szDest));
 	AssertNotNull(cAccess.GetStringString(szAACBB, szDest));
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertLSize(0, cIndexTree.NumMemoryElements());
 	AssertLSize(1, cIndexTree.NumMemoryNodes());
@@ -1211,7 +1225,7 @@ void TestIndexTreeFileDeleteInMemory(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringData("AA", szAA, strlen(szAA) + 1);
@@ -1219,7 +1233,7 @@ void TestIndexTreeFileDeleteInMemory(void)
 	cAccess.PutStringData("A", szA, strlen(szA) + 1);
 	AssertInt((uint32)3, cIndexTree.NumElements());
 
-	cIndexTree.SetWriteThrough(IWT_No);
+	AssertTrue(cIndexTree.Flush());
 
 	cAccess.DeleteString("AA");
 	AssertString(szA, GetString(&cAccess, "A"));
@@ -1290,7 +1304,7 @@ void TestIndexTreeFileFindKey(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringData(szKeyName, szData, 5);
@@ -1376,6 +1390,7 @@ void TestIndexTreeFileFindKey(void)
 	free(paszKeyNames);
 	apvNodes.Kill();
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cAccess.Kill();
@@ -1405,7 +1420,7 @@ void TestIndexTreeFileDirty(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringData("Foot", szFoot, strlen(szFoot) + 1);
@@ -1451,7 +1466,7 @@ void TestIndexTreeFileReplaceData(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	memset(acData, 5, 5);
@@ -1472,6 +1487,7 @@ void TestIndexTreeFileReplaceData(void)
 	AssertTrue(bResult);
 	AssertInt(0, memcmp(acData, acResult, 5));
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cAccess.Kill();
@@ -1502,7 +1518,7 @@ void TestIndexTreeFileAddUnallocated(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	a.Init("1A");
@@ -1524,6 +1540,7 @@ void TestIndexTreeFileAddUnallocated(void)
 	AssertPointer(&b, *((CTestIndexTreeObject2**)cIndexTree.GetNode(b.GetName(), 2)->GetDataPtr()));
 	AssertPointer(&c, *((CTestIndexTreeObject2**)cIndexTree.GetNode(c.GetName(), 2)->GetDataPtr()));
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cAccess.Kill();
@@ -1555,7 +1572,7 @@ void TestIndexTreeFileRemoveThenDirty(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	a.Init("1A");
@@ -1630,7 +1647,7 @@ void TestIndexTreeFileRemoveThenGetDataSize(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	a.Init("1A");
@@ -1675,7 +1692,7 @@ void TestIndexTreeFileAddThenAdd(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	a.Init("AA");
@@ -1689,7 +1706,7 @@ void TestIndexTreeFileAddThenAdd(void)
 
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringString(b.GetName(), b.GetName()));
@@ -1700,7 +1717,7 @@ void TestIndexTreeFileAddThenAdd(void)
 
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertNotNull(cAccess.GetStringString(a.GetName(), sz));
@@ -1779,7 +1796,7 @@ void TestIndexTreeFileRemoveBeforeFlush(void)
 	cAccess.Init(&cIndexTree);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 
 	a.Init("A");
 
@@ -1957,7 +1974,7 @@ void TestIndexTreeFileRead(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringString("Hello", "World");
@@ -1971,7 +1988,7 @@ void TestIndexTreeFileRead(void)
 	AssertTrue(cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()));
 	cController.SetSync(DS_No);
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_No, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	AssertTrue(cAccess.Init(&cIndexTree));
 
 	AssertNotNull(cAccess.GetStringString("Hello", sz));
@@ -1990,11 +2007,12 @@ void TestIndexTreeFileRead(void)
 	AssertTrue(cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()));
 	cController.SetSync(DS_No);
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	AssertTrue(cController.End());
 
 	AssertTrue(cController.Begin());
 	AssertTrue(cAccess.PutStringString("Hell", "Fuzz"));
+	AssertTrue(cIndexTree.Flush());
 	pcHell = cIndexTree.GetNode("Hell", 4);
 	iNewFile = pcHell->GetFileIndex()->muiFile;
 	AssertTrue(iOldFile != iNewFile);
@@ -2015,7 +2033,7 @@ void TestIndexTreeFileRead(void)
 	cIndexTree.Kill();
 
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	AssertNotNull(cAccess.GetStringString("Hell", sz));
 	AssertString("Fuzz", sz);
 	pcHell = cIndexTree.GetNode("Hell", 4);
@@ -2025,11 +2043,12 @@ void TestIndexTreeFileRead(void)
 	cIndexTree.Kill();
 
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	AssertTrue(cController.End());
 
 	AssertTrue(cController.Begin());
 	AssertTrue(cAccess.PutStringString("HelloX", "3"));
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cController.End());
 
 	AssertTrue(cController.Begin());
@@ -2067,20 +2086,22 @@ void TestIndexTreeFileDeleteOnDisk(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 	cAccess.PutStringString("Hello", "World");
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.DeleteString("Hello");
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	AssertNull(cAccess.GetStringString("Hello", sz));
 	cIndexTree.GetNode("H", 1);
 	cController.End();
@@ -2167,13 +2188,14 @@ void TestIndexTreeFileComplex(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	bHasNext = cMap.StartIteration(&sIter, (void**)&szKey, NULL, (void**)&szValue, NULL);
 	while (bHasNext)
 	{
 		AssertTrue(cAccess.PutStringString(szKey, szValue));
+		AssertTrue(cIndexTree.Flush());
 		AssertTrue(cIndexTree.ValidateKey(szKey, strlen(szKey)));
 		bHasNext = cMap.Iterate(&sIter, (void**)&szKey, NULL, (void**)&szValue, NULL);
 	}
@@ -2199,7 +2221,7 @@ void TestIndexTreeFileComplex(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	bHasNext = cMap.StartIteration(&sIter, (void**)&szKey, NULL, (void**)&szValue, NULL);
@@ -2243,17 +2265,19 @@ void TestIndexTreeFileAddToRoot(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	a.Init("A1");
 	bResult = cAccess.PutStringPtr(a.GetName(), &a);
 	AssertTrue(bResult);
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cIndexTree.ValidateKey(a.GetName(), a.NameLength()));
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
 	b.Init("D1");
 	bResult = cAccess.PutStringPtr(b.GetName(), &b);
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cIndexTree.ValidateKey(a.GetName(), a.NameLength()));
 	AssertTrue(cIndexTree.ValidateKey(b.GetName(), b.NameLength()));
 	AssertTrue(bResult);
@@ -2295,7 +2319,7 @@ void TestIndexTreeFileMemorySize(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	tNodeSize = cIndexTree.SizeofNode();
@@ -2334,6 +2358,7 @@ void TestIndexTreeFileMemorySize(void)
 	AssertSize(tFiveNodesSize, cIndexTree.GetUserMemorySize());
 	AssertSize(tFiveNodesSize + iNumNodes * sizeof(SCountingMemoryAllocation), cIndexTree.GetSystemMemorySize());
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cAccess.Kill();
@@ -2348,7 +2373,7 @@ void TestIndexTreeFileMemorySize(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileEvictNew(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileEvictNew(void)
 {
 	CIndexTreeHelper			cHelper;
 	CDurableFileController		cController;
@@ -2369,7 +2394,7 @@ void TestIndexTreeFileEvictNew(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), eWriteThrough, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertInt((uint32)0, cIndexTree.NumElements());
@@ -2472,7 +2497,7 @@ void TestIndexTreeFileEvictNew(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileEvictDirty(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileEvictDirty(void)
 {
 	CIndexTreeHelper			cHelper;
 	CDurableFileController		cController;
@@ -2488,7 +2513,7 @@ void TestIndexTreeFileEvictDirty(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), eWriteThrough, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cAccess.PutStringString("AAA", "North");
@@ -2542,14 +2567,12 @@ void TestIndexTreeFileEvictComplexSetup(CDurableFileController* pcDurableControl
 	char						szAACAA[] = "AACAA";
 	char						szAACBB[] = "AACBB";
 	char						szDest[16];
-	EIndexWriteThrough			eWriteThrough;
 	CGeneralMemory*				pcMemory;
 
-	eWriteThrough = IWT_No;
 	pcMemory = pcAllocator->GetMemory();
 
 	pcDurableController->Begin();
-	pcIndexTree->Init(pcDurableController, NULL, LifeLocal<CMallocator>(pcAllocator), eWriteThrough, IKR_No);
+	pcIndexTree->Init(pcDurableController, NULL, LifeLocal<CMallocator>(pcAllocator), IKR_No);
 	cAccess.Init(pcIndexTree);
 
 	AssertTrue(cAccess.PutStringString(szAAAAA, szAAAAA));
@@ -2583,7 +2606,7 @@ void TestIndexTreeFileEvictComplexSetup(CDurableFileController* pcDurableControl
 
 
 	pcDurableController->Begin();
-	pcIndexTree->Init(pcDurableController, NULL, LifeLocal<CMallocator>(pcAllocator), eWriteThrough, IKR_No);
+	pcIndexTree->Init(pcDurableController, NULL, LifeLocal<CMallocator>(pcAllocator), IKR_No);
 	cAccess.Init(pcIndexTree);
 #ifdef BUILD_64
 	AssertLong(4160LL, pcMemory->GetTotalAllocatedMemory());
@@ -2709,7 +2732,7 @@ void TestIndexTreeFileEvictComplexEvictCloseGet(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertNotNull(cAccess.GetStringString(szAAAAA, szDest));
 	AssertNotNull(cAccess.GetStringString(szAAABB, szDest));
@@ -2870,7 +2893,7 @@ void TestIndexTreeFileEvictComplexEvictOdd(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertNotNull(cAccess.GetStringString(szAAAAA, szDest));
 	AssertNotNull(cAccess.GetStringString(szAAABB, szDest));
@@ -2959,7 +2982,7 @@ void TestIndexTreeFileEvictComplexEvictEven(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertNotNull(cAccess.GetStringString(szAAAAA, szDest));
 	AssertNotNull(cAccess.GetStringString(szAAABB, szDest));
@@ -3032,7 +3055,7 @@ void TestIndexTreeFileFlushNodes(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertNotNull(cAccess.GetStringString(szAAAAA, szDest));
 	AssertNotNull(cAccess.GetStringString(szAAABB, szDest));
@@ -3054,7 +3077,7 @@ void TestIndexTreeFileFlushNodes(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileRemoveComplex(EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+void TestIndexTreeFileRemoveComplex(EIndexKeyReverse eKeyReverse)
 {
 	CIndexTreeHelper			cHelper;
 	CDurableFileController		cController;
@@ -3072,7 +3095,7 @@ void TestIndexTreeFileRemoveComplex(EIndexWriteThrough eWriteThrough, EIndexKeyR
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 	cController.End();
 
@@ -3092,7 +3115,7 @@ void TestIndexTreeFileRemoveComplex(EIndexWriteThrough eWriteThrough, EIndexKeyR
 
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 	cController.End();
 
@@ -3106,7 +3129,7 @@ void TestIndexTreeFileRemoveComplex(EIndexWriteThrough eWriteThrough, EIndexKeyR
 
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 	cController.End();
 
@@ -3125,7 +3148,7 @@ void TestIndexTreeFileRemoveComplex(EIndexWriteThrough eWriteThrough, EIndexKeyR
 
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 	cController.End();
 
@@ -3181,20 +3204,21 @@ void TestIndexTreeFileFlushLoadsNoFileNodes(void)
 
 	//Ten keys under AA, written out.
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 	for (c = '0'; c <= '9'; c++)
 	{
 		szKey[2] = c;
 		AssertTrue(cAccess.PutStringString(szKey, szKey));
 	}
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 	cAccess.Kill();
 	cIndexTree.Kill();
 
 	//Only the new key's path is in memory after it is flushed.
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertLSize(1, cIndexTree.NumMemoryNodes());
 	AssertTrue(cAccess.PutStringString(szNew, szNew));
@@ -3240,16 +3264,17 @@ void TestIndexTreeFilePutBelowUnreadable(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	cAccess.Init(&cIndexTree);
 	AssertTrue(cAccess.PutStringString("Hello", "World"));
 	AssertTrue(cAccess.PutStringString("Help", "Me"));
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cController.End());
 	cAccess.Kill();
 	cIndexTree.Kill();
 
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	cAccess.Init(&cIndexTree);
 	AssertTrue(cController.End());
 
@@ -3269,6 +3294,7 @@ void TestIndexTreeFilePutBelowUnreadable(void)
 	AssertTrue(cAccess.PutStringString("Other", "Way"));
 	gcLogger.SetConfig(&sLogConfig);
 	AssertString("Way", GetString(&cAccess, "Other"));
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 
 	cAccess.Kill();
@@ -3304,7 +3330,7 @@ void TestIndexTreeFileDamagedRecord(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	cAccess.Init(&cIndexTree);
 	AssertTrue(cAccess.PutStringString("A", "One"));
 	AssertTrue(cAccess.PutStringString("AB", "Two"));
@@ -3351,6 +3377,7 @@ void TestIndexTreeFileDamagedRecord(void)
 	gcLogger.SetConfig(&sLogConfig);
 	free(puiDamaged);
 
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cController.End());
 	cAccess.Kill();
 	cIndexTree.Kill();
@@ -3378,7 +3405,7 @@ void TestIndexTreeFilePutEmpty(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	cAccess.Init(&cIndexTree);
 	AssertTrue(cAccess.PutStringString("Hello", "World"));
 	sLogConfig = gcLogger.SetSilent();
@@ -3386,12 +3413,13 @@ void TestIndexTreeFilePutEmpty(void)
 	AssertFalse(cIndexTree.Put(auiKey, 3, szData, 0));
 	gcLogger.SetConfig(&sLogConfig);
 	AssertSize(1, cIndexTree.NumElements());
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cController.End());
 	cAccess.Kill();
 	cIndexTree.Kill();
 
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
 	cAccess.Init(&cIndexTree);
 	AssertSize(1, cIndexTree.NumElements());
 	AssertString("World", GetString(&cAccess, "Hello"));
@@ -3423,11 +3451,12 @@ void TestIndexTreeFileValidateKey(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringString("abcdefghijklmnopqrstuvwxyzabcdefghijklmn", "First"));
 	AssertTrue(cAccess.PutStringString("abcdefghijklmnopqrstuvwxyzabcdefghijklzz", "Second"));
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cIndexTree.ValidateIndexTree());
 	AssertTrue(cIndexTree.ValidateKey((void*)"abcdefghijklmnopqrstuvwxyzabcdefghijklzz", 40));
 
@@ -3441,6 +3470,7 @@ void TestIndexTreeFileValidateKey(void)
 	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(cIndexTree.ValidateKey((void*)"abcdefghijklmnopqrstuvwxyzabcdefghijklzz", 40));
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 	cAccess.Kill();
 	cIndexTree.Kill();
@@ -3454,7 +3484,7 @@ void TestIndexTreeFileValidateKey(void)
 // A walk goes on when the key it is at is removed.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileIterateRemoving(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileIterateRemoving(void)
 {
 	CIndexTreeHelper		cHelper;
 	CDurableFileController	cController;
@@ -3475,7 +3505,7 @@ void TestIndexTreeFileIterateRemoving(EIndexWriteThrough eWriteThrough)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, eWriteThrough, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	for (uiTest = 0; uiTest < 3; uiTest++)
@@ -3535,7 +3565,7 @@ void TestIndexTreeFileEvictBelowChanged(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertTrue(cAccess.PutStringInt("AB1", 1));
 	AssertTrue(cAccess.PutStringInt("AB2", 2));
@@ -3554,7 +3584,7 @@ void TestIndexTreeFileEvictBelowChanged(void)
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertFalse(cIndexTree.HasKey((uint8*)"AB1", 3));
 	AssertInt(2, cAccess.GetStringInt("AB2"));
@@ -3586,7 +3616,7 @@ void TestIndexTreeFileFlushFails(void)
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertTrue(cAccess.PutStringInt("AB1", 1));
 	AssertTrue(cAccess.PutStringInt("AB2", 2));
@@ -3612,7 +3642,7 @@ void TestIndexTreeFileFlushFails(void)
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, IKR_No);
 	cAccess.Init(&cIndexTree);
 	AssertInt(11, cAccess.GetStringInt("AB1"));
 	AssertInt(2, cAccess.GetStringInt("AB2"));
@@ -3640,18 +3670,12 @@ void TestIndexTreeFile(void)
 
 	TestIndexTreeFileSizeOfs();
 	TestIndexTreeFileInit();
-	TestIndexTreeFileAddSimple(IWT_No, IKR_No);
-	TestIndexTreeFileAddSimple(IWT_No, IKR_Yes);
-	TestIndexTreeFileAddSimple(IWT_Yes, IKR_Yes);
-	TestIndexTreeFileAddSimple(IWT_Yes, IKR_No);
-	TestIndexTreeFileAdd(IWT_No, IKR_No);
-	TestIndexTreeFileAdd(IWT_No, IKR_Yes);
-	TestIndexTreeFileAdd(IWT_Yes, IKR_Yes);
-	TestIndexTreeFileAdd(IWT_Yes, IKR_No);
-	TestIndexTreeFileAddLongKeys(IWT_No, IKR_Yes);
-	TestIndexTreeFileAddLongKeys(IWT_Yes, IKR_Yes);
-	TestIndexTreeFileAddLongKeys(IWT_No, IKR_No);
-	TestIndexTreeFileAddLongKeys(IWT_Yes, IKR_No);
+	TestIndexTreeFileAddSimple(IKR_No);
+	TestIndexTreeFileAddSimple(IKR_Yes);
+	TestIndexTreeFileAdd(IKR_No);
+	TestIndexTreeFileAdd(IKR_Yes);
+	TestIndexTreeFileAddLongKeys(IKR_Yes);
+	TestIndexTreeFileAddLongKeys(IKR_No);
 	TestIndexTreeFileGetNodeKey();
 	TestIndexTreeFileMemorySize();
 	TestIndexTreeFileAddToRoot();
@@ -3659,17 +3683,14 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileReplaceData();
 	TestIndexTreeFileFindKey();
 	TestIndexTreeFileResizeData();
-	TestIndexTreeFileRemove(IWT_Yes);
-	TestIndexTreeFileRemove(IWT_No);
+	TestIndexTreeFileRemove();
 	TestIndexTreeFileFlushDirtyAndDeleted();
 	TestIndexTreeFileRemoveAndEvict();
 	TestIndexTreeFileEvictBelowChanged();
 	TestIndexTreeFileFlushFails();
 	TestIndexTreeFileRemoveNearestFirstFlushed();
-	TestIndexTreeFileRemoveNearestFirst(IWT_Yes);
-	TestIndexTreeFileRemoveNearestFirst(IWT_No);
-	TestIndexTreeFileRemoveFurthestFirst(IWT_Yes);
-	TestIndexTreeFileRemoveFurthestFirst(IWT_No);
+	TestIndexTreeFileRemoveNearestFirst();
+	TestIndexTreeFileRemoveFurthestFirst();
 	TestIndexTreeFileRemoveAndFlush();
 	TestIndexTreeFileFlushLoadsNoFileNodes();
 	TestIndexTreeFileNoCacheEviction();
@@ -3682,23 +3703,19 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileRead();
 	TestIndexTreeFileDeleteOnDisk();
 	TestIndexTreeFileComplex();
-	TestIndexTreeFileEvictNew(IWT_Yes);
-	TestIndexTreeFileEvictNew(IWT_No);
-	TestIndexTreeFileEvictDirty(IWT_Yes);
-	TestIndexTreeFileEvictDirty(IWT_No);
+	TestIndexTreeFileEvictNew();
+	TestIndexTreeFileEvictDirty();
 	TestIndexTreeFileEvictComplexEvictCloseGet();
 	TestIndexTreeFileEvictComplexEvictGetClose();
 	TestIndexTreeFileEvictComplexEvictOdd();
 	TestIndexTreeFileEvictComplexEvictEven();
 	TestIndexTreeFileFlushNodes();
-	TestIndexTreeFileRemoveComplex(IWT_No, IKR_No);
-	TestIndexTreeFileRemoveComplex(IWT_Yes, IKR_No);
+	TestIndexTreeFileRemoveComplex(IKR_No);
 	TestIndexTreeFilePutBelowUnreadable();
 	TestIndexTreeFileDamagedRecord();
 	TestIndexTreeFilePutEmpty();
 	TestIndexTreeFileValidateKey();
-	TestIndexTreeFileIterateRemoving(IWT_Yes);
-	TestIndexTreeFileIterateRemoving(IWT_No);
+	TestIndexTreeFileIterateRemoving();
 
 	TestStatistics();
 	DataMemoryKill();

@@ -818,7 +818,7 @@ void TestArrayObjectInternalSerialisation(size uiNumArrayItems)
 	AssertSize(uiNumArrayItems, aiKeyNames.NumElements());
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -958,7 +958,7 @@ void TestArrayObjectInternalSerialisation(size uiNumArrayItems)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1469,21 +1469,20 @@ void TestArrayObjectRemoveEndFrees(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With a write-through Codabase an array is written as its members change
-// (CCollection::MembersChanged): it isn't left dirty until a stack pointer
-// happens to be pointed at it.
+// An array is dirty once its members change (CCollection::MembersChanged),
+// whatever stack pointers are pointed at it, and the next flush writes it.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestArrayObjectWriteThroughMembersChanged(void)
+void TestArrayObjectMembersChangedFlushed(void)
 {
 	CCodabase*	pcDatabase;
 	CSequence*	pcSequence;
 	CFileUtil	cFileUtil;
 
-	cFileUtil.RemoveDir("Output" _FS_ "ArrayObjectWriteThrough");
-	cFileUtil.TouchDir("Output" _FS_ "ArrayObjectWriteThrough");
-	pcSequence = CSequenceFactory::Create("Output" _FS_ "ArrayObjectWriteThrough", DS_No);
-	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "ArrayObjectWriteThrough", IWT_Yes, DS_No);
+	cFileUtil.RemoveDir("Output" _FS_ "ArrayObjectMembersChanged");
+	cFileUtil.TouchDir("Output" _FS_ "ArrayObjectMembersChanged");
+	pcSequence = CSequenceFactory::Create("Output" _FS_ "ArrayObjectMembersChanged", DS_No);
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "ArrayObjectMembersChanged", DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -1498,10 +1497,14 @@ void TestArrayObjectWriteThroughMembersChanged(void)
 
 		pArray->Add(pObject);
 		AssertSize(1, pArray->NumElements());
+		AssertTrue(pArray->IsDirty());
+		AssertTrue(ObjectsFlush());
 		AssertFalse(pArray->IsDirty());
 
 		AssertTrue(pArray->Remove(pObject));
 		AssertSize(0, pArray->NumElements());
+		AssertTrue(pArray->IsDirty());
+		AssertTrue(ObjectsFlush());
 		AssertFalse(pArray->IsDirty());
 	}
 	ObjectsFlush();
@@ -1632,7 +1635,7 @@ void TestArrayObject(void)
 	TestArrayObjectRemoveAllOfAnother();
 	TestArrayObjectMemberLocations();
 	TestArrayObjectRemoveEndFrees();
-	TestArrayObjectWriteThroughMembersChanged();
+	TestArrayObjectMembersChangedFlushed();
 
 	DataIOKill();
 	TypesKill();

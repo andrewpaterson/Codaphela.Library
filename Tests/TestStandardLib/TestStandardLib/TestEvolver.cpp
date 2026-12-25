@@ -108,7 +108,7 @@ static void TestEvolverBegin(const char* szDirectory, CCodabase** ppcDatabase, C
 	TypesInit();
 	DataIOInit();
 	*ppcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	*ppcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	*ppcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	(*ppcDatabase)->Open();
 	ObjectsInit(*ppcDatabase, *ppcSequence);
 	gcObjects.SetSchemaIdentity(TEST_EVOLVER_SCHEMA, uiMajor, 0);
@@ -950,8 +950,8 @@ struct STestEvolverStack
 		TypesInit();
 		DataIOInit();
 		pcLevelSequence = CSequenceFactory::Create(szLevel, DS_No);
-		pcLevel = CCodabaseFactory::Create(szLevel, IWT_No, DS_No);
-		pcWritable = CCodabaseFactory::Create(szGame, IWT_No, DS_No);
+		pcLevel = CCodabaseFactory::Create(szLevel, DS_No);
+		pcWritable = CCodabaseFactory::Create(szGame, DS_No);
 		pcGameSequence = CSequenceFactory::Create(szGame, DS_No);
 		AssertTrue(pcWritable->Open());
 		cLayered.Init(pcWritable, pcGameSequence);

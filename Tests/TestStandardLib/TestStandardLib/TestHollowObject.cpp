@@ -44,7 +44,7 @@ void TestHollowObjectAllocation(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	TestHollowObjectAddConstructors();
@@ -72,7 +72,7 @@ void TestHollowObjectAllocation(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	pRoot = ORoot();
@@ -128,7 +128,7 @@ void TestHollowObjectMemoryIteration(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	TestHollowObjectAddConstructors();
@@ -157,7 +157,7 @@ void TestHollowObjectMemoryIteration(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	pRoot = ORoot();
@@ -205,7 +205,7 @@ void TestHollowObjectGetLoads(void)
 	cFileUtil.TouchDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	TestHollowObjectAddConstructors();
@@ -230,7 +230,7 @@ void TestHollowObjectGetLoads(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	{
@@ -348,7 +348,7 @@ void TestHollowObjectNamedHasDatabaseIndex(void)
 	cFileUtil.RemoveDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	TestHollowObjectAddConstructors();
@@ -366,7 +366,7 @@ void TestHollowObjectNamedHasDatabaseIndex(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	TestHollowObjectAddConstructors();

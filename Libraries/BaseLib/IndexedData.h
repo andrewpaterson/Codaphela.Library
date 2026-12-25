@@ -37,7 +37,6 @@ class CIndexedData : public CIndexedDataCommon, public CIndexedFilesEvictionCall
 {
 	//The following are in CIndexedDataCommon.
 	//	CIndexedFilesEvicting			mcData;
-	//	EIndexWriteThrough				meWriteThrough;
 	//	CIndexedDataEvictionCallback*	mpcIndexedDataEvictionCallback;
 
 protected:

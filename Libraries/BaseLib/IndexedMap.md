@@ -35,7 +35,7 @@ and WriteDescriptors writes it.
 
 ### [`CIndexedMap::Init`]
 
-Initialises the map: keeps the user's eviction callback and the write-through mode, then, inside a bracket it begins
+Initialises the map: keeps the user's eviction callback, then, inside a bracket it begins
 and ends, reads the descriptors (InitIndices) and initialises the data files with a data cache of iDataCacheSize
 bytes, giving them szDataExtension, szDescriptorName and szDescriptorRewrite ([`CIndexedFilesEvicting::Init`]).  The
 shorter overload gives no callback, and takes its subdirectory as a `char*`.

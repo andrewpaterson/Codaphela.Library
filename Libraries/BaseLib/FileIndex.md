@@ -6,7 +6,7 @@ their data in numbered files, each holding elements of one size; CFilePosIndex n
 
 [`CIndexedDataDescriptor`] keeps one for the data it describes, with the data's size, and turns it into a
 [`CFileDataIndex`] when the files need one ([`CIndexedDataDescriptor::GetFileDataIndex`]).
-[`CIndexedFilesEvicting::WriteThroughData`] makes one from the [`CFileDataIndex`] that writing the data gave.
+[`CIndexedFilesEvicting::WriteToFile`] makes one from the [`CFileDataIndex`] that writing the data gave.
 
 No file is muiFile set to MAX_UINT32 (-1 as a uint32): Init without arguments sets that, and HasFile tests it.  The
 class has no constructor, so a CFilePosIndex holds whatever its memory held until it is initialised.
@@ -90,8 +90,8 @@ another CFileDataIndex.  Nothing calls either.
 
 ### [`CFileDataIndex::Equals`]
 
-Whether pcOther names the same file and the same element.  [`CIndexTreeFile::WriteBackPathWriteThrough`] and
-[`CIndexTreeFile::WriteBackPathCaching`] use it to see whether writing a node moved it, so that its parent, which
+Whether pcOther names the same file and the same element.  [`CIndexTreeFile::WriteBackPath`] uses it
+to see whether writing a node moved it, so that its parent, which
 holds its index, is marked to be written again.
 
 ### [`CFileDataIndex::ToFilePosIndex`]

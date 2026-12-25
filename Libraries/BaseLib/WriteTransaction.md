@@ -347,11 +347,6 @@ record first.  Its name is marked as removed in this transaction, which may then
 
 Does nothing and returns true: nothing reaches the Codabase before Commit.
 
-### [`CWriteTransaction::IsWriteThrough`]
-
-Whether the Codabase's store writes each change at once ([`CCodabase::IsWriteThrough`]); false once the Codabase has
-been killed.
-
 ### [`CWriteTransaction::StartIndexIteration`]
 
 Starts going over every record the transaction sees, lowest index first, and gives the first.  It initialises

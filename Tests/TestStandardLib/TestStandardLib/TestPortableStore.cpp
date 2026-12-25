@@ -48,7 +48,7 @@ static void TestPortableStoreBegin(const char* szDirectory, CCodabase** ppcDatab
 	if (szDirectory != NULL)
 	{
 		*ppcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-		*ppcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+		*ppcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 		(*ppcDatabase)->Open();
 		ObjectsInit(*ppcDatabase, *ppcSequence);
 	}
@@ -668,7 +668,7 @@ static lsize TestPortableStoreGetRecord(const char* szDirectory, OIndex oi, char
 	CCodabase*	pcDatabase;
 	lsize		uiSize;
 
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	AssertTrue(pcDatabase->Open());
 	uiSize = 0;
 	if (!pcDatabase->Get(oi, &uiSize, pvRecord, TEST_PORTABLE_RECORD_SIZE) || (uiSize > TEST_PORTABLE_RECORD_SIZE))

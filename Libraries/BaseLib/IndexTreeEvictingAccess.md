@@ -27,12 +27,9 @@ Forgets the tree, which it leaves as it is: it neither flushes nor kills it.
 
 ### [`CIndexTreeEvictingAccess::Flush`]
 
-Writes every change the tree holds to its files ([`CIndexTreeEvicting::Flush`]), if it isn't write through.  A write
-through tree has written each change already, and [`CIndexTreeFile::Flush`] refuses one with an error, so this
-returns true for it without calling it.  The second form flushes one key: it calls CIndexTreeEvicting::Flush with the
-key whatever the tree is, so on a write through tree it logs an error and fails.
+Writes every change the tree holds to its files ([`CIndexTreeEvicting::Flush`]).  The second form writes one key's.
 
-- Returns: false if a write failed; for one key, also if it isn't in memory or the tree is write through.
+- Returns: false if a write failed; for one key, also if it isn't in memory.
 
 ### [`CIndexTreeEvictingAccess::NumElements`]
 
@@ -67,8 +64,7 @@ Kills and frees an iterator CreateIterator made.
 Puts the key's data in the tree ([`CIndexTreeEvicting::Put`]), replacing any it had, then evicts if the tree is over
 its cutoff, keeping this key.
 
-- Returns: false if the key or data is too long, the node couldn't be made, or a write through tree couldn't write
-  the change.
+- Returns: false if the key or data is empty or too long, or the node couldn't be made.
 
 ### [`CIndexTreeEvictingAccess::Get`]
 

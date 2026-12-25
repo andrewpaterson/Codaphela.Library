@@ -4,7 +4,6 @@
 #include "IndexedFiles.h"
 #include "IndexedCacheResult.h"
 #include "IndexedCache.h"
-#include "IndexWriteThrough.h"
 #include "IndexedGeneral.h"
 
 
@@ -25,13 +24,12 @@ protected:
 	CIndexedFiles					mcDataFiles;
 
 	bool							mbCaching;
-	EIndexWriteThrough				meWriteThrough;
 
 	CIndexedFilesEvictionCallback*	mpcEvictionCallback;
 
 public:
 	//noinspection LongParameterList: the data files' names and their cache's settings, each given once, by the store's Init.
-	bool			Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedFilesEvictionCallback* pcEvictionCallback);
+	bool			Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, CIndexedFilesEvictionCallback* pcEvictionCallback);
 	void			Kill(void);
 
 	bool			GetData(OIndex oi, CIndexedDataDescriptor* pcDescriptor, void* pvData, lsize uiMaxDataSize);
@@ -40,7 +38,6 @@ public:
 	bool			Flush(bool bClearCache);
 	bool			IsFlushed(void);
 	bool			IsCaching(void) const;
-	bool			IsWriteThrough(void) const;
 
 	lsize			NumCached(void);
 	lsize			NumCached(lsize iSize);
@@ -61,7 +58,7 @@ protected:
 	void*				SetCacheData(OIndex oi, CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize);
 	CIndexedCacheResult	CacheAllocate(OIndex oi, lsize uiDataSize);
 
-	bool				WriteThroughData(CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize, CFilePosIndex* pcPosIndex);
+	bool				WriteToFile(CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize, CFilePosIndex* pcPosIndex);
 	bool				WriteEvictedData1b(SIndexedCacheDescriptor* psCached, void* pvData, EClearCache eClearCache, bool bNoEviction);
 	bool				EvictWriteData(CIndexedDataDescriptor* pcDescriptor, EClearCache eClearCache);
 	bool				WriteEvictedData2(CIndexedDataDescriptor* pcDescriptor, OIndex oi, void* pvData, EClearCache eClearCache, bool bNoEviction);

@@ -6,11 +6,10 @@ are: a slot in a file ([`CIndexedFiles`]), a block of the cache ([`CIndexedCache
 [`CIndexedData`] (or, in a test, a [`CIndexedMap`]), keeps the descriptors and passes one in with each call; when
 CIndexedFilesEvicting changes where a record is, it tells the owner through a [`CIndexedFilesEvictionCallback`].
 
-How a write goes depends on the cache and the write-through mode:
+How a write goes depends on the cache:
 
 - No cache (a cache size of 0), or a record too big for the whole cache: the bytes go straight to the file.
-- [`IWT_Yes`]: the bytes go into the cache and to the file at once, so nothing is ever dirty.
-- [`IWT_No`]: the bytes go into the cache only, marked dirty, and the descriptor keeps pointing at the old slot (or
+- Otherwise the bytes go into the cache only, marked dirty, and the descriptor keeps pointing at the old slot (or
   none).  They reach the file when the cache evicts them, when the descriptor tree evicts their descriptor
   ([`CIndexedData::EvictData`] calls Evict), or at Flush.
 
@@ -36,11 +35,6 @@ write of a record's slot goes through them.
 ### [`CIndexedFilesEvicting::mbCaching`]
 
 Whether there is a cache: true if Init was given a cache size.  Most calls check it first.
-
-### [`CIndexedFilesEvicting::meWriteThrough`]
-
-Whether a change goes to the file at once ([`IWT_Yes`]) or waits in the cache ([`IWT_No`]).  Init sets it; SetData
-and InvalidateData read it.
 
 ### [`CIndexedFilesEvicting::mpcEvictionCallback`]
 
@@ -78,12 +72,9 @@ buffer and read again if the record was bigger, so they rely on this.
 
 Writes uiDataSize bytes as the record oi, whose present descriptor is pcDescriptor (NULL for a new record), then gives
 the owner the new descriptor (SetDescriptor).  With a cache that has or can make room for the record, the bytes go
-into the cache (SetCacheData): with [`IWT_Yes`] they are written to the file too, with [`IWT_No`] the block is marked
-dirty and the descriptor keeps the old slot.  Otherwise the bytes go to the file (WriteThroughData) and any cached
-copy is dropped.
-
-If the file can't be written, the descriptor keeps the old slot.  Bytes that went into the cache stay in it, marked
-dirty, for Flush to write; if they didn't, the record is left as it was.
+into the cache (SetCacheData), the block is marked dirty and the descriptor keeps the old slot.  Otherwise the bytes
+go to the file (WriteToFile) and any cached copy is dropped; if the file can't be written, the record is left as it
+was.
 
 - Returns: false if the file can't be written or the owner can't set the descriptor.
 
@@ -104,11 +95,6 @@ Whether no record in the cache is dirty.  True with no cache.
 ### [`CIndexedFilesEvicting::IsCaching`]
 
 Whether there is a cache.
-
-### [`CIndexedFilesEvicting::IsWriteThrough`]
-
-Whether the mode is [`IWT_Yes`].  Nothing calls it: [`CIndexedDataCommon::IsWriteThrough`] reads its own copy of
-the mode.
 
 ### [`CIndexedFilesEvicting::NumCached`]
 
@@ -136,8 +122,7 @@ only thing that knows where the record is cached.
 ### [`CIndexedFilesEvicting::InvalidateData`]
 
 Drops the record pcDescriptor describes: gives its cache block back, if it is cached, and empties its slot in the file,
-if it has one ([`CIndexedFiles::Delete`]).  With a cache but the mode [`IWT_Unknown`] it logs an error and does neither.
-[`CIndexedDataCommon::Remove`] calls it.
+if it has one ([`CIndexedFiles::Delete`]).  [`CIndexedDataCommon::Remove`] calls it.
 
 ### [`CIndexedFilesEvicting::GetSystemMemorySize`]
 
@@ -170,7 +155,7 @@ evict other records, calling CacheDataEvicted for each.
 
 - Returns: the block, or a failed result.
 
-### [`CIndexedFilesEvicting::WriteThroughData`]
+### [`CIndexedFilesEvicting::WriteToFile`]
 
 Writes the record's bytes to a slot: another slot ([`CIndexedFiles::WriteNew`]) if pcDescriptor has none, its slot if
 the size is unchanged, or another (the old one emptied) if the size changed.

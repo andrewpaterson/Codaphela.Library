@@ -1464,9 +1464,6 @@
     <ClInclude Include="IndexedMap.h">
       <Filter>Source\File\Indexed</Filter>
     </ClInclude>
-    <ClInclude Include="IndexWriteThrough.h">
-      <Filter>Source\File\Indexed\Index</Filter>
-    </ClInclude>
     <ClInclude Include="NamedIndexes.h">
       <Filter>Source\File\Indexed\Named</Filter>
     </ClInclude>

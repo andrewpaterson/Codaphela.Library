@@ -116,7 +116,7 @@ void TestObjectsObjectSave(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -195,7 +195,7 @@ void TestObjectsFlushNoClear(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -237,7 +237,7 @@ void TestObjectsFlushDurable(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupObjectsForDehollowfication();
@@ -305,7 +305,7 @@ void TestObjectsEvict(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupObjectsForDehollowfication();
@@ -333,7 +333,7 @@ void TestObjectsEvict(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupObjectsForDehollowfication();
@@ -356,7 +356,7 @@ void TestObjectsEvict(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupObjectsForDehollowfication();
@@ -384,7 +384,7 @@ void TestObjectsEvict(void)
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupObjectsForDehollowfication();
@@ -570,7 +570,7 @@ void TestObjectDehollowfication(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupObjectsForDehollowfication();
@@ -587,7 +587,7 @@ void TestObjectDehollowfication(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	AddChunkFileObjectWriterTestConstructors();
@@ -649,7 +649,7 @@ void TestObjectsFlushClearGetByIndex(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No); 
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	AddChunkFileObjectWriterTestConstructors();
@@ -707,7 +707,7 @@ void TestObjectsFlushClearGetByName(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	AddChunkFileObjectWriterTestConstructors();
@@ -758,7 +758,7 @@ void TestObjectsFlushRemovesStackPointers(void)
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 

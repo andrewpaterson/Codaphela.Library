@@ -622,7 +622,7 @@ void TestOrdererSaveAndLoad(void)
 	cFileUtil.TouchDir(szDirectory);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CTestInteger>();
@@ -655,7 +655,7 @@ void TestOrdererSaveAndLoad(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CTestInteger>();
@@ -713,7 +713,7 @@ void TestOrdererSaveAndLoad(void)
 
 	//The name added to a loaded holder was saved.
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CTestInteger>();

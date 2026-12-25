@@ -36,13 +36,11 @@ Does nothing.  [`CIndexTreeFile::Remove`] calls it when the key is there, before
 
 ### [`CIndexTreeFileDiagnosticCallback::Flush`]
 
-Does nothing.  A tree that isn't write through calls it as it writes a key's change to its file:
+Does nothing.  The tree calls it as it writes a key's change to its file:
 
 - For a changed key, with its data, as [`CIndexTreeFile::Flush`] writes it.
 - For a removed key, with NULL and 0, as the whole tree's Flush writes the removal ([`CIndexTreeFile::FlushDeleted`]).
 - For a removed key, with the data it had, as Flush given that one key writes the removal.
-
-A write through tree writes at each change and never calls it.
 
 ### [`CIndexTreeFileDiagnosticCallback::Evict`]
 

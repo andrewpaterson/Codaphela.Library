@@ -505,7 +505,7 @@ void TestPointerMoved(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A NULL pointer's object isn't attached to the root, as an object nothing
-// holds isn't, and there is nothing to dirty or kill.
+// holds isn't, and there is nothing to kill.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPointerNullDoesNothing(void)
@@ -519,7 +519,6 @@ void TestPointerNullDoesNothing(void)
 		pObject = OPMalloc<CTestObject>();
 		AssertInt((int32)UNATTACHED_DIST_TO_ROOT, (int32)pObject.GetDistToRoot());
 
-		pNull.LogicalDirty();
 		pNull.Kill();
 		AssertTrue(pNull.IsNull());
 	}

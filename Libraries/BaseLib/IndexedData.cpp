@@ -38,12 +38,11 @@ bool CIndexedData::Init(CDurableFileController* pcController, CLifeInit<CIndexed
 	cConfig.ConfigureLife(&mcConfig, &mpcConfig);
 	CIndexedDataCommon::Init(mpcConfig->GetIndexedDataEvictionUserCallback());
 
-	meWriteThrough = mpcConfig->GetWriteThrough();
 	mpcDurableFileControl = pcController;
 
 	//Both, whatever the first returns, so Kill has both to kill.
-	bIndices = mcIndices.Init(this, mpcDurableFileControl, mpcConfig->GetSubdirectory(), mpcConfig->GetIndexCacheSize(), meWriteThrough, mpcConfig->GetEvictionStrategy(), mpcConfig->GetIndexTreeEvictionUserCallback(), mpcConfig->GetIndexTreeDataOrderer());
-	bData = mcData.Init(mpcDurableFileControl, mpcConfig->GetSubdirectory(), "DAT", "Files.IDX", "_Files.IDX", mpcConfig->GetDataCacheSize(), meWriteThrough, this);
+	bIndices = mcIndices.Init(this, mpcDurableFileControl, mpcConfig->GetSubdirectory(), mpcConfig->GetIndexCacheSize(), mpcConfig->GetEvictionStrategy(), mpcConfig->GetIndexTreeEvictionUserCallback(), mpcConfig->GetIndexTreeDataOrderer());
+	bData = mcData.Init(mpcDurableFileControl, mpcConfig->GetSubdirectory(), "DAT", "Files.IDX", "_Files.IDX", mpcConfig->GetDataCacheSize(), this);
 	return bIndices && bData;
 }
 
@@ -146,23 +145,11 @@ bool CIndexedData::Flush(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedData::Flush(bool bClearDataCache)
 {
-	bool bRresult;
+	bool	bResult;
 
-	if (meWriteThrough == IWT_No)
-	{
-		bRresult = mcData.Flush(bClearDataCache);
-		bRresult &= mcIndices.Flush();
-		return bRresult;
-	}
-	else if (meWriteThrough == IWT_Yes)
-	{
-		//Only a record whose write failed is still to be written, but the cache may have to be cleared.
-		return mcData.Flush(bClearDataCache);
-	}
-	else
-	{
-		return gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-	}
+	bResult = mcData.Flush(bClearDataCache);
+	bResult &= mcIndices.Flush();
+	return bResult;
 }
 
 

@@ -57,11 +57,6 @@ public:
 		return CIndexTreeFile::NumMemoryElements();
 	}
 
-	void SetWriteThrough(EIndexWriteThrough eWriteThrough)
-	{
-		CIndexTreeFile::SetWriteThrough(eWriteThrough);
-	}
-
 	bool ValidateIndexTree(bool bReadNodes)
 	{
 		return CIndexTreeFile::ValidateIndexTree(bReadNodes);

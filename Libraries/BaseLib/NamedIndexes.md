@@ -36,8 +36,8 @@ The config Init was given, kept until Kill.
 
 ### [`CNamedIndexes::Init`]
 
-Takes the config and initialises the tree from it: its subdirectory, cache size, eviction callback, strategy,
-write-through and data orderer, with this as the tree's data callback and keys not reversed.
+Takes the config and initialises the tree from it: its subdirectory, cache size, eviction callback, strategy
+and data orderer, with this as the tree's data callback and keys not reversed.
 
 - `pcController`: the durable file controller whose directories hold the files.
 - `cConfig`: the config, and whether Kill is to kill and free it.
@@ -46,7 +46,7 @@ write-through and data orderer, with this as the tree's data callback and keys n
 ### [`CNamedIndexes::Kill`]
 
 Kills the tree, then the config.  [`CIndexTreeFile::Kill`] refuses, logging an error and freeing nothing, unless
-the controller's bracket has ended and a write-back tree has been flushed.
+the controller's bracket has ended and the tree has been flushed.
 
 ### [`CNamedIndexes::Add`]
 
@@ -94,10 +94,9 @@ How many names are in memory now.
 
 ### [`CNamedIndexes::Flush`]
 
-Writes the changes kept in memory to the files ([`CIndexTreeFile::Flush`]).  A write-through tree has none, and
-logs an error.
+Writes the changes kept in memory to the files ([`CIndexTreeFile::Flush`]).
 
-- Returns: false if a write failed, or the tree is write-through.
+- Returns: false if a write failed.
 
 ### [`CNamedIndexes::StartIteration`]
 

@@ -70,7 +70,7 @@ void AssertIndexTreeFileDataOrdererString(CIndexTreeDataOrderer* pcOrderer, cons
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileDataOrdererAccess(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileDataOrdererAccess(void)
 {
 	CIndexTreeFile					cIndexTree;
 	CIndexTreeFileAccess			cAccess;
@@ -86,7 +86,7 @@ void TestIndexTreeFileDataOrdererAccess(EIndexWriteThrough eWriteThrough)
 
 	cController.Begin();
 	cOrderer.Init();
-	cIndexTree.Init(&cController, "Index", eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Index", IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cAccess.Init(&cIndexTree);
 
 	AssertIndexTreeFileDataOrdererString(&cOrderer, "");
@@ -157,7 +157,7 @@ void TestIndexTreeFileDataOrdererAccess(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileDataOrdererRemapListNodes(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileDataOrdererRemapListNodes(void)
 {
 	CIndexTreeFile				cIndexTree;
 	CIndexTreeFileAccess		cAccess;
@@ -172,7 +172,7 @@ void TestIndexTreeFileDataOrdererRemapListNodes(EIndexWriteThrough eWriteThrough
 
 	cController.Begin();
 	cOrderer.Init();
-	cIndexTree.Init(&cController, "Index", eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Index", IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cAccess.Init(&cIndexTree);
 
 	AssertIndexTreeFileDataOrdererString(&cOrderer, "");
@@ -236,7 +236,7 @@ void TestIndexTreeFileDataOrdererRemapListNodes(EIndexWriteThrough eWriteThrough
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileDataOrdererModification(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileDataOrdererModification(void)
 {
 	CIndexTreeFile				cIndexTree;
 	CIndexTreeFileAccess		cAccess;
@@ -253,7 +253,7 @@ void TestIndexTreeFileDataOrdererModification(EIndexWriteThrough eWriteThrough)
 
 	cController.Begin();
 	cOrderer.Init();
-	cIndexTree.Init(&cController, "Index", eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Index", IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cAccess.Init(&cIndexTree);
 
 
@@ -315,7 +315,7 @@ void TestIndexTreeFileDataOrdererModification(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileDataOrdererCreation(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileDataOrdererCreation(void)
 {
 	CIndexTreeFile				cIndexTree;
 	CIndexTreeFileAccess		cAccess;
@@ -329,7 +329,7 @@ void TestIndexTreeFileDataOrdererCreation(EIndexWriteThrough eWriteThrough)
 
 	cController.Begin();
 	cOrderer.Init();
-	cIndexTree.Init(&cController, "Index", eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Index", IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cAccess.Init(&cIndexTree);
 
 
@@ -361,7 +361,7 @@ void TestIndexTreeFileDataOrdererCreation(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileDataOrdererEviction(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileDataOrdererEviction(void)
 {
 	CIndexTreeFile				cIndexTree;
 	CIndexTreeFileAccess		cAccess;
@@ -377,7 +377,7 @@ void TestIndexTreeFileDataOrdererEviction(EIndexWriteThrough eWriteThrough)
 
 	cController.Begin();
 	cOrderer.Init();
-	cIndexTree.Init(&cController, "Index", eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Index", IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cAccess.Init(&cIndexTree);
 
 
@@ -429,7 +429,7 @@ void TestIndexTreeFileDataOrdererEviction(EIndexWriteThrough eWriteThrough)
 // them: each is walked once, both ways, the last put first.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeFileDataOrdererMovedNodes(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeFileDataOrdererMovedNodes(void)
 {
 	CIndexTreeFile			cIndexTree;
 	CIndexTreeFileAccess	cAccess;
@@ -451,17 +451,14 @@ void TestIndexTreeFileDataOrdererMovedNodes(EIndexWriteThrough eWriteThrough)
 	cController.SetSync(DS_No);
 	cController.Begin();
 	cOrderer.Init();
-	cIndexTree.Init(&cController, "Index", eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Index", IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringChar("AB", 'a'));
 	AssertTrue(cAccess.PutStringChar("Z", 'z'));
 	AssertTrue(cAccess.PutStringChar("CD", 'c'));
 	AssertTrue(cAccess.PutStringChar("ABM", 'm'));
-	if (eWriteThrough == IWT_No)
-	{
-		AssertTrue(cIndexTree.Flush());
-	}
+	AssertTrue(cIndexTree.Flush());
 	StrCpySafe(szKey, "AB", 5);
 	szKey[3] = 0;
 	for (c = ' '; c <= '~'; c++)
@@ -510,18 +507,12 @@ void TestIndexTreeFileDataOrderer(void)
 	DataMemoryInit();
 	BeginTests();
 
-	TestIndexTreeFileDataOrdererAccess(IWT_No);
-	TestIndexTreeFileDataOrdererAccess(IWT_Yes);
-	TestIndexTreeFileDataOrdererRemapListNodes(IWT_No);
-	TestIndexTreeFileDataOrdererRemapListNodes(IWT_Yes);
-	TestIndexTreeFileDataOrdererModification(IWT_No);
-	TestIndexTreeFileDataOrdererModification(IWT_Yes);
-	TestIndexTreeFileDataOrdererCreation(IWT_No);
-	TestIndexTreeFileDataOrdererCreation(IWT_Yes);
-	TestIndexTreeFileDataOrdererEviction(IWT_No);
-	TestIndexTreeFileDataOrdererEviction(IWT_Yes);
-	TestIndexTreeFileDataOrdererMovedNodes(IWT_No);
-	TestIndexTreeFileDataOrdererMovedNodes(IWT_Yes);
+	TestIndexTreeFileDataOrdererAccess();
+	TestIndexTreeFileDataOrdererRemapListNodes();
+	TestIndexTreeFileDataOrdererModification();
+	TestIndexTreeFileDataOrdererCreation();
+	TestIndexTreeFileDataOrdererEviction();
+	TestIndexTreeFileDataOrdererMovedNodes();
 
 	TestStatistics();
 	DataMemoryKill();

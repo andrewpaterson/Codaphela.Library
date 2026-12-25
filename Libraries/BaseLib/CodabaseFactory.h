@@ -13,9 +13,9 @@
 class CCodabaseFactory
 {
 public:
-	static CCodabase*	Create(const char* szDirectory, EIndexWriteThrough eWriteThrough, EDurableSync eSync);
-	static CCodabase*	Create(const char* szDirectory, EIndexWriteThrough eWriteThrough, EDurableSync eSync, lsize uiDataCacheSize, lsize uiIndexCacheSize, lsize uiNamesCacheSize);
-	static CCodabase*	CreateSmall(const char* szDirectory, EIndexWriteThrough eWriteThrough, EDurableSync eSync);
+	static CCodabase*	Create(const char* szDirectory, EDurableSync eSync);
+	static CCodabase*	Create(const char* szDirectory, EDurableSync eSync, lsize uiDataCacheSize, lsize uiIndexCacheSize, lsize uiNamesCacheSize);
+	static CCodabase*	CreateSmall(const char* szDirectory, EDurableSync eSync);
 };
 
 

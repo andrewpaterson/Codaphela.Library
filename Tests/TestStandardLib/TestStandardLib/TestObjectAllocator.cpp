@@ -763,7 +763,7 @@ void TestObjectAllocatorOverwrittensFlushedObjects(void)
 		CSequence* pcSequence;
 
 		pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-		pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+		pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 		pcDatabase->Open();
 		ObjectsInit(pcDatabase, pcSequence);
 
@@ -857,7 +857,7 @@ void TestObjectAllocatorOverwrittensFlushedObjects(void)
 		AssertNull(&pNamed8);
 
 		pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-		pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+		pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 		pcDatabase->Open();
 		ObjectsInit(pcDatabase, pcSequence);
 		TestObjectAllocatorAddConstructors();  //Every class the store holds is the program's before it is used.
@@ -895,7 +895,7 @@ void TestObjectAllocatorOverwrittensFlushedObjects(void)
 
 
 		pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-		pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+		pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 		pcDatabase->Open();
 		ObjectsInit(pcDatabase, pcSequence);
 		TestObjectAllocatorAddConstructors();  //Every class the store holds is the program's before it is used.

@@ -229,7 +229,7 @@ void TestExternalObjectDeserialiserAddConstructors(void)
 void TestExternalObjectDeserialiserOpen(const char* szDirectory, CCodabase** ppcDatabase, CSequence** ppcSequence)
 {
 	*ppcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	*ppcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	*ppcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	(*ppcDatabase)->Open();
 	ObjectsInit(*ppcDatabase, *ppcSequence);
 	TestExternalObjectDeserialiserAddConstructors();

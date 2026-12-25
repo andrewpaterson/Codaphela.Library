@@ -676,11 +676,6 @@ void CPointer::PointToInside(CEmbeddedObject* pcNewObject)
 			}
 		}
 	}
-
-	if (mpcObject)
-	{
-		mpcObject->LogicalDirty();
-	}
 }
 
 
@@ -1151,22 +1146,6 @@ bool CPointer::IsDirty(void) const
 	else
 	{
 		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CPointer::LogicalDirty(void)
-{
-	CEmbeddedObject*	pcObject;
-
-	pcObject = LoadObject();
-	if (pcObject)
-	{
-		pcObject->LogicalDirty();
 	}
 }
 

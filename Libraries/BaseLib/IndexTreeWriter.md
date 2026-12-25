@@ -15,7 +15,7 @@ The keys are stored in the memory tree's byte order ([`CIndexTree::ReverseKeys`]
 
 Writes pcIndexTree under szDirectory.  It makes a [`CDurableFileController`] over the directory itself (it gives
 [`CIndexTreeHelper`] no subdirectories, and the directory isn't emptied first), begins it, initialises a
-write-through [`CIndexTreeFile`] in it, copies the nodes, writes them, ends the controller and kills both.
+[`CIndexTreeFile`] in it, copies the nodes, writes them, ends the controller and kills both.
 
 If the tree on disk can't be initialised, a node can't be written or the controller can't be ended, it aborts the
 controller ([`CDurableFileController::Abort`]) and discards the tree ([`CIndexTreeFile::Discard`]).  Whether it worked
@@ -40,6 +40,6 @@ dirty and are in memory only.
 ### [`CIndexTreeWriter::RecurseWrite`]
 
 Writes pcFileNode's children in memory, each with its own children first, and then pcFileNode itself
-([`CIndexTreeFile::Write`]).  A child that is only on disk is an error, logged: every node was just made in memory.
+([`CIndexTreeFile::Write`]), and marks each clean, as Kill refuses a tree with changes.  A child that is only on disk is an error, logged: every node was just made in memory.
 
 - Returns: false if a node couldn't be written; the nodes after it aren't.

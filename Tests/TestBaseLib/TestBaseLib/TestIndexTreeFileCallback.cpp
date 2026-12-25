@@ -36,17 +36,18 @@ void TestIndexTreeFileCallbackWorks(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, &cDataCallback, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, &cDataCallback, IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	cTestObject1.Init(1, 2, 3, 4);
 	AssertTrue(cAccess.PutStringData(szKey1, &cTestObject1, sizeof(CTestIndexTreeMemoryObject)));
 
+	AssertTrue(cIndexTree.Flush());
 	cController.End();
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, &cDataCallback, IWT_Yes, IKR_No);
+	cIndexTree.Init(&cController, NULL, &cDataCallback, IKR_No);
 
 	memset(&cResult, 0, sizeof(CTestIndexTreeMemoryObject));
 	AssertTrue(cIndexTree.Get((uint8*)szKey1, 2, &cResult, NULL, 0));
@@ -59,7 +60,7 @@ void TestIndexTreeFileCallbackWorks(void)
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, &cDataCallback, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, &cDataCallback, IKR_No);
 
 	cTestObject1.Init(5, 6, 7, 8);
 	AssertTrue(cAccess.PutStringData(szKey1, &cTestObject1, sizeof(CTestIndexTreeMemoryObject)));
@@ -71,7 +72,7 @@ void TestIndexTreeFileCallbackWorks(void)
 	cIndexTree.Kill();
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, &cDataCallback, IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, &cDataCallback, IKR_No);
 
 	memset(&cResult, 0, sizeof(CTestIndexTreeMemoryObject));
 	AssertTrue(cIndexTree.Get((uint8*)szKey1, 2, &cResult, NULL, 0));

@@ -39,7 +39,7 @@ void TestNamedIndexesAdd(void)
 	cController.Begin();
 
 	cEvictionStrategy.Init();
-	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cNamedIndexes.Init(&cController, cConfig);
 
 	AssertLong(0, cNamedIndexes.NumElements());
@@ -126,7 +126,7 @@ void TestNamedIndexesRemove(void)
 	cController.Begin();
 	
 	cEvictionStrategy.Init();
-	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cNamedIndexes.Init(&cController, cConfig);
 
 	cNamedIndexes.Add("Berty", 45LL);
@@ -229,7 +229,7 @@ void TestNamedIndexesCacheEviction(void)
 	cController.Begin();
 
 	cEvictionStrategy.Init();
-	cConfig = CValueNamedIndexesConfig::Create(NULL, 8192, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 8192, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cNamedIndexes.Init(&cController, cConfig);
 
 
@@ -324,7 +324,7 @@ void TestNamedIndexesLoad(void)
 	AssertTrue(cController.Begin());
 
 	cEvictionStrategy.Init();
-	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cNamedIndexes.Init(&cController, cConfig);
 
 	cNamedIndexes.Add("Arthur Miller", 1LL);
@@ -382,7 +382,7 @@ void TestNamedIndexesLoad(void)
 	cController.Init(szDirectory, szRewriteDirectory);
 	cController.SetSync(DS_No);
 	AssertTrue(cController.Begin());
-	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cNamedIndexes.Init(&cController, cConfig);
 
 	AssertLong(1LL, cNamedIndexes.Get("Arthur Miller"));
@@ -480,7 +480,7 @@ void TestNamedIndexesMoreCacheEviction(void)
 	AssertTrue(cController.Begin());
 
 	uiCacheSize = 16 KB;
-	cConfig = CValueNamedIndexesConfig::Create(NULL, uiCacheSize, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No, &cEvictionCounter);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, uiCacheSize, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cEvictionCounter);
 	cNamedIndexes.Init(&cController, cConfig);
 
 	for (oi = 1; oi < 1024; oi++)
@@ -524,7 +524,7 @@ void TestNamedIndexesMoreCacheEviction(void)
 	cController.Init(szDirectory, szRewriteDirectory);
 	cController.SetSync(DS_No);
 	AssertTrue(cController.Begin());
-	cConfig = CValueNamedIndexesConfig::Create(NULL, uiCacheSize, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No, &cEvictionCounter);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, uiCacheSize, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), &cEvictionCounter);
 	cNamedIndexes.Init(&cController, cConfig);
 	Pass();
 
@@ -582,7 +582,7 @@ void TestNamedIndexesSet(void)
 	cController.SetSync(DS_No);
 	cController.Begin();
 	cEvictionStrategy.Init();
-	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No);
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
 	cNamedIndexes.Init(&cController, cConfig);
 
 	AssertTrue(cNamedIndexes.Add("Berty", 45LL));

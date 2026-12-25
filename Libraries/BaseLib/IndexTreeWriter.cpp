@@ -6,7 +6,6 @@
 #include "IndexTreeChildNode.h"
 #include "IndexTreeFile.h"
 #include "IndexTreeNodeFile.h"
-#include "IndexWriteThrough.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -29,7 +28,7 @@ bool CIndexTreeWriter::Write(CIndexTreeMemory* pcIndexTreeMemory, char* szDirect
 		return false;
 	}
 
-	bResult = cIndexTreeFile.Init(&cController, NULL, IWT_Yes, pcIndexTreeMemory->ReverseKeys());
+	bResult = cIndexTreeFile.Init(&cController, NULL, pcIndexTreeMemory->ReverseKeys());
 	if (bResult)
 	{
 		RecurseAllocate(pcIndexTreeMemory->GetRoot(), &cIndexTreeFile, cIndexTreeFile.GetRoot());
@@ -156,6 +155,7 @@ bool CIndexTreeWriter::RecurseWrite(CIndexTreeFile* pcFileTree, CIndexTreeNodeFi
 	{
 		return false;
 	}
+	pcFileNode->SetDirtyNode(false);
 	return true;
 }
 

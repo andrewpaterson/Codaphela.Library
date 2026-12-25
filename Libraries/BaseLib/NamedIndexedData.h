@@ -92,7 +92,6 @@ public:
 	int64			NumNames(void);
 	int64			NumNamesCached(void);
 	bool			IsCaching(void) const;
-	bool			IsWriteThrough(void) const;
 
 	bool			ValidateIdentifiers(void);
 	bool			ValidateNameToIndexToName(void);

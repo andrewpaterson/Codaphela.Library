@@ -13,10 +13,10 @@ struct STestObjectStore
 	CCodabase*	pcDatabase;
 	CSequence*	pcSequence;
 
-	void Init(const char* szDirectory, EIndexWriteThrough eWriteThrough = IWT_No)
+	void Init(const char* szDirectory)
 	{
 		pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-		pcDatabase = CCodabaseFactory::Create(szDirectory, eWriteThrough, DS_No);
+		pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 		AssertTrue(pcDatabase->Open());
 		ObjectsInit(pcDatabase, pcSequence);
 	}

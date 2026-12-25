@@ -62,7 +62,7 @@ void TestNamedObjectName(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	TestNamedObjectAddConstructors(); //This is only important if an object is being loaded.
@@ -114,7 +114,7 @@ void TestNamedObjectName(void)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_Yes, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -175,7 +175,7 @@ void TestNamedOjectKill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestNamedOjectReuse(EIndexWriteThrough eWriteThrough)
+void TestNamedOjectReuse(void)
 {
 	CFileUtil				cFileUtil;
 	Ptr<CTestNamedObject>	pNamed1;
@@ -192,7 +192,7 @@ void TestNamedOjectReuse(EIndexWriteThrough eWriteThrough)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -225,7 +225,7 @@ void TestNamedOjectReuse(EIndexWriteThrough eWriteThrough)
 
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, eWriteThrough, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
@@ -364,8 +364,7 @@ void TestNamedObject(void)
 	TestNamedObjectAllocateNotInitialised();
 	TestNamedObjectRefusedNames();
 	TestNamedOjectKill();
-	TestNamedOjectReuse(IWT_No);
-	TestNamedOjectReuse(IWT_Yes);
+	TestNamedOjectReuse();
 
 	DataIOKill();
 	TypesKill();

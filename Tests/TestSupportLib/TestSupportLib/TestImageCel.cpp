@@ -237,7 +237,7 @@ void TestImageCelSaveDatabase(void)
 	cFileUtil.RemoveDir(IMAGE_CEL_SAVED_DIRECTORY);
 	AssertTrue(cFileUtil.TouchDir(IMAGE_CEL_SAVED_DIRECTORY));
 	pcSequence = CSequenceFactory::Create(IMAGE_CEL_SAVED_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(IMAGE_CEL_SAVED_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(IMAGE_CEL_SAVED_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 
 	ObjectsInit(pcDatabase, pcSequence);

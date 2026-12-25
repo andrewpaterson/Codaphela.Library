@@ -2429,7 +2429,7 @@ void TestMapsSavedDatabase(void)
 	cFileUtil.RemoveDir(TEST_MAPS_SAVED_DIRECTORY);
 	AssertTrue(cFileUtil.TouchDir(TEST_MAPS_SAVED_DIRECTORY));
 	pcSequence = CSequenceFactory::Create(TEST_MAPS_SAVED_DIRECTORY, DS_No);
-	pcDatabase = CCodabaseFactory::Create(TEST_MAPS_SAVED_DIRECTORY, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(TEST_MAPS_SAVED_DIRECTORY, DS_No);
 	AssertTrue(pcDatabase->Open());
 
 	ObjectsInit(pcDatabase, pcSequence);

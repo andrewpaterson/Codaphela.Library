@@ -14,10 +14,10 @@
 //HCP65's TestHCP65Lib in a program on the HCP65 and on the PC around it.
 //
 //The int ones return 0, or the line of the check that failed.
-CCodabase*	OpenCodabaseFormat(const char* szDirectory, bool bSmallCaches, EIndexWriteThrough eWriteThrough);
+CCodabase*	OpenCodabaseFormat(const char* szDirectory, bool bSmallCaches);
 int			WriteCodabaseFormat(const char* szDirectory);
 int			CheckCodabaseFormat(CCodabase* pcCodabase);
-int			ChangeCodabaseFormat(const char* szDirectory, bool bSmallCaches, EIndexWriteThrough eWriteThrough);
+int			ChangeCodabaseFormat(const char* szDirectory, bool bSmallCaches);
 int			CheckCodabaseFormatChanged(CCodabase* pcCodabase);
 
 

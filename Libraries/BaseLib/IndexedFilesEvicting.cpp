@@ -12,11 +12,10 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedFilesEvicting::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedFilesEvictionCallback* pcEvictionCallback)
+bool CIndexedFilesEvicting::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, CIndexedFilesEvictionCallback* pcEvictionCallback)
 {
 	bool	bResult;
 
-	meWriteThrough = eWriteThrough;
 	mpcEvictionCallback = pcEvictionCallback;
 
 	mcDataFiles.Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite);
@@ -255,39 +254,13 @@ int64 CIndexedFilesEvicting::NumDatas(lsize iDataSize)
 void CIndexedFilesEvicting::InvalidateData(CIndexedDataDescriptor* pcDescriptor)
 {
 	CFileDataIndex	cDataIndex;
-	void*			pvCache;
 
 	cDataIndex = pcDescriptor->GetFileDataIndex();
-	if (mbCaching)
+	if (mbCaching && (pcDescriptor->GetCache() != NULL))
 	{
-		if (meWriteThrough == IWT_Yes)
-		{
-			mcDataCache.Invalidate(pcDescriptor->GetCache());
-			mcDataFiles.Delete(&cDataIndex);
-		}
-		else if (meWriteThrough == IWT_No)
-		{
-			pvCache = pcDescriptor->GetCache();
-			if (pvCache)
-			{
-				mcDataCache.Invalidate(pcDescriptor->GetCache());
-				mcDataFiles.Delete(&cDataIndex);
-			}
-			else
-			{
-				mcDataFiles.Delete(&cDataIndex);
-			}
-		}
-		else
-		{
-			gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-			return;
-		}
+		mcDataCache.Invalidate(pcDescriptor->GetCache());
 	}
-	else
-	{
-		mcDataFiles.Delete(&cDataIndex);
-	}
+	mcDataFiles.Delete(&cDataIndex);
 }
 
 
@@ -304,7 +277,6 @@ void CIndexedFilesEvicting::InvalidateData(CIndexedDataDescriptor* pcDescriptor)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize)
 {
-	bool					bResult;
 	void*					pvNewCache;
 	CIndexedDataDescriptor	cResultDescriptor;
 	CFilePosIndex			cPosIndex;
@@ -318,45 +290,23 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 
 	if (pvNewCache != NULL)
 	{
-		bResult = true;
-		if (meWriteThrough == IWT_Yes)
+		//The file keeps the old bytes until the record is flushed or evicted.
+		mcDataCache.SetDirty(pvNewCache);
+		if (pcDescriptor != NULL)
 		{
-			bResult = WriteThroughData(pcDescriptor, pvData, uiDataSize, &cPosIndex);
-			if (bResult)
-			{
-				uiFileDataSize = uiDataSize;
-			}
-			else
-			{
-				//The file keeps the old bytes.  The cache has the new ones, which the next flush tries to write again.
-				uiFileDataSize = (pcDescriptor != NULL) ? pcDescriptor->GetFileDataSize() : 0;
-				mcDataCache.SetDirty(pvNewCache);
-			}
-		}
-		else if (meWriteThrough == IWT_No)
-		{
-			mcDataCache.SetDirty(pvNewCache);
-			if (pcDescriptor != NULL)
-			{
-				cPosIndex = *pcDescriptor->GetFilePosIndex();
-				uiFileDataSize = pcDescriptor->GetFileDataSize();
-			}
-			else
-			{
-				cPosIndex.Init();
-				uiFileDataSize = 0;
-			}
+			cPosIndex = *pcDescriptor->GetFilePosIndex();
+			uiFileDataSize = pcDescriptor->GetFileDataSize();
 		}
 		else
 		{
-			gcLogger.Error2(__METHOD__, " Don't know how to set data with Write Through [IWT_Unknown].", NULL);
-			return false;
+			cPosIndex.Init();
+			uiFileDataSize = 0;
 		}
 	}
 	else
 	{
 		//Not caching, too large to cache, or the cache can't make room: straight to its file.
-		if (!WriteThroughData(pcDescriptor, pvData, uiDataSize, &cPosIndex))
+		if (!WriteToFile(pcDescriptor, pvData, uiDataSize, &cPosIndex))
 		{
 			//The record stays as it was, in its file and in the cache.
 			return false;
@@ -366,12 +316,10 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 			mcDataCache.Invalidate(pcDescriptor->GetCache());
 		}
 		uiFileDataSize = uiDataSize;
-		bResult = true;
 	}
 
 	cResultDescriptor.Init(uiFileDataSize, &cPosIndex, uiDataSize, pvNewCache);
-	bResult &= mpcEvictionCallback->SetDescriptor(oi, &cResultDescriptor);
-	return bResult;
+	return mpcEvictionCallback->SetDescriptor(oi, &cResultDescriptor);
 }
 
 
@@ -441,7 +389,7 @@ void* CIndexedFilesEvicting::SetCacheData(OIndex oi, CIndexedDataDescriptor* pcD
 // they were, if false is returned as the write failed.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedFilesEvicting::WriteThroughData(CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize, CFilePosIndex* pcPosIndex)
+bool CIndexedFilesEvicting::WriteToFile(CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize, CFilePosIndex* pcPosIndex)
 {
 	CFileDataIndex			cDataIndex;
 	CFileDataIndex			cNewDataIndex;
@@ -623,7 +571,7 @@ bool CIndexedFilesEvicting::WriteEvictedData2(CIndexedDataDescriptor* pcDescript
 		return gcLogger.Error2(__METHOD__, " Cannot write evicted data with index [", IndexToString(oi), "] with [0] size.", NULL);
 	}
 
-	if (!WriteThroughData(pcDescriptor, pvData, uiDataSize, &cFilePosIndex))
+	if (!WriteToFile(pcDescriptor, pvData, uiDataSize, &cFilePosIndex))
 	{
 		//It stays in the cache, dirty, to be written again.
 		return false;
@@ -693,5 +641,4 @@ bool CIndexedFilesEvicting::ValidateCache(void)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedFilesEvicting::IsCaching(void) const { return mbCaching; }
-bool CIndexedFilesEvicting::IsWriteThrough(void) const { return meWriteThrough == IWT_Yes; }
 

@@ -927,7 +927,7 @@ void TestObjectsSpeedLoadTree(void)
 
 	cFileUtil.RemoveDir(szDirectory);
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.DisableValidation();
@@ -951,7 +951,7 @@ void TestObjectsSpeedLoadTree(void)
 	ObjectsKill(false);
 
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.DisableValidation();
@@ -1004,7 +1004,7 @@ void TestObjectsSpeedFlush(void)
 
 	cFileUtil.RemoveDir(szDirectory);
 	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, DS_No);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.DisableValidation();
@@ -1202,7 +1202,7 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 
 	cFileUtil.RemoveDir(szDirectory);
 	pcSequence = CSequenceFactory::Create(szDirectory, eSync);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, eSync);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, eSync);
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.DisableValidation();

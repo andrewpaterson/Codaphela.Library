@@ -26,8 +26,8 @@ Set, Remove(oi) and both GetNames take the name from the record ([`CNamedIndexed
 of a large record than its first 2KB unless its name is longer than that.
 
 The class has no locks and no transactions of its own: [`CCodabase`] serialises the calls and brackets them with
-the controller's Begin and End.  Records and names changed are in the caches until Flush, unless the store is
-write-through.
+the controller's Begin and End.  Records and names changed are in the caches until Flush, or until the caches
+evict them.
 
 ### [`CNamedIndexedData::mcData`]
 
@@ -42,7 +42,7 @@ The names, each with its record's index.
 Initialises the records and then the names over pcController, whose bracket must be open: both read their files.
 
 - `pcController`: the durable files' controller; it is kept, not owned.
-- `cIndexConfig`: the records' config: subdirectory, cache sizes, write-through, eviction.
+- `cIndexConfig`: the records' config: subdirectory, cache sizes, eviction.
 - `cNamedConfig`: the names' config.
 - Returns: false, logged, if the files of either couldn't be read.  Both are initialised all the same, so Kill it.
 
@@ -158,8 +158,7 @@ Returns the size in bytes of the data of the record at oi, without its header; 0
 ### [`CNamedIndexedData::Flush`]
 
 Writes the changed names and records the caches hold to their durable files (still inside the controller's
-bracket).  In a write-through store only a record whose write failed when it was set is still to be written.
-`Flush()` is `Flush(false)`.
+bracket).  `Flush()` is `Flush(false)`.
 
 - `bClearCache`: true also to empty the records' cache.
 - Returns: false if either part failed; both are tried.
@@ -220,11 +219,6 @@ Returns how many names are in memory.
 ### [`CNamedIndexedData::IsCaching`]
 
 Whether the records have a data cache.  Nothing calls it.
-
-### [`CNamedIndexedData::IsWriteThrough`]
-
-Whether the records are written through to their files as they change, so that Flush has nothing to do.  It asks
-mcData alone.
 
 ### [`CNamedIndexedData::ValidateIdentifiers`]
 

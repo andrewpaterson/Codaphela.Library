@@ -41,10 +41,9 @@ A flush takes each object's fields lock before the object system's lock, the ord
 saves that stay inside the object system's lock take the fields lock after it:
 
 - the save as an object is freed (no other thread holds the object, so none holds its lock);
-- unloading everything ([`CObjects::UnloadAll`]), refused while another thread holds any [`Ptr`];
+- unloading everything ([`CObjects::UnloadAll`]), refused while another thread holds any [`Ptr`]; and
 - a held stored object killed and replaced by a hollow ([`CBaseObject::Kill`]), refused while another thread holds a
-  [`Ptr`] to it;
-- write-through.
+  [`Ptr`] to it.
 
 What a thread holding an object's fields lock must not do is wait for another thread that saves that object from
 inside the object system's lock.  A Debug build says so when such a save finds the lock held by another thread
@@ -167,8 +166,6 @@ assignment that changes a primitive field does, is neither (2026-12-09): it isn'
   found detached from the root.  Stack pointers to unattached objects stay on the object, under the lock.
 - The home thread reads too: with the locking on and nobody else working, its copy and drop went from 25.6 to 17 ns.
   A home thread that only read would never free what others let go of, so with frees waiting it takes the lock.
-- Nothing reads where the database is written through to ([`CObjects::IsWriteThrough`]): pointing a pointer at an
-  object there can save it, so that is level 1.
 
 [`ORoot`] finds the root by its name each time, a writer.  It is called about twenty times a run, at a program's
 start and end, never in a loop or on a thread, and a kept pointer would be one more thing to clear when the root is

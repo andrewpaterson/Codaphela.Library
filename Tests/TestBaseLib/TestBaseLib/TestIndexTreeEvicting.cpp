@@ -31,7 +31,7 @@ void AssertTree(const char* szExpected, CIndexTreeEvicting* pcTree);
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeEvictingAdd(EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+void TestIndexTreeEvictingAdd(EIndexKeyReverse eKeyReverse)
 {
 	CIndexTreeEvicting			cIndexTree;
 	CIndexTreeEvictingAccess	cAccess;
@@ -45,47 +45,14 @@ void TestIndexTreeEvictingAdd(EIndexWriteThrough eWriteThrough, EIndexKeyReverse
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 
 	iData = 78;
 	cAccess.PutLongData(1LL, &iData, sizeof(int));
 	sz.Init();
 	cIndexTree.Print(&sz, true, false);
-	if (eWriteThrough == IWT_Yes && eKeyReverse == IKR_Yes)
-	{
-		AssertStringApproximate(
-			"= [IndexTreeEvicting]  =============================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================\n"
-			"   Both:   root -> 2:6 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  ()\n"
-			"Key: ------------- [0x01 00 00 00 00 00 00 00] -------------\n"
-			"   Both:   0    -> 2:5  ()\n"
-			"   Both:   0    -> 2:4  ()\n"
-			"   Both:   0    -> 2:3  ()\n"
-			"   Both:   0    -> 2:2  ()\n"
-			"   Both:   0    -> 2:1  ()\n"
-			"   Both:   0    -> 2:0  ()\n"
-			"   Both:   0    -> 1:0  ()\n"
-			"   Both:   1(X) (HAS_DATA, NODES_EMPTY)\n"
-			, sz.Text());
-		Pass();
-	}
-	else if (eWriteThrough == IWT_Yes && eKeyReverse == IKR_No)
-	{
-		AssertStringApproximate(
-			"= [IndexTreeEvicting]  =============================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================\n"
-			"   Both:   root -> . 2:6 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  ()\n"
-			"Key: ------------- [0x01 00 00 00 00 00 00 00] -------------\n"
-			"   Both:   1    -> 2:5  ()\n"
-			"   Both:   0    -> 2:4  ()\n"
-			"   Both:   0    -> 2:3  ()\n"
-			"   Both:   0    -> 2:2  ()\n"
-			"   Both:   0    -> 2:1  ()\n"
-			"   Both:   0    -> 2:0  ()\n"
-			"   Both:   0    -> 1:0  ()\n"
-			"   Both:   0(X) (HAS_DATA, NODES_EMPTY)\n"
-			, sz.Text());
-	}
-	else if (eWriteThrough == IWT_No && eKeyReverse == IKR_Yes)
+	if (eKeyReverse == IKR_Yes)
 	{
 		AssertStringApproximate(
 			"= [IndexTreeEvicting]  =============================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================\n"
@@ -101,9 +68,8 @@ void TestIndexTreeEvictingAdd(EIndexWriteThrough eWriteThrough, EIndexKeyReverse
 			" Memory:   0    -> o  (DIRTY_PATH)\n"
 			" Memory:   1(X) (DIRTY_NODE, DIRTY_PATH, HAS_DATA, NODES_EMPTY)\n"
 			, sz.Text());
-		Pass();
 	}
-	else if (eWriteThrough == IWT_No && eKeyReverse == IKR_No)
+	else if (eKeyReverse == IKR_No)
 	{
 		AssertStringApproximate(
 			"= [IndexTreeEvicting]  =============================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================\n"
@@ -119,11 +85,46 @@ void TestIndexTreeEvictingAdd(EIndexWriteThrough eWriteThrough, EIndexKeyReverse
 			" Memory:   0    -> o  (DIRTY_PATH)\n"
 			" Memory:   0(X) (DIRTY_NODE, DIRTY_PATH, HAS_DATA, NODES_EMPTY)\n"
 			, sz.Text());
-		Pass();
 	}
 	sz.Kill();
 
-	cAccess.Flush();
+	AssertTrue(cAccess.Flush());
+	sz.Init();
+	cIndexTree.Print(&sz, true, false);
+	if (eKeyReverse == IKR_Yes)
+	{
+		AssertStringApproximate(
+			"= [IndexTreeEvicting]  =============================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================\n"
+			"   Both:   root -> 2:6 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  ()\n"
+			"Key: ------------- [0x01 00 00 00 00 00 00 00] -------------\n"
+			"   Both:   0    -> 2:5  ()\n"
+			"   Both:   0    -> 2:4  ()\n"
+			"   Both:   0    -> 2:3  ()\n"
+			"   Both:   0    -> 2:2  ()\n"
+			"   Both:   0    -> 2:1  ()\n"
+			"   Both:   0    -> 2:0  ()\n"
+			"   Both:   0    -> 1:0  ()\n"
+			"   Both:   1(X) (HAS_DATA, NODES_EMPTY)\n"
+			, sz.Text());
+	}
+	else if (eKeyReverse == IKR_No)
+	{
+		AssertStringApproximate(
+			"= [IndexTreeEvicting]  =============================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================\n"
+			"   Both:   root -> . 2:6 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  ()\n"
+			"Key: ------------- [0x01 00 00 00 00 00 00 00] -------------\n"
+			"   Both:   1    -> 2:5  ()\n"
+			"   Both:   0    -> 2:4  ()\n"
+			"   Both:   0    -> 2:3  ()\n"
+			"   Both:   0    -> 2:2  ()\n"
+			"   Both:   0    -> 2:1  ()\n"
+			"   Both:   0    -> 2:0  ()\n"
+			"   Both:   0    -> 1:0  ()\n"
+			"   Both:   0(X) (HAS_DATA, NODES_EMPTY)\n"
+			, sz.Text());
+	}
+	sz.Kill();
+
 	cController.End();
 	cAccess.Kill();
 	cIndexTree.Kill();
@@ -136,7 +137,7 @@ void TestIndexTreeEvictingAdd(EIndexWriteThrough eWriteThrough, EIndexKeyReverse
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeEvictingEvictRandom(EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse)
+void TestIndexTreeEvictingEvictRandom(EIndexKeyReverse eKeyReverse)
 {
 	CTestIndexTreeEvicting				cIndexTree;
 	CIndexTreeHelper					cHelper;
@@ -153,7 +154,7 @@ void TestIndexTreeEvictingEvictRandom(EIndexWriteThrough eWriteThrough, EIndexKe
 	cIndexTreeEvictedList.Init();
 	cController.Begin();
 	cStrategy.Init(15);
-	cIndexTree.Init(&cController, "Sub", 8 KB, &cIndexTreeEvictedList, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), &cWriterCallback, eWriteThrough, eKeyReverse);
+	cIndexTree.Init(&cController, "Sub", 8 KB, &cIndexTreeEvictedList, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), &cWriterCallback, eKeyReverse);
 	cAccess.Init(&cIndexTree);
 
 
@@ -220,7 +221,7 @@ void TestIndexTreeEvictingEvictRandom(EIndexWriteThrough eWriteThrough, EIndexKe
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeEvictingPut(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeEvictingPut(void)
 {
 	CTestIndexTreeEvicting				cIndexTree;
 	CIndexTreeEvictedList				cEvictedNodes;
@@ -249,7 +250,7 @@ void TestIndexTreeEvictingPut(EIndexWriteThrough eWriteThrough)
 #else
 	uiCacheSize = 3656;
 #endif // BUILD_64
-	cIndexTree.Init(&cController, "Here", uiCacheSize, &cEvictedNodes, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), NULL, LifeLocal<CMallocator>(&cAllocator), eWriteThrough, IKR_No);
+	cIndexTree.Init(&cController, "Here", uiCacheSize, &cEvictedNodes, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 
 #ifdef BUILD_64
@@ -344,7 +345,7 @@ void TestIndexTreeEvictingEvictWithChildren(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, 8192, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, 8192, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringString(szAlbatros, szAlbatros));
@@ -448,7 +449,7 @@ void TestIndexTreeEvictingFlushWithChildren(void)
 	cController.SetSync(DS_No);
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, 8192, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, 8192, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 #ifdef BUILD_64
 	AssertLong(4128LL, pcMemory->GetTotalAllocatedMemory());
@@ -743,7 +744,7 @@ void TestIndexTreeEvictingFlushWithChildren(void)
 	AssertLong(0, pcMemory->GetTotalAllocatedMemory());
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, 8192, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, LifeLocal<CMallocator>(&cAllocator), IWT_No, IKR_No);
+	cIndexTree.Init(&cController, NULL, 8192, NULL, LifeNull<CIndexTreeEvictionStrategy>(), NULL, LifeLocal<CMallocator>(&cAllocator), IKR_No);
 	cAccess.Init(&cIndexTree);
 #ifdef BUILD_64
 	AssertLong(4160, pcMemory->GetTotalAllocatedMemory());
@@ -809,7 +810,7 @@ void TestIndexTreeEvictingEvictLastAccessed(void)
 #else
 	uiCacheSize = 8 KB;
 #endif // BUILD_64
-	cIndexTree.Init(&cController, "Sub", uiCacheSize, &cIndexTreeEvictedList, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), NULL, IWT_No, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Sub", uiCacheSize, &cIndexTreeEvictedList, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	cAccess.Init(&cIndexTree);
 
 	sSize = cIndexTree.GetSystemMemorySize();
@@ -931,7 +932,7 @@ void TestIndexTreeEvictingEmpty(void)
 	cEvictionStrategy.Init(LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
 
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IWT_No, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
+	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
 	cAccess.Init(&cIndexTree);
 
 	cAccess.Flush();
@@ -970,7 +971,7 @@ void TestIndexTreeEvictingDiscard(void)
 	cDataOrderer.Init();
 	cEvictionStrategy.Init(LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IWT_No, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
+	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
 	cAccess.Init(&cIndexTree);
 
 	AssertTrue(cAccess.PutStringString("Flushed", "Kept"));
@@ -987,7 +988,7 @@ void TestIndexTreeEvictingDiscard(void)
 	cDataOrderer.Init();
 	cEvictionStrategy.Init(LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
 	cController.Begin();
-	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IWT_No, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
+	cIndexTree.Init(&cController, NULL, 8 KB, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cDataOrderer));
 	cAccess.Init(&cIndexTree);
 
 	AssertString("Kept", cAccess.GetStringString("Flushed", szData));
@@ -1027,7 +1028,7 @@ void AssertTree(const char* szExpected, CIndexTreeEvicting* pcTree)
 // writes the removals when nothing else can be evicted.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeEvictingEvictRemoved(EIndexWriteThrough eWriteThrough)
+void TestIndexTreeEvictingEvictRemoved(void)
 {
 	CTestIndexTreeEvicting					cIndexTree;
 	CIndexTreeHelper						cHelper;
@@ -1055,7 +1056,7 @@ void TestIndexTreeEvictingEvictRemoved(EIndexWriteThrough eWriteThrough)
 	cStrategy.Init(LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 	//Room for the tree's nodes and a few keys, but not the 20 put each round.
 	uiCacheSize = 16 KB;
-	cIndexTree.Init(&cController, "Sub", uiCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), NULL, eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cIndexTree.Init(&cController, "Sub", uiCacheSize, NULL, LifeLocal<CIndexTreeEvictionStrategy>(&cStrategy), NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
 
 	for (iRound = 0; iRound < 5; iRound++)
 	{
@@ -1078,10 +1079,7 @@ void TestIndexTreeEvictingEvictRemoved(EIndexWriteThrough eWriteThrough)
 		AssertFalse(cIndexTree.Get((uint8*)"Key00", 5, szRead, &uiSize, 1024));
 	}
 
-	if (eWriteThrough == IWT_No)
-	{
-		AssertTrue(cIndexTree.Flush());
-	}
+	AssertTrue(cIndexTree.Flush());
 	AssertTrue(cIndexTree.IsFlushed());
 	cController.End();
 	cIndexTree.Kill();
@@ -1122,7 +1120,7 @@ static size SmallCacheKey(size uiKey, char* szKey)
 // some fewer.  The tree has what was put, however much it evicts.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIndexTreeEvictingSmallCache(EIndexWriteThrough eWriteThrough, EIndexTreeEvctionStrategySystemType eStrategy, int iRoom)
+void TestIndexTreeEvictingSmallCache(EIndexTreeEvctionStrategySystemType eStrategy, int iRoom)
 {
 	CIndexTreeHelper		cHelper;
 	CDurableFileController	cController;
@@ -1153,7 +1151,7 @@ void TestIndexTreeEvictingSmallCache(EIndexWriteThrough eWriteThrough, EIndexTre
 	for (iPass = 0; iPass < 3; iPass++)
 	{
 		cController.Begin();
-		AssertTrue(cIndexTree.Init(&cController, "Small", uiCutoff, NULL, CIndexTreeEvictionStrategyFactory::Create(eStrategy), NULL, eWriteThrough, IKR_No));
+		AssertTrue(cIndexTree.Init(&cController, "Small", uiCutoff, NULL, CIndexTreeEvictionStrategyFactory::Create(eStrategy), NULL, IKR_No));
 		for (i = 0; i < SMALL_CACHE_STEPS; i++)
 		{
 			uiKey = (size)cRandom.Next(0, SMALL_CACHE_KEYS - 1);
@@ -1186,10 +1184,7 @@ void TestIndexTreeEvictingSmallCache(EIndexWriteThrough eWriteThrough, EIndexTre
 			iNumElements += (aiValues[uiKey] != 0);
 		}
 		AssertLong(iNumElements, cIndexTree.NumElements());
-		if (eWriteThrough == IWT_No)
-		{
-			AssertTrue(cIndexTree.Flush());
-		}
+		AssertTrue(cIndexTree.Flush());
 		AssertTrue(cIndexTree.IsFlushed());
 		AssertTrue(cIndexTree.ValidateIndexTree());
 		AssertTrue(cController.End());
@@ -1211,14 +1206,12 @@ void TestIndexTreeEvictingSmallCache(EIndexWriteThrough eWriteThrough, EIndexTre
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeEvictingSmallCaches(void)
 {
-	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Access, -100);
-	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Access, 600);
-	TestIndexTreeEvictingSmallCache(IWT_Yes, ITESST_Access, -100);
-	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Random, -100);
-	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Random, 600);
-	TestIndexTreeEvictingSmallCache(IWT_Yes, ITESST_Random, -100);
-	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Modification, 600);
-	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Creation, 600);
+	TestIndexTreeEvictingSmallCache(ITESST_Access, -100);
+	TestIndexTreeEvictingSmallCache(ITESST_Access, 600);
+	TestIndexTreeEvictingSmallCache(ITESST_Random, -100);
+	TestIndexTreeEvictingSmallCache(ITESST_Random, 600);
+	TestIndexTreeEvictingSmallCache(ITESST_Modification, 600);
+	TestIndexTreeEvictingSmallCache(ITESST_Creation, 600);
 }
 
 
@@ -1235,21 +1228,15 @@ void TestIndexTreeEvicting(void)
 
 	TestIndexTreeEvictingEmpty();
 	TestIndexTreeEvictingDiscard();
-	TestIndexTreeEvictingAdd(IWT_Yes, IKR_Yes);
-	TestIndexTreeEvictingAdd(IWT_Yes, IKR_No);
-	TestIndexTreeEvictingAdd(IWT_No, IKR_Yes);
-	TestIndexTreeEvictingAdd(IWT_No, IKR_No);
-	TestIndexTreeEvictingPut(IWT_Yes);
-	TestIndexTreeEvictingPut(IWT_No);
+	TestIndexTreeEvictingAdd(IKR_Yes);
+	TestIndexTreeEvictingAdd(IKR_No);
+	TestIndexTreeEvictingPut();
 	TestIndexTreeEvictingEvictWithChildren();
 	TestIndexTreeEvictingFlushWithChildren();
-	TestIndexTreeEvictingEvictRandom(IWT_Yes, IKR_Yes);
-	TestIndexTreeEvictingEvictRandom(IWT_Yes, IKR_No);
-	TestIndexTreeEvictingEvictRandom(IWT_No, IKR_Yes);
-	TestIndexTreeEvictingEvictRandom(IWT_No, IKR_No);
+	TestIndexTreeEvictingEvictRandom(IKR_Yes);
+	TestIndexTreeEvictingEvictRandom(IKR_No);
 	TestIndexTreeEvictingEvictLastAccessed();
-	TestIndexTreeEvictingEvictRemoved(IWT_No);
-	TestIndexTreeEvictingEvictRemoved(IWT_Yes);
+	TestIndexTreeEvictingEvictRemoved();
 	TestIndexTreeEvictingSmallCaches();
 	
 	TestStatistics();

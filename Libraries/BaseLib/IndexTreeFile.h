@@ -13,7 +13,6 @@
 #include "IndexTreeFileDebug.h"
 #include "IndexedFiles.h"
 #include "IndexTreeFileDiagnosticCallback.h"
-#include "IndexWriteThrough.h"
 
 
 //Where an unsafe walk of a CIndexTreeFile is: a node in memory and a slot.
@@ -48,7 +47,6 @@ protected:
 	CIndexTreeNodeFile*						mpcRoot;
 	CIndexedFiles							mcIndexFiles;
 	CDurableFileController*					mpcDurableFileControl;
-	EIndexWriteThrough						meWriteThrough;
 	CDurableFile							mcRootIndex;
 
 	CCountingAllocator						mcMalloc;
@@ -60,13 +58,13 @@ protected:
 
 public:
 	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, int iMaxDataSize, int iMaxKeySize);
-	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse);
-	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
-	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse);
-	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse);
-	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
-	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize);
-	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
+	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexKeyReverse eKeyReverse);
+	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
+	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse);
+	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, EIndexKeyReverse eKeyReverse);
+	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
+	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize);
+	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
 	void					Kill(void) override;
 	void					Discard(void);
 	void					ReInit(void) override;
@@ -96,7 +94,6 @@ public:
 	bool					ValidateParentIndex(void);
 
 	uint32					NumElements(void);
-	bool					IsWriteThrough(void) const;
 	bool					HasDiagnosticCallback(void) const;
 	CDurableFileController*	GetController(void) const;
 
@@ -105,8 +102,6 @@ public:
 
 protected:
 	bool					Evict(CIndexTreeNodeFile* pcNode);
-
-	void					SetWriteThrough(EIndexWriteThrough eWriteThrough);
 
 	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize, uint8 uiFirstIndex, uint8 uiLastIndex);
 	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize);
@@ -173,7 +168,7 @@ protected:
 	bool					HasData(CIndexTreeNodeFile* pcNode);
 	void					RemapNodePointers(CIndexTreeNodeFile* pcOldNode, CIndexTreeNodeFile* pcNode);
 
-	CIndexTreeNodeFile*		RemoveWriteThrough(CIndexTreeNodeFile* pcCurrent);
+	CIndexTreeNodeFile*		FreeRemovedNodes(CIndexTreeNodeFile* pcCurrent);
 	bool					RemoveWaitForFlush(CIndexTreeNodeFile* pcCurrent);
 	bool					EvictNode(CIndexTreeNodeFile* pcCurrent);
 	bool					Flush(CIndexTreeNodeFile** ppcCurrent);
@@ -213,8 +208,7 @@ protected:
 	bool					FlushDeleted(void);
 	bool					FlushDirty(void);
 	bool					RecurseFlushDirty(CIndexTreeRecursor* pcCursor);
-	bool					WriteBackPathWriteThrough(CIndexTreeNodeFile* pcNode);
-	bool					WriteBackPathCaching(CIndexTreeNodeFile* pcNode);
+	bool					WriteBackPath(CIndexTreeNodeFile* pcNode);
 	bool					SetDirtyPath(CIndexTreeNodeFile* pcCurrent);
 	bool					SetDeletedPath(CIndexTreeNodeFile* pcCurrent);
 	bool					ClearDeletedPath(CIndexTreeNodeFile* pcNode);

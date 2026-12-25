@@ -17,13 +17,11 @@ logs an error at every touch.
 
 **Evicting a node** ([`CIndexTreeEvicting::EvictNode`]) first tells the eviction callback of its key and data, if it
 has data and the tree has a callback; the callback can refuse.  Then [`CIndexTreeFile::Evict`] writes the node if
-the tree isn't write-through and the node has changes, and frees it, with any parents left holding nothing in
+it has changes, and frees it, with any parents left holding nothing in
 memory.  Only a node with no children in memory can be evicted ([`CIndexTreeFile::CanEvict`]).
 
-**Write-through** ([`EIndexWriteThrough`], given to Init) decides when changes reach the files: [`IWT_Yes`] writes
-each put and removal at once; [`IWT_No`] keeps them in memory until Flush, or until the node is evicted.  In a
-write-back tree a removed key keeps its memory until its removal is written, and the strategies evict only keys
-with data, so when the strategy finds nothing PotentiallyEvict writes the removals
+**When changes reach the files.**  A put or a removal stays in memory until Flush, or until its node is evicted.  A
+removed key keeps its memory until its removal is written, and the strategies evict only keys with data, so when the strategy finds nothing PotentiallyEvict writes the removals
 ([`CIndexTreeFile::FlushDeleted`]) and tries again, once.  The files are [`CDurableFile`]s of a
 [`CDurableFileController`]: they are written only between its Begin and End.
 
@@ -57,8 +55,8 @@ The strategy PotentiallyEvict asks to evict a node, or NULL for none.  Init sets
 
 Initialises the tree on disk in szSubDirectory of the controller's directories, reading its root from the files if
 they are there, then gives the strategy this tree ([`CIndexTreeEvictionStrategy::SetIndexTree`]).  The forms differ
-only in what they leave out: without cMalloc the nodes are allocated from the system allocator, without
-eWriteThrough the tree is write-through, and without cDataOrderer it keeps no order over its data.
+only in what they leave out: without cMalloc the nodes are allocated from the system allocator, and
+without cDataOrderer it keeps no order over its data.
 
 - `pcDurableFileControl`: the controller whose directories hold the files and whose Begin and End bracket writes;
   it must be between Begin and End, as reading the root needs.
@@ -69,7 +67,6 @@ eWriteThrough the tree is write-through, and without cDataOrderer it keeps no or
 - `pcWriterCallback`: converts each node's data to and from what the files hold, or NULL to keep it as it is
   ([`gcIndexTreeFileDefaultCallback`]).
 - `cMalloc`: the allocator for the nodes, counted so that the memory can be measured.
-- `eWriteThrough`: whether each change is written at once.
 - `eKeyReverse`: whether keys are stored last byte first.
 - `cDataOrderer`: an order kept over the data in memory, which a [`CIndexTreeEvictionStrategyDataOrderer`] evicts
   by; it must be that strategy's own.
@@ -78,7 +75,7 @@ eWriteThrough the tree is write-through, and without cDataOrderer it keeps no or
 ### [`CIndexTreeEvicting::Kill`]
 
 Kills the strategy, then the tree.  [`CIndexTreeFile::Kill`] refuses, logging an error and freeing nothing, while the
-controller is between Begin and End or a write-back tree has changes not flushed; the strategy is gone by then all
+controller is between Begin and End or the tree has changes not flushed; the strategy is gone by then all
 the same.
 
 ### [`CIndexTreeEvicting::Discard`]
@@ -99,15 +96,14 @@ down to the cutoff if the key was found.
 
 ### [`CIndexTreeEvicting::Put`]
 
-Sets the key's data, adding the key if it isn't there, then evicts down to the cutoff.  A write-through tree writes
-the change at once.
+Sets the key's data, adding the key if it isn't there, then evicts down to the cutoff.
 
-- Returns: false if the key or data is too long, or the change couldn't be written.
+- Returns: false if the key or data is empty or too long, or a node on the key's path couldn't be read.
 
 ### [`CIndexTreeEvicting::Remove`]
 
-Removes the key and its data, then evicts down to the cutoff if it was there.  A write-back tree keeps the removal
-in memory until it is flushed.
+Removes the key and its data, then evicts down to the cutoff if it was there.  The removal stays in
+memory until it is flushed.
 
 - Returns: false if the key wasn't in the tree.
 
@@ -132,22 +128,17 @@ if it has changes and freed.  [`CIndexedDescriptorsFile::Evict`] uses it to drop
 ### [`CIndexTreeEvicting::Flush`]
 
 Writes changes kept in memory to the files: the key's node's (a change or a removal) with a key, every one without.
-A write-through tree has none to write, and logs an error.
 
-- Returns: false if a write failed, the key isn't in memory, or the tree is write-through.
+- Returns: false if a write failed or the key isn't in memory.
 
 ### [`CIndexTreeEvicting::SetDiagnosticCallback`]
 
 Sets a callback the tree tells of each put, get, removal, flush and eviction, with the key and data, for tests that
 check what the tree did and in what order (TestIndexTreeEvictingDiagnosticCallback, TestIndexTreeAccess).
 
-### [`CIndexTreeEvicting::IsWriteThrough`]
-
-Whether each change is written to the files at once.
-
 ### [`CIndexTreeEvicting::IsFlushed`]
 
-Whether the tree has no changes kept in memory; always true for a write-through tree.
+Whether the tree has no changes kept in memory.
 
 ### [`CIndexTreeEvicting::ValidateIndexTree`]
 
@@ -286,8 +277,8 @@ Returns the root node's flags, for tests to check.
 ### [`CIndexTreeEvicting::PotentiallyEvict`]
 
 Asks the strategy to evict nodes, one at a time, until the tree's memory is at or under the cutoff, sparing the
-key's node.  It stops early when an eviction didn't reduce the memory, and when the strategy finds nothing; in a
-write-back tree it first writes the removals and tries again, once.  When it can't get under the cutoff it logs an
+key's node.  It stops early when an eviction didn't reduce the memory, and when the strategy finds nothing: it
+first writes the removals and tries again, once.  When it can't get under the cutoff it logs an
 error naming the key.
 
 - `puiKey`: the key just touched, whose node isn't evicted, or NULL to spare none.

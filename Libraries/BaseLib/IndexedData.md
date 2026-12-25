@@ -20,8 +20,7 @@ the data cache, and only the copy in memory does; so when the tree evicts a desc
 out of the data cache.  When the data cache evicts a record, [`CIndexedFilesEvicting::CacheDataEvicted`] writes it and
 clears its descriptor's cache part.
 
-With [`IWT_Yes`] every change is written at once and Flush does nothing; with [`IWT_No`] changes wait in both caches
-until they are evicted or flushed.  Everything that reads or writes needs the controller's bracket open, Init
+Changes wait in both caches until they are evicted or flushed.  Everything that reads or writes needs the controller's bracket open, Init
 included; a Codabase keeps one open for as long as it is started ([`CCodabase::Start`]).
 Kill writes nothing: Flush, then end the bracket, then Kill.  CanKill says whether nothing is left unwritten.
 
@@ -47,7 +46,7 @@ ValidateConfig functions look at it.
 
 ### [`CIndexedData::Init`]
 
-Initialises the store from cConfig: takes charge of the config, keeps the controller, the write-through mode and the
+Initialises the store from cConfig: takes charge of the config, keeps the controller and the
 user's data eviction callback, initialises the descriptor tree, and initialises the data files (`DAT`, `Files.IDX`,
 `_Files.IDX`) and reads their list.  The controller's bracket must be open.
 
@@ -64,9 +63,8 @@ Whether neither the data cache nor the descriptor tree has anything waiting to b
 
 ### [`CIndexedData::Flush`]
 
-Writes what the caches hold that isn't on disk: with [`IWT_No`], every dirty record ([`CIndexedFilesEvicting::Flush`])
-and then the tree's changed nodes.  With [`IWT_Yes`] only a record whose write failed when it was set is dirty, and
-it is written now; with [`IWT_Unknown`] it logs an error.  `Flush()` is `Flush(false)`.
+Writes what the caches hold that isn't on disk: every dirty record ([`CIndexedFilesEvicting::Flush`]) and then the
+tree's changed nodes.  `Flush()` is `Flush(false)`.
 
 - `bClearDataCache`: true also to take every record out of the data cache.
 - Returns: false if a write failed.

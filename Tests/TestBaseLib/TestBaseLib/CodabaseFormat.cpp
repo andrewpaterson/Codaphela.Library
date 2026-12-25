@@ -42,15 +42,15 @@ static const SCodabaseFormatRecord gasFormatRecords[] =
 // start.  Small caches can't hold what is changed; the others hold it all.
 //
 //////////////////////////////////////////////////////////////////////////
-CCodabase* OpenCodabaseFormat(const char* szDirectory, bool bSmallCaches, EIndexWriteThrough eWriteThrough)
+CCodabase* OpenCodabaseFormat(const char* szDirectory, bool bSmallCaches)
 {
 	if (bSmallCaches)
 	{
-		return CCodabaseFactory::Create(szDirectory, eWriteThrough, DS_No, CODABASE_FORMAT_DATA_CACHE, CODABASE_FORMAT_INDEX_CACHE, CODABASE_FORMAT_NAMES_CACHE);
+		return CCodabaseFactory::Create(szDirectory, DS_No, CODABASE_FORMAT_DATA_CACHE, CODABASE_FORMAT_INDEX_CACHE, CODABASE_FORMAT_NAMES_CACHE);
 	}
 	else
 	{
-		return CCodabaseFactory::Create(szDirectory, eWriteThrough, DS_No, CODABASE_FORMAT_CACHE, CODABASE_FORMAT_CACHE, CODABASE_FORMAT_CACHE);
+		return CCodabaseFactory::Create(szDirectory, DS_No, CODABASE_FORMAT_CACHE, CODABASE_FORMAT_CACHE, CODABASE_FORMAT_CACHE);
 	}
 }
 
@@ -70,7 +70,7 @@ int WriteCodabaseFormat(const char* szDirectory)
 	char							szShort[] = "Shorter";
 	char							szGone[] = "Gone by the end";
 
-	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
+	pcCodabase = OpenCodabaseFormat(szDirectory, false);
 	CHECK(pcCodabase != NULL);
 
 	CHECK(pcCodabase->Open());
@@ -234,7 +234,7 @@ static bool IsAddedCodabaseFormatRemoved(int i) { return (i % 7) == 1; }
 // second opening.
 //
 //////////////////////////////////////////////////////////////////////////
-int ChangeCodabaseFormat(const char* szDirectory, bool bSmallCaches, EIndexWriteThrough eWriteThrough)
+int ChangeCodabaseFormat(const char* szDirectory, bool bSmallCaches)
 {
 	CCodabase*	pcCodabase;
 	char		szData[CODABASE_FORMAT_MAX_DATA];
@@ -243,7 +243,7 @@ int ChangeCodabaseFormat(const char* szDirectory, bool bSmallCaches, EIndexWrite
 	char		szSame[] = "Same size record";
 	char		szLarger[] = "An ox that has grown a good deal larger than it was";
 
-	pcCodabase = OpenCodabaseFormat(szDirectory, bSmallCaches, eWriteThrough);
+	pcCodabase = OpenCodabaseFormat(szDirectory, bSmallCaches);
 	CHECK(pcCodabase != NULL);
 	CHECK(CheckCodabaseFormat(pcCodabase) == 0);
 	CHECK(pcCodabase->Open());
@@ -274,7 +274,7 @@ int ChangeCodabaseFormat(const char* szDirectory, bool bSmallCaches, EIndexWrite
 	}
 	SafeKill(pcCodabase);
 
-	pcCodabase = OpenCodabaseFormat(szDirectory, bSmallCaches, eWriteThrough);
+	pcCodabase = OpenCodabaseFormat(szDirectory, bSmallCaches);
 	CHECK(pcCodabase != NULL);
 	CHECK(pcCodabase->Open());
 	for (i = 0; i < CODABASE_FORMAT_ADDED; i++)

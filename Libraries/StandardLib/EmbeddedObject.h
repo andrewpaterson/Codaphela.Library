@@ -124,7 +124,6 @@ public:
 	virtual void				FreeIdentifiers(void);
 	virtual bool				IsDirty(void) =0;
 	virtual void				SetDirty(bool bDirty) =0;
-			void				LogicalDirty(void);
 	virtual bool				IsBaseObject(void) const;
 	virtual void				RemovePointerTo(CEmbeddedObject* pcTo);
 			CBaseObject*		GetEmbeddingContainer(void);

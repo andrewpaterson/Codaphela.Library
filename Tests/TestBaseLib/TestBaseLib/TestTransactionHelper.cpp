@@ -82,7 +82,7 @@ CCodabase* CreateTransactionTestCodabase(const char* szDirectory, EDurableSync e
 
 	//A new Codabase with "One" named "Alpha" at index 1 and "Two" at index 2.
 	cFileUtil.RemoveDir(szDirectory);
-	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, eSync);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, eSync);
 	AssertNotNull(pcDatabase);
 	AssertTrue(pcDatabase->Open());
 	AssertTrue(pcDatabase->Add(1LL, "Alpha", szOne, strlen(szOne) + 1));

@@ -21,9 +21,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CCodabase* CCodabaseFactory::Create(const char* szDirectory, EIndexWriteThrough eWriteThrough, EDurableSync eSync)
+CCodabase* CCodabaseFactory::Create(const char* szDirectory, EDurableSync eSync)
 {
-	return Create(szDirectory, eWriteThrough, eSync, CODABASE_DATA_CACHE_SIZE, CODABASE_INDEX_CACHE_SIZE, CODABASE_NAMES_CACHE_SIZE);
+	return Create(szDirectory, eSync, CODABASE_DATA_CACHE_SIZE, CODABASE_INDEX_CACHE_SIZE, CODABASE_NAMES_CACHE_SIZE);
 }
 
 
@@ -33,9 +33,9 @@ CCodabase* CCodabaseFactory::Create(const char* szDirectory, EIndexWriteThrough 
 // machine's memory (a 65C64 Codabase's caches are 25MB).
 //
 //////////////////////////////////////////////////////////////////////////
-CCodabase* CCodabaseFactory::CreateSmall(const char* szDirectory, EIndexWriteThrough eWriteThrough, EDurableSync eSync)
+CCodabase* CCodabaseFactory::CreateSmall(const char* szDirectory, EDurableSync eSync)
 {
-	return Create(szDirectory, eWriteThrough, eSync, CODABASE_SMALL_DATA_CACHE_SIZE, CODABASE_SMALL_INDEX_CACHE_SIZE, CODABASE_SMALL_NAMES_CACHE_SIZE);
+	return Create(szDirectory, eSync, CODABASE_SMALL_DATA_CACHE_SIZE, CODABASE_SMALL_INDEX_CACHE_SIZE, CODABASE_SMALL_NAMES_CACHE_SIZE);
 }
 
 
@@ -43,7 +43,7 @@ CCodabase* CCodabaseFactory::CreateSmall(const char* szDirectory, EIndexWriteThr
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CCodabase* CCodabaseFactory::Create(const char* szDirectory, EIndexWriteThrough eWriteThrough, EDurableSync eSync, lsize uiDataCacheSize, lsize uiIndexCacheSize, lsize uiNamesCacheSize)
+CCodabase* CCodabaseFactory::Create(const char* szDirectory, EDurableSync eSync, lsize uiDataCacheSize, lsize uiIndexCacheSize, lsize uiNamesCacheSize)
 {
 	CCodabase*								pcDatabase;
 	CLifeInit<CIndexedDataConfig>			cIndexConfig;
@@ -53,10 +53,10 @@ CCodabase* CCodabaseFactory::Create(const char* szDirectory, EIndexWriteThrough 
 
 	cIndexEvictionStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
 
-	cIndexConfig = CValueIndexedDataConfig::Create("Index", uiDataCacheSize, uiIndexCacheSize, eWriteThrough, cIndexEvictionStrategy, NULL, NULL);
+	cIndexConfig = CValueIndexedDataConfig::Create("Index", uiDataCacheSize, uiIndexCacheSize, cIndexEvictionStrategy, NULL, NULL);
 
 	cNamedEvictionStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
-	cNamedConfig = CValueNamedIndexesConfig::Create("Names", uiNamesCacheSize, cNamedEvictionStrategy, eWriteThrough, NULL);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", uiNamesCacheSize, cNamedEvictionStrategy, NULL);
 
 	pcDatabase = NewMalloc<CCodabase>();
 	pcDatabase->Init(szDirectory, eSync, cIndexConfig, cNamedConfig);

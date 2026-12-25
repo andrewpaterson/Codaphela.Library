@@ -180,7 +180,7 @@ void TestIndexTreeWriterLargeData(void)
 	cHelper.Init(szDirectory, NULL, NULL, false);
 	AssertTrue(cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()));
 	AssertTrue(cController.Begin());
-	AssertTrue(cIndexTreeFile.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertTrue(cIndexTreeFile.Init(&cController, NULL, IKR_No));
 	AssertSize(5, cIndexTreeFile.NumElements());
 	for (i = 0; i < 5; i++)
 	{

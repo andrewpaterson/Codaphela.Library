@@ -82,7 +82,6 @@ public:
 	bool			Remove(CChars* pszName) override;
 	bool			Flush(void) override;
 	bool			Flush(bool bClearCache) override;
-	bool			IsWriteThrough(void) override;
 	bool			CommitSoFar(void) override;
 	lsize			UncommittedBytes(void) override;
 

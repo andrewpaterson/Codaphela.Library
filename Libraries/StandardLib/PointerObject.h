@@ -100,7 +100,6 @@ public:
 	const char*			ClassName(void);
 	CClass*				GetClass(void) const;
 	bool				IsDirty(void) const;
-	void				LogicalDirty(void);
 	bool				IsEmbeddingAllocatedInObjects(void) const;
 	void				Kill(void);
 	void				AssignObject(CEmbeddedObject* pcObject);

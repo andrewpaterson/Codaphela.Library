@@ -1,6 +1,6 @@
-Status: in progress 2026-12-24 — steps 1, 2, 2a, 3 and 3a done: a world saves itself with CObjects::Checkpoint, and the files it is in level off
-Next: step 7 (write-through goes) or step 4 (commit on a second thread), as questions 9 and 12 are answered
-Waiting on the user: questions 9 to 12, below; none stops the steps being built
+Status: in progress 2026-12-25 — steps 1, 2, 2a, 3, 3a and 7 done: a world saves itself with CObjects::Checkpoint, the files it is in level off, and write-through is gone
+Next: step 4 (commit on a second thread), then step 5 (reads while a commit is written).  Step 6 isn't to be built
+Waiting on the user: questions 10 and 11, below; neither stops the steps being built
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -267,6 +267,10 @@ Step 7, write-through goes: IWT_Yes, and with it EIndexWriteThrough, from the in
   application uses it.  CIndexTreeWriter and the short Inits of CIndexTreeFile and CIndexTreeEvicting do, and must
   flush.  18 test files of TestBaseLib and TestStandardLib do too: they flush instead, and none of what they check
   is dropped.  The stored format doesn't change.  It doesn't depend on steps 4 to 6.
+  Done 2026-12-25.  Every index tree, indexed data and Codabase keeps its changes in its caches until a flush or an
+  eviction.  CIndexTreeWriter marks each node clean as it writes it, so it needs no flush.  A test that ran once for
+  each mode runs once, so the suites count fewer checks.  With the threads' locking on, a pointer pointed at an object
+  is always a read (ObjectsLock.h): it was a write where the database was written through to.
 
 Step 1's numbers, 2026-12-24
 ----------------------------
@@ -318,14 +322,14 @@ One at a time, in this order.  Each has what is recommended first.
 7. Answered 2026-12-24: a game gives its sequence a bigger block.  The Codabase page says so.
 8. Answered 2026-12-24: an unattached new object is left out of a save, which succeeds (step 3).
 8a. Answered 2026-12-24: the size limit measures the bytes waiting in the session (step 3).
-9. Are steps 4, 5 and 6 worth building?  Step 4 yes, 5 after it if loads are seen to wait, 6 no.
+9. Answered 2026-12-25: steps 4 and 5 are built, in that order after step 7, and step 6 isn't.
 10. Is the time D1 adds to loading a big collection right?  Leave it: it is about 3,000 instructions an object, and the
     read of the index is one that loading the object needs too, if the cache still has it then.  The other way is to find
     out when the pointer is used, but then an array's count would include objects that are gone.
 11. A discard after a flush, with nothing committed between, drops what was flushed too when anything was saved since.
     Leave it: a game commits what it means to keep (CommitSoFar, Checkpoint), and Close says when it happens.  The other
     way is to keep a copy of the session as it was at the flush.
-12. When should step 7, write-through goes, be built?  After step 3a: it depends on none of steps 4 to 6.
+12. Answered 2026-12-25: step 7 is built before step 4.
 
 Found in the review, 2026-12-24
 -------------------------------
@@ -337,9 +341,6 @@ open: none is decided.
   can't tell an unloaded object from garbage, as stored holder lists miss holders, and nothing collects it.
 - Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
   sealed set holds it, that set's commit adds it back.  RemoveLocked and AddLocked must count the sealed set as stored.
-- Step 7: ObjectsLocking takes the threads' read level from CObjects::IsWriteThrough (ObjectsLock.cpp), and
-  CEvolverFile overrides IsWriteThrough.  Taking the parameter from the factory reaches about 130 files, HCP65's kernal
-  Codabase tests among them.
 - The crash tests: TestDurableFileController does the steps of CDurableSet::End by hand on a controller of its own.  A
   Codabase's is protected and End is called whole, so stopping a commit needed a stop point in CDurableSet, set by a
   call: CDurableSet::StopEndAfter, built in step 2.

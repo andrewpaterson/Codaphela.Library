@@ -8,7 +8,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection MemberNotInitialised: its subclasses' Inits make the data, and say whether it is written through.
+//noinspection MemberNotInitialised: its subclasses' Inits make the data.
 void CIndexedDataCommon::Init(CIndexedDataEvictionCallback* pcIndexedDataEvictionCallback)
 {
 	mpcIndexedDataEvictionCallback = pcIndexedDataEvictionCallback;
@@ -340,6 +340,5 @@ int64 CIndexedDataCommon::NumDatas(lsize uiDataSize)
 //////////////////////////////////////////////////////////////////////////
 lsize CIndexedDataCommon::TestGetCachedObjectSize(OIndex oi) { return  mcData.TestGetCachedObjectSize(oi); }
 bool CIndexedDataCommon::IsCaching(void) const { return mcData.IsCaching();  }
-bool CIndexedDataCommon::IsWriteThrough(void) const { return meWriteThrough == IWT_Yes; }
 bool CIndexedDataCommon::IsFlushed(void) { return mcData.IsFlushed(); }
 

@@ -41,14 +41,7 @@ void CIndexTreeEvictingAccess::Dump(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeEvictingAccess::Flush(void)
 {
-	if (!mpcTree->IsWriteThrough())
-	{
-		return mpcTree->Flush();
-	}
-	else
-	{
-		return true;
-	}
+	return mpcTree->Flush();
 }
 
 

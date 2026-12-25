@@ -17,11 +17,6 @@ tests' are literals or NULL.
 
 The most memory, in bytes, the names tree's nodes may take before it evicts some, which GetIndexCacheSize returns.
 
-### [`CValueNamedIndexesConfig::meWriteThrough`]
-
-Whether the names tree writes each change at once ([`IWT_Yes`]) or at a flush ([`IWT_No`]), which GetWriteThrough
-returns.
-
 ### [`CValueNamedIndexesConfig::mpEvictionCallback`]
 
 The callback the tree tells of each name it evicts, or NULL, which GetIndexTreeEvictionCallback returns.
@@ -46,7 +41,6 @@ Sets each value the getters return.  The shorter one gives no eviction callback 
 - `szSubDirectory`: the directory of the names' files under the controller's, or NULL; kept, not copied.
 - `uiIndexCacheSize`: the most memory, in bytes, the tree's nodes may take.
 - `cEvictionStrategy`: the strategy, and whether the tree is to kill and free it.
-- `eWriteThrough`: whether the tree writes each change at once.
 - `pcEvictionCallback`: the callback the tree tells of each name evicted, or NULL.
 - `cIndexTreeDataOrderer`: the order the tree keeps over its names in memory, or a null one.
 
@@ -62,10 +56,6 @@ Returns the cache size Init was given.
 ### [`CValueNamedIndexesConfig::GetEvictionStrategy`]
 
 Returns the strategy Init was given, with its ownership.
-
-### [`CValueNamedIndexesConfig::GetWriteThrough`]
-
-Returns the write-through Init was given.
 
 ### [`CValueNamedIndexesConfig::GetIndexTreeEvictionCallback`]
 
