@@ -395,6 +395,7 @@ SSNode* CSetBlock::GetNode(SSetBlockIterator* psIterator)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CMapBlock's header is written the same way: the two classes share no base.
 bool CSetBlock::WriteSetBlockHeader(CFileWriter* pcFileWriter)
 {
 	bool	bResult;

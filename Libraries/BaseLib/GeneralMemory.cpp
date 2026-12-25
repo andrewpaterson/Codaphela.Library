@@ -84,6 +84,7 @@ void CGeneralMemory::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CDataMemory's: each frees its own free lists, which CBaseMemory can't.
 void CGeneralMemory::Compact(void)
 {
 	CFreeList*	pcFreeList;
@@ -787,6 +788,7 @@ SMemory CGeneralMemory::Iterate(SMemoryIterator* psIterator)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CDataMemory's: each walks its own allocations, which CBaseMemory can't.
 uint64 CGeneralMemory::GetTotalAllocatedMemory(void)
 {
 	SMemoryIterator		sIter;

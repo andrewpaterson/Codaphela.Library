@@ -324,6 +324,7 @@ bool CCharsImmutable::EqualsIgnoreCase(CChars* pszString) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CCharsBase's, for a text that can't change: the two classes share no base.
 bool CCharsImmutable::Contains(const char* szString) const
 {
 	const char*	pc;

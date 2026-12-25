@@ -461,6 +461,7 @@ bool CNamedIndexes::ValidateIndex(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexedData's, on a configuration of another type: the two classes share no base that holds it.
 bool CNamedIndexes::ValidateConfigInitialised(void)
 {
 	if (!mcConfig.IsInitialised())
@@ -483,6 +484,7 @@ bool CNamedIndexes::ValidateConfigInitialised(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexedData's, on a configuration of another type: the two classes share no base that holds it.
 bool CNamedIndexes::ValidateConfigKilled(void)
 {
 	if (!mcConfig.IsKilled())

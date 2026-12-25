@@ -29,6 +29,7 @@ void CIndexTreeMemoryIterator::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexTreeFileIterator's, over a memory tree and its iterator: CIndexTreeIterator has neither.
 bool CIndexTreeMemoryIterator::Iterate(void)
 {
 	bool	bHasData;

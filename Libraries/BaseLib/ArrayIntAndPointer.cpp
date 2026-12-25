@@ -196,6 +196,7 @@ void* CArrayIntAndPointer::InsertIntoSorted(DataCompare fCompare, void* pvElemen
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: it calls this class's BinarySearch, which compares the pointers held and not the elements as the base's does.
 bool CArrayIntAndPointer::FindInSorted(void* pvElement, DataCompare fCompare, size* puiIndex)
 {
 	if (miUsedElements == 0)

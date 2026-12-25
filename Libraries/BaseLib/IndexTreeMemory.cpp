@@ -1314,6 +1314,7 @@ bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryIterator* psIterator, uint
 // False at the end, which frees the iterator's key.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexTreeFile's UnsafeIterate, over the memory tree's own nodes and iterator, which CIndexTree doesn't have.
 bool CIndexTreeMemory::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
 {
 	SIndexTreeMemoryUnsafeIterator	sIter;
@@ -1358,6 +1359,7 @@ bool CIndexTreeMemory::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiK
 // The iterator's key becomes pcNode's (the key array grows if it is long).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexTreeFile's, over the memory tree's own nodes and iterator, which CIndexTree doesn't have.
 void CIndexTreeMemory::SetIteratorKey(SIndexTreeMemoryIterator* psIterator, CIndexTreeNodeMemory* pcNode)
 {
 	psIterator->iKeyLength = GetNodeKeySize(pcNode);
@@ -1426,6 +1428,7 @@ bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIndexTreeFile's UnsafeIterate, over the memory tree's own nodes and iterator, which CIndexTree doesn't have.
 bool CIndexTreeMemory::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* piDataSize)
 {
 	void*	pvDataTemp;
