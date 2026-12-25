@@ -245,7 +245,8 @@ SUndoLogStep* CUndoLog::AddStep(const char* szDocument, size uiIdBefore, size ui
 //
 // szDocument's last edit, which left it in state uiIdBefore, was merged
 // with the next (typing), leaving it in state uiIdAfter.  If it isn't
-// logged (it was dropped) the merged edit is kept as a new one.
+// logged (it was dropped) neither is the merged edit: the document has no
+// state uiIdBefore any more for an undo of it to go back to.
 //
 //////////////////////////////////////////////////////////////////////////
 void CUndoLog::Merged(const char* szDocument, size uiIdBefore, size uiIdAfter)
@@ -253,12 +254,10 @@ void CUndoLog::Merged(const char* szDocument, size uiIdBefore, size uiIdAfter)
 	size	uiIndex;
 
 	uiIndex = FindStep(szDocument, MAX_SIZE, uiIdBefore, false);
-	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
+	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		Kept(szDocument, uiIdBefore, uiIdAfter);
-		return;
+		masSteps.Get(uiIndex)->uiIdAfter = uiIdAfter;
 	}
-	masSteps.Get(uiIndex)->uiIdAfter = uiIdAfter;
 }
 
 

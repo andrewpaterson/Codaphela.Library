@@ -160,8 +160,8 @@ steps are dropped first, as its own history has dropped the states they led to.
 
 Records that szDocument's last edit was merged with the next, as typing is.  It looks for the newest step of the
 document that isn't undone and left it in state uiIdBefore, and sets that step's uiIdAfter to the new id.  If there
-is no such step (it was dropped as the oldest, or the document was closed and opened) it logs the merged edit as a
-new one, as Kept does.
+is no such step (it was dropped as the oldest, or the document was closed and opened) nothing is logged: the state
+uiIdBefore is no longer in the document's history, so the log couldn't undo to it.
 
 - `uiIdBefore`: the id the document's current state had before the merge.
 - `uiIdAfter`: the id it has now.

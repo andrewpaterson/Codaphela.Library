@@ -592,6 +592,25 @@ void TestUndoLogDeletedUndone(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An edit merged into one the log no longer has isn't logged: there is no state to undo it to.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUndoLogMergedDropped(void)
+{
+	CUndoLog	cLog;
+
+	cLog.Init(1);
+	cLog.Kept("a", 0, 1);
+	cLog.Kept("b", 0, 1);
+	cLog.Merged("a", 1, 2);
+	AssertSize(1, cLog.NumSteps());
+	AssertString("b", cLog.Get(0)->szDocument.Text());
+	cLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUndoStack(void)
@@ -610,6 +629,7 @@ void TestUndoStack(void)
 	TestUndoStackPushItsOwn();
 	TestUndoLogSeveralStates();
 	TestUndoLogDeletedUndone();
+	TestUndoLogMergedDropped();
 
 	TestStatistics();
 }
