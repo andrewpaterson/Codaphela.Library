@@ -164,6 +164,14 @@ Sets the image the map draws onto.  CMaps calls it when the map is added ([`CMap
 
 The image the map draws onto, NULL until one is given.
 
+### [`CGeometryMap::AddCommand`]
+
+Adds a command to the end of the map with its type and colour set and everything else nothing: no points, radius or
+thickness, a butt cap, and the first cel.  Its bounds are left for the caller to set.  AddRectangle and AddShape call
+it.
+
+- Returns: the command, which moves when another is added.
+
 ### [`CGeometryMap::AddShape`]
 
 Adds a command of eType and sColour, its other fields cleared, reaching from fLeft, fTop to fRight, fBottom in pixel

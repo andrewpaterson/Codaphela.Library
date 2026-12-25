@@ -136,6 +136,7 @@ public:
 	Ptr<CImage>			GetViewport(void) const;
 
 protected:
+	SGeometryCommand*	AddCommand(EGeometryCommand eType, ARGB32 sColour);
 	SGeometryCommand*	AddShape(EGeometryCommand eType, float64 fLeft, float64 fTop, float64 fRight, float64 fBottom, ARGB32 sColour);
 	void				InitPixels(SGeometryPixels* psPixels);
 	void				KillPixels(SGeometryPixels* psPixels);
