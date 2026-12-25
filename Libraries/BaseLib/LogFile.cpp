@@ -80,45 +80,34 @@ void CLogFile::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CLogFile::Begin(void)
 {
-	bool	bMustOpen;
+	bool	bExists;
 
 	if (macCommands.NumElements() != 0)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot begin when log file already has outstanding commands.", NULL);
 	}
 
-	bMustOpen = !mpcBackingFile->IsOpen();
-	if (bMustOpen)
+	bExists = true;
+	if (!mpcBackingFile->IsOpen())
 	{
-		mbBackingFileExists = mpcBackingFile->Open(EFM_Read);
-		if (mbBackingFileExists)
+		bExists = mpcBackingFile->Open(EFM_Read);
+		mbBackingFileExists = bExists;
+		if (bExists)
 		{
 			mbOpenedBackingFile = true;
-			miBackingFileLength = mpcBackingFile->Size();
-			miLength = miBackingFileLength;
-			mpcBackingFile->Seek(0, EFSO_SET);
-			miPosition = 0;
-			mbBegun = true;
-			return true;
-		}
-		else
-		{
-			miBackingFileLength = 0;
-			miLength = 0;
-			miPosition = 0;
-			mbBegun = true;
-			return true;
 		}
 	}
-	else
+
+	miBackingFileLength = 0;
+	if (bExists)
 	{
 		miBackingFileLength = mpcBackingFile->Size();
-		miLength = miBackingFileLength;
 		mpcBackingFile->Seek(0, EFSO_SET);
-		miPosition = 0;
-		mbBegun = true;
-		return true;
 	}
+	miLength = miBackingFileLength;
+	miPosition = 0;
+	mbBegun = true;
+	return true;
 }
 
 
