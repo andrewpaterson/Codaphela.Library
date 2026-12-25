@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PreprocessorLexer.h"
 #include "BaseLib/ExternalString.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/StringHelper.h"
 #include "CPPNameCharacters.h"
 #include "PPText.h"
 #include "PPTextWithSource.h"
