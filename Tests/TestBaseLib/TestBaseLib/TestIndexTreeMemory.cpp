@@ -2798,6 +2798,25 @@ void TestIndexTreeMemoryCountListSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A limit of 0 is an error, and the most allowed instead: the tree would\nrefuse every key.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryNoLimit(void)
+{
+	CIndexTreeMemory	cIndex;
+	SLogConfig			sLogConfig;
+
+	sLogConfig = gcLogger.SetSilent();
+	cIndex.Init(LifeLocal<CMallocator>(&gcSystemAllocator), IKR_No, 0, 0);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNotNull(cIndex.Put((uint8*)"Key", 3, "Data", 5));
+	AssertSize(1, cIndex.NumElements());
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemory(void)
@@ -2854,6 +2873,7 @@ void TestIndexTreeMemory(void)
 	TestIndexTreeMemoryIterateRemoving();
 	TestIndexTreeMemoryDataSizeOrder();
 	TestIndexTreeMemoryCountListSize();
+	TestIndexTreeMemoryNoLimit();
 
 	TestStatistics();
 }
