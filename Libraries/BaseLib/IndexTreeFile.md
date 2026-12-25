@@ -331,7 +331,8 @@ Makes a new node in memory at an empty slot of pcParent, marks it dirty, and mar
 change needs writing.  [`CIndexTreeWriter`] builds a whole tree with it.  One form makes a node with slots from
 uiFirstIndex to uiLastIndex, the other a node with none.
 
-- Returns: the node; NULL, logging an error, if the slot already holds a child or is outside the parent's range.
+- Returns: the node; NULL if it couldn't be allocated, or, logging an error, if the slot already holds a child or is
+  outside the parent's range.
 
 ### [`CIndexTreeFile::GetRoot`]
 
@@ -450,8 +451,8 @@ of the slots of the file it is in, and reads it.  Otherwise the tree is new: it 
 writes its place to `Root.IDX`.
 
 - Returns: false, logging an error, if the record file the root's place names isn't there, the sizes differ, the read
-  fails, or there are record files but no root, which a new root would make look empty; false if the new root can't be
-  written.
+  fails, or there are record files but no root, which a new root would make look empty, or the root can't be
+  allocated; false if the new root can't be written.
 
 ### [`CIndexTreeFile::PrivateKill`]
 
@@ -510,10 +511,14 @@ Deletes a node's record from its file.
 Allocates a root node with all 256 slots empty.  The form with cFileIndex also gives it its place on disk, for a
 root about to be read.
 
+- Returns: the node, or NULL if it couldn't be allocated.
+
 ### [`CIndexTreeFile::AllocateNodeSingle`]
 
 Allocates a node with no slots under pcParent, in a block with room for uiDataSize bytes of data.  The node says it
 has no data until the data is set.
+
+- Returns: the node, or NULL if it couldn't be allocated.
 
 ### [`CIndexTreeFile::AllocateNodeRange`]
 
@@ -532,7 +537,7 @@ build ([`CIndexTreeFileDataCallback::IndexTreeSourceSizeFromFile`]), which needn
 
 Grows a node's range of slots to take in uiIndex, the new slots empty.  The node may move: see RemapNodePointers.
 
-- Returns: the node, where it is now.
+- Returns: the node, where it is now; NULL, with the node as it was, if the block couldn't be had.
 
 ### [`CIndexTreeFile::ReallocateNodeForLargerData`]
 
@@ -544,20 +549,21 @@ Reallocates a node for more data and copies the data in.
 
 Sets a node's data to fewer bytes and shrinks its block.  NULL and 0 take the data away.
 
-- Returns: the node, where it is now; NULL if the block couldn't be had.
+- Returns: the node, where it is now: the block it had, if the mallocator can't make it smaller.
 
 ### [`CIndexTreeFile::ReallocateNodeForUncontainIndex`]
 
 Empties slot c of a node and, if c was at an end of the range, shrinks the range and the block.
 
-- Returns: the node, where it is now.
+- Returns: the node, where it is now: the block it had, if the mallocator can't make it smaller.
 
 ### [`CIndexTreeFile::AllocateChildNode`]
 
 Returns pcParent's child at a slot, for Put: the child in memory, the child read from disk, or a new node with no
 data where there was none.  A slot outside the parent's range first grows the parent, which may move it.
 
-- Returns: the child; NULL, logging an error, if it is on disk and can't be read, or the slot is corrupt.
+- Returns: the child; NULL if there is no memory, or, logging an error, if it is on disk and can't be read, or the slot
+  is corrupt.
 
 ### [`CIndexTreeFile::SetNodeData`]
 
@@ -570,7 +576,7 @@ Copies data into a node, reallocating it if the size differs from what it has, a
 Returns the node a key ends at, making each node on its path that isn't there (AllocateChildNode).  For an empty key
 that is the root.
 
-- Returns: the node; NULL if one on the path couldn't be read.  The nodes made before that one stay.
+- Returns: the node; NULL if one on the path couldn't be read or allocated.  The nodes made before that one stay.
 
 ### [`CIndexTreeFile::HasData`]
 
