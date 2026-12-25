@@ -176,9 +176,11 @@ bool CChunkFileFileSystem::WriteChunkBegin(const char* szChunkName)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFileFileSystem::WriteChunkEnd(void)
 {
-	WriteChunkEnd(mszLastChunkName.Text());
+	bool	bResult;
+
+	bResult = WriteChunkEnd(mszLastChunkName.Text());
 	mszLastChunkName.Kill();
-	return true;
+	return bResult;
 }
 
 

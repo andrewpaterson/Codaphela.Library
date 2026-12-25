@@ -114,8 +114,7 @@ Ends the chunk the chunk file began last.  Without a name it ends the one WriteC
 name, and frees that name.  With a name (protected) it ends it with szChunkName ([`CChunkFile::WriteChunkEnd`]), which
 writes its header and adds it to its container's index.
 
-- Returns: without a name, true always: it doesn't pass on whether the chunk file could end the chunk.  With a name,
-  false if the chunk file couldn't.
+- Returns: false if the chunk file couldn't end the chunk.
 
 ### [`CChunkFileFileSystem::WriteClose`]
 

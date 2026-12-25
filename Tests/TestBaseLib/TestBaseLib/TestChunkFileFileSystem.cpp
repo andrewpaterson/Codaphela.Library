@@ -747,6 +747,50 @@ void TestChunkFileFileSystemNoName(void)
 }
 
 
+//A file in memory whose writes can be told to fail.
+class CTestChunkFileMemory : public CMemoryFile
+{
+public:
+	bool	mbFailWrites;
+
+	lsize Write(const void* pvBuffer, lsize iSize, lsize iCount) override
+	{
+		return mbFailWrites ? 0 : CMemoryFile::Write(pvBuffer, iSize, iCount);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// WriteChunkEnd says when the chunk couldn't be finished.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileFileSystemWriteFails(void)
+{
+	CTestChunkFileMemory	cMemory;
+	CChunkFile				cChunkFile;
+	CChunkFileFileSystem	cFileSystem;
+	SLogConfig				sLogConfig;
+
+	cMemory.Init();
+	cMemory.mbFailWrites = false;
+	cChunkFile.Init(&cMemory);
+	cFileSystem.Init(&cChunkFile);
+	AssertTrue(cFileSystem.WriteOpen());
+	AssertTrue(cFileSystem.WriteChunkBegin("One"));
+	AssertTrue(cFileSystem.WriteInt(1));
+	cMemory.mbFailWrites = true;
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cFileSystem.WriteChunkEnd());
+	AssertFalse(cFileSystem.WriteChunkBegin("Box/Two"));
+	AssertFalse(cFileSystem.WriteClose());
+	gcLogger.SetConfig(&sLogConfig);
+	cFileSystem.Kill();
+	cChunkFile.Kill();
+	cMemory.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -765,6 +809,7 @@ void TestChunkFileFileSystem(void)
 	TestChunkFileFileSystemWriteAgain();
 	TestChunkFileFileSystemNoChunks();
 	TestChunkFileFileSystemNoName();
+	TestChunkFileFileSystemWriteFails();
 
 	MemoryKill();
 	TestStatistics();
