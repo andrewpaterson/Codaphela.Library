@@ -1554,6 +1554,37 @@ void TestUnderflowCarried(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One over a small number, and the square of one near the base, need digits the number may not have.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogarithmFewWholeNumbers(void)
+{
+	UNumber(3, 30)		uNumber;
+	UNumber(3, 28)		uCut;
+	UNumber(1, 30)		uSmall;
+	CNumber				cBase;
+
+	uNumber.c.Init("0.00001", 3, 30)->NaturalLogarithm();
+	AssertNumber("-11.5129254649702284200899572734", uCut.c.Copy(&uNumber.c, 3, 28));
+	uNumber.c.Init("0.00001", 3, 30)->CommonLogarithm();
+	AssertNumber("-5", &uNumber.c);
+	uNumber.c.Init("500", 3, 30)->Logarithm(cBase.Init(500));
+	AssertNumber("1", &uNumber.c);
+	uNumber.c.Init("400", 3, 30)->Logarithm(cBase.Init(20));
+	AssertNumber("2", uCut.c.Copy(&uNumber.c, 3, 28));
+
+	//The answer doesn't fit one whole number digit.
+	uSmall.c.Init("0.00001", 1, 30)->NaturalLogarithm();
+	AssertTrue(uSmall.c.IsOverflow());
+	AssertTrue(uSmall.c.IsNegative());
+	uSmall.c.Init("0.01", 1, 30)->NaturalLogarithm();
+	AssertNumber("-4.6051701859880913680359829093", uCut.c.Copy(&uSmall.c, 3, 28));
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1604,6 +1635,7 @@ void TestNumber(void)
 	TestOverflowSign();
 	TestInitPoint();
 	TestUnderflowCarried();
+	TestLogarithmFewWholeNumbers();
 
 	NumberKill();
 	TypeConverterKill();

@@ -781,7 +781,8 @@ of 1 is 0.  An error on either side gives the error.
 Replaces the number, which has to be above 0, with its logarithm to the base pcBase, which has to be above 1.  It
 finds the whole part by dividing by the base until the number is below it, then the fraction a binary place at a time:
 square the number, and if it has reached the base, divide by the base and add that place.  A number below 1 is
-inverted first and the answer negated.
+inverted first and the answer negated.  Its working numbers have the whole number digits that the inverse and the
+square need, so only an answer that doesn't fit the number is an overflow.
 
 It works at the number's own decimals, so its last ones can be wrong.  Logarithm and NaturalLogarithm call it on a
 working number with some to spare.

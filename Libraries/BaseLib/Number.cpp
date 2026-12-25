@@ -3521,13 +3521,26 @@ void CNumber::PrivateLogarithm(CNumber* pcBase)
 	CNumber*	pcResult;
 	int32		iSign;
 	int32		iDecimals;
+	int16		iWholeNumbers;
 
 	iDecimals = miMaxDecimals;
 
-	pcOne = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
-	pcOne->One(miMaxWholeNumbers, iDecimals);
-	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
-	pcResult->Copy(this, miMaxWholeNumbers, iDecimals);
+	//One over a number below 1 has as many whole number digits as it has decimals to its first digit, and one more.
+	//A number less than the base is squared.
+	iWholeNumbers = miMaxWholeNumbers;
+	if (1 - GetFirstNonZeroDigit() > iWholeNumbers)
+	{
+		iWholeNumbers = (int16)(1 - GetFirstNonZeroDigit());
+	}
+	if (2 * pcBase->GetFirstNonZeroDigit() > iWholeNumbers)
+	{
+		iWholeNumbers = (int16)(2 * pcBase->GetFirstNonZeroDigit());
+	}
+
+	pcOne = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcOne->One(iWholeNumbers, iDecimals);
+	pcResult = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcResult->Copy(this, iWholeNumbers, iDecimals);
 
 	if (pcResult->Equals(pcOne))
 	{
@@ -3545,8 +3558,8 @@ void CNumber::PrivateLogarithm(CNumber* pcBase)
 
 	iInteger = 0;
 
-	pcInverseBase = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
-	pcInverseBase->Init(pcBase, miMaxWholeNumbers, iDecimals);
+	pcInverseBase = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcInverseBase->Init(pcBase, iWholeNumbers, iDecimals);
 	pcInverseBase->Inverse();
 
 	while (pcResult->LessThan(pcOne))
@@ -3561,13 +3574,13 @@ void CNumber::PrivateLogarithm(CNumber* pcBase)
 		pcResult->Multiply(pcInverseBase);
 	}
 
-	pcPointFive = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
-	pcPartial = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
-	pcDecimal = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcPointFive = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcPartial = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcDecimal = gcNumberControl.Add(iWholeNumbers, iDecimals);
 
-	pcPointFive->Init("0.5", miMaxWholeNumbers, iDecimals);
-	pcPartial->Init(pcPointFive, miMaxWholeNumbers, iDecimals);
-	pcDecimal->Zero(miMaxWholeNumbers, iDecimals);
+	pcPointFive->Init("0.5", iWholeNumbers, iDecimals);
+	pcPartial->Init(pcPointFive, iWholeNumbers, iDecimals);
+	pcDecimal->Zero(iWholeNumbers, iDecimals);
 	pcResult->Squared();
 
 	for (;;)
@@ -3584,9 +3597,9 @@ void CNumber::PrivateLogarithm(CNumber* pcBase)
 		}
 		pcResult->Squared();
 	}
-	pcResult->Init(iInteger, miMaxWholeNumbers, iDecimals);
+	pcResult->Init(iInteger, iWholeNumbers, iDecimals);
 	pcResult->Add(pcDecimal);
-	pcResult->SetSign(iSign);
+	pcResult->SetSign(pcResult->IsZero() ? 1 : iSign);
 	Copy(pcResult, miMaxWholeNumbers, miMaxDecimals);
 
 	gcNumberControl.Remove(6);
