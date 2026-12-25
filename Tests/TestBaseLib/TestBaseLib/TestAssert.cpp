@@ -55,6 +55,20 @@ void TestAssertNaN(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Validate breaks when its test is false, whatever the expression.  The next
+// function has it count its breaks instead: it is the last of the file, as the
+// macros it changes are the asserts' too.
+//
+//////////////////////////////////////////////////////////////////////////
+int TestAssertValidateBreaks(void);
+void TestAssertValidate(void)
+{
+	AssertInt(3, TestAssertValidateBreaks());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAssert(void)
@@ -63,6 +77,32 @@ void TestAssert(void)
 
 	TestAssertStringApproximate();
 	TestAssertNaN();
+	TestAssertValidate();
 
 	TestStatistics();
+}
+
+
+#undef BREAK
+#define BREAK()				iBreaks++;
+#define GetBreakSwitch()	BSW_On
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of three false tests and of three true ones Validate breaks on.
+//
+//////////////////////////////////////////////////////////////////////////
+int TestAssertValidateBreaks(void)
+{
+	int		iBreaks;
+	int		i;
+
+	iBreaks = 0;
+	i = 2;
+	Validate(i == 3);
+	Validate(i == 2);
+	Validate(i < 3);
+	Validate(i > 3);
+	Validate((i == 2) || (i == 3));
+	Validate((i == 3) || (i == 4));
+	return iBreaks;
 }
