@@ -49,7 +49,8 @@ public:
 	lsize			NumBytes(void) const;
 
 	OIndex*			GetName(const char* szName);
-	void			PutName(const char* szName, OIndex oi);
+	bool			PutName(const char* szName, OIndex oi);
+	void			RestoreName(const char* szName, bool bChanged, OIndex oi);
 	CMapStringTemplate<OIndex>*	GetNames(void);
 	void			GetChangedIndices(CArrayOIndex* paoi);
 	void			GetChangedNames(CArrayChars* paszNames);

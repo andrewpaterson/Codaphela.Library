@@ -135,8 +135,10 @@ then, which is [`INVALID_O_INDEX`] if it had none.
 
 ### [`CCodabaseVersions::RemoveUpTo`]
 
-Frees every version, of records and of names, whose iValidUntil is iOldestSnapshot or less, and takes the chains
-that are left empty out of the maps.  No reader with that snapshot or a later one can use those versions.
+Frees every version, of records and of names, whose iValidUntil is iOldestSnapshot or less, and takes the chains that
+are left empty out of the maps.  No reader with that snapshot or a later one can use those versions.  An empty chain it
+has no memory to list stays in its map as NULL, which the Find functions pass over and SaveRecord and SaveName put a new
+version in place of.
 
 - `iOldestSnapshot`: the lowest snapshot any open read transaction has, or the last commit's number if none is open.
 

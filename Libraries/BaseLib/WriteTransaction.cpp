@@ -1537,8 +1537,7 @@ bool CWriteTransaction::GetCurrentName(OIndex oi, CChars* pszName)
 		{
 			return false;
 		}
-		pszName->Append(pcRecord->GetName(), pcRecord->iNameLength);
-		return true;
+		return AppendName(pszName, pcRecord->GetName(), pcRecord->iNameLength);
 	}
 	return mpcCodabase->StoredGetName(oi, pszName);
 }
@@ -1575,7 +1574,11 @@ bool CWriteTransaction::SetData(OIndex oi, void* pvData, lsize uiDataSize)
 
 	//The name is copied because the record it may come from is replaced.
 	szName.Init();
-	GetCurrentName(oi, &szName);
+	if (!GetCurrentName(oi, &szName))
+	{
+		szName.Kill();
+		return gcLogger.Error2(__METHOD__, " Cannot Set Index [", IndexToString(oi), "].  Its name can't be read.", NULL);
+	}
 	pcRecord = mpcSet->GetRecord(oi);
 	bReplacesStored = (pcRecord != NULL) ? pcRecord->bReplacesStored : false;
 	bResult = mpcSet->PutRecord(oi, false, bReplacesStored, szName.Empty() ? NULL : szName.Text(), pvData, uiDataSize);
@@ -1591,6 +1594,9 @@ bool CWriteTransaction::SetData(OIndex oi, void* pvData, lsize uiDataSize)
 bool CWriteTransaction::AddLocked(OIndex oi, const char* szName, void* pvData, lsize uiDataSize)
 {
 	bool	bReplacesStored;
+	OIndex*	poiName;
+	bool	bNameChanged;
+	OIndex	oiName;
 
 	//The object is locked exclusively.
 	if (Exists(oi))
@@ -1616,13 +1622,23 @@ bool CWriteTransaction::AddLocked(OIndex oi, const char* szName, void* pvData, l
 
 	//A stored object that does not exist any more was removed by this transaction.
 	bReplacesStored = ExistsBelow(oi);
-	if (!mpcSet->PutRecord(oi, false, bReplacesStored, szName, pvData, uiDataSize))
+	if (StrEmpty(szName))
+	{
+		return mpcSet->PutRecord(oi, false, bReplacesStored, szName, pvData, uiDataSize);
+	}
+
+	//The name goes first, as taking it back needs no memory: the record and its name change together or not at all.
+	poiName = mpcSet->GetName(szName);
+	bNameChanged = poiName != NULL;
+	oiName = bNameChanged ? *poiName : INVALID_O_INDEX;
+	if (!mpcSet->PutName(szName, oi))
 	{
 		return false;
 	}
-	if (!StrEmpty(szName))
+	if (!mpcSet->PutRecord(oi, false, bReplacesStored, szName, pvData, uiDataSize))
 	{
-		mpcSet->PutName(szName, oi);
+		mpcSet->RestoreName(szName, bNameChanged, oiName);
+		return false;
 	}
 	return true;
 }
@@ -1663,6 +1679,10 @@ bool CWriteTransaction::SetLocked(OIndex oi, void* pvData, lsize uiDataSize)
 bool CWriteTransaction::RemoveLocked(OIndex oi)
 {
 	CChars	szName;
+	OIndex*	poiName;
+	bool	bNameChanged;
+	OIndex	oiName;
+	bool	bResult;
 
 	//The object is locked exclusively.
 	if (!Exists(oi))
@@ -1671,22 +1691,35 @@ bool CWriteTransaction::RemoveLocked(OIndex oi)
 	}
 
 	szName.Init();
-	GetCurrentName(oi, &szName);
-	if (!szName.Empty())
+	if (!GetCurrentName(oi, &szName))
 	{
-		mpcSet->PutName(szName.Text(), INVALID_O_INDEX);
+		szName.Kill();
+		return gcLogger.Error2(__METHOD__, " Cannot Remove Index [", IndexToString(oi), "].  Its name can't be read.", NULL);
 	}
-	szName.Kill();
+	poiName = mpcSet->GetName(szName.Text());
+	bNameChanged = poiName != NULL;
+	oiName = bNameChanged ? *poiName : INVALID_O_INDEX;
+	if (!szName.Empty() && !mpcSet->PutName(szName.Text(), INVALID_O_INDEX))
+	{
+		szName.Kill();
+		return false;
+	}
 
 	if (ExistsBelow(oi))
 	{
-		return mpcSet->PutRecord(oi, true, false, NULL, NULL, 0);
+		bResult = mpcSet->PutRecord(oi, true, false, NULL, NULL, 0);
 	}
 	else
 	{
 		//The object was only ever added by this transaction.
-		return mpcSet->RemoveRecord(oi);
+		bResult = mpcSet->RemoveRecord(oi);
 	}
+	if (!bResult && !szName.Empty())
+	{
+		mpcSet->RestoreName(szName.Text(), bNameChanged, oiName);
+	}
+	szName.Kill();
+	return bResult;
 }
 
 

@@ -607,7 +607,7 @@ Whether the committed store holds a record of index oi, asked under the store mu
 
 Appends to pszName the name the committed store has for the record of index oi, under the store mutex.
 
-- Returns: false if the store doesn't hold the record.
+- Returns: false if the store doesn't hold the record, or its name can't be read ([`CNamedIndexedData::GetName`]).
 
 ### [`CCodabase::StoredGetIndex`]
 
@@ -646,7 +646,7 @@ Whether a record of index oi existed at snapshot iSnapshot, asked under the stor
 Appends to pszName the name the record of index oi had at snapshot iSnapshot: the old version's name if the record
 has changed since, and the store's if it hasn't.
 
-- Returns: false if the record didn't exist at the snapshot.
+- Returns: false if the record didn't exist at the snapshot, or, logged, if there is no memory for its name.
 
 ### [`CCodabase::SnapshotGetIndex`]
 

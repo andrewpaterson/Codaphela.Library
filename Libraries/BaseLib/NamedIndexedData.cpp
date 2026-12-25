@@ -516,9 +516,9 @@ bool CNamedIndexedData::GetWithName(OIndex oi, CChars* pszName, lsize* puiDataSi
 		bResult = (pcHeader != NULL) && mcData.Get(oi, &uiDataSize, pcHeader, uiDataSize);
 	}
 
+	bResult = bResult && AppendName(pszName, pcHeader->GetName(), pcHeader->GetNameLength());
 	if (bResult)
 	{
-		pszName->Append(pcHeader->GetName(), pcHeader->GetNameLength());
 		uiDataSize = uiDataSize - pcHeader->GetHeaderSize();
 		SafeAssign(puiDataSize, uiDataSize);
 		if (pvData)
@@ -645,19 +645,12 @@ bool CNamedIndexedData::GetName(OIndex oi, CChars* pszName)
 	CStackMemory<2 KB>		cStack;
 	lsize					uiDataSize;
 	CNamedIndexedHeader*	pcHeader;
+	bool					bResult;
 
 	pcHeader = ReadHeader(oi, &cStack, &uiDataSize);
-	if (pcHeader != NULL)
-	{
-		pszName->Append(pcHeader->GetName(), pcHeader->GetNameLength());
-		cStack.Kill();
-		return true;
-	}
-	else
-	{
-		cStack.Kill();
-		return false;
-	}
+	bResult = (pcHeader != NULL) && AppendName(pszName, pcHeader->GetName(), pcHeader->GetNameLength());
+	cStack.Kill();
+	return bResult;
 }
 
 

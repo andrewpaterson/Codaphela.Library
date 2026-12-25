@@ -109,8 +109,10 @@ bool CWriteSet::PutRecord(OIndex oi, bool bRemoved, bool bReplacesStored, const 
 	CWriteRecord*	pcRecord;
 	int32			iNameLength;
 	void*			pvCopy;
+	void*			pvOldData;
+	lsize			uiOldBytes;
 
-	//pvData may point into the record being replaced, so it is copied before that is removed.  szName may not.
+	//pvData may point into the record being replaced, so it is copied before that is freed.  szName may not.
 	pvCopy = NULL;
 	if (uiDataSize > 0)
 	{
@@ -123,7 +125,11 @@ bool CWriteSet::PutRecord(OIndex oi, bool bRemoved, bool bReplacesStored, const 
 	}
 
 	iNameLength = szName ? (int32)strlen(szName) : 0;
-	RemoveRecord(oi);
+	pcRecord = GetRecord(oi);
+	pvOldData = (pcRecord != NULL) ? pcRecord->mpvData : NULL;
+	uiOldBytes = (pcRecord != NULL) ? pcRecord->NumBytes() : 0;
+
+	//The map puts it over the old one, which is still there if there is no memory.
 	pcRecord = (CWriteRecord*)mcRecords.Put(&oi, sizeof(OIndex), (size)(sizeof(CWriteRecord) + iNameLength + 1));
 	if (pcRecord == NULL)
 	{
@@ -137,7 +143,8 @@ bool CWriteSet::PutRecord(OIndex oi, bool bRemoved, bool bReplacesStored, const 
 	pcRecord->uiDataSize = uiDataSize;
 	pcRecord->mpvData = pvCopy;
 	memcpy(pcRecord->GetName(), szName ? szName : "", iNameLength + 1);
-	muiRecordBytes += pcRecord->NumBytes();
+	muiRecordBytes += pcRecord->NumBytes() - uiOldBytes;
+	SafeFree(pvOldData);
 	return true;
 }
 
@@ -245,9 +252,39 @@ OIndex* CWriteSet::GetName(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteSet::PutName(const char* szName, OIndex oi)
+bool CWriteSet::PutName(const char* szName, OIndex oi)
 {
-	mcNames.Put(szName, &oi);
+	OIndex*	poi;
+
+	poi = mcNames.Get(szName);
+	if (poi != NULL)
+	{
+		*poi = oi;
+		return true;
+	}
+	if (!mcNames.Put(szName, &oi))
+	{
+		return gcLogger.Error2(__METHOD__, " Could not store the change to Name [", szName, "].", NULL);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts back what the set said of a name before PutName.  It needs no memory.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteSet::RestoreName(const char* szName, bool bChanged, OIndex oi)
+{
+	if (bChanged)
+	{
+		PutName(szName, oi);
+	}
+	else
+	{
+		mcNames.Remove(szName);
+	}
 }
 
 

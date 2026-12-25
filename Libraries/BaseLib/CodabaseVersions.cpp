@@ -69,7 +69,7 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	//Only the version before the first change in a commit is kept.
 	ppcHead = mcRecords.Get(oi);
 	pcTail = NULL;
-	if (ppcHead != NULL)
+	if ((ppcHead != NULL) && (*ppcHead != NULL))
 	{
 		pcTail = *ppcHead;
 		while (pcTail->pcNext != NULL)
@@ -158,7 +158,7 @@ bool CCodabaseVersions::SaveName(int64 iValidUntil, const char* szName, CNamedIn
 
 	ppsHead = mcNames.Get(szName);
 	psTail = NULL;
-	if (ppsHead != NULL)
+	if ((ppsHead != NULL) && (*ppsHead != NULL))
 	{
 		psTail = *ppsHead;
 		while (psTail->psNext != NULL)
@@ -288,6 +288,7 @@ void CCodabaseVersions::RemoveUpTo(int64 iOldestSnapshot)
 			free(pcVersion);
 			pcVersion = pcNextVersion;
 		}
+		//An empty chain there is no memory to list stays in the map, for the next version or the next call.
 		*((CVersion**)pvData) = pcVersion;
 		if (pcVersion == NULL)
 		{

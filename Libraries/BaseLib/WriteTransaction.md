@@ -559,7 +559,8 @@ transaction added or removed the name, and the committed store's answer if not (
 Appends to pszName the name of the record of index oi as the transaction sees it: its own change's name if it has
 one, and the stored record's if not ([`CCodabase::StoredGetName`]).
 
-- Returns: false if the transaction removed the record or the store doesn't hold it.
+- Returns: false if the transaction removed the record, the store doesn't hold it, or its name can't be read or there is
+  no memory for it.
 
 ### [`CWriteTransaction::GetDataSize`]
 
@@ -573,18 +574,22 @@ Replaces the transaction's change to the record of index oi with one that has th
 present name and bReplacesStored (PutRecord).  It copies the name first, because the change it comes from is the one
 replaced.
 
+- Returns: false, logged, if the name can't be read or there is no memory for the change.  The record is then as it was.
+
 ### [`CWriteTransaction::AddLocked`]
 
 Adds a record of index oi to the transaction's changes, once the index is locked exclusively.  It fails if the
 transaction sees a record of that index or of that name, reserves the name (ReserveNewName), and puts the change,
 marked as replacing the stored record if there is one of that index without the new set's changes (ExistsBelow), which
-can only be one this transaction removed.  Then it notes the name in the set.
+can only be one this transaction removed.  It notes the name in the set before it puts the change, and takes it back
+([`CWriteSet::RestoreName`]) if the change couldn't be put.
 
 The longest name is one char shorter than [`MAX_KEY_SIZE`], since the store keeps a name's zero with it.  A longer one
 is refused here, because the store would refuse it only as the transaction commits, and a commit that fails part way
 stops the Codabase's writes.
 
-- Returns: false, logged, if the index or the name is taken, or the name is too long.
+- Returns: false, logged, if the index or the name is taken, the name is too long or there is no memory for the change;
+  the transaction then sees what it saw before.
 
 ### [`CWriteTransaction::SetLocked`]
 
@@ -596,10 +601,12 @@ Changes the bytes of the record of index oi in the transaction's changes, once t
 ### [`CWriteTransaction::RemoveLocked`]
 
 Removes the record of index oi in the transaction's changes, once the index is locked exclusively.  It marks the
-record's name as removed in the new set.  If the store, or the sealed set, has the record (ExistsBelow) it puts a
-removal as the change; if the record was only ever added in the new set, it takes the change out.
+record's name as removed in the new set, and takes that back ([`CWriteSet::RestoreName`]) if the change can't be made.
+If the store, or the sealed set, has the record (ExistsBelow) it puts a removal as the change; if the record was only
+ever added in the new set, it takes the change out.
 
-- Returns: false if the transaction sees no such record.
+- Returns: false if the transaction sees no such record; false, logged, if its name can't be read or there is no memory
+  for the change, and the record is then as it was.
 
 ### [`CWriteTransaction::CountSetLocked`]
 

@@ -50,6 +50,7 @@ bool	IsValidIndex(OIndex oi);
 char*	IndexToString(OIndex oi);
 void	AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi);
 void	AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames);
+bool	AppendName(CChars* pszDest, const char* szName, size uiLength);
 
 
 #endif // __INDEXED_GENERAL_H__
