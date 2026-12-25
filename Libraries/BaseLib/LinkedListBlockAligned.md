@@ -13,6 +13,11 @@ or shrinks an element in place.
 The address the mallocator returned, which [`CLinkedListBlockAligned::FreeNode`] frees.  The header starts between 0
 and the alignment less one bytes after it, wherever the element's bytes come out aligned.
 
+### [`SAlignedData::pvAllocEnd`]
+
+One past the allocation's last byte.  AllocateDetached sets it; [`CLinkedListBlockAligned::Grow`] keeps an element where
+it is while it ends no later than this, and ByteSize counts the allocation up to it.
+
 ### [`SAlignedData::iAlignment`]
 
 The alignment the element was allocated with, 1 to 255.
@@ -157,6 +162,11 @@ Unlinks and frees pvData's element, but only if it is in this list, found by wal
 
 - Returns: whether it was in the list.
 
+### [`CLinkedListBlockAligned::RemoveTail`]
+
+Unlinks and frees the last element; does nothing if the list is empty.  It hides the base's, which would free the
+element's link rather than its allocation.
+
 ### [`CLinkedListBlockAligned::FreeDetached`]
 
 Frees the allocation of an element that isn't in the list; NULL does nothing.
@@ -172,9 +182,8 @@ Makes pvData's element uiNewSize bytes.  If the new size ends inside the element
 recorded and returns pvData; otherwise it allocates a new element after it, with the same alignment and offset, copies
 the smaller size's bytes across and removes the old one.  A size of 0 removes the element.
 
-It finds where the allocation ends from the size recorded, not from the size allocated.  Once an element has grown in
-place into the alignment's spare bytes, that end is past the real one, and a later Grow can keep the element in place
-beyond its allocation, writing past it.  [`CGeneralMemory`] and [`CDataMemory`] grow their large allocations with it.
+The allocation's end is kept from when it was made ([`SAlignedData::pvAllocEnd`]).  [`CGeneralMemory`] and
+[`CDataMemory`] grow their large allocations with it.
 
 - Returns: the element's bytes, moved or not; NULL if uiNewSize is 0.
 
@@ -208,8 +217,8 @@ Returns the header of the element whose bytes pvMem points at; NULL for NULL.
 
 ### [`CLinkedListBlockAligned::ByteSize`]
 
-How many bytes the elements' allocations take, adding up each one by walking the list.  It counts each from the size
-recorded, so after Grow it counts the new size.
+How many bytes the elements' allocations take, adding up each one by walking the list.  An element grown or shrunk in
+place still counts what was allocated for it.
 
 ### [`CLinkedListBlockAligned::GetNodeSize`]
 

@@ -41,11 +41,11 @@ void TestLinkedListBlockAlignedAdd(void)
 		iPrevTotalSize += ((sizeof(SLLAlignedNode) + 65 + iAlignment-1) * k);
 	}
 #ifdef BUILD_64
-	AssertSize(30315, iPrevTotalSize);
+	AssertSize(32195, iPrevTotalSize);
 #elif defined(__W65C816__)
-	AssertSize(25145, iPrevTotalSize);
+	AssertSize(26085, iPrevTotalSize);
 #else
-	AssertSize(25615, iPrevTotalSize);
+	AssertSize(26555, iPrevTotalSize);
 #endif // BUILD_64
 
 	cList.Kill();
@@ -339,6 +339,72 @@ void TestLinkedListBlockAlignedExhaustive(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Growing in place again and again never passes the allocation's end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLinkedListBlockAlignedGrowInPlace(void)
+{
+	CLinkedListBlockAligned	cList;
+	void*					pv;
+	void*					pvGrown;
+	SLLAlignedNode*			psNode;
+	lsize					uiSize;
+	lsize					uiByteSize;
+	int						iMoves;
+	bool					bInside;
+
+	cList.Init();
+	pv = cList.Add(16, 64);
+	uiByteSize = cList.ByteSize();
+	bInside = true;
+	iMoves = 0;
+	for (uiSize = 17; uiSize <= 400; uiSize++)
+	{
+		pvGrown = cList.Grow(pv, uiSize);
+		if (pvGrown != pv)
+		{
+			iMoves++;
+			AssertTrue(cList.ByteSize() > uiByteSize);
+			uiByteSize = cList.ByteSize();
+		}
+		pv = pvGrown;
+		psNode = cList.GetNode(pv);
+		bInside &= ((uint8*)pv + uiSize) <= ((uint8*)psNode->sAligned.pvAlloc + uiByteSize);
+		memset(pv, 0x5A, (size)uiSize);
+	}
+	AssertTrue(bInside);
+	AssertTrue(iMoves >= 5);
+	AssertSize(1, cList.NumElements());
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last element's allocation is freed, whatever its alignment.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLinkedListBlockAlignedRemoveTail(void)
+{
+	CLinkedListBlockAligned	cList;
+	void*					pv;
+
+	cList.Init();
+	cList.RemoveTail();
+	pv = cList.Add(10, 32);
+	cList.Add(20, 64);
+	cList.RemoveTail();
+	AssertSize(1, cList.NumElements());
+	AssertPointer(pv, cList.GetTail());
+	cList.RemoveTail();
+	AssertSize(0, cList.NumElements());
+	cList.RemoveTail();
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLinkedListBlockAligned(void)
@@ -350,6 +416,8 @@ void TestLinkedListBlockAligned(void)
 	TestLinkedListBlockAlignedRemove();
 	TestLinkedListBlockAlignedGrow();
 	TestLinkedListBlockAlignedExhaustive();
+	TestLinkedListBlockAlignedGrowInPlace();
+	TestLinkedListBlockAlignedRemoveTail();
 
 	MemoryKill();
 	TestStatistics();

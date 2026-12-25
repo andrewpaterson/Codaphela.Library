@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 #include "SystemAllocator.h"
 #include "GlobalMemory.h"
+#include "Memory32.h"
 #include "LinkedListBlockAligned.h"
 
 
@@ -182,6 +183,7 @@ SLLAlignedNode* CLinkedListBlockAligned::AllocateDetached(lsize uiSize, uint16 u
 		psNode->sAligned.iOffset = (int8)iOffset;
 		psNode->sAligned.uiSize = uiSize;
 		psNode->sAligned.pvAlloc = pvMem;
+		psNode->sAligned.pvAllocEnd = RemapSinglePointer(pvMem, iTotalSize);
 		psNode->sNode.psNext = NULL;
 		psNode->sNode.psPrev = NULL;
 
@@ -236,7 +238,7 @@ lsize CLinkedListBlockAligned::GetNodeSize(void* pvMem)
 	SLLAlignedNode*		psNodeHeader;
 
 	psNodeHeader = DataGetHeader<SLLAlignedNode, void>(pvMem);
-	return psNodeHeader->sAligned.uiSize + sizeof(SLLAlignedNode) + psNodeHeader->sAligned.iAlignment - 1;
+	return (lsize)((ptr)psNodeHeader->sAligned.pvAllocEnd - (ptr)psNodeHeader->sAligned.pvAlloc);
 }
 
 
@@ -312,6 +314,22 @@ bool CLinkedListBlockAligned::SafeRemove(void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CLinkedListBlockAligned::RemoveTail(void)
+{
+	void*	pvTail;
+
+	pvTail = GetTail();
+	if (pvTail)
+	{
+		Remove(pvTail);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CLinkedListBlockAligned::FreeDetached(void* pvData)
 {
 	SLLAlignedNode*		psNodeHeader;
@@ -331,7 +349,6 @@ void CLinkedListBlockAligned::FreeDetached(void* pvData)
 void* CLinkedListBlockAligned::Grow(void* pvData, lsize uiNewSize)
 {
 	SLLAlignedNode*		psNodeHeader;
-	void*				pvAllocatedEnd;
 	void*				pvObjectEnd;
 	void*				pvNew;
 	lsize				uiSize;
@@ -344,10 +361,9 @@ void* CLinkedListBlockAligned::Grow(void* pvData, lsize uiNewSize)
 		return NULL;
 	}
 
-	pvAllocatedEnd = (void*)((ptr)psNodeHeader->sAligned.pvAlloc + sizeof(SLLAlignedNode) + psNodeHeader->sAligned.uiSize + psNodeHeader->sAligned.iAlignment - 1);
 	pvObjectEnd = (void*)((ptr)pvData + uiNewSize);
 
-	if (pvAllocatedEnd >= pvObjectEnd)
+	if (psNodeHeader->sAligned.pvAllocEnd >= pvObjectEnd)
 	{
 		psNodeHeader->sAligned.uiSize = uiNewSize;
 		return pvData;
@@ -360,7 +376,7 @@ void* CLinkedListBlockAligned::Grow(void* pvData, lsize uiNewSize)
 			return NULL;
 		}
 		uiSize = (uiNewSize < psNodeHeader->sAligned.uiSize) ? uiNewSize : psNodeHeader->sAligned.uiSize;
-		memcpy(pvNew, pvData, uiSize);
+		memcpy32(pvNew, pvData, uiSize);
 		Remove(pvData);
 		return pvNew;
 	}
