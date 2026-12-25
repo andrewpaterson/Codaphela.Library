@@ -9,9 +9,9 @@ It is a [`CLocalMallocator`]: a file names it by its class name and holds its el
 (an [`SFreeListParams`]), and [`CMallocators::Read`] makes a new, empty one from them.  [`LocalMallocatorsInit`]
 registers the class for that.  Create makes one on the heap for an owner that takes a [`CLifeInit`].
 
-Realloc can't move or grow an element, and has two traps, said under it: it doesn't allocate for a NULL pointer,
-and it frees an element that is asked to grow past the element size.  An array allocates its first block with
-Realloc of NULL ([`CArrayBlockBase::SetArraySize`]), so an array can't use this mallocator.
+Realloc can't move or grow an element.  It returns the same element while the new size fits one, and NULL when it
+doesn't, leaving the element allocated.  So an array can use this mallocator only while its elements fit one of the
+free list's.
 
 Only the tests make one.
 

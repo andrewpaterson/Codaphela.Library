@@ -32,8 +32,8 @@ freed singly, and Reset or Recycle gives everything back at the end of the pass.
 and 32KB on the W65C816 ([`SCRATCH_PAD_CHUNK_SIZE`]), where each chunk is allocated whole out of 16MB in all.
 
 Its use is through [`CScratchPadAllocator`], which makes it a mallocator, so that arrays and strings built during
-a pass are never freed one at a time.  The C++ compiler's unit workspace and its W65C816 back end each work in
-one, and recycle it when the unit or the back end's work is done.
+a pass are never freed one at a time.  The C++ compiler's unit workspace works in one and recycles it before each unit.
+The compiler's W65C816 back end works in another, which it recycles when it is killed.
 
 Pieces aren't aligned beyond where the last one ended plus the header, and aren't cleared.  A pointer from Add is
 good until Reset, Recycle or Kill.

@@ -14,8 +14,8 @@ calls such a value zero based, and an address cache based.
 
 ### [`SCircularMemoryList::muiCacheSize`]
 
-How many bytes the elements have: the block's size less this header's.  [`CCircularMemoryList::Init`] sets it, and
-the list's two remapping functions set it to the block's new size.
+How many bytes the elements have: the block's size less this header's.  [`CCircularMemoryList::Init`] sets it, and the
+list's two Remaps set it again for the block's new size, also less this header's.
 
 ### [`SCircularMemoryList::mpsTail`]
 
@@ -54,8 +54,10 @@ What isn't done:
 - The list doesn't own the block: Kill doesn't free it.
 - Deallocate unlinks an element but its bytes are a gap, used again only when new elements come round to it.
 - Nothing checks a pointer it is given: one that isn't an element's bytes is read as if it were.
-- When Init is given less memory than an [`SCircularMemoryList`], or [`CMemoryCache`] couldn't allocate, mpsDetail
-  is NULL.  IsEmpty and [`CMemoryQueue::Push`] check for that; the other members read through it.
+- When Init is given less memory than an [`SCircularMemoryList`], or [`CMemoryCache`] couldn't allocate, mpsDetail is
+  NULL.  The list is then empty and its size is 0: the walks return NULL, nothing fits (CanCache) and
+  [`CMemoryQueue::Push`] returns NULL.  IsFirst, IsLast, RemainingAfterTail, ValidateEnds and OneAllocation still read
+  through it, and so does [`CMemoryQueue::Drop`].
 
 ### [`CCircularMemoryList::mpsDetail`]
 
@@ -95,7 +97,7 @@ Sets mpsDetail and mpvCache to NULL.  It doesn't free or change the block.
 
 ### [`CCircularMemoryList::Remap`]
 
-Tells the list where its block now is and how big.  The header's comment asks for both to be renamed.
+Tells the list where its block now is and how big.
 
 Remap(SCircularMemoryList*, uiByteSize) is for the same contents at what may be another address: a block
 `#!text realloc` moved ([`CMemoryCache::Resize`]) or shared memory mapped again ([`CSharedMemoryQueue`] calls it at
@@ -111,8 +113,8 @@ If it is the present block it calls RemapSameMemory.  Only tests call this overl
 ### [`CCircularMemoryList::Clear`]
 
 Empties the list by setting both ends to NULL.  The elements' bytes are left as they are unless bZeroMemory, which
-fills all of them with zeros: nothing reads them but through descriptors written afterwards, and clearing them was
-most of an object test's time on the W65C816.
+fills all of them with zeros.  Zeros aren't needed, since nothing reads the bytes but through descriptors written
+afterwards, and filling a large block takes time.  With no block it does nothing.
 
 ### [`CCircularMemoryList::GetSize`]
 

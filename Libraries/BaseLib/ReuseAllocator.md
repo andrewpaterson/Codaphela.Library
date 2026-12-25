@@ -14,16 +14,15 @@ It keeps one block, allocated from [`gcSystemAllocator`]:
 - Realloc never makes the kept block smaller.
 - Free marks the kept block free and keeps it for the next Malloc.
 
-The keep limit stops one huge use, a ridiculously long line, from holding its memory for good: a kept block
-bigger than the limit is freed when it is freed, and shrunk when it is reallocated to a size within the limit.
-A limit of 0 keeps a block of any size.
+The keep limit stops one huge use, a ridiculously long line, from holding its memory for good.  When the buffer frees a
+block bigger than the limit, the block goes back to [`gcSystemAllocator`] and isn't kept.  When the buffer reallocates
+one to a size within the limit, the block is shrunk.  A limit of 0 keeps a block of any size.
 
 Only one block is kept.  A second one asked for while the first is in use comes from [`gcSystemAllocator`] and
 goes back to it when freed, so two buffers on one allocator work, but only one of them reuses its memory.  That
 is why a buffer for each level of something nested can't share one.
 
-It isn't safe between threads, and it isn't registered with [`CMallocators`], so a collection that uses it can't
-be read back from a file.
+It isn't safe between threads.  A collection that uses it can't be written to a file (IsLocal).
 
 ### [`CReuseAllocator::mpvBlock`]
 
@@ -81,9 +80,8 @@ pointer is freed by [`gcSystemAllocator`].
 
 ### [`CReuseAllocator::IsLocal`]
 
-Returns true.  This is a trap: the class isn't a [`CLocalMallocator`], and [`CMallocators::Write`] casts a
-mallocator that says it is local to one, so writing a collection that uses this allocator calls through the wrong
-class.
+Returns true: each buffer has an allocator of its own.  The class isn't a [`CLocalMallocator`], though, and has no Write
+of its own, so [`CMallocators::Write`] logs an error and returns false for a collection that uses it.
 
 ### [`CReuseAllocator::SizeOffset`]
 

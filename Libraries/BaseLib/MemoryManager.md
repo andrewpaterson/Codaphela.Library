@@ -25,15 +25,15 @@ How it works:
 
 - The heap is filled from its start.  Each block is an [`SMMNode`] and then its bytes, and a new block starts where
   the last one ends: nothing is aligned.
-- Allocate looks for an unused block that is big enough, from the newest block back to the oldest, and takes the
-  first it finds.  If the block is more than a header and four bytes bigger than needed, the rest is split off as a
+- Allocate looks for an unused block that is big enough, from the last block in the heap back to the first, and takes
+  the first it finds.  If the block is more than a header and four bytes bigger than needed, the rest is split off as a
   new unused block.  With no unused block it adds a block after the last one, if the heap has room.
 - Deallocate marks a block unused and joins it with the unused blocks either side into one.  When the last block is
   freed, it and any unused blocks before it are taken off the list, so the last block is always a used one and the
   room after it is the heap's free end.
 - Unused blocks are joined up to [`MM_MAX_UNUSED_SIZE`], 0x7fffff bytes, the most a block's size holds.  A longer run
   of them is several unused blocks.
-- A block's size with its header can be at most [`MM_MAX_SIZE`], 0x4fffff bytes.
+- Allocate gives a block of at most [`MM_MAX_SIZE`], 0x4fffff bytes, header included.
 
 The manager also keeps up to 32 unused blocks in an array, the empty cache ([`MM_EMPTY_NODE_CACHE_SIZE`]).
 Deallocate adds each joined block to it and takes out the blocks the join swallowed.  Nothing reads it: Allocate
@@ -68,7 +68,7 @@ How many entries of mapsEmpty may be used: 32 from Init, 0 after DisableEmptyCac
 ### [`CMemoryManager::mbCacheFull`]
 
 Whether InsertEmptyIntoCache found no free entry, after which it adds nothing until EvictUnsedEmptyCache clears
-one.  DisableEmptyCache sets it for good.
+one.  DisableEmptyCache sets it too.
 
 ### [`CMemoryManager::Init`]
 
@@ -84,8 +84,9 @@ isn't its own.
 
 ### [`CMemoryManager::Allocate`]
 
-Returns uiSize bytes from the heap: from the newest unused block that is big enough (AllocateNodeInUnused), or
-else from a new block after the last (AllocateNodeAfterEnd).  The bytes are whatever was there.
+Returns uiSize bytes from the heap: from the unused block nearest the heap's end that is big enough
+(AllocateNodeInUnused), or else from a new block after the last (AllocateNodeAfterEnd).  The bytes are whatever was
+there.
 
 - Returns: the bytes; NULL for a size of 0, for a size that with its header is over [`MM_MAX_SIZE`], or when no
   unused block is big enough and the heap's end has no room.
@@ -104,6 +105,9 @@ It doesn't check that pvData is a block of this heap or that the block is used.
 
 Stops blocks being added to the empty cache, by setting its size to 0 and marking it full.  Most of the tests call
 it straight after Init.  The heap allocates the same with or without it, since nothing reads the cache.
+
+It must be called before the first Deallocate.  It doesn't clear the entries already filled, and once a join has cleared
+one of those, blocks are added to the cache again.
 
 ### [`CMemoryManager::StartIteration`]
 
@@ -146,8 +150,7 @@ block.
 ### [`CMemoryManager::AllocateNodeAfterEnd`]
 
 Adds a used block of uiSize bytes, header included, straight after the last block, or at the heap's start if there
-are none.  It finds where the last block ends from its recorded size, which is where a block of 64KB or more goes
-wrong.
+are none.  It finds where the last block ends from its recorded size.
 
 - Returns: the block's bytes; NULL if it doesn't fit before the heap's end.
 
@@ -158,7 +161,8 @@ Deallocate calls it for the last block, so the heap's free end starts after the 
 
 ### [`CMemoryManager::ClearEmptyCache`]
 
-Sets every entry of the empty cache to NULL and its count to 0.
+Sets the entries of the empty cache that may be used (muiCacheSize of them) to NULL, and its count to 0.  After
+DisableEmptyCache that is no entries.
 
 ### [`CMemoryManager::EvictUnsedEmptyCache`]
 

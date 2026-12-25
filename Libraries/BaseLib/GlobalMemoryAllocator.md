@@ -23,14 +23,16 @@ Does nothing: the memory is [`MemoryKill`]'s to kill.
 Returns a block of uiSize bytes from [`gcMemory`] at its default alignment ([`CGeneralMemory::Add`]).  A debug
 build breaks first if the size is over [`guiMaxDebugAllocatorSize`].
 
-- Returns: the block; NULL for a size of 0.
+- Returns: the block; NULL for a size of 0, or if there is no memory.
 
 ### [`CGlobalMemoryAllocator::Realloc`]
 
 Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CGeneralMemory::Grow`]).  A NULL pv
-is a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).
+is a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).  A debug build breaks
+first if the size is over [`guiMaxDebugAllocatorSize`].
 
-- Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed.
+- Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed, or if there is no
+  memory, when it is as it was.
 
 ### [`CGlobalMemoryAllocator::Free`]
 

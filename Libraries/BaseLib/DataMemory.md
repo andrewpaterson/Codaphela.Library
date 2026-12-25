@@ -7,13 +7,14 @@ tool: walked, it shows what sizes a collection really allocates.
 
 It is [`CGeneralMemory`] made smaller, for when there are many memories and not one:
 
-- Its free lists aren't slabbed.  A slab is 64KB, and a slab for each size class would cost each markup or map
-  that much a class.  So a block's free list node can't be found from its address, and the header before each
-  block keeps it ([`SDataMemoryAllocation`], 16 bytes in a 64 bit build).
+- Its free lists aren't slabbed.  A slab is 64KB, and every markup or map would need at least one for each size it
+  uses.  So a block's free list node can't be found from its address, and the header before each block keeps it
+  ([`SDataMemoryAllocation`], 16 bytes in a 64 bit build).
 - Every block has one alignment, 4 bytes ([`DATA_MEMORY_ALIGNMENT`]), which is the header's alignment; Add takes
   no alignment or offset.
 - The size classes aren't its own: Init() points it at the program's [`gcDataMemoryFreeListParams`], which
   [`DataMemoryInit`] must have initialised first (and [`DataMemoryKill`] kills).  A program calls those itself.
+  Without them no error is logged: every block becomes a large one, an allocation of its own.
 - It doesn't number or label its blocks.
 
 Who holds one: [`CListVariable`] for its elements, [`CMapIntString`] for its strings, and
@@ -25,12 +26,8 @@ needed; anything larger is an allocation of its own in a linked list ([`CLinkedL
 lists are kept until Compact.  A debug build fills a block freed into a free list with 0xef
 ([`MEMORY_FREED_FILL`]).
 
-Traps:
-
-- Remove, Grow and GetSize read the header before the pointer they are given, so NULL crashes them, and a pointer
-  that isn't one of this memory's blocks is read as if it were.
-- Grow of a large block inherits the fault in [`CLinkedListBlockAligned::Grow`], which can leave a block in place
-  past the end of its allocation.
+This is a trap: Remove, Grow and GetSize read the header before the pointer they are given, so NULL crashes them, and
+a pointer that isn't one of this memory's blocks is read as if it were.
 
 ### [`CDataMemory::mcOrder`]
 
@@ -109,7 +106,8 @@ Changes the block at pvInitial to iSize bytes, smaller or larger, keeping its co
 
 [`CListVariable::Grow`] grows an element this way.
 
-- Returns: the block, which may have moved.
+- Returns: the block, which may have moved; NULL if iSize is 0, when the block has been freed, or if there is no
+  memory, when the block is as it was.
 
 ### [`CDataMemory::GetFreeListParams`]
 

@@ -26,12 +26,11 @@ and puts the node back.
 
 ### [`SFNode::iOffset`]
 
-How many bytes there are between the end of the bits and the first element: the list's offset, and the padding
-that makes the first element's address a multiple of the list's alignment before that offset is added.
-[`CFreeList::AllocateNew`] sets it for where the node happens to be in memory.
+How many bytes there are between the end of the bits and the first element: the fewest that put the element
+[`CFreeList::muiOffset`] past a multiple of the list's alignment.  [`CFreeList::AllocateNew`] sets it for where the
+node happens to be in memory.
 
-It is a signed byte set from an unsigned one.  An alignment of 128 with an offset can make the value more than
-127, which the code doesn't check.
+It is always less than the alignment, so a signed byte holds it for an alignment up to 128.
 
 ### [`SFNode::uiUsed`]
 
@@ -99,14 +98,14 @@ has taken out, when the element was the node's last.
 ### [`SFreeListIterator::psCurrent`]
 
 The node the walk is in.  It is NULL when the list was empty, when the walk has passed the last element, and
-after a removal that found no used element earlier in the node; [`CFreeList::Iterate`] treats NULL as a walk not
-yet started and starts one.
+after a removal that found no used element earlier in the list; [`CFreeList::Iterate`] treats NULL as a walk not yet
+started and starts one.
 
 ### [`SFreeListIterator::iPosition`]
 
 Which element of psCurrent the walk is at, counted from 0.  [`CFreeList::Iterate`] sets it to 0 as it passes the
-last element, and a removal that found no used element earlier in the node sets it to
-[`ARRAY_ELEMENT_NOT_FOUND`].  [`CFreeList::StartIteration`] on an empty list leaves it as it was.
+last element, and a removal that found no used element earlier in the list sets it to [`ARRAY_ELEMENT_NOT_FOUND`].
+[`CFreeList::StartIteration`] on an empty list leaves it as it was.
 
 ## [`CFreeList`]
 
@@ -129,8 +128,9 @@ How it works:
   the nodes with an unused element are on a chain of their own, so Add, NumElements and HasElements take the
   same time however big the list is.  The first unused element of a node is found a 32 bit word of bits at a
   time ([`FindFirstClearBit(uint32)`]).
-- Remove(pvData) has to find the node an element is in, by walking the nodes.  A caller that knows the node
-  passes it (Add returns it), and a list of slabs finds it from the address (GetSlabNode).
+- Remove(pvData) has to find the node an element is in, by walking the nodes.  It walks even in a list of slabs.  A
+  caller that knows the node passes it instead: Add gives it, and in a list of slabs the caller can get it from the
+  element's address with GetSlabNode.
 - A node left with no used elements is taken out.  One such node is kept aside for the next time a node is
   needed, and any other is freed, so a list that fills and empties across a node's end doesn't allocate each
   time.
@@ -216,7 +216,7 @@ whatever was there.
 Add(pvData) does the same and then copies an element's worth of bytes from pvData into it.
 
 - `ppsNode`: if it isn't NULL, it is given the node the element is in, to pass to Remove(psNode, pvData) later.
-- Returns: the element.
+- Returns: the element; NULL if a node was needed and couldn't be allocated.
 
 ### [`CFreeList::Remove`]
 
@@ -335,8 +335,8 @@ last one's start.
 
 ### [`CFreeList::ByteSize`]
 
-Returns how many bytes the nodes take: 64KB for each node of a list of slabs, and otherwise what the linked list
-says its nodes' data adds up to.  The node kept aside isn't counted.
+Returns how many bytes the nodes take: 64KB for each node of a list of slabs, and otherwise the nodes' sizes added up,
+each with its linked list header ([`CLinkedListBlock::ByteSize`]).  The node kept aside isn't counted.
 
 ### [`CFreeList::GetFirstNodeElement`]
 
@@ -367,10 +367,9 @@ was initialised with slabs.
 
 Makes a node with every element unused and puts it at the list's tail and at the head of the chain of nodes that
 aren't full.  It reuses the node kept aside if there is one.  Otherwise it allocates one: as many elements as
-fit a slab for a list of slabs, and else 8 to 256 by how many nodes the list has.  It doesn't check that the node
-was allocated.
+fit a slab for a list of slabs, and else 8 to 256 by how many nodes the list has.
 
-- Returns: the node.
+- Returns: the node; NULL if there is no memory for one.
 
 ### [`CFreeList::Deallocate`]
 

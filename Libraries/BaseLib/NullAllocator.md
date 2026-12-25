@@ -5,9 +5,9 @@ the mallocator of a collection that must never allocate or free: [`CArrayBlockBa
 laid over memory that isn't the array's, so the array frees nothing when it is killed and gets NULL if it tries to
 grow.
 
-[`CCharsBase::KeepsArray`] and [`CCharsBase::ReadString`] ask whether a string's mallocator is this one
-([`CMalloc::IsMalloc`]).  [`CMallocators::InitSystem`] registers it under the short name "Nul", so a collection
-written with it reads back with it.
+[`CMalloc::IsMalloc`] asks whether a collection's mallocator is this one, which is how a string finds that its
+characters are borrowed ([`CCharsBase::WriteString`]).  [`CMallocators::InitSystem`] registers it under the short name
+"Nul", so a collection written with it reads back with it.
 
 ### [`CNullAllocator::Kill`]
 

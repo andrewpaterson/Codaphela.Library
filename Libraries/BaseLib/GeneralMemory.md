@@ -43,8 +43,6 @@ Traps:
 - Remove, Grow, GetSize, GetNode and SetDebugName read the header before the pointer they are given, so NULL crashes
   them.  Add returns NULL for a size of 0, which then can't be given to any of them.
 - A pointer that isn't a block of this memory isn't noticed: the bytes before it are read as a header.
-- Grow of a large block inherits the fault in [`CLinkedListBlockAligned::Grow`], which can leave a block in place
-  past the end of its allocation.
 
 ### [`CGeneralMemory::mcOrder`]
 
@@ -68,8 +66,8 @@ none yet.  Nearly every Add is one of these, and finds its list here without sea
 
 ### [`CGeneralMemory::muiAllocCount`]
 
-How many times Add has been called, including for a size of 0.  Each block's header is given the count at its Add
-([`SGeneralMemoryAllocation::uiAllocCount`]).
+How many times Add has been called, calls for a size of 0 with the rest, but not those whose alignment or offset it
+refused.  Each block's header is given the count at its Add ([`SGeneralMemoryAllocation::uiAllocCount`]).
 
 ### [`CGeneralMemory::muiBreakAlloc`]
 
@@ -139,8 +137,8 @@ when it dumps its objects.
 
 Returns the free list that blocks of iElementSize bytes come from at an alignment and offset, or NULL if none has
 been made yet or blocks can't be given them (CanAlign).  GetFreeList(iElementSize) asks for the default alignment and
-no offset.  The size must be one that goes in a free list, from 1 to
-[`CMemoryFreeListParams::GetMaxFreeListElementSize`]: 0 and larger sizes aren't checked.  Only tests call it.
+no offset.  The size must be one that goes in a free list, 1 to
+[`CMemoryFreeListParams::GetMaxFreeListElementSize`], and isn't checked.  Only tests call it.
 
 ### [`CGeneralMemory::Grow`]
 
@@ -228,8 +226,8 @@ Returns the free list for a size's class at an alignment and offset, making it i
 alignment and no offset it looks in mcDefaultFreeLists first.  Otherwise, and the first time for a class, it
 searches mcOrder, and makes a new slabbed free list of the class's list size at the alignment if none is there.
 
-The new free list is always given an offset of 0, whatever iOffset is: iOffset only chooses which entry of mcOrder
-the list is under.
+The new free list is given the offset that puts the bytes after each header iOffset past a multiple of the alignment
+(HeaderOffset).
 
 Classes whose list sizes come to the same stride at the alignment share a list, as each element then has room for the
 largest of them with its header.
@@ -267,10 +265,10 @@ mcFreeLists.
 
 ### [`CGeneralMemory::AllocateInLargeList`]
 
-Allocates a large block: an element of the large list of uiSize bytes and a header, at the alignment and offset
-given, with the header filled in as AllocateInFreeList fills it.
+Allocates a large block: an element of the large list of uiSize bytes and a header, at the alignment and offset given,
+with the header filled in as AllocateInFreeList fills it.
 
-- Returns: the bytes after the header.
+- Returns: the bytes after the header, or NULL if there is no memory.
 
 ### [`CGeneralMemory::DeallocateInLargeList`]
 

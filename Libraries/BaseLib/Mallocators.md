@@ -19,8 +19,9 @@ Two maps hold the registrations: class name to mallocator, and short name to cla
 name ([`CMallocator::ShortName`]), written as [`CFileWriter::WriteString`] writes a string, and after it a local
 mallocator's settings.
 
-Not every mallocator is registered.  [`gcSlabAllocator`], [`CReuseAllocator`] and [`CDataMemoryAllocator`] aren't:
+Not every mallocator is registered.  [`gcSlabAllocator`] and [`CDataMemoryAllocator`] aren't:
 Write writes a short name for a collection that uses one of them, and Read then fails to find it.
+[`CReuseAllocator`] isn't either, and Write fails for a collection that uses one.
 [`CCountingAllocator`] and [`CTrackingAllocator`] aren't either, but give the short name of the mallocator they wrap as
 their own, so Read returns that mallocator.
 

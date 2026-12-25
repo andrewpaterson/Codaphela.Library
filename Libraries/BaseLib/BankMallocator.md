@@ -6,14 +6,15 @@ done with it.  Libc65's heap under the HCP65's kernal has a source that maps a b
 system call and unmaps it, and the kernal's main memory heap has one that takes banks no process has.
 
 A bank is named by its address, a multiple of the bank size; for a heap whose memory starts part way through a
-bank that is before the heap's first byte.  The heap doesn't give banks back in the pieces it took them in:
-it takes a large allocation's banks as one run and can give all but the first back, and
-[`CBankMallocator::Kill`] gives every bank back one at a time.  The heap doesn't own its source or free it.
+bank that is before the heap's first byte.  The heap doesn't give banks back in the pieces it took them in.  It asks
+for a large allocation's banks a stretch at a time, leaving out the spares among them, which it has already.  It gives
+them back in one call, or all but the first, and [`CBankMallocator::Kill`] gives every bank back one at a time.  The
+heap doesn't own its source or free it.
 
 ### [`CBankSource::Acquire`]
 
-Asks for uiCount neighbouring banks, the first at pvBank; each source writes its own.  The heap asks for one bank
-for small blocks and for a run for a large allocation.
+Asks for uiCount neighbouring banks, the first at pvBank; each source writes its own.  The heap asks for one bank for
+small blocks, and for each stretch of banks it hasn't got yet for a large allocation.
 
 - Returns: true if all of them are the heap's now; false if not, with none of them taken.  The heap then tries
   another bank or run.
