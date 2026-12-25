@@ -53,6 +53,8 @@ protected:
 	bool		WriteChunkBegin(void);
 	bool		WriteChunkEnd(const char* szChunkName);
 
+	char*		FailIterate(SChunkFilenameIterator* psIter);
+
 	size		FindChunkNamesMatching(CArrayChars* paszOpenChunkNames, CArrayChars* paszChunkNames);
 	bool		WriteUnmatchedChunkEnds(size iMatchingOpen);
 	bool		WriteNewUnmatchedChunks(size iMatchingOpen, CArrayChars* paszChunkNames);
