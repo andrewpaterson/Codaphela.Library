@@ -4030,6 +4030,54 @@ void TestIndexTreeFileFlushRemovalLoadsNoFileNodes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node whose first or last slot is empty isn't valid.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileValidateLimits(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CIndexTreeNodeFile*		pcNode;
+	CIndexTreeChildNode		cKept;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeLimits", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("AB", "1"));
+	AssertTrue(cAccess.PutStringString("AC", "2"));
+	AssertTrue(cAccess.PutStringString("AE", "3"));
+	AssertTrue(cIndexTree.ValidateLimits());
+
+	pcNode = cIndexTree.GetMemoryNode((uint8*)"A", 1);
+	sLogConfig = gcLogger.SetSilent();
+	cKept = *pcNode->Get('B');
+	pcNode->Get('B')->Clear();
+	AssertFalse(cIndexTree.ValidateLimits());
+	*pcNode->Get('B') = cKept;
+	cKept = *pcNode->Get('E');
+	pcNode->Get('E')->Clear();
+	AssertFalse(cIndexTree.ValidateLimits());
+	*pcNode->Get('E') = cKept;
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cIndexTree.ValidateLimits());
+
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -4095,6 +4143,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileRootSize();
 	TestIndexTreeFileOwnsMallocator();
 	TestIndexTreeFileFlushRemovalLoadsNoFileNodes();
+	TestIndexTreeFileValidateLimits();
 
 	TestStatistics();
 	DataMemoryKill();

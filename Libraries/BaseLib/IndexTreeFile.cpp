@@ -2595,14 +2595,14 @@ bool CIndexTreeFile::RecurseValidateLimits(CIndexTreeRecursor* pcCursor, bool bR
 				}
 
 				pcFirst = pcNode->Get(uiFirstIndex);
-				if (pcFirst == NULL)
+				if (!pcFirst->IsValid())
 				{
 					pcCursor->GenerateBad();
 					return gcLogger.Error2(__METHOD__, " Node [", pcCursor->GetBadNode(), "] for key [", pcCursor->GetBadKey(), "] first child [", SizeToString(uiFirstIndex), "] was not a file or memory node.", NULL);
 				}
 
 				pcLast = pcNode->Get(uiLastIndex);
-				if (pcLast == NULL)
+				if (!pcLast->IsValid())
 				{
 					pcCursor->GenerateBad();
 					return gcLogger.Error2(__METHOD__, " Node [", pcCursor->GetBadNode(), "] for key [", pcCursor->GetBadKey(), "] last child [", SizeToString(uiLastIndex), "] was not a file or memory node.", NULL);
