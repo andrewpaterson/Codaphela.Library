@@ -1037,14 +1037,8 @@ Whether a FAT of uiFatSize sectors has room for uiNoOfClusters entries, of two b
 
 Changes the short name szShortName, which was made from a long name, until no entry of the directory
 psParentDirectory has it: it puts a `~` and a number at the end of the name's eight characters
-([`GenerateShortNameWithSuffix`]) and walks the directory comparing, with the next number each time one matches.
-
-What it does differs from that in two ways:
-
-- The numbers it tries are 0, 2, 4 and so on.  After a match it writes the next number, and then at the top of
-  its loop the one after over it, before it compares.
-- On a name of fewer than six characters the second number goes after the first, not in its place: `ABCD~0`,
-  then `ABCD~0~2`, then `ABCD~0~4`.
+([`GenerateShortNameWithSuffix`]) and walks the directory comparing, with the next number, from 0, each time one
+matches.  Each number is put on the name as it was given: `ABCD~0`, then `ABCD~1`.
 
 - `szShortName`: the 11 bytes of the raw entry's short name, changed in place.
 - Returns: [`FAT_SUCCESS`], or what walking the directory returned.
