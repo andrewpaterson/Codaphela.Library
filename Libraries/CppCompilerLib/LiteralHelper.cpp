@@ -835,33 +835,3 @@ uint32 DecodeUTF8(const char** psz, const char* szEnd)
 	*psz += iMore + 1;
 	return uiCharacter;
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Writes the UTF-8 bytes of the character uiCharacter to szDest (room
-// for UTF8_MAX_BYTES, no zero after them) and returns how many.
-//
-//////////////////////////////////////////////////////////////////////////
-size EncodeUTF8(uint32 uiCharacter, char* szDest)
-{
-	size	uiBytes;
-	size	i;
-
-	if (uiCharacter < 0x80)
-	{
-		szDest[0] = (char)uiCharacter;
-		return 1;
-	}
-
-	//The first byte has as many high bits set as there are bytes; the rest hold 6 bits each under 10.
-	uiBytes = (uiCharacter < 0x800) ? 2 : (uiCharacter < 0x10000) ? 3 : 4;
-	for (i = uiBytes - 1; i > 0; i--)
-	{
-		szDest[i] = (char)(0x80 | (uiCharacter & 0x3F));
-		uiCharacter >>= 6;
-	}
-	szDest[0] = (char)((0xF0 << (4 - uiBytes)) | uiCharacter);
-	return uiBytes;
-}
-

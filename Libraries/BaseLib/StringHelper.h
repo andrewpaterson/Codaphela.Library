@@ -136,6 +136,10 @@ char*		CharToString(char* szDest, size iDestLength, uint8 c);
 char*		CharToString(char* szDest, size iDestLength, char16 c);
 char*		BoolToString(char* szDest, size iDestLength, bool b);
 
+#define UTF8_MAX_BYTES	4
+
+size		EncodeUTF8(uint32 uiCharacter, char* szDest);	//The bytes of a character, no terminator; how many.
+
 extern char gszDigits[17];
 extern char	gszEmptyString[4];
 
