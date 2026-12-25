@@ -197,3 +197,8 @@ Whether commits are written through to the disk.
 ### [`CDurableFileController::GetDurableSet`]
 
 Returns the set.  Only the crash tests call it, to run End's steps one at a time and stop part way.
+
+### [`CDurableFileController::AddFiles`]
+
+Adds pcFile and each file left in vaMarker, up to the first NULL, to the controller each was made with
+([`CDurableFile::AddFile`]).  Begin(pcFirst, ...) and Recover(pcFirst, ...) call it.
