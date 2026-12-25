@@ -319,7 +319,7 @@ bool CTreeBlock::WriteTreeUnknown(CFileWriter* pcFileWriter)
 {
 	void*				pvData;
 	size				iPathSize;
-	size				aiPath[1024];
+	size				aiPath[MAX_TREE_DEPTH];
 	size				iSize;
 
 	if (!WriteTreeObject(pcFileWriter))
@@ -332,11 +332,11 @@ bool CTreeBlock::WriteTreeUnknown(CFileWriter* pcFileWriter)
 		pvData = StartTraversal();
 		while (pvData != NULL)
 		{
-			iPathSize = GetPathTo(aiPath, pvData);
-			if (iPathSize >= 1024)
+			if (GetNodeDepth(pvData) >= MAX_TREE_DEPTH)
 			{
 				return false;
 			}
+			iPathSize = GetPathTo(aiPath, pvData);
 			iSize = GetNodeSize(pvData);
 			if (!pcFileWriter->WriteSize(iSize))
 			{

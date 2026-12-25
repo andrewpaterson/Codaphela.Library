@@ -136,11 +136,11 @@ Returns the bytes the nodes take: each node's header and data, found by walking 
 
 ### [`CTreeBlock::WriteTreeUnknown`]
 
-Writes the tree: the node count ([`CTreeTemplate::WriteTreeObject`]), then each node in the order a walk visits
-them, parents before children: the data's size, the path's length, the path and the data.  GetPathTo fills a path of
-1024 on the stack before its length is checked, so a node deeper than that writes past it.
+Writes the tree: the node count ([`CTreeTemplate::WriteTreeObject`]), then each node in the order a walk visits them,
+parents before children: the data's size, the path's length, the path and the data.
 
-- Returns: false if a write failed or a path is 1024 or longer.
+- Returns: false if a write failed or a node is [`MAX_TREE_DEPTH`] (1024) or more levels above the root, when the nodes
+  before it have been written.
 
 ### [`CTreeBlock::ReadTreeUnknown`]
 
