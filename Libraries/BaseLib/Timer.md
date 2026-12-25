@@ -20,8 +20,9 @@ How it is driven:
 [`gcTimer`] is one for a program to use.  Nothing in the libraries initialises or updates it: the program does.
 StandardLib's alarms count down by its update time ([`CTimerAlarm::Update`]).
 
-The times are whole milliseconds, so two updates within the same millisecond give an update time of 0, and the
-updates a second are then 0 too, not a large number: more than 1,000 updates a second read as none.
+miTotalTime and miUpdateTime are whole milliseconds, so two updates within the same millisecond give a miUpdateTime of
+0.  The update time in seconds and the updates a second are worked out from microseconds, so they are 0 only when no
+microsecond passed between the two.  On the HCP65 that is any two updates in one of the kernal's ticks.
 
 ### [`CTimer::miStart`]
 

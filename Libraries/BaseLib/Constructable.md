@@ -22,8 +22,8 @@ Does nothing.  It is private and nothing calls it: it is here to give the class 
 A class that can say its name and its size.  A class derived from it writes [`CONSTRUCTABLE`] with its own name in
 its body, which defines ClassName and ClassSize as overrides and a static StaticClassName beside them.  The name is
 how an object's class is kept in a file and an object of it made again: [`CMallocators`] and [`CDataOrderers`] keep
-their kinds by ClassName and make the one a file names with [`CConstructors::Construct`], and StandardLib's
-[`CUnknown`] is one, so every object there has both.
+their kinds by ClassName, and make the local mallocator or the orderer a file names with [`CConstructors::Construct`].
+StandardLib's [`CUnknown`] is a CConstructable, so every object there has both.
 
 It derives from two classes that hold nothing but a virtual function each ([`_CForceVirtualSuper1`] and
 [`_CForceVirtualSuper2`]).  The header's reason is to always force virtual multiple inheritance style function calls:

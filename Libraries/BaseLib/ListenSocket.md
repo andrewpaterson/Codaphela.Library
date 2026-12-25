@@ -3,11 +3,11 @@
 A TCP socket that waits for connections on a port.  It binds a listening socket to the port and takes the
 connections that come in, in one of two ways:
 
-- Listen accepts one connection into the listen socket itself, which is a [`CSocket`], and stops listening: a
-  server for one client, which then sends and receives through the same object.
-- Accept accepts a connection into another [`CSocket`] and goes on listening, so it can be called again for the
-  next.  It gives up if none comes in the time given.  The HCP65 emulator's debugger and ThreadLib's
-  [`CNetworkConnection`] use this.
+- Listen accepts one connection into the listen socket itself, which is a [`CSocket`], and stops listening: a server
+  for one client, which then sends and receives through the same object.  Nothing uses this way.
+- Accept accepts a connection into another [`CSocket`] and goes on listening, so it can be called again for the next.
+  It gives up if none comes in the time given.  The HCP65 emulator's debugger and ThreadLib's [`CNetworkConnection`]
+  use this.
 
 Init binds one address, `127.0.0.1` for this machine alone, and is listening when it returns, so a connection made
 before Accept is called waits its turn.  An address of NULL binds every address the machine has, so the port is open
@@ -56,25 +56,24 @@ so the other end reads to the end of what was sent, and then closes it and frees
 
 ### [`CListenSocket::Listen`]
 
-Waits for one connection and accepts it into this socket, then closes the listening socket.  It waits as long as
-it takes: there is no timeout.  Afterwards this object is the connection: use Send and Receive on it.  GetPort
-returns 0 from then on, and Listen and Accept fail, as nothing is bound any more.
+Waits for one connection and accepts it into this socket, then closes the listening socket.  It waits as long as it
+takes: there is no timeout.  Afterwards this object is the connection: use Send and Receive on it.  GetPort returns 0
+from then on, and Listen and Accept fail, as nothing is bound any more.  Nothing calls it, and no test covers it.
 
 - Returns: false, with an error logged, if the system won't listen or the accept fails; the listening socket is
   closed then too.
 
 ### [`CListenSocket::Accept`]
 
-Waits up to iTimeoutMilliseconds for a connection, accepts it into pcConnection, and keeps listening for more.
-A connection that came in before the call is accepted at
-once.
+Waits up to iTimeoutMilliseconds for a connection, accepts it into pcConnection, and keeps listening for more.  A
+connection that came in before the call is accepted at once.
 
-- `pcConnection`: the socket to give the connection to.  It must be initialised and not open: the connection it
-  has isn't closed, only replaced.
+- `pcConnection`: the socket to give the connection to.  It must be initialised and not open: the connection it has
+  isn't closed, only replaced.
 - `iTimeoutMilliseconds`: how long to wait for a connection; 0 only looks; [`SOCKET_WAIT_FOREVER`] (-1), or any other
   negative time, waits until one comes.
-- Returns: false if no connection comes in time, which logs nothing; false with an error logged if the listening
-  socket isn't bound (after Listen, or a failed Init) or the system's listen or accept fails.
+- Returns: false if no connection comes in time or the wait itself fails, which log nothing; false with an error logged
+  if the listening socket isn't bound (after Listen, or a failed Init) or the system's listen or accept fails.
 
 ### [`CListenSocket::GetPort`]
 

@@ -1,10 +1,10 @@
 ## [`SHashOf`]
 
-The default HASH of a hash map or set: for a key whose bytes are all it is.  A `HASH` is the third parameter of
-[`CHashMapTemplate`] and its kin: a struct of two static functions that says what a key hashes to and how two keys
-are compared.  The templates call `HASH::Hash` inline on every look-up and give `HASH::Equals()` to the table once,
-at Init ([`CHashBlockBase::Init`]).  SHashOf is the one used when none is named, and is right for an integer, an
-enum, a pointer, or a struct with no padding.
+The default HASH of a hash map or set: for a key whose bytes are all it is.  A `HASH` is a template parameter of the
+hash maps and sets, the third of [`CHashMapTemplate`] and the second of [`CHashSetTemplate`]: a struct of two static
+functions that says what a key hashes to and how two keys are compared.  The templates call `HASH::Hash` inline on
+every look-up and give `HASH::Equals()` to the table once, at Init ([`CHashBlockBase::Init`]).  SHashOf is the one
+used when none is named, and is right for an integer, an enum, a pointer, or a struct with no padding.
 
 A key needs a `HASH` of its own in two cases.  A struct with padding does: the padding's bytes aren't cleared, so two
 equal keys can hash and compare differently.  So does a key that points at what it means, as [`SHashText`] points at
