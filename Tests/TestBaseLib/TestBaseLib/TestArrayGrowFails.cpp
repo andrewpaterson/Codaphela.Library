@@ -1,26 +1,62 @@
 #include "BaseLib/SystemAllocator.h"
+#include "BaseLib/ArrayBit.h"
+#include "BaseLib/ArrayBlockSorted.h"
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayTemplateEmbeddedPtr.h"
+#include "BaseLib/ArrayTemplateEmbeddedPrimitive.h"
+#include "BaseLib/ArrayTemplatePtr.h"
+#include "BaseLib/BinaryHeap.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/CharsImmutable.h"
+#include "BaseLib/Constructors.h"
+#include "BaseLib/CountingAllocator.h"
+#include "BaseLib/DataFree.h"
+#include "BaseLib/DataMemory.h"
+#include "BaseLib/HashMapString.h"
+#include "BaseLib/IndexTreeFile.h"
+#include "BaseLib/IndexTreeHelper.h"
+#include "BaseLib/IndexTreeMemory.h"
+#include "BaseLib/ListBlock.h"
+#include "BaseLib/ListVariable.h"
+#include "BaseLib/MemoryAllocator.h"
+#include "BaseLib/MemoryBlock.h"
+#include "BaseLib/MemoryCache.h"
 #include "BaseLib/QueueTemplate.h"
 #include "BaseLib/MapBlock.h"
 #include "BaseLib/SafeArrayBlock.h"
+#include "BaseLib/ScratchPadAllocator.h"
 #include "BaseLib/SetBlock.h"
+#include "BaseLib/TemporaryMemory.h"
+#include "BaseLib/UTF8.h"
+#include "BaseLib/UnicodeWriter.h"
 #include "TestLib/Assert.h"
 
 
+//More bytes than a program can be given.  malloc takes no more than a pointer can count, and lsize is wider than that
+//in a 32 bit program.
+#ifdef BUILD_64
+#define TOO_MUCH_MEMORY	(MAX_LSIZE / 2)
+#else
+#define TOO_MUCH_MEMORY	((lsize)0xF0000000)
+#endif // BUILD_64
+
+
 //An allocator that gives memory from the system's until told to fail: then every Malloc and Realloc gives NULL (a
-//failed Realloc leaves its memory allocated, as realloc does).  It counts what is allocated, so a test can see that
-//nothing leaked.
+//failed Realloc leaves its memory allocated, as realloc does).  FailAfter lets some through first.  It counts what is
+//allocated, so a test can see that nothing leaked.
 class CTestFailingAllocator : public CMallocator
 {
 public:
 	bool	mbFail;
 	int32	miAllocations;
 	int32	miFailures;
+	int32	miAllowed;
 
 	void Init(void)
 	{
 		mbFail = false;
+		miAllowed = -1;
 		miAllocations = 0;
 		miFailures = 0;
 	}
@@ -29,13 +65,41 @@ public:
 	{
 	}
 
+	//The next iAllowed Mallocs and Reallocs give memory, those after them none.
+	void FailAfter(int32 iAllowed)
+	{
+		miAllowed = iAllowed;
+	}
+
+	void FailNever(void)
+	{
+		mbFail = false;
+		miAllowed = -1;
+	}
+
+	bool Fails(void)
+	{
+		if (miAllowed > 0)
+		{
+			miAllowed--;
+		}
+		else if (miAllowed == 0)
+		{
+			mbFail = true;
+		}
+		if (mbFail)
+		{
+			miFailures++;
+		}
+		return mbFail;
+	}
+
 	void* Malloc(lsize uiSize) override
 	{
 		void*	pv;
 
-		if (mbFail)
+		if (Fails())
 		{
-			miFailures++;
 			return NULL;
 		}
 		pv = gcSystemAllocator.Malloc(uiSize);
@@ -48,14 +112,13 @@ public:
 
 	void* Realloc(void* pv, lsize uiSize) override
 	{
-		if (mbFail)
-		{
-			miFailures++;
-			return NULL;
-		}
 		if (pv == NULL)
 		{
 			return Malloc(uiSize);
+		}
+		if (Fails())
+		{
+			return NULL;
 		}
 		return gcSystemAllocator.Realloc(pv, uiSize);
 	}
@@ -412,6 +475,12 @@ struct STestGrowBig
 };
 
 
+struct STestGrowBigger
+{
+	uint8	auiBytes[1030];
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Where size is 16 bits an array (counted in size) holds at most MAX_SIZE
@@ -525,6 +594,602 @@ void TestArrayGrowFailsMapAndSetPut(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+static bool TestGrowLess(int32* piLeft, int32* piRight)
+{
+	return *piLeft < *piRight;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Arrays of pointers and strings, a heap and a safe array add nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsPointers(void)
+{
+	CTestFailingAllocator		cAlloc;
+	CArrayTemplatePtr<int32>	apValues;
+	CArrayTemplate<int32>		aiHeap;
+	CArrayChars					aszNames;
+	CSafeArrayBlock				cSafe;
+	int32						i;
+	size						uiPointers;
+	size						uiHeap;
+	size						uiNames;
+	size						uiSafe;
+
+	cAlloc.Init();
+	apValues.Init(&cAlloc);
+	aiHeap.Init(&cAlloc);
+	aszNames.Init(&cAlloc);
+	cSafe.Init(&cAlloc, sizeof(int32));
+	i = 5;
+	apValues.Add(&i);
+	AssertTrue(BinaryHeapPush(&aiHeap, &i, TestGrowLess));
+	aszNames.Add("One");
+	AssertSize(0, cSafe.AddGetIndex(&i));
+
+	cAlloc.mbFail = true;
+	for (i = 0; i < 1000; i++)
+	{
+		uiPointers = apValues.NumElements();
+		apValues.Add(&i);
+		if (apValues.NumElements() == uiPointers)
+		{
+			break;
+		}
+	}
+	AssertTrue(i < 1000);
+	for (i = 0; i < 1000; i++)
+	{
+		uiHeap = aiHeap.NumElements();
+		if (!BinaryHeapPush(&aiHeap, &i, TestGrowLess))
+		{
+			break;
+		}
+	}
+	AssertTrue(i < 1000);
+	AssertSize(uiHeap, aiHeap.NumElements());
+	for (i = 0; i < 1000; i++)
+	{
+		uiNames = aszNames.NumElements();
+		if (aszNames.Add() == NULL)
+		{
+			break;
+		}
+	}
+	AssertTrue(i < 1000);
+	AssertNull(aszNames.Add("Two"));
+	AssertSize(uiNames, aszNames.NumElements());
+	aszNames.Remove(uiNames);
+	AssertSize(uiNames, aszNames.NumElements());
+	for (i = 0; i < 1000; i++)
+	{
+		uiSafe = cSafe.NumElements();
+		if (cSafe.AddGetIndex(&i) == ARRAY_ELEMENT_NOT_FOUND)
+		{
+			break;
+		}
+	}
+	AssertTrue(i < 1000);
+	AssertSize(uiSafe, cSafe.NumElements());
+	cAlloc.mbFail = false;
+
+	AssertString("One", aszNames.GetText(0));
+	cSafe.Kill();
+	aszNames.Kill();
+	aiHeap.Kill();
+	apValues.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bit array keeps its bits, moving to a block and growing it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsBits(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CArrayBit				cBits;
+	int32					i;
+
+	cAlloc.Init();
+	cBits.Init(&cAlloc);
+	for (i = 0; i < 96; i++)
+	{
+		AssertTrue(cBits.Add((i % 3) == 0));
+	}
+	cAlloc.mbFail = true;
+	AssertFalse(cBits.Add(true));
+	AssertFalse(cBits.GrowTo(1000));
+	AssertLSize(96, cBits.NumElements());
+	AssertLSize(32, cBits.CountSet());
+
+	cAlloc.mbFail = false;
+	AssertTrue(cBits.GrowTo(104));
+	for (i = 96; i < 104; i++)
+	{
+		cBits.Set(i, true);
+	}
+	cAlloc.mbFail = true;
+	AssertFalse(cBits.GrowBy(1));
+	AssertLSize(104, cBits.NumElements());
+	AssertLSize(40, cBits.CountSet());
+	cAlloc.mbFail = false;
+	cBits.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sorted array, a set and a map keep what they have when their holding
+// arrays can't be merged, and lose nothing they said they added.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsSorted(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CArrayBlockSorted		cSorted;
+	CSetBlock				cSet;
+	CMapBlock				cMap;
+	int32					i;
+	int32					iAllowed;
+	int32					iAdded;
+	int32					iRefused;
+	int32					iFound;
+
+	cAlloc.Init();
+	for (iAllowed = 0; iAllowed < 4; iAllowed++)
+	{
+		cSorted.Init(&cAlloc, sizeof(int32), 4, 2, &CompareInt);
+		for (i = 0; i < 28; i += 4)
+		{
+			AssertTrue(cSorted.Add(&i));
+		}
+		cAlloc.FailAfter(iAllowed);
+		cSorted.InsertHoldingIntoSorted();
+		cAlloc.FailNever();
+		AssertSize(7, cSorted.NumElements());
+		iFound = 0;
+		for (i = 0; i < 28; i += 4)
+		{
+			iFound += (cSorted.Get(&i) != NULL) ? 1 : 0;
+		}
+		AssertInt(7, (int)iFound);
+		AssertTrue(cSorted.IsSorted());
+		cSorted.Kill();
+		AssertInt(0, (int)cAlloc.miAllocations);
+	}
+
+	cSorted.Init(&cAlloc, sizeof(int32), 4, 2, &CompareInt);
+	cSet.Init(&cAlloc);
+	cMap.Init(&cAlloc);
+	iAdded = 0;
+	iRefused = 0;
+	for (i = 0; i < 60; i++)
+	{
+		if (i == 5)
+		{
+			cAlloc.mbFail = true;
+		}
+		if (i == 40)
+		{
+			cAlloc.mbFail = false;
+		}
+		if (cSorted.Add(&i))
+		{
+			iAdded++;
+			iRefused += cSorted.Contains(&i) ? 0 : 1;
+		}
+		cSet.Put(&i, sizeof(int32));
+		cMap.Put(&i, sizeof(int32), &i, sizeof(int32));
+	}
+	AssertInt(0, (int)iRefused);
+	AssertTrue(iAdded < 60);
+	AssertSize((size)iAdded, cSorted.NumElements());
+	AssertSize(25, cSet.NumElements());
+	AssertSize(25, cMap.NumElements());
+	cAlloc.mbFail = true;
+	cMap.Kill();
+	cSet.Kill();
+	cSorted.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Strings whose text can't be allocated are empty, and the unicode writer
+// says what it couldn't write.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsStrings(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CCharsImmutable			sz;
+	CArrayUint8				auiDest;
+	CUTF8					cReader;
+	CUnicodeWriter			cWriter;
+	CHashMapString<int32>	cMap;
+	bool					bAdded;
+	lsize					uiMaxDebugAllocatorSize;
+#if defined(BASELIB_SIZE16) && !defined(__W65C816__)
+	CChars					szLong;
+	char*					szText;
+#endif
+
+	//A debug build breaks on an allocation as big as these.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
+
+	cAlloc.Init();
+	cAlloc.mbFail = true;
+	sz.Init("A text too long to be held in the object", &cAlloc);
+	AssertSize(0, sz.Length());
+	AssertString("", sz.Text());
+	sz.Kill();
+	sz.Init("A text too long to be held in the object", 30, &cAlloc);
+	AssertString("", sz.Text());
+	sz.Kill();
+
+	auiDest.Init(&cAlloc);
+	cReader.Init((uint8*)"ABC", 3);
+	cWriter.Init(&cReader, UE_UTF8BOM, &auiDest);
+	AssertFalse(cWriter.WriteBOM());
+	AssertInt(0, cWriter.WriteCharacters());
+	AssertSize(0, auiDest.NumElements());
+	cWriter.Init(&cReader, UE_Latin1, &auiDest);
+	AssertInt(0, cWriter.WriteCharacters());
+	AssertSize(0, auiDest.NumElements());
+	cWriter.Init(&cReader, UE_UTF8, &auiDest);
+	AssertTrue(cWriter.WriteBOM());
+	AssertSize(0, auiDest.NumElements());
+	cAlloc.mbFail = false;
+	auiDest.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+
+	//The map's texts go in chunks no memory is large enough for.
+	cMap.Init(&gcSystemAllocator, TOO_MUCH_MEMORY);
+	bAdded = true;
+	AssertNull(cMap.FindOrAdd("Key", 3, &bAdded));
+	AssertFalse(bAdded);
+	AssertSize(0, cMap.NumElements());
+	cMap.Kill();
+
+#if defined(BASELIB_SIZE16) && !defined(__W65C816__)
+	//Longer than a string counted with 16 bits can be.
+	szText = (char*)malloc(60001);
+	memset(szText, 'a', 60000);
+	szText[60000] = '\0';
+	szLong.Init(szText);
+	AssertString("", szLong.Text());
+	szLong.Kill();
+	szLong.Init(szText, 1);
+	AssertString("", szLong.Text());
+	szLong.Kill();
+	free(szText);
+#endif
+
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Allocators and blocks keep what they have, and give NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsMemory(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CCountingAllocator		cCounting;
+	CMemoryBlock			cBlock;
+	CTemporaryMemory		cTemp;
+	CMemoryCache			cCache;
+	CScratchPadAllocator	cScratch;
+	CMemoryAllocator		cMemory;
+	CConstructors			cConstructors;
+	void*					pv;
+	void*					pvOther;
+	char					(*pacDebugName)[4];
+	lsize					uiSize;
+	lsize					uiMaxDebugAllocatorSize;
+
+	//A debug build breaks on an allocation as big as these.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
+
+	cAlloc.Init();
+	cCounting.Init(&cAlloc);
+	pv = cCounting.Malloc(100);
+	uiSize = cCounting.AllocatedSystemSize();
+	cAlloc.mbFail = true;
+	AssertNull(cCounting.Realloc(pv, 200));
+	AssertLSize(100, cCounting.AllocatedUserSize());
+	AssertLSize(uiSize, cCounting.AllocatedSystemSize());
+	cAlloc.mbFail = false;
+	pv = cCounting.Realloc(pv, 300);
+	AssertLSize(300, cCounting.AllocatedUserSize());
+	cCounting.Free(pv);
+	AssertLSize(0, cCounting.AllocatedUserSize());
+	AssertLSize(0, cCounting.AllocatedSystemSize());
+	cCounting.Kill();
+
+	cBlock.Init(&cAlloc);
+	pv = cBlock.Allocate(10);
+	memcpy(pv, "Something", 10);
+	cAlloc.mbFail = true;
+	AssertNull(cBlock.Allocate(1000));
+	cAlloc.mbFail = false;
+	AssertSize(10, cBlock.GetSize());
+	AssertString("Something", (char*)cBlock.GetMemory());
+	cBlock.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+
+	cTemp.Init();
+	AssertNull(cTemp.Size(TOO_MUCH_MEMORY));
+	AssertNotNull(cTemp.Size(10));
+	cTemp.Kill();
+
+	cCache.Init(200, NULL);
+	pv = cCache.Allocate(20);
+	memcpy(pv, "Something", 10);
+	cCache.Resize(TOO_MUCH_MEMORY);
+	AssertString("Something", (char*)pv);
+	AssertPointer(pv, cCache.GetFirst());
+	cCache.Kill();
+
+	cScratch.Init();
+	pv = cScratch.Malloc(10);
+	memcpy(pv, "Something", 10);
+	AssertNull(cScratch.Realloc(pv, TOO_MUCH_MEMORY));
+	AssertString("Something", (char*)pv);
+	cScratch.Kill();
+
+	cMemory.Init();
+	pacDebugName = (char(*)[4])&cAlloc;
+	AssertNull(cMemory.Malloc(0, &pacDebugName));
+	AssertNull(pacDebugName);
+	pvOther = cMemory.Malloc(10, &pacDebugName);
+	AssertNotNull(pvOther);
+	AssertNotNull(pacDebugName);
+	AssertNull(cMemory.Malloc(TOO_MUCH_MEMORY));
+	cMemory.Free(pvOther);
+	cMemory.Kill();
+
+	cConstructors.Init();
+	cConstructors.Add<CTestFailingAllocator>();
+	cAlloc.mbFail = true;
+	AssertNull(cConstructors.Construct("CTestFailingAllocator", &cAlloc));
+	cAlloc.mbFail = false;
+	cConstructors.Kill();
+
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
+}
+
+
+//The number of times it was given an index tree's data, and what it held.
+class CTestGrowDataFree : public CDataFree
+{
+public:
+	int32	miFreed;
+	char	mcLast;
+
+	void FreeData(void* pvData) override
+	{
+		miFreed++;
+		mcLast = *((char*)pvData);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A list whose elements or places can't be allocated adds nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsLists(void)
+{
+	CListVariable	cVariable;
+	CListBlock		cList;
+	int32			i;
+	size			uiAdded;
+	lsize			uiMaxDebugAllocatorSize;
+
+	//A debug build breaks on an allocation as big as these.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
+
+	cVariable.Init();
+	AssertNotNull(cVariable.Add(10));
+	AssertNull(cVariable.Add(TOO_MUCH_MEMORY));
+	AssertNull(cVariable.InsertAt(0, TOO_MUCH_MEMORY));
+	AssertSize(1, cVariable.NumElements());
+	cVariable.Kill();
+
+	//Where size is 16 bits the list's places are full before 20,000.
+	cList.Init(sizeof(int32));
+	uiAdded = 0;
+	for (i = 0; i < 20000; i++)
+	{
+		uiAdded += (cList.Add(&i) != NULL) ? 1 : 0;
+	}
+	AssertTrue(uiAdded > 0);
+	AssertSize(uiAdded, cList.NumElements());
+	AssertSize(uiAdded, cList.NumElementsFromFreeList());
+	cList.Kill();
+
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An index tree in memory is as it was whichever of a Put's allocations
+// fails, and the old data isn't freed until the new is in.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsIndexTree(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CTestGrowDataFree		cFree;
+	CIndexTreeMemory		cTree;
+	int32					iAllowed;
+	int32					iNodes;
+	void*					pv;
+	char					szData[16];
+
+	cAlloc.Init();
+	cFree.miFreed = 0;
+	cFree.mcLast = 0;
+	cTree.Init(LifeLocal<CMallocator>(&cAlloc), NULL, NULL, &cFree);
+	AssertNotNull(cTree.Put((uint8*)"MMa", 3, "One", 4));
+	iNodes = cAlloc.miAllocations;
+
+	//The new key branches off the old one's second node, so nodes are widened and made.
+	for (iAllowed = 0; iAllowed < 100; iAllowed++)
+	{
+		cAlloc.FailAfter(iAllowed);
+		pv = cTree.Put((uint8*)"MAbcd", 5, "Another", 8);
+		cAlloc.FailNever();
+		AssertTrue(cTree.ValidateIndexTree());
+		if (pv)
+		{
+			break;
+		}
+		AssertSize(1, cTree.NumElements());
+		AssertInt((int)iNodes, (int)cAlloc.miAllocations);
+		AssertFalse(cTree.HasKey((uint8*)"MAbcd", 5));
+		AssertTrue(cTree.Get((uint8*)"MMa", 3, szData, NULL, sizeof(szData)));
+		AssertString("One", szData);
+	}
+	AssertTrue((iAllowed > 5) && (iAllowed < 100));
+	AssertSize(2, cTree.NumElements());
+	AssertInt(0, (int)cFree.miFreed);
+
+	cAlloc.mbFail = true;
+	AssertNull(cTree.Put((uint8*)"MMa", 3, "A longer text", 14));
+	AssertInt(0, (int)cFree.miFreed);
+	AssertTrue(cTree.Get((uint8*)"MMa", 3, szData, NULL, sizeof(szData)));
+	AssertString("One", szData);
+
+	//Smaller data and a removal need no memory.
+	AssertNotNull(cTree.Put((uint8*)"MMa", 3, "1", 2));
+	AssertInt(1, (int)cFree.miFreed);
+	AssertInt('O', cFree.mcLast);
+	AssertTrue(cTree.Get((uint8*)"MMa", 3, szData, NULL, sizeof(szData)));
+	AssertString("1", szData);
+	AssertTrue(cTree.Remove((uint8*)"MAbcd", 5));
+	AssertInt(2, (int)cFree.miFreed);
+	cAlloc.mbFail = false;
+	AssertNotNull(cTree.Put((uint8*)"MMa", 3, "A longer text", 14));
+	AssertInt(3, (int)cFree.miFreed);
+	AssertInt('1', cFree.mcLast);
+	AssertTrue(cTree.ValidateIndexTree());
+	AssertSize(1, cTree.NumElements());
+	cTree.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+
+	//With no root there is nothing in the tree and nothing goes in it.
+	cAlloc.mbFail = true;
+	cTree.Init(LifeLocal<CMallocator>(&cAlloc), IKR_No);
+	AssertNull(cTree.Put((uint8*)"Key", 3, "One", 4));
+	AssertFalse(cTree.Get((uint8*)"Key", 3, szData, NULL, sizeof(szData)));
+	AssertFalse(cTree.Remove((uint8*)"Key", 3));
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Put in an index tree in files fails whichever of its allocations does,
+// and the tree goes on.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsIndexTreeFile(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CIndexTreeFile			cTree;
+	int32					iAllowed;
+	bool					bResult;
+
+	cAlloc.Init();
+	cHelper.Init("Output" _FS_"GrowFails", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cTree.Init(&cController, NULL, LifeLocal<CMallocator>(&cAlloc), IKR_No));
+	AssertTrue(cTree.Put((uint8*)"MMa", 3, "One", 4));
+
+	for (iAllowed = 0; iAllowed < 100; iAllowed++)
+	{
+		cAlloc.FailAfter(iAllowed);
+		bResult = cTree.Put((uint8*)"MAbcd", 5, "Another", 8);
+		cAlloc.FailNever();
+		if (bResult)
+		{
+			break;
+		}
+		AssertFalse(cTree.HasKey((uint8*)"MAbcd", 5));
+		AssertTrue(cTree.HasKey((uint8*)"MMa", 3));
+	}
+	AssertTrue((iAllowed > 0) && (iAllowed < 100));
+	AssertTrue(cTree.HasKey((uint8*)"MAbcd", 5));
+	cAlloc.mbFail = true;
+	AssertFalse(cTree.Put((uint8*)"MMa", 3, "A longer text", 14));
+	AssertTrue(cTree.Put((uint8*)"MMa", 3, "1", 2));
+	cAlloc.mbFail = false;
+	AssertTrue(cTree.Flush());
+	AssertTrue(cTree.ValidateIndexTree());
+	AssertTrue(cController.End());
+	cTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An array that starts in its object stays there if its elements can't move.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsEmbedded(void)
+{
+#if defined(BASELIB_SIZE16) && !defined(__W65C816__)
+	CArrayTemplateEmbedded<STestGrowBigger, 60>*	paBig;
+	STestGrowBigger									sBig;
+	size											i;
+
+	//60 of them are within what an array counted with 16 bits can hold and 64 aren't.
+	paBig = (CArrayTemplateEmbedded<STestGrowBigger, 60>*)malloc(sizeof(CArrayTemplateEmbedded<STestGrowBigger, 60>));
+	paBig->Init();
+	for (i = 0; i < 60; i++)
+	{
+		memset(&sBig, (int)i, sizeof(STestGrowBigger));
+		AssertNotNull(paBig->Add(&sBig));
+	}
+	AssertNull(paBig->Add(&sBig));
+	AssertNull(paBig->InsertAt(0));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, paBig->AddNum(20));
+	AssertSize(60, paBig->NumElements());
+	AssertInt(59, paBig->Get(59)->auiBytes[1029]);
+	AssertInt(0, paBig->Get(0)->auiBytes[0]);
+	paBig->Kill();
+	free(paBig);
+#endif
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestArrayGrowFails(void)
 {
 	BeginTests();
@@ -539,6 +1204,15 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsSafeCopy();
 	TestArrayGrowFailsMapAndSetPut();
 	TestArrayGrowFailsMaxSize();
+	TestArrayGrowFailsPointers();
+	TestArrayGrowFailsBits();
+	TestArrayGrowFailsSorted();
+	TestArrayGrowFailsStrings();
+	TestArrayGrowFailsMemory();
+	TestArrayGrowFailsLists();
+	TestArrayGrowFailsIndexTree();
+	TestArrayGrowFailsIndexTreeFile();
+	TestArrayGrowFailsEmbedded();
 
 	TestStatistics();
 }
