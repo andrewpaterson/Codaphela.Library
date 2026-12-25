@@ -456,21 +456,9 @@ void* CArrayBlockBase<SIZE>::InsertAt(Count iIndex)
 		return NULL;
 	}
 
-	if (SIZE::CheckSize && (miUsedElements == SIZE::Max))
+	if (Add() == NULL)
 	{
-		Overflowed();
 		return NULL;
-	}
-	if (miUsedElements + 1 > miNumElements)
-	{
-		if (!SetArraySize(miUsedElements + 1))
-		{
-			return NULL;
-		}
-	}
-	else
-	{
-		miUsedElements++;
 	}
 	pSource = Get(iIndex);
 	pDest = RemapSinglePointer(pSource, miElementSize);
