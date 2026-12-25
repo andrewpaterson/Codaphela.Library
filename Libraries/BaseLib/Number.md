@@ -923,11 +923,12 @@ Zero, an overflow and a not-a-number are left as they are.
 ### [`CNumber::Truncate`]
 
 Zeroes the digit given and every digit below it, with no rounding: 123.456 truncated at -2 is 123.4, and at 2 is
-100.
+100.  A digit above the most whole numbers zeroes them all, and one below the smallest decimal none.
 
 ### [`CNumber::TruncateHigh`]
 
-Zeroes the digit given and every digit above it: 123.456 truncated high at 2 is 3.456.
+Zeroes the digit given and every digit above it: 123.456 truncated high at 2 is 3.456.  A digit below the smallest
+decimal zeroes them all, and one above the most whole numbers none.
 
 ### [`CNumber::Integer`]
 

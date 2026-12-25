@@ -1585,6 +1585,25 @@ void TestLogarithmFewWholeNumbers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A digit past either end truncates the whole number and nothing beside it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTruncatePastPrecision(void)
+{
+	CNumber		cNumber;
+
+	AssertNumber("0", cNumber.Init("-123.456")->Truncate(26));
+	AssertNumber("0", cNumber.Init("-123.456")->Truncate(45));
+	AssertNumber("-123.456", cNumber.Init("-123.456")->Truncate(-20));
+	AssertNumber("0", cNumber.Init("0.3333333333333333333")->TruncateHigh(-20));
+	AssertTrue(cNumber.IsUnderflow());
+	AssertNumber("0", cNumber.Init("0.3333333333333333333")->TruncateHigh(-32000));
+	AssertNumber("-123.456", cNumber.Init("-123.456")->TruncateHigh(45));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1636,6 +1655,7 @@ void TestNumber(void)
 	TestInitPoint();
 	TestUnderflowCarried();
 	TestLogarithmFewWholeNumbers();
+	TestTruncatePastPrecision();
 
 	NumberKill();
 	TypeConverterKill();
