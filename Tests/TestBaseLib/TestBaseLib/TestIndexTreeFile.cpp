@@ -3695,6 +3695,51 @@ void TestIndexTreeFileAccessMissingSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tree whose controller hasn't begun, or whose sizes are over the limits, isn't initialised, and can be killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileInitFails(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile*		pcIndexTree;
+	void*					pv;
+	SLogConfig				sLogConfig;
+	int						i;
+
+	cHelper.Init("Output" _FS_"IndexTreeInitFails", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	for (i = 0; i < 4; i++)
+	{
+		//Kill must not read what Init didn't set.
+		pv = malloc(sizeof(CTestIndexTreeFile));
+		memset(pv, 0xCD, sizeof(CTestIndexTreeFile));
+		pcIndexTree = new(pv) CTestIndexTreeFile;
+
+		sLogConfig = gcLogger.SetSilent();
+		if (i == 0)
+		{
+			AssertFalse(pcIndexTree->Init(&cController, NULL, IKR_No));
+		}
+		else
+		{
+			cController.Begin();
+			AssertBool(i == 3, pcIndexTree->Init(&cController, NULL, MAX_DATA_SIZE + (i == 1), MAX_KEY_SIZE + (i == 2)));
+			cController.End();
+		}
+		gcLogger.SetConfig(&sLogConfig);
+		pcIndexTree->Kill();
+		free(pv);
+	}
+
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3753,6 +3798,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileValidateKey();
 	TestIndexTreeFileIterateRemoving();
 	TestIndexTreeFileAccessMissingSize();
+	TestIndexTreeFileInitFails();
 
 	TestStatistics();
 	DataMemoryKill();
