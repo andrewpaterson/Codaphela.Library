@@ -809,6 +809,42 @@ void TestGeneralMemoryParamsForSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In a debug build every block freed with others is filled, not only the first of a node's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryRemovedFill(void)
+{
+	CGeneralMemory	cMemory;
+	CArrayVoidPtr	apv;
+	uint8*			apui[40];
+	size			i;
+
+	cMemory.Init();
+	for (i = 0; i < 40; i++)
+	{
+		apui[i] = (uint8*)cMemory.Add(100);
+	}
+	apv.Init();
+	for (i = 0; i < 40; i += 2)
+	{
+		apv.Add(apui[i]);
+	}
+	AssertSize(20, cMemory.RemoveMultiple(&apv));
+	AssertSize(20, cMemory.NumElements());
+#ifdef _DEBUG
+	for (i = 0; i < 40; i += 2)
+	{
+		AssertInt(MEMORY_FREED_FILL, apui[i][0]);
+		AssertInt(MEMORY_FREED_FILL, apui[i][99]);
+	}
+#endif // _DEBUG
+	apv.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeneralMemory(void)
@@ -829,6 +865,7 @@ void TestGeneralMemory(void)
 	TestGeneralMemoryAlignedBlock();
 	TestGeneralMemoryNoRoom();
 	TestGeneralMemoryParamsForSize();
+	TestGeneralMemoryRemovedFill();
 
 	TestStatistics();
 }

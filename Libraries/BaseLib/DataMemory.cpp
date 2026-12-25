@@ -154,6 +154,20 @@ lsize CDataMemory::GetSize(void* pv)
 }
 
 
+#ifdef _DEBUG
+//////////////////////////////////////////////////////////////////////////
+//
+// Fills an element about to be freed, its header too but for its size,
+// which the free list's callers may still read.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FillFreed(SDataMemoryAllocation* psAlloc)
+{
+	memset(RemapSinglePointer(psAlloc, sizeof(psAlloc->uiSize)), MEMORY_FREED_FILL, sizeof(*psAlloc) - sizeof(psAlloc->uiSize) + psAlloc->uiSize);
+}
+#endif // _DEBUG
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -216,6 +230,9 @@ size CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 //////////////////////////////////////////////////////////////////////////
 size CDataMemory::RemoveNode(CArrayVoidPtr* pav, size i, SDataMemoryAllocation* psAlloc, SFNode* psNode, CFreeList* pcList)
 {
+#ifdef _DEBUG
+	size					j;
+#endif // _DEBUG
 	void*					pvLast;
 	SDataMemoryAllocation*	psPotentialLast;
 	size					uiNodeElements;
@@ -247,6 +264,12 @@ size CDataMemory::RemoveNode(CArrayVoidPtr* pav, size i, SDataMemoryAllocation* 
 
 				if (psPotentialLast == psLast)
 				{
+#ifdef _DEBUG
+					for (j = 0; j < uiNodeElements; j++)
+					{
+						FillFreed(DATA_MEMORY_GET_ALLOCATION(pav->GetPtr(i + j)));
+					}
+#endif // _DEBUG
 					pcList->RemoveNode(psNode);
 					return uiNodeElements;
 				}
@@ -280,6 +303,9 @@ size CDataMemory::RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, CFr
 
 	while (psAlloc <= psLast)
 	{
+#ifdef _DEBUG
+		FillFreed(psAlloc);
+#endif // _DEBUG
 		pcList->Remove(psNode, psAlloc);
 
 		i++;
@@ -434,13 +460,8 @@ bool CDataMemory::DeallocateInFreeList(CFreeList* pcFreeList, SDataMemoryAllocat
 	psFreeListNode = psAlloc->psFreeListNode;
 
 #ifdef _DEBUG
-	size	iSize;
-	void*	pvMem;
-
-	iSize = sizeof(*psAlloc) - sizeof(psAlloc->uiSize) + psAlloc->uiSize;
-	pvMem = RemapSinglePointer(psAlloc, sizeof(psAlloc->uiSize));
-	memset(pvMem, MEMORY_FREED_FILL, iSize);
-#endif
+	FillFreed(psAlloc);
+#endif // _DEBUG
 
 	//Empty free lists are kept so allocating and freeing one element doesn't create and destroy a free list each time.  See Compact.
 	bRemoved = pcFreeList->Remove(psFreeListNode, psAlloc);
