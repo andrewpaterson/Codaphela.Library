@@ -998,6 +998,7 @@ void TestArrayGrowFailsLists(void)
 	int32			i;
 	size			uiAdded;
 	lsize			uiMaxDebugAllocatorSize;
+	char			szText[] = "Kept as it was";
 
 	//A debug build breaks on an allocation as big as these.
 	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
@@ -1008,6 +1009,15 @@ void TestArrayGrowFailsLists(void)
 	AssertNull(cVariable.Add(guiTooMuchMemory));
 	AssertNull(cVariable.InsertAt(0, guiTooMuchMemory));
 	AssertSize(1, cVariable.NumElements());
+
+	//An element that can't have another size keeps the one it has.
+	AssertTrue(cVariable.Set(0, szText, sizeof(szText)));
+	AssertNull(cVariable.Resize(0, guiTooMuchMemory));
+	AssertNull(cVariable.Grow(0, guiTooMuchMemory));
+	AssertFalse(cVariable.Set(0, szText, guiTooMuchMemory));
+	AssertFalse(cVariable.Set(1, szText, sizeof(szText)));
+	AssertLong(sizeof(szText), (int64)cVariable.GetSize(0));
+	AssertString("Kept as it was", (char*)cVariable.Get(0));
 	cVariable.Kill();
 
 	//Where size is 16 bits the list's places are full before 20,000.

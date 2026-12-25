@@ -164,32 +164,27 @@ void* CListVariable::Add(void* pvElement, lsize iElementSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CListVariable::Set(size iIndex, void* pvData, lsize iElementSize)
+bool CListVariable::Set(size iIndex, void* pvData, lsize iElementSize)
 {
 	SPointerAndSize*	psType;
 
 	if (iElementSize == 0)
 	{
-		return;
+		return false;
 	}
 
 	psType = mcArray.SafeGet(iIndex);
 	if (!psType)
 	{
-		return;
+		return false;
 	}
 
-	if (psType->iSize == iElementSize)
+	if ((psType->iSize != iElementSize) && !Resize(iIndex, iElementSize))
 	{
-		memcpy(psType->pvData, pvData, iElementSize);
+		return false;
 	}
-	else
-	{
-		PrivateFree(psType);
-		psType->pvData = PrivateMalloc(iElementSize);
-		psType->iSize = iElementSize;
-		memcpy(psType->pvData, pvData, iElementSize);
-	}
+	memcpy(psType->pvData, pvData, iElementSize);
+	return true;
 }
 
 
@@ -200,6 +195,7 @@ void CListVariable::Set(size iIndex, void* pvData, lsize iElementSize)
 void* CListVariable::Resize(size iIndex, lsize iElementSize)
 {
 	SPointerAndSize*	psType;
+	void*				pvData;
 
 	if (iElementSize == 0)
 	{
@@ -212,10 +208,16 @@ void* CListVariable::Resize(size iIndex, lsize iElementSize)
 		return NULL;
 	}
 
+	//Allocated before the old one is freed: with no memory the element stays as it was.
+	pvData = PrivateMalloc(iElementSize);
+	if (!pvData)
+	{
+		return NULL;
+	}
 	PrivateFree(psType);
-	psType->pvData = PrivateMalloc(iElementSize);
+	psType->pvData = pvData;
 	psType->iSize = iElementSize;
-	return psType->pvData;
+	return pvData;
 }
 
 

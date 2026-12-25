@@ -77,16 +77,18 @@ Sets ppvData to the element at iIndex, or to NULL if iIndex is past the end.
 
 ### [`CListVariable::Set`]
 
-Copies iElementSize bytes from pvData into the element at iIndex.  If the element has another size it frees it and
-allocates one of the new size, at another address, before copying.  It does nothing if iIndex is past the end or
-iElementSize is 0.
+Copies iElementSize bytes from pvData into the element at iIndex.  If the element has another size, Resize allocates
+one of the new size, at another address, first.
+
+- Returns: false, with the element as it was, if iIndex is past the end, iElementSize is 0 or there is no memory.
 
 ### [`CListVariable::Resize`]
 
-Frees the element at iIndex and allocates it again at iElementSize bytes, its contents lost: the new bytes aren't
-cleared.  iElementSize's default of 0 makes it do nothing.
+Allocates the element at iIndex again at iElementSize bytes and frees the old one, its contents lost: the new bytes
+aren't cleared.  iElementSize's default of 0 makes it do nothing.
 
-- Returns: the new element; NULL if iIndex is past the end, iElementSize is 0 or there is no memory.
+- Returns: the new element; NULL, with the old one kept, if iIndex is past the end, iElementSize is 0 or there is no
+  memory.
 
 ### [`CListVariable::Grow`]
 
