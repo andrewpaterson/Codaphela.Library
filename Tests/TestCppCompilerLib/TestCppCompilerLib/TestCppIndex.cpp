@@ -2749,6 +2749,88 @@ void UseD(void)\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CNames::Add is declared in a class whose base is an instance of a
+// template with a specialisation, both of which have an Add too.  A call
+// of it is of CNames's, in a unit that skips the header's names (B.cpp)
+// as in the unit that gathers them (A.cpp): it was taken for one of the
+// base's of CNames's parameters, CStore::Add(char const*), which there
+// isn't, in whichever units found the header indexed.  The base's own Add,
+// called through CNames's body, stays the base's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexMemberHidingInstances(void)
+{
+	CCPPIndex			cIndex;
+	CTestIndexedFiles	cIndexed;
+	CHeaderFileMap		cHeaderFiles;
+	CHeaderFiles		cHeaders;
+	CFileUtil			cFileUtil;
+	CChars				szDirectory;
+	CChars				sz;
+
+	szDirectory.Init();
+	cFileUtil.CurrentDirectory(&szDirectory);
+	cFileUtil.AppendToPath(&szDirectory, "Input");
+	cFileUtil.AppendToPath(&szDirectory, "SFT");
+	cHeaderFiles.Init();
+	cHeaders.Init(szDirectory.Text(), &cHeaderFiles, false, false);
+	szDirectory.Kill();
+	cHeaders.AddFile("Names.h")->SetContents("\
+template<class M> class CStore\n\
+{\n\
+public:\n\
+	void	Add(M m);\n\
+	void	Drop(void);\n\
+};\n\
+template<class M> class CStore<M*>\n\
+{\n\
+public:\n\
+	void	Add(M* pm);\n\
+	void	Drop(void);\n\
+};\n\
+class CNames : public CStore<int>\n\
+{\n\
+public:\n\
+	void	Add(const char* sz);\n\
+	void	Empty(void) { Drop(); }\n\
+};\n");
+
+	cIndex.Init();
+	cIndexed.maszFiles.Init();
+	IndexUnitWithHeaders(&cIndex, &cIndexed, &cHeaders, "A.cpp", "\
+#include \"Names.h\"\n\
+void UseA(CNames* pc)\n\
+{\n\
+	pc->Add(\"A\");\n\
+}\n");
+	IndexUnitWithHeaders(&cIndex, &cIndexed, &cHeaders, "B.cpp", "\
+#include \"Names.h\"\n\
+void UseB(CNames* pc)\n\
+{\n\
+	pc->Add(\"B\");\n\
+}\n");
+
+	AssertNull(cIndex.FindSymbol("CStore::Add(char const*)"));
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "CNames::Add(char const*)", "Names.h", &sz);
+	PrintIndexPlacesIn(&cIndex, "CNames::Add(char const*)", "A.cpp", &sz);
+	PrintIndexPlacesIn(&cIndex, "CNames::Add(char const*)", "B.cpp", &sz);
+	AssertString("16:7 4:6 4:6 ", sz.Text());
+	sz.Kill();
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "CStore::Drop()", "Names.h", &sz);
+	AssertString("5:7 11:7 17:21 ", sz.Text());
+	sz.Kill();
+
+	cIndexed.maszFiles.Kill();
+	cIndex.Kill();
+	cHeaders.Kill();
+	cHeaderFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A macro a macro's body uses, defined only after the body's #define (Size.h
 // before Numbers.h), is placed at the body's token when an expansion
 // rescans it, though another unit indexed the body's header first
@@ -3607,6 +3689,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassKept();
 	TestCppSemanticPassTemplateAsItself();
 	TestCppIndexTemplateInstances();
+	TestCppIndexMemberHidingInstances();
 	TestCppIndexMacroBodies();
 	TestCppIndexMacroBodyMacros();
 	TestCppIndexMacroNames();

@@ -768,6 +768,8 @@ CCPPSymbol* CCPPNames::NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNod
 // Gives each name alone in the declaration, which is next to be worked on,
 // that may be a member of its class's base (SCPPBaseMemberName) what it is:
 // the base instance's member of the name, or what it finds outside the class.
+// A name a member of the class's own declaration declares, void Add(int); in
+// a class whose base has an Add too, is that member's already.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPNames::BindBaseMembers(CCPPSyntax* pcDeclaration)
@@ -776,6 +778,7 @@ void CCPPNames::BindBaseMembers(CCPPSyntax* pcDeclaration)
 	SCPPBaseMemberName*		psName;
 	CCPPSyntaxName*			pcBound;
 	CCPPSymbol*				pcSymbol;
+	SCPPTokenSymbol*		psToken;
 	size					i;
 
 	pcBound = NULL;
@@ -788,6 +791,11 @@ void CCPPNames::BindBaseMembers(CCPPSyntax* pcDeclaration)
 			continue;
 		}
 		psName->bBound = true;
+		psToken = mpcUnit->GetTree()->GetTokenSymbol(psName->pcName->GetComponent(0)->miName);
+		if (psToken && psToken->pcSymbol && (psToken->uiRole == CPPTR_Declaration))
+		{
+			continue;
+		}
 		if (psName->pcName == pcBound)
 		{
 			//A class further in has it.
