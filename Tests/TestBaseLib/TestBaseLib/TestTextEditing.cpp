@@ -1734,6 +1734,24 @@ void TestTextEditingKeepState(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A last line shorter than the line mark isn't one that has it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingUncommentShortLine(void)
+{
+	STestTextEditing	s;
+
+	s.Init("REM a\nR");
+	s.cEditing.SetComments("REM", NULL, NULL);
+	s.cEditing.SelectAll();
+	s.cEditing.CommentLines(false);
+	AssertString(" a\nR", s.Text());
+	s.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1764,6 +1782,7 @@ void TestTextEditing(void)
 	TestTextEditingReplaceText();
 	TestTextEditingInsideCharacter();
 	TestTextEditingHistoryNotStarted();
+	TestTextEditingUncommentShortLine();
 
 	TestStatistics();
 }

@@ -2489,7 +2489,7 @@ void CTextEditing::CommentLines(bool bComment)
 		else
 		{
 			szText = mpcDocument->Text();
-			if (memcmp(&szText[uiIndent], mszLineComment, uiMark) == 0)
+			if ((mpcDocument->Length() - uiIndent >= uiMark) && (memcmp(&szText[uiIndent], mszLineComment, uiMark) == 0))
 			{
 				RemoveText(uiIndent, uiIndent + uiMark);
 			}
