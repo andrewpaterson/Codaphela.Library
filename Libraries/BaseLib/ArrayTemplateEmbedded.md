@@ -108,8 +108,7 @@ Add() adds an element at the end:
 - With the object full, BecomeArray moves the elements into an array one longer, and the new element is its last.
 - Once the elements are in the array, the array adds it.
 
-The new element is passed through PostMalloc.  In the last case the array's own Add has passed it through already, so
-a class's constructor runs on it twice.
+The new element is passed through PostMalloc once: in the last case by the array's own Add.
 
 Add(pvData) adds an element and copies pvData's bytes into it.
 

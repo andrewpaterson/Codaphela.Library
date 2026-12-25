@@ -6,6 +6,19 @@
 #include "ArrayTemplateTestClasses.h"
 
 
+static int32	giTestEmbeddedConstructed = 0;
+
+
+//An element that counts its constructor's calls.
+class CTestEmbeddedCounted
+{
+public:
+	int32	miValue;
+
+	CTestEmbeddedCounted() : miValue(7) { giTestEmbeddedConstructed++; }
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -665,6 +678,41 @@ void TestArrayTemplateEmbeddedWriteAndRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An element added is constructed once, in the object and in the array.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayTemplateEmbeddedConstructsOnce(void)
+{
+	CArrayTemplateEmbedded<CTestEmbeddedCounted, 2>	ac;
+	int32											iBefore;
+	int												i;
+
+	ac.Init();
+	for (i = 0; i < 2; i++)
+	{
+		iBefore = giTestEmbeddedConstructed;
+		AssertInt(7, ac.Add()->miValue);
+		AssertInt(iBefore + 1, giTestEmbeddedConstructed);
+	}
+
+	ac.Add();
+	AssertFalse(ac.IsEmbedded());
+	for (i = 0; i < 3; i++)
+	{
+		iBefore = giTestEmbeddedConstructed;
+		AssertInt(7, ac.Add()->miValue);
+		AssertInt(iBefore + 1, giTestEmbeddedConstructed);
+		iBefore = giTestEmbeddedConstructed;
+		AssertInt(7, ac.InsertAt(1)->miValue);
+		AssertInt(iBefore + 1, giTestEmbeddedConstructed);
+	}
+	AssertSize(9, ac.NumElements());
+	ac.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayTemplateEmbedded(void)
@@ -684,6 +732,7 @@ void TestArrayTemplateEmbedded(void)
 	TestArrayTemplateEmbeddedRemapFiller<int64>();
 	TestArrayTemplateEmbeddedRemapFiller<float32>();
 	TestArrayTemplateEmbeddedWriteAndRead();
+	TestArrayTemplateEmbeddedConstructsOnce();
 
 	TestStatistics();
 }
