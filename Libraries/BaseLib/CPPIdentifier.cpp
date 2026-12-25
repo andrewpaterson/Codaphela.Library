@@ -1,4 +1,3 @@
-#include "PointerFunctions.h"
 #include "TextParser.h"
 #include "CPPIdentifier.h"
 
@@ -12,63 +11,7 @@ ETristate GetCPPIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bF
 /////////////////////////////////////////////////////////////////////////
 ETristate ParseCPPExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
 {
-	char		cCurrent;
-	size		iPos;
-	ETristate	tResult;
-
-	iPos = 0;
-	pcTextParser->PushPosition();
-
-	//Make sure we're not off the end of the file.
-	if (pcTextParser->IsOutside())
-	{
-		pcTextParser->PopPosition();
-		pcTextParser->SetErrorEndOfFile();
-		return TRIERROR;
-	}
-
-	for (;;)
-	{
-		if (szIdentifier[iPos] == 0)
-		{
-			//Got all the way to the NULL character.
-			//If there are additional identifier characters then we do not have the right identifier.
-			if (!pcTextParser->IsOutside())
-			{
-				tResult = GetCPPIdentifierCharacter(pcTextParser, &cCurrent, iPos == 0);
-				if (tResult == TRITRUE)
-				{
-					//Put the parser back where it was.
-					pcTextParser->PopPosition();
-					return TRIFALSE;
-				}
-			}
-			pcTextParser->PassPosition();
-			return TRITRUE;
-		}
-
-		if (!pcTextParser->IsOutside())
-		{
-			cCurrent = pcTextParser->Current();
-			if (cCurrent == szIdentifier[iPos])
-			{
-				pcTextParser->StepRight();
-				iPos++;
-			}
-			else
-			{
-				//Put the parser back where it was.
-				pcTextParser->PopPosition();
-				return TRIFALSE;
-			}
-		}
-		else
-		{
-			//Put the parser back where it was.
-			pcTextParser->PopPosition();
-			return TRIFALSE;
-		}
-	}
+	return ParseExactIdentifierWith(pcTextParser, szIdentifier, GetCPPIdentifierCharacter);
 }
 
 
@@ -78,85 +21,7 @@ ETristate ParseCPPExactIdentifier(CTextParser* pcTextParser, const char* szIdent
 //////////////////////////////////////////////////////////////////////////
 ETristate ParseCPPIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
-	char		c;
-	bool		bFirst;
-	size		iPos;
-	ETristate	tResult;
-
-	bFirst = true;
-	iPos = 0;
-	pcTextParser->PushPosition();
-
-	//Make sure we're not off the end of the file.
-	if (pcTextParser->IsOutside())
-	{
-		pcTextParser->PopPosition();
-		pcTextParser->SetErrorEndOfFile();
-		return TRIERROR;
-	}
-
-	for (;;)
-	{
-		if (!pcTextParser->IsOutside())
-		{
-			tResult = GetCPPIdentifierCharacter(pcTextParser, &c, bFirst);
-			if (tResult != TRITRUE)
-			{
-				if (bFirst)
-				{
-					if (szIdentifier)
-					{
-						szIdentifier[iPos] = 0;
-					}
-
-					pcTextParser->PopPosition();
-					return TRIFALSE;
-				}
-				else
-				{
-					if (szIdentifier)
-					{
-						szIdentifier[iPos] = 0;
-					}
-
-					pcTextParser->PassPosition();
-
-					SafeAssign(piLength, iPos);
-					return TRITRUE;
-				}
-			}
-			else
-			{
-				if (szIdentifier)
-				{
-					szIdentifier[iPos] = c;
-				}
-			}
-		}
-		else
-		{
-			if (bFirst)
-			{
-				pcTextParser->PopPosition();
-				pcTextParser->SetErrorEndOfFile();
-				return TRIERROR;
-			}
-			else
-			{
-				if (szIdentifier)
-				{
-					szIdentifier[iPos] = 0;
-				}
-
-				pcTextParser->PassPosition();
-
-				SafeAssign(piLength, iPos);
-				return TRITRUE;
-			}
-		}
-		bFirst = false;
-		iPos++;
-	}
+	return ParseIdentifierWith(pcTextParser, szIdentifier, piLength, GetCPPIdentifierCharacter);
 }
 
 

@@ -1,6 +1,4 @@
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/TextParser.h"
-#include "BaseLib/Logger.h"
 #include "ParserCustomIdentifier.h"
 
 
@@ -13,85 +11,7 @@ ETristate GetCustomIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool
 //////////////////////////////////////////////////////////////////////////
 ETristate ParseCustomIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
-	char		c;
-	bool		bFirst;
-	size		iPos;
-	ETristate	tResult;
-
-	bFirst = true;
-	iPos = 0;
-	pcTextParser->PushPosition();
-
-	//Make sure we're not off the end of the file.
-	if (pcTextParser->IsOutside())
-	{
-		pcTextParser->PopPosition();
-		pcTextParser->SetErrorEndOfFile();
-		return TRIERROR;
-	}
-
-	for (;;)
-	{
-		if (!pcTextParser->IsOutside())
-		{
-			tResult = GetCustomIdentifierCharacter(pcTextParser, &c, bFirst);
-			if (tResult != TRITRUE)
-			{
-				if (bFirst)
-				{
-					if (szIdentifier)
-					{
-						szIdentifier[iPos] = 0;
-					}
-
-					pcTextParser->PopPosition();
-					return TRIFALSE;
-				}
-				else
-				{
-					if (szIdentifier)
-					{
-						szIdentifier[iPos] = 0;
-					}
-
-					pcTextParser->PassPosition();
-
-					SafeAssign(piLength, iPos);
-					return TRITRUE;
-				}
-			}
-			else
-			{
-				if (szIdentifier)
-				{
-					szIdentifier[iPos] = c;
-				}
-			}
-		}
-		else
-		{
-			if (bFirst)
-			{
-				pcTextParser->PopPosition();
-				pcTextParser->SetErrorEndOfFile();
-				return TRIERROR;
-			}
-			else
-			{
-				if (szIdentifier)
-				{
-					szIdentifier[iPos] = 0;
-				}
-
-				pcTextParser->PassPosition();
-
-				SafeAssign(piLength, iPos);
-				return TRITRUE;
-			}
-		}
-		bFirst = false;
-		iPos++;
-	}
+	return ParseIdentifierWith(pcTextParser, szIdentifier, piLength, GetCustomIdentifierCharacter);
 }
 
 
