@@ -2450,9 +2450,7 @@ void CCharsBase<STRING, TEXT>::Difference(CArrayInt* paiNewToOldIndices, CArrayI
 {
 	Count	i;
 	Count	j;
-	STRING	cTemp;
 	char	cNew;
-	char	cOld;
 	Count	uiLen;
 	Count	iOldLen;
 
@@ -2466,24 +2464,20 @@ void CCharsBase<STRING, TEXT>::Difference(CArrayInt* paiNewToOldIndices, CArrayI
 	paiNewToOldIndices->SetUsedElements(uiLen);
 	paiNewToOldIndices->SetArrayValues(-1);
 
-	cTemp.Init(szOldString);
-	iOldLen = cTemp.Length();
+	iOldLen = szOldString.Length();
 	for (j = 0; j < uiLen; j++)
 	{
 		cNew = GetChar(j);
 		for (i = 0; i < iOldLen; i++)
 		{
-			cOld = cTemp.GetChar(i);
-			if (cOld == cNew)
+			if ((szOldString.GetChar(i) == cNew) && (paiOldToNewIndices->GetValue(i) == -1))
 			{
-				cTemp.SetChar(i, 1);
 				paiOldToNewIndices->SetValue(i, (int)j);
 				paiNewToOldIndices->SetValue(j, (int)i);
 				break;
 			}
 		}
 	}
-	cTemp.Kill();
 }
 
 

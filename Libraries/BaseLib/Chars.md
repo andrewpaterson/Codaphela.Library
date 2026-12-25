@@ -476,8 +476,7 @@ or lengthen the string.
 
 Pairs this string's characters with those of szOldString: for each character of this string, in order, it finds
 the first equal character of the old string not yet paired with one.  Both arrays must be initialised; they are
-resized, and an element with no pair is -1.  A character of the old string with the value 1 is never paired, since
-that value marks the ones taken.  Nothing calls it.
+resized, and an element with no pair is -1.  Nothing calls it.
 
 - `paiNewToOldIndices`: gets an element for each character of this string, the index of its pair in szOldString.
 - `paiOldToNewIndices`: gets an element for each character of szOldString, the index of its pair in this string.
