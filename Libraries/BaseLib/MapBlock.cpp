@@ -566,9 +566,16 @@ bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCo
 //////////////////////////////////////////////////////////////////////////
 SMNode* CMapBlock::WriteSizes(CFileWriter* pcFileWriter, size iIndex)
 {
+	SMNode**	ppsNode;
 	SMNode*		psNode;
 
-	psNode = *((SMNode**)mapArray.GetInSorted(iIndex));
+	ppsNode = (SMNode**)mapArray.GetInSorted(iIndex);
+	if (!ppsNode)
+	{
+		return NULL;
+	}
+
+	psNode = *ppsNode;
 	if (psNode)
 	{
 		if (!pcFileWriter->WriteSize(psNode->iKeySize))

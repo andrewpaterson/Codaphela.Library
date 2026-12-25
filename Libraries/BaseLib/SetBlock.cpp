@@ -467,9 +467,16 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 //////////////////////////////////////////////////////////////////////////
 SSNode* CSetBlock::WriteSizes(CFileWriter* pcFileWriter, size iIndex)
 {
+	SSNode**	ppsNode;
 	SSNode*		psNode;
 
-	psNode = *((SSNode**)mapArray.GetInSorted(iIndex));
+	ppsNode = (SSNode**)mapArray.GetInSorted(iIndex);
+	if (!ppsNode)
+	{
+		return NULL;
+	}
+
+	psNode = *ppsNode;
 	if (psNode)
 	{
 		if (!pcFileWriter->WriteSize(psNode->iDataSize))
