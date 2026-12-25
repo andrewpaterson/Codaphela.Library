@@ -456,49 +456,42 @@ void CBC7Encoder::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The endpoints that fit uiTexels texels best for their selectors, by
-// least squares (the normal equations, expanded and simplified).  A
-// channel whose fit falls outside 0 to 255 and whose texels are all one
-// value is that value.
+// least squares (the normal equations, expanded and simplified), in the
+// channels from uiFirst to uiLast.  A channel whose fit falls outside 0 to
+// 255 and whose texels are all one value is that value.
 //
 //////////////////////////////////////////////////////////////////////////
-static void BC7LeastSquaresRGBA(uint32 uiTexels, uint8* puiSelectors, SBC7Float4* psSelectorWeights, SBC7Float4* psLow, SBC7Float4* psHigh, SBC7Colour* psTexels)
+static void BC7LeastSquaresChannels(uint32 uiTexels, uint8* puiSelectors, SBC7Float4* psSelectorWeights, uint32 uiFirst, uint32 uiLast, SBC7Float4* psLow, SBC7Float4* psHigh, SBC7Colour* psTexels)
 {
-	float32	z00, z01, z10, z11;
-	float32	q00_r, q10_r, t_r;
-	float32	q00_g, q10_g, t_g;
-	float32	q00_b, q10_b, t_b;
-	float32	q00_a, q10_a, t_a;
-	float32	w;
-	float32	fDet;
-	float32	iz00, iz01, iz10, iz11;
-	uint32	i;
-	uint32	c;
-	uint32	uiSelector;
-	uint32	uiLowest;
-	uint32	uiHighest;
+	float32			z00, z01, z10, z11;
+	float32			aq00[4], at[4];
+	float32			q00, q10;
+	float32			fDet;
+	float32			iz00, iz01, iz10, iz11;
+	uint32			i;
+	uint32			c;
+	uint32			uiLowest;
+	uint32			uiHighest;
+	SBC7Float4*		psWeights;
 
-	z00 = 0.0f; z01 = 0.0f; z10 = 0.0f; z11 = 0.0f;
-	q00_r = 0.0f; q10_r = 0.0f; t_r = 0.0f;
-	q00_g = 0.0f; q10_g = 0.0f; t_g = 0.0f;
-	q00_b = 0.0f; q10_b = 0.0f; t_b = 0.0f;
-	q00_a = 0.0f; q10_a = 0.0f; t_a = 0.0f;
+	z00 = 0.0f; z10 = 0.0f; z11 = 0.0f;
+	for (c = uiFirst; c <= uiLast; c++)
+	{
+		aq00[c] = 0.0f;
+		at[c] = 0.0f;
+	}
 	for (i = 0; i < uiTexels; i++)
 	{
-		uiSelector = puiSelectors[i];
-		z00 += psSelectorWeights[uiSelector].af[0];
-		z10 += psSelectorWeights[uiSelector].af[1];
-		z11 += psSelectorWeights[uiSelector].af[2];
-		w = psSelectorWeights[uiSelector].af[3];
-		q00_r += w * psTexels[i].aui[0]; t_r += psTexels[i].aui[0];
-		q00_g += w * psTexels[i].aui[1]; t_g += psTexels[i].aui[1];
-		q00_b += w * psTexels[i].aui[2]; t_b += psTexels[i].aui[2];
-		q00_a += w * psTexels[i].aui[3]; t_a += psTexels[i].aui[3];
+		psWeights = &psSelectorWeights[puiSelectors[i]];
+		z00 += psWeights->af[0];
+		z10 += psWeights->af[1];
+		z11 += psWeights->af[2];
+		for (c = uiFirst; c <= uiLast; c++)
+		{
+			aq00[c] += psWeights->af[3] * psTexels[i].aui[c];
+			at[c] += psTexels[i].aui[c];
+		}
 	}
-
-	q10_r = t_r - q00_r;
-	q10_g = t_g - q00_g;
-	q10_b = t_b - q00_b;
-	q10_a = t_a - q00_a;
 
 	z01 = z10;
 
@@ -513,13 +506,14 @@ static void BC7LeastSquaresRGBA(uint32 uiTexels, uint8* puiSelectors, SBC7Float4
 	iz10 = -z10 * fDet;
 	iz11 = z00 * fDet;
 
-	psLow->af[0] = (float32)(iz00 * q00_r + iz01 * q10_r); psHigh->af[0] = (float32)(iz10 * q00_r + iz11 * q10_r);
-	psLow->af[1] = (float32)(iz00 * q00_g + iz01 * q10_g); psHigh->af[1] = (float32)(iz10 * q00_g + iz11 * q10_g);
-	psLow->af[2] = (float32)(iz00 * q00_b + iz01 * q10_b); psHigh->af[2] = (float32)(iz10 * q00_b + iz11 * q10_b);
-	psLow->af[3] = (float32)(iz00 * q00_a + iz01 * q10_a); psHigh->af[3] = (float32)(iz10 * q00_a + iz11 * q10_a);
-
-	for (c = 0; c < 4; c++)
+	for (c = uiFirst; c <= uiLast; c++)
 	{
+		q00 = aq00[c];
+		q10 = at[c] - q00;
+
+		psLow->af[c] = (float32)(iz00 * q00 + iz01 * q10);
+		psHigh->af[c] = (float32)(iz10 * q00 + iz11 * q10);
+
 		if ((psLow->af[c] < 0.0f) || (psHigh->af[c] > 255.0f))
 		{
 			uiLowest = MAX_UINT32;
@@ -535,154 +529,6 @@ static void BC7LeastSquaresRGBA(uint32 uiTexels, uint8* puiSelectors, SBC7Float4
 				psLow->af[c] = (float32)uiLowest;
 				psHigh->af[c] = (float32)uiHighest;
 			}
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// As BC7LeastSquaresRGBA, with alpha always 255.
-//
-//////////////////////////////////////////////////////////////////////////
-static void BC7LeastSquaresRGB(uint32 uiTexels, uint8* puiSelectors, SBC7Float4* psSelectorWeights, SBC7Float4* psLow, SBC7Float4* psHigh, SBC7Colour* psTexels)
-{
-	float32	z00, z01, z10, z11;
-	float32	q00_r, q10_r, t_r;
-	float32	q00_g, q10_g, t_g;
-	float32	q00_b, q10_b, t_b;
-	float32	w;
-	float32	fDet;
-	float32	iz00, iz01, iz10, iz11;
-	uint32	i;
-	uint32	c;
-	uint32	uiSelector;
-	uint32	uiLowest;
-	uint32	uiHighest;
-
-	z00 = 0.0f; z01 = 0.0f; z10 = 0.0f; z11 = 0.0f;
-	q00_r = 0.0f; q10_r = 0.0f; t_r = 0.0f;
-	q00_g = 0.0f; q10_g = 0.0f; t_g = 0.0f;
-	q00_b = 0.0f; q10_b = 0.0f; t_b = 0.0f;
-	for (i = 0; i < uiTexels; i++)
-	{
-		uiSelector = puiSelectors[i];
-		z00 += psSelectorWeights[uiSelector].af[0];
-		z10 += psSelectorWeights[uiSelector].af[1];
-		z11 += psSelectorWeights[uiSelector].af[2];
-		w = psSelectorWeights[uiSelector].af[3];
-		q00_r += w * psTexels[i].aui[0]; t_r += psTexels[i].aui[0];
-		q00_g += w * psTexels[i].aui[1]; t_g += psTexels[i].aui[1];
-		q00_b += w * psTexels[i].aui[2]; t_b += psTexels[i].aui[2];
-	}
-
-	q10_r = t_r - q00_r;
-	q10_g = t_g - q00_g;
-	q10_b = t_b - q00_b;
-
-	z01 = z10;
-
-	fDet = z00 * z11 - z01 * z10;
-	if (fDet != 0.0f)
-	{
-		fDet = 1.0f / fDet;
-	}
-
-	iz00 = z11 * fDet;
-	iz01 = -z01 * fDet;
-	iz10 = -z10 * fDet;
-	iz11 = z00 * fDet;
-
-	psLow->af[0] = (float32)(iz00 * q00_r + iz01 * q10_r); psHigh->af[0] = (float32)(iz10 * q00_r + iz11 * q10_r);
-	psLow->af[1] = (float32)(iz00 * q00_g + iz01 * q10_g); psHigh->af[1] = (float32)(iz10 * q00_g + iz11 * q10_g);
-	psLow->af[2] = (float32)(iz00 * q00_b + iz01 * q10_b); psHigh->af[2] = (float32)(iz10 * q00_b + iz11 * q10_b);
-	psLow->af[3] = 255.0f; psHigh->af[3] = 255.0f;
-
-	for (c = 0; c < 3; c++)
-	{
-		if ((psLow->af[c] < 0.0f) || (psHigh->af[c] > 255.0f))
-		{
-			uiLowest = MAX_UINT32;
-			uiHighest = 0;
-			for (i = 0; i < uiTexels; i++)
-			{
-				uiLowest = BC7MinUint(uiLowest, psTexels[i].aui[c]);
-				uiHighest = BC7MaxUint(uiHighest, psTexels[i].aui[c]);
-			}
-
-			if (uiLowest == uiHighest)
-			{
-				psLow->af[c] = (float32)uiLowest;
-				psHigh->af[c] = (float32)uiHighest;
-			}
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// As BC7LeastSquaresRGBA, for alpha alone.
-//
-//////////////////////////////////////////////////////////////////////////
-static void BC7LeastSquaresAlpha(uint32 uiTexels, uint8* puiSelectors, SBC7Float4* psSelectorWeights, float32* pfLow, float32* pfHigh, SBC7Colour* psTexels)
-{
-	float32	z00, z01, z10, z11;
-	float32	q00_a, q10_a, t_a;
-	float32	w;
-	float32	fDet;
-	float32	iz00, iz01, iz10, iz11;
-	uint32	i;
-	uint32	uiSelector;
-	uint32	uiLowest;
-	uint32	uiHighest;
-
-	z00 = 0.0f; z01 = 0.0f; z10 = 0.0f; z11 = 0.0f;
-	q00_a = 0.0f; q10_a = 0.0f; t_a = 0.0f;
-	for (i = 0; i < uiTexels; i++)
-	{
-		uiSelector = puiSelectors[i];
-
-		z00 += psSelectorWeights[uiSelector].af[0];
-		z10 += psSelectorWeights[uiSelector].af[1];
-		z11 += psSelectorWeights[uiSelector].af[2];
-
-		w = psSelectorWeights[uiSelector].af[3];
-
-		q00_a += w * psTexels[i].aui[3]; t_a += psTexels[i].aui[3];
-	}
-
-	q10_a = t_a - q00_a;
-
-	z01 = z10;
-
-	fDet = z00 * z11 - z01 * z10;
-	if (fDet != 0.0f)
-	{
-		fDet = 1.0f / fDet;
-	}
-
-	iz00 = z11 * fDet;
-	iz01 = -z01 * fDet;
-	iz10 = -z10 * fDet;
-	iz11 = z00 * fDet;
-
-	*pfLow = (float32)(iz00 * q00_a + iz01 * q10_a); *pfHigh = (float32)(iz10 * q00_a + iz11 * q10_a);
-
-	if ((*pfLow < 0.0f) || (*pfHigh > 255.0f))
-	{
-		uiLowest = MAX_UINT32;
-		uiHighest = 0;
-		for (i = 0; i < uiTexels; i++)
-		{
-			uiLowest = BC7MinUint(uiLowest, psTexels[i].aui[3]);
-			uiHighest = BC7MaxUint(uiHighest, psTexels[i].aui[3]);
-		}
-
-		if (uiLowest == uiHighest)
-		{
-			*pfLow = (float32)uiLowest;
-			*pfHigh = (float32)uiHighest;
 		}
 	}
 }
@@ -1404,11 +1250,13 @@ static void BC7LeastSquares(SBC7CellParams* psParams, uint8* puiSelectors, SBC7F
 	BC7Float4SetScalar(psHigh, 0.0f);
 	if (psParams->bAlpha)
 	{
-		BC7LeastSquaresRGBA(psParams->uiTexels, puiSelectors, psParams->psSelectorWeightsX, psLow, psHigh, psParams->psTexels);
+		BC7LeastSquaresChannels(psParams->uiTexels, puiSelectors, psParams->psSelectorWeightsX, 0, 3, psLow, psHigh, psParams->psTexels);
 	}
 	else
 	{
-		BC7LeastSquaresRGB(psParams->uiTexels, puiSelectors, psParams->psSelectorWeightsX, psLow, psHigh, psParams->psTexels);
+		BC7LeastSquaresChannels(psParams->uiTexels, puiSelectors, psParams->psSelectorWeightsX, 0, 2, psLow, psHigh, psParams->psTexels);
+		psLow->af[3] = 255.0f;
+		psHigh->af[3] = 255.0f;
 	}
 
 	*psLow = BC7Float4Multiply(psLow, (1.0f / 255.0f));
@@ -2467,8 +2315,8 @@ void CBC7Encoder::EncodeAlphaMode5(SBC7Colour* psTexels, SBC7Settings* psSetting
 	int32			iBestError;
 	int32			e;
 	uint32			uiAlphaError;
-	float32			xl;
-	float32			xh;
+	SBC7Float4			sLow;
+	SBC7Float4			sHigh;
 	uint32			uiNewLowAlpha;
 	uint32			uiNewHighAlpha;
 	uint32			uiTemp;
@@ -2546,10 +2394,10 @@ void CBC7Encoder::EncodeAlphaMode5(SBC7Colour* psTexels, SBC7Settings* psSetting
 
 			if (uiPass != (uiTotalPasses - 1U))
 			{
-				BC7LeastSquaresAlpha(16, auiTrialAlphaSelectors, (SBC7Float4*)gafBC7Weights2x, &xl, &xh, psParams->psTexels);
+				BC7LeastSquaresChannels(16, auiTrialAlphaSelectors, (SBC7Float4*)gafBC7Weights2x, 3, 3, &sLow, &sHigh, psParams->psTexels);
 
-				uiNewLowAlpha = BC7ClampInt((int32)floorf(xl + .5f), 0, 255);
-				uiNewHighAlpha = BC7ClampInt((int32)floorf(xh + .5f), 0, 255);
+				uiNewLowAlpha = BC7ClampInt((int32)floorf(sLow.af[3] + .5f), 0, 255);
+				uiNewHighAlpha = BC7ClampInt((int32)floorf(sHigh.af[3] + .5f), 0, 255);
 				if (uiNewLowAlpha > uiNewHighAlpha)
 				{
 					uiTemp = uiNewLowAlpha;
