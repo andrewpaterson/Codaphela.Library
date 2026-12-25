@@ -59,6 +59,10 @@
     <ClCompile Include="PlantSpecies.cpp" />
     <ClCompile Include="PlantKinds.cpp" />
     <ClCompile Include="ClimberKinds.cpp" />
+    <ClCompile Include="CreatureNeeds.cpp" />
+    <ClCompile Include="CreatureTasks.cpp" />
+    <ClCompile Include="CreatureTies.cpp" />
+    <ClCompile Include="CreatureWorld.cpp" />
     <ClCompile Include="MeshRock.cpp" />
     <ClCompile Include="MeshScatter.cpp" />
     <ClCompile Include="MeshTile.cpp" />
@@ -126,6 +130,10 @@
     <ClInclude Include="TreeSpecies.h" />
     <ClInclude Include="PlantKinds.h" />
     <ClInclude Include="ClimberKinds.h" />
+    <ClInclude Include="CreatureNeeds.h" />
+    <ClInclude Include="CreatureTasks.h" />
+    <ClInclude Include="CreatureTies.h" />
+    <ClInclude Include="CreatureWorld.h" />
     <ClInclude Include="PlantSpecies.h" />
     <ClInclude Include="MeshRock.h" />
     <ClInclude Include="MeshScatter.h" />

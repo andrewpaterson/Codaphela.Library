@@ -42,6 +42,9 @@
     <ClCompile Include="BehaviourTestWorld.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>
+    <ClCompile Include="CreatureTestWorld.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
     <ClCompile Include="TestProceduralLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -168,12 +171,18 @@
     <ClCompile Include="TestBehaviourWant.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>
+    <ClCompile Include="TestCreatures.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BehaviourFile.h">
       <Filter>Source\Behaviour</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourTestWorld.h">
+      <Filter>Source\Behaviour</Filter>
+    </ClInclude>
+    <ClInclude Include="CreatureTestWorld.h">
       <Filter>Source\Behaviour</Filter>
     </ClInclude>
     <ClInclude Include="MeshMeasures.h">

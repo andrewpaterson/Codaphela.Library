@@ -1,0 +1,780 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/ErrorTypes.h"
+#include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
+#include "CreatureWorld.h"
+
+
+#define TIE_NEARBY		3		//Minutes: how near one who's avoided has to be to be minded.
+#define TIE_FEAR		110		//What that takes off how safe they feel.
+#define TIE_GROWS		2		//What a while together adds to a feeling.
+#define QUARREL_COSTS	-24
+#define QUARREL_ONE_IN	24		//Of the whiles together of the hot-tempered.
+#define REACT_AT		40		//How urgent safety has to be for them to drop what they're doing.
+#define UNWELL_ONE_IN	120		//Days.
+#define SEEK_FAR		20		//Minutes that someone goes to be with somebody.
+#define STRENGTH_IDLE	1		//Of doing nothing,
+#define STRENGTH_HOME	6		//and of going home for want of anything to do.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// All its needs met, grown, and with no home.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCreature::Init(void)
+{
+	uint8	ui;
+
+	for (ui = 0; ui < CN_Num; ui++)
+	{
+		auiLevels[ui] = NEED_MET;
+	}
+	uiAge = CAG_Grown;
+	uiScales = 0;
+	iHours = 0;
+	uiUnwell = 0;
+	uiPad = 0;
+	uiBorn = 0;
+	uiHome = BEHAVIOUR_NONE;
+	sHome.Init(0, 0);
+	uiTended = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers)
+{
+	Ptr<CTieTable>	pTies;
+	Ptr<CStepQueue>	pSteps;
+	uint16			ui;
+
+	pTies = OPMalloc<CTieTable>(uiWhos);
+	pSteps = OPMalloc<CStepQueue>(uiWhos);
+
+	PreInit();
+	CBehaviourWorld::Init(uiWhos, uiSeed, pItems, pOffers);
+	mpTies = pTies;
+	mpSteps = pSteps;
+	mpChooser = NULL;
+	masCreatures.Init();
+	masCreatures.GrowToAtLeastNumElements(uiWhos);
+	for (ui = 0; ui < uiWhos; ui++)
+	{
+		masCreatures.Get(ui)->Init();
+	}
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::Class(void)
+{
+	CBehaviourWorld::Class();
+
+	U_Unknown(CArrayTemplate<SCreature>, masCreatures);
+	M_Pointer(mpTies);
+	M_Pointer(mpSteps);
+	M_TransientPointer(mpChooser);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::Free(void)
+{
+	masCreatures.Kill();
+	CBehaviourWorld::Free();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::Save(CObjectWriter* pcFile)
+{
+	ReturnOnFalse(CBehaviourWorld::Save(pcFile));
+	return masCreatures.Write(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::Load(CObjectReader* pcFile)
+{
+	ReturnOnFalse(CBehaviourWorld::Load(pcFile));
+	return masCreatures.Read(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SCreature* CCreatureWorld::GetCreature(uint16 uiWho) { return masCreatures.Get(uiWho); }
+CTieTable* CCreatureWorld::GetTies(void) { return &mpTies; }
+CStepQueue* CCreatureWorld::GetSteps(void) { return &mpSteps; }
+uint16 CCreatureWorld::GetThem(uint16 uiWho) { return mpSteps->Get(uiWho)->sWant.sReason.uiWho; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At random, most of them neither way on most scales, and a little like one of
+// their family, who may be BEHAVIOUR_NONE.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::MakePersonality(uint16 uiWho, uint16 uiLike)
+{
+	SCreature*	psCreature;
+	int16		iChance;
+	uint8		ui;
+
+	psCreature = GetCreature(uiWho);
+	psCreature->uiScales = 0;
+	for (ui = 0; ui < CSC_Num; ui++)
+	{
+		iChance = Random(0, 99);
+		if ((uiLike != BEHAVIOUR_NONE) && (iChance < 35))
+		{
+			psCreature->uiScales = SetScaleSide(psCreature->uiScales, ui, GetScaleSide(GetCreature(uiLike)->uiScales, ui));
+		}
+		else if (iChance >= 65)
+		{
+			psCreature->uiScales = SetScaleSide(psCreature->uiScales, ui, (iChance < 83) ? SS_First : SS_Second);
+		}
+	}
+	iChance = Random(0, 99);
+	psCreature->iHours = (int8)((iChance < 20) ? NIGHT_OWL : ((iChance < 40) ? -NIGHT_OWL / 2 : 0));
+	psCreature->iHours = (int8)(psCreature->iHours + Random(-2, 2));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once a minute: their needs fall, they go on with what they're doing, and they
+// look for something to do if they're free, or now and then for something
+// better.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::TakeTurn(uint16 uiWho)
+{
+	PassMinute(uiWho);
+	mpSteps->TakeTurn(this, uiWho);
+	if (mpSteps->IsFree(uiWho) || ((uint16)(muiNow + uiWho) % CREATURE_THINKS_EACH == 0))
+	{
+		Decide(uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One who's got to where they were going goes on at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::TakeSeenTurn(uint16 uiWho)
+{
+	if ((mpSteps->Get(uiWho)->uiFlags & DOING_ARRIVED) != 0)
+	{
+		mpSteps->TakeTurn(this, uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A baby is in others' hands.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::Decide(uint16 uiWho)
+{
+	SWant	sWant;
+
+	if (GetCreature(uiWho)->uiAge == CAG_Baby)
+	{
+		return;
+	}
+	sWant.Init();
+	FindWant(uiWho, &sWant);
+	if ((sWant.uiTask != BEHAVIOUR_NONE) && mpSteps->BreakIn(this, uiWho, &sWant) && mpSteps->Begin(this, uiWho, &sWant))
+	{
+		if ((sWant.uiTask == CTA_Tend) && (sWant.sReason.uiWho != BEHAVIOUR_NONE))
+		{
+			GetCreature(sWant.sReason.uiWho)->uiTended = (uint16)(muiNow + CREATURE_TENDED);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The strongest of what they'd do now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindWant(uint16 uiWho, SWant* psWant)
+{
+	FindReaction(uiWho, psWant);
+	FindNeed(uiWho, psWant);
+	FindCompany(uiWho, psWant);
+	FindYoung(uiWho, psWant);
+	if (psWant->uiTask == BEHAVIOUR_NONE)
+	{
+		if (IsHome(uiWho) || (GetCreature(uiWho)->uiHome == BEHAVIOUR_NONE))
+		{
+			psWant->Init(CTA_Linger, STRENGTH_IDLE, ITEM_NONE, BL_Task, 0, BEHAVIOUR_NONE);
+		}
+		else
+		{
+			psWant->Init(CTA_GoHome, STRENGTH_HOME, ITEM_NONE, BL_Task, 0, BEHAVIOUR_NONE);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one that's stronger, the first if they're the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void KeepStronger(SWant* psBest, const SWant* psOther)
+{
+	if ((psOther->uiTask != BEHAVIOUR_NONE) && ((psBest->uiTask == BEHAVIOUR_NONE) || (psOther->uiStrength > psBest->uiStrength)))
+	{
+		*psBest = *psOther;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They get away from one they avoid, and go home if it's where they are that
+// they don't like.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindReaction(uint16 uiWho, SWant* psWant)
+{
+	SCreatureTie*	psTie;
+	SWant			sWant;
+	uint8			uiUrgency;
+	uint8			ui;
+
+	uiUrgency = GetUrgency(uiWho, CN_Safety);
+	if ((uiUrgency < REACT_AT) || IsAsleep(uiWho))
+	{
+		return;
+	}
+	sWant.Init();
+	for (ui = 0; ui < TIES_EACH; ui++)
+	{
+		psTie = mpTies->Get(uiWho, ui);
+		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling <= TIE_AVOIDED) && IsNearby(uiWho, psTie->uiWho))
+		{
+			sWant.Init(CTA_Leave, uiUrgency, ITEM_NONE, BL_Reaction, CN_Safety, psTie->uiWho);
+		}
+	}
+	if ((sWant.uiTask == BEHAVIOUR_NONE) && !IsHome(uiWho))
+	{
+		sWant.Init(CTA_GoHome, uiUrgency, ITEM_NONE, BL_Need, CN_Safety, BEHAVIOUR_NONE);
+	}
+	KeepStronger(psWant, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they'd do of what's offered where they are.  Someone who's worn out and
+// has nowhere to lie down dozes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindNeed(uint16 uiWho, SWant* psWant)
+{
+	SWant	sWant;
+	uint8	auiUrgencies[CN_Num];
+	uint8	ui;
+	bool	bAny;
+
+	bAny = false;
+	for (ui = 0; ui < CN_Num; ui++)
+	{
+		auiUrgencies[ui] = (ui == CN_Safety) ? (uint8)0 : GetUrgency(uiWho, ui);
+		bAny = bAny || (auiUrgencies[ui] != 0);
+	}
+	if (!bAny)
+	{
+		return;
+	}
+	if (mpChooser.IsNull())
+	{
+		mpChooser = OTMalloc<CChooser>();
+	}
+	mpChooser->Begin(this, uiWho, GetCreature(uiWho)->auiLevels, auiUrgencies, mpSteps->Get(uiWho)->sWant.uiOffer);
+	LookAround(uiWho, &mpChooser);
+	if (mpChooser->Choose(&sWant))
+	{
+		KeepStronger(psWant, &sWant);
+	}
+	if ((GetCreature(uiWho)->auiLevels[CN_Tiredness] < 16) && ((psWant->uiTask != CTA_Sleep) || (psWant->uiOffer == ITEM_NONE)))
+	{
+		sWant.Init(CTA_Doze, auiUrgencies[CN_Tiredness], ITEM_NONE, BL_Need, CN_Tiredness, BEHAVIOUR_NONE);
+		KeepStronger(psWant, &sWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One who's liked, near enough and about.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindCompany(uint16 uiWho, SWant* psWant)
+{
+	SCreatureTie*	psTie;
+	SWant			sWant;
+	uint8			uiUrgency;
+	uint8			ui;
+	int16			iScore;
+	int16			iBest;
+
+	uiUrgency = GetUrgency(uiWho, CN_Company);
+	if (uiUrgency == 0)
+	{
+		return;
+	}
+	sWant.Init();
+	iBest = 0;
+	for (ui = 0; ui < TIES_EACH; ui++)
+	{
+		psTie = mpTies->Get(uiWho, ui);
+		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling >= TIE_LIKED) && CanSeekOut(uiWho, psTie->uiWho))
+		{
+			iScore = (int16)(psTie->iFeeling + Random(0, 40) - GetDistance(uiWho, GetPlace(uiWho), GetPlace(psTie->uiWho)));
+			if (iScore > iBest)
+			{
+				iBest = iScore;
+				sWant.Init(CTA_SeekOut, uiUrgency, ITEM_NONE, BL_Tie, CN_Company, psTie->uiWho);
+			}
+		}
+	}
+	KeepStronger(psWant, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of their family who's too young to see to themselves, and whom nobody
+// has in hand.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindYoung(uint16 uiWho, SWant* psWant)
+{
+	SCreature*		psYoung;
+	SCreatureTie*	psTie;
+	SWant			sWant;
+	uint8			uiUrgency;
+	uint8			ui;
+	uint8			uiNeed;
+
+	if ((GetCreature(uiWho)->uiAge <= CAG_Teen) || !IsHome(uiWho))
+	{
+		return;
+	}
+	for (ui = 0; ui < TIES_EACH; ui++)
+	{
+		psTie = mpTies->Get(uiWho, ui);
+		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->uiKind != CTI_Family) || (GetCreature(psTie->uiWho)->uiAge != CAG_Baby))
+		{
+			continue;
+		}
+		psYoung = GetCreature(psTie->uiWho);
+		if ((psYoung->uiHome == GetCreature(uiWho)->uiHome) && IsMinutePast(muiNow, psYoung->uiTended))
+		{
+			for (uiNeed = 0; uiNeed <= CN_Company; uiNeed++)
+			{
+				uiUrgency = (uiNeed == CN_Tiredness) ? (uint8)0 : GetUrgency(psTie->uiWho, uiNeed);
+				if (uiUrgency > NEED_BOTHER * 2)
+				{
+					sWant.Init(CTA_Tend, RaiseNeed(uiUrgency, 60), ITEM_NONE, BL_Tie, uiNeed, psTie->uiWho);
+					KeepStronger(psWant, &sWant);
+				}
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsNight(uint16 uiWho)
+{
+	return IsCreaturesNight(GetCreature(uiWho)->uiAge, GetCreature(uiWho)->iHours, muiMinute);
+}
+
+
+bool CCreatureWorld::IsHome(uint16 uiWho)
+{
+	return GetDistance(uiWho, GetPlace(uiWho), GetCreature(uiWho)->sHome) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lying down, or a baby at night.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsAsleep(uint16 uiWho)
+{
+	const STaskStep*	psStep;
+
+	if (GetCreature(uiWho)->uiAge == CAG_Baby)
+	{
+		return IsNight(uiWho);
+	}
+	psStep = mpSteps->GetStep(this, uiWho);
+	return (psStep != NULL) && (psStep->uiAct == TA_Do) && ((psStep->uiPose & CREATURE_LEGS) == CPO_Lying);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 0 for what they wouldn't do anything about.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CCreatureWorld::GetUrgency(uint16 uiWho, uint8 uiNeed)
+{
+	SCreature*	psCreature;
+	uint8		uiUrgency;
+
+	psCreature = GetCreature(uiWho);
+	if (uiNeed == CN_Safety)
+	{
+		uiUrgency = GetSafetyUrgency(psCreature->auiLevels[CN_Safety], psCreature->uiScales);
+	}
+	else
+	{
+		uiUrgency = GetNeedUrgency(&gasCreatureNeeds[uiNeed], psCreature->auiLevels[uiNeed]);
+	}
+	if (uiNeed == CN_Tiredness)
+	{
+		uiUrgency = GetTirednessUrgency(uiUrgency, IsNight(uiWho) || (psCreature->uiUnwell != 0));
+	}
+	return (uiUrgency < NEED_BOTHER) ? (uint8)0 : uiUrgency;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sleeper gets no more tired, and the rest falls at half the pace or less.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::PassMinute(uint16 uiWho)
+{
+	SCreature*	psCreature;
+	uint8		uiFall;
+	uint8		ui;
+	bool		bAsleep;
+
+	psCreature = GetCreature(uiWho);
+	bAsleep = IsAsleep(uiWho);
+	for (ui = 0; ui < CN_Safety; ui++)
+	{
+		uiFall = GetCreatureFall(ui, psCreature->uiAge, psCreature->uiScales);
+		if (bAsleep)
+		{
+			uiFall = (ui == CN_Tiredness) ? (uint8)0 : (uint8)(uiFall >> ((ui == CN_Toilet) ? 2 : 1));
+		}
+		psCreature->auiLevels[ui] = LowerNeed(psCreature->auiLevels[ui], GetNeedFall(uiFall, (uint8)(muiMinute % NEED_MINUTES), 1));
+	}
+	if ((psCreature->uiAge == CAG_Baby) && bAsleep)
+	{
+		psCreature->auiLevels[CN_Tiredness] = RaiseNeed(psCreature->auiLevels[CN_Tiredness], 1);
+	}
+	SetSafety(uiWho);
+
+	//Each at a minute of their own, so that it isn't everybody's first thing at midnight.
+	if (muiMinute == uiWho % MINUTES_IN_DAY)
+	{
+		if (psCreature->uiUnwell != 0)
+		{
+			psCreature->uiUnwell--;
+		}
+		else if (Random(1, UNWELL_ONE_IN) == 1)
+		{
+			psCreature->uiUnwell = (uint8)Random(1, 3);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It's as safe as the place is, unless one they avoid is near.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::SetSafety(uint16 uiWho)
+{
+	SCreatureTie*	psTie;
+	uint8			uiLevel;
+	uint8			ui;
+
+	uiLevel = GetPlaceSafety(uiWho);
+	for (ui = 0; ui < TIES_EACH; ui++)
+	{
+		psTie = mpTies->Get(uiWho, ui);
+		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling <= TIE_AVOIDED) && IsNearby(uiWho, psTie->uiWho))
+		{
+			uiLevel = LowerNeed(uiLevel, TIE_FEAR);
+		}
+	}
+	GetCreature(uiWho)->auiLevels[CN_Safety] = uiLevel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsNearby(uint16 uiWho, uint16 uiOther)
+{
+	return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= TIE_NEARBY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's known of a place: 255 for as safe as can be, which everywhere is
+// here.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CCreatureWorld::GetPlaceSafety(uint16 uiWho)
+{
+	return NEED_MET;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where they'd go to get away from where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+SPlace CCreatureWorld::GetSafePlace(uint16 uiWho)
+{
+	return GetCreature(uiWho)->sHome;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Has the chooser look in each area whose offers they know of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::LookAround(uint16 uiWho, CChooser* pcChooser)
+{
+	if (GetCreature(uiWho)->uiHome != BEHAVIOUR_NONE)
+	{
+		pcChooser->LookIn(GetCreature(uiWho)->uiHome);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they'd go to be with someone, who has to be awake and not far.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::CanSeekOut(uint16 uiWho, uint16 uiOther)
+{
+	return !IsAsleep(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= SEEK_FAR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Less for what's beside one they avoid.
+//
+//////////////////////////////////////////////////////////////////////////
+int16 CCreatureWorld::GetLiking(uint16 uiWho, uint32 uiOffer)
+{
+	SCreatureTie*	psTie;
+	int16			iLiking;
+	uint8			ui;
+
+	iLiking = 0;
+	for (ui = 0; ui < TIES_EACH; ui++)
+	{
+		psTie = mpTies->Get(uiWho, ui);
+		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling <= TIE_AVOIDED) && (GetDistance(uiWho, GetPlace(psTie->uiWho), mpOffers->Get(uiOffer)->sPlace) <= TIE_NEARBY))
+		{
+			iLiking = (int16)(iLiking + psTie->iFeeling);
+		}
+	}
+	return iLiking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const STaskKind* CCreatureWorld::GetTask(uint16 uiTask)
+{
+	return (uiTask < CTA_Num) ? &gasCreatureTasks[uiTask] : CBehaviourWorld::GetTask(uiTask);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SStepAt* psAt)
+{
+	switch (uiAt)
+	{
+	case CAT_Home:
+		psAt->sPlace = GetCreature(uiWho)->sHome;
+		return GetCreature(uiWho)->uiHome != BEHAVIOUR_NONE;
+	case CAT_Safe:
+		psAt->sPlace = GetSafePlace(uiWho);
+		return true;
+	case CAT_Them:
+		if (GetThem(uiWho) == BEHAVIOUR_NONE)
+		{
+			return false;
+		}
+		psAt->sPlace = GetPlace(GetThem(uiWho));
+		return true;
+	default:
+		return CBehaviourWorld::FindAt(uiWho, uiAt, psStep, psAt);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
+{
+	SCreature*	psYoung;
+	uint16		uiThem;
+
+	uiThem = GetThem(uiWho);
+	switch (psStep->uiAct)
+	{
+	case CAC_Rested:
+		Meet(uiWho, CN_Tiredness, 40);
+		return true;
+	case CAC_Together:
+		if ((uiThem == BEHAVIOUR_NONE) || !IsNearby(uiWho, uiThem))
+		{
+			return false;  //They've gone.
+		}
+		SpendTime(uiWho, uiThem);
+		return true;
+	case CAC_Tended:
+		if (uiThem == BEHAVIOUR_NONE)
+		{
+			return false;
+		}
+		psYoung = GetCreature(uiThem);
+		psYoung->auiLevels[CN_Hunger] = NEED_MET;
+		psYoung->auiLevels[CN_Toilet] = NEED_MET;
+		psYoung->auiLevels[CN_Dirt] = NEED_MET;
+		psYoung->auiLevels[CN_Company] = NEED_MET;
+		mpTies->Change(uiWho, uiThem, 1, CTR_TimeTogether, muiDay);
+		return true;
+	default:
+		return CBehaviourWorld::DoAct(uiWho, psStep, uiOffer);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Both have had company, and like each other a little more for it unless they
+// fall out, as the hot-tempered do.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::SpendTime(uint16 uiWho, uint16 uiOther)
+{
+	EScaleSide	eWho;
+	EScaleSide	eOther;
+
+	Meet(uiWho, CN_Company, CREATURE_COMPANY);
+	Meet(uiOther, CN_Company, CREATURE_COMPANY);
+	Meet(uiWho, CN_Fun, CREATURE_FUN);
+	Meet(uiOther, CN_Fun, CREATURE_FUN);
+	eWho = GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Calm);
+	eOther = GetScaleSide(GetCreature(uiOther)->uiScales, CSC_Calm);
+	if (((eWho == SS_Second) || (eOther == SS_Second)) && (eWho != SS_First) && (eOther != SS_First) && (Random(1, QUARREL_ONE_IN) == 1))
+	{
+		mpTies->Change(uiWho, uiOther, QUARREL_COSTS, CTR_Quarrel, muiDay);
+		mpTies->Change(uiOther, uiWho, QUARREL_COSTS, CTR_Quarrel, muiDay);
+		return;
+	}
+	mpTies->Change(uiWho, uiOther, TIE_GROWS, CTR_TimeTogether, muiDay);
+	mpTies->Change(uiOther, uiWho, TIE_GROWS, CTR_TimeTogether, muiDay);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sleeper who's rested gets up once it's morning.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
+{
+	uint8	uiNeed;
+
+	uiNeed = (uiOffer == ITEM_NONE) ? (uint8)NEED_NONE : mpOffers->Get(uiOffer)->uiNeed;
+	if ((uiNeed >= CN_Num) || (GetCreature(uiWho)->auiLevels[uiNeed] < NEED_MET))
+	{
+		return false;
+	}
+	return (uiNeed != CN_Tiredness) || !IsNight(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::Meet(uint16 uiWho, uint8 uiNeed, uint8 uiAmount)
+{
+	if (uiNeed < CN_Num)
+	{
+		GetCreature(uiWho)->auiLevels[uiNeed] = RaiseNeed(GetCreature(uiWho)->auiLevels[uiNeed], uiAmount);
+	}
+}
+
