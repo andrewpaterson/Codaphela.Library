@@ -3376,6 +3376,10 @@ static void PrintIndexBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CChars* ps
 		{
 			pszDest->Append(" declares only");
 		}
+		if (psStatement->iFlags & CPPIS_MACRO)
+		{
+			pszDest->Append(" macro");
+		}
 		pszDest->Append("\n");
 	}
 }
@@ -3483,29 +3487,29 @@ int Tidy(SThing* psThing, SThing* psOther, int n)\n\
 	AssertString("\
 Tidy 6:1\n\
   { if ( $psThing ) { $psThing -> Kill ( ) ; $psThing -> Free ( ) ; $psThing = #0 ; } ; if ( $psOther ) { $psOther -> Kill ( ) ; $psOther -> Free ( ) ; $psOther = #0 ; } { int $e = $n ; if ( $e ) { return $e ; } } ; Check ( $n ) ; if ( $n ) { if ( $psThing ) { $psThing -> Kill ( ) ; $psThing -> Free ( ) ; $psThing = #0 ; } ; $n ++ ; } return $n ; }\n\
-  block 0 tokens 1-22 size 1 at 8:2 to 8:2\n\
+  block 0 tokens 1-22 size 1 at 8:2 to 8:2 macro\n\
   block 0 tokens 23-23 size 0 at 8:15 to 8:15\n\
-  block 0 tokens 24-45 size 1 at 9:2 to 9:2\n\
-  block 0 tokens 46-61 size 1 at 10:2 to 10:2\n\
+  block 0 tokens 24-45 size 1 at 9:2 to 9:2 macro\n\
+  block 0 tokens 46-61 size 1 at 10:2 to 10:2 macro\n\
   block 0 tokens 62-62 size 0 at 10:8 to 10:8\n\
   block 0 tokens 63-67 size 1 at 11:2 to 11:10\n\
   block 0 tokens 68-99 size 3 at 12:2 to 16:2\n\
   block 0 tokens 100-102 size 1 at 17:2 to 17:10\n\
-  block 1 tokens 6-11 size 0 at 8:7 to 8:2\n\
-  block 1 tokens 12-17 size 0 at 8:7 to 8:2\n\
-  block 1 tokens 18-21 size 0 at 8:7 to 8:2\n\
-  block 2 tokens 29-34 size 0 at 9:7 to 9:2\n\
-  block 2 tokens 35-40 size 0 at 9:7 to 9:2\n\
-  block 2 tokens 41-44 size 0 at 9:7 to 9:2\n\
-  block 3 tokens 47-51 size 0 at 10:2 to 10:2\n\
-  block 3 tokens 52-60 size 0 at 10:2 to 10:2\n\
-  block 4 tokens 57-59 size 0 at 10:2 to 10:2\n\
-  block 5 tokens 73-94 size 1 at 14:3 to 14:3\n\
+  block 1 tokens 6-11 size 0 at 8:7 to 8:2 macro\n\
+  block 1 tokens 12-17 size 0 at 8:7 to 8:2 macro\n\
+  block 1 tokens 18-21 size 0 at 8:7 to 8:2 macro\n\
+  block 2 tokens 29-34 size 0 at 9:7 to 9:2 macro\n\
+  block 2 tokens 35-40 size 0 at 9:7 to 9:2 macro\n\
+  block 2 tokens 41-44 size 0 at 9:7 to 9:2 macro\n\
+  block 3 tokens 47-51 size 0 at 10:2 to 10:2 macro\n\
+  block 3 tokens 52-60 size 0 at 10:2 to 10:2 macro\n\
+  block 4 tokens 57-59 size 0 at 10:2 to 10:2 macro\n\
+  block 5 tokens 73-94 size 1 at 14:3 to 14:3 macro\n\
   block 5 tokens 95-95 size 0 at 14:16 to 14:16\n\
   block 5 tokens 96-98 size 1 at 15:3 to 15:6\n\
-  block 6 tokens 78-83 size 0 at 14:8 to 14:3\n\
-  block 6 tokens 84-89 size 0 at 14:8 to 14:3\n\
-  block 6 tokens 90-93 size 0 at 14:8 to 14:3\n", sz.Text());
+  block 6 tokens 78-83 size 0 at 14:8 to 14:3 macro\n\
+  block 6 tokens 84-89 size 0 at 14:8 to 14:3 macro\n\
+  block 6 tokens 90-93 size 0 at 14:8 to 14:3 macro\n", sz.Text());
 	sz.Kill();
 	cIndex.Kill();
 }

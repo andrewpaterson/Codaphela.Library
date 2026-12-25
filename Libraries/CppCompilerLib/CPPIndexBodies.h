@@ -60,6 +60,7 @@ inline bool	IsCPPBodyLiteral(int32 iKind) { return (iKind == CPPBT_Number) || (i
 
 
 #define CPPIS_DECLARES_ONLY	0x01	//A declaration of variables none of which is initialised: "CChars sz; size i;".
+#define CPPIS_MACRO			0x02	//A statement a macro wrote (IsCPPMacroStatement): "SafeKill(p)".
 
 
 //A statement of one of a body's blocks: its block (numbered in the body from 0, the body's own), its tokens in the
