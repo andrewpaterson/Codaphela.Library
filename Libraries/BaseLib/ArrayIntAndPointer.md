@@ -59,12 +59,8 @@ outside the array.
 
 ### [`CArrayIntAndPointer::Remove`]
 
-Removes the first element whose pointer has the same bytes as the pointer-sized value pv points at, moving the
-elements after it down; it does nothing if there is none.  This is a trap: pv is not the pointer to remove but the
-address of one (a `void**`, or an [`SIntAndPointer`] holding it), because it is passed to
-[`CArrayBlockBase::FindWithKey`] as an element to match the first field of.  Given the pointer that was added, it
-compares the first bytes of what that points at with each element's pointer, and reads that many bytes of it
-whatever it is.  Nothing calls it.
+Removes the first element whose pointer is pv, moving the elements after it down; it does nothing if there is none.  It
+compares the pointers only, never what they point at, and ignores the numbers.  Only TestBaseLib calls it.
 
 ### [`CArrayIntAndPointer::InsertIntoSorted`]
 

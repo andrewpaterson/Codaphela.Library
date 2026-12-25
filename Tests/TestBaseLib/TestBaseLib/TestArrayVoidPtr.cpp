@@ -1,3 +1,4 @@
+#include "BaseLib/ArrayIntAndPointer.h"
 #include "BaseLib/ArrayVoidPtr.h"
 #include "TestLib/Assert.h"
 
@@ -63,11 +64,42 @@ void TestArrayVoidPtrFind(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Remove takes the pointer Add was given, and only looks at the pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayIntAndPointerRemove(void)
+{
+	CArrayIntAndPointer		cArray;
+	int						ai[3];
+
+	cArray.Init();
+	cArray.Add(&ai[0], 10);
+	cArray.Add(&ai[1], 11);
+	cArray.Add(&ai[2], 12);
+	cArray.Add(NULL, 13);
+
+	cArray.Remove(&ai[1]);
+	AssertSize(3, cArray.NumElements());
+	AssertPointer(&ai[0], cArray.GetPtr(0));
+	AssertPointer(&ai[2], cArray.GetPtr(1));
+	AssertTrue(cArray.GetType(1) == 12);
+
+	cArray.Remove(&ai[1]);
+	AssertSize(3, cArray.NumElements());
+	cArray.Remove(NULL);
+	AssertSize(2, cArray.NumElements());
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayVoidPtr(void)
 {
 	BeginTests();
+	TestArrayIntAndPointerRemove();
 
 	TestArrayVoidPtrGet();
 	TestArrayVoidPtrFind();

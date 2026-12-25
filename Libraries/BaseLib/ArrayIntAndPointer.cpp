@@ -144,9 +144,11 @@ void CArrayIntAndPointer::Set(size uiIndex, void* pvData, uint uiType)
 //////////////////////////////////////////////////////////////////////////
 void CArrayIntAndPointer::Remove(void* pv)
 {
-	size	iIndex;
+	size			iIndex;
+	SIntAndPointer	sTypedPointer;
 
-	iIndex = FindWithKey((SIntAndPointer*)pv, 0, sizeof(void*));
+	sTypedPointer.pvData = pv;
+	iIndex = FindWithKey(&sTypedPointer, 0, sizeof(void*));
 	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
 	{
 		RemoveAt(iIndex);
