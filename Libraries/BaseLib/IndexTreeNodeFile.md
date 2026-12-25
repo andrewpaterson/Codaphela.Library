@@ -3,8 +3,8 @@
 A node of the index tree on disk, as held in memory: its children and its data.  A [`CIndexTreeFile`] is a trie:
 each node stands for the bytes of a key read so far, and has a child for each byte that can come next.  A node that
 ends a key holds that key's data.  Each node that has been written has a record in the tree's index files.  The tree
-reads a node into memory when a call needs it ([`CIndexTreeFile::ReadNode`]), and frees it again only when it is
-evicted ([`CIndexTreeFile::EvictNode`]).
+reads a node into memory when a call needs it ([`CIndexTreeFile::ReadNode`]), and frees it again when it is evicted
+([`CIndexTreeFile::EvictNode`]) or removed ([`CIndexTreeFile::FreeRemovedNodes`]).
 
 A node is one block of memory that CIndexTreeFile allocates at the size it needs: this object, then its data if it has
 any (a [`CIndexTreeDataNode`] and the bytes), then one [`CIndexTreeChildNode`] slot for each byte value from its first
@@ -34,11 +34,13 @@ record.  The tree keeps an index file for each record size, so a node whose size
 | 8 a slot | Each slot's child: its file number, then its record index; 0xFFFFFFFF for an empty slot |
 
 Every build writes the same record, in the byte order of the machine.  The first two sizes are four bytes for that,
-and the data callback sees to the data and to its size in memory, where that depends on the build: a record's
-descriptor ([`CIndexedDescriptorsFile`]) is written as 40 bytes in memory on every build.  A node read back is given
-the reading build's size, not the number in the record.  A slot whose child is in memory is written as that child's own place on disk, so a child
-must be written before its parent, as the tree's flushes do (the children of a node, then the node).  A child
-written to a new place marks its parent dirty, to be written again.
+and the data callback sees to the data.  The data's size in memory can depend on the build, so the callback chooses
+the number written for it: for the Codabase's tree of descriptors, whose data is a [`CIndexedDataDescriptor`], that is
+40 on every build ([`CIndexedDescriptorsFile`]).  A node read back is given the reading build's size, not the number
+in the record.
+
+A slot whose child is in memory is written as that child's own place on disk, so a child must be written before its
+parent, as the tree's flushes do.  A child written to a new place marks its parent dirty, to be written again.
 
 ### [`CIndexTreeNodeFile::mcFileIndex`]
 
@@ -106,7 +108,7 @@ Makes the slot for byte uiIndex hold a child's place on disk.  Nothing calls it.
 ### [`CIndexTreeNodeFile::SetMemory`]
 
 Points the slot for byte uiIndex at a child in memory.  [`CIndexTreeFile::AllocateChildNode`] and
-[`CIndexTreeFile::ParentPut`] call it for a new child.
+[`CIndexTreeFile::PutNewNode`] call it for a new child.
 
 - Returns: false, changing nothing, if the node has no slot for uiIndex.
 
@@ -205,8 +207,9 @@ leads to another change.
 ### [`CIndexTreeNodeFile::ConvertToFileNode`]
 
 Turns this node's slot for pcNode, a child in memory, into a slot holding the child's place on disk, so that the
-child can be freed.  [`CIndexTreeFile::EvictNode`] calls it, and frees the child if it returns true.  It first checks
-pcNode against its parent (ValidateParent), and changes nothing if they disagree.
+child can be freed.  [`CIndexTreeFile::EvictNode`] and [`CIndexTreeFile::EvictNodeWithoutData`] call it, and free the
+child if it returns true.  It first checks pcNode against its parent (ValidateParent), and changes nothing if they
+disagree.
 
 - Returns: true if the slot now holds the child's place.  False, logging an error, if the slot doesn't point to the
   child, or if the child has never been written, is dirty or is deleted.

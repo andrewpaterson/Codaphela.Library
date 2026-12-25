@@ -11,8 +11,8 @@ Its callers make one on the stack, Init it, hand its two paths to a controller a
   Codabase directory gets its two halves.
 - [`CIndexTreeWriter::Write`] gives no subdirectories, so its controller writes straight into the directory with no
   backup.
-- TestBaseLib's tests that use it, of the index trees and indexed files, pass true to Init and Kill, so each starts
-  from an empty directory and leaves nothing behind.
+- Most of TestBaseLib's tests that use it, of the index trees and indexed files, pass true to Init and Kill, so each
+  starts from an empty directory and leaves nothing behind.
 
 ### [`CIndexTreeHelper::mszWorkingDirectory`]
 

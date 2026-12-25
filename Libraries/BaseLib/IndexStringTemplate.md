@@ -25,5 +25,5 @@ uninitialised for the caller to fill; the three argument form copies psData's by
 - `szKey`: the key's first character.
 - `psData`: the value to copy.
 - `szLastCharInclusive`: the key's last character, or NULL to end it at the text's 0.
-- Returns: the value, or whether it was made.  An empty key, or one longer than the tree's most, is reported as made
-  though the index doesn't hold it ([`CIndexBlock::Put(uint8*, size, size)`]).
+- Returns: the value, or whether it was made: NULL or false if it couldn't be allocated, or if the key is empty or
+  longer than the tree's most.

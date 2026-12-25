@@ -43,7 +43,8 @@ Both are pure virtual: an index on disk writes ([`CIndexTreeFileAccess::Flush`],
 one in memory only ([`CIndexTreeMemoryAccess`], [`CMapIndexAccess`]) writes nothing, `Flush()` returning true and the
 one key form whether the key has a value.  FlushLong, FlushString and FlushKey call the second.
 
-- Returns: false if a write failed.
+- Returns: false if a write failed; for one key, also if the key has no value, isn't in memory or is in a
+  [`CIndexedDataAccess`], which can't write one key by itself.
 
 ### [`CIndexAccess::NumElements`]
 
@@ -293,7 +294,7 @@ byte.
 Copies the value of the key lliKey (its 8 bytes) into pvData, at most uiMaxDataSize bytes.
 
 - `pvData`: gets the value.
-- `piDataSize`: gets the value's whole size, or NULL.
+- `piDataSize`: gets the value's whole size, or NULL.  It is good only if the key has a value.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 - Returns: whether the key has a value.
 
@@ -367,7 +368,7 @@ a pointer's size.
 Copies the value of the key iKey (its 4 bytes) into pvData, at most uiMaxDataSize bytes.
 
 - `pvData`: gets the value.
-- `piDataSize`: gets the value's whole size, or NULL.
+- `piDataSize`: gets the value's whole size, or NULL.  It is good only if the key has a value.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 - Returns: whether the key has a value.
 
@@ -430,7 +431,7 @@ whole value, so pszDest must have room for it; a value cut short isn't ended wit
 Copies the value of the key of the iKeySize bytes at puiKey into pvData, at most uiMaxDataSize bytes.
 
 - `pvData`: gets the value.
-- `piDataSize`: gets the value's whole size, or NULL.
+- `piDataSize`: gets the value's whole size, or NULL.  It is good only if the key has a value.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 - Returns: whether the key has a value.
 
@@ -499,7 +500,7 @@ Removes the key of the iKeySize bytes at puiKey and its value.
 ### [`CIndexAccess::DataSizeLong`]
 
 Returns the size of the value of the key lliKey (its 8 bytes), or 0 if it has none.  The forms taking an int16 and an
-int32 are declared but not defined: a call to it fails to link, and a call with an int16 or int32 key picks them.
+int32 are declared but not defined: a call to either fails to link, and a call with an int16 or int32 key picks them.
 
 ### [`CIndexAccess::DataSizeString`]
 
@@ -513,10 +514,11 @@ Returns the size of the value of the key of the iKeySize bytes at puiKey, or 0 i
 
 Writes the key lliKey (its 8 bytes) and its value to the index's files if they have changed: it calls the protected
 Flush, which each derived class implements.  An index in memory only says whether the key has a value.  The forms
-taking an int16 and an int32 are declared but not defined: a call to it fails to link, and a call with an int16 or
+taking an int16 and an int32 are declared but not defined: a call to either fails to link, and a call with an int16 or
 int32 key picks them.
 
-- Returns: false if the key couldn't be written or has no value.
+- Returns: false if the key couldn't be written, has no value, or isn't in memory, even if its value is safe on disk;
+  always false for a [`CIndexedDataAccess`], which can't write one key by itself.
 
 ### [`CIndexAccess::FlushString`]
 
@@ -524,14 +526,16 @@ Writes the key pszKey (its characters, without its 0) and its value to the index
 calls the protected Flush, which each derived class implements.  An index in memory only says whether the key has a
 value.
 
-- Returns: false if the key couldn't be written or has no value.
+- Returns: false if the key couldn't be written, has no value, or isn't in memory, even if its value is safe on disk;
+  always false for a [`CIndexedDataAccess`], which can't write one key by itself.
 
 ### [`CIndexAccess::FlushKey`]
 
 Writes the key of the iKeySize bytes at puiKey and its value to the index's files if they have changed: it calls the
 protected Flush, which each derived class implements.  An index in memory only says whether the key has a value.
 
-- Returns: false if the key couldn't be written or has no value.
+- Returns: false if the key couldn't be written, has no value, or isn't in memory, even if its value is safe on disk;
+  always false for a [`CIndexedDataAccess`], which can't write one key by itself.
 
 ### [`CIndexAccess::EvictInt`]
 
@@ -598,7 +602,7 @@ Copies the value of the key of the iKeySize bytes at puiKey into pvData, at most
 virtual: each derived class reads its index.
 
 - `pvData`: gets the value, or NULL to copy nothing.
-- `piDataSize`: gets the value's whole size, or NULL.
+- `piDataSize`: gets the value's whole size, or NULL.  It is good only if the key has a value.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 - Returns: whether the key has a value.
 

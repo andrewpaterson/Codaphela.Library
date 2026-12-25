@@ -43,10 +43,10 @@ record it writes for a node ([`CIndexTreeNodeFile::WriteToBuffer`]).  A tree in 
 [`IndexTreeCopyData`], a function in this header, copies a node's data in or out.  Data the size of a pointer, at
 addresses a pointer may have, is read and written as one whole pointer ([`AtomicLoadPointer`],
 [`AtomicStorePointer`]); anything else is a `#!text memcpy`.  It is so because StandardLib's [`CIndexObject`] keeps
-object pointers in nodes that a load on one thread rewrites in place while another thread reads them.  On the 65
-processors every copy of four bytes, a W65C816 pointer's size, is done whole, whatever its address, as an int32
-([`AtomicLoad`], [`AtomicStore`]): the data needn't be a pointer, and a W65C816 pointer is a 24 bit address whose top
-byte the compiler needn't carry, so a copy made through a pointer lost the data's fourth byte in a program with threads.
+object pointers in nodes that a load on one thread rewrites in place while another thread reads them.  With Libc65, on
+the 65C64 and the W65C816, every copy of four bytes is done whole, whatever its address, as an int32 ([`AtomicLoad`],
+[`AtomicStore`]).  It isn't copied as a pointer because a W65C816 address is 24 bits: the compiler needn't carry a
+pointer's top byte, so data that isn't a pointer could lose its fourth byte.
 
 The object is 16 bytes in a 32 bit build, of which 14 are used, and 24 in a 64 bit one.  Not done: it could be
 smaller without mpcIndexTree in every node but the root (the commented-out flag `INDEX_TREE_NODE_FLAG_ROOT_NODE` would
@@ -253,8 +253,8 @@ it once the node is written.
 
 ### [`CIndexTreeNode::SetDeletedNode`]
 
-Sets or clears [`INDEX_TREE_NODE_FLAG_DELETED_NODE`].  [`CIndexTreeFile::RemoveSetPaths`] sets it on the node of a key
-removed from a tree that writes when it is flushed.
+Sets or clears [`INDEX_TREE_NODE_FLAG_DELETED_NODE`].  [`CIndexTreeFile::RemoveSetPaths`] sets it on the node of a
+removed key, where it stays until the removal is flushed.
 
 ### [`CIndexTreeNode::SetDirtyPath`]
 
@@ -327,8 +327,8 @@ with the range 0:0.  It isn't virtual: the derived classes' Print call it and ad
 
 ### [`CIndexTreeNode::PrintDescription`]
 
-Appends the node's line in a printed tree: "root" if uiIndexFromParent is MAX_SIZE, else that index (as a character if it
-has one), with (X) if the node has data and an arrow if it has nodes.
+Appends the node's line in a printed tree: "root" if uiIndexFromParent is MAX_SIZE, else that index (as a character
+if it has one), with (X) if the node has data and an arrow if it has nodes.
 
 ### [`CIndexTreeNode::GetFlagsString`]
 

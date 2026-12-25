@@ -31,7 +31,8 @@ How it is driven:
   one tree.
 - The tree calls New when a key first gets data ([`CIndexTree::InsertReorderData`]), then Put after every put, Get
   after every read, HasKey after a key check that finds data, and Remove before the data goes.
-- [`CIndexTreeEvictionStrategyDataOrderer::Run`] asks for the last entry's node (GetLastTreeNode) and evicts it.
+- [`CIndexTreeEvictionStrategyDataOrderer::Run`] asks for the last entry's node (GetLastTreeNode) and evicts it.  If
+  that one can't go it asks for the one before (GetTreeNodeBefore), and so on.
 - StartIteration and Iterate hand back each key and its data in the list's order.  Only tests call them.
 
 The walk is not safe, as the header says: the iterator is a pointer to a data head, so removing that key, or
@@ -76,9 +77,9 @@ Called by the tree after a key's data is put, for a new key (after New) and for 
 
 ### [`CIndexTreeDataOrderer::Get`]
 
-Called by the tree when a key's data is read ([`CIndexTree::GetReorderData`]): by its Get, by each step of its own
-iteration and by its GetDataSize.  The derived class says what it does to the order.
-[`CIndexTreeMemory::GetDataSize`] passes NULL for a key whose node has no data.
+Called by the tree when a key's data is read ([`CIndexTree::GetReorderData`]): by its Get and GetDataSize, by each
+step of its own iteration, and in a tree in memory also by GetLongestPartial and GetKey.  The derived class says what
+it does to the order.
 
 ### [`CIndexTreeDataOrderer::Remove`]
 

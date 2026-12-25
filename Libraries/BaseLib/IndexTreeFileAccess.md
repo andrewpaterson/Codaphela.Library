@@ -81,7 +81,7 @@ Copies the key's data into pvData ([`CIndexTreeFile::Get`]), cut to uiMaxDataSiz
 
 Removes the key and its data ([`CIndexTreeFile::Remove`]).
 
-- Returns: false if the key had no data, or the removal couldn't be made.
+- Returns: false if the key had no data.
 
 ### [`CIndexTreeFileAccess::DataSize`]
 
@@ -93,8 +93,8 @@ Whether the key has data in the tree ([`CIndexTreeFile::HasKey`]).
 
 ### [`CIndexTreeFileAccess::Evict`]
 
-Frees the key's node from memory ([`CIndexTreeFile::Evict`]), writing its changes first if the tree isn't write
-through.  [`CIndexTreeFile::EvictNode`] then frees each node above it that has no data and no children left in
-memory, up to the first that has.
+Frees the key's node from memory ([`CIndexTreeFile::Evict`]), writing its changes first.
+[`CIndexTreeFile::EvictNode`] then frees each node above it that has no data and no children left in memory, up to the
+first that has.
 
 - Returns: false if the key's node isn't in memory, has children in memory, or couldn't be written.

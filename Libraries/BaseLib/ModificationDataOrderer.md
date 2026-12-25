@@ -9,7 +9,7 @@ The base puts a key's data at the front when it first gets data ([`CIndexTreeDat
 disk also when a node with data is read into memory: such data counts as just put until something newer is.
 
 [`CIndexTreeEvictionStrategyFactory::Create`] makes one for [`ITESST_Modification`], which nothing asks for; only
-TestBaseLib's TestIndexTreeDataOrderer makes one.
+BaseLib's tests make one.
 
 ### [`CModificationDataOrderer::Init`]
 

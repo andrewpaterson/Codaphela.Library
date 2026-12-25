@@ -8,17 +8,17 @@ SupportLib's [`CFontDescription`] keeps its glyphs in one, D an [`SGlyphDescript
 bytes: [`CFontDescription::PutGlyph`] puts a description and fills it in place.  [`CIndexPtr`] is this class with D a
 pointer.
 
-Two of its members are broken.  The three argument Get doesn't compile, so nothing calls it.  The
-[`SIndexTreeMemoryIterator`] forms of StartIteration and Iterate hand back the pointer stored at the start of each
-value rather than the value, as [`CIndexBlock::StartIteration`] does: [`CFontDescription::CalculateWidths`] uses the
-[`SIndexTreeMemoryUnsafeIterator`] forms for that reason.
+The [`SIndexTreeMemoryIterator`] forms of StartIteration and Iterate hand back the pointer stored at the start of each
+value rather than the value, as [`CIndexBlock::StartIteration`] does.  Use the [`SIndexTreeMemoryUnsafeIterator`]
+forms unless D is a pointer.
 
 ### [`CIndexTemplate::Get`]
 
 Finds the value of the key iKeySize bytes long at puiKey.  The value isn't copied: what is handed back is where it is
 in the index.
 
-- Returns: the two argument form, the value, or NULL if the key has none.
+- `ppvData`: gets the value.
+- Returns: the three argument form, whether the key has a value; the two argument form, the value, or NULL.
 
 ### [`CIndexTemplate::Put`]
 
@@ -26,8 +26,8 @@ Puts a value of sizeof(D) bytes for the key, freeing any value it had.  The two 
 for the caller to fill; the three argument form copies sizeof(D) bytes from pvData into it.
 
 - `pvData`: the value to copy.
-- Returns: the value, or whether it was made.  As with [`CIndexBlock::Put(uint8*, size, size)`], a value the tree
-  refused (an empty key, or one longer than its most) is returned all the same.
+- Returns: the value, or whether it was made: NULL or false if it couldn't be allocated, or if the key is empty or
+  longer than the tree's most.
 
 ### [`CIndexTemplate::Remove`]
 

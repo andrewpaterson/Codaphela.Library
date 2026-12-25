@@ -31,8 +31,7 @@ Forgets the index, which it leaves as it is.  [`CIndexMapAccess::FreeIterator`] 
 ### [`CIndexMapIterator::Iterate`]
 
 Hands back the next key's value: the first key's at the first call ([`CIndexBlock::StartIteration`]), the next key's
-after ([`CIndexBlock::Iterate`]).  The value isn't copied.  It isn't clear from the code what a call after the walk
-has ended does; TestIndexBlockMapIterator makes one, which returns NULL.
+after ([`CIndexBlock::Iterate`]).  The value isn't copied.  A call after the walk has ended returns NULL again.
 
 - `piDataSize`: gets the value's size, or NULL.
 - `pvDestKey`: gets the key's bytes, ended with a 0 if there is room, or NULL.

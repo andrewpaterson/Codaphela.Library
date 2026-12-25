@@ -20,4 +20,4 @@ Copies the data into the record unchanged, if the two sizes are equal.
 Copies the data out of the record unchanged, if the two sizes are equal.
 
 - Returns: false, copying nothing, if they differ.  They differ only if the record was written by another callback;
-  [`CIndexTreeNodeFile::InitFromBuffer`] doesn't read the result, so the node's data is then left as it was.
+  [`CIndexTreeNodeFile::InitFromBuffer`] then logs an error and the node isn't read.

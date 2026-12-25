@@ -33,10 +33,7 @@ data was put at the front by New just before, so it stays there.
 
 ### [`CAccessDataOrderer::Get`]
 
-Moves the key's data to the front of the list.  [`CIndexTreeMemory::GetDataSize`] calls it with NULL for a key whose
-node has no data: [`CIndexTreeDataNode::GetListNode`] then returns NULL, as the list link is the data node's first
-field, and the list ignores a NULL node.  So nothing happens, though calling a member on a NULL pointer is undefined
-in C++.
+Moves the key's data to the front of the list.
 
 ### [`CAccessDataOrderer::Remove`]
 

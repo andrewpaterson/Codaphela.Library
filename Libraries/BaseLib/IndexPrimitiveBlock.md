@@ -27,8 +27,8 @@ block uninitialised for the caller to fill; the three argument form copies pvDat
 - `sData`: the key.
 - `pvData`: the value's bytes to copy.
 - `iDataSize`: the value's size.
-- Returns: the block, or whether it was made.  As with CIndexBlock::Put, a block the tree refused (which a key of
-  sizeof(M) bytes is only if M is larger than the tree's most key size) is returned all the same.
+- Returns: the block, or whether it was made: NULL or false if it couldn't be allocated, or if sizeof(M) is more than
+  the tree's longest key.
 
 ### [`CIndexPrimitiveBlock::Remove`]
 

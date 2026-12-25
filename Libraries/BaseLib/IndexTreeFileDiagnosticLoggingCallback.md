@@ -41,8 +41,7 @@ Writes a line for a key removed, "Remove:".
 
 ### [`CIndexTreeFileDiagnosticLoggingCallback::Flush`]
 
-Writes a line for a key's change written to its file, "Flush:".  A removal written by the whole tree's flush has a
-data size of 0.
+Writes a line for a key's change written to its file, "Flush:".  A removal has a data size of 0.
 
 ### [`CIndexTreeFileDiagnosticLoggingCallback::Evict`]
 
