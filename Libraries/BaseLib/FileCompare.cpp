@@ -28,6 +28,17 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
+static void AppendExists(CChars* psz, const char* szName, bool bExists)
+{
+	psz->Append(szName);
+	psz->Append(bExists ? " exists" : " does not exist");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CFileCompare::Compare(const char* szName1, const char* szName2, CChars* psz1, CChars* psz2)
 {
 	CNaiveFile	cFile1;
@@ -50,29 +61,13 @@ bool CFileCompare::Compare(const char* szName1, const char* szName2, CChars* psz
 		return true;
 	}
 
-	if (bExists1 && !bExists2)
+	if (bExists1 != bExists2)
 	{
-		psz1->Append(szName1);
-		psz1->Append(" exists");
-
-		psz2->Append(szName2);
-		psz2->Append(" does not exist");
+		AppendExists(psz1, szName1, bExists1);
+		AppendExists(psz2, szName2, bExists2);
 
 		cFile2.Kill();
 		cFile1.Kill();
-		return false;
-	}
-
-	if (bExists2 && !bExists1)
-	{
-		psz2->Append(szName2);
-		psz2->Append(" exists");
-
-		psz1->Append(szName1);
-		psz1->Append(" does not exist");
-
-		cFile1.Kill();
-		cFile2.Kill();
 		return false;
 	}
 
