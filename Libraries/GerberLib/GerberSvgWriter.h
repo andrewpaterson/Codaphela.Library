@@ -28,6 +28,7 @@ protected:
 	void	WriteObject(CGerberVectorObject* pcObject);
 	void	WritePath(CGerberVectorObject* pcObject, size uiStart, size uiEnd);
 	void	WriteArc(float64 fRadius, const char* szLarge, const char* szSweep, SFloat64Vec2* psPoint);
+	void	WriteBounds(SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum);
 	void	WriteRectangle(SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum, const char* szFill);
 	void	WriteMaskStart(int iMask, SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum);
 	void	WriteNumber(float64 f);
