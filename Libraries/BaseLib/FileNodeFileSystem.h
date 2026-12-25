@@ -30,7 +30,7 @@ class CFileNodeSystemFile
 {
 protected:
 	CChars		mszFullPath;
-	int			miExtensionIndex;
+	size		miExtensionIndex;
 
 public:
 	void		Init(void);

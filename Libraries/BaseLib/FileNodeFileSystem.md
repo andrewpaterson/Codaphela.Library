@@ -14,12 +14,12 @@ The file's full path on disk, copied by SetFullName.  It is empty until then.
 
 ### [`CFileNodeSystemFile::miExtensionIndex`]
 
-Where in mszFullPath the dot before the extension is, or -1 if the name has no extension.  SetFullName sets it; Init
-sets it to -1.
+Where in mszFullPath the dot before the extension is, or [`ARRAY_ELEMENT_NOT_FOUND`] if the name has no extension, which
+Init sets it to.  SetFullName sets it.
 
 ### [`CFileNodeSystemFile::Init`]
 
-Sets the path to an empty string that owns no memory, and miExtensionIndex to -1.
+Sets the path to an empty string that owns no memory, and miExtensionIndex to none.
 
 ### [`CFileNodeSystemFile::Kill`]
 
@@ -37,9 +37,5 @@ called once.
 
 ### [`CFileNodeSystemFile::GetExtension`]
 
-Returns the file's extension: the text after the dot, within the path this object holds.  It is not to be called
-before SetFullName.
-
-For a file with no extension it returns the whole path.  This is a bug: the index is then -1, and the text from one
-past it is the path from its start.  [`CFileSystem::GetFiles`] compares the result with an extension, which a whole
-path doesn't match.
+Returns the file's extension: the text after the dot, within the path this object holds, or an empty text for a file
+with no extension.  It is not to be called before SetFullName.  Only the tests call it.

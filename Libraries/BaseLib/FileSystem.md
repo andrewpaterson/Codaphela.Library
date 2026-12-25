@@ -37,11 +37,9 @@ Frees the folder's path and the tree.
 
 ### [`CFileSystem::GetFilename`]
 
-Finds the node szFilename names, a path relative to the folder, and returns the path on disk of the file it holds.
-It doesn't check that the node is a file: given a folder's name, it reads the folder's children as if they were a
-[`CFileNodeSystemFile`] ([`CFileNode::File`]), and what it returns then is not a path.  Only the tests call it.
+Finds the file szFilename names, a path relative to the folder, and returns its path on disk.  Only the tests call it.
 
-- Returns: the file's path on disk; NULL if nothing has the name.
+- Returns: the file's path on disk; NULL if nothing has the name or a folder has it.
 
 ### [`CFileSystem::GetFileNode`]
 
@@ -58,8 +56,8 @@ Returns the folder's full path.  [`CFiles`] cuts it off the front of a pack file
 ### [`CFileSystem::GetFiles`]
 
 Adds the files' nodes to pcSystemFiles, in the order Iterate gives them, without emptying it first.  The overload with
-szExtension adds only the files whose extension, after the last '.' and without it, is szExtension, compared exactly
-("rar", not ".rar").  [`CFiles::AddPackFiles`] calls it with the pack files' extension; only the tests call the
+szExtension adds only the files whose name has that extension ([`CFileUtil::IsExtension`]): "rar", not ".rar", case
+included.  [`CFiles::AddPackFiles`] calls it with the pack files' extension; only the tests call the
 overload without one.
 
 - `pcSystemFiles`: an initialised array the nodes are added to.
