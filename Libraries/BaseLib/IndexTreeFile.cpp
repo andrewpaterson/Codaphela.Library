@@ -1527,7 +1527,9 @@ void CIndexTreeFile::RecurseFindWithFlags(CIndexTreeRecursor* pcCursor, uint8 ui
 
 				for (i = iFirst; i <= iLast; i++)
 				{
-					pcChild = ReadNode(pcNode, i);
+					//A node with a flag is in memory: a child on file has none.
+					//noinspection RepeatedExpression: each walk goes on to its next child so
+					pcChild = ReadMemoryNode(pcNode, i);
 					pcCursor->Push(pcChild, (uint8)i);
 					RecurseFindWithFlags(pcCursor, uiFollowFlags, uiAddFlags, papNodes);
 				}
