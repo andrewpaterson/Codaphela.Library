@@ -23,7 +23,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __MD5_HASH_FILE_H__
 #define __MD5_HASH_FILE_H__
 #include "MD5.h"
+#include "Numbers.h"
 #include "HashFile.h"
+
+
+#define MD5_HASH_PIECE	((uint32)(64 KB))  //The most bytes given to MD5Update at once.
 
 
 enum ELastMD5Operation
@@ -69,6 +73,9 @@ public:
 	void		CopyContextFromSource(SMD5Context* psSourceContext) override;
 	void		CopyDigestToDest(void* pvDest) override;
 	void		Dump(void);
+
+protected:
+	void		HashBytes(uint8* puiBytes, lsize uiBytes);
 };
 
 

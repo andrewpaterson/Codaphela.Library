@@ -154,7 +154,7 @@ lsize CMD5HashFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 	if (iSuccessfulCount > 0)
 	{
 		iSuccessfulBytes = iSuccessfulCount * iSize;
-		MD5Update(&msMD5Context, (uint8*)pvBuffer, (uint32)iSuccessfulBytes);
+		HashBytes((uint8*)pvBuffer, iSuccessfulBytes);
 	}
 	return iSuccessfulCount;
 }
@@ -182,9 +182,28 @@ lsize CMD5HashFile::Write(const void* pvBuffer, lsize iSize, lsize iCount)
 	if (iSuccessfulCount != 0)
 	{
 		iSuccessfulBytes = iSuccessfulCount * iSize;
-		MD5Update(&msMD5Context, (uint8*)pvBuffer, (uint32)iSuccessfulBytes);
+		HashBytes((uint8*)pvBuffer, iSuccessfulBytes);
 	}
 	return iSuccessfulCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// MD5Update counts its bytes in 32 bits, and a Read or a Write can be of more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMD5HashFile::HashBytes(uint8* puiBytes, lsize uiBytes)
+{
+	uint32	uiPiece;
+
+	while (uiBytes > 0)
+	{
+		uiPiece = (uiBytes > MD5_HASH_PIECE) ? MD5_HASH_PIECE : (uint32)uiBytes;
+		MD5Update(&msMD5Context, puiBytes, uiPiece);
+		puiBytes = (uint8*)RemapSinglePointer(puiBytes, uiPiece);
+		uiBytes -= uiPiece;
+	}
 }
 
 
