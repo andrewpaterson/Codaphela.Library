@@ -4078,6 +4078,48 @@ void TestIndexTreeFileValidateLimits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node is made only in an empty slot that its parent has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileParentPut(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CIndexTreeNodeFile*		pcNode;
+	lsize					uiNodes;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeParentPut", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("AB", "1"));
+	AssertTrue(cAccess.PutStringString("AD", "2"));
+	pcNode = cIndexTree.GetMemoryNode((uint8*)"A", 1);
+
+	uiNodes = cIndexTree.GetSystemMemorySize();
+	sLogConfig = gcLogger.SetSilent();
+	AssertNull(cIndexTree.ParentPut(pcNode, 'E', 4));
+	AssertNull(cIndexTree.ParentPut(pcNode, 'A', 4, 'a', 'c'));
+	AssertNull(cIndexTree.ParentPut(pcNode, 'B', 4));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertLSize(uiNodes, cIndexTree.GetSystemMemorySize());
+
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -4144,6 +4186,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileOwnsMallocator();
 	TestIndexTreeFileFlushRemovalLoadsNoFileNodes();
 	TestIndexTreeFileValidateLimits();
+	TestIndexTreeFileParentPut();
 
 	TestStatistics();
 	DataMemoryKill();
