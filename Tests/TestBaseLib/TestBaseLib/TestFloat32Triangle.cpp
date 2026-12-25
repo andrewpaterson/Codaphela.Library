@@ -118,6 +118,35 @@ void TestFloat32TriangleClosestPoint(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two corners in one place leave an edge, whichever two they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat32TriangleClosestPointDoubled(void)
+{
+	SFloat32Triangle	sTriangle;
+	SFloat32Vec3		asPositions[3];
+	SFloat32Vec3		sTest;
+	SFloat32Vec3		sClosest;
+	int					i;
+
+	sTest.Init(1, 1, 0);
+	for (i = 0; i < 3; i++)
+	{
+		//The corner i is the one that is away from the other two.
+		asPositions[0].Init(0, 0, 0);
+		asPositions[1].Init(0, 0, 0);
+		asPositions[2].Init(0, 0, 0);
+		asPositions[i].Init(0, 4, 0);
+		sTriangle.Init(&asPositions[0], &asPositions[1], &asPositions[2]);
+		sTriangle.ClosestPoint(&sClosest, &sTest);
+		AssertFloat3(SFloat32Vec3(0, 1, 0), &sClosest, 4);
+		AssertFloat(1.0f, sTriangle.Distance(&sTest), 4);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat32Triangle(void)
@@ -126,6 +155,7 @@ void TestFloat32Triangle(void)
 
 	TestFloat32TriangleNormal();
 	TestFloat32TriangleClosestPoint();
+	TestFloat32TriangleClosestPointDoubled();
 
 	TestStatistics();
 }

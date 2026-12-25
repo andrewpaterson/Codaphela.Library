@@ -150,7 +150,7 @@ void SFloat32Triangle::ClosestPoint(SFloat32Vec3* psDest, SFloat32Vec3* psPositi
 	}
 
 	fVC = d1 * d4 - d3 * d2;
-	if ((fVC <= 0.0f) && (d1 >= 0.0f) && (d3 <= 0.0f))
+	if ((fVC <= 0.0f) && (d1 >= 0.0f) && (d3 <= 0.0f) && (d1 > d3))
 	{
 		fV = d1 / (d1 - d3);
 		*psDest = asPositions[0] + sAB * fV;
