@@ -51,6 +51,9 @@
     <ClCompile Include="MeshMeasures.cpp">
       <Filter>Source\Isosurface</Filter>
     </ClCompile>
+    <ClCompile Include="PersonTestWorld.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshMeasures.cpp">
       <Filter>Source\Isosurface</Filter>
     </ClCompile>
@@ -98,6 +101,9 @@
     </ClCompile>
     <ClCompile Include="TestMeshTree.cpp">
       <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="TestPeople.cpp">
+      <Filter>Source\Behaviour</Filter>
     </ClCompile>
     <ClCompile Include="TestSurroundings.cpp">
       <Filter>Source\Generator</Filter>
@@ -187,6 +193,9 @@
     </ClInclude>
     <ClInclude Include="MeshMeasures.h">
       <Filter>Source\Isosurface</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonTestWorld.h">
+      <Filter>Source\Behaviour</Filter>
     </ClInclude>
     <ClInclude Include="TestGyroid.h">
       <Filter>Source\Isosurface</Filter>

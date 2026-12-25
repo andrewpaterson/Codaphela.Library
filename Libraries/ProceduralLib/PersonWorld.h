@@ -1,0 +1,200 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __PERSON_WORLD_H__
+#define __PERSON_WORLD_H__
+#include "BehaviourTimetable.h"
+#include "CreatureWorld.h"
+#include "PersonHouseholds.h"
+#include "PersonTasks.h"
+
+
+//What else a person is like, as a creature's scales are.
+enum EPersonScale
+{
+	PSC_Tidy,		//Or slovenly.
+	PSC_Driven,		//Or idle.
+	PSC_Thrifty,	//Or free with money.
+	PSC_Honest,		//Or crooked.
+
+	PSC_Num,
+};
+
+
+#define HABIT_SMOKES		0x01
+#define HABIT_DRINKS		0x02
+#define HABIT_GAMBLES		0x04
+
+
+enum EPersonTie
+{
+	PTI_Flatmate = CTI_Own,
+	PTI_Neighbour,
+	PTI_Friend,
+	PTI_Workmate,
+	PTI_Owes,		//Money, to whom the tie's to,
+	PTI_IsOwed,		//or by them.
+	PTI_End,
+};
+
+
+enum EPersonTieReason
+{
+	PTR_Favour = CTR_Own,
+	PTR_Unpaid,
+	PTR_End,
+};
+
+
+//What a duty is, in a want's reason.
+enum EPersonDuty
+{
+	PDU_Work,
+	PDU_School,
+	PDU_Chore,		//EPersonChore, from here on.
+};
+
+
+#define LARDER_ROOM			24		//Meals.
+#define BIN_FULL			6
+#define WASHING_ENOUGH		9		//Pieces of clothing.
+#define SHOPPING_MEALS		14		//In one bag.
+#define PRICE_OF_MEAL		4		//To cook at home.
+#define MEALS_FOR_NOTHING	3		//What those with no money are given.
+
+
+//What there is to a person beside the creature they are.
+struct SPerson
+{
+	uint8	uiScales;		//EPersonScale.
+	uint8	uiHabits;		//HABIT_...
+	uint8	uiColour;		//The one they like, by the town's numbers.
+	uint8	uiDress;		//EPersonDress.
+	uint16	uiHousehold;
+	uint16	uiPost;			//BEHAVIOUR_NONE without one.
+	uint32	uiWardrobe;		//The holders of the clothes they own
+	uint32	uiWorn;			//and of what they've on.
+	uint16	uiSmoked;		//When they last did.
+	uint16	uiPad;
+
+	void	Init(void);
+};
+
+DATA_OF_FIXED_WIDTH(SPerson, 20);
+
+
+//A place at work or at school.
+struct SPost
+{
+	SPlace			sPlace;
+	STimetableEntry	sHours;
+	uint16			uiWho;		//BEHAVIOUR_NONE for one that's empty.
+	uint16			uiWage;		//A day.  0 at school.
+	uint8			uiDress;	//EPersonDress.
+	uint8			uiRank;
+};
+
+DATA_OF_FIXED_WIDTH(SPost, 20);
+
+
+//A world of people, who share homes and money, have hours to keep and dress for where they're going.
+//Design page: Docs/libraries/procedurallib/behaviour.md
+class CPersonWorld : public CCreatureWorld
+{
+CONSTRUCTABLE(CPersonWorld);
+DESTRUCTABLE(CPersonWorld);
+protected:
+	CArrayTemplate<SPerson>	masPeople;
+	CArrayTemplate<SPost>	masPosts;
+	Ptr<CHouseholds>		mpHouseholds;
+
+public:
+	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	bool				Save(CObjectWriter* pcFile) override;
+	bool				Load(CObjectReader* pcFile) override;
+
+	SPerson*			GetPerson(uint16 uiWho);
+	CHouseholds*		GetHouseholds(void);
+	SHousehold*			GetHouseholdOf(uint16 uiWho);
+	void				MakeNature(uint16 uiWho);
+	uint16				AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
+
+	uint16				AddPost(SPlace sPlace, const STimetableEntry* psHours, uint16 uiWage, uint8 uiDress, uint8 uiRank);
+	SPost*				GetPost(uint16 uiPost);
+	uint16				NumPosts(void);
+	void				GivePost(uint16 uiWho, uint16 uiPost);
+	bool				IsDue(uint16 uiWho, uint16 uiMinutesSooner);
+	bool				IsAtPost(uint16 uiWho);
+
+	void				NextMinute(void) override;
+	void				TakeTurn(uint16 uiWho) override;
+
+	int16				GetLiking(uint16 uiWho, uint32 uiOffer) override;
+	bool				MayTake(uint16 uiWho, uint32 uiOffer) override;
+	const STaskKind*	GetTask(uint16 uiTask) override;
+	bool				FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SStepAt* psAt) override;
+	bool				DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer) override;
+	bool				IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer) override;
+	void				FindWant(uint16 uiWho, SWant* psWant) override;
+
+	virtual uint16		GetPrice(uint32 uiOffer);
+	virtual bool		IsServed(uint16 uiWho);
+	virtual bool		DressFor(uint16 uiWho, uint8 uiDress);
+	virtual void		Settle(uint16 uiHousehold);
+
+	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
+	uint8				CountDirty(uint16 uiWho);
+
+protected:
+	void				PassMinute(uint16 uiWho) override;
+	void				PassWeek(uint16 uiHousehold);
+	bool				Borrow(uint16 uiHousehold);
+	void				Repay(uint16 uiHousehold);
+	void				MoveHome(uint16 uiHousehold, bool bUp);
+
+	void				FindDuty(uint16 uiWho, SWant* psWant);
+	void				FindChild(uint16 uiWho, SWant* psWant);
+	void				FindChore(uint16 uiWho, SWant* psWant);
+	void				FindHabit(uint16 uiWho, SWant* psWant);
+	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
+	void				DressFirst(uint16 uiWho, SWant* psWant);
+	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);
+	void				Claim(uint16 uiWho);
+
+	bool				Buy(uint16 uiWho);
+	bool				Unpack(uint16 uiWho);
+	void				AddLitter(uint16 uiWho);
+	void				Drop(uint16 uiWho);
+	void				PickUpLitter(uint16 uiWho);
+	bool				EmptyBin(uint16 uiWho);
+	void				WashClothes(uint16 uiWho);
+};
+
+
+extern const char* const	gaaszPersonScales[PSC_Num][2];
+extern const char* const	gaszPersonDuties[PDU_Chore + PCH_Num];
+extern const char* const	gaszPersonTies[PTI_End];
+
+
+#endif // __PERSON_WORLD_H__
+

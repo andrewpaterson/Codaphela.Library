@@ -120,7 +120,7 @@ uint8 GetTirednessUrgency(uint8 uiUrgency, bool bNight)
 {
 	if (!bNight)
 	{
-		return (uint8)(uiUrgency >> 2);
+		return (uint8)(uiUrgency >> 3);
 	}
 	return (uiUrgency == 0) ? (uint8)0 : RaiseNeed(uiUrgency, (uint8)((uiUrgency >> 1) + 30));
 }

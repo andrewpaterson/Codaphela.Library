@@ -1,0 +1,156 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __PERSON_TASKS_H__
+#define __PERSON_TASKS_H__
+#include "CreatureTasks.h"
+
+
+//What the arms do, over the legs (ECreaturePose) in a step's pose.
+enum EPersonArms
+{
+	PAR_Down,
+	PAR_Forward,		//Both hands, at the waist.
+	PAR_ToHead,
+	PAR_Reaching,
+	PAR_InPockets,
+};
+
+
+#define PERSON_ARMS_SHIFT	4
+#define PERSON_POSE(eLegs, eArms)	((uint8)((eLegs) | ((eArms) << PERSON_ARMS_SHIFT)))
+
+
+//What people do beside what any animal does.
+enum EPersonTask
+{
+	PTA_EatAtHome = CTA_Own,
+	PTA_EatOut,
+	PTA_EatFromMachine,
+	PTA_GoToBed,
+	PTA_Toilet,
+	PTA_Shower,
+	PTA_Bathe,
+	PTA_WashDressed,	//At a basin or a drum.
+	PTA_Television,
+	PTA_Read,
+	PTA_Music,
+	PTA_Terminal,
+	PTA_PlayOnFloor,
+	PTA_SitAbout,
+	PTA_Smoke,
+	PTA_DressForHome,
+	PTA_DressForStreet,
+	PTA_DressForPost,
+	PTA_Work,
+	PTA_Study,
+	PTA_Escort,			//A child to school.
+	PTA_Fetch,			//And home.
+	PTA_Shop,			//For food.
+	PTA_Rubbish,
+	PTA_Laundry,
+	PTA_Tidy,
+
+	PTA_End,
+	PTA_Num = PTA_End - CTA_Own,
+	PTA_Own = 96,		//The first of those that a layer adds.
+};
+
+
+enum EPersonAct
+{
+	PAC_Dress = CAC_Own,	//For what the step's state says, an EPersonDress.
+	PAC_DressForPost,
+	PAC_Pay,				//What the offer costs.
+	PAC_Paid,				//A day's wage.
+	PAC_Buy,				//As much food as is wanted, in a bag.
+	PAC_Unpack,
+	PAC_Litter,				//What was eaten leaves something for the bin.
+	PAC_Drop,				//All they carry is left where they are, for somebody to tidy.
+	PAC_EmptyBin,			//Into a sack.
+	PAC_Gather,				//Their washing.
+	PAC_Washed,
+	PAC_PickUp,				//What was left lying.
+	PAC_Smoked,
+	PAC_Own = CAC_Own + 32,
+};
+
+
+//Places the town knows of.  Where there's none of something it's where they are, unless a task can't go on without it.
+enum EPersonAt
+{
+	PAT_Wardrobe = CAT_Own,
+	PAT_Cooker,
+	PAT_Seat,
+	PAT_Bin,
+	PAT_Bins,			//The building's, or the street's.
+	PAT_Washer,
+	PAT_Post,
+	PAT_Shop,
+	PAT_Outside,		//By the door of where they live.
+	PAT_Litter,
+	PAT_TheirPost,		//Of whom the task's about.
+	PAT_Larder,
+	PAT_Own = CAT_Own + 32,
+};
+
+
+enum EPersonItem
+{
+	PIT_None,
+	PIT_Food,
+	PIT_Bag,			//Of food: its state is how many meals.
+	PIT_Rubbish,
+	PIT_Sack,
+	PIT_Washing,
+	PIT_Own = 32,		//A town's own, its clothes among them.
+};
+
+
+#define FOOD_RAW			0
+#define FOOD_COOKED			1
+
+#define CLOTHES_DIRTY		0x20	//In the state of an item that's worn.
+
+
+//What someone's dressed for.
+enum EPersonDress
+{
+	PDR_Street,
+	PDR_Work,			//With their hands.
+	PDR_Office,			//Or school.
+	PDR_Home,
+	PDR_Wash,			//A towel.
+	PDR_Bare,
+	PDR_Bed,
+
+	PDR_Num,
+};
+
+
+extern const STaskKind gasPersonTasks[PTA_Num];
+
+
+bool	IsTaskOutdoors(uint16 uiTask);
+bool	IsTaskUndressed(uint16 uiTask);
+
+
+#endif // __PERSON_TASKS_H__
+

@@ -32,7 +32,7 @@ static void TestCreatureNeeds(void)
 
 	//The same tiredness counts for more at night, and none for nothing.
 	AssertTrue(GetTirednessUrgency(60, true) > 60);
-	AssertInt(15, GetTirednessUrgency(60, false));
+	AssertInt(7, GetTirednessUrgency(60, false));
 	AssertInt(0, GetTirednessUrgency(0, true));
 
 	//The bold mind less.

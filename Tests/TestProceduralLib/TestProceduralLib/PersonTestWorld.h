@@ -1,0 +1,55 @@
+#ifndef __PERSON_TEST_WORLD_H__
+#define __PERSON_TEST_WORLD_H__
+#include "ProceduralLib/PersonWorld.h"
+
+
+#define TEST_PEOPLE			6
+#define TEST_DWELLINGS		6
+#define TEST_HOME_WIDTH		5		//Minutes along the street.
+#define TEST_SCHOOL_ALONG	40
+#define TEST_SHOP_ALONG		50
+#define TEST_WORK_ALONG		60
+#define TEST_CLOTHES		12
+
+
+//A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
+//baby, 3.  4 has a dear home and no work, and 5 a free one and a wage.
+class CPersonTestWorld : public CPersonWorld
+{
+CONSTRUCTABLE(CPersonTestWorld);
+DESTRUCTABLE(CPersonTestWorld);
+public:
+	uint32	mauiLarders[TEST_DWELLINGS];
+	uint32	mauiBins[TEST_DWELLINGS];
+	uint16	mauiMinutes[TEST_PEOPLE * PTA_End];
+	uint32	muiDiary;							//Changes with everything anyone does.
+
+	void	Init(uint32 uiSeed);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	uint16	GetDistance(uint16 uiWho, SPlace sFrom, SPlace sTo) override;
+	SPlace	GetPlaceOnWay(uint16 uiWho, SPlace sFrom, SPlace sTo, uint16 uiMinutes, uint16 uiAll) override;
+	bool	IsHome(uint16 uiWho) override;
+	void	LookAround(uint16 uiWho, CChooser* pcChooser) override;
+	bool	FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SStepAt* psAt) override;
+	uint16	GetPrice(uint32 uiOffer) override;
+	bool	IsServed(uint16 uiWho) override;
+	bool	DressFor(uint16 uiWho, uint8 uiDress) override;
+	void	Settle(uint16 uiHousehold) override;
+
+	void	Pass(uint16 uiMinutes);
+	int		GetTaskOf(uint16 uiWho);
+	uint16	GetMinutes(uint16 uiWho, uint16 uiTask);
+
+protected:
+	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);
+	void	AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount);
+};
+
+
+Ptr<CPersonTestWorld>	MakePersonTestWorld(uint32 uiSeed);
+
+
+#endif // __PERSON_TEST_WORLD_H__
+
