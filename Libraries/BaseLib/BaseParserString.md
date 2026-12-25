@@ -1,8 +1,8 @@
 ## [`SBaseParserString`]
 
 A string a parser read, with the line and column where it started.  [`CJSONParser`] keeps the name of the element it
-is parsing in one.  The name is a member's name, which [`CBaseParser::GetString`] reads, or an empty string for the
-document's top element and for an array's elements.
+is parsing in one, and reads a string's value into another.  The name is a member's name, which
+[`CBaseParser::GetString`] reads, or an empty string for the document's top element and for an array's elements.
 
 What the JSON parser makes of the element is named by it:
 
@@ -11,7 +11,7 @@ What the JSON parser makes of the element is named by it:
 
 ### [`SBaseParserString::szString`]
 
-The string itself: the element's name.
+The string itself: an element's name, or a string's value.
 
 ### [`SBaseParserString::uiLine`]
 

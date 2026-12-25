@@ -29,8 +29,8 @@ An error is set in the calculator ([`CCalculator::SetError`]) and Parse returns 
 error every Parse returns NULL, so [`CCalculator::ClearError`] comes before the next one.
 
 An expression can have [`CALCULATOR_MAX_OPERATORS`] operators and pairs of parentheses together: 1,024, or 64 on the
-W65C816.  Each can make the tree a level deeper, and evaluating, printing and killing it a call deeper, so a text of
-any length can't overflow the stack.  One more is the error "Expression has more than [1024] operators and
+W65C816.  Each can make the tree a level deeper, and evaluating, printing and killing it a call deeper, so the limit
+keeps a long text from overflowing the stack.  One more is the error "Expression has more than [1024] operators and
 parentheses.".
 
 What to watch for:

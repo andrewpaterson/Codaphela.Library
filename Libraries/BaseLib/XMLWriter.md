@@ -16,8 +16,9 @@ What it writes:
 
 - Each element starts a line, indented two spaces a level (SetIndent changes what a level is).  An element with no
   children is written `<name a="1"/>`.
-- Text and attribute values are escaped, so any text reads back as it was given: `<`, `>` and `&` always, and both
-  quotes in attribute values.
+- Text and attribute values are escaped, so the markup characters in them read back as they were given: `<`, `>` and `&`
+  always, and both quotes in attribute values.  A carriage return isn't escaped, and [`CXMLFile`] reads it back as a
+  line feed.
 - Text is put on a line of its own, indented.  A parser reads that white space back as part of the text, so for an
   element whose text must be exact there is InlineText, which writes the text on the start tag's line, `<text
   x="4">Label</text>`; SVG keeps the blanks round a text.

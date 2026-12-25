@@ -14,29 +14,28 @@ The tree it makes, which [`CYAMLParser`] makes too:
   kept in two lists.
 - The root object or array is a tag named "".  A document that is one string, number or literal is an unnamed attribute
   of such a tag.
-- A string is a string attribute, a number a [`CNumber`] attribute (so no digits are lost), `true` and `false` boolean
-  attributes and `null` a null attribute ([`CMarkupTag::GetAttribute(size, uint*, char**)`] gives each with its type).
+- A string is a string attribute, a number a [`CNumber`] attribute, `true` and `false` boolean attributes and `null` a
+  null attribute ([`CMarkupTag::GetAttribute(size, uint*, char**)`] gives each with its type).
+- A number's [`CNumber`] is of the default size.  It keeps 26 whole digits and 16 decimals exactly.  A number with more
+  whole digits is kept as an overflow, and further decimals are dropped, with nothing logged.
 - Each tag has the line and column it was read from: for a member, those of its key's opening quote, where the YAML
   parser gives those of the value.
 
 It reads less, and more, than JSON:
 
-- A number has no exponent: `1e3` fails the parse.  It is read with [`CTextParser::GetNumber`].
-- A string is read as C++ reads one ([`ParseJSONString`] calls [`ParseCPPString`]): `\n`, `\t`, `\"` and `\\` work,
-  but `\u0041` and `\/` fail the parse.
-- White space is JSON's.  Comments aren't read.
+- A number has no exponent ([`CTextParser::GetNumber`] reads it).  In an object or an array `1e3` fails the parse with
+  `Expected ','`.  As the whole document it is read as 1, because the text after the root isn't looked at.
+- A string's escapes are the one letter ones that C++ has ([`GetEscapeCode`]): `\n`, `\t`, `\r`, `\b`, `\f`, `\"` and
+  `\\` work, and so do some that JSON hasn't, such as `\'`.  `\u0041` and `\/`, which JSON has, fail the parse.
+- White space is JSON's, and form feeds and vertical tabs too.  Comments aren't read.
 - A comma after the last member or element is accepted: `{"a":1,}`.
 - The same key twice in an object is kept twice; reading by name finds the first.
 - Text after the root value isn't looked at.
 
-Faults, tested:
-
-- A parse leaves saved positions on the text parser's stack, one for every number read and one for a trailing comma
-  ([`CBaseParser::GetString`], which is asked for a string before a number is tried).  They are freed by Kill.
-
 Errors.  Text that is wrong in a way the parser names is logged through [`CBaseParser::Error`] with its line:
-`Expected '}'`, `Expected ']'`, `Expected ','`, `Expected ':'`, `Expected Element` and `Nested more than 256 deep`.  A
-text that ends early, a bad escape and a bad number return [`TRIERROR`] with nothing logged.
+`Expected '}'`, `Expected ']'`, `Expected ','`, `Expected ':'`, `Expected Element` and `Nested more than 256 deep` (or
+whatever limit Init was given).  These return [`TRIERROR`] with nothing logged: a text that ends early, a bad escape, a
+bad number, and a root that isn't a value, such as a bare word.
 
 ### [`CJSONParser::mpcDoc`]
 
@@ -50,8 +49,8 @@ copied and must not hold a carriage return ([`CBaseParser`]).
 
 - `szFileName`: the name the errors start with.
 - `pcLogger`: where the errors go.
-- `uiMaxDepth`: how many objects and arrays may be open at once; one more is an error.  256 ([`PARSER_MAX_DEPTH`]) if
-  it isn't given.
+- `uiMaxDepth`: how many objects and arrays may be open at once; one more is an error.  The default is 256, or 32 on
+  the W65C816 ([`PARSER_MAX_DEPTH`]).
 
 ### [`CJSONParser::Kill`]
 
@@ -103,8 +102,8 @@ null attribute named szElementName, or unnamed if the name is empty.
 Reads a string in double quotes and adds it to the current tag as a string attribute named szElementName, or unnamed
 if the name is empty.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it or it has an escape C++
-  hasn't.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it or it has an escape that
+  [`GetEscapeCode`] doesn't know.
 
 ### [`CJSONParser::ParseNumber`]
 

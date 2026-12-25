@@ -1,7 +1,7 @@
 ## [`CTextParser`]
 
-Walks a text in memory, reading what a parser asks for and keeping its place.  It doesn't copy the text: Init is given
-a pointer and a length, and the text must stay where it is until Kill.  Every parser in the libraries is written over
+Walks a text in memory, reading what a parser asks for and keeping its place.  It doesn't copy the text: Init is given a
+pointer and a length, and the text must stay where it is until Kill.  Most parsers in the libraries are written over
 one: the XML, JSON and YAML parsers through [`CBaseParser`], the calculator, the regular expression compiler, the Java
 tokeniser, the model and font readers of SupportLib, the Gerber and KiCad readers.
 
@@ -11,9 +11,9 @@ How it is driven:
   parser then has no text to read (see Init).  A file reader passes its line ends first
   ([`CChars::PassifyNewlines`], [`CTextFile::PassifyNewlines`]).
 - Call the Get functions in the order the grammar allows.  Each returns an [`ETristate`]: [`TRITRUE`] when what it
-  looked for was there, with the position after it; [`TRIFALSE`] when it wasn't, with the position where it was (but
-  for white space a few of them leave skipped, as their sections say); [`TRIERROR`] when the text ended first, or,
-  from the number functions, for a number that started and went wrong.
+  looked for was there, with the position after it; [`TRIFALSE`] when it wasn't, with the position where it was (but for
+  white space a few of them leave skipped, as their sections say); [`TRIERROR`] when the text ended first, or when what
+  started went wrong: a number, an escape, a string that doesn't fit its destination.
 - A grammar that needs several steps to know saves the position with PushPosition, and then either goes back with
   PopPosition or forgets the saved one with PassPosition.  Every push needs one of the two: the saved positions are a
   stack.
@@ -30,17 +30,22 @@ of four functions, and SkipWhitespace, GetString, GetIdentifier and GetExactIden
 gives C++'s: `/* */` and `//` comments are white space ([`SkipCPPWhitespace`]), a string is in double quotes with C's
 escapes ([`ParseCPPString`]), an identifier is letters, digits and underscores ([`ParseCPPIdentifier`]).
 
-GetString and GetIdentifier write into memory of the caller's and aren't told how much there is.  Both take NULL for
-the destination and still give the length, so a caller measures first, allocates, goes back and reads again
-([`CBaseParser::GetString`] does).
+GetString and GetIdentifier write into memory of the caller's, which they are given the size of, and return [`TRIERROR`]
+for a text that doesn't fit.  Both take NULL for the destination and still give the length, so a caller measures first,
+allocates, goes back and reads again ([`CBaseParser::GetString`] does).
 
-Two free functions read a whole text as one number.  [`ParseInteger`] makes a parser over a text, calls GetInteger and
-kills the parser.  [`ParseFloat`] reads a float and an optional `e` and exponent; it returns [`TRIFALSE`] for anything
-it can't read.
+Two free functions read the number a text starts with, after any white space.  [`ParseInteger`] makes a parser over a
+text, calls GetInteger and kills the parser.  [`ParseFloat`] reads a float and an optional `e` and exponent; it returns
+[`TRIFALSE`] for anything it can't read.  Neither looks at what follows the number: `12abc` is read as 12.
 
-What isn't done, and the faults found (each is in its member's section):
+What to watch for (each is in its member's section):
 
-- GetFloatLiteral needs a decimal point.
+- Current and Position don't check that what they give is in the text.
+- RemainingLength gives 1 for a parser with no text.
+- GetInteger doesn't check that the number fits the type it is read into, unless it is too large for 64 bits.
+- GetHexadecimal reads `0x` with no digit after it as 0.
+- GetFloatLiteral needs a decimal point.  It reads `0x5.` as 5 where the text ends at the point, though a hexadecimal
+  float otherwise needs its exponent.
 - mbCaseSensitive and mbAnnotated are set and nothing reads them.
 
 ### [`CTextParser::mszStartOfText`]
@@ -65,8 +70,8 @@ a parser with no text it is NULL.
 
 ### [`CTextParser::mbCaseSensitive`]
 
-Init sets it to true and nothing reads it: it is unused.  The functions
-that ignore case are named for it (GetExactCaseInsensitiveCharacter).
+Init sets it to true and nothing reads it: it is unused.  The functions that ignore case are named for it
+(GetExactCaseInsensitiveCharacter).
 
 ### [`CTextParser::mbOutsideText`]
 
@@ -104,7 +109,7 @@ reading straight after a [`TRIERROR`].
 ### [`CTextParser::msConfig`]
 
 The four functions that read white space, strings, exact identifiers and identifiers.  Init copies the caller's
-[`STextParserConfig`] into it, and the three Set functions change one each.
+[`STextParserConfig`] into it, and SetStringParser and SetIdentifierParser change one each.
 
 ### [`CTextParser::Init`]
 
@@ -114,13 +119,13 @@ The six forms differ in how the text and the config are given:
 - Init(szText, iTextLen, psConfig) is the one the others call.
 - Init(szText, psConfig) measures a zero-terminated text.
 - Init(szText, iTextLen), Init(szText) and Init(pszText) use C++'s white space, strings and identifiers.
-- Init() makes a parser with no text: every read returns [`TRIERROR`].  Nothing is pushed.  ReadLine initialises the
-  parser it is given this way before it knows the line.
+- Init() makes a parser with no text: every Get function that reads the text returns [`TRIERROR`].  No position is
+  saved.  ReadLine initialises the parser it is given this way before it knows the line.
 
 A NULL szText is the same as Init(), in every form.  The text isn't copied.
 
 - Returns: false if the text holds a carriage return, with the error logged and the parser left as Init() leaves one,
-  with no text: every read returns [`TRIERROR`].  True otherwise.
+  with no text.  True otherwise.
 
 ### [`CTextParser::Kill`]
 
@@ -167,7 +172,7 @@ Steps over a line feed if the position is on one, and does nothing if it isn't o
 ### [`CTextParser::Restart`]
 
 Moves the position back to the start of the text, line 0 and column 0, and empties the saved positions but for the
-start, pushed again.  Nothing calls it.
+start, pushed again.  Only a test calls it.
 
 ### [`CTextParser::PushPosition`]
 
@@ -218,7 +223,8 @@ How many bytes the text has: 0 for an empty text, and for a parser with none (In
 
 ### [`CTextParser::RemainingLength`]
 
-How many bytes are left from the position to the end of the text, the position's own byte counted.
+How many bytes are left from the position to the end of the text, the position's own byte counted: 0 past the end.  A
+parser with no text (Init()) gives 1, though it has no byte to read.
 
 ### [`CTextParser::UsedLength`]
 
@@ -383,8 +389,8 @@ digit, make the whole number [`TRIFALSE`]; one before the first digit is taken.
 ### [`CTextParser::GetInteger`]
 
 Reads a decimal whole number with an optional sign.  A number with a decimal point after it isn't an integer: `12.`
-returns [`TRIFALSE`] with the position put back, even when the point ends a sentence.  Nothing checks that the number
-fits the type it is read into.
+returns [`TRIFALSE`] with the position put back, even when the point ends a sentence.  So does a number too large for 64
+bits.  Nothing else checks that the number fits the type it is read into.
 
 - GetInteger(pulli, piSign) gives the number and its sign apart.
 - GetInteger(int64) and GetInteger(int32) give the number with its sign applied.  They write to pi only when they
@@ -495,10 +501,10 @@ A character is itself, or a backslash and:
 
 An `x` or a `u` with no digit after it returns [`TRIERROR`].  A byte of 0x80 or more is itself, 0x80 to 0xFF.
 
-Faults, tested:
+A character two bytes wide, a `\u` one or an `\x` whose value is 256 or more, is an error unless bAllowUTF16.
 
-- A character two bytes wide, a `\u` one or an `\x` of more than two digits' worth, is an error unless bAllowUTF16.
-- `''` returns [`TRIERROR`]: the second quote is read as the character.
+`''` isn't read as an empty literal.  The second quote is taken as the character, and a quote is looked for after it:
+`''` returns [`TRIFALSE`], or [`TRIERROR`] where the text ends there.
 
 - `pc`: is set to the character's value.
 - `puiCharacterWidth`: is set to 1 or 2.
@@ -537,6 +543,7 @@ What it does and doesn't take, tested:
 - A whole part or a fraction may be longer than 64 bits hold.  The digits past that don't change the number, but the
   whole part's count towards its size.
 - The decimal point is needed: `1e5` and `5` return [`TRIFALSE`], and so does `.5`.  `5.` is read as 5.
+- `0x5.` is an error where a `p` is allowed, but is read as 5 if the text ends at its point.
 - An exponent is read only if uiAllowedExponent has [`FLOAT_EXPONENT_DECIMAL`] for a decimal number's `e`, or
   [`FLOAT_EXPONENT_BINARY`] for a hexadecimal number's `p`.  Without it the number ends before the letter.
 
@@ -544,9 +551,8 @@ What it does and doesn't take, tested:
 - `puiSuffix`: is set to [`FLOAT_SUFFIX_F`], [`FLOAT_SUFFIX_D`], [`FLOAT_SUFFIX_L`] or [`FLOAT_SUFFIX_NONE`].
 - `puiExponent`: is set to [`FLOAT_EXPONENT_DECIMAL`], [`FLOAT_EXPONENT_BINARY`] or [`FLOAT_EXPONENT_DEFAULT`] with
   none.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no number with a point is next; [`TRIERROR`] for an exponent with no digits,
-  as `1.5e` and `1.5e+x`, and for a hexadecimal float with no `p` where
-  one is allowed.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no number with a point is next; [`TRIERROR`] for an exponent with no digits, as
+  `1.5e` and `1.5e+x`, for a hexadecimal float with no `p` where one is allowed, and if the text has ended.
 
 ### [`CTextParser::FindExactIdentifier`]
 
@@ -585,7 +591,7 @@ SupportLib's font, cel and RAD readers read their header lines with it.
 ### [`CTextParser::GetHFExactIdentifierAndString`]
 
 Reads szIdentifier and then a string in quotes into szString, as one step.  The position is put back if either isn't
-there.  Nothing calls it.
+there.  Only a test calls it.
 
 - `uiSize`: how many bytes szString holds, as GetString is given it.
 - Returns: [`TRITRUE`]; [`TRIFALSE`]; [`TRIERROR`] if the text has ended.
@@ -606,7 +612,7 @@ Reads the quote that GetHFOpeningQuote found.
 ### [`CTextParser::ReadLine`]
 
 Initialises pcLine as a parser over the line the position is on, without its line feed, and moves the position to the
-start of the next line.  The line isn't copied: pcLine reads the same text.  The caller kills pcLine.  Nothing calls
+start of the next line.  The line isn't copied: pcLine reads the same text.  The caller kills pcLine.  Only a test calls
 it.
 
 - Returns: [`TRITRUE`]; [`TRIERROR`] at the end of the text, with pcLine initialised with no text.
@@ -649,9 +655,10 @@ Appends the whole text, a new line, spaces up to the position, a `^` and a new l
 
 ### [`CTextParser::PrintPositionMultilineParser`]
 
-Appends `[n]: `, the position's line with its line feeds made spaces, a new line, spaces up to the position, a `^` and
-a new line.  n is the line counted from 1.  The line is taken from the line feed before it, so it is shown with a
-space before it, and the marker allows for that.
+Appends `[n]: `, the position's line with its line feeds made spaces, a new line, spaces up to the position, a `^` and a
+new line.  n is the line counted from 1.  The line is taken from the line feed before it, so it is shown with a space
+before it, and the marker allows for that.  The text's first line has no line feed before it and is shown without the
+space.
 
 ### [`CTextParser::IsOutside`]
 

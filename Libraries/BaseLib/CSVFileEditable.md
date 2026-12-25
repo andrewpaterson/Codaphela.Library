@@ -12,11 +12,11 @@ IndexOf and Dump read them.
 
 ### [`SCSVRowEditable::Init`]
 
-Initialises the row with no cells and a file offset of -1.
+Initialises the row with no cells.
 
 ### [`SCSVRowEditable::Kill`]
 
-Frees the cells and sets the file offset to -1.
+Frees the cells.
 
 ### [`SCSVRowEditable::Dump`]
 

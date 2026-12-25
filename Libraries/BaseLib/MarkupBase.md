@@ -33,12 +33,11 @@ The document the node belongs to.  The [`CMarkup`] function that allocates the n
 ### [`CMarkupBase::miLine`]
 
 The line of the text the node was read from, from 0.  It is [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] from Init until a parser
-calls SetLineAndColumn, and stays so for a node no parser read.  Printing a tag overwrites it
-([`CMarkupTag::Print`]).
+calls SetLineAndColumn, and stays so for a node no parser read.
 
 ### [`CMarkupBase::miColumn`]
 
-The column of the text the node was read from, from 0 and in bytes.  It is set and overwritten where miLine is.
+The column of the text the node was read from, from 0 and in bytes.  It is set where miLine is.
 
 ### [`CMarkupBase::Init`]
 
@@ -67,11 +66,11 @@ Whether the node is a [`CMarkupNamedRef`], a reference not yet joined to what it
 
 ### [`CMarkupBase::GetLine`]
 
-Returns the line the node was read from, from 0.  Nothing calls it: callers read miLine.
+Returns the line the node was read from, from 0.  [`CMarkupTag::Error`] calls it; other callers read miLine.
 
 ### [`CMarkupBase::GetColumn`]
 
-Returns the column the node was read from, from 0.  Nothing calls it.
+Returns the column the node was read from, from 0.  Only tests call it.
 
 ### [`CMarkupBase::SetLineAndColumn`]
 
@@ -80,9 +79,9 @@ position.
 
 ### [`CMarkupBase::ReplaceIllegalChars`]
 
-Replaces the five characters XML can't hold in text with their entities, in pszMutableSource itself: `&`, `<`, `>`,
-the apostrophe and the double quote.  The ampersand is replaced first, so those of the entities it writes aren't
-replaced again.
+Replaces the five characters XML has entities for with those entities, in pszMutableSource itself: `&`, `<`, `>`, the
+apostrophe and the double quote.  The ampersand is replaced first, so those of the entities it writes aren't replaced
+again.
 
 ### [`CMarkupBase::Print`]
 

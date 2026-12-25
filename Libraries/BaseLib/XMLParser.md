@@ -32,21 +32,20 @@ read from the code):
 - CDATA sections.
 - Numeric character references in text (`&#65;`).  In attribute values they are decoded, for codes 1 to 255.
 - White space between an attribute's name and its `=`.  White space after the `=` is skipped.
-- A version other than 1.0, and white space round the version's `=`.
+- A version other than 1.0, and white space before the version's `=`.
 - A second attribute of the same name in one element.
 - Anything after the root element isn't looked at: Parse returns [`TRITRUE`] with the rest unread.
 - Processing instructions other than the prolog, and a DOCTYPE with a PUBLIC identifier.
 - Parameter entities and the other declarations of a DOCTYPE.
 
 Errors.  Most failures return [`TRIERROR`] with nothing logged: an end tag that doesn't match, an attribute twice, an
-unknown encoding.  The few that are logged are warnings, not errors, written by FailAlways with the place
-([`CTextParser::PrintPosition`]): a prolog whose version is malformed or not 1.0, and an attribute with no `=` or no
-quoted value.  Elements nested past the limit are logged as an error ([`CBaseParser::BeginTag`]).
+unknown encoding.  FailAlways logs a warning with the place ([`CTextParser::PrintPosition`]) for a malformed version,
+and for an attribute, an encoding or a standalone with no `=` or no quoted value.  A version that isn't 1.0 is a warning
+without the place.  Elements nested past the limit, and a document that has a root element already, are logged as errors
+([`CBaseParser::BeginTag`]).
 
-Faults:
-
-- The `;` that ends an entity or a reference is optional: `&amp` before white space reads as `&` (tested).
-- An external entity with an empty value is left out without failing the parse (ParseEntity; read from the code).
+A fault: in text the `;` that ends an entity or a reference is optional, so `&amp` before white space reads as `&`
+(tested).  In an attribute's value it is required, and an entity without it is kept as written.
 
 ### [`CXMLParser::mcProlog`]
 
@@ -69,10 +68,10 @@ Initialises the parser over a text, with XML's white space, quoted values and na
 prolog and no entities.  The four forms take the text with a length or zero terminated, and the document itself or the
 markup whose document it is.  The text isn't copied and must not hold a carriage return ([`CBaseParser`]).
 
-- `szFileName`: a name for the text; only the error for nesting too deeply prints it.
+- `szFileName`: a name for the text; only the errors [`CBaseParser::BeginTag`] logs print it.
 - `pcLogger`: where the warnings go.
-- `uiMaxDepth`: how many elements may be open at once; one more is an error.  256 ([`PARSER_MAX_DEPTH`]) if it isn't
-  given.
+- `uiMaxDepth`: how many elements may be open at once; one more is an error.  [`PARSER_MAX_DEPTH`] if it
+  isn't given: 256, or 32 on the W65C816.
 
 ### [`CXMLParser::Kill`]
 
@@ -188,8 +187,8 @@ room ([`CTextParser::GetIdentifier`]).  White space before the name is skipped.
 Reads `=` and a value in single or double quotes, and appends the value to pszValue with its entities decoded
 (AppendDecodedValue).  The `=` must come straight after the name; white space after it is skipped.
 
-- Returns: [`TRITRUE`]; [`TRIERROR`], with a warning logged, for a missing `=` or quote, and for a text that ends in
-  the value.
+- Returns: [`TRITRUE`]; [`TRIERROR`], with a warning logged, for a missing `=` or quote; [`TRIERROR`] with nothing
+  logged for a text that ends after the `=` or in the value.
 
 ### [`CXMLParser::AppendDecodedValue`]
 

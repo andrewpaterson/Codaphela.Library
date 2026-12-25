@@ -20,8 +20,9 @@ booleans; decimal digits with an optional sign and fraction are a [`CNumber`]; a
 an overflow, and decimals past the sixteenth are dropped, with nothing logged.  A quoted scalar is always a string.
 
 **What it refuses**, each with an error naming the line: anchors, aliases, block scalars (`|` and `>`), complex keys,
-directives, tags on collections, tags inside a flow collection, a value that goes on to the next line, a second
-document, a tab in an indent, an empty key and a key given twice in one mapping.
+directives, tags on collections and keys, tags inside a flow collection, a value that goes on to the next line, a second
+document, a tab in an indent, an empty key and a key given twice in one mapping.  A key of a flow mapping isn't checked
+for these: an anchor, an alias or a tag before it becomes part of the key (read from the code).
 
 **How it works.**  It reads by indent, a character at a time, looking ahead with Peek.  The functions for a block
 (ParseBlockNode, ParseBlockMapping and ParseBlockSequence) start at the first character of what they read and return
@@ -31,8 +32,8 @@ reads the rest of the line.  Each collection adds its tag with AddTag, which mak
 to its parent with [`CBaseParser::EndTag`].
 
 **Nesting is limited.**  Each `[`, `{` or deeper indent is another call, so a text nested deeply enough would overflow
-the stack and end the program.  More than 256 collections inside one another, or than the program gave Init, is an
-error.
+the stack and end the program.  More collections inside one another than the limit the program gave Init
+([`PARSER_MAX_DEPTH`] if it gave none: 256, or 32 on the W65C816) is an error.
 
 **A text with a carriage return** isn't read: the text parser logs an error and Parse returns [`TRIERROR`]
 ([`CBaseParser`]).  [`CYAMLFile`] turns the line ends into line feeds first; a caller of the parser does it itself.
@@ -53,8 +54,8 @@ document it is.  The text isn't copied, so it must stay until Kill.
 
 - `szFileName`: the name the errors start with.
 - `pcLogger`: where the errors go.
-- `uiMaxDepth`: how many collections may be open at once; one more is an error.  256 ([`PARSER_MAX_DEPTH`]) if it
-  isn't given.
+- `uiMaxDepth`: how many collections may be open at once; one more is an error.  [`PARSER_MAX_DEPTH`] if
+  it isn't given: 256, or 32 on the W65C816.
 
 ### [`CYAMLParser::Kill`]
 
@@ -156,8 +157,9 @@ with a character that has a meaning of its own (CheckIndicator, a `!`, a `[` or 
 
 ### [`CYAMLParser::ParseFlowKey`]
 
-Appends a flow mapping's key to pszKey and moves past its `:`, which may be on a later line.  After a quoted key the
-`:` needs no space following it, so `{"a":1}` is read as JSON would be.  An empty key is an error.
+Appends a flow mapping's key to pszKey and moves past its `:`, which may be on a later line.  After a quoted key the `:`
+needs no space following it, so `{"a":1}` is read as JSON would be.  An empty key is an error.  What the key starts with
+isn't checked, so `{&a b: 1}` has a key `&a b`.
 
 - Returns: [`TRITRUE`] or [`TRIERROR`].
 
@@ -187,8 +189,8 @@ U+FFFF, is appended as two sequences of three bytes that aren't valid UTF-8.
 ### [`CYAMLParser::ParsePlain`]
 
 Appends an unquoted scalar to pszValue: everything up to the line's end or a comment, less the white space at its end.
-In a flow collection it also stops at a `,`, a bracket or a `:`.  Outside one, a `:` that white space follows is an
-error that says to quote the value.
+In a flow collection it also stops at a `,`, a bracket, or a `:` that white space, a `,` or a bracket follows, so
+`[http://x]` is one value.  Outside one, a `:` that white space follows is an error that says to quote the value.
 
 - `bFlow`: whether the scalar is inside a flow collection.
 
@@ -202,7 +204,8 @@ string.
 Adds a tag to the current one, or as the document's root when there is none, with the parser's line and column, and
 makes it the current one.
 
-- Returns: [`TRITRUE`], always.
+- Returns: [`TRITRUE`]; [`TRIERROR`], with an error logged, if as many collections as Init allows are open already, or
+  the document has a root already.
 
 ### [`CYAMLParser::CheckKey`]
 
