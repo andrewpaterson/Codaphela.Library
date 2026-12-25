@@ -49,7 +49,7 @@ ETristate GetXMLIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bF
 
 		if ((cCurrent == ':') ||
 			(cCurrent == '_') ||
-			((uint8)cCurrent == 0xf8))
+			((uint8)cCurrent >= 0xf8))
 		{
 			bValid = true;
 		}
