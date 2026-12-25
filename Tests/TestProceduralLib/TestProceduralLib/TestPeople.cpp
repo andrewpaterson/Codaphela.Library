@@ -430,6 +430,241 @@ static void TestPersonShifts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Until they've finished what they're at, or uiMost minutes have gone by.  Whether they have.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
+{
+	uint16	ui;
+
+	for (ui = 0; ui < uiMost; ui++)
+	{
+		pcWorld->NextMinute();
+		if (pcWorld->GetSteps()->TakeTurn(pcWorld, uiWho) != ST_Doing)
+		{
+			return pcWorld->GetSteps()->IsFree(uiWho);
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool BeginTask(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint32 uiOffer)
+{
+	SWant	sWant;
+
+	sWant.Init(uiTask, 50, uiOffer, BL_Need, CN_Fun, BEHAVIOUR_NONE);
+	return pcWorld->GetSteps()->Begin(pcWorld, uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What people do in a town's shops: a drink with somebody, cards, a bath, a medic when they're ill.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonOutings(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SWant					sWant;
+	uint32					uiBar;
+	uint32					uiCards;
+	uint32					uiBath;
+	uint32					uiMedic;
+	uint32					uiPharmacy;
+	uint32					uiCorner;
+	uint32					uiOther;
+	int32					iMoney;
+	uint16					ui;
+
+	pWorld = MakePersonTestWorld(3);
+	uiBar = pWorld->AddOffer(PTA_Drink, TEST_STREET, 48, CN_Company, 100);
+	uiCards = pWorld->AddOffer(PTA_PlayCards, TEST_STREET, 48, CN_Fun, 100);
+	uiBath = pWorld->AddOffer(PTA_BatheOut, TEST_STREET, 47, CN_Dirt, 255);
+	uiMedic = pWorld->AddOffer(PTA_SeeMedic, TEST_STREET, 46, NEED_NONE, 0);
+	uiPharmacy = pWorld->AddOffer(PTA_BuyMedicine, TEST_STREET, 46, NEED_NONE, 0);
+	uiCorner = pWorld->AddOffer(PTA_HangAbout, TEST_STREET, 44, CN_Company, 60);
+
+	//By how old they are.
+	AssertTrue(pWorld->MayTake(0, uiBar));
+	AssertFalse(pWorld->MayTake(2, uiBar));
+	AssertFalse(pWorld->MayTake(3, uiMedic));
+	AssertFalse(pWorld->MayTake(0, uiCorner));
+	pWorld->GetCreature(2)->uiAge = CAG_Teen;
+	AssertTrue(pWorld->MayTake(2, uiCorner));
+	AssertFalse(pWorld->MayTake(2, uiBath));
+	AssertTrue(pWorld->MayTake(2, uiMedic));
+	pWorld->GetCreature(2)->uiAge = CAG_Child;
+
+	//Somebody who drinks wants one once a day, if there's time and money for it.
+	pWorld->SetTime(5, 19 * 60);
+	pWorld->GetPerson(4)->uiHabits = HABIT_DRINKS;
+	pWorld->GetPerson(4)->uiDress = PDR_Street;
+	pWorld->GetHouseholdOf(4)->iMoney = 300;
+	sWant.Init();
+	pWorld->FindHabit(4, &sWant);
+	AssertInt(PTA_Drink, sWant.uiTask);
+	AssertInt((int)uiBar, (int)sWant.uiOffer);
+	pWorld->GetHouseholdOf(4)->iMoney = TEST_TREAT_PRICE - 1;
+	sWant.Init();
+	pWorld->FindHabit(4, &sWant);
+	AssertTrue(sWant.uiTask != PTA_Drink);
+	pWorld->GetHouseholdOf(4)->iMoney = 300;
+	pWorld->SetTime(5, 3 * 60);
+	sWant.Init();
+	pWorld->FindHabit(4, &sWant);
+	AssertTrue(sWant.uiTask != PTA_Drink);
+
+	//They drink it, it's paid for, and the glass is gone.
+	pWorld->SetTime(5, 19 * 60);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_Drink, uiBar));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(300 - TEST_TREAT_PRICE, pWorld->GetHouseholdOf(4)->iMoney);
+	AssertInt(HABIT_DRINKS | HABIT_DRANK, pWorld->GetPerson(4)->uiHabits);
+	sWant.Init();
+	pWorld->FindHabit(4, &sWant);
+	AssertTrue(sWant.uiTask != PTA_Drink);
+	AssertInt((int)ITEM_NONE, (int)pWorld->GetItems()->GetFirstCarried(4));
+
+	//Two at the same table know each other from then on.
+	uiOther = pWorld->AddOffer(PTA_PlayCards, TEST_STREET, 48, CN_Fun, 100);
+	pWorld->SetPlace(4, pWorld->GetOffers()->Get(uiCards)->sPlace);
+	pWorld->SetPlace(5, pWorld->GetOffers()->Get(uiCards)->sPlace);
+	pWorld->GetTies()->Remove(4, 5);
+	pWorld->GetTies()->Remove(5, 4);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_PlayCards, uiCards));
+	AssertTrue(BeginTask(&pWorld, 5, PTA_PlayCards, uiOther));
+	for (ui = 0; ui < 200; ui++)
+	{
+		pWorld->NextMinute();
+		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+	}
+	AssertNotNull(pWorld->GetTies()->Find(4, 5));
+	AssertNotNull(pWorld->GetTies()->Find(5, 4));
+
+	//The stake's lost, or it's won twice over.
+	iMoney = pWorld->GetHouseholdOf(4)->iMoney;
+	AssertTrue(BeginTask(&pWorld, 4, PTA_PlayCards, uiCards));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertTrue((pWorld->GetHouseholdOf(4)->iMoney == iMoney - TEST_TREAT_PRICE) || (pWorld->GetHouseholdOf(4)->iMoney == iMoney + TEST_TREAT_PRICE));
+	AssertInt(HABIT_GAMBLED, pWorld->GetPerson(4)->uiHabits & HABIT_GAMBLED);
+
+	//Out of the bath they're clean and dressed to go.
+	pWorld->GetCreature(4)->auiLevels[CN_Dirt] = 20;
+	AssertTrue(BeginTask(&pWorld, 4, PTA_BatheOut, uiBath));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(PDR_Street, pWorld->GetPerson(4)->uiDress);
+	AssertTrue(pWorld->GetCreature(4)->auiLevels[CN_Dirt] > 200);
+
+	//Whoever's ill sees a medic, or has something for it if they can't pay one.
+	pWorld->SetTime(5, 14 * 60);
+	pWorld->GetCreature(4)->uiUnwell = 3;
+	pWorld->GetHouseholdOf(4)->iMoney = 300;
+	sWant.Init();
+	pWorld->FindCare(4, &sWant);
+	AssertInt(PTA_SeeMedic, sWant.uiTask);
+	AssertInt(PDU_Unwell, sWant.sReason.uiWhat);
+	pWorld->GetHouseholdOf(4)->iMoney = 1;
+	sWant.Init();
+	pWorld->FindCare(4, &sWant);
+	AssertInt(PTA_BuyMedicine, sWant.uiTask);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_BuyMedicine, uiPharmacy));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(1, pWorld->GetCreature(4)->uiUnwell);
+	pWorld->GetHouseholdOf(4)->iMoney = 300;
+	AssertTrue(BeginTask(&pWorld, 4, PTA_SeeMedic, uiMedic));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(0, pWorld->GetCreature(4)->uiUnwell);
+	AssertInt(300 - TEST_MEDIC_PRICE, pWorld->GetHouseholdOf(4)->iMoney);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pawn shop when there's nothing left, and then the moneylender, who's paid before anything else is.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonPledges(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psHousehold;
+	SWant					sWant;
+	uint32					uiPawn;
+	uint32					uiLender;
+	uint8					ui;
+
+	pWorld = MakePersonTestWorld(3);
+	uiPawn = pWorld->AddOffer(PTA_Pawn, TEST_STREET, 46, NEED_NONE, 0);
+	uiLender = pWorld->AddOffer(PTA_BorrowMoney, TEST_STREET, 46, NEED_NONE, 0);
+	psHousehold = pWorld->GetHouseholdOf(4);
+	pWorld->SetTime(5, 14 * 60);
+
+	psHousehold->iMoney = 100;
+	sWant.Init();
+	pWorld->FindMoney(4, &sWant);
+	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+
+	psHousehold->iMoney = 0;
+	for (ui = 1; ui <= PLEDGES_MOST; ui++)
+	{
+		sWant.Init();
+		psHousehold->iMoney = 0;
+		pWorld->FindMoney(4, &sWant);
+		AssertInt(PTA_Pawn, sWant.uiTask);
+		AssertInt(PDU_Money, sWant.sReason.uiWhat);
+		AssertTrue(BeginTask(&pWorld, 4, PTA_Pawn, uiPawn));
+		AssertTrue(PassUntilDone(&pWorld, 4, 200));
+		AssertInt(ui, psHousehold->uiPledges);
+		AssertInt(PLEDGE_WORTH, psHousehold->iMoney);
+	}
+
+	//Nothing's left to pawn.
+	psHousehold->iMoney = 0;
+	sWant.Init();
+	pWorld->FindMoney(4, &sWant);
+	AssertInt(PTA_BorrowMoney, sWant.uiTask);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_BorrowMoney, uiLender));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(LOAN, psHousehold->iMoney);
+	AssertInt(LOAN_OWED, psHousehold->uiDebt);
+
+	//Nobody's lent more until they've paid.
+	psHousehold->iMoney = 0;
+	sWant.Init();
+	pWorld->FindMoney(4, &sWant);
+	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+
+	//Half of what they have, and a tenth more for the rest.
+	psHousehold->iMoney = 100;
+	pWorld->PayDebt(pWorld->GetPerson(4)->uiHousehold);
+	AssertInt(50, psHousehold->iMoney);
+	AssertInt(209, psHousehold->uiDebt);
+	psHousehold->iMoney = 1000;
+	pWorld->PayDebt(pWorld->GetPerson(4)->uiHousehold);
+	AssertInt(791, psHousehold->iMoney);
+	AssertInt(0, psHousehold->uiDebt);
+
+	//They get back what's theirs once they can well pay for it.
+	sWant.Init();
+	pWorld->FindMoney(4, &sWant);
+	AssertInt(PTA_Pawn, sWant.uiTask);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_Pawn, uiPawn));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(PLEDGES_MOST - 1, psHousehold->uiPledges);
+	AssertInt(791 - PLEDGE_COSTS, psHousehold->iMoney);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where they all are, how they all feel and what they've got.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -501,6 +736,8 @@ void TestPeople(void)
 	TestPersonMarks();
 	TestPersonRanks();
 	TestPersonShifts();
+	TestPersonOutings();
+	TestPersonPledges();
 	TestPersonWeeks();
 	TestPeopleSaved();
 

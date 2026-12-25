@@ -25,8 +25,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonWorld.h"
 
 
-#define SMOKE_EACH		150		//Minutes.
-#define SMOKE_STRENGTH	45
 #define DUE_SOON		150		//Minutes: long enough to take a child to school and not be late.
 #define FETCH_SOONER	10		//Minutes before a child's out of school that somebody means to be there,
 #define FETCH_LATER		45		//and after it that a child comes home alone.
@@ -48,6 +46,9 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 	"it's a working day",
 	"it's a school day",
 	"they've no work",
+	"they're not well",
+	"they're short of money",
+	"their hair wants cutting",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -275,6 +276,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 		Borrow(uiHousehold);
 	}
 	eRent = mpHouseholds->PayRent(uiHousehold);
+	PayDebt(uiHousehold);
 	if (eRent == RW_MustGo)
 	{
 		MoveHome(uiHousehold, false);
@@ -428,6 +430,10 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	{
 		PassDay(uiWho);
 	}
+	if (muiMinute == HABITS_ANEW + (uiWho & 0x3f))
+	{
+		GetPerson(uiWho)->uiHabits &= (uint8)~(HABIT_DRANK | HABIT_GAMBLED);
+	}
 	if (IsServed(uiWho))
 	{
 		psCreature = GetCreature(uiWho);
@@ -466,6 +472,8 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindChild(uiWho, psWant);
 	FindChore(uiWho, psWant);
 	FindHabit(uiWho, psWant);
+	FindCare(uiWho, psWant);
+	FindMoney(uiWho, psWant);
 	if ((psWant->uiTask == CTA_Linger) && (GetPerson(uiWho)->uiDress <= PDR_Office) && IsHome(uiWho))
 	{
 		psWant->Init(PTA_DressForHome, 2, ITEM_NONE, BL_Task, 0, BEHAVIOUR_NONE);
@@ -646,23 +654,6 @@ void CPersonWorld::Claim(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A smoke, by the door of where they live or of where they are.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
-{
-	SWant	sWant;
-
-	if (((GetPerson(uiWho)->uiHabits & HABIT_SMOKES) != 0) && IsMinutePast(muiNow, (uint16)(GetPerson(uiWho)->uiSmoked + SMOKE_EACH)) && IsHome(uiWho) && !IsNight(uiWho))
-	{
-		sWant.Init(PTA_Smoke, SMOKE_STRENGTH, ITEM_NONE, BL_Need, CN_Fun, BEHAVIOUR_NONE);
-		KeepStronger(psWant, &sWant);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether it takes them somewhere that isn't home.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -719,7 +710,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 //
 // An offer's role is for one of a household, the first being 1, or for anyone if
-// it's 0.
+// it's 0, who's of an age for what's done there.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayTake(uint16 uiWho, uint32 uiOffer)
@@ -727,6 +718,10 @@ bool CPersonWorld::MayTake(uint16 uiWho, uint32 uiOffer)
 	SOffer*	psOffer;
 
 	psOffer = mpOffers->Get(uiOffer);
+	if (!IsTaskForAge(psOffer->uiTask, GetCreature(uiWho)->uiAge))
+	{
+		return false;
+	}
 	if ((GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (psOffer->uiRole == 0))
 	{
 		return psOffer->uiRole == 0;
@@ -749,6 +744,10 @@ int16 CPersonWorld::GetLiking(uint16 uiWho, uint32 uiOffer)
 	EScaleSide	eThrifty;
 
 	iLiking = CCreatureWorld::GetLiking(uiWho, uiOffer);
+	if (IsTaskSocial(mpOffers->Get(uiOffer)->uiTask))
+	{
+		iLiking = (int16)(iLiking + GetSocialLiking(uiWho, uiOffer));
+	}
 	iPrice = (int16)GetPrice(uiOffer);
 	if ((iPrice == 0) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
 	{
@@ -826,6 +825,9 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Outside:
 	case PAT_Larder:
 	case PAT_Round:
+	case PAT_Goods:
+	case PAT_Till:
+	case PAT_Locker:
 		return true;
 	default:
 		return CCreatureWorld::FindAt(uiWho, uiAt, psStep, psAt);
@@ -879,6 +881,10 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		Meet(uiWho, CN_Fun, CREATURE_FUN);
 		return true;
 	default:
+		if ((psStep->uiAct >= PAC_ServeDrink) && (psStep->uiAct <= PAC_Mix))
+		{
+			return DoOuting(uiWho, psStep, uiOffer);
+		}
 		return CCreatureWorld::DoAct(uiWho, psStep, uiOffer);
 	}
 }
@@ -1077,13 +1083,14 @@ bool CPersonWorld::EmptyBin(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// All of theirs is clean again.
+// All of theirs is clean again.  Nobody's kept from it for want of money.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::WashClothes(uint16 uiWho)
 {
 	uint32	uiItem;
 
+	mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, GetWashPrice(uiWho));
 	uiItem = mpItems->FindCarried(uiWho, PIT_Washing);
 	if (uiItem != ITEM_NONE)
 	{

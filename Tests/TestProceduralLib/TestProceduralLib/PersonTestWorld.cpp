@@ -233,6 +233,7 @@ bool CPersonTestWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep,
 	switch (uiAt)
 	{
 	case PAT_Shop:
+	case PAT_Goods:
 		psAt->sPlace.Init(TEST_SHOP_ALONG, 0);
 		return true;
 	case PAT_Larder:
@@ -255,7 +256,19 @@ bool CPersonTestWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep,
 //////////////////////////////////////////////////////////////////////////
 uint16 CPersonTestWorld::GetPrice(uint32 uiOffer)
 {
-	return (uint16)((mpOffers->Get(uiOffer)->uiTask == PTA_EatFromMachine) ? TEST_MEAL_PRICE : 0);
+	switch (mpOffers->Get(uiOffer)->uiTask)
+	{
+	case PTA_EatFromMachine:
+		return TEST_MEAL_PRICE;
+	case PTA_Drink:
+	case PTA_PlayCards:
+	case PTA_BatheOut:
+		return TEST_TREAT_PRICE;
+	case PTA_SeeMedic:
+		return TEST_MEDIC_PRICE;
+	default:
+		return 0;
+	}
 }
 
 
@@ -301,6 +314,46 @@ bool CPersonTestWorld::DressFor(uint16 uiWho, uint8 uiDress)
 uint32 CPersonTestWorld::FindWorkOffice(uint16 uiWho)
 {
 	return ((muiMinute > 9 * 60) && (muiMinute < 16 * 60)) ? muiOffice : ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first there is along the street.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonTestWorld::FindOffer(uint16 uiWho, uint16 uiTask)
+{
+	uint32	uiOffer;
+
+	for (uiOffer = mpOffers->GetFirst(TEST_STREET); uiOffer != ITEM_NONE; uiOffer = mpOffers->GetNext(uiOffer))
+	{
+		if ((mpOffers->Get(uiOffer)->uiTask == uiTask) && MayTake(uiWho, uiOffer))
+		{
+			return uiOffer;
+		}
+	}
+	return ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonTestWorld::FindCompanion(uint16 uiWho)
+{
+	uint16	ui;
+
+	for (ui = 0; ui < TEST_PEOPLE; ui++)
+	{
+		if ((ui != uiWho) && (GetTaskOf(ui) == GetTaskOf(uiWho)) && GetPlace(ui).Is(GetPlace(uiWho)))
+		{
+			return ui;
+		}
+	}
+	return BEHAVIOUR_NONE;
 }
 
 

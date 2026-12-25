@@ -30,6 +30,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CREATURE_THINKS_EACH	4		//Minutes: how often someone who's busy looks for something better to do.
 #define CREATURE_COMPANY		70		//What a while with someone does for loneliness,
 #define CREATURE_FUN			25		//and for boredom.
+#define TIE_NEARBY				3		//Minutes: how near one who's avoided has to be to be minded, or a friend to be joined.
 #define CREATURE_TENDED			60		//Minutes one of the young is left alone for, once somebody has gone to them.
 
 

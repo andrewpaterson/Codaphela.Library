@@ -71,6 +71,19 @@ enum EPersonTask
 	PTA_Rounds,			//Of all of a place, as a guard or a cleaner does.
 	PTA_NapAtPost,
 	PTA_FindWork,		//They queue where it's to be had.
+	PTA_Drink,			//At a bar.
+	PTA_PlayCards,		//For a stake, which is what the offer costs.
+	PTA_PlayMachine,
+	PTA_Dance,
+	PTA_Sing,
+	PTA_BatheOut,		//At a bathhouse.
+	PTA_ShowerOut,
+	PTA_Haircut,
+	PTA_SeeMedic,
+	PTA_BuyMedicine,	//By those who can't pay a medic.
+	PTA_Pawn,			//Or get back what they pawned.
+	PTA_BorrowMoney,	//Of a moneylender.
+	PTA_HangAbout,		//As teens do.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -95,6 +108,14 @@ enum EPersonAct
 	PAC_Smoked,
 	PAC_AskForWork,
 	PAC_Serve,				//A meal's put in their hands.
+	PAC_ServeDrink,			//The first of CPersonWorld::DoOuting's.
+	PAC_Drank,
+	PAC_Cards,				//They've won twice their stake, or nothing.
+	PAC_Treated,			//They're well again.
+	PAC_Medicine,			//They'll be ill for half as long.
+	PAC_Pawn,
+	PAC_Borrow,
+	PAC_Mix,				//With somebody who's there for the same, and may be a friend from then on.
 	PAC_Own = CAC_Own + 32,
 };
 
@@ -115,6 +136,9 @@ enum EPersonAt
 	PAT_TheirPost,		//Of whom the task's about.
 	PAT_Larder,
 	PAT_Round,			//Anywhere where they work that there's something to see to, another each time.
+	PAT_Goods,			//What a shop has on its shelves.
+	PAT_Till,			//Where what the offer's of is paid for.
+	PAT_Locker,			//There too, for what they take off.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -127,6 +151,7 @@ enum EPersonItem
 	PIT_Rubbish,
 	PIT_Sack,
 	PIT_Washing,
+	PIT_Drink,			//In its glass.
 	PIT_Own = 32,		//A town's own, its clothes among them.
 };
 
@@ -158,6 +183,8 @@ extern const STaskKind gasPersonTasks[PTA_Num];
 bool	IsWorkTask(uint16 uiTask);
 bool	IsTaskOutdoors(uint16 uiTask);
 bool	IsTaskUndressed(uint16 uiTask);
+bool	IsTaskSocial(uint16 uiTask);
+bool	IsTaskForAge(uint16 uiTask, uint8 uiAge);
 
 
 #endif // __PERSON_TASKS_H__

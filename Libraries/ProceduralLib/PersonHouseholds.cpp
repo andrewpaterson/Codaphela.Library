@@ -123,8 +123,8 @@ uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32
 	psHousehold->uiPeople = uiPeople;
 	psHousehold->uiWeeksOwed = 0;
 	psHousehold->uiMoves = 0;
-	psHousehold->uiPad = 0;
-	psHousehold->uiPad2 = 0;
+	psHousehold->uiPledges = 0;
+	psHousehold->uiDebt = 0;
 	for (ui = 0; ui < PCH_Num; ui++)
 	{
 		psHousehold->auiClaimed[ui] = 0;

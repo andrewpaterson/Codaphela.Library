@@ -24,7 +24,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CreatureWorld.h"
 
 
-#define TIE_NEARBY		3		//Minutes: how near one who's avoided has to be to be minded.
 #define TIE_FEAR		110		//What that takes off how safe they feel.
 #define TIE_GROWS		2		//What a while together adds to a feeling.
 #define QUARREL_COSTS	-24

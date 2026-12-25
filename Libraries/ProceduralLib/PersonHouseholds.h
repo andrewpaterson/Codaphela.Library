@@ -66,8 +66,8 @@ struct SHousehold
 	uint8	uiPeople;
 	uint8	uiWeeksOwed;
 	uint8	uiMoves;				//How often they've moved home.
-	uint8	uiPad;
-	uint16	uiPad2;
+	uint8	uiPledges;				//Things of theirs at a pawn shop.
+	uint16	uiDebt;					//To a moneylender.
 	uint16	auiClaimed[PCH_Num];	//Until when somebody has each of the chores in hand,
 	uint8	auiClaimer[PCH_Num];	//and which of them.
 	SPlace	sLitter;				//Where something was left lying,
