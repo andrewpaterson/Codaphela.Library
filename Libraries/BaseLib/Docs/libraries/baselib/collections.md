@@ -587,7 +587,7 @@ queue though they gain no speed from it: each says what it is.  A new element ge
 isn't zeroed.
 
 [`BinaryHeapPush`] and [`BinaryHeapPop`] keep a min-heap in a [`CArrayTemplate`]: the array is the heap's only
-state.
+state.  A push the array can't grow for returns false and leaves the heap as it was.
 
 [`CUnionFindBase`]`<SIZE>` ([`CUnionFind`], [`CUnionFindLarge`]) is a parent array with path halving.
 [`CUnionFindBase::Join`] makes the lower root the other's parent, so a set's root is its lowest element (as KiCad's
