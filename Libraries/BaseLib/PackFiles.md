@@ -295,11 +295,11 @@ The bytes go at the end of what is written; the first write sets the file's star
 ### [`CPackFiles::Tell`]
 
 Returns psPackFile's position, in bytes from its start.  When reading, it switches the underlying file to psPackFile
-first if another file was read last (ChangeReadFiles).  It is wrong in two cases: for a file being written that has
-no byte yet, it returns the position in the pack file, since the file's start is still 0; and for a file that wasn't
-opened with ReadOpen (the class's description says why).  Its second check of mpsLastAccessed can never be true.
+first if another file was read last (ChangeReadFiles).  It is wrong for a file that wasn't opened with ReadOpen (the
+class's description says why).
 
-- Returns: -1 if the pack is being written and psPackFile isn't the file being written.
+- Returns: -1 if the pack is being written and psPackFile isn't the file being written, or if the underlying file
+  couldn't be switched.
 
 ### [`CPackFiles::Flush`]
 

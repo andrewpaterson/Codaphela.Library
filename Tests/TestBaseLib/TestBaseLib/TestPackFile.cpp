@@ -918,6 +918,34 @@ void TestPackFileAddFileRefused(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file being written is at its start until its first byte.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileTellBeforeWrite(void)
+{
+	CPackFiles	cPackFiles;
+	CPackFile*	pcFile;
+	CFileBasic	cBasic;
+	int			i;
+
+	AssertTrue(cPackFiles.Init(MemoryFile(), PFM_Write));
+	for (i = 0; i < 2; i++)
+	{
+		pcFile = cPackFiles.WriteOpen((i == 0) ? "First.txt" : "Second.txt");
+		AssertNotNull(pcFile);
+		cBasic.Init(pcFile);
+		AssertLong(0, pcFile->Tell());
+		AssertTrue(cBasic.WriteInt(5));
+		AssertLong(4, pcFile->Tell());
+		AssertTrue(cBasic.Close());
+		cBasic.Kill();
+	}
+	cPackFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -942,6 +970,7 @@ void TestPackFile(void)
 	TestPackFileInit();
 	TestPackFileUnpackDirectories();
 	TestPackFileAddFileRefused();
+	TestPackFileTellBeforeWrite();
 
 	MemoryKill();
 	TestStatistics();
