@@ -51,6 +51,8 @@ public:
 	void	Released(uint32 uiVKey, uint32 uiPressedFlags);
 	void	Next(void);
 	void	StartKey(void);
+	void	AppendChannel(CChars* psz, const char* szName, uint32 uiValue);
+	void	AppendState(CChars* psz, uint32 uiVKey, uint32 uiFlags, const char* szValue);
 	void	ToString(CChars* psz);
 	void	Dump(void);
 };
