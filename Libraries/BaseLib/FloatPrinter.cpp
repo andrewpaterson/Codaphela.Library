@@ -79,14 +79,18 @@ static void EndNumberString(CChars* psz, bool bAppendType, const char* szType, i
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A finite number's digits: a normal one's, whose mantissa has a 1 before
+// it, or a subnormal one's (its exponent's bits 0), whose mantissa hasn't
+// and whose exponent is the smallest there is.
 //
 //////////////////////////////////////////////////////////////////////////
 template<class FLOAT, class INTEGER>
-char* NormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDecimals, bool bAppendType, const char* szType, INTEGER iNegativeBit, INTEGER iMantissaMask, INTEGER iFirstMantisaBit, INTEGER iExponentMask, int iExponentShift, int iReservedExponent, int iExponentBias, int iMaxSignificantDigits)
+char* FiniteNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDecimals, bool bAppendType, const char* szType, INTEGER iNegativeBit, INTEGER iMantissaMask, INTEGER iFirstMantisaBit, INTEGER iExponentMask, int iExponentShift, int iExponentBias, int iMaxSignificantDigits)
 {
 	uint8*		pui;
 	INTEGER		iMantissa;
 	bool		bNegative;
+	bool		bNormal;
 	int			iExponent;
 	INTEGER		iValue;
 	CNumber*	pcResult;
@@ -111,23 +115,29 @@ char* NormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDeci
 	iExponent = (int)((*((INTEGER*)pui) & iExponentMask) >> iExponentShift);
 	iMantissa = *((INTEGER*)pui) & iMantissaMask;
 	bNegative = FixBool((*((INTEGER*)pui) & iNegativeBit) == iNegativeBit);
+	bNormal = iExponent != 0;
 
-	iExponent = iExponent - iExponentBias;  //Convert by exponent bias.
-	iValue = (iMantissa | iFirstMantisaBit);  //Add implied [1.fraction].
+	if (bNormal)
+	{
+		iExponent = iExponent - iExponentBias;  //Convert by exponent bias.
+		iValue = (iMantissa | iFirstMantisaBit);  //Add implied [1.fraction].
+	}
+	else
+	{
+		iExponent = 1 - iExponentBias;
+		iValue = iMantissa;
+	}
 
 	cExponent.Init(iExponent);
 	cTwo.Init(2, 1, 0);
 
-	if (iExponent >= 0)
+	iWholeDigits = GetPow2DigitsToPow10Digits((iExponent >= 0) ? iExponent : -iExponent);
+	iFractionalPart = iExponent;
+	if (bNormal)
 	{
-		iWholeDigits = GetPow2DigitsToPow10Digits(iExponent);
+		iWholeDigits += 2;
+		iFractionalPart -= iExponentShift;
 	}
-	else
-	{
-		iWholeDigits = GetPow2DigitsToPow10Digits(-iExponent);
-	}
-	iWholeDigits += 2;
-	iFractionalPart = iExponent - iExponentShift;
 	if (iFractionalPart >= 0)
 	{
 		iFractionalDigits = 0;
@@ -208,120 +218,6 @@ char* NormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDeci
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-template<class FLOAT, class INTEGER>
-char* SubnormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDecimals, bool bAppendType, const char* szType, INTEGER iNegativeBit, INTEGER iMantissaMask, INTEGER iFirstMantisaBit, INTEGER iExponentMask, int iExponentShift, int iReservedExponent, int iExponentBias, int iMaxSignificantDigits)
-{
-	uint8*		pui;
-	INTEGER		iMantissa;
-	bool		bNegative;
-	int			iExponent;
-	INTEGER		iValue;
-	CNumber*	pcResult;
-	CNumber*	pcTwoPower;
-	int			iWholeDigits;
-	int			iFractionalDigits;
-	CNumber		cExponent;
-	CNumber		cTwo;
-	int			iLeftMost;
-	CChars		sz;
-	int			iFractionalPart;
-	bool		bNumeric;
-	int			iSignificantDigits;
-
-	if (!gbNumberControl)
-	{
-		FailNumberControlInitialised(__METHOD__);
-		return NULL;
-	}
-
-	pui = (uint8*)&f;
-	iExponent = 1 - iExponentBias;
-	iMantissa = *((INTEGER*)pui) & iMantissaMask;
-	bNegative = FixBool((*((INTEGER*)pui) & iNegativeBit) == iNegativeBit);
-
-	iValue = iMantissa;
-
-	cExponent.Init(iExponent);
-	cTwo.Init(2, 1, 0);
-
-	iWholeDigits = GetPow2DigitsToPow10Digits(-iExponent);
-
-	iFractionalPart = iExponent;
-	iFractionalDigits = GetPow2DigitsToPow10Digits(iFractionalPart);
-	iFractionalDigits++;
-
-	pcResult = gcNumberControl.Add(iWholeDigits, iFractionalDigits);
-	pcTwoPower = gcNumberControl.Add(iWholeDigits, iFractionalDigits);
-
-	pcTwoPower->Init(2, iWholeDigits, iFractionalDigits);
-	pcTwoPower->Power(&cExponent);
-
-	pcResult->Zero(iWholeDigits, iFractionalDigits);
-
-	INTEGER iDigit = iFirstMantisaBit;
-	for (uint i = 0; i <= (uint)iExponentShift; i++)
-	{
-		if (iValue & iDigit)
-		{
-			pcResult->Add(pcTwoPower);
-		}
-		pcTwoPower->Divide(&cTwo);
-		iDigit >>= 1;
-	}
-
-	iLeftMost = pcResult->GetFirstNonZeroDigit();
-	iSignificantDigits = iMaxSignificantDigits;
-	if (iMaxDecimals > iMaxSignificantDigits)
-	{
-		iMaxDecimals = iMaxSignificantDigits;
-	}
-
-	if (iMaxDecimals >= 0)
-	{
-		if (iLeftMost < iMaxSignificantDigits)
-		{
-			if (iLeftMost + iMaxDecimals <= iSignificantDigits)
-			{
-				iSignificantDigits = iLeftMost + iMaxDecimals;
-			}
-
-			if ((iLeftMost < 0) && (iSignificantDigits < iMaxSignificantDigits))
-			{
-				iSignificantDigits++;
-			}
-		}
-	}
-
-	if (iSignificantDigits > 0)
-	{
-		pcResult->RoundSignificant(iSignificantDigits);
-	}
-	else
-	{
-		pcResult->Zero(iWholeDigits, iFractionalDigits);
-	}
-
-	if ((!pcResult->IsError() || pcResult->IsOverflow()) && !pcResult->IsZero())
-	{
-		if (bNegative)
-		{
-			pcResult->SetSign(-1);
-		}
-	}
-
-	sz.Init();
-	bNumeric = pcResult->PrintFloating(&sz);
-	EndNumberString(&sz, bNumeric && bAppendType, szType, iMaxDecimals);
-	sz.CopyIntoBuffer(szDest, iDestLength);
-	sz.Kill();
-
-	gcNumberControl.Remove(2);
-	return szDest;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -345,11 +241,7 @@ char* NumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDecimals, 
 	pui = (uint8*)&f;
 	iExponent = (int)((*((INTEGER*)pui) & iExponentMask) >> iExponentShift);
 
-	if (iExponent == 0)
-	{
-		return SubnormalNumberToString<FLOAT, INTEGER>(szDest, iDestLength, f, iMaxDecimals, bAppendType, szType, iNegativeBit, iMantissaMask, iFirstMantisaBit, iExponentMask, iExponentShift, iReservedExponent, iExponentBias, iMaxSignificantDigits);
-	}
-	else if (iExponent == iReservedExponent)
+	if (iExponent == iReservedExponent)
 	{
 		CChars		sz;
 		iMantissa = *((INTEGER*)pui) & iMantissaMask;
@@ -373,10 +265,7 @@ char* NumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDecimals, 
 
 		return szDest;
 	}
-	else
-	{
-		return NormalNumberToString<FLOAT, INTEGER>(szDest, iDestLength, f, iMaxDecimals, bAppendType, szType, iNegativeBit, iMantissaMask, iFirstMantisaBit, iExponentMask, iExponentShift, iReservedExponent, iExponentBias, iMaxSignificantDigits);
-	}
+	return FiniteNumberToString<FLOAT, INTEGER>(szDest, iDestLength, f, iMaxDecimals, bAppendType, szType, iNegativeBit, iMantissaMask, iFirstMantisaBit, iExponentMask, iExponentShift, iExponentBias, iMaxSignificantDigits);
 }
 
 
