@@ -98,6 +98,8 @@ void* CCountingAllocator::Realloc(void* pv, lsize uiSize)
 	lsize						tOffset;
 	lsize						tAllocSize;
 	lsize						tSystemSize;
+	lsize						uiOldSize;
+	lsize						uiOldSystemSize;
 
 	tOffset = mpcAlloc->SizeOffset();
 	if (tOffset == 0)
@@ -111,20 +113,22 @@ void* CCountingAllocator::Realloc(void* pv, lsize uiSize)
 		tSystemSize = uiSize + tOffset;
 	}
 
+	//The old size is read now, as the header may have gone after, and comes off the totals only if pv is reallocated.
+	uiOldSize = 0;
+	uiOldSystemSize = 0;
 	if (pv)
 	{
 		if (tOffset == 0)
 		{
 			ps = DataGetHeader<SCountingMemoryAllocation, void>(pv);
-			muiUserSize -= ps->uiSize;
-			muiSystemSize -= (ps->uiSize + sizeof(SCountingMemoryAllocation));
+			uiOldSystemSize = ps->uiSize + sizeof(SCountingMemoryAllocation);
 		}
 		else
 		{
 			ps = (SCountingMemoryAllocation*)RemapSinglePointer(pv, -(ptrdiff_t)tOffset);
-			muiUserSize -= ps->uiSize;
-			muiSystemSize -= (ps->uiSize + tOffset);
+			uiOldSystemSize = ps->uiSize + tOffset;
 		}
+		uiOldSize = ps->uiSize;
 	}
 
 	if (tOffset == 0)
@@ -132,8 +136,8 @@ void* CCountingAllocator::Realloc(void* pv, lsize uiSize)
 		ps = (SCountingMemoryAllocation*)mpcAlloc->Realloc(DataGetHeader<SCountingMemoryAllocation, void>(pv), tAllocSize);
 		if (ps)
 		{
-			muiUserSize += uiSize;
-			muiSystemSize += tSystemSize;
+			muiUserSize += uiSize - uiOldSize;
+			muiSystemSize += tSystemSize - uiOldSystemSize;
 
 			ps->uiSize = uiSize;
 			return HeaderGetData<SCountingMemoryAllocation, void>(ps);
@@ -145,8 +149,8 @@ void* CCountingAllocator::Realloc(void* pv, lsize uiSize)
 		pv = mpcAlloc->Realloc(pv, tAllocSize);
 		if (pv)
 		{
-			muiUserSize += uiSize;
-			muiSystemSize += tSystemSize;
+			muiUserSize += uiSize - uiOldSize;
+			muiSystemSize += tSystemSize - uiOldSystemSize;
 		}
 		return pv;
 	}
