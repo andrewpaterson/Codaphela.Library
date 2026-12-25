@@ -1,6 +1,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/PointerFunctions.h"
@@ -717,6 +718,37 @@ void TestChunkFileFileSystemNoChunks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk with no name isn't begun, and the file goes on as if it hadn't been asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileFileSystemNoName(void)
+{
+	CChunkFile				cChunkFile;
+	CChunkFileFileSystem	cFileSystem;
+	SLogConfig				sLogConfig;
+
+	cChunkFile.Init(MemoryFile());
+	cFileSystem.Init(&cChunkFile);
+	AssertTrue(cFileSystem.WriteOpen());
+	TestChunkFileFileSystemWriteText(&cFileSystem, "Box/One", "1");
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cFileSystem.WriteChunkBegin(""));
+	AssertFalse(cFileSystem.WriteChunkBegin(NULL));
+	gcLogger.SetConfig(&sLogConfig);
+	TestChunkFileFileSystemWriteText(&cFileSystem, "Box/Two", "2");
+	AssertTrue(cFileSystem.WriteClose());
+
+	AssertTrue(cFileSystem.ReadOpen());
+	TestChunkFileFileSystemAssertText(&cFileSystem, "Box/One", "1");
+	TestChunkFileFileSystemAssertText(&cFileSystem, "Box/Two", "2");
+	AssertTrue(cFileSystem.ReadClose());
+	cFileSystem.Kill();
+	cChunkFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChunkFileFileSystem(void)
@@ -732,6 +764,7 @@ void TestChunkFileFileSystem(void)
 	TestChunkFileFileSystemDamaged();
 	TestChunkFileFileSystemWriteAgain();
 	TestChunkFileFileSystemNoChunks();
+	TestChunkFileFileSystemNoName();
 
 	MemoryKill();
 	TestStatistics();
