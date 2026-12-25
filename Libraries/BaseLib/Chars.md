@@ -566,8 +566,8 @@ marker it then adds stands under the right column whatever the tabs are worth.
 ### [`CCharsBase::WriteString`]
 
 Writes the string's array to pcWriter: its allocator and counts and then its characters, zero included
-([`CArrayBlockBase::Write`]).  An empty string sharing the zero byte is written as an array of no elements.  It
-pairs with ReadString.
+([`CArrayBlockBase::Write`]).  An empty string sharing the zero byte is written as an array of no elements, and a
+string that borrows its text (Fake) as a copy with its own array.  It pairs with ReadString.
 
 - Returns: false if a write failed.
 

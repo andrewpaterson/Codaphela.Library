@@ -3317,17 +3317,24 @@ void CCharsBase<STRING, TEXT>::MakeCPlusPlus(void)
 template<class STRING, class TEXT>
 bool CCharsBase<STRING, TEXT>::WriteString(CFileWriter* pcWriter)
 {
-	TEXT c;
+	TEXT	c;
+	STRING	szOwn;
+	bool	bResult;
 
-	if (!IsFakeEmpty())
-	{
-		return mcText.Write(pcWriter);
-	}
-	else
+	if (IsFakeEmpty())
 	{
 		c.Fake(NULL, 0);
 		return c.Write(pcWriter);
 	}
+	if (mcText.IsMalloc(&gcNullAllocator))
+	{
+		//Borrowed: its array's mallocator couldn't allocate what is read, and it may have no zero.
+		szOwn.Init((STRING*)this);
+		bResult = szOwn.WriteString(pcWriter);
+		szOwn.Kill();
+		return bResult;
+	}
+	return mcText.Write(pcWriter);
 }
 
 
