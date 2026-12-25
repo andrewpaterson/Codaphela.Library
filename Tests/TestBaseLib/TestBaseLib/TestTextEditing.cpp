@@ -1858,7 +1858,7 @@ class CTestTextEditingWrapView : public CTestTextEditingView
 public:
 	size	NumRows(void) override { return (size)((mpcDocument->Length() + 4) / 5); }
 	size	GetRowStart(size uiRow) override { return (size)(uiRow * 5); }
-	int32	GetPositionX(size uiPosition, bool bRowEnd) override { return (int32)(uiPosition - FindRow(uiPosition, bRowEnd) * 5); }
+	int32	GetPositionX(size uiPosition, bool bRowEnd) override { return (int32)uiPosition - (int32)FindRow(uiPosition, bRowEnd) * 5; }
 
 	size	FindRow(size uiPosition, bool bRowEnd) override
 	{
