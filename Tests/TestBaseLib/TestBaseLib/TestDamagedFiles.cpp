@@ -1244,7 +1244,8 @@ void TestDamagedArrayCounts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// More than is read at once, so read in several parts.
+// More than is read at once, so read in several parts, and under the 64KB
+// an array can hold with a 16 bit size.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestReadLongArrays(void)
@@ -1261,7 +1262,7 @@ void TestReadLongArrays(void)
 
 	aiArray.Init();
 	abArray.Init();
-	for (i = 0; i < 20000; i++)
+	for (i = 0; i < 12000; i++)
 	{
 		aiArray.Add((int)(i * 7));
 	}
@@ -1273,15 +1274,15 @@ void TestReadLongArrays(void)
 	AssertTrue(aiArray.Write(&cFile));
 	AssertTrue(abArray.Write(&cFile));
 	cFile.Close();
-	AssertTrue(pcMemory->GetBufferSize() > 20000 * sizeof(int));
+	AssertTrue(pcMemory->GetBufferSize() > 12000 * sizeof(int));
 
 	cFile.Open(EFM_Read);
 	AssertTrue(aiRead.Read(&cFile));
 	AssertTrue(abRead.Read(&cFile));
 	cFile.Close();
 	cFile.Kill();
-	AssertSize(20000, aiRead.NumElements());
-	AssertInt(0, memcmp(aiArray.GetData(), aiRead.GetData(), 20000 * sizeof(int)));
+	AssertSize(12000, aiRead.NumElements());
+	AssertInt(0, memcmp(aiArray.GetData(), aiRead.GetData(), 12000 * sizeof(int)));
 	AssertLSize(100003, abRead.NumElements());
 	bSame = true;
 	for (ui = 0; ui < 100003; ui++)
