@@ -306,10 +306,6 @@ void CTextParser::SkipNewLine(void)
 	{
 		StepRight();
 	}
-	else if (mszParserPos == mszEndOfText)
-	{
-		StepRight();
-	}
 }
 
 
@@ -2211,16 +2207,13 @@ ETristate CTextParser::FindEndOfLine(void)
 	cCurrent = 0;
 	for (;;)
 	{
-		//If we have no more text then ... blah, blah, blah
+		//The last line may have no line feed: it ends after the text's last character.
 		if (mbOutsideText)
 		{
-			mszParserPos = mszEndOfText;
-			miColumn--;  //This might work.
 			PassPosition();
 			return TRITRUE;
 		}
 
-		//If we get find an end of line character we've gone to far, go right again.
 		cCurrent = mszParserPos[0];
 		if (cCurrent == '\n')
 		{
@@ -2347,10 +2340,6 @@ ETristate CTextParser::ReadLine(CTextParser* pcLine)
 	szEnd = mszParserPos;
 
 	SkipNewLine();
-	if (mbOutsideText)
-	{
-		szEnd++;
-	}
 
 	pcLine->Init(szStart, (size)(szEnd - szStart));
 	pcLine->mbAnnotated = mbAnnotated;

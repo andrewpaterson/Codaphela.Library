@@ -1235,6 +1235,51 @@ void TestTextParserFindWholeIdentifier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A last line with no line feed is read whole, and one with a line feed doesn't have it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserLastLine(void)
+{
+	CTextParser		cTextParser;
+	CTextParser		cLine;
+	CChars			sz;
+
+	cTextParser.Init("first\nabc def");
+	AssertTritrue(cTextParser.FindExactCharacterSequence(" def"));
+	sz.Init();
+	cTextParser.GetLineLocationMarkerString(&sz);
+	AssertString("abc def\n   ^", sz.Text());
+	sz.Kill();
+	AssertTritrue(cTextParser.FindEndOfLine());
+	AssertTrue(cTextParser.IsOutside());
+	AssertLSize(7, cTextParser.Column());
+	cTextParser.Kill();
+
+	cTextParser.Init("ab\ncde");
+	AssertTritrue(cTextParser.ReadLine(&cLine));
+	AssertLSize(2, cLine.Length());
+	cLine.Kill();
+	AssertTritrue(cTextParser.ReadLine(&cLine));
+	AssertLSize(3, cLine.Length());
+	cLine.Kill();
+	AssertTrierror(cTextParser.ReadLine(&cLine));
+	cLine.Kill();
+	cTextParser.Kill();
+
+	cTextParser.Init("ab\ncd\n");
+	AssertTritrue(cTextParser.ReadLine(&cLine));
+	cLine.Kill();
+	AssertTritrue(cTextParser.ReadLine(&cLine));
+	AssertLSize(2, cLine.Length());
+	cLine.Kill();
+	AssertTrierror(cTextParser.ReadLine(&cLine));
+	cLine.Kill();
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1267,6 +1312,7 @@ void TestTextParser(void)
 	TestTextParserTextEnd();
 	TestTextParserNumberComment();
 	TestTextParserFindWholeIdentifier();
+	TestTextParserLastLine();
 
 	TestStatistics();
 }

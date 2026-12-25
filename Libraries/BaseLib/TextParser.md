@@ -162,8 +162,7 @@ counts as white space, comments included, is that function's to say.
 
 ### [`CTextParser::SkipNewLine`]
 
-Steps over a line feed if the position is on one.  If it is on the last character of the text instead, whatever that
-is, it steps over that, which is how ReadLine gets past a last line with no line feed.  It does nothing off the text.
+Steps over a line feed if the position is on one, and does nothing if it isn't or is off the text.
 
 ### [`CTextParser::Restart`]
 
@@ -568,8 +567,8 @@ Moves the position back to the first character of its line.
 
 ### [`CTextParser::FindEndOfLine`]
 
-Moves the position on to the line feed that ends its line.  On a last line with no line feed it stops on the text's
-last character, not after it, so the two cases differ by one.
+Moves the position on to the line feed that ends its line, or on a last line with no line feed to after the text's last
+character, where it is off the text.  Either is one past the line's last character.
 
 - Returns: [`TRITRUE`]; [`TRIERROR`] if the position is off the text.
 
@@ -606,9 +605,6 @@ Reads the quote that GetHFOpeningQuote found.
 Initialises pcLine as a parser over the line the position is on, without its line feed, and moves the position to the
 start of the next line.  The line isn't copied: pcLine reads the same text.  The caller kills pcLine.  Nothing calls
 it.
-
-A text that ends in a line feed gives its last line with the line feed in it (tested): FindEndOfLine and SkipNewLine
-treat the text's last character as a last line's.
 
 - Returns: [`TRITRUE`]; [`TRIERROR`] at the end of the text, with pcLine initialised with no text.
 
