@@ -227,6 +227,24 @@ void TestTextSearchRegex(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A search past the text's end isn't one that was given up on, though the one before it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextSearchGaveUp(void)
+{
+	CTextSearch	cSearch;
+
+	cSearch.Init("(a+)+b", true, false, true);
+	AssertSize(TEXT_SEARCH_NOT_FOUND, cSearch.Find("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac", 51));
+	AssertTrue(cSearch.GaveUp());
+	AssertSize(TEXT_SEARCH_NOT_FOUND, cSearch.Find("a", 1, 2));
+	AssertFalse(cSearch.GaveUp());
+	cSearch.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextSearch(void)
@@ -237,6 +255,7 @@ void TestTextSearch(void)
 	TestTextSearchWholeWords();
 	TestTextSearchCount();
 	TestTextSearchRegex();
+	TestTextSearchGaveUp();
 
 	TestStatistics();
 }

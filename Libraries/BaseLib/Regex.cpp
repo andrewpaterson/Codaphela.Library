@@ -1353,6 +1353,7 @@ bool CRegex::MatchAt(const char* szText, size uiLength, size uiPosition, SRegexM
 {
 	size	uiEnd;
 
+	mbGaveUp = false;
 	if (!mbCompiled || (uiPosition > uiLength))
 	{
 		return false;
@@ -1385,6 +1386,7 @@ bool CRegex::Find(const char* szText, size uiLength, size uiFrom, SRegexMatch* p
 	bool		bFirst;
 	char		cFirst;
 
+	mbGaveUp = false;
 	if (!mbCompiled || (uiFrom > uiLength))
 	{
 		return false;

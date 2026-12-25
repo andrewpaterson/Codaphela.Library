@@ -544,6 +544,14 @@ void TestRegexFinding(void)
 	AssertTrue(cRegex.Compile("(a+)+b"));
 	AssertFalse(cRegex.Find("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac", 51, 0, &sMatch));
 	AssertTrue(cRegex.GaveUp());
+
+	//A search past the text's end finds nothing without giving up.
+	AssertFalse(cRegex.Find("a", 1, 2, &sMatch));
+	AssertFalse(cRegex.GaveUp());
+	AssertFalse(cRegex.MatchAt("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac", 51, 0, &sMatch));
+	AssertTrue(cRegex.GaveUp());
+	AssertFalse(cRegex.MatchAt("a", 1, 2, &sMatch));
+	AssertFalse(cRegex.GaveUp());
 	AssertTrue(cRegex.Find("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", 51, 0, &sMatch));
 	AssertFalse(cRegex.GaveUp());
 	AssertSize(51, sMatch.uiEnd);

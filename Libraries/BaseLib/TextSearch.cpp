@@ -159,7 +159,7 @@ size CTextSearch::FindRegex(const char* szText, size uiLength, size uiFrom)
 	{
 		return TEXT_SEARCH_NOT_FOUND;
 	}
-	for (uiPosition = uiFrom; (uiPosition <= uiLength) && mcRegex.Find(szText, uiLength, uiPosition, &msFound); uiPosition = msFound.uiStart + 1)
+	for (uiPosition = uiFrom; mcRegex.Find(szText, uiLength, uiPosition, &msFound); uiPosition = msFound.uiStart + 1)
 	{
 		if (msFound.uiEnd == msFound.uiStart)
 		{
