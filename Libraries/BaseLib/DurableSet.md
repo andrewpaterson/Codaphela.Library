@@ -254,7 +254,7 @@ Deletes a mark and, if syncing, syncs its directory.
 ### [`CDurableSet::CheckFilesIdentical`]
 
 Whether each file in the set matches its backup ([`CDurableFile::CheckIdentical`]), stopping at the first that
-doesn't.
+doesn't.  A file that isn't durable has no backup and is passed over.
 
 ### [`CDurableSet::CheckWriteStatus`]
 

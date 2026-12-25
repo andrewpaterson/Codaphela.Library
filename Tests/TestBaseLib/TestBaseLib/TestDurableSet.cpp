@@ -5,6 +5,7 @@
 #include "BaseLib/TextFile.h"
 #include "BaseLib/TypeConverter.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertFile.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -70,6 +71,37 @@ void TestDurableSetAdd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The files of a controller without a backup folder have nothing to be compared with.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDurableSetNotDurable(void)
+{
+	CFileUtil				cFileUtil;
+	CDurableFileController	cController;
+	CDurableFile			cDurableFile;
+	char					szDirectory[] = "Output" _FS_ "DurableSetNotDurable";
+	char					szData[] = "Data";
+
+	cFileUtil.RemoveDir(szDirectory);
+	AssertTrue(cFileUtil.MakeDir(szDirectory));
+	AssertTrue(cController.Init(szDirectory));
+	cDurableFile.Init(&cController, "1.txt", NULL);
+	AssertFalse(cDurableFile.IsDurable());
+
+	AssertTrue(cController.Begin(&cDurableFile, NULL));
+	AssertTrue(cDurableFile.Write(EFSO_SET, 0, szData, 4, 1) == 1);
+	AssertTrue(cController.End());
+	AssertFileString("Output" _FS_ "DurableSetNotDurable" _FS_ "1.txt", szData);
+	AssertTrue(cController.Recover(&cDurableFile, NULL));
+
+	cDurableFile.Kill();
+	cController.Kill();
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDurableSet(void)
@@ -78,6 +110,7 @@ void TestDurableSet(void)
 	BeginTests();
 
 	TestDurableSetAdd();
+	TestDurableSetNotDurable();
 
 	TestStatistics();
 	TypeConverterKill();
