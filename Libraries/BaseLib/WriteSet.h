@@ -52,8 +52,8 @@ public:
 	bool			PutName(const char* szName, OIndex oi);
 	void			RestoreName(const char* szName, bool bChanged, OIndex oi);
 	CMapStringTemplate<OIndex>*	GetNames(void);
-	void			GetChangedIndices(CArrayOIndex* paoi);
-	void			GetChangedNames(CArrayChars* paszNames);
+	bool			GetChangedIndices(CArrayOIndex* paoi);
+	bool			GetChangedNames(CArrayChars* paszNames);
 
 	ELockMode		GetLocked(OIndex oi);
 	bool			PutLocked(OIndex oi, ELockMode eMode);

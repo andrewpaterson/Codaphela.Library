@@ -163,9 +163,13 @@ Returns mcNames, for a count to go through.
 
 Adds to paoi the index of every record the set changes, those it removes too.
 
+- Returns: false if there was no memory for some of them.
+
 ### [`CWriteSet::GetChangedNames`]
 
 Adds to paszNames every name the set adds or removes.
+
+- Returns: false if there was no memory for some of them.
 
 ### [`CWriteSet::GetLocked`]
 

@@ -31,6 +31,7 @@ void AssertReadIndices(CReadTransaction* pcRead, OIndex oi1, OIndex oi2)
 	AssertLong(oi2, pcRead->IndexIterate(&sIter, szData, &iDataSize, 256));
 	AssertLong(INVALID_O_INDEX, pcRead->IndexIterate(&sIter, szData, &iDataSize, 256));
 	sIter.Kill();
+	AssertFalse(pcRead->HasIterationFailed());
 }
 
 

@@ -177,8 +177,8 @@ protected:
 	bool		SnapshotContains(int64 iSnapshot, OIndex oi);
 	bool		SnapshotGetName(int64 iSnapshot, OIndex oi, CChars* pszName);
 	OIndex		SnapshotGetIndex(int64 iSnapshot, const char* szName);
-	void		SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi);
-	void		SnapshotNames(int64 iSnapshot, CArrayChars* paszNames);
+	bool		SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi);
+	bool		SnapshotNames(int64 iSnapshot, CArrayChars* paszNames);
 	void		EndRead(CReadTransaction* pcTransaction);
 	void		DetachTransactions(void);
 

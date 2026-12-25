@@ -108,7 +108,7 @@ Gives the next record of the iteration StartIndexIteration began, as that gave t
 
 Whether the index iteration ended at a record it couldn't lock or read, and not after the last.  Code that must have
 every record asks it once the iteration returns [`INVALID_O_INDEX`].  This one returns false, for a reader that
-doesn't tell; [`CWriteTransaction`], [`CCodabase`] and [`CLayeredConnection`] have their own.
+doesn't tell; [`CReadTransaction`], [`CWriteTransaction`], [`CCodabase`] and [`CLayeredConnection`] have their own.
 
 ### [`CDataReader::NextStoredIndex`]
 

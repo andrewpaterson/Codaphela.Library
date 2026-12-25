@@ -42,11 +42,12 @@ bool IsValidIndex(OIndex oi)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds the keys of a map whose keys are indices.
+// Adds the keys of a map whose keys are indices.  False if there wasn't the memory
+// for them all.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: AddMapNames's walk, of keys of another type into another type of array.
-void AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi)
+bool AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi)
 {
 	SMapIterator	sIter;
 	void*			pvKey;
@@ -54,23 +55,27 @@ void AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi)
 	size			iKeySize;
 	size			iDataSize;
 	bool			bExists;
+	bool			bAll;
 
+	bAll = true;
 	bExists = pcMap->StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	while (bExists)
 	{
-		paoi->Add(*((OIndex*)pvKey));
+		bAll = paoi->Add(*((OIndex*)pvKey)) && bAll;
 		bExists = pcMap->Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	}
+	return bAll;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds the keys of a map whose keys are text, which keep their terminating zero.
+// False if there wasn't the memory for them all.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: AddMapIndices's walk, of keys of another type into another type of array.
-void AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames)
+bool AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames)
 {
 	SMapIterator	sIter;
 	void*			pvKey;
@@ -78,13 +83,16 @@ void AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames)
 	size			iKeySize;
 	size			iDataSize;
 	bool			bExists;
+	bool			bAll;
 
+	bAll = true;
 	bExists = pcMap->StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	while (bExists)
 	{
-		paszNames->Add((char*)pvKey);
+		bAll = (paszNames->Add((char*)pvKey) != NULL) && bAll;
 		bExists = pcMap->Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	}
+	return bAll;
 }
 
 

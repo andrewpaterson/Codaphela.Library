@@ -604,6 +604,7 @@ void TestWriteTransactionIterationUnread(const char* szSubDirectory, const char*
 {
 	CCodabase*				pcDatabase;
 	CWriteTransaction*		pcTransaction;
+	CReadTransaction*		pcRead;
 	SIndexTreeFileIterator	sIter;
 	SLogConfig				sLogConfig;
 	CFileUtil				cFileUtil;
@@ -664,6 +665,34 @@ void TestWriteTransactionIterationUnread(const char* szSubDirectory, const char*
 	AssertBool(!bIndices, sIter.bPassedOver);
 	AssertTrue(iRecords < (bNames ? 1 : 2));
 	AssertTrue(pcTransaction->HasIterationFailed());
+
+	//A read transaction tells of it too, until an iteration of the kind that failed is started again.
+	pcRead = pcDatabase->BeginReadTransaction();
+	AssertNotNull(pcRead);
+	AssertFalse(pcRead->HasIterationFailed());
+	sLogConfig = gcLogger.SetSilent();
+	if (bNames)
+	{
+		AssertFalse(pcRead->StartNameIteration(&sIter, NULL, &oi));
+		AssertTrue(pcRead->HasIterationFailed());
+		pcRead->StartIndexIteration(&sIter, NULL, NULL, 0);
+	}
+	else
+	{
+		iRecords = 0;
+		oi = pcRead->StartIndexIteration(&sIter, NULL, NULL, 0);
+		while (oi != INVALID_O_INDEX)
+		{
+			iRecords++;
+			oi = pcRead->IndexIterate(&sIter, NULL, NULL, 0);
+		}
+		AssertTrue(iRecords < 2);
+		AssertTrue(pcRead->HasIterationFailed());
+		pcRead->StartNameIteration(&sIter, NULL, &oi);
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcRead->HasIterationFailed());
+	SafeKill(pcRead);
 	pcTransaction->Abort();
 	SafeKill(pcTransaction);
 	SafeKill(pcDatabase);
