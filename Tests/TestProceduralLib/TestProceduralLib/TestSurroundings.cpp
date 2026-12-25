@@ -235,7 +235,7 @@ void TestSurroundingsGround(void)
 		TestSurroundingsAdd(pSurroundings, MakeBoxMesh(-20.0f, -1.0f, -20.0f, 20.0f, 0.0f, 20.0f), 0.0f, i * 0.05f);
 		TestSurroundingsGrow(&cGrowth, &sGrowth, &pSurroundings, 16);
 		AssertInt(0, TestSurroundingsThrough(&cGrowth, &pSurroundings));
-		AssertTrue(cGrowth.NumPoints() * 2 > iOpen);
+		AssertTrue((int32)cGrowth.NumPoints() * 2 > iOpen);
 		iLow = 0;
 		for (u = 1; u < cGrowth.NumPoints(); u++)
 		{
@@ -255,7 +255,7 @@ void TestSurroundingsGround(void)
 	{
 		iHigh += ((cGrowth.GetPoint(u)->sPosition.y > 1.5f) && (fabsf(cGrowth.GetPoint(u)->sPosition.x) < 1.5f) && (fabsf(cGrowth.GetPoint(u)->sPosition.z) < 1.5f)) ? 1 : 0;
 	}
-	AssertTrue(iHigh * 4 < cGrowth.NumPoints());  //It may come round the edge and back over the top.
+	AssertTrue(iHigh * 4 < (int32)cGrowth.NumPoints());  //It may come round the edge and back over the top.
 	cGrowth.Kill();
 }
 

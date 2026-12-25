@@ -75,8 +75,8 @@ static float32 TestMeshScatterNearest(CArrayScatterPlaces* pasPlaces)
 	SFloat4x4*	psSecond;
 	float32		fNearest;
 	float32		fAway;
-	int			i;
-	int			j;
+	size		i;
+	size		j;
 
 	fNearest = 1e30f;
 	for (i = 0; i < pasPlaces->NumElements(); i++)
@@ -104,7 +104,7 @@ static float32 TestMeshScatterUneven(CArrayScatterPlaces* pasPlaces)
 	float32		fVariance;
 	int32		iX;
 	int32		iZ;
-	int			i;
+	size		i;
 
 	memset(aiSquares, 0, sizeof(aiSquares));
 	for (i = 0; i < pasPlaces->NumElements(); i++)
@@ -140,7 +140,7 @@ void TestMeshScatterSpread(void)
 	float32				fZ;
 	int32				iAstray;
 	int32				aiWhich[4];
-	int					i;
+	size				i;
 
 	asPlaces.Init();
 	pScatter = OPMalloc<CMeshScatter>();
@@ -236,7 +236,7 @@ void TestMeshScatterLimits(void)
 	float32				fSlope;
 	int32				iAstray;
 	int32				i;
-	int					j;
+	size				j;
 	static const float32	aafSlopes[3][2] = { { 0.0f, 30.0f }, { 45.0f, 80.0f }, { 100.0f, 180.0f } };
 
 	asPlaces.Init();
@@ -296,7 +296,7 @@ void TestMeshScatterTexture(void)
 	SFloat4x4			sPlace;
 	int32				iDark;
 	int32				i;
-	int					j;
+	size				j;
 
 	asPlaces.Init();
 	pField = TestMeshScatterField();
@@ -414,7 +414,7 @@ void TestMeshScatterStands(void)
 	float32				fMostLean;
 	int32				iAstray;
 	int32				aiTurned[4];
-	int					i;
+	size				i;
 
 	asPlaces.Init();
 	pField = TestMeshScatterField();
