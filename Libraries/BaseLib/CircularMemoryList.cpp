@@ -187,6 +187,7 @@ void CCircularMemoryList::RemapSameMemory(lsize uiCacheSize)
 	SMemoryCacheDescriptor*		psCacheBasedDescriptor;
 	SMemoryCacheDescriptor*		psLargest;
 	SMemoryCacheDescriptor*		psNew;
+	SMemoryCacheDescriptor*		psNext;
 	lsize						uiSize;
 	lsize						uiRemaining;
 
@@ -231,7 +232,10 @@ void CCircularMemoryList::RemapSameMemory(lsize uiCacheSize)
 		{
 			psNew = (SMemoryCacheDescriptor*)mpvCache;
 		}
-		memcpy(psNew, psCacheBasedDescriptor, uiSize);
+
+		//Moved to the block's start it can lie over its old place, whose link is wanted after.
+		psNext = GetNextDescriptor(psCacheBasedDescriptor);
+		memmove(psNew, psCacheBasedDescriptor, uiSize);
 
 		psLargest->SetNext(MapFromCacheBasedToZeroBased(psNew));
 		psNew->SetPrev(MapFromCacheBasedToZeroBased(psLargest));
@@ -239,7 +243,7 @@ void CCircularMemoryList::RemapSameMemory(lsize uiCacheSize)
 
 		psLargest = psNew;
 
-		psCacheBasedDescriptor = GetNextDescriptor(psCacheBasedDescriptor);
+		psCacheBasedDescriptor = psNext;
 	}
 	while (!IsFirst(psCacheBasedDescriptor));
 

@@ -1085,6 +1085,71 @@ void TestMemoryCacheRandomSizes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A cache grown after it went round: the oldest element at the block's start moves to the new room, and the larger one
+// after it, which doesn't fit there, moves down over its own old bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheGrowWrapped(void)
+{
+	CMemoryCache	cCache;
+	size			uiUnit;
+	size			uiLarge;
+	char*			pcB;
+	char*			pcC;
+	char*			pcD;
+	char*			pcE;
+
+	//Three elements of 48 bytes and a descriptor fill it.  An 8 byte element and a larger one take the first's place.
+	uiUnit = 48 + sizeof(SMemoryCacheDescriptor);
+	uiLarge = uiUnit - 8 - 2 * sizeof(SMemoryCacheDescriptor);
+	cCache.Init(uiUnit * 3, NULL);
+	FillCachedElement(cCache.Allocate(48), 48, 'A');
+	FillCachedElement(cCache.Allocate(48), 48, 'B');
+	FillCachedElement(cCache.Allocate(48), 48, 'C');
+	FillCachedElement(cCache.Allocate(8), 8, 'D');
+	FillCachedElement(cCache.Allocate(uiLarge), (int)uiLarge, 'E');
+	AssertLSize(4, cCache.NumElements());
+
+	cCache.Resize(uiUnit * 3 + 8 + sizeof(SMemoryCacheDescriptor));
+	AssertTrue(cCache.ValidateCache());
+	AssertLSize(4, cCache.NumElements());
+	pcB = (char*)cCache.GetFirst();
+	pcC = (char*)cCache.GetNext(pcB);
+	pcD = (char*)cCache.GetNext(pcC);
+	pcE = (char*)cCache.GetNext(pcD);
+	AssertElement(pcB, 48, 'B');
+	AssertElement(pcC, 48, 'C');
+	AssertElement(pcD, 8, 'D');
+	AssertElement(pcE, uiLarge, 'E');
+	AssertPointer(pcE, cCache.GetLast());
+	AssertTrue(pcD > pcC);
+	AssertTrue(pcE < pcB);
+	cCache.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A size over 4 GB is refused, not cut to 32 bits.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheOver4GB(void)
+{
+#ifdef BUILD_64
+	CMemoryCache	cCache;
+
+	cCache.Init(1 KB, NULL);
+	AssertNotNull(cCache.Allocate(16));
+	AssertNull(cCache.Allocate(((lsize)1 << 32) + 16));
+	AssertNull(cCache.Allocate(MAX_LSIZE - 8));
+	AssertLSize(1, cCache.NumElements());
+	cCache.Kill();
+#endif // BUILD_64
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryCache(void)
@@ -1107,6 +1172,8 @@ void TestMemoryCache(void)
 #ifndef __LIBC65__
 	TestMemoryCacheTooBig();
 	TestMemoryCacheEvictionRefused();
+	TestMemoryCacheGrowWrapped();
+	TestMemoryCacheOver4GB();
 #endif // __LIBC65__
 
 	DataMemoryKill();
