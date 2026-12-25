@@ -138,18 +138,7 @@ lsize CListVariable::GetSize(size iIndex)
 //////////////////////////////////////////////////////////////////////////
 void* CListVariable::Add(lsize iElementSize)
 {
-	SPointerAndSize*	psType;
-
-	if (iElementSize == 0)
-	{
-		return NULL;
-	}
-
-	psType = mcArray.Add();
-	psType->iSize = iElementSize;
-
-	psType->pvData = PrivateMalloc(iElementSize);
-	return psType->pvData;
+	return InsertAt(mcArray.NumElements(), iElementSize);
 }
 
 
@@ -376,7 +365,11 @@ void* CListVariable::InsertAt(size iIndex, lsize iElementSize)
 	}
 	psType->iSize = iElementSize;
 	psType->pvData = PrivateMalloc(iElementSize);
-
+	if (psType->pvData == NULL)
+	{
+		mcArray.RemoveAt(iIndex, true);
+		return NULL;
+	}
 	return psType->pvData;
 }
 

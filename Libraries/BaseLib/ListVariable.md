@@ -61,7 +61,8 @@ Frees every element and the array.
 Allocates an element of iElementSize bytes at the end of the list.  The overload given pvElement copies iElementSize
 bytes from it into the new element.
 
-- Returns: the new element, not cleared unless copied into; NULL, and nothing added, if iElementSize is 0.
+- Returns: the new element, not cleared unless copied into; NULL, and nothing added, if iElementSize is 0 or
+  there is no memory.
 
 ### [`CListVariable::Get`]
 
@@ -132,8 +133,8 @@ for pvElement has a size of 0.  Only InsertIntoSorted calls it.
 
 Allocates an element of iElementSize bytes and puts it at iIndex, the elements from there on moving up one index.
 
-- Returns: the new element, not cleared; NULL, and nothing inserted, if iElementSize is 0 or iIndex is more than the
-  number of elements.
+- Returns: the new element, not cleared; NULL, and nothing inserted, if iElementSize is 0, iIndex is more than the
+  number of elements or there is no memory.
 
 ### [`CListVariable::InsertIntoSorted`]
 

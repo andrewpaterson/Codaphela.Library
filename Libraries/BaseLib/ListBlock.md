@@ -67,7 +67,7 @@ How many elements the free list holds.  It is NumElements, counted by the free l
 Allocates an element at the end of the list.  The overload given pvData copies an element's size of bytes from it
 into the new element.
 
-- Returns: the new element; not cleared unless copied into.
+- Returns: the new element, not cleared unless copied into; NULL, and nothing added, if there is no memory.
 
 ### [`CListBlock::AddGetIndex`]
 
@@ -119,7 +119,7 @@ Takes the last element off the list and frees it.  The overload given pvData fir
 Allocates an element at the end of the list, as Add does.  The overload given pvElement copies an element's size of
 bytes from it into the new element.
 
-- Returns: the new element; not cleared unless copied into.
+- Returns: the new element, not cleared unless copied into; NULL, and nothing added, if there is no memory.
 
 ### [`CListBlock::Reverse`]
 

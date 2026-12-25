@@ -109,11 +109,9 @@ size CListBlock::ElementSize(void) const
 //////////////////////////////////////////////////////////////////////////
 void* CListBlock::CListBlock::Add(void)
 {
-	void* pv;
+	size	uiIndex;
 
-	pv = mcFreeList.Add();
-	mapIndices.Add(pv);
-	return pv;
+	return AddGetIndex(&uiIndex);
 }
 
 
@@ -125,8 +123,11 @@ void* CListBlock::Add(void* pvData)
 {
 	void* pv;
 
-	pv = mcFreeList.Add(pvData);
-	mapIndices.Add(pv);
+	pv = Add();
+	if (pv != NULL)
+	{
+		memcpy(pv, pvData, mcFreeList.GetElementSize());
+	}
 	return pv;
 }
 
@@ -289,11 +290,7 @@ bool CListBlock::Pop(void)
 //////////////////////////////////////////////////////////////////////////
 void* CListBlock::Push(void* pvElement)
 {
-	void*	pv;
-
-	pv = mcFreeList.Add(pvElement);
-	mapIndices.Push(pv);
-	return pv;
+	return Add(pvElement);
 }
 
 
@@ -303,11 +300,7 @@ void* CListBlock::Push(void* pvElement)
 //////////////////////////////////////////////////////////////////////////
 void* CListBlock::Push(void)
 {
-	void*	pv;
-
-	pv = mcFreeList.Add();
-	mapIndices.Push(pv);
-	return pv;
+	return Add();
 }
 
 
