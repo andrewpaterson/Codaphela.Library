@@ -32,6 +32,7 @@ public:
 		msz.Kill();
 	}
 
+	//noinspection DuplicatedCode: four lines of a listener that prints what it is told; each test's listener is its own class.
 	void AppendPoint(SGerberPoint* psPoint)
 	{
 		msz.Append(" ");
