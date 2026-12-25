@@ -73,6 +73,7 @@ void CChunkFile::InitHashed(CAbstractFile* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CChunkFile::Kill(void)
 {
+	KillChunkStack();
 	CFileBasic::Kill();
 }
 
@@ -93,6 +94,7 @@ bool CChunkFile::WriteOpen(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFile::WriteOpen(chunkName iUserID)
 {
+	KillChunkStack();
 	mcChunkStack.Init();
 	mmsziNames.Init();
 	msHeader.WriteInit(iUserID);
@@ -190,6 +192,7 @@ bool CChunkFile::WriteClose(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFile::ReadOpen(void)
 {
+	KillChunkStack();
 	mcChunkStack.Init();
 	mmsziNames.Init();
 	msHeader.miChunkNamesPos = -1;

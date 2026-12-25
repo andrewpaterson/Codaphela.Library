@@ -122,14 +122,14 @@ Only the tests call it.
 
 ### [`CChunkFile::Kill`]
 
-Kills the [`CFileBasic`] part: it logs an error if the file is still open, and frees the file if it is marked to be
-freed.  It doesn't free the stack or the names; WriteClose and ReadClose do.
+Frees the stack and the names, which a file that is still open has (KillChunkStack), then kills the [`CFileBasic`]
+part: it logs an error if the file is still open, and frees the file if it is marked to be freed.
 
 ### [`CChunkFile::ReadOpen`]
 
-Opens the file for reading and begins the file's own chunk.  It initialises the stack and the names, opens the file,
-reads the header and checks its magic number, reads the names from where the header says they are, then seeks back
-to just after the header and begins the chunk there.
+Opens the file for reading and begins the file's own chunk.  It frees the stack and the names a file not closed has
+(KillChunkStack), initialises them, opens the file, reads the header and checks its magic number, reads the names from
+where the header says they are, then seeks back to just after the header and begins the chunk there.
 
 When it fails it closes the file and frees what it read.  A ReadClose after it does nothing and returns false.
 
@@ -329,5 +329,5 @@ Returns the name number of the entry at place iChunkNum in the open chunk's inde
 
 ### [`CChunkFile::KillChunkStack`]
 
-Frees the index of every chunk on the stack, then the stack and the names.  WriteClose, ReadClose and a WriteOpen
-that fails call it.
+Frees the index of every chunk on the stack, then the stack and the names.  WriteClose, ReadClose, Kill, each open and
+a WriteOpen that fails call it.
