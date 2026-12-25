@@ -48,6 +48,7 @@ public:
 	bool				ReadDevices(CMarkupTag* pcParentTag, CTypeNames* pcTypeNames);
 	bool				ReadDevice(CMarkupTag* pcParentTag, CTypeNames* pcTypeNames, bool bPhysical);
 	bool				ReadChanges(CMarkupTag* pcParentTag, CInputDeviceDesc* pcDeviceDesc);
+	CInputDeviceDesc*	GetNamedDevice(CMarkupTag* pcParentTag, CInputDeviceDesc* pcDeviceDesc);
 	bool				ReadSources(CMarkupTag* pcParentTag, CInputDeviceDesc* pcDeviceDesc, CTypeNames* pcTypeNames, bool bDump);
 	bool				ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* pcDeviceDesc, bool bDump);
 	bool				ReadSourceValue(CMarkupTag* pcParentTag, CInputSourceDesc* pcSourceDesc);
