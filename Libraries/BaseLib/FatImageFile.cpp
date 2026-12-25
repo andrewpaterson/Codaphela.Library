@@ -97,7 +97,7 @@ bool CFatImage::MakeFolders(const char* szName)
 	}
 	for (i = 1; i < uiLength; i++)
 	{
-		if ((szName[i] != '\\') && (szName[i] != '/'))
+		if (szName[i] != '\\')
 		{
 			continue;
 		}

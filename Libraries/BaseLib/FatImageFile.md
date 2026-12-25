@@ -19,8 +19,8 @@ sectors written are kept in memory, until Save ([`CImageFileDrive`]).
 
 A name on the volume is a FAT path: its parts separated by backslashes, starting with one, as in
 `\Games\modplay.exe`.  It is given in UTF-8 and is Latin-1 on the volume ([`UTF8ToLatin1`]), and one with a character
-Latin-1 hasn't is refused.  The folders a file is in are made if they aren't there.  A forward slash doesn't work as a
-separator (MakeFolders).
+Latin-1 hasn't is refused.  The folders a file is in are made if they aren't there.  A forward slash isn't a
+separator, and no name can have one.
 
 The header's functions do one thing to an image file each and need no object:
 
@@ -137,12 +137,8 @@ Makes each folder that szName is in, the outermost first: for `\Games\Mod\song.m
 It calls [`CFatVolume::CreateDirectory`] for the path up to each separator after the first character, and takes
 both made and already there as done.  It doesn't make szName itself.  szName is in Latin-1 here, already converted.
 
-It has two traps:
-
-- It cuts the path at forward slashes as well as backslashes, but the volume separates a path's parts at
-  backslashes only and takes no slash in a name.  A path with a forward slash so fails.
-- A file with a folder's name counts as the folder being there.  The failure comes later, when something is put
-  in it.
+This is a trap: a file with a folder's name counts as the folder being there.  The failure comes later, when something
+is put in it.
 
 - `szName`: a file's or folder's path on the volume.
 - Returns: false if the path is longer than [`FAT_MAX_PATH`] or a folder can't be made.
