@@ -1135,12 +1135,13 @@ bool CIndexTreeFile::Remove(uint8* puiKey, size iKeySize)
 		return false;
 	}
 
-	uiOldDataSize = pcCurrent->GetDataSize();
-	if (uiOldDataSize == 0)
+	//A key whose removal waits to be written has its bytes still, but the orderer has let go of it.
+	if (!HasData(pcCurrent))
 	{
 		return false;
 	}
 
+	uiOldDataSize = pcCurrent->GetDataSize();
 	RemoveReorderData(pcCurrent);
 
 	if (mpcDiagnosticCallback)

@@ -10,6 +10,7 @@
 #include "BaseLib/IndexTreeHelper.h"
 #include "BaseLib/IndexTreeFile.h"
 #include "BaseLib/IndexTreeFileAccess.h"
+#include "BaseLib/AccessDataOrderer.h"
 #include "BaseLib/ArrayBit.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
@@ -3740,6 +3741,61 @@ void TestIndexTreeFileInitFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A second removal of a key, before the first is written, leaves the data orderer's list alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileRemoveTwice(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CAccessDataOrderer		cOrderer;
+	SDataOrderIterator		sIter;
+	uint8					auiKey[8];
+	size					uiKeySize;
+	size					uiDataSize;
+	char					sz[8];
+	CChars					szOrder;
+	bool					bExists;
+
+	cHelper.Init("Output" _FS_"IndexTreeRemoveTwice", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cOrderer.Init();
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer)));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("A", "a"));
+	AssertTrue(cAccess.PutStringString("B", "b"));
+	AssertTrue(cAccess.PutStringString("C", "c"));
+	AssertTrue(cIndexTree.Remove((uint8*)"C", 1));
+	AssertTrue(cAccess.PutStringString("D", "d"));
+	AssertTrue(cAccess.PutStringString("E", "e"));
+	AssertFalse(cIndexTree.Remove((uint8*)"C", 1));
+
+	szOrder.Init();
+	bExists = cOrderer.StartIteration(&sIter, auiKey, &uiKeySize, 8, sz, &uiDataSize, 8);
+	while (bExists)
+	{
+		szOrder.Append((char)auiKey[0]);
+		bExists = cOrderer.Iterate(&sIter, auiKey, &uiKeySize, 8, sz, &uiDataSize, 8);
+	}
+	AssertString("EDBA", szOrder.Text());
+	szOrder.Kill();
+
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cOrderer.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3799,6 +3855,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileIterateRemoving();
 	TestIndexTreeFileAccessMissingSize();
 	TestIndexTreeFileInitFails();
+	TestIndexTreeFileRemoveTwice();
 
 	TestStatistics();
 	DataMemoryKill();

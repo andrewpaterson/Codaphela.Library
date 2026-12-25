@@ -192,10 +192,7 @@ Sets a key's data, adding the key if it isn't there.
 Removes a key.  It tells the data orderer and the diagnostic callback, then only marks
 the node deleted (RemoveWaitForFlush): its data and memory stay until Flush or its eviction.
 
-A second Remove of a key whose removal isn't written returns false, but tells the data orderer and the diagnostic
-callback of a removal before it finds that out.
-
-- Returns: false if the key is empty, isn't in the tree or has no data.
+- Returns: false if the key is empty, isn't in the tree, has no data or has been removed already.
 
 ### [`CIndexTreeFile::HasKey`]
 
