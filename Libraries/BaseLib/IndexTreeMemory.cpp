@@ -548,24 +548,8 @@ CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForLargerData(CIndexTreeNo
 //////////////////////////////////////////////////////////////////////////
 CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForSmallerData(CIndexTreeNodeMemory* pcNode, const void* pvData, size uiDataSize)
 {
-	size					tNewNodeSize;
-	CIndexTreeNodeMemory*	pcOldNode;
-
 	pcNode->SetData(pvData, uiDataSize);
-
-	tNewNodeSize = pcNode->CalculateRequiredNodeSizeForCurrent();
-	pcOldNode = pcNode;
-	pcNode = (CIndexTreeNodeMemory*)Realloc(pcNode, tNewNodeSize);
-	if (pcNode)
-	{
-		RemapNodePointers(pcOldNode, pcNode);
-		return pcNode;
-	}
-	else
-	{
-		//The block is only larger than it need be.
-		return pcOldNode;
-	}
+	return ReallocateNodeForRemove(pcNode, pcNode->CalculateRequiredNodeSizeForCurrent());
 }
 
 
