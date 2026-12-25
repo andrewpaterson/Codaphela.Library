@@ -40,6 +40,10 @@ is the first, as fewer may start an identifier.
 Both return [`TRITRUE`] with the parser past the identifier, [`TRIFALSE`] with the parser where it was if it isn't
 there, and [`TRIERROR`] if the parser was already at the end of the text.
 
+A format with no comments needn't write its white space function out either.  [`SkipWhitespaceAndFeeds`] moves the
+parser past spaces, tabs and line ends, to the next other character or the end of the text.  It is what
+[`SkipJSONWhitespace`] and GerberLib's [`SkipGerberWhitespace`] call.
+
 ### [`STextParserConfig::fSkipWhitespace`]
 
 The function [`CTextParser::SkipWhitespace`] calls.  It must not be NULL: nearly every read calls it.

@@ -26,6 +26,9 @@ struct STextParserConfig
 };
 
 
+//Past spaces, tabs and line ends, for a language with no comments: what JSON's and Gerber's SkipWhitespace call.
+void SkipWhitespaceAndFeeds(CTextParser* pcTextParser);
+
 //An identifier whose characters are those fCharacter takes: what a language's own ParseIdentifier and ParseExactIdentifier call.
 ETristate ParseExactIdentifierWith(CTextParser* pcTextParser, const char* szIdentifier, TextParserIdentifierCharacter fCharacter);
 ETristate ParseIdentifierWith(CTextParser* pcTextParser, char* szIdentifier, size* piLength, TextParserIdentifierCharacter fCharacter);
