@@ -1,12 +1,12 @@
 # FAT File System
 
 BaseLib reads and writes FAT16 and FAT32 volumes.  It is the HCP65's file system: the kernal reads and writes its SD
-cards with it, and the programs on this computer that make and check a card (the build's card maker, the IDE, the
-emulator) use the same code on a card's image file.
+cards with it, and the programs on the PC that make and check a card (the build's card maker, the IDE, the emulator)
+use the same code on a card's image file.
 
 A volume sits on a drive, which is anything that reads and writes numbered sectors.  This page goes up from there:
 the drives, mounting a volume, its two caches, clusters, directories and names, files, formatting, and the helpers
-for card images.  The ordinary files of this computer are on the [Files](files.md) page.
+for card images.  The PC's ordinary files are on the [Files](files.md) page.
 
 ## Parts
 
@@ -83,17 +83,20 @@ are tried all the same, and the mount fails with [`FAT_SECTOR_SIZE_NOT_SUPPORTED
 volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger one FAT32.
 
 [`CFatVolume::Unmount`] writes FAT32's free cluster count back, writes every changed sector to the drive and frees the
-cache.  If the drive refuses a sector it still frees everything, and returns what failed.  It is called after a mount
-that failed too, as it frees what the mount made.  It then writes nothing.
+cache.  If the drive refuses a sector it still frees everything, and returns what failed.  Call it after a mount that
+failed too: it frees what the mount made, and writes nothing.
 
 ### Free clusters
 
 The volume keeps a count of its free clusters and the cluster to start looking for a free one from.  Taking a cluster
 and giving one back keep both up to date.
 
-On FAT32 they start as the file system information sector's ([`SFatFileSystemInfo`]), if its three signatures are
-right and its count is less than the volume's clusters.  Otherwise, and on FAT16, which has no such sector, the
-volume starts by taking every cluster but one as free.
+On FAT32 both start as the file system information sector's ([`SFatFileSystemInfo`]), if its three signatures are
+right.  A count there that isn't less than the volume's clusters isn't believed, and every cluster but one is taken as
+free instead.
+
+With wrong signatures, and on FAT16, which has no such sector, every cluster but one is taken as free too, and there is
+no cluster to start looking from.
 
 That count can be wrong: another computer may have left the sector stale.  [`CFatVolume::CountFreeClusters`] counts
 the free entries in the first FAT instead, a sector at a time, and keeps the result as the volume's count.
@@ -109,9 +112,10 @@ is looked for along the list.  When it isn't there:
 
 - an empty slot is used if there is one;
 - else a slot is added, if fewer than three of the slots are unlocked;
-- else the unlocked slot read longest ago is written to the drive, if it was changed, and used.
+- else the unlocked slot that has held its sector longest is written to the drive, if it was changed, and used.
 
-So the cache grows only when its sectors are locked, and a volume with nothing locked keeps three sectors.
+Reading a sector that is in the cache doesn't make its slot newer.  The cache grows only when its sectors are locked,
+and a volume with nothing locked keeps three sectors.
 
 **Handles and stamps.**  [`CFatInfoSectorCache::ReadSector`] returns an [`SFatCache`]: a pointer to the bytes and
 the stamp of the read that put them there.  A slot given to another sector gets a new stamp, so code that kept a
@@ -124,9 +128,9 @@ holds.  A cache killed with a sector still locked makes [`CFatVolume::Unmount`] 
 nothing else went wrong.
 
 **Changes.**  A changed sector is marked, and is written when its slot is taken or the cache is flushed.  Nothing
-flushes it on its own, so a file written and closed has its directory entry and its FAT chain only in the cache until
-[`CFatVolume::Flush`] or [`CFatVolume::Unmount`].  The kernal flushes the volume after every call that changes a card
-([The kernal's file system](../../hcp65/design/kernal.md#file-system)).
+flushes it on its own, so a file written and closed may have its directory entry, or part of its FAT chain, only in the
+cache until [`CFatVolume::Flush`] or [`CFatVolume::Unmount`].  The kernal flushes the volume after every call that
+changes a card ([The kernal's file system](../../hcp65/design/kernal.md#file-system)).
 
 ## Clusters
 
@@ -183,17 +187,18 @@ them.  Each carries a checksum of the short name it belongs to.
 Latin-1 byte widened to 16 bits is the character's UTF-16, so other computers read the same name.  Two things follow:
 
 - A short name's bytes are in the code page of the computer that reads it, which isn't known, so none past ASCII is
-  put in one: `Café.txt` gets `CAF_~0.TXT`.  0xE5 there would also mark the entry deleted.
+  put in one: `Café.txt` gets `CAF_~0.TXT`.  The byte 0xE5 as a short name's first character would also mark the entry
+  deleted.
 - A name another computer wrote with a character that isn't in Latin-1, as the euro sign, is listed and found with
   `_` in that character's place.
 
-[`CFatImage`] and its functions, which put this computer's files on an image, take names in UTF-8 and convert them
+[`CFatImage`] and its functions, which put the PC's files on an image, take names in UTF-8 and convert them
 ([`UTF8ToLatin1`]).  They refuse one with any other character.
 
 **Finding a name** ([`CFatVolume::GetFileEntry`]).  A path's parts are separated by backslashes, and it is looked up
 a part at a time from the root.  Each part is compared with every entry's long name and short name, whatever the
-case, an accented letter's too: `SONG.MOD` finds the entry whose long name is `Song.mod`.  The answer is an
-[`SFatDirectoryEntry`]: the raw entry, and the sector and offset it is at.
+case, an accented letter's too: `SONG.MOD` finds the entry whose long name is `Song.mod`.  The answer is the raw entry,
+and the sector and offset it is at ([`SFatDirectoryEntry`]).
 
 Two things about its answer need care:
 
@@ -214,16 +219,20 @@ is killed afterwards, which unlocks its sectors.
 - [`CFatVolume::Delete`] frees a file's clusters, marks its long name entries and then its short name's entry as
   deleted.  A directory is refused ([`FAT_NOT_A_FILE`]), and so is a read-only file ([`FAT_FILE_IS_READ_ONLY`]).
 - [`CFatVolume::RemoveDirectory`] removes a directory that has nothing in it but `.` and `..`
-  ([`FAT_DIRECTORY_NOT_EMPTY`] otherwise).  It makes the entry a file's and deletes it as one.
+  ([`FAT_DIRECTORY_NOT_EMPTY`] otherwise).  It clears the directory attribute in the entry, and then deletes the
+  entry as [`CFatVolume::Delete`] does a file's.
 - [`CFatVolume::Rename`] makes an entry of the new name, copies the old entry's contents into it and deletes the
   old one.  The new name may be in another directory of the same volume, and a directory moved so has its `..` entry
   changed.  A new name that is there already is refused, and so is moving a directory into itself.
 
-**Dates.**  An entry's create, modify and access dates are set from the host's clock, in local time
-([`FatEncodeDateTime`]).  FAT's dates go from 1980 to 2107: a time before 1980, as a machine with no clock has, is
-written as 1 January 1980, and one after 2107 as the last second FAT can hold.  An entry's dates are decoded only
-when asked for ([`FatDecodeDateTime`]), as the HCP65's processors are slow at it.  [`FatSetCreateDateTime`] and
-[`FatSetModifyDateTime`] put the time now into a raw entry, date and time from one reading of the clock.
+**Dates.**  An entry's create, modify and access dates are set from the clock of the machine the code runs on, in
+local time.
+
+- FAT's dates go from 1980 to 2107.  [`FatEncodeDateTime`] writes a time before 1980, as a machine with no clock has,
+  as 1 January 1980, and one after 2107 as the last second FAT can hold.
+- [`FatSetCreateDateTime`] and [`FatSetModifyDateTime`] put the time now into a raw entry, date and time from one
+  reading of the clock.
+- An entry's dates are decoded only when asked for ([`FatDecodeDateTime`]), as the HCP65's processors are slow at it.
 
 ### Name functions
 
@@ -258,7 +267,9 @@ found, and closed.
 | [`FAT_FILE_ACCESS_OVERWRITE`] | The file's clusters are freed and it starts empty. |
 | [`FAT_FILE_ACCESS_CREATE_OR_OVERWRITE`], [`FAT_FILE_ACCESS_CREATE_OR_APPEND`] | Two of the above at once: the file is made if it isn't there, and emptied or added to if it is. |
 
-A directory can't be opened ([`FAT_NOT_A_FILE`]).  A file is at most 4 GB: its size and position are 32 bits.
+A directory can't be opened ([`FAT_NOT_A_FILE`]), nor a read-only file to be written ([`FAT_FILE_IS_READ_ONLY`]).  The
+path of a file to be made must have a backslash in it: `\NEW.TXT` makes a file in the root directory, and `NEW.TXT`
+returns [`FAT_INVALID_PATH`].  A file is at most 4 GB: its size and position are 32 bits.
 
 **Reading and writing.**  The file keeps its position and the cluster the position is in.  [`CFatFile::Read`]
 returns how many bytes it read, which is fewer than asked for at the file's end.  [`CFatFile::Write`] first takes
@@ -267,7 +278,7 @@ directory entry gets its first cluster with its first write.
 
 **Seeking.**  [`CFatFile::Seek`] can't go past the file's end ([`FAT_SEEK_FAILED`]).  It walks the chain on from the
 position's cluster when the new position isn't before it, and from the file's first cluster otherwise.  Walking from
-the first every time made loading a 700 KB program on the HCP65 follow 104,628 FAT entries.
+the first every time would follow 104,628 FAT entries to load a 700 KB program on the HCP65.
 
 **Truncating.**  [`CFatFile::Truncate`] ends the file at its position and frees the clusters after it.
 
@@ -287,7 +298,8 @@ has been read and one for whether it was changed.
 - Moving to another cluster writes the changed sectors, in runs, and clears the flags.
 
 The buffer is allocated when the file is opened, unless [`CFatFile::SetCache`] gave the file one first.  The kernal
-gives each open file a buffer from its main memory heap that way, so the FAT code doesn't allocate.
+gives each open file a buffer from its main memory heap that way, so the FAT code doesn't allocate one.  The two arrays
+of flags are allocated at each open all the same.
 
 ### A FAT file as an abstract file
 
@@ -302,9 +314,7 @@ one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in
 
 - **The type.**  Asked for, or chosen: FAT16 for a drive up to 512 MB, and FAT32 above.  FAT12 is never made.
 - **The cluster size.**  Asked for in sectors, which is allowed only when the type is asked for too, or taken from a
-  table by the drive's size: for FAT32, 512 bytes up to 260 MB, 4 KB up to 8 GB, then 8 KB, 16 KB and 32 KB.  The
-  tables are for 512 byte sectors, so a drive with smaller sectors must be told both the type and the cluster
-  size.
+  table by the drive's size: for FAT32, 512 bytes up to 260 MB, 4 KB up to 8 GB, then 8 KB, 16 KB and 32 KB.
 - **What is written.**  The boot sector; on FAT32 its copy in sector 6 and the file system information sector in
   sector 1; two FATs; an empty root directory with the volume's label as its first entry.  The zeros are written
   eight sectors at a time, which an SD card takes faster, or one at a time if there is no memory for eight.
@@ -314,10 +324,15 @@ one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in
   so a cluster isn't split between two of an SD card's erase blocks.  What is left before them goes to FAT32's
   reserved sectors, or before a FAT16 volume.
 
-A parameter that doesn't fit returns [`FAT_INVALID_FORMAT_PARAMETERS`]: a cluster size that isn't a power of two from
-1 to 128 sectors, one that gives FAT16 too many clusters or FAT32 too few, or a drive too small.  A drive whose
-sectors aren't 512 bytes, which couldn't be mounted, returns [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  All this is worked
-out before anything is written, so a drive that is refused is left as it was.
+What doesn't fit returns [`FAT_INVALID_FORMAT_PARAMETERS`]:
+
+- A cluster size that isn't a power of two from 1 to 128 sectors.
+- One that gives FAT16 too many clusters or FAT32 too few.
+- A drive too small.  With no cluster size asked for, that is one of 4.1 MB or less, or of 32.5 MB or less when FAT32
+  is asked for.
+
+A drive whose sectors aren't 512 bytes, which couldn't be mounted, returns [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  All this
+is worked out before anything is written, so a drive that is refused is left as it was.
 
 The whole of a FAT32 root directory's cluster is cleared, not only its first sector.  A card formatted again would
 otherwise show its old root entries once the root directory grew past that sector.
@@ -331,8 +346,8 @@ file.
 
 - [`CFatImage::Open`] opens the image file as a [`CImageFileDrive`] and mounts its volume.
 - [`CFatImage::PutFile`] writes bytes as a file, replacing one that is there.  [`CFatImage::PutDiskFile`] does it
-  with a file of this computer, and [`CFatImage::PutDiskFolder`] with a folder and everything in it: its files in
-  the order this computer lists them, then its folders.  The folders a file is in are made if they aren't there.
+  with a file of the PC's, and [`CFatImage::PutDiskFolder`] with a folder and everything in it: its files in the order
+  [`CFileUtil`] lists them, then its folders.  The folders a file is in are made if they aren't there.
 - [`CFatImage::Save`] unmounts the volume, writes the image to the file it came from or to another, and mounts it
   again.  [`CFatImage::Close`] drops what wasn't saved.
 
@@ -365,10 +380,9 @@ append to a [`CChars`].  A Dump one prints the same to the console.
 | [`PrintInterestingFATClusters`] | [`DumpInterestingFATClusters`] | The same for each sector of the FAT whose entries aren't all alike. |
 | [`PrintBiosParameterBlock`] | | The volume's layout, a line a number: its sector and cluster sizes, where its FATs and its data start, and how many there are of each. |
 
-`#!text RecurseFindFatFilenames` and [`RecurseFindFatDirectories`] gather the paths into a [`CArrayChars`], and the
-first can be told how deep to go.  A path they build can be any length, longer than [`FAT_MAX_PATH`] too: renaming a
-directory can make the paths under it so.  A file is listed only if it has the archive attribute, which [`CFatFile`]
-gives every file it makes.
+`#!text RecurseFindFatFilenames` and [`RecurseFindFatDirectories`] gather the paths into a [`CArrayChars`].  A path they
+build can be any length, longer than [`FAT_MAX_PATH`] too: renaming a directory can make the paths under it so.  A file
+is listed only if it has the archive attribute, which [`CFatFile`] gives every file it makes.
 
 ## W65C816's assembly
 
@@ -377,11 +391,16 @@ mounting, finding entries, listing directories, opening, seeking, reading, closi
 ([`FatVolumeW65C816.asm`] and its neighbours).  The C++ files leave those functions out when it is used.  The
 writing half stays compiled C++.
 
-The assembly reaches the writing half through five functions marked [`FAT_WRITE_ENTRY`], which are never inlined, so
-a program can keep the writing half apart from the reading.  The classes' layout comes from [`FatW65C816.inc`],
-which a test makes with the compiler and compares with the file.  [Libc65
-Design](../../compiler/design/libc65.md#fat16-and-fat32-in-w65c816-assembly) has the sizes and how the two are kept
-the same.
+Five functions of the writing half are marked [`FAT_WRITE_ENTRY`], so that they are never inlined and a program can
+keep the writing half apart from the reading:
+
+- The assembly calls three: [`CFatVolume::CreateFATEntry`] and [`CFatVolume::FreeDirectoryEntry`] as a file is opened,
+  and [`CFatFile::Flush`] as one is closed.
+- A program calls two: [`CFatFile::Write`] and [`CFatFile::Truncate`].
+
+The classes' layout comes from [`FatW65C816.inc`], which a test makes with the compiler and compares with the file.
+[Libc65 Design](../../compiler/design/libc65.md#fat16-and-fat32-in-w65c816-assembly) has the sizes and how the two are
+kept the same.
 
 ## Tests
 
@@ -389,13 +408,16 @@ TestBaseLib's FAT tests run on a [`CMemoryDrive`] or the tests' own sparse drive
 
 - TestFat32 formats, mounts, makes directories, and writes, seeks, truncates, renames and deletes files.  TestFat16
   does the FAT16 cases: a volume, FAT12 refused, the end of the fixed root directory.
-- TestFat32Bugs has a test for each bug found, which fails on the code as it was.
-- TestFatFaults, in the same file, has those on small volumes, which the simulated W65C816 runs too.
+- TestFat32Bugs tests the cases that have gone wrong: reads and writes that end on a cluster's boundary, long names
+  across clusters, big directories.
+- TestFatFaults, in the same file, has the same kind of test on volumes of few enough clusters to simulate.
 - TestFatStress does random operations against a model, on a drive of 65,600 clusters.
 - TestFatFormat, TestFatCache, TestMemoryDrive, TestImageFileDrive and TestFatImageFile test those parts.
 - TestFatBench is a benchmark, not a test.
 
-HCP65's TestBaseLib65 runs them compiled for the W65C816, the assembly and the compiled writing half together.
+HCP65's TestBaseLib65 runs TestFatCache, TestFat16, TestFatFaults, TestFatFormat and TestMemoryDrive compiled for the
+W65C816, the assembly and the compiled writing half together.  The others take too many instructions to simulate, or
+need an image file on the PC.
 
 ## Not done
 
@@ -411,6 +433,6 @@ What isn't there:
   written.
 - Characters in names that aren't in Latin-1.
 - The FAT's clean shutdown and hard error marks ([`FAT32_CLEAN_SHUTDOWN`], [`FAT32_HARD_ERROR`], and FAT16's
-  [`FAT16_CLEAN_SHUTDOWN`] and [`FAT16_HARD_ERROR`]) are defined and
-  not used, and nothing marks or avoids a bad cluster.
+  [`FAT16_CLEAN_SHUTDOWN`] and [`FAT16_HARD_ERROR`]).  They are defined and not used, and nothing marks or avoids a
+  bad cluster.
 - A volume has one drive and one user: nothing locks it against two threads.
