@@ -128,7 +128,7 @@ it and writes the list file.
 
 - Returns: NULL, logging an error, if the durable file controller isn't begun, when nothing could be written to the
   file, or if uiDataSize doesn't fit in 32 bits, which a record's descriptor couldn't hold.  NULL if the new file
-  couldn't be added, initialised or listed.  A file whose Init failed is left in the list all the same.
+  couldn't be named, added, initialised or listed; it isn't kept then.
 
 ### [`CIndexedFiles::ReplaceEmptyFile`]
 
@@ -136,7 +136,8 @@ Initialises the first file that has nothing in it ([`CIndexedFile::CanBeReplaced
 uiDataSize bytes, at the same place in the list, and writes the list file.  A size that has more than one file keeps
 them all, as their numbers must go by their order.
 
-- Returns: NULL if there is no such file, or the new one couldn't be initialised or listed.
+- Returns: NULL if there is no such file, or the new one couldn't be named, initialised or listed.  The empty file
+  keeps its place then.
 
 ### [`CIndexedFiles::GetFile`]
 

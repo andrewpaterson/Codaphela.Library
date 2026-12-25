@@ -1,5 +1,7 @@
 #include <string.h>
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/DiskFile.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/NaiveFile.h"
@@ -697,6 +699,73 @@ void TestIndexedFilesBackupNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file that can't be made isn't kept, and the empty one whose place it was to have stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesNotMade(void)
+{
+	STestIndexedFiles	sFiles;
+	CIndexedFiles		cFiles;
+	CFileDataIndex		cIndex;
+	CChars				sz;
+	SLogConfig			sLogConfig;
+	CFileUtil			cFileUtil;
+	CFileBasic			cFile;
+	int					i;
+
+	//A file there already that isn't a whole number of records long.
+	sFiles.Remove();
+	sFiles.Open();
+	cIndex = sFiles.Write('a', 40);
+	sFiles.Commit();
+	cFile.Init(DiskFile("Output" _FS_ "FilesEmptied" _FS_ "50_0.DAT"));
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cFile.WriteData("bad", 3));
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	for (i = 0; i < 2; i++)
+	{
+		AssertNull(sFiles.cFiles.GetOrCreateFile(50));
+		AssertSize(1, sFiles.cFiles.NumFiles());
+	}
+
+	//The same, with an empty file's place to have.
+	AssertTrue(sFiles.cFiles.Delete(&cIndex));
+	sFiles.Commit();
+	for (i = 0; i < 2; i++)
+	{
+		AssertNull(sFiles.cFiles.GetOrCreateFile(50));
+		AssertSize(1, sFiles.cFiles.NumFiles());
+		AssertSize(1, sFiles.cFiles.NumFiles(40));
+	}
+	AssertTrue(cFileUtil.Delete("Output" _FS_ "FilesEmptied" _FS_ "50_0.DAT"));
+	cIndex = sFiles.Write('b', 50);
+	AssertInt(0, (int)cIndex.muiFile);
+	sFiles.Close();
+	sFiles.Open();
+	sFiles.AssertData('b', 50, cIndex);
+	sFiles.Close();
+
+	//A directory so long that a data file's name in it is too long.
+	sz.InitLength(MAX_DIRECTORY_LENGTH - 5);
+	memset(sz.Text(), 'd', sz.Length());
+	sFiles.cController.Init("Output" _FS_ "FilesEmptied", "Output" _FS_ "_FilesEmptied");
+	AssertTrue(sFiles.cController.Begin());
+	cFiles.Init(&sFiles.cController, sz.Text(), "DAT", "Files.IDX", "_Files.IDX");
+	sLogConfig = gcLogger.SetSilent();
+	AssertNull(cFiles.GetOrCreateFile(50));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(0, cFiles.NumFiles());
+	sFiles.cController.Abort();
+	AssertTrue(cFiles.Kill());
+	sFiles.cController.Kill();
+	sz.Kill();
+	sFiles.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedFiles(void)
@@ -714,6 +783,7 @@ void TestIndexedFiles(void)
 	TestIndexedFilesDamagedEmpties();
 	TestIndexedFilesUsedAgainCrash();
 	TestIndexedFilesBackupNames();
+	TestIndexedFilesNotMade();
 
 	TestStatistics();
 	DataMemoryKill();

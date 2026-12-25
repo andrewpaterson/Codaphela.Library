@@ -412,6 +412,12 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 		}
 	}
 
+	if (!DataFilename(szFilename, szRewriteName, uiDataSize, (uint32)iNumFilesWithSize))
+	{
+		gcLogger.Error2(__METHOD__, " The name of the file for records of [", LongToString((uint64)uiDataSize), "] bytes is too long.", NULL);
+		return NULL;
+	}
+
 	pcIndexedFile = mcFiles.Add();
 
 	if (!pcIndexedFile)
@@ -419,16 +425,16 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 		return NULL;
 	}
 
-	DataFilename(szFilename, szRewriteName, uiDataSize, (uint32)iNumFilesWithSize);
 	bResult = pcIndexedFile->Init(mpcDurableFileControl, mcFiles.NumElements() - 1, szFilename, szRewriteName, uiDataSize, (uint32)iNumFilesWithSize);
-	if (!bResult)
+	if (bResult)
 	{
-		return NULL;
+		bResult = WriteIndexedFileDescriptors();
 	}
-
-	bResult = WriteIndexedFileDescriptors();
 	if (!bResult)
 	{
+		//Left in the list here, it would be handed out next time, and what was written to it lost.
+		pcIndexedFile->Kill();
+		mcFiles.RemoveTail();
 		return NULL;
 	}
 
@@ -451,6 +457,7 @@ CIndexedFile* CIndexedFiles::ReplaceEmptyFile(lsize uiDataSize)
 	CIndexedFile*	pcIndexedFile;
 	char			szFilename[MAX_DIRECTORY_LENGTH];
 	char			szRewriteName[MAX_DIRECTORY_LENGTH];
+	lsize			uiOldDataSize;
 
 	uiNumFiles = mcFiles.NumElements();
 	for (i = 0; i < uiNumFiles; i++)
@@ -458,6 +465,7 @@ CIndexedFile* CIndexedFiles::ReplaceEmptyFile(lsize uiDataSize)
 		pcIndexedFile = mcFiles.Get(i);
 		if (pcIndexedFile->CanBeReplaced() && (NumFiles(pcIndexedFile->GetDataSize()) == 1))
 		{
+			uiOldDataSize = pcIndexedFile->GetDataSize();
 			if (!DataFilename(szFilename, szRewriteName, uiDataSize, 0))
 			{
 				return NULL;
@@ -465,6 +473,10 @@ CIndexedFile* CIndexedFiles::ReplaceEmptyFile(lsize uiDataSize)
 			pcIndexedFile->Kill();
 			if (!pcIndexedFile->Init(mpcDurableFileControl, i, szFilename, szRewriteName, uiDataSize, 0) || !WriteIndexedFileDescriptors())
 			{
+				//The list on disk still has the old one.  It had a name, so its name isn't too long.
+				pcIndexedFile->Kill();
+				DataFilename(szFilename, szRewriteName, uiOldDataSize, 0);
+				pcIndexedFile->Init(mpcDurableFileControl, i, szFilename, szRewriteName, uiOldDataSize, 0);
 				return NULL;
 			}
 			return pcIndexedFile;
