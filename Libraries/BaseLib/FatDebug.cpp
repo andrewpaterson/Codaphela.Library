@@ -321,7 +321,16 @@ EFatCode PrintRootDirectoryEntries(CChars* psz, CFatVolume* pcVolume, bool bPrin
 
 		if (((uintptr_t)psEntry - (uintptr_t)psFirstEntry) == pcVolume->GetSectorSize())
 		{
-			if (uiSectorCount == (uint32)pcVolume->NumSectorsPerCluster() - 1)
+			if (uiCluster == 0)		//A FAT16 volume's root directory is a run of sectors, not a chain of clusters.
+			{
+				uiSectorCount++;
+				if (uiSectorCount == pcVolume->GetRootDirectorySectors())
+				{
+					return FAT_SUCCESS;
+				}
+				uiSector++;
+			}
+			else if (uiSectorCount == (uint32)pcVolume->NumSectorsPerCluster() - 1)
 			{
 				eResult = pcVolume->GetNextClusterEntry(uiCluster, &uiCluster);
 				RETURN_ON_FAT_FAILURE(eResult);

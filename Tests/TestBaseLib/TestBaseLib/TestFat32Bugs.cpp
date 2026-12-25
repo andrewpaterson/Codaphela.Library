@@ -2707,6 +2707,74 @@ void TestFatBugShortNameNumbers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The root directory's entry uiEntry, of a FAT16 volume, in the sector cache:
+// changed with DirtySector(*psBuffer).
+//
+//////////////////////////////////////////////////////////////////////////
+static SFatRawDirectoryEntry* FatBugRootEntry(CFatVolume* pcVolume, uint16 uiEntry, SFatCache* psBuffer)
+{
+	*psBuffer = pcVolume->ReadSector(pcVolume->GetRootSector() + uiEntry / 16);
+	AssertTrue(psBuffer->IsValid());
+	return &((SFatRawDirectoryEntry*)psBuffer->Get())[uiEntry % 16];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the root directory's entry uiEntry szShortName's (11 characters).
+//
+//////////////////////////////////////////////////////////////////////////
+static void FatBugSetRootEntry(CFatVolume* pcVolume, uint16 uiEntry, const char* szShortName, uint8 uiAttributes)
+{
+	SFatCache				sBuffer;
+	SFatRawDirectoryEntry*	psEntry;
+
+	psEntry = FatBugRootEntry(pcVolume, uiEntry, &sBuffer);
+	memcpy(psEntry->uEntry.sFatRawCommon.szShortName, szShortName, 11);
+	psEntry->uEntry.sFatRawCommon.uiAttributes = uiAttributes;
+	pcVolume->DirtySector(sBuffer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Printing a FAT16 volume's root directory stopped after a cluster's sectors
+// of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugPrintFat16Root(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CChars					sz;
+	char					szPath[16];
+	int						i;
+
+	FatBugSmallVolume(&cDrive, &cVolume);
+	for (i = 0; i < 40; i++)
+	{
+		sprintf(szPath, "\\FILE%d", i);
+		FatBugCreate(&cVolume, szPath, NULL, 0);
+	}
+	sz.Init();
+	AssertInt(FAT_SUCCESS, PrintRootDirectoryEntries(&sz, &cVolume, false));
+	AssertInt(41, (int)sz.Occurrences("Short name: "));		//The label's too.
+	AssertNotNull(strstr(sz.Text(), "Short name: FILE39"));
+
+	//The last of its entries.
+	FatBugSetRootEntry(&cVolume, 511, "LAST       ", FAT_ATTR_ARCHIVE);
+	sz.Kill();
+	sz.Init();
+	AssertInt(FAT_SUCCESS, PrintRootDirectoryEntries(&sz, &cVolume, false));
+	AssertInt(42, (int)sz.Occurrences("Short name: "));
+	AssertNotNull(strstr(sz.Text(), "Short name: LAST"));
+	sz.Kill();
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2742,6 +2810,7 @@ void TestFatFaults(void)
 	TestFatBugPartitions();
 	TestFatBugDeepPath();
 	TestFatBugShortNameNumbers();
+	TestFatBugPrintFat16Root();
 
 	TestStatistics();
 }
