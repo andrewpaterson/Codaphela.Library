@@ -437,6 +437,40 @@ void TestMemoryFileDelete(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first 16 differences are written, and how many more there are if there are any.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryFileCompareCounts(void)
+{
+	CChars	sz1;
+	CChars	sz2;
+	char	acFirst[18];
+	char	acSecond[18];
+	lsize	uiLength;
+
+	memset(acFirst, 'a', 18);
+	memset(acSecond, 'b', 18);
+	for (uiLength = 15; uiLength <= 18; uiLength++)
+	{
+		sz1.Init();
+		sz2.Init();
+		AssertFalse(MemCompare("A", "B", &sz1, &sz2, acFirst, acSecond, uiLength, uiLength));
+		AssertSize((uiLength > 16) ? 16 : (size)uiLength, sz1.Occurrences('['));
+		AssertBool(uiLength > 16, sz1.Contains("more differences"));
+		AssertBool(uiLength > 16, sz2.Contains("more differences"));
+		if (uiLength == 18)
+		{
+			AssertTrue(sz1.EndsWith(" ... 2 more differences"));
+			AssertTrue(sz2.EndsWith(" ... 2 more differences"));
+		}
+		sz1.Kill();
+		sz2.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryFile(void)
@@ -452,6 +486,7 @@ void TestMemoryFile(void)
 	TestMemoryFileCompareNames();
 	TestMemoryFileClosed();
 	TestMemoryFileDelete();
+	TestMemoryFileCompareCounts();
 
 	TestStatistics();
 }
