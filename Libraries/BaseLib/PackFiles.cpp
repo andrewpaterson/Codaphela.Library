@@ -169,12 +169,16 @@ bool CPackFiles::ChangeReadFiles(CPackFileNode* psPackFile)
 		//Not opened with ReadOpen: it is read from its start.
 		iReadPos = psPackFile->FilePos();
 	}
-	mcFile.Seek(iReadPos, EFSO_SET);
+	if (!mcFile.Seek(iReadPos, EFSO_SET))
+	{
+		mpsLastAccessed = NULL;
+		return false;
+	}
 
 	mpsLastAccessed = psPackFile;
 	miPosition = iReadPos;
 	return true;
-};
+}
 
 
 //////////////////////////////////////////////////////////////////////////
