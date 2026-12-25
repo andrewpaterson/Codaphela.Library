@@ -68,8 +68,8 @@ bool CIndexTreeEvicting::Init(CDurableFileController* pcDurableFileControl, cons
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeEvicting::Kill(void)
 {
-	mcEvictionStrategy.Kill();
 	mcIndexTree.Kill();
+	KillStrategy();
 }
 
 
@@ -80,8 +80,23 @@ void CIndexTreeEvicting::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeEvicting::Discard(void)
 {
-	mcEvictionStrategy.Kill();
 	mcIndexTree.Discard();
+	KillStrategy();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A tree that refused to be killed still has its controller, and still uses
+// the strategy's data orderer.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeEvicting::KillStrategy(void)
+{
+	if (mcIndexTree.GetController() == NULL)
+	{
+		mcEvictionStrategy.Kill();
+	}
 }
 
 

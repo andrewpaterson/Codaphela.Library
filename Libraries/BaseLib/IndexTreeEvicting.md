@@ -78,15 +78,20 @@ without cDataOrderer it keeps no order over its data.
 
 ### [`CIndexTreeEvicting::Kill`]
 
-Kills the strategy, then the tree.  [`CIndexTreeFile::Kill`] refuses, logging an error and freeing nothing, while the
-controller is between Begin and End or the tree has changes not flushed; the strategy is gone by then all
-the same.
+Kills the tree, then the strategy (KillStrategy).  [`CIndexTreeFile::Kill`] refuses, logging an error and freeing
+nothing, while the controller is between Begin and End or the tree has changes not flushed.  The strategy is kept then,
+so the tree can be flushed and killed again.
 
 ### [`CIndexTreeEvicting::Discard`]
 
-Kills the strategy, then the tree without writing what is still in memory ([`CIndexTreeFile::Discard`]): for a tree
+Kills the tree without writing what is still in memory ([`CIndexTreeFile::Discard`]), then the strategy: for a tree
 whose files are about to be deleted, such as the compiler's spill store.  It too refuses while the controller is
-between Begin and End.
+between Begin and End, and keeps both.
+
+### [`CIndexTreeEvicting::KillStrategy`]
+
+Kills the strategy if the tree has been killed, which [`CIndexTreeFile::GetController`] says by returning NULL.  A tree
+that refused still uses the strategy's data orderer.
 
 ### [`CIndexTreeEvicting::Get`]
 
