@@ -194,6 +194,7 @@ protected:
 	bool	WriteInt32Chunk(const char* szChunk, int32 iValue);
 	bool	CheckIndices(const int32* paiIndices, lsize uiNumIndices, int32* piMax);
 	bool	CheckRequiredIndices(const int32* paiIndices, lsize uiNumIndices, int32* piMax);
+	bool	CheckCounts(const int32* paiCounts, lsize uiNumCounts, int32 iLeast, const char* szTooFew, lsize uiTotal, const char* szWrongTotal);
 	bool	CheckMesh(void);
 	bool	AddBoneReference(int32 iSkeleton, const int32* paiBones, lsize uiNumBones);
 	bool	CheckSkeletons(void);
