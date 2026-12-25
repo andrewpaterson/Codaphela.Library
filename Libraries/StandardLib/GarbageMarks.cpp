@@ -153,41 +153,87 @@ bool CGarbageMarks::Set(OIndex oi, EGarbageMark eMark)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The next index marked eMark, which isn't GM_NoRecord, and the iterator
-// moved past it; INVALID_O_INDEX once the last page is done.
+// The next of a page's marks from *puiMark on that is eMark, and *puiMark
+// moved past it: the mark found is the one before.  False if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
-OIndex CGarbageMarks::FindNext(SGarbageMarkIterator* psIter, EGarbageMark eMark)
+static bool FindNextInPage(uint32* puiPage, size* puiMark, EGarbageMark eMark)
 {
-	uint32*	puiPage;
 	uint32	uiPattern;
 	uint32	uiDiffers;
 	size	uiMark;
 
 	//A word holds eMark where it is the same as a word of nothing else.
 	uiPattern = GARBAGE_LOW_BITS * (uint32)eMark;
+	while (*puiMark < GARBAGE_PAGE_MARKS)
+	{
+		uiMark = *puiMark % GARBAGE_MARKS_PER_WORD;
+		uiDiffers = puiPage[*puiMark / GARBAGE_MARKS_PER_WORD] ^ uiPattern;
+		uiDiffers = (uiDiffers | (uiDiffers >> 1)) & GARBAGE_LOW_BITS;
+		if (uiDiffers == GARBAGE_LOW_BITS)
+		{
+			*puiMark += GARBAGE_MARKS_PER_WORD - uiMark;
+			continue;
+		}
+		(*puiMark)++;
+		if (((uiDiffers >> (uiMark * GARBAGE_MARK_BITS)) & 1) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SGarbagePage::FindNext(size* puiMark, EGarbageMark eMark)
+{
+	return FindNextInPage(auiMarks, puiMark, eMark);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next index marked eMark, which isn't GM_NoRecord, and the iterator
+// moved past it; INVALID_O_INDEX once the last page is done.
+//
+//////////////////////////////////////////////////////////////////////////
+OIndex CGarbageMarks::FindNext(SGarbageMarkIterator* psIter, EGarbageMark eMark)
+{
 	for (; psIter->uiPage < mmPages.NumElements(); psIter->uiPage++)
 	{
-		puiPage = *mmPages.GetValue(psIter->uiPage);
-		while (psIter->uiMark < GARBAGE_PAGE_MARKS)
+		if (FindNextInPage(*mmPages.GetValue(psIter->uiPage), &psIter->uiMark, eMark))
 		{
-			uiMark = psIter->uiMark % GARBAGE_MARKS_PER_WORD;
-			uiDiffers = puiPage[psIter->uiMark / GARBAGE_MARKS_PER_WORD] ^ uiPattern;
-			uiDiffers = (uiDiffers | (uiDiffers >> 1)) & GARBAGE_LOW_BITS;
-			if (uiDiffers == GARBAGE_LOW_BITS)
-			{
-				psIter->uiMark += GARBAGE_MARKS_PER_WORD - uiMark;
-				continue;
-			}
-			psIter->uiMark++;
-			if (((uiDiffers >> (uiMark * GARBAGE_MARK_BITS)) & 1) == 0)
-			{
-				return *mmPages.GetKey(psIter->uiPage) * GARBAGE_PAGE_MARKS + (OIndex)(psIter->uiMark - 1);
-			}
+			return *mmPages.GetKey(psIter->uiPage) * GARBAGE_PAGE_MARKS + (OIndex)(psIter->uiMark - 1);
 		}
 		psIter->uiMark = 0;
 	}
 	return INVALID_O_INDEX;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CGarbageMarks::NumPages(void)
+{
+	return mmPages.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Page uiPage of NumPages, which are in the order they were made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGarbageMarks::CopyPage(size uiPage, SGarbagePage* psPage)
+{
+	psPage->iPage = *mmPages.GetKey(uiPage);
+	memcpy(psPage->auiMarks, *mmPages.GetValue(uiPage), sizeof(psPage->auiMarks));
 }
 
 
