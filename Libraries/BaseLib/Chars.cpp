@@ -625,17 +625,16 @@ void CCharsBase<STRING, TEXT>::KeepText(void)
 template<class STRING, class TEXT>
 void CCharsBase<STRING, TEXT>::SetNonNull(const char* szString, Count uiLen)
 {
-	if (IsFakeEmpty())
+	if (!IsFakeEmpty())
+	{
+		mcText.Resize(uiLen);
+	}
+	else
 	{
 		Unfake();
+		mcText.Resize(uiLen);
 	}
-	else if (mcText.IsMalloc(&gcNullAllocator))
-	{
-		//A borrowed text isn't written to, nor cut short.
-		return;
-	}
-	mcText.Resize(uiLen);
-	if (mcText.NumElements() == uiLen)
+	if ((mcText.NumElements() == uiLen) && !mcText.IsMalloc(&gcNullAllocator))
 	{
 		TEXT::SizePolicy::Copy(mcText.GetData(), szString, uiLen);
 		EndCopy();
