@@ -1071,9 +1071,6 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <None Include="PortableStoresPlan.txt">
-      <Filter>Plans</Filter>
-    </None>
     <None Include="ThreadSafetyPlan.txt">
       <Filter>Plans</Filter>
     </None>

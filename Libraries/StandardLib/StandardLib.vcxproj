@@ -393,7 +393,6 @@
     <None Include="Docs\libraries\standardlib\evolver.md" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="PortableStoresPlan.txt" />
     <None Include="ThreadSafetyPlan.txt" />
     <None Include="WeakReferencesPlan.txt" />
   </ItemGroup>

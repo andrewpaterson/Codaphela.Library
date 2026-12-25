@@ -574,6 +574,9 @@ A store or a file of objects is the same whichever build wrote it: the 64 bit PC
 the W65C816's, as a Codabase's own files are ([Codabase](../baselib/codabase.md)).  So each opens on every other.  What
 every build writes is what a 64 bit build always wrote, so that build's files are as they were.
 
+This was built from PortableStoresPlan.txt, finished and deleted 2026-12-25; bfcc05f52 is the last commit that has it,
+with the answers to its questions.
+
 A schema records the sizes an `int`, a [`size`] and a pointer have on disk: 4, 8 and 8 on every build
 ([`CObjectSchema::HasSizesOnDisk`]).  A store or a file that a 32 bit build or the HCP65 wrote before this records its
 build's own sizes and holds its fields in them, so it is refused on every build, that one included.  Nothing converts
@@ -622,8 +625,9 @@ What a class's own `Save` writes is up to that class, so it follows the same rul
 - An `int` or an enum is four bytes ([`CFileWriter::WriteSInt`]), and a count is four too
   ([`CFileWriter::WriteSize`]).
 - An array of `int`s, or of structs of nothing else, is written with [`CArrayBlockBase::WriteInts`] and read with
-  [`CArrayTemplateBase::ReadInts`], as the mesh classes do.  [`CArrayBlockBase::Write`] writes elements as they are in
-  memory, so it is for elements of fixed width.
+  [`CArrayTemplateBase::ReadInts`], as the mesh classes do: a mesh's indices stay an `int` in memory, which on the
+  W65C816 is 2 bytes, not 4.  [`CArrayBlockBase::Write`] writes elements as they are in memory, so it is for elements
+  of fixed width.
 - An array of anything else whose size differs is written an element at a time, after a header with the element size
   a 64 bit build has ([`CArrayBlockBase::WriteAllocatorAndHeader`]).  [`CChannels`] does so: a [`CChannel`] is
   [`CHANNEL_FILE_SIZE`] bytes.
