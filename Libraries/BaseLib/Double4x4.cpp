@@ -38,8 +38,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 void SDouble4x4::Init(void)
 {
+	Zero();
 	x.x = y.y = z.z = pos.w = 1.0f;
-	x.y = x.z = x.w = y.x = y.z = y.w = z.x = z.y = z.w = pos.x = pos.y = pos.z = 0.0f;
 }
 
 
