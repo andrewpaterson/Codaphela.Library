@@ -518,6 +518,7 @@ static lsize NAME(gallopRight) (void* key, void* base, lsize len,
  *        (must be aBase + aLen)
  * @param len2  length of second run to be merged (must be > 0)
  */
+//noinspection DuplicatedCode: TimSort's own merge, a step from either run written out for speed.
 static int NAME(mergeLo) (struct STimSort* ts, void* pv1, lsize ui1,
 	void* pv2, lsize ui2, lsize width) {
 
@@ -675,6 +676,7 @@ outer:
  *        (must be aBase + aLen)
  * @param len2  length of second run to be merged (must be > 0)
  */
+//noinspection DuplicatedCode: TimSort's own merge, a step from either run written out for speed.
 static int NAME(mergeHi) (struct STimSort* ts, void* pv1, lsize ui1,
 	void* pv2, lsize ui2, lsize width) {
 
