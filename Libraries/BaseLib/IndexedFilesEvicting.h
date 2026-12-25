@@ -47,7 +47,7 @@ public:
 	int64			NumDatas(lsize iDataSize);
 
 	bool			Evict(OIndex oi, CIndexedDataDescriptor* pcDescriptor);
-	void			InvalidateData(CIndexedDataDescriptor* pcDescriptor);
+	bool			InvalidateData(CIndexedDataDescriptor* pcDescriptor);
 
 	lsize			GetSystemMemorySize(void);
 

@@ -59,6 +59,7 @@ protected:
 	CIndexTreeFileDataCallback*				mpcDataCallback;
 	CIndexTreeFileDiagnosticCallback*		mpcDiagnosticCallback;
 	uint32									muiNumUnread;		//Times ReadNode couldn't read a node that is there.
+	bool									mbRemovalFailed;	//A removed key may still be in the files, with nothing left in memory to say so.
 
 public:
 	bool					Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, int iMaxDataSize, int iMaxKeySize);

@@ -101,6 +101,7 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 
 	mpcDiagnosticCallback = NULL;
 	muiNumUnread = 0;
+	mbRemovalFailed = false;
 	mpcDataCallback = pcWriterCallback;
 	mpcRoot = NULL;
 	mpcDurableFileControl = pcDurableFileControl;
@@ -1232,6 +1233,8 @@ CIndexTreeNodeFile* CIndexTreeFile::FreeRemovedNodes(CIndexTreeNodeFile* pcCurre
 
 			if (!bResult)
 			{
+				//The parent isn't marked dirty, so its record still names the node.
+				mbRemovalFailed = true;
 				return NULL;
 			}
 		}
@@ -1794,7 +1797,11 @@ bool CIndexTreeFile::Flush(void)
 
 	bResult = FlushDeleted();
 	bResult &= FlushDirty();
-
+	if (mbRemovalFailed)
+	{
+		//Perhaps written by an eviction, which had nobody to tell.
+		return gcLogger.Error2(__METHOD__, " The removal of a key couldn't be written.", NULL);
+	}
 	return bResult;
 }
 
