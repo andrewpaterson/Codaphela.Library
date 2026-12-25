@@ -47,6 +47,7 @@ void SDouble4x4::Init(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SDouble4x4::Zero(void)
 {
 	x.x = y.y = z.z = pos.w = 0.0f;
@@ -95,6 +96,7 @@ void SDouble4x4::Fix(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 bool SDouble4x4::Save(CFileWriter* pcFileWriter)
 {
 	bool	bResult;
@@ -111,6 +113,7 @@ bool SDouble4x4::Save(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 bool SDouble4x4::Load(CFileReader* pcFileReader)
 {
 	bool	bResult;
@@ -127,6 +130,7 @@ bool SDouble4x4::Load(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SDouble4x4::Print(CChars* psz, bool bOneLine, int iWholeNumbers, int iDecimals)
 {
 	int32	i[4];
@@ -179,6 +183,7 @@ void SDouble4x4::Dump(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 bool SDouble4x4::Inverse(SDouble4x4* psOut, double* pfDeterminant)
 {
 	double		fDet;
@@ -220,6 +225,7 @@ bool SDouble4x4::Inverse(SDouble4x4* psOut, double* pfDeterminant)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SDouble4x4::Adjoint(SDouble4x4* psOut)
 {
 	double	a1, a2, a3, a4, b1, b2, b3, b4;
@@ -266,6 +272,7 @@ void SDouble4x4::Adjoint(SDouble4x4* psOut)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 double SDouble4x4::Determinant(void)
 {
 	double	ans;
@@ -345,6 +352,7 @@ SDouble4x4* Double4x4Multiply(SDouble4x4* psOut, SDouble4x4* psLeft, SDouble4x4*
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Double4x4RotationX(SDouble4x4* psOut, double fRad)
 {
 	double	s;
@@ -364,6 +372,7 @@ void Double4x4RotationX(SDouble4x4* psOut, double fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Double4x4RotationY(SDouble4x4* psOut, double fRad)
 {
 	double	s;
@@ -383,6 +392,7 @@ void Double4x4RotationY(SDouble4x4* psOut, double fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Double4x4RotationZ(SDouble4x4* psOut, double fRad)
 {
 	double	s;
@@ -402,6 +412,7 @@ void Double4x4RotationZ(SDouble4x4* psOut, double fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Double4x4RotationVector(SDouble4x4* psOut, SFloat64Vec3* psV, double fRad)
 {
 	double	u;
@@ -423,6 +434,7 @@ void Double4x4RotationVector(SDouble4x4* psOut, SFloat64Vec3* psV, double fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Double4x4Translation(SDouble4x4* psOut, double x, double y, double z)
 {
 	psOut->x.x = 1.0f;	psOut->x.y = 0.0f;	psOut->x.z = 0.0f;	psOut->x.w = 0.0f;

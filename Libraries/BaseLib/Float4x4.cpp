@@ -48,6 +48,7 @@ void SFloat4x4::Init(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat4x4::Zero(void)
 {
 	x.x = y.y = z.z = pos.w = 0.0f;
@@ -96,6 +97,7 @@ void SFloat4x4::Fix(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 bool SFloat4x4::Save(CFileWriter* pcFileWriter)
 {
 	bool	bResult;
@@ -112,6 +114,7 @@ bool SFloat4x4::Save(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 bool SFloat4x4::Load(CFileReader* pcFileReader)
 {
 	bool	bResult;
@@ -128,6 +131,7 @@ bool SFloat4x4::Load(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat4x4::Print(CChars* psz, bool bOneLine, int iWholeNumbers, int iDecimals)
 {
 	int32	i[4];
@@ -180,6 +184,7 @@ void SFloat4x4::Dump(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 bool SFloat4x4::Inverse(SFloat4x4* psOut, float* pfDeterminant)
 {
 	float		fDet;
@@ -221,6 +226,7 @@ bool SFloat4x4::Inverse(SFloat4x4* psOut, float* pfDeterminant)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat4x4::Adjoint(SFloat4x4* psOut)
 {
 	double	a1, a2, a3, a4, b1, b2, b3, b4;
@@ -267,6 +273,7 @@ void SFloat4x4::Adjoint(SFloat4x4* psOut)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 float SFloat4x4::Determinant(void)
 {
 	double	ans;
@@ -346,6 +353,7 @@ SFloat4x4* Float4x4Multiply(SFloat4x4* psOut, SFloat4x4* psLeft, SFloat4x4* psRi
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float4x4RotationX(SFloat4x4* psOut, float fRad)
 {
 	float	s;
@@ -365,6 +373,7 @@ void Float4x4RotationX(SFloat4x4* psOut, float fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float4x4RotationY(SFloat4x4* psOut, float fRad)
 {
 	float	s;
@@ -384,6 +393,7 @@ void Float4x4RotationY(SFloat4x4* psOut, float fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float4x4RotationZ(SFloat4x4* psOut, float fRad)
 {
 	float	s;
@@ -403,6 +413,7 @@ void Float4x4RotationZ(SFloat4x4* psOut, float fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float4x4RotationVector(SFloat4x4* psOut, SFloat32Vec3* psV, float fRad)
 {
 	float	u;
@@ -424,6 +435,7 @@ void Float4x4RotationVector(SFloat4x4* psOut, SFloat32Vec3* psV, float fRad)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float4x4Translation(SFloat4x4* psOut, float x, float y, float z)
 {
 	psOut->x.x = 1.0f;	psOut->x.y = 0.0f;	psOut->x.z = 0.0f;	psOut->x.w = 0.0f;

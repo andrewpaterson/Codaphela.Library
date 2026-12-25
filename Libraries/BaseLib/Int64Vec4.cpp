@@ -20,6 +20,7 @@ SInt64Vec4::SInt64Vec4(int64 x, int64 y, int64 z, int64 w)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SInt64Vec4::Print(CChars* psx, int iWholeNumbers)
 {
 	CChars		szzz;
@@ -79,6 +80,7 @@ int SInt64Vec4::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 int64 Int64Vec4Dot(const SInt64Vec4* psV1, const SInt64Vec4* psV2)
 {
 	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z + psV1->w * psV2->w;
@@ -158,6 +160,7 @@ SInt64Vec4* Int64Vec4Lerp(SInt64Vec4 *psOut, const SInt64Vec4 *psV1, const SInt6
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Int64Vec4MinMax(SInt64Vec4* psMin, SInt64Vec4* psMax, SInt64Vec4* asIn, int iInStride, size iNumPoints)
 {
 	size		i;

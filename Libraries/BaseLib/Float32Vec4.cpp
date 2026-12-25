@@ -44,6 +44,7 @@ SFloat32Vec4::SFloat32Vec4(float32 x, float32 y, float32 z, float32 w)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat32Vec4::Normalize(void)
 {
 	float32 f;
@@ -150,6 +151,7 @@ int SFloat32Vec4::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void SFloat32Vec4::Print(CChars* psz, int iWholeNumbers, int iDecimals)
 {
 	CChars		szzz;
@@ -196,6 +198,7 @@ void SFloat32Vec4::Print(CChars* psz, int iWholeNumbers, int iDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 float32 Float32Vec4Dot(const SFloat32Vec4 *psV1, const SFloat32Vec4 *psV2)
 {
 	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z + psV1->w * psV2->w;
@@ -319,6 +322,7 @@ SFloat32Vec4* Float32Vec4TransformNormal(SFloat32Vec4* psOut, SFloat32Vec4* psV,
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
 void Float32Vec4MinMax(SFloat32Vec4* psMin, SFloat32Vec4* psMax, SFloat32Vec4* asIn, int iInStride, size iNumPoints)
 {
 	size			i;
