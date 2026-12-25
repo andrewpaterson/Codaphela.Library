@@ -61,7 +61,10 @@ void* CConstructors::Construct(const char* szConstructorName)
 	}
 
 	pcObject = malloc(uiSize);
-	memcpy(pcObject, pcConstructor, uiSize);
+	if (pcObject)
+	{
+		memcpy(pcObject, pcConstructor, uiSize);
+	}
 	return pcObject;
 }
 
@@ -94,7 +97,10 @@ void* CConstructors::Construct(const char* szConstructorName, CMallocator* pcMal
 	}
 
 	pcObject = pcMalloc->Malloc(uiSize + uiAdditionalSize, pacDebugName);
-	memcpy(pcObject, pcConstructor, uiSize);
+	if (pcObject)
+	{
+		memcpy(pcObject, pcConstructor, uiSize);
+	}
 	return pcObject;
 }
 
