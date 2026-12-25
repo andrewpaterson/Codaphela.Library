@@ -305,36 +305,29 @@ ETristate CJSONParser::ParseMember(void)
 	tResult = GetString(&sString, true);
 	ReturnOnErrorAndFalse(tResult);
 
-	tResult = mcParser.GetExactCharacter(':');
-	if (tResult == TRIERROR)
+	tResult = Require(mcParser.GetExactCharacter(':'), "Expected ':'");
+	if (tResult == TRITRUE)
 	{
-		sString.Kill();
-		return TRIERROR;
-	}
-
-	if (tResult == TRIFALSE)
-	{
-		sString.Kill();
-		Error("Expected ':'");
-		return TRIERROR;
-	}
-
-	tResult = ParseElement(&sString);
-	if (tResult == TRIERROR)
-	{
-		sString.Kill();
-		return TRIERROR;
-	}
-
-	if (tResult == TRIFALSE)
-	{
-		sString.Kill();
-		Error("Expected Element");
-		return TRIERROR;
+		tResult = Require(ParseElement(&sString), "Expected Element");
 	}
 
 	sString.Kill();
-	return TRITRUE;
+	return tResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CJSONParser::Require(ETristate eResult, const char* szError)
+{
+	if (eResult == TRIFALSE)
+	{
+		Error(szError);
+		return TRIERROR;
+	}
+	return eResult;
 }
 
 
@@ -344,26 +337,26 @@ ETristate CJSONParser::ParseMember(void)
 //////////////////////////////////////////////////////////////////////////
 ETristate CJSONParser::ParseLiteral(const char* szElementName)
 {
-	ETristate	tResult;
+	ETristate	eResult;
 
 	//true, false and null are bare (RFC 8259 3), and each is a whole name: "trueish" isn't true.
-	tResult = mcParser.GetExactIdentifier("true");
-	ReturnOnError(tResult);
-	if (tResult == TRITRUE)
+	eResult = mcParser.GetExactIdentifier("true");
+	ReturnOnError(eResult);
+	if (eResult == TRITRUE)
 	{
 		return AddBooleanAttribute(szElementName, true, true);
 	}
 
-	tResult = mcParser.GetExactIdentifier("false");
-	ReturnOnError(tResult);
-	if (tResult == TRITRUE)
+	eResult = mcParser.GetExactIdentifier("false");
+	ReturnOnError(eResult);
+	if (eResult == TRITRUE)
 	{
 		return AddBooleanAttribute(szElementName, false, true);
 	}
 
-	tResult = mcParser.GetExactIdentifier("null");
-	ReturnOnError(tResult);
-	if (tResult == TRITRUE)
+	eResult = mcParser.GetExactIdentifier("null");
+	ReturnOnError(eResult);
+	if (eResult == TRITRUE)
 	{
 		return AddNullAttribute(szElementName, true);
 	}
@@ -378,22 +371,22 @@ ETristate CJSONParser::ParseLiteral(const char* szElementName)
 //////////////////////////////////////////////////////////////////////////
 ETristate CJSONParser::ParseString(const char* szElementName)
 {
-	ETristate			tResult;
+	ETristate			eResult;
 	SBaseParserString	sString;
 
-	tResult = GetString(&sString, true);
-	ReturnOnError(tResult);
+	eResult = GetString(&sString, true);
+	ReturnOnError(eResult);
 
-	if (tResult == TRIFALSE)
+	if (eResult == TRIFALSE)
 	{
 		return TRIFALSE;
 	}
 
-	tResult = AddStringAttribute(szElementName, sString.GetString(), true);
+	eResult = AddStringAttribute(szElementName, sString.GetString(), true);
 	sString.Kill();
 
-	ReturnErrorOnFalse(tResult);
-	return tResult;
+	ReturnErrorOnFalse(eResult);
+	return eResult;
 }
 
 
@@ -403,20 +396,20 @@ ETristate CJSONParser::ParseString(const char* szElementName)
 //////////////////////////////////////////////////////////////////////////
 ETristate CJSONParser::ParseNumber(const char* szElementName)
 {
-	ETristate	tResult;
+	ETristate	eResult;
 	CNumber		cNumber;
 
-	tResult = mcParser.GetNumber(&cNumber);
-	ReturnOnError(tResult);
+	eResult = mcParser.GetNumber(&cNumber);
+	ReturnOnError(eResult);
 
-	if (tResult == TRIFALSE)
+	if (eResult == TRIFALSE)
 	{
 		return TRIFALSE;
 	}
 
-	tResult = AddNumberAttribute(szElementName, &cNumber, true);
+	eResult = AddNumberAttribute(szElementName, &cNumber, true);
 
-	ReturnErrorOnFalse(tResult);
-	return tResult;
+	ReturnErrorOnFalse(eResult);
+	return eResult;
 }
 
