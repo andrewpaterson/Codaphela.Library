@@ -72,6 +72,7 @@
   <ItemGroup>
     <ClCompile Include="BehaviourFile.cpp" />
     <ClCompile Include="BehaviourTestWorld.cpp" />
+    <ClCompile Include="CreatureTestWorld.cpp" />
     <ClCompile Include="TestProceduralLib.cpp" />
     <ClCompile Include="MeshMeasures.cpp" />
     <ClCompile Include="TestMeshMeasures.cpp" />
@@ -114,10 +115,12 @@
     <ClCompile Include="TestBehaviourSteps.cpp" />
     <ClCompile Include="TestBehaviourTimetable.cpp" />
     <ClCompile Include="TestBehaviourWant.cpp" />
+    <ClCompile Include="TestCreatures.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BehaviourFile.h" />
     <ClInclude Include="BehaviourTestWorld.h" />
+    <ClInclude Include="CreatureTestWorld.h" />
     <ClInclude Include="MeshMeasures.h" />
     <ClInclude Include="TestGyroid.h" />
     <ClInclude Include="IsosurfaceMeshes.h" />

@@ -46,6 +46,7 @@ void TestBehaviourChooser(void);
 void TestBehaviourSteps(void);
 void TestBehaviourTimetable(void);
 void TestBehaviourStepper(void);
+void TestCreatures(void);
 
 
 int __cdecl main(void)
@@ -95,6 +96,7 @@ int __cdecl main(void)
 	TestBehaviourSteps();
 	TestBehaviourTimetable();
 	TestBehaviourStepper();
+	TestCreatures();
 
 	MemoryKill();
 	TypeConverterKill();

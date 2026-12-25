@@ -73,6 +73,21 @@
     <Filter Include="Source\Behaviour\Decision\Stepper">
       <UniqueIdentifier>{a8153529-fdea-4269-ae93-bde4ae6685ec}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Creature">
+      <UniqueIdentifier>{3abdd173-d9c5-4f57-a361-c6e9ae57081a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Creature\Needs">
+      <UniqueIdentifier>{c2449081-e021-4e7c-bbe1-41edff70eae2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Creature\Ties">
+      <UniqueIdentifier>{6d2d52d4-d335-484b-9634-83b5fda7e6b0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Creature\Tasks">
+      <UniqueIdentifier>{c07d84b8-20c1-4fcd-b04b-c13937a69f1b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Creature\World">
+      <UniqueIdentifier>{01e5870e-e0c2-4016-82a9-50168771d0ea}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BehaviourChooser.cpp">
@@ -194,6 +209,18 @@
     </ClCompile>
     <ClCompile Include="ClimberKinds.cpp">
       <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="CreatureNeeds.cpp">
+      <Filter>Source\Behaviour\Creature\Needs</Filter>
+    </ClCompile>
+    <ClCompile Include="CreatureTasks.cpp">
+      <Filter>Source\Behaviour\Creature\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="CreatureTies.cpp">
+      <Filter>Source\Behaviour\Creature\Ties</Filter>
+    </ClCompile>
+    <ClCompile Include="CreatureWorld.cpp">
+      <Filter>Source\Behaviour\Creature\World</Filter>
     </ClCompile>
     <ClCompile Include="MeshRock.cpp">
       <Filter>Source\Generator</Filter>
@@ -391,6 +418,18 @@
     </ClInclude>
     <ClInclude Include="ClimberKinds.h">
       <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="CreatureNeeds.h">
+      <Filter>Source\Behaviour\Creature\Needs</Filter>
+    </ClInclude>
+    <ClInclude Include="CreatureTasks.h">
+      <Filter>Source\Behaviour\Creature\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="CreatureTies.h">
+      <Filter>Source\Behaviour\Creature\Ties</Filter>
+    </ClInclude>
+    <ClInclude Include="CreatureWorld.h">
+      <Filter>Source\Behaviour\Creature\World</Filter>
     </ClInclude>
     <ClInclude Include="PlantSpecies.h">
       <Filter>Source\Generator</Filter>

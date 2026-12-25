@@ -1,7 +1,7 @@
 # Behaviour
 
 What people and animals do, and why. It's in layers, each of which uses only those before it: support for decisions,
-creatures, and people. The first is here. Whatever is particular to a town, such as its shops, is that town's.
+creatures, and people. The first two are here. Whatever is particular to a town, such as its shops, is that town's.
 
 - It includes nothing from the mesh code, has no floating point, and keeps what's worked with often in 8 and 16 bits,
   so it's compiled for the W65C816 as well.
@@ -171,3 +171,39 @@ it's asked every minute and says the same, and someone who's broken in on at wor
 [`CBehaviourStepper`] gives everyone their turns. A minute of the world's is 20 ticks. Each has one turn a minute
 ([`CBehaviourWorld::TakeTurn`]), and they're spread evenly over the ticks, so that no tick has more work than another.
 Those who are seen have one every tick too ([`CBehaviourWorld::TakeSeenTurn`]). Who's seen isn't saved.
+
+## Creatures
+
+The second layer is what any animal does. [`CCreatureWorld`] is a world whose creatures have needs, ties and a home, and
+see to them. Each is 22 bytes ([`SCreature`]).
+
+There are seven needs ([`ECreatureNeed`]): hunger, tiredness, the toilet, dirt, company, fun and safety. Six fall with
+time, at a pace that changes with age and with what someone's like ([`GetCreatureFall`]). Asleep, they fall more slowly.
+Nobody does anything about one that's less urgent than [`NEED_BOTHER`].
+
+Tiredness counts for more in someone's night and for much less in their day ([`GetTirednessUrgency`]), so they sleep at
+night and only nap if they're worn out. A night's hours are by age, and an owl's are later ([`IsCreaturesNight`]).
+
+Safety doesn't fall. It's how safe the place they're in is ([`CCreatureWorld::GetPlaceSafety`]), less if one they avoid
+is near. When it's low they get away or go home, whatever they were doing.
+
+What someone's like is four scales ([`ECreatureScale`]), and most people are neither way on most of them:
+
+| Scale | Changes |
+|---|---|
+| sociable or solitary | how fast they're lonely |
+| bold or timid | how much safety weighs |
+| lively or quiet | how fast they're bored |
+| calm or hot-tempered | whether time together ends in a quarrel |
+
+A tie is what one feels for another, from -100 to 100, who may not feel the same ([`SCreatureTie`]). Everyone has eight
+at most ([`CTieTable`]). Family is kept, and the weakest of the others makes room for a new one. Time together adds to a
+feeling and a quarrel takes from it. Someone who's liked is sought out for company, and one who's disliked enough is
+kept away from.
+
+A baby does nothing for itself. The grown people of its family who are at home see to it, one at a time.
+
+Each minute ([`CCreatureWorld::TakeTurn`]) someone's needs fall, they go on with what they're doing, and if they're free
+they do whatever they want most ([`CCreatureWorld::FindWant`]). Someone who's busy looks for something better every 4
+minutes. A layer above adds what else they might want by its own `FindWant`, and says what's around them by
+[`CCreatureWorld::LookAround`].
