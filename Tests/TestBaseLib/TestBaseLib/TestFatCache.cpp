@@ -11,6 +11,30 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// c, or the character after it if c is a quote or a backslash, which the
+// test data hasn't; a 0 goes back to '!'.
+//
+//////////////////////////////////////////////////////////////////////////
+char FatCacheSkipTestCharacter(char c)
+{
+	if (c == '"')
+	{
+		c++;
+	}
+	if (c == '\\')
+	{
+		c++;
+	}
+	if (c == 0)
+	{
+		c = 33;
+	}
+	return c;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 char* FatCacheAllocateTestData(lsize iDataLength)
@@ -28,18 +52,7 @@ char* FatCacheAllocateTestData(lsize iDataLength)
 		if (i % 3 == 2)
 		{
 			c++;
-			if (c == '"')
-			{
-				c++;
-			}
-			if (c == '\\')
-			{
-				c++;
-			}
-			if (c == 0)
-			{
-				c = 33;
-			}
+			c = FatCacheSkipTestCharacter(c);
 		}
 	}
 	return pvData;
@@ -64,18 +77,7 @@ void FatCacheFillTestDrive(char* pcMemory, lsize iDataLength)
 			c++;
 		}
 
-		if (c == '"')
-		{
-			c++;
-		}
-		if (c == '\\')
-		{
-			c++;
-		}
-		if (c == 0)
-		{
-			c = 33;
-		}
+		c = FatCacheSkipTestCharacter(c);
 	}
 }
 

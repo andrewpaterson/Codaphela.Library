@@ -265,6 +265,7 @@ struct SConcurrencyThread
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a test's thread, its steps written out in their order as the test's own are.
 void OlderTransactionThread(void* pvData)
 {
 	SConcurrencyThread*	psData;
