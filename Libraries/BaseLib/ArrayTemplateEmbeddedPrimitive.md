@@ -13,8 +13,7 @@ one.
 
 Its Add, InsertAt, QuickSort, BubbleSort, Find, Swap, Pop and Push hide the base's functions of those names: called on
 this class they take values, and the base's forms that take a pointer or a compare function must be named with the
-base class.  The sorts compare with [`ComparePrimitive`], the one-parameter template in [`ArrayTemplatePrimitive.h`];
-the two-parameter one this header declares is never used.
+base class.  The sorts compare with [`ComparePrimitive`], the template in [`ArrayTemplatePrimitive.h`].
 
 The index operator returns the value at an index as GetValue does: a copy, so it can't be assigned through.  It,
 GetValue, SetValue and Swap don't check their indexes: an index past the end reads or writes through the NULL the
