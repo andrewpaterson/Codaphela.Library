@@ -185,6 +185,7 @@ protected:
 	uint32					GetRootDirectorySector(void) const noexcept;
 	bool					HasNoMoreEntries(SFatFileSystemQuery* psQuery) noexcept;
 	EFatCode				TerminalQueryEntry(SFatFileSystemQuery* psQuery) noexcept;
+	EFatCode				TakeQueryEntry(SFatDirectoryEntry** ppsDirectoryEntry, SFatFileSystemQuery* psQuery) noexcept;
 	uint32					CalculateQuerySector(SFatQueryState* psQuery) noexcept;
 	uint32					CalculateQuerySectorOffset(SFatFileSystemQuery* psQuery) noexcept;
 
