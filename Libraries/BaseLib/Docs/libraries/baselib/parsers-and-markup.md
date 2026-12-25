@@ -11,8 +11,9 @@ text; keeping its line and column; and saving and restoring its position so a pa
 How white space, strings and identifiers are recognised is configurable ([`STextParserConfig`]), so each format
 gives it its own (the XML, JSON and YAML white space files, [`YAMLWhitespace.h`] and its neighbours).
 
-- The text must not contain `\r`: [`CTextParser`] logs an error for one.  A file reader passes its newlines first
-  (the YAML file turns `\r\n` and `\r` into `\n` before it parses).
+- The text must not contain `\r`: [`CTextParser`] logs an error for one and reads nothing.  [`CXMLFile`] and
+  [`CYAMLFile`] turn each `\r\n` and `\r` into a `\n` before they parse.  A caller that gives a parser a text of its
+  own does the same first ([`PassifyNewlines`]).
 - [`CTextParser::SkipUTF8BOM`] skips a UTF-8 byte order mark only at the very start: nothing is skipped before it,
   it takes up no column, and text without one (empty text included) isn't an error.
 - [`CTextParser::GetLineLocationMarkerString`] writes the line a parser stopped on with a marker under the column.
@@ -23,9 +24,11 @@ Every function that reads something returns one of three values ([`ETristate`]),
 chain of them:
 
 - [`TRITRUE`]: it was there, and the position is now after it.
-- [`TRIFALSE`]: it wasn't there.  The position hasn't moved, but for white space skipped on the way, so the caller
-  tries the next thing the text may hold.
-- [`TRIERROR`]: the text has ended.  A parser built on this one returns it too for text that is wrong.
+- [`TRIFALSE`]: it wasn't there.  The position hasn't moved, so the caller tries the next thing the text may hold.
+  The functions that read one character ([`CTextParser::GetExactCharacter`] and its like) leave it after the white
+  space they skipped.
+- [`TRIERROR`]: the text has ended, or what is there is wrong, such as an escape that isn't one or a decimal point
+  with no digit after it.
 
 A text that needs more than one step to know is tried and backed out of.  [`CTextParser::PushPosition`] puts the
 position on a stack.  [`CTextParser::PopPosition`] goes back to it, and [`CTextParser::PassPosition`] forgets it
@@ -43,25 +46,33 @@ writes the line and a `^` under the place.  It needs the text still to be there.
   search for the identifier `wid`.
 - Any identifier, and a string in quotes with its escapes turned into the characters they stand for
   ([`CTextParser::GetIdentifier`], [`CTextParser::GetString`]).
-- Numbers: integers, hexadecimal and octal, floats with and without an exponent, and a decimal [`CNumber`]
+- Numbers: integers, hexadecimal, floats with and without an exponent, and a decimal [`CNumber`]
   ([`CTextParser::GetInteger`], [`CTextParser::GetHexadecimal`], [`CTextParser::GetFloat`],
   [`CTextParser::GetNumber`]).
 - Literals as a programming language writes them ([`CTextParser::GetIntegerLiteral`],
-  [`CTextParser::GetFloatLiteral`], [`CTextParser::GetCharacterLiteral`], [`CTextParser::GetStringLiteral`]).  The
-  caller says which prefixes (`0x`, `0b`, a leading `0`), suffixes (`U`, `L`, `F`) and digit separators (`_`, `'`)
-  its language allows, with the flags of [`TextParserParameters.h`], and is told the base and the suffix it
-  found.  There is a flag for each and one for a set of them: every prefix ([`INTEGER_PREFIX_ALL`],
-  [`FLOAT_PREFIX_ALL`]), C++'s suffixes ([`INTEGER_SUFFIX_CPP`], [`FLOAT_SUFFIX_CPP`]) and Java's
-  ([`INTEGER_SUFFIX_JAVA`], [`FLOAT_SUFFIX_JAVA`]).  The Java parser reads its numbers with these.
-  Prefixes, suffixes, exponents ([`FLOAT_EXPONENT_ALL`]) and separators have bits of their own, so the flags of all of
-  them go in one 16 bit number.
-- Searches forward for a word or a run of characters, and for the start or end of the line
-  ([`CTextParser::FindExactIdentifier`], [`CTextParser::FindEndOfLine`]).
+  [`CTextParser::GetFloatLiteral`], [`CTextParser::GetCharacterLiteral`], [`CTextParser::GetStringLiteral`]).
+- Searches forward for a word, a run of characters or the end of the line, and back for the line's start
+  ([`CTextParser::FindExactIdentifier`], [`CTextParser::FindEndOfLine`], [`CTextParser::FindStartOfLine`]).
 
 [`CTextParser::GetIdentifier`] and [`CTextParser::GetString`] write into memory of the caller's, which tells them how
 much there is; an identifier or a string that doesn't fit is an error.  For one of any length they are called twice:
 first with [`NULL`] for the memory, which only measures, and then with memory of that length.  The XML, JSON and type
 parsers do.
+
+**Number literals.**  The caller of [`CTextParser::GetIntegerLiteral`] and [`CTextParser::GetFloatLiteral`] says what
+its language allows with the flags of [`TextParserParameters.h`], and is told the base and the suffix that were found.
+There is a flag for each thing and one for each usual set of them:
+
+| Allowed | Written | Flags for a set |
+|---|---|---|
+| Prefixes | `0x`, `0b`, a leading `0` for octal | [`INTEGER_PREFIX_ALL`], [`FLOAT_PREFIX_ALL`] |
+| An integer's suffixes | `U`, `L`, `LL`, and `U` with either | [`INTEGER_SUFFIX_CPP`], [`INTEGER_SUFFIX_JAVA`] |
+| A float's suffixes | `F`, `D`, `L` | [`FLOAT_SUFFIX_CPP`], [`FLOAT_SUFFIX_JAVA`] |
+| Exponents | `e` in decimal, `p` in hexadecimal | [`FLOAT_EXPONENT_ALL`] |
+| Digit separators | `_`, `'` | none |
+
+A float literal needs its decimal point and a digit before it: `1.` is one, and `1e5`, `1f` and `.5` return
+[`TRIFALSE`].
 
 A parser made without a config reads as C++ is written: `/* */` and `//` comments are white space, a string is in
 double quotes with C's escapes, and an identifier is letters, digits and underscores
@@ -75,15 +86,15 @@ A [`CTypeParser`] reads a value of a named type from a text parser: every width 
 string, and vectors of two, three or four numbers with the brackets and the separator the caller names, so
 `(1.5, 2, -3)` is one call ([`CTypeParser::ParseFloat3`]).  [`CTypeParser::Parse`] takes the type as an
 [`EPrimitiveType`], for code that reads a field it knows only by its type.  An integer too big for its type isn't
-read: 300 for a [`uint8`] returns [`TRIFALSE`].  A [`CNumber`] has a function and it isn't written
-([`CTypeParser::ParseNumber`] returns an error for every text).
+read: 300 for a [`uint8`] returns [`TRIFALSE`].  [`CTypeParser::ParseNumber`] and
+[`CTypeParser::ParseDate`] aren't written: they return [`TRIERROR`] for every text.
 
 ## Markup tree
 
-A [`CMarkup`] owns a tree's memory (a [`CDataMemoryAllocator`] of its own) and its documents.  A [`CMarkupDoc`] has
-a root [`CMarkupTag`], the comments before the root (so a file written again keeps them), and the references and
-substitutes an XML document's entities make ([`CMarkupReference`], [`CMarkupSubstitute`]).  A [`CMarkupTag`] has a
-name, attributes by name, and its children in order: tags and text ([`CMarkupText`]).
+A [`CMarkup`] owns a tree's memory (a [`CDataMemoryAllocator`] of its own) and its documents.  A [`CMarkupDoc`] has a
+root [`CMarkupTag`], the comments before the root (so a program that writes the file again can keep them), and the
+references and substitutes an XML document's entities make ([`CMarkupReference`], [`CMarkupSubstitute`]).  A
+[`CMarkupTag`] has a name, attributes by name, and its children in order: tags and text ([`CMarkupText`]).
 
 [`CBaseParser`] is what the three parsers share: the text parser; the file's name for errors; the tag being filled;
 and adding string, number ([`CNumber`]), boolean and null attributes to it.  [`CBaseParser::Error`] logs
@@ -136,12 +147,13 @@ JSON and YAML have the same data, so they make the same tree:
 ### Names, strings and white space
 
 Each XML and JSON parser gives [`CBaseParser`] four functions: one that skips white space, one that reads a string,
-one that looks for an exact name and one that reads any name.  They return an [`ETristate`] ([What a parse
-returns](#what-a-parse-returns)), and the ones that read copy the text to the caller's buffer and give its length.
+one that looks for an exact name and one that reads any name.  They return an [`ETristate`]
+([What a parse returns](#what-a-parse-returns)), and the ones that read copy the text to the caller's buffer and give
+its length.
 
 | Reads | XML | JSON |
 |---|---|---|
-| White space | [`SkipXMLWhitespace`]: spaces, tabs and line feeds | [`SkipJSONWhitespace`]: those, and form feeds, vertical tabs and carriage returns |
+| White space | [`SkipXMLWhitespace`]: spaces, tabs and line feeds | [`SkipJSONWhitespace`]: those, and form feeds and vertical tabs |
 | A string | [`ParseXMLValueString`]: an attribute's value in single or double quotes, any `&amp;` in it left as it is | [`ParseJSONString`]: a C++ string, its escapes read |
 | A given name | [`ParseXMLExactIdentifier`] | [`ParseJSONExactIdentifier`] |
 | Any name | [`ParseXMLIdentifier`]: may have `:`, `_`, and after the first character `-`, `.` and digits, so `xlink:href` is one name | [`ParseJSONIdentifier`]: a C++ name, so `a-b` is read as `a` |
@@ -153,11 +165,8 @@ YAML's parser reads its own strings and names.  [`SkipYAMLWhitespace`] skips spa
 
 ### YAML
 
-[`CYAMLParser`] reads a subset of YAML 1.2, enough for the website's `mkdocs.yml` and files like it.  It was built
-so that the HCP65 IDE and the docs tools can read `mkdocs.yml`'s `extra.sources` (its users are HCP65-IDE's
-`IndexLib/DocsSite.cpp` and HCP65's TestAssembler65Lib, which finds the site's `65c64` pages through it).
-It is built on the XML and JSON parsers' design ([`CBaseParser`], the markup tree in JSON's shape) rather than
-as a reader of its own.
+[`CYAMLParser`] reads a subset of YAML 1.2, enough for the website's `mkdocs.yml` and files like it.  The HCP65 IDE
+reads `mkdocs.yml`'s `extra.sources` with it, to find the folders the site's pages are in.
 
 - Read: block mappings and sequences (nested, compact `- key: value` entries, a sequence at its key's indent); flow
   `[ ]` and `{ }` collections over several lines too; single and double quoted scalars with escapes; comments; and
@@ -166,17 +175,18 @@ as a reader of its own.
   digits with an optional sign and fraction; hexadecimal, octal, exponents, `.inf` and `.nan` stay strings.  Quoted
   scalars are strings.  A tagged scalar (`!!python/name:x.y`) is kept as text: the tag, then a space and the value.
 - Refused with an error naming the line: anchors and aliases; block scalars (`|` and `>`); complex keys (`?`); plain
-  or quoted values continuing on the next line; tags on collections and keys; directives (`%`); a second document; tabs as
-  indentation; and duplicate keys and empty keys.
+  or quoted values continuing on the next line; tags on collections and keys; directives (`%`); a second document;
+  tabs as indentation; and duplicate keys and empty keys.
 
 Its tests are [`Tests/TestBaseLib/TestBaseLib/TestYAMLParser.cpp`], with the website's `mkdocs.yml` (and
-`extra.sources`) and a CRLF file in `Input/YAML`.  On 2026-11-24 its tree of the website's `mkdocs.yml` was compared
-with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: identical.
+`extra.sources`) and a CRLF file in `Input/YAML`.
 
 ## Not done
 
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
-- No JSON or YAML writer.
+- No JSON or YAML writer, and nothing writes a markup tree as XML: [`CXMLWriter`] writes what its caller gives it a
+  call at a time.
 - [`CJSONParser`] refuses a number with an exponent (`1e3`) and the escapes `\u0041` and `\/`, all of which are JSON.
+- [`CTypeParser`] reads no [`CNumber`] and no date.
 - YAML anchors, aliases, block scalars, multi-line values and several documents aren't read.
