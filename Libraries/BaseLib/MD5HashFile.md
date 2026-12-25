@@ -17,8 +17,7 @@ clears them.  So a hash covers the bytes read or written since the last of those
 CopyContextFromSource, until StopHashing finishes it.
 
 Read and Write add to the hash even after StopHashing has finished it.  That doesn't change the digest StopHashing
-made, which only another StopHashing would replace, and StopHashing does nothing until a hash is started again.  The
-byte count given to the hash is cut to 32 bits, so a single Read or Write of 4 GB or more is hashed short.
+made, which only another StopHashing would replace, and StopHashing does nothing until a hash is started again.
 
 ### [`CMD5HashFile::mpcFile`]
 
@@ -164,3 +163,8 @@ Copies the 16 byte digest StopHashing last made into pvDest.
 
 Writes the digest StopHashing last made to the debug output ([`CChars::Dump`]), as 32 hexadecimal digits and a new
 line.  Nothing calls it.
+
+### [`CMD5HashFile::HashBytes`]
+
+Adds uiBytes bytes from puiBytes to the hash, [`MD5_HASH_PIECE`] of them at a time: [`MD5Update`] counts its bytes in
+32 bits, and a Read or a Write, which call this, can be of more.

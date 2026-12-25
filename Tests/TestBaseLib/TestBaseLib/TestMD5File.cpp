@@ -71,6 +71,63 @@ void TestMD5FileWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A write and a read of more bytes than are hashed at once have the digest of the same bytes written a few at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: its asserts are in the builds whose size counts the bytes.
+void TestMD5FilePieces(void)
+{
+#ifndef SIZE_16
+	CFileBasic		cFile;
+	CMD5HashFile	cHashFile;
+	uint8*			puiBytes;
+	uint8			auiMD5[16];
+	size			uiSize;
+	size			uiDone;
+	size			uiPart;
+	size			i;
+
+	uiSize = (size)MD5_HASH_PIECE * 2 + 12345;
+	puiBytes = (uint8*)malloc(uiSize);
+	for (i = 0; i < uiSize; i++)
+	{
+		puiBytes[i] = (uint8)(i * 7 + (i >> 9));
+	}
+
+	cHashFile.Init(MemoryFile());
+	cFile.Init(&cHashFile);
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	for (uiDone = 0; uiDone < uiSize; uiDone += uiPart)
+	{
+		uiPart = ((uiSize - uiDone) > 1000) ? 1000 : (uiSize - uiDone);
+		AssertLong((int64)uiPart, (int64)cFile.Write(&puiBytes[uiDone], 1, uiPart));
+	}
+	AssertTrue(cFile.Close());
+	cHashFile.CopyDigestToDest(auiMD5);
+	cFile.Kill();
+	cHashFile.Kill();
+
+	cHashFile.Init(MemoryFile());
+	cFile.Init(&cHashFile);
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertLong(1, (int64)cFile.Write(puiBytes, uiSize, 1));
+	AssertTrue(cFile.Close());
+	AssertMD5(auiMD5, cHashFile.msMD5Context.digest);
+
+	AssertTrue(cFile.Open(EFM_Read));
+	memset(puiBytes, 0, uiSize);
+	AssertLong(1, (int64)cFile.Read(puiBytes, uiSize, 1));
+	AssertTrue(cFile.Close());
+	AssertMD5(auiMD5, cHashFile.msMD5Context.digest);
+	cFile.Kill();
+	cHashFile.Kill();
+	free(puiBytes);
+#endif // !SIZE_16
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMD5File(void)
@@ -78,6 +135,7 @@ void TestMD5File(void)
 	BeginTests();
 
 	TestMD5FileWrite();
+	TestMD5FilePieces();
 
 	TestStatistics();
 }
