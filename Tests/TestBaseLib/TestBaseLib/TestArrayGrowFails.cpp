@@ -2,6 +2,7 @@
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/QueueTemplate.h"
+#include "BaseLib/SafeArrayBlock.h"
 #include "TestLib/Assert.h"
 
 
@@ -454,6 +455,42 @@ void TestArrayGrowFailsMaxSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A safe array that can't grow to take a copy is left as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsSafeCopy(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CSafeArrayBlock			cSource;
+	CSafeArrayBlock			cDest;
+	int32					i;
+	int32					iValue;
+
+	cAlloc.Init();
+	cSource.Init(sizeof(int32));
+	for (i = 0; i < 300; i++)
+	{
+		cSource.Add(&i);
+	}
+	cDest.Init(&cAlloc, sizeof(int32));
+	i = 77;
+	cDest.Add(&i);
+
+	cAlloc.mbFail = true;
+	cDest.Copy(&cSource);
+	cAlloc.mbFail = false;
+
+	AssertSize(1, cDest.NumElements());
+	AssertTrue(cDest.Get(0, &iValue));
+	AssertInt(77, (int)iValue);
+	cDest.Kill();
+	cSource.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayGrowFails(void)
@@ -467,6 +504,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsChars();
 	TestArrayGrowFailsBorrowed();
 	TestArrayGrowFailsQueue();
+	TestArrayGrowFailsSafeCopy();
 	TestArrayGrowFailsMaxSize();
 
 	TestStatistics();
