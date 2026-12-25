@@ -60,6 +60,9 @@
     <ClInclude Include="CodabaseCrash.h">
       <Filter>Source\Assert</Filter>
     </ClInclude>
+    <ClInclude Include="FailingAllocator.h">
+      <Filter>Source\Assert</Filter>
+    </ClInclude>
     <ClInclude Include="AssertGeometric.h">
       <Filter>Source\Assert</Filter>
     </ClInclude>

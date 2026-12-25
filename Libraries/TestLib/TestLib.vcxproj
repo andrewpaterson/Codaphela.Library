@@ -86,6 +86,7 @@
     <ClInclude Include="Assert.h" />
     <ClInclude Include="AssertFile.h" />
     <ClInclude Include="CodabaseCrash.h" />
+    <ClInclude Include="FailingAllocator.h" />
     <ClInclude Include="AssertGeometric.h" />
     <ClInclude Include="AssertStatistics.h" />
     <ClInclude Include="AssertStringHelper.h" />
