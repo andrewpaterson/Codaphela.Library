@@ -1118,8 +1118,6 @@ CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 	ECPPSymbolKind				eKind;
 	CCPPSymbol*					pcSymbol;
 	CCPPSymbol*					pcType;
-	CCPPSyntaxDeclSpecifiers*	pcTypeSpecifiers;
-	CCPPSyntaxDeclarator*		pcShape;
 	int64						lliName;
 	CCPPScope*					pcScope;
 	uint32						uiFlags;
@@ -1170,6 +1168,7 @@ CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 				}
 			}
 			Resolve(pcComponent->miName, pcSymbol, CPPTR_Declaration);
+			CheckQualifiedKind(pcSymbol, DeclaresFunction(pcDeclarator, pcSpecifiers), pcComponent->miName);
 		}
 		return pcName->mpcSymbol;
 	}
@@ -1190,7 +1189,7 @@ CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 		//A parameter declared as a function, int f(int), is a pointer to one: no function of the name.  [dcl.fct] 5
 		eKind = CPPSK_Parameter;
 	}
-	else if (pcDeclarator->IsFunction() || (pcSpecifiers && pcDeclarator->IsNameAlone() && pcSpecifiers->NamesFunctionType(&pcTypeSpecifiers, &pcShape)))
+	else if (DeclaresFunction(pcDeclarator, pcSpecifiers))
 	{
 		//Binary Add; for a typedef of a function's type declares a function too.  [dcl.fct] 10
 		eKind = IsDeclaringTemplate() ? CPPSK_FunctionTemplate : CPPSK_Function;
@@ -1228,6 +1227,49 @@ CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 		}
 	}
 	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the declarator declares a function: by its own parameters, or by
+// its type, Binary Add; for a typedef of a function's type.  [dcl.fct] 10
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::DeclaresFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntaxDeclSpecifiers* pcSpecifiers)
+{
+	CCPPSyntaxDeclSpecifiers*	pcTypeSpecifiers;
+	CCPPSyntaxDeclarator*		pcShape;
+
+	return pcDeclarator->IsFunction() || (pcSpecifiers && pcDeclarator->IsNameAlone() && pcSpecifiers->NamesFunctionType(&pcTypeSpecifiers, &pcShape));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A declaration of a qualified name, at iToken, of what its class or
+// namespace declares, pcSymbol: a variable isn't declared again as a
+// function, nor a function as a variable.  [class.mfct] 2,
+// [class.static.data] 2, [namespace.memdef] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::CheckQualifiedKind(CCPPSymbol* pcSymbol, bool bFunction, int iToken)
+{
+	ECPPSymbolKind	eKind;
+
+	if ((miTentative > 0) || IsSkimming(iToken))
+	{
+		return;
+	}
+	eKind = pcSymbol->meKind;
+	if (bFunction && ((eKind == CPPSK_Variable) || (eKind == CPPSK_Field) || (eKind == CPPSK_VariableTemplate)))
+	{
+		ErrorAt(iToken, (char*)"The qualified name is a variable's: it can't be declared again as a function");
+	}
+	else if (!bFunction && pcSymbol->IsFunction())
+	{
+		ErrorAt(iToken, (char*)"The qualified name is a function's: it can't be declared again as a variable");
+	}
 }
 
 

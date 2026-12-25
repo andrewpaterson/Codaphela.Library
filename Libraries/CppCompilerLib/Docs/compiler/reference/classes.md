@@ -287,7 +287,9 @@ ClassMemberFunctionStaticLocalShared ClassMemberFunctionOtherParametersRefused
 ClassMemberFunctionConstLeftOutRefused ClassConversionUndeclaredRefused
 ClassConstructorUndeclaredRefused ClassImplicitDestructorDefinedRefused
 ClassTemplateMemberFunctionUnmatchedRefused ClassSpecialisationMemberFunctionUnmatchedRefused
-ClassMemberFunctionWrittenOtherwise ClassTemplateMemberFunctionWrittenOtherwise -->
+ClassMemberFunctionWrittenOtherwise ClassTemplateMemberFunctionWrittenOtherwise
+ClassFieldAsFunctionRefused ClassMemberFunctionAsVariableRefused
+ClassTemplateMemberFunctionAsVariableRefused -->
 
 A function declared in a class without `friend` is a member function, static or not
 ([class.mfct] p1).  It may be defined in the class, which makes it inline, or declared there and
@@ -323,6 +325,8 @@ declarations of the name ([`CCPPFunctionDeclarer::CheckDefinesDeclared`]):
 | A conversion to another type | `#!case ClassConversionUndeclaredRefused` |
 | A constructor or destructor only the compiler declares | `#!case ClassConstructorUndeclaredRefused`, `#!case ClassImplicitDestructorDefinedRefused` |
 | An explicit specialisation's that only its class template declares | `#!case ClassSpecialisationMemberFunctionUnmatchedRefused` |
+| A function of a field's name: `int X::k();` for `int k;` | `#!case ClassFieldAsFunctionRefused` |
+| A variable of a member function's name: `int X::f = 3;` for `static int f();` | `#!case ClassMemberFunctionAsVariableRefused`, `#!case ClassTemplateMemberFunctionAsVariableRefused` |
 
 The two are matched by their types, however each is written: `int F(int*, const I)` is defined by
 `int S::F(int a[4], int b)` where `I` is `int` `#!case ClassMemberFunctionWrittenOtherwise`, and a
@@ -423,7 +427,9 @@ ClassStaticPointerConstantInstance ClassStaticNullptrConstant ClassStaticFunctio
 ClassStaticMemberFunctionPointerConstant ClassStaticPointerConstantOfMember
 ClassStaticPointerConstantInConstant ClassStaticPointerConstantInMember
 ClassStaticPointerConstantAddress ClassStaticArrayBound ClassStaticArrayBoundUndefinedRefused
-ClassStaticArrayBoundFieldRefused -->
+ClassStaticArrayBoundFieldRefused ClassStaticMemberAsFunctionRefused
+ClassStaticMemberFunctionTypeRefused ClassTemplateStaticMemberAsFunctionRefused
+ClassMembersOtherKindInSpecialisation ClassStaticFunctionPointersDefined -->
 
 A static data member is one object, not part of any object of its class ([class.static.data] p1):
 `a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
@@ -438,6 +444,14 @@ at namespace scope, in a namespace enclosing the class, named with its class: `i
 `int N::S::s = 5;` for a class in a namespace (`#!case StaticMemberDefinedOutside`).  Its
 initialiser there is in the class's scope ([class.static.data] p2), and a definition without an
 initialiser is zero, as a global is.
+
+It can't be declared again there as a function ([`CCPPParser::CheckQualifiedKind`]): `int X::k();` of
+a `static int k;` is refused (`#!case ClassStaticMemberAsFunctionRefused`), written with a typedef of
+a function's type too (`#!case ClassStaticMemberFunctionTypeRefused`), and in a class template with
+no instance made (`#!case ClassTemplateStaticMemberAsFunctionRefused`).  A static member that points
+or refers to a function is a variable all the same (`#!case ClassStaticFunctionPointersDefined`), and
+a specialisation's member may be of the other kind from the template's
+(`#!case ClassMembersOtherKindInSpecialisation`).
 
 It is initialised and destroyed as a global is ([class.static.data] p6, [Start-up and
 Exit](startup.md#initialising-globals)), and its label is the class's name and its own
