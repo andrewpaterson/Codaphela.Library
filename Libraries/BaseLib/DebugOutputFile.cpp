@@ -8,6 +8,7 @@
 //////////////////////////////////////////////////////////////////////////
 void CDebugOutputFile::Init(void)
 {
+	CAbstractFile::Init();
 	miPos = 0;
 	mbOpen = false;
 }

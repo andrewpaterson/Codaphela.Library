@@ -221,7 +221,9 @@ void TestDebugOutputFileUnterminated(void)
 	memset(szText, 'a', 600);
 	memcpy(szText, "Hello, World", 12);
 	cFileUtil.TouchDir("Output" _FS_ "Logger");
+	cFile.mbBasicFileMustFree = true;
 	cFile.Init();
+	AssertFalse(cFile.mbBasicFileMustFree);
 	AssertTrue(cFile.Open(EFM_Write_Create));
 
 	iFile = open("Output" _FS_ "Logger" _FS_ "DebugOutput.txt", O_RDWR | O_CREAT | O_TRUNC, 0600);
