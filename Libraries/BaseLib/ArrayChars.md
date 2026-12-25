@@ -18,9 +18,9 @@ How the strings are allocated is set when the list is initialised:
 - Fake makes a list that copies nothing.  Each string added is a faked [`CChars`] pointing into the text it was given,
   with a length but no terminating zero of its own, so that text must outlast the list and must not move.
   [`CCharsBase::Split`] fills one with the parts of the string it splits without allocating a part, which is how
-  SupportLib's OBJ and MTL readers walk a file's lines.  A faked list is for that use only: AddIfUnique adds nothing
-  to it, InsertIntoSorted adds a copy that is never freed, ReInit turns it into an ordinary list, and Read leaves it
-  pointing into strings that have been killed.
+  SupportLib's OBJ and MTL readers walk a file's lines.  A faked list is for that use only: AddIfUnique and
+  InsertIntoSorted add nothing to it, ReInit turns it into an ordinary list, and Read leaves it pointing into strings
+  that have been killed.
 
 The strings are counted with a [`size`], but the array is the large form ([`CArrayLargeTemplate`]), so that on the
 W65C816, where a [`CChars`] is 20 bytes, the array itself can pass 64KB.
@@ -122,9 +122,9 @@ takes the characters from szText up to and including the one szLastCharInclusive
 writes a zero over the character after that one and puts the character back, so the text must be writable and that
 next byte must be the caller's.
 
-On a faked list both add a copy, which Kill then doesn't free.
+On a faked list both add nothing: its strings have no terminating zero to compare to.
 
-- Returns: the string in the list, the one already there or the new one.
+- Returns: the string in the list, the one already there or the new one; NULL on a faked list.
 
 ### [`CArrayChars::Remove`]
 

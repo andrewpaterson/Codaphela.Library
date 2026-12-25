@@ -435,6 +435,11 @@ CChars* CArrayChars::InsertIntoSorted(char* szText, char* szLastCharInclusive)
 	bool		bResult;
 	lsize		iIndex;
 
+	if (mbFaked)
+	{
+		return NULL;
+	}
+
 	c = szLastCharInclusive[1];
 	szLastCharInclusive[1] = 0;
 	szTemp.Fake(szText);
@@ -471,6 +476,11 @@ CChars* CArrayChars::InsertIntoSorted(CChars* psz)
 	CChars*		pcChars2;
 	bool		bResult;
 	lsize		iIndex;
+
+	if (mbFaked)
+	{
+		return NULL;
+	}
 
 	bResult = mcArray.FindInSorted(psz, CompareChars, &iIndex);
 	if (bResult)
