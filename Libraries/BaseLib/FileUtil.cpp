@@ -165,13 +165,12 @@ void CFileUtil::FullPath(CChars* pszPathName)
 			szTemp.Kill();
 			FixSeparators(pszPathName);
 			CollapsePath(pszPathName);
-			RemoveLastSeparator(pszPathName);
 		}
 	}
 	else
 	{
 		CurrentDirectory(pszPathName);
-		RemoveLastSeparator(pszPathName);
+		CollapsePath(pszPathName);
 	}
 }
 
@@ -281,10 +280,12 @@ bool CFileUtil::CopyDir(const char* szSource, const char* szDest)
 	FullPath(&szFullDest);
 #ifdef LINUX_GNU
 	bInside = szFullDest.Equals(szFullSource.Text());
+	RemoveLastSeparator(&szFullSource);  //A root folder's.
 	szFullSource.Append(FILE_SEPARATOR);
 	bInside |= szFullDest.StartsWith(szFullSource.Text());
 #else // Names there are the same whatever their case.
 	bInside = szFullDest.EqualsIgnoreCase(szFullSource.Text());
+	RemoveLastSeparator(&szFullSource);  //A root folder's.
 	szFullSource.Append(FILE_SEPARATOR);
 	bInside |= szFullDest.StartsWithIgnoreCase(szFullSource.Text());
 #endif // LINUX_GNU

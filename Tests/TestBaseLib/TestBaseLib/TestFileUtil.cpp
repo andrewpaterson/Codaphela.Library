@@ -1354,6 +1354,41 @@ void TestFileUtilWritePrivate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In the root folder, the current folder is the root folder.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilInRoot(void)
+{
+#ifdef LINUX_GNU
+	CFileUtil	cFileUtil;
+	CChars		szCurrent;
+	CChars		sz;
+	const char*	aszPaths[4] = { "", ".", "./", "usr/.." };
+	int			i;
+
+	szCurrent.Init();
+	cFileUtil.CurrentDirectory(&szCurrent);
+	AssertInt(0, chdir("/"));
+	for (i = 0; i < 4; i++)
+	{
+		sz.Init(aszPaths[i]);
+		cFileUtil.FullPath(&sz);
+		AssertString("/", sz.Text());
+		sz.Kill();
+		AssertTrue(cFileUtil.IsRootDirectory(aszPaths[i]));
+	}
+	sz.Init("usr/");
+	cFileUtil.FullPath(&sz);
+	AssertString("/usr", sz.Text());
+	sz.Kill();
+	AssertInt(0, chdir(szCurrent.Text()));
+	szCurrent.Kill();
+#endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtil(void)
@@ -1393,6 +1428,7 @@ void TestFileUtil(void)
 	TestFileUtilMakeDirsExisting();
 	TestFileUtilFindWholeExtension();
 	TestFileUtilWritePrivate();
+	TestFileUtilInRoot();
 
 	MemoryKill();
 	TestStatistics();
