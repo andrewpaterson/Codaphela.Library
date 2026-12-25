@@ -258,10 +258,14 @@ bool CIndexedFiles::WriteIndexedFileDescriptors(void)
 	size						iResult;
 	size						uiNumElements;
 
-	pvFileDescriptors = malloc((lsize)mcFiles.NumElements() * sizeof(SIndexedFileDescriptor));
+	uiNumElements = mcFiles.NumElements();
+	pvFileDescriptors = malloc((lsize)uiNumElements * sizeof(SIndexedFileDescriptor));
+	if ((pvFileDescriptors == NULL) && (uiNumElements != 0))
+	{
+		return gcLogger.Error2(__METHOD__, " Could not allocate [", SizeToString(uiNumElements), "] descriptors for list file [", mcFileDescriptors.GetFilename(), "].", NULL);
+	}
 
 	bResult = true;
-	uiNumElements = mcFiles.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcIndexedFile = mcFiles.Get(i);
