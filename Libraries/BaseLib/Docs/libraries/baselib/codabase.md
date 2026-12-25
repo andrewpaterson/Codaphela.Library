@@ -768,9 +768,6 @@ Open questions:
 - **Save games**, proposed with them: loading a save as a read-only layer between the world and the
   level, so loading needs no replay.  The other half, a pointer field the save walk doesn't follow, is built: a field
   declared [`M_TransientPointer`] may point at a transient object and is saved as NULL.
-- **Finding dirty objects without SetDirty** (favoured, not confirmed yet): hash each object's unmanaged fields when
-  it is loaded or saved and re-hash clean ones at flush and free; or a debug-only check that catches a missed
-  SetDirty.
 
 Not built:
 
@@ -781,6 +778,8 @@ Not built:
 - A write set doesn't spill: a session keeps everything [`CObjects`] saves in memory until Close, so flushing before a
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no
   fsync) isn't built either.
+- A check for a missed SetDirty, in Debug builds only: each object's unmanaged fields hashed when it is loaded or saved,
+  and an object not marked dirty whose fields have changed reported at flush and free.
 - Save games, and a level reserving and recording its range for the game.
 - Nothing deletes garbage from the database; Destroy is the only delete.  An object that a program lets go of without
   destroying it leaves its record there for good: the store can't tell it from one that is only out of memory.
@@ -793,7 +792,7 @@ Not built:
 - [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which
   NTFS does though it is documented only for files and volumes; a file system that won't is left to its own journal.
   A newly made directory isn't synced into its parent.
-- The database's garbage collection, as designed:
+- The database's garbage collection, to be built after the read-only mode, as designed:
     - It runs on demand, offline, over the whole database, and in a single go: it saves no marks, so a run that is
       stopped starts again from the beginning.  Over tens of billions of objects it may take days.
     - Only the root is always alive.  A named object isn't a root: if nothing reaches it, it is garbage, and so is what
