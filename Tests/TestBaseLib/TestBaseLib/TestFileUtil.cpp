@@ -1421,8 +1421,8 @@ void TestFileUtilSplitPath(void)
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtilFindInDottedFolder(void)
 {
-#ifndef _WIN32
-	//Windows drops a full stop at a name's end.
+#if !defined(_WIN32) && !defined(__LIBC65__)
+	//Windows drops a full stop at a name's end, and a FAT name can't end with one.
 	CFileUtil	cFileUtil;
 	CArrayChars	aszFiles;
 
@@ -1434,7 +1434,7 @@ void TestFileUtilFindInDottedFolder(void)
 	AssertSize(1, aszFiles.NumElements());
 	aszFiles.Kill();
 	cFileUtil.RemoveDir("Output" _FS_ "Dotted");
-#endif // _WIN32
+#endif // !_WIN32 && !__LIBC65__
 }
 
 
