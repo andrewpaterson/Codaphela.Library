@@ -1175,6 +1175,30 @@ void TestCharsCopyFakePart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A faked list has no order InsertIntoSorted could keep: like AddIfUnique it
+// adds nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsInsertIntoSortedFaked(void)
+{
+	CArrayChars		aszFaked;
+	CChars			szB;
+	char			szText[] = "bb,aa";
+
+	aszFaked.Fake();
+	aszFaked.Add("cc");
+	szB.Init("bb");
+	AssertNull(aszFaked.InsertIntoSorted(&szB));
+	AssertNull(aszFaked.InsertIntoSorted(szText, &szText[1]));
+	AssertSize(1, aszFaked.NumElements());
+	AssertString("bb,aa", szText);
+	szB.Kill();
+	aszFaked.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsInsertCount(void)
@@ -1473,6 +1497,7 @@ void TestChars(void)
 	TestCharsAppendDataLineFeed();
 	TestCharsMakeCPlusPlusEscapes();
 	TestCharsSplitFaked();
+	TestCharsInsertIntoSortedFaked();
 	
 	TestCharsCopyFakePart();
 	TestCharsInsertCount();
