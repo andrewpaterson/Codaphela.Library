@@ -151,20 +151,20 @@ SUInt32Vec2* UInt32Vec2Lerp(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const S
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
-void UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn, uint32 uiInStride, uint32 uiNumPoints)
+void UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn, int iInStride, size iNumPoints)
 {
-	uint32			i;
+	size			i;
 	SUInt32Vec2*	psIn;
 
-	if (uiNumPoints > 0)
+	if (iNumPoints > 0)
 	{
 		psIn = asIn;
 		*psMin = *psIn;
 		*psMax = *psIn;
 
-		for (i = 1; i < uiNumPoints; i++)
+		for (i = 1; i < iNumPoints; i++)
 		{
-			psIn = (SUInt32Vec2*)RemapSinglePointer(asIn, i * uiInStride);
+			psIn = (SUInt32Vec2*)RemapSinglePointer(asIn, (lsize)i * iInStride);
 
 			if (psIn->x < psMin->x)
 			{

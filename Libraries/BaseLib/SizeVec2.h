@@ -53,7 +53,7 @@ SSizeVec2* 	SizeVec2Minimize(SSizeVec2* psOut, const SSizeVec2* psV1, const SSiz
 SSizeVec2* 	SizeVec2Maximize(SSizeVec2* psOut, const SSizeVec2* psV1, const SSizeVec2* psV2);
 SSizeVec2* 	SizeVec2Scale(SSizeVec2* psOut, const SSizeVec2* psV, float32 s);
 SSizeVec2* 	SizeVec2Lerp(SSizeVec2* psOut, const SSizeVec2* psV1, const SSizeVec2* psV2, float32 s);
-void		SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, size iInStride, size iNumPoints);
+void		SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, int iInStride, size iNumPoints);
 
 
 #endif // __SIZE_VEC2_H__
