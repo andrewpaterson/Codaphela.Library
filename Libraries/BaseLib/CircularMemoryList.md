@@ -314,7 +314,8 @@ tail, and makes the element after psLastOverlap the head, so the overlapped elem
 
 - `psCacheBasedDescriptor`: the new element's descriptor.
 - `psFirstOverlap`: the first element being evicted, which is the head.
-- `psLastOverlap`: the last element being evicted; it must not be the tail, or an error is logged.
+- `psLastOverlap`: the last element being evicted; it must not be the tail, or an error is logged and
+  nothing is changed.
 
 ### [`CCircularMemoryList::IsFirst`]
 
