@@ -26,7 +26,8 @@ Without a rewrite directory the controller isn't durable: its files have no back
 crash during End can leave some files changed and others not, or one half written, with nothing to copy them back
 from.  [`CIndexTreeWriter::Write`] and the compiler's spill store ([`CppCompilerLib/SpillStore.h`]) use one so.
 
-Nothing here is thread safe; the Codabase calls it under its store mutex.
+Nothing here is thread safe.  The Codabase calls it under its store mutex, but for WriteFiles, during which other
+threads may read the files.
 
 ### [`CDurableFileController::mcDurableSet`]
 
@@ -78,16 +79,16 @@ neither ended nor aborted, and the changes its files hold stay in them until the
 ### [`CDurableFileController::Begin`]
 
 Opens the bracket ([`CDurableSet::Begin`]).  Begin(pcFirst, ...) first adds each file in its list to the set
-([`CDurableFile::AddFile`]), so that End commits them and Check compares them even if nothing reads or writes them;
-the files stay in the set if the bracket doesn't open.  Only tests call that form.
+([`CDurableFile::AddFile`]), as using them in the bracket would; End still writes only those that were changed.  The
+files stay in the set if the bracket doesn't open.  Only tests call that form.
 
 - `pcFirst`: the first of a list of files that ends with NULL.
 - Returns: false, logged, if the bracket is open already, or a mark exists and Recover is needed first.
 
 ### [`CDurableFileController::End`]
 
-Commits the bracket ([`CDurableSet::End`]): writes the start mark, each changed file's changes to its primary, the rewrite
-mark, the same changes to each backup, then deletes the marks, closes the bracket and empties the set.
+Commits the bracket ([`CDurableSet::End`]): writes the start mark, each changed file's changes to its primary, the
+rewrite mark, the same changes to each backup, then deletes the marks, closes the bracket and empties the set.
 
 - Returns: false, logged, if the bracket isn't open or a step failed.  After a failed step the bracket is still open
   and the marks are on disk, for Recover; Recover refuses while the bracket is open, so it runs after Abort or when
@@ -95,8 +96,8 @@ mark, the same changes to each backup, then deletes the marks, closes the bracke
 
 ### [`CDurableFileController::StartEnd`]
 
-Starts the end of the bracket ([`CDurableSet::StartEnd`]): the files can't be changed any more, and with bKeepReading they
-can be read.  [`CCodabase::EndBracketLocked`] calls it and the next two instead of End.
+Starts the end of the bracket ([`CDurableSet::StartEnd`]): the files can't be changed any more, and with bKeepReading
+they can be read.  [`CCodabase::EndBracketLocked`] calls it and the next two instead of End.
 
 - Returns: false, logged, if the bracket isn't open or is ending already, or if a file couldn't be made ready.
 
@@ -145,7 +146,8 @@ its backup.  Only tests call it.
 
 ### [`CDurableFileController::AddFile`]
 
-Adds a file to the set ([`CDurableSet::Add`]), so that End commits it.  [`CDurableFile::AddFile`] calls it.
+Adds a file to the set ([`CDurableSet::Add`]), so that End writes it if it was changed.  [`CDurableFile::AddFile`]
+calls it.
 
 - Returns: false if the file was in the set already.
 

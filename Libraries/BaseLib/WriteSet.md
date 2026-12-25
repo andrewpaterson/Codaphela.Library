@@ -1,9 +1,9 @@
 ## [`CWriteRecord`]
 
-The change a write transaction makes to one record, its name after it.  A [`CWriteSet`] keeps one for each
-record the transaction has added, changed or removed, in a map by index ([`CWriteSet::mcRecords`]).  The map's value is
-the CWriteRecord followed by the record's name with its terminating zero.  The record's bytes are not in the map: a
-map value is at most 64KB, so they are a block of their own from `#!text malloc`.
+The change a write transaction makes to one record, its name after it.  A [`CWriteSet`] keeps one for each record the
+transaction has added, changed or removed, in a map by index ([`CWriteSet::mcRecords`]).  The map's value is the
+CWriteRecord followed by the record's name with its terminating zero.  The record's bytes are not in the map: a map
+value's length is a [`size`], which is 16 bits on the W65C816, so they are a block of their own from `#!text malloc`.
 
 [`CCodabase::ApplyLocked`] reads the records when the transaction commits.
 
@@ -102,9 +102,9 @@ Returns the set's change to the record of index oi, or NULL if it has none.
 
 ### [`CWriteSet::PutRecord`]
 
-Sets the set's change to the record of index oi, replacing any it had.  It copies the bytes into a new block first, since
-pvData may point into the change being replaced, then frees the old change and puts the new one, with the name after
-it, in mcRecords.
+Sets the set's change to the record of index oi, replacing any it had.  It copies the bytes into a new block first,
+since pvData may point into the change being replaced, then frees the old change and puts the new one, with the name
+after it, in mcRecords.
 
 - `bRemoved`: whether the change is a removal.
 - `bReplacesStored`: whether the stored record is removed first, as [`CWriteRecord::bReplacesStored`] says.

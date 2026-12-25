@@ -24,8 +24,9 @@ the user's [`CIndexedDataEvictionCallback`].
 
 Copies the descriptor of oi into pcDescriptor.
 
-- `bNoEviction`: true to find it without letting the owner's descriptor tree evict anything to make room; passed while
-  CIndexedFilesEvicting is itself flushing or evicting.
+- `bNoEviction`: true to find it without letting the owner's descriptor tree evict anything to make room.
+  [`CIndexedFilesEvicting`] passes true in Flush, Evict and SetCacheData, and false when the cache evicts a record to
+  make room (CacheDataEvicted).
 - Returns: false if oi has no descriptor.
 
 ### [`CIndexedFilesEvictionCallback::SetDescriptor`]

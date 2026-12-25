@@ -76,7 +76,7 @@ record's size, and read that many bytes from pvData.
 
 The private form reads the record's present name and size, builds a new header and data, and sets it in mcData.
 The name stays: one given must be as long as the record's (only the lengths are compared), and an unnamed record
-can't be given one, which logs "Old Name ... may not be different".
+can't be given one.  Either mistake logs "Old Name ... may not be different" and fails.
 
 - `uiDataSize`: the new size in bytes; 0 keeps the present size.
 - Returns: false if the record doesn't exist or mcData can't set it.
@@ -160,7 +160,7 @@ Returns the size in bytes of the data of the record at oi, without its header; 0
 Writes the changed names and records the caches hold to their durable files (still inside the controller's
 bracket).  `Flush()` is `Flush(false)`.
 
-- `bClearCache`: true also to empty the records' cache.
+- `bClearCache`: true also to empty the records' cache.  A store without a data cache ignores it.
 - Returns: false if either part failed; both are tried.
 
 ### [`CNamedIndexedData::StartIndexIteration`]
@@ -168,22 +168,27 @@ bracket).  `Flush()` is `Flush(false)`.
 Starts a walk of the records in index order and gives the first.  It reads the record with room for the header,
 the longest name with its zero and iMaxDataSize bytes, and copies the data out.
 
-- `psIterator`: the walk's place, for IndexIterate.
+- `psIterator`: the walk's place, for IndexIterate.  Kill it ([`SIndexTreeFileIterator::Kill`]) if the walk is stopped
+  before its end.
 - `pvData`: where the record's data goes; not written when iMaxDataSize is 0.
 - `piDataSize`: set to the data's whole size, if not NULL.
 - `iMaxDataSize`: the most bytes copied.  Unlike Get's, 0 copies nothing.
-- Returns: the record's index, or [`INVALID_O_INDEX`] if there are no records.
+- Returns: the record's index; [`INVALID_O_INDEX`] if there are no records, or if the first couldn't be read, which
+  logs an error.
 
 ### [`CNamedIndexedData::IndexIterate`]
 
 Gives the next record of a walk StartIndexIteration began, with the same parameters.
 
-- Returns: the record's index, or [`INVALID_O_INDEX`] at the end.
+- Returns: the record's index; [`INVALID_O_INDEX`] at the end, or if the record couldn't be read, which logs an error
+  and ends the walk early.
 
 ### [`CNamedIndexedData::StartNameIteration`]
 
 Starts a walk of the names and gives the first ([`CNamedIndexes::StartIteration`]).
 
+- `psIterator`: the walk's place, for NameIterate.  Kill it ([`SIndexTreeFileIterator::Kill`]) if the walk is stopped
+  before its end.
 - `szKey`: where the name goes, with its zero; it needs [`MAX_KEY_SIZE`] + 1 bytes.
 - `poi`: set to the name's index.
 - Returns: false if there are no names.
@@ -223,7 +228,7 @@ Whether the records have a data cache.  Nothing calls it.
 
 Checks that the names and the records agree, both ways.  It walks everything, so it is for tests.
 
-- Returns: false, with the first difference logged, if they don't.
+- Returns: false if they don't, with the first difference found each way logged.
 
 ### [`CNamedIndexedData::ValidateNameToIndexToName`]
 
@@ -256,8 +261,7 @@ Returns the bytes of memory the records' descriptor tree holds.
 
 ### [`CNamedIndexedData::GetDataSystemMemorySize`]
 
-Returns the bytes of memory the records' data cache holds.  It crashes if the store was made with a data cache of
-no bytes ([`CIndexedFilesEvicting::GetSystemMemorySize`] walks a cache that was never initialised).
+Returns the bytes of memory the records' data cache holds; 0 for a store made without a data cache.
 
 ### [`CNamedIndexedData::GetNamesSystemMemorySize`]
 

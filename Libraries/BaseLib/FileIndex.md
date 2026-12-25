@@ -77,7 +77,7 @@ sets both, as SetIndex does.
 
 ### [`CFileDataIndex::Kill`]
 
-Sets muiFile to MAX_UINT32, so it names no file, and muiIndex to 0.  It frees nothing.  Nothing calls it.
+Sets muiFile to MAX_UINT32, so it names no file, and muiIndex to 0.  It frees nothing.
 
 ### [`CFileDataIndex::HasFile`]
 
@@ -90,9 +90,8 @@ another CFileDataIndex.  Nothing calls either.
 
 ### [`CFileDataIndex::Equals`]
 
-Whether pcOther names the same file and the same element.  [`CIndexTreeFile::WriteBackPath`] uses it
-to see whether writing a node moved it, so that its parent, which
-holds its index, is marked to be written again.
+Whether pcOther names the same file and the same element.  [`CIndexTreeFile::WriteBackPath`] uses it to see whether
+writing a node moved it, so that its parent, which holds its index, is marked to be written again.
 
 ### [`CFileDataIndex::ToFilePosIndex`]
 

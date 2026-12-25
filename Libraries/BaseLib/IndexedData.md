@@ -20,9 +20,9 @@ the data cache, and only the copy in memory does; so when the tree evicts a desc
 out of the data cache.  When the data cache evicts a record, [`CIndexedFilesEvicting::CacheDataEvicted`] writes it and
 clears its descriptor's cache part.
 
-Changes wait in both caches until they are evicted or flushed.  Everything that reads or writes needs the controller's bracket open, Init
-included; a Codabase keeps one open for as long as it is started ([`CCodabase::Start`]).
-Kill writes nothing: Flush, then end the bracket, then Kill.  CanKill says whether nothing is left unwritten.
+Changes wait in both caches until they are evicted or flushed.  Everything that reads or writes needs the controller's
+bracket open, Init included; a Codabase keeps one open for as long as it is started ([`CCodabase::Start`]).  Kill
+writes nothing: Flush, then end the bracket, then Kill.  CanKill says whether nothing is left unwritten.
 
 ### [`CIndexedData::mcIndices`]
 
@@ -54,8 +54,12 @@ user's data eviction callback, initialises the descriptor tree, and initialises 
 
 ### [`CIndexedData::Kill`]
 
-Kills the data files, the descriptor tree and the config, and clears the controller.  It writes nothing.  If the data
-cache holds a dirty record, [`CIndexedFilesEvicting::Kill`] logs it and frees nothing of the data half.
+Kills the data files, the descriptor tree and the config, and clears the controller.  It writes nothing.  The two
+halves can each refuse, logging an error:
+
+- If the data cache holds a dirty record, [`CIndexedFilesEvicting::Kill`] frees nothing of the data half.
+- If the tree has a changed node, [`CIndexTreeFile::Kill`] frees nothing of the tree.
+- If the controller's bracket is open, the tree isn't freed, and of the data half only the cache is.
 
 ### [`CIndexedData::CanKill`]
 
@@ -66,7 +70,7 @@ Whether neither the data cache nor the descriptor tree has anything waiting to b
 Writes what the caches hold that isn't on disk: every dirty record ([`CIndexedFilesEvicting::Flush`]) and then the
 tree's changed nodes.  `Flush()` is `Flush(false)`.
 
-- `bClearDataCache`: true also to take every record out of the data cache.
+- `bClearDataCache`: true also to take every record out of the data cache, if no record's write failed.
 - Returns: false if a write failed.
 
 ### [`CIndexedData::IsDurable`]
@@ -80,7 +84,9 @@ Whether neither the descriptor tree nor the data cache has anything waiting to b
 
 ### [`CIndexedData::NumIndices`]
 
-How many records there are: the descriptors in the tree, in memory and on disk.
+How many records there are: the descriptors in the tree, in memory and on disk.  It counts them by walking the whole
+tree ([`CIndexTreeEvicting::NumElements`]), which loads the nodes that aren't in memory and may evict others to make
+room.
 
 ### [`CIndexedData::NumIndicesCached`]
 
@@ -96,7 +102,7 @@ memory; one that isn't can't have its record cached, as evicting a descriptor ev
 Evicts oi's descriptor from the tree's memory ([`CIndexedDescriptorsFile::Evict`]), and with it the record from the
 data cache.  [`CIndexedDataAccess::Evict`] calls it.
 
-- Returns: false if the eviction failed.
+- Returns: false if oi's descriptor isn't in memory, or the eviction failed.
 
 ### [`CIndexedData::EvictData`]
 
@@ -116,7 +122,7 @@ Returns how many bytes the descriptor tree has allocated in memory.
 
 ### [`CIndexedData::GetDataSystemMemorySize`]
 
-Returns how many bytes the data cache has allocated.
+Returns how many bytes the records in the data cache take, their headers included.  It isn't the size of the cache.
 
 ### [`CIndexedData::GetRootFlags`]
 
@@ -162,8 +168,7 @@ Starts walking the records, in the tree's order (ascending OIndex on a little-en
 sets piDataSize to its record's size and copies the record into pvData unless it is NULL.
 [`CNamedIndexedData::StartIndexIteration`] calls it.
 
-- `iMaxDataSize`: the most bytes copied, 0 for all; as [`CIndexedDataCommon::Get`], a record that can't be cached is
-  copied whole.
+- `iMaxDataSize`: the most bytes copied, 0 for all.
 - Returns: the OIndex, or [`INVALID_O_INDEX`] if there are no records or, logged, if the record couldn't be read.  Only
   the log tells the two apart.
 

@@ -53,8 +53,8 @@ bracket open), then makes a cache of iCacheSize bytes, or none if it is 0.  [`CI
 
 Kills the cache and the record files.
 
-- If the cache holds a dirty record it logs that Flush must come first and kills nothing.  The record files' Kill
-  also fails, unreported, while the bracket is open.
+- If the cache holds a dirty record it logs that Flush must come first and kills nothing.  While the controller's
+  bracket is open the record files' Kill logs an error and frees nothing; the cache has gone by then.
 
 ### [`CIndexedFilesEvicting::GetData`]
 
@@ -126,7 +126,8 @@ if it has one ([`CIndexedFiles::Delete`]).  [`CIndexedDataCommon::Remove`] calls
 
 ### [`CIndexedFilesEvicting::GetSystemMemorySize`]
 
-Returns how many bytes the cache has allocated ([`CMemoryCache::GetAllocatedSize`]).  0 with no cache.
+Returns how many bytes the records in the cache take, their headers included ([`CMemoryCache::GetAllocatedSize`]).  It
+isn't the size of the cache.  0 with no cache.
 
 ### [`CIndexedFilesEvicting::ValidateCache`]
 
@@ -146,7 +147,8 @@ block is taken (CacheAllocate, which may evict other records) and filled, and a 
 back.  Taking the block may evict that very copy, so pcDescriptor is asked for again (GetDescriptor) after it.  It
 marks nothing dirty: SetData does.
 
-- Returns: the block, or NULL if the cache couldn't give one.  An old copy of another size is then left where it was.
+- Returns: the block, or NULL if the cache couldn't give one.  An old copy of another size is then left in the cache,
+  unless making room had already evicted it to its file.
 
 ### [`CIndexedFilesEvicting::CacheAllocate`]
 
@@ -167,15 +169,16 @@ the size is unchanged, or another (the old one emptied) if the size changed.
 ### [`CIndexedFilesEvicting::WriteEvictedData1b`]
 
 Writes a cached record to its file if its block is dirty: it gets the record's descriptor from the owner (by the
-[`OIndex`] in the block's header) and writes it (WriteEvictedData2).  A clean record is only told to stop pointing at
-the cache, if eClearCache asks for that.  Flush and CacheDataEvicted call it.
+[`OIndex`] in the block's header) and writes it (WriteEvictedData2).  For a clean record it writes nothing; if
+eClearCache asks for it, it has the owner clear the cache part of the record's descriptor (UpdateDescriptorCache).
+Flush and CacheDataEvicted call it.
 
 - `bNoEviction`: true to keep the owner's descriptor tree from evicting while it is asked; Flush passes true.
 
 ### [`CIndexedFilesEvicting::EvictWriteData`]
 
-Does what WriteEvictedData1b does, for the record pcDescriptor describes: writes it if dirty; a clean one, with
-[`CC_Yes`], is told to stop pointing at the cache and its block given back.  Evict calls it.
+Does what WriteEvictedData1b does, for the record pcDescriptor describes: writes it if dirty.  For a clean one, with
+[`CC_Yes`], it has the owner clear the cache part of the record's descriptor and gives the block back.  Evict calls it.
 
 ### [`CIndexedFilesEvicting::WriteEvictedData2`]
 

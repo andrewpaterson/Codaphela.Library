@@ -1,7 +1,7 @@
 ## [`CValueIndexedDataConfig`]
 
 A CIndexedDataConfig that holds the values it is given and returns them.  [`CCodabaseFactory::Create`] and the tests
-make one with Create and hand it to [`CIndexedData::Init`], which kills and frees it when the indexed data is killed.
+make one with Create and hand it to [`CIndexedData::Init`].  [`CIndexedData::Kill`] kills and frees it.
 
 It keeps the subdirectory as the pointer it was given, not a copy: the string must last as long as the config does.
 Only [`CIndexedData::Init`] reads it, so in practice it must last until then.

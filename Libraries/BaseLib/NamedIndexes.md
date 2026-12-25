@@ -1,10 +1,10 @@
 ## [`CNamedIndexes`]
 
-A tree on disk from a name to its OIndex: the Codabase's names.  [`CNamedIndexedData`] holds one beside its
-[`CIndexedData`]: the indexed data finds a record by its [`OIndex`], and this finds the [`OIndex`] by the record's
-name.  Each name is a key of a [`CIndexTreeEvicting`], its bytes as written (no ending zero, not reversed, so names
-that start alike share nodes), and its data is the 8 byte [`OIndex`].  The tree keeps the nodes it has used in memory
-up to the config's cache size and evicts the rest; its files are in the config's subdirectory of a
+A tree on disk from a name to its OIndex: the Codabase's names.  [`CNamedIndexedData`] holds one beside
+its [`CIndexedData`]: the indexed data finds a record by its [`OIndex`], and this finds the [`OIndex`] by the record's
+name.  Each name is a key of a [`CIndexTreeEvicting`], its bytes as written (no ending zero, not reversed, so names that
+start alike share nodes), and its data is the 8 byte [`OIndex`].  The tree keeps the nodes it has used in memory up to
+the config's cache size and evicts the rest; its files are in the config's subdirectory of a
 [`CDurableFileController`]'s directories, so they are written only inside the controller's Begin and End.
 
 The name's direction back, from an [`OIndex`] to its name, isn't here: [`CNamedIndexedData`] keeps the name at the
@@ -107,7 +107,8 @@ Writes the changes kept in memory to the files ([`CIndexTreeFile::Flush`]).
 
 Starts a walk over the names in the order of their bytes, and gets the first.
 
-- `psIterator`: where the walk is; Iterate takes it on.
+- `psIterator`: where the walk is; Iterate takes it on.  Kill it ([`SIndexTreeFileIterator::Kill`]) if the walk is
+  stopped before its end.
 - `szKey`: gets the name, ended with a zero, or "" if there are none; NULL not to get it.  It must hold
   [`MAX_KEY_SIZE`] + 1 bytes.
 - `poi`: gets the name's index, or [`INVALID_O_INDEX`] if there are none; NULL not to get it.
@@ -154,8 +155,8 @@ How many bytes the tree's nodes take in memory, without the allocator's headers.
 
 ### [`CNamedIndexes::GetRootFlags`]
 
-Returns the flags of the tree's root node.  Nothing calls it ([`CIndexedData::GetRootFlags`], its counterpart for
-the index tree, is a test's).
+Returns the flags of the tree's root node.  Nothing calls it.  Its counterpart for the index tree,
+[`CIndexedData::GetRootFlags`], is called only by a test.
 
 ### [`CNamedIndexes::DumpIndex`]
 
@@ -172,6 +173,7 @@ size, until the next touch of a name evicts down to it.  Nothing calls it.
 ### [`CNamedIndexes::ValidateConfigInitialised`]
 
 Checks that Init took a config: that the config's [`CLife`] is initialised and holds it.
+
 - Returns: false, logging an error, if it isn't.
 
 ### [`CNamedIndexes::ValidateConfigKilled`]

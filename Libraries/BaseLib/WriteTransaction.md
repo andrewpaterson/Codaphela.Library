@@ -54,18 +54,18 @@ record is locked in the Codabase's [`CLockManager`] before it is used, shared to
 stays locked until the transaction commits or aborts.  A call that fails after it has locked its record leaves the
 record locked too.
 
-A transaction that would have to wait for an older one dies instead (wait-die).  Its changes are thrown away, its
-locks and names released, and the call that found the conflict returns false.  HasDied tells this from other
-failures, and Restart begins the transaction again with the start number it had, so it is older than every
-transaction begun since and is granted its locks in the end.  A transaction that is neither active nor dead has
-committed or aborted: every call on it fails, logged.
+A transaction that would have to wait for an older one dies instead (wait-die).  Its changes are thrown away, its locks
+and names released, and the call that found the conflict returns false.  HasDied tells this from other failures, and
+Restart begins the transaction again with the start number it had, so it is older than every transaction begun since and
+is granted its locks in the end.  A transaction that is neither active nor dead has committed or aborted.  Every call on
+it that reads, writes or locks a record then fails, logged, and an iteration under way just ends.
 
 A name being added is reserved in the Codabase until the commit, so another transaction adding the same name fails
 when it adds it and not at commit.
 
-What isn't protected: looking up a name (GetIndex, Contains with a name, the name iteration) locks nothing when it
-finds nothing, so another transaction can add that name, or a record the index iteration has passed, before this one
-commits.
+What isn't protected: looking up a name (GetIndex, Contains with a name, the name iteration) locks nothing.  So before
+this transaction commits another can add a name it didn't find, or remove one it did.  Another can also add a record at
+an index the index iteration has already gone past.
 
 Traps:
 
@@ -73,7 +73,7 @@ Traps:
 - The index iteration takes a shared lock on every record it passes, so going over the whole store locks all of it
   until the commit.  If the transaction dies part way, or isn't given a record's lock, the iteration returns
   [`INVALID_O_INDEX`] as it does at the end: ask HasIterationFailed.
-- Kill calls its Codabase, so a transaction is killed before the Codabase is.
+- Killing the Codabase first ends its transactions (Detach), but each must still be killed.
 
 ### [`CWriteTransaction::mpcCodabase`]
 
@@ -160,7 +160,8 @@ Commits the changes made so far in one durable commit, as Commit does, releases 
 empty with the same start number: what it does from here is the next commit's.  [`CCodabase::CommitSoFar`] calls it
 on the direct session.
 
-- Returns: false if the commit failed, when the transaction is finished and not emptied.
+- Returns: false if the commit failed, when the transaction is finished and not emptied.  It is false too if the changes
+  aren't a whole world, when the transaction keeps them and goes on (RefusePartOfWorld).
 
 ### [`CWriteTransaction::StartCommit`]
 
@@ -255,8 +256,8 @@ exclusively, then fails if the transaction already sees a record of that index o
 can't be reserved because the store holds it or another transaction is adding it (AddLocked).  A NULL or empty name
 adds the record without one.
 
-- Returns: false, logged, if the index isn't valid, there are no bytes, the name is too long (AddLocked), or the
-  index or name is taken; false without a log if the transaction died.
+- Returns: false, logged, if the index isn't valid, there are no bytes, the name is too long (AddLocked), the index or
+  name is taken, or the lock was refused (LockOrDie); false without a log if the transaction died.
 
 ### [`CWriteTransaction::Set`]
 
@@ -264,8 +265,8 @@ Changes the bytes of a record the transaction sees, keeping its name.  The forms
 the forms with a name find the record and lock it first (FindAndLock).  The forms without a size, and a size of 0,
 keep the record's length and read that many bytes from pvData.
 
-- Returns: false, logged, if there is no such record, pvData is NULL or the lock was refused; false without a log if
-  the transaction died.
+- Returns: false, logged, if there is no such record, pvData is NULL or the lock was refused (LockOrDie); false without
+  a log if the transaction died.
 
 ### [`CWriteTransaction::Put`]
 
@@ -281,8 +282,9 @@ The forms with a name follow [`CNamedIndexedData::Put`]'s rules:
 - The name exists and the index doesn't, or the index exists without that name: an error.  So a record that exists
   can't be given a name, and one that has a name can't be put with a NULL one.
 
-- Returns: false, logged, on those errors, on an index no record can have ([`INVALID_O_INDEX`] or [`NULL_O_INDEX`]),
-  and on empty bytes or a name that is too long (AddLocked) for a new record.
+- Returns: false, logged, on those errors, on an index no record can have ([`INVALID_O_INDEX`] or [`NULL_O_INDEX`]), on
+  empty bytes or a name that is too long (AddLocked) for a new record, and if the lock was refused (LockOrDie); false
+  without a log if the transaction died.
 
 ### [`CWriteTransaction::Get`]
 
@@ -293,7 +295,7 @@ change if it has one, nothing if the transaction removed the record, and otherwi
 The forms without a size copy the whole record: pvData must have room for it.  The forms with puiDataSize set it to
 the record's length and copy at most uiMaxDataSize bytes, the whole record if that is 0, or none into a NULL pvData.
 
-- Returns: false if the transaction sees no such record, isn't active, or died taking the lock.
+- Returns: false if the transaction sees no such record, isn't active, or didn't get the lock (LockOrDie).
 
 ### [`CWriteTransaction::GetName`]
 
@@ -301,7 +303,8 @@ Gives the name of the record of index oi as the transaction sees it, after takin
 form with pszName appends the name; the form with szName copies it there, cut to fit uiMaxNameLength chars with
 their zero, and sets puiNameLength ([`CopyTransactionName`]).
 
-- Returns: false if the transaction sees no such record; true for a record without a name, whose name is empty.
+- Returns: false if the transaction sees no such record, isn't active, or didn't get the lock (LockOrDie); true for a
+  record without a name, whose name is empty.
 
 ### [`CWriteTransaction::GetIndex`]
 
@@ -312,8 +315,9 @@ Returns the index the name has as the transaction sees it (FindName).  It locks 
 
 ### [`CWriteTransaction::Contains`]
 
-Whether the transaction sees a record of index oi, or one with the name.  The form with an index takes a shared lock
-on it first, even if no record has it; the forms with a name lock nothing.
+Whether the transaction sees a record of index oi, or one with the name.  The form with an index takes a shared lock on
+it first, even if no record has it, and is false if it didn't get the lock (LockOrDie).  The forms with a name lock
+nothing.
 
 ### [`CWriteTransaction::HasRecord`]
 
@@ -324,7 +328,7 @@ Whether the transaction sees a record of index oi, without locking it.  False if
 Removes a record the transaction sees, after locking it exclusively (RemoveLocked).  The forms with a name find the
 record first.  Its name is marked as removed in this transaction, which may then add it again.
 
-- Returns: false if the transaction sees no such record, isn't active, or died.
+- Returns: false if the transaction sees no such record, isn't active, or didn't get the lock (LockOrDie).
 
 ### [`CWriteTransaction::Flush`]
 
@@ -351,8 +355,8 @@ iteration, because going on would leave a record out and say nothing.  It stops 
 
 ### [`CWriteTransaction::HasIterationFailed`]
 
-Whether the index iteration ended at a record it couldn't lock or read, or the transaction died.  An iteration that
-returned [`INVALID_O_INDEX`] with this false has given every record.
+Whether the index iteration ended at a record it couldn't lock or read, or the transaction died or a commit of it
+failed.  An iteration that returned [`INVALID_O_INDEX`] with this false has given every record.
 
 ### [`CWriteTransaction::StartNameIteration`]
 
@@ -427,7 +431,7 @@ Finds the record szName names and locks it in mode eMode.  The name can move to 
 waited for, so it looks the name up again once it has the lock, and starts over if the name now names another index.
 
 - `poi`: set to the index found, or to [`INVALID_O_INDEX`].
-- Returns: false if the name names nothing or the transaction died.
+- Returns: false if the name names nothing, or the transaction died or was refused the lock (LockOrDie).
 
 ### [`CWriteTransaction::Die`]
 

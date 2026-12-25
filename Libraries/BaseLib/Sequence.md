@@ -21,10 +21,10 @@ block size, [`SEQUENCE_BLOCK_SIZE`] unless told otherwise) and hands those out f
 - Kill writes the next index to the file, so closing a sequence leaves no gap.
 - Init recovers a write of the file that a crash interrupted before it reads it.
 
-Two functions move the sequence forward by more than one.  ReserveRange takes a run of indices out of the sequence
-for something else to hand out, which is what a sequence limited to a range ([`CSequenceFactory::CreateRange`]) is
-for.  AdvanceTo starts the sequence above indices already in use: [`CLayeredConnection::AddReadOnly`] calls it with
-each read-only layer's own next index.
+Two functions move the sequence forward by more than one.  ReserveRange takes a run of indices out of the sequence for
+something else to hand out, such as a sequence limited to that range ([`CSequenceFactory::CreateRange`]).  Only the
+tests use those two.  AdvanceTo starts the sequence above indices already in use: [`CLayeredConnection::AddReadOnly`]
+calls it with each read-only layer's own next index.
 
 A sequence whose Init failed hands out nothing: its fields are [`INVALID_O_INDEX`] and GetNext returns that.
 
@@ -103,6 +103,7 @@ Returns one past the last index the sequence may hand out.  The tests read it.
 
 Takes iCount indices out of the sequence, starting at the next one: GetNext never hands them out.  The file is
 written first when the range passes what it promises (MoveNext), so the range isn't handed out after a crash either.
+Only the tests call it.
 
 - Returns: the first index of the range, or [`INVALID_O_INDEX`] if iCount isn't positive, the range doesn't fit
   before the end, Init failed, or the file couldn't be written.

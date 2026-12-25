@@ -5,13 +5,13 @@ key is the record's [`OIndex`], its eight bytes as they lie in memory, and the v
 The tree is a [`CIndexTreeEvicting`], so its nodes live in index files on disk (`.IDAT`, [`CIndexedFiles`]) and only
 as many as its cache size allows are in memory; it evicts the others as its eviction strategy chooses.
 
-Only part of a descriptor reaches the disk: the record's size and its slot in a data file.  Where the record is in
-the data cache is kept in the descriptor in memory alone (IndexTreeDataSize, IndexTreeWriteData and
-IndexTreeReadData, which the tree calls, see to that).  Every build writes the same nodes: the part written is a
+Only part of a descriptor reaches the disk: the record's size and its slot in a data file.  Where the record is in the
+data cache is kept in the descriptor in memory alone (IndexTreeDataSize, IndexTreeWriteData and IndexTreeReadData,
+which the tree calls, see to that).  Every build writes the same nodes: the part written is a
 [`SIndexedFileDataDescriptor`], and the descriptor's size in memory, which depends on the build, is written as 40, the
-64 bit PC's.  So when the tree evicts a descriptor, the record must leave
-the data cache with it, or nothing would know where it is cached: IndexTreeNodeEvicted calls
-[`CIndexedData::EvictData`], which writes it to its file if it is dirty and gives its block back.
+64 bit PC's.  So when the tree evicts a descriptor, the record must leave the data cache with it, or nothing would know
+where it is cached: IndexTreeNodeEvicted calls [`CIndexedData::EvictData`], which writes it to its file if it is dirty
+and gives its block back.
 
 The tree walks a key from its last byte ([`IKR_Yes`]), so on a little-endian CPU StartIteration and Iterate give the
 records in ascending order of OIndex.
@@ -45,7 +45,8 @@ calls the shorter one.
 
 ### [`CIndexedDescriptorsFile::Kill`]
 
-Kills the tree.
+Kills the tree ([`CIndexTreeFile::Kill`]).  The tree logs an error and frees nothing if the controller's bracket is
+open or it has a changed node that isn't written.
 
 ### [`CIndexedDescriptorsFile::Remove`]
 
@@ -87,7 +88,8 @@ How many descriptors the tree holds: NumIndices.  Nothing calls it.
 
 ### [`CIndexedDescriptorsFile::NumIndices`]
 
-How many descriptors the tree holds, in memory and on disk.
+How many descriptors the tree holds, in memory and on disk.  It counts them by walking the whole tree
+([`CIndexTreeEvicting::NumElements`]), which loads the nodes that aren't in memory and may evict others to make room.
 
 ### [`CIndexedDescriptorsFile::NumIndicesCached`]
 
@@ -108,7 +110,7 @@ Whether the tree has no changed node waiting to be written.
 Evicts oi's node from the tree's memory ([`CIndexTreeEvicting::Evict`]), which calls IndexTreeNodeEvicted, so the
 record leaves the data cache too.
 
-- Returns: false if the eviction failed.
+- Returns: false if oi's node isn't in memory, or the eviction failed.
 
 ### [`CIndexedDescriptorsFile::StartIteration`]
 

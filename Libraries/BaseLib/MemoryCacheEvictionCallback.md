@@ -6,8 +6,8 @@ before the cache reuses its bytes; [`CMemoryCacheEvictedData`] keeps a copy of e
 
 ### [`CMemoryCacheEvictionCallback::CacheDataEvicted`]
 
-Called by [`CMemoryCache::Allocate`] for each element the new one will lie over, oldest first, before any of them
-is overwritten.  The element's bytes and descriptor are still whole during the call and aren't afterwards, so what
+Called by [`CMemoryCache::Allocate`] for each element in the new one's way, oldest first, before any of them is
+overwritten.  The element's bytes and descriptor are still whole during the call and aren't afterwards, so what
 is needed must be copied or written out now.  It isn't called by [`CMemoryCache::Deallocate`],
 [`CMemoryCache::Clear`] or [`CMemoryCache::Kill`].
 

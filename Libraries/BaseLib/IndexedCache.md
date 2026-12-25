@@ -13,8 +13,8 @@ whether the bytes must be written to the record's file first.
 
 The record's flags, of which there is one: [`CACHE_DESCRIPTOR_FLAG_DIRTY`], set while the cached bytes differ from
 the record's file.  [`CIndexedCache::Allocate`] sets it to 0 and [`CIndexedCache::SetDirty`] sets the flag;
-[`CIndexedFilesEvicting::EvictWriteData`] and [`CIndexedFilesEvicting::WriteEvictedData1b`] clear it once they have
-written the record, whether or not the write worked.
+[`CIndexedFilesEvicting::WriteEvictedData2`] clears it once the record is written; a record whose write failed stays
+dirty.
 
 ### [`SIndexedCacheDescriptor::oi`]
 
@@ -62,10 +62,9 @@ Allocates the cache ([`CMemoryCache::Init`]) with headers the size of an [`SInde
 ### [`CIndexedCache::Zero`]
 
 Fills the object with zeros, for a cache that is never used: [`CIndexedFilesEvicting::Init`] calls it instead of
-Init when its cache size is 0.  A zeroed cache has no block.  Invalidate with NULL is safe on it, and ValidateCache
-logs an error and returns false; the other functions read through a NULL pointer.
-[`CIndexedFilesEvicting::GetSystemMemorySize`] calls GetAllocatedSize without asking whether it is caching, so it
-does just that when the cache size is 0.  This is a bug.
+Init when its cache size is 0.  A zeroed cache has no block: it holds nothing, and its sizes and counts are 0.
+CanCache is false for any record with bytes, and Allocate fails for one.  ValidateCache logs an error and returns
+false.  SetDirty and GetDescriptor mustn't be called on it.
 
 ### [`CIndexedCache::Kill`]
 

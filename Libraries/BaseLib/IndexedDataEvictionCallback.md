@@ -1,7 +1,7 @@
 ## [`CIndexedDataEvictionCallback`]
 
-Told of each record's data as an indexed data's cache drops it from memory.  A [`CIndexedData`] (or a
-[`CIndexedMap`]) is given one through its config, and its DescriptorEvicted calls it after the data cache
+Told of each record's data as an indexed data's cache drops it from memory.  A [`CIndexedData`] is given one through
+its config and a [`CIndexedMap`] through its Init, and the owner's DescriptorEvicted calls it after the data cache
 ([`CIndexedFilesEvicting`]) has written a record's data, if it was changed:
 
 - when the cache needs room for another record ([`CIndexedFilesEvicting::CacheDataEvicted`]);

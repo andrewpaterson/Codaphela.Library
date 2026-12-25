@@ -1,7 +1,7 @@
 ## [`CReadTransaction`]
 
 Reads a Codabase as it was at the last commit before it began.  That commit's number is its snapshot.  It never
-sees a change committed after its snapshot, not even part of one being written, and it takes no locks, so it never
+sees a change committed after its snapshot, not even part of one being written.  It locks no records, so it never
 waits for a write transaction and never dies.  It only reads: it is a [`CDataReader`], with nothing to commit.
 
 [`CCodabase::BeginReadTransaction`] allocates one and adds its snapshot to the Codabase's list of open snapshots.

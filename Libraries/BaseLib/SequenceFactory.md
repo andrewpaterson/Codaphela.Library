@@ -20,6 +20,6 @@ Makes a sequence that hands out indices from [`FIRST_O_INDEX`] with no end.
 
 Makes a sequence that hands out indices only from oiFirst up to, and not including, oiEnd: a range another sequence
 gave up with [`CSequence::ReserveRange`].  A directory that already holds a sequence's file must hold one whose next
-index is in the range.
+index is in the range.  Only the tests call it.
 
 - Returns: the sequence, or NULL if [`CSequence::Init`] failed.

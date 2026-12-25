@@ -1,10 +1,10 @@
 ## [`CIndexedDataEvictionCounter`]
 
 Counts the records an indexed data's cache drops from memory.  A test gives one to a [`CIndexedData`] through its
-config ([`CValueIndexedDataConfig::Create`]) as its [`CIndexedDataEvictionCallback`], and checks how many records
-a run evicted: TestNamedIndexedData's iteration and cache-size tests count the index, data and name evictions so.
-A flush calls the callback too, for every record cached, so the count includes those
-([`CIndexedDataEvictionCallback`] says when it is called).  It never stops an eviction.
+config ([`CValueIndexedDataConfig::Create`]) as its [`CIndexedDataEvictionCallback`], and checks how many records a run
+evicted: TestNamedIndexedData's iteration and cache-size tests count the data evictions so.  A flush calls the callback
+too, for every record cached, so the count includes those ([`CIndexedDataEvictionCallback`] says when it is called).
+It never stops an eviction.
 
 ### [`CIndexedDataEvictionCounter::miEvictions`]
 

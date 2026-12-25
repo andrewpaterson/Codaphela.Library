@@ -75,8 +75,8 @@ again.  Where a circle goes through a direct call, that is what is refused, not 
 case the thread that uses both is the one told, and it can make the call again once its other transaction has
 committed or aborted.  A call that closes no circle only waits.
 
-If a commit fails part way (a full disk, a failed write) the Codabase is marked failed.  It then refuses Open, new
-write transactions and commits until it is killed and started again, when Start recovers the files.  Reads go on
+If a commit fails part way (a full disk, a failed write) the Codabase is marked failed.  It then refuses Open, new write
+transactions and commits until it is killed and made again (Init and Start), when Start recovers the files.  Reads go on
 working, but some of the failed commit's changes may be in the caches, so they can show records that were never
 committed.
 
@@ -139,8 +139,8 @@ Whether Init could initialise the file controller.  Start fails, logged, if it c
 ### [`CCodabase::mcMutex`]
 
 The store mutex.  It guards the store, the versions, the commit number, the open snapshots, the reserved names, the
-start numbers, the list of write transactions and mbFailed.  A commit holds it as it changes the store, and lets go of
-it while it writes the files (EndBracketLocked).
+start numbers, the lists of write and read transactions and mbFailed.  A commit holds it as it changes the store, and
+lets go of it while it writes the files (EndBracketLocked).
 
 ### [`CCodabase::mcWritten`]
 
@@ -158,7 +158,7 @@ Whether a commit is to wait before it writes the files.  Only HoldWrites sets it
 ### [`CCodabase::mbFailed`]
 
 Whether a commit failed part way.  CommitWriteSet and CommitLocked set it; once set, Open, BeginWriteTransaction and
-every commit fail, logged, until the Codabase is started again.
+every commit fail, logged, until the Codabase is killed and made again (Init and Start).
 
 ### [`CCodabase::mcVersions`]
 
@@ -347,7 +347,7 @@ Returns the lock manager.  The tests ask it how many records are locked.
 
 ### [`CCodabase::IsFailed`]
 
-Whether a commit failed part way, so that the Codabase refuses writes until it is started again.
+Whether a commit failed part way, so that the Codabase refuses writes until it is killed and made again.
 
 ### [`CCodabase::StopCommitAfter`]
 
@@ -519,7 +519,7 @@ they are in the session.  Records the session only changed aren't added.  It ret
 
 Returns how many records the store counts as having their bytes in its data cache
 ([`CNamedIndexedData::NumDataCached`]), plus the records an open session adds, counted as NumIndicesCached counts
-them.  Nothing calls it.  It returns 0, logged, if the call is refused (BeginDirectCall).
+them.  Only tests call it.  It returns 0, logged, if the call is refused (BeginDirectCall).
 
 - `iSize`: count only the records whose stored size, header and name included, is this many bytes.
 
@@ -535,8 +535,8 @@ session adds.  It returns 0, logged, if the call is refused (BeginDirectCall).
 
 ### [`CCodabase::Dump`]
 
-Prints the store's names and indices ([`CNamedIndexedData::Dump`]), and nothing before Start.  Nothing calls it: it is
-for debugging.
+Prints the store's names and indices ([`CNamedIndexedData::Dump`]), and nothing before Start.  It is for debugging, and
+only a test calls it.
 
 ### [`CCodabase::StartIndexIteration`]
 
@@ -722,7 +722,8 @@ the store mutex for [`CDurableFileController::WriteFiles`], and locks it again t
 A read meanwhile may load a record from the files and evict others from the caches.  Nothing evicted has to be written,
 as the caches were flushed, and a durable file refuses to be written then.
 
-On the HCP65 it is [`CDurableFileController::End`], the store mutex held throughout.
+In a program built with Libc65 it is [`CDurableFileController::End`], the store mutex held throughout, as the HCP65
+can't have a file open for reading and for writing at once.
 
 - Returns: false, logged, if a file or a mark couldn't be written.
 
@@ -787,10 +788,10 @@ Adds to pasOwners each write transaction in mapcWriters and the thread that bega
 
 ### [`CCodabase::LockWaiting`]
 
-What mcLocks calls when a request that has to wait has joined a queue ([`CLockManager::Lock`]), on the thread that
-made the request and with the lock manager's mutex let go of.  Who waits for whom has gained that request, which can
-have closed a circle through a thread.  The static form is the function that Init gives the lock manager; it
-calls the other on pvCodabase.
+Looks for waits that can never end, once a request has joined a lock's queue, and has the lock manager refuse one
+request of each.  mcLocks calls it ([`CLockManager::Lock`]) on the thread that made the request, with the lock manager's
+mutex let go of.  The new request can have closed a circle through a thread.  The static form is the function that Init
+gives the lock manager; it calls the other on pvCodabase.
 
 With the session mutex held, it lists the write transactions (LockOwners) and then:
 

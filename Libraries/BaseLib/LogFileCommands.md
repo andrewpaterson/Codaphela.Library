@@ -84,9 +84,7 @@ after the command, which must have room for them; the form without leaves the by
 Seeks pcFile to the write's position and writes its bytes there as one element of iSize bytes.  It doesn't check
 the seek.
 
-A write of no bytes fails here: the file reports no element written, which is taken as a failure.
-[`CLogFile::Write`] logs such a command when it is asked to write nothing at a place no logged write touches, and
-the log's Commit then fails at it.  This is a bug.
+A write of no bytes fails here, as the file reports no element written.  [`CLogFile::Write`] logs none.
 
 - Returns: false if the file didn't write the element.
 
