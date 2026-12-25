@@ -37,8 +37,7 @@ Empties the array and frees its memory, keeping its allocator and chunk size.  N
 
 ### [`CSafeArrayBlock::Finalise`]
 
-Calls [`CArrayBlockBase::Finalise`], which is meant to trim the memory to the elements held but, as its comment
-says, doesn't: the chunk size it sets is worked out again.  Nothing calls it.
+Trims the memory to the elements held ([`CArrayBlockBase::Finalise`]).  Nothing calls it.
 
 ### [`CSafeArrayBlock::Kill`]
 

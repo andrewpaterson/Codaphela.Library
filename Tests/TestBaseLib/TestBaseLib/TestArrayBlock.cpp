@@ -549,6 +549,56 @@ void TestArrayBlockReadNoHeader(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A finalised array has room for its elements and no more, and can still be
+// added to.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayBlockFinalise(void)
+{
+	CArrayBlock	cArray;
+	int32		i;
+	bool		bResult;
+
+	cArray.Init(sizeof(int32));
+	cArray.Finalise();
+	AssertSize(0, cArray.AllocatedElements());
+	for (i = 0; i < 37; i++)
+	{
+		cArray.Add(&i);
+	}
+	AssertTrue(cArray.AllocatedElements() > 37);
+	cArray.Finalise();
+	AssertSize(37, cArray.AllocatedElements());
+	AssertSize(37, cArray.NumElements());
+	cArray.Finalise();
+	AssertSize(37, cArray.AllocatedElements());
+
+	for (i = 37; i < 100; i++)
+	{
+		cArray.Add(&i);
+	}
+	cArray.RemoveAt(99);
+	cArray.Finalise();
+	AssertSize(99, cArray.AllocatedElements());
+	bResult = true;
+	for (i = 0; i < 99; i++)
+	{
+		bResult &= (*((int32*)cArray.Get((size)i)) == i);
+	}
+	AssertTrue(bResult);
+
+	cArray.RemoveRange(0, 99);
+	cArray.Finalise();
+	AssertSize(0, cArray.AllocatedElements());
+	i = 7;
+	cArray.Add(&i);
+	AssertInt(7, *((int32*)cArray.Get(0)));
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlock(void)
@@ -569,6 +619,7 @@ void TestArrayBlock(void)
 	TestArrayBlockAddTooMany<CArrayBlock>();
 	TestArrayBlockAddTooMany<CArrayLargeBlock>();
 	TestArrayBlockReadNoHeader();
+	TestArrayBlockFinalise();
 
 	MemoryKill();
 	TestStatistics();

@@ -235,11 +235,10 @@ chunk size kept is the one the array had grown to, not the one first given to In
 
 ### [`CArrayBlockBase::Finalise`]
 
-Sets the chunk size to 1 and sets the array's size again to the elements it holds.  It is meant to trim the block
-to exactly those elements, and the comment in its body says it does not work: SetArraySize works the chunk out again
-from the element count, so the block is the elements rounded up to that chunk.  What is left of it is that a chunk
-size that had grown larger than the element count now calls for comes back down, which can give memory back after
-an array has shrunk.  [`CArrayChars::Finalise`], [`CCharsBase::Minimize`] and [`CSafeArrayBlock::Finalise`] call it.
+Reallocates the array to exactly the elements it holds, giving back the room beyond them; an array with none is freed.
+It is for an array that will have no more added: the next Add makes room for a chunk again.  If the block can't be
+reallocated it is left as it is.  [`CArrayChars::Finalise`], [`CCharsBase::Minimize`] and
+[`CSafeArrayBlock::Finalise`] call it.
 
 ### [`CArrayBlockBase::Fake`]
 

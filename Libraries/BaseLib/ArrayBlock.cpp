@@ -738,11 +738,25 @@ bool CArrayBlockBase<SIZE>::RemoveFirst(void)
 template<class SIZE>
 void CArrayBlockBase<SIZE>::Finalise(void)
 {
-	//THIS DOES NOT WORK.
-	//Chunk Size is recalculated in SetArraySize so setting the chunk size to 1 here does nothing.
+	void*	pv;
 
-	miChunkSize = 1;
-	SetArraySize(miUsedElements);
+	//SetArraySize rounds up to a chunk, so it can't do this.
+	if (miUsedElements == miNumElements)
+	{
+		return;
+	}
+	if (miUsedElements == 0)
+	{
+		SetArraySize(0);
+		return;
+	}
+
+	pv = (void*)Realloc(mpvArray, (Count)(miElementSize * miUsedElements));
+	if (pv != NULL)
+	{
+		mpvArray = pv;
+		miNumElements = miUsedElements;
+	}
 }
 
 
