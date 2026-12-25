@@ -410,7 +410,7 @@ void TestWriteTransactionCommitFails(void)
 	SafeKill(pcTransaction);
 	chmod(WRITE_TRANSACTION_DIR _FS_ "Primary", 0755);
 
-	//The Codabase is read only until it is restarted.
+	//The Codabase is read only until it is initialised and started again.
 	AssertTrue(pcDatabase->IsFailed());
 	sLogConfig = gcLogger.SetSilent();
 	AssertNull(pcDatabase->BeginWriteTransaction());

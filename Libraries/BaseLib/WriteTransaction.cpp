@@ -1171,7 +1171,7 @@ bool CWriteTransaction::CheckActive(void)
 	}
 	if (mbCommitFailed)
 	{
-		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
+		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is initialised and started again.", NULL);
 	}
 	return gcLogger.Error2(__METHOD__, " The write transaction has already been committed or aborted.", NULL);
 }

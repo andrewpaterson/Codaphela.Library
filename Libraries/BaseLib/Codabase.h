@@ -47,7 +47,7 @@ protected:
 	//noinspection LockConsistency: read and written with mcMutex held, as mcWritten.
 	bool							mbWriting;			//A commit is writing the files, without mcMutex.  The store may be read and not changed.
 	bool							mbWritesHeld;		//For a test: it waits before it writes them.
-	bool							mbFailed;			//A commit failed part way.  No more writes until restarted.
+	bool							mbFailed;			//A commit failed part way.  No more writes until it is initialised and started again.
 	//noinspection LockConsistency: as mcNamedIndexedData.
 	CCodabaseVersions				mcVersions;			//Old versions for read transactions.
 	int64							miCommitNumber;		//The last commit.  The commit in progress is miCommitNumber + 1.
