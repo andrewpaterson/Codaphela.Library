@@ -17,9 +17,11 @@ about a unit across:
   (marble's veins, fire) and [`FN_Ridged`] squares one less their absolute values (sharp ridges).
 - [`CellularNoise`] is this struct's.
 
-Each takes the width of what is looking (a texel, in the noise's units) and gives its average over that width, not
-its value at the point, so something sampled coarsely is the blur of the same thing sampled finely and not its
-flicker.  [`NoiseKept`] says how much of a noise's difference from its mean is left at a width: all of it at a
+[`FractalNoise`] and [`CellularNoise`] take the width of what is looking (a texel, in the noise's units) and give their
+average over that width, not their value at the point, so something sampled coarsely is the blur of the same thing
+sampled finely and not its flicker.  [`GradientNoise`] and the hashes give the value at the point.
+
+[`NoiseKept`] says how much of a noise's difference from its mean is left at a width: all of it at a
 point, none from two and a half units, smoothly between.  For the cellular noise that means each of the three
 numbers moves toward its mean over all space as the width grows (0.5201, 0.7167 and 0.5), and the nearest point's
 number is blended with the second nearest's within half a width of the edge between their cells, so a cell's edge

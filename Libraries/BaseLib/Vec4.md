@@ -5,12 +5,12 @@ element, and N, a wider type that SquareMagnitude adds the squares in.  It holds
 no virtual function, so a vector is its four numbers in memory, x first, and an array of vectors is an array of
 numbers.
 
-Each vector of four is a struct derived from it for one number type: [`SFloat32Vec4`], [`SFloat64Vec4`],
-[`SInt16Vec4`], [`SInt32Vec4`], [`SInt64Vec4`] and [`SIntVec4`].  The struct takes the template's constructors and its
-assignment with `using` and adds printing.  The functions that take two vectors and write a third (a sum, a dot
-product, the smaller of each element) are beside each struct and aren't members.  What they work out is the same for
-every type and is written once, in templates beside this one ([`Vec4Add`], [`Vec4Lerp`]), which each calls,
-but the whole number vectors' Lerp ([`LerpInteger`]).
+Each vector of four is a struct derived from it for one number type: [`SFloat32Vec4`], [`SFloat64Vec4`], [`SInt16Vec4`],
+[`SInt32Vec4`], [`SInt64Vec4`] and [`SIntVec4`].  The struct takes the template's constructors and its assignment with
+`using` and adds printing.  The functions that take two vectors and write a third (a sum, a dot product, the smaller of
+each element) are beside each struct and aren't members.  What they work out is the same for every type and is written
+once, in templates beside this one ([`Vec4Add`], [`Vec4Lerp`]), which each function calls.  The one exception is the
+whole number vectors' Lerp, which calls [`LerpInteger`] for each element.
 
 The operators have no sections of their own, so they are described here:
 
@@ -24,8 +24,8 @@ The operators have no sections of their own, so they are described here:
   they work out 1.0f over the number once and multiply the elements by it, so an answer can be a bit off a division's:
   49.0 over 49.0 came out as 0.99999999999999989.  A divisor of 0 then gives infinities, and not-a-number for an
   element that is 0.
-- Unary `+` returns a copy and unary `-` a vector of the elements negated.  For an unsigned type that wraps round: an
-  [`SUInt32Vec2`] of (1, 2) negated is (4294967295, 4294967294).
+- Unary `+` returns a copy and unary `-` a vector of the elements negated.  For an unsigned type that would wrap round,
+  but no vector of four here is unsigned.
 - `==` is true when all four elements are exactly equal, and `!=` when any differs.
 
 Every operator that makes a vector returns the template, not the struct.  The struct's `using` of the assignment lets
@@ -100,14 +100,14 @@ reference or by pointer.
 
 Returns the vector's length squared: the four elements each times itself, added, each element converted to N before it
 is multiplied, and the sum made in N.  N is the wider type so that one square can't overflow: a [`float32`] vector's
-squares are [`float64`]s, so (3e30, 4e30) has a length though its squares are past what a float32 holds.  The sum can
-still pass N: for the [`int64`] vector N is [`int64`] itself, and four [`int16`]s of 32,767 squared and added don't
+squares are [`float64`]s, so (3e30, 4e30, 0, 0) has a length though its squares are past what a float32 holds.  The sum
+can still pass N: for the [`int64`] vector N is [`int64`] itself, and four [`int16`]s of 32,767 squared and added don't
 fit the [`int32`] they are added in.
 
 ### [`SVec4::Magnitude`]
 
-Returns the vector's length: the square root of its elements' squares added up ([`SquareRoot`]).  The type of the
-answer isn't M but [`SVecLength`]'s for M: a [`float64`] for a [`float64`] vector and a [`float32`] for every other,
-whole number vectors among them, so (1, 1) is 1.414 long and an [`SInt16Vec4`]'s length always fits.  The squares are
-added up in a type of its own as well, a [`float64`], or a [`float128`] for a [`float64`] vector, so they don't
-overflow where SquareMagnitude's would.
+Returns the vector's length: the square root of its elements' squares added up ([`SquareRoot`]).  The type of the answer
+isn't M but [`SVecLength`]'s for M: a [`float64`] for a [`float64`] vector and a [`float32`] for every other, whole
+number vectors among them, so (1, 1, 0, 0) is 1.414 long and an [`SInt16Vec4`]'s length always fits.  The squares are
+added up in a type of its own as well, a [`float64`], or a [`float128`] for a [`float64`] vector, so they don't overflow
+where SquareMagnitude's would.

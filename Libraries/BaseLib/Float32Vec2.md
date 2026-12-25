@@ -34,7 +34,7 @@ line says otherwise:
   each iInStride bytes after the one before.  With no points it leaves both as they were.  It returns nothing.
 - [`Float32Vec2RotateAboutNormalisedAxis`] turns a point of three, p, by fTheta radians about an axis lying in the
   plane of x and y, given as the vector of two r, which must be one long.  It writes an [`SFloat32Vec3`] and returns
-  nothing.  The z axis turned a quarter turn about (1, 0) is (0, -1, 0).  Nothing calls it.
+  nothing.  The z axis turned a quarter turn about (1, 0) is (0, -1, 0).  Only a test calls it.
 - [`CArrayFloat32Vec2`] is an array of them ([`CArrayTemplate`]) and [`CArrayLargeFloat32Vec2`] one that can pass 64KB
   where a [`size`] is 16 bits (a mesh's texture coordinates).
 
@@ -58,7 +58,8 @@ plus one for the decimal point plus iDecimals.  A number longer than the width i
 if iWholeNumbers is enough.
 
 The numbers are made by [`CChars::Append`], which needs [`NumberInit`] to have been called.  This is a trap: without
-it nothing fails, and every number comes out as spaces.
+it Print returns as usual and every number comes out as spaces.  The only sign is the error [`gcLogger`] logs for each
+number.
 
 - `psx`: the string appended to.
 - `iWholeNumbers`: the digits to leave room for before the decimal point.  The default, -1, works it out: WholeNumbers

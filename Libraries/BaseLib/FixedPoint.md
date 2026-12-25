@@ -29,7 +29,7 @@ The operators are the arithmetic and the comparisons, and none has more to say t
 - Unary `-`, and `+`, `-`, `+=` and `-=` between two numbers of one format, work on the held integers.  They are
   exact unless the result doesn't fit M.
 - `==`, `!=`, `<`, `<=`, `>` and `>=` compare the held integers of two numbers of one format.
-- `*` multiplies by a number held in the same M, which may have other fraction bits (OTHER).  It multiplies the
+- `*` multiplies by a number with the same M and N, which may have other fraction bits (OTHER).  It multiplies the
   held integers as Ns and returns an SFixed of N with BITS + OTHER fraction bits, so no bit of the product is
   lost.  To brings it back to a format.
 
@@ -85,10 +85,10 @@ that is 0.75.
 
 ### [`SFixed::DivideRound`]
 
-Divides by a fixed point number of any format, rounding the quotient to the nearest, halves away from zero.  The
-held integers are divided, so the quotient's fraction bits are this number's less the divisor's: to keep
-precision, the number divided needs more fraction bits than the divisor (a product has).  Dividing by zero isn't
-checked.
+Divides by a fixed point number of any storage type and fraction bits that widens to the same N, rounding the quotient
+to the nearest, halves away from zero.  The held integers are divided, so the quotient's fraction bits are this number's
+less the divisor's: to keep precision, the number divided needs more fraction bits than the divisor (a product has).
+Dividing by zero isn't checked.
 
 - Returns: the quotient, an SFixed of N with BITS - OTHER fraction bits.
 

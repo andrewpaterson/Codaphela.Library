@@ -4,7 +4,8 @@ Two float64s, x and y: a point or a direction in 2D at double precision.  It is 
 squares are added in [`float128`].  The elements, the operators and Init, Zero, Add, Subtract, SquareMagnitude,
 Magnitude, Maximise, Contains, Save and Load are the template's and are described there; what the struct adds is
 rounding, printing, making it one long and comparing within a tolerance, and for this one placing a point of a
-drawing.  LogiCim, KicadLib, GerberLib and SupportLib's vector paths hold the points of their drawings in it.
+drawing.  It holds the points of 2D drawings: LogiCim's circuits, KicadLib's and GerberLib's files, SupportLib's
+vector paths and shapes, and the widgets WindowLib draws.
 
 It is 16 bytes, and a primitive type: [`gcTypeNames`] knows it as "Double2" and [`gcDataTypesIO`] saves and loads it
 by that name.  [`NAMED_CLASS`] gives it StaticClassName and ClassName, which return "SFloat64Vec2", and ClassSize,
@@ -38,7 +39,7 @@ line says otherwise:
   each iInStride bytes after the one before.  With no points it leaves both as they were.  It returns nothing.
 - [`Float64Vec2RotateAboutNormalisedAxis`] turns a point of three, p, by fTheta radians about an axis lying in the
   plane of x and y, given as the vector of two r, which must be one long.  It writes an [`SFloat64Vec3`] and returns
-  nothing.  The z axis turned a quarter turn about (1, 0) is (0, -1, 0).  Nothing calls it.
+  nothing.  The z axis turned a quarter turn about (1, 0) is (0, -1, 0).  Only a test calls it.
 - [`Float64Vec2ArcSweep`] returns the angle of an arc from psStart to psEnd about psCenter, clockwise or
   anticlockwise, in radians: more than 0 and at most a full turn.  An arc that ends where it starts is a full turn.
   SupportLib's vector paths and GerberLib's outlines measure their arcs with it.
@@ -88,7 +89,7 @@ far from 1 gives its own.  KicadLib compares the points of a schematic with it, 
 
 Places the point as a shape's point is placed in a drawing: mirrors it, then turns it about the origin, then scales
 it, then moves it, in that order.  (1, 2) mirrored in x, turned 90 degrees, scaled by 2 and moved by (10, 20) is (6,
-18).  SupportLib's vector paths and shapes and GerberLib's vectoriser place their points with it.
+18).  SupportLib's vector paths and shapes place their points with it.
 
 - `bMirrorX`: negates x before anything else.
 - `bMirrorY`: negates y before anything else.

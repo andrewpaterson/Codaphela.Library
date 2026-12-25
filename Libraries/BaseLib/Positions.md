@@ -39,13 +39,14 @@ Returns the y at an index, 0 for the first added.  The index isn't checked here.
 
 ## [`CPositions`]
 
-A set of grid points grouped by x, each point kept once.  It is Logicim's Positions: the points at which lines are
-looked at for junctions.  The points are in columns ([`CPositionColumn`]), one for each x, kept in an array in the
-order the x's were first added, and a map from an x to its column's index ([`CHashMapIntTemplate`]) finds one.  Within
-a column the ys are in the order they were first added.  Adding a point that is there already changes nothing.
+A set of grid points grouped by x, each point kept once: the points at which lines are looked at for junctions.  The
+points are in columns ([`CPositionColumn`]), one for each x, kept in an array in the order the x's were first added, and
+a map from an x to its column's index ([`CHashMapIntTemplate`]) finds one.  Within a column the ys are in the order they
+were first added.  Adding a point that is there already changes nothing.
 
 A caller fills one with Init(pacLines), which adds both ends of every line, or with Init() and Add, and adds any other
-points it wants looked at: the crossings that are joins.  It then gives it to [`SplitLines`], which passes it to
+points it wants looked at.  Two lines that cross in both their middles have no end there, so they are split there only
+if the caller adds the crossing itself.  It then gives it to [`SplitLines`], which passes it to
 [`CalculateLineJunctions`]; that walks the columns with NumColumns and GetColumn and asks a [`CLinePositionCache`]
 about each point.  CalculatePositions gives the points in sorted order instead, which only TestLine uses.
 

@@ -20,8 +20,9 @@ How far the surface is from the centre.  Nothing checks that it isn't negative.
 Sets the sphere.  Init(psCenter, fRadius) and Init(x, y, z, fRadius) set the centre and the radius as given.
 
 Init(psPoints, uiStride, uiNumPoints) makes a sphere around points: its centre is their average, and its radius the
-distance from there to the furthest of them.  It reaches them all, the furthest on its surface, where Contains doesn't
-count it as inside, and isn't the smallest ball that does.  No points makes a sphere at the origin with a radius of 0.
+distance from there to the furthest of them.  The sphere reaches every point.  The furthest point is on its surface, so
+Contains doesn't count that one as inside.  It isn't the smallest ball that holds the points.  No points makes a sphere
+at the origin with a radius of 0.
 
 - `psPoints`: the first point of an array.
 - `uiStride`: how many bytes from one point to the next.

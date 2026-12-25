@@ -11,8 +11,8 @@ It gives a number's arithmetic two things:
   It takes one from the scratch pad with Add, a stack of memory in chunks ([`CMemoryStackExtended`]), and gives
   it back with Remove when it is done.  The numbers come back in the opposite order to the one they were taken
   in, so a function removes exactly as many as it added before it returns.
-- Pi and e, read once from text at Init: at the default precision, and to 255 decimals for a number that asks for
-  more.
+- Pi and e, read once from text at Init: at the default precision, and to 255 decimals, which the functions that take
+  a precision cut to it.
 
 [`gbNumberControl`] says whether NumberInit has been called.  The number printer checks it and logs an error
 through [`FailNumberControlInitialised`] if not; [`CNumber`]'s own functions don't check.
@@ -34,7 +34,7 @@ e at the default precision.
 
 ### [`CNumberControl::mc_pi_lots`]
 
-Pi with 1 whole digit and 255 decimals, for the numbers that ask for a precision of their own.  It is a
+Pi with 1 whole digit and 255 decimals, for a Pi that is given a precision.  It is a
 [`UNumber`], a union that makes room for a number of that precision.
 
 ### [`CNumberControl::mc_e_lots`]
@@ -54,7 +54,8 @@ Frees the scratch pad.  Numbers still on it are gone with it.
 
 ### [`CNumberControl::Pi`]
 
-Copies pi into pcDest, negated if bPositive is false.
+Copies pi into pcDest, negated if bPositive is false.  pcDest has underflow set, unless it has 255 decimals or more:
+decimals that weren't 0 were dropped.
 
 Pi(pcDest, bPositive) copies the default precision's, and pcDest becomes a number of the default precision
 ([`CNumber::Copy`]): it must have room for one.

@@ -38,7 +38,7 @@ returns that, unless its line says otherwise:
 
 Makes a vector.  The constructor with no arguments sets nothing, and the one with four numbers sets the elements to
 them.  Both repeat what the struct has without them: it takes [`SVec4`]'s constructors with `using`, which include the
-one from four numbers, and [`SFloat64Vec3`], which declares neither, is made the same ways.
+one from four numbers.
 
 ### [`SFloat32Vec4::Fix`]
 

@@ -8,8 +8,9 @@ points ([`SFloat32Plane::Init`]) and as a ray's front face ([`SFloat32Ray::MeetT
 Having no inside, it has no Contains.  A triangle with no area, its corners in a line or in one place, is allowed: it
 has no normal and no plane, and ClosestPoint still answers.
 
-Nothing outside the tests uses the struct.  SupportLib's meshes keep their faces as indexes of corners and give
-[`SFloat32Ray::MeetTriangle`] three points.
+It is for asking about one face: how near a point it comes ([`CMeshFaceTree::Nearest`] makes one of each face it
+measures) or which way it faces ([`CSurroundings::Meets`]).  SupportLib's meshes keep their faces as indexes of corners,
+and a ray is given three points, not a triangle ([`SFloat32Ray::MeetTriangle`]).
 
 ### [`SFloat32Triangle::asPositions`]
 
