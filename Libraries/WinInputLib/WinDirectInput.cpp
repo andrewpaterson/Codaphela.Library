@@ -293,178 +293,22 @@ void CDirectInput::AddDevicesTo(CInputDevices* pcDevices)
 //////////////////////////////////////////////////////////////////////////
 CInputDeviceDesc* CDirectInput::AddStandardJoystick(CInputDevices* pcDevices, size iAxes, size iButtons, size iPOVs)
 {
-	if (iAxes <= 2)
-	{
-		if (iPOVs >= 1)
-		{
-			if (iButtons <= 2)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 2 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 3) && (iButtons <= 4))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 4 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 5) && (iButtons <= 6))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 6 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 7) && (iButtons <= 8))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 8 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 9) && (iButtons <= 10))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 10 Button 1 POV Joystick");
-			}
-			else if (iButtons >= 11)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 12 Button 1 POV Joystick");
-			}
-		}
-		else
-		{
-			if (iButtons <= 2)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 2 Button Joystick");
-			}
-			else if ((iButtons >= 3) && (iButtons <= 4))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 4 Button Joystick");
-			}
-			else if ((iButtons >= 5) && (iButtons <= 6))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 6 Button Joystick");
-			}
-			else if ((iButtons >= 7) && (iButtons <= 8))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 8 Button Joystick");
-			}
-			else if ((iButtons >= 9) && (iButtons <= 10))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 10 Button Joystick");
-			}
-			else if (iButtons >= 11)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 2 Axis 12 Button Joystick");
-			}
-		}
-	}
-	else if (iAxes == 3)
-	{
-		if (iPOVs >= 1)
-		{
-			if (iButtons <= 2)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 2 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 3) && (iButtons <= 4))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 4 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 5) && (iButtons <= 6))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 6 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 7) && (iButtons <= 8))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 8 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 9) && (iButtons <= 10))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 10 Button 1 POV Joystick");
-			}
-			else if (iButtons >= 11)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 12 Button 1 POV Joystick");
-			}
-		}
-		else
-		{
-			if (iButtons <= 2)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 2 Button Joystick");
-			}
-			else if ((iButtons >= 3) && (iButtons <= 4))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 4 Button Joystick");
-			}
-			else if ((iButtons >= 5) && (iButtons <= 6))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 6 Button Joystick");
-			}
-			else if ((iButtons >= 7) && (iButtons <= 8))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 8 Button Joystick");
-			}
-			else if ((iButtons >= 9) && (iButtons <= 10))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 10 Button Joystick");
-			}
-			else if (iButtons >= 11)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 3 Axis 12 Button Joystick");
-			}
-		}
-	}
-	else if (iAxes >= 3)
-	{
-		if (iPOVs >= 1)
-		{
-			if (iButtons <= 2)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 2 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 3) && (iButtons <= 4))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 4 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 5) && (iButtons <= 6))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 6 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 7) && (iButtons <= 8))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 8 Button 1 POV Joystick");
-			}
-			else if ((iButtons >= 9) && (iButtons <= 10))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 10 Button 1 POV Joystick");
-			}
-			else if (iButtons >= 11)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 12 Button 1 POV Joystick");
-			}
-		}
-		else
-		{
-			if (iButtons <= 2)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 2 Button Joystick");
-			}
-			else if ((iButtons >= 3) && (iButtons <= 4))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 4 Button Joystick");
-			}
-			else if ((iButtons >= 5) && (iButtons <= 6))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 6 Button Joystick");
-			}
-			else if ((iButtons >= 7) && (iButtons <= 8))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 8 Button Joystick");
-			}
-			else if ((iButtons >= 9) && (iButtons <= 10))
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 10 Button Joystick");
-			}
-			else if (iButtons >= 11)
-			{
-				return pcDevices->GetDescription("DirectInput Joystick: Standard 4 Axis 12 Button Joystick");
-			}
-		}
-	}
-	return NULL;
+	CChars				szName;
+	CInputDeviceDesc*	pcDesc;
+
+	//There is one for 2 to 4 axes, and for each even number of buttons from 2 to 12.
+	iAxes = (iAxes < 2) ? 2 : ((iAxes > 4) ? 4 : iAxes);
+	iButtons += iButtons % 2;
+	iButtons = (iButtons < 2) ? 2 : ((iButtons > 12) ? 12 : iButtons);
+
+	szName.Init("DirectInput Joystick: Standard ");
+	szName.Append((int)iAxes);
+	szName.Append(" Axis ");
+	szName.Append((int)iButtons);
+	szName.Append((iPOVs >= 1) ? " Button 1 POV Joystick" : " Button Joystick");
+	pcDesc = pcDevices->GetDescription(szName.Text());
+	szName.Kill();
+	return pcDesc;
 }
 
 
