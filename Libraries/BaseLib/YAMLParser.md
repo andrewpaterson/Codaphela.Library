@@ -165,8 +165,8 @@ with a character that has a meaning of its own (CheckIndicator, a `!`, a `[` or 
 ### [`CYAMLParser::ParseFlowKey`]
 
 Appends a flow mapping's key to pszKey and moves past its `:`, which may be on a later line.  After a quoted key the `:`
-needs no space following it, so `{"a":1}` is read as JSON would be.  An empty key is an error.  What the key starts with
-isn't checked, so `{&a b: 1}` has a key `&a b`.
+needs no space following it, so `{"a":1}` is read as JSON would be.  An empty key is an error, and so is one that starts
+with a character that has a meaning of its own, as in a block mapping (ParseBlockKey).
 
 - Returns: [`TRITRUE`] or [`TRIERROR`].
 

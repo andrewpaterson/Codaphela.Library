@@ -706,6 +706,7 @@ ETristate CYAMLParser::ParseBlockKey(CChars* pszKey)
 	ETristate	tResult;
 	char		c;
 
+	//noinspection DuplicatedCode: the two kinds of key are read their own way after these checks.
 	tResult = CheckIndicator();
 	ReturnOnError(tResult);
 
@@ -774,7 +775,20 @@ ETristate CYAMLParser::ParseFlowKey(CChars* pszKey)
 	ETristate	tResult;
 	char		c;
 
+	//noinspection DuplicatedCode: the two kinds of key are read their own way after these checks.
+	tResult = CheckIndicator();
+	ReturnOnError(tResult);
+
 	c = Peek(0);
+	if (c == '!')
+	{
+		return Error("Tags on keys are not supported");
+	}
+	if ((c == '[') || (c == '{'))
+	{
+		return Error("A key can't be a [ ] or { } collection");
+	}
+
 	if ((c == '"') || (c == '\''))
 	{
 		tResult = ParseQuoted(pszKey);
