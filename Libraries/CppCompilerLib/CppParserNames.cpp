@@ -438,6 +438,11 @@ CCPPSyntaxNameComponent* CCPPParser::ParseOperatorName(CCPPSyntax* pcParent, CCP
 			return NULL;
 		}
 	}
+	if ((pcComponent->meKind != CPPNC_Conversion) && Is(CT_LessThan) && !ParseTemplateArguments(pcComponent))
+	{
+		//operator+<int>: nothing but its template arguments can follow the name with a '<'.  [temp.names] 1
+		return NULL;
+	}
 	pcComponent->miLastToken = PreviousToken();
 	return pcComponent;
 }

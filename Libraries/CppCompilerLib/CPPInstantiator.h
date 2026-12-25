@@ -221,6 +221,7 @@ public:
 	CArraySyntax*			WrittenArguments(CCPPSyntaxNameComponent* pcComponent);
 	CCPPTemplate*			Specialisation(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, CCPPSyntaxNameComponent* pcPattern);
 	CCPPTemplate*			SpecialisedTemplate(CCPPSymbol* pcSymbol, ECPPSyntax eKind, CCPPSyntaxNameComponent* pcPattern);
+	CCPPTemplate*			SpecialisedFunctionTemplate(CCPPSyntaxDeclarator* pcDeclarator);
 	bool					IsSpecialisedHere(CCPPTemplate* pcPrimary, CCPPSyntax* pcNode);
 	CCPPTemplate*			NewFunctionSpecialisation(CCPPTemplate* pcPrimary, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefined, CCPPSyntaxNameComponent* pcPattern);
 	bool					DefineDeclaredSpecialisation(CCPPTemplate* pcTemplate);

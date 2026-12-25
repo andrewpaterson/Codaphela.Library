@@ -68,13 +68,15 @@ void CCPPSyntaxNameComponent::PrettyPrint(CChars* pszDest, int iDepth)
 	if (meKind == CPPNC_Operator)
 	{
 		pszDest->Append("operator ");
-		AppendTokens(pszDest, miName, miLastToken);
+		AppendTokens(pszDest, miName, GetOperatorEnd());
+		PrintArguments(pszDest, iDepth);
 		return;
 	}
 	if (meKind == CPPNC_Literal)
 	{
 		pszDest->Append("operator ");
-		AppendTokens(pszDest, miFirstToken + 1, miLastToken);
+		AppendTokens(pszDest, miFirstToken + 1, GetOperatorEnd());
+		PrintArguments(pszDest, iDepth);
 		return;
 	}
 	if (meKind == CPPNC_Conversion)
@@ -90,12 +92,47 @@ void CCPPSyntaxNameComponent::PrettyPrint(CChars* pszDest, int iDepth)
 	}
 
 	AppendToken(pszDest, miName);
+	PrintArguments(pszDest, iDepth);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template arguments it is written with, if it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSyntaxNameComponent::PrintArguments(CChars* pszDest, int iDepth)
+{
 	if (mbTemplateArguments)
 	{
 		pszDest->Append('<');
 		PrintList(pszDest, &macpTemplateArguments, ", ", iDepth);
 		pszDest->Append('>');
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last token of an operator's or a literal operator's name, before any
+// template arguments: the ) of operator(), the ] of operator new[].
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPSyntaxNameComponent::GetOperatorEnd(void)
+{
+	CCPPTokeniser*	pcTokeniser;
+	int				iEnd;
+
+	if (!mbTemplateArguments)
+	{
+		return miLastToken;
+	}
+	pcTokeniser = mpcTree->GetTokeniser();
+	//The '<' is the first token after the name that is one: operator< <int> is the only name with one of its own.
+	for (iEnd = miName; (iEnd < miLastToken) && !pcTokeniser->Get(iEnd + 1)->Is(CT_LessThan); iEnd++)
+	{
+	}
+	return iEnd;
 }
 
 

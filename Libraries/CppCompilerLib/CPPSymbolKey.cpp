@@ -293,7 +293,7 @@ void CCPPSymbolKey::GetNameText(CCPPSyntaxNameComponent* pcComponent, CChars* ps
 		mpcTokeniser->Get((size)pcComponent->miName)->Append(pszDest, mpcTokeniser);
 		return;
 	}
-	iLast = pcComponent->miLastToken;
+	iLast = ((pcComponent->meKind == CPPNC_Operator) || (pcComponent->meKind == CPPNC_Literal)) ? pcComponent->GetOperatorEnd() : pcComponent->miLastToken;
 	for (iToken = pcComponent->miFirstToken; iToken <= iLast; iToken++)
 	{
 		AppendSpaced(iToken, pszDest);

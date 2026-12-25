@@ -1560,7 +1560,10 @@ parameter must end up with an argument ([temp.fct.spec] p1, [temp.deduct] p1).
 
 ### Explicit arguments
 
-<!-- tests TempExplicitArguments TempExplicitArgumentsTooManyRefused -->
+<!-- tests TempExplicitArguments TempExplicitArgumentsTooManyRefused TempNamesOperatorSpecialisation
+TempNamesOperatorCall TempNamesOperatorFriend TempNamesOperatorInstantiation
+TempNamesOperatorInlineNamespace
+TempNamesOperatorNoTemplateRefused TempNamesOperatorFriendRefused -->
 
 Arguments written after the name are the template's first parameters'; the rest are deduced, or
 take their defaults ([temp.arg.explicit] p2, p3).  `#!case TempExplicitArguments` shows each:
@@ -1576,6 +1579,21 @@ explicit arguments than the template has parameters make it no candidate, and a 
 candidate is refused ([temp.deduct] p2, `#!case TempExplicitArgumentsTooManyRefused`).  `<>` names
 the template's instance where a function that isn't a template would be chosen: `Max<>(1, 2)` calls
 the template ([temp.arg.explicit] p4, `#!case TempOverloadResolution`).
+
+An operator's name takes arguments as any other template's does ([temp.names] p1), as do
+`operator()`, `operator[]` and a literal operator's.  After `operator<` and `operator<<` a space
+goes before them, `operator< <int>`.
+
+- It is called by the name: `operator+<int>(v, 4)`, `m.operator()<short>(5)`,
+  `s.template operator+<short>(5)` where `s` depends on a parameter, and `operator"" _n<'a', 'b'>()`
+  (`#!case TempNamesOperatorCall`).
+- It is named so in an explicit specialisation (`#!case TempNamesOperatorSpecialisation`), of an inline
+  namespace's from outside it too (`#!case TempNamesOperatorInlineNamespace`), an explicit
+  instantiation (`#!case TempNamesOperatorInstantiation`) and a friend, `friend int
+  operator+<>(V<int>, int);` among them (`#!case TempNamesOperatorFriend`).
+- One of an operator that is no template is refused (`#!case TempNamesOperatorNoTemplateRefused`), and
+  so is a friend whose type no instance for the arguments has
+  (`#!case TempNamesOperatorFriendRefused`).
 
 ### Deduction from a call
 

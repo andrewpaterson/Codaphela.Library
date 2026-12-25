@@ -2315,13 +2315,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c.
       Built: for a name of a variable its class or namespace declares, CCPPParser::IsMemberParameterClause looks at what
       is in the brackets with the class's own names, as the initialiser is then read.  Six cases in Clause08v.txt.
-  124. Planned (added 2026-12-25, the user's standing rule; found building B121, and older than it): valid code
-      refused.  An operator's name takes no template arguments: template<> int operator+<int>(V<int>, int) { ... } and
-      friend int operator+<int>(V<int>, int); are refused, "Expected ';'" at the < ([temp.names] 1).  Without the <int>
-      the specialisation is taken.
+  124. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B121, and older than it): valid code
+      refused.  An operator's name took no template arguments: template<> int operator+<int>(V<int>, int) { ... } and
+      friend int operator+<int>(V<int>, int); were refused, "Expected ';'" at the < ([temp.names] 1).  Without the <int>
+      the specialisation was taken.
         a. CCPPParser::ParseName reads the arguments after an operator's or a literal operator's name that is a
            template's.
         b. As B66's c.
+      Built: CCPPParser::ParseOperatorName reads them; a call by the name (operator+<int>(v, 4)), a friend and an explicit
+      instantiation look for an operator's template by its operator, as a specialisation did
+      (CCPPInstantiator::SpecialisedFunctionTemplate).  With it: an explicit specialisation of an operator that is no
+      template is an error, where it was left out in silence; one of an inline namespace's operator template, which was
+      left out too, is made; and a member operator template is found by its name alone in its class's functions.  Seven
+      cases in Clause14c.txt.  The address of one, &operator+<int>, is refused still, as any operator function's is: B126.
   125. Planned (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
       refused.  A class template's static member that is an array whose bound its definition gives:
       template<class T> struct X { static const T a[]; }; template<class T> const T X<T>::a[] = { 1, 2 };.  X<int>::a[0]
