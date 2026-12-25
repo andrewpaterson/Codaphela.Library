@@ -39,16 +39,13 @@ public:
 template<class Class>
 void CDatasIO::Add(const char* szConstructorName)
 {
-	SDataIO*	psIO;
 	bool(Class::*	fSpecificClassFileSave)(CFileWriter*);
 	bool(Class::*	fSpecificClassFileLoad)(CFileReader*);
 
 	fSpecificClassFileSave = &Class::Save;
 	fSpecificClassFileLoad = &Class::Load;
 
-	psIO = (SDataIO*)mcDataIOs.Put(szConstructorName, sizeof(SDataIO));
-	psIO->fWriter = (DataIO_FileWriter)fSpecificClassFileSave;
-	psIO->fReader = (DataIO_FileReader)fSpecificClassFileLoad;
+	Add(szConstructorName, (DataIO_FileWriter)fSpecificClassFileSave, (DataIO_FileReader)fSpecificClassFileLoad);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -59,16 +56,13 @@ template<class Class>
 void CDatasIO::Add(void)
 {
 	Class			m;
-	SDataIO*		psIO;
 	bool(Class::*	fSpecificClassFileSave)(CFileWriter*);
 	bool(Class::*	fSpecificClassFileLoad)(CFileReader*);
 
 	fSpecificClassFileSave = &Class::Save;
 	fSpecificClassFileLoad = &Class::Load;
 
-	psIO = (SDataIO*)mcDataIOs.Put(m.ClassName(), sizeof(SDataIO));
-	psIO->fWriter = (DataIO_FileWriter)fSpecificClassFileSave;
-	psIO->fReader = (DataIO_FileReader)fSpecificClassFileLoad;
+	Add(m.ClassName(), (DataIO_FileWriter)fSpecificClassFileSave, (DataIO_FileReader)fSpecificClassFileLoad);
 }
 
 

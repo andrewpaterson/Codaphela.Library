@@ -1,7 +1,10 @@
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/IntVec2.h"
 #include "BaseLib/DatasIO.h"
+#include "BaseLib/DataTypesIO.h"
+#include "BaseLib/Chars.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/Float32Vec4.h"
 #include "BaseLib/Vec4.h"
@@ -125,6 +128,29 @@ void TestDataTypesIOMultiple(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Functions added under no name aren't kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDataTypesIONoName(void)
+{
+	CDatasIO	cIO;
+	SLogConfig	sLogConfig;
+
+	cIO.Init();
+	sLogConfig = gcLogger.SetSilent();
+	cIO.Add<SIOInt32>("");
+	cIO.Add<SIOInt32>(NULL);
+	cIO.Add("", (DataIO_FileWriter)(&CChars::WriteString), (DataIO_FileReader)(&CChars::ReadString));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNull(cIO.GetIO(""));
+	cIO.Add<SIOInt32>("Int");
+	AssertNotNull(cIO.GetIO("Int"));
+	cIO.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDataTypesIO(void)
@@ -133,6 +159,7 @@ void TestDataTypesIO(void)
 
 	TestDataTypesIOInt2();
 	TestDataTypesIOMultiple();
+	TestDataTypesIONoName();
 
 	TestStatistics();
 }

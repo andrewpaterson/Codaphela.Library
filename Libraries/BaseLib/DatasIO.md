@@ -40,7 +40,7 @@ functions and the name come from:
 - `Add<Class>()` does the same under the name a Class reports: it makes one on the stack and asks its ClassName, so
   Class must be constructible with no arguments.
 
-An empty name makes the map return no entry, and Add then writes through a NULL pointer, so a name must not be empty.
+Nothing is added for a NULL or empty name, or if there is no memory for the entry: it logs an error.
 
 ### [`CDatasIO::GetFileWriter`]
 
