@@ -141,9 +141,18 @@ void* CIndexBlock::Put(uint8* puiKey, size iKeySize, size iDataSize)
 	void*				pvData;
 
 	pvData = Malloc(iDataSize);
+	if (pvData == NULL)
+	{
+		return NULL;
+	}
+
 	sNode.iDataSize = iDataSize;
 	sNode.pvData = pvData;
-	mcIndex.Put(puiKey, iKeySize, &sNode, sizeof(sNode));
+	if (mcIndex.Put(puiKey, iKeySize, &sNode, sizeof(sNode)) == NULL)
+	{
+		Free(pvData);
+		return NULL;
+	}
 	return pvData;
 }
 

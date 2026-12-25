@@ -10,6 +10,8 @@
 #include "BaseLib/IndexPrimitiveBlock.h"
 #include "BaseLib/IndexStringBlock.h"
 #include "BaseLib/IndexMapIterator.h"
+#include "BaseLib/MemoryAllocator.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/FileBasic.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
@@ -913,6 +915,39 @@ void TestIndexBlockReadWriteSizes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key the tree can't have is refused, and its block freed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexBlockPutRefused(void)
+{
+	CMemoryAllocator	cAllocator;
+	CIndexBlock			cIndex;
+	SLogConfig			sLogConfig;
+	uint8*				puiKey;
+
+	cAllocator.Init();
+	cIndex.Init(LifeLocal<CMallocator>(&cAllocator));
+	puiKey = (uint8*)calloc(1, MAX_KEY_SIZE + 1);
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertNull(cIndex.Put(puiKey, 0, 100));
+	AssertNull(cIndex.Put(puiKey, MAX_KEY_SIZE + 1, 100));
+	AssertFalse(cIndex.Put(puiKey, 0, "Data", 5));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(0, cIndex.NumElements());
+
+	AssertTrue(cIndex.Put(puiKey, 1, "Data", 5));
+	AssertSize(1, cIndex.NumElements());
+	cIndex.Kill();
+	AssertSize(0, (size)cAllocator.GetMemory()->NumElements());
+
+	free(puiKey);
+	cAllocator.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexBlock(void)
@@ -935,6 +970,7 @@ void TestIndexBlock(void)
 	TestIndexBlockStringBlock();
 	TestIndexBlockMapIterator();
 	TestIndexBlockReadWriteSizes();
+	TestIndexBlockPutRefused();
 
 	DataOrderersKill();
 	MemoryKill();

@@ -86,16 +86,14 @@ the longest of their beginnings that is.  [`CIndexStringBlock::GetLongestPartial
 Allocates a block of iDataSize bytes, uninitialised, and puts it in the tree as the key's value.  A value the key had
 is freed ([`CIndexBlock::FreeData`]).
 
-It returns the block even when the tree didn't take it: an empty key, or one longer than the tree's most, is refused
-by [`CIndexTreeMemory::Put`], and the block is then held by nothing.  The caller can't tell, and the block leaks.
-
-- Returns: the block, for the caller to fill; NULL only if it couldn't be allocated.
+- Returns: the block, for the caller to fill; NULL if it couldn't be allocated, or if [`CIndexTreeMemory::Put`] refused
+  the key because it is empty or longer than the tree's most.  A value the key had is then kept.
 
 ### [`CIndexBlock::Put(uint8*, size, const void*, size)`]
 
 Puts a copy of the iDataSize bytes at pvData as the key's value, replacing any it had, through the form above.
 
-- Returns: false only if the block couldn't be allocated; true when the tree refused the key, as above.
+- Returns: false if that returned NULL.
 
 ### [`CIndexBlock::Remove`]
 
