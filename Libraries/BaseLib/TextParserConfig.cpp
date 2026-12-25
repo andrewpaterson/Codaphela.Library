@@ -52,6 +52,25 @@ void SkipWhitespaceAndFeeds(CTextParser* pcTextParser)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keeps the parser's place; false with the error set, and no place kept, off
+// the end of the text.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool StartIdentifier(CTextParser* pcTextParser)
+{
+	pcTextParser->PushPosition();
+	if (pcTextParser->IsOutside())
+	{
+		pcTextParser->PopPosition();
+		pcTextParser->SetErrorEndOfFile();
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the text at the parser is szIdentifier and no more: TRITRUE
 // and the parser past it, or TRIFALSE and the parser where it was, as it
 // is when an identifier's character (fCharacter) follows the text.
@@ -64,13 +83,8 @@ ETristate ParseExactIdentifierWith(CTextParser* pcTextParser, const char* szIden
 	ETristate	tResult;
 
 	iPos = 0;
-	pcTextParser->PushPosition();
-
-	//Make sure we're not off the end of the file.
-	if (pcTextParser->IsOutside())
+	if (!StartIdentifier(pcTextParser))
 	{
-		pcTextParser->PopPosition();
-		pcTextParser->SetErrorEndOfFile();
 		return TRIERROR;
 	}
 
@@ -136,13 +150,8 @@ ETristate ParseIdentifierWith(CTextParser* pcTextParser, char* szIdentifier, siz
 
 	bFirst = true;
 	iPos = 0;
-	pcTextParser->PushPosition();
-
-	//Make sure we're not off the end of the file.
-	if (pcTextParser->IsOutside())
+	if (!StartIdentifier(pcTextParser))
 	{
-		pcTextParser->PopPosition();
-		pcTextParser->SetErrorEndOfFile();
 		return TRIERROR;
 	}
 
