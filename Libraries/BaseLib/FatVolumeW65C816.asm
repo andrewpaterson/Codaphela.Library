@@ -2407,7 +2407,7 @@ FindBPBDeviceCompared:
 FindBPBOnDevice:
 		jsr ReadCache
 		bcc FindBPBPartitionRead
-		rts
+		jmp FindBPBUnread
 FindBPBPartitionRead:
 		lda [D + F_CACHE]
 		ldx [D + F_CACHE + 2]
@@ -2452,9 +2452,7 @@ FindBPBSectorSize:
 		ldx F_SECTOR
 		jsr GetMember32
 		jsr ReadCache
-		bcc FindBPBFatRead
-		rts
-FindBPBFatRead:
+		bcs FindBPBUnread
 		lda [[D + F_CACHE]:24]
 		sta [D + F_WORK]
 		ldy BPB_uiMediaType
@@ -2465,6 +2463,10 @@ FindBPBFatRead:
 		lda FAT_SUCCESS
 		clc
 		rts
+FindBPBUnread:
+		; Another partition may be a volume.
+		lda FAT_CANNOT_READ_MEDIA
+		sta [D + M_REFUSED]
 FindBPBTryNextShort:
 FindBPBTryNext:
 		inc [D + M_TRIED]

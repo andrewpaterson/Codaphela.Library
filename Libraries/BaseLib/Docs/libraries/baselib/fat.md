@@ -63,7 +63,8 @@ A part sector at the end of the file isn't one of the drive's sectors.
 
 1. It reads sector 0 and takes it as the volume's boot sector, which is right for a drive with no partition table.
 2. If that isn't a volume, it takes sector 0 as a partition table and tries each of its four partitions in turn
-   ([`CFatVolume::FindBiosParameterBlock`]).  A partition that reaches past the drive's end is skipped.
+   ([`CFatVolume::FindBiosParameterBlock`]).  A partition that reaches past the drive's end is skipped,
+   and so is one whose boot sector or FAT can't be read.
 3. It reads the volume's label from the root directory's label entry, or from the boot sector if there is none.
 4. On FAT32 it reads the count of free clusters from the file system information sector.
 

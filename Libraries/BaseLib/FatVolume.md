@@ -1012,7 +1012,8 @@ start.
 
 Finds the volume's boot sector, starting from the drive's sector 0, and sets the layout from it.  It tries sector
 0 as a boot sector itself, for a drive with no partitions.  If that isn't one, it tries the first sector of each
-of sector 0's four partitions in turn ([`SFatPartitionEntry`]), skipping one that reaches past the drive's end.  It
+of sector 0's four partitions in turn ([`SFatPartitionEntry`]), skipping one that reaches past the drive's end
+or whose boot sector or FAT can't be read.  It
 doesn't read a partition's type.
 
 A sector is taken as a volume's boot sector if its sector size and sectors in a cluster are powers of two, not
@@ -1022,8 +1023,8 @@ first byte of its first FAT is its media type.
 - `sMBRSector`: the drive's sector 0 from the sector cache.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FAT_VOLUME`] if nothing it tried is one; [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] if
   nothing is and one has a sector size that is a power of two of less than [`MIN_SECTOR_LENGTH`] or more than
-  [`MAX_SECTOR_LENGTH`] bytes; [`FAT_CANNOT_READ_MEDIA`]; [`FAT_INVALID_FAT_CACHE`] if sMBRSector is no longer in the
-  cache.
+  [`MAX_SECTOR_LENGTH`] bytes; [`FAT_CANNOT_READ_MEDIA`] if nothing is and a boot sector or a FAT couldn't be read, or
+  if sector 0 couldn't be; [`FAT_INVALID_FAT_CACHE`] if sMBRSector is no longer in the cache.
 
 ### [`CFatVolume::CheckSectorsPerClusterIsPowerOfTwo`]
 
