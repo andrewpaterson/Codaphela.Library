@@ -452,6 +452,49 @@ void TestJSONParserPlainRoot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The error szJSON gives says szExpected.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertJSONError(const char* szExpected, const char* szJSON)
+{
+	CChars	szLog;
+
+	ParseJSONError(szJSON, &szLog);
+	AssertTrue(szLog.Contains(szExpected));
+	szLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object and an array each say which comma or closing bracket is
+// missing, their own; one inside the other is read, and an empty one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestJSONParserObjectAndArrayErrors(void)
+{
+	CMarkup		cMarkup;
+	CJSONParser	cJSONParser;
+
+	AssertJSONError("Expected ','", "{\"a\": 1 \"b\": 2}");
+	AssertJSONError("Expected ','", "[1 2]");
+	AssertJSONError("Expected '}'", "{\"a\": 1, 5}");
+	AssertJSONError("Expected '}'", "{\"a\": 1, ]");
+	AssertJSONError("Expected ']'", "[1, }");
+	AssertJSONError("Expected ']'", "{\"a\": [1, :]}");
+
+	cMarkup.Init();
+	cJSONParser.Init("{\"a\": [1, {\"b\": []}, [2, 3]], \"c\": {}}", "", &cMarkup, &gcLogger);
+	AssertTritrue(cJSONParser.Parse());
+	cJSONParser.Kill();
+	AssertNotNull(cMarkup.mpcDoc->GetRootTag()->GetTag("a"));
+	AssertNotNull(cMarkup.mpcDoc->GetRootTag()->GetTag("c"));
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParser(void)
@@ -467,6 +510,7 @@ void TestJSONParser(void)
 	TestJSONParser65816SampleTest();
 	TestJSONParserByteOrderMark();
 	TestJSONParserPlainRoot();
+	TestJSONParserObjectAndArrayErrors();
 
 	DataMemoryKill();
 	TestStatistics();

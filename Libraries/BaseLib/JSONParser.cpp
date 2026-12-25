@@ -165,14 +165,14 @@ ETristate CJSONParser::ParseValue(SBaseParserString* psElement)
 {
 	ETristate	tResult;
 
-	tResult = ParseObject(psElement);
+	tResult = ParseItems(psElement, true);
 	ReturnOnError(tResult);
 	if (tResult == TRITRUE)
 	{
 		return TRITRUE;
 	}
 
-	tResult = ParseArray(psElement);
+	tResult = ParseItems(psElement, false);
 	ReturnOnError(tResult);
 	if (tResult == TRITRUE)
 	{
@@ -205,94 +205,18 @@ ETristate CJSONParser::ParseValue(SBaseParserString* psElement)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object's members (bObject) or an array's elements, as a tag named
+// by psElement: TRIFALSE, nothing read, if the text doesn't open one.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CJSONParser::ParseObject(SBaseParserString* psElement)
-{
-	ETristate	tResult;
-	bool		bFirst;
-	bool		bLast;
-
-	tResult = mcParser.GetExactCharacter('{');
-	ReturnOnErrorAndFalse(tResult);
-
-	mcParser.PushPosition();
-
-	tResult = BeginTag(mpcDoc, psElement->szString.Text(), psElement->uiLine, psElement->uiColumn);
-	if (tResult != TRITRUE)
-	{
-		mcParser.PopPosition();
-		return TRIERROR;
-	}
-
-	bFirst = true;
-	bLast = false;
-	for (;;)
-	{
-		mcParser.SkipWhitespace();
-		tResult = mcParser.GetExactCharacter('}');
-		if (tResult == TRIERROR)
-		{
-			mcParser.PopPosition();
-			return TRIERROR;
-		}
-		if ((tResult == TRIFALSE) && bLast)
-		{
-			Error("Expected '}'");
-			mcParser.PopPosition();
-			return TRIERROR;
-		}
-		if (tResult == TRITRUE)
-		{
-			EndTag();
-			mcParser.PassPosition();
-			return TRITRUE;
-		}
-
-		if (!bFirst)
-		{
-			tResult = mcParser.GetExactCharacter(',');
-			if (tResult == TRIERROR)
-			{
-				mcParser.PopPosition();
-				return TRIERROR;
-			}
-			if (tResult == TRIFALSE)
-			{
-				Error("Expected ','");
-				mcParser.PopPosition();
-				return TRIERROR;
-			}
-		}
-
-
-		bFirst = false;
-		tResult = ParseMember();
-		if (tResult == TRIERROR)
-		{
-			mcParser.PopPosition();
-			return TRIERROR;
-		}
-		if (tResult == TRIFALSE)
-		{
-			bLast = true;
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-ETristate CJSONParser::ParseArray(SBaseParserString* psElement)
+ETristate CJSONParser::ParseItems(SBaseParserString* psElement, bool bObject)
 {
 	ETristate			tResult;
 	bool				bFirst;
 	bool				bLast;
 	SBaseParserString	sString;
 
-	tResult = mcParser.GetExactCharacter('[');
+	tResult = mcParser.GetExactCharacter(bObject ? '{' : '[');
 	ReturnOnErrorAndFalse(tResult);
 
 	mcParser.PushPosition();
@@ -309,7 +233,7 @@ ETristate CJSONParser::ParseArray(SBaseParserString* psElement)
 	for (;;)
 	{
 		mcParser.SkipWhitespace();
-		tResult = mcParser.GetExactCharacter(']');
+		tResult = mcParser.GetExactCharacter(bObject ? '}' : ']');
 		if (tResult == TRIERROR)
 		{
 			mcParser.PopPosition();
@@ -317,11 +241,10 @@ ETristate CJSONParser::ParseArray(SBaseParserString* psElement)
 		}
 		if ((tResult == TRIFALSE) && bLast)
 		{
-			Error("Expected ']'");
+			Error(bObject ? "Expected '}'" : "Expected ']'");
 			mcParser.PopPosition();
 			return TRIERROR;
 		}
-
 		if (tResult == TRITRUE)
 		{
 			EndTag();
@@ -346,9 +269,16 @@ ETristate CJSONParser::ParseArray(SBaseParserString* psElement)
 		}
 
 		bFirst = false;
-		sString.Init(mcParser.Column(), mcParser.Line());
-		tResult = ParseElement(&sString);
-		sString.Kill();
+		if (bObject)
+		{
+			tResult = ParseMember();
+		}
+		else
+		{
+			sString.Init(mcParser.Column(), mcParser.Line());
+			tResult = ParseElement(&sString);
+			sString.Kill();
+		}
 		if (tResult == TRIERROR)
 		{
 			mcParser.PopPosition();

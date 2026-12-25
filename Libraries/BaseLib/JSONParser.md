@@ -79,20 +79,16 @@ there is read.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if the text is none of them; [`TRIERROR`] as soon as one of them returns it.
 
-### [`CJSONParser::ParseObject`]
+### [`CJSONParser::ParseItems`]
 
-Reads an object, `{` to `}`: makes a tag named by psElement under the current tag ([`CMarkupDoc::AppendTag`]), makes
-it the current tag, reads members with commas between them (ParseMember), and at the `}` goes back to the tag it was
-in.
+Reads an object, `{` to `}`, or an array, `[` to `]`: makes a tag named by psElement under the current tag
+([`CMarkupDoc::AppendTag`]), makes it the current tag, reads what is in it with commas between, and at the closing
+bracket goes back to the tag it was in.  An object has members (ParseMember); an array has values, each with an
+empty name.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no `{` is next; [`TRIERROR`], with an error logged for a missing comma or `}`.
-
-### [`CJSONParser::ParseArray`]
-
-Reads an array, `[` to `]`: makes a tag named by psElement under the current tag, makes it the current tag, reads
-values with commas between them, each with an empty name, and at the `]` goes back to the tag it was in.
-
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no `[` is next; [`TRIERROR`], with an error logged for a missing comma or `]`.
+- `bObject`: an object; false for an array.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if its opening bracket isn't next; [`TRIERROR`], with an error logged for a
+  missing comma or closing bracket, which says the bracket that is its own.
 
 ### [`CJSONParser::ParseLiteral`]
 

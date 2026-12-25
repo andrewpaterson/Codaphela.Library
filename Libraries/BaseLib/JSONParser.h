@@ -45,8 +45,7 @@ public:
 
 	ETristate	ParseElement(SBaseParserString* psElement);
 	ETristate	ParseValue(SBaseParserString* psElement);
-	ETristate	ParseObject(SBaseParserString* psElement);
-	ETristate	ParseArray(SBaseParserString* psElement);
+	ETristate	ParseItems(SBaseParserString* psElement, bool bObject);
 	ETristate	ParseLiteral(const char* szElementName);
 	ETristate	ParseString(const char* szElementName);
 	ETristate	ParseNumber(const char* szElementName);
