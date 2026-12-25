@@ -166,7 +166,7 @@ void CLinkedListTemplate<M>::Remove(M* pvData)
 template<class M>
 bool CLinkedListTemplate<M>::SafeRemove(M* pvData)
 {
-	return (M*)CBaseLinkedListBlock::SafeRemove(pvData);
+	return CBaseLinkedListBlock::SafeRemove(pvData);
 }
 
 
