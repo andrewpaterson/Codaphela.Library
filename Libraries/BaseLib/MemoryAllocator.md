@@ -33,11 +33,11 @@ Malloc(uiSize) returns a block of uiSize bytes from the memory ([`CGeneralMemory
 first if the size is over [`guiMaxDebugAllocatorSize`].
 
 Malloc(uiSize, pacDebugName) does the same and sets *pacDebugName to the four label characters in the block's
-header ([`SGeneralMemoryAllocation::szDebug`]), for the caller to write a label there.  With a size of 0 there is
-no block, and it sets *pacDebugName to an address worked out from NULL that mustn't be written to.
+header ([`SGeneralMemoryAllocation::szDebug`]), for the caller to write a label there, or to NULL if there is no
+block.
 
 - `pacDebugName`: where to put the label's address; may be NULL.
-- Returns: the block; NULL for a size of 0.
+- Returns: the block; NULL for a size of 0, or if there is no memory.
 
 ### [`CMemoryAllocator::Realloc`]
 

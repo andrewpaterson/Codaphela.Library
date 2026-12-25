@@ -312,6 +312,10 @@ void* CDataMemory::Add(lsize uiSize)
 	if (uiSize <= mpcFreeListParams->GetMaxFreeListElementSize())
 	{
 		pcFreeList = GetOrAddFreeList(uiSize);
+		if (pcFreeList == NULL)
+		{
+			return NULL;
+		}
 		pv = AllocateInFreeList(pcFreeList, uiSize);
 		return pv;
 	}
@@ -486,6 +490,10 @@ void* CDataMemory::AllocateInLargeList(lsize uiSize)
 	SDataMemoryAllocation*	psMemoryAllocation;
 
 	psMemoryAllocation = (SDataMemoryAllocation*)mcLargeList.InsertAfterTail(uiSize + sizeof(SDataMemoryAllocation), DATA_MEMORY_ALIGNMENT, 0);
+	if (psMemoryAllocation == NULL)
+	{
+		return NULL;
+	}
 	psMemoryAllocation->uiSize = uiSize;
 	psMemoryAllocation->psFreeListNode = NULL;
 	return RemapSinglePointer(psMemoryAllocation, sizeof(SDataMemoryAllocation));
@@ -530,6 +538,10 @@ CFreeList* CDataMemory::GetOrAddFreeList(size iElementSize)
 	if (uiParamsIndex >= mcFreeListsByParams.NumElements())
 	{
 		mcFreeListsByParams.GrowToAtLeastNumElements(uiParamsIndex + 1, true, 0);
+		if (uiParamsIndex >= mcFreeListsByParams.NumElements())
+		{
+			return NULL;
+		}
 	}
 	ppcList = mcFreeListsByParams.Get(uiParamsIndex);
 	if (*ppcList != NULL)
@@ -549,9 +561,18 @@ CFreeList* CDataMemory::GetOrAddFreeList(size iElementSize)
 	else
 	{
 		pcList = mcFreeLists.InsertAfterTail();
+		if (pcList == NULL)
+		{
+			return NULL;
+		}
 		pcList->Init(psParams->iMaxListSize, DATA_MEMORY_ALIGNMENT);
 		sDesc.pcFreeList = pcList;
-		mcOrder.InsertAt(&sDesc, iIndex);
+		if (mcOrder.InsertAt(&sDesc, iIndex) == NULL)
+		{
+			pcList->Kill();
+			mcFreeLists.Remove(pcList);
+			return NULL;
+		}
 	}
 
 	*ppcList = pcList;

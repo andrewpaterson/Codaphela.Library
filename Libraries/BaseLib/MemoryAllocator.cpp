@@ -62,10 +62,14 @@ void* CMemoryAllocator::Malloc(lsize uiSize, char(**pacDebugName)[4])
 	SGeneralMemoryAllocation*	psGeneralMemoryAllocation;
 
 	pv = Malloc(uiSize);
-	psGeneralMemoryAllocation = GENERAL_MEMORY_GET_ALLOCATION(pv);
 	if (pacDebugName)
 	{
-		*pacDebugName = &psGeneralMemoryAllocation->szDebug;
+		*pacDebugName = NULL;
+		if (pv)
+		{
+			psGeneralMemoryAllocation = GENERAL_MEMORY_GET_ALLOCATION(pv);
+			*pacDebugName = &psGeneralMemoryAllocation->szDebug;
+		}
 	}
 	return pv;
 }
