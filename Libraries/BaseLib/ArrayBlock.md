@@ -435,11 +435,11 @@ iIndex on up.  The new elements' bytes are left as they were.
 
 ### [`CArrayBlockBase::InsertBatch`]
 
-Opens gaps of iNumInBatch new elements at regular steps, in one pass.  The first gap starts at iFirstIndex; each
-gap is followed by iStrideToNextBatch of the elements that were there, then the next gap, iNumBatches gaps in all.
-The array grows by iNumInBatch times iNumBatches, and the elements after the last gap move up by all of that.  The
-gaps' bytes are left as they were.  So inserting 3 gaps of 2 at index 1 with a stride of 1 into the elements 0 to 9
-leaves 0, a gap, 1, a gap, 2, a gap, then 3 to 9.  It does nothing if the array can't grow.  Only TestBaseLib
+Opens gaps of iNumInBatch new elements at regular steps, in one pass.  The first gap starts at iFirstIndex; each gap is
+followed by iStrideToNextBatch of the elements that were there, then the next gap, iNumBatches gaps in all.  The array
+grows by iNumInBatch times iNumBatches, and the elements after the last gap move up by all of that.  The gaps' bytes
+are left as they were.  So inserting 3 gaps of 2 at index 1 with a stride of 1 into the elements 0 to 9 leaves 0, a
+gap, 1, a gap, 2, a gap, then 3 to 9.  It does nothing if either count is 0 or the array can't grow.  Only TestBaseLib
 calls it.
 
 ### [`CArrayBlockBase::Pop`]
@@ -599,10 +599,8 @@ filling each gap.  Only TestBaseLib calls this form.
 
 Removes the elements from iStartIndex up to but not including iEndIndexExclusive.  With bPreserveOrder, or when at
 least as many are removed as follow them, it moves the following elements down; otherwise it fills the gap with the
-last elements of the array, which is fewer bytes moved.  A range that is empty or backwards does nothing.
-
-This is a trap: when iEndIndexExclusive is at or past the count, it sets the count to iStartIndex without checking
-that iStartIndex is within the array, so a start past the end makes the array longer.
+last elements of the array, which is fewer bytes moved.  An iEndIndexExclusive past the count removes the elements
+there are.  A range that is empty, backwards or starts at or past the count does nothing.
 
 ### [`CArrayBlockBase::RemoveTail`]
 
@@ -692,9 +690,10 @@ ignores SetArraySize's result, so a grow that failed leaves the count as it was 
 
 Changes the chunk size to iChunkSize, but only if it divides the present chunk size or is a multiple of it; why
 only those the code doesn't say.  It reallocates nothing: the next change of size uses it, and raises it again if
-the array's length calls for a larger one.  A chunk size of 0, given or present, divides by zero.
+the array's length calls for a larger one.
 
-- Returns: whether the chunk size was changed.
+- Returns: whether the chunk size was changed; false if iChunkSize is 0 or the array has no chunk size, never having
+  been initialised.
 
 ### [`CArrayBlockBase::Write`]
 
