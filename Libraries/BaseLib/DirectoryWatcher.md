@@ -19,9 +19,9 @@ The file's length in bytes, or [`FILE_STAMP_MISSING`] (-1) if there is no file.
 
 ### [`SFileStamp::iWritten`]
 
-When the file was last written, in nanoseconds from the platform's own start of time: Linux's `st_mtim`, and
-Windows' `FILETIME`, which counts in steps of 100 nanoseconds, times 100.  The two platforms count from different
-years, so it is only compared with another stamp read on the same machine, never shown.  It is 0 for a missing file.
+When the file was last written, in the platform's own steps from its own start of time: nanoseconds on Linux
+(`st_mtim`), and steps of 100 nanoseconds on Windows (`FILETIME`).  The two platforms also count from different years,
+so it is only compared with another stamp read on the same machine, never shown.  It is 0 for a missing file.
 
 ### [`SFileStamp::Init`]
 

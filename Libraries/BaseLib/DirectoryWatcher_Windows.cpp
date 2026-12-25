@@ -48,7 +48,7 @@ bool ReadFileStamp(const char* szFileName, SFileStamp* psDest)
 		return false;
 	}
 	psDest->iSize = (int64)(((uint64)sData.nFileSizeHigh << 32) | (uint64)sData.nFileSizeLow);
-	psDest->iWritten = (int64)(((uint64)sData.ftLastWriteTime.dwHighDateTime << 32) | (uint64)sData.ftLastWriteTime.dwLowDateTime) * 100;
+	psDest->iWritten = (int64)(((uint64)sData.ftLastWriteTime.dwHighDateTime << 32) | (uint64)sData.ftLastWriteTime.dwLowDateTime);
 	return true;
 }
 
