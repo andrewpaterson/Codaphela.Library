@@ -120,10 +120,9 @@ void CMemoryStackExtended::Recycle(lsize uiMaxKept)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcStack = mcStacks.Get(i);
-		if ((pcStack->GetData() != NULL) && (pcStack->GetTotalMemory() == muiChunkSize) && (uiKept + muiChunkSize <= uiMaxKept))
+		if ((pcStack->GetData() != NULL) && (pcStack->GetTotalMemory() == muiChunkSize) && (uiKept + muiChunkSize <= uiMaxKept) && (mcSpares.Add(pcStack) != NULL))
 		{
-			pcStack->Clear();
-			mcSpares.Add(pcStack);
+			mcSpares.Tail()->Clear();
 			uiKept += muiChunkSize;
 		}
 		else
@@ -146,6 +145,10 @@ CMemoryStack* CMemoryStackExtended::AddChunk(void)
 	CMemoryStack*	pcStack;
 
 	pcStack = mcStacks.Add();
+	if (pcStack == NULL)
+	{
+		return NULL;
+	}
 	if (mcSpares.NumElements() > 0)
 	{
 		mcSpares.Pop(pcStack);
@@ -182,6 +185,10 @@ void* CMemoryStackExtended::Add(lsize uiSize)
 	if (uiSize > muiChunkSize)
 	{
 		pcStack = mcStacks.Add();
+		if (pcStack == NULL)
+		{
+			return NULL;
+		}
 		pcStack->Init(uiSize);
 		return AddToNew(pcStack, uiSize);
 	}
@@ -218,6 +225,10 @@ void* CMemoryStackExtended::AddToNew(CMemoryStack* pcStack, lsize uiSize)
 {
 	void*	pv;
 
+	if (pcStack == NULL)
+	{
+		return NULL;
+	}
 	pv = pcStack->Add(uiSize);
 	if (pv == NULL)
 	{
@@ -239,7 +250,11 @@ char* CMemoryStackExtended::AddString(const char* szText, size uiLength)
 {
 	char*	sz;
 
-	sz = (char*)Add(uiLength + 1);
+	sz = (char*)Add((lsize)uiLength + 1);
+	if (sz == NULL)
+	{
+		return NULL;
+	}
 	memcpy(sz, szText, uiLength);
 	sz[uiLength] = '\0';
 	return sz;
