@@ -352,6 +352,7 @@ bool CChunkFileFileSystem::ReadChunkBeginFrom(CArrayChars* paszChunkNames, size 
 {
 	size		uiFrom;
 	size		uiLength;
+	size		uiStackDepth;
 	lsize		uiIndex;
 	CChars*		pszName;
 	bool*		abFoundFirst;
@@ -387,7 +388,16 @@ bool CChunkFileFileSystem::ReadChunkBeginFrom(CArrayChars* paszChunkNames, size 
 		}
 		else
 		{
-			mpcChunkFile->ReadChunkBegin(uiIndex);
+			uiStackDepth = mpcChunkFile->StackDepth();
+			if (!mpcChunkFile->ReadChunkBegin(uiIndex))
+			{
+				//A damaged chunk: the next one with the name is tried.
+				if (mpcChunkFile->StackDepth() > uiStackDepth)
+				{
+					mpcChunkFile->ReadChunkEnd();
+				}
+				continue;
+			}
 			if (uiDepth == uiLength - 1)
 			{
 				free(abFoundFirst);
