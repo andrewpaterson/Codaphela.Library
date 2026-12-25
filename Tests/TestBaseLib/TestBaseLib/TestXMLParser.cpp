@@ -2,6 +2,7 @@
 #include "BaseLib/DataTypes.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/XMLParser.h"
+#include "BaseLib/MarkupTextParser.h"
 #include "TestLib/Assert.h"
 
 
@@ -716,6 +717,36 @@ void TestXMLParserEntityNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tag's text is a boolean if it is true or false and nothing more.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserReadBool(void)
+{
+	CMarkup			cMarkup;
+	CMarkupTag*		pcRoot;
+	char			aszTexts[][16] = {"true", " False\n", "trueish", "falsehood", "true false", "yes"};
+	int				iExpected[] = {1, 0, -1, -1, -1, -1};
+	bool			b;
+	size			i;
+
+	for (i = 0; i < sizeof(aszTexts) / sizeof(aszTexts[0]); i++)
+	{
+		cMarkup.Init();
+		pcRoot = cMarkup.mpcDoc->SetRootTag("A");
+		pcRoot->AppendText(aszTexts[i]);
+		b = (iExpected[i] == 0);
+		AssertBool(iExpected[i] != -1, CMarkupTextParser::ReadBool(pcRoot, &b, false));
+		if (iExpected[i] != -1)
+		{
+			AssertBool(iExpected[i] == 1, b);
+		}
+		cMarkup.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -741,6 +772,7 @@ void TestXMLParser(void)
 	TestXMLParserSecondParse();
 	TestXMLParserGreaterInText();
 	TestXMLParserEntityNames();
+	TestXMLParserReadBool();
 
 	DataMemoryKill();
 	TestStatistics();

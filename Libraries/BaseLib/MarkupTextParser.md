@@ -40,7 +40,7 @@ decimal point after it isn't read.
 
 ### [`CMarkupTextParser::ReadBool`]
 
-Reads the text of pcIntTag as a boolean: `true` or `false` in any case, after any white space.
+Reads the text of pcIntTag as a boolean: `true` or `false` in any case, with nothing but white space round it.
 
 - `bLogErrors`: false to log nothing.
 - Returns: true with the value in pbBool; false, with an error logged, for any other text or none.
