@@ -166,8 +166,9 @@ constructor can only throw.
 ### On the heap
 
 [`NewMalloc`] makes an object on the heap: it allocates it with `#!text malloc`, zeroes it and runs the class's
-default constructor in place, which does nothing but set the virtual function table if there is one.  [`SafeKill`]
-ends one: Kill, `#!text free`, and the pointer set to [`NULL`].  [`SafeFree`] is the same without the Kill.
+default constructor in place, which does nothing but set the virtual function table if there is one.  It returns
+[`NULL`] if there is no memory.  [`SafeKill`] ends one: Kill, `#!text free`, and the pointer set to [`NULL`].
+[`SafeFree`] is the same without the Kill.
 
 A collection that makes its own elements does the same for each through a [`CPostMalloc`]:
 [`CPostMalloc::PostMalloc`] runs the default constructor on new memory only when the class has something for it to
