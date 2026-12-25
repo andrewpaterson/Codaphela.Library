@@ -208,6 +208,7 @@ protected:
 	char*		PrivateGrow(Count iNumberOfCharacters);
 	STRING*		PrivateAppendHex(uint64 ulliValue, Count uiMinDigits, char cTen);
 	Count		ReplaceWithLonger(const char* szFind, const char* szReplace, Count iFindLen, Count iDifference);
+	void		AddPart(CArrayChars* aszDest, const char* szText, lsize uiLength) const;
 	Count		ReplaceWithShorter(const char* szFind, const char* szReplace, Count iReplaceLen, Count iFindLen, Count iDifference);
 	Count		ReplaceWithEqualLength(const char* szFind, const char* szReplace, Count iFindLen);
 	Count		FindEndOfLeadingWhitespace(bool bIncludeNewLines) const;

@@ -363,7 +363,7 @@ Adds to aszDest the parts of the text between each cSplitter, in order, one stri
 "a,,b," is four parts, the second and the last empty.  An empty string adds one empty part.  aszDest must be
 initialised and isn't emptied first.  If aszDest is a faked list ([`CArrayChars::Fake`]) the parts are borrowed
 pieces of this string's text and nothing is copied; otherwise each is a copy.  Each part is a [`CChars`], whichever
-string is split.
+string is split: a part of a [`CLargeChars`] too long for one is added empty (AddPart).
 
 ### [`CCharsBase::SplitLines`]
 
@@ -645,7 +645,7 @@ from the end.
 
 - `iFindLen`: szFind's length.
 - `iDifference`: how much longer szReplace is than szFind.
-- Returns: how many were replaced; 0 if there were none or the array couldn't grow.
+- Returns: how many were replaced; 0 if there were none or the array couldn't grow, which leaves the text as it was.
 
 ### [`CCharsBase::ReplaceWithShorter`]
 
@@ -658,6 +658,11 @@ zero.
 - `iFindLen`: szFind's length.
 - `iDifference`: how much shorter szReplace is than szFind.
 - Returns: how many were replaced.
+
+### [`CCharsBase::AddPart`]
+
+Adds szText's first uiLength characters to aszDest as a [`CChars`], for Split.  Where a [`size`] is 16 bits and they are
+65,535 or more, which a [`CChars`] can't hold, it adds an empty string and a debug build says so in the user's error.
 
 ### [`CCharsBase::ReplaceWithEqualLength`]
 

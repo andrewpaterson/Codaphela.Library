@@ -1503,6 +1503,58 @@ void TestCharsSetTooLong(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A replacement that would make the text longer than the string can count
+// changes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsReplaceTooLong(void)
+{
+	CChars	sz;
+	bool	bFits;
+
+	bFits = CharsThatFit(100000) != 0;
+	sz.Init('a', 20000);
+	AssertSize(bFits ? 20000 : 0, sz.Replace("a", "aaaaa"));
+	AssertSize(bFits ? 100000 : 20000, sz.Length());
+	AssertChar('a', sz.Text()[19999]);
+	AssertChar(0, sz.Text()[sz.Length()]);
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A large string's part longer than a CChars holds is empty, and all of a
+// large string is copied into a buffer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsLargeSplitAndCopy(void)
+{
+	CLargeChars	szLarge;
+	CArrayChars	aszParts;
+	char*		szBuffer;
+
+	szLarge.Init('x', 70000);
+	szLarge.Append(",end");
+
+	aszParts.Init();
+	szLarge.Split(&aszParts, ',');
+	AssertSize(2, aszParts.NumElements());
+	AssertSize(CharsThatFit(70000), aszParts.Get(0)->Length());
+	AssertString("end", aszParts.Get(1)->Text());
+	aszParts.Kill();
+
+	szBuffer = (char*)malloc32(70005);
+	memset32(szBuffer, '-', 70005);
+	szLarge.CopyIntoBuffer(szBuffer, ARRAY_LARGE_ELEMENT_NOT_FOUND);
+	AssertString(",end", &szBuffer[70000]);
+	free(szBuffer);
+	szLarge.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1551,6 +1603,8 @@ void TestChars(void)
 	TestCharsDifference();
 	TestCharsEmptyWithin();
 	TestCharsSetTooLong();
+	TestCharsReplaceTooLong();
+	TestCharsLargeSplitAndCopy();
 
 	TestStatistics();
 }

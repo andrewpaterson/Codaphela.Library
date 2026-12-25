@@ -1806,21 +1806,41 @@ void CCharsBase<STRING, TEXT>::Split(CArrayChars* aszDest, char cSplitter) const
 	iMax = Length();
 	for (;;)
 	{
-		//FindFirstByte counts with lsize whatever the size type.  Each part is a CChars.
+		//FindFirstByte counts with lsize whatever the size type.
 		iPos = FindFirstByte((uint8*)pszPos, cSplitter, iMax);
 		if (iPos != ARRAY_LARGE_ELEMENT_NOT_FOUND)
 		{
-			aszDest->Add(pszPos, 0, (size)iPos);
+			AddPart(aszDest, pszPos, iPos);
 			iPos++;
 			pszPos = (char*)RemapSinglePointer((void*)pszPos, iPos);
 			iMax -= (Count)iPos;
 		}
 		else
 		{
-			aszDest->Add(pszPos, 0, (size)iMax);
+			AddPart(aszDest, pszPos, iMax);
 			break;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szText's first uiLength characters as a CChars, or an empty one if they
+// are more than it can count.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
+void CCharsBase<STRING, TEXT>::AddPart(CArrayChars* aszDest, const char* szText, lsize uiLength) const
+{
+	if (SArrayNaturalSize::CheckSize && (uiLength >= SArrayNaturalSize::Max))
+	{
+#ifdef _DEBUG
+		gcUserError.Set("A part of a split string has MAX_SIZE characters or more, which a CChars can't hold.");
+#endif // _DEBUG
+		uiLength = 0;
+	}
+	aszDest->Add(szText, 0, (size)uiLength);
 }
 
 
@@ -2844,6 +2864,7 @@ typename TEXT::Count CCharsBase<STRING, TEXT>::ReplaceWithLonger(const char* szF
 	Count	i;
 	Count	iTotalDifference;
 	Count	iOldIndex;
+	lsize	uiTotalDifference;
 
 	iCount = Occurrences(szFind);
 	if (iCount == 0)
@@ -2851,7 +2872,9 @@ typename TEXT::Count CCharsBase<STRING, TEXT>::ReplaceWithLonger(const char* szF
 		return 0;
 	}
 
-	iTotalDifference = iDifference * iCount;
+	//More than Count holds is asked for as the most it does, which AddNum refuses.
+	uiTotalDifference = (lsize)iDifference * iCount;
+	iTotalDifference = (uiTotalDifference > TEXT::SizePolicy::Max) ? TEXT::SizePolicy::Max : (Count)uiTotalDifference;
 	if (mcText.AddNum(iTotalDifference) == TEXT::SizePolicy::NotFound)
 	{
 		return 0;
@@ -3491,7 +3514,7 @@ char* CCharsBase<STRING, TEXT>::CopyIntoBuffer(char* szDest, Count iDestLength) 
 
 	if (iDestLength == TEXT::SizePolicy::NotFound)
 	{
-		StrCpySafe(szDest, Text(), iDestLength);
+		TEXT::SizePolicy::Copy(szDest, Text(), Length() + 1);
 		return szDest;
 	}
 	else if (iDestLength == 0)
