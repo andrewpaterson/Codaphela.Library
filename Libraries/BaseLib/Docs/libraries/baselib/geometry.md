@@ -230,7 +230,7 @@ two it multiplies.
 **The inverse.**  [`SFloat4x4::Inverse`] divides the adjoint by the determinant, both worked out in [`float64`].  It
 returns false, and writes nothing, for a matrix whose axes are in one plane or nearly so.  A small determinant alone
 isn't that, as small axes have one too: one under 0.00001 ([`SMALL_NUMBER`]) is measured against the lengths of the
-rows.
+axes.  How far the position is from the origin doesn't matter.
 
 **Taking a matrix apart.**  [`Float4x4Decompose`] splits a matrix into a scale along each axis, a rotation and a
 position, and [`Float4x4Compose`] puts them back.  SupportLib's animation blends two transforms this way, part by
