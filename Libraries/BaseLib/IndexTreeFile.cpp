@@ -2264,22 +2264,23 @@ size CIndexTreeFile::GetNodeKeysSize(CArrayVoidPtr* apvNodes)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CListTemplateMinimal<char>* CIndexTreeFile::GetNodesKeys(CArrayVoidPtr* apvNodes)
+template<class LIST>
+LIST* CIndexTreeFile::MakeNodesKeys(CArrayVoidPtr* apvNodes)
 {
-	size								i;
-	CIndexTreeNodeFile*					pcNode;
-	char								szKey[MAX_KEY_SIZE];
-	size								iKeySize;
-	size								iNumKeys;
-	size								iTotalSize;
-	size								iKeysSize;
-	CListTemplateMinimal<char>*			paszKeyNames;
+	size						i;
+	CIndexTreeNodeFile*			pcNode;
+	char						szKey[MAX_KEY_SIZE];
+	size						iKeySize;
+	size						iNumKeys;
+	size						iTotalSize;
+	size						iKeysSize;
+	LIST*						paszKeyNames;
 
 	iNumKeys = apvNodes->NumElements();
 	iKeysSize = GetNodeKeysSize(apvNodes);
 
-	iTotalSize = CListTemplateMinimal<char>::TotalSize(iNumKeys, iKeysSize);
-	paszKeyNames = (CListTemplateMinimal<char>*)malloc(iTotalSize);
+	iTotalSize = LIST::TotalSize(iNumKeys, iKeysSize);
+	paszKeyNames = (LIST*)malloc(iTotalSize);
 	paszKeyNames->Init(iNumKeys, iKeysSize);
 
 	for (i = 0; i < iNumKeys; i++)
@@ -2298,33 +2299,19 @@ CListTemplateMinimal<char>* CIndexTreeFile::GetNodesKeys(CArrayVoidPtr* apvNodes
 //
 //
 //////////////////////////////////////////////////////////////////////////
+CListTemplateMinimal<char>* CIndexTreeFile::GetNodesKeys(CArrayVoidPtr* apvNodes)
+{
+	return MakeNodesKeys<CListTemplateMinimal<char> >(apvNodes);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 CListCharsMinimal* CIndexTreeFile::GetNodesStringKeys(CArrayVoidPtr* apvNodes)
 {
-	size						i;
-	CIndexTreeNodeFile*			pcNode;
-	char						szKey[MAX_KEY_SIZE];
-	size						iKeySize;
-	size						iNumKeys;
-	size						iTotalSize;
-	size						iKeysSize;
-	CListCharsMinimal*			paszKeyNames;
-
-	iNumKeys = apvNodes->NumElements();
-	iKeysSize = GetNodeKeysSize(apvNodes);
-
-	iTotalSize = CListCharsMinimal::TotalSize(iNumKeys, iKeysSize);
-	paszKeyNames = (CListCharsMinimal*)malloc(iTotalSize);
-	paszKeyNames->Init(iNumKeys, iKeysSize);
-
-	for (i = 0; i < iNumKeys; i++)
-	{
-		pcNode = (CIndexTreeNodeFile*)apvNodes->GetPtr(i);
-		iKeySize = GetNodeKey(pcNode, (uint8*)szKey, MAX_KEY_SIZE);
-
-		paszKeyNames->Add((char*)&szKey[0], iKeySize);
-	}
-
-	return paszKeyNames;
+	return MakeNodesKeys<CListCharsMinimal>(apvNodes);
 }
 
 

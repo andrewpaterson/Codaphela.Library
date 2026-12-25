@@ -400,6 +400,12 @@ frees.  Only a test calls it.
 
 Returns the lengths of the keys of the nodes in apvNodes, added up.
 
+### [`CIndexTreeFile::MakeNodesKeys`]
+
+Makes a list of the keys of the nodes in apvNodes, in the same order, as a LIST: one block from malloc, which the
+caller frees.  GetNodesKeys calls it for a [`CListTemplateMinimal`] of characters and GetNodesStringKeys for a
+[`CListCharsMinimal`], which ends each key with a zero.
+
 ### [`CIndexTreeFile::ValidateKey`]
 
 Walks a key's path, reading its nodes, and checks that each is there and is on disk as it is in memory
