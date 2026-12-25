@@ -81,6 +81,7 @@ public:
 	bool	IsSelectionOnly(size uiIndex);
 
 protected:
+	size	TakeId(void);
 	void	MakeCurrentNewest(void);
 	void	SetDifference(SUndoSnapshot* psSnapshot, char* szState, const char* szNext);
 	void	RemoveFrom(size uiIndex);

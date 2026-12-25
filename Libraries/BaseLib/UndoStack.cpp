@@ -97,8 +97,7 @@ void CUndoStack::Push(const char* szData, bool bSelectionOnly, size* pauiMarks)
 	psSnapshot->uiPrefix = 0;
 	psSnapshot->uiSuffix = 0;
 	psSnapshot->bSelectionOnly = bSelectionOnly;
-	psSnapshot->uiId = muiNextId;
-	muiNextId++;
+	psSnapshot->uiId = TakeId();
 	SetMarks(psSnapshot, pauiMarks);
 	mszNewest.Set(szData);
 	while (masSnapshots.NumElements() > muiMaximum)
@@ -147,14 +146,29 @@ void CUndoStack::ReplaceCurrent(char* szData, size* pauiMarks)
 		szBefore.Kill();
 	}
 	psSnapshot = masSnapshots.Get(muiCurrent);
-	psSnapshot->uiId = muiNextId;
-	muiNextId++;
+	psSnapshot->uiId = TakeId();
 	if (pauiMarks)
 	{
 		SetMarks(psSnapshot, pauiMarks);
 	}
 	mszNewest.Set(szData);
 	szCopy.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next snapshot's id.  A 16 bit size comes round after 65,535 of them: 0
+// is left out, as it means no snapshot.
+//
+//////////////////////////////////////////////////////////////////////////
+size CUndoStack::TakeId(void)
+{
+	size	uiId;
+
+	uiId = muiNextId;
+	muiNextId = (uiId == MAX_SIZE) ? 1 : uiId + 1;
+	return uiId;
 }
 
 
