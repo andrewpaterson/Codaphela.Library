@@ -61,7 +61,7 @@ void CIndexedFiles::Init(CDurableFileController* pcDurableFileControl, const cha
 	mszSubDirectory.Init(szSubDirectory);
 	mcFiles.Init();
 
-	mcFileDescriptors.Init(mpcDurableFileControl, cPathName.Build(NullToEmpty(szSubDirectory), szDescriptorName, NULL), cPathRewrite.Build(szSubDirectory, szDescriptorRewrite, NULL));
+	mcFileDescriptors.Init(mpcDurableFileControl, cPathName.Build(NullToEmpty(szSubDirectory), szDescriptorName, NULL), cPathRewrite.Build(NullToEmpty(szSubDirectory), szDescriptorRewrite, NULL));
 	cPathName.Kill();
 	cPathRewrite.Kill();
 }

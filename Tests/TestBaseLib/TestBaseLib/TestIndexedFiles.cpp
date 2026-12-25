@@ -674,6 +674,29 @@ void TestIndexedFilesUsedAgainCrash(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every file's backup has its own name, in a store with no subdirectory too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesBackupNames(void)
+{
+	STestIndexedFiles	sFiles;
+	CFileUtil			cFileUtil;
+
+	sFiles.Remove();
+	sFiles.Open();
+	sFiles.Write('a', 40);
+	sFiles.Close();
+	sFiles.AssertExists(true, "Files.IDX");
+	sFiles.AssertExists(true, "40_0.DAT");
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "_FilesEmptied" _FS_ "_Files.IDX"));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "_FilesEmptied" _FS_ "_40_0.DAT"));
+	AssertFalse(cFileUtil.Exists("Output" _FS_ "_FilesEmptied" _FS_ "Files.IDX"));
+	sFiles.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedFiles(void)
@@ -690,6 +713,7 @@ void TestIndexedFiles(void)
 	TestIndexedFilesTooSmall();
 	TestIndexedFilesDamagedEmpties();
 	TestIndexedFilesUsedAgainCrash();
+	TestIndexedFilesBackupNames();
 
 	TestStatistics();
 	DataMemoryKill();
