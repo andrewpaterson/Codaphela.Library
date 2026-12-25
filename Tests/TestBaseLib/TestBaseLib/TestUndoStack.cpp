@@ -609,6 +609,55 @@ void TestUndoLogMergedDropped(void)
 }
 
 
+//A stack and a log whose next number can be set, to be near the last.
+class CTestNumberedStack : public CUndoStack
+{
+public:
+	void	SetNextId(size uiNextId)	{ muiNextId = uiNextId; }
+};
+
+
+class CTestNumberedLog : public CUndoLog
+{
+public:
+	void	SetNextGroup(size uiNextGroup)	{ muiNextGroup = uiNextGroup; }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ids and groups that have counted all of a size start again, leaving out the
+// numbers that mean none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUndoNumbersComeRound(void)
+{
+	CTestNumberedStack	cStack;
+	CTestNumberedLog	cLog;
+
+	cStack.Init();
+	cStack.Push("a", false);
+	AssertSize(1, cStack.GetCurrentId());
+	cStack.SetNextId(MAX_SIZE);
+	cStack.Push("b", false);
+	AssertSize(MAX_SIZE, cStack.GetCurrentId());
+	cStack.Push("c", false);
+	AssertSize(1, cStack.GetCurrentId());
+	cStack.Kill();
+
+	cLog.Init();
+	cLog.SetNextGroup(MAX_SIZE - 1);
+	cLog.Kept("A", 1, 2);
+	AssertSize(MAX_SIZE - 1, cLog.Get(0)->uiGroup);
+	cLog.BeginGroup();
+	cLog.Kept("A", 2, 3);
+	cLog.EndGroup();
+	AssertSize(0, cLog.Get(1)->uiGroup);
+	AssertSize(0, cLog.FindUndoGroup());
+	cLog.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -630,6 +679,7 @@ void TestUndoStack(void)
 	TestUndoLogSeveralStates();
 	TestUndoLogDeletedUndone();
 	TestUndoLogMergedDropped();
+	TestUndoNumbersComeRound();
 
 	TestStatistics();
 }

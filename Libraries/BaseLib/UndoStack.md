@@ -32,7 +32,7 @@ Whether the change that made this state only changed the selection, as [`CUndoSt
 
 ### [`SUndoSnapshot::uiId`]
 
-A number no other snapshot of the stack has had, from the stack's [`CUndoStack::muiNextId`].  [`CUndoStack::Push`]
+A number no other snapshot of the stack has had ([`CUndoStack::TakeId`]).  [`CUndoStack::Push`]
 gives a new snapshot one and [`CUndoStack::ReplaceCurrent`] gives the replaced snapshot a new one.  Ids start at 1, so
 0 is never a snapshot's.
 
@@ -99,8 +99,8 @@ The most snapshots kept, set by Init.  Push drops the oldest while there are mor
 
 ### [`CUndoStack::muiNextId`]
 
-The id the next snapshot gets.  Init sets it to 1, and Push and ReplaceCurrent each use it and add one.  Clear doesn't
-set it back, so ids aren't used again while the stack lives.
+The id the next snapshot gets.  Init sets it to 1, and Push and ReplaceCurrent each take it (TakeId).  Clear doesn't
+set it back, so ids aren't used again while the stack lives, unless TakeId comes round to 1.
 
 ### [`CUndoStack::Init`]
 
@@ -207,6 +207,11 @@ caller can change them.
 ### [`CUndoStack::IsSelectionOnly`]
 
 Whether the snapshot at uiIndex, which must be one, only changed the selection.
+
+### [`CUndoStack::TakeId`]
+
+Returns muiNextId and moves it on by one, or from [`MAX_SIZE`] back to 1, so that no snapshot gets 0.  Where a [`size`]
+is 16 bits it comes round after 65,535 edits, and an id kept from before that can then be a later snapshot's.
 
 ### [`CUndoStack::MakeCurrentNewest`]
 

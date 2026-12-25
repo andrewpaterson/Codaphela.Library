@@ -83,8 +83,7 @@ void CUndoLog::BeginGroup(void)
 {
 	if (muiGroupDepth == 0)
 	{
-		muiOpenGroup = muiNextGroup;
-		muiNextGroup++;
+		muiOpenGroup = TakeGroup();
 	}
 	muiGroupDepth++;
 }
@@ -204,6 +203,22 @@ void CUndoLog::DropUndone(const char* szDocument)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The next group's number.  A 16 bit size comes round after 65,535 of them:
+// MAX_SIZE is left out, as it means no group.
+//
+//////////////////////////////////////////////////////////////////////////
+size CUndoLog::TakeGroup(void)
+{
+	size	uiGroup;
+
+	uiGroup = muiNextGroup;
+	muiNextGroup = (uiGroup == MAX_SIZE - 1) ? 0 : uiGroup + 1;
+	return uiGroup;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A step added, in the open group or a group of its own.  The oldest
 // step is dropped past the maximum (the step added is never dropped: the
 // maximum is at least one).
@@ -229,8 +244,7 @@ SUndoLogStep* CUndoLog::AddStep(const char* szDocument, size uiIdBefore, size ui
 	}
 	else
 	{
-		psStep->uiGroup = muiNextGroup;
-		muiNextGroup++;
+		psStep->uiGroup = TakeGroup();
 	}
 
 	while (masSteps.NumElements() > muiMaximum)

@@ -95,6 +95,7 @@ protected:
 	size			FindStep(const char* szDocument, size uiIdBefore, size uiIdAfter, bool bUndone);
 	size			MarkSteps(const char* szDocument, size uiIdFrom, size uiIdTo, bool bRedo);
 	void			RemoveAt(size uiIndex);
+	size			TakeGroup(void);
 	SUndoLogStep*	AddStep(const char* szDocument, size uiIdBefore, size uiIdAfter);
 	void			DropUndone(const char* szDocument);
 };

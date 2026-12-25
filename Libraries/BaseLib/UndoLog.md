@@ -105,8 +105,8 @@ The steps, oldest first.
 
 ### [`CUndoLog::muiNextGroup`]
 
-The number the next group gets.  Init sets it to 0; BeginGroup takes one for a new outermost group and AddStep one
-for a step logged outside a group.  Clear doesn't set it back.
+The number the next group gets.  Init sets it to 0; BeginGroup takes one (TakeGroup) for a new outermost group and
+AddStep one for a step logged outside a group.  Clear doesn't set it back.
 
 ### [`CUndoLog::muiGroupDepth`]
 
@@ -272,6 +272,11 @@ making and removing a document are passed over.
 ### [`CUndoLog::RemoveAt`]
 
 Removes the step at uiIndex and frees its three strings.  The steps after it move down one.
+
+### [`CUndoLog::TakeGroup`]
+
+Returns muiNextGroup and moves it on by one.  It goes back to 0 rather than to [`MAX_SIZE`], which FindUndoGroup and
+FindRedoGroup return for no group.
 
 ### [`CUndoLog::AddStep`]
 
