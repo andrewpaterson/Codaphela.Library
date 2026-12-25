@@ -67,31 +67,11 @@ bool CInputChordReader::Read(void)
 	CInputChordDesc*	pcChordDesc;
 	bool				bResult;
 
-	iCount = 0;
-
 	pcActiveTag = mpcParentTag->GetTag("Active");
-	if (pcActiveTag)
-	{
-		iCount++;
-	}
-
 	pcInactiveTag = mpcParentTag->GetTag("Inactive");
-	if (pcInactiveTag)
-	{
-		iCount++;
-	}
-
 	pcGroupTag = mpcParentTag->GetTag("Group");
-	if (pcGroupTag)
-	{
-		iCount++;
-	}
-
 	pcOrderedTag = mpcParentTag->GetTag("Ordered");
-	if (pcOrderedTag)
-	{
-		iCount++;
-	}
+	iCount = (pcActiveTag != NULL) + (pcInactiveTag != NULL) + (pcGroupTag != NULL) + (pcOrderedTag != NULL);
 
 	if (iCount == 0)
 	{
