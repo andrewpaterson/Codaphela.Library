@@ -167,7 +167,7 @@ SLLAlignedNode* CLinkedListBlockAligned::AllocateDetached(lsize uiSize, uint16 u
 	{
 		return NULL;
 	}
-	if (uiAlignment > 255)
+	if ((uiAlignment == 0) || (uiAlignment > 255))
 	{
 		return NULL;
 	}

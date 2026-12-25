@@ -93,7 +93,6 @@ asked for; CDataMemory always asks for an alignment of 4 ([`DATA_MEMORY_ALIGNMEN
 Traps:
 
 - Inserting before an element inserts after it ([`CBaseLinkedListBlock::InsertDetachedBeforeNode`]).
-- An alignment of 0 divides by zero ([`CLinkedListBlockAligned::AllocateDetached`]).
 
 ### [`CLinkedListBlockAligned::Init`]
 
@@ -150,7 +149,7 @@ Allocates an aligned element in no list: one allocation of uiSize bytes, the hea
 the header placed in it ([`CLinkedListBlockAligned::CalculateActualStart`]) so that the element's bytes, which follow
 the header, are aligned.  It records the size, alignment, offset and the address allocated in the header.
 
-- Returns: the header; NULL if uiAlignment is over 255, iOffset is outside -128 to 127, or the allocation failed.
+- Returns: the header; NULL if uiAlignment is 0 or over 255, iOffset is outside -128 to 127, or the allocation failed.
 
 ### [`CLinkedListBlockAligned::Remove`]
 
