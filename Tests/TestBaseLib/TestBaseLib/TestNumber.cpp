@@ -1248,6 +1248,15 @@ void TestZeroHasNoSign(void)
 	AssertTrue(cNumber.Init(-0.0f)->Equals(&cZero));
 	AssertNumber("-2", cNumber.Init(2)->Negate());
 	AssertNumber("2", cNumber.Negate());
+
+	//Cut to the first number's decimals the two are the same.
+	cNumber.Init("0.99", 26, 2)->Add(cOther.Init("-0.999"));
+	AssertTrue(cNumber.IsZero());
+	AssertFalse(cNumber.IsNegative());
+	AssertTrue(cNumber.IsClean());
+	cNumber.Init("0.99", 26, 2)->Subtract(cOther.Init("0.999"));
+	AssertFalse(cNumber.IsNegative());
+	AssertTrue(cNumber.Equals(&cZero));
 }
 
 
