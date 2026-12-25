@@ -1501,6 +1501,10 @@ CNumber* CNumber::Truncate(int16 iDigitToTruncateInclusive)
 	iLast = GetLastNonZeroDigit();
 	if (iDigitToTruncateInclusive >= iLast)
 	{
+		if (iDigitToTruncateInclusive > miMaxWholeNumbers)
+		{
+			iDigitToTruncateInclusive = miMaxWholeNumbers;
+		}
 		PrivateZeroDigits(iDigitToTruncateInclusive, iLast);
 		CleanRight();
 	}
@@ -1519,6 +1523,10 @@ CNumber* CNumber::TruncateHigh(int16 iDigit)
 	iFirst = GetFirstNonZeroDigit();
 	if (iDigit <= iFirst)
 	{
+		if (iDigit < -miMaxDecimals)
+		{
+			iDigit = -miMaxDecimals;
+		}
 		PrivateZeroDigits(iFirst, iDigit);
 		CleanLeft();
 	}
