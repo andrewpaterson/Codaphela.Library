@@ -463,6 +463,19 @@ CFileIteratorReturn* CFiles::IterateOnFileSystem(CFileIterator* pcIter)
 //////////////////////////////////////////////////////////////////////////
 void CFiles::StopIteration(CFileIterator* pcIter)
 {
+	//With a file still current, the walk it came from hasn't ended.
+	if (pcIter->GetCurrent())
+	{
+		if (pcIter->mbFileSystem)
+		{
+			pcIter->mcFileSystemIterator.Kill();
+		}
+		else
+		{
+			pcIter->mcPackFileIterator.Kill();
+		}
+		pcIter->SetCurrent();
+	}
 	pcIter->Kill();
 }
 
