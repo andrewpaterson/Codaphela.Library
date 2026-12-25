@@ -493,28 +493,40 @@ bool CSceneFileWriter::WriteColours(const uint32* pauiColours, lsize uiNumColour
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each count at least iLeast, and all of them adding up to uiTotal: fails with
+// szTooFew or szWrongTotal.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneFileWriter::CheckCounts(const int32* paiCounts, lsize uiNumCounts, int32 iLeast, const char* szTooFew, lsize uiTotal, const char* szWrongTotal)
+{
+	lsize	i;
+	lsize	uiSum;
+
+	uiSum = 0;
+	for (i = 0; i < uiNumCounts; i++)
+	{
+		if (paiCounts[i] < iLeast)
+		{
+			return Fail(szTooFew);
+		}
+		uiSum += (size)paiCounts[i];
+	}
+	if (uiSum != uiTotal)
+	{
+		return Fail(szWrongTotal);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSceneFileWriter::WritePolygons(const int32* paiSizes, lsize uiNumPolygons, const int32* paiCornerPositions, lsize uiNumCorners)
 {
-	lsize	i;
-	lsize	uiTotal;
-
 	ReturnOnFalse(InBlock(SFB_Mesh));
-
-	uiTotal = 0;
-	for (i = 0; i < uiNumPolygons; i++)
-	{
-		if (paiSizes[i] < 3)
-		{
-			return Fail("A polygon has fewer than three corners");
-		}
-		uiTotal += (size)paiSizes[i];
-	}
-	if (uiTotal != uiNumCorners)
-	{
-		return Fail("The polygons' sizes don't add up to their corners");
-	}
+	ReturnOnFalse(CheckCounts(paiSizes, uiNumPolygons, 3, "A polygon has fewer than three corners", uiNumCorners, "The polygons' sizes don't add up to their corners"));
 	ReturnOnFalse(CheckRequiredIndices(paiCornerPositions, uiNumCorners, &msMesh.iMaxPosition));
 
 	msMesh.uiPolygons = uiNumPolygons;
@@ -632,24 +644,8 @@ bool CSceneFileWriter::WriteSmoothGroups(const uint32* pauiGroups, lsize uiNumPo
 //////////////////////////////////////////////////////////////////////////
 bool CSceneFileWriter::WriteSkin(const int32* paiCounts, lsize uiNumPositions, const int32* paiMatrices, const float32* pafWeights, lsize uiNumWeights)
 {
-	lsize	i;
-	lsize	uiTotal;
-
 	ReturnOnFalse(InBlock(SFB_Mesh));
-
-	uiTotal = 0;
-	for (i = 0; i < uiNumPositions; i++)
-	{
-		if (paiCounts[i] < 0)
-		{
-			return Fail("A position has fewer than no weights");
-		}
-		uiTotal += (size)paiCounts[i];
-	}
-	if (uiTotal != uiNumWeights)
-	{
-		return Fail("The positions' counts don't add up to the weights");
-	}
+	ReturnOnFalse(CheckCounts(paiCounts, uiNumPositions, 0, "A position has fewer than no weights", uiNumWeights, "The positions' counts don't add up to the weights"));
 	ReturnOnFalse(CheckRequiredIndices(paiMatrices, uiNumWeights, &msMesh.iMaxSkinMatrix));
 
 	msMesh.uiSkinCounts = uiNumPositions;
