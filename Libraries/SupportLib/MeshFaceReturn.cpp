@@ -144,24 +144,19 @@ int CMFRet::NewEdges(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Three corners of the four bits each from a byte's start.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMFRet::Unpack1(int* piCorner1, int* piCorner2, int* piCorner3)
+static void UnpackCorners(const uint8* puiCorners, int* piCorner1, int* piCorner2, int* piCorner3)
 {
-	*piCorner1 = mauiCorners[0] & 0xf;
-	*piCorner2 = mauiCorners[0] >> 4;
-	*piCorner3 = mauiCorners[1] & 0xf;
+	*piCorner1 = puiCorners[0] & 0xf;
+	*piCorner2 = puiCorners[0] >> 4;
+	*piCorner3 = puiCorners[1] & 0xf;
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CMFRet::Unpack2(int* piCorner4, int* piCorner5, int* piCorner6)
-{
-	*piCorner4 = mauiCorners[2] & 0xf;
-	*piCorner5 = mauiCorners[2] >> 4;
-	*piCorner6 = mauiCorners[3] & 0xf;
-}
+void CMFRet::Unpack1(int* piCorner1, int* piCorner2, int* piCorner3) { UnpackCorners(&mauiCorners[0], piCorner1, piCorner2, piCorner3); }
+
+
+void CMFRet::Unpack2(int* piCorner4, int* piCorner5, int* piCorner6) { UnpackCorners(&mauiCorners[2], piCorner4, piCorner5, piCorner6); }
 
