@@ -29,9 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //An XML file read into a markup tree, its entities' files with it.
 class CXMLFile
 {
-public:
-	//A file being read, and the one whose entity names it.  Only this class uses it, but it can't be private: the HCP65's
-	//compiler refuses a private type in the parameters of a member defined outside its class.
+private:
+	//A file being read, and the one whose entity names it.
 	struct SReading
 	{
 		const char*	szPath;
@@ -41,6 +40,7 @@ public:
 		bool	IsReading(const char* szPath) const;
 	};
 
+public:
 	CMarkup		mcMarkup;
 
 	void	Init(void);
