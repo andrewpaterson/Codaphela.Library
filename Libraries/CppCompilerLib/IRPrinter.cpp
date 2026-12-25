@@ -688,11 +688,11 @@ size CIRPrinter::PrintInstruction(CIRFunction* pcFunction, CIRBlock* pcBlock, si
 		{
 			//An opcode with no operands (thrown) is its type and no more.
 			mpszDest->Append(' ');
-			PrintOperand(pcFunction, psOpcode ? psOpcode->auiOperands[0] : IROK_Same, psInstruction->asArguments[0]);
+			PrintOperand(pcFunction, psOpcode ? psOpcode->auiOperands[0] : (uint8)IROK_Same, psInstruction->asArguments[0]);
 			if (!psInstruction->asArguments[1].IsNone())
 			{
 				mpszDest->Append(", ");
-				PrintOperand(pcFunction, psOpcode ? psOpcode->auiOperands[1] : IROK_Same, psInstruction->asArguments[1]);
+				PrintOperand(pcFunction, psOpcode ? psOpcode->auiOperands[1] : (uint8)IROK_Same, psInstruction->asArguments[1]);
 			}
 		}
 	}

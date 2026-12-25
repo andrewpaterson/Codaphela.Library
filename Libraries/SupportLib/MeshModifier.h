@@ -92,7 +92,7 @@ struct SMeshModifierParameter
 	float64						fDefault;
 	const char* const*			paszChoices;  //For MMPK_Choice, NULL otherwise.
 	int32						iNumChoices;
-	bool						bAdvanced;
+	bool						bAdvanced = false;
 };
 
 

@@ -168,7 +168,7 @@ uint16 FindIROpcode(const char* szName)
 
 	//An opcode with no name ("") isn't found by none.
 	ui = (szName && (szName[0] != '\0')) ? FindStringInTable(szName, &gasIROpcodes[0].szName, sizeof(gasIROpcodes[0]), IRO_NumGeneric) : ARRAY_ELEMENT_NOT_FOUND;
-	return (ui != ARRAY_ELEMENT_NOT_FOUND) ? (uint16)ui : IRO_None;
+	return (ui != ARRAY_ELEMENT_NOT_FOUND) ? (uint16)ui : (uint16)IRO_None;
 }
 
 
