@@ -130,7 +130,11 @@ CLifeInit<CIndexedDataConfig> CValueIndexedDataConfig::Create(const char* szSubD
 	CIndexTreeDataOrderer*				pcIndexTreeDataOrderer;
 
 	pcEvictionStrategy = cEvictionStrategy.GetLife();
-	pcIndexTreeDataOrderer = pcEvictionStrategy->GetDataOrderer();
+	pcIndexTreeDataOrderer = NULL;
+	if (pcEvictionStrategy)
+	{
+		pcIndexTreeDataOrderer = pcEvictionStrategy->GetDataOrderer();
+	}
 	cIndexTreeDataOrderer.Init(pcIndexTreeDataOrderer, false, false);
 
 	CLifeInit<CIndexedDataConfig> cLife = LifeAlloc<CValueIndexedDataConfig, CIndexedDataConfig>(szSubDirectory, uiDataCacheSize, uiIndexCacheSize, cEvictionStrategy, pcIndexTreeEvictionUserCallback, pcIndexedDataEvictionUserCallback, cIndexTreeDataOrderer);
