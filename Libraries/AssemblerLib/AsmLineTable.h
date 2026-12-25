@@ -96,6 +96,7 @@ public:
 
 protected:
 	uint32					FileIndex(const char* szFile);
+	size					FirstLineAfter(uint32 uiAddress);
 };
 
 

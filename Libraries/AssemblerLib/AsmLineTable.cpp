@@ -192,16 +192,15 @@ SAsmLineEntry* CAsmLineTable::GetLine(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The line the code at uiAddress is for: the last at or before it (after
-// Sort).  NULL if there is none, or it is for no line.
+// The index of the first line whose address is after uiAddress, the number of
+// lines if there isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
-SAsmLineEntry* CAsmLineTable::FindLine(uint32 uiAddress)
+size CAsmLineTable::FirstLineAfter(uint32 uiAddress)
 {
-	size				uiLow;
-	size				uiHigh;
-	size				uiMiddle;
-	SAsmLineEntry*		psLine;
+	size	uiLow;
+	size	uiHigh;
+	size	uiMiddle;
 
 	uiLow = 0;
 	uiHigh = masLines.NumElements();
@@ -217,11 +216,27 @@ SAsmLineEntry* CAsmLineTable::FindLine(uint32 uiAddress)
 			uiHigh = uiMiddle;
 		}
 	}
-	if (uiLow == 0)
+	return uiLow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line the code at uiAddress is for: the last at or before it (after
+// Sort).  NULL if there is none, or it is for no line.
+//
+//////////////////////////////////////////////////////////////////////////
+SAsmLineEntry* CAsmLineTable::FindLine(uint32 uiAddress)
+{
+	size			uiLine;
+	SAsmLineEntry*	psLine;
+
+	uiLine = FirstLineAfter(uiAddress);
+	if (uiLine == 0)
 	{
 		return NULL;
 	}
-	psLine = masLines.Get(uiLow - 1);
+	psLine = masLines.Get(uiLine - 1);
 	return (psLine->uiLine != 0) ? psLine : NULL;
 }
 
@@ -405,28 +420,13 @@ bool CAsmLineTable::FindLineRanges(uint32 uiAddress, CArrayUint32* pauiRanges)
 //////////////////////////////////////////////////////////////////////////
 bool CAsmLineTable::FindNextLine(uint32 uiAddress, uint32* puiNext)
 {
-	size				uiLow;
-	size				uiHigh;
-	size				uiMiddle;
-	SAsmLineEntry*		psLine;
+	size			uiLine;
+	SAsmLineEntry*	psLine;
 
-	uiLow = 0;
-	uiHigh = masLines.NumElements();
-	while (uiLow < uiHigh)
+	uiLine = FirstLineAfter(uiAddress);
+	for (; uiLine < masLines.NumElements(); uiLine++)
 	{
-		uiMiddle = (uiLow + uiHigh) / 2;
-		if (masLines.Get(uiMiddle)->uiAddress <= uiAddress)
-		{
-			uiLow = uiMiddle + 1;
-		}
-		else
-		{
-			uiHigh = uiMiddle;
-		}
-	}
-	for (; uiLow < masLines.NumElements(); uiLow++)
-	{
-		psLine = masLines.Get(uiLow);
+		psLine = masLines.Get(uiLine);
 		if (psLine->uiLine != 0)
 		{
 			*puiNext = psLine->uiAddress;
