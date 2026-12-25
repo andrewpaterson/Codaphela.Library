@@ -241,6 +241,23 @@ bool CGuidClass::Get0xFormat(CTextParser* pcParser, uint32 uiValue1)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The last eight bytes, from their sixteen digits as a number: the first digits are
+// the first byte.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGuidClass::SetData4(uint64 uiValue)
+{
+	size	i;
+
+	for (i = 0; i < 8; i++)
+	{
+		mauiData4[i] = ((uint8*)&uiValue)[7 - i];
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGuidClass::Get32Format(CTextParser* pcParser, uint64 uiLeft)
@@ -257,14 +274,7 @@ bool CGuidClass::Get32Format(CTextParser* pcParser, uint64 uiLeft)
 			muiData1 = (uint32)(uiLeft >> 32);
 			muiData2 = (uint16)((uiLeft & 0x00000000ffff0000LL) >> 16);
 			muiData3 = (uint16)(uiLeft & 0x000000000000ffffLL);
-			mauiData4[0] = ((uint8*)&uiRight)[7];
-			mauiData4[1] = ((uint8*)&uiRight)[6];
-			mauiData4[2] = ((uint8*)&uiRight)[5];
-			mauiData4[3] = ((uint8*)&uiRight)[4];
-			mauiData4[4] = ((uint8*)&uiRight)[3];
-			mauiData4[5] = ((uint8*)&uiRight)[2];
-			mauiData4[6] = ((uint8*)&uiRight)[1];
-			mauiData4[7] = ((uint8*)&uiRight)[0];
+			SetData4(uiRight);
 			return true;
 		}
 	}
@@ -274,54 +284,48 @@ bool CGuidClass::Get32Format(CTextParser* pcParser, uint64 uiLeft)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Reads a - and exactly uiNumDigits hexadecimal digits.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGuidClass::Get8_4_4_4_12Format(CTextParser* pcParser, uint32 uiValue1)
+bool CGuidClass::GetDashAndDigits(CTextParser* pcParser, uint64* puiValue, uint16 uiNumDigits)
 {
 	ETristate	tResult;
-	uint64		uiValue2;
-	uint64		uiValue3;
-	uint64		uiRight1;
-	uint64		uiRight2;
-	uint16		iLength;
+	uint16		uiLength;
 
 	tResult = pcParser->GetExactCharacter('-');
 	if (tResult != TRITRUE)
 	{
 		return false;
 	}
-	tResult = pcParser->GetHexadecimalPart(&uiValue2, &iLength, 4);
-	if ((tResult != TRITRUE) || (iLength != 4))
+	tResult = pcParser->GetHexadecimalPart(puiValue, &uiLength, uiNumDigits);
+	return (tResult == TRITRUE) && (uiLength == uiNumDigits);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGuidClass::Get8_4_4_4_12Format(CTextParser* pcParser, uint32 uiValue1)
+{
+	uint64		uiValue2;
+	uint64		uiValue3;
+	uint64		uiRight1;
+	uint64		uiRight2;
+
+	if (!GetDashAndDigits(pcParser, &uiValue2, 4))
 	{
 		return false;
 	}
-	tResult = pcParser->GetExactCharacter('-');
-	if (tResult != TRITRUE)
+	if (!GetDashAndDigits(pcParser, &uiValue3, 4))
 	{
 		return false;
 	}
-	tResult = pcParser->GetHexadecimalPart(&uiValue3, &iLength, 4);
-	if ((tResult != TRITRUE) || (iLength != 4))
+	if (!GetDashAndDigits(pcParser, &uiRight1, 4))
 	{
 		return false;
 	}
-	tResult = pcParser->GetExactCharacter('-');
-	if (tResult != TRITRUE)
-	{
-		return false;
-	}
-	tResult = pcParser->GetHexadecimalPart(&uiRight1, &iLength, 4);
-	if ((tResult != TRITRUE) || (iLength != 4))
-	{
-		return false;
-	}
-	tResult = pcParser->GetExactCharacter('-');
-	if (tResult != TRITRUE)
-	{
-		return false;
-	}
-	tResult = pcParser->GetHexadecimalPart(&uiRight2, &iLength, 12);
-	if ((tResult != TRITRUE) || (iLength != 12))
+	if (!GetDashAndDigits(pcParser, &uiRight2, 12))
 	{
 		return false;
 	}
@@ -329,14 +333,7 @@ bool CGuidClass::Get8_4_4_4_12Format(CTextParser* pcParser, uint32 uiValue1)
 	muiData1 = uiValue1;
 	muiData2 = (uint16)uiValue2;
 	muiData3 = (uint16)uiValue3;
-	mauiData4[0] = ((uint8*)&uiRight1)[1];
-	mauiData4[1] = ((uint8*)&uiRight1)[0];
-	mauiData4[2] = ((uint8*)&uiRight2)[5];
-	mauiData4[3] = ((uint8*)&uiRight2)[4];
-	mauiData4[4] = ((uint8*)&uiRight2)[3];
-	mauiData4[5] = ((uint8*)&uiRight2)[2];
-	mauiData4[6] = ((uint8*)&uiRight2)[1];
-	mauiData4[7] = ((uint8*)&uiRight2)[0];
+	SetData4((uiRight1 << 48) | uiRight2);
 	return true;
 }
 

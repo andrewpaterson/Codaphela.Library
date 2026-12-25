@@ -82,3 +82,15 @@ some of the text; Init(sz) clears them then.
 
 Appends the GUID to psz as text in braces, in lower case: `{3f2504e0-4f89-11d3-9a0c-0305e82c3301}`.  Init(sz) reads it
 back.
+
+### [`CGuidClass::SetData4`]
+
+Sets mauiData4 from its sixteen digits read as a number, the number's top byte first.
+
+### [`CGuidClass::GetDashAndDigits`]
+
+Reads a `-` and the hexadecimal digits after it.  Get8_4_4_4_12Format calls it for each group but the first.
+
+- `puiValue`: gets the digits as a number.
+- `uiNumDigits`: how many digits there must be.
+- Returns: false if the `-` isn't next or there are fewer digits.
