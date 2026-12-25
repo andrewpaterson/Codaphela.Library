@@ -28,8 +28,7 @@ last cluster, or the one after it if a write has added one.
 ### [`SFatFile::bBusy`]
 
 Whether a call is working on the file.  Each call sets it while it works, and a call that finds it set returns
-[`FAT_FILE_HANDLE_IN_USE`].  It is a plain flag, not a lock: it keeps no second thread out.  Some error returns of
-[`CFatFile::Truncate`] and [`CFatFile::AllocateClusters`] leave it set.
+[`FAT_FILE_HANDLE_IN_USE`].  It is a plain flag, not a lock: it keeps no second thread out.
 
 ### [`SFatFile::uiMagic`]
 
@@ -52,7 +51,7 @@ It is driven so:
 1. Init, with the mounted volume.  SetCache after it, by a caller that has a buffer for the cluster cache.
 2. Open, with a path and access flags, or with a directory entry from a listing.
 3. Read, Write, Seek, Truncate, Flush.
-4. Close.  Close a file whose Open by path failed too: Open makes the cluster cache before it checks anything.
+4. Close.  Close a file whose Open failed too: both Opens make the cluster cache before they check anything.
 
 The access flags are [`FAT_FILE_ACCESS_READ`], [`FAT_FILE_ACCESS_WRITE`], [`FAT_FILE_ACCESS_CREATE`] (make the file if
 it isn't there), [`FAT_FILE_ACCESS_APPEND`] (start at the end) and [`FAT_FILE_ACCESS_OVERWRITE`] (empty the file
@@ -151,8 +150,8 @@ Flushes the file, writes the cluster cache's changed sectors to the drive, marks
 cluster cache.  The file's size and dates are then in the volume's sector cache, not yet on the drive:
 [`CFatVolume::Flush`] writes them.
 
-A file that isn't open has its cluster cache killed all the same, which frees what an Open by path that failed had
-made.  On a file that was only initialised there is nothing to free.
+A file that isn't open has its cluster cache killed all the same, which frees what an Open that failed had made.  On a
+file that was only initialised there is nothing to free.
 
 If the flush fails, the bytes not yet on the drive are lost, and the file is closed all the same.
 
@@ -167,9 +166,8 @@ first adds the clusters they need to the file's chain (PotentiallyAllocateCluste
 bytes go in (WriteIntoExistingClusters).  The bytes go into the cluster cache, which writes a cluster's changed
 sectors to the drive when the file leaves it.  A length of 0 changes nothing.
 
-On a volume without room the clusters can't be added and nothing is written; see
-[`CFatVolume::AllocateClusters`] for what the volume loses then.  One write of more than 32 MB loses data
-([`CFatClusterCache::Write`]).
+On a volume without room nothing is written, and the clusters taken for it are freed again
+([`CFatVolume::AllocateClusters`]).
 
 - `puiSource`: the bytes to write.
 - `uiLength`: how many.
@@ -245,7 +243,7 @@ Returns the file's size in bytes, with what has been written since it was opened
 
 ### [`CFatFile::IsBusy`]
 
-Whether the file is marked busy, as it is inside a call.  Nothing calls it.
+Whether the file is marked busy, as it is inside a call.  Only tests call it.
 
 ### [`CFatFile::GetVolume`]
 

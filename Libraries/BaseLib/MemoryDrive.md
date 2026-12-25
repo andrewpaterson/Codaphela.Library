@@ -6,7 +6,7 @@ size; reading and writing copy them (memcpy), and erasing fills them with zeros.
 
 Who uses one:
 
-- TestFat16 and TestFatImageFile format and mount volumes on it; TestFatCache and TestMemoryDrive use it directly.
+- BaseLib's FAT tests format and mount volumes on it, and give it to the caches they test.
 - HCP65's emulator puts a card in a socket from bytes ([`CHCP65SDCard::InsertCard`]): it copies the bytes into the
   block through GetMemory, and writes the block out to save the card ([`CHCP65SDCard::SaveCard`]).
 - HCP65's assembler and compiler tests give one to the simulated computer their programs run on, as its storage device

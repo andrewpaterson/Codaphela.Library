@@ -70,9 +70,6 @@ Writes uiSize bytes as the file szName on the volume: makes the folders it is in
 with a [`CFatFile`] to be made or emptied, writes the bytes and closes it.  A file that was there is replaced.
 Nothing reaches the image file until Save.
 
-This is a trap: when the folders can't be made, the file is closed without having been opened, and
-[`CFatFile::Close`] then frees a cluster cache that was never initialised.
-
 - `szName`: the file's path on the volume, as `\Games\modplay.exe`.
 - `pvData`: the bytes.
 - `uiSize`: how many.  With 0 the file is made empty.
@@ -96,8 +93,7 @@ each of szFolder's folders.
 
 The files go on in the order this computer lists them, which is by name ([`CFileUtil::FindAllFiles`]), so the
 volume's directory lists them in that order too.  This computer's names are taken as UTF-8 on Linux and as Latin-1
-elsewhere.  Files already on the volume with the same names are replaced,
-and others are left.
+elsewhere.  Files already on the volume with the same names are replaced, and others are left.
 
 - `szName`: the folder's path on the volume.
 - `szFolder`: the folder's name on this computer.

@@ -9,7 +9,8 @@ A drive is made by a class derived from it, which says where the sectors are:
 - [`CMemoryDrive`] holds them in one block of memory, for tests and for a card the HCP65 emulator is given as bytes.
 - [`CImageFileDrive`] reads them from a disk image file and keeps the ones written in memory until it is saved.
 - HCP65's kernal's [`CKernalSDCard`] reads and writes a real SD card.
-- The FAT tests have a drive of their own that keeps only the sectors written.
+- The FAT tests have a drive of their own that keeps only the pages of sectors used, so it can be as big as FAT32
+  needs.
 
 A derived Init calls [`CFileDrive::Init`] for the sector size, then sets muiMaxSector to how many sectors it has.
 
@@ -50,9 +51,9 @@ uiNumSectors from uiSector on.
 ### [`CFileDrive::Erase`]
 
 Erases the sectors from uiStartSector to uiStopSectorInclusive, both included.  [`CMemoryDrive`] and
-[`CImageFileDrive`] fill an erased sector with zeros; what a real card's erase leaves is the card's, and the HCP65's
-SD card driver does nothing.  So a volume doesn't use it: it writes the zeros it needs
-([`CFatVolume::ZeroSectors`]).
+[`CImageFileDrive`] fill an erased sector with zeros.  The HCP65's SD card driver, [`CKernalSDCard`], does nothing and
+returns true whatever the range, so the sectors keep what they held.  So a volume doesn't use Erase: it writes the
+zeros it needs ([`CFatVolume::ZeroSectors`]).
 
 - Returns: false if the range is past the drive's end, backwards, or can't be erased.
 
@@ -61,9 +62,8 @@ SD card driver does nothing.  So a volume doesn't use it: it writes the zeros it
 Returns muiMaxSector less one, which is the last sector's number, not how many sectors there are.  [`FatFormat`]
 and [`FatFormatPartitioned`] take it as the drive's size, so a volume they format leaves the last sector unused.
 [`CFatVolume::FindBiosParameterBlock`] adds the one back to skip a partition that would reach past the drive's end, and
-HCP65's kernal to show a card's sectors ([`KernalStartUp`]).  TestImageFileDrive checks for the last sector's number, so
-the one less is known; whether FatFormat means to leave the last sector the code doesn't say.  On a drive with no
-sectors it wraps round to the largest uint64.
+HCP65's kernal to show a card's sectors ([`KernalStartUp`]).  On a drive with no sectors it wraps round to the largest
+uint64.
 
 ### [`CFileDrive::GetSectorSize`]
 
@@ -71,8 +71,7 @@ Returns how many bytes a sector holds.
 
 ### [`CFileDrive::GetPageSize`]
 
-Returns the drive's page size in sectors: 1 here, and no drive overrides it.  What a page is to a drive (a flash
-device's erase unit, say) the code doesn't say.  [`CFatVolume::AllocateClusters`] (through
+Returns the drive's page size in sectors: 1 here, and no drive overrides it.  [`CFatVolume::AllocateClusters`] (through
 [`CFatVolume::GetPageSize`]) rounds a cluster allocation up to whole pages when a page is larger than a cluster.
 
 ### [`CFileDrive::SetMaxSectorForTesting`]

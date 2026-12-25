@@ -65,8 +65,8 @@ Moves the FAT file's position to iOffset from its start, its position or its end
 
 ### [`CFatAbstractFile::Write`]
 
-Writes iCount elements of iSize bytes from pvBuffer at the FAT file's position, growing the file as needed.  Whether a
-write that fails part way has written some bytes is the FAT file's, and not settled here.
+Writes iCount elements of iSize bytes from pvBuffer at the FAT file's position, growing the file as needed.  A write
+that fails part way may have written some of the bytes and moved the position past them.
 
 - Returns: iCount if the FAT file took it all; 0 if iSize is 0 or the write failed.
 
