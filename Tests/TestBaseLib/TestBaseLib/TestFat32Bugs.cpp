@@ -2855,6 +2855,38 @@ void TestFatBugLaterLabel(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A directory's end that had an attribute the listing leaves out wasn't the
+// end: what was after it was listed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugEndWithAttributes(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatDirectoryEntry		sEntry;
+	uint8					auiAttributes[3] = { FAT_ATTR_VOLUME_ID, FAT_ATTR_HIDDEN, FAT_ATTR_SYSTEM };
+	uint32					uiSize;
+	uint32					uiCount;
+	int						i;
+
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\A.TXT", NULL, 0);
+	FatBugCreate(&cVolume, "\\B.TXT", NULL, 0);
+	FatBugSetRootEntry(&cVolume, 4, "C       TXT", FAT_ATTR_ARCHIVE);		//The label is entry 0.
+	for (i = 0; i < 3; i++)
+	{
+		FatBugSetRootEntry(&cVolume, 3, "\0          ", auiAttributes[i]);
+		AssertFalse(FatBugListed(&cVolume, "\\", "C.TXT", &uiSize, &uiCount));
+		AssertInt((uint32)2, uiCount);
+		AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\C.TXT", &sEntry));
+		AssertString("", (char*)sEntry.szName);
+	}
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2893,6 +2925,7 @@ void TestFatFaults(void)
 	TestFatBugPrintFat16Root();
 	TestFatBugLoopedRoot();
 	TestFatBugLaterLabel();
+	TestFatBugEndWithAttributes();
 
 	TestStatistics();
 }

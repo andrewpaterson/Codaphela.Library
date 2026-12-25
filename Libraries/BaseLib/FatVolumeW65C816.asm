@@ -1249,11 +1249,13 @@ QueryNextAttributes:
 		bcc QueryNextPass
 		inx
 QueryNextPass:
-		txa
-		beq QueryNextLoopShort
+		; The directory's end is stopped at whatever attributes it has.
 		ldy RAW_szShortName
 		jsr EntryByte
+		beq QueryNextFound
 		cmp FAT_DELETED_ENTRY
+		beq QueryNextLoopShort
+		txa
 		bne QueryNextFound
 QueryNextLoopShort:
 		jmp QueryNextLoop
