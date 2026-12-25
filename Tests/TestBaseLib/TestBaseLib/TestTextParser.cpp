@@ -1177,6 +1177,41 @@ void TestTextParserTextEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A number is its own characters: neither the digits of a comment before it nor of one inside it are part of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserNumberComment(void)
+{
+	CTextParser		cTextParser;
+	CNumber			cNumber;
+	double			f;
+
+	NumberInit();
+	cTextParser.Init(" /* 5 */ 3 /* a-b */ 4.5 1. /* 2 */ 6");
+	AssertTritrue(cTextParser.GetNumber(&cNumber));
+	AssertNumber("3", &cNumber);
+	AssertTritrue(cTextParser.GetNumber(&cNumber));
+	AssertNumber("4.5", &cNumber);
+	AssertTrierror(cTextParser.GetNumber(&cNumber));
+	cTextParser.Kill();
+
+	cTextParser.Init("1. 5");
+	AssertTrierror(cTextParser.GetFloat(&f));
+	cTextParser.Kill();
+	cTextParser.Init("1.+5");
+	AssertTrierror(cTextParser.GetFloat(&f));
+	cTextParser.Kill();
+	cTextParser.Init(" 1.5");
+	AssertTrifalse(cTextParser.GetFloat(&f, false));
+	AssertTritrue(cTextParser.GetFloat(&f, true));
+	AssertDouble(1.5, f, 3);
+	cTextParser.Kill();
+	NumberKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1207,6 +1242,7 @@ void TestTextParser(void)
 	TestTextParserIntegerNone();
 	TestTextParserOctalSeparator();
 	TestTextParserTextEnd();
+	TestTextParserNumberComment();
 
 	TestStatistics();
 }

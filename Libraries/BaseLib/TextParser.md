@@ -422,9 +422,7 @@ narrows it.
 What it takes that isn't a number, and what it refuses:
 
 - A decimal point must have a digit after it: `5.` returns [`TRIERROR`], at the end of a sentence too.
-- White space and a `+` are skipped between the point and the fraction, whatever bSkipWhitespace says: `1. 5` and
-  `1.+5` both read as 1.5 (tested).  bSkipWhitespace false doesn't stop white space before the number being skipped
-  either.
+- The digit must be the point's next character: `1. 5` and `1.+5` return [`TRIERROR`].
 - `-.5` returns [`TRIFALSE`]: a sign needs a digit before the point.
 - The whole part and the fraction are each read as a 64 bit number.  Digits past what that holds, after the nineteenth
   or so, are read as zeros.
@@ -442,10 +440,10 @@ coordinates with it.
 
 ### [`CTextParser::GetNumber`]
 
-Reads a decimal number as a [`CNumber`], which keeps its digits exactly.  It finds where the number ends with
-GetFloat, so it takes and refuses what GetFloat does and reads no exponent, then gives those characters to
-[`CNumber::Init`].  GetNumber(pcNumber) allows [`DEFAULT_WHOLE_NUMBERS`] whole digits and [`DEFAULT_DECIMALS`]
-decimals.  The JSON parser and the calculator read their numbers with it.
+Reads a decimal number as a [`CNumber`], which keeps its digits exactly.  It skips the white space, comments with it,
+finds where the number ends with GetFloat, so it takes and refuses what GetFloat does and reads no exponent, then gives
+those characters to [`CNumber::Init`].  GetNumber(pcNumber) allows [`DEFAULT_WHOLE_NUMBERS`] whole digits and
+[`DEFAULT_DECIMALS`] decimals.  The JSON parser and the calculator read their numbers with it.
 
 - `iMaxWholeNumbers`: how many digits the number may have before its point.
 - `iMaxDecimals`: how many after.

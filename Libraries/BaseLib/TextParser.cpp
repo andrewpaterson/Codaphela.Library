@@ -1823,7 +1823,6 @@ ETristate CTextParser::GetFloat(double* pf, bool bSkipWhitespace)
 	double		fRight;
 	double		fTemp;
 	bool		bLeft;
-	int16		iSign;
 	int16		iLeftSign;
 	uint16		uiNumDropped;
 
@@ -1838,7 +1837,7 @@ ETristate CTextParser::GetFloat(double* pf, bool bSkipWhitespace)
 	if (!mbOutsideText)
 	{
 		//Try and get the mantissa.
-		tReturn = GetDigits(&ulliLeft, &iLeftSign, NULL, &uiNumDropped, true, true, 10, NUMBER_SEPARATOR_NONE);
+		tReturn = GetDigits(&ulliLeft, &iLeftSign, NULL, &uiNumDropped, false, true, 10, NUMBER_SEPARATOR_NONE);
 		bLeft = true;
 
 		//Just return on errors an non-numbers.
@@ -1866,17 +1865,9 @@ ETristate CTextParser::GetFloat(double* pf, bool bSkipWhitespace)
 			tReturn = GetExactCharacter('.', false);
 			if (tReturn == TRITRUE)
 			{
-				tReturn = GetDigits(&ulliRight, &iSign, &iNumDecimals, &uiNumDropped, true, true, 10, NUMBER_SEPARATOR_NONE);
+				tReturn = GetDigits(&ulliRight, NULL, &iNumDecimals, &uiNumDropped, false, false, 10, NUMBER_SEPARATOR_NONE);
 				if (tReturn == TRITRUE)
 				{
-					if (iSign <= 0)
-					{
-						//Cant have: 34.-342 but -34.342 would be fine.
-						PopPosition();
-						SetErrorSyntaxError();
-						return TRIERROR;
-					}
-
 					fRight = (double)ulliRight;
 					fTemp = powl(10.0L, -(long double)(iNumDecimals - uiNumDropped));
 					fRight *= fTemp;
@@ -1895,7 +1886,7 @@ ETristate CTextParser::GetFloat(double* pf, bool bSkipWhitespace)
 				}
 				else
 				{
-					//A decimal point must be followed by a number.
+					//A decimal point must be followed by a digit: 34.-342 and 34. 342 aren't numbers.
 					PopPosition();
 					SetErrorSyntaxError();
 					return TRIERROR;
@@ -2036,8 +2027,14 @@ ETristate CTextParser::GetNumber(CNumber* pcNumber, int16 iMaxWholeNumbers, int1
 
 	PushPosition();
 
+	//The number's characters start after the white space: a comment there may have digits in it.
+	if (bSkipWhitespace)
+	{
+		SkipWhitespace();
+	}
+
 	szStart = mszParserPos;
-	tResult = GetFloat(&fIgnored, bSkipWhitespace);
+	tResult = GetFloat(&fIgnored, false);
 	if (tResult == TRITRUE)
 	{
 		iLength = (int16)(mszParserPos - szStart);
