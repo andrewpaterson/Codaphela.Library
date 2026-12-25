@@ -326,11 +326,11 @@ static void TestFatFormatWholeDriveTooSmall(void)
 #ifndef NO_65X	//Its drive is 4.5MB of memory.
 //////////////////////////////////////////////////////////////////////////
 //
-// A drive whose sectors are bigger than a volume can have is refused, as
+// A drive whose sectors aren't the size a volume can have is refused, as
 // Mount refuses the volume, and nothing is written to it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestFatFormatBigSectors(void)
+static void TestFatFormatSectorSize(uint32 uiSectorSize)
 {
 	CMemoryDrive	cDrive;
 	size			uiBytes;
@@ -339,12 +339,12 @@ static void TestFatFormatBigSectors(void)
 	bool			bUntouched;
 
 	uiBytes = (size)4500 * 1024;
-	cDrive.Init(uiBytes, 1024);
+	cDrive.Init(uiBytes, uiSectorSize);
 	puiMemory = (uint8*)cDrive.GetMemory();
 	memset(puiMemory, 0xA5, uiBytes);
 
-	AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, FatFormat(FAT_FS_TYPE_FAT16, "Big", 1, &cDrive));
-	AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, FatFormatPartitioned(FAT_FS_TYPE_FAT16, "Big", 1, &cDrive));
+	AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, FatFormat(FAT_FS_TYPE_FAT16, "Sectors", 1, &cDrive));
+	AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, FatFormatPartitioned(FAT_FS_TYPE_FAT16, "Sectors", 1, &cDrive));
 
 	bUntouched = true;
 	for (i = 0; i < uiBytes; i++)
@@ -378,7 +378,8 @@ void TestFatFormat(void)
 	TestFatFormatWholeDriveClusters(4410, 4425, 1);		//A cluster more needs another sector of FAT.
 	TestFatFormatWholeDriveTooSmall();
 #ifndef NO_65X
-	TestFatFormatBigSectors();
+	TestFatFormatSectorSize(1024);
+	TestFatFormatSectorSize(256);
 #endif
 
 	TestStatistics();

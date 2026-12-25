@@ -2432,12 +2432,15 @@ FindBPBCheck:
 		txa
 		and [D + F_WORK]
 		bne FindBPBTryNextShort
-		; A sector size above what this allows isn't mounted: it may be a partition table's boot code, so the partitions
-		; are tried all the same.
+		; A sector size outside what this allows isn't mounted: it may be a partition table's boot code, so the
+		; partitions are tried all the same.
 		ldy BPB_uiBytsPerSector
 		jsr BPBWord
+		cmp MIN_SECTOR_LENGTH
+		bcc FindBPBSectorRefused
 		cmp MAX_SECTOR_LENGTH + 1
 		bcc FindBPBSectorSize
+FindBPBSectorRefused:
 		lda FAT_SECTOR_SIZE_NOT_SUPPORTED
 		sta [D + M_REFUSED]
 		bra FindBPBTryNextShort

@@ -640,8 +640,8 @@ static EFatCode FatFormatDrive(EFatFileSystemType e_type, const char* const sz_l
 		return FAT_INVALID_VOLUME_LABEL;
 	}
 
-	//Each sector is made in auiSector, and Mount takes no bigger one either.
-	if (device->GetSectorSize() > MAX_SECTOR_LENGTH)
+	//Each sector is made in auiSector, and Mount takes no other size either.
+	if ((device->GetSectorSize() < MIN_SECTOR_LENGTH) || (device->GetSectorSize() > MAX_SECTOR_LENGTH))
 	{
 		return FAT_SECTOR_SIZE_NOT_SUPPORTED;
 	}
