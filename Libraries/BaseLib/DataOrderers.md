@@ -9,18 +9,14 @@ There is one, [`gcDataOrderers`], which [`DataOrderersInit`] fills with BaseLib'
 [`CAccessDataOrderer`], [`CModificationDataOrderer`] and [`CCreationDataOrderer`].  DataOrderersInit adds each class
 to [`gcConstructors`] too, which keeps a prototype of each, and the map here points at those prototypes.  It then sets
 [`gbDataOrderers`]; Read and Write fail, logging an error, until it is set ([`DataOrderersValidate`]), and also before
-MemoryInit.  [`DataOrderersKill`] kills the map.
+MemoryInit.  [`DataOrderersKill`] kills the map and clears it.  The classes stay in [`gcConstructors`], where a later
+DataOrderersInit finds them.
 
 A program that reads or writes a [`CIndexTreeMemory`] calls DataOrderersInit after MemoryInit and DataOrderersKill
 before MemoryKill: TestBaseLib's index tree, index block and index template tests do, and TestStandardLib's object
 tests.
 
-Traps in the functions around it:
-
-- DataOrderersInit given a CDataOrderers initialises [`gcDataOrderers`], not the one given, then adds the classes to
-  the one given.  Every caller passes gcDataOrderers, so it works.
-- DataOrderersKill leaves [`gbDataOrderers`] set, so after it Read and Write pass their check and use a killed map.
-- Read makes the orderer through [`gcConstructors`], whatever constructors DataOrderersInit was given.
+This is a trap: Read makes the orderer through [`gcConstructors`], whatever constructors DataOrderersInit was given.
 
 ### [`CDataOrderers::mmszClasses`]
 
@@ -37,8 +33,7 @@ Frees the map.  The prototypes are left to [`gcConstructors`].
 
 ### [`CDataOrderers::Add`]
 
-Adds an orderer class by its name, pcMalloc being its prototype.  The parameter's name and the error's text
-("A mallocator named ... already exists") are copied from [`CMallocators::Add`]: they mean the orderer.
+Adds an orderer class by its name, pcDataOrderer being its prototype.
 
 - Returns: false, logging an error, if a class of that name is there already.
 

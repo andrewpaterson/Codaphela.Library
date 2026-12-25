@@ -304,6 +304,37 @@ void TestIndexTreeMemoryConfigBadOrderer(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The orderers may be initialised again without the memory, and aren't valid\nwhile they are killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryConfigOrderersAgain(void)
+{
+	CFileBasic				cFile;
+	SLogConfig				sLogConfig;
+	CIndexTreeDataOrderer*	pcDataOrderer;
+
+	DataOrderersKill();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(DataOrderersValidate());
+	gcLogger.SetConfig(&sLogConfig);
+	DataOrderersInit(&gcConstructors, &gcDataOrderers);
+	AssertTrue(DataOrderersValidate());
+
+	cFile.Init(MemoryFile());
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cFile.WriteString("CCreationDataOrderer"));
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+	AssertTrue(gcDataOrderers.Read(&cFile, &pcDataOrderer));
+	AssertNotNull(pcDataOrderer);
+	AssertString("CCreationDataOrderer", pcDataOrderer->ClassName());
+	free(pcDataOrderer);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemoryConfig(void)
@@ -318,6 +349,7 @@ void TestIndexTreeMemoryConfig(void)
 	TestIndexTreeMemoryConfigDamagedNames();
 	TestIndexTreeMemoryConfigBadKeyReverse();
 	TestIndexTreeMemoryConfigBadOrderer();
+	TestIndexTreeMemoryConfigOrderersAgain();
 
 	DataOrderersKill();
 	MemoryKill();

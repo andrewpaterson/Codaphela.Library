@@ -34,17 +34,17 @@ void CDataOrderers::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDataOrderers::Add(CIndexTreeDataOrderer* pcMalloc)
+bool CDataOrderers::Add(CIndexTreeDataOrderer* pcDataOrderer)
 {
 	char* sz;
 
-	sz = (char*)(pcMalloc->ClassName());
+	sz = (char*)(pcDataOrderer->ClassName());
 	if (mmszClasses.Get(sz))
 	{
-		return gcLogger.Error2(__METHOD__, " A mallocator named [", sz, "] already exists.", NULL);
+		return gcLogger.Error2(__METHOD__, " A data orderer named [", sz, "] already exists.", NULL);
 	}
 
-	mmszClasses.Put(sz, &pcMalloc);
+	mmszClasses.Put(sz, &pcDataOrderer);
 	return true;
 }
 
@@ -123,6 +123,28 @@ bool CDataOrderers::Write(CFileWriter* pcFileWriter, CIndexTreeDataOrderer* pcDa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The constructors may have the class already, from an earlier Init.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+void DataOrderersAdd(CConstructors* pcConstructors, CDataOrderers* pcDataOrderers)
+{
+	M*	pcPrototype;
+
+	pcPrototype = pcConstructors->Get<M>();
+	if (!pcPrototype)
+	{
+		pcPrototype = pcConstructors->Add<M>();
+	}
+	if (pcPrototype)
+	{
+		pcDataOrderers->Add(pcPrototype);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void DataOrderersInit(void)
@@ -137,19 +159,11 @@ void DataOrderersInit(void)
 //////////////////////////////////////////////////////////////////////////
 void DataOrderersInit(CConstructors* pcConstructors, CDataOrderers* pcDataOrderers)
 {
-	CAccessDataOrderer*			pcAccessDataOrderer;
-	CModificationDataOrderer*	pcModificationDataOrderer;
-	CCreationDataOrderer*		pcCreationDataOrderer;
+	pcDataOrderers->Init();
 
-	gcDataOrderers.Init();
-
-	pcAccessDataOrderer = pcConstructors->Add<CAccessDataOrderer>();
-	pcModificationDataOrderer = pcConstructors->Add<CModificationDataOrderer>();
-	pcCreationDataOrderer = pcConstructors->Add<CCreationDataOrderer>();
-
-	pcDataOrderers->Add(pcAccessDataOrderer);
-	pcDataOrderers->Add(pcModificationDataOrderer);
-	pcDataOrderers->Add(pcCreationDataOrderer);
+	DataOrderersAdd<CAccessDataOrderer>(pcConstructors, pcDataOrderers);
+	DataOrderersAdd<CModificationDataOrderer>(pcConstructors, pcDataOrderers);
+	DataOrderersAdd<CCreationDataOrderer>(pcConstructors, pcDataOrderers);
 
 	gbDataOrderers = true;
 }
@@ -162,6 +176,7 @@ void DataOrderersInit(CConstructors* pcConstructors, CDataOrderers* pcDataOrdere
 void DataOrderersKill(void)
 {
 	gcDataOrderers.Kill();
+	gbDataOrderers = false;
 }
 
 

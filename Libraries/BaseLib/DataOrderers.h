@@ -15,7 +15,7 @@ public:
 	void					Init(void);
 	void					Kill(void);
 
-	bool					Add(CIndexTreeDataOrderer* pcMalloc);
+	bool					Add(CIndexTreeDataOrderer* pcDataOrderer);
 
 	bool					Read(CFileReader* pcFileReader, CIndexTreeDataOrderer** ppcDataOrderer);
 	bool					Write(CFileWriter* pcFileWriter, CIndexTreeDataOrderer* pcDataOrderer);
