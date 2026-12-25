@@ -660,6 +660,7 @@ protected:
 	bool			ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments, bool bList = false, ECPP65Lifetime eLifetime = CPP65LT_Expression);
 	CArraySyntax*	MemberArguments(CCPPSyntaxMemberInitializer* pcMember, bool* pbList);
 	bool			Destroy(SIRReference sAddress, SCPP65Type* psType);
+	SIRReference	StartPhi(CIRBlock* pcBlock, SIRType sType, SIRPhi** ppsPhi);
 	SIRReference	Phi(CIRBlock* pcBlock, SIRType sType, CIRBlock* pcFrom1, SIRReference sValue1, CIRBlock* pcFrom2, SIRReference sValue2);
 	SIRReference	LoopPhi(CIRBlock* pcLoop, SIRType sType, CIRBlock* pcEntry, SIRReference sStart);
 	void			ClosePhi(CIRBlock* pcLoop, SIRReference sPhi, CIRBlock* pcLatch, SIRReference sNext);
