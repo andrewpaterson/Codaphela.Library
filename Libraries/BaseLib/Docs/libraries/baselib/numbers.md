@@ -387,8 +387,8 @@ rounding become equal.  The double forms are wrong for negative values ([Not don
 **The rest** are small formulas.
 
 - [`NormaliseFloat`] gives where a position is in a range, and [`InterpolateFloat`] the value between two at a
-  position.  Given a minimum and a maximum, NormaliseFloat's answer goes from 0 to 1; given only a size, from -1 to 1.
-  [`NormaliseDouble`] and [`InterpolateDouble`] are the same for doubles.
+  position.  Given a minimum and a maximum, NormaliseFloat's answer goes from 0 to 1, and is 0 if they are equal; given
+  only a size, from -1 to 1. [`NormaliseDouble`] and [`InterpolateDouble`] are the same for doubles.
 - [`SwapFloat`] exchanges two floats.
 - [`det2x2`] and [`det3x3`] are determinants.
 - [`CosSinDegrees`] gives a cosine and sine that are exactly 0, 1 or -1 at multiples of 90 degrees.

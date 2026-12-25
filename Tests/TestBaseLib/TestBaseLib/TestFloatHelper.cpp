@@ -230,6 +230,24 @@ void TestFloatHelperNegativeDouble(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A place in a range as 0 to 1, and in a size as -1 to 1.  An empty range's
+// is 0, whatever its ends are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloatHelperNormalise(void)
+{
+	AssertFloat(0.25f, NormaliseFloat(6.0f, 2.0f, 3.0f), 6);
+	AssertFloat(1.0f, NormaliseFloat(6.0f, 2.0f, 6.0f), 6);
+	AssertFloat(0.0f, NormaliseFloat(5.0f, 5.0f, 5.0f), 6);
+	AssertFloat(0.0f, NormaliseFloat(5.0f, 5.0f, 7.0f), 6);
+	AssertFloat(-0.5f, NormaliseFloat(8.0f, 2.0f), 6);
+	AssertDouble(0.25, NormaliseDouble(6.0, 2.0, 3.0), 6);
+	AssertDouble(0.0, NormaliseDouble(5.0, 5.0, 5.0), 6);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloatHelper(void)
@@ -241,5 +259,6 @@ void TestFloatHelper(void)
 	TestTruncateFloat();
 	TestRoundFloat();
 	TestFloatHelperNegativeDouble();
+	TestFloatHelperNormalise();
 }
 
