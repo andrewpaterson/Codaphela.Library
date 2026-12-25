@@ -39,7 +39,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDurableSet::Init(const char* szMarkStartFile, const char* szMarkRewriteFile)
+bool CDurableSet::Init(const char* szMarkStartFile, const char* szMarkRewriteFile)
 {
 	mapcFiles.Init();
 	mapcChanged.Init();
@@ -50,6 +50,7 @@ void CDurableSet::Init(const char* szMarkStartFile, const char* szMarkRewriteFil
 	mbSync = true;
 	mbStopping = false;
 	muiStepsLeft = 0;
+	return HasMarks();
 }
 
 
@@ -68,6 +69,17 @@ void CDurableSet::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether both marks have paths.  One that there was no memory for is empty.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableSet::HasMarks(void) const
+{
+	return !mszMarkStart.Empty() && !mszMarkRewrite.Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDurableSet::Recover(void)
@@ -79,6 +91,10 @@ bool CDurableSet::Recover(void)
 	if (mbBegun)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot recover after begun.", NULL);
+	}
+	if (!HasMarks())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot recover.  The mark files have no paths.", NULL);
 	}
 
 	GetMarks(&bMarkStart, &bMarkRewrite);
@@ -118,6 +134,10 @@ bool CDurableSet::Recover(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDurableSet::Begin(void)
 {
+	if (!HasMarks())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot begin.  The mark files have no paths.", NULL);
+	}
 	if (mbBegun)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot begin.  Already begun.", NULL);

@@ -26,7 +26,8 @@ Build starts the path again without freeing the one before, so building twice wi
 path's memory.
 
 - `szElements`: the first name; the rest follow it as further `const char*` arguments, ending with NULL.
-- Returns: the path's text, owned by the builder until Kill.
+- Returns: the path's text, owned by the builder until Kill; NULL if there is no memory for the whole of it, as a path
+  without its end is another file's.  Kill is still called.
 
 ### [`CFilePathBuilder::Kill`]
 

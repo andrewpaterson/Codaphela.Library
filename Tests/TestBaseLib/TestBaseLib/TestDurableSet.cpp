@@ -2,6 +2,7 @@
 #include "BaseLib/DurableSet.h"
 #include "BaseLib/DurableFileController.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/TypeConverter.h"
 #include "TestLib/Assert.h"
@@ -102,6 +103,38 @@ void TestDurableSetNotDurable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A set whose marks have no paths, as when there was no memory for them, neither
+// begins nor recovers: a commit without its marks couldn't be put right.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDurableSetNoMarks(void)
+{
+	CDurableSet	cSet;
+	SLogConfig	sLogConfig;
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cSet.Init(NULL, NULL));
+	AssertFalse(cSet.Begin());
+	AssertFalse(cSet.HasBegun());
+	AssertFalse(cSet.Recover());
+	cSet.Kill();
+
+	AssertFalse(cSet.Init("Output" _FS_ "Mark1.Write", ""));
+	AssertFalse(cSet.Begin());
+	AssertFalse(cSet.Recover());
+	cSet.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+
+	AssertTrue(cSet.Init("Output" _FS_ "Mark1.Write", "Output" _FS_ "Mark2.Rewrite"));
+	AssertTrue(cSet.Begin());
+	cSet.Abort();
+	AssertTrue(cSet.Recover());
+	cSet.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDurableSet(void)
@@ -111,6 +144,7 @@ void TestDurableSet(void)
 
 	TestDurableSetAdd();
 	TestDurableSetNotDurable();
+	TestDurableSetNoMarks();
 
 	TestStatistics();
 	TypeConverterKill();

@@ -82,7 +82,10 @@ bool CIndexedMap::InitIndices(CDurableFileController* pcDurableFileControl)
 {
 	mbDescriptorsWritten = true;
 	mcDescriptors.Init(true);
-	mcDescriptorsFile.Init(pcDurableFileControl, "Descriptors.IDX", "_Descriptors.IDX");
+	if (!mcDescriptorsFile.Init(pcDurableFileControl, "Descriptors.IDX", "_Descriptors.IDX"))
+	{
+		return false;
+	}
 
 	if (mcDescriptorsFile.Exists())
 	{

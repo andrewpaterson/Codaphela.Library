@@ -17,15 +17,16 @@ void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CInd
 	CIndexTreeHelper	cHelper;
 	CFileUtil			cFileUtil;
 	CChars				szLock;
+	bool				bPaths;
 
-	cHelper.Init(szDirectory, "Primary", "Backup", false);
-	szLock.Init(szDirectory);
-	cFileUtil.AppendToPath(&szLock, CODABASE_LOCK_FILE);
+	bPaths = cHelper.Init(szDirectory, "Primary", "Backup", false);
+	bPaths = cFileUtil.InitPathIn(&szLock, szDirectory, CODABASE_LOCK_FILE) && bPaths;
 	mcLockFile.Init(szLock);
+	bPaths = !StrEmpty(mcLockFile.GetFilename()) && bPaths;
 	szLock.Kill();
 
-	//A previous session that crashed during a commit is recovered by Start.
-	mbControllerInitialised = mcFileController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	//A previous session that crashed during a commit is recovered by Start.  Without its paths it isn't started.
+	mbControllerInitialised = mcFileController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()) && bPaths;
 	mcFileController.SetSync(eSync);
 	mcIndexConfig = cIndexConfig;
 	mcNamedConfig = cNamedConfig;

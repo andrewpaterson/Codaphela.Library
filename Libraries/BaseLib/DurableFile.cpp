@@ -37,6 +37,7 @@ bool CDurableFile::Init(CDurableFileController* pcController, const char* szFile
 {
 	CChars		szPath;
 	CFileUtil	cFileUtil;
+	bool		bPaths;
 
 	mpcController = pcController;
 	InitBasic();
@@ -53,8 +54,7 @@ bool CDurableFile::Init(CDurableFileController* pcController, const char* szFile
 		return gcLogger.Error2(__METHOD__, " DurableFileController may not be [NULL].", NULL);
 	}
 
-	szPath.Init(pcController->GetDirectory());
-	cFileUtil.AppendToPath(&szPath, szFilename);
+	bPaths = cFileUtil.InitPathIn(&szPath, pcController->GetDirectory(), szFilename);
 
 	mszFilename.Init(szPath);
 	mcPrimaryDiskFile.Init(szPath);
@@ -65,16 +65,7 @@ bool CDurableFile::Init(CDurableFileController* pcController, const char* szFile
 
 	if (IsDurable())
 	{
-		szPath.Init(pcController->GetRewriteDirectory());
-
-		if (!StrEmpty(szRewriteName))
-		{
-			cFileUtil.AppendToPath(&szPath, szRewriteName);
-		}
-		else
-		{
-			cFileUtil.AppendToPath(&szPath, szFilename);
-		}
+		bPaths = cFileUtil.InitPathIn(&szPath, pcController->GetRewriteDirectory(), StrEmpty(szRewriteName) ? szFilename : szRewriteName) && bPaths;
 		mszRewriteName.Init(szPath);
 		mcRewriteDiskFile.Init(szPath);
 		mcRewriteFile.Init(&mcRewriteDiskFile);
@@ -90,6 +81,13 @@ bool CDurableFile::Init(CDurableFileController* pcController, const char* szFile
 
 	//AddFile();
 
+	if (!bPaths || mszFilename.Empty() || StrEmpty(mcPrimaryDiskFile.GetFilename()) || (IsDurable() && (mszRewriteName.Empty() || StrEmpty(mcRewriteDiskFile.GetFilename()))))
+	{
+		//A path without its end is another file's, or a folder's.
+		Kill();
+		InitError();
+		return gcLogger.Error2(__METHOD__, " There is no memory for the paths of DurableFile [", szFilename, "].", NULL);
+	}
 	return true;
 }
 

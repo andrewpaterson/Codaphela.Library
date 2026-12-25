@@ -45,14 +45,15 @@ bool CDurableFileController::Init(const char* szDirectory, const char* szRewrite
 	CChars		szStart;
 	CChars		szRewrite;
 	CFileUtil	cFileUtil;
+	bool		bPaths;
 
 	//Init only fails on bad arguments.  Whether a crashed commit needs recovering is found by Check and fixed by Recover.
 	mbDurable = !StrEmpty(szRewriteDirectory);
 	mbSync = true;
-	mszDirectory.Init(szDirectory);
+	bPaths = cFileUtil.InitPath(&mszDirectory, szDirectory);
 	if (mbDurable)
 	{
-		mszRewriteDirectory.Init(szRewriteDirectory);
+		bPaths = cFileUtil.InitPath(&mszRewriteDirectory, szRewriteDirectory) && bPaths;
 	}
 	else
 	{
@@ -67,18 +68,10 @@ bool CDurableFileController::Init(const char* szDirectory, const char* szRewrite
 	{
 		szMarkRewrite = "Mark2.Rewrite";
 	}
-	szStart.Init(szDirectory);
-	cFileUtil.AppendToPath(&szStart, szMarkWrite);
-	if (mbDurable)
-	{
-		szRewrite.Init(szRewriteDirectory);
-	}
-	else
-	{
-		szRewrite.Init(szDirectory);
-	}
-	cFileUtil.AppendToPath(&szRewrite, szMarkRewrite);
-	mcDurableSet.Init(szStart.Text(), szRewrite.Text());
+	bPaths = cFileUtil.InitPathIn(&szStart, szDirectory, szMarkWrite) && bPaths;
+	bPaths = cFileUtil.InitPathIn(&szRewrite, mbDurable ? szRewriteDirectory : szDirectory, szMarkRewrite) && bPaths;
+	//Without a path that is whole the set has no marks, and never begins.
+	bPaths = mcDurableSet.Init(bPaths ? szStart.Text() : NULL, bPaths ? szRewrite.Text() : NULL) && bPaths;
 	szRewrite.Kill();
 	szStart.Kill();
 
@@ -89,6 +82,10 @@ bool CDurableFileController::Init(const char* szDirectory, const char* szRewrite
 	if (mbDurable && (StringInsensitiveCompare(szDirectory, szRewriteDirectory) == 0))
 	{
 		return gcLogger.Error2(__METHOD__, " Controller directory and rewrite directory must be different.", NULL);
+	}
+	if (!bPaths)
+	{
+		return gcLogger.Error2(__METHOD__, " There is no memory for the paths of the files in [", szDirectory, "].", NULL);
 	}
 	return true;
 }

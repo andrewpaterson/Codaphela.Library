@@ -38,6 +38,8 @@ ignored.
 - `szPrimary`: the primary directory's name within it, or NULL or "" to use the working directory itself.
 - `szBackup`: the backup directory's name within it, or NULL or "" for none.
 - `bRemoveWorkingDirectory`: whether to delete the working directory first ([`CFileUtil::RemoveDir`]).
+- Returns: false if there is no memory for the whole of a name.  The names aren't to be used then, but Kill is still
+  called.
 
 ### [`CIndexTreeHelper::Kill`]
 

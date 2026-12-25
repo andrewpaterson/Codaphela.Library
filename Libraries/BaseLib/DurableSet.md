@@ -77,6 +77,15 @@ while mbStopping is true.
 
 Initialises the set empty and closed, with syncing on, keeping the two marks' paths.
 
+- Returns: false if the set doesn't have both paths (HasMarks).  It can't begin or recover then, but Kill is still
+  called.
+
+### [`CDurableSet::HasMarks`]
+
+Whether the set has a path for each of its two marks.  A path that was given as NULL or empty, or that there was no
+memory to copy, is empty.  Begin and Recover do nothing without both, since a commit without marks couldn't be
+recovered.
+
 ### [`CDurableSet::Kill`]
 
 Frees the list of files and the marks' paths.  It doesn't touch the files.
@@ -100,13 +109,13 @@ Finishes or undoes an End a crash interrupted, as the class section says, then d
 no marks, nothing was interrupted, and it checks that each file in the set matches its backup (CheckFilesIdentical,
 logging a mismatch).
 
-- Returns: false, logged, if the bracket is open, if a copy or a mark's deletion failed, or if only the rewrite mark
-  exists; with no marks, whether every file matched.
+- Returns: false, logged, if the bracket is open, if the set has no paths for its marks, if a copy or a mark's deletion
+  failed, or if only the rewrite mark exists; with no marks, whether every file matched.
 
 ### [`CDurableSet::Begin`]
 
-Opens the bracket, unless it is open already or a mark exists: a mark means an End was interrupted, and Recover must
-run first.
+Opens the bracket, unless it is open already, the set has no paths for its marks (HasMarks) or a mark exists: a mark
+means an End was interrupted, and Recover must run first.
 
 - Returns: whether the bracket opened.  Each refusal is logged.
 
