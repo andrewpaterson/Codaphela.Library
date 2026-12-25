@@ -328,6 +328,23 @@ struct SChordOverlapSide
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Marks a block's input used, and steps to the next block when all of it is.
+//
+//////////////////////////////////////////////////////////////////////////
+static void UseBlockInput(size uiInput, size uiSize, uint32* puiUsed, size* puiBlock, size* puiBlockStart)
+{
+	*puiUsed |= (uint32)1 << uiInput;
+	if (*puiUsed == (((uint32)1 << uiSize) - 1))
+	{
+		*puiUsed = 0;
+		(*puiBlock)++;
+		*puiBlockStart += uiSize;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Tries every pairing of the next input of A's current block with the
 // next of B's, each block's inputs being in any order.  uiBlockStartA is
 // the first input of A's block uiBlockA, uiUsedA which of its inputs have
@@ -375,25 +392,15 @@ bool BlocksOverlap(SChordOverlapSide* psA, size uiBlockA, size uiBlockStartA, ui
 				continue;
 			}
 
-			uiNextUsedA = uiUsedA | ((uint32)1 << i);
+			uiNextUsedA = uiUsedA;
 			uiNextBlockA = uiBlockA;
 			uiNextBlockStartA = uiBlockStartA;
-			if (uiNextUsedA == (((uint32)1 << uiSizeA) - 1))
-			{
-				uiNextUsedA = 0;
-				uiNextBlockA++;
-				uiNextBlockStartA += uiSizeA;
-			}
+			UseBlockInput(i, uiSizeA, &uiNextUsedA, &uiNextBlockA, &uiNextBlockStartA);
 
-			uiNextUsedB = uiUsedB | ((uint32)1 << j);
+			uiNextUsedB = uiUsedB;
 			uiNextBlockB = uiBlockB;
 			uiNextBlockStartB = uiBlockStartB;
-			if (uiNextUsedB == (((uint32)1 << uiSizeB) - 1))
-			{
-				uiNextUsedB = 0;
-				uiNextBlockB++;
-				uiNextBlockStartB += uiSizeB;
-			}
+			UseBlockInput(j, uiSizeB, &uiNextUsedB, &uiNextBlockB, &uiNextBlockStartB);
 
 			if (BlocksOverlap(psA, uiNextBlockA, uiNextBlockStartA, uiNextUsedA, psB, uiNextBlockB, uiNextBlockStartB, uiNextUsedB))
 			{
@@ -613,26 +620,23 @@ size FindLongestAction(UInputChordCriteria* puCriteria)
 	size					uiNumElements;
 
 	iLongest = MAX_UINT;
-	switch (puCriteria->eType.eAction)
+	if (puCriteria->eType.eAction == BAA_Unknown)
 	{
-	case BAA_Unknown:
-		break;
-	case BAA_Active:
-		return puCriteria->cActive.Size();
-	case BAA_Inactive:
-		return puCriteria->cInactive.Size();
-	case BAA_Group:
-		return puCriteria->cGroup.Size();
-	case BAA_Ordered:
-		uiNumElements = puCriteria->cGroup.mausBasicActionCriteria.NumElements();
-		for (i = 0; i < uiNumElements; i++)
+		return iLongest;
+	}
+	if (puCriteria->eType.eAction != BAA_Ordered)
+	{
+		return ActionCriteriaSize(puCriteria);
+	}
+
+	uiNumElements = puCriteria->cGroup.mausBasicActionCriteria.NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		puIterCriteria = (UInputChordCriteria*)puCriteria->cGroup.mausBasicActionCriteria.Get(i);
+		iCurrent = FindLongestAction(puIterCriteria);
+		if ((iCurrent > iLongest) || (iLongest == MAX_UINT))
 		{
-			puIterCriteria = (UInputChordCriteria*)puCriteria->cGroup.mausBasicActionCriteria.Get(i);
-			iCurrent = FindLongestAction(puIterCriteria);
-			if ((iCurrent > iLongest) || (iLongest == MAX_UINT))
-			{
-				iLongest = iCurrent;
-			}
+			iLongest = iCurrent;
 		}
 	}
 	return iLongest;
