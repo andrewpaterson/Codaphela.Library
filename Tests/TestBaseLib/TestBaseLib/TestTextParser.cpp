@@ -1,5 +1,6 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/TextParser.h"
+#include "BaseLib/TextPosition.h"
 #include "TestLib/Assert.h"
 
 
@@ -1133,6 +1134,49 @@ void TestTextParserOctalSeparator(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A text is a pointer and a length: what is in memory after it isn't read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserTextEnd(void)
+{
+	CTextParser				cTextParser;
+	CTextPositionPrinter	cPrinter;
+	CExternalString		cText;
+	STextPosition			sPosition;
+	CChars					sz;
+	float128				ldf;
+	const char*				szText;
+
+	cTextParser.Init("1.5e3", 3);
+	AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_ALL, NULL, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, true));
+	AssertDouble(1.5, (double)ldf, 3);
+	cTextParser.Kill();
+	cTextParser.Init("12.5", 2);
+	AssertTrifalse(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, NULL, FLOAT_EXPONENT_ALL, NULL, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, true));
+	cTextParser.Kill();
+
+	szText = "a\nbZZZ";
+	cTextParser.Init(szText, 3);
+	AssertTritrue(cTextParser.FindExactIdentifier("b"));
+	sz.Init();
+	cTextParser.PrintPosition(&sz);
+	AssertString("[2]:  b\n      ^\n", sz.Text());
+	sz.Kill();
+	cTextParser.Kill();
+
+	cText.Init(szText, 3);
+	sPosition.Init(szText, 3, &szText[2]);
+	cPrinter.Init(&cText, &sPosition);
+	sz.Init();
+	cPrinter.PrintPosition(&sz);
+	AssertString("[2]:  b\n      ^\n", sz.Text());
+	sz.Kill();
+	cPrinter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1162,6 +1206,7 @@ void TestTextParser(void)
 	TestTextParserIntegerSuffix();
 	TestTextParserIntegerNone();
 	TestTextParserOctalSeparator();
+	TestTextParserTextEnd();
 
 	TestStatistics();
 }

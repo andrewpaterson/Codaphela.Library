@@ -190,10 +190,14 @@ void CTextPositionPrinter::PrintPositionMultilineParser(CChars* pszDest)
 	{
 		iLineEnd = miTextLength;
 	}
+	else
+	{
+		iLineEnd++;
+	}
 
 	iParserPos = iUsedLength;
 
-	szParserLine.Init(&mszText[iPreviousLineEnd], 0, (size)(iLineEnd + 1 - iPreviousLineEnd));
+	szParserLine.Init(&mszText[iPreviousLineEnd], 0, (size)(iLineEnd - iPreviousLineEnd));
 	szParserLine.Replace("\n", " ");
 	szParserLine.Replace("\r", " ");
 

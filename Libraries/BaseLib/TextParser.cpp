@@ -1335,8 +1335,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 			tResult = GetDigits(&ulliWholeNumber, NULL, &iNumWholeDigits, &uiWholeDropped, false, false, uiBase, uiAllowedSeparator);
 			if (tResult == TRITRUE)
 			{
-				cCurrent = mszParserPos[0];
-				if (cCurrent == '.')
+				if (!mbOutsideText && (mszParserPos[0] == '.'))
 				{
 					StepRight();
 
@@ -1375,8 +1374,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 					iNumExponentDigits = 0;
 					if (uiBase == 10)
 					{
-						cCurrent = mszParserPos[0];
-						if (cCurrent == 'E' || cCurrent == 'e')
+						if (!mbOutsideText && ((mszParserPos[0] == 'E') || (mszParserPos[0] == 'e')))
 						{
 							iExponent = FLOAT_EXPONENT_DECIMAL;
 							StepRight();
@@ -1401,8 +1399,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 					}
 					else if (uiBase == 16)
 					{
-						cCurrent = mszParserPos[0];
-						if (cCurrent == 'P' || cCurrent == 'p')
+						if (!mbOutsideText && ((mszParserPos[0] == 'P') || (mszParserPos[0] == 'p')))
 						{
 							iExponent = FLOAT_EXPONENT_BINARY;
 							StepRight();
@@ -2623,10 +2620,14 @@ void CTextParser::PrintPositionMultilineParser(CChars* pszDest)
 	{
 		iLineEnd = Length();
 	}
+	else
+	{
+		iLineEnd++;
+	}
 
 	iParserPos = UsedLength();
 
-	szParserLine.Init(&mszStartOfText[iPreviousLineEnd], 0, (size)(iLineEnd + 1 - iPreviousLineEnd));
+	szParserLine.Init(&mszStartOfText[iPreviousLineEnd], 0, (size)(iLineEnd - iPreviousLineEnd));
 	szParserLine.Replace("\n", " ");
 	szParserLine.Replace("\r", "");
 
