@@ -761,12 +761,15 @@ void TestArrayGrowFailsStrings(void)
 	AssertFalse(cWriter.WriteBOM());
 	AssertInt(0, cWriter.WriteCharacters());
 	AssertSize(0, auiDest.NumElements());
+	cWriter.Kill();
 	cWriter.Init(&cReader, UE_Latin1, &auiDest);
 	AssertInt(0, cWriter.WriteCharacters());
 	AssertSize(0, auiDest.NumElements());
+	cWriter.Kill();
 	cWriter.Init(&cReader, UE_UTF8, &auiDest);
 	AssertTrue(cWriter.WriteBOM());
 	AssertSize(0, auiDest.NumElements());
+	cWriter.Kill();
 	cAlloc.mbFail = false;
 	auiDest.Kill();
 	AssertInt(0, (int)cAlloc.miAllocations);

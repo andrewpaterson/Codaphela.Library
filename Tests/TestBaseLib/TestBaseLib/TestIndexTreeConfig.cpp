@@ -265,7 +265,6 @@ void TestIndexTreeMemoryConfigBadOrderer(void)
 	SLogConfig			sLogConfig;
 	char*				szName;
 	lsize				i;
-	bool				bResult;
 
 	cIndex.Init(IKR_No, LifeAlloc<CAccessDataOrderer, CIndexTreeDataOrderer>());
 	AssertNotNull(cIndex.Put((uint8*)"Key", 3, "Data", 5));
@@ -294,9 +293,8 @@ void TestIndexTreeMemoryConfigBadOrderer(void)
 
 	AssertTrue(cFile.Seek(0, EFSO_SET));
 	sLogConfig = gcLogger.SetSilent();
-	bResult = cIndex.Read(&cFile);
+	AssertFalse(cIndex.Read(&cFile));
 	gcLogger.SetConfig(&sLogConfig);
-	AssertFalse(bResult);
 	AssertTrue(cFile.Close());
 	cFile.Kill();
 }
