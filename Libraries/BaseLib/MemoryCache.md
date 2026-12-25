@@ -66,8 +66,8 @@ whole, then calls PostAllocate to link the new element in.  If the callback refu
 it stay in the cache, those before it are taken out, and there is no room for the new one.  The new element's bytes
 hold whatever was there before.
 
-- Returns: the element's bytes; NULL if the element and its descriptor are larger than the whole cache, or the
-  callback refused an eviction.
+- Returns: the element's bytes; NULL if the element and its descriptor are larger than the whole cache, there is no
+  memory for the list of what to evict, or the callback refused an eviction.
 
 ### [`CMemoryCache::GetSize`]
 
@@ -152,7 +152,8 @@ block's start otherwise or when the cache is empty.  It fills pcPreAllocationRes
 the descriptor, and the elements in the way ([`CCircularMemoryList::FindOverlapping`]).
 
 - `pcPreAllocationResult`: initialised with the element's size; filled in.
-- Returns: false if the element and its descriptor are larger than the whole cache.
+- Returns: false if the element and its descriptor are larger than the whole cache, or, logging an error, if there is
+  no memory for the list of what is in the way: one left out would be written over without being evicted.
 
 ### [`CMemoryCache::PostAllocate`]
 

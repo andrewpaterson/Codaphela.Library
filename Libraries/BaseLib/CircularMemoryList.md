@@ -339,4 +339,5 @@ at the start that the new element lies over, so they leave first.
 
 [`CMemoryCache::PreAllocate`] calls it to find what to evict.
 
-- Returns: how many elements it added.
+- Returns: how many elements are in the way.  The list has fewer if there was no memory for some of them, which the
+  caller sees by comparing the two.
