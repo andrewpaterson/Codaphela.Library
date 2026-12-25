@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B122, C1-C3, D1 (freestanding headers) and E done; B123 to B125, found building B120 to B122, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: the checks B120 to B122 still owe (the 65 suites, and the IDE's checker over the solutions), then B123 to B125, when I say so
+Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B125, C1-C3, D1 (freestanding headers) and E done; B126 to B128, found building B123 to B125, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B126 to B128, when I say so
 Waiting on the user: whether a friend function is known by more than its name (AccessFriendByNameOnlyRefused, "Where it stands")
 
 C++14 compliance: where it stands and what is left
@@ -2338,6 +2338,30 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       member's declaration for one that makes no object, as an extern one is, and an instance's member is given its bound
       once its definition is seen (CCPPInstantiator::CompleteStaticArray).  Six cases in Clause14c.txt, three in
       Clause09t.txt.
+  126. Planned (added 2026-12-25, the user's standing rule; found building B124, and older than it): a wrong answer,
+      and valid code refused.  An operator function that isn't a member is looked for by its operator only where it is
+      used as one ([over.oper] 1, 4):
+        - A call by a qualified name ignores what qualifies it: with namespace A { struct S { }; int operator+(S, int); }
+          and namespace B { int operator+(A::S, long); }, B::operator+(s, 4) calls A's ([basic.lookup.qual] 1,
+          [basic.lookup.argdep] 1).
+        - Its address is refused, "The name has not been declared": int (*p)(S, int) = &operator+;, operator+ as an
+          argument or a template argument, &N::operator+, &operator+<int> and &operator"" _k ([over.over] 1).
+        - A literal operator that isn't a template called by its name, operator"" _k(5ull), is refused ([over.literal] 7).
+        a. A name that is an operator's finds the functions its scope, or the one that qualifies it, declares, as an
+           identifier does, and is bound to them (CCPPBinder::ResolveName, CCPPOverloads::FindAddressedFunction).
+        b. As B66's c.
+  127. Planned (added 2026-12-25, the user's standing rule; found building B123, and older than it): wrong code
+      accepted.  A variable of a class or a namespace declared again outside it as a function: struct X { static int k; };
+      int X::k();, and namespace N { extern int k; } int N::k(); ([class.mfct] 2, [namespace.memdef] 2).
+        a. A declaration whose qualified name is a variable's, and that is a function's by its declarator, is an error.
+        b. As B66's c.
+  128. Planned (added 2026-12-25, the user's standing rule; found building B124, and older than it): valid code
+      refused.  A class template's friend that is a function template's specialisation for the class's own parameter
+      isn't given access: with template<class T> class B { static const int k = 7; friend int F<T>(V<T>, int); };, F's
+      B<T>::k is refused, "The member is private" ([temp.friend] 1, [class.friend] 1).  F<int>, F<> and a friend that
+      isn't given its arguments are given it.
+        a. CCPPAccess::IsFriendFunction works out the friend's arguments with the class's instance's bindings.
+        b. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
