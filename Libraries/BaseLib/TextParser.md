@@ -167,7 +167,7 @@ Steps over a line feed if the position is on one, and does nothing if it isn't o
 ### [`CTextParser::Restart`]
 
 Moves the position back to the start of the text, line 0 and column 0, and empties the saved positions but for the
-start, pushed again.  It makes the saved positions anew without the room Init gave them.  Nothing calls it.
+start, pushed again.  Nothing calls it.
 
 ### [`CTextParser::PushPosition`]
 
@@ -214,8 +214,7 @@ Returns the column the position is at, from 0, in bytes.
 
 ### [`CTextParser::Length`]
 
-How many bytes the text has, worked out from its first and last characters.  For a parser with no text (Init()) both
-are NULL and it returns 1, which is wrong; IsEmpty is right for one.
+How many bytes the text has: 0 for an empty text, and for a parser with none (Init()).
 
 ### [`CTextParser::RemainingLength`]
 
@@ -223,7 +222,7 @@ How many bytes are left from the position to the end of the text, the position's
 
 ### [`CTextParser::UsedLength`]
 
-How many bytes the position is from the start of the text.
+How many bytes the position is from the start of the text: 0 before the start.
 
 ### [`CTextParser::SearchLength`]
 
@@ -498,7 +497,7 @@ An `x` or a `u` with no digit after it returns [`TRIERROR`].  A byte of 0x80 or 
 
 Faults, tested:
 
-- bAllowUTF16 isn't read: a `\u` character is two bytes wide whether the caller allows it or not.
+- A character two bytes wide, a `\u` one or an `\x` of more than two digits' worth, is an error unless bAllowUTF16.
 - `''` returns [`TRIERROR`]: the second quote is read as the character.
 
 - `pc`: is set to the character's value.
@@ -520,7 +519,7 @@ A backslash at the end of a line isn't a continued string: it returns [`TRIERROR
 
 - `uiDestByteLength`: how many bytes pvDest holds.  A string whose characters are all a byte wide needs one more than
   it has characters, and one with a two-byte character twice that.
-- `bAllowUTF16`: not read (see GetCharacterLiteral).
+- `bAllowUTF16`: whether a character may be two bytes wide.  One that is is an error if not.
 - `piCharacterCount`: is set to how many characters were read, the zero not counted.  May be NULL.
 - `puiCharacterWidth`: is set to 1 or 2, the size of each character written.  May be NULL.
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no double quote is next; [`TRIERROR`] for an escape that is wrong, a string
