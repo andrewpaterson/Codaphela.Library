@@ -97,18 +97,7 @@ void CImageCelTransparent::CropTransparentBorders(void)
 //////////////////////////////////////////////////////////////////////////
 void CImageCelTransparent::GetAllChannels(CArrayChannel* pasChannels)
 {
-	int			iOpacity;
-	SChannel	sTransparent;
-
-	iOpacity = IMAGE_OPACITY;
-	mpSourceImage->GetAllChannels(pasChannels);
-	if (!mpSourceImage->HasChannel(iOpacity))
-	{
-		//Just use the first type.
-		sTransparent.eType = pasChannels->Get(0)->eType;
-		sTransparent.iChannel = iOpacity;
-		pasChannels->InsertAt(&sTransparent, 0);
-	}
+	GetAllChannelsWithOpacity(pasChannels);
 }
 
 

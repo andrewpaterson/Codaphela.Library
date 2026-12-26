@@ -383,6 +383,27 @@ void CImageCel::GetAllChannels(CArrayChannel* pasChannels)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The source image's channels, and an opacity channel for a cel whose
+// transparency is not in its image.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageCel::GetAllChannelsWithOpacity(CArrayChannel* pasChannels)
+{
+	SChannel	sOpacity;
+
+	mpSourceImage->GetAllChannels(pasChannels);
+	if (!mpSourceImage->HasChannel(IMAGE_OPACITY))
+	{
+		//Just use the first type.
+		sOpacity.eType = pasChannels->Get(0)->eType;
+		sOpacity.iChannel = IMAGE_OPACITY;
+		pasChannels->InsertAt(&sOpacity, 0);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageCel::MustFixDrawOpacity(void)

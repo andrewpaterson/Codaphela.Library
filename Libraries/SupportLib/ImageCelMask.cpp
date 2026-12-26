@@ -116,9 +116,6 @@ void CImageCelMask::CropTransparentBorders(void)
 //////////////////////////////////////////////////////////////////////////
 void CImageCelMask::GetAllChannels(CArrayChannel* pasChannels)
 {
-	int			iOpacity;
-	SChannel	sTransparent;
-
 	if (mbFilled)
 	{
 		//If the borders defined a rectangle without bits cut out then we don't need to worry about wether
@@ -128,15 +125,7 @@ void CImageCelMask::GetAllChannels(CArrayChannel* pasChannels)
 	else
 	{
 		//If the borders are irregular then opacity is implied.
-		iOpacity = IMAGE_OPACITY;
-		mpSourceImage->GetAllChannels(pasChannels);
-		if (!mpSourceImage->HasChannel(iOpacity))
-		{
-			//Just use the first type.
-			sTransparent.eType = pasChannels->Get(0)->eType;
-			sTransparent.iChannel = iOpacity;
-			pasChannels->InsertAt(&sTransparent, 0);
-		}
+		GetAllChannelsWithOpacity(pasChannels);
 	}
 }
 

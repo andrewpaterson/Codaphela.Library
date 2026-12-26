@@ -79,6 +79,9 @@ public:
 			int32			GetSourceTop(void) const;
 
 			void			CopyParam(SImageCopy* psCopy, int32 iDestX, int32 iDestY, int32 iDestWith, int32 iDestHeight);
+
+protected:
+			void			GetAllChannelsWithOpacity(CArrayChannel* pasChannels);
 };
 
 
