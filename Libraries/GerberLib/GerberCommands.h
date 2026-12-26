@@ -33,6 +33,8 @@ public:
 	void								Init(void);
 	void								Kill(void);
 
+	//Those with text of their own (a comment, an attribute, an aperture's definition or macro) return NULL, and add nothing, if
+	//there's no memory for it.
 	CGerberCommandComment*				AddComment(size uiCommentLength);
 	CGerberCommandMeasurementMode*		AddModeSet(EGerberMeasurementMode eMode);
 	CGerberCommandFileAttribute*		AddFileAttribute(size iNameLength);

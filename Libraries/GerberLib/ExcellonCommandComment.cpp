@@ -5,10 +5,11 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CExcellonCommandComment::Init(const char* szComment, size uiLength)
+bool CExcellonCommandComment::Init(const char* szComment, size uiLength)
 {
 	CExcellonCommand::Init(EC_Comment);
 	mszComment.Init(szComment, 0, uiLength);
+	return mszComment.Length() == uiLength;
 }
 
 

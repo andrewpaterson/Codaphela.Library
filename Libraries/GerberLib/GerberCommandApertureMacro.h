@@ -22,14 +22,14 @@ protected:
 	CListVariable	macPrimitives;
 
 public:
-	void								Init(size iNameLength);
+	bool								Init(size iNameLength);  //False if there's no memory for the name.
 	void								Kill(void);
 
 	bool								IsApertureMacro(void) const;
 
 	char*								NameText(void);
 	void								SetName(const char* szNewName);
-	CGerberApertureMacroComment*		AddComment(size uiLength);
+	CGerberApertureMacroComment*		AddComment(size uiLength);  //NULL if there's no memory for it.
 	CGerberApertureMacroCircle*			AddCircle(CCalculatorSymbols* pcSymbols, bool bSkipWhitespace);
 	CGerberApertureMacroCenterLine*		AddCenterLine(CCalculatorSymbols* pcSymbols, bool bSkipWhitespace);
 	CGerberApertureMacroOutline*		AddOutline(CCalculatorSymbols* pcSymbols, bool bSkipWhitespace);

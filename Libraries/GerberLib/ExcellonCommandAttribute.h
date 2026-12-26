@@ -13,10 +13,10 @@ protected:
 	CArrayChars	maszValues;
 
 public:
-	void	Init(EExcellonCommandEnum eType, const char* szName, size uiLength);
+	bool	Init(EExcellonCommandEnum eType, const char* szName, size uiLength);  //False if there's no memory for the name.
 	void	Kill(void);
 
-	void	AddValue(const char* szValue, size uiLength);
+	bool	AddValue(const char* szValue, size uiLength);  //False if there's no memory for it.
 
 	char*	NameText(void);
 	size	NumValues(void) const;

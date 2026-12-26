@@ -5,9 +5,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandObjectAttribute::Init(size iNameLength)
+bool CGerberCommandObjectAttribute::Init(size iNameLength)
 {
-	CGerberCommandAttribute::Init(GC_TO, iNameLength);
+	return CGerberCommandAttribute::Init(GC_TO, iNameLength);
 }
 
 

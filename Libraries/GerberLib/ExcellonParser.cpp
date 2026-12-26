@@ -158,7 +158,10 @@ ETristate CExcellonParser::ParseComment(void)
 	//"; #@! TD" deletes the aperture attributes.
 	if (LineIs("; #@! TD") || LineStartsWith("; #@! TD."))
 	{
-		mpcCommands->AddAttribute(EC_DeleteAttribute, &mszLine[8], muiLineLength - 8);
+		if (mpcCommands->AddAttribute(EC_DeleteAttribute, &mszLine[8], muiLineLength - 8) == NULL)
+		{
+			return Error("There is no memory for its text, could not parse Command:");
+		}
 		return TRITRUE;
 	}
 
@@ -174,6 +177,10 @@ ETristate CExcellonParser::ParseComment(void)
 			uiEnd++;
 		}
 		pcAttribute = mpcCommands->AddAttribute(eType, &mszLine[uiStart], uiEnd - uiStart);
+		if (pcAttribute == NULL)
+		{
+			return Error("There is no memory for its text, could not parse Command:");
+		}
 
 		while (uiEnd < muiLineLength)
 		{
@@ -183,7 +190,10 @@ ETristate CExcellonParser::ParseComment(void)
 			{
 				uiEnd++;
 			}
-			pcAttribute->AddValue(&mszLine[uiStart], uiEnd - uiStart);
+			if (!pcAttribute->AddValue(&mszLine[uiStart], uiEnd - uiStart))
+			{
+				return Error("There is no memory for its text, could not parse Command:");
+			}
 		}
 		return TRITRUE;
 	}
@@ -193,7 +203,10 @@ ETristate CExcellonParser::ParseComment(void)
 	{
 		uiStart++;
 	}
-	mpcCommands->AddComment(&mszLine[uiStart], muiLineLength - uiStart);
+	if (mpcCommands->AddComment(&mszLine[uiStart], muiLineLength - uiStart) == NULL)
+	{
+		return Error("There is no memory for its text, could not parse Command:");
+	}
 	return TRITRUE;
 }
 

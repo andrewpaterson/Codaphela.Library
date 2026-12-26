@@ -12,10 +12,10 @@ protected:
 	CArrayChars		mszValues;
 
 public:
-	void	Init(EGerberCommandEnum eType, size iNameLength);
+	bool	Init(EGerberCommandEnum eType, size iNameLength);  //False if there's no memory for the name.
 	void	Kill(void);
 
-	char*	AddValue(size iValueLength);
+	char*	AddValue(size iValueLength);  //NULL if there's no memory for it.
 
 	char*	NameText(void);
 

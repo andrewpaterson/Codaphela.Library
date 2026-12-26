@@ -424,13 +424,38 @@ void CExcellonDrillMerger::SortTools(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An attribute and its values.  False if there's no memory for them.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ExcellonMergeAttribute(CExcellonCommands* pcCommands, EExcellonCommandEnum eType, const char* szName, CArrayChars* paszValues)
+{
+	CExcellonCommandAttribute*	pcAttribute;
+	size						i;
+	bool						bResult;
+
+	pcAttribute = pcCommands->AddAttribute(eType, szName, (size)strlen(szName));
+	if (pcAttribute == NULL)
+	{
+		return false;
+	}
+	bResult = true;
+	for (i = 0; i < paszValues->NumElements(); i++)
+	{
+		bResult &= pcAttribute->AddValue(paszValues->Get(i)->Text(), paszValues->Get(i)->Length());
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CExcellonDrillMerger::Write(CChars* psz)
 {
 	CExcellonCommands			cCommands;
 	CExcellonWriter				cWriter;
-	CExcellonCommandAttribute*	pcAttribute;
+	CArrayChars					aszSoftware;
 	CExcellonCommandCoordinate*	pcHit;
 	CExcellonCommandSlot*		pcSlot;
 	CExcellonMergeTool*			pcTool;
@@ -447,19 +472,16 @@ bool CExcellonDrillMerger::Write(CChars* psz)
 	cCommands.Init();
 	cCommands.AddCode(EC_HeaderStart);
 	szComment = "DRILL file {Codaphela GerberLib} panel";
-	cCommands.AddComment(szComment, strlen(szComment));
+	bResult = cCommands.AddComment(szComment, strlen(szComment)) != NULL;
 	szFormat = "FORMAT={-:-/ absolute / metric / decimal}";
-	cCommands.AddComment(szFormat, strlen(szFormat));
-	pcAttribute = cCommands.AddAttribute(EC_FileAttribute, ".GenerationSoftware", strlen(".GenerationSoftware"));
-	pcAttribute->AddValue("Codaphela", strlen("Codaphela"));
-	pcAttribute->AddValue("GerberLib", strlen("GerberLib"));
+	bResult &= cCommands.AddComment(szFormat, strlen(szFormat)) != NULL;
+	aszSoftware.Init();
+	bResult &= (aszSoftware.Add("Codaphela") != NULL) && (aszSoftware.Add("GerberLib") != NULL);
+	bResult &= ExcellonMergeAttribute(&cCommands, EC_FileAttribute, ".GenerationSoftware", &aszSoftware);
+	aszSoftware.Kill();
 	if (maszFileFunction.NumElements() > 0)
 	{
-		pcAttribute = cCommands.AddAttribute(EC_FileAttribute, ".FileFunction", strlen(".FileFunction"));
-		for (i = 0; i < maszFileFunction.NumElements(); i++)
-		{
-			pcAttribute->AddValue(maszFileFunction.Get(i)->Text(), maszFileFunction.Get(i)->Length());
-		}
+		bResult &= ExcellonMergeAttribute(&cCommands, EC_FileAttribute, ".FileFunction", &maszFileFunction);
 	}
 	cCommands.AddFormat(2);
 	cCommands.AddUnit(EU_Millimeters);
@@ -468,11 +490,7 @@ bool CExcellonDrillMerger::Write(CChars* psz)
 		pcTool = mapcTools.GetPtr(i);
 		if (pcTool->maszFunction.NumElements() > 0)
 		{
-			pcAttribute = cCommands.AddAttribute(EC_ApertureAttribute, ".AperFunction", strlen(".AperFunction"));
-			for (j = 0; j < pcTool->maszFunction.NumElements(); j++)
-			{
-				pcAttribute->AddValue(pcTool->maszFunction.Get(j)->Text(), pcTool->maszFunction.Get(j)->Length());
-			}
+			bResult &= ExcellonMergeAttribute(&cCommands, EC_ApertureAttribute, ".AperFunction", &pcTool->maszFunction);
 		}
 		cCommands.AddToolDefine((uint32)(i + 1), &pcTool->mcDiameter);
 	}
@@ -505,7 +523,7 @@ bool CExcellonDrillMerger::Write(CChars* psz)
 	cCommands.AddCode(EC_EndOfProgram);
 
 	cWriter.Init();
-	bResult = cWriter.Write(&cCommands, psz);
+	bResult = bResult && cWriter.Write(&cCommands, psz);
 	cWriter.Kill();
 	cCommands.Kill();
 	return bResult;

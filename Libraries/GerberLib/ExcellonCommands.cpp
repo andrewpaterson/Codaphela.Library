@@ -7,6 +7,18 @@ pcCommand = (type*)macCommands.Add(sizeof(type)); \
 New<type>(pcCommand);
 
 
+//As ADD_COMMAND, for a command with text of its own: returns NULL if there's no memory for the command.
+#define ADD_TEXT_COMMAND(type) 	type*	pcCommand;\
+pcCommand = (type*)macCommands.Add(sizeof(type)); \
+if (pcCommand == NULL) { return NULL; } \
+New<type>(pcCommand);
+
+//Returns the command, or takes it out and returns NULL if there was no memory for its text (Init was false).
+#define RETURN_TEXT_COMMAND(bInitialised) \
+if (!(bInitialised)) { pcCommand->Kill(); macCommands.RemoveAt(macCommands.NumElements() - 1); return NULL; } \
+return pcCommand;
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -53,9 +65,8 @@ CExcellonCommandCode* CExcellonCommands::AddCode(EExcellonCommandEnum eType)
 //////////////////////////////////////////////////////////////////////////
 CExcellonCommandComment* CExcellonCommands::AddComment(const char* szComment, size uiLength)
 {
-	ADD_COMMAND(CExcellonCommandComment);
-	pcCommand->Init(szComment, uiLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CExcellonCommandComment);
+	RETURN_TEXT_COMMAND(pcCommand->Init(szComment, uiLength));
 }
 
 
@@ -65,9 +76,8 @@ CExcellonCommandComment* CExcellonCommands::AddComment(const char* szComment, si
 //////////////////////////////////////////////////////////////////////////
 CExcellonCommandAttribute* CExcellonCommands::AddAttribute(EExcellonCommandEnum eType, const char* szName, size uiLength)
 {
-	ADD_COMMAND(CExcellonCommandAttribute);
-	pcCommand->Init(eType, szName, uiLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CExcellonCommandAttribute);
+	RETURN_TEXT_COMMAND(pcCommand->Init(eType, szName, uiLength));
 }
 
 

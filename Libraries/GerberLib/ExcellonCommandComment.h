@@ -10,7 +10,7 @@ protected:
 	CChars	mszComment;
 
 public:
-	void	Init(const char* szComment, size uiLength);
+	bool	Init(const char* szComment, size uiLength);  //False if there's no memory for the comment.
 	void	Kill(void);
 
 	char*	Text(void);

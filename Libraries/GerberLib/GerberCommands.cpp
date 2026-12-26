@@ -7,6 +7,18 @@ pcCommand = (type*)macCommands.Add(sizeof(type)); \
 New<type>(pcCommand);
 
 
+//As ADD_COMMAND, for a command with text of its own: returns NULL if there's no memory for the command.
+#define ADD_TEXT_COMMAND(type) 	type*	pcCommand;\
+pcCommand = (type*)macCommands.Add(sizeof(type)); \
+if (pcCommand == NULL) { return NULL; } \
+New<type>(pcCommand);
+
+//Returns the command, or takes it out and returns NULL if there was no memory for its text (Init was false).
+#define RETURN_TEXT_COMMAND(bInitialised) \
+if (!(bInitialised)) { pcCommand->Kill(); macCommands.RemoveAt(macCommands.NumElements() - 1); return NULL; } \
+return pcCommand;
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -44,9 +56,8 @@ void CGerberCommands::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 CGerberCommandComment* CGerberCommands::AddComment(size uiCommentLength)
 {
-	ADD_COMMAND(CGerberCommandComment);
-	pcCommand->Init(uiCommentLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CGerberCommandComment);
+	RETURN_TEXT_COMMAND(pcCommand->Init(uiCommentLength));
 }
 
 
@@ -68,9 +79,8 @@ CGerberCommandMeasurementMode* CGerberCommands::AddModeSet(EGerberMeasurementMod
 //////////////////////////////////////////////////////////////////////////
 CGerberCommandFileAttribute* CGerberCommands::AddFileAttribute(size iNameLength)
 {
-	ADD_COMMAND(CGerberCommandFileAttribute);
-	pcCommand->Init(iNameLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CGerberCommandFileAttribute);
+	RETURN_TEXT_COMMAND(pcCommand->Init(iNameLength));
 }
 
 
@@ -80,9 +90,8 @@ CGerberCommandFileAttribute* CGerberCommands::AddFileAttribute(size iNameLength)
 //////////////////////////////////////////////////////////////////////////
 CGerberCommandApertureAttribute* CGerberCommands::AddApertureAttribute(size iNameLength)
 {
-	ADD_COMMAND(CGerberCommandApertureAttribute);
-	pcCommand->Init(iNameLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CGerberCommandApertureAttribute);
+	RETURN_TEXT_COMMAND(pcCommand->Init(iNameLength));
 }
 
 
@@ -92,9 +101,8 @@ CGerberCommandApertureAttribute* CGerberCommands::AddApertureAttribute(size iNam
 //////////////////////////////////////////////////////////////////////////
 CGerberCommandObjectAttribute* CGerberCommands::AddObjectAttribute(size iNameLength)
 {
-	ADD_COMMAND(CGerberCommandObjectAttribute);
-	pcCommand->Init(iNameLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CGerberCommandObjectAttribute);
+	RETURN_TEXT_COMMAND(pcCommand->Init(iNameLength));
 }
 
 
@@ -104,9 +112,8 @@ CGerberCommandObjectAttribute* CGerberCommands::AddObjectAttribute(size iNameLen
 //////////////////////////////////////////////////////////////////////////
 CGerberCommandDeleteAttribute* CGerberCommands::AddDeleteAttribute(size iNameLength)
 {
-	ADD_COMMAND(CGerberCommandDeleteAttribute);
-	pcCommand->Init(iNameLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CGerberCommandDeleteAttribute);
+	RETURN_TEXT_COMMAND(pcCommand->Init(iNameLength));
 }
 
 
@@ -116,9 +123,8 @@ CGerberCommandDeleteAttribute* CGerberCommands::AddDeleteAttribute(size iNameLen
 //////////////////////////////////////////////////////////////////////////
 CGerberCommandApertureDefine* CGerberCommands::AddApertureDefine(uint32 uiDCode, size iTemplateLength)
 {
-	ADD_COMMAND(CGerberCommandApertureDefine);
-	pcCommand->Init(uiDCode, iTemplateLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CGerberCommandApertureDefine);
+	RETURN_TEXT_COMMAND(pcCommand->Init(uiDCode, iTemplateLength));
 }
 
 
@@ -311,9 +317,8 @@ CGerberCommandStepAndRepeat* CGerberCommands::AddStepAndRepeat(uint32 uiXRepeats
 //////////////////////////////////////////////////////////////////////////
 CGerberCommandApertureMacro* CGerberCommands::AddApertureMacro(size iNameLength)
 {
-	ADD_COMMAND(CGerberCommandApertureMacro);
-	pcCommand->Init(iNameLength);
-	return pcCommand;
+	ADD_TEXT_COMMAND(CGerberCommandApertureMacro);
+	RETURN_TEXT_COMMAND(pcCommand->Init(iNameLength));
 }
 
 //////////////////////////////////////////////////////////////////////////

@@ -11,11 +11,12 @@ New<type>(pcPrimitive);
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandApertureMacro::Init(size iNameLength)
+bool CGerberCommandApertureMacro::Init(size iNameLength)
 {
 	CGerberCommand::Init(GC_AM);
 	szName.InitLength(iNameLength);
 	macPrimitives.Init();
+	return szName.Length() == iNameLength;
 }
 
 
@@ -68,8 +69,20 @@ void CGerberCommandApertureMacro::SetName(const char* szNewName)
 //////////////////////////////////////////////////////////////////////////
 CGerberApertureMacroComment* CGerberCommandApertureMacro::AddComment(size uiLength)
 {
-	ADD_PRIMITIVE(CGerberApertureMacroComment);
-	pcPrimitive->Init(uiLength);
+	CGerberApertureMacroComment*	pcPrimitive;
+
+	pcPrimitive = (CGerberApertureMacroComment*)macPrimitives.Add(sizeof(CGerberApertureMacroComment));
+	if (pcPrimitive == NULL)
+	{
+		return NULL;
+	}
+	New<CGerberApertureMacroComment>(pcPrimitive);
+	if (!pcPrimitive->Init(uiLength))
+	{
+		pcPrimitive->Kill();
+		macPrimitives.RemoveAt(macPrimitives.NumElements() - 1);
+		return NULL;
+	}
 	return pcPrimitive;
 }
 

@@ -5,6 +5,7 @@
 #include "GerberLib/ExcellonParser.h"
 #include "GerberLib/ExcellonInterpreter.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 #include "TestExcellon.h"
 
 
@@ -487,6 +488,49 @@ void TestExcellonKiCadAdder16Bit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An attribute whose values' memory is a test's allocator's.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestExcellonAttribute : public CExcellonCommandAttribute
+{
+public:
+	void UseMallocator(CMallocator* pcMalloc)
+	{
+		maszValues.Kill();
+		maszValues.Init(pcMalloc);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A value there's no memory for isn't added, and is said.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestExcellonAttributeNoMemory(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CTestExcellonAttribute	cAttribute;
+
+	cAlloc.Init();
+	AssertTrue(cAttribute.Init(EC_FileAttribute, ".FileFunction,Plated", 13));
+	AssertString(".FileFunction", cAttribute.NameText());
+	cAttribute.UseMallocator(&cAlloc);
+	AssertTrue(cAttribute.AddValue("Plated,1", 6));
+	cAlloc.mbFail = true;
+	AssertFalse(cAttribute.AddValue("A value that is longer than the room a string has before it is given more", 60));
+	AssertSize(1, cAttribute.NumValues());
+	AssertString("Plated", cAttribute.ValueText(0));
+	cAlloc.FailNever();
+	AssertTrue(cAttribute.AddValue("", 0));
+	AssertSize(2, cAttribute.NumValues());
+	cAttribute.Kill();
+	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestExcellon(void)
@@ -499,6 +543,7 @@ void TestExcellon(void)
 	TestExcellonInterpreter();
 	TestExcellonSlots();
 	TestExcellonKiCadAdder16Bit();
+	TestExcellonAttributeNoMemory();
 
 	TestStatistics();
 	NumberKill();

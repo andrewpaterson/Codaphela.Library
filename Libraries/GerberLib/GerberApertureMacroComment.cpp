@@ -5,10 +5,11 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberApertureMacroComment::Init(size uiCommentLength)
+bool CGerberApertureMacroComment::Init(size uiCommentLength)
 {
 	CGerberApertureMacro::Init(GAMP_Comment);
 	szComment.InitLength(uiCommentLength);
+	return szComment.Length() == uiCommentLength;
 }
 
 

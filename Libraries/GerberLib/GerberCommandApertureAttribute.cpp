@@ -5,9 +5,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandApertureAttribute::Init(size iNameLength)
+bool CGerberCommandApertureAttribute::Init(size iNameLength)
 {
-	CGerberCommandAttribute::Init(GC_TA, iNameLength);
+	return CGerberCommandAttribute::Init(GC_TA, iNameLength);
 }
 
 
