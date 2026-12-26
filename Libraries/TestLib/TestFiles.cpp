@@ -1,8 +1,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/Timer.h"
 #include "AssertStatistics.h"
 #include "TestFiles.h"
 
@@ -16,7 +16,7 @@ static bool			gabTestPartCalls[TEST_PART_MAX_CALLS];
 static size			guiTestPartRest = TEST_PART_MAX_CALLS;	//-rest: every call from it runs too.
 static size			guiTestPartCall = 0;
 static const char*	gszTestPartFile = "";
-static clock_t		giTestPartStart = 0;
+static int64		giTestPartStart = 0;	//Microseconds: a clock_t of 32 bits is negative after 36 minutes.
 static lsize		giTestPartTests = 0;
 static bool			gbTestPartTimes = false;
 static const char*	gszTestFilesOnly = NULL;
@@ -73,7 +73,7 @@ bool TestPartStarts(void)
 	{
 		printf("TESTSKIP %s %d\n", gszTestPartFile, (int)uiCall);
 	}
-	giTestPartStart = clock();
+	giTestPartStart = GetDebugMicroseconds();
 	giTestPartTests = TestsRun();
 	return bRuns;
 }
@@ -88,7 +88,7 @@ void TestPartEnds(void)
 {
 	if (gbTestPartTimes)
 	{
-		printf("TESTPART %s %d %.3f %d\n", gszTestPartFile, (int)(guiTestPartCall - 1), (double)(clock() - giTestPartStart) / CLOCKS_PER_SEC, (int)(TestsRun() - giTestPartTests));
+		printf("TESTPART %s %d %.3f %d\n", gszTestPartFile, (int)(guiTestPartCall - 1), (double)(GetDebugMicroseconds() - giTestPartStart) / 1000000.0, (int)(TestsRun() - giTestPartTests));
 		fflush(stdout);
 	}
 }
