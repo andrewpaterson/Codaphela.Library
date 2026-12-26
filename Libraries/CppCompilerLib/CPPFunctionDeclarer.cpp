@@ -418,6 +418,28 @@ bool CCPPFunctionDeclarer::CheckDefinesDeclared(CCPPFunction* pcFunction, SCPPSi
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a declaration is a friend's definition in its class that gives a
+// default argument, which is the function's only one.  [dcl.fct.default] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::GivesFriendDefaults(SCPPSignature* psSignature)
+{
+	size	i;
+
+	for (i = 0; !psSignature->pcTemplate && psSignature->Says(CPPDS_FRIEND) && psSignature->IsDefinition() && (i < psSignature->apcDefaults.NumElements()); i++)
+	{
+		if (psSignature->apcDefaults.GetPtr(i))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A declaration of a function declared before: it returns what the others
 // say (what a function returns doesn't tell it from another), it gives
 // each default argument once, and what it says is added.  An instance's
@@ -433,6 +455,10 @@ void CCPPFunctionDeclarer::Redeclare(CCPPFunction* pcFunction, SCPPSignature* ps
 	if (!psSignature->pcTemplate && !pcFunction->IsConversion() && !pcFunction->mpsReturn->Same(psSignature->psReturn) && (pcFunction->mpsReturn != &mpcTypes->msUndeduced) && (psSignature->psReturn != &mpcTypes->msUndeduced))
 	{
 		mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, "The function is declared again with another return type");
+	}
+	if (!psSignature->pcTemplate && (pcFunction->mpcDeclarator != psSignature->pcDeclarator) && (pcFunction->mbFriendDefaults || GivesFriendDefaults(psSignature)))
+	{
+		OperatorError(psSignature->pcDeclarator, "A friend function given a default argument is declared nowhere else");
 	}
 	for (i = 0; !psSignature->IsInBlock() && (i < psSignature->apcDefaults.NumElements()); i++)
 	{
@@ -476,6 +502,7 @@ CCPPFunction* CCPPFunctionDeclarer::AddDeclared(SCPPSignature* psSignature)
 	pcClass = psSignature->pcClass;
 	pcFunction = mpcUnit->AddFunction(pcClass, psSignature->lliName, psSignature->eKind, psSignature->psReturn);
 	pcFunction->Adopt(psSignature);
+	pcFunction->mbFriendDefaults = GivesFriendDefaults(psSignature);
 	for (i = 0; psSignature->IsInBlock() && (i < pcFunction->mapcDefaults.NumElements()); i++)
 	{
 		pcFunction->mapcDefaults.SetPtr(i, NULL);

@@ -595,6 +595,11 @@ CCPPSyntaxDeclaration* CCPPParser::ParseSimpleDeclaration(CCPPSyntax* pcParent, 
 		pcInit->mpcDeclarator = pcDeclarator;
 		pcDeclarator->mpcParent = pcInit;
 
+		if ((pcSpecifiers->muiFlags & CPPDS_FRIEND) && pcDeclarator->IsFunction() && !pcDeclarator->NamesSpecialisation())
+		{
+			CheckFriendDefaults(pcDeclarator);
+		}
+
 		//The name is declared before its initialiser.  [basic.scope.pdecl]
 		pcInit->mpcSymbol = DeclareDeclarator(pcSpecifiers, pcDeclarator, pcInit, eContext);
 
@@ -1629,6 +1634,32 @@ void CCPPParser::CheckDefaulted(CCPPSyntaxDeclarator* pcDeclarator)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// friend int F(int a = 3); in a class: a friend declaration that gives a
+// default argument is a definition.  [dcl.fct.default] 4
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::CheckFriendDefaults(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPSyntaxParameter*		pcParameter;
+	size						i;
+
+	pcSuffix = pcDeclarator->GetFunctionSuffix();
+	for (i = 0; pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
+	{
+		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
+		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault)
+		{
+			ErrorAt(pcParameter->miFirstToken, (char*)"A friend declaration gives a default argument only where it defines the function");
+			return;
+		}
+	}
+}
+
 
 
 //////////////////////////////////////////////////////////////////////////

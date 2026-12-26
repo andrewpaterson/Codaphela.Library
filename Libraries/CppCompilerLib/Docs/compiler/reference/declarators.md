@@ -406,13 +406,24 @@ DclDefaultArgumentConstructed DclDefaultArgumentCopied DclDefaultArgumentConvert
 DclDefaultArgumentLists DclDefaultArgumentEnums DclDefaultArgumentFunctionOverload
 DclDefaultArgumentPrivateMember DclDefaultArgumentLambdaCalled DclDefaultArgumentOwnClass
 DclDefaultArgumentTemplateUncalled DclDefaultArgumentMemberTemplateUncalled
-DclDefaultArgumentLocalTemplateUncalled -->
+DclDefaultArgumentLocalTemplateUncalled DeclaratorFriendDefault* -->
 
 A parameter given `= expression` has a default argument, used by a call that leaves the argument
 out ([dcl.fct.default] p1): `One(1)`, `One(1, 5)` and `One(1, 5, 6)` of
 `int One(int a, int b = 2, int c = 3)` (`#!case DclDefaultArguments`).  Only the last arguments can
 be left out, so each parameter after one with a default argument has one too, in that declaration
 or an earlier one ([dcl.fct.default] p4, `#!case DclDefaultArgumentGapRefused`).
+
+A friend declaration that gives a default argument defines the function, and is its only
+declaration ([dcl.fct.default] p4, `#!case DeclaratorFriendDefault`).  Refused are one that is only a
+declaration `#!case DeclaratorFriendDefaultDeclarationRefused`, of a member of another class
+`#!case DeclaratorFriendDefaultMemberRefused`, of a template
+`#!case DeclaratorFriendDefaultTemplateRefused` or in one
+`#!case DeclaratorFriendDefaultInTemplateRefused`; and a definition beside a declaration after it
+`#!case DeclaratorFriendDefaultDeclaredAfterRefused` or before it
+`#!case DeclaratorFriendDefaultDeclaredBeforeRefused`, another class's friend declaration
+`#!case DeclaratorFriendDefaultOtherFriendRefused` or, for a template, its namespace's
+`#!case DeclaratorFriendDefaultTemplateDeclaredRefused`.
 
 The expression is converted to the parameter's type as an argument would be, and is refused where
 it can't be: `int* p = 5` (p5, `#!case DclDefaultArgumentWrongTypeRefused`).  Its names are looked
@@ -1097,8 +1108,6 @@ The compiler accepts these, which C++14 refuses:
 - A class defined in a parameter's type, `int f(struct T { int a; } t)` ([dcl.fct] p9; tried).
 - A default argument on a pointer to a function's parameter
   ([Default arguments](#default-arguments)).
-- A default argument in a friend declaration that doesn't define the function,
-  `friend int F(const C&, int = 1);` ([dcl.fct.default] p4; tried).
 - A scoped enumerator as an array's bound, `int a[E::B]`, and a pointer to an array of an abstract
   class, `A (*q)[2]` ([dcl.array] p1; tried).
 
