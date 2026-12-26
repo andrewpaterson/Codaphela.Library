@@ -165,7 +165,6 @@
     <ClInclude Include="MapIntString.h" />
     <ClInclude Include="MapStringIntAndPointer.h" />
     <ClInclude Include="MemCompare.h" />
-    <ClInclude Include="MemoryManager.h" />
     <ClInclude Include="RedirectPrintf.h" />
     <ClInclude Include="IndexPrimitiveTemplate.h" />
     <ClInclude Include="IndexMapAccess.h" />
@@ -759,7 +758,6 @@
     <ClCompile Include="MemoryCacheEvictedData.cpp" />
     <ClCompile Include="MemoryFreeListParams.cpp" />
     <ClCompile Include="MemoryHeader.cpp" />
-    <ClCompile Include="MemoryManager.cpp" />
     <ClCompile Include="MemoryQueue.cpp" />
     <ClCompile Include="ModificationDataOrderer.cpp" />
     <ClCompile Include="NullAllocator.cpp" />
@@ -1338,7 +1336,6 @@
     <None Include="MemoryFile.md" />
     <None Include="MemoryFreeListParams.md" />
     <None Include="MemoryHeader.md" />
-    <None Include="MemoryManager.md" />
     <None Include="MemoryQueue.md" />
     <None Include="MemoryStack.md" />
     <None Include="MemoryStackExtended.md" />

@@ -132,7 +132,6 @@ void TestSharedLibrary(void);
 void TestLinkedListTemplate(void);
 void TestLinkedListBlockAligned(void);
 void TestListVariable(void);
-void TestMemoryManager(void);
 void TestArrayInt2D(void);
 void TestTreeTemplate(void);
 void TestMD5File(void);
@@ -372,7 +371,6 @@ void TestBaseLibCalls(void)
 	TEST_PART(TestSafeLinkedListBlock());
 	TEST_PART(TestLinkedListTemplate());
 	TEST_PART(TestLinkedListBlockAligned());
-	TEST_PART(TestMemoryManager());
 	TEST_PART(TestCSVFileEditable());
 	TEST_PART(TestGeneralMemory());
 	TEST_PART(TestDataMemory());

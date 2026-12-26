@@ -200,7 +200,7 @@ C. Freed memory, crashes and hangs
   with no arena crashed on memory that starts with zeros [test].  They check the magic number first.
 - C12 Done.  CDataMemory: RemoveMultiple never returned after a large block, and Add of no bytes crashed [test].
 - C14 Done.  CMemoryManager kept 16 bits of a block's size, so blocks overlapped past 64 KB, and a small block used
-  again was linked to itself [test].
+  again was linked to itself [test].  Nothing used the class, and it was removed 2026-12-26.
 - C15 Done 2026-12-24.  CCodabase::Kill with a transaction alive, and a wait for a lock of the thread's own.  Kill
   ends the transactions, and every call on one fails after it; an older transaction that would wait for a younger one
   of its own thread is refused the lock.  Open and BeginWriteTransaction already refused a session and a transaction

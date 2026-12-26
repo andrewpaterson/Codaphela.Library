@@ -882,9 +882,6 @@
     <ClCompile Include="TestFat32Common.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
-    <ClCompile Include="TestMemoryManager.cpp">
-      <Filter>Source\Memory\Manager</Filter>
-    </ClCompile>
     <ClCompile Include="TestArrayBlock.cpp">
       <Filter>Source\Data\Array\Basic</Filter>
     </ClCompile>

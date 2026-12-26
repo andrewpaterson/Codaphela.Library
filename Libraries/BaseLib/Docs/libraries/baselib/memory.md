@@ -254,8 +254,6 @@ not for allocating: the indexer chooses its threads by it.
 
 ## Kept and not used
 
-- A [`CMemoryManager`] is a heap in a range of memory it is given, its blocks in one linked list with a small cache
-  of the empty ones.  Only tests use it.
 - A [`CMemoryBlock`] is one block that is made bigger as asked.  Only tests use it, and [`CTemporaryMemory`].
 
 ## What a general memory costs

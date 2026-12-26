@@ -25,8 +25,8 @@ It is seldom the list to use directly.  A list that allocates its elements is a 
 of those holds a CLinkedList ([`CBaseLinkedListBlock::mcList`]) and links the header in front of each element it
 allocates.
 
-Two classes link their own nodes with one.  [`CMemoryManager`] links its blocks of memory.  [`CIndexTreeDataOrderer`]
-links an index tree's data nodes, each [`CIndexTreeDataNode`] holding its SLLNode: a new one goes first,
+One class links its own nodes with one.  [`CIndexTreeDataOrderer`] links an index tree's data nodes, each
+[`CIndexTreeDataNode`] holding its SLLNode: a new one goes first,
 [`CAccessDataOrderer`] moves one to the front when it is read or written, and [`CModificationDataOrderer`] when it is
 written.  When [`CIndexTreeNodeMemory`] reallocates a tree node, its data node moves with it, and
 [`CIndexTreeDataOrderer::RemapNode`] calls [`CLinkedList::RemapNode`] to point the list at the copy.
@@ -68,7 +68,6 @@ Links psNewNode in just before psExistingNode, which must be in this list.  It d
 ### [`CLinkedList::InsertAfterNode`]
 
 Links psNewNode in just after psExistingNode, which must be in this list.  It does nothing if either is NULL.
-[`CMemoryManager::AllocateNodeInUnused`] splits an unused block with it.
 
 ### [`CLinkedList::GetHead`]
 

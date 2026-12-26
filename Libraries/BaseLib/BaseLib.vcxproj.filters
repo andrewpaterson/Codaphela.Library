@@ -1641,9 +1641,6 @@
     <ClInclude Include="FatFilenameHelper.h">
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClInclude>
-    <ClInclude Include="MemoryManager.h">
-      <Filter>Source\Memory\Manager</Filter>
-    </ClInclude>
     <ClInclude Include="ArrayElementNotFound.h">
       <Filter>Source\Data\Array\Basic</Filter>
     </ClInclude>
@@ -2975,9 +2972,6 @@
     <ClCompile Include="FatFilenameHelper.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
-    <ClCompile Include="MemoryManager.cpp">
-      <Filter>Source\Memory\Manager</Filter>
-    </ClCompile>
     <ClCompile Include="ArrayChar.cpp">
       <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
@@ -4032,9 +4026,6 @@
       <Filter>Source\Memory\Manager</Filter>
     </None>
     <None Include="MemoryHeader.md">
-      <Filter>Source\Memory\Manager</Filter>
-    </None>
-    <None Include="MemoryManager.md">
       <Filter>Source\Memory\Manager</Filter>
     </None>
     <None Include="MemoryQueue.md">
