@@ -12,7 +12,7 @@ make them.
 <!-- tests TestCPP65GeneratorListing -->
 
 `hcp65build` writes a listing of every C++ unit it compiles, so the IDE's builds always have them.
-A solution's go in `Listing/<toolchain>/<configuration>` beside it, emptied when the build starts;
+A solution's go in `Listing/<platform>/<configuration>` beside it, emptied when the build starts;
 a plain command line's go where `-listings` says ([Building Programs](../building.md)).  Both are
 written with the line table on, so the listings carry the `.line` directives the IDE needs
 ([Listing index](#listing-index)).  A program that drives the compiler from C++ asks for
@@ -21,10 +21,11 @@ them with [`CCPP65Builder::SetListingDirectory`], and for the line table with
 `TEST_PROJECT65_LISTINGS` and `TEST_CPP_CONFORMANCE_LISTINGS`.
 
 A listing is named for its unit: the unit's file name with `.lst` in place of its extension, so
-`Listed.cpp` is listed as `Listed.lst` `#!case TestCPP65GeneratorListing`.  Every listing of a build
-is in the one directory, with no sub directories.  So two units of one name in different directories
-(`A/Util.cpp` and `B/Util.cpp`) are both listed as `Util.lst`, and the one written last is the one
-kept.  This is on purpose: units of one name have to be given other names for both to be listed.
+`Listed.cpp` is listed as `Listed.lst` (`#!case TestCPP65GeneratorListing`).  Every listing of a
+build is in the one directory, with no sub directories.  So two units of one name in different
+directories (`A/Util.cpp` and `B/Util.cpp`) are both listed as `Util.lst`, and the one written last
+is the one kept.  This is on purpose: units of one name have to be given other names for both to be
+listed.
 
 Every way a unit reaches the builder is listed: a project's units, a source given as text, and a
 unit linked in with [`CCPP65Builder::LinkWith`].  These units have no listing:
@@ -38,7 +39,7 @@ A unit that `#error` stops still has its listing, of the code of the functions b
 A listing isn't one of the [compile options](options.md): it changes nothing in the code.  The
 listing is the assembly the unit compiles to, with comment lines added; without the comments it is
 the same text as the unit compiled with no listing, on both processors
-`#!case TestCPP65GeneratorListing`.  The comments can be had without a file
+(`#!case TestCPP65GeneratorListing`).  The comments can be had without a file
 ([`CCPPBuild::SetListing`]), as the compiler's tests do to look at a unit's code.
 
 ## What a listing holds
@@ -87,9 +88,9 @@ colon, and the line's text without its indent.  With the line table on, a `.line
 just before the comment, with the file's full name (a backslash or a quote in it escaped with a
 backslash) and the same number.  Code is listed under the comment before it.
 
-- **A line's code in several places** has a comment at each.  A `for` loop's condition comes
-  before its body, and its step after it, so the loop's line is listed again after the body's
-  lines `#!case TestCPP65GeneratorListing`.  The same line twice in a row has one comment.
+- **A line's code in several places** has a comment at each.  A `for` loop's condition comes before
+  its body, and its step after it, so the loop's line is listed again after the body's lines
+  (`#!case TestCPP65GeneratorListing`).  The same line twice in a row has one comment.
 - **Code with no line** comes before the first comment: a function's stack entry and its prologue.
   The prologue's last few instructions may be listed under the function's first line
   (`int main(void)`), when they set up what its statements use, such as a local array's address.
@@ -99,7 +100,7 @@ backslash) and the same number.  Code is listed under the comment before it.
 - **A line of a header** is listed by the header's name, `Head.h(10)`, in each unit whose code it
   is in: an inline function's, a template's.
 - **The numbers are the file's own lines**: a `#line` directive doesn't change them, nor the file's
-  name, though it changes `__LINE__` `#!case TestCPPListingLineDirective`.
+  name, though it changes `__LINE__` (`#!case TestCPPListingLineDirective`).
 
 This program's `Sum`, on each processor:
 
@@ -217,21 +218,20 @@ the callee's comments, and the call's line is listed again for the code after it
 On both processors a unit also inlines the small functions of the units compiled before it (the
 imports).  An imported function comes as IR without its source positions, so its code is listed
 under the line that calls it, never by the other unit's file or lines.  `Main.cpp` calling
-`Maths.cpp`'s `Triple` on its line 27 has `Triple`'s code under `; Main.cpp(27): int r =
-Triple(gi, 5);`, no call of `_Triple`, and no line of `Maths.cpp`.  A line that is nothing but the
-call (`y = Triple(y, 1);`) is still listed, with the inlined code under it
-`#!case TestCPP816ListingInlinedFromUnit`.  With the line table on, a `.dinline` record names the
+`Maths.cpp`'s `Triple` on its line 27 has `Triple`'s code under
+`; Main.cpp(27): int r = Triple(gi, 5);`, no call of `_Triple`, and no line of `Maths.cpp`.  A line
+that is nothing but the call (`y = Triple(y, 1);`) is still listed, with the inlined code under it
+(`#!case TestCPP816ListingInlinedFromUnit`).  With the line table on, a `.dinline` record names the
 inlined function, at the calling line ([Debug Records](debug.md)).
 
 A function is imported when it is small, has external linkage, isn't weak or variadic, and names
 nothing its own unit keeps to itself: no string literal (but one of a function that units share),
-`static` global, static local or `static`
-function of its unit, since the same name means another thing in the unit calling it
-([`CIRImports::IsExportable`]).  A function that names one stays a call, and its code is listed in
-its own unit only.  `Name.cpp`'s `GetName` (returning a string literal), `GetCount` (reading a
-`static` global) and `Next` (stepping a static local) are each called from `Main.cpp`, which has a
-string, a `siCount` and a static local `si` of its own: each call reaches `Name.cpp`'s
-`#!case TestCPP816LocalSymbols`.
+`static` global, static local or `static` function of its unit, since the same name means another
+thing in the unit calling it ([`CIRImports::IsExportable`]).  A function that names one stays a
+call, and its code is listed in its own unit only.  `Name.cpp`'s `GetName` (returning a string
+literal), `GetCount` (reading a `static` global) and `Next` (stepping a static local) are each
+called from `Main.cpp`, which has a string, a `siCount` and a static local `si` of its own: each
+call reaches `Name.cpp`'s (`#!case TestCPP816LocalSymbols`).
 
 A project built for the debugger
 (`Debug`, [Compile Options](options.md#optimiser-and-debugger)) inlines nothing, so each
@@ -249,9 +249,9 @@ function in each unit that uses it, a function inlined at each call, a template 
 instances.
 
 The IDE reads one after each HCP65 build that succeeds: every `.lst` file in the build's listing
-directory and the directories below it, added to the listings of the solutions it built before.  How
-it shows them (a mark in the gutter beside each line with code, and the code under the line when the
-mark is clicked) is on [Building and Running](../../ide/building.md#listings-in-the-editor).
+directory, added to the listings of the solutions it built before.  How it shows them (a mark in the
+gutter beside each line with code, and the code under the line when the mark is clicked) is on
+[Building and Running](../../ide/building.md#listings-in-the-editor).
 
 A listing is read a line at a time; a line may end in a line feed or a carriage return and a line
 feed.  The index takes this from each line:
@@ -265,19 +265,22 @@ feed.  The index takes this from each line:
 | Anything else indented | Code: kept in the range (instructions, comments, the other directives) |
 | Empty | Kept, unless it ends the range |
 
-So a line's range runs from the listing line after its `.line` up to the next `.line`, `.section`
-or `.fingerprint`, less the empty lines at its end.  The labels just before a `.line`, with nothing
-but labels between them and it, are its line's: they are where its code is jumped to, not the end
-of the line before.  Code before a function's first `.line` (its prologue) is no line's.  A `.line`
-that isn't a quoted name, a comma and a number of 1 or more ends the range and starts none.  A
-range with no code, or before any `.section`, is dropped.  The debug records after a function's
-code, before its `.fingerprint`, are in the range of its last line, on purpose: they are
-directives, so the IDE shows them under that line with the code.
+So a line's range runs from the listing line after its `.line` up to the next `.line`, `.section` or
+`.fingerprint`, less the empty lines at its end:
+
+- The labels just before a `.line`, with nothing but labels between them and it, are its line's:
+  they are where its code is jumped to, not the end of the line before.
+- Code before a function's first `.line` (its prologue) is no line's.
+- A `.line` that isn't a quoted name, a comma and a number of 1 or more ends the range and starts
+  none.
+- A range with no code, or before any `.section`, is dropped.
+- The debug records after a function's code, before its `.fingerprint`, are in the range of its last
+  line, on purpose: they are directives, so the IDE shows them under that line with the code.
 
 In this listing (its own line numbers on the left, from 0), `A.cpp`'s line 3 is in two pieces of
-`_f`, lines 6 to 7 and 14 to 15; its line 4 is lines 8 to 11, the label `L1` first; `Head.h`'s line
-10 is lines 17 to 18; and `phd`, before the first `.line`, is no line's
-`#!case TestCPP65ListingIndexText`:
+`_f`, lines 6 to 7 and 14 to 15; its line 4 is the label `L1` (line 8) and lines 10 to 11;
+`Head.h`'s line 10 is lines 17 to 18; and `phd`, before the first `.line`, is no line's
+(`#!case TestCPP65ListingIndexText`):
 
 ```text
  0		.section text._f
@@ -307,9 +310,9 @@ What the index answers:
 
 - **A line's places** ([`CCPP65ListingIndex::GetPlaces`]): one for each function of each listing
   that has the line's code, in the order the listings were read, then by function; each place's
-  ranges in the order they are in the listing.  `Head.h`'s line 10, in `_f` of the first listing
-  and `_h` of the second, has two places `#!case TestCPP65ListingIndexText`.  A line with no code,
-  and a file no listing has, has none.
+  ranges in the order they are in the listing.  `Head.h`'s line 10, in `_f` of the first listing and
+  `_h` of the second, has two places (`#!case TestCPP65ListingIndexText`).  A line with no code, and
+  a file no listing has, has none.
 - **A range's text** ([`CCPP65ListingIndex::AppendRange`]): its labels, then its code, without the
   `.line`: line 4's is `L1:`, its comment and `clc`.
 - **A file's lines with code** ([`CCPP65ListingIndex::GetLines`]): each once, in order.
@@ -318,8 +321,8 @@ What the index answers:
 
 A build's own listings are read the same way: with the line table on, `Main.cpp`'s line 27 is in
 `_main` in `Main.lst`, its range starting with the line's comment and holding `main`'s `rtl`, and
-`Maths.cpp`'s line 13 is in `_Triple__Fii` in `Maths.lst` `#!case TestCPP65ListingIndexBuild`.
-A listing file that can't be read adds nothing.
+`Maths.cpp`'s line 13 is in `_Triple__Fii` in `Maths.lst` (`#!case TestCPP65ListingIndexBuild`).  A
+listing file that can't be read adds nothing.
 
 ## Profiles
 
@@ -379,7 +382,7 @@ report.
 In this program `Mix` is called 500 times from `main`'s loop and 5 times by `Down`, which calls
 itself.  The profile has `Mix` called 505 times and not recursive, `Down` recursive, `main` called
 once, the call's line in `main` entered 500 times and `Mix`'s first line 505 times, and its total
-the 65C64's cycles from the start to the stop `#!case TestCPP65Profile`:
+the 65C64's cycles from the start to the stop (`#!case TestCPP65Profile`):
 
 ```cpp
 int Mix(int a, int b)
@@ -439,8 +442,8 @@ tree <depth> <calls> <cycles> <own cycles> <label>
 
 `cycles` comes first, then each function that was called or ran a cycle, in label order, each
 followed by its `total` and its lines; then the call sites, and the call tree last, each node after
-its parent and before its next sibling, siblings in label order.  A file's name is the rest of its line, so it may
-have spaces.  The lines and call sites are sorted as text, not by number.
+its parent and before its next sibling, siblings in label order.  A file's name is the rest of its
+line, so it may have spaces.  The lines and call sites are sorted as text, not by number.
 
 [`CAsmProfile::Read`] adds a file's records to the profile it has, so several runs' files can be
 added together.  A `total` adds to the `function` before it; a `tree` node is added to the node of
@@ -452,12 +455,6 @@ code.  It replaces what was held, lines too; with the same hash it is added to. 
 other code forgets its nodes in the tree, and the nodes under them, as it does its lines: the tree
 is made again for it from the runs that follow.  `#!case TestCPPListingProfileFile` reads a file of
 each record, writes it back, and reads a function again with another hash and with the same one.
-
-Each line is ended before it is scanned, as `#!text sscanf` finds the length of all it is given: given
-the rest of the file each time, a 13 MB profile (TestBaseLib's on the W65C816: 3,404 functions,
-78,245 lines) took three to five minutes to read.  The recorder copies each line of the map it reads
-for the same reason ([`CAsm65ProfileRecorder::Init`]): before it did, reading the map was 5% of a
-profiled run.
 
 ### Report
 

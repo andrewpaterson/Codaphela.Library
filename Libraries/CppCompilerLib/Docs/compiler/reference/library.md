@@ -5,16 +5,15 @@ The parts of C++14's library that the language leans on: clause 18, the language
 starting and ending a program; `<new>`'s allocation functions; `<typeinfo>`; `<exception>`;
 `<initializer_list>`; and `<cstdarg>` and the other runtime headers); the parts of clause 20 a
 program writes beside the language (`<utility>`'s `std::move`, `std::forward`, `std::declval` and
-`std::swap`, and `<type_traits>`); and clause 29, `<atomic>`.  Each rule is given in this page's
-own words with its N4140 section; then what N4140 leaves to the implementation and the answer
-here; where the compiler and Libc65 differ from C++14; and what isn't supported.
+`std::swap`, and `<type_traits>`); and clause 29, `<atomic>`.  Each rule is given with its N4140
+section.  What N4140 leaves to the implementation, where the compiler and Libc65 differ from C++14,
+and what isn't supported are at the end.
 
-The library is [Libc65](../libc65.md), the C library both processors' programs are built with:
-its headers are the system headers the compiler searches, and its units are linked as a library,
-so a program has only the functions it uses.  This page says what its C++ headers declare and
-what the compiler expects of them; how its C library is written, its memory, its input and
-output, and its floating point are on [Libc65](../libc65.md).  The machinery under these headers
-is on the ABI pages: type information and `std::initializer_list` on
+The library is [Libc65](../libc65.md), the C library both processors' programs are built with: its
+headers are the system headers the compiler searches, and its units are linked as a library, so a
+program has only the functions it uses.  How its C library is written, its memory, its input and
+output, and its floating point are on [its own page](../libc65.md).  The machinery under these
+headers is on the ABI pages: type information and `std::initializer_list` on
 [Objects at Run Time](objects.md), the exception runtime on [Exception Unwinding](unwinding.md),
 [`exit`] and its relatives on [Start-up and Exit](startup.md), and the routines the code calls on
 [Runtime Routines](runtime.md).
@@ -35,7 +34,8 @@ and the other headers of the table are as a hosted implementation's ([compliance
 
 The compiler with Libc65 is a freestanding implementation.  A program runs on the 65C64 or the
 W65C816 with nothing under it, or under the HCP65 kernal, and Libc65 has every header of Table 16,
-each as a hosted implementation has it, with the exceptions this page gives:
+and `<utility>` beside them, each as a hosted implementation has it, with the exceptions given
+below:
 
 | Header | Section | Has |
 |---|---|---|
@@ -53,20 +53,21 @@ each as a hosted implementation has it, with the exceptions this page gives:
 | `<utility>` | [Moving and forwarding](#moving-and-forwarding-utility) | `move`, `forward`, `move_if_noexcept`, `declval`, `swap` |
 | `<atomic>` | [Atomics](#atomics-atomic) | `atomic`, `atomic_flag`, the free functions |
 
-Each of these headers is checked by a program of its own, compiled with Libc65's headers for
-each processor, linked with the Libc65 units it needs, and run: each returns the value it returns
-when compiled by g++ against the host's own headers `#!case TestLibc65FreestandingHeaders`.  Most
-of the clause cases cited below are the same programs, or shorter ones, run by the compiler's own
+Each of these headers is checked by a program of its own, compiled with Libc65's headers for each
+processor, linked with the Libc65 units it needs, and run: each returns the value it returns when
+compiled by g++ against the host's own headers (`#!case TestLibc65FreestandingHeaders`).  Most of
+the clause cases cited below are the same programs, or shorter ones, run by the compiler's own
 tests.
 
 Beside them Libc65 has C's headers `assert.h`, `ctype.h`, `errno.h`, `float.h`, `inttypes.h`,
 `iso646.h`, `limits.h`, `math.h`, `signal.h`, `stdalign.h`, `stdarg.h`, `stdbool.h`, `stddef.h`,
 `stdint.h`, `stdio.h`, `stdlib.h`, `string.h` and `time.h`, and its own `malloc.h`, `memory.h`,
-`host.h` and `libc65lock.h` (the locks Libc65 holds in a program with threads).  It has no other
-C++ header: not `<memory>`, `<string>`, the containers, the algorithms or the streams, and not the
-`<c...>` forms of the C headers past Table 16 (`<cstring>`, `<cstdio>`, `<cmath>`, `<csignal>`, `<csetjmp>`, `<ctime>` and the rest).
-A program includes the `.h` form instead, whose names are global.  `#include <memory>` and
-`#include <csetjmp>` are refused as files that can't be found `#!case TestCPPLibraryMissingRefused`.
+`host.h` and `libc65lock.h` (the locks Libc65 holds in a program with threads).  It has no other C++
+header: not `<memory>`, `<string>`, the containers, the algorithms or the streams, and not the
+`<c...>` forms of the C headers past Table 16 (`<cstring>`, `<cstdio>`, `<cmath>`, `<csignal>`,
+`<csetjmp>`, `<ctime>` and the rest).  A program includes the `.h` form instead, whose names are
+global.  `#include <memory>` and `#include <csetjmp>` are refused as files that can't be found
+(`#!case TestCPPLibraryMissingRefused`).
 
 `__STDC_HOSTED__` is 1 ([Lexical Conventions](lexical.md#predefined-macros)), which says the
 implementation is hosted ([cpp.predefined] p1).  It is a freestanding one: a program that tests
@@ -118,7 +119,7 @@ Nothing else is known by name: `std::move`, `std::forward`, `std::declval`, the 
 type of the difference of two pointers.  `std::nullptr_t` is `decltype(nullptr)`, a type of its own
 that overloading tells apart from every pointer (`#!case SupportCstddef`).  [`max_align_t`] is 8
 bytes on both processors, aligned to 1 on the W65C816 and 4 on the 65C64
-`#!case TestCPPLibraryAlignAndVaList`.
+(`#!case TestCPPLibraryAlignAndVaList`).
 
 [`size_t`] is 16 bits on the W65C816 because no object there is bigger than a 64KB bank.  Libc65's
 [`malloc`] never gives a block that crosses one, and the `32` functions take the larger sizes
@@ -210,9 +211,9 @@ and `has_denorm_loss` are false, and `traps` is false ([numeric.limits.members] 
 <!-- tests SupportClimits TestLibc65LimitsValues SupportCfloat -->
 
 `<climits>` and `<cfloat>` are C's `limits.h` and `float.h` ([c.limits] p1 to p4).  The integer
-limits are the types' own: [`CHAR_BIT`] is 8, [`SCHAR_MIN`] is `-SCHAR_MAX - 1`, [`INT_MAX`] is half of
-[`UINT_MAX`], `UINT_MAX + 1` wraps to 0, and so on for every type (`#!case SupportClimits`).  Their
-values, and that the types wrap at them, are checked on each processor by
+limits are the types' own: [`CHAR_BIT`] is 8, [`SCHAR_MIN`] is `-SCHAR_MAX - 1`, [`INT_MAX`] is half
+of [`UINT_MAX`], `UINT_MAX + 1` wraps to 0, and so on for every type (`#!case SupportClimits`).
+Their values, and that the types wrap at them, are checked on each processor by
 `#!case TestLibc65LimitsValues`:
 
 | Macro | W65C816 | 65C64 |
@@ -226,8 +227,8 @@ values, and that the types wrap at them, are checked on each processor by
 | [`LLONG_MIN`], [`LLONG_MAX`], [`ULLONG_MAX`] | -2<sup>63</sup>, 2<sup>63</sup>-1, 2<sup>64</sup>-1 | as the W65C816 |
 | [`MB_LEN_MAX`] | 1 | 1 |
 
-Each macro has the type that the type it limits is promoted to: [`CHAR_MAX`] is an `int`, [`UINT_MAX`]
-an `unsigned int` (`0xffffU` on the W65C816), [`LONG_MAX`] a `long`.
+Each macro has the type that the type it limits is promoted to: [`CHAR_MAX`] is an `int`,
+[`UINT_MAX`] an `unsigned int` (`0xffffU` on the W65C816), [`LONG_MAX`] a `long`.
 
 The floating point limits are IEEE 754's, bit for bit: [`FLT_MAX`] is `0x7F7FFFFF`, [`FLT_MIN`]
 `0x00800000`, [`FLT_EPSILON`] `0x34000000`, and `1.0f + FLT_EPSILON` is the next `float` above 1
@@ -244,8 +245,8 @@ while `1.0f + FLT_EPSILON / 2` rounds back to 1; the same for `double` (`#!case 
 | `_MIN` | 1.17549435e-38 | 2.2250738585072014e-308 |
 | `_EPSILON` | 1.19209290e-07 | 2.2204460492503131e-16 |
 
-[`FLT_RADIX`] is 2, [`DECIMAL_DIG`] 17, [`FLT_ROUNDS`] 1 (to nearest) and [`FLT_EVAL_METHOD`] 0: each
-operation is worked out in its own type.  C11's `FLT_TRUE_MIN`, `FLT_DECIMAL_DIG` and
+[`FLT_RADIX`] is 2, [`DECIMAL_DIG`] 17, [`FLT_ROUNDS`] 1 (to nearest) and [`FLT_EVAL_METHOD`] 0:
+each operation is worked out in its own type.  C11's `FLT_TRUE_MIN`, `FLT_DECIMAL_DIG` and
 `FLT_HAS_SUBNORM` aren't there, as C++14 takes C99's `float.h`.
 
 ## Integer types: `<cstdint>`
@@ -285,11 +286,11 @@ The limits of the least and fast types (`INT_LEAST8_MIN`, `INT_FAST32_MAX` ...),
 program that uses one is refused, the name not declared.
 
 `<inttypes.h>` has `stdint.h`'s types, the format macros for [`printf`] and [`sscanf`] ([`PRId8`] to
-[`PRIX64`], [`SCNd8`] to [`SCNx64`], and their `LEAST`, `FAST`, `MAX` and `PTR` forms), [`imaxdiv_t`],
-[`imaxabs`], [`imaxdiv`], [`strtoimax`] and [`strtoumax`].  The macros follow each processor's
-types: [`PRId32`] is `"ld"` on the W65C816, where [`int32_t`] is `long`, and `"d"` on the 65C64; the
-64 bit and `MAX` ones are `"lld"` on both.  Of the `scanf` functions Libc65 has only [`sscanf`]
-and [`vsscanf`], which read from a string, and it has no wide character functions, so no
+[`PRIX64`], [`SCNd8`] to [`SCNx64`], and their `LEAST`, `FAST`, `MAX` and `PTR` forms),
+[`imaxdiv_t`], [`imaxabs`], [`imaxdiv`], [`strtoimax`] and [`strtoumax`].  The macros follow each
+processor's types: [`PRId32`] is `"ld"` on the W65C816, where [`int32_t`] is `long`, and `"d"` on
+the 65C64; the 64 bit and `MAX` ones are `"lld"` on both.  Of the `scanf` functions Libc65 has only
+[`sscanf`] and [`vsscanf`], which read from a string, and it has no wide character functions, so no
 `wcstoimax` or `wcstoumax` (`#!case TestLibc65StdioFormatMacros`).
 
 ## Start and termination: `<cstdlib>`
@@ -309,11 +310,11 @@ How a program ends is on [Start-up and Exit](startup.md#ending-the-program): wha
 [`quick_exit`], [`_Exit`] and [`abort`] each run, the order of destruction, and the status.  In
 short:
 
-- [`atexit`] registers a function for [`exit`] and the return from `main`, and returns 0; it
-  takes at least 32, and the 33rd returns nonzero ([support.start.term] p5 to p7).  Its
+- [`atexit`] registers a function for [`exit`] and the return from `main`, and returns 0; it takes
+  32, the fewest C++14 allows, and the 33rd returns -1 ([support.start.term] p5 to p7).  Its
   functions and the static objects' destructors run together, last registered or made first.
-- [`at_quick_exit`] registers a function for [`quick_exit`] on a list of its own, at least 32, and
-  returns 0, or nonzero when the list is full ([support.start.term] p9 to p11).
+- [`at_quick_exit`] registers a function for [`quick_exit`] on a list of its own, which holds 32,
+  and returns 0, or -1 when the list is full ([support.start.term] p9 to p11).
 - [`quick_exit`] calls those functions, last registered first, then `_Exit(status)`: no static
   object is destroyed and no [`atexit`] function is called ([support.start.term] p12).  In
   `#!case SupportCstdlib` the 32 [`at_quick_exit`] functions run last first, and the first
@@ -322,10 +323,10 @@ short:
 - [`_Exit`] and [`abort`] end the program at once, destroying nothing ([support.start.term] p3,
   p4); [`abort`] is `_Exit(EXIT_FAILURE)`.
 
-[`EXIT_SUCCESS`] is 0 and [`EXIT_FAILURE`] 1.  C++14 has [`atexit`] and [`at_quick_exit`] declared with
-both C and C++ linkage, so a function with either may be registered.  Libc65 declares only the C
-one, and the compiler doesn't make linkage part of a function's type, so it takes either: the
-functions `#!case SupportCstdlib` registers have C++ linkage.
+[`EXIT_SUCCESS`] is 0 and [`EXIT_FAILURE`] 1.  C++14 has [`atexit`] and [`at_quick_exit`] declared
+with both C and C++ linkage, so a function with either may be registered.  Libc65 declares only the
+C one, and the compiler doesn't make linkage part of a function's type, so it takes either: the
+functions (`#!case SupportCstdlib`) registers have C++ linkage.
 
 On the W65C816, `stdlib.h` also has [`malloc32`], [`calloc32`] and [`realloc32`], which take 32 bit
 sizes for blocks of more than 64KB; they are global, not in `std`.  So is [`getenv`]: there is no
@@ -349,7 +350,7 @@ it.  Which function an expression calls, its arguments and its alignment are on
 | `operator new(size_t)`, `operator new[](size_t)` | [`malloc`]'s memory, the new handler called while there is none ([below](#when-there-is-no-memory)) |
 | `operator new(size_t, const nothrow_t&)`, `operator new[](size_t, const nothrow_t&)` | the same, but a null pointer where the others throw |
 | `operator delete(void*)`, `operator delete[](void*)` | [`free`] |
-| `operator delete(void*, size_t)`, `operator delete[](void*, size_t)` | [`free`]: the size is ignored |
+| `operator delete(void*, size_t)`, `operator delete[](void*, size_t)` | the unsized form: the size is ignored |
 | `operator delete(void*, const nothrow_t&)`, `operator delete[](void*, const nothrow_t&)` | [`free`] |
 | `operator new(size_t, void*)`, `operator new[](size_t, void*)` | the pointer, inline |
 | `operator delete(void*, void*)`, `operator delete[](void*, void*)` | nothing, inline |
@@ -407,18 +408,18 @@ C++14 has the library's forms call each other, so that replacing one changes the
 - the sized forms call the unsized ones.
 
 Libc65's don't, but for the sized `operator delete` forms: each of the others calls [`malloc`] or
-[`free`] itself.  So a program that replaces only `operator new(size_t)` has its function called
-by `new T` alone, not by `new T[n]` or `new (std::nothrow) T`.  One that replaces only
-`operator delete(void*)` has its function called by `delete p` only where that form or the sized
-`operator delete` is called, never by `delete[] p`.
+[`free`] itself.  So a program that replaces only `operator new(size_t)` has its function called by
+`new T` alone, not by `new T[n]` or `new (std::nothrow) T`.  One that replaces only
+`operator delete(void*)` has its function called by `delete p`, through the sized form, but not by
+`delete[] p`.
 
-Libc65's sized forms call the unsized ones: the sized `operator delete` calls `operator delete`,
-and the sized `operator delete[]` calls `operator delete[]`.  A weak function is never inlined
-([attributes](extensions.md#attributes)).  So a program's own unsized `operator delete` is called
-by `delete p` of an object whose size is known, which calls the sized form
+Libc65's sized forms call the unsized ones: the sized `operator delete` calls `operator delete`, and
+the sized `operator delete[]` calls `operator delete[]`.  A weak function is never inlined
+([attributes](extensions.md#attributes)).  So a program's own unsized `operator delete` is called by
+`delete p`, which calls the sized form
 ([deallocation functions and sizes](casts-and-memory.md#deallocation-functions-and-sizes)).  It is
-called by `::operator delete(p, sizeof(int))` too (`#!case TestCPPLibrarySizedDeleteReplaced`).
-A program that replaces one of the others replaces every form it uses.
+called by `::operator delete(p, sizeof(int))` too (`#!case TestCPPLibrarySizedDeleteReplaced`).  A
+program that replaces one of the others replaces every form it uses.
 
 ## Type identification: `<typeinfo>`
 
@@ -426,18 +427,17 @@ A program that replaces one of the others replaces every form it uses.
 [`std::bad_cast`] and [`std::bad_typeid`] ([support.rtti] p1).  A `typeid` before the header is
 included is refused ([expr.typeid] p6).
 
-[`std::type_info`] can't be copied or assigned ([type.info] p1).  Its members are declared in
-Libc65's header and defined nowhere: the compiler works each out where it is called, from the
-type info it writes for each type ([`CCPP65IRFrontEnd::TypeInfoCall`]):
+[`std::type_info`] can't be copied or assigned ([type.info]).  Its members are declared in Libc65's
+header and defined nowhere: the compiler works each out where it is called, from the type info it
+writes for each type ([`CCPP65IRFrontEnd::TypeInfoCall`]):
 
 - `==` and `!=` compare the two type infos' addresses: a type has one type info in the whole
   program, so they compare equal when they describe the same type ([type.info] p2 to p4);
 - `before` compares the addresses as unsigned numbers, an order that depends on the link
   ([type.info] p5, p6);
 - `name()` is the type as a program writes it, `int` or `N::Box<double>` ([type.info] p9);
-- `hash_code()` would be the address ([type.info] p7), but Libc65's header doesn't declare it,
-  so a call of it is refused as a member the class doesn't have
-  `#!case TestCPPLibraryMissingRefused`.
+- `hash_code()` would be the address ([type.info] p7), but Libc65's header doesn't declare it, so a
+  call of it is refused as a member the class doesn't have (`#!case TestCPPLibraryMissingRefused`).
 
 [Objects at Run Time](objects.md#type-information) has the type info's words, labels and names.
 C++14's `type_info` has a virtual destructor; Libc65's has none, so it isn't polymorphic
@@ -449,7 +449,7 @@ the object is never destroyed.
 program built with exceptions; without them each stops the program
 ([Objects at Run Time](objects.md#routines-the-compiler-writes)).  Both derive from
 [`std::exception`], and their `what()` is `"std::bad_cast"` and `"std::bad_typeid"`
-`#!case TestCPPLibraryWhatStrings`.
+(`#!case TestCPPLibraryWhatStrings`).
 
 ## Exception handling: `<exception>`
 
@@ -543,13 +543,13 @@ function; C++14 takes a trivially copyable one.
 
 ### Signals and non-local jumps
 
-`signal.h` has [`signal`] and [`raise`] and the six signals [`SIGABRT`], [`SIGFPE`], [`SIGILL`], [`SIGINT`],
-[`SIGSEGV`] and [`SIGTERM`].  Nothing raises a signal but [`raise`]: no interrupt, fault or [`abort`]
-does.  [`raise`] calls the handler [`signal`] set, resetting it to [`SIG_DFL`] first, does nothing for
-[`SIG_IGN`], and ends the program with [`EXIT_FAILURE`] for [`SIG_DFL`].  A handler may be any function
-([support.runtime] p10 leaves a handler that isn't a plain C function to the implementation):
-[`raise`] calls it as any call is made.  [`signal`] and [`raise`] are declared with C++ linkage, not
-C's.
+`signal.h` has [`signal`] and [`raise`] and the six signals [`SIGABRT`], [`SIGFPE`], [`SIGILL`],
+[`SIGINT`], [`SIGSEGV`] and [`SIGTERM`].  Nothing raises a signal but [`raise`]: no interrupt, fault
+or [`abort`] does.  [`raise`] calls the handler [`signal`] set, resetting it to [`SIG_DFL`] first,
+does nothing for [`SIG_IGN`], and ends the program with [`EXIT_FAILURE`] for [`SIG_DFL`].  A handler
+may be any function ([support.runtime] p10 leaves a handler that isn't a plain C function to the
+implementation): [`raise`] calls it as any call is made.  [`signal`] and [`raise`] are declared with
+C++ linkage, not C's.
 
 There is no `setjmp` and `longjmp`: a program built with exceptions uses `throw` instead.
 
@@ -558,9 +558,9 @@ There is no `setjmp` and `longjmp`: a program built with exceptions uses `throw`
 Libc65's `<utility>` has the parts of clause 20 the language leans on, as C++14 defines them
 ([utility]): `std::move(t)`, `t` as an rvalue, and `std::forward<T>(t)`, `t` as `T` was deduced,
 both `constexpr` and `noexcept` ([forward] p2, p6); `std::move_if_noexcept(t)`, an rvalue unless
-moving may throw and copying can be done instead ([forward] p7); `std::declval<T>()`, declared and
-never defined, for where nothing is evaluated ([declval] p1); and `std::swap` of two objects and
-of two arrays, `noexcept` when moving is ([utility.swap]).  Forwarding an rvalue as an lvalue is
+moving may throw and copying can be done instead ([forward] p9); `std::declval<T>()`, declared and
+never defined, for where nothing is evaluated ([declval] p1); and `std::swap` of two objects and of
+two arrays, `noexcept` when moving is ([utility.swap]).  Forwarding an rvalue as an lvalue is
 refused by a `static_assert` ([forward] p3).  Its program in `#!case TestLibc65FreestandingHeaders`
 uses each, and returns what g++ gives with the host's headers.
 
@@ -572,14 +572,16 @@ traits, so it needn't include `<utility>`.
 
 <!-- tests MetaBuiltinTrivialTraits MetaConstructibleImplicitCopy MetaTraitPackArguments
 MetaCategoryIncomplete MetaBaseOfIncompleteBase MetaPolymorphicIncompleteRefused
-MetaBaseOfIncompleteDerivedRefused -->
+MetaBaseOfIncompleteDerivedRefused TestCPPLibraryAlignedStorage -->
 
 Libc65's `<type_traits>` has every trait of C++14 ([meta.type.synop]): `integral_constant`,
-`true_type` and `false_type`; the primary and composite type categories; the type properties
-and their queries (`alignment_of`, `rank`, `extent`); the relations `is_same`, `is_base_of` and
+`true_type` and `false_type`; the primary and composite type categories; the type properties and
+their queries (`alignment_of`, `rank`, `extent`); the relations `is_same`, `is_base_of` and
 `is_convertible`; the transformations, `decay`, `common_type`, `enable_if`, `conditional`,
 `underlying_type`, `result_of`, `aligned_storage` and `aligned_union` among them; and the `_t`
-aliases.  `#!case TestLibc65FreestandingHeaders` runs one program over a few of each group.
+aliases.  `aligned_storage` takes any power of two as its alignment
+(`#!case TestCPPLibraryAlignedStorage`).  `#!case TestLibc65FreestandingHeaders` runs one program
+over a few of each group.
 
 What C++ alone can't tell, the header asks the compiler with its type traits
 ([Extensions](extensions.md#type-traits)): `is_union`, `is_enum`, `is_class`, `is_empty`,
@@ -658,26 +660,25 @@ rest ([atomics.types.generic] p7, p8); `std::atomic_flag` with `test_and_set` an
 
 An `atomic<T>` is a `T`, the same size, and is made as a `T` is: a global
 `std::atomic<long long> g(5);` is constant initialised.  A `T` of any other size, `atomic` of a 3
-byte class, is refused where it is used, as its `load()` is `#!case TestCPPLibraryMissingRefused`.
+byte class, is refused where it is used, as its `load()` is (`#!case TestCPPLibraryMissingRefused`).
 
 ### How each is done
 
 Every `ATOMIC_..._LOCK_FREE` macro is 2, and `is_lock_free()` is true for every object
 ([atomics.lockfree] p1, p2): nothing takes a lock.  A load or a store of 1 or 2 bytes is one
-instruction, which an interrupt can't come into.  Every other operation is a routine of Libc65's
-for the object's size (`atomic65C64.asm` on the 65C64, `atomicW65C816.asm` on the W65C816) that holds
-the interrupts off only while it reads and writes the object, then puts them back as they were: so
-a routine called with interrupts off leaves them off, and a handler may call one.  A routine
-takes one argument, a pointer to a block of four pointers: the object, the expected value, the
-value to store or apply, and where the value before goes; compare and exchange returns 1 if it
-stored.
+instruction, which an interrupt can't come into.  Every other operation is a routine of Libc65's for
+the object's size (`atomic65C64.asm` on the 65C64, `atomicW65C816.asm` on the W65C816) that holds
+the interrupts off only while it reads and writes the object, then puts them back as they were: so a
+routine called with interrupts off leaves them off, and a handler may call one.  A routine takes one
+argument, a pointer to a block of four pointers: the object, the expected value, the value to store
+or apply, and where the value before goes; compare and exchange returns 1 if it stored.
 
 On the W65C816 a load or a store of 4 bytes, a pointer's or a `long`'s, has routines of its own,
 `__AtomicLoad32Word` and `__AtomicStore32Word` (`atomicW65C816.asm`): the object's address comes in
 A and X, and the interrupts are held off only between its two words.  A program built with the
 HCP65's threads loads one at every StandardLib [`Ptr`] it follows, and these take a few tens of
-cycles where the general routine, with its block of arguments, takes hundreds.  The 65C64 reads
-and writes 32 bits in one instruction, so has none.
+cycles where the general routine, with its block of arguments, takes hundreds.  The 65C64 has none:
+its 4 byte loads and stores use the general routine.
 
 `#!case TestLibc65FreestandingAtomicInterrupts` adds to a `long long`, a `long`, a `short` and a
 `signed char` in a loop while an interrupt handler written in assembly adds to the same objects,
@@ -693,10 +694,11 @@ access, so `atomic_thread_fence` and `atomic_signal_fence` do nothing.
 
 The atomics are atomic on one processor only.  On Mainboard Full, programs on different processors
 can share a [block of memory](../../hcp65/memory.md#shared-memory), and holding the interrupts off
-doesn't stop another processor: nothing locks main memory for a read-modify-write, so an atomic in
-a shared block may be seen half done from another processor.  Data shared between processors needs
-a structure only one side writes, or one built from single byte reads and writes.  `compare_exchange_weak` never fails
-when the values are equal, which [atomics.types.operations.req] p25 allows it to.
+doesn't stop another processor: nothing locks main memory for a read-modify-write, so an atomic in a
+shared block may be seen half done from another processor.  Data shared between processors needs a
+structure only one side writes, or one built from single byte reads and writes.
+`compare_exchange_weak` never fails when the values are equal, which [atomics.types.operations.req]
+p25 allows it to.
 
 Code that loads an atomic object in a loop, waiting for a handler to change it, reads it each
 time round: a load is a routine call, or a read through a `volatile` pointer, which the optimiser
@@ -708,7 +710,7 @@ What C++14 leaves to the implementation in these clauses, and the answer here:
 
 | N4140 | Left open | The answer |
 |---|---|---|
-| [intro.compliance] p7, [compliance] p2 | A freestanding implementation's headers | Table 16's, and C's of [above](#freestanding-and-hosted) |
+| [intro.compliance] p7, [compliance] p2 | A freestanding implementation's headers | Table 16's, `<utility>`, and C's of [above](#freestanding-and-hosted) |
 | [support.types] p3 | [`NULL`] | `0L` |
 | [support.types] p5 | [`ptrdiff_t`] | `long` on the W65C816, `int` on the 65C64: 4 bytes on both |
 | [support.types] p6 | [`size_t`] | `unsigned int`: 2 bytes on the W65C816, 4 on the 65C64 |

@@ -5,7 +5,7 @@ debugger: the directives the compiler writes into a unit's assembly, what each o
 linker gathers them, and the `.debug` file's format.  This is enough to write a debugger, or a
 profiler, that reads them, and to describe hand-written assembly so a debugger can follow it.  How
 the HCP65 IDE's debugger uses them is on [Debugging](../../ide/debugging.md) and in its design,
-[Debugger](../../ide/design/debugger.md); this page links to them rather than repeat them.
+[Debugger](../../ide/design/debugger.md).
 
 A program's debug information has two parts:
 
@@ -29,10 +29,10 @@ A unit is compiled with its debug information when the build has a line table
 configuration, Release too: every program it builds has its `.debug` file.  Without it the unit's
 assembly has none of the directives on this page.
 
-Debug information never changes the code.  The directives sit between the instructions and
-assemble to no bytes.  To write them, the back ends put source and place markers among the
-instructions (below).  The markers stay in a function's code until it is finished, and where the back
-end reads the code's text before then, it skips them.
+Debug information never changes the code.  The directives sit between the instructions and assemble
+to no bytes.  To write them, the back ends put source and place markers among the instructions
+(below).  The markers stay in a function's code until it is finished, and where the back end reads
+the code's text before then, it skips them.
 
 This is checked.  [`CCPPBuild::SetCheckDebugCode`] turns the check on; a TestCppCompiler65Lib run
 turns it on when `TEST_CPP65_SAME_CODE` is set.  Then [`CCPPBuild::Generate`] compiles every unit
@@ -42,20 +42,18 @@ the markers make: `.dvariable`, `.drange`, `.dinline`, `.dinspan`, `.dtype`, `.d
 `.fingerprint`, the `__dbg` labels and comments.  A line that differs is an error.
 
 Release programs whose variables are promoted out of memory give the same code, on both processors
-`#!case TestCPP65DebugMarkersChangeNoCode`.  A unit compiled with the line table and without has the
-same code too, once the lines the line table adds are left out (`.line` as well as those above)
-`#!case TestCPPDebugLineTableChangesNoCode`.
+(`#!case TestCPP65DebugMarkersChangeNoCode`).  A unit compiled with the line table and without has
+the same code too, once the lines the line table adds are left out (`.line` as well as those above)
+(`#!case TestCPPDebugLineTableChangesNoCode`).
 
 How a project is optimised for the debugger is a separate choice, the `Debug` and `Unoptimised`
-options ([Compile Options](options.md#optimiser-and-debugger),
-[Building Programs](../building.md)).  They change the code, and what the records can say about it
+options ([Compile Options](options.md#optimiser-and-debugger), [Building Programs](../building.md)).
+They change the code, and what the records can say about it
 ([What an optimised build keeps](#what-an-optimised-build-keeps)).  They don't need the line table:
 compiled for the debugger without one, a unit keeps its variables' slots as it would with one, a
-member function's `this` among them, and has no records `#!case TestCPP65DebugNoLineTable`.
+member function's `this` among them, and has no records (`#!case TestCPP65DebugNoLineTable`).
 
 ## Line table
-
-<!-- tests TestIRLineMarkers -->
 
 `.line "file", line` says that the code from here on is for that line (counted from 1) of that
 file, until the next `.line` or the end of the section.  The compiler writes one before the code of
@@ -71,21 +69,6 @@ of the function's IR as the front end finished it, before it is optimised, and t
 unit was compiled (seconds since 1970).  The same code gives the same hash in every build.  The
 profiler uses it to tell whether a function's profile is still of the same code
 ([Listings and Profiles](listings.md)); the debugger doesn't read it.
-
-While a function is written, each back end writes marker lines among its instructions: a source
-marker (`;@` and the source token) where the instructions' source changes, and a place marker
-(`;#`, a variable's number and its place) where a variable's place changes.  The passes that work
-on the written code ([`CIRLineMarkers`]) keep them with the line after them:
-
-- a line taken out gives its markers to the next line kept;
-- of several source markers before one line, only the last is kept, since the code of the others
-  has gone;
-- every place marker is kept, in the order written;
-- a line added for an instruction (a `wth` written before an `add`) has that instruction's markers
-  before it.
-
-Then the source markers become `.line` directives (and a listing's comments), and the place markers
-become `__dbg` labels and `.drange` lines `#!case TestIRLineMarkers`.
 
 ## Directives
 
@@ -133,7 +116,7 @@ followed by its `.drange` lines), its `.dstatic` lines, its `.dinline` lines (ea
 `NS::Twice`, `CShape::CShape`, `CShape::~CShape`, `CShape::operator +`, and a template's instance
 with its arguments (`CArrayTemplateBase<long long, CArrayBlock>::Get`).  Overloads share a name.
 The function starts at the directive and ends at the next `.dfunction`, at a `.dend`, or at the end
-of its section, so a section may hold several `#!case TestCPP65DebugFrames`.
+of its section, so a section may hold several (`#!case TestCPP65DebugFrames`).
 
 The entry says what the call pushed just below the function's frame address, so a debugger can
 find its caller:
@@ -145,18 +128,12 @@ find its caller:
 | `interrupt` | an interrupt, `cop` or `brk` | 3 bytes of return address, then P | 4 bytes, then P (2 bytes) |
 | `userinterrupt` | a kernel's interrupt from user mode | as `interrupt`, its caller in user mode's memory | as `interrupt` |
 
-The compiler writes only `long`: it gives the entry when the function returns something, followed
-by the type it returns, so a debugger can show what it returned (`.dfunction "Triple", long, 0`),
-and leaves both out for a function that returns `void`.  The other entries, and `.dend`, are for
+The compiler writes only `long`: it gives the entry when the function returns something, followed by
+the type it returns, so a debugger can show what it returned (`.dfunction "Triple", long, 0`), and
+leaves both out for a function that returns `void`.  The other entries, and `.dend`, are for
 hand-written assembly: the HCP65 kernal's interrupt and kernal call stubs, and its routines called
-by `jsr`, describe themselves with them.  Libc65's system call stubs are entered by `jsl`, and have a
-`.dfunction` with the entry left out.
-
-A function whose arguments come in registers has a stub at its label that takes arguments pushed on
-the stack into the registers.  On the W65C816 the stub runs on into the function's body, and the
-two are one function.  On the 65C64 the stub calls the body, so the body (at the label with
-`.a`, `.ax` or `.axy` after it) has a `.dfunction` of its own, with the same name, and the
-variables are the body's `#!case TestCPP65C64DebugFrames`.
+by `jsr`, describe themselves with them.  Libc65's system call stubs are entered by `jsl`, and have
+a `.dfunction` with the entry left out.
 
 ### Frames
 
@@ -180,13 +157,13 @@ from its start.
 | A prologue the passes changed | As no frame | `.dframe none` |
 | Pseudo registers kept for the caller | None | `.dsaved [address], 4, offset` for each |
 
-On the W65C816 `n` is what the prologue took from S plus 5, the 3 bytes of `jsl`'s return and the
-2 of the caller's D, which is saved just below the return address.  An aligned frame keeps S, as it
+On the W65C816 `n` is what the prologue took from S plus 5, the 3 bytes of `jsl`'s return and the 2
+of the caller's D, which is saved just below the return address.  An aligned frame keeps S, as it
 was after `phd`, at `D + k`.  The variables are always from D.  On the 65C64 `n` is the frame's
 bytes plus 8, the 4 bytes of `jsr`'s return and the 4 of the caller's V, saved just below it.  A
 65C64 function with a frame has its variables from V; one without has them from its frame address,
 so a parameter it was passed on the stack is read where its caller pushed it
-`#!case TestCPP65DebugFramelessParameters`.  Each 4 byte unit of the pseudo registers from `$80`
+(`#!case TestCPP65DebugFramelessParameters`).  Each 4 byte unit of the pseudo registers from `$80`
 that a 65C64 function pushes for its caller is a `.dsaved` of memory, below the caller's V.
 
 In a Debug build every function with variables has a frame; `Twice` in a Debug 65C64 build is
@@ -200,10 +177,17 @@ described so (its frame address V + 12, its variables from V, its caller's V at 
 
 A Release build keeps a frame only where one is needed: a function with no frame is followed, and
 one that keeps a value in V across its calls saves the caller's V and is followed
-`#!case TestCPP65C64DebugFrames`.  The W65C816's frames are told apart in the same way
-`#!case TestCPP65DebugFrames`.  A variable is read from its function's frame however far its
+(`#!case TestCPP65C64DebugFrames`).  The W65C816's frames are told apart in the same way
+(`#!case TestCPP65DebugFrames`).  A variable is read from its function's frame however far its
 epilogue has gone: once the caller's D or V is back in the register, the debugger works out where
-the base was from the frame address `#!case TestCPP65DebugEpilogueVariables`.
+the base was from the frame address (`#!case TestCPP65DebugEpilogueVariables`).
+
+A function whose arguments come in registers has a stub at its label that takes arguments pushed on
+the stack into the registers.  On the W65C816 the stub runs on into the function's body, and the two
+are one function.  On the 65C64 the stub calls the body when the function also takes arguments on
+the stack, and otherwise runs on into it, so the body, at the label with its register suffix (`.a`,
+`.ab` or `.aby`), always has a `.dfunction` of its own, with the same name, and the variables are
+the body's (`#!case TestCPP65C64DebugFrames`).
 
 ### Variables
 
@@ -211,12 +195,12 @@ the base was from the frame address `#!case TestCPP65DebugEpilogueVariables`.
 
 `.dvariable` describes one of the function's parameters (`parameter`) or locals (`local`), in this
 order: `this` first, then the parameters, then the locals as their declarations are compiled.  Its
-lines are where it is in scope, in its function's file: a parameter (and `this`) from the
-function's first line to its last; a local from the line of its declaration to the last line of the
-block, or the statement (a `for`, a range `for`, an `if`, a `switch`, a `while` or a handler), that
-it is declared in `#!case TestCPP65DebugVariables`.  A debugger shows the variables in scope at a
-line, an inner one hiding an outer one of the same name.  The members of an anonymous union are
-variables of their own, at its place and their offsets in it.
+lines are where it is in scope, in its function's file: a parameter (and `this`) from the function's
+first line to its last; a local from the line of its declaration to the last line of the block, or
+the statement (a `for`, a range `for`, an `if`, a `switch`, a `while` or a handler), that it is
+declared in (`#!case TestCPP65DebugVariables`).  A debugger shows the variables in scope at a line,
+an inner one hiding an outer one of the same name.  The members of an anonymous union are variables
+of their own, at its place and their offsets in it.
 
 Where the variable is:
 
@@ -254,9 +238,28 @@ Outside its ranges a variable isn't kept anywhere, and a debugger shows it `(opt
 
 A variable in a register has no address, and a debugger writes a new value to the register itself,
 in the innermost call only: a caller's register is wherever its callee saved it
-`#!case TestCPP65DebugRegisterVariables`.  In an optimised member function `this` has no place in
+(`#!case TestCPP65DebugRegisterVariables`).  In an optimised member function `this` has no place in
 the frame: it is described where its value is, and its members are read through it
-`#!case TestCPP65DebugReleaseThis`.
+(`#!case TestCPP65DebugReleaseThis`).
+
+### Markers while a function is written
+
+<!-- tests TestIRLineMarkers -->
+
+While a function is written, each back end writes marker lines among its instructions: a source
+marker (`;@` and the source token) where the instructions' source changes, and a place marker
+(`;#`, a variable's number and its place) where a variable's place changes.  The passes that work
+on the written code ([`CIRLineMarkers`]) keep them with the line after them:
+
+- a line taken out gives its markers to the next line kept;
+- of several source markers before one line, only the last is kept, since the code of the others
+  has gone;
+- every place marker is kept, in the order written;
+- a line added for an instruction (a `wth` written before an `add`) has that instruction's markers
+  before it.
+
+Then the source markers become `.line` directives (and a listing's comments), and the place markers
+become `__dbg` labels and `.drange` lines (`#!case TestIRLineMarkers`).
 
 ### Inlined calls
 
@@ -273,17 +276,17 @@ may be in several pieces.
 
 The inlined function's variables are `.dvariable`s of the function it was inlined into, with the
 inline's index last, and its static locals `.dstatic`s with the index.  So a debugger shows an
-inlined call as a call of its own, with its own variables and statics, above its caller, which is
-at the line of the call `#!case TestCPP65DebugReleaseInlined`.  A function the optimiser copies for
-a constant argument has its variables too, described in each copy with code of its own; a copy
-inlined everywhere leaves no code to describe.
+inlined call as a call of its own, with its own variables and statics, above its caller, which is at
+the line of the call (`#!case TestCPP65DebugReleaseInlined`).  A function the optimiser copies for a
+constant argument has its variables too, described in each copy with code of its own; a copy inlined
+everywhere leaves no code to describe.
 
 ### Globals and static locals
 
 `.dglobal` describes a global, or a class's static data member, by its name as C++ writes it,
-qualified (`NS::giCount`), at its label.  `.dstatic` describes a function's static local by its
-own name, at its label; it is the function's (or its inline's) alone, so a debugger finds it only
-in that function `#!case TestCPP65DebugVariables`.
+qualified (`NS::giCount`), at its label.  `.dstatic` describes a function's static local by its own
+name, at its label; it is the function's (or its inline's) alone, so a debugger finds it only in
+that function (`#!case TestCPP65DebugVariables`).
 
 ### Types
 
@@ -311,12 +314,12 @@ program, named as the first of them described: a debugger may show one as the ot
   underlying integer type; -1 for none.
 - **count**: an array's elements.
 
-`.dmember` lines after a `.dtype` are its members.  A class has its bases (`base`, at their
-offsets; virtual bases where a complete object of the class has them), its vtable pointer
-(`vtable`, no name and no type, at its offset) and its named fields (`field`, at their offsets in
-bytes, with a bit-field's first bit and its width), but not its static data members.  An enum has
-its enumerators (`enumerator`, no type, its value).  A class with a base, a vtable pointer, a
-bit-field and an enum field has four members, and the enum two `#!case TestCPP65DebugVariables`.
+`.dmember` lines after a `.dtype` are its members.  A class has its bases (`base`, at their offsets;
+virtual bases where a complete object of the class has them), its vtable pointer (`vtable`, no name
+and no type, at its offset) and its named fields (`field`, at their offsets in bytes, with a
+bit-field's first bit and its width), but not its static data members.  An enum has its enumerators
+(`enumerator`, no type, its value).  A class with a base, a vtable pointer, a bit-field and an enum
+field has four members, and the enum two (`#!case TestCPP65DebugVariables`).
 
 ### An example
 
@@ -397,7 +400,7 @@ with the calls really made ([`CAsm65FrameCheck`]).  What differs is the variable
 | Release | Where the optimiser left them: `frame`, `ranges` or `none` | Inlined calls are described | Only where needed; on the 65C64 tail calls |
 
 The three give the same results, on both processors, and the stack walks at every step of each
-`#!case TestCPP65DebugModes`.
+(`#!case TestCPP65DebugModes`).
 
 A Release build describes, without changing any code:
 
@@ -419,14 +422,14 @@ It loses:
 - on the 65C64, a function that ends in a jump to another (a tail call) has left the stack by the
   time the other runs, so it isn't in a walk from there.
 
-Of `main` in a Release build, the array, the object and the `int` whose address is taken are in
-the frame, and an `int` the optimiser folds is its value `#!case TestCPP65DebugRelease`.  Once the
+Of `main` in a Release build, the array, the object and the `int` whose address is taken are in the
+frame, and an `int` the optimiser folds is its value (`#!case TestCPP65DebugRelease`).  Once the
 call taking the `int`'s address is inlined, the `int` too is only values, described by its ranges.
 
-A Release variable never shows a value it doesn't hold: a frame place is described only while it
-is the variable's alone, and a register only while the value is live in it.  Built Release, with
-and without inlining, every variable a debugger can read at every step holds a value it held at
-some point of the same program built Debug `#!case TestCPP65DebugValuesEverywhere`.
+A Release variable never shows a value it doesn't hold: a frame place is described only while it is
+the variable's alone, and a register only while the value is live in it.  Built Release, with and
+without inlining, every variable a debugger can read at every step holds a value it held at some
+point of the same program built Debug (`#!case TestCPP65DebugValuesEverywhere`).
 
 ## How the linker gathers them
 
@@ -520,9 +523,9 @@ part of it so:
 | Inlines | An inlined call's row, and stepping over or out of it |
 | A function's result type | What it returned, just after a step out |
 
-Stopped in a recursion, the stack walks back through each call to `main` and the start-up (which
-has no records), each call's variables read where its records say, on both processors, Debug and
-Unoptimised `#!case TestCPP65DebugStack`.  Values are shown as their types say (enums by their
+Stopped in a recursion, the stack walks back through each call to `main` and the start-up (which has
+no records), each call's variables read where its records say, on both processors, Debug and
+Unoptimised (`#!case TestCPP65DebugStack`).  Values are shown as their types say (enums by their
 enumerators, a pointer to an object by its dynamic class, bit-fields, arrays) and can be edited
-`#!case TestCPP65DebugValues`; the Call Stack, Locals and Autos, and what a function returned, are
-made from the records `#!case TestCPP65DebugWindows`.
+(`#!case TestCPP65DebugValues`); the Call Stack, Locals and Autos, and what a function returned, are
+made from the records (`#!case TestCPP65DebugWindows`).

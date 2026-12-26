@@ -39,11 +39,11 @@ Assembly that calls a function that throws sees the carry set straight after the
 | Exit with an exception | `cmp S, S` (no borrow: the carry is set) before `ret` | `sec` before `rtl` |
 | The test after a call | `bras c, label` straight after the `jsr`, before the arguments are removed | `bcs label` after the `jsl` when the arguments are pulled with `ply` (up to 8 bytes), which keeps the carry; else the carry is made a word before the arguments are removed (`ldy 0`, `bcc`, `iny`, `sty`) |
 
-On the 65C64 removing the arguments (`add S, n`) clears the carry, so the branch comes first
-and the code it goes to, written after the function's `ret`, removes them itself.  On the
-W65C816 `tsc`, `clc`, `adc n`, `tcs` does the same, so a call with more than 8 bytes of
-arguments keeps the flag in a word of the frame ([`IR816ClearExitCarries`] writes the `clc` before
-an exit that needs one; [`CIR65Backend::ReturnCode`] writes the 65C64's exits).
+On the 65C64 removing the arguments (`add S, n`) clears the carry, so the branch comes first and the
+code it goes to, written after the function's `ret`, removes them itself.  On the W65C816 removing
+them (`tsc`, `clc`, `adc n`, `tcs`) clears it too, so a call with more than 8 bytes of arguments
+keeps the flag in a word of the frame ([`IR816ClearExitCarries`] writes the `clc` before an exit
+that needs one; [`CIR65Backend::ReturnCode`] writes the 65C64's exits).
 
 A call is tested when it may throw: a call of a function not declared with a non-throwing
 exception specification, by name or as a virtual call, and every call through a pointer to a
@@ -73,9 +73,9 @@ weakly: without it the carry after `main` is ignored (`#!case UncaughtTerminates
    into it.  If that construction throws, the memory is given back with `__FreeException(object)`
    and the new exception goes on instead (`#!case ThrownCopyThrows`).  A value that isn't a class
    is stored.
-3. `__Throw(object, type info, destroyer)` hands it to the runtime: its address, the address of
-   the thrown type's type info, and the function that destroys it, or 0 for a type with no
-   destructor.
+3. `__Throw(object, type info, destroyer)` hands it to the runtime: its address, the address of the
+   thrown type's type info, and the function that destroys it (its destroyer, described below), or 0
+   for a type with no destructor.
 4. A jump to where an exception goes from that place in the function: the code that undoes what
    the function made, then the handlers of the `try` the throw is in, else the function's exit
    with the carry set ([Unwinding a frame](#unwinding-a-frame)).
@@ -219,12 +219,12 @@ block, and a debugger can read it at the object's address less 28 or 32:
 | `bPooled` | 25 | 29 | 1 if its memory is one of the four blocks. |
 | `bDestroyed` | 26 | 30 | 1 once it has been destroyed, so that two threads finding it finished destroy it once. |
 
-The runtime keeps two stacks of exceptions, each thread its own in a program with threads: those
-in flight (thrown and not yet caught), the newest first, and those being handled (caught, with a
-handler not yet left), the newest first.  [`__Throw`] puts an exception on the first; a handler's [`__BeginCatch`]
-moves the newest in flight to the second; [`__EndCatch`], when the handler is left, takes it off.
-An exception thrown and caught while another is being handled is pushed above it and taken off
-first, and the same exception can be in both, when a handler rethrows it
+The runtime keeps two stacks of exceptions, each thread its own in a program with threads: those in
+flight (thrown and not yet caught), the newest first, and those being handled (caught, with a
+handler not yet left), the newest first.  [`__Throw`] puts an exception on the first; a handler's
+[`__BeginCatch`] moves the newest in flight to the second; [`__EndCatch`], when the handler is left,
+takes it off.  An exception thrown and caught while another is being handled is pushed above it and
+taken off first, and the same exception can be in both, when a handler rethrows it
 (`#!case NestedHandledExceptions`, `#!case ExceptionLivesThroughRethrow`).
 
 An exception object is destroyed, by its destroyer, and its memory given back when no handler is
@@ -324,8 +324,8 @@ L18:
 ```
 
 A function-try-block's handlers are found the same way; the `try` begins before a constructor's
-bases and members are made, and what it made is undone before its handlers are entered, which
-for a constructor or a destructor rethrow at their end (`#!case FunctionTryBlock`,
+bases and members are made, and what the `try` made is undone before its handlers are entered.  A
+constructor's or destructor's handler that reaches its end rethrows (`#!case FunctionTryBlock`,
 `#!case ConstructorFunctionTryRethrows`, `#!case FunctionTryMembersDestroyedFirst`).
 
 ## Matching a handler's type
@@ -335,16 +335,16 @@ for a constructor or a destructor rethrow at their end (`#!case FunctionTryBlock
 [`__Match`] compares the type info of the newest exception in flight with the handler's.  The
 handler's type is taken as a thrown type is: without a reference, without top-level `const` and
 `volatile`, an array or a function as a pointer.  So `catch (const E&)`, `catch (E)` and
-`catch (E&)` all give `_E__3` (`#!case HandlerConstIgnored`).  Type infos are compared by
-address: each type has one type info in a program (a COMDAT section), or one local to its unit if the
-type is the unit's own, as a class in an unnamed namespace is
+`catch (E&)` all give `_E__3` (`#!case HandlerConstIgnored`).  Type infos are compared by address:
+each type has one type info in a program (a COMDAT section), or one local to its unit if the type is
+the unit's own, as a class in an unnamed namespace is
 ([Objects at Run Time](objects.md#labels-and-equality-across-units)).
 
 What a type info holds is on [Objects at Run Time](objects.md).  The match reads these parts of it:
 
-- its kind, the low byte of its second word;
-- a pointer's pointee, and the `const` and `volatile` of what it points to (bits 8 and 9 of the
-  same word);
+- its kind, the low byte of its kind word (the 4 bytes after its name's pointer);
+- a pointer's pointee, and the `const` and `volatile` of what it points to (bits 8 and 9 of the kind
+  word);
 - a class's list of subobjects, each with its offset in a complete object, whether it is reached
   through public bases only, and which virtual base it is in.
 
@@ -362,10 +362,11 @@ A handler of type `H` takes an exception object of type `T` when ([except.handle
 | a pointer to a member | a pointer to a member of the same class, qualified as above | the object |
 
 Nothing else matches: no arithmetic conversion (`int` doesn't match `long`, `unsigned int` or
-`short`), an enumeration doesn't match its underlying type, a private or ambiguous base doesn't
-match, `B**` doesn't match `A**`, and no user-defined conversion is tried
-(`#!case NoArithmeticConversion`, `#!case EnumIsNotInt`, `#!case PrivateBaseNotCaught`,
-`#!case AmbiguousBaseNotCaught`, `#!case PointerIsNotReferenceToClass`).
+`char`), an enumeration doesn't match its underlying type, a private or ambiguous base doesn't
+match, a pointer to a class doesn't match a reference to its base, `B**` doesn't match `A**`, and no
+user-defined conversion is tried (`#!case NoArithmeticConversion`, `#!case EnumIsNotInt`,
+`#!case PrivateBaseNotCaught`, `#!case AmbiguousBaseNotCaught`,
+`#!case PointerIsNotReferenceToClass`).
 
 A handler of a reference to a pointer or a pointer to a member that isn't a reference to `const`,
 `catch (B*& r)`, asks [`__MatchExact`] instead: it gives the object for the same type only, as
@@ -453,13 +454,14 @@ Libc65's, in `<exception>`.
 
 <!-- tests TestCPPCallsUnwoundBeforeTerminate -->
 
-A function no exception may leave has no exit with the carry set: a function declared `noexcept`
-or `throw()` with no list, a destructor not declared `noexcept(false)`, and the routines the
-compiler writes for itself (a global's initialiser run at start-up, a finaliser, a thrown
-object's destroyer).  Where an exception would go out of such a function, outside any `try` in
-it, the code calls [`__Terminate`] instead ([except.spec] p9, `#!case NoexceptTerminates`,
-`#!case NoexceptThroughCallTerminates`, `#!case ImplicitNoexceptDestructorTerminates`,
-`#!case GlobalConstructorThrowsTerminates`).  A `try` inside it is handled as anywhere else.
+A function no exception may leave has no exit with the carry set.  Such are a function declared
+`noexcept`, a destructor not declared `noexcept(false)`, and the routines the compiler writes for
+itself (a global's initialiser run at start-up, a finaliser, a thrown object's destroyer).  Where an
+exception would go out of such a function, outside any `try` in it, the code calls [`__Terminate`]
+instead ([except.spec] p9, `#!case NoexceptTerminates`, `#!case NoexceptThroughCallTerminates`,
+`#!case ImplicitNoexceptDestructorTerminates`, `#!case GlobalConstructorThrowsTerminates`).  A `try`
+inside it is handled as anywhere else.  A `throw()` function has no such exit either, but goes to
+[`std::unexpected`] first (below).
 
 N4140 leaves it to the implementation whether the stack is unwound before [`std::terminate`] is
 called ([except.terminate] p2).  Here, an exception that leaves `main`, with no handler for it,
@@ -533,26 +535,30 @@ L16:
 - when [`__AllocateException`] has no memory;
 - by a call of a pure virtual function, in a program with exceptions.
 
-[`std::terminate`] (Libc65's [`__Terminate`]) calls the handler [`std::set_terminate`] set, once:
-the handler is forgotten before it is called, so a handler that calls [`std::terminate`] again
-stops.  If the handler returns, or there is none, it calls [`abort`], which ends the program with
-`_Exit(EXIT_FAILURE)` (`#!case TestLibc65ExceptionTerminate`, `#!case TerminateCallsHandler`,
-`#!case SetTerminateReturnsPrevious`).  [`std::get_terminate`] gives the handler set.
+[`std::terminate`] calls the handler [`std::set_terminate`] set, once: the handler is forgotten
+before it is called, so a handler that calls [`std::terminate`] again stops.  Compiled code and the
+start-up call Libc65's [`__Terminate`], which makes the newest exception in flight the one being
+handled, then does the same.  If the handler returns, or there is none, it calls [`abort`], which
+ends the program with `_Exit(EXIT_FAILURE)` (`#!case TestLibc65ExceptionTerminate`,
+`#!case TerminateCallsHandler`, `#!case SetTerminateReturnsPrevious`).  [`std::get_terminate`] gives
+the handler set.
 
 [`std::unexpected`] ([`__Unexpected`]) calls the handler [`std::set_unexpected`] set, and calls
 [`std::terminate`] if it returns or there is none.  [`std::uncaught_exception`] is true while any
 exception is in flight: from [`__Throw`] to the [`__BeginCatch`] of the handler that takes it, and
-again from a rethrow (`#!case UncaughtException`).  It stays true in a terminate handler called
-for an exception nobody caught, which C++14 says is false there: [except.handle] p7 counts
-[`std::terminate`] entered for a throw as a handler ([uncaught] p1).
+again from a rethrow (`#!case UncaughtException`).  In a terminate handler called for an exception
+(one nobody caught, or one stopped by a `noexcept` function) it is false: [`__Terminate`] makes the
+exception the one being handled before it calls the handler, as [except.handle] p7 counts
+[`std::terminate`] entered for a throw as a handler (`#!case UncaughtExceptionInTerminate`,
+`#!case UncaughtExceptionLeavesNoexcept`).
 
 ## Runtime's routines
 
 <!-- tests TestCPPCallsRuntimeFromAssembly -->
 
-The routines are C functions in Libc65's `exception.cpp` (and `new.cpp`), declared at the end of
-`<exception>` and `<new>`.  A program doesn't call them; assembly that throws or catches does.
-Each label is the name with an underscore in front (`___Throw` for [`__Throw`]).
+The routines are C functions in Libc65's `exception.cpp` (and `new.cpp`), declared in `<exception>`
+and `<new>`.  A program doesn't call them; assembly that throws or catches does.  Each label is the
+name with an underscore in front (`___Throw` for [`__Throw`]).
 
 They are called as compiled C functions are on each processor ([Calling Conventions](calling.md)).
 From assembly, a routine is called by its label, the entry that takes every argument on the stack.
@@ -570,17 +576,18 @@ the 65C64, and in A (low word) and X (high word) on the W65C816.
 | [`__FreeException`] | the object | | Gives back the memory of an object never thrown (its construction threw). |
 | [`__Throw`] | the object, its type's type info, its destroyer or 0 | | The object is the newest exception in flight. |
 | [`__Match`] | the handler type's type info | where the parameter is made from, or 0 | Whether a handler of that type takes the newest exception in flight. |
+| [`__MatchExact`] | the handler type's type info | the object, or 0 | Whether the newest exception in flight is of exactly that type: for a handler of a reference to a pointer that isn't a reference to `const`. |
 | [`__BeginCatch`] | | the object | The newest exception in flight is being handled. |
 | [`__EndCatch`] | | | The newest handler is left; its exception is destroyed if nothing else is in it. |
 | [`__Rethrow`] | | | The exception being handled is in flight again (`throw;`). |
-| [`__Terminate`] | | doesn't return | [`std::terminate`]. |
+| [`__Terminate`] | | doesn't return | The newest exception in flight is the one being handled; then as [`std::terminate`]. |
 | [`__Unexpected`] | | doesn't return | [`std::unexpected`]: throws, or calls [`std::terminate`]. |
 | [`__ThrowBadException`] | | doesn't return | Ends the exception in flight and throws [`std::bad_exception`]. |
 | [`__ThrowBadCast`], [`__ThrowBadTypeid`], [`__ThrowBadArrayNewLength`] | | doesn't return | Throw [`std::bad_cast`], [`std::bad_typeid`], [`std::bad_array_new_length`]. |
 | [`__CurrentException`], [`__ExceptionPtrCopy`], [`__ExceptionPtrRelease`] | the object, for the last two | the object, for the first | [`std::exception_ptr`]'s counting. |
 
-All are `noexcept`, and their calls aren't tested, except [`__Unexpected`] and the four that
-throw, whose calls are; none of them returns without throwing.
+All are `noexcept`, and their calls aren't tested, except [`__Unexpected`] and the four that throw,
+whose calls are.  None of those five returns without throwing.
 
 ## Assembly and exceptions
 
@@ -614,10 +621,11 @@ assembly:
 - **Interrupt handlers and kernal calls**: nothing catches an exception there.  Assembly that
   calls C++ from an interrupt must call only `noexcept` functions, or end any exception itself.
 
-The runtime's state is in Libc65's `exception.cpp`.  Its stacks of exceptions are
-`gsExceptions`, which in a program with threads ([Libc65](../libc65.md#threads)) is each thread's
-own, so an exception belongs to the thread that threw it.  The terminate and unexpected
-handlers and the four blocks are the whole program's, shared under a lock.
+The runtime's state is in Libc65's `exception.cpp`.  Its stacks of exceptions are `gsExceptions`,
+which in a program with threads ([Libc65](../libc65.md#threads)) is each thread's own, so an
+exception belongs to the thread that threw it.  The terminate and unexpected handlers are the whole
+program's.  The four blocks and an [`std::exception_ptr`]'s count are too, and are changed under a
+lock.
 
 ## Following an exception in the debugger
 

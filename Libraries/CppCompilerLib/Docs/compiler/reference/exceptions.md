@@ -26,13 +26,13 @@ TryInConstructorBody TryInDestructor ThrowInGlobalConstructorCaught HandlerParam
 
 A `try` block is a statement: `try`, a block, then one or more handlers, each `catch` with a
 parameter or `...` in brackets, then a block ([except] p1, p2).  A `try` with no handler is refused
-`#!case TryWithoutHandlerRefused`.  A handler is entered only by an exception thrown while its
-`try`'s block runs, in the block itself or in a function called from it; when the block ends
-without one, no handler runs and the statement after the `try` is next
-(`#!case NoThrowSkipsHandler`).  When a handler ends, the statement after the whole `try` is next,
-as it is after the block (`#!case ThrowInt`, `#!case CodeAfterHandler`).  The parser takes every
-form: handlers by reference and by value, `catch (...)`, `throw;`, and a function-try-block with a
-constructor's member initialisers after `try` `#!case TestCppParserExceptions`.
+(`#!case TryWithoutHandlerRefused`).  A handler is entered only by an exception thrown while its
+`try`'s block runs, in the block itself or in a function called from it; when the block ends without
+one, no handler runs and the statement after the `try` is next (`#!case NoThrowSkipsHandler`).  When
+a handler ends, the statement after the whole `try` is next, as it is after the block
+(`#!case ThrowInt`, `#!case CodeAfterHandler`).  The parser takes every form: handlers by reference
+and by value, `catch (...)`, `throw;`, and a function-try-block with a constructor's member
+initialisers after `try` (`#!case TestCppParserExceptions`).
 
 An exception leaves the block where it is thrown, so the statements after the throw don't run, and
 the variables of the function that a handler sees hold what they held then: a variable set before
@@ -61,12 +61,12 @@ handler are allowed, and so is a `switch` wholly inside a `try`, or a `case` lab
 `try` statement (`#!case GotoWithinTryAndOutOfHandler`, `#!case SwitchInsideTry`,
 `#!case SwitchCaseHoldsWholeTry`).
 
-A `goto`, `break`, `continue` or `return` may leave a `try` block or a handler.  The objects made
-in the blocks it leaves are destroyed, as for any block ([except] p3,
+A `goto`, `break`, `continue` or `return` may leave a `try` block or a handler.  The objects made in
+the blocks it leaves are destroyed, as for any block ([except] p3,
 [Statements](statements.md#leaving-a-block)): a `return` or a `goto` out of a `try` block destroys
 its locals and runs no handler (`#!case ReturnFromTryDestroys`, `#!case GotoOutOfTry`).  Leaving a
 handler so ends its handling of the exception, as reaching its end does
-`#!case HandlerBreakContinue`.
+(`#!case HandlerBreakContinue`).
 
 ## Function-try-blocks
 
@@ -97,31 +97,30 @@ catch (int iBad)
 }
 ```
 
-The parameters are still alive in the handlers, and are destroyed after them ([except.handle]
-p12, `#!case FunctionTryParameters`).  When a handler of a function other than a constructor or a
+The parameters are still alive in the handlers, and are destroyed after them ([except.handle] p12,
+`#!case FunctionTryParameters`).  When a handler of a function other than a constructor or a
 destructor reaches its end, the function returns, as at the end of its body: a function returning
 `void` simply returns (`#!case FunctionTryFallsOff`), and one returning a value gives what any
 function whose end is reached gives here, 0 for an `int` ([except.handle] p15,
 [Statements](statements.md#return)); `main` returns 0 so
-(`#!case TestCPPExceptionsFunctionTryHandlerEnds`, on both processors).  C++14 leaves the value
-undefined for a function other than `main`.
+(`#!case TestCPPExceptionsFunctionTryHandlerEnds`, on both processors).  In C++14 that is undefined
+behaviour for a function other than `main`.
 
-A constructor's or destructor's handler is entered only after the bases and members made so far
-are destroyed ([except.handle] p11).  The members made before the one that threw are destroyed
-before the handler runs (`#!case FunctionTryMembersDestroyedFirst`,
-`#!case ConstructorFunctionTryBodyThrows`).  A base whose constructor throws is caught there too
-`#!case ConstructorFunctionTryCatchesBase`.
+A constructor's handler is entered only after the bases and members made so far are destroyed, and a
+destructor's after all of its members and bases are ([except.handle] p11,
+`#!case FunctionTryMembersDestroyedFirst`, `#!case ConstructorFunctionTryBodyThrows`).  A base whose
+constructor throws is caught there too (`#!case ConstructorFunctionTryCatchesBase`).
 
-The object can't be made whole, so when such a handler reaches its end the exception is thrown
-again to whoever made the object ([except.handle] p15, `#!case ConstructorFunctionTryRethrows`,
+The object can't be made whole, so when such a handler reaches its end the exception is thrown again
+to whoever made the object ([except.handle] p15, `#!case ConstructorFunctionTryRethrows`,
 `#!case DestructorFunctionTryRethrows`).  A handler may throw another exception instead
-`#!case ConstructorFunctionTryThrowsOther`.
+(`#!case ConstructorFunctionTryThrowsOther`).
 
 A `return` in a handler of a constructor's function-try-block is refused ([except.handle] p14,
 `#!case ConstructorFunctionTryReturnRefused`).  A `return` in a lambda written in such a handler is
-the lambda's, and is allowed `#!case ConstructorHandlerLambdaReturns`.  A destructor's handler may
+the lambda's, and is allowed (`#!case ConstructorHandlerLambdaReturns`).  A destructor's handler may
 return, which ends the exception: nothing catches it after, and the members destroyed before the
-handler ran aren't destroyed a second time `#!case TestCPPExceptionsFunctionTryHandlerEnds`.
+handler ran aren't destroyed a second time (`#!case TestCPPExceptionsFunctionTryHandlerEnds`).
 
 Reading a member or base of the object in a constructor's or destructor's handler is undefined in
 C++14 ([except.handle] p10): those parts are already destroyed.  `main`'s function-try-block
@@ -134,13 +133,14 @@ run outside `main` ([Start-up and Exit](startup.md#exceptions-at-start-up)).
 
 <!-- tests ThrowThroughCalls ThrowInHandler ThrowStaticType ThrownConstDropped StringLiteralDecays
 ArrayDecays FunctionDecays ThrowDouble ThrowLongLong ThrowLargeObject ThrowInConditional
-ExceptionObjectIsACopy ThrowClassWithCopyConstructor ThrowIncompleteRefused ThrowAbstractRefused -->
+ExceptionObjectIsACopy ThrowClassWithCopyConstructor ThrowIncompleteRefused ThrowAbstractRefused
+ThrowMemberPointersEnumsAndBool -->
 
 `throw e` makes a temporary, the exception object, initialised from `e` as a variable is copy
 initialised, and passes control to the nearest handler that matches its type: the handler of the
 `try` most recently entered and not yet left ([except.throw] p1 to p3, `#!case ThrowThroughCalls`).
 A throw in a handler throws a new exception, which that `try`'s own handlers don't see
-`#!case ThrowInHandler`.  A `throw` is an expression of type `void` ([except] p2), and may be an
+(`#!case ThrowInHandler`).  A `throw` is an expression of type `void` ([except] p2), and may be an
 operand of `?:`, whose type is then the other operand's ([expr.cond] p2,
 `#!case ThrowInConditional`).
 
@@ -156,14 +156,14 @@ pointer to the function ([except.throw] p3):
 | `f`, an `int(int)` | `int (*)(int)` (`#!case FunctionDecays`) |
 | `b`, a `B&` bound to a `D` | `B`: the static type, so a handler of `D&` doesn't take it (`#!case ThrowStaticType`) |
 
-Any type may be thrown: a `double`, a `long long`, an object of 80 bytes (`#!case ThrowDouble`,
-`#!case ThrowLongLong`, `#!case ThrowLargeObject`), and pointers to members, enumerations and
-`bool` (tried).  The exception object is a copy: changing it in a handler leaves `e` as it was
-(`#!case ExceptionObjectIsACopy`), and a class's copy constructor makes it
-`#!case ThrowClassWithCopyConstructor`.  An object of an incomplete class or of an abstract class
-can't be thrown, nor can `void` (`#!case ThrowIncompleteRefused`, `#!case ThrowAbstractRefused`).
-C++14 refuses a pointer to an incomplete class as well; the compiler takes it
-([Where the compiler differs](#where-the-compiler-differs)).
+Any type may be thrown: a `double`, a `long long`, an object of 20 `int`s (`#!case ThrowDouble`,
+`#!case ThrowLongLong`, `#!case ThrowLargeObject`), and pointers to members, enumerations and `bool`
+(`#!case ThrowMemberPointersEnumsAndBool`).  The exception object is a copy: changing it in a
+handler leaves `e` as it was (`#!case ExceptionObjectIsACopy`), and a class's copy constructor makes
+it (`#!case ThrowClassWithCopyConstructor`).  An object of an incomplete class or of an abstract
+class can't be thrown, nor can `void` (`#!case ThrowIncompleteRefused`,
+`#!case ThrowAbstractRefused`).  C++14 refuses a pointer to an incomplete class as well; the
+compiler takes it ([Where the compiler differs](#where-the-compiler-differs)).
 
 The object's memory is the runtime's, taken with [`malloc`] and given back when the object is
 destroyed ([Exception Unwinding](unwinding.md#exception-object)).
@@ -179,12 +179,12 @@ When `e` is a class object, the constructor that copy initialisation chooses mus
 and not deleted, even where the copy is left out ([except.throw] p5):
 
 - A temporary, `throw N(7)`, is made in the exception object's place, with no copy.  It needs the
-  move constructor, or the copy constructor if the class has no move constructor: a class whose
-  copy constructor is private or deleted and has no move constructor, or that has only a move
-  assignment (so its copy constructor is deleted), can't be thrown so
+  move constructor, or the copy constructor if the class has no move constructor: a class whose copy
+  constructor is private or deleted and has no move constructor, or that has only a move assignment
+  (so its copy constructor is deleted), can't be thrown so
   (`#!case ThrowTemporaryPrivateCopyRefused`, `#!case ThrowTemporaryDeletedCopyRefused`,
   `#!case ThrowTemporaryMoveAssignmentOnlyRefused`).  A move constructor that is public is enough,
-  whatever the copy constructor is `#!case ThrowTemporaryMovedAccessible`.
+  whatever the copy constructor is (`#!case ThrowTemporaryMovedAccessible`).
 - A local variable declared inside the innermost `try` around the `throw`, or with no `try`
   around it in the function, is moved from: its move constructor is used if it has one, else its
   copy constructor ([class.copy] p32, `#!case ThrowAccessibleCopies`).
@@ -192,9 +192,9 @@ and not deleted, even where the copy is left out ([except.throw] p5):
   copy constructor (`#!case ThrowLocalOutsideTryCopiedRefused`,
   `#!case ThrowHandlerParameterCopiedRefused`, `#!case ThrowPrivateCopyRefused`).
 
-If making the exception object throws, that exception goes on instead, and the first is never
-thrown `#!case ThrownCopyThrows`.  C++14 also needs the class's destructor to be usable; the
-compiler doesn't check it ([Where the compiler differs](#where-the-compiler-differs)).
+If making the exception object throws, that exception goes on instead, and the first is never thrown
+(`#!case ThrownCopyThrows`).  C++14 also needs the class's destructor to be usable; the compiler
+doesn't check it ([Where the compiler differs](#where-the-compiler-differs)).
 
 ### Where an exception may come from
 
@@ -225,24 +225,24 @@ The language and the library throw too: `new`, `dynamic_cast` and `typeid`
 <!-- tests ExceptionObjectLifetime ExceptionLivesThroughRethrow ExceptionDestroyedOnReturn
 ExceptionDestroyedWhenHandlerThrows NestedHandledExceptions -->
 
-The exception object lives until the last handler handling it is left by any way but `throw;`,
-and until no [`std::exception_ptr`] refers to it ([except.throw] p4).  It is destroyed when its
-handler ends, after the handler's parameter (`#!case ExceptionObjectLifetime`), when the handler
-is left by a `return` (`#!case ExceptionDestroyedOnReturn`), and when a new exception leaves the
-handler (`#!case ExceptionDestroyedWhenHandlerThrows`).  An exception thrown and caught inside a
-handler is a second exception, handled and destroyed on its own, and the first is still the one
-being handled after it `#!case NestedHandledExceptions`.
+The exception object lives until the last handler handling it is left by any way but `throw;`, and
+until no [`std::exception_ptr`] refers to it ([except.throw] p4).  It is destroyed when its handler
+ends, after the handler's parameter (`#!case ExceptionObjectLifetime`), when the handler is left by
+a `return` (`#!case ExceptionDestroyedOnReturn`), and when a new exception leaves the handler
+(`#!case ExceptionDestroyedWhenHandlerThrows`).  An exception thrown and caught inside a handler is
+a second exception, handled and destroyed on its own, and the first is still the one being handled
+after it (`#!case NestedHandledExceptions`).
 
 ### Rethrowing
 
 <!-- tests RethrowKeepsDynamicType RethrowInCalledFunction RethrowNothingTerminates -->
 
-`throw;` throws again the exception being handled: the newest whose handler has been entered and
-not left ([except.throw] p8, [except.handle] p8).  No new object is made: the exception object
-goes on with its own type, so a `D` caught as `B&` is caught again as `D&`
-`#!case RethrowKeepsDynamicType`, and it lives on through the second handler
-`#!case ExceptionLivesThroughRethrow`.  `throw;` may be in a function the handler calls
-`#!case RethrowInCalledFunction`.  With no exception being handled, `throw;` calls
+`throw;` throws again the exception being handled: the newest whose handler has been entered and not
+left ([except.throw] p8, [except.handle] p8).  No new object is made: the exception object goes on
+with its own type, so a `D` caught as `B&` is caught again as `D&`
+(`#!case RethrowKeepsDynamicType`), and it lives on through the second handler
+(`#!case ExceptionLivesThroughRethrow`).  `throw;` may be in a function the handler calls
+(`#!case RethrowInCalledFunction`).  With no exception being handled, `throw;` calls
 [`std::terminate`] ([except.throw] p9, `#!case RethrowNothingTerminates`).
 
 ## Constructors, destructors and unwinding
@@ -261,22 +261,22 @@ handler's `try` block was entered, and not yet destroyed, is destroyed, the last
 - Locals of each block and each function on the way, the innermost first, before the handler runs
   (`#!case UnwindLocalsInReverse`, `#!case UnwindNestedScopes`, `#!case UnwindThroughFrames`,
   `#!case DeepUnwind`); a local whose declaration wasn't reached isn't destroyed
-  `#!case UnwindOnlyConstructed`.
-- Parameters passed by value `#!case ParameterDestroyed`.
+  (`#!case UnwindOnlyConstructed`).
+- Parameters passed by value (`#!case ParameterDestroyed`).
 - Temporaries of the full expression that threw: only those made, so one in the arm of a `?:` not
   taken isn't destroyed (`#!case UnwindTemporaries`, `#!case ConditionalTemporaryDestroyed`,
   `#!case OperatorThrows`); a temporary a reference keeps alive is destroyed with the reference
-  `#!case ExtendedTemporaryDestroyed`.
+  (`#!case ExtendedTemporaryDestroyed`).
 - A range-based `for`'s range, and a `for`'s condition object (`#!case RangeForUnwinds`,
   `#!case ForConditionObjectStepUnwinds`).
 - The array of a `std::initializer_list`, and a lambda's captures made so far
   (`#!case InitializerListObjectsDestroyed`, `#!case LambdaCapturesDestroyed`).
 
 A function that throws before making the object it returns makes nothing for its caller to destroy
-`#!case HiddenResultThrows`.  When a local's destructor throws after a `return` has made the
+(`#!case HiddenResultThrows`).  When a local's destructor throws after a `return` has made the
 function's result, the result isn't destroyed: C++14 doesn't say it is (a later resolution of the
-standard does), and the compiler follows C++14.  A static local whose initialiser throws isn't
-made, and is tried again the next time its declaration is reached ([stmt.dcl] p4,
+standard does), and the compiler follows C++14.  A static local whose initialiser throws isn't made,
+and is tried again the next time its declaration is reached ([stmt.dcl] p4,
 `#!case StaticLocalRetried`, [Statements](statements.md#static-locals)).
 
 ### Objects half made
@@ -311,48 +311,57 @@ PlacementDeleteBaseReference PlacementDeleteArrayReference PlacementDeleteNothro
 
 When the constructor that `new` calls throws, the memory is given back by the deallocation function
 that matches the allocation function, and the exception goes on ([except.ctor] p2, [expr.new] p20):
-a class's own `operator delete` for its `operator new` `#!case NewConstructorThrowsFrees`; its
-`operator delete[]` after the elements made are destroyed `#!case NewArrayConstructorThrows`; and
-for a placement `new` the `operator delete` whose other parameters are the same, given the same
-arguments `#!case PlacementDeleteCalled`.  When a placement `new` has no matching `operator delete`,
-none is called, not even the usual one ([expr.new] p22, `#!case NoPlacementDeleteNoCall`).
+
+- a class's own `operator delete` for its `operator new` (`#!case NewConstructorThrowsFrees`);
+- its `operator delete[]`, after the elements made are destroyed
+  (`#!case NewArrayConstructorThrows`);
+- for a placement `new`, the `operator delete` whose other parameters are the same, given the same
+  arguments (`#!case PlacementDeleteCalled`).
+
+When a placement `new` has no matching `operator delete`, none is called, not even the usual one
+([expr.new] p22, `#!case NoPlacementDeleteNoCall`).
 
 An extra parameter that is a reference refers to the same object for both functions
-([`CCPP65IRFrontEnd::PlacementArgument`]): `#!case PlacementDeleteReference`,
-`#!case PlacementDeleteConstReference`, a class's own `#!case PlacementDeleteClassReference`, an
-array's `#!case PlacementDeleteArrayReference`, and a base of the argument
-`#!case PlacementDeleteBaseReference`.  The argument is worked out once
-`#!case PlacementDeleteReferenceOnce`, and a temporary is still there when `operator delete` is called
-`#!case PlacementDeleteReferenceTemporary`.  So `new (std::nothrow) S` whose constructor throws gives
-its memory back `#!case PlacementDeleteNothrow`.
+([`CCPP65IRFrontEnd::PlacementArgument`]):
+
+- a plain one (`#!case PlacementDeleteReference`) and one to `const`
+  (`#!case PlacementDeleteConstReference`);
+- a class's own function's (`#!case PlacementDeleteClassReference`) and an array's
+  (`#!case PlacementDeleteArrayReference`);
+- one to a base of the argument (`#!case PlacementDeleteBaseReference`).
+
+The argument is worked out once (`#!case PlacementDeleteReferenceOnce`), and a temporary is still
+there when `operator delete` is called (`#!case PlacementDeleteReferenceTemporary`).  So
+`new (std::nothrow) S` whose constructor throws gives its memory back
+(`#!case PlacementDeleteNothrow`).
 
 ### Destructors that throw
 
 <!-- tests DestructorThrows DestructorCatchesWhileUnwinding ThrowWhileUnwindingTerminates
 ImplicitNoexceptDestructorTerminates -->
 
-A destructor declared without an exception specification can't let an exception out
-([class.dtor] p3): unless a member's or base's destructor allows exceptions, it is `noexcept`, and
-an exception that would leave it calls [`std::terminate`]
-`#!case ImplicitNoexceptDestructorTerminates`.  One declared `noexcept(false)` may throw, and its
-exception is caught as any other `#!case DestructorThrows`.
+A destructor declared without an exception specification is `noexcept` unless a member's or base's
+destructor allows exceptions ([class.dtor] p3), and an exception that would leave it calls
+[`std::terminate`] (`#!case ImplicitNoexceptDestructorTerminates`).  One declared `noexcept(false)`
+may throw, and its exception is caught as any other (`#!case DestructorThrows`).
 
 If a destructor called while the stack is unwound lets an exception out, [`std::terminate`] is
-called ([except.ctor] p3, `#!case ThrowWhileUnwindingTerminates`).  A destructor may still throw
-and catch inside itself while it runs for an unwinding `#!case DestructorCatchesWhileUnwinding`.
+called ([except.ctor] p3, `#!case ThrowWhileUnwindingTerminates`).  A destructor may still throw and
+catch inside itself while it runs for an unwinding (`#!case DestructorCatchesWhileUnwinding`).
 
 ## Handling an exception
 
 ### What a handler may take
 
 <!-- tests CatchIncompleteRefused CatchRvalueReferenceRefused CatchAbstractRefused
-EllipsisNotLastRefused -->
+EllipsisNotLastRefused CatchReferenceToIncompleteRefused -->
 
-A handler's parameter can't be an incomplete class, an abstract class or an rvalue reference, nor
-a reference to an incomplete class (tried; `#!case CatchIncompleteRefused`,
-`#!case CatchAbstractRefused`, `#!case CatchRvalueReferenceRefused`).  C++14 also refuses a pointer
-to an incomplete class other than `void` ([except.handle] p1); the compiler takes it.  A handler of
-an array or a function, which C++14 takes as a pointer ([except.handle] p2), isn't supported.
+A handler's parameter can't be an incomplete class, an abstract class or an rvalue reference, nor a
+reference to an incomplete class (`#!case CatchReferenceToIncompleteRefused`,
+`#!case CatchIncompleteRefused`, `#!case CatchAbstractRefused`,
+`#!case CatchRvalueReferenceRefused`).  C++14 also refuses a pointer to an incomplete class other
+than `void` ([except.handle] p1); the compiler takes it.  A handler of an array or a function, which
+C++14 takes as a pointer ([except.handle] p2), isn't supported.
 
 `catch (...)` takes any exception, and must be the last handler of its `try`
 ([except.handle] p5, `#!case EllipsisNotLastRefused`).
@@ -366,11 +375,11 @@ PrivateBaseNotCaught AmbiguousBaseNotCaught VirtualBaseCaught CatchReferenceToPo
 PointerIsNotReferenceToClass TestCPPExceptionsNullAndZeroHandlers PointerReferenceHandlerExact
 CatchNullMemberFunction CatchNullMemberFunctionReference -->
 
-A `try`'s handlers are tried in the order they are written, and the first that matches is
-entered, even when a later one matches better: a handler of `B&` before one of `D&` takes a `D`
-([except.handle] p4, `#!case HandlersInOrder`).  When none matches, the search goes on to the
-`try` around it, in the same function or a caller ([except.handle] p6, `#!case NoMatchPropagates`).
-`catch (...)` matches anything `#!case CatchEllipsis`.
+A `try`'s handlers are tried in the order they are written, and the first that matches is entered,
+even when a later one matches better: a handler of `B&` before one of `D&` takes a `D`
+([except.handle] p4, `#!case HandlersInOrder`).  When none matches, the search goes on to the `try`
+around it, in the same function or a caller ([except.handle] p6, `#!case NoMatchPropagates`).
+`catch (...)` matches anything (`#!case CatchEllipsis`).
 
 A handler of type `T`, `T&` or `const T&` (any `const` and `volatile` on `T` itself ignored)
 matches an exception object of type `E` when ([except.handle] p3):
@@ -381,27 +390,27 @@ matches an exception object of type `E` when ([except.handle] p3):
   `#!case VirtualBaseCaught`); a private base or one `E` has twice doesn't match
   (`#!case PrivateBaseNotCaught`, `#!case AmbiguousBaseNotCaught`);
 - the handler is `T` or `const T&`, `T` is a pointer and `E` a pointer that converts to it by a
-  pointer conversion to a public, unambiguous base, to `void*`, or by adding `const` and
-  `volatile` (`#!case CatchPointerToBase`, `#!case CatchPointerToSecondBase`,
-  `#!case CatchVoidPointer`, `#!case CatchConstPointer`); a conversion that would drop `const`
-  doesn't match `#!case PointerKeepsConst`;
+  pointer conversion to a public, unambiguous base, to `void*`, or by adding `const` and `volatile`
+  (`#!case CatchPointerToBase`, `#!case CatchPointerToSecondBase`, `#!case CatchVoidPointer`,
+  `#!case CatchConstPointer`); a conversion that would drop `const` doesn't match
+  (`#!case PointerKeepsConst`);
 - the handler is `T` or `const T&`, `T` is a pointer or a pointer to a member and `E` is
-  `std::nullptr_t`: `throw nullptr` is caught as a null `int*` `#!case CatchNullPointer`, and as a
-  null `int S::*` `#!case TestCPPExceptionsNullAndZeroHandlers`, a null pointer to a member function
-  `#!case CatchNullMemberFunction` or a `const` reference to one
-  `#!case CatchNullMemberFunctionReference`.
+  `std::nullptr_t`: `throw nullptr` is caught as a null `int*` (`#!case CatchNullPointer`), and as a
+  null `int S::*` (`#!case TestCPPExceptionsNullAndZeroHandlers`), a null pointer to a member
+  function (`#!case CatchNullMemberFunction`) or a `const` reference to one
+  (`#!case CatchNullMemberFunctionReference`).
 
 So a handler of a reference to a pointer that isn't `const`, `catch (B*& r)` or
 `catch (const int*& r)`, takes only a `B*` or a `const int*`: not a `D*`, an `int*` or `nullptr`,
 which `catch (B* const& r)` and `catch (const int* p)` take (`#!case PointerReferenceHandlerExact`).
-g++ takes them all through the pointer conversions.
+g++ lets `catch (B*& r)` take a `D*` too, through the pointer conversion.
 
 Nothing else matches: no arithmetic conversion (`int` isn't caught by `long`, `unsigned` or `char`),
 no conversion of an enumeration to its underlying type, no user-defined conversion, and a pointer to
 a class doesn't match a reference to its base (`#!case NoArithmeticConversion`,
 `#!case EnumIsNotInt`, `#!case PointerIsNotReferenceToClass`).  `throw 0` is an `int`, and isn't
 caught by a handler of `int*`, `void*` or a pointer to a member
-`#!case TestCPPExceptionsNullAndZeroHandlers`.  How the runtime matches is on
+(`#!case TestCPPExceptionsNullAndZeroHandlers`).  How the runtime matches is on
 [Exception Unwinding](unwinding.md#matching-a-handlers-type).
 
 ### Handler's parameter
@@ -410,14 +419,14 @@ caught by a handler of `int*`, `void*` or a pointer to a member
 CatchCopyThrowsTerminates -->
 
 The handler's parameter is initialised from the exception object, or from its base part when `T` is
-a base of `E` ([except.handle] p16).  A reference refers to the exception object itself, so a
-change through it is seen by a handler that catches it after `throw;`
-`#!case CatchByReferenceChanges`.  A parameter that is an object is a copy, made with its class's
-copy constructor: changing it changes nothing a rethrow passes on, and a `D` caught as a `B` is a
-`B`, its virtual functions `B`'s ([except.handle] p17, `#!case CatchByValueIsACopy`,
-`#!case CatchDerivedAsBaseValue`).  The copy is never left out: the exception object and the
-parameter are two objects while the handler runs `#!case CatchByValueCopies`.  The parameter is
-destroyed when the handler is left, before the exception object.
+a base of `E` ([except.handle] p16).  A reference refers to the exception object itself, so a change
+through it is seen by a handler that catches it after `throw;` (`#!case CatchByReferenceChanges`).
+A parameter that is an object is a copy, made with its class's copy constructor: changing it changes
+nothing a rethrow passes on, and a `D` caught as a `B` is a `B`, its virtual functions `B`'s
+([except.handle] p17, `#!case CatchByValueIsACopy`, `#!case CatchDerivedAsBaseValue`).  The copy is
+never left out: the exception object and the parameter are two objects while the handler runs
+(`#!case CatchByValueCopies`).  The parameter is destroyed when the handler is left, before the
+exception object.
 
 A handler is active once its parameter is made ([except.handle] p7).  If that copy throws, the
 exception has no handler yet, and [`std::terminate`] is called ([except.throw] p7,
@@ -429,14 +438,13 @@ exception has no handler yet, and [`std::terminate`] is called ([except.throw] p
 TestCPPExceptionsUnwoundBeforeTerminate -->
 
 An exception no handler matches calls [`std::terminate`] ([except.handle] p9): one that leaves
-`main` `#!case UncaughtTerminates`, and one that leaves a global's constructor, which runs before
-`main` `#!case GlobalConstructorThrowsTerminates`.  N4140 leaves whether the stack is unwound first
-to the implementation; the compiler unwinds it: every function the exception left has destroyed its
-locals, `main`'s too, before [`std::terminate`] is called, innermost first
-`#!case TestCPPExceptionsUnwoundBeforeTerminate`.  g++ unwinds nothing then.  An exception that
-leaves a function registered with [`atexit`] is lost instead
-([Start-up and Exit](startup.md#atexit)), where C++14 calls [`std::terminate`]
-([except.terminate] p1).
+`main` (`#!case UncaughtTerminates`), and one that leaves a global's constructor, which runs before
+`main` (`#!case GlobalConstructorThrowsTerminates`).  N4140 leaves whether the stack is unwound
+first to the implementation; the compiler unwinds it: every function the exception left has
+destroyed its locals, `main`'s too, before [`std::terminate`] is called, innermost first
+(`#!case TestCPPExceptionsUnwoundBeforeTerminate`).  g++ unwinds nothing then.  An exception that
+leaves a function registered with [`atexit`] calls [`std::terminate`] too ([except.terminate] p1,
+[Start-up and Exit](startup.md#atexit)).
 
 ## Exception specifications
 
@@ -462,15 +470,15 @@ function ([except.spec] p1, p8, p12):
 `noexcept`, `noexcept(true)` and `throw()` are non-throwing (`#!case NoexceptSpecification`,
 `#!case NoexceptForms`).  `noexcept(e)`'s `e` is a constant expression converted to `bool`, and may
 name the function's parameters: `noexcept(noexcept(t.f()))` gives each instance of a template the
-answer for its own `T` `#!case NoexceptDependent`.  Its names must be declared
-`#!case NoexceptSpecificationUndeclaredRefused`.  `throw(A, B)` is deprecated in C++14
+answer for its own `T` (`#!case NoexceptDependent`).  Its names must be declared
+(`#!case NoexceptSpecificationUndeclaredRefused`).  `throw(A, B)` is deprecated in C++14
 ([except.spec] p18) and is taken.
 
 In a template `throw(T...)` allows each type of the pack ([except.spec] p17,
 [`CCPPExceptions::WrittenExceptions`], `#!case DynamicSpecPack`), `throw(T*...)` a pointer to each
-`#!case DynamicSpecPackPattern`, beside others as in `throw(T..., char)`
-`#!case DynamicSpecPackAndType`, and nothing else `#!case DynamicSpecPackUnexpected`.  With an empty
-pack it is `throw()` `#!case DynamicSpecPackEmpty`.
+(`#!case DynamicSpecPackPattern`), beside others as in `throw(T..., char)`
+(`#!case DynamicSpecPackAndType`), and nothing else (`#!case DynamicSpecPackUnexpected`).  With an
+empty pack it is `throw()` (`#!case DynamicSpecPackEmpty`).
 
 A specification may be on a pointer to a function, and a call through it is then as noexcept as
 the pointer says (`#!case NoexceptFunctionPointer`, `#!case PointerToPointerSpecification`); and on
@@ -482,11 +490,12 @@ function's type ([except.spec] p13): two functions that differ only in it can't 
 <!-- tests NoexceptOperatorThrow NoexceptTemporaries -->
 
 The `noexcept` operator asks of an expression whether it may throw, by what the functions it calls
-are declared to allow ([Operators](operators.md#noexcept), [expr.unary.noexcept] p3).  A `throw`
-may (`#!case NoexceptOperatorThrow`), and so may a call whose argument makes a temporary with a
+are declared to allow ([Operators](operators.md#noexcept), [expr.unary.noexcept] p3).  A `throw` may
+(`#!case NoexceptOperatorThrow`), and so may a call whose argument makes a temporary with a
 constructor that may: `take(1)` with a `noexcept` `take(const X&)` may throw when `X(int)` isn't
-`noexcept` `#!case NoexceptTemporaries`.  The compiler uses the same answer to leave out its test
-for an exception after a call ([Exception Unwinding](unwinding.md#carry-flag)).
+`noexcept` (`#!case NoexceptTemporaries`).  The compiler leaves out its test for an exception after
+a call of a function that can't throw, but not after a call through a pointer, which is always
+tested ([Exception Unwinding](unwinding.md#carry-flag)).
 
 ### Declarations must agree
 
@@ -513,55 +522,66 @@ TemplateExceptionsSpecialisationMemberRefused TemplateExceptionsSpecialisationTe
 
 When one declaration of a function has a specification that doesn't allow everything, every
 declaration of it, the definition too, must have one that agrees ([except.spec] p3, p4):
-`void f() noexcept;` then `void f();` is refused, in either order
-`#!case RedeclaredDifferentRefused`, and so is `void f() throw(int);` then
-`void f() throw(int, double) {}`.  `throw()` and `noexcept` agree, as both allow nothing, and
-`noexcept(false)` agrees with none, each in either order; `throw(int, double)` agrees with
-`throw(double, int)`.  A destructor declared in its class without a specification has its implicit
-one, so `~S();` in the class and `S::~S() noexcept(false) {}` outside it are refused when the
-implicit one is `noexcept` `#!case TestCPPExceptionsSpecificationsAgree`.
+
+- `void f() noexcept;` then `void f();` is refused, in either order
+  (`#!case RedeclaredDifferentRefused`), and so is `void f() throw(int);` then
+  `void f() throw(int, double) {}`.
+- `throw()` and `noexcept` agree, as both allow nothing.
+- `noexcept(false)` agrees with a declaration that has none.
+- `throw(int, double)` agrees with `throw(double, int)`.
+- A destructor declared in its class without a specification has its implicit one.  So `~S();` in
+  the class and `S::~S() noexcept(false) {}` outside it are refused when the implicit one is
+  `noexcept`.
+
+`#!case TestCPPExceptionsSpecificationsAgree` has the last four.
 
 A function template's declarations must agree in the same way
 ([`CCPPTemplateDefinitions::CheckExceptions`]):
 
-- One declared `noexcept` and defined without it is refused `#!case TemplateExceptionsDifferRefused`,
-  and so is the other way round `#!case TemplateExceptionsAddedRefused`; declared `noexcept` twice it
-  is taken `#!case TemplateExceptionsAgree`.
+- One declared `noexcept` and defined without it is refused
+  (`#!case TemplateExceptionsDifferRefused`), and so is the other way round
+  (`#!case TemplateExceptionsAddedRefused`); declared `noexcept` twice it is taken
+  (`#!case TemplateExceptionsAgree`).
 - A specification that depends on the parameters agrees with the same one written again,
-  `noexcept(sizeof(T) == 1)` `#!case TemplateExceptionsAgreeDependent`, whatever the parameters are
-  called `#!case TemplateExceptionsAgreeNames` `#!case TemplateExceptionsAgreeExpressions`, and not
-  with another expression `#!case TemplateExceptionsDifferDependentRefused`.
-- `throw()` agrees with `noexcept`, and `noexcept(false)` with none
-  `#!case TemplateExceptionsAgreeForms`.
-- Overloads are compared each with its own declaration `#!case TemplateExceptionsAgreeOverloads`.
+  `noexcept(sizeof(T) == 1)` (`#!case TemplateExceptionsAgreeDependent`), whatever the parameters
+  are called (`#!case TemplateExceptionsAgreeNames`, `#!case TemplateExceptionsAgreeExpressions`),
+  and not with another expression (`#!case TemplateExceptionsDifferDependentRefused`).
+- `throw()` agrees with `noexcept`, and `noexcept(false)` with a declaration that has none
+  (`#!case TemplateExceptionsAgreeForms`).
+- Overloads are compared each with its own declaration (`#!case TemplateExceptionsAgreeOverloads`).
 
-The rule holds for what is defined outside a class or a class template: a member
-`#!case TemplateExceptionsAgreeMembers` `#!case TemplateExceptionsMemberRefused`, a constructor
-`#!case TemplateExceptionsConstructorRefused`, and a member template
-`#!case TemplateExceptionsMemberTemplateRefused` `#!case TemplateExceptionsInstanceTemplateRefused`.
+The rule holds for what is defined outside a class or a class template:
+
+- a member (`#!case TemplateExceptionsAgreeMembers`, `#!case TemplateExceptionsMemberRefused`);
+- a constructor (`#!case TemplateExceptionsConstructorRefused`);
+- a member template (`#!case TemplateExceptionsMemberTemplateRefused`,
+  `#!case TemplateExceptionsInstanceTemplateRefused`).
+
 A class template's destructor is compared in each instance, as one written without a specification
 has its implicit one there ([class.dtor] p3).
 
 An explicit specialisation must agree with what its template's specification is for its arguments
-([`CCPPTemplateDefinitions::CheckSpecialisedExceptions`]).  Of a template with
-`noexcept(sizeof(T) == 1)`, the one for `char` is `noexcept` and the one for `int` isn't
-`#!case TemplateExceptionsAgreeSpecialised`, of one with `throw(T)` the one for `int` is
-`throw(int)` `#!case TemplateExceptionsAgreeDynamic`, and so for a class template's member
-`#!case TemplateExceptionsAgreeSpecialisedMember`.  One that leaves out its template's `noexcept`
-`#!case TemplateExceptionsSpecialisationRefused` or adds one
-`#!case TemplateExceptionsSpecialisationAddedRefused` is refused, also where it is only declared
-`#!case TemplateExceptionsSpecialisationDeclaredRefused`, a class template's member
-`#!case TemplateExceptionsSpecialisationMemberRefused` or a member template's
-`#!case TemplateExceptionsSpecialisationTemplateRefused`.  An explicit instantiation may leave it out
-`#!case TemplateExceptionsAgreeInstantiation`.
+([`CCPPTemplateDefinitions::CheckSpecialisedExceptions`]):
+
+- Of a template with `noexcept(sizeof(T) == 1)`, the one for `char` is `noexcept` and the one for
+  `int` isn't (`#!case TemplateExceptionsAgreeSpecialised`).
+- Of one with `throw(T)`, the one for `int` is `throw(int)`
+  (`#!case TemplateExceptionsAgreeDynamic`).
+- A class template's member is compared so too (`#!case TemplateExceptionsAgreeSpecialisedMember`).
+
+One that leaves out its template's `noexcept` (`#!case TemplateExceptionsSpecialisationRefused`) or
+adds one (`#!case TemplateExceptionsSpecialisationAddedRefused`) is refused.  So it is where it is
+only declared (`#!case TemplateExceptionsSpecialisationDeclaredRefused`), and for a class template's
+member (`#!case TemplateExceptionsSpecialisationMemberRefused`) or a member template's
+(`#!case TemplateExceptionsSpecialisationTemplateRefused`).  An explicit instantiation may leave it
+out (`#!case TemplateExceptionsAgreeInstantiation`).
 
 A function that overrides a virtual function may allow no more than it ([except.spec] p5).  An
-override without `noexcept` of a `noexcept` function, or with `throw(int, double)` of a
-`throw(int)` one, is refused (`#!case OverrideLooserRefused`,
-`#!case TestCPPExceptionsSpecificationsAgree`).  A tighter override, `throw(int)` of a
-`throw(int, double)` one, is allowed.  A destructor the compiler makes is caught by the same rule,
-when a member lets it throw and the base's virtual destructor is `noexcept`
-`#!case ImplicitDestructorLooserRefused`.
+override without `noexcept` of a `noexcept` function, or with `throw(int, double)` of a `throw(int)`
+one, is refused (`#!case OverrideLooserRefused`, `#!case TestCPPExceptionsSpecificationsAgree`).  A
+tighter override, `throw(int)` of a `throw(int, double)` one, is allowed.  A destructor the compiler
+makes is caught by the same rule, when a member lets it throw and the base's virtual destructor is
+`noexcept` (`#!case ImplicitDestructorLooserRefused`).
 
 A pointer or a reference to a function, or a pointer to a member function, declared with a
 specification may be given only a function, or a pointer, that allows no more
@@ -572,7 +592,7 @@ allowed ([their forms](#their-forms)).  The rule holds wherever one is given its
 - a variable's initialiser, at namespace scope or in a function, written `= f`, `(f)` or `{f}`
   (`#!case PointerLocalLooserRefused`, `#!case PointerLocalBracedLooserRefused`,
   `#!case ReferenceLocalLooserRefused`), and one given a looser pointer
-  `#!case PointerLocalFromPointerLooserRefused`;
+  (`#!case PointerLocalFromPointerLooserRefused`);
 - a pointer to a member function, initialised or assigned (`#!case MemberPointerLooserRefused`,
   `#!case MemberPointerLocalLooserRefused`, `#!case MemberPointerAssignedLooserRefused`);
 - an argument for a parameter, a constructor's too, and a default argument where a call uses it
@@ -585,27 +605,30 @@ allowed ([their forms](#their-forms)).  The rule holds wherever one is given its
   (`#!case PointerMemberInitialiserLooserRefused`,
   `#!case PointerDefaultMemberInitialiserLooserRefused`).
 
-A `throw(...)` list is compared the same way `#!case PointerDynamicLooserRefused`.  Each form given
-a function that allows no more is taken (`#!case PointerSpecificationGiven`,
-`#!case PointerDynamicSpecificationGiven`); an overloaded name is the overload of the pointer's
-type, so its specification is the one compared.  The specification is read where the pointer is
-declared, as it isn't part of the type: a default argument is looked at where a call uses it, and
-a call through a pointer to a function isn't, as the pointer's type doesn't say what its
-parameters allow.  g++ 13 with `-std=c++14` takes every form; clang 18 refuses every one (tried).
+A `throw(...)` list is compared the same way (`#!case PointerDynamicLooserRefused`).  Each form
+given a function that allows no more is taken (`#!case PointerSpecificationGiven`,
+`#!case PointerDynamicSpecificationGiven`).  An overloaded name is the overload of the pointer's
+type, so its specification is the one compared.
+
+The specification is read where the pointer is declared, as it isn't part of the type.  So a default
+argument is looked at where a call uses it, and a call through a pointer to a function isn't, as the
+pointer's type doesn't say what its parameters allow.  g++ 13 with `-std=c++14` takes every form;
+clang 18 refuses every one.
 
 ### Implicit specifications
 
-<!-- tests NoexceptImplicitDestructor NoexceptImplicitConstructors DeallocationNoexcept -->
+<!-- tests NoexceptImplicitDestructor NoexceptImplicitConstructors DeallocationNoexcept
+NoexceptDefaultedAndInheritedConstructors -->
 
-A special member function the compiler declares, a destructor declared without a specification,
-and an inherited constructor, have a specification of their own: they allow what the functions they
-call for the class's bases and members allow, and nothing when those allow nothing
-([except.spec] p14, [class.dtor] p3).  So a destructor is `noexcept` unless a member's or base's
-isn't (`#!case NoexceptImplicitDestructor`), and an implicit default or copy constructor is
-`noexcept` when those of the members are, and when there are none
-(`#!case NoexceptImplicitConstructors`).  A defaulted constructor and an inherited one follow the
-same rule (tried).  A default member initialiser that may throw makes the default constructor allow
-anything.
+A special member function the compiler declares, a destructor declared without a specification, and
+an inherited constructor, have a specification of their own: they allow what the functions they call
+for the class's bases and members allow, and nothing when those allow nothing ([except.spec] p14,
+[class.dtor] p3).  So a destructor is `noexcept` unless a member's or base's isn't
+(`#!case NoexceptImplicitDestructor`), and an implicit default or copy constructor is `noexcept`
+when those of the members are, and when there are none (`#!case NoexceptImplicitConstructors`).  A
+defaulted constructor and an inherited one follow the same rule
+(`#!case NoexceptDefaultedAndInheritedConstructors`).  A default member initialiser that may throw
+makes the default constructor allow anything.
 
 An `operator delete` or `operator delete[]` declared without a specification is `noexcept`
 ([except.spec] p15, `#!case DeallocationNoexcept`).
@@ -626,13 +649,13 @@ reaches the function's outermost block and the specification doesn't allow it ([
 - With `throw(A, B)`, an exception that matches `A` or `B` leaves as usual
   (`#!case DynamicSpecAllows`, `#!case DynamicSpecAllowsDerived`).  Any other calls
   [`std::unexpected`] once the function's locals are destroyed ([except.unexpected] p1,
-  `#!case UnexpectedCalled`), and `throw()` allows none `#!case ThrowNothingSpecUnexpected`.
+  `#!case UnexpectedCalled`), and `throw()` allows none (`#!case ThrowNothingSpecUnexpected`).
 
-[`std::unexpected`] calls the handler [`std::set_unexpected`] gave, which must not return, but
-may throw ([except.unexpected] p3).  An exception the specification allows goes on from the call of
-the function `#!case UnexpectedThrowsAllowed`.  One it doesn't allow becomes a
-[`std::bad_exception`] if [`std::bad_exception`] is listed `#!case UnexpectedBadException`, and else
-calls [`std::terminate`] `#!case UnexpectedTerminates`.  With no handler set, or one that returns,
+[`std::unexpected`] calls the handler [`std::set_unexpected`] gave, which must not return, but may
+throw ([except.unexpected] p3).  An exception the specification allows goes on from the call of the
+function (`#!case UnexpectedThrowsAllowed`).  One it doesn't allow becomes a [`std::bad_exception`]
+if [`std::bad_exception`] is listed (`#!case UnexpectedBadException`), and else calls
+[`std::terminate`] (`#!case UnexpectedTerminates`).  With no handler set, or one that returns,
 [`std::unexpected`] calls [`std::terminate`].  How the check is written is on
 [Exception Unwinding](unwinding.md#exception-specifications).
 
@@ -641,9 +664,9 @@ calls [`std::terminate`] `#!case UnexpectedTerminates`.  With no handler set, or
 <!-- tests ConstexprThrowTakenRefused ConstexprTryRefused ConstexprThrowNotTaken -->
 
 A `throw` that is reached makes an expression no constant ([expr.const] p2.20): a `constexpr`
-variable initialised by a call that reaches one is refused `#!case ConstexprThrowTakenRefused`.  One
-not reached is allowed, so a `constexpr` function may throw for an argument it can't take and still
-give constants for the others, and throws at run time `#!case ConstexprThrowNotTaken`.  A
+variable initialised by a call that reaches one is refused (`#!case ConstexprThrowTakenRefused`).
+One not reached is allowed, so a `constexpr` function may throw for an argument it can't take and
+still give constants for the others, and throws at run time (`#!case ConstexprThrowNotTaken`).  A
 `constexpr` function can't have a `try` block, nor a function-try-block ([dcl.constexpr] p3, p4,
 `#!case ConstexprTryRefused`).  More on what a constant may do is on
 [Constant Expressions](constants.md#casts-this-new-and-comparisons).
@@ -654,27 +677,27 @@ give constants for the others, and throws at run time `#!case ConstexprThrowNotT
 UncaughtExceptionInTerminate UncaughtExceptionLeavesNoexcept UncaughtExceptionTerminateCalled
 TerminateHandlerRethrows TerminateHandlerCurrentException -->
 
-[`std::terminate`] ends the program when exception handling can't go on ([except.terminate] p1),
-in the cases above: an exception nobody handles, one that leaves a `noexcept` function or a
-destructor run for unwinding, `throw;` with nothing handled, a handler's parameter whose copy
-throws, and one [`std::unexpected`] can't turn into an allowed exception.  A program may call it
-too.  It calls the handler [`std::set_terminate`] gave (`#!case TerminateCallsHandler`);
-[`std::set_terminate`] returns the handler it replaces, and [`std::get_terminate`] gives the one set
-`#!case SetTerminateReturnsPrevious`.  With no handler, or one that returns, it calls [`abort`]
+[`std::terminate`] ends the program when exception handling can't go on ([except.terminate] p1), in
+the cases above: an exception nobody handles, one that leaves a `noexcept` function or a destructor
+run for unwinding, `throw;` with nothing handled, a handler's parameter whose copy throws, and one
+[`std::unexpected`] can't turn into an allowed exception.  A program may call it too.  It calls the
+handler [`std::set_terminate`] gave (`#!case TerminateCallsHandler`); [`std::set_terminate`] returns
+the handler it replaces, and [`std::get_terminate`] gives the one set
+(`#!case SetTerminateReturnsPrevious`).  With no handler, or one that returns, it calls [`abort`]
 ([terminate.handler] p3), and the program's status is 1.  The other places it is called are on
 [Exception Unwinding](unwinding.md#stdterminate-and-stdunexpected).
 
 [`std::uncaught_exception`] is true from the moment an exception object is made until a handler for
-it is entered, and again from a `throw;` until the exception is caught again ([except.uncaught]
-p1): a destructor run by unwinding sees true, and the handler false `#!case UncaughtException`.
+it is entered, and again from a `throw;` until the exception is caught again ([except.uncaught] p1):
+a destructor run by unwinding sees true, and the handler false (`#!case UncaughtException`).
 
 An exception that calls [`std::terminate`] is being handled while the terminate handler runs
-([except.handle] p9), whether nobody handled it `#!case UncaughtExceptionInTerminate` or it would have
-left a `noexcept` function `#!case UncaughtExceptionLeavesNoexcept`: [`std::uncaught_exception`] is
-false, `throw;` throws it again `#!case TerminateHandlerRethrows`, and [`std::current_exception`]
-gives it `#!case TerminateHandlerCurrentException`.  A program that calls [`std::terminate`] itself
-handles nothing by that, so in a destructor run by unwinding it is still true
-`#!case UncaughtExceptionTerminateCalled`.
+([except.handle] p7, p8), whether nobody handled it (`#!case UncaughtExceptionInTerminate`) or it
+would have left a `noexcept` function (`#!case UncaughtExceptionLeavesNoexcept`):
+[`std::uncaught_exception`] is false, `throw;` throws it again (`#!case TerminateHandlerRethrows`),
+and [`std::current_exception`] gives it (`#!case TerminateHandlerCurrentException`).  A program that
+calls [`std::terminate`] itself handles nothing by that, so in a destructor run by unwinding it is
+still true (`#!case UncaughtExceptionTerminateCalled`).
 
 ## What the language and the library throw
 
@@ -695,20 +718,20 @@ Besides `throw`, these throw ([except.throw] p1):
 An allocation function declared `noexcept` reports no memory by returning null instead: `new` then
 makes nothing and gives null, as `new (std::nothrow)` and a class's `noexcept` `operator new` show
 (`#!case NothrowNewNull`, `#!case ClassNewNoexceptNull`).  [`std::set_new_handler`] returns the
-handler it replaces `#!case SetNewHandlerReturnsPrevious`.  The rest of `new` is on
+handler it replaces (`#!case SetNewHandlerReturnsPrevious`).  The rest of `new` is on
 [Casts, typeid, new and delete](casts-and-memory.md#new).
 
 The library's exceptions all derive from [`std::exception`], and each `what()` gives a string
-`#!case StandardExceptionsDerive`; a program's own class may derive from it and override `what()`
-`#!case UserExceptionWhat`, and its objects copy `#!case ExceptionCopies`.
+(`#!case StandardExceptionsDerive`); a program's own class may derive from it and override `what()`
+(`#!case UserExceptionWhat`), and its objects copy (`#!case ExceptionCopies`).
 
-Libc65's `<exception>` has [`std::exception_ptr`]: [`std::current_exception`] gives one that
-refers to the exception being handled, or a null one with none (`#!case ExceptionPtr`,
+Libc65's `<exception>` has [`std::exception_ptr`]: [`std::current_exception`] gives one that refers
+to the exception being handled, or a null one with none (`#!case ExceptionPtr`,
 `#!case ExceptionPtrNull`); the exception object lives as long as one refers to it, after its
-handler is left `#!case ExceptionPtrKeepsObject`.  [`std::rethrow_exception`] throws it again, and
-`std::make_exception_ptr` makes one from a value `#!case MakeExceptionPtr`.
+handler is left (`#!case ExceptionPtrKeepsObject`).  [`std::rethrow_exception`] throws it again, and
+`std::make_exception_ptr` makes one from a value (`#!case MakeExceptionPtr`).
 `std::throw_with_nested` throws an object that holds the exception being handled, and
-`std::rethrow_if_nested` throws that one again `#!case NestedException`.  How these count their
+`std::rethrow_if_nested` throws that one again (`#!case NestedException`).  How these count their
 exception is on [Exception Unwinding](unwinding.md#rethrowing-and-stdexception_ptr).
 
 ## Threads
@@ -716,10 +739,10 @@ exception is on [Exception Unwinding](unwinding.md#rethrowing-and-stdexception_p
 In a W65C816 program built with the HCP65 kernal's threads, each thread has exceptions of its own:
 the exceptions in flight and those being handled are the thread's, so `throw;`,
 [`std::uncaught_exception`] and [`std::current_exception`] answer for the thread that calls them.
-The terminate and unexpected handlers, and the blocks kept for when [`malloc`] has no memory, are
-the program's, which its threads share under a lock.  An [`std::exception_ptr`] may be handed to
-another thread; the exception object it holds is destroyed by whichever thread first finds that
-nothing holds it any more.  Libc65's `exception.cpp` and `libc65lock.h` say how.
+The terminate and unexpected handlers are the program's, shared by its threads.  The blocks kept for
+when [`malloc`] has no memory are too, and are taken under a lock.  An [`std::exception_ptr`] may be
+handed to another thread; the exception object it holds is destroyed by whichever thread first finds
+that nothing holds it any more.  Libc65's `exception.cpp` and `libc65lock.h` say how.
 
 ## Built without exceptions
 
@@ -771,6 +794,9 @@ The compiler accepts these, which C++14 refuses:
 
 It differs in what these do:
 
+- [`std::uncaught_exception`] is false while a handler's parameter is copied from the exception
+  object, where C++14 has it true until the parameter is made ([except.handle] p7, [except.uncaught]
+  p1).
 - `noexcept` of a call that is itself a constant expression is false, as in g++
   ([Operators](operators.md#noexcept)).
 - Built without exceptions, Libc65's `operator new` returns null when it has no memory, where
