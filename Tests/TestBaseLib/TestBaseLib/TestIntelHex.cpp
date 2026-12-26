@@ -4,6 +4,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -276,6 +277,96 @@ void TestIntelHexWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An Intel HEX file whose segments' memory is a test's allocator's.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestIntelHex : public CIntelHex
+{
+public:
+	void Init(CMallocator* pcMalloc)
+	{
+		CIntelHex::Init();
+		macSegments.Kill();
+		macSegments.Init(pcMalloc);
+	}
+
+	void AddSegment(CMallocator* pcMalloc, uint32 uiAddress)
+	{
+		SIntelHexSegment*	psSegment;
+
+		psSegment = macSegments.Add();
+		psSegment->uiAddress = uiAddress;
+		psSegment->cBytes.Init(pcMalloc);
+	}
+
+	bool TestWrite(uint32 uiAddress, uint8* puiBytes, size uiLength) { return Write(uiAddress, puiBytes, uiLength); }
+	bool TestJoin(void) { return Join(); }
+	bool TestParseRecord(const char* szLine, uint32* puiBase, bool* pbEnd) { return ParseRecord(szLine, (size)strlen(szLine), 7, puiBase, pbEnd); }
+	static bool TestAppendRecord(CLargeChars* pszDest, uint8* puiBytes, uint32 uiLength) { return AppendRecord(pszDest, 0, 0, puiBytes, uiLength); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Data there is no memory for is an error, and is written nowhere.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIntelHexNoMemory(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CTestIntelHex			cHex;
+	CLargeChars				szText;
+	uint8					auiBytes[200];
+	uint32					uiBase;
+	bool					bEnd;
+
+	memset(auiBytes, 0x5A, sizeof(auiBytes));
+	uiBase = 0;
+	bEnd = false;
+	cAlloc.Init();
+
+	//No memory for a segment.
+	cHex.Init(&cAlloc);
+	cAlloc.mbFail = true;
+	AssertFalse(cHex.TestWrite(0x1000, auiBytes, 200));
+	AssertTrue(cHex.IsEmpty());
+	AssertFalse(cHex.TestParseRecord(":0400000001020304F2", &uiBase, &bEnd));
+	AssertString("Line 7: There is no memory for the data", cHex.GetError());
+	cHex.Kill();
+
+	//None for its bytes, or for more of them.
+	cAlloc.FailNever();
+	cHex.Init(&cAlloc);
+	cHex.AddSegment(&cAlloc, 0x1000);
+	AssertTrue(cHex.TestWrite(0x1000, auiBytes, 4));
+	cAlloc.mbFail = true;
+	AssertFalse(cHex.TestWrite(0x1004, auiBytes, 200));
+	AssertLSize(4, cHex.GetSegment(0)->cBytes.NumElements());
+
+	//Nor to join two that touch.
+	cAlloc.FailNever();
+	cHex.AddSegment(&cAlloc, 0x1004);
+	AssertTrue(cHex.TestWrite(0x1004, auiBytes, 200));
+	cAlloc.mbFail = true;
+	AssertFalse(cHex.TestJoin());
+	AssertString("There is no memory to join the data at 00001004", cHex.GetError());
+	AssertTrue(cHex.IsEmpty());
+	cHex.Kill();
+
+	//Nor for the text of a record that is written.
+	cAlloc.FailNever();
+	szText.Init(&cAlloc);
+	AssertTrue(CTestIntelHex::TestAppendRecord(&szText, auiBytes, 1));
+	AssertString(":010000005AA5\n", szText.Text());
+	cAlloc.mbFail = true;
+	AssertFalse(CTestIntelHex::TestAppendRecord(&szText, auiBytes, 200));
+	szText.Kill();
+	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIntelHex(void)
@@ -287,6 +378,7 @@ void TestIntelHex(void)
 	TestIntelHexRead();
 	TestIntelHexLargeSegment();
 	TestIntelHexWrite();
+	TestIntelHexNoMemory();
 
 	TestStatistics();
 }

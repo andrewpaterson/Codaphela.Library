@@ -66,11 +66,11 @@ public:
 protected:
 	void				Clear(void);
 	bool				ParseRecord(const char* szLine, size uiLength, uint32 uiLine, uint32* puiBase, bool* pbEnd);
-	void				Write(uint32 uiAddress, uint8* puiBytes, size uiLength);
+	bool				Write(uint32 uiAddress, uint8* puiBytes, size uiLength);
 	bool				Join(void);
 	bool				Error(uint32 uiLine, const char* szMessage);
 
-	static void			AppendRecord(CLargeChars* pszDest, uint8 uiType, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength);
+	static bool			AppendRecord(CLargeChars* pszDest, uint8 uiType, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength);
 };
 
 

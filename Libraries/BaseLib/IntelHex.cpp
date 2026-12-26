@@ -246,7 +246,10 @@ bool CIntelHex::ParseRecord(const char* szLine, size uiLength, uint32 uiLine, ui
 		{
 			return Error(uiLine, "Data past the end of a 32 bit address");
 		}
-		Write((uint32)ulliAddress, &auiBytes[4], uiCount);
+		if (!Write((uint32)ulliAddress, &auiBytes[4], uiCount))
+		{
+			return Error(uiLine, "There is no memory for the data");
+		}
 		return true;
 
 	case INTEL_HEX_END:
@@ -278,25 +281,34 @@ bool CIntelHex::ParseRecord(const char* szLine, size uiLength, uint32 uiLine, ui
 // segment ends is added to it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIntelHex::Write(uint32 uiAddress, uint8* puiBytes, size uiLength)
+bool CIntelHex::Write(uint32 uiAddress, uint8* puiBytes, size uiLength)
 {
 	SIntelHexSegment*	psSegment;
 	lsize				uiOld;
 
 	if (uiLength == 0)
 	{
-		return;
+		return true;
 	}
 	psSegment = macSegments.Tail();
 	if ((psSegment == NULL) || ((uint64)psSegment->uiAddress + psSegment->cBytes.NumElements() != uiAddress))
 	{
 		psSegment = macSegments.Add();
+		if (psSegment == NULL)
+		{
+			return false;
+		}
 		psSegment->uiAddress = uiAddress;
 		psSegment->cBytes.Init();
 	}
 	uiOld = psSegment->cBytes.NumElements();
 	psSegment->cBytes.Resize(uiOld + uiLength);
+	if (psSegment->cBytes.NumElements() != uiOld + uiLength)
+	{
+		return false;
+	}
 	memcpy(psSegment->cBytes.Get(uiOld), puiBytes, uiLength);
+	return true;
 }
 
 
@@ -352,7 +364,13 @@ bool CIntelHex::Join(void)
 		}
 		if (ulliLastEnd == psSegment->uiAddress)
 		{
-			psLast->cBytes.InsertArrayAfterEnd(&psSegment->cBytes);
+			if (psLast->cBytes.InsertArrayAfterEnd(&psSegment->cBytes) == NULL)
+			{
+				uiAddress = psSegment->uiAddress;
+				Clear();
+				mszError.Append("There is no memory to join the data at ")->AppendHexHiLo(&uiAddress, 4);
+				return false;
+			}
 			psSegment->cBytes.Kill();
 			macSegments.RemoveAt(i, true);
 		}
@@ -513,11 +531,13 @@ void CIntelHex::Fill(uint32 uiAddress, uint32 uiLength, uint8 uiFill, uint8* pui
 // A record of uiLength bytes, at the low 16 bits of uiAddress.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIntelHex::AppendRecord(CLargeChars* pszDest, uint8 uiType, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength)
+bool CIntelHex::AppendRecord(CLargeChars* pszDest, uint8 uiType, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength)
 {
 	uint8	uiSum;
 	uint32	i;
+	lsize	uiOld;
 
+	uiOld = pszDest->Length();
 	pszDest->Append(':');
 	pszDest->AppendHex(uiLength, 2);
 	pszDest->AppendHex(uiAddress & 0xFFFF, 4);
@@ -530,6 +550,9 @@ void CIntelHex::AppendRecord(CLargeChars* pszDest, uint8 uiType, uint32 uiAddres
 	}
 	pszDest->AppendHex((uint8)(0 - uiSum), 2);
 	pszDest->Append('\n');
+
+	//The colon, the count, the address, the type, the checksum and the line's end are 12 characters.
+	return pszDest->Length() == uiOld + 12 + 2 * (lsize)uiLength;
 }
 
 
@@ -552,6 +575,7 @@ bool CIntelHex::WriteFile(const char* szFilename, uint32 uiAddress, const uint8*
 	bool		bResult;
 
 	szText.Init();
+	bResult = true;
 	uiBank = 0;
 	for (uiDone = 0; uiDone < uiLength; uiDone += uiCount)
 	{
@@ -572,14 +596,19 @@ bool CIntelHex::WriteFile(const char* szFilename, uint32 uiAddress, const uint8*
 			uiBank = (uiAddress + uiDone) >> 16;
 			auiBank[0] = (uint8)(uiBank >> 8);
 			auiBank[1] = (uint8)uiBank;
-			AppendRecord(&szText, INTEL_HEX_LINEAR_ADDRESS, 0, auiBank, 2);
+			bResult &= AppendRecord(&szText, INTEL_HEX_LINEAR_ADDRESS, 0, auiBank, 2);
 		}
-		AppendRecord(&szText, INTEL_HEX_DATA, uiAddress + uiDone, &puiBytes[uiDone], uiCount);
+		bResult &= AppendRecord(&szText, INTEL_HEX_DATA, uiAddress + uiDone, &puiBytes[uiDone], uiCount);
 	}
-	AppendRecord(&szText, INTEL_HEX_END, 0, NULL, 0);
+	bResult &= AppendRecord(&szText, INTEL_HEX_END, 0, NULL, 0);
+	if (!bResult)
+	{
+		szText.Kill();
+		return false;
+	}
 
 	cFile.Init(szText.Text());
-	bResult = cFile.Write(szFilename);
+	bResult = (cFile.Length() == szText.Length()) && cFile.Write(szFilename);
 	cFile.Kill();
 	szText.Kill();
 	return bResult;
