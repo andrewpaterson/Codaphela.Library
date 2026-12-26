@@ -55,7 +55,8 @@ SOLUTIONS = {  # Those each repository's commits are analysed in, if they have a
     'SFT65': ('SFT65/SFT-Emulator/SFTEmulator.sln', 'SFT65/Sprites/SFTSprites.sln'),
 }
 REPOSITORIES = [name for name in SOLUTIONS if (ROOT / name / '.git').exists()]
-EVERY_REPOSITORY = ('CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim', 'HCP65-Sculpt', 'SFT65')  # Whose solutions are looked in.
+EVERY_REPOSITORY = ('CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim', 'HCP65-Sculpt', 'SFT65', 'SiberCity', 'StarControlRedux',
+                    'IntoOblivionX')  # Whose solutions are looked in.
 NOT_OURS = ('/Input/', '/Templates/', '/CMake/Tests/')  # Test data, and what a new project starts from.
 CPP = ('.c', '.cc', '.cpp', '.h', '.hpp', '.inl')
 GIT_OWN = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
