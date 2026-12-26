@@ -44,6 +44,7 @@ void CCPP65Assembly::Init(CSpillStore* pcStore, uint32 uiUnit)
 	mcLineMalloc.Init(CPP65_ASSEMBLY_KEEP_LINE);
 	mszPiece.Init(&mcPieceMalloc);
 	mszLine.Init(&mcLineMalloc);
+	mbWhole = true;
 	Rewind();
 }
 
@@ -111,6 +112,19 @@ bool CCPP65Assembly::IsEmpty(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// False if some of the text has been left out of the lines given since Init
+// (NextLine): there was no memory for it, or the store didn't give a piece
+// of a function's code.  What was read isn't the unit's assembly then.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65Assembly::IsWhole(void) const
+{
+	return mbWhole;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65Assembly::Rewind(void)
@@ -128,6 +142,7 @@ void CCPP65Assembly::Rewind(void)
 //
 // The next line of the text with each marker replaced by its function's code.
 // Like CAsmTextSource the last line is what follows the last new line.
+// IsWhole says whether every line was given whole.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CCPP65Assembly::NextLine(void)
@@ -152,11 +167,11 @@ const char* CCPP65Assembly::NextLine(void)
 			szStop = (const char*)memchr(szText, '\n', (size_t)(szEnd - szText));
 			if (szStop)
 			{
-				mszLine.AppendSubString(szText, szStop + 1);
+				AppendToLine(szText, szStop + 1);
 				muiPiecePos += (size)(szStop + 1 - szText);
 				return mszLine.Text();
 			}
-			mszLine.AppendSubString(szText, szEnd);
+			AppendToLine(szText, szEnd);
 			if (!LoadPiece())
 			{
 				muiFunction = MAX_LSIZE;
@@ -172,18 +187,18 @@ const char* CCPP65Assembly::NextLine(void)
 		}
 		if (szStop == szEnd)
 		{
-			mszLine.AppendSubString(szText, szEnd);
+			AppendToLine(szText, szEnd);
 			muiPos = mszText.Length();
 			mbDone = true;
 			return mszLine.Text();
 		}
 		if (*szStop == '\n')
 		{
-			mszLine.AppendSubString(szText, szStop + 1);
+			AppendToLine(szText, szStop + 1);
 			muiPos += (lsize)(szStop + 1 - szText);
 			return mszLine.Text();
 		}
-		mszLine.AppendSubString(szText, szStop);
+		AppendToLine(szText, szStop);
 		muiFunction = (lsize)strtoul(szStop + 1, &szIndex, 10);
 		muiPos = (lsize)(szIndex + 1 - mszText.Text());
 		muiPiece = 0;
@@ -197,7 +212,23 @@ const char* CCPP65Assembly::NextLine(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The function's next piece of code.  False after its last.
+// Appends szStart up to (not including) szEnd to the line being read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65Assembly::AppendToLine(const char* szStart, const char* szEnd)
+{
+	size	uiLength;
+
+	uiLength = mszLine.Length() + (size)(szEnd - szStart);
+	mszLine.AppendSubString(szStart, szEnd);
+	mbWhole &= mszLine.Length() == uiLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function's next piece of code, empty if it can't be read (IsWhole).
+// False after its last.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65Assembly::LoadPiece(void)
@@ -216,7 +247,11 @@ bool CCPP65Assembly::LoadPiece(void)
 	mszPiece.Clear();
 	mszPiece.Append(' ', uiMax);
 	uiLength = 0;
-	mpcStore->Get(auiKey, uiKeySize, mszPiece.Text(), uiMax, &uiLength);
+	if ((mszPiece.Length() != uiMax) || !mpcStore->Get(auiKey, uiKeySize, mszPiece.Text(), uiMax, &uiLength))
+	{
+		uiLength = 0;
+		mbWhole = false;
+	}
 	mszPiece.SetLength(uiLength);
 	muiPiece++;
 	muiPiecePos = 0;
@@ -244,7 +279,8 @@ void CCPP65Assembly::Text(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes the assembly (a listing) a line at a time.
+// Writes the assembly (a listing) a line at a time.  False if it couldn't be
+// written, or read whole (IsWhole).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65Assembly::Write(const char* szFilename)
@@ -278,7 +314,7 @@ bool CCPP65Assembly::Write(const char* szFilename)
 	bResult &= cFile.Truncate(uiTotal);
 	bResult &= cFile.Close();
 	cFile.Kill();
-	return bResult;
+	return bResult && mbWhole;
 }
 
 
@@ -329,7 +365,8 @@ bool CCPP65Assembly::PutCode(CSpillStore* pcStore, uint32 uiUnit, lsize uiFuncti
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Appends a function's code (in uiPieces pieces) to pszDest.
+// Appends a function's code (in uiPieces pieces) to pszDest.  False, with
+// pszDest as it was, if a piece can't be read or there's no memory for it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65Assembly::GetCode(CSpillStore* pcStore, uint32 uiUnit, lsize uiFunction, uint16 uiPieces, CChars* pszDest)
@@ -337,23 +374,27 @@ bool CCPP65Assembly::GetCode(CSpillStore* pcStore, uint32 uiUnit, lsize uiFuncti
 	uint8	auiKey[CPP65_CODE_KEY_SIZE];
 	size	uiKeySize;
 	size	uiMax;
+	size	uiBefore;
 	size	uiStart;
 	size	uiLength;
 	uint16	uiPiece;
-	bool	bResult;
 
 	uiMax = pcStore->MaxDataSize();
-	bResult = true;
+	uiBefore = pszDest->Length();
 	for (uiPiece = 0; uiPiece < uiPieces; uiPiece++)
 	{
 		uiKeySize = Key(auiKey, uiUnit, uiFunction, uiPiece);
 		uiStart = pszDest->Length();
 		pszDest->Append(' ', uiMax);
 		uiLength = 0;
-		bResult &= pcStore->Get(auiKey, uiKeySize, pszDest->Text(uiStart), uiMax, &uiLength);
+		if ((pszDest->Length() != uiStart + uiMax) || !pcStore->Get(auiKey, uiKeySize, pszDest->Text(uiStart), uiMax, &uiLength))
+		{
+			pszDest->SetLength(uiBefore);
+			return false;
+		}
 		pszDest->SetLength(uiStart + uiLength);
 	}
-	return bResult;
+	return true;
 }
 
 

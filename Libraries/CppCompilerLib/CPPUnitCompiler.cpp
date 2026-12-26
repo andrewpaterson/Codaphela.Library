@@ -298,6 +298,13 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 
 	mpsUnit->cStatistics.Begin(CPPCP_Assemble);
 	bResult &= mpcProgram->Assemble(mpsUnit->pcObject, &mcAssembly, NULL, &mpsUnit->szErrors);
+	if (!mcAssembly.IsWhole())
+	{
+		mpsUnit->szErrors.Append(mpsUnit->pcFile->ShortName());
+		mpsUnit->szErrors.Append(": the unit's assembly could not be read back whole (out of memory, or its spill store failed)");
+		mpsUnit->szErrors.AppendNewLine();
+		bResult = false;
+	}
 	mpsUnit->cStatistics.End(CPPCP_Assemble);
 	mcAssembly.Kill();
 	if (mpsUnit->pcSpillStore == &mpsUnit->cSpillStore)
