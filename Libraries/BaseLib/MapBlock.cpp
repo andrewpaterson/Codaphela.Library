@@ -125,6 +125,7 @@ void CMapBlock::ReInit(void)
 	fCompare = mapArray.GetCompare();
 	pcMalloc = mpcMalloc;
 	fKeyCompare = mfKeyCompare;
+	//noinspection DuplicatedCode: CSetBlock's, over nodes of its own type: the two classes share no base.
 	bOverwrite = mbOverwrite;
 	pcDataFree = mpcDataFree;
 	pcDataIO = mpcDataIO;
@@ -257,6 +258,7 @@ void* CMapBlock::PrivatePut(const void* pvKey, size iKeySize, const void* pvData
 	bool		bResult;
 	void*		pvExistingData;
 
+	//noinspection DuplicatedCode: CSetBlock's, over nodes of its own type: the two classes share no base.
 	if (iKeySize > MAX_KEY_SIZE)
 	{
 		gcLogger.Error2(__METHOD__, " Key too long.  Cannot Put.", NULL);
@@ -322,6 +324,7 @@ bool CMapBlock::Remove(const void* pvKey, size iKeySize)
 {
 	SMNode*		psNode;
 
+	//noinspection DuplicatedCode: CSetBlock's, over nodes of its own type: the two classes share no base.
 	psNode = GetNode(pvKey, iKeySize);
 	if (psNode)
 	{
@@ -558,6 +561,7 @@ bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCo
 
 	//noinspection UndescribedMethod: ArrayBlockSorted.md has its section.
 	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, fKeyCompare ? &CompareMNode : &CompareMNodeKey, ARRAY_FILE_POINTER_SIZE, sizeof(SMNode*));
+	//noinspection DuplicatedCode: CSetBlock's, over nodes of its own type: the two classes share no base.
 	if (!bResult)
 	{
 		return false;
@@ -672,6 +676,7 @@ bool CMapBlock::WriteMapBlockElements(CFileWriter* pcFileWriter)
 	bool		bResult;
 	SMNode*		psNode;
 
+	//noinspection DuplicatedCode: CSetBlock's, over nodes of its own type: the two classes share no base.
 	iNumElements = mapArray.GetSortedSize();
 	for (i = 0; i < iNumElements; i++)
 	{
@@ -752,6 +757,7 @@ bool CMapBlock::ReadMapBlockElements(CFileReader* pcFileReader, size uiNumElemen
 	for (i = 0; i < uiNumElements; i++)
 	{
 		psNode = ReadSizes(pcFileReader, uiKeySize, uiValueSize);
+		//noinspection DuplicatedCode: CSetBlock's, over nodes of its own type: the two classes share no base.
 		if (!psNode)
 		{
 			Kill();
