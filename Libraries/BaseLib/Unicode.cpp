@@ -43,6 +43,7 @@ size CUnicode::GetUnicodeCodePointLength(uint16 uiChar)
 //////////////////////////////////////////////////////////////////////////
 size CUnicode::GetUnicodeCodePointLength(uint32 uiChar)
 {
+	//noinspection DuplicatedCode: a ladder of sizes, a step each.
 	if (uiChar < 0xff)
 	{
 		return 1;
