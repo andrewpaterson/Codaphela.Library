@@ -43,6 +43,7 @@ public:
 	void		KillExceptBuffer(void);
 
 	bool		Read(const char* szFilename);
+	bool		InitRead(const char* szFilename);
 	bool		Read(CAbstractFile* pcAbstractFile);
 	bool		Write(const char* szFilename);
 

@@ -58,6 +58,13 @@ read as no block: Get then returns NULL and Size 0, and Read returns true.
   false too if its size doesn't fit in memory, the block couldn't be allocated, or not every byte could be read, and
   the object then holds no bytes.
 
+### [`CNaiveFile::InitRead`]
+
+Init and Read(szFilename) together, for a function that loads one file: it logs an error with the file's name if the
+file can't be read, and has then killed the object, so the caller only returns.
+
+- Returns: whether the file was read.  The object is to be killed only if it was.
+
 ### [`CNaiveFile::Write`]
 
 Writes the bytes to the disk file szFilename, replacing it, and remembers the name.

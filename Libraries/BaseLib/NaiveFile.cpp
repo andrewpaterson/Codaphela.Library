@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "Logger.h"
 #include "NaiveFile.h"
 #include "PointerFunctions.h"
 #include "DiskFile.h"
@@ -139,6 +140,24 @@ bool CNaiveFile::Read(CAbstractFile* pcAbstractFile)
 		cFile.Kill();
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Init and Read together: a file that could not be read is logged, and
+// leaves nothing to Kill.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNaiveFile::InitRead(const char* szFilename)
+{
+	Init();
+	if (Read(szFilename))
+	{
+		return true;
+	}
+	Kill();
+	return gcLogger.Error2(__METHOD__, " Could not read [", szFilename, "].", NULL);
 }
 
 

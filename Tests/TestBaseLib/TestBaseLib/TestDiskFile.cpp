@@ -7,6 +7,7 @@
 #include "BaseLib/FileCopier.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/LogFile.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/MD5HashFile.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/NaiveFile.h"
@@ -539,6 +540,38 @@ void TestFileNone(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// InitRead reads as Init and Read do, and a file that isn't there leaves
+// nothing to kill.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiskFileNaiveInitRead(void)
+{
+	CNaiveFile	cFile;
+	CFileUtil	cFileUtil;
+	SLogConfig	sLogConfig;
+	char		szData[] = "Naive";
+
+	cFileUtil.TouchDir("Output" _FS_ "InitRead", false);
+	cFile.Init(szData, 5);
+	AssertTrue(cFile.Write("Output" _FS_ "InitRead" _FS_ "Five.txt"));
+	cFile.Kill();
+
+	AssertTrue(cFile.InitRead("Output" _FS_ "InitRead" _FS_ "Five.txt"));
+	AssertInt(0, cFile.Compare(szData, 5));
+	cFile.Kill();
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cFile.InitRead("Output" _FS_ "InitRead" _FS_ "None.txt"));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNull(cFile.Get());
+	AssertLong(0, cFile.Size());
+
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "InitRead"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiskFile(void)
@@ -552,6 +585,7 @@ void TestDiskFile(void)
 	TestDiskFileSeekFar();
 	TestDiskFileNaiveCompare();
 	TestDiskFileNaiveReadAgain();
+	TestDiskFileNaiveInitRead();
 	TestDiskFileReadInParts();
 	TestFileNone();
 
