@@ -78,6 +78,41 @@ bool CXMLFile::Read(const char* szFilename, const char* szDirectory, bool bAnyFo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The root tag of the file at szPath, or NULL if there is no such file, it can't be read or its root isn't a szRoot.
+// No file isn't an error: a program's settings aren't there until they are first written.
+//
+//////////////////////////////////////////////////////////////////////////
+CMarkupTag* CXMLFile::ReadIfThere(const char* szPath, const char* szRoot)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	CChars		szDirectory;
+	CMarkupTag*	pcRoot;
+	bool		bResult;
+
+	if (!cFileUtil.Exists(szPath))
+	{
+		return NULL;
+	}
+
+	szName.Init();
+	szDirectory.Init();
+	cFileUtil.SplitPath(szPath, &szName, &szDirectory);
+	if (szDirectory.Empty())
+	{
+		szDirectory.Set(".");
+	}
+	bResult = Read(szName.Text(), szDirectory.Text());
+	szDirectory.Kill();
+	szName.Kill();
+
+	pcRoot = (bResult && mcMarkup.mpcDoc) ? mcMarkup.mpcDoc->GetRootTag() : NULL;
+	return (pcRoot && pcRoot->Is(szRoot)) ? pcRoot : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirectory, SReading* psIncluder, bool bAnyFolder)

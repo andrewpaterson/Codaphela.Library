@@ -282,9 +282,6 @@ void CCommandSet::ResetKeys(void)
 bool CCommandSet::ReadKeys(const char* szFile)
 {
 	CXMLFile		cFile;
-	CFileUtil		cFileUtil;
-	CChars			szFileName;
-	CChars			szDirectory;
 	CChars			szKeys;
 	CMarkupTag*		pcRoot;
 	CMarkupTag*		pcTag;
@@ -307,18 +304,10 @@ bool CCommandSet::ReadKeys(const char* szFile)
 			maCommands.Get(i)->ResetKeys();
 		}
 	}
-	szFileName.Init();
-	szDirectory.Init();
 	aszRead.Init();
-	cFileUtil.SplitPath(szFile, &szFileName, &szDirectory);
-	if (szDirectory.Empty())
-	{
-		szDirectory.Set(".");
-	}
 	cFile.Init();
-	bResult = cFileUtil.Exists(szFile) && cFile.Read(szFileName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc;
-	pcRoot = bResult ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
-	bResult = pcRoot && (StringCompare(pcRoot->GetName(), COMMAND_SET_KEYMAP_TAG) == 0);
+	pcRoot = cFile.ReadIfThere(szFile, COMMAND_SET_KEYMAP_TAG);
+	bResult = pcRoot != NULL;
 	if (bResult)
 	{
 		for (pcTag = pcRoot->GetTag(COMMAND_SET_COMMAND_TAG, &sIterator); pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
@@ -341,8 +330,6 @@ bool CCommandSet::ReadKeys(const char* szFile)
 		}
 	}
 	cFile.Kill();
-	szDirectory.Kill();
-	szFileName.Kill();
 
 	//Each command the file set, in order, takes its keys from every command that comes after it or kept its own.
 	for (i = 0; i < aszRead.NumElements(); i++)

@@ -412,6 +412,36 @@ void TestXMLFileSameEntityName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The root by a file's path: NULL for no file, with nothing logged, and for a root of another name.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLFileReadIfThere(void)
+{
+	CXMLFile	cXMLFile;
+	CTextFile	cTextFile;
+	CFileUtil	cFileUtil;
+	CMarkupTag*	pcRoot;
+
+	AssertTrue(cFileUtil.TouchDir("Output/XMLFile"));
+	cTextFile.Init("<Settings><Colour>Red</Colour></Settings>");
+	AssertTrue(cTextFile.Write("Output/XMLFile/Settings.xml"));
+	cTextFile.Kill();
+
+	cXMLFile.Init();
+	AssertNull(cXMLFile.ReadIfThere("Output/XMLFile/NoSuchSettings.xml", "Settings"));
+	pcRoot = cXMLFile.ReadIfThere("Output/XMLFile/Settings.xml", "Settings");
+	AssertNotNull(pcRoot);
+	AssertNotNull(pcRoot->GetTag("Colour"));
+	cXMLFile.Kill();
+
+	cXMLFile.Init();
+	AssertNull(cXMLFile.ReadIfThere("Output/XMLFile/Settings.xml", "Keymap"));
+	cXMLFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLFile(void)
@@ -423,6 +453,7 @@ void TestXMLFile(void)
 	TestXMLFileReadExternalReference();
 	TestXMLFileRepeatedExternalTags();
 	TestXMLFileIncludes();
+	TestXMLFileReadIfThere();
 
 	DataMemoryKill();
 	TestXMLFileReferencesInIncluded();
