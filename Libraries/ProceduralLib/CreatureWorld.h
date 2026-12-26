@@ -97,6 +97,7 @@ public:
 
 	virtual bool		IsHome(uint16 uiWho);
 	virtual uint8		GetPlaceSafety(uint16 uiWho);
+	virtual uint8		GetDaysWell(uint16 uiWho);
 	virtual SPlace		GetSafePlace(uint16 uiWho);
 	virtual void		LookAround(uint16 uiWho, CChooser* pcChooser);
 	virtual bool		CanSeekOut(uint16 uiWho, uint16 uiOther);
