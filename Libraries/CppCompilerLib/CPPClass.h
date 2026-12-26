@@ -187,6 +187,9 @@ public:
 													//own class frees ([expr.delete] 9, 10; [class.dtor] 13), which delete calls.
 	bool						mbPlaceholder;		//It stands for a template's type parameter, whose symbol is its: a class with
 													//nothing in it, written as the parameter's name (CCPPInstantiator::PlaceholderClass).
+	CCPPFunction*				mpcCopyAssignment;	//The copy assignment and...
+	CCPPFunction*				mpcMoveAssignment;	//...the move assignment the compiler declares, made when the address of one is
+													//taken (CCPPFunctionDeclarer::ImplicitAssignment), else NULL.  They aren't among its members: = assigns without them.
 	bool						mbDefaultedAssignment;		//It declares a copy assignment = default, and...
 	bool						mbDefaultedMoveAssignment;	//...a move assignment = default, which aren't among its
 															//members: = does what they would (CCPPFunctionDeclarer::

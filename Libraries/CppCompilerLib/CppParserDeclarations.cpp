@@ -1157,6 +1157,11 @@ CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 			//X::X finds X's injected class name: what it declares is a constructor, which is declared after the class
 			//in the class's own scope.  [class.qual] 2
 			pcSymbol = pcName->mpcSymbol;
+			if (pcDeclarator->IsFunction() && (pcSymbol->meKind == CPPSK_Typedef) && IsConstructorName(pcName) && (miTentative == 0) && !IsSkimming(pcName->miFirstToken))
+			{
+				//X::T::T(int), T a typedef of X in X.  [dcl.typedef] 8
+				ErrorAt(pcComponent->miName, (char*)"A constructor is named by its class's name, not by a typedef's");
+			}
 			if (pcDeclarator->IsFunction() && !pcSymbol->IsFunction() && pcSymbol->mpcMembers && IsConstructorName(pcName))
 			{
 				for (pcType = pcSymbol->mpcNext; pcType; pcType = pcType->mpcNext)
@@ -1549,6 +1554,7 @@ bool CCPPParser::IsConstructorName(CCPPSyntaxName* pcName)
 	CCPPSyntaxNameComponent*	pcPrevious;
 	size						uiNumComponents;
 	CCPPScope*					pcScope;
+	CCPPSymbol*					pcSymbol;
 	int64						lliName;
 
 	//X(...) in class X, or X::X(...) outside it, declares a constructor.  [class.ctor]
@@ -1563,7 +1569,14 @@ bool CCPPParser::IsConstructorName(CCPPSyntaxName* pcName)
 	if (uiNumComponents >= 2)
 	{
 		pcPrevious = (CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(uiNumComponents - 2);
-		return (pcPrevious->meKind == CPPNC_Identifier) && (pcPrevious->miName != -1) && (GetTokenIdentifier(pcPrevious->miName) == lliName);
+		if ((pcPrevious->meKind != CPPNC_Identifier) || (pcPrevious->miName == -1))
+		{
+			return false;
+		}
+		//T::X(...), T a typedef of X, is one as well.  [class.qual] 2
+		pcSymbol = pcPrevious->mpcSymbol;
+		pcScope = (pcSymbol && (pcSymbol->meKind == CPPSK_Typedef)) ? pcSymbol->mpcMembers : NULL;
+		return (GetTokenIdentifier(pcPrevious->miName) == lliName) || (pcScope && pcScope->mpcOwner && (pcScope->meKind == CPPSC_Class) && (pcScope->mpcOwner->mlliName == lliName));
 	}
 
 	for (pcScope = mpcScope; pcScope && (pcScope->meKind == CPPSC_Template); pcScope = pcScope->mpcParent)

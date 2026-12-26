@@ -1110,6 +1110,23 @@ void CCPPUnit::PopFunctionScope(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A function that no name finds, nor its class's members: only what keeps
+// it uses it (CCPPClass::mpcCopyAssignment).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPUnit::AddUnlistedFunction(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn)
+{
+	CCPPFunction*	pcFunction;
+
+	pcFunction = NewMalloc<CCPPFunction>();
+	pcFunction->Init(pcClass, lliName, eKind, psReturn);
+	mapcFunctions.Add(pcFunction);
+	return pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new function, a member of pcClass if there is one, and the last of the
 // functions of its name (FirstFunctionOfName).
 //
@@ -1120,9 +1137,7 @@ CCPPFunction* CCPPUnit::AddFunction(CCPPClass* pcClass, int64 lliName, ECPPFunct
 	SCPPFunctionsOfName*	psOfName;
 	SCPPFunctionsOfName		sOfName;
 
-	pcFunction = NewMalloc<CCPPFunction>();
-	pcFunction->Init(pcClass, lliName, eKind, psReturn);
-	mapcFunctions.Add(pcFunction);
+	pcFunction = AddUnlistedFunction(pcClass, lliName, eKind, psReturn);
 	if (pcClass)
 	{
 		pcClass->mapcMembers.Add(pcFunction);

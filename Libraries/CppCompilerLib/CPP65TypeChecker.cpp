@@ -1135,6 +1135,12 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 		Error(pcNode, mpcUnit->GetInstantiator()->WrittenArguments(pcName ? pcName->GetLast() : NULL) ? "No instance of the function template has these arguments and the type wanted" : "The function has not been declared");
 		return NULL;
 	}
+	if (pcFound->mbDeleted)
+	{
+		//Naming one is as wrong as calling it.  [dcl.fct.def.delete] 2
+		Error(pcNode, "The function chosen is deleted");
+		return NULL;
+	}
 	if (!mpcBinder->ReachesFunction(pcFound, mpcBinder->NamingClass(pcName, pcNode), pcNode))
 	{
 		return NULL;
@@ -1240,6 +1246,12 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 		{
 			Error(pcId, "The address of an overloaded function needs the type of the function it is for");
 		}
+		return true;
+	}
+	if (pcFunction && pcFunction->mbDeleted)
+	{
+		//Naming one is as wrong as calling it.  [dcl.fct.def.delete] 2
+		Error(pcId, "The function chosen is deleted");
 		return true;
 	}
 	if (pcFunction && !mpcBinder->ReachesFunction(pcFunction, pcClass, pcId))

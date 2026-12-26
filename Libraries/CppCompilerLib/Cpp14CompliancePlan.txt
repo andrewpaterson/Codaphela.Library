@@ -2423,12 +2423,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       The address of a static member function named so, &B<T*>::k and &T::k, was refused, which this entry didn't say,
       and is taken where a type is wanted (CCPPOverloads::NamesMemberFunction); the rest of it is B141.  Four cases in
       Clause14c.txt.
-  134. Planned (added 2026-12-25, the user's standing rule; found building B126 and B127, and older than both): valid
-      code refused.  The address of an assignment operator only the compiler declares, &X::operator=, "The class has no
-      member of that name" ([class.copy] 18), and a constructor defined by a member typedef of its class,
-      struct X { X(int); typedef X T; }; X::T::X(int i) { } ([class.qual] 2).
+  134. Built 2026-12-26 (added 2026-12-25, the user's standing rule; found building B126 and B127, and older than both):
+      valid code refused.  The address of an assignment operator only the compiler declares, &X::operator=, "The class
+      has no member of that name" ([class.copy] 18), and a constructor defined by a member typedef of its class, struct
+      X { X(int); typedef X T; }; X::T::X(int i) { } ([class.qual] 2).
         a. The implicit operator is declared for its address, and the qualifier's typedef is followed for a constructor.
         b. As B66's c.
+      Built: CCPPFunctionDeclarer::ImplicitAssignment declares it when its address is taken, and it is written then.
+      With it, what this entry didn't say: the address of a deleted function is an error ([dcl.fct.def.delete] 2).
+      X::T::X is the constructor (CCPPParser::IsConstructorName), and X::T::T, T the typedef, is said to be none.  Ten
+      cases in Clause12u.txt, two in Clause03.txt.
   135. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
       refused.  A lambda in a local class's member function that captures the member's parameter:
       int f() { struct L { int Get(int d) { auto g = [&] { return d; }; return g(); } }; return L().Get(4); }, "Only

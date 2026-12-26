@@ -1252,7 +1252,8 @@ bool CCPPOverloads::NamesOperator(CCPPSyntaxName* pcName)
 	}
 	if (pcName->IsQualifiedByClass())
 	{
-		return false;
+		//Every class has an operator=, the compiler's if it declares none.  [class.copy] 18
+		return pcClass && (lliName == mpcUnit->GetOperatorName(CT_Assignment, false));
 	}
 	bFound = false;
 	apcNamespaces.Init();
@@ -2370,6 +2371,34 @@ CCPPFunction* CCPPOverloads::InstanceOfType(CArrayCPPTemplates* papcTemplates, C
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The assignment the compiler declares for pcClass that has psTarget's type,
+// or with no target the last there is; *puiAssignments is how many there
+// are, of a copy and a move.  [class.copy] 18, 20
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::FindImplicitAssignment(CCPPClass* pcClass, SCPP65Type* psTarget, size* puiAssignments)
+{
+	CCPPFunction*	pcFunction;
+	CCPPFunction*	pcFound;
+	int				i;
+
+	pcFound = NULL;
+	*puiAssignments = 0;
+	for (i = 0; i < 2; i++)
+	{
+		pcFunction = mpcUnit->GetFunctionDeclarer()->ImplicitAssignment(pcClass, i == 1);
+		if (pcFunction)
+		{
+			(*puiAssignments)++;
+			pcFound = (!psTarget || psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction))) ? pcFunction : pcFound;
+		}
+	}
+	return pcFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The static (bStatic) or non-static member function the address of
 // Class::name is of, and the class it is in (*ppcClass, if wanted): as
 // FindMemberFunction finds it, or an instance of one of the class's member
@@ -2385,6 +2414,7 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 	CCPPFunction*		pcFound;
 	CCPPFunction*		pcInstance;
 	int64				lliName;
+	size				uiAssignments;
 	size				i;
 	bool				bAmbiguous;
 
@@ -2396,7 +2426,30 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 		*pbOverloaded = true;
 		return NULL;
 	}
+	uiAssignments = 0;
+	if ((lliName == mpcUnit->GetOperatorName(CT_Assignment, false)) && !bStatic && !pcComponent->mbTemplateArguments && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	{
+		//Every class has one, the compiler's if it declares none, and it hides its bases'.
+		pcFound = FindImplicitAssignment(pcClass, psTarget, &uiAssignments);
+		if (pcFound && (psTarget || ((uiAssignments == 1) && !mpcUnit->GetNames()->HasOperator(pcClass, lliName, 1))))
+		{
+			if (ppcClass)
+			{
+				*ppcClass = pcClass;
+			}
+			return pcFound;
+		}
+		*pbOverloaded = !psTarget && (uiAssignments > 0);
+		if (*pbOverloaded || ((uiAssignments > 0) && !mpcUnit->GetNames()->HasOperator(pcClass, lliName, 1)))
+		{
+			return NULL;
+		}
+	}
 	pcFound = pcComponent->mbTemplateArguments ? NULL : FindMemberFunction(pcClass, lliName, psTarget, bStatic, ppcClass, pbOverloaded);
+	if (pcFound && (uiAssignments > 0) && (pcFound->mpcClass != pcClass) && !pcClass->HasUsing(lliName))
+	{
+		pcFound = NULL;
+	}
 	if (pcFound && (!psTarget || psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound))))
 	{
 		return pcFound;

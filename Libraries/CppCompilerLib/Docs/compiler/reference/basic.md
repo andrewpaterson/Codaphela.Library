@@ -411,7 +411,7 @@ ambiguous.  Whether the search is made is decided by [`CCPPOverloads::UsesArgume
 BasicLookupConstructorNameRefused BasicConstructorNameQualifierAllowed BasicLookupInjectedClassName
 FriendNotFoundByQualifiedLookup FriendThenDeclared TestCPP65GeneratorNestedQualifiers
 BasicNamespaceQualifiedNotMember BasicNamespaceQualifiedNotBaseMember
-BasicQualifiedNamespaceDirective -->
+BasicQualifiedNamespaceDirective BasicConstructorThroughTypedef* -->
 
 A name after `::` is looked up in the class or namespace before it ([basic.lookup.qual] p1).  The
 name before `::` is looked up among namespaces, types and templates only, so a variable of the
@@ -429,6 +429,11 @@ after `struct`, it names the class: `struct A::A b;` and `A::A::k` are the class
 ([class.qual] p2, `#!case BasicConstructorNameQualifierAllowed`).  That is the *injected class
 name*, the class's own name declared inside it; in a class template it names the instance it is
 in, so `W*` in `W<T>` is `W<T>*` (`#!case BasicLookupInjectedClassName`).
+
+A typedef of the class before the `::` names it too: with `typedef X T;` in `X`, `X::T::X(int)` is
+`X`'s constructor and `X::T::~X()` its destructor, defined by those names
+(`#!case BasicConstructorThroughTypedef`).  The typedef's name after the `::` names no constructor,
+`X::T::T(int)` (`#!case BasicConstructorThroughTypedefNameRefused`, [class.ctor] p1).
 
 A qualified destructor's name, `x.X::~X()`, has its second name looked up as the first was, so a
 typedef works on both sides: `x.XT::~XT()` (`#!case BasicQualifiedDestructorName`,

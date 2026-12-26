@@ -231,6 +231,11 @@ bool CCPPMangler::IsOverloaded(CCPPFunction* pcFunction)
 		//parameters from the first, or a call written before the second was made would name the first by another label.
 		return true;
 	}
+	if (pcFunction->mpcClass && ((pcFunction == pcFunction->mpcClass->mpcCopyAssignment) || (pcFunction == pcFunction->mpcClass->mpcMoveAssignment)))
+	{
+		//The two the compiler declares, and any the class does, which no list has together.
+		return true;
+	}
 	for (pcOther = FirstOfName(pcFunction->mlliName); pcOther; pcOther = pcOther->mpcNextOfName)
 	{
 		if ((pcOther != pcFunction) && (pcOther->mpcClass == pcFunction->mpcClass) && (pcOther->meKind == pcFunction->meKind) && !pcOther->mpcTemplate)

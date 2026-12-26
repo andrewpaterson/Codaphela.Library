@@ -75,6 +75,7 @@ public:
 	bool					BlockDefaults(CCPPSymbol* pcSymbol, SCPP65Type* psType, CCPPSyntax* pcBefore, CArraySyntax* papcDefaults);
 	CArraySyntax*			WithBlockDefaults(CCPPSyntaxName* pcName, CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcCall);
 	CCPPFunction*			AddImplicit(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn, bool bDefined);
+	CCPPFunction*			ImplicitAssignment(CCPPClass* pcClass, bool bMove);
 	bool					ReadSignature(SCPPSignature* psSignature);
 	CCPPScope*				NamespaceOf(CCPPSyntaxName* pcName, bool bFriend);
 	bool					IsDeclared(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass);
