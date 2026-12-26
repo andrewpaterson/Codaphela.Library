@@ -144,12 +144,12 @@ function's parameters (`struct Q* Make(struct Q* p)`) is declared in the namespa
 the declaration ([basic.scope.pdecl] p3, p7, `#!case BasicPointOfDeclarationClass`).
 
 Wherever `struct E` first names a class in a type, the class is declared in the smallest namespace
-or block the declaration is in ([basic.scope.pdecl] p7): not among a function's parameters, and
-not in the class whose member's type it is.  So `int FD(struct E& e);`, a friend function's
-parameter, a member `struct M* p;` and a member function's parameter each name the class the
-namespace defines later `#!case BasicElaboratedDeclaredInNamespace`, and in a function a local
-class's member, a lambda's parameter and a local pointer name the class the block defines
-`#!case BasicElaboratedDeclaredInBlock`.  A class nested in `S` and defined after `S`'s member
+or block the declaration is in ([basic.scope.pdecl] p7): not among a function's parameters, and not
+in the class whose member's type it is.  So `int FD(struct E& e);`, a friend function's parameter, a
+member `struct M* p;` and a member function's parameter each name the class the namespace defines
+later (`#!case BasicElaboratedDeclaredInNamespace`), and in a function a local class's member, a
+lambda's parameter and a local pointer name the class the block defines
+(`#!case BasicElaboratedDeclaredInBlock`).  A class nested in `S` and defined after `S`'s member
 `struct E* p;` is then another class than the member points to
 (`#!case BasicElaboratedMemberTypeNotNestedRefused`).  `struct E;` alone declares `E` where it is
 written, a class's member too.  [`CCPPParser::ElaboratedScope`] finds the scope.
@@ -265,11 +265,10 @@ outer function would take is refused, though it would match (`#!case InnerHidesO
 `#!case InnerHidesOuterRefused`).
 
 In a class the same holds for bases: a member of a derived class hides every member of its name in
-the bases, all of a base's overloads included, and a base's member is then reached by qualifying
-it (`d.B::F(4)`) or through the base (`#!case BasicDerivedHidesBase`).  A call that only a hidden
+the bases, all of a base's overloads included, and a base's member is then reached by qualifying it
+(`d.B::F(4)`) or through the base (`#!case BasicDerivedHidesBase`).  A call that only a hidden
 overload would take is refused (`#!case BasicDerivedHidesBaseRefused`).  A `using` declaration
-brings the base's overloads into the derived class beside its own ([basic.scope.hiding] p3,
-[class.member.lookup]).
+brings the base's overloads into the derived class beside its own ([namespace.udecl] p15).
 
 A class or enumeration name hidden by a variable, data member, function or enumerator of the
 same scope is still found by an elaborated type specifier and before `::` ([basic.scope.hiding]
@@ -327,21 +326,21 @@ The same order is used:
 A member function's body, a constructor's initialisers, a member's initialiser and a default
 argument are compiled after the class or the function is complete, but find only the functions
 declared before them, however much better a later one would take the arguments
-([basic.lookup.unqual] p1, p8) `#!case LookupLaterFunctionNotFound`:
+([basic.lookup.unqual] p1, p8, `#!case LookupLaterFunctionNotFound`):
 
-- An operator's function is looked for in the same way `#!case LookupLaterOperatorNotFound`
-  `#!case LookupLaterOperatorDefaultArgument`, and so are a function template
-  `#!case LookupLaterTemplateNotFound`, an operator template
-  `#!case LookupLaterOperatorTemplateNotFound`, a qualified name `#!case LookupLaterQualified`,
-  what a lambda calls `#!case LookupLaterLambda` and a function whose address is taken
-  `#!case LookupLaterAddress`.
-- A function's first declaration counts, wherever it is defined `#!case LookupLaterDefinition`
-  `#!case LookupLaterTemplateDefinition`.  A call that finds only functions declared after it is
-  refused `#!case LookupLaterOnlyRefused`.
+- An operator's function is looked for in the same way (`#!case LookupLaterOperatorNotFound`,
+  `#!case LookupLaterOperatorDefaultArgument`), and so are a function template
+  (`#!case LookupLaterTemplateNotFound`), an operator template
+  (`#!case LookupLaterOperatorTemplateNotFound`), a qualified name (`#!case LookupLaterQualified`),
+  what a lambda calls (`#!case LookupLaterLambda`) and a function whose address is taken
+  (`#!case LookupLaterAddress`).
+- A function's first declaration counts, wherever it is defined (`#!case LookupLaterDefinition`,
+  `#!case LookupLaterTemplateDefinition`).  A call that finds only functions declared after it is
+  refused (`#!case LookupLaterOnlyRefused`).
 - The class is complete in these places ([class.mem] p2), so a friend further on in it, or in the
-  class it is nested in, is found by its arguments `#!case LookupFriendsLaterInClass`
-  `#!case LookupFriendOperatorLaterInClass`, in a class template too
-  `#!case LookupFriendsLaterInTemplate`.
+  class it is nested in, is found by its arguments (`#!case LookupFriendsLaterInClass`,
+  `#!case LookupFriendOperatorLaterInClass`), in a class template too
+  (`#!case LookupFriendsLaterInTemplate`).
 
 [`CCPPOverloads::LimitToUse`] leaves the later ones out.
 
@@ -378,11 +377,12 @@ declared in a class of the namespace is found, though ordinary lookup never find
 ([basic.lookup.argdep] p4, `#!case FriendFoundByADL`).  A friend declared only in its class is
 found by no other lookup: `N::fr2()` is refused (`#!case FriendNotFoundByQualifiedLookup`).
 
-Outside a template's instance, the arguments' namespaces too give only the functions declared
-before the call `#!case LookupLaterArgumentDependent`; an instance finds later ones there
-([Templates](templates.md)).
+Outside a template's instance, the arguments' namespaces too give only the functions declared before
+the call (`#!case LookupLaterArgumentDependent`); an instance finds later ones there
+([Template Instantiation](templates-instantiation.md#two-phase-lookup)).
 
-The arguments' namespaces aren't searched ([basic.lookup.argdep] p3):
+The arguments' namespaces aren't searched ([basic.lookup.argdep] p1 for the first two, p3 for the
+rest):
 
 - for a qualified name (`::Get(s)`, `N::F(s)`);
 - for a name in parentheses, `(p)(s)` (`#!case ADLSuppressedByParentheses`);
@@ -447,7 +447,8 @@ In a template, a qualified name whose qualifier depends on a template parameter 
 the template is instantiated, in the class the argument gives: `TEMPLATE::SizePolicy::NotFound`,
 where `SizePolicy` is a typedef of the argument's base, is a value, an array bound, a type with
 `typename`, and the class of a static function called (`#!case TestCPP65GeneratorNestedQualifiers`).
-[Templates](templates.md) has the rules of dependent names.
+[Template Instantiation](templates-instantiation.md#name-resolution) has the rules of dependent
+names.
 
 ### Elaborated type specifiers
 
@@ -504,9 +505,9 @@ another declaration of it, in another scope or another unit, can mean the same t
   namespace scope that isn't `volatile`, `extern` or declared `extern` before; everything in an
   unnamed namespace ([basic.link] p3, p4, `#!case BasicLinkageInternal`).
 - **External linkage**: the same thing in every unit.  Any other function, variable, class,
-  enumeration or template in a namespace; a class's members, when the class has external linkage;
-  an unnamed class or enumeration given a name by `typedef` (`typedef struct { ... } T;`), which
-  has the typedef's name for linkage ([basic.link] p4, [dcl.typedef] p9,
+  enumeration or template in a namespace; a class's members, when the class has external linkage; an
+  unnamed class or enumeration given a name by `typedef` (`typedef struct { ... } T;`), which has
+  the typedef's name for linkage ([basic.link] p4, p5, [dcl.typedef] p9,
   `#!case BasicLinkageTypedefNameForUnnamedClass`).
 - **No linkage**: names in blocks (locals, local classes, local types), and anything else.
 
@@ -576,7 +577,7 @@ public, on both processors.  Returning from `main` leaves it as any function is 
 what [`exit`] does with the value; falling off its end returns 0 ([basic.start.main] p5).  Calling
 [`exit`] destroys no automatic object ([basic.start.main] p4).  A program the HCP65 kernal runs is
 given its command line as `main`'s arguments; the compiler's own start-ups give none
-([its arguments](startup.md#its-arguments)).  The compiler takes some forms of `main` C++14
+([`main`'s arguments](startup.md#mains-arguments)).  The compiler takes some forms of `main` C++14
 refuses ([the forms refused and accepted](startup.md#forms-refused-and-accepted)).
 
 Variables with static storage are first zero, then initialised ([basic.start.init] p2):
@@ -677,9 +678,9 @@ and `new` and `delete` then call them (`#!case BasicAllocationFunctions`):
   (`#!case BasicAllocationInNamespaceRefused`, `#!case BasicDeallocationInNamespaceRefused`,
   `#!case BasicAllocationStaticRefused`).  [`CCPPFunctionDeclarer::CheckSignature`] checks these.
 
-The *usual* deallocation function, the one `delete` calls, is the one with one parameter; for a
-class that declares none, its two parameter `operator delete(void*, size_t)`, which is given the
-object's size.  A class with both has the one parameter form called
+The *usual* deallocation function, the one `delete` calls, is the one with one parameter.  For a
+class that declares no one parameter form it is its two parameter `operator delete(void*, size_t)`,
+which is given the object's size.  A class with both has the one parameter form called
 ([basic.stc.dynamic.deallocation] p2, `#!case BasicClassDeleteOneParameterUsual`).
 
 An allocation of zero bytes that succeeds gives a pointer that isn't null and differs from every
@@ -755,26 +756,27 @@ object of its type, give it the same value ([basic.types] p2, p3, `#!case BasicT
 <!-- tests BasicIncompleteTypes BasicIncompleteClassObjectRefused BasicIncompleteArraySizeofRefused
 BasicIncompleteClassMemberRefused BasicClassCompleteWhereDefined -->
 
-A class declared and not yet defined, an array of unknown bound, an array of an incomplete type
-and `void` are *incomplete* ([basic.types] p5, p6).  A pointer to an incomplete class can be made,
+A class declared and not yet defined, an array of unknown bound, an array of an incomplete type and
+`void` are *incomplete* ([basic.types] p5, p6).  A pointer to an incomplete class can be made,
 compared and passed, and an `extern` array of unknown bound declared, and both are completed by a
-later definition (`#!case BasicIncompleteTypes`).  Where a type must be complete, an object of
-it, `sizeof` of it, or a member reached through it, the compiler refuses the incomplete type
+later definition (`#!case BasicIncompleteTypes`).  Where a type must be complete, an object of it,
+`sizeof` of it, or a member reached through it, the compiler refuses the incomplete type
 (`#!case BasicIncompleteClassObjectRefused`, `#!case BasicIncompleteArraySizeofRefused`,
-`#!case BasicIncompleteClassMemberRefused`).  A class is complete after its closing brace, and in
-the bodies of the member functions of the class it is defined in, which may use a nested class
-defined after them ([class.mem] p2, `#!case BasicClassCompleteWhereDefined`).
+`#!case BasicIncompleteClassMemberRefused`).  A class is complete after its closing brace, and
+already in its member functions' bodies, which may use a nested class defined after them
+([class.mem] p2, `#!case BasicClassCompleteWhereDefined`).
 
 ### Literal types
 
 <!-- tests BasicLiteralTypes BasicNonLiteralConstexprRefused -->
 
-A *literal type* is one a `constexpr` variable may have: a scalar, a reference, an array of
-literal types, and a class with a trivial destructor whose bases and non-static members are of
-literal types and that is an aggregate or has a `constexpr` constructor that isn't a copy or move
-constructor ([basic.types] p10, `#!case BasicLiteralTypes`).  A `constexpr` variable of a class
-with a destructor of its own is refused (`#!case BasicNonLiteralConstexprRefused`).  What a
-constant expression may do is on [Constant Expressions](constants.md).
+A *literal type* is one a `constexpr` function may take or return, and a `constexpr` variable have:
+`void` (for a function's result only), a scalar, a reference, an array of literal types, and a class
+with a trivial destructor whose bases and non-static members are of literal types and that is an
+aggregate or has a `constexpr` constructor that isn't a copy or move constructor ([basic.types] p10,
+`#!case BasicLiteralTypes`).  A `constexpr` variable of a class with a destructor of its own is
+refused (`#!case BasicNonLiteralConstexprRefused`).  What a constant expression may do is on
+[Constant Expressions](constants.md).
 
 ### Fundamental types
 
@@ -802,8 +804,9 @@ The fundamental types are ([basic.fundamental]):
   `long double` a `double` but a type of its own;
 - `void`, an incomplete type no object has: `void v;` and `sizeof(void)` are refused
   (`#!case BasicVoidObjectRefused`, `#!case BasicSizeofVoidRefused`).  An expression of type `void`
-  is a call of a `void` function, a cast to `void`, an operand of `,` and of `?:`, or what a
-  `void` function returns with `return` ([basic.fundamental] p9, `#!case BasicVoid`);
+  (a call of a `void` function, a cast to `void`) may be used only as a statement, an operand of
+  `,`, the second or third operand of `?:`, or in a `void` function's `return` ([basic.fundamental]
+  p9, `#!case BasicVoid`);
 - `std::nullptr_t`, the type of `nullptr`, a type of its own and not `void*`: it converts to any
   pointer or pointer to a member, and has a pointer's size ([basic.fundamental] p10,
   `#!case NullPointerType`, `#!case NullPointerOwnType`).
@@ -832,10 +835,10 @@ The sizes and ranges of each type on each processor are in the table at
 The compound types are arrays, functions, pointers, references, classes, unions, enumerations and
 pointers to members ([basic.compound] p1).  A `void*` holds any object pointer and gives it back
 unchanged, and has a `char*`'s size and alignment; a pointer to a `const` or `volatile` type has a
-pointer's size; and a pointer to a class object and a pointer to its first member are the same
-address ([basic.compound] p3, p4, `#!case BasicCompoundTypes`).  Every pointer, to an object or a
-function, is 4 bytes on both processors, as [Data Layout](data.md#pointers-and-references) says
-with their representations.
+pointer's size; and a pointer to a standard layout class's object and a pointer to its first member
+are the same address ([basic.compound] p3, p4, [class.mem] p19, `#!case BasicCompoundTypes`).  Every
+pointer, to an object or a function, is 4 bytes on both processors, as
+[Data Layout](data.md#pointers-and-references) says with their representations.
 
 ### cv-qualifiers
 
@@ -868,12 +871,13 @@ Each integer type has a *rank*, which decides the promotions and the usual arith
 5. `long` and `unsigned long`;
 6. `long long` and `unsigned long long`, highest.
 
-`wchar_t`, `char16_t` and `char32_t` have their underlying types' ranks, and an enumeration its
-underlying type's.  The ranks go by the type, not its size: `int` outranks `short` on the W65C816,
-where they are both 16 bits, and `long` outranks `int` on the 65C64.  An operand of a type ranked
-below `int` is promoted to `int` if `int` holds all its values, else to `unsigned int`; a short
-`+s`, a `char` sum and an unscoped enumeration with a fixed type below `int` are `int`, and `l + s`
-is `long` (`#!case ArithmeticTypes`, `#!case DistinctPromotionRank`, [conv.prom] p1).
+`wchar_t`, `char16_t` and `char32_t` have their underlying types' ranks.  C++14 gives an enumeration
+none; an unscoped one is promoted to an integer type before a rank is needed ([conv.prom] p3, p4).
+The ranks go by the type, not its size: `int` outranks `short` on the W65C816, where they are both
+16 bits, and `long` outranks `int` on the 65C64.  An operand of a type ranked below `int` is
+promoted to `int` if `int` holds all its values, else to `unsigned int`; a short `+s`, a `char` sum
+and an unscoped enumeration with a fixed type below `int` are `int`, and `l + s` is `long`
+(`#!case ArithmeticTypes`, `#!case DistinctPromotionRank`, [conv.prom] p1).
 
 Since `int` is 16 bits on the W65C816, the same program's types differ:
 
@@ -937,9 +941,8 @@ local (`#!case BasicAlignmentNotPowerOfTwoRefused`,
 class's or a member's `alignas`.  Locals are aligned at every depth of call, after any number of
 bytes of other locals (`#!case BasicAlignmentLocals`).
 
-Libc65's allocation functions give 8, so a `new` of a type aligned more strictly than 8 gets an
-address that is a multiple of 8 only.  C++14 treats an alignment `new` can't give as an allocation
-failure ([basic.align] p9).
+Libc65's allocation functions give 8, so a `new` of a type aligned more strictly than 8 is refused
+where it is written ([Casts and Memory](casts-and-memory.md#alignment)).
 
 The two processors' alignments differ: on the W65C816 every type's `alignof` is 1, and on the 65C64
 the type's size up to 4, with members aligned as MSVC aligns them.  The table and the placement of
@@ -986,10 +989,10 @@ An interrupt is taken between two instructions, so on the W65C816 an interrupt h
 32 or 64 bit `volatile` object half written.  An object shared with one should be 8 or 16 bits, or
 the main program should mask interrupts while it writes the object.
 
-The tests run each processor against a simulated device that counts each access: on the
-W65C816 `#!case TestCPP816VolatilePoll` and the two after it, which [the W65C816](../w65c816.md)
-page holds, and on the 65C64 `#!case TestCPP65VolatilePoll` and `#!case TestCPP65VolatileAccesses`,
-the same programs, which find the same counts.
+The tests run each processor against a simulated device that counts each access: on the W65C816
+(`#!case TestCPP816VolatilePoll`) and the two after it, which [the W65C816](../w65c816.md) page
+holds, and on the 65C64 (`#!case TestCPP65VolatilePoll`, `#!case TestCPP65VolatileAccesses`), the
+same programs, which find the same counts.
 
 `volatile` orders only the `volatile` accesses: ordinary objects' reads and writes around them may
 still be moved, merged or left out.  An object an interrupt handler shares with the program, in
@@ -1002,12 +1005,14 @@ What C++14 leaves to the implementation in this clause, and the compiler's answe
 | N4140 | Left open | The compiler |
 |---|---|---|
 | [basic.start.main] p1 | Whether a freestanding program needs `main`, and how it starts and ends | It needs `main`: the start-up calls `_main` ([Start-up and Exit](startup.md)) |
-| [basic.start.main] p2 | Other forms of `main` | None besides C++14's two; under the kernal `main` is given the command line, and the compiler's own start-ups give it no arguments ([its arguments](startup.md#its-arguments)) |
+| [basic.start.main] p2 | Other forms of `main` | None by design; some forms C++14 refuses aren't refused ([forms refused and accepted](startup.md#forms-refused-and-accepted)).  Under the kernal `main` is given the command line, and the compiler's own start-ups give it no arguments ([`main`'s arguments](startup.md#mains-arguments)) |
 | [basic.start.main] p3 | `main`'s linkage | External: the public label `_main`, not mangled |
 | [basic.start.init] p2 | The order of dynamic initialisation across units, and of templates' static data members | Link order; a unit's instances after its own globals |
 | [basic.start.init] p4, p5 | Whether dynamic initialisation is done before `main` | All of it, the first thread's `thread_local` variables too; another thread's are made as it starts |
 | [basic.stc.dynamic.deallocation] p4 | A use of an invalid pointer value other than reading through it or deallocating it | It keeps its bits and behaves as any pointer; nothing traps |
 | [basic.stc.dynamic.safety] p4 | Relaxed or strict pointer safety | Relaxed |
+| [basic.types] p4 | The value representation of a trivially copyable type | Every bit of an integer is a value bit ([object and value representation](#object-and-value-representation)) |
+| [basic.align] p1 | Each type's alignment | [Data Layout](data.md#alignment) |
 | [basic.fundamental] p1 | Whether `char` holds negative values | It does: signed, -128 to 127 |
 | [basic.fundamental] p2 | The integer types' sizes; extended integer types | [Data Layout](data.md#fundamental-types); no extended types |
 | [basic.fundamental] p5 | The underlying types of `wchar_t`, `char16_t`, `char32_t` | `unsigned short`, `unsigned short`, and `unsigned int` on the 65C64 or `unsigned long` on the W65C816 |
@@ -1022,9 +1027,8 @@ What C++14 leaves to the implementation in this clause, and the compiler's answe
 The compiler differs from C++14 in this clause in these places, each said in its section:
 
 - It accepts what C++14 refuses: an elaborated type specifier naming a typedef, or an `enum` that
-  finds no enumeration ([elaborated type specifiers](#elaborated-type-specifiers)); a name
-  declared without `static` and then with it ([linkage across units](#linkage-across-units)); and
-  a `new` of a type aligned more strictly than 8, which it gives 8 ([alignment](#alignment)).
+  finds no enumeration ([elaborated type specifiers](#elaborated-type-specifiers)), and a name
+  declared without `static` and then with it ([linkage across units](#linkage-across-units)).
 - It refuses what C++14 takes: `::operator new` and `::operator delete` called by name in a unit
   that doesn't include `<new>` or declare them
   ([allocation functions](#dynamic-allocation-and-deallocation-functions)).
@@ -1032,9 +1036,12 @@ The compiler differs from C++14 in this clause in these places, each said in its
   variable whose initialisation has an effect ([start and termination](#start-and-termination)).
 - Some forms of `main` are accepted that C++14 refuses
   ([Start-up and Exit](startup.md#forms-refused-and-accepted)), and outside the kernal a `main`
-  with parameters isn't given its arguments ([its arguments](startup.md#its-arguments)).
+  with parameters isn't given its arguments ([`main`'s arguments](startup.md#mains-arguments)).
 
-What isn't supported: more than one thread on the 65C64 (a `thread_local` variable is a global with
-one copy); on the W65C816, a `thread_local` reference bound to a temporary, which is refused, so
-thread storage is not complete there ([Start-up and Exit](startup.md#each-threads-own)); the
-pointer safety functions, which Libc65 doesn't have; and extended alignments in dynamic storage.
+## Not supported
+
+- More than one thread on the 65C64: a `thread_local` variable is a global with one copy.
+- On the W65C816, a `thread_local` reference bound to a temporary, which is refused, so thread
+  storage is not complete there ([Start-up and Exit](startup.md#each-threads-own)).
+- The pointer safety functions, which Libc65 doesn't have.
+- Extended alignments in dynamic storage.

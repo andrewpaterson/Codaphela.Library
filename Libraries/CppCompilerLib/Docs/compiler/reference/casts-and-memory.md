@@ -33,7 +33,8 @@ expressions ([expr.unary] p1), with `::` in front to use only the global functio
 
 <!-- tests DynamicCastForms DynamicCastAccessAndAmbiguity DynamicCastAccess DynamicCastPointers
 DynamicCastReference DynamicCastNotPolymorphicRefused DynamicCastAwayConstRefused
-DynamicCastIncompleteRefused DynamicCastToNonClassRefused DynamicCastUpAmbiguousRefused -->
+DynamicCastIncompleteRefused DynamicCastToNonClassRefused DynamicCastUpAmbiguousRefused
+DynamicCastVirtualBaseOnlyRefused -->
 
 `dynamic_cast<T>(v)` converts a pointer or a reference to a class into a pointer or reference to
 another class of the same object, checking at run time that the object has one.
@@ -60,19 +61,22 @@ What it gives:
   `dynamic_cast<N*>(&m)` of a plain `struct M : N` works (`#!case DynamicCastForms`).
 - Any other cast needs `v`'s class to be polymorphic, a class with a virtual function
   ([expr.dynamic.cast] p6): a cast down from a plain class is refused
-  (`#!case DynamicCastNotPolymorphicRefused`), and so is `dynamic_cast<void*>` of one.
+  (`#!case DynamicCastNotPolymorphicRefused`), and so is `dynamic_cast<void*>` of one.  A virtual
+  base alone doesn't make a class polymorphic (`#!case DynamicCastVirtualBaseOnlyRefused`).
 - A null pointer gives the null pointer of `T` ([expr.dynamic.cast] p4).
 - `dynamic_cast<void*>(p)` gives the start of the whole object `p` is in ([expr.dynamic.cast] p7):
   through a second base it is the derived object's address, not `p`'s
   (`#!case DynamicCastForms`, `#!case DynamicCastPointers`).
-- Otherwise the whole object is searched ([expr.dynamic.cast] p8).  A cast down to a class the
-  object is, or has as a base once, gives that subobject if `v` points at a public base of it; a
-  cast across to a sibling base gives the whole object's one public subobject of `T`.  Anything
-  else fails: `T` not in the object, in it more than once, or reached only through a private base,
-  or `v` itself a private base of the whole object.  So in `#!case DynamicCastAccessAndAmbiguity`
-  a cast across to a private `B` gives null, a cast from that private `B` gives null even to the
-  whole object's class, a cast across from `Left`'s `A` to `Right` works, and a cast down from a
-  virtual base, which `static_cast` can't make, works (`#!case DynamicCastAccess` too).
+- Otherwise the whole object is searched ([expr.dynamic.cast] p8).  A cast down gives the `T` that
+  `v`'s subobject is a public base of, when there is one such `T`; a cast across to a sibling base
+  gives the whole object's one public subobject of `T`.  Anything else fails: `T` not in the object,
+  reached only through a private base, or for a cast across in it more than once, or `v` itself a
+  private base of the whole object.
+
+    `#!case DynamicCastAccessAndAmbiguity` shows these.  A cast across to a private `B` gives null,
+    and a cast from that private `B` gives null even to the whole object's class.  A cast across
+    from `Left`'s `A` to `Right` works, and so does a cast down from a virtual base, which
+    `static_cast` can't make (`#!case DynamicCastAccess` too).
 - A failed cast to a pointer gives a null pointer; a failed cast to a reference throws
   [`std::bad_cast`] ([expr.dynamic.cast] p9).  Built without exceptions, a failed reference cast
   stops the program at `R_BadCast` (`#!case BadCast`).  A cast to a reference works as the
@@ -86,7 +90,8 @@ cast sees it as the class whose constructor or destructor is running.
 ## typeid
 
 <!-- tests Typeid TypeidForms TypeidRules TypeidOfOtherTypes NullPointerTypeid
-TypeidIncompleteRefused TypeidWithoutHeaderRefused ExprTypeidPolymorphicPrvalueUnevaluated -->
+TypeidIncompleteRefused TypeidWithoutHeaderRefused ExprTypeidPolymorphicPrvalueUnevaluated
+TypeidVirtualBaseOnly -->
 
 `typeid(type)` and `typeid(expression)` give an lvalue of type `const std::type_info` that
 describes a type ([expr.typeid] p1).  The [`std::type_info`] object lasts the whole program: it
@@ -104,9 +109,9 @@ is read-only data, never made or destroyed.
   (`#!case BadTypeid`).
 - Of any other expression, `typeid` gives the expression's static type, and the expression isn't
   evaluated ([expr.typeid] p3): `typeid(rn)` of an `N&` bound to an `M` is `N` when `N` has no
-  virtual function, a function returning `N&` isn't called (`#!case TypeidRules`), and nor is one
-  returning a polymorphic class by value, a prvalue
-  (`#!case ExprTypeidPolymorphicPrvalueUnevaluated`).
+  virtual function, a virtual base or not (`#!case TypeidVirtualBaseOnly`), a function returning
+  `N&` isn't called (`#!case TypeidRules`), and nor is one returning a polymorphic class by value, a
+  prvalue (`#!case ExprTypeidPolymorphicPrvalueUnevaluated`).
 - Of a type, `typeid` gives that type; a reference type gives the type referred to
   ([expr.typeid] p4), and `const` and `volatile` at the top are dropped ([expr.typeid] p5):
   `typeid(int&)`, `typeid(const int)` and `typeid(int)` are equal, and so are `typeid(crp)` and
@@ -149,10 +154,10 @@ and a prvalue otherwise ([expr.static.cast] p1).  It never takes `const` or `vol
   ([expr.static.cast] p6).
 - A scoped enumeration converts to an integer, and an integer or enumeration to an enumeration
   ([expr.static.cast] p9, p10): `static_cast<C>(200)`, `static_cast<int>(C::B)`,
-  `static_cast<E>(C::A)` (`#!case StaticCastForms`).  A value that the enumeration's enumerators
-  don't cover is kept if the underlying type holds it, `static_cast<E>(3)` being 3; one that it
-  doesn't hold is converted to it, as an integer would be ([Left to the
-  implementation](#left-to-the-implementation), `#!case TestCPPEnumOutOfRange`).
+  `static_cast<E>(C::A)` (`#!case StaticCastForms`).  A value outside the range of the enumeration's
+  values is kept if the underlying type holds it, `static_cast<E>(3)` being 3; one that it doesn't
+  hold is converted to it, as an integer would be
+  ([Left to the implementation](#left-to-the-implementation), `#!case TestCPPEnumOutOfRange`).
 - `void*` converts to a pointer to an object type with at least its `const` and `volatile`
   ([expr.static.cast] p13): `static_cast<int*>(v)`, `static_cast<const int*>(cv)`
   (`#!case StaticCastVoidToObjectPointer`).  It doesn't convert to a pointer to a function:
@@ -201,11 +206,10 @@ A cast to a reference of a value of another type is the reference `T t(e);` woul
 ([expr.static.cast] p4): `static_cast<const int&>(f)` of a `float` 2.5 binds the reference to a
 temporary `int` 2, and a class's conversion function gives what it returns.  A reference that isn't
 `const` binds to no temporary.  A prvalue of the type referred to itself is bound to a temporary
-too: `static_cast<const int&>(5)` and `static_cast<int&&>(6)` refer to temporaries holding 5 and
-6, where the same casts of an lvalue, or of what a function returns by reference, are the object
-itself `#!case StaticCastValueToReference` ([`CCPP65TypeChecker::InitialisesReference`]).  A
-class's prvalue is taken as well: `static_cast<const S&>(Make())` and `static_cast<S&&>(Make())`
-work.
+too: `static_cast<const int&>(5)` and `static_cast<int&&>(6)` refer to temporaries holding 5 and 6,
+where the same casts of an lvalue, or of what a function returns by reference, are the object itself
+(`#!case StaticCastValueToReference`, [`CCPP65TypeChecker::InitialisesReference`]).  A class's
+prvalue is taken as well: `static_cast<const S&>(Make())` and `static_cast<S&&>(Make())` work.
 
 ## reinterpret_cast
 
@@ -254,6 +258,11 @@ a reference is `*reinterpret_cast<T*>(&x)`: `reinterpret_cast<unsigned int&>(i) 
 `i`.  Reading an object through a pointer to another type reads its bytes in memory, the low byte
 first on both processors (`#!case ReinterpretCastBytes`, [Data Layout](data.md#byte-order)).
 
+A pointer to a function converts to a pointer to an object and back, `void*` too, with its address
+unchanged: C++14 leaves the conversion to the implementation ([expr.reinterpret.cast] p8), and
+this compiler makes it.  A pointer to a function is the address of its entry for stack arguments
+([Calling Conventions](calling.md)).
+
 ### Pointers and integers
 
 How a pointer and an integer map to each other is the implementation's to say
@@ -272,11 +281,7 @@ and an integer converted to a pointer has its top byte zeroed:
 | 0 to a pointer | the null pointer |
 
 (`#!case ReinterpretCastForms`, `#!case TestCPPPointerIntegerMapping`.)  So on the W65C816
-`(int*)0x80000000` is null ([Relational operators](operators.md#relational-operators)).  A
-pointer to a function converts to a pointer to an object and back, `void*` too, with its address
-unchanged: C++14 leaves the conversion to the implementation ([expr.reinterpret.cast] p8), and
-this compiler makes it.  A pointer to a function is the address of its entry for stack arguments
-([Calling Conventions](calling.md)).
+`(int*)0x80000000` is null ([Relational operators](operators.md#relational-operators)).
 
 ## const_cast
 
@@ -395,12 +400,15 @@ The object is initialised as a declaration would initialise it ([expr.new] p17,
 | `new M` of a class with a member initialiser | the member initialisers; the other members not initialised |
 | `new M()` of that class | the member initialisers, the rest zero |
 
-A class without constructors of its own is zeroed before its members' constructors run, however big
-it is (`#!case TestCPP65GeneratorNewDelete`).  A constructor of its own that leaves a member array
-of scalars uninitialised zeroes the array all the same, on purpose: `new` of an object whose
-constructor doesn't name its 30000 byte array zeroes 30000 bytes each time.  A scalar member left so
-isn't touched.  C++14 leaves both with indeterminate values ([dcl.init] p12), so a program sees no
-difference but the time it takes.  Two values for a scalar, `new int(1, 2)`, are refused
+A class without constructors of its own is zeroed by `new M()` before its members' constructors run,
+however big it is (`#!case TestCPP65GeneratorNewDelete`).
+
+A constructor of its own that leaves a member array of scalars uninitialised zeroes the array all
+the same, on purpose: `new` of an object whose constructor doesn't name its 30000 byte array zeroes
+30000 bytes each time.  A scalar member left so isn't touched.  C++14 leaves both with indeterminate
+values ([dcl.init] p12), so a program sees no difference but the time it takes.
+
+Two values for a scalar, `new int(1, 2)`, are refused
 (`#!case NewTooManyInitialisersRefused`); a constructor must be accessible where `new` is: a private
 one is refused (`#!case NewPrivateConstructorRefused`).
 
@@ -426,10 +434,11 @@ typedef of one, makes the array the same way: `new (int[3])` is an `int*`, `new 
 `int (*)[2]`, `new A` of `typedef int A[4]` an `int*` (`#!case NewParenthesisedArray`).  An array
 of unknown bound, `new (int[])`, is refused (`#!case NewParenthesisedArrayNoBoundRefused`).
 
-The first bound is any expression of an integer or unscoped enumeration type, or of a class with one
-conversion function to one, and is converted to an unsigned integer of a pointer's size, 4 bytes
-([expr.new] p6): `new char[uc]`, `new char[l]`, `new char[E3]`, `new char[count]` (a class with
-`operator int`), each evaluated once (`#!case NewArrayBound`).  A `double` bound is refused
+C++14 converts the first bound to a [`size_t`] ([expr.new] p6).  The compiler takes an integer, an
+unscoped enumeration or a class with one conversion function to one, and converts it to a 4 byte
+unsigned integer on both processors, wider than the W65C816's [`size_t`], so that a count too big
+for one is caught (below): `new char[uc]`, `new char[l]`, `new char[E3]`, `new char[count]` (a class
+with `operator int`), each evaluated once (`#!case NewArrayBound`).  A `double` bound is refused
 (`#!case NewFloatBoundRefused`); so is a constant one that is negative
 (`#!case NewNegativeBoundRefused`).  The bounds after the first must be constants greater than 0
 (`#!case NewLaterBoundNotConstantRefused`).
@@ -442,10 +451,10 @@ more than 65535 bytes: `new long[16384]` gives null, `new long[16383]` asks for 
 (`#!case TestCPP816NewDelete`).  A count of 0 makes an array of no elements, whose pointer isn't
 null (`#!case NewArrays`).
 
-A negative count is too many for every array, of a byte's elements `#!case NewNegativeCharCount` and
-of arrays `#!case NewArrayOfArraysNegativeCount` too ([expr.new] p7); g++ and clang call the
-allocation function for these, and throw the [`std::bad_alloc`] it does.  A count wider than 4 bytes
-is compared before it is converted, so one of 2<sup>32</sup> isn't taken for 0.
+A negative count is too many for every array, of elements of one byte
+(`#!case NewNegativeCharCount`) and of arrays (`#!case NewArrayOfArraysNegativeCount`) too
+([expr.new] p7).  A count wider than 4 bytes is compared before it is converted, so one of
+2<sup>32</sup> isn't taken for 0.
 
 The elements are initialised in order, first to last ([expr.new] p17):
 
@@ -468,32 +477,37 @@ array.  C++14 refuses the first, its bound being a constant, and has the second 
 `new int[3](1, 2, 3)`, a list in parentheses, is refused, as C++14 refuses it.  An array of arrays
 with a list, `new int[2][3]{ { 1, 2, 3 }, { 4, 5, 6 } }`, isn't supported: it is refused.
 
-An array of a class that has a destructor, or whose `operator delete[]` takes a size, has its count
-stored in front of the elements, 4 bytes on both processors (8 for elements aligned to 8,
-[alignment](#alignment)), and the allocation function is asked for that much more; any other array
-is asked for its elements' bytes only, `new char[10]` for 10 ([expr.new] p11).  [Objects at Run Time](objects.md#new-and-delete) has the layout.
+An array has its count stored in front of the elements, 4 bytes on both processors (the elements'
+alignment if that is more, [alignment](#alignment)), and the allocation function is asked for that
+much more: `new char[10]` asks for 14 ([expr.new] p11).  `delete[]` reads the count, to destroy the
+elements and to say how much is given back.  An array placed at an address, `new (address) T[n]`,
+has a count only where `T` is a class that has a destructor, or whose `operator delete[]` takes a
+size.  Any other takes its elements' bytes only, so it fits a buffer of `n * sizeof(T)`; it must not
+be given to `delete[]`, as C++14 has it for memory that no allocation function gave.
+[Objects at Run Time](objects.md#new-and-delete) has the layout.
 
 `new T[n][m]` makes each of the `n × m` elements, in order, and `delete[]` of it destroys them the
 last first ([expr.new] p17, [expr.delete] p6; `#!case NewArrayOfArraysMade`,
 `#!case NewArrayOfArraysOrder`).  It is one array of the innermost elements
 ([`CCPP65IRFrontEnd::NewArray`]), and the count kept in front is of those:
 
-- The same is so of three bounds `#!case NewArrayOfArraysThreeBounds`, a typedef of an array
-  `#!case NewArrayOfTypedefArray`, a first bound of 0 `#!case NewArrayOfArraysNone`, and in a
-  template `#!case NewArrayOfArraysTemplate`.
-- The class may have a constructor with default arguments `#!case NewArrayOfArraysDefaultArgument`,
-  virtual functions `#!case NewArrayOfArraysVirtual`, members that are arrays of a class
-  `#!case NewArrayOfArraysMembers`, or an alignment of 8 `#!case NewArrayOfArraysAligned`.
-- With `()` a class without a constructor is zeroed `#!case NewArrayOfArraysZeroed`.
+- The same is so of three bounds (`#!case NewArrayOfArraysThreeBounds`), a typedef of an array
+  (`#!case NewArrayOfTypedefArray`), a first bound of 0 (`#!case NewArrayOfArraysNone`), and in a
+  template (`#!case NewArrayOfArraysTemplate`).
+- The class may have a constructor with default arguments
+  (`#!case NewArrayOfArraysDefaultArgument`), virtual functions (`#!case NewArrayOfArraysVirtual`),
+  members that are arrays of a class (`#!case NewArrayOfArraysMembers`), or an alignment of 8
+  (`#!case NewArrayOfArraysAligned`).
+- With `()` a class without a constructor is zeroed (`#!case NewArrayOfArraysZeroed`).
 - The class's own `operator new[]` and `operator delete[]` are called
-  `#!case NewArrayOfArraysClassOperators`, a sized one with the bytes asked for
-  `#!case NewArrayOfArraysSizedDelete`.
+  (`#!case NewArrayOfArraysClassOperators`), a sized one with the bytes asked for
+  (`#!case NewArrayOfArraysSizedDelete`).
 - When a constructor throws, the elements made are destroyed, the last first, and the memory is
-  given back `#!case NewArrayOfArraysConstructorThrows`.
-- A class without a default constructor is refused `#!case NewArrayOfArraysNoDefaultRefused`, and so
-  is one whose destructor is private, by `new T[n]` ([expr.new] p19,
+  given back (`#!case NewArrayOfArraysConstructorThrows`).
+- A class without a default constructor is refused (`#!case NewArrayOfArraysNoDefaultRefused`), and
+  so is one whose destructor is private, by `new T[n]` ([expr.new] p19,
   `#!case NewArrayPrivateDestructorRefused`) and by `delete[]`
-  `#!case DeleteArrayOfArraysPrivateDestructorRefused`.
+  (`#!case DeleteArrayOfArraysPrivateDestructorRefused`).
 
 ### Allocation functions
 
@@ -562,26 +576,31 @@ for each `new` of a class or with an initialiser.
 ### Alignment
 
 <!-- tests NewArrayElementsAligned TestCPPNewAlignment -->
+
 What `new` gives is what the allocation function gives, and Libc65's are aligned to 8
 ([basic.stc.dynamic.allocation] p2), enough for every type's own alignment on both processors.  A
-class can be aligned more strictly with `alignas`, `alignas(16)` say, and `operator new` can't
-give that.  C++14 treats an alignment the allocation can't give as a failure to allocate
-([basic.align] p9); the compiler refuses the `new` where it is written, "operator new's memory is
-aligned to 8: an object aligned to more is made by a placement new, or by its class's own operator
-new" ([`CCPP65TypeChecker::NewExpression`]).  It refuses `new A`, `new A[n]`, `::new A`,
-`new (std::nothrow) A`, and `new` of a class that has such a member or base, as each takes its
-memory from the library's `operator new` or from what the program replaces it with
-([`CCPPBinder::IsLibraryAllocation`]).  Memory that is the program's own isn't checked: such an
-object is made by `new (address) A` at an address the program aligned, by its class's own
-`operator new`, or by a placement `operator new` of the program's
-`#!case TestCPPNewAlignment`.  An object of the class that is a global, a local or a member of
-another object is aligned as before ([alignment](data.md#alignment)).
+class can be aligned more strictly with `alignas`, `alignas(16)` say, and `operator new` can't give
+that.
 
-An array whose count is kept has the count in front of its elements ([arrays](#arrays)), 4 bytes.
-For elements aligned to 8 the count takes 8 bytes, the count itself in the last 4, so the elements
-start on a multiple of 8 ([`CCPPBinder::ArrayCountBytes`]): `new S[2]` of an `alignas(8)` class
-with a destructor asks for 4 bytes more than the elements and their count
-`#!case NewArrayElementsAligned`.  Every other array is as it was.
+C++14 lets an implementation refuse such a `new`, or fail the allocation when the program runs
+([basic.align] p9).  The compiler refuses it where it is written, "operator new's memory is aligned
+to 8: an object aligned to more is made by a placement new, or by its class's own operator new"
+([`CCPP65TypeChecker::NewExpression`]).  It refuses each `new` that takes its memory from the
+library's `operator new` or from what the program replaces it with
+([`CCPPBinder::IsLibraryAllocation`]):
+
+- `new A`, `new A[n]`, `::new A` and `new (std::nothrow) A`;
+- `new` of a class that has such a member or base.
+
+Memory that is the program's own isn't checked (`#!case TestCPPNewAlignment`).  Such an object is
+made by `new (address) A` at an address the program aligned, by its class's own `operator new`, or
+by a placement `operator new` of the program's.  An object of the class that is a global, a local or
+a member of another object is aligned as it says ([alignment](data.md#alignment)).
+
+An array's count is in front of its elements ([arrays](#arrays)), 4 bytes.  For elements aligned to
+more than 4 it takes as many bytes as their alignment, the count itself in the last 4, so the
+elements start on a multiple of it ([`CCPPBinder::ArrayCountBytes`]): `new S[2]` of an `alignas(8)`
+class asks for 8 bytes more than its elements (`#!case NewArrayElementsAligned`).
 
 ## delete
 
@@ -608,16 +627,17 @@ each element of an array `new[]` made.  The result is `void` ([expr.delete] p1,
 - A pointer to a class only declared is refused, `The class has not been defined`.  C++14 takes it,
   and leaves it undefined only when the class turns out to have a destructor or deallocation
   function of its own ([expr.delete] p5).
-- `delete` of a `void*` is taken: no destructor runs, and `operator delete` is given the pointer,
-  the sized one with a size of 0 when the program declares it (`#!case TestCPPNewOrderAndDelete`).
-  C++14 leaves it undefined.
+- `delete` of a `void*` is taken: no destructor runs, and the `operator delete` that takes the
+  pointer alone is called (`#!case TestCPPNewOrderAndDelete`).  C++14 refuses it: a `void*` isn't a
+  pointer to an object ([expr.delete] p1).  `delete[]` of one is refused, as the array's count can't
+  be found from it.
 
 ### Deleting through a base
 
 When the class has a virtual destructor, `delete` through a pointer to a base destroys and frees the
 whole object ([expr.delete] p3): it calls the object's deleting destructor through the vtable, which
 runs the destructors, most derived first, and gives the whole object's address to the most derived
-class's deallocation function ([expr.delete] p9).  So `delete b` of a `D` through its second base
+class's deallocation function ([class.dtor] p12).  So `delete b` of a `D` through its second base
 `B` gives `d`'s address and `sizeof(D)` to `D`'s own `operator delete`; an `E` derived from `D` is
 freed by `E`'s plain one; and a `W` deleted through its virtual base by `W`'s, with `sizeof(W)`
 (`#!case DeleteThroughBase`, `#!case DeleteThroughSecondaryBase`).  `::delete` of such an object
@@ -631,8 +651,8 @@ has the deleting destructor's place in the vtable.
 ### Deallocation functions and sizes
 
 <!-- tests SizedDelete DeleteClassSized DeleteClassSizedExact DeleteGlobalSized
-DeleteSizedGlobalPolymorphic DeleteArrayClassOwn DeleteArraySizedClass
-DeleteArraySizedNoDestructor -->
+DeleteSizedGlobalPolymorphic DeleteArrayClassOwn DeleteArraySizedClass DeleteArraySizedNoDestructor
+TestCPPLibrarySizedDeleteUndeclared TestCPPSizedDeleteAlways TestCPPSizedDeleteWhenNewThrows -->
 
 `delete` calls `operator delete`, `delete[]` calls `operator delete[]`.  Which one
 ([expr.delete] p9, p10):
@@ -643,24 +663,26 @@ DeleteArraySizedNoDestructor -->
    ([basic.stc.dynamic.deallocation] p2).  A class with both has the one parameter form called
    (`#!case DeleteClassSized`, `#!case DeleteClassSizedExact`).  A class that declares only the one
    parameter form hides its base's sized one (`Hides` in `#!case DeleteClassSizedExact`).
-3. Otherwise the global one.  When the program declares the global `operator delete(void*,
-   size_t)` (`<new>` declares it) and the object's size is known, that one is called, with
-   `sizeof` of the object (`#!case SizedDelete`, `#!case DeleteGlobalSized`); otherwise the one that
-   takes the pointer alone.  The size is the most derived class's when a virtual destructor frees
-   it (`#!case DeleteSizedGlobalPolymorphic`).
+3. Otherwise the global one that takes the pointer and a [`size_t`], which C++14 declares in every
+   file ([basic.stc.dynamic] p2), `<new>` included or not (`#!case SizedDelete`,
+   `#!case DeleteGlobalSized`, `#!case TestCPPLibrarySizedDeleteUndeclared`).  Only `delete` of a
+   `void*`, whose object's size isn't known, calls the one that takes the pointer alone.
 
 A sized `operator delete` is given the size that was allocated:
 
 | Deleted | Size given |
 |---|---|
 | an object, by its class's or the global sized function | `sizeof` of its class, the most derived one through a virtual destructor (`#!case DeleteClassSized`) |
-| an array of a class with a destructor | the elements' bytes and the 4 byte count, what `new[]` asked for (`#!case DeleteArraySizedClass`, `#!case DeleteGlobalSized`) |
-| an array of a class without one whose `operator delete[]` takes a size | the same: the count is kept for it (`#!case DeleteArraySizedNoDestructor`) |
-| any other array | none: the global one that takes the pointer alone is called |
-| `::delete` of an object with a virtual destructor | none: the global one that takes the pointer alone is called |
+| an object with a virtual destructor, by `::delete` | the whole object's, from its type info (`#!case TestCPPSizedDeleteAlways`) |
+| an array | the elements' bytes and the count's, what `new[]` asked for (`#!case DeleteArraySizedClass`, `#!case DeleteArraySizedNoDestructor`, `#!case TestCPPSizedDeleteAlways`) |
 
-C++14 leaves the choice between the two global forms open for the last two rows
-([expr.delete] p10).  A class's own `operator new[]` and `operator delete[]` make and free its
+A class of 16MB or more is the exception to the second row: its type info has no room for its size,
+and `::delete` gives 0.
+
+When a constructor throws in a `new`, the memory goes back to the function `delete` would call, with
+the same size ([expr.new] p20, `#!case TestCPPSizedDeleteWhenNewThrows`).
+
+A class's own `operator new[]` and `operator delete[]` make and free its
 arrays, and are inherited (`T` derived from `S` in `#!case DeleteArraySizedClass`); `::delete[]`
 and a class without them use the global ones (`#!case DeleteArrayClassOwn`,
 `#!case DeleteArraySizedNoDestructor`).  Libc65's sized `operator delete` calls the unsized one, so
@@ -673,17 +695,18 @@ What C++14 leaves to the implementation in this part of clause 5, and the compil
 
 | N4140 | Left open | The compiler |
 |---|---|---|
+| [expr.typeid] p1 | The class of the object `typeid` refers to | [`std::type_info`] itself |
 | [expr.typeid] p1 | Whether [`std::type_info`]'s destructor is called at the end of the program | It isn't: type infos are read-only data |
 | [type.info] p9 | `name()`'s string | The type as a program writes it ([Objects at Run Time](objects.md#names)) |
-| [expr.static.cast] p10 | The value of an enumeration converted from a value its enumerators don't cover | The value converted to the underlying type: `static_cast<E>(70000)` is 70000 on the 65C64 and 4464 on the W65C816, where `E`'s type is a 16 bit `int` |
-| [expr.reinterpret.cast] p3 to p5 | The mapping between pointers and integers | The pointer's 4 bytes as an unsigned number ([Pointers and integers](#pointers-and-integers)) |
+| [expr.static.cast] p10 | The value of an enumeration converted from a value outside its values' range | The value converted to the underlying type: `static_cast<E>(70000)` is 70000 on the 65C64 and 4464 on the W65C816, where `E`'s type is a 16 bit `int` |
+| [expr.reinterpret.cast] p4, p5 | The mapping between pointers and integers | The pointer's 4 bytes as an unsigned number ([Pointers and integers](#pointers-and-integers)) |
 | [expr.reinterpret.cast] p8 | Whether a pointer to a function converts to a pointer to an object, and back | It does, the address unchanged |
 | [expr.cast] p5 | Whether a cast between pointers to classes, one only declared, is a `static_cast` or a `reinterpret_cast` | A `reinterpret_cast`: the address is kept |
 | [expr.new] p10 | Whether an allocation is left out | Never |
-| [expr.new] p11 | How much more an array asks for | 4 bytes, for a class with a destructor or an `operator delete[]` that takes a size; nothing for any other |
+| [expr.new] p11 | How much more an array asks for | 4 bytes, or the elements' alignment if that is more; nothing for an array placed at an address, unless its class has a destructor or an `operator delete[]` that takes a size |
 | [expr.new] p18 | Whether the allocation comes before the initialiser's arguments | It does |
 | [expr.delete] p7 | Whether `delete` of a null pointer calls the deallocation function | It doesn't |
-| [expr.delete] p10 | Which global `operator delete` is called where C++14 doesn't say | The one that takes the pointer alone, for an array without a count and for `::delete` of an object with a virtual destructor |
+| [expr.new] p1, [basic.align] p9 | Whether `new` takes over-aligned types | Not past 8: the `new` is refused ([alignment](#alignment)) |
 
 ## Where the compiler differs
 
@@ -694,11 +717,11 @@ section:
   than it, `(int)p` on the W65C816 ([the cast notation](#cast-notation));
   `reinterpret_cast<char>(nullptr)` ([reinterpret_cast](#reinterpret_cast));
   `const_cast<int*>(nullptr)` ([const_cast](#const_cast)); `new (p) T` without `<new>`
-  ([placement](#placement)); and `new T[n]{...}` with more values than `n` elements, which at run
-  time writes past the array ([arrays](#arrays)).
+  ([placement](#placement)); `delete` of a `void*` ([delete](#delete)); and `new T[n]{...}` with
+  more values than `n` elements, which at run time writes past the array ([arrays](#arrays)).
 - It refuses what C++14 takes: `delete` of a pointer to a class only declared
   ([delete](#delete)).
-- `new` of a class aligned to more than 8 is refused, where C++14 has the allocation fail when the
-  program runs ([alignment](#alignment)).
 
-What isn't supported: `new` of an array of arrays with a list of initialisers.
+## Not supported
+
+- `new` of an array of arrays with a list of initialisers ([arrays](#arrays)).

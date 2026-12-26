@@ -35,11 +35,11 @@ is given a call or a parenthesised name: `decltype(Ref())` is `int&` for a funct
 
 An expression is an xvalue where it is a call of a function returning an rvalue reference to an
 object, a cast to an rvalue reference, a member of an xvalue or prvalue of a class (`Make().m`), an
-element of an array that is an xvalue (`Make().a[1]`), or `.*` of an xvalue with a pointer to a
-data member ([expr] p6).  A named rvalue reference is an
-lvalue.  Where an operator needs a prvalue and is given a glvalue, the value is read, and an array
-or a function becomes a pointer ([expr] p9; the conversions are on
-[Standard Conversions](conversions.md)).  The sections below give each expression's category.
+element of an array that is an xvalue (`Make().a[1]`), or `.*` of an xvalue with a pointer to a data
+member ([expr] p7).  A named rvalue reference is an lvalue.  Where an operator needs a prvalue and
+is given a glvalue, the value is read, and an array or a function becomes a pointer ([expr] p9; the
+conversions are on [Standard Conversions](conversions.md)).  The sections below give each
+expression's category.
 
 ## Usual arithmetic conversions
 
@@ -54,15 +54,16 @@ conversions* ([expr] p10):
    no other part in arithmetic.
 2. If either is `long double`, both become `long double`; else if either is `double`, `double`;
    else if either is `float`, `float`.
-3. Otherwise both are promoted ([conv.prom]: types narrower than `int`, `bool` and unscoped
-   enumerations become `int`, or `unsigned int` where `int` can't hold every value), and then:
-   with the same type, nothing more; both signed or both unsigned, the lesser rank becomes the
-   greater; the unsigned one of greater or equal rank wins; a signed type that holds every value of
-   the unsigned one wins; otherwise both become the unsigned type of the signed one's rank.
+3. Otherwise both are promoted ([Integral promotions](conversions.md#integral-promotions)): a type
+   of lower rank than `int` becomes `int` or `unsigned int`, and an enumeration or a `char32_t` the
+   first type that holds it.  Then: with the same type, nothing more; both signed or both unsigned,
+   the lesser rank becomes the greater; the unsigned one of greater or equal rank wins; a signed
+   type that holds every value of the unsigned one wins; otherwise both become the unsigned type of
+   the signed one's rank.
 
-So a scoped enumeration's values can be compared with `<`, `==` and `?:` of their own type
-(`#!case ExprScopedEnumNoConversion`), but `e + 1`, `E::A | E::B` and a comparison of two different
-scoped enumerations are refused (`#!case ExprScopedEnumArithmeticRefused`,
+So a scoped enumeration's values can be compared with `<` and `==`, and chosen by `?:`, with others
+of their own type (`#!case ExprScopedEnumNoConversion`), but `e + 1`, `E::A | E::B` and a comparison
+of two different scoped enumerations are refused (`#!case ExprScopedEnumArithmeticRefused`,
 `#!case ExprScopedEnumBitwiseRefused`, `#!case ExprScopedEnumMixedCompareRefused`).  An unscoped
 enumeration takes part as its promoted type: `e + e` and `e | F4` are `int`, and `e + 1.5` is
 `double` (`#!case ExprUnscopedEnumArithmetic`).
@@ -81,7 +82,7 @@ with the types' sizes):
 
 `float` arithmetic is done as `float`, never with more range or precision than the type has ([expr]
 p12): `(a + 1e-8f) - a` is 0 for `float a = 1.0f`, and `3e38f * 10.0f / 10.0f` is infinity, on both
-processors `#!case TestCPPExprFloatPrecision`.  The soft float routines are on
+processors (`#!case TestCPPExprFloatPrecision`).  The soft float routines are on
 [Runtime Routines](runtime.md).
 
 ## Discarded values
@@ -89,15 +90,15 @@ processors `#!case TestCPPExprFloatPrecision`.  The soft float routines are on
 <!-- tests ExprDiscardedValue TestCPPExprDiscardedVolatileReads -->
 
 An expression written only for its effects, a statement of its own or the left of a comma, is a
-*discarded-value expression*: its value is worked out and dropped ([expr] p11).  A temporary it
-makes is made and destroyed: `S(1);` runs the constructor and the destructor, and `S(2), S(3),
-Call();` both of each, then the call.  A name, an array or a function on its own does nothing, nor
-does `(void)` of one (`#!case ExprDiscardedValue`).
+*discarded-value expression*: its value is worked out and dropped ([expr] p11).  A temporary made
+for it is destroyed at its end: `S(1);` runs the constructor and the destructor, and
+`S(2), S(3), Call();` both of each, then the call.  A name, an array or a function on its own does
+nothing, nor does `(void)` of one (`#!case ExprDiscardedValue`).
 
 A discarded `volatile` glvalue of a scalar type is read: `v;` with `volatile int v` loads `v`, so a
-device's register can be read for its side effect.  An expression cast to `void` is the same, and
-so is the left of a comma: `v;`, `(void)v;`, `p[1];` and `(void)gv, 0;` each read once, on both
-processors `#!case TestCPPExprDiscardedVolatileReads`, `#!case TestCPP816VolatileAccesses`.
+device's register can be read for its side effect.  An expression cast to `void` is the same, and so
+is the left of a comma: `v;`, `(void)v;`, `p[1];` and `(void)gv, 0;` each read once, on both
+processors (`#!case TestCPPExprDiscardedVolatileReads`, `#!case TestCPP816VolatileAccesses`).
 
 ## Undefined behaviour
 
@@ -107,12 +108,12 @@ C++14 leaves the behaviour undefined where a result isn't mathematically defined
 type ([expr] p4), and in other places it names.  The compiler checks none of them at run time, and
 does what the processor's arithmetic gives:
 
-- Signed `+`, `-`, `*`, unary `-` and `<<` wrap, modulo 2<sup>n</sup> for the type's n bits, as
-  unsigned arithmetic does: `INT_MAX + 1` is [`INT_MIN`], `-INT_MIN` is [`INT_MIN`], and `INT_MIN / -1`
-  is [`INT_MIN`]; `LONG_MAX + 1` and `LLONG_MAX + 1` wrap the same.  Nothing traps
-  `#!case TestCPPExprOverflowWraps`.
+- Signed `+`, `-`, `*`, unary `-`, `<<`, and `/` of the least value by -1 wrap, modulo 2<sup>n</sup>
+  for the type's n bits, as unsigned arithmetic does: `INT_MAX + 1` is [`INT_MIN`], `-INT_MIN` is
+  [`INT_MIN`], and `INT_MIN / -1` is [`INT_MIN`]; `LONG_MAX + 1` and `LLONG_MAX + 1` wrap the same.
+  Nothing traps (`#!case TestCPPExprOverflowWraps`).
 - The compiler doesn't use an overflow to drop a test: `x + 1 > x` is worked out, and is false for
-  [`INT_MAX`] `#!case TestCPPExprOverflowWraps`.  The optimiser takes one liberty: a loop's signed
+  [`INT_MAX`] (`#!case TestCPPExprOverflowWraps`).  The optimiser takes one liberty: a loop's signed
   counter, or an address worked out from it, may be stepped in a wider type on the assumption that
   the counter never wraps ([Optimiser](../optimiser.md)).  A loop whose signed counter overflows can
   then run differently than wrapping would; an `unsigned` counter is never treated so.
@@ -128,11 +129,11 @@ operator gives for a division by zero, a shift too far and the like is on [Opera
 
 <!-- tests TestCPPExprEvaluationOrder -->
 
-C++14 leaves unsequenced most of the order in which the operands of an operator and the arguments
-of a call are worked out ([intro.execution] p15, [expr.call] p8).  A program that relies on it is
-wrong; one that changes a scalar twice, or reads it and changes it, between two sequence points has
-undefined behaviour.  What the compiler does, on both processors, which
-`#!case TestCPPExprEvaluationOrder` records (but for the braced lists):
+C++14 leaves unsequenced most of the order in which the operands of an operator and the arguments of
+a call are worked out ([intro.execution] p15, [expr.call] p8).  A program that relies on it is
+wrong, and one whose two changes of a scalar, or a change and a read of it, are unsequenced has
+undefined behaviour.  The compiler does this on both processors (`#!case TestCPPExprEvaluationOrder`
+checks all but the braced lists):
 
 | Expression | Order |
 |---|---|
@@ -141,7 +142,7 @@ undefined behaviour.  What the compiler does, on both processors, which
 | `a = b`, `a += b` and the other assignments, built in or a class's | `b`, then `a`, then the store |
 | `f(a, b, c)` | `f` (a function, a pointer, or an object and its member), then `c`, `b`, `a` |
 | A parameter given no argument | its default argument, the last first, before the arguments given |
-| `x.f(a)`, `p->f(a)`, and `x(a)` and `x[a]` of a class | `x` or `p`, then the arguments, the last first |
+| `x.f(a)`, `p->f(a)`, and `x(a)`, `x[a]` and a member operator's `x + a` of a class | `x` or `p`, then the arguments, the last first |
 | `a + b` with `operator+(A, B)` not a member | `b`, then `a`: it is a call |
 | `T(a, b)` calling a constructor | `b`, then `a`: it is a call |
 | `T{a, b}` and `T t{a, b}` calling a constructor | `a`, then `b`, as C++14 requires |
@@ -155,7 +156,7 @@ the count after all three calls (`#!case CallEvaluatedOnce`).
 
 The side effect of `x++` and `x--` is done when the operand is worked out, so `i++ + i` is
 `2 * i + 1` of the first `i`, `j + j++` is `2 * j`, and `i = i++ + 1` leaves `i` one more than it
-was `#!case TestCPPExprEvaluationOrder`.  C++14 makes all three undefined, and a program shouldn't
+was (`#!case TestCPPExprEvaluationOrder`).  C++14 makes all three undefined, and a program shouldn't
 lean on the answer.
 
 The elements of every braced list are worked out in order, the first first, also where they are a
@@ -250,7 +251,7 @@ that scope only, as [Basic Concepts](basic.md) says:
   type.
 
 The qualified expression is an lvalue for a variable, a function or a static member, and a prvalue
-for an enumerator ([expr.prim.general] p8).  `decltype(e)::` of a type that isn't a class or an
+for an enumerator ([expr.prim.general] p9, p10).  `decltype(e)::` of a type that isn't a class or an
 enumeration is refused (`#!case PrimDecltypeQualifierNotClassRefused`), and so is one where
 `decltype` gives a reference, as `decltype((b))` does: a reference has no members
 (`#!case PrimDecltypeQualifierReferenceRefused`).
@@ -311,7 +312,7 @@ C++17's forms are refused: `constexpr` after the parameters, and `*this` in the 
 LambdaTrailingDeducedReturn -->
 
 A lambda given no return type has the type its `return` statements give, deduced as for a function
-declared `auto` ([expr.prim.lambda] p4, [dcl.spec.auto] p6): the type of the expression without
+declared `auto` ([expr.prim.lambda] p4, [dcl.spec.auto] p7, p9): the type of the expression without
 its reference, `const` and `volatile`, or `void` with no `return` or one with no value.  Several
 `return`s must give the same type: `return 1;` and `return 2.5;` in one lambda are refused
 (`#!case LambdaReturnDeduction`, `#!case LambdaReturnDeductionMismatchRefused`).  A list in braces
@@ -351,16 +352,16 @@ own, which the body uses as it uses its parameters; its initialiser is worked ou
 is, in the enclosing function's scope (`#!case LambdaInitCapture`).  It may move what it is given:
 `[n = static_cast<M&&>(m)]` takes `m` by its move constructor.
 
-These are refused ([expr.prim.lambda] p8, p10, p12):
+These are refused ([expr.prim.lambda] p8, p10, p13):
 
 - After `=`, a capture by copy, as in `[=, a]`; after `&`, one by reference, as in `[&, &a]`
   (`#!case LambdaCaptureEqualThenCopyRefused`, `#!case LambdaCaptureAndThenReferenceRefused`).
 - A name captured twice, `[a, a]` (`#!case LambdaCaptureTwiceRefused`).
 - A capture of what isn't an automatic variable of an enclosing function: a global, `[g]`, needs no
   capture and can't have one (`#!case LambdaCaptureGlobalRefused`).
-- A local the body uses for more than its value, with no capture that takes it: `[] { return a; }`
-  (`#!case LambdaUncapturedLocalRefused`, `#!case LambdaUsesUncaptured`).  A constant's value may
-  be used without one ([below](#constants-a-lambda-neednt-capture)).
+- A local that isn't a constant, used in the body with no capture that takes it: `[] { return a; }`
+  (`#!case LambdaUncapturedLocalRefused`, `#!case LambdaUsesUncaptured`).  A constant may be used
+  without one ([below](#constants-a-lambda-neednt-capture)).
 
 A lambda at namespace scope captures nothing, and needs nothing: a global is used as it is.  It may
 have init-captures.  The compiler accepts `[&]` and `[=]` on one there as well, where C++14 refuses
@@ -375,10 +376,10 @@ the lambda's own, in scope in the body (`#!case TestCppParserLambdas`).
 LambdaUncapturedConstArgumentByReference LambdaUncapturedConstNotConstant LambdaConstantDecltype -->
 
 A use of a variable that only reads a value known when the program is compiled isn't an *odr-use*
-([basic.def.odr] p3), and a lambda needn't capture what it doesn't odr-use ([expr.prim.lambda]
-p12).  So a `const` or `constexpr` local of an integer type, `bool` or an enumeration, initialised
-with a constant, can be read in a lambda with no capture, and in a lambda inside that one: `[](int
-x) { return x * n; }` with `const int n = 5` (`#!case LambdaUncapturedConstant`,
+([basic.def.odr] p3), and a lambda needn't capture what it doesn't odr-use ([expr.prim.lambda] p12,
+p13).  So a `const` or `constexpr` local of an integer type, `bool` or an enumeration, initialised
+with a constant, can be read in a lambda with no capture, and in a lambda inside that one:
+`[](int x) { return x * n; }` with `const int n = 5` (`#!case LambdaUncapturedConstant`,
 `#!case LambdaUncapturedConstantNested`).  A `[=]` lambda that only reads such a constant doesn't
 capture it.
 
@@ -402,7 +403,7 @@ A variable captured by copy is a member of the closure, of the variable's type w
 reference: `[rx]`, with `int& rx = x`, copies `x`, and changing the copy leaves `x` as it was
 ([expr.prim.lambda] p15, `#!case LambdaCaptureTypes`).  In the body the name is the member:
 `decltype(x)` is the variable's declared type, and `decltype((x))` is `const int&` in a lambda that
-isn't `mutable` and `int&` in one that is ([expr.prim.lambda] p18).
+isn't `mutable` and `int&` in one that is ([expr.prim.lambda] p19).
 
 An array captured by copy is copied whole, each element by its copy constructor: `[a]` of an
 `int a[3]` sees the array as it was, `sizeof(a)` is the array's, and a `mutable` lambda changes its
@@ -426,38 +427,25 @@ it may change either way.
 <!-- tests LambdaThis LambdaThisCapture LambdaThisOutsideClassRefused -->
 
 A lambda in a non-static member function captures `this` by naming it, or by a default capture of
-either kind when its body uses a member ([expr.prim.lambda] p9, p18).  The body then names the
-members as the member function does, with or without `this->`, and changes the object itself:
-`this` is captured as a pointer, so even `[=]` changes the object's members, not a copy's
+either kind when its body uses a member ([expr.prim.lambda] p10, p12, p18).  The body then names the
+members as the member function does, with or without `this->`, and changes the object itself: `this`
+is captured as a pointer, so even `[=]` changes the object's members, not a copy's
 (`#!case LambdaThis`, `#!case LambdaThisCapture`).  A lambda inside it captures `this` again to use
 it.  `[this]` outside a member function is refused (`#!case LambdaThisOutsideClassRefused`).  A
-lambda in a non-static data member's initialiser may capture `this`, the object being made.
+lambda in a non-static data member's initialiser may capture `this`, the object being made; C++14
+refuses it there, as the lambda isn't in a block ([expr.prim.lambda] p9), and g++ takes it.
 
 ### Nested lambdas
 
 <!-- tests LambdaNested LambdaNestedCaptures -->
 
 A lambda inside a lambda captures from the one around it: a copy captured by the outer one is what
-the inner one copies or refers to, as it is when the inner lambda is made
-([expr.prim.lambda] p16).  `[=]` inside a `mutable` `[=]` lambda sees the outer copy as changed,
-and `[&]` inside `[&]` refers to the enclosing function's variable (`#!case LambdaNested`,
-`#!case LambdaNestedCaptures`).  An inner lambda that uses a variable the outer one doesn't name
-makes the outer one capture it too, where the outer one has a default capture.  A lambda may return
-a lambda, which keeps its copies (`maker(5)(6)`).
-
-### Parameter packs
-
-<!-- tests LambdaCapturesPack ExprLambdaCapturesPackBesideOwn -->
-
-In a function template, `[a...]` captures each element of the function parameter pack `a` by
-copy, and `[&a...]` by reference; `[=]` and `[&]` capture the elements a body's expansion uses
-([expr.prim.lambda] p24).  The body expands the captured pack as the function would:
-`Sum(a...)`, `sizeof...(a)`, and `(a *= 2)...` in a `mutable` lambda, which changes the copies
-only (`#!case LambdaCapturesPack`).  An empty pack captures nothing.
-
-A generic lambda with a pack of its own (below) can expand both: `Sum(a...) * 100 + Sum(b...)`,
-`Sum((a * b)...)` where the two are the same length, and a lambda inside it can capture both packs
-(`#!case ExprLambdaCapturesPackBesideOwn`).
+the inner one copies or refers to, as it is when the inner lambda is made ([expr.prim.lambda] p17).
+`[=]` inside a `mutable` `[=]` lambda sees the outer copy as changed, and `[&]` inside `[&]` refers
+to the enclosing function's variable (`#!case LambdaNested`, `#!case LambdaNestedCaptures`).  An
+inner lambda that uses a variable the outer one doesn't name makes the outer one capture it too,
+where the outer one has a default capture.  A lambda may return a lambda, which keeps its copies
+(`maker(5)(6)`).
 
 ### Generic lambdas
 
@@ -473,7 +461,21 @@ empty: `[](auto... a) { return Sum(a...); }` and `[](int x, auto... a)`
 (`#!case LambdaGenericPack`).
 
 How the template's instances are made, and when they are refused, is on
-[Templates](templates.md).
+[Template Instantiation](templates-instantiation.md).
+
+### Parameter packs
+
+<!-- tests LambdaCapturesPack ExprLambdaCapturesPackBesideOwn -->
+
+In a function template, `[a...]` captures each element of the function parameter pack `a` by
+copy, and `[&a...]` by reference; `[=]` and `[&]` capture the elements a body's expansion uses
+([expr.prim.lambda] p24).  The body expands the captured pack as the function would:
+`Sum(a...)`, `sizeof...(a)`, and `(a *= 2)...` in a `mutable` lambda, which changes the copies
+only (`#!case LambdaCapturesPack`).  An empty pack captures nothing.
+
+A generic lambda with a pack of its own can expand both: `Sum(a...) * 100 + Sum(b...)`,
+`Sum((a * b)...)` where the two are the same length, and a lambda inside it can capture both packs
+(`#!case ExprLambdaCapturesPackBesideOwn`).
 
 ### Conversion to a pointer to a function
 
@@ -510,7 +512,7 @@ A lambda's parameters may have default arguments, which are its `operator()`'s
 aren't `auto` may have them too.
 
 A lambda in a default argument captures nothing, neither by name nor by a default capture
-([expr.prim.lambda] p13): `[a]` and `[=]` there are refused
+([expr.prim.lambda] p14): `[a]` and `[=]` there are refused
 (`#!case LambdaDefaultArgumentCaptureRefused`, `#!case LambdaDefaultArgumentDefaultCaptureRefused`).
 A lambda that captures nothing may be one, and a lambda inside it may capture that lambda's own
 locals (`#!case LambdaInDefaultArgument`).
@@ -555,12 +557,13 @@ two dimensional array, and `"abc"[1]` is `'b'`.  The result is an lvalue of the 
 `a[0]` is `int&`, `m[0]` is `int (&)[3]`, and `"ab"[0]` is `const char&` (`#!case SubscriptForms`).
 An element of an array that is an xvalue, a temporary's or an `S&&`'s member, is an xvalue:
 
-- It is read, and bound to a `const int&`, as any value is `#!case SubscriptTemporaryArray`, and
-  chooses `f(int&&)` `#!case SubscriptXvalueArrayOverload`.
-- It isn't assigned `#!case SubscriptXvalueArrayAssignedRefused`
-  `#!case SubscriptXvalueArrayRowAssignedRefused`, bound to an `int&`
-  `#!case SubscriptXvalueArrayBoundRefused` or pointed to `#!case SubscriptXvalueArrayAddressRefused`.
-- An element by a pointer is an lvalue, whatever the pointer is `#!case SubscriptXvaluePointer`.
+- It is read, and bound to a `const int&`, as any value is (`#!case SubscriptTemporaryArray`), and
+  chooses `f(int&&)` (`#!case SubscriptXvalueArrayOverload`).
+- It isn't assigned (`#!case SubscriptXvalueArrayAssignedRefused`,
+  `#!case SubscriptXvalueArrayRowAssignedRefused`), bound to an `int&`
+  (`#!case SubscriptXvalueArrayBoundRefused`) or pointed to
+  (`#!case SubscriptXvalueArrayAddressRefused`).
+- An element by a pointer is an lvalue, whatever the pointer is (`#!case SubscriptXvaluePointer`).
 
 The index may be any integer type, signed or not, or `bool`, or an unscoped enumeration; a scoped
 enumeration must be cast to one (`#!case SubscriptEnumIndex`).  The index is widened to an address
@@ -607,16 +610,16 @@ What is called may be a data member, `a.m(1)`, `p->m(1)`, `A::m(1)` or `m(1)` in
 ([`CCPPBinder::ResolveMember`]):
 
 - A static pointer to a function (`#!case CallStaticFunctionPointerMember`), a base's
-  `#!case CallStaticFunctionPointerDerived`, a template instance's
-  `#!case CallStaticFunctionPointerInstance`, an element of an array of them
-  `#!case CallStaticFunctionPointerArray`, or a static reference to one
-  `#!case CallStaticFunctionReferenceMember`.
+  (`#!case CallStaticFunctionPointerDerived`), a template instance's
+  (`#!case CallStaticFunctionPointerInstance`), an element of an array of them
+  (`#!case CallStaticFunctionPointerArray`), or a static reference to one
+  (`#!case CallStaticFunctionReferenceMember`).
 - An object, whose `operator()` is called (`#!case CallObjectMember`), a static one
-  `#!case CallObjectStaticMember`, an unnamed union's `#!case CallObjectMemberAnonymousUnion` or one
-  of a template parameter's type `#!case CallObjectMemberTemplate`.  The overload is chosen as for any
-  object, `const` where the object it is in is `#!case CallObjectMemberForms`.  A reference's
-  `operator()` may be virtual `#!case CallObjectMemberReference`, and an object that converts to a
-  pointer to a function is called through that `#!case CallObjectMemberSurrogate`.
+  (`#!case CallObjectStaticMember`), an unnamed union's (`#!case CallObjectMemberAnonymousUnion`) or
+  one of a template parameter's type (`#!case CallObjectMemberTemplate`).  The overload is chosen as
+  for any object, `const` where the object it is in is (`#!case CallObjectMemberForms`).  A
+  reference's `operator()` may be virtual (`#!case CallObjectMemberReference`), and an object that
+  converts to a pointer to a function is called through that (`#!case CallObjectMemberSurrogate`).
 - A member that is neither is refused (`#!case CallScalarMemberRefused`,
   `#!case CallScalarStaticMemberRefused`, `#!case CallObjectMemberNoOperatorRefused`).
 
@@ -624,7 +627,8 @@ An operator function is called by its name as any function is: `operator+(a, b)`
 `operator==(a, a)`, `a.operator-()`, `a.operator[](2)`, the global `operator new(8)` and
 `operator delete(p)`, and a template's instance `operator*(a, 5L)` with its arguments deduced
 (`#!case CallOperatorFunctionByName`).  A qualified name, `N::operator+(a, b)`, is the namespace's
-only (`#!case OverOperatorNameQualified`, [Overloaded operators](overloading.md#overloaded-operators)).
+only (`#!case OverOperatorNameQualified`,
+[Overloaded operators](overloading.md#overloaded-operators)).
 
 ### Arguments and parameters
 
@@ -637,9 +641,10 @@ Each parameter is initialised from its argument as a variable is by `T param = a
 bound to a temporary where the argument is of another type (`ByConstRef(5)`), and an object copied
 by its copy constructor or made by a converting constructor (`ByValue(9)` makes the parameter from
 9, with no copy).  A derived object passed as its base is sliced
-(`#!case CallArgumentInitialisation`).
-The copy is destroyed when the call's full expression ends, or as the called function returns: which
-is said for each kind of class on [Calling Conventions](calling.md#objects-passed-by-value).
+(`#!case CallArgumentInitialisation`).  The copy is destroyed as the called function returns, or for
+some classes when the call's full expression ends, where C++14 always destroys it as the function
+returns ([expr.call] p4).  [Calling Conventions](calling.md#objects-passed-by-value) says which is
+done for each kind of class.
 
 A parameter not given an argument takes its default argument, worked out at the call, in the
 caller, with the names it uses bound where the function was declared.  Too few arguments for the
@@ -812,11 +817,11 @@ a class that isn't complete (`#!case MemberAccessIncompleteRefused`), a name tha
 MemberAccessAmbiguousBaseOnThisRefused MemberCallAmbiguousBaseRefused
 MemberCallAmbiguousBaseOnThisRefused -->
 
-A member found in a base class is the member of the object's base subobject ([expr.ref] p5).
+A member found in a base class is the member of the object's base subobject.
 
-A name may be found in two subobjects, as a non-static member of a base the class has twice
-through two paths.  Then the access is ambiguous and refused: `d.a`, `d.f()`, and `a` and `f()`
-inside `D`'s member function (`#!case MemberAccessAmbiguousBaseRefused`,
+A name may be found in two subobjects, as a non-static member of a base the class has twice through
+two paths.  Then the access is ambiguous and refused ([expr.ref] p5): `d.a`, `d.f()`, and `a` and
+`f()` inside `D`'s member function (`#!case MemberAccessAmbiguousBaseRefused`,
 `#!case MemberAccessAmbiguousBaseOnThisRefused`, `#!case MemberCallAmbiguousBaseRefused`,
 `#!case MemberCallAmbiguousBaseOnThisRefused`).  Qualifying the name by the path picks the
 subobject: `d.B::a` and `d.C::a` are two members, and `p->C::f()` calls `f` on the `C` path's `A`
@@ -864,28 +869,30 @@ What C++14 leaves to the implementation in this part of clause 5, and the compil
 | [expr] p4 | A result not defined or not in range (undefined) | [It wraps](#undefined-behaviour) |
 | [expr] p12 | Floating values kept with more precision than their type | Never |
 | [intro.execution] p15, [expr.call] p8 | The order operands are worked out in | [Above](#order-of-evaluation) |
-| [expr.call] p4 | A parameter destroyed at the function's end or the full expression's | By the class (a) |
-| [expr.call] p7 | A class with a non-trivial copy, move or destructor passed to `...` | Refused (b) |
+| [expr.call] p7 | A class with a non-trivial copy, move or destructor passed to `...` | Refused, as every object is ([Calling Conventions](calling.md#variadic-functions)) |
 | [expr.prim.lambda] p3 | The closure's size, alignment, and properties | [Closures](objects.md#closures) |
-| [expr.prim.lambda] p15 | Whether a capture by reference is a member of the closure | Yes, 4 bytes |
-| [expr.prim.lambda] p3, p15 | The order of the closure's members | The order captured |
+| [expr.prim.lambda] p16 | Whether a capture by reference is a member of the closure | Yes, 4 bytes ([Closures](objects.md#closures)) |
+| [expr.prim.lambda] p3, p15 | The order of the closure's members | The order captured ([Closures](objects.md#closures)) |
 | [conv.integral] p3 | A signed type or bit-field given a value it can't hold, by `x++` | The low bits |
 
-(a) [Calling Conventions](calling.md#objects-passed-by-value); (b) every object is
-([Calling Conventions](calling.md#variadic-functions)).  The closure's size, alignment and whether
-it is trivially copyable, standard-layout or a literal type follow from its members' layout, on
-[Objects at Run Time](objects.md#closures).
+The closure's size and alignment, and whether it is trivially copyable, standard-layout or a POD
+class, follow from its members' layout ([Objects at Run Time](objects.md#closures)).  It is never a
+literal type.
 
 ## Where the compiler differs
 
 The compiler differs from C++14 in this part of the clause in these places, each said in its
 section:
 
-- It accepts what C++14 refuses: a default capture, `[&]` or `[=]`, on a lambda at namespace
-  scope ([Captures](#captures)).
+- It accepts what C++14 refuses: a default capture, `[&]` or `[=]`, on a lambda at namespace scope
+  ([Captures](#captures)), and `[this]` on one in a data member's initialiser ([this](#this)).
 - It refuses what C++14 takes: a `constexpr` local of a floating type read in a lambda that doesn't
-  capture it ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)); an object
-  passed to `...` ([Variadic calls](#variadic-calls)).
+  capture it ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)).
+- A parameter of some classes is destroyed when the call's full expression ends, not as the function
+  returns ([Calling Conventions](calling.md#objects-passed-by-value)).
 
-What isn't supported: a lambda with C's `...` among its parameters, and template arguments given
-to a generic lambda's `operator()` by name ([Lambda expressions](#lambda-expressions)).
+## Not supported
+
+- A lambda with C's `...` among its parameters.
+- Template arguments given to a generic lambda's `operator()` by name
+  ([Lambda expressions](#lambda-expressions)).
