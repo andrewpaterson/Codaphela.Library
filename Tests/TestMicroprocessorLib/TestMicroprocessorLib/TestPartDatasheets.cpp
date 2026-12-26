@@ -34,6 +34,7 @@ static void TestPartDatasheetsFind(void)
 	AssertDatasheetOf("SST39VF010-70-4I-NH", "SST39VF010-70-4I-NHE");
 	AssertDatasheetOf("SST39VF010-70-4I-WH", "SST39VF010-70-4I-WHE");
 	AssertDatasheetOf("74LVC1G11", "74LVC1G11GW-Q100H");
+	AssertDatasheetOf("AP63301", "AP63301WU-7");
 	AssertDatasheetOf("", "74LVC1G386GW");
 	AssertDatasheetOf("", "");
 }
