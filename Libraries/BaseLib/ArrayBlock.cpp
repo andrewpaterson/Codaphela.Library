@@ -1,3 +1,4 @@
+#include "BinarySearch.h"
 #include "BubbleSort.h"
 #include "QuickSort.h"
 #include "TimSort.h"
@@ -1211,51 +1212,12 @@ bool CArrayBlockBase<SIZE>::FindInSorted(void* pvData, DataCompare fCompare, Cou
 template<class SIZE>
 bool CArrayBlockBase<SIZE>::BinarySearch(void* pvData, Count iLeft, Count iRight, DataCompare fCompare, Count* piIndex)
 {
-	Count	iMiddle;
-	int		iResultMiddle;
-	void*	pvMiddle;
-	char*	pcArray;
-	Count	iElementSize;
+	SBinarySearchBlock<Count>	sElements;
 
-	//Held in locals because fCompare could change the array as far as the compiler knows.
-	pcArray = (char*)mpvArray;
-	iElementSize = miElementSize;
-
-	iResultMiddle = 0;
-	iMiddle = 0;
-	while (iLeft <= iRight)
-	{
-		iMiddle = (iLeft + iRight) >> 1; //Divide by 2
-		pvMiddle = &pcArray[(Count)(iElementSize * iMiddle)];
-		iResultMiddle = fCompare(pvData, pvMiddle);
-		if (iResultMiddle == 0)
-		{
-			*piIndex = iMiddle;
-			return true;
-		}
-		else if (iResultMiddle < 0)
-		{
-			if (iMiddle == 0)
-			{
-				break;
-			}
-			iRight = iMiddle - 1;
-		}
-		else
-		{
-			iLeft = iMiddle + 1;
-		}
-	}
-
-	if (iResultMiddle > 0)
-	{
-		*piIndex = (iMiddle + 1);
-	}
-	else
-	{
-		*piIndex = iMiddle;
-	}
-	return false;
+	//Held in a local because fCompare could change the array as far as the compiler knows.
+	sElements.pcArray = (char*)mpvArray;
+	sElements.iElementSize = miElementSize;
+	return BinarySearchSorted(pvData, iLeft, iRight, fCompare, piIndex, &sElements);
 }
 
 
