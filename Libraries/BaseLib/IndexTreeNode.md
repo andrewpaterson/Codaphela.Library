@@ -337,6 +337,11 @@ Appends the names of the flags that are set to psz, with a comma and a space bet
 
 - Returns: psz's text.
 
+### [`CIndexTreeNode::PrintFlagsAndSize`]
+
+Appends what the trees' debug prints have after a node: its flags (GetFlagsString) in round brackets if bShowFlags, and
+the bytes its block needs (CalculateRequiredNodeSizeForCurrent) in square ones if bShowSize.
+
 ### [`CIndexTreeNode::CalculateRequiredNodeSizeForIndex`]
 
 Returns how many bytes the node's block needs for its range to take in byte uiIndex, with the data it has.  A node

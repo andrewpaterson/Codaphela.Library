@@ -85,6 +85,8 @@ protected:
 			CIndexTreeNode*			GetNodeForData(void* pvData);
 			void*					GetDataForNode(CIndexTreeNode* pcNode);
 
+			size					GetNodeKeyBelow(CIndexTreeNode* pcNode, CIndexTreeNode* pcRoot, uint8* puiDestKey, size iDestKeySize);
+
 	virtual	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize) =0;
 	virtual	size					GetNodeKeySize(CIndexTreeNode* pcNode) =0;
 	virtual	size					GetNodeDataSize(CIndexTreeNode* pcNode) =0;

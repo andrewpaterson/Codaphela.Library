@@ -103,6 +103,7 @@ public:
 	void				Print(CChars* psz, bool bHex);
 	void				PrintDescription(CChars* psz, size uiIndexFromParent) const;
 	char*				GetFlagsString(CChars* psz);
+	void				PrintFlagsAndSize(CChars* psz, bool bShowFlags, bool bShowSize);
 
 	size				CalculateRequiredNodeSizeForIndex(size uiIndex);
 	size				CalculateRequiredNodeSizeForData(size uiDataSize);

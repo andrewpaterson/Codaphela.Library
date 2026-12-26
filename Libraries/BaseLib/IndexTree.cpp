@@ -1,5 +1,6 @@
 #include "Logger.h"
 #include "StackMemory.h"
+#include "IntegerHelper.h"
 #include "IndexTree.h"
 #include "IndexTreeNode.h"
 
@@ -433,5 +434,54 @@ CIndexTreeDataOrderer* CIndexTree::GetDataOrderer(void) const
 CMallocator* CIndexTree::GetMalloc(void) const
 {
 	return mpcMalloc;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key of pcNode, whose bytes are the places of it and its parents below pcRoot in theirs.
+// Of a key too long for puiDestKey it is the bytes nearest pcNode.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIndexTree::GetNodeKeyBelow(CIndexTreeNode* pcNode, CIndexTreeNode* pcRoot, uint8* puiDestKey, size iDestKeySize)
+{
+	size	iKeySize;
+	size	iLength;
+
+	if (pcNode == NULL)
+	{
+		return 0;
+	}
+	if (meReverseKey == IKR_Unknown)
+	{
+		gcLogger.Error2(__METHOD__, " Don't know how to order key bytes for direction [IKR_Unknown].", NULL);
+		return 0;
+	}
+
+	iKeySize = 0;
+	iLength = 0;
+	while (pcNode && (pcNode != pcRoot))
+	{
+		if (iKeySize < iDestKeySize)
+		{
+			puiDestKey[iLength] = (uint8)pcNode->GetIndexInParent();
+			iLength++;
+		}
+		iKeySize++;
+		pcNode = pcNode->GetParent();
+	}
+
+	if (meReverseKey == IKR_No)
+	{
+		//The key is already reversed by reverse node traversal.
+		ReverseBytes(puiDestKey, iLength);
+	}
+
+	if (iKeySize < iDestKeySize)
+	{
+		puiDestKey[iKeySize] = 0;
+	}
+
+	return iKeySize;
 }
 

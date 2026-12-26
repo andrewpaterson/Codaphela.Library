@@ -525,12 +525,8 @@ never reaches this tree's root and crashes.
 
 ### [`CIndexTreeMemory::GetNodeKey`]
 
-Copies pcNode's key to puiDestKey.  It goes up from the node to the root taking each node's byte
-([`CIndexTreeNode::GetIndexInParent`]), which gives the key last byte first in a tree walked forwards, so it then
-reverses what it copied.  It writes a zero after the key if the buffer has room.
-
-This is a trap: a buffer shorter than the key gets the key's last bytes in a tree walked forwards ([`IKR_No`]) and
-its first bytes in one walked backwards ([`IKR_Yes`]).  Compare the length returned with iDestKeySize to know.
+Copies pcNode's key to puiDestKey, with a zero after it if the buffer has room ([`CIndexTree::GetNodeKeyBelow`], which
+says what part of a key a shorter buffer gets).
 
 - Returns: the key's whole length; 0 if pcNode is NULL, or, with an error logged, if the tree's key order is
   [`IKR_Unknown`].
