@@ -330,7 +330,8 @@ in the form's place.  The form's first editor that can take the focus has it whe
 [`CDialog::SetFirstEditor`] or the body says otherwise.
 
 A body's owner lays it out itself, from parts made in the dialog's look: a field ([`CDialog::CreateField`]), a table
-([`CDialog::CreateTable`]) and a button kept at its cell's left ([`CDialog::CreateButton`]).  The layouts every list
+([`CDialog::CreateTable`]), a list ([`CDialog::CreateList`]) and the pane that scrolls it
+([`CDialog::CreateListPane`]), and a button kept at its cell's left ([`CDialog::CreateButton`]).  The layouts every list
 dialog has are made for it too.  [`CDialog::CreateButtonRow`] is a row of two to four buttons, kept on the row's left.
 [`CDialog::CreateAboveButtons`] puts a list or a table over such a row and gives it the height left.
 [`CDialog::CreateAtTop`] keeps a form at the top of the space beside a list.

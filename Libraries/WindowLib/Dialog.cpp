@@ -24,6 +24,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "FillContainer.h"
 #include "Label.h"
 #include "Dialog.h"
+#include "RoundedBoxCanvasDraw.h"
 
 
 
@@ -225,6 +226,46 @@ Ptr<CTextField> CDialog::CreateField(void)
 Ptr<CTable> CDialog::CreateTable(void)
 {
 	return OTMalloc<CTable>(GetWindow(), GetLook()->pcTheme);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An empty list in the dialog's look, its selected and hovered rows' boxes
+// as wide as the list: for the left of a body its owner lays out
+// (CreateListPane).
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CListContainer> CDialog::CreateList(void)
+{
+	Ptr<CListContainer>	pList;
+	Ptr<CWindowTheme>	pTheme;
+	SInsets				sInsets;
+
+	pTheme = GetLook()->pcTheme;
+	sInsets.Init(0, 0);
+	pList = OTMalloc<CListContainer>(GetWindow(), pTheme);
+	pList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListHover), 4, &sInsets));
+	pList->SetAlignment(CSH_Stretch, CSV_Top);
+	return pList;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pList scrolled, filling its cell, wanting iWidth by iHeight pixels (-1 for
+// as much as its content does).
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CScrollPane> CDialog::CreateListPane(Ptr<CListContainer> pList, int32 iWidth, int32 iHeight)
+{
+	Ptr<CScrollPane>	pPane;
+
+	pPane = OTMalloc<CScrollPane>(GetWindow(), GetLook()->pcTheme);
+	pPane->SetContent(pList);
+	pPane->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pPane->SetDesiredSize(iWidth, iHeight);
+	return pPane;
 }
 
 
