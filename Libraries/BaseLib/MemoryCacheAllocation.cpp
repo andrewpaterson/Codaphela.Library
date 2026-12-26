@@ -62,14 +62,9 @@ size CMemoryCacheAllocation::NumElements(void) const
 //////////////////////////////////////////////////////////////////////////
 void CMemoryCacheAllocation::Dump(size iDescriptorSize)
 {
-	SMemoryCacheDescriptor*		psCacheDesc;
-	CChars						sz;
-	char*						pvData;
-	lsize						iLen;  //Shown as 4 bytes.
-	size						i;
-	size						iNumElements;
-	SMemoryCacheDescriptor*		psNext;
-	SMemoryCacheDescriptor*		psPrev;
+	CChars	sz;
+	size	i;
+	size	iNumElements;
 
 	sz.Init();
 
@@ -80,24 +75,7 @@ void CMemoryCacheAllocation::Dump(size iDescriptorSize)
 	iNumElements = NumElements();
 	for (i = 0; i < iNumElements; i++)
 	{
-		psCacheDesc = Get(i);
-		pvData = (char*)RemapSinglePointer(psCacheDesc, iDescriptorSize);
-		iLen = psCacheDesc->GetSize();
-		psNext = psCacheDesc->GetNext();
-		psPrev = psCacheDesc->GetPrev();
-
-		sz.Append("(Ln:");
-		sz.AppendHexHiLo(&iLen, 4);
-		sz.Append(" Da:");
-		sz.AppendHexHiLo(&psCacheDesc, 4);
-		sz.Append(" Nx:");
-		sz.AppendHexHiLo(&psNext, 4);
-		sz.Append(" Pv:");
-		sz.AppendHexHiLo(&psPrev, 4);
-		sz.Append(") ");
-
-		sz.AppendData(pvData, iLen, 80);
-		sz.AppendNewLine();
+		Get(i)->Print(&sz, iDescriptorSize);
 	}
 	sz.AppendNewLine();
 	sz.Dump();

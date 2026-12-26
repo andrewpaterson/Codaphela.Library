@@ -592,11 +592,7 @@ void CCircularMemoryList::Dump(void)
 {
 	SMemoryCacheDescriptor*		psDescriptor;
 	CChars						sz;
-	char*						pvData;
-	lsize						iLen;
 	SMemoryCacheDescriptor*		psCurrent;
-	SMemoryCacheDescriptor*		psNext;
-	SMemoryCacheDescriptor*		psPrev;
 
 	sz.Init();
 
@@ -610,25 +606,10 @@ void CCircularMemoryList::Dump(void)
 	psDescriptor = StartDescriptorIteration();
 	while (psDescriptor)
 	{
-		pvData = (char*)RemapSinglePointer(psDescriptor, miDescriptorSize);
-		iLen = psDescriptor->GetSize();
-		psNext = psDescriptor->GetNext();
-		psPrev = psDescriptor->GetPrev();
-
 		psCurrent = MapFromCacheBasedToZeroBased(psDescriptor);
 		sz.AppendHexHiLo(&psCurrent, 4);
-		sz.Append(": (Ln:");
-		sz.AppendHexHiLo(&iLen, 4);
-		sz.Append(" Da:");
-		sz.AppendHexHiLo(&psDescriptor, 4);
-		sz.Append(" Nx:");
-		sz.AppendHexHiLo(&psNext, 4);
-		sz.Append(" Pv:");
-		sz.AppendHexHiLo(&psPrev, 4);
-		sz.Append(") ");
-
-		sz.AppendData(pvData, iLen, 80);
-		sz.AppendNewLine();
+		sz.Append(": ");
+		psDescriptor->Print(&sz, miDescriptorSize);
 		psDescriptor = IterateDescriptor(psDescriptor);
 	}
 	sz.AppendNewLine();
