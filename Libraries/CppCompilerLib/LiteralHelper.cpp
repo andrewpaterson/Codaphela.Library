@@ -738,6 +738,7 @@ int64 CharacterLiteralValue(SCharacterLiteral* psLiteral)
 // a hex escape (x, u or U) with no digits.  [lex.ccon] Table 7
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: C++'s escapes, a line each, which are not YAML's.
 bool DecodeEscape(const char** psz, const char* szEnd, uint32* puiValue)
 {
 	const char*	sz;
