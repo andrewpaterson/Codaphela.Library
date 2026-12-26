@@ -286,6 +286,45 @@ void TestPullRampBehindVCC(int64 iLater)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pull whose rail steps every 10us, long enough for each step's curve to
+// end, 150ns on: the rail's step to 2.0V, its reader's VIH, ends 0.7% short
+// of it, and the reader is told once the line has arrived.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullRampToThreshold(void)
+{
+	CTestBoard		cBoard;
+	CTrace*			pcRail;
+	CTrace*			pcLine;
+	CTrace*			pcOut;
+	CPowerSource*	pcRamp;
+	int64			iStep;
+
+	cBoard.Init();
+	pcRail = cBoard.NewTrace();
+	pcRamp = &OTMalloc<CPowerSource>(cBoard.mpcTop, "Ramp", 3.3f);
+	pcRamp->SetRiseTime(NanosecondsToTime((int64)330000));
+	pcRamp->GetPowerOutPort()->Connect(pcRail);
+	pcLine = cBoard.NewTrace();
+	TestPullAdd(&cBoard, pcRail, pcLine, 10000.0f);
+	pcOut = cBoard.Not(pcLine);
+	iStep = NanosecondsToTime((int64)10000);
+	cBoard.Start();
+
+	cBoard.mpcTimeline->RunToTime(20 * iStep + NanosecondsToTime((int64)100));
+	AssertInt(TV_High, cBoard.Value(pcOut));
+	TestPullRunFor(&cBoard, 200);
+	AssertFloat(2.0f, TestPullVoltage(&cBoard, pcLine), 3);
+	AssertInt(TV_Low, cBoard.Value(pcOut));
+	cBoard.mpcTimeline->RunToTime(20 * iStep);
+	AssertInt(TV_Low, cBoard.Value(pcOut));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The two ramps every 5ns apart over two of VCC's 100ns steps.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -428,6 +467,7 @@ void TestPull(void)
 	TestPullDown();
 	TestPullRamp();
 	TestPullRampsApart();
+	TestPullRampToThreshold();
 	TestPullRelease();
 	TestPullSeriesOutput();
 
