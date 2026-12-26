@@ -279,7 +279,7 @@ void TestDescribedObjectUnwritable(void)
 	bool				bResult;
 
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
-	AssertTrue(cFileUtil.WritePrivate(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "InTheWay", "A file", 6));
+	AssertTrue(cFileUtil.Touch(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "InTheWay"));
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
 	pOne = OPNMalloc<CDescribedOne>("Described");
