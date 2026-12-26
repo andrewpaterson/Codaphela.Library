@@ -453,9 +453,6 @@
     <ClInclude Include="DataMacro.h">
       <Filter>Source\Data</Filter>
     </ClInclude>
-    <ClInclude Include="ArrayDenseTemplate.h">
-      <Filter>Source\Data\Array\Tree</Filter>
-    </ClInclude>
     <ClInclude Include="ArraySparseTemplate.h">
       <Filter>Source\Data\Array\Tree</Filter>
     </ClInclude>
@@ -3301,9 +3298,6 @@
     </None>
     <None Include="ArrayChars.md">
       <Filter>Source\Data\Array\Basic\Typed</Filter>
-    </None>
-    <None Include="ArrayDenseTemplate.md">
-      <Filter>Source\Data\Array\Tree</Filter>
     </None>
     <None Include="ArrayInt.md">
       <Filter>Source\Data\Array\Primitive\Typed</Filter>

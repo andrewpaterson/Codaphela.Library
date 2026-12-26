@@ -186,7 +186,7 @@ C. Freed memory, crashes and hangs
   never initialised [test].  A root goes, or its only child takes its place; a root with several children stays, and
   Remove returns false.
 - C5 Done.  CArrayDenseTemplate::RemoveAt left a moved node its freed parent, so a later add hung, and RemoveRange
-  with an empty range never ended [test].
+  with an empty range never ended [test].  Nothing used the class, and it was removed 2026-12-26.
 - C6 Done.  CArrayBlockBase::RemoveAt with several indexes and order not kept crashed [test].
 - C7 Done.  CArrayBlockBase InsertAt and InsertNumAt checked the index against the memory held, not the elements
   [test].

@@ -342,9 +342,6 @@
     <ClCompile Include="TestSorting.cpp">
       <Filter>Source\Sort</Filter>
     </ClCompile>
-    <ClCompile Include="TestDenseArrayTemplate.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
-    </ClCompile>
     <ClCompile Include="TestSparseArrayTemplate.cpp">
       <Filter>Source\Data\Array\Tree</Filter>
     </ClCompile>

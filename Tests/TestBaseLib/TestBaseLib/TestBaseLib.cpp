@@ -45,7 +45,6 @@ void TestConstructors(void);
 void TestConstructorCall(void);
 void TestDate(void);
 void TestNumbers(void);
-void TestArrayDenseTemplate(void);
 void TestArraySparseTemplate(void);
 void TestRedBlackTree(void);
 void TestUndoStack(void);
@@ -343,7 +342,6 @@ void TestBaseLibCalls(void)
 	TEST_PART(TestDate());
 	TEST_PART(TestNumbers());
 	TEST_PART(TestArrayTemplate());
-	TEST_PART(TestArrayDenseTemplate());
 	TEST_PART(TestArraySparseTemplate());
 	TEST_PART(TestRedBlackTree());
 	TEST_PART(TestUndoStack());

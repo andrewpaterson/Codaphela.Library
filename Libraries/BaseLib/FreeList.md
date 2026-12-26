@@ -115,7 +115,7 @@ many elements at a time, with a bit for each element that says whether it is use
 set in a node it already has.
 
 It is what BaseLib builds on when it needs many objects of one size: [`CGeneralMemory`] and [`CDataMemory`] have
-one for each size class, and [`CListBlock`], [`CRedBlackTree`], the dense and sparse arrays,
+one for each size class, and [`CListBlock`], [`CRedBlackTree`], the sparse array,
 [`CFileNodeDirectory`] and [`CFreeListAllocator`] each keep their nodes or elements in one, as StandardLib's
 [`CIterables`] and [`CClasses`] do.
 

@@ -222,7 +222,6 @@
     <ClInclude Include="ArrayTemplatePrimitive.h" />
     <ClInclude Include="ArrayChars.h" />
     <ClInclude Include="ArrayTemplate.h" />
-    <ClInclude Include="ArrayDenseTemplate.h" />
     <ClInclude Include="ArraySparseTemplate.h" />
     <ClInclude Include="RedBlackTree.h" />
     <ClInclude Include="Line.h" />
@@ -1039,7 +1038,6 @@
     <None Include="ArrayBlockSorted.md" />
     <None Include="ArrayChar.md" />
     <None Include="ArrayChars.md" />
-    <None Include="ArrayDenseTemplate.md" />
     <None Include="ArrayEmbeddedInt.md" />
     <None Include="ArrayFloat32.md" />
     <None Include="ArrayFloat64.md" />

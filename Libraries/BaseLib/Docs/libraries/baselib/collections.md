@@ -106,7 +106,6 @@ These are arrays for one job each, beside the templates above:
 | [`CArrayTemplateEmbedded`]`<M, I>` | Up to `I` elements kept inside the object, an allocated array past that. |
 | [`CArrayInt2D`] | A grid of ints, row after row in one [`CArrayInt`]. |
 | [`CArraySparseTemplate`]`<M>` | Elements found by any index, kept as a binary tree: only the indexes set take memory. |
-| [`CArrayDenseTemplate`]`<M>` | An array kept as a tree, so that an insert moves no element. |
 | [`CArrayBlockSorted`] | An array kept in order: see [Sorted maps and sets](#sorted-maps-and-sets). |
 
 [`ArraySizer.h`] has the chunk sizes of [Growing and shrinking](#growing-and-shrinking) and [`CalculateArraySize`],
@@ -147,7 +146,7 @@ Two forms type it:
 The index tree's iterators keep the key they have reached in one of 16 bytes, so a walk over short keys allocates
 nothing.
 
-### Tree arrays
+### Sparse arrays
 
 [`CArraySparseTemplate`]`<M>` is for a few elements at indexes far apart.  Each element set is an [`SSparseNode`]
 with its bytes after it, a piece of a [`CFreeList`], and the nodes are a binary search tree by index.  Setting an
@@ -155,14 +154,8 @@ index the first time makes its node; getting an index never set returns NULL.  A
 elements can't be walked or counted.  It suits a big memory of which little is used: MicroprocessorLib keeps a memory
 card's sectors in one and an SDRAM's rows in another.
 
-[`CArrayDenseTemplate`]`<M>` is read, inserted into and removed from by position as an array is, but each element
-is its own piece of a [`CFreeList`] and stays at its address.  A binary tree of [`SDenseNode`] has the elements at
-its leaves, each node counting the elements on its left, so a position is found by walking down from the root.  Only
-its test uses it.
-
-Both trees rebalance by rotations after an insert, and the dense array's after a removal too.  The sparse array's stays
-balanced: a node's two sides never differ in depth by more than one.  The dense array's doesn't stay as shallow as that,
-and rebalancing it costs a lot: its class's description has the measurements.
+The tree rebalances by rotations after an insert, and stays balanced: a node's two sides never differ in depth by more
+than one.
 
 ### Arrays of records
 
@@ -690,7 +683,7 @@ How each family is walked, what a change during the walk does, and whether it ha
 
 | Family | Walked by | A change during the walk | Write and Read |
 |---|---|---|---|
-| Arrays | An index | The index stays good and a pointer to an element doesn't.  A remove moves later elements down, so the walk steps over one unless it stays at the index. | [`CArrayBlockBase::Write`]: the elements' bytes.  [`CArrayChars`] and [`CArrayBit`] have their own.  None for the embedded, 2D, sparse and dense arrays. |
+| Arrays | An index | The index stays good and a pointer to an element doesn't.  A remove moves later elements down, so the walk steps over one unless it stays at the index. | [`CArrayBlockBase::Write`]: the elements' bytes.  [`CArrayChars`] and [`CArrayBit`] have their own.  None for the embedded, 2D and sparse arrays. |
 | Arrays of objects | An index | As arrays | [`WriteRecords`], [`ReadRecords`]: each element's own Write and Read. |
 | Lists | An index | Elements stay; a remove shifts the indexes after it. | None |
 | Linked lists | A pointer to an element | Safe, but fetch the next element before removing the one the walk is at. | [`CLinkedListBlock`], [`CLinkedListTemplate`], [`CLinkedListBlockAligned`].  None for [`CLinkedList`]. |

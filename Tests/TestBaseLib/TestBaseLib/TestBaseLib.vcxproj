@@ -198,7 +198,6 @@
     <ClCompile Include="TestArrayLong.cpp" />
     <ClCompile Include="TestArrayTemplatePrimitive.cpp" />
     <ClCompile Include="TestArrayTemplate.cpp" />
-    <ClCompile Include="TestDenseArrayTemplate.cpp" />
     <ClCompile Include="TestSparseArrayTemplate.cpp" />
     <ClCompile Include="TestRedBlackTree.cpp" />
     <ClCompile Include="TestUndoStack.cpp" />

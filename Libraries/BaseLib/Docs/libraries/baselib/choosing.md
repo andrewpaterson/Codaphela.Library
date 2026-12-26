@@ -118,7 +118,6 @@ A row that says only tests use a class, or only BaseLib, asks for the same care.
 | [`CArrayChar`] | Part | the characters of a [`CChars`]; a byte buffer of your own is a [`CArrayUint8`] |
 | [`CArrayCharBase`] | Part | the template [`CArrayChar`] and [`CArrayLargeChar`] name |
 | [`CArrayChars`] | Use | a list of strings; not as a set (see above) |
-| [`CArrayDenseTemplate`] | Unused | only its test uses it |
 | [`CArrayEmbeddedInt`] | Use | up to four ints with no allocation |
 | [`CArrayFloat32`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayFloat64`] | Use | a [`CArrayTemplatePrimitive`] of its type |
