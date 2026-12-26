@@ -1,4 +1,6 @@
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
 #include "SupportLib/Image.h"
@@ -166,6 +168,32 @@ void TestImageRADWriter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// No image, and an image of no size, are refused and make no file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageWriterNothingToWrite(void)
+{
+	Ptr<CImage>	pNone;
+	Ptr<CImage>	pEmpty;
+	CFileUtil	cFileUtil;
+	SLogConfig	sLogConfig;
+	char		szBMP[] = "Output" _FS_ "Nothing.bmp";
+	char		szPNG[] = "Output" _FS_ "Nothing.png";
+
+	pEmpty = OPMalloc<CImage>();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(WriteImage(pNone, szBMP));
+	AssertFalse(WriteImage(pNone, szPNG));
+	AssertFalse(WriteImage(pEmpty, szBMP));
+	AssertFalse(WriteImage(pEmpty, szPNG));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(cFileUtil.Exists(szBMP));
+	AssertFalse(cFileUtil.Exists(szPNG));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageWriter(void)
@@ -178,6 +206,7 @@ void TestImageWriter(void)
 	TestImagePNGWriter();
 	TestImageTGAWriter();
 	TestImageRADWriter();
+	TestImageWriterNothingToWrite();
 
 	ObjectsKill(false);
 	DataIOKill();

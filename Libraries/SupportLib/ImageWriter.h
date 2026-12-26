@@ -29,6 +29,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 
 bool WriteImage(Ptr<CImage> pImage, char* szFilename, EImageType eImageType = IT_Unknown);
+bool CanWriteImage(Ptr<CImage> pImage, const char* szFilename);
 
 
 #endif //__IMAGE_WRITER_H__

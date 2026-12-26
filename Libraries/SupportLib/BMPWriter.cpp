@@ -24,6 +24,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/Logger.h"
 #include "ImageCopier.h"
+#include "ImageWriter.h"
 #include "BMPWriter.h"
 
 
@@ -123,19 +124,13 @@ bool SaveBMP(Ptr<CImage> pImage, char* szPathName)
 	uint			y;
 	bool			bResult;
 
-	if (pImage.IsNull())
+	if (!CanWriteImage(pImage, szPathName))
 	{
-		gcLogger.Error2(__METHOD__, " Cannot write NULL image [", szPathName, "].", NULL);
 		return false;
 	}
 
 	iWidth = pImage->GetWidth();
 	iHeight = pImage->GetHeight();
-	if ((iWidth <= 0) || (iHeight <= 0))
-	{
-		gcLogger.Error2(__METHOD__, " Cannot write empty image [", szPathName, "].", NULL);
-		return false;
-	}
 
 	if (pImage->HasChannels(IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP))
 	{

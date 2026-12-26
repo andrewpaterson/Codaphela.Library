@@ -64,3 +64,21 @@ bool WriteImage(Ptr<CImage> pImage, char* szFilename, EImageType eType)
 	return false;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False, and logged, if there is no image or it has no pixels.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CanWriteImage(Ptr<CImage> pImage, const char* szFilename)
+{
+	if (pImage.IsNull())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot write NULL image [", szFilename, "].", NULL);
+	}
+	if (((int)pImage->GetWidth() <= 0) || ((int)pImage->GetHeight() <= 0))
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot write empty image [", szFilename, "].", NULL);
+	}
+	return true;
+}
