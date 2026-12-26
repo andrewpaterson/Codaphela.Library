@@ -70,17 +70,13 @@ bool CCPP65IRFrontEnd::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP
 		}
 		return ValueFor(papcElements->GetPtr(0), psTo, psValue, bExplicit) && ConvertImplicit(psValue, psTo, papcElements->GetPtr(0));
 	}
-	if (!OverloadAddress(pcExpression, psTo, psValue, &bAddress))
+	if (!OverloadAddressOrValue(pcExpression, psTo, psValue, &bAddress))
 	{
 		return false;
 	}
 	if (bAddress)
 	{
 		return true;
-	}
-	if (!Value(pcExpression, psValue))
-	{
-		return false;
 	}
 
 	//An object wanted as a value of another type, where nothing says so (an argument, an initialiser, what is
@@ -128,6 +124,18 @@ bool CCPP65IRFrontEnd::OverloadAddress(CCPPSyntax* pcExpression, SCPP65Type* psT
 		return Convert(psValue, psTo);
 	}
 	return !*pbAddress;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The address OverloadAddress gives, with *pbAddress set, or any other
+// expression's value.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::OverloadAddressOrValue(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue, bool* pbAddress)
+{
+	return OverloadAddress(pcExpression, psTo, psValue, pbAddress) && (*pbAddress || Value(pcExpression, psValue));
 }
 
 

@@ -50,17 +50,13 @@ bool CCPP65IRFrontEnd::CastExpression(CCPPSyntax* pcCast, CCPPSyntaxTypeId* pcTy
 	}
 
 	//(FPointer)&f and (MPointer)&Class::f choose the overload of f with the pointer's type; (void*)&f is the function's address.
-	if (!OverloadAddress(pcOperand, psTo, psValue, &bAddress))
+	if (!OverloadAddressOrValue(pcOperand, psTo, psValue, &bAddress))
 	{
 		return false;
 	}
 	if (bAddress)
 	{
 		return true;
-	}
-	if (!Value(pcOperand, psValue))
-	{
-		return false;
 	}
 	if (psTo->IsVoid())
 	{
