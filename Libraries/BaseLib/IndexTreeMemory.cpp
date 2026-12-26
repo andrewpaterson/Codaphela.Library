@@ -1130,44 +1130,7 @@ size CIndexTreeMemory::GetNodeKeySize(CIndexTreeNode* pcNode)
 //////////////////////////////////////////////////////////////////////////
 size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize)
 {
-	size	iKeySize;
-	size	iLength;
-
-	if (pcNode == NULL)
-	{
-		return 0;
-	}
-	if (meReverseKey == IKR_Unknown)
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to order key bytes for direction [IKR_Unknown].", NULL);
-		return 0;
-	}
-
-	iKeySize = 0;
-	iLength = 0;
-	while (pcNode && pcNode != mpcRoot)
-	{
-		if (iKeySize < iDestKeySize)
-		{
-			puiDestKey[iKeySize] = (uint8)pcNode->GetIndexInParent();
-			iLength++;
-		}
-		iKeySize++;
-		pcNode = (CIndexTreeNodeMemory*)pcNode->GetParent();
-	}
-
-	if (meReverseKey == IKR_No)
-	{
-		//The key is already reversed by revese node traversal.
-		ReverseBytes(puiDestKey, iLength);
-	}
-
-	if (iKeySize < iDestKeySize)
-	{
-		puiDestKey[iKeySize] = 0;
-	}
-
-	return iKeySize;
+	return GetNodeKeyBelow(pcNode, mpcRoot, puiDestKey, iDestKeySize);
 }
 
 
@@ -1625,18 +1588,7 @@ void CIndexTreeMemory::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* 
 	pcCurrent->PrintDescription(&szMemory, uiIndexFromParent);
 
 	szFlags.Init();
-	if (bShowFlags)
-	{
-		szFlags.Append(" (");
-		pcCurrent->GetFlagsString(&szFlags);
-		szFlags.Append(")");
-	}
-	if (bShowSize)
-	{
-		szFlags.Append(" [");
-		szFlags.Append(pcCurrent->CalculateRequiredNodeSizeForCurrent());
-		szFlags.Append("]");
-	}
+	pcCurrent->PrintFlagsAndSize(&szFlags, bShowFlags, bShowSize);
 
 	sz.Init();
 	sz.Append(" Memory: ");

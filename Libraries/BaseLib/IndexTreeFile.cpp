@@ -3860,18 +3860,7 @@ void CIndexTreeFile::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeFile* pcCu
 	PrintChildFileIndexes(pcCurrent, &szMemory);
 
 	szFlags.Init();
-	if (bShowFlags)
-	{
-		szFlags.Append(" (");
-		pcCurrent->GetFlagsString(&szFlags);
-		szFlags.Append(")");
-	}
-	if (bShowSize)
-	{
-		szFlags.Append(" [");
-		szFlags.Append(pcCurrent->CalculateRequiredNodeSizeForCurrent());
-		szFlags.Append("]");
-	}
+	pcCurrent->PrintFlagsAndSize(&szFlags, bShowFlags, bShowSize);
 
 	if (pcCurrent->GetFileIndex()->HasFile())
 	{
@@ -4171,44 +4160,7 @@ size CIndexTreeFile::GetNodeKeySize(CIndexTreeNode* pcNode)
 //////////////////////////////////////////////////////////////////////////
 size CIndexTreeFile::GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize)
 {
-	size	iKeySize;
-	size	iLength;
-
-	if (pcNode == NULL)
-	{
-		return 0;
-	}
-	if (meReverseKey == IKR_Unknown)
-	{
-		gcLogger.Error2(__METHOD__, " Don't know how to order key bytes for direction [IKR_Unknown].", NULL);
-		return 0;
-	}
-
-	iKeySize = 0;
-	iLength = 0;
-	while (pcNode != mpcRoot)
-	{
-		if (iKeySize < iDestKeySize)
-		{
-			((uint8*)puiDestKey)[iLength] = (uint8)pcNode->GetIndexInParent();
-			iLength++;
-		}
-		iKeySize++;
-		pcNode = (CIndexTreeNodeFile*)pcNode->GetParent();
-	}
-
-	if (meReverseKey == IKR_No)
-	{
-		//The key is already reversed by revese node traversal.
-		ReverseBytes(puiDestKey, iLength);
-	}
-
-	if (iKeySize < iDestKeySize)
-	{
-		((uint8*)puiDestKey)[iKeySize] = 0;
-	}
-
-	return iKeySize;
+	return GetNodeKeyBelow(pcNode, mpcRoot, puiDestKey, iDestKeySize);
 }
 
 

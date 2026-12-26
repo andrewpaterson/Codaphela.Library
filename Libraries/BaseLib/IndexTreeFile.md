@@ -401,8 +401,8 @@ Returns the length of a node's key: the number of nodes from it up to the root.
 
 ### [`CIndexTreeFile::GetNodeKey`]
 
-Copies a node's key, as the caller of Put gave it, by walking from the node up to the root.  A zero follows the key
-if there is room.
+Copies a node's key, as the caller of Put gave it, by walking from the node up to the root
+([`CIndexTree::GetNodeKeyBelow`]).  A zero follows the key if there is room.
 
 If the key is longer than iDestKeySize, the bytes copied are those nearest the node.  In a tree whose keys aren't
 reversed they are the key's last bytes, not its first: a scratch program asked for 3 bytes of the key `ABCDEF` and

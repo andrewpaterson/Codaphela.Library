@@ -776,6 +776,28 @@ char* CIndexTreeNode::GetFlagsString(CChars* psz)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a printed tree says after a node: its flags in round brackets and its size in bytes in square ones.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeNode::PrintFlagsAndSize(CChars* psz, bool bShowFlags, bool bShowSize)
+{
+	if (bShowFlags)
+	{
+		psz->Append(" (");
+		GetFlagsString(psz);
+		psz->Append(")");
+	}
+	if (bShowSize)
+	{
+		psz->Append(" [");
+		psz->Append(CalculateRequiredNodeSizeForCurrent());
+		psz->Append("]");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // This node has been reallocated from pcOldNode: pcDataOrderer's list is pointed
 // at it.  pcOldNode has been freed, so only its address is used.
 //

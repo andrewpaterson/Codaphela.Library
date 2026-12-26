@@ -164,6 +164,19 @@ The protected form is the derived tree's: it copies pcNode's key, in the order t
 - `iDestKeySize`: how many bytes puiDestKey has room for.
 - Returns: the protected form, the key's whole length, which may be more than was copied.
 
+### [`CIndexTree::GetNodeKeyBelow`]
+
+What both derived trees' GetNodeKey do, given their root.  It goes up from pcNode to pcRoot taking each node's byte
+([`CIndexTreeNode::GetIndexInParent`]), which gives the key last byte first in a tree walked forwards, so it then
+reverses what it copied.  A zero follows the key if there is room.
+
+This is a trap: a buffer shorter than the key gets the key's last bytes in a tree walked forwards ([`IKR_No`]) and
+its first bytes in one walked backwards ([`IKR_Yes`]).  Compare the length returned with iDestKeySize to know.
+
+- `pcRoot`: the derived tree's root, whose own place isn't part of a key.
+- Returns: the key's whole length; 0 if pcNode is NULL, or, with an error logged, if the tree's key order is
+  [`IKR_Unknown`].
+
 ### [`CIndexTree::Dump`]
 
 Prints the tree, for debugging.  Each derived tree says what it prints.
