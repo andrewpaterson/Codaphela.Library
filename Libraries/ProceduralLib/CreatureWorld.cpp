@@ -29,7 +29,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define QUARREL_COSTS	-24
 #define QUARREL_ONE_IN	24		//Of the whiles together of the hot-tempered.
 #define REACT_AT		40		//How urgent safety has to be for them to drop what they're doing.
-#define UNWELL_ONE_IN	120		//Days.
+#define DAYS_WELL		120		//That most go before they're ill.
 #define SEEK_FAR		20		//Minutes that someone goes to be with somebody.
 #define STRENGTH_IDLE	1		//Of doing nothing,
 #define STRENGTH_HOME	6		//and of going home for want of anything to do.
@@ -543,7 +543,7 @@ void CCreatureWorld::PassMinute(uint16 uiWho)
 		{
 			psCreature->uiUnwell--;
 		}
-		else if (Random(1, UNWELL_ONE_IN) == 1)
+		else if (Random(1, GetDaysWell(uiWho)) == 1)
 		{
 			psCreature->uiUnwell = (uint8)Random(1, 3);
 		}
@@ -582,6 +582,17 @@ void CCreatureWorld::SetSafety(uint16 uiWho)
 bool CCreatureWorld::IsNearby(uint16 uiWho, uint16 uiOther)
 {
 	return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= TIE_NEARBY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They're ill on one day in as many as this: the same everywhere here.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CCreatureWorld::GetDaysWell(uint16 uiWho)
+{
+	return DAYS_WELL;
 }
 
 

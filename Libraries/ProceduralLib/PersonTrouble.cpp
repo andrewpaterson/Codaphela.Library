@@ -354,6 +354,7 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 	SCase	sCase;
 	uint16	uiWitness;
 
+	TroubleAt(GetPlace(uiWho), uiKind);
 	uiWitness = FindWitness(uiWho, uiAgainst);
 	if (bNoticed)
 	{
@@ -380,6 +381,16 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 	{
 		masCases.Add(&sCase);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A theft or a fight, by its ECaseKind, that places may be known for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::TroubleAt(SPlace sPlace, uint8 uiKind)
+{
 }
 
 
