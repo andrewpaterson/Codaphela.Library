@@ -323,6 +323,7 @@ bool CEvolverFile::Write(CObjectSchema* pcSchema)
 	CChars					szFilename;
 	SEvolverFileRecord*		psRecord;
 	size					i;
+	bool					bBegun;
 	bool					bResult;
 
 	szEvolvedName.Init(mszName);
@@ -332,7 +333,8 @@ bool CEvolverFile::Write(CObjectSchema* pcSchema)
 	cFileUtil.Delete(szEvolved.Text());
 
 	cWriter.Init(mszDirectory.Text(), "", szEvolvedName.Text());
-	bResult = cWriter.Begin();
+	bBegun = cWriter.Begin();
+	bResult = bBegun;
 	for (i = 0; bResult && (i < masRecords.NumElements()); i++)
 	{
 		psRecord = masRecords.Get(i);
@@ -350,7 +352,10 @@ bool CEvolverFile::Write(CObjectSchema* pcSchema)
 		}
 	}
 	bResult = bResult && cWriter.WriteSchema(pcSchema);
-	bResult = cWriter.End() && bResult;
+	if (bBegun)
+	{
+		bResult = cWriter.End() && bResult;
+	}
 	cWriter.Kill();
 
 	if (!bResult)

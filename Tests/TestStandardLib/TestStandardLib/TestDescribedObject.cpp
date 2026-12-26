@@ -266,6 +266,41 @@ void TestDescribedObjectDeprecated(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file that can't be made, another being where its folder would, isn't
+// written, and nothing begun for it is left (an ASan build finds what is).
+// Once it can be made it is written.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDescribedObjectUnwritable(void)
+{
+	CFileUtil			cFileUtil;
+	Ptr<CDescribedOne>	pOne;
+	SLogConfig			sLogConfig;
+	bool				bResult;
+
+	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
+	AssertTrue(cFileUtil.WritePrivate(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "InTheWay", "A file", 6));
+
+	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
+	pOne = OPNMalloc<CDescribedOne>("Described");
+	ORoot()->Add(pOne);
+
+	sLogConfig = gcLogger.SetSilent();
+	bResult = WriteNamedObjectFile(&pOne, TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "InTheWay" _FS_ "Unwritable");
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(bResult);
+
+	AssertTrue(cFileUtil.Delete(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "InTheWay"));
+	AssertTrue(WriteNamedObjectFile(&pOne, TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "InTheWay" _FS_ "Unwritable"));
+
+	ORoot()->Remove(pOne);
+	pOne = NULL;
+	TestDescribedObjectEnd();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How a class as it is now differs from its description: a field gained,
 // lost, moved or renamed, or changed in kind, in any of the four kinds
 // of field; nothing, for the same fields in the same order.
@@ -698,6 +733,7 @@ void TestDescribedObject(void)
 	TestDescribedObjectChangedLeaf<CDescribedLeafGained>("LeafGained");
 	TestDescribedObjectChangedLeaf<CDescribedLeafLater>("LeafLater");
 	TestDescribedObjectDeprecated();
+	TestDescribedObjectUnwritable();
 	TestDescribedObjectSameClass("Same");
 	TestDescribedObjectRefusedFiles();
 	TestDescribedObjectKind();
