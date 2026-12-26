@@ -103,7 +103,8 @@ Driving and undriving are changes the ports must see:
 - [`CLogicPort::WriteImpedance`] drops the port's pending slews and drives after it, so the last write wins;
   Logicim lets an earlier write's slew drive the trace again.
 - A chip whose input isn't known writes an output it can't work out with [`CLogicPort::WriteUnknown`].  The trace is as if
-  undriven, but the port hasn't let go of it, which matters to a signal watch ([Signal watch](#signal-watch)).
+  undriven, but the port hasn't let go of it, which matters to a signal watch ([Signal watch](#signal-watch)).  A buffer
+  passes an input on, or its inverse, with [`CLogicPort::WriteThrough`], which does so.
 - An output can have a resistor in series ([`CLogicPort::SetSeriesResistance`]), and then drives its trace weakly through
   it.  It loses to an output on the trace itself, and drives the trace along an RC curve once that lets go.  Changed
   while the trace is still on a curve, it takes the trace back from where that has got to.

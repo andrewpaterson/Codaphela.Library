@@ -131,14 +131,7 @@ void CLineTransceiver::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort
 	}
 	pcOutput = GetGroupPins()->GetPin((uiRole == LTR_DriverIn) ? LTR_DriverOut : LTR_ReceiverOut, uiGroup);
 	sValue = pcPort->Read(pcTimeline);
-	if (sValue.IsHigh() || sValue.IsLow())
-	{
-		pcOutput->WriteBool(pcTimeline, sValue.IsLow());
-	}
-	else if (sValue.eValue == TV_Undriven)
-	{
-		pcOutput->WriteUnknown(pcTimeline);
-	}
+	pcOutput->WriteThrough(pcTimeline, sValue, true);
 }
 
 

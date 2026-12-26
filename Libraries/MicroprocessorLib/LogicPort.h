@@ -100,6 +100,7 @@ public:
 	virtual void							Write(CTimeline* pcTimeline, bool bValue);
 	virtual void							WriteImpedance(CTimeline* pcTimeline);
 			void							WriteUnknown(CTimeline* pcTimeline);
+			void							WriteThrough(CTimeline* pcTimeline, STraceValue sInput, bool bInverting);
 			void							WriteHalf(CTimeline* pcTimeline);
 			void							WriteCurve(CTimeline* pcTimeline, float32 fVoltage, int64 iTimeConstant, int64 iDelay);
 			bool							IsHalf(void) const;

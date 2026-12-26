@@ -78,18 +78,7 @@ void CBuffer::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 		for (i = 0; i < papcInputs->NumElements(); i++)
 		{
 			sValue = papcInputs->GetPtr(i)->Read(pcTimeline);
-			if (sValue.IsHigh())
-			{
-				papcOutputs->GetPtr(i)->WriteBool(pcTimeline, TransformOutput(true));
-			}
-			else if (sValue.IsLow())
-			{
-				papcOutputs->GetPtr(i)->WriteBool(pcTimeline, TransformOutput(false));
-			}
-			else if (sValue.eValue == TV_Undriven)
-			{
-				papcOutputs->GetPtr(i)->WriteUnknown(pcTimeline);
-			}
+			papcOutputs->GetPtr(i)->WriteThrough(pcTimeline, sValue, TransformOutput(false));
 		}
 	}
 }

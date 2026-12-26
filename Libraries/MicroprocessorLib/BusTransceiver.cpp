@@ -189,18 +189,7 @@ void CBusTransceiver::Drive(CTimeline* pcTimeline, size uiFrom, size uiTo, size 
 	pcPins = GetGroupPins();
 	sValue = pcPins->GetPin(uiFrom, uiGroup, uiBit)->Read(pcTimeline);
 	pcTo = pcPins->GetPin(uiTo, uiGroup, uiBit);
-	if (sValue.IsHigh())
-	{
-		pcTo->WriteBool(pcTimeline, true);
-	}
-	else if (sValue.IsLow())
-	{
-		pcTo->WriteBool(pcTimeline, false);
-	}
-	else if (sValue.eValue == TV_Undriven)
-	{
-		pcTo->WriteUnknown(pcTimeline);
-	}
+	pcTo->WriteThrough(pcTimeline, sValue, false);
 }
 
 

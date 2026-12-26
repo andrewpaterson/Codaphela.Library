@@ -174,7 +174,6 @@ void CBusBuffer::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
 	CGroupPins*		pcPins;
 	size			i;
 	STraceValue		sValue;
-	CLogicPort*		pcOutput;
 
 	pcPins = GetGroupPins();
 	if (!IsEnabled(pcTimeline, uiGroup))
@@ -185,19 +184,7 @@ void CBusBuffer::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
 	for (i = 0; i < pcPins->GetBitCount(BUS_BUFFER_INPUT); i++)
 	{
 		sValue = pcPins->GetPin(BUS_BUFFER_INPUT, uiGroup, i)->Read(pcTimeline);
-		pcOutput = pcPins->GetPin(BUS_BUFFER_OUTPUT, uiGroup, i);
-		if (sValue.IsHigh())
-		{
-			pcOutput->WriteBool(pcTimeline, !mbInverting);
-		}
-		else if (sValue.IsLow())
-		{
-			pcOutput->WriteBool(pcTimeline, mbInverting);
-		}
-		else if (sValue.eValue == TV_Undriven)
-		{
-			pcOutput->WriteUnknown(pcTimeline);
-		}
+		pcPins->GetPin(BUS_BUFFER_OUTPUT, uiGroup, i)->WriteThrough(pcTimeline, sValue, mbInverting);
 	}
 }
 

@@ -186,18 +186,7 @@ void CMultiplexer::WriteChannel(CTimeline* pcTimeline, size uiChannel)
 		return;
 	}
 	sValue = pcPins->GetPin(MR_Input, uiChannel, uiSelect)->Read(pcTimeline);
-	if (sValue.IsHigh())
-	{
-		pcOutput->WriteBool(pcTimeline, !mbInverting);
-	}
-	else if (sValue.IsLow())
-	{
-		pcOutput->WriteBool(pcTimeline, mbInverting);
-	}
-	else if (sValue.eValue == TV_Undriven)
-	{
-		pcOutput->WriteUnknown(pcTimeline);
-	}
+	pcOutput->WriteThrough(pcTimeline, sValue, mbInverting);
 }
 
 

@@ -240,6 +240,29 @@ void CLogicPort::WriteUnknown(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes what was read from an input, or its inverse.  One that isn't driven
+// isn't known; one still slewing leaves the output as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::WriteThrough(CTimeline* pcTimeline, STraceValue sInput, bool bInverting)
+{
+	if (sInput.IsHigh())
+	{
+		WriteBool(pcTimeline, !bInverting);
+	}
+	else if (sInput.IsLow())
+	{
+		WriteBool(pcTimeline, bInverting);
+	}
+	else if (sInput.eValue == TV_Undriven)
+	{
+		WriteUnknown(pcTimeline);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::WriteNoVoltage(CTimeline* pcTimeline)
