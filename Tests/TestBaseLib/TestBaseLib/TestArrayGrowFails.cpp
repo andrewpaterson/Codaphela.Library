@@ -782,6 +782,7 @@ void TestArrayGrowFailsStrings(void)
 	AssertNull(aszTexts.Add("Two"));
 	AssertNull(aszTexts.Add(aszTexts.Get(0)));
 	AssertNull(aszTexts.Add("Three", 1, 3));
+	AssertNull(aszTexts.AddLength(5));
 	AssertSize(1, aszTexts.NumElements());
 	AssertString("One", aszTexts.GetText(0));
 	cAlloc.mbFail = false;
@@ -790,6 +791,9 @@ void TestArrayGrowFailsStrings(void)
 	AssertSize(3, aszTexts.NumElements());
 	AssertString("", aszTexts.GetText(1));
 	AssertString("hr", aszTexts.GetText(2));
+	AssertNotNull(aszTexts.AddLength(0));
+	AssertNotNull(aszTexts.AddLength(5));
+	AssertSize(5, aszTexts.Tail()->Length());
 	aszTexts.Kill();
 	AssertInt(0, (int)cAlloc.miAllocations);
 
