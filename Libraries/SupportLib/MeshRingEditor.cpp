@@ -42,6 +42,7 @@ static const SMeshModifierParameter gasMeshRingParameters[] =
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a cone's fields and a ring's are named alike, but neither is the other and they share no base for them.
 void CMeshRingEditor::Init(SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32 fTopRadius, float32 fBottomRadius, float32 fLength, int iWedgeSegments, int iRingSegments)
 {
 	PreInit();
@@ -66,6 +67,7 @@ void CMeshRingEditor::Init(SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, fl
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a cone's fields and a ring's are named alike, but neither is the other and they share no base for them.
 void CMeshRingEditor::Class(void)
 {
 	CMeshSourceModifier::Class();
