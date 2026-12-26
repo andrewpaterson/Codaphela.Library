@@ -1004,6 +1004,7 @@ CCPPScope* CCPPScope::GetNamespace(void)
 void CCPPOverloadScopes::Init(void)
 {
 	mapcScopes.Init();
+	mapcClasses.Init();
 	maiBefore.Init();
 	miClassFirst = -1;
 	miClassLast = -1;
@@ -1018,6 +1019,7 @@ void CCPPOverloadScopes::Init(void)
 void CCPPOverloadScopes::Kill(void)
 {
 	maiBefore.Kill();
+	mapcClasses.Kill();
 	mapcScopes.Kill();
 }
 
@@ -1099,6 +1101,49 @@ void CCPPOverloadScopes::LimitTo(int iBefore, int iClassFirst, int iClassLast)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class one of the call's arguments is associated with.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloadScopes::AddClass(CCPPClass* pcClass)
+{
+	if (!HasClass(pcClass))
+	{
+		mapcClasses.Add(pcClass);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloadScopes::AddClassesOf(CCPPOverloadScopes* pcOther)
+{
+	size	i;
+
+	for (i = 0; i < pcOther->mapcClasses.NumElements(); i++)
+	{
+		AddClass(pcOther->mapcClasses.GetPtr(i));
+	}
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloadScopes::HasClass(CCPPClass* pcClass)
+{
+	return mapcClasses.Find(pcClass) != ARRAY_ELEMENT_NOT_FOUND;
+}
+
 
 
 //////////////////////////////////////////////////////////////////////////

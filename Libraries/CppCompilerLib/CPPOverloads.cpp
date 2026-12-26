@@ -896,28 +896,6 @@ void CCPPOverloads::AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the declarator, of a function that is no class's, is in a class:
-// a friend's, which only its operands' namespaces find.
-// [namespace.memdef] 3
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::IsDeclaredInClass(CCPPSyntaxDeclarator* pcDeclarator)
-{
-	CCPPSyntax*	pcParent;
-
-	for (pcParent = pcDeclarator; pcParent; pcParent = pcParent->mpcParent)
-	{
-		if (pcParent->GetKind() == CPPS_ClassSpecifier)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether pcNamespace (NULL for the global one) has an operator lliName that
 // a lookup from pcNode finds, so that those of the namespaces around it are
 // hidden: a function or a function template declared before pcNode, or a
@@ -934,7 +912,7 @@ bool CCPPOverloads::HidesOperator(int64 lliName, CCPPScope* pcNamespace, CCPPSyn
 	iBefore = (pcNode && (pcNode->mpcTree == mpcUnit->GetTree())) ? pcNode->miFirstToken : -1;
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (pcFunction->IsOfNamespace(pcNamespace) && ((iBefore == -1) || (DeclarationToken(pcFunction) < iBefore)) && !IsDeclaredInClass(pcFunction->mpcDeclarator))
+		if (pcFunction->IsOfNamespace(pcNamespace) && ((iBefore == -1) || (DeclarationToken(pcFunction) < iBefore)) && !pcFunction->IsHidden())
 		{
 			return true;
 		}
@@ -942,7 +920,7 @@ bool CCPPOverloads::HidesOperator(int64 lliName, CCPPScope* pcNamespace, CCPPSyn
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->mpcNamespace == pcNamespace) && !IsDeclaredInClass(pcTemplate->FunctionDeclarator()))
+		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->mpcNamespace == pcNamespace) && !pcTemplate->mbHidden)
 		{
 			return true;
 		}
@@ -1326,6 +1304,7 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	{
 		AddOperatorNamespace(lliName, apcAssociated.GetPtr(i), &apcNamespaces);
 	}
+	apcNamespaces.AddClassesOf(&apcAssociated);
 	if (!bInstance)
 	{
 		LimitToUse(pcNode, &apcNamespaces);
@@ -1367,7 +1346,8 @@ CCPPFunction* CCPPOverloads::OperatorInstance(int64 lliName, CCPPOverloadScopes*
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->FunctionDeclarator()->GetName()->macpComponents.NumElements() == 1) && pcNamespaces->Takes(pcTemplate->mpcNamespace, TemplateToken(pcTemplate)))
+		if (!pcTemplate->mbHidden && IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->FunctionDeclarator()->GetName()->macpComponents.NumElements() == 1) &&
+			pcNamespaces->Takes(pcTemplate->mpcNamespace, TemplateToken(pcTemplate)))
 		{
 			pcSuffix = pcTemplate->FunctionDeclarator()->GetFunctionSuffix();
 			if (pcSuffix && pcSuffix->TakesArgumentCount(uiArguments))
@@ -1376,6 +1356,7 @@ CCPPFunction* CCPPOverloads::OperatorInstance(int64 lliName, CCPPOverloadScopes*
 			}
 		}
 	}
+	AddFriendTemplates(lliName, uiArguments, pcNamespaces, &apcCandidates);
 	pcTemplate = BestTemplate(&apcCandidates, CPPCO_None, papcExplicit, papcArguments, pcNode, pbAmbiguous);
 	apcCandidates.Kill();
 	return pcTemplate ? mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, papcArguments, pcNode) : NULL;
@@ -1561,7 +1542,7 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 	bQualifiedObject = false;
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if ((pcFunction->meKind != eKind) || pcFunction->mpcTemplate || !IsOverloadOf(pcClass, pcFunction, lliName) || (pcNamespaces && !pcNamespaces->Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
+		if ((pcFunction->meKind != eKind) || pcFunction->mpcTemplate || !IsOverloadOf(pcClass, pcFunction, lliName) || (pcNamespaces && !TakesFunction(pcNamespaces, pcFunction)))
 		{
 			continue;
 		}
@@ -1685,7 +1666,10 @@ bool CCPPOverloads::IsCandidate(CCPPCandidates* pcCandidates, CCPPFunction* pcFu
 //////////////////////////////////////////////////////////////////////////
 int CCPPOverloads::DeclarationToken(CCPPFunction* pcFunction)
 {
-	return (pcFunction->mpcDeclarator && (pcFunction->mpcDeclarator->mpcTree == mpcUnit->GetTree())) ? pcFunction->mpcDeclarator->miFirstToken : -1;
+	CCPPSyntaxDeclarator*	pcDeclarator;
+
+	pcDeclarator = pcFunction->mpcVisibleDeclarator ? pcFunction->mpcVisibleDeclarator : pcFunction->mpcDeclarator;
+	return (pcDeclarator && (pcDeclarator->mpcTree == mpcUnit->GetTree())) ? pcDeclarator->miFirstToken : -1;
 }
 
 
@@ -1809,6 +1793,77 @@ void CCPPOverloads::AddNamespaceOf(CCPPScope* pcScope, CCPPOverloadScopes* pcNam
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a call that looks in pcNamespaces finds a function that is no
+// class's: its namespace is one of them, and declares it before the call,
+// or a class associated with an argument declares it a friend.  (In a
+// block that declares the name, that declaration is what is found.)
+// [namespace.memdef] 3, [basic.lookup.argdep] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::TakesFunction(CCPPOverloadScopes* pcNamespaces, CCPPFunction* pcFunction)
+{
+	size	i;
+
+	if ((mpcBlock || !pcFunction->IsHidden()) && pcNamespaces->Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction)))
+	{
+		return true;
+	}
+	for (i = 0; i < pcFunction->mapcFriendOf.NumElements(); i++)
+	{
+		if (pcNamespaces->HasClass(pcFunction->mapcFriendOf.GetPtr(i)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds a class associated with an argument.  A class template's instance
+// with friends is laid out, which declares them: a reference to it needs it
+// for nothing else.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::AddAssociatedClass(CCPPClass* pcClass, CCPPOverloadScopes* pcNamespaces)
+{
+	pcNamespaces->AddClass(pcClass);
+	if ((pcClass->meState == CPPCS_Declared) && pcClass->mpcSpecifier && CCPPClasses::Befriends(pcClass->mpcSpecifier))
+	{
+		mpcUnit->GetClasses()->CompleteClass(pcClass, pcClass->mpcSpecifier);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the class that a class or an enum declared in pcScope is a member
+// of, if it is one: pcEnclosing where each instance has its own.
+// [basic.lookup.argdep] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::AddClassAround(CCPPScope* pcScope, CCPPClass* pcEnclosing, CCPPOverloadScopes* pcNamespaces)
+{
+	CCPPSymbol*	pcOwner;
+	CCPPClass*	pcClass;
+
+	pcOwner = (pcScope && (pcScope->meKind == CPPSC_Class)) ? pcScope->mpcOwner : NULL;
+	pcClass = pcEnclosing;
+	if (!pcClass && pcOwner && (pcOwner->meKind == CPPSK_Class) && pcOwner->mpcDeclaration)
+	{
+		pcClass = mpcUnit->GetClasses()->GetClass(pcOwner, pcOwner->mpcDeclaration);
+	}
+	if (pcClass)
+	{
+		AddAssociatedClass(pcClass, pcNamespaces);
+	}
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Adds the namespaces associated with a type: a class's, its bases' and its
 // template arguments', an enum's, and those of what a pointer, reference, array
 // or function type is made from.  [basic.lookup.argdep] 2
@@ -1833,6 +1888,8 @@ void CCPPOverloads::AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScop
 		{
 			AddNamespaceOf(pcClass->mpcSymbol->mpcScope, pcNamespaces);
 		}
+		AddAssociatedClass(pcClass, pcNamespaces);
+		AddClassAround(pcClass->mpcSymbol ? pcClass->mpcSymbol->mpcScope : NULL, pcClass->mpcEnclosing, pcNamespaces);
 		for (i = 0; i < pcClass->macBases.NumElements(); i++)
 		{
 			AddAssociatedNamespaces(pcClass->macBases.Get(i)->pcClass->mpsType, pcNamespaces, iDepth + 1);
@@ -1867,6 +1924,7 @@ void CCPPOverloads::AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScop
 		if (psType->pcEnum)
 		{
 			AddNamespaceOf(psType->pcEnum->mpcScope, pcNamespaces);
+			AddClassAround(psType->pcEnum->mpcScope, psType->pcEnumClass, pcNamespaces);
 		}
 		break;
 	}
@@ -1941,7 +1999,7 @@ void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloa
 	LimitToUse(pcName, &apcOverloads);
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (pcFunction->mpcClass || pcFunction->mpcTemplate || !apcOverloads.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction)))
+		if (pcFunction->mpcClass || pcFunction->mpcTemplate || !TakesFunction(&apcOverloads, pcFunction))
 		{
 			continue;
 		}
@@ -2053,8 +2111,9 @@ CCPPFunction* CCPPOverloads::FindAssociatedFunction(CCPPSyntaxName* pcName, int6
 	size			uiErrors;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindAssociatedFunction);
-	if ((lliName == -1) || pcName->mbGlobal || pcName->GetQualifier() || (papcArguments->NumElements() == 0))
+	if ((lliName == -1) || pcName->mbGlobal || pcName->GetQualifier() || (papcArguments->NumElements() == 0) || pcName->GetLast()->mbTemplateArguments)
 	{
+		//(In F<int>(c) the < is an operator, unless F is found without looking where c is from.  [temp.arg.explicit] 8)
 		return NULL;
 	}
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
@@ -2130,7 +2189,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	memset(&sAddressed, 0, sizeof(SCPPAddressed));
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (!papcExplicit && !pcFunction->mpcClass && !pcFunction->mpcTemplate && (!pcName || apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
+		if (!papcExplicit && !pcFunction->mpcClass && !pcFunction->mpcTemplate && (!pcName || TakesFunction(&apcNamespaces, pcFunction)))
 		{
 			AddAddressed(&sAddressed, pcFunction, psTarget);
 		}
@@ -2198,7 +2257,7 @@ void CCPPOverloads::GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* 
 	GetAddressedTemplates(lliName, &apcNamespaces, &apcTemplates);
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction && (apcTemplates.NumElements() == 0); pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate && apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction)))
+		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate && TakesFunction(&apcNamespaces, pcFunction))
 		{
 			papsDest->Add(mpcUnit->GetTypes()->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)));
 		}
@@ -2265,7 +2324,7 @@ void CCPPOverloads::GetAddressedTemplates(int64 lliName, CCPPOverloadScopes* pcN
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (pcTemplate->mbMember || pcTemplate->mpcClass || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction())
+		if (pcTemplate->mbMember || pcTemplate->mpcClass || pcTemplate->mbHidden || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction())
 		{
 			continue;
 		}
@@ -3842,6 +3901,7 @@ CCPPTemplate* CCPPOverloads::GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName
 	{
 		AddCallTemplates(pcSymbol, papcArguments, NULL, 0, &apcCandidates);
 	}
+	AddFriendTemplates(lliName, papcArguments->NumElements(), &apcNamespaces, &apcCandidates);
 	pcTemplate = NULL;
 	if (apcCandidates.NumElements() > 0)
 	{
@@ -3854,6 +3914,35 @@ CCPPTemplate* CCPPOverloads::GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName
 	apcNamespaces.Kill();
 	apcCandidates.Kill();
 	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the friend templates of the name that only the classes a call's
+// arguments are associated with declare, and that take its number of
+// arguments.  [basic.lookup.argdep] 4, [namespace.memdef] 3
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::AddFriendTemplates(int64 lliName, size uiArguments, CCPPOverloadScopes* pcNamespaces, CArrayCPPTemplates* papcCandidates)
+{
+	CCPPTemplate*				pcTemplate;
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	size						i;
+
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
+	{
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
+		if (!pcTemplate->mbHidden || (pcTemplate->mlliName != lliName) || !pcNamespaces->HasClass(pcTemplate->mpcFriendOf))
+		{
+			continue;
+		}
+		pcSuffix = pcTemplate->FunctionDeclarator()->GetFunctionSuffix();
+		if (pcSuffix && pcSuffix->TakesArgumentCount(uiArguments))
+		{
+			papcCandidates->Add(pcTemplate);
+		}
+	}
 }
 
 
@@ -4339,7 +4428,7 @@ CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (pcTemplate->mpcSymbol || !IsOperatorTemplate(pcTemplate, lliName))
+		if (pcTemplate->mpcSymbol || pcTemplate->mbHidden || !IsOperatorTemplate(pcTemplate, lliName))
 		{
 			continue;
 		}
@@ -4408,7 +4497,7 @@ bool CCPPOverloads::HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFuncti
 	{
 		return false;
 	}
-	pcBindings->mpcOuter = pcTemplate->mpcClass ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate) : NULL;
+	pcBindings->mpcOuter = pcTemplate->ClassAround() ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate) : NULL;
 	mpcUnit->GetContext()->EnterBindings(pcBindings);
 	psInstance = mpcUnit->GetDeclarators()->GetDeclaredFunctionType(pcTemplate->FunctionSpecifiers(), pcTemplate->FunctionDeclarator());
 	mpcUnit->GetContext()->LeaveBindings();
@@ -4466,7 +4555,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 			apsArguments.Add(mpcUnit->GetTypeChecker()->TypeOf(papcArguments->GetPtr(i)));
 		}
 		//A member template's parameters may name its class's (f(void (M::*)(S*)) in a class template of S).
-		pcClassBindings = pcTemplate->mpcClass ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate) : NULL;
+		pcClassBindings = pcTemplate->ClassAround() ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate) : NULL;
 		if (pcClassBindings)
 		{
 			mpcUnit->GetContext()->EnterBindings(pcClassBindings);
@@ -4488,7 +4577,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 	if (bTakes)
 	{
 		//The parameters' types are worked out as InstantiateFunction declares them.
-		if (pcTemplate->mpcClass)
+		if (pcTemplate->ClassAround())
 		{
 			pcBindings->mpcOuter = mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate);
 		}
@@ -4550,7 +4639,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 			bTakes = mpcUnit->GetDeclarators()->GetType(pcSpecifiers, pcTemplate->FunctionDeclarator(), pcNode) != NULL;
 		}
 		mpcUnit->GetContext()->LeaveBindings();
-		if (!pcTemplate->mpcClass)
+		if (!pcTemplate->ClassAround())
 		{
 			pcBindings->mpcOuter = NULL;
 		}

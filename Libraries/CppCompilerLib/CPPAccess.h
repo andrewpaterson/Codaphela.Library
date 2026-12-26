@@ -84,6 +84,8 @@ public:
 	bool	HasOnlyPublicFields(CCPPClass* pcClass);
 	bool	IsSubstituted(CCPPSyntax* pcNode);
 
+	CCPPFriends*	GetFriends(void);
+
 	static int	DeclaredAccess(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier** ppcClass);
 
 protected:

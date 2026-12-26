@@ -2455,12 +2455,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       X<T*...>; F(T) beside F(T, A...), and F(T, A...) beside F(A...), which were ambiguous or chosen wrongly; F(T*)
       beside F(const T&) of a string literal; and a cast of a string literal or a function to A&&.  12 cases in
       Clause14c.txt.
-  137. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
+  137. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
       refused.  A friend template defined in its class, template<class T> friend int F(const C& c, T) { return c.v; }:
       F(c, 1) finds no function, or where F is declared before the class, is a call of one that is never defined
       ([temp.friend] 1).
         a. The friend is the namespace's template, found by its arguments' classes, and defined where it is.
         b. As B66's c.
+      Built: CCPPInstantiator::FriendTemplate makes it a template of the class's namespace that sees the class's
+      arguments (CCPPTemplate::mpcFriendOf), hidden until the namespace declares it, when the two are one template.  A
+      class with a friend function is laid out where it is defined, which declares its friends
+      (CCPPClasses::DeclareFriends).  A friend that isn't a template goes by the same rule now, which this entry didn't
+      say (CCPPOverloads::TakesFunction): a call with no argument of the class found one once the class was laid out, a
+      call of one with an argument of a class nested in its class didn't, and one its namespace declares after its class
+      didn't link.  Ten cases in Clause14c.txt, seven in Clause07w.txt.
   138. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): wrong code
       accepted.  A default argument in a friend declaration that isn't a definition, friend int F(const C&, int = 1);
       ([dcl.fct.default] 4).

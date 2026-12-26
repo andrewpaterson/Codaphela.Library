@@ -255,6 +255,7 @@ public:
 	bool			IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment);
 	ECPPCopier		FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject, CCPPFunction** ppcFunction);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);
+	bool			IsSameTemplate(CCPPTemplate* pcFriend, CCPPTemplate* pcTemplate);
 	bool			ReachesFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool			UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing);
 	bool			CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* pcInit);

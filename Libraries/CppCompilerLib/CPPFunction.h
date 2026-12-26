@@ -217,6 +217,8 @@ public:
 	int								miCovariantAdjust;	//...by this, to the overridden function's result.
 	CCPPSyntaxFunctionDefinition*	mpcDefinition;
 	CCPPSyntaxDeclarator*			mpcDeclarator;	//The first declaration's declarator (a template's, for an instance).
+	CCPPSyntaxDeclarator*			mpcVisibleDeclarator;	//The first declaration that isn't a friend's, NULL where there is none (IsHidden).
+	CArrayTemplatePtr<CCPPClass>	mapcFriendOf;	//The classes (or instances of one) that declare a function of a namespace their friend.
 	CCPPTemplateArguments*			mpcBindings;	//The template arguments the definition is generated with.
 	bool							mbInline;		//Generated when used.
 	bool							mbQueued;
@@ -234,6 +236,7 @@ public:
 
 	CCPPSyntaxName*	DeclaredName(void) const;
 	bool	IsOfNamespace(CCPPScope* pcNamespace) const;
+	bool	IsHidden(void) const;
 	bool	IsConversion(void) const;	//operator T.
 	bool	IsOperator(void) const;		//An operator or a conversion: its name is no identifier.
 

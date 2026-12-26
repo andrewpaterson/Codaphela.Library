@@ -1722,6 +1722,10 @@ bool CCPPInstantiator::FunctionTemplateDefinition(SCPPTemplateForm* psForm)
 	CCPPTemplate*					pcTemplate;
 
 	pcFunction = (CCPPSyntaxFunctionDefinition*)psForm->pcDefined;
+	if (FindFriendTemplate(psForm->pcDeclaration, pcFunction->mpcSpecifiers, pcFunction->mpcDeclarator))
+	{
+		return mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The function template is defined twice: a class defines it as its friend");
+	}
 	pcTemplate = FindFunctionTemplate(psForm->pcName->mpcSymbol, psForm->pcDeclaration, pcFunction->mpcDeclarator);
 	if (pcTemplate && pcTemplate->mpcDefinition && (pcTemplate->mpcDefinition != pcFunction) && (pcTemplate->mpcDefinition->GetKind() == CPPS_FunctionDefinition) &&
 		SameReturnWritten(((CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition)->mpcSpecifiers, pcFunction->mpcSpecifiers) && pcTemplate->mpcDeclaration &&
@@ -1797,7 +1801,21 @@ void CCPPInstantiator::DeclareFunctionTemplate(CCPPSyntaxTemplateDeclaration* pc
 	{
 		return;
 	}
-	pcTemplate = FindFunctionTemplate(pcName->mpcSymbol, pcDeclaration, pcDeclarator);
+	pcTemplate = FindFriendTemplate(pcDeclaration, pcSimple->mpcSpecifiers, pcDeclarator);
+	if (pcTemplate)
+	{
+		//Ordinary lookup finds a friend template defined in its class from here on.  [namespace.memdef] 3
+		NoDefaultArguments(pcTemplate->FunctionDeclarator(), "A friend function given a default argument is declared nowhere else");
+		if (pcTemplate->mbHidden)
+		{
+			pcTemplate->mbHidden = false;
+			pcTemplate->mpcSymbol = pcName->mpcSymbol;
+		}
+	}
+	else
+	{
+		pcTemplate = FindFunctionTemplate(pcName->mpcSymbol, pcDeclaration, pcDeclarator);
+	}
 	if (pcTemplate)
 	{
 		NoDefaultArguments(pcDeclarator, "A function template is given its default arguments where it is first declared");
@@ -2007,7 +2025,7 @@ CCPPTemplate* CCPPInstantiator::FindFunctionTemplate(CCPPSymbol* pcSymbol, CCPPS
 	for (i = 0; !pcFound && (i < mapcTemplates.NumElements()); i++)
 	{
 		pcTemplate = mapcTemplates.GetPtr(i);
-		if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction() || ((pcTemplate->mpcSymbol != NULL) != (pcSymbol != NULL)))
+		if (pcTemplate->mbMember || pcTemplate->mbHidden || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction() || ((pcTemplate->mpcSymbol != NULL) != (pcSymbol != NULL)))
 		{
 			continue;
 		}
@@ -2451,6 +2469,96 @@ CCPPTemplate* CCPPInstantiator::OutsideMemberNameOwner(CCPPSyntaxName* pcName, C
 	}
 	return pcOwner;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function template of a namespace that pcTemplate is another
+// declaration of, where one of the two is a friend defined in its class, or
+// NULL.  [temp.over.link] 6
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPInstantiator::FindSameTemplate(CCPPTemplate* pcTemplate)
+{
+	CCPPTemplate*	pcOther;
+	int64			lliName;
+	size			i;
+
+	lliName = mpcUnit->GetFunctionName(pcTemplate->FunctionDeclarator()->GetName()->GetLast());
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
+	{
+		pcOther = mapcTemplates.GetPtr(i);
+		if (pcOther->mbMember || pcOther->mpcClass || (pcOther->mpcPrimary != pcOther) || !pcOther->IsFunction() || (!pcTemplate->mpcFriendOf && !pcOther->mpcFriendOf))
+		{
+			continue;
+		}
+		if ((mpcUnit->GetFunctionName(pcOther->FunctionDeclarator()->GetName()->GetLast()) == lliName) &&
+			(pcTemplate->mpcFriendOf ? mpcUnit->GetBinder()->IsSameTemplate(pcTemplate, pcOther) : mpcUnit->GetBinder()->IsSameTemplate(pcOther, pcTemplate)))
+		{
+			return pcOther;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// template<class T> friend int F(const C& c, T t) { ... } in a class is a
+// template of the class's namespace: C<int>'s is another than C<char>'s,
+// unless they are declared the same, when it is defined twice.  One the
+// namespace declares is defined by it.  False after an error.
+// [temp.friend] 1, 5, [basic.def.odr] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::FriendTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxFunctionDefinition* pcDefinition, int64 lliName)
+{
+	CCPPTemplate	cFriend;
+	CCPPTemplate*	pcTemplate;
+
+	cFriend.Init(NULL, pcDeclaration, pcDefinition, false, mpcContext->GetNamespace());
+	cFriend.mpcFriendOf = pcClass;
+	pcTemplate = FindSameTemplate(&cFriend);
+	cFriend.Kill();
+	if (!pcTemplate)
+	{
+		pcTemplate = NewTemplate(NULL, pcDeclaration, pcDefinition, false);
+		pcTemplate->mpcFriendOf = pcClass;
+		pcTemplate->mbHidden = true;
+		pcTemplate->mlliName = lliName;
+		return true;
+	}
+	if (pcTemplate->mpcDefinition)
+	{
+		return mpcDiagnostics->Defer(pcDefinition->mpcDeclarator->miFirstToken, "The function template is defined twice: this friend is defined already");
+	}
+	NoDefaultArguments(pcDefinition->mpcDeclarator, "A friend function given a default argument is declared nowhere else");
+	mpcUnit->GetTemplateDefinitions()->CheckExceptions(pcTemplate->mpcDeclarator, pcDefinition->mpcDeclarator);
+	pcTemplate->mpcFriendOf = pcClass;
+	DefineFunctionTemplate(pcTemplate, pcDeclaration, pcDefinition);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The friend template defined in a class that a declaration of a namespace
+// declares again, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPInstantiator::FindFriendTemplate(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPTemplate	cTemplate;
+	CCPPTemplate*	pcFriend;
+
+	cTemplate.Init(NULL, pcDeclaration, NULL, false, mpcContext->GetNamespace());
+	cTemplate.mpcDeclarator = pcDeclarator;
+	cTemplate.mpcSpecifiers = pcSpecifiers;
+	pcFriend = FindSameTemplate(&cTemplate);
+	cTemplate.Kill();
+	return pcFriend;
+}
+
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -3829,8 +3937,8 @@ CCPPFunction* CCPPInstantiator::MakeInstance(CCPPTemplate* pcTemplate, CCPPTempl
 	pcMade = pcSpecialisation ? pcSpecialisation : pcTemplate;
 	pcDefinition = (CCPPSyntaxFunctionDefinition*)pcMade->mpcDefinition;
 
-	//A member template's instance also sees its class's template arguments.
-	if (pcTemplate->mpcClass)
+	//A member template's instance also sees its class's template arguments, as a friend template's does its class's.
+	if (pcTemplate->ClassAround())
 	{
 		pcBindings->mpcOuter = MemberTemplateClassBindings(pcTemplate);
 	}
@@ -3849,7 +3957,7 @@ CCPPFunction* CCPPInstantiator::MakeInstance(CCPPTemplate* pcTemplate, CCPPTempl
 	mpcContext->LeaveSubstitution();
 	mpcContext->LeaveNamespace();
 	mpcContext->LeaveBindings();
-	if (!pcTemplate->mpcClass)
+	if (!pcTemplate->ClassAround())
 	{
 		pcBindings->mpcOuter = NULL;
 	}
@@ -4194,7 +4302,7 @@ void CCPPInstantiator::CheckMemberClassDefinition(CCPPSyntaxClassSpecifier* pcSp
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplateArguments* CCPPInstantiator::MemberTemplateClassBindings(CCPPTemplate* pcTemplate)
 {
-	return pcTemplate->mpcClassDeclaration ? RenameBindings(pcTemplate->mpcClass, pcTemplate->mpcClassDeclaration) : pcTemplate->mpcClass->mpcBindings;
+	return pcTemplate->mpcClassDeclaration ? RenameBindings(pcTemplate->mpcClass, pcTemplate->mpcClassDeclaration) : pcTemplate->ClassAround()->mpcBindings;
 }
 
 
@@ -4216,7 +4324,8 @@ CCPPTemplateArguments* CCPPInstantiator::PatternBindings(CCPPTemplate* pcTemplat
 // Keeps a member template of a class being laid out.  A member function
 // template's instances are made when it is called (InstantiateFunction), a
 // member class template's when it is named (GetTemplate finds the class's).
-// Friend templates and constructor templates are left out.
+// A friend function template defined in the class is one of the class's
+// namespace.  A friend class template is left out.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration)
@@ -4308,13 +4417,17 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 		return true;
 	}
 	pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
-	if (!pcName || (pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_FRIEND)))
+	lliName = pcName ? mpcUnit->GetFunctionName(pcName->GetLast()) : -1;
+	if ((lliName == -1) || (pcName->GetLast()->meKind == CPPNC_Destructor))
 	{
 		return true;
 	}
-	lliName = mpcUnit->GetFunctionName(pcName->GetLast());
-	if ((lliName == -1) || (pcName->GetLast()->meKind == CPPNC_Destructor))
+	if (pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_FRIEND))
 	{
+		if (pcDeclaration->GetKind() == CPPS_FunctionDefinition)
+		{
+			return FriendTemplate(pcClass, pcTemplateDeclaration, (CCPPSyntaxFunctionDefinition*)pcDeclaration, lliName);
+		}
 		return true;
 	}
 

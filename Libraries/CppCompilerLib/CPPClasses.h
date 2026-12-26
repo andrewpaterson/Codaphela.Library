@@ -66,6 +66,8 @@ public:
 	CCPPSymbol*				LinkageTypedef(CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPClass*				FindClass(int64 lliName, CCPPScope* pcLookup);
 	bool					CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool					DeclareFriends(CCPPSyntaxClassSpecifier* pcSpecifier);
+	static bool				Befriends(CCPPSyntaxClassSpecifier* pcSpecifier);
 	bool					CompleteWhere(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool					IsDefinedAround(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool					IsDefinedAround(CCPPSyntaxClassSpecifier* pcSpecifier, CCPPSyntax* pcNode);

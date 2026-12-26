@@ -435,6 +435,79 @@ bool CCPPClasses::IsDefinedAround(CCPPSyntaxClassSpecifier* pcSpecifier, CCPPSyn
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+// Whether a friend function, or a friend function template, is declared or
+// defined in the class.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::Befriends(CCPPSyntaxClassSpecifier* pcSpecifier)
+{
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
+	CCPPSyntax*						pcMember;
+	size							i;
+
+	for (i = 0; i < pcSpecifier->macpMembers.NumElements(); i++)
+	{
+		pcMember = pcSpecifier->macpMembers.GetPtr(i);
+		pcMember = (pcMember->GetKind() == CPPS_TemplateDeclaration) ? ((CCPPSyntaxTemplateDeclaration*)pcMember)->mpcDeclaration : pcMember;
+		pcSpecifiers = NULL;
+		if (pcMember && (pcMember->GetKind() == CPPS_FunctionDefinition))
+		{
+			pcSpecifiers = ((CCPPSyntaxFunctionDefinition*)pcMember)->mpcSpecifiers;
+		}
+		else if (pcMember && (pcMember->GetKind() == CPPS_SimpleDeclaration))
+		{
+			//(friend class D; has no declarator.)
+			pcSimple = (CCPPSyntaxSimpleDeclaration*)pcMember;
+			pcSpecifiers = (pcSimple->macpDeclarators.NumElements() > 0) ? pcSimple->mpcSpecifiers : NULL;
+		}
+		if (pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_FRIEND))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lays out a class of a namespace that has friend functions, and those
+// nested in it that do, where it is defined: its layout declares them, and
+// they are the namespace's, which may declare them again and call them
+// though nothing uses the class.  False after an error.  [class.friend] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::DeclareFriends(CCPPSyntaxClassSpecifier* pcSpecifier)
+{
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
+	CCPPClass*						pcClass;
+	size							i;
+	bool							bResult;
+
+	bResult = true;
+	if (Befriends(pcSpecifier))
+	{
+		pcClass = pcSpecifier->mpcSymbol ? GetClass(pcSpecifier->mpcSymbol, pcSpecifier) : NULL;
+		bResult = !pcClass || pcClass->IsBeingMade() || CompleteClass(pcClass, pcSpecifier);
+	}
+	for (i = 0; i < pcSpecifier->macpMembers.NumElements(); i++)
+	{
+		pcSimple = CCPPSyntaxSimpleDeclaration::Of(pcSpecifier->macpMembers.GetPtr(i));
+		pcSpecifiers = pcSimple ? pcSimple->mpcSpecifiers : NULL;
+		if (pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_ClassSpecifier))
+		{
+			bResult &= DeclareFriends((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType);
+		}
+	}
+	return bResult;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
 bool CCPPClasses::CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
 {
 	SCPPNeededBy*	psPrevious;
@@ -838,6 +911,10 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 		{
 			return true;
 		}
+		if (bFriend)
+		{
+			pcFunction->mapcFriendOf.Add(pcClass);
+		}
 		if (IsDeclaredAgainInClass(pcClass, pcFunction, uiMembers))
 		{
 			return mpcDiagnostics->Defer(pcDefinition->mpcDeclarator->miFirstToken, "The member function is declared twice in its class");
@@ -869,7 +946,11 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 				}
 				else
 				{
-					mpcUnit->GetFunctionDeclarer()->DeclareQuietly(pcSpecifiers, pcInit->mpcDeclarator, NULL, CPPDA_Declaration);
+					pcFunction = mpcUnit->GetFunctionDeclarer()->DeclareQuietly(pcSpecifiers, pcInit->mpcDeclarator, NULL, CPPDA_Declaration);
+					if (pcFunction)
+					{
+						pcFunction->mapcFriendOf.Add(pcClass);
+					}
 				}
 			}
 			return true;

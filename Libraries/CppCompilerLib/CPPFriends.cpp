@@ -121,6 +121,32 @@ bool CCPPFriends::IsFriend(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInsta
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a friend template defined in a class (CCPPTemplate::mpcFriendOf)
+// is pcTemplate, which its namespace declares or another class defines.
+// [temp.over.link] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFriends::IsSameTemplate(CCPPTemplate* pcFriend, CCPPTemplate* pcTemplate)
+{
+	SCPPFriend	sFriend;
+	bool		bSame;
+
+	if ((pcFriend->mpcNamespace != pcTemplate->mpcNamespace) || !InitFriend(&sFriend, pcFriend->mpcFriendOf->mpcSpecifier, pcFriend->FunctionSpecifiers(), pcFriend->FunctionDeclarator()))
+	{
+		return false;
+	}
+	sFriend.pcInstance = pcFriend->mpcFriendOf->mpcBindings ? pcFriend->mpcFriendOf : NULL;
+	sFriend.bDefined = true;
+	mpcUnit->GetDiagnostics()->BeginSilent();
+	bSame = NamesTemplate(&sFriend, pcTemplate, NULL);
+	mpcUnit->GetDiagnostics()->EndSilent();
+	return bSame;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether pcNode is in one of two declarations being compared, outside any
 // body: that it may be named there is what is being worked out.
 //
@@ -169,6 +195,7 @@ bool CCPPFriends::InitFriend(SCPPFriend* psFriend, CCPPSyntaxClassSpecifier* pcC
 	psFriend->pcClassHead = (pcInner && (pcInner == psFriend->pcHead)) ? pcInner->OuterTemplate() : pcInner;
 	psFriend->pcClass = pcClass;
 	psFriend->pcInstance = NULL;
+	psFriend->bDefined = false;
 	return psFriend->lliName != -1;
 }
 
@@ -585,6 +612,31 @@ bool CCPPFriends::NamesOneInstance(SCPPFriend* psFriend, CCPPTemplate* pcTemplat
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a friend template's parameters and return type are written as
+// another's, for two whose types only their arguments tell:
+// auto F(T t) -> decltype(t->n).  [temp.over.link] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFriends::IsWrittenAs(SCPPFriend* psFriend, CCPPTemplate* pcTemplate)
+{
+	CChars	szFriend;
+	CChars	szOther;
+	bool	bSame;
+
+	szFriend.Init();
+	szOther.Init();
+	mpcUnit->GetInstantiator()->FunctionTemplateSignature(psFriend->pcHead, psFriend->pcDeclarator, &szFriend);
+	mpcUnit->GetInstantiator()->FunctionTemplateSignature(pcTemplate->mpcDeclaration, pcTemplate->FunctionDeclarator(), &szOther);
+	bSame = szFriend.Equals(&szOther);
+	szOther.Kill();
+	szFriend.Kill();
+	return bSame;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // template<class T> friend int F(T);: whether pcTemplate is the template it
 // declares, with the same template parameters and the same type.  The type
 // is compared for the instance's arguments, or those being put into the
@@ -639,13 +691,13 @@ bool CCPPFriends::SameTemplateType(SCPPFriend* psFriend, CCPPTemplate* pcTemplat
 	if (bSame)
 	{
 		pcOwn = pcInstantiator->RenamedBindings(pcArguments, pcTemplate->mpcDeclaration);
-		pcOwn->mpcOuter = pcTemplate->mpcClass ? pcInstantiator->MemberTemplateClassBindings(pcTemplate) : NULL;
+		pcOwn->mpcOuter = pcTemplate->ClassAround() ? pcInstantiator->MemberTemplateClassBindings(pcTemplate) : NULL;
 		mpcContext->EnterNamespace(pcTemplate->mpcNamespace);
 		mpcContext->EnterBindings(pcOwn);
 		psType = mpcUnit->GetDeclarators()->GetDeclaredFunctionType(pcTemplate->FunctionSpecifiers(), pcTemplate->FunctionDeclarator());
 		mpcContext->LeaveBindings();
 		mpcContext->LeaveNamespace();
-		bSame = (psFriendType && psType) ? psFriendType->Same(psType) : (psFriendType == psType);
+		bSame = (psFriendType && psType) ? psFriendType->Same(psType) : ((psFriendType == psType) && (!psFriend->bDefined || IsWrittenAs(psFriend, pcTemplate)));
 	}
 	EndComparing();
 	return bSame;

@@ -44,6 +44,7 @@ struct SCPPFriend
 	CCPPSyntaxTemplateDeclaration*	pcClassHead;	//Those of the class it is a member of (template<class T> friend int B<T>::F();), or NULL.
 	CCPPSyntaxClassSpecifier*		pcClass;		//The class that declares it a friend...
 	CCPPClass*						pcInstance;		//...and which instance of it, NULL where it has none.
+	bool							bDefined;		//It is a template defined in the class, asked whether it is another (IsSameTemplate).
 
 	bool	IsMember(void) const;
 	bool	HasArguments(void) const;
@@ -80,6 +81,7 @@ protected:
 public:
 	void	Init(CCPPUnit* pcUnit);
 
+	bool	IsSameTemplate(CCPPTemplate* pcFriend, CCPPTemplate* pcTemplate);
 	bool	IsFriend(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode, SCPPSubstitution* psSubstitution, bool bFunction);
 	bool	IsCompared(CCPPSyntax* pcNode);
 
@@ -101,6 +103,7 @@ protected:
 	bool					NamesFunction(SCPPFriend* psFriend, CCPPFunction* pcFunction);
 	bool					NamesInstance(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, CChars* pszArguments, CCPPFunction* pcFunction);
 	bool					NamesOneInstance(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, CChars* pszArguments);
+	bool					IsWrittenAs(SCPPFriend* psFriend, CCPPTemplate* pcTemplate);
 	bool					NamesTemplate(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, CCPPFunction* pcFunction);
 	bool					SameTemplateType(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcArguments, CCPPClass* pcClass);
 	CCPPTemplateArguments*	SubstitutedArguments(void);

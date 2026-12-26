@@ -275,7 +275,7 @@ rights to `B`'s protected members ([protected members](#protected-members)).
 
 ### Friends defined in the class
 
-<!-- tests AccessFriendBodyInClassScope AccessFriendsDefinedInClassTemplate -->
+<!-- tests AccessFriendBodyInClassScope AccessFriendsDefinedInClassTemplate DeclFriend* -->
 
 A friend function may be defined in its friend declaration, if the class isn't local and the
 function's name isn't qualified ([class.friend] p6).  It is a function of the class's namespace,
@@ -287,8 +287,15 @@ A function first declared in a friend declaration isn't found by ordinary lookup
 argument-dependent lookup through the class ([namespace.memdef] p3,
 [basic.lookup.argdep] p4): `Twice(c)` with a `C` argument finds the friend defined in `C`
 `#!case AccessFriendFunction`, and `Get()` with no argument of the class is refused
-`#!case AccessFriendDefinedInClassNotFoundRefused`.  A declaration of it in the namespace makes it
-found as any function.  Friends defined in a class template, `friend int G(const R& r)` and
+`#!case AccessFriendDefinedInClassNotFoundRefused`.  The class may be the argument's own, its base, the
+one it is nested in, or that of what it points to or is an instance for, and so in the class itself
+([basic.lookup.argdep] p2, `#!case DeclFriendFound`).  No other call finds the friend
+([`CCPPOverloads::TakesFunction`]), whatever objects of the class there are
+`#!case DeclFriendNotFoundRefused`, nor one in the class with no argument of it
+`#!case DeclFriendInClassRefused`, nor an operator `#!case DeclFriendOperatorNotFoundRefused`, and
+its name is no function's address `#!case DeclFriendAddressRefused`.  A declaration of it in the
+namespace makes it found as any function after that `#!case DeclFriendDeclaredAfter`, and not before
+`#!case DeclFriendDefinedAfterCallRefused`.  Friends defined in a class template, `friend int G(const R& r)` and
 `friend bool operator==`, are found the same way for each instance
 `#!case AccessFriendsDefinedInClassTemplate`.
 

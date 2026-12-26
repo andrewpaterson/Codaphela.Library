@@ -88,6 +88,8 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	mbVariadic = false;
 	mpcDefinition = NULL;
 	mpcDeclarator = NULL;
+	mpcVisibleDeclarator = NULL;
+	mapcFriendOf.Init();
 	mpcBindings = pcClass ? pcClass->mpcBindings : NULL;
 	mbInline = false;
 	mbQueued = false;
@@ -110,6 +112,7 @@ void CCPPFunction::Kill(void)
 {
 	mcExceptions.Kill();
 	mszArguments.Kill();
+	mapcFriendOf.Kill();
 	mapcDefaults.Kill();
 	mapsParameters.Kill();
 }
@@ -220,6 +223,7 @@ void CCPPFunction::Adopt(SCPPSignature* psSignature)
 
 	mpcNamespace = psSignature->pcNamespace;
 	mpcDeclarator = psSignature->pcDeclarator;
+	mpcVisibleDeclarator = psSignature->Says(CPPDS_FRIEND) ? NULL : psSignature->pcDeclarator;
 	for (i = 0; i < psSignature->apsParameters.NumElements(); i++)
 	{
 		mapsParameters.Add(psSignature->apsParameters.GetPtr(i));
@@ -257,6 +261,10 @@ void CCPPFunction::Redeclare(SCPPSignature* psSignature)
 	mbCLinkage |= psSignature->bCLinkage;
 	mbExplicit |= psSignature->Says(CPPDS_EXPLICIT);
 	mbConstexpr |= psSignature->Says(CPPDS_CONSTEXPR);
+	if (!mpcVisibleDeclarator && !psSignature->Says(CPPDS_FRIEND) && !psSignature->IsInBlock())
+	{
+		mpcVisibleDeclarator = psSignature->pcDeclarator;
+	}
 }
 
 
@@ -447,6 +455,19 @@ CCPPSyntaxName* CCPPFunction::DeclaredName(void) const
 {
 	return mpcDeclarator ? mpcDeclarator->GetName() : NULL;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether only classes declare the function, as their friend: a call finds
+// it through the class of an argument alone.  [namespace.memdef] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunction::IsHidden(void) const
+{
+	return !mpcVisibleDeclarator && (mapcFriendOf.NumElements() > 0);
+}
+
 
 
 //////////////////////////////////////////////////////////////////////////
