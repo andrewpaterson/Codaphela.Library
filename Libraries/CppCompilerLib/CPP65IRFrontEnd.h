@@ -574,6 +574,9 @@ protected:
 	bool			Operand(CCPPSyntax* pcExpression, SCPP65IRValue* psValue);
 	bool			Operate(ECppTokens eOperator, SCPP65IRValue* psLeft, SCPP65IRValue* psRight, SCPP65IRValue* psResult);
 	bool			Compare(ECppTokens eOperator, SCPP65IRValue* psLeft, SCPP65IRValue* psRight, SIRReference* psCondition);
+	bool			StartConditional(CCPPSyntaxConditionalExpression* pcConditional, CIRBlock** ppcFalse, CIRBlock** ppcEnd);
+	CIRBlock*		ElseConditional(CIRBlock* pcFalse, CIRBlock* pcEnd);
+	void			EndConditional(CIRBlock* pcEnd);
 	bool			ConditionalExpression(CCPPSyntaxConditionalExpression* pcConditional, SCPP65IRValue* psValue);
 	bool			ConditionalPlace(CCPPSyntaxConditionalExpression* pcConditional, SCPP65IRPlace* psPlace);
 	bool			ObjectConditional(CCPPSyntaxConditionalExpression* pcConditional, SCPP65IRPlace* psInto, SCPP65IRValue* psValue);

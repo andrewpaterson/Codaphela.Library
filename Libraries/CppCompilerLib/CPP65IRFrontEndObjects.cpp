@@ -40,7 +40,6 @@ bool CCPP65IRFrontEnd::ObjectConditional(CCPPSyntaxConditionalExpression* pcCond
 {
 	SCPP65Type*		psTrue;
 	SCPP65Type*		psFalse;
-	CIRBlock*		pcTrue;
 	CIRBlock*		pcFalse;
 	CIRBlock*		pcEnd;
 	CIRBlock*		pcTrueEnd;
@@ -74,15 +73,10 @@ bool CCPP65IRFrontEnd::ObjectConditional(CCPPSyntaxConditionalExpression* pcCond
 		}
 	}
 
-	pcTrue = NewBlock();
-	pcFalse = NewBlock();
-	pcEnd = NewBlock();
-	if (!Condition(pcConditional->mpcCondition, pcTrue, pcFalse))
+	if (!StartConditional(pcConditional, &pcFalse, &pcEnd))
 	{
 		return false;
 	}
-	miConditional++;
-	StartBlock(pcTrue);
 	if (bLvalue ? !Place(pcConditional->mpcTrue, &sTrue) : !Construct(&sPlace, NULL, pcConditional->mpcTrue))
 	{
 		return false;
@@ -91,9 +85,7 @@ bool CCPP65IRFrontEnd::ObjectConditional(CCPPSyntaxConditionalExpression* pcCond
 	{
 		sTrue.sAddress = BaseAddress(sTrue.sAddress, psTrue->pcClass, pcClass, false);
 	}
-	pcTrueEnd = mpcBlock;
-	JumpTo(pcEnd);
-	StartBlock(pcFalse);
+	pcTrueEnd = ElseConditional(pcFalse, pcEnd);
 	if (bLvalue ? !Place(pcConditional->mpcFalse, &sFalse) : !Construct(&sPlace, NULL, pcConditional->mpcFalse))
 	{
 		return false;
@@ -102,8 +94,7 @@ bool CCPP65IRFrontEnd::ObjectConditional(CCPPSyntaxConditionalExpression* pcCond
 	{
 		sFalse.sAddress = BaseAddress(sFalse.sAddress, psFalse->pcClass, pcClass, false);
 	}
-	miConditional--;
-	JumpTo(pcEnd);
+	EndConditional(pcEnd);
 	psValue->psType = psType;
 	if (bLvalue)
 	{

@@ -695,6 +695,58 @@ bool CCPP65IRFrontEnd::Compare(ECppTokens eOperator, SCPP65IRValue* psLeft, SCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// c ? x : y's branch: c worked out, and x's block started.  After x comes
+// ElseConditional, which starts y's and returns the block x ended in, for a
+// phi, and after y EndConditional.  Both ways go to *ppcEnd, which the
+// caller starts once its phis are made.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::StartConditional(CCPPSyntaxConditionalExpression* pcConditional, CIRBlock** ppcFalse, CIRBlock** ppcEnd)
+{
+	CIRBlock*	pcTrue;
+
+	pcTrue = NewBlock();
+	*ppcFalse = NewBlock();
+	*ppcEnd = NewBlock();
+	if (!Condition(pcConditional->mpcCondition, pcTrue, *ppcFalse))
+	{
+		return false;
+	}
+	//A temporary made by only one of them is destroyed only if it was made (Temporary).
+	miConditional++;
+	StartBlock(pcTrue);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CIRBlock* CCPP65IRFrontEnd::ElseConditional(CIRBlock* pcFalse, CIRBlock* pcEnd)
+{
+	CIRBlock*	pcTrueEnd;
+
+	pcTrueEnd = mpcBlock;
+	JumpTo(pcEnd);
+	StartBlock(pcFalse);
+	return pcTrueEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::EndConditional(CIRBlock* pcEnd)
+{
+	miConditional--;
+	JumpTo(pcEnd);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // c ? x : y.  The two values meet in a phi.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -703,7 +755,6 @@ bool CCPP65IRFrontEnd::ConditionalExpression(CCPPSyntaxConditionalExpression* pc
 	SCPP65Type*		psTrue;
 	SCPP65Type*		psFalse;
 	SCPP65Type*		psType;
-	CIRBlock*		pcTrue;
 	CIRBlock*		pcFalse;
 	CIRBlock*		pcEnd;
 	CIRBlock*		pcTrueEnd;
@@ -742,16 +793,10 @@ bool CCPP65IRFrontEnd::ConditionalExpression(CCPPSyntaxConditionalExpression* pc
 		return Unsupported(__FILE__, __LINE__);
 	}
 
-	pcTrue = NewBlock();
-	pcFalse = NewBlock();
-	pcEnd = NewBlock();
-	if (!Condition(pcConditional->mpcCondition, pcTrue, pcFalse))
+	if (!StartConditional(pcConditional, &pcFalse, &pcEnd))
 	{
 		return false;
 	}
-	//A temporary made by only one of them is destroyed only if it was made (Temporary).
-	miConditional++;
-	StartBlock(pcTrue);
 	if (!(bObject ? ValueFor(pcConditional->mpcTrue, psType, &sTrue) : Value(pcConditional->mpcTrue, &sTrue)) || (!bThrowTrue && !Convert(&sTrue, psType)))
 	{
 		return false;
@@ -761,9 +806,7 @@ bool CCPP65IRFrontEnd::ConditionalExpression(CCPPSyntaxConditionalExpression* pc
 		//Where the throw's block (which isn't reached) joins: a value for the phi.
 		sTrue.sValue = mpcFunction->AddConstant(IRTypeOf(psType), 0);
 	}
-	pcTrueEnd = mpcBlock;
-	JumpTo(pcEnd);
-	StartBlock(pcFalse);
+	pcTrueEnd = ElseConditional(pcFalse, pcEnd);
 	if (!(bObject ? ValueFor(pcConditional->mpcFalse, psType, &sFalse) : Value(pcConditional->mpcFalse, &sFalse)) || (!bThrowFalse && !Convert(&sFalse, psType)))
 	{
 		return false;
@@ -772,8 +815,7 @@ bool CCPP65IRFrontEnd::ConditionalExpression(CCPPSyntaxConditionalExpression* pc
 	{
 		sFalse.sValue = mpcFunction->AddConstant(IRTypeOf(psType), 0);
 	}
-	miConditional--;
-	JumpTo(pcEnd);
+	EndConditional(pcEnd);
 	psValue->psType = psType;
 	if (!psType->IsVoid())
 	{
@@ -813,7 +855,6 @@ bool CCPP65IRFrontEnd::Operands(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IRVa
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ConditionalPlace(CCPPSyntaxConditionalExpression* pcConditional, SCPP65IRPlace* psPlace)
 {
-	CIRBlock*		pcTrue;
 	CIRBlock*		pcFalse;
 	CIRBlock*		pcEnd;
 	CIRBlock*		pcTrueEnd;
@@ -829,29 +870,20 @@ bool CCPP65IRFrontEnd::ConditionalPlace(CCPPSyntaxConditionalExpression* pcCondi
 		return Unsupported(__FILE__, __LINE__);
 	}
 
-	pcTrue = NewBlock();
-	pcFalse = NewBlock();
-	pcEnd = NewBlock();
-	if (!Condition(pcConditional->mpcCondition, pcTrue, pcFalse))
+	if (!StartConditional(pcConditional, &pcFalse, &pcEnd))
 	{
 		return false;
 	}
-	//A temporary made by only one of them is destroyed only if it was made (Temporary).
-	miConditional++;
-	StartBlock(pcTrue);
 	if (!Place(pcConditional->mpcTrue, &sTrue))
 	{
 		return false;
 	}
-	pcTrueEnd = mpcBlock;
-	JumpTo(pcEnd);
-	StartBlock(pcFalse);
+	pcTrueEnd = ElseConditional(pcFalse, pcEnd);
 	if (!Place(pcConditional->mpcFalse, &sFalse))
 	{
 		return false;
 	}
-	miConditional--;
-	JumpTo(pcEnd);
+	EndConditional(pcEnd);
 	if (sTrue.bEither || sFalse.bEither)
 	{
 		return Unsupported(__FILE__, __LINE__);
