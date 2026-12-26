@@ -104,6 +104,8 @@ void CEmbeddedObject::ValidateFroms(void)
 
 	//A stack from is kept by the address of its pointer (or collection), so one that has been moved (copied in a
 	//CArrayTemplate that grew, memcpy) no longer points to this.  Pointers are only on the stack or fields of objects (CPointer).
+	//A worker's collection leaves the main objects it holds out of its pointer tos (KeepWorkersOwnTos), and is the worker's
+	//to read: it isn't asked.
 	for (pcStackPointer = mpcStackFroms; pcStackPointer; pcStackPointer = pcStackPointer->GetNext())
 	{
 		psStackPointer = pcStackPointer->Get();
@@ -111,7 +113,7 @@ void CEmbeddedObject::ValidateFroms(void)
 		{
 			gcLogger.Error2(__METHOD__, " Object {", ObjectToString(this), "} has a Stack-From Pointer [", PointerToString(psStackPointer->u.pvPointer), "] that no longer points to it.  Was the Pointer moved?", NULL);
 		}
-		else if ((psStackPointer->eType == SPT_Collection) && !((CBaseObject*)psStackPointer->u.pcCollection)->ContainsPointerTo(this))
+		else if ((psStackPointer->eType == SPT_Collection) && !IsAcross(psStackPointer->u.pcCollection->GetWorkerObjects(), this) && !((CBaseObject*)psStackPointer->u.pcCollection)->ContainsPointerTo(this))
 		{
 			gcLogger.Error2(__METHOD__, " Object {", ObjectToString(this), "} has a Stack-From Collection that no longer contains it.  Was the Collection moved?", NULL);
 		}
