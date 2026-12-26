@@ -1,13 +1,11 @@
-Status: not started 2026-12-26 — a plan, not a go-ahead; its questions are answered and built into the steps
+Status: in progress 2026-12-26 — started; its questions are answered and built into the steps
 
 Compiler documentation fixes (plan, 2026-12-26)
 ===============================================
 
 All 58 compiler pages were read in full, every line; about 535 findings came out of it. No page has been changed.
 The findings, each with file, line, evidence and proposed words, are the fourteen reports in
-/home/andrew/tmp/compiler-docs-review/ on the machine that read them, not in a repository (report-A-... to
-report-N-...). A finding is cited below as letter and
-number: H2 is finding 2 of report H. I spot-checked twelve of the worst against N4140, the code and git; all held.
+CompilerDocsReview beside this file (report-A-... to report-N-...). A finding is cited below as letter and number: H2 is finding 2 of report H. I spot-checked twelve of the worst against N4140, the code and git; all held.
 
 What was found, in short
 ------------------------
@@ -105,4 +103,3 @@ For each step
 
 - One commit a page or a small group of pages, in the page's own repository, not pushed.
 - After each: tools/check_test_coverage.py, then web.py build (strict), since anchors and hidden test comments move.
-- Copy the fourteen reports out of ~/tmp into the repository first if this plan is to be built over several days.
