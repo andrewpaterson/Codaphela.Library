@@ -81,11 +81,7 @@ void CCPPSyntaxFunctionSuffix::PrettyPrint(CChars* pszDest, int iDepth)
 		pszDest->Append(' ');
 		mpcExceptionSpecification->PrettyPrint(pszDest, iDepth);
 	}
-	if (macpAttributes.NumElements() > 0)
-	{
-		pszDest->Append(' ');
-		PrintList(pszDest, &macpAttributes, " ", iDepth);
-	}
+	PrintAttributes(pszDest, &macpAttributes, iDepth);
 	if (mpcTrailingReturn)
 	{
 		pszDest->Append(" -> ");

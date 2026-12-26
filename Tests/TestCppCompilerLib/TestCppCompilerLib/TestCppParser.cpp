@@ -914,6 +914,49 @@ struct SW\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// [[attributes]] after a class, enum or namespace key or name, a declarator, an
+// enumerator or a function's parameters are written where they were.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppParserAttributes(void)
+{
+	SParsedText		sParsed;
+	CChars			sz;
+
+	AssertTrue(sParsed.Init("\
+class [[nodiscard]] CKept final { int m; };\n\
+struct [[deprecated, maybe_unused]] SOld;\n\
+enum class [[nodiscard]] EKind : int { One [[deprecated]] = 1, Two };\n\
+namespace NOld [[deprecated]] { int x; }\n\
+int giUnused [[maybe_unused]] = 1;\n\
+void Old(int i) [[deprecated]];"));
+	AssertInt(0, sParsed.iErrors);
+
+	sz.Init();
+	AssertString("\
+class [[nodiscard]] CKept final\n\
+{\n\
+	int m;\n\
+};\n\
+struct [[deprecated, maybe_unused]] SOld;\n\
+enum class [[nodiscard]] EKind : int\n\
+{\n\
+	One [[deprecated]] = 1,\n\
+	Two\n\
+};\n\
+namespace NOld [[deprecated]]\n\
+{\n\
+	int x;\n\
+}\n\
+int giUnused [[maybe_unused]] = 1;\n\
+void Old(int i) [[deprecated]];\n", sParsed.Print(&sz));
+	sz.Kill();
+	sParsed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Range-based for, and new and delete of arrays.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2195,6 +2238,7 @@ void TestCppParser(void)
 	TestCppParserExceptions();
 	TestCppParserCastsAndTypeQueries();
 	TestCppParserModernDeclarations();
+	TestCppParserAttributes();
 	TestCppParserRangeForNewAndDelete();
 	TestCppParserOperators();
 	TestCppParserOutOfLineMembers();

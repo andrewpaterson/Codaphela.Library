@@ -65,17 +65,9 @@ void CCPPSyntaxNamespace::PrettyPrint(CChars* pszDest, int iDepth)
 		pszDest->Append(' ');
 		AppendToken(pszDest, miName);
 	}
-	if (macpAttributes.NumElements() > 0)
-	{
-		pszDest->Append(' ');
-		PrintList(pszDest, &macpAttributes, " ", iDepth);
-	}
+	PrintAttributes(pszDest, &macpAttributes, iDepth);
+	PrintDeclarationBlock(pszDest, &macpDeclarations, iDepth);
 	pszDest->AppendNewLine();
-	Indent(pszDest, iDepth);
-	pszDest->Append("{\n");
-	PrintDeclarations(pszDest, &macpDeclarations, iDepth + 1);
-	Indent(pszDest, iDepth);
-	pszDest->Append("}\n");
 }
 
 

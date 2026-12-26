@@ -360,6 +360,38 @@ void CCPPSyntax::PrintDeclarations(CChars* pszDest, CArraySyntax* papcNodes, int
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The declarations in braces, on lines of their own, with no new line after
+// the last.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSyntax::PrintDeclarationBlock(CChars* pszDest, CArraySyntax* papcNodes, int iDepth)
+{
+	pszDest->AppendNewLine();
+	Indent(pszDest, iDepth);
+	pszDest->Append("{\n");
+	PrintDeclarations(pszDest, papcNodes, iDepth + 1);
+	Indent(pszDest, iDepth);
+	pszDest->Append('}');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The attributes, if there are any, after a space.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSyntax::PrintAttributes(CChars* pszDest, CArraySyntax* papcAttributes, int iDepth)
+{
+	if (papcAttributes->NumElements() > 0)
+	{
+		pszDest->Append(' ');
+		PrintList(pszDest, papcAttributes, " ", iDepth);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPSyntax::PrintStatements(CChars* pszDest, CArraySyntax* papcNodes, int iDepth)

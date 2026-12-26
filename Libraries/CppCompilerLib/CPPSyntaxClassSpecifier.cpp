@@ -60,11 +60,7 @@ void CCPPSyntaxClassSpecifier::Kill(void)
 void CCPPSyntaxClassSpecifier::PrettyPrint(CChars* pszDest, int iDepth)
 {
 	PrintKeyword(pszDest, meKey);
-	if (macpAttributes.NumElements() > 0)
-	{
-		pszDest->Append(' ');
-		PrintList(pszDest, &macpAttributes, " ", iDepth);
-	}
+	PrintAttributes(pszDest, &macpAttributes, iDepth);
 	if (mpcName)
 	{
 		pszDest->Append(' ');
@@ -79,12 +75,7 @@ void CCPPSyntaxClassSpecifier::PrettyPrint(CChars* pszDest, int iDepth)
 		pszDest->Append(" : ");
 		PrintList(pszDest, &macpBases, ", ", iDepth);
 	}
-	pszDest->AppendNewLine();
-	Indent(pszDest, iDepth);
-	pszDest->Append("{\n");
-	PrintDeclarations(pszDest, &macpMembers, iDepth + 1);
-	Indent(pszDest, iDepth);
-	pszDest->Append('}');
+	PrintDeclarationBlock(pszDest, &macpMembers, iDepth);
 }
 
 

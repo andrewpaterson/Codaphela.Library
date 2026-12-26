@@ -84,11 +84,7 @@ void CCPPSyntaxDeclarator::PrettyPrint(CChars* pszDest, int iDepth)
 		mpcName->PrettyPrint(pszDest, iDepth);
 	}
 	PrintList(pszDest, &macpSuffixes, "", iDepth);
-	if (macpAttributes.NumElements() > 0)
-	{
-		pszDest->Append(' ');
-		PrintList(pszDest, &macpAttributes, " ", iDepth);
-	}
+	PrintAttributes(pszDest, &macpAttributes, iDepth);
 }
 
 

@@ -60,11 +60,7 @@ void CCPPSyntaxElaboratedTypeSpecifier::PrettyPrint(CChars* pszDest, int iDepth)
 		pszDest->Append(' ');
 		PrintKeyword(pszDest, meScopeKey);
 	}
-	if (macpAttributes.NumElements() > 0)
-	{
-		pszDest->Append(' ');
-		PrintList(pszDest, &macpAttributes, " ", iDepth);
-	}
+	PrintAttributes(pszDest, &macpAttributes, iDepth);
 	pszDest->Append(' ');
 	PrintNode(pszDest, mpcName, iDepth);
 	if (mpcBase)

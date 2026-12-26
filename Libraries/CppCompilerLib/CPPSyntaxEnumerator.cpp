@@ -53,11 +53,7 @@ void CCPPSyntaxEnumerator::Kill(void)
 void CCPPSyntaxEnumerator::PrettyPrint(CChars* pszDest, int iDepth)
 {
 	AppendToken(pszDest, miName);
-	if (macpAttributes.NumElements() > 0)
-	{
-		pszDest->Append(' ');
-		PrintList(pszDest, &macpAttributes, " ", iDepth);
-	}
+	PrintAttributes(pszDest, &macpAttributes, iDepth);
 	if (mpcValue)
 	{
 		pszDest->Append(" = ");

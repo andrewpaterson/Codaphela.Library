@@ -56,12 +56,8 @@ void CCPPSyntaxLinkageSpecification::PrettyPrint(CChars* pszDest, int iDepth)
 	AppendToken(pszDest, miLanguage);
 	if (mbBraced)
 	{
+		PrintDeclarationBlock(pszDest, &macpDeclarations, iDepth);
 		pszDest->AppendNewLine();
-		Indent(pszDest, iDepth);
-		pszDest->Append("{\n");
-		PrintDeclarations(pszDest, &macpDeclarations, iDepth + 1);
-		Indent(pszDest, iDepth);
-		pszDest->Append("}\n");
 	}
 	else
 	{
