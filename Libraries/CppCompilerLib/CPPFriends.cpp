@@ -132,6 +132,7 @@ bool CCPPFriends::IsCompared(CCPPSyntax* pcNode)
 
 	for (pcParent = mpsCompared ? pcNode : NULL; pcParent && (pcParent->GetKind() != CPPS_CompoundStatement) && (pcParent->GetKind() != CPPS_MemberInitializer); pcParent = pcParent->mpcParent)
 	{
+		//noinspection ListByHand: a chain through the comparisons under way, each on the stack of the function making it: an array would allocate for each.
 		for (psCompared = mpsCompared; psCompared; psCompared = psCompared->psPrevious)
 		{
 			if ((pcParent == psCompared->pcFriend) || (pcParent == psCompared->pcOther))
