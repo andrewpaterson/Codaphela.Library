@@ -618,6 +618,133 @@ void TestCookedMeshEdges(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A sheet of iAcross by iDown squares, two faces each, whose corners are
+// the vertices it's cooked to.  Each corner has iWeights weights, all the
+// same, if there are any.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMeshEditor> TestCookedSheet(int iAcross, int iDown, int iWeights)
+{
+	Ptr<CMeshEditor>	pEditor;
+	CMesh*				pcMesh;
+	SSkinWeight*		psWeight;
+	int					x;
+	int					y;
+	int					i;
+	int					iCorner;
+
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pcMesh = &pEditor->mpMesh;
+	pcMesh->mcSkin.mbInUse = iWeights > 0;
+	for (y = 0; y <= iDown; y++)
+	{
+		for (x = 0; x <= iAcross; x++)
+		{
+			iCorner = pcMesh->NumCorners();
+			pEditor->AddCorner((float32)x, (float32)y, 0);
+			for (i = 0; i < iWeights; i++)
+			{
+				psWeight = pcMesh->mcSkin.mcSkinVerts.Get((size)iCorner)->mcWeights.Add();
+				psWeight->iMatrix = i;
+				psWeight->fWeight = 1.0f;
+			}
+		}
+	}
+	for (y = 0; y < iDown; y++)
+	{
+		for (x = 0; x < iAcross; x++)
+		{
+			iCorner = y * (iAcross + 1) + x;
+			pEditor->AddFace(iCorner, iCorner + 1, iCorner + iAcross + 2);
+			pEditor->AddFace(iCorner, iCorner + iAcross + 2, iCorner + iAcross + 1);
+		}
+	}
+	return pEditor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sheet is cooked, a vertex for each corner.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestCookedSheet(CCookedMesh* pcCooked, int iAcross, int iDown, int iWeights)
+{
+	Ptr<CMeshEditor>	pEditor;
+	size				uiVertices;
+	bool				bCooked;
+
+	pEditor = TestCookedSheet(iAcross, iDown, iWeights);
+	uiVertices = (size)((iAcross + 1) * (iDown + 1));
+	bCooked = pcCooked->Cook(&pEditor->mpMesh);
+	AssertTrue(bCooked);
+	if (!bCooked)
+	{
+		return;
+	}
+	AssertSize(uiVertices, pcCooked->NumVertices());
+	AssertSize(uiVertices, pcCooked->masNormals.NumElements());
+	AssertSize(uiVertices, pcCooked->maiCorners.NumElements());
+	AssertSize((size)(iAcross * iDown * 2), pcCooked->NumTriangles());
+	AssertFloat((float32)iAcross, pcCooked->msMax.x, 3);
+	AssertFloat((float32)iDown, pcCooked->msMax.y, 3);
+	AssertInt((iAcross + 1) * (iDown + 1) * iWeights, (int)pcCooked->masSkinWeights.NumElements());
+	AssertInt(iAcross * iDown * 6, (int)pcCooked->masSubmeshes.Get(0)->uiNumIndices);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sheet is too big where size is 16 bits: it isn't cooked, and nothing
+// is left of it.  It is cooked where size is wider.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestCookedTooBig(CCookedMesh* pcCooked, int iAcross, int iDown, int iWeights)
+{
+#if defined(SIZE_16)
+	Ptr<CMeshEditor>	pEditor;
+
+	pEditor = TestCookedSheet(iAcross, iDown, iWeights);
+	AssertFalse(pcCooked->Cook(&pEditor->mpMesh));
+	AssertSize(0, pcCooked->NumVertices());
+	AssertSize(0, pcCooked->NumTriangles());
+	AssertSize(0, pcCooked->masSubmeshes.NumElements());
+	AssertSize(0, pcCooked->mapMaterials.NumElements());
+	AssertFalse(pcCooked->IsSkinned());
+	AssertFloat(0.0f, pcCooked->msMax.x, 3);
+#else
+	AssertTestCookedSheet(pcCooked, iAcross, iDown, iWeights);
+#endif // SIZE_16
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The most vertices and the most triangles the HCP65 draws, 4096 of each,
+// are cooked where size is 16 bits too: past 2430 vertices each corner's
+// was made again for each of its faces.  A mesh with more vertices, triangles
+// or weights than an array holds there (each in turn) isn't cooked (it
+// wrote through NULL), and another can be after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCookedMeshBig(void)
+{
+	Ptr<CCookedMesh>	pCooked;
+
+	pCooked = OTMalloc<CCookedMesh>();
+	AssertTestCookedSheet(&pCooked, 1, 2047, 0);
+	AssertTestCookedSheet(&pCooked, 64, 32, 0);
+	AssertTestCookedSheet(&pCooked, 31, 63, 3);
+
+	AssertTestCookedTooBig(&pCooked, 1, 2187, 0);
+	AssertTestCookedTooBig(&pCooked, 99, 29, 0);
+	AssertTestCookedTooBig(&pCooked, 1, 999, 4);
+	AssertTestCookedSheet(&pCooked, 2, 2, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCookedMesh(void)
@@ -635,6 +762,7 @@ void TestCookedMesh(void)
 	TestCookedMeshTangents();
 	TestCookedMeshTwoSided();
 	TestCookedMeshEdges();
+	TestCookedMeshBig();
 
 	ObjectsKill(false);
 	NumberKill();

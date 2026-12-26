@@ -106,6 +106,9 @@ typedef CArrayTemplate<SCookedSkinWeight>		CArrayCookedSkinWeight;
 //mauiEdges.  Vertices in one place are one corner there, whatever their normals and UVs.  An edge between two triangles in one
 //plane isn't one of them, so a box has twelve and not eighteen, and one with a triangle on one side only is.
 //
+//Cook is false, and it is empty, if there isn't the memory for it.  Where size is 16 bits an array holds no more than 64KB, so
+//that is a mesh of more than 4,374 vertices (fewer with tangents) or triangles too.
+//
 //It holds its materials, in submesh order, so it's an object.
 class CCookedMesh : public CObject
 {
@@ -135,7 +138,7 @@ public:
 	void	Free(void) override;
 	void	Class(void) override;
 
-	void	Cook(CMesh* pcMesh, bool bTangents = true, CWorkProgress* pcProgress = NULL, CArrayMaterial* papOwn = NULL);
+	bool	Cook(CMesh* pcMesh, bool bTangents = true, CWorkProgress* pcProgress = NULL, CArrayMaterial* papOwn = NULL);
 	bool	Dress(CArrayMaterial* papOwn);
 	void	FindEdges(void);
 
@@ -149,8 +152,9 @@ public:
 	size	NumEdges(void) const;
 
 protected:
-	void	CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress);
-	void	CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
+	void	Empty(void);
+	bool	CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress);
+	bool	CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
 	void	CookTangents(void);
 	void	CookBounds(void);
 	void	WeldPositions(CArrayCookedUint* pauiCorners);

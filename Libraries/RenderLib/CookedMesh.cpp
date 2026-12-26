@@ -44,6 +44,10 @@ struct SCookedCorner
 };
 
 
+//Large, as where size is 16 bits it would pass 64KB before the vertices' own arrays do.
+typedef CArrayLargeTemplate<SCookedCorner>	CArrayCookedCorner;
+
+
 //What decides a face's submesh.
 struct SCookedFaceKind
 {
@@ -460,10 +464,10 @@ static void GetCookedFaceKind(CMesh* pcMesh, CArrayMaterial* papMaterials, int i
 //////////////////////////////////////////////////////////////////////////
 //
 // A position's weights, made to add up to one, most first, and none of
-// nothing.
+// nothing.  False if there isn't room for them.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddCookedSkinVertex(CCookedMesh* pcCooked, CMeshSkinVert* pcSkinVert)
+static bool AddCookedSkinVertex(CCookedMesh* pcCooked, CMeshSkinVert* pcSkinVert)
 {
 	SCookedSkinVertex*	psSkin;
 	SCookedSkinWeight*	psWeights;
@@ -491,6 +495,10 @@ static void AddCookedSkinVertex(CCookedMesh* pcCooked, CMeshSkinVert* pcSkinVert
 		if (psFrom->fWeight > 0.0f)
 		{
 			psWeights = pcCooked->masSkinWeights.Add();
+			if (psWeights == NULL)
+			{
+				return false;
+			}
 			psWeights->uiMatrix = (uint32)psFrom->iMatrix;
 			psWeights->fWeight = (float32)(psFrom->fWeight / fTotal);
 		}
@@ -509,23 +517,37 @@ static void AddCookedSkinVertex(CCookedMesh* pcCooked, CMeshSkinVert* pcSkinVert
 	}
 
 	psSkin = pcCooked->masSkinVertices.Add();
+	if (psSkin == NULL)
+	{
+		return false;
+	}
 	psSkin->uiFirst = (uint32)uiFirst;
 	psSkin->uiCount = (uint32)uiCount;
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A new vertex for a face corner.
+// A new vertex for a face corner.  False if there isn't room for it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner* psCorner, bool bUVs, bool bSkinned, bool bTangents)
+static bool AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner* psCorner, bool bUVs, bool bSkinned, bool bTangents)
 {
 	SFloat32Vec3*	psNormal;
 	SFloat32Vec2*	psUV;
+	SFloat32Vec4*	psTangent;
+	uint32			uiColour;
 
-	pcCooked->masPositions.Add(pcMesh->GetPosition(psCorner->iCorner));
+	if (pcCooked->masPositions.Add(pcMesh->GetPosition(psCorner->iCorner)) == NULL)
+	{
+		return false;
+	}
 	psNormal = pcCooked->masNormals.Add();
+	if (psNormal == NULL)
+	{
+		return false;
+	}
 	psNormal->Zero();
 	if (psCorner->iNormal >= 0)
 	{
@@ -534,6 +556,10 @@ static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner*
 	if (bUVs)
 	{
 		psUV = pcCooked->masUVs.Add();
+		if (psUV == NULL)
+		{
+			return false;
+		}
 		psUV->Init(0.0f, 0.0f);
 		if (psCorner->iUV >= 0)
 		{
@@ -542,17 +568,26 @@ static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner*
 	}
 	if (bTangents)
 	{
-		pcCooked->masTangents.Add()->Init(0.0f, 0.0f, 0.0f, (float32)psCorner->iHand);
+		psTangent = pcCooked->masTangents.Add();
+		if (psTangent == NULL)
+		{
+			return false;
+		}
+		psTangent->Init(0.0f, 0.0f, 0.0f, (float32)psCorner->iHand);
 	}
 	if (pcMesh->mcColours.InUse())
 	{
-		pcCooked->mauiColours.Add((psCorner->iColour >= 0) ? CookedVertexColour(pcMesh->mcColours.mcColours.GetValue((size)psCorner->iColour)) : COOKED_DEFAULT_COLOUR);
+		uiColour = (psCorner->iColour >= 0) ? CookedVertexColour(pcMesh->mcColours.mcColours.GetValue((size)psCorner->iColour)) : COOKED_DEFAULT_COLOUR;
+		if (!pcCooked->mauiColours.Add(uiColour))
+		{
+			return false;
+		}
 	}
-	if (bSkinned)
+	if (bSkinned && !AddCookedSkinVertex(pcCooked, pcMesh->mcSkin.mcSkinVerts.Get((size)psCorner->iCorner)))
 	{
-		AddCookedSkinVertex(pcCooked, pcMesh->mcSkin.mcSkinVerts.Get((size)psCorner->iCorner));
+		return false;
 	}
-	pcCooked->maiCorners.Add(psCorner->iCorner);
+	return pcCooked->maiCorners.Add(psCorner->iCorner);
 }
 
 
@@ -560,6 +595,7 @@ static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner*
 //
 // The submesh a face's kind is, made the first time a face of it is found,
 // so submeshes are in the order their first faces are.
+// ARRAY_ELEMENT_NOT_FOUND if there isn't room for it.
 //
 //////////////////////////////////////////////////////////////////////////
 static size FindCookedSubmesh(CCookedMesh* pcCooked, CArrayMaterial* papMaterials, SCookedFaceKind* psKind, bool bTangents)
@@ -578,6 +614,10 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CArrayMaterial* papMaterial
 	}
 	pcMaterial = (psKind->iSlot >= 0) ? papMaterials->GetPlain((size)psKind->iSlot) : NULL;
 	psSubmesh = pcCooked->masSubmeshes.Add();
+	if (psSubmesh == NULL)
+	{
+		return ARRAY_ELEMENT_NOT_FOUND;
+	}
 	psSubmesh->iSlot = psKind->iSlot;
 	psSubmesh->uiColour = CookedMaterialColour(pcMaterial);
 	psSubmesh->uiFirstIndex = 0;
@@ -587,7 +627,10 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CArrayMaterial* papMaterial
 	psSubmesh->bUnlit = (pcMaterial != NULL) && pcMaterial->msProperties.mbUnlit;
 	psSubmesh->bTwoSided = (pcMaterial != NULL) && pcMaterial->msProperties.mbTwoSided;
 	psSubmesh->bTangentBump = bTangents && CookedTangentBump(pcMaterial);
-	pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? papMaterials->Get((size)psKind->iSlot) : Ptr<CMaterial>());
+	if (!pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? papMaterials->Get((size)psKind->iSlot) : Ptr<CMaterial>()))
+	{
+		return ARRAY_ELEMENT_NOT_FOUND;
+	}
 	return pcCooked->masSubmeshes.NumElements() - 1;
 }
 
@@ -598,23 +641,26 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CArrayMaterial* papMaterial
 // submesh.  A corner's vertices are found by going through those made for
 // it, as a corner has only a few.  With tangents (if bTangents allows
 // them), the faces a vertex is on all have their UVs the same way round.
+// False if there isn't room for them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress)
+bool CCookedMesh::CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress)
 {
-	SCookedCorner					asCorners[3];
-	SCookedCorner*					psCorner;
-	SCookedCorner*					psMade;
-	SCookedFaceKind					sKind;
-	CArrayCookedInt					aiCornerFirst;
-	CArrayCookedInt					aiVertexNext;
-	CArrayTemplate<SCookedCorner>	asMade;
-	int								i;
-	int								k;
-	int32							iVertex;
-	bool							bUVs;
-	bool							bSkinned;
-	int32							iHand;
+	SCookedCorner			asCorners[3];
+	SCookedCorner*			psCorner;
+	SCookedCorner*			psMade;
+	SCookedFaceKind			sKind;
+	CArrayCookedInt			aiCornerFirst;
+	CArrayCookedInt			aiVertexNext;
+	CArrayCookedCorner		asMade;
+	size					uiSubmesh;
+	int						i;
+	int						k;
+	int32					iVertex;
+	bool					bUVs;
+	bool					bSkinned;
+	bool					bRoom;
+	int32					iHand;
 
 	bUVs = pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0);
 	bSkinned = pcMesh->mcSkin.InUse() && (pcMesh->mcSkin.mcSkinVerts.NumElements() >= (size)pcMesh->NumCorners());
@@ -629,14 +675,16 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool
 	asMade.Init();
 	aiCornerFirst.Resize(pcMesh->NumCorners());
 	aiCornerFirst.SetArrayValues(-1);
-	for (i = 0; i < pcMesh->NumFaces(); i++)
+	bRoom = (int)aiCornerFirst.NumElements() == pcMesh->NumCorners();
+	for (i = 0; bRoom && (i < pcMesh->NumFaces()); i++)
 	{
 		if ((i & 0xF) == 0)
 		{
 			pcProgress->Step((size)i, (size)pcMesh->NumFaces());
 		}
 		GetCookedFaceKind(pcMesh, papMaterials, i, &sKind);
-		paiFaceSubmeshes->Add((int32)FindCookedSubmesh(this, papMaterials, &sKind, bTangents));
+		uiSubmesh = FindCookedSubmesh(this, papMaterials, &sKind, bTangents);
+		bRoom = (uiSubmesh != ARRAY_ELEMENT_NOT_FOUND) && paiFaceSubmeshes->Add((int32)uiSubmesh);
 		for (k = 0; k < 3; k++)
 		{
 			GetCookedCorner(pcMesh, papMaterials, i, k, bUVs, &asCorners[k]);
@@ -649,12 +697,12 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool
 				asCorners[k].iHand = iHand;
 			}
 		}
-		for (k = 0; k < 3; k++)
+		for (k = 0; bRoom && (k < 3); k++)
 		{
 			psCorner = &asCorners[k];
 			for (iVertex = aiCornerFirst.GetValue((size)psCorner->iCorner); iVertex >= 0; iVertex = aiVertexNext.GetValue((size)iVertex))
 			{
-				psMade = asMade.Get((size)iVertex);
+				psMade = asMade.Get((lsize)iVertex);
 				if ((psMade->iNormal == psCorner->iNormal) && (psMade->iLayer == psCorner->iLayer) && (psMade->iUV == psCorner->iUV) && (psMade->iColour == psCorner->iColour) && (psMade->iHand == psCorner->iHand))
 				{
 					break;
@@ -663,26 +711,27 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool
 			if (iVertex < 0)
 			{
 				iVertex = (int32)asMade.NumElements();
-				asMade.Add(psCorner);
-				aiVertexNext.Add(aiCornerFirst.GetValue((size)psCorner->iCorner));
+				bRoom = (asMade.Add(psCorner) != NULL) && aiVertexNext.Add(aiCornerFirst.GetValue((size)psCorner->iCorner)) &&
+					AddCookedVertex(this, pcMesh, psCorner, bUVs, bSkinned, bTangents);
 				aiCornerFirst.SetValue((size)psCorner->iCorner, iVertex);
-				AddCookedVertex(this, pcMesh, psCorner, bUVs, bSkinned, bTangents);
 			}
-			paiFaceVertices->Add(iVertex);
+			bRoom = bRoom && paiFaceVertices->Add(iVertex);
 		}
 	}
 	asMade.Kill();
 	aiVertexNext.Kill();
 	aiCornerFirst.Kill();
+	return bRoom;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each submesh's triangles, in the order their faces are.
+// Each submesh's triangles, in the order their faces are.  False if there
+// isn't room for them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes)
+bool CCookedMesh::CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes)
 {
 	SCookedSubmesh*	psSubmesh;
 	size			i;
@@ -699,12 +748,16 @@ void CCookedMesh::CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt*
 			{
 				for (k = 0; k < 3; k++)
 				{
-					mauiIndices.Add((uint32)paiFaceVertices->GetValue(i * 3 + k));
+					if (!mauiIndices.Add((uint32)paiFaceVertices->GetValue(i * 3 + k)))
+					{
+						return false;
+					}
 				}
 			}
 		}
 		psSubmesh->uiNumIndices = (uint32)mauiIndices.NumElements() - psSubmesh->uiFirstIndex;
 	}
+	return true;
 }
 
 
@@ -816,34 +869,11 @@ void CCookedMesh::CookBounds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Replaces what it had.  With bTangents false it makes no tangents, as if
-// no material had a bump image in tangent space.  pcProgress, if not NULL,
-// is told how far it has got: making the vertices is nearly all of it.
-// papOwn, if not NULL, replaces the mesh's materials, slot for slot, as an
-// instance's do (CInstanceMesh::mapMaterials): NULL keeps the mesh's.
+// No vertices, triangles or materials.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress, CArrayMaterial* papOwn)
+void CCookedMesh::Empty(void)
 {
-	CArrayMaterial	apReplaced;
-	CArrayMaterial*	papMaterials;
-	CArrayCookedInt	aiFaceVertices;
-	CArrayCookedInt	aiFaceSubmeshes;
-	CWorkProgress	cVertices;
-	CWorkProgress	cRest;
-	size			i;
-
-	papMaterials = &pcMesh->mcMaterials.mapMaterials;
-	apReplaced.Init();
-	if (papOwn != NULL)
-	{
-		for (i = 0; i < papMaterials->NumElements(); i++)
-		{
-			apReplaced.Add(((i < papOwn->NumElements()) && papOwn->Get(i).IsNotNull()) ? papOwn->Get(i) : papMaterials->Get(i));
-		}
-		papMaterials = &apReplaced;
-	}
-
 	masPositions.ReInit();
 	masNormals.ReInit();
 	masUVs.ReInit();
@@ -859,18 +889,60 @@ void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress,
 	mauiEdges.ReInit();
 	mbEdges = false;
 	muiNumMatrices = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces what it had.  With bTangents false it makes no tangents, as if
+// no material had a bump image in tangent space.  pcProgress, if not NULL,
+// is told how far it has got: making the vertices is nearly all of it.
+// papOwn, if not NULL, replaces the mesh's materials, slot for slot, as an
+// instance's do (CInstanceMesh::mapMaterials): NULL keeps the mesh's.
+// False if there isn't room for the mesh: it is left empty, so whoever
+// draws it all the same draws nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress, CArrayMaterial* papOwn)
+{
+	CArrayMaterial	apReplaced;
+	CArrayMaterial*	papMaterials;
+	CArrayCookedInt	aiFaceVertices;
+	CArrayCookedInt	aiFaceSubmeshes;
+	CWorkProgress	cVertices;
+	CWorkProgress	cRest;
+	size			i;
+	bool			bRoom;
+
+	papMaterials = &pcMesh->mcMaterials.mapMaterials;
+	apReplaced.Init();
+	if (papOwn != NULL)
+	{
+		for (i = 0; i < papMaterials->NumElements(); i++)
+		{
+			apReplaced.Add(((i < papOwn->NumElements()) && papOwn->Get(i).IsNotNull()) ? papOwn->Get(i) : papMaterials->Get(i));
+		}
+		papMaterials = &apReplaced;
+	}
+
+	Empty();
 
 	aiFaceVertices.Init();
 	aiFaceSubmeshes.Init();
 	cVertices.Init(pcProgress, 0, COOKED_MESH_VERTICES);
-	CookVertices(pcMesh, papMaterials, bTangents, &aiFaceVertices, &aiFaceSubmeshes, &cVertices);
+	bRoom = CookVertices(pcMesh, papMaterials, bTangents, &aiFaceVertices, &aiFaceSubmeshes, &cVertices);
 	cRest.Init(pcProgress, COOKED_MESH_VERTICES, WORK_PROGRESS_WHOLE);
-	CookIndices(&aiFaceVertices, &aiFaceSubmeshes);
+	bRoom = bRoom && CookIndices(&aiFaceVertices, &aiFaceSubmeshes);
+	if (!bRoom)
+	{
+		Empty();
+	}
 	CookTangents();
 	CookBounds();
 	cRest.Step(1, 1);
 	aiFaceSubmeshes.Kill();
 	aiFaceVertices.Kill();
+	return bRoom;
 }
 
 
