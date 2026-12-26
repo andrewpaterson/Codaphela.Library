@@ -30,7 +30,7 @@
 #define BREAK_STRENGTH	255		//Of eating in the middle of their hours: they go back when they have.
 #define BREAK_URGENCY	140
 #define BREAK_FAR		15		//Minutes that they'd go for it.
-#define TRAVEL_MOST		180		//Minutes they'd set off early by.
+#define TRAVEL_MOST		210		//Minutes they'd set off early by.
 #define RISE_SOONER		60		//Minutes before they set off that they get up.
 #define LATE_MOST		20		//Minutes after them that nothing's said about,
 #define AWAY_MOST		90		//and that they can be away in the middle of them,
@@ -40,7 +40,7 @@
 #define BREAK_MINUTES	45
 #define BREAK_LEVEL		195		//Of hunger: those who've had more than this work on.
 #define ABSENT_DAYS		7
-#define POST_FAR		150		//Minutes from home.
+#define POST_FAR		180		//Minutes from home.
 #define WORK_STRENGTH	70		//Of looking for some.
 #define DAY_BEGINS		(5 * 60)	//The hours that a post begins at for someone to sleep at night.
 #define DAY_BEGUN		(12 * 60)
