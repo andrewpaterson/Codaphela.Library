@@ -290,9 +290,9 @@ character typed next starts a new state.
 
 ### [`CTextUndo::FindDifference`]
 
-Counts how many bytes szText and szTarget both start with and, of the rest, how many they both end with, so a caller
-changes only what is between.  It then moves each count back until neither end stops inside a UTF-8 character: it
-steps off continuation bytes of szTarget.  It reads no field of the history.
+Counts how many bytes szText and szTarget both start with and, of the rest, how many they both end with
+([`FindCommonEnds`]), so a caller changes only what is between.  It then moves each count back until neither end stops
+inside a UTF-8 character: it steps off continuation bytes of szTarget.  It reads no field of the history.
 
 - `szText`: the text as it is.
 - `uiLength`: its length in bytes.

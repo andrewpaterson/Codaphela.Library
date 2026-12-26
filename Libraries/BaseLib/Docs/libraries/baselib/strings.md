@@ -266,7 +266,7 @@ CSV file is one ([`CCSVFileImmutable`]).
   before it in [`StringCompare`].  [`StrIStr`] finds one text in another without case.  [`StringStartsWith`] says
   whether a text starts with another, case counting; neither may be [`NULL`].  [`StringHasAt`] says whether a text of
   a given length has another at an index, and [`StringHasAtIgnoreCase`] the same without case: the string classes'
-  SubStringEquals are these.
+  SubStringEquals are these.  [`FindCommonEnds`] counts the bytes two texts start and end with alike.
 - **Finding a character.**  [`FindChar`] returns a pointer to the first of a character in a text, or to the last if
   asked to look backwards, and [`NULL`] if there is none.  [`FindCharIndex`] starts at an index and returns how far
   past that index the character is, not its place in the whole text: looking for `.` in `a.b.c` from 2 gives 1.

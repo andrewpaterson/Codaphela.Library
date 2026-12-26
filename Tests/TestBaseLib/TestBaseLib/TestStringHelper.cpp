@@ -901,6 +901,43 @@ void TestStringHasAt(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whichever of the two texts is given first.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertCommonEnds(const char* sz1, const char* sz2, size uiPrefix, size uiSuffix)
+{
+	size	uiFoundPrefix;
+	size	uiFoundSuffix;
+
+	FindCommonEnds(sz1, StrLen(sz1), sz2, StrLen(sz2), &uiFoundPrefix, &uiFoundSuffix);
+	AssertSize(uiPrefix, uiFoundPrefix);
+	AssertSize(uiSuffix, uiFoundSuffix);
+	FindCommonEnds(sz2, StrLen(sz2), sz1, StrLen(sz1), &uiFoundPrefix, &uiFoundSuffix);
+	AssertSize(uiPrefix, uiFoundPrefix);
+	AssertSize(uiSuffix, uiFoundSuffix);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bytes two texts start with aren't counted again in those they end with.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFindCommonEnds(void)
+{
+	AssertCommonEnds("", "", 0, 0);
+	AssertCommonEnds("", "abc", 0, 0);
+	AssertCommonEnds("abc", "abc", 3, 0);
+	AssertCommonEnds("abc", "xyz", 0, 0);
+	AssertCommonEnds("a line here", "a longer line here", 3, 8);
+	AssertCommonEnds("aa", "aaa", 2, 0);
+	AssertCommonEnds("aba", "abba", 2, 1);
+	AssertCommonEnds("xabc", "abc", 0, 3);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStringHelper(void)
@@ -934,6 +971,7 @@ void TestStringHelper(void)
 	TestNumberOfDigits();
 	TestHexToString();
 	TestStringHasAt();
+	TestFindCommonEnds();
 
 	TestStatistics();
 }

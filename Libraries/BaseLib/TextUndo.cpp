@@ -572,17 +572,7 @@ void CTextUndo::FindDifference(char* szText, size uiLength, char* szTarget, size
 	size	uiPrefix;
 	size	uiSuffix;
 
-	uiPrefix = 0;
-	while ((uiPrefix < uiLength) && (uiPrefix < uiTargetLength) && (szText[uiPrefix] == szTarget[uiPrefix]))
-	{
-		uiPrefix++;
-	}
-	uiSuffix = 0;
-	while ((uiSuffix < uiLength - uiPrefix) && (uiSuffix < uiTargetLength - uiPrefix) && (szText[uiLength - 1 - uiSuffix] == szTarget[uiTargetLength - 1 - uiSuffix]))
-	{
-		uiSuffix++;
-	}
-
+	FindCommonEnds(szText, uiLength, szTarget, uiTargetLength, &uiPrefix, &uiSuffix);
 	while ((uiPrefix > 0) && ((szTarget[uiPrefix] & 0xC0) == 0x80))
 	{
 		uiPrefix--;
