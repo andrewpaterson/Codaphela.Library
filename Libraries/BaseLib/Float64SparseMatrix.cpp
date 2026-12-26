@@ -51,11 +51,20 @@ void CFloat64SparseMatrix::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFloat64SparseMatrix::Add(int iRow, int iColumn, float64 fValue)
+bool CFloat64SparseMatrix::Add(int iRow, int iColumn, float64 fValue)
 {
-	maiRows.Add(iRow);
-	maiColumns.Add(iColumn);
-	mafValues.Add(fValue);
+	lsize	uiNumEntries;
+
+	uiNumEntries = NumEntries();
+	if (maiRows.Add(iRow) && maiColumns.Add(iColumn) && mafValues.Add(fValue))
+	{
+		return true;
+	}
+
+	//The three stay the same length.
+	maiRows.Resize(uiNumEntries);
+	maiColumns.Resize(uiNumEntries);
+	return false;
 }
 
 
@@ -220,6 +229,19 @@ static void Float64SparseNextDirection(float64* pafDirection, float64* pafResidu
 
 //////////////////////////////////////////////////////////////////////////
 //
+// paArray with uiLength elements.  False if there's no memory for them.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class ARRAY>
+static bool Float64SparseResize(ARRAY* paArray, lsize uiLength)
+{
+	paArray->Resize(uiLength);
+	return paArray->NumElements() == uiLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The arrays a solve works in, each iLength numbers, returned in turn.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -258,7 +280,11 @@ int Float64SparseSolve(CFloat64SparseMatrix* pcA, float64* pafX, float64* pafB, 
 	}
 
 	afVectors.Init();
-	afVectors.Resize((lsize)iLength * 3);
+	if (!Float64SparseResize(&afVectors, (lsize)iLength * 3))
+	{
+		afVectors.Kill();
+		return -1;
+	}
 	pafResidual = Float64SparseVector(&afVectors, iLength, 0);
 	pafDirection = Float64SparseVector(&afVectors, iLength, 1);
 	pafProduct = Float64SparseVector(&afVectors, iLength, 2);
@@ -331,9 +357,13 @@ int Float64SparseLeastSquares(CFloat64SparseMatrix* pcA, float64* pafX, float64*
 	iNumColumns = pcA->NumColumns();
 	iNumRows = pcA->NumRows();
 	afColumns.Init();
-	afColumns.Resize((lsize)iNumColumns * 2);
 	afRows.Init();
-	afRows.Resize((lsize)iNumRows * 2);
+	if (!Float64SparseResize(&afColumns, (lsize)iNumColumns * 2) || !Float64SparseResize(&afRows, (lsize)iNumRows * 2))
+	{
+		afRows.Kill();
+		afColumns.Kill();
+		return -1;
+	}
 	pafNormal = Float64SparseVector(&afColumns, iNumColumns, 0);
 	pafDirection = Float64SparseVector(&afColumns, iNumColumns, 1);
 	pafResidual = Float64SparseVector(&afRows, iNumRows, 0);
@@ -387,19 +417,26 @@ int Float64SparseLeastSquares(CFloat64SparseMatrix* pcA, float64* pafX, float64*
 	return -1;
 }
 
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The entries row by row: paiStarts[r] to paiStarts[r + 1] in paiEntries
-// are row r's.
+// are row r's.  False if there's no memory for them.
 //
 //////////////////////////////////////////////////////////////////////////
-static void Float64SparseRows(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiStarts, CArrayLargeInt* paiEntries)
+static bool Float64SparseRows(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiStarts, CArrayLargeInt* paiEntries)
 {
 	CArrayLargeInt	aiFilled;
 	lsize			uiEntry;
 	int				iRow;
 
-	paiStarts->Resize((lsize)pcA->NumRows() + 1);
+	aiFilled.Init();
+	if (!Float64SparseResize(paiStarts, (lsize)pcA->NumRows() + 1) || !Float64SparseResize(paiEntries, pcA->NumEntries()) || !Float64SparseResize(&aiFilled, (lsize)pcA->NumRows()))
+	{
+		aiFilled.Kill();
+		return false;
+	}
+
 	paiStarts->SetArrayValues(0);
 	for (uiEntry = 0; uiEntry < pcA->NumEntries(); uiEntry++)
 	{
@@ -410,10 +447,7 @@ static void Float64SparseRows(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiStar
 	{
 		paiStarts->SetValue((lsize)iRow + 1, paiStarts->GetValue((lsize)iRow + 1) + paiStarts->GetValue((lsize)iRow));
 	}
-	aiFilled.Init();
-	aiFilled.Resize((lsize)pcA->NumRows());
 	aiFilled.SetArrayValues(0);
-	paiEntries->Resize(pcA->NumEntries());
 	for (uiEntry = 0; uiEntry < pcA->NumEntries(); uiEntry++)
 	{
 		iRow = pcA->maiRows.GetValue(uiEntry);
@@ -421,35 +455,32 @@ static void Float64SparseRows(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiStar
 		aiFilled.SetValue((lsize)iRow, aiFilled.GetValue((lsize)iRow) + 1);
 	}
 	aiFilled.Kill();
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each column's neighbours (the other columns in its rows), each once:
-// paiStarts[c] to paiStarts[c + 1] in paiNeighbours.
+// Each two different columns that share a row, a column then its
+// neighbour, both ways round and as often as they do.  False if there's no
+// memory for them.
 //
 //////////////////////////////////////////////////////////////////////////
-static void Float64SparseNeighbours(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiStarts, CArrayLargeInt* paiNeighbours)
+static bool Float64SparsePairs(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiPairs)
 {
 	CArrayLargeInt	aiRowStarts;
 	CArrayLargeInt	aiEntries;
-	CArrayLargeInt	aiPairs;  //Column, neighbour.
-	CArrayLargeInt	aiMark;
-	CArrayLargeInt	aiPlaces;  //Where each column's next neighbour goes; once filled, where the next column's start.
-	CArrayLargeInt	aiAll;
 	int				iRow;
 	int				iColumn;
 	int				iOther;
 	int				i;
 	int				j;
-	lsize			uiPair;
+	bool			bResult;
 
 	aiRowStarts.Init();
 	aiEntries.Init();
-	Float64SparseRows(pcA, &aiRowStarts, &aiEntries);
-	aiPairs.Init();
-	for (iRow = 0; iRow < pcA->NumRows(); iRow++)
+	bResult = Float64SparseRows(pcA, &aiRowStarts, &aiEntries);
+	for (iRow = 0; bResult && (iRow < pcA->NumRows()); iRow++)
 	{
 		for (i = aiRowStarts.GetValue((lsize)iRow); i < aiRowStarts.GetValue((lsize)iRow + 1); i++)
 		{
@@ -459,61 +490,89 @@ static void Float64SparseNeighbours(CFloat64SparseMatrix* pcA, CArrayLargeInt* p
 				iOther = pcA->maiColumns.GetValue((lsize)aiEntries.GetValue((lsize)j));
 				if (iOther != iColumn)
 				{
-					aiPairs.Add(iColumn);
-					aiPairs.Add(iOther);
+					bResult &= paiPairs->Add(iColumn);
+					bResult &= paiPairs->Add(iOther);
 				}
 			}
 		}
 	}
 	aiEntries.Kill();
 	aiRowStarts.Kill();
+	return bResult;
+}
 
-	//Counted into place, then each column's repeats taken out by marking the neighbours it has.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each column's neighbours (the other columns in its rows), each once:
+// paiStarts[c] to paiStarts[c + 1] in paiNeighbours.  False if there's no
+// memory for them.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool Float64SparseNeighbours(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiStarts, CArrayLargeInt* paiNeighbours)
+{
+	CArrayLargeInt	aiPairs;  //Column, neighbour.
+	CArrayLargeInt	aiMark;
+	CArrayLargeInt	aiPlaces;  //Where each column's next neighbour goes; once filled, where the next column's start.
+	CArrayLargeInt	aiAll;
+	lsize			uiNumColumns;
+	int				iColumn;
+	int				iOther;
+	int				i;
+	lsize			uiPair;
+	bool			bResult;
+
+	uiNumColumns = (lsize)pcA->NumColumns();
+	aiPairs.Init();
 	aiPlaces.Init();
-	aiPlaces.Resize((lsize)pcA->NumColumns() + 1);
-	aiPlaces.SetArrayValues(0);
-	for (uiPair = 0; uiPair < aiPairs.NumElements(); uiPair += 2)
-	{
-		iColumn = aiPairs.GetValue(uiPair);
-		aiPlaces.SetValue((lsize)iColumn + 1, aiPlaces.GetValue((lsize)iColumn + 1) + 1);
-	}
-	for (iColumn = 0; iColumn < pcA->NumColumns(); iColumn++)
-	{
-		aiPlaces.SetValue((lsize)iColumn + 1, aiPlaces.GetValue((lsize)iColumn + 1) + aiPlaces.GetValue((lsize)iColumn));
-	}
 	aiAll.Init();
-	aiAll.Resize(aiPairs.NumElements() / 2);
-	for (uiPair = 0; uiPair < aiPairs.NumElements(); uiPair += 2)
-	{
-		iColumn = aiPairs.GetValue(uiPair);
-		aiAll.SetValue((lsize)aiPlaces.GetValue((lsize)iColumn), aiPairs.GetValue(uiPair + 1));
-		aiPlaces.SetValue((lsize)iColumn, aiPlaces.GetValue((lsize)iColumn) + 1);
-	}
-
-	paiStarts->Resize((lsize)pcA->NumColumns() + 1);
-	paiNeighbours->ReInit();
 	aiMark.Init();
-	aiMark.Resize((lsize)pcA->NumColumns());
-	aiMark.SetArrayValues(-1);
-	i = 0;
-	for (iColumn = 0; iColumn < pcA->NumColumns(); iColumn++)
+	bResult = Float64SparsePairs(pcA, &aiPairs);
+	bResult = bResult && Float64SparseResize(&aiPlaces, uiNumColumns + 1) && Float64SparseResize(&aiAll, aiPairs.NumElements() / 2);
+	bResult = bResult && Float64SparseResize(&aiMark, uiNumColumns) && Float64SparseResize(paiStarts, uiNumColumns + 1);
+	if (bResult)
 	{
-		paiStarts->SetValue((lsize)iColumn, (int)paiNeighbours->NumElements());
-		for (; i < aiPlaces.GetValue((lsize)iColumn); i++)
+		//Counted into place, then each column's repeats taken out by marking the neighbours it has.
+		aiPlaces.SetArrayValues(0);
+		for (uiPair = 0; uiPair < aiPairs.NumElements(); uiPair += 2)
 		{
-			iOther = aiAll.GetValue((lsize)i);
-			if (aiMark.GetValue((lsize)iOther) != iColumn)
+			iColumn = aiPairs.GetValue(uiPair);
+			aiPlaces.SetValue((lsize)iColumn + 1, aiPlaces.GetValue((lsize)iColumn + 1) + 1);
+		}
+		for (iColumn = 0; iColumn < pcA->NumColumns(); iColumn++)
+		{
+			aiPlaces.SetValue((lsize)iColumn + 1, aiPlaces.GetValue((lsize)iColumn + 1) + aiPlaces.GetValue((lsize)iColumn));
+		}
+		for (uiPair = 0; uiPair < aiPairs.NumElements(); uiPair += 2)
+		{
+			iColumn = aiPairs.GetValue(uiPair);
+			aiAll.SetValue((lsize)aiPlaces.GetValue((lsize)iColumn), aiPairs.GetValue(uiPair + 1));
+			aiPlaces.SetValue((lsize)iColumn, aiPlaces.GetValue((lsize)iColumn) + 1);
+		}
+
+		paiNeighbours->ReInit();
+		aiMark.SetArrayValues(-1);
+		i = 0;
+		for (iColumn = 0; iColumn < pcA->NumColumns(); iColumn++)
+		{
+			paiStarts->SetValue((lsize)iColumn, (int)paiNeighbours->NumElements());
+			for (; i < aiPlaces.GetValue((lsize)iColumn); i++)
 			{
-				aiMark.SetValue((lsize)iOther, iColumn);
-				paiNeighbours->Add(iOther);
+				iOther = aiAll.GetValue((lsize)i);
+				if (aiMark.GetValue((lsize)iOther) != iColumn)
+				{
+					aiMark.SetValue((lsize)iOther, iColumn);
+					bResult &= paiNeighbours->Add(iOther);
+				}
 			}
 		}
+		paiStarts->SetValue(uiNumColumns, (int)paiNeighbours->NumElements());
 	}
-	paiStarts->SetValue((lsize)pcA->NumColumns(), (int)paiNeighbours->NumElements());
+	aiMark.Kill();
 	aiAll.Kill();
 	aiPlaces.Kill();
-	aiMark.Kill();
 	aiPairs.Kill();
+	return bResult;
 }
 
 
@@ -531,45 +590,47 @@ static int Float64SparseDegree(CArrayLargeInt* paiStarts, int iColumn)
 //////////////////////////////////////////////////////////////////////////
 //
 // Breadth first from iStart, each column marked iMark in paiReached as
-// it's added to paiOrder, a column's new neighbours added fewest
-// neighbours first.  Returns the last column reached, at the far side.
+// it's added to the piNumOrdered in paiOrder, which has room for every
+// column; a column's new neighbours are added fewest neighbours first.
+// Returns the last column reached, at the far side.
 //
 //////////////////////////////////////////////////////////////////////////
-static int Float64SparseBreadthFirst(CArrayLargeInt* paiOrder, CArrayLargeInt* paiReached, int iMark, int iStart, CArrayLargeInt* paiStarts, CArrayLargeInt* paiNeighbours)
+static int Float64SparseBreadthFirst(CArrayLargeInt* paiOrder, int* piNumOrdered, CArrayLargeInt* paiReached, int iMark, int iStart, CArrayLargeInt* paiStarts, CArrayLargeInt* paiNeighbours)
 {
-	lsize	uiHead;
-	lsize	uiAdded;
-	lsize	j;
+	int		iHead;
+	int		iAdded;
 	int		iColumn;
 	int		iNeighbour;
 	int		iEarlier;
 	int		i;
+	int		j;
 
-	uiHead = paiOrder->NumElements();
-	paiOrder->Add(iStart);
+	iHead = *piNumOrdered;
+	paiOrder->SetValue((lsize)iHead, iStart);
+	*piNumOrdered = iHead + 1;
 	paiReached->SetValue((lsize)iStart, iMark);
 	iColumn = iStart;
-	for (; uiHead < paiOrder->NumElements(); uiHead++)
+	for (; iHead < *piNumOrdered; iHead++)
 	{
-		iColumn = paiOrder->GetValue(uiHead);
-		uiAdded = paiOrder->NumElements();
+		iColumn = paiOrder->GetValue((lsize)iHead);
+		iAdded = *piNumOrdered;
 		for (i = paiStarts->GetValue((lsize)iColumn); i < paiStarts->GetValue((lsize)iColumn + 1); i++)
 		{
 			iNeighbour = paiNeighbours->GetValue((lsize)i);
 			if (paiReached->GetValue((lsize)iNeighbour) != iMark)
 			{
 				paiReached->SetValue((lsize)iNeighbour, iMark);
-				paiOrder->Add(iNeighbour);
-				for (j = paiOrder->NumElements() - 1; j > uiAdded; j--)
+				for (j = *piNumOrdered; j > iAdded; j--)
 				{
-					iEarlier = paiOrder->GetValue(j - 1);
+					iEarlier = paiOrder->GetValue((lsize)j - 1);
 					if (Float64SparseDegree(paiStarts, iEarlier) <= Float64SparseDegree(paiStarts, iNeighbour))
 					{
 						break;
 					}
-					paiOrder->SetValue(j, iEarlier);
-					paiOrder->SetValue(j - 1, iNeighbour);
+					paiOrder->SetValue((lsize)j, iEarlier);
 				}
+				paiOrder->SetValue((lsize)j, iNeighbour);
+				(*piNumOrdered)++;
 			}
 		}
 	}
@@ -584,64 +645,168 @@ static int Float64SparseBreadthFirst(CArrayLargeInt* paiOrder, CArrayLargeInt* p
 // is the group's order (Cuthill-McKee); all reversed at the end.
 //
 //////////////////////////////////////////////////////////////////////////
-void Float64SparseColumnOrder(CArrayLargeInt* paiPlaces, CFloat64SparseMatrix* pcA)
+bool Float64SparseColumnOrder(CArrayLargeInt* paiPlaces, CFloat64SparseMatrix* pcA)
 {
 	CArrayLargeInt	aiStarts;
 	CArrayLargeInt	aiNeighbours;
 	CArrayLargeInt	aiOrder;
 	CArrayLargeInt	aiReached;  //1 once a trial walk reaches a column, 2 once it's placed.
-	lsize			uiFirst;
 	int				iNumColumns;
+	int				iNumOrdered;
+	int				iTrial;
 	int				iColumn;
 	int				iStart;
 	int				iDegree;
 	int				iLeast;
+	bool			bResult;
 
 	iNumColumns = pcA->NumColumns();
 	aiStarts.Init();
 	aiNeighbours.Init();
-	Float64SparseNeighbours(pcA, &aiStarts, &aiNeighbours);
 	aiOrder.Init();
 	aiReached.Init();
-	aiReached.Resize((lsize)iNumColumns);
-	aiReached.SetArrayValues(0);
-	while ((int)aiOrder.NumElements() < iNumColumns)
+	bResult = Float64SparseNeighbours(pcA, &aiStarts, &aiNeighbours);
+	bResult = bResult && Float64SparseResize(&aiOrder, (lsize)iNumColumns) && Float64SparseResize(&aiReached, (lsize)iNumColumns) && Float64SparseResize(paiPlaces, (lsize)iNumColumns);
+	if (bResult)
 	{
-		iStart = -1;
-		iLeast = 0;
+		aiReached.SetArrayValues(0);
+		iNumOrdered = 0;
+		while (iNumOrdered < iNumColumns)
+		{
+			iStart = -1;
+			iLeast = 0;
+			for (iColumn = 0; iColumn < iNumColumns; iColumn++)
+			{
+				iDegree = Float64SparseDegree(&aiStarts, iColumn);
+				if ((aiReached.GetValue((lsize)iColumn) != 2) && ((iStart < 0) || (iDegree < iLeast)))
+				{
+					iStart = iColumn;
+					iLeast = iDegree;
+				}
+			}
+
+			//A trial walk to the far side, which isn't counted; marks made by it are 1, so they don't stop the real walk (2).
+			iTrial = iNumOrdered;
+			iStart = Float64SparseBreadthFirst(&aiOrder, &iTrial, &aiReached, 1, iStart, &aiStarts, &aiNeighbours);
+			Float64SparseBreadthFirst(&aiOrder, &iNumOrdered, &aiReached, 2, iStart, &aiStarts, &aiNeighbours);
+		}
 		for (iColumn = 0; iColumn < iNumColumns; iColumn++)
 		{
-			iDegree = Float64SparseDegree(&aiStarts, iColumn);
-			if ((aiReached.GetValue((lsize)iColumn) != 2) && ((iStart < 0) || (iDegree < iLeast)))
-			{
-				iStart = iColumn;
-				iLeast = iDegree;
-			}
+			paiPlaces->SetValue((lsize)aiOrder.GetValue((lsize)iColumn), iNumColumns - 1 - iColumn);
 		}
-
-		//A trial walk to the far side, taken back off; marks made by it are 1, so they don't stop the real walk (2).
-		uiFirst = aiOrder.NumElements();
-		iStart = Float64SparseBreadthFirst(&aiOrder, &aiReached, 1, iStart, &aiStarts, &aiNeighbours);
-		aiOrder.Resize(uiFirst);
-		Float64SparseBreadthFirst(&aiOrder, &aiReached, 2, iStart, &aiStarts, &aiNeighbours);
-	}
-
-	paiPlaces->Resize((lsize)iNumColumns);
-	for (iColumn = 0; iColumn < iNumColumns; iColumn++)
-	{
-		paiPlaces->SetValue((lsize)aiOrder.GetValue((lsize)iColumn), iNumColumns - 1 - iColumn);
 	}
 	aiReached.Kill();
 	aiOrder.Kill();
 	aiNeighbours.Kill();
 	aiStarts.Kill();
+	return bResult;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A'A is the sum over A's rows of each row's outer product with itself,
-// each row's entries merged first, so a column given twice in it adds.
+// Each place's first: the least place in any row it's in.  False if
+// there's no memory for them.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool Float64SparseFirsts(CFloat64SparseMatrix* pcA, CArrayLargeInt* paiPlaces, CArrayLargeInt* paiRowStarts, CArrayLargeInt* paiEntries, CArrayLargeInt* paiFirsts)
+{
+	int		iNumColumns;
+	int		iRow;
+	int		iPlace;
+	int		iLeast;
+	int		i;
+
+	iNumColumns = pcA->NumColumns();
+	if (!Float64SparseResize(paiFirsts, (lsize)iNumColumns))
+	{
+		return false;
+	}
+	for (i = 0; i < iNumColumns; i++)
+	{
+		paiFirsts->SetValue((lsize)i, i);
+	}
+	for (iRow = 0; iRow < pcA->NumRows(); iRow++)
+	{
+		iLeast = iNumColumns;
+		for (i = paiRowStarts->GetValue((lsize)iRow); i < paiRowStarts->GetValue((lsize)iRow + 1); i++)
+		{
+			iPlace = paiPlaces->GetValue((lsize)pcA->maiColumns.GetValue((lsize)paiEntries->GetValue((lsize)i)));
+			iLeast = (iPlace < iLeast) ? iPlace : iLeast;
+		}
+		for (i = paiRowStarts->GetValue((lsize)iRow); i < paiRowStarts->GetValue((lsize)iRow + 1); i++)
+		{
+			iPlace = paiPlaces->GetValue((lsize)pcA->maiColumns.GetValue((lsize)paiEntries->GetValue((lsize)i)));
+			if (iLeast < paiFirsts->GetValue((lsize)iPlace))
+			{
+				paiFirsts->SetValue((lsize)iPlace, iLeast);
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A'A into pcNormal, all zero before.  It is the sum over A's rows of each
+// row's outer product with itself, each row's entries merged first, so a
+// column given twice in it adds.  False if there's no memory for a row's.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool Float64SparseNormal(CFloat64SkylineMatrix* pcNormal, CFloat64SparseMatrix* pcA, CArrayLargeInt* paiPlaces, CArrayLargeInt* paiRowStarts, CArrayLargeInt* paiEntries)
+{
+	CArrayLargeInt		aiRowPlaces;
+	CArrayLargeFloat64	afRowValues;
+	lsize				uiEntry;
+	int					iRow;
+	int					iPlace;
+	int					i;
+	int					j;
+	bool				bResult;
+
+	aiRowPlaces.Init();
+	afRowValues.Init();
+	bResult = true;
+	for (iRow = 0; bResult && (iRow < pcA->NumRows()); iRow++)
+	{
+		aiRowPlaces.ReInit();
+		afRowValues.ReInit();
+		for (i = paiRowStarts->GetValue((lsize)iRow); i < paiRowStarts->GetValue((lsize)iRow + 1); i++)
+		{
+			uiEntry = (lsize)paiEntries->GetValue((lsize)i);
+			iPlace = paiPlaces->GetValue((lsize)pcA->maiColumns.GetValue(uiEntry));
+			for (j = 0; (j < (int)aiRowPlaces.NumElements()) && (aiRowPlaces.GetValue((lsize)j) != iPlace); j++)
+			{
+			}
+			if ((j == (int)aiRowPlaces.NumElements()) && !(aiRowPlaces.Add(iPlace) && afRowValues.Add(0.0)))
+			{
+				bResult = false;
+				break;
+			}
+			afRowValues.SetValue((lsize)j, afRowValues.GetValue((lsize)j) + pcA->mafValues.GetValue(uiEntry));
+		}
+		for (i = 0; bResult && (i < (int)aiRowPlaces.NumElements()); i++)
+		{
+			iPlace = aiRowPlaces.GetValue((lsize)i);
+			for (j = 0; j < (int)aiRowPlaces.NumElements(); j++)
+			{
+				if (aiRowPlaces.GetValue((lsize)j) <= iPlace)
+				{
+					pcNormal->Add(iPlace, aiRowPlaces.GetValue((lsize)j), afRowValues.GetValue((lsize)i) * afRowValues.GetValue((lsize)j));
+				}
+			}
+		}
+	}
+	afRowValues.Kill();
+	aiRowPlaces.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A'A, in the order that keeps its envelope narrow, factored.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFloat64SparseLeastSquares::Init(CFloat64SparseMatrix* pcA)
@@ -649,91 +814,27 @@ bool CFloat64SparseLeastSquares::Init(CFloat64SparseMatrix* pcA)
 	CArrayLargeInt	aiRowStarts;
 	CArrayLargeInt	aiEntries;
 	CArrayLargeInt	aiFirsts;
-	CArrayLargeInt	aiRowPlaces;
-	CArrayLargeFloat64	afRowValues;
-	lsize			uiEntry;
 	int				iNumColumns;
-	int				iRow;
-	int				iPlace;
-	int				iLeast;
-	int				i;
-	int				j;
+	bool			bResult;
 
 	mpcA = pcA;
 	iNumColumns = pcA->NumColumns();
 	maiPlaces.Init();
-	Float64SparseColumnOrder(&maiPlaces, pcA);
+	mafRight.Init();
 	aiRowStarts.Init();
 	aiEntries.Init();
-	Float64SparseRows(pcA, &aiRowStarts, &aiEntries);
-
-	//Each place's first: the least place in any row it's in.
 	aiFirsts.Init();
-	aiFirsts.Resize((lsize)iNumColumns);
-	for (i = 0; i < iNumColumns; i++)
-	{
-		aiFirsts.SetValue((lsize)i, i);
-	}
-	for (iRow = 0; iRow < pcA->NumRows(); iRow++)
-	{
-		iLeast = iNumColumns;
-		for (i = aiRowStarts.GetValue((lsize)iRow); i < aiRowStarts.GetValue((lsize)iRow + 1); i++)
-		{
-			iPlace = maiPlaces.GetValue((lsize)pcA->maiColumns.GetValue((lsize)aiEntries.GetValue((lsize)i)));
-			iLeast = (iPlace < iLeast) ? iPlace : iLeast;
-		}
-		for (i = aiRowStarts.GetValue((lsize)iRow); i < aiRowStarts.GetValue((lsize)iRow + 1); i++)
-		{
-			iPlace = maiPlaces.GetValue((lsize)pcA->maiColumns.GetValue((lsize)aiEntries.GetValue((lsize)i)));
-			if (iLeast < aiFirsts.GetValue((lsize)iPlace))
-			{
-				aiFirsts.SetValue((lsize)iPlace, iLeast);
-			}
-		}
-	}
+	bResult = Float64SparseResize(&mafRight, (lsize)iNumColumns) && Float64SparseColumnOrder(&maiPlaces, pcA);
+	bResult = bResult && Float64SparseRows(pcA, &aiRowStarts, &aiEntries) && Float64SparseFirsts(pcA, &maiPlaces, &aiRowStarts, &aiEntries, &aiFirsts);
 
-	mcNormal.Init(aiFirsts.GetData(), iNumColumns);
-	aiRowPlaces.Init();
-	afRowValues.Init();
-	for (iRow = 0; iRow < pcA->NumRows(); iRow++)
-	{
-		aiRowPlaces.ReInit();
-		afRowValues.ReInit();
-		for (i = aiRowStarts.GetValue((lsize)iRow); i < aiRowStarts.GetValue((lsize)iRow + 1); i++)
-		{
-			uiEntry = (lsize)aiEntries.GetValue((lsize)i);
-			iPlace = maiPlaces.GetValue((lsize)pcA->maiColumns.GetValue(uiEntry));
-			for (j = 0; (j < (int)aiRowPlaces.NumElements()) && (aiRowPlaces.GetValue((lsize)j) != iPlace); j++)
-			{
-			}
-			if (j == (int)aiRowPlaces.NumElements())
-			{
-				aiRowPlaces.Add(iPlace);
-				afRowValues.Add(0.0);
-			}
-			afRowValues.SetValue((lsize)j, afRowValues.GetValue((lsize)j) + pcA->mafValues.GetValue(uiEntry));
-		}
-		for (i = 0; i < (int)aiRowPlaces.NumElements(); i++)
-		{
-			iPlace = aiRowPlaces.GetValue((lsize)i);
-			for (j = 0; j < (int)aiRowPlaces.NumElements(); j++)
-			{
-				if (aiRowPlaces.GetValue((lsize)j) <= iPlace)
-				{
-					mcNormal.Add(iPlace, aiRowPlaces.GetValue((lsize)j), afRowValues.GetValue((lsize)i) * afRowValues.GetValue((lsize)j));
-				}
-			}
-		}
-	}
-	afRowValues.Kill();
-	aiRowPlaces.Kill();
+	//Kill frees it, so it's initialised whatever happened: with no rows if there's nothing to make it of.
+	bResult &= mcNormal.Init(aiFirsts.GetData(), bResult ? iNumColumns : 0);
+	bResult = bResult && Float64SparseNormal(&mcNormal, pcA, &maiPlaces, &aiRowStarts, &aiEntries);
 	aiFirsts.Kill();
 	aiEntries.Kill();
 	aiRowStarts.Kill();
 
-	mafRight.Init();
-	mafRight.Resize((lsize)iNumColumns);
-	mbFactored = mcNormal.Factor();
+	mbFactored = bResult && mcNormal.Factor();
 	return mbFactored;
 }
 

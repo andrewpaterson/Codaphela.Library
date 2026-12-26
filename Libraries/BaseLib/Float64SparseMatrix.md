@@ -19,7 +19,8 @@ The header's functions solve with one:
 
 The two conjugate gradient solvers take a first guess in pafX (zeros will do) and leave the answer there.  They
 stop when the residual is no more than fTolerance of what it would be at x = 0, or after iMaxIterations, and
-return how many iterations they made, or -1 if they didn't get there or the matrix wasn't as they need it.
+return how many iterations they made, or -1 if they didn't get there, the matrix wasn't as they need it, or there was no
+memory to work in.
 Float64SparseSolve refuses one that isn't square before it starts, and stops at one that turns out not to be positive
 definite.  It doesn't check that the matrix is symmetric.
 
@@ -58,6 +59,9 @@ Frees the entries.
 
 Appends an entry.  One at a place that has an entry already isn't joined to it: both are kept, and they add when
 the matrix is used.  A value of zero is kept as an entry too.
+
+- Returns: false if there is no memory for the entry, which isn't added.  The matrix is then not the one that was
+  meant, so it mustn't be solved with.
 
 ### [`CFloat64SparseMatrix::NumRows`]
 
@@ -121,17 +125,18 @@ answer in that order.  Because it is the object's, two threads can't Solve with 
 
 ### [`CFloat64SparseLeastSquares::mbFactored`]
 
-Whether Init's factoring succeeded, which is what Init returns.  Nothing reads it: Solve doesn't check it.
+Whether Init made the matrix and factored it, which is what Init returns.  Nothing reads it: Solve doesn't check it.
 
 ### [`CFloat64SparseLeastSquares::Init`]
 
 Builds and factors the normal equations for pcA.  It numbers the columns ([`Float64SparseColumnOrder`]), works out the
 first column of each row of A'A, adds the products of each row of A into A'A, and factors.  The first column of a row
-of A'A is the least place, in that numbering, that shares a row of A with it.  When it returns false the arrays are
-still allocated, so Kill is still owed; Solve must not be called.
+of A'A is the least place, in that numbering, that shares a row of A with it.  When it returns false Kill is still
+owed; Solve must not be called.
 
 - `pcA`: the matrix; kept, not copied.
-- Returns: false if A's columns aren't independent, which shows as A'A not being positive definite.
+- Returns: false if A's columns aren't independent, which shows as A'A not being positive definite, or there is no
+  memory for it.
 
 ### [`CFloat64SparseLeastSquares::Kill`]
 

@@ -608,6 +608,9 @@ solvers use it without being asked.
 [`CFloat64SparseLeastSquares`] once and solves with it for each axis.  Only the tests call the two conjugate gradient
 solvers.  A direct solve fails, returning false, when the columns of A aren't independent.
 
+**No memory.**  Each of these says if there was none: [`CFloat64SparseMatrix::Add`], [`CFloat64SkylineMatrix::Init`],
+[`Float64SparseColumnOrder`] and the direct solvers return false, and the two conjugate gradient solvers return -1.
+
 [`CFloat64SkylineMatrix::Add`] doesn't check that an element is inside its row's run.  This is read from the code.
 
 ## Calculator

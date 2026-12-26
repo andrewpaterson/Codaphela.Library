@@ -37,8 +37,8 @@ class SFloat32Vec3;
 //pasUVs is the chart laid flat some other way (across its normal), which gives the pins, and gets the answer, solved directly
 //(Float64SparseLeastSquaresDirect).  It has iNumUVs, pasPositions each one's position; iNumTriangles triangles have their
 //corners three at a time in paiCorners, indices into both.  Returns false, the UVs as they were, if there's no answer (a
-//triangle with no area joins nothing) or the chart comes out turned over.  It can come out with triangles turned over or overlapping where the chart isn't a disc or is very curved: the
-//caller looks.
+//triangle with no area joins nothing), no memory to find it, or the chart comes out turned over.  It can come out with
+//triangles turned over or overlapping where the chart isn't a disc or is very curved: the caller looks.
 bool	FlattenConformal(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNumUVs, int* paiCorners, int iNumTriangles, float32 fTexelsPerUnit);
 
 

@@ -1,6 +1,7 @@
 #include "BaseLib/Float64SparseMatrix.h"
 #include "BaseLib/Float64SkylineMatrix.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -470,6 +471,51 @@ void TestFloat64SparseMatrixSolveOblong(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An entry one of whose three numbers there's no memory for isn't added,
+// and an order there's no memory for is said.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat64SparseMatrixNoMemory(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CFloat64SparseMatrix	cMatrix;
+	CArrayLargeInt			aiPlaces;
+	int						iAllowed;
+
+	cAlloc.Init();
+	for (iAllowed = 0; iAllowed < 3; iAllowed++)
+	{
+		cMatrix.Init(2, 2);
+		cMatrix.maiRows.Init(&cAlloc);
+		cMatrix.maiColumns.Init(&cAlloc);
+		cMatrix.mafValues.Init(&cAlloc);
+		cAlloc.FailAfter(iAllowed);
+		AssertFalse(cMatrix.Add(1, 0, 3.0));
+		AssertLSize(0, cMatrix.NumEntries());
+		AssertLSize(0, cMatrix.maiRows.NumElements());
+		AssertLSize(0, cMatrix.maiColumns.NumElements());
+
+		cAlloc.FailNever();
+		AssertTrue(cMatrix.Add(0, 1, 2.0));
+		AssertTrue(cMatrix.Add(1, 0, 3.0));
+		AssertDouble(2.0, cMatrix.Get(0, 1), 10);
+		AssertDouble(3.0, cMatrix.Get(1, 0), 10);
+
+		aiPlaces.Init(&cAlloc);
+		cAlloc.mbFail = true;
+		AssertFalse(Float64SparseColumnOrder(&aiPlaces, &cMatrix));
+		cAlloc.FailNever();
+		AssertTrue(Float64SparseColumnOrder(&aiPlaces, &cMatrix));
+		AssertLSize(2, aiPlaces.NumElements());
+		aiPlaces.Kill();
+		cMatrix.Kill();
+	}
+	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat64SparseMatrix(void)
@@ -484,6 +530,7 @@ void TestFloat64SparseMatrix(void)
 	TestFloat64SparseMatrixLeastSquaresDirect();
 	TestFloat64SkylineMatrixNaN();
 	TestFloat64SparseMatrixSolveOblong();
+	TestFloat64SparseMatrixNoMemory();
 
 	TestStatistics();
 }
