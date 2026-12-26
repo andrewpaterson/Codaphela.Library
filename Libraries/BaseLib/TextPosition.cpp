@@ -211,13 +211,7 @@ void CTextPositionPrinter::PrintPositionMultilineParser(CChars* pszDest)
 	szLine.Append(msTextPosition.iLine + 1);
 	szLine.Append("]: ");
 
-	pszDest->Append(szLine);
-	pszDest->Append(szParserLine);
-	pszDest->AppendNewLine();
-	pszDest->Append(' ', szLine.Length());
-	pszDest->Append(' ', (size)(iParserPos - iPreviousLineEnd));
-	pszDest->Append('^');
-	pszDest->AppendNewLine();
+	AppendMarkedLine(pszDest, &szLine, &szParserLine, (size)(iParserPos - iPreviousLineEnd));
 
 	szLine.Kill();
 	szParserLine.Kill();
@@ -287,5 +281,22 @@ lsize FindLineFeedFrom(const char* szText, lsize iSearchLength, lsize iIndex)
 		}
 	}
 	return ARRAY_LARGE_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line after the prefix, and under it a ^ below its character uiMarker.
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendMarkedLine(CChars* pszDest, CChars* pszPrefix, CChars* pszLine, size uiMarker)
+{
+	pszDest->Append(pszPrefix);
+	pszDest->Append(pszLine);
+	pszDest->AppendNewLine();
+	pszDest->Append(' ', pszPrefix->Length());
+	pszDest->Append(' ', uiMarker);
+	pszDest->Append('^');
+	pszDest->AppendNewLine();
 }
 

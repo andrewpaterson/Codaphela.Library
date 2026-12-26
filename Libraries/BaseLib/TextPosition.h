@@ -47,6 +47,7 @@ protected:
 
 lsize FindLineFeedBefore(const char* szText, lsize iSearchLength, lsize iIndex);
 lsize FindLineFeedFrom(const char* szText, lsize iSearchLength, lsize iIndex);
+void AppendMarkedLine(CChars* pszDest, CChars* pszPrefix, CChars* pszLine, size uiMarker);
 
 
 #endif // __TEXT_POSITION_H__

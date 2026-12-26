@@ -12,6 +12,9 @@ returns the index of the last line feed before an index, and [`FindLineFeedFrom`
 one, each looking only at the first iSearchLength bytes and returning [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] when there is
 none.  FindLineFeedBefore also finds nothing for an index more than one past iSearchLength.
 
+A third, [`AppendMarkedLine`], appends a line after its prefix and under it a `^` below one of the line's characters.
+[`CTextParser::PrintPosition`] calls it too.
+
 ### [`STextPosition::szPos`]
 
 The place: a pointer to a character of the text.  NULL in a cleared position.

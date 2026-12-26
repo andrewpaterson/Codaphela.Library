@@ -2595,13 +2595,7 @@ void CTextParser::PrintPositionMultilineParser(CChars* pszDest)
 	szLine.Append(miLine + 1);
 	szLine.Append("]: ");
 
-	pszDest->Append(szLine);
-	pszDest->Append(szParserLine);
-	pszDest->AppendNewLine();
-	pszDest->Append(' ', szLine.Length());
-	pszDest->Append(' ', (size)(iParserPos - iPreviousLineEnd));
-	pszDest->Append('^');
-	pszDest->AppendNewLine();
+	AppendMarkedLine(pszDest, &szLine, &szParserLine, (size)(iParserPos - iPreviousLineEnd));
 
 	szLine.Kill();
 	szParserLine.Kill();
