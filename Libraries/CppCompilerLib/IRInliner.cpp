@@ -1070,12 +1070,9 @@ bool CIRInliner::InlineCall(CIRBlock* pcBlock, size uiCall, CIRFunction* pcCalle
 {
 	size					uiFirst;
 	size					ui;
-	size					uiSuccessor;
 	size					uiPhi;
 	CIRBlock*				pcRest;
 	CIRBlock*				pcCopy;
-	CIRBlock*				pcSuccessor;
-	SIRPhiArgument*			psArgument;
 	SIRInstruction			sCall;
 	SIRInstruction			sThrown;
 	SIRPhi*					psPhi;
@@ -1138,20 +1135,7 @@ bool CIRInliner::InlineCall(CIRBlock* pcBlock, size uiCall, CIRFunction* pcCalle
 
 	//The rest of the block, after the call, goes to a block of its own with the block's jump.
 	pcRest = mpcCaller->AddBlock();
-	pcRest->TakeInstructions(pcBlock, uiRest, 0);
-	pcRest->msJump = pcBlock->msJump;
-	for (uiSuccessor = 0; uiSuccessor < pcRest->NumSuccessors(); uiSuccessor++)
-	{
-		pcSuccessor = pcRest->GetSuccessor(uiSuccessor);
-		for (uiPhi = 0; uiPhi < pcSuccessor->masPhis.NumElements(); uiPhi++)
-		{
-			psArgument = pcSuccessor->FindPhiArgument(pcSuccessor->masPhis.Get(uiPhi), pcBlock);
-			if (psArgument)
-			{
-				psArgument->pcBlock = pcRest;
-			}
-		}
-	}
+	pcRest->TakeRest(pcBlock, uiRest);
 	pcBlock->TruncateInstructions(uiFirst);
 	StoreArguments(pcBlock, pcCallee);
 

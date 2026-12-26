@@ -197,6 +197,26 @@ void CIRBlock::TakeInstructions(CIRBlock* pcFrom, size uiFirst, size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pcFrom's instructions from uiFirst to its end go to this block's end, and
+// its jump is this block's: the blocks it goes to have their phis' values
+// from here now.  What pcFrom does then is the caller's to say.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRBlock::TakeRest(CIRBlock* pcFrom, size uiFirst)
+{
+	size	ui;
+
+	TakeInstructions(pcFrom, uiFirst, masInstructions.NumElements());
+	msJump = pcFrom->msJump;
+	for (ui = 0; ui < NumSuccessors(); ui++)
+	{
+		GetSuccessor(ui)->RenamePhiArguments(pcFrom, this);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Only the first uiCount instructions are kept: a debug value marker
 // before one that goes is before the jump.
 //

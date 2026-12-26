@@ -167,6 +167,7 @@ public:
 	void			RemoveInstruction(size uiIndex);
 	void			MoveInstruction(size uiFrom, size uiTo);
 	void			TakeInstructions(CIRBlock* pcFrom, size uiFirst, size uiIndex);
+	void			TakeRest(CIRBlock* pcFrom, size uiFirst);
 	void			TruncateInstructions(size uiCount);
 	void			ReplaceInstructions(CArrayIRInstructions* pasNew, CArrayTemplate<uint32>* pauiOld);
 

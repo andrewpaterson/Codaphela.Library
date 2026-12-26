@@ -727,7 +727,6 @@ bool CIRBlockPasses::JoinBlocks(void)
 {
 	size			ui;
 	size			uiInstruction;
-	size			uiSuccessor;
 	CIRBlock*		pcBlock;
 	CIRBlock*		pcNext;
 	SIRPhi*			psPhi;
@@ -748,12 +747,7 @@ bool CIRBlockPasses::JoinBlocks(void)
 			psPhi = pcNext->masPhis.Get(uiInstruction);
 			Replace(psPhi->sResult, psPhi->asArguments.Get(0)->sValue);
 		}
-		pcBlock->TakeInstructions(pcNext, 0, pcBlock->masInstructions.NumElements());
-		pcBlock->msJump = pcNext->msJump;
-		for (uiSuccessor = 0; uiSuccessor < pcNext->NumSuccessors(); uiSuccessor++)
-		{
-			pcNext->GetSuccessor(uiSuccessor)->RenamePhiArguments(pcNext, pcBlock);
-		}
+		pcBlock->TakeRest(pcNext, 0);
 		pcNext->Unreachable();
 		mpcFunction->ComputePredecessors();
 		mpcFunction->RemoveBlock(pcNext);

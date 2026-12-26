@@ -424,16 +424,12 @@ bool CIRBackendPasses::IsolateThrowns(CIRFunction* pcFunction)
 	CIRBlock*				pcRest;
 	CIRBlock*				pcThrew;
 	CIRBlock*				pcReturned;
-	CIRBlock*				pcSuccessor;
 	SIRInstruction*			psThrown;
 	SIRPhi*					psPhi;
-	SIRPhiArgument*			psArgument;
 	SIRReference			sOld;
 	SIRReference			sNew;
 	size					ui;
 	size					uiInstruction;
-	size					uiSuccessor;
-	size					uiPhi;
 	size					uiNum;
 	bool					bChanged;
 	bool					bCounted;
@@ -473,20 +469,7 @@ bool CIRBackendPasses::IsolateThrowns(CIRFunction* pcFunction)
 			pcBlock = pcFunction->GetBlock(ui);
 			psThrown = pcBlock->masInstructions.Get(uiInstruction);
 			psThrown->sResult = sNew;
-			pcRest->TakeInstructions(pcBlock, uiInstruction + 1, 0);
-			pcRest->msJump = pcBlock->msJump;
-			for (uiSuccessor = 0; uiSuccessor < pcRest->NumSuccessors(); uiSuccessor++)
-			{
-				pcSuccessor = pcRest->GetSuccessor(uiSuccessor);
-				for (uiPhi = 0; uiPhi < pcSuccessor->masPhis.NumElements(); uiPhi++)
-				{
-					psArgument = pcSuccessor->FindPhiArgument(pcSuccessor->masPhis.Get(uiPhi), pcBlock);
-					if (psArgument)
-					{
-						psArgument->pcBlock = pcRest;
-					}
-				}
-			}
+			pcRest->TakeRest(pcBlock, uiInstruction + 1);
 			pcBlock->Branch(sNew, pcThrew, pcReturned);
 			pcThrew->Jump(pcRest);
 			pcReturned->Jump(pcRest);
