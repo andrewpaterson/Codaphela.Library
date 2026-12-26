@@ -468,6 +468,7 @@ in passing; each says what was done with it, if anything.
     signed overflow wraps.
 56. lexical.md: __STDCPP_DEFAULT_NEW_ALIGNMENT__ is 8UL, an unsigned long, where size_t is unsigned int on both
     (CPPTarget65C64.cpp:132, CPPTargetW65C816.cpp:173); C++17 makes it a size_t, so 8U.
+    Fixed 2026-12-26: 8U on both.
 57. lexical.md: CPP65Builder.cpp:86's comment says a system directory is searched only for <file> and the others only
     for "file"; CPPIncludes::Find searches every directory for both (the flag only marks system headers).
 58. output.md cited [lex.string] p13 for whether distinct literals are distinct objects; that is p12 (p13 is
@@ -526,6 +527,7 @@ in passing; each says what was done with it, if anything.
 80. operators.md: .* of a prvalue gives a prvalue (decltype((Make().*pm)) is int); [expr.mptr.oper] p6 makes it an
     xvalue (int&&).
 81. operators.md: int (S::*pr)() && = &S::f;, f overloaded only by & and &&, picks the & one ([over.over] p1).
+    No longer (2026-12-26): the address is refused, which C++14 takes; TestCPPMemberPointerDifferences.
 82. operators.md: ref-qualifiers aren't checked through .*: a & member called on an rvalue, or a && member on an lvalue,
     is accepted; [expr.mptr.oper] p6 refuses both.
 83. operators.md: noexcept(C()) of a constexpr call that is a constant expression is false; N4140 [expr.unary.noexcept]
@@ -790,6 +792,7 @@ in passing; each says what was done with it, if anything.
 192. overloading.md: a defaulted move constructor defined as deleted isn't dropped from the candidates
     ([over.match.funcs] p8): Y b = static_cast<Y&&>(a) is refused, wrongly saying "copy constructor is deleted"; C++14
     copies.
+    Fixed since: OverDeletedMoveNotCandidate shows the copy (2026-12-26).
 193. overloading.md: literal operator declarations C++14 refuses are accepted: a default argument (p3; g++ takes it
     too), one as a class member (p2), extern "C" (p6), template<char...> int operator"" _j(const char*) and
     template<class T> int operator"" _j() (p5); CheckOperatorSignature (CPPFunctionDeclarer.cpp:874) checks only
@@ -989,6 +992,12 @@ in passing; each says what was done with it, if anything.
     constructor's: CPPExceptions.cpp's ConstructionMayThrow took one argument of the class as a copy, rvalue or not, so
     is_nothrow_move_constructible was false for a class whose move is noexcept and copy isn't, and std::swap and
     std::move_if_noexcept were wrong for it.  Fixed 2026-12-06 (NoexceptOperatorMove).
+264. templates.md: alignas(T...) of a pack of types is refused where the class is used ("A template parameter used
+    outside an instantiation"), and the error is lost when the first use is in a static_assert: the class is then laid
+    out without the alignment, and taken from there on.  [temp.variadic] p4 allows it (2026-12-26).
+265. special.md: the semantic pass (the IDE's check) misses two programs with inherited constructors that the compiler
+    refuses, SpecialInheritingBaseNoDefaultRefused and SpecialInheritingMemberNoDefaultRefused
+    (TestCPPConformanceChecked.h, 2026-12-26).
 
 
 Questions for me
