@@ -26,7 +26,10 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Copies decoded pixels (red, green, blue, alpha; 4 bytes per pixel, top row first) into pcImage, keeping only the channels pcImage has.
 //If bGrey the red byte is the grey value.
-bool	CopyRGBAIntoImage(uint8* puiRGBA, bool bGrey, Ptr<CImage> pImage);
+bool		CopyRGBAIntoImage(uint8* puiRGBA, bool bGrey, Ptr<CImage> pImage);
+
+//An image of the decoded pixels, of 8 bit red, green and blue or grey, and opacity if bAlpha.  NULL if it couldn't be made.
+Ptr<CImage>	CreateImageFromRGBA(ELifetime eLifetime, const char* szObjectName, int iWidth, int iHeight, uint8* puiRGBA, bool bGrey, bool bAlpha);
 
 
 #endif // __IMAGE_READER_COMMON_H__

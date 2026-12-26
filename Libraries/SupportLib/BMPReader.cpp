@@ -495,8 +495,6 @@ Ptr<CImage> LoadBMP(ELifetime eLifetime, const char* szFilename, bool bAddDebug,
 
 	if (!cNaiveFile.InitRead(szFilename))
 	{
-		cNaiveFile.Kill();
-		gcLogger.Error2(__METHOD__, " Could not read [", szFilename, "].", NULL);
 		return NULL;
 	}
 	pvFile = (uint8*)cNaiveFile.Get();
@@ -551,26 +549,11 @@ Ptr<CImage> LoadBMP(ELifetime eLifetime, const char* szFilename, bool bAddDebug,
 		bAlpha = sInfo.auiMasks[3] != 0;
 	}
 
-	if (bGrey)
-	{
-		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
-	}
-	else if (bAlpha)
-	{
-		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	}
-	else
-	{
-		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	}
-
-	if ((pImage->GetData() == NULL) || !CopyRGBAIntoImage(puiRGBA, bGrey, pImage))
-	{
-		free(puiRGBA);
-		gcLogger.Error2(__METHOD__, " Could not create image for [", szFilename, "].", NULL);
-		return NULL;
-	}
+	pImage = CreateImageFromRGBA(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, puiRGBA, bGrey, bAlpha);
 	free(puiRGBA);
-
+	if (pImage.IsNull())
+	{
+		gcLogger.Error2(__METHOD__, " Could not create image for [", szFilename, "].", NULL);
+	}
 	return pImage;
 }

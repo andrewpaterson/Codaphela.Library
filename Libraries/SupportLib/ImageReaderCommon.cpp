@@ -19,6 +19,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "ImageCopier.h"
+#include "ImageReaderHelper.h"
 #include "ImageReaderCommon.h"
 
 
@@ -49,4 +50,37 @@ bool CopyRGBAIntoImage(uint8* puiRGBA, bool bGrey, Ptr<CImage> pImage)
 	cCopier.Kill();
 	cImageImport.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CreateImageFromRGBA(ELifetime eLifetime, const char* szObjectName, int iWidth, int iHeight, uint8* puiRGBA, bool bGrey, bool bAlpha)
+{
+	Ptr<CImage>	pImage;
+
+	if (bGrey && bAlpha)
+	{
+		pImage = ImageMalloc(eLifetime, szObjectName, iWidth, iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	}
+	else if (bGrey)
+	{
+		pImage = ImageMalloc(eLifetime, szObjectName, iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	}
+	else if (bAlpha)
+	{
+		pImage = ImageMalloc(eLifetime, szObjectName, iWidth, iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	}
+	else
+	{
+		pImage = ImageMalloc(eLifetime, szObjectName, iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	}
+
+	if ((pImage->GetData() == NULL) || !CopyRGBAIntoImage(puiRGBA, bGrey, pImage))
+	{
+		return NULL;
+	}
+	return pImage;
 }
