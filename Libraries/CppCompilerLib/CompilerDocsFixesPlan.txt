@@ -1,11 +1,12 @@
-Status: not started 2026-12-26 — a plan, not a go-ahead; the decisions at its end are open
+Status: not started 2026-12-26 — a plan, not a go-ahead; its questions are answered and built into the steps
 
 Compiler documentation fixes (plan, 2026-12-26)
 ===============================================
 
 All 58 compiler pages were read in full, every line; about 535 findings came out of it. No page has been changed.
 The findings, each with file, line, evidence and proposed words, are the fourteen reports in
-/home/andrew/tmp/compiler-docs-review/ on the machine that read them (report-A-... to report-N-...), not in a repository. A finding is cited below as letter and
+/home/andrew/tmp/compiler-docs-review/ on the machine that read them, not in a repository (report-A-... to
+report-N-...). A finding is cited below as letter and
 number: H2 is finding 2 of report H. I spot-checked twelve of the worst against N4140, the code and git; all held.
 
 What was found, in short
@@ -16,6 +17,18 @@ What was found, in short
 - The closing sections ("Left to the implementation", "Where the compiler differs") have drifted from their pages.
 - The design pages are the weakest: plan files, step numbers, dated diary, stale counts and Not done lists.
 - The rest, about 300, is writing: case lists run into prose, lost referents, paragraphs of several ideas.
+
+Code first (the pages then describe the corrected code)
+-------------------------------------------------------
+
+- __STDCPP_DEFAULT_NEW_ALIGNMENT__ is 8U on both processors (I8); __MatchExact is declared in <exception> (H5);
+  hcp65build -help names the platform's Listing folder (A5).
+- __is_polymorphic asks for a virtual function, declared or inherited, not a vtable pointer (G3), with a test. Look
+  first at what else shares CCPPVtable::IsPolymorphic, such as typeid and dynamic_cast.
+- Sized operator delete as N4140 [expr.delete] p10 has it (K1, K3), with tests: declared in every file, and called
+  for a complete type, ::delete through a virtual destructor and arrays with no stored count included. Find first
+  how those arrays get their size, and measure what it costs in code size.
+- Both processors' compiler suites after each.
 
 Step 1: errors of fact and stale statements (about 60)
 ------------------------------------------------------
@@ -38,7 +51,7 @@ Step 2: N4140 citations (about 55)
 ----------------------------------
 
 - Fix each wrong section or paragraph as proposed: J3 (eleven in expressions.md), I4 to I6, I16, I17, L5, L6, L22, M2, M10, M11, N5 to N9, N16, N17, K13, K20, H6, D5, E5, E6, G2, G12, F8.
-- C++17's rule given as C++14's: sized operator delete (K1, F7), parameter lifetime (J1), [dcl.init] 17.6.3 (M2, F8), default argument's sizeof (L4), N3922 (L13).
+- C++17's rule given as C++14's: sized operator delete (K1, F7; the pages say what the corrected code does), parameter lifetime (J1), [dcl.init] 17.6.3 (M2, F8), default argument's sizeof (L4), N3922 (L13).
 - Check basic.md's citations first: its reader did not reach them (I18, I19, I29 are from reading only).
 
 Step 3: closing sections brought in step with their pages
@@ -60,24 +73,32 @@ Step 5: order and structure
 ---------------------------
 
 - Move sections: startup.md's "Each thread's own" (E11); libc65.md's sections (E12); inside.md's "Building a program" (A, part B); debug and diagnostics headings (A13, H25); linker.md (D29); enumerations (L19); conditional operator (J12).
+- Navigation: the W65C816 Assembler, Linker and Outputs, and Libc65 go after Supported C++, before the Reference;
+  mkdocs.yml and the page lists that follow its order.
+- templates.md in three: templates and their arguments; name resolution, instantiation and specialisation; function
+  template specialisations. Links, anchors, hidden test comments and the closing sections move to match.
 - Turn case lists written as prose into lists or tables, the commonest fault on every reference page.
 
 Step 6: design pages
 --------------------
 
 - Not done lists and status made true (B11, C4, F4, F5, D6).
+- The FAT16 and FAT32 section goes from Libc65's design page to BaseLib's fat.md; its table row stays, linked (E13).
 - Plan files, step and finding numbers, and decision dates taken out, measurements' dates kept (B10, B12, C16, C18, D18, E8, E10, F28 to F30).
 - Cut what a design page repeats from its user page (B20, C's split list, E33).
 
 Step 7: writing (about 300)
 ---------------------------
 
+- A test's name goes in brackets after what it shows, except where the sentence is about the test.
 - Each report's WRITING findings, page by page, with the proposed words; then the "about N more" each report counts but does not list, found again by reading.
 
 Step 8: what the readers did not reach
 --------------------------------------
 
-- Each report's last section lists claims not checked against code or tests; check those, most of all the "(tried)" claims (51) and the design pages' measurements.
+- Each of the 51 "(tried)" claims gets a test, cited like the others, and loses the mark. A claim its test disproves is
+  corrected.
+- Each report's last section lists claims not checked against code or tests; check those, most of all the design pages' measurements.
 
 For each step
 -------------
@@ -85,13 +106,3 @@ For each step
 - One commit a page or a small group of pages, in the page's own repository, not pushed.
 - After each: tools/check_test_coverage.py, then web.py build (strict), since anchors and hidden test comments move.
 - Copy the fourteen reports out of ~/tmp into the repository first if this plan is to be built over several days.
-
-Decisions I need before building
---------------------------------
-
-- Navigation order: move Libc65, the assembler and the linker before the Reference (A, part B)?
-- Split templates.md (16,000 words) into three pages (N, part B)?
-- "(tried)": explain it once on reference/index.md, or give each a case, or drop it?
-- Case citations: always in brackets, or leave the bare ones?
-- Design pages: may they still name plan files and dates at all? Move the FAT section to BaseLib's page (E13)?
-- Findings that are the code's, not the page's: __is_polymorphic with only virtual bases (G3), sized operator delete (K1, K3), __STDCPP_DEFAULT_NEW_ALIGNMENT__ as 8UL (I8), __MatchExact undeclared (H5), hcp65build -help (A5). Fix the code, or write the page to say what it does?
