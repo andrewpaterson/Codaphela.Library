@@ -12,6 +12,9 @@
 #
 # Add -DBASELIB_ASAN=ON for AddressSanitizer and LeakSanitizer.
 #
+# Add -DBASELIB_SIZE16=ON (32-bit only) to check RenderLib with the W65C816's size model on the host: size is 16 bits
+# and lsize 32.  The tests that need arrays of more than 64KB are left out of that build (TestRasterLib.cpp).
+#
 # The targets are read from TestRasterLib.sln (codaphela_solution): the libraries its GCC-x64 rows build, each one's
 # sources from its .vcxproj, so Visual Studio stays the source of truth.  Building re-runs the configure step when the
 # solution or a project changes.  Test directories can contain .cpp files that are test data, so never glob *.cpp to

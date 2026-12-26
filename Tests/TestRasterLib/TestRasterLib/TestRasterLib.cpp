@@ -28,6 +28,14 @@ void TestRasterFrameGoober(void);
 void TestTransientTools(void);
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Where size is 16 bits (BASELIB_SIZE16) the tests whose meshes and
+// textures don't fit in arrays of 64KB are left out.  They are RasterLib's
+// and RasterRenderLib's, which no program for the W65C816 has; it has
+// RenderLib, whose tests are all run.
+//
+//////////////////////////////////////////////////////////////////////////
 int __cdecl main(void)
 {
 	int iResult;
@@ -43,16 +51,20 @@ int __cdecl main(void)
 	TestCookedMesh();
 	TestRasterPosed();
 	TestRasterCamera();
+#ifndef SIZE_16
 	TestRasteriser();
 	TestRasterTexture();
 	TestRasterMipmap();
 	TestRasterVirtual();
 	TestRasterFrameVirtual();
+#endif // SIZE_16
 	TestRasterLights();
 	TestRenderScene();
 	TestRenderLines();
+#ifndef SIZE_16
 	TestRasterFrame();
 	TestRasterFrameGoober();
+#endif // SIZE_16
 	TestTransientTools();
 
 	MemoryKill();
