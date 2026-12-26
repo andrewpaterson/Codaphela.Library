@@ -37,6 +37,11 @@ int		LoadStateName(CMarkupTag* pcTag, const char* szName, const char** aszNames,
 void	SaveStateBytes(CXMLWriter* pcWriter, const char* szName, const uint8* puiBytes, size uiCount);
 
 
+//Whether what a chip remembers for its uiNumber'th group is not known, as unset1="true".  A known one saves nothing.
+void	SaveNumberedUnset(CXMLWriter* pcWriter, size uiNumber, bool bUnset);
+void	LoadNumberedUnset(CMarkupTag* pcTag, size uiNumber, bool* pbUnset);
+
+
 enum EStateXMLFieldType
 {
 	SXFT_Bool,

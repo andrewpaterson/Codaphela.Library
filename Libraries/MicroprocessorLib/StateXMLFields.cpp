@@ -77,6 +77,42 @@ void SaveStateBytes(CXMLWriter* pcWriter, const char* szName, const uint8* puiBy
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SaveNumberedUnset(CXMLWriter* pcWriter, size uiNumber, bool bUnset)
+{
+	CChars	szName;
+
+	if (bUnset)
+	{
+		szName.Init("unset");
+		szName.Append((int32)uiNumber);
+		pcWriter->Attribute(szName.Text(), true);
+		szName.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void LoadNumberedUnset(CMarkupTag* pcTag, size uiNumber, bool* pbUnset)
+{
+	CChars	szName;
+
+	szName.Init("unset");
+	szName.Append((int32)uiNumber);
+	if (!pcTag->GetBoolAttribute(szName.Text(), pbUnset))
+	{
+		*pbUnset = false;
+	}
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool LoadStateBytes(CMarkupTag* pcTag, const char* szName, uint8* puiBytes, size uiCount)
 {
 	const char*	szBytes;

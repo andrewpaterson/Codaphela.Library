@@ -329,13 +329,7 @@ void CRegister::SaveXML(CXMLWriter* pcWriter)
 		szName.Append((int32)(i + 1));
 		pcWriter->Attribute(szName.Text(), (int64)mauiValues[i]);
 		szName.Kill();
-		if (mabUnset[i])
-		{
-			szName.Init("unset");
-			szName.Append((int32)(i + 1));
-			pcWriter->Attribute(szName.Text(), true);
-			szName.Kill();
-		}
+		SaveNumberedUnset(pcWriter, i + 1, mabUnset[i]);
 		macClocks[i].SaveNumberedXML(pcWriter, "clock", i + 1);
 	}
 }
@@ -363,13 +357,7 @@ bool CRegister::LoadXML(CMarkupTag* pcTag)
 			return false;
 		}
 		mauiValues[i] = (uint32)iValue;
-		szName.Init("unset");
-		szName.Append((int32)(i + 1));
-		if (!pcTag->GetBoolAttribute(szName.Text(), &mabUnset[i]))
-		{
-			mabUnset[i] = false;
-		}
-		szName.Kill();
+		LoadNumberedUnset(pcTag, i + 1, &mabUnset[i]);
 		if (!macClocks[i].LoadSavedNumberedXML(pcTag, "clock", i + 1))
 		{
 			return false;

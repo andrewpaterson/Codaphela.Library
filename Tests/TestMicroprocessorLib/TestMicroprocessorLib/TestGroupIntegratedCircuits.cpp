@@ -663,6 +663,78 @@ void TestGroupFlipFlopArray(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What pcChip saves is szExpected, and is saved again by one that loads it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertGroupState(const char* szExpected, CIntegratedCircuit* pcChip, CIntegratedCircuit* pcOther)
+{
+	CXMLWriter				cWriter;
+	CIntegratedCircuit*		apcChips[2] = { pcChip, pcOther };
+	size					i;
+
+	for (i = 0; i < 2; i++)
+	{
+		cWriter.Init();
+		cWriter.Begin(apcChips[i]->GetStateXMLName());
+		apcChips[i]->SaveXML(&cWriter);
+		cWriter.End();
+		AssertString(szExpected, cWriter.GetText());
+		AssertTrue(LoadTestChipState(cWriter.GetText(), pcOther));
+		cWriter.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two flip flops, or two groups of a register, one known and the other not
+// since power up, are saved and loaded so.  Loading knows what was unknown
+// and forgets what was known.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGroupUnsetState(void)
+{
+	CTestBoard			cBoard;
+	SGroupPinRole		asRoles[8];
+	size				uiRoles;
+	CFlipFlopArray*		apcFlipFlops[2];
+	CRegister*			apcRegisters[2];
+	size				i;
+
+	cBoard.Init();
+	cBoard.mpSimulation->SetPowerUpState(PUS_HalfSupply);
+	for (i = 0; i < 2; i++)
+	{
+		uiRoles = CFlipFlopArray::GetRoles(asRoles);
+		apcFlipFlops[i] = &OTMalloc<CFlipFlopArray>(cBoard.mpcTop, "U1", OTMalloc<CGroupPins>(2, asRoles, uiRoles, cBoard.mpcFamily));
+		cBoard.Power(apcFlipFlops[i]);
+		uiRoles = CRegister::GetRoles(asRoles, 8, false);
+		apcRegisters[i] = &OTMalloc<CRegister>(cBoard.mpcTop, "U2", OTMalloc<CGroupPins>(2, asRoles, uiRoles, cBoard.mpcFamily), false);
+		cBoard.Power(apcRegisters[i]);
+	}
+	cBoard.Start();
+	SettleGroupTest(&cBoard);
+	for (i = 0; i < 2; i++)
+	{
+		apcFlipFlops[i]->SetState(i, true);
+		apcRegisters[i]->SetValue(i, 0x5A);
+	}
+
+	AssertGroupState("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<FlipFlopArrayState state1=\"true\" clock1=\"1\" state2=\"false\" unset2=\"true\" clock2=\"1\"/>\n",
+		apcFlipFlops[0], apcFlipFlops[1]);
+	AssertGroupState("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<RegisterState value1=\"90\" clock1=\"1\" value2=\"0\" unset2=\"true\" clock2=\"1\"/>\n",
+		apcRegisters[0], apcRegisters[1]);
+	AssertTrue(apcFlipFlops[1]->GetState(0));
+	AssertInt(0x5A, apcRegisters[1]->GetValue(0));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A 74LVC161 loads on a rising clock, not at once, and its reset clears it
 // at once.  A 74LVC163's reset clears it on a rising clock.
 //
@@ -1023,6 +1095,7 @@ void TestGroupIntegratedCircuits(void)
 	TestGroupMultiplexerAndDecoder();
 	TestGroupAdderAndComparator();
 	TestGroupFlipFlopArray();
+	TestGroupUnsetState();
 	TestGroupSynchronousCounter(false);
 	TestGroupSynchronousCounter(true);
 	TestGroupSmallLogic();
