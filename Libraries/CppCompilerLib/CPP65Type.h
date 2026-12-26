@@ -132,6 +132,7 @@ struct SCPP65Type
 	bool		HasQualifiersOf(SCPP65Type* psFrom);
 	bool		Same(SCPP65Type* psOther);
 	SCPP65Type*	Unqualified(void);
+	SCPP65Type*	AsPrvalue(void);
 	bool		IsScopedEnum(void) const;
 	bool		IsUnitType(void) const;
 	SCPP65Type*	WithoutReference(void);

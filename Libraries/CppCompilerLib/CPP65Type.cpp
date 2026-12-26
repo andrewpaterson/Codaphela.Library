@@ -524,6 +524,19 @@ SCPP65Type* SCPP65Type::Unqualified(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type of what a function that returns it, or a cast to it, gives: a
+// value that isn't an object's or an array's has no const or volatile, and
+// a reference is what it refers to as it is.  [expr] 6
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* SCPP65Type::AsPrvalue(void)
+{
+	return (IsReference() || IsClass() || IsArray() || IsFunction()) ? this : psUnqualified;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The size of what a pointer points to, for pointer arithmetic.  void* steps in bytes
 // (a GNU extension).
 //

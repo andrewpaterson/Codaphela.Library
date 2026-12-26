@@ -592,7 +592,7 @@ SCPP65Type* CCPP65TypeChecker::LiteralCall(CCPPSyntax* pcLiteral)
 	{
 		return NULL;
 	}
-	return pcFunction->mpsReturn;
+	return pcFunction->mpsReturn->AsPrvalue();
 }
 
 
@@ -742,7 +742,10 @@ bool CCPP65TypeChecker::IsInDefaultArgument(CCPPSyntax* pcNode)
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::VisitCastExpression(CCPPSyntaxCastExpression* pcNode)
 {
-	mpsResult = CastExpression(pcNode->mpcType, pcNode->mpcOperand, pcNode);
+	SCPP65Type*	psResult;
+
+	psResult = CastExpression(pcNode->mpcType, pcNode->mpcOperand, pcNode);
+	mpsResult = psResult ? psResult->AsPrvalue() : NULL;
 }
 
 
@@ -758,12 +761,12 @@ void CCPP65TypeChecker::VisitNamedCastExpression(CCPPSyntaxNamedCastExpression* 
 	{
 		//Its pointer or reference type (CCPP65IRFrontEnd::DynamicCastExpression checks what the operand is).
 		psResult = mpcDeclarators->GetTypeIdType(pcNode->mpcType);
-		mpsResult = (psResult && DynamicCastAllowed(pcNode, psResult)) ? psResult : NULL;
+		mpsResult = (psResult && DynamicCastAllowed(pcNode, psResult)) ? psResult->AsPrvalue() : NULL;
 		return;
 	}
 	//(The check types the operand again, which leaves its type in mpsResult.)
 	psResult = CastExpression(pcNode->mpcType, pcNode->mpcOperand, pcNode);
-	mpsResult = (psResult && NamedCastAllowed(pcNode, psResult)) ? psResult : NULL;
+	mpsResult = (psResult && NamedCastAllowed(pcNode, psResult)) ? psResult->AsPrvalue() : NULL;
 }
 
 
@@ -773,7 +776,10 @@ void CCPP65TypeChecker::VisitNamedCastExpression(CCPPSyntaxNamedCastExpression* 
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::VisitConstructExpression(CCPPSyntaxConstructExpression* pcNode)
 {
-	mpsResult = ConstructExpression(pcNode);
+	SCPP65Type*	psResult;
+
+	psResult = ConstructExpression(pcNode);
+	mpsResult = psResult ? psResult->AsPrvalue() : NULL;
 }
 
 
@@ -2363,7 +2369,7 @@ SCPP65Type* CCPP65TypeChecker::CallThroughPointer(CCPPSyntaxCallExpression* pcCa
 	{
 		return NULL;
 	}
-	return psFunctionType->psBase;
+	return psFunctionType->psBase->AsPrvalue();
 }
 
 
@@ -2416,7 +2422,7 @@ SCPP65Type* CCPP65TypeChecker::Call(CCPPFunction* pcFunction, CArraySyntax* papc
 		//calls are.  [temp.inst] 3
 		mpcUnit->RequireFunction(pcFunction);
 	}
-	return pcFunction->mpsReturn;
+	return pcFunction->mpsReturn->AsPrvalue();
 }
 
 
@@ -2722,7 +2728,7 @@ SCPP65Type* CCPP65TypeChecker::MemberFunctionCall(CCPPSyntaxCallExpression* pcCa
 			ObjectChanged(pcBound->mpcObject, pcFunction);
 		}
 	}
-	return bObject ? pcFunction->mpsReturn : NULL;
+	return bObject ? pcFunction->mpsReturn->AsPrvalue() : NULL;
 }
 
 
@@ -2765,7 +2771,7 @@ SCPP65Type* CCPP65TypeChecker::ObjectCall(CCPPSyntax* pcObject, CCPPFunction* pc
 		return NULL;
 	}
 	ObjectChanged(pcObject, pcFunction);
-	return pcFunction->mpsReturn;
+	return pcFunction->mpsReturn->AsPrvalue();
 }
 
 
@@ -3080,7 +3086,7 @@ SCPP65Type* CCPP65TypeChecker::MemberPointerCall(CCPPSyntaxCallExpression* pcCal
 		Error(pcBinary, (psObject->bConst && !psFunctionType->bConstFunction) ? "A const object's member function is called through a pointer to one that is const" : "A volatile object's member function is called through a pointer to one that is volatile");
 		return NULL;
 	}
-	return psFunctionType->psBase;
+	return psFunctionType->psBase->AsPrvalue();
 }
 
 

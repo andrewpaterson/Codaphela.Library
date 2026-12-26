@@ -24,7 +24,8 @@ and where the compiler differs from C++14 in
 
 ## Type and category of a result
 
-<!-- tests ExprReferenceAdjusted -->
+<!-- tests ExprReferenceAdjusted ExprConstResultIsPlain ExprConstClassResultIsConst
+ExprConstResultAssignedRefused -->
 
 An expression never has a reference type: one whose type would be `T&` or `T&&` has the type `T`
 before anything else is done with it, and is an lvalue or an xvalue ([expr] p5).  So `ri + 0`, with
@@ -40,6 +41,14 @@ member ([expr] p7).  A named rvalue reference is an lvalue.  Where an operator n
 is given a glvalue, the value is read, and an array or a function becomes a pointer ([expr] p9; the
 conversions are on [Standard Conversions](conversions.md)).  The sections below give each
 expression's category.
+
+A prvalue of a type that is no class or array has no `const` or `volatile` ([expr] p6), whatever it
+was written with ([`SCPP65Type::AsPrvalue`]).  With `const int Num();`, `Num()` is an `int`: it binds
+to `int&&`, `F(T&&)` is called and not `F(const T&&)`, `auto&& r = Num();` may be changed, and
+`decltype(Num())` is `int`.  So are a member function's result, one through a pointer, a lambda's and
+a cast's, `(const int)g` (`#!case ExprConstResultIsPlain`).  It is still no lvalue, and `Num() = 4`
+is refused (`#!case ExprConstResultAssignedRefused`).  A class's keeps its `const`: with
+`const A Make();`, `Make()` binds to `const A&&` and not to `A&&` (`#!case ExprConstClassResultIsConst`).
 
 ## Usual arithmetic conversions
 
