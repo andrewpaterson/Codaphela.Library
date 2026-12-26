@@ -825,8 +825,9 @@ bool CLogicPort::CreateTransitionEventFromVoltage(CTimeline* pcTimeline, float32
 //////////////////////////////////////////////////////////////////////////
 //
 // The slew's estimate, then stepped on until the slew's voltage is really
-// at or below the threshold, or the slew ends (the drive at its end
-// takes the trace the rest of the way).
+// at or below the threshold.  A curve never quite arrives, so one to the
+// threshold itself is still short of it as it ends, and is at it the tick
+// after, once the trace is at the voltage it is held at.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CLogicPort::CalculateLowTransitionTime(CPortOutput* pcSlew, float32 fStartVoltage, float32 fLowVoltageIn)
@@ -843,6 +844,10 @@ int64 CLogicPort::CalculateLowTransitionTime(CPortOutput* pcSlew, float32 fStart
 			break;
 		}
 		iTransitionTime++;
+	}
+	if (pcSlew->CalculateVoltageAtTime(pcSlew->GetTime() + pcSlew->GetSlewTime(), fStartVoltage) > fLowVoltageIn)
+	{
+		return pcSlew->GetSlewTime() + 1;
 	}
 	return iTransitionTime;
 }
@@ -866,6 +871,10 @@ int64 CLogicPort::CalculateHighTransitionTime(CPortOutput* pcSlew, float32 fStar
 			break;
 		}
 		iTransitionTime++;
+	}
+	if (pcSlew->CalculateVoltageAtTime(pcSlew->GetTime() + pcSlew->GetSlewTime(), fStartVoltage) < fHighVoltageIn)
+	{
+		return pcSlew->GetSlewTime() + 1;
 	}
 	return iTransitionTime;
 }
