@@ -108,6 +108,8 @@ protected:
 	void				SetSafety(uint16 uiWho);
 	bool				IsNearby(uint16 uiWho, uint16 uiOther);
 	void				Decide(uint16 uiWho);
+	bool				Reconsider(uint16 uiWho);
+	virtual bool		IsPutOff(uint16 uiWho, const SWant* psWant);
 	void				FindReaction(uint16 uiWho, SWant* psWant);
 	bool				ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant);
 	void				FindNeed(uint16 uiWho, SWant* psWant);

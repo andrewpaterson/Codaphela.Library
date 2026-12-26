@@ -299,6 +299,24 @@ void CPersonWorld::FindFight(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One goes for another there and then.  False if they've something on their mind that's stronger, or either isn't grown.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::StartFight(uint16 uiWho, uint16 uiOther)
+{
+	SWant	sWant;
+
+	if ((GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiOther)->uiAge != CAG_Grown) || (FindCaseOf(uiWho, CS_Sent) != NULL))
+	{
+		return false;
+	}
+	sWant.Init(PTA_Fight, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Chance, uiOther);
+	return mpSteps->BreakIn(this, uiWho, &sWant) && mpSteps->Begin(this, uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////

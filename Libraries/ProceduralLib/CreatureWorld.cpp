@@ -241,6 +241,42 @@ void CCreatureWorld::Decide(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They drop what they're at for whatever they'd do instead.  False, and they go on with it, if that's the same again or is
+// something that they're put off as well.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::Reconsider(uint16 uiWho)
+{
+	SWant	sWant;
+	SWant	sStrong;
+	SWant*	psNow;
+
+	sWant.Init();
+	FindWant(uiWho, &sWant);
+	psNow = &mpSteps->Get(uiWho)->sWant;
+	if ((sWant.uiTask == BEHAVIOUR_NONE) || ((sWant.uiTask == psNow->uiTask) && (sWant.uiOffer == psNow->uiOffer)) || IsPutOff(uiWho, &sWant))
+	{
+		return false;
+	}
+	sStrong = sWant;
+	sStrong.uiStrength = 255;
+	return mpSteps->BreakIn(this, uiWho, &sStrong) && mpSteps->Begin(this, uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's something in the way of what they'd do that they won't face, by the next layer.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsPutOff(uint16 uiWho, const SWant* psWant)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The strongest of what they'd do now.
 //
 //////////////////////////////////////////////////////////////////////////
