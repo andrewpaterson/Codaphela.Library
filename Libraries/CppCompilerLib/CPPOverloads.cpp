@@ -560,59 +560,72 @@ int CCPPOverloads::OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Makes pcFunction the one found, overloaded if there was one already.  True
-// if it is of psTarget's type, which is the one whatever else there is.
+// Adds a function of a name whose address is wanted as a psTarget (NULL if
+// that isn't known) to those found: one of psTarget's type is the one
+// whatever others there are, but for another of that type.  [over.over] 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::IsTargetFunction(CCPPFunction* pcFunction, SCPP65Type* psTarget, CCPPFunction** ppcFound, bool* pbOverloaded)
+void CCPPOverloads::AddAddressed(SCPPAddressed* psAddressed, CCPPFunction* pcFunction, SCPP65Type* psTarget)
 {
-	if (psTarget && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)))
+	bool	bOfType;
+
+	bOfType = psTarget && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction));
+	if (psAddressed->pcFunction && ((psAddressed->bOfType && !bOfType) || IsSameCFunction(psAddressed->pcFunction, pcFunction)))
 	{
-		*ppcFound = pcFunction;
-		*pbOverloaded = false;
-		return true;
+		return;
 	}
-	*pbOverloaded |= (*ppcFound != NULL);
-	*ppcFound = pcFunction;
-	return false;
+	psAddressed->bSeveral = psAddressed->pcFunction && (psAddressed->bOfType == bOfType);
+	psAddressed->bOfType = bOfType;
+	psAddressed->pcFunction = pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two functions with C linkage are one, declared in two
+// namespaces: they have the same parameters.  [dcl.link] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsSameCFunction(CCPPFunction* pcFirst, CCPPFunction* pcSecond)
+{
+	return pcFirst->mbCLinkage && pcSecond->mbCLinkage && (pcFirst->mapsParameters.NumElements() == pcSecond->mapsParameters.NumElements()) && pcFirst->TakesParameters(&pcSecond->mapsParameters);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The static (bStatic) or non-static member function of the name in the
-// class, or else in its bases (the first base that has one), and the class
-// it is in (*ppcClass, if wanted): the one of psTarget's type, or the only
-// one.  *pbOverloaded is set when the name has several and psTarget
-// doesn't pick one.  [over.over] 1
+// class (its own or one of a base's its using-declarations name), or else in
+// its bases (the first base that has one), and the class it is in
+// (*ppcClass, if wanted): the one of psTarget's type, or the only one.
+// *pbOverloaded is set when the name has several and psTarget doesn't pick
+// one.  [over.over] 1, [namespace.udecl] 14
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPOverloads::FindMemberFunction(CCPPClass* pcClass, int64 lliName, SCPP65Type* psTarget, bool bStatic, CCPPClass** ppcClass, bool* pbOverloaded)
 {
 	CCPPFunction*		pcFunction;
 	CCPPFunction*		pcFound;
+	SCPPAddressed		sAddressed;
 	size				i;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindStaticFunction);
-	pcFound = NULL;
-	*pbOverloaded = false;
+	memset(&sAddressed, 0, sizeof(SCPPAddressed));
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if ((pcFunction->mpcClass == pcClass) && (pcFunction->mbStatic == bStatic) && (pcFunction->meKind == CPPFK_Function) && !pcFunction->mpcTemplate)
+		if (pcFunction->mpcClass && (pcFunction->mbStatic == bStatic) && (pcFunction->meKind == CPPFK_Function) && !pcFunction->mpcTemplate && IsOverloadOf(pcClass, pcFunction, lliName))
 		{
-			if (IsTargetFunction(pcFunction, psTarget, &pcFound, pbOverloaded))
-			{
-				break;
-			}
+			AddAddressed(&sAddressed, pcFunction, psTarget);
 		}
 	}
-	if (pcFound)
+	*pbOverloaded = sAddressed.bSeveral;
+	if (sAddressed.pcFunction)
 	{
 		if (ppcClass)
 		{
-			*ppcClass = pcClass;
+			*ppcClass = sAddressed.pcFunction->mpcClass;
 		}
-		return *pbOverloaded ? NULL : pcFound;
+		return *pbOverloaded ? NULL : sAddressed.pcFunction;
 	}
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
@@ -1115,7 +1128,7 @@ bool CCPPOverloads::AddQualifiedOperators(int64 lliName, CCPPScope* pcScope, CCP
 	for (i = 0; i < pcScope->mapcUsings.NumElements(); i++)
 	{
 		pcUsing = pcScope->mapcUsings.GetPtr(i);
-		if (pcUsing->mpcParent == pcScope)
+		if (pcScope->IsInlineSet(pcUsing))
 		{
 			bFound |= AddQualifiedOperators(lliName, pcUsing, pcNode, pcNamespaces, iDepth + 1);
 		}
@@ -1743,12 +1756,12 @@ void CCPPOverloads::AddNamespaceOf(CCPPScope* pcScope, CCPPOverloadScopes* pcNam
 	for (i = 0; i < pcNamespace->mapcUsings.NumElements(); i++)
 	{
 		pcInline = pcNamespace->mapcUsings.GetPtr(i);
-		if (pcInline->IsInlineNamespace() && (pcInline->mpcParent == pcNamespace))
+		if (pcInline->mbInline && (pcInline->mpcParent == pcNamespace))
 		{
 			pcNamespaces->Add(pcInline);
 		}
 	}
-	for (; pcNamespace->IsInlineNamespace(); pcNamespace = pcNamespace->mpcParent)
+	for (; pcNamespace->mbInline; pcNamespace = pcNamespace->mpcParent)
 	{
 		pcNamespaces->Add(pcNamespace->mpcParent);
 	}
@@ -2033,6 +2046,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	CCPPClass*		pcClass;
 	CArraySyntax*	papcExplicit;
 	CCPPOverloadScopes	apcNamespaces;
+	SCPPAddressed	sAddressed;
 	bool			bQualified;
 	bool			bAmbiguous;
 
@@ -2061,7 +2075,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	{
 		pcFound = pcName ? FindAddressedMember(pcClass, pcName->GetLast(), psTarget, true, pcNode, NULL, pbOverloaded) : FindMemberFunction(pcClass, lliName, psTarget, true, NULL, pbOverloaded);
 	}
-	if (pcFound || bQualified)
+	if (pcFound || bQualified || *pbOverloaded)
 	{
 		return pcFound;
 	}
@@ -2074,17 +2088,22 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 		NormaliseNamespaces(&apcNamespaces);
 		LimitToUse(pcName, &apcNamespaces);
 	}
+	memset(&sAddressed, 0, sizeof(SCPPAddressed));
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
 		if (!papcExplicit && !pcFunction->mpcClass && !pcFunction->mpcTemplate && (!pcName || apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
 		{
-			if (IsTargetFunction(pcFunction, psTarget, &pcFound, pbOverloaded))
-			{
-				break;
-			}
+			AddAddressed(&sAddressed, pcFunction, psTarget);
 		}
 	}
-	if (papcExplicit || (psTarget && psTarget->IsFunction() && !(pcFound && !*pbOverloaded && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound)))))
+	pcFound = sAddressed.pcFunction;
+	*pbOverloaded = sAddressed.bSeveral;
+	if (sAddressed.bOfType && sAddressed.bSeveral)
+	{
+		mpcDiagnostics->ErrorOnce(pcNode, "The function's address is ambiguous: functions of the type wanted are declared in more than one namespace");
+		pcFound = NULL;
+	}
+	if (papcExplicit || (psTarget && psTarget->IsFunction() && !sAddressed.bOfType))
 	{
 		//No function of the type that isn't a template's: an instance of a function template of the name may be.
 		pcFunction = AddressedInstance(pcName, lliName, psTarget, pcName ? &apcNamespaces : NULL, pcNode, &bAmbiguous);
@@ -2175,13 +2194,13 @@ bool CCPPOverloads::GetMemberTypes(CCPPClass* pcClass, int64 lliName, bool bAddr
 	}
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if ((pcFunction->mpcClass == pcClass) && (pcFunction->meKind == CPPFK_Function) && !pcFunction->mpcTemplate)
+		if (pcFunction->mpcClass && (pcFunction->meKind == CPPFK_Function) && !pcFunction->mpcTemplate && IsOverloadOf(pcClass, pcFunction, lliName))
 		{
 			bFound = true;
 			psFunction = mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction);
 			if (pcFunction->mbStatic || bAddress)
 			{
-				papsDest->Add(pcFunction->mbStatic ? mpcUnit->GetTypes()->Pointer(psFunction) : mpcUnit->GetTypes()->MemberPointer(pcClass, psFunction));
+				papsDest->Add(pcFunction->mbStatic ? mpcUnit->GetTypes()->Pointer(psFunction) : mpcUnit->GetTypes()->MemberPointer(pcFunction->mpcClass, psFunction));
 			}
 		}
 	}
@@ -2223,12 +2242,14 @@ void CCPPOverloads::GetAddressedTemplates(int64 lliName, CCPPOverloadScopes* pcN
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A class's own member function templates of a name.
+// A class's own member function templates of a name, and those of its bases
+// that its using-declarations name.  [namespace.udecl] 14
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, CArrayCPPTemplates* papcDest)
 {
 	CCPPTemplate*	pcTemplate;
+	SCPPUsing*		psUsing;
 	size			i;
 
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
@@ -2237,6 +2258,14 @@ void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, CArray
 		if (pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mlliName == lliName) && pcTemplate->mpcDeclarator->GetFunctionSuffix())
 		{
 			papcDest->Add(pcTemplate);
+		}
+	}
+	for (i = 0; i < pcClass->macUsings.NumElements(); i++)
+	{
+		psUsing = pcClass->macUsings.Get(i);
+		if (psUsing->lliName == lliName)
+		{
+			GetMemberTemplates(psUsing->pcDeclaring, lliName, papcDest);
 		}
 	}
 }
@@ -2307,7 +2336,9 @@ CCPPFunction* CCPPOverloads::InstanceOfType(CArrayCPPTemplates* papcTemplates, C
 // Class::name is of, and the class it is in (*ppcClass, if wanted): as
 // FindMemberFunction finds it, or an instance of one of the class's member
 // templates of the name (or of its first base's that has any), which alone
-// can have template arguments written.  [over.over] 1, 2
+// can have template arguments written.  An error if the name is a member of
+// more than one of the class's bases.  [over.over] 1, 2,
+// [class.member.lookup] 6
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, SCPP65Type* psTarget, bool bStatic, CCPPSyntax* pcNode, CCPPClass** ppcClass, bool* pbOverloaded)
@@ -2321,6 +2352,12 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 
 	lliName = mpcUnit->GetFunctionName(pcComponent);
 	*pbOverloaded = false;
+	if (mpcUnit->GetNames()->IsAmbiguousInBases(pcClass, lliName))
+	{
+		mpcDiagnostics->ErrorOnce(pcNode, "The name is a member of more than one of the class's bases");
+		*pbOverloaded = true;
+		return NULL;
+	}
 	pcFound = pcComponent->mbTemplateArguments ? NULL : FindMemberFunction(pcClass, lliName, psTarget, bStatic, ppcClass, pbOverloaded);
 	if (pcFound && (!psTarget || psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound))))
 	{
@@ -2335,7 +2372,7 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 		*pbOverloaded = bAmbiguous;
 		if (ppcClass)
 		{
-			*ppcClass = pcClass;
+			*ppcClass = pcInstance ? pcInstance->mpcClass : pcClass;
 		}
 	}
 	for (i = 0; !pcFound && !*pbOverloaded && (apcTemplates.NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
@@ -4209,7 +4246,7 @@ CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator
 			continue;
 		}
 		//One of an inline namespace is specialised as if it were of the namespace around it.  [namespace.def] 8
-		for (pcScope = pcTemplate->mpcNamespace; pcScope && (pcScope != pcNamespace) && pcScope->IsInlineNamespace(); pcScope = pcScope->mpcParent->GetNamespace())
+		for (pcScope = pcTemplate->mpcNamespace; pcScope && (pcScope != pcNamespace) && pcScope->mbInline; pcScope = pcScope->mpcParent->GetNamespace())
 		{
 		}
 		if (pcScope == pcNamespace)

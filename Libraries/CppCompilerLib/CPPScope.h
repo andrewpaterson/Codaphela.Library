@@ -111,6 +111,7 @@ public:
 	CCPPScope*		mpcQualifier;		//A member defined outside its class: the class is searched before the parent (CCPPScope::Find).
 	bool			mbDependent;		//A class whose bases or members depend on template parameters, so lookup can fail.
 	bool			mbControl;			//An if's or a for's own scope: what its condition or first part declares.
+	bool			mbInline;			//An inline namespace: its members are the one's it is in as well.  [namespace.def] 8
 	uint32			muiDependentBases;	//Which of the first 32 of mapcBases depend on template parameters: a name that isn't qualified isn't looked for in them.  [temp.dep] 3
 
 	void			Init(ECPPScopeKind eKind, CCPPScope* pcParent, CCPPSymbol* pcOwner, CMallocator* pcMalloc = NULL);
@@ -137,7 +138,7 @@ public:
 	CCPPScope*		GetEnclosingNamespace(void);
 	CCPPScope*		GetNamespace(void);
 	bool			IsUnnamedNamespace(void) const;
-	bool			IsInlineNamespace(void);
+	bool			IsInlineSet(CCPPScope* pcNamespace);
 	CCPPScope*		FindUnnamedNamespace(void);
 	bool			IsInUnnamedNamespace(void);
 	bool			IsDependent(void);

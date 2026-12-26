@@ -47,6 +47,7 @@ void CCPPScope::Init(ECPPScopeKind eKind, CCPPScope* pcParent, CCPPSymbol* pcOwn
 	mpcQualifier = NULL;
 	mbDependent = false;
 	mbControl = false;
+	mbInline = false;
 	muiDependentBases = 0;
 }
 
@@ -693,13 +694,15 @@ bool CCPPScope::IsUnnamedNamespace(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An inline namespace: one with a name that its parent's usings have, as
-// its members are visible there.  [namespace.def] 8
+// Whether pcNamespace, one of this namespace's usings, is an inline or the
+// unnamed namespace directly in it, whose members are looked for as its own
+// are; a using-directive's, wherever it is, only if there are none of those.
+// [namespace.qual] 2
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPScope::IsInlineNamespace(void)
+bool CCPPScope::IsInlineSet(CCPPScope* pcNamespace)
 {
-	return (meKind == CPPSC_Namespace) && mpcOwner && mpcParent && (mpcParent->mapcUsings.Find(this) != ARRAY_ELEMENT_NOT_FOUND);
+	return (pcNamespace->mpcParent == this) && (pcNamespace->mbInline || pcNamespace->IsUnnamedNamespace());
 }
 
 
@@ -898,7 +901,7 @@ bool CCPPScope::GatherQualified(int64 lliName, CCPPOverloadScopes* pcNamespaces,
 	for (i = 0; i < mapcUsings.NumElements(); i++)
 	{
 		pcUsing = mapcUsings.GetPtr(i);
-		if (pcUsing->mpcParent == this)
+		if (IsInlineSet(pcUsing))
 		{
 			bFound |= pcUsing->GatherQualified(lliName, pcNamespaces, iDepth + 1);
 		}

@@ -350,7 +350,8 @@ declared before them, however much better a later one would take the arguments
 <!-- tests ADLOperator ADLTemplateArgument ADLBaseClass ADLSuppressedByParentheses ADLEnum
 ADLPointer ADLBlockDeclarationStops ADLMemberFunctionStops ADLFunctionArgument FriendFoundByADL
 TestCPP65IRNamespaceArguments BasicADLStoppedByVariableRefused BasicADLStoppedByCallableVariable
-LookupLaterArgumentDependent -->
+LookupLaterArgumentDependent
+BasicArgumentLookupDirective -->
 
 A call of a function by an unqualified name also looks for the function in the namespaces of its
 arguments' types, beside what ordinary lookup finds ([basic.lookup.argdep] p1).  An operator in an
@@ -371,7 +372,8 @@ brings are ([basic.lookup.argdep] p2):
 A namespace found this way brings its inline namespaces, and an inline namespace the namespace it
 is in.  Bases and template arguments are followed 16 deep, which is past any real program.
 
-In the namespaces found this way, `using` directives aren't followed, and a friend function first
+In the namespaces found this way, `using` directives aren't followed
+(`#!case BasicArgumentLookupDirective`), and a friend function first
 declared in a class of the namespace is found, though ordinary lookup never finds it
 ([basic.lookup.argdep] p4, `#!case FriendFoundByADL`).  A friend declared only in its class is
 found by no other lookup: `N::fr2()` is refused (`#!case FriendNotFoundByQualifiedLookup`).
@@ -408,14 +410,16 @@ ambiguous.  Whether the search is made is decided by [`CCPPOverloads::UsesArgume
 <!-- tests BasicQualifiedLookupIgnoresVariables BasicQualifiedDestructorName
 BasicLookupConstructorNameRefused BasicConstructorNameQualifierAllowed BasicLookupInjectedClassName
 FriendNotFoundByQualifiedLookup FriendThenDeclared TestCPP65GeneratorNestedQualifiers
-BasicNamespaceQualifiedNotMember BasicNamespaceQualifiedNotBaseMember -->
+BasicNamespaceQualifiedNotMember BasicNamespaceQualifiedNotBaseMember
+BasicQualifiedNamespaceDirective -->
 
 A name after `::` is looked up in the class or namespace before it ([basic.lookup.qual] p1).  The
 name before `::` is looked up among namespaces, types and templates only, so a variable of the
 same name doesn't hide it: with a local `int N`, `N::v + N` is the namespace's `v` plus the local
 (`#!case BasicQualifiedLookupIgnoresVariables`).  A name after `::` in a namespace is looked up in
-the namespace and in the namespaces its `using` directives name ([namespace.qual] p2); in a class,
-in the class and its bases ([class.qual] p1).  So in a member function `N::g(1)` calls the
+the namespace, and only if it declares none of the name in the namespaces its `using` directives
+name ([namespace.qual] p2, `#!case BasicQualifiedNamespaceDirective`); in a class, in the class and
+its bases ([class.qual] p1).  So in a member function `N::g(1)` calls the
 namespace's `g`, whatever the class (`#!case BasicNamespaceQualifiedNotMember`) or a base of it
 (`#!case BasicNamespaceQualifiedNotBaseMember`) has of the name.
 

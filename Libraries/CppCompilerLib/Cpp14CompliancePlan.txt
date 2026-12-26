@@ -2391,11 +2391,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPP65TypeChecker::FunctionAddress is told the type wanted wherever there is one, and one function is held
       to it as several are.  A pointer's P{q} took what P(q) does, which this entry didn't say: a list isn't a cast, and
       it is an error now ([expr.type.conv] 3).  14 cases in Clause13v.txt, three in Clause05w.txt.
-  131. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
+  131. Built 2026-12-26 (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
       accepted.  A function's address that two using-directives find, one of the same type in each namespace, is the
       first's: int g(int); in M and in N, using namespace M; using namespace N; int (*p)(int) = g; ([over.over] 4).
         a. Two functions of the type wanted are ambiguous unless they are one function's declarations.
         b. As B66's c.
+      Built: the namespaces a name finds are gathered for an address as for a call
+      (CCPPOverloads::FindAddressedFunction), and two functions of the type in two of them are an error.  With it, what
+      this entry didn't say: a name two bases have is ambiguous for its address, N::g looks in N's directives only when
+      N has no g ([namespace.qual] 2), and a call's arguments' namespaces bring no directives ([basic.lookup.argdep] 4).
+      13 cases in Clause13v.txt, two in Clause03.txt.
   132. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): valid code
       refused.  A pointer to a function in constants: a call through a constexpr one, constexpr int (*p)(S, int) = &g;
       int a[p(s, 4)];, "An array size must be a positive constant" ([expr.const] 2), and a function as the argument of a

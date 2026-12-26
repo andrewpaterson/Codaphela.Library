@@ -57,6 +57,15 @@ struct SCPPOperatorUsing
 typedef CArrayTemplate<SCPPOperatorUsing>	CArrayCPPOpUsings;
 
 
+//What a function's name whose address is taken has been found to be, a function of it at a time (AddAddressed).
+struct SCPPAddressed
+{
+	CCPPFunction*	pcFunction;		//The one of the type wanted, else the last: NULL if there is none.
+	bool			bOfType;		//It has the type wanted.
+	bool			bSeveral;		//There are others as good.
+};
+
+
 //The functions (or the function templates) a call could mean: those of its name that take its arguments, each
 //with the rank of every argument's conversion to its parameter (see CCPPOverloads::ConversionRank).  A candidate's
 //ranks are written to NextRanks, and Add keeps them with it.
@@ -200,7 +209,8 @@ public:
 	void					GetConversionsTo(CCPPClass* pcClass, SCPP65Type* psNamed, CArrayCPPFunctions* papcDest);
 	void					NoFunctionMatches(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type** apsArguments, size uiArguments, CCPPSyntax* pcNode);
 	int					OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer);
-	bool					IsTargetFunction(CCPPFunction* pcFunction, SCPP65Type* psTarget, CCPPFunction** ppcFound, bool* pbOverloaded);
+	void					AddAddressed(SCPPAddressed* psAddressed, CCPPFunction* pcFunction, SCPP65Type* psTarget);
+	bool					IsSameCFunction(CCPPFunction* pcFirst, CCPPFunction* pcSecond);
 	CCPPFunction*			FindMemberFunction(CCPPClass* pcClass, int64 lliName, SCPP65Type* psTarget, bool bStatic, CCPPClass** ppcClass, bool* pbOverloaded);
 	CCPPFunction*			FindOperator(CCPPClass* pcClass, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, ECPPCalledObject eObject);
 	CCPPScope*				CurrentLookupScope(void);
