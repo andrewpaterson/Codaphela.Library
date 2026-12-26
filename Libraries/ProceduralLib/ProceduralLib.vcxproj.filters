@@ -91,6 +91,9 @@
     <Filter Include="Source\Behaviour\Person">
       <UniqueIdentifier>{e443d7c2-0078-4afb-9b69-aabd2e146f06}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Person\Outings">
+      <UniqueIdentifier>{d695ce9d-604f-4fb8-9f56-ced7b45474b2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\Behaviour\Person\Tasks">
       <UniqueIdentifier>{baba041f-988a-46ad-9b2d-cf67bdbbc843}</UniqueIdentifier>
     </Filter>
