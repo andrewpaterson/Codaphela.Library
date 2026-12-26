@@ -302,7 +302,7 @@ CChars* CArrayChars::AddLength(size uiLength)
 	{
 		pcChars2->Fake(NULL);
 	}
-	return pcChars2;
+	return KeepAdded(pcChars2, (uiLength == 0) || mbFaked);
 }
 
 

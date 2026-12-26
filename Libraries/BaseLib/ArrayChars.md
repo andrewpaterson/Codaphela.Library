@@ -112,7 +112,7 @@ Adds a string of uiLength characters whose text isn't set: the memory is allocat
 and the caller fills the characters in (GerberLib reads an attribute's value into one).  A length of 0 adds an empty
 string, as a faked list does whatever the length.
 
-- Returns: the new string; NULL if the array couldn't grow.
+- Returns: the new string; NULL, with nothing added, if there is no memory for it.
 
 ### [`CArrayChars::AddIfUnique`]
 
