@@ -132,38 +132,47 @@ void CalculateAddressSpanningFromAddressOffsets(CW65Address* pcDest, CW65CCore* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds pcOffset and those after it in vaMarker, up to a NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+bool AddAddressOffsets(CW65AddressOffsetArray* papcOffsets, CW65AddressOffset* pcOffset, va_list vaMarker)
+{
+	size	iCount;
+
+	iCount = 0;
+	while (pcOffset)
+	{
+		if (iCount > 10)
+		{
+			LOG_ERROR("Address Offsets have no terminal NULL.");
+			return false;
+		}
+
+		papcOffsets->Add(pcOffset);
+
+		iCount++;
+		pcOffset = va_arg(vaMarker, CW65AddressOffset*);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CW65AddressOffsetArray* Address(CW65AddressOffset* pcOffset, ...)
 {
 	va_list	vaMarker;
-	size	iCount;
+	bool	bAdded;
 	CW65AddressOffsetArray*	papcOffsets;
 
 	papcOffsets = NewMalloc<CW65AddressOffsetArray>();
 	papcOffsets->Init();
 
-	if (pcOffset)
-	{
-		iCount = 0;
-
-		va_start(vaMarker, pcOffset);
-		while (pcOffset)
-		{
-			if (iCount > 10)
-			{
-				LOG_ERROR("Address Offsets have no terminal NULL.");
-				return NULL;
-			}
-
-			papcOffsets->Add(pcOffset);
-
-			iCount++;
-			pcOffset = va_arg(vaMarker, CW65AddressOffset*);
-		}
-		va_end(vaMarker);
-	}
-
-	return papcOffsets;
+	va_start(vaMarker, pcOffset);
+	bAdded = AddAddressOffsets(papcOffsets, pcOffset, vaMarker);
+	va_end(vaMarker);
+	return bAdded ? papcOffsets : NULL;
 }
 

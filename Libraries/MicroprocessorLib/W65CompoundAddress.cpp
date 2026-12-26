@@ -82,7 +82,7 @@ void CW65CompoundAddress::Print(CChars* psz)
 CW65CompoundAddress* Span(CW65AddressOffset* pcOffset, ...)
 {
 	va_list						vaMarker;
-	size						iCount;
+	bool						bAdded;
 	CW65CompoundAddress*		pcSpan;
 	CW65AddressOffsetArray*		papcOffsets;
 
@@ -90,27 +90,9 @@ CW65CompoundAddress* Span(CW65AddressOffset* pcOffset, ...)
 	pcSpan->Init();
 	papcOffsets = pcSpan->GetAddressOffsets();
 
-	if (pcOffset)
-	{
-		iCount = 0;
-
-		va_start(vaMarker, pcOffset);
-		while (pcOffset)
-		{
-			if (iCount > 10)
-			{
-				LOG_ERROR("Address Offsets have no terminal NULL.");
-				return NULL;
-			}
-
-			papcOffsets->Add(pcOffset);
-
-			iCount++;
-			pcOffset = va_arg(vaMarker, CW65AddressOffset*);
-		}
-		va_end(vaMarker);
-	}
-
-	return pcSpan;
+	va_start(vaMarker, pcOffset);
+	bAdded = AddAddressOffsets(papcOffsets, pcOffset, vaMarker);
+	va_end(vaMarker);
+	return bAdded ? pcSpan : NULL;
 }
 
