@@ -824,13 +824,23 @@ TempSpecialisationValueForType TempSpecialisationMemberScope
 TempSpecialisationTypeOtherInstanceRefused TempSpecialisationTypeAsValueRefused
 TempPartialSpecialisationTypeForValue TempSpecialisationTypenameOfValueRefused
 TempSpecialisationNestedClassDefinedOutside TempSpecialisationNestedClassFirstNeeded
-TempSpecialisationNestedClassNotDefinedRefused -->
+TempSpecialisationNestedClassNotDefinedRefused TempSpecialisationMemberOther*
+TempSpecialisationMemberPrivate* -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares,
 none of the primary template's, and one defined outside it has its parameter list,
 `template<class T> int A<T*>::G() { ... }` ([temp.class.spec.mfunc] p1,
 `#!case TempPartialSpecialisationMembers`).  Calling a primary template's member on an instance
 that uses the specialisation is refused `#!case TempPartialSpecialisationNoPrimaryMemberRefused`.
+
+So a member's name means what the specialisation declares, whatever the primary template has of the
+name: a value where that has a function, a function or a member template where it has a value, an
+enumerator, or an array of another size, called, read or its address taken
+`#!case TempSpecialisationMemberOtherKind`.  Its access is the specialisation's too: with
+`template<class T> class B { static const int k = 1; };` and a `B<T*>` whose `k` is public,
+`B<int*>::k` is taken `#!case TempSpecialisationMemberOtherAccess`, and the other way round refused
+`#!case TempSpecialisationMemberPrivateRefused`, in a template that names `B<T>::k` too
+`#!case TempSpecialisationMemberPrivateInTemplateRefused`.
 
 A member type that only a specialisation declares is a type where it is named through an
 instance, with no `typename`: with `template<class T> struct A { };` and

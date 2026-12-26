@@ -1175,6 +1175,44 @@ void CCPPOverloads::AddNamedOperators(CCPPSyntaxName* pcName, int64 lliName, CCP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether T::Name or B<T*>::Name, a name only the instance says the meaning
+// of, is one of the class's member functions.  [temp.res] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::NamesMemberFunction(CCPPSyntaxName* pcName)
+{
+	CArrayCPPTemplates	apcTemplates;
+	CCPPClass*			pcClass;
+	int64				lliName;
+	bool				bFound;
+
+	if (pcName->mpcSymbol || !pcName->IsQualifiedByClass() || (pcName->GetLast()->meKind != CPPNC_Identifier))
+	{
+		return false;
+	}
+	lliName = mpcUnit->GetFunctionName(pcName);
+	pcClass = (lliName != -1) ? mpcUnit->GetNames()->QualifyingClass(pcName, pcName) : NULL;
+	if (!pcClass || pcClass->IsBeingMade())
+	{
+		return false;
+	}
+	mpcDiagnostics->BeginQuiet();
+	bFound = mpcUnit->GetClasses()->CompleteClass(pcClass, pcName) && mpcUnit->GetNames()->HasMember(pcClass, lliName);
+	mpcDiagnostics->EndQuiet();
+	if (!bFound)
+	{
+		apcTemplates.Init();
+		GetMemberTemplates(pcClass, lliName, &apcTemplates);
+		bFound = apcTemplates.NumElements() > 0;
+		apcTemplates.Kill();
+	}
+	return bFound;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the name is an operator function's or a literal operator's, which
 // has no symbol, and finds one: a member of the class that qualifies it or
 // whose member function it is in, or a function or function template of a

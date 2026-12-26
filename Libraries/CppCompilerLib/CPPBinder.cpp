@@ -3925,5 +3925,5 @@ CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
 	pcSymbol = pcId->mpcName->mpcSymbol;
 	//A function template's name is an overload set too, of its instances: their arguments are those written or
 	//deduced from the type wanted.  [over.over] 2
-	return (pcSymbol ? pcSymbol->IsFunction() : mcOverloads.NamesOperator(pcId->mpcName)) ? pcId : NULL;
+	return (pcSymbol ? pcSymbol->IsFunction() : (mcOverloads.NamesOperator(pcId->mpcName) || mcOverloads.NamesMemberFunction(pcId->mpcName))) ? pcId : NULL;
 }
