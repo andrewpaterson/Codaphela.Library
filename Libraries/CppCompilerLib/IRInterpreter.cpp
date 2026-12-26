@@ -564,6 +564,29 @@ bool CIRInterpreter::ValueOf(CIRModule* pcModule, CIRFunction* pcFunction, SIRVa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of an iBytes integer's bytes the pointers in two values are:
+// all of them, unless it is wider than a pointer (iPointerBytes) and the
+// bytes above one are a number's in both.  A pointer to a member function
+// is so: the function's address, and above it how far its object is moved.
+//
+//////////////////////////////////////////////////////////////////////////
+static int PointerBytes(SIRValue* psLeft, SIRValue* psRight, int iPointerBytes, int iBytes)
+{
+	int	i;
+
+	for (i = iPointerBytes; i < iBytes; i++)
+	{
+		if ((psLeft->auiSource[i] != 0) || (psRight->auiSource[i] != 0))
+		{
+			return iBytes;
+		}
+	}
+	return (iBytes > iPointerBytes) ? iPointerBytes : iBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An integer instruction (IRFoldInteger's arithmetic).  A pointer's bits
 // are its offset, so what is done to pointers as integers is done here to
 // what they are: equal if they are the same place, ordered and subtracted
@@ -582,6 +605,7 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 	uint16	uiOpcode;
 	int		iBits;
 	int		iBytes;
+	int		iMove;
 	int		i;
 	bool	bComparison;
 
@@ -592,7 +616,12 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 	bComparison = IsIRIntegerComparison(uiOpcode);
 	if (psLeft->bPointer || psRight->bPointer)
 	{
-		iBytes = ValueBytes(pcModule, bComparison ? sType : sFrom);
+		iBytes = PointerBytes(psLeft, psRight, pcModule->GetPointerSize(0), ValueBytes(pcModule, bComparison ? sType : sFrom));
+		if ((uiOpcode == IRO_PtrToI) && (psInstruction->uiFlags & IRF_CastAddress))
+		{
+			//(long)&g: where g is isn't known until the program is linked.  [expr.const] 2.13
+			return Fail("It is an address, which is no number until the program is linked");
+		}
 		uiLeft = ObjectOf(psLeft, iBytes);
 		uiRight = ObjectOf(psRight, iBytes);
 		if (bComparison && ((uiOpcode == IRO_Eq) || (uiOpcode == IRO_Ne)) && (uiLeft != uiRight))
@@ -616,6 +645,7 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 				return Fail("It is not IR that can be run");
 			}
 			*psResult = PointerTo((uiLeft != 0) ? uiLeft : uiRight, IRTruncate(sType, ulliResult), iBytes);
+			psResult->ulliBits = IRTruncate(sType, ulliResult);
 			return true;
 		}
 		else if ((uiOpcode == IRO_Copy) || (uiOpcode == IRO_ZExt) || (uiOpcode == IRO_Trunc) || (uiOpcode == IRO_PtrToI) || (uiOpcode == IRO_IToPtr))
@@ -631,6 +661,18 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 				{
 					psResult->auiSource[i] = 0;
 				}
+				psResult->bPointer |= psResult->auiSource[i] != 0;
+			}
+			return true;
+		}
+		else if ((uiOpcode == IRO_LShr) && !psRight->bPointer && ((psRight->ulliBits % 8) == 0) && (psRight->ulliBits < (uint64)iBits))
+		{
+			//The bytes above, as they were: a pointer to a member function's move is above its function's address.
+			iMove = (int)(psRight->ulliBits / 8);
+			psResult->Set(psLeft->ulliBits >> psRight->ulliBits);
+			for (i = 0; i + iMove < IR_VALUE_BYTES; i++)
+			{
+				psResult->auiSource[i] = psLeft->auiSource[i + iMove];
 				psResult->bPointer |= psResult->auiSource[i] != 0;
 			}
 			return true;

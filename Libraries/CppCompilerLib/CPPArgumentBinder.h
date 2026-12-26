@@ -91,9 +91,10 @@ protected:
 	void					EnterDefault(CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
 	void					LeaveDefault(CCPPTemplateArguments* pcBindings);
 	bool					ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPExpandedArgument* psArgument, int64 lliValue, CCPPTemplateArguments* pcBindings);
-	bool					IsEntityParameter(CCPPSyntaxParameter* pcParameter);
-	bool					BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments);
-	CCPPFunction*			EntityFunction(CCPPSyntaxIdExpression* pcEntity, CCPPSymbol* pcParameter);
+	bool					IsEntityParameter(CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
+	SCPP65Type*				BoundParameterType(CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
+	bool					BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, SCPPArgumentSources* psSources);
+	CCPPFunction*			EntityFunction(CCPPSyntaxIdExpression* pcEntity, SCPP65Type* psType);
 	bool					BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments);
 	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, size uiDeducedFirst, CChars* pszArguments);
 	bool					BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeducedPacks* pasPacks, size uiParameter, CChars* pszArguments);

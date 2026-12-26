@@ -118,7 +118,8 @@ ConstantMemberFunctionBoundRefused ConstantMemberFunctionNestedRefused
 ConstantMemberFunctionBodies ConstantMemberFunctionLater ConstantMemberFunctionOtherClass
 ConstantMemberFunctionTemplate ConstantMemberFunctionTemplateStaticAssert
 ConstantMemberFunctionTemplateNested ConstantMemberFunctionNestedConstructorRefused
-ConstantMemberFunctionTemplateConstructor -->
+ConstantMemberFunctionTemplateConstructor ConstantCallThrough*
+ConstantAddressAsPointerWideNumberRefused ConstantAddressAsWideNumberRefused -->
 
 The only calls allowed in a constant expression are of a `constexpr` function or of a `constexpr`
 constructor of a literal class ([expr.const] p2.2).  A `constexpr` function that calls one that
@@ -145,6 +146,21 @@ and `&` among them `#!case ConstantOperatorLogicalAndAddress`.
   by 0 `#!case ConstantOperatorDivideRefused`.
 - With no operator function, the built-in operator works on what a `constexpr` conversion function
   gives `#!case ConstantOperatorBuiltinConversion`.
+
+A pointer to a function is a constant when it is initialised with one's name or `&` and that name,
+and a call through it is a call of the function: `constexpr int (*p)(int) = g;` makes `p(3)` and
+`(*p)(3)` constants, through a reference, an array's element, a field, a function's result and a
+class's conversion as well `#!case ConstantCallThroughPointer`.  A pointer to a member function is
+the same, `(x.*p)(4)`, one of a base's too, and one to a data member reads it
+`#!case ConstantCallThroughMemberPointer`.  It is no constant:
+
+- when the function isn't `constexpr` `#!case ConstantCallThroughPointerNotConstexprRefused`
+  `#!case ConstantCallThroughMemberPointerNotConstexprRefused`;
+- when the pointer isn't a constant `#!case ConstantCallThroughPointerNotConstantRefused` or is null
+  `#!case ConstantCallThroughNullPointerRefused`.
+
+An address isn't a number where a constant is worked out, so a cast of one to an integer is none
+`#!case ConstantAddressAsPointerWideNumberRefused` `#!case ConstantAddressAsWideNumberRefused`.
 
 The `constexpr` function called must be defined before the constant is worked out
 ([expr.const] p2.3).  A `constexpr` variable is worked out where it is defined, so one that calls a
