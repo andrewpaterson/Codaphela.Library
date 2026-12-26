@@ -50,6 +50,10 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 	"they're short of money",
 	"their hair wants cutting",
 	"it's their day to pray",
+	"it was there for the taking",
+	"they saw what was done",
+	"the police want them",
+	"they've been caught",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -106,6 +110,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 		masPeople.Get(ui)->Init();
 	}
 	masPosts.Init();
+	masCases.Init();
 	PostInit();
 }
 
@@ -120,6 +125,7 @@ void CPersonWorld::Class(void)
 
 	U_Unknown(CArrayTemplate<SPerson>, masPeople);
 	U_Unknown(CArrayTemplate<SPost>, masPosts);
+	U_Unknown(CArrayTemplate<SCase>, masCases);
 	M_Pointer(mpHouseholds);
 }
 
@@ -130,6 +136,7 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	masCases.Kill();
 	masPosts.Kill();
 	masPeople.Kill();
 	CCreatureWorld::Free();
@@ -144,7 +151,8 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(CCreatureWorld::Save(pcFile));
 	ReturnOnFalse(masPeople.Write(pcFile));
-	return masPosts.Write(pcFile);
+	ReturnOnFalse(masPosts.Write(pcFile));
+	return masCases.Write(pcFile);
 }
 
 
@@ -156,7 +164,8 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
 	ReturnOnFalse(masPeople.Read(pcFile));
-	return masPosts.Read(pcFile);
+	ReturnOnFalse(masPosts.Read(pcFile));
+	return masCases.Read(pcFile);
 }
 
 
@@ -235,6 +244,7 @@ void CPersonWorld::NextMinute(void)
 	uint32	ui;
 
 	CCreatureWorld::NextMinute();
+	PassCases();
 	if ((muiDay % DAYS_IN_WEEK == 0) && (muiDay != 0))
 	{
 		for (ui = muiMinute; ui < mpHouseholds->NumHouseholds(); ui += MINUTES_IN_DAY)
@@ -471,7 +481,13 @@ bool CPersonWorld::IsServed(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 {
+	if (FindPolice(uiWho, psWant))
+	{
+		DressFirst(uiWho, psWant);
+		return;
+	}
 	CCreatureWorld::FindWant(uiWho, psWant);
+	FindTrouble(uiWho, psWant);
 	FindDuty(uiWho, psWant);
 	FindWork(uiWho, psWant);
 	FindChild(uiWho, psWant);
@@ -940,6 +956,7 @@ const STaskKind* CPersonWorld::GetTask(uint16 uiTask)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SStepAt* psAt)
 {
+	SCase*	psCase;
 	uint16	uiThem;
 
 	switch (uiAt)
@@ -975,8 +992,15 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Goods:
 	case PAT_Till:
 	case PAT_Locker:
-	case PAT_Cell:
 	case PAT_Beat:
+		return true;
+	case PAT_Cell:
+		psCase = FindCaseOf((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Arrest) ? GetThem(uiWho) : uiWho, CS_Caught);
+		if (psCase == NULL)
+		{
+			return false;
+		}
+		psAt->sPlace = psCase->sPlace;
 		return true;
 	default:
 		return CCreatureWorld::FindAt(uiWho, uiAt, psStep, psAt);
@@ -1039,6 +1063,10 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		{
 			return DoOuting(uiWho, psStep, uiOffer);
 		}
+		if ((psStep->uiAct >= PAC_Steal) && (psStep->uiAct <= PAC_Catch))
+		{
+			return DoTrouble(uiWho, psStep);
+		}
 		return CCreatureWorld::DoAct(uiWho, psStep, uiOffer);
 	}
 }
@@ -1058,6 +1086,10 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	uint8		ui;
 
 	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	if (uiTask == PTA_BeHeld)
+	{
+		return FindCaseOf(uiWho, CS_Caught) == NULL;
+	}
 	if (uiTask == PTA_Fetch)
 	{
 		return !IsAtPost(GetThem(uiWho)) || (mpSteps->Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);

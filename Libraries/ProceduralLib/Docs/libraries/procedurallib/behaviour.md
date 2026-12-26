@@ -264,3 +264,27 @@ What there is to wear is the town's to say ([`CPersonWorld::DressFor`]).
 A town adds the rest: where things are ([`EPersonAt`], by `FindAt`), what an offer costs ([`CPersonWorld::GetPrice`]),
 which places look after whoever's in them without its being shown ([`CPersonWorld::IsServed`]), and what's done when a
 household moves ([`CPersonWorld::Settle`]).
+
+### Theft, fights and the police
+
+`PersonTrouble.cpp` is the trouble people make for one another. A crooked one sometimes steals from somebody near
+(`PTA_Steal`), sooner when there's no money at home, and a hot-tempered one hits somebody they can't abide (`PTA_Fight`),
+who fights back or gets away. Only the grown do either, or have it done to them by a blow.
+
+What's seen becomes an `SCase`: who did it, to whom, who saw, and where. There are at most `CASES_MOST` (32) of them.
+
+| State | What's happening | Ends when |
+| --- | --- | --- |
+| `CS_Seen` | Whoever saw it wants to tell the police (`PTA_TellPolice`) | They've told, or half an hour is past |
+| `CS_Told` | Somebody with a post in `PDR_Police` who's at work is looked for | One's sent, or an hour is past |
+| `CS_Sent` | That officer runs after them (`PTA_Arrest`) | They're caught, or four hours are past |
+| `CS_Caught` | They're in a cell (`PTA_BeHeld`) | Their hours there are over |
+
+What the police do comes before everything but getting dressed (`FindPolice`): an officer who's sent goes, and whoever's
+held stays. `IsLockedUp` says whether somebody is.
+
+A world overrides three functions for this, and nothing's stolen, seen by anybody else or locked up in one that doesn't:
+
+* `FindVictim`: somebody near to steal from.
+* `FindWitness`: somebody else who's near enough to have seen it.
+* `FindCell`: a free place to hold them. If there's none, whoever's caught pays a fine.

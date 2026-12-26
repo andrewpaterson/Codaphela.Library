@@ -10,6 +10,7 @@
 #define TEST_SHOP_ALONG		50
 #define TEST_WORK_ALONG		60
 #define TEST_CLOTHES		12
+#define TEST_CELL_ALONG		40
 #define TEST_TREAT_PRICE	10
 #define TEST_MEDIC_PRICE	40
 #define TEST_STREET			TEST_DWELLINGS	//The area after the homes.
@@ -28,6 +29,7 @@ public:
 	uint32	muiDiary;							//Changes with everything anyone does.
 	uint32	muiOffice;							//Where work's to be had, or ITEM_NONE.
 	bool	mbServed;							//At work, without going to anything.
+	bool	mbCell;								//There's one.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -45,6 +47,7 @@ public:
 	uint32	FindWorkOffice(uint16 uiWho) override;
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
+	bool	FindCell(uint16 uiWho, SPlace* psDest) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
@@ -52,6 +55,8 @@ public:
 	uint32	AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount);
 
 	using CPersonWorld::FindHabit;
+	using CPersonWorld::FindTrouble;
+	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::PayDebt;

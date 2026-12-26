@@ -63,6 +63,7 @@ enum EPersonTieReason
 {
 	PTR_Favour = CTR_Own,
 	PTR_Unpaid,
+	PTR_Stole,
 	PTR_End,
 };
 
@@ -77,6 +78,10 @@ enum EPersonDuty
 	PDU_Money,
 	PDU_Hair,
 	PDU_Prayers,
+	PDU_Chance,		//Of somebody else's money.
+	PDU_Tell,
+	PDU_Wanted,		//Whom the police are after.
+	PDU_Caught,
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -146,6 +151,43 @@ struct SPost
 DATA_OF_FIXED_WIDTH(SPost, 24);
 
 
+//What somebody's done that they could be taken up for.
+enum ECaseKind
+{
+	CK_Theft,
+	CK_Fight,
+
+	CK_Num,
+};
+
+
+enum ECaseState
+{
+	CS_Seen,	//Whoever saw it means to tell the police.
+	CS_Told,	//They know, and nobody's gone yet.
+	CS_Sent,	//One of them is after whoever did it.
+	CS_Caught,	//They're on their way to a cell, or in it.
+};
+
+
+#define CASES_MOST		32		//At once, in all of a town.  What's done when there are as many isn't seen to.
+
+
+struct SCase
+{
+	uint16	uiWho;			//Did it.
+	uint16	uiAgainst;
+	uint16	uiTells;		//Who saw it.
+	uint16	uiOfficer;		//BEHAVIOUR_NONE until one's sent.
+	SPlace	sPlace;			//Where it was, and once they're caught, the cell.
+	uint16	uiUntil;		//When it's given up, or they're let go.
+	uint8	uiKind;			//ECaseKind.
+	uint8	uiState;		//ECaseState.
+};
+
+DATA_OF_FIXED_WIDTH(SCase, 16);
+
+
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -155,6 +197,7 @@ DESTRUCTABLE(CPersonWorld);
 protected:
 	CArrayTemplate<SPerson>	masPeople;
 	CArrayTemplate<SPost>	masPosts;
+	CArrayTemplate<SCase>	masCases;
 	Ptr<CHouseholds>		mpHouseholds;
 
 public:
@@ -180,6 +223,9 @@ public:
 	bool				IsAtPost(uint16 uiWho);
 	bool				IsWorking(uint16 uiWho);
 	uint16				GetHeld(uint16 uiWho);
+	bool				IsLockedUp(uint16 uiWho);
+	uint8				NumCases(void);
+	SCase*				GetCase(uint8 uiCase);
 
 	void				NextMinute(void) override;
 	void				TakeTurn(uint16 uiWho) override;
@@ -201,6 +247,9 @@ public:
 	virtual uint32		FindOffer(uint16 uiWho, uint16 uiTask);
 	virtual uint16		FindCompanion(uint16 uiWho);
 	virtual uint16		GetWashPrice(uint16 uiWho);
+	virtual uint16		FindVictim(uint16 uiWho);
+	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
+	virtual bool		FindCell(uint16 uiWho, SPlace* psDest);
 
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
@@ -248,6 +297,22 @@ protected:
 	void				DressFirst(uint16 uiWho, SWant* psWant);
 	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);
 	void				Claim(uint16 uiWho);
+
+	void				FindTrouble(uint16 uiWho, SWant* psWant);
+	void				FindTheft(uint16 uiWho, SWant* psWant);
+	void				FindFight(uint16 uiWho, SWant* psWant);
+	bool				FindPolice(uint16 uiWho, SWant* psWant);
+	bool				DoTrouble(uint16 uiWho, const STaskStep* psStep);
+	bool				Steal(uint16 uiWho, uint16 uiFrom);
+	bool				Hit(uint16 uiWho, uint16 uiOther);
+	void				HurtOne(uint16 uiWho, uint16 uiOther);
+	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
+	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
+	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
+	void				Tell(uint16 uiWho);
+	bool				Catch(uint16 uiOfficer, uint16 uiWho);
+	uint16				FindOfficer(SCase* psCase);
+	void				PassCases(void);
 
 	bool				Buy(uint16 uiWho);
 	bool				Unpack(uint16 uiWho);

@@ -89,6 +89,12 @@ enum EPersonTask
 	PTA_TakeBaby,		//To a nursery.
 	PTA_FetchBaby,
 	PTA_Patrol,			//Of the streets near where they work.
+	PTA_Steal,			//From whom it's about, and away at a run.
+	PTA_Fight,			//With somebody they can't abide.
+	PTA_FightBack,
+	PTA_TellPolice,		//What they saw, or what was done to them.
+	PTA_Arrest,			//By an officer: after them, and to a cell with them.
+	PTA_BeHeld,			//They go with the officer, and are there until they're let go.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -124,6 +130,11 @@ enum EPersonAct
 	PAC_Mix,				//With somebody who's there for the same, and may be a friend from then on.
 	PAC_TakeUp,				//Whoever the task's about, into their arms (TS_HOLDS).
 	PAC_SetDown,			//Where they live, or at their post.
+	PAC_Steal,				//The first of CPersonWorld::DoTrouble's.
+	PAC_Hit,
+	PAC_Fought,				//One of the two is hurt.
+	PAC_Tell,
+	PAC_Catch,				//False if they've got away.
 	PAC_Own = CAC_Own + 32,
 };
 
