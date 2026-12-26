@@ -34,6 +34,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 class CWeakPointer : public CWeakHolder
 {
 protected:
+	//noinspection LockConsistency: Object and IsNull only look, on the thread that uses it; what keeps the object is Get, under the lock.
 	CEmbeddedObject*	mpcObject;
 
 public:
