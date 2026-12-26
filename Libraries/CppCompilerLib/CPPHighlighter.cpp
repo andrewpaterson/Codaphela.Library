@@ -331,7 +331,19 @@ ECPPHighlight CCPPHighlighter::GetIdentifierKind(CCPPTokeniser* pcTokeniser, CCP
 		return CPPH_Identifier;
 	}
 
-	switch (psSymbol->pcSymbol->meKind)
+	return GetSymbolHighlight(psSymbol->pcSymbol->meKind);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How a name of a symbol of the kind is coloured.  What knows the symbol from
+// the index rather than a parse (a results row of the IDE's) asks it too.
+//
+//////////////////////////////////////////////////////////////////////////
+ECPPHighlight CCPPHighlighter::GetSymbolHighlight(ECPPSymbolKind eKind)
+{
+	switch (eKind)
 	{
 	case CPPSK_Namespace:			return CPPH_Namespace;
 	case CPPSK_Class:

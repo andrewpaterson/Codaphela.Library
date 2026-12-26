@@ -112,6 +112,7 @@ public:
 	size				NumHighlights(void) const;
 	char*				Print(CChars* psz);
 	static char*		GetKindName(ECPPHighlight eKind);
+	static ECPPHighlight	GetSymbolHighlight(ECPPSymbolKind eKind);
 
 protected:
 	void				AddComments(void);
