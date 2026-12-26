@@ -399,6 +399,7 @@
     <ClInclude Include="65C64BusCycleParameter.h" />
     <ClInclude Include="65C64.h" />
     <ClInclude Include="65C64Decoded.h" />
+    <ClInclude Include="65C64Arithmetic.h" />
     <ClInclude Include="65C64Func.h" />
     <ClInclude Include="65C64InstructionCycleFactory.h" />
     <ClInclude Include="65C64InstructionFactory.h" />

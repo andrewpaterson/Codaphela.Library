@@ -1229,6 +1229,9 @@
     <ClInclude Include="65C64Decoded.h">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction</Filter>
     </ClInclude>
+    <ClInclude Include="65C64Arithmetic.h">
+      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction</Filter>
+    </ClInclude>
     <ClInclude Include="65C64Func.h">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction</Filter>
     </ClInclude>

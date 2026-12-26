@@ -136,7 +136,14 @@ Assembler65Lib's W65C816 tables are checked against these descriptions on all 25
 ### Keeping them the same
 
 A change to what an instruction does is made in both simulators (`65C64.cpp` and `Fast65C64.cpp`; `W65CCore.cpp` or
-the W65C816S's files and `FastW65C816.cpp`), and tests hold them together:
+the W65C816S's files and `FastW65C816.cpp`), and tests hold them together.
+
+What the 65C64's two work out from values alone is written once, in [`65C64Arithmetic.h`]: the answers of the block
+and vector instructions, `scp`'s and `scb`'s copy, a nybble of `#!text div`, and a width's code in the status
+register.  Comparing the two can't find a mistake in that file, so TestMicroprocessorLib's tests of those instructions
+check their answers against ones worked out by hand.
+
+The tests that compare them:
 
 - `TestFast65C64` runs all 65536 opcodes from random state on both, over flat and callback memory, and compares
   everything after each step.  A planted carry bug was caught by it and by the lockstep tests.

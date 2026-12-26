@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/Define.h"
+#include "65C64Arithmetic.h"
 #include "65C64Decoded.h"
 #include "Fast65C64.h"
 
@@ -219,39 +220,6 @@ static inline uint64 Extend(uint64 uiValue, uint8 uiFromBytes, uint8 uiToBytes, 
 		uiValue |= ~gauiFast65Masks[uiFromBytes];
 	}
 	return uiValue & gauiFast65Masks[uiToBytes];
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The number of aligned words the bytes uiAddress ... uiAddress+uiBytes-1 touch.
-//
-//////////////////////////////////////////////////////////////////////////
-static inline uint32 CountWords(uint32 uiAddress, uint8 uiBytes)
-{
-	return ((uiAddress & 1) + uiBytes + 1) / 2;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static inline uint8 BytesToWidthCode(uint64 uiBytes)
-{
-	if (uiBytes <= 1)
-	{
-		return WIDTH65_8;
-	}
-	else if (uiBytes == 2)
-	{
-		return WIDTH65_16;
-	}
-	else if (uiBytes <= 4)
-	{
-		return WIDTH65_32;
-	}
-	return WIDTH65_64;
 }
 
 
@@ -863,26 +831,7 @@ void CFast65C64::SetFlagCode(uint8 uiFlag, bool bValue)
 //////////////////////////////////////////////////////////////////////////
 void CFast65C64::SetWidthCode(uint8 uiRegister, uint8 uiWidthCode)
 {
-	int	iShift;
-
-	switch (uiRegister)
-	{
-	case R65_A:
-		iShift = STATUS65_WIDTH_A_SHIFT;
-		break;
-	case R65_B:
-		iShift = STATUS65_WIDTH_B_SHIFT;
-		break;
-	case R65_X:
-		iShift = STATUS65_WIDTH_X_SHIFT;
-		break;
-	case R65_Y:
-		iShift = STATUS65_WIDTH_Y_SHIFT;
-		break;
-	default:
-		return;
-	}
-	muiP = (uint16)((muiP & ~(3 << iShift)) | ((uiWidthCode & 3) << iShift));
+	muiP = SetWidthCode65(muiP, (E65Register)uiRegister, uiWidthCode);
 }
 
 
@@ -932,7 +881,7 @@ inline uint64 CFast65C64::ReadValue(uint32 uiAddress, uint8 uiBytes)
 	uint16	uiData;
 	uint32	i;
 
-	uiWords = CountWords(uiAddress, uiBytes);
+	uiWords = CountWords65(uiAddress, uiBytes);
 	muiCycles += uiWords;
 	if ((uiAddress < muiReadLimit) && ((uiAddress + 8 <= muiHoleStart) || (uiAddress >= muiHoleEnd)))
 	{
@@ -972,7 +921,7 @@ inline void CFast65C64::WriteValue(uint32 uiAddress, uint8 uiBytes, uint64 uiVal
 	uint32	uiByteAddress;
 	uint8	i;
 
-	muiCycles += CountWords(uiAddress, uiBytes);
+	muiCycles += CountWords65(uiAddress, uiBytes);
 	if ((uiAddress < muiWriteLimit) && (uiBytes <= muiWriteLimit - uiAddress) && ((uiAddress + uiBytes <= muiHoleStart) || (uiAddress >= muiHoleEnd)))
 	{
 		memcpy(&mpuiMemory[uiAddress], &uiValue, uiBytes);
@@ -1438,22 +1387,16 @@ void CFast65C64::Subcopy(SFast65C64Op* psOp, uint16* auiWords)
 	bool	bBits;
 	uint16	uiWord;
 	uint32	uiUnit;
-	uint64	uiUnitMask;
-	uint64	uiUnits;
 	uint64	uiCount;
 	uint64	uiSourceIndex;
 	uint64	uiDestinationIndex;
 	uint64	uiSource;
 	uint64	uiDestination;
-	uint64	uiValue;
-	uint64	i;
 	uint8	uiBytes;
 
 	bBits = psOp->uiInstruction == I65_Scb;
 	uiWord = auiWords[0];
 	uiUnit = bBits ? 1 : 8;
-	uiUnitMask = bBits ? 1 : 0xFF;
-	uiUnits = 64 / uiUnit;
 
 	if (psOp->uiCountValue != 0)
 	{
@@ -1472,19 +1415,7 @@ void CFast65C64::Subcopy(SFast65C64Op* psOp, uint16* auiWords)
 
 	uiSource = mauiRegisters[psOp->uiSource];
 	uiDestination = mauiRegisters[psOp->uiDestination];
-	for (i = 0; (i < uiCount) && (uiDestinationIndex + i < uiUnits); i++)
-	{
-		if (uiSourceIndex + i < uiUnits)
-		{
-			uiValue = (uiSource >> ((uiSourceIndex + i) * uiUnit)) & uiUnitMask;
-		}
-		else
-		{
-			uiValue = 0;
-		}
-		uiDestination &= ~(uiUnitMask << ((uiDestinationIndex + i) * uiUnit));
-		uiDestination |= uiValue << ((uiDestinationIndex + i) * uiUnit);
-	}
+	uiDestination = SubcopyUnits65(uiDestination, uiDestinationIndex, uiSource, uiSourceIndex, uiCount, uiUnit);
 	SetRegister(psOp->uiDestination, uiDestination, 8);
 
 	uiBytes = mauiBytes[psOp->uiDestination];
@@ -1648,43 +1579,7 @@ void CFast65C64::Block(SFast65C64Op* psOp)
 	uiRegister = mauiRegisters[psOp->uiSource];
 	bWrite = psOp->uiAccess != MA65_Read;
 
-	switch (psOp->uiInstruction)
-	{
-	case I65_Bcpy:
-		//R -> [V], only v is set.
-		uiData = uiRegister;
-		break;
-	case I65_Band:
-	case I65_Btst:
-		uiData = uiMemory & uiRegister;
-		break;
-	case I65_Bor:
-		uiData = uiMemory | uiRegister;
-		break;
-	case I65_Bxor:
-		uiData = uiMemory ^ uiRegister;
-		break;
-	case I65_Badd:
-		uiData = uiMemory + uiRegister;
-		break;
-	case I65_Bsub:
-	case I65_Bcmp:
-		uiData = uiMemory - uiRegister;
-		break;
-	case I65_Bpand:
-		uiData = uiMemory & uiRegister;
-		break;
-	case I65_Bpor:
-		uiData = uiMemory | uiRegister;
-		break;
-	case I65_Bpxor:
-		uiData = uiMemory ^ uiRegister;
-		break;
-	default:
-		//bpcpy.
-		uiData = uiRegister;
-		break;
-	}
+	uiData = BlockData65((E65Instruction)psOp->uiInstruction, uiMemory, uiRegister);
 	uiData &= gauiFast65Masks[uiBytes];
 
 	//The pre operations set n and z from the element read, the others (except copy) from D.
@@ -1725,49 +1620,8 @@ void CFast65C64::Vector(SFast65C64Op* psOp)
 	uiW = ReadValue((uint32)mauiRegisters[R65_W], uiBytes);
 	uiV = ((psOp->uiInstruction != I65_Vcpy) && (psOp->uiInstruction != I65_Vnot)) ? ReadValue(uiAddressV, uiBytes) : 0;
 
-	bPre = false;
-	switch (psOp->uiInstruction)
-	{
-	case I65_Vcpy:
-		uiData = uiW;
-		break;
-	case I65_Vnot:
-		uiData = ~uiW;
-		break;
-	case I65_Vand:
-	case I65_Vtst:
-		uiData = uiV & uiW;
-		break;
-	case I65_Vor:
-		uiData = uiV | uiW;
-		break;
-	case I65_Vxor:
-		uiData = uiV ^ uiW;
-		break;
-	case I65_Vadd:
-		uiData = uiV + uiW;
-		break;
-	case I65_Vsub:
-	case I65_Vcmp:
-		uiData = uiV - uiW;
-		break;
-	case I65_Vpcpy:
-		uiData = uiW;
-		bPre = true;
-		break;
-	case I65_Vpand:
-		uiData = uiV & uiW;
-		bPre = true;
-		break;
-	case I65_Vpor:
-		uiData = uiV | uiW;
-		bPre = true;
-		break;
-	default:
-		uiData = uiV ^ uiW;
-		bPre = true;
-		break;
-	}
+	bPre = IsVectorPre65((E65Instruction)psOp->uiInstruction);
+	uiData = VectorData65((E65Instruction)psOp->uiInstruction, uiV, uiW);
 	uiData &= gauiFast65Masks[uiBytes];
 	SetNegativeAndZero(bPre ? uiV : uiData, uiBytes);
 
@@ -1832,7 +1686,6 @@ void CFast65C64::Divide(void)
 	uint64	uiY;
 	uint64	uiA;
 	uint64	uiRemainder;
-	uint64	uiRemainderHigh;
 	uint64	uiQuotient;
 	bool	bDone;
 
@@ -1841,31 +1694,10 @@ void CFast65C64::Divide(void)
 	uiNybbles = 2 * uiYBytes;
 	if (mauiRegisters[R65_W] < uiNybbles)
 	{
-		//The remainder is 68 bits after the shift: the top 4 bits are kept apart.
 		uiY = mauiRegisters[R65_Y] & mauiMasks[R65_Y];
 		uiRemainder = mauiRegisters[R65_B] & mauiMasks[R65_B];
-		uiRemainderHigh = uiRemainder >> 60;
-		uiRemainder = (uiRemainder << 4) | ((uiY >> (8 * uiYBytes - 4)) & 0xF);
 		uiA = mauiRegisters[R65_A] & mauiMasks[R65_A];
-
-		if (uiA == 0)
-		{
-			uiQuotient = 15;
-		}
-		else
-		{
-			uiQuotient = 0;
-			while ((uiQuotient < 15) && ((uiRemainderHigh != 0) || (uiRemainder >= uiA)))
-			{
-				if (uiRemainder < uiA)
-				{
-					uiRemainderHigh--;
-				}
-				uiRemainder -= uiA;
-				uiQuotient++;
-			}
-		}
-
+		uiQuotient = DivideNybble65(&uiRemainder, uiY, uiYBytes, uiA);
 		SetRegister(R65_B, uiRemainder, uiBBytes);
 		uiY = ((uiY << 4) | uiQuotient) & mauiMasks[R65_Y];
 		SetRegister(R65_Y, uiY, uiYBytes);
@@ -2100,7 +1932,7 @@ FORCE_INLINE void CFast65C64::Execute(void)
 		//The embedded width is encoded in bytes, a register holds the width in bits.
 		if (psOp->uiSecondKind == OK65_Embedded)
 		{
-			uiWidthCode = BytesToWidthCode(psOp->uiWidthBytes);
+			uiWidthCode = BytesToWidthCode65(psOp->uiWidthBytes);
 		}
 		else
 		{
@@ -2146,7 +1978,7 @@ FORCE_INLINE void CFast65C64::Execute(void)
 	case I65_Wthx:
 		uiRegister = psOp->uiWidthFirst;
 		uiOldBytes = mauiBytes[uiRegister];
-		uiWidthCode = BytesToWidthCode(psOp->uiWidthBytes);
+		uiWidthCode = BytesToWidthCode65(psOp->uiWidthBytes);
 		uiNewBytes = gauiFast65WidthBytes[uiWidthCode];
 		if (uiNewBytes > uiOldBytes)
 		{

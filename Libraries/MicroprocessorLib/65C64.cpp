@@ -24,7 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "65C64BusCycle.h"
 #include "65C64DataOperation.h"
 #include "65C64InstructionFactory.h"
-#include "65C64.h"
+#include "65C64Arithmetic.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -75,28 +75,6 @@ uint8 WidthCodeToBytes65(uint8 uiWidthCode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-uint8 BytesToWidthCode65(uint64 uiBytes)
-{
-	if (uiBytes <= 1)
-	{
-		return WIDTH65_8;
-	}
-	else if (uiBytes == 2)
-	{
-		return WIDTH65_16;
-	}
-	else if (uiBytes <= 4)
-	{
-		return WIDTH65_32;
-	}
-	return WIDTH65_64;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A width in bits (wth's register operand) rounded up to 8, 16, 32 or 64.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -115,17 +93,6 @@ uint8 BitsToWidthCode65(uint64 uiBits)
 		return WIDTH65_32;
 	}
 	return WIDTH65_64;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The number of aligned words the bytes uiAddress ... uiAddress+uiBytes-1 touch.
-//
-//////////////////////////////////////////////////////////////////////////
-static uint8 CountWords(uint32 uiAddress, uint8 uiBytes)
-{
-	return (uint8)(((uiAddress & 1) + uiBytes + 1) / 2);
 }
 
 
@@ -915,7 +882,7 @@ size C65C64::CountTransferWords(bool bWrite)
 		psTransfer = &msState.asTransfers[i];
 		if (bWrite ? psTransfer->bWrite : psTransfer->bRead)
 		{
-			uiNumWords += CountWords(psTransfer->uiAddress, psTransfer->uiBytes);
+			uiNumWords += CountWords65(psTransfer->uiAddress, psTransfer->uiBytes);
 		}
 	}
 	return uiNumWords;
@@ -939,7 +906,7 @@ S65C64Transfer* C65C64::FindTransferWord(uint8 uiWord, bool bWrite, uint32* puiW
 		psTransfer = &msState.asTransfers[i];
 		if (bWrite ? psTransfer->bWrite : psTransfer->bRead)
 		{
-			uiNumWords = CountWords(psTransfer->uiAddress, psTransfer->uiBytes);
+			uiNumWords = CountWords65(psTransfer->uiAddress, psTransfer->uiBytes);
 			if (uiWord < uiNumWords)
 			{
 				*puiWordAddress = WordAddress(psTransfer->uiAddress, uiWord);
@@ -1271,7 +1238,7 @@ void C65C64::CalculateOperand(void)
 		if (psDecoded->bIndirect)
 		{
 			msState.uiPointerAddress = uiAddress;
-			msState.uiNumPointerWords = CountWords(uiAddress, 4);
+			msState.uiNumPointerWords = CountWords65(uiAddress, 4);
 			msState.uiPointer = 0;
 		}
 		else
@@ -2008,22 +1975,16 @@ void C65C64::SCP(void)
 	bool	bBits;
 	uint16	uiWord;
 	uint32	uiUnit;
-	uint64	uiUnitMask;
-	uint64	uiUnits;
 	uint64	uiCount;
 	uint64	uiSourceIndex;
 	uint64	uiDestinationIndex;
 	uint64	uiSource;
 	uint64	uiDestination;
-	uint64	uiValue;
-	uint64	i;
 	uint8	uiBytes;
 
 	bBits = msDecoded.eInstruction == I65_Scb;
 	uiWord = msState.auiOperandWords[0];
 	uiUnit = bBits ? 1 : 8;
-	uiUnitMask = bBits ? 1 : 0xFF;
-	uiUnits = 64 / uiUnit;
 
 	if (msDecoded.uiCount != 0)
 	{
@@ -2042,19 +2003,7 @@ void C65C64::SCP(void)
 
 	uiSource = GetRegister(msDecoded.eSource);
 	uiDestination = GetRegister(msDecoded.eDestination);
-	for (i = 0; (i < uiCount) && (uiDestinationIndex + i < uiUnits); i++)
-	{
-		if (uiSourceIndex + i < uiUnits)
-		{
-			uiValue = (uiSource >> ((uiSourceIndex + i) * uiUnit)) & uiUnitMask;
-		}
-		else
-		{
-			uiValue = 0;
-		}
-		uiDestination &= ~(uiUnitMask << ((uiDestinationIndex + i) * uiUnit));
-		uiDestination |= uiValue << ((uiDestinationIndex + i) * uiUnit);
-	}
+	uiDestination = SubcopyUnits65(uiDestination, uiDestinationIndex, uiSource, uiSourceIndex, uiCount, uiUnit);
 	SetRegister(msDecoded.eDestination, uiDestination, 8);
 
 	uiBytes = GetRegisterBytes(msDecoded.eDestination);
@@ -2410,25 +2359,7 @@ void C65C64::BLOCK(void)
 
 	uiMemory = msState.asTransfers[0].uiValue;
 	uiRegister = GetRegister(msDecoded.eSource);
-	switch (msDecoded.eInstruction)
-	{
-	case I65_Band:
-	case I65_Btst:
-		uiData = uiMemory & uiRegister;
-		break;
-	case I65_Bor:
-		uiData = uiMemory | uiRegister;
-		break;
-	case I65_Bxor:
-		uiData = uiMemory ^ uiRegister;
-		break;
-	case I65_Badd:
-		uiData = uiMemory + uiRegister;
-		break;
-	default:
-		uiData = uiMemory - uiRegister;
-		break;
-	}
+	uiData = BlockData65(msDecoded.eInstruction, uiMemory, uiRegister);
 	BlockStep(uiData, 0, msDecoded.eAccess == MA65_ReadWrite, true);
 }
 
@@ -2461,21 +2392,7 @@ void C65C64::BPRE(void)
 	uiRead = msState.asTransfers[0].uiValue;
 	uiRegister = GetRegister(msDecoded.eSource);
 	SetNegativeAndZero(uiRead, msState.uiOperationBytes);
-	switch (msDecoded.eInstruction)
-	{
-	case I65_Bpand:
-		uiData = uiRead & uiRegister;
-		break;
-	case I65_Bpor:
-		uiData = uiRead | uiRegister;
-		break;
-	case I65_Bpxor:
-		uiData = uiRead ^ uiRegister;
-		break;
-	default:
-		uiData = uiRegister;
-		break;
-	}
+	uiData = BlockData65(msDecoded.eInstruction, uiRead, uiRegister);
 	BlockStep(uiData, 0, true, false);
 }
 
@@ -2517,50 +2434,8 @@ void C65C64::VECTOR(void)
 	uiW = msState.asTransfers[0].uiValue;
 	uiV = msState.asTransfers[1].uiValue;
 	bWrite = msDecoded.eAccess == MA65_ReadWrite;
-	bPre = false;
-	switch (msDecoded.eInstruction)
-	{
-	case I65_Vcpy:
-		uiData = uiW;
-		break;
-	case I65_Vnot:
-		uiData = ~uiW;
-		break;
-	case I65_Vand:
-	case I65_Vtst:
-		uiData = uiV & uiW;
-		break;
-	case I65_Vor:
-		uiData = uiV | uiW;
-		break;
-	case I65_Vxor:
-		uiData = uiV ^ uiW;
-		break;
-	case I65_Vadd:
-		uiData = uiV + uiW;
-		break;
-	case I65_Vsub:
-	case I65_Vcmp:
-		uiData = uiV - uiW;
-		break;
-	case I65_Vpcpy:
-		uiData = uiW;
-		bPre = true;
-		break;
-	case I65_Vpand:
-		uiData = uiV & uiW;
-		bPre = true;
-		break;
-	case I65_Vpor:
-		uiData = uiV | uiW;
-		bPre = true;
-		break;
-	default:
-		uiData = uiV ^ uiW;
-		bPre = true;
-		break;
-	}
-
+	bPre = IsVectorPre65(msDecoded.eInstruction);
+	uiData = VectorData65(msDecoded.eInstruction, uiV, uiW);
 	if (bPre)
 	{
 		SetNegativeAndZero(uiV, msState.uiOperationBytes);
@@ -2671,7 +2546,6 @@ void C65C64::DIV(void)
 	uint64	uiY;
 	uint64	uiA;
 	uint64	uiRemainder;
-	uint64	uiRemainderHigh;
 	uint64	uiQuotient;
 	bool	bDone;
 
@@ -2680,31 +2554,10 @@ void C65C64::DIV(void)
 	uiNybbles = 2 * uiYBytes;
 	if (msState.uiW < uiNybbles)
 	{
-		//The remainder is 68 bits after the shift: the top 4 bits are kept apart.
 		uiY = GetRegister(R65_Y) & Mask65(uiYBytes);
 		uiRemainder = GetRegister(R65_B) & Mask65(uiBBytes);
-		uiRemainderHigh = uiRemainder >> 60;
-		uiRemainder = (uiRemainder << 4) | ((uiY >> (8 * uiYBytes - 4)) & 0xF);
 		uiA = GetRegister(R65_A) & Mask65(GetRegisterBytes(R65_A));
-
-		if (uiA == 0)
-		{
-			uiQuotient = 15;
-		}
-		else
-		{
-			uiQuotient = 0;
-			while ((uiQuotient < 15) && ((uiRemainderHigh != 0) || (uiRemainder >= uiA)))
-			{
-				if (uiRemainder < uiA)
-				{
-					uiRemainderHigh--;
-				}
-				uiRemainder -= uiA;
-				uiQuotient++;
-			}
-		}
-
+		uiQuotient = DivideNybble65(&uiRemainder, uiY, uiYBytes, uiA);
 		SetRegister(R65_B, uiRemainder, uiBBytes);
 		uiY = ((uiY << 4) | uiQuotient) & Mask65(uiYBytes);
 		SetRegister(R65_Y, uiY, uiYBytes);
@@ -2930,26 +2783,7 @@ uint8 C65C64::GetWidthCode(E65Register eRegister)
 //////////////////////////////////////////////////////////////////////////
 void C65C64::SetWidthCode(E65Register eRegister, uint8 uiWidthCode)
 {
-	int	iShift;
-
-	switch (eRegister)
-	{
-	case R65_A:
-		iShift = STATUS65_WIDTH_A_SHIFT;
-		break;
-	case R65_B:
-		iShift = STATUS65_WIDTH_B_SHIFT;
-		break;
-	case R65_X:
-		iShift = STATUS65_WIDTH_X_SHIFT;
-		break;
-	case R65_Y:
-		iShift = STATUS65_WIDTH_Y_SHIFT;
-		break;
-	default:
-		return;
-	}
-	msState.uiP = (uint16)((msState.uiP & ~(3 << iShift)) | ((uiWidthCode & 3) << iShift));
+	msState.uiP = SetWidthCode65(msState.uiP, eRegister, uiWidthCode);
 }
 
 
