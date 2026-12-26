@@ -6405,7 +6405,7 @@ bool CCPP65TypeChecker::IsAggregate(SCPP65Type* psType)
 	mpcDiagnostics->BeginQuiet();
 	bComplete = mpcUnit->GetClasses()->CompleteClass(pcClass, NULL);
 	mpcDiagnostics->EndQuiet();
-	return bComplete && !pcClass->mbConstructors && !pcClass->mpsLambda && (pcClass->macBases.NumElements() == 0) && !pcClass->IsPolymorphic();
+	return bComplete && !pcClass->mbConstructors && !pcClass->mpsLambda && (pcClass->macBases.NumElements() == 0) && !pcClass->HasVtable();
 }
 
 
@@ -7022,7 +7022,7 @@ bool CCPP65TypeChecker::IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Typ
 		return false;
 	}
 	psFrom = papsArguments->GetPtr(0)->WithoutReference();
-	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyCopyable() && !pcClass->IsPolymorphic();
+	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyCopyable() && !pcClass->HasVtable();
 }
 
 
@@ -7044,7 +7044,7 @@ bool CCPP65TypeChecker::IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom
 	}
 	pcClass = psTo->pcClass;
 	psFrom = psFrom->WithoutReference();
-	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyAssignable() && !pcClass->IsPolymorphic();
+	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyAssignable() && !pcClass->HasVtable();
 }
 
 
@@ -7064,7 +7064,7 @@ bool CCPP65TypeChecker::IsTriviallyCopyableType(SCPP65Type* psType)
 		return !psType->IsReference();
 	}
 	pcClass = psType->pcClass;
-	return pcClass->IsTriviallyCopyable() && pcClass->IsTriviallyAssignable() && !pcClass->NeedsDestructor() && !pcClass->IsPolymorphic();
+	return pcClass->IsTriviallyCopyable() && pcClass->IsTriviallyAssignable() && !pcClass->NeedsDestructor() && !pcClass->HasVtable();
 }
 
 
@@ -7087,7 +7087,7 @@ bool CCPP65TypeChecker::IsStandardLayoutType(SCPP65Type* psType)
 		return !psType->IsReference();
 	}
 	pcClass = psType->pcClass;
-	if (pcClass->IsPolymorphic())
+	if (pcClass->HasVtable())
 	{
 		return false;
 	}

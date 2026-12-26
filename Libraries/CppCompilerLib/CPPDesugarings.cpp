@@ -943,7 +943,7 @@ bool CCPPDesugarings::InitializerListLayout(CCPPClass* pcClass, bool* pbEnd)
 	SCPPField*	psFirst;
 	SCPPField*	psSecond;
 
-	if (!mpcUnit->GetClasses()->CompleteClass(pcClass, NULL) || (pcClass->macFields.NumElements() != 2) || (pcClass->macBases.NumElements() != 0) || pcClass->IsPolymorphic())
+	if (!mpcUnit->GetClasses()->CompleteClass(pcClass, NULL) || (pcClass->macFields.NumElements() != 2) || (pcClass->macBases.NumElements() != 0) || pcClass->HasVtable())
 	{
 		return false;
 	}

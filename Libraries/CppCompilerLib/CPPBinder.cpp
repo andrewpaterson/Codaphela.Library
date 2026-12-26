@@ -3398,7 +3398,7 @@ bool CCPPBinder::BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArgument
 		return true;
 	}
 
-	if ((pcClass->macBases.NumElements() > 0) || pcClass->IsPolymorphic() || (papcArguments->NumElements() > pcClass->NumAggregateFields()) ||
+	if ((pcClass->macBases.NumElements() > 0) || pcClass->HasVtable() || (papcArguments->NumElements() > pcClass->NumAggregateFields()) ||
 		!mcAccess.HasOnlyPublicFields(pcClass))
 	{
 		if (bReport)

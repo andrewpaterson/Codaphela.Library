@@ -149,7 +149,8 @@ public:
 	void	Kill(void);
 
 	bool	HasPointer(void) const;
-	bool	IsPolymorphic(void) const;
+	bool	HasVtable(void) const;
+	bool	HasFunctions(void);
 	int		GetPointerOffset(void);
 	bool	HasPure(void);
 	CCPPFunction*	FindOverridden(CCPPFunction* pcFunction);

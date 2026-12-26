@@ -463,7 +463,7 @@ void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
 	mpcData->GetClassText()->AppendNewLine();
 	AppendTypeInfoHeader(&szName, CPP65TIK_Class);
 	uiVtable = 0;
-	if (pcClass->IsPolymorphic() || (pcClass->macVirtualBases.NumElements() > 0))
+	if (pcClass->HasVtable() || (pcClass->macVirtualBases.NumElements() > 0))
 	{
 		uiVtable = ((uint32)pcClass->GetVtablePointerOffset() + 1) << CPP65_TYPE_INFO_VTABLE_SHIFT;
 	}

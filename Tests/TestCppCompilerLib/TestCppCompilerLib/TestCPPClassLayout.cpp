@@ -337,7 +337,7 @@ static void TestCPPClassLayoutBasesAndVtables(void)
 	AssertInt(0, cDerived.macBases.Get(0)->iOffset);
 	AssertInt(0, cDerived.macBases.Get(1)->iOffset);
 	AssertInt(8, cDerived.macFields.Get(0)->iOffset);
-	AssertFalse(cDerived.IsPolymorphic());
+	AssertFalse(cDerived.HasVtable());
 
 	//A vtable pointer of its own.
 	TestCPPClassLayoutClass(&cPolymorphic, &cTypes, false);
@@ -348,7 +348,7 @@ static void TestCPPClassLayoutBasesAndVtables(void)
 	AssertInt(8, TestCPPClassLayoutPlace(&cPolymorphic, &cTypes));
 	AssertInt(0, cPolymorphic.mcVtable.miPointerOffset);
 	AssertInt(4, cPolymorphic.macFields.Get(0)->iOffset);
-	AssertTrue(cPolymorphic.IsPolymorphic());
+	AssertTrue(cPolymorphic.HasVtable());
 	AssertFalse(cPolymorphic.mbEmpty);
 
 	TestCPPClassLayoutClass(&cOther, &cTypes, false);

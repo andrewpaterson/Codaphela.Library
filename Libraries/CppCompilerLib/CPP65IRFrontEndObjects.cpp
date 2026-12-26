@@ -732,7 +732,7 @@ bool CCPP65IRFrontEnd::StoreVtables(SIRReference sObject, CCPPClass* pcClass, bo
 	int							iWord;
 	bool						bLabelled;
 
-	if (!pcClass->IsPolymorphic())
+	if (!pcClass->HasVtable())
 	{
 		return true;
 	}
@@ -2996,7 +2996,7 @@ bool CCPP65IRFrontEnd::AssignPart(CCPPClass* pcClass, SIRReference sDestination,
 		{
 			return AssignmentDeleted(mpcValue);
 		}
-		if (!pcClass->IsTriviallyAssignable() || pcClass->IsPolymorphic())
+		if (!pcClass->IsTriviallyAssignable() || pcClass->HasVtable())
 		{
 			return AssignParts(pcClass, sDestination, sSource, bMove, bVirtualBases);
 		}

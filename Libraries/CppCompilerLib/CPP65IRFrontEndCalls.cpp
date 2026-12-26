@@ -1025,7 +1025,7 @@ bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP
 
 			//It is copied as it is worked out (the generator constructs it on the stack then), through a temporary for a
 			//class with vtables so the copy has its own class's.
-			if (psParameter->pcClass->IsPolymorphic())
+			if (psParameter->pcClass->HasVtable())
 			{
 				if (!Temporary(psParameter, &sCopy, NULL) || !CopyBytes(&sCopy, &sArgument))
 				{
@@ -1102,7 +1102,7 @@ bool CCPP65IRFrontEnd::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, SCPP6
 	}
 	sPlace.sAddress = BaseAddress(sObject, pcObjectClass, pcClass, false);
 	sPlace.psType = pcClass->mpsType;
-	bBytes = pcClass->IsTriviallyAssignable() && !pcClass->IsPolymorphic();
+	bBytes = pcClass->IsTriviallyAssignable() && !pcClass->HasVtable();
 	if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, bMove)))
 	{
 		return false;

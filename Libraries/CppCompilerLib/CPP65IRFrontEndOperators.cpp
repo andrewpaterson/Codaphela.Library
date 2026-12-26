@@ -354,7 +354,7 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 			return false;
 		}
 		//A polymorphic object's vtable pointers stay: it may be a base subobject of another class's.
-		bBytes = sPlace.psType->pcClass->IsTriviallyAssignable() && !sPlace.psType->pcClass->IsPolymorphic();
+		bBytes = sPlace.psType->pcClass->IsTriviallyAssignable() && !sPlace.psType->pcClass->HasVtable();
 		if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, bMove)))
 		{
 			return false;

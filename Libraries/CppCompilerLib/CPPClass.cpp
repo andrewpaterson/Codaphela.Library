@@ -475,7 +475,7 @@ bool CCPPClass::NeedsConstructor(void)
 	SCPP65Type*		psType;
 	size			i;
 
-	if (mbConstructors || IsPolymorphic())
+	if (mbConstructors || HasVtable())
 	{
 		return true;
 	}
@@ -532,7 +532,7 @@ bool CCPPClass::HasTrivialDefaultConstructor(void)
 			bDefault = true;
 		}
 	}
-	if (!bDefault || IsPolymorphic() || HasVirtualBases())
+	if (!bDefault || HasVtable() || HasVirtualBases())
 	{
 		return false;
 	}
@@ -853,9 +853,22 @@ bool CCPPClass::IsTriviallyCopyable(void)
 // True if objects of the class have a vtable pointer, its own or a base's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPClass::IsPolymorphic(void) const
+bool CCPPClass::HasVtable(void) const
 {
-	return mcVtable.IsPolymorphic();
+	return mcVtable.HasVtable();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class is polymorphic: it declares or inherits a virtual
+// function.  Not the same as having a vtable (HasVtable), which a class
+// with a virtual base has too.  [class.virtual] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::IsPolymorphic(void)
+{
+	return mcVtable.HasFunctions();
 }
 
 

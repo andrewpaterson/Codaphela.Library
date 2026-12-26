@@ -241,7 +241,8 @@ public:
 	bool			IsTriviallyCopyable(void);
 	bool			HasFieldNeedingValue(void);
 	bool			IsTriviallyAssignable(void);
-	bool			IsPolymorphic(void) const;
+	bool			HasVtable(void) const;
+	bool			IsPolymorphic(void);
 	bool			IsAbstract(void);
 	bool			OverridesBase(CCPPFunction* pcFunction);
 	CCPPFunction*	FindOverridden(CCPPFunction* pcFunction);

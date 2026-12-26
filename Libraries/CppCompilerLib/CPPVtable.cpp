@@ -596,7 +596,33 @@ void CCPPVtable::AddEntries(CArrayCPPVtableEntries* pasEntries, CArrayInt* paiVi
 
 
 bool CCPPVtable::HasPointer(void) const { return miPointerOffset != -1; }
-bool CCPPVtable::IsPolymorphic(void) const { return (miPointerOffset != -1) || (macSecondaries.NumElements() > 0); }
+bool CCPPVtable::HasVtable(void) const { return (miPointerOffset != -1) || (macSecondaries.NumElements() > 0); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class declares or inherits a virtual function: one with only
+// virtual bases has a vtable, to find them by, with none in it.
+// [class.virtual] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPVtable::HasFunctions(void)
+{
+	size	i;
+
+	if (mapcFunctions.NumElements() > 0)
+	{
+		return true;
+	}
+	for (i = 0; i < macSecondaries.NumElements(); i++)
+	{
+		if (macSecondaries.Get(i)->mapcFunctions.NumElements() > 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
