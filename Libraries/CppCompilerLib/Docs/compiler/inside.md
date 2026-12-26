@@ -17,36 +17,12 @@ for both processors.
 [`CCPP65Builder`] runs these for every unit of a program, on several threads (one unit a thread),
 then links them.
 
-## Building a program
-
-<!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
-TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments -->
-
-A program compiled a unit at a time and one compiled by four threads are the same: the same map,
-errors, warnings and bytes, on both processors `#!case TestCPP65JobsProject`
-`#!case TestCPP65JobsBaseLib`.  Units parsed at the same time find fewer of their headers'
-declarations already parsed by another unit, so they leave fewer of them [lazy](#preprocessor),
-but write the same code.  A unit that called another's small function before that function was
-kept is compiled again at the end (below), however the units were shared out between the threads.
-It is generated again from the syntax tree it was parsed into, which its first pass has added to:
-a member template defined outside its class has by then its declaration's default arguments on its
-definition, marked as the declaration's so that they aren't taken for ones written there
-([`CCPPInstantiator::DeclaredDefaultArguments`], `#!case TestCPP65JobsAgainDefaultArguments`).
-
-Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
-again `#!case TestCPP65JobsUnitReports`.  A project's sources may be named relative to its
-directory, by their full paths, or by a path out of the directory and back: each is the same unit
-([`CCPP65Builder::AddProjectSources`], `#!case TestCPP65JobsFullPathSources`).
-A builder has no target until its caller gives it one ([`CCPP65Builder::SetTarget`]): until then it adds and builds
-nothing, and says so in its errors; so too with a target that has no linker, as the host's has none
-`#!case TestCPP65JobsNoTarget`.
-
 ## Preprocessor
 
-The preprocessor works on lines, as a C preprocessor does, and has most of C++17's: `__has_include`,
-`_Pragma`, `__VA_ARGS__` with the `, ##` rule, digit separators, binary literals and hexadecimal
-floats.  Raw string literals are preprocessed as one token however many lines they take
-(`#!case LexRawStrings`).
+The preprocessor works on lines, as a C preprocessor does, and takes C++14's literals, digit
+separators and binary ones among them.  It also takes C++17's `__has_include` and hexadecimal
+floats, and `__VA_ARGS__` with the `, ##` rule.  `_Pragma` is read and ignored.  Raw string literals
+are preprocessed as one token however many lines they take (`#!case LexRawStrings`).
 
 Two things make compiling a whole library quick:
 
@@ -110,15 +86,17 @@ function and the linker still joins the right ones.
 | A constructor, destructor, vtable | `_Class__0`, `_Class__1`, `_Class__2` |
 | `CArrayTemplate<int>::Add` | `_CArrayTemplate__T_i__Add` |
 | `operator[]`, `operator+=` | `_Class__opIndex`, `_Class__opAddAssign` |
-| A static function or global | `_name`, local to the unit's object |
+| A static function or global | As one that isn't static, but local to the unit's object |
 
-The type codes are those of the Itanium C++ ABI, one for each type however wide it is: `v` void,
-`b` bool, `c` char, `a` signed char, `h` unsigned char, `w` wchar_t, `Ds` char16_t, `Di`
-char32_t, `s` short, `t` unsigned short, `i` int, `j` unsigned int, `l` long, `m` unsigned long,
-`x` long long, `y` unsigned long long, `f` float, `d` double, `e` long double, `P` pointer, `R`
-reference, `K` const, `C` length and name for a class, `N` for an enum.  C++ names can't contain `__` or start with
-a digit, so a label can't clash with one the compiler makes up: `L5` for a label in a function,
-`Str0` for a string literal, `R_` and `R816_` for runtime routines.
+Each type has a code of its own, however wide it is; the fundamental types' are the Itanium C++
+ABI's: `v` void, `b` bool, `c` char, `a` signed char, `h` unsigned char, `w` wchar_t, `Ds` char16_t,
+`Di` char32_t, `s` short, `t` unsigned short, `i` int, `j` unsigned int, `l` long, `m` unsigned
+long, `x` long long, `y` unsigned long long, `f` float, `d` double, `e` long double, `P` pointer,
+`R` reference, `K` const, `C` length and name for a class, `N` for an enum.  C++ keeps names with
+`__` in them for the implementation, so no name of a program's looks like the parts the compiler
+adds (`__F`, `__0`, `__T`); and every C++ name's label starts with `_`, which the labels the
+compiler makes up don't: `L5` for a label in a function, `Str0` for a string literal, `R_` and
+`R816_` for runtime routines.
 
 On the W65C816 a function that takes arguments in registers has a second label with a suffix
 naming where each argument word is (`_Sum__FPKij.axy`): see
@@ -160,6 +138,30 @@ Both back ends then tidy their assembly: [Peephole Passes](peephole.md) describe
 
 The assembly goes straight to the processor's assembler in memory.  With a listing directory set,
 it is also written out as a `.lst` file with each C++ line as a comment.
+
+## Building a program
+
+<!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
+TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments -->
+
+A program compiled a unit at a time and one compiled by four threads are the same: the same map,
+errors, warnings and bytes, on both processors (`#!case TestCPP65JobsProject`,
+`#!case TestCPP65JobsBaseLib`).  Units parsed at the same time find fewer of their headers'
+declarations already parsed by another unit, so they leave fewer of them [lazy](#preprocessor), but
+write the same code.  A unit that called another's small function before that function was kept is
+compiled again at the end ([the inliner](#optimiser-and-inliner)), however the units were shared out
+between the threads.  It is generated again from the syntax tree it was parsed into, which its first
+pass has added to: a member template defined outside its class has by then its declaration's default
+arguments on its definition, marked as the declaration's so that they aren't taken for ones written
+there ([`CCPPInstantiator::DeclaredDefaultArguments`], `#!case TestCPP65JobsAgainDefaultArguments`).
+
+Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
+again (`#!case TestCPP65JobsUnitReports`).  A project's sources may be named relative to its
+directory, by their full paths, or by a path out of the directory and back: each is the same unit
+([`CCPP65Builder::AddProjectSources`], `#!case TestCPP65JobsFullPathSources`).  A builder has no
+target until its caller gives it one ([`CCPP65Builder::SetTarget`]): until then it adds and builds
+nothing, and says so in its errors; so too with a target that has no linker, as the host's has none
+(`#!case TestCPP65JobsNoTarget`).
 
 ## What gets measured
 

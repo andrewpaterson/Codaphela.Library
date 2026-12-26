@@ -2,10 +2,11 @@
 
 ## Listings
 
-A listing is a unit's assembly with each C++ line as a comment above its code.  `hcp65build`
-writes one for each unit into the listing directory (`-listings`, or `Listing/` beside a
-solution); from C++ it is [`CCPP65Builder::SetListingDirectory`].  Compiling without linking is the
-quickest way to see what the compiler does with a piece of C++:
+A listing is a unit's assembly with each C++ line as a comment above its code.  `hcp65build` writes
+one for each unit into the listing directory (`-listings`, or `Listing/<platform>/<configuration>`
+beside a solution); from C++ it is [`CCPP65Builder::SetListingDirectory`].  Compiling without
+linking is the quickest way to see what the compiler does with a piece of C++, here the Quick
+Start's [`Sum.cpp`](quick-start.md#6-see-what-the-compiler-writes):
 
 ```text
 hcp65build -program Sum Sum.cpp -listings Listing
@@ -13,21 +14,41 @@ hcp65build -program Sum Sum.cpp -listings Listing -target 65C64
 ```
 
 ```asm
-		.section text._Sum__FPKij
-		.global _Sum__FPKij
-_Sum__FPKij:
+		.section text._Sum__FPii
+		.global _Sum__FPii
+_Sum__FPii:
 		...
-		.line "/home/me/Sum.cpp", 9
-		; Sum.cpp(9): for (i = 0; i < uiCount; i++)
-		lda 0
-		cmp [D + 41]
+L2:
+		; Sum.cpp(9): iTotal += pai[i];
+		lda [[D + 23]:24]
+		clc
+		adc [D + 29]
+		sta [D + 29]
 		...
-		.fingerprint "_Sum__FPKij", 3061804840, 1794541092
+		.fingerprint "_Sum__FPii", 1310876837, 1798299930
 ```
 
 The code is the same with or without listings; `.line` and `.fingerprint` are for the
 [line table](reference/debug.md#line-table).  [W65C816 Code](w65c816.md#an-example) and
 [65C64 Code](65c64.md#an-example) walk through one.
+
+## Profiling
+
+[`CAsm65ProfiledCore::Run`] runs a program on either processor's emulator (the W65C816 or the 65C64)
+and counts into a [`CAsmProfile`] the cycles in each function and each source line, through the line
+table; its report also gives each line's *call sites*, the cycles inside the calls made from that
+line with everything they called.  The same profile, saved, guides a W65C816 build: which calls are
+inlined first, which byte divisions read a table, and which frames are
+[aligned](reference/calling.md#aligned-frames)
+([Profile-guided optimisation](optimiser.md#profile-guided-optimisation)).
+
+`HCP65/Tests/CompilerMeasure.py` collects the suites' cycles, sizes and compile statistics
+into tables, including each optimiser pass's runs and changes.
+
+!!! note
+    A test's cycle count depends a little on the length of the path it was built in, because
+    `__FILE__` strings are part of the program.  Compare cycle counts from folders whose paths are
+    the same length.
 
 ## Test suites
 
@@ -39,7 +60,7 @@ The code is the same with or without listings; `.line` and `.fingerprint` are fo
 | `HCP65/Tests/TestCppCompiler65Lib` | The generator and both back ends: IR programs run on both processors, C++ programs run on the emulators, exact assembly where it matters, the conformance cases, the debug records. |
 | `HCP65/Tests/TestAssembler65Lib` | Both assemblers (every instruction and mode, checked against the simulators' tables), the linker, libraries, executables, images and modules.  It also assembles every `asm` example on this site's 65C64 pages. |
 | `HCP65/Tests/TestLibc65` | Libc65 on both processors. |
-| `HCP65/Tests/TestBaseLib65`, `TestStandardLib65`, `TestSupportLib65`, `TestWindowLib65` | All of BaseLib, StandardLib, SupportLib or WindowLib and their own test suites, compiled for each processor and run on the emulators: one program per test. |
+| `HCP65/Tests/TestBaseLib65`, `TestStandardLib65`, `TestSupportLib65`, `TestWindowLib65` | All of BaseLib, StandardLib, SupportLib or WindowLib and their own test suites, compiled for each processor and run on the emulators: one program per test.  These four are the *Lib65 suites*. |
 | `HCP65/HCP65-Emulator/TestHCP65Lib` | The kernal, drivers and programs, built with the compiler and run on the HCP65 emulator. |
 
 The Lib65 suites are the widest check that compiled code does what the C++ says, since the same
@@ -55,9 +76,9 @@ processors, and runs them; a checksum that differs, or a valid program refused, 
 
 ## Running the Lib65 suites
 
-The Lib65 suites share a runner, `TestProject65` ([`TestBaseLib65/TestProject65.cpp`]), which reads these
-environment variables (TestLibc65 has its own, sharing only the choice of processor; [65 Test
-Suites](design/test-suites.md) has how both are designed):
+The Lib65 suites share a runner, `TestProject65` ([`TestBaseLib65/TestProject65.cpp`]), which reads
+these environment variables (TestLibc65 has its own, sharing only the choice of processor;
+[65 Test Suites](design/test-suites.md) has how both are designed):
 
 | Variable | Does |
 |---|---|
@@ -88,21 +109,3 @@ Suites](design/test-suites.md) has how both are designed):
 | `TEST_PROJECT65_NO_HEADER_CACHE=1` | Preprocess every header in every unit (it builds the same). |
 | `TEST_PROJECT65_FORCE_MISSES=1` | Compile every unit a second time in its turn, as if it had missed a function to inline (it builds the same). |
 | `TEST_PROJECT65_CHECK=1` | Also check each unit as the IDE checks it ([`CCPPSemanticPass`]) and print what that finds as warnings that start `Checked: `: the IDE's false errors in code that compiles (it builds the same). |
-
-## Profiling
-
-[`CAsm65ProfiledCore::Run`] runs a program on either processor's emulator (the W65C816 or the 65C64) and
-counts into a [`CAsmProfile`] the cycles in each function and each source line, through the line
-table; its report also gives each line's *call sites*, the cycles
-inside the calls made from that line with everything they called.  The same profile, saved, guides
-a W65C816 build: which calls are inlined first, which byte divisions read a table, and which
-frames are [aligned](reference/calling.md#aligned-frames)
-([Profile-guided optimisation](optimiser.md#profile-guided-optimisation)).
-
-`HCP65/Tests/CompilerMeasure.py` collects the suites' cycles, sizes and compile statistics
-into tables, including each optimiser pass's runs and changes.
-
-!!! note
-    A test's cycle count depends a little on the length of the path it was built in, because
-    `__FILE__` strings are part of the program.  Compare cycle counts from folders whose paths are
-    the same length.

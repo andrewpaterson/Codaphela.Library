@@ -8,8 +8,8 @@ run on the emulators, bit for bit against the same tests built natively.
 
 The preprocessor defines `__cplusplus` as `201402L`.
 
-This page is the summary.  The [reference](reference/index.md) is the whole account, clause by
-clause, with the ABI; each row below links to the section that has the detail.
+The [reference](reference/index.md) is the whole account, clause by clause, with the ABI; each row
+below links to the section that has the detail.
 
 ## Types
 
@@ -32,12 +32,12 @@ clause, with the ABI; each row below links to the section that has the detail.
 | Pointers to member functions | 8 bytes | 8 bytes | The function's address, then the adjustment of `this` ([pointers to members](reference/data.md#pointers-to-members)). |
 | `std::nullptr_t` | 4 bytes | 4 bytes | A type of its own ([std::nullptr_t](reference/data.md#stdnullptr_t)). |
 
-Each fundamental type is a type of its own, however wide: `int` and `long` on the 65C64; `short`
-and `int` on the W65C816; and the three `char` types overload and specialise apart.  The usual
+Each fundamental type is a type of its own, however wide: `int` and `long` on the 65C64; `short` and
+`int` on the W65C816; and the three `char` types overload and specialise apart.  The usual
 arithmetic conversions go by the standard's ranks
 ([conversions](reference/conversions.md#integer-conversion-rank-and-the-usual-arithmetic-conversions)).
-An enum's underlying type is the first of `int`, `unsigned int`, `long`, `unsigned long` and
-`long long` that holds its values, so on the W65C816 it is wider sooner
+An enum's underlying type is the first of `int`, `unsigned int`, `long`, `unsigned long`,
+`long long` and `unsigned long long` that holds its values, so on the W65C816 it is wider sooner
 ([enumerations](reference/data.md#enumerations)).
 
 ### Alignment and layout
@@ -60,8 +60,8 @@ option to make `int` 32 bits.  Code written for a 32 bit `int` meets these traps
 - `*(int*)` and `sizeof(int)` used for 4 byte data.
 - [`uint16_t`] is `unsigned int`, so `u16 - 1` is 65535, not -1.
 - `uint8_t << 16`, and seeds, counts and sizes cast to `int`.
-- Multi character literals (`'\0MAN'`) are `long`, and [`NULL`] passed to a variadic function
-  must be pointer sized (`0L`).
+- Multi character literals that an `int` doesn't hold (`'\0MAN'`) are `long`, and [`NULL`] passed to
+  a variadic function must be pointer sized (`0L`).
 - An override that takes an `int` where the base class's function takes an [`int32`] is a
   different function; declaring it `override` makes that an error.
 
@@ -98,13 +98,13 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 | Classes | Structs, classes and unions, local and anonymous ones; multiple and [virtual](reference/derived.md#virtual-base-classes) inheritance; [virtual functions](reference/derived.md#virtual-functions); [constructors and destructors](reference/special.md#constructors), [delegating](reference/special.md#delegating-constructors) and [inherited](reference/special.md#inheriting-constructors) ones; [`= default` and `= delete`](reference/declarators.md#function-definitions); [static members](reference/classes.md#static-members); [friends](reference/access.md#friends); [nested classes](reference/classes.md#nested-classes); a class's own [`operator new` and `delete`](reference/special.md#a-classs-operator-new-and-delete). |
 | Bit-fields | Laid out as MSVC lays them out; signed ones sign extended ([Classes](reference/classes.md#bit-fields), [Data Layout](reference/data.md#bit-fields)). |
 | Objects by value | Passed and returned by value; temporaries destroyed at the end of their full expression ([temporary objects](reference/special.md#temporary-objects)); copies of temporaries left out, results made in place ([copy elision](reference/special.md#copy-elision)). |
-| Operators | Member and free operator functions, conversion functions, `operator->` chained, pointers to members ([Overloading](reference/overloading.md#overloaded-operators), [Operators](reference/operators.md#pointer-to-member-operators)).  A free `operator&` is never called, nor an `operator&&` or `operator\|\|` of a class that converts to `bool` ([where the compiler differs](reference/overloading.md#where-the-compiler-differs)). |
+| Operators | Member and free operator functions, conversion functions, `operator->` chained, pointers to members ([Overloading](reference/overloading.md#overloaded-operators), [Operators](reference/operators.md#pointer-to-member-operators)).  A free `operator&` is called too, and `operator&&` and <code>operator&#124;&#124;</code>. |
 | Overloads | Conversions ranked as the standard ranks them, with its tie-breaks; a function template's instances compete, the more specialised template chosen ([Overloading](reference/overloading.md#best-viable-function)). |
-| Templates | Class, function, member, alias and variable templates; explicit and partial specialisation; deduction ([from a call](reference/templates.md#deduction-from-a-call), [from a type](reference/templates.md#deduction-from-a-type)); variadic templates; template template parameters; two-phase lookup; SFINAE ([Templates](reference/templates.md)). |
+| Templates | Class, function, member, alias and variable templates; explicit and partial specialisation; deduction ([from a call](reference/templates-deduction.md#deduction-from-a-call), [from a type](reference/templates-deduction.md#deduction-from-a-type)); variadic templates; template template parameters; two-phase lookup; SFINAE ([Templates](reference/templates.md)). |
 | Names | Namespaces (named, unnamed, inline), `using` declarations and directives, argument-dependent lookup, alias declarations ([Declarations](reference/declarations.md#namespaces), [lookup](reference/basic.md#argument-dependent-lookup)). |
 | C++11 and C++14 | `nullptr`, `enum class`, [`static_assert`](reference/declarations.md#static_assert), [`auto`](reference/declarations.md#auto), [`decltype`](reference/declarations.md#decltype) and `decltype(auto)`, trailing return types; [lambdas](reference/expressions.md#lambda-expressions), generic ones too; [`[[deprecated]]`](reference/extensions.md#attributes); [rvalue references](reference/declarators.md#references) and [moves](reference/special.md#copying-and-moving); [`constexpr`](reference/declarations.md#constexpr); [`typeid`](reference/casts-and-memory.md#typeid); [`thread_local`](reference/declarations.md#thread_local), a copy for each thread; wide, Unicode and [raw](reference/lexical.md#raw-strings) string literals; [list initialisation](reference/declarators.md#list-initialisation) and [brace elision](reference/declarators.md#brace-elision). |
 | Casts | C style, `static_cast`, `reinterpret_cast`, `const_cast`, functional casts, and `dynamic_cast` of pointers and references ([Casts, typeid, new and delete](reference/casts-and-memory.md)). |
-| Memory | `new`, `new[]`, `delete`, `delete[]` and placement `new`, over Libc65's `operator new`; class and sized `operator delete` ([new](reference/casts-and-memory.md#new), [delete](reference/casts-and-memory.md#delete)). |
+| Memory | `new`, `new[]`, `delete`, `delete[]` and placement `new`, over Libc65's `operator new`; a class's own `operator new` and `delete`, and the sized `operator delete` ([new](reference/casts-and-memory.md#new), [delete](reference/casts-and-memory.md#delete)). |
 | Constants | Constant expressions, `constexpr` functions run by an interpreter as the program is compiled, floating point constants worked out as the processor would; a value that doesn't fit where it is converted is an error ([Constant Expressions](reference/constants.md)). |
 
 ### Extensions
@@ -135,31 +135,6 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 
 [Lexical Conventions](reference/lexical.md#predefined-macros) has every predefined macro.
 
-## What isn't supported yet
-
-Most of these give an error that names the construct; one the code generator can't write is
-refused as not supported, naming the place in the compiler that stopped it
-([ill-formed or not supported](reference/diagnostics.md#ill-formed-or-not-supported)).
-
-| Not supported | Notes |
-|---|---|
-| Exceptions without the build switch | `try`, `catch` and `throw` are errors without the `Exceptions` setting `true` ([Exceptions](#exceptions)). |
-| `(decltype(o.f())::name) + 1` | Read as a cast when `decltype`'s operand is a member call ([qualified names](reference/expressions.md#qualified-names)). |
-| A union's inactive member in a constant | Refused only where the bytes read were never written ([unions](reference/constants.md#unions-lifetimes-and-changes)). |
-| Some templates | Explicit instantiation of a variable template or a static data member, a parameter after a pack, a parameter's type naming an earlier parameter ([Templates](reference/templates.md#not-supported)).  A partial specialisation of a member class template of a class template is ignored, so the primary template is built instead; a member enumeration of a class template defined outside it is refused, and a member type that only a specialisation declares needs `typename` in front of it ([where the compiler differs](reference/templates.md#where-the-compiler-differs)). |
-| Some constructors | Inheriting constructor templates, `using T::T;` with `T` a template parameter ([Special Member Functions](reference/special.md#not-supported)); a base named by `decltype` ([Derived Classes](reference/derived.md#not-supported)). |
-| Some declarations | An `asm` declaration outside a function, `operator auto()`, C++17's nested namespace definitions ([Declarations](reference/declarations.md#where-the-compiler-differs)); designated initialisers and variable length arrays ([Declarators](reference/declarators.md#not-supported)). |
-| Some expressions | A lambda with C's `...`, template arguments named for a generic lambda ([Expressions](reference/expressions.md#where-the-compiler-differs)); `new` of an array of arrays with a list, and `new T[n][m]` of a class makes no element ([arrays](reference/casts-and-memory.md#arrays)). |
-| Some range-based `for`s | A range whose expression makes another temporary ([Statements](reference/statements.md#not-supported)), or whose `begin` returns a reference to a pointer ([Diagnostics](reference/diagnostics.md#ill-formed-or-not-supported)). |
-| Handlers of arrays and functions | `catch (int a[3])` is refused ([Exception Handling](reference/exceptions.md#not-supported)). |
-| The preprocessor past C++14 | `__VA_OPT__`, `$` in names, `_Pragma` that does anything ([Lexical Conventions](reference/lexical.md#what-isnt-supported)). |
-| The C++ standard library | Libc65 has the C library and every freestanding header, `<cstdlib>`, `<initializer_list>`, `<type_traits>` and `<atomic>` among them, and `<utility>`'s `std::move`, `std::forward`, `std::declval` and `std::swap`; not `<csetjmp>`, strings, containers, algorithms or streams ([Language Support Library](reference/library.md#what-isnt-supported)). |
-| Threads | On the 65C64 one thread: a `thread_local` variable is a global ([Basic Concepts](reference/basic.md#where-the-compiler-differs)).  On the W65C816, where each thread has its own, a `thread_local` reference bound to a temporary is refused ([Start-up and Exit](reference/startup.md#each-threads-own)). |
-
-Each reference page also says, under "Where the compiler differs", what the compiler accepts that
-C++14 refuses and the reverse.  Where a program is refused (a class in a header is checked by the
-first unit that needs it) is on [Diagnostics](reference/diagnostics.md#where-a-program-is-refused).
-
 ## Exceptions
 
 `throw`, `try` and `catch` are compiled for a program whose project's `HCP65Compile` has
@@ -174,8 +149,8 @@ flag after the call: nothing walks the stack and no tables are written, and the 
 a branch after each call that may throw ([Exception Unwinding](reference/unwinding.md)).  A
 function declared `noexcept` costs its callers nothing.
 
-What turning the option on costs, in the Lib65 test suites (the same programs built with it on
-against off, and the kernal as a one-off):
+What turning the option on costs, in the libraries' [65 test suites](testing.md#test-suites) (the
+same programs built with it on against off, and the kernal as a one-off):
 
 | Programs | Processor | Bytes | Cycles |
 |---|---|---|---|
@@ -200,3 +175,28 @@ soft float routines, bit for bit as a Windows build does them
 ([Libc65](libc65.md#floating-point), [Runtime Routines](reference/runtime.md#floating-point)).  A
 build can refuse floating point altogether, as the HCP65 kernal is built
 ([no floating point](reference/options.md#no-floating-point)).
+
+## What isn't supported yet
+
+Most of these give an error that names the construct; one the code generator can't write is
+refused as not supported, naming the place in the compiler that stopped it
+([ill-formed or not supported](reference/diagnostics.md#ill-formed-or-not-supported)).
+
+| Not supported | Notes |
+|---|---|
+| Exceptions without the build switch | `try`, `catch` and `throw` are errors without the `Exceptions` setting `true` ([Exceptions](#exceptions)). |
+| `(decltype(o.f())::name) + 1` | Read as a cast when `decltype`'s operand is a member call ([qualified names](reference/expressions.md#qualified-names)). |
+| A union's inactive member in a constant | Refused only where the bytes read were never written ([unions](reference/constants.md#unions-lifetimes-and-changes)). |
+| Some templates | A pack expansion in an `alignas`, and a few forms C++14 has rules for that no program here needs ([Templates](reference/templates.md#not-supported)).  Some others are refused, or accepted, where C++14 does the opposite ([where the compiler differs](reference/templates.md#where-the-compiler-differs)). |
+| Some constructors | Inheriting constructor templates, `using T::T;` with `T` a template parameter ([Special Member Functions](reference/special.md#not-supported)); a base named by `decltype` ([Derived Classes](reference/derived.md#not-supported)). |
+| Some declarations | An `asm` declaration outside a function, `operator auto()`, C++17's nested namespace definitions ([Declarations](reference/declarations.md#where-the-compiler-differs)); designated initialisers and variable length arrays ([Declarators](reference/declarators.md#not-supported)). |
+| Some expressions | A lambda with C's `...`, template arguments named for a generic lambda ([Expressions](reference/expressions.md#where-the-compiler-differs)); `new` of an array of arrays with a list, and `new T[n][m]` of a class makes no element ([arrays](reference/casts-and-memory.md#arrays)). |
+| Some range-based `for`s | A range whose expression makes another temporary ([Statements](reference/statements.md#not-supported)), or whose `begin` returns a reference to a pointer ([Diagnostics](reference/diagnostics.md#ill-formed-or-not-supported)). |
+| Handlers of arrays and functions | `catch (int a[3])` is refused ([Exception Handling](reference/exceptions.md#not-supported)). |
+| The preprocessor | `__VA_OPT__`, `$` in names, `_Pragma` that does anything ([Lexical Conventions](reference/lexical.md#not-supported)). |
+| The C++ standard library | Libc65 has the C library and every freestanding header, `<cstdlib>`, `<initializer_list>`, `<type_traits>` and `<atomic>` among them, and `<utility>`'s `std::move`, `std::forward`, `std::declval` and `std::swap`; not `<csetjmp>`, strings, containers, algorithms or streams ([Language Support Library](reference/library.md#what-isnt-supported)). |
+| Threads | On the 65C64 one thread: a `thread_local` variable is a global ([Basic Concepts](reference/basic.md#where-the-compiler-differs)).  On the W65C816, where each thread has its own, a `thread_local` reference bound to a temporary is refused ([Start-up and Exit](reference/startup.md#each-threads-own)). |
+
+Each reference page also says, under "Where the compiler differs", what the compiler accepts that
+C++14 refuses and the reverse.  Where a program is refused (a class in a header is checked by the
+first unit that needs it) is on [Diagnostics](reference/diagnostics.md#where-a-program-is-refused).

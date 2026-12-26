@@ -38,11 +38,11 @@ The [IR design page](design/ir.md) says why each of these was chosen.
 alignment, as neither processor faults on an unaligned access.
 
 A module names its address spaces first, each with its pointers' size (`space default 4`), and the
-first is what a plain `#!text ptr` is in.  The front end makes one, `default`, whose pointers are
-4 bytes on both processors `#!case TestCPP65TargetsPointerBytes`; a text with no `space` line
-gets that one when it first uses a pointer `#!case TestIRDefaultSpace`.  A pointer in another space
-is written with its name (`ptr.near`), and `spacecast` converts it to another space
-`#!case TestIRRoundTripSpaces`.
+first is what a plain `#!text ptr` is in.  The front end makes one, `default`, whose pointers are 4
+bytes on both processors (`#!case TestCPP65TargetsPointerBytes`); a text with no `space` line gets
+that one when it first uses a pointer (`#!case TestIRDefaultSpace`).  A pointer in another space is
+written with its name (`ptr.near`), and `spacecast` converts it to another space
+(`#!case TestIRRoundTripSpaces`).
 
 ## Instructions
 
@@ -57,7 +57,7 @@ constant, or a symbol (`@name`).
 |---|---|
 | Integer arithmetic | `add sub mul sdiv udiv srem urem neg` |
 | Bits | `and or xor not shl lshr ashr` |
-| Conversions | `copy sext zext trunc`, written `op T v to T` |
+| Conversions | `sext zext trunc`, written `op S v to T`, as the conversions among the floats and the pointers below are; `copy T v` |
 | Comparisons | `eq ne slt sle sgt sge ult ule ugt uge`, giving an `i1` |
 | Floats | `fadd fsub fmul fdiv fneg feq fne flt fle fgt fge fordered funordered sitof uitof ftosi ftoui fext ftrunc` |
 | Stack objects | `slot ptr size, align` (an object in the frame: every local, before promotion), `argaddr` (where the caller put an argument) |
@@ -68,10 +68,10 @@ constant, or a symbol (`@name`).
 Floats stay instructions until the back end turns them into soft float calls, so the optimiser can
 fold `1.0f + 2.0f`, share a repeated `x * y` and remove one nothing uses.
 
-The opcodes are one table ([`IROpcode.h`]), the same for both processors: the IR has
-no target's opcodes, and a name or number past the table is no opcode `#!case TestIRModuleOpcodes`.
-The table says what passes ask of an opcode, which each would otherwise list for itself
-`#!case TestIROpcodeClasses`:
+The opcodes are one table ([`IROpcode.h`]), the same for both processors: the IR has no target's
+opcodes, and a name or number past the table is no opcode (`#!case TestIRModuleOpcodes`).  The table
+says what passes ask of an opcode, which each would otherwise list for itself
+(`#!case TestIROpcodeClasses`):
 
 - whether it is integer arithmetic;
 - whether it keeps its result's low bits from its operands' low bits alone
@@ -85,7 +85,7 @@ The table says what passes ask of an opcode, which each would otherwise list for
 
 Each integer comparison has an inverse, true exactly when it is false (`slt` and `sge`), and a
 swapped form, true of the operands the other way round (`uge` and `ule`).  Only `eq` and `ne` are
-commutative `#!case TestIRComparisonOpcodes` `#!case TestIRComparisonColumns`.
+commutative (`#!case TestIRComparisonOpcodes`, `#!case TestIRComparisonColumns`).
 
 A comparison sees only its type's bits, and a signed one sign extends from the type's width: as
 `i8`, `0xFF` is less than 1 signed and more unsigned, and `0x1FF` equals `0xFF`
@@ -100,17 +100,17 @@ Flags follow the opcode in the text form:
 | Flag | On | Means |
 |---|---|---|
 | `volatile` | `load`, `store`, `slot` | The access happens exactly as written.  A slot of a variable a debugger reads is volatile, so its value is always in memory. |
-| `inbank` | `ptradd` | The result is in the pointer's 64KB bank: the W65C816 adds only the low 16 bits. |
+| `inbank` | `ptradd` | The result is in the pointer's 64KB bank.  Kept for near and far W65C816 pointers: the front end doesn't write it and neither back end reads it. |
 | `inarray` | `ptradd` | The result is inside an array of under 64KB starting at the pointer. |
 | `thiscall` | `call` | The first argument is a member function's `this` (in X on the 65C64). |
 | `hot` | `sdiv`, `udiv`, `srem`, `urem` | The profile found this division hot: a target may spend memory on it (the W65C816 reads a table). |
-| `nsw` | `add`, `sub`, `mul`, `neg`, `shl` | Of a signed C++ type, so it doesn't overflow in a program without undefined behaviour.  In a constant's IR an overflow means it isn't a constant; a counter stepped by an `nsw` add may be widened by sign extending it (`#!case TestIROptimiserSignExtendedCounters`).  A pass that rewrites one so that it may overflow takes the flag off. |
+| `nsw` | `add`, `sub`, `mul`, `neg`, `shl` | Of a signed C++ type, so it doesn't overflow in a program without undefined behaviour.  In a constant's IR an overflow means it isn't a constant; a counter stepped by an `nsw` add may be widened by sign extending it (`#!case TestIROptimiserSignExtendedCounters`).  A pass that rewrites one so that it may overflow, or moves it to where it may not have run, takes the flag off. |
 
 A flag on an opcode that the table doesn't allow it on (`add hot`, `load inbank`, `ptradd volatile`)
-is an error of the verifier's `#!case TestIRVerifierFlagErrors`, and every allowed one prints and
-parses back as it was `#!case TestIRRoundTripFlags`.  `nsw` is allowed by the opcode rather than
-the table's flags: `#!case TestCPPIRNoSignedWrap` prints and parses `add nsw i32 %a, %b` and the
-other four, and has `udiv nsw` refused.
+is an error of the verifier's (`#!case TestIRVerifierFlagErrors`), and every allowed one prints and
+parses back as it was (`#!case TestIRRoundTripFlags`).  `nsw` is allowed on the opcodes that can
+overflow, not through the table's column of flags: `#!case TestCPPIRNoSignedWrap` prints and parses
+`add nsw i32 %a, %b` and the other four, and has `udiv nsw` refused.
 
 ### Jumps
 
@@ -127,13 +127,12 @@ A block ends with one of these, and only a block's end may hold one:
 | `unreachable` | Can't be reached. |
 
 An exception is passed back as a flag, not found through unwinding tables.  A function is left by
-`ret` or `throw`, and `thrown`
-straight after a call reads which happened, so a program without `throw` compiles to the same
-bytes as one built without exceptions.
+`ret` or `throw`, and `thrown` straight after a call reads which happened, so a program without
+`throw` compiles to the same bytes as one built without exceptions.
 
 A `throw`, like `ret` and `unreachable`, has no successors.  The block passes treat it as they treat
 a `ret`: an empty block before one is skipped, a block that only jumps to one ends in it, and code
-after it that nothing else reaches goes `#!case TestIRThrow`.
+after it that nothing else reaches goes (`#!case TestIRThrow`).
 
 ## Functions, blocks and phis
 
@@ -170,7 +169,7 @@ exit:
   copy one for a constant argument, `_Sum__K1_3`) has its own blocks, phis and source lines, and
   outlives the function.  It is `local`, and keeps the function's `regcall` and `nothrow` and its
   `restrict` parameters; asked for again by the same name, it is the first copy
-  `#!case TestIRCopyFunction`.
+  (`#!case TestIRCopyFunction`).
 
 ### Locals, parameters and SSA
 
@@ -192,7 +191,7 @@ address doesn't escape into temporaries and phis.  Promotion runs again after in
 that stops escaping once a callee is inlined becomes temporaries too.
 
 An anonymous `struct` or `union` in a function is a slot of its own, and each of its members is a
-`ptradd` of its offset into that slot `#!case TestCPP65IRAnonymousLocals`.
+`ptradd` of its offset into that slot (`#!case TestCPP65IRAnonymousLocals`).
 
 ### Calls
 
@@ -207,13 +206,15 @@ instruction the same size.  The text form writes them in brackets after the call
 	brif %t, cleanup, next
 ```
 
-`thrown` and its branch are only written where the callee may throw and the caller has something
-to clean up.  The [interprocedural passes](optimiser.md#whole-unit-passes) find the functions that
-never throw, so their calls lose these.
+`thrown` and its branch are written after every call that may throw: in a program built with
+exceptions, a call of any function not declared `noexcept`, and any call through a pointer.  With
+nothing to clean up, the branch goes straight to the function's `throw`.  The
+[interprocedural passes](optimiser.md#whole-unit-passes) find the functions that never throw, so
+their calls lose these.
 
 A variadic call writes `...` between the named arguments and the rest
 (`call void @printf(ptr @Str3, ..., i32 %r1, f64 %ff)`), and a variadic function reads its unnamed
-arguments through `argaddr`, as it reads its named ones `#!case TestCPP65IRCalls`.
+arguments through `argaddr`, as it reads its named ones (`#!case TestCPP65IRCalls`).
 
 `thrown` speaks of the call straight before it, and nothing may come between them:
 
@@ -226,12 +227,12 @@ For a back end that branches on the carry at the call, each `thrown` gets a `bri
 straight after it, unless it is already the last instruction of its block and read only by the
 block's `brif`.  The rest of the block becomes a block of its own, where the `thrown`'s value is a
 phi of the two ways.  The blocks only an exception reaches go after the others, so each call's
-normal way falls through `#!case TestIRThrown`.
+normal way falls through (`#!case TestIRThrown`).
 
 A function marked `nothrow` is never left with an exception.  The `thrown` after a call of it is
 false, so the code only its exception reaches goes.  The verifier refuses a `nothrow` function that
 can reach a `throw`, not counting a way that a `brif` can't take: one on a constant, or on the
-`thrown` of a call of another `nothrow` function `#!case TestIRNoThrow`.
+`thrown` of a call of another `nothrow` function (`#!case TestIRNoThrow`).
 
 ## What the front end writes
 
@@ -243,28 +244,28 @@ tests compile small programs, count the functions written as IR and run them on 
 
 - Integers narrower than `int` are widened by their own signedness (`sext` for `char`, which is
   signed, and `short`; `zext` for `unsigned char`) before arithmetic, and a signed `/` or `%` by a
-  power of two ends as shifts and adds that round towards zero `#!case TestCPP65IRArithmetic`.
+  power of two ends as shifts and adds that round towards zero (`#!case TestCPP65IRArithmetic`).
 - `for`, `while`, `do`, `switch`, `goto`, `&&`, `||` and `?:` are blocks and `brif`s
-  `#!case TestCPP65IRControl`.
+  (`#!case TestCPP65IRControl`).
 - Operands are written in the order C++17 later fixed, where C++14 leaves them unsequenced
-  ([expr.call] p8): in `a[i]` the array before the index; in `a = b` and `a += b` the right before
-  the left, an object's `operator=` and `operator+=` too; in a member function's call the object
-  before the arguments; in `a << b` the left first; and in a call through a pointer to a function or
-  to a member function, the callee (the object, then the pointer) before the arguments
-  `#!case TestCPP65IRMemory`.
+  ([intro.execution] p15, [expr.call] p8): in `a[i]` the array before the index; in `a = b` and
+  `a += b` the right before the left, an object's `operator=` and `operator+=` too; in a member
+  function's call the object before the arguments; in `a << b` the left first; and in a call through
+  a pointer to a function or to a member function, the callee (the object, then the pointer) before
+  the arguments (`#!case TestCPP65IRMemory`).
 - A member function takes `this` as its first argument (`thiscall`), a virtual call loads the
   function from the vtable, and a pointer converted to a second base is moved to it, a null one
-  staying null `#!case TestCPP65IRMembers`.
+  staying null (`#!case TestCPP65IRMembers`).
 - `__func__` is a string of the function's name; objects that need no constructor are locals,
-  members and array elements like any other; and a derived object bound to a reference to its
-  second base is that base's address `#!case TestCPP65IRObjectPlaces`.
+  members and array elements like any other; and a derived object bound to a reference to its second
+  base is that base's address (`#!case TestCPP65IRObjectPlaces`).
 - The elements an initialiser leaves out of an array that isn't `volatile` are zeroed together, a 4
   byte `store` at a time (in a loop when there are more than four), when they are more than 16
   bytes; otherwise, and always in a `volatile` array, each element is stored
-  `#!case TestCPP65IRZeroedArrays`.
+  (`#!case TestCPP65IRZeroedArrays`).
 - `T()` and `T{}` of a type that isn't a class are 0 of that type, and `T(v)` and `T{v}` are casts,
   in a template, through a typedef and in a constant (`char gac[int(2) + 1]`)
-  `#!case TestCPP65IRScalarConstruct`.
+  (`#!case TestCPP65IRScalarConstruct`).
 
 ## Globals
 
@@ -278,14 +279,24 @@ global @Str3, local, constant { bytes "hello\00" }
 ```
 
 `constant` data is never written, so a load from it with a known offset is folded to its value.
-A symbol may also be `restrict` (a pointer variable declared `restrict`: what it points at is
-reached no other way), `nowrites` (a function that writes no memory its callers can see) or
-`nothrow`, which let the optimiser keep more values known across calls; or `regcall` (a function
-whose arguments a back end may pass in registers, as the W65C816's does).  These are one set of
-attributes for each symbol, with `local`; the text form writes them after the spaces, a line each, every `restrict` first, then
-`regcall`, `nowrites` and `nothrow` (`regcall @_F__Fii`) `#!case TestIRRoundTripRegisterCall`
-`#!case TestIRRoundTripNoWrites`.  A symbol named in another module, as an inlined function's
-callee is, takes all of them with it but `local` `#!case TestIRSymbolAttributes`.
+
+### Symbol attributes
+
+A symbol, a global's or a function's, has a set of attributes:
+
+| Attribute | Says |
+|---|---|
+| `local` | It is the unit's own. |
+| `restrict` | A pointer variable declared `restrict`: what it points at is reached no other way.  A parameter can be one too, `ptr restrict %p`. |
+| `nowrites` | A function that writes no memory its callers can see. |
+| `nothrow` | A function that never throws. |
+| `regcall` | A function whose arguments a back end may pass in registers. |
+
+`restrict`, `nowrites` and `nothrow` let the optimiser keep more values known across calls.  The
+text form writes the attributes after the spaces, a line each, every `restrict` first, then
+`regcall`, `nowrites` and `nothrow` (`regcall @_F__Fii`) (`#!case TestIRRoundTripRegisterCall`,
+`#!case TestIRRoundTripNoWrites`).  A symbol named in another module, as an inlined function's
+callee is, takes all of them with it but `local` (`#!case TestIRSymbolAttributes`).
 
 ## Text form
 
@@ -294,23 +305,24 @@ TestIRParseForwardReferences TestIRParserErrors TestIRLarge TestIRBuild -->
 
 The IR prints and parses back exactly, so each pass is tested with the IR text before it and the
 text expected after it: every opcode, constant and kind of global
-`#!case TestIRRoundTripEverything`, and the loop above `#!case TestIRRoundTripLoop`.  A block may be
-named in a jump before its label, and the blocks keep their labels' order
-`#!case TestIRParseForwardReferences`.  The parser says where it fails, as "(line, column): message
-[token]" `#!case TestIRParserErrors`, and neither it nor the printer slows down with a function of
-5,000 blocks or a phi of 5,000 arguments `#!case TestIRLarge`.
+(`#!case TestIRRoundTripEverything`), and the loop above (`#!case TestIRRoundTripLoop`).  A block
+may be named in a jump before its label, and the blocks keep their labels' order
+(`#!case TestIRParseForwardReferences`).  The parser says where it fails, as "(line, column):
+message [token]" (`#!case TestIRParserErrors`), and neither it nor the printer slows down with a
+function of 5,000 blocks or a phi of 5,000 arguments (`#!case TestIRLarge`).
 
 - Temporaries are `%name`, symbols `@name`.  A temporary or block without a name prints as a number,
   in the order of definition or of the blocks, and parses back without one
-  `#!case TestIRRoundTripNumbered`; a second temporary given a name already used prints as `%s.1`
-  `#!case TestIRBuild`.
+  (`#!case TestIRRoundTripNumbered`); a second temporary given a name already used prints as `%s.1`
+  (`#!case TestIRBuild`).
 - The type after the opcode is the result's, except that comparisons give their operands' type,
-  `store` and `arg` give the value's, and conversions are `op T v to T`.
+  `store` and `arg` give the value's, and conversions are `op S v to T`, `S` being the operand's
+  type.
 - Floating point constants are written as their bits in hexadecimal (`f64 0x3FF0000000000000`),
   so they print and parse exactly.
 - Each instruction keeps the source token it was written for, whose line is shown in listings and
-  goes into the line table that [profiling](testing.md) reads.  An inlined instruction keeps both its
-  own place in the callee and its call's place in the caller.
+  goes into the line table that [profiling](testing.md) reads.  An inlined instruction keeps both
+  its own place in the callee and its call's place in the caller.
 
 ## Verifier
 
@@ -326,7 +338,7 @@ again after inlining:
 - each operand has the type its opcode needs, and `arg`s are straight before their `call`.
 
 It also refuses these, each said as "@function block: message [name]"
-`#!case TestIRVerifierErrors`:
+(`#!case TestIRVerifierErrors`):
 
 - a function with no blocks;
 - an entry block that has predecessors;
@@ -334,7 +346,7 @@ It also refuses these, each said as "@function block: message [name]"
 - a `ret` of another type than the function's;
 - a conversion between types it can't convert (`sext i32 to i16`).
 
-It checks what no text can say too, as a pass can leave it `#!case TestIRVerifierBroken`:
+It checks what no text can say too, as a pass can leave it (`#!case TestIRVerifierBroken`):
 
 - a jump to another function's block;
 - predecessors that aren't the blocks that jump there;
@@ -344,7 +356,7 @@ It checks what no text can say too, as a pass can leave it `#!case TestIRVerifie
 - an opcode or address space the module hasn't;
 - a variadic call with more named arguments than arguments;
 - an operand the opcode doesn't take (a `neg` left with a second operand), which the printer would
-  otherwise drop `#!case TestIRVerifierUnusedOperand`.
+  otherwise drop (`#!case TestIRVerifierUnusedOperand`).
 
 IR that doesn't verify is a mistake of the front end or a pass.  The function is reported as an
 error, or, after inlining, keeps the code it had before.  It is still an error after inlining when
@@ -356,25 +368,27 @@ call sent to a copy for a constant argument), as the old code would no longer ma
 <!-- tests TestIRDominators TestIRDominanceFrontiers TestIRLoops TestIRLiveness TestIRSSAUpdater
 TestIREdgeCondition -->
 
-The passes ask a few analyses of a function's blocks and temporaries:
+The passes and the back ends ask a few analyses of a function's blocks and temporaries (the
+optimiser's own, of ranges, definitions and addresses, are on
+[its design page](design/ir.md#analyses)):
 
-- [`CIRDominators`]: the dominator tree of the blocks the entry reaches (a block dominates itself; a
-  block nothing reaches is in none), and each block's dominance frontier: the blocks where its
-  dominance ends, a join after a diamond and a loop's head after its latch `#!case TestIRDominators`
-  `#!case TestIRDominanceFrontiers`.
+- [`CIRDominators`]: the dominator tree of the blocks the entry reaches (a block dominates itself;
+  one that nothing reaches has no dominator), and each block's dominance frontier: the blocks where
+  its dominance ends, a join after a diamond and a loop's head after its latch
+  (`#!case TestIRDominators`, `#!case TestIRDominanceFrontiers`).
 - [`CIRLoops`]: each loop's head, latches, preheader, parent and depth, its blocks (in the
   function's order too) and exits, and whether a value is the same all through it
-  `#!case TestIRLoops`.
-- [`CIRLiveness`]: where each temporary is live, over positions numbered through the blocks, and a
-  weight of its definition and uses, each counting 8 to the power of its loop depth (the depth no
-  more than 5) `#!case TestIRLiveness`.
-- [`CIRSSAUpdater`]: for a value a pass defines in several blocks, the value at any block's start
-  or end, with the phis needed where the definitions join; a block no definition reaches
-  reads 0 `#!case TestIRSSAUpdater`.
+  (`#!case TestIRLoops`).
+- [`CIRLiveness`], the back ends': where each temporary is live, over positions numbered through the
+  blocks, and a weight of its definition and uses, each counting 8 to the power of its loop depth
+  (the depth no more than 5) (`#!case TestIRLiveness`).
+- [`CIRSSAUpdater`]: for a value a pass defines in several blocks, the value at any block's start or
+  end, with the phis needed where the definitions join; a block no definition reaches reads 0
+  (`#!case TestIRSSAUpdater`).
 - [`SIREdgeCondition`]: what a `brif` on an integer comparison says on one way out: the comparison
   on the way taken when it is true, and its inverse on the other.  It can be turned round to put a
-  given value on its left, or so that every greater-than and less-or-equal is written as its
-  swapped form, so that `a > b` and `b < a` read the same `#!case TestIREdgeCondition`.
+  given value on its left, or so that every greater-than and less-or-equal is written as its swapped
+  form, so that `a > b` and `b < a` read the same (`#!case TestIREdgeCondition`).
 
 ## Running the IR
 
@@ -385,14 +399,15 @@ TestIRInterpreterPointers TestIRInterpreterFloats TestIRInterpreterThrow -->
 out ([Front End Design](design/front-end.md#constant-expressions)).
 
 - Integers wrap to their type, and signed and unsigned operations differ as their opcodes say
-  `#!case TestIRInterpreterIntegers`.
+  (`#!case TestIRInterpreterIntegers`).
 - Phis are read together, before any is written, and a function may call itself
-  `#!case TestIRInterpreterControl`.
+  (`#!case TestIRInterpreterControl`).
 - Memory is objects: slots, arguments where the caller put them, and globals.  A pointer is an
   object and an offset, however it is carried: copied a piece at a time as integers, compared,
-  subtracted or called through `#!case TestIRInterpreterMemory` `#!case TestIRInterpreterPointers`.
-- Floats are the host's `float` and `double` `#!case TestIRInterpreterFloats`.
-- `thrown` after a call that returned is false `#!case TestIRInterpreterThrow`.
+  subtracted or called through (`#!case TestIRInterpreterMemory`,
+  `#!case TestIRInterpreterPointers`).
+- Floats are the host's `float` and `double` (`#!case TestIRInterpreterFloats`).
+- `thrown` after a call that returned is false (`#!case TestIRInterpreterThrow`).
 
 What it can't work out has no value, and it says why:
 

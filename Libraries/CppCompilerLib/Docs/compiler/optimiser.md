@@ -78,7 +78,7 @@ multiply only where that is cheaper.
 | 10 to 15 | BoundDivisions, SignedPowerDivisions, ReduceDivisions, DivisibilityTests, ConstantDivisions, ShareDivisions | [Divisions](#divisions) |
 | 16, 17 | RemoveCommonSubexpressions, RemoveRedundantLoads | [Folding](#folding-and-shared-work), [Memory](#memory) |
 | 18 | MergeAddressPhis | [Addresses](#addresses) |
-| 19 to 32 | RotateLoops, LessLoopTests, ReplaceLoopCounters, NarrowCounters, ReduceMultiplies, ReplaceExitValues, DeleteDeadLoops, ReduceStrength, SplitLoopAddresses, HoistInvariants, SinkLoads, HoistCommon, UnswitchLoops, ReplaceLoopIdioms | [Loops](#loops), [Counters](#loop-counters), [Idioms](#loop-idioms) |
+| 19 to 32 | RotateLoops, LessLoopTests, ReplaceLoopCounters, NarrowCounters, ReduceMultiplies, ReplaceExitValues, DeleteDeadLoops, ReduceStrength, SplitLoopAddresses, HoistInvariants, SinkLoads, HoistCommon, UnswitchLoops, ReplaceLoopIdioms | [Loops](#loops), [Counters](#loop-counters), [Addresses](#addresses), [Idioms](#loop-idioms) |
 | 33, 34 | RemoveDeadCode, SinkComparisons | [Blocks](#blocks-and-dead-code) |
 
 After the rounds: NarrowMultiplies (then FoldConstants and RemoveDeadCode), and BiasSignedIndices
@@ -98,8 +98,8 @@ TestIROptimiserThreadedOwnValue -->
   to its block already decided, whatever else the block does first
   (`#!case TestIROptimiserKnownBranches`);
 - a jump into a small block of phis that decides a branch is threaded through it, to the block the
-  branch would choose ([`CIRBlockPasses::ThreadPhis`]).  Not when the block's phis take one of its own
-  values back from another block, as a loop's test that makes the next value does
+  branch would choose ([`CIRBlockPasses::ThreadPhis`]).  Not when the block's phis take one of its
+  own values back from another block, as a loop's test that makes the next value does
   (`int n = 0; while (n ^= 3)`): a way in that skipped the block would come round to it without that
   value made (`#!case TestIROptimiserThreadedOwnValue`, `#!case Diff07ToggledLoop`).
 
@@ -129,13 +129,13 @@ no:                                            %z = eq i32 %n1, 0
                                            }
 ```
 
-The last thing a function does is a call whose result it returns as it is (or, for a function that
-returns nothing, any call before its `ret`), perhaps through a block that only returns it; with
-exceptions the call may also be tested, its exception going straight on.  Not when an address in
-the function's frame may be seen outside it (passed, stored, returned): the call that is gone may
-have been reading it.  Nor in a variadic function (`#!case TestIROptimiserTailRecursion`).  A call
-of another function in that place stays a call in the IR, and the 65C64's back end makes it a jump
-(the W65C816's too, but its tail calls are off by default: [Tail calls](design/ir.md#tail-calls)).
+A call is the last thing a function does when the function returns its result as it is (or returns
+nothing), perhaps through a block that only returns.  With exceptions the call may also be tested,
+its exception going straight on.  It isn't taken when an address in the function's frame may be seen
+outside it (passed, stored, returned): the call that is gone may have been reading it; nor in a
+variadic function (`#!case TestIROptimiserTailRecursion`).  A call of another function in that place
+stays a call in the IR, and the 65C64's back end makes it a jump (the W65C816's too, but its tail
+calls are off by default: [Tail calls](design/ir.md#tail-calls)).
 
 **RemoveDeadCode**: an instruction without effects whose result nothing uses goes.
 
@@ -149,8 +149,9 @@ false value in a register.  It doesn't move into a loop it wasn't in
 <!-- tests TestIROptimiser TestIROptimiserUnifySlotTypes TestIROptimiserSplitSlots
 TestIROptimiserSplitSlotNames -->
 
-The front end writes every local as a `slot` (see [Locals, parameters and SSA](ir.md#locals-parameters-and-ssa)).
-These passes turn them into SSA temporaries:
+The front end writes every local as a `slot` (see
+[Locals, parameters and SSA](ir.md#locals-parameters-and-ssa)).  These passes turn them into SSA
+temporaries:
 
 - **UnifySlotTypes**: a slot whose pointer is also loaded or stored as an integer (a struct returned
   through memory and copied as words) is loaded and stored only as a pointer, so it can be split.
@@ -195,11 +196,11 @@ TestIROptimiserNarrowedComparisonPhi -->
 - a `sext` of a value that is never negative (its top bit clear, or kept 0 or more by the branches
   to it) is a `zext` (`#!case TestIROptimiserConstantsRight`);
 - a comparison that a dominating branch already decided is that constant;
-- an extension of a phi of constants is the phi widened ([`CIRFoldingPasses::ConvertPhi`]), unless something else
-  uses the phi too: `(l = x != 0) || l` zero extends `l`'s phi and compares it with 0 twice, and once
-  [`CIRRangePasses::NarrowComparison`] has made the first comparison read the narrow phi, widening it would leave an
-  `i8` comparison of an `i16` phi (`#!case TestIROptimiserNarrowedComparisonPhi`,
-  `#!case Diff05AssignedComparison`).
+- an extension of a phi of constants is the phi widened ([`CIRFoldingPasses::ConvertPhi`]), unless
+  something else uses the phi too: `(l = x != 0) || l` zero extends `l`'s phi and compares it with 0
+  twice, and once [`CIRRangePasses::NarrowComparison`] has made the first comparison read the narrow
+  phi, widening it would leave an `i8` comparison of an `i16` phi
+  (`#!case TestIROptimiserNarrowedComparisonPhi`, `#!case Diff05AssignedComparison`).
 
 **RemoveCommonSubexpressions**: an instruction without effects that is the same as one that
 dominates it is that one's result (value numbering).  Commutative operations match either way
@@ -227,15 +228,15 @@ value that isn't a constant counts too, when that value's own range is known: af
   a dominating branch has already tested, a constant offset from one, or a slot's address) are false
   and true.  A phi of a tested pointer and an untested one may be null
   (`#!case TestIROptimiserFoldNullTests`).
-- **NarrowTruncations**: a `#!text trunc` of an `add`, `sub`, `mul`, `and`, `or`, `xor` or shift left by a
-  constant, which nothing but the `#!text trunc` uses, is the same operation done narrow
+- **NarrowTruncations**: a `#!text trunc` of an `add`, `sub`, `mul`, `and`, `or`, `xor` or shift
+  left by a constant, which nothing but the `#!text trunc` uses, is the same operation done narrow
   (`#!case TestIROptimiserNarrowTruncations`).  This undoes C's promotion of `char` and `short` to
   `int`, which matters on the W65C816, where 16 bits is one instruction and 32 bits two or more.
 - **NarrowMultiplies** (after the rounds): a multiply of extended `i8` or `i16` values whose product
   fits 16 bits is a 16 bit multiply, extended.  A multiply by a constant already written as shifts,
   adds and subtracts counts as one.  A pointer plus a zero extended 16 bit offset that the range
-  keeps under 64KB is then marked as staying in the object, so a back end may add to the offset in
-  16 bits: the W65C816 indexes it through Y (`#!case TestCPP816GuardedIndices`).
+  keeps under 64KB is then marked `inarray`, staying in the object, so a back end may add to the
+  offset in 16 bits: the W65C816 indexes it through Y (`#!case TestCPP816GuardedIndices`).
 
 ## Divisions
 
@@ -253,7 +254,7 @@ Neither processor divides cheaply: the W65C816 calls a runtime routine, and the 
   It runs before ConstantDivisions, so `(i + 1) % 624` of a loop counter below 624 is a compare and
   a subtract, not a multiply (`#!case TestCPP816BoundedRemainders`).
 - **SignedPowerDivisions**: a signed `x / 2^n` or `x % 2^n` is shifts and an add, which rounds
-  toward zero as C++ requires.
+  towards zero as C++ requires.
 - **ReduceDivisions** (W65C816): a loop counter divided by a constant each time round has its
   quotient and remainder stepped beside the counter: the remainder counts up and wraps, the
   quotient goes up when it does.  It takes only a counter that can't wrap: one stepped by 5 up to a
@@ -267,11 +268,11 @@ Neither processor divides cheaply: the W65C816 calls a runtime routine, and the 
   reciprocal and a shift.  It checks the reciprocal is exact for every value of the range (up to
   131,072 values).  On the W65C816 it does this only where the target's costs say the multiply is
   cheaper than the divide routine, and a byte division the profile found hot (`hot`) reads a table
-  instead.  `x / c` and `x % c` of one `x` are priced together.  `x`'s range is narrowed by
-  the branches on the way to the divide, and for an even `c = 2^k * m` whose product won't fit,
-  `x >> k` may be multiplied by `m`'s reciprocal instead (`#!case TestCPP816DivisionRanges`).  An
-  `x` whose range is too wide to check stays a divide (`#!case TestIROptimiserConstantDivisions`).
-  On the W65C816 a reciprocal whose multiply would itself be runtime calls stays the divide, and `x / c`
+  instead.  `x / c` and `x % c` of one `x` are priced together.  `x`'s range is narrowed by the
+  branches on the way to the divide, and for an even `c = 2^k * m` whose product won't fit, `x >> k`
+  may be multiplied by `m`'s reciprocal instead (`#!case TestCPP816DivisionRanges`).  An `x` whose
+  range is too wide to check stays a divide (`#!case TestIROptimiserConstantDivisions`).  On the
+  W65C816 a reciprocal whose multiply would itself be runtime calls stays the divide, and `x / c`
   beside `x % c` stays one divide where the routine leaves the remainder
   (`#!case TestIROptimiserDivisionCosts`); `x / 255` and `x % 255` of an `x` of at most 65279 are
   `(x + (x >> 8) + 1) >> 8` in 16 bits where that is cheapest
@@ -435,6 +436,35 @@ of those functions keep their loops, and a loop over a known count of 16 bytes o
 loop, as the call would cost more.  A copy up into memory it overlaps repeats the first bytes, as
 the loop does, so it stays a loop (`#!case TestCPP816LoopIdioms`).
 
+## Whole-unit passes
+
+<!-- tests TestIRInterproceduralOneValue TestIRInterproceduralCopies
+TestIRInterproceduralRecursiveCopies TestIRInterproceduralNotSpecialised TestCPP816ConstantArguments
+TestIRInterproceduralDeadArguments TestIRInterproceduralNoWrites TestIRInterproceduralNoThrow -->
+
+Before inlining, [`CIRInterprocedural`] looks at a unit's functions together:
+
+- **Constant arguments**: a function the unit alone calls (its address never taken), always with the
+  same constant for a parameter, has the constant put in for the parameter's uses, though the calls
+  still pass it (`#!case TestIRInterproceduralOneValue`); one called with a few different constants
+  gets a copy for each, named for the parameter and the value, and goes once nothing else names it
+  (`#!case TestIRInterproceduralCopies`, `#!case TestCPP816ConstantArguments`).  Up to three values,
+  three rounds, functions up to 4,000 instructions.  A parameter is specialised only when it pays:
+  when it, or a value worked out from it, is a shift's count or a multiply's or divide's operand, or
+  is passed on to such a parameter (`#!case TestIRInterproceduralNotSpecialised`).  A function that
+  calls itself with constants gets copies that call each other
+  (`#!case TestIRInterproceduralRecursiveCopies`).
+- **Unused arguments**: an argument the callee never reads is no longer passed.  A member function's
+  `this` stays, and nothing goes from a function that another unit can call, whose own address is
+  taken, or one of whose parameters has its address taken
+  (`#!case TestIRInterproceduralDeadArguments`).
+- **Functions that write no memory** are marked, so values loaded before a call of one stay known
+  after it.  A store to the function's own slot doesn't count; a call of another unit's function
+  does (`#!case TestIRInterproceduralNoWrites`).
+- **Functions that never throw** are marked, so their callers lose the `thrown` tests after calls
+  of them.  A function that tests a call through a pointer, or a call of another unit's function,
+  may throw (`#!case TestIRInterproceduralNoThrow`).
+
 ## Inlining
 
 <!-- tests TestCPP65IRDevirtualise TestCPP65IRInlineConstants TestCPP816InlineCopies
@@ -442,15 +472,15 @@ TestIRInlineRecursive TestCPP816InlineBufferIntoRecursion TestIRInterproceduralR
 TestCPP816NoInline TestCPP816InlineObjectParameters TestIRInlineThrows TestIRInlineForwarders
 TestIRInlineLocations -->
 
-The inliner ([`CIRInliner`]) replaces a call by a copy of the callee: the call's block is split,
-the arguments become the parameters, each `ret` jumps to the rest of the block, and the call's
-result is a phi there.  It decides by size, with limits the target sets:
+The inliner ([`CIRInliner`]) replaces a call by a copy of the callee: the call's block is split, the
+arguments become the parameters, each `ret` jumps to the rest of the block, and the call's result is
+a phi there.  It decides by size, with limits the target sets, then by the rules below them:
 
 | Limit | 65C64 | W65C816 |
 |---|---|---|
 | Callee instructions | 24 | 64 |
 | ... where the call is in a loop | 48 | 128 |
-| ... where the profile says the call is hot | 96 | 192 |
+| ... where the profile says the call is hot | not used: the 65C64 takes no profile | 192 |
 | Calls inlined into one function at a time | 32 | 64 |
 | Callee instructions preferring size, wherever the call is | 4 | 4 |
 
@@ -479,9 +509,6 @@ result is a phi there.  It decides by size, with limits the target sets:
   copy the callee's work (`#!case TestIRInlineForwarders`).
 - An inlined instruction keeps its place in the source: its token in the callee, inside an inline of
   the callee at the call's location, so a debugger can show both (`#!case TestIRInlineLocations`).
-- Small functions are also inlined *across units*: each unit's small functions are kept after it is
-  compiled.  Functions that name a unit's own symbols (its string literals, static globals and
-  static functions) aren't shared.
 - Indirect calls through known data, such as a virtual call on an object of a known class or a call
   through a constant table, become direct calls, which can then be inlined
   (`#!case TestCPP65IRDevirtualise`).
@@ -507,35 +534,6 @@ names it didn't find.  When one of them is exported before the unit's turn, the 
 do its work again, and in its turn it does the work again only if one has been exported since
 (`#!case TestIRImportsArriveStale`, `#!case TestIRImportsMissed`,
 `#!case TestIRImportsResumedOnce`).
-
-## Whole-unit passes
-
-<!-- tests TestIRInterproceduralOneValue TestIRInterproceduralCopies
-TestIRInterproceduralRecursiveCopies TestIRInterproceduralNotSpecialised TestCPP816ConstantArguments
-TestIRInterproceduralDeadArguments TestIRInterproceduralNoWrites TestIRInterproceduralNoThrow -->
-
-Before inlining, [`CIRInterprocedural`] looks at a unit's functions together:
-
-- **Constant arguments**: a function the unit alone calls (its address never taken), always with
-  the same constant for a parameter, has the constant put in for the parameter's uses, though the
-  calls still pass it (`#!case TestIRInterproceduralOneValue`); one called with a few different
-  constants gets a copy for each, named for the parameter and the value, and goes once nothing else
-  names it (`#!case TestIRInterproceduralCopies`, `#!case TestCPP816ConstantArguments`).  Up to
-  three values, three rounds, functions up to 4,000 instructions.  Only a parameter worth it is:
-  one that is, or that something worked out from is, a shift's count, a multiply's or divide's
-  operand, or passed on to such a parameter (`#!case TestIRInterproceduralNotSpecialised`).  A function that
-  calls itself with constants gets copies that call each other
-  (`#!case TestIRInterproceduralRecursiveCopies`).
-- **Unused arguments**: an argument the callee never reads is no longer passed.  A member
-  function's `this` stays, and nothing goes from a function with a parameter whose address is
-  taken, one another unit can call, or one whose address is taken
-  (`#!case TestIRInterproceduralDeadArguments`).
-- **Functions that write no memory** are marked, so values loaded before a call of one stay known
-  after it.  A store to the function's own slot doesn't count; a call of another unit's function
-  does (`#!case TestIRInterproceduralNoWrites`).
-- **Functions that never throw** are marked, so their callers lose the `thrown` tests after calls
-  of them.  A function that tests a call through a pointer, or a call of another unit's function,
-  may throw (`#!case TestIRInterproceduralNoThrow`).
 
 ## Profile-guided optimisation
 
