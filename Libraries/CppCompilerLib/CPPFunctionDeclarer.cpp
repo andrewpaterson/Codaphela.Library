@@ -131,6 +131,10 @@ CCPPFunction* CCPPFunctionDeclarer::Declare(SCPPSignature* psSignature)
 	{
 		pcFunction = AddDeclared(psSignature);
 	}
+	if (!BindFriend(pcFunction, psSignature))
+	{
+		return NULL;
+	}
 	if (pcFunction->mpsReturn == &mpcTypes->msUndeduced)
 	{
 		if (psSignature->pcTemplate)
@@ -434,6 +438,33 @@ bool CCPPFunctionDeclarer::GivesFriendDefaults(SCPPSignature* psSignature)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A friend that isn't a template, defined in a class template's instance,
+// has the instance's bindings, as its member functions have.  An error, and
+// false, if another instance defines it too, as they do one none of whose
+// parameters is of the class.  The template as itself defines none.
+// [temp.friend] 4, [basic.def.odr] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::BindFriend(CCPPFunction* pcFunction, SCPPSignature* psSignature)
+{
+	CCPPTemplateArguments*	pcBindings;
+
+	pcBindings = mpcContext->GetBindings();
+	if (!pcBindings || psSignature->pcTemplate || psSignature->pcClass || !psSignature->Says(CPPDS_FRIEND) || !psSignature->IsDefinition())
+	{
+		return true;
+	}
+	if (!pcFunction->mpcDefinition || !pcFunction->mpcBindings || pcFunction->mpcBindings->IsSelf())
+	{
+		pcFunction->mpcBindings = pcBindings;
+		return true;
+	}
+	return pcBindings->IsSelf() || (pcFunction->mpcBindings == pcBindings) || mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, "The friend function is defined twice: another instance of the class template defines it");
 }
 
 

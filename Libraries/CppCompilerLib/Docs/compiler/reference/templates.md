@@ -681,6 +681,11 @@ A friend function defined in a class template is defined once for each instance 
 it is used ([temp.friend] p4): `Get(A<char>(2))` calls the one `A<char>` defines
 (`#!case TempFriends`).  It is found only by argument dependent lookup
 ([Friends declared in class templates](templates-instantiation.md#friends-declared-in-class-templates)).
+Its body and its default arguments name the class template's parameters, a pack among them, as a
+member function's do, in a local class and a lambda too, and each instance's has static locals of
+its own (`#!case TempFriendDefinedNamesParameters`) ([`CCPPFunctionDeclarer::BindFriend`]).  One
+whose parameters don't differ from instance to instance, `friend int F(int n) { return n; }`, is
+defined again by the second instance made, and refused (`#!case TempFriendDefinedTwiceRefused`).
 
 ### Friend templates defined in the class
 
