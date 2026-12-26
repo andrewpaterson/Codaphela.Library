@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CPUFlags.h"
 #include "W65C816InstructionCodes.h"
 #include "FastW65C816.h"
+#include "W65CArithmetic.h"
 #include "SimulatorDifference.h"
 
 
@@ -1486,72 +1487,19 @@ void CFastW65C816::SBC(uint16 uiValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// ADC and SBC with D set, as CW65CCore::ExecuteDecimal.  Each nibble is added with the carry from the one
-// below and adjusted, SBC adds the complement of the operand.  V comes from the result before the top
-// nibble is adjusted.
+// ADC and SBC with D set.
 //
 //////////////////////////////////////////////////////////////////////////
 void CFastW65C816::Decimal(uint16 uiValue, bool bSubtract)
 {
-	int32	iNibbles;
-	int32	iAccumulator;
-	int32	iOperand;
-	int32	iResult;
-	int32	iMask;
-	int32	iShift;
-	int32	iLimit;
-	int32	iNibble;
+	uint16	uiResult;
 	bool	bCarry;
+	bool	bOverflow;
 
-	iNibbles = IsM16() ? 4 : 2;
-	iMask = (1 << (iNibbles * 4)) - 1;
-	iAccumulator = muiC & iMask;
-	iOperand = uiValue & iMask;
-	if (bSubtract)
-	{
-		iOperand = ~iOperand & iMask;
-	}
 	bCarry = (muiP & FAST_W65C816_C) != 0;
-
-	iResult = 0;
-	for (iNibble = 0; iNibble < iNibbles; iNibble++)
-	{
-		iShift = iNibble * 4;
-		iResult = (iAccumulator & (0xf << iShift)) + (iOperand & (0xf << iShift)) + ((bCarry ? 1 : 0) << iShift) + (iResult & ((1 << iShift) - 1));
-		if (iNibble < iNibbles - 1)
-		{
-			iLimit = (0x10 << iShift) - 1;
-			if (!bSubtract && (iResult > (0xa << iShift) - 1))
-			{
-				iResult += 0x6 << iShift;
-			}
-			else if (bSubtract && (iResult <= iLimit))
-			{
-				iResult -= 0x6 << iShift;
-			}
-			bCarry = iResult > iLimit;
-		}
-	}
-
-	iShift = (iNibbles - 1) * 4;
-	muiP = (uint8)(muiP & ~(FAST_W65C816_C | FAST_W65C816_V));
-	if ((~(iAccumulator ^ iOperand) & (iAccumulator ^ iResult) & (0x8 << iShift)) != 0)
-	{
-		muiP |= FAST_W65C816_V;
-	}
-	if (!bSubtract && (iResult > (0xa << iShift) - 1))
-	{
-		iResult += 0x6 << iShift;
-	}
-	else if (bSubtract && (iResult <= iMask))
-	{
-		iResult -= 0x6 << iShift;
-	}
-	if (iResult > iMask)
-	{
-		muiP |= FAST_W65C816_C;
-	}
-	LDA((uint16)(iResult & iMask));
+	uiResult = AddDecimal65(IsM16() ? 4 : 2, muiC, uiValue, bSubtract, &bCarry, &bOverflow);
+	muiP = (uint8)((muiP & ~(FAST_W65C816_C | FAST_W65C816_V)) | (bCarry ? FAST_W65C816_C : 0) | (bOverflow ? FAST_W65C816_V : 0));
+	LDA(uiResult);
 }
 
 

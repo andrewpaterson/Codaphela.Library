@@ -872,6 +872,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="W65CArithmetic.h">
+      <Filter>Source\Microprocessor\WDC</Filter>
+    </ClInclude>
     <ClInclude Include="W65CCore.h">
       <Filter>Source\Microprocessor\WDC</Filter>
     </ClInclude>

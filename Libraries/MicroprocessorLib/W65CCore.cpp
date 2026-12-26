@@ -25,6 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "W65DataOperation.h"
 #include "W65BusCycle.h"
 #include "W65CCore.h"
+#include "W65CArithmetic.h"
 #include "Timeline.h"
 #include "W65CPins.h"
 #include "CPUFlags.h"
@@ -2624,59 +2625,16 @@ void CW65CCore::Execute16BitADC(void)
 //////////////////////////////////////////////////////////////////////////
 void CW65CCore::ExecuteDecimal(int iNibbles, bool bSubtract)
 {
-	//ADC and SBC with D set.  Each nibble is added with the carry from the one below and
-	//adjusted, SBC adds the complement of the operand.  V comes from the result before the top
-	//nibble is adjusted.  Invalid BCD digits give the same results as the W65C816S.
-	int32	iAccumulator;
-	int32	iOperand;
-	int32	iResult;
-	int32	iMask;
-	int32	iShift;
-	int32	iLimit;
-	int		iNibble;
+	//ADC and SBC with D set.
+	uint16	uiResult;
 	bool	bCarry;
+	bool	bOverflow;
 
-	iMask = (1 << (iNibbles * 4)) - 1;
-	iAccumulator = GetA() & iMask;
-	iOperand = GetMemoryData() & iMask;
-	if (bSubtract)
-	{
-		iOperand = ~iOperand & iMask;
-	}
 	bCarry = IsCarrySet();
-
-	iResult = 0;
-	for (iNibble = 0; iNibble < iNibbles; iNibble++)
-	{
-		iShift = iNibble * 4;
-		iResult = (iAccumulator & (0xf << iShift)) + (iOperand & (0xf << iShift)) + ((bCarry ? 1 : 0) << iShift) + (iResult & ((1 << iShift) - 1));
-		if (iNibble < iNibbles - 1)
-		{
-			iLimit = (0x10 << iShift) - 1;
-			if (!bSubtract && (iResult > (0xa << iShift) - 1))
-			{
-				iResult += 0x6 << iShift;
-			}
-			else if (bSubtract && (iResult <= iLimit))
-			{
-				iResult -= 0x6 << iShift;
-			}
-			bCarry = iResult > iLimit;
-		}
-	}
-
-	iShift = (iNibbles - 1) * 4;
-	SetOverflowFlag((~(iAccumulator ^ iOperand) & (iAccumulator ^ iResult) & (0x8 << iShift)) != 0);
-	if (!bSubtract && (iResult > (0xa << iShift) - 1))
-	{
-		iResult += 0x6 << iShift;
-	}
-	else if (bSubtract && (iResult <= iMask))
-	{
-		iResult -= 0x6 << iShift;
-	}
-	SetCarryFlag(iResult > iMask);
-	SetA((uint16)(iResult & iMask));
+	uiResult = AddDecimal65(iNibbles, GetA(), GetMemoryData(), bSubtract, &bCarry, &bOverflow);
+	SetOverflowFlag(bOverflow);
+	SetCarryFlag(bCarry);
+	SetA(uiResult);
 }
 
 

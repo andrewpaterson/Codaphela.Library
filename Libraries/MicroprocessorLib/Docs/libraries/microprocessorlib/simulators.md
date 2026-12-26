@@ -141,7 +141,8 @@ the W65C816S's files and `FastW65C816.cpp`), and tests hold them together.
 What the 65C64's two work out from values alone is written once, in [`65C64Arithmetic.h`]: the answers of the block
 and vector instructions, `scp`'s and `scb`'s copy, a nybble of `#!text div`, and a width's code in the status
 register.  Comparing the two can't find a mistake in that file, so TestMicroprocessorLib's tests of those instructions
-check their answers against ones worked out by hand.
+check their answers against ones worked out by hand.  The W65C816S's two share only the decimal ADC and SBC
+([`W65CArithmetic.h`]), which the SingleStepTests files check on both.
 
 The tests that compare them:
 
@@ -186,7 +187,7 @@ DB).  Where the two sources disagree the simulator follows SingleStepTests, whic
   twice then writes; ASL, LSR, ROL and ROR abs,X take 6 cycles without a page crossing, INC and DEC abs,X always 7;
   the decimal extra cycle reads 007F for ADC # and 0000 for SBC #; NOP 5C, DC and FC take 4 cycles, the x3 and xB
   NOPs 1; BBR and BBS re-read PC+3 on a page crossing.
-- Decimal ADC and SBC follow bsnes's nibble model, V included ([`CW65CCore::ExecuteDecimal`]).
+- Decimal ADC and SBC follow bsnes's nibble model, V included ([`AddDecimal65`]).
 - In emulation mode P reads bits 5 and 4 as 1; B exists only on the stack (BRK, COP and PHP push it set, hardware
   interrupts clear).  The W65C02S test compares P without bit 4, the reference's bit 4 being an artefact.
 

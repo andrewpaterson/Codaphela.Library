@@ -363,6 +363,7 @@
     <ClInclude Include="ArrayOwnedPtr.h" />
     <ClInclude Include="Timeline.h" />
     <ClInclude Include="TraceValue.h" />
+    <ClInclude Include="W65CArithmetic.h" />
     <ClInclude Include="W65CCore.h" />
     <ClInclude Include="W65CPins.h" />
     <ClInclude Include="W65CFunc.h" />
