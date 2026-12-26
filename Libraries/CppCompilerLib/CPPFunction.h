@@ -216,6 +216,7 @@ public:
 	CCPPFunction*					mpcCovariantOf;	//A covariant thunk (CCPPVtable::EntryFor): the overrider it calls, whose result it moves...
 	int								miCovariantAdjust;	//...by this, to the overridden function's result.
 	CCPPSyntaxFunctionDefinition*	mpcDefinition;
+	bool							mbFriendDefaults;	//A friend defined in its class with a default argument: its only declaration.
 	CCPPSyntaxDeclarator*			mpcDeclarator;	//The first declaration's declarator (a template's, for an instance).
 	CCPPSyntaxDeclarator*			mpcVisibleDeclarator;	//The first declaration that isn't a friend's, NULL where there is none (IsHidden).
 	CArrayTemplatePtr<CCPPClass>	mapcFriendOf;	//The classes (or instances of one) that declare a function of a namespace their friend.

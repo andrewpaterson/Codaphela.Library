@@ -87,6 +87,7 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	mapcDefaults.Init();
 	mbVariadic = false;
 	mpcDefinition = NULL;
+	mbFriendDefaults = false;
 	mpcDeclarator = NULL;
 	mpcVisibleDeclarator = NULL;
 	mapcFriendOf.Init();

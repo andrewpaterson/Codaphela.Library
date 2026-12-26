@@ -355,6 +355,7 @@ protected:
 	bool							IsMemberParameterClause(CCPPScope* pcQualifierScope);
 	bool							IsFunctionSuffixAhead(void);
 	void							CheckDefaulted(CCPPSyntaxDeclarator* pcDeclarator);
+	void							CheckFriendDefaults(CCPPSyntaxDeclarator* pcDeclarator);
 	bool							IsNestedDeclarator(ECPPDeclaratorKind eKind);
 	void							ParseQualifiers(CArraySyntax* papcQualifiers, CCPPSyntax* pcParent, bool bRefQualifiers);
 	CCPPSyntaxTypeId*				ParseTypeId(CCPPSyntax* pcParent);

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B129, C1-C3, D1 (freestanding headers) and E done; B130 to B138, found building B126 to B129, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B130 to B138, when I say so
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, C1-C3, D1 (freestanding headers) and E done; B139 to B146, found building B130 to B138, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B139 to B146, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2468,11 +2468,64 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       say (CCPPOverloads::TakesFunction): a call with no argument of the class found one once the class was laid out, a
       call of one with an argument of a class nested in its class didn't, and one its namespace declares after its class
       didn't link.  Ten cases in Clause14c.txt, seven in Clause07w.txt.
-  138. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): wrong code
+  138. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B129, and older than it): wrong code
       accepted.  A default argument in a friend declaration that isn't a definition, friend int F(const C&, int = 1);
       ([dcl.fct.default] 4).
         a. It is an error, and so is another declaration of the function beside a definition that has one.
         b. As B66's c, and the solutions' run below, as B129's c.
+      Built: the parser says the first, so a class nothing uses is checked too, and CCPPFunctionDeclarer::Redeclare and
+      CCPPInstantiator the second.  Nine cases in Clause08v.txt.
+  139. Planned (added 2026-12-26, the user's standing rule; found building B137, and older than it): valid code refused.
+      A friend function that isn't a template, defined in a class template, can't name the template's parameter in its
+      body or a default argument: template<class U> struct C { friend int F(const C&) { U u = 1; return u; } };, "A
+      template parameter used outside an instantiation" ([temp.friend] 4).  Its parameters and result may.  And one that
+      two instances define alike, friend int F(int n) { return n; } in C<int> and C<char>, is accepted ([basic.def.odr]
+      1).
+        a. The function has the instance's bindings, as a member function has, and is defined once.
+        b. As B66's c.
+  140. Planned (added 2026-12-26, the user's standing rule; found building B132, and older than it): a wrong answer, and
+      valid code refused.  A template's argument that is an address, a function, a reference or a member is known only
+      to the instance it is given to ([temp.arg.nontype] 1, [temp.type] 1):
+        - A specialisation for one, template<> struct C<&h>, is never used: the class template's own is, without a word.
+        - It can't be passed on, struct D : C<P>, be a default (int (*P)(int) = &g), be in a pack (int (*... P)(int)),
+          or be deduced, F(C<P>).
+        - &T::s, &X<T>::s and a member function that is overloaded are refused as one.
+        - One of another object's or member's type is accepted, and &B::f named as &D::f is taken for another.
+        a. An argument's value is a number or an address with an offset, held the same way by a binding, a pack, a
+           deduction and a default, and compared by it.
+        b. As B66's c.
+  141. Planned (added 2026-12-26, the user's standing rule; found building B133, and older than it): valid code refused.
+      A dependent name that is a static member function, where no type is wanted: auto p = T::k;, auto& r = T::k; and
+      Do(T::k) of a template Do(F), "The class has no member of that name" ([temp.dep.expr] 3).  &T::k is taken.
+        a. The name's type is the function's.
+        b. As B66's c.
+  142. Planned (added 2026-12-26, the user's standing rule; found building B133, and older than it): valid code refused.
+      A class template's member named in a template before a specialisation that declares it otherwise: template<class
+      T> int Get() { return B<T>::k; } and then template<class T> class B<T*> { public: static const int k = 9; }; is
+      refused, "The member is private", or "The function has not been declared" ([temp.class.spec] 1).  So is one that
+      is a type in the template and a value in the specialisation, wherever it is named.
+        a. What kind of thing a member of an instance is, is asked when the template that names it is instantiated.
+        b. As B66's c.
+  143. Planned (added 2026-12-26, the user's standing rule; found building B134, and older than it): wrong code
+      accepted.  A private operator=(const X&) = default; is used outside the class, by = and by its address
+      ([class.access] 4).
+        a. The operator = default declares has the access of its declaration.
+        b. As B66's c, and the solutions' run below.
+  144. Planned (added 2026-12-26, the user's standing rule; found building B136, and older than it): a wrong answer, and
+      valid code refused.  A number a function returns as const keeps its const: with const int Num();, Num() for an
+      int&& is refused, and of F(T&&) and F(const T&&) the second is called ([expr] 6).
+        a. A prvalue of a type that isn't a class or an array has no const or volatile.
+        b. As B66's c.
+  145. Planned (added 2026-12-26, the user's standing rule; found building B130, and older than it): wrong code not
+      said.  The IDE's checker doesn't check what a constructor's list gives a member against the member's type, struct
+      S { int* p; S() : p(5) { } };, which the compiler refuses when S() is called ([class.base.init] 7).
+        a. CCPPCheck::CheckMemberInitializer checks it as an initialiser.
+        b. As B66's c, and the solutions' run below.
+  146. Planned (added 2026-12-26, the user's standing rule; found building B134, and older than it): valid code refused.
+      A base's constructors inherited by a typedef's name, typedef B T; using T::T;, "The base class has no member of
+      the using-declaration's name" ([class.qual] 2).  using T::B is taken.
+        a. The name after the :: is the constructor's when it is the last one before it.
+        b. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

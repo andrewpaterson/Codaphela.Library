@@ -100,6 +100,7 @@ protected:
 	CCPPFunction*			FindDeclared(SCPPSignature* psSignature);
 	bool					CheckDefinesDeclared(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	bool					CheckBefriendsDeclared(SCPPSignature* psSignature);
+	static bool				GivesFriendDefaults(SCPPSignature* psSignature);
 	void					Redeclare(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	CCPPFunction*			AddDeclared(SCPPSignature* psSignature);
 	void					ReadAttributes(CCPPFunction* pcFunction, SCPPSignature* psSignature);
