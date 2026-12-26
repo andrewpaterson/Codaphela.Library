@@ -1,31 +1,11 @@
 # AssemblerLib Design
 
-AssemblerLib (`CommonLibraries/Libraries/AssemblerLib`, on BaseLib only) holds what a toolchain's parts share that
-isn't one processor's: the data that describes a linked program, and the interfaces a processor's assembler, objects
-and linker implement.  Assembler65Lib in HCP65 is the implementation for the 65C64 and the
-W65C816 ([Assembler and Linker](assembler.md)).  It is split the way WindowLib and X11Lib are: WindowLib declares the
-window, canvas and clipboard, X11Lib implements them, and the program makes the one it uses and passes it in.  Here
-the implementation is in another repository, and there is no factory and no registry.
-
-Why: CommonLibraries' libraries included Assembler65Lib's headers from HCP65 (CppCompilerLib in 11 files,
-EmulatorDebugLib's profiler), so CommonLibraries couldn't be built or tested without HCP65 checked out beside it, and
-a change across both needed commits in both, in the right order.  Moved in steps from 2026-12-07 to 2026-12-09
-(`AssemblerLibPlan.txt`): the profile, the debug data, the interfaces, the 65 back end, the records' processors, and
-the tests that run 65 code.  Now CommonLibraries builds and runs its tests with no HCP65 beside it, and its
-`Tests/CheckAlone.py` keeps it so.
-
-CppCompilerLib's 65 back end is HCP65's CppCompiler65Lib: the targets, the IR65 and IRW65C816 back ends, the 65
-builder, the debugger's values and watches, the listing index.  CppCompilerLib includes nothing of HCP65's, and its
-front end is in CppCompilerLib still, named for the 65 where it was.  The compiler's tests that compile 65 code are
-HCP65's TestCppCompiler65Lib; CommonLibraries' TestCppCompilerLib tests the front end and the IR, and builds and runs
-with nothing of HCP65's beside it.
-
-The tests that need HCP65's libraries are HCP65's: the Lib65 suites (TestBaseLib65, TestStandardLib65,
-TestSupportLib65, TestWindowLib65) and TestEmulatorDebugLib are in `HCP65/Tests`, from where they read
-CommonLibraries' libraries and test projects.  So is TestBaseLib's HCP65 build, the IDE's run of it on the HCP65, which links Libc65 and HCP65/User's
-start up: HCP65's `Tests/TestBaseLibHCP65` is a project of TestBaseLib's files where they are, with its card and run
-configuration, and CommonLibraries' files name no HCP65 folder.  The scripts that run HCP65's suites moved with them;
-CommonLibraries' sweep keeps its own suites.
+AssemblerLib (`CommonLibraries/Libraries/AssemblerLib`, on BaseLib only) holds what a toolchain's parts share that isn't
+one processor's: the data that describes a linked program, and the interfaces a processor's assembler, objects and
+linker implement.  Assembler65Lib in HCP65 is the implementation for the 65C64 and the W65C816
+([Assembler and Linker](assembler.md)).  The two are split the way WindowLib and X11Lib are: WindowLib declares the
+window, canvas and clipboard, X11Lib implements them, and the program makes the one it uses and passes it in.  Here the
+implementation is in another repository, and there is no factory and no registry.
 
 ## What is in it
 
@@ -50,13 +30,11 @@ And the interfaces a toolchain implements:
 | [`CAsmObject`] | An assembled unit: the compiler only names it, empties it to assemble its unit again, and asks whether it defines a symbol ([`CAsmObject::DefinesSymbol`]). | [`CAsm65Object`] |
 | [`CAsmLibrary`] | Objects linked as a library, only those another object needs; it makes the objects it holds. | [`CAsm65Library`] |
 | [`CAsmAssembler`] | A source in, an object out. | [`CAsm65C64Assembler`], [`CAsmW65C816Assembler`] |
-| [`CAsmLinker`] | Objects and libraries in, a placed program, its line table and debug info out, with the toolchain's settings: where the text starts and must end, banks, missing labels stubbed, what nothing uses left out, lazy functions, a late part. | [`CAsm65Linker`] |
+| [`CAsmLinker`] | Objects and libraries in, a placed program, its line table and debug info out, with the toolchain's settings: where the text starts and must end, banks, missing labels stubbed, what nothing uses left out, lazy functions, a late part, seldom code. | [`CAsm65Linker`] |
 | [`CAsmDebugProcessor`] | A processor as debug records name it: its number in them, its name, its registers (the stack pointer first) with their names and sizes, and its kinds of entry. | [`CAsm65DebugProcessor`], one for each processor ([`Asm65DebugProcessor`]) |
 
-The names lost the 65 as they moved: `CAsm65Profile` is [`CAsmProfile`], `CAsm65LineTable` is [`CAsmLineTable`],
-and so on, and every user in the three repositories was changed with them.  The line table's and the records' magic
-strings are still `Asm65LineTable` and `Asm65DebugRecords`, and their versions are as they were, so the objects and
-debug files written before the move still read.
+The line table's and the records' magic strings are `Asm65LineTable` and `Asm65DebugRecords`, from when they were
+Assembler65Lib's, so that objects and debug files written then still read.
 
 ## Interfaces
 
@@ -81,6 +59,25 @@ The HCP65 kernal reads objects with Assembler65Lib's own reader: there the objec
 virtual functions), so the reader the kernal compiles is the same as before (`__LIBC65__`, as the object's debug
 records aren't there either).  AssemblerLib has its own copy of the chunk helpers, and the 65 object keeps its own,
 so the kernal compiles nothing more.
+
+## Why it is a library of its own
+
+CommonLibraries builds and runs its tests with no HCP65 checked out beside it.  If its libraries included
+Assembler65Lib's headers, as CppCompilerLib and EmulatorDebugLib once did, it couldn't, and a change to both would need
+commits in both repositories, in the right order.  `Tests/CheckAlone.py` in CommonLibraries fails when something breaks
+that.
+
+So what needs HCP65 is HCP65's:
+
+- CppCompiler65Lib is CppCompilerLib's 65 back end: the targets, the IR65 and IRW65C816 back ends, the 65 builder, the
+  debugger's values and watches, and the listing index.  The front end is CppCompilerLib's, though some of its files
+  are named for the 65.
+- TestCppCompiler65Lib has the compiler's tests that compile 65 code; TestCppCompilerLib, in CommonLibraries, tests the
+  front end and the IR.
+- The Lib65 suites (TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestWindowLib65) and TestEmulatorDebugLib are
+  in `HCP65/Tests`, and read CommonLibraries' libraries and test projects from there.
+- `Tests/TestBaseLibHCP65` in HCP65 is TestBaseLib run on the HCP65 by the IDE.  It links Libc65 and HCP65/User's start
+  up, and is a project of TestBaseLib's files where they are, with a card and a run configuration of its own.
 
 ## Profile
 
@@ -133,7 +130,7 @@ AssemblerLib has no suite of its own; what uses it tests it:
   count programs in both emulators.
 - TestMicroprocessorLib checks the W65C816's step descriptions against its instruction factory, and
   TestAssembler65Lib checks them against Assembler65Lib's opcode tables, on all 256 opcodes.
-- The Lib65 suites' profiled runs (`TEST_PROJECT65_PROFILE`) give the same profile as before the move.
+- The Lib65 suites' profiled runs (`TEST_PROJECT65_PROFILE`) give the profiles they gave when it was Assembler65Lib's.
 - TestAssembler65Lib's tests of the directives, the records written and read back and linked, and the stack walker on
   frames of each shape; TestCppCompiler65Lib's debug tests on compiled programs, walking and reading their variables;
   the IDE's debugger checks in both emulators.
@@ -147,4 +144,4 @@ AssemblerLib has no suite of its own; what uses it tests it:
 ## Not done
 
 - The 22 front end files that are CppCompilerLib's but named for the 65 ([`CCPP65IRFrontEnd`], [`SCPP65Type`] and the
-  rest) keep their names; renaming them is for a later plan.
+  rest) keep their names.

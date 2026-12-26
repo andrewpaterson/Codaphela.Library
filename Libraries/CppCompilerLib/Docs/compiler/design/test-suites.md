@@ -1,11 +1,11 @@
 # 65 Test Suites
 
-The libraries' own test suites, compiled by this compiler and run on the simulators: TestBaseLib65,
-TestStandardLib65, TestSupportLib65 and TestWindowLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of
-CommonLibraries' TestBaseLib, TestStandardLib, TestSupportLib and TestWindowLib, and TestLibc65 tests Libc65.  Each
-runs on the 65C64 by default and on the W65C816 when given `W65C816` (or `816`); any other argument exits with 2
-rather than quietly run the 65C64.  How to run them and the harness's switches are in
-[Listings, Profiling and Testing](../testing.md); this page is why they are built the way they are.
+The libraries' own test suites, compiled by this compiler and run on the simulators: TestBaseLib65, TestStandardLib65,
+TestSupportLib65 and TestWindowLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of CommonLibraries'
+TestBaseLib, TestStandardLib, TestSupportLib and TestWindowLib, and TestLibc65 tests Libc65.  Each runs on the 65C64 by
+default and on the W65C816 when given `W65C816` (or `816`); any other argument exits with 2 rather than quietly run the
+65C64.  How to run them, and their switches, are on [Listings, Profiling and Testing](../testing.md); why they are built
+the way they are is here.
 
 The suites are HCP65's because they link its libraries, so CommonLibraries builds and tests with no HCP65 beside it.
 They read CommonLibraries' libraries and test projects from there ([AssemblerLib](assemblerlib.md)).
@@ -13,18 +13,18 @@ They read CommonLibraries' libraries and test projects from there ([AssemblerLib
 ## Why the libraries' own tests
 
 The compiler's own suites (TestCppCompilerLib, and HCP65's TestCppCompiler65Lib for what compiles 65 code) check
-small programs written for it.  The 65 suites compile real code nobody wrote for the compiler: BaseLib, StandardLib
+small programs written for it.  The Lib65 suites compile real code nobody wrote for the compiler: BaseLib, StandardLib
 and SupportLib from the source files their `.vcxproj` files list, with the test projects that already pass natively.
 The same test passing natively and on a simulator is the widest check there is that compiled code does what the C++
 says, and a test that fails on only one points straight at the compiler (or at a library assuming a host).
 
-The suites of BaseLib's, StandardLib's and SupportLib's tests were set up on 2026-10-24.  They paid for themselves at
-once.  Making them pass found, among others: by-value `operator[]` on an object; qualified member calls
-(`obj.Base::f`); local anonymous unions; `alignof` and `static_assert` in functions; a virtual function dropped from
-the vtable when a parameter's type was an undefined template instance; colliding labels of function template
-instances; `= default` assignment; pointers to virtual member functions; `#pragma pack`; `sizeof` of a member array;
-temporaries in conditions that leaked; temporaries made on one side of `&&`, `||` or `?:` destroyed on both; by-value
-parameters never destroyed when a function had no `return`; and nested local array initialisers with brace elision.
+Making them pass found faults no small program had met, among them:
+
+- a virtual function dropped from the vtable when a parameter's type was an undefined template instance;
+- function template instances whose labels collided;
+- temporaries in conditions that leaked, and temporaries made on one side of `&&`, `||` or `?:` destroyed on both;
+- by-value parameters never destroyed when a function had no `return`;
+- nested local array initialisers with brace elision.
 
 The W65C816 ports did the same for the libraries: a 16 bit `int` and [`size`] found every count that could pass
 64KB (see [W65C816 ports](#w65c816-ports)).
@@ -39,28 +39,36 @@ processor must run.  The tests a processor can't run are left out in the test pr
 ### Compile once, link a program per test
 
 The test project and its libraries are each added to one [`CCPP65Builder`] as a library of units linked only when used
-([`CCPP65Builder::AddVisualStudioProject`]), with Libc65's units, the start up and the maths tables, and compiled
-once.  The harness then reads the test project's `main` file, takes each `Test...();` call inside `main` as a test,
-and links each as its own program: the same file with only that call left in `main` ([`CCPP65Builder::LinkWith`]).  A
-call inside `#ifndef NO_65X`, `NO_816` or `NO_65C64` ... `#endif` is left out on the processors the guard names
-([`TestLib/Assert.h`] defines `NO_65X` for both, from the compiler's `__W65C816__` and `__65C64__`, so native builds
-see every call); any other directive inside `main` fails the suite.  The guards replaced lists in
-TestBaseLib65Tests.cpp: in `main` they also leave the calls out of the whole test project built as one HCP65 program.
+([`CCPP65Builder::AddVisualStudioProject`]), with Libc65's units, the start up and the maths tables, and compiled once.
+The harness then reads the test project's `main` file and takes each test call in `main`, or in its `Test...Calls`
+function, as a test.  It links each as its own program: the same file with only that call left in
+([`CCPP65Builder::LinkWith`]).
+
+A call inside an `#ifndef` of one of these guards is left out ([`TestLib/Assert.h`] defines them from the compiler's
+`__W65C816__` and `__65C64__`, so native builds see every call):
+
+- `NO_65X`: on both processors;
+- `NO_816`: on the W65C816;
+- `NO_65C64`: on the 65C64;
+- `NO_65_THREADS`: on both, but not in a program built with the HCP65's threads.
+
+Any other directive among the calls fails the suite.  The guards also leave the calls out of the whole test project
+built as one HCP65 program.
 
 The libraries' overloads link because a free C++ function's label holds its parameter types (`_Sum__FPKij`), while
 `extern "C"` functions, `main` and the global `new` and `delete` are labelled plainly ([Inside the
 Compiler](../inside.md#names)).
 
-A program per test, rather than the whole test project as one program, because the whole TestBaseLib was 3.4MB on
-the 65C64 (2026-10-24) and doesn't fit below the stack.  It also means a test that crashes or runs out of
-instructions costs only itself, and each program's failure is reported on its own.
+Each test is a program of its own because the whole TestBaseLib is 3.4MB on the 65C64 (2026-10-24) and doesn't fit below
+the stack.  It also means a test that crashes or runs out of instructions costs only itself, and each program's failure
+is reported on its own.
 
-The whole of TestBaseLib does run as one program on the HCP65, under the kernal (HCP65-IDE's
-TestBaseLibOnHCP65Plan.txt): `TESTBASE.EXE`, 5.9MB, built by HCP65's `Tests/TestBaseLibHCP65` from TestBaseLib's
-files, linked up to 0xFB0000 and run by its shared run configuration, TestBaseLib HCP65, in the emulator's Large
-machine ([Building](../../ide/building.md#running-a-test-suite-on-the-hcp65)).
-The guards leave out the same calls there.  With the whole program loaded about 3MB of heap is left, too little for
-TestLayeredConnection's Codabases and TestFat16's 8MB drive, and a test that keeps more than that gets NULL.
+The whole of TestBaseLib does run as one program on the HCP65, under the kernal: `TESTBASE.EXE`, 5.9MB, built by HCP65's
+`Tests/TestBaseLibHCP65` from TestBaseLib's files, linked up to 0xFB0000 and run by its shared run configuration,
+TestBaseLib HCP65, in the emulator's Large machine
+([Building](../../ide/building.md#running-a-test-suite-on-the-hcp65)).  The guards leave out the same calls there.  With
+the whole program loaded about 3MB of heap is left, too little for TestLayeredConnection's Codabases and TestFat16's 8MB
+drive, and a test that keeps more than that gets NULL.
 
 TestHCP65Lib runs it as two of its kernal tests' groups, BaseLib0 and BaseLib1, each half of the calls (`-part p/2`,
 [`TestLib/TestFiles.h`]), and fails on a program that doesn't end with 0.
@@ -72,10 +80,10 @@ does the same for TestBaseLib's thread tests.  On the W65C816 those tests start 
 with a stack of 8KB or more (`TestObjectsThreads.cpp`'s `__W65C816__` sizes): a thread's stack is in its program's
 bank 0, and one too small writes over its `thread_local` data before the kernal sees the canary.
 
-On the 65C64 a program may go up to 0x1C0000 ([`CCPP65Builder::SetLimit`]), under the stack, which starts at
-001F:FFFF.  The W65C816's code is bigger, and its programs may go to 0080:0000.  For the W65C816 the 65C64 assembly
-units of Libc65 are replaced by their W65C816 assembly (`XW65C816.asm` and `XW65C816_16.asm` for `X.asm`) where
-there is some, and by their C++ where there isn't.
+On the 65C64 a program may go up to 0x1C0000 ([`CCPP65Builder::SetLimit`]), under the stack, which starts at 001F:FFFF.
+The W65C816's code is bigger, and its programs may go to 0080:0000.  For the W65C816 the 65C64 assembly units of Libc65
+are replaced by their W65C816 assembly (`XW65C816.asm` and `XW65C816_16.asm` for `X65C64.asm`) where there is some, and
+by their C++ where there isn't.
 
 The libraries' host code is replaced, not compiled around: BaseLib has `*_65C64.cpp` platform files (for example
 [`BaseLib/Mutex_65C64.cpp`]), compiled under `__LIBC65__` for both processors, with one thread, no shared libraries
@@ -83,12 +91,12 @@ and files through the host file device.
 
 ### Programs' files
 
-Tests read and write files beside them (TestFileUtil's directories, the FAT images), so a program runs in a copy of
-its test project's folder, never in the folder itself.  Libc65's `stdio` and `host.h` reach the host's files
-through the simulator's host file device at 00FF:0200 ([`CAsm65HostFiles`]), rooted at that copy, and print through
-the console at 00FF:0100.  The copy is `Output/<target>/<project>` (`Output/<target>/<project>.<n>` for worker n),
-without the folder's own `Output`, which is made empty: what an earlier run left there isn't copied.  The copies of
-TestBaseLib's folder are 147MB each (2026-11-19).
+Tests read and write files beside them (TestFileUtil's directories, the FAT images), so a program runs in a copy of its
+test project's folder, never in the folder itself.  Libc65's `stdio` and `host.h` reach the host's files through the
+simulator's host file device at 00FF:0200 ([`CAsm65HostFiles`]), rooted at that copy, and print through the console at
+00FF:0100.  The copy is `Output/<target>/<project>` (`Output/<target>/<project>.<n>` for worker n), without the folder's
+own `Output`, which is made empty: what an earlier run left there isn't copied.  The copies of TestBaseLib's folder are
+147MB each.
 
 Each processor has its own copies, so a suite's 65C64 and W65C816 runs can go at once.  Two runs of the same suite
 on the same processor share them and must not run at once.
@@ -116,15 +124,11 @@ count is higher with workers: each worker's copy of the folder asserts as it cop
 
 ### Steps and cycles
 
-Each program gets 8,000 million instructions (`TEST_PROJECT65_MAX_STEPS`); one still running then has failed.  The
-limit keeps a whole run to minutes, and a test that needs more is excluded, with the count it took when given longer
-(`TEST_PROJECT65_STEPS`).  Until 2026-12-19 the limit was 4,000 million, and the reasons below that say "over 4G"
-were written against it; until 2026-12-25 it was 6,000 million, which "over 6G" was written against.  TestTree runs
-6,400 to 6,600 million on the W65C816 and TestCompressionZLib about 7,200 million (2026-12-25), and TestRichView
-5,000 to 5,500 million (2026-12-22).
-TestRichView ran 6,500 to 7,000 million before a one-byte channel was copied by assignment
-([`CChannelAccessor::GetNative`]), the drawn-image check hashed with [`CAdler32`] and [`CImageDraw::BlendCoverage`]
-found a row's first pixel once.
+Each program gets 8,000 million instructions (`TEST_PROJECT65_MAX_STEPS`, a `#define` in TestProject65.cpp); one still
+running then has failed.  The limit keeps a whole run to minutes.  A test that needs more is left out, with the count it
+took when given longer (`TEST_PROJECT65_STEPS`).  The longest that run are TestCompressionZLib, about 7,200 million on
+the W65C816, and TestTree, 6,400 to 6,600 million (2026-12-25).
+
 The programs run a million instructions at a time.  On the W65C816 each function's stores to the direct page are
 checked as it runs ([`CAsmW65C816FrameCheck`]): a store into a caller's frame is a failure even when the test
 passes.  It about doubles a run (TestSupportLib65 on the W65C816, 2026-11-19: 335 s without it, 664 s with it).
@@ -171,17 +175,16 @@ suite.  `TEST_PROJECT65_ONLY` runs the tests it names, guarded or not, and skips
 
 | Suite | Libraries | Test calls in `main` | Minimums 65C64 | Minimums W65C816 |
 |---|---|---|---|---|
-| TestBaseLib65 | TestLib, BaseLib | 215 | 101 programs, 30,001 asserts | 155 programs, 30,001 asserts |
-| TestStandardLib65 | TestLib, StandardLib, BaseLib | 76 | 57, 4,877 | 55, 4,662 |
-| TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 106 | 51, 25,533 | 47, 17,051 |
-| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 69 | 59, 10,571 | 53, 8,883 |
+| TestBaseLib65 | TestLib, BaseLib | 226 | 101 programs, 30,001 asserts | 155 programs, 30,001 asserts |
+| TestStandardLib65 | TestLib, StandardLib, BaseLib | 82 | 57, 4,877 | 55, 4,662 |
+| TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 112 | 51, 25,533 | 47, 17,051 |
+| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 71 | 59, 10,571 | 53, 8,883 |
 
-(Test calls counted 2026-12-22.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each
-suite's tests left out are guarded in its test project's `main` ([`TestBaseLib/TestBaseLib.cpp`],
-[`TestStandardLib/TestStandardLib.cpp`], [`TestSupportLib/TestSupportLib.cpp`],
-[`TestWindowLib/TestWindowLib.cpp`]), each guard with its reason as a
-comment: `NO_65X` for both processors, `NO_816` for the W65C816.  The counts are the 65C64's instructions or the
-W65C816's cycles each took when given longer (Release).
+(Test calls counted 2026-12-26.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each suite's
+tests left out are guarded in its test project's `main` ([`TestBaseLib/TestBaseLib.cpp`],
+[`TestStandardLib/TestStandardLib.cpp`], [`TestSupportLib/TestSupportLib.cpp`], [`TestWindowLib/TestWindowLib.cpp`]),
+each guard with its reason as a comment: `NO_65X` for both processors, `NO_816` for the W65C816.  The counts are the
+65C64's instructions or the W65C816's cycles each took when given longer (Release).
 
 ### TestBaseLib65
 
@@ -191,12 +194,13 @@ constants, and the test fails when the generated file no longer matches the one 
 
 | Left out | On | Why |
 |---|---|---|
-| TestCodabase, TestWriteTransaction, TestReadTransaction, TestTransactionConcurrency | both | Threads: the 65C64 runs one, and [`BaseLib/NativeThread_65C64.cpp`] starts none. |
+| TestNativeThread, TestCodabase, TestWriteTransaction, TestReadTransaction, TestTransactionConcurrency, TestSealedCommit | both | Threads: the 65C64 runs one, and [`BaseLib/NativeThread_65C64.cpp`] starts none. |
+| TestSocket, TestSystemRandom | both | Sockets and the system's random source are the host's. |
 | TestThreadMallocator, TestThreadMallocatorSpeed | both | [`CThreadMallocator`] isn't built for the 65: Libc65's [`malloc`] is a [`CTrueMallocator`] alone. |
 | TestNumber, TestFloatPrinter, TestNamedIndexedData, TestIndexTreeAccess, TestFat32, TestFatStress | both | Hundreds of millions to billions of instructions natively (0.7G to 9.5G, 2026-10-24): far too many to simulate. |
 | TestFat32Bugs | both | 14G cycles on the 65C64, 44G on the W65C816. |
 | TestFatImageFile | both | Reads and writes an 8MB disk image whole. |
-| TestImageFileDrive | both | A drive in a disk image file.  It shares TestFatImageFile's guard, whose comment gives no reason of its own for it. |
+| TestImageFileDrive | both | A drive in a disk image file, left out with TestFatImageFile. |
 | TestFatBench | both | Private: run with `TEST_PROJECT65_ONLY`. |
 | TestDirectoryWatcher | both | Watches the host's notifications of folders changing, which the 65s don't have. |
 | TestTemporaryMemory | both | Expects a bigger block allocated after a [`free`] to be somewhere else, as MSVC and glibc give it; Libc65 joins the freed block to the free memory after it, so the bigger block starts in the same place. |
@@ -206,22 +210,21 @@ constants, and the test fails when the generated file no longer matches the one 
 
 | Left out | On | Why |
 |---|---|---|
-| TestMapObject, TestSetObject, TestArrayObject | both | Over 6G instructions: 9.7G, 12.7G and 20.0G on the 65C64; they pass given longer. |
+| TestMapObject, TestSetObject, TestArrayObject | both | Over the limit: 9.7G, 12.7G and 20.0G on the 65C64; they pass given longer. |
 | TestObjectsSpeed | both | Times the host's object system, and reads how long to run from the environment. |
 | TestObjectsThreads | both | Threads. |
 
-TestSetUnknown was 5.0G on the 65C64 when the suite was made.  Rather than leave it out,
-[`CFreeList::FindNextAllocatedElement`] was made to scan its bit array a word at a time (2026-10-24: 4.77G to
-3.43G, and TestBaseLib65 308 s to 245 s), so the suite runs it.  Where the time is the library's own cost, the
-library is made faster rather than the test left out.
+Where the time is the library's own cost, the library is made faster rather than the test left out.  So
+[`CFreeList::FindNextAllocatedElement`] scans its bit array a word at a time, which took TestSetUnknown on the 65C64
+from 4.77G to 3.43G (2026-10-24).
 
 ### TestSupportLib65
 
 | Left out | On | Why |
 |---|---|---|
-| TestModPlayer, TestFont, TestSoundResampler, TestMeshShapes, TestImageResampler, TestImageOpacity, TestNormalGeneration | both | Over 6G instructions: 9.8G, 16.6G, 16.8G, under 20G, 24.0G, 24.6G and 35.2G on the 65C64; they pass given longer. |
-| TestTrueTypeFont | W65C816 | Over 6G instructions (2026-12-22); 5.1G on the 65C64, where it runs. |
-| TestXMPlayer, TestTransientTools | both | In TestModPlayer's guard, whose comment gives no reason of its own for them. |
+| TestModPlayer, TestFont, TestSoundResampler, TestMeshShapes, TestImageResampler, TestImageOpacity, TestNormalGeneration | both | Over the limit: 9.8G, 16.6G, 16.8G, under 20G, 24.0G, 24.6G and 35.2G on the 65C64; they pass given longer. |
+| TestTrueTypeFont | W65C816 | Over the limit when it was 6G (2026-12-22), and not tried since; 5.1G on the 65C64, where it runs. |
+| TestXMPlayer, TestTransientTools | both | Left out with TestModPlayer; why isn't recorded. |
 | TestDiagramRings | both | 193G cycles on the 65C64 (it passes), over 200G on the W65C816. |
 | TestBC7, TestVirtualTexture | both | The BC7 encoder and decoder, and the pages baked and encoded with them, are only needed on the host. |
 | TestImageCombiner | both | Its 18MB combined image doesn't fit in the 48MB heap: [`SavePNG`] can't allocate the memory to write it, after 51.6G instructions. |
@@ -232,42 +235,40 @@ into the sound a block at a time: it kept the whole song as [`float64`]s, about 
 
 ### TestWindowLib65
 
-TestWindowLib65 (2026-12-11) runs TestWindowLib's tests with WindowLib over its reference native layer, WinRefLib,
-whose window is an image, and InputLib.  TestWindowLib's `main` calls each test itself, in a loop of passes: the
-host runs them twice, the second time with every window drawing only what changed, and a 65 program runs one pass.
+TestWindowLib65 runs TestWindowLib's tests with WindowLib over its reference native layer, WinRefLib, whose window is an
+image, and InputLib.  TestWindowLib's `main` calls each test itself, in a loop of passes: the host runs them twice, the
+second time with every window drawing only what changed, and a 65 program runs one pass.
 
 | Left out | On | Why |
 |---|---|---|
-| TestCanvas, TestTextAreaEdit, TestDocking | both | Over 4G instructions: 17.4G, 12.3G and 22.2G on the 65C64, 71.9G, 37.2G and 103.3G cycles on the W65C816; they pass given longer. |
+| TestCanvas, TestTextAreaEdit, TestDocking | both | Over the limit: 17.4G, 12.3G and 22.2G on the 65C64, 71.9G, 37.2G and 103.3G cycles on the W65C816; they pass given longer. |
+| TestMergeView | W65C816 | Over the limit: 42.6G cycles; it runs on the 65C64. |
 | TestWindowRedraw | both | A changed window is painted when its frame is due by the clock ([`CWindow::IsFrameDue`]); the 65s have none, so its windows are never painted again and it never ends. |
 | TestRefWindowScreen | both | It times a window's waits by the clock, and the 65s have none. |
 | TestComponentInputWinRaw, TestComponentInputGamepad | both | They read WinInputLib's XML from the libraries' folder, which a program's folder isn't beside. |
 | TestSoundMixer | both | The 65s have no thread for its mixer (15.4G to there on the 65C64); on the W65C816 its looped module's 3.4MB of frames, held three times, don't fit in 16MB. |
 
-TestComponentInputDevices runs but for one check, that a command's time is its press's 50 ms before, guarded where it
-is in the test, and the 60 ms wait before the press (2026-12-17; the W65C816 waited for ever): the suites' programs
-have no clock ([`GetDebugTickCount`] is 0 with no HCP65 kernel under the program).  TestTree runs on the W65C816 but
-for TestTreeManyRows, guarded in the test too: its 100,000 rows are more than a [`size`] counts there (the rest is
-10.5G cycles).
+Two tests run but for a part that is guarded inside the test:
 
-Its first W65C816 run (2026-12-11) found what no other suite had, each a 16 bit `int` or [`size`]:
-[`SProgramDeviceValue`]'s source id was an `int` where its format reads 32 bits, so no test keyboard or mouse event
-reached a window; the sound mixer's and voices' buffers were allocated by a byte count cast to [`size`];
-[`CNativeCanvas::ReadPixels`] multiplied a row by the width and a pixel's bytes in a [`size`], wrong from 64KB into
-the image; the XM player's table of played rows was 65,536 bytes, 0 as an `int`; and Libc65's [`isfinite`] was only
-the 65C64's.
+- TestComponentInputDevices leaves out a 60 ms wait and the check that a command's time is its press's, 50 ms before.
+  The suites' programs have no clock ([`GetDebugTickCount`] is 0 with no HCP65 kernal under the program).
+- TestTree on the W65C816 leaves out TestTreeManyRows: its 100,000 rows are more than a [`size`] counts there.
+
+Its first W65C816 run found what no other suite had, most of them a 16 bit `int` or [`size`] too small for what it held:
+[`SProgramDeviceValue`]'s source id, the sound mixer's buffer sizes, [`CNativeCanvas::ReadPixels`]' offsets into an
+image, and the XM player's table of played rows.
 
 ### TestLibc65
 
 Libc65 is tested on the simulators, not natively.  The Libc65 tests already in TestCppCompiler65Lib stay there, and
 new ones go in TestLibc65.
 
-TestLibc65 (HCP65, 2026-10-23) has a harness of its own, [`TestLibc65/TestLibc65Context.cpp`]; it shares only the
-choice of processor ([`TestBaseLib65/TestTarget65.cpp`]) with the others.  Each test is a small C++ program in a
-string.  It is built with the start up, and linked with a library of the Libc65 units it names and BaseLib's
-[`CTrueMallocator`] (and [`CBankMallocator`] on the W65C816), from which a unit is linked only when something needs
-it.  The labels the program uses that nothing defines must be exactly the list the test gives; the linker makes each
-a `stp`, so calling one stops the program.
+TestLibc65 has a harness of its own, [`TestLibc65/TestLibc65Context.cpp`]; it shares only the choice of processor
+([`TestBaseLib65/TestTarget65.cpp`]) with the others.  Each test is a small C++ program in a string.  It is built with
+the start up, and linked with a library of the Libc65 units it names and BaseLib's [`CTrueMallocator`] (and
+[`CBankMallocator`] on the W65C816), from which a unit is linked only when something needs it.  The labels the program
+uses that nothing defines must be exactly the list the test gives; the linker makes each a `stp`, so calling one stops
+the program.
 
 The program writes its results as 32 bit values from 0010:0000 and bytes from 0010:8000, and the host reads them
 back.  Memory is the default 2MB, so the heap is 0008:0000 to 000F:FFFF.  A program that uses files gets the host
@@ -282,17 +283,10 @@ fragmentation, banks, [`exit`], [`_Exit`], [`atexit`], [`abort`], [`signal`]), `
 limits, exceptions, `<stdio.h>` on the host file device, and soft float (arithmetic, conversions and the exactly
 rounded functions).
 
-The first run had 1,227 checks and 35 failures, all in Libc65 and all fixed that day: [`rand`]'s multiplier,
-[`strtol`] and [`strtoul`] (white space, `0x`, a sign alone, overflow) and [`mktime`]'s normalising.  The
-allocation tests then made [`malloc`] refuse more than the heap before rounding, [`calloc`] check its count times
-size, and [`free`] keep the free list in address order, joining neighbours and giving back the top block.  [`exit`]
-looped for ever until the start up grew an [`_Exit`] that stops at once ([`CppCompiler65Lib/CPPTarget65C64.cpp`]).
-
 ## W65C816 ports
 
-All four suites took the W65C816 as their second processor once the back end could run them; TestSupportLib65 was
-ported last (2026-10-30), and passed with 44 programs and 12,258 asserts that day.  The work is how the libraries
-became correct at a 16 bit `int` and, later, a 16 bit [`size`]; the rules themselves are in
+The suites ran on the 65C64 first.  Running them on the W65C816 is how the libraries became correct at a 16 bit `int`
+and, later, a 16 bit [`size`]; the rules themselves are in
 [W65C816 Back End Design](w65c816.md#widths-int-size-and-lsize).
 
 What the libraries changed, from SupportLib's port:
@@ -333,13 +327,13 @@ frames do the same in memory ([`CIRW65C816Selector::ShiftInMemory`]), which took
 
 - The tests left out above run only by hand (`TEST_PROJECT65_ONLY` with `TEST_PROJECT65_STEPS`); TestImageCombiner
   and the W65C816's TestListVariable and TestSceneGoober can't pass at all in these memories.
-- The 65 suites aren't in the ASan sweep; on 2026-11-09 that had hidden use-after-frees in the compiler, which a
-  run of them in an ASan build found.
+- The Lib65 suites aren't in the ASan sweep; on 2026-11-09 that had hidden use-after-frees in the compiler, which a run
+  of them in an ASan build found.
 - TestLibc65 doesn't test the transcendental functions ([`sin`] to [`pow`]), [`difftime`] or [`strftime`]; [`assert`]
   does nothing on the 65 but in a coprocessor's debug build (`__HCP65_COPROCESSOR__`), where it aborts.
 - Fast pixels on the W65C816 are to come from W65C816 blitters over image cels, not from the generic accessors: not
   built.
-- Two choices made for the suites on 2026-10-24 are still to be confirmed: free functions' labels holding their
-  parameter types, and the 65C64's heap above 2MB.
-- The 65C64's minimum of 101 programs in TestBaseLib65 is far under the 188 it runs; the minimums are floors set
-  when each was last raised.
+- Two choices made for the suites are still to be confirmed: free functions' labels holding their parameter types, and
+  the 65C64's heap above 2MB.
+- The 65C64's minimum of 101 programs in TestBaseLib65 is far under the number it runs; the minimums are floors set when
+  each was last raised.

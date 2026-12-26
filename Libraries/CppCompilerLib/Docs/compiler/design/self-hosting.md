@@ -2,12 +2,11 @@
 
 The goal is a C++ compiler self-hosted on the W65C816.  The compiler is CppCompilerLib with HCP65's CppCompiler65Lib
 (its 65 back ends); AssemblerLib with Assembler65Lib's assembler and linker; and the BaseLib under them.  Self-hosted,
-the same program that compiles for the W65C816 on a PC is compiled for the W65C816 and runs there.  There is no plan
-file: this page is the goal's design, where it stands and what is left.  How the W65C816 target itself is built is
-[W65C816 Back End Design](w65c816.md).
+the same program that compiles for the W65C816 on a PC is compiled for the W65C816 and runs there.  How the W65C816
+target itself is built is [W65C816 Back End Design](w65c816.md).
 
-Nothing has run on a W65C816 yet.  The compiler compiles and links for the W65C816 in a survey (below), and the
-work so far went into making it need less memory, which on the host it never had to care about.
+The compiler has not run on a W65C816 yet.  It compiles and links for one in a survey ([Measuring](#measuring)).  The
+work so far makes it need less memory, which on the host it never had to care about.
 
 ## What it has to fit
 
@@ -17,13 +16,13 @@ bit), summed over the 819 units of the whole compiler:
 
 | | |
 |---|---|
-| Parser tokens | 29M |
+| Parser tokens | 29 million |
 | Preprocessed tokens | 1,001MB ([`SPreprocessedToken`] is 28 bytes; macro bodies and output share it) |
-| C++ tokens | 1,426MB at the start of the work, 531MB after |
-| Syntax tree and symbols | 5,182MB eager at the start, 4,981MB after; with lazy headers 3,860MB, then 3,003MB |
+| C++ tokens | 1,426MB before what is [built](#what-is-built), 531MB after |
+| Syntax tree and symbols | 5,182MB before, with every header parsed; 3,003MB after, with lazy headers |
 | The biggest unit, `CPP65IRFrontEnd.cpp` | 14MB preprocessed tokens, 7MB C++ tokens, 25MB tree (60MB eager) |
 | The compiler linked for the W65C816, unused code removed | 3,368,051 bytes |
-| Its biggest parts | [`CIROptimiser`] about 267KB, the W65C816 back end 180KB, [`CCPP65IRFrontEnd`] 171KB, the 65C64 back end about 0.2MB |
+| Its biggest parts | [`CIROptimiser`] about 267KB, the W65C816 back end 180KB, [`CCPP65IRFrontEnd`] 171KB, the 65C64 back end about 200KB |
 
 So memory and code size decide self-hosting, not the language: everything the compiler compiles already compiles.
 
@@ -66,35 +65,44 @@ the natural width keeps counts cheap, and what can pass 64KB says so with [`lsiz
 
 ## What blocks it
 
-To run at all:
+The first two stop it running at all; the rest, fitting the machine.
 
-1. **Natural collections stop at 64KB.**  [`size`] is 16 bits on the W65C816 and a natural array holds 64KB of bytes
+### Natural collections stop at 64KB
+
+[`size`] is 16 bits on the W65C816 and a natural array holds 64KB of bytes
 at most.  The preprocessor's [`CArrayPreprocessedTokens`] is a natural [`CArrayTemplate`] of 28 byte tokens, about
 2,300 of them, where real units have 30,000 to 380,000; the parser's token pointers ([`CCTArrayTokens`]) stop at
 about 16,000, maps at about 16,000 entries, and the units' declaration arrays, symbol tables, the assembler's token
 arrays and its segments' bytes are likely past it too.  They need the large arrays ([`CArrayLargeTemplate`] and the
 others) or collections in chunks.  This is needed whatever else is decided.
-2. **A small gap**: [`CCPPPreprocessor::InitPlatformSpecific`] is defined only for Windows and Linux hosts, so a
-W65C816 build of the preprocessor has none.  (Libc65 has had the [`sscanf`] that [`CAsmProfile::Read`] uses since
-2026-12-11.)
-3. **Files**: Libc65's `stdio` goes through the simulator's host file device ([`HostOpen`] ...).  On the machine it
-needs the FAT32 file system.
 
-To fit the machine:
+### The preprocessor's platform
 
-4. **Code size**: 3.37MB linked against 512KB of ROM.  This is the biggest decision left: code loaded on demand
+[`CCPPPreprocessor::InitPlatformSpecific`] is defined only for Windows and Linux hosts, so a
+W65C816 build of the preprocessor has none.
+
+### Code size
+
+It is 3.37MB linked against 512KB of ROM.  This is the biggest decision left: code loaded on demand
 (overlays, or from the SDRAM or the card), or a smaller compiler (without the 65C64 back end and the optimiser's
 less essential passes), or both.
-5. **Data per unit**: the biggest unit still holds about 46MB when parsed (2026-10-31), then its IR, assembly and
+
+### Data per unit
+
+The biggest unit still holds about 46MB when parsed (2026-10-31), then its IR, assembly and
 object.  Candidates:
-    - the header cache's tokens on the spill store, so each header is kept once instead of preprocessed per unit;
-    - a smaller [`SPreprocessedToken`] (24 bytes without restructuring the preprocessor);
-    - each function's IR on the spill store, instead of the whole unit's kept for inlining across its functions;
-    - the linker's memory for about 800 units' objects and the map;
-    - the lazy header gaps: class definitions after a forward declaration (about 2.8M tokens; the generator's class
-      registry would have to cope with classes loaded late), friend declarations (0.5M), and `Codabase.cpp`, which
-      was bigger lazy (51MB) than eager (49MB), unexplained.
-6. **Speed** is unmeasured.  A big unit takes about half a second on the host, so on a W65C816 at a few MHz a unit
+
+- the header cache's tokens on the spill store, so they aren't all held in memory;
+- a smaller [`SPreprocessedToken`] (24 bytes without restructuring the preprocessor);
+- each function's IR on the spill store, instead of the whole unit's kept for inlining across its functions;
+- the linker's memory for about 800 units' objects and the map;
+- the lazy header gaps: class definitions after a forward declaration (about 2.8M tokens; the generator's class
+  registry would have to cope with classes loaded late), friend declarations (0.5M), and `Codabase.cpp`, which
+  was bigger lazy (51MB) than eager (49MB), unexplained.
+
+### Speed
+
+Speed is unmeasured.  A big unit takes about half a second on the host, so on a W65C816 at a few MHz a unit
 may take minutes to hours.
 
 ## Measuring
@@ -107,8 +115,8 @@ against new.  The process's peak on the host was 212MB before the lazy header wo
 
 ## Not done
 
-- Nothing has been run on a W65C816.  The next step, not taken up yet: a smoke test, a compiler driver
-  ([`CCPP65Builder`] compiling one small unit) built for the W65C816 and run on the simulator with 16MB or more, so
-  the list above becomes a list of failures.
-- Every item under [What blocks it](#what-blocks-it), and the choice on code size (item 4).
+- The compiler has not been run on a W65C816.  The next step: a smoke test, a compiler driver ([`CCPP65Builder`]
+  compiling one small unit) built for the W65C816 and run on the simulator with 16MB or more, so the list above becomes
+  a list of failures.
+- Every item under [What blocks it](#what-blocks-it), and first the choice on [code size](#code-size).
 - The survey program isn't in a repository.
