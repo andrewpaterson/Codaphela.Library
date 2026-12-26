@@ -389,6 +389,11 @@ ETristate CXMLParser::ParseIdentifier(CChars* pszIdentifier)
 
 	uiStringLength = pszIdentifier->Length();
 	pszIdentifier->Append(' ', uiIdentifierLength);
+	if (pszIdentifier->Length() != uiStringLength + uiIdentifierLength)
+	{
+		gcLogger.Error2(__METHOD__, " There is no memory for a name.", NULL);
+		return TRIERROR;
+	}
 
 	psz = pszIdentifier->Text(uiStringLength);
 	tResult = mcParser.GetIdentifier(psz, uiIdentifierLength + 1, NULL, true);

@@ -180,7 +180,8 @@ join later.  The `;` isn't required.
 Reads a name and appends it to pszIdentifier.  It measures the name first, makes room, goes back and reads it into the
 room ([`CTextParser::GetIdentifier`]).  White space before the name is skipped.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no name is next; [`TRIERROR`] if the text has ended.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no name is next; [`TRIERROR`] if the text has ended, or, with an error logged,
+  if there is no memory for the name.  pszIdentifier is then as it was.
 
 ### [`CXMLParser::ParseValue`]
 
