@@ -67,39 +67,22 @@ void CXorGate::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 {
 	CArrayLogicPortPtr*	papcInputs;
 	size				i;
-	size				uiHighs;
-	size				uiLows;
-	size				uiUndriven;
-	STraceValue			sValue;
+	STraceValueCounts	sCounts;
 
 	papcInputs = GetXorGatePins()->GetInputs();
-	uiHighs = 0;
-	uiLows = 0;
-	uiUndriven = 0;
+	sCounts.Init();
 	for (i = 0; i < papcInputs->NumElements(); i++)
 	{
-		sValue = papcInputs->GetPtr(i)->Read(pcTimeline);
-		if (sValue.IsHigh())
-		{
-			uiHighs++;
-		}
-		else if (sValue.IsLow())
-		{
-			uiLows++;
-		}
-		else if (sValue.eValue == TV_Undriven)
-		{
-			uiUndriven++;
-		}
+		sCounts.Add(papcInputs->GetPtr(i)->Read(pcTimeline));
 	}
 
-	if (uiUndriven > 0)
+	if (sCounts.uiUndriven > 0)
 	{
 		GetXorGatePins()->GetOutput()->WriteUnknown(pcTimeline);
 	}
-	else if ((uiHighs > 0) || (uiLows > 0))
+	else if ((sCounts.uiHighs > 0) || (sCounts.uiLows > 0))
 	{
-		GetXorGatePins()->GetOutput()->WriteBool(pcTimeline, TransformOutput((uiHighs % 2) == 1));
+		GetXorGatePins()->GetOutput()->WriteBool(pcTimeline, TransformOutput((sCounts.uiHighs % 2) == 1));
 	}
 }
 

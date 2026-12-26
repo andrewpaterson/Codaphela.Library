@@ -67,41 +67,24 @@ void COrGate::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 {
 	CArrayLogicPortPtr*	papcInputs;
 	size				i;
-	size				uiHighs;
-	size				uiLows;
-	size				uiUndriven;
-	STraceValue			sValue;
+	STraceValueCounts	sCounts;
 
 	papcInputs = GetOrGatePins()->GetInputs();
-	uiHighs = 0;
-	uiLows = 0;
-	uiUndriven = 0;
+	sCounts.Init();
 	for (i = 0; i < papcInputs->NumElements(); i++)
 	{
-		sValue = papcInputs->GetPtr(i)->Read(pcTimeline);
-		if (sValue.IsHigh())
-		{
-			uiHighs++;
-		}
-		else if (sValue.IsLow())
-		{
-			uiLows++;
-		}
-		else if (sValue.eValue == TV_Undriven)
-		{
-			uiUndriven++;
-		}
+		sCounts.Add(papcInputs->GetPtr(i)->Read(pcTimeline));
 	}
 
-	if (uiHighs > 0)
+	if (sCounts.uiHighs > 0)
 	{
 		GetOrGatePins()->GetOutput()->WriteBool(pcTimeline, TransformOutput(true));
 	}
-	else if (uiUndriven > 0)
+	else if (sCounts.uiUndriven > 0)
 	{
 		GetOrGatePins()->GetOutput()->WriteUnknown(pcTimeline);
 	}
-	else if (uiLows > 0)
+	else if (sCounts.uiLows > 0)
 	{
 		GetOrGatePins()->GetOutput()->WriteBool(pcTimeline, TransformOutput(false));
 	}

@@ -28,5 +28,17 @@ struct STraceValue
 };
 
 
+//How many of a gate's inputs are at each level.  One that's unsettled isn't counted.
+struct STraceValueCounts
+{
+	size	uiHighs;
+	size	uiLows;
+	size	uiUndriven;
+
+	void	Init(void);
+	void	Add(STraceValue sValue);
+};
+
+
 #endif // __TRACE_VALUE_H__
 

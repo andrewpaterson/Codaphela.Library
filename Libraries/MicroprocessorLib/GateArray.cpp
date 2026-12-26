@@ -92,31 +92,14 @@ void CGateArray::UpdateGate(CTimeline* pcTimeline, size uiGate)
 	CGateArrayPins*		pcPins;
 	CLogicPort*			pcOutput;
 	size				i;
-	size				uiHighs;
-	size				uiLows;
-	size				uiUndriven;
-	STraceValue			sValue;
+	STraceValueCounts	sCounts;
 	bool				bNegated;
 
 	pcPins = GetGateArrayPins();
-	uiHighs = 0;
-	uiLows = 0;
-	uiUndriven = 0;
+	sCounts.Init();
 	for (i = 0; i < pcPins->GetInputCount(); i++)
 	{
-		sValue = pcPins->GetInput(uiGate, i)->Read(pcTimeline);
-		if (sValue.IsHigh())
-		{
-			uiHighs++;
-		}
-		else if (sValue.IsLow())
-		{
-			uiLows++;
-		}
-		else if (sValue.eValue == TV_Undriven)
-		{
-			uiUndriven++;
-		}
+		sCounts.Add(pcPins->GetInput(uiGate, i)->Read(pcTimeline));
 	}
 
 	pcOutput = pcPins->GetOutput(uiGate);
@@ -125,15 +108,15 @@ void CGateArray::UpdateGate(CTimeline* pcTimeline, size uiGate)
 	{
 	case GF_And:
 	case GF_Nand:
-		if (uiLows > 0)
+		if (sCounts.uiLows > 0)
 		{
 			pcOutput->WriteBool(pcTimeline, bNegated);
 		}
-		else if (uiUndriven > 0)
+		else if (sCounts.uiUndriven > 0)
 		{
 			pcOutput->WriteUnknown(pcTimeline);
 		}
-		else if (uiHighs > 0)
+		else if (sCounts.uiHighs > 0)
 		{
 			pcOutput->WriteBool(pcTimeline, !bNegated);
 		}
@@ -143,15 +126,15 @@ void CGateArray::UpdateGate(CTimeline* pcTimeline, size uiGate)
 	case GF_Nor:
 	case GF_Buffer:
 	case GF_Inverter:
-		if (uiHighs > 0)
+		if (sCounts.uiHighs > 0)
 		{
 			pcOutput->WriteBool(pcTimeline, !bNegated);
 		}
-		else if (uiUndriven > 0)
+		else if (sCounts.uiUndriven > 0)
 		{
 			pcOutput->WriteUnknown(pcTimeline);
 		}
-		else if (uiLows > 0)
+		else if (sCounts.uiLows > 0)
 		{
 			pcOutput->WriteBool(pcTimeline, bNegated);
 		}
@@ -159,13 +142,13 @@ void CGateArray::UpdateGate(CTimeline* pcTimeline, size uiGate)
 
 	case GF_Xor:
 	case GF_Xnor:
-		if (uiUndriven > 0)
+		if (sCounts.uiUndriven > 0)
 		{
 			pcOutput->WriteUnknown(pcTimeline);
 		}
-		else if ((uiHighs > 0) || (uiLows > 0))
+		else if ((sCounts.uiHighs > 0) || (sCounts.uiLows > 0))
 		{
-			pcOutput->WriteBool(pcTimeline, ((uiHighs % 2) == 1) != bNegated);
+			pcOutput->WriteBool(pcTimeline, ((sCounts.uiHighs % 2) == 1) != bNegated);
 		}
 		break;
 	}

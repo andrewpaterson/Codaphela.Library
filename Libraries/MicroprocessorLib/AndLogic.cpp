@@ -28,40 +28,23 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 void CAndLogic::InputTransition(CTimeline* pcTimeline, CArrayLogicPortPtr* papcInputs, CLogicPort* pcOutput)
 {
 	size		i;
-	size		uiLows;
-	size		uiHighs;
-	size		uiUndriven;
-	STraceValue	sValue;
+	STraceValueCounts	sCounts;
 
-	uiLows = 0;
-	uiHighs = 0;
-	uiUndriven = 0;
+	sCounts.Init();
 	for (i = 0; i < papcInputs->NumElements(); i++)
 	{
-		sValue = papcInputs->GetPtr(i)->Read(pcTimeline);
-		if (sValue.IsLow())
-		{
-			uiLows++;
-		}
-		else if (sValue.IsHigh())
-		{
-			uiHighs++;
-		}
-		else if (sValue.eValue == TV_Undriven)
-		{
-			uiUndriven++;
-		}
+		sCounts.Add(papcInputs->GetPtr(i)->Read(pcTimeline));
 	}
 
-	if (uiLows > 0)
+	if (sCounts.uiLows > 0)
 	{
 		pcOutput->WriteBool(pcTimeline, TransformOutput(false));
 	}
-	else if (uiUndriven > 0)
+	else if (sCounts.uiUndriven > 0)
 	{
 		pcOutput->WriteUnknown(pcTimeline);
 	}
-	else if (uiHighs > 0)
+	else if (sCounts.uiHighs > 0)
 	{
 		pcOutput->WriteBool(pcTimeline, TransformOutput(true));
 	}
