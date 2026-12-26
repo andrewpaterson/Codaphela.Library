@@ -69,3 +69,10 @@ Whether the element has exactly iSize bytes.
 
 Whether the previous link equals psDesc, which must be an offset plus one as the link is.
 [`CCircularMemoryList::RemapSameMemory`] asks it with the list's tail to tell the head.
+
+### [`SMemoryCacheDescriptor::Print`]
+
+Appends the element's line in the dumps of the list and of what was evicted: its length, the descriptor's address and
+its links in hexadecimal, four bytes of each, then up to 80 of the element's bytes and a new line.
+
+- `uiDescriptorSize`: the list's descriptor size, which may be more than this class's, to find the element's bytes.

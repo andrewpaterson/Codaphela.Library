@@ -1,4 +1,6 @@
+#include <string.h>
 #include "BaseLib/CircularMemoryList.h"
+#include "BaseLib/Chars.h"
 #include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
 
@@ -77,6 +79,39 @@ void TestCircularMemoryListNoBlock(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The line the cache's dumps have for an element: its length, address and links, and the bytes after its descriptor.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheDescriptorPrint(void)
+{
+	struct
+	{
+		SMemoryCacheDescriptor	sDescriptor;
+		char					acData[8];
+	} sElement;
+	SMemoryCacheDescriptor*		psDescriptor;
+	CChars						szExpected;
+	CChars						sz;
+
+	psDescriptor = &sElement.sDescriptor;
+	psDescriptor->SetSize(5);
+	psDescriptor->SetNext((SMemoryCacheDescriptor*)(ptr)0x12);
+	psDescriptor->SetPrev((SMemoryCacheDescriptor*)(ptr)0x34);
+	memcpy(sElement.acData, "Hello...", 8);
+
+	szExpected.Init("(Ln:00000005 Da:");
+	szExpected.AppendHexHiLo(&psDescriptor, 4);
+	szExpected.Append(" Nx:00000012 Pv:00000034) Hello\n");
+	sz.Init();
+	psDescriptor->Print(&sz, sizeof(SMemoryCacheDescriptor));
+	AssertString(szExpected.Text(), sz.Text());
+	sz.Kill();
+	szExpected.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircularMemoryList(void)
@@ -86,6 +121,7 @@ void TestCircularMemoryList(void)
 	//TestCircularMemoryListPush();
 	TestCircularMemoryListRemapSize();
 	TestCircularMemoryListNoBlock();
+	TestMemoryCacheDescriptorPrint();
 
 	TestStatistics();
 }

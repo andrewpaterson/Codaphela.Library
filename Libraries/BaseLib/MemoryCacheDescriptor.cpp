@@ -1,4 +1,6 @@
 #include "Logger.h"
+#include "PointerRemapper.h"
+#include "Chars.h"
 #include "MemoryCacheDescriptor.h"
 
 
@@ -124,5 +126,30 @@ SMemoryCacheDescriptor* SMemoryCacheDescriptor::GetNext(void) const
 SMemoryCacheDescriptor* SMemoryCacheDescriptor::GetPrev(void) const
 {
 	return mpsPrev;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line of the element's length, address and links, four bytes of each, and its first 80 bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+void SMemoryCacheDescriptor::Print(CChars* psz, size uiDescriptorSize)
+{
+	SMemoryCacheDescriptor*	psThis;
+
+	psThis = this;
+	psz->Append("(Ln:");
+	psz->AppendHexHiLo(&miSize, 4);
+	psz->Append(" Da:");
+	psz->AppendHexHiLo(&psThis, 4);
+	psz->Append(" Nx:");
+	psz->AppendHexHiLo(&mpsNext, 4);
+	psz->Append(" Pv:");
+	psz->AppendHexHiLo(&mpsPrev, 4);
+	psz->Append(") ");
+
+	psz->AppendData((char*)RemapSinglePointer(this, uiDescriptorSize), miSize, 80);
+	psz->AppendNewLine();
 }
 
