@@ -244,6 +244,64 @@ void TestPullRamp(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The reader's own VCC ramps as well, the line's rail iLater ns behind it,
+// and once both have arrived the reader sees the line high.  About 890ns
+// behind, VCC steps, and VIH with it, while the line is on its curve up to
+// VIH: the time worked out before the step is too early.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullRampBehindVCC(int64 iLater)
+{
+	CTestBoard		cBoard;
+	CTrace*			pcRail;
+	CTrace*			pcLine;
+	CTrace*			pcOut;
+	CPowerSource*	pcRamp;
+
+	cBoard.Init();
+	cBoard.mpcPower->SetRiseTime(NanosecondsToTime((int64)3300));
+	pcRail = cBoard.NewTrace();
+	pcRamp = &OTMalloc<CPowerSource>(cBoard.mpcTop, "Ramp", 3.3f);
+	pcRamp->SetRiseTime(NanosecondsToTime((int64)3300));
+	pcRamp->GetPowerOutPort()->Connect(pcRail);
+	pcLine = cBoard.NewTrace();
+	TestPullAdd(&cBoard, pcRail, pcLine, 10000.0f);
+	pcOut = cBoard.Not(pcLine);
+	cBoard.Start();
+	cBoard.mpcPower->Switch(cBoard.mpcTimeline, false);
+	pcRamp->Switch(cBoard.mpcTimeline, false);
+	cBoard.Run();
+
+	cBoard.mpcPower->Switch(cBoard.mpcTimeline, true);
+	cBoard.mpcTimeline->RunToTime(NanosecondsToTime(iLater));
+	pcRamp->Switch(cBoard.mpcTimeline, true);
+	cBoard.Run();
+	TestPullRunFor(&cBoard, 200);
+	AssertFloat(3.3f, TestPullVoltage(&cBoard, pcLine), 3);
+	AssertInt(TV_Low, cBoard.Value(pcOut));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The two ramps every 5ns apart over two of VCC's 100ns steps.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullRampsApart(void)
+{
+	int64	i;
+
+	for (i = 800; i <= 1000; i += 5)
+	{
+		TestPullRampBehindVCC(i);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A 10k pull-up on a line of 10pF, driven low (0.2V) and let go: it
 // curves to 3.3V with a time constant of 100ns, at 3.3 - 3.1 / e =
 // 2.160V one time constant on, and its reader sees it pass VIH, 2.0V, at
@@ -369,6 +427,7 @@ void TestPull(void)
 	TestPullOpenDrain();
 	TestPullDown();
 	TestPullRamp();
+	TestPullRampsApart();
 	TestPullRelease();
 	TestPullSeriesOutput();
 

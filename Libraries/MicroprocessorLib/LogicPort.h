@@ -156,6 +156,7 @@ protected:
 			STraceValue						GetValue(float32 fVoltage, int64 iTime);
 			bool							CreateTransitionEventFromVoltage(CTimeline* pcTimeline, float32 fVoltage);
 			void							NotifyTraceChange(CTimeline* pcTimeline, float32 fVoltageBefore);
+			void							FollowWeakCurve(CTimeline* pcTimeline);
 			bool							TraceSlewsOn(CTimeline* pcTimeline, CTrace* pcTrace, float32 fPass);
 			int64							CalculateLowTransitionTime(CPortOutput* pcSlew, float32 fStartVoltage, float32 fLowVoltageIn);
 			int64							CalculateHighTransitionTime(CPortOutput* pcSlew, float32 fStartVoltage, float32 fHighVoltageIn);

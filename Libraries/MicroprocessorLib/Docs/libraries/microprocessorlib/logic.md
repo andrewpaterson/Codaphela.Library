@@ -98,6 +98,8 @@ Driving and undriving are changes the ports must see:
   ([`CTrace::NotifyVoltageChanged`]): a 10k pull on 10pF crosses VIH 87ns after it is let go.  A driver taking a
   pulled trace slews from where the curve has got to, and ends it.  An input held only by supplies and pulls is read
   as its chip starts ([`CIntegratedCircuit::Reset`]): no slew will tell it.
+  A chip that starts, or whose VCC steps, while an input is on such a curve works out again when it crosses
+  ([`CLogicPort::FollowWeakCurve`]), as its thresholds have moved.
 - [`CLogicPort::WriteImpedance`] drops the port's pending slews and drives after it, so the last write wins;
   Logicim lets an earlier write's slew drive the trace again.
 - A chip whose input isn't known writes an output it can't work out with [`CLogicPort::WriteUnknown`].  The trace is as if
