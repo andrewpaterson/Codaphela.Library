@@ -122,7 +122,8 @@ public:
 	CCPPTemplate*			DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit);
 	CCPPTemplate*			OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator);
 	bool					IsOverloadedWith(CCPPTemplate* pcTemplate, CCPPTemplate* pcOther);
-	bool					HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode);
+	CCPPTemplate*			TemplateOfType(CCPPTemplate* pcAny, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments);
+	bool					HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments);
 	void					MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiArguments, CCPPSyntax* pcNode);
 	bool					AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, size uiArguments, CCPPSyntax* pcNode);
 	bool					HasPackAt(CCPPTemplate* pcTemplate, size uiIndex, size uiArguments);

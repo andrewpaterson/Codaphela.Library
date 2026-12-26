@@ -1094,6 +1094,8 @@ The compiler accepts these, which C++14 refuses:
 - A class defined in a parameter's type, `int f(struct T { int a; } t)` ([dcl.fct] p9; tried).
 - A default argument on a pointer to a function's parameter
   ([Default arguments](#default-arguments)).
+- A default argument in a friend declaration that doesn't define the function,
+  `friend int F(const C&, int = 1);` ([dcl.fct.default] p4; tried).
 - A scoped enumerator as an array's bound, `int a[E::B]`, and a pointer to an array of an abstract
   class, `A (*q)[2]` ([dcl.array] p1; tried).
 

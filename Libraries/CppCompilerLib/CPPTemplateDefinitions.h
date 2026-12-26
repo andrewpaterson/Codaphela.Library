@@ -51,6 +51,7 @@ public:
 	bool	IsDefinitionOf(CCPPTemplate* pcDeclared, CCPPSyntaxFunctionDefinition* pcFunction);
 	bool	CheckExceptions(CCPPSyntaxDeclarator* pcDeclared, CCPPSyntaxDeclarator* pcAgain);
 	bool	CheckSpecialisedExceptions(CCPPTemplate* pcSpecialisation);
+	CCPPSyntaxTemplateDeclaration*	OwnHead(CCPPSyntaxDeclarator* pcDeclarator);
 
 protected:
 	bool	AppendExceptions(CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
@@ -68,7 +69,6 @@ protected:
 	CCPPSyntaxClassSpecifier*		OwnerSpecifier(CCPPSyntaxFunctionDefinition* pcFunction);
 	CCPPSyntax*						Definition(CCPPSyntaxNameComponent* pcComponent, CCPPTemplate* pcTemplate);
 	bool							NamesPrimary(CCPPSyntaxNameComponent* pcComponent, CCPPSyntaxTemplateDeclaration* pcHead);
-	CCPPSyntaxTemplateDeclaration*	OwnHead(CCPPSyntaxDeclarator* pcDeclarator);
 };
 
 

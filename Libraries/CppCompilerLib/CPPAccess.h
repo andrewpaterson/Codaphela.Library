@@ -24,6 +24,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSymbol.h"
 #include "CPPFunction.h"
 #include "CPPClass.h"
+#include "CPPFriends.h"
 
 
 class CCPPUnit;
@@ -36,9 +37,10 @@ struct SCPPSubstitution;
 //
 //Nothing is kept to say it with.  What a member's access is, and which class it is a member of, is where its
 //declaration is in the class's definition: after which of public:, protected: and private:, or the class's own
-//(private for class, public for struct and union).  A class's friends are the friend declarations among its
-//members.  Where a name is used is the syntax it is in (a class's definition, for what is written in the class)
-//and the function being written (for a member function defined outside its class, and a friend function).
+//(private for class, public for struct and union).  A class's friends are the friend declarations among its members,
+//and which function one names is CCPPFriends's to say.  Where a name is used is the syntax it is in (a class's
+//definition, for what is written in the class) and the function being written (for a member function defined outside
+//its class, and a friend function).
 //
 //A name in a declaration outside any class, its return type or a parameter's type (A::I A::f(I p)), is used in what
 //is declared: a member of the class that qualifies the declared name, or a friend of a class that declares one.  A
@@ -52,8 +54,8 @@ struct SCPPSubstitution;
 //of that class which the use may itself reach.  [class.access.base] 5
 //
 //The instances of a class template are one class here (they have one definition), so an instance may name the
-//private members of another: more than the language allows.  But a friend that is a function template's
-//specialisation, friend int F<T>(T);, is the one for the instance's own arguments, where the instance is known.  A base's protected member that isn't static is
+//private members of another: more than the language allows.  But a friend function is the one the instance itself
+//declares, friend int F(B<T>&);, where the instance is known.  A base's protected member that isn't static is
 //refused when it is taken from an object of the base ([class.protected] 1, CheckProtectedObject).
 //
 //That a member may not be named is an error where it is, whatever is being tried around it (it doesn't change
@@ -66,6 +68,7 @@ protected:
 	CCPPUnit*			mpcUnit;
 	CCPPDiagnostics*	mpcDiagnostics;	//Where its errors go: the unit's.
 	bool				mbClassAlone;	//Asked of a class and not of the function being written (ClassReaches).
+	CCPPFriends			mcFriends;		//Says which functions a class's friend declarations name.
 
 public:
 	void	Init(CCPPUnit* pcUnit);
@@ -99,8 +102,6 @@ protected:
 	bool				IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode);
 	bool				IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode);
 	bool				IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool				IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcInstance, CCPPSyntax* pcNode);
-	bool				IsFriendDeclaration(CCPPSyntaxDeclarator* pcFriend, CCPPSyntax* pcNode);
 	CCPPClass*			FunctionClass(CCPPSyntax* pcNode);
 	SCPPSubstitution*	Substitution(CCPPSyntax* pcNode);
 	bool				Refused(CCPPSyntax* pcNode, const char* szMessage);

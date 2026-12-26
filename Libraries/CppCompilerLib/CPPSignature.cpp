@@ -82,3 +82,32 @@ bool SCPPSignature::IsDefinition(void) const { return eAs == CPPDA_Definition; }
 bool SCPPSignature::IsPure(void) const { return eAs == CPPDA_Pure; }
 bool SCPPSignature::IsInBlock(void) const { return eAs == CPPDA_Block; }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the two declare one function that isn't a template: what
+// CCPPFunction::IsDeclaredBy says of a function and a declaration of it.
+// [over.load] 1, 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPSignature::IsSame(SCPPSignature* psOther)
+{
+	size	i;
+
+	if ((lliName != psOther->lliName) || (pcClass != psOther->pcClass) || (pcNamespace != psOther->pcNamespace) || (eKind != psOther->eKind) || (bVariadic != psOther->bVariadic) || (apsParameters.NumElements() != psOther->apsParameters.NumElements()))
+	{
+		return false;
+	}
+	if ((bConstThis != psOther->bConstThis) || (bVolatileThis != psOther->bVolatileThis) || (eRefQualifier != psOther->eRefQualifier))
+	{
+		return false;
+	}
+	for (i = 0; i < apsParameters.NumElements(); i++)
+	{
+		if (!apsParameters.GetPtr(i)->Same(psOther->apsParameters.GetPtr(i)))
+		{
+			return false;
+		}
+	}
+	return true;
+}

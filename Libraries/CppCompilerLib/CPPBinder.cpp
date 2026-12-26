@@ -1231,6 +1231,7 @@ void CCPPBinder::AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing)
 
 CCPPTemplate* CCPPBinder::OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator) { return mcOverloads.OperatorTemplate(pcDeclarator); }
 CCPPTemplate* CCPPBinder::DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit) { return mcOverloads.DeclaredTemplate(pcAny, pcSpecifiers, pcDeclarator, papcExplicit); }
+CCPPTemplate* CCPPBinder::TemplateOfType(CCPPTemplate* pcAny, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments) { return mcOverloads.TemplateOfType(pcAny, psFunction, papcExplicit, pcNode, pszArguments); }
 
 
 //////////////////////////////////////////////////////////////////////////

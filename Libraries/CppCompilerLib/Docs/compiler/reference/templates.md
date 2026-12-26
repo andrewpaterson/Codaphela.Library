@@ -640,6 +640,65 @@ when it is used ([temp.friend] p4): `Get(A<char>(2))` calls the one `A<char>` de
 `#!case TempFriends`.  It is found only by argument dependent lookup
 ([Friends declared in class templates](#friends-declared-in-class-templates)).
 
+### Which template a friend is
+
+<!-- tests TempFriendTemplateOverloads TempFriendTemplateOverloadRefused
+TempFriendTemplateOtherTypeRefused TempFriendTemplateOtherParameterRefused
+TempFriendTemplateNotFunctionRefused TempFriendFunctionNotTemplateRefused
+TempFriendQualifiedInstance TempFriendInstanceDeduced TempFriendInstanceDeducedOtherRefused
+TempFriendLessSpecialisedRefused TempFriendMemberInstanceRefused TempFriendClassTemplateMembers
+TempFriendClassTemplateMemberOverloadRefused TempFriendClassTemplateMemberOtherRefused
+TempFriendOfEachInstance TempFriendOfOtherInstanceRefused TempFriendTemplatePrivateTypes
+TempFriendTemplatePrivateResult TempFriendTemplatePrivateOverload TempFriendTemplateNamespaces
+TempFriendTemplateNamespaceRefused TempFriendInstanceNamespaceRefused -->
+
+A friend names one template or one instance, as a friend function names one overload
+([Member Access Control](access.md#which-function-a-friend-is)).
+
+A friend template, `template<class T> friend int F(const C&, T);`, is the template with the same
+template parameters and the same type, whatever its parameters are called ([temp.over.link] p5,
+`#!case TempFriendTemplateOverloads`).  These aren't it:
+
+- a template of the name with another parameter `#!case TempFriendTemplateOverloadRefused`;
+- `F(T, int)` where the friend is `F(T, T)`, though `F<int>` has the same type from both
+  `#!case TempFriendTemplateOtherTypeRefused`;
+- one whose template parameter is a type where the friend's is a value
+  `#!case TempFriendTemplateOtherParameterRefused`;
+- a function that isn't a template `#!case TempFriendTemplateNotFunctionRefused`;
+- another namespace's template `#!case TempFriendTemplateNamespaceRefused`: the friend is of its
+  class's namespace, or of the one its name is qualified by `#!case TempFriendTemplateNamespaces`,
+  as one instance is `#!case TempFriendInstanceNamespaceRefused`.
+
+The friend template's own declaration may name a private type of its argument, as a parameter's type
+`#!case TempFriendTemplatePrivateTypes` or what it returns `#!case TempFriendTemplatePrivateResult`.
+An overload's can't, so a call doesn't choose it `#!case TempFriendTemplatePrivateOverload`.
+
+Without `template` before it, a friend's name says which it is ([temp.friend] p1):
+
+- With arguments, `friend int F<int>(const C&);`, it is an instance.  The arguments it doesn't give
+  are deduced from its type ([temp.deduct.decl] p1), and of several templates that have an instance
+  of that type it is the most specialised one's `#!case TempFriendInstanceDeduced`.  Another
+  argument's instance isn't the friend `#!case TempFriendInstanceDeducedOtherRefused`, a member
+  template's among them `#!case TempFriendMemberInstanceRefused`, nor is a less specialised
+  template's `#!case TempFriendLessSpecialisedRefused`.
+- With a qualified name and no arguments, `friend int N::Peek(const C&, char);`, it is the function
+  of that type that `N` has or, where there is none, the instance of its template that has the type
+  `#!case TempFriendQualifiedInstance`.
+- With a name alone it is a function, and no template's instance
+  `#!case TempFriendFunctionNotTemplateRefused`.
+
+A class template's member may be made a friend for every instance of the class,
+`template<class T> friend int B<T>::Get(const C&, T);`, or for one, `friend int
+D<int>::Get(const C&);` ([temp.friend] p5, `#!case TempFriendClassTemplateMembers`).  Another
+overload of the member isn't the friend `#!case TempFriendClassTemplateMemberOverloadRefused`, nor
+is the same member of another instance, where one is named
+`#!case TempFriendClassTemplateMemberOtherRefused`.
+
+In a class template, the friend's parameters are those of the class's instance: with
+`friend int Peek(const B<T>&);`, `Peek(const B<int>&)` is `B<int>`'s friend
+`#!case TempFriendOfEachInstance` and may not read a `B<char>`
+`#!case TempFriendOfOtherInstanceRefused`.
+
 ## Partial specialisations
 
 <!-- tests TempPartialSpecialisationDependentTypeRefused
@@ -1939,6 +1998,11 @@ It refuses these, which C++14 takes:
   template is defined twice" ([temp.over.link] p6).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](#sfinae)).
+- A call that deduces a pack from a pattern of its own, `template<class... A> int F(A*...)` called
+  `F("a", "b")`: "const char* becomes const char** only by a cast" ([temp.deduct.call] p1; tried).
+- A friend template defined in a class, `template<class T> friend int F(const C&, T) { ... }`: a
+  call finds no function, or one declared before the class that is never defined ([temp.friend] p1;
+  tried).  Define it outside the class.
 - A partial specialisation of a member variable template in its class, as g++ refuses it
   ([Variable templates](#variable-templates)).
 - A member type of a partial specialisation whose name the class template declares as a value,

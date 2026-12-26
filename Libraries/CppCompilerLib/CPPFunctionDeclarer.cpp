@@ -119,7 +119,7 @@ CCPPFunction* CCPPFunctionDeclarer::Declare(SCPPSignature* psSignature)
 		return NULL;
 	}
 	pcFunction = FindDeclared(psSignature);
-	if (!CheckDefinesDeclared(pcFunction, psSignature))
+	if (!CheckDefinesDeclared(pcFunction, psSignature) || (!pcFunction && !CheckBefriendsDeclared(psSignature)))
 	{
 		return NULL;
 	}
@@ -172,9 +172,7 @@ bool CCPPFunctionDeclarer::ReadSignature(SCPPSignature* psSignature)
 	CCPPSyntaxDeclarator*	pcDeclarator;
 	CCPPSyntaxName*			pcName;
 	CCPPClass*				pcClass;
-	CCPPScope*				pcScope;
 	bool					bUndeduced;
-	bool					bFriend;
 
 	pcDeclarator = psSignature->pcWritten;
 	pcClass = psSignature->pcClass;
@@ -257,13 +255,29 @@ bool CCPPFunctionDeclarer::ReadSignature(SCPPSignature* psSignature)
 	psSignature->bCLinkage = mpcContext->IsCLinkage() && !pcClass;
 	if (!pcClass)
 	{
-		//A friend with a simple name is of the namespace its class is in, whatever the name finds.  [namespace.memdef] 3
-		bFriend = pcName->IsSimple() && psSignature->Says(CPPDS_FRIEND);
-		//An operator has no symbol: N::operator+ is of the namespace its qualifier names.
-		pcScope = (pcName->mpcSymbol && !bFriend) ? pcName->mpcSymbol->mpcScope : (pcName->IsQualified() ? pcName->mpcLookup : NULL);
-		psSignature->pcNamespace = pcScope ? pcScope->GetNamespace() : mpcContext->GetNamespace();
+		psSignature->pcNamespace = NamespaceOf(pcName, psSignature->Says(CPPDS_FRIEND));
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The namespace that the function a declaration in this namespace names
+// pcName is of, NULL for the global one.  A friend with a simple name is
+// of the namespace its class is in, whatever the name finds, unless it has
+// template arguments.  [namespace.memdef] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPFunctionDeclarer::NamespaceOf(CCPPSyntaxName* pcName, bool bFriend)
+{
+	CCPPScope*	pcScope;
+	bool		bHere;
+
+	bHere = bFriend && pcName->IsSimple() && !pcName->GetLast()->mbTemplateArguments;
+	//An operator has no symbol: N::operator+ is of the namespace its qualifier names.
+	pcScope = (pcName->mpcSymbol && !bHere) ? pcName->mpcSymbol->mpcScope : (pcName->IsQualified() ? pcName->mpcLookup : NULL);
+	return pcScope ? pcScope->GetNamespace() : mpcContext->GetNamespace();
 }
 
 
@@ -328,6 +342,49 @@ CCPPFunction* CCPPFunctionDeclarer::FindDeclared(SCPPSignature* psSignature)
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function that isn't a template has been declared as these
+// declare one, in pcClass or, if that is NULL, in a namespace.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::IsDeclared(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass)
+{
+	SCPPSignature	sSignature;
+	bool			bDeclared;
+
+	sSignature.Init(pcSpecifiers, pcDeclarator, pcClass, CPPDA_Declaration);
+	bDeclared = ReadSignature(&sSignature) && FindDeclared(&sSignature);
+	sSignature.Kill();
+	return bDeclared;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// friend int N::F(int); names a function N has declared, and declares
+// none: where that is a function template's instance it is only the friend,
+// and false is returned.  An error, and false, if N has neither.
+// [class.friend], [temp.friend] 1, [dcl.meaning] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::CheckBefriendsDeclared(SCPPSignature* psSignature)
+{
+	CCPPTemplate*	pcTemplate;
+
+	if (psSignature->pcClass || psSignature->pcTemplate || !psSignature->Says(CPPDS_FRIEND) || !psSignature->pcName->IsQualified())
+	{
+		return true;
+	}
+	pcTemplate = mpcUnit->GetInstantiator()->SpecialisedFunctionTemplate(psSignature->pcWritten);
+	if (pcTemplate && mpcUnit->GetBinder()->DeclaredTemplate(pcTemplate, psSignature->pcSpecifiers, psSignature->pcWritten, NULL))
+	{
+		return false;
+	}
+	return mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, "No declaration of the namespace matches this friend function");
 }
 
 

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B128, C1-C3, D1 (freestanding headers) and E done; B129, and B130 to B134, found building B126 to B128, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B129 to B134, when I say so
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B129, C1-C3, D1 (freestanding headers) and E done; B130 to B138, found building B126 to B129, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B130 to B138, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -38,7 +38,7 @@ Done: Part A (the preprocessor and tokeniser to C++17) and Part B's stages (the 
 by clause sweeps of clauses 4, 5 and 8 with everything they found, and the steps that followed (the 40 cases, the 35
 items, the 18 steps): CppParserTodo.txt says what each did, and git log has one commit for each.
 
-The conformance test (HCP65's Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformance.cpp) on 2026-12-25,
+The conformance test (HCP65's Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformance.cpp) on 2026-12-26,
 both targets.  Every case passes but those named:
 
     group          cases
@@ -51,10 +51,10 @@ both targets.  Every case passes but those named:
     Clause8          279
     Clause9          221
     Clause10          85
-    Clause11         101   all but AccessFriendByNameOnlyRefused (below)
+    Clause11         127
     Clause12         189
     Clause13         227
-    Clause14         494
+    Clause14         516
     Clause16          50
     Clause18          10
     Clause20           7
@@ -62,10 +62,6 @@ both targets.  Every case passes but those named:
     Differential      67   the fixed findings of DifferentialFindings.txt
     Works, Stage1 to Stage10 (the hand written cases of Part B) and Exceptions (clause 15 and what the library
     throws, compiled with the option on): all pass
-
-AccessFriendByNameOnlyRefused: a friend function is known by its name alone (CCPPAccess::IsFriendFunction), so another
-function of the name is a friend too, which C++14 refuses ([class.friend] 5).  To be refused (my decision, 2026-12-25):
-B129.
 
 The rest of what the reference pages list under "Where the compiler differs" (Docs/compiler/reference) isn't planned
 either: of those I chose the ones that give a wrong result, B70 to B78 (2026-12-23).
@@ -2371,14 +2367,22 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c.
       Built: the checks carry the class's instance with its definition (CCPPAccess::InstanceOf), so F<int> is B<int>'s
       friend and not B<char>'s.  Seven cases in Clause14c.txt, and TempNamesOperatorFriend is as it was first written.
-  129. Planned (decided 2026-12-25, to be built with B128, which changes the same function): wrong code accepted.  A
-      friend function is known by its name and template arguments, not its parameters: with friend void Reset(CTank*);,
-      Reset(CShip*) is a friend too ([class.friend] 5).
+  129. Built 2026-12-26 (decided 2026-12-25, to be built with B128, which changes the same function): wrong code
+      accepted.  A friend function is known by its name and template arguments, not its parameters: with
+      friend void Reset(CTank*);, Reset(CShip*) is a friend too ([class.friend] 5).
         a. CCPPAccess::IsFriendFunction compares the parameters' types as well, a member function's class and
            qualifiers among them.
         b. As B66's c.  AccessFriendByNameOnlyRefused passes, and access.md no longer lists it as a difference.
         c. Code built only for the 65s may rely on the loose rule, as g++ and MSVC refuse it already: the solutions'
            run below is made again with it built.
+      Built: CCPPFriends, which CCPPAccess asks, compares the declarations: a function by its signature, F<int> by the
+      instance it is, a friend template by being the same template.  Valid code it takes now that was refused: a class
+      in a friend function, friend int F<int>(const C&); of a template with a second, deduced parameter, and
+      friend int ::Peek(const C&, int); of a template's instance, which didn't link.  A friend with a qualified name
+      that names nothing is refused.  The run of c found no code that relied on the loose rule: the checker over 82
+      solutions, 29 as the HCP65's and 53 as the PC's (4,157 units), gives no error of access or of a friend, and the
+      22 HCP65 programs are byte for byte what they were.
+      26 cases in Clause11u.txt, 22 in Clause14c.txt.  What it found is B135 to B138.
   130. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
       accepted.  A pointer to a function takes a function of another type where the name isn't overloaded:
       int g(S, int); int (*p)(S, long) = &g;, and p = g; ([conv.func] 1, [over.over] 7).  As an argument it is refused.
@@ -2409,6 +2413,28 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       struct X { X(int); typedef X T; }; X::T::X(int i) { } ([class.qual] 2).
         a. The implicit operator is declared for its address, and the qualifier's typedef is followed for a constructor.
         b. As B66's c.
+  135. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
+      refused.  A lambda in a local class's member function that captures the member's parameter:
+      int f() { struct L { int Get(int d) { auto g = [&] { return d; }; return g(); } }; return L().Get(4); }, "Only
+      variables are supported by the compiler here yet" ([expr.prim.lambda] 11).
+        a. The function around the lambda is the member, not the one the class is local to.
+        b. As B66's c.
+  136. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
+      refused.  A pack deduced by a call from a pattern of its own: template<class... A> int F(A*...); called
+      F("a", "b"), "const char* becomes const char** only by a cast" ([temp.deduct.call] 1).
+        a. Each argument is deduced against the pattern.
+        b. As B66's c.
+  137. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
+      refused.  A friend template defined in its class, template<class T> friend int F(const C& c, T) { return c.v; }:
+      F(c, 1) finds no function, or where F is declared before the class, is a call of one that is never defined
+      ([temp.friend] 1).
+        a. The friend is the namespace's template, found by its arguments' classes, and defined where it is.
+        b. As B66's c.
+  138. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): wrong code
+      accepted.  A default argument in a friend declaration that isn't a definition, friend int F(const C&, int = 1);
+      ([dcl.fct.default] 4).
+        a. It is an error, and so is another declaration of the function beside a definition that has one.
+        b. As B66's c, and the solutions' run below, as B129's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

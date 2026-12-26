@@ -189,6 +189,7 @@
     <ClCompile Include="CPPFunctionPacks.cpp" />
     <ClCompile Include="CPPOverloads.cpp" />
     <ClCompile Include="CPPAccess.cpp" />
+    <ClCompile Include="CPPFriends.cpp" />
     <ClCompile Include="CPPBinder.cpp" />
     <ClCompile Include="CPPNames.cpp" />
     <ClCompile Include="CPPTemplate.cpp" />
@@ -476,6 +477,7 @@
     <ClInclude Include="CPPFunctionPacks.h" />
     <ClInclude Include="CPPOverloads.h" />
     <ClInclude Include="CPPAccess.h" />
+    <ClInclude Include="CPPFriends.h" />
     <ClInclude Include="CPPBinder.h" />
     <ClInclude Include="CPPNames.h" />
     <ClInclude Include="CPPTemplate.h" />

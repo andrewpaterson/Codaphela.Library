@@ -271,6 +271,7 @@ public:
 	void			AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing);
 	CCPPTemplate*	OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator);
 	CCPPTemplate*	DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit);
+	CCPPTemplate*	TemplateOfType(CCPPTemplate* pcAny, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments);
 	bool			ListConverts(SCPP65Type* psElement, CCPPSyntax* pcList);
 	bool			InDependentBase(CCPPClass* pcClass, CCPPClass* pcDeclaring);
 	CCPPFunction*	InitializerListConstructor(CCPPClass* pcClass, CCPPSyntax* pcList);

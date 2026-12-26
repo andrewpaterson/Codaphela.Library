@@ -83,6 +83,7 @@ struct SCPPSignature
 	bool	IsDefinition(void) const;
 	bool	IsPure(void) const;
 	bool	IsInBlock(void) const;
+	bool	IsSame(SCPPSignature* psOther);
 };
 
 

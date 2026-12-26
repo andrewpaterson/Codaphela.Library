@@ -39,6 +39,7 @@ void CCPPAccess::Init(CCPPUnit* pcUnit)
 	mpcUnit = pcUnit;
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mbClassAlone = false;
+	mcFriends.Init(pcUnit);
 }
 
 
@@ -127,7 +128,7 @@ bool CCPPAccess::Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSynta
 	size							i;
 
 	iDeclared = DeclaredAccess(pcDeclaration, &pcDeclaring);
-	if (iDeclared == CPPA_None)
+	if ((iDeclared == CPPA_None) || mcFriends.IsCompared(pcNode))
 	{
 		return true;
 	}
@@ -628,11 +629,9 @@ bool CCPPAccess::IsNestedIn(CCPPSymbol* pcNested, CCPPSymbol* pcClass)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether pcNode is in a friend of the class: the function being written,
-// or the one pcNode is in the declaration of, is one a friend declaration
-// among the class's members names, or pcNode is in a member of a class one
-// names.  A friend function is known by its name alone, so every function
-// of the name is the class's friend: more than the language allows.
-// [class.friend]
+// or the one pcNode is in the declaration of, is the one a friend
+// declaration among the class's members names (CCPPFriends), or pcNode is
+// in a member of a class one names.  [class.friend]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcInstance, CCPPSyntax* pcNode)
@@ -642,9 +641,11 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcIn
 	CCPPSyntaxFunctionDefinition*	pcDefinition;
 	CCPPSyntaxTypeSpecifier*		pcType;
 	CCPPSyntaxName*					pcName;
+	SCPPSubstitution*				psSubstitution;
 	size							i;
 	size							j;
 
+	psSubstitution = Substitution(pcNode);
 	for (i = 0; i < pcClass->macpMembers.NumElements(); i++)
 	{
 		pcMember = pcClass->macpMembers.GetPtr(i);
@@ -655,7 +656,7 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcIn
 		if (pcMember && (pcMember->GetKind() == CPPS_FunctionDefinition))
 		{
 			pcDefinition = (CCPPSyntaxFunctionDefinition*)pcMember;
-			if (pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_FRIEND) && IsFriendFunction(pcDefinition->mpcDeclarator, pcInstance, pcNode))
+			if (pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_FRIEND) && mcFriends.IsFriend(pcClass, pcInstance, pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, pcNode, psSubstitution, !mbClassAlone))
 			{
 				return true;
 			}
@@ -671,7 +672,7 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcIn
 		}
 		for (j = 0; j < pcDeclaration->macpDeclarators.NumElements(); j++)
 		{
-			if ((pcDeclaration->macpDeclarators.GetPtr(j)->GetKind() == CPPS_InitDeclarator) && IsFriendFunction(((CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(j))->mpcDeclarator, pcInstance, pcNode))
+			if ((pcDeclaration->macpDeclarators.GetPtr(j)->GetKind() == CPPS_InitDeclarator) && mcFriends.IsFriend(pcClass, pcInstance, pcDeclaration->mpcSpecifiers, ((CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(j))->mpcDeclarator, pcNode, psSubstitution, !mbClassAlone))
 			{
 				return true;
 			}
@@ -694,101 +695,6 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPClass* pcIn
 		}
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether pcNode is in the declaration, outside any function's body, of a
-// function that has the name pcFriend, a friend declaration's declarator,
-// declares: its return type or a parameter's type, A::I h(A::I p).  A
-// function declared in a body names them as the function whose body it is.
-// [class.access] 6
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsFriendDeclaration(CCPPSyntaxDeclarator* pcFriend, CCPPSyntax* pcNode)
-{
-	CCPPSyntax*				pcParent;
-	CCPPSyntaxDeclarator*	pcDeclarator;
-	CCPPSyntaxDeclarator*	pcFunction;
-
-	pcFunction = NULL;
-	for (pcParent = pcNode; pcParent; pcParent = pcParent->mpcParent)
-	{
-		if (pcParent->GetKind() == CPPS_CompoundStatement)
-		{
-			return false;
-		}
-		pcDeclarator = DeclaratorOf(pcParent);
-		if (!pcFunction && pcDeclarator && pcDeclarator->GetName() && pcDeclarator->IsFunction())
-		{
-			pcFunction = pcDeclarator;
-		}
-	}
-	return pcFunction && (mpcUnit->GetFunctionName(pcFunction->GetName()->GetLast()) == mpcUnit->GetFunctionName(pcFriend->GetName()->GetLast()));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the function being written has the name a friend declaration's
-// declarator declares.  friend int Only<int>(int) is one specialisation of
-// the template: the function must be the instance for those arguments, which
-// in a class template, friend int F<T>(T), are those of the class's instance
-// pcInstance: where that isn't known, no function is.  [temp.friend] 1
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcInstance, CCPPSyntax* pcNode)
-{
-	CCPPFunction*				pcFunction;
-	CCPPTemplate*				pcTemplate;
-	SCPPSubstitution*			psSubstitution;
-	CCPPSyntaxNameComponent*	pcComponent;
-	CChars*						pszFunction;
-	CChars						szArguments;
-	int64						lliName;
-	int64						lliFunction;
-	bool						bSame;
-
-	psSubstitution = Substitution(pcNode);
-	pcFunction = (mbClassAlone || psSubstitution) ? NULL : mpcUnit->GetClosures()->OuterFunction();
-	pcTemplate = psSubstitution ? psSubstitution->pcTemplate : (pcFunction ? pcFunction->mpcTemplate : NULL);
-	if (!pcDeclarator || !pcDeclarator->GetName())
-	{
-		return false;
-	}
-	if (!psSubstitution && IsFriendDeclaration(pcDeclarator, pcNode))
-	{
-		return true;
-	}
-	if (!pcFunction && !pcTemplate)
-	{
-		return false;
-	}
-	pcComponent = pcDeclarator->GetName()->GetLast();
-	lliName = mpcUnit->GetFunctionName(pcComponent);
-	lliFunction = pcFunction ? pcFunction->mlliName : ((pcTemplate->mpcSymbol && !pcTemplate->mbMemberTemplate) ? pcTemplate->mpcSymbol->mlliName : pcTemplate->mlliName);
-	if ((lliName == -1) || (lliName != lliFunction))
-	{
-		return false;
-	}
-	if (!pcComponent->mbTemplateArguments || (pcComponent->macpTemplateArguments.NumElements() == 0) || !pcTemplate || !pcTemplate->mpcDeclaration)
-	{
-		return true;
-	}
-	pszFunction = pcFunction ? &pcFunction->mszArguments : psSubstitution->pszArguments;
-	if (!pszFunction)
-	{
-		return true;
-	}
-	szArguments.Init();
-	mpcUnit->GetContext()->EnterBindings(pcInstance ? pcInstance->mpcBindings : NULL);
-	mpcDiagnostics->BeginQuiet();
-	bSame = mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcDeclarator, NULL) && szArguments.Equals(pszFunction);
-	mpcDiagnostics->EndQuiet();
-	mpcUnit->GetContext()->LeaveBindings();
-	szArguments.Kill();
-	return bSame;
 }
 
 
