@@ -227,7 +227,8 @@ the type `B`, as an argument and elsewhere (`Same< ::B, B>`; [basic.lookup.qual]
 <!-- tests TempNonTypeArguments TempNonTypeStringLiteralRefused TempNonTypeNoLinkageRefused
 TempNonTypeSubobjectRefused TempNonTypeNotConstantRefused TempNonTypeNarrowingRefused
 TempPointerParameterTypedef
-TempValueArgumentExtremes PointerTemplateArgument -->
+TempValueArgumentExtremes PointerTemplateArgument TempArgumentDependentType*
+TempArgumentFunctionOtherTypeRefused -->
 
 What a non-type parameter takes depends on its type ([temp.arg.nontype] p1)
 `#!case TempNonTypeArguments` `#!case PointerTemplateArgument`:
@@ -240,6 +241,12 @@ What a non-type parameter takes depends on its type ([temp.arg.nontype] p1)
 | A reference | An object or function with linkage (`D<g>`) |
 | A pointer to a member | `&S::m` |
 | `std::nullptr_t` | `nullptr` |
+
+The parameter's type may be another parameter's, `template<class T, T P>`: the argument is then what
+the type given for `T` takes, `&g` for an `int (*)(int)` `#!case TempArgumentDependentTypeFunction`,
+and an object, a reference or a member for a pointer or a reference to one
+`#!case TempArgumentDependentTypeObject`.  A function of another type isn't converted
+`#!case TempArgumentDependentTypeOtherRefused` `#!case TempArgumentFunctionOtherTypeRefused`.
 
 These are refused: a string literal ([temp.arg.nontype] p2,
 `#!case TempNonTypeStringLiteralRefused`); the address of an object without linkage, a static local

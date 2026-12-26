@@ -159,8 +159,9 @@ bool CCPPConstantFolder::FloatConstant(CCPPSyntax* pcExpression, double* pfValue
 // the tree can't give may be run.  What doesn't fold either isn't a
 // constant or, by its kind, may be one only running it gives
 // (CPPFO_Run): a name, a member or an element (of a constant object), *
-// of a pointer, a comparison or a difference (of what aren't integers), a
-// cast but dynamic_cast, an object made, and an operator function's call.
+// of a pointer, .* and ->*, a comparison or a difference (of what aren't
+// integers), a cast but dynamic_cast, an object made, and an operator
+// function's call.
 //
 //////////////////////////////////////////////////////////////////////////
 ECPPFold CCPPConstantFolder::Fold(CCPPSyntax* pcExpression, SCPPConstant* psValue)
@@ -278,7 +279,7 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 
 	case CPPS_BinaryExpression:
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		*pbRunnable = IsCPPComparison(pcBinary->meOperator) || (pcBinary->meOperator == CT_Subtract);
+		*pbRunnable = IsCPPComparison(pcBinary->meOperator) || (pcBinary->meOperator == CT_Subtract) || pcBinary->IsMemberPointerOperator();
 		if (CallsOperator(pcBinary))
 		{
 			*pbRunnable = true;
@@ -1000,6 +1001,7 @@ SCPP65Type* CCPPConstantFolder::ObjectConstantType(CCPPSyntax* pcExpression)
 bool CCPPConstantFolder::NamesConstexpr(CCPPSyntax* pcNode)
 {
 	CCPPSymbol*						pcSymbol;
+	SCPPBinding*					psBinding;
 	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
 	size							i;
 	CCPPVariable*					pcVariable;
@@ -1017,6 +1019,12 @@ bool CCPPConstantFolder::NamesConstexpr(CCPPSyntax* pcNode)
 	if (pcNode->GetKind() == CPPS_IdExpression)
 	{
 		pcSymbol = ((CCPPSyntaxIdExpression*)pcNode)->mpcName->mpcSymbol;
+		psBinding = (pcSymbol && (pcSymbol->meKind == CPPSK_ValueParameter)) ? mpcContext->FindBinding(pcSymbol) : NULL;
+		if (psBinding && psBinding->pcArgument)
+		{
+			//A template's pointer or reference parameter is the address its argument is: a constant.
+			return true;
+		}
 		pcSpecifiers = pcSymbol ? pcSymbol->DeclSpecifiers() : NULL;
 		return pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_CONSTEXPR);
 	}
@@ -1079,6 +1087,11 @@ bool CCPPConstantFolder::ConstexprCall(CCPPSyntaxCallExpression* pcCall, SCPPCon
 	mpcDiagnostics->BeginSilent();
 	bBound = mpcBinder->Bind(pcCall, &cBound, false);
 	mpcDiagnostics->EndSilent();
+	if (bBound && ((cBound.meHow == CPPBC_Pointer) || (cBound.meHow == CPPBC_MemberPointer)))
+	{
+		//p(3) and (x.*p)(3): what function a constant pointer is to is known by running it.  [expr.const] 2
+		return RunConstant(pcCall, psValue);
+	}
 	return bBound && ConstexprResult(cBound.mpcFunction, pcCall, psValue);
 }
 

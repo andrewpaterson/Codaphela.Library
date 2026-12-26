@@ -300,9 +300,9 @@ bool CCPPArgumentBinder::BindValueParameter(CCPPSyntaxParameter* pcValue, size u
 	bool			bResult;
 
 	psBinding = pcBindings->macBindings.Tail();
-	if (psArgument && IsEntityParameter(pcValue))
+	if (psArgument && IsEntityParameter(pcValue, pcBindings, psSources->pcTemplate))
 	{
-		return BindEntity(psBinding, psArgument, pcBindings, psSources->pszArguments);
+		return BindEntity(psBinding, psArgument, pcValue, pcBindings, psSources);
 	}
 	bResult = true;
 	if (psArgument)
@@ -429,12 +429,13 @@ SCPP65Type* CCPPArgumentBinder::ValueParameterType(CCPPSymbol* pcParameter, SCPP
 //////////////////////////////////////////////////////////////////////////
 //
 // True if a non-type template parameter is a pointer or a reference
-// (template<int* P>, template<int (*F)(int)>, template<int& R>, or a
-// typedef of one): its
-// argument names an object or a function, not a value.
+// (template<int* P>, template<int (*F)(int)>, template<int& R>, a typedef
+// of one, or P of template<class T, T P> where T is one): its argument
+// names an object, a function or a member, not a value.  The parameters
+// before it are bound in pcBindings.  [temp.arg.nontype] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::IsEntityParameter(CCPPSyntaxParameter* pcParameter)
+bool CCPPArgumentBinder::IsEntityParameter(CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate)
 {
 	CCPPSyntaxTypeSpecifier*	pcSpecifier;
 	SCPP65Type*					psType;
@@ -446,14 +447,54 @@ bool CCPPArgumentBinder::IsEntityParameter(CCPPSyntaxParameter* pcParameter)
 
 	//A typedef of one, template<PF F> with typedef int (*PF)();, is one too.  [dcl.typedef] 1
 	pcSpecifier = pcParameter->mpcSpecifiers ? pcParameter->mpcSpecifiers->mpcType : NULL;
-	if (!pcSpecifier || (pcSpecifier->GetKind() != CPPS_NamedTypeSpecifier) || !((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol || (((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol->meKind != CPPSK_Typedef))
+	if (!pcSpecifier || (pcSpecifier->GetKind() != CPPS_NamedTypeSpecifier))
 	{
 		return false;
 	}
+	psType = BoundParameterType(pcParameter, pcBindings, pcTemplate);
+	return psType && (psType->IsPointer() || psType->IsReference() || psType->IsMemberPointer());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of a non-type parameter: the parameters before it are bound in
+// pcBindings, and those of the class template that pcTemplate, if any, is
+// a member of by its instance.  NULL if it can't be worked out.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPArgumentBinder::BoundParameterType(CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate)
+{
+	SCPP65Type*	psType;
+
+	EnterDefault(pcBindings, pcTemplate);
 	mpcDiagnostics->BeginQuiet();
 	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
 	mpcDiagnostics->EndQuiet();
-	return psType && (psType->IsPointer() || psType->IsReference());
+	LeaveDefault(pcBindings);
+	return psType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of function that a parameter of psType, a pointer or a
+// reference to one, wants of its argument; NULL if it is neither, or
+// psType is NULL, as it isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+static SCPP65Type* FunctionWanted(SCPP65Type* psType)
+{
+	if (!psType)
+	{
+		return NULL;
+	}
+	psType = psType->WithoutReference();
+	if (psType->IsPointer() && !psType->IsMemberPointer())
+	{
+		psType = psType->psBase;
+	}
+	return (psType && psType->IsFunction()) ? psType : NULL;
 }
 
 
@@ -467,8 +508,10 @@ bool CCPPArgumentBinder::IsEntityParameter(CCPPSyntaxParameter* pcParameter)
 // [temp.type] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments)
+bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, SCPPArgumentSources* psSources)
 {
+	CChars*			pszArguments;
+	SCPP65Type*		psWanted;
 	CCPPSyntax*		pcEntity;
 	CCPPSymbol*		pcSymbol;
 	CCPPVariable*	pcVariable;
@@ -476,6 +519,7 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 	CCPPFunction*	pcFunction;
 	bool			bAddress;
 
+	pszArguments = psSources->pszArguments;
 	pcEntity = psArgument->bExpanded ? NULL : CCPPSyntaxUnaryExpression::AddressOperand(psArgument->pcArgument);
 	bAddress = pcEntity != NULL;
 	if (!bAddress && !psArgument->bExpanded)
@@ -517,12 +561,14 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 	if (!pcVariable)
 	{
 		//The parameter's type can use the parameters before it: template<class T, int (*F)(T)>.
-		pcBindings->mpcOuter = mpcContext->GetBindings();
-		mpcContext->EnterBindings(pcBindings);
-		pcFunction = EntityFunction((CCPPSyntaxIdExpression*)pcEntity, psBinding->pcParameter);
+		psWanted = FunctionWanted(BoundParameterType(pcParameter, pcBindings, psSources->pcTemplate));
+		pcFunction = EntityFunction((CCPPSyntaxIdExpression*)pcEntity, psWanted);
 		psBinding->pcFunction = pcFunction;
-		mpcContext->LeaveBindings();
-		pcBindings->mpcOuter = NULL;
+		if (pcFunction && psWanted && !mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)->Equals(psWanted))
+		{
+			//There are no conversions between pointers to functions.  [temp.arg.nontype] 5, [over.over] 7
+			return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument is a function of another type than the parameter's");
+		}
 		if (!pcFunction && pcSymbol && (pcSymbol->meKind == CPPSK_FunctionTemplate))
 		{
 			return mpcDiagnostics->Error(psArgument->pcArgument, "No instance of the function template has these arguments and the type wanted");
@@ -551,29 +597,16 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 //////////////////////////////////////////////////////////////////////////
 //
 // The function a name given for a pointer or reference to a function
-// parameter (pcParameter) is: the overload of the parameter's type, else
-// the only one; NULL if it can't be told.  [temp.arg.nontype] 1, [over.over]
+// parameter is: the overload of the type it wants (NULL if that isn't
+// known), else the only one; NULL if it can't be told.
+// [temp.arg.nontype] 1, [over.over]
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPArgumentBinder::EntityFunction(CCPPSyntaxIdExpression* pcEntity, CCPPSymbol* pcParameter)
+CCPPFunction* CCPPArgumentBinder::EntityFunction(CCPPSyntaxIdExpression* pcEntity, SCPP65Type* psType)
 {
-	SCPP65Type*		psType;
 	CCPPFunction*	pcFunction;
 	bool			bOverloaded;
 
-	psType = ValueParameterType(pcParameter, NULL);
-	if (psType)
-	{
-		psType = psType->WithoutReference();
-		if (psType->IsPointer() && !psType->IsMemberPointer())
-		{
-			psType = psType->psBase;
-		}
-		if (!psType || !psType->IsFunction())
-		{
-			psType = NULL;
-		}
-	}
 	mpcDiagnostics->BeginQuiet();
 	pcFunction = mpcUnit->GetBinder()->FindAddressedFunction(pcEntity->mpcName, mpcUnit->GetFunctionName(pcEntity->mpcName), psType, pcEntity, &bOverloaded);
 	mpcDiagnostics->EndQuiet();

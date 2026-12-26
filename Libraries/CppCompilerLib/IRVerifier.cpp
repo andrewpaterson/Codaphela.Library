@@ -638,7 +638,7 @@ void CIRVerifier::CheckInstruction(CIRBlock* pcBlock, size uiIndex)
 		CheckConversion(psInstruction, psOpcode);
 	}
 	CheckResult(psInstruction, psOpcode);
-	if (psInstruction->uiFlags & ~(psOpcode->uiFlags | IRF_FullExpression | ((psInstruction->uiOpcode == IRO_Load) ? IRF_ObjectPiece : 0) | (IsIRSignedWrapping(psInstruction->uiOpcode) ? IRF_NoSignedWrap : 0)))
+	if (psInstruction->uiFlags & ~(psOpcode->uiFlags | IRF_FullExpression | ((psInstruction->uiOpcode == IRO_Load) ? IRF_ObjectPiece : 0) | ((psInstruction->uiOpcode == IRO_PtrToI) ? IRF_CastAddress : 0) | (IsIRSignedWrapping(psInstruction->uiOpcode) ? IRF_NoSignedWrap : 0)))
 	{
 		Error("Flag not allowed on the opcode.", psOpcode->szName);
 	}

@@ -2401,13 +2401,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       this entry didn't say: a name two bases have is ambiguous for its address, N::g looks in N's directives only when
       N has no g ([namespace.qual] 2), and a call's arguments' namespaces bring no directives ([basic.lookup.argdep] 4).
       13 cases in Clause13v.txt, two in Clause03.txt.
-  132. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): valid code
+  132. Built 2026-12-26 (added 2026-12-25, the user's standing rule; found building B126, and older than it): valid code
       refused.  A pointer to a function in constants: a call through a constexpr one, constexpr int (*p)(S, int) = &g;
       int a[p(s, 4)];, "An array size must be a positive constant" ([expr.const] 2), and a function as the argument of a
       parameter whose type is another's, template<class T, T P> struct C; C<int (*)(S, int), &g>, "The template
       argument must be a constant" ([temp.arg.nontype] 1).
         a. The interpreter calls the function a constant pointer is of, and the argument is bound by the type T is.
         b. As B66's c.
+      Built: a pointer to a member function too, and in the interpreter .* and ->*, comparisons of pointers to members
+      and their conversions to a derived class.  An address cast to a number the width of a pointer was a constant, and
+      isn't now ([expr.const] 2).  Eight cases in Clause05w.txt, four in Clause14c.txt.  What it found of a template's
+      arguments that are addresses is B140.
   133. Planned (added 2026-12-25, the user's standing rule; found building B128, and older than it): valid code
       refused.  A specialisation's static data member is taken for the class template's of the same name: with
       template<class T> class B { static const int k = 1; }; and a partial specialisation B<T*> whose k is public,

@@ -144,6 +144,8 @@ enum EIRShape
 //written, and allowed on every opcode.
 #define IRF_ObjectPiece	0x08		//load: a piece of an object copied in a constant's IR, whose bytes may have no value
 //(CIRInterpreter::Load).  Not written.
+#define IRF_CastAddress	0x08		//ptrtoi: a cast the program writes, in a constant's IR: an address is no number until the
+//program is linked (CIRInterpreter::Integer).  Not written.
 
 
 //What optimising may do with an opcode's instructions.

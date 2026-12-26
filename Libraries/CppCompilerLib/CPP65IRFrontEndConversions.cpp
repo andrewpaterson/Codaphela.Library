@@ -625,6 +625,7 @@ bool CCPP65IRFrontEnd::Convert(SCPP65IRValue* psValue, SCPP65Type* psTo)
 	SIRType			sFrom;
 	SIRType			sTo;
 	SIRReference	sCondition;
+	size			uiFirst;
 	int				iOffset;
 
 	psFrom = psValue->psType;
@@ -694,7 +695,13 @@ bool CCPP65IRFrontEnd::Convert(SCPP65IRValue* psValue, SCPP65Type* psTo)
 		return true;
 	}
 
+	uiFirst = mpcBlock->masInstructions.NumElements();
 	psValue->sValue = ConvertIR(psValue->sValue, sFrom, sTo, psFrom->bSigned && (psFrom->eKind == CPP65TK_Integer));
+	if (mbConstants && sFrom.IsPointer() && !sTo.IsPointer() && (uiFirst < mpcBlock->masInstructions.NumElements()))
+	{
+		//The conversion to an integer as wide as the pointer, which is the first.
+		mpcBlock->masInstructions.Get(uiFirst)->uiFlags |= IRF_CastAddress;
+	}
 	psValue->psType = psTo;
 	return true;
 }
