@@ -61,10 +61,6 @@ public:
 
 	uint64					GetTotalAllocatedMemory(void);
 
-protected:
-	size					RemoveNode(CArrayVoidPtr* pav, size i, SDataMemoryAllocation* psAlloc, SFNode* psNode, CFreeList* pcList);
-	size					RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, CFreeList* pcList);
-
 private:
 	CFreeList*				GetOrAddFreeList(size iElementSize);
 	void*					AllocateInFreeList(CFreeList* pcFreeList, size uiElementSize);
