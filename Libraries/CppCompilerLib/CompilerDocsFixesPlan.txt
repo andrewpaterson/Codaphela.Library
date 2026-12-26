@@ -1,0 +1,97 @@
+Status: not started 2026-12-26 — a plan, not a go-ahead; the decisions at its end are open
+
+Compiler documentation fixes (plan, 2026-12-26)
+===============================================
+
+All 58 compiler pages were read in full, every line; about 535 findings came out of it. No page has been changed.
+The findings, each with file, line, evidence and proposed words, are the fourteen reports in
+/home/andrew/tmp/compiler-docs-review/ on the machine that read them (report-A-... to report-N-...), not in a repository. A finding is cited below as letter and
+number: H2 is finding 2 of report H. I spot-checked twelve of the worst against N4140, the code and git; all held.
+
+What was found, in short
+------------------------
+
+- Links, anchors, #!case names and the test coverage check are all clean. Spelling is clean.
+- About 60 errors of fact or stale statements, about 55 wrong N4140 citations, about 90 inconsistencies.
+- The closing sections ("Left to the implementation", "Where the compiler differs") have drifted from their pages.
+- The design pages are the weakest: plan files, step numbers, dated diary, stale counts and Not done lists.
+- The rest, about 300, is writing: case lists run into prose, lost referents, paragraphs of several ideas.
+
+Step 1: errors of fact and stale statements (about 60)
+------------------------------------------------------
+
+- Entry pages: size_t 32 bits on the W65C816 (A1); narrow multiply warning (A2); __ in names (A3); Listing/ path (A5, A6).
+- Exceptions: uncaught_exception in a terminate handler (H1); atexit exception "lost" (H2); throw() terminates (H3); 65C64 suffixes in debug.md (H4).
+- Overloading: four "Where the compiler differs" entries the body and the cases contradict (N1 to N4).
+- Access: &B::F of a protected member "is taken" (M1). Declarations: enumerations no type holds "accepted" (L1); __Unnamed0__ label (L3).
+- Enumeration's underlying type list misses unsigned long long in three pages (G1, L2).
+- Libc65: math.h's forms (E1); malloc aligned to 4, not 8 (E2, K5); soft float figures (E3); stdlibW65C816.asm listed (E4); heap past 16MB (E17).
+- Calling: interrupt handlers and memcpy (C1); register arguments and class parameters (C2, C3); "more than 3 times" (C9).
+- Output, linker, assembler: tdata and tinit sections (D1); linker step order (D2, D3); alignas on the W65C816 (D4); Limit (D8).
+- IR: thrown (B2); inbank (B3); copy's form (B4); ConstantDivisions "(W65C816)" (B5); profile limit on the 65C64 (B7).
+- Lexical: pp-number's p+ (I1); '\q' "undefined" (I2); 'abcde' a long on both (I3); __STDC__ row (I7).
+- Casts: delete of void* "undefined" (K2); new alignment in basic.md (K4); 3 << 30 (K9); first array bound (K10).
+- Design: stale counts 180, 3,174, 215/76/106/69 (F2, F6, F10); dead commit hash (F9); left-out tables (F11, F12); X65C64.asm (F14); self-hosting's files blocker (F15); TailCallPlan "still open" (B1, F1).
+- The remaining errors in each report's section A, in its order.
+
+Step 2: N4140 citations (about 55)
+----------------------------------
+
+- Fix each wrong section or paragraph as proposed: J3 (eleven in expressions.md), I4 to I6, I16, I17, L5, L6, L22, M2, M10, M11, N5 to N9, N16, N17, K13, K20, H6, D5, E5, E6, G2, G12, F8.
+- C++17's rule given as C++14's: sized operator delete (K1, F7), parameter lifetime (J1), [dcl.init] 17.6.3 (M2, F8), default argument's sizeof (L4), N3922 (L13).
+- Check basic.md's citations first: its reader did not reach them (I18, I19, I29 are from reading only).
+
+Step 3: closing sections brought in step with their pages
+---------------------------------------------------------
+
+- Every entry of "Left to the implementation" and "Where the compiler differs" said in the body, and the other way: J7, J9, K6 to K8, K12, K13, L14 to L16, M3 to M8, N14, N15, N22, I10, I11, H10.
+- Add the two closing sections to lexical.md, conversions.md and operators.md, which lack them (I9, J10).
+- Then compare each page's table with reference/index.md's implementation-defined table.
+
+Step 4: one fact, one wording, across pages
+-------------------------------------------
+
+- Four output kinds, not three (A8, D7). <platform>, not <toolchain> or <target> (A6, H30).
+- "kernal" throughout (E19, H24, F26). One name for the Lib65 suites (A18, B18, F26). "parentheses" (J38).
+- Examples that drift from the pinned tests in names.md (G5, G9, G10, G15) and the Sum listing (A11).
+- User page against design page: B8, B9, C5, C8, C12, E7.
+
+Step 5: order and structure
+---------------------------
+
+- Move sections: startup.md's "Each thread's own" (E11); libc65.md's sections (E12); inside.md's "Building a program" (A, part B); debug and diagnostics headings (A13, H25); linker.md (D29); enumerations (L19); conditional operator (J12).
+- Turn case lists written as prose into lists or tables, the commonest fault on every reference page.
+
+Step 6: design pages
+--------------------
+
+- Not done lists and status made true (B11, C4, F4, F5, D6).
+- Plan files, step and finding numbers, and decision dates taken out, measurements' dates kept (B10, B12, C16, C18, D18, E8, E10, F28 to F30).
+- Cut what a design page repeats from its user page (B20, C's split list, E33).
+
+Step 7: writing (about 300)
+---------------------------
+
+- Each report's WRITING findings, page by page, with the proposed words; then the "about N more" each report counts but does not list, found again by reading.
+
+Step 8: what the readers did not reach
+--------------------------------------
+
+- Each report's last section lists claims not checked against code or tests; check those, most of all the "(tried)" claims (51) and the design pages' measurements.
+
+For each step
+-------------
+
+- One commit a page or a small group of pages, in the page's own repository, not pushed.
+- After each: tools/check_test_coverage.py, then web.py build (strict), since anchors and hidden test comments move.
+- Copy the fourteen reports out of ~/tmp into the repository first if this plan is to be built over several days.
+
+Decisions I need before building
+--------------------------------
+
+- Navigation order: move Libc65, the assembler and the linker before the Reference (A, part B)?
+- Split templates.md (16,000 words) into three pages (N, part B)?
+- "(tried)": explain it once on reference/index.md, or give each a case, or drop it?
+- Case citations: always in brackets, or leave the bare ones?
+- Design pages: may they still name plan files and dates at all? Move the FAT section to BaseLib's page (E13)?
+- Findings that are the code's, not the page's: __is_polymorphic with only virtual bases (G3), sized operator delete (K1, K3), __STDCPP_DEFAULT_NEW_ALIGNMENT__ as 8UL (I8), __MatchExact undeclared (H5), hcp65build -help (A5). Fix the code, or write the page to say what it does?
