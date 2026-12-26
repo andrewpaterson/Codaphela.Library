@@ -834,6 +834,8 @@ OverAddressWrittenNoMatchRefused
 OverAddressWrittenNoTargetRefused OverAddressWrittenArgumentRefused
 OverOperatorAddress OverOperatorAddressNoTargetRefused OverOperatorAddressUndeclaredRefused
 OverOperatorAddressTemplate OverOperatorAddressMember
+OverAddressNamespaces* OverAddressGlobalAndNamespaceRefused OverAddressCLinkage OverAddressBases
+OverAddressTwoBases*
 TestCPP65IROverloadedFunctionPointers TestCPP816OverloadedFunctionPointers -->
 
 An overloaded function's name used without a call, with or without `&`, means the overload whose
@@ -895,6 +897,25 @@ well `#!case OverAddressWrittenArgument`, and one argument when they are one ins
 Refused are a target none of the instances has the type of `#!case OverAddressWrittenNoMatchRefused`
 `#!case OverAddressWrittenArgumentRefused`, and `auto p = f<char>` of two templates
 `#!case OverAddressWrittenNoTargetRefused`.
+
+The overloads are those of every namespace the name is found in.  With `using namespace M;` and
+`using namespace N;`, each with a `g`, the target picks the one of its type
+`#!case OverAddressNamespaces`.  Two of the type wanted are two functions, and ambiguous (p4):
+
+- in two namespaces `#!case OverAddressNamespacesRefused`, or in one and the global namespace
+  `#!case OverAddressGlobalAndNamespaceRefused`;
+- as an argument `#!case OverAddressNamespacesArgumentRefused`, a cast's operand
+  `#!case OverAddressNamespacesCastRefused`, a template's argument
+  `#!case OverAddressNamespacesTemplateArgumentRefused` or for a reference
+  `#!case OverAddressNamespacesReferenceRefused`;
+- where a namespace's directives find both, `P::g` `#!case OverAddressNamespacesQualifiedRefused`.
+
+An `extern "C"` function declared in both is one function, and isn't
+`#!case OverAddressCLinkage`.  A class's bases aren't overloads of one another: a name in the
+class hides them, and one base's is taken `#!case OverAddressBases`, but one that two bases have is
+ambiguous before the target is looked at ([class.member.lookup] p7), static
+`#!case OverAddressTwoBasesRefused` or not `#!case OverAddressTwoBasesMemberRefused`, and in the
+class's own members `#!case OverAddressTwoBasesUnqualifiedRefused`.
 
 A target with no overload of its type is refused, `int (*p)(double) = F` of `F(int)` and `F(long)`
 `#!case OverAddressNoMatchRefused`; and so is a use with no target, `auto p = F`

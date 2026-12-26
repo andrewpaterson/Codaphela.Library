@@ -271,6 +271,7 @@ CCPPSyntaxDeclaration* CCPPParser::ParseNamespace(CCPPSyntax* pcParent)
 	if (pcNamespace->mbInline && (lliName != -1))
 	{
 		mpcScope->mapcUsings.Add(pcScope);
+		pcScope->mbInline = true;
 	}
 
 	pcNamespace->mpcScope = pcScope;

@@ -1123,7 +1123,11 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 	pcFound = mpcBinder->FindAddressedFunction(pcName, lliName, psTarget, pcNode, &bOverloaded);
 	if (bOverloaded)
 	{
-		Error(pcNode, "The address of an overloaded function needs the type of the function it is for");
+		//(Unless it has been said that it is ambiguous.)
+		if (!mpcDiagnostics->HasErrorAt(pcNode))
+		{
+			Error(pcNode, "The address of an overloaded function needs the type of the function it is for");
+		}
 		return NULL;
 	}
 	if (!pcFound)
@@ -1232,7 +1236,10 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 	pcFunction = mpcBinder->FindMemberFunction(pcClass, pcId, psTarget, &pcFoundClass, &bOverloaded);
 	if (bOverloaded)
 	{
-		Error(pcId, "The address of an overloaded function needs the type of the function it is for");
+		if (!mpcDiagnostics->HasErrorAt(pcId))
+		{
+			Error(pcId, "The address of an overloaded function needs the type of the function it is for");
+		}
 		return true;
 	}
 	if (pcFunction && !mpcBinder->ReachesFunction(pcFunction, pcClass, pcId))

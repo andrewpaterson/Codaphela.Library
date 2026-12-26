@@ -874,7 +874,7 @@ void CCPPSyntaxBlockWriting::WriteAll(void)
 		U8((uint8)pcScope->meKind);
 		U16(Scope(pcScope->mpcParent));
 		U16(Symbol(pcScope->mpcOwner));
-		U8(pcScope->mbDependent ? 1 : 0);
+		U8((pcScope->mbDependent ? 1 : 0) | (pcScope->mbInline ? 2 : 0));
 		U32(pcScope->muiDependentBases);
 		U16(Scope(pcScope->mpcQualifier));
 		U16(Add((uint16)pcScope->mapcBases.NumElements()));
@@ -1642,7 +1642,9 @@ CCPPSyntax* CCPPSyntaxBlockReader::Read(uint8* puiBlock, size uiLength, CCPPSynt
 		pcScope->meKind = (ECPPScopeKind)cReading.U8();
 		pcScope->mpcParent = cReading.Scope(cReading.U16());
 		pcScope->mpcOwner = cReading.Symbol(cReading.U16());
-		pcScope->mbDependent = cReading.U8() != 0;
+		uiFlags = cReading.U8();
+		pcScope->mbDependent = (uiFlags & 1) != 0;
+		pcScope->mbInline = (uiFlags & 2) != 0;
 		pcScope->muiDependentBases = cReading.U32();
 		pcScope->mpcQualifier = cReading.Scope(cReading.U16());
 		uiCount = cReading.U16();
