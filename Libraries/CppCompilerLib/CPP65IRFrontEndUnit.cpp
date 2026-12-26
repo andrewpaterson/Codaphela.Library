@@ -140,7 +140,10 @@ void CCPP65IRFrontEnd::InlineUnit(void)
 			//What the back end kept is the new code's (a function that fails keeps its old code, and what was kept for it).
 			FreeWritten(psWritten);
 			psWritten->pcBackend = pcWritten;
-			CCPP65Assembly::PutCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), ui - 1, szCode.Text(), szCode.Length(), &psWritten->uiPieces);
+			if (!CCPP65Assembly::PutCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), ui - 1, szCode.Text(), szCode.Length(), &psWritten->uiPieces))
+			{
+				CodeLost(psWritten);
+			}
 		}
 		else
 		{
@@ -179,6 +182,19 @@ void CCPP65IRFrontEnd::KeptCodeStale(SCPP65IRWritten* psWritten)
 	AppendUnsupported(&szMessage);
 	mpcDiagnostics->Error(psWritten->pcDefinition, szMessage.Text());
 	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function whose code the unit's spill store didn't keep or give back, or
+// there was no memory to read it into: an error, since the store may still
+// have the code it had before.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::CodeLost(SCPP65IRWritten* psWritten)
+{
+	mpcDiagnostics->Error(psWritten->pcDefinition, "The function's code could not be stored or read back (out of memory, or the spill store failed)");
 }
 
 
@@ -233,7 +249,14 @@ bool CCPP65IRFrontEnd::FinishUnit(void)
 	{
 		psWritten = masWritten.Get(ui);
 		szCode.Init();
-		CCPP65Assembly::GetCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), ui, psWritten->uiPieces, &szCode);
+		if (!CCPP65Assembly::GetCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), ui, psWritten->uiPieces, &szCode))
+		{
+			CodeLost(psWritten);
+			FreeWritten(psWritten);
+			mpcUnit->GetCodePieces()->Add(&psWritten->uiPieces);
+			szCode.Kill();
+			continue;
+		}
 		if (mpcBackend)
 		{
 			mpcBackend->FinishFunction(&szCode, psWritten->szLabel.Text(), psWritten->pcBackend, !psWritten->pcFunction || CIRInterprocedural::IsRecursive(&mcModule, psWritten->pcFunction), FrameProfile(psWritten));
@@ -267,7 +290,10 @@ bool CCPP65IRFrontEnd::FinishUnit(void)
 		{
 			fprintf(stderr, "%s\n", szCode.Text());
 		}
-		CCPP65Assembly::PutCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), ui, szCode.Text(), szCode.Length(), &psWritten->uiPieces);
+		if (!CCPP65Assembly::PutCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), ui, szCode.Text(), szCode.Length(), &psWritten->uiPieces))
+		{
+			CodeLost(psWritten);
+		}
 		mpcUnit->GetCodePieces()->Add(&psWritten->uiPieces);
 		szCode.Kill();
 	}

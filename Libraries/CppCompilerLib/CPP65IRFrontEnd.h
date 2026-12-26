@@ -354,6 +354,7 @@ public:
 	void			PushExitNode(const char* szNode, const char* szFinaliser, bool bThread, bool bShared);
 	void			InlineUnit(void);
 	bool			FinishUnit(void);
+	void			CodeLost(SCPP65IRWritten* psWritten);
 	CArrayChars*	GetNotImported(void);
 	size			NumUnitFunctions(void);
 	CIRFunction*	GetUnitFunction(size uiFunction);

@@ -52,6 +52,7 @@ protected:
 	size							muiPiecePos;	//where in it,
 	CChars							mszLine;		//and the line read.
 	bool							mbDone;
+	bool							mbWhole;		//False once a piece or a line couldn't be read whole (IsWhole).
 
 	CReuseAllocator					mcPieceMalloc;	//mszPiece's and mszLine's memory, kept from one piece or line to
 	CReuseAllocator					mcLineMalloc;	//the next.
@@ -63,6 +64,7 @@ public:
 	CLargeChars*	GetText(void);
 	void			SetPieces(CArrayLargeTemplate<uint16>* pauiPieces);
 	bool			IsEmpty(void) const;
+	bool			IsWhole(void) const;
 
 	void			Rewind(void) override;
 	const char*		NextLine(void) override;
@@ -77,6 +79,7 @@ public:
 protected:
 	static size		Key(uint8* puiKey, uint32 uiUnit, lsize uiFunction, uint16 uiPiece);
 	bool			LoadPiece(void);
+	void			AppendToLine(const char* szStart, const char* szEnd);
 };
 
 
