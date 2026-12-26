@@ -35,6 +35,7 @@ void CCPPClassData::Init(CCPPUnit* pcUnit)
 	mpcMangler = pcUnit->GetMangler();
 	mpcTarget = pcUnit->GetTarget();
 	mpiLabels = pcUnit->GetLabelCounter();
+	mapcWaiting.Init();
 	mszThunks.Init();
 	mbPureVirtual = false;
 }
@@ -47,6 +48,7 @@ void CCPPClassData::Init(CCPPUnit* pcUnit)
 void CCPPClassData::Kill(void)
 {
 	mszThunks.Kill();
+	mapcWaiting.Kill();
 	mpiLabels = NULL;
 	mpcTarget = NULL;
 	mpcMangler = NULL;
@@ -421,7 +423,9 @@ void CCPPClassData::AppendVtableHeader(CCPPClass* pcClass, int iVtablePointer)
 //////////////////////////////////////////////////////////////////////////
 //
 // _Class__3: the class's type info, for typeid and dynamic_cast: its name and
-// kind (CPP65_TYPE_INFO_NAME_OFFSET), then every subobject of an object of the
+// kind (CPP65_TYPE_INFO_NAME_OFFSET; the kind's word has the class's size
+// from CPP65_TYPE_INFO_SIZE_SHIFT up, which ::delete of an object with a
+// virtual destructor reads), then every subobject of an object of the
 // class, the object itself first: the subobject class's type info, its
 // offset in the object and its flags (CPP65_TYPE_INFO_PUBLIC,
 // CPP65_TYPE_INFO_VIRTUAL, which virtual base it is or is in, and in the
@@ -431,19 +435,69 @@ void CCPPClassData::AppendVtableHeader(CCPPClass* pcClass, int iVtablePointer)
 // unit's own (CCPPClass::IsUnitClass).  The type infos of the bases are
 // written too.
 //
+// A class that isn't laid out yet, as T* and int T::* may name one, has no
+// size or bases to write: its type info waits for the unit's end
+// (WriteWaitingTypeInfos).
+//
 //////////////////////////////////////////////////////////////////////////
 void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
+{
+	if (pcClass->mbTypeInfo)
+	{
+		return;
+	}
+	if (!pcClass->IsComplete())
+	{
+		if (mapcWaiting.Find(pcClass) == ARRAY_ELEMENT_NOT_FOUND)
+		{
+			mapcWaiting.Add(pcClass);
+		}
+		return;
+	}
+	WriteTypeInfo(pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type infos that waited (EnsureTypeInfo) and weren't written since.
+// One of a class the unit never laid out has the class's name but neither
+// its size nor its bases: it is weak, so that the program has another
+// unit's, which laid the class out, if there is one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPClassData::WriteWaitingTypeInfos(void)
+{
+	size		i;
+	CCPPClass*	pcClass;
+
+	for (i = 0; i < mapcWaiting.NumElements(); i++)
+	{
+		pcClass = mapcWaiting.GetPtr(i);
+		if (!pcClass->mbTypeInfo)
+		{
+			WriteTypeInfo(pcClass);
+		}
+	}
+	mapcWaiting.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// EnsureTypeInfo's text, for a class whose type info isn't written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPClassData::WriteTypeInfo(CCPPClass* pcClass)
 {
 	CChars		szLabel;
 	CChars		szName;
 	CCPPClass*	pcVirtual;
 	size		i;
 	uint32		uiVtable;
+	uint32		uiBytes;
+	bool		bWeak;
 
-	if (pcClass->mbTypeInfo)
-	{
-		return;
-	}
 	pcClass->mbTypeInfo = true;
 
 	szLabel.Init();
@@ -455,13 +509,23 @@ void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
 	}
 	szName.Init();
 	AppendTypeInfoName(&szLabel, pcClass->mpsType, !pcClass->IsUnitClass(), &szName);
-	AppendDataSection(&szLabel, !pcClass->IsUnitClass());
+	bWeak = !pcClass->IsComplete() && !pcClass->IsUnitClass();
+	AppendDataSection(&szLabel, !pcClass->IsUnitClass() && !bWeak);
+	if (bWeak)
+	{
+		mpcData->GetClassText()->Append("\t\t.weak ")->Append(&szLabel)->AppendNewLine();
+	}
 	szLabel.Kill();
 	AppendAlign();
 	mpcMangler->AppendTypeInfoLabel(mpcData->GetClassText(), pcClass);
 	mpcData->GetClassText()->Append(':');
 	mpcData->GetClassText()->AppendNewLine();
-	AppendTypeInfoHeader(&szName, CPP65TIK_Class);
+	uiBytes = (uint32)pcClass->mpsType->iBytes;
+	if (uiBytes >= ((uint32)1 << (32 - CPP65_TYPE_INFO_SIZE_SHIFT)))
+	{
+		uiBytes = 0;
+	}
+	AppendTypeInfoHeader(&szName, CPP65TIK_Class | (uiBytes << CPP65_TYPE_INFO_SIZE_SHIFT));
 	uiVtable = 0;
 	if (pcClass->HasVtable() || (pcClass->macVirtualBases.NumElements() > 0))
 	{

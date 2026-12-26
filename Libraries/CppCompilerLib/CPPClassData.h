@@ -44,6 +44,7 @@ protected:
 	CCPPMangler*			mpcMangler;
 	CCPPTarget*				mpcTarget;
 	int*					mpiLabels;			//The unit's label counter, which the IR back end counts with too (CCPPUnit::GetLabelCounter).
+	CArrayTemplatePtr<CCPPClass>	mapcWaiting;	//Classes whose type info was asked for before they were laid out (WriteWaitingTypeInfos).
 	CChars					mszThunks;			//Adjust this, then jump to a virtual function: written after the unit's code.
 	bool					mbPureVirtual;		//A vtable has a pure virtual function, which calls R_Pure (CCPPUnit::AppendRuntime).
 
@@ -67,6 +68,8 @@ public:
 	int						VTTIndex(CCPPClass* pcClass, CCPPClass* pcBase);
 	void					AppendVtableHeader(CCPPClass* pcClass, int iVtablePointer);
 	void					EnsureTypeInfo(CCPPClass* pcClass);
+	void					WriteWaitingTypeInfos(void);
+	void					WriteTypeInfo(CCPPClass* pcClass);
 	void					AppendTypeInfoBases(CCPPClass* pcClass, int iOffset, uint32 uiFlags, uint32 uiHigh);
 	void					AppendTypeInfoHeader(CChars* pszName, uint32 uiKind);
 	void					AppendTypeInfoName(CChars* pszInfo, SCPP65Type* psType, bool bShared, CChars* pszName);

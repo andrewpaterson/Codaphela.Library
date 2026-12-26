@@ -313,6 +313,31 @@ SIRReference CCPP65IRFrontEnd::WholeObject(SIRReference sAddress, CCPPClass* pcF
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The start of the whole object that sAddress, a pcFrom that isn't null, is
+// or is a part of, as WholeObject gives it, and its size (*psBytes, a
+// size_t), from its own class's type info (CCPPClassData::EnsureTypeInfo).
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::DynamicObject(SIRReference sAddress, CCPPClass* pcFrom, SCPP65IRValue* psBytes)
+{
+	SIRType			sWord;
+	SIRReference	sTop;
+	SIRReference	sVtable;
+	SIRReference	sTypeInfo;
+	SIRReference	sKind;
+
+	sWord = IRIntegerType(CPP65_VTABLE_ENTRY_BYTES);
+	sTop = ObjectTop(AddressAt(sAddress, pcFrom->GetVtablePointerOffset()), &sVtable);
+	sTypeInfo = mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), AddressAt(sVtable, CPP65_VTABLE_TYPE_INFO_OFFSET));
+	sKind = mpcFunction->Load(mpcBlock, sWord, AddressAt(sTypeInfo, CPP65_TYPE_INFO_KIND_OFFSET));
+	psBytes->psType = mpcTypes->Size();
+	psBytes->sValue = ConvertIR(mpcFunction->Add(mpcBlock, IRO_LShr, sWord, sKind, mpcFunction->AddInteger(sWord, CPP65_TYPE_INFO_SIZE_SHIFT)), sWord, IRTypeOf(psBytes->psType), false);
+	return sTop;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The start of the whole object whose part's vtable pointer is at
 // sVtablePointer, and that part's vtable (*psVtable, if wanted).
 //

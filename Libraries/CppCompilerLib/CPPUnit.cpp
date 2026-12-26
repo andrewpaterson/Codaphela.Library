@@ -556,6 +556,7 @@ bool CCPPUnit::GenerateBeforeTurn(void)
 	{
 		mcCheck.ReportNamedInstances();
 	}
+	mcClassData.WriteWaitingTypeInfos();
 	CheckContext();
 	mpcStatistics->End(CPPCP_Declarations);
 

@@ -4033,6 +4033,12 @@ SCPP65Type* CCPP65TypeChecker::DeleteExpression(CCPPSyntaxDeleteExpression* pcDe
 	for (psType = psPointer->psBase; pcDelete->mbArray && psType->IsArray(); psType = psType->psBase)
 	{
 	}
+	if (pcDelete->mbArray && psType->IsVoid())
+	{
+		//What new[] gave isn't where its memory starts, and void doesn't say what is in front of it.  [expr.delete] 1
+		Error(pcDelete, "delete[] needs a pointer to an array's elements, not a void*");
+		return NULL;
+	}
 	if (psType->IsClass() && !(mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcDelete) && mpcBinder->ReachesDestructor(psType->pcClass, pcDelete)))
 	{
 		return NULL;

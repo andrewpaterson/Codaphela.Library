@@ -614,6 +614,7 @@ protected:
 	SIRReference	SubobjectAddress(SIRReference sEntry, SIRReference sTop);
 	void			BranchIfPublic(SIRReference sEntry, CIRBlock* pcPublic, CIRBlock* pcNot);
 	SIRReference	WholeObject(SIRReference sAddress, CCPPClass* pcFrom);
+	SIRReference	DynamicObject(SIRReference sAddress, CCPPClass* pcFrom, SCPP65IRValue* psBytes);
 	SIRReference	ObjectTop(SIRReference sVtablePointer, SIRReference* psVtable);
 	bool			Convert(SCPP65IRValue* psValue, SCPP65Type* psTo);
 	bool			ConvertImplicit(SCPP65IRValue* psValue, SCPP65Type* psTo, CCPPSyntax* pcNode);
@@ -683,7 +684,7 @@ protected:
 	bool			CallWithValue(CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcImplicit, SCPP65IRValue* psImplicit, SCPP65IRValue* psResult);
 	bool			ValueInitialise(SCPP65IRPlace* psPlace);
 	bool			NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psType, SCPP65IRValue* psValue);
-	bool			DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65IRValue* psPointer, CCPPClass* pcClass);
+	bool			DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65IRValue* psPointer, SCPP65Type* psElement);
 	bool			DeleteExpression(CCPPSyntaxDeleteExpression* pcDelete, SCPP65IRValue* psValue);
 	bool			Deallocate(CCPPSyntax* pcFor, CCPPFunction* pcDeallocation, bool bArray, SCPP65IRValue* psBytes, SIRReference sFree);
 	SCPP65IRValue	ByteCount(int64 lliBytes);

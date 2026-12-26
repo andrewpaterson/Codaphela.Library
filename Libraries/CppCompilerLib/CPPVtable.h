@@ -53,7 +53,7 @@ typedef CArrayTemplate<SCPPSecondaryVtable>	CArrayCPPSecondaryVtables;
 //first nearest the header.  A vtable pointer points at its part's first function, and the label (_Class__2) at the
 //first part's.  A type info (_Class__3 for a class, _3 and the type mangled for any other, CCPPClassData::AppendTypeidLabel) is
 //its name (type_info::name, written as the program would write the type) and a word whose low byte is its kind
-//(ECPP65TypeInfoKind), then for a class an entry per subobject, its class's type info, its offset and its flags, and a
+//(ECPP65TypeInfoKind; the rest of a class's is its size), then for a class an entry per subobject, its class's type info, its offset and its flags, and a
 //zero; for a pointer its pointee's type info; for a pointer to a member the member's type's type info and the class's.
 //What a handler's match needs beyond that (Libc65's exception.cpp reads it): a pointer's
 //and a member pointer's kind word says whether what is pointed to is const or volatile, and a class's entries say how
@@ -66,6 +66,7 @@ typedef CArrayTemplate<SCPPSecondaryVtable>	CArrayCPPSecondaryVtables;
 #define CPP65_VTABLE_VIRTUAL_OFFSET(i)	(CPP65_VTABLE_TOP_OFFSET - (1 + (i)) * CPP65_VTABLE_ENTRY_BYTES)	//From a vtable pointer: the distance to the part's class's virtual base i.
 #define CPP65_TYPE_INFO_NAME_OFFSET		0										//In a type info: its name, a char*...
 #define CPP65_TYPE_INFO_KIND_OFFSET		CPP65_VTABLE_ENTRY_BYTES				//...its kind's word...
+#define CPP65_TYPE_INFO_SIZE_SHIFT		8										//...(a class's has its sizeof from this bit up, 0 for one of 16MB or more)...
 #define CPP65_TYPE_INFO_ENTRIES_OFFSET	(2 * CPP65_VTABLE_ENTRY_BYTES)			//...then a class's entries, or a pointer's pointee's type info.
 #define CPP65_TYPE_INFO_ENTRY_BYTES		(3 * CPP65_VTABLE_ENTRY_BYTES)			//A class's entry: the subobject's class's type info...
 #define CPP65_TYPE_INFO_OFFSET_OFFSET	CPP65_VTABLE_ENTRY_BYTES				//...its offset in the object...

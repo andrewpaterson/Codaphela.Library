@@ -536,8 +536,8 @@ bool CCPP65IRFrontEnd::PlacementArgument(CCPPSyntax* pcArgument, SCPP65Type* psP
 // placement arguments, which are worked out here, before the allocation
 // call, and given to it as values (papcArguments' are swapped for them).
 // Another's is what delete would call: the class's own operator delete
-// (with the size if it takes one), else the runtime's.  new (address) T
-// allocates nothing.  [expr.new] 20 to 22
+// (with the size if it takes one), else the global one that takes the
+// size.  new (address) T allocates nothing.  [expr.new] 20 to 22
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation, SCPP65Type* psType, CArraySyntax* papcArguments, SCPP65IRValue* psBytes, SCPP65IRCleanup* psFree)
@@ -553,9 +553,8 @@ bool CCPP65IRFrontEnd::Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction
 	psFree->pcFor = pcNew;
 	bArray = mpcUnit->GetTypeChecker()->IsArrayNew(pcNew);
 	psType = ElementType(psType);
-	if (!pcAllocation)
+	if (!pcAllocation && pcNew->mbPlacement)
 	{
-		psFree->szRuntime = pcNew->mbPlacement ? NULL : (bArray ? "opDeleteArray" : "opDelete");
 		return true;
 	}
 	if (papcArguments->NumElements() > 1)
@@ -581,9 +580,10 @@ bool CCPP65IRFrontEnd::Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction
 		psFree->pcFunction = pcDeallocation;
 		return true;
 	}
-	pcDeallocation = psType->IsClass() && !pcNew->mbGlobal ? mpcUnit->GetBinder()->FindDeallocation(psType->pcClass, bArray) : NULL;
+	pcDeallocation = mpcUnit->GetBinder()->FindDeallocation((psType->IsClass() && !pcNew->mbGlobal) ? psType->pcClass : NULL, bArray, true);
 	if (!pcDeallocation)
 	{
+		//The class's are all placement ones.
 		psFree->szRuntime = bArray ? "opDeleteArray" : "opDelete";
 		return true;
 	}

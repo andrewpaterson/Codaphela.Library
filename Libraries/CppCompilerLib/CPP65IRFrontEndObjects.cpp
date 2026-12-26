@@ -1570,8 +1570,8 @@ bool CCPP65IRFrontEnd::CallWithValue(CCPPFunction* pcFunction, CArraySyntax* pap
 
 //////////////////////////////////////////////////////////////////////////
 //
-// new Type[count]...: count elements from the allocation function, a class
-// that needs destroying with the count (pointer size) in front of them.
+// new Type[count]...: count elements from the allocation function, with the
+// count (pointer size) in front of them (CCPPBinder::KeepsArrayCount).
 // Each is default initialised, or value initialised by (), or from a list
 // in braces the first of them and the rest value initialised.
 // [expr.new] 17
@@ -1606,6 +1606,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	SIRReference		sMade;
 	SIRReference		sNext;
 	SIRReference		sTotal;
+	SIRReference		sKept;
 	SIRReference		sWritten;
 	SCPP65IRCleanup		sFree;
 	SCPP65IRCleanup		sElements;
@@ -1655,7 +1656,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 		return false;
 	}
 	sSize = IRTypeOf(sCount.psType);
-	bCookie = mpcUnit->GetBinder()->KeepsArrayCount(psType);
+	bCookie = mpcUnit->GetBinder()->KeepsArrayCount(pcNew, psType);
 
 	//The most elements whose bytes, with the count in front, a size_t holds.  When the count can be more, more than
 	//that goes straight to the end with a null pointer.
@@ -1731,9 +1732,15 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	sTotal = (lliRow == 1) ? sCount.sValue : mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sCount.sValue, mpcFunction->AddInteger(sSize, lliRow));
 	if (bCookie)
 	{
-		//The count is just before the elements, after what aligns them (CCPPBinder::ArrayCountBytes).
+		//The count is just before the elements, after what aligns them (CCPPBinder::ArrayCountBytes).  It is of the
+		//elements that aren't arrays, as delete[] counts (DeleteArray): 3 for each int[3], though those are made whole.
 		sMemory = AddressAt(sMemory, (int)ulliCookie);
-		mpcFunction->Store(mpcBlock, sSize, sTotal, AddressAt(sMemory, -mcModule.GetPointerSize(0)));
+		sKept = sTotal;
+		if ((psMade != psElement) && (psElement->iBytes > 0))
+		{
+			sKept = mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sTotal, mpcFunction->AddInteger(sSize, psMade->iBytes / psElement->iBytes));
+		}
+		mpcFunction->Store(mpcBlock, sSize, sKept, AddressAt(sMemory, -mcModule.GetPointerSize(0)));
 	}
 	sMade = IRNone();
 	if (PartsWanted() && NeedsDestroying(psType))
@@ -1871,16 +1878,17 @@ bool CCPP65IRFrontEnd::ValueInitialise(SCPP65IRPlace* psPlace)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// delete[] of an array whose count is kept (CCPPBinder::KeepsArrayCount):
-// the count is in front of the elements, which are destroyed last first
-// if they have a destructor, and operator delete[], the class's own if it
-// has one, is given the memory new[] got (the elements less
+// delete[] of an array of psElement: the count is in front of the elements
+// (CCPPBinder::KeepsArrayCount), which are destroyed last first if they
+// have a destructor, and operator delete[], the class's own if it has one,
+// is given the memory new[] got (the elements less
 // CCPPBinder::ArrayCountBytes), and its size if it takes one.  psPointer
 // isn't null.  [expr.delete] 6, 9, 10
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65IRValue* psPointer, CCPPClass* pcClass)
+bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65IRValue* psPointer, SCPP65Type* psElement)
 {
+	CCPPClass*			pcClass;
 	SCPP65IRValue		sBytes;
 	SIRType				sSize;
 	SIRReference		sBase;
@@ -1892,16 +1900,17 @@ bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65I
 	int					iCountBytes;
 
 	sSize = IRIntegerType(mcModule.GetPointerSize(0));
-	iCountBytes = mpcUnit->GetBinder()->ArrayCountBytes(pcClass->mpsType, mcModule.GetPointerSize(0));
+	pcClass = psElement->IsClass() ? psElement->pcClass : NULL;
+	iCountBytes = mpcUnit->GetBinder()->ArrayCountBytes(psElement, mcModule.GetPointerSize(0));
 	sBase = AddressAt(psPointer->sValue, -iCountBytes);
 	sCount = mpcFunction->Load(mpcBlock, sSize, AddressAt(psPointer->sValue, -mcModule.GetPointerSize(0)));
 
-	if (pcClass->mpcDestructor)
+	if (pcClass && pcClass->mpcDestructor)
 	{
 		//loop: the index counts down from the count.
 		sIndex = BeginCountedLoop(&sLoop, sSize, sCount, IRO_Ne, mpcFunction->AddInteger(sSize, 0));
 		sNext = mpcFunction->Add(mpcBlock, IRO_Sub, sSize, sIndex, mpcFunction->AddInteger(sSize, 1));
-		sElement = mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), psPointer->sValue, mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sNext, mpcFunction->AddInteger(sSize, pcClass->mpsType->iBytes)));
+		sElement = mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), psPointer->sValue, mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sNext, mpcFunction->AddInteger(sSize, psElement->iBytes)));
 		if (!CallObject(pcClass->mpcDestructor, sElement, pcClass, NULL, false))
 		{
 			return false;
@@ -1911,7 +1920,7 @@ bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65I
 
 	//An operator delete[] that takes a size is given the elements' and the count's, which only the count read here says.
 	sBytes.psType = mpcTypes->Integer(mcModule.GetPointerSize(0), false);
-	sBytes.sValue = mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sCount, mpcFunction->AddInteger(sSize, pcClass->mpsType->iBytes));
+	sBytes.sValue = mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sCount, mpcFunction->AddInteger(sSize, psElement->iBytes));
 	sBytes.sValue = mpcFunction->Add(mpcBlock, IRO_Add, sSize, sBytes.sValue, mpcFunction->AddInteger(sSize, iCountBytes));
 	return Deallocate(pcDelete, mpcUnit->GetBinder()->FindDeallocation(pcDelete->mbGlobal ? NULL : pcClass, true, true), true, &sBytes, sBase);
 }
@@ -1924,8 +1933,9 @@ bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65I
 // virtual is destroyed and freed by its own class's deleting destructor
 // (CCPPClass::mpcDeleting), called through its vtable: only that knows the
 // class's operator delete and size.  ::delete of one frees the whole
-// object, found from its vtable, by the global operator delete.  delete[]
-// of objects with destructors is DeleteArray's.  [expr.delete] 3, 9, 10
+// object, found from its vtable, by the global operator delete, with the
+// size its class's type info has.  delete[] is DeleteArray's.
+// [expr.delete] 3, 9, 10
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::DeleteExpression(CCPPSyntaxDeleteExpression* pcDelete, SCPP65IRValue* psValue)
@@ -1938,7 +1948,6 @@ bool CCPP65IRFrontEnd::DeleteExpression(CCPPSyntaxDeleteExpression* pcDelete, SC
 	SIRReference	sFree;
 	CIRBlock*		pcFree;
 	CIRBlock*		pcDone;
-	bool			bSized;
 
 	if (!ContextualValue(pcDelete->mpcOperand, CPPXT_ObjectPointer, &sPointer))
 	{
@@ -1963,9 +1972,9 @@ bool CCPP65IRFrontEnd::DeleteExpression(CCPPSyntaxDeleteExpression* pcDelete, SC
 	}
 	mpcBlock->Branch(sCondition, pcFree, pcDone);
 	StartBlock(pcFree);
-	if (pcDelete->mbArray && mpcUnit->GetBinder()->KeepsArrayCount(psType))
+	if (pcDelete->mbArray)
 	{
-		if (!DeleteArray(pcDelete, &sPointer, psType->pcClass))
+		if (!DeleteArray(pcDelete, &sPointer, psType))
 		{
 			return false;
 		}
@@ -1979,25 +1988,21 @@ bool CCPP65IRFrontEnd::DeleteExpression(CCPPSyntaxDeleteExpression* pcDelete, SC
 	}
 	else
 	{
-		//::delete of an object whose destructor is virtual: the whole object is what is freed, its start read from the
-		//vtable before the destructors change it (a base class's pointer isn't the start of a derived object).
+		//::delete of an object whose destructor is virtual: the whole object is what is freed, its start and its size read
+		//from the vtable before the destructors change it (a base class's pointer isn't the start of a derived object).
 		sFree = sPointer.sValue;
+		sBytes = ByteCount(psType->iBytes);
 		if (psType->IsClass() && psType->pcClass->mpcDeleting)
 		{
-			sFree = DynamicCast(sPointer.sValue, psType->pcClass, NULL);
+			sFree = DynamicObject(sPointer.sValue, psType->pcClass, &sBytes);
 		}
 		if (psType->IsClass() && psType->pcClass->mpcDestructor && !CallObject(psType->pcClass->mpcDestructor, sPointer.sValue, psType->pcClass, NULL, true))
 		{
 			return false;
 		}
-		//The global operator delete that takes a size is called where the size is known: not for an array whose
-		//elements have no destructor, which has no count in front of it (the one that takes the pointer alone is
-		//called, as [expr.delete] 10 leaves the compiler free to), nor for ::delete of an object whose destructor
-		//is virtual, whose own class only its vtable knows.
-		bSized = !pcDelete->mbArray && !(psType->IsClass() && psType->pcClass->mpcDeleting);
-		pcDeallocation = mpcUnit->GetBinder()->FindDeallocation((psType->IsClass() && !pcDelete->mbGlobal) ? psType->pcClass : NULL, pcDelete->mbArray, bSized);
-		sBytes = ByteCount(psType->iBytes);
-		if (!Deallocate(pcDelete, pcDeallocation, pcDelete->mbArray, &sBytes, sFree))
+		//The global operator delete that takes a size is called for a complete type, which void isn't.
+		pcDeallocation = mpcUnit->GetBinder()->FindDeallocation((psType->IsClass() && !pcDelete->mbGlobal) ? psType->pcClass : NULL, false, !psType->IsVoid());
+		if (!Deallocate(pcDelete, pcDeallocation, false, &sBytes, sFree))
 		{
 			return false;
 		}
@@ -2094,12 +2099,10 @@ SCPP65IRValue CCPP65IRFrontEnd::ByteCount(int64 lliBytes)
 // The body of pcClass's deleting destructor (CCPPClass::mpcDeleting): the
 // object, this, is destroyed by the class's destructor and freed by the
 // class's operator delete, given the class's size if it takes one; or by
-// the global one that takes a size, if the program has declared it, given
-// the class's, which only this function knows (the object deleted may be
-// of a class derived from the pointer's); or by the runtime's, which takes
-// the pointer alone.  A program that never deletes needn't have either of
-// the last two (Deallocate's weak calls).  [class.dtor] 13,
-// [expr.delete] 10
+// the global one that takes a size, given the class's, which only this
+// function knows (the object deleted may be of a class derived from the
+// pointer's).  A program that never deletes needn't have the last
+// (Deallocate's weak call).  [class.dtor] 13, [expr.delete] 10
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::DeletingDestructor(CCPPClass* pcClass)

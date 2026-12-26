@@ -66,6 +66,8 @@ void CCPPBinder::Init(CCPPUnit* pcUnit)
 	mcNames.Init(pcUnit, this);
 	mcBound.Init();
 	mcOperators.Init();
+	mapcSizedDeallocations[0] = NULL;
+	mapcSizedDeallocations[1] = NULL;
 }
 
 
@@ -1419,10 +1421,10 @@ bool CCPPBinder::IsBuiltinPlacement(CArraySyntax* papcArguments)
 // runtime's unless the program defines it: the operator delete of the
 // class, or of the nearest base that declares one, that takes the pointer
 // alone, or failing that the pointer and a size_t; and for a class that
-// has none, where the size freed is known (bSized), the global one that
-// takes the size, if the program has declared it (<new> does), which is
-// chosen before the one that doesn't.  [expr.delete] 9, 10,
-// [basic.stc.dynamic.deallocation] 2
+// has none, where the size freed is asked for (bSized), the global one that
+// takes the size, which is chosen before the one that doesn't, whether or
+// not the unit declares it.  [expr.delete] 9, 10,
+// [basic.stc.dynamic.deallocation] 2, [basic.stc.dynamic] 2
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPBinder::FindDeallocation(CCPPClass* pcClass, bool bArray, bool bSized)
@@ -1446,7 +1448,32 @@ CCPPFunction* CCPPBinder::FindDeallocation(CCPPClass* pcClass, bool bArray, bool
 			pcFound = pcFunction;
 		}
 	}
-	return pcFound;
+	return (pcFound || bMember || !bSized) ? pcFound : ImplicitSizedDeallocation(bArray);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The global operator delete (or delete[], bArray) that takes a size, which
+// every unit has declared though nothing in it does: made when it is first
+// asked for.  No name finds it, as a unit that calls it by name includes
+// <new>.  [basic.stc.dynamic] 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::ImplicitSizedDeallocation(bool bArray)
+{
+	CCPPFunction**	ppcFunction;
+
+	ppcFunction = &mapcSizedDeallocations[bArray ? 1 : 0];
+	if (!*ppcFunction)
+	{
+		*ppcFunction = mpcUnit->AddUnlistedFunction(NULL, mpcUnit->GetOperatorName(CT_delete, bArray), CPPFK_Function, &mpcTypes->msVoid);
+		(*ppcFunction)->mapsParameters.Add(mpcTypes->Pointer(&mpcTypes->msVoid));
+		(*ppcFunction)->mapsParameters.Add(mpcTypes->Size());
+		(*ppcFunction)->mcExceptions.SetNothing();
+		(*ppcFunction)->mbExceptionsWritten = true;
+	}
+	return *ppcFunction;
 }
 
 
@@ -1515,17 +1542,22 @@ bool CCPPBinder::CopiesByConstructor(CCPPClass* pcClass, CCPPSyntax* pcSource)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether new[] of elements of psElement keeps their count in front of
-// them, which delete[] reads: objects that have a destructor (each is
-// destroyed), and objects whose class's operator delete[] takes the size
-// (only the count says it).  Every unit decides the same, from the class
-// alone: the global operator delete[] that takes a size isn't asked, as a
-// unit may not have its declaration.  [expr.new] 11, [expr.delete] 10
+// them, which delete[] reads: always, as only the count says what size the
+// operator delete[] that takes one is given, except where the program gives
+// the address (IsAtAddress), whose memory may be the elements' and no more.
+// There it is kept only for objects that have a destructor (each is
+// destroyed), and objects whose class's operator delete[] takes the size.
+// [expr.new] 11, [expr.delete] 10
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBinder::KeepsArrayCount(SCPP65Type* psElement)
+bool CCPPBinder::KeepsArrayCount(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psElement)
 {
 	CCPPFunction*	pcDeallocation;
 
+	if (!IsAtAddress(pcNew, psElement))
+	{
+		return true;
+	}
 	for (; psElement->IsArray(); psElement = psElement->psBase)
 	{
 	}
@@ -1539,6 +1571,31 @@ bool CCPPBinder::KeepsArrayCount(SCPP65Type* psElement)
 	}
 	pcDeallocation = FindDeallocation(psElement->pcClass, true);
 	return pcDeallocation && (pcDeallocation->mapsParameters.NumElements() == 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a new expression makes what it makes at an address it is given:
+// new (address) Type, by the library's placement form, which allocates
+// nothing.  [new.delete.placement] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsAtAddress(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psType)
+{
+	CArraySyntax	apcArguments;
+	CCPPFunction*	pcAllocation;
+	bool			bFailed;
+
+	if (!pcNew->mbPlacement)
+	{
+		return false;
+	}
+	apcArguments.Init();
+	mpcTypeChecker->NewArguments(pcNew, &apcArguments);
+	pcAllocation = FindAllocation(pcNew, psType, &apcArguments, &bFailed);
+	apcArguments.Kill();
+	return !pcAllocation && !bFailed;
 }
 
 

@@ -212,6 +212,7 @@ protected:
 	CCPPNames			mcNames;		//What a name means as a class or a member.
 	CMapCPPBoundCalls	mcBound;
 	CMapCPPBoundCalls	mcOperators;	//By left operand.
+	CCPPFunction*		mapcSizedDeallocations[2];	//ImplicitSizedDeallocation's operator delete and operator delete[], NULL until one is asked for.
 
 public:
 	void	Init(CCPPUnit* pcUnit);
@@ -290,7 +291,9 @@ public:
 	int				ArrayCountBytes(SCPP65Type* psElement, int iCountBytes);
 	CCPPFunction*	FindDeallocation(CCPPClass* pcClass, bool bArray, bool bSized = false);
 	bool			CopiesByConstructor(CCPPClass* pcClass, CCPPSyntax* pcSource);
-	bool			KeepsArrayCount(SCPP65Type* psElement);
+	bool			KeepsArrayCount(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psElement);
+	bool			IsAtAddress(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psType);
+	CCPPFunction*	ImplicitSizedDeallocation(bool bArray);
 	bool			IsUsualDeallocation(CCPPFunction* pcFunction);
 	bool			IsGlobalSizedDeallocation(CCPPFunction* pcFunction);
 	bool			IsNearerDeallocation(CCPPFunction* pcFunction, CCPPFunction* pcFound);
