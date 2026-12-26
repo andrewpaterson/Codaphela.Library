@@ -336,6 +336,31 @@ void FindCommonEnds(const char* sz1, size uiLength1, const char* sz2, size uiLen
 
 ////////////////////////////////////////////////////////////////////////////////////
 //
+//
+////////////////////////////////////////////////////////////////////////////////////
+void FindLineColumn(const char* szText, size uiAt, size* puiLine, size* puiColumn)
+{
+	size	uiLine;
+	size	uiLineStart;
+	size	i;
+
+	uiLine = 0;
+	uiLineStart = 0;
+	for (i = 0; (i < uiAt) && (szText[i] != '\0'); i++)
+	{
+		if (szText[i] == '\n')
+		{
+			uiLine++;
+			uiLineStart = i + 1;
+		}
+	}
+	*puiLine = uiLine;
+	*puiColumn = i - uiLineStart;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
 // The first of a list's texts that szText ends with.
 //
 ////////////////////////////////////////////////////////////////////////////////////

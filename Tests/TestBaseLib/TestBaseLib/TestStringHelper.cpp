@@ -940,6 +940,40 @@ void TestFindCommonEnds(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void AssertLineColumn(size uiLine, size uiColumn, const char* szText, size uiAt)
+{
+	size	uiFoundLine;
+	size	uiFoundColumn;
+
+	FindLineColumn(szText, uiAt, &uiFoundLine, &uiFoundColumn);
+	AssertSize(uiLine, uiFoundLine);
+	AssertSize(uiColumn, uiFoundColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line's \n is its last byte, and a place past the end is the end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFindLineColumn(void)
+{
+	AssertLineColumn(0, 0, "", 0);
+	AssertLineColumn(0, 0, "", 5);
+	AssertLineColumn(0, 2, "one\ntwo", 2);
+	AssertLineColumn(0, 3, "one\ntwo", 3);
+	AssertLineColumn(1, 0, "one\ntwo", 4);
+	AssertLineColumn(1, 3, "one\ntwo", 7);
+	AssertLineColumn(1, 3, "one\ntwo", 99);
+	AssertLineColumn(2, 0, "\n\n", 2);
+	AssertLineColumn(1, 1, "a\r\n\tb", 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestStringHelper(void)
 {
 	BeginTests();
@@ -972,6 +1006,7 @@ void TestStringHelper(void)
 	TestHexToString();
 	TestStringHasAt();
 	TestFindCommonEnds();
+	TestFindLineColumn();
 
 	TestStatistics();
 }

@@ -105,6 +105,9 @@ bool StringHasAtIgnoreCase(const char* szText, COUNT uiLength, COUNT iStart, con
 //UTF-8 character.
 void		FindCommonEnds(const char* sz1, size uiLength1, const char* sz2, size uiLength2, size* puiPrefix, size* puiSuffix);
 
+//The line uiAt is on and how many bytes into it, both from 0: of the end of szText if that comes first.
+void		FindLineColumn(const char* szText, size uiAt, size* puiLine, size* puiColumn);
+
 char*		StrCpySafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCatSafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive);
