@@ -67,13 +67,9 @@ void AppendImageCelsPath(CLargeChars* pszText, char* szIdentifier, char* szPathN
 	//Always write '/' so the file is the same on every platform.  The reader fixes the separators.
 	szDirectory.Replace('\\', '/');
 
-	pszText->Append("\t");
-	pszText->Append(szIdentifier);
-	pszText->Append("\n\t{\n\t\tFileName\t\"");
-	pszText->Append(szFileName);
-	pszText->Append("\";\n\t\tDirectory\t\"");
-	pszText->Append(szDirectory);
-	pszText->Append("\";\n\t}\n");
+	pszText->Append("\t")->Append(szIdentifier);
+	pszText->Append("\n\t{\n\t\tFileName\t\"")->Append(szFileName);
+	pszText->Append("\";\n\t\tDirectory\t\"")->Append(szDirectory)->Append("\";\n\t}\n");
 
 	szFileName.Kill();
 	szDirectory.Kill();

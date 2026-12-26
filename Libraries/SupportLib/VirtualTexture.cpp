@@ -612,12 +612,7 @@ void CVirtualTexture::KillBakeMeshes(void)
 void CVirtualTexture::PageName(CChars* psz, int32 iLevel, int32 iX, int32 iY)
 {
 	psz->Init(GetName());
-	psz->Append("/Page/");
-	psz->Append(iLevel);
-	psz->Append("/");
-	psz->Append(iX);
-	psz->Append("/");
-	psz->Append(iY);
+	psz->Append("/Page/")->Append(iLevel)->Append("/")->Append(iX)->Append("/")->Append(iY);
 }
 
 
