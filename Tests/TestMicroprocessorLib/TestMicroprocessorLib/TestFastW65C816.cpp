@@ -10,6 +10,7 @@
 #include "MicroprocessorLib/W65C816Meta.h"
 #include "MicroprocessorLib/FastW65C816.h"
 #include "MicroprocessorLib/CPUFlags.h"
+#include "MicroprocessorLib/SimulatorDifference.h"
 #include "TestLib/Assert.h"
 #include "TestSingleStep.h"
 
@@ -739,8 +740,8 @@ static void TestFastW65C816Fuzz(bool bFlat, uint64 uiSeed)
 
 				sz.Init();
 				cFast.AppendDifferences(pcSim, &sz);
-				cFast.AppendDifference(&sz, "Running", bSim, bFast);
-				cFast.AppendDifference(&sz, "Cycles", psSimMemory->muiCycles, uiFastCycles);
+				AppendSimulatorDifference(&sz, "Running", bSim, bFast);
+				AppendSimulatorDifference(&sz, "Cycles", psSimMemory->muiCycles, uiFastCycles);
 				if (memcmp(psSimMemory->mauiBytes, psFastMemory->mauiBytes, TEST_FAST_W65C816_FUZZ_SIZE) != 0)
 				{
 					sz.Append(" Memory differs");
@@ -810,8 +811,8 @@ static bool TestFastW65C816InterruptStep(CW65C816Meta* pcMeta, CFastW65C816* pcF
 
 	sz.Init();
 	pcFast->AppendDifferences(pcMeta->GetMPU(), &sz);
-	pcFast->AppendDifference(&sz, "Running", bSim, bFast);
-	pcFast->AppendDifference(&sz, "Cycles", psSimMemory->muiCycles, uiFastCycles);
+	AppendSimulatorDifference(&sz, "Running", bSim, bFast);
+	AppendSimulatorDifference(&sz, "Cycles", psSimMemory->muiCycles, uiFastCycles);
 	if (memcmp(psSimMemory->mauiBytes, psFastMemory->mauiBytes, TEST_FAST_W65C816_FUZZ_SIZE) != 0)
 	{
 		sz.Append(" Memory differs");
@@ -975,20 +976,20 @@ static bool TestFastW65C816RunSame(CFastW65C816* pcStep, CFastW65C816* pcRun, ui
 	bool	bFailed;
 
 	sz.Init();
-	pcRun->AppendDifference(&sz, "Steps", uiStepped, uiRun);
-	pcRun->AppendDifference(&sz, "C", pcStep->GetC(), pcRun->GetC());
-	pcRun->AppendDifference(&sz, "X", pcStep->GetX(), pcRun->GetX());
-	pcRun->AppendDifference(&sz, "Y", pcStep->GetY(), pcRun->GetY());
-	pcRun->AppendDifference(&sz, "S", pcStep->GetS(), pcRun->GetS());
-	pcRun->AppendDifference(&sz, "D", pcStep->GetD(), pcRun->GetD());
-	pcRun->AppendDifference(&sz, "DBR", pcStep->GetDataBank(), pcRun->GetDataBank());
-	pcRun->AppendDifference(&sz, "PC", pcStep->GetProgramAddress(), pcRun->GetProgramAddress());
-	pcRun->AppendDifference(&sz, "P", pcStep->GetP(), pcRun->GetP());
-	pcRun->AppendDifference(&sz, "E", pcStep->IsEmulation(), pcRun->IsEmulation());
-	pcRun->AppendDifference(&sz, "Stopped", pcStep->IsStopped(), pcRun->IsStopped());
-	pcRun->AppendDifference(&sz, "Waiting", pcStep->IsWaiting(), pcRun->IsWaiting());
-	pcRun->AppendDifference(&sz, "Cycles", pcStep->NumCycles(), pcRun->NumCycles());
-	pcRun->AppendDifference(&sz, "AtBreakpoint", pcStep->IsAtBreakpoint(), pcRun->IsAtBreakpoint());
+	AppendSimulatorDifference(&sz, "Steps", uiStepped, uiRun);
+	AppendSimulatorDifference(&sz, "C", pcStep->GetC(), pcRun->GetC());
+	AppendSimulatorDifference(&sz, "X", pcStep->GetX(), pcRun->GetX());
+	AppendSimulatorDifference(&sz, "Y", pcStep->GetY(), pcRun->GetY());
+	AppendSimulatorDifference(&sz, "S", pcStep->GetS(), pcRun->GetS());
+	AppendSimulatorDifference(&sz, "D", pcStep->GetD(), pcRun->GetD());
+	AppendSimulatorDifference(&sz, "DBR", pcStep->GetDataBank(), pcRun->GetDataBank());
+	AppendSimulatorDifference(&sz, "PC", pcStep->GetProgramAddress(), pcRun->GetProgramAddress());
+	AppendSimulatorDifference(&sz, "P", pcStep->GetP(), pcRun->GetP());
+	AppendSimulatorDifference(&sz, "E", pcStep->IsEmulation(), pcRun->IsEmulation());
+	AppendSimulatorDifference(&sz, "Stopped", pcStep->IsStopped(), pcRun->IsStopped());
+	AppendSimulatorDifference(&sz, "Waiting", pcStep->IsWaiting(), pcRun->IsWaiting());
+	AppendSimulatorDifference(&sz, "Cycles", pcStep->NumCycles(), pcRun->NumCycles());
+	AppendSimulatorDifference(&sz, "AtBreakpoint", pcStep->IsAtBreakpoint(), pcRun->IsAtBreakpoint());
 	if (memcmp(puiStepMemory, puiRunMemory, TEST_FAST_W65C816_FUZZ_SIZE) != 0)
 	{
 		sz.Append(" Memory differs");

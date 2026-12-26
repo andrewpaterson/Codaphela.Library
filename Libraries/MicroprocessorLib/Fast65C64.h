@@ -127,7 +127,6 @@ public:
 	uint64		NumCycles(void) const;
 
 	bool		AppendDifferences(C65C64* pcMPU, CChars* psz);
-	void		AppendDifference(CChars* psz, const char* szName, uint64 uiOther, uint64 uiThis);
 
 	//Only for tests.  They set registers directly, bypassing reset and instructions.
 	void		TestSetRegister(E65Register eRegister, uint64 uiValue);

@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CPUFlags.h"
 #include "W65C816InstructionCodes.h"
 #include "FastW65C816.h"
+#include "SimulatorDifference.h"
 
 
 #define FAST_W65C816_C	STATUS_CARRY
@@ -2451,24 +2452,6 @@ void CFastW65C816::TestSetP(uint8 uiP, bool bEmulation)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void CFastW65C816::AppendDifference(CChars* psz, const char* szName, uint64 uiOther, uint64 uiThis)
-{
-	if (uiOther != uiThis)
-	{
-		psz->Append(" ");
-		psz->Append(szName);
-		psz->Append(" simulator 0x");
-		psz->AppendHexHiLo(&uiOther, 8);
-		psz->Append(" fast 0x");
-		psz->AppendHexHiLo(&uiThis, 8);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Appends each register that differs from the simulator's.  Returns true if any did.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2477,18 +2460,18 @@ bool CFastW65C816::AppendDifferences(CW65C816* pcMPU, CChars* psz)
 	size	uiLength;
 
 	uiLength = psz->Length();
-	AppendDifference(psz, "C", pcMPU->GetC(), muiC);
-	AppendDifference(psz, "X", pcMPU->GetX(), muiX);
-	AppendDifference(psz, "Y", pcMPU->GetY(), muiY);
-	AppendDifference(psz, "S", pcMPU->GetStackPointer16Bit(), muiS);
-	AppendDifference(psz, "D", pcMPU->GetDirectPage(), muiD);
-	AppendDifference(psz, "DBR", pcMPU->GetDataBank(), muiDBR);
-	AppendDifference(psz, "PBR", pcMPU->GetProgramCounter()->GetBank(), muiPBR);
-	AppendDifference(psz, "PC", pcMPU->GetProgramCounter()->GetOffset(), muiPC);
-	AppendDifference(psz, "P", pcMPU->GetProcessorRegisterValue(), muiP);
-	AppendDifference(psz, "E", pcMPU->IsEmulation(), mbE);
-	AppendDifference(psz, "Stopped", pcMPU->IsStopped(), mbStopped);
-	AppendDifference(psz, "Waiting", pcMPU->IsWaiting(), mbWaiting);
+	AppendSimulatorDifference(psz, "C", pcMPU->GetC(), muiC);
+	AppendSimulatorDifference(psz, "X", pcMPU->GetX(), muiX);
+	AppendSimulatorDifference(psz, "Y", pcMPU->GetY(), muiY);
+	AppendSimulatorDifference(psz, "S", pcMPU->GetStackPointer16Bit(), muiS);
+	AppendSimulatorDifference(psz, "D", pcMPU->GetDirectPage(), muiD);
+	AppendSimulatorDifference(psz, "DBR", pcMPU->GetDataBank(), muiDBR);
+	AppendSimulatorDifference(psz, "PBR", pcMPU->GetProgramCounter()->GetBank(), muiPBR);
+	AppendSimulatorDifference(psz, "PC", pcMPU->GetProgramCounter()->GetOffset(), muiPC);
+	AppendSimulatorDifference(psz, "P", pcMPU->GetProcessorRegisterValue(), muiP);
+	AppendSimulatorDifference(psz, "E", pcMPU->IsEmulation(), mbE);
+	AppendSimulatorDifference(psz, "Stopped", pcMPU->IsStopped(), mbStopped);
+	AppendSimulatorDifference(psz, "Waiting", pcMPU->IsWaiting(), mbWaiting);
 	return psz->Length() != uiLength;
 }
 

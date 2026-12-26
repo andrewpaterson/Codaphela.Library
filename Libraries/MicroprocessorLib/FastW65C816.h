@@ -172,7 +172,6 @@ public:
 	static bool	HasDirectPageOperand(uint8 uiOpcode);
 
 	bool		AppendDifferences(CW65C816* pcMPU, CChars* psz);
-	void		AppendDifference(CChars* psz, const char* szName, uint64 uiOther, uint64 uiThis);
 
 	//Only for tests.  They set registers directly, bypassing reset and instructions.
 	void		TestSetC(uint16 uiC);
