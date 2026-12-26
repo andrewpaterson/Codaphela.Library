@@ -140,7 +140,7 @@ bool CCPPSyntaxFunctionSuffix::EndsWithPack(void)
 	CCPPSyntaxParameter*	pcLast;
 
 	pcLast = (macpParameters.NumElements() > 0) ? (CCPPSyntaxParameter*)macpParameters.GetPtr(macpParameters.NumElements() - 1) : NULL;
-	return pcLast && (pcLast->GetKind() == CPPS_Parameter) && pcLast->mpcDeclarator && pcLast->mpcDeclarator->mbPack;
+	return pcLast && (pcLast->GetKind() == CPPS_Parameter) && pcLast->mpcDeclarator && pcLast->mpcDeclarator->IsPack();
 }
 
 
@@ -165,7 +165,7 @@ bool CCPPSyntaxFunctionSuffix::TakesArgumentCount(size uiArguments)
 	for (i = 0; i < macpParameters.NumElements(); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)macpParameters.GetPtr(i);
-		uiPacks += ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack) ? 1 : 0;
+		uiPacks += ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->IsPack()) ? 1 : 0;
 	}
 	if (uiPacks > 0)
 	{

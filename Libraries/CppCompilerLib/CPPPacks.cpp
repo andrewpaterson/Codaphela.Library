@@ -79,6 +79,37 @@ public:
 };
 
 
+//Collects which of a template's parameter packs a pattern names itself, as CCPPPackFinder those that are bound.
+class CCPPTemplatePackFinder : public CCPPSyntaxChildVisitor
+{
+public:
+	CCPPArgumentBinder*				mpcArguments;
+	CCPPSyntaxTemplateDeclaration*	mpcTemplate;
+	CArraySize*						mpauiPacks;
+
+	void	Visit(CCPPSyntax* pcChild) override
+	{
+		if (!CCPPPackFinder::IsExpansion(pcChild))
+		{
+			pcChild->VisitFields(this);
+		}
+	}
+
+	void	SymbolField(CCPPSymbol** ppcSymbol) override
+	{
+		size	i;
+
+		for (i = 0; *ppcSymbol && (i < mpcTemplate->macpParameters.NumElements()); i++)
+		{
+			if ((mpcTemplate->ParameterSymbol(i) == *ppcSymbol) && mpcArguments->IsPackParameter(mpcTemplate, i) && (mpauiPacks->Find(i) == ARRAY_ELEMENT_NOT_FOUND))
+			{
+				mpauiPacks->Add(i);
+			}
+		}
+	}
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -160,26 +191,77 @@ CArrayCPP65Types* CCPPPacks::NewPack(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds the packs a function parameter pack is declared with (Args and N of
+// Args (&... args)[N]): none if the parameter isn't a pack, or they aren't
+// bound.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPPacks::FindParameterPacks(CCPPSyntaxParameter* pcParameter, CArrayCPPBindingPtrs* papsPacks)
+{
+	if (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->IsPack())
+	{
+		if (pcParameter->mpcSpecifiers)
+		{
+			FindPacks(pcParameter->mpcSpecifiers, papsPacks, NULL);
+		}
+		FindPacks(pcParameter->mpcDeclarator, papsPacks, NULL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds which of the template's parameters are packs that a pattern (what is
+// expanded: a function parameter pack, or a template argument) names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPPacks::FindTemplatePacks(CCPPSyntax* pcPattern, CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySize* pauiPacks)
+{
+	CCPPTemplatePackFinder	cFinder;
+
+	cFinder.mpcArguments = mpcUnit->GetArgumentBinder();
+	cFinder.mpcTemplate = pcTemplate;
+	cFinder.mpauiPacks = pauiPacks;
+	pcPattern->VisitFields(&cFinder);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many parameters a function parameter pack is, by the packs it is
+// declared with.  False, quietly, if it isn't one, or they aren't bound.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPacks::ParameterPackSize(CCPPSyntaxParameter* pcParameter, size* puiSize)
+{
+	SCPPBinding*	psBinding;
+
+	psBinding = PackBinding(pcParameter);
+	if (psBinding)
+	{
+		*puiSize = psBinding->PackSize();
+	}
+	return psBinding != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The binding of the template parameter pack a function parameter pack (Args ...
-// args) is declared with, or NULL if the parameter is not a pack.
+// args) is declared with (the first, if there are more), or NULL if the
+// parameter is not a pack.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPPBinding* CCPPPacks::PackBinding(CCPPSyntaxParameter* pcParameter)
 {
-	CCPPSyntaxTypeSpecifier*	pcType;
-	SCPPBinding*				psBinding;
+	CArrayCPPBindingPtrs	apsPacks;
+	SCPPBinding*			psBinding;
 
-	if (!pcParameter->mpcDeclarator || !pcParameter->mpcDeclarator->mbPack || !pcParameter->mpcSpecifiers)
-	{
-		return NULL;
-	}
-	pcType = pcParameter->mpcSpecifiers->mpcType;
-	if (!pcType || (pcType->GetKind() != CPPS_NamedTypeSpecifier))
-	{
-		return NULL;
-	}
-	psBinding = mpcContext->FindBinding(((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName->mpcSymbol);
-	return (psBinding && psBinding->papsPack) ? psBinding : NULL;
+	apsPacks.Init();
+	FindParameterPacks(pcParameter, &apsPacks);
+	psBinding = (apsPacks.NumElements() > 0) ? apsPacks.GetPtr(0) : NULL;
+	apsPacks.Kill();
+	return psBinding;
 }
 
 

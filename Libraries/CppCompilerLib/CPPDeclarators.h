@@ -49,6 +49,7 @@ public:
 	SCPP65Type*				GetDeclaredFunctionType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator);
 	SCPP65Type*				GetFunctionType(SCPP65Type* psReturn, CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax* pcNode);
 	bool					GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArrayCPP65Types* papsTypes, CArraySyntax* papcDefaults);
+	bool					ParameterDeclares(CCPPSyntaxParameter* pcParameter, CArrayCPP65Types* papsTypes);
 	bool					IsWholeVoid(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntaxParameter* pcParameter);
 	bool					IsReturnable(SCPP65Type* psReturn, CCPPSyntax* pcNode);
 	bool					CheckBounds(CCPPSyntaxDeclarator* pcDeclarator);

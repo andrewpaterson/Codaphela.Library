@@ -7391,7 +7391,7 @@ SCPP65Type* CCPP65TypeChecker::DeclaredParameterType(CCPPSyntaxIdExpression* pcI
 		return NULL;
 	}
 	pcParameter = (CCPPSyntaxParameter*)pcSymbol->mpcDeclaration;
-	if (!pcParameter->mpcParent || (pcParameter->mpcParent->GetKind() != CPPS_FunctionSuffix) || (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack))
+	if (!pcParameter->mpcParent || (pcParameter->mpcParent->GetKind() != CPPS_FunctionSuffix) || (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->IsPack()))
 	{
 		//(A template's value parameter is a constant, and a pack is no one object.)
 		return NULL;

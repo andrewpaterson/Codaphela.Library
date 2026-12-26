@@ -551,6 +551,7 @@ TempVariadicSizeofAndExpansions TempVariadicLockstep TempVariadicLengthMismatchR
 TempVariadicUnexpandedRefused TempVariadicNestedSamePack TempVariadicNestedInParameters
 TempVariadicNestedAfterElement PackSizeof PackExpandedExpression PackInInitialiser PackBases
 PackTemplateArguments PackNonType PackMembers VariadicCall VariadicRecursion VariadicClass
+TempPackSpecialisation TempPackForwarded
 TestCPP65GeneratorVariadicTemplates TestCppParserSizeofPack -->
 
 A template parameter pack takes any number of arguments, none included: types
@@ -580,7 +581,10 @@ An empty pack expands to nothing: `Count()` and `Sum()` take no arguments
 element and calls itself with the rest, ends at a function that takes none
 `#!case VariadicRecursion`; a class template's partial specialisation for `<H, T...>` and an
 explicit one for `<>` do the same for classes, deriving from or naming the instance for the rest
-`#!case VariadicClass` `#!case PackMembers` `#!case PackNonType`.
+`#!case VariadicClass` `#!case PackMembers` `#!case PackNonType`.  A partial specialisation may be of a
+pack's pattern, `X<T*...>` or `X<Box<T>...>`, and is used when every argument is of the pattern
+`#!case TempPackSpecialisation`.  A pack of forwarding references passes on each argument as it is, a
+string literal and a function too `#!case TempPackForwarded`.
 
 Packs named in one pattern are expanded together, element by element, and have the same length:
 `Sum((int)sizeof(T) * I...)` pairs each type with its value ([temp.variadic] p6,
@@ -951,7 +955,7 @@ classes of one name in two namespaces stay two
 TempFunctionOrderingAmbiguousRefused PartialOrdering TestCPP65GeneratorTemplateOverloads
 TempFunctionPartialOrderingTemplateTemplate TempOrderConstructors TempOrderConversions
 TempOrderOperators TempOrderOperatorAmbiguousRefused TempOrderConstructorAmbiguousRefused
-TempOrderValueAndReference -->
+TempOrderValueAndReference TempPackOrdering -->
 
 When two function templates' instances fit a call equally well, the more specialised template is
 chosen ([temp.func.order] p2, [over.match.best] p1).  A template is at least as specialised as
@@ -968,7 +972,9 @@ unique type ([temp.func.order] p3, p4, [temp.deduct.partial] p2).  So these are 
 
 A template without a pack is more specialised than one with: `K(1)` calls
 `template<class T> int K(T)`, and `K(1, 2)` and `K()` call the variadic `K`
-([temp.deduct.partial] p8, p11, `#!case TempFunctionPartialOrderingVariadic`).  Member function
+([temp.deduct.partial] p8, p11, `#!case TempFunctionPartialOrderingVariadic`).  Of two with packs, the
+one whose pattern the other's takes is, `A*...` than `A...`, and one with a parameter before the pack
+than one that is only a pack, `(T, A...)` than `(A...)` `#!case TempPackOrdering`.  Member function
 templates whose parameters are pointers to member functions of different shapes, `void (M::*)()`,
 `bool (M::*)()` and `void (M::*)(A*)`, are told apart as their arguments are deduced
 `#!case TestCPP65GeneratorTemplateOverloads`.
@@ -1709,7 +1715,7 @@ TempDeductionBracedListRefused TempDeductionInitializerList TestCPP65IRConstDedu
 TempDeductionConflictPointerAndInteger TempDeductionConflictPointerAndIntegerRefused
 TempDeductionReferenceToPointer TempDeductionReferenceToPointerChosen
 TempDeductionReferenceToPointerRefused TempDeductionOverloadSet TempDeductionOverloadSetStatic
-TempDeductionOverloadSetRefused -->
+TempDeductionOverloadSetRefused TempPackPattern* TempPackNotLastRefused TempPackOneOfListRefused -->
 
 Each function parameter whose type names a template parameter is compared with its argument's
 type, and the template parameters deduced so that the two are the same ([temp.deduct.call] p1,
@@ -1761,6 +1767,24 @@ deduced from ([temp.deduct.call] p6): `F(bool (M::*)())` from `&B::T` takes `T()
 parameter that is a pointer to a function `#!case TempDeductionOverloadSetStatic`.  With two such
 overloads nothing is deduced, and `F(R (*)(A))` from a `g(int)` and a `g(char*)` is refused
 `#!case TempDeductionOverloadSetRefused`.  [`CCPPDeduction::OverloadFor`] tries each overload.
+
+A function parameter pack that is the last parameter takes the arguments left, and its pattern is
+compared with each ([temp.deduct.call] p1, [`CCPPDeduction::DeducePack`]).  The pattern may be any
+that a single parameter's type may be: `A*...` called with an `int*` and a `const char*` makes `A`
+`int` and `const char`, and `A**`, `const Box<A>&`, `A (&)[3]`, `R (*)(int)` and `A X::*` are the
+same `#!case TempPackPatternDeduced`.  It may deduce several packs together, one of values among
+them, `Pair<A, B>...` and `T (&...)[N]`; and `Tuple<H, T...>` or `Tuple<T*...>` takes an instance's
+list `#!case TempPackPatternSeveral`.  Arguments written for the pack are its first elements, and the
+rest are deduced ([temp.arg.explicit] p9, `#!case TempPackPatternExplicit`).  Refused are:
+
+- an argument that isn't of the pattern, `F(&i, 3)` `#!case TempPackPatternMismatchRefused`, or whose
+  `const` the pattern doesn't take `#!case TempPackPatternConstRefused`;
+- a parameter beside the pack that two arguments make different, the `T` of `T A::*...`
+  `#!case TempPackPatternConflictRefused`, and a pack deduced from two places that aren't the same
+  `#!case TempPackPatternTwiceRefused`;
+- an argument for a pack that isn't the last parameter, which isn't deduced
+  `#!case TempPackNotLastRefused`;
+- a list of two for `Tuple<T>` `#!case TempPackOneOfListRefused`.
 
 ### Forwarding references
 
@@ -2015,8 +2039,6 @@ It refuses these, which C++14 takes:
   template is defined twice" ([temp.over.link] p6).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](#sfinae)).
-- A call that deduces a pack from a pattern of its own, `template<class... A> int F(A*...)` called
-  `F("a", "b")`: "const char* becomes const char** only by a cast" ([temp.deduct.call] p1; tried).
 - A friend template defined in a class, `template<class T> friend int F(const C&, T) { ... }`: a
   call finds no function, or one declared before the class that is never defined ([temp.friend] p1;
   tried).  Define it outside the class.

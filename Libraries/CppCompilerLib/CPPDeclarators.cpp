@@ -365,45 +365,25 @@ SCPP65Type* CCPPDeclarators::GetFunctionType(SCPP65Type* psReturn, CCPPSyntaxFun
 bool CCPPDeclarators::GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArrayCPP65Types* papsTypes, CArraySyntax* papcDefaults)
 {
 	CCPPSyntaxParameter*	pcParameter;
+	CArrayCPP65Types		apsDeclared;
 	SCPP65Type*				psType;
-	CArrayCPPBindingPtrs	apsPacks;
-	CCPPPackElements		cElements;
 	size					i;
 	size					j;
-	size					uiPack;
 	bool					bResult;
 
 	bResult = true;
-	apsPacks.Init();
+	apsDeclared.Init();
 	for (i = 0; bResult && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		apsPacks.ReInit();
-		uiPack = 1;
-		if (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack && pcParameter->mpcSpecifiers)
+		apsDeclared.ReInit();
+		bResult = ParameterDeclares(pcParameter, &apsDeclared);
+		for (j = 0; bResult && (j < apsDeclared.NumElements()); j++)
 		{
-			mpcUnit->GetPacks()->FindPacks(pcParameter->mpcSpecifiers, &apsPacks, NULL);
-			if ((apsPacks.NumElements() > 0) && !mpcUnit->GetPacks()->PackExpansionLength(&apsPacks, NULL, pcParameter, &uiPack))
-			{
-				bResult = false;
-				break;
-			}
-		}
-		cElements.Init(&apsPacks);
-		for (j = 0; j < uiPack; j++)
-		{
-			if (apsPacks.NumElements() > 0)
-			{
-				cElements.Enter(j);
-			}
-			psType = GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-			if (!psType || (psType->IsVoid() && !IsWholeVoid(pcSuffix, pcParameter)))
-			{
-				bResult = false;
-				break;
-			}
+			psType = apsDeclared.GetPtr(j);
 			if (psType->IsVoid())
 			{
+				bResult = IsWholeVoid(pcSuffix, pcParameter);
 				break;
 			}
 			papsTypes->Add(mpcUnit->GetFunctionDeclarer()->ParameterType(psType));
@@ -412,8 +392,47 @@ bool CCPPDeclarators::GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArr
 				papcDefaults->Add(pcParameter->mpcDefault);
 			}
 		}
-		cElements.Kill();
 	}
+	apsDeclared.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type a parameter declares, as it is written (an array is one), or
+// for a pack expansion, that of each of its packs' elements.  False after
+// an error.  [temp.variadic] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::ParameterDeclares(CCPPSyntaxParameter* pcParameter, CArrayCPP65Types* papsTypes)
+{
+	SCPP65Type*				psType;
+	CArrayCPPBindingPtrs	apsPacks;
+	CCPPPackElements		cElements;
+	size					j;
+	size					uiPack;
+	bool					bResult;
+
+	apsPacks.Init();
+	uiPack = 1;
+	mpcUnit->GetPacks()->FindParameterPacks(pcParameter, &apsPacks);
+	bResult = (apsPacks.NumElements() == 0) || mpcUnit->GetPacks()->PackExpansionLength(&apsPacks, NULL, pcParameter, &uiPack);
+	cElements.Init(&apsPacks);
+	for (j = 0; bResult && (j < uiPack); j++)
+	{
+		if (apsPacks.NumElements() > 0)
+		{
+			cElements.Enter(j);
+		}
+		psType = GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+		bResult = psType != NULL;
+		if (bResult)
+		{
+			papsTypes->Add(psType);
+		}
+	}
+	cElements.Kill();
 	apsPacks.Kill();
 	return bResult;
 }

@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __C_P_P_PACKS_H__
 #define __C_P_P_PACKS_H__
+#include "BaseLib/ArraySize.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/PrimitiveTypes.h"
 #include "CPPSyntaxes.h"
@@ -95,6 +96,9 @@ public:
 	CArrayCPP65Types*		NewPack(void);
 	CArrayInt64*			NewValuePack(void);
 	void					FindPacks(CCPPSyntax* pcPattern, CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks);
+	void					FindParameterPacks(CCPPSyntaxParameter* pcParameter, CArrayCPPBindingPtrs* papsPacks);
+	void					FindTemplatePacks(CCPPSyntax* pcPattern, CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySize* pauiPacks);
+	bool					ParameterPackSize(CCPPSyntaxParameter* pcParameter, size* puiSize);
 	bool					PackExpansionLength(CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks, CCPPSyntax* pcNode, size* puiElements);
 	SCPPFunctionPack*		FindFunctionPack(CCPPSymbol* pcSymbol);
 	bool					ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent, CArraySyntax* papcExpanded);

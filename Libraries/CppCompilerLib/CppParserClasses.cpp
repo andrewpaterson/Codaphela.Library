@@ -1016,7 +1016,7 @@ static bool IsTemplateParameterPack(CCPPSyntax* pcParameter)
 	}
 	if (pcParameter->GetKind() == CPPS_Parameter)
 	{
-		return ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->mbPack;
+		return ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->IsPack();
 	}
 	return false;
 }
@@ -1239,7 +1239,7 @@ void CCPPParser::CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTempl
 		{
 			pcValue = (CCPPSyntaxParameter*)pcParameter;
 			bDefault = pcValue->mpcDefault != NULL;
-			bPack = pcValue->mpcDeclarator && pcValue->mpcDeclarator->mbPack;
+			bPack = pcValue->mpcDeclarator && pcValue->mpcDeclarator->IsPack();
 			pcTypeSymbol = (pcValue->mpcSpecifiers && pcValue->mpcSpecifiers->mpcType && (pcValue->mpcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier)) ? ((CCPPSyntaxNamedTypeSpecifier*)pcValue->mpcSpecifiers->mpcType)->mpcName->mpcSymbol : NULL;
 			if (pcTypeSymbol && ((pcTypeSymbol->meKind == CPPSK_Class) || (pcTypeSymbol->meKind == CPPSK_ClassTemplate)) && !(pcValue->mpcDeclarator && ((pcValue->mpcDeclarator->NumPointers() > 0) || pcValue->mpcDeclarator->mpcNested)))
 			{

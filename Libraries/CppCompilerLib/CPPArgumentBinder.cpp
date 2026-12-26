@@ -174,27 +174,24 @@ CCPPTemplateArguments* CCPPArgumentBinder::BindParameters(CCPPSyntaxTemplateDecl
 //////////////////////////////////////////////////////////////////////////
 //
 // A pack takes the rest of the explicit arguments, so those after it have
-// none (*puiExplicit); given none, it is what was deduced for it whole (from
-// Types<T...>), which needn't be the last parameter, or for the last the
-// deduced types from its place on.  Any other is empty.
+// none (*puiExplicit), and has what was deduced for it past them
+// (CCPPDeduction::GetPacks).  Any other is empty.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPArgumentBinder::BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources)
 {
-	size	uiFirst;
+	SCPPDeducedPack*	psDeduced;
+	size				uiFirst;
 
 	psBinding->pcParameter = pcTemplate->ParameterSymbol(uiParameter);
-	if ((uiParameter >= *puiExplicit) && BindDeducedPack(psBinding, psSources->pasPacks, uiParameter, psSources->pszArguments))
-	{
-		return true;
-	}
+	psDeduced = DeducedPack(psSources->pasPacks, uiParameter);
 	uiFirst = (uiParameter < *puiExplicit) ? uiParameter : pasArguments->NumElements();
 	*puiExplicit = 0;
 	if (pcTemplate->macpParameters.GetPtr(uiParameter)->GetKind() == CPPS_TypeParameter)
 	{
-		return BindTypePack(psBinding, pasArguments, uiFirst, (uiParameter + 1 == pcTemplate->macpParameters.NumElements()) ? psSources->papsDeduced : NULL, uiParameter, psSources->pszArguments);
+		return BindTypePack(psBinding, pasArguments, uiFirst, psDeduced, psSources);
 	}
-	return BindValuePack(psBinding, pasArguments, uiFirst, psSources->pszArguments);
+	return BindValuePack(psBinding, pasArguments, uiFirst, psDeduced, psSources->pszArguments);
 }
 
 
@@ -667,13 +664,11 @@ bool CCPPArgumentBinder::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgu
 //////////////////////////////////////////////////////////////////////////
 //
 // A type parameter pack takes the expanded arguments from uiFirst on, all
-// types, or if there are none the deduced types from uiDeducedFirst on
-// (papsDeduced, NULL for a pack that isn't the last parameter, whose
-// place and the ones after it are other parameters').  Mangled as _J, its
-// types, E.
+// types, and then what psDeduced (NULL if the pack wasn't deduced) has more
+// of.  Mangled as _J, its types, E.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, size uiDeducedFirst, CChars* pszArguments)
+bool CCPPArgumentBinder::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources)
 {
 	SCPP65Type*	psType;
 	size		j;
@@ -688,19 +683,21 @@ bool CCPPArgumentBinder::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedA
 		}
 		psBinding->papsPack->Add(psType);
 	}
-	for (j = uiDeducedFirst; (uiFirst >= pasArguments->NumElements()) && papsDeduced && (j < papsDeduced->NumElements()); j++)
+	for (j = psBinding->papsPack->NumElements(); psDeduced && psDeduced->papsTypes && (j < psDeduced->papsTypes->NumElements()); j++)
 	{
-		if (papsDeduced->GetPtr(j))
+		//Those not written are deduced.  [temp.arg.explicit] 9
+		if (!psDeduced->papsTypes->GetPtr(j))
 		{
-			psBinding->papsPack->Add(papsDeduced->GetPtr(j));
+			return mpcDiagnostics->Error(psSources->pcNode, "A type of a template parameter pack can't be deduced from the call's arguments");
 		}
+		psBinding->papsPack->Add(psDeduced->papsTypes->GetPtr(j));
 	}
-	pszArguments->Append("_J");
+	psSources->pszArguments->Append("_J");
 	for (j = 0; j < psBinding->papsPack->NumElements(); j++)
 	{
-		mpcMangler->AppendType(pszArguments, psBinding->papsPack->GetPtr(j));
+		mpcMangler->AppendType(psSources->pszArguments, psBinding->papsPack->GetPtr(j));
 	}
-	pszArguments->Append('E');
+	psSources->pszArguments->Append('E');
 	return true;
 }
 
@@ -760,55 +757,27 @@ bool CCPPArgumentBinder::IsPackParameter(CCPPSyntaxTemplateDeclaration* pcTempla
 	{
 		return ((CCPPSyntaxTypeParameter*)pcParameter)->mbPack;
 	}
-	return (pcParameter->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->mbPack;
+	return (pcParameter->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->IsPack();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A parameter pack deduced whole (CCPPDeduction::DeducePack) for the
-// parameter uiParameter, if there is one: its types or values, mangled as
-// an explicit pack's are.  False if there is none.
+// What the parameter uiParameter, a pack, was deduced as, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeducedPacks* pasPacks, size uiParameter, CChars* pszArguments)
+SCPPDeducedPack* CCPPArgumentBinder::DeducedPack(CArrayCPPDeducedPacks* pasPacks, size uiParameter)
 {
-	SCPPDeducedPack*	psPack;
-	size				i;
-	size				j;
+	size	i;
 
 	for (i = 0; pasPacks && (i < pasPacks->NumElements()); i++)
 	{
-		psPack = pasPacks->Get(i);
-		if (psPack->uiParameter != uiParameter)
+		if (pasPacks->Get(i)->uiParameter == uiParameter)
 		{
-			continue;
+			return pasPacks->Get(i);
 		}
-		pszArguments->Append("_J");
-		if (psPack->papsTypes)
-		{
-			psBinding->papsPack = mpcPacks->NewPack();
-			for (j = 0; j < psPack->papsTypes->NumElements(); j++)
-			{
-				psBinding->papsPack->Add(psPack->papsTypes->GetPtr(j));
-				mpcMangler->AppendType(pszArguments, psPack->papsTypes->GetPtr(j));
-			}
-		}
-		else
-		{
-			psBinding->palliPack = mpcPacks->NewValuePack();
-			for (j = 0; j < psPack->palliValues->NumElements(); j++)
-			{
-				psBinding->palliPack->Add(psPack->palliValues->GetValue(j));
-				pszArguments->Append('L');
-				AppendMangledValue(pszArguments, psPack->palliValues->GetValue(j));
-				pszArguments->Append('E');
-			}
-		}
-		pszArguments->Append('E');
-		return true;
 	}
-	return false;
+	return NULL;
 }
 
 
@@ -818,13 +787,12 @@ bool CCPPArgumentBinder::BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeduce
 // all constants.  Mangled as _J, L value E for each, E.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CChars* pszArguments)
+bool CCPPArgumentBinder::BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, CChars* pszArguments)
 {
 	int64	lliValue;
 	size	j;
 
 	psBinding->palliPack = mpcPacks->NewValuePack();
-	pszArguments->Append("_J");
 	for (j = uiFirst; j < pasArguments->NumElements(); j++)
 	{
 		if (!mpcPacks->ExpandedArgumentValue(pasArguments->Get(j), &lliValue))
@@ -832,8 +800,16 @@ bool CCPPArgumentBinder::BindValuePack(SCPPBinding* psBinding, CArrayCPPExpanded
 			return false;
 		}
 		psBinding->palliPack->Add(lliValue);
+	}
+	for (j = psBinding->palliPack->NumElements(); psDeduced && psDeduced->palliValues && (j < psDeduced->palliValues->NumElements()); j++)
+	{
+		psBinding->palliPack->Add(psDeduced->palliValues->GetValue(j));
+	}
+	pszArguments->Append("_J");
+	for (j = 0; j < psBinding->palliPack->NumElements(); j++)
+	{
 		pszArguments->Append('L');
-		AppendMangledValue(pszArguments, lliValue);
+		AppendMangledValue(pszArguments, psBinding->palliPack->GetValue(j));
 		pszArguments->Append('E');
 	}
 	pszArguments->Append('E');

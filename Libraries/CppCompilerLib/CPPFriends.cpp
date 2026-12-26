@@ -609,7 +609,7 @@ bool CCPPFriends::NamesTemplate(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, 
 		return false;
 	}
 	szSelf.Init();
-	pcSelf = mpcUnit->GetInstantiator()->BindAsItself(pcTemplate->mpcDeclaration, &szSelf, pcTemplate->FunctionDeclarator(), true);
+	pcSelf = mpcUnit->GetInstantiator()->BindAsItself(pcTemplate->mpcDeclaration, &szSelf, pcTemplate->FunctionDeclarator(), true, true);
 	szSelf.Kill();
 	return !pcSelf || SameTemplateType(psFriend, pcTemplate, pcSelf, pcTemplate->mpcClass);
 }
