@@ -2035,6 +2035,7 @@ bool CIndexTreeFile::StartIteration(SIndexTreeFileIterator* psIterator, uint8* p
 	psIterator->iIndex = sIter.iIndex;
 	psIterator->bPassedOver = sIter.bPassedOver;
 
+	//noinspection DuplicatedCode: CIndexTreeMemory's, over an iterator and nodes of its own type.
 	if (bResult)
 	{
 		SetIteratorKey(psIterator, sIter.pcNode);
@@ -3696,6 +3697,7 @@ void CIndexTreeFile::DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, boo
 	SIndexTreeDebugNode		sDebugNode;
 	bool					bExecute;
 
+	//noinspection DuplicatedCode: CIndexTreeMemory's, over nodes of its own type.
 	pcCurrent = mpcRoot;
 
 	if (!bSkipRoot)
