@@ -153,11 +153,8 @@
     <ClInclude Include="Int64Vec4.h" />
     <ClInclude Include="IntAndPointer.h" />
     <ClInclude Include="IntVec3.h" />
-    <ClInclude Include="JSONIdentifier.h" />
-    <ClInclude Include="BaseParserString.h" />
-    <ClInclude Include="JSONParser.h" />
-    <ClInclude Include="JSONString.h" />
-    <ClInclude Include="JSONWhitespace.h" />
+    <ClInclude Include="JSONDocument.h" />
+    <ClInclude Include="JSONWriter.h" />
     <ClInclude Include="YAMLFile.h" />
     <ClInclude Include="YAMLParser.h" />
     <ClInclude Include="YAMLWhitespace.h" />
@@ -628,11 +625,8 @@
     <ClCompile Include="Int64Vec3.cpp" />
     <ClCompile Include="Int64Vec4.cpp" />
     <ClCompile Include="IntVec3.cpp" />
-    <ClCompile Include="JSONIdentifier.cpp" />
-    <ClCompile Include="BaseParserString.cpp" />
-    <ClCompile Include="JSONParser.cpp" />
-    <ClCompile Include="JSONString.cpp" />
-    <ClCompile Include="JSONWhitespace.cpp" />
+    <ClCompile Include="JSONDocument.cpp" />
+    <ClCompile Include="JSONWriter.cpp" />
     <ClCompile Include="YAMLFile.cpp" />
     <ClCompile Include="YAMLParser.cpp" />
     <ClCompile Include="YAMLWhitespace.cpp" />
@@ -1062,7 +1056,6 @@
     <None Include="BaseLinkedListBlock.md" />
     <None Include="BaseMemory.md" />
     <None Include="BaseParser.md" />
-    <None Include="BaseParserString.md" />
     <None Include="BufferedFile.md" />
     <None Include="CalcBinaryExpression.md" />
     <None Include="CalcConstExpression.md" />
@@ -1266,7 +1259,8 @@
     <None Include="IntVec4.md" />
     <None Include="Jobs.md" />
     <None Include="JobsGroup.md" />
-    <None Include="JSONParser.md" />
+    <None Include="JSONDocument.md" />
+    <None Include="JSONWriter.md" />
     <None Include="Killable.md" />
     <None Include="Latin1.md" />
     <None Include="LayeredConnection.md" />

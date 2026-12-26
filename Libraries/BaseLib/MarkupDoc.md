@@ -11,7 +11,7 @@ Besides the root tag it keeps what XML has outside the elements:
   FixReferences;
 - the substitutes its DOCTYPE declared, which it kills with itself.
 
-A JSON or YAML document uses only the root tag.
+A YAML document uses only the root tag.
 
 The document is allocated from the markup's memory and takes its tags from there too.  A parser builds it with
 AppendTag, giving the tag it is inside, and a NULL for the first tag, which becomes the root.

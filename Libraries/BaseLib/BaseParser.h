@@ -2,7 +2,6 @@
 #define __BASE_PARSER_H__
 #include "TextParser.h"
 #include "Logger.h"
-#include "BaseParserString.h"
 
 
 //How deep a text may nest unless its parser is given another limit.  Each level is a call or more of the parser's.
@@ -15,7 +14,7 @@
 
 class CMarkupTag;
 class CMarkupDoc;
-//What the XML, JSON and YAML parsers share: the text, the tag and how deep it is.
+//What the XML and YAML parsers share: the text, the tag and how deep it is.
 //Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CBaseParser
 {
@@ -37,7 +36,6 @@ protected:
 	ETristate	Error(const char* szError);
 	ETristate	BeginTag(CMarkupDoc* pcDoc, const char* szName, lsize uiLine, lsize uiColumn);
 	void		EndTag(void);
-	ETristate	GetString(SBaseParserString* psString, bool bSkipWhitespace);
 
 	ETristate	AddStringAttribute(const char* szElementName, const char* szString, bool bAllowDuplicates);
 	ETristate	AddNumberAttribute(const char* szElementName, CNumber* pcNumber, bool bAllowDuplicates);

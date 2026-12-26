@@ -1,6 +1,6 @@
 ## [`CMarkup`]
 
-Owns a markup tree: its memory, its document and its substitutes.  A markup tree is what the XML, JSON and YAML
+Owns a markup tree: its memory, its document and its substitutes.  A markup tree is what the XML and YAML
 parsers read a text into, and what a program then walks instead of the text: a [`CMarkupDoc`] with a root
 [`CMarkupTag`], each tag with a name, attributes and children, a child being another tag, a [`CMarkupText`] or a
 reference to an entity ([`CMarkupReference`]).
@@ -8,7 +8,7 @@ reference to an entity ([`CMarkupReference`]).
 How it is driven:
 
 - Init makes the memory and an empty document, mpcDoc.
-- A parser is initialised with the markup or its document and fills it: [`CXMLParser`], [`CJSONParser`],
+- A parser is initialised with the markup or its document and fills it: [`CXMLParser`] or
   [`CYAMLParser`].  [`CXMLFile`] and [`CYAMLFile`] each hold a markup and do this for a file.
 - The program reads the tree from GetRootTag ([`CMarkupTag::GetTag`], [`CMarkupTag::GetStringAttribute`],
   [`CMarkupTag::GetText`]).
@@ -125,7 +125,7 @@ Returns the tree's allocator, which a tag allocates its attributes from.
 ### [`CMarkup::Print`]
 
 Appends the tree to psz as text ([`CMarkupDoc::Print`]): each tag on a line of its own, indented two spaces a level.
-The text isn't XML or JSON: it is a form of its own for tests and debugging, which shows a JSON array as `[1, 2]` and
+The text isn't XML or JSON: it is a form of its own for tests and debugging, which shows a YAML sequence as `[1, 2]` and
 separates attributes with commas.
 
 ### [`CMarkup::Dump`]

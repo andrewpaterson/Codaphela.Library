@@ -1713,16 +1713,10 @@
     <ClInclude Include="Refered.h">
       <Filter>Source\Constructor</Filter>
     </ClInclude>
-    <ClInclude Include="JSONParser.h">
+    <ClInclude Include="JSONDocument.h">
       <Filter>Source\Text\JSON</Filter>
     </ClInclude>
-    <ClInclude Include="JSONIdentifier.h">
-      <Filter>Source\Text\JSON</Filter>
-    </ClInclude>
-    <ClInclude Include="JSONString.h">
-      <Filter>Source\Text\JSON</Filter>
-    </ClInclude>
-    <ClInclude Include="JSONWhitespace.h">
+    <ClInclude Include="JSONWriter.h">
       <Filter>Source\Text\JSON</Filter>
     </ClInclude>
     <ClInclude Include="YAMLFile.h">
@@ -1745,9 +1739,6 @@
     </ClInclude>
     <ClInclude Include="IntAndPointer.h">
       <Filter>Source\Data\Primitive</Filter>
-    </ClInclude>
-    <ClInclude Include="BaseParserString.h">
-      <Filter>Source\Text\Parser</Filter>
     </ClInclude>
     <ClInclude Include="ArrayNameIntAndPointer.h">
       <Filter>Source\Data\Array\Basic\Typed</Filter>
@@ -3038,16 +3029,10 @@
     <ClCompile Include="Refered.cpp">
       <Filter>Source\Constructor</Filter>
     </ClCompile>
-    <ClCompile Include="JSONParser.cpp">
+    <ClCompile Include="JSONDocument.cpp">
       <Filter>Source\Text\JSON</Filter>
     </ClCompile>
-    <ClCompile Include="JSONIdentifier.cpp">
-      <Filter>Source\Text\JSON</Filter>
-    </ClCompile>
-    <ClCompile Include="JSONString.cpp">
-      <Filter>Source\Text\JSON</Filter>
-    </ClCompile>
-    <ClCompile Include="JSONWhitespace.cpp">
+    <ClCompile Include="JSONWriter.cpp">
       <Filter>Source\Text\JSON</Filter>
     </ClCompile>
     <ClCompile Include="YAMLFile.cpp">
@@ -3070,9 +3055,6 @@
     </ClCompile>
     <ClCompile Include="MapStringIntAndPointer.cpp">
       <Filter>Source\Data\Map\Map\String</Filter>
-    </ClCompile>
-    <ClCompile Include="BaseParserString.cpp">
-      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="ArrayNameIntAndPointer.cpp">
       <Filter>Source\Data\Array\Basic\Typed</Filter>
@@ -3339,9 +3321,6 @@
       <Filter>Source\Memory\Manager</Filter>
     </None>
     <None Include="BaseParser.md">
-      <Filter>Source\Text\Parser</Filter>
-    </None>
-    <None Include="BaseParserString.md">
       <Filter>Source\Text\Parser</Filter>
     </None>
     <None Include="BufferedFile.md">
@@ -3887,7 +3866,10 @@
     <None Include="JobsGroup.md">
       <Filter>Source\Thread</Filter>
     </None>
-    <None Include="JSONParser.md">
+    <None Include="JSONDocument.md">
+      <Filter>Source\Text\JSON</Filter>
+    </None>
+    <None Include="JSONWriter.md">
       <Filter>Source\Text\JSON</Filter>
     </None>
     <None Include="Killable.md">

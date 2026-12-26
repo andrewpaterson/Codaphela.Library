@@ -1,15 +1,14 @@
 # Parsers and Markup
 
-BaseLib reads XML, JSON and YAML into one tree, the markup tree, with one parser for each over one text parser.  A
-program that reads a configuration doesn't care which of the three it was written in: the JSON and YAML parsers make
-the same shape of tree, and code reads it the same way.
+BaseLib reads XML and YAML into one tree, the markup tree, with one parser for each over one text parser.  It reads JSON
+into values of its own ([JSON](#json)).
 
 ## Text parser
 
 [`CTextParser`] walks a text held in memory: skipping white space; parsing identifiers, strings, numbers and exact
 text; keeping its line and column; and saving and restoring its position so a parser can try something and back out.
 How white space, strings and identifiers are recognised is configurable ([`STextParserConfig`]), so each format
-gives it its own (the XML, JSON and YAML white space files, [`YAMLWhitespace.h`] and its neighbours).
+gives it its own (the XML and YAML white space files, [`YAMLWhitespace.h`] and its neighbours).
 
 - The text must not contain `\r`: [`CTextParser`] logs an error for one and reads nothing.  [`CXMLFile`] and
   [`CYAMLFile`] turn each `\r\n` and `\r` into a `\n` before they parse.  A caller that gives a parser a text of its
@@ -56,7 +55,7 @@ writes the line and a `^` under the place.  It needs the text still to be there.
 
 [`CTextParser::GetIdentifier`] and [`CTextParser::GetString`] write into memory of the caller's, which tells them how
 much there is; an identifier or a string that doesn't fit is an error.  For one of any length they are called twice:
-first with [`NULL`] for the memory, which only measures, and then with memory of that length.  The XML, JSON and type
+first with [`NULL`] for the memory, which only measures, and then with memory of that length.  The XML and type
 parsers do.
 
 **Number literals.**  The caller of [`CTextParser::GetIntegerLiteral`] and [`CTextParser::GetFloatLiteral`] says what
@@ -104,20 +103,19 @@ and adding string, number ([`CNumber`]), boolean and null attributes to it.  [`C
 [`CMarkupTextParser::ReadInteger`], [`CMarkupTextParser::ReadBool`]) and finds a child tag by name, logging an
 error that names the tag's place in the tree when it can't.  InputLib reads its device files with it.
 
-A string a parser keeps with the place it started, for an error found later, is an [`SBaseParserString`].
-
 ## XML, JSON and YAML
 
-| Format | Parser | File | Writer |
-|---|---|---|---|
-| XML | [`CXMLParser`] (prolog, entities) | [`CXMLFile`] | [`CXMLWriter`] |
-| JSON | [`CJSONParser`] | none | none |
-| YAML | [`CYAMLParser`] | [`CYAMLFile`] | none |
+| Format | Reads it | Into | A file | Writer |
+|---|---|---|---|---|
+| XML | [`CXMLParser`] (prolog, entities) | the markup tree | [`CXMLFile`] | [`CXMLWriter`] |
+| JSON | [`CJSONDocument`] | its own values | none | [`CJSONWriter`] |
+| YAML | [`CYAMLParser`] | the markup tree | [`CYAMLFile`] | none |
 
 Each element, array or mapping inside another is another call of its parser, so each parser takes no text nested more
-than 256 deep, which would overflow the stack if it went on far enough.  A program that needs more, or wants less,
-gives the parser's Init its own limit.  On the W65C816, whose stack is small, the limit is 32.  Past it the parse
-fails and an error is logged ([`CBaseParser::BeginTag`]).
+than 256 deep, which would overflow the stack if it went on far enough.  On the W65C816, whose stack is small, the
+limit is 32.  Past it the parse fails: the XML and YAML parsers log an error ([`CBaseParser::BeginTag`]), and
+[`CJSONDocument::GetError`] gives JSON's.  A program that needs more, or wants less, gives the XML or YAML parser's Init
+its own limit.
 
 The XML parser reads the prolog into a [`CXMLProlog`] (version, encoding, standalone).  [`CCharEncoding`] knows
 four encodings by name, US-ASCII, UTF-8, UTF-16 and ISO-8859-1, and a prolog that names another fails the parse.
@@ -134,34 +132,47 @@ XML declaration out, for an SVG put into an HTML page, and [`CXMLWriter::InlineT
 its start tag's line, `<text x="4">Label</text>`: SVG keeps the blanks round a `<text>`'s text, which
 [`CXMLWriter::Text`]'s own line would add.
 
-JSON and YAML have the same data, so they make the same tree:
+The YAML parser makes this tree:
 
 - A mapping is a tag: its scalar values are attributes named by their keys, its mappings and sequences child tags
   named by their keys.
 - A sequence is a tag whose scalars are unnamed attributes and whose mappings and sequences are unnamed child tags.
-- The root is a tag named "" (and an empty YAML document has no root).  A document that is one scalar is an unnamed
+- The root is a tag named "" (and an empty document has no root).  A document that is one scalar is an unnamed
   attribute of that tag.
 
 [`CMarkup::Print`] shows a tag with no name and only attributes as `[...]`.
 
 ### Names, strings and white space
 
-Each XML and JSON parser gives [`CBaseParser`] four functions: one that skips white space, one that reads a string,
-one that looks for an exact name and one that reads any name.  They return an [`ETristate`]
+The XML parser gives [`CBaseParser`] four functions: one that skips white space, one that reads a string, one that looks
+for an exact name and one that reads any name.  They return an [`ETristate`]
 ([What a parse returns](#what-a-parse-returns)), and the ones that read copy the text to the caller's buffer and give
 its length.
 
-| Reads | XML | JSON |
-|---|---|---|
-| White space | [`SkipXMLWhitespace`]: spaces, tabs and line feeds | [`SkipJSONWhitespace`]: those, and form feeds and vertical tabs |
-| A string | [`ParseXMLValueString`]: an attribute's value in single or double quotes, any `&amp;` in it left as it is | [`ParseJSONString`]: a C++ string, its escapes read |
-| A given name | [`ParseXMLExactIdentifier`] | [`ParseJSONExactIdentifier`] |
-| Any name | [`ParseXMLIdentifier`]: may have `:`, `_`, and after the first character `-`, `.` and digits, so `xlink:href` is one name | [`ParseJSONIdentifier`]: a C++ name, so `a-b` is read as `a` |
+| Reads | XML |
+|---|---|
+| White space | [`SkipXMLWhitespace`]: spaces, tabs and line feeds |
+| A string | [`ParseXMLValueString`]: an attribute's value in single or double quotes, any `&amp;` in it left as it is |
+| A given name | [`ParseXMLExactIdentifier`] |
+| Any name | [`ParseXMLIdentifier`]: may have `:`, `_`, and after the first character `-`, `.` and digits, so `xlink:href` is one name |
 
 The exact forms refuse a longer name: looking for `href`, `href2` isn't it, and the parser stays where it was.
 
 YAML's parser reads its own strings and names.  [`SkipYAMLWhitespace`] skips spaces and tabs only
 ([`IsYAMLWhitespace`]), as a line's end and its indentation mean something there.
+
+### JSON
+
+[`CJSONDocument`] reads all of RFC 8259 and keeps the values itself.  The caller asks it for the root, an object's
+members by name and an array's elements in order, and a number is given as it was written.  It reads the text on its
+own, without [`CTextParser`], so a carriage return is only white space to it.  Text that is wrong gives false and a
+message to ask for; nothing is logged.
+
+[`CJSONWriter`] writes JSON onto the end of a string, a value at a time and all on one line.
+
+A program that wants a markup tree from JSON can read it as YAML, of which JSON is nearly a part.  [`CYAMLParser`]
+doesn't join the two `\u` escapes of a character past U+FFFF, keeps a number with an exponent as a string, and refuses
+a name given twice in one object.
 
 ### YAML
 
@@ -185,8 +196,7 @@ Its tests are [`Tests/TestBaseLib/TestBaseLib/TestYAMLParser.cpp`], with the web
 
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
-- No JSON or YAML writer, and nothing writes a markup tree as XML: [`CXMLWriter`] writes what its caller gives it a
+- No YAML writer, and nothing writes a markup tree as XML: [`CXMLWriter`] writes what its caller gives it a
   call at a time.
-- [`CJSONParser`] refuses a number with an exponent (`1e3`) and the escapes `\u0041` and `\/`, all of which are JSON.
 - [`CTypeParser`] reads no [`CNumber`] and no date.
 - YAML anchors, aliases, block scalars, multi-line values and several documents aren't read.

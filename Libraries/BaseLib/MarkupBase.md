@@ -8,8 +8,8 @@ it belongs to, and where in the text it was read.
 A tag keeps its children as pointers to this class and asks each what it is (IsTag, IsText) before casting it;
 [`EMarkupType`] has a value for each class, and MUT_Unknown for none.
 
-The line and column are counted from 0.  The XML parser sets them for tags, texts and named references, the JSON and
-YAML parsers for tags.  An XML tag's are those of the first character of its name, after the `<`; a text's and a named
+The line and column are counted from 0.  The XML parser sets them for tags, texts and named references, the
+YAML parser for tags.  An XML tag's are those of the first character of its name, after the `<`; a text's and a named
 reference's are where the parser was when it had read them, which is their end.
 
 Nodes are allocated by the tree's [`CMarkup`], which sets mpcDoc; the node's own Init sets the rest.  Kill, which each

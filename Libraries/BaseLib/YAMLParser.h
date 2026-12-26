@@ -29,7 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CLogger;
 
 
-//Reads a subset of YAML into a markup tree, the tree the JSON parser makes.
+//Reads a subset of YAML into a markup tree.
 //Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CYAMLParser : public CBaseParser
 {

@@ -4,7 +4,7 @@ BaseLib's strings are bytes.  This page is about the classes that hold them, gro
 functions for C strings, newlines, the classes that read and write UTF-8, UTF-16 and Latin-1, regular expressions,
 and the two searches made for editors: the text search and the name matcher.
 
-Some text is on other pages.  The text parser and the XML, JSON and YAML readers are on
+Some text is on other pages.  The text parser, and what reads XML, JSON and YAML, are on
 [Parsers and Markup](parsers-and-markup.md), the editor's text, caret and undo on
 [Text Editing and Undo](text-editing.md), the strings made for a log message on
 [Errors and Logging](errors.md#strings-for-a-message), and strings in files on [Files](files.md#strings).
@@ -333,7 +333,7 @@ on a paste makes a `\r\n` and a `\r` alone both a `\n`.  A file is written with 
 - UTF-16 is what Windows gives and takes: the Windows clipboard converts each way.  SupportLib's text reader takes
   a UTF-16 file when the file starts with its byte order mark.
 - Latin-1 is the X11 clipboard's older text format, converted to and from UTF-8.
-- The XML, JSON and YAML parsers step over a UTF-8 byte order mark.  An XML document's `encoding` is read and
+- What reads XML, JSON and YAML steps over a UTF-8 byte order mark.  An XML document's `encoding` is read and
   checked ([`CCharEncoding`]) and then not acted on: the bytes are read the same whatever it names.
 
 ### Readers

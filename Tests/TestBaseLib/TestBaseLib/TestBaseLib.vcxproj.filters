@@ -894,7 +894,10 @@
     <ClCompile Include="ParserCustomIdentifier.cpp">
       <Filter>Source\Calculator</Filter>
     </ClCompile>
-    <ClCompile Include="TestJSONParser.cpp">
+    <ClCompile Include="TestJSONDocument.cpp">
+      <Filter>Source\Text\JSON</Filter>
+    </ClCompile>
+    <ClCompile Include="TestJSONWriter.cpp">
       <Filter>Source\Text\JSON</Filter>
     </ClCompile>
     <ClCompile Include="TestYAMLParser.cpp">

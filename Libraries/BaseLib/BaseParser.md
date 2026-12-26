@@ -1,7 +1,7 @@
 ## [`CBaseParser`]
 
-What the XML, JSON and YAML parsers share: the text, the tag and how deep it is.  [`CXMLParser`], [`CJSONParser`] and
-[`CYAMLParser`] derive from it.  It holds the [`CTextParser`] the format's parser reads with, the file's name for
+What the XML and YAML parsers share: the text, the tag and how deep it is.  [`CXMLParser`] and [`CYAMLParser`] derive
+from it.  It holds the [`CTextParser`] the format's parser reads with, the file's name for
 messages, the logger the messages go to, and the tag of the markup tree that is being filled.  It is never made on its
 own (a test derives from it to reach its logger).
 
@@ -12,9 +12,9 @@ How a derived parser uses it:
 - As it reads it keeps mpcCurrent on the tag it is inside: BeginTag makes a tag and sets it, and EndTag sets it back
   to the tag's parent.  BeginTag also limits how deep the text may nest, to [`PARSER_MAX_DEPTH`] tags inside one
   another (256, or 32 on the W65C816) unless the program gives the parser's Init another limit.
-- It adds the values it reads to that tag with the four Add functions.  A value with no name, as an element of a JSON
-  array has none, becomes an unnamed attribute.
-- The JSON and YAML parsers report text that is wrong with Error, which returns [`TRIERROR`] for the caller to return.
+- It adds the values it reads to that tag with the four Add functions.  A value with no name, as an element of a YAML
+  sequence has none, becomes an unnamed attribute.
+- The YAML parser reports text that is wrong with Error, which returns [`TRIERROR`] for the caller to return.
   The XML parser logs a warning of its own instead ([`CXMLParser::FailAlways`]), and only BeginTag's errors come from
   Error.
 
@@ -101,16 +101,6 @@ enough of them would overflow the stack and end the program.
 ### [`CBaseParser::EndTag`]
 
 Makes the current tag's parent the current one, for a tag BeginTag began.
-
-### [`CBaseParser::GetString`]
-
-Reads a string in quotes into psString, with the line and column of its opening quote, for a parser that needs to say
-later where a name was.  It measures the string first, initialises psString's string to that length, goes back and
-reads into it; the caller kills psString after a [`TRITRUE`], and it isn't initialised otherwise.
-
-- `bSkipWhitespace`: skip white space before the string.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it, it has an escape
-  that is wrong or there is no memory for it.
 
 ### [`CBaseParser::AddStringAttribute`]
 

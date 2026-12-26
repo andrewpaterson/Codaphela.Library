@@ -5,7 +5,7 @@ that isn't only white space, so `<a>one<b/>two</a>` gives the tag two texts with
 with its entities already turned into characters (`&amp;` is `&`), and with the white space round it as the file had
 it.
 
-The JSON and YAML parsers make none: their values are attributes.
+The YAML parser makes none: its values are attributes.
 
 A caller seldom meets one.  [`CMarkupTag::GetText`] joins a tag's texts into one string, and is what code reading a
 tree calls.

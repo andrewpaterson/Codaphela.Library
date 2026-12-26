@@ -2,7 +2,7 @@
 
 Walks a text in memory, reading what a parser asks for and keeping its place.  It doesn't copy the text: Init is given a
 pointer and a length, and the text must stay where it is until Kill.  Most parsers in the libraries are written over
-one: the XML, JSON and YAML parsers through [`CBaseParser`], the calculator, the regular expression compiler, the Java
+one: the XML and YAML parsers through [`CBaseParser`], the calculator, the regular expression compiler, the Java
 tokeniser, the model and font readers of SupportLib, the Gerber and KiCad readers.
 
 How it is driven:
@@ -32,7 +32,7 @@ escapes ([`ParseCPPString`]), an identifier is letters, digits and underscores (
 
 GetString and GetIdentifier write into memory of the caller's, which they are given the size of, and return [`TRIERROR`]
 for a text that doesn't fit.  Both take NULL for the destination and still give the length, so a caller measures first,
-allocates, goes back and reads again ([`CBaseParser::GetString`] does).
+allocates, goes back and reads again ([`CTypeParser::ParseString`] does).
 
 Two free functions read the number a text starts with, after any white space.  [`ParseInteger`] makes a parser over a
 text, calls GetInteger and kills the parser.  [`ParseFloat`] reads a float and an optional `e` and exponent; it returns
@@ -446,7 +446,7 @@ coordinates with it.
 Reads a decimal number as a [`CNumber`], which keeps its digits exactly.  It skips the white space, comments with it,
 finds where the number ends with GetFloat, so it takes and refuses what GetFloat does and reads no exponent, then gives
 those characters to [`CNumber::Init`].  GetNumber(pcNumber) allows [`DEFAULT_WHOLE_NUMBERS`] whole digits and
-[`DEFAULT_DECIMALS`] decimals.  The JSON parser and the calculator read their numbers with it.
+[`DEFAULT_DECIMALS`] decimals.  The calculator reads its numbers with it.
 
 - `iMaxWholeNumbers`: how many digits the number may have before its point.
 - `iMaxDecimals`: how many after.
@@ -619,8 +619,8 @@ it.
 ### [`CTextParser::SkipUTF8BOM`]
 
 Skips a UTF-8 byte order mark (EF BB BF) if the position is at the very start of the text and the text starts with
-one.  Nothing is skipped before it, and it takes up no column: the text after it starts at column 0.  The XML, JSON
-and YAML parsers call it first.
+one.  Nothing is skipped before it, and it takes up no column: the text after it starts at column 0.  The XML and
+YAML parsers call it first.
 
 - Returns: [`TRITRUE`] if one was skipped; [`TRIFALSE`] if not, for an empty text too.  It never returns [`TRIERROR`].
 
@@ -646,7 +646,7 @@ Returns the start of the text.
 Appends the line the position is on to pszDest, and under it a `^` below the position.  A text of one line is written
 whole (PrintPositionSingleLineParser); for one of several lines the line is written after its number in square
 brackets, counted from 1 (PrintPositionMultilineParser).  The XML parser's warnings end with it.
-GetLineLocationMarkerString is the other way of showing a position, which the JSON and YAML parsers' errors use.
+GetLineLocationMarkerString is the other way of showing a position, which the YAML parser's errors use.
 
 ### [`CTextParser::PrintPositionSingleLineParser`]
 

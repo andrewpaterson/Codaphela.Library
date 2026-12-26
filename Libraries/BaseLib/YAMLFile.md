@@ -4,7 +4,7 @@ A YAML file read into a markup tree, as [`CXMLFile`] reads an XML file.  It hold
 with a [`CYAMLParser`]: Init, Read, walk the tree from the markup's root tag, Kill.  The HCP65 IDE's index reads the
 website's `mkdocs.yml` with it.
 
-The tree is the shape the JSON parser makes, which [`CYAMLParser`] describes: a mapping is a tag, its plain values are
+[`CYAMLParser`] describes the tree: a mapping is a tag, its plain values are
 attributes, and its mappings and sequences are child tags.
 
 One object reads one file: Kill and Init before another.  There is no writer.

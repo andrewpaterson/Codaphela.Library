@@ -2,7 +2,6 @@
 #include "BaseLib/CPPIdentifier.h"
 #include "BaseLib/CPPString.h"
 #include "BaseLib/CPPWhitespace.h"
-#include "BaseLib/JSONParser.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/StringHelper.h"
@@ -160,8 +159,6 @@ void TestParsersNesting(void)
 	szError.Append(" deep");
 	AssertNesting<CXMLParser>(PARSER_MAX_DEPTH, 0, "<A>", "</A>", NULL);
 	AssertNesting<CXMLParser>(PARSER_MAX_DEPTH + 1, 0, "<A>", "</A>", szError.Text());
-	AssertNesting<CJSONParser>(PARSER_MAX_DEPTH, 0, "[", "]", NULL);
-	AssertNesting<CJSONParser>(PARSER_MAX_DEPTH + 1, 0, "[", "]", szError.Text());
 	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH, 0, "[", "]", NULL);
 	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH + 1, 0, "[", "]", szError.Text());
 	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH, 0, "- ", "", NULL);
@@ -170,10 +167,10 @@ void TestParsersNesting(void)
 	//A limit of the program's own.
 	AssertNesting<CXMLParser>(3, 3, "<A>", "</A>", NULL);
 	AssertNesting<CXMLParser>(4, 3, "<A>", "</A>", "Nested more than 3 deep");
-	AssertNesting<CJSONParser>(3, 6, "{\"A\":[", "]}", NULL);
-	AssertNesting<CJSONParser>(4, 6, "{\"A\":[", "]}", "Nested more than 6 deep");
+	AssertNesting<CYAMLParser>(3, 6, "{\"A\": [", "]}", NULL);
+	AssertNesting<CYAMLParser>(4, 6, "{\"A\": [", "]}", "Nested more than 6 deep");
 	AssertNesting<CYAMLParser>(4, 3, "[", "]", "Nested more than 3 deep");
-	AssertNesting<CJSONParser>(PARSER_MAX_DEPTH + 40, PARSER_MAX_DEPTH + 40, "[", "]", NULL);
+	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH + 40, PARSER_MAX_DEPTH + 40, "[", "]", NULL);
 	szError.Kill();
 }
 
@@ -190,42 +187,8 @@ void TestParsersCarriageReturn(void)
 
 	AssertTristate(TRIERROR, ParseLogged<CXMLParser>("<A>\r\n</A>", 0, &szLog));
 	szLog.Kill();
-	AssertTristate(TRIERROR, ParseLogged<CJSONParser>("[1,\r\n2]", 0, &szLog));
-	szLog.Kill();
 	AssertTristate(TRIERROR, ParseLogged<CYAMLParser>("- 1\r\n- 2\r\n", 0, &szLog));
 	szLog.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The parser, to look at its saved positions.
-//
-//////////////////////////////////////////////////////////////////////////
-class CTestJSONParser : public CJSONParser
-{
-public:
-	size NumSavedPositions(void) { return mcParser.masPositions.NumElements(); }
-};
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Asking for a string where there is none leaves no saved position behind but
-// Init's: the JSON parser asks before every number.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestParsersPositions(void)
-{
-	CMarkup			cMarkup;
-	CTestJSONParser	cParser;
-
-	cMarkup.Init();
-	cParser.Init("{\"A\": [1, 2, true, \"s\"], \"B\": 3}", "", &cMarkup, NULL);
-	AssertTritrue(cParser.Parse());
-	AssertSize(1, cParser.NumSavedPositions());
-	cParser.Kill();
-	cMarkup.Kill();
 }
 
 
@@ -260,7 +223,6 @@ void TestBaseParser(void)
 	TestBaseParserLogger();
 	TestParsersNesting();
 	TestParsersCarriageReturn();
-	TestParsersPositions();
 	TestBaseParserErrorKind();
 
 	DataMemoryKill();

@@ -96,46 +96,6 @@ void CBaseParser::EndTag(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespace)
-{
-	ETristate	tResult;
-	size		iLength;
-
-	mcParser.PushPosition();
-	if (bSkipWhitespace)
-	{
-		mcParser.SkipWhitespace();
-	}
-
-	tResult = mcParser.GetString(NULL, 0, &iLength, false);
-	mcParser.PopPosition();
-	if (tResult != TRITRUE)
-	{
-		return tResult;
-	}
-
-	psString->szString.InitLength(iLength);
-	if (psString->szString.Length() != iLength)
-	{
-		return TRIERROR;
-	}
-
-	if (bSkipWhitespace)
-	{
-		mcParser.SkipWhitespace();
-	}
-
-	psString->uiLine = mcParser.Line();
-	psString->uiColumn = mcParser.Column();
-	mcParser.GetString(psString->szString.Text(), iLength + 1, NULL, false);
-	return TRITRUE;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 ETristate CBaseParser::Error(const char* szError)
 {
 	return LogParserError(&mcParser, __METHOD__, &mszFilename, szError, mpcLogger);

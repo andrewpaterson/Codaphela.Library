@@ -174,7 +174,8 @@ void TestFloatHelper(void);
 void TestIntegerHelper(void);
 void TestFixedPoint(void);
 void TestPropertiesFile(void);
-void TestJSONParser(void);
+void TestJSONDocument(void);
+void TestJSONWriter(void);
 void TestYAMLParser(void);
 void TestBaseParser(void);
 void TestXMLParser(void);
@@ -424,7 +425,8 @@ void TestBaseLibCalls(void)
 
 	TEST_PART(TestPropertiesFile());
 	TEST_PART(TestBaseParser());
-	TEST_PART(TestJSONParser());
+	TEST_PART(TestJSONDocument());
+	TEST_PART(TestJSONWriter());
 	TEST_PART(TestYAMLParser());
 	TEST_PART(TestXMLParser());
 	TEST_PART(TestXMLFile());

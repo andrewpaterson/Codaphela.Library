@@ -316,10 +316,10 @@ All four give 0 for an error, so an overflow doesn't become an infinity.
 
 ### Who uses it
 
-- [`CTextParser::GetNumber`], and through it the JSON parser and the calculator
+- [`CTextParser::GetNumber`], and through it the calculator
   ([Parsers and Markup](parsers-and-markup.md)).
 - The YAML parser, which checks for itself that a value is a number and then gives the text to Init.
-- The markup tree, whose number attributes hold what the JSON and YAML parsers made.
+- The markup tree, whose number attributes hold what the YAML parser made.
 - [Calculator](#calculator): every value in it is a default [`CNumber`].
 - [The float printer](#printing-a-float), which is why a string can't have a float appended before NumberInit.
 - GerberLib, for the coordinates and the macro values of a Gerber file, which it mostly turns into doubles at once.

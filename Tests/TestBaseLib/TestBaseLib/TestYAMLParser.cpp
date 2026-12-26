@@ -3,7 +3,6 @@
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/YAMLParser.h"
 #include "BaseLib/YAMLFile.h"
-#include "BaseLib/JSONParser.h"
 #include "TestLib/Assert.h"
 
 
@@ -425,40 +424,35 @@ void TestYAMLParserDocuments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// JSON is YAML: the two parsers make the same markup from it.
+// JSON is YAML.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestYAMLParserReadsJSON(void)
 {
-	CMarkup			cJSONMarkup;
-	CMarkup			cYAMLMarkup;
-	CJSONParser		cJSONParser;
-	CChars			szJSON;
-	CChars			szYAML;
+	CMarkup			cMarkup;
+	CChars			sz;
 	size			i;
-	const char*		aszDocuments[] = {
-		"{\"widget\": {\"on\": true, \"off\": false, \"parent\": null, \"word\": \"true\", \"list\": [true, false, null]}}\n",
-		"{\n\"glossary\": {\n\t\"title\": \"example glossary\",\n\t\t\"GlossDiv\" : {\n\t\t\t\"title\": \"S\",\n\t\t\t\"GlossList\": [\"GML\", \"XML\", {\"para\": \"A \\\"meta\\\" language\"}]\n\t\t}\n\t}\n}\n",
-		"{\"painting\": [{\"img@src\": \"madonna.jpg\", \"size\": 12.5}, {\"caption\": [\"This is\", {\"date\": \"1511\"}, \"-\", {\"date\": 1512}]}]}",
-		"5\n", " \"text\"", "true", "null", "\n-1.5\n", "\"\"",
+	const char*		aaszDocuments[][2] = {
+		{"{\"widget\": {\"on\": true, \"off\": false, \"parent\": null, \"word\": \"true\", \"list\": [true, false, null]}}\n",
+		 "<>\n  <widget on=true, off=false, parent=null, word=\"true\">\n    <list true, false, null/>\n  </widget>\n</>\n"},
+		{"{\n\"glossary\": {\n\t\"title\": \"example glossary\",\n\t\t\"GlossDiv\" : {\n\t\t\t\"title\": \"S\",\n\t\t\t\"GlossList\": [\"GML\", \"XML\", {\"para\": \"A \\\"meta\\\" language\"}]\n\t\t}\n\t}\n}\n",
+		 "<>\n  <glossary title=\"example glossary\">\n    <GlossDiv title=\"S\">\n      <GlossList \"GML\", \"XML\">\n        [para=\"A \"meta\" language\"]\n      </GlossList>\n    </GlossDiv>\n  </glossary>\n</>\n"},
+		{"{\"painting\": [{\"img@src\": \"madonna.jpg\", \"size\": 12.5}, {\"caption\": [\"This is\", {\"date\": \"1511\"}, \"-\", {\"date\": 1512}]}]}",
+		 "<>\n  <painting>\n    [img@src=\"madonna.jpg\", size=12.5]\n    <>\n      <caption \"This is\", \"-\">\n        [date=\"1511\"]\n        [date=1512]\n      </caption>\n    </>\n  </painting>\n</>\n"},
+		{"5\n", "[5]\n"},
+		{" \"text\"", "[\"text\"]\n"},
+		{"true", "[true]\n"},
+		{"null", "[null]\n"},
+		{"\n-1.5\n", "[-1.5]\n"},
+		{"\"\"", "[\"\"]\n"},
 	};
 
-	for (i = 0; i < sizeof(aszDocuments) / sizeof(aszDocuments[0]); i++)
+	for (i = 0; i < sizeof(aaszDocuments) / sizeof(aaszDocuments[0]); i++)
 	{
-		cJSONMarkup.Init();
-		cJSONParser.Init(aszDocuments[i], "", &cJSONMarkup, &gcLogger);
-		AssertTritrue(cJSONParser.Parse());
-		cJSONParser.Kill();
-		szJSON.Init();
-		cJSONMarkup.Print(&szJSON);
-
-		AssertTritrue(ParseAndPrintYAML(aszDocuments[i], &cYAMLMarkup, &szYAML));
-		AssertString(szJSON.Text(), szYAML.Text());
-
-		szYAML.Kill();
-		szJSON.Kill();
-		cYAMLMarkup.Kill();
-		cJSONMarkup.Kill();
+		AssertTritrue(ParseAndPrintYAML(aaszDocuments[i][0], &cMarkup, &sz));
+		AssertString(aaszDocuments[i][1], sz.Text());
+		sz.Kill();
+		cMarkup.Kill();
 	}
 }
 

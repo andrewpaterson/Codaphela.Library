@@ -141,6 +141,7 @@ B. Parsers
 - B1 Done.  XML, JSON and YAML: deep nesting overflowed the stack [test].  CBaseParser::BeginTag counts the open tags,
   and more than 256 (32 on the W65C816), or than the program gives Init, is a logged error.
 - B2 Done.  CJSONParser: a root that is a plain value crashed [test].  It is put in an unnamed root tag, as YAML does.
+  (CJSONParser was replaced by CJSONDocument, 2026-12-26.)
 - B3 Done.  CXMLFile: opened any file an entity named, and one that named itself was read until the stack overflowed
   [test].  A name that leaves the folder is refused unless the program gives Read bAnyFolder, and a file being read
   already always is.

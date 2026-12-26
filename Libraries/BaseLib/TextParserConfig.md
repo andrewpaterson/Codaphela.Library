@@ -19,8 +19,7 @@ the position on a failure: [`CTextParser::GetString`], [`CTextParser::GetIdentif
 
 BaseLib's sets are C++'s ([`SkipCPPWhitespace`], [`ParseCPPString`], [`ParseCPPExactIdentifier`],
 [`ParseCPPIdentifier`]), which a parser initialised without a config gets; XML's ([`SkipXMLWhitespace`],
-[`ParseXMLValueString`], [`ParseXMLExactIdentifier`], [`ParseXMLIdentifier`]); JSON's ([`SkipJSONWhitespace`],
-[`ParseJSONString`], [`ParseJSONExactIdentifier`], [`ParseJSONIdentifier`]); and YAML's white space
+[`ParseXMLValueString`], [`ParseXMLExactIdentifier`], [`ParseXMLIdentifier`]); and YAML's white space
 ([`SkipYAMLWhitespace`]) with C++'s other three.  A reader outside BaseLib makes a set of its own where its format needs
 one.  GerberLib's changes the string and identifier functions as it reads ([`CTextParser::SetStringParser`]).
 
@@ -42,7 +41,7 @@ there, and [`TRIERROR`] if the parser was already at the end of the text.
 
 A format with no comments needn't write its white space function out either.  [`SkipWhitespaceAndFeeds`] moves the
 parser past spaces, tabs and line ends, to the next other character or the end of the text.  It is what
-[`SkipJSONWhitespace`] and GerberLib's own function call.
+GerberLib's own function calls, and the HCP65 IDE's template reader is given it as it is.
 
 ### [`STextParserConfig::fSkipWhitespace`]
 

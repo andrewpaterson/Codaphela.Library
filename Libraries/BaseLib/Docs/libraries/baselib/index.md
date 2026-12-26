@@ -20,7 +20,7 @@ a template written once and compiled once where it can be.
 | [Collection Types](collections.md) | how the collections are built: the arrays and their size policies; lists and linked lists; sorted maps, hash maps and sets; the index tree, the queue, heap and trees; collections for several threads; sorting and searching; iterating and saving |
 | [Memory](memory.md) | mallocators; the general and data memories; free lists, slabs and stacks; the TLSF allocator; finding leaks |
 | [Text Editing and Undo](text-editing.md) | a text editor's parts that draw nothing: the document, navigation, the caret and selection, edits and their history |
-| [Parsers and Markup](parsers-and-markup.md) | the text parser; the XML, JSON and YAML parsers; the markup tree |
+| [Parsers and Markup](parsers-and-markup.md) | the text parser; reading XML, JSON and YAML; the markup tree |
 | [Numbers and Maths](numbers.md) | [`CNumber`], a decimal number in packed BCD; integer and float helpers; fixed point; random numbers; noise; sparse matrices; the calculator |
 | [Geometry](geometry.md) | which way round everything is; vectors, matrices, quaternions, shapes and rays; lines on a whole number grid |
 | [Errors and Logging](errors.md) | the logger; strings for a message; catching the log in a test; results with three values; stopping on an error |

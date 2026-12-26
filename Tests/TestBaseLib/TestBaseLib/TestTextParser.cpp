@@ -1369,6 +1369,27 @@ void TestTextParserCommentPositions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Asking for a string where there is none leaves no saved position behind but Init's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserStringPositions(void)
+{
+	CTextParser		cTextParser;
+	char			szTemp[8];
+
+	cTextParser.Init("1 \"s\"");
+	AssertTrifalse(cTextParser.GetString(szTemp, sizeof(szTemp)));
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	AssertTritrue(cTextParser.GetExactCharacter('1'));
+	AssertTritrue(cTextParser.GetString(szTemp, sizeof(szTemp)));
+	AssertString("s", szTemp);
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The / a text ends with is a character, not the start of a comment.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1550,6 +1571,7 @@ void TestTextParser(void)
 	TestTextParserLastLine();
 	TestTextParserCharacterHighByte();
 	TestTextParserCommentPositions();
+	TestTextParserStringPositions();
 	TestTextParserLastSlash();
 	TestTextParserAllowed();
 	TestTextParserEdges();

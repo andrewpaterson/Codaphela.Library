@@ -1,6 +1,6 @@
 ## [`CYAMLParser`]
 
-Reads a subset of YAML into a markup tree, the tree the JSON parser makes.  It is given a text in memory and a
+Reads a subset of YAML into a markup tree.  It is given a text in memory and a
 [`CMarkupDoc`] (or the [`CMarkup`] that has one) and fills the document: Init, Parse, Kill, and then the caller reads
 the tree.  [`CYAMLFile`] does this for a file, and is what the programs use.
 

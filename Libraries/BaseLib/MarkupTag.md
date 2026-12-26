@@ -23,14 +23,14 @@ Whether the walk is by name ([`CMarkupTag::GetTag`] with a name) or over every c
 ## [`CMarkupTag`]
 
 An element of a markup tree: its name, its attributes and its children.  It is the node a program reading a parsed
-file works with: an XML element, a JSON object or array, a YAML mapping or sequence.
+file works with: an XML element, a YAML mapping or sequence.
 
 What it holds:
 
-- A name, which may be empty: an element of a JSON array has none, nor has a JSON or YAML root.
+- A name, which may be empty: an element of a YAML sequence has none, nor has a YAML root.
 - Attributes, in the order they were added.  Each has a value, a type and a name, and the name may be missing.  An XML
-  attribute is a named string.  A JSON or YAML value that isn't an object or array is an attribute of the tag it is
-  in: a named one in an object, an unnamed one in an array.  The type says what the value points at:
+  attribute is a named string.  A YAML value that isn't a mapping or sequence is an attribute of the tag it is
+  in: a named one in a mapping, an unnamed one in a sequence.  The type says what the value points at:
   [`PT_char8Pointer`] a zero terminated string, [`PT_Number`] a [`CNumber`], [`PT_bool`] a bool, and [`PT_void`]
   nothing, for a null.
 - Children, in the file's order: tags, texts ([`CMarkupText`]) and references to entities ([`CMarkupReference`]).
@@ -41,7 +41,7 @@ element is read with GetText.  A reference joined to an included file reads as t
 a text as that text, so a caller doesn't see them.
 
 The typed attribute readers (GetInt32Attribute, GetBoolAttribute, GetFloat64Attribute) read string attributes only,
-which is what XML has.  For a number or boolean attribute of a JSON or YAML tree they return false; a caller reads
+which is what XML has.  For a number or boolean attribute of a YAML tree they return false; a caller reads
 those with GetAttribute and the type.
 
 How it is built.  A parser appends tags through its document ([`CMarkupDoc::AppendTag`]), and adds attributes and text
@@ -90,7 +90,7 @@ tree's own copy: a string's characters, a [`CNumber`], a bool, or NULL for a nul
 ### [`CMarkupTag::GetAttribute(size, uint*, char**)`]
 
 Returns a pointer to the value of the attribute at uiIndex, from 0, and gives its type and name.  It is how unnamed
-attributes, a JSON array's elements, are read, with GetNumAttributes for how many there are.
+attributes, a YAML sequence's elements, are read, with GetNumAttributes for how many there are.
 
 - `puiType`: is set to the value's type.  May be NULL.
 - `pszName`: is set to the attribute's name, NULL for an unnamed one.  May be NULL.
@@ -258,7 +258,7 @@ name.
 
 ### [`CMarkupTag::AddNullAttribute`]
 
-Adds a null attribute, one with the type [`PT_void`] and no value, unnamed or named szAttribute.  It is how a JSON or
+Adds a null attribute, one with the type [`PT_void`] and no value, unnamed or named szAttribute.  It is how a
 YAML `null` is kept, so that a key that is there with no value can be told from one that isn't there.  The named form
 doesn't refuse an empty name.
 
@@ -292,8 +292,8 @@ iDepth.  Print(psz) starts at depth 0 and line 0.  The form is a debugging one, 
 - A named tag with no children is `<name .../>`.
 - Attributes follow the name with commas between them: `<a x="1", y=2.5, z=true>`.  A string is in double quotes,
   without escaping; a number, `true`, `false` and `null` are bare; an unnamed attribute has no `name=`.
-- An unnamed tag with attributes and no children is written in square brackets, `[1, 2, 3]`, which is how a JSON array
-  of numbers shows.
+- An unnamed tag with attributes and no children is written in square brackets, `[1, 2, 3]`, which is how a YAML
+  sequence of numbers shows.
 - An unnamed tag with neither children nor attributes writes nothing.
 
 - `iLine`: the line psz has reached.

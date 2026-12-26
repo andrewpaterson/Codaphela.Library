@@ -85,8 +85,8 @@ left out.
 Initialises the string with iLength characters that are not set, and the zero after them, for the caller to fill
 through Text.  Until they are filled the characters are whatever was in the memory, and a zero among them ends the
 text early for the functions that read it as a C string.  A length of 0 gives an empty string.
-InitLength(pcMalloc, iLength) takes the memory from pcMalloc, as Init(pcMalloc) does.  [`CArrayChars::AddLength`],
-[`CBaseParser::GetString`] and [`CTypeParser::ParseString`] call it and then fill the characters.
+InitLength(pcMalloc, iLength) takes the memory from pcMalloc, as Init(pcMalloc) does.  [`CArrayChars::AddLength`]
+and [`CTypeParser::ParseString`] call it and then fill the characters.
 
 If there is no memory for them the string is empty, and shares the zero byte, which mustn't be written.  So a caller
 checks that Length is iLength before it fills them.
