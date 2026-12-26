@@ -482,10 +482,24 @@ bool CPersonWorld::IsServed(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The offer of a bed that somebody with nothing to do would sooner be in than sit about, as it's all the room that they have to
+// themselves, or ITEM_NONE.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindBedToRest(uint16 uiWho)
+{
+	return ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 {
+	uint32	uiBed;
+
 	if (FindPolice(uiWho, psWant))
 	{
 		DressFirst(uiWho, psWant);
@@ -504,9 +518,12 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	{
 		psWant->Init(PTA_DressForHome, 2, ITEM_NONE, BL_Task, 0, BEHAVIOUR_NONE);
 	}
-	else if ((psWant->uiTask == CTA_Linger) && (Random(0, 2) != 0))
+	else if (psWant->uiTask == CTA_Linger)
 	{
-		psWant->uiTask = PTA_SitAbout;
+		uiBed = FindBedToRest(uiWho);
+		uiBed = ((uiBed != ITEM_NONE) && (Random(0, 7) == 0)) ? ITEM_NONE : uiBed;		//They're about now and then.
+		psWant->uiTask = (uint16)((uiBed != ITEM_NONE) ? PTA_RestInBed : ((Random(0, 2) != 0) ? PTA_SitAbout : CTA_Linger));
+		psWant->uiOffer = uiBed;
 	}
 	else if ((psWant->uiTask == CTA_Doze) && IsWorking(uiWho))
 	{

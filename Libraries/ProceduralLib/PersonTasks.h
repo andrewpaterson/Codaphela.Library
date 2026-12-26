@@ -96,6 +96,7 @@ enum EPersonTask
 	PTA_Arrest,			//By an officer: after them, and to a cell with them.
 	PTA_BeHeld,			//They go with the officer, and are there until they're let go.
 	PTA_ArrestIdly,		//The same as PTA_Arrest by an officer who won't run for it.
+	PTA_RestInBed,		//With something to read or to listen to, by those who've nothing to do and a bed that they can shut.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,

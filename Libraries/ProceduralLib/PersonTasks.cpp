@@ -555,6 +555,13 @@ static const STaskStep gasPersonArrestIdly[] =
 };
 
 
+static const STaskStep gasPersonRestInBed[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Lying, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	45 },
+};
+
+
 static const STaskStep gasPersonBeHeld[] =
 {
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	1 },
@@ -619,6 +626,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "after somebody who's wanted",	TASK_STEPS(gasPersonArrest) },
 	{ "held by the police",	TASK_STEPS(gasPersonBeHeld) },
 	{ "after somebody who's wanted, in no hurry",	TASK_STEPS(gasPersonArrestIdly) },
+	{ "in bed with a book",	TASK_STEPS(gasPersonRestInBed) },
 };
 
 
@@ -706,6 +714,7 @@ bool IsTaskUndressed(uint16 uiTask)
 	switch (uiTask)
 	{
 	case PTA_GoToBed:
+	case PTA_RestInBed:
 	case PTA_Toilet:
 	case PTA_Shower:
 	case PTA_Bathe:

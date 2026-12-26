@@ -240,6 +240,7 @@ public:
 
 	virtual uint16		GetPrice(uint32 uiOffer);
 	virtual bool		IsServed(uint16 uiWho);
+	virtual uint32		FindBedToRest(uint16 uiWho);
 	virtual bool		DressFor(uint16 uiWho, uint8 uiDress);
 	virtual void		Settle(uint16 uiHousehold);
 	virtual uint32		FindWorkOffice(uint16 uiWho);
