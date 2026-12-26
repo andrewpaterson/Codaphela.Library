@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplate.h"
 #include "IntegerHelper.h"
 #include "ConstructorCall.h"
+#include "BinarySearch.h"
 #include "QuickSort.h"
 #include "BubbleSort.h"
 
@@ -897,10 +898,7 @@ void CArrayTemplateEmbedded<M, I>::BubbleSort(DataCompare fCompare)
 template<class M, int8 I>
 bool CArrayTemplateEmbedded<M, I>::FindInSorted(M* pvData, DataCompare fCompare, size* piIndex)
 {
-	size	iLeft;
-	size	iRight;
-	size	iMiddle;
-	int		iResultMiddle;
+	SBinarySearchBlock<size>	sElements;
 
 	//If not found piIndex is where pvData would be inserted.
 	if (NumElements() == 0)
@@ -909,42 +907,9 @@ bool CArrayTemplateEmbedded<M, I>::FindInSorted(M* pvData, DataCompare fCompare,
 		return false;
 	}
 
-	iLeft = 0;
-	iRight = NumElements() - 1;
-	iResultMiddle = 0;
-	iMiddle = 0;
-	while (iLeft <= iRight)
-	{
-		iMiddle = (iLeft + iRight) >> 1; //Divide by 2
-		iResultMiddle = fCompare(pvData, Get(iMiddle));
-		if (iResultMiddle == 0)
-		{
-			*piIndex = iMiddle;
-			return true;
-		}
-		else if (iResultMiddle < 0)
-		{
-			if (iMiddle == 0)
-			{
-				break;
-			}
-			iRight = iMiddle - 1;
-		}
-		else
-		{
-			iLeft = iMiddle + 1;
-		}
-	}
-
-	if (iResultMiddle > 0)
-	{
-		*piIndex = (iMiddle + 1);
-	}
-	else
-	{
-		*piIndex = iMiddle;
-	}
-	return false;
+	sElements.pcArray = (char*)GetData();
+	sElements.iElementSize = sizeof(M);
+	return BinarySearchSorted(pvData, (size)0, (size)(NumElements() - 1), fCompare, piIndex, &sElements);
 }
 
 

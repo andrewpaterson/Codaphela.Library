@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "BinarySearch.h"
 #include "ArrayIntAndPointer.h"
 
 
@@ -221,44 +222,6 @@ bool CArrayIntAndPointer::FindInSorted(void* pvElement, DataCompare fCompare, si
 //////////////////////////////////////////////////////////////////////////
 bool CArrayIntAndPointer::BinarySearch(void* pvData, size iLeft, size iRight, DataCompare fCompare, size* puiIndex)
 {
-	size	iMiddle;
-	int		iResultMiddle;
-	void*	pvMiddle;
-
-	iResultMiddle = 0;
-	iMiddle = 0;
-	while (iLeft <= iRight)
-	{
-		iMiddle = (iLeft + iRight) >> 1; //Divide by 2
-		pvMiddle = GetPtr(iMiddle);
-		iResultMiddle = fCompare(pvData, pvMiddle);
-		if (iResultMiddle == 0)
-		{
-			*puiIndex = iMiddle;
-			return true;
-		}
-		else if (iResultMiddle < 0)
-		{
-			if (iMiddle == 0)
-			{
-				break;
-			}
-			iRight = iMiddle - 1;
-		}
-		else
-		{
-			iLeft = iMiddle + 1;
-		}
-	}
-
-	if (iResultMiddle > 0)
-	{
-		*puiIndex = (iMiddle + 1);
-	}
-	else
-	{
-		*puiIndex = iMiddle;
-	}
-	return false;
+	return BinarySearchSorted(pvData, iLeft, iRight, fCompare, puiIndex, this);
 }
 

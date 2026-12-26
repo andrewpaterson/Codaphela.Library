@@ -760,7 +760,7 @@ What isn't finished:
 And what was looked at and left:
 
 - [`BinarySearch`] ([`BinarySearch.h`]), a binary search over elements fetched one at a time by a function, has no
-  caller but one of the compiler's test programs: the arrays have their own.
+  caller but tests.  The search itself is [`BinarySearchSorted`], a template that the arrays' FindInSorted use too.
 - Left as they are on purpose: StandardLib's CPointerLocations (a multimap: a key with many values, iterated by
   key); [`CMapUnknownUnknown`] (keys compared by content); InputLib's device copy maps; SFTWriter's map; VRMLReader and
   ImageCombiner (small, not hot); UndoLog (it removes from anywhere, which a queue doesn't); and
