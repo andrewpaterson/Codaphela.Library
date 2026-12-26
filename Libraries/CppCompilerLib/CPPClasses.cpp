@@ -631,6 +631,11 @@ bool CCPPClasses::AddBase(CCPPClass* pcClass, CCPPSyntaxBaseSpecifier* pcBaseSpe
 		//[class.derived] 2
 		return mpcDiagnostics->Error(pcBaseSpecifier, (pcName->mpcSymbol && !pcName->mpcSymbol->IsClass()) ? "A base class is a class: the name is another kind of type" : "This base class is not supported by the compiler yet");
 	}
+	if (pcBaseClass->meState == CPPCS_ResolvingBases)
+	{
+		//struct D : Id<D>, and any class that is its own base by way of others.  [class.derived] 2
+		return mpcDiagnostics->Error(pcBaseSpecifier, "A base class is defined before the class: this one is the class itself, or has it for a base");
+	}
 	bResult = ResolveBases(pcBaseClass, pcBaseSpecifier);
 	if (pcBaseClass->mpcSpecifier && pcBaseClass->mpcSpecifier->mbFinal)
 	{

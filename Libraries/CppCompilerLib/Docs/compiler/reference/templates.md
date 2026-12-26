@@ -1093,8 +1093,10 @@ calls the second (`#!case TempOrderValueAndReference`).
 
 ## Alias templates
 
-<!-- tests TempAliasMemberOfInstance AliasTemplate TempAliasTemplates TempAliasSelfReferenceRefused TempDeduceThroughAlias
-TempAliasNonDeduced TempAliasNonDeducedChosen TempAliasSubstitutionFailure -->
+<!-- tests TempAliasMemberOfInstance AliasTemplate TempAliasTemplates TempAliasSelfReferenceRefused
+TempDeduceThroughAlias TempAliasNonDeduced TempAliasNonDeducedChosen TempAliasSubstitutionFailure
+TempAliasBase TempAliasBaseDependent TempAliasBaseNoClassRefused TempAliasBaseSelfRefused
+TempAliasQualifier TempAliasOfSpecialisation -->
 
 An alias declaration after `template<...>` declares an alias template, a name for a family of types
 ([temp.alias] p1): `template<class T> using B = Box<T>;`, `using Ptr = T*;`,
@@ -1112,7 +1114,21 @@ can't be deduced from, `using V = typename T::type;`, leaves `T` to be written o
 
 A class template's member alias template sees the arguments of the instance it is named through:
 with `template<class U> using R = T;` in `A<T>`, `A<char>::R<int>` is `char`
-(`#!case TempAliasMemberOfInstance`).
+(`#!case TempAliasMemberOfInstance`).  Named through a specialisation it is the specialisation's
+own, whatever the class template has of the name: with `template<class A, class B> using Apply = A;`
+in `Select<V>` and `= B;` in `Select<false>`, `typename Select<V>::template Apply<int, char>` is
+`char` where `V` is `false` (`#!case TempAliasOfSpecialisation`).
+
+An alias template's name with arguments is a class wherever a class's name may be, if the type it
+names is one ([`CCPPDeclarators::AliasArgumentsType`]).  It names a base,
+`struct D : Al<int> { };`, which the constructor's list and a `using` declaration may name by the
+alias or by the class template, `Al<int>(5)` or `B<int>(5)` (`#!case TempAliasBase`); in a class
+template too, of a constant that depends, as the library's `bool_constant<!T::value>`, of a parameter
+itself, of a pack's elements, and as the template a template template parameter is given
+(`#!case TempAliasBaseDependent`).  It qualifies the class's members: `Al<int>::s`, `&Al<int>::v`,
+`typename Al<T>::I`, `b.Al<int>::v` (`#!case TempAliasQualifier`).  An alias of a pointer is no base
+(`#!case TempAliasBaseNoClassRefused`), nor is the class itself, `struct D : Id<D> { };`
+(`#!case TempAliasBaseSelfRefused`).
 
 The type an alias template names doesn't name the alias template itself: `using A = S<A<T>>` is
 refused ([temp.alias] p3, `#!case TempAliasSelfReferenceRefused`).
@@ -1197,8 +1213,13 @@ It refuses these, which C++14 takes:
 - Two function templates whose non-type parameters differ only in type,
   `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
   template is defined twice" ([temp.over.link] p6).
-- An alias template's instance as a base class, `struct D : Al<int>`, and in a using-declaration,
-  `using Al<int>::F;`, which does nothing and says nothing (tried).
+- A member type that an instance has from a base that depends on its template's parameters, named
+  outside any template without `typename`: with `template<class T> struct D : S<T> { };`,
+  `D<int>::type n;` where `type` is `S<T>`'s ([temp.res] p2; tried).  `typename D<int>::type n;` is
+  taken.
+- A call that deduces `T` from an object of a class derived from the instance an alias names:
+  `template<class T> int F(const Al<T>& b);` with a `struct D : B<int>` ([temp.deduct.call] p4;
+  tried).  A parameter written `const B<T>&` is taken.
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](templates-deduction.md#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it

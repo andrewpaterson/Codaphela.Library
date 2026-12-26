@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B147, C1-C3, D1 (freestanding headers) and E done; B148 to B157, found building B139 to B147, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B148 to B157, when I say so
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B147, B156, C1-C3, D1 (freestanding headers) and E done; B148 to B155 and B157 to B160, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B148 to B155 and B157 to B160, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2604,18 +2604,47 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       or in the namespace and then in a class ([basic.def.odr] 1).  Two instances of a class template are refused.
         a. A friend's definition is asked for an earlier one.
         b. As B66's c, and the solutions' run below.
-  156. Planned (added 2026-12-26, the user's standing rule; found building B146, and older than it): valid code refused.
+  156. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B146, and older than it): valid code refused.
       An alias template's instance, template<class U> using Al = B<U>;, as a base class, struct D : Al<int>, "A base
       class is a class: the name is another kind of type"; and in a using-declaration, using Al<int>::F; or using
       Al<int>::B;, which does nothing, without a word ([temp.alias] 2).
         a. A base and a using-declaration's qualifier are the class the alias names.
         b. As B66's c.
+      Built with B139 to B147 and not left for the user's word, because without it they made this worse: three programs
+      that compiled before them, a function's or a constructor's default template argument En_t<Cv<Not<A>, H<A>>, int> =
+      0, where Not is struct Not : BC<!A::value> { }; and BC an alias of the library's integral_constant, were refused.
+      The class a name means (CCPPNames::GetNameClass, GetComponentClass and MemberClass) asks an alias template's
+      instance for its type (CCPPDeclarators::AliasArgumentsType), so it qualifies its class's members too,
+      Al<int>::s.  With it, what this entry didn't say: a member alias template named through a specialisation was the
+      class template's, Select<false>::Apply<A, B>, a wrong answer; and a class that is its own base, struct D : Id<D>,
+      crashed the compiler ([class.derived] 2).  Seven cases in Clause14c.txt.
+      The solutions' run, 2026-12-26, with all ten: the IDE's checker over the 82 finds the 65s' 4,234 errors as it did
+      before, and 56,650 in the PC's where it found 111,347; over TestCppCompilerLib's solution, compared one by one,
+      none is new and the 11,592 gone are in Microsoft's <type_traits> and <xtr1common>.  HCP65's 22 programs come out
+      byte for byte the same but for the build time in their .debug files, and the 65 suites pass on both processors.
   157. Planned (added 2026-12-26, the user's standing rule; found building B147, and older than it): a wrong answer.  An
       rvalue of a class with a destructor, which has no move constructor of the compiler's, is copied by its copy
       constructor though a constructor template that takes U&& is better: struct U { int* p; template<class E = int>
       U(U&& o) : p(o.p) { o.p = 0; } ~U() { } };, U b(static_cast<U&&>(a)); leaves a.p as it was ([class.copy] 9,
       [over.ics.rank] 3).
         a. The compiler's copy constructor is a candidate beside the class's templates.
+        b. As B66's c.
+  158. Planned (added 2026-12-26, the user's standing rule; found building B156, and older than it): valid code refused.
+      A member type that an instance has from a base that depends on its template's parameters, named outside any
+      template without typename: template<class T> struct D : S<T> { };, D<int>::type n; where type is S<T>'s, "Expected
+      ';'" ([temp.res] 2).  typename D<int>::type is taken.
+        a. The parser looks for the name in the base's class template as well.
+        b. As B66's c, and the solutions' run below.
+  159. Planned (added 2026-12-26, the user's standing rule; found building B156, and older than it): wrong code
+      accepted.  A using-declaration in a class that names a member of a class that is no base of it: struct D : A {
+      using C::F; };, and using B<char>::F; in a class derived from B<int> ([namespace.udecl] 3).
+        a. CCPPClasses::ClassUsing asks that the class is a base, when the class's bases are known.
+        b. As B66's c, and the solutions' run below.
+  160. Planned (added 2026-12-26, the user's standing rule; found building B156, and older than it): valid code refused.
+      A call that deduces a parameter written through an alias, template<class T> int F(const Al<T>& b);, from an
+      object of a class derived from the instance the alias names, struct D : B<int> ([temp.deduct.call] 4).  const
+      B<T>& is taken.
+        a. The bases are looked through for the alias's type as they are for a template's instance.
         b. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and

@@ -1030,7 +1030,9 @@ The base must have a member of the name ([`CCPPClasses::HasNamedMember`]): its o
 (`#!case DclUsingDeclarationAssignment`).  A name it hasn't is refused
 (`#!case DclUsingDeclarationNothingRefused`), a conversion function
 (`#!case DclUsingDeclarationNoConversionRefused`) and an operator
-(`#!case DclUsingDeclarationNoOperatorRefused`) among them.
+(`#!case DclUsingDeclarationNoOperatorRefused`) among them.  That the class named is a base isn't
+checked: `using C::F;` in a class that `C` is no base of is accepted where C++14 refuses it, and
+brings nothing (tried).
 
 - A base that is a template's instance is searched as that instance
   (`#!case DclUsingDeclarationNothingInstanceRefused`).  So where the base is an explicit

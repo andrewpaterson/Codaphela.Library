@@ -836,39 +836,63 @@ SCPP65Type* CCPPDeclarators::EntityType(CCPPSyntax* pcOperand)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Name<arguments> where Name is template<...> using Name = type: the type,
-// with the template's parameters the arguments.  An alias template has no
-// instances of its own: it is the type each time.  [temp.alias] 2
+// The type that a (possibly qualified) name of an alias template with its
+// arguments is: pcAliasSymbol's, that a template template parameter of the
+// name is bound to, or the name's own.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPDeclarators::AliasTemplateType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPSymbol* pcAliasSymbol)
 {
+	CCPPSymbol*	pcMember;
+	CCPPClass*	pcClass;
+	CCPPClass*	pcDeclaring;
+
+	if (pcAliasSymbol)
+	{
+		return AliasArgumentsType(pcName->GetLast(), pcAliasSymbol, NULL, pcNode);
+	}
+	if (pcName->macpComponents.NumElements() < 2)
+	{
+		return AliasArgumentsType(pcName->GetLast(), pcName->mpcSymbol, mpcUnit->GetNames()->MemberBindings(pcName->mpcSymbol, pcName), pcNode);
+	}
+
+	//A<char>::Q<int> is the Q of A<char>, a specialisation's own if it is one, and sees its arguments.  [temp.mem] 1,
+	//[temp.class.spec.mfunc] 1
+	pcClass = mpcUnit->GetNames()->QualifyingClass(pcName, pcNode);
+	pcMember = pcClass ? pcClass->FindMemberSymbol(pcName->mpcSymbol->mlliName, CPPSK_AliasTemplate, &pcDeclaring) : NULL;
+	return AliasArgumentsType(pcName->GetLast(), pcMember ? pcMember : pcName->mpcSymbol, pcMember ? pcDeclaring->mpcBindings : NULL, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Name<arguments> where Name is template<...> using Name = type: the type,
+// with the template's parameters the arguments, and pcOuter those of the
+// class instance it is a member of (NULL if of none).  An alias template
+// has no instances of its own: it is the type each time.  [temp.alias] 2
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeclarators::AliasArgumentsType(CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcAliasSymbol, CCPPTemplateArguments* pcOuter, CCPPSyntax* pcNode)
+{
 	CCPPSyntaxAliasDeclaration*	pcAlias;
 	CCPPTemplateArguments*		pcBindings;
-	CCPPClass*					pcClass;
-	CCPPClass*					pcDeclaring;
 	SCPP65Type*					psType;
 	CChars						szArguments;
 
-	pcAlias = (CCPPSyntaxAliasDeclaration*)(pcAliasSymbol ? pcAliasSymbol : pcName->mpcSymbol)->mpcDeclaration;
+	pcAlias = (CCPPSyntaxAliasDeclaration*)pcAliasSymbol->mpcDeclaration;
 	if (!pcAlias || (pcAlias->GetKind() != CPPS_AliasDeclaration) || !pcAlias->mpcParent || (pcAlias->mpcParent->GetKind() != CPPS_TemplateDeclaration))
 	{
 		mpcDiagnostics->Error(pcNode, "This type is not supported by the compiler yet");
 		return NULL;
 	}
 	szArguments.Init();
-	pcBindings = mpcUnit->GetArgumentBinder()->BindArguments((CCPPSyntaxTemplateDeclaration*)pcAlias->mpcParent, &pcName->GetLast()->macpTemplateArguments, NULL, &szArguments, pcNode);
+	pcBindings = mpcUnit->GetArgumentBinder()->BindArguments((CCPPSyntaxTemplateDeclaration*)pcAlias->mpcParent, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcNode);
 	szArguments.Kill();
 	if (!pcBindings)
 	{
 		return NULL;
 	}
-	pcClass = pcAliasSymbol ? NULL : mpcUnit->GetNames()->QualifyingClass(pcName, pcNode);
-	if (pcClass && pcClass->FindMemberSymbol(pcName->mpcSymbol->mlliName, CPPSK_AliasTemplate, &pcDeclaring) && pcDeclaring->mpcBindings)
-	{
-		//A<char>::Q<int>, or Q<int> in a class derived from A<char>, sees that instance's arguments.  [temp.mem] 1
-		pcBindings->mpcOuter = pcDeclaring->mpcBindings;
-	}
+	pcBindings->mpcOuter = pcOuter ? pcOuter : pcBindings->mpcOuter;
 	mpcUnit->GetContext()->EnterBindings(pcBindings);
 	psType = GetTypeIdType(pcAlias->mpcType);
 	mpcUnit->GetContext()->LeaveBindings();

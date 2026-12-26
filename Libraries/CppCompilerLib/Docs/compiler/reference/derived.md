@@ -19,7 +19,8 @@ members differ, as `int` is 2 bytes on the W65C816 and 4 on the 65C64.
 ## Base classes
 
 <!-- tests DerivedSingle DerivedIndirectBase DerivedBaseIncompleteRefused DerivedBaseNotClassRefused
-TempDependentTypedefBaseNotClassRefused DerivedPackExpansionBases TestCPPDerivedBaseAttribute -->
+TempDependentTypedefBaseNotClassRefused DerivedPackExpansionBases TestCPPDerivedBaseAttribute
+TempBaseOfItselfRefused -->
 
 A class definition may list its bases after a `:`, separated by commas ([class.derived] p1).
 Each base is written as a class's name, perhaps qualified or a template's instance, and may have
@@ -33,7 +34,10 @@ What a base names is a class that is complete where the base is written ([class.
 class only declared is refused (`#!case DerivedBaseIncompleteRefused`), and so is a typedef of `int`
 (`#!case DerivedBaseNotClassRefused`), also when the typedef depends on a template's argument and is
 `int` only in the instance (`#!case TempDependentTypedefBaseNotClassRefused`).  A typedef of a class
-is a class, and names the base.
+is a class, and names the base; so does an
+[alias template's instance](templates.md#alias-templates).  A class isn't complete where its own
+bases are written, so none is its own base, `struct D : X<D> { };` where
+`template<class T> struct X : T { };` among them (`#!case TempBaseOfItselfRefused`).
 
 C++14 passes over what isn't a type when it looks up a base's name ([class.derived] p2).  The
 compiler doesn't, so `struct B { }; int B = 1; struct D : B { };` is refused.

@@ -51,6 +51,7 @@ public:
 	void			Init(CCPPUnit* pcUnit, CCPPBinder* pcBinder);
 	void			Kill(void);
 
+	CCPPClass*		TypeClass(SCPP65Type* psType);
 	CCPPClass*		GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		NameQualifierClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPSymbol*		MemberToSpecialise(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, ECPPSymbolKind eKind, CCPPClass** ppcClass);
@@ -73,6 +74,7 @@ public:
 	CCPPSymbol*		NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	CCPPSymbol*		BaseEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass);
 	CCPPClass*		BaseInstance(CCPPSymbol* pcSymbol, CCPPSyntax* pcName);
+	CCPPTemplateArguments*	MemberBindings(CCPPSymbol* pcSymbol, CCPPSyntax* pcName);
 	CCPPSymbol*		EnumQualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	bool			IsAmbiguousName(CCPPSyntaxName* pcName);
 	bool			HasMember(CCPPClass* pcClass, int64 lliName);

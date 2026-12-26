@@ -49,6 +49,17 @@ void CCPPNames::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class a type is, NULL if it isn't one or there is no type.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPNames::TypeClass(SCPP65Type* psType)
+{
+	return (psType && psType->IsClass()) ? psType->pcClass : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The class a (possibly qualified) name's last component names.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -60,8 +71,14 @@ CCPPClass* CCPPNames::GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 	CCPPClass*		pcMemberClass;
 	SCPP65Type*		psType;
 
-	//P<char>::Q<long>: P<char>'s member class template's instance.
 	pcSymbol = pcName->mpcSymbol;
+	if (pcSymbol && (pcSymbol->meKind == CPPSK_AliasTemplate) && pcName->GetLast()->mbTemplateArguments)
+	{
+		//Al<int>, with template<class T> using Al = W<T>;, is W<int>.  [temp.alias] 2
+		return TypeClass(mpcDeclarators->AliasTemplateType(pcName, pcNode));
+	}
+
+	//P<char>::Q<long>: P<char>'s member class template's instance.
 	if (pcName->GetQualifier() && pcSymbol && (pcSymbol->meKind == CPPSK_ClassTemplate) && pcSymbol->mpcScope && (pcSymbol->mpcScope->meKind == CPPSC_Class))
 	{
 		return QualifiedClass(pcName, pcNode);
@@ -78,7 +95,7 @@ CCPPClass* CCPPNames::GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 			mpcContext->EnterBindings(pcMemberClass->mpcBindings);
 			psType = mpcDeclarators->GetSymbolType(pcMember, pcNode);
 			mpcContext->LeaveBindings();
-			return (psType && psType->IsClass()) ? psType->pcClass : NULL;
+			return TypeClass(psType);
 		}
 	}
 	if (pcSymbol && (pcSymbol->meKind == CPPSK_Class) && pcName->IsQualifiedByClass())
@@ -226,7 +243,8 @@ CCPPClass* CCPPNames::QualifiedClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 // The member typedef or class of pcClass a name component names, worked out
 // with the bindings of the class that declares it, or the instance of its
 // member class template (In<long>, its arguments as they are where the name
-// is), or the base of pcClass it names.  NULL if it is none of them.
+// is) or of its member alias template, or the base of pcClass it names.
+// NULL if it is none of them.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPNames::MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode)
@@ -234,8 +252,8 @@ CCPPClass* CCPPNames::MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* p
 	CCPPClass*		pcDeclaring;
 	CCPPClass*		pcBase;
 	CCPPSymbol*		pcMember;
+	CCPPSymbol*		pcAlias;
 	CCPPTemplate*	pcTemplate;
-	SCPP65Type*		psType;
 	int64			lliName;
 
 	if (!mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
@@ -249,6 +267,11 @@ CCPPClass* CCPPNames::MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* p
 	if (pcTemplate)
 	{
 		return mpcUnit->GetInstantiator()->InstantiateClass(pcTemplate, &pcComponent->macpTemplateArguments, pcNode);
+	}
+	pcAlias = pcMember ? NULL : pcClass->FindMemberSymbol(lliName, CPPSK_AliasTemplate, &pcDeclaring);
+	if (pcAlias && pcComponent->mbTemplateArguments)
+	{
+		return TypeClass(mpcDeclarators->AliasArgumentsType(pcComponent, pcAlias, pcDeclaring->mpcBindings, pcNode));
 	}
 	pcMember = pcMember ? NULL : pcClass->FindMemberSymbol(lliName, CPPSK_Typedef, &pcDeclaring);
 	if (!pcMember)
@@ -266,8 +289,7 @@ CCPPClass* CCPPNames::MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* p
 	mpcContext->EnterBindings(pcDeclaring->mpcBindings);
 	if (pcMember->meKind == CPPSK_Typedef)
 	{
-		psType = mpcDeclarators->GetSymbolType(pcMember, pcNode);
-		pcClass = (psType && psType->IsClass()) ? psType->pcClass : NULL;
+		pcClass = TypeClass(mpcDeclarators->GetSymbolType(pcMember, pcNode));
 	}
 	else
 	{
@@ -281,7 +303,7 @@ CCPPClass* CCPPNames::MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* p
 //////////////////////////////////////////////////////////////////////////
 //
 // The class a name component names: a class, a typedef of one, an instance of a
-// class template (Name<Arguments>), a class template's own name inside it, or the
+// class template or an alias template (Name<Arguments>), a class template's own name inside it, or the
 // type of decltype(e)::'s e.  A base template's name without arguments is psContext's
 // (or else the current member function's class's) base instance of it.
 //
@@ -292,7 +314,8 @@ CCPPClass* CCPPNames::GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CC
 	CCPPTemplateArguments*	pcBindings;
 	SCPPBinding*	psBinding;
 	CCPPClass*		pcClass;
-	SCPP65Type*		psType;
+	CCPPSymbol*		pcAlias;
+	CCPPScope*		pcScope;
 	int64			lliName;
 
 	if (!pcSymbol && pcComponent)
@@ -302,21 +325,26 @@ CCPPClass* CCPPNames::GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CC
 	if (pcComponent && (pcComponent->meKind == CPPNC_Decltype))
 	{
 		//[dcl.type.simple] 4: a class as it is, not a reference to one.
-		psType = mpcDeclarators->GetTypeIdType(pcComponent->mpcType);
-		return (psType && psType->IsClass()) ? psType->pcClass : NULL;
+		return TypeClass(mpcDeclarators->GetTypeIdType(pcComponent->mpcType));
 	}
 	if (!pcSymbol && pcComponent)
 	{
 		//Names in templates are not always resolved by the parser.
 		lliName = mpcUnit->GetComponentName(pcComponent);
 		pcTemplate = mpcUnit->GetInstantiator()->GetComponentTemplate(pcComponent);
+		pcScope = ComponentLookup(pcComponent);
+		pcAlias = (!pcTemplate && pcScope && pcComponent->mbTemplateArguments) ? pcScope->Find(lliName, CPPL_Type) : NULL;
 		if (pcTemplate)
 		{
 			pcSymbol = pcTemplate->mpcSymbol;
 		}
+		else if (pcAlias && (pcAlias->meKind == CPPSK_AliasTemplate))
+		{
+			pcSymbol = pcAlias;
+		}
 		else if (lliName != -1)
 		{
-			return mpcUnit->GetClasses()->FindClass(lliName, ComponentLookup(pcComponent));
+			return mpcUnit->GetClasses()->FindClass(lliName, pcScope);
 		}
 	}
 	if (!pcSymbol)
@@ -330,18 +358,26 @@ CCPPClass* CCPPNames::GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CC
 	}
 	if (pcSymbol->meKind == CPPSK_Typedef)
 	{
-		psType = mpcDeclarators->GetSymbolType(pcSymbol, pcNode);
-		return (psType && psType->IsClass()) ? psType->pcClass : NULL;
+		return TypeClass(mpcDeclarators->GetSymbolType(pcSymbol, pcNode));
+	}
+	if ((pcSymbol->meKind == CPPSK_AliasTemplate) && pcComponent && pcComponent->mbTemplateArguments)
+	{
+		//Al<int>::X, and a member alias template's arguments with its class's instance's.  [temp.alias] 2
+		return TypeClass(mpcDeclarators->AliasArgumentsType(pcComponent, pcSymbol, MemberBindings(pcSymbol, pcComponent), pcNode));
 	}
 	if (pcSymbol->meKind == CPPSK_TypeParameter)
 	{
 		psBinding = mpcUnit->GetContext()->FindBinding(pcSymbol);
-		return (psBinding && psBinding->psType && psBinding->psType->IsClass()) ? psBinding->psType->pcClass : NULL;
+		return psBinding ? TypeClass(psBinding->psType) : NULL;
 	}
 	if (pcSymbol->meKind == CPPSK_TemplateTemplateParameter)
 	{
 		//C<T>, C bound to a class template: its instance.
 		psBinding = mpcUnit->GetContext()->FindBinding(pcSymbol);
+		if (psBinding && psBinding->pcAlias && pcComponent && pcComponent->mbTemplateArguments)
+		{
+			return TypeClass(mpcDeclarators->AliasArgumentsType(pcComponent, psBinding->pcAlias, NULL, pcNode));
+		}
 		if (!psBinding || !psBinding->pcTemplate || !pcComponent || !pcComponent->mbTemplateArguments)
 		{
 			mpcDiagnostics->Error(pcNode, "A template template parameter used outside an instantiation");
@@ -622,6 +658,7 @@ CCPPClass* CCPPNames::QualifyingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode
 		case CPPSK_Class:
 		case CPPSK_ClassTemplate:
 		case CPPSK_Typedef:
+		case CPPSK_AliasTemplate:
 		case CPPSK_TypeParameter:
 		case CPPSK_TemplateTemplateParameter:
 			break;
@@ -1012,6 +1049,35 @@ CCPPClass* CCPPNames::BaseInstance(CCPPSymbol* pcSymbol, CCPPSyntax* pcName)
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template arguments that a member pcSymbol named alone, pcName, sees:
+// those of the instance in use whose member it is, or of the base it is a
+// member of (BaseInstance).  NULL if it is no class instance's member.
+// [temp.mem] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPNames::MemberBindings(CCPPSymbol* pcSymbol, CCPPSyntax* pcName)
+{
+	CCPPTemplateArguments*	pcBindings;
+	CCPPClass*				pcClass;
+
+	if (!pcSymbol->mpcScope || (pcSymbol->mpcScope->meKind != CPPSC_Class))
+	{
+		return NULL;
+	}
+	for (pcBindings = mpcContext->GetBindings(); pcBindings; pcBindings = pcBindings->mpcOuter)
+	{
+		if (pcBindings->mpcClass && HoldsMembers(pcBindings->mpcClass, pcSymbol->mpcScope))
+		{
+			return pcBindings;
+		}
+	}
+	pcClass = BaseInstance(pcSymbol, pcName);
+	return pcClass ? pcClass->mpcBindings : NULL;
 }
 
 
