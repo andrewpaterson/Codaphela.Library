@@ -264,6 +264,7 @@ public:
 	bool			EdgeCondition(CIRBlock* pcFrom, CIRBlock* pcTo, SIREdgeCondition* psCondition);
 	bool			LoopWays(size uiLoop, CIRBlock* pcBlock, CIRBlock** ppcInside, CIRBlock** ppcOutside);
 	bool			MatchCounter(size uiLoop, SIRPhi* psPhi, uint8 uiFlags, SIRLoopCounter* psCounter);
+	SIRPhi*			FindCounterByOne(size uiLoop, CIRBlock* pcHead, SIRReference sNext, SIRLoopCounter* psCounter);
 	bool			SimpleLoop(size uiLoop, CIRBlock** ppcHead, CIRBlock** ppcEntering, CIRBlock** ppcLatch);
 	SIRReference	InsertDivisorMask(CIRBlock* pcBlock, size uiIndex, SIRType sType, SIRReference sTest, SIRReference sDivisor);
 	void			AddCounterPhi(CIRBlock* pcHead, SIRType sType, SIRReference sPhi, CIRBlock* pcEntering, SIRReference sStart, CIRBlock* pcLatch, SIRReference sStepped);

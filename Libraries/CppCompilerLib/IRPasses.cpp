@@ -554,6 +554,29 @@ bool CIRPasses::MatchCounter(size uiLoop, SIRPhi* psPhi, uint8 uiFlags, SIRLoopC
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The phi of pcHead, loop uiLoop's head, that is a counter (MatchCounter) going
+// up by 1 to sNext, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+SIRPhi* CIRPasses::FindCounterByOne(size uiLoop, CIRBlock* pcHead, SIRReference sNext, SIRLoopCounter* psCounter)
+{
+	SIRPhi*	psPhi;
+	size	ui;
+
+	for (ui = 0; ui < pcHead->masPhis.NumElements(); ui++)
+	{
+		psPhi = pcHead->masPhis.Get(ui);
+		if (MatchCounter(uiLoop, psPhi, 0, psCounter) && (psCounter->lliStep == 1) && psCounter->sNext.Equals(sNext))
+		{
+			return psPhi;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether loop uiLoop has one way in and one way round: one block outside
 // it enters its head (*ppcEntering) and one block inside goes round to it
 // (*ppcLatch), so each phi of the head (*ppcHead) has a value from each.

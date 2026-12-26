@@ -166,7 +166,7 @@ the same order and the code is the same.
 
 What several passes need is written once: [`SIREdgeCondition`] (what a branch says on one way out, with a chosen value
 on the left), [`CIRPasses::MatchCounter`] (a loop counter: a phi of the head, a start from outside, itself plus a
-constant from inside), [`CIRPasses::SimpleLoop`], [`CIRPasses::AddCounterPhi`], [`SIRConstantDivision`] (is this x / c
+constant from inside), [`CIRPasses::FindCounterByOne`], [`CIRPasses::SimpleLoop`], [`CIRPasses::AddCounterPhi`], [`SIRConstantDivision`] (is this x / c
 or x % c), [`CIRBlockCopier`] (the inliner, loop unswitching, loop rotation and [`CIRFunction::CopyBody`] all copy
 blocks through it).  The loop counter helpers are matchers asked of a phi, not kept lists of counters: a kept list would
 be worked out again after every change, and no pass asks twice between changes.

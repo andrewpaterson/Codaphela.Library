@@ -581,16 +581,7 @@ bool CIRCounterPasses::ReplaceLoopCounters(void)
 			}
 
 			//c: a phi of the head, c0 a constant from outside and c + 1 from inside; c's only use is c + 1.
-			psCounter = NULL;
-			for (uiPhi = 0; uiPhi < pcHead->masPhis.NumElements(); uiPhi++)
-			{
-				psCounter = pcHead->masPhis.Get(uiPhi);
-				if (MatchCounter(uiLoop, psCounter, 0, &sLoopCounter) && (sLoopCounter.lliStep == 1) && sLoopCounter.sNext.Equals(sStepped))
-				{
-					break;
-				}
-				psCounter = NULL;
-			}
+			psCounter = FindCounterByOne(uiLoop, pcHead, sStepped, &sLoopCounter);
 			if ((psCounter == NULL) || (mpcContext->mcDefinitions.NumUses(psCounter->sResult) != 1))
 			{
 				continue;

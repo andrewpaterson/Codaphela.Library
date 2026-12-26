@@ -463,16 +463,7 @@ bool CIRLoopPasses::ReplaceExitValues(void)
 		//v + 1 against v0 + d.
 		sStepped = psTest->asArguments[0];
 		sBound = psTest->asArguments[1];
-		psCounter = NULL;
-		for (uiPhi = 0; uiPhi < pcHead->masPhis.NumElements(); uiPhi++)
-		{
-			psCounter = pcHead->masPhis.Get(uiPhi);
-			if (MatchCounter(uiLoop, psCounter, 0, &sLoopCounter) && (sLoopCounter.lliStep == 1) && sLoopCounter.sNext.Equals(sStepped))
-			{
-				break;
-			}
-			psCounter = NULL;
-		}
+		psCounter = FindCounterByOne(uiLoop, pcHead, sStepped, &sLoopCounter);
 		if ((psCounter == NULL) || !mpcContext->mcLoops.IsInvariant(uiLoop, sBound, &mpcContext->mcDefinitions))
 		{
 			continue;
