@@ -303,6 +303,9 @@
     <ClInclude Include="ScenePick.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="SceneInstances.h">
+      <Filter>Source\Scene</Filter>
+    </ClInclude>
     <ClInclude Include="SceneParticles.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
@@ -1224,6 +1227,9 @@
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="ScenePick.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="SceneInstances.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="SceneParticles.cpp">

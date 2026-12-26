@@ -24,6 +24,7 @@ by file.  Where it and this page differ, this page follows the code.
 | [`CAnimationPlayer`] | Plays an animation: its time, speed and whether it loops.  The app's, not the file's. |
 | [`CLight`], [`CCamera`] | Not instanced: each has its own connection. |
 | [`CSceneParticles`] | Points, as a field of stars is. |
+| [`CSceneInstances`] | Instances of one mesh that come and go, a game's bullets say.  The app's, not the file's. |
 
 Two characters are two [`CInstance`]s that share their meshes and their skeleton and are drawn in different places.
 Shared data can't point at a connection, as each instance has its own, so what an instance uses of shared data is in
@@ -44,7 +45,9 @@ hides such an instance ([`CInstance::Hide`]) and keeps it, still in the scene's 
 making another.  Once there have been as many at once as there will be, nothing is made or freed, and, as a hidden
 instance is still in the scene, a renderer keeps its mesh's render mesh while none is shown.  Any other instance
 leaves the scene.  The renderers draw only instances that are shown, and a scene file doesn't keep whether one is.
-Star Control Redux's battle scene places its ships, shots and effects this way each frame.
+[`CSceneInstances`] does this for one mesh: between [`CSceneInstances::Begin`] and [`CSceneInstances::End`] each
+[`CSceneInstances::Place`] moves the next instance shown to where it's told, or adds one, and the end removes those
+that weren't placed.  Star Control Redux and Into Oblivion place their ships, shots and enemies this way each frame.
 
 ### Connections
 

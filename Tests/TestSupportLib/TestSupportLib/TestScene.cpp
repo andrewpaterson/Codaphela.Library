@@ -11,6 +11,7 @@
 #include "SupportLib/Scene.h"
 #include "SupportLib/SceneFileReader.h"
 #include "SupportLib/SceneFileWriter.h"
+#include "SupportLib/SceneInstances.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 
@@ -1132,6 +1133,77 @@ void TestSceneInstancesComeAndGo(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CSceneInstances: what's placed between Begin and End is shown where it's
+// told, by a matrix or a position, moving what was shown before; what
+// isn't placed again leaves as a spare, and comes back as one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneInstancesPlaced(void)
+{
+	Ptr<CScene>				pScene;
+	Ptr<CMeshEditor>		pBolt;
+	Ptr<CSceneInstances>	pBolts;
+	Ptr<CInstance>			pFirst;
+	SFloat4x4				sWorld;
+	SFloat32Vec3			sPosition;
+
+	pScene = OPMalloc<CScene>();
+	pBolt = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pBolts = OPMalloc<CSceneInstances>(pScene, pBolt);
+	AssertSize(0, pBolts->NumShown());
+
+	//Two placed: one by its matrix, one by its position and unturned.
+	pBolts->Begin();
+	Float4x4RotationX(&sWorld, 1.0f);
+	sWorld.pos.Init(1.0f, 2.0f, 3.0f, 1.0f);
+	pBolts->Place(&sWorld);
+	sPosition.Init(4.0f, 5.0f, 6.0f);
+	pBolts->Place(&sPosition);
+	pBolts->End();
+	AssertSize(2, pBolts->NumShown());
+	AssertSize(2, pScene->mapInstances.NumElements());
+	pFirst = pBolts->GetShown(0);
+	AssertFloat(2.0f, pFirst->mapConnections.Get(0)->msWorldMatrix.pos.y, 3);
+	AssertFloat(cosf(1.0f), pFirst->mapConnections.Get(0)->msWorldMatrix.y.y, 3);
+	AssertFloat(6.0f, pBolts->GetShown(1)->mapConnections.Get(0)->msWorldMatrix.pos.z, 3);
+	AssertFloat(1.0f, pBolts->GetShown(1)->mapConnections.Get(0)->msWorldMatrix.y.y, 3);
+	AssertFloat(1.0f, pBolts->GetShown(1)->mapConnections.Get(0)->msWorldMatrix.pos.w, 3);
+
+	//One placed: the first moves, its local matrix too, and the second is a spare.
+	pBolts->Begin();
+	sPosition.Init(7.0f, 8.0f, 9.0f);
+	pBolts->Place(&sPosition);
+	pBolts->End();
+	AssertSize(1, pBolts->NumShown());
+	AssertTrue(&pBolts->GetShown(0) == &pFirst);
+	AssertFloat(7.0f, pFirst->mapConnections.Get(0)->msWorldMatrix.pos.x, 3);
+	AssertFloat(7.0f, pFirst->mapConnections.Get(0)->msLocalMatrix.pos.x, 3);
+	AssertSize(1, pScene->NumSpares(pBolt));
+
+	//Two again: the spare comes back.
+	pBolts->Begin();
+	pBolts->Place(&sPosition);
+	pBolts->Place(&sPosition);
+	pBolts->End();
+	AssertSize(2, pBolts->NumShown());
+	AssertSize(2, pScene->mapInstances.NumElements());
+	AssertSize(0, pScene->NumSpares(pBolt));
+
+	//None placed: all leave.
+	pBolts->Begin();
+	pBolts->End();
+	AssertSize(0, pBolts->NumShown());
+	AssertSize(2, pScene->NumSpares(pBolt));
+
+	pFirst = NULL;
+	pBolts = NULL;
+	pBolt = NULL;
+	pScene = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A scene's mesh editors, each once however many instances it has, in
 // their instances' order, a hidden instance's too; one already in the list
 // isn't added again.
@@ -1218,6 +1290,7 @@ void TestScene(void)
 	TestSceneTwoSided();
 	TestSceneNormals();
 	TestSceneInstancesComeAndGo();
+	TestSceneInstancesPlaced();
 	TestSceneMeshEditors();
 
 	sLogConfig = gcLogger.SetSilent();
