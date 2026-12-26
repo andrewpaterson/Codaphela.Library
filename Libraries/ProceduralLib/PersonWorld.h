@@ -41,8 +41,10 @@ enum EPersonScale
 #define HABIT_SMOKES		0x01
 #define HABIT_DRINKS		0x02
 #define HABIT_GAMBLES		0x04
+#define HABIT_PRAYS			0x08
 #define HABIT_DRANK			0x10	//Today, which begins before anyone's up.
 #define HABIT_GAMBLED		0x20
+#define HABIT_PRAYED		0x40
 
 
 enum EPersonTie
@@ -74,6 +76,7 @@ enum EPersonDuty
 	PDU_Unwell,
 	PDU_Money,
 	PDU_Hair,
+	PDU_Prayers,
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -113,6 +116,9 @@ DATA_OF_FIXED_WIDTH(SPerson, 20);
 
 #define SCHOOL_STRENGTH		160			//Of being at school, before what they're like.
 #define EARLY_MOST			30			//Minutes before a post's hours that they'd wait there for them.
+#define WARD_UNWELL			3			//How many days somebody still has to be ill for, to lie in a hospital for it.
+#define CARRIED_MOST			240			//Minutes that a baby's in somebody's arms on the way there or back.
+#define NURSERY_PRICE		6			//A day, if they have it.
 #define SMOKE_EACH			150			//Minutes between one and the next.
 #define HABITS_ANEW			(4 * 60)	//When those of a day are forgotten, and not everybody's in the same minute.
 
@@ -173,6 +179,7 @@ public:
 	bool				IsDue(uint16 uiWho, uint16 uiMinutesSooner);
 	bool				IsAtPost(uint16 uiWho);
 	bool				IsWorking(uint16 uiWho);
+	uint16				GetHeld(uint16 uiWho);
 
 	void				NextMinute(void) override;
 	void				TakeTurn(uint16 uiWho) override;
@@ -210,6 +217,7 @@ protected:
 	void				FindWork(uint16 uiWho, SWant* psWant);
 	bool				IsJob(uint16 uiWho);
 	bool				WasDue(uint16 uiWho, uint16 uiMinutesAgo);
+	bool				IsDueAt(uint16 uiWho, uint16 uiDay, uint16 uiMinute);
 	int16				GetShiftMinute(uint16 uiWho);
 	bool				IsMealBreak(uint16 uiWho);
 	bool				IsTimeToRise(uint16 uiWho);
@@ -219,7 +227,12 @@ protected:
 	void				SetHoursFor(uint16 uiWho);
 	void				PassDay(uint16 uiWho);
 	void				FindChild(uint16 uiWho, SWant* psWant);
+	void				FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant);
 	bool				IsOtherFreer(uint16 uiWho);
+	bool				IsAnyoneHome(uint16 uiHousehold);
+	bool				IsOtherWith(uint16 uiWho, uint16 uiBaby);
+	bool				TakeUp(uint16 uiWho);
+	void				SetDown(uint16 uiWho);
 	void				FindChore(uint16 uiWho, SWant* psWant);
 	void				FindHabit(uint16 uiWho, SWant* psWant);
 	void				FindCare(uint16 uiWho, SWant* psWant);

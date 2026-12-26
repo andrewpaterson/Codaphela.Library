@@ -588,6 +588,118 @@ static void TestPersonOutings(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Somebody who prays does it every third day.  Whoever's very ill lies in a hospital's bed until they're well, if there's one.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonWards(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SWant					sWant;
+	uint32					uiShrine;
+	uint32					uiBed;
+	uint32					uiMedic;
+	uint16					uiDay;
+	int32					iDays;
+
+	pWorld = MakePersonTestWorld(3);
+	uiShrine = pWorld->AddOffer(PTA_Pray, TEST_STREET, 48, CN_Fun, 40);
+	uiBed = pWorld->AddOffer(PTA_LieInWard, TEST_STREET, 46, NEED_NONE, 0);
+	uiMedic = pWorld->AddOffer(PTA_SeeMedic, TEST_STREET, 46, NEED_NONE, 0);
+
+	pWorld->GetPerson(4)->uiHabits = HABIT_PRAYS;
+	pWorld->GetPerson(4)->uiDress = PDR_Street;
+	iDays = 0;
+	uiDay = 0;
+	for (uiDay = 5; uiDay < 11; uiDay++)
+	{
+		pWorld->SetTime(uiDay, 15 * 60);
+		sWant.Init();
+		pWorld->FindHabit(4, &sWant);
+		iDays += (sWant.uiTask == PTA_Pray) ? 1 : 0;
+	}
+	AssertInt(2, iDays);
+	pWorld->SetTime(5, 15 * 60);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_Pray, uiShrine));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(HABIT_PRAYS | HABIT_PRAYED, pWorld->GetPerson(4)->uiHabits);
+	sWant.Init();
+	pWorld->FindHabit(4, &sWant);
+	AssertTrue(sWant.uiTask != PTA_Pray);
+
+	pWorld->GetHouseholdOf(4)->iMoney = 300;
+	pWorld->GetCreature(4)->uiUnwell = WARD_UNWELL - 1;
+	sWant.Init();
+	pWorld->FindCare(4, &sWant);
+	AssertInt(PTA_SeeMedic, sWant.uiTask);
+	AssertInt((int)uiMedic, (int)sWant.uiOffer);
+	pWorld->GetCreature(4)->uiUnwell = WARD_UNWELL;
+	sWant.Init();
+	pWorld->FindCare(4, &sWant);
+	AssertInt(PTA_LieInWard, sWant.uiTask);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_LieInWard, uiBed));
+	AssertFalse(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(PDR_Bed, pWorld->GetPerson(4)->uiDress);
+	AssertTrue(PassUntilDone(&pWorld, 4, 300));
+	AssertInt(PDR_Street, pWorld->GetPerson(4)->uiDress);
+	AssertInt(0, pWorld->GetCreature(4)->uiUnwell);
+	AssertInt(300 - TEST_MEDIC_PRICE, pWorld->GetHouseholdOf(4)->iMoney);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A baby whose parents both work is carried to a nursery in the morning, seen to there, and carried home again.  It stays at home
+// when one of them is there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonNursery(void)
+{
+	static const STimetableEntry	sWork = { 9 * 60, 17 * 60, 0x1f, 0, 0, TIMETABLE_CERTAIN, 0 };
+	static const STimetableEntry	sHours = { 8 * 60 + 15, 17 * 60, 0x1f, 0, 0, TIMETABLE_CERTAIN, 0 };
+	Ptr<CPersonTestWorld>	pWorld;
+	SPlace					sCot;
+	uint16					uiMinute;
+	uint16					uiWho;
+	int32					iThere;
+	int32					iHeld;
+	int32					iBoth;
+
+	pWorld = MakePersonTestWorld(3);
+	sCot.Init(30, 0);
+	pWorld->GivePost(3, pWorld->AddPost(sCot, &sHours, 0, PDR_Home, 0));
+	pWorld->Pass(MINUTES_IN_DAY);
+	AssertInt(0, pWorld->GetMinutes(0, PTA_TakeBaby) + pWorld->GetMinutes(1, PTA_TakeBaby));
+	AssertTrue(pWorld->IsHome(3));
+
+	sCot.Init(TEST_WORK_ALONG, 0);
+	pWorld->GivePost(1, pWorld->AddPost(sCot, &sWork, 90, PDR_Work, 0));
+	iThere = 0;
+	iHeld = 0;
+	iBoth = 0;
+	for (uiMinute = 0; uiMinute < MINUTES_IN_DAY; uiMinute++)
+	{
+		pWorld->Pass(1);
+		iThere += pWorld->IsAtPost(3) ? 1 : 0;
+		for (uiWho = 0; uiWho < 2; uiWho++)
+		{
+			iHeld += (pWorld->GetHeld(uiWho) == 3) ? 1 : 0;
+		}
+		iBoth += ((pWorld->GetHeld(0) == 3) && (pWorld->GetHeld(1) == 3)) ? 1 : 0;
+		AssertTrue(pWorld->IsAtPost(3) || pWorld->IsHome(3));
+	}
+	AssertTrue((iThere > 6 * 60) && (iThere < 11 * 60));
+	AssertTrue((iHeld >= 60) && (iHeld < 100));
+	AssertInt(0, iBoth);
+	AssertTrue(pWorld->IsHome(3));
+	AssertTrue(pWorld->GetMinutes(0, PTA_TakeBaby) + pWorld->GetMinutes(1, PTA_TakeBaby) > 0);
+	AssertTrue(pWorld->GetMinutes(0, PTA_FetchBaby) + pWorld->GetMinutes(1, PTA_FetchBaby) > 0);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A pawn shop when there's nothing left, and then the moneylender, who's paid before anything else is.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -737,6 +849,8 @@ void TestPeople(void)
 	TestPersonRanks();
 	TestPersonShifts();
 	TestPersonOutings();
+	TestPersonWards();
+	TestPersonNursery();
 	TestPersonPledges();
 	TestPersonWeeks();
 	TestPeopleSaved();

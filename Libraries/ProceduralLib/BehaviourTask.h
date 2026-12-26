@@ -56,6 +56,7 @@ enum ETaskAt
 #define TS_UNTIL	0x04	//It's over before its minutes are if they've had enough (CBehaviourWorld::IsEnough).
 #define TS_LONG		0x08	//A stronger want breaks in on it at once, where any other step is finished first.
 #define TS_FREES	0x10	//The offer's anyone's after this step, though the task goes on: they've been served, and eat elsewhere.
+#define TS_HOLDS	0x20	//They've whoever the task's about in their arms.
 
 #define TIDY_NONE	0xff
 

@@ -29,8 +29,12 @@
 #define DRINK_STRENGTH		44
 #define GAMBLE_STRENGTH		43
 #define HAIR_STRENGTH		32
+#define PRAY_STRENGTH		33
+#define PRAY_DAYS			3		//From one time to the next.
 #define MEDIC_STRENGTH		95
+#define WARD_STRENGTH		170
 #define MONEY_STRENGTH		70
+#define HABIT_FAR			75		//Minutes.  The longest walk that's worth it for a habit.
 #define REDEEM_STRENGTH		30
 #define GO_OUT_FREE			180		//Minutes before they're due anywhere that somebody still goes out.
 #define HAIR_HOURS			331		//One of these is when somebody's hair wants cutting.  It isn't a number of days, so that it's another hour each time.
@@ -60,7 +64,8 @@ bool CPersonWorld::IsFreeToGo(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // The town's best offer of a task, which they keep to once they've begun.  False
-// if there's none, if they haven't the money or if something else comes first.
+// if there's none or it's too far for what it is, if they haven't the money or if
+// something else comes first.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant)
@@ -83,6 +88,10 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 		{
 			return false;
 		}
+		if ((uiStrength < MONEY_STRENGTH) && (GetDistance(uiWho, GetPlace(uiWho), mpOffers->Get(uiOffer)->sPlace) > HABIT_FAR))
+		{
+			return false;
+		}
 	}
 	sWant.Init(uiTask, uiStrength, uiOffer, eLevel, uiWhat, BEHAVIOUR_NONE);
 	KeepStronger(psWant, &sWant);
@@ -93,7 +102,8 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 //////////////////////////////////////////////////////////////////////////
 //
 // A smoke by the door of where they live, a drink at a bar once a day, cards in a
-// back room every other one, and once in a while a haircut.
+// back room every other one, a prayer at a shrine now and then, and once in a while
+// a haircut.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
@@ -119,6 +129,10 @@ void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
 	{
 		WantOffer(uiWho, PTA_PlayCards, GAMBLE_STRENGTH, BL_Need, CN_Fun, psWant);
 	}
+	if (((psPerson->uiHabits & (HABIT_PRAYS | HABIT_PRAYED)) == HABIT_PRAYS) && ((uint16)(muiDay + uiWho) % PRAY_DAYS == 0))
+	{
+		WantOffer(uiWho, PTA_Pray, PRAY_STRENGTH, BL_Duty, PDU_Prayers, psWant);
+	}
 	if ((uint16)(muiDay * 24 + muiMinute / 60 + uiWho) % HAIR_HOURS == 0)
 	{
 		WantOffer(uiWho, PTA_Haircut, HAIR_STRENGTH, BL_Duty, PDU_Hair, psWant);
@@ -128,13 +142,20 @@ void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever's ill goes to a clinic, or buys something for it if that's all they can
-// pay for.
+// Whoever's very ill goes to a hospital and lies in a bed there, and whoever's ill
+// to a clinic.  They buy something for it if that's all they can pay for.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCare(uint16 uiWho, SWant* psWant)
 {
-	if ((GetCreature(uiWho)->uiUnwell == 0) || (GetCreature(uiWho)->uiAge < CAG_Teen) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsNight(uiWho))
+	bool	bInBed;
+
+	bInBed = mpSteps->Get(uiWho)->sWant.uiTask == PTA_LieInWard;
+	if ((GetCreature(uiWho)->uiUnwell == 0) || (GetCreature(uiWho)->uiAge < CAG_Teen) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (IsNight(uiWho) && !bInBed))
+	{
+		return;
+	}
+	if ((GetCreature(uiWho)->uiUnwell >= WARD_UNWELL) && WantOffer(uiWho, PTA_LieInWard, WARD_STRENGTH, BL_Duty, PDU_Unwell, psWant))
 	{
 		return;
 	}
@@ -240,6 +261,10 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 		return true;
 	case PAC_Medicine:
 		GetCreature(uiWho)->uiUnwell = (uint8)(GetCreature(uiWho)->uiUnwell >> 1);
+		return true;
+	case PAC_Prayed:
+		psPerson->uiHabits |= HABIT_PRAYED;
+		Meet(uiWho, CN_Fun, CREATURE_FUN);
 		return true;
 	case PAC_Pawn:
 		Pawn(uiWho);

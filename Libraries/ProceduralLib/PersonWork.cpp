@@ -180,7 +180,7 @@ void CPersonWorld::FillPost(uint16 uiPost)
 		for (ui = 0; ui < NumPosts(); ui++)
 		{
 			psPost = GetPost(ui);
-			if ((psPost->uiWorkplace != psEmpty->uiWorkplace) || (psPost->uiRank >= psEmpty->uiRank) || (psPost->uiWho == BEHAVIOUR_NONE))
+			if ((psPost->uiWorkplace != psEmpty->uiWorkplace) || (psPost->uiRank >= psEmpty->uiRank) || (psPost->uiWage == 0) || (psPost->uiWho == BEHAVIOUR_NONE))
 			{
 				continue;
 			}
@@ -223,6 +223,17 @@ bool CPersonWorld::IsDue(uint16 uiWho, uint16 uiMinutesSooner)
 		uiMinute = (uint16)(uiMinute - MINUTES_IN_DAY);
 		uiDay++;
 	}
+	return IsDueAt(uiWho, uiDay, uiMinute);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the hours of the post they have are then.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsDueAt(uint16 uiWho, uint16 uiDay, uint16 uiMinute)
+{
 	return FindInTimetable(&GetPost(GetPerson(uiWho)->uiPost)->sHours, 1, uiDay, uiMinute, HashMix32(muiSeed + uiWho)) != NULL;
 }
 
@@ -249,7 +260,7 @@ bool CPersonWorld::WasDue(uint16 uiWho, uint16 uiMinutesAgo)
 		uiMinutesAgo = (uint16)(uiMinutesAgo - uiMinute);
 		uiMinute = MINUTES_IN_DAY;
 	}
-	return FindInTimetable(&GetPost(GetPerson(uiWho)->uiPost)->sHours, 1, uiDay, (uint16)(uiMinute - uiMinutesAgo), HashMix32(muiSeed + uiWho)) != NULL;
+	return IsDueAt(uiWho, uiDay, (uint16)(uiMinute - uiMinutesAgo));
 }
 
 
@@ -287,7 +298,7 @@ bool CPersonWorld::IsMealBreak(uint16 uiWho)
 	int16	iLong;
 	int16	iInto;
 
-	if (!IsJob(uiWho) || (GetCreature(uiWho)->auiLevels[CN_Hunger] > BREAK_LEVEL) || !IsDue(uiWho, 0))
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->auiLevels[CN_Hunger] > BREAK_LEVEL) || !IsDue(uiWho, 0))
 	{
 		return false;
 	}
