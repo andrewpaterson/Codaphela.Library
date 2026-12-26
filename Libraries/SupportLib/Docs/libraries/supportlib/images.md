@@ -224,7 +224,7 @@ flattened arc has the circle's area, and an arc ending on a grid angle gets that
 covers exactly the pixels of the half it is part of, and mirrored shapes cover mirrored pixels; quarter turns can
 still differ by 1 in 255, as the rasteriser cuts rows and columns differently.
 
-Floating point is software on the 65s, where an `atan2` is over 100,000 cycles, so arcs are drawn with as little of
+Floating point is software on the 65s, where an [`atan2`] is over 100,000 cycles, so arcs are drawn with as little of
 it as gives the same pixels.  A path's bounds ([`CVectorPath::CalculateBounds`]) need no angles: an arc reaches past
 its ends only straight right, up, left or down of its centre, and which of those it passes is told by the signs of
 products of its ends.  The steps to a circle are kept from one arc to the next and worked out again only for a radius
