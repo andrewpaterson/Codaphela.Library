@@ -395,9 +395,65 @@ keep the writing half apart from the reading:
   and [`CFatFile::Flush`] as one is closed.
 - A program calls two: [`CFatFile::Write`] and [`CFatFile::Truncate`].
 
-The classes' layout comes from [`FatW65C816.inc`], which a test makes with the compiler and compares with the file.
-[Libc65 Design](../../compiler/design/libc65.md#fat16-and-fat32-in-w65c816-assembly) has the sizes and how the two are
-kept the same.
+### Size and speed
+
+The assembly is for the HCP65's kernal, which reads its SD card with it and has little room.  A unit's compiled C++
+and the assembly in its place, when the whole of each was assembly (2026-10-31):
+
+| C++ | Compiled | Assembly |
+|---|---|---|
+| `FatVolume.cpp` | 63.9KB | [`FatVolumeW65C816.asm`], 10.2KB |
+| `FatFile.cpp` | 11.4KB | [`FatFileW65C816.asm`], 2.9KB |
+| `FatFilenameHelper.cpp` | 6.2KB | [`FatFilenameHelperW65C816.asm`], 1.5KB |
+
+The writing half has since gone back to compiled C++, 31,952 bytes from `FatVolume.cpp` and 2,964 from `FatFile.cpp`
+(Release), which leaves 5.9KB in [`FatVolumeW65C816.asm`] and 2.3KB in [`FatFileW65C816.asm`].  The caches are in
+assembly too ([`FatInfoSectorCacheW65C816.asm`], [`FatClusterCacheW65C816.asm`]).  [`FatCommon.cpp`], [`FatTime.cpp`],
+[`FatFormat.cpp`], [`FatDebug.cpp`] and [`FatAbstractFile.cpp`] are small and stay C++.
+
+The assembly is slower in cycles than the compiled C++: TestFatBench 287M against 268M, TestFat32 17.6G against 14.4G
+(2026-10-31).  It was written for its size, not for speed.
+
+### Keeping the two the same
+
+- The public functions keep their C++ names and calling convention, so C++ calls them unchanged; the protected ones
+  are helpers inside the file.  Each file is one section (sections can land in different banks, and `jsr` and
+  branches stay in a bank), and its functions share one frame layout, so the helpers find `this`, the cached sector
+  and their scratch in the same places.
+- The classes' layout comes from [`FatW65C816.inc`], which HCP65's TestFatW65C816Layout makes with the W65C816
+  compiler itself, by running a program of [`offsetof`] and `sizeof`, and compares with the checked-in file.
+- [`SFatCache`]'s methods are inline in the header: as calls into the assembly they made the C++ that used them 2KB
+  bigger.
+
+### Reading a file fast
+
+These took the HCP65 from 349M cycles, from reset to modplay's sound, to 85M (2026-11-05).  Loading the 718,721 byte
+executable was most of the time.
+
+| Change | Cycles |
+|---|---|
+| Before | 349M |
+| CRC7 by table | 332M |
+| The SD card's bit-banging in assembly ([`Kernal/KernalSDCard.asm`]) | 288M |
+| Seek walks on from the position's cluster when it is known and not past the target | 160M |
+| An SD card image with 4KB clusters | 142M |
+| CMD18 multi-block reads, DMA straight to the destination, files read straight into the process | 85M |
+
+The forward seek is in both the C++ and [`FatFileW65C816.asm`] (`SeekTo`).  The position's cluster is
+ambiguous only at the end of a file that fills its last cluster; then the walk starts from the first.
+
+### Reading in assembly, writing in C++
+
+The assembly has what booting and reading need.  The kernal keeps the code it seldom runs in main memory (`OS3.SYS`),
+and the writing half goes there: allocating and freeing clusters, creating, updating and freeing entries, writing,
+flushing and truncating a file, mkdir, delete and rename.
+
+`FatVolume.cpp` and `FatFile.cpp` leave out, each in its own `#ifndef __W65C816_ASSEMBLY__`, only the functions the
+assembly has.  The protected C++ functions the writing half calls are compiled with it; the assembly's are local labels,
+so nothing clashes.
+
+The boot loader only reads.  It defines the three functions of the writing half that the assembly calls itself, each
+refusing, so the writing half isn't linked into it.
 
 ## Tests
 
@@ -433,3 +489,10 @@ What isn't there:
   [`FAT16_CLEAN_SHUTDOWN`] and [`FAT16_HARD_ERROR`]).  They are defined and not used, and nothing marks or avoids a
   bad cluster.
 - A volume has one drive and one user: nothing locks it against two threads.
+
+What could be looked into:
+
+- Why the FAT assembly is slower than the compiled C++: profiles were taken (`TEST_PROJECT65_PROFILE`) but
+  not analysed, and the assembly has no line table, so its time lands in its callers.  `TEST_PROJECT65_CPP=1` builds
+  the C++ to compare.
+- A cluster map for seeks, if useful (it must fit the ROM and be in both the C++ and the assembly).
