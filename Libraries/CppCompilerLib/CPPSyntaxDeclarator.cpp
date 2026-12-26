@@ -149,6 +149,32 @@ CCPPSyntaxFunctionSuffix* CCPPSyntaxDeclarator::GetFunctionSuffix(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The next parameter, from *puiParameter on, that this function's declarator
+// gives a default argument, and *puiParameter past it; NULL if no more do.
+// One that was copied to it (CCPPInstantiator::DeclaredDefaultArguments)
+// isn't its own.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxParameter* CCPPSyntaxDeclarator::NextDefaulted(size* puiParameter)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPSyntaxParameter*		pcParameter;
+
+	pcSuffix = GetFunctionSuffix();
+	while (pcSuffix && (*puiParameter < pcSuffix->macpParameters.NumElements()))
+	{
+		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr((*puiParameter)++);
+		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault && !pcParameter->mbDeclaredDefault)
+		{
+			return pcParameter;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether this is only a name, in as many brackets as it likes: no pointers
 // or suffixes change what the declarator outside it declares.
 //

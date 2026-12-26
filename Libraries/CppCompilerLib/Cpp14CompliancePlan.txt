@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, C1-C3, D1 (freestanding headers) and E done; B139 to B146, found building B130 to B138, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B139 to B146, when I say so
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, C1-C3, D1 (freestanding headers) and E done; B139 to B147, found building B130 to B138, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B139 to B147, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2475,6 +2475,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c, and the solutions' run below, as B129's c.
       Built: the parser says the first, so a class nothing uses is checked too, and CCPPFunctionDeclarer::Redeclare and
       CCPPInstantiator the second.  Nine cases in Clause08v.txt.
+      The solutions' run, made once for B130 to B138: the checker over 82 solutions, 29 as the HCP65's and 53 as the
+      PC's, finds no code of ours they refuse.  The 22 HCP65 programs and the four 65 suites' units on both processors
+      come out byte for byte what they were, but for the times in the .debug files, and the suites pass (2026-12-26).
   139. Planned (added 2026-12-26, the user's standing rule; found building B137, and older than it): valid code refused.
       A friend function that isn't a template, defined in a class template, can't name the template's parameter in its
       body or a default argument: template<class U> struct C { friend int F(const C&) { U u = 1; return u; } };, "A
@@ -2525,6 +2528,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       A base's constructors inherited by a typedef's name, typedef B T; using T::T;, "The base class has no member of
       the using-declaration's name" ([class.qual] 2).  using T::B is taken.
         a. The name after the :: is the constructor's when it is the last one before it.
+        b. As B66's c.
+  147. Planned (added 2026-12-26, the user's standing rule; found checking B136, and older than it): valid code refused.
+      In a class template, a constructor template that takes the class itself beside one that takes any instance,
+      template<class D = A> W(W&&); and template<class U> W(W<U>&&);, "The call is ambiguous" for a W, where the first
+      is more specialised ([temp.func.order] 4).  Two function templates at namespace scope are ordered so.
+      std::unique_ptr is written this way.
+        a. The class's own name is ordered as the instance it is.
         b. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and

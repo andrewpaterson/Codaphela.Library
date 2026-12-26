@@ -1881,18 +1881,13 @@ void CCPPInstantiator::DefineFunctionTemplate(CCPPTemplate* pcTemplate, CCPPSynt
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::NoDefaultArguments(CCPPSyntaxDeclarator* pcDeclarator, const char* szError)
 {
-	CCPPSyntaxFunctionSuffix*	pcSuffix;
-	CCPPSyntaxParameter*		pcParameter;
-	size						i;
+	CCPPSyntaxParameter*	pcParameter;
+	size					uiParameter;
 
-	pcSuffix = pcDeclarator->GetFunctionSuffix();
-	for (i = 0; pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
+	uiParameter = 0;
+	for (pcParameter = pcDeclarator->NextDefaulted(&uiParameter); pcParameter; pcParameter = pcDeclarator->NextDefaulted(&uiParameter))
 	{
-		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault && !pcParameter->mbDeclaredDefault)
-		{
-			mpcDiagnostics->ReportOnce(pcParameter->mpcDefault, szError);
-		}
+		mpcDiagnostics->ReportOnce(pcParameter->mpcDefault, szError);
 	}
 }
 

@@ -26,6 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCPPSyntaxDeclSpecifiers;
 class CCPPSyntaxFunctionSuffix;
 class CCPPSyntaxName;
+class CCPPSyntaxParameter;
 class CCPPSyntaxPointerOperator;
 
 
@@ -51,6 +52,7 @@ public:
 	bool					IsNameAlone(void) const;
 	bool					NamesSpecialisation(void) const;
 	CCPPSyntaxFunctionSuffix*	GetFunctionSuffix(void);
+	CCPPSyntaxParameter*	NextDefaulted(size* puiParameter);
 	CCPPSyntaxName*			GetName(void) const;
 	size					NumPointers(void);
 	bool					IsPack(void) const;
