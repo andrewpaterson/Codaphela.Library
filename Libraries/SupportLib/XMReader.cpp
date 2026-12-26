@@ -796,11 +796,8 @@ Ptr<CXMSong> LoadXM(ELifetime eLifetime, char* szFilename)
 	CNaiveFile		cNaiveFile;
 	Ptr<CXMSong>	pSong;
 
-	cNaiveFile.Init();
-	if (!cNaiveFile.Read(szFilename))
+	if (!cNaiveFile.InitRead(szFilename))
 	{
-		cNaiveFile.Kill();
-		gcLogger.Error2(__METHOD__, " Could not read [", szFilename, "].", NULL);
 		return NULL;
 	}
 

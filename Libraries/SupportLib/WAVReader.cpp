@@ -377,11 +377,8 @@ Ptr<CSound> LoadWAV(ELifetime eLifetime, char* szFilename)
 	CNaiveFile		cNaiveFile;
 	Ptr<CSound>		pSound;
 
-	cNaiveFile.Init();
-	if (!cNaiveFile.Read(szFilename))
+	if (!cNaiveFile.InitRead(szFilename))
 	{
-		cNaiveFile.Kill();
-		gcLogger.Error2(__METHOD__, " Could not read [", szFilename, "].", NULL);
 		return NULL;
 	}
 

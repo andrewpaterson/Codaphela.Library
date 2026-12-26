@@ -758,11 +758,8 @@ Ptr<CImage> LoadPNG(ELifetime eLifetime, const char* szFilename, bool bAddDebug,
 	bool			bDecoded;
 	Ptr<CImage>		pImage;
 
-	cNaiveFile.Init();
-	if (!cNaiveFile.Read(szFilename))
+	if (!cNaiveFile.InitRead(szFilename))
 	{
-		cNaiveFile.Kill();
-		gcLogger.Error2(__METHOD__, " Could not read [", szFilename, "].", NULL);
 		return NULL;
 	}
 	pvFile = (uint8*)cNaiveFile.Get();
