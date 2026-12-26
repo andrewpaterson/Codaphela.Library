@@ -14,7 +14,7 @@ linkage are the same thing in every unit ([basic.link] p9) and that different en
 
 Both processors make the same labels.  Where a label holds a number that is an offset in an
 object (a thunk's adjustment, a construction vtable's place) the number is the processor's own, as
-the layouts differ ([Data layout](data.md)).  A function also has a second label on each
+the layouts differ ([Data Layout](data.md)).  A function also has a second label on each
 processor for its register arguments: its label and a suffix, `_Add__Fii.ab` on the 65C64 and
 `_Add__Fii.ax` on the W65C816 ([Register entries](#register-entries)).
 
@@ -93,13 +93,13 @@ closure         ::= function "__L" number
 
 variable        ::= "_" owner identifier [template-args]
 static-local    ::= [function "__"] ("S" | "G") number "_" identifier
-class-part      ::= "_" class "__" ("2" | "3" | "4") | "_" class "__5_" number "_" class
+class-part      ::= "_" class "__" ("2" | "3" ["__Name"] | "4") | "_" class "__5_" number "_" class
 
 type            ::= ["V"] ["K"] unqualified
 unqualified     ::= builtin | "P" type | "R" type | "O" type | "A" number "_" type
                   | ["V"] ["K"] "F" type { type } ["z"] "E"
                   | "C" length class | "N" length enum | "M" "C" length class type
-enum            ::= (class "__" | local-scope | scopes) identifier
+enum            ::= (class "__" | local-scope | scopes) (identifier | "_Unnamed_" identifier)
 
 template-args   ::= "__T" template-arg { template-arg }
 template-arg    ::= "_" type | "_L" value | "_J" { type } "E" | "_J" { "L" value "E" } "E"
@@ -108,7 +108,7 @@ template-arg    ::= "_" type | "_L" value | "_J" { type } "E" | "_J" { "L" value
 entity          ::= variable | function
 value           ::= number | "n" number
 
-type-info       ::= "_3" type | "_" class "__3" | type-info "__Name"
+type-info       ::= "_3" type | type-info "__Name"
 thunk           ::= function "__t" number | function "__u" number | function "__CV" number
                   | thunk "__t" number | "__vcall_" number "_" number
 ```
@@ -216,7 +216,7 @@ first when it is both; then the type.
 
 Each type has its own code however wide it is on the processor, so the codes are the same on
 both: `int` is `i` though it is 16 bits on the W65C816 and 32 on the 65C64, and `long double` is
-`e` though it is a `double` in its bits ([Data layout](data.md)).  `std::size_t` is
+`e` though it is a `double` in its bits ([Data Layout](data.md)).  `std::size_t` is
 `unsigned int` on both processors, so it is `j`: `operator"" _len(const char*, size_t)` is
 `_opLiteral_len__FPKcj` (`#!case TestCPPNamesTypeCodes`).
 
@@ -234,15 +234,14 @@ both: `int` is `i` though it is 16 bits on the W65C816 and 32 on the 65C64, and 
 | `"N" length enum` | enumeration, scoped or not | `enum Colour` is `N6Colour`; `enum class Size` is `N4Size` |
 | `"M" class-type type` | pointer to a member of the class | `int S::*` is `MC1Si`; `int (S::*)(int)` is `MC1SFiiE` |
 
-A class or an enumeration is written with its full label-name, the scopes it is in first, and
-the length of that name in front, so a name can't run into the code after it:
-`int UseP(P, const P&, P*, P::In::E)` is `_UseP__FC1PRKC1PPC1PN8P__In__E`, and
-`Box<Box<int> >*` is `PC17Box__T_C8Box__T_i`.  An enumeration in a class template's instance
-has the instance's name, `Box<long>::K` is `N11Box__T_l__K`, and one local to a function has the
-function's ([Local classes](#nested-and-local-classes)).  Two enumerations of the same name in
-different classes are different types and have different labels:
-`int G(CX::EKind)` and `int G(CY::EKind)` are `_G__FN9CX__EKind` and `_G__FN9CY__EKind`
-(`#!case TestCPP65IRMangledNames`).
+A class or an enumeration is written with its full label-name, the scopes it is in first, and the
+length of that name in front, so a name can't run into the code after it:
+`int UseP(P, const P&, P*, P::In::E)` is `_UseP__FC1PRKC1PPC1PN8P__In__E`, and `Box<Box<int> >*` is
+`PC17Box__T_C8Box__T_i`.  An enumeration in a class template's instance has the instance's name,
+`Box<long>::K` is `N11Box__T_l__K`, and one local to a function has the function's
+([Nested and local classes](#nested-and-local-classes)).  Two enumerations of the same name in
+different classes are different types and have different labels: `int G(CX::EKind)` and
+`int G(CY::EKind)` are `_G__FN9CX__EKind` and `_G__FN9CY__EKind` (`#!case TestCPP65IRMangledNames`).
 
 ## Members
 
@@ -267,7 +266,7 @@ own name after the classes and namespaces it is in, each followed by `__`
 A class with virtual bases has a second constructor and destructor for when it is a base of
 another class, which build or destroy everything but its virtual bases: their labels end in
 `__B`.  `struct D1 : virtual V` has `_D1__0` and `_D1__0__B`; with a destructor, `_D1__1` and
-`_D1__1__B`.  How they are called is in [Objects at run time](objects.md).
+`_D1__1__B`.  How they are called is in [Objects at Run Time](objects.md).
 
 ## Operators
 
@@ -322,7 +321,7 @@ their types, and as they are overloads of each other a `const` one has `__K`:
 ### Literal operators
 
 A literal operator is `opLiteral` and its suffix, and has its parameters as any function that
-isn't a member ([over.literal] p1):
+isn't a member ([over.literal] p2):
 
 | C++ | Label |
 |---|---|
@@ -402,27 +401,26 @@ name.  The function's label starts with `_`, so a local class's member has two:
 | `int F() { enum K { A }; ... }`, `K` as a type | `N9_F__Fv__K` |
 
 A second local class or enumeration of the same name in one function, in another block, has `D`, a
-number and `__` before its name, the number counting those of the name written before it in the
-function.  The first has no number and the numbers go up in twos: the classes `L` in three blocks of
-`int F()` are `__F__Fv__L__Get`, `__F__Fv__D2__L__Get` and `__F__Fv__D4__L__Get`, and a second
-`enum K` is `N13_F__Fv__D2__K` (`#!case TestCPPNamesLocalClasses`).  The numbering is the same in
-every unit, so a local class of an inline function is one class in all of them.
+number and `__` before its name: 2 for the second of the name in the function, 4 for the third, and
+so on in twos.  The first has none.  So the classes `L` in three blocks of `int F()` are
+`__F__Fv__L__Get`, `__F__Fv__D2__L__Get` and `__F__Fv__D4__L__Get`, and a second `enum K` is
+`N13_F__Fv__D2__K` (`#!case TestCPPNamesLocalClasses`).  The numbering is the same in every unit, so
+a local class of an inline function is one class in all of them.
 
-A class without a name that a `typedef` names has the typedef's name in its labels
-([dcl.typedef] p9): `typedef struct { int Get(); } Anon;` has `_Anon__Get`, and a function that takes
-one in one unit is joined to its definition in another
-(`#!case TestCPPBasicTypedefNameAcrossUnits`).  Any other class without a name, such as that of
-`struct { int v; } a;`, is `_Unnamed` and its place among the unit's classes, `__Unnamed5`, and its
-labels are local to the unit's object.
+A class without a name that a `typedef` names has the typedef's name in its labels ([dcl.typedef]
+p9): `typedef struct { int Get(); } Anon;` has `_Anon__Get`, and a function that takes one in one
+unit is joined to its definition in another (`#!case TestCPPBasicTypedefNameAcrossUnits`).  Any
+other class without a name, such as that of `struct { int v; } a;`, is `_Unnamed` and its place
+among the unit's classes, `__Unnamed5`, and its labels are local to the unit's object.
 
 An enumeration without a name has the typedef's name too, `N1T` for `typedef enum { A } T;`.  Any
 other is `_Unnamed_` and its first enumerator after the class or function it is in, so
 `struct S { enum { B }; };` has `N13S___Unnamed_B` (`#!case TestCPPNamesUnnamedEnums`).
 
 A named class inside a class without a name is named after it as after any other class: the two
-classes `Inner` of `struct { struct Inner { ... } i; } a;` and `struct { struct Inner { ... } i; } b;`
-have labels, functions and tables of their own, however deep they are nested
-(`#!case ClassNestedInUnnamedClasses`).  So has one inside a local class
+classes `Inner` of `struct { struct Inner { ... } i; } a;` and
+`struct { struct Inner { ... } i; } b;` have labels, functions and tables of their own, however deep
+they are nested (`#!case ClassNestedInUnnamedClasses`).  So has one inside a local class
 (`#!case ClassNestedInLocalClasses`), and one inside an unnamed class of a class template's instance
 (`#!case ClassNestedInUnnamedClassOfTemplate`).
 
@@ -447,7 +445,7 @@ parameters.  Every argument is written, defaults included: `Box<int>` of
 | `"_X" function "E"` | a function or its address | `Call<Fn>()` and `Call<&Fn>()` of `int Fn()` are `_Call__T_X_Fn__FvE`; `Call<S::Sf>()` is `_Call__T_X_S__SfE` |
 | `"_XM" class identifier "E"` | a pointer to a data member | `Mem<&S::m>(S)` is `_Mem__T_XMC1SmE__FC1S` |
 | `"_XNE"` | `nullptr` for a pointer | `Null<nullptr>()` is `_Null__T_XNE` |
-| `"_Y" scopes identifier "E"` | a template | `TT<Box>()` is `_TT__T_YBoxE` |
+| `"_Y" scopes identifier "E"` | a template | `TTf<Box>()` is `_TTf__T_YBoxE` |
 
 A value is the argument's value in decimal, whatever its type: `true` is `L1` and `'a'` is
 `L97`, so `BC<true, 'a'>()` is `_BC__T_L1_L97`.  A pack that is a class template's last
@@ -489,9 +487,9 @@ qualifiers and parameters:
 
 | C++ in `int Lam2(int x)` | Label |
 |---|---|
-| `[x](int a) { return a + x; }` | `__Unnamed2__opCall` |
-| `[](auto a) { return a + 1; }` called with `int` and `long` | `__Unnamed3__opCall__K__Fi`, `__Unnamed3__opCall__K__Fl` |
-| `int (*pf)(int) = [](int a) { return a; };` | `__Unnamed4__opConvert_PFiiE`, `__Unnamed4____invoke` |
+| `[x](int a) { return a + x; }` | `__Unnamed0__opCall` |
+| `[](auto a) { return a + 1; }` called with `int` and `long` | `__Unnamed1__opCall__K__Fi`, `__Unnamed1__opCall__K__Fl` |
+| `int (*pf)(int) = [](int a) { return a; };` | `__Unnamed2__opConvert_PFiiE`, `__Unnamed2____invoke` |
 
 In a function that only this unit writes, a closure is `_Unnamed` and its place among the unit's
 classes, and its labels are local to the unit's object; a class named `Unnamed2` is another class
@@ -516,7 +514,7 @@ among the lambdas in the function's definition, from 0, in the order they are wr
 A global reference bound to a temporary has the temporary at its label and `__Bound`:
 `const T& gRef = T(5);` is `_gRef` and `_gRef__Bound`.  A global with a destructor has an exit
 list node, its label and `__ExitNode` (`_gT__ExitNode`, `_gRef__Bound__ExitNode`), which puts it
-on the list of what is destroyed at exit ([Start-up and exit](startup.md)).
+on the list of what is destroyed at exit ([Start-up and Exit](startup.md)).
 
 ### Static locals
 
@@ -535,9 +533,9 @@ made (its guard) is `G`, the same number, `_` and the name ([stmt.dcl] p4):
   `_SharedGuard__Fi__S0_w` and `_SharedGuard__Fi__G0_w`.  A static local of a class's
   `operator new` is `_O__opNew__S0_b`.
 
-A static local with a destructor has an exit node as a global does, `S0_w__ExitNode` or
-`_Shared__Fi__S0_w__ExitNode`, and the routine that destroys it is `R_Finalise` and its label,
-`R_FinaliseS0_w` or `R_Finalise_Shared__Fi__S0_w` (`#!case TestCPPNamesStaticLocals`).
+A static local with a destructor has an exit node as a global does, `S2_w__ExitNode` or
+`_SharedGuard__Fi__S0_w__ExitNode`, and the routine that destroys it is `R_Finalise` and its label,
+`R_FinaliseS2_w` or `R_Finalise_SharedGuard__Fi__S0_w` (`#!case TestCPPNamesStaticLocals`).
 
 ### Strings and constants
 
@@ -566,7 +564,7 @@ A type info's `name()` is the type as C++ writes it, not its label: `"int"`, `"i
 `"const volatile char*"`, `"N::S"`, `"N::Box<const char*>"`, `"int (*)(long, ...)"`,
 `"int M::*"`, `"std::nullptr_t"`.  The same on both processors
 (`#!case TestCPPNamesTablesAndThunks`).  What a vtable and a type info
-hold is in [Objects at run time](objects.md).
+hold is in [Objects at Run Time](objects.md).
 
 ### Thunks
 
@@ -579,12 +577,12 @@ function and the move:
 | function `__u` number | `this` moved on by number bytes, to an overrider in a virtual base after the part | `struct V : virtual I { int f(); }` in `struct D : virtual I, virtual V`, `I::f`'s entry: `_V__f__u8` on the 65C64, `_V__f__u6` on the W65C816 |
 | function `__CV` number | a covariant overrider whose result is moved by number bytes | `Derived* Derived::Clone()` overriding `Base* Base::Clone()`, `Base` at 8: `_Derived__Clone__CV8` (`__CV6` on the W65C816) |
 | covariant thunk `__t` number | both | `_Derived__Clone__CV8__t8` |
-| `__vcall_` offset `_` slot | calls the virtual function in a vtable slot, through a pointer to a member function; the offset is the vtable pointer's place in the object | `int (A::*pm)() = &A::F;` calls through `__vcall_0_1` |
+| `__vcall_` offset `_` slot | calls the virtual function in a vtable slot, through a pointer to a member function; the offset is the vtable pointer's place in the object | `int (M::*pm)() = &M::G;`, of `struct M { virtual int F(); virtual int G(); }`, calls through `__vcall_0_1` |
 | `R_Pure` | the entry of a pure virtual function | |
 
-A destructor's thunks are the destructor's label with these parts: `_A__1__t8`,
-`_A__opDeleting__t8`.  The numbers are offsets in the object, so they differ between the
-processors where the layouts do.
+A destructor's thunks are the destructor's label with these parts: `_C__1__t8`, `_C__opDeleting__t8`
+(`t6` on the W65C816).  The numbers are offsets in the object, so they differ between the processors
+where the layouts do.
 
 ## Labels the compiler adds
 
@@ -595,26 +593,28 @@ for each argument word, which is where the code that takes them in registers sta
 are the processor's: on the 65C64 `a`, `b` and `y` (`_Add__Fii.ab`, `_Fp__FPKcPViPVKiPi.aby`), on
 the W65C816 `a`, `x` and `y` (`_Add__Fii.ax`, `_P__0__Fi.axy`), and `s` for a pushed one before
 a register one.  The two processors' suffixes differ for the same function, as `int` and pointers
-take different registers.  [Calling conventions](calling.md) has the rules.  The plain label is
+take different registers.  [Calling Conventions](calling.md) has the rules.  The plain label is
 the entry that takes every argument on the stack.
 
 ### Others
 
 | Label | What |
 |---|---|
+| `Str` and a number, `Str_` and a hash | a string literal ([Strings and constants](#strings-and-constants)) |
+| a variable's label and `__Bound` or `__ExitNode` | the temporary a reference is bound to, and an exit list node ([Variables](#variables)) |
 | `L` and a number | a place in a function's code, local to the object |
-| `__dbg` and a number | a debug marker, in a build with debug records ([Debug records](debug.md)) |
+| `__dbg` and a number | a debug marker, in a build with debug records ([Debug Records](debug.md)) |
 | `__asm` and a number | the routine an `asm` statement's text is put in, local to the object: `__asm0` |
 | `R_Initialise` and a number, `R_Finalise` and a number | the unit's routines that construct and destroy its globals, local to the object: `R_Initialise0`, `R_Finalise1` |
-| `R_Finalise` and a label | the routine that destroys a static local: `R_FinaliseS0_w` |
+| `R_Finalise` and a label | the routine that destroys a static local: `R_FinaliseS2_w` |
 | `R_DestroyThrown` and a type | the routine that destroys a thrown object of the type: `throw X(a)` uses `R_DestroyThrownC1X` |
 | `R_Exceptions` | defined by a program built with exceptions |
-| `R_` and a name, `R816_` and a name | the runtime's routines: `R_DynamicCast`, `R_RunExitLists`, `R_Pure`, `R816_Bits16` ([Runtime routines](runtime.md)) |
-| `___` and a name | Libc65's exception routines, which are `extern "C"` functions whose names start `__`: `___Throw`, `___ThrowBadCast` ([Exception unwinding](unwinding.md)) |
+| `R_` and a name, `R816_` and a name | the runtime's routines: `R_DynamicCast`, `R_RunExitLists`, `R_Pure`, `R816_Bits16` ([Runtime Routines](runtime.md)) |
+| `___` and a name | Libc65's exception routines, which are `extern "C"` functions whose names start `__`: `___Throw`, `___ThrowBadCast` ([Exception Unwinding](unwinding.md)) |
 
 The runtime's labels have no `_` in front, so no C++ name can make one.  Which labels are public
 and which are local to the object, and how a label shared by units (an inline function's, a
-template instance's, a vtable's) is merged, is in [Assembly output](output.md).
+template instance's, a vtable's) is merged, is in [Assembly Output](output.md).
 
 ## Reading a label back
 

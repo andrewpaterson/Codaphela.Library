@@ -12,12 +12,12 @@ called is on [Runtime Routines](runtime.md); how an exception leaves a function 
 
 Each processor has one convention, used for every function whatever its linkage: C++ and
 `extern "C"` functions, members, constructors, lambdas' functions, thunks and the routines the
-compiler writes are all called the same way.  The calling convention keywords other compilers
-take (`__cdecl`, `__stdcall`, `__fastcall` ...) are accepted and ignored
-([Extensions](extensions.md)).  N4140 leaves all of this to the implementation; the only part
-of the language it touches is the order in which a call's arguments are worked out, which it
-leaves unspecified ([expr.call] p8): the compiler works them out right to left, the order they
-are pushed, whether the call is by name or through a pointer (`#!case TestCPPCallsArgumentOrder`).
+compiler writes are all called the same way.  The calling convention keywords other compilers take
+(`__cdecl`, `__stdcall`, `__fastcall` ...) are accepted and ignored ([Extensions](extensions.md)).
+N4140 leaves all of this to the implementation; the only part of the language it touches is the
+order in which a call's arguments are worked out, which it leaves unsequenced ([expr.call] p8): the
+compiler works them out right to left, the order they are pushed, whether the call is by name or
+through a pointer (`#!case TestCPPCallsArgumentOrder`).
 
 One compile option changes the convention: `RegisterArguments`
 ([`CCPPCompileOptions::mbRegisterArguments`], on) passes a call's first arguments in registers.
@@ -64,8 +64,8 @@ return: the caller makes A 64 bits wide to read it all (`#!case TestCPPCallsKept
 
 A function that needs no frame may keep a value of its own in V; it pushes V first and pulls it
 before it returns, so V is kept either way.  W and B may hold a function's values between calls
-([Compile Options](options.md#65c64s-v-w-and-b)).  That V is kept is the whole promise, and
-it is meant to be: with those options or without them, W and B may change across any call.
+([Compile Options](options.md#65c64s-v-w-and-b)).  Of the three only V is kept: with those options
+or without them, W and B may change across any call.
 
 #### W
 
@@ -211,11 +211,11 @@ C linkage.  Every caller works the same rule out from the declaration's paramete
 - The registers are used from the first: no argument skips a free register.
 
 A function that takes arguments in registers has two labels.  Its code is at its label plus a
-**suffix** naming where each argument is: a dot, then a letter for each argument (each word of it
-on the W65C816), for a register `a`, `b` or `y` on the 65C64 and `a`, `x` or `y` on the W65C816,
-or `s` for a pushed one; the pushed ones at the end are left out.  The caller calls that label.  A
-caller and a definition that disagree don't link.  A function none of whose arguments go in a
-register has only its plain label.
+**suffix** naming where each argument is: a dot, then a letter for each unit of each argument (a
+word on the W65C816, 32 bits on the 65C64), for a register `a`, `b` or `y` on the 65C64 and `a`, `x`
+or `y` on the W65C816, or `s` for a pushed one; the pushed ones at the end are left out.  The caller
+calls that label.  A caller and a definition that disagree don't link.  A function none of whose
+arguments go in a register has only its plain label.
 
 | Function | 65C64 | W65C816 |
 |---|---|---|
@@ -369,14 +369,15 @@ How an object is passed depends on its class:
   address, and destroys the copy at the end of the full expression, as the Itanium C++ ABI does.
   The called function works on the caller's copy.
 
-A parameter passed as its bytes is destroyed as the function returns, before the rest of the
-full expression with the call; a copy passed by address is destroyed at the end of that full
-expression (`#!case TestCPPCallsParameterLifetimes`).  N4140 ends a parameter's lifetime when
-the function returns ([expr.call] p4), so the second differs from C++14's text; later standards
-leave the choice to the implementation, and g++ destroys both at the end of the full expression,
-as the Itanium C++ ABI has it.  An object argument
-is copied when it is worked out, so an argument to its left that changes it doesn't change the
-copy (`#!case TestCPP65IRObjectsByValue`).  A copy constructor with more
+A parameter passed as its bytes is destroyed as the function returns, before the rest of the full
+expression with the call.  A copy passed by address is destroyed at the end of that full expression
+(`#!case TestCPPCallsParameterLifetimes`).  N4140 ends a parameter's lifetime when the function
+returns ([expr.call] p4), so the second differs from C++14's text; later standards leave the choice
+to the implementation, and g++ destroys both at the end of the full expression, as the Itanium C++
+ABI has it.
+
+An object argument is copied when it is worked out, so an argument to its left that changes it
+doesn't change the copy (`#!case TestCPP65IRObjectsByValue`).  A copy constructor with more
 parameters, all with defaults, is a copy constructor here too.
 
 A function with a parameter of class type, passed either way, takes no register arguments: every
@@ -498,8 +499,7 @@ pushes: S is moved down before a frame is written.
 
 ### 65C64's frames
 
-A function with local variables keeps the caller's V on the stack and points V at its own
-frame.  Then it pushes each pseudo register from `[$80]` up that it uses:
+A function with local variables keeps the caller's V on the stack and points V at its own frame:
 
 ```text
 	.org $2000
@@ -585,14 +585,13 @@ places from D are the same as in any frame, but the link isn't there: S as it wa
 above that S.  It costs up to 255 bytes of stack a call, so it is only done where it pays and
 never for a function that may recurse, that is variadic, or that ends in a jump to another:
 
-- **Estimated** (the default): a function with loops whose direct page accesses, weighted 8 for
-  each loop they are in, are more than 3 times what aligning costs a call.
-- **Measured** (profile guided): a profiled run ([`CAsm65ProfiledCore::Run`], into a [`CAsmProfile`])
-  counts each function's direct page accesses and calls, and whether it was ever entered again while
-  running.
-  [`CCPP65Builder::SetFrameProfile`] gives that to the back end, which aligns a function never seen
-  recursing whose accesses are more than 3 times the cost and that saves at least a ten
-  thousandth of the profiled cycles.
+- **Estimated** (the default): a function with loops whose direct page accesses, weighted 8 for each
+  loop they are in, are at least 3 times what aligning costs a call.
+- **Measured** (profile guided): a profiled run ([`CAsm65ProfiledCore::Run`], into a
+  [`CAsmProfile`]) counts each function's direct page accesses and calls, and whether it was ever
+  entered again while running.  [`CCPP65Builder::SetFrameProfile`] gives that to the back end, which
+  aligns a function never seen recursing whose accesses are at least 3 times the cost and that saves
+  at least a ten thousandth of the profiled cycles.
 
 `#!case TestCPP816AlignedFrames` has both: estimated, three functions with loops are aligned and
 the one that calls itself isn't; measured, a loop that ran 3 times once isn't worth it.  Only the
@@ -651,13 +650,16 @@ Assembly called from C++ must follow the rule as well:
 
 ## Tail calls and forwarders
 
-A call that is the last thing a function does may be a jump: on the 65C64 (`jmp`) once the
-function's frame is gone and when its arguments are all in registers; on the W65C816 (`jml`) only
-with [`CCPPCompileOptions::mbW65C816TailCalls`], off by default
-([Compile Options](options.md#tail-calls)).  The jumping function then has no frame on the stack
-when the callee runs, and the callee returns to its caller's caller.  On the W65C816 a function
-that only passes its own arguments on to another, where they already are, and returns what the
-other returns is a jump too, whatever the option, except in code built for the debugger.
+A call that is the last thing a function does, with its arguments all in registers, may be a jump
+([Compile Options](options.md#tail-calls)):
+
+- on the 65C64 (`jmp`) with [`CCPPCompileOptions::mbTailCalls`], on by default;
+- on the W65C816 (`jml`) with [`CCPPCompileOptions::mbW65C816TailCalls`] too, off by default;
+- on the W65C816 whatever the options, when the function only passes its own arguments on to
+  another, where they already are, and returns what the other returns.
+
+The jumping function then has no frame on the stack when the callee runs, and the callee returns to
+its caller's caller.  None of these is done in code built for the debugger.
 
 ## Interrupts
 
@@ -672,10 +674,10 @@ It calls in the state a call wants: on the 65C64 the registers 32 bits wide; on 
 mode, m and x clear and the decimal flag clear.
 
 It must not let an exception leave the C++ it calls
-([Exception Unwinding](unwinding.md#assembly-and-exceptions)).  On the W65C816 it must not call
-[`memcpy`], [`memmove`] or [`memset`] while the program may be in one
-([Runtime Routines](runtime.md#memory-and-string-functions)).  Which library functions it may call
-is on [Libc65](../libc65.md#reentrancy).
+([Exception Unwinding](unwinding.md#assembly-and-exceptions)).  On the W65C816 it may call
+[`memcpy`], [`memmove`] and [`memset`] while the program is in one: they run their block moves from
+the stack ([Runtime Routines](runtime.md#memory-and-string-functions)).  Which library functions it
+may call is on [Libc65](../libc65.md#reentrancy).
 
 This is all the support there is, and it is meant to be: what a handler saves is the handler's to
 decide, and the compiler adds nothing to the functions it calls.

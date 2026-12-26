@@ -31,9 +31,9 @@ A coprocessor's program, and how its start-up tells the main processor it is rea
 The compiler writes a start-up for each processor ([`CCPPTarget65C64::AppendStartUp`] and
 [`CCPPTargetW65C816::AppendStartUp`]); a program built by [`CCPP65Builder`], as the compiler's and
 Libc65's tests are, has it linked first.  `Start65C64.asm` is the 65C64's, word for word after its
-comment lines, and a test fails if the two ever differ `#!case TestCPP65GeneratorStartUpFile`.
-`UserStart.asm` is written by hand: it does what the compiler's W65C816 start-up does, and then
-ends the program through the kernal.
+comment lines, and a test fails if the two ever differ (`#!case TestCPP65GeneratorStartUpFile`).
+`UserStart.asm` is written by hand: it does what the compiler's W65C816 start-up does, and then ends
+the program through the kernal.
 
 ### How a program is entered
 
@@ -65,16 +65,17 @@ ends the program through the kernal.
 
 On the 65C64 the first 4 bytes pushed are at `001F:FFFC`, and W = 0 puts the pseudo registers at
 `0000:0000`.  Under the kernal the direct page is above the kernal's canary at `$0000`, and the data
-bank is set to the start-up's bank.  The stack's top is [`CCPPTarget::GetStackTop`].  The
-W65C816's stack has to stay above the kernal's stack canary at `$0200`; nothing checks that it
-does until a kernal call.
+bank is set to the start-up's bank.  The stack's top is [`CCPPTarget::GetStackTop`].  Under the
+kernal the stack has to stay above the kernal's stack canary at `$0200`; nothing checks that it does
+until a kernal call.
 
-Only the W65C816 has a bss: there a global with no initialiser takes no room in the program's
-image, and the start-up clears it, up to 64KB a word at a time and more a byte at a time.  On the
-65C64 such a global is in the data as zeros.  Either way it starts as zero, as [basic.start.init]
-p2 requires.  The heap is set up by Libc65 at the first [`malloc`], not by the start-up: from the
-kernal's heap block under the kernal, otherwise over all the memory it has
-([Libc65](../libc65.md#memory)).  A program that never allocates has no heap.
+Only the W65C816 has a bss: there a global with no initialiser takes no room in the program's image,
+and the start-up clears it, up to 64KB a word at a time and more a byte at a time.  On the 65C64
+such a global is in the data as zeros.  Either way it starts as zero, as [basic.start.init] p2
+requires.  The heap is set up by Libc65 at the first [`malloc`], not by the start-up (a
+coprocessor's start-up does set it up): from the kernal's heap block under the kernal, otherwise
+over all the memory it has ([Libc65](../libc65.md#memory)).  A program that never allocates has no
+heap.
 
 ### What it does
 
@@ -82,8 +83,8 @@ Each start-up then:
 
 1. calls each entry of the init table, first to last: the routines that make globals whose
    initialisation runs code ([Initialising globals](#initialising-globals));
-2. calls `main`: `UserStart` with the command line's `argc` and `argv`, the compiler's start-ups with
-   nothing in its arguments ([Its arguments](#its-arguments));
+2. calls `main`: `UserStart` with the command line's `argc` and `argv`, the compiler's start-ups
+   with nothing in its arguments ([main's arguments](#mains-arguments));
 3. in a program built with exceptions, calls [`std::terminate`] if an exception left `main`;
 4. runs the exit lists: Libc65's `__RunAtExit` when Libc65's `stdlib.cpp` is linked, else the
    compiler's `R_RunExitLists` if any unit wrote it ([Ending the program](#ending-the-program));
@@ -162,6 +163,12 @@ _gs__ExitNode:
 Each `init` and `fini` section is *associated* with its global's data: the linker keeps it only if
 it keeps the global ([Unused objects](#unused-objects)).
 
+An *exit list* is a list of two-pointer nodes, each the next node and the routine to call; a global
+on one has its node beside it (`<label>__ExitNode`, 8 bytes on both processors).  A node is pushed
+when its object has been made ([`CCPP65IRFrontEnd::PushExitNode`]), so the lists hold what was made
+in the order it was made.  `R_RunExitLists`, which a unit that pushes anything writes, runs them; it
+is in a section the linker keeps one copy of, so a program has one.
+
 Where a global's destructor is called from depends on how it was made:
 
 | The global | Made by | Destroyed by |
@@ -174,22 +181,15 @@ The table is for objects of a class with a destructor; an object with none isn't
 dynamically made global's `R_Initialise<n>` pushes it on an exit list once it is made, and a
 static local's function does when it makes it.
 
-An *exit list* is a list of two-pointer nodes, each the next node and the routine to call; a global
-on one has its node beside it (`<label>__ExitNode`, 8 bytes on both processors).  A node is pushed
-when its object has been made ([`CCPP65IRFrontEnd::PushExitNode`]), so the lists hold what was made
-in the order it was made.  `R_RunExitLists`, which a unit that pushes anything writes, runs them;
-it is in a COMDAT section, so a program has one.
-
 ### Order within a unit and across units
 
 <!-- tests TestCPPCallsTemplateStaticOrder TestCPPCallsUnitOrder -->
 
 Within a unit the dynamic initialisations are done in the order of the definitions
-(`#!case BasicDynamicInitialisationOrder`), as [basic.start.init] p2 requires.  A static data
-member of an instance of a class template, whose initialisation C++14 leaves unordered, is made
-after all of the unit's own globals, where the unit writes its instances, even when a global
-defined before others reads it: that global reads 0 (`#!case TestCPPCallsTemplateStaticOrder`).
-g++ makes it first there.
+(`#!case BasicDynamicInitialisationOrder`), as [basic.start.init] p2 requires.  A static data member
+of an instance of a class template, whose initialisation C++14 leaves unordered, is made after all
+of the unit's own globals, where the unit writes its instances, even when one of those globals reads
+it: that global reads 0 (`#!case TestCPPCallsTemplateStaticOrder`).  g++ makes it first there.
 
 Across units the init table is in link order: the program's own units in the order they are given
 to the linker, then the library units the link pulls in, which come after them however they were
@@ -210,6 +210,46 @@ program's status is 1.  That holds for a global made dynamically, one constant i
 static local; and a terminate handler, if one is set, is called instead
 (`#!case TestCPPCallsStartUpExceptions`).  A program built without exceptions can't throw
 ([Exception Handling](exceptions.md)).
+
+### Each thread's own
+
+<!-- tests TestCPP816ThreadBlocks -->
+
+On the W65C816 ([`CCPPTarget::HasThreadBlocks`]) every `thread_local` variable is in a `tdata`
+section.  The linker puts them together, after the bss and last, as one block from
+`__tdata_start` to `__tdata_end`.
+
+The block holds zeros: even a constant initialiser is made by a routine.  So a new thread's copy
+needs only clearing, not a copy of the first, and the block has no bytes in the program's file.
+The start-up clears it with the bss, from `__bss_start` to `__tdata_end`.
+
+A variable's routine is in the init table, for the first thread.  It is also in a second table,
+`tinit` (`__tinit_start` to `__tinit_end`), which each thread the kernal starts runs before its
+entry (HCP65/User's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made
+either way ([basic.stc.thread] p2, [basic.start.init] p4): here each thread makes all of its own as
+it starts.  A block-scope `thread_local` is made the first time its thread passes the declaration,
+with its guard in the block too, so each thread has its own guard.
+
+A `thread_local` is reached at its label plus the 32-bit word `__ThreadDelta`: how far the running
+thread's copy is from the linked block, 0 for the first thread.  The compiler's own start-up and the
+coprocessors' have one thread, and define the word as 0 in their data; under the kernal it is at
+`$F000` in the program's bank 0, which the kernal writes as it switches to each of the program's
+threads ([Memory Map](../../hcp65/memory-map.md#a-processs-bank-0)).  A thread's destructors go on
+its own `__ThreadExitList` (it is in the block), which HCP65/User's [`KernalEndThread`] runs, last
+made first, as the thread ends.
+
+One case isn't supported yet.  A `thread_local` reference bound to a temporary
+(`thread_local const T& r = T(6);`) is refused on the W65C816, with "A thread_local reference bound
+to a temporary is not supported by the compiler yet" ([`CCPPGlobals::TemporaryType`]).  C++ allows
+it ([class.temporary] p5), but the temporary would have to be each thread's own, made by a `tinit`
+routine, and the reference set by another to the running thread's copy, and the compiler has no
+routine for an address in the block.  A reference bound to an object (`thread_local int& r = gi;`)
+is made as any `thread_local` is.  Nothing in the libraries uses one.
+
+`#!case TestCPP816ThreadBlocks` makes a second copy of the block by hand: it clears an array, moves
+the word to it, runs the `tinit` table, and checks that a `thread_local` `int`, an array, an object
+with a destructor and a block-scope counter are each the copy's, that the object's destructor is on
+the copy's exit list, and that the first thread's copy is left as it was.
 
 ## main
 
@@ -232,53 +272,13 @@ before (`#!case TestCPPCallsMainWithoutReturn`).  Its result is then what
 [`exit`] is given ([Returning from main](#returning-from-main)): a result wider than `int`'s bits
 loses its upper bits, so `return 70000;` gives 4464 on the W65C816.
 
-### Each thread's own
-
-<!-- tests TestCPP816ThreadBlocks -->
-
-On the W65C816 ([`CCPPTarget::HasThreadBlocks`]) every `thread_local` variable is in a `tdata`
-section.  The linker puts them together, after the bss and last, as one block from
-`__tdata_start` to `__tdata_end`.
-
-The block holds zeros: even a constant initialiser is made by a routine.  So a new thread's copy
-needs only clearing, not a copy of the first, and the block has no bytes in the program's file.
-The start-up clears it with the bss, from `__bss_start` to `__tdata_end`.
-
-A variable's routine is in the init table, for the first thread.  It is also in a second table,
-`tinit` (`__tinit_start` to `__tinit_end`), which each thread the kernal starts runs before its
-entry (HCP65/User's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made either
-way ([basic.stc.thread] p2, [basic.start.init] p4): here each thread makes all of its own as it
-starts.  A block-scope `thread_local` is made the first time its thread passes the declaration,
-with its guard in the block too, so each thread has its own guard.
-
-A `thread_local` is reached at its label plus the 32-bit word `__ThreadDelta`: how far the running
-thread's copy is from the linked block, 0 for the first thread.  The compiler's own start-up and the
-coprocessors' have one thread, and define the word as 0 in their data; under the kernal it is at
-`$F000` in the program's bank 0, which the kernal writes as it switches to each of the program's
-threads ([Memory Map](../../hcp65/memory-map.md#a-processs-bank-0)).  A thread's destructors go on
-its own `__ThreadExitList` (it is in the block), which HCP65/User's [`KernalEndThread`] runs, last made
-first, as the thread ends.
-
-One case isn't supported yet.  A `thread_local` reference bound to a temporary
-(`thread_local const T& r = T(6);`) is refused on the W65C816, with "A thread_local reference bound
-to a temporary is not supported by the compiler yet" ([`CCPPGlobals::TemporaryType`]).  C++ allows it
-([class.temporary] p6), but the temporary would have to be each thread's own, made by a `tinit`
-routine, and the reference set by another to the running thread's copy, and the compiler has no
-routine for an address in the block.  A reference bound to an object (`thread_local int& r = gi;`)
-is made as any `thread_local` is.  Nothing in the libraries uses one.
-
-`#!case TestCPP816ThreadBlocks` makes a second copy of the block by hand: it clears an array, moves
-the word to it, runs the `tinit` table, and checks that a `thread_local` `int`, an array, an object
-with a destructor and a block-scope counter are each the copy's, that the object's destructor is on
-the copy's exit list, and that the first thread's copy is left as it was.
-
-### Its arguments
+### main's arguments
 
 C++14 requires `int main()` and `int main(int argc, char* argv[])` ([basic.start.main] p2).  The
 compiler accepts both.  A program the HCP65 kernal runs gets its command line: its start-up pushes
-`argv` and `argc` and calls `main` at its stack entry, then takes them off, so a `main` declared with
-no parameters is called the same way ([Kernel Calls](../../hcp65/kernel-calls.md#programs)).  The
-compiler's own start-ups give no arguments: there is no command line.  A `main` with parameters
+`argv` and `argc` and calls `main` at its stack entry, then takes them off, so a `main` declared
+with no parameters is called the same way ([Kernel Calls](../../hcp65/kernel-calls.md#programs)).
+The compiler's own start-ups give no arguments: there is no command line.  A `main` with parameters
 there reads them from above the start-up's return address, past the stack's top.  On the W65C816
 that is bank 0 from `$F000`, and on the 65C64 past `001F:FFFF`, outside the memory the simulator
 gives a program.  Both read as zeros in the compiler's tests, so there `argc` is 0 and `argv` is
@@ -311,7 +311,7 @@ exceptions the carry isn't looked at.
 
 A program ends in one of five ways.  What each runs:
 
-| Way | 1 | 2 | 3 | Automatic objects | Status |
+| Way | `thread_local` objects | [`atexit`] functions and the exit list | Fini table | Automatic objects | Status |
 |---|---|---|---|---|---|
 | Returning from `main` | yes | yes | yes | `main`'s, as it returns | `main`'s result |
 | [`exit`] | yes | yes | yes | none | its argument |
@@ -319,10 +319,7 @@ A program ends in one of five ways.  What each runs:
 | [`_Exit`] | no | no | no | none | its argument |
 | [`abort`] | no | no | no | none | 1 ([`EXIT_FAILURE`]) |
 
-The columns 1, 2 and 3 are the three parts of [the order of destruction](#order-of-destruction):
-1 the `thread_local` objects' destructors; 2 the [`atexit`] functions and the destructors of the
-dynamically made globals and the static locals; and 3 the destructors of the constant initialised
-globals.
+The first three columns are the three parts of [the order of destruction](#order-of-destruction).
 
 Under the kernal each way writes what Libc65 holds for the console and its files before the
 program ends: [`_Exit`] does, and the others end with it.  On the 65C64 and on the W65C816 without
@@ -365,16 +362,16 @@ runs the lists.
 Returning from `main` destroys `main`'s automatic objects, as any return does, and then does what
 `exit(result)` does ([basic.start.main] p5).  Calling [`exit`] destroys the objects with static
 storage and calls the [`atexit`] functions in the order above, then ends the program with its
-argument as the status.  It doesn't return, and no automatic object of any function still running
-is destroyed, `main`'s included ([basic.start.main] p4): a call of `exit(3)` five calls deep
-returns from none of them, runs the destructors of globals, and ends the program with 3
-`#!case TestLibc65StdlibExit`.  [`exit`] called by a global's constructor at start-up destroys the
-globals already made and ends the program then; `main` isn't called, and the globals after it
-aren't made `#!case TestCPPCallsExitFromConstructor`.
+argument as the status.  It doesn't return, and no automatic object of any function still running is
+destroyed, `main`'s included ([basic.start.main] p4): a call of `exit(3)` five calls deep returns
+from none of them, runs the destructors of globals, and ends the program with 3
+(`#!case TestLibc65StdlibExit`).  [`exit`] called by a global's constructor at start-up destroys the
+globals already made and ends the program then; `main` isn't called, and the globals after it aren't
+made (`#!case TestCPPCallsExitFromConstructor`).
 
-[`exit`] is Libc65's: it runs the exit lists with `__RunAtExit`, calls the fini table backwards,
-and calls [`_Exit`].  [`EXIT_SUCCESS`] is 0 and [`EXIT_FAILURE`] 1; the status is passed on as it is,
-so any other value means what whatever ran the program makes of it.
+[`exit`] is Libc65's: it runs the exit lists with `__RunAtExit`, calls the fini table backwards, and
+calls [`_Exit`].  [`EXIT_SUCCESS`] is 0 and [`EXIT_FAILURE`] 1; the status is passed on as it is, so
+any other value means what whatever ran the program makes of it.
 
 ### atexit
 
@@ -383,9 +380,9 @@ AtExitCatchesItsOwn AtQuickExitThrowsTerminates StaticDestructorThrowsTerminates
 
 [`atexit`] registers a function to be called when the program ends by returning from `main` or by
 [`exit`], and returns 0; at most 32 can be registered, and the 33rd call returns -1
-`#!case TestLibc65StdlibAtExit`.  A function is pushed on the same exit list as the objects made
-at start-up and the static locals, so the functions run last registered first, after any object
-made after them is destroyed and before any made before them:
+(`#!case TestLibc65StdlibAtExit`).  A function is pushed on the same exit list as the objects made
+at start-up and the static locals, so the functions run last registered first, after any object made
+after them is destroyed and before any made before them:
 
 - `atexit(First); atexit(Second);` in `main` runs `Second`, then `First`, then the destructor of a
   global made before `main`;
@@ -393,20 +390,20 @@ made after them is destroyed and before any made before them:
 
 [`_Exit`] runs none of them.  A function registered while the lists are being run, by another
 [`atexit`] function or a destructor, is run too, before those already on the list, and so is one
-that it registers in turn `#!case TestCPPCallsAtExitDuringExit`.
+that it registers in turn (`#!case TestCPPCallsAtExitDuringExit`).
 
 An exception that leaves such a function calls [`std::terminate`] ([support.start.term] p8,
 `#!case AtExitThrowsTerminates`), as one does that leaves a function [`at_quick_exit`] registers
-`#!case AtQuickExitThrowsTerminates` or a static object's destructor
-`#!case StaticDestructorThrowsTerminates`.  One the function handles itself is any other
-`#!case AtExitCatchesItsOwn`.
+(`#!case AtQuickExitThrowsTerminates`) or a static object's destructor
+(`#!case StaticDestructorThrowsTerminates`).  One the function handles itself is any other
+(`#!case AtExitCatchesItsOwn`).
 
 ### _Exit
 
 <!-- tests TestCPP816Exit TestLibc65StdlibUnderscoreExit -->
 
 [`_Exit`] ends the program at once with its argument as the status: no destructor and no [`atexit`]
-function runs `#!case TestLibc65StdlibUnderscoreExit`.  It is the start-up's, not Libc65's, so a
+function runs (`#!case TestLibc65StdlibUnderscoreExit`).  It is the start-up's, not Libc65's, so a
 program without Libc65 can declare and call it:
 
 ```{.cpp .no-check}
@@ -414,21 +411,20 @@ extern "C" void _Exit(int iStatus);
 int main(void) { _Exit(37); return 1; }		// ends with 37
 ```
 
-It has two labels, as a function with C linkage may ([Calling Conventions](calling.md)):
-`__Exit.a`, which compiled code calls with the status in A, and `__Exit`, which takes it from the
-stack, for a call through a pointer `#!case TestCPP816Exit`.  Both stop at once: on the 65C64 and
-the bare W65C816 with `stp`, and under the kernal by its exit call.  In the compiler's start-ups the
-label `__ExitEnd` follows its code, so a debugger or test can tell that a program stopped in
-[`_Exit`]; `UserStart` has no such label.  There is no POSIX
-`_exit`.
+It has two labels, as a function with C linkage may ([Calling Conventions](calling.md)): `__Exit.a`,
+which compiled code calls with the status in A, and `__Exit`, which takes it from the stack, for a
+call through a pointer (`#!case TestCPP816Exit`).  Both stop at once: on the 65C64 and the bare
+W65C816 with `stp`, and under the kernal by its exit call.  In the compiler's start-ups the label
+`__ExitEnd` follows its code, so a debugger or test can tell that a program stopped in [`_Exit`];
+`UserStart` has no such label.  There is no POSIX `_exit`.
 
 ### abort
 
 <!-- tests TestLibc65StdlibAbort -->
 
 [`abort`] is `_Exit(EXIT_FAILURE)`: the program ends at once with status 1, and neither the
-[`atexit`] functions nor the destructors of globals run `#!case TestLibc65StdlibAbort`.  It
-raises no [`SIGABRT`], so a handler that [`signal`] set for it isn't called.
+[`atexit`] functions nor the destructors of globals run (`#!case TestLibc65StdlibAbort`).  It raises
+no [`SIGABRT`], so a handler that [`signal`] set for it isn't called.
 
 ### quick_exit and at_quick_exit
 
@@ -446,16 +442,16 @@ no [`atexit`] function runs ([support.start.term] p12, `#!case SupportCstdlib`,
 The linker leaves out what nothing refers to.  A global's `init` and `fini` entries go with its
 data, so a global nothing refers to is not made and not destroyed, even when its constructor or
 initialiser does something else: a global `SLog gsNobodyUses;` whose constructor and destructor
-write to memory writes nothing `#!case TestCPP816KeepUnusedObjects`.  That holds for an initialiser
-that calls a function, `int gu = Count();`, too: `Count` isn't called.  What refers to a global is
-counted after the optimiser has run: `(void)gs;` refers to nothing.
+write to memory writes nothing (`#!case TestCPP816KeepUnusedObjects`).  That holds for an
+initialiser that calls a function, `int gu = Count();`, too: `Count` isn't called.  What refers to a
+global is counted after the optimiser has run: `(void)gs;` refers to nothing.
 
 C++14 requires a variable with static storage whose initialisation or destruction has an effect to
 be kept, used or not ([basic.stc.static] p2).  Two things keep one:
 
-- `__attribute__((used))` on its declaration keeps that one global
-  ([Extensions](extensions.md)), as Libc65's tests do for a global that is there only for its
-  destructor `#!case TestLibc65StdlibExit`;
+- `__attribute__((used))` on its declaration keeps that one global ([Extensions](extensions.md)), as
+  Libc65's tests do for a global that is there only for its destructor
+  (`#!case TestLibc65StdlibExit`);
 - the `KeepUnusedObjects` option (`hcp65build -keep-unused-objects`,
   [`CCPPCompileOptions::mbKeepUnusedObjects`]) keeps the init and fini entries of every global in
   the program, and with them the globals ([Compile Options](options.md#unused-objects)).

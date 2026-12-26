@@ -1,12 +1,12 @@
 # Extensions
 
-C++14 reserves every name that has two underscores, or an underscore and a capital, to the
-implementation ([global.names] p1).  The compiler uses some of them for what it adds to the
+C++14 reserves every name that has two underscores, or starts with an underscore and a capital, to
+the implementation ([global.names] p1).  The compiler uses some of them for what it adds to the
 language: builtin functions; type traits; `__restrict`; the names of the function being compiled;
 and the keywords of g++ and the Microsoft compiler that the project's headers, and the system
-headers the IDE reads, are written with.  It also takes attributes, `asm` and `#pragma pack` in
-ways C++14 leaves to it, and has two compile options that let in what C++14 refuses: C's
-conversions, for sources written in C, and the Microsoft compiler's casts of more than one word.
+headers the IDE reads, are written with.  It also takes attributes, `asm` and `#pragma pack` in ways
+C++14 leaves to it, and has two compile options that let in what C++14 refuses: C's conversions, for
+sources written in C, and the Microsoft compiler's casts of more than one word.
 
 What is here is the compiler's: it is the same on both processors unless a section says otherwise.
 [Supported C++](../language.md#extensions) has a short table of the most used of these.
@@ -108,13 +108,14 @@ longer copy there is Libc65's [`memcpy32`].
 
 When `n` is a constant from 1 to 64 (1 to 8 where the build prefers size, `PreferSize`, about the
 size of the call's own code), the bytes are copied by loads and stores where the call is, in the
-widest pieces that fit, up to the processor's (7 bytes on the 65C64 are 4, 2 and 1; on the
-W65C816, whose A holds 16 bits, 2, 2, 2 and 1).  Otherwise it is a call of Libc65's [`memcpy`].
-`#!case TestCPP65IRMemcpy` checks both, and that both return `d`.  An object's copy follows the
-same rule, but on the W65C816 calls the runtime's `#!text R816_CopyBytes`, which an interrupt
-handler may call ([Runtime Routines](runtime.md#object-copies); `#!case Diff03ObjectCopies`,
+widest pieces that fit, up to the processor's (7 bytes on the 65C64 are 4, 2 and 1; on the W65C816,
+whose A holds 16 bits, 2, 2, 2 and 1).  Otherwise it is a call of Libc65's [`memcpy`].
+`#!case TestCPP65IRMemcpy` checks both, and that both return `d`.  An object's copy follows the same
+rule, but on the W65C816 calls the runtime's `#!text R816_CopyBytes`, which an interrupt handler may
+call ([Runtime Routines](runtime.md#object-copies); `#!case Diff03ObjectCopies`,
 `#!case Diff03LargeObjectCopies`).  In a constant expression an object's copy is written out
-whatever its size, as the IR interpreter that works it out calls nothing (`#!case Diff03ConstantObjectCopy`).
+whatever its size, as the IR interpreter that works it out calls nothing
+(`#!case Diff03ConstantObjectCopy`).
 
 The same is done for a call of any function named `#!text memcpy` with a constant count in that
 range, however it was declared: it is not called.  A program's own global `#!text memcpy` is called
@@ -153,17 +154,17 @@ Libc65's `<math.h>` makes [`HUGE_VAL`], [`HUGE_VALF`], [`INFINITY`] and [`NAN`] 
 
 ## Type traits
 
-<!-- tests TypeTraits* TestCPP65IRTypeTraits TestCPP816TypeTraits -->
+<!-- tests TypeTraits* TestCPP65IRTypeTraits TestCPP816TypeTraits MetaPolymorphicVirtualBase -->
 
 The compiler answers g++'s and the Microsoft compiler's type traits, which a library's
-`<type_traits>` is written over.  Each is written like a call, its arguments types, and is a
-`bool` constant: it can be used anywhere a constant can, in `static_assert`, an array's bound or a
-template argument, and in a template with dependent types, a pack expanded in it
-(`__is_constructible(T, Args...)`).  A class named must be defined where the trait is, but for the
-category traits (`__is_class`, `__is_union`, `__is_enum`) and `__is_base_of`'s base, as C++14 has
-it ([`<type_traits>`](library.md#type-traits-type_traits)).  `#!case TypeTraitsClasses`,
-`#!case TypeTraitsRelations` and `#!case TypeTraitsTrivial` show most of them;
-`#!case TestCPP65IRTypeTraits` asks each of a class, a union, an enum and `int`.
+`<type_traits>` is written over.  Each is written like a call, its arguments types, and is a `bool`
+constant: it can be used anywhere a constant can, in `static_assert`, an array's bound or a template
+argument, and in a template with dependent types, a pack expanded in it
+(`__is_constructible(T, Args...)`).  A class a trait names must be defined where the trait is
+written, except for the category traits (`__is_class`, `__is_union`, `__is_enum`) and for
+`__is_base_of`'s base, as in C++14 ([`<type_traits>`](library.md#type-traits-type_traits)).
+`#!case TypeTraitsClasses`, `#!case TypeTraitsRelations` and `#!case TypeTraitsTrivial` show most of
+them; `#!case TestCPP65IRTypeTraits` asks each of a class, a union, an enum and `int`.
 
 | Trait | True when |
 |---|---|
@@ -171,7 +172,7 @@ it ([`<type_traits>`](library.md#type-traits-type_traits)).  `#!case TypeTraitsC
 | `__is_union(T)` | `T` is a union. |
 | `__is_enum(T)` | `T` is an enumeration, scoped or not. |
 | `__is_empty(T)` | `T` is a class or a union with no data members, no virtual functions, no virtual bases and no base that isn't empty.  C++14's `is_empty` is false for a union, and true for a class whose only members are bit-fields of width 0, which this is false for. |
-| `__is_polymorphic(T)` | `T` is a class that declares or inherits a virtual function. |
+| `__is_polymorphic(T)` | `T` is a class that declares or inherits a virtual function; a virtual base alone doesn't make it so (`#!case MetaPolymorphicVirtualBase`). |
 | `__is_abstract(T)` | `T` is a class with a pure virtual function that nothing has overridden: `#!case TestCPP816TypeTraits`'s class that overrides its base's is not. |
 | `__is_final(T)`, `__is_sealed(T)` | `T` is a class declared `final`. |
 | `__has_virtual_destructor(T)` | `T` is a class whose destructor is virtual. |
@@ -180,7 +181,7 @@ it ([`<type_traits>`](library.md#type-traits-type_traits)).  `#!case TypeTraitsC
 | `__has_trivial_constructor(T)` | `T` isn't a class, or its default constructor is trivial ([Default constructors](special.md#default-constructors)). |
 | `__is_trivially_destructible(T)`, `__has_trivial_destructor(T)` | `T` isn't a class, or destroying one runs no destructor. |
 | `__is_trivial(T)` | Trivially copyable, and its default constructor is trivial. |
-| `__is_standard_layout(T)` | `T` isn't a reference, and if a class has no vtable, no reference member, standard layout members and bases, and its members in only one class of its hierarchy ([class] p7). |
+| `__is_standard_layout(T)` | `T` isn't a reference, and if a class has no vtable, no reference member, standard layout members and bases, and its members in only one class of its hierarchy ([class] p7).  C++14 also wants one access for all the data members and no base of the first member's type, which this doesn't check. |
 | `__is_pod(T)` | Trivial and standard layout. |
 | `__is_literal_type(T)`, `__is_literal(T)` | `T` is a literal type ([basic.types] p10), as `constexpr` needs. |
 | `__is_base_of(B, D)` | `B` and `D` are classes and `B` is `D` or a base of it, private or ambiguous ones too ([meta.rel]). |
@@ -305,7 +306,8 @@ The tokeniser knows these keywords of g++ and the Microsoft compiler:
 | `__inline`, `__inline__`, `_inline`, `__forceinline` | `inline`.  `__forceinline` doesn't make the optimiser inline the function. |
 | `__const`, `__const__`, `__volatile`, `__volatile__`, `__signed`, `__signed__` | `const`, `volatile`, `signed`. |
 | `__thread` | `thread_local`. |
-| `__nullptr`, `__wchar_t` | `nullptr`, `wchar_t`. |
+| `__nullptr`, `__null` | `nullptr`.  `__null` is g++'s [`NULL`]. |
+| `__wchar_t` | `wchar_t`. |
 | `__int8`, `__int16`, `__int64` | `char`, `short`, `long long`, with `signed` and `unsigned` as those take them. |
 | `__int32` | The type of 4 bytes: `int` on the 65C64, `long` on the W65C816. |
 | `__typeof__(x)`, `__typeof(x)` | `decltype(x)`, on purpose.  Of an expression in brackets it is a reference, as `decltype` is: `__typeof__((i))` of an `int i` is `int&`, where g++'s is `int`. |
@@ -408,20 +410,20 @@ base's class, is kept whatever the pack.
 What a pack changes depends on the processor ([Data Layout](data.md)).  On the 65C64 a member is
 aligned to its size, so `#pragma pack(1)`, `(2)` and `(4)` change classes with wider members:
 `struct { char c; long l; }` is 5 bytes with `pack(1)`, 6 with `pack(2)` and 8 without.  On the
-W65C816 no member is aligned to more than 2 bytes, so only `#pragma pack(1)` changes anything:
-the same class is 5 bytes with it and 6 without, and `pack(4)` or `pack(8)` do nothing.
-`#!case TestCPPExtensionsPragmaPack` takes each form, and `_Pragma("pack(1)")`, through such a
-class on both processors.
+W65C816 no member is aligned to more than 2 bytes, so only `#pragma pack(1)` changes anything: the
+same class is 5 bytes with it and 6 without, and `pack(4)` or `pack(8)` do nothing.
+`#!case TestCPPExtensionsPragmaPack` takes each form, and `_Pragma("pack(1)")`, which changes
+nothing, through such a class on both processors.
 
 ## C sources
 
 <!-- tests TestCPP816CConversions TestCPPExtensionsCSources -->
 
-A source written in C is compiled by the same compiler, as C++14, with C's conversions added.
-Which sources are C is a project's compile option, `CConversions`
-([Compile Options](options.md#casts-and-cs-conversions)), not a file's name: every source of a project with it is
-compiled this way, and a `.c` file in a project without it is C++ ([`CCPPUnit::IsCSource`]).
-`__cplusplus` is still defined.  What it lets in, each refused in C++14:
+A source written in C is compiled by the same compiler, as C++14, with C's conversions added.  Which
+sources are C is a project's compile option, `CConversions`
+([Compile Options](options.md#casts-and-cs-conversions)), not a file's name: every source of a
+project with it is compiled this way, and a `.c` file in a project without it is C++
+([`CCPPUnit::IsCSource`]).  `__cplusplus` is still defined.  What it lets in, each refused in C++14:
 
 | C allows | C++14 refuses it in |
 |---|---|
@@ -456,11 +458,11 @@ compile option `MultiWordCasts` ([Compile Options](options.md#casts-and-cs-conve
 ## Asking the preprocessor
 
 `__has_builtin(x)`, `__has_attribute(x)`, `__has_feature(x)` and `__has_extension(x)` are 0 for
-every `x`, even for the builtins and attributes the compiler has.  This is on purpose: a header
-that asks them takes the compiler to have none, and uses its portable code.  g++'s are 1 for what
-it has.
-`__has_cpp_attribute(x)` is the year and month of a standard attribute
-([Lexical Conventions](lexical.md)).
+every `x`, even for the builtins and attributes the compiler has.  This is on purpose: a header that
+asks them takes the compiler to have none, and uses its portable code.  g++'s are 1 for what it has.
+`__has_cpp_attribute(x)` is the year and month of a standard attribute.  It, `__has_include`,
+`__has_include_next` and the preprocessor's other additions are on
+[Lexical Conventions](lexical.md#defined-and-the-__has_-operators).
 
 ## Only for the IDE's checks
 

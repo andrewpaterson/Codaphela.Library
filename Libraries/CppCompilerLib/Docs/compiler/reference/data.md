@@ -72,8 +72,8 @@ W65C816, `int` and `long` on the 65C64 (see [Basic Concepts](basic.md)).
 `char` is signed, as MSVC has it: `(char)200` is -56.  It is still a type of its own, apart from
 `signed char` and `unsigned char` (`#!case DistinctChars`).  `wchar_t` and `char16_t` are 16 bits
 and unsigned, as `wchar_t` is on Windows, and `char32_t` 32 bits and unsigned; the three are
-distinct types (`#!case DistinctWideChars`).  How their literals are encoded is on the
-[lexical conventions](lexical.md) page.
+distinct types (`#!case DistinctWideChars`).  How their literals are encoded is on
+[Lexical Conventions](lexical.md).
 
 ### bool
 
@@ -124,10 +124,10 @@ pointer's 4 bytes.  `sizeof` of a reference type is the size of the type referre
 
 <!-- tests TestCPPDataMemberPointerBits -->
 
-A pointer to a data member is 4 bytes: the member's offset in its class, plus 1.  The null one is
-0, so it is no member's, the first member's too, and zeroed memory holds null ones
-(`#!case MemberPointerNull`).  Converting it to a pointer to a member of a derived class adds
-where the base is in that class.
+A pointer to a data member is 4 bytes: the member's offset in its class, plus 1.  The null one is 0,
+which is no member's offset plus 1, not even the first member's, and zeroed memory holds null ones
+(`#!case MemberPointerNull`).  Converting it to a pointer to a member of a derived class adds where
+the base is in that class.
 
 | `struct S { char c; long l; }; struct T { long t; }; struct U : T, S { };` | W65C816 | 65C64 |
 |---|---|---|
@@ -159,9 +159,9 @@ bytes.  It is a type of its own, and converts to any pointer or pointer to a mem
 <!-- tests TestCPPDataEnumSizes -->
 
 An enumeration with no fixed underlying type takes the first of `int`, `unsigned int`, `long`,
-`unsigned long` and `long long` that holds all its enumerators' values ([dcl.enum] p7).  Since
-`int` is 16 bits on the W65C816, an enum's size there depends on its values sooner than on the
-65C64 (`#!case TestCPPDataEnumSizes`):
+`unsigned long`, `long long` and `unsigned long long` that holds all its enumerators' values
+([dcl.enum] p7).  Since `int` is 16 bits on the W65C816, an enum's size there depends on its values
+sooner than on the 65C64 (`#!case TestCPPDataEnumSizes`):
 
 | Enumerators | W65C816 | 65C64 |
 |---|---|---|
@@ -219,12 +219,11 @@ member is at a multiple of 8.  `alignas` asks for more and gets it, on either pr
 
 Locals are placed in their function's frame at their type's alignment, at any depth of call
 (`#!case BasicAlignmentLocals`).  Globals and statics are placed one after another in the order a
-unit declares them: on the W65C816 with nothing between them, on the 65C64 at a multiple of 4 for
-4 bytes or more and of 2 for 2 bytes.  So `char ga; long gb; char gc;` puts `gb` 1 byte after `ga`
-on the W65C816 and 4 bytes after it on the 65C64 (`#!case TestCPPDataGlobalPlaces`).
-`operator new` and [`malloc`] give memory aligned
-to 8 bytes on both, and `__STDCPP_DEFAULT_NEW_ALIGNMENT__` is `8UL`
-(`#!case BasicAllocationAligned`).
+unit declares them: on the W65C816 with nothing between them, on the 65C64 at a multiple of 4 for 4
+bytes or more and for any class, and of 2 for 2 bytes.  So `char ga; long gb; char gc;` puts `gb` 1
+byte after `ga` on the W65C816 and 4 bytes after it on the 65C64 (`#!case TestCPPDataGlobalPlaces`).
+`operator new` and [`malloc`] give memory aligned to 8 bytes on both, and
+`__STDCPP_DEFAULT_NEW_ALIGNMENT__` is `8U` (`#!case BasicAllocationAligned`).
 
 ### Members
 
@@ -320,12 +319,14 @@ A build can write every class's layout to a file ([Seeing a layout](#seeing-a-la
 
 ### Vtable pointer
 
-A class with virtual functions or virtual bases has a vtable pointer, 4 bytes like any pointer.
-It shares its first base's, at that base's place in it, when that base is written first, isn't
-virtual and has one: the class's vtable then begins as the base's, and its own virtual functions
-are added on the end.  Otherwise the class has a pointer of its own, after its bases and before its
-fields.  A polymorphic base after the first keeps its own pointer, which points at a secondary
-vtable of the class.  What a vtable holds is on the [Objects at Run Time](objects.md) page.
+A class with virtual functions or virtual bases has a vtable pointer, 4 bytes like any pointer.  It
+shares its first base's, at that base's place in it, when that base is written first, isn't virtual
+and has one: the class's vtable then begins as the base's, and its own virtual functions are added
+on the end.  Otherwise the class has a pointer of its own, after its bases and before its fields,
+when it has virtual bases, or a virtual function that no base has.  A polymorphic base after the
+first keeps its own pointer, which points at a secondary vtable of the class.  A class that only
+inherits such a base's functions, as `D` below, has that base's pointer alone.  What a vtable holds
+is on the [Objects at Run Time](objects.md) page.
 
 | | W65C816 | 65C64 |
 |---|---|---|
@@ -352,11 +353,10 @@ polymorphic base first, or no polymorphic base at all.
 
 ### Empty classes and empty bases
 
-A class is empty when it has no non-static data members (bit-fields of width 0 included), no
-vtable pointer and no virtual bases, and its bases are all empty.  An empty class is 1 byte with
-an alignment of 1, so that two objects of it have different addresses
-(`#!case ClassEmptyClassSize`).  As a member it takes its byte: `struct H { E e; char c; };` is 2
-bytes.
+A class is empty when it has no non-static data members, not even a bit-field of width 0, no vtable
+pointer and no virtual bases, and its bases are all empty.  An empty class is 1 byte with an
+alignment of 1, so that two objects of it have different addresses (`#!case ClassEmptyClassSize`).
+As a member it takes its byte: `struct H { E e; char c; };` is 2 bytes.
 
 An empty base takes no space: it is at offset 0 of the class, and what follows it starts there.
 `struct D1 : E { char c; };` is 1 byte with `c` at 0, and a class whose bases are all empty and
@@ -398,12 +398,12 @@ Bit-fields are laid out as MSVC lays them out:
 
 A bit-field holds its value in two's complement or unsigned binary, its lowest bit at the bit it is
 placed at: for `struct T { unsigned char x : 4; unsigned char y : 4; };` with `x` 5 and `y` 12 the
-byte is `0xC5`.  A plain `char`, `short`, `int`, `long` or `long long` bit-field is signed, as
-`char` is; reading a signed one extends its top bit, so an `int c : 4` holding 9 reads -7
-([class.bit] p3, `#!case TestCPPDataBitFieldSigns`).  A `bool` bit-field holds 0 or 1.  An
-enumeration's bit-field has its underlying type, but one of an enumeration with no fixed type and no
-negative enumerator is unsigned, so that a bit-field wide enough for its values holds them
-([class.bit] p4, `#!case ClassBitFieldBoolAndEnum`).
+byte is `0xC5`.  A plain `short`, `int`, `long` or `long long` bit-field is signed, as its type is,
+and a plain `char` one is too, as `char` is ([basic.fundamental] p1).  Reading a signed one extends
+its top bit, so an `int c : 4` holding 9 reads -7 (`#!case TestCPPDataBitFieldSigns`).  A `bool`
+bit-field holds 0 or 1.  An enumeration's bit-field has its underlying type, but one of an
+enumeration with no fixed type and no negative enumerator is unsigned, so that a bit-field wide
+enough for its values holds them ([class.bit] p4, `#!case ClassBitFieldBoolAndEnum`).
 
 Writing a bit-field keeps the other bits of its unit, and an assignment's value is what the
 bit-field keeps: after `x = (s.b = 33)` with `b` 5 bits wide, `x` is 1 (`#!case ClassBitFields`).
@@ -440,12 +440,12 @@ up to a multiple of that (`#!case ClassUnion`).
 <!-- tests TestCPP65GeneratorVirtualBaseLayouts TestCPPClassBasePaths
 TestCPPDataVirtualBaseOffsets -->
 
-A virtual base is placed as the Itanium C++ ABI places one (the sizes and offsets are those of g++
-for a 32 bit PC on the 65C64): after the class's own part (its non-virtual bases, its vtable
-pointer and its fields, padded), once however many times it is a base
-(`#!case DerivedVirtualBaseShared`), where the complete object puts it.  The virtual bases are in
-the order of a walk of the bases as written, depth first and left to right, each one's own virtual
-bases before it.  An empty virtual base takes no space and is at offset 0.
+A virtual base is placed as the Itanium C++ ABI places one; on the 65C64 the sizes and offsets are
+those of g++ for a 32 bit PC.  It is after the class's own part (its non-virtual bases, its vtable
+pointer and its fields, padded), where the complete object puts it.  It is there once, however many
+times it is a base (`#!case DerivedVirtualBaseShared`).  The virtual bases are in the order of a
+walk of the bases as written, depth first and left to right, each one's own virtual bases before it.
+An empty virtual base takes no space and is at offset 0.
 
 A class with a virtual base has a vtable pointer, though it has no virtual functions.  Its vtable
 holds the distance from the object to each of its virtual bases, in the words before the vtable's

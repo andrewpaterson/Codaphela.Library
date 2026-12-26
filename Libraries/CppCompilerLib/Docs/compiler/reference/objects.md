@@ -292,11 +292,14 @@ only declares them.
 | 4 | the kind word |
 | 8 | a class's entries, a pointer's pointee or a pointer to a member's two types |
 
-The kind word's low byte is the kind.  For a pointer and a pointer to a member, its bit 8 is set
-if what it points to is `const`, and bit 9 if it is `volatile`.  After it a pointer's type info has
-the type info of the type it points to, without its `const` and `volatile`; a pointer to a
-member's has the member's type's type info then the class's; a class's has its entries; any other
-has nothing more (`#!case TestCPPObjectsTypeInfoWords`).
+The kind word's low byte is the kind.  A class's `sizeof` is in its bits 8 to 31, for `::delete`
+through a base
+([deallocation functions and sizes](casts-and-memory.md#deallocation-functions-and-sizes)); it is 0
+for a class of 16MB or more. For a pointer and a pointer to a member, its bit 8 is set if what it
+points to is `const`, and bit 9 if it is `volatile`.  After it a pointer's type info has the type
+info of the type it points to, without its `const` and `volatile`; a pointer to a member's has the
+member's type's type info then the class's; a class's has its entries; any other has nothing more
+(`#!case TestCPPObjectsTypeInfoWords`).
 
 | Kind | |
 |---|---|
@@ -329,7 +332,7 @@ own non-virtual bases the same way, then each virtual base once with its non-vir
 ```text
 _D__3:
 		.long _D__3__Name
-		.long 8					; a class
+		.long 7176				; a class, 8, of 28 bytes: 8 + 28 * 256
 		.long _D__3, 0, 65537	; D at 0: public, vtable pointer at 0
 		.long _B__3, 0, 1		; B at 0
 		.long _C__3, 8, 1		; C at 8 (6 on the W65C816)
@@ -342,12 +345,17 @@ _D__3:
 
 ### Labels, and equality across units
 
-<!-- tests TestCPPObjectsTypeInfoOrder -->
+<!-- tests TestCPPObjectsTypeInfoOrder TestCPPBasicTypeInfoOfUndefinedClass -->
 
 A class's type info is `_Class__3`; any other type's is `_3` and the type's mangled name (`_3i` for
 `int`, `_3PKc` for `const char*`).  The name string's label is the type info's with `__Name`.  Each
 unit writes the ones it uses, each in its COMDAT section with a global label, and the linker keeps
 one of each, so a type's type info has one address in the program.
+
+A unit may name a class it only declares, as `typeid(D*)` does.  The type info it writes for `D` has
+the name but neither the size nor the bases, so it is weak, and in no COMDAT section: the program
+has the one of the unit that defines `D` if there is one, whichever is linked first
+(`#!case TestCPPBasicTypeInfoOfUndefinedClass`).
 
 The comparisons use those addresses (`#!case TestCPPObjectsTypeInfoOrder`):
 
@@ -500,10 +508,11 @@ reached the object is made again (`#!case StaticLocalRetried`, `#!case TestCPPOb
 On the 65C64 nothing makes the guard safe for threads: it has one.  On the W65C816, where a program
 the kernal runs can have more ([`CCPPTarget::HasSharedGuard`]), a static local that isn't
 `thread_local` has a guard of six bytes that records which thread is making the object: the state
-byte, a byte of 0, then the maker's `__ThreadDelta` ([Start-up and Exit](startup.md#each-threads-own)),
-which is each thread's own.  The compiled code still tests for 2 itself; any other value goes to the
-runtime's `R_GuardAcquire` (Libc65's `IRW65C816Runtime-Common.asm`), which reads and writes the guard with
-interrupts held off, so no other thread runs between its look and its change:
+byte, a byte of 0, then the maker's `__ThreadDelta`
+([Start-up and Exit](startup.md#each-threads-own)), which is each thread's own.  The compiled code
+still tests for 2 itself; any other value goes to the runtime's `R_GuardAcquire` (Libc65's
+`IRW65C816Runtime-Common.asm`), which reads and writes the guard with interrupts held off, so no
+other thread runs between its look and its change:
 
 - 0: it takes the guard for this thread (1) and the object is made, then `R_GuardRelease` sets 2.
 - 2: made, by another thread since the compiled code's test.
@@ -515,17 +524,25 @@ interrupts held off, so no other thread runs between its look and its change:
 
 A `thread_local` static local keeps the byte guard: each thread has its own.
 
-A static local that is a reference is data that holds the address of what it is bound to, bound the
-first time its declaration is reached and not again `#!case DclStaticReferenceOnce`
-([`CCPP65IRFrontEnd::VariableStorage`]).  It may refer to a global `#!case DclStaticReference`, to
-what a function returns `#!case DclStaticReferenceCall`, to a function
-`#!case DclStaticReferenceFunction` or an array `#!case DclStaticReferenceArray`, be named in a
-lambda `#!case DclStaticReferenceLambda`, be a template's instance's or an inline function's
-`#!case DclStaticReferenceTemplate`, and be `thread_local` `#!case DclStaticReferenceThread`.  One
-bound to a temporary keeps it in static storage until the program ends: a number
-`#!case DclStaticReferenceNumber`, an object `#!case DclStaticReferenceObject`, one made from a list
-`#!case DclStaticReferenceAggregate`, by an rvalue reference `#!case DclStaticReferenceRvalue`, and
-one with a destructor `#!case DclStaticReferenceDestroyed`.
+A static local that is a reference is data that holds the address of what it is bound to.  It is
+bound the first time its declaration is reached and not again (`#!case DclStaticReferenceOnce`,
+[`CCPP65IRFrontEnd::VariableStorage`]).  It may refer to:
+
+- a global (`#!case DclStaticReference`);
+- what a function returns (`#!case DclStaticReferenceCall`);
+- a function (`#!case DclStaticReferenceFunction`) or an array (`#!case DclStaticReferenceArray`).
+
+It may be named in a lambda (`#!case DclStaticReferenceLambda`), be a template's instance's or an
+inline function's (`#!case DclStaticReferenceTemplate`), and be `thread_local`
+(`#!case DclStaticReferenceThread`).
+
+One bound to a temporary keeps it in static storage until the program ends:
+
+- a number (`#!case DclStaticReferenceNumber`);
+- an object (`#!case DclStaticReferenceObject`), one made from a list
+  (`#!case DclStaticReferenceAggregate`), or one with a destructor
+  (`#!case DclStaticReferenceDestroyed`);
+- by an rvalue reference too (`#!case DclStaticReferenceRvalue`).
 
 A static local of an inline function or a template's instance is one object in the whole
 program: its object and its guard are labelled for the function (`_h__Fi__S0_w` and
@@ -535,11 +552,11 @@ program: its object and its guard are labelled for the function (`_h__Fi__S0_w` 
 
 <!-- tests TestCPPObjectsArrayCount -->
 
-`new T[n]` keeps the count in front of the elements when `T` is a class that has a destructor, or
-whose class `operator delete[]` takes a size ([`CCPPBinder::KeepsArrayCount`]).  The count is a 4
-byte unsigned integer on both processors, the word before the first element.  The allocation
+`new T[n]` keeps the count in front of the elements ([`CCPPBinder::KeepsArrayCount`]).  The count is
+a 4 byte unsigned integer on both processors, the word before the first element.  The allocation
 function is asked for `n × sizeof(T) + 4` bytes; the count is stored at the start of what it gives
-and the result is 4 bytes after it.  An array of any other type has no count
+and the result is 4 bytes after it.  An array placed at an address, `new (address) T[n]`, has no
+count unless `T` is a class that has a destructor, or whose `operator delete[]` takes a size
 (`#!case TestCPPObjectsArrayCount`).
 
 Elements aligned to more than 4, an `alignas(8)` class's, have that many bytes in front of them
@@ -554,10 +571,9 @@ program built with exceptions [`std::bad_array_new_length`] is thrown (`#!case B
 An allocation function declared `noexcept` that gives null makes the result null and nothing is
 made.
 
-`delete[] p` of an array that has a count reads it from `p - 4`, destroys the elements last first,
-and gives `p - 4` to `operator delete[]`, the class's own if it has one, with
-`n × sizeof(T) + 4` if it takes a size.  An array without a count is given to `operator
-delete[]` that takes only the pointer (`#!case NewArrayForms`).
+`delete[] p` reads the count from `p - 4`, destroys the elements last first, and gives `p - 4` to
+`operator delete[]`: the class's own if it has one, with `n × sizeof(T) + 4` if it takes a size,
+else the global one that does (`#!case NewArrayForms`).
 
 `new T[n][m]` is laid out as an array of `n × m` elements, and its count is that many
 (`#!case NewArrayOfArraysOrder`).
@@ -574,12 +590,13 @@ capture (`=` or `&`) takes, in the order the body first uses it.  What each fiel
 - a variable captured by reference: a reference field, 4 bytes;
 - `this`: a pointer field.
 
-The closure is laid out as a class whose members are those fields
-([Data Layout](data.md#class-layout)), except on the W65C816.  There each field is placed at a
-multiple of its size up to 4, as on the 65C64.  `[c, l]` with a `char c` and a `long l` is 8 bytes
-on both processors with `l` at 4, where a `struct { char c; long l; }` is 6 bytes on the W65C816
-(`#!case TestCPPObjectsClosureFields`).  The compiler keeps this on purpose: on the W65C816 a
-closure isn't laid out as a class with the same members is.  A closure that captures nothing is
+On the 65C64 the closure is laid out as a class with those members
+([Data Layout](data.md#class-layout)).  On the W65C816 it is not, on purpose: each field is at a
+multiple of its size, up to 4, as on the 65C64, and not at the W65C816's even offsets.  `[c, l]`
+with a `char c` and a `long l` is 8 bytes on both processors with `l` at 4, where a
+`struct { char c; long l; }` is 6 bytes on the W65C816 (`#!case TestCPPObjectsClosureFields`).
+
+A closure that captures nothing is
 empty, 1 byte (`#!case LambdaClosureType`, `#!case LambdaCaptureTypes`).
 
 The lambda's body is the closure's `operator()`, an inline member function, `const` unless the
@@ -589,19 +606,6 @@ closure, `__invoke`, with the same parameters and body (`#!case LambdaToFunction
 lambda's conversion gives its instance's (`#!case LambdaGenericConversion`).  A lambda in an inline
 function or a template's instance has a closure named for that function, the same class in every
 unit; any other lambda's closure is its unit's own.  The labels are on [Names](names.md).
-
-## Objects of a class with a vtable
-
-<!-- tests ObjectBesideVtable* -->
-
-A vtable and a type information object are written when something first needs them, which may be in
-the middle of an object's own bytes.  They are kept apart until those bytes are finished
-([`CCPPUnitData::FlushClasses`]), so an object's data is never split: a global made by `D()`
-`#!case ObjectBesideVtable` or a `constexpr` constructor `#!case ObjectBesideVtableConstexpr`, one
-with default member initialisers and an array of them `#!case ObjectBesideVtableInitialised`, a
-`const` one and the data after it `#!case ObjectBesideVtableConst`, a temporary used in a constant
-`#!case ObjectBesideVtableConstant`, a static local `#!case ObjectBesideVtableStaticLocal`, and an
-array made partly at run time `#!case ObjectBesideVtableRunTime`.
 
 ## std::initializer_list
 
@@ -622,13 +626,33 @@ its expression without narrowing.  For a local list its elements live as long as
 any other they are temporaries of the full expression (`#!case InitializerListForms`,
 `#!case InitializerListObjectsDestroyed`, `#!case SupportInitializerList`).
 
-The array of a `std::initializer_list` of static storage has static storage too, so it lives as
-long as the list ([dcl.init.list] p6): a global's `#!case DclStaticInitList`, a static local's
-`#!case DclStaticInitListLocal`, and that of one that is a member of a global
-`#!case DclStaticInitListMember`.  A `constexpr` list is a constant, its elements too
-`#!case DclStaticInitListConstexpr`.  Elements with a destructor are destroyed when the program ends
-`#!case DclStaticInitListDestroyed`, and an element that is an aggregate keeps the temporaries its
-reference members are bound to `#!case DclStaticInitListAggregates`.
+The array of a `std::initializer_list` of static storage has static storage too, so it lives as long
+as the list ([dcl.init.list] p6):
+
+- a global's (`#!case DclStaticInitList`), a static local's (`#!case DclStaticInitListLocal`), and
+  that of one that is a member of a global (`#!case DclStaticInitListMember`);
+- a `constexpr` list is a constant, and its elements too (`#!case DclStaticInitListConstexpr`);
+- elements with a destructor are destroyed when the program ends
+  (`#!case DclStaticInitListDestroyed`);
+- an element that is an aggregate keeps the temporaries its reference members are bound to
+  (`#!case DclStaticInitListAggregates`).
+
+## Objects of a class with a vtable
+
+<!-- tests ObjectBesideVtable* -->
+
+A vtable and a type information object are written when something first needs them, which may be in
+the middle of an object's own bytes.  They are kept apart until those bytes are finished
+([`CCPPUnitData::FlushClasses`]), so an object's data is never split.  That holds for:
+
+- a global made by `D()` (`#!case ObjectBesideVtable`) or by a `constexpr` constructor
+  (`#!case ObjectBesideVtableConstexpr`);
+- one with default member initialisers, and an array of them
+  (`#!case ObjectBesideVtableInitialised`);
+- a `const` one and the data after it (`#!case ObjectBesideVtableConst`);
+- a temporary used in a constant (`#!case ObjectBesideVtableConstant`);
+- a static local (`#!case ObjectBesideVtableStaticLocal`);
+- an array made partly at run time (`#!case ObjectBesideVtableRunTime`).
 
 ## Routines the compiler writes
 
