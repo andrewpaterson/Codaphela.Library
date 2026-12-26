@@ -173,6 +173,7 @@ protected:
 	ObjectCallback			mDestructionCallback;
 
 	bool					mbValidateConsistency;
+	//noinspection LockConsistency: used under the lock, but by CGarbageCollector, whose store no other thread uses.
 	CObjectRemovalContext	mcRemovalContext;
 	//noinspection LockConsistency: changed under the lock; GetWeakFroms is for what already holds it, and the tests.
 	CWeakFroms				mcWeakFroms;  //Every weakly held object's weak references.
