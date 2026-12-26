@@ -265,6 +265,7 @@ static void TestViewedSceneChanged(void)
 		AssertSize(TEST_VIEWED_VIEWS - 1, pViewed->NumViews());
 		for (i = 1; i < TEST_VIEWED_VIEWS; i++)
 		{
+			apBefore[i] = OTMalloc<CImage>();  //Copy is an Init: not of an image that has pixels.
 			apBefore[i]->Copy(apViews[i]->GetDraw()->GetImage());
 		}
 		pBox->mapConnections.Get(0)->msLocalMatrix.pos.x -= 0.6f;

@@ -493,6 +493,7 @@ static void PaintStale(Ptr<CWindow> pWindow, char* szLog, size uiSize)
 	}
 	cBasicMemory.Close();
 	cBasicMemory.Kill();
+	cMemory.Kill();
 }
 
 
