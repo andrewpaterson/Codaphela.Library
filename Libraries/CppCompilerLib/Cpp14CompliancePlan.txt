@@ -2433,12 +2433,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       With it, what this entry didn't say: the address of a deleted function is an error ([dcl.fct.def.delete] 2).
       X::T::X is the constructor (CCPPParser::IsConstructorName), and X::T::T, T the typedef, is said to be none.  Ten
       cases in Clause12u.txt, two in Clause03.txt.
-  135. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
+  135. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
       refused.  A lambda in a local class's member function that captures the member's parameter:
       int f() { struct L { int Get(int d) { auto g = [&] { return d; }; return g(); } }; return L().Get(4); }, "Only
       variables are supported by the compiler here yet" ([expr.prim.lambda] 11).
         a. The function around the lambda is the member, not the one the class is local to.
         b. As B66's c.
+      Built: the cause was the outer function's, which gave places to its local classes' members' variables as if they
+      were its own (CCPPUnit::AllocateLocals); a function with a local class may have a smaller frame.  Two cases in
+      Clause09t.txt.
   136. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
       refused.  A pack deduced by a call from a pattern of its own: template<class... A> int F(A*...); called
       F("a", "b"), "const char* becomes const char** only by a cast" ([temp.deduct.call] 1).
