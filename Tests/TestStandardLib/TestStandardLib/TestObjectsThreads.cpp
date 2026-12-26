@@ -3866,6 +3866,125 @@ void TestObjectsThreadsWorkersAdoptStored(void)
 }
 
 
+//A worker's list of main objects and of a node of its own that points at another, adopted while the worker holds it.
+static void TestObjectsThreadsWorkerAdoptsHolder(void* pvSteps)
+{
+	STestObjectsSteps*		psSteps;
+
+	psSteps = (STestObjectsSteps*)pvSteps;
+	psSteps->bRegistered = ObjectsWorkerInit();
+	{
+		Ptr<CArrayObject>		pList;
+		Ptr<CTestThreadNode>	pNode;
+
+		pList = OPMalloc<CArrayObject>();
+		pNode = OPMalloc<CTestThreadNode>();
+		pNode->mpNext = psSteps->apcNodes[0];
+		pList->Add(pNode);
+		pNode = psSteps->apcNodes[2];
+		pList->Add(pNode);
+		pNode = psSteps->apcNodes[3];
+		pList->Add(pNode);
+		pNode = NULL;
+		AtomicStore(&psSteps->iDone, 1);
+
+		TestObjectsStepWait(psSteps, 2);
+		psSteps->bLoaded = ObjectsAdopt(pList);
+		AtomicStore(&psSteps->iDone, 2);
+
+		TestObjectsStepWait(psSteps, 3);
+	}
+	psSteps->bUnregistered = ObjectsThreadKill();
+	AtomicStore(&psSteps->iDone, 3);
+}
+
+
+//Nothing is wrong with the main object system, as its validation says it.
+static void TestObjectsThreadsAssertConsistent(void)
+{
+	CMemoryFile		cLog;
+	SLogConfig		sLogConfig;
+	char			szLog[2048];
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	gcObjects.EnableValidation();
+	gcObjects.ValidateObjectsConsistency();
+	gcObjects.DisableValidation();
+	StopCapturingLog(&cLog, &sLogConfig, szLog, sizeof(szLog));
+	AssertString("", szLog);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Main objects that only a worker's object and collection hold are known
+// held from the stack through them, and valid while they are.  Adopting
+// those makes them the heap froms of objects newer than what they hold:
+// neither the main objects, nor what was known held through them, are known
+// held then, but for one main holds itself.  All are still held, and are
+// freed once the worker lets go.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsAdoptedKnownHeld(void)
+{
+	STestObjectsSteps		sSteps;
+	Ptr<CTestThreadNode>	pPointedAt;
+	Ptr<CTestThreadNode>	pListed;
+	Ptr<CTestThreadNode>	pKept;
+	size					uiObjects;
+	size					i;
+
+	TestObjectsThreadsBegin();
+	ORoot();
+	uiObjects = gcObjects.NumMemoryIndexes();
+	pPointedAt = OPMalloc<CTestThreadNode>();
+	pPointedAt->mpNext = OPMalloc<CTestThreadNode>();
+	pListed = OPMalloc<CTestThreadNode>();
+	pKept = OPMalloc<CTestThreadNode>();
+	sSteps.apcNodes[0] = &pPointedAt;
+	sSteps.apcNodes[1] = &pPointedAt->mpNext;
+	sSteps.apcNodes[2] = &pListed;
+	sSteps.apcNodes[3] = &pKept;
+	sSteps.iAsked = 0;
+	sSteps.iDone = 0;
+	sSteps.bLoaded = false;
+	sSteps.cThread.Init();
+	sSteps.cThread.Start(TestObjectsThreadsWorkerAdoptsHolder, &sSteps, TEST_OBJECTS_THREAD_STACK);
+	TestObjectsStep(&sSteps, 1);
+	AssertTrue(sSteps.bRegistered);
+
+	pPointedAt = NULL;
+	pListed = NULL;
+	for (i = 0; i < 4; i++)
+	{
+		AssertTrue(sSteps.apcNodes[i]->IsKnownHeldFromStack());
+	}
+	TestObjectsThreadsAssertConsistent();
+
+	TestObjectsStep(&sSteps, 2);
+	AssertTrue(sSteps.bLoaded);
+	for (i = 0; i < 3; i++)
+	{
+		AssertFalse(sSteps.apcNodes[i]->IsKnownHeldFromStack());
+		AssertTrue(sSteps.apcNodes[i]->IsLive());
+	}
+	AssertTrue(pKept->IsKnownHeldFromStack());
+	TestObjectsThreadsAssertConsistent();
+	AssertInt(0, giTestThreadNodesFreed);
+
+	TestObjectsStep(&sSteps, 3);
+	sSteps.cThread.Join();
+	sSteps.cThread.Kill();
+	AssertTrue(sSteps.bUnregistered);
+	ObjectsCollect();
+	AssertInt(4, giTestThreadNodesFreed);
+	AssertTrue(pKept->IsLive());
+	pKept = NULL;
+	AssertInt(5, giTestThreadNodesFreed);
+	TestObjectsThreadsEnd(uiObjects);
+}
+
+
 //A graph with a name the main object system has already is refused whole: it stays the worker's, and is freed with it.
 static void TestObjectsThreadsWorkerAdoptsClash(void* pvThread)
 {
@@ -4891,6 +5010,7 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsWorkerObjectsAreItsOwn();
 	TestObjectsThreadsWorkersAdopt();
 	TestObjectsThreadsWorkersAdoptStored();
+	TestObjectsThreadsAdoptedKnownHeld();
 	TestObjectsThreadsWorkerAdoptClash();
 	TestObjectsThreadsAssertNoFree();
 	TestObjectsThreadsEveryWayIn();

@@ -106,11 +106,13 @@ bool CObjects::Adopt(CPointer& pTop)
 	CObjects*			pcWorker;
 	CBaseObject*		pcTop;
 	CArrayBaseObjectPtr	apcGraph;
+	CArrayBaseObjectPtr	apcKnownHeld;
 	CArrayUnknownPtr	apcUnknowns;
 	CArrayAdoptFrom		asFroms;
 	uint32				uiStamp;
 	size				i;
 	SAdoptFrom*			psFrom;
+	CDistCalculator*	pcDistCalculator;
 	bool				bResult;
 
 	pcWorker = ObjectsOwn();
@@ -121,6 +123,7 @@ bool CObjects::Adopt(CPointer& pTop)
 	}
 
 	apcGraph.Init();
+	apcKnownHeld.Init();
 	uiStamp = AdoptGraph(pcWorker, pcTop, &apcGraph);
 	bResult = CanAdoptNames(&apcGraph);
 	if (bResult)
@@ -140,7 +143,7 @@ bool CObjects::Adopt(CPointer& pTop)
 		pcWorker->mpcUnknownsAllocatingFrom->MoveTo(&apcUnknowns, mpcUnknownsAllocatingFrom);
 		for (i = 0; i < apcGraph.NumElements(); i++)
 		{
-			HoldAdoptedTos(apcGraph.GetPtr(i), uiStamp);
+			HoldAdoptedTos(apcGraph.GetPtr(i), uiStamp, &apcKnownHeld);
 		}
 		for (i = 0; i < asFroms.NumElements(); i++)
 		{
@@ -161,6 +164,18 @@ bool CObjects::Adopt(CPointer& pTop)
 	{
 		apcGraph.GetPtr(i)->SetWalkStamp(0);
 	}
+
+	//Once the graph has its froms, and no stamp of the worker's that one of main's walks could take for its own.
+	if (!apcKnownHeld.IsEmpty())
+	{
+		pcDistCalculator = StartDistCalculator();
+		for (i = 0; i < apcKnownHeld.NumElements(); i++)
+		{
+			pcDistCalculator->RecalculateKnownHeldFromStack(apcKnownHeld.GetPtr(i));
+		}
+		StopDistCalculator();
+	}
+	apcKnownHeld.Kill();
 	apcGraph.Kill();
 	return bResult;
 }
@@ -432,12 +447,30 @@ void CObjects::MoveAdopted(CObjects* pcWorker, CBaseObject* pcObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcObject, main's now, points at main objects outside the graph that it
-// held as a worker's object does (a stack from of its field or collection,
-// IsAcross): held by heap froms now, as any main object's are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CObjects::HoldAdoptedTos(CBaseObject* pcObject, uint32 uiStamp)
+static void AddKnownHeld(CEmbeddedObject* pcTo, CArrayBaseObjectPtr* papcKnownHeld)
+{
+	CBaseObject*	pcObject;
+
+	pcObject = pcTo->GetEmbeddingContainer();
+	if (pcObject->IsKnownHeldFromStack())
+	{
+		papcKnownHeld->Add(pcObject);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcObject, main's now, points at main objects outside the graph that it
+// held as a worker's object does (a stack from of its field or collection,
+// IsAcross): held by heap froms now, as any main object's are.  Those that
+// were known held from the stack, which may have been by what is unlinked
+// here, are added to papcKnownHeld for the caller to work out again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::HoldAdoptedTos(CBaseObject* pcObject, uint32 uiStamp, CArrayBaseObjectPtr* papcKnownHeld)
 {
 	CBaseObject*			pcEmbedded;
 	CArrayEmbeddedObjectPtr	apcTos;
@@ -462,6 +495,7 @@ void CObjects::HoldAdoptedTos(CBaseObject* pcObject, uint32 uiStamp)
 				{
 					pcTo->UnlinkStackFrom((CCollection*)pcEmbedded);
 					pcTo->AddHeapFrom(pcEmbedded, false);
+					AddKnownHeld(pcTo, papcKnownHeld);
 				}
 			}
 		}
@@ -476,6 +510,7 @@ void CObjects::HoldAdoptedTos(CBaseObject* pcObject, uint32 uiStamp)
 				{
 					pcTo->UnlinkStackFrom(pcPointer);
 					pcTo->AddHeapFrom(pcFields, false);
+					AddKnownHeld(pcTo, papcKnownHeld);
 				}
 			}
 		}

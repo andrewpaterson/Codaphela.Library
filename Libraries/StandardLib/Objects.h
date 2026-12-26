@@ -377,7 +377,7 @@ protected:
 						void					RecordAdoptedFields(CEmbeddedObject* pcEmbedded, CArrayBaseObjectPtr* papcOutside, CArrayAdoptFrom* pasFroms, CArrayHeapFromPointer* pasFields);
 						void					AdoptWeakFroms(CObjects* pcWorker, CArrayBaseObjectPtr* papcGraph, uint32 uiStamp);
 						void					MoveAdopted(CObjects* pcWorker, CBaseObject* pcObject);
-						void					HoldAdoptedTos(CBaseObject* pcObject, uint32 uiStamp);
+						void					HoldAdoptedTos(CBaseObject* pcObject, uint32 uiStamp, CArrayBaseObjectPtr* papcKnownHeld);
 						bool					ValidateNoOtherThreadHolds(const char* szMethod, CBaseObject* pcObject);
 						bool					LoadForDestroy(OIndex oi);
 						bool					SaveDirtyInMemory(void);

@@ -204,10 +204,11 @@ objects' ways in take no lock ([`ObjectsEnterFor`] decides by the object system 
   graph is the top and every worker object it reaches.  A name the main object system has (in memory or its database)
   refuses the whole graph and nothing moves: the clash is found at Adopt, not when the name is made.  Otherwise each
   object moves to main's memory index, classes (completed now if main has none, embedded classes first) and unknowns
-  ([`CUnknowns::MoveTo`]); its pointers at main objects become ordinary heap froms; weak references within the graph
-  move and those across its edge are cleared; the worker's stack pointers and outside objects that held it become
-  stack froms.  The graph is unattached in main until something attached points at it.  Anything else the worker made
-  stays with it.
+  ([`CUnknowns::MoveTo`]); its pointers at main objects become ordinary heap froms, and whether those objects are still
+  known held from the stack is worked out again ([`CDistCalculator::RecalculateKnownHeldFromStack`]); weak references
+  within the graph move and those across its edge are cleared; the worker's stack pointers and outside objects that
+  held it become stack froms.  The graph is unattached in main until something attached points at it.  Anything else
+  the worker made stays with it.
 - [`ObjectsThreadKill()`] discards and kills what is left in a worker's object system.
 
 Allocating as a reader isn't built: every free is a writer, so it can't let threads make and
