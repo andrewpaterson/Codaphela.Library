@@ -204,6 +204,7 @@ static void TestViewedSceneShared(void)
 		ORoot()->Remove(pWindow);
 		ORoot()->Remove(pAlone);
 	}
+	ObjectsFlush();
 	ObjectsKill();
 }
 
@@ -238,7 +239,7 @@ static void TestViewedSceneChanged(void)
 		for (i = 0; i < TEST_VIEWED_VIEWS; i++)
 		{
 			apBefore[i] = OTMalloc<CImage>();
-			apBefore[i]->Copy(apViews[i]->GetDraw()->GetImage());
+			apBefore[i]->CopyIntoInitialised(apViews[i]->GetDraw()->GetImage());
 		}
 
 		pBox->mapConnections.Get(0)->msLocalMatrix.pos.x += 0.4f;
@@ -265,8 +266,7 @@ static void TestViewedSceneChanged(void)
 		AssertSize(TEST_VIEWED_VIEWS - 1, pViewed->NumViews());
 		for (i = 1; i < TEST_VIEWED_VIEWS; i++)
 		{
-			apBefore[i] = OTMalloc<CImage>();  //Copy is an Init: not of an image that has pixels.
-			apBefore[i]->Copy(apViews[i]->GetDraw()->GetImage());
+			apBefore[i]->CopyIntoInitialised(apViews[i]->GetDraw()->GetImage());
 		}
 		pBox->mapConnections.Get(0)->msLocalMatrix.pos.x -= 0.6f;
 		pBox->mapConnections.Get(0)->msLocalMatrix.pos.y -= 0.6f;
@@ -280,6 +280,7 @@ static void TestViewedSceneChanged(void)
 		AssertString("Moved", pViewed->GetSceneName());
 		ORoot()->Remove(pWindow);
 	}
+	ObjectsFlush();
 	ObjectsKill();
 }
 
@@ -318,6 +319,7 @@ static void TestViewedScenePose(void)
 		AssertInt((int32)(uiPose + 4), (int32)pViewed->GetPose());
 		ORoot()->Remove(pWindow);
 	}
+	ObjectsFlush();
 	ObjectsKill();
 }
 

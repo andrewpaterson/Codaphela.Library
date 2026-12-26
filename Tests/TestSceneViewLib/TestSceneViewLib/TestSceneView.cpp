@@ -1651,7 +1651,9 @@ void TestSceneViewGuidesDrawn(void)
 		pGrid = NULL;
 		pImage = NULL;
 		ORoot()->Remove(pWindow);
+		pNativeFactory = NULL;
 	}
+	ObjectsFlush();
 	ObjectsKill();
 	auiWithout.Kill();
 }
@@ -1805,7 +1807,9 @@ void TestSceneViewFlat(void)
 		AssertInt(TTK_Flat, pDraw->GetView().eKind);
 
 		ORoot()->Remove(pWindow);
+		pNativeFactory = NULL;
 	}
+	ObjectsFlush();
 	ObjectsKill();
 	auiWithout.Kill();
 }
@@ -1905,6 +1909,7 @@ static void TestSceneViewMeshesWanted(void)
 		sMeshes.pCooked = NULL;
 		ORoot()->Remove(pWindow);
 	}
+	ObjectsFlush();
 	ObjectsKill();
 }
 

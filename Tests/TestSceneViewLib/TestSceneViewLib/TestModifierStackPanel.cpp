@@ -815,8 +815,8 @@ void TestModifierStackPanelLengths(void)
 		cWindow.pPanel->SetSize(110);  //As its page would now: the field is still the one there was.
 		AssertPointer(&pField, &cWindow.pPanel->GetParameterField(1));
 
-		pForm = OPMallocHeldByRoot<CForm>(cWindow.pWindow, &cWindow.sLook);
-		pRows = OPMallocHeldByRoot<CModifierParameterRows>(pForm, &cWindow.pTheme);
+		pForm = OTMallocHeldByRoot<CForm>(cWindow.pWindow, &cWindow.sLook);
+		pRows = OTMallocHeldByRoot<CModifierParameterRows>(pForm, &cWindow.pTheme);
 		pRows->Add(pBox);
 		AssertSize(6, pRows->NumFields());
 		pField = pRows->GetField(1);
@@ -899,6 +899,7 @@ void TestModifierStackPanelLengths(void)
 		apEditors.Kill();
 		cWindow.Kill();
 	}
+	ObjectsFlush();
 	ObjectsKill();
 }
 
