@@ -29,14 +29,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileSystem::Init(const char* szDirectory)
+bool CFileSystem::Init(const char* szDirectory)
 {
 	CFileUtil	cFileUtil;
 
 	mcNames.Init();
-	mszDirectory.Init(szDirectory);
-	cFileUtil.FullPath(&mszDirectory);
-	ReadDirectory();
+	return cFileUtil.InitPath(&mszDirectory, szDirectory) && cFileUtil.FullPath(&mszDirectory) && ReadDirectory();
 }
 
 
@@ -55,7 +53,7 @@ void CFileSystem::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileSystem::ReadDirectory(void)
+bool CFileSystem::ReadDirectory(void)
 {
 	CFileUtil			cFileUtil;
 	CArrayChars			aszFilenames;
@@ -64,22 +62,32 @@ void CFileSystem::ReadDirectory(void)
 	CSystemFileNode*	pcNode;
 	CChars				szName;
 	size				uiNumElements;
+	bool				bResult;
 
 	aszFilenames.Init();
-	cFileUtil.FindAllFiles(mszDirectory.Text(), &aszFilenames, true, false);
+	bResult = cFileUtil.FindAllFiles(mszDirectory.Text(), &aszFilenames, true, false) || !cFileUtil.IsDirectory(mszDirectory.Text());
 
 	uiNumElements = aszFilenames.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	for (i = 0; bResult && (i < uiNumElements); i++)
 	{
 		pszFilename = aszFilenames.Get(i);
-		cFileUtil.MakeNameFromDirectory(&szName, pszFilename, &mszDirectory);
-
-		pcNode = mcNames.AddFile(szName.Text());
-		pcNode->File()->SetFullName(pszFilename->Text());
+		bResult = cFileUtil.MakeNameFromDirectory(&szName, pszFilename, &mszDirectory);
+		if (bResult)
+		{
+			pcNode = mcNames.AddFile(szName.Text());
+			bResult = (pcNode != NULL) && pcNode->IsFile() && pcNode->File()->SetFullName(pszFilename->Text());
+		}
 		szName.Kill();
 	}
-
 	aszFilenames.Kill();
+
+	if (!bResult)
+	{
+		//A part of the files would pass for them all.
+		mcNames.Kill();
+		mcNames.Init();
+	}
+	return bResult;
 }
 
 

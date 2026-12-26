@@ -140,8 +140,8 @@ caller kills and frees it.
 
 - `szFilename`: the file's path in the pack, its names split at each '/', without a leading '/'.
 - Returns: NULL if the pack isn't open for writing, another file is open for writing, the path is in the pack
-  already (as a file or a directory), a name on the way is a file, or there is no memory for the CPackFile (the path
-  then stays in the pack, with no bytes).
+  already (as a file or a directory), a name on the way is a file, there is no memory for the path, or there is none for
+  the CPackFile (the path then stays in the pack, with no bytes).
 
 ### [`CPackFiles::ReadOpen`]
 
@@ -175,8 +175,9 @@ and a '/' if szPackDirectory is given.  The files go in the order [`CFileUtil::F
 subdirectory's before the directory's own.
 
 - `szPackDirectory`: the directory in the pack to put the files under, or NULL for the pack's root.
-- Returns: false if [`CFileUtil::FindAllFiles`] fails (a folder that isn't there), or a file can't be added; it stops
-  at that file, and the files added before it stay.  An empty folder adds nothing and succeeds.
+- Returns: false if [`CFileUtil::FindAllFiles`] fails (a folder that isn't there), a file can't be added, or there is no
+  memory for its path; it stops at that file, and the files added before it stay.  An empty folder adds nothing and
+  succeeds.
 
 ### [`CPackFiles::StartIteration`]
 
@@ -393,7 +394,7 @@ Writes the path and node of each file at or under pcNode whose name isn't writte
 holds pcNode's path, each name after a '/'; a file's path is written without the first '/'.  Writing a node marks
 its name written ([`CPackFileNode::Save`]).
 
-- Returns: false if a write fails, stopping there.
+- Returns: false if a write fails or there is no memory for a path, stopping there.
 
 ### [`CPackFiles::RecurseUnpack`]
 
@@ -404,4 +405,5 @@ those above it that aren't there ([`CFileUtil::TouchDir`]), and copies the file'
 The path comes from the pack, which may be someone else's, so one that would leave szDestination (`../a`) is refused
 with a logged error ([`CFileUtil::IsPathBelow`]).
 
-- Returns: false if any file failed or was refused, or pcNode is neither a file nor a directory.
+- Returns: false if any file failed or was refused, there was no memory for its path, or pcNode is neither a file nor a
+  directory.

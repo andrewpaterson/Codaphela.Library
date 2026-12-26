@@ -59,12 +59,13 @@ const char* CFileNodeSystemFile::GetFullName(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileNodeSystemFile::SetFullName(char* szFullName)
+bool CFileNodeSystemFile::SetFullName(char* szFullName)
 {
 	CFileUtil	cFileUtil;
 
 	miExtensionIndex = cFileUtil.FindExtension(szFullName);
 	mszFullPath.Init(szFullName);
+	return !mszFullPath.Empty() || StrEmpty(szFullName);
 }
 
 

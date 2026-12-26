@@ -39,14 +39,15 @@ Initialises the node as a file named szName in the directory pcParent, and initi
 
 - `szName`: the file's own name, one part of a path.
 - `pcParent`: the directory the file is added to.
+- Returns: false if there is no memory for the name.  Kill is still owed.
 
 ### [`CFileNode::InitDirectory`]
 
-Initialises the node as a directory named szName in the directory pcParent, with no children.  It sets the type
-twice, once through [`CBaseFileNode::Init`] and again itself; the second does nothing more.
+Initialises the node as a directory named szName in the directory pcParent, with no children.
 
 - `szName`: the directory's own name, one part of a path; empty for a tree's root.
 - `pcParent`: the directory it is added to; NULL for a tree's root.
+- Returns: false if there is no memory for the name.  Kill is still owed.
 
 ### [`CFileNode::Kill`]
 

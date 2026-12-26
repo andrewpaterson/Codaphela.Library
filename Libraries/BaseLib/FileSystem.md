@@ -27,9 +27,11 @@ GetFullDirectoryName returns it.
 ### [`CFileSystem::Init`]
 
 Initialises the tree empty, keeps the folder's full path, and reads the names of the files under it (ReadDirectory).
-It doesn't say whether the folder could be read: one that can't gives an empty tree.
+A folder that isn't there gives an empty tree, and isn't an error.
 
 - `szDirectory`: the folder, relative to the working directory or full.
+- Returns: false if the folder is there and can't be listed, or there is no memory for its files.  The tree is then empty,
+  and Kill is still owed.
 
 ### [`CFileSystem::Kill`]
 
@@ -90,3 +92,5 @@ Frees psIter ([`CFileSystemIterator::Kill`]).
 Lists every file under the folder, subfolders included and hidden files left out, and adds each to the tree under its
 path relative to the folder ([`CFileUtil::MakeNameFromDirectory`]), setting its node's path on disk
 ([`CFileNodeSystemFile::SetFullName`]).  Init calls it.
+
+- Returns: false, with the tree emptied, if the folder is there and can't be listed or there is no memory for its files.

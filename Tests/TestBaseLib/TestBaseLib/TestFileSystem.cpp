@@ -3,6 +3,7 @@
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileSystemIterator.h"
 #include "TestLib/AssertFile.h"
+#include "TestLib/FailingAllocator.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -215,6 +216,50 @@ void TestFileSystemNoExtension(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The rest of a path that goes on past a file, with no memory for it: the
+// file isn't given as if it were the path's own.  Nor is a part of a
+// node's path.  A folder that isn't there has no files.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileSystemNoMemory(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CFileSystem				cSystem;
+	CFileSystemIterator		cIter;
+	CSystemFileNode*		pcNode;
+	CChars					szRemaining;
+	CChars					szName;
+
+	cAlloc.Init();
+	AssertTrue(cSystem.Init("Finder"));
+	szRemaining.Init(&cAlloc);
+	cAlloc.mbFail = true;
+	AssertNull(cSystem.GetFileNode("Lord/1.rar/A name that is longer than the room a string has before it is given more", &szRemaining));
+	AssertString("", szRemaining.Text());
+	AssertNotNull(cSystem.GetFileNode("Lord/1.rar", &szRemaining));
+
+	pcNode = cSystem.StartIteration(&cIter);
+	AssertNotNull(pcNode);
+	AssertNull(pcNode->GetFullName(&szRemaining));
+	AssertString("", szRemaining.Text());
+	cAlloc.FailNever();
+	szName.Init();
+	AssertString(pcNode->GetFullName(&szName), pcNode->GetFullName(&szRemaining));
+	szName.Kill();
+	cSystem.StopIteration(&cIter);
+	szRemaining.Kill();
+	cSystem.Kill();
+	AssertInt(0, cAlloc.miAllocations);
+
+	AssertTrue(cSystem.Init("Not a folder"));
+	AssertNull(cSystem.StartIteration(&cIter));
+	cSystem.StopIteration(&cIter);
+	cSystem.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileSystem(void)
@@ -227,6 +272,7 @@ void TestFileSystem(void)
 	TestFileSystemGetFiles();
 	TestFileSystemIterator();
 	TestFileSystemNoExtension();
+	TestFileSystemNoMemory();
 
 	TestStatistics();
 }

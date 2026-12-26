@@ -411,7 +411,9 @@ left `/`.  `dir/sub/f.txt` in `dir` is `sub/f.txt`.  [`CFileSystem::ReadDirector
 It doesn't check that the file is in the folder: for one that isn't, it still removes that many characters and
 what is left means nothing.
 
-- `pszName`: the result.  It is initialised here, so it must not be initialised before; the caller kills it.
+- `pszName`: the result.  It is initialised here, so it must not be initialised before; the caller kills it, whatever
+  is returned.
+- Returns: false if there is no memory for the paths; pszName is then empty.
 
 ### [`CFileUtil::FixSeparators`]
 

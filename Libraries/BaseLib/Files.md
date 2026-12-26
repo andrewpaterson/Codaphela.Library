@@ -38,7 +38,8 @@ Initialises the files: keeps the pack extension, reads the names of the files un
 ([`CFileSystem::Init`]), and opens each pack file among them (AddPackFiles).
 
 - `szPackFilesExtension`: the pack files' extension, without its '.'.
-- Returns: false if a pack file couldn't be read.  The pack files added before it stay, and Kill frees them.
+- Returns: false if a pack file couldn't be read, or [`CFileSystem::Init`] failed.  The pack files added before it stay,
+  and Kill frees them.
 
 ### [`CFiles::Kill`]
 

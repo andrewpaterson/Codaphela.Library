@@ -372,12 +372,12 @@ void TestFileUtilMakeNameFromDirectory(void)
 
 	szDirectory.Init("c:" _FS_ "Some" _FS_ "Directory" _FS_ "Or" _FS_ "Other" _FS_);
 	szFilename.Init("c:" _FS_ "Some" _FS_ "Directory" _FS_ "Or" _FS_ "Other" _FS_ "More" _FS_ "Dir" _FS_ "Filename.txt");
-	cFileUtil.MakeNameFromDirectory(&szName, &szFilename, &szDirectory);
+	AssertTrue(cFileUtil.MakeNameFromDirectory(&szName, &szFilename, &szDirectory));
 
 	AssertString("More/Dir/Filename.txt", szName.Text());
 	szName.Kill();
 
-	cFileUtil.MakeNameFromDirectory(&szName, &szDirectory, &szDirectory);
+	AssertTrue(cFileUtil.MakeNameFromDirectory(&szName, &szDirectory, &szDirectory));
 
 	AssertString("", szName.Text());
 	szName.Kill();
@@ -390,7 +390,7 @@ void TestFileUtilMakeNameFromDirectory(void)
 	szFilename.Init();
 	cFileUtil.CurrentDirectory(&szFilename);
 	cFileUtil.AppendToPath(&szFilename, "Some" _FS_ "Directory" _FS_ "Filename.txt");
-	cFileUtil.MakeNameFromDirectory(&szName, &szFilename, &szDirectory);
+	AssertTrue(cFileUtil.MakeNameFromDirectory(&szName, &szFilename, &szDirectory));
 
 	AssertString("Filename.txt", szName.Text());
 	szName.Kill();

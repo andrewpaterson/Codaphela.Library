@@ -114,7 +114,16 @@ CFileNode<M>* CFileNodeDirectory<M>::AddDirectory(const char* szName, CFileNode<
 	CFileNode<M>*	pcNode;
 
 	pcNode = (CFileNode<M>*)maNodeFiles.Add();
-	pcNode->InitDirectory(szName, pcParent);
+	if (pcNode == NULL)
+	{
+		return NULL;
+	}
+	if (!pcNode->InitDirectory(szName, pcParent))
+	{
+		pcNode->Kill();
+		maNodeFiles.Remove(pcNode);
+		return NULL;
+	}
 	return pcNode;
 }
 
@@ -129,7 +138,16 @@ CFileNode<M>* CFileNodeDirectory<M>::AddFile(char* szName, CFileNode<M>* pcParen
 	CFileNode<M>*	pcNode;
 
 	pcNode = (CFileNode<M>*)maNodeFiles.Add();
-	pcNode->InitFile(szName, pcParent);
+	if (pcNode == NULL)
+	{
+		return NULL;
+	}
+	if (!pcNode->InitFile(szName, pcParent))
+	{
+		pcNode->Kill();
+		maNodeFiles.Remove(pcNode);
+		return NULL;
+	}
 	return pcNode;
 }
 

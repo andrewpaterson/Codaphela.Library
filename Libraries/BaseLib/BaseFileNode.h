@@ -20,7 +20,7 @@ protected:
 	CBaseFileNode*	mpcParent;
 
 public:
-	void					Init(const char* szName, EFileNodeType eType, CBaseFileNode* pcParent);
+	bool					Init(const char* szName, EFileNodeType eType, CBaseFileNode* pcParent);
 	void					Kill(void);
 
 	char*					GetName(void);

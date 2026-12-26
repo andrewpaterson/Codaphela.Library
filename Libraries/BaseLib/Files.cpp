@@ -31,11 +31,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 bool CFiles::Init(const char* szDirectory, const char* szPackFilesExtension)
 {
+	bool	bResult;
 
 	mszPackFilesExtension.Init(szPackFilesExtension);
-	mcFileSystem.Init(szDirectory);
-
-	return AddPackFiles();
+	bResult = mcFileSystem.Init(szDirectory);
+	bResult &= AddPackFiles();
+	return bResult;
 }
 
 

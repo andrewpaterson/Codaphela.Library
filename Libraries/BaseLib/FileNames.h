@@ -42,10 +42,13 @@ public:
 	CFileNode<M>*	GetRoot(void);
 
 	CFileNode<M>*	GetNode(const char* szFullName);
-	CFileNode<M>*	AddFile(const char* szFullName);
+	CFileNode<M>*	AddFile(const char* szFullName, bool* pbAdded = NULL);
 
 	M*				GetNearestFile(const char* szFullName, CChars* pszRemaining);
 	void			FixParents(void);
+
+protected:
+	static bool		SplitNames(CArrayChars* pasNames, const char* szFullName);
 };
 
 
@@ -85,47 +88,19 @@ CFileNode<M>* CFilenames<M>::GetRoot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The names of a path.  False if there isn't memory for them all: those
+// there are could be the path of another file.
 //
 //////////////////////////////////////////////////////////////////////////
 template <class M>
-CFileNode<M>* CFilenames<M>::GetNode(const char* szFullName)
+bool CFilenames<M>::SplitNames(CArrayChars* pasNames, const char* szFullName)
 {
-	CChars			szFake;
-	CArrayChars		asNames;
-	size			i;
-	char*			szName;
-	CFileNode<M>*	pcCurrent;
-	CFileNode<M>*	pcChild;
-	size			uiNumElements;
+	CChars	szFake;
 
-	asNames.Init();
+	pasNames->Init();
 	szFake.Fake(szFullName);
-	szFake.Split(&asNames, '/');
-
-	pcCurrent = &mcRoot;
-	pcChild = NULL;
-	uiNumElements = asNames.NumElements();
-	for (i = 0; i < uiNumElements; i++)
-	{
-		szName = asNames.GetText(i);
-		if (pcCurrent->IsDirectory())
-		{
-			pcChild = pcCurrent->Directory()->Get(szName);
-			if (pcChild == NULL)
-			{
-				break;
-			}
-		}
-		else
-		{
-			pcChild = NULL;
-			break;
-		}
-		pcCurrent = pcChild;
-	}
-	asNames.Kill();
-
-	return pcChild;
+	szFake.Split(pasNames, '/');
+	return pasNames->NumElements() == szFake.Occurrences('/') + 1;
 }
 
 
@@ -134,54 +109,86 @@ CFileNode<M>* CFilenames<M>::GetNode(const char* szFullName)
 //
 //////////////////////////////////////////////////////////////////////////
 template <class M>
-CFileNode<M>* CFilenames<M>::AddFile(const char* szFullName)
+CFileNode<M>* CFilenames<M>::GetNode(const char* szFullName)
 {
-	CChars			szFake;
+	CArrayChars		asNames;
+	size			i;
+	CFileNode<M>*	pcCurrent;
+	size			uiNumElements;
+
+	if (!SplitNames(&asNames, szFullName))
+	{
+		asNames.Kill();
+		return NULL;
+	}
+
+	pcCurrent = &mcRoot;
+	uiNumElements = asNames.NumElements();
+	for (i = 0; (i < uiNumElements) && (pcCurrent != NULL); i++)
+	{
+		pcCurrent = pcCurrent->IsDirectory() ? pcCurrent->Directory()->Get(asNames.GetText(i)) : NULL;
+	}
+	asNames.Kill();
+	return pcCurrent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class M>
+CFileNode<M>* CFilenames<M>::AddFile(const char* szFullName, bool* pbAdded)
+{
 	CArrayChars		asNames;
 	size			i;
 	char*			szName;
 	CFileNode<M>*	pcCurrent;
 	CFileNode<M>*	pcChild;
 	size			uiNumElements;
+	bool			bAdded;
 
 	mbParentsValid = false;
-
-	asNames.Init();
-	szFake.Fake(szFullName);
-	szFake.Split(&asNames, '/');
-
-	pcCurrent = &mcRoot;
-	pcChild = NULL;
-	uiNumElements = asNames.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	bAdded = false;
+	pcCurrent = NULL;
+	if (SplitNames(&asNames, szFullName))
 	{
-		szName = asNames.GetText(i);
-		if (pcCurrent->IsDirectory())
-		{
-			pcChild = pcCurrent->Directory()->Get(szName);
-		}
-		else
+		pcCurrent = &mcRoot;
+	}
+
+	uiNumElements = asNames.NumElements();
+	for (i = 0; (i < uiNumElements) && (pcCurrent != NULL); i++)
+	{
+		if (!pcCurrent->IsDirectory())
 		{
 			//A file with this name already exists.
-			pcChild = NULL;
+			pcCurrent = NULL;
 			break;
 		}
+
+		szName = asNames.GetText(i);
+		pcChild = pcCurrent->Directory()->Get(szName);
 		if (pcChild == NULL)
 		{
-			if (i != asNames.NumElements() - 1)
+			if (i != uiNumElements - 1)
 			{
 				pcChild = pcCurrent->Directory()->AddDirectory(szName, pcCurrent);
 			}
 			else
 			{
 				pcChild = pcCurrent->Directory()->AddFile(szName, pcCurrent);
+				bAdded = pcChild != NULL;
 			}
 		}
 		pcCurrent = pcChild;
 	}
 	asNames.Kill();
 
-	return pcChild;
+	if (pbAdded)
+	{
+		*pbAdded = bAdded;
+	}
+	return pcCurrent;
 }
 
 
@@ -196,47 +203,42 @@ M* CFilenames<M>::GetNearestFile(const char* szFullName, CChars* pszRemaining)
 	CArrayChars		asNames;
 	size			i;
 	CFileNode<M>*	pcCurrent;
-	CFileNode<M>*	pcChild;
 	size			iRemain;
-	CChars*			szName;
+	size			uiLength;
 	size			uiNumElements;
 
-	asNames.Init();
-	szFake.Fake(szFullName);
-	szFake.Split(&asNames, '/');
+	if (!SplitNames(&asNames, szFullName))
+	{
+		asNames.Kill();
+		return NULL;
+	}
 
 	pcCurrent = &mcRoot;
-	pcChild = NULL;
 	iRemain = 0;
 	uiNumElements = asNames.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	for (i = 0; (i < uiNumElements) && (pcCurrent != NULL) && pcCurrent->IsDirectory(); i++)
 	{
-		szName = asNames.Get(i);
-		if (pcCurrent->IsDirectory())
-		{
-			pcChild = pcCurrent->Directory()->Get(szName->Text());
-			if (pcChild == NULL)
-			{
-				asNames.Kill();
-				return NULL;
-			}
-		}
-		else
-		{
-			pszRemaining->AppendSubString(szFullName, iRemain, szFake.Length());
-			asNames.Kill();
-			return pcCurrent->File();
-		}
-		iRemain += (szName->Length()+1);
-		pcCurrent = pcChild;
+		pcCurrent = pcCurrent->Directory()->Get(asNames.GetText(i));
+		iRemain += asNames.Get(i)->Length() + 1;
 	}
-
 	asNames.Kill();
-	if (pcCurrent->IsFile())
+
+	if ((pcCurrent == NULL) || !pcCurrent->IsFile())
 	{
-		return pcCurrent->File();
+		return NULL;
 	}
-	return NULL;
+	if (i < uiNumElements)
+	{
+		szFake.Fake(szFullName);
+		uiLength = pszRemaining->Length() + szFake.Length() - iRemain;
+		pszRemaining->AppendSubString(szFullName, iRemain, szFake.Length());
+		if (pszRemaining->Length() != uiLength)
+		{
+			//With nothing remaining it would be the file the path names.
+			return NULL;
+		}
+	}
+	return pcCurrent->File();
 }
 
 
