@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, B139 to B144, B146 and B147, C1-C3, D1 (freestanding headers) and E done; B145 being built; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B145
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B147, C1-C3, D1 (freestanding headers) and E done; B148 to B157, found building B139 to B147, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B148 to B157, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2537,11 +2537,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. A prvalue of a type that isn't a class or an array has no const or volatile.
         b. As B66's c.
       Built: SCPP65Type::AsPrvalue, asked by the type checker of every call and cast.  Three cases in Clause05w.txt.
-  145. Planned (added 2026-12-26, the user's standing rule; found building B130, and older than it): wrong code not
+  145. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B130, and older than it): wrong code not
       said.  The IDE's checker doesn't check what a constructor's list gives a member against the member's type, struct
       S { int* p; S() : p(5) { } };, which the compiler refuses when S() is called ([class.base.init] 7).
         a. CCPPCheck::CheckMemberInitializer checks it as an initialiser.
         b. As B66's c, and the solutions' run below.
+      Built: each is asked of the type checker as the construction it is.  With it: a list that expands a pack of bases,
+      T(t)..., was refused by the checker, though the compiler takes it.  Five cases in Clause12u.txt.
   146. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B134, and older than it): valid code refused.
       A base's constructors inherited by a typedef's name, typedef B T; using T::T;, "The base class has no member of
       the using-declaration's name" ([class.qual] 2).  using T::B is taken.
@@ -2560,6 +2562,61 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: a member template's parameters are ordered as its class's instance gives them, in a function, an operator
       and a class in a class as well as a constructor (CCPPOverloads::TemplateParameterTypes).  One case in
       Clause14c.txt, and what is left of std::unique_ptr's own is B157.
+  148. Planned (added 2026-12-26, the user's standing rule; found building B140, and older than it): valid code refused.
+      Two function templates told apart only by their non-type parameters' types, template<int* P> int F(); and
+      template<int& P> int F();, "The function template is defined twice" ([temp.over.link] 6).  templates.md says so.
+        a. The template's parameters are part of its signature, as its function's are.
+        b. As B66's c.
+  149. Planned (added 2026-12-26, the user's standing rule; found building B144, and older than it): a wrong answer.  A
+      function type that returns const int is taken for the one that returns int: with const int Num();, a
+      specialisation S<T, T> is used for S<decltype(Num), int()> ([dcl.fct] 8).
+        a. A function type's identity has its result's const and volatile.
+        b. As B66's c.
+  150. Planned (added 2026-12-26, the user's standing rule; found building B147, and older than it): wrong code
+      accepted.  A call that two member templates take as well, neither more specialised: struct W { template<class D =
+      int> int F(W&); template<class D = int> int F(W&, int = 0); }; calls one of them.  Two in a namespace are refused
+      ([over.match.best] 2).
+        a. A member's templates are found ambiguous as a namespace's are.
+        b. As B66's c, and the solutions' run below.
+  151. Planned (added 2026-12-26, the user's standing rule; found building B141, and older than it): valid code refused.
+      A static member function named through an object where it isn't called, auto p = s.k; and int (*p)(int) =
+      this->k; ([expr.ref] 4).  S::k is taken.
+        a. It is the function, the object worked out and left.
+        b. As B66's c.
+  152. Planned (added 2026-12-26, the user's standing rule; found building B145, and older than it): a wrong answer.  A
+      constructor's list that names a member of an anonymous union does nothing, without a word: struct A { union { int
+      i; char c; }; A() : i(6) { } }; leaves i as it was ([class.base.init] 2).
+        a. It initialises the member.
+        b. As B66's c.
+  153. Planned (added 2026-12-26, the user's standing rule; found building B143, and older than it): a wrong answer.
+      __is_constructible and __is_assignable, and so the library's traits, are true where the constructor or the
+      operator= is private: class X { X(int); };, __is_constructible(X, int) ([meta.unary.prop] 7).
+        a. They ask the access from outside any class.
+        b. As B66's c.
+  154. Planned (added 2026-12-26, the user's standing rule; found building B143, and older than it): wrong code
+      accepted.  An operator that is a protected member, used through an object that isn't the derived class's: X's
+      protected operator=(const X&), a = b of two Xs in a member of Y : X ([class.protected] 1).  One that is = default
+      is refused.
+        a. An operator's call is asked as a named member's is.
+        b. As B66's c, and the solutions' run below.
+  155. Planned (added 2026-12-26, the user's standing rule; found building B139, and older than it): wrong code
+      accepted.  A friend function defined in two classes, struct A { friend int F(int) { return 1; } }; and B alike,
+      or in the namespace and then in a class ([basic.def.odr] 1).  Two instances of a class template are refused.
+        a. A friend's definition is asked for an earlier one.
+        b. As B66's c, and the solutions' run below.
+  156. Planned (added 2026-12-26, the user's standing rule; found building B146, and older than it): valid code refused.
+      An alias template's instance, template<class U> using Al = B<U>;, as a base class, struct D : Al<int>, "A base
+      class is a class: the name is another kind of type"; and in a using-declaration, using Al<int>::F; or using
+      Al<int>::B;, which does nothing, without a word ([temp.alias] 2).
+        a. A base and a using-declaration's qualifier are the class the alias names.
+        b. As B66's c.
+  157. Planned (added 2026-12-26, the user's standing rule; found building B147, and older than it): a wrong answer.  An
+      rvalue of a class with a destructor, which has no move constructor of the compiler's, is copied by its copy
+      constructor though a constructor template that takes U&& is better: struct U { int* p; template<class E = int>
+      U(U&& o) : p(o.p) { o.p = 0; } ~U() { } };, U b(static_cast<U&&>(a)); leaves a.p as it was ([class.copy] 9,
+      [over.ics.rank] 3).
+        a. The compiler's copy constructor is a candidate beside the class's templates.
+        b. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

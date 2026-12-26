@@ -1185,6 +1185,9 @@ The compiler accepts these, which C++14 refuses:
   ([Partial ordering](#partial-ordering)).
 - A partial specialisation whose non-type argument is an expression of its parameters,
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
+- A call of two member templates, neither more specialised than the other, which is ambiguous
+  ([Partial ordering](#partial-ordering)): it calls one of them.  Two in a namespace are refused
+  (tried).
 - A `static_assert` or other error in a class template instance named by a function template's
   type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
   only the immediate context's errors soft).
@@ -1194,6 +1197,8 @@ It refuses these, which C++14 takes:
 - Two function templates whose non-type parameters differ only in type,
   `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
   template is defined twice" ([temp.over.link] p6).
+- An alias template's instance as a base class, `struct D : Al<int>`, and in a using-declaration,
+  `using Al<int>::F;`, which does nothing and says nothing (tried).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](templates-deduction.md#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it

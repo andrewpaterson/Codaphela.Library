@@ -405,6 +405,7 @@ bool CCPPCheck::CheckLoaded(void)
 void CCPPCheck::CheckFunction(CCPPFunction* pcFunction)
 {
 	CCPPSyntaxFunctionDefinition*	pcDefinition;
+	CArraySyntax*					papcInitialisers;
 	size							i;
 
 	pcDefinition = pcFunction->mpcDefinition;
@@ -420,9 +421,10 @@ void CCPPCheck::CheckFunction(CCPPFunction* pcFunction)
 	mpcUnit->GetFunctionDeclarer()->CheckMemberInitialisers(pcFunction);
 	mpcUnit->AllocateLocals(pcDefinition->mpcBody);
 	mpcUnit->GetExceptions()->CheckTryJumps(pcDefinition->mpcBody);
-	for (i = 0; i < pcDefinition->macpMemberInitializers.NumElements(); i++)
+	papcInitialisers = mpcUnit->GetPacks()->ExpandArguments(&pcDefinition->macpMemberInitializers);
+	for (i = 0; papcInitialisers && (i < papcInitialisers->NumElements()); i++)
 	{
-		CheckMemberInitializer((CCPPSyntaxMemberInitializer*)pcDefinition->macpMemberInitializers.GetPtr(i));
+		CheckMemberInitializer((CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(i));
 	}
 	CheckNode(pcDefinition->mpcBody);
 	mpcUnit->LeaveFunction();
@@ -431,8 +433,10 @@ void CCPPCheck::CheckFunction(CCPPFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A member initializer's values, its list's pack expansions expanded as
-// the constructor expands them: Base(t...) in an instance is Base(a, b).
+// A member initializer, as the initialiser of an object of the member's or
+// the base's type; its list's pack expansions are expanded as the
+// constructor expands them: Base(t...) in an instance is Base(a, b).  If it
+// can't be typed, what is in it is on its own.  [class.base.init] 7
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitializer)
@@ -449,24 +453,24 @@ void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitialize
 		CheckNode(pcList);
 		return;
 	}
+	psType = MemberInitializerType(pcInitializer);
+	if (psType && mpcTypeChecker->Construct(psType, NULL, pcList, pcInitializer))
+	{
+		CheckLambdas(pcList);
+		return;
+	}
+	if (psType)
+	{
+		mpcDiagnostics->BeginQuiet();
+	}
 	papcElements = mpcUnit->GetPacks()->ListElements(pcList);
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
-		psType = mpcBinder->FunctionNameOf(papcElements->GetPtr(i)) ? MemberInitializerType(pcInitializer) : NULL;
-		if (psType)
-		{
-			//f(F): the function F is, and whether it may be named here, are the type's it is given to.
-			//[over.over] 1
-			if (mpcTypeChecker->Construct(psType, NULL, pcList, pcInitializer))
-			{
-				CheckLambdas(pcList);
-			}
-			return;
-		}
-	}
-	for (i = 0; i < papcElements->NumElements(); i++)
-	{
 		CheckNode(papcElements->GetPtr(i));
+	}
+	if (psType)
+	{
+		mpcDiagnostics->EndQuiet();
 	}
 }
 

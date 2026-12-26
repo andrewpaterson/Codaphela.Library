@@ -1118,6 +1118,8 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
+- A type that differs from another only in the `const` of a function's result: `const int()` and
+  `int()` are one type to the compiler, so a specialisation for one is used for the other (tried).
 - A pointer or a reference to an array of unknown bound, `extern int a[]; int (*p)[] = &a;`
   ([dcl.array] p3, `#!case TestCPPDclUnknownBoundPointerRefused`).
 - A reference to an array bound to a list in braces ([List initialisation](#list-initialisation)).

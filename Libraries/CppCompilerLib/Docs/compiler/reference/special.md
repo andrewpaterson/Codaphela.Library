@@ -526,7 +526,7 @@ initialiser chooses, and those without one by the default constructor ([class.in
 SpecialMemInitialiserTwiceRefused SpecialMemInitialiserOverDefault SpecialMemInitialiserUsesEarlier
 ParameterNamedAsMember SpecialReferenceMemberUninitialisedRefused
 SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember
-SpecialPackAndTypedefBaseInitialisers TestCPPSpecialBaseNamedTwoWays -->
+SpecialPackAndTypedefBaseInitialisers TestCPPSpecialBaseNamedTwoWays SpecialUncalled* -->
 
 A constructor's definition may list, after `:`, initialisers of its direct bases, its virtual
 bases and its non-static data members, each with arguments in parentheses or a list in braces
@@ -555,6 +555,14 @@ own ([class.base.init] p7).
   member of its name, so `S(int v) : v(v)` gives the member the parameter, and `this->v` names the
   member ([class.base.init] p13, `#!case ParameterNamedAsMember`).  An initialiser may use the
   members made before it: `a(x), b(a * 2)` (`#!case SpecialMemInitialiserUsesEarlier`).
+
+Each is checked against its part's type whether or not anything calls the constructor
+([`CCPPCheck::CheckMemberInitializer`]), so the IDE says of it what a build would.  Refused are `p(5)`
+for an `int* p` (`#!case SpecialUncalledListOtherTypeRefused`), `n{4.5}` for an `int n`, which narrows
+(`#!case SpecialUncalledListNarrowsRefused`), and an object's or a base's arguments that none of its
+constructors takes (`#!case SpecialUncalledListNoConstructorRefused`) or that only a private one does
+(`#!case SpecialUncalledListPrivateBaseRefused`).  A virtual base, an array, a reference, a bit-field and
+a pack of bases are taken (`#!case SpecialUncalledListTakes`).
 
 Calling a member function, or using `typeid` or `dynamic_cast` on the object, in an initialiser
 before the bases are all made is undefined ([class.base.init] p14).
@@ -974,6 +982,11 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting
     constructors](#inheriting-constructors)).
 - It gives other results:
+- a constructor's list that names a member of an anonymous union doesn't initialise it, without a
+  word ([member initialisers](#member-initialisers); tried);
+- an rvalue of a class that has a destructor, and so no move constructor of the compiler's, is
+  copied by the compiler's copy constructor where a constructor template taking `U&&` is better
+  (tried);
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
   - `__is_trivially_copyable` is true for a class with a `volatile` member
