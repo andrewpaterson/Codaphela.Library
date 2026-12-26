@@ -1712,9 +1712,9 @@ bool CCPPUnit::AllocateLocals(CCPPSyntax* pcNode)
 	{
 		return true;
 	}
-	if (pcNode->GetKind() == CPPS_LambdaExpression)
+	if ((pcNode->GetKind() == CPPS_LambdaExpression) || (pcNode->GetKind() == CPPS_ClassSpecifier))
 	{
-		//Its body's locals are its closure's operator()'s.
+		//Its body's locals are its closure's operator()'s, and a local class's member function's are that function's.
 		return true;
 	}
 

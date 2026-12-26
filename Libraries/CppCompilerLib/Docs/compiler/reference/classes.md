@@ -803,7 +803,7 @@ ClassLocalUncalledMemberCheckedRefused ClassLocalUncalledMemberUndeclaredRefused
 ClassLocalUncalledInUncalledFunctionRefused ClassLocalUncalledMembersTaken
 ClassLocalOfInstanceUncalledRefused ClassLocalOfInstanceMemberUncalledRefused
 ClassLocalOfInstanceLocalClassRefused ClassLocalOfInstanceUncalledTaken
-DclStaticAssertLocalClass* -->
+DclStaticAssertLocalClass* ClassLocalMemberCaptures ClassLocalMemberCaptureOuterRefused -->
 
 A class defined in a function is a local class: its name is known in its block only, and its
 member functions are defined in it (`#!case LocalClass`).  It sees what the function sees, its
@@ -811,6 +811,11 @@ types, static locals and constants, but may not odr-use an automatic variable of
 ([class.local] p1): a member function reading one is refused, and one reading a constant's value
 or a static local is taken (`#!case BasicOdrLocalClassUsesAutomaticRefused`,
 `#!case BasicOdrConstantNotOdrUsed`, on [Basic Concepts](basic.md#one-definition-rule)).
+
+Its member functions' parameters and variables are their own: a lambda in one captures them, by copy
+or by reference, in a constructor's list, in a class nested deeper and in a template
+(`#!case ClassLocalMemberCaptures`), and not a variable of the function around the class
+(`#!case ClassLocalMemberCaptureOuterRefused`).
 
 A local class is laid out where it is defined, whether or not the block goes on to use it, and its
 member functions that nothing calls are checked as any function's are ([`CCPPCheck::CheckLocalClass`],
