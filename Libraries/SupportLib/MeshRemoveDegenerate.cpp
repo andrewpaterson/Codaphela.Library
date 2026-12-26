@@ -119,16 +119,8 @@ size CMeshRemoveDegenerate::NumRemoved(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CMeshRemoveDegenerate::IsDegenerate(CMesh* pcMesh, int iFace)
 {
-	SFloat32Vec3*	psA;
-	SFloat32Vec3*	psB;
-	SFloat32Vec3*	psC;
+	SFloat64Vec3	sCross;
 	int*			piCorners;
-	float64			fBX;
-	float64			fBY;
-	float64			fBZ;
-	float64			fCX;
-	float64			fCY;
-	float64			fCZ;
 
 	piCorners = pcMesh->GetFaceCorners(iFace);
 	if ((piCorners[0] == piCorners[1]) || (piCorners[1] == piCorners[2]) || (piCorners[2] == piCorners[0]))
@@ -136,14 +128,6 @@ bool CMeshRemoveDegenerate::IsDegenerate(CMesh* pcMesh, int iFace)
 		return true;
 	}
 
-	psA = pcMesh->GetPosition(piCorners[0]);
-	psB = pcMesh->GetPosition(piCorners[1]);
-	psC = pcMesh->GetPosition(piCorners[2]);
-	fBX = (float64)psB->x - psA->x;
-	fBY = (float64)psB->y - psA->y;
-	fBZ = (float64)psB->z - psA->z;
-	fCX = (float64)psC->x - psA->x;
-	fCY = (float64)psC->y - psA->y;
-	fCZ = (float64)psC->z - psA->z;
-	return ((fBY * fCZ - fBZ * fCY) == 0.0) && ((fBZ * fCX - fBX * fCZ) == 0.0) && ((fBX * fCY - fBY * fCX) == 0.0);
+	pcMesh->GetFaceCross(iFace, &sCross);
+	return (sCross.x == 0.0) && (sCross.y == 0.0) && (sCross.z == 0.0);
 }

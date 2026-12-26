@@ -331,6 +331,38 @@ void TestMeshRemoveDegenerateNothingToDo(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A face's cross product is along its normal and twice its area long, and
+// zero for the three faces with no area.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshRemoveDegenerateFaceCross(void)
+{
+	Ptr<CMesh>		pMesh;
+	SFloat64Vec3	sCross;
+	int				i;
+
+	pMesh = TestMeshRemoveDegenerateMesh();
+	pMesh->GetFaceCross(0, &sCross);
+	AssertDouble(0.0, sCross.x, 6);
+	AssertDouble(0.0, sCross.y, 6);
+	AssertDouble(10000.0, sCross.z, 6);
+	for (i = 1; i <= 3; i++)
+	{
+		pMesh->GetFaceCross(i, &sCross);
+		AssertTrue((sCross.x == 0.0) && (sCross.y == 0.0) && (sCross.z == 0.0));
+	}
+
+	pMesh->AddCorner(0, 0, 10);
+	pMesh->AddFace(0, 2, 6);
+	pMesh->GetFaceCross(5, &sCross);
+	AssertDouble(1000.0, sCross.x, 6);
+	AssertDouble(0.0, sCross.y, 6);
+	AssertDouble(0.0, sCross.z, 6);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshRemoveDegenerate(void)
@@ -343,6 +375,7 @@ void TestMeshRemoveDegenerate(void)
 	TestMeshRemoveDegenerateRemovesFaces();
 	TestMeshRemoveDegenerateKeepsDetails();
 	TestMeshRemoveDegenerateNothingToDo();
+	TestMeshRemoveDegenerateFaceCross();
 
 	ObjectsKill(false);
 	DataIOKill();

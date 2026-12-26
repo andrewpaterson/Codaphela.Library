@@ -21,6 +21,7 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ArrayBit.h"
+#include "BaseLib/Float64Vec3.h"
 #include "StandardLib/Object.h"
 #include "MeshFaceReturn.h"
 #include "MeshPositions.h"
@@ -75,6 +76,7 @@ public:
 	CMeshEdge*		GetEdge(int iIndex);
 	CMeshFace*		GetFace(int iIndex);
 	int*			GetFaceCorners(int iIndex);  //Doesn't generate the mesh's connectivity, GetFace does.
+	void			GetFaceCross(int iIndex, SFloat64Vec3* psCross);  //Along the face's normal and twice its area long, from its positions in 64 bits.
 	int				GetFaceName(int iIndex);
 	void			SetFaceName(int iIndex, int iName);
 

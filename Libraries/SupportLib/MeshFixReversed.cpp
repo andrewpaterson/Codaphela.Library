@@ -86,19 +86,10 @@ bool CMeshFixReversed::IsReversed(CMesh* pcMesh, int iFace)
 {
 	SMeshNormalFace*	psNormalFace;
 	SFloat32Vec3*		psNormal;
-	SFloat32Vec3*		psA;
-	SFloat32Vec3*		psB;
-	SFloat32Vec3*		psC;
-	int*				piCorners;
+	SFloat64Vec3		sCross;
 	float64				fNormalX;
 	float64				fNormalY;
 	float64				fNormalZ;
-	float64				fBX;
-	float64				fBY;
-	float64				fBZ;
-	float64				fCX;
-	float64				fCY;
-	float64				fCZ;
 	bool				bCornerNormals;
 	int					i;
 	int					iNormal;
@@ -129,17 +120,8 @@ bool CMeshFixReversed::IsReversed(CMesh* pcMesh, int iFace)
 		return false;
 	}
 
-	piCorners = pcMesh->GetFaceCorners(iFace);
-	psA = pcMesh->GetPosition(piCorners[0]);
-	psB = pcMesh->GetPosition(piCorners[1]);
-	psC = pcMesh->GetPosition(piCorners[2]);
-	fBX = (float64)psB->x - psA->x;
-	fBY = (float64)psB->y - psA->y;
-	fBZ = (float64)psB->z - psA->z;
-	fCX = (float64)psC->x - psA->x;
-	fCY = (float64)psC->y - psA->y;
-	fCZ = (float64)psC->z - psA->z;
-	return (fBY * fCZ - fBZ * fCY) * fNormalX + (fBZ * fCX - fBX * fCZ) * fNormalY + (fBX * fCY - fBY * fCX) * fNormalZ < 0.0;
+	pcMesh->GetFaceCross(iFace, &sCross);
+	return sCross.x * fNormalX + sCross.y * fNormalY + sCross.z * fNormalZ < 0.0;
 }
 
 

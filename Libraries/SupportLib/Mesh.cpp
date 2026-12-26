@@ -233,6 +233,41 @@ int* CMesh::GetFaceCorners(int iIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The differences of two positions are exact in 64 bits, so that only a face
+// that really is a line has a cross product of zero.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMesh::GetFaceCross(int iIndex, SFloat64Vec3* psCross)
+{
+	SFloat32Vec3*	psA;
+	SFloat32Vec3*	psB;
+	SFloat32Vec3*	psC;
+	int*			piCorners;
+	float64			fBX;
+	float64			fBY;
+	float64			fBZ;
+	float64			fCX;
+	float64			fCY;
+	float64			fCZ;
+
+	piCorners = GetFaceCorners(iIndex);
+	psA = GetPosition(piCorners[0]);
+	psB = GetPosition(piCorners[1]);
+	psC = GetPosition(piCorners[2]);
+	fBX = (float64)psB->x - psA->x;
+	fBY = (float64)psB->y - psA->y;
+	fBZ = (float64)psB->z - psA->z;
+	fCX = (float64)psC->x - psA->x;
+	fCY = (float64)psC->y - psA->y;
+	fCZ = (float64)psC->z - psA->z;
+	psCross->x = fBY * fCZ - fBZ * fCY;
+	psCross->y = fBZ * fCX - fBX * fCZ;
+	psCross->z = fBX * fCY - fBY * fCX;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 int CMesh::GetFaceName(int iIndex)
