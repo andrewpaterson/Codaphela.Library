@@ -1156,7 +1156,8 @@ bool CCPPClasses::HasNamedMember(CCPPClass* pcClass, int64 lliName)
 //////////////////////////////////////////////////////////////////////////
 //
 // using Base::f; in a class makes Base's functions named f overloads of the class's
-// own.  using Base::Base; inherits Base's constructors (see InheritConstructors).
+// own.  using Base::Base;, or using T::T; where T is another name for it,
+// inherits Base's constructors (see InheritConstructors).  [class.qual] 2
 // Other using declarations (of types) are left out.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1170,6 +1171,7 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	CCPPClass*		pcDeclaring;
 	size			i;
 	bool			bReached;
+	bool			bDirect;
 
 	pcName = pcUsing->mpcName;
 	if (!pcName || !pcName->IsQualifiedByClass())
@@ -1194,8 +1196,19 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	{
 		return;
 	}
-	if (pcBase->mlliName == lliName)
+	if ((pcBase->mlliName == lliName) || (mpcUnit->GetComponentName(pcName->GetQualifier()) == lliName))
 	{
+		bDirect = pcUsing->mbTypename;
+		for (i = 0; !bDirect && (i < pcClass->macBases.NumElements()); i++)
+		{
+			bDirect = pcClass->macBases.Get(i)->pcClass == pcBase;
+		}
+		if (!bDirect)
+		{
+			//[namespace.udecl] 3
+			mpcDiagnostics->Defer(pcUsing->miFirstToken, "A using-declaration inherits the constructors of a direct base only");
+			return;
+		}
 		pcClass->mpcInheritedBase = pcUsing->mbTypename ? pcClass->mpcInheritedBase : pcBase;
 		return;
 	}

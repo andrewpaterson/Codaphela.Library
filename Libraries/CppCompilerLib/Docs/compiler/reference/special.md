@@ -891,7 +891,7 @@ is refused (`#!case SpecialReturnGlobalPrivateCopyRefused`).
 SpecialInheritingDefault SpecialInheritingCopyNotInheritedRefused SpecialInheritingExplicitRefused
 SpecialInheritingConstexpr SpecialInheritingConstBelowNotHidden
 SpecialInheritingBaseNoDefaultRefused SpecialInheritingMemberNoDefaultRefused
-TestCPPSpecialInheritingAccess -->
+TestCPPSpecialInheritingAccess SpecialInheritedByTypedefName SpecialInheritedIndirectBaseRefused -->
 
 `using B::B;` in a class derived from `B` inherits `B`'s constructors ([class.inhctor] p1, p3): the
 class gets a constructor for each of `B`'s that takes the same parameters, calls `B`'s with them and
@@ -900,6 +900,13 @@ initialisers (`#!case InheritedConstructor`, `#!case InheritingConstructors`,
 `#!case SpecialInheritingConstructors`).  A constructor with defaults gives one for each number of
 arguments it may be called with: `D d(1)` and `D e(2, 3)` from `B(int x, int y = 7)`
 (`#!case SpecialInheritingConstructors`).
+
+The base may be named by a typedef, an alias or a template parameter, and its constructors are then
+named by that name again or by the class's own: `using T::T;` and `using T::B;` with `typedef B T;`,
+and `using P::P;` in `template<class P> struct F : P` ([class.qual] p2,
+`#!case SpecialInheritedByTypedefName`).  It must be a direct base: with `B` derived from `A` and `D`
+from `B`, `using A::A;` in `D` is refused ([namespace.udecl] p3,
+`#!case SpecialInheritedIndirectBaseRefused`).
 
 Not inherited ([class.inhctor] p3):
 
@@ -976,5 +983,3 @@ The compiler differs from C++14 in this clause in these places, each said in its
 
 - Inheriting constructor templates: `using B::B;` leaves out `B`'s constructor templates, so a call
   that needs one is refused.
-- `using T::T;` in a class template whose base is its parameter `T`: making an object with it is
-  refused ("These initialisers do not match the class").
