@@ -54,6 +54,7 @@ void CChunkFileObjectWriter::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// False if the file can't be made: then there is nothing to End.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFileObjectWriter::Begin(void)
@@ -87,7 +88,13 @@ bool CChunkFileObjectWriter::Begin(void)
 
 	mcChunkFile.Init(pcDiskFile);
 	mcChunkFileFileSystem.Init(&mcChunkFile);
-	return mcChunkFileFileSystem.WriteOpen(CHUNKED_OBJECT_FILE);
+	if (!mcChunkFileFileSystem.WriteOpen(CHUNKED_OBJECT_FILE))
+	{
+		mcChunkFileFileSystem.Kill();
+		mcChunkFile.Kill();
+		return false;
+	}
+	return true;
 }
 
 
