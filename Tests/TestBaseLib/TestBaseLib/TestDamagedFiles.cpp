@@ -3,6 +3,7 @@
 #include "BaseLib/ArrayBlockSorted.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplateEmbedded.h"
+#include "BaseLib/BufferedFile.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/CharsImmutable.h"
 #include "BaseLib/ChunkFile.h"
@@ -943,16 +944,17 @@ void TestDamagedTreeDepth(void)
 		pi = cTree.InsertOnRightOfChildren(pi);
 		*pi = i;
 	}
-	//The paths come to 2 MB.  A file in memory has that twice as it grows, which an HCP65 program may not have.
+	//The paths come to 2 MB.  A file in memory has that twice as it grows, which an HCP65 program may not have.  They're
+	//half a million numbers, each a write and a read of its own, so they're buffered: a card's file is slow at that.
 	cFileUtil.RemoveDir("Output" _FS_ "DamagedTreeDepth");
 	AssertTrue(cFileUtil.MakeDir("Output" _FS_ "DamagedTreeDepth"));
-	cFile.Init(DiskFile("Output" _FS_ "DamagedTreeDepth" _FS_ "Tree.dat"));
+	cFile.Init(BufferedFile(DiskFile("Output" _FS_ "DamagedTreeDepth" _FS_ "Tree.dat"), 16 KB));
 	AssertTrue(cFile.Open(EFM_Write_Create));
 	AssertTrue(cTree.WriteTreeTemplate(&cFile));
 	cTree.Kill();
-	cFile.Close();
+	AssertTrue(cFile.Close());	//It writes what's still in the buffer.
 
-	cFile.Open(EFM_Read);
+	AssertTrue(cFile.Open(EFM_Read));
 	AssertTrue(cTreeIn.ReadTreeTemplate(&cFile));
 	cFile.Close();
 	cFile.Kill();

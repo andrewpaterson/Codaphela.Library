@@ -5,7 +5,7 @@ say) and is one itself, so a [`CFileBasic`] reads and writes through it as throu
 from a buffer it fills from the wrapped file a buffer at a time, and small writes are gathered in the buffer and
 passed on when it is full, or at a Seek, Flush, Close or read.  A read or write larger than the buffer goes straight
 to the wrapped file.  Bytes that can't be written stay in the buffer, and the call that tried to write them fails.
-Only tests use it: TestBufferedFile, and TestStandardLib's tests that save collections through
+Only tests use it: TestBufferedFile, TestDamagedTreeDepth, and TestStandardLib's tests that save collections through
 [`BufferedFile`] over a disk file.
 
 The helper [`BufferedFile`] makes one with NewMalloc, initialises it around a file and marks it for its holder
