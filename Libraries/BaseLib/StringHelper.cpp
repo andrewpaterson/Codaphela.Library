@@ -311,6 +311,31 @@ template bool StringHasAtIgnoreCase<lsize>(const char* szText, lsize uiLength, l
 
 ////////////////////////////////////////////////////////////////////////////////////
 //
+// The prefix is counted first, so the bytes it has aren't counted again in the suffix.
+//
+////////////////////////////////////////////////////////////////////////////////////
+void FindCommonEnds(const char* sz1, size uiLength1, const char* sz2, size uiLength2, size* puiPrefix, size* puiSuffix)
+{
+	size	uiPrefix;
+	size	uiSuffix;
+
+	uiPrefix = 0;
+	while ((uiPrefix < uiLength1) && (uiPrefix < uiLength2) && (sz1[uiPrefix] == sz2[uiPrefix]))
+	{
+		uiPrefix++;
+	}
+	uiSuffix = 0;
+	while ((uiSuffix < uiLength1 - uiPrefix) && (uiSuffix < uiLength2 - uiPrefix) && (sz1[uiLength1 - 1 - uiSuffix] == sz2[uiLength2 - 1 - uiSuffix]))
+	{
+		uiSuffix++;
+	}
+	*puiPrefix = uiPrefix;
+	*puiSuffix = uiSuffix;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
 // The first of a list's texts that szText ends with.
 //
 ////////////////////////////////////////////////////////////////////////////////////

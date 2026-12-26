@@ -101,6 +101,10 @@ bool StringHasAt(const char* szText, COUNT uiLength, COUNT iStart, const char* s
 template<class COUNT>
 bool StringHasAtIgnoreCase(const char* szText, COUNT uiLength, COUNT iStart, const char* szString);
 
+//How many bytes two texts both start with and, of the rest, how many they both end with.  Either can stop inside a
+//UTF-8 character.
+void		FindCommonEnds(const char* sz1, size uiLength1, const char* sz2, size uiLength2, size* puiPrefix, size* puiSuffix);
+
 char*		StrCpySafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCatSafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive);

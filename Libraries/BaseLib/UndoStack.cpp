@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "ArrayElementNotFound.h"
+#include "StringHelper.h"
 #include "UndoStack.h"
 
 
@@ -211,16 +212,7 @@ void CUndoStack::SetDifference(SUndoSnapshot* psSnapshot, char* szState, const c
 
 	uiStateLength = strlen(szState);
 	uiNextLength = strlen(szNext);
-	uiPrefix = 0;
-	while ((uiPrefix < uiStateLength) && (uiPrefix < uiNextLength) && (szState[uiPrefix] == szNext[uiPrefix]))
-	{
-		uiPrefix++;
-	}
-	uiSuffix = 0;
-	while ((uiSuffix < uiStateLength - uiPrefix) && (uiSuffix < uiNextLength - uiPrefix) && (szState[uiStateLength - 1 - uiSuffix] == szNext[uiNextLength - 1 - uiSuffix]))
-	{
-		uiSuffix++;
-	}
+	FindCommonEnds(szState, uiStateLength, szNext, uiNextLength, &uiPrefix, &uiSuffix);
 	psSnapshot->uiPrefix = uiPrefix;
 	psSnapshot->uiSuffix = uiSuffix;
 	psSnapshot->szMiddle.Clear();

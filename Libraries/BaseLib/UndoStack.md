@@ -222,9 +222,9 @@ an undo ends what could be redone.
 ### [`CUndoStack::SetDifference`]
 
 Sets psSnapshot to keep szState as its difference from szNext, the state after it.  It counts the bytes the two start
-with, then the bytes they end with out of what is left, and copies what szState has between them into szMiddle.  It
-compares bytes, so the two ends can stop inside a UTF-8 character; Get puts the same bytes back, so that doesn't
-matter here.
+with, then the bytes they end with out of what is left ([`FindCommonEnds`]), and copies what szState has between them
+into szMiddle.  It compares bytes, so the two ends can stop inside a UTF-8 character; Get puts the same bytes back, so
+that doesn't matter here.
 
 - `psSnapshot`: the snapshot to set.
 - `szState`: its state, whole.
