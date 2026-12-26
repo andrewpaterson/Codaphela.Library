@@ -310,44 +310,21 @@ bool CCPP65IRFrontEnd::WriteBody(CCPPFunction* pcFunction)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::CovariantThunk(CCPPFunction* pcFunction)
 {
-	CArrayTemplate<SIRReference>	asValues;
 	CCPPFunction*					pcOverrider;
-	SCPP65Type*						psType;
-	SIRReference					sAddress;
-	SIRReference					sValue;
 	SIRReference					sResult;
 	SIRReference					sMoved;
 	SIRType							sOffsetType;
 	SIRType							sReturn;
-	size							ui;
-	int32							iIndex;
 
 	pcOverrider = pcFunction->mpcCovariantOf;
 	if (msThis.IsNone() || !msResult.IsNone() || pcFunction->mbVariadic)
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	iIndex = 1;
-	asValues.Init();
-	for (ui = 0; ui < pcFunction->mapsParameters.NumElements(); ui++)
+	if (!PassParameters(pcFunction, msThis))
 	{
-		psType = pcFunction->mapsParameters.GetPtr(ui);
-		if (psType->IsClass() || !IsSupportedType(psType) || psType->IsVoid() || psType->IsArray())
-		{
-			asValues.Kill();
-			return Unsupported(__FILE__, __LINE__);
-		}
-		sAddress = mpcFunction->Add(mpcBlock, IRO_ArgAddress, IRType(IRTK_Pointer), mpcFunction->AddInteger(IRType(IRTK_I32), iIndex));
-		sValue = mpcFunction->Load(mpcBlock, IRTypeOf(psType), sAddress);
-		asValues.Add(&sValue);
-		iIndex++;
+		return false;
 	}
-	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), msThis);
-	for (ui = 0; ui < asValues.NumElements(); ui++)
-	{
-		mpcFunction->Argument(mpcBlock, IRTypeOf(pcFunction->mapsParameters.GetPtr(ui)), *asValues.Get(ui));
-	}
-	asValues.Kill();
 	sReturn = ReturnIRType(pcFunction->mpsReturn);
 	sResult = mpcFunction->Call(mpcBlock, sReturn, FunctionSymbol(pcOverrider), -1, true);
 	TestThrown(pcOverrider, FunctionSymbol(pcOverrider));
@@ -366,6 +343,48 @@ bool CCPP65IRFrontEnd::CovariantThunk(CCPPFunction* pcFunction)
 	}
 	sResult = mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sResult, sMoved);
 	mpcBlock->Return(sReturn, sResult);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The arguments of a call that stands for pcFunction's own, whose body this is
+// in: sThis and pcFunction's parameters (scalars and references only).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::PassParameters(CCPPFunction* pcFunction, SIRReference sThis)
+{
+	CArrayTemplate<SIRReference>	asValues;
+	SCPP65Type*						psType;
+	SIRReference					sAddress;
+	SIRReference					sValue;
+	size							ui;
+	int32							iIndex;
+
+	//The IR parameters after this and the result's address, loaded before the arguments are passed: a call's arguments
+	//come straight before it.
+	iIndex = (msThis.IsNone() ? 0 : 1) + (msResult.IsNone() ? 0 : 1);
+	asValues.Init();
+	for (ui = 0; ui < pcFunction->mapsParameters.NumElements(); ui++)
+	{
+		psType = pcFunction->mapsParameters.GetPtr(ui);
+		if (psType->IsClass() || !IsSupportedType(psType) || psType->IsVoid() || psType->IsArray())
+		{
+			asValues.Kill();
+			return Unsupported(__FILE__, __LINE__);
+		}
+		sAddress = mpcFunction->Add(mpcBlock, IRO_ArgAddress, IRType(IRTK_Pointer), mpcFunction->AddInteger(IRType(IRTK_I32), iIndex));
+		sValue = mpcFunction->Load(mpcBlock, IRTypeOf(psType), sAddress);
+		asValues.Add(&sValue);
+		iIndex++;
+	}
+	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sThis);
+	for (ui = 0; ui < asValues.NumElements(); ui++)
+	{
+		mpcFunction->Argument(mpcBlock, IRTypeOf(pcFunction->mapsParameters.GetPtr(ui)), *asValues.Get(ui));
+	}
+	asValues.Kill();
 	return true;
 }
 

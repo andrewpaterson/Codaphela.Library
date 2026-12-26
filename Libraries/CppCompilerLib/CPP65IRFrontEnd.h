@@ -580,6 +580,7 @@ protected:
 	bool			IsObjectOf(CCPPSyntax* pcExpression, CCPPClass* pcClass);
 	bool			InheritedConstructorCall(SCPP65IRPlace* psBase);
 	bool			CovariantThunk(CCPPFunction* pcFunction);
+	bool			PassParameters(CCPPFunction* pcFunction, SIRReference sThis);
 	bool			ConditionValue(CCPPSyntax* pcExpression, SCPP65IRValue* psValue);
 	bool			Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIRBlock* pcFalse);
 	bool			FullCondition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIRBlock* pcFalse);

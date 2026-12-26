@@ -2790,40 +2790,14 @@ SIRReference CCPP65IRFrontEnd::BaseVTT(CCPPClass* pcClass, SIRReference sVTT, CC
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::InheritedConstructorCall(SCPP65IRPlace* psBase)
 {
-	CArrayTemplate<SIRReference>	asValues;
-	SCPP65Type*		psType;
-	SIRReference	sValue;
-	SIRReference	sAddress;
-	size			ui;
-	int32			iIndex;
-
 	if (mpcCPPFunction->mpcInherited->mpcClass->HasVirtualBases())
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	//The IR parameters after this and the result's address, loaded before the arguments are passed: a call's arguments
-	//come straight before it.
-	iIndex = (msThis.IsNone() ? 0 : 1) + (msResult.IsNone() ? 0 : 1);
-	asValues.Init();
-	for (ui = 0; ui < mpcCPPFunction->mapsParameters.NumElements(); ui++)
+	if (!PassParameters(mpcCPPFunction, psBase->sAddress))
 	{
-		psType = mpcCPPFunction->mapsParameters.GetPtr(ui);
-		if (psType->IsClass() || !IsSupportedType(psType) || psType->IsVoid() || psType->IsArray())
-		{
-			asValues.Kill();
-			return Unsupported(__FILE__, __LINE__);
-		}
-		sAddress = mpcFunction->Add(mpcBlock, IRO_ArgAddress, IRType(IRTK_Pointer), mpcFunction->AddInteger(IRType(IRTK_I32), iIndex));
-		sValue = mpcFunction->Load(mpcBlock, IRTypeOf(psType), sAddress);
-		asValues.Add(&sValue);
-		iIndex++;
+		return false;
 	}
-	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), psBase->sAddress);
-	for (ui = 0; ui < asValues.NumElements(); ui++)
-	{
-		mpcFunction->Argument(mpcBlock, IRTypeOf(mpcCPPFunction->mapsParameters.GetPtr(ui)), *asValues.Get(ui));
-	}
-	asValues.Kill();
 	mpcFunction->Call(mpcBlock, IRType(IRTK_None), FunctionSymbol(mpcCPPFunction->mpcInherited), -1, true);
 	TestThrown(mpcCPPFunction->mpcInherited, FunctionSymbol(mpcCPPFunction->mpcInherited));
 	return true;
