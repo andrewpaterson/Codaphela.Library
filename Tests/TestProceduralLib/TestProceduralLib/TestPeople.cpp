@@ -902,6 +902,22 @@ static void TestPersonThefts(void)
 	AssertTrue(PassUntilDone(&pWorld, 5, 100));
 	AssertInt(TEST_CELL_ALONG, pWorld->GetPlace(5).uiLow);
 
+	//They're gone after as they move, and not to where they were.
+	pWorld->GetCase(0)->uiState = CS_Sent;
+	pWorld->GetSteps()->Get(4)->Init();
+	pWorld->SetPlace(4, sPost);
+	pWorld->GetSteps()->Get(5)->Init();
+	sPost.Init(10, 0);
+	pWorld->SetPlace(5, sPost);
+	AssertTrue(BeginAbout(&pWorld, 5, PTA_Arrest, 4));
+	AssertInt(30, pWorld->GetSteps()->Get(5)->sPlace.uiLow);
+	sPost.Init(16, 0);
+	pWorld->SetPlace(4, sPost);
+	pWorld->GetSteps()->Aim(&pWorld, 5);
+	AssertInt(16, pWorld->GetSteps()->Get(5)->sPlace.uiLow);
+	AssertInt(6, (uint16)(pWorld->GetSteps()->Get(5)->uiEnds - pWorld->GetSteps()->Get(5)->uiBegan));
+	AssertTrue(PassUntilDone(&pWorld, 5, 100));
+
 	//They go along with it, and are let go some hours later.
 	AssertInt(CS_Caught, pWorld->GetCase(0)->uiState);
 	AssertInt(PTA_BeHeld, pWorld->GetTaskOf(4));

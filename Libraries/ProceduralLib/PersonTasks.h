@@ -95,6 +95,7 @@ enum EPersonTask
 	PTA_TellPolice,		//What they saw, or what was done to them.
 	PTA_Arrest,			//By an officer: after them, and to a cell with them.
 	PTA_BeHeld,			//They go with the officer, and are there until they're let go.
+	PTA_ArrestIdly,		//The same as PTA_Arrest by an officer who won't run for it.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -204,6 +205,7 @@ extern const STaskKind gasPersonTasks[PTA_Num];
 
 
 bool	IsWorkTask(uint16 uiTask);
+bool	IsArrestTask(uint16 uiTask);
 bool	IsDressForOut(uint8 uiDress);
 bool	IsTaskOutdoors(uint16 uiTask);
 bool	IsTaskUndressed(uint16 uiTask);

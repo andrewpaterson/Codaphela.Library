@@ -353,6 +353,37 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Someone on their way to what moves, such as somebody they're after, goes to where it is now.  If that can't be found they
+// go on to where it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CStepQueue::Aim(CBehaviourWorld* pcWorld, uint16 uiWho)
+{
+	const STaskStep*	psStep;
+	SDoing*				psDoing;
+	SPlace				sWas;
+
+	psStep = GetStep(pcWorld, uiWho);
+	psDoing = Get(uiWho);
+	if ((psStep == NULL) || (psStep->uiAct != TA_Go) || ((psDoing->uiFlags & DOING_ARRIVED) != 0))
+	{
+		return;
+	}
+	sWas = psDoing->sPlace;
+	if (!FindPlace(pcWorld, uiWho, psStep))
+	{
+		psDoing->sPlace = sWas;
+		return;
+	}
+	if (!psDoing->sPlace.Is(sWas))
+	{
+		psDoing->uiEnds = (uint16)(psDoing->uiBegan + pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // True if they're free, now, to begin on it.  False if it isn't strong
 // enough, or they've first to finish what they're at and tidy up: then
 // they're free a turn or a few later, and choose again.

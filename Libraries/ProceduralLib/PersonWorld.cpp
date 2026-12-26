@@ -261,7 +261,12 @@ void CPersonWorld::NextMinute(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::TakeTurn(uint16 uiWho)
 {
+	Chase(uiWho);
 	CCreatureWorld::TakeTurn(uiWho);
+	if (IsCalled(uiWho))
+	{
+		Decide(uiWho);
+	}
 	Claim(uiWho);
 }
 
@@ -995,7 +1000,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Beat:
 		return true;
 	case PAT_Cell:
-		psCase = FindCaseOf((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Arrest) ? GetThem(uiWho) : uiWho, CS_Caught);
+		psCase = FindCaseOf(IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask) ? GetThem(uiWho) : uiWho, CS_Caught);
 		if (psCase == NULL)
 		{
 			return false;

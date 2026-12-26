@@ -83,6 +83,7 @@ public:
 	EStepsTurn			TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho);
 	bool				BreakIn(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWant);
 	void				Arrive(uint16 uiWho);
+	void				Aim(CBehaviourWorld* pcWorld, uint16 uiWho);
 	void				SetSeen(uint16 uiWho, bool bSeen);
 
 	SDoing*				Get(uint16 uiWho);

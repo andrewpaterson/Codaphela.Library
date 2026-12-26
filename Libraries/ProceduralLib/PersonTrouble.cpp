@@ -46,9 +46,12 @@
 #define CHASE_MOST			240		//and that they're after somebody for.
 #define OFFICER_FAR			120		//Minutes.
 #define FLEE_FAR			8
+#define CATCH_FAR			1
+#define FLEE_AT_ONCE		3		//All but one time in one more than this.
 #define HELD_LEAST			(4 * 60)
 #define HELD_MOST			(10 * 60)
 #define FINE				40		//For somebody there's no cell for.
+#define BEHELD_ON_WAY		1		//The step of PTA_BeHeld that's the way to the cell.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -89,15 +92,15 @@ SCase* CPersonWorld::FindCaseOf(uint16 uiWho, uint8 uiState)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsLockedUp(uint16 uiWho)
 {
-	return (mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpSteps->Get(uiWho)->uiStep > 0);
+	return (mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpSteps->Get(uiWho)->uiStep > BEHELD_ON_WAY);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Whoever's been caught does nothing but what they're told, an officer who's sent goes
-// after whom they're sent for, and one who sees an officer coming may run.  False if the
-// police have nothing to do with them.
+// after whom they're sent for, and one who sees an officer coming runs, though not always
+// at once.  False if the police have nothing to do with them.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
@@ -113,18 +116,94 @@ bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
 			psWant->Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
 			return true;
 		}
-		if ((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Arrest)))
+		if ((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask)))
 		{
-			psWant->Init(PTA_Arrest, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Wanted, psCase->uiWho);
+			psWant->Init((uint16)(IsIdle(uiWho) ? PTA_ArrestIdly : PTA_Arrest), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Wanted, psCase->uiWho);
 			return true;
 		}
-		if ((psCase->uiWho == uiWho) && (psCase->uiState == CS_Sent) && !IsAsleep(uiWho) && !IsHome(uiWho) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(psCase->uiOfficer)) <= FLEE_FAR) && (Random(0, 1) == 0))
+		if ((psCase->uiWho == uiWho) && IsComingFor(psCase) && (Random(0, FLEE_AT_ONCE) != 0))
 		{
 			psWant->Init(CTA_Leave, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, psCase->uiOfficer);
 			return true;
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether whoever it's about can see an officer coming for them, and could run.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsComingFor(SCase* psCase)
+{
+	return (psCase->uiState == CS_Sent) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) && !IsAsleep(psCase->uiWho) && !IsHome(psCase->uiWho) &&
+		(GetDistance(psCase->uiWho, GetPlace(psCase->uiWho), GetPlace(psCase->uiOfficer)) <= FLEE_FAR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The few who wouldn't run for anything.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsIdle(uint16 uiWho)
+{
+	return (GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Lively) == SS_Second) && (GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Driven) == SS_Second);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the police are the next thing on somebody's mind, and they aren't seeing to it
+// yet: they don't wait until they'd think again.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsCalled(uint16 uiWho)
+{
+	SCase*	psCase;
+	uint16	uiTask;
+	uint8	ui;
+
+	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	for (ui = 0; ui < NumCases(); ui++)
+	{
+		psCase = GetCase(ui);
+		if (((psCase->uiOfficer == uiWho) && (psCase->uiState == CS_Sent) && !IsArrestTask(uiTask)) ||
+			((psCase->uiWho == uiWho) && (psCase->uiState == CS_Caught) && (uiTask != PTA_BeHeld)) ||
+			((psCase->uiWho == uiWho) && (uiTask != CTA_Leave) && IsComingFor(psCase)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An officer who's after somebody goes on after them as they move, and has them as soon
+// as they're by them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Chase(uint16 uiWho)
+{
+	SDoing*	psDoing;
+	uint16	uiThem;
+
+	psDoing = mpSteps->Get(uiWho);
+	uiThem = psDoing->sWant.sReason.uiWho;
+	if (!IsArrestTask(psDoing->sWant.uiTask) || (psDoing->uiStep != 0) || (uiThem == BEHAVIOUR_NONE) || (FindCaseOf(uiThem, CS_Sent) == NULL))
+	{
+		return;
+	}
+	if ((GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiThem)) <= CATCH_FAR) && Catch(uiWho, uiThem))
+	{
+		mpSteps->Arrive(uiWho);
+		return;
+	}
+	mpSteps->Aim(this, uiWho);
 }
 
 
@@ -232,6 +311,10 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	{
 		Tell(uiWho);
 		return true;
+	}
+	if ((psStep->uiAct == PAC_Catch) && (uiThem != BEHAVIOUR_NONE) && (FindCaseOf(uiThem, CS_Caught) != NULL))
+	{
+		return true;  //On the way.
 	}
 	if ((uiThem == BEHAVIOUR_NONE) || !IsNearby(uiWho, uiThem))
 	{
@@ -476,7 +559,7 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 	if (!FindCell(uiWho, &psCase->sPlace))
 	{
 		mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, FINE);
-		psCase->uiUntil = muiNow;
+		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
 	}
 	psCase->uiState = CS_Caught;

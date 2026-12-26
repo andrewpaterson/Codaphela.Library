@@ -303,6 +303,10 @@ protected:
 	void				FindTheft(uint16 uiWho, SWant* psWant);
 	void				FindFight(uint16 uiWho, SWant* psWant);
 	bool				FindPolice(uint16 uiWho, SWant* psWant);
+	bool				IsCalled(uint16 uiWho);
+	bool				IsComingFor(SCase* psCase);
+	bool				IsIdle(uint16 uiWho);
+	void				Chase(uint16 uiWho);
 	bool				DoTrouble(uint16 uiWho, const STaskStep* psStep);
 	bool				Steal(uint16 uiWho, uint16 uiFrom);
 	bool				Hit(uint16 uiWho, uint16 uiOther);
