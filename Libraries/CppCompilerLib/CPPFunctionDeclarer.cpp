@@ -437,7 +437,6 @@ bool CCPPFunctionDeclarer::GivesFriendDefaults(SCPPSignature* psSignature)
 }
 
 
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A declaration of a function declared before: it returns what the others

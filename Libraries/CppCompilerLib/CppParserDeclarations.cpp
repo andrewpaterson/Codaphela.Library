@@ -597,7 +597,8 @@ CCPPSyntaxDeclaration* CCPPParser::ParseSimpleDeclaration(CCPPSyntax* pcParent, 
 
 		if ((pcSpecifiers->muiFlags & CPPDS_FRIEND) && pcDeclarator->IsFunction() && !pcDeclarator->NamesSpecialisation())
 		{
-			CheckFriendDefaults(pcDeclarator);
+			//[dcl.fct.default] 4
+			CheckNoDefaults(pcDeclarator, (char*)"A friend declaration gives a default argument only where it defines the function");
 		}
 
 		//The name is declared before its initialiser.  [basic.scope.pdecl]
@@ -1608,9 +1609,6 @@ void CCPPParser::CheckDefaulted(CCPPSyntaxDeclarator* pcDeclarator)
 {
 	CCPPSyntaxName*				pcName;
 	CCPPSyntaxNameComponent*	pcLast;
-	CCPPSyntaxFunctionSuffix*	pcSuffix;
-	CCPPSyntaxParameter*		pcParameter;
-	size						i;
 
 	pcName = pcDeclarator->GetName();
 	pcLast = pcName ? pcName->GetLast() : NULL;
@@ -1623,40 +1621,26 @@ void CCPPParser::CheckDefaulted(CCPPSyntaxDeclarator* pcDeclarator)
 		ErrorAt(pcLast->miFirstToken, (char*)"Only a constructor that takes nothing or its own class, a destructor or an operator= that takes its own class is = default");
 		return;
 	}
-	pcSuffix = pcDeclarator->GetFunctionSuffix();
-	for (i = 0; pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
-	{
-		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault)
-		{
-			ErrorAt(pcParameter->miFirstToken, (char*)"A function that is = default has no default argument");
-			return;
-		}
-	}
+	CheckNoDefaults(pcDeclarator, (char*)"A function that is = default has no default argument");
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// friend int F(int a = 3); in a class: a friend declaration that gives a
-// default argument is a definition.  [dcl.fct.default] 4
+// A function's declaration that may give no default argument: szError at
+// the first it gives.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPParser::CheckFriendDefaults(CCPPSyntaxDeclarator* pcDeclarator)
+void CCPPParser::CheckNoDefaults(CCPPSyntaxDeclarator* pcDeclarator, char* szError)
 {
-	CCPPSyntaxFunctionSuffix*	pcSuffix;
-	CCPPSyntaxParameter*		pcParameter;
-	size						i;
+	CCPPSyntaxParameter*	pcParameter;
+	size					uiParameter;
 
-	pcSuffix = pcDeclarator->GetFunctionSuffix();
-	for (i = 0; pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
+	uiParameter = 0;
+	pcParameter = pcDeclarator->NextDefaulted(&uiParameter);
+	if (pcParameter)
 	{
-		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault)
-		{
-			ErrorAt(pcParameter->miFirstToken, (char*)"A friend declaration gives a default argument only where it defines the function");
-			return;
-		}
+		ErrorAt(pcParameter->miFirstToken, szError);
 	}
 }
 
