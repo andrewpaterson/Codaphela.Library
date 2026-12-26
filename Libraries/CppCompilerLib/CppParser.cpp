@@ -48,6 +48,7 @@ void CCPPParser::Init(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree)
 	mcDerivedClasses.Init();
 	muiSpecialisedBases = 0;
 	masSpecialisationScopes.Init();
+	mbParsed = false;
 	mbNoGreater = false;
 	mbLambdaDeclarator = false;
 	mbMemberName = false;
@@ -123,6 +124,8 @@ bool CCPPParser::Parse(void)
 
 	ParseDeclarations(&pcRoot->macpDeclarations, pcRoot, false);
 	pcRoot->SetTokens(0, NumTokens() - 1);
+	mbParsed = true;
+	UnbindSpecialisedMembers(0);
 	return miErrors == 0;
 }
 

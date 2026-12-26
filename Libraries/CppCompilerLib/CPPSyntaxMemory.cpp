@@ -81,6 +81,17 @@ size CCPPSyntaxMemory::NumSyntaxes(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node, by the order they were made in.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPSyntaxMemory::GetSyntax(size uiSyntax)
+{
+	return mapcSyntaxes.GetPtr(uiSyntax);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The nodes made since there were uiSyntaxes are killed (a tentative
 // parse's).  Nodes in an arena are freed; the memory's own chunks keep
 // theirs until Kill.

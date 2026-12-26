@@ -113,6 +113,15 @@ struct SCPPSpecialisationScope
 typedef CArrayTemplate<SCPPSpecialisationScope>	CArraySpecialisationScopes;
 
 
+//What a part of a name after a :: is wanted for (CCPPParser::IsOtherMember).
+enum ECPPMemberWanted
+{
+	CPPMW_Value,		//An expression's name.
+	CPPMW_Type,			//A type's.
+	CPPMW_Qualifier,	//What the parts after it are members of.
+};
+
+
 enum ECPPDeclarationContext
 {
 	CPPDC_Namespace,
@@ -165,6 +174,7 @@ protected:
 	CHashMapLongTemplate<CCPPSyntaxClassSpecifier*>	mcDerivedClasses;	//Each class with bases, by its scope (BaseMember).
 	size					muiSpecialisedBases;	//Bases written as an explicit specialisation, and names that wait for a base's instance, so far.
 	CArraySpecialisationScopes	masSpecialisationScopes;	//The members of each partial and explicit specialisation of a class template (SpecialisationMember).
+	bool					mbParsed;		//The whole unit is parsed: what is read now is a declaration that was left (LoadDeclaration).
 	bool					mbNoGreater;			//In a template argument list, where '>' ends the argument.
 	bool					mbLambdaDeclarator;		//A lambda's parameters are being read: mutable is one of their qualifiers.
 	bool					mbMemberName;			//The name after . or ->, which is a member of a type the parser doesn't know.
@@ -384,8 +394,12 @@ protected:
 	CCPPSymbol*						FindSpecialisedBaseMember(CCPPScope* pcClass, int64 lliName, int iDepth);
 	CCPPSymbol*						SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName);
 	CCPPSymbol*						QualifyingTemplate(CCPPSyntaxNameComponent* pcQualifier);
-	bool							IsSpecialisedMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, CCPPSymbol* pcSymbol);
-	bool							IsOtherMember(CCPPSymbol* pcMember, CCPPSymbol* pcSymbol);
+	void							UnbindSpecialisedMembers(size uiSyntax);
+	void							UnbindSpecialisedMember(CCPPSyntaxName* pcName);
+	bool							IsSpecialisedMember(CCPPSyntaxNameComponent* pcQualifier, CCPPSymbol* pcSymbol, ECPPMemberWanted eWanted);
+	static bool						IsOtherMember(CCPPSymbol* pcMember, CCPPSymbol* pcSymbol, ECPPMemberWanted eWanted);
+	bool							IsUnknownMember(CCPPSyntaxName* pcName);
+	bool							IsInTemplate(CCPPSymbol* pcTemplate);
 	void							CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
 	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcNamed);
 	bool							IsMemberSpecialisation(CCPPSyntaxClassSpecifier* pcClass);

@@ -525,7 +525,8 @@ bool CCPPParser::ReadDeclaration(CCPPSyntaxLazyDeclaration* pcLazy)
 // (ReadDeclaration), otherwise parses it where it was in its namespace,
 // with the parser as it was there, and puts it in place of the
 // placeholder.  The parser is put back as it was.  Then its class's member
-// functions defined outside it are loaded.
+// functions defined outside it are loaded.  Once the unit is parsed, its
+// names are unbound here as the others were then (UnbindSpecialisedMembers).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPParser::LoadDeclaration(CCPPSyntaxLazyDeclaration* pcLazy)
@@ -542,11 +543,17 @@ void CCPPParser::LoadDeclaration(CCPPSyntaxLazyDeclaration* pcLazy)
 	CArrayTemplate<CCPPSymbol*>*	papcRecorded;
 	CCPPScope*						pcRecordScope;
 	CCPPSyntaxDeclaration*			pcDeclaration;
+	size							uiSyntaxes;
 
 	pcLazy->mbLoaded = true;
 	muiLazyLoaded++;
+	uiSyntaxes = mpcMemory->NumSyntaxes();
 	if (ReadDeclaration(pcLazy))
 	{
+		if (mbParsed)
+		{
+			UnbindSpecialisedMembers(uiSyntaxes);
+		}
 		LoadMembers(pcLazy);
 		return;
 	}
@@ -595,6 +602,10 @@ void CCPPParser::LoadDeclaration(CCPPSyntaxLazyDeclaration* pcLazy)
 	mbMemberName = bMemberName;
 	RestoreState(&sState);
 	Rewind(sPosition);
+	if (mbParsed)
+	{
+		UnbindSpecialisedMembers(uiSyntaxes);
+	}
 
 	LoadMembers(pcLazy);
 }

@@ -890,7 +890,8 @@ TempSpecialisationTypeOtherInstanceRefused TempSpecialisationTypeAsValueRefused
 TempPartialSpecialisationTypeForValue TempSpecialisationTypenameOfValueRefused
 TempSpecialisationNestedClassDefinedOutside TempSpecialisationNestedClassFirstNeeded
 TempSpecialisationNestedClassNotDefinedRefused TempSpecialisationMemberOther*
-TempSpecialisationMemberPrivate* -->
+TempSpecialisationMemberPrivate* TempSpecialisationMemberLater TempSpecialisationMemberValueForType
+TempSpecialisationMemberTypeLater TempSpecialisationMemberTypeLaterRefused -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares, none
 of the primary template's, and one defined outside it has its parameter list,
@@ -906,6 +907,20 @@ enumerator, or an array of another size, called, read or its address taken
 `B<int*>::k` is taken (`#!case TempSpecialisationMemberOtherAccess`), and the other way round
 refused (`#!case TempSpecialisationMemberPrivateRefused`), in a template that names `B<T>::k` too
 (`#!case TempSpecialisationMemberPrivateInTemplateRefused`).
+
+The specialisation may be written after the template that names the member, as long as it comes before
+the first use that would choose it ([temp.class.spec] p1).  `template<class T> int Get() { return
+B<T>::k; }` reads what each instance declares, in its body, a default argument, an array's bound, a
+template's argument, an alias or a class nested in the instance
+(`#!case TempSpecialisationMemberLater`).  Without `typename`, `B<T>::k` is a value though `B` has a type
+of the name: `(B<T>::k) + p`, `B<T>::k * p` and `B<T>::f(4)` are a sum, a product and a call
+(`#!case TempSpecialisationMemberValueForType`).  With it, it is a type though `B` has a value
+(`#!case TempSpecialisationMemberTypeLater`).  An instance in which it is the other is refused
+(`#!case TempSpecialisationMemberTypeLaterRefused`), and so is one whose specialisation, written later,
+has it private (`#!case TempSpecialisationMemberPrivateLaterRefused`).  The parser binds such a name to
+the class template's member as it reads it, and once the unit is read unbinds those whose class
+template has specialisations, for each instance to look up its own
+([`CCPPParser::UnbindSpecialisedMembers`]).
 
 A member type that only a specialisation declares is a type where it is named through an
 instance, with no `typename`: with `template<class T> struct A { };` and

@@ -2091,6 +2091,7 @@ ECPPDeclSpecifierStep CCPPParser::ParseNamedDeclSpecifier(CCPPSyntaxDeclSpecifie
 	}
 
 	pcSymbol = pcName->mpcSymbol;
+	pcSymbol = (pcSymbol && pcSymbol->IsType() && IsUnknownMember(pcName)) ? NULL : pcSymbol;
 	if (!pcSymbol && IsSkimming(sPosition.iToken) && Peek(0) && Peek(0)->IsReservedWord() && pcName->IsSimple() && (IsDeclSpecifierKeyword(((CCTReservedWord*)Peek(0))->GetToken()) || IsSimpleTypeKeyword(((CCTReservedWord*)Peek(0))->GetToken())))
 	{
 		//An unknown name before a type keyword in a skimmed header is an undefined macro, as in __MINGW_IMPORT int x;
