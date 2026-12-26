@@ -248,10 +248,12 @@ public:
 	bool			IsCopyDeleted(CCPPClass* pcClass);
 	bool			IsMoveDeleted(CCPPClass* pcClass);
 	bool			IsAssignmentDeleted(CCPPClass* pcClass, bool bRvalue = false);
+	bool			ReachesCopier(CCPPClass* pcClass, CCPPClass* pcAssigned, bool bAssignment, bool bRvalue, CCPPSyntax* pcNode);
 	bool			MovesParts(CCPPClass* pcClass, bool bAssignment);
 	bool			CopiesFromConst(CCPPClass* pcClass, bool bAssignment);
 	bool			CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
 	bool			CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject);
+	CCPPSyntaxDeclarator*	DefaultedCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
 	bool			IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment);
 	ECPPCopier		FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject, CCPPFunction** ppcFunction);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);

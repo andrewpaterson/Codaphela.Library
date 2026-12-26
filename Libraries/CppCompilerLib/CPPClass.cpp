@@ -72,8 +72,8 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	mbPlaceholder = false;
 	mpcCopyAssignment = NULL;
 	mpcMoveAssignment = NULL;
-	mbDefaultedAssignment = false;
-	mbDefaultedMoveAssignment = false;
+	mpcDefaultedAssignment = NULL;
+	mpcDefaultedMoveAssignment = NULL;
 	mpsLambda = NULL;
 	mpcDeleting = NULL;
 }
@@ -658,11 +658,11 @@ bool CCPPClass::NeedsDestructor(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPClass::HasMoveAssignment(void)
 {
-	if (GetCopier(true, true, true) || mbDefaultedMoveAssignment)
+	if (GetCopier(true, true, true) || mpcDefaultedMoveAssignment)
 	{
 		return true;
 	}
-	if (mpsLambda || GetCopier(true, false, true) || mbDefaultedAssignment || GetCopier(false, false, true) || GetCopier(false, true, true))
+	if (mpsLambda || GetCopier(true, false, true) || mpcDefaultedAssignment || GetCopier(false, false, true) || GetCopier(false, true, true))
 	{
 		return false;
 	}
@@ -684,7 +684,7 @@ bool CCPPClass::HasMoveConstructor(void)
 	{
 		return true;
 	}
-	if (GetCopier(false, false, true) || GetCopier(true, false, true) || mbDefaultedAssignment || GetCopier(true, true, true) || mbDefaultedMoveAssignment)
+	if (GetCopier(false, false, true) || GetCopier(true, false, true) || mpcDefaultedAssignment || GetCopier(true, true, true) || mpcDefaultedMoveAssignment)
 	{
 		return false;
 	}

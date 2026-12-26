@@ -1072,6 +1072,7 @@ CCPPFunction* CCPPFunctionDeclarer::ImplicitAssignment(CCPPClass* pcClass, bool 
 	(*ppcFunction)->mbDefined = true;
 	(*ppcFunction)->mapsParameters.Add(mpcTypes->Reference(psParameter, bMove));
 	(*ppcFunction)->mbInline = true;
+	(*ppcFunction)->mpcDeclarator = bMove ? pcClass->mpcDefaultedMoveAssignment : pcClass->mpcDefaultedAssignment;
 	(*ppcFunction)->mbDeleted = !bMove && mpcUnit->GetBinder()->IsAssignmentDeleted(pcClass, false);
 	return *ppcFunction;
 }
@@ -1486,7 +1487,8 @@ bool CCPPFunctionDeclarer::CheckDefaultedOrDeleted(CCPPFunction* pcFunction, CCP
 //
 // A class's own operator=(...) = default, which the class doesn't declare:
 // = does what it would (CCPPClasses::ClassMember), but the class keeps that
-// it declares a copy or a move assignment (CCPPClass::HasMoveAssignment).
+// it declares a copy or a move assignment (CCPPClass::HasMoveAssignment),
+// which has the access it is declared with (CCPPBinder::ReachesCopier).
 // It takes its own class, as one defined outside the class must
 // (CheckDefaultedOrDeleted): an error (and false) if not.
 // [dcl.fct.def.default] 1, [class.copy] 20
@@ -1511,11 +1513,11 @@ bool CCPPFunctionDeclarer::CheckDefaultedAssignment(CCPPClass* pcClass, CCPPSynt
 	}
 	if (psParameter->IsRvalueReference())
 	{
-		pcClass->mbDefaultedMoveAssignment = true;
+		pcClass->mpcDefaultedMoveAssignment = pcDefinition->mpcDeclarator;
 	}
 	else
 	{
-		pcClass->mbDefaultedAssignment = true;
+		pcClass->mpcDefaultedAssignment = pcDefinition->mpcDeclarator;
 	}
 	return true;
 }

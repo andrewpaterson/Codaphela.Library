@@ -2624,6 +2624,46 @@ bool CCPPBinder::IsAssignmentDeleted(CCPPClass* pcClass, bool bRvalue)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What declares, = default, the constructor (the operator=, bAssignment)
+// the compiler writes that takes an lvalue of the class, or an rvalue of it
+// (bRvalue: its move, where that moves it).  NULL if the class doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclarator* CCPPBinder::DefaultedCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
+{
+	CCPPFunction*	pcFunction;
+	bool			bMove;
+
+	bMove = bRvalue && MovesParts(pcClass, bAssignment);
+	if (bAssignment)
+	{
+		return bMove ? pcClass->mpcDefaultedMoveAssignment : pcClass->mpcDefaultedAssignment;
+	}
+	pcFunction = pcClass->GetCopier(false, bMove, true);
+	return (pcFunction && pcFunction->mbImplicit) ? pcFunction->mpcDeclarator : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object of the class may be copied or moved (assigned,
+// bAssignment) at pcNode by what the compiler writes for it: one that is
+// declared = default has the access of its declaration.  pcAssigned is the
+// class of the object assigned, NULL for this's or one made.  An error, and
+// false, if not.  [class.access] 4, [class.protected] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::ReachesCopier(CCPPClass* pcClass, CCPPClass* pcAssigned, bool bAssignment, bool bRvalue, CCPPSyntax* pcNode)
+{
+	CCPPSyntaxDeclarator*	pcDeclarator;
+
+	pcDeclarator = DefaultedCopier(pcClass, bAssignment, bRvalue);
+	return !pcDeclarator || (mcAccess.Check(pcDeclarator, pcClass, pcNode) && mcAccess.CheckProtectedObject(pcDeclarator, pcAssigned, pcNode));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether an rvalue of the class is moved part by part: the class has a
 // move constructor (a move assignment, bAssignment) that is the compiler's
 // to write, and each part can be moved.  One that can't move a part is
@@ -2758,7 +2798,7 @@ bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bo
 	CCPPFunction*	pcFunction;
 	ECPPCopier		eCopier;
 
-	if (!bAssignment && pcPart->mpcDestructor && (pcPart->mpcDestructor->mbDeleted || !mcAccess.ClassReaches(pcPart->mpcDestructor, pcFrom, bBase)))
+	if (!bAssignment && pcPart->mpcDestructor && (pcPart->mpcDestructor->mbDeleted || !mcAccess.ClassReaches(pcPart->mpcDestructor->mpcDeclarator, pcPart, pcFrom, bBase)))
 	{
 		return false;
 	}
@@ -2769,7 +2809,7 @@ bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bo
 	}
 	if (eCopier == CPPCP_Function)
 	{
-		if (pcFunction->mbDeleted || !mcAccess.ClassReaches(pcFunction, pcFrom, bBase))
+		if (pcFunction->mbDeleted || !mcAccess.ClassReaches(pcFunction->mpcDeclarator, pcPart, pcFrom, bBase))
 		{
 			return false;
 		}
@@ -2782,7 +2822,7 @@ bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bo
 	if (bAssignment)
 	{
 		//The compiler's own operator= is no const member.
-		return !bConstObject && !IsAssignmentDeleted(pcPart, bRvalue);
+		return !bConstObject && !IsAssignmentDeleted(pcPart, bRvalue) && mcAccess.ClassReaches(DefaultedCopier(pcPart, true, bRvalue), pcPart, pcFrom, bBase);
 	}
 	return !(bRvalue ? IsMoveDeleted(pcPart) : IsCopyDeleted(pcPart));
 }

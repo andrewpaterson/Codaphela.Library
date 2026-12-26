@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, B139 to B142, B144, B146 and B147, C1-C3, D1 (freestanding headers) and E done; B143, B145 being built; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B143, B145
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, B139 to B144, B146 and B147, C1-C3, D1 (freestanding headers) and E done; B145 being built; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B145
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2522,11 +2522,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       specialisations (CCPPParser::UnbindSpecialisedMembers), and each instance looks up its own.  B<T>::k without
       typename is a value and with it a type, whatever the class template has of the name ([temp.res] 2, 3).  Five cases
       in Clause14c.txt.
-  143. Planned (added 2026-12-26, the user's standing rule; found building B134, and older than it): wrong code
+  143. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B134, and older than it): wrong code
       accepted.  A private operator=(const X&) = default; is used outside the class, by = and by its address
       ([class.access] 4).
         a. The operator = default declares has the access of its declaration.
         b. As B66's c, and the solutions' run below.
+      Built: a class keeps the declaration of an assignment that is = default, and every copy and assignment the
+      compiler writes asks it (CCPPBinder::ReachesCopier).  With it, what this entry didn't say: a copy or move constructor that
+      is = default and private was used as well, and a protected assignment through another object.  Six cases in
+      Clause11u.txt.
   144. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B136, and older than it): a wrong answer, and
       valid code refused.  A number a function returns as const keeps its const: with const int Num();, Num() for an
       int&& is refused, and of F(T&&) and F(const T&&) the second is called ([expr] 6).

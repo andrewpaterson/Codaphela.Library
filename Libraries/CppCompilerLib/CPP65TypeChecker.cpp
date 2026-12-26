@@ -1610,7 +1610,7 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 			Error(pcBinary, "The object cannot be assigned: its class has a const or reference member or one that can't be assigned, or declares a move and no copy");
 			return NULL;
 		}
-		if (!AssignsFromConst(psPlace->pcClass, pcBinary->mpcRight, pcBinary))
+		if (!mpcBinder->ReachesCopier(psPlace->pcClass, psPlace->pcClass, true, IsRvalue(pcBinary->mpcRight), pcBinary) || !AssignsFromConst(psPlace->pcClass, pcBinary->mpcRight, pcBinary))
 		{
 			return NULL;
 		}
@@ -2308,7 +2308,7 @@ SCPP65Type* CCPP65TypeChecker::QualifiedImplicitAssignment(CCPPBoundCall* pcBoun
 		Error(pcCall, "The object cannot be assigned: its class has a const or reference member or one that can't be assigned, or declares a move and no copy");
 		return NULL;
 	}
-	if (!AssignsFromConst(pcClass, pcRight, pcCall))
+	if (!mpcBinder->ReachesCopier(pcClass, pcBound->mpcObject ? psObject->pcClass : NULL, true, IsRvalue(pcRight), pcCall) || !AssignsFromConst(pcClass, pcRight, pcCall))
 	{
 		return NULL;
 	}
@@ -4534,6 +4534,10 @@ bool CCPP65TypeChecker::CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, 
 		//The copy constructor the compiler writes is C(C&) here.  [class.copy] 8
 		return Error(pcNode, "The class's copy constructor takes an object that isn't const, as a member's or a base's does: a const object can't be copied");
 	}
+	if (!mpcBinder->ReachesCopier(pcClass, NULL, false, IsRvalue(pcSource), pcNode))
+	{
+		return false;
+	}
 	if (!pcClass->IsTriviallyCopyable())
 	{
 		return Place(pcSource) != NULL;
@@ -4586,7 +4590,7 @@ bool CCPP65TypeChecker::ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCP
 	{
 		return Error(pcNode, "The copy left out here must be one that could be made, and the class can't be moved or copied: a move it declares deletes its copy constructor, or a member or base can't be copied");
 	}
-	return true;
+	return mpcBinder->ReachesCopier(pcClass, NULL, false, true, pcNode);
 }
 
 

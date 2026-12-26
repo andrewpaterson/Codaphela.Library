@@ -60,8 +60,8 @@ bool CCPPAccess::CheckFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CC
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a function the compiler writes for pcFrom (its copy constructor,
-// say) may call pcFunction, a member of the class of one of pcFrom's
-// parts, for that part: it is public, or pcFrom is in its class or is a
+// say) may call the member pcDeclarator declares in pcClass, the class of
+// one of pcFrom's parts, for that part (NULL for one the compiler does): it is public, or pcFrom is in its class or is a
 // friend of it, or it is protected and the part is a base (bBase): a
 // protected member of a base is reached for the base part of an object of
 // the class, not for a field that is an object of the base.  Says nothing,
@@ -69,23 +69,23 @@ bool CCPPAccess::CheckFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CC
 // [class.access] 4, [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::ClassReaches(CCPPFunction* pcFunction, CCPPClass* pcFrom, bool bBase)
+bool CCPPAccess::ClassReaches(CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass, CCPPClass* pcFrom, bool bBase)
 {
 	CCPPSyntaxClassSpecifier*	pcDeclaring;
 	int							iDeclared;
 	bool						bReaches;
 
-	if (!pcFunction->mpcDeclarator || !pcFrom->mpcSpecifier)
+	if (!pcDeclarator || !pcFrom->mpcSpecifier)
 	{
 		return true;
 	}
-	iDeclared = DeclaredAccess(pcFunction->mpcDeclarator, &pcDeclaring);
+	iDeclared = DeclaredAccess(pcDeclarator, &pcDeclaring);
 	if ((iDeclared == CPPA_None) || (iDeclared == CPPA_Public) || !pcDeclaring || (bBase && (iDeclared == CPPA_Protected)))
 	{
 		return true;
 	}
 	mbClassAlone = true;
-	bReaches = IsInClass(pcDeclaring, pcFunction->mpcClass, pcFrom->mpcSpecifier);
+	bReaches = IsInClass(pcDeclaring, pcClass, pcFrom->mpcSpecifier);
 	mbClassAlone = false;
 	return bReaches;
 }

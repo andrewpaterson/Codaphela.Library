@@ -69,7 +69,7 @@ members, which C++14 refuses.
 
 ### Access specifiers
 
-<!-- tests AccessSpecifiersRepeated -->
+<!-- tests AccessSpecifiersRepeated AccessDefaulted* -->
 
 `public:`, `protected:` and `private:` among a class's members give the access of the members
 after them, up to the next specifier or the end of the class ([class.access.spec] p1).  A class may
@@ -80,6 +80,17 @@ in any part ([class.friend] p9).
 A member declared again in its class must have the access it was first declared with
 ([class.access.spec] p4).  The compiler doesn't check this: `struct S { class A; private: class A
 { }; };` is accepted, `A` keeping the public access of its first declaration.
+
+A copy or move, an assignment or a constructor, that is declared `= default` has the access it is
+declared with ([class.access] p4), though the compiler writes it ([`CCPPBinder::ReachesCopier`]).  With
+`private: X& operator=(const X&) = default;`, `a = b` is taken in `X`'s members and friends, as
+`&X::operator=` is (`#!case AccessDefaultedAssignment`), and refused elsewhere
+(`#!case AccessDefaultedAssignmentRefused` `#!case AccessDefaultedAssignmentAddressRefused`); a copy
+constructor's likewise (`#!case AccessDefaultedCopyRefused`).  A class with a member it may not assign so
+has its own assignment deleted ([class.copy] p23, `#!case AccessDefaultedAssignmentPartRefused`).  A
+protected one assigns a derived class's own part, `P::operator=(p)`, and not another object of the
+base ([Protected members](#protected-members),
+`#!case AccessDefaultedAssignmentOtherObjectRefused`).
 
 ### Names, not entities
 

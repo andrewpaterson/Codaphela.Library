@@ -190,8 +190,8 @@ public:
 	CCPPFunction*				mpcCopyAssignment;	//The copy assignment and...
 	CCPPFunction*				mpcMoveAssignment;	//...the move assignment the compiler declares, made when the address of one is
 													//taken (CCPPFunctionDeclarer::ImplicitAssignment), else NULL.  They aren't among its members: = assigns without them.
-	bool						mbDefaultedAssignment;		//It declares a copy assignment = default, and...
-	bool						mbDefaultedMoveAssignment;	//...a move assignment = default, which aren't among its
+	CCPPSyntaxDeclarator*		mpcDefaultedAssignment;		//The copy assignment it declares = default, or NULL, and...
+	CCPPSyntaxDeclarator*		mpcDefaultedMoveAssignment;	//...the move assignment it does, which aren't among its
 															//members: = does what they would (CCPPFunctionDeclarer::
 															//CheckDefaultedAssignment).
 

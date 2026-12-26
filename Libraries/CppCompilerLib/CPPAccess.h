@@ -74,7 +74,7 @@ public:
 	void	Init(CCPPUnit* pcUnit);
 
 	bool	CheckFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode);
-	bool	ClassReaches(CCPPFunction* pcFunction, CCPPClass* pcFrom, bool bBase);
+	bool	ClassReaches(CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass, CCPPClass* pcFrom, bool bBase);
 	bool	CheckSymbol(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool	Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool	IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring, CCPPClass* pcNaming, CCPPSyntax* pcNode);
