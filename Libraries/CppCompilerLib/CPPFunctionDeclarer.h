@@ -75,6 +75,9 @@ public:
 	bool					BlockDefaults(CCPPSymbol* pcSymbol, SCPP65Type* psType, CCPPSyntax* pcBefore, CArraySyntax* papcDefaults);
 	CArraySyntax*			WithBlockDefaults(CCPPSyntaxName* pcName, CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcCall);
 	CCPPFunction*			AddImplicit(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn, bool bDefined);
+	bool					ReadSignature(SCPPSignature* psSignature);
+	CCPPScope*				NamespaceOf(CCPPSyntaxName* pcName, bool bFriend);
+	bool					IsDeclared(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass);
 	bool					ResolveReturn(CCPPFunction* pcFunction, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator);
 	void					ReportFailed(int64 lliName);
 
@@ -91,11 +94,11 @@ public:
 
 protected:
 	CCPPFunction*			Declare(SCPPSignature* psSignature);
-	bool					ReadSignature(SCPPSignature* psSignature);
 	bool					ReadParameters(SCPPSignature* psSignature);
 	bool					CheckSignature(SCPPSignature* psSignature);
 	CCPPFunction*			FindDeclared(SCPPSignature* psSignature);
 	bool					CheckDefinesDeclared(CCPPFunction* pcFunction, SCPPSignature* psSignature);
+	bool					CheckBefriendsDeclared(SCPPSignature* psSignature);
 	void					Redeclare(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	CCPPFunction*			AddDeclared(SCPPSignature* psSignature);
 	void					ReadAttributes(CCPPFunction* pcFunction, SCPPSignature* psSignature);

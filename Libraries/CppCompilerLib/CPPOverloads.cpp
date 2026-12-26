@@ -4129,36 +4129,53 @@ bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplat
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplate* CCPPOverloads::DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit)
 {
-	CArrayCPPTemplates	apcTemplates;
-	CCPPTemplate*		pcTemplate;
-	SCPP65Type*			psFunction;
-	size				i;
+	CCPPTemplate*	pcTemplate;
+	SCPP65Type*		psFunction;
 
 	mpcDiagnostics->BeginSilent();
 	mpcUnit->GetContext()->EnterBindings(pcAny->mpcClass ? pcAny->mpcClass->mpcBindings : NULL);
 	psFunction = mpcUnit->GetDeclarators()->GetDeclaredFunctionType(pcSpecifiers, pcDeclarator);
 	mpcUnit->GetContext()->LeaveBindings();
-	if (!psFunction || !psFunction->IsFunction())
-	{
-		mpcDiagnostics->EndSilent();
-		return pcAny;
-	}
+	pcTemplate = (psFunction && psFunction->IsFunction()) ? TemplateOfType(pcAny, psFunction, papcExplicit, pcDeclarator, NULL) : pcAny;
+	mpcDiagnostics->EndSilent();
+	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function template that an instance of the type psFunction, with the
+// template arguments papcExplicit (NULL for none), is of: of those
+// overloaded with pcAny, the most specialised that has one.  NULL if none
+// has.  pszArguments, if it isn't NULL, is given the instance's arguments,
+// mangled.  Asked in silent code.  [temp.deduct.decl] 1, 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPOverloads::TemplateOfType(CCPPTemplate* pcAny, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments)
+{
+	CArrayCPPTemplates	apcTemplates;
+	CCPPTemplate*		pcTemplate;
+	size				i;
+
 	apcTemplates.Init();
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (IsOverloadedWith(pcTemplate, pcAny) && HasInstanceOf(pcTemplate, psFunction, papcExplicit, pcDeclarator))
+		if (IsOverloadedWith(pcTemplate, pcAny) && HasInstanceOf(pcTemplate, psFunction, papcExplicit, pcNode, NULL))
 		{
 			apcTemplates.Add(pcTemplate);
 		}
 	}
 	if (apcTemplates.NumElements() > 1)
 	{
-		MostSpecialised(&apcTemplates, psFunction->papsParameters->NumElements(), pcDeclarator);
+		MostSpecialised(&apcTemplates, psFunction->papsParameters->NumElements(), pcNode);
 	}
 	pcTemplate = (apcTemplates.NumElements() > 0) ? apcTemplates.GetPtr(0) : NULL;
 	apcTemplates.Kill();
-	mpcDiagnostics->EndSilent();
+	if (pcTemplate && pszArguments)
+	{
+		HasInstanceOf(pcTemplate, psFunction, papcExplicit, pcNode, pszArguments);
+	}
 	return pcTemplate;
 }
 
@@ -4222,11 +4239,11 @@ bool CCPPOverloads::IsOverloadedWith(CCPPTemplate* pcTemplate, CCPPTemplate* pcO
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the function template has an instance of the type psFunction, with
-// the explicit arguments and those deduced from its parameters.  The instance
-// isn't made.
+// the explicit arguments and those deduced from its parameters, which
+// pszArguments is given mangled, if it isn't NULL.  The instance isn't made.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode)
+bool CCPPOverloads::HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments)
 {
 	CCPPTemplateArguments*	pcBindings;
 	CArrayCPP65Types		apsArguments;
@@ -4246,6 +4263,10 @@ bool CCPPOverloads::HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFuncti
 	apsArguments.Kill();
 	szArguments.Init();
 	pcBindings = mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	if (pszArguments)
+	{
+		pszArguments->Append(&szArguments);
+	}
 	szArguments.Kill();
 	cDeduction.Kill();
 	if (!pcBindings)

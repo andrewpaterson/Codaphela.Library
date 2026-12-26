@@ -213,6 +213,9 @@
     <ClCompile Include="CPPAccess.cpp">
       <Filter>Source\Semantic\Classes</Filter>
     </ClCompile>
+    <ClCompile Include="CPPFriends.cpp">
+      <Filter>Source\Semantic\Classes</Filter>
+    </ClCompile>
     <ClCompile Include="CPPBinder.cpp">
       <Filter>Source\Semantic\Functions</Filter>
     </ClCompile>
@@ -1086,6 +1089,9 @@
       <Filter>Source\Semantic\Functions</Filter>
     </ClInclude>
     <ClInclude Include="CPPAccess.h">
+      <Filter>Source\Semantic\Classes</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPFriends.h">
       <Filter>Source\Semantic\Classes</Filter>
     </ClInclude>
     <ClInclude Include="CPPBinder.h">

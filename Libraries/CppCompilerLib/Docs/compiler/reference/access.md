@@ -292,15 +292,69 @@ found as any function.  Friends defined in a class template, `friend int G(const
 `friend bool operator==`, are found the same way for each instance
 `#!case AccessFriendsDefinedInClassTemplate`.
 
-### How the compiler knows a friend
+### Which function a friend is
 
-The compiler knows a friend function by its name alone ([`CCPPAccess::IsFriendFunction`]): every
-function of that name, of any parameters, in any namespace, member or not, is a friend.  With
-`friend int Peek(const C&);`, `Peek(const C&, int)` and `N::Peek(const C&)` read `C`'s private
-members, and with `friend int M::Get(const C&);` so does another class's `O::Get`.  C++14 makes
-only the function declared a friend ([class.friend] p5).  A function template's instance named
-with its arguments is the exception: only that instance is a friend, and in a class template,
-`friend int F<T>(T);`, only the one for the class's own instance ([Templates](templates.md#friends)).
+<!-- tests AccessFriendByNameOnlyRefused AccessFriendOverloads AccessFriendMemberOverloads
+AccessFriendNamespaceFunctionRefused AccessFriendOfNamespaceOnlyRefused
+AccessFriendPointerToConstRefused AccessFriendOperatorOtherRefused
+AccessFriendMemberOfOtherClassRefused AccessFriendMemberOfNestedClassRefused
+AccessFriendMemberNotFunctionRefused AccessFriendFunctionNotMemberRefused
+AccessFriendMemberOverloadRefused AccessFriendMemberConstRefused
+AccessFriendMemberRefQualifierRefused AccessFriendConstructorOverloadRefused
+AccessFriendConversionOtherRefused AccessFriendNamesPrivateTypes
+AccessFriendTypeInOverloadRefused AccessFriendTypeInOverloadBodyRefused
+AccessFriendTypeInMemberOverloadRefused AccessFriendLocalClass
+AccessFriendLocalClassOfOverloadRefused AccessFriendConstructsRefused
+AccessFriendDestroysRefused AccessFriendProtectedOverloadRefused
+AccessFriendQualifiedUndeclaredRefused AccessFriendQualifiedOtherTypeRefused -->
+
+A friend declaration names one function, not every overload of its name ([class.friend] p1): with
+`friend int Peek(const C&);`, `Peek(const C&, int)` may not read `C`'s private members
+`#!case AccessFriendByNameOnlyRefused`.  Each overload that is to be a friend is declared one
+`#!case AccessFriendOverloads`.  [`CCPPFriends`] compares the two declarations:
+
+- The parameters' types are compared as [dcl.fct] p5 has them, so `const C` is `C`, `int[3]` is
+  `int*` and a `typedef` is its type `#!case AccessFriendOverloads`; but `C*` isn't `const C*`
+  `#!case AccessFriendPointerToConstRefused`, and `operator==(const C&, const C&)` isn't
+  `operator==(const C&, int)` `#!case AccessFriendOperatorOtherRefused`.
+- The namespace is the class's `#!case AccessFriendNamespaceFunctionRefused`, or the one the
+  friend's name is qualified by `#!case AccessFriendOfNamespaceOnlyRefused`.
+- A member function is known by its class as well ([class.friend] p5): `friend int
+  M::Get(const C&);` makes no friend of `O::Get` `#!case AccessFriendMemberOfOtherClassRefused`,
+  of `M::In::Get` `#!case AccessFriendMemberOfNestedClassRefused` or of a function `Get`
+  `#!case AccessFriendMemberNotFunctionRefused`, nor does a friend function make one of a member of
+  its name `#!case AccessFriendFunctionNotMemberRefused`.
+- A member function's overloads are told apart by their parameters
+  `#!case AccessFriendMemberOverloadRefused`, by `const` `#!case AccessFriendMemberConstRefused` and
+  by `&` and `&&` `#!case AccessFriendMemberRefQualifierRefused`; its constructors by their
+  parameters `#!case AccessFriendConstructorOverloadRefused`, and its conversions by their types
+  `#!case AccessFriendConversionOtherRefused`.  Each may be made a friend
+  `#!case AccessFriendMemberOverloads`.
+
+An overload that isn't the friend is refused the class's private constructors
+`#!case AccessFriendConstructsRefused` and destructor `#!case AccessFriendDestroysRefused` as well,
+and a base's protected members through the class `#!case AccessFriendProtectedOverloadRefused`.
+
+A friend's own declaration may name the class's private types, `A::I h(A::I p)` for
+`friend I h(I);`, where it is declared again and where it is defined
+`#!case AccessFriendNamesPrivateTypes`.  An overload's may not
+`#!case AccessFriendTypeInOverloadRefused`, a member function's among them
+`#!case AccessFriendTypeInMemberOverloadRefused`, nor may its body
+`#!case AccessFriendTypeInOverloadBodyRefused`.
+
+A class defined in a friend function has the function's access ([class.local] p1), and so have a
+class nested in that one and a lambda `#!case AccessFriendLocalClass`.  A class in an overload that
+isn't the friend has none `#!case AccessFriendLocalClassOfOverloadRefused`.
+
+A friend whose name is qualified by a namespace declares no function: it names one declared before
+it ([dcl.meaning] p1).  `friend int ::Nope(const C&);` is refused where there is no `Nope`
+`#!case AccessFriendQualifiedUndeclaredRefused`, and `friend int N::Peek(const C&, int);` where `N`
+has a `Peek` of another type only `#!case AccessFriendQualifiedOtherTypeRefused`.
+
+Which template, and which instance of one, a friend names is on
+[Templates](templates.md#which-template-a-friend-is).
+
+### Which class a friend is
 
 A friend class is known by the class its name means.  `friend C;` and `friend class C;` work;
 `friend Ct;` with `Ct` a `typedef` of a class, and `friend T;` in a class template, are taken but
@@ -487,17 +541,10 @@ access are laid out is left open by [class.mem] p13, and given on [Classes](clas
 
 ## Where the compiler differs
 
-<!-- tests AccessFriendByNameOnlyRefused -->
-
-A friend known by its name has a case giving what C++14 asks, which the compiler doesn't pass yet.
-
 The compiler accepts these, which C++14 refuses:
 
 - A class template's instances are one class for access: `Box<int>` names `Box<char>`'s private
   members, and a friend `Box<int>` makes every instance a friend.
-- A friend function is known by its name: every function of that name is a friend
-  ([How the compiler knows a friend](#how-the-compiler-knows-a-friend),
-  `#!case AccessFriendByNameOnlyRefused`).
 - A type, static data member or enumerator that a class has from a private or protected base,
   named alone in a class derived from that class ([Base classes](#base-classes)).
 - A protected constructor of a base making an object of the base in a member of the derived class

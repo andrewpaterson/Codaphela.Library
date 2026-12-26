@@ -287,6 +287,7 @@ semantic layer plan moved each job into a part of its own that the unit holds an
 | [`CCPPContext`] | Where the compiler is: template bindings, namespace, linkage, the function being written, whether there is a `this`, whether the operand is evaluated, what is being worked out.  Entered and left, never saved and restored by hand. |
 | [`CCPPDiagnostics`] | Errors and warnings, quiet code, trials, kept and deferred errors. |
 | [`CCPPBinder`] | What a call, a name, a member, a conversion or a construction means, decided once for the type checker and the IR front end; owns [`CCPPOverloads`] and asks [`CCPPAccess`]. |
+| [`CCPPAccess`], [`CCPPFriends`] | Whether a member may be named where it is; which functions a friend declaration names. |
 | [`CCPPNames`] | Which class a name or its qualifiers mean, and whether lookup in a class finds a name more than once. |
 | [`CCPPDeclarators`], [`CCPPFunctionDeclarer`] | Declarations to types; functions declared, their returns deduced, their declarations checked. |
 | [`CCPPClasses`] | Classes made, their bases resolved, laid out ([`CCPPClassLayout`]) when first needed whole, `final` and `override` checked. |
@@ -652,10 +653,9 @@ case left out.
 
 Access control is enforced; what it broke in BaseLib and HCP65 was fixed with it (2026-11-15).
 
-| Groups | State on 2026-12-25 |
+| Groups | State on 2026-12-26 |
 |---|---|
-| Clauses 2, 3, 4, 6 to 10, 12 to 14 and 16 | Every case passes on both processors. |
-| Clause 11 | All but AccessFriendByNameOnlyRefused ([Access Control](../reference/access.md)). |
+| Clauses 2, 3, 4, 6 to 14 and 16 | Every case passes on both processors. |
 | Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; it is left unfixed). |
 | Clause 15 (the Exceptions group, built with the option on) | All 180 pass. |
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
@@ -685,8 +685,7 @@ name ([Compile Options](../reference/options.md#casts-and-cs-conversions)).
 
 Deliberately not as the standard says:
 
-- Access control allows a little more: a class template's instances are one class, and a friend function is known
-  by its name alone.
+- Access control allows a little more: a class template's instances are one class.
 - As MSVC: `T&` takes an object with no name, and a forwarding `T&&` deduces an array or a function as a `const`
   pointer.
 - Without the exceptions option there is no exception handling at all, and `new` that fails gives null.
@@ -737,5 +736,3 @@ tools cite by step and decision, and for the bugs and questions found while the 
   jump (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
 - The bugs found while the reference was written, and the questions they raised, listed in
   [`CompilerDocsPlan.txt`] and not yet fixed or answered.
-- Some comments are older than the code: [`CCPPAccess`]'s says the protected rule ([class.protected]) isn't checked,
-  but [`CCPPAccess::CheckProtectedObject`] checks it; [`CCPPErrors`]'s names a "65C64 generator" stage that is gone.
