@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/StackMemory.h"
 #include "BaseLib/DataConnection.h"
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/TransientSequence.h"
@@ -4240,6 +4241,10 @@ void ObjectsInit(CUnknowns* pcUnknowns, CDataConnection* pcDataConnection, CSequ
 	{
 		gcLogger.Error2(__METHOD__, " Objects has already been initialised.", NULL);
 	}
+	else
+	{
+		DataMemoryInit();
+	}
 
 	UnknownsInit();
 	TransientSequenceInit();
@@ -4281,6 +4286,10 @@ void ObjectsKill(bool bValidate)
 	gcStackPointers.Kill();
 	TransientSequenceKill();
 	UnknownsKill();
+	if (gbObjects)
+	{
+		DataMemoryKill();
+	}
 
 	if (IsObjectsLocking())
 	{

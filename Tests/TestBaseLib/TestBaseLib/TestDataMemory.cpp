@@ -430,6 +430,89 @@ void TestDataMemoryGrowSmall(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Blocks made without the size classes are grown and freed with them, and
+// blocks made with them without: a block knows which it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDataMemoryClassesChanged(void)
+{
+	CMemoryFreeListParams	cParams;
+	CDataMemory				cMemory;
+	CArrayVoidPtr			apv;
+	uint8*					apui[6];
+	size					i;
+	int						iTimes;
+
+	for (iTimes = 0; iTimes < 2; iTimes++)
+	{
+		cParams.Init(sizeof(SDataMemoryAllocation), true);
+		if (iTimes == 0)
+		{
+			cParams.Kill();
+		}
+		cMemory.Init(&cParams);
+		for (i = 0; i < 6; i++)
+		{
+			apui[i] = (uint8*)cMemory.Add(24);
+			AssertNotNull(apui[i]);
+			memset(apui[i], (int)i + 1, 24);
+		}
+
+		if (iTimes == 0)
+		{
+			cParams.Init(sizeof(SDataMemoryAllocation), true);
+		}
+		else
+		{
+			cParams.Kill();
+		}
+		AssertTrue(cMemory.Remove(apui[0]));
+		apui[1] = (uint8*)cMemory.Grow(apui[1], 25);
+		apui[2] = (uint8*)cMemory.Grow(apui[2], 4000);
+		apui[3] = (uint8*)cMemory.Grow(apui[3], 8);
+		AssertSize(5, cMemory.NumElements());
+		AssertInt(2, apui[1][23]);
+		AssertInt(3, apui[2][23]);
+		AssertInt(4, apui[3][7]);
+
+		apv.Init();
+		for (i = 1; i < 6; i++)
+		{
+			apv.Add(apui[i]);
+		}
+		AssertSize(5, cMemory.RemoveMultiple(&apv));
+		AssertSize(0, cMemory.NumElements());
+		apv.Kill();
+		cMemory.Kill();
+		cParams.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each DataMemoryInit is ended by a DataMemoryKill, and the last ends the size classes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDataMemoryInitCounted(void)
+{
+	size	uiNumParams;
+
+	uiNumParams = gcDataMemoryFreeListParams.NumParams();
+	AssertTrue(uiNumParams > 0);
+	DataMemoryInit();
+	AssertSize(uiNumParams, gcDataMemoryFreeListParams.NumParams());
+	DataMemoryKill();
+	AssertSize(uiNumParams, gcDataMemoryFreeListParams.NumParams());
+	DataMemoryKill();
+	AssertSize(0, gcDataMemoryFreeListParams.NumParams());
+	DataMemoryInit();
+	AssertSize(uiNumParams, gcDataMemoryFreeListParams.NumParams());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDataMemory(void)
@@ -447,6 +530,8 @@ void TestDataMemory(void)
 	TestDataMemoryAllocator();
 	TestDataMemoryRemovedFill();
 	TestDataMemoryGrowSmall();
+	TestDataMemoryClassesChanged();
+	TestDataMemoryInitCounted();
 
 	DataMemoryKill();
 	WordsKill();

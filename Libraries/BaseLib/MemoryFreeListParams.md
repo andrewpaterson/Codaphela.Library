@@ -51,12 +51,12 @@ reads.
 
 ## [`CMemoryFreeListParams`]
 
-The size classes of a memory's free lists, and which class each size falls in.  [`CGeneralMemory`] has one of its
-own; every [`CDataMemory`] made with its plain Init shares one, [`gcDataMemoryFreeListParams`], which
-[`DataMemoryInit`] initialises.  A memory asks it three things: the largest size that goes in a free list at all
-(GetMaxFreeListElementSize; anything larger is a large allocation), the class for a size
-(GetFreeListParamsForSize), and that class's index (GetFreeListParamsIndexForSize), by which the memory keeps its
-free lists.
+The size classes of a memory's free lists, and which class each size falls in.  [`CGeneralMemory`] has one of its own;
+every [`CDataMemory`] made with its plain Init shares one, [`gcDataMemoryFreeListParams`], which [`DataMemoryInit`]
+initialises, with its size indices, as threads share it.  A memory asks it three things: the largest size that goes in a
+free list at all (GetMaxFreeListElementSize; anything larger is a large allocation), the class for a size
+(GetFreeListParamsForSize), and that class's index (GetFreeListParamsIndexForSize), by which the memory keeps its free
+lists.
 
 Init makes the default classes: 31 of them, with list sizes from 24 bytes to 2,048
 ([`MEMORY_FREE_LIST_SIZE_LIMIT`]), 8 bytes apart at first and 128 apart at the end.  Since a list size counts the

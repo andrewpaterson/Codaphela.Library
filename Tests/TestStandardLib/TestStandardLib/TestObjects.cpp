@@ -3,6 +3,7 @@
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/Codabase.h"
 #include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/DataMemory.h"
 #include "BaseLib/SequenceFactory.h"
 #include "BaseLib/ValueIndexedDataConfig.h"
 #include "BaseLib/ValueNamedIndexesConfig.h"
@@ -58,6 +59,28 @@ Ptr<CTestDoubleNamedString> SetupObjectsForDehollowfication(void)
 
 	pRoot->Add(pDouble);
 	return pDouble;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The size classes of the data memories are there while the objects are, and
+// a program that initialises them too keeps them until it kills them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsInitDataMemory(void)
+{
+	size	uiNumParams;
+
+	AssertSize(0, gcDataMemoryFreeListParams.NumParams());
+	ObjectsInit();
+	uiNumParams = gcDataMemoryFreeListParams.NumParams();
+	AssertTrue(uiNumParams > 0);
+	DataMemoryInit();
+	ObjectsKill();
+	AssertSize(uiNumParams, gcDataMemoryFreeListParams.NumParams());
+	DataMemoryKill();
+	AssertSize(0, gcDataMemoryFreeListParams.NumParams());
 }
 
 
@@ -1327,6 +1350,7 @@ void TestObjects(void)
 	TypesInit();
 	DataIOInit();
 
+	TestObjectsInitDataMemory();
 	TestObjectsObjectKillInGraph();
 	TestObjectsArrayKillInGraph();
 	TestObjectsObjectKillInArrayInGraph();

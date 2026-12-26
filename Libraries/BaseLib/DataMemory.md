@@ -13,8 +13,11 @@ It is [`CGeneralMemory`] made smaller, for when there are many memories and not 
 - Every block has one alignment, 4 bytes ([`DATA_MEMORY_ALIGNMENT`]), which is the header's alignment; Add takes
   no alignment or offset.
 - The size classes aren't its own: Init() points it at the program's [`gcDataMemoryFreeListParams`], which
-  [`DataMemoryInit`] must have initialised first (and [`DataMemoryKill`] kills).  A program calls those itself.
-  Without them no error is logged: every block becomes a large one, an allocation of its own.
+  [`DataMemoryInit`] initialises and [`DataMemoryKill`] kills.  [`ObjectsInit(void)`] and [`ObjectsKill`] call them,
+  so a program that uses StandardLib's objects has the classes, and one that doesn't calls the two itself.  They are
+  counted: the last Kill ends the classes.  Call them while no other thread uses a data memory.
+- Without the classes no error is logged: every block is a large one, an allocation of its own.  A block knows which
+  it is, so one made before the classes, or freed after them, is freed as it was made.
 - It doesn't number or label its blocks.
 
 Who holds one: [`CListVariable`] for its elements, [`CMapIntString`] for its strings, and
@@ -74,8 +77,8 @@ Allocates a block of iSize bytes and returns it.  The block's bytes are whatever
 
 ### [`CDataMemory::Remove`]
 
-Frees the block at pv, into its free list (found through the node in its header) or out of the large list, as its
-header's size says.
+Frees the block at pv, into its free list (found through the node in its header) or, if its header has no node, out of
+the large list.
 
 - Returns: true.  A free list doesn't say whether the element was still allocated ([`CFreeList::Remove`]), so
   freeing a block twice isn't reported.

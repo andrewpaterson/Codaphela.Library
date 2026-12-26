@@ -25,7 +25,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 
 
-CMemoryFreeListParams gcDataMemoryFreeListParams;
+CMemoryFreeListParams	gcDataMemoryFreeListParams;
+static size				guiDataMemoryInits = 0;
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -127,7 +128,7 @@ bool CDataMemory::Remove(void* pv)
 	bool					bRemoved;
 
 	psAlloc = DATA_MEMORY_GET_ALLOCATION(pv);
-	if (psAlloc->uiSize <= mpcFreeListParams->GetMaxFreeListElementSize())
+	if (psAlloc->psFreeListNode != NULL)
 	{
 		pcList = psAlloc->psFreeListNode->pcList;
 
@@ -172,7 +173,7 @@ size CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 	while (i < uiNumElements)
 	{
 		psAlloc = DATA_MEMORY_GET_ALLOCATION(pav->GetPtr(i));
-		if (psAlloc->uiSize <= mpcFreeListParams->GetMaxFreeListElementSize())
+		if (psAlloc->psFreeListNode != NULL)
 		{
 			uiRemoved = RemoveFromNode(pav, i, psAlloc->psFreeListNode, sizeof(SDataMemoryAllocation));
 			if (uiRemoved == 0)
@@ -234,10 +235,10 @@ void* CDataMemory::Grow(void* pvInitial, lsize uiSize)
 	void*					pvNew;
 
 	psAlloc = DATA_MEMORY_GET_ALLOCATION(pvInitial);
-	if (psAlloc->uiSize <= mpcFreeListParams->GetMaxFreeListElementSize())
+	if (psAlloc->psFreeListNode != NULL)
 	{
 		psParams = mpcFreeListParams->GetFreeListParamsForSize(psAlloc->uiSize);
-		if ((uiSize <= psParams->iMaxElementSize) && (uiSize >= psParams->iMinElementSize))
+		if ((psParams != NULL) && (uiSize <= psParams->iMaxElementSize) && (uiSize >= psParams->iMinElementSize))
 		{
 			psAlloc->uiSize = uiSize;
 			return pvInitial;
@@ -539,11 +540,19 @@ CMemoryFreeListParams* CDataMemory::GetFreeListParams(void) const { return mpcFr
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Counted: StandardLib's ObjectsInit calls it, and a program may as well.
 //
 //////////////////////////////////////////////////////////////////////////
 void DataMemoryInit(void)
 {
-	gcDataMemoryFreeListParams.Init(sizeof(SDataMemoryAllocation), true);
+	guiDataMemoryInits++;
+	if (guiDataMemoryInits == 1)
+	{
+		gcDataMemoryFreeListParams.Init(sizeof(SDataMemoryAllocation), true);
+
+		//The classes are shared by every thread, so their size indices are built now and not by whichever thread is first.
+		gcDataMemoryFreeListParams.GetFreeListParamsIndexForSize(1);
+	}
 }
 
 
@@ -553,7 +562,17 @@ void DataMemoryInit(void)
 //////////////////////////////////////////////////////////////////////////
 void DataMemoryKill(void)
 {
-	gcDataMemoryFreeListParams.Kill();
+	if (guiDataMemoryInits == 0)
+	{
+		gcLogger.Error2(__METHOD__, " Data memory has already been killed.", NULL);
+		return;
+	}
+
+	guiDataMemoryInits--;
+	if (guiDataMemoryInits == 0)
+	{
+		gcDataMemoryFreeListParams.Kill();
+	}
 }
 
 
