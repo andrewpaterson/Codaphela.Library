@@ -265,6 +265,7 @@ uint16 CPersonTestWorld::GetPrice(uint32 uiOffer)
 	case PTA_BatheOut:
 		return TEST_TREAT_PRICE;
 	case PTA_SeeMedic:
+	case PTA_LieInWard:
 		return TEST_MEDIC_PRICE;
 	default:
 		return 0;
@@ -291,7 +292,7 @@ bool CPersonTestWorld::DressFor(uint16 uiWho, uint8 uiDress)
 {
 	uint32	uiItem;
 
-	if (uiDress <= PDR_Office)
+	if (IsDressForOut(uiDress))
 	{
 		for (uiItem = mpItems->GetFirstHeld(GetPerson(uiWho)->uiWardrobe); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 		{

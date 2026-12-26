@@ -49,12 +49,13 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 	"they're not well",
 	"they're short of money",
 	"their hair wants cutting",
+	"it's their day to pray",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
 	"it's a mess",
-	"a child's going to school",
-	"a child's coming out of school",
+	"a child's to be taken to school or the nursery",
+	"a child's to be fetched",
 };
 
 
@@ -194,7 +195,11 @@ void CPersonWorld::MakeNature(uint16 uiWho)
 	psPerson->uiHabits = 0;
 	if (GetCreature(uiWho)->uiAge >= CAG_Grown)
 	{
-		psPerson->uiHabits = (uint8)(((Random(0, 99) < 35) ? HABIT_SMOKES : 0) | ((Random(0, 99) < 25) ? HABIT_DRINKS : 0) | ((Random(0, 99) < 12) ? HABIT_GAMBLES : 0));
+		//One at a time, as which of a line's calls is made first isn't settled.
+		psPerson->uiHabits |= (Random(0, 99) < 35) ? HABIT_SMOKES : 0;
+		psPerson->uiHabits |= (Random(0, 99) < 25) ? HABIT_DRINKS : 0;
+		psPerson->uiHabits |= (Random(0, 99) < 12) ? HABIT_GAMBLES : 0;
+		psPerson->uiHabits |= (Random(0, 99) < ((GetCreature(uiWho)->uiAge == CAG_Old) ? 35 : 10)) ? HABIT_PRAYS : 0;
 	}
 	psPerson->uiSmoked = (uint16)(muiNow - Random(0, SMOKE_EACH));
 }
@@ -432,7 +437,7 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	}
 	if (muiMinute == HABITS_ANEW + (uiWho & 0x3f))
 	{
-		GetPerson(uiWho)->uiHabits &= (uint8)~(HABIT_DRANK | HABIT_GAMBLED);
+		GetPerson(uiWho)->uiHabits &= (uint8)~(HABIT_DRANK | HABIT_GAMBLED | HABIT_PRAYED);
 	}
 	if (IsServed(uiWho))
 	{
@@ -474,7 +479,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindHabit(uiWho, psWant);
 	FindCare(uiWho, psWant);
 	FindMoney(uiWho, psWant);
-	if ((psWant->uiTask == CTA_Linger) && (GetPerson(uiWho)->uiDress <= PDR_Office) && IsHome(uiWho))
+	if ((psWant->uiTask == CTA_Linger) && IsDressForOut(GetPerson(uiWho)->uiDress) && IsHome(uiWho))
 	{
 		psWant->Init(PTA_DressForHome, 2, ITEM_NONE, BL_Task, 0, BEHAVIOUR_NONE);
 	}
@@ -538,6 +543,11 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 	for (ui = 0; ui < psHousehold->uiPeople; ui++)
 	{
 		uiChild = (uint16)(psHousehold->uiFirst + ui);
+		if ((GetCreature(uiChild)->uiAge == CAG_Baby) && (GetPerson(uiChild)->uiPost != BEHAVIOUR_NONE))
+		{
+			FindBaby(uiWho, uiChild, psWant);
+			continue;
+		}
 		if ((GetCreature(uiChild)->uiAge != CAG_Child) || (GetPerson(uiChild)->uiPost == BEHAVIOUR_NONE))
 		{
 			continue;
@@ -555,6 +565,142 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether one of a household who's grown has no work to go to, or is ill, and so is there for the young.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsAnyoneHome(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint16		uiWho;
+	uint8		ui;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	{
+		uiWho = (uint16)(psHousehold->uiFirst + ui);
+		if ((GetCreature(uiWho)->uiAge >= CAG_Grown) && (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether another of those it lives with is taking a baby somewhere, or has set out to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsOtherWith(uint16 uiWho, uint16 uiBaby)
+{
+	SHousehold*	psHousehold;
+	uint16		uiOther;
+	uint16		uiTask;
+	uint8		ui;
+
+	psHousehold = GetHouseholdOf(uiBaby);
+	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	{
+		uiOther = (uint16)(psHousehold->uiFirst + ui);
+		uiTask = mpSteps->Get(uiOther)->sWant.uiTask;
+		if ((uiOther != uiWho) && ((uiTask == PTA_TakeBaby) || (uiTask == PTA_FetchBaby)) && (GetThem(uiOther) == uiBaby))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A baby whose post is a cot in a nursery is taken there when all of them work, and fetched when its hours are over.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant)
+{
+	uint16	uiTravel;
+
+	if (IsOtherWith(uiWho, uiBaby))
+	{
+		return;
+	}
+	uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPost(GetPerson(uiBaby)->uiPost)->sPlace);
+	if (IsAtPost(uiBaby))
+	{
+		if (!IsDue(uiBaby, (uint16)(uiTravel + FETCH_SOONER)))
+		{
+			WantChore(uiWho, PCH_Fetch, PTA_FetchBaby, SCHOOL_STRENGTH + 20, uiBaby, psWant);
+		}
+	}
+	else if (IsHome(uiBaby) && IsHome(uiWho) && IsDue(uiBaby, (uint16)(uiTravel + FETCH_SOONER)) && !IsAnyoneHome(GetPerson(uiWho)->uiHousehold))
+	{
+		WantChore(uiWho, PCH_Escort, PTA_TakeBaby, SCHOOL_STRENGTH + 20, uiBaby, psWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Who somebody has in their arms, or BEHAVIOUR_NONE.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetHeld(uint16 uiWho)
+{
+	const STaskStep*	psStep;
+
+	psStep = mpSteps->GetStep(this, uiWho);
+	return ((psStep != NULL) && ((psStep->uiFlags & TS_HOLDS) != 0)) ? GetThem(uiWho) : (uint16)BEHAVIOUR_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False if they aren't there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::TakeUp(uint16 uiWho)
+{
+	uint16	uiThem;
+
+	uiThem = GetThem(uiWho);
+	if ((uiThem == BEHAVIOUR_NONE) || !IsNearby(uiWho, uiThem))
+	{
+		return false;
+	}
+	GetCreature(uiThem)->uiTended = (uint16)(muiNow + CARRIED_MOST);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In their cot, at home or where their post is.  A nursery has its day's money when it's given one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::SetDown(uint16 uiWho)
+{
+	SCreature*	psThem;
+	uint16		uiThem;
+
+	uiThem = GetThem(uiWho);
+	psThem = GetCreature(uiThem);
+	if ((GetPerson(uiThem)->uiPost != BEHAVIOUR_NONE) && GetPlace(uiWho).Is(GetPost(GetPerson(uiThem)->uiPost)->sPlace))
+	{
+		SetPlace(uiThem, GetPlace(uiWho));
+		mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, NURSERY_PRICE);
+	}
+	else
+	{
+		SetPlace(uiThem, psThem->sHome);
+	}
+	psThem->uiTended = muiNow;
 }
 
 
@@ -686,6 +832,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	bPost = IsWorkTask(psWant->uiTask) || (psWant->uiTask == PTA_Study);
+	bPost = bPost || (((psWant->uiTask == PTA_Escort) || (psWant->uiTask == PTA_TakeBaby)) && IsDue(uiWho, DUE_SOON));	//They go on from there.
 	if (bPost)
 	{
 		uiFor = GetPost(psPerson->uiPost)->uiDress;
@@ -694,7 +841,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 	{
 		uiFor = (uint8)(IsOutdoors(uiWho, psWant) ? PDR_Street : PDR_Home);
 	}
-	if ((uiFor == psPerson->uiDress) || (!bPost && (psPerson->uiDress <= PDR_Office)))
+	if ((uiFor == psPerson->uiDress) || (!bPost && IsDressForOut(psPerson->uiDress)))
 	{
 		return;
 	}
@@ -828,6 +975,8 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Goods:
 	case PAT_Till:
 	case PAT_Locker:
+	case PAT_Cell:
+	case PAT_Beat:
 		return true;
 	default:
 		return CCreatureWorld::FindAt(uiWho, uiAt, psStep, psAt);
@@ -879,6 +1028,11 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_Smoked:
 		GetPerson(uiWho)->uiSmoked = muiNow;
 		Meet(uiWho, CN_Fun, CREATURE_FUN);
+		return true;
+	case PAC_TakeUp:
+		return TakeUp(uiWho);
+	case PAC_SetDown:
+		SetDown(uiWho);
 		return true;
 	default:
 		if ((psStep->uiAct >= PAC_ServeDrink) && (psStep->uiAct <= PAC_Mix))

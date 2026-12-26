@@ -84,6 +84,11 @@ enum EPersonTask
 	PTA_Pawn,			//Or get back what they pawned.
 	PTA_BorrowMoney,	//Of a moneylender.
 	PTA_HangAbout,		//As teens do.
+	PTA_LieInWard,		//Those who are very ill, for some hours.
+	PTA_Pray,
+	PTA_TakeBaby,		//To a nursery.
+	PTA_FetchBaby,
+	PTA_Patrol,			//Of the streets near where they work.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -115,7 +120,10 @@ enum EPersonAct
 	PAC_Medicine,			//They'll be ill for half as long.
 	PAC_Pawn,
 	PAC_Borrow,
+	PAC_Prayed,
 	PAC_Mix,				//With somebody who's there for the same, and may be a friend from then on.
+	PAC_TakeUp,				//Whoever the task's about, into their arms (TS_HOLDS).
+	PAC_SetDown,			//Where they live, or at their post.
 	PAC_Own = CAC_Own + 32,
 };
 
@@ -139,6 +147,8 @@ enum EPersonAt
 	PAT_Goods,			//What a shop has on its shelves.
 	PAT_Till,			//Where what the offer's of is paid for.
 	PAT_Locker,			//There too, for what they take off.
+	PAT_Cell,			//At a police station.
+	PAT_Beat,			//Somewhere in the streets about where they work, another each time.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -168,6 +178,8 @@ enum EPersonDress
 	PDR_Street,
 	PDR_Work,			//With their hands.
 	PDR_Office,			//Or school.
+	PDR_Police,
+	PDR_Medical,
 	PDR_Home,
 	PDR_Wash,			//A towel.
 	PDR_Bare,
@@ -181,6 +193,7 @@ extern const STaskKind gasPersonTasks[PTA_Num];
 
 
 bool	IsWorkTask(uint16 uiTask);
+bool	IsDressForOut(uint8 uiDress);
 bool	IsTaskOutdoors(uint16 uiTask);
 bool	IsTaskUndressed(uint16 uiTask);
 bool	IsTaskSocial(uint16 uiTask);

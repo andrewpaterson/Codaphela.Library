@@ -226,6 +226,11 @@ a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in,
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
 they're ill. Somebody takes a young child to school and fetches them.
 
+A baby can have a post as well: a cot at a nursery, for when nobody's at home. Its hours are the cot's, it pays
+nothing, and somebody of the household carries it there and fetches it. While it's carried it goes where they go
+([`CPersonWorld::GetHeld`]). The steps in which it's in their arms say so ([`TS_HOLDS`]), and if the task's broken off
+they take it home first.
+
 What's done at a post is its task: standing at a machine or a counter, sitting at a desk, or going round the whole
 place, with now and then something to see to elsewhere. About the middle of their hours those who are hungry go to eat.
 A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a seat if one's free.
@@ -242,9 +247,10 @@ full bin is a walk to the bins, clothes that are dirty are washing, and what som
 at a time has a chore in hand.
 
 What people go out for is an offer that the town finds for them ([`CPersonWorld::FindOffer`]). Some of it is a habit:
-a drink once a day for those who drink, cards every other day for those who gamble, a haircut now and then
-([`CPersonWorld::FindHabit`]). Whoever's ill sees a medic, or buys medicine if that's all they can pay for
-([`CPersonWorld::FindCare`]). What's done in company ([`IsTaskSocial`]) is better where a friend's at it, and those who
+a drink once a day for those who drink, cards every other day for those who gamble, a prayer at a shrine every third
+for those who pray, a haircut now and then ([`CPersonWorld::FindHabit`]). Nobody walks far for one of those. Whoever's
+ill sees a medic, or buys medicine if that's all they can pay for, and whoever's very ill ([`WARD_UNWELL`]) lies in a
+hospital's bed until they're well ([`CPersonWorld::FindCare`]). What's done in company ([`IsTaskSocial`]) is better where a friend's at it, and those who
 are at it side by side get to know each other ([`CPersonWorld::Mix`]). Each task is for some ages only
 ([`IsTaskForAge`]).
 

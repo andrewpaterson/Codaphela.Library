@@ -430,7 +430,7 @@ void CCreatureWorld::FindYoung(uint16 uiWho, SWant* psWant)
 			continue;
 		}
 		psYoung = GetCreature(psTie->uiWho);
-		if ((psYoung->uiHome == GetCreature(uiWho)->uiHome) && IsMinutePast(muiNow, psYoung->uiTended))
+		if ((psYoung->uiHome == GetCreature(uiWho)->uiHome) && IsHome(psTie->uiWho) && IsMinutePast(muiNow, psYoung->uiTended))
 		{
 			for (uiNeed = 0; uiNeed <= CN_Company; uiNeed++)
 			{
