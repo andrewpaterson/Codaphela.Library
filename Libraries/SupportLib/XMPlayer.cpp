@@ -223,6 +223,7 @@ void CXMPlayer::MakeBank(void)
 // Back to the start of the song, every channel silent.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the MOD and XM players share no base to write it once in.
 void CXMPlayer::Restart(void)
 {
 	size			uiChannel;
@@ -328,6 +329,7 @@ void CXMPlayer::SetGain(float64 fGain)
 // Returns the frames mixed, fewer if the song ended.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the MOD and XM players share no base to write it once in.
 lsize CXMPlayer::RenderMix(lsize uiNumFrames)
 {
 	lsize	uiWritten;
@@ -442,6 +444,7 @@ lsize CXMPlayer::Render(int16* piStereo, lsize uiNumFrames)
 // find its length.  NULL if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the MOD and XM players share no base to write it once in.
 Ptr<CSound> CXMPlayer::RenderSong(ELifetime eLifetime, EPrimitiveType eType, lsize uiMaxFrames)
 {
 	float64*	pfStereo;
@@ -553,6 +556,7 @@ lsize CXMPlayer::SkipTick(void)
 // effects, then every channel's envelopes and auto vibrato.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the MOD and XM players share no base to write it once in.
 void CXMPlayer::StartTick(void)
 {
 	size	uiChannel;

@@ -356,6 +356,7 @@ void CModPlayer::SetLooping(bool bLoop)
 // Back to the start of the song, every channel silent.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the MOD and XM players share no base to write it once in.
 void CModPlayer::Restart(void)
 {
 	size			uiChannel;
@@ -417,6 +418,7 @@ void CModPlayer::Kill(void)
 // in units of MOD_MIX_ONE (16 bits).  Returns the frames mixed, fewer if the song ended.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the MOD and XM players share no base to write it once in.
 lsize CModPlayer::RenderMix(SModMix* psMix, lsize uiNumFrames)
 {
 	lsize	uiWritten;
@@ -551,7 +553,7 @@ lsize CModPlayer::Render8(SModUnsigned8* psOut, lsize uiNumFrames)
 // the song as float64s).  NULL if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection NearDuplicate: the MOD and XM players share no base to write it once in.
+//noinspection NearDuplicate, DuplicatedCode: the MOD and XM players share no base to write it once in.
 Ptr<CSound> CModPlayer::RenderSong(ELifetime eLifetime, EPrimitiveType eType, lsize uiMaxFrames)
 {
 	float64*	pfStereo;
@@ -658,6 +660,7 @@ lsize CModPlayer::SkipTick(void)
 // effects.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the MOD and XM players share no base to write it once in.
 void CModPlayer::StartTick(void)
 {
 	float64	fFrames;
