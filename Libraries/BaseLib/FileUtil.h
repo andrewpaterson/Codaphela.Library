@@ -96,7 +96,7 @@ public:
 	bool	FindAllFiles(const char* szPathName, CArrayChars* paszFiles, bool bIncludeSubDirs = false, bool bHidden = true);
 
 	//Miscellaneous methods.  I'm not sure what class this belongs in.
-	void	MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CChars* pszDirectory);
+	bool	MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CChars* pszDirectory);
 	void	FixSeparators(CChars* pszPathName);
 
 	//Make a path to write to or remove: false if there is no memory for the whole of it.

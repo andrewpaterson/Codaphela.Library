@@ -1146,16 +1146,20 @@ bool CFileUtil::FindAllFiles(const char* szPathName, CArrayChars* paszFiles, boo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CChars* pszDirectory)
+bool CFileUtil::MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CChars* pszDirectory)
 {
 	size	iToRemove;
 	CChars	szDirectory;
+	bool	bResult;
 
-	pszName->Init(pszFilename->Text());
-	FullPath(pszName);
-
-	szDirectory.Init(pszDirectory->Text());
-	FullPath(&szDirectory);
+	bResult = InitPath(pszName, pszFilename->Text()) && FullPath(pszName);
+	bResult &= InitPath(&szDirectory, pszDirectory->Text()) && FullPath(&szDirectory);
+	if (!bResult)
+	{
+		szDirectory.Kill();
+		pszName->Clear();
+		return false;
+	}
 
 	iToRemove = szDirectory.Length();
 	szDirectory.Kill();
@@ -1165,6 +1169,7 @@ void CFileUtil::MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CCha
 	}
 	pszName->RemoveFromStart(iToRemove);
 	pszName->Replace(FILE_SEPARATOR[0], '/');
+	return true;
 }
 
 

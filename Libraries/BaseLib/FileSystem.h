@@ -37,7 +37,7 @@ protected:
 	CChars				mszDirectory;
 
 public:
-	void					Init(const char* szDirectory);
+	bool					Init(const char* szDirectory);
 	void					Kill(void);
 
 	const char*				GetFilename(const char* szFilename);
@@ -51,7 +51,7 @@ public:
 	void					StopIteration(CFileSystemIterator* psIter);
 
 protected:
-	void					ReadDirectory(void);
+	bool					ReadDirectory(void);
 };
 
 

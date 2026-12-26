@@ -39,8 +39,8 @@ protected:
 	} u;
 
 public:
-	void					InitFile(const char* szName, CFileNode* pcParent);
-	void					InitDirectory(const char* szName, CFileNode* pcParent);
+	bool					InitFile(const char* szName, CFileNode* pcParent);
+	bool					InitDirectory(const char* szName, CFileNode* pcParent);
 	void					Kill(void);
 
 	CFileNodeDirectory<M>*	Directory(void);
@@ -53,10 +53,13 @@ public:
 //
 //////////////////////////////////////////////////////////////////////////
 template <class M>
-void CFileNode<M>::InitFile(const char* szName, CFileNode* pcParent)
+bool CFileNode<M>::InitFile(const char* szName, CFileNode* pcParent)
 {
-	Init(szName, FNT_File, pcParent);
+	bool	bResult;
+
+	bResult = Init(szName, FNT_File, pcParent);
 	u.msFile.Init();
+	return bResult;
 }
 
 
@@ -65,11 +68,13 @@ void CFileNode<M>::InitFile(const char* szName, CFileNode* pcParent)
 //
 //////////////////////////////////////////////////////////////////////////
 template <class M>
-void CFileNode<M>::InitDirectory(const char* szName, CFileNode* pcParent)
+bool CFileNode<M>::InitDirectory(const char* szName, CFileNode* pcParent)
 {
-	Init(szName, FNT_Directory, pcParent);
-	meType = FNT_Directory;
+	bool	bResult;
+
+	bResult = Init(szName, FNT_Directory, pcParent);
 	u.msDirectory.Init();
+	return bResult;
 }
 
 

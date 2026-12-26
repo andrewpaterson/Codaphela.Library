@@ -5,11 +5,12 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CBaseFileNode::Init(const char* szName, EFileNodeType eType, CBaseFileNode* pcParent)
+bool CBaseFileNode::Init(const char* szName, EFileNodeType eType, CBaseFileNode* pcParent)
 {
 	meType = eType;
 	mszName.Init(szName);
 	mpcParent = pcParent;
+	return !mszName.Empty() || StrEmpty(szName);
 }
 
 
@@ -42,21 +43,31 @@ char* CBaseFileNode::GetFullName(CChars* pszDest)
 {
 	CBaseFileNode*	pcCurrent;
 	CChars			szName;
+	size			uiLength;
+	bool			bResult;
 
 	szName.Init();
-
+	uiLength = 0;
 	pcCurrent = this;
 	while (pcCurrent)
 	{
+		uiLength += pcCurrent->mszName.Length() + 1;
 		szName.Insert(0, pcCurrent->GetName());
 		pcCurrent = pcCurrent->GetParent();
 		szName.Insert(0, "/");
 	}
-	szName.RemoveFromStart(2);
 
-	pszDest->Append(szName);
+	//A path with a part left out is another file's.
+	bResult = szName.Length() == uiLength;
+	if (bResult)
+	{
+		szName.RemoveFromStart(2);
+		uiLength = pszDest->Length() + szName.Length();
+		pszDest->Append(szName);
+		bResult = pszDest->Length() == uiLength;
+	}
 	szName.Kill();
-	return pszDest->Text();
+	return bResult ? pszDest->Text() : NULL;
 }
 
 

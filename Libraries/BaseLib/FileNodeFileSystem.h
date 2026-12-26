@@ -37,7 +37,7 @@ public:
 	void		Kill(void);
 
 	const char*	GetFullName(void) const;
-	void		SetFullName(char* szFullName);
+	bool		SetFullName(char* szFullName);
 
 	const char*	GetExtension(void) const;
 };

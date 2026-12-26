@@ -392,6 +392,7 @@ CPackFile* CPackFiles::WriteOpen(const char* szFilename)
 	CFileNodePackFileNode*	pcFileNode;
 	CPackFile*				pcFile;
 	bool					bResult;
+	bool					bAdded;
 
 	if (mpsLastAccessed != NULL)
 	{
@@ -401,15 +402,8 @@ CPackFile* CPackFiles::WriteOpen(const char* szFilename)
 
 	if (meMode == PFM_Write)
 	{
-		pcFileNode = GetNode(szFilename);
-		if (pcFileNode != NULL)
-		{
-			//Can't write to an existing file.
-			return NULL;
-		}
-
-		pcFileNode = AddFile(szFilename);
-		if (pcFileNode)
+		pcFileNode = mcNames.AddFile(szFilename, &bAdded);
+		if (bAdded)
 		{
 			pcFile = PackFile(this, pcFileNode->File());
 			bResult = (pcFile != NULL) && pcFile->Open(EFM_Write_Create);
@@ -421,6 +415,7 @@ CPackFile* CPackFiles::WriteOpen(const char* szFilename)
 			mpsLastAccessed = pcFileNode->File();
 			return pcFile;
 		}
+		//Can't write to an existing file.
 	}
 	return NULL;
 }
@@ -538,6 +533,7 @@ bool CPackFiles::AddDirectory(const char* szDirectory, const char* szPackDirecto
 	bool			bResult;
 	bool			bAnyFiles;
 	size			uiNumElements;
+	size			uiLength;
 
 	aszFilenames.Init();
 	bAnyFiles = cFileUtil.FindAllFiles(szDirectory, &aszFilenames, true, false);
@@ -548,20 +544,26 @@ bool CPackFiles::AddDirectory(const char* szDirectory, const char* szPackDirecto
 		return false;
 	}
 
-	szNameDirectory.Init(szDirectory);
+	if (!cFileUtil.InitPath(&szNameDirectory, szDirectory))
+	{
+		aszFilenames.Kill();
+		return false;
+	}
 	uiNumElements = aszFilenames.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pszFilename = aszFilenames.Get(i);
 		cDiskFile.Init(pszFilename->Text());
-		cFileUtil.MakeNameFromDirectory(&szName, pszFilename, &szNameDirectory);
-		if (szPackDirectory)
+		bResult = cFileUtil.MakeNameFromDirectory(&szName, pszFilename, &szNameDirectory);
+		if (bResult && szPackDirectory)
 		{
+			uiLength = StrLen(szPackDirectory) + 1 + szName.Length();
 			szName.Insert(0, '/');
 			szName.Insert(0, szPackDirectory);
+			bResult = szName.Length() == uiLength;
 		}
 
-		bResult = AddFile(&cDiskFile, szName.Text());
+		bResult = bResult && AddFile(&cDiskFile, szName.Text());
 		szName.Kill();
 		cDiskFile.Kill();
 
@@ -903,7 +905,7 @@ bool CPackFiles::RecurseWriteUnwrittenNames(CFileNodePackFileNode* pcNode, CChar
 		{
 			pszPath->Append("/");
 			pszPath->Append(pcChild->GetName());
-			bResult = RecurseWriteUnwrittenNames(pcChild, pszPath);
+			bResult = (pszPath->Length() == iPathLength + 1 + StrLen(pcChild->GetName())) && RecurseWriteUnwrittenNames(pcChild, pszPath);
 			pszPath->SetLength(iPathLength);
 
 			if (!bResult)
@@ -918,7 +920,7 @@ bool CPackFiles::RecurseWriteUnwrittenNames(CFileNodePackFileNode* pcNode, CChar
 		if (!pcNode->File()->IsNameWritten())
 		{
 			szPath.Init(pszPath->Text(1));
-			bResult = szPath.WriteString(&mcFile);
+			bResult = (szPath.Length() == pszPath->Length() - 1) && szPath.WriteString(&mcFile);
 			szPath.Kill();
 			if (!bResult)
 			{
@@ -978,7 +980,11 @@ bool CPackFiles::RecurseUnpack(CFileNodePackFileNode* pcNode, const char* szDest
 	{
 		//The path came from the pack: one that goes up (..) would write any file at all.
 		szName.Init();
-		pcNode->GetFullName(&szName);
+		if (pcNode->GetFullName(&szName) == NULL)
+		{
+			szName.Kill();
+			return false;
+		}
 		if (!cFileUtil.IsPathBelow(szName.Text()))
 		{
 			gcLogger.Error2(__METHOD__, " File [", szName.Text(), "] is outside the folder unpacked to.", NULL);

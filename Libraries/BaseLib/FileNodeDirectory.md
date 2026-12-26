@@ -39,7 +39,7 @@ that name is there already.
 
 - `szName`: the file's own name, one part of a path.
 - `pcParent`: the node holding this directory, which becomes the file's parent.
-- Returns: the new file's node.
+- Returns: the new file's node; NULL, with nothing added, if there is no memory for it or its name.
 
 ### [`CFileNodeDirectory::AddDirectory`]
 
@@ -48,7 +48,7 @@ is there already.
 
 - `szName`: the directory's own name, one part of a path.
 - `pcParent`: the node holding this directory, which becomes the new directory's parent.
-- Returns: the new directory's node.
+- Returns: the new directory's node; NULL, with nothing added, if there is no memory for it or its name.
 
 ### [`CFileNodeDirectory::FixParents`]
 

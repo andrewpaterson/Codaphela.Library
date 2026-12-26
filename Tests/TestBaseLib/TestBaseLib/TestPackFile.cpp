@@ -946,6 +946,40 @@ void TestPackFileTellBeforeWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adding a path says whether the node it gives is a new one, so that a
+// file which is there already isn't written over.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileNamesAdded(void)
+{
+	CFilenamesPackFileNode	cNames;
+	CFileNodePackFileNode*	pcFile;
+	bool					bAdded;
+
+	cNames.Init();
+	pcFile = cNames.AddFile("Directory/File", &bAdded);
+	AssertNotNull(pcFile);
+	AssertTrue(bAdded);
+	AssertTrue(pcFile->IsFile());
+
+	AssertPointer(pcFile, cNames.AddFile("Directory/File", &bAdded));
+	AssertFalse(bAdded);
+	AssertPointer(pcFile, cNames.AddFile("Directory/File"));
+	AssertPointer(pcFile, cNames.GetNode("Directory/File"));
+
+	AssertPointer(pcFile->GetParent(), cNames.AddFile("Directory", &bAdded));
+	AssertFalse(bAdded);
+
+	AssertNull(cNames.AddFile("Directory/File/Below", &bAdded));
+	AssertFalse(bAdded);
+	AssertNull(cNames.GetNode("Directory/File/Below"));
+	AssertNull(cNames.GetNode("Other/File"));
+	cNames.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -971,6 +1005,7 @@ void TestPackFile(void)
 	TestPackFileUnpackDirectories();
 	TestPackFileAddFileRefused();
 	TestPackFileTellBeforeWrite();
+	TestPackFileNamesAdded();
 
 	MemoryKill();
 	TestStatistics();

@@ -31,6 +31,7 @@ Initialises the node with a copy of its name, its type and its parent.  [`CFileN
 
 - `szName`: the node's own name, one part of a path.
 - `pcParent`: the directory the node is added to, NULL for the root.
+- Returns: false if there is no memory for the name.  Kill is still owed.
 
 ### [`CBaseFileNode::Kill`]
 
@@ -49,7 +50,7 @@ the topmost node is a root with an empty name, as a [`CFilenames`]'s is; on a no
 character of the node's own name.  The root's own path is empty.  [`CFileIteratorReturn::Init`],
 [`CPackFiles::RecurseUnpack`] and [`CPackFilePacker`] call it.
 
-- Returns: pszDest's text.
+- Returns: pszDest's text; NULL, with pszDest as it was, if there is no memory for the whole path.
 
 ### [`CBaseFileNode::Is`]
 

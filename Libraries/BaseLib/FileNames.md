@@ -44,16 +44,19 @@ and CPackFiles writes and unpacks its names from it.
 
 Finds the node a path names, following the path's names down from the root.
 
-- Returns: the file or directory node at the end of the path; NULL if a name on the way isn't there, or if the path
-  goes on past a file.
+- Returns: the file or directory node at the end of the path; NULL if a name on the way isn't there, if the path
+  goes on past a file, or if there is no memory to split the path.
 
 ### [`CFilenames::AddFile`]
 
 Adds a file at the end of a path, and the directories before it that aren't there yet.  It marks the parents as
 needing FixParents, even if it adds nothing.
 
+- `pbAdded`: if given, gets whether the node returned was added by this call.  GetNode's NULL doesn't tell a caller that:
+  it is also what no memory gives.
 - Returns: the new file's node.  If the path names a node that is already there, it returns that node, which may be
-  a directory.  It returns NULL if one of the names before the last is a file.
+  a directory.  It returns NULL if one of the names before the last is a file, or if there is no memory for the path;
+  directories added on the way then stay.
 
 ### [`CFilenames::GetNearestFile`]
 
@@ -61,10 +64,19 @@ Finds the file at the end of a path, or the file the path goes on past.  In the 
 path, after the file's name, to pszRemaining.  [`CFiles::GetSystemFile`] calls it through
 [`CFileSystem::GetFileNode`], and takes the file only when nothing remains.
 
-- Returns: the file's M; NULL if a name on the way isn't there, or if the path ends at a directory.
+- Returns: the file's M; NULL if a name on the way isn't there, if the path ends at a directory, or if there is no
+  memory to split the path or for the rest of it.
 
 ### [`CFilenames::FixParents`]
 
 Sets every node's parent again from the tree, so that the root's children point at the root where it is now.  It does
 nothing if it has already run since the last AddFile (mbParentsValid).  CPackFiles calls it before walking or
 unpacking its files ([`CPackFiles::FixParents`]).
+
+### [`CFilenames::SplitNames`]
+
+Initialises pasNames and adds to it a path's names, split at each '/'.  GetNode, AddFile and GetNearestFile each start
+with it.
+
+- Returns: false if there isn't memory for every name.  Those there are could be another file's path, or its folder's,
+  so they aren't to be used; pasNames is still to be killed.

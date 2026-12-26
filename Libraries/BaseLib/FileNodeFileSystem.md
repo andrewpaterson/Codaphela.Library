@@ -34,6 +34,8 @@ Copies szFullName as the path and records where its extension starts ([`CFileUti
 unless a file separator comes after it).  It initialises the path without freeing the one it had, so it is to be
 called once.
 
+- Returns: false if there is no memory for the path, which is then empty.
+
 ### [`CFileNodeSystemFile::GetExtension`]
 
 Returns the file's extension: the text after the dot, within the path this object holds, or an empty text for a file
