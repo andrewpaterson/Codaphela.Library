@@ -183,6 +183,9 @@
     <ClCompile Include="CPPTemplateDefinitions.cpp">
       <Filter>Source\Semantic\Types</Filter>
     </ClCompile>
+    <ClCompile Include="CPPTemplateEntities.cpp">
+      <Filter>Source\Semantic\Types</Filter>
+    </ClCompile>
     <ClCompile Include="CPPTemplateHeads.cpp">
       <Filter>Source\Semantic\Types</Filter>
     </ClCompile>
@@ -1053,6 +1056,9 @@
       <Filter>Source\Semantic\Types</Filter>
     </ClInclude>
     <ClInclude Include="CPPTemplateDefinitions.h">
+      <Filter>Source\Semantic\Types</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPTemplateEntities.h">
       <Filter>Source\Semantic\Types</Filter>
     </ClInclude>
     <ClInclude Include="CPPTemplateHeads.h">

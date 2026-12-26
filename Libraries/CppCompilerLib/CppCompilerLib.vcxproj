@@ -179,6 +179,7 @@
     <ClCompile Include="CPPClasses.cpp" />
     <ClCompile Include="CPPEnums.cpp" />
     <ClCompile Include="CPPTemplateDefinitions.cpp" />
+    <ClCompile Include="CPPTemplateEntities.cpp" />
     <ClCompile Include="CPPTemplateHeads.cpp" />
     <ClCompile Include="CPPAttributes.cpp" />
     <ClCompile Include="CPPSignature.cpp" />
@@ -465,6 +466,7 @@
     <ClInclude Include="CPPClasses.h" />
     <ClInclude Include="CPPEnums.h" />
     <ClInclude Include="CPPTemplateDefinitions.h" />
+    <ClInclude Include="CPPTemplateEntities.h" />
     <ClInclude Include="CPPTemplateHeads.h" />
     <ClInclude Include="CPPAttributes.h" />
     <ClInclude Include="CPPSignature.h" />

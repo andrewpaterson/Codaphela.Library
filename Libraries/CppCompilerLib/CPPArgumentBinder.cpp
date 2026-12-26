@@ -78,7 +78,7 @@ size CCPPArgumentBinder::NumRefusedArguments(void) const { return muiRefusedArgu
 //
 // Binds a template's parameters to its arguments, worked out with the current
 // bindings.  Parameters without an argument take what was deduced (a type in
-// papsDeduced, or for a non-type parameter its value in palliDeduced where
+// papsDeduced, or for a non-type parameter its value in pasDeduced where
 // papsDeduced has an entry) or else their defaults.  A pack takes the rest
 // of the explicit arguments, so the parameters after one (a function
 // template's: template<class... T, class U> int F(U)) have none: each is
@@ -86,11 +86,11 @@ size CCPPArgumentBinder::NumRefusedArguments(void) const { return muiRefusedArgu
 // Returns NULL after an error.  [temp.param] 11, [temp.arg.explicit] 3
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPArgumentBinder::BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
+CCPPTemplateArguments* CCPPArgumentBinder::BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayCPPTemplateValues* pasDeduced, CArrayCPPDeducedPacks* pasPacks)
 {
 	SCPPArgumentSources	sSources;
 
-	sSources = { NULL, papsDeduced, palliDeduced, pasPacks, pszArguments, pcNode };
+	sSources = { NULL, papsDeduced, pasDeduced, pasPacks, pszArguments, pcNode };
 	return BindParameters(pcTemplate, papcArguments, &sSources);
 }
 
@@ -101,13 +101,13 @@ CCPPTemplateArguments* CCPPArgumentBinder::BindArguments(CCPPSyntaxTemplateDecla
 // default arguments may name its class template's too.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPArgumentBinder::BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
+CCPPTemplateArguments* CCPPArgumentBinder::BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayCPPTemplateValues* pasDeduced, CArrayCPPDeducedPacks* pasPacks)
 {
 	SCPPArgumentSources		sSources;
 	SCPPSubstitution		sSubstitution;
 	CCPPTemplateArguments*	pcBindings;
 
-	sSources = { pcTemplate, papsDeduced, palliDeduced, pasPacks, pszArguments, pcNode };
+	sSources = { pcTemplate, papsDeduced, pasDeduced, pasPacks, pszArguments, pcNode };
 	if (!pcTemplate->IsFunction())
 	{
 		return BindParameters(pcTemplate->mpcDeclaration, papcArguments, &sSources);
@@ -158,7 +158,7 @@ CCPPTemplateArguments* CCPPArgumentBinder::BindParameters(CCPPSyntaxTemplateDecl
 		memset(psBinding, 0, sizeof(SCPPBinding));
 		if (IsPackParameter(pcTemplate, i))
 		{
-			bResult = BindPack(pcTemplate, i, psBinding, &asArguments, &uiExplicit, psSources);
+			bResult = BindPack(pcTemplate, i, pcBindings, &asArguments, &uiExplicit, psSources);
 		}
 		else
 		{
@@ -178,11 +178,13 @@ CCPPTemplateArguments* CCPPArgumentBinder::BindParameters(CCPPSyntaxTemplateDecl
 // (CCPPDeduction::GetPacks).  Any other is empty.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources)
+bool CCPPArgumentBinder::BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources)
 {
+	SCPPBinding*		psBinding;
 	SCPPDeducedPack*	psDeduced;
 	size				uiFirst;
 
+	psBinding = pcBindings->macBindings.Tail();
 	psBinding->pcParameter = pcTemplate->ParameterSymbol(uiParameter);
 	psDeduced = DeducedPack(psSources->pasPacks, uiParameter);
 	uiFirst = (uiParameter < *puiExplicit) ? uiParameter : pasArguments->NumElements();
@@ -191,7 +193,7 @@ bool CCPPArgumentBinder::BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, siz
 	{
 		return BindTypePack(psBinding, pasArguments, uiFirst, psDeduced, psSources);
 	}
-	return BindValuePack(psBinding, pasArguments, uiFirst, psDeduced, psSources->pszArguments);
+	return BindValuePack((CCPPSyntaxParameter*)pcTemplate->macpParameters.GetPtr(uiParameter), pcBindings, pasArguments, uiFirst, psDeduced, psSources);
 }
 
 
@@ -294,30 +296,40 @@ bool CCPPArgumentBinder::BindTypeParameter(CCPPSyntaxTypeParameter* pcType, size
 bool CCPPArgumentBinder::BindValueParameter(CCPPSyntaxParameter* pcValue, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources)
 {
 	SCPPBinding*	psBinding;
+	SCPP65Type*		psWanted;
+	bool			bEntity;
 	bool			bResult;
 
 	psBinding = pcBindings->macBindings.Tail();
-	if (psArgument && IsEntityParameter(pcValue, pcBindings, psSources->pcTemplate))
-	{
-		return BindEntity(psBinding, psArgument, pcValue, pcBindings, psSources);
-	}
+	bEntity = IsEntityParameter(pcValue, pcBindings, psSources->pcTemplate);
+	psWanted = bEntity ? BoundParameterType(pcValue, pcBindings, psSources->pcTemplate) : NULL;
 	bResult = true;
-	if (psArgument)
+	if (psArgument && bEntity)
 	{
-		bResult = mpcPacks->ExpandedArgumentValue(psArgument, &psBinding->lliValue) && ValueArgumentFits(pcValue, psArgument, psBinding->lliValue, pcBindings);
+		bResult = BindEntity(&psBinding->sValue, psArgument, psWanted);
 	}
-	else if (psSources->palliDeduced && psSources->Deduced(uiParameter))
+	else if (psArgument)
 	{
-		psBinding->lliValue = psSources->palliDeduced->GetValue(uiParameter);
+		bResult = mpcPacks->ExpandedArgumentValue(psArgument, &psBinding->sValue) && ValueArgumentFits(pcValue, psArgument, psBinding->sValue.lliValue, pcBindings);
+	}
+	else if (psSources->pasDeduced && psSources->Deduced(uiParameter))
+	{
+		bResult = BindDeduced(&psBinding->sValue, psSources->pasDeduced->Get(uiParameter), psWanted, psSources->pcNode);
 	}
 	else if (!pcValue->mpcDefault)
 	{
 		bResult = mpcDiagnostics->Error(psSources->pcNode, "The template argument must be a constant");
 	}
+	else if (bEntity)
+	{
+		EnterDefault(pcBindings, psSources->pcTemplate);
+		bResult = mpcUnit->GetTemplateEntities()->Value(pcValue->mpcDefault, psWanted, &psBinding->sValue);
+		LeaveDefault(pcBindings);
+	}
 	else
 	{
 		EnterDefault(pcBindings, psSources->pcTemplate);
-		bResult = mpcFolder->Constant(pcValue->mpcDefault, &psBinding->lliValue);
+		bResult = mpcUnit->GetTemplateEntities()->ItselfOf(pcValue->mpcDefault, &psBinding->sValue) || mpcFolder->Constant(pcValue->mpcDefault, &psBinding->sValue.lliValue);
 		LeaveDefault(pcBindings);
 		if (!bResult)
 		{
@@ -326,8 +338,8 @@ bool CCPPArgumentBinder::BindValueParameter(CCPPSyntaxParameter* pcValue, size u
 	}
 	if (bResult)
 	{
-		psSources->pszArguments->Append("_L");
-		AppendMangledValue(psSources->pszArguments, psBinding->lliValue);
+		psSources->pszArguments->Append('_');
+		AppendMangledValue(psSources->pszArguments, &psBinding->sValue, false);
 	}
 	return bResult;
 }
@@ -475,139 +487,40 @@ SCPP65Type* CCPPArgumentBinder::BoundParameterType(CCPPSyntaxParameter* pcParame
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The type of function that a parameter of psType, a pointer or a
-// reference to one, wants of its argument; NULL if it is neither, or
-// psType is NULL, as it isn't known.
+// A pointer, a reference or a pointer to a member parameter of psWanted
+// (NULL if that isn't known) takes what its argument names: &g or f (a
+// global's address, a function), or g (a reference).  [temp.arg.nontype]
 //
 //////////////////////////////////////////////////////////////////////////
-static SCPP65Type* FunctionWanted(SCPP65Type* psType)
+bool CCPPArgumentBinder::BindEntity(SCPPTemplateValue* psValue, SCPPExpandedArgument* psArgument, SCPP65Type* psWanted)
 {
-	if (!psType)
+	if (!psArgument->bExpanded)
 	{
-		return NULL;
+		return mpcUnit->GetTemplateEntities()->Value(psArgument->pcArgument, psWanted, psValue);
 	}
-	psType = psType->WithoutReference();
-	if (psType->IsPointer() && !psType->IsMemberPointer())
-	{
-		psType = psType->psBase;
-	}
-	return (psType && psType->IsFunction()) ? psType : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A pointer or reference parameter takes its argument as it is written:
-// &g or f (a pointer: the address of a global or a function) or g (a
-// reference), which its name then stands for.  Mangled as _X, A for a
-// global's address, the global's or the function's label, E: a function and
-// its address are one argument (Call<Fn> is Call<&Fn>).  [temp.arg.nontype],
-// [temp.type] 1
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, SCPPArgumentSources* psSources)
-{
-	CChars*			pszArguments;
-	SCPP65Type*		psWanted;
-	CCPPSyntax*		pcEntity;
-	CCPPSymbol*		pcSymbol;
-	CCPPVariable*	pcVariable;
-	CCPPClass*		pcClass;
-	CCPPFunction*	pcFunction;
-	bool			bAddress;
-
-	pszArguments = psSources->pszArguments;
-	pcEntity = psArgument->bExpanded ? NULL : CCPPSyntaxUnaryExpression::AddressOperand(psArgument->pcArgument);
-	bAddress = pcEntity != NULL;
-	if (!bAddress && !psArgument->bExpanded)
-	{
-		pcEntity = CPPSkipParentheses(psArgument->pcArgument);
-	}
-	pcSymbol = (pcEntity && (pcEntity->GetKind() == CPPS_IdExpression)) ? ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->mpcSymbol : NULL;
-	if (bAddress && pcSymbol && (pcSymbol->meKind == CPPSK_Field) && ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->IsQualifiedByClass())
-	{
-		//&S::m for a pointer to a member: mangled as _XM, the class, the member's name, E.  [temp.arg.nontype] 1
-		pcClass = mpcUnit->GetNames()->GetComponentClass(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetQualifier(), NULL, pcEntity);
-		if (!pcClass)
-		{
-			return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a member of a class");
-		}
-		psBinding->pcArgument = psArgument->pcArgument;
-		psBinding->bUnit = pcClass->IsUnitClass();
-		pszArguments->Append("_XM");
-		mpcMangler->AppendType(pszArguments, pcClass->mpsType);
-		mpcMangler->AppendFunctionName(pszArguments, mpcUnit->GetComponentName(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetLast()));
-		pszArguments->Append('E');
-		return true;
-	}
-	if (!bAddress && pcEntity && mpcUnit->GetTypeChecker()->TypeOf(pcEntity) && mpcUnit->GetTypeChecker()->TypeOf(pcEntity)->IsNullPointer())
-	{
-		//nullptr for a pointer: a null pointer of the parameter's type, mangled as _XN.  [temp.arg.nontype] 1
-		psBinding->pcArgument = psArgument->pcArgument;
-		pszArguments->Append("_XNE");
-		return true;
-	}
-	pcVariable = pcSymbol ? mpcUnit->GetVariable(pcSymbol) : NULL;
-	if (!(pcVariable && (pcVariable->meStorage == CPPVS_Global)) && !(pcEntity && (pcEntity->GetKind() == CPPS_IdExpression) && mpcUnit->GetBinder()->FunctionNameOf(pcEntity)))
+	if (!psArgument->bNamed)
 	{
 		return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a global or a function");
 	}
-	psBinding->pcArgument = psArgument->pcArgument;
-	pszArguments->Append((bAddress && pcVariable) ? "_XA" : "_X");
-	pcFunction = NULL;
-	if (!pcVariable)
-	{
-		//The parameter's type can use the parameters before it: template<class T, int (*F)(T)>.
-		psWanted = FunctionWanted(BoundParameterType(pcParameter, pcBindings, psSources->pcTemplate));
-		pcFunction = EntityFunction((CCPPSyntaxIdExpression*)pcEntity, psWanted);
-		psBinding->pcFunction = pcFunction;
-		if (pcFunction && psWanted && !mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)->Equals(psWanted))
-		{
-			//There are no conversions between pointers to functions.  [temp.arg.nontype] 5, [over.over] 7
-			return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument is a function of another type than the parameter's");
-		}
-		if (!pcFunction && pcSymbol && (pcSymbol->meKind == CPPSK_FunctionTemplate))
-		{
-			return mpcDiagnostics->Error(psArgument->pcArgument, "No instance of the function template has these arguments and the type wanted");
-		}
-	}
-	if (pcVariable)
-	{
-		psBinding->bUnit = pcVariable->mbInternal;
-		mpcMangler->AppendGlobalLabel(pszArguments, pcVariable);
-	}
-	else if (pcFunction)
-	{
-		//Its whole label, so N::Fn and M::Fn, a static member and its class's, and two overloads are apart.
-		psBinding->bUnit = pcFunction->IsUnitFunction();
-		mpcMangler->AppendFunctionLabel(pszArguments, pcFunction, false);
-	}
-	else
-	{
-		mpcMangler->AppendFunctionName(pszArguments, mpcUnit->GetFunctionName(((CCPPSyntaxIdExpression*)pcEntity)->mpcName));
-	}
-	pszArguments->Append('E');
-	return true;
+	return mpcUnit->GetTemplateEntities()->Convert(&psArgument->sNamed, psWanted, psValue, psArgument->pcArgument);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The function a name given for a pointer or reference to a function
-// parameter is: the overload of the type it wants (NULL if that isn't
-// known), else the only one; NULL if it can't be told.
-// [temp.arg.nontype] 1, [over.over]
+// A parameter of psWanted (NULL for a number's, or if it isn't known) takes
+// the value deduced for it, which is of the type the parameter it was given
+// to has: another type is no deduction.  [temp.deduct.type] 17
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPArgumentBinder::EntityFunction(CCPPSyntaxIdExpression* pcEntity, SCPP65Type* psType)
+bool CCPPArgumentBinder::BindDeduced(SCPPTemplateValue* psValue, SCPPTemplateValue* psDeduced, SCPP65Type* psWanted, CCPPSyntax* pcNode)
 {
-	CCPPFunction*	pcFunction;
-	bool			bOverloaded;
-
-	mpcDiagnostics->BeginQuiet();
-	pcFunction = mpcUnit->GetBinder()->FindAddressedFunction(pcEntity->mpcName, mpcUnit->GetFunctionName(pcEntity->mpcName), psType, pcEntity, &bOverloaded);
-	mpcDiagnostics->EndQuiet();
-	return bOverloaded ? NULL : pcFunction;
+	*psValue = *psDeduced;
+	if (!psWanted || !psDeduced->IsAddress() || psDeduced->psEntity->psType->Same(psWanted->Unqualified()))
+	{
+		return true;
+	}
+	return mpcDiagnostics->Error(pcNode, "The template argument deduced is of another type than the parameter's");
 }
 
 
@@ -784,55 +697,73 @@ SCPPDeducedPack* CCPPArgumentBinder::DeducedPack(CArrayCPPDeducedPacks* pasPacks
 //////////////////////////////////////////////////////////////////////////
 //
 // A non-type parameter pack takes the expanded arguments from uiFirst on,
-// all constants.  Mangled as _J, L value E for each, E.
+// all constants or, for a pack of pointers or references, what they name.
+// Mangled as _J, each value (a number's with E after it), E.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, CChars* pszArguments)
+bool CCPPArgumentBinder::BindValuePack(CCPPSyntaxParameter* pcValue, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources)
 {
-	int64	lliValue;
-	size	j;
+	CArrayCPPTemplateValues*	pasPack;
+	SCPPTemplateValue			sValue;
+	SCPP65Type*					psWanted;
+	size						j;
+	bool						bEntity;
 
-	psBinding->palliPack = mpcPacks->NewValuePack();
+	bEntity = IsEntityParameter(pcValue, pcBindings, psSources->pcTemplate);
+	psWanted = bEntity ? BoundParameterType(pcValue, pcBindings, psSources->pcTemplate) : NULL;
+	pasPack = mpcPacks->NewValuePack();
+	pcBindings->macBindings.Tail()->pasPack = pasPack;
 	for (j = uiFirst; j < pasArguments->NumElements(); j++)
 	{
-		if (!mpcPacks->ExpandedArgumentValue(pasArguments->Get(j), &lliValue))
+		if (!(bEntity ? BindEntity(&sValue, pasArguments->Get(j), psWanted) : mpcPacks->ExpandedArgumentValue(pasArguments->Get(j), &sValue)))
 		{
 			return false;
 		}
-		psBinding->palliPack->Add(lliValue);
+		*pasPack->Add() = sValue;
 	}
-	for (j = psBinding->palliPack->NumElements(); psDeduced && psDeduced->palliValues && (j < psDeduced->palliValues->NumElements()); j++)
+	for (j = pasPack->NumElements(); psDeduced && psDeduced->pasValues && (j < psDeduced->pasValues->NumElements()); j++)
 	{
-		psBinding->palliPack->Add(psDeduced->palliValues->GetValue(j));
+		if (!BindDeduced(&sValue, psDeduced->pasValues->Get(j), psWanted, psSources->pcNode))
+		{
+			return false;
+		}
+		*pasPack->Add() = sValue;
 	}
-	pszArguments->Append("_J");
-	for (j = 0; j < psBinding->palliPack->NumElements(); j++)
+	psSources->pszArguments->Append("_J");
+	for (j = 0; j < pasPack->NumElements(); j++)
 	{
-		pszArguments->Append('L');
-		AppendMangledValue(pszArguments, psBinding->palliPack->GetValue(j));
-		pszArguments->Append('E');
+		AppendMangledValue(psSources->pszArguments, pasPack->Get(j), true);
+		psSources->pszArguments->Append(pasPack->Get(j)->IsAddress() ? "" : "E");
 	}
-	pszArguments->Append('E');
+	psSources->pszArguments->Append('E');
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A template argument's value as it is mangled: n before a negative one.
+// A template argument's value, or an element's of a pack (bElement), as it
+// is mangled: L and a number, with n before a negative one, or X and what it
+// names (CCPPTemplateEntities::AppendMangled).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPArgumentBinder::AppendMangledValue(CChars* pszArguments, int64 lliValue)
+void CCPPArgumentBinder::AppendMangledValue(CChars* pszArguments, SCPPTemplateValue* psValue, bool bElement)
 {
+	if (psValue->IsAddress())
+	{
+		mpcUnit->GetTemplateEntities()->AppendMangled(pszArguments, psValue->psEntity, bElement);
+		return;
+	}
+	pszArguments->Append('L');
 	//A negative value is n and its magnitude, worked out unsigned: the smallest long long has no positive int64.
-	if (lliValue < 0)
+	if (psValue->lliValue < 0)
 	{
 		pszArguments->Append("n");
-		pszArguments->Append((uint64)0 - (uint64)lliValue);
+		pszArguments->Append((uint64)0 - (uint64)psValue->lliValue);
 	}
 	else
 	{
-		pszArguments->Append(lliValue);
+		pszArguments->Append(psValue->lliValue);
 	}
 }
 

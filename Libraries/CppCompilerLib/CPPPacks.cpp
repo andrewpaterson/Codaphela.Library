@@ -123,7 +123,7 @@ void CCPPPacks::Init(CCPPUnit* pcUnit)
 	mpcTree = pcUnit->GetTree();
 	mpcFolder = pcUnit->GetFolder();
 	mapapsPacks.Init();
-	mapalliPacks.Init();
+	mapasPacks.Init();
 	mapcPackSymbols.Init();
 	masPackElements.Init();
 	masExpandedArguments.Init();
@@ -137,7 +137,7 @@ void CCPPPacks::Init(CCPPUnit* pcUnit)
 void CCPPPacks::Kill(void)
 {
 	CArrayCPP65Types*	papsPack;
-	CArrayInt64*		palliPack;
+	CArrayCPPTemplateValues*	pasPack;
 	CArraySyntax*		papcExpanded;
 	size				i;
 
@@ -147,12 +147,12 @@ void CCPPPacks::Kill(void)
 		SafeKill(papsPack);
 	}
 	mapapsPacks.Kill();
-	for (i = 0; i < mapalliPacks.NumElements(); i++)
+	for (i = 0; i < mapasPacks.NumElements(); i++)
 	{
-		palliPack = mapalliPacks.GetPtr(i);
-		SafeKill(palliPack);
+		pasPack = mapasPacks.GetPtr(i);
+		SafeKill(pasPack);
 	}
-	mapalliPacks.Kill();
+	mapasPacks.Kill();
 	masPackElements.Kill();
 	for (i = 0; i < masExpandedArguments.NumElements(); i++)
 	{
@@ -352,14 +352,14 @@ CCPPSyntax* CCPPPacks::ExpansionPattern(CCPPSyntax* pcNode)
 // is killed.
 //
 //////////////////////////////////////////////////////////////////////////
-CArrayInt64* CCPPPacks::NewValuePack(void)
+CArrayCPPTemplateValues* CCPPPacks::NewValuePack(void)
 {
-	CArrayInt64*	palliPack;
+	CArrayCPPTemplateValues*	pasPack;
 
-	palliPack = NewMalloc<CArrayInt64>();
-	palliPack->Init();
-	mapalliPacks.Add(palliPack);
-	return palliPack;
+	pasPack = NewMalloc<CArrayCPPTemplateValues>();
+	pasPack->Init();
+	mapasPacks.Add(pasPack);
+	return pasPack;
 }
 
 
@@ -528,16 +528,13 @@ CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
 	pcSymbol->Init(psPack->pcParameter->mlliName, psPack->pcParameter->meKind, psPack->pcParameter->mpcDeclaration, psPack->pcParameter->mpcScope);
 	mapcPackSymbols.Add(pcSymbol);
 	psBinding = pcBindings->macBindings.Add();
+	memset(psBinding, 0, sizeof(SCPPBinding));
 	psBinding->pcParameter = pcSymbol;
 	psBinding->psType = psPack->papsPack ? psPack->papsPack->GetPtr(k) : NULL;
-	psBinding->lliValue = psPack->palliPack ? psPack->palliPack->GetValue(k) : 0;
-	psBinding->papsPack = NULL;
-	psBinding->palliPack = NULL;
-	psBinding->bUnit = false;
-	psBinding->bSelf = false;
-	psBinding->pcArgument = NULL;
-	psBinding->pcTemplate = NULL;
-	psBinding->pcAlias = NULL;
+	if (psPack->pasPack)
+	{
+		psBinding->sValue = *psPack->pasPack->Get(k);
+	}
 
 	psElement = masPackElements.Add();
 	psElement->pcBindings = pcBindings;
@@ -558,9 +555,8 @@ CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
 //////////////////////////////////////////////////////////////////////////
 static void ExpandedArgument(SCPPExpandedArgument* psExpanded, CCPPSyntax* pcArgument, bool bExpanded)
 {
+	memset(psExpanded, 0, sizeof(SCPPExpandedArgument));
 	psExpanded->pcArgument = pcArgument;
-	psExpanded->psType = NULL;
-	psExpanded->lliValue = 0;
 	psExpanded->bExpanded = bExpanded;
 }
 
@@ -570,7 +566,7 @@ static void ExpandedArgument(SCPPExpandedArgument* psExpanded, CCPPSyntax* pcArg
 // A template argument list with its pack expansions expanded: T... and
 // T*... for a type parameter pack T are each of T's types (or pointers to
 // them), N... and N + 1... for a non-type pack N each of N's values (plus
-// one), each pattern worked out with its packs' parameters bound to one of
+// one), &T::s... each address, each pattern worked out with its packs' parameters bound to one of
 // their elements at a time.  Other arguments are as they are written.
 // [temp.variadic] 5
 //
@@ -623,7 +619,10 @@ bool CCPPPacks::ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPEx
 			}
 			else
 			{
-				bResult = mpcFolder->Constant(pcPattern, &psExpanded->lliValue) || mpcFolder->ConstantError(pcArgument, "The template argument must be a constant");
+				//T::k... is each k's value, or each k for a reference.
+				psExpanded->bConstant = mpcFolder->Constant(pcPattern, &psExpanded->lliValue);
+				psExpanded->bNamed = mpcUnit->GetTemplateEntities()->NameQuietly(pcPattern, NULL, &psExpanded->sNamed);
+				bResult = psExpanded->bConstant || psExpanded->bNamed || mpcFolder->ConstantError(pcArgument, "The template argument must be a constant");
 			}
 		}
 		cElements.Kill();
@@ -651,19 +650,24 @@ SCPP65Type* CCPPPacks::ExpandedArgumentType(SCPPExpandedArgument* psArgument)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The value of an expanded template argument for a non-type parameter:
-// an element's value, or the constant an expression is.  An error if it is
+// The number an expanded template argument is for a non-type parameter: an
+// element's value, or the constant an expression is.  An error if it is
 // neither.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPacks::ExpandedArgumentValue(SCPPExpandedArgument* psArgument, int64* plliValue)
+bool CCPPPacks::ExpandedArgumentValue(SCPPExpandedArgument* psArgument, SCPPTemplateValue* psValue)
 {
+	psValue->psEntity = NULL;
 	if (psArgument->bExpanded)
 	{
-		*plliValue = psArgument->lliValue;
-		return !psArgument->psType || mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must be a constant");
+		psValue->lliValue = psArgument->lliValue;
+		return psArgument->bConstant || mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must be a constant");
 	}
-	return mpcFolder->Constant(psArgument->pcArgument, plliValue) || mpcFolder->ConstantError(psArgument->pcArgument, "The template argument must be a constant");
+	if (mpcUnit->GetTemplateEntities()->ItselfOf(psArgument->pcArgument, psValue))
+	{
+		return true;
+	}
+	return mpcFolder->Constant(psArgument->pcArgument, &psValue->lliValue) || mpcFolder->ConstantError(psArgument->pcArgument, "The template argument must be a constant");
 }
 
 

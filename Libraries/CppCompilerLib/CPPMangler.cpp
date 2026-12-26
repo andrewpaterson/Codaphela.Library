@@ -1090,6 +1090,47 @@ bool CCPPMangler::SkipArgumentEntity(const char* szArguments, size uiLength, siz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An X, XA, XM or XN template argument at *puiAt and its E passed over: in
+// a pack its label or name has its length before it, which no label or name
+// starts with.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPMangler::SkipNamedArgument(const char* szArguments, size uiLength, size* puiAt)
+{
+	size	uiName;
+	char	c;
+
+	(*puiAt)++;
+	c = (*puiAt < uiLength) ? szArguments[*puiAt] : 0;
+	if ((c == 'N') && (*puiAt + 1 < uiLength) && (szArguments[*puiAt + 1] == 'E'))
+	{
+		*puiAt += 2;
+		return true;
+	}
+	*puiAt += ((c == 'A') || (c == 'M')) ? 1 : 0;
+	if ((c == 'M') && !SkipTypeCode(szArguments, uiLength, puiAt))
+	{
+		return false;
+	}
+	if ((*puiAt >= uiLength) || (szArguments[*puiAt] < '0') || (szArguments[*puiAt] > '9'))
+	{
+		return SkipArgumentEntity(szArguments, uiLength, puiAt);
+	}
+	for (uiName = 0; (*puiAt < uiLength) && (szArguments[*puiAt] >= '0') && (szArguments[*puiAt] <= '9') && (uiName < uiLength); (*puiAt)++)
+	{
+		uiName = uiName * 10 + (szArguments[*puiAt] - '0');
+	}
+	if ((uiName >= uiLength - *puiAt) || (szArguments[*puiAt + uiName] != 'E'))
+	{
+		return false;
+	}
+	*puiAt += uiName + 1;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A template instance's arguments (a class's or a function's mszArguments,
 // written after "__T") at *puiAt passed over: each "_" and a type, L and a
 // value, X, XA, XM or XN and what it names, Y and a template, or J, a
@@ -1123,21 +1164,16 @@ bool CCPPMangler::SkipTemplateArguments(const char* szArguments, size uiLength, 
 				(*puiAt)++;
 			}
 		}
-		else if ((c == 'X') && (*puiAt + 2 < uiLength) && (szArguments[*puiAt + 1] == 'N') && (szArguments[*puiAt + 2] == 'E'))
+		else if (c == 'X')
 		{
-			*puiAt += 3;
-		}
-		else if ((c == 'X') && (*puiAt + 1 < uiLength) && (szArguments[*puiAt + 1] == 'M'))
-		{
-			*puiAt += 2;
-			if (!SkipTypeCode(szArguments, uiLength, puiAt) || !SkipArgumentEntity(szArguments, uiLength, puiAt))
+			if (!SkipNamedArgument(szArguments, uiLength, puiAt))
 			{
 				return false;
 			}
 		}
-		else if ((c == 'X') || (c == 'Y'))
+		else if (c == 'Y')
 		{
-			*puiAt += ((c == 'X') && (*puiAt + 1 < uiLength) && (szArguments[*puiAt + 1] == 'A')) ? 2 : 1;
+			(*puiAt)++;
 			if (!SkipArgumentEntity(szArguments, uiLength, puiAt))
 			{
 				return false;
@@ -1145,7 +1181,7 @@ bool CCPPMangler::SkipTemplateArguments(const char* szArguments, size uiLength, 
 		}
 		else if (c == 'J')
 		{
-			//A pack: types, and values each L, the value and E; then E.
+			//A pack: types, values each L, the value and E, and X arguments; then E.
 			(*puiAt)++;
 			while ((*puiAt < uiLength) && (szArguments[*puiAt] != 'E'))
 			{
@@ -1156,7 +1192,7 @@ bool CCPPMangler::SkipTemplateArguments(const char* szArguments, size uiLength, 
 					}
 					(*puiAt)++;
 				}
-				else if (!SkipTypeCode(szArguments, uiLength, puiAt))
+				else if (!((szArguments[*puiAt] == 'X') ? SkipNamedArgument(szArguments, uiLength, puiAt) : SkipTypeCode(szArguments, uiLength, puiAt)))
 				{
 					return false;
 				}

@@ -40,7 +40,7 @@ struct SCPPBinding;
 
 
 typedef CArrayTemplatePtr<CArrayCPP65Types>	CArrayCPPPacks;
-typedef CArrayTemplatePtr<CArrayInt64>		CArrayCPPValuePacks;
+typedef CArrayTemplatePtr<CArrayCPPTemplateValues>	CArrayCPPValuePacks;
 
 
 //A template parameter pack's element as a parameter of its own (CCPPPacks::PackElement), in the bindings it is bound
@@ -84,7 +84,7 @@ protected:
 	CCPPSyntaxTree*					mpcTree;
 	CCPPConstantFolder*				mpcFolder;
 	CArrayCPPPacks					mapapsPacks;			//The packs' types (NewPack).
-	CArrayCPPValuePacks				mapalliPacks;			//The non-type packs' values (NewValuePack).
+	CArrayCPPValuePacks				mapasPacks;				//The non-type packs' values (NewValuePack).
 	CArrayCPPSymbols				mapcPackSymbols;		//The symbols made for function and template parameter packs' elements.
 	CArrayCPPPackElements			masPackElements;		//Template parameter packs' elements in each bindings (PackElement), and function ones' in each function.
 	CArrayCPPExpandedArgumentLists	masExpandedArguments;	//Argument lists with their packs expanded (ExpandArguments).
@@ -94,7 +94,7 @@ public:
 	void					Kill(void);
 
 	CArrayCPP65Types*		NewPack(void);
-	CArrayInt64*			NewValuePack(void);
+	CArrayCPPTemplateValues*	NewValuePack(void);
 	void					FindPacks(CCPPSyntax* pcPattern, CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks);
 	void					FindParameterPacks(CCPPSyntaxParameter* pcParameter, CArrayCPPBindingPtrs* papsPacks);
 	void					FindTemplatePacks(CCPPSyntax* pcPattern, CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySize* pauiPacks);
@@ -108,7 +108,7 @@ public:
 	CCPPSyntax*				WithoutBraces(CCPPSyntax* pcInitialiser);
 	bool					ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPExpandedArguments* pasExpanded);
 	SCPP65Type*				ExpandedArgumentType(SCPPExpandedArgument* psArgument);
-	bool					ExpandedArgumentValue(SCPPExpandedArgument* psArgument, int64* plliValue);
+	bool					ExpandedArgumentValue(SCPPExpandedArgument* psArgument, SCPPTemplateValue* psValue);
 	bool					PackSize(CCPPSymbol* pcPack, int64* plliValue);
 	CCPPSymbol*				FunctionPackElement(CCPPFunction* pcFunction, CCPPSymbol* pcPack, size k);
 

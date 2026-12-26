@@ -3374,7 +3374,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 {
 	CCPPTemplateArguments*		pcBindings;
 	CArrayCPP65Types			apsTypes;
-	CArrayInt64					alliValues;
+	CArrayCPPTemplateValues		asValues;
 	CArrayCPPDeducedPacks		asPacks;
 	SCPPDeducedPack*			psPack;
 	CCPPSyntax*					pcParameter;
@@ -3383,7 +3383,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 	bool						bBound;
 
 	apsTypes.Init();
-	alliValues.Init();
+	asValues.Init();
 	asPacks.Init();
 	bBound = true;
 	for (i = 0; bBound && (i < pcDeclaration->macpParameters.NumElements()); i++)
@@ -3396,14 +3396,14 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 			{
 				//Nothing at its place: the parameters after it (a function template's) keep theirs.
 				apsTypes.Add(NULL);
-				alliValues.Add(0);
+				asValues.Add()->Set(0);
 				if (bPacks && pcType->mpcSymbol && !pcType->mpcTemplate)
 				{
 					psPack = asPacks.Add();
 					psPack->uiParameter = i;
 					psPack->papsTypes = mpcUnit->GetPacks()->NewPack();
 					psPack->papsTypes->Add(PlaceholderClass(pcType->mpcSymbol)->mpsType);
-					psPack->palliValues = NULL;
+					psPack->pasValues = NULL;
 				}
 				continue;
 			}
@@ -3415,7 +3415,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 					PlaceholderTemplate(pcType);
 				}
 				apsTypes.Add(PlaceholderClass(pcType->mpcSymbol)->mpsType);
-				alliValues.Add(0);
+				asValues.Add()->Set(0);
 			}
 		}
 		else if (pcParameter->GetKind() == CPPS_Parameter)
@@ -3423,11 +3423,11 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 			if (((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->IsPack())
 			{
 				apsTypes.Add(NULL);
-				alliValues.Add(0);
+				asValues.Add()->Set(0);
 				continue;
 			}
 			apsTypes.Add(&mpcTypes->msInt);
-			alliValues.Add(1);
+			mpcUnit->GetTemplateEntities()->Itself(((CCPPSyntaxParameter*)pcParameter)->mpcSymbol, asValues.Add());
 		}
 		else
 		{
@@ -3439,7 +3439,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 	if (bBound)
 	{
 		mpcDiagnostics->BeginQuiet();
-		pcBindings = mpcArguments->BindArguments(pcDeclaration, NULL, &apsTypes, pszArguments, pcNode, &alliValues, &asPacks);
+		pcBindings = mpcArguments->BindArguments(pcDeclaration, NULL, &apsTypes, pszArguments, pcNode, &asValues, &asPacks);
 		mpcDiagnostics->EndQuiet();
 	}
 	if (pcBindings)
@@ -3451,7 +3451,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 		}
 	}
 	asPacks.Kill();
-	alliValues.Kill();
+	asValues.Kill();
 	apsTypes.Kill();
 	return pcBindings;
 }

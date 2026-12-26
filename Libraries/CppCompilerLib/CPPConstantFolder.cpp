@@ -563,6 +563,7 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 {
 	CCPPSymbol*		pcSymbol;
 	SCPPBinding*	psBinding;
+	CCPPVariable*	pcVariable;
 	CCPPClass*		pcClass;
 	CCPPSymbol*		pcEnumerator;
 	CCPPSymbol*		pcMember;
@@ -622,12 +623,14 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 	if (pcSymbol->meKind == CPPSK_ValueParameter)
 	{
 		psBinding = mpcUnit->GetContext()->FindBinding(pcSymbol);
-		if (!psBinding || psBinding->pcArgument)
+		if (!psBinding || !psBinding->sValue.IsAddress())
 		{
-			return false;
+			*plliValue = psBinding ? psBinding->sValue.lliValue : 0;
+			return psBinding != NULL;
 		}
-		*plliValue = psBinding->lliValue;
-		return true;
+		//A reference to a constant is that constant.
+		pcVariable = psBinding->sValue.psEntity->psType->IsReference() ? psBinding->sValue.psEntity->pcVariable : NULL;
+		return pcVariable && pcVariable->mpcSymbol && ConstInteger(pcVariable->mpcSymbol, pcVariable->mpcClass, plliValue);
 	}
 	return ConstInteger(pcSymbol, pcClass, plliValue);
 }
@@ -1020,7 +1023,7 @@ bool CCPPConstantFolder::NamesConstexpr(CCPPSyntax* pcNode)
 	{
 		pcSymbol = ((CCPPSyntaxIdExpression*)pcNode)->mpcName->mpcSymbol;
 		psBinding = (pcSymbol && (pcSymbol->meKind == CPPSK_ValueParameter)) ? mpcContext->FindBinding(pcSymbol) : NULL;
-		if (psBinding && psBinding->pcArgument)
+		if (psBinding && psBinding->sValue.IsAddress())
 		{
 			//A template's pointer or reference parameter is the address its argument is: a constant.
 			return true;

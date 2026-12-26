@@ -2147,8 +2147,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	pcBound->mpcQualifier = NULL;
 	pcBound->mpcVirtualBase = NULL;
 	pcBound->mpsCapture = NULL;
-	pcBound->mpcArgument = NULL;
-	pcBound->mpcFunction = NULL;
+	pcBound->mpsEntity = NULL;
 	pcSymbol = pcId->mpcName->mpcSymbol;
 	pcBound->mpcSymbol = pcSymbol;
 
@@ -2190,11 +2189,10 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 
 	//A pointer or reference parameter of the template being generated is its argument: P is &g, R is g.
 	psBinding = (pcSymbol && (pcSymbol->meKind == CPPSK_ValueParameter)) ? mpcUnit->GetContext()->FindBinding(pcSymbol) : NULL;
-	if (psBinding && psBinding->pcArgument)
+	if (psBinding && psBinding->sValue.IsAddress())
 	{
 		pcBound->meWhat = CPPBN_TemplateArgument;
-		pcBound->mpcArgument = psBinding->pcArgument;
-		pcBound->mpcFunction = psBinding->pcFunction;
+		pcBound->mpsEntity = psBinding->sValue.psEntity;
 		return;
 	}
 

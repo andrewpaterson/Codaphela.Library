@@ -20,6 +20,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "CPPScope.h"
 #include "CPP65Type.h"
+#include "CPPClass.h"
+#include "CPPVariable.h"
 #include "CPPTemplate.h"
 
 
@@ -94,15 +96,15 @@ bool CCPPTemplateArguments::HasUnitArgument(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether what the parameter is bound to is the unit's own: a type
-// (SCPP65Type::IsUnitType), one of a pack's, what is named by address
-// (bUnit), or a template in a namespace without a name.
+// (SCPP65Type::IsUnitType), what is named by address, one of a pack's, or
+// a template in a namespace without a name.
 //
 //////////////////////////////////////////////////////////////////////////
 bool SCPPBinding::IsUnit(void) const
 {
 	size	i;
 
-	if (bUnit || (psType && psType->IsUnitType()))
+	if (sValue.IsUnit() || (psType && psType->IsUnitType()))
 	{
 		return true;
 	}
@@ -113,8 +115,76 @@ bool SCPPBinding::IsUnit(void) const
 			return true;
 		}
 	}
+	for (i = 0; pasPack && (i < pasPack->NumElements()); i++)
+	{
+		if (pasPack->Get(i)->IsUnit())
+		{
+			return true;
+		}
+	}
 	return (pcTemplate && pcTemplate->mpcSymbol->mpcScope->IsInUnnamedNamespace()) || (pcAlias && pcAlias->mpcScope->IsInUnnamedNamespace());
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what is named is the unit's own: another unit's of its name is
+// another.  [basic.link] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPTemplateEntity::IsUnit(void) const
+{
+	switch (eKind)
+	{
+	case CPPTE_Variable:
+		return pcVariable->mbInternal;
+	case CPPTE_Function:
+		return pcFunction->IsUnitFunction();
+	case CPPTE_Field:
+		return psType->pcClass->IsUnitClass();
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value is a number.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPTemplateValue::Set(int64 lliNumber)
+{
+	lliValue = lliNumber;
+	psEntity = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two values, of parameters of one type, are the same argument.
+// [temp.type] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPTemplateValue::Same(const SCPPTemplateValue* psOther) const
+{
+	return (lliValue == psOther->lliValue) && (psEntity == psOther->psEntity);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it is an address, a reference or a pointer to a member: no
+// number, nor a parameter that stands for itself.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPTemplateValue::IsAddress(void) const
+{
+	return psEntity && (psEntity->eKind != CPPTE_Parameter);
+}
+
+
+bool SCPPTemplateValue::IsUnit(void) const { return psEntity && psEntity->IsUnit(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -392,7 +462,7 @@ CCPPSyntaxDeclSpecifiers* CCPPTemplate::FunctionSpecifiers(void)
 }
 
 
-bool SCPPBinding::IsPack(void) const { return (papsPack != NULL) || (palliPack != NULL); }
+bool SCPPBinding::IsPack(void) const { return (papsPack != NULL) || (pasPack != NULL); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -412,7 +482,7 @@ void CCPPPackElements::Init(CArrayCPPBindingPtrs* papsPacks)
 	{
 		psWas = masWas.Add();
 		psWas->psType = papsPacks->GetPtr(i)->psType;
-		psWas->lliValue = papsPacks->GetPtr(i)->lliValue;
+		psWas->sValue = papsPacks->GetPtr(i)->sValue;
 	}
 }
 
@@ -428,7 +498,7 @@ void CCPPPackElements::Kill(void)
 	for (i = 0; i < masWas.NumElements(); i++)
 	{
 		mpapsPacks->GetPtr(i)->psType = masWas.Get(i)->psType;
-		mpapsPacks->GetPtr(i)->lliValue = masWas.Get(i)->lliValue;
+		mpapsPacks->GetPtr(i)->sValue = masWas.Get(i)->sValue;
 	}
 	masWas.Kill();
 }
@@ -453,8 +523,8 @@ void CCPPPackElements::Enter(size uiElement)
 		}
 		else
 		{
-			psPack->lliValue = psPack->palliPack->GetValue(uiElement);
+			psPack->sValue = *psPack->pasPack->Get(uiElement);
 		}
 	}
 }
-size SCPPBinding::PackSize(void) const { return papsPack ? papsPack->NumElements() : (palliPack ? palliPack->NumElements() : 0); }
+size SCPPBinding::PackSize(void) const { return papsPack ? papsPack->NumElements() : (pasPack ? pasPack->NumElements() : 0); }

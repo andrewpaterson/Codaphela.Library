@@ -233,9 +233,8 @@ global namespace, `::B`, is the type `B`, as an argument and elsewhere (`Same< :
 
 <!-- tests TempNonTypeArguments TempNonTypeStringLiteralRefused TempNonTypeNoLinkageRefused
 TempNonTypeSubobjectRefused TempNonTypeNotConstantRefused TempNonTypeNarrowingRefused
-TempPointerParameterTypedef
-TempValueArgumentExtremes PointerTemplateArgument TempArgumentDependentType*
-TempArgumentFunctionOtherTypeRefused -->
+TempPointerParameterTypedef TempValueArgumentExtremes PointerTemplateArgument
+TempArgumentDependentType* TempArgumentFunctionOtherTypeRefused TempArgAddress* -->
 
 What a non-type parameter takes depends on its type ([temp.arg.nontype] p1,
 `#!case TempNonTypeArguments`, `#!case PointerTemplateArgument`):
@@ -273,6 +272,26 @@ A function given for a pointer parameter is one argument whether it is written `
 `K<Fn>` and `K<&Fn>` are one type; functions of one name in two namespaces or a class are different
 arguments ([Names](names.md#templates)).  The parameter's type may be written with a typedef of a
 pointer or a reference, `template<PF F>` (`#!case TempPointerParameterTypedef`).
+
+An argument that is an address, a reference or a member is what it names, however it is written, and
+two are one argument when they name one thing ([temp.type] p1).  So a specialisation for one is the
+one used for it, `template<> struct O<&b>`, `O<nullptr>`, `M<&A::n>` and `R<b>`, and a pattern with a
+parameter named twice, `T<P, P>`, matches only one argument given twice
+(`#!case TempArgAddressSpecialisation`).  A template passes its own on to another, `struct D : C<P>`,
+has one for a default, `int (*P)(int) = &g`, and is called with one deduced, `F(C<P>)`
+(`#!case TempArgAddressPassedOn`).  A pack may be of them, `int (*... P)(int)`, `int&... R` and
+`int A::*... P`, and is expanded, taken apart by a specialisation and deduced
+(`#!case TempArgAddressPack`).
+
+It may be a dependent class's static member, `&T::s` and `&W<T>::v`, and an overloaded member
+function, whose overload the parameter's type chooses.  A base's member named through a derived class
+is the base's, `&D::n` the same argument as `&A::n` (`#!case TempArgAddressOfMember`).  The only
+conversions are a function's or an array's to a pointer, a qualification's and a null pointer's
+([temp.arg.nontype] p5), so refused are a pointer to a member of another type
+(`#!case TempArgAddressOtherMemberRefused`), `&n` of an `int` for a `void*`
+(`#!case TempArgAddressOtherObjectRefused`), and a derived class's object for a reference to its base
+(`#!case TempArgAddressDerivedObjectRefused`).  [`CCPPTemplateEntities`] keeps what the arguments name,
+each thing once.
 
 ### Template template arguments
 

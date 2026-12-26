@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, C1-C3, D1 (freestanding headers) and E done; B139 to B147, found building B130 to B138, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B139 to B147, when I say so
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, B140, C1-C3, D1 (freestanding headers) and E done; B139, B141 to B147 being built; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B139, B141 to B147
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2486,7 +2486,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       1).
         a. The function has the instance's bindings, as a member function has, and is defined once.
         b. As B66's c.
-  140. Planned (added 2026-12-26, the user's standing rule; found building B132, and older than it): a wrong answer, and
+  140. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B132, and older than it): a wrong answer, and
       valid code refused.  A template's argument that is an address, a function, a reference or a member is known only
       to the instance it is given to ([temp.arg.nontype] 1, [temp.type] 1):
         - A specialisation for one, template<> struct C<&h>, is never used: the class template's own is, without a word.
@@ -2497,6 +2497,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. An argument's value is a number or an address with an offset, held the same way by a binding, a pack, a
            deduction and a default, and compared by it.
         b. As B66's c.
+      Built: what an argument names is kept once (CCPPTemplateEntities), and its place there is the argument's value, so
+      a binding, a pack, a deduction, a default and a specialisation hold and compare it as they do a number.  With it,
+      what this entry didn't say: a parameter a partial specialisation names twice must be given one argument twice,
+      where N<P, P> was taken for N<1, 2>; and only [temp.arg.nontype] 5's conversions are made.  A pack's label has
+      each name's length before it (names.md); the labels of one argument alone are as they were.  Seven cases in
+      Clause14c.txt, the labels in TestCPPObjectsAndNames.cpp.
   141. Planned (added 2026-12-26, the user's standing rule; found building B133, and older than it): valid code refused.
       A dependent name that is a static member function, where no type is wanted: auto p = T::k;, auto& r = T::k; and
       Do(T::k) of a template Do(F), "The class has no member of that name" ([temp.dep.expr] 3).  &T::k is taken.

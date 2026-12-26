@@ -151,7 +151,6 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 	SCPP65Type*						psType;
 	SCPP65IRPlace					sPlace;
 	CCPPSyntaxNamedCastExpression*	pcNamedCast;
-	CCPPFunction*					pcFunction;
 	CCPPVariable*					pcVariable;
 	SCPPConstant					sConstant;
 	SCPP65Type*						psObject;
@@ -214,24 +213,16 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		case CPPBN_EnclosingConstant:
 			return ConstantValue(pcExpression, psValue) || Unsupported(__FILE__, __LINE__);
 		case CPPBN_TemplateArgument:
-			pcFunction = cBound.mpcFunction;
-			if (pcFunction)
+			if (cBound.mpsEntity->psType->IsReference() && !cBound.mpsEntity->psType->psBase->IsFunction())
 			{
-				//A function, the overload of the parameter's type.
-				psValue->sValue = FunctionSymbol(pcFunction);
-				psValue->psType = mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction));
-				return true;
+				//A constant it refers to is its value, and any other is loaded.
+				if (ConstantValue(pcExpression, psValue))
+				{
+					return true;
+				}
+				break;
 			}
-			if (!Value(cBound.mpcArgument, psValue))
-			{
-				return false;
-			}
-			if (psValue->psType->IsNullPointer())
-			{
-				//nullptr for a pointer parameter is a null pointer of its type.
-				psValue->psType = mpcUnit->GetArgumentBinder()->ValueParameterType(cBound.mpcSymbol, psValue->psType);
-			}
-			return true;
+			return TemplateEntity(cBound.mpsEntity, psValue);
 		case CPPBN_Variable:
 			//A static const member initialised in its class is its value (CCPP65TypeChecker::IdExpression).
 			if (mpcUnit->GetClasses()->IsConstantMember(cBound.mpcVariable) && ConstantValue(pcExpression, psValue))
@@ -861,8 +852,6 @@ bool CCPP65IRFrontEnd::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* p
 	CCPPClass*			pcFoundClass;
 	CCPPFunction*		pcFound;
 	SCPPField*			psField;
-	SIRReference		sSymbol;
-	CChars				szThunk;
 	int64				lliName;
 	int					iOffset;
 	bool				bOverloaded;
@@ -886,19 +875,7 @@ bool CCPP65IRFrontEnd::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* p
 	{
 		*pbMember = true;
 		mpcUnit->GetBinder()->ReachesFunction(pcFound, pcClass, pcId);
-		if (pcFound->mbVirtual)
-		{
-			szThunk.Init();
-			mpcUnit->GetClassData()->AppendVirtualCallThunk(&szThunk, pcFound);
-			sSymbol = mcModule.Symbol(szThunk.Text());
-			szThunk.Kill();
-		}
-		else
-		{
-			sSymbol = FunctionSymbol(pcFound);
-		}
-		//The function's address, and nothing to add to the object's for its this.
-		psValue->sValue = ConvertIR(sSymbol, IRType(IRTK_Pointer), IRType(IRTK_I64), false);
+		psValue->sValue = MemberFunctionPointer(pcFound);
 		psValue->psType = mpcTypes->MemberPointer(pcFoundClass, mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
 		return true;
 	}
@@ -911,9 +888,83 @@ bool CCPP65IRFrontEnd::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* p
 		return false;
 	}
 	*pbMember = true;
-	psValue->sValue = mpcFunction->AddInteger(IRType(IRTK_I32), iOffset + CPP_MEMBER_POINTER_BIAS);
+	psValue->sValue = FieldPointer(iOffset);
 	psValue->psType = mpcTypes->MemberPointer(pcFoundClass, psField->psType);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pointer to a member function: the function's address (a thunk's that
+// calls through the vtable for a virtual one), and nothing to add to the
+// object's for its this.
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::MemberFunctionPointer(CCPPFunction* pcFunction)
+{
+	SIRReference	sSymbol;
+	CChars			szThunk;
+
+	if (pcFunction->mbVirtual)
+	{
+		szThunk.Init();
+		mpcUnit->GetClassData()->AppendVirtualCallThunk(&szThunk, pcFunction);
+		sSymbol = mcModule.Symbol(szThunk.Text());
+		szThunk.Kill();
+	}
+	else
+	{
+		sSymbol = FunctionSymbol(pcFunction);
+	}
+	return ConvertIR(sSymbol, IRType(IRTK_Pointer), IRType(IRTK_I64), false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pointer to the field at iOffset of its class.
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::FieldPointer(int iOffset)
+{
+	return mpcFunction->AddInteger(IRType(IRTK_I32), iOffset + CPP_MEMBER_POINTER_BIAS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a template's argument names as a value of its parameter's type: the
+// address of the global or the function, a pointer to the member, or a
+// null pointer.  A reference's is the address of what it refers to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::TemplateEntity(SCPPTemplateEntity* psEntity, SCPP65IRValue* psValue)
+{
+	SCPP65IRPlace	sPlace;
+
+	psValue->psType = psEntity->psType->IsReference() ? mpcTypes->Pointer(psEntity->psType->psBase) : psEntity->psType;
+	switch (psEntity->eKind)
+	{
+	case CPPTE_Null:
+		psValue->sValue = mpcFunction->AddInteger(IRTypeOf(psValue->psType), 0);
+		return true;
+	case CPPTE_Variable:
+		if (!VariablePlace(psEntity->pcVariable, &sPlace))
+		{
+			return false;
+		}
+		psValue->sValue = sPlace.sAddress;
+		return true;
+	case CPPTE_Function:
+		psValue->sValue = psValue->psType->IsMemberPointer() ? MemberFunctionPointer(psEntity->pcFunction) : FunctionSymbol(psEntity->pcFunction);
+		return true;
+	case CPPTE_Field:
+		psValue->sValue = FieldPointer(psEntity->psField->iOffset);
+		return true;
+	default:
+		return Unsupported(__FILE__, __LINE__);
+	}
 }
 
 
@@ -1331,7 +1382,6 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 	SCPP65IRValue					sAddress;
 	SCPP65Type*						psType;
 	SCPP65Type*						psArray;
-	CCPPFunction*					pcFunction;
 
 	psPlace->psBitField = NULL;
 
@@ -1348,17 +1398,15 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 		{
 			return VariablePlace(cBound.mpcVariable, psPlace);
 		}
-		if (cBound.meWhat == CPPBN_TemplateArgument)
+		if ((cBound.meWhat == CPPBN_TemplateArgument) && cBound.mpsEntity->psType->IsReference())
 		{
-			pcFunction = cBound.mpcFunction;
-			if (pcFunction)
+			if (!TemplateEntity(cBound.mpsEntity, &sAddress))
 			{
-				//A function, the overload of the reference parameter's type.
-				psPlace->sAddress = FunctionSymbol(pcFunction);
-				psPlace->psType = mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction);
-				return true;
+				return false;
 			}
-			return Place(cBound.mpcArgument, psPlace);
+			psPlace->sAddress = sAddress.sValue;
+			psPlace->psType = cBound.mpsEntity->psType->psBase;
+			return true;
 		}
 		if (cBound.meWhat == CPPBN_Function)
 		{

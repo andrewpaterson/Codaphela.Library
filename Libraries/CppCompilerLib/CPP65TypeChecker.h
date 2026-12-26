@@ -240,6 +240,7 @@ public:
 	bool					IsStandardLayoutType(SCPP65Type* psType);
 	bool					IsNullPointerConstant(CCPPSyntax* pcExpression);
 	SCPP65Type*				QualifiedFieldType(CCPPSyntax* pcExpression);
+	bool					MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65Type** ppsType);
 	SCPP65Type*				NamedFieldType(CCPPSyntax* pcExpression);
 	SCPP65Type*				DeclaredFieldType(CCPPClass* pcClass, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode);
 	SCPP65Type*				DeclaredParameterType(CCPPSyntaxIdExpression* pcId);
@@ -261,7 +262,6 @@ protected:
 	SCPP65Type*		IdExpression(CCPPSyntaxIdExpression* pcId);
 	SCPP65Type*		FunctionAddress(CCPPSyntax* pcNode, int64 lliName, SCPP65Type* psTarget);
 	SCPP65Type*		FunctionTemplateAddress(CCPPSyntaxIdExpression* pcId);
-	bool			MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65Type** ppsType);
 	SCPP65Type*		ThisExpression(CCPPSyntax* pcThis);
 
 	SCPP65Type*		UnaryExpression(CCPPSyntaxUnaryExpression* pcUnary);

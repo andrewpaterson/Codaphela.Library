@@ -111,6 +111,7 @@ protected:
 	static size			FindLabelPartEnd(const char* szLabel, size uiLength, size uiAt);
 	static bool			IsParametersPart(const char* szLabel, size uiLength, size uiAt, size* puiEnd, bool* pbVariadic);
 	static bool			SkipArgumentEntity(const char* szArguments, size uiLength, size* puiAt);
+	static bool			SkipNamedArgument(const char* szArguments, size uiLength, size* puiAt);
 };
 
 

@@ -107,7 +107,7 @@ enum ECPPBoundName
 	CPPBN_Field,			//A field of this.
 	CPPBN_Capture,			//A variable a lambda being written captures: its closure's field.
 	CPPBN_EnclosingConstant,	//A constant of the function a lambda being written is in, which it doesn't capture: its value.
-	CPPBN_TemplateArgument,	//A template's pointer or reference parameter: the expression its argument is (mpcArgument).
+	CPPBN_TemplateArgument,	//A template's pointer, reference or pointer to a member parameter: what its argument names (mpsEntity).
 };
 
 
@@ -125,8 +125,7 @@ public:
 	CCPPClass*		mpcQualifier;	//...looked up in this base of the object's class that the name's qualifier names (d.B::a), or NULL...
 	CCPPClass*		mpcVirtualBase;	//...in this virtual base of that class, which the object says where it is (or NULL).
 	SCPPLambdaCapture*	mpsCapture;	//CPPBN_Capture: the capture (mpcClass is the closure's, mpsField its field).
-	CCPPSyntax*		mpcArgument;	//CPPBN_TemplateArgument...
-	CCPPFunction*	mpcFunction;	//...the function it names, the overload of the parameter's type; or NULL.
+	SCPPTemplateEntity*	mpsEntity;	//CPPBN_TemplateArgument.
 };
 
 

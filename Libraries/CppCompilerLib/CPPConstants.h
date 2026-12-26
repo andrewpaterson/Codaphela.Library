@@ -120,6 +120,7 @@ public:
 
 	bool			Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPConstant* psValue);
 	bool			Value(CCPPSyntax* pcExpression, SCPP65Type* psType, int64* plliValue);
+	bool			IsNull(CCPPSyntax* pcExpression, SCPP65Type* psType);
 	const char*		GetReason(void) const;
 	bool			IsReasonDefinite(void) const;
 	void			ClearReason(void);
@@ -145,6 +146,7 @@ public:
 	uint32			ConstantObject(const char* szName) override;
 
 protected:
+	bool					Result(CCPPSyntax* pcExpression, SCPP65Type* psType, SIRValue* psResult);
 	CCPP65IRFrontEnd*		BeginWriting(void);
 	void					EndWriting(void);
 	SCPPConstantFunction*	FindFunction(const char* szLabel);

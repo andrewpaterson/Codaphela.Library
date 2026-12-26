@@ -177,19 +177,16 @@ void CCPPConstants::EndWriting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The value of an expression of psType (an integer's or a floating point
-// number's) that the tree's folder couldn't give, if it has one: the
-// expression is written as a function that returns it, and that is run.
-// GetReason says why not.
+// What an expression of psType gives when it is written as a function that
+// returns it, and that is run.  False if it is no constant: GetReason says
+// why.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPConstant* psValue)
+bool CCPPConstants::Result(CCPPSyntax* pcExpression, SCPP65Type* psType, SIRValue* psResult)
 {
 	CCPP65IRFrontEnd*	pcFrontEnd;
 	CIRFunction*		pcIR;
 	CCPPSyntax*			pcWhere;
-	SIRValue			sResult;
-	double				dValue;
 	CChars				szName;
 	bool				bResult;
 
@@ -225,10 +222,39 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPCons
 
 	pcWhere = mpcWhere;
 	mpcWhere = pcExpression;
-	bResult = Run(pcFrontEnd->GetModule(), pcIR, NULL, 0, &sResult);
+	bResult = Run(pcFrontEnd->GetModule(), pcIR, NULL, 0, psResult);
 	mpcWhere = pcWhere;
 	pcFrontEnd->GetModule()->RemoveFunction(pcIR);
-	if (!bResult)
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression of psType, a pointer's or a pointer to a member's,
+// is a constant whose value is null.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::IsNull(CCPPSyntax* pcExpression, SCPP65Type* psType)
+{
+	SIRValue	sResult;
+
+	return Result(pcExpression, psType, &sResult) && !sResult.bPointer && (sResult.ulliBits == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value of an expression of psType (an integer's or a floating point
+// number's) that the tree's folder couldn't give, if it has one (Result).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPConstant* psValue)
+{
+	SIRValue	sResult;
+	double		dValue;
+
+	if (!Result(pcExpression, psType, &sResult))
 	{
 		return false;
 	}

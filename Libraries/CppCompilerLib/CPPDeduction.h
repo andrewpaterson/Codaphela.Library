@@ -46,7 +46,7 @@ protected:
 	CCPPDiagnostics*	mpcDiagnostics;	//Where its errors go: the unit's.
 	CCPPTemplate*		mpcTemplate;
 	CArrayCPP65Types	mapsDeduced;
-	CArrayInt64			malliDeduced;
+	CArrayCPPTemplateValues	masDeduced;
 	CArrayCPPDeducedPacks	masPacks;
 	bool				mbConflict;	//A parameter was deduced as two types (DeduceType).
 
@@ -59,7 +59,7 @@ public:
 	void				DeduceReturned(SCPP65Type* psFunction);
 	void				DeduceResult(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type* psTo);
 	CArrayCPP65Types*	GetTypes(void);
-	CArrayInt64*		GetValues(void);
+	CArrayCPPTemplateValues*	GetValues(void);
 	CArrayCPPDeducedPacks*	GetPacks(void);
 	bool				HasConflict(void) const;
 
@@ -86,7 +86,7 @@ protected:
 	CCPPTemplateArguments*	ArgumentsFor(CCPPSymbol* pcTemplate, SCPP65Type* psType);
 	CCPPTemplateArguments*	AliasArguments(CCPPSymbol* pcTemplate, SCPP65Type* psType);
 	void				DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType);
-	void				DeduceValue(CCPPSymbol* pcSymbol, int64 lliValue);
+	void				DeduceValue(CCPPSymbol* pcSymbol, SCPPTemplateValue* psValue);
 	CCPPSymbol*			GetArgumentSymbol(CCPPSyntax* pcArgument);
 	void				DeduceArgument(CCPPSyntax* pcArgument, SCPPBinding* psBinding);
 	bool				DeducePack(CCPPSyntax* pcArgument, CArrayCPPBindings* pasArguments, size uiFirst);
@@ -158,6 +158,7 @@ protected:
 	bool					IsDeduced(void);
 	bool					MatchDeferred(void);
 	bool					Deduce(SCPPBinding* psBinding, SCPP65Type* psType);
+	bool					DeduceValue(SCPPBinding* psBinding, SCPPTemplateValue* psValue);
 	SCPP65Type*				ElementType(SCPP65Type* psType);
 	SCPP65Type*				WithoutQualifiers(SCPP65Type* psType, bool bConst, bool bVolatile);
 	bool					PatternParts(CCPPSyntax* pcPattern, CCPPSyntaxDeclSpecifiers** ppcSpecifiers, CCPPSyntaxDeclarator** ppcDeclarator);

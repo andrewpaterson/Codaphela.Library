@@ -104,7 +104,9 @@ enum            ::= (class "__" | local-scope | scopes) (identifier | "_Unnamed_
 template-args   ::= "__T" template-arg { template-arg }
 template-arg    ::= "_" type | "_L" value | "_J" { type } "E" | "_J" { "L" value "E" } "E"
                   | "_X" entity "E" | "_XA" variable "E" | "_XM" "C" length class identifier "E"
-                  | "_XNE" | "_Y" scopes identifier "E"
+                  | "_XNE" | "_J" { packed-entity } "E" | "_Y" scopes identifier "E"
+packed-entity   ::= "X" length entity "E" | "XA" length variable "E"
+                  | "XM" "C" length class length identifier "E" | "XNE"
 entity          ::= variable | function
 value           ::= number | "n" number
 
@@ -445,6 +447,7 @@ parameters.  Every argument is written, defaults included: `Box<int>` of
 | `"_X" function "E"` | a function or its address | `Call<Fn>()` and `Call<&Fn>()` of `int Fn()` are `_Call__T_X_Fn__FvE`; `Call<S::Sf>()` is `_Call__T_X_S__SfE` |
 | `"_XM" class identifier "E"` | a pointer to a data member | `Mem<&S::m>(S)` is `_Mem__T_XMC1SmE__FC1S` |
 | `"_XNE"` | `nullptr` for a pointer | `Null<nullptr>()` is `_Null__T_XNE` |
+| `"_J" {packed-entity} "E"` | a pack of any of these, each name with its length before it | `Ptrs<&g, nullptr>()` is `_Ptrs__T_JXA2_gEXNEE`; `Calls<Fn, S::Sf>()` is `_Calls__T_JX7_Fn__FvEX6_S__SfEE` |
 | `"_Y" scopes identifier "E"` | a template | `TTf<Box>()` is `_TTf__T_YBoxE` |
 
 A value is the argument's value in decimal, whatever its type: `true` is `L1` and `'a'` is

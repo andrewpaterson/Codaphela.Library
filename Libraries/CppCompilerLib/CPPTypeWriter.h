@@ -30,6 +30,7 @@ class CCPPClass;
 class CCPPScope;
 class CCPPFunction;
 class CCPPVariable;
+struct SCPPTemplateValue;
 
 
 //What a type is written for (CCPPTypeWriter::Init).
@@ -60,7 +61,6 @@ enum ECPPTypeWriting
 //    (anonymous namespace)::.
 //  - A function without parameters: (void) in the source, () shown.
 //  - An array of unknown bound: [] in the source; shown, with the count the compiler has for it.
-//  - A pointer or reference template argument (&g): in the source as written; shown, as its value.
 class CCPPTypeWriter
 {
 protected:
@@ -84,6 +84,7 @@ protected:
 	bool	Named(SCPP65Type* psType, CChars* pszDest);
 	bool	ClassName(CCPPClass* pcClass, CChars* pszDest);
 	bool	Arguments(CCPPClass* pcClass, CChars* pszDest);
+	bool	Value(SCPPTemplateValue* psValue, CChars* pszDest);
 	bool	ScopeName(CCPPScope* pcScope, CChars* pszDest);
 	bool	ParameterName(CCPPSymbol* pcSymbol, CChars* pszDest);
 	bool	Unnamed(const char* szShown, CChars* pszDest);

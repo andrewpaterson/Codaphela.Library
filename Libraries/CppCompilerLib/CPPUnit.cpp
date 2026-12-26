@@ -387,6 +387,7 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget)
 	mcExceptions.Init(this);
 	mcDesugarings.Init(this);
 	mcPacks.Init(this);
+	mcTemplateEntities.Init(this);
 	mcArgumentBinder.Init(this);
 	mcInstantiator.Init(this);
 	mapcQueue.Init();
@@ -445,6 +446,7 @@ void CCPPUnit::Kill(void)
 	mcTemplateDefinitions.Kill();
 	mcInstantiator.Kill();
 	mcArgumentBinder.Kill();
+	mcTemplateEntities.Kill();
 	mcPacks.Kill();
 	mcEnums.Kill();
 	mcAttributes.Kill();
@@ -2132,6 +2134,7 @@ CCPPBuiltins* CCPPUnit::GetBuiltins(void) { return &mcBuiltins; }
 CCPPExceptions* CCPPUnit::GetExceptions(void) { return &mcExceptions; }
 CCPPDesugarings* CCPPUnit::GetDesugarings(void) { return &mcDesugarings; }
 CCPPPacks* CCPPUnit::GetPacks(void) { return &mcPacks; }
+CCPPTemplateEntities* CCPPUnit::GetTemplateEntities(void) { return &mcTemplateEntities; }
 CCPPArgumentBinder* CCPPUnit::GetArgumentBinder(void) { return &mcArgumentBinder; }
 CCPPInstantiator* CCPPUnit::GetInstantiator(void) { return &mcInstantiator; }
 CCPPDeclarators* CCPPUnit::GetDeclarators(void) { return &mcDeclarators; }

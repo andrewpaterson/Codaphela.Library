@@ -24,30 +24,71 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
-#include "BaseLib/ArrayInt64.h"
 #include "CPPSyntaxes.h"
 #include "CPPSymbol.h"
 #include "CPP65Type.h"
 #include "CPPFunction.h"
 
 
-//A template parameter's value in an instantiation: a type, or a constant for a non-type parameter.
 class CCPPTemplate;
+class CCPPVariable;
+struct SCPPField;
 
 
+//What the argument of a pointer, a reference or a pointer to a member parameter names.
+enum ECPPTemplateEntity
+{
+	CPPTE_Null,			//Nothing: a null pointer.
+	CPPTE_Variable,		//A global or a static member.
+	CPPTE_Function,		//A function, or a member function.
+	CPPTE_Field,		//A field, for a pointer to a member.
+	CPPTE_Parameter,	//A parameter that stands for itself (CCPPInstantiator::BindAsItself), of any type.
+};
+
+
+//An argument that isn't a number, made once for what it names and the type of the parameter it is given to
+//(CCPPTemplateEntities): two arguments are one if their entities are.  [temp.type] 1
+struct SCPPTemplateEntity
+{
+	ECPPTemplateEntity	eKind;
+	SCPP65Type*			psType;			//The parameter's type, without its own const; NULL for CPPTE_Parameter.
+	CCPPVariable*		pcVariable;		//CPPTE_Variable.
+	CCPPFunction*		pcFunction;		//CPPTE_Function.
+	SCPPField*			psField;		//CPPTE_Field, a member of psType's class.
+	CCPPSymbol*			pcParameter;	//CPPTE_Parameter.
+	SCPPTemplateEntity*	psNext;			//The next one of what it names, for a parameter of another type.
+
+	bool	IsUnit(void) const;
+};
+
+
+//A non-type parameter's value: a number, or what its argument names.  Bindings, packs, deductions and defaults hold it.
+struct SCPPTemplateValue
+{
+	int64				lliValue;	//0 for one that names an entity, 1 for a parameter that stands for itself.
+	SCPPTemplateEntity*	psEntity;	//NULL for a number.
+
+	void	Set(int64 lliNumber);
+	bool	Same(const SCPPTemplateValue* psOther) const;
+	bool	IsAddress(void) const;
+	bool	IsUnit(void) const;
+};
+
+
+typedef CArrayTemplate<SCPPTemplateValue>	CArrayCPPTemplateValues;
+
+
+//A template parameter's value in an instantiation: a type, or a value for a non-type parameter.
 struct SCPPBinding
 {
 	CCPPSymbol*						pcParameter;
 	SCPP65Type*						psType;
-	int64							lliValue;
+	SCPPTemplateValue				sValue;
 	CArrayTemplatePtr<SCPP65Type>*	papsPack;	//A type parameter pack's types.
-	CArrayInt64*					palliPack;	//A non-type parameter pack's values.
+	CArrayCPPTemplateValues*		pasPack;	//A non-type parameter pack's values.
 	CCPPTemplate*					pcTemplate;	//A template template parameter's class template.
 	CCPPSymbol*						pcAlias;	//Or its alias template.  [temp.arg.template] 1
-	CCPPSyntax*						pcArgument;	//A pointer or reference parameter's argument (&g, f or g), which its name
-												//stands for (CPPBN_TemplateArgument).
-	CCPPFunction*					pcFunction;	//The function pcArgument names, NULL if it names none or it can't be told.
-	bool							bUnit;		//pcArgument names a variable, a function or a member of a class that is the unit's own.
+	bool							bDeduced;	//A pattern's value parameter has been given its value (CCPPPatternMatch).
 	bool							bSelf;		//The parameter stands for itself (CCPPInstantiator::BindAsItself): its type is a
 												//placeholder that is written as its name, and its value isn't known.
 
@@ -66,7 +107,7 @@ struct SCPPDeducedPack
 {
 	size								uiParameter;
 	CArrayTemplatePtr<SCPP65Type>*		papsTypes;
-	CArrayInt64*						palliValues;
+	CArrayCPPTemplateValues*			pasValues;
 };
 
 
@@ -77,8 +118,8 @@ typedef CArrayTemplatePtr<SCPPBinding>	CArrayCPPBindingPtrs;
 //What a pack's binding had before one of its elements was entered (CCPPPackElements).
 struct SCPPPackWas
 {
-	SCPP65Type*		psType;
-	int64			lliValue;
+	SCPP65Type*			psType;
+	SCPPTemplateValue	sValue;
 };
 
 
@@ -101,13 +142,30 @@ public:
 };
 
 
+//What an expression written as a template argument names (CCPPTemplateEntities::Name), before it is converted to its
+//parameter's type: n and g are an object and a function, &n and nullptr a pointer.
+struct SCPPNamedEntity
+{
+	ECPPTemplateEntity	eKind;
+	CCPPVariable*		pcVariable;
+	CCPPFunction*		pcFunction;
+	SCPPField*			psField;
+	CCPPSymbol*			pcParameter;
+	SCPP65Type*			psType;		//The expression's type, NULL for one that isn't known (a parameter that stands for itself).
+	bool				bLvalue;	//It is the object or function itself, not its address.
+};
+
+
 //A template argument once its pack expansions are expanded (CCPPPacks::ExpandTemplateArguments): an argument as
 //written (pcArgument), or one element of a pack expansion, which is its type or, for a non-type pack, its value.
 struct SCPPExpandedArgument
 {
 	CCPPSyntax*		pcArgument;	//As written, or the pack expansion the element is of.
 	SCPP65Type*		psType;		//An element's type, NULL for a value.
-	int64			lliValue;	//An element's value.
+	int64			lliValue;	//An element's value, if it is a constant (bConstant)...
+	SCPPNamedEntity	sNamed;		//...and what it names, if it does (bNamed): which it is given as is its parameter's to say.
+	bool			bConstant;
+	bool			bNamed;
 	bool			bExpanded;	//An element of a pack expansion.
 };
 

@@ -62,6 +62,7 @@ class CCPPVariable;
 class CCPPExceptionSpec;
 struct SCPPVtableEntry;
 struct SCPPConstant;
+struct SCPPTemplateEntity;
 
 
 //A C++ value: an IR value and its C++ type (never a reference).
@@ -548,6 +549,9 @@ protected:
 	bool			FunctionName(CCPPSyntaxIdExpression* pcId, SCPP65IRValue* psValue);
 	bool			FunctionAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue);
 	bool			MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue, bool* pbMember);
+	SIRReference	MemberFunctionPointer(CCPPFunction* pcFunction);
+	SIRReference	FieldPointer(int iOffset);
+	bool			TemplateEntity(SCPPTemplateEntity* psEntity, SCPP65IRValue* psValue);
 	bool			OverloadAddress(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue, bool* pbAddress);
 	bool			OverloadAddressOrValue(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue, bool* pbAddress);
 	bool			MemberPointerObject(CCPPSyntaxBinaryExpression* pcBinary, SIRReference* psObject, SCPP65Type** ppsMember);

@@ -36,13 +36,13 @@ void CCPPDeduction::Init(CCPPUnit* pcUnit, CCPPTemplate* pcTemplate)
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mpcTemplate = pcTemplate;
 	mapsDeduced.Init();
-	malliDeduced.Init();
+	masDeduced.Init();
 	masPacks.Init();
 	mbConflict = false;
 	for (i = 0; i < pcTemplate->mpcDeclaration->macpParameters.NumElements(); i++)
 	{
 		mapsDeduced.Add(NULL);
-		malliDeduced.Add(0);
+		masDeduced.Add()->Set(0);
 	}
 }
 
@@ -54,7 +54,7 @@ void CCPPDeduction::Init(CCPPUnit* pcUnit, CCPPTemplate* pcTemplate)
 void CCPPDeduction::Kill(void)
 {
 	masPacks.Kill();
-	malliDeduced.Kill();
+	masDeduced.Kill();
 	mapsDeduced.Kill();
 	mpcTemplate = NULL;
 	mpcUnit = NULL;
@@ -185,7 +185,7 @@ void CCPPDeduction::DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType)
 // isn't deduced yet, is the value.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPDeduction::DeduceValue(CCPPSymbol* pcSymbol, int64 lliValue)
+void CCPPDeduction::DeduceValue(CCPPSymbol* pcSymbol, SCPPTemplateValue* psValue)
 {
 	CCPPSyntax*	pcParameter;
 	size		j;
@@ -196,7 +196,7 @@ void CCPPDeduction::DeduceValue(CCPPSymbol* pcSymbol, int64 lliValue)
 		if ((pcParameter->GetKind() == CPPS_Parameter) && (((CCPPSyntaxParameter*)pcParameter)->mpcSymbol == pcSymbol) && !mapsDeduced.GetPtr(j))
 		{
 			mapsDeduced.SetPtr(j, &mpcUnit->GetTypes()->msInt);
-			malliDeduced.SetValue(j, lliValue);
+			*masDeduced.Get(j) = *psValue;
 		}
 	}
 }
@@ -326,7 +326,7 @@ void CCPPDeduction::FindPacks(CCPPSyntax* pcPattern, CArrayCPPDeducedPacks* pasF
 		psFound = pasFound->Add();
 		psFound->uiParameter = auiPacks.GetValue(i);
 		psFound->papsTypes = mpcUnit->GetPacks()->NewPack();
-		psFound->palliValues = (mpcTemplate->mpcDeclaration->macpParameters.GetPtr(psFound->uiParameter)->GetKind() == CPPS_Parameter) ? mpcUnit->GetPacks()->NewValuePack() : NULL;
+		psFound->pasValues = (mpcTemplate->mpcDeclaration->macpParameters.GetPtr(psFound->uiParameter)->GetKind() == CPPS_Parameter) ? mpcUnit->GetPacks()->NewValuePack() : NULL;
 	}
 	auiPacks.Kill();
 }
@@ -374,9 +374,9 @@ void CCPPDeduction::DeduceElement(CCPPDeduction* pcElement, CArrayCPPDeducedPack
 		if (psFound)
 		{
 			psFound->papsTypes->Add(psType);
-			if (psFound->palliValues)
+			if (psFound->pasValues)
 			{
-				psFound->palliValues->Add(pcElement->malliDeduced.GetValue(i));
+				*psFound->pasValues->Add() = *pcElement->masDeduced.Get(i);
 			}
 		}
 		else if (psType && (mpcTemplate->mpcDeclaration->macpParameters.GetPtr(i)->GetKind() == CPPS_TypeParameter))
@@ -385,7 +385,7 @@ void CCPPDeduction::DeduceElement(CCPPDeduction* pcElement, CArrayCPPDeducedPack
 		}
 		else if (psType)
 		{
-			DeduceValue(mpcTemplate->mpcDeclaration->ParameterSymbol(i), pcElement->malliDeduced.GetValue(i));
+			DeduceValue(mpcTemplate->mpcDeclaration->ParameterSymbol(i), pcElement->masDeduced.Get(i));
 		}
 	}
 }
@@ -418,20 +418,20 @@ void CCPPDeduction::AddPack(SCPPDeducedPack* psFound)
 	psPack = FindPack(psFound->uiParameter);
 	if (!psPack)
 	{
-		mbConflict |= psFound->palliValues && (uiMissing > 0);
+		mbConflict |= psFound->pasValues && (uiMissing > 0);
 		psPack = masPacks.Add();
 		psPack->uiParameter = psFound->uiParameter;
-		psPack->papsTypes = psFound->palliValues ? NULL : psFound->papsTypes;
-		psPack->palliValues = psFound->palliValues;
+		psPack->papsTypes = psFound->pasValues ? NULL : psFound->papsTypes;
+		psPack->pasValues = psFound->pasValues;
 		return;
 	}
-	mbConflict |= (psFound->palliValues ? psPack->palliValues->NumElements() : psPack->papsTypes->NumElements()) != psFound->papsTypes->NumElements();
+	mbConflict |= (psFound->pasValues ? psPack->pasValues->NumElements() : psPack->papsTypes->NumElements()) != psFound->papsTypes->NumElements();
 	for (i = 0; !mbConflict && (i < psFound->papsTypes->NumElements()); i++)
 	{
 		psType = psFound->papsTypes->GetPtr(i);
 		if (psType)
 		{
-			mbConflict = psFound->palliValues ? (psPack->palliValues->GetValue(i) != psFound->palliValues->GetValue(i)) : !(psPack->papsTypes->GetPtr(i) && psType->Same(psPack->papsTypes->GetPtr(i)));
+			mbConflict = psFound->pasValues ? !psPack->pasValues->Get(i)->Same(psFound->pasValues->Get(i)) : !(psPack->papsTypes->GetPtr(i) && psType->Same(psPack->papsTypes->GetPtr(i)));
 		}
 	}
 }
@@ -773,12 +773,14 @@ SCPP65Type* CCPPDeduction::StripDeclarator(CCPPSyntaxDeclarator* pcDeclarator, S
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceBound(CCPPSyntax* pcSize, int iCount)
 {
-	CCPPSymbol*	pcSymbol;
+	CCPPSymbol*			pcSymbol;
+	SCPPTemplateValue	sCount;
 
 	pcSymbol = (pcSize && (iCount > 0)) ? GetArgumentSymbol(pcSize) : NULL;
 	if (pcSymbol)
 	{
-		DeduceValue(pcSymbol, iCount);
+		sCount.Set(iCount);
+		DeduceValue(pcSymbol, &sCount);
 	}
 }
 
@@ -955,7 +957,7 @@ void CCPPDeduction::DeduceArgument(CCPPSyntax* pcArgument, SCPPBinding* psBindin
 	}
 	else if (pcSymbol)
 	{
-		DeduceValue(pcSymbol, psBinding->lliValue);
+		DeduceValue(pcSymbol, &psBinding->sValue);
 	}
 	else if (psBinding->psType && (CPPSkipParentheses(pcArgument)->GetKind() == CPPS_TypeId))
 	{
@@ -1297,7 +1299,7 @@ void CCPPDeduction::DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* paps
 		psPack = masPacks.Add();
 		psPack->uiParameter = j;
 		psPack->papsTypes = papsTypes;
-		psPack->palliValues = NULL;
+		psPack->pasValues = NULL;
 		return;
 	}
 }
@@ -1394,7 +1396,7 @@ bool CCPPDeduction::DeducePack(CCPPSyntax* pcArgument, CArrayCPPBindings* pasArg
 		psFound = asFound.Get(j);
 		if (!FindPack(psFound->uiParameter))
 		{
-			psFound->papsTypes = psFound->palliValues ? NULL : psFound->papsTypes;
+			psFound->papsTypes = psFound->pasValues ? NULL : psFound->papsTypes;
 			*masPacks.Add() = *psFound;
 		}
 	}
@@ -1616,11 +1618,13 @@ bool CCPPPatternMatch::MatchArguments(CArraySyntax* papcPattern, CArrayCPPBindin
 		psBinding = pcSymbol ? mpcDeduced->FindOwn(pcSymbol) : NULL;
 		if (psBinding)
 		{
-			psBinding->lliValue = psArgument->lliValue;
-			psBinding->psType = NULL;
+			if (!DeduceValue(psBinding, &psArgument->sValue))
+			{
+				return false;
+			}
 			continue;
 		}
-		if (!mpcUnit->GetFolder()->Constant(pcPattern, &lliValue) || (lliValue != psArgument->lliValue))
+		if (psArgument->sValue.IsAddress() ? !mpcUnit->GetTemplateEntities()->Matches(pcPattern, &psArgument->sValue) : (psArgument->sValue.psEntity || !mpcUnit->GetFolder()->Constant(pcPattern, &lliValue) || (lliValue != psArgument->sValue.lliValue)))
 		{
 			return false;
 		}
@@ -1656,9 +1660,12 @@ void CCPPPatternMatch::FlattenArguments(CCPPTemplateArguments* pcArguments, CArr
 			psElement = pasArguments->Add();
 			*psElement = *psBinding;
 			psElement->papsPack = NULL;
-			psElement->palliPack = NULL;
+			psElement->pasPack = NULL;
 			psElement->psType = psBinding->papsPack ? psBinding->papsPack->GetPtr(j) : NULL;
-			psElement->lliValue = psBinding->palliPack ? psBinding->palliPack->GetValue(j) : 0;
+			if (psBinding->pasPack)
+			{
+				psElement->sValue = *psBinding->pasPack->Get(j);
+			}
 		}
 	}
 }
@@ -1772,7 +1779,7 @@ bool CCPPPatternMatch::MatchPack(SCPPBinding* psPack, CArrayCPPBindings* pasArgu
 	}
 	else
 	{
-		psPack->palliPack = mpcUnit->GetPacks()->NewValuePack();
+		psPack->pasPack = mpcUnit->GetPacks()->NewValuePack();
 	}
 	for (k = uiFirst; k < pasArguments->NumElements(); k++)
 	{
@@ -1787,7 +1794,7 @@ bool CCPPPatternMatch::MatchPack(SCPPBinding* psPack, CArrayCPPBindings* pasArgu
 		}
 		else
 		{
-			psPack->palliPack->Add(psArgument->lliValue);
+			*psPack->pasPack->Add() = psArgument->sValue;
 		}
 	}
 	return true;
@@ -1819,7 +1826,7 @@ bool CCPPPatternMatch::MatchElements(CCPPSyntax* pcPattern, CArrayCPPBindings* p
 		psFound = asFound.Add();
 		psFound->uiParameter = auiPacks.GetValue(i);
 		psFound->papsTypes = mpcUnit->GetPacks()->NewPack();
-		psFound->palliValues = mpcUnit->GetPacks()->NewValuePack();
+		psFound->pasValues = mpcUnit->GetPacks()->NewValuePack();
 	}
 	bResult = asFound.NumElements() > 0;
 	uiDeferred = masDeferred.NumElements();
@@ -1854,9 +1861,10 @@ bool CCPPPatternMatch::TakeElement(SCPPBinding* psPack, SCPPDeducedPack* psFound
 
 	psType = psPack->psType;
 	psFound->papsTypes->Add(psType);
-	psFound->palliValues->Add(psPack->lliValue);
+	*psFound->pasValues->Add() = psPack->sValue;
 	psPack->psType = NULL;
-	psPack->lliValue = 0;
+	psPack->sValue.Set(0);
+	psPack->bDeduced = false;
 	return psType || (psPack->pcParameter && (psPack->pcParameter->meKind == CPPSK_ValueParameter));
 }
 
@@ -1876,7 +1884,7 @@ bool CCPPPatternMatch::SamePack(SCPPBinding* psPack, SCPPDeducedPack* psFound)
 	{
 		if (psPack->pcParameter && (psPack->pcParameter->meKind == CPPSK_ValueParameter))
 		{
-			psPack->palliPack = psFound->palliValues;
+			psPack->pasPack = psFound->pasValues;
 		}
 		else
 		{
@@ -1887,7 +1895,7 @@ bool CCPPPatternMatch::SamePack(SCPPBinding* psPack, SCPPDeducedPack* psFound)
 	bSame = psPack->PackSize() == psFound->papsTypes->NumElements();
 	for (i = 0; bSame && (i < psPack->PackSize()); i++)
 	{
-		bSame = psPack->papsPack ? psPack->papsPack->GetPtr(i)->Same(psFound->papsTypes->GetPtr(i)) : (psPack->palliPack->GetValue(i) == psFound->palliValues->GetValue(i));
+		bSame = psPack->papsPack ? psPack->papsPack->GetPtr(i)->Same(psFound->papsTypes->GetPtr(i)) : psPack->pasPack->Get(i)->Same(psFound->pasValues->Get(i));
 	}
 	return bSame;
 }
@@ -1903,8 +1911,9 @@ bool CCPPPatternMatch::SamePack(SCPPBinding* psPack, SCPPDeducedPack* psFound)
 bool CCPPPatternMatch::MatchBound(CCPPSyntax* pcSize, int iCount)
 {
 	CCPPSymbol*		pcSymbol;
-	SCPPBinding*	psBinding;
-	int64			lliValue;
+	SCPPBinding*		psBinding;
+	SCPPTemplateValue	sCount;
+	int64				lliValue;
 
 	if (!pcSize)
 	{
@@ -1919,9 +1928,8 @@ bool CCPPPatternMatch::MatchBound(CCPPSyntax* pcSize, int iCount)
 	psBinding = pcSymbol ? mpcDeduced->FindOwn(pcSymbol) : NULL;
 	if (psBinding)
 	{
-		psBinding->lliValue = iCount;
-		psBinding->psType = NULL;
-		return true;
+		sCount.Set(iCount);
+		return DeduceValue(psBinding, &sCount);
 	}
 	return mpcUnit->GetFolder()->Constant(pcSize, &lliValue) && (lliValue == iCount);
 }
@@ -2135,6 +2143,26 @@ bool CCPPPatternMatch::Deduce(SCPPBinding* psBinding, SCPP65Type* psType)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One of the parameters that isn't a type takes the value, which every
+// place it is written must agree on (S<N, N> isn't S<1, 2>).
+// [temp.deduct.type] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPatternMatch::DeduceValue(SCPPBinding* psBinding, SCPPTemplateValue* psValue)
+{
+	if (psBinding->bDeduced)
+	{
+		return psBinding->sValue.Same(psValue);
+	}
+	psBinding->sValue = *psValue;
+	psBinding->psType = NULL;
+	psBinding->bDeduced = true;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Takes what a pattern's declarator makes of its type off the argument's
 // (*ppsType), outside in as the declarator applies it last (CCPPDeclarators::
 // GetDeclaratorType): a nested declarator, the array and function suffixes
@@ -2327,7 +2355,7 @@ bool CCPPPatternMatch::MatchDeferred(void)
 
 
 CArrayCPP65Types* CCPPDeduction::GetTypes(void) { return &mapsDeduced; }
-CArrayInt64* CCPPDeduction::GetValues(void) { return &malliDeduced; }
+CArrayCPPTemplateValues* CCPPDeduction::GetValues(void) { return &masDeduced; }
 CArrayCPPDeducedPacks* CCPPDeduction::GetPacks(void) { return &masPacks; }
 bool CCPPDeduction::HasConflict(void) const { return mbConflict; }
 CCPPTemplateArguments* CCPPPatternMatch::GetDeduced(void) const { return mpcDeduced; }

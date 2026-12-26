@@ -500,7 +500,7 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 				}
 				else
 				{
-					pszDest->Append(psBinding->palliPack->GetValue(j));
+					bResult &= Value(psBinding->pasPack->Get(j), pszDest);
 				}
 			}
 			continue;
@@ -517,10 +517,6 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 			//A value parameter as itself: its name.
 			bResult &= ParameterName(psBinding->pcParameter, pszDest);
 		}
-		else if (psBinding->pcArgument && (meWriting == CPPTW_Source))
-		{
-			psBinding->pcArgument->PrettyPrint(pszDest, 0);
-		}
 		else if (pcTemplate)
 		{
 			bResult &= ScopeName(pcTemplate->mpcScope, pszDest);
@@ -528,11 +524,49 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 		}
 		else
 		{
-			pszDest->Append(psBinding->lliValue);
+			bResult &= Value(&psBinding->sValue, pszDest);
 		}
 	}
 	pszDest->Append('>');
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A non-type argument's value: a number, or &g, &C::m, a function's
+// address, nullptr, and g for a reference.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTypeWriter::Value(SCPPTemplateValue* psValue, CChars* pszDest)
+{
+	SCPPTemplateEntity*	psEntity;
+	bool				bResult;
+
+	psEntity = psValue->psEntity;
+	if (!psEntity)
+	{
+		pszDest->Append(psValue->lliValue);
+		return true;
+	}
+	pszDest->Append((psEntity->psType && !psEntity->psType->IsReference() && (psEntity->eKind != CPPTE_Null)) ? "&" : "");
+	switch (psEntity->eKind)
+	{
+	case CPPTE_Parameter:
+		return ParameterName(psEntity->pcParameter, pszDest);
+	case CPPTE_Variable:
+		return AppendVariable(psEntity->pcVariable, pszDest);
+	case CPPTE_Function:
+		AppendFunction(psEntity->pcFunction, pszDest);
+		return true;
+	case CPPTE_Field:
+		bResult = ClassName(psEntity->psType->pcClass, pszDest);
+		pszDest->Append("::");
+		return bResult && AppendIdentifier(psEntity->psField->lliName, pszDest);
+	default:
+		pszDest->Append("nullptr");
+		return true;
+	}
 }
 
 

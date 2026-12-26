@@ -1042,7 +1042,6 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 	SCPP65Type*				psType;
 	int64					lliValue;
 	double					dValue;
-	CCPPFunction*			pcFunction;
 
 	if (mpcUnit->GetNames()->IsAmbiguousName(pcId->mpcName))
 	{
@@ -1076,15 +1075,13 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 	case CPPBN_FunctionTemplate:
 		return FunctionTemplateAddress(pcId);
 	case CPPBN_TemplateArgument:
-		pcFunction = cBound.mpcFunction;
-		if (pcFunction)
+		//What a reference refers to, read (a function's address), or the pointer.
+		psType = cBound.mpsEntity->psType;
+		if (psType->IsReference())
 		{
-			//A function, the overload of the parameter's type.
-			return mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction));
+			return psType->psBase->IsFunction() ? mpcTypes->Pointer(psType->psBase) : Load(psType->psBase, pcId);
 		}
-		//nullptr for a pointer parameter is a null pointer of its type.
-		psType = Value(cBound.mpcArgument);
-		return (psType && psType->IsNullPointer()) ? mpcUnit->GetArgumentBinder()->ValueParameterType(cBound.mpcSymbol, psType) : psType;
+		return psType;
 	case CPPBN_Variable:
 		//SIZE::Max's value is the constant its class gives it: it needs no definition.  [class.static.data] 4
 		if (mpcUnit->GetClasses()->IsConstantMember(cBound.mpcVariable))
@@ -3118,7 +3115,6 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 	SCPP65Type*					psType;
 	CCPPSyntax*					pcLeft;
 	CCPPSyntaxName*				pcName;
-	CCPPFunction*				pcFunction;
 
 	pcExpression = CPPSkipParentheses(pcExpression);
 	switch (pcExpression->GetKind())
@@ -3143,10 +3139,9 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			mpcUnit->GetCheck()->Evaluated(cBound.mpcVariable);
 			return cBound.mpcVariable->mpsType->WithoutReference();
 		}
-		if (cBound.meWhat == CPPBN_TemplateArgument)
+		if ((cBound.meWhat == CPPBN_TemplateArgument) && cBound.mpsEntity->psType->IsReference())
 		{
-			pcFunction = cBound.mpcFunction;
-			return pcFunction ? mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction) : Place(cBound.mpcArgument);
+			return cBound.mpsEntity->psType->psBase;
 		}
 		if (cBound.meWhat == CPPBN_Function)
 		{
