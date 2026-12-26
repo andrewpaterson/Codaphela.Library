@@ -291,25 +291,28 @@ void CCPPTarget::AppendStartUp(CChars* pszDest, bool bExceptions)
 //////////////////////////////////////////////////////////////////////////
 void CCPPTarget::AppendExitLists(CChars* pszDest)
 {
-	pszDest->Append("\t\t.section data.ExitLists, keep\n");
-	pszDest->Append("\t\t.align 4\n");
+	pszDest->Append(
+		"\t\t.section data.ExitLists, keep\n"
+		"\t\t.align 4\n");
 	if (!HasThreadBlocks())
 	{
-		pszDest->Append("\t\t.global __ExitList, __ThreadExitList\n");
-		pszDest->Append("__ExitList:\n");
-		pszDest->Append("\t\t.long 0\n");
-		pszDest->Append("__ThreadExitList:\n");
-		pszDest->Append("\t\t.long 0\n");
+		pszDest->Append(
+			"\t\t.global __ExitList, __ThreadExitList\n"
+			"__ExitList:\n"
+			"\t\t.long 0\n"
+			"__ThreadExitList:\n"
+			"\t\t.long 0\n");
 		return;
 	}
-	pszDest->Append("\t\t.global __ExitList\n");
-	pszDest->Append("__ExitList:\n");
-	pszDest->Append("\t\t.long 0\n");
-	pszDest->Append("\t\t.section tdata.ThreadExitList, keep\n");
-	pszDest->Append("\t\t.align 4\n");
-	pszDest->Append("\t\t.global __ThreadExitList\n");
-	pszDest->Append("__ThreadExitList:\n");
-	pszDest->Append("\t\t.space 4\n");
+	pszDest->Append(
+		"\t\t.global __ExitList\n"
+		"__ExitList:\n"
+		"\t\t.long 0\n"
+		"\t\t.section tdata.ThreadExitList, keep\n"
+		"\t\t.align 4\n"
+		"\t\t.global __ThreadExitList\n"
+		"__ThreadExitList:\n"
+		"\t\t.space 4\n");
 }
 
 
