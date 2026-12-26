@@ -667,8 +667,55 @@ void CLogicPort::ReadTraceLevel(CTimeline* pcTimeline)
 {
 	if (mpcTrace != NULL)
 	{
-		CreateTransitionEventFromVoltage(pcTimeline, mpcTrace->GetVoltage(pcTimeline->GetTime()));
+		if (!CreateTransitionEventFromVoltage(pcTimeline, mpcTrace->GetVoltage(pcTimeline->GetTime())))
+		{
+			FollowWeakCurve(pcTimeline);
+		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A transition when the curve the port's trace is on, held only weakly,
+// passes the port's threshold as its VCC is now: one worked out before
+// the VCC stepped is too early, and reads the trace as unsettled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::FollowWeakCurve(CTimeline* pcTimeline)
+{
+	CPortOutput*	pcCurve;
+	int64			iTime;
+	int64			iDelay;
+	float32			fVoltage;
+	float32			fLowVoltageIn;
+	float32			fHighVoltageIn;
+
+	iTime = pcTimeline->GetTime();
+	pcCurve = mpcTrace->GetWeakCurve();
+	if ((mpcVoltageConfigurationSource == NULL) || !pcCurve->IsSlew() || !pcCurve->ForTime(iTime) || mpcTrace->HasStrongDriver(iTime))
+	{
+		return;
+	}
+	fVoltage = pcCurve->GetVoltage(iTime);
+	fLowVoltageIn = mpcVoltageConfigurationSource->GetLowVoltageIn(GetVCC(iTime));
+	fHighVoltageIn = mpcVoltageConfigurationSource->GetHighVoltageIn(GetVCC(iTime));
+	if ((pcCurve->GetEndVoltage() >= fHighVoltageIn) && (fVoltage < fHighVoltageIn))
+	{
+		iDelay = CalculateHighTransitionTime(pcCurve, pcCurve->GetStartVoltage(), fHighVoltageIn);
+		fVoltage = fHighVoltageIn;
+	}
+	else if ((pcCurve->GetEndVoltage() <= fLowVoltageIn) && (fVoltage > fLowVoltageIn))
+	{
+		iDelay = CalculateLowTransitionTime(pcCurve, pcCurve->GetStartVoltage(), fLowVoltageIn);
+		fVoltage = fLowVoltageIn;
+	}
+	else
+	{
+		return;
+	}
+	iDelay += pcCurve->GetTime() - iTime;
+	CTransitionEvent::Schedule(this, fVoltage, (iDelay < 1) ? 1 : iDelay, pcTimeline);
 }
 
 
@@ -706,6 +753,10 @@ void CLogicPort::VccChanged(CTimeline* pcTimeline, float32 fOldVcc)
 	if (mpcVoltageConfigurationSource->GetValue(fVoltage, fOldVcc) != mpcVoltageConfigurationSource->GetValue(fVoltage, GetVCC(iTime)))
 	{
 		CreateTransitionEventFromVoltage(pcTimeline, fVoltage);
+	}
+	else
+	{
+		FollowWeakCurve(pcTimeline);
 	}
 }
 
