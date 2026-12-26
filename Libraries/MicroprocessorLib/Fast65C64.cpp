@@ -23,6 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "65C64Arithmetic.h"
 #include "65C64Decoded.h"
 #include "Fast65C64.h"
+#include "SimulatorDifference.h"
 
 
 #define NUM_FAST_65C64_OPCODES	0x10000
@@ -2153,7 +2154,7 @@ uint64 CFast65C64::NumCycles(void) const { return muiCycles; }
 //////////////////////////////////////////////////////////////////////////
 //
 // Appends what differs from the simulator pcMPU (its registers, P, C, interrupt depth, waiting, stopping and pending
-// edges) to psz, as " A sim 0x... fast 0x...".  Returns true if anything does.
+// edges) to psz, as " A simulator 0x... fast 0x...".  Returns true if anything does.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFast65C64::AppendDifferences(C65C64* pcMPU, CChars* psz)
@@ -2161,39 +2162,20 @@ bool CFast65C64::AppendDifferences(C65C64* pcMPU, CChars* psz)
 	size	uiLength;
 
 	uiLength = psz->Length();
-	AppendDifference(psz, "A", pcMPU->GetA(), GetA());
-	AppendDifference(psz, "B", pcMPU->GetB(), GetB());
-	AppendDifference(psz, "X", pcMPU->GetX(), GetX());
-	AppendDifference(psz, "Y", pcMPU->GetY(), GetY());
-	AppendDifference(psz, "S", pcMPU->GetS(), GetS());
-	AppendDifference(psz, "V", pcMPU->GetV(), GetV());
-	AppendDifference(psz, "W", pcMPU->GetW(), GetW());
-	AppendDifference(psz, "C", pcMPU->GetProgramCounter(), GetProgramCounter());
-	AppendDifference(psz, "P", pcMPU->GetP(), GetP());
-	AppendDifference(psz, "Depth", pcMPU->GetInterruptDepth(), GetInterruptDepth());
-	AppendDifference(psz, "Stopped", pcMPU->IsStopped(), IsStopped());
-	AppendDifference(psz, "Waiting", pcMPU->IsWaiting(), IsWaiting());
-	AppendDifference(psz, "Pending", pcMPU->GetPendingEdges(), GetPendingEdges());
+	AppendSimulatorDifference(psz, "A", pcMPU->GetA(), GetA());
+	AppendSimulatorDifference(psz, "B", pcMPU->GetB(), GetB());
+	AppendSimulatorDifference(psz, "X", pcMPU->GetX(), GetX());
+	AppendSimulatorDifference(psz, "Y", pcMPU->GetY(), GetY());
+	AppendSimulatorDifference(psz, "S", pcMPU->GetS(), GetS());
+	AppendSimulatorDifference(psz, "V", pcMPU->GetV(), GetV());
+	AppendSimulatorDifference(psz, "W", pcMPU->GetW(), GetW());
+	AppendSimulatorDifference(psz, "C", pcMPU->GetProgramCounter(), GetProgramCounter());
+	AppendSimulatorDifference(psz, "P", pcMPU->GetP(), GetP());
+	AppendSimulatorDifference(psz, "Depth", pcMPU->GetInterruptDepth(), GetInterruptDepth());
+	AppendSimulatorDifference(psz, "Stopped", pcMPU->IsStopped(), IsStopped());
+	AppendSimulatorDifference(psz, "Waiting", pcMPU->IsWaiting(), IsWaiting());
+	AppendSimulatorDifference(psz, "Pending", pcMPU->GetPendingEdges(), GetPendingEdges());
 	return psz->Length() != uiLength;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Appends " szName sim 0x... fast 0x..." to psz if the values differ.
-//
-//////////////////////////////////////////////////////////////////////////
-void CFast65C64::AppendDifference(CChars* psz, const char* szName, uint64 uiOther, uint64 uiThis)
-{
-	if (uiOther != uiThis)
-	{
-		psz->Append(" ");
-		psz->Append(szName);
-		psz->Append(" sim 0x");
-		psz->AppendHexHiLo(&uiOther, 8);
-		psz->Append(" fast 0x");
-		psz->AppendHexHiLo(&uiThis, 8);
-	}
 }
 
 

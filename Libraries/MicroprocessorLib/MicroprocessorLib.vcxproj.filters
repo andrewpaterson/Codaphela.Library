@@ -402,6 +402,9 @@
     <ClCompile Include="FastW65C816.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816\Fast</Filter>
     </ClCompile>
+    <ClCompile Include="SimulatorDifference.cpp">
+      <Filter>Source\Microprocessor</Filter>
+    </ClCompile>
     <ClCompile Include="Breakpoints.cpp">
       <Filter>Source\Microprocessor</Filter>
     </ClCompile>
@@ -1201,6 +1204,9 @@
     </ClInclude>
     <ClInclude Include="FastW65C816.h">
       <Filter>Source\Microprocessor\WDC\W65C816\Fast</Filter>
+    </ClInclude>
+    <ClInclude Include="SimulatorDifference.h">
+      <Filter>Source\Microprocessor</Filter>
     </ClInclude>
     <ClInclude Include="Breakpoints.h">
       <Filter>Source\Microprocessor</Filter>

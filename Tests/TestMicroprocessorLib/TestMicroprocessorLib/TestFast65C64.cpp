@@ -4,6 +4,7 @@
 #include "MicroprocessorLib/65C64InstructionFactory.h"
 #include "MicroprocessorLib/65C64Meta.h"
 #include "MicroprocessorLib/Fast65C64.h"
+#include "MicroprocessorLib/SimulatorDifference.h"
 #include "TestLib/Assert.h"
 #include "Test65C64Context.h"
 
@@ -336,8 +337,8 @@ void TestFast65C64Fuzz(bool bFlat, uint64 uiSeed)
 
 			sz.Init();
 			cFast.AppendDifferences(pcSim, &sz);
-			cFast.AppendDifference(&sz, "Running", bSim, bFast);
-			cFast.AppendDifference(&sz, "Cycles", uiSimCycles, uiFastCycles);
+			AppendSimulatorDifference(&sz, "Running", bSim, bFast);
+			AppendSimulatorDifference(&sz, "Cycles", uiSimCycles, uiFastCycles);
 			if (memcmp(psSimMemory->mauiBytes, psFastMemory->mauiBytes, TEST_FAST_65C64_FUZZ_SIZE) != 0)
 			{
 				sz.Append(" Memory differs");
@@ -426,9 +427,9 @@ static bool TestFast65C64Step(STestFast65C64Pair* psPair)
 
 	sz.Init();
 	psPair->cFast.AppendDifferences(psPair->cMeta.GetMPU(), &sz);
-	psPair->cFast.AppendDifference(&sz, "Running", bSim, bFast);
-	psPair->cFast.AppendDifference(&sz, "Cycles", psPair->pcSimContext->muiTotalCycles, psPair->cFast.NumCycles() - psPair->uiFastResetCycles);
-	psPair->cFast.AppendDifference(&sz, "BadAccesses", psPair->pcSimContext->muiBadAccesses, psPair->pcFastContext->muiBadAccesses);
+	AppendSimulatorDifference(&sz, "Running", bSim, bFast);
+	AppendSimulatorDifference(&sz, "Cycles", psPair->pcSimContext->muiTotalCycles, psPair->cFast.NumCycles() - psPair->uiFastResetCycles);
+	AppendSimulatorDifference(&sz, "BadAccesses", psPair->pcSimContext->muiBadAccesses, psPair->pcFastContext->muiBadAccesses);
 	if ((memcmp(psPair->pcSimContext->mauiLow, psPair->pcFastContext->mauiLow, TEST_65C64_LOW_SIZE) != 0) ||
 		(memcmp(psPair->pcSimContext->mauiHigh, psPair->pcFastContext->mauiHigh, TEST_65C64_HIGH_SIZE) != 0))
 	{
@@ -568,23 +569,23 @@ static bool TestFast65C64RunSame(CFast65C64* pcStep, CFast65C64* pcRun, CTest65C
 	bool	bFailed;
 
 	sz.Init();
-	pcRun->AppendDifference(&sz, "Steps", uiStepped, uiRun);
-	pcRun->AppendDifference(&sz, "A", pcStep->GetA(), pcRun->GetA());
-	pcRun->AppendDifference(&sz, "B", pcStep->GetB(), pcRun->GetB());
-	pcRun->AppendDifference(&sz, "X", pcStep->GetX(), pcRun->GetX());
-	pcRun->AppendDifference(&sz, "Y", pcStep->GetY(), pcRun->GetY());
-	pcRun->AppendDifference(&sz, "S", pcStep->GetS(), pcRun->GetS());
-	pcRun->AppendDifference(&sz, "V", pcStep->GetV(), pcRun->GetV());
-	pcRun->AppendDifference(&sz, "W", pcStep->GetW(), pcRun->GetW());
-	pcRun->AppendDifference(&sz, "C", pcStep->GetProgramCounter(), pcRun->GetProgramCounter());
-	pcRun->AppendDifference(&sz, "P", pcStep->GetP(), pcRun->GetP());
-	pcRun->AppendDifference(&sz, "Depth", pcStep->GetInterruptDepth(), pcRun->GetInterruptDepth());
-	pcRun->AppendDifference(&sz, "Stopped", pcStep->IsStopped(), pcRun->IsStopped());
-	pcRun->AppendDifference(&sz, "Waiting", pcStep->IsWaiting(), pcRun->IsWaiting());
-	pcRun->AppendDifference(&sz, "PendingEdges", pcStep->GetPendingEdges(), pcRun->GetPendingEdges());
-	pcRun->AppendDifference(&sz, "Cycles", pcStep->NumCycles(), pcRun->NumCycles());
-	pcRun->AppendDifference(&sz, "AtBreakpoint", pcStep->IsAtBreakpoint(), pcRun->IsAtBreakpoint());
-	pcRun->AppendDifference(&sz, "BadAccesses", pcStepContext->muiBadAccesses, pcRunContext->muiBadAccesses);
+	AppendSimulatorDifference(&sz, "Steps", uiStepped, uiRun);
+	AppendSimulatorDifference(&sz, "A", pcStep->GetA(), pcRun->GetA());
+	AppendSimulatorDifference(&sz, "B", pcStep->GetB(), pcRun->GetB());
+	AppendSimulatorDifference(&sz, "X", pcStep->GetX(), pcRun->GetX());
+	AppendSimulatorDifference(&sz, "Y", pcStep->GetY(), pcRun->GetY());
+	AppendSimulatorDifference(&sz, "S", pcStep->GetS(), pcRun->GetS());
+	AppendSimulatorDifference(&sz, "V", pcStep->GetV(), pcRun->GetV());
+	AppendSimulatorDifference(&sz, "W", pcStep->GetW(), pcRun->GetW());
+	AppendSimulatorDifference(&sz, "C", pcStep->GetProgramCounter(), pcRun->GetProgramCounter());
+	AppendSimulatorDifference(&sz, "P", pcStep->GetP(), pcRun->GetP());
+	AppendSimulatorDifference(&sz, "Depth", pcStep->GetInterruptDepth(), pcRun->GetInterruptDepth());
+	AppendSimulatorDifference(&sz, "Stopped", pcStep->IsStopped(), pcRun->IsStopped());
+	AppendSimulatorDifference(&sz, "Waiting", pcStep->IsWaiting(), pcRun->IsWaiting());
+	AppendSimulatorDifference(&sz, "PendingEdges", pcStep->GetPendingEdges(), pcRun->GetPendingEdges());
+	AppendSimulatorDifference(&sz, "Cycles", pcStep->NumCycles(), pcRun->NumCycles());
+	AppendSimulatorDifference(&sz, "AtBreakpoint", pcStep->IsAtBreakpoint(), pcRun->IsAtBreakpoint());
+	AppendSimulatorDifference(&sz, "BadAccesses", pcStepContext->muiBadAccesses, pcRunContext->muiBadAccesses);
 	if ((memcmp(pcStepContext->mauiLow, pcRunContext->mauiLow, TEST_65C64_LOW_SIZE) != 0) ||
 		(memcmp(pcStepContext->mauiHigh, pcRunContext->mauiHigh, TEST_65C64_HIGH_SIZE) != 0))
 	{
