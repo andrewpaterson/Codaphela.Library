@@ -124,6 +124,7 @@ public:
 	CCPPTemplate*			ChooseMemberTemplate(CCPPClass* pcClass, int64 lliName, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CArraySyntax* papcExplicit, ECPPCalledObject eObject);
 	void					GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size uiArguments, CArrayCPPTemplates* papcCandidates);
 	CCPPTemplate*			GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CArraySyntax* papcExplicit);
+	void					AddFriendTemplates(int64 lliName, size uiArguments, CCPPOverloadScopes* pcNamespaces, CArrayCPPTemplates* papcCandidates);
 	void					AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces, size uiScope, CArrayCPPTemplates* papcCandidates);
 	CCPPTemplate*			BestTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous, bool bUserDefined = true);
 	CCPPTemplate*			ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntax* pcCall, CArraySyntax* papcArguments, bool bUserDefined = true);
@@ -168,6 +169,9 @@ public:
 	void					AddNamespaceOf(CCPPScope* pcScope, CCPPOverloadScopes* pcNamespaces);
 	void					NormaliseNamespaces(CCPPOverloadScopes* pcNamespaces);
 	int						DeclarationToken(CCPPFunction* pcFunction);
+	bool					TakesFunction(CCPPOverloadScopes* pcNamespaces, CCPPFunction* pcFunction);
+	void					AddAssociatedClass(CCPPClass* pcClass, CCPPOverloadScopes* pcNamespaces);
+	void					AddClassAround(CCPPScope* pcScope, CCPPClass* pcEnclosing, CCPPOverloadScopes* pcNamespaces);
 	int						TemplateToken(CCPPTemplate* pcTemplate);
 	void					LimitToUse(CCPPSyntax* pcUse, CCPPOverloadScopes* pcNamespaces);
 	bool					IsCandidate(CCPPCandidates* pcCandidates, CCPPFunction* pcFunction);
@@ -220,7 +224,6 @@ public:
 	bool					HasFreeOperator(int64 lliName);
 	bool					GetOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing, SCPPOperatorUsing* psUsing);
 	void					AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing);
-	bool					IsDeclaredInClass(CCPPSyntaxDeclarator* pcDeclarator);
 	bool					IsOperatorTemplate(CCPPTemplate* pcTemplate, int64 lliName);
 	bool					HidesOperator(int64 lliName, CCPPScope* pcNamespace, CCPPSyntax* pcNode);
 	void					AddOperatorNamespace(int64 lliName, CCPPScope* pcNamespace, CCPPOverloadScopes* pcNamespaces);

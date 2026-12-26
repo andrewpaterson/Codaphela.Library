@@ -651,6 +651,30 @@ when it is used ([temp.friend] p4): `Get(A<char>(2))` calls the one `A<char>` de
 `#!case TempFriends`.  It is found only by argument dependent lookup
 ([Friends declared in class templates](#friends-declared-in-class-templates)).
 
+### Friend templates defined in the class
+
+<!-- tests TempFriendDefined* -->
+
+A friend function template may be defined in its class, `template<class T> friend int F(const C& c, T t)
+{ return c.v + t; }`.  It is a template of the class's namespace whose definition sees the class's
+members, and a call finds it through the class of an argument, or of one that class is a base of or
+is nested in the class `#!case TempFriendDefined`.  An operator's is found by its operands
+`#!case TempFriendDefinedOperator`.  In a class template each instance has its own, which sees the
+instance's arguments `#!case TempFriendDefinedInstance` ([`CCPPInstantiator::FriendTemplate`]).
+
+When the namespace declares the template as well, before the class or after it, that is the same
+template: it is then found as any other, may be called with its arguments written and specialised,
+and has an address `#!case TempFriendDefinedDeclared`.  Until then a call with no argument of the
+class doesn't find it `#!case TempFriendDefinedNotFoundRefused` ([namespace.memdef] p3), and neither
+does `F<int>(c, 3)`, where `<` is an operator, as no template of the name has been found
+`#!case TempFriendDefinedExplicitRefused` ([temp.arg.explicit] p8; C++20 takes it).
+
+It is defined once ([basic.def.odr] p1), so refused are a definition in the namespace too
+`#!case TempFriendDefinedAgainRefused` `#!case TempFriendDefinedOperatorAgainRefused`, one in another
+class `#!case TempFriendDefinedByClassesRefused`, and one that two instances of a class template
+define alike, `template<class T> friend int F(T)` in a `C<U>`
+`#!case TempFriendDefinedByInstancesRefused`.
+
 ### Which template a friend is
 
 <!-- tests TempFriendTemplateOverloads TempFriendTemplateOverloadRefused
@@ -2039,9 +2063,6 @@ It refuses these, which C++14 takes:
   template is defined twice" ([temp.over.link] p6).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](#sfinae)).
-- A friend template defined in a class, `template<class T> friend int F(const C&, T) { ... }`: a
-  call finds no function, or one declared before the class that is never defined ([temp.friend] p1;
-  tried).  Define it outside the class.
 - A partial specialisation of a member variable template in its class, as g++ refuses it
   ([Variable templates](#variable-templates)).
 - A member type of a partial specialisation whose name the class template declares as a value,

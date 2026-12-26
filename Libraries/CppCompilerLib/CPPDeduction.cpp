@@ -265,7 +265,7 @@ bool CCPPDeduction::KnownPackSize(CCPPSyntaxParameter* pcParameter, size* puiSiz
 		return false;
 	}
 	//A member template's class's pack is in its class's bindings, which deduction may be made outside of.
-	pcOuter = (mpcTemplate->mpcClass && mpcTemplate->mpcClass->mpcBindings) ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(mpcTemplate) : NULL;
+	pcOuter = (mpcTemplate->ClassAround() && mpcTemplate->ClassAround()->mpcBindings) ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(mpcTemplate) : NULL;
 	if (pcOuter)
 	{
 		mpcUnit->GetContext()->EnterBindings(pcOuter);
@@ -1152,7 +1152,7 @@ bool CCPPDeduction::MatchesParameter(CCPPPatternMatch* pcMatch, CCPPSyntaxParame
 	CCPPTemplateArguments*	pcOuter;
 	bool					bResult;
 
-	pcOuter = (mpcTemplate->mpcClass && mpcTemplate->mpcClass->mpcBindings) ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(mpcTemplate) : NULL;
+	pcOuter = (mpcTemplate->ClassAround() && mpcTemplate->ClassAround()->mpcBindings) ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(mpcTemplate) : NULL;
 	if (pcOuter)
 	{
 		mpcUnit->GetContext()->EnterBindings(pcOuter);

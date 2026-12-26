@@ -42,6 +42,7 @@ enum ECPPScopeKind
 
 
 class CCPPScope;
+class CCPPClass;
 //What a lookup considers.  Ordinary lookup finds a variable, function or enumerator that hides a class or enum of the
 //name in its scope [basic.scope.hiding] 2; a type's (an elaborated type specifier's, and a name before ::) only
 //namespaces, types and templates [basic.lookup.elab] 2, [basic.lookup.qual] 1; a namespace's (a using-directive's and
@@ -73,11 +74,13 @@ typedef CArrayTemplate<SCPPScopeUsedFunction>	CArrayScopeUsedFunctions;
 
 //The namespaces whose functions of a name a call can choose between (CCPPScope::GatherOverloadScopes).  One whose
 //functions only a using-declaration brings has those declared before the declaration's first token (its limit, -1 for all
-//of a namespace's).  [namespace.udecl] 11
+//of a namespace's).  [namespace.udecl] 11  With them, the classes the call's arguments are associated with, whose
+//friend templates it finds.  [basic.lookup.argdep] 4
 class CCPPOverloadScopes
 {
 protected:
 	CArrayScopes	mapcScopes;
+	CArrayTemplatePtr<CCPPClass>	mapcClasses;
 	CArrayInt		maiBefore;
 	int				miClassFirst;		//The tokens of the class the use is in, whose friends are taken wherever they are in it.
 	int				miClassLast;
@@ -89,6 +92,9 @@ public:
 	void		Add(CCPPScope* pcScope);
 	void		AddBefore(CCPPScope* pcScope, int iBefore);
 	void		LimitTo(int iBefore, int iClassFirst, int iClassLast);
+	void		AddClass(CCPPClass* pcClass);
+	void		AddClassesOf(CCPPOverloadScopes* pcOther);
+	bool		HasClass(CCPPClass* pcClass);
 	size		NumElements(void) const;
 	CCPPScope*	GetPtr(size i);
 	void		SetPtr(size i, CCPPScope* pcScope);

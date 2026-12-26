@@ -2888,6 +2888,19 @@ bool CCPPBinder::ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSy
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a friend template defined in a class is pcTemplate, which its
+// namespace declares or another class defines (CCPPFriends).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsSameTemplate(CCPPTemplate* pcFriend, CCPPTemplate* pcTemplate)
+{
+	return mcAccess.GetFriends()->IsSameTemplate(pcFriend, pcTemplate);
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The same for the member function whose address is taken, &C::F or F:
 // the overload chosen, which no symbol says.  A function that is no
 // class's is reached from anywhere.

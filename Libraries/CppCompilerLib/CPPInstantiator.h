@@ -231,6 +231,9 @@ public:
 	bool					NamesPrimary(CCPPSyntaxNameComponent* pcClass, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxTemplateDeclaration* pcPrimary);
 	CCPPTemplate*			OutsideMemberOwner(CCPPTemplate* pcPrimary, CCPPSyntaxNameComponent* pcClass, CCPPSyntaxTemplateDeclaration* pcDeclaration);
 	CCPPTemplate*			OutsideMemberNameOwner(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDeclaration* pcDeclaration, bool bMember);
+	CCPPTemplate*			FindSameTemplate(CCPPTemplate* pcTemplate);
+	bool					FriendTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxFunctionDefinition* pcDefinition, int64 lliName);
+	CCPPTemplate*			FindFriendTemplate(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator);
 	CCPPTemplate*			NewTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, bool bMember);
 	bool					ExplicitInstantiation(CCPPSyntax* pcDeclaration, bool bExtern);
 	bool					ExplicitlyInstantiatedOnce(void* pvInstance, CCPPSyntax* pcNode);

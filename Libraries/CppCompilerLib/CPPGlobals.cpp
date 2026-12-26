@@ -136,7 +136,8 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		mpcDiagnostics->BeginQuiet();
 		mpcDeclarators->GetBaseType(pcSpecifiers, pcDeclaration);
 		mpcDiagnostics->EndQuiet();
-		if (!mpcUnit->ClassStaticAsserts((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType) || !mpcUnit->GetClasses()->CheckVirtSpecifiers((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType))
+		if (!mpcUnit->ClassStaticAsserts((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType) || !mpcUnit->GetClasses()->CheckVirtSpecifiers((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType) ||
+			!mpcUnit->GetClasses()->DeclareFriends((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType))
 		{
 			return false;
 		}

@@ -981,3 +981,5 @@ bool CCPPAccess::Refused(CCPPSyntax* pcNode, const char* szMessage)
 	return Substitution(pcNode) ? mpcDiagnostics->Error(pcNode, szMessage) : mpcDiagnostics->ReportOnce(pcNode, szMessage);
 }
 
+
+CCPPFriends* CCPPAccess::GetFriends(void) { return &mcFriends; }

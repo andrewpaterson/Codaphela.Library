@@ -159,6 +159,10 @@ public:
 	bool							mbMember;
 	bool							mbMemberTemplate;
 	CCPPClass*						mpcClass;
+	CCPPClass*						mpcFriendOf;	//The class (or the instance of one) a friend function template is defined in, or NULL: a
+													//template of the class's namespace, whose declaration sees the class's template arguments.
+	bool							mbHidden;		//Such a friend that its namespace doesn't declare: found only through the class of an
+													//argument.  [namespace.memdef] 3
 	int64							mlliName;
 	CCPPSyntaxTemplateDeclaration*	mpcClassDeclaration;
 	CCPPSyntaxDeclarator*			mpcDeclarator;	//A member template's declarator in its class, or a function template's declared before it is defined...
@@ -187,6 +191,7 @@ public:
 	bool		IsDeclaredClass(void) const;
 	bool		IsExplicitSpecialisation(void) const;
 	bool		IsFunction(void) const;
+	CCPPClass*	ClassAround(void) const;
 	bool		IsOperatorOfNamespace(void) const;
 	bool		IsNamedAs(CCPPTemplate* pcOther) const;
 

@@ -183,6 +183,8 @@ void CCPPTemplate::Init(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcD
 	mbMember = bMember;
 	mbMemberTemplate = false;
 	mpcClass = NULL;
+	mpcFriendOf = NULL;
+	mbHidden = false;
 	mlliName = -1;
 	mpcClassDeclaration = NULL;
 	mpcDeclarator = NULL;
@@ -291,13 +293,27 @@ bool CCPPTemplate::IsFunction(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class whose template arguments the template's declaration sees: a
+// member template's, and the one a friend template is defined in.  NULL if
+// there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPTemplate::ClassAround(void) const
+{
+	return mpcClass ? mpcClass : mpcFriendOf;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether it is an operator's template declared in a namespace, a primary
 // one: it has no symbol.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPTemplate::IsOperatorOfNamespace(void) const
 {
-	return !mpcClass && !mpcSymbol && !mbMember && (mpcPrimary == this) && IsFunction();
+	return !mpcClass && !mbHidden && !mpcSymbol && !mbMember && (mpcPrimary == this) && IsFunction();
 }
 
 
