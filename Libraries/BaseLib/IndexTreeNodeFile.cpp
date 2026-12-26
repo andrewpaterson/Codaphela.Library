@@ -843,6 +843,7 @@ void CIndexTreeNodeFile::Print(CChars* psz, bool bHex)
 	CIndexTreeNodeFile*		pcMemoryChild;
 	size					uiNumIndices;
 
+	//noinspection DuplicatedCode: CIndexTreeNodeMemory's, over children of its own type.
 	CIndexTreeNode::Print(psz, bHex);
 
 	if (((!HasNodes()) && (muiLastIndex == 0) && (muiFirstIndex == 0)))

@@ -1231,6 +1231,7 @@ bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryIterator* psIterator, uint
 	bResult = StartIteration(&sIter, NULL, NULL, 0, NULL, NULL);
 	psIterator->iIndex = sIter.iIndex;
 
+	//noinspection DuplicatedCode: CIndexTreeFile's, over an iterator and nodes of its own type.
 	if (bResult)
 	{
 		SetIteratorKey(psIterator, sIter.pcNode);
@@ -1663,6 +1664,7 @@ void CIndexTreeMemory::DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, b
 	size					i;
 	bool					bExecute;
 
+	//noinspection DuplicatedCode: CIndexTreeFile's, over nodes of its own type.
 	pcCurrent = mpcRoot;
 
 	if (!bSkipRoot)
