@@ -19,6 +19,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
+#include "BaseLib/BaseParser.h"
 #include "BaseLib/CalculatorParser.h"
 #include "BaseLib/CalculatorSymbols.h"
 #include "GerberString.h"
@@ -98,25 +99,7 @@ void CGerberParser::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 ETristate CGerberParser::Error(char* szError)
 {
-	CChars			sz;
-	SLogConfig		sLogConfig;
-
-	mcParser.SetErrorSyntaxError();
-	sz.Init(mszFilename);
-	sz.Append('(');
-	sz.Append(mcParser.Line());
-	sz.Append(',');
-	sz.Append(mcParser.Column());
-	sz.Append("): ");
-	sz.Append(szError);
-	sz.AppendNewLine();
-	mcParser.GetLineLocationMarkerString(&sz);
-	gcLogger.GetConfig(&sLogConfig);
-	gcLogger.SetBreakOnError(false);
-	gcLogger.Error2(__METHOD__, " ", sz.Text(), NULL);
-	gcLogger.SetConfig(&sLogConfig);
-	sz.Kill();
-	return TRIERROR;
+	return LogParserError(&mcParser, __METHOD__, &mszFilename, szError, &gcLogger);
 }
 
 

@@ -138,27 +138,7 @@ ETristate CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespa
 //////////////////////////////////////////////////////////////////////////
 ETristate CBaseParser::Error(const char* szError)
 {
-	CChars			sz;
-	SLogConfig		sLogConfig;
-
-	sz.Init(mszFilename);
-	sz.Append('(');
-	sz.Append(mcParser.Line());
-	sz.Append(',');
-	sz.Append(mcParser.Column());
-	sz.Append("): ");
-	sz.Append(szError);
-	sz.AppendNewLine();
-	mcParser.GetLineLocationMarkerString(&sz);
-
-	//After the message is made: finding the line sets the error too, to an end of file past the text's end.
-	mcParser.SetErrorSyntaxError();
-	mpcLogger->GetConfig(&sLogConfig);
-	mpcLogger->SetBreakOnError(false);
-	mpcLogger->Error2(__METHOD__, " ", sz.Text(), NULL);
-	mpcLogger->SetConfig(&sLogConfig);
-	sz.Kill();
-	return TRIERROR;
+	return LogParserError(&mcParser, __METHOD__, &mszFilename, szError, mpcLogger);
 }
 
 
@@ -255,5 +235,36 @@ ETristate CBaseParser::AddBooleanAttribute(const char* szElementName, bool bValu
 
 	ReturnErrorOnFalse(bResult);
 	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Logs szError with where pcParser is in its text, and sets the parser's error to a syntax error.  TRIERROR always.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate LogParserError(CTextParser* pcParser, const char* szMethod, CChars* pszFilename, const char* szError, CLogger* pcLogger)
+{
+	CChars			sz;
+	SLogConfig		sLogConfig;
+
+	sz.Init(pszFilename);
+	sz.Append('(');
+	sz.Append(pcParser->Line());
+	sz.Append(',');
+	sz.Append(pcParser->Column());
+	sz.Append("): ");
+	sz.Append(szError);
+	sz.AppendNewLine();
+	pcParser->GetLineLocationMarkerString(&sz);
+
+	//After the message is made: finding the line sets the error too, to an end of file past the text's end.
+	pcParser->SetErrorSyntaxError();
+	pcLogger->GetConfig(&sLogConfig);
+	pcLogger->SetBreakOnError(false);
+	pcLogger->Error2(szMethod, " ", sz.Text(), NULL);
+	pcLogger->SetConfig(&sLogConfig);
+	sz.Kill();
+	return TRIERROR;
 }
 

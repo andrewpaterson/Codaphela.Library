@@ -79,6 +79,9 @@ of the text with a `^` below the position ([`CTextParser::GetLineLocationMarkerS
 `settings.json(3,14): Expected ','`.  An error found past the end of the text has no line to show, and the message
 ends with `!! Could not find start of line at parser position [n] !!` instead.
 
+[`LogParserError`] is what does this, with the parser, the file's name and the logger given to it, for a parser that
+doesn't derive from this class: GerberLib's calls it too.
+
 The logger's break on error is turned off while the message is logged and its configuration put back after, so that
 text that is wrong doesn't stop a program in the debugger.
 

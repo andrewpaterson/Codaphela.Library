@@ -46,5 +46,8 @@ protected:
 };
 
 
+ETristate	LogParserError(CTextParser* pcParser, const char* szMethod, CChars* pszFilename, const char* szError, CLogger* pcLogger);
+
+
 #endif // __BASE_PARSER_H__
 
