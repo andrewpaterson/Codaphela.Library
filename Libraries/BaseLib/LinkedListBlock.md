@@ -63,6 +63,8 @@ Reads a list Write wrote, into this one, which must not have been initialised: R
 mallocator named in the file, once the header has been read.  If it fails, the list holds nothing and needn't be
 killed.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the list.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if a read failed, the mallocator's name isn't known ([`ReadMallocator`]), or the file's node size
   isn't [`LINKED_LIST_BLOCK_FILE_NODE_SIZE`].
 

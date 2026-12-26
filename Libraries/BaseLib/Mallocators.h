@@ -19,7 +19,7 @@ public:
 
 	bool			Add(CMallocator* pcMalloc);
 
-	CMallocator*	Read(CFileReader* pcFileReader);
+	CLifeInit<CMallocator>	Read(CFileReader* pcFileReader);
 	bool			Write(CFileWriter* pcFileWriter, CMallocator* pcMalloc);
 
 protected:

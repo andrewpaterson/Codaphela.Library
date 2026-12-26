@@ -81,7 +81,7 @@ public:
 	void*				Grow(void* pvData, lsize uiNewSize);
 
 	bool				Write(CFileWriter* pcFileWriter);
-	bool				Read(CFileReader* pcFileReader);
+	bool				Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 	SLLAlignedNode*		CalculateActualStart(void* pvMem, uint16 uiAlignment, int16 iOffset);
 	SLLAlignedNode*		GetNode(void* pvMem);

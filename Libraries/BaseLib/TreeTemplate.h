@@ -132,7 +132,7 @@ public:
 	bool	Remove(M* psNodeData);
 
 	bool	WriteTreeTemplate(CFileWriter* pcFileWriter);
-	bool	ReadTreeTemplate(CFileReader* pcFileReader);
+	bool	ReadTreeTemplate(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 	bool	WriteTreeObject(CFileWriter* pcFileWriter);
 	bool	ReadTreeObject(CFileReader* pcFileReader, size* puiNumElements);
 
@@ -1513,29 +1513,29 @@ bool CTreeTemplate<M>::WriteTreeTemplate(CFileWriter* pcFileWriter)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-bool CTreeTemplate<M>::ReadTreeTemplate(CFileReader* pcFileReader)
+bool CTreeTemplate<M>::ReadTreeTemplate(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
 	size			iElementSize;
 	size			uiNumElements;
 	CMallocator*	pcMalloc;
 
-	pcMalloc = ReadMallocator(pcFileReader);
+	pcMalloc = ReadMallocator(pcFileReader, pcMallocLife);
 	if (pcMalloc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	Init(pcMalloc);
 	if (!pcFileReader->ReadSize(&iElementSize) || (iElementSize != sizeof(M)) || !ReadTreeObject(pcFileReader, &uiNumElements))
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	//A tree that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
 	if (!ReadNodes(pcFileReader, uiNumElements))
 	{
 		Kill();
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 	return true;
 }

@@ -75,7 +75,7 @@ public:
 	bool	SetChunkSize(size iChunkSize);
 
 	bool	Write(CFileWriter* pcFileWriter);
-	bool	Read(CFileReader* pcFileReader);
+	bool	Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 private:
 	bool	MemcpyDestAndUnlock(void* pvSource, void* pvDest);

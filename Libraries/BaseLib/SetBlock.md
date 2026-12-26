@@ -181,22 +181,26 @@ Writes the set: its header (WriteSetBlockHeader), then its elements (WriteSetBlo
 
 - Returns: false if a write failed.
 
-### [`CSetBlock::Read(CFileReader*)`]
+### [`CSetBlock::Read(CFileReader*, CLifeInit<CMallocator>*)`]
 
 Reads a set Write wrote, comparing its elements' bytes ([`CompareSNodeData`]), with the set itself reading them and no
 free callback.  The set must not be initialised: Read initialises it.  Only its test calls it.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the set.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read.
 
-### [`CSetBlock::Read(CFileReader*, DataCompare)`]
+### [`CSetBlock::Read(CFileReader*, DataCompare, CLifeInit<CMallocator>*)`]
 
 Reads a set Write wrote, comparing its elements with fCompare, with the set itself reading them and no free
 callback.  The set must not be initialised: Read initialises it.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the set.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read.
 
-### [`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*)`]
-### [`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size)`]
+### [`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, CLifeInit<CMallocator>*)`]
+### [`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size, CLifeInit<CMallocator>*)`]
 
 Reads a set Write wrote: its header (ReadSetBlockHeader), then its elements (ReadSetBlockElements).  The set must not
 be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so Read sets it to true.
@@ -208,6 +212,8 @@ be initialised: Read initialises it.  Whether Put overwrites isn't in the file, 
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
 - `uiDataSize`: the bytes each element must have, as ReadSizes takes it.  A set of a type gives its type's size.  The
   shorter forms take any.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the set.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, or a size was refused.  The set holds nothing then and needn't be
   killed.
 
@@ -230,6 +236,8 @@ no room made for them, then the callbacks and fCompare.
 - `pcDataIO`: reads each element.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
 - `puiNumElements`: gets how many elements the file says it has.  A damaged file can say any number.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the set.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the mallocator isn't known or a read failed.  The set holds nothing then.
 
 ### [`CSetBlock::WriteSetBlockElements`]

@@ -631,13 +631,13 @@ bool CSafeArrayBlock::Write(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CSafeArrayBlock::Read(CFileReader* pcFileReader)
+bool CSafeArrayBlock::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
 	bool	bResult;
 
 	m.Init();
 	m.Lock();
-	bResult = c.Read(pcFileReader);
+	bResult = c.Read(pcFileReader, pcMallocLife);
 	m.Unlock();
 	if (!bResult)
 	{

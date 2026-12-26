@@ -668,23 +668,24 @@ bool CCharsImmutable::WriteString(CFileWriter* pcWriter) const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCharsImmutable::ReadString(CFileReader* pcReader)
+bool CCharsImmutable::ReadString(CFileReader* pcReader, CLifeInit<CMallocator>* pcMallocLife)
 {
 	size			uiLength;
 	bool			bResult;
 	CMallocator*	pcMalloc;
 	CArrayChar		acText;
 
+	MallocLifeNull(pcMallocLife);
 	bResult = pcReader->ReadStringLength(&uiLength);
 	ReturnOnFalse(bResult);
 
 	pcMalloc = &gcSystemAllocator;
 	if (uiLength > MAX_EMBEDDED_CHARS)
 	{
-		pcMalloc = ReadMallocator(pcReader);
+		pcMalloc = ReadMallocator(pcReader, pcMallocLife);
 		if (pcMalloc == NULL)
 		{
-			return false;
+			return MallocLifeFailed(pcMallocLife);
 		}
 	}
 
@@ -700,6 +701,7 @@ bool CCharsImmutable::ReadString(CFileReader* pcReader)
 	if (!bResult)
 	{
 		Init();
+		MallocLifeFailed(pcMallocLife);
 	}
 	return bResult;
 }

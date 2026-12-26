@@ -42,6 +42,38 @@ size CMallocator::FreeMultiple(CArrayVoidPtr* pav)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// For a Read that may fail, or need no mallocator, before it reads one: its
+// caller's life is set all the same.  pcMallocLife may be NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void MallocLifeNull(CLifeInit<CMallocator>* pcMallocLife)
+{
+	if (pcMallocLife)
+	{
+		pcMallocLife->Null();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For a Read that fails after its mallocator was read: ends the life, so that
+// its caller has nothing to end.  pcMallocLife may be NULL.  Returns false,
+// for the Read to return.
+//
+//////////////////////////////////////////////////////////////////////////
+bool MallocLifeFailed(CLifeInit<CMallocator>* pcMallocLife)
+{
+	if (pcMallocLife)
+	{
+		pcMallocLife->Kill();
+	}
+	return false;
+}
+
+
 lsize guiMaxDebugAllocatorSize = MAX_LSIZE;
 
 

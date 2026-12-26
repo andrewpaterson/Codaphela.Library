@@ -161,9 +161,9 @@ DataCompare CSetString::ReadCaseSensitivity(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CSetString::Read(CFileReader* pcFileReader)
+bool CSetString::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, this, NULL);
+	return Read(pcFileReader, this, NULL, pcMallocLife);
 }
 
 
@@ -171,7 +171,7 @@ bool CSetString::Read(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CSetString::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree)
+bool CSetString::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife)
 {
 	//Do not call .Init() before Read().
 
@@ -181,14 +181,15 @@ bool CSetString::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* p
 	size				uiSize;
 	bool				bExists;
 
+	MallocLifeNull(pcMallocLife);
 	fCaseFunc = ReadCaseSensitivity(pcFileReader);
 	if (fCaseFunc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
-	if (!CSetBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree))
+	if (!CSetBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree, pcMallocLife))
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	//The compares read a string to its zero, so each must have one.
@@ -198,7 +199,7 @@ bool CSetString::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* p
 		if (!StrFills((char*)pvText, uiSize))
 		{
 			Kill();
-			return false;
+			return MallocLifeFailed(pcMallocLife);
 		}
 		bExists = Iterate(&sIter, &pvText, &uiSize);
 	}

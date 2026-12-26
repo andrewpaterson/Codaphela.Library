@@ -86,9 +86,9 @@ public:
 	void	Set(Count iIndex, M* pvData);
 	bool	SafeSet(Count iIndex, M* pvData);
 
-	bool	Read(CFileReader* pcFileReader);
-	bool	ReadInts(CFileReader* pcFileReader);
-	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements);
+	bool	Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool	ReadInts(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements, CLifeInit<CMallocator>* pcMallocLife = NULL);
 };
 
 
@@ -110,9 +110,9 @@ template<class M, class BLOCK> M*	CArrayTemplateBase<M, BLOCK>::Add(M* pvData) {
 template<class M, class BLOCK> void	CArrayTemplateBase<M, BLOCK>::Set(Count iIndex, M* pvData) { return BLOCK::Set(iIndex, pvData); }
 template<class M, class BLOCK> M*	CArrayTemplateBase<M, BLOCK>::InsertAt(Count iIndex) { return this->PostMalloc((M*)BLOCK::InsertAt(iIndex)); }
 template<class M, class BLOCK> M*	CArrayTemplateBase<M, BLOCK>::InsertAt(M* pvData, Count iIndex) { return (M*)BLOCK::InsertAt(pvData, iIndex); }
-template<class M, class BLOCK> bool	CArrayTemplateBase<M, BLOCK>::Read(CFileReader* pcFileReader) { return BLOCK::Read(pcFileReader, sizeof(M)); }
-template<class M, class BLOCK> bool	CArrayTemplateBase<M, BLOCK>::ReadInts(CFileReader* pcFileReader) { return BLOCK::ReadInts(pcFileReader, sizeof(M)); }
-template<class M, class BLOCK> bool	CArrayTemplateBase<M, BLOCK>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements) { return BLOCK::ReadAllocatorAndHeader(pcFileReader, BLOCK::SizePolicy::Max, sizeof(M), puiNumElements); }
+template<class M, class BLOCK> bool	CArrayTemplateBase<M, BLOCK>::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife) { return BLOCK::Read(pcFileReader, sizeof(M), pcMallocLife); }
+template<class M, class BLOCK> bool	CArrayTemplateBase<M, BLOCK>::ReadInts(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife) { return BLOCK::ReadInts(pcFileReader, sizeof(M), pcMallocLife); }
+template<class M, class BLOCK> bool	CArrayTemplateBase<M, BLOCK>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements, CLifeInit<CMallocator>* pcMallocLife) { return BLOCK::ReadAllocatorAndHeader(pcFileReader, BLOCK::SizePolicy::Max, sizeof(M), puiNumElements, pcMallocLife); }
 template<class M, class BLOCK> void	CArrayTemplateBase<M, BLOCK>::Copy(CArrayTemplateBase<M, BLOCK>* pcOtherArray) { BLOCK::Copy(pcOtherArray); }
 
 

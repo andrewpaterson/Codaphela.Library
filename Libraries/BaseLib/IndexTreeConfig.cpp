@@ -144,7 +144,6 @@ bool CIndexTreeConfig::Read(CFileReader* pcFileReader)
 {
 	//Do not call .Init() before Read().
 
-	CMallocator*						pcMalloc;
 	EIndexKeyReverse					eKeyReverse;
 	size								iMaxDataSize;
 	size								iMaxKeySize;
@@ -153,8 +152,7 @@ bool CIndexTreeConfig::Read(CFileReader* pcFileReader)
 	CLifeInit<CMallocator>				cMalloc;
 	CLifeInit<CIndexTreeDataOrderer>	cDataOrderer;
 
-	pcMalloc = ReadMallocator(pcFileReader);
-	if (pcMalloc == NULL)
+	if (ReadMallocator(pcFileReader, &cMalloc) == NULL)
 	{
 		return false;
 	}
@@ -166,15 +164,10 @@ bool CIndexTreeConfig::Read(CFileReader* pcFileReader)
 	bResult = bResult && ReadDataOrderer(pcFileReader, &pcDataOrderer);
 	if (!bResult)
 	{
-		if (pcMalloc->IsLocal())
-		{
-			pcMalloc->Kill();
-			free(pcMalloc);  //As gcConstructors allocated it.
-		}
+		cMalloc.Kill();
 		return false;
 	}
 
-	cMalloc.Init(pcMalloc, pcMalloc->IsLocal(), pcMalloc->IsLocal());
 	cDataOrderer.Init(pcDataOrderer, true, true);
 	Init(cMalloc, eKeyReverse, iMaxDataSize, iMaxKeySize, cDataOrderer);
 	return true;

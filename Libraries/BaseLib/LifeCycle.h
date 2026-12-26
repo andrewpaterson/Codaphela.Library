@@ -51,6 +51,8 @@ public:
 
 	void	ConfigureLife(CLife<M>* pcLife, M** ppcLifeCycleObject);
 
+	void	Kill(void);
+
 	M*		GetLife(void) const;
 	bool	MustKill(void);
 	bool	MustFree(void);
@@ -169,6 +171,24 @@ void CLifeInit<M>::ConfigureLife(CLife<M>* pcLife, M** ppcLifeCycleObject)
 	{
 		*ppcLifeCycleObject = mpcLifeCycleObject;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends the object itself, for one that no receiver is given: as the
+// receiver's CLife would, and nothing if it isn't to be killed or freed.
+//
+//////////////////////////////////////////////////////////////////////////
+template <class M>
+void CLifeInit<M>::Kill(void)
+{
+	CLife<M>	cLife;
+	M*			pcObject;
+
+	ConfigureLife(&cLife, &pcObject);
+	cLife.Kill();
+	Null();
 }
 
 

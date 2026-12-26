@@ -47,7 +47,7 @@ public:
 	lsize			GetDataSize(void* pvData);
 
 	bool			Write(CFileWriter* pcFileWriter);
-	bool			Read(CFileReader* pcFileReader);
+	bool			Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 	void			InsertDetachedAfterTail(void* pvData);
 	void*			InsertAfterTail(lsize uiDataSize);

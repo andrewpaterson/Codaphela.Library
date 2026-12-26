@@ -712,6 +712,8 @@ Read(pcFileReader) takes the file's element size, whatever type the array is use
 the array holds nothing and needn't be killed.
 
 - `uiElementSize`: the element size the file must have; the policy's Max accepts any.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the allocator isn't known, the file's element size is 0 or isn't uiElementSize, a read failed or
   the elements couldn't be allocated.
 
@@ -731,6 +733,8 @@ an Init, and when it fails the array holds nothing and needn't be killed.  Where
 elements one at a time, so a damaged count takes no memory for elements that aren't there.
 
 - `uiElementSize`: the size in memory of an element, which must be a whole number of `int`s.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the allocator isn't known, the file's element size isn't as many `int`s of four bytes, a read
   failed, an `int` in the file is too big for the target's, or the elements couldn't be allocated.
 
@@ -760,6 +764,8 @@ element size.
 - `uiFileElementSize`: the element size the file must have, as ReadHeader takes it.
 - `uiElementSize`: the element size in memory, as ReadHeader takes it.
 - `puiNumElements`: is set to how many elements the file says follow.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the allocator isn't known or the header couldn't be read.  The array holds nothing then and
   needn't be killed.
 

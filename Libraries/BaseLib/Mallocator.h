@@ -2,6 +2,7 @@
 #define __MALLOCATOR_H__
 #include "Constructable.h"
 #include "Killable.h"
+#include "LifeCycle.h"
 
 //Global Mallocators are created once on executable start.  Their will only be one of any type of global Mallocator.
 //
@@ -42,8 +43,11 @@ void KillAllocatorDebug(void);
 void DebugAllocatorTooLarge(lsize uiSize);
 
 //Read and write a Mallocator through gcMallocators without including GlobalMemory.h (which would be a circular include from the template headers).
-CMallocator*	ReadMallocator(CFileReader* pcFileReader);
+//A local mallocator that is read is new: *pcMallocLife is given its life, which whoever holds it ends after everything that allocated with it.
+CMallocator*	ReadMallocator(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife);
 bool			WriteMallocator(CFileWriter* pcFileWriter, CMallocator* pcMalloc);
+void			MallocLifeNull(CLifeInit<CMallocator>* pcMallocLife);
+bool			MallocLifeFailed(CLifeInit<CMallocator>* pcMallocLife);
 
 
 #endif // __MALLOCATOR_H__

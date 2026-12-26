@@ -51,9 +51,9 @@ public:
 	bool			WriteCaseSensitivity(CFileWriter* pcFileWriter);
 	bool			Write(CFileWriter* pcFileWriter);
 	DataCompare		ReadCaseSensitivity(CFileReader* pcFileReader);
-	bool			Read(CFileReader* pcFileReader);
-	bool			Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree);
-	bool			Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiValueSize);
+	bool			Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool			Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool			Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiValueSize, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 	char*			GetKeyForData(void* pvData);
 

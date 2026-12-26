@@ -83,6 +83,9 @@ The header's three functions make one:
 - [`LifeLocal`] takes the caller's own object, which must outlive the receiver, and says neither.
 - [`LifeNull`] has no object.
 
+[`CMallocators::Read`] makes one too, for the mallocator a file names: as LifeAlloc's for a local one, which it makes by
+name, and as LifeLocal's for a global one.
+
 Copying a CLifeInit copies the pointer and the flags, not the object: if two receivers configure a life from the
 same one that says kill and free, both end the same object.
 
@@ -113,6 +116,12 @@ Hands the object to its receiver: initialises pcLife with the address of the rec
 - `pcLife`: the receiver's life for the object.
 - `ppcLifeCycleObject`: the address of the receiver's pointer, which is set to the object; with NULL nothing is set
   and the life can end nothing.
+
+### [`CLifeInit::Kill`]
+
+Ends the object itself, for one that is given to no receiver: kills and frees it as the flags say, as a receiver's
+[`CLife::Kill`] would, and leaves no object, so a second Kill does nothing.  A Read that fails ends the mallocator it
+read with it ([`MallocLifeFailed`]).  A copy of the CLifeInit made before still has the object's address.
 
 ### [`CLifeInit::GetLife`]
 

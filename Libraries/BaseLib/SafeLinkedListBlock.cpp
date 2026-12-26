@@ -157,13 +157,13 @@ bool CSafeLinkedListBlock::Write(CFileWriter* pcFileWriter)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CSafeLinkedListBlock::Read(CFileReader* pcFileReader)
+bool CSafeLinkedListBlock::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
 	bool bResult;
 
 	mcMutex.Init();
 	mcMutex.Lock();
-	bResult = mcList.Read(pcFileReader);
+	bResult = mcList.Read(pcFileReader, pcMallocLife);
 	mcMutex.Unlock();
 	if (!bResult)
 	{

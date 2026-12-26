@@ -75,12 +75,15 @@ Reads the bool WriteCaseSensitivity wrote.
 ### [`CSetString::Read`]
 
 Reads a set Write wrote: the case sensitivity, then the set, with the compare function the bool stands for
-([`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*)`]).  The set must not be initialised: Read
-initialises it.  The form without callbacks reads the strings itself and has no free callback.
+([`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, CLifeInit<CMallocator>*)`]).  The set
+must not be initialised: Read initialises it.  The form without callbacks reads the strings itself and has no free
+callback.
 
 - `pcFileReader`: the file.
 - `pcDataIO`: reads each string; it is handed the node, not the string.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the set.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, or one of the strings doesn't end in its zero, which the compares would
   read past.  The set is killed then, and needn't be killed again.
 

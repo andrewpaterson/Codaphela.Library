@@ -84,9 +84,9 @@ Reads the bool WriteCaseSensitivity wrote, and returns the compare it means (Cal
 
 - Returns: the compare, or NULL if the read failed.
 
-### [`CMapStringBlock::Read(CFileReader*)`]
-### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*)`]
-### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*, size)`]
+### [`CMapStringBlock::Read(CFileReader*, CLifeInit<CMallocator>*)`]
+### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*, CLifeInit<CMallocator>*)`]
+### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*, size, CLifeInit<CMallocator>*)`]
 
 Reads a map Write wrote, its keys compared as they were when it was written.  It initialises the map itself, so the map
 mustn't have been Init'd.  The first form reads the values as bytes, and sets no data free callback.  The file doesn't
@@ -95,6 +95,8 @@ say whether Put overwrites, so a map read always does, even if the one written r
 - `pcDataIO`: reads each node's key and value; the first form passes the map itself, which reads their bytes.
 - `pcDataFree`: told of each node the map frees, or NULL.
 - `uiValueSize`: the bytes each value must have, as [`CMapBlock::ReadSizes`] takes it.  The forms without it take any.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, or a key isn't a text that ends in its zero, which the compares would
   read past.  The map is killed then, and needn't be killed again.
 

@@ -44,8 +44,10 @@ there, which isn't freed.  The order isn't checked.
 
 ### [`CSetTemplate::Read`]
 
-Reads a set [`CSetBlock::Write`] wrote, as [`CSetBlock::Read(CFileReader*, DataCompare)`] does, but refuses a file in
-which an element isn't `sizeof(M)` bytes.
+Reads a set [`CSetBlock::Write`] wrote, as [`CSetBlock::Read(CFileReader*, DataCompare, CLifeInit<CMallocator>*)`]
+does, but refuses a file in which an element isn't `sizeof(M)` bytes.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the set.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read or a size was refused.  The set holds nothing then and needn't be
   killed.

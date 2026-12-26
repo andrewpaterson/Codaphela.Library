@@ -436,15 +436,15 @@ bool CSetBlock::WriteSetBlockHeader(CFileWriter* pcFileWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements)
+bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements, CLifeInit<CMallocator>* pcMallocLife)
 {
 	CMallocator*	pcMalloc;
 	bool			bResult;
 
-	pcMalloc = ReadMallocator(pcFileReader);
+	pcMalloc = ReadMallocator(pcFileReader, pcMallocLife);
 	if (pcMalloc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	//noinspection UndescribedMethod: ArrayBlockSorted.md has its section.
@@ -452,14 +452,14 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 	//noinspection DuplicatedCode: CMapBlock's, over nodes of its own type: the two classes share no base.
 	if (!bResult)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	bResult = mapArray.ReadSortedHeader(pcFileReader, ARRAY_FILE_POINTER_SIZE, puiNumElements);
 	if (!bResult)
 	{
 		mapArray.Kill();
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	CMalloc::Init(pcMalloc);
@@ -579,9 +579,9 @@ bool CSetBlock::WriteSetBlockElements(CFileWriter* pcFileWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::Read(CFileReader* pcFileReader)
+bool CSetBlock::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, NULL, this, NULL);
+	return Read(pcFileReader, NULL, this, NULL, pcMallocLife);
 }
 
 
@@ -589,9 +589,9 @@ bool CSetBlock::Read(CFileReader* pcFileReader)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare)
+bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, fCompare, this, NULL);
+	return Read(pcFileReader, fCompare, this, NULL, pcMallocLife);
 }
 
 
@@ -599,9 +599,9 @@ bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
+bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, fCompare, pcDataIO, pcDataFree, MAP_ANY_SIZE);
+	return Read(pcFileReader, fCompare, pcDataIO, pcDataFree, MAP_ANY_SIZE, pcMallocLife);
 }
 
 
@@ -610,16 +610,20 @@ bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* p
 // Read, each element refused if the file has it another size than given.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiDataSize)
+bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiDataSize, CLifeInit<CMallocator>* pcMallocLife)
 {
 	size	uiNumElements;
 
-	if (!ReadSetBlockHeader(pcFileReader, fCompare, pcDataIO, pcDataFree, &uiNumElements))
+	if (!ReadSetBlockHeader(pcFileReader, fCompare, pcDataIO, pcDataFree, &uiNumElements, pcMallocLife))
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
-	return ReadSetBlockElements(pcFileReader, uiNumElements, uiDataSize);
+	if (!ReadSetBlockElements(pcFileReader, uiNumElements, uiDataSize))
+	{
+		return MallocLifeFailed(pcMallocLife);
+	}
+	return true;
 }
 
 

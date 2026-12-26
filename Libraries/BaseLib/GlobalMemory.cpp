@@ -86,11 +86,26 @@ bool MemoryValidate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// *pcMallocLife is given the life of the mallocator read, none if it can't be
+// read.  A local one is refused if pcMallocLife is NULL: nothing would end it.
 //
 //////////////////////////////////////////////////////////////////////////
-CMallocator* ReadMallocator(CFileReader* pcFileReader)
+CMallocator* ReadMallocator(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return gcMallocators.Read(pcFileReader);
+	CLifeInit<CMallocator>	cMalloc;
+
+	cMalloc = gcMallocators.Read(pcFileReader);
+	if (pcMallocLife)
+	{
+		*pcMallocLife = cMalloc;
+	}
+	else if (cMalloc.MustFree())
+	{
+		gcLogger.Error2(__METHOD__, " Could not read local mallocator [", cMalloc.GetLife()->ClassName(), "], its reader takes no life for it.", NULL);
+		cMalloc.Kill();
+		return NULL;
+	}
+	return cMalloc.GetLife();
 }
 
 

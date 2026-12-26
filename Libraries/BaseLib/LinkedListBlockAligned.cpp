@@ -469,7 +469,7 @@ bool CLinkedListBlockAligned::WriteData(CFileWriter* pcFileWriter)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 //noinspection DuplicatedCode: CLinkedListBlock's: each calls its own header and data functions, and none of them is virtual.
-bool CLinkedListBlockAligned::Read(CFileReader* pcFileReader)
+bool CLinkedListBlockAligned::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
 	//Do not call .Init() before Read().
 
@@ -477,16 +477,16 @@ bool CLinkedListBlockAligned::Read(CFileReader* pcFileReader)
 	bool			bResult;
 	CMallocator*	pcMalloc;
 
-	pcMalloc = ReadMallocator(pcFileReader);
+	pcMalloc = ReadMallocator(pcFileReader, pcMallocLife);
 	if (pcMalloc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	bResult = ReadHeader(pcFileReader, pcMalloc, &iNumElements);
 	if (!bResult)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	bResult = ReadData(pcFileReader, iNumElements);
@@ -494,6 +494,7 @@ bool CLinkedListBlockAligned::Read(CFileReader* pcFileReader)
 	{
 		//A list that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
 		Kill();
+		MallocLifeFailed(pcMallocLife);
 	}
 	return bResult;
 }

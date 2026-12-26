@@ -248,7 +248,7 @@ bool CArrayBit::Add(void* pvSource, lsize iSourceOffset, lsize iNumBits)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CArrayBit::Read(CFileReader* pcFileReader)
+bool CArrayBit::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
 	//Do not call .Init() before Read().
 
@@ -257,10 +257,10 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 	lsize			uiNum;
 	CMallocator*	pcMalloc;
 
-	pcMalloc = ReadMallocator(pcFileReader);
+	pcMalloc = ReadMallocator(pcFileReader, pcMallocLife);
 	if (pcMalloc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	Init(pcMalloc);
@@ -268,7 +268,7 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 	if (!pcFileReader->ReadSize(&iNumBits) || (iNumBits > MAX_LSIZE - 7))
 	{
 		Kill();
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	//The array grows as it is read, to no more than twice what has been: the count may be damaged.
@@ -284,7 +284,7 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 		if (!GrowBy(uiNum) || !pcFileReader->ReadBits((uint8*)GetData() + uiRead / 8, ByteSize(uiNum)))
 		{
 			Kill();
-			return false;
+			return MallocLifeFailed(pcMallocLife);
 		}
 	}
 	return true;

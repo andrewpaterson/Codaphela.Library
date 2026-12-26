@@ -1963,7 +1963,7 @@ bool CArrayBlockBase<SIZE>::WriteInts(CFileWriter* pcFileWriter)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::ReadInts(CFileReader* pcFileReader, Count uiElementSize)
+bool CArrayBlockBase<SIZE>::ReadInts(CFileReader* pcFileReader, Count uiElementSize, CLifeInit<CMallocator>* pcMallocLife)
 {
 	//Do not call .Init() before ReadInts().
 
@@ -1975,11 +1975,11 @@ bool CArrayBlockBase<SIZE>::ReadInts(CFileReader* pcFileReader, Count uiElementS
 
 	if (sizeof(int) == sizeof(int32))
 	{
-		return Read(pcFileReader, uiElementSize);
+		return Read(pcFileReader, uiElementSize, pcMallocLife);
 	}
 
 	uiInts = uiElementSize / sizeof(int);
-	ReturnOnFalse(ReadAllocatorAndHeader(pcFileReader, uiInts * sizeof(int32), uiElementSize, &uiNumElements));
+	ReturnOnFalse(ReadAllocatorAndHeader(pcFileReader, uiInts * sizeof(int32), uiElementSize, &uiNumElements, pcMallocLife));
 	for (i = 0; i < uiNumElements; i++)
 	{
 		//One at a time: the count may be a damaged file's, so no memory is taken for more than has been read.
@@ -1994,7 +1994,7 @@ bool CArrayBlockBase<SIZE>::ReadInts(CFileReader* pcFileReader, Count uiElementS
 		if (pai == NULL)
 		{
 			Kill();
-			return false;
+			return MallocLifeFailed(pcMallocLife);
 		}
 	}
 	return true;
@@ -2006,9 +2006,9 @@ bool CArrayBlockBase<SIZE>::ReadInts(CFileReader* pcFileReader, Count uiElementS
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements)
+bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return ReadAllocatorAndHeader(pcFileReader, SIZE::Max, SIZE::Max, puiNumElements);
+	return ReadAllocatorAndHeader(pcFileReader, SIZE::Max, SIZE::Max, puiNumElements, pcMallocLife);
 }
 
 
@@ -2018,19 +2018,19 @@ bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Co
 //////////////////////////////////////////////////////////////////////////
 //The element sizes as ReadHeader takes them.
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements)
+bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements, CLifeInit<CMallocator>* pcMallocLife)
 {
 	CMallocator*	pcMalloc;
 
 	//A read that fails before the header's Init leaves an empty array too, which Kill can be given.
 	_Init();
-	pcMalloc = ReadMallocator(pcFileReader);
+	pcMalloc = ReadMallocator(pcFileReader, pcMallocLife);
 	if (pcMalloc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
-	return ReadHeader(pcFileReader, pcMalloc, uiFileElementSize, uiElementSize, puiNumElements);
+	return ReadHeader(pcFileReader, pcMalloc, uiFileElementSize, uiElementSize, puiNumElements) || MallocLifeFailed(pcMallocLife);
 }
 
 
@@ -2078,9 +2078,9 @@ bool CArrayBlockBase<SIZE>::ReadElements(CFileReader* pcFileReader, Count uiNumE
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::Read(CFileReader* pcFileReader)
+bool CArrayBlockBase<SIZE>::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, SIZE::Max);
+	return Read(pcFileReader, SIZE::Max, pcMallocLife);
 }
 
 
@@ -2090,22 +2090,22 @@ bool CArrayBlockBase<SIZE>::Read(CFileReader* pcFileReader)
 //////////////////////////////////////////////////////////////////////////
 //The elements must be uiElementSize in the file, MAX_SIZE for any size.
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::Read(CFileReader* pcFileReader, Count uiElementSize)
+bool CArrayBlockBase<SIZE>::Read(CFileReader* pcFileReader, Count uiElementSize, CLifeInit<CMallocator>* pcMallocLife)
 {
 	//Do not call .Init() before Read().
 
 	Count	uiNumElements;
 
-	if (!ReadAllocatorAndHeader(pcFileReader, uiElementSize, uiElementSize, &uiNumElements))
+	if (!ReadAllocatorAndHeader(pcFileReader, uiElementSize, uiElementSize, &uiNumElements, pcMallocLife))
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	if (!ReadElements(pcFileReader, uiNumElements))
 	{
 		//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
 		Kill();
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 	return true;
 }

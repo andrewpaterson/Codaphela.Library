@@ -591,6 +591,8 @@ Reads into the string what WriteString wrote.  The string must not be initialise
 read.  An array of no elements becomes an empty string sharing the zero byte.  If it fails, the string holds nothing
 and needn't be killed.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the string.  Without it a file
+  with a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if a read failed, or the text doesn't end in a zero.
 
 ### [`CCharsBase::ReadChars`]

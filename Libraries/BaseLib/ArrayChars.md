@@ -233,7 +233,7 @@ Writes the list: how many strings it holds ([`CFileWriter::WriteSize`]), then ea
 
 Reads what Write wrote and adds each string at the end.  The list must be initialised first, and isn't emptied: the
 strings are added after those it holds.  Each string is read into a [`CChars`] of its own, added as a copy, and
-killed.
+killed, and the life of a local mallocator read with it is ended then: the copy uses the array's own.
 
 - Returns: false if the count or a string couldn't be read; the strings read before it stay in the list.
 

@@ -217,6 +217,8 @@ must it be killed, and must it be freed.
 | [`LifeAlloc`] | made here with [`NewMalloc`] and its Init called with the arguments given | yes | yes |
 | [`LifeLocal`] | the caller's, which outlives the one it is given to | no | no |
 | [`LifeNull`] | none | no | no |
+| [`CMallocators::Read`], a local mallocator | made here, of the class and with the settings the file has | yes | yes |
+| [`CMallocators::Read`], a global mallocator | the program's | no | no |
 
 The receiver keeps a [`CLife`] beside its own pointer: [`CLifeInit::ConfigureLife`] fills both.  When the receiver
 is killed it calls [`CLife::Kill`], which kills and frees the object as the flags say and sets the receiver's

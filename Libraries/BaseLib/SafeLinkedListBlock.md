@@ -84,6 +84,8 @@ Writes the list to a file under the mutex, as [`CLinkedListBlock::Write`] does.
 Initialises the mutex, then reads a list [`CSafeLinkedListBlock::Write`] wrote, under it, as
 [`CLinkedListBlock::Read`] does.  The list must not have been initialised: Read initialises it.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the list.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the read failed.  The mutex is killed then, and the list mustn't be used or killed before an Init
   or another Read.
 

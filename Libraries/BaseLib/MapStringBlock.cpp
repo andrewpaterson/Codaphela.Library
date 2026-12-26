@@ -207,9 +207,9 @@ DataCompare CMapStringBlock::ReadCaseSensitivity(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapStringBlock::Read(CFileReader* pcFileReader)
+bool CMapStringBlock::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, this, NULL);
+	return Read(pcFileReader, this, NULL, pcMallocLife);
 }
 
 
@@ -217,9 +217,9 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree)
+bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, pcDataIO, pcDataFree, MAP_ANY_SIZE);
+	return Read(pcFileReader, pcDataIO, pcDataFree, MAP_ANY_SIZE, pcMallocLife);
 }
 
 
@@ -229,7 +229,7 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: CSetString::Read walks a set's elements with the set's own iterator; only the check of a text is shared.
-bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiValueSize)
+bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiValueSize, CLifeInit<CMallocator>* pcMallocLife)
 {
 	//Do not call .Init() before Read().
 
@@ -239,14 +239,15 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 	size			uiKeySize;
 	bool			bExists;
 
+	MallocLifeNull(pcMallocLife);
 	fCaseFunc = ReadCaseSensitivity(pcFileReader);
 	if (fCaseFunc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
-	if (!CMapBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree, MAP_ANY_SIZE, uiValueSize))
+	if (!CMapBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree, MAP_ANY_SIZE, uiValueSize, pcMallocLife))
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	//The compares read a key to its zero, so each must have one.
@@ -256,7 +257,7 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 		if (!StrFills((char*)pvKey, uiKeySize))
 		{
 			Kill();
-			return false;
+			return MallocLifeFailed(pcMallocLife);
 		}
 		bExists = Iterate(&sIter, &pvKey, &uiKeySize, NULL, NULL);
 	}

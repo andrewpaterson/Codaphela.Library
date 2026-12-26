@@ -69,7 +69,7 @@ public:
 	lsize	FindSet(lsize iStart);  //The first set bit at or after iStart, ARRAY_LARGE_ELEMENT_NOT_FOUND if there is none.
 	lsize	FindClear(lsize iStart);
 
-	bool	Read(CFileReader* pcFileReader);
+	bool	Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 	bool	Write(CFileWriter* pcFileWriter);
 
 	lsize	NumElements(void) const;

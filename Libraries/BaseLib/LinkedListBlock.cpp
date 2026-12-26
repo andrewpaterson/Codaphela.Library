@@ -269,7 +269,7 @@ bool CLinkedListBlock::WriteData(CFileWriter* pcFileWriter)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 //noinspection DuplicatedCode: the aligned list and the list template have the same: each calls its own header and data functions.
-bool CLinkedListBlock::Read(CFileReader* pcFileReader)
+bool CLinkedListBlock::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
 	//Do not call .Init() before Read().
 
@@ -277,16 +277,16 @@ bool CLinkedListBlock::Read(CFileReader* pcFileReader)
 	bool			bResult;
 	CMallocator*	pcMalloc;
 
-	pcMalloc = ReadMallocator(pcFileReader);
+	pcMalloc = ReadMallocator(pcFileReader, pcMallocLife);
 	if (pcMalloc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	bResult = ReadHeader(pcFileReader, pcMalloc, &iNumElements);
 	if (!bResult)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	bResult = ReadData(pcFileReader, iNumElements);
@@ -294,6 +294,7 @@ bool CLinkedListBlock::Read(CFileReader* pcFileReader)
 	{
 		//A list that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
 		Kill();
+		MallocLifeFailed(pcMallocLife);
 	}
 	return bResult;
 }

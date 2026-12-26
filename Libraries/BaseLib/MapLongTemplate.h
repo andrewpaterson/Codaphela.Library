@@ -35,7 +35,7 @@ public:
 	void	Init(bool bOverwrite);
 	void	Init(CMallocator* pcMalloc, bool bOverwrite);
 
-	bool	Read(CFileReader* pcFileReader);
+	bool	Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 };
 
 
@@ -66,9 +66,9 @@ void CMapLongTemplate<D>::Init(CMallocator* pcMalloc, bool bOverwrite)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-bool CMapLongTemplate<D>::Read(CFileReader* pcFileReader)
+bool CMapLongTemplate<D>::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return CMapTemplateTemplate<int64, D>::Read(pcFileReader, &CompareLong);
+	return CMapTemplateTemplate<int64, D>::Read(pcFileReader, &CompareLong, pcMallocLife);
 }
 
 #endif // __MAP_LONG_TEMPLATE_H__

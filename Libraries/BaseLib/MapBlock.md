@@ -223,23 +223,27 @@ compare nor whether Put overwrites.
 
 - Returns: false if a write failed.
 
-### [`CMapBlock::Read(CFileReader*)`]
+### [`CMapBlock::Read(CFileReader*, CLifeInit<CMallocator>*)`]
 
 Reads a map Write wrote, as a map that compares its keys' bytes ([`CompareMNodeKey`]), reading the nodes itself, with
 no data free callback.  The map must not be initialised: Read initialises it.  Only its tests call it.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read.
 
-### [`CMapBlock::Read(CFileReader*, DataCompare)`]
+### [`CMapBlock::Read(CFileReader*, DataCompare, CLifeInit<CMallocator>*)`]
 
 Reads a map Write wrote, its keys compared by fKeyCompare, or by their bytes if it is NULL, reading the nodes itself,
 with no data free callback.  The map must not be initialised: Read initialises it.  [`CMapIntTemplate::Read`] and
 [`CMapLongTemplate::Read`] call it with their compares.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read.
 
-### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*)`]
-### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size, size)`]
+### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, CLifeInit<CMallocator>*)`]
+### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size, size, CLifeInit<CMallocator>*)`]
 
 Reads a map Write wrote: its header (ReadMapBlockHeader), then its nodes (ReadMapBlockElements).  The map must not
 be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so Read sets it to true.
@@ -251,6 +255,8 @@ be initialised: Read initialises it.  Whether Put overwrites isn't in the file, 
 - `pcDataFree`: told of each node as it is freed, or NULL.
 - `uiKeySize`, `uiValueSize`: the bytes each key and each value must have, as ReadSizes takes them.  A map of a type
   gives its types' sizes, as what uses a value takes it to have that many bytes.  The shorter forms take any.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, or a size was refused.  The map holds nothing then and needn't be
   killed.
 
@@ -275,6 +281,8 @@ with PutInSorted, as [`CMapObject::Load`] does.
 - `pcDataIO`: reads each node's key and value.
 - `pcDataFree`: told of each node as it is freed, or NULL.
 - `puiNumElements`: gets how many nodes the file says it has.  A damaged file can say any number.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the allocator isn't known, a read failed, or the sizes the header gives can't be a map's.  The map
   holds nothing then.
 

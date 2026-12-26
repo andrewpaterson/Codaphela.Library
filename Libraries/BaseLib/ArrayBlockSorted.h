@@ -63,7 +63,7 @@ public:
 	bool			ReadHeader(CMallocator* pcMalloc, CFileReader* pcFileReader, DataCompare fCompare);
 	bool			ReadHeader(CMallocator* pcMalloc, CFileReader* pcFileReader, DataCompare fCompare, size uiFileElementSize, size uiElementSize);
 	bool			ReadSortedHeader(CFileReader* pcFileReader, size uiFileElementSize, size* puiNumElements);
-	bool			Read(CFileReader* pcFileReader, DataCompare fCompare);
+	bool			Read(CFileReader* pcFileReader, DataCompare fCompare, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 	void			SetOverwrite(bool bOverwrite);
 

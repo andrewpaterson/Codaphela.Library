@@ -162,6 +162,8 @@ A number of bits so large that ByteSize would wrap round to 0, or that the mallo
 When Read fails, the array needn't be killed.  It is empty, unless the file named no known mallocator: then Read
 hasn't touched it, so it is still not initialised.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file names no known mallocator, the number of bits can't be held, or a read failed.
 
 ### [`CArrayBit::Write`]

@@ -191,8 +191,11 @@ ReadHeader and add each node as they read it, so that a damaged count takes no m
 ### [`CArrayBlockSorted::Read`]
 
 Reads an array Write wrote, in place of an Init: the allocator, the settings and the elements, which go in the big
-array.  The big array's elements must be the size the settings say.
+array.  The big array's elements must be the size the settings say.  The big array's own header names the mallocator
+again: it is read past, a second local one ended at once, and the big array has the first.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the array couldn't be read or the allocator isn't known.  It holds nothing then and needn't be
   killed.
 

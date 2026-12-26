@@ -68,8 +68,10 @@ this way, so the keys must go in the order the compare sorts them.
 
 ### [`CMapTemplateTemplate::Read`]
 
-Reads a map [`CMapBlock::Write`] wrote, as [`CMapBlock::Read(CFileReader*, DataCompare)`] does, but refuses a file in
-which a key isn't `sizeof(M)` bytes or a value `sizeof(D)`.
+Reads a map [`CMapBlock::Write`] wrote, as [`CMapBlock::Read(CFileReader*, DataCompare, CLifeInit<CMallocator>*)`]
+does, but refuses a file in which a key isn't `sizeof(M)` bytes or a value `sizeof(D)`.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read or a size was refused.  The map holds nothing then and needn't be
   killed.

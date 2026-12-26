@@ -26,5 +26,7 @@ Reads a map [`CMapBlock::Write`] wrote, its keys compared by [`CompareInt`] as I
 doesn't say whether Put overwrites, so a map read always does, even if the one written refused a key it had.  Only
 TestBaseLib calls it.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, or a key or a value in it isn't its type's size
   ([`CMapTemplateTemplate::Read`]).

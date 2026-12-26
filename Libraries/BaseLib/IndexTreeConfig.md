@@ -86,9 +86,9 @@ Returns the orderer, or NULL for none, with whether the tree is to kill and free
 ### [`CIndexTreeConfig::Read`]
 
 Reads the settings Write wrote, then initialises the config with them; it isn't to be initialised before.  The
-mallocator is a new one, owned by the tree, if its class is local, or the shared one of that name, not owned
-([`ReadMallocator`]).  The orderer is a new one of the class named, owned by the tree ([`CDataOrderers::Read`]); it
-isn't initialised.
+mallocator comes with its life ([`ReadMallocator`]): a new one, owned by the tree, if its class is local, or the shared
+one of that name, not owned.  The orderer is a new one of the class named, owned by the tree
+([`CDataOrderers::Read`]); it isn't initialised.
 
 - Returns: false if the mallocator, the key order, a size or the orderer couldn't be read; a local mallocator already
   made is then killed and freed.

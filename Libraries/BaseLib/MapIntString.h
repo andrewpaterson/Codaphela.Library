@@ -30,7 +30,7 @@ class CMapIntString : public CMapIntTemplate<char>
 {
 public:
 	bool	Put(int iKey, const char* szValue);
-	bool	Read(CFileReader* pcFileReader);
+	bool	Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 	void	Dump(void);
 };
 

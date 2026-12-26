@@ -49,5 +49,7 @@ is left uninitialised.
 Reads a map [`CMapStringBlock::Write`] wrote, as [`CMapStringBlock::Read`] does, but refuses a file in which a value
 isn't `sizeof(D)` bytes.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, or a key or a value's size was refused.  The map holds nothing then and
   needn't be killed.

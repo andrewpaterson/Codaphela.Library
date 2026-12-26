@@ -10,8 +10,8 @@ blocks from [`malloc`].
 
 ## Mallocators
 
-A [`CMallocator`] has Malloc, Realloc and Free, a short name, and says whether it is local: one owned by a collection
-([`CLocalMallocator`], which can write and read its settings) or a global one.
+A [`CMallocator`] has Malloc, Realloc and Free, a short name, and says whether it is local: one made for the
+collections that use it ([`CLocalMallocator`], which can write and read its settings) or a global one.
 
 [`CMallocators`] ([`gcMallocators`]) registers mallocators by short name, so a collection written to a file names
 its mallocator and has one when it is read ([`CMallocators::Write`], [`CMallocators::Read`]).  A global one comes
@@ -38,6 +38,38 @@ Not every mallocator is registered.  [`MemoryInit`] registers the system, null a
 | [`CNullAllocator`] ([`gcNullAllocator`]) | Allocates nothing: Malloc and Realloc return NULL. |
 | [`CScratchPadAllocator`] | A [`CScratchPad`] of its own: no memory comes back until the pad is reset. |
 | [`CFreeListAllocator`] | A [`CFreeList`] of its own: each allocation is one element, and one bigger than an element is refused. |
+
+### A collection read from a file
+
+A local mallocator read with a collection is a new object, and whoever reads the collection ends it.  They give Read a
+[`CLifeInit`], which it sets to the mallocator's life ([Who ends an object](types.md#who-ends-an-object)), so they have
+the new mallocator's life as whoever made the first one had that one's:
+
+<!-- cpp
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/FileReader.h"
+CFileReader*	pcFile;
+-->
+
+```cpp
+CArrayInt				ai;
+CLifeInit<CMallocator>	cLifeInit;
+CLife<CMallocator>		cLife;
+CMallocator*			pcMalloc;
+
+if (ai.Read(pcFile, &cLifeInit))
+{
+	cLifeInit.ConfigureLife(&cLife, &pcMalloc);
+	ai.Add(5);
+	ai.Kill();
+	cLife.Kill();
+}
+```
+
+- The life is ended last, after the collection and any other that was given the mallocator.
+- The code is the same for a global mallocator, whose life ends nothing.
+- A Read that fails leaves no life to end.
+- A Read that is given no [`CLifeInit`] refuses a file with a local mallocator, as nothing would end it.
 
 ## General and data memories
 
@@ -245,11 +277,9 @@ each size class it uses.
 
 - A block freed twice through [`CThreadMallocator`] isn't noticed when it was handed out again between the two.
 - A collection that uses a [`CReuseAllocator`] can't be written to a file.
-- A collection read back from a file with a local mallocator never frees that mallocator.
-  [`CMallocators::Read`] makes a new one, and the collection keeps only a pointer to it, which its Kill drops.  A
-  caller that wants the memory back takes the pointer first ([`CMalloc::GetMallocator`]), kills the collection, and
-  then kills the mallocator and gives it to [`free`].  An index tree's config is the exception: what
-  [`CIndexTreeConfig::Read`] makes is freed with the tree.
+- Collections written with one local mallocator are read back with one each.
+- The files StandardLib and SupportLib read their meshes, channels and maps from can't name a local mallocator: they
+  give the collections' Reads no life to set.
 - No [`CMallocator`] over [`CTrueMallocator`]; one could be added.
 - StandardLib's CIterableList::Remove is a linear scan (128 microseconds a Kill at 200,000 objects), but only test
   classes are iterable; whether to change it is open.

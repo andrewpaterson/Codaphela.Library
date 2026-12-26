@@ -78,9 +78,9 @@ char* CMapStringString::Get(uint8* szKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapStringString::Read(CFileReader* pcFileReader)
+bool CMapStringString::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return CMapStringBlock::Read(pcFileReader) && CheckTextValues();
+	return (CMapStringBlock::Read(pcFileReader, pcMallocLife) && CheckTextValues()) || MallocLifeFailed(pcMallocLife);
 }
 
 

@@ -59,13 +59,13 @@ public:
 	bool				Iterate(SSetBlockIterator* psIterator, void** ppvData, size* piDataSize);
 
 	bool				Write(CFileWriter* pcFileWriter);
-	bool				Read(CFileReader* pcFileReader);
-	bool				Read(CFileReader* pcFileReader, DataCompare fCompare);
-	bool				Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
-	bool				Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiDataSize);
+	bool				Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool				Read(CFileReader* pcFileReader, DataCompare fCompare, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool				Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool				Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiDataSize, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 	bool				WriteSetBlockHeader(CFileWriter* pcFileWriter);
-	bool				ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements);
+	bool				ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements, CLifeInit<CMallocator>* pcMallocLife = NULL);
 	bool				WriteSetBlockElements(CFileWriter* pcFileWriter);
 	bool				ReadSetBlockElements(CFileReader* pcFileReader, size uiNumElements, size uiDataSize);
 

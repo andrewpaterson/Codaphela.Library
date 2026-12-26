@@ -200,5 +200,7 @@ grows as they are read, since the length may be a damaged file's, and initialise
 
 If it fails, the string holds nothing and needn't be killed.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the string.  Without it a file
+  with a local mallocator is refused ([`ReadMallocator`]).  A string short enough to be kept in the object has none.
 - Returns: false if a read or the allocation failed, the mallocator isn't one the program has, the length is 0 or the
   text doesn't end in a zero.

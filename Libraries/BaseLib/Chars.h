@@ -191,6 +191,7 @@ public:
 
 	bool		WriteString(CFileWriter* pcWriter);
 	bool		ReadString(CFileReader* pcReader);
+	bool		ReadString(CFileReader* pcReader, CLifeInit<CMallocator>* pcMallocLife);
 	bool		ReadChars(CFileReader* pcReader);  //Call this if the string was saved from a char*
 
 	char*		CopyIntoBuffer(char* szDest, Count iDestLength) const;

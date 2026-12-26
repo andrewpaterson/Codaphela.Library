@@ -29,6 +29,8 @@ that doesn't logs an error and keeps the old text.  szValue may be the text the 
 Reads a map [`CMapBlock::Write`] wrote, in place of an Init, and then checks that each value is a text that ends in its
 zero.  A Put into it overwrites.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, a key isn't the size of an int or a value doesn't end.  The map holds
   nothing then and needn't be killed.
 

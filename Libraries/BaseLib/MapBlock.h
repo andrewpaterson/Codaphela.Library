@@ -63,13 +63,13 @@ public:
 	bool				Iterate(SMapIterator* psIterator, void** ppvKey, size* piKeySize, void** ppvData, size* piDataSize);
 
 	bool				Write(CFileWriter* pcFileWriter);
-	bool				Read(CFileReader* pcFileReader);
-	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare);
-	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
-	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiKeySize, size uiValueSize);
+	bool				Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiKeySize, size uiValueSize, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 	bool				WriteMapBlockHeader(CFileWriter* pcFileWriter);
-	bool				ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements);
+	bool				ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements, CLifeInit<CMallocator>* pcMallocLife = NULL);
 	bool				WriteMapBlockElements(CFileWriter* pcFileWriter);
 	bool				ReadMapBlockElements(CFileReader* pcFileReader, size uiNumElements, size uiKeySize, size uiValueSize);
 

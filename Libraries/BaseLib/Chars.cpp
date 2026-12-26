@@ -3313,16 +3313,27 @@ bool CCharsBase<STRING, TEXT>::WriteString(CFileWriter* pcWriter)
 template<class STRING, class TEXT>
 bool CCharsBase<STRING, TEXT>::ReadString(CFileReader* pcReader)
 {
+	return ReadString(pcReader, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
+bool CCharsBase<STRING, TEXT>::ReadString(CFileReader* pcReader, CLifeInit<CMallocator>* pcMallocLife)
+{
 	bool	bResult;
 
-	bResult = mcText.Read(pcReader);
+	bResult = mcText.Read(pcReader, pcMallocLife);
 	if (bResult)
 	{
 		//A text must end: everything that reads it looks for the zero.
 		if ((mcText.NumElements() != 0) && (*mcText.Tail() != '\0'))
 		{
 			mcText.Kill();
-			return false;
+			return MallocLifeFailed(pcMallocLife);
 		}
 		if (mcText.NumElements() == 0)
 		{
@@ -3331,7 +3342,7 @@ bool CCharsBase<STRING, TEXT>::ReadString(CFileReader* pcReader)
 		}
 		return true;
 	}
-	return false;
+	return MallocLifeFailed(pcMallocLife);
 }
 
 

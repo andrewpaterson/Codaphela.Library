@@ -196,17 +196,17 @@ public:
 	bool	SetChunkSize(Count iChunkSize);
 
 	bool	Write(CFileWriter* pcFileWriter);
-	bool	Read(CFileReader* pcFileReader);
-	bool	Read(CFileReader* pcFileReader, Count uiElementSize);
+	bool	Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool	Read(CFileReader* pcFileReader, Count uiElementSize, CLifeInit<CMallocator>* pcMallocLife = NULL);
 	bool	WriteInts(CFileWriter* pcFileWriter);
-	bool	ReadInts(CFileReader* pcFileReader, Count uiElementSize);
+	bool	ReadInts(CFileReader* pcFileReader, Count uiElementSize, CLifeInit<CMallocator>* pcMallocLife = NULL);
 
 	bool	WriteAllocatorAndHeader(CFileWriter* pcFileWriter);
 	bool	WriteAllocatorAndHeader(CFileWriter* pcFileWriter, Count uiFileElementSize);
 	bool	WriteHeader(CFileWriter* pcFileWriter);
 	bool	WriteHeader(CFileWriter* pcFileWriter, Count uiFileElementSize);
-	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements);
-	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements);
+	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements, CLifeInit<CMallocator>* pcMallocLife = NULL);
 	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count* puiNumElements);
 	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements);
 	bool	ReadElements(CFileReader* pcFileReader, Count uiNumElements);

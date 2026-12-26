@@ -74,50 +74,51 @@ bool CMallocators::Add(CMallocator* pcMalloc)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CMallocator* CMallocators::Read(CFileReader* pcFileReader)
+CLifeInit<CMallocator> CMallocators::Read(CFileReader* pcFileReader)
 {
-	size				iLength;
-	char				szShortName[1024];
-	CMallocator**		ppcMallocator;
-	CLocalMallocator*	pcLocalMallocator;
-	char*				szClassName;
+	size					iLength;
+	char					szShortName[1024];
+	CMallocator**			ppcMallocator;
+	CLocalMallocator*		pcLocalMallocator;
+	char*					szClassName;
+	CLifeInit<CMallocator>	cMalloc;
 
 	if (!IsInitialised())
 	{
-		return NULL;
+		return LifeNull<CMallocator>();
 	}
 
 	if (!pcFileReader->ReadStringLength(&iLength))
 	{
 		gcLogger.Error2(__METHOD__, " Could not read mallocator name length.", NULL);
-		return NULL;
+		return LifeNull<CMallocator>();
 	}
 
 	if (iLength > sizeof(szShortName))
 	{
 		gcLogger.Error2(__METHOD__, " Could not read mallocator name, too long [", SizeToString(iLength), "].", NULL);
-		return NULL;
+		return LifeNull<CMallocator>();
 	}
 
 	//The length counts the name's ending 0, which is in the file.
 	if ((iLength == 0) || !pcFileReader->ReadStringChars(szShortName, iLength) || (szShortName[iLength - 1] != '\0'))
 	{
 		gcLogger.Error2(__METHOD__, " Could not read mallocator name.", NULL);
-		return NULL;
+		return LifeNull<CMallocator>();
 	}
 
 	szClassName =  mmShortNames.Get(szShortName);
 	if (!szClassName)
 	{
 		gcLogger.Error2(__METHOD__, " Could not find mallocator for int16 name [", szShortName, "].", NULL);
-		return NULL;
+		return LifeNull<CMallocator>();
 	}
 
 	ppcMallocator = mmszClasses.Get(szClassName);
 	if (!ppcMallocator)
 	{
 		gcLogger.Error2(__METHOD__, " Could not find mallocator named [", szClassName, "].", NULL);
-		return NULL;
+		return LifeNull<CMallocator>();
 	}
 
 	if ((*ppcMallocator)->IsLocal())
@@ -127,22 +128,23 @@ CMallocator* CMallocators::Read(CFileReader* pcFileReader)
 		if (!pcLocalMallocator)
 		{
 			gcLogger.Error2(__METHOD__, " Could not construct local mallocator [", (*ppcMallocator)->ClassName(), "].", NULL);
-			return NULL;
+			return LifeNull<CMallocator>();
 		}
 		if (!pcLocalMallocator->Read(pcFileReader))
 		{
 			gcLogger.Error2(__METHOD__, " Could not read local mallocator [", pcLocalMallocator->ClassName(), "].", NULL);
 			free(pcLocalMallocator);  //As gcConstructors allocated it.  It holds nothing.
-			return NULL;
+			return LifeNull<CMallocator>();
 		}
 		else
 		{
-			return pcLocalMallocator;
+			cMalloc.Init(pcLocalMallocator, true, true);
+			return cMalloc;
 		}
 	}
 	else
 	{
-		return *ppcMallocator;
+		return LifeLocal<CMallocator>(*ppcMallocator);
 	}
 }
 

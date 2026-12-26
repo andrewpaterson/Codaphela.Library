@@ -35,7 +35,7 @@ public:
 	D*		Put(const char* szKey);
 	bool	Put(const char* szKey, D* psData);
 
-	bool	Read(CFileReader* pcFileReader);
+	bool	Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 };
 
 
@@ -76,9 +76,9 @@ bool CMapStringTemplate<D>::Put(const char* szKey, D* psData)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-bool CMapStringTemplate<D>::Read(CFileReader* pcFileReader)
+bool CMapStringTemplate<D>::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return CMapStringBlock::Read(pcFileReader, this, NULL, sizeof(D));
+	return CMapStringBlock::Read(pcFileReader, this, NULL, sizeof(D), pcMallocLife);
 }
 
 

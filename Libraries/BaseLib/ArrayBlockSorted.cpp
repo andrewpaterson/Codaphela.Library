@@ -782,25 +782,33 @@ bool CArrayBlockSorted::ReadSortedHeader(CFileReader* pcFileReader, size uiFileE
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CArrayBlockSorted::Read(CFileReader* pcFileReader, DataCompare fCompare)
+bool CArrayBlockSorted::Read(CFileReader* pcFileReader, DataCompare fCompare, CLifeInit<CMallocator>* pcMallocLife)
 {
-	CMallocator*	pcMalloc;
+	CMallocator*			pcMalloc;
+	CLifeInit<CMallocator>	cSorted;
+	size					uiNumElements;
+	bool					bResult;
 
-	pcMalloc = ReadMallocator(pcFileReader);
+	pcMalloc = ReadMallocator(pcFileReader, pcMallocLife);
 	if (pcMalloc == NULL)
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
 	if (!ReadHeader(pcMalloc, pcFileReader, fCompare))
 	{
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 
-	if (!maSortedArray.Read(pcFileReader, miElementSize))
+	//The big array names the mallocator again.  It has this array's, as when it was written, so a second local one isn't kept.
+	bResult = ReadMallocator(pcFileReader, &cSorted) != NULL;
+	cSorted.Kill();
+	bResult = bResult && maSortedArray.ReadHeader(pcFileReader, pcMalloc, miElementSize, miElementSize, &uiNumElements);
+	bResult = bResult && maSortedArray.ReadElements(pcFileReader, uiNumElements);
+	if (!bResult)
 	{
 		Kill();
-		return false;
+		return MallocLifeFailed(pcMallocLife);
 	}
 	return true;
 }

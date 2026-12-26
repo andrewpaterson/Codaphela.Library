@@ -697,7 +697,8 @@ How each family is walked, what a change during the walk does, and whether it ha
 The files have these things in common ([Files](files.md) has the readers and writers):
 
 - Most collections' Write starts with the name of the [`CMallocator`], and Read makes the collection with the allocator
-  of that name.  So Read is called on an object that Init hasn't been called on: it initialises it.
+  of that name.  So Read is called on an object that Init hasn't been called on: it initialises it.  A local allocator
+  is a new one, whose life Read gives its caller ([Memory](memory.md#a-collection-read-from-a-file)).
 - The hash maps and sets and [`CTreeBlock`] write no allocator.  Their Read initialises them too, with
   [`gcSystemAllocator`].
 - [`CArrayChars`] writes no allocator either, but its Read doesn't initialise it: the caller does, before the Read,

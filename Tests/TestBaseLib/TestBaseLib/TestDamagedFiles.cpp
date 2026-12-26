@@ -6,7 +6,9 @@
 #include "BaseLib/Chars.h"
 #include "BaseLib/CharsImmutable.h"
 #include "BaseLib/ChunkFile.h"
+#include "BaseLib/DiskFile.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/FreeListAllocator.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
@@ -929,6 +931,7 @@ void TestDamagedTreeDepth(void)
 	CTreeTemplate<int32>	cTree;
 	CTreeTemplate<int32>	cTreeIn;
 	CFileBasic				cFile;
+	CFileUtil				cFileUtil;
 	int32*					pi;
 	int32					i;
 
@@ -940,8 +943,11 @@ void TestDamagedTreeDepth(void)
 		pi = cTree.InsertOnRightOfChildren(pi);
 		*pi = i;
 	}
-	cFile.Init(MemoryFile());
-	cFile.Open(EFM_Write_Create);
+	//The paths come to 2 MB.  A file in memory has that twice as it grows, which an HCP65 program may not have.
+	cFileUtil.RemoveDir("Output" _FS_ "DamagedTreeDepth");
+	AssertTrue(cFileUtil.MakeDir("Output" _FS_ "DamagedTreeDepth"));
+	cFile.Init(DiskFile("Output" _FS_ "DamagedTreeDepth" _FS_ "Tree.dat"));
+	AssertTrue(cFile.Open(EFM_Write_Create));
 	AssertTrue(cTree.WriteTreeTemplate(&cFile));
 	cTree.Kill();
 	cFile.Close();
@@ -953,6 +959,7 @@ void TestDamagedTreeDepth(void)
 	AssertSize(MAX_TREE_DEPTH, cTreeIn.NumElements());
 	AssertTrue(cTreeIn.IsMalloc(&gcMemoryAllocator));
 	cTreeIn.Kill();
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "DamagedTreeDepth"));
 
 	cFile.Init(MemoryFile());
 	cFile.Open(EFM_Write_Create);
@@ -1116,11 +1123,13 @@ void TestDamagedStrings(void)
 //////////////////////////////////////////////////////////////////////////
 bool DamagedReadMallocator(CFileReader* pcFile)
 {
-	CMallocator*	pcMalloc;
-	size			i;
-	void*			apv[64];
+	CMallocator*			pcMalloc;
+	CLifeInit<CMallocator>	cMalloc;
+	size					i;
+	void*					apv[64];
 
-	pcMalloc = gcMallocators.Read(pcFile);
+	cMalloc = gcMallocators.Read(pcFile);
+	pcMalloc = cMalloc.GetLife();
 	if (pcMalloc == NULL)
 	{
 		return false;
@@ -1142,11 +1151,7 @@ bool DamagedReadMallocator(CFileReader* pcFile)
 			pcMalloc->Free(apv[i]);
 		}
 	}
-	if (pcMalloc->IsLocal())
-	{
-		pcMalloc->Kill();
-		free(pcMalloc);
-	}
+	cMalloc.Kill();
 	return true;
 }
 

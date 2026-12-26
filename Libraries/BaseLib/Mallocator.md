@@ -22,7 +22,7 @@ Sizes are lsize: 32 bits on the W65C816, where a size is 16 bits, so an allocati
 No function takes an alignment or tells an allocation's size; SizeOffset is the nearest to the second.  What Realloc
 does with an allocation it can't grow isn't the same in every mallocator: each class's Realloc says.
 
-[`Mallocator.h`] also declares a debugging limit and the two functions that read and write a mallocator:
+[`Mallocator.h`] also declares a debugging limit and the functions that read and write a mallocator:
 
 - [`InitAllocatorDebug`] sets [`guiMaxDebugAllocatorSize`], and [`KillAllocatorDebug`] sets it back to no limit.  In a
   debug build the system, null, free list, scratch pad, memory, data memory and global memory allocators' Malloc and
@@ -31,6 +31,22 @@ does with an allocation it can't grow isn't the same in every mallocator: each c
 - [`ReadMallocator`] and [`WriteMallocator`] call [`CMallocators::Read`] and [`CMallocators::Write`] on
   [`gcMallocators`].  They are declared here so that the collections' template headers needn't include
   [`GlobalMemory.h`], which would include them back.
+
+[`ReadMallocator`] returns the mallocator, and sets its second argument to the mallocator's life ([`CLifeInit`]).  A
+collection's Read passes on the one it was given, so whoever reads the collection holds the life, as whoever made the
+mallocator that was written held that one's.  A global mallocator's life ends nothing; a local one's kills it and frees
+it.  [Memory](../memory.md#a-collection-read-from-a-file) has an example.
+
+- The life is ended last, after every collection that was given the mallocator.  Nothing ends it before.
+- A Read that fails has ended the life itself, and leaves its caller one with no object, which does
+  nothing when it is ended.
+- With NULL for the life, which a collection's Read passes when it is given none, a local mallocator is refused: it is
+  ended at once, an error is logged and NULL returned.  A global one is read as usual.
+- Two collections written with one local mallocator are read with one each.
+
+[`MallocLifeNull`] and [`MallocLifeFailed`] are for writing such a Read.  The first sets no life, for a Read that can
+fail before it reads the mallocator, or that may not have one.  The second ends the life of a Read that fails after it,
+and returns false.
 
 ### [`CMallocator::Malloc`]
 

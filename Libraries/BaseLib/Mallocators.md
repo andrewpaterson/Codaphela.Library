@@ -3,7 +3,8 @@
 The mallocators by name, so that a file can say which one a collection had.  A collection that is written to a file
 writes its [`CMallocator`] first ([`WriteMallocator`]) and, when it is read, asks for it back ([`ReadMallocator`])
 before it allocates anything: both go to the one global CMallocators, [`gcMallocators`].  A global mallocator comes
-back as the same object.  A local one ([`CLocalMallocator`]) comes back as a new object with the same settings.
+back as the same object.  A local one ([`CLocalMallocator`]) comes back as a new object with the same settings, and with
+it a [`CLifeInit`] that says it is to be killed and freed.
 
 How it is driven:
 
@@ -62,20 +63,21 @@ Registers pcMalloc: its class name against the mallocator, and its short name ag
 
 ### [`CMallocators::Read`]
 
-Reads a mallocator's short name from pcFileReader and returns the mallocator registered under it.  For a global
-mallocator that is the registered object.  For a local one it makes a new object of the class with
-[`CConstructors::Construct`], which allocates it with the host's `#!text malloc`, and calls its
-[`CLocalMallocator::Read`] to initialise it from the settings that follow the name.
+Reads a mallocator's short name from pcFileReader and returns the life of the mallocator registered under it.  For a
+global mallocator that is the registered object, which is to be neither killed nor freed, as [`LifeLocal`] says.  For a
+local one it makes a new object of the class with [`CConstructors::Construct`], which allocates it with the host's
+`#!text malloc`, and calls its [`CLocalMallocator::Read`] to initialise it from the settings that follow the name.
 
-The new object is the caller's to kill and free.  [`CIndexTreeConfig::Read`] takes it over; the arrays, lists,
-maps and trees that read their mallocator here keep the pointer only, and their Kill doesn't free it.  When the
-settings can't be read the new object is freed here.
+The new object is to be killed and freed, as [`LifeAlloc`] says of one it makes.  Whoever the life is given to ends it,
+after everything that allocated from the mallocator: [`CIndexTreeConfig::Read`] gives it to its tree, and an array,
+list, map or tree gives it to whoever called its Read ([`ReadMallocator`]).  When the settings can't be read the new
+object is freed here.
 
 The name is read into 1,024 bytes on the stack, its ending 0 among them, so a longer one is refused, as is one that
 has no ending 0.
 
-- Returns: NULL, with an error logged, if the registry isn't initialised, the name can't be read, is refused or isn't
-  registered, or a local mallocator can't be made or read.
+- Returns: a life with no object ([`LifeNull`]), with an error logged, if the registry isn't initialised, the name can't
+  be read, is refused or isn't registered, or a local mallocator can't be made or read.
 
 ### [`CMallocators::Write`]
 

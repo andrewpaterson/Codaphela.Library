@@ -42,8 +42,8 @@ public:
 
 	bool	PutInSorted(size iIndex, M** ppsKey);
 
-	bool	Read(CFileReader* pcFileReader, DataCompare fCompare);
-	bool	Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
+	bool	Read(CFileReader* pcFileReader, DataCompare fCompare, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool	Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife = NULL);
 };
 
 
@@ -110,9 +110,9 @@ bool CSetTemplate<M>::PutInSorted(size iIndex, M** ppsKey)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-bool CSetTemplate<M>::Read(CFileReader* pcFileReader, DataCompare fCompare)
+bool CSetTemplate<M>::Read(CFileReader* pcFileReader, DataCompare fCompare, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, fCompare, this, NULL);
+	return Read(pcFileReader, fCompare, this, NULL, pcMallocLife);
 }
 
 
@@ -121,9 +121,9 @@ bool CSetTemplate<M>::Read(CFileReader* pcFileReader, DataCompare fCompare)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-bool CSetTemplate<M>::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
+bool CSetTemplate<M>::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return CSetBlock::Read(pcFileReader, fCompare, pcDataIO, pcDataFree, sizeof(M));
+	return CSetBlock::Read(pcFileReader, fCompare, pcDataIO, pcDataFree, sizeof(M), pcMallocLife);
 }
 
 

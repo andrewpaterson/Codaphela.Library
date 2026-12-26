@@ -44,9 +44,9 @@ bool CMapIntString::Put(int iKey, const char* szValue)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapIntString::Read(CFileReader* pcFileReader)
+bool CMapIntString::Read(CFileReader* pcFileReader, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return CMapBlock::Read(pcFileReader, &CompareInt, this, NULL, sizeof(int), MAP_ANY_SIZE) && CheckTextValues();
+	return (CMapBlock::Read(pcFileReader, &CompareInt, this, NULL, sizeof(int), MAP_ANY_SIZE, pcMallocLife) && CheckTextValues()) || MallocLifeFailed(pcMallocLife);
 }
 
 

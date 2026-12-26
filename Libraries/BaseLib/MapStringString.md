@@ -33,6 +33,8 @@ one that doesn't logs an error and keeps the old text.  The form taking a [`uint
 Reads a map [`CMapStringBlock::Write`] wrote ([`CMapStringBlock::Read`]), and then checks that each value is a text
 that ends in its zero.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the map.  Without it a file with a
+  local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the file couldn't be read, or a key or a value doesn't end.  The map holds nothing then and
   needn't be killed.
 

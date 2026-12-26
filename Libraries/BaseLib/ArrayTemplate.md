@@ -252,6 +252,8 @@ Reads an array that Write wrote, whose elements must be sizeof(M) bytes in the f
 array of a struct that is another size in a 32 and a 64 bit build can so be read only by the kind of build that wrote
 it.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the array couldn't be read, and then it holds nothing.
 
 ### [`CArrayTemplateBase::ReadInts`]
@@ -259,6 +261,8 @@ it.
 Reads an array that WriteInts wrote on any target, whose elements are `int`s or structs of nothing else, sizeof(M)
 bytes in memory ([`CArrayBlockBase::ReadInts`]).
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the array couldn't be read, and then it holds nothing.
 
 ### [`CArrayTemplateBase::ReadAllocatorAndHeader`]
@@ -268,6 +272,8 @@ initialised and empty.  The caller then adds and reads the elements one by one. 
 whatever the file's size is.
 
 - `puiNumElements`: is set to how many elements the file says follow.
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the array.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the header couldn't be read.
 
 ## [`CArrayTemplate`]

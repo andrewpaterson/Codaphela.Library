@@ -140,7 +140,7 @@ void TestDataTypesIONoName(void)
 	sLogConfig = gcLogger.SetSilent();
 	cIO.Add<SIOInt32>("");
 	cIO.Add<SIOInt32>(NULL);
-	cIO.Add("", (DataIO_FileWriter)(&CChars::WriteString), (DataIO_FileReader)(&CChars::ReadString));
+	cIO.Add("", (DataIO_FileWriter)(&CChars::WriteString), (DataIO_FileReader)(static_cast<bool (CChars::*)(CFileReader*)>(&CChars::ReadString)));
 	gcLogger.SetConfig(&sLogConfig);
 	AssertNull(cIO.GetIO(""));
 	cIO.Add<SIOInt32>("Int");

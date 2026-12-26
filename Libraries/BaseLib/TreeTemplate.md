@@ -372,6 +372,8 @@ Reads a tree WriteTreeTemplate wrote.  It initialises the tree itself, dropping 
 them, checks that the file's element size is the size of an M, reads the node count and then the nodes (ReadNodes).
 The nodes come from the allocator the file names.
 
+- `pcMallocLife`: given the life of the mallocator read, which the caller ends after the tree.  Without it a file with
+  a local mallocator is refused ([`ReadMallocator`]).
 - Returns: false if the allocator isn't known, the element size differs, a node couldn't be read or a path has no place
   in the tree.  The tree holds nothing then and needn't be killed.  If the allocator couldn't be read, the tree is left
   as it was.

@@ -43,8 +43,8 @@ public:
 
 	bool	PutInSorted(size iIndex, M** ppsKey, D** ppsData);
 
-	bool	Read(CFileReader* pcFileReader, DataCompare fKeyCompare);
-	bool	Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
+	bool	Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CLifeInit<CMallocator>* pcMallocLife = NULL);
+	bool	Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife = NULL);
 };
 
 
@@ -122,9 +122,9 @@ bool CMapTemplateTemplate<M, D>::PutInSorted(size iIndex, M** ppsKey, D** ppsDat
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M, class D>
-bool CMapTemplateTemplate<M, D>::Read(CFileReader* pcFileReader, DataCompare fKeyCompare)
+bool CMapTemplateTemplate<M, D>::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return Read(pcFileReader, fKeyCompare, this, NULL);
+	return Read(pcFileReader, fKeyCompare, this, NULL, pcMallocLife);
 }
 
 
@@ -133,9 +133,9 @@ bool CMapTemplateTemplate<M, D>::Read(CFileReader* pcFileReader, DataCompare fKe
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M, class D>
-bool CMapTemplateTemplate<M, D>::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
+bool CMapTemplateTemplate<M, D>::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, CLifeInit<CMallocator>* pcMallocLife)
 {
-	return CMapBlock::Read(pcFileReader, fKeyCompare, pcDataIO, pcDataFree, sizeof(M), sizeof(D));
+	return CMapBlock::Read(pcFileReader, fKeyCompare, pcDataIO, pcDataFree, sizeof(M), sizeof(D), pcMallocLife);
 }
 
 

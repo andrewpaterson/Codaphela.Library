@@ -1176,19 +1176,22 @@ bool CArrayChars::Write(CFileWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CArrayChars::Read(CFileReader* pcFile)
 {
-	size	uiNumElements;
-	size	i;
-	CChars	szString;
+	size					uiNumElements;
+	size					i;
+	CChars					szString;
+	CLifeInit<CMallocator>	cMalloc;
 
 	ReturnOnFalse(pcFile->ReadSize(&uiNumElements));
 	for (i = 0; i < uiNumElements; i++)
 	{
-		if (!szString.ReadString(pcFile))
+		if (!szString.ReadString(pcFile, &cMalloc))
 		{
 			return false;
 		}
+		//The string added is a copy in the array's mallocator, so the one read ends here with its own.
 		Add(&szString);
 		szString.Kill();
+		cMalloc.Kill();
 	}
 	return true;
 }

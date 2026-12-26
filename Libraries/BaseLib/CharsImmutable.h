@@ -99,7 +99,7 @@ public:
 	size		Find(char c) const;
 
 	bool		WriteString(CFileWriter* pcWriter) const;
-	bool		ReadString(CFileReader* pcReader);
+	bool		ReadString(CFileReader* pcReader, CLifeInit<CMallocator>* pcMallocLife = NULL);
 };
 
 
