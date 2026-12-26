@@ -42,6 +42,7 @@ Initialises a matrix of iSize rows with the envelope given, every value zero.
 - `paiFirsts`: iSize numbers, each row's first column that may not be zero, no more than the row's own number.
   They are copied.
 - `iSize`: the rows, which is also the columns.
+- Returns: false if there is no memory for it.  Kill is still owed, and nothing else may be called.
 
 ### [`CFloat64SkylineMatrix::Kill`]
 

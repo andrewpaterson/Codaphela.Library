@@ -26,7 +26,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFloat64SkylineMatrix::Init(int* paiFirsts, int iSize)
+bool CFloat64SkylineMatrix::Init(int* paiFirsts, int iSize)
 {
 	lsize	uiStart;
 	int		i;
@@ -35,16 +35,24 @@ void CFloat64SkylineMatrix::Init(int* paiFirsts, int iSize)
 	maiFirsts.Init();
 	mauiStarts.Init();
 	mafValues.Init();
+	maiFirsts.Resize((lsize)iSize);
+	mauiStarts.Resize((lsize)iSize + 1);
+	if ((maiFirsts.NumElements() != (lsize)iSize) || (mauiStarts.NumElements() != (lsize)iSize + 1))
+	{
+		return false;
+	}
+
 	uiStart = 0;
 	for (i = 0; i < iSize; i++)
 	{
-		maiFirsts.Add(paiFirsts[i]);
-		mauiStarts.Add(uiStart);
+		maiFirsts.SetValue((lsize)i, paiFirsts[i]);
+		mauiStarts.SetValue((lsize)i, uiStart);
 		uiStart += (lsize)(i - paiFirsts[i] + 1);
 	}
-	mauiStarts.Add(uiStart);
+	mauiStarts.SetValue((lsize)iSize, uiStart);
 	mafValues.Resize(uiStart);
 	mafValues.SetArrayValues(0.0);
+	return mafValues.NumElements() == uiStart;
 }
 
 

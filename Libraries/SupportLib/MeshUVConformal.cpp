@@ -61,19 +61,18 @@ static int MeshUVConformalFurthest(SFloat32Vec2* pasUVs, int iNumUVs, int iFrom)
 //////////////////////////////////////////////////////////////////////////
 //
 // fValue times a triangle corner's u (or v) into row iRow: into the
-// UV's column, or, pinned (no column), its known part moved to b.
+// UV's column, or, pinned (no column), its known part moved to b.  False
+// if there's no memory for it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshUVConformalAdd(CFloat64SparseMatrix* pcMatrix, float64* pafB, int iRow, int iColumn, float64 fPinned, float64 fValue)
+static bool MeshUVConformalAdd(CFloat64SparseMatrix* pcMatrix, float64* pafB, int iRow, int iColumn, float64 fPinned, float64 fValue)
 {
 	if (iColumn >= 0)
 	{
-		pcMatrix->Add(iRow, iColumn, fValue);
+		return pcMatrix->Add(iRow, iColumn, fValue);
 	}
-	else
-	{
-		pafB[iRow] -= fValue * fPinned;
-	}
+	pafB[iRow] -= fValue * fPinned;
+	return true;
 }
 
 
@@ -90,10 +89,11 @@ static void MeshUVConformalAdd(CFloat64SparseMatrix* pcMatrix, float64* pafB, in
 //     sum ( ex u - ey v) = 0
 //
 // each weighted by the root of the area over twice it, so a triangle
-// counts by its area.  One with no area is left out.
+// counts by its area.  One with no area is left out.  False if there's no
+// memory for them.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshUVConformalTriangle(CFloat64SparseMatrix* pcMatrix, float64* pafB, int iTriangle, SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int* paiCorners, int* paiColumns)
+static bool MeshUVConformalTriangle(CFloat64SparseMatrix* pcMatrix, float64* pafB, int iTriangle, SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int* paiCorners, int* paiColumns)
 {
 	SFloat32Vec3	sSide1;
 	SFloat32Vec3	sSide2;
@@ -108,6 +108,7 @@ static void MeshUVConformalTriangle(CFloat64SparseMatrix* pcMatrix, float64* paf
 	int				iColumn;
 	int				iRow;
 	int				k;
+	bool			bResult;
 
 	piCorners = &paiCorners[iTriangle * NUM_FACE_CORNERS];
 	sSide1 = pasPositions[piCorners[1]] - pasPositions[piCorners[0]];
@@ -115,7 +116,7 @@ static void MeshUVConformalTriangle(CFloat64SparseMatrix* pcMatrix, float64* paf
 	fLength1 = sSide1.Magnitude();
 	if (fLength1 <= 0.0)
 	{
-		return;
+		return true;
 	}
 	afX[0] = 0.0;
 	afY[0] = 0.0;
@@ -125,22 +126,24 @@ static void MeshUVConformalTriangle(CFloat64SparseMatrix* pcMatrix, float64* paf
 	fHeight = (float64)sSide2.SquareMagnitude() - (afX[2] * afX[2]);
 	if (fHeight <= 0.0)
 	{
-		return;
+		return true;
 	}
 	afY[2] = sqrt(fHeight);
 	fWeight = 1.0 / sqrt(2.0 * fLength1 * afY[2]);
 
+	bResult = true;
 	iRow = iTriangle * 2;
 	for (k = 0; k < NUM_FACE_CORNERS; k++)
 	{
 		fEX = (afX[(k + 2) % NUM_FACE_CORNERS] - afX[(k + 1) % NUM_FACE_CORNERS]) * fWeight;
 		fEY = (afY[(k + 2) % NUM_FACE_CORNERS] - afY[(k + 1) % NUM_FACE_CORNERS]) * fWeight;
 		iColumn = paiColumns[piCorners[k]];
-		MeshUVConformalAdd(pcMatrix, pafB, iRow, iColumn, pasUVs[piCorners[k]].x, -fEY);
-		MeshUVConformalAdd(pcMatrix, pafB, iRow, (iColumn >= 0) ? iColumn + 1 : -1, pasUVs[piCorners[k]].y, -fEX);
-		MeshUVConformalAdd(pcMatrix, pafB, iRow + 1, iColumn, pasUVs[piCorners[k]].x, fEX);
-		MeshUVConformalAdd(pcMatrix, pafB, iRow + 1, (iColumn >= 0) ? iColumn + 1 : -1, pasUVs[piCorners[k]].y, -fEY);
+		bResult &= MeshUVConformalAdd(pcMatrix, pafB, iRow, iColumn, pasUVs[piCorners[k]].x, -fEY);
+		bResult &= MeshUVConformalAdd(pcMatrix, pafB, iRow, (iColumn >= 0) ? iColumn + 1 : -1, pasUVs[piCorners[k]].y, -fEX);
+		bResult &= MeshUVConformalAdd(pcMatrix, pafB, iRow + 1, iColumn, pasUVs[piCorners[k]].x, fEX);
+		bResult &= MeshUVConformalAdd(pcMatrix, pafB, iRow + 1, (iColumn >= 0) ? iColumn + 1 : -1, pasUVs[piCorners[k]].y, -fEY);
 	}
+	return bResult;
 }
 
 
@@ -197,6 +200,7 @@ bool FlattenConformal(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNum
 	int						iColumn;
 	int						iTriangle;
 	int						i;
+	bool					bMade;
 	bool					bFlat;
 
 	iPinA = MeshUVConformalFurthest(pasUVs, iNumUVs, 0);
@@ -206,45 +210,53 @@ bool FlattenConformal(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNum
 		return false;
 	}
 
+	iNumColumns = (iNumUVs - 2) * 2;
 	aiColumns.Init();
-	iNumColumns = 0;
-	for (i = 0; i < iNumUVs; i++)
-	{
-		if ((i == iPinA) || (i == iPinB))
-		{
-			aiColumns.Add(-1);
-		}
-		else
-		{
-			aiColumns.Add(iNumColumns);
-			iNumColumns += 2;
-		}
-	}
+	aiColumns.Resize((lsize)iNumUVs);
 	afX.Init();
 	afX.Resize((lsize)iNumColumns);
 	afB.Init();
 	afB.Resize((lsize)iNumTriangles * 2);
-	afB.SetArrayValues(0.0);
+	asUVs.Init();
+	asUVs.Resize((lsize)iNumUVs);
 	cMatrix.Init(iNumTriangles * 2, iNumColumns);
-	for (iTriangle = 0; iTriangle < iNumTriangles; iTriangle++)
+	bMade = (aiColumns.NumElements() == (lsize)iNumUVs) && (afX.NumElements() == (lsize)iNumColumns);
+	bMade &= (afB.NumElements() == (lsize)iNumTriangles * 2) && (asUVs.NumElements() == (lsize)iNumUVs);
+	if (bMade)
 	{
-		MeshUVConformalTriangle(&cMatrix, afB.GetData(), iTriangle, pasUVs, pasPositions, paiCorners, aiColumns.GetData());
+		iColumn = 0;
+		for (i = 0; i < iNumUVs; i++)
+		{
+			if ((i == iPinA) || (i == iPinB))
+			{
+				aiColumns.SetValue((lsize)i, -1);
+			}
+			else
+			{
+				aiColumns.SetValue((lsize)i, iColumn);
+				iColumn += 2;
+			}
+		}
+		afB.SetArrayValues(0.0);
+		for (iTriangle = 0; bMade && (iTriangle < iNumTriangles); iTriangle++)
+		{
+			bMade = MeshUVConformalTriangle(&cMatrix, afB.GetData(), iTriangle, pasUVs, pasPositions, paiCorners, aiColumns.GetData());
+		}
 	}
 
 	bFlat = false;
-	if ((iNumColumns == 0) || Float64SparseLeastSquaresDirect(&cMatrix, afX.GetData(), afB.GetData()))
+	if (bMade && ((iNumColumns == 0) || Float64SparseLeastSquaresDirect(&cMatrix, afX.GetData(), afB.GetData())))
 	{
-		asUVs.Init();
 		for (i = 0; i < iNumUVs; i++)
 		{
 			iColumn = aiColumns.GetValue((lsize)i);
 			if (iColumn >= 0)
 			{
-				asUVs.Add()->Init((float32)afX.GetValue((lsize)iColumn), (float32)afX.GetValue((lsize)iColumn + 1));
+				asUVs.Get((lsize)i)->Init((float32)afX.GetValue((lsize)iColumn), (float32)afX.GetValue((lsize)iColumn + 1));
 			}
 			else
 			{
-				asUVs.Add(&pasUVs[i]);
+				*asUVs.Get((lsize)i) = pasUVs[i];
 			}
 		}
 		MeshUVConformalAreas(asUVs.Get(0), pasPositions, paiCorners, iNumTriangles, &fUVArea, &fArea);
@@ -257,10 +269,10 @@ bool FlattenConformal(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNum
 			}
 			bFlat = true;
 		}
-		asUVs.Kill();
 	}
 
 	cMatrix.Kill();
+	asUVs.Kill();
 	afB.Kill();
 	afX.Kill();
 	aiColumns.Kill();

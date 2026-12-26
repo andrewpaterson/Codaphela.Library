@@ -33,7 +33,7 @@ public:
 	CArrayLargeFloat64							mafValues;
 	int											miSize;
 
-	void	Init(int* paiFirsts, int iSize);  //All zero.
+	bool	Init(int* paiFirsts, int iSize);  //All zero.  False if there's no memory for it: only Kill it then.
 	void	Kill(void);
 
 	void	Add(int iRow, int iColumn, float64 fValue);  //In the lower triangle (iColumn no more than iRow) and the envelope.

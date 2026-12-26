@@ -91,14 +91,17 @@ static bool MeshUVRigidTriangle(SMeshUVRigidTriangle* psDest, SFloat32Vec3* pasP
 // The rows of one of u and v, two for each triangle (its gradient's x and
 // y, weighted): into the matrix where the corner's a column, into
 // pafPinned (the pinned UV's part, to take from b) where it's pinned.
+// False if there's no memory for them.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshUVRigidRows(CFloat64SparseMatrix* pcMatrix, float64* pafPinned, SMeshUVRigidTriangle* pasTriangles, bool* pabUsed, int* paiCorners, int iNumTriangles, int iPin)
+static bool MeshUVRigidRows(CFloat64SparseMatrix* pcMatrix, float64* pafPinned, SMeshUVRigidTriangle* pasTriangles, bool* pabUsed, int* paiCorners, int iNumTriangles, int iPin)
 {
 	int		iTriangle;
 	int		iCorner;
 	int		k;
+	bool	bResult;
 
+	bResult = true;
 	for (iTriangle = 0; iTriangle < iNumTriangles; iTriangle++)
 	{
 		pafPinned[iTriangle * 2] = 0.0;
@@ -118,11 +121,12 @@ static void MeshUVRigidRows(CFloat64SparseMatrix* pcMatrix, float64* pafPinned, 
 			else
 			{
 				iCorner = (iCorner > iPin) ? (iCorner - 1) : iCorner;
-				pcMatrix->Add(iTriangle * 2, iCorner, pasTriangles[iTriangle].afAlongX[k] * pasTriangles[iTriangle].fWeight);
-				pcMatrix->Add((iTriangle * 2) + 1, iCorner, pasTriangles[iTriangle].afAlongY[k] * pasTriangles[iTriangle].fWeight);
+				bResult &= pcMatrix->Add(iTriangle * 2, iCorner, pasTriangles[iTriangle].afAlongX[k] * pasTriangles[iTriangle].fWeight);
+				bResult &= pcMatrix->Add((iTriangle * 2) + 1, iCorner, pasTriangles[iTriangle].afAlongY[k] * pasTriangles[iTriangle].fWeight);
 			}
 		}
 	}
+	return bResult;
 }
 
 
@@ -192,6 +196,7 @@ bool FlattenRigid(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNumUVs,
 	int											iRound;
 	int											iAxis;
 	int											i;
+	bool										bMade;
 	bool										bFlat;
 
 	if (iNumUVs < 2)
@@ -201,24 +206,38 @@ bool FlattenRigid(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNumUVs,
 	asTriangles.Init();
 	asTriangles.Resize((lsize)iNumTriangles);
 	abUsed.Init();
-	for (iTriangle = 0; iTriangle < iNumTriangles; iTriangle++)
-	{
-		abUsed.Add(MeshUVRigidTriangle(asTriangles.Get((lsize)iTriangle), pasPositions, &paiCorners[iTriangle * NUM_FACE_CORNERS], fTexelsPerUnit));
-	}
+	abUsed.Resize((lsize)iNumTriangles);
 	afPinned.Init();
 	afPinned.Resize((lsize)iNumTriangles * 2);
+	afB.Init();
+	afB.Resize((lsize)iNumTriangles * 2);
+	afTurns.Init();
+	afTurns.Resize((lsize)iNumTriangles * 2);
+	afX.Init();
+	afX.Resize((lsize)(iNumUVs - 1) * 2);
 	cMatrix.Init(iNumTriangles * 2, iNumUVs - 1);
-	MeshUVRigidRows(&cMatrix, afPinned.GetData(), asTriangles.GetData(), abUsed.GetData(), paiCorners, iNumTriangles, 0);
+	bMade = (asTriangles.NumElements() == (lsize)iNumTriangles) && (abUsed.NumElements() == (lsize)iNumTriangles) && (afPinned.NumElements() == (lsize)iNumTriangles * 2);
+	bMade &= (afB.NumElements() == (lsize)iNumTriangles * 2) && (afTurns.NumElements() == (lsize)iNumTriangles * 2) && (afX.NumElements() == (lsize)(iNumUVs - 1) * 2);
+	if (bMade)
+	{
+		for (iTriangle = 0; iTriangle < iNumTriangles; iTriangle++)
+		{
+			abUsed.SetValue((lsize)iTriangle, MeshUVRigidTriangle(asTriangles.Get((lsize)iTriangle), pasPositions, &paiCorners[iTriangle * NUM_FACE_CORNERS], fTexelsPerUnit));
+		}
+		bMade = MeshUVRigidRows(&cMatrix, afPinned.GetData(), asTriangles.GetData(), abUsed.GetData(), paiCorners, iNumTriangles, 0);
+	}
 
-	bFlat = cSolver.Init(&cMatrix);
+	bFlat = false;
+	if (bMade)
+	{
+		bFlat = cSolver.Init(&cMatrix);
+		if (!bFlat)
+		{
+			cSolver.Kill();
+		}
+	}
 	if (bFlat)
 	{
-		afB.Init();
-		afB.Resize((lsize)iNumTriangles * 2);
-		afTurns.Init();
-		afTurns.Resize((lsize)iNumTriangles * 2);
-		afX.Init();
-		afX.Resize((lsize)(iNumUVs - 1) * 2);
 		for (iRound = 0; iRound < MESH_UV_RIGID_ROUNDS; iRound++)
 		{
 			for (iTriangle = 0; iTriangle < iNumTriangles; iTriangle++)
@@ -251,13 +270,13 @@ bool FlattenRigid(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNumUVs,
 				pasUVs[i].Init((float32)afX.GetValue((lsize)(i - 1)), (float32)afX.GetValue((lsize)(iNumUVs - 1 + i - 1)));
 			}
 		}
-		afTurns.Kill();
-		afX.Kill();
-		afB.Kill();
+		cSolver.Kill();
 	}
 
-	cSolver.Kill();
 	cMatrix.Kill();
+	afX.Kill();
+	afTurns.Kill();
+	afB.Kill();
 	afPinned.Kill();
 	abUsed.Kill();
 	asTriangles.Kill();

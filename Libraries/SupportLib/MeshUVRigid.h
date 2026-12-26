@@ -38,7 +38,7 @@ class SFloat32Vec3;
 //texel density is even across the chart, where LSCM keeps only angles.  From pasUVs (LSCM's), each round finds every triangle's
 //nearest turn of itself (the local step), then the UVs nearest all those turned triangles (the global step: a least squares
 //problem whose matrix doesn't change, so it's factored once).  The arguments are FlattenConformal's.  Returns false, the UVs as
-//they were, if the problem can't be factored (a UV only in triangles with no area).  The caller looks for folds.
+//they were, if the problem can't be factored (a UV only in triangles with no area) or there's no memory for it.  The caller looks for folds.
 bool	FlattenRigid(SFloat32Vec2* pasUVs, SFloat32Vec3* pasPositions, int iNumUVs, int* paiCorners, int iNumTriangles, float32 fTexelsPerUnit);
 
 
