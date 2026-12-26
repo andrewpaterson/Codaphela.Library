@@ -1019,7 +1019,8 @@ Each template argument, and each function's parameter list in it, is a type of i
 TempFunctionOrderingAmbiguousRefused PartialOrdering TestCPP65GeneratorTemplateOverloads
 TempFunctionPartialOrderingTemplateTemplate TempOrderConstructors TempOrderConversions
 TempOrderOperators TempOrderOperatorAmbiguousRefused TempOrderConstructorAmbiguousRefused
-TempOrderValueAndReference TempPackOrdering TestCPPTemplatesPackOrderingTaken -->
+TempOrderValueAndReference TempPackOrdering TestCPPTemplatesPackOrderingTaken
+TempOrderMemberOwnClass -->
 
 When two function templates' instances fit a call equally well, the more specialised template is
 chosen ([temp.func.order] p2, [over.match.best] p1).  A template is at least as specialised as
@@ -1058,8 +1059,12 @@ Templates that no written call names are chosen in the same way ([`CCPPOverloads
   second (`#!case TempOrderOperators`).
 
 The one chosen is then a candidate beside the functions that aren't templates, which are preferred
-only where they take the operands as well.  Two templates that take them as well, neither more
-specialised, are ambiguous (`#!case TempOrderOperatorAmbiguousRefused`,
+only where they take the operands as well.  A member template of a class template is ordered with
+its class's parameters as the instance gives them, so one that takes the class itself,
+`template<class D = int> W(W&, int)` in `W<int, 2>`, is more specialised than one that takes any
+instance, `template<class U, int M> W(W<U, M>&, int)`, and `G(U, T*)` than `G(U, V*)`
+(`#!case TempOrderMemberOwnClass`).  Two templates that take them as well, neither more specialised,
+are ambiguous (`#!case TempOrderOperatorAmbiguousRefused`,
 `#!case TempOrderConstructorAmbiguousRefused`).
 
 An object is taken as well by a parameter that is a value as by one that is a `const` reference

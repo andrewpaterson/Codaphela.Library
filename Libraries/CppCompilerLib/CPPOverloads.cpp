@@ -4293,8 +4293,8 @@ CCPPSyntaxTypeId* CCPPOverloads::ConversionType(CCPPTemplate* pcTemplate)
 //////////////////////////////////////////////////////////////////////////
 //
 // The types of a function template's first uiArguments parameters with
-// its template parameters bound as pcBindings says, or the type a conversion
-// function converts to.  A function parameter pack is as many as its packs
+// its template parameters bound as pcBindings says, those of the class it is
+// a member of as they are there, or the type a conversion function converts to.  A function parameter pack is as many as its packs
 // have; *puiPack is where it starts, or past them all.  False if one can't be
 // worked out.
 //
@@ -4314,7 +4314,8 @@ bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplat
 	{
 		return false;
 	}
-	pcBindings->mpcOuter = mpcUnit->GetContext()->GetBindings();
+	//A member template's class is the instance it is in, wherever the call is.
+	pcBindings->mpcOuter = pcTemplate->ClassAround() ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate) : mpcUnit->GetContext()->GetBindings();
 	mpcUnit->GetContext()->EnterBindings(pcBindings);
 	bResult = true;
 	pcConversion = ConversionType(pcTemplate);
