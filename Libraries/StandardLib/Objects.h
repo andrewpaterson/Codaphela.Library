@@ -145,6 +145,7 @@ protected:
 	CObjectsSource			mcSource;			//An object found on disk will be deserialised and then placed in memory.
 	CClasses				mcClasses;
 
+	//noinspection LockConsistency: set by Init and cleared by Kill; a record is read under the lock, or by the evolver or CGarbageCollector, alone.
 	CDataConnection*		mpcDataConnection;
 	CSequenceConnection*	mpcSequenceConnection;
 	//noinspection LockConsistency: checked, added to and written by the ways in that take the lock (Malloc, Dehollow, ForceSave), or by the evolver, alone.
