@@ -527,7 +527,7 @@ void CCPPClassData::WriteTypeInfo(CCPPClass* pcClass)
 	}
 	AppendTypeInfoHeader(&szName, CPP65TIK_Class | (uiBytes << CPP65_TYPE_INFO_SIZE_SHIFT));
 	uiVtable = 0;
-	if (pcClass->HasVtable() || (pcClass->macVirtualBases.NumElements() > 0))
+	if (pcClass->HasVtable() || pcClass->HasVirtualBases())
 	{
 		uiVtable = ((uint32)pcClass->GetVtablePointerOffset() + 1) << CPP65_TYPE_INFO_VTABLE_SHIFT;
 	}

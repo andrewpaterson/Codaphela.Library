@@ -596,7 +596,7 @@ void CCPPVtable::AddEntries(CArrayCPPVtableEntries* pasEntries, CArrayInt* paiVi
 
 
 bool CCPPVtable::HasPointer(void) const { return miPointerOffset != -1; }
-bool CCPPVtable::HasVtable(void) const { return (miPointerOffset != -1) || (macSecondaries.NumElements() > 0); }
+bool CCPPVtable::HasVtable(void) const { return HasPointer() || (macSecondaries.NumElements() > 0); }
 
 
 //////////////////////////////////////////////////////////////////////////
