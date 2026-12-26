@@ -345,9 +345,9 @@ bool SCPP65Type::Equals(SCPP65Type* psOther)
 	}
 	if (IsFunction())
 	{
-		//They do make a function's type another where they are of what a parameter or the returned type points or refers
-		//to.  [dcl.fct] 5
-		if (!psBase->Unqualified()->Same(psOther->psBase->Unqualified()))
+		//They do make a function's type another where they are the returned type's, or of what a parameter points or refers
+		//to.  [dcl.fct] 5, 7
+		if (!psBase->Same(psOther->psBase))
 		{
 			return false;
 		}

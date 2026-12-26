@@ -262,20 +262,22 @@ so a bigger array is indexed by a `long`.  The frame's limit is on
 
 <!-- tests DclFunctionTypes DclFunctionReturnsArrayRefused DclFunctionReturnsFunctionRefused
 DclVoidParameterWithOthersRefused DclVoidParameterNamedRefused
-DclFunctionRedeclaredDifferentReturnRefused DclFunctionsByTypedef
-DclFunctionByTypedefInBlock TestCppParserParameterCounts
-DclFunctionTypeOfPointedConst -->
+DclFunctionRedeclaredDifferentReturnRefused DclFunctionsByTypedef DclFunctionByTypedefInBlock
+TestCppParserParameterCounts DclFunctionTypeOfPointedConst DeclaratorFunctionReturnsConst
+DeclaratorFunctionReturnsConstPointerRefused DeclaratorFunctionReturnsConstMemberRefused -->
 
 `(parameters)` after a name makes a function ([dcl.fct] p1).  A function's type is its return type
 and its parameters' types, adjusted as below, with whether it is variadic ([dcl.fct] p5).  A
 parameter's own `const` isn't in it, and `const` of what it points or refers to is: `int (char&)`
 and `int (const char&)` are two types ([`SCPP65Type::Equals`],
-`#!case DclFunctionTypeOfPointedConst`).  Every
-declaration of one function agrees on all of them: a second declaration with another return type
-is refused (`#!case DclFunctionRedeclaredDifferentReturnRefused`), as the return type doesn't tell
-overloads apart.  A function returns no array and no function, even through a typedef
-([dcl.fct] p8, `#!case DclFunctionReturnsArrayRefused`, `#!case DclFunctionReturnsFunctionRefused`);
-it returns a pointer to one instead (`int (*Returned(int which))(int)`, `#!case DclFunctionTypes`).
+`#!case DclFunctionTypeOfPointedConst`).  `const` of the return type is in it as well:
+`const int ()` isn't `int ()` ([dcl.fct] p7, `#!case DeclaratorFunctionReturnsConst`), and a pointer
+to one doesn't point to the other (`#!case DeclaratorFunctionReturnsConstPointerRefused`).  Every
+declaration of one function agrees on all of them: a second declaration with another return type is
+refused (`#!case DclFunctionRedeclaredDifferentReturnRefused`), as the return type doesn't tell
+overloads apart.  A function returns no array and no function, even through a typedef ([dcl.fct] p8,
+`#!case DclFunctionReturnsArrayRefused`, `#!case DclFunctionReturnsFunctionRefused`); it returns a
+pointer to one instead (`int (*Returned(int which))(int)`, `#!case DclFunctionTypes`).
 
 A typedef or alias of a function type declares functions: `Binary Add;` declares
 `int Add(int, int)`, defined later in full.  It declares member functions too (a `const` one from
@@ -1118,8 +1120,6 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
-- A type that differs from another only in the `const` of a function's result: `const int()` and
-  `int()` are one type to the compiler, so a specialisation for one is used for the other (tried).
 - A pointer or a reference to an array of unknown bound, `extern int a[]; int (*p)[] = &a;`
   ([dcl.array] p3, `#!case TestCPPDclUnknownBoundPointerRefused`).
 - A reference to an array bound to a list in braces ([List initialisation](#list-initialisation)).

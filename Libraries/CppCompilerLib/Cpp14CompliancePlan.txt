@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B148, B156, C1-C3, D1 (freestanding headers) and E done; B149 to B155 and B157 to B162, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B149 to B155 and B157 to B160, which I have asked for; paused 2026-12-26.  B161 and B162, when I say so
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B149, B156, C1-C3, D1 (freestanding headers) and E done; B150 to B155 and B157 to B162, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B150 to B155 and B157 to B160, which I have asked for; paused 2026-12-26.  B161 and B162, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2570,11 +2570,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPInstantiator::SameTemplateHeads, for a declaration and its definition, and a friend's
       (CCPPFriends::SameTemplateType), which named the first template of the name whatever its values' types.  Five
       cases in Clause14c.txt.  A template template argument whose own values' types aren't the parameter's is B162.
-  149. Planned (added 2026-12-26, the user's standing rule; found building B144, and older than it): a wrong answer.  A
+  149. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B144, and older than it): a wrong answer.  A
       function type that returns const int is taken for the one that returns int: with const int Num();, a
       specialisation S<T, T> is used for S<decltype(Num), int()> ([dcl.fct] 8).
         a. A function type's identity has its result's const and volatile.
         b. As B66's c.
+      Built: SCPP65Type::Equals.  Three cases in Clause08v.txt.  A pointer to one of the two no longer points to the
+      other, which was taken too.
   150. Planned (added 2026-12-26, the user's standing rule; found building B147, and older than it): wrong code
       accepted.  A call that two member templates take as well, neither more specialised: struct W { template<class D =
       int> int F(W&); template<class D = int> int F(W&, int = 0); }; calls one of them.  Two in a namespace are refused
