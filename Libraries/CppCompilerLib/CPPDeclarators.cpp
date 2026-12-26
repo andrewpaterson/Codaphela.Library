@@ -813,6 +813,10 @@ SCPP65Type* CCPPDeclarators::EntityType(CCPPSyntax* pcOperand)
 	{
 	case CPPBN_Variable:
 		return cBound.mpcVariable->mpsType;
+	case CPPBN_Function:
+		//T::k, which the arguments make a function: the parser didn't know it for one.
+		psType = mpcUnit->GetTypeChecker()->TypeOf(pcOperand);
+		return (psType && psType->IsPointer()) ? psType->psBase : NULL;
 	case CPPBN_EnclosingConstant:
 		//A constant of the function a lambda is in, which the lambda doesn't capture.
 		return mpcUnit->GetClosures()->EnclosingConstantObjectType(cBound.mpcSymbol);

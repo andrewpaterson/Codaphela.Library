@@ -17,7 +17,7 @@ template is defined; a dependent one is looked up again where the template is in
 ### typename
 
 <!-- tests TempResTypename TempResTypenameRequiredRefused DependentTypename
-TempTypenameConstructsObject -->
+TempTypenameConstructsObject TempDependentStaticFunction TempDependentStaticFunctionOverloaded -->
 
 A qualified name whose qualifier depends on a parameter isn't taken as a type unless `typename` is
 written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value ([temp.res] p2, p3,
@@ -30,6 +30,13 @@ constructor's initialiser of a base ([temp.res] p5), nor for a member of the cur
 In an expression `typename T::X` begins an object of the type: `typename T::X()`,
 `typename T::X(a)` and `typename T::X{a}`, the parentheses being the object's initialiser and
 never a function's declarator ([expr.type.conv] p1, `#!case TempTypenameConstructsObject`).
+
+`T::k` may be a static member function in an instance, and is then the function wherever it is
+named, though no type is wanted of it: `auto p = T::k;` is a pointer to it and `auto& r = T::k;` a
+reference, a template's `F f` or `F& f` is deduced from it, and `decltype(T::k)` is its type, `int(int)`,
+and `decltype((T::k))` `int(&)(int)` (`#!case TempDependentStaticFunction`).  One that is overloaded has
+no type of its own, which takes a function template with `decltype(T::k)` out of the call
+(`#!case TempDependentStaticFunctionOverloaded`).
 
 ### Locally declared names
 

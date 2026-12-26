@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, B139 and B140, B144, B147, C1-C3, D1 (freestanding headers) and E done; B141 to B143, B145 and B146 being built; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B141 to B143, B145 and B146
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B138, B139 to B141, B144, B147, C1-C3, D1 (freestanding headers) and E done; B142 and B143, B145 and B146 being built; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B142 and B143, B145 and B146
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2504,11 +2504,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       where N<P, P> was taken for N<1, 2>; and only [temp.arg.nontype] 5's conversions are made.  A pack's label has
       each name's length before it (names.md); the labels of one argument alone are as they were.  Seven cases in
       Clause14c.txt, the labels in TestCPPObjectsAndNames.cpp.
-  141. Planned (added 2026-12-26, the user's standing rule; found building B133, and older than it): valid code refused.
+  141. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B133, and older than it): valid code refused.
       A dependent name that is a static member function, where no type is wanted: auto p = T::k;, auto& r = T::k; and
       Do(T::k) of a template Do(F), "The class has no member of that name" ([temp.dep.expr] 3).  &T::k is taken.
         a. The name's type is the function's.
         b. As B66's c.
+      Built: a dependent name that turns out a static member function is a function to the binder, and decltype(T::k)
+      its type.  Two cases in Clause14c.txt.
   142. Planned (added 2026-12-26, the user's standing rule; found building B133, and older than it): valid code refused.
       A class template's member named in a template before a specialisation that declares it otherwise: template<class
       T> int Get() { return B<T>::k; } and then template<class T> class B<T*> { public: static const int k = 9; }; is

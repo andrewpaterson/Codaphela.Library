@@ -2260,6 +2260,13 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 		return;
 	}
 
+	if (!pcSymbol && mcOverloads.NamesMemberFunction(pcId->mpcName))
+	{
+		//T::k, which has no symbol until T is a class.  [temp.dep.expr] 3
+		pcBound->meWhat = CPPBN_Function;
+		return;
+	}
+
 	//A field of this, of the base a qualifier names (B::a) if it does; a name in a template that the parser could not
 	//resolve may be one too.  In a static member function it is the class's field still, which has no object there:
 	//only what doesn't evaluate it (sizeof, decltype) can name it.  [expr.prim.general] 13
