@@ -411,6 +411,7 @@ void TestSurroundings(void)
 		ObjectsFlush();
 		TestSurroundingsReport();
 	}
+	ObjectsFlush();
 	ObjectsKill();
 	DataIOKill();
 

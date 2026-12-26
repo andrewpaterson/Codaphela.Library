@@ -105,7 +105,7 @@ static void TestSolidNoiseRepeats(void)
 	AssertInt(6, aiWraps[0]);
 	AssertInt(4, aiWraps[1]);
 	AssertInt(0, aiWraps[2]);
-	pRepeated = OPMalloc<CSolidRepeated>(pNoise, aiWraps);
+	pRepeated = OTMalloc<CSolidRepeated>(pNoise, aiWraps);
 	AssertTrue(RepeatError(&pNoise, 0, 1.5f) > 0.05f);
 	AssertTrue(RepeatError(&pRepeated, 0, 1.5f) < 1e-3f);
 	AssertTrue(RepeatError(&pRepeated, 1, 1.0f) < 1e-3f);
@@ -121,7 +121,7 @@ static void TestSolidNoiseRepeats(void)
 	AssertInt(SRS_Wrapped, TileRepeats(&pNoise, 1.5f, 1.0f, 0.0f, aiWraps));
 	AssertInt(4, aiWraps[0]);
 	AssertInt(6, aiWraps[1]);
-	pRepeated = OPMalloc<CSolidRepeated>(pNoise, aiWraps);
+	pRepeated = OTMalloc<CSolidRepeated>(pNoise, aiWraps);
 	AssertTrue(RepeatError(&pRepeated, 0, 1.5f) < 1e-3f);
 
 	sXAxis.Init(1.0f, 0.5f, 0.0f);
@@ -132,7 +132,7 @@ static void TestSolidNoiseRepeats(void)
 	pCells = OPMalloc<CSolidCells>(SC_Edge, 9);
 	pCells->mfScale = 0.5f;
 	AssertInt(SRS_Wrapped, TileRepeats(&pCells, 1.0f, 0.0f, 1.5f, aiWraps));
-	pRepeated = OPMalloc<CSolidRepeated>(pCells, aiWraps);
+	pRepeated = OTMalloc<CSolidRepeated>(pCells, aiWraps);
 	AssertTrue(RepeatError(&pRepeated, 0, 1.0f) < 1e-3f);
 	AssertTrue(RepeatError(&pRepeated, 2, 1.5f) < 1e-3f);
 	AssertTrue(RepeatError(&pCells, 0, 1.0f) > 0.05f);
@@ -157,12 +157,12 @@ static void TestSolidBricksRepeat(void)
 	AssertInt(SRS_Wrapped, TileRepeats(&pBricks, 0.6f, 0.6f, 0.0f, aiWraps));
 	AssertInt(2, aiWraps[0]);
 	AssertInt(6, aiWraps[1]);
-	pRepeated = OPMalloc<CSolidRepeated>(pBricks, aiWraps);
+	pRepeated = OTMalloc<CSolidRepeated>(pBricks, aiWraps);
 	AssertTrue(RepeatError(&pRepeated, 0, 0.6f) < 1e-3f);
 	AssertTrue(RepeatError(&pRepeated, 1, 0.6f) < 1e-3f);
 	AssertTrue(RepeatError(&pBricks, 1, 0.6f) > 0.05f);
 	AssertInt(SRS_Wrapped, TileRepeats(&pBricks, 0.9f, 0.0f, 0.6f, aiWraps));
-	pRepeated = OPMalloc<CSolidRepeated>(pBricks, aiWraps);
+	pRepeated = OTMalloc<CSolidRepeated>(pBricks, aiWraps);
 	AssertTrue(RepeatError(&pRepeated, 2, 0.6f) < 1e-3f);
 
 	AssertInt(SRS_Never, TileRepeats(&pBricks, 0.6f, 0.3f, 0.0f, aiWraps));  //Three rows.
@@ -270,8 +270,8 @@ static void TestSolidTileEdges(void)
 
 	pNoise = OPMalloc<CSolidNoise>(FN_Sum, 3, 5);
 	pNoise->mfScale = 0.3f;
-	pPlain = OPMalloc<CSolidTile>(pNoise, STF_Front, 1.0f, 0.05f, 0.0f);
-	pTile = OPMalloc<CSolidTile>(pNoise, STF_Front, 1.0f, 0.05f, 0.2f);
+	pPlain = OTMalloc<CSolidTile>(pNoise, STF_Front, 1.0f, 0.05f, 0.0f);
+	pTile = OTMalloc<CSolidTile>(pNoise, STF_Front, 1.0f, 0.05f, 0.2f);
 	AssertTrue(TileSeam(&pPlain, 1.0f) > 0.05f);
 	AssertTrue(TileSeam(&pTile, 1.0f) < 1e-4f);
 
@@ -287,9 +287,9 @@ static void TestSolidTileEdges(void)
 
 	pNoise->mfScale = 0.25f;
 	AssertInt(SRS_Wrapped, TileRepeats(&pNoise, 1.0f, 1.0f, 0.0f, aiWraps));
-	pRepeated = OPMalloc<CSolidRepeated>(pNoise, aiWraps);
-	pPlain = OPMalloc<CSolidTile>(pRepeated, STF_Front, 1.0f, 0.05f, 0.0f);
-	pTile = OPMalloc<CSolidTile>(pRepeated, STF_Front, 1.0f, 0.05f, 0.2f);
+	pRepeated = OTMalloc<CSolidRepeated>(pNoise, aiWraps);
+	pPlain = OTMalloc<CSolidTile>(pRepeated, STF_Front, 1.0f, 0.05f, 0.0f);
+	pTile = OTMalloc<CSolidTile>(pRepeated, STF_Front, 1.0f, 0.05f, 0.2f);
 	AssertTrue(TileSeam(&pPlain, 1.0f) < 1e-3f);
 	SampleTile(&pPlain, 0.4f, 0.45f, 0.0f, &sPlain);
 	SampleTile(&pTile, 0.4f, 0.45f, 0.0f, &sTile);
@@ -338,8 +338,8 @@ static void AssertTileFaces(ESolidTileFacing eFacing, float32 fX, float32 fY, fl
 	AssertFloat((fZ != 0.0f) ? 0.0f : 2.0f, sPeriod.afLengths[2], 5);
 
 	pNoise = OPMalloc<CSolidNoise>(FN_Sum, 3, 5);
-	pPlaced = pTile->PlaceTexture(LT_Persistent, 0, pNoise);
-	pImage = pTile->MakeImageTexture(LT_Persistent, pNoise);
+	pPlaced = pTile->PlaceTexture(LT_Transient, 0, pNoise);
+	pImage = pTile->MakeImageTexture(LT_Transient, pNoise);
 	CSolidTile::GetWays(eFacing, asWays);
 	sPoint = asWays[0] * 0.3f + asWays[1] * -0.6f;
 	pPlaced->Sample(&sPoint, &asWays[2], 0.0f, &sPlaced);
@@ -384,7 +384,7 @@ static void TestMeshTileImage(void)
 	pRise->Place(&sOrigin, &sForward, &sUp, 2.0f);
 
 	pMesh = pTile->MakeImageMesh(LT_Persistent);
-	pImageTexture = pTile->MakeImageTexture(LT_Persistent, pRise);
+	pImageTexture = pTile->MakeImageTexture(LT_Transient, pRise);
 	sSettings.Init();
 	pImage = BakeMeshTexture(LT_Persistent, &pMesh, 0, &pImageTexture, 16, 16, NULL, &sSettings, pNormals);
 	puiPixels = (uint8*)pImage->GetData();
