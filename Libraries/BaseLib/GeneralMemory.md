@@ -117,8 +117,8 @@ Frees the block at pv, into its free list or out of the large list as its header
 ### [`CGeneralMemory::RemoveMultiple`]
 
 Frees every block in pav, which it sorts by address first.  Sorted, the blocks of one free list node are together,
-so where the array holds all of a node's used elements the node is freed whole (RemoveNode), and otherwise its
-elements one after another without finding the node again (RemoveElements).  Large blocks are freed singly.
+so where the array holds all of a node's used elements the node is freed whole, and otherwise its elements one after
+another without finding the node again ([`CBaseMemory::RemoveFromNode`]).  Large blocks are freed singly.
 [`CMemoryAllocator::FreeMultiple`] calls it, for StandardLib's [`CUnknowns`] to free many objects at once.
 
 - `pav`: the blocks; the array is left sorted.  A block twice in it isn't guarded against.
@@ -190,22 +190,6 @@ to the large blocks, as each runs out.
 
 Returns the bytes asked for by all the blocks allocated, without their headers, added up by walking them.  The
 index tree tests check it for leaks.
-
-### [`CGeneralMemory::RemoveNode`]
-
-Frees a whole free list node at once, for RemoveMultiple, when the sorted array holds every used element of it.
-That is so when psAlloc is the node's first used element and the array's entry as many places on as the node has
-used elements, less one, is the node's last.  It then removes the node from the list ([`CFreeList::RemoveNode`]).
-
-- `i`: the index in pav of psAlloc's block.
-- Returns: how many blocks that freed; 0 if the node wasn't freed.
-
-### [`CGeneralMemory::RemoveElements`]
-
-Frees the blocks of pav from index i on that are in psNode, for RemoveMultiple: it goes on while the block's header
-is at or before the node's last used element, which in a sorted array means it is in this node.
-
-- Returns: how many blocks it freed.
 
 ### [`CGeneralMemory::CanAlign`]
 

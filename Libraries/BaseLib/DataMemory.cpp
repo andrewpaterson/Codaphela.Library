@@ -154,33 +154,16 @@ lsize CDataMemory::GetSize(void* pv)
 }
 
 
-#ifdef _DEBUG
-//////////////////////////////////////////////////////////////////////////
-//
-// Fills an element about to be freed, its header too but for its size,
-// which the free list's callers may still read.
-//
-//////////////////////////////////////////////////////////////////////////
-static void FillFreed(SDataMemoryAllocation* psAlloc)
-{
-	memset(RemapSinglePointer(psAlloc, sizeof(psAlloc->uiSize)), MEMORY_FREED_FILL, sizeof(*psAlloc) - sizeof(psAlloc->uiSize) + psAlloc->uiSize);
-}
-#endif // _DEBUG
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 size CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 {
-	size					i;
-	void*					pv;
+	size	i;
+	size	uiNumElements;
+	size	uiRemoved;
 	SDataMemoryAllocation*	psAlloc;
-	CFreeList*				pcList;
-	SFNode*					psNode;
-	size					uiNumElements;
-	size					uiRemoved;
 
 	pav->QuickSort();
 
@@ -188,31 +171,15 @@ size CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 	i = 0;
 	while (i < uiNumElements)
 	{
-		pv = pav->GetPtr(i);
-		psAlloc = DATA_MEMORY_GET_ALLOCATION(pv);
+		psAlloc = DATA_MEMORY_GET_ALLOCATION(pav->GetPtr(i));
 		if (psAlloc->uiSize <= mpcFreeListParams->GetMaxFreeListElementSize())
 		{
-			psNode = psAlloc->psFreeListNode;
-			pcList = psAlloc->psFreeListNode->pcList;
-
-			uiRemoved = RemoveNode(pav, i, psAlloc, psNode, pcList);
-			if (uiRemoved != 0)
+			uiRemoved = RemoveFromNode(pav, i, psAlloc->psFreeListNode, sizeof(SDataMemoryAllocation));
+			if (uiRemoved == 0)
 			{
-				i += uiRemoved;
+				return i;
 			}
-			else
-			{
-				uiRemoved = RemoveElements(pav, i, psNode, pcList);
-				if (uiRemoved != 0)
-				{
-					i += uiRemoved;
-				}
-				else
-				{
-					gcLogger.Error2(__METHOD__, " Could not deallocate memory.", NULL);
-					return i;
-				}
-			}
+			i += uiRemoved;
 		}
 		else
 		{
@@ -221,105 +188,6 @@ size CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 		}
 	}
 	return i;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CDataMemory::RemoveNode(CArrayVoidPtr* pav, size i, SDataMemoryAllocation* psAlloc, SFNode* psNode, CFreeList* pcList)
-{
-#ifdef _DEBUG
-	size					j;
-#endif // _DEBUG
-	void*					pvLast;
-	SDataMemoryAllocation*	psPotentialLast;
-	size					uiNodeElements;
-	SDataMemoryAllocation*	psFirst;
-	SDataMemoryAllocation*	psLast;
-	size					uiNumElements;
-
-	uiNumElements = pav->NumElements();
-	psFirst = (SDataMemoryAllocation*)pcList->GetFirstNodeElement(psNode);
-	if (psAlloc == psFirst)
-	{
-		psLast = (SDataMemoryAllocation*)pcList->GetLastNodeElement(psNode);
-
-		if (psNode->bFull)
-		{
-			uiNodeElements = psNode->uiChunkSize;
-		}
-		else
-		{
-			uiNodeElements = pcList->NumNodeElements(psNode);
-		}
-
-		if (uiNodeElements != 0)
-		{
-			if (i + uiNodeElements - 1 < uiNumElements)
-			{
-				pvLast = pav->GetPtr(i + uiNodeElements - 1);
-				psPotentialLast = DATA_MEMORY_GET_ALLOCATION(pvLast);
-
-				if (psPotentialLast == psLast)
-				{
-#ifdef _DEBUG
-					for (j = 0; j < uiNodeElements; j++)
-					{
-						FillFreed(DATA_MEMORY_GET_ALLOCATION(pav->GetPtr(i + j)));
-					}
-#endif // _DEBUG
-					pcList->RemoveNode(psNode);
-					return uiNodeElements;
-				}
-			}
-		}
-	}
-
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection DuplicatedCode: CGeneralMemory's allocations have a header of their own.
-size CDataMemory::RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, CFreeList* pcList)
-{
-	void*					pv;
-	SDataMemoryAllocation*	psLast;
-	size					uiCount;
-	SDataMemoryAllocation*	psAlloc;
-	size					uiNumElements;
-
-	uiNumElements = pav->NumElements();
-
-	psLast = (SDataMemoryAllocation*)pcList->GetLastNodeElement(psNode);
-
-	uiCount = 0;
-	pv = pav->GetPtr(i);
-	psAlloc = DATA_MEMORY_GET_ALLOCATION(pv);
-
-	while (psAlloc <= psLast)
-	{
-#ifdef _DEBUG
-		FillFreed(psAlloc);
-#endif // _DEBUG
-		pcList->Remove(psNode, psAlloc);
-
-		i++;
-		uiCount++;
-		if (i >= uiNumElements)
-		{
-			break;
-		}
-		pv = pav->GetPtr(i);
-		psAlloc = DATA_MEMORY_GET_ALLOCATION(pv);
-	}
-
-	return uiCount;
 }
 
 
@@ -461,7 +329,7 @@ bool CDataMemory::DeallocateInFreeList(CFreeList* pcFreeList, SDataMemoryAllocat
 	psFreeListNode = psAlloc->psFreeListNode;
 
 #ifdef _DEBUG
-	FillFreed(psAlloc);
+	FillFreed(psAlloc, sizeof(SDataMemoryAllocation));
 #endif // _DEBUG
 
 	//Empty free lists are kept so allocating and freeing one element doesn't create and destroy a free list each time.  See Compact.

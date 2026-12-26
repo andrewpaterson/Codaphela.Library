@@ -83,8 +83,8 @@ header's size says.
 ### [`CDataMemory::RemoveMultiple`]
 
 Frees every block in pav, which it sorts by address first, so that a free list node's blocks are together: the
-node is freed whole where the array holds all its used elements (RemoveNode), and otherwise its elements one after
-another (RemoveElements).  [`CDataMemoryAllocator::FreeMultiple`] calls it.
+node is freed whole where the array holds all its used elements, and otherwise its elements one after another
+([`CBaseMemory::RemoveFromNode`]).  [`CDataMemoryAllocator::FreeMultiple`] calls it.
 
 - `pav`: the blocks; the array is left sorted.
 - Returns: how many blocks were freed: all of them, unless one in a free list couldn't be, which logs an error and
@@ -132,24 +132,6 @@ to the large blocks, as each runs out.
 
 Returns the bytes asked for by all the blocks allocated, without their headers, added up by walking them.  Nothing
 calls it.
-
-### [`CDataMemory::RemoveNode`]
-
-Frees a whole free list node at once, for RemoveMultiple, when the sorted array holds every used element of it:
-psAlloc is the node's first used element, and the array's entry as many places on as the node has used elements,
-less one, is the node's last.  It then removes the node from the list ([`CFreeList::RemoveNode`]).  It never does
-so for the array's first entry (i of 0), which RemoveElements frees instead; why it leaves that one out the code
-doesn't say.
-
-- `i`: the index in pav of psAlloc's block.
-- Returns: how many blocks that freed; 0 if the node wasn't freed.
-
-### [`CDataMemory::RemoveElements`]
-
-Frees the blocks of pav from index i on that are in psNode, for RemoveMultiple: it goes on while the block's header
-is at or before the node's last used element.
-
-- Returns: how many blocks it freed.
 
 ### [`CDataMemory::GetOrAddFreeList`]
 

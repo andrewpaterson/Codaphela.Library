@@ -24,8 +24,17 @@ protected:
 	void*					StartAllocations(SMemoryIterator* psIterator);
 	void*					IterateAllocations(SMemoryIterator* psIterator);
 
+	size					RemoveFromNode(CArrayVoidPtr* pav, size i, SFNode* psNode, size uiHeaderSize);
+
+#ifdef _DEBUG
+	static void				FillFreed(void* pvAllocation, size uiHeaderSize);
+#endif // _DEBUG
+
 private:
 	void*					StartLargeList(SMemoryIterator* psIterator);
+
+	size					RemoveWholeNode(CArrayVoidPtr* pav, size i, SFNode* psNode, size uiHeaderSize);
+	size					RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, size uiHeaderSize);
 };
 
 

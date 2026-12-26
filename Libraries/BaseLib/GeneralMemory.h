@@ -68,10 +68,6 @@ public:
 
 	uint64					GetTotalAllocatedMemory(void);
 
-protected:
-	size					RemoveNode(CArrayVoidPtr* pav, size i, SGeneralMemoryAllocation* psAlloc, SFNode* psNode, CFreeList* pcList);
-	size					RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, CFreeList* pcList);
-
 private:
 	bool					CanAlign(uint16 uiAlignment, int16 iOffset);
 	int16					HeaderOffset(uint16 uiAlignment, int16 iOffset);
