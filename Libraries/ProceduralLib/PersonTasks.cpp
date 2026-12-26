@@ -505,6 +505,53 @@ static const STaskStep gasPersonPatrol[] =
 };
 
 
+static const STaskStep gasPersonSteal[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Steal,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	CAT_Safe,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonFight[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Hit,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ PAC_Fought,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	CAT_Safe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonFightBack[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	2 },
+};
+
+
+static const STaskStep gasPersonTellPolice[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	4 },
+	{ PAC_Tell,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonArrest[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Catch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Cell,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	3 },
+};
+
+
+static const STaskStep gasPersonBeHeld[] =
+{
+	{ TA_Go,	PAT_Cell,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Lying, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	600 },
+};
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
@@ -555,6 +602,12 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "taking a baby to the nursery",	TASK_STEPS(gasPersonTakeBaby) },
 	{ "fetching a baby from the nursery",	TASK_STEPS(gasPersonFetchBaby) },
 	{ "on patrol",	TASK_STEPS(gasPersonPatrol) },
+	{ "taking what isn't theirs",	TASK_STEPS(gasPersonSteal) },
+	{ "fighting",	TASK_STEPS(gasPersonFight) },
+	{ "fighting back",	TASK_STEPS(gasPersonFightBack) },
+	{ "telling the police",	TASK_STEPS(gasPersonTellPolice) },
+	{ "after somebody who's wanted",	TASK_STEPS(gasPersonArrest) },
+	{ "held by the police",	TASK_STEPS(gasPersonBeHeld) },
 };
 
 
@@ -614,6 +667,8 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_TakeBaby:
 	case PTA_FetchBaby:
 	case PTA_Patrol:
+	case PTA_Arrest:
+	case PTA_BeHeld:
 		return true;
 	default:
 		return false;

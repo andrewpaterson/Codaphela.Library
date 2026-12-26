@@ -103,6 +103,9 @@
     <Filter Include="Source\Behaviour\Person\Work">
       <UniqueIdentifier>{6e6f368a-e30f-4eb4-8bd0-9a659f8e8130}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Person\Trouble">
+      <UniqueIdentifier>{d35da6b7-5630-4444-83b6-8f77299c73e9}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BehaviourChooser.cpp">
@@ -254,6 +257,9 @@
     </ClCompile>
     <ClCompile Include="PersonTasks.cpp">
       <Filter>Source\Behaviour\Person\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonTrouble.cpp">
+      <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
     <ClCompile Include="PersonOutings.cpp">
       <Filter>Source\Behaviour\Person\Outings</Filter>

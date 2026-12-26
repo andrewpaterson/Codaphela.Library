@@ -44,6 +44,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiDiary = 0;
 	muiOffice = ITEM_NONE;
 	mbServed = true;
+	mbCell = true;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -162,6 +163,7 @@ void CPersonTestWorld::Class(void)
 	U_UInt32(muiDiary);
 	U_UInt32(muiOffice);
 	U_Bool(mbServed);
+	U_Bool(mbCell);
 }
 
 
@@ -355,6 +357,13 @@ uint16 CPersonTestWorld::FindCompanion(uint16 uiWho)
 		}
 	}
 	return BEHAVIOUR_NONE;
+}
+
+
+bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest)
+{
+	psDest->Init(TEST_CELL_ALONG, 0);
+	return mbCell;
 }
 
 
