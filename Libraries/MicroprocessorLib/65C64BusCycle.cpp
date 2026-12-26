@@ -78,6 +78,7 @@ void C65C64BusCycle::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the 65C64 and the W65 processors share no class for their bus cycles and operations.
 void C65C64BusCycle::ValidateComponent(void)
 {
 	size			uiNumOperations;
@@ -132,6 +133,7 @@ C65C64DataOperation* C65C64BusCycle::GetDataOperation(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the 65C64 and the W65 processors share no class for their bus cycles and operations.
 bool C65C64BusCycle::MustExecute(C65C64* pcCPU)
 {
 	size			uiNumConditions;
