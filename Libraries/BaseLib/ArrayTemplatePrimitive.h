@@ -414,6 +414,7 @@ bool CArrayTemplatePrimitiveBase<M, TEMPLATE>::RemoveDuplicatesFromSorted(void)
 		iWrite = 1;
 		for (i = 1; i < miUsedElements; i++)
 		{
+			//noinspection DuplicatedCode: CArrayTemplateEmbeddedPrimitive's: the embedded arrays and the others share no base.
 			iValue = GetValue(i);
 			if (iValue != iCurrent)
 			{
@@ -461,6 +462,7 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::Intersect(CArrayTemplatePrimitive
 	M							y;
 
 	//This assumes that both arrays contain only unique values.
+	//noinspection DuplicatedCode: CArrayTemplateEmbeddedPrimitive's: the embedded arrays and the others share no base.
 	for (i = 0; i < pcArray1->NumElements(); i++)
 	{
 		x = pcArray1->GetValue(i);
