@@ -171,6 +171,7 @@ bool CIntelHex::Parse(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 static int IntelHexDigit(char c)
 {
+	//noinspection DuplicatedCode: Libc65's scanf has its own, as the C library can't call BaseLib.
 	if ((c >= '0') && (c <= '9'))
 	{
 		return c - '0';
