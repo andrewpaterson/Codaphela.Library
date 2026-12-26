@@ -760,7 +760,7 @@ C++14 also counts a `volatile` member as making the copy non-trivial; the compil
 ### Assignment
 
 <!-- tests SpecialSelfAssignment SpecialCopyAssignmentResult AssignToBaseSubobject
-AssignMembersToBaseSubobject MoveAssignment -->
+AssignMembersToBaseSubobject MoveAssignment SpecialImplicitAssignmentAddress* -->
 
 The compiler's copy and move assignment return the object assigned to, as `X&`
 ([class.copy] p22): `a = b = c` assigns `c` to both, and `&(a = b)` is `&a`
@@ -779,6 +779,22 @@ an lvalue and the move for an rvalue, a returned object too (`#!case MoveAssignm
 declaring no `operator=`, names the compiler's, which hides any of its bases' ([class.copy] p18):
 it assigns the object's `K1` part, as `static_cast<K1&>(*this) = o` does (finding 20 of
 [differential testing](../design/differential.md#findings)).
+
+An assignment the compiler declares has an address as any member function has: `&X::operator=`, for
+an `X& (X::*)(const X&)` the copy's and for an `X& (X::*)(X&&)` the move's, of a union, of a class
+template's instance, of one `= default`, and beside an `operator=(int)` of the class's own
+`#!case SpecialImplicitAssignmentAddress`.  The function is written then
+([`CCPPFunctionDeclarer::ImplicitAssignment`]), and assigns as `=` does
+`#!case SpecialImplicitAssignmentAddressParts`.  It is refused:
+
+- without a target, as the copy and the move are two overloads
+  `#!case SpecialImplicitAssignmentAddressNoTargetRefused`;
+- for an assignment that is deleted, a `const` member's
+  `#!case SpecialImplicitAssignmentAddressDeletedRefused` or a class's with a move constructor
+  `#!case SpecialImplicitAssignmentAddressMoveRefused`, or that is private
+  `#!case SpecialImplicitAssignmentAddressPrivateRefused`;
+- for a base's `operator=`, which the class's own hides
+  `#!case SpecialImplicitAssignmentAddressBaseRefused`.
 
 ### Copy elision
 

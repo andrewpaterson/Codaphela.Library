@@ -323,6 +323,7 @@ public:
 	void					PushFunctionScope(void);
 	void					PopFunctionScope(void);
 	CCPPFunction*			AddFunction(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn);
+	CCPPFunction*			AddUnlistedFunction(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn);
 	CCPPFunction*			FirstFunctionOfName(int64 lliName);
 	void					RequireFunction(CCPPFunction* pcFunction);
 	void					Unqueue(CCPPFunction* pcFunction);

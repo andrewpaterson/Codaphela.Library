@@ -585,7 +585,8 @@ Which special member functions a class gets without asking is on
 
 <!-- tests DclDeletedConversionCalledRefused DclDeletedTemplateInstanceRefused
 DclDeletedAfterDeclaredRefused DeletedFunctionCalled DeletedCopy DeletedAssignment
-SpecialDeletedConstructorRefused SpecialDeletedCopyRefused DclDeletedInSizeofRefused -->
+SpecialDeletedConstructorRefused SpecialDeletedCopyRefused DclDeletedInSizeofRefused
+SpecialDeletedAddress* SpecialDeletedMemberAddressRefused -->
 
 `= delete` instead of a body declares a function that a program may not use
 ([dcl.fct.def.delete] p1, p2).  A deleted function takes part in overload resolution, and a call
@@ -594,7 +595,9 @@ that chooses it is refused (`#!case DeletedFunctionCalled`).  So `int Only(doubl
 `Only('a')` (`#!case DclDefaultedAndDeleted`, `#!case DclDeletedConversionCalledRefused`); and a
 deleted function template beside a function refuses every argument type but the function's
 (`#!case DclDeletedTemplateInstanceRefused`).  A deleted function named in `sizeof`, which doesn't
-call it, is refused too (`#!case DclDeletedInSizeofRefused`).
+call it, is refused too (`#!case DclDeletedInSizeofRefused`), and so is its address
+(`#!case SpecialDeletedAddressRefused`, `#!case SpecialDeletedMemberAddressRefused`), though another
+overload's may be taken (`#!case SpecialDeletedAddress`).
 
 A class with a deleted copy constructor or copy assignment can't be copied or assigned; it may still
 be referred to (`#!case DeletedCopy`, `#!case SpecialDeletedCopyRefused`,

@@ -982,6 +982,46 @@ CCPPFunction* CCPPFunctionDeclarer::AddImplicit(CCPPClass* pcClass, int64 lliNam
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The copy assignment, or the move assignment (bMove), that the compiler
+// declares for a class, as a function, for its address: X& operator=(const X&),
+// or of an X& where a base or a field takes no const object.  NULL if the
+// class declares its own, or has no move assignment (one that can't move a
+// part is passed over).  One that is deleted (mbDeleted) is given all the
+// same: naming it is the error.
+// [class.copy] 18, 20, 23
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPFunctionDeclarer::ImplicitAssignment(CCPPClass* pcClass, bool bMove)
+{
+	CCPPFunction**	ppcFunction;
+	SCPP65Type*		psParameter;
+
+	ppcFunction = bMove ? &pcClass->mpcMoveAssignment : &pcClass->mpcCopyAssignment;
+	if (*ppcFunction || pcClass->GetCopier(true, bMove, true))
+	{
+		return *ppcFunction;
+	}
+	if (bMove && !mpcUnit->GetBinder()->MovesParts(pcClass, true))
+	{
+		return NULL;
+	}
+	psParameter = pcClass->mpsType;
+	if (!bMove && mpcUnit->GetBinder()->CopiesFromConst(pcClass, true))
+	{
+		psParameter = mpcTypes->Const(psParameter);
+	}
+	*ppcFunction = mpcUnit->AddUnlistedFunction(pcClass, CPP_OPERATOR_NAME(CT_Assignment), CPPFK_Function, mpcTypes->Reference(pcClass->mpsType));
+	(*ppcFunction)->mbImplicit = true;
+	(*ppcFunction)->mbDefined = true;
+	(*ppcFunction)->mapsParameters.Add(mpcTypes->Reference(psParameter, bMove));
+	(*ppcFunction)->mbInline = true;
+	(*ppcFunction)->mbDeleted = !bMove && mpcUnit->GetBinder()->IsAssignmentDeleted(pcClass, false);
+	return *ppcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function's type: its return type, parameters, whether it is variadic,
 // and whether it is a member function that is const or volatile.
 //
