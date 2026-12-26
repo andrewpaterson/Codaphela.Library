@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B147, B156, C1-C3, D1 (freestanding headers) and E done; B148 to B155 and B157 to B160, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B148 to B155 and B157 to B160, when I say so
+Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B148, B156, C1-C3, D1 (freestanding headers) and E done; B149 to B155 and B157 to B162, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B149 to B155 and B157 to B160, which I have asked for; paused 2026-12-26.  B161 and B162, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2562,11 +2562,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: a member template's parameters are ordered as its class's instance gives them, in a function, an operator
       and a class in a class as well as a constructor (CCPPOverloads::TemplateParameterTypes).  One case in
       Clause14c.txt, and what is left of std::unique_ptr's own is B157.
-  148. Planned (added 2026-12-26, the user's standing rule; found building B140, and older than it): valid code refused.
+  148. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B140, and older than it): valid code refused.
       Two function templates told apart only by their non-type parameters' types, template<int* P> int F(); and
       template<int& P> int F();, "The function template is defined twice" ([temp.over.link] 6).  templates.md says so.
         a. The template's parameters are part of its signature, as its function's are.
         b. As B66's c.
+      Built: CCPPInstantiator::SameTemplateHeads, for a declaration and its definition, and a friend's
+      (CCPPFriends::SameTemplateType), which named the first template of the name whatever its values' types.  Five
+      cases in Clause14c.txt.  A template template argument whose own values' types aren't the parameter's is B162.
   149. Planned (added 2026-12-26, the user's standing rule; found building B144, and older than it): a wrong answer.  A
       function type that returns const int is taken for the one that returns int: with const int Num();, a
       specialisation S<T, T> is used for S<decltype(Num), int()> ([dcl.fct] 8).
@@ -2575,7 +2578,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
   150. Planned (added 2026-12-26, the user's standing rule; found building B147, and older than it): wrong code
       accepted.  A call that two member templates take as well, neither more specialised: struct W { template<class D =
       int> int F(W&); template<class D = int> int F(W&, int = 0); }; calls one of them.  Two in a namespace are refused
-      ([over.match.best] 2).
+      ([over.match.best] 2), unless the call has no arguments: F<int>() of template<class T = int> int F(); and
+      template<class T = int, class U = int> int F(); calls the first, found building B148.
         a. A member's templates are found ambiguous as a namespace's are.
         b. As B66's c, and the solutions' run below.
   151. Planned (added 2026-12-26, the user's standing rule; found building B141, and older than it): valid code refused.
@@ -2650,6 +2654,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
   items above ask for, is run once, after the last of them.
+  161. Planned (added 2026-12-26, the user's standing rule; found building B150, and older than it): valid code refused
+      by the IDE's checker, though the compiler takes it.  A const object declared extern in a function, int main() {
+      extern const int d; return d; }, "A const object must be initialised" ([dcl.init] 7).
+        a. An extern declaration in a block isn't asked for an initialiser.
+        b. As B66's c, and the solutions' run below.
+  162. Planned (added 2026-12-26, the user's standing rule; found building B148, and older than it): wrong code
+      accepted.  A template given for a template parameter, whose own value is of another type: template<template<int*>
+      class T> int F(); with template<int&> struct B, F<B>() ([temp.arg.template] 3).  Where another F takes
+      template<int&>, the first is called.
+        a. The value parameters' types are compared, as B148 compares two templates'.
+        b. As B66's c, and the solutions' run below.
 
   That run, 2026-12-23: over every solution of HCP65 but the tests of the host's own programs, LogiCim, Sculpt, the
   Emulator and the IDE, 40 in all, beside the compiler from before the B items.  It found B110 to B113, B116 and B117;

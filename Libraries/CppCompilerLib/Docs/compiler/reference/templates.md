@@ -987,7 +987,9 @@ a specialisation in such a name the specialisation's own symbols.
 <!-- tests TempFunctionRedefinitionRefused TempFunctionReturnTypeInSignature TemplateDeclaredOnly
 TempFunctionTemplateRedeclaredTypeNamedTwoWays TempFunctionTemplatesOfOtherClassesOverload
 TempFunctionTemplatesToldApartByConst TempMemberFunctionsToldApartByConst
-TempFunctionTemplateRedeclaredParameterForms -->
+TempFunctionTemplateRedeclaredParameterForms TempFunctionTemplatesToldApartByValueType
+TempFunctionTemplateValueTypeTwoWays TempFunctionTemplateValueTypeTwiceRefused
+TempFriendTemplateValueType TempFriendTemplateOtherValueTypeRefused -->
 
 A function template defines a function for each list of arguments ([temp.fct] p1).  It may be
 declared and defined later, and called where only its declaration is seen
@@ -1005,9 +1007,15 @@ templates, a call to which is ambiguous, but whose instances are told apart by t
 converted to, `int (*p)(int) = F;` ([temp.over.link] p2, [defns.signature.templ],
 `#!case TempFunctionReturnTypeInSignature`).
 
-The compiler compares parameters' types as written, not their meaning: two templates whose
-non-type parameters differ in type, `template<int (*F)(int)>` and `template<long (*F)(long)>`, are
-refused as one template defined twice ([Where the compiler differs](#where-the-compiler-differs)).
+The template's own parameters are part of its signature too: `template<int* P> int F()` and
+`template<int& P> int F()` are two templates (`#!case TempFunctionTemplatesToldApartByValueType`),
+and a friend declaration names the one with its parameters' types
+(`#!case TempFriendTemplateOtherValueTypeRefused`).  The type of one that is a value is compared as
+it is written when it names a parameter, and as the type it is when it doesn't, so that
+`template<I N>` declares what `template<const int N>` defines
+([`CCPPInstantiator::SameTemplateHeads`], `#!case TempFunctionTemplateValueTypeTwoWays`).
+
+The compiler compares the function's parameters' types as written, not their meaning.
 
 What is written is first made one spelling ([`CCPPSymbolKey::AppendParameter`]):
 
@@ -1202,17 +1210,17 @@ The compiler accepts these, which C++14 refuses:
 - A partial specialisation whose non-type argument is an expression of its parameters,
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
 - A call of two member templates, neither more specialised than the other, which is ambiguous
-  ([Partial ordering](#partial-ordering)): it calls one of them.  Two in a namespace are refused
-  (tried).
+  ([Partial ordering](#partial-ordering)): it calls one of them.  Two in a namespace are refused,
+  unless the call has no arguments, `F<int>()` (tried).
+- A template given for a template parameter whose own value is of another type:
+  `template<template<int*> class T> int F()` takes a `template<int&> struct B` ([temp.arg.template]
+  p3; tried).
 - A `static_assert` or other error in a class template instance named by a function template's
   type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
   only the immediate context's errors soft).
 
 It refuses these, which C++14 takes:
 
-- Two function templates whose non-type parameters differ only in type,
-  `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
-  template is defined twice" ([temp.over.link] p6).
 - A member type that an instance has from a base that depends on its template's parameters, named
   outside any template without `typename`: with `template<class T> struct D : S<T> { };`,
   `D<int>::type n;` where `type` is `S<T>`'s ([temp.res] p2; tried).  `typename D<int>::type n;` is

@@ -213,6 +213,12 @@ public:
 	void					DeclaredDefaultArguments(CCPPSyntaxTemplateDeclaration* pcDeclared, CCPPSyntaxDeclarator* pcDeclaredDeclarator, CCPPSyntaxTemplateDeclaration* pcDefined, CCPPSyntaxDeclarator* pcDefinedDeclarator);
 	CCPPTemplate*			FindFunctionTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator);
 	void					FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
+	bool					SameTemplateHeads(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond);
+	bool					SameHeadKinds(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond);
+	bool					SameHeadTypes(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond, CCPPSyntaxTemplateDeclaration* pcFirstOuter, CCPPSyntaxTemplateDeclaration* pcSecondOuter);
+	bool					SameValueType(CCPPSyntaxParameter* pcFirst, CCPPSyntaxParameter* pcSecond);
+	void					ValueParameterText(CCPPSyntaxParameter* pcParameter, CCPPSyntaxTemplateDeclaration* pcOuter, CChars* pszDest);
+	CCPPSyntaxTemplateDeclaration*	ParameterTemplate(CCPPSyntax* pcParameter);
 	void					DefineTemplate(CCPPTemplate* pcTemplate, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefined, CCPPSyntaxTemplateDeclaration* pcClassDeclaration);
 	void					DeclaredTemplateDefaults(CCPPSyntaxTemplateDeclaration* pcFrom, CCPPSyntaxTemplateDeclaration* pcTo);
 	void					NameParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszWritten, CChars* pszDest);

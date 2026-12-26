@@ -1999,9 +1999,9 @@ void CCPPInstantiator::DeclaredTemplateDefaults(CCPPSyntaxTemplateDeclaration* p
 //////////////////////////////////////////////////////////////////////////
 //
 // The function template of the name pcSymbol is, in its scope, that has
-// this signature (FunctionTemplateSignature): the one a declaration
-// declares again, or a definition defines.  NULL if there is none, and for
-// an operator template, which has no symbol.
+// this signature (FunctionTemplateSignature) and these template parameters
+// (SameTemplateHeads): the one a declaration declares again, or a
+// definition defines.  NULL if there is none.  [temp.over.link] 6
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplate* CCPPInstantiator::FindFunctionTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator)
@@ -2032,11 +2032,164 @@ CCPPTemplate* CCPPInstantiator::FindFunctionTemplate(CCPPSymbol* pcSymbol, CCPPS
 		}
 		szOther.Init();
 		FunctionTemplateSignature(pcTemplate->mpcDeclaration, pcTemplate->FunctionDeclarator(), &szOther);
-		pcFound = szOther.Equals(&szSignature) ? pcTemplate : NULL;
+		pcFound = (szOther.Equals(&szSignature) && SameTemplateHeads(pcTemplate->mpcDeclaration, pcDeclaration)) ? pcTemplate : NULL;
 		szOther.Kill();
 	}
 	szSignature.Kill();
 	return pcFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two templates' parameters are the same, whatever each is called:
+// of the same kinds, and the values among them of the same types, as
+// template<int* P> and template<int& P> aren't.  [temp.over.link] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::SameTemplateHeads(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond)
+{
+	return SameHeadKinds(pcFirst, pcSecond) && SameHeadTypes(pcFirst, pcSecond, pcFirst, pcSecond);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two templates have as many parameters, each a type, a value or a
+// template where the other's is, and a pack where it is; the same for the
+// parameters of one that is a template.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::SameHeadKinds(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond)
+{
+	CCPPSyntaxTemplateDeclaration*	pcOwn;
+	CCPPSyntaxTemplateDeclaration*	pcOther;
+	size							i;
+
+	if (pcFirst->macpParameters.NumElements() != pcSecond->macpParameters.NumElements())
+	{
+		return false;
+	}
+	for (i = 0; i < pcFirst->macpParameters.NumElements(); i++)
+	{
+		if ((pcFirst->macpParameters.GetPtr(i)->GetKind() != pcSecond->macpParameters.GetPtr(i)->GetKind()) || (mpcArguments->IsPackParameter(pcFirst, i) != mpcArguments->IsPackParameter(pcSecond, i)))
+		{
+			return false;
+		}
+		pcOwn = ParameterTemplate(pcFirst->macpParameters.GetPtr(i));
+		pcOther = ParameterTemplate(pcSecond->macpParameters.GetPtr(i));
+		if (((pcOwn != NULL) != (pcOther != NULL)) || (pcOwn && !SameHeadKinds(pcOwn, pcOther)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the values among two templates' parameters, which are of the same
+// kinds, are of the same types: written the same with the parameters of the
+// templates around them, up to pcFirstOuter's and pcSecondOuter's, named by
+// place, or, where they name none of those, one type written two ways.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::SameHeadTypes(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond, CCPPSyntaxTemplateDeclaration* pcFirstOuter, CCPPSyntaxTemplateDeclaration* pcSecondOuter)
+{
+	CCPPSyntax*	pcParameter;
+	CCPPSyntax*	pcOther;
+	CChars		szType;
+	CChars		szOther;
+	bool		bSame;
+	size		i;
+
+	bSame = true;
+	for (i = 0; bSame && (i < pcFirst->macpParameters.NumElements()); i++)
+	{
+		pcParameter = pcFirst->macpParameters.GetPtr(i);
+		pcOther = pcSecond->macpParameters.GetPtr(i);
+		if (ParameterTemplate(pcParameter))
+		{
+			bSame = SameHeadTypes(ParameterTemplate(pcParameter), ParameterTemplate(pcOther), pcFirstOuter, pcSecondOuter);
+		}
+		if (pcParameter->GetKind() != CPPS_Parameter)
+		{
+			continue;
+		}
+		szType.Init();
+		szOther.Init();
+		ValueParameterText((CCPPSyntaxParameter*)pcParameter, pcFirstOuter, &szType);
+		ValueParameterText((CCPPSyntaxParameter*)pcOther, pcSecondOuter, &szOther);
+		bSame = szType.Equals(&szOther);
+		if (!bSame && !strchr(szType.Text(), '$') && !strchr(szOther.Text(), '$'))
+		{
+			bSame = SameValueType((CCPPSyntaxParameter*)pcParameter, (CCPPSyntaxParameter*)pcOther);
+		}
+		szOther.Kill();
+		szType.Kill();
+	}
+	return bSame;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two parameters that are values, whose types name no template's
+// parameter, are of the same type: a function is its pointer, and const of
+// its own isn't of the type.  Two whose types can't be made here are taken
+// to be.  [temp.param] 5, 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::SameValueType(CCPPSyntaxParameter* pcFirst, CCPPSyntaxParameter* pcSecond)
+{
+	SCPP65Type*	psFirst;
+	SCPP65Type*	psSecond;
+
+	mpcDiagnostics->BeginSilentTrial();
+	psFirst = mpcUnit->GetDeclarators()->GetType(pcFirst->mpcSpecifiers, pcFirst->mpcDeclarator, pcFirst);
+	psSecond = mpcUnit->GetDeclarators()->GetType(pcSecond->mpcSpecifiers, pcSecond->mpcDeclarator, pcSecond);
+	mpcDiagnostics->EndSilentTrial();
+	return !psFirst || !psSecond || mpcUnit->GetFunctionDeclarer()->ParameterType(psFirst)->Same(mpcUnit->GetFunctionDeclarer()->ParameterType(psSecond));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of a template's parameter that is a value as it is written, with
+// the parameters of the templates around it, up to pcOuter's, named by
+// place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::ValueParameterText(CCPPSyntaxParameter* pcParameter, CCPPSyntaxTemplateDeclaration* pcOuter, CChars* pszDest)
+{
+	CCPPSyntaxTemplateDeclaration*	pcHead;
+	CCPPSymbolKey					cKey;
+	CCPPSyntax*						pcNode;
+
+	cKey.Init(mpcTokeniser, mpcTree);
+	cKey.AppendParameter(pcParameter, pszDest);
+	cKey.Kill();
+	pcHead = NULL;
+	for (pcNode = pcParameter->mpcParent; pcNode && (pcHead != pcOuter); pcNode = pcNode->mpcParent)
+	{
+		pcHead = CCPPSyntaxTemplateDeclaration::Of(pcNode);
+		if (pcHead)
+		{
+			NameOuterParametersByPlace(pcHead, pszDest);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template a template's parameter is, template<class> class T, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxTemplateDeclaration* CCPPInstantiator::ParameterTemplate(CCPPSyntax* pcParameter)
+{
+	return (pcParameter->GetKind() == CPPS_TypeParameter) ? ((CCPPSyntaxTypeParameter*)pcParameter)->mpcTemplate : NULL;
 }
 
 

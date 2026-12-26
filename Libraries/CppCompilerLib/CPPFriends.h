@@ -107,7 +107,8 @@ protected:
 	bool					NamesTemplate(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, CCPPFunction* pcFunction);
 	bool					SameTemplateType(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcArguments, CCPPClass* pcClass);
 	CCPPTemplateArguments*	SubstitutedArguments(void);
-	bool					SameTemplateParameters(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond);
+	void					AddValueTypes(CCPPSyntaxTemplateDeclaration* pcHead, CArrayCPP65Types* papsTypes);
+	bool					SameTypes(CArrayCPP65Types* papsFirst, CArrayCPP65Types* papsSecond);
 	bool					NamesMemberOf(SCPPFriend* psFriend, CCPPClass* pcClass);
 	bool					IsOfNamespace(SCPPFriend* psFriend, CCPPTemplate* pcTemplate);
 	CCPPSymbol*				ClassSymbol(CCPPSyntaxDeclarator* pcDeclarator);

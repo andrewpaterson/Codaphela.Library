@@ -651,7 +651,7 @@ bool CCPPFriends::NamesTemplate(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, 
 	CCPPTemplateArguments*	pcSelf;
 	CChars					szSelf;
 
-	if (!SameTemplateParameters(psFriend->pcHead, pcTemplate->mpcDeclaration))
+	if (!pcTemplate->mpcDeclaration || !mpcUnit->GetInstantiator()->SameHeadKinds(psFriend->pcHead, pcTemplate->mpcDeclaration))
 	{
 		return false;
 	}
@@ -670,7 +670,8 @@ bool CCPPFriends::NamesTemplate(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, 
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the friend template and pcTemplate, a member of pcClass if that
-// isn't NULL, have the same type for pcArguments, or neither has one.
+// isn't NULL, have the same type for pcArguments, or neither has one, and
+// so have the values among their parameters.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFriends::SameTemplateType(SCPPFriend* psFriend, CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcArguments, CCPPClass* pcClass)
@@ -678,15 +679,20 @@ bool CCPPFriends::SameTemplateType(SCPPFriend* psFriend, CCPPTemplate* pcTemplat
 	SCPPComparedDeclarations	sCompared;
 	CCPPInstantiator*			pcInstantiator;
 	CCPPTemplateArguments*		pcOwn;
+	CArrayCPP65Types			apsFriendValues;
+	CArrayCPP65Types			apsValues;
 	SCPP65Type*					psFriendType;
 	SCPP65Type*					psType;
 	bool						bSame;
 
 	pcInstantiator = mpcUnit->GetInstantiator();
+	apsFriendValues.Init();
+	apsValues.Init();
 	BeginComparing(psFriend, pcTemplate->FunctionDeclarator(), &sCompared);
 	EnterFriend(psFriend, pcInstantiator->RenamedBindings(pcArguments, psFriend->pcHead), pcClass);
 	bSame = NamesMemberOf(psFriend, pcClass);
 	psFriendType = bSame ? mpcUnit->GetDeclarators()->GetDeclaredFunctionType(psFriend->pcSpecifiers, psFriend->pcDeclarator) : NULL;
+	AddValueTypes(psFriend->pcHead, &apsFriendValues);
 	LeaveFriend();
 	if (bSame)
 	{
@@ -695,11 +701,14 @@ bool CCPPFriends::SameTemplateType(SCPPFriend* psFriend, CCPPTemplate* pcTemplat
 		mpcContext->EnterNamespace(pcTemplate->mpcNamespace);
 		mpcContext->EnterBindings(pcOwn);
 		psType = mpcUnit->GetDeclarators()->GetDeclaredFunctionType(pcTemplate->FunctionSpecifiers(), pcTemplate->FunctionDeclarator());
+		AddValueTypes(pcTemplate->mpcDeclaration, &apsValues);
 		mpcContext->LeaveBindings();
 		mpcContext->LeaveNamespace();
-		bSame = (psFriendType && psType) ? psFriendType->Same(psType) : ((psFriendType == psType) && (!psFriend->bDefined || IsWrittenAs(psFriend, pcTemplate)));
+		bSame = SameTypes(&apsFriendValues, &apsValues) && ((psFriendType && psType) ? psFriendType->Same(psType) : ((psFriendType == psType) && (!psFriend->bDefined || IsWrittenAs(psFriend, pcTemplate))));
 	}
 	EndComparing();
+	apsValues.Kill();
+	apsFriendValues.Kill();
 	return bSame;
 }
 
@@ -739,31 +748,51 @@ CCPPTemplateArguments* CCPPFriends::SubstitutedArguments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether two templates have as many parameters, each a type, a value or a
-// template where the other's is, and a pack where it is.
+// Adds the types of a template's parameters that are values, and of those
+// its parameters that are templates have, with the bindings in use: NULL
+// for one that can't be made.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPFriends::SameTemplateParameters(CCPPSyntaxTemplateDeclaration* pcFirst, CCPPSyntaxTemplateDeclaration* pcSecond)
+void CCPPFriends::AddValueTypes(CCPPSyntaxTemplateDeclaration* pcHead, CArrayCPP65Types* papsTypes)
 {
-	CCPPArgumentBinder*	pcBinder;
-	CCPPSyntax*			pcParameter;
-	CCPPSyntax*			pcOther;
-	size				i;
+	CCPPSyntaxTemplateDeclaration*	pcOwn;
+	CCPPSyntaxParameter*			pcParameter;
+	SCPP65Type*						psType;
+	size							i;
 
-	if (!pcSecond || (pcFirst->macpParameters.NumElements() != pcSecond->macpParameters.NumElements()))
+	for (i = 0; i < pcHead->macpParameters.NumElements(); i++)
 	{
-		return false;
-	}
-	pcBinder = mpcUnit->GetArgumentBinder();
-	for (i = 0; i < pcFirst->macpParameters.NumElements(); i++)
-	{
-		pcParameter = pcFirst->macpParameters.GetPtr(i);
-		pcOther = pcSecond->macpParameters.GetPtr(i);
-		if ((pcParameter->GetKind() != pcOther->GetKind()) || (pcBinder->IsPackParameter(pcFirst, i) != pcBinder->IsPackParameter(pcSecond, i)))
+		pcOwn = mpcUnit->GetInstantiator()->ParameterTemplate(pcHead->macpParameters.GetPtr(i));
+		if (pcOwn)
 		{
-			return false;
+			AddValueTypes(pcOwn, papsTypes);
 		}
-		if ((pcParameter->GetKind() == CPPS_TypeParameter) && ((((CCPPSyntaxTypeParameter*)pcParameter)->mpcTemplate != NULL) != (((CCPPSyntaxTypeParameter*)pcOther)->mpcTemplate != NULL)))
+		if (pcHead->macpParameters.GetPtr(i)->GetKind() == CPPS_Parameter)
+		{
+			pcParameter = (CCPPSyntaxParameter*)pcHead->macpParameters.GetPtr(i);
+			psType = mpcUnit->GetDeclarators()->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+			papsTypes->Add(psType ? mpcUnit->GetFunctionDeclarer()->ParameterType(psType) : NULL);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the types are the same one by one, or neither is known.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFriends::SameTypes(CArrayCPP65Types* papsFirst, CArrayCPP65Types* papsSecond)
+{
+	SCPP65Type*	psFirst;
+	SCPP65Type*	psSecond;
+	size		i;
+
+	for (i = 0; i < papsFirst->NumElements(); i++)
+	{
+		psFirst = papsFirst->GetPtr(i);
+		psSecond = papsSecond->GetPtr(i);
+		if ((psFirst && psSecond) ? !psFirst->Same(psSecond) : (psFirst != psSecond))
 		{
 			return false;
 		}
