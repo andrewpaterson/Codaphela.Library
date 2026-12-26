@@ -190,6 +190,7 @@ bool ResampleBicubic(Ptr<CImage> pSource, Ptr<CImage> pDest)
 	float64*				pafDest;
 	bool					bResult;
 
+	//noinspection DuplicatedCode: each filter takes the sizes it works with; the check it starts with is CanResample's.
 	if (!CImageResampleChannel::CanResample(pSource, pDest))
 	{
 		return false;

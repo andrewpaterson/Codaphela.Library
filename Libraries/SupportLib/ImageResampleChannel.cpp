@@ -278,6 +278,7 @@ void CImageResampleChannel::FromInteger(int32 iValue, void* pvRaw)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a switch that stores a value as each type; what is stored is quantised its own way.
 void CImageResampleChannel::FromFloat(float64 fValue, void* pvRaw)
 {
 	if (!mbFloat)

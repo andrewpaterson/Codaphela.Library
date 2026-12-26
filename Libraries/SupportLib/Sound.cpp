@@ -177,6 +177,7 @@ float64 QuantiseSample(float64 fSample, float64 fScale, float64 fMin, float64 fM
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a switch that stores a value as each type; what is stored is quantised its own way.
 void ConvertSampleFromFloat(void* pvSample, EPrimitiveType eType, float64 fSample)
 {
 	switch (eType)
