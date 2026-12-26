@@ -113,7 +113,8 @@ for).
 
 ## Function to pointer
 
-<!-- tests ConvFunctionToPointer ConvMemberFunctionNoAmpersandRefused ConvFunctionReturned -->
+<!-- tests ConvFunctionToPointer ConvMemberFunctionNoAmpersandRefused ConvFunctionReturned
+OverAddressSameType OverAddressOther* -->
 
 An lvalue of a function type converts to a pointer to the function ([conv.func] p1).  So `f` and
 `&f` give the same pointer, a function or a reference to one can be passed for a pointer
@@ -121,6 +122,25 @@ parameter, and `*f` and `**f` are the function again, which converts again
 `#!case ConvFunctionToPointer`.  `decltype(f)` is the function type, `int(int)`, and `decltype(+f)`
 the pointer, `int (*)(int)`.  A function that a call returns by reference is one too: `R()(1)` calls
 it, and `int (*p)(int) = R()` points to it `#!case ConvFunctionReturned`.
+
+The pointer is to the function's own type, however it is written, `int(const int)` and `int(int)`
+being one `#!case OverAddressSameType`.  There is no conversion to a pointer to another function
+type, so with `int g(int)`, `int (*p)(long) = &g` is refused, as it is for an overloaded name
+([over.over] p7, `#!case OverAddressOtherTypeRefused`).  So is it for:
+
+- another result `#!case OverAddressOtherResultRefused` or a `...` more
+  `#!case OverAddressOtherTypeEllipsisRefused`;
+- a global `#!case OverAddressOtherTypeGlobalRefused`, an assignment
+  `#!case OverAddressOtherTypeAssignedRefused`, a result
+  `#!case OverAddressOtherTypeReturnedRefused`, a default argument
+  `#!case OverAddressOtherTypeDefaultArgumentRefused`, and a member by its initialiser
+  `#!case OverAddressOtherTypeFieldRefused`, a constructor's list
+  `#!case OverAddressOtherTypeMemberInitialiserRefused` or in an array
+  `#!case OverAddressOtherTypeElementRefused`;
+- a static member function `#!case OverAddressOtherTypeStaticMemberRefused` and a template's
+  instance `#!case OverAddressOtherTypeInstanceRefused`;
+- a `static_cast` `#!case OverAddressOtherTypeStaticCastRefused`.  A `reinterpret_cast` or the cast
+  notation makes one.
 
 A non-static member function has no such conversion: a pointer to it is made only by `&` and its
 qualified name, so `int (S::*p)() = S::f;` is refused `#!case ConvMemberFunctionNoAmpersandRefused`.

@@ -968,7 +968,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		{
 			if (!mpcContext->GetFunction()->mpsReturn->IsReference())
 			{
-				mpcTypeChecker->ValueFor(pcValue, psValue, false);
+				mpcTypeChecker->ImplicitConvert(mpcTypeChecker->ValueFor(pcValue, psValue, false), psValue, pcValue, pcValue);
 			}
 			CheckReturn(mpcContext->GetFunction(), (CCPPSyntaxReturnStatement*)pcNode);
 			return;

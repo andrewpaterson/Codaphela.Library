@@ -2383,11 +2383,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       solutions, 29 as the HCP65's and 53 as the PC's (4,157 units), gives no error of access or of a friend, and the
       22 HCP65 programs are byte for byte what they were.
       26 cases in Clause11u.txt, 22 in Clause14c.txt.  What it found is B135 to B138.
-  130. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
+  130. Built 2026-12-26 (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
       accepted.  A pointer to a function takes a function of another type where the name isn't overloaded:
       int g(S, int); int (*p)(S, long) = &g;, and p = g; ([conv.func] 1, [over.over] 7).  As an argument it is refused.
         a. The one function found is of the target's type, or it is an error, as for an overloaded name.
         b. As B66's c, and the solutions' run below, as B129's c.
+      Built: CCPP65TypeChecker::FunctionAddress is told the type wanted wherever there is one, and one function is held
+      to it as several are.  A pointer's P{q} took what P(q) does, which this entry didn't say: a list isn't a cast, and
+      it is an error now ([expr.type.conv] 3).  14 cases in Clause13v.txt, three in Clause05w.txt.
   131. Planned (added 2026-12-25, the user's standing rule; found building B126, and older than it): wrong code
       accepted.  A function's address that two using-directives find, one of the same type in each namespace, is the
       first's: int g(int); in M and in N, using namespace M; using namespace N; int (*p)(int) = g; ([over.over] 4).

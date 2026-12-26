@@ -718,7 +718,8 @@ argument.  How the arguments lie on the stack, and the refusals, are on
 
 <!-- tests FunctionalCastForms FunctionalCastFloating FunctionalCastVoid
 FunctionalCastNarrowingRefused FunctionalCastNarrowingCharRefused FunctionalCastTwoWordTypeRefused
-FunctionalCastNoConversionRefused -->
+FunctionalCastNoConversionRefused ExprBracedPointer ExprBracedPointerOtherTypeRefused
+ExprBracedPointerOtherFunctionRefused -->
 
 A type's name followed by an expression in parentheses or a list in braces makes a value of the
 type ([expr.type.conv]):
@@ -739,6 +740,10 @@ type ([expr.type.conv]):
   `int{5}` 5, `S{1, 2}` an aggregate, `C{3, 4}` a constructor's.  A narrowing conversion is
   refused, as it is in every list: `int{3.5}` and `char{300}`, but `Byte{200}` is taken, a constant
   that fits (`#!case FunctionalCastNarrowingRefused`, `#!case FunctionalCastNarrowingCharRefused`).
+  A list isn't a cast, so a pointer's `P{&i}` takes what a `P` is initialised from
+  (`#!case ExprBracedPointer`) and neither a pointer to another type
+  (`#!case ExprBracedPointerOtherTypeRefused`) nor another type's function
+  (`#!case ExprBracedPointerOtherFunctionRefused`), which `P(q)` converts.
 
 Each is a prvalue of type `T`.  The type is one word: a name, a typedef, a template's parameter or
 instance, or a single keyword (`int`, `char`, `bool`).  `unsigned int(3)` is refused

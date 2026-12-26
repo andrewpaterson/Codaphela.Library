@@ -449,6 +449,7 @@ SCPP65Type* CCPP65TypeChecker::Value(CCPPSyntax* pcExpression, SCPP65Type** ppsD
 // The type of an expression's value where a psTo is wanted (NULL when it isn't
 // known): a function's name for a pointer to a function is the overload of that
 // type (&Class::f for a pointer to a member function the member of that type),
+// or the only function of the name, whose own type it is then: psTo's only by a cast,
 // an object is converted by its conversion function to psTo (only an
 // explicit one when bExplicit; what it refers to, if it returns a reference to
 // a number or a pointer), and a list in braces is its one value or zero.
@@ -460,6 +461,7 @@ SCPP65Type* CCPP65TypeChecker::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* ps
 	CCPPSyntaxIdExpression*		pcFunctionName;
 	SCPP65Type*					psMember;
 	SCPP65Type*					psConverted;
+	SCPP65Type*					psFunction;
 
 	if (pcExpression && (pcExpression->GetKind() == CPPS_InitializerList) && psTo && !psTo->IsClass())
 	{
@@ -469,7 +471,9 @@ SCPP65Type* CCPP65TypeChecker::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* ps
 	pcFunctionName = mpcBinder->FunctionNameFor(pcExpression, psTo);
 	if (pcFunctionName)
 	{
-		return FunctionAddress(pcFunctionName, mpcUnit->GetFunctionName(pcFunctionName->mpcName), psTo->psBase) ? psTo : NULL;
+		//[over.over] 7, [conv.func] 1
+		psFunction = FunctionAddress(pcFunctionName, mpcUnit->GetFunctionName(pcFunctionName->mpcName), psTo->psBase);
+		return (psFunction && psFunction->psBase->Equals(psTo->psBase)) ? psTo : psFunction;
 	}
 	pcFunctionName = mpcBinder->MemberFunctionNameFor(pcExpression, psTo);
 	if (pcFunctionName && MemberAddress(pcFunctionName, psTo->psBase, &psMember))
@@ -3490,9 +3494,8 @@ SCPP65Type* CCPP65TypeChecker::ReferenceCast(SCPP65Type* psTo, CCPPSyntax* pcOpe
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSyntax* pcOperand, CCPPSyntax* pcNode)
 {
-	SCPP65Type*				psTo;
-	SCPP65Type*				psFrom;
-	CCPPSyntaxIdExpression*	pcFunction;
+	SCPP65Type*	psTo;
+	SCPP65Type*	psFrom;
 
 	psTo = mpcDeclarators->GetTypeIdType(pcTypeId);
 	if (!psTo)
@@ -3506,12 +3509,6 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 	if (psTo->IsReference())
 	{
 		return ReferenceCast(psTo, pcOperand, pcNode);
-	}
-
-	pcFunction = mpcBinder->FunctionNameFor(pcOperand, psTo);
-	if (pcFunction && !pcFunction->mpcName->IsQualifiedByClass())
-	{
-		return FunctionAddress(pcFunction, mpcUnit->GetFunctionName(pcFunction->mpcName), psTo->psBase) ? psTo : NULL;
 	}
 
 	psFrom = ValueFor(pcOperand, psTo, true);
@@ -3645,10 +3642,11 @@ SCPP65Type* CCPP65TypeChecker::ConstructExpression(CCPPSyntaxConstructExpression
 	}
 	if (papcElements && (papcElements->NumElements() == 1))
 	{
-		if (psType && (pcConstruct->mpcInitializer->GetKind() == CPPS_InitializerList) && !NotNarrowed(papcElements->GetPtr(0), psType))
+		if (psType && (pcConstruct->mpcInitializer->GetKind() == CPPS_InitializerList))
 		{
-			//T{value} doesn't narrow the value, as T(value) may.  [expr.type.conv] 3, [dcl.init.list] 3
-			return NULL;
+			//T{value} is initialised as T t{value}; is, with nothing narrowed and no cast, where T(value) is a cast.
+			//[expr.type.conv] 3, [dcl.init.list] 3
+			return Construct(psType, NULL, pcConstruct->mpcInitializer, pcConstruct) ? psType : NULL;
 		}
 		return CastExpression(pcConstruct->mpcType, papcElements->GetPtr(0), pcConstruct);
 	}
@@ -5536,7 +5534,7 @@ bool CCPP65TypeChecker::KeepsQualifiers(CCPPSyntax* pcValue, SCPP65Type* psTo)
 {
 	SCPP65Type*	psValue;
 
-	psValue = ValueTypeOf(pcValue);
+	psValue = mpcBinder->FunctionNameFor(pcValue, psTo) ? ValueFor(pcValue, psTo, false) : ValueTypeOf(pcValue);
 	if (!psValue)
 	{
 		return true;
@@ -5551,12 +5549,7 @@ bool CCPP65TypeChecker::KeepsQualifiers(CCPPSyntax* pcValue, SCPP65Type* psTo)
 		return BindsCategory(psTo, pcValue, pcValue) && (mpcBinder->BindsToTemporary(psTo, pcValue) || CanBind(psTo, psValue, pcValue));
 	}
 	psValue = psValue->IsArray() ? mpcTypes->Pointer(psValue->psBase) : psValue;
-	if (!mpcBinder->FunctionNameFor(pcValue, psTo) && !ConvertsPointer(psValue, psTo, pcValue, pcValue))
-	{
-		//(A function's name for a pointer to a function is the overload of that type, whatever type it is alone.)
-		return false;
-	}
-	return KeepsPointerQualifiers(psValue, psTo, pcValue);
+	return ConvertsPointer(psValue, psTo, pcValue, pcValue) && KeepsPointerQualifiers(psValue, psTo, pcValue);
 }
 
 
