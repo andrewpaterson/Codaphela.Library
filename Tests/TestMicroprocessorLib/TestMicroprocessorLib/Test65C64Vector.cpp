@@ -16,11 +16,17 @@
 
 #define V65_CPY		0
 #define V65_NOT		1
+#define V65_AND		2
 #define V65_TST		3
+#define V65_OR		4
+#define V65_XOR		5
 #define V65_ADD		6
 #define V65_SUB		8
 #define V65_CMP		10
 #define V65_PCPY	12
+#define V65_PAND	13
+#define V65_POR		14
+#define V65_PXOR	15
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -248,6 +254,69 @@ void Test65C64VectorInvert(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One 16 bit step of an operation on [V] and [W]: what [V] holds after it and the flags.
+//
+//////////////////////////////////////////////////////////////////////////
+void Test65C64VectorOperation(uint8 uiOperation, uint16 uiV, uint16 uiW, uint16 uiExpected, uint16 uiFlags)
+{
+	STest65C64			sTest;
+	CTest65C64Context*	pcContext;
+
+	Test65C64Begin(&sTest, 0x1000);
+	pcContext = sTest.pcContext;
+	pcContext->SetWord(0x2400, uiV);
+	pcContext->SetWord(0x2500, uiW);
+	Test65C64VectorSetup(pcContext, 0x2400, 0x2500, 0);
+	pcContext->Op(Op65Vector(uiOperation, false, false, 0, false, WIDTH65_16));
+	pcContext->Op(Op65Stp());
+
+	Test65C64Reset(&sTest);
+	Test65C64VectorStepSetup(&sTest);
+	Test65C64Step(&sTest);
+	AssertShortHex(uiExpected, pcContext->GetWord(0x2400));
+	AssertShortHex(uiW, pcContext->GetWord(0x2500));
+	AssertShortHex((uint16)(STATUS65_OVERFLOW | uiFlags), Test65C64VectorFlags(&sTest));
+
+	AssertFalse(sTest.cMeta.TickInstruction());
+	Test65C64End(&sTest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every operation's answer, worked out by hand: CFast65C64 shares the code that works it out, so comparing the two
+// doesn't check it.  The "pre" operations' n and z come from [V] as it was, the others' from the answer.
+//
+//////////////////////////////////////////////////////////////////////////
+void Test65C64VectorOperations(void)
+{
+	Test65C64VectorOperation(V65_CPY, 0x9C5A, 0x35F3, 0x35F3, 0);
+	Test65C64VectorOperation(V65_NOT, 0x9C5A, 0x35F3, 0xCA0C, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_AND, 0x9C5A, 0x35F3, 0x1452, 0);
+	Test65C64VectorOperation(V65_AND, 0xF00F, 0x0FF0, 0x0000, STATUS65_ZERO);
+	Test65C64VectorOperation(V65_TST, 0x9C5A, 0xB5F3, 0x9C5A, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_TST, 0xF00F, 0x0FF0, 0xF00F, STATUS65_ZERO);
+	Test65C64VectorOperation(V65_OR, 0x35F3, 0x9C5A, 0xBDFB, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_XOR, 0x35F3, 0x9C5A, 0xA9A9, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_XOR, 0x35F3, 0x35F3, 0x0000, STATUS65_ZERO);
+	Test65C64VectorOperation(V65_ADD, 0x9C5A, 0x35F3, 0xD24D, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_ADD, 0x9C5A, 0x63A6, 0x0000, STATUS65_ZERO);
+	Test65C64VectorOperation(V65_SUB, 0x35F3, 0x9C5A, 0x9999, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_CMP, 0x9C5A, 0x35F3, 0x9C5A, 0);
+	Test65C64VectorOperation(V65_CMP, 0x35F3, 0x9C5A, 0x35F3, STATUS65_NEGATIVE);
+
+	Test65C64VectorOperation(V65_PCPY, 0x9C5A, 0x35F3, 0x35F3, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_PAND, 0x9C5A, 0x35F3, 0x1452, STATUS65_NEGATIVE);
+	Test65C64VectorOperation(V65_PAND, 0x35F3, 0xC000, 0x0000, 0);
+	Test65C64VectorOperation(V65_POR, 0x35F3, 0x9C5A, 0xBDFB, 0);
+	Test65C64VectorOperation(V65_POR, 0x0000, 0x9C5A, 0x9C5A, STATUS65_ZERO);
+	Test65C64VectorOperation(V65_PXOR, 0x35F3, 0x9C5A, 0xA9A9, 0);
+	Test65C64VectorOperation(V65_PXOR, 0x9C5A, 0x9C5A, 0x0000, STATUS65_NEGATIVE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void Test65C64Vector(void)
@@ -262,6 +331,7 @@ void Test65C64Vector(void)
 	Test65C64VectorCopyAddSubtract();
 	Test65C64VectorCompareStop();
 	Test65C64VectorInvert();
+	Test65C64VectorOperations();
 
 	C65C64InstructionFactory::GetInstance()->Kill();
 
