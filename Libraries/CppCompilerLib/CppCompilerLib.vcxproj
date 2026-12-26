@@ -706,6 +706,8 @@
     <None Include="Docs\compiler\reference\special.md" />
     <None Include="Docs\compiler\reference\startup.md" />
     <None Include="Docs\compiler\reference\statements.md" />
+    <None Include="Docs\compiler\reference\templates-deduction.md" />
+    <None Include="Docs\compiler\reference\templates-instantiation.md" />
     <None Include="Docs\compiler\reference\templates.md" />
     <None Include="Docs\compiler\reference\unwinding.md" />
   </ItemGroup>

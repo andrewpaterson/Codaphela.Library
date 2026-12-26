@@ -2095,6 +2095,12 @@
     <None Include="Docs\compiler\reference\statements.md">
       <Filter>Docs\compiler\reference</Filter>
     </None>
+    <None Include="Docs\compiler\reference\templates-deduction.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\templates-instantiation.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
     <None Include="Docs\compiler\reference\templates.md">
       <Filter>Docs\compiler\reference</Filter>
     </None>
