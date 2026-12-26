@@ -2173,49 +2173,7 @@ bool CCharsBase<STRING, TEXT>::EndsWithIgnoreCase(const char* szString) const
 template<class STRING, class TEXT>
 bool CCharsBase<STRING, TEXT>::SubStringEquals(Count iStart, const char* szString) const
 {
-	Count		i;
-	Count		j;
-	Count		uiLen;
-	Count		iSubLen;
-	const char*	szText;
-
-	szText = Text();
-	uiLen = Length();
-	if (uiLen == 0)
-	{
-		iSubLen = CStringLength(szString);
-		if (iSubLen != 0)
-		{
-			return false;
-		}
-		else
-		{
-			return iStart == 0;
-		}
-	}
-
-	if (iStart >= uiLen)
-	{
-		return false;
-	}
-
-	for (i = iStart, j = 0; i < uiLen; i++, j++)
-	{
-		if (szString[j] != 0)
-		{
-			if (szText[i] != szString[j])
-			{
-				return false;
-			}
-		}
-		else
-		{
-			break;
-		}
-	}
-
-	//The text ran out first: szString is longer than what's left of it.
-	return szString[j] == 0;
+	return StringHasAt(Text(), Length(), iStart, szString);
 }
 
 
@@ -2226,34 +2184,7 @@ bool CCharsBase<STRING, TEXT>::SubStringEquals(Count iStart, const char* szStrin
 template<class STRING, class TEXT>
 bool CCharsBase<STRING, TEXT>::SubStringEqualsIgnoreCase(Count iStart, const char* szString) const
 {
-	Count	i;
-	Count	j;
-	Count	uiLen;
-	Count	c1;
-	Count	c2;
-	const char*	szText;
-
-	szText = Text();
-	uiLen = Length();
-	for (i = iStart, j = 0; i < uiLen; i++, j++)
-	{
-		if (szString[j] != 0)
-		{
-			c1 = ToLower(szText[i]);
-			c2 = ToLower(szString[j]);
-			if (c1 != c2)
-			{
-				return false;
-			}
-		}
-		else
-		{
-			break;
-		}
-	}
-
-	//The text ran out first: szString is longer than what's left of it.
-	return szString[j] == 0;
+	return StringHasAtIgnoreCase(Text(), Length(), iStart, szString);
 }
 
 

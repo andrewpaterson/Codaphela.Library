@@ -89,14 +89,24 @@ bool		StartsWithWholeWord(const char* szText, const char* szWord);
 //Whether szText starts with szStart, any text after it (a line's keyword: "+++ b/", "# branch.oid ").
 bool		StringStartsWith(const char* szText, const char* szStart);
 
+char		ToLower(char c);
+char		ToUpper(char c);
+
+//Whether szString is in szText, which is uiLength characters, at iStart.  An empty szString is at every index before
+//uiLength, and at 0 of an empty text.  The string classes' SubStringEquals.  COUNT is size or lsize.
+template<class COUNT>
+bool StringHasAt(const char* szText, COUNT uiLength, COUNT iStart, const char* szString);
+
+//As StringHasAt whatever the case of the letters, but an empty szString is at every index, past the end too.
+template<class COUNT>
+bool StringHasAtIgnoreCase(const char* szText, COUNT uiLength, COUNT iStart, const char* szString);
+
 char*		StrCpySafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCatSafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive);
 void		StrCpySafeStripSurroundingSpaces(char* szDest, char* szSource, size uiMaxLength);
 char*		ToLower(char* szString);
 char*		ToUpper(char* szString);
-char		ToLower(char c);
-char		ToUpper(char c);
 size		StrPrintable(const char* szString);
 size		StrPrintable(const char* szString, size iLength);
 size		StrLen(const char* szString);  //A natural length: MAX_SIZE when szString is that long or longer.  strlen is a size_t.

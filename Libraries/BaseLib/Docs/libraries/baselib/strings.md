@@ -264,7 +264,9 @@ CSV file is one ([`CCSVFileImmutable`]).
   text and equals a [`NULL`].  [`MemICmp`] compares a length of bytes without case ([`MemICmpLarge`] takes an
   [`lsize`] length).  It and [`MemCmp`] order bytes as unsigned, so a byte of 0x80 or more comes after ASCII there and
   before it in [`StringCompare`].  [`StrIStr`] finds one text in another without case.  [`StringStartsWith`] says
-  whether a text starts with another, case counting; neither may be [`NULL`].
+  whether a text starts with another, case counting; neither may be [`NULL`].  [`StringHasAt`] says whether a text of
+  a given length has another at an index, and [`StringHasAtIgnoreCase`] the same without case: the string classes'
+  SubStringEquals are these.
 - **Finding a character.**  [`FindChar`] returns a pointer to the first of a character in a text, or to the last if
   asked to look backwards, and [`NULL`] if there is none.  [`FindCharIndex`] starts at an index and returns how far
   past that index the character is, not its place in the whole text: looking for `.` in `a.b.c` from 2 gives 1.

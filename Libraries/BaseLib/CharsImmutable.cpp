@@ -711,49 +711,7 @@ bool CCharsImmutable::ReadString(CFileReader* pcReader)
 //////////////////////////////////////////////////////////////////////////
 bool CCharsImmutable::SubStringEquals(size iStart, const char* szString) const
 {
-	size		i;
-	size		j;
-	size		uiLen;
-	size		iSubLen;
-	const char*	szText;
-
-	szText = Text();
-	uiLen = Length();
-	if (uiLen == 0)
-	{
-		iSubLen = StrLen(szString);
-		if (iSubLen != 0)
-		{
-			return false;
-		}
-		else
-		{
-			return iStart == 0;
-		}
-	}
-
-	if (iStart >= uiLen)
-	{
-		return false;
-	}
-
-	for (i = iStart, j = 0; i < uiLen; i++, j++)
-	{
-		if (szString[j] != 0)
-		{
-			if (szText[i] != szString[j])
-			{
-				return false;
-			}
-		}
-		else
-		{
-			break;
-		}
-	}
-
-	//The text ran out first: szString is longer than what's left of it.
-	return szString[j] == 0;
+	return StringHasAt(Text(), Length(), iStart, szString);
 }
 
 
@@ -763,33 +721,6 @@ bool CCharsImmutable::SubStringEquals(size iStart, const char* szString) const
 //////////////////////////////////////////////////////////////////////////
 bool CCharsImmutable::SubStringEqualsIgnoreCase(size iStart, const char* szString) const
 {
-	size	i;
-	size	j;
-	size	uiLen;
-	size	c1;
-	size	c2;
-	const char*	szText;
-
-	szText = Text();
-	uiLen = Length();
-	for (i = iStart, j = 0; i < uiLen; i++, j++)
-	{
-		if (szString[j] != 0)
-		{
-			c1 = ToLower(szText[i]);
-			c2 = ToLower(szString[j]);
-			if (c1 != c2)
-			{
-				return false;
-			}
-		}
-		else
-		{
-			break;
-		}
-	}
-
-	//The text ran out first: szString is longer than what's left of it.
-	return szString[j] == 0;
+	return StringHasAtIgnoreCase(Text(), Length(), iStart, szString);
 }
 

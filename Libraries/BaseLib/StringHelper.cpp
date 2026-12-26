@@ -31,6 +31,15 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "StringHelper.h"
 
 
+//StringHasAt and StringHasAtIgnoreCase are called at every place a text is looked for in another, so a copy in each
+//caller is quicker.  On the 65C64 it made a program that looks for texts up to 2KB bigger for no fewer cycles.
+#if defined(__LIBC65__) && !defined(__W65C816__)
+#define STRING_HAS_AT_INLINE	NO_INLINE
+#else
+#define STRING_HAS_AT_INLINE
+#endif // __LIBC65__ && !__W65C816__
+
+
 char	gszDigits[17] = { "0123456789abcdef" };
 char	gszEmptyString[4] = { '\0', '\0', '\0', '\0' };
 
@@ -242,6 +251,62 @@ bool StringStartsWith(const char* szText, const char* szStart)
 {
 	return strncmp(szText, szStart, strlen(szStart)) == 0;
 }
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+//
+////////////////////////////////////////////////////////////////////////////////////
+template<class COUNT>
+STRING_HAS_AT_INLINE bool StringHasAt(const char* szText, COUNT uiLength, COUNT iStart, const char* szString)
+{
+	COUNT	i;
+	COUNT	j;
+
+	if (iStart >= uiLength)
+	{
+		return (iStart == 0) && (szString[0] == 0);
+	}
+
+	for (i = iStart, j = 0; szString[j] != 0; i++, j++)
+	{
+		if ((i >= uiLength) || (szText[i] != szString[j]))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+//
+////////////////////////////////////////////////////////////////////////////////////
+template<class COUNT>
+STRING_HAS_AT_INLINE bool StringHasAtIgnoreCase(const char* szText, COUNT uiLength, COUNT iStart, const char* szString)
+{
+	COUNT	i;
+	COUNT	j;
+
+	for (i = iStart, j = 0; szString[j] != 0; i++, j++)
+	{
+		if ((i >= uiLength) || (ToLower(szText[i]) != ToLower(szString[j])))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//Every type of count there is.
+template bool StringHasAt<size>(const char* szText, size uiLength, size iStart, const char* szString);
+template bool StringHasAtIgnoreCase<size>(const char* szText, size uiLength, size iStart, const char* szString);
+#ifndef SIZE_IS_LSIZE
+template bool StringHasAt<lsize>(const char* szText, lsize uiLength, lsize iStart, const char* szString);
+template bool StringHasAtIgnoreCase<lsize>(const char* szText, lsize uiLength, lsize iStart, const char* szString);
+#endif // SIZE_IS_LSIZE
 
 
 ////////////////////////////////////////////////////////////////////////////////////

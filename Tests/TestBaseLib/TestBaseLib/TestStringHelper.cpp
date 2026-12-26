@@ -874,6 +874,33 @@ void TestHexToString(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A string within a text at its start, its end, past it, and in an empty text.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStringHasAt(void)
+{
+	AssertTrue(StringHasAt("Hello", (size)5, (size)0, "Hello"));
+	AssertTrue(StringHasAt("Hello", (size)5, (size)3, "lo"));
+	AssertFalse(StringHasAt("Hello", (size)5, (size)3, "lo!"));
+	AssertFalse(StringHasAt("Hello", (size)5, (size)3, "LO"));
+	AssertTrue(StringHasAt("Hello", (size)5, (size)4, ""));
+	AssertFalse(StringHasAt("Hello", (size)5, (size)5, ""));
+	AssertFalse(StringHasAt("Hello", (size)5, (size)6, ""));
+	AssertTrue(StringHasAt("", (size)0, (size)0, ""));
+	AssertFalse(StringHasAt("", (size)0, (size)1, ""));
+	AssertFalse(StringHasAt("", (size)0, (size)0, "H"));
+
+	AssertTrue(StringHasAtIgnoreCase("Hello", (size)5, (size)3, "LO"));
+	AssertFalse(StringHasAtIgnoreCase("Hello", (size)5, (size)3, "LO!"));
+	AssertFalse(StringHasAtIgnoreCase("Hello", (size)5, (size)2, "LO"));
+	AssertTrue(StringHasAtIgnoreCase("Hello", (size)5, (size)5, ""));
+	AssertTrue(StringHasAtIgnoreCase("", (size)0, (size)1, ""));
+	AssertFalse(StringHasAtIgnoreCase("", (size)0, (size)0, "H"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStringHelper(void)
@@ -906,6 +933,7 @@ void TestStringHelper(void)
 	TestMemICmpLarge();
 	TestNumberOfDigits();
 	TestHexToString();
+	TestStringHasAt();
 
 	TestStatistics();
 }
