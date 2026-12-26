@@ -96,9 +96,9 @@ protected:
 	bool					BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings, SCPPArgumentSources* psSources);
 	CCPPFunction*			EntityFunction(CCPPSyntaxIdExpression* pcEntity, SCPP65Type* psType);
 	bool					BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments);
-	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, size uiDeducedFirst, CChars* pszArguments);
-	bool					BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeducedPacks* pasPacks, size uiParameter, CChars* pszArguments);
-	bool					BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CChars* pszArguments);
+	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources);
+	SCPPDeducedPack*		DeducedPack(CArrayCPPDeducedPacks* pasPacks, size uiParameter);
+	bool					BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, CChars* pszArguments);
 	void					AppendMangledValue(CChars* pszArguments, int64 lliValue);
 };
 

@@ -53,6 +53,7 @@ public:
 	CCPPSyntaxFunctionSuffix*	GetFunctionSuffix(void);
 	CCPPSyntaxName*			GetName(void) const;
 	size					NumPointers(void);
+	bool					IsPack(void) const;
 	CCPPSyntaxPointerOperator*	GetPointer(size uiIndex);
 };
 

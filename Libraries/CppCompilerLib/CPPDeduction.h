@@ -37,7 +37,7 @@ class CCPPDiagnostics;
 //template, Deduce is given the call's arguments, and what it found is kept here: for each of the template's
 //parameters the type deduced, or NULL if none was, for a parameter that isn't a type its value, and for a
 //template template parameter a class that is an instance of the template deduced.  A parameter
-//pack's types follow the last parameter's.  The unit binds them (BindArguments), with the defaults for those
+//pack's types or values are in GetPacks.  The unit binds them (BindArguments), with the defaults for those
 //not deduced.
 class CCPPDeduction
 {
@@ -65,8 +65,13 @@ public:
 
 protected:
 	bool				KnownPackSize(CCPPSyntaxParameter* pcParameter, size* puiSize);
+	void				DeduceElements(CCPPSyntaxParameter* pcParameter, CArrayCPP65Types* papsArguments, CArraySyntax* papcArguments, size uiFirst);
+	void				DeduceElement(CCPPDeduction* pcElement, CArrayCPPDeducedPacks* pasFound);
+	void				FindPacks(CCPPSyntax* pcPattern, CArrayCPPDeducedPacks* pasFound);
+	void				AddPacks(CArrayCPPDeducedPacks* pasFound);
+	void				AddPack(SCPPDeducedPack* psFound);
 	void				DeduceParameters(CCPPSyntaxFunctionSuffix* pcSuffix, CArrayCPP65Types* papsArguments, CArraySyntax* papcArguments);
-	bool				DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP65Types* papsArguments, CArraySyntax* papcArguments, size i);
+	void				DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP65Types* papsArguments, CArraySyntax* papcArguments, size i);
 	SCPP65Type*			WithoutQualifiersOf(CCPPSyntaxDeclSpecifiers* pcSpecifiers, SCPP65Type* psType);
 	bool				HasArray(CCPPSyntaxDeclarator* pcDeclarator);
 	SCPP65Type*			StripDeclarator(CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type* psType);
@@ -83,7 +88,8 @@ protected:
 	void				DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType);
 	void				DeduceValue(CCPPSymbol* pcSymbol, int64 lliValue);
 	CCPPSymbol*			GetArgumentSymbol(CCPPSyntax* pcArgument);
-	bool				DeducePack(CCPPSyntax* pcArgument, CCPPTemplateArguments* pcArguments, size uiFirst);
+	void				DeduceArgument(CCPPSyntax* pcArgument, SCPPBinding* psBinding);
+	bool				DeducePack(CCPPSyntax* pcArgument, CArrayCPPBindings* pasArguments, size uiFirst);
 	void				DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* papsTypes);
 	SCPPDeducedPack*	FindPack(size uiParameter);
 	bool				SameTypes(CArrayCPP65Types* papsTypes, CArrayCPP65Types* papsOthers);
@@ -122,6 +128,7 @@ class CCPPPatternMatch
 protected:
 	CCPPUnit*					mpcUnit;
 	CCPPDiagnostics*			mpcDiagnostics;	//Where its errors go: the unit's.
+	CCPPSyntaxTemplateDeclaration*	mpcDeclaration;	//The template's, whose parameters are deduced.
 	CCPPTemplateArguments*		mpcDeduced;		//The parameters, deduced as the pattern is matched.  The unit's.
 	CArrayCPPDeferredPatterns	masDeferred;
 	int							miScore;
@@ -135,6 +142,7 @@ public:
 	bool					MatchParameter(CCPPSyntaxParameter* pcParameter, SCPP65Type* psType);
 	CCPPTemplateArguments*	GetDeduced(void) const;
 	int						GetScore(void) const;
+	static void				FlattenArguments(CCPPTemplateArguments* pcArguments, CArrayCPPBindings* pasArguments);
 
 protected:
 	bool					MatchPattern(CArraySyntax* papcPattern, CCPPTemplateArguments* pcArguments);
@@ -152,12 +160,14 @@ protected:
 	bool					Deduce(SCPPBinding* psBinding, SCPP65Type* psType);
 	SCPP65Type*				ElementType(SCPP65Type* psType);
 	SCPP65Type*				WithoutQualifiers(SCPP65Type* psType, bool bConst, bool bVolatile);
-	void					FlattenArguments(CCPPTemplateArguments* pcArguments, CArrayCPPBindings* pasArguments);
 	bool					PatternParts(CCPPSyntax* pcPattern, CCPPSyntaxDeclSpecifiers** ppcSpecifiers, CCPPSyntaxDeclarator** ppcDeclarator);
 	bool					IsPackExpansion(CCPPSyntax* pcPattern);
 	SCPPBinding*			ExpandedParameter(CCPPSyntax* pcPattern);
 	CCPPSyntaxNamedTypeSpecifier*	NamedType(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	bool					MatchPack(SCPPBinding* psPack, CArrayCPPBindings* pasArguments, size uiFirst);
+	bool					MatchElements(CCPPSyntax* pcPattern, CArrayCPPBindings* pasArguments, size uiFirst);
+	bool					TakeElement(SCPPBinding* psPack, SCPPDeducedPack* psFound);
+	bool					SamePack(SCPPBinding* psPack, SCPPDeducedPack* psFound);
 };
 
 

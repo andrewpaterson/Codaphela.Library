@@ -250,7 +250,8 @@ public:
 	CCPPClass*				InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, CChars* pszArguments, CCPPSyntax* pcNode);
 	CCPPClass*				PlaceholderClass(CCPPSymbol* pcParameter);
 	CCPPTemplate*			PlaceholderTemplate(CCPPSyntaxTypeParameter* pcParameter);
-	CCPPTemplateArguments*	BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode, bool bTemplates = false);
+	CCPPTemplateArguments*	BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode, bool bTemplates = false, bool bPacks = false);
+	bool					IsPackElement(SCPP65Type* psType, CCPPSyntaxTemplateDeclaration* pcDeclaration);
 	CCPPClass*				InstantiateClassAsItself(CCPPTemplate* pcTemplate);
 	CCPPFunction*			InstantiateFunctionAsItself(CCPPTemplate* pcTemplate);
 	CCPPClass*				UndefinedInstance(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CCPPSyntax* pcNode);

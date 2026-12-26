@@ -412,7 +412,7 @@ CCPPFunction* CCPPOverloads::ConversionInstance(CCPPTemplate* pcTemplate, SCPP65
 		cDeduction.Init(mpcUnit, pcTemplate);
 		cDeduction.DeduceConversion(pcType, psTo);
 		szArguments.Init();
-		pcBindings = mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues());
+		pcBindings = mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 		pcFunction = pcBindings ? mpcUnit->GetInstantiator()->InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 		szArguments.Kill();
 		cDeduction.Kill();
@@ -4025,6 +4025,7 @@ void CCPPOverloads::MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiAr
 	size				i;
 	size				j;
 	bool				bLess;
+	bool				bAsMuch;
 
 	apcKept.Init();
 	for (i = 0; i < papcTemplates->NumElements(); i++)
@@ -4034,7 +4035,12 @@ void CCPPOverloads::MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiAr
 		for (j = 0; !bLess && (j < papcTemplates->NumElements()); j++)
 		{
 			pcOther = papcTemplates->GetPtr(j);
-			bLess = (pcOther != pcTemplate) && AtLeastAsSpecialised(pcOther, pcTemplate, uiArguments, pcNode) && !AtLeastAsSpecialised(pcTemplate, pcOther, uiArguments, pcNode);
+			if ((pcOther != pcTemplate) && AtLeastAsSpecialised(pcOther, pcTemplate, uiArguments, pcNode))
+			{
+				//As specialised as each other, f(T) is before f(T, U...).  [temp.deduct.partial] 11
+				bAsMuch = AtLeastAsSpecialised(pcTemplate, pcOther, uiArguments, pcNode);
+				bLess = !bAsMuch || (EndsWithPackAfter(pcTemplate, uiArguments) && !EndsWithPackAfter(pcOther, 0));
+			}
 		}
 		if (!bLess)
 		{
@@ -4059,9 +4065,9 @@ void CCPPOverloads::MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiAr
 // first uiArguments parameters: pcSecond's template parameters can be
 // deduced from pcFirst's parameter types, with pcFirst's own template
 // parameters standing for types and templates of their own (BindAsItself), so that
-// pcSecond's parameters are then those types.  A pack of pcFirst's
-// parameters deduces no parameter of pcSecond's that isn't one (f(T)
-// before f(T...)).  Of two references deduced from each other, an lvalue
+// pcSecond's parameters are then those types.  A pack of pcFirst's is one
+// type of its pattern (A*...), and deduces no parameter of pcSecond's that
+// isn't a pack (f(T) before f(T...)).  Of two references deduced from each other, an lvalue
 // reference is the more specialised, then the more const or volatile one
 // (f(const T&) before f(T&)).  Conversion functions are compared by the
 // types they convert to.  [temp.deduct.partial] 3, 8, 9
@@ -4077,11 +4083,10 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 	CChars					szArguments;
 	SCPP65Type*				psFirst;
 	SCPP65Type*				psSecond;
+	size					uiFirstPack;
+	size					uiSecondPack;
 	size					i;
-	size					uiCompared;
 	bool					bResult;
-	bool					bFirstPack;
-	bool					bSecondPack;
 	CCPPSyntaxTypeId*		pcConversion;
 
 	pcConversion = ConversionType(pcSecond);
@@ -4089,8 +4094,8 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 	apsFirst.Init();
 	apsSecond.Init();
 	szArguments.Init();
-	pcBindings = mpcUnit->GetInstantiator()->BindAsItself(pcFirst->mpcDeclaration, &szArguments, pcNode, true);
-	bResult = pcBindings && TemplateParameterTypes(pcFirst, pcBindings, uiArguments, &apsFirst);
+	pcBindings = mpcUnit->GetInstantiator()->BindAsItself(pcFirst->mpcDeclaration, &szArguments, pcNode, true, true);
+	bResult = pcBindings && TemplateParameterTypes(pcFirst, pcBindings, uiArguments, &apsFirst, &uiFirstPack);
 	szArguments.Clear();
 	if (bResult)
 	{
@@ -4111,26 +4116,16 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 		}
 		apsDeduce.Kill();
 		pcBindings = mpcUnit->GetArgumentBinder()->BindArguments(pcSecond, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+		bResult = pcBindings && !DeducesFromPack(pcFirst, cDeduction.GetTypes());
 		cDeduction.Kill();
-		bResult = pcBindings && TemplateParameterTypes(pcSecond, pcBindings, uiArguments, &apsSecond);
+		bResult = bResult && TemplateParameterTypes(pcSecond, pcBindings, uiArguments, &apsSecond, &uiSecondPack);
 	}
-	uiCompared = 0;
 	if (bResult)
 	{
-		//TemplateParameterTypes stops at a pack.
-		bFirstPack = HasPackAt(pcFirst, apsFirst.NumElements(), uiArguments);
-		bSecondPack = HasPackAt(pcSecond, apsSecond.NumElements(), uiArguments);
-		if (bFirstPack && (!bSecondPack || (apsSecond.NumElements() > apsFirst.NumElements())))
-		{
-			bResult = false;
-		}
-		else if (!bSecondPack && (apsSecond.NumElements() != apsFirst.NumElements()))
-		{
-			bResult = false;
-		}
-		uiCompared = (apsFirst.NumElements() < apsSecond.NumElements()) ? apsFirst.NumElements() : apsSecond.NumElements();
+		//The types of pcFirst's pack are for one of pcSecond's.  [temp.deduct.partial] 8
+		bResult = (apsSecond.NumElements() == apsFirst.NumElements()) && ((uiFirstPack >= apsFirst.NumElements()) || (uiSecondPack <= uiFirstPack));
 	}
-	for (i = 0; bResult && (i < uiCompared); i++)
+	for (i = 0; bResult && (i < apsFirst.NumElements()); i++)
 	{
 		//A parameter taken by value takes its argument's type without its own const.  [temp.deduct.partial] 7
 		psFirst = apsFirst.GetPtr(i);
@@ -4157,22 +4152,37 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a function template's parameter at uiIndex is a pack, the index
-// being one of a call's uiArguments.
+// Whether a function template's last parameter is a pack, and comes after
+// the ones a call's uiArguments are for.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::HasPackAt(CCPPTemplate* pcTemplate, size uiIndex, size uiArguments)
+bool CCPPOverloads::EndsWithPackAfter(CCPPTemplate* pcTemplate, size uiArguments)
 {
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
-	CCPPSyntaxParameter*		pcParameter;
 
 	pcSuffix = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetFunctionSuffix() : NULL;
-	if (!pcSuffix || (uiIndex >= uiArguments) || (uiIndex >= pcSuffix->macpParameters.NumElements()))
+	return pcSuffix && (pcSuffix->macpParameters.NumElements() > uiArguments) && pcSuffix->EndsWithPack();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a parameter that isn't a pack was deduced as an element of one of
+// pcFirst's packs, bound to itself (IsPackElement): Box<T> from Box<A...>.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::DeducesFromPack(CCPPTemplate* pcFirst, CArrayCPP65Types* papsDeduced)
+{
+	size	i;
+
+	for (i = 0; i < papsDeduced->NumElements(); i++)
 	{
-		return false;
+		if (mpcUnit->GetInstantiator()->IsPackElement(papsDeduced->GetPtr(i), pcFirst->mpcDeclaration))
+		{
+			return true;
+		}
 	}
-	pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(uiIndex);
-	return (pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack;
+	return false;
 }
 
 
@@ -4195,11 +4205,12 @@ CCPPSyntaxTypeId* CCPPOverloads::ConversionType(CCPPTemplate* pcTemplate)
 //
 // The types of a function template's first uiArguments parameters with
 // its template parameters bound as pcBindings says, or the type a conversion
-// function converts to.  False if one can't be worked out (a pack is the end
-// of them).
+// function converts to.  A function parameter pack is as many as its packs
+// have; *puiPack is where it starts, or past them all.  False if one can't be
+// worked out.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, size uiArguments, CArrayCPP65Types* papsTypes)
+bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, size uiArguments, CArrayCPP65Types* papsTypes, size* puiPack)
 {
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
 	CCPPSyntaxParameter*		pcParameter;
@@ -4208,6 +4219,7 @@ bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplat
 	size						i;
 	bool						bResult;
 
+	*puiPack = ARRAY_ELEMENT_NOT_FOUND;
 	pcSuffix = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetFunctionSuffix() : NULL;
 	if (!pcSuffix)
 	{
@@ -4229,16 +4241,11 @@ bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplat
 	for (i = 0; bResult && (i < uiArguments) && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		if ((pcParameter->GetKind() != CPPS_Parameter) || (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack))
+		if (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->IsPack() && (*puiPack == ARRAY_ELEMENT_NOT_FOUND))
 		{
-			break;
+			*puiPack = papsTypes->NumElements();
 		}
-		psType = mpcUnit->GetDeclarators()->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-		bResult = psType != NULL;
-		if (bResult)
-		{
-			papsTypes->Add(psType);
-		}
+		bResult = mpcUnit->GetDeclarators()->ParameterDeclares(pcParameter, papsTypes);
 	}
 	mpcUnit->GetContext()->LeaveBindings();
 	pcBindings->mpcOuter = NULL;
@@ -4430,12 +4437,13 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
 	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
 	CCPPSyntaxParameter*		pcParameter;
+	CArrayCPP65Types			apsDeclared;
 	SCPP65Type*					psArgument;
 	SCPP65Type*					psParameter;
 	CCPPFunction*				pcInstance;
 	SCPPSubstitution			sSubstitution;
+	size						uiParameters;
 	bool						bTakes;
-	bool						bPack;
 	int							iRank;
 	size						i;
 
@@ -4490,51 +4498,45 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 		}
 		mpcUnit->GetContext()->EnterBindings(pcBindings);
 		pcSuffix = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetFunctionSuffix() : NULL;
-		bPack = false;
-		for (i = 0; bTakes && !bPack && pcSuffix && (i < pcSuffix->macpParameters.NumElements()) && (i < apsArguments.NumElements()); i++)
+		apsDeclared.Init();
+		for (i = 0; bTakes && pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
 		{
+			//A parameter the call leaves to its default argument has a type that can be formed too, or the template
+			//is passed over: F(T t, typename T::X* = 0) for a T without X.  [temp.deduct] 8
 			pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-			bPack = pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack;
+			bTakes = mpcUnit->GetDeclarators()->ParameterDeclares(pcParameter, &apsDeclared) && ((apsDeclared.NumElements() <= apsArguments.NumElements()) || !pcParameter->mpcDeclarator || !pcParameter->mpcDeclarator->IsPack());
+		}
+		uiParameters = apsDeclared.NumElements();
+		bTakes = bTakes && pcSuffix && ((apsArguments.NumElements() <= uiParameters) || pcSuffix->mbVariadic);
+		for (i = 0; bTakes && (i < uiParameters) && (i < apsArguments.NumElements()); i++)
+		{
 			psArgument = apsArguments.GetPtr(i);
-			if (bPack || !psArgument)
+			psParameter = apsDeclared.GetPtr(i);
+			if (!psArgument)
 			{
 				continue;
 			}
-			psParameter = mpcUnit->GetDeclarators()->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcNode);
 			psArgument = psArgument->WithoutReference();
 			if (psArgument->IsMemberPointer() && psArgument->psBase && psArgument->psBase->IsFunction())
 			{
-				bTakes = psParameter && psParameter->Equals(psArgument);
+				bTakes = psParameter->Equals(psArgument);
+				continue;
 			}
-			else if (psParameter)
+			iRank = ConversionRank(psParameter, apsArguments.GetPtr(i), papcArguments->GetPtr(i), bUserDefined);
+			bTakes = iRank != CPPCR_None;
+			if (aiRanks)
 			{
-				iRank = ConversionRank(psParameter, apsArguments.GetPtr(i), papcArguments->GetPtr(i), bUserDefined);
-				bTakes = iRank != CPPCR_None;
-				if (aiRanks)
-				{
-					aiRanks[i] = iRank;
-				}
-				if (apsParameters)
-				{
-					apsParameters[i] = psParameter;
-				}
+				aiRanks[i] = iRank;
+			}
+			if (apsParameters)
+			{
+				apsParameters[i] = psParameter;
 			}
 		}
-
-		//A parameter the call leaves to its default argument has a type that can be formed too, or the template is
-		//passed over: F(T t, typename T::X* = 0) for a T without X.  [temp.deduct] 8
-		for (; bTakes && !bPack && pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
-		{
-			pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-			bPack = pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack;
-			if (!bPack)
-			{
-				bTakes = mpcUnit->GetDeclarators()->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcNode) != NULL;
-			}
-		}
+		apsDeclared.Kill();
 
 		//An argument f(...) takes is the worst match there is.  [over.ics.ellipsis]
-		for (i = pcSuffix ? pcSuffix->macpParameters.NumElements() : 0; aiRanks && !bPack && pcSuffix && pcSuffix->mbVariadic && (i < papcArguments->NumElements()); i++)
+		for (i = uiParameters; aiRanks && pcSuffix && pcSuffix->mbVariadic && (i < papcArguments->NumElements()); i++)
 		{
 			aiRanks[i] = CPPCR_Ellipsis;
 		}

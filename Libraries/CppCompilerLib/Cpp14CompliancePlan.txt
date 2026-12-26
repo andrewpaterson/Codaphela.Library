@@ -2442,11 +2442,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: the cause was the outer function's, which gave places to its local classes' members' variables as if they
       were its own (CCPPUnit::AllocateLocals); a function with a local class may have a smaller frame.  Two cases in
       Clause09t.txt.
-  136. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
+  136. Built 2026-12-26 (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
       refused.  A pack deduced by a call from a pattern of its own: template<class... A> int F(A*...); called
       F("a", "b"), "const char* becomes const char** only by a cast" ([temp.deduct.call] 1).
         a. Each argument is deduced against the pattern.
         b. As B66's c.
+      Built: a pack is any parameter whose pattern has a "..." in it (CCPPSyntaxDeclarator::IsPack),
+      CCPPDeduction::DeducePack deduces every pack the pattern names from each argument, and the arguments written for
+      one are its first.  It is the same code that deduces from a class template's instance, matches a partial
+      specialisation and orders two templates, and these were wrong there before it and are right now, which this entry
+      didn't say: Tuple<H, T...>, Tuple<T> and Tuple<T*...> of a variadic class template's instance; a specialisation
+      X<T*...>; F(T) beside F(T, A...), and F(T, A...) beside F(A...), which were ambiguous or chosen wrongly; F(T*)
+      beside F(const T&) of a string literal; and a cast of a string literal or a function to A&&.  12 cases in
+      Clause14c.txt.
   137. Planned (added 2026-12-26, the user's standing rule; found building B129, and older than it): valid code
       refused.  A friend template defined in its class, template<class T> friend int F(const C& c, T) { return c.v; }:
       F(c, 1) finds no function, or where F is declared before the class, is a call of one that is never defined

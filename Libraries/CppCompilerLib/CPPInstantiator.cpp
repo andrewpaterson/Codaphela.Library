@@ -3259,17 +3259,21 @@ CCPPTemplate* CCPPInstantiator::PlaceholderTemplate(CCPPSyntaxTypeParameter* pcP
 //
 // A template's parameters bound to themselves: each type parameter to
 // its placeholder class, each value parameter to a value that isn't
-// known (it is 1 where one is needed), a pack to nothing.  A template for
-// a parameter is bound to its PlaceholderTemplate if bTemplates, for a
-// template whose types are compared but whose body isn't looked at.  NULL
-// if the template has a parameter that can't be.
+// known (it is 1 where one is needed), a pack to nothing.  For a template
+// whose types are compared but whose body isn't looked at, a template for a
+// parameter is bound to its PlaceholderTemplate (bTemplates), and a pack of
+// types to its placeholder alone (bPacks), so that what is made of its
+// elements (A*...) is a type too (IsPackElement).  NULL if the template has a
+// parameter that can't be.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode, bool bTemplates)
+CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode, bool bTemplates, bool bPacks)
 {
 	CCPPTemplateArguments*		pcBindings;
 	CArrayCPP65Types			apsTypes;
 	CArrayInt64					alliValues;
+	CArrayCPPDeducedPacks		asPacks;
+	SCPPDeducedPack*			psPack;
 	CCPPSyntax*					pcParameter;
 	CCPPSyntaxTypeParameter*	pcType;
 	size						i;
@@ -3277,6 +3281,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 
 	apsTypes.Init();
 	alliValues.Init();
+	asPacks.Init();
 	bBound = true;
 	for (i = 0; bBound && (i < pcDeclaration->macpParameters.NumElements()); i++)
 	{
@@ -3289,6 +3294,14 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 				//Nothing at its place: the parameters after it (a function template's) keep theirs.
 				apsTypes.Add(NULL);
 				alliValues.Add(0);
+				if (bPacks && pcType->mpcSymbol && !pcType->mpcTemplate)
+				{
+					psPack = asPacks.Add();
+					psPack->uiParameter = i;
+					psPack->papsTypes = mpcUnit->GetPacks()->NewPack();
+					psPack->papsTypes->Add(PlaceholderClass(pcType->mpcSymbol)->mpsType);
+					psPack->palliValues = NULL;
+				}
 				continue;
 			}
 			bBound = pcType->mpcSymbol && (!pcType->mpcTemplate || bTemplates);
@@ -3304,7 +3317,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 		}
 		else if (pcParameter->GetKind() == CPPS_Parameter)
 		{
-			if (((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->mbPack)
+			if (((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->IsPack())
 			{
 				apsTypes.Add(NULL);
 				alliValues.Add(0);
@@ -3323,7 +3336,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 	if (bBound)
 	{
 		mpcDiagnostics->BeginQuiet();
-		pcBindings = mpcArguments->BindArguments(pcDeclaration, NULL, &apsTypes, pszArguments, pcNode, &alliValues);
+		pcBindings = mpcArguments->BindArguments(pcDeclaration, NULL, &apsTypes, pszArguments, pcNode, &alliValues, &asPacks);
 		mpcDiagnostics->EndQuiet();
 	}
 	if (pcBindings)
@@ -3334,6 +3347,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 			pcBindings->macBindings.Get(i)->bSelf = true;
 		}
 	}
+	asPacks.Kill();
 	alliValues.Kill();
 	apsTypes.Kill();
 	return pcBindings;
@@ -3566,12 +3580,38 @@ static bool ArgumentsExpandPack(CArraySyntax* papcArguments)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a type (or what it points to) is the element that stands for one
+// of the declaration's packs of types (BindAsItself), which a parameter that
+// isn't a pack can't be: H of <H, T...> isn't the first of <T...>.
+// [temp.deduct.type] 10
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::IsPackElement(SCPP65Type* psType, CCPPSyntaxTemplateDeclaration* pcDeclaration)
+{
+	size	i;
+
+	while (psType && psType->IsPointer())
+	{
+		psType = psType->psBase;
+	}
+	for (i = 0; psType && psType->IsClass() && psType->pcClass->mbPlaceholder && (i < pcDeclaration->macpParameters.NumElements()); i++)
+	{
+		if (mpcArguments->IsPackParameter(pcDeclaration, i) && (psType->pcClass->mpcSymbol == pcDeclaration->ParameterSymbol(i)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the partial specialisation pcFirst is at least as specialised as
 // pcSecond: pcSecond's pattern matches pcFirst's arguments with pcFirst's
 // parameters standing for types and values of their own.  A pack standing
 // for itself is no list of arguments a pattern without a pack matches, so
-// <T, Args...> is not as specialised as <T> (bound as itself, Args would
-// be empty).  *pbKnown false if that couldn't be worked out.
+// <T, Args...> is not as specialised as <T>, nor <Args...> as <T, Args...>.  *pbKnown false if that couldn't be worked out.
 // [temp.class.order] 1, [temp.deduct.type] 9
 //
 //////////////////////////////////////////////////////////////////////////
@@ -3581,6 +3621,7 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	CCPPTemplateArguments*	pcSelf;
 	CCPPTemplateArguments*	pcArguments;
 	CChars					szArguments;
+	size					i;
 	bool					bMatches;
 
 	if (ArgumentsExpandPack(&pcFirst->mpcPattern->macpTemplateArguments) && !ArgumentsExpandPack(&pcSecond->mpcPattern->macpTemplateArguments))
@@ -3593,7 +3634,7 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	pcArguments = NULL;
 	szArguments.Init();
 	mpcDiagnostics->BeginTrial();
-	pcSelf = BindAsItself(pcFirst->mpcDeclaration, &szArguments, pcNode);
+	pcSelf = BindAsItself(pcFirst->mpcDeclaration, &szArguments, pcNode, false, true);
 	szArguments.Clear();
 	if (pcSelf)
 	{
@@ -3608,6 +3649,10 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 		mpcContext->EnterBindings(PatternBindings(pcSecond));
 		cMatch.Init(mpcUnit, pcSecond->mpcDeclaration);
 		bMatches = cMatch.Match(&pcSecond->mpcPattern->macpTemplateArguments, pcArguments);
+		for (i = 0; bMatches && (i < cMatch.GetDeduced()->macBindings.NumElements()); i++)
+		{
+			bMatches = !IsPackElement(cMatch.GetDeduced()->macBindings.Get(i)->psType, pcFirst->mpcDeclaration);
+		}
 		mpcContext->LeaveBindings();
 		cMatch.Kill();
 	}

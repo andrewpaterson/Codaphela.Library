@@ -1623,14 +1623,18 @@ void CCPPUnit::AddParameters(CCPPFunction* pcFunction, CCPPSyntaxDeclarator* pcD
 	j = 0;
 	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
 	{
-		//A function parameter pack (Args... args, or a generic lambda's auto... args), which is the last, is as
-		//many parameters as the function has more than the others declared.
+		//A function parameter pack (Args... args, or a generic lambda's auto... args) that is the last is as many
+		//parameters as the function has more than the others declared.  One before others is the class's, and as
+		//many as that has.
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		bPack = pcSuffix->EndsWithPack() && (i + 1 == pcSuffix->macpParameters.NumElements());
+		bPack = pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->IsPack();
 		uiPack = (j < pcFunction->mapsParameters.NumElements()) ? 1 : 0;
 		if (bPack)
 		{
-			uiPack = pcFunction->mapsParameters.NumElements() - j;
+			if ((i + 1 == pcSuffix->macpParameters.NumElements()) || !mcPacks.ParameterPackSize(pcParameter, &uiPack))
+			{
+				uiPack = pcFunction->mapsParameters.NumElements() - j;
+			}
 			if (pcParameter->mpcSymbol)
 			{
 				GetFunctionPacks()->Add(pcParameter->mpcSymbol);
