@@ -123,6 +123,7 @@ void CSetBlock::ReInit(void)
 	fNodeCompare = mapArray.GetCompare();
 	pcMalloc = mpcMalloc;
 	fCompare = mfCompare;
+	//noinspection DuplicatedCode: CMapBlock's, over nodes of its own type: the two classes share no base.
 	bOverwrite = mbOverwrite;
 	pcDataFree = mpcDataFree;
 	pcDataIO = mpcDataIO;
@@ -180,6 +181,7 @@ void* CSetBlock::Put(const void* pvData, size iDataSize)
 	bool		bResult;
 	void*		pvExistingData;
 
+	//noinspection DuplicatedCode: CMapBlock's, over nodes of its own type: the two classes share no base.
 	if (iDataSize > MAX_KEY_SIZE)
 	{
 		gcLogger.Error2(__METHOD__, " Data too long.  Cannot Put.", NULL);
@@ -241,6 +243,7 @@ bool CSetBlock::Remove(const void* pvData, size iDataSize)
 {
 	SSNode*		psNode;
 
+	//noinspection DuplicatedCode: CMapBlock's, over nodes of its own type: the two classes share no base.
 	psNode = GetNode(pvData, iDataSize);
 	if (psNode)
 	{
@@ -446,6 +449,7 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 
 	//noinspection UndescribedMethod: ArrayBlockSorted.md has its section.
 	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, fCompare ? &CompareSNode : &CompareSNodeData, ARRAY_FILE_POINTER_SIZE, sizeof(SSNode*));
+	//noinspection DuplicatedCode: CMapBlock's, over nodes of its own type: the two classes share no base.
 	if (!bResult)
 	{
 		return false;
@@ -551,6 +555,7 @@ bool CSetBlock::WriteSetBlockElements(CFileWriter* pcFileWriter)
 	bool		bResult;
 	SSNode*		psNode;
 
+	//noinspection DuplicatedCode: CMapBlock's, over nodes of its own type: the two classes share no base.
 	iNumElements = mapArray.GetSortedSize();
 	for (i = 0; i < iNumElements; i++)
 	{
@@ -631,6 +636,7 @@ bool CSetBlock::ReadSetBlockElements(CFileReader* pcFileReader, size uiNumElemen
 	for (i = 0; i < uiNumElements; i++)
 	{
 		psNode = ReadSizes(pcFileReader, uiDataSize);
+		//noinspection DuplicatedCode: CMapBlock's, over nodes of its own type: the two classes share no base.
 		if (!psNode)
 		{
 			Kill();
