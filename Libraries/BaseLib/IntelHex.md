@@ -39,9 +39,10 @@ Addresses are 32 bits.  The segments are sorted by address and joined where one 
 the order of a file's records doesn't matter.  A byte given twice is an error, not the later one winning.
 
 An error empties the object and leaves a message for GetError.  A record's fault is reported as `Line 3: Bad
-checksum`, lines counted from 1.  Two errors name no line: `Could not read` and the file's name, when the file can't
-be read, and `Address 00001000 is given more than once`, which names the address at which a later run of bytes
-starts inside an earlier one, since the check is made after every record is read.
+checksum`, lines counted from 1, and so is a record whose data there is no memory for.  Three errors name no line:
+`Could not read` and the file's name, when the file can't be read; `Address 00001000 is given more than once`, which
+names the address at which a later run of bytes starts inside an earlier one, since the check is made after every
+record is read; and `There is no memory to join the data at 00001000`.
 
 ### [`CIntelHex::macSegments`]
 
@@ -74,7 +75,7 @@ at any platform's line end, drops the spaces and tabs at a line's end, skips emp
 to ParseRecord.  Then it sorts and joins the segments (Join).
 
 - Returns: false if a record is wrong, a record follows the end of file record, there is no end of file record
-  (the error then names the line after the last), or a byte is given twice.
+  (the error then names the line after the last), a byte is given twice, or there is no memory for the bytes.
 
 ### [`CIntelHex::GetError`]
 
@@ -135,7 +136,7 @@ Writes the uiLength bytes at puiBytes as an Intel HEX file that puts them at uiA
 It builds the whole text in memory and writes it with [`CTextFile::Write`].
 
 - `uiFill`: the byte that needn't be written.
-- Returns: false if the file couldn't be written.
+- Returns: false if the file couldn't be written.  If there is no memory for the text, no file is made or changed.
 
 ### [`CIntelHex::Clear`]
 
@@ -153,7 +154,8 @@ first that fails is the error (Error).
 - `uiLine`: the line's number, for the error.
 - `puiBase`: the base address the address records set and the data records add to.
 - `pbEnd`: set to true by an end of file record.
-- Returns: false, with the error set, if the record is wrong, or its data would pass the last 32 bit address.
+- Returns: false, with the error set, if the record is wrong, its data would pass the last 32 bit address, or there is
+  no memory for it.
 
 ### [`CIntelHex::Write`]
 
@@ -161,12 +163,15 @@ Adds uiLength bytes at uiAddress to the segments: to the end of the last segment
 which is the usual case of one record following another, or else as a new segment.  It doesn't look for bytes
 given twice: Join does.
 
+- Returns: false if there is no memory for the bytes.  None of them are added, though an empty segment may be left:
+  ParseRecord empties the object.
+
 ### [`CIntelHex::Join`]
 
 Sorts the segments by address, then goes through them joining each that starts just where the one before ends.
 If one starts before the one before it ends, a byte was given twice: it empties the object and sets the error.
 
-- Returns: false if a byte was given twice.
+- Returns: false if a byte was given twice, or there is no memory to join two segments; either empties the object.
 
 ### [`CIntelHex::Error`]
 
@@ -178,3 +183,5 @@ Empties the object and sets the error to `Line`, the number uiLine, and szMessag
 
 Appends one record to pszDest as a line of text: the colon, the count uiLength, the low 16 bits of uiAddress, the
 type uiType, the bytes, and the checksum that makes the record's bytes sum to 0, in upper case hex.
+
+- Returns: false if there is no memory for the whole record; the text is then no use.
