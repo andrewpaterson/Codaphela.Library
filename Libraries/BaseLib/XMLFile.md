@@ -64,6 +64,16 @@ main file.
   read already (an error naming the path is logged), if one doesn't parse, or, from the public one, if a reference
   names an entity that wasn't declared.
 
+### [`CXMLFile::ReadIfThere`]
+
+Reads the XML file at szPath, for a program's settings, which aren't there until they are first written.  It splits the
+path into the name and directory that Read takes.
+
+- `szPath`: the file's path, with or without a directory.
+- `szRoot`: the name its root element must have.
+- Returns: the root tag, which is the markup's and goes with it at Kill; NULL if there is no such file, which logs
+  nothing, if it can't be read, or if its root has another name.
+
 ### [`CXMLFile::Entities`]
 
 Makes each entity pcXMLParser read from its DOCTYPE into a substitute of the document it parsed.  An internal entity

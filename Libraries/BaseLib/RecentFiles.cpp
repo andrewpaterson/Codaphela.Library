@@ -145,9 +145,6 @@ size CRecentFiles::Find(const char* szFile)
 bool CRecentFiles::Read(const char* szFile)
 {
 	CXMLFile		cFile;
-	CFileUtil		cFileUtil;
-	CChars			szName;
-	CChars			szDirectory;
 	CMarkupTag*		pcRoot;
 	CMarkupTag*		pcTag;
 	STagIterator	sIterator;
@@ -156,17 +153,9 @@ bool CRecentFiles::Read(const char* szFile)
 
 	Clear();
 	mszOpen.Clear();
-	szName.Init();
-	szDirectory.Init();
-	cFileUtil.SplitPath(szFile, &szName, &szDirectory);
-	if (szDirectory.Empty())
-	{
-		szDirectory.Set(".");
-	}
 	cFile.Init();
-	bResult = cFileUtil.Exists(szFile) && cFile.Read(szName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc;
-	pcRoot = bResult ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
-	bResult = pcRoot && (StringCompare(pcRoot->GetName(), RECENT_TAG) == 0);
+	pcRoot = cFile.ReadIfThere(szFile, RECENT_TAG);
+	bResult = pcRoot != NULL;
 	if (bResult)
 	{
 		szPath = pcRoot->GetStringAttribute(RECENT_OPEN);
@@ -184,8 +173,6 @@ bool CRecentFiles::Read(const char* szFile)
 		}
 	}
 	cFile.Kill();
-	szDirectory.Kill();
-	szName.Kill();
 	return bResult;
 }
 

@@ -46,6 +46,7 @@ public:
 	void	Init(void);
 	void	Kill(void);
 	bool	Read(const char* szFilename, const char* szDirectory, bool bAnyFolder = false);
+	CMarkupTag*	ReadIfThere(const char* szPath, const char* szRoot);
 
 private:
 	bool	Entities(CXMLParser* pcXMLParser, CChars* pszDirectory, SReading* psReading, bool bAnyFolder);
