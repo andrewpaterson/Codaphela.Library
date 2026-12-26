@@ -5,11 +5,12 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandAttribute::Init(EGerberCommandEnum eType, size iNameLength)
+bool CGerberCommandAttribute::Init(EGerberCommandEnum eType, size iNameLength)
 {
 	CGerberCommand::Init(eType);
 	mszName.InitLength(iNameLength);
 	mszValues.Init();
+	return mszName.Length() == iNameLength;
 }
 
 
@@ -43,7 +44,7 @@ char* CGerberCommandAttribute::AddValue(size iValueLength)
 	CChars* psz;
 
 	psz = mszValues.AddLength(iValueLength);
-	return psz->Text();
+	return psz ? psz->Text() : NULL;
 }
 
 

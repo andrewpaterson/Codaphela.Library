@@ -7,7 +7,7 @@
 class CGerberCommandFileAttribute : public CGerberCommandAttribute
 {
 public:
-	void	Init(size iNameLength);
+	bool	Init(size iNameLength);
 	void	Kill(void);
 
 	bool	IsFileAttribute(void) const;

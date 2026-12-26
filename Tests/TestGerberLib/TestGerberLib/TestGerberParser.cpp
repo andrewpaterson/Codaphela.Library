@@ -6,6 +6,7 @@
 #include "GerberLib/GerberParser.h"
 #include "GerberLib/GerberCommands.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 #include "BaseLib/TextFile.h"
 #include "TestGerberParser.h"
 #include "StandardLib/Objects.h"
@@ -2244,6 +2245,48 @@ void TestGerberParserPartialKiCadReal(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An attribute whose values' memory is a test's allocator's.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestGerberAttribute : public CGerberCommandFileAttribute
+{
+public:
+	void UseMallocator(CMallocator* pcMalloc)
+	{
+		mszValues.Kill();
+		mszValues.Init(pcMalloc);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A value there's no memory for isn't added, and the parser is given
+// nothing to read it into.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGerberParserAttributeNoMemory(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CTestGerberAttribute	cAttribute;
+
+	cAlloc.Init();
+	AssertTrue(cAttribute.Init(13));
+	cAttribute.UseMallocator(&cAlloc);
+	AssertNotNull(cAttribute.AddValue(6));
+	cAlloc.mbFail = true;
+	AssertNull(cAttribute.AddValue(100));
+	AssertSize(1, cAttribute.NumValues());
+	cAlloc.FailNever();
+	AssertNotNull(cAttribute.AddValue(100));
+	AssertSize(2, cAttribute.NumValues());
+	cAttribute.Kill();
+	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGerberParser(void)
@@ -2288,6 +2331,7 @@ void TestGerberParser(void)
 	TestGerberParserExample1();
 	TestGerberParserPartialKiCadReal();
 	TestGerberParserUcamcoExamples();
+	TestGerberParserAttributeNoMemory();
 
 	ObjectsKill();
 	DataIOKill();

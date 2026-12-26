@@ -10,7 +10,7 @@ protected:
 	CChars	szComment;
 
 public:
-	void	Init(size uiLength);
+	bool	Init(size uiCommentLength);  //False if there's no memory for the comment.
 	void	Kill(void);
 
 	bool	IsComment(void) const;

@@ -5,12 +5,13 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandApertureDefine::Init(uint32 uiDCode, size iTemplateLength)
+bool CGerberCommandApertureDefine::Init(uint32 uiDCode, size iTemplateLength)
 {
 	CGerberCommand::Init(GC_AD);
 	muiDCode = uiDCode;
 	mszTemplate.InitLength(iTemplateLength);
 	macParameters.Init();
+	return mszTemplate.Length() == iTemplateLength;
 }
 
 

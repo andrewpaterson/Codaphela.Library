@@ -5,9 +5,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandDeleteAttribute::Init(size iNameLength)
+bool CGerberCommandDeleteAttribute::Init(size iNameLength)
 {
-	CGerberCommandAttribute::Init(GC_TD, iNameLength);
+	return CGerberCommandAttribute::Init(GC_TD, iNameLength);
 }
 
 

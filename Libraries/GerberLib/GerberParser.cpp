@@ -311,6 +311,7 @@ ETristate CGerberParser::ParseCommandG04()
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcComment = mpcCommands->AddComment(iLength);
+	ReturnNoMemoryOnNull(pcComment);
 	GetCommentString(pcComment->Text(), iLength + 1, &iLength);
 
 	return TRITRUE;
@@ -451,6 +452,7 @@ ETristate CGerberParser::ParseCommandAD()
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcApertureDefine = mpcCommands->AddApertureDefine(uiDCode, uiLength);
+	ReturnNoMemoryOnNull(pcApertureDefine);
 	GetNameString(pcApertureDefine->TemplateText(), uiLength + 1, &uiLength);
 
 	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
@@ -493,6 +495,7 @@ ETristate CGerberParser::ParseCommandAM()
 	ReturnOnErrorAndFalse(tResult);
 
 	pcApertureMacro = mpcCommands->AddApertureMacro(uiLength);
+	ReturnNoMemoryOnNull(pcApertureMacro);
 	GetNameString(pcApertureMacro->NameText(), uiLength + 1, &uiLength);
 
 	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
@@ -593,6 +596,7 @@ ETristate CGerberParser::ParseApertureMacroComment(CGerberCommandApertureMacro* 
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcComment = pcApertureMacro->AddComment(uiLength);
+	ReturnNoMemoryOnNull(pcComment);
 	GetCommentString(pcComment->Text(), uiLength + 1, &uiLength);
 
 	return TRITRUE;
@@ -1681,6 +1685,7 @@ ETristate CGerberParser::ParseAttributeArguments(CGerberCommandAttribute* pcComm
 		ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 		szValue = pcCommandAttribute->AddValue(iLength);
+		ReturnNoMemoryOnNull(szValue);
 		GetFieldString(szValue, iLength + 1, &iLength);
 
 		mcParser.StepLeft();
@@ -1704,6 +1709,7 @@ ETristate CGerberParser::ParseCommandTF()
 	ReturnOnErrorAndFalse(tResult);
 
 	pcFileAttribute = mpcCommands->AddFileAttribute(iLength);
+	ReturnNoMemoryOnNull(pcFileAttribute);
 	GetNameString(pcFileAttribute->NameText(), iLength + 1, &iLength);
 
 	return ParseAttributeArguments(pcFileAttribute);
@@ -1724,6 +1730,7 @@ ETristate CGerberParser::ParseCommandTA()
 	ReturnOnErrorAndFalse(tResult);
 
 	pcApertureAttribute = mpcCommands->AddApertureAttribute(iLength);
+	ReturnNoMemoryOnNull(pcApertureAttribute);
 	GetNameString(pcApertureAttribute->NameText(), iLength + 1, &iLength);
 
 	return ParseAttributeArguments(pcApertureAttribute);
@@ -1744,6 +1751,7 @@ ETristate CGerberParser::ParseCommandTO()
 	ReturnOnErrorAndFalse(tResult);
 
 	pcObjectAttribute = mpcCommands->AddObjectAttribute(iLength);
+	ReturnNoMemoryOnNull(pcObjectAttribute);
 	GetNameString(pcObjectAttribute->NameText(), iLength + 1, &iLength);
 
 	return ParseAttributeArguments(pcObjectAttribute);
@@ -1772,6 +1780,7 @@ ETristate CGerberParser::ParseCommandTD()
 	}
 
 	pcDeleteAttribute = mpcCommands->AddDeleteAttribute(iLength);
+	ReturnNoMemoryOnNull(pcDeleteAttribute);
 	if (iLength > 0)
 	{
 		GetNameString(pcDeleteAttribute->NameText(), iLength + 1, &iLength);

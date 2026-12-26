@@ -125,6 +125,9 @@ if (tResult == TRIFALSE || tResult == TRIERROR) ReturnSyntanxError()
 #define ReturnSyntaxErrorOnError(tResult) \
 if (tResult == TRIERROR) ReturnSyntanxError()
 
+#define ReturnNoMemoryOnNull(pv) \
+if (pv == NULL) return Error("There is no memory for its text, could not parse Command:")
+
 
 //The aperture macro arithmetic operators.  The symbols must outlive every expression parsed with them.
 void InitGerberCalculatorSymbols(CCalculatorSymbols* pcSymbols);

@@ -16,7 +16,7 @@ protected:
 	CArrayGerberNumber	macParameters;
 
 public:
-	void		Init(uint32 uiDCode, size iTemplateLength);
+	bool		Init(uint32 uiDCode, size iTemplateLength);  //False if there's no memory for the template's name.
 	void		Kill(void);
 
 	bool		IsApertureDefine(void) const;

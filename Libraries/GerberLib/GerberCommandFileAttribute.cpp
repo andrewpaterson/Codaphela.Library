@@ -5,11 +5,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandFileAttribute::Init(size iNameLength)
+bool CGerberCommandFileAttribute::Init(size iNameLength)
 {
-	CGerberCommand::Init(GC_TF);
-	mszName.InitLength(iNameLength);
-	mszValues.Init();
+	return CGerberCommandAttribute::Init(GC_TF, iNameLength);
 }
 
 

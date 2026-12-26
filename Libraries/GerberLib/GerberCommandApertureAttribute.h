@@ -7,7 +7,7 @@
 class CGerberCommandApertureAttribute : public CGerberCommandAttribute
 {
 public:
-	void	Init(size iNameLength);
+	bool	Init(size iNameLength);
 	void	Kill(void);
 
 	bool	IsApertureAttribute(void) const;

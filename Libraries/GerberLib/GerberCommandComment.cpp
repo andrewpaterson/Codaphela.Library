@@ -5,10 +5,11 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGerberCommandComment::Init(size uiCommentLength)
+bool CGerberCommandComment::Init(size uiCommentLength)
 {
 	CGerberCommand::Init(GC_G04);
 	szComment.InitLength(uiCommentLength);
+	return szComment.Length() == uiCommentLength;
 }
 
 

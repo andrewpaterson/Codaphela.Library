@@ -5,11 +5,12 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CExcellonCommandAttribute::Init(EExcellonCommandEnum eType, const char* szName, size uiLength)
+bool CExcellonCommandAttribute::Init(EExcellonCommandEnum eType, const char* szName, size uiLength)
 {
 	CExcellonCommand::Init(eType);
 	mszName.Init(szName, 0, uiLength);
 	maszValues.Init();
+	return mszName.Length() == uiLength;
 }
 
 
@@ -28,12 +29,17 @@ void CExcellonCommandAttribute::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CExcellonCommandAttribute::AddValue(const char* szValue, size uiLength)
+bool CExcellonCommandAttribute::AddValue(const char* szValue, size uiLength)
 {
 	CChars*	psz;
 
 	psz = maszValues.AddLength(uiLength);
+	if (psz == NULL)
+	{
+		return false;
+	}
 	memcpy(psz->Text(), szValue, uiLength);
+	return true;
 }
 
 

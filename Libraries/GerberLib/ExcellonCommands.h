@@ -22,8 +22,8 @@ public:
 	void							Kill(void);
 
 	CExcellonCommandCode*			AddCode(EExcellonCommandEnum eType);
-	CExcellonCommandComment*		AddComment(const char* szComment, size uiLength);
-	CExcellonCommandAttribute*		AddAttribute(EExcellonCommandEnum eType, const char* szName, size uiLength);
+	CExcellonCommandComment*		AddComment(const char* szComment, size uiLength);  //This and AddAttribute: NULL, and
+	CExcellonCommandAttribute*		AddAttribute(EExcellonCommandEnum eType, const char* szName, size uiLength);  //nothing added, with no memory.
 	CExcellonCommandFormat*			AddFormat(uint16 uiFormat);
 	CExcellonCommandUnit*			AddUnit(EExcellonUnit eUnit);
 	CExcellonCommandToolDefine*		AddToolDefine(uint32 uiTool, CNumber* pcDiameter);
