@@ -602,8 +602,10 @@ CCPPSymbol* CCPPParser::LookupNameAhead(int* piLength)
 // may be chosen that the parser can't tell (SpecialisationType): its type is
 // what is meant where the template has nothing of the name, or something
 // that is no type where only a type can be (bTypeOnly): after typename or
-// new, or before a declarator's name.  Not where the name is being declared (bDeclaration), which is a
-// member of the class its qualifier writes.
+// new, or before a declarator's name.  Where one declares the name as what
+// is no type, only the instance says what it is: NULL, as for T::k.  Not
+// where the name is being declared (bDeclaration), which is a member of the
+// class its qualifier writes.
 // [temp.expl.spec] 4, 5, [temp.class.spec.mfunc] 1
 //
 //////////////////////////////////////////////////////////////////////////
@@ -618,6 +620,10 @@ CCPPSymbol* CCPPParser::SpecialisationMember(CCPPSyntaxNameComponent* pcQualifie
 		pcMember = pcScope->FindMember(lliName, eLookup);
 		return (pcMember || bDeclaration) ? pcMember : pcSymbol;
 	}
+	if (!bDeclaration && !bTypeOnly && pcSymbol && !pcSymbol->IsType() && !(pcSymbol->IsTemplate() && IsAhead(1, CT_LessThan)) && IsSpecialisedMember(pcQualifier, lliName, pcSymbol))
+	{
+		return NULL;
+	}
 	if (bDeclaration || (pcSymbol && (pcSymbol->IsType() || pcSymbol->IsTemplate() || !bTypeOnly)))
 	{
 		return pcSymbol;
@@ -630,6 +636,52 @@ CCPPSymbol* CCPPParser::SpecialisationMember(CCPPSyntaxNameComponent* pcQualifie
 		pcMember = (pcMember && (pcMember->IsType() || pcMember->IsTemplate())) ? pcMember : NULL;
 	}
 	return pcMember ? pcMember : pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether Qualifier::Name, pcSymbol of the class template Qualifier names
+// an instance of (or of a base of the class it names), may be another
+// member: a specialisation of the template declares one of the name that is
+// no type.  Two functions aren't told apart here, as a call finds the
+// instance's by its name.  [temp.class.spec.mfunc] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsSpecialisedMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, CCPPSymbol* pcSymbol)
+{
+	CCPPScope*	pcScope;
+	CCPPSymbol*	pcTemplate;
+	size		i;
+
+	pcTemplate = QualifyingTemplate(pcQualifier);
+	for (i = 0; pcTemplate && (i < masSpecialisationScopes.NumElements()); i++)
+	{
+		pcScope = masSpecialisationScopes.Get(i)->pcScope;
+		if ((pcScope->mpcOwner == pcTemplate) && IsOtherMember(pcScope->FindMember(lliName), pcSymbol))
+		{
+			return true;
+		}
+	}
+	pcScope = pcQualifier->mpcSymbol ? pcQualifier->mpcSymbol->mpcMembers : NULL;
+	if (!pcScope || pcScope->FindHere(lliName))
+	{
+		return false;
+	}
+	//D::k, of a class derived from an instance.
+	return IsOtherMember(FindSpecialisedBaseMember(pcScope, lliName, 0), pcSymbol);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a member a specialisation declares (NULL for none) is another
+// than its template's, pcSymbol, as an expression names it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsOtherMember(CCPPSymbol* pcMember, CCPPSymbol* pcSymbol)
+{
+	return pcMember && (pcMember != pcSymbol) && !pcMember->IsType() && !((pcMember->meKind == CPPSK_Function) && (pcSymbol->meKind == CPPSK_Function));
 }
 
 
@@ -890,6 +942,26 @@ CCPPScope* CCPPParser::SpecialisedMembers(CCPPScope* pcSpecialisation, CCPPScope
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class template that the part of a name before :: names an instance
+// of: A<char*>, A in one of its own specialisations, or a typedef of an
+// instance.  NULL if it is none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPParser::QualifyingTemplate(CCPPSyntaxNameComponent* pcQualifier)
+{
+	CCPPSymbol*	pcTemplate;
+
+	pcTemplate = pcQualifier->mpcSymbol;
+	if (pcTemplate && !pcTemplate->IsTemplate())
+	{
+		pcTemplate = pcTemplate->mpcMembers ? pcTemplate->mpcMembers->mpcOwner : NULL;
+	}
+	return (pcTemplate && pcTemplate->IsTemplate()) ? pcTemplate : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A<char*>::In, where the class template A declares no In: the type of
 // that name that a partial or explicit specialisation of A declares, the
 // first that does, or NULL.  Which specialisation the arguments choose
@@ -905,13 +977,8 @@ CCPPSymbol* CCPPParser::SpecialisationType(CCPPSyntaxNameComponent* pcQualifier,
 	CCPPSymbol*	pcTemplate;
 	size		i;
 
-	//The template the qualifier names: A<char*>, A in one of its own specialisations, or a typedef of an instance.
-	pcTemplate = pcQualifier->mpcSymbol;
-	if (pcTemplate && !pcTemplate->IsTemplate())
-	{
-		pcTemplate = pcTemplate->mpcMembers ? pcTemplate->mpcMembers->mpcOwner : NULL;
-	}
-	if (!pcTemplate || !pcTemplate->IsTemplate())
+	pcTemplate = QualifyingTemplate(pcQualifier);
+	if (!pcTemplate)
 	{
 		return NULL;
 	}

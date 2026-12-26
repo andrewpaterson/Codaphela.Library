@@ -156,6 +156,7 @@ public:
 	bool					AddQualifiedOperators(int64 lliName, CCPPScope* pcScope, CCPPSyntax* pcNode, CCPPOverloadScopes* pcNamespaces, int iDepth);
 	void					AddNamedOperators(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces);
 	bool					NamesOperator(CCPPSyntaxName* pcName);
+	bool					NamesMemberFunction(CCPPSyntaxName* pcName);
 	void					GetCallNamespaces(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces);
 	void					AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces);
 	void					DeclareNamed(int64 lliName, CCPPOverloadScopes* pcNamespaces);

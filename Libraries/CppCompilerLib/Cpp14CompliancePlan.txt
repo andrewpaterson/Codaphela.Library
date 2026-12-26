@@ -2412,13 +2412,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       and their conversions to a derived class.  An address cast to a number the width of a pointer was a constant, and
       isn't now ([expr.const] 2).  Eight cases in Clause05w.txt, four in Clause14c.txt.  What it found of a template's
       arguments that are addresses is B140.
-  133. Planned (added 2026-12-25, the user's standing rule; found building B128, and older than it): valid code
+  133. Built 2026-12-26 (added 2026-12-25, the user's standing rule; found building B128, and older than it): valid code
       refused.  A specialisation's static data member is taken for the class template's of the same name: with
       template<class T> class B { static const int k = 1; }; and a partial specialisation B<T*> whose k is public,
       B<int*>::k is refused, "The member is private", and where the template's k is a function, "The function has not
       been declared" ([temp.class.spec.mfunc] 1).  Member functions, fields, types and enumerators are right.
         a. The name is the instance's own class's before its access, and what kind of thing it is, are asked.
         b. As B66's c.
+      Built: the parser leaves such a name for the instance to say (CCPPParser::IsSpecialisedMember), as it does T::k.
+      The address of a static member function named so, &B<T*>::k and &T::k, was refused, which this entry didn't say,
+      and is taken where a type is wanted (CCPPOverloads::NamesMemberFunction); the rest of it is B141.  Four cases in
+      Clause14c.txt.
   134. Planned (added 2026-12-25, the user's standing rule; found building B126 and B127, and older than both): valid
       code refused.  The address of an assignment operator only the compiler declares, &X::operator=, "The class has no
       member of that name" ([class.copy] 18), and a constructor defined by a member typedef of its class,

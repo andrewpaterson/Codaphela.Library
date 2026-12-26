@@ -382,6 +382,9 @@ protected:
 	CCPPScope*						SpecialisedMembers(CCPPScope* pcSpecialisation, CCPPScope* pcMembers);
 	CCPPSymbol*						FindSpecialisedBaseMember(CCPPScope* pcClass, int64 lliName, int iDepth);
 	CCPPSymbol*						SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName);
+	CCPPSymbol*						QualifyingTemplate(CCPPSyntaxNameComponent* pcQualifier);
+	bool							IsSpecialisedMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, CCPPSymbol* pcSymbol);
+	bool							IsOtherMember(CCPPSymbol* pcMember, CCPPSymbol* pcSymbol);
 	void							CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
 	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcNamed);
 	bool							IsMemberSpecialisation(CCPPSyntaxClassSpecifier* pcClass);
