@@ -23,16 +23,16 @@ differs from C++14 in [Where the compiler differs](#where-the-compiler-differs).
 TestCppParserDeclarationsWithoutDeclarators TestCppParserModernDeclarations -->
 
 A simple declaration is a list of specifiers followed by declarators, each of which declares one
-name; the specifiers give the type and the rest that all the names share, and each declarator
-adds its own part of the type ([dcl.dcl] p8).  The specifiers may be left without a declarator
-only when they declare a class or an enumeration: `struct A;`, `struct B { int b; };`,
-`enum E { e0 };`, `enum class F : int;` ([dcl.dcl] p5).  So `int;`, which declares nothing, is
-refused `#!case DclDeclaresNothingRefused`.  An anonymous union, a `friend` declaration of a
-class, an explicit instantiation, an attribute alone (`[[deprecated]];`) and an empty declaration
-are also declarations without declarators `#!case TestCppParserDeclarationsWithoutDeclarators`.
+name; the specifiers give the type and the rest that all the names share, and each declarator adds
+its own part of the type ([dcl.dcl] p8).  The specifiers may be left without a declarator only when
+they declare a class or an enumeration: `struct A;`, `struct B { int b; };`, `enum E { e0 };`,
+`enum class F : int;` ([dcl.dcl] p5).  So `int;`, which declares nothing, is refused
+(`#!case DclDeclaresNothingRefused`).  An anonymous union, a `friend` declaration of a class, an
+explicit instantiation, an attribute alone (`[[deprecated]];`) and an empty declaration are also
+declarations without declarators (`#!case TestCppParserDeclarationsWithoutDeclarators`).
 
-A `;` alone at namespace scope is an empty declaration, which does nothing ([dcl.dcl] p7): one
-after a function's closing brace is taken `#!case DclEmptyDeclaration`.
+A `;` alone at namespace scope is an empty declaration, which does nothing ([dcl.dcl] p7): one after
+a function's closing brace is taken (`#!case DclEmptyDeclaration`).
 
 Only a constructor, a destructor and a conversion function are declared without a type specifier
 ([dcl.dcl] p11): C's implicit `int` is gone, and `static x = 1;` is refused.
@@ -52,44 +52,44 @@ StaticAssertTrue StaticAssertFalse StaticAssertFalseInFunction StaticAssertFalse
 ClassStaticConstantUsed* -->
 
 `static_assert(constant, "message");` may be written at namespace scope, in a class and in a block
-`#!case DclStaticAssert`.  Its first operand is a constant expression converted to `bool`; when it
-is true the declaration does nothing, and when it is false the program is refused
-([dcl.dcl] p6).  So a false one is refused wherever it is (`#!case StaticAssertFalse`,
+(`#!case DclStaticAssert`).  Its first operand is a constant expression converted to `bool`; when it
+is true the declaration does nothing, and when it is false the program is refused ([dcl.dcl] p6).
+So a false one is refused wherever it is (`#!case StaticAssertFalse`,
 `#!case StaticAssertFalseInFunction`, `#!case StaticAssertFalseInClass`,
 `#!case DclStaticAssertFalseRefused`), and so is one whose operand isn't a constant, such as a
-global that isn't `const` `#!case DclStaticAssertNotConstantRefused`.  Any non-zero value is
-true: `static_assert(2, "two");` is taken.
+global that isn't `const` (`#!case DclStaticAssertNotConstantRefused`).  Any non-zero value is true:
+`static_assert(2, "two");` is taken.
 
 A `static_assert` in a template is checked for each instance, with the instance's arguments, when
-the instance is made.  The operand is worked out for the processor the program is built for, so
-one may hold on one processor and fail on the other: `static_assert(sizeof(int) == 4, "...")`
-fails on the W65C816 only, and `static_assert(sizeof(long) == 4, "long")` holds on both
-`#!case StaticAssertTrue`.
+the instance is made.  The operand is worked out for the processor the program is built for, so one
+may hold on one processor and fail on the other: `static_assert(sizeof(int) == 4, "...")` fails on
+the W65C816 only, and `static_assert(sizeof(long) == 4, "long")` holds on both
+(`#!case StaticAssertTrue`).
 
-A class's own `static_assert` may name the static constants declared before it
-([class.static.data] p3, [`CCPPBinder::StaticOfWholeClass`]): an element of an array
-`#!case ClassStaticConstantUsedArray`, of an array of arrays `#!case ClassStaticConstantUsedRows` or
-of a string `#!case ClassStaticConstantUsedString`, what a pointer points to
-`#!case ClassStaticConstantUsedPointer`, an object's member `#!case ClassStaticConstantUsedObject` or
-member function `#!case ClassStaticConstantUsedObjectCall`, and a constant made of those
-`#!case ClassStaticConstantUsedSum`.  They may be named by their class
-`#!case ClassStaticConstantUsedQualified`, be a base's `#!case ClassStaticConstantUsedBase`, and give
-a template's argument `#!case ClassStaticConstantUsedArgument`.  It is so in a class template
-`#!case ClassStaticConstantUsedTemplate`, a nested class `#!case ClassStaticConstantUsedNested` and a
-class with a vtable `#!case ClassStaticConstantUsedVirtual`, and for an enumerator's value, an
-array's bound `#!case ClassStaticConstantUsedEnumerator` and a bit-field's width
-`#!case ClassStaticConstantUsedBitField`.  One that is false is refused
-`#!case ClassStaticConstantUsedArrayFalseRefused`, and so is one that names a member declared after
-it `#!case ClassStaticConstantUsedLaterRefused`, one that isn't static
-`#!case ClassStaticConstantUsedNotStaticRefused` or one that is no constant
-`#!case ClassStaticConstantUsedNotConstantRefused`.
+A class's own `static_assert` may name the static constants declared before it ([class.static.data]
+p3, [`CCPPBinder::StaticOfWholeClass`]):
 
-The class isn't complete there, so `sizeof` of it and a call of its own `constexpr` functions are
-refused ([Complete and incomplete classes](classes.md#complete-and-incomplete-classes)).
+- an element of an array (`#!case ClassStaticConstantUsedArray`), of an array of arrays
+  (`#!case ClassStaticConstantUsedRows`) or of a string (`#!case ClassStaticConstantUsedString`);
+- what a pointer points to (`#!case ClassStaticConstantUsedPointer`);
+- an object's member (`#!case ClassStaticConstantUsedObject`) or member function
+  (`#!case ClassStaticConstantUsedObjectCall`);
+- a constant made of those (`#!case ClassStaticConstantUsedSum`).
 
-The error is `The static_assert failed`, without the message the declaration gives.  C++14 wants
-the message in the diagnostic ([dcl.dcl] p6).  Where a constant is needed and how it is worked out
-is on [Constant Expressions](constants.md#where-a-constant-is-needed).
+They may be named by their class (`#!case ClassStaticConstantUsedQualified`), be a base's
+(`#!case ClassStaticConstantUsedBase`), and give a template's argument
+(`#!case ClassStaticConstantUsedArgument`).  It is so in a class template
+(`#!case ClassStaticConstantUsedTemplate`), a nested class (`#!case ClassStaticConstantUsedNested`)
+and a class with a vtable (`#!case ClassStaticConstantUsedVirtual`).  An enumerator's value, an
+array's bound (`#!case ClassStaticConstantUsedEnumerator`) and a bit-field's width
+(`#!case ClassStaticConstantUsedBitField`) may use them so too.
+
+These are refused:
+
+- a `static_assert` that is false (`#!case ClassStaticConstantUsedArrayFalseRefused`);
+- one that names a member declared after it (`#!case ClassStaticConstantUsedLaterRefused`), one that
+  isn't static (`#!case ClassStaticConstantUsedNotStaticRefused`) or one that is no constant
+  (`#!case ClassStaticConstantUsedNotConstantRefused`).
 
 ## Storage class specifiers
 
@@ -98,7 +98,7 @@ DclRegisterAllowed DclThreadLocal -->
 
 The storage class specifiers are `register`, `static`, `thread_local`, `extern` and `mutable`.  A
 declaration has at most one of them, but `thread_local` may be written with `static` or `extern`
-([dcl.stc] p1): `static extern int x;` is refused `#!case DclTwoStorageClassesRefused`, and so is
+([dcl.stc] p1): `static extern int x;` is refused (`#!case DclTwoStorageClassesRefused`), and so is
 `thread_local` with `register` or `mutable`.  The specifier applies to every declarator of the
 declaration.  What each kind of storage is, and how long it lasts, is on
 [Basic Concepts](basic.md#storage-duration).
@@ -106,40 +106,39 @@ declaration.  What each kind of storage is, and how long it lasts, is on
 ### static and extern
 
 `static` may be applied to variables, functions and anonymous unions ([dcl.stc] p5).  On a local
-variable it gives the variable static storage: it is made the first time its declaration is
-passed, and lives until the program ends ([Objects at Run Time](objects.md#static-local-guards)).
-At namespace scope it gives the name internal linkage.  In a class it declares a static member
-(see [Classes](classes.md)), and it isn't written again on the member's definition outside the
-class: `static int S::k = 1;` is refused `#!case DclStaticMemberDefinitionRefused`.
+variable it gives the variable static storage: it is made the first time its declaration is passed,
+and lives until the program ends ([Objects at Run Time](objects.md#static-local-guards)).  At
+namespace scope it gives the name internal linkage.  In a class it declares a static member (see
+[Classes](classes.md)), and it isn't written again on the member's definition outside the class:
+`static int S::k = 1;` is refused (`#!case DclStaticMemberDefinitionRefused`).
 
 `extern` may be applied to variables and functions, and not to a class's members or to parameters
 ([dcl.stc] p6).  An `extern` variable without an initialiser is declared and not defined; with one
 it is defined ([Basic Concepts](basic.md#declarations-and-definitions)).
 
 Every declaration of one name in one scope must give it the same linkage ([dcl.stc] p7).  A name
-declared `static` and then `extern` (or without either, for a function) keeps its internal
-linkage `#!case DclStaticThenExtern`.  The other order, `extern int b;` then `static int b = 2;`,
-or `int F();` then `static int F() { ... }`, is accepted, which C++14 refuses: the variable is
-made internal, but the function's label is left public
-([Basic Concepts](basic.md#linkage-across-units)).
+declared `static` and then `extern` (or without either, for a function) keeps its internal linkage
+(`#!case DclStaticThenExtern`).  The other order, `extern int b;` then `static int b = 2;`, or
+`int F();` then `static int F() { ... }`, is accepted, which C++14 refuses: the variable is made
+internal, but the function's label is left public ([Basic Concepts](basic.md#linkage-across-units)).
 
 The compiler accepts these too, which C++14 refuses: a `static` function declared in a block
 (`int main() { static int F(); ... }`), a `static` parameter, and `extern` on a class's member.
 
 ### register
 
-`register` asks that a local variable or a parameter be kept where it is quick to reach
-([dcl.stc] p2, p3).  It is deprecated in C++14, and still allowed `#!case DclRegisterAllowed`.
-The compiler takes it and does nothing with it: where each local lives is the optimiser's choice,
-and a `register` variable's address may be taken.  `register` on a variable at namespace scope is
+`register` asks that a local variable or a parameter be kept where it is quick to reach ([dcl.stc]
+p2, p3).  It is deprecated in C++14, and still allowed (`#!case DclRegisterAllowed`).  The compiler
+takes it and does nothing with it: where each local lives is the optimiser's choice, and a
+`register` variable's address may be taken.  `register` on a variable at namespace scope is
 accepted, which C++14 refuses.
 
 ### thread_local
 
-A `thread_local` variable has thread storage: one copy for each thread ([dcl.stc] p4).  It may be
-a namespace scope variable, a local or a static data member, and a `thread_local` local is
-`static` too, whether `static` is written or not `#!case DclThreadLocal`: its value is kept from
-one call to the next.
+A `thread_local` variable has thread storage: one copy for each thread ([dcl.stc] p4).  It may be a
+namespace scope variable, a local or a static data member, and a `thread_local` local is `static`
+too, whether `static` is written or not (`#!case DclThreadLocal`): its value is kept from one call
+to the next.
 
 For the program's first thread a `thread_local` global is made at start-up with the other
 globals, and a `thread_local` local the first time its declaration is passed.  On the W65C816 each
@@ -158,11 +157,11 @@ ends.
 
 `mutable` may be applied only to a class's non-static data members that aren't `const` and aren't
 references ([dcl.stc] p9).  A `mutable` member may be changed through a `const` object or in a
-`const` member function, though the rest of the object can't ([dcl.stc] p10,
-`#!case DclMutable`, `#!case MutableMember`).  `mutable const int n` is refused
-`#!case DclMutableConstRefused`, and so is `mutable static int n` `#!case DclMutableStaticRefused`.
-A `mutable` reference member is accepted, which C++14 refuses.  How a `mutable` member of a
-`constexpr` object is read is on [Constant Expressions](constants.md#reading-a-variable).
+`const` member function, though the rest of the object can't ([dcl.stc] p10, `#!case DclMutable`,
+`#!case MutableMember`).  `mutable const int n` is refused (`#!case DclMutableConstRefused`), and so
+is `mutable static int n` (`#!case DclMutableStaticRefused`).  A `mutable` reference member is
+accepted, which C++14 refuses.  How a `mutable` member of a `constexpr` object is read is on
+[Constant Expressions](constants.md#reading-a-variable).
 
 ## Function specifiers
 
@@ -177,10 +176,10 @@ TestCPPBasicStringLiteralsAcrossUnits -->
 
 A function declared `inline`, a function defined in its class's definition, and a `constexpr`
 function are inline functions ([dcl.fct.spec] p2, p3, [dcl.constexpr] p2).  A function may be
-declared first without `inline` and then defined with it `#!case DclInlineFunction`.  An inline
+declared first without `inline` and then defined with it (`#!case DclInlineFunction`).  An inline
 function may be defined in every unit that uses it, the same in each, and is one function at one
 address in the whole program ([dcl.fct.spec] p4): `Twice` and `&Twice` are the same pointer
-`#!case DclInlineFunction`.
+(`#!case DclInlineFunction`).
 
 Each unit that calls an inline function writes it in a COMDAT section under a public label, and the
 linker keeps one copy and drops the rest, so its address is the same from every unit.  Its static
@@ -192,17 +191,17 @@ function, and a lambda's closure in it, are one type in every unit.  How the sha
 
 A string literal in an inline function is one object in the program ([dcl.fct.spec] p4), in a
 template's instance, a member function defined in its class and a `constexpr` function too:
-`inline const char* Name() { return "x"; }` called from two units gives one pointer, though the
-call is replaced by the function's body `#!case TestCPPBasicStringLiteralsAcrossUnits`.  Its label is
+`inline const char* Name() { return "x"; }` called from two units gives one pointer, though the call
+is replaced by the function's body (`#!case TestCPPBasicStringLiteralsAcrossUnits`).  Its label is
 made of its bytes, not a number ([Names](names.md#strings-and-constants)), so equal literals of
-different inline functions are one object as well.  `#!case InlineStringLiteral`,
-`#!case InstanceStringLiteral`, `#!case MemberStringLiteral` and, in a constant's value,
-`#!case ConstexprStringLiteral` have them in one unit.
+different inline functions are one object as well.  Within one unit `#!case InlineStringLiteral`,
+`#!case InstanceStringLiteral` and `#!case MemberStringLiteral` show the literals of each kind of
+function, and `#!case ConstexprStringLiteral` one in a constant's value.
 
 `inline` asks that a call be replaced by the function's body, and C++14 leaves the replacement to
-the implementation ([dcl.fct.spec] p2).  The compiler's optimiser decides it by the function's
-size alone, whether the function is `inline` or not ([Optimiser](../optimiser.md#inlining)); the
-specifier only changes how the function is shared.
+the implementation ([dcl.fct.spec] p2).  The compiler's optimiser decides it by size and by where
+the call is, not by the specifier ([Optimiser](../optimiser.md#inlining)); the specifier only
+changes how the function is shared.
 
 The compiler accepts these, which C++14 refuses: `inline` on a function declared in a block, and
 `inline` written on a function's declaration after its definition.  It also accepts `inline` on a
@@ -219,17 +218,17 @@ variable, is refused: C++14 initialises in its class only a `const` integer or e
 <!-- tests DclVirtualOutsideClassRefused DclExplicitOutsideClassRefused
 DclExplicitNotConstructorRefused -->
 
-`virtual` is written only on a non-static member function's declaration in its class
-([dcl.fct.spec] p5): on a function at namespace scope `#!case DclVirtualOutsideClassRefused`, or on
-a member's definition outside its class, it is refused.  What `virtual` does is on
+`virtual` is written only on a non-static member function's declaration in its class ([dcl.fct.spec]
+p5): on a function at namespace scope (`#!case DclVirtualOutsideClassRefused`), or on a member's
+definition outside its class, it is refused.  What `virtual` does is on
 [Derived Classes](derived.md).
 
 `explicit` is written only on a constructor or a conversion function, in its class's definition
 ([dcl.fct.spec] p6): on a constructor's definition outside the class
-`#!case DclExplicitOutsideClassRefused`, or on an ordinary member function
-`#!case DclExplicitNotConstructorRefused`, it is refused.  An `explicit` constructor isn't used
-by a copy-initialisation (`S Make() { return 1; }` is refused), and an `explicit` conversion
-function is used only where the conversion is written or is to `bool` in a condition
+(`#!case DclExplicitOutsideClassRefused`), or on an ordinary member function
+(`#!case DclExplicitNotConstructorRefused`), it is refused.  An `explicit` constructor isn't used by
+a copy-initialisation (`S Make() { return 1; }` is refused), and an `explicit` conversion function
+is used only where the conversion is written or is to `bool` in a condition
 ([Special Member Functions](special.md), [Overloading](overloading.md)).
 
 ## typedef and alias declarations
@@ -238,40 +237,43 @@ function is used only where the conversion is written or is to `bool` in a condi
 DclTypedefSameClass DclTypedefUnnamedClass DclTypedefFunctionType AliasDeclaration
 TypedefInNamespace DclTypedefBound* -->
 
-A declaration with `typedef` declares each of its names as another name for the type its
-declarator gives; it makes no new type ([dcl.typedef] p1).  A `typedef` may name any type,
-a function type among them: `typedef int F(int);` then `F Twice;` declares a function, which is
-defined as usual, and `F*` is a pointer to it `#!case DclTypedefFunctionType`.  An alias
-declaration, `using Int = int;`, is the same as a `typedef` ([dcl.typedef] p2,
-`#!case AliasDeclaration`), and may be written in a block or a namespace
-(`#!case TypedefInNamespace`, `#!case TestCPP65IRNamespaceQualified`).  Alias templates are on
-[Templates](templates.md).
+A declaration with `typedef` declares each of its names as another name for the type its declarator
+gives; it makes no new type ([dcl.typedef] p1).  A `typedef` may name any type, a function type
+among them: `typedef int F(int);` then `F Twice;` declares a function, which is defined as usual,
+and `F*` is a pointer to it (`#!case DclTypedefFunctionType`).  An alias declaration,
+`using Int = int;`, is the same as a `typedef` ([dcl.typedef] p2, `#!case AliasDeclaration`), and
+may be written in a block or a namespace (`#!case TypedefInNamespace`,
+`#!case TestCPP65IRNamespaceQualified`).  Alias templates are on
+[Templates](templates.md#alias-templates).
 
-In one scope a `typedef` may be declared again for the type it already names, and only for that
-type ([dcl.typedef] p3, p6): `typedef int I;` twice is taken `#!case DclTypedefRedeclared`, and
-`typedef long I;` after it refused `#!case DclTypedefRedeclaredOtherRefused`.  A `typedef` with
-a class's name in the class's scope must name that class: `typedef struct S S;` is taken
-`#!case DclTypedefSameClass`, and `typedef int S;` after `struct S` refused
-`#!case DclTypedefNamesClassOtherRefused`.
+In a scope that isn't a class a `typedef` may be declared again for the type it already names, and
+only for that type ([dcl.typedef] p3, p6): `typedef int I;` twice is taken
+(`#!case DclTypedefRedeclared`), and `typedef long I;` after it refused
+(`#!case DclTypedefRedeclaredOtherRefused`).  A `typedef` with a class's name in the class's scope
+must name that class: `typedef struct S S;` is taken (`#!case DclTypedefSameClass`), and
+`typedef int S;` after `struct S` refused (`#!case DclTypedefNamesClassOtherRefused`).
 
 An unnamed class or enumeration declared in a `typedef` takes the typedef's name for linkage
-([dcl.typedef] p9): `typedef struct { int a; int b; } Pair;` can be returned, copied and passed
-as `Pair` `#!case DclTypedefUnnamedClass`, and is labelled by that name
+([dcl.typedef] p9): `typedef struct { int a; int b; } Pair;` can be returned, copied and passed as
+`Pair` (`#!case DclTypedefUnnamedClass`), and is labelled by that name
 ([Basic Concepts](basic.md#program-and-linkage)).
 
-The bounds of the arrays it names are worked out where it is declared, though nothing uses it
-([dcl.array] p1, [`CCPPUnit::CheckTypedefBounds`]).  So `typedef char C[-1];` is refused at
-namespace scope `#!case DclTypedefBoundRefused`, in a class `#!case DclTypedefBoundMemberRefused`
-and in a function `#!case DclTypedefBoundLocalRefused`, and so is an alias of the same
-`#!case DclTypedefBoundAliasRefused`, `#!case DclTypedefBoundMemberAliasRefused`,
-`#!case DclTypedefBoundLocalAliasRefused`, a pointer to such an array
-`#!case DclTypedefBoundPointerRefused`, a bound that isn't a constant
-`#!case DclTypedefBoundNotConstantRefused`, and `sizeof` of the class the typedef is in
-`#!case DclTypedefBoundOwnSizeRefused`.  A template's are worked out for each instance
-`#!case DclTypedefBoundTemplate`, `#!case DclTypedefBoundLocalTemplate`.  A typedef may name an
-array of unknown bound or of a class not yet defined `#!case DclTypedefBoundKinds`, the class it is
-in among them `#!case DclTypedefBoundOwnClass`, and a pointer or a reference to an array
-`#!case DclTypedefBoundPointerAndReference`.
+The bounds of the arrays a typedef names are worked out where the typedef is declared, though
+nothing uses it ([dcl.array] p1, [`CCPPUnit::CheckTypedefBounds`]).  So these are refused:
+
+- `typedef char C[-1];` at namespace scope (`#!case DclTypedefBoundRefused`), in a class
+  (`#!case DclTypedefBoundMemberRefused`) and in a function (`#!case DclTypedefBoundLocalRefused`);
+- an alias of the same in each place (`#!case DclTypedefBoundAliasRefused`,
+  `#!case DclTypedefBoundMemberAliasRefused`, `#!case DclTypedefBoundLocalAliasRefused`);
+- a pointer to such an array (`#!case DclTypedefBoundPointerRefused`);
+- a bound that isn't a constant (`#!case DclTypedefBoundNotConstantRefused`), and `sizeof` of the
+  class the typedef is in (`#!case DclTypedefBoundOwnSizeRefused`).
+
+A template's are worked out for each instance (`#!case DclTypedefBoundTemplate`,
+`#!case DclTypedefBoundLocalTemplate`).  A typedef may name an array of unknown bound or of a class
+not yet defined (`#!case DclTypedefBoundKinds`), the class it is in among them
+(`#!case DclTypedefBoundOwnClass`), and a pointer or a reference to an array
+(`#!case DclTypedefBoundPointerAndReference`).
 
 The compiler accepts these, which C++14 refuses ([dcl.typedef] p1, p4, p7, p8, [dcl.dcl] p5):
 `typedef` with a storage class (`typedef static int I;`) or on a parameter; a class declared with
@@ -283,9 +285,9 @@ the name of a `typedef` of another type in the same scope (`typedef int I; struc
 
 <!-- tests DclFriendOutsideClassRefused -->
 
-`friend` is written only in a class, where it names a function or a class that may use the
-class's private and protected members ([dcl.friend] p1): `friend int F();` at namespace scope is
-refused `#!case DclFriendOutsideClassRefused`.  A class may make friends of functions, of classes
+`friend` is written only in a class, where it names a function or a class that may use the class's
+private and protected members ([dcl.friend] p1): `friend int F();` at namespace scope is refused
+(`#!case DclFriendOutsideClassRefused`).  A class may make friends of functions, of classes
 (`friend class D;`) and, in a template, of a template parameter (`friend T;`)
 (`#!case TestCppParserModernDeclarations`, `#!case TestCppParserDeclarationsWithoutDeclarators`).
 What a friend may then do is on [Member Access Control](access.md), and which namespace a friend
@@ -310,33 +312,33 @@ DclConstexprStaticLocalObjectNotConstantRefused DclConstexprStaticLocalParameter
 DclConstexprStaticLocalTemplateNotConstantRefused -->
 
 A `constexpr` variable is `const`: `constexpr int k = 5;` has the type `const int`
-`#!case DclConstexprImplies`, and assigning to it is refused `#!case DclConstexprChangeRefused`.
-It has a literal type and an initialiser, and every expression in the initialiser, the
-constructor called among them, is a constant expression ([dcl.constexpr] p9).  So the variable is
-a constant wherever it is seen: an array's bound, a `case`, a template argument.  An initialiser
-that reads the variable itself, `constexpr int a = a + 1;`, isn't a constant
-`#!case DclConstexprOwnValueRefused`.
+(`#!case DclConstexprImplies`), and assigning to it is refused (`#!case DclConstexprChangeRefused`).
+It has a literal type and an initialiser, and every expression in the initialiser, the constructor
+called among them, is a constant expression ([dcl.constexpr] p9).  So the variable is a constant
+wherever it is seen: an array's bound, a `case`, a template argument.  An initialiser that reads the
+variable itself, `constexpr int a = a + 1;`, isn't a constant
+(`#!case DclConstexprOwnValueRefused`).
 
 A `static constexpr` local is checked as any other ([`CCPP65TypeChecker::CheckConstexprLocal`]):
-objects, arrays, references and pointers `#!case DclConstexprStaticLocal` and numbers
+objects, arrays, references and pointers (`#!case DclConstexprStaticLocal`) and numbers
 `#!case DclConstexprStaticLocalNumbers` are taken, and an initialiser that isn't a constant is
-refused, a number's `#!case DclConstexprStaticLocalNotConstantRefused`, an object's
-`#!case DclConstexprStaticLocalObjectNotConstantRefused`, an array's
-`#!case DclConstexprStaticLocalArrayNotConstantRefused`, a template's instance's
-`#!case DclConstexprStaticLocalTemplateNotConstantRefused`, one made from a parameter
-`#!case DclConstexprStaticLocalParameterRefused` or the address of a local
-`#!case DclConstexprStaticLocalAddressRefused`.  So is an object of a class that isn't literal
-`#!case DclConstexprStaticLocalDestructorRefused`.
+refused, a number's (`#!case DclConstexprStaticLocalNotConstantRefused`), an object's
+(`#!case DclConstexprStaticLocalObjectNotConstantRefused`), an array's
+(`#!case DclConstexprStaticLocalArrayNotConstantRefused`), a template's instance's
+(`#!case DclConstexprStaticLocalTemplateNotConstantRefused`), one made from a parameter
+(`#!case DclConstexprStaticLocalParameterRefused`) or the address of a local
+(`#!case DclConstexprStaticLocalAddressRefused`).  So is an object of a class that isn't literal
+(`#!case DclConstexprStaticLocalDestructorRefused`).
 
 A `constexpr` object of a class may be written without an initialiser when the class's default
 constructor is `constexpr` and gives every member a value: `constexpr P p;` is made by `P()`
-`#!case DclConstexprObjectDefaultConstructed`, and such objects and arrays of them, global and
-local, are constants `#!case DclConstexprObjectsDefaultConstructedConstants`.  Without an
+(`#!case DclConstexprObjectDefaultConstructed`), and such objects and arrays of them, global and
+local, are constants (`#!case DclConstexprObjectsDefaultConstructedConstants`).  Without an
 initialiser the default constructor must be `constexpr`: one that isn't is refused, in a block
-`#!case DclConstexprDefaultNotConstexprRefused` and at namespace scope, where the class isn't then
-a literal type `#!case DclConstexprGlobalDefaultNotConstexprRefused`.  A class with no
-constructor to give its members values needs an initialiser, as any `const` object of it does
-`#!case DclConstexprDefaultUninitialisedRefused`.
+(`#!case DclConstexprDefaultNotConstexprRefused`) and at namespace scope, where the class isn't then
+a literal type (`#!case DclConstexprGlobalDefaultNotConstexprRefused`).  A class with no constructor
+to give its members values needs an initialiser, as any `const` object of it does
+(`#!case DclConstexprDefaultUninitialisedRefused`).
 
 A namespace scope `constexpr` variable is put in the program's data with its value, with no code
 to make it ([Constant Expressions](constants.md#constant-initialisation)).  Its label is local to
@@ -349,11 +351,11 @@ DclConstexprStaticMemberOfTemplateNeverInitialisedRefused DclConstexprStaticOfIn
 
 A `constexpr` static data member has its initialiser in its class ([dcl.constexpr] p9,
 [class.static.data] p3).  One without it is refused at its declaration: with an initialiser on a
-definition outside the class `#!case DclConstexprStaticMemberNoInitRefused`, with none anywhere
-`#!case DclConstexprStaticMemberNeverInitialisedRefused`, and in a class template though no
-instance of it is made `#!case DclConstexprStaticMemberOfTemplateNeverInitialisedRefused`.  An
+definition outside the class (`#!case DclConstexprStaticMemberNoInitRefused`), with none anywhere
+(`#!case DclConstexprStaticMemberNeverInitialisedRefused`), and in a class template though no
+instance of it is made (`#!case DclConstexprStaticMemberOfTemplateNeverInitialisedRefused`).  An
 instance's member may be worked out from another instance's, through a `constexpr` function
-`#!case DclConstexprStaticOfInstances`.
+(`#!case DclConstexprStaticOfInstances`).
 
 ### Functions and constructors
 
@@ -362,22 +364,22 @@ DclConstexprVirtualRefused DclConstexprConstructor -->
 
 `constexpr` on a function makes it a `constexpr` function, and on a constructor a `constexpr`
 constructor; both are inline ([dcl.constexpr] p2, [above](#inline)).  A call of one with constant
-arguments is a constant `#!case DclConstexprImplies`; with other arguments it is an ordinary call
+arguments is a constant (`#!case DclConstexprImplies`); with other arguments it is an ordinary call
 ([dcl.constexpr] p7).
 
 A `constexpr` function's body may have C++14's statements: local variables, loops, `if`,
-`switch` and assignments `#!case DclConstexprRelaxed`.  It may not have ([dcl.constexpr] p3):
+`switch` and assignments (`#!case DclConstexprRelaxed`).  These are refused ([dcl.constexpr] p3):
 
-- a `static` or `thread_local` variable `#!case DclConstexprStaticLocalRefused`;
-- a variable without an initialiser `#!case DclConstexprUninitialisedRefused`;
-- a `goto` or a `try` block;
-- `virtual` on the function `#!case DclConstexprVirtualRefused`;
+- a `static` or `thread_local` variable in its body (`#!case DclConstexprStaticLocalRefused`);
+- a variable without an initialiser there (`#!case DclConstexprUninitialisedRefused`);
+- a `goto` or a `try` block there;
+- `virtual` on the function (`#!case DclConstexprVirtualRefused`);
 - a parameter or a result of a type that isn't literal.
 
-A `constexpr` constructor gives every member and base a value, by a `constexpr` constructor where
-it is a class, and its body has what a `constexpr` function's may ([dcl.constexpr] p4): one that
-leaves a member without a value is refused.  Objects it makes in a constant expression are
-constants, and their `constexpr` member functions' results are too `#!case DclConstexprConstructor`.
+A `constexpr` constructor gives every member and base a value, by a `constexpr` constructor where it
+is a class, and its body has what a `constexpr` function's may ([dcl.constexpr] p4): one that leaves
+a member without a value is refused.  Objects it makes in a constant expression are constants, and
+their `constexpr` member functions' results are too (`#!case DclConstexprConstructor`).
 
 These are checked where the function is defined, whether or not it is called for a constant
 ([Constant Expressions](constants.md#constexpr-functions-as-they-are-run)).  A function that could
@@ -398,9 +400,9 @@ TestCPP65IRConstErrors TestCPP65IRConstMembers TestCPP65IRConstTypes -->
 order, and qualify the type the declaration gives ([dcl.type.cv] p1).  What a qualified type is, and
 how qualifiers on arrays behave, is on [Basic Concepts](basic.md#cv-qualifiers).
 
-A `const` object must be initialised, unless it is of a class whose default constructor is
-written by the program ([dcl.init] p7): `const int k;` is refused
-`#!case DclConstNeedsInitialiserRefused`.  A `const` object can't be changed, nor can a member of
+A `const` object must be initialised, unless it is of a class whose default constructor is written
+by the program ([dcl.init] p7): `const int k;` is refused
+(`#!case DclConstNeedsInitialiserRefused`).  A `const` object can't be changed, nor can a member of
 one that isn't `mutable` ([dcl.type.cv] p4): each of these is refused
 (`#!case DclConstChangeRefused`, `#!case DclConstMemberChangeRefused`, `#!case ConstAssigned`,
 `#!case ConstPointerWrite`, `#!case ConstObjectChanged`, `#!case TestCPP65IRConstErrors`):
@@ -423,13 +425,13 @@ undefined.
 
 A member named through a `const` object is `const`, but for a `mutable` member, and for what a
 reference member or a pointer member refers to, which keeps its own type: overloads on `int&` and
-`const int&` choose by these rules `#!case TestCPP65IRConstMembers`.  A `const` member of an
-object that isn't `const` is still `const`.  `const` and `volatile` below a pointer or a
-reference are part of a parameter's type, and of the function's label (`_F__FPKc` for
-`int F(const char*)`, `_H__FPVi` for `int H(volatile int*)`); a `const` on the parameter itself
-isn't (`_I__Fi` for `int I(const int)`) `#!case TestCPP65IRConstTypes`.
+`const int&` choose by these rules (`#!case TestCPP65IRConstMembers`).  A `const` member of an
+object that isn't `const` is still `const`.  `const` and `volatile` below a pointer or a reference
+are part of a parameter's type, and of the function's label (`_F__FPKc` for `int F(const char*)`,
+`_H__FPVi` for `int H(volatile int*)`); a `const` on the parameter itself isn't (`_I__Fi` for
+`int I(const int)`) (`#!case TestCPP65IRConstTypes`).
 
-Each read and write of a `volatile` object is made as written `#!case DclVolatile`.  What an
+Each read and write of a `volatile` object is made as written (`#!case DclVolatile`).  What an
 access is, which C++14 leaves to the implementation ([dcl.type.cv] p6), is on
 [Basic Concepts](basic.md#volatile), for each processor.
 
@@ -463,12 +465,11 @@ any order and mixed with the other specifiers (`int long long`, `double long`, `
 | `float`, `double`, `long double` | `float`, `double`, `long double` |
 | `bool`, `wchar_t`, `char16_t`, `char32_t`, `void` | each its own type |
 
-Any other mix is refused: `unsigned double` `#!case DclUnsignedDoubleRefused`, `long long long`
-`#!case DclLongLongLongRefused`, `short char` `#!case DclShortCharRefused`, and `long short`,
-`signed unsigned`, `int char`, `signed bool`, `long float`, `unsigned wchar_t` and `auto int`.
-The size and range of each type on each processor are on
-[Data Layout](data.md#fundamental-types): `int` is 16 bits on the W65C816 and 32 on the 65C64,
-`char` is signed, and `long double` is `double`.
+Any other mix is refused: `unsigned double` (`#!case DclUnsignedDoubleRefused`), `long long long`
+(`#!case DclLongLongLongRefused`), `short char` (`#!case DclShortCharRefused`), and `long short`,
+`signed unsigned`, `int char`, `signed bool`, `long float`, `unsigned wchar_t` and `auto int`.  The
+size and range of each type on each processor are on [Data Layout](data.md#fundamental-types): `int`
+is 16 bits on the W65C816 and 32 on the 65C64, `char` is signed, and `long double` is `double`.
 
 A type may also be named by its class, enumeration or `typedef` name, qualified or not, and with
 `::` before it for the global namespace's, in a declaration at namespace scope, in a block and
@@ -490,21 +491,21 @@ DclDecltypeOfLaterMemberCallRefused DclDecltypeOfMemberCallDefaultRefused -->
   `decltype(g())` `int&` for `int& g()`, `decltype(h())` `int&&` for `int&& h()`, and
   `decltype(i + 1)` and `decltype(f())` `int`.
 
-(`#!case DclDecltype`, `#!case DecltypeTypes`.)  So `decltype((a)) c = a;` makes a reference to
-`a`, and assigning to `c` changes `a` `#!case Decltype`.  `decltype(nullptr)` is
-`std::nullptr_t` and `decltype(a + 1L)` is `long` `#!case DecltypeTypes`.  `decltype` may be
-written wherever a type may, a trailing return type among them ([below](#return-types)).
+(`#!case DclDecltype`, `#!case DecltypeTypes`.)  So `decltype((a)) c = a;` makes a reference to `a`,
+and assigning to `c` changes `a` (`#!case Decltype`).  `decltype(nullptr)` is `std::nullptr_t` and
+`decltype(a + 1L)` is `long` (`#!case DecltypeTypes`).  `decltype` may be written wherever a type
+may, a trailing return type among them ([below](#return-types)).
 
 In a class, a member's declaration may ask the type of a data member declared before it, though
 there is no object: `int x; decltype(x) u;`, `decltype(S::x)` and `decltype(p.v)`, of the class
-itself, a base or a class it is nested in ([expr.prim.general] p13, `#!case DclDecltypeOfField`).
-A member declared later isn't found `#!case DclDecltypeOfLaterFieldRefused`.
+itself, a base or a class it is nested in ([expr.prim.general] p13, `#!case DclDecltypeOfField`).  A
+member declared later isn't found (`#!case DclDecltypeOfLaterFieldRefused`).
 
 A call of the class's own function is typed there too, by the functions declared so far:
 `static char F(int); decltype(F(1)) f;`, and `decltype(p->M(1))` through a pointer to the class
-`#!case DclDecltypeOfMemberCall`.  A function that isn't static needs an object, which there is none
-of but in a trailing return type `#!case DclDecltypeOfMemberCallNoObjectRefused`; one declared
-later isn't found `#!case DclDecltypeOfLaterMemberCallRefused`; and a call can't use a default
+(`#!case DclDecltypeOfMemberCall`).  A function that isn't static needs an object, and only in a
+trailing return type is there one (`#!case DclDecltypeOfMemberCallNoObjectRefused`); one declared
+later isn't found (`#!case DclDecltypeOfLaterMemberCallRefused`); and a call can't use a default
 argument, which is read once the class is complete ([class.mem] p2,
 `#!case DclDecltypeOfMemberCallDefaultRefused`).
 
@@ -516,34 +517,34 @@ argument, which is read once the class is complete ([class.mem] p2,
 DclAutoNoInitialiserRefused DclAutoSelfRefused AutoVariables AutoDropsConstAndReference AutoTypes
 AutoInFor AutoFunctionPointer AutoNoInitialiser AutoConflicting -->
 
-A variable declared `auto` takes its type from its initialiser ([dcl.spec.auto] p4): in a block,
-at namespace scope, `static`, in a `for`'s first part `#!case AutoInFor`, in a condition, as a
-`static constexpr` member, and in `new auto(7)`.  The type is deduced as a template's parameter
-is from an argument ([dcl.spec.auto] p7, [Templates](templates.md)):
+A variable declared `auto` takes its type from its initialiser ([dcl.spec.auto] p4, p5): in a block,
+at namespace scope, `static`, in a `for`'s first part (`#!case AutoInFor`), in a condition, as a
+`static constexpr` member, and in `new auto(7)`.  The type is deduced as a template's parameter is
+from an argument ([dcl.spec.auto] p7,
+[Template Argument Deduction](templates-deduction.md#deduction-from-a-call)):
 
 - `auto` alone drops the initialiser's reference and its top-level `const`: `auto a = c;` of a
   `const int c` is an `int` that may be changed, and `auto b = ri;` of an `int& ri` is a copy
-  `#!case AutoDropsConstAndReference`;
+  (`#!case AutoDropsConstAndReference`);
 - an array becomes a pointer to its first element, and a function a pointer to it, unless the
   variable is a reference: `auto p = a;` is an `int*`, `auto& q = a;` an `int(&)[3]`
   (`#!case DclAutoArray`, `#!case AutoFunctionPointer`); a string literal gives `const char*`;
 - `auto&`, `const auto&`, `auto*` and `const auto*` keep what they write: `const auto* c = &a;` is
   a `const int*` (`#!case DclAutoDeduction`, `#!case AutoVariables`);
 - the literal's type is the variable's: `1L` gives `long`, `'c'` `char`, `1.5f` `float`
-  `#!case AutoTypes`.
+  (`#!case AutoTypes`).
 
-`auto l = { 1, 2 };` is a `std::initializer_list<int>`, which needs `<initializer_list>`
-included.  `auto x{3};` is an `int`, on purpose: the compiler takes the rule C++17 has (N3922), as
-g++ and MSVC do in their C++14 modes, where C++14's text makes it an `std::initializer_list<int>`
-`#!case DclAutoDeduction` (the case takes either).
+`auto l = { 1, 2 };` is a `std::initializer_list<int>`, which needs `<initializer_list>` included.
+`auto x{3};` is an `int`, on purpose: the compiler takes the rule C++17 has (N3922), as g++ and MSVC
+do in their C++14 modes, where C++14's text makes it an `std::initializer_list<int>`
+(`#!case DclAutoDeduction`) (the case takes either).
 
 Several variables may be declared by one `auto` declaration when each deduces the same type:
-`auto a = 1, *b = &a;` is taken `#!case DclAutoSeveralDeclarators`, and `auto a = 1, b = 2.0;`
-refused ([dcl.spec.auto] p8, `#!case DclAutoDifferentTypesRefused`,
-`#!case AutoConflicting`).  An `auto` variable needs an initialiser
-(`#!case DclAutoNoInitialiserRefused`, `#!case AutoNoInitialiser`), and the initialiser can't
-name the variable, whose type isn't known yet ([dcl.spec.auto] p11,
-`#!case DclAutoSelfRefused`).
+`auto a = 1, *b = &a;` is taken (`#!case DclAutoSeveralDeclarators`), and `auto a = 1, b = 2.0;`
+refused ([dcl.spec.auto] p8, `#!case DclAutoDifferentTypesRefused`, `#!case AutoConflicting`).  An
+`auto` variable needs an initialiser (`#!case DclAutoNoInitialiserRefused`,
+`#!case AutoNoInitialiser`), and the initialiser can't name the variable, whose type isn't known yet
+([dcl.spec.auto] p11, `#!case DclAutoSelfRefused`).
 
 `auto` on an ordinary function's parameter is refused, as C++14 allows it only on a generic
 lambda's ([Expressions](expressions.md#generic-lambdas)).  `auto` on a class's non-static data
@@ -555,13 +556,13 @@ member is accepted and gives the member its initialiser's type, which C++14 refu
 <!-- tests DclAutoReturnType DclAutoReturnConflictRefused DclAutoReturnBeforeDeducedRefused
 DclAutoReturnVoid DclAutoTrailingReturn TrailingReturn DecltypeTrailing AutoReturn -->
 
-A function declared with `auto` as its return type and no trailing return type takes the type
-its `return` statements give ([dcl.spec.auto] p2, p7): `auto Twice(int x) { return x * 2; }`
-returns `int` `#!case DclAutoReturnType`, and `auto g(int)` with two `return 1L;`s returns `long`
-`#!case AutoReturn`.  Each `return` deduces the type alone, and they must agree: `return 1;` and
-`return 2.0;` in one function are refused ([dcl.spec.auto] p9,
-`#!case DclAutoReturnConflictRefused`).  A function with no `return` returns `void`
-([dcl.spec.auto] p10, `#!case DclAutoReturnVoid`).
+A function declared with `auto` as its return type and no trailing return type takes the type its
+`return` statements give ([dcl.spec.auto] p2, p7): `auto Twice(int x) { return x * 2; }` returns
+`int` (`#!case DclAutoReturnType`), and `auto g(int)` with `return 1L;` and `return 2L;` returns
+`long` (`#!case AutoReturn`).  Each `return` deduces the type alone, and they must agree:
+`return 1;` and `return 2.0;` in one function are refused ([dcl.spec.auto] p9,
+`#!case DclAutoReturnConflictRefused`).  A function with no `return` returns `void` ([dcl.spec.auto]
+p10, `#!case DclAutoReturnVoid`).
 
 Once a `return` has been seen the type is known, so a recursive call after it is taken
 (`auto Fact(int n)`); a member function may be `auto`, and so may a function declared before it is
@@ -586,9 +587,8 @@ nothing.
 `decltype(auto)` deduces as `decltype` does, from the initialiser or the `return`'s operand
 ([dcl.spec.auto] p7): a reference stays a reference.  `decltype(auto) Forward() { return Ref(); }`
 returns `int&` for `int& Ref()`; `return gi;` returns `int`, and `return (gi);` returns `int&`
-(`#!case DclDecltypeAuto`), so assigning to a call of the last changes `gi`
-`#!case DecltypeAuto`.  `decltype(auto)` must be the whole type: `decltype(auto)*` is accepted,
-which C++14 refuses.
+(`#!case DclDecltypeAuto`), so assigning to a call of the last changes `gi` (`#!case DecltypeAuto`).
+`decltype(auto)` must be the whole type: `decltype(auto)*` is accepted, which C++14 refuses.
 
 ## Elaborated type specifiers
 
@@ -599,54 +599,29 @@ DclElaboratedEnumNotDeclaredInTemplateRefused DclElaboratedEnumDeclared -->
 
 `class S`, `struct S`, `union U` and `enum E` name a type with the keyword it was declared with
 ([dcl.type.elab] p3).  `class` and `struct` name the same classes, so a `struct` may be named as
-`class S` `#!case DclElaboratedClassStruct`; an enumeration named with `struct`
-`#!case DclElaboratedEnumAsClassRefused`, and a union with `struct`
-`#!case DclElaboratedUnionAsStructRefused`, are refused.  An elaborated name finds the class
+`class S` (`#!case DclElaboratedClassStruct`); an enumeration named with `struct`
+(`#!case DclElaboratedEnumAsClassRefused`), and a union with `struct`
+(`#!case DclElaboratedUnionAsStructRefused`), are refused.  An elaborated name finds the class
 though a variable of the same name hides it: `struct S s;` beside `int S;`
 ([Basic Concepts](basic.md#elaborated-type-specifiers)).  `enum class E e;`, with the scoped
 keyword, is accepted, which C++14's grammar doesn't allow.
 
 `struct E` in a type declares a class where none is declared; `enum Q` declares no enumeration
-([dcl.type.elab] p2), as an enumeration is declared without its enumerators only by
-`enum Q : int;` or `enum class Q;` ([dcl.enum] p2).  So `int H(enum Q* q);` before `Q` is defined
-is refused (`#!case DclElaboratedEnumNotDeclaredRefused`), and so is `enum Z* p` in a block, as a
+([basic.lookup.elab] p2), as an enumeration is declared without its enumerators only by
+`enum Q : int;` or `enum class Q;` ([dcl.enum] p3).  So `int H(enum Q* q);` before `Q` is defined is
+refused (`#!case DclElaboratedEnumNotDeclaredRefused`), and so is `enum Z* p` in a block, as a
 member's type and in a function template (`#!case DclElaboratedEnumNotDeclaredInBlockRefused`,
 `#!case DclElaboratedEnumNotDeclaredMemberRefused`,
 `#!case DclElaboratedEnumNotDeclaredInTemplateRefused`).  After its definition or an opaque
 declaration, in a namespace, a class or a block, `enum Q` names it
-(`#!case DclElaboratedEnumDeclared`).  [`CCPPParser::ParseEnumSpecifier`] says so where the name
-is read.
+(`#!case DclElaboratedEnumDeclared`).  [`CCPPParser::ParseEnumSpecifier`] gives the error where the
+name is read.
 
 ## Enumerations
 
 An enumeration is a type of its own, whose named constants, its enumerators, are listed in its
 definition ([dcl.enum] p1).  It is *unscoped*, `enum E { ... }`, or *scoped*,
 `enum class E { ... }` or `enum struct E { ... }` ([dcl.enum] p2).
-
-### Enumerators
-
-<!-- tests DclEnumValuesIncrease DclEnumValueNotFitRefused TestCPP65IREnumeratorChain
-DclEnumeratorsInOwnList DclEnumeratorsBeforeOperator -->
-
-An enumerator given a value with `=` has that value, which is a constant expression; the first
-enumerator without one is 0, and any other without one is one more than the enumerator before it
-([dcl.enum] p2): `enum E { A, B, C = 10, D, F = -3, G };` makes `D` 11 and `G` -2
-`#!case DclEnumValuesIncrease`.  An enumerator's value may name the enumerators before it,
-`MIXED_C = MIXED_B + 10`, and an enumeration whose thousand enumerators each add one to the one
-before compiles in time proportional to its length.  An enumeration in a class template is each
-instance's own: `enum { A = sizeof(T), B = A + 1 }` gives `B` 2 for `char` and 5 for `long`
-`#!case TestCPP65IREnumeratorChain`.
-
-An enumerator of an enumeration with a fixed underlying type must fit that type: `X = 256` in
-`enum E : unsigned char` is refused ([dcl.enum] p5, `#!case DclEnumValueNotFitRefused`).  An
-enumerator that isn't an integer constant, `A = 1.5`, is refused.  An enumerator given no value
-after one at the type's top isn't checked: `enum E : unsigned char { X = 255, Y };` is accepted
-with `Y` 0, which C++14 refuses.
-
-An enumerator has the enum's type only after the closing brace ([dcl.enum] p5).  In the enum's own
-list it is a number, so `C = A | B` there is the built-in `|`, though an `operator|` of the enum is
-declared before it `#!case DclEnumeratorsInOwnList` or after it
-`#!case DclEnumeratorsBeforeOperator`.
 
 ### Underlying type
 
@@ -655,18 +630,18 @@ DclEnumUnsignedLongLongSwitch DclEnumUnsignedLongLongMembers DclEnumUnsignedAfte
 DclEnumLongLongBothEnds DclEnumUnsignedLongLongPromotes DclEnumNoTypeHoldsRefused
 DclEnumPastLargestRefused -->
 
-Each enumeration has an underlying type, an integer type that holds its values; the enumeration
-has its size and alignment and is passed as it is ([dcl.enum] p5,
-[Data Layout](data.md#enumerations)).  It is *fixed* when it is written, `enum A : unsigned char`,
-and for every scoped enumeration, whose type is `int` when none is written
-(`#!case DclEnumUnderlyingType`, `#!case EnumClass`, `#!case EnumFixedType`).  The type written
-must be an integer type, and its `const` or `volatile` is ignored.
+Each enumeration has an underlying type, an integer type that holds its values; the enumeration has
+its size and alignment and is passed as it is ([dcl.enum] p5, [Data Layout](data.md#enumerations)).
+It is *fixed* when it is written, `enum A : unsigned char`, and for every scoped enumeration, whose
+type is `int` when none is written (`#!case DclEnumUnderlyingType`, `#!case EnumClass`,
+`#!case EnumFixedType`).  The type written must be an integer type, and its `const` or `volatile` is
+ignored.  One that isn't, `enum E : float`, is accepted and taken as `int`, which C++14 refuses.
 
 An unscoped enumeration without a fixed type takes the first of `int`, `unsigned int`, `long`,
 `unsigned long`, `long long` and `unsigned long long` that holds all its enumerators' values
-([dcl.enum] p7 leaves the choice to the implementation, but no larger than `int` where `int` will
-do).  An empty one is an
-`int`.  As `int` is 16 bits on the W65C816, the same enumeration can be smaller there:
+([dcl.enum] p7 leaves the choice to the implementation, but no larger than `int` where `int` or
+`unsigned int` will do).  An empty one is an `int`.  As `int` is 16 bits on the W65C816, the same
+enumeration can be smaller there:
 
 | Enumerators | W65C816 | 65C64 |
 |---|---|---|
@@ -681,18 +656,43 @@ promoted as its underlying type is, and one with a fixed type promotes to the pr
 `+a` of `enum A : unsigned char` is an `int` (`#!case DclEnumUnderlyingType`,
 [Standard Conversions](conversions.md#integral-promotions)).
 
-An enumerator only `unsigned long long` holds makes the enumeration one: `A = 0xFFFFFFFFFFFFFFFF`
-is 8 bytes and greater than 0 `#!case DclEnumUnsignedLongLong`, promotes to that type
-`#!case DclEnumUnsignedLongLongPromotes`, and is told from the others in a `switch`
-`#!case DclEnumUnsignedLongLongSwitch`, in a class or a template too
-`#!case DclEnumUnsignedLongLongMembers`.  So does the enumerator after the largest `long long`
-`#!case DclEnumUnsignedAfterSigned`.  One enumeration may hold the least and the largest `long long`
-`#!case DclEnumLongLongBothEnds`, but values no type holds, `A = -1, B = 0xFFFFFFFFFFFFFFFF`
-`#!case DclEnumNoTypeHoldsRefused` or an enumerator after the largest `unsigned long long`
-`#!case DclEnumPastLargestRefused`, are refused ([dcl.enum] p5, p7).
+An enumerator that only `unsigned long long` holds makes that the enumeration's type:
 
-A fixed type that
-isn't an integer type, `enum E : float`, is accepted and taken as `int`, which C++14 refuses.
+- `A = 0xFFFFFFFFFFFFFFFF` is 8 bytes and greater than 0 (`#!case DclEnumUnsignedLongLong`).
+- An enumerator after the largest `long long` does the same (`#!case DclEnumUnsignedAfterSigned`).
+- The enumeration promotes to that type (`#!case DclEnumUnsignedLongLongPromotes`), and its values
+  are told apart in a `switch` (`#!case DclEnumUnsignedLongLongSwitch`), in a class or a template
+  too (`#!case DclEnumUnsignedLongLongMembers`).
+
+One enumeration may hold the least and the largest `long long` (`#!case DclEnumLongLongBothEnds`).
+Values no type holds are refused ([dcl.enum] p5, p7): `A = -1, B = 0xFFFFFFFFFFFFFFFF`
+(`#!case DclEnumNoTypeHoldsRefused`), or an enumerator after the largest `unsigned long long`
+(`#!case DclEnumPastLargestRefused`).
+
+### Enumerators
+
+<!-- tests DclEnumValuesIncrease DclEnumValueNotFitRefused TestCPP65IREnumeratorChain
+DclEnumeratorsInOwnList DclEnumeratorsBeforeOperator -->
+
+An enumerator given a value with `=` has that value, which is a constant expression; the first
+enumerator without one is 0, and any other without one is one more than the enumerator before it
+([dcl.enum] p2): `enum E { A, B, C = 10, D, F = -3, G };` makes `D` 11 and `G` -2
+(`#!case DclEnumValuesIncrease`).  An enumerator's value may name the enumerators before it,
+`MIXED_C = MIXED_B + 10`, and an enumeration whose thousand enumerators each add one to the one
+before compiles in time proportional to its length.  An enumeration in a class template is each
+instance's own: `enum { A = sizeof(T), B = A + 1 }` gives `B` 2 for `char` and 5 for `long`
+(`#!case TestCPP65IREnumeratorChain`).
+
+An enumerator of an enumeration with a fixed underlying type must fit that type: `X = 256` in
+`enum E : unsigned char` is refused ([dcl.enum] p5, `#!case DclEnumValueNotFitRefused`).  An
+enumerator that isn't an integer constant, `A = 1.5`, is refused.  An enumerator given no value
+after one at the type's top isn't checked: `enum E : unsigned char { X = 255, Y };` is accepted
+with `Y` 0, which C++14 refuses.
+
+An enumerator has the enum's type only after the closing brace ([dcl.enum] p5).  In the enum's own
+list it is a number, so `C = A | B` there is the built-in `|`, though an `operator|` of the enum is
+declared before it (`#!case DclEnumeratorsInOwnList`) or after it
+(`#!case DclEnumeratorsBeforeOperator`).
 
 ### Unnamed enumerations
 
@@ -702,21 +702,22 @@ DclEnumUnnamedFromIntRefused DclEnumUnnamedAssignIntRefused DclEnumUnnamedOtherR
 DclEnumUnnamedIncrementRefused DclEnumUnnamedDeducedTwoWaysRefused
 TestCPPBasicUnnamedEnumAcrossUnits -->
 
-An enumeration without a name is a type of its own as a named one is ([dcl.enum] p1), another than
-`int` and than every other enumeration `#!case DclEnumUnnamedTemplateArguments`.  So with
+An enumeration without a name is a type of its own as a named one is ([dcl.enum] p1), different from
+`int` and from every other enumeration (`#!case DclEnumUnnamedTemplateArguments`).  So with
 `typedef enum { A = 1, B = 2 } T;` a function may be overloaded on `T` and `int`
-`#!case DclEnumUnnamedTypedefOverloads`, and an operator function may take a `T`
-`#!case DclEnumUnnamedOperator`.  The same is so of a variable's enumeration, `enum { A } x;`
-`#!case DclEnumUnnamedVariables`, of a member of a class or a class template
-`#!case DclEnumUnnamedMembers`, and of two in a function's blocks `#!case DclEnumUnnamedLocal`.
+(`#!case DclEnumUnnamedTypedefOverloads`), and an operator function may take a `T`
+(`#!case DclEnumUnnamedOperator`).  The same is so of a variable's enumeration, `enum { A } x;`
+(`#!case DclEnumUnnamedVariables`), of a member of a class or a class template
+(`#!case DclEnumUnnamedMembers`), and of two in a function's blocks (`#!case DclEnumUnnamedLocal`).
 
 Its enumerators are still numbers where a number is wanted: an array's bound, a template's `int`
-argument, arithmetic `#!case DclEnumUnnamedIsInteger`.  But an integer doesn't convert to it
-without a cast, for a typedef's `#!case DclEnumUnnamedFromIntRefused` or a variable's
-`#!case DclEnumUnnamedAssignIntRefused`; nor does another enumeration's value
-`#!case DclEnumUnnamedOtherRefused`; it isn't incremented `#!case DclEnumUnnamedIncrementRefused`;
-and `Max(A, 2)` deduces two types for the one parameter of `template<class T> T Max(T, T)`, so
-finds no function `#!case DclEnumUnnamedDeducedTwoWaysRefused`.
+argument, arithmetic (`#!case DclEnumUnnamedIsInteger`).  But an integer doesn't convert to it
+without a cast, for a typedef's (`#!case DclEnumUnnamedFromIntRefused`) or a variable's
+(`#!case DclEnumUnnamedAssignIntRefused`); nor does another enumeration's value
+(`#!case DclEnumUnnamedOtherRefused`); it isn't incremented
+(`#!case DclEnumUnnamedIncrementRefused`); and `Max(A, 2)` deduces two types for the one parameter
+of `template<class T> T Max(T, T)`, so finds no function
+(`#!case DclEnumUnnamedDeducedTwoWaysRefused`).
 
 One that a `typedef` names, or that is a class's member, is one type in every unit; any other is
 its unit's own ([basic.link] p8, `#!case TestCPPBasicUnnamedEnumAcrossUnits`).  The parser declares
@@ -748,12 +749,12 @@ Its values don't convert to anything without a cast ([dcl.enum] p10): each of th
 - one as a condition, `if (e)`.
 
 A cast converts either way: `(int)e`, `static_cast<int>(E::X)` and `(E)2`
-(`#!case DclEnumScopedConversion`, `#!case EnumClassCast`).  Values of one scoped enumeration may
-be compared with each other, `==` and `<`, and used in a `switch` with their enumerators as the
+(`#!case DclEnumScopedConversion`, `#!case EnumClassCast`).  Values of one scoped enumeration may be
+compared with each other, `==` and `<`, and used in a `switch` with their enumerators as the
 `case`s.  A scoped enumeration may be a member of a class in a namespace, its enumerators named
-through all of them (`N::S::EMode::On`), and overloads on `int` and on the enumeration are
-different functions (`#!case EnumClassInNamespace`, `#!case TestCPP65GeneratorEnumClass`).
-These run the same on the W65C816 `#!case TestCPP816EnumClass`.
+through all of them (`N::S::EMode::On`), and overloads on `int` and on the enumeration are different
+functions (`#!case EnumClassInNamespace`, `#!case TestCPP65GeneratorEnumClass`).  These run the same
+on the W65C816 (`#!case TestCPP816EnumClass`).
 
 No integer converts to an enumeration without a cast, scoped or unscoped: `E e = 0;` is refused
 (`#!case DclEnumFromIntRefused`, `#!case IntToEnumClass`), unless the build asks for C's
@@ -770,44 +771,52 @@ DclEnumDefinedOutsideOtherTypeRefused DclEnumDefinedOutsideNotDeclaredRefused
 DclEnumDefinedInTheirOwnScopes DclEnumOpaqueQualifiedRefused DclEnumDefinedWithoutBaseRefused
 DclEnumDeclaredAgainWithBaseRefused DclEnumScopedBaseIsInt -->
 
-An enumeration may be declared without its enumerators, `enum class E : int;` or
-`enum F : char;`, and defined later ([dcl.enum] p3).  Such a declaration fixes the underlying
-type, so the enumeration is a complete type from there: its size is known, it may be passed and
-returned, and a function using it may be defined before the enumerators are
-(`#!case DclEnumOpaque`, `#!case DclEnumOpaqueOnlyUnderlyingType`).  A call made where only the
-opaque declaration is seen passes the underlying type, `long` for `enum class G : long`
-`#!case DclEnumOpaqueCallBeforeDefinition`.  A class's member enumeration may be declared in the
-class and defined outside it, `enum class C::K : char { A = 1 };`, and one in a namespace
-likewise `#!case DclEnumOpaqueMember`.
+An enumeration may be declared without its enumerators, `enum class E : int;` or `enum F : char;`,
+and defined later ([dcl.enum] p3).  Such a declaration fixes the underlying type, so the enumeration
+is a complete type from there: its size is known, it may be passed and returned, and a function
+using it may be defined before the enumerators are (`#!case DclEnumOpaque`,
+`#!case DclEnumOpaqueOnlyUnderlyingType`).  A call made where only the opaque declaration is seen
+passes the underlying type, `long` for `enum class G : long`
+(`#!case DclEnumOpaqueCallBeforeDefinition`).  A class's member enumeration may be declared in the
+class and defined outside it, `enum class C::K : char { A = 1 };`, and one in a namespace likewise
+(`#!case DclEnumOpaqueMember`).
 
-An enumeration defined outside the class or namespace that declared it is that scope's member
-still ([dcl.enum] p10).  An unscoped one's enumerators are the class's or the namespace's names,
-`A::e1` and `N::e1`, not names of the scope the definition is written in; the values in its list
-name the class's members without qualifying them, and a member function names the enumerators as
-its own class's `#!case DclEnumDefinedOutsideItsScope`.  So `e1` alone outside the class is
-refused (`#!case DclEnumDefinedOutsideNotGlobalRefused`,
-`#!case DclEnumDefinedOutsideNamespaceNotGlobalRefused`).  The parser, [`CCPPParser`], declares
-the enumerators in the scope the qualified name was found in.  The definition names an
-enumeration that scope declared `#!case DclEnumDefinedOutsideNotDeclaredRefused`, with the
-underlying type it was declared with `#!case DclEnumDefinedOutsideOtherTypeRefused`, and an
-enumeration is defined once, wherever it is defined ([basic.def.odr] p1;
-`#!case DclEnumDefinedOutsideTwiceRefused`, `#!case DclEnumDefinedTwiceRefused`).  Enumerations of
-one name in different scopes are different enumerations, each defined once
-`#!case DclEnumDefinedInTheirOwnScopes`.
+An enumeration defined outside the class or namespace that declared it is that scope's member still
+([dcl.enum] p4).
 
-An unscoped enumeration's opaque declaration must give the type: `enum F;` is refused
-([dcl.enum] p2, `#!case DclEnumOpaqueNoBaseRefused`).  Its name isn't qualified: `enum S::E : int;`
-declares nothing ([dcl.enum] p1, `#!case DclEnumOpaqueQualifiedRefused`).  Every declaration of an enumeration is
-scoped or unscoped as the first was, with the same underlying type ([dcl.enum] p3):
-`enum class E : int;` then `enum class E : short { X };` is refused
-`#!case DclEnumOtherBaseRefused`, and so is `enum E : int { A };` after `enum class E : int;`.  An
-unscoped enumeration with no type given is another than one with a type, so neither is declared
-after the other (`#!case DclEnumDefinedWithoutBaseRefused`,
-`#!case DclEnumDeclaredAgainWithBaseRefused`); a scoped one with none has `int`, and may be
-declared again with `: int` `#!case DclEnumScopedBaseIsInt`.  The types are compared as they are
-written ([`CCPPParser::CheckEnumRedeclaration`]).  An
-enumeration declared `enum class E;` is scoped before its definition, so its value doesn't convert
-to `int` there either `#!case DclEnumOpaqueScopedToIntRefused`.
+- An unscoped one's enumerators are the class's or the namespace's names, `A::e1` and `N::e1`, not
+  names of the scope the definition is written in ([`CCPPParser`] declares them in the scope the
+  qualified name was found in).  So `e1` alone outside the class is refused
+  (`#!case DclEnumDefinedOutsideNotGlobalRefused`,
+  `#!case DclEnumDefinedOutsideNamespaceNotGlobalRefused`).
+- The values in its list name the class's members without qualifying them, and a member function
+  names the enumerators as its own class's (`#!case DclEnumDefinedOutsideItsScope`).
+- The definition must name an enumeration that scope declared
+  (`#!case DclEnumDefinedOutsideNotDeclaredRefused`), with the underlying type it was declared with
+  (`#!case DclEnumDefinedOutsideOtherTypeRefused`).
+- An enumeration is defined once, wherever it is defined ([basic.def.odr] p1;
+  `#!case DclEnumDefinedOutsideTwiceRefused`, `#!case DclEnumDefinedTwiceRefused`).  Enumerations of
+  one name in different scopes are different enumerations, each defined once
+  (`#!case DclEnumDefinedInTheirOwnScopes`).
+
+An unscoped enumeration's opaque declaration must give the type: `enum F;` is refused ([dcl.enum]
+p2, `#!case DclEnumOpaqueNoBaseRefused`).  Its name isn't qualified: `enum S::E : int;` declares
+nothing ([dcl.enum] p1, `#!case DclEnumOpaqueQualifiedRefused`).
+
+Every declaration of an enumeration must be scoped or unscoped as the first was, with the same
+underlying type ([dcl.enum] p3, [`CCPPParser::CheckEnumRedeclaration`]), the types compared as they
+are written:
+
+- `enum class E : int;` then `enum class E : short { X };` is refused
+  (`#!case DclEnumOtherBaseRefused`), and so is `enum E : int { A };` after `enum class E : int;`.
+- An unscoped enumeration with no type given is different from one with a type, so neither is
+  declared after the other (`#!case DclEnumDefinedWithoutBaseRefused`,
+  `#!case DclEnumDeclaredAgainWithBaseRefused`).
+- A scoped one with none has `int`, and may be declared again with `: int`
+  (`#!case DclEnumScopedBaseIsInt`).
+
+An enumeration declared `enum class E;` is scoped before its definition, so its value doesn't
+convert to `int` there either (`#!case DclEnumOpaqueScopedToIntRefused`).
 
 ### Values outside the enumerators
 
@@ -819,7 +828,7 @@ underlying type: `static_cast<E>(300)` is 300 for `enum E { A, B }` and 44 for
 `enum F : unsigned char`, on both processors.  C++14 makes such a value unspecified when it is
 outside the range of the enumeration's values ([dcl.enum] p8, [expr.static.cast] p10); the
 compiler's answer is the underlying type's value, in a constant expression too:
-`constexpr E e = static_cast<E>(5);` is 5 `#!case TestCPPDclEnumValueOutside`.
+`constexpr E e = static_cast<E>(5);` is 5 (`#!case TestCPPDclEnumValueOutside`).
 
 ## Namespaces
 
@@ -830,31 +839,32 @@ OverloadsAcrossReopen NamespaceInBlockScope NestedNamespaceDefinitionCpp17 Names
 GlobalQualifier GlobalQualifiedNamespace TestCPP65IRNamespaceRuns TestCPP65IRNamespaceQualified
 TestCPP65IRNamespaceOverloads TestCPP65IRNamespaceTemplates -->
 
-`namespace N { ... }` declares a namespace, or opens again one declared before.  What is declared
-inside is a member of it ([namespace.def] p2, p3).  A namespace opened again adds to the same
-namespace: its later members see the earlier ones, and overloads across the openings are one set
-(`#!case DclNamespaceReopened`, `#!case ExtendNamespace`, `#!case OverloadsAcrossReopen`).
+`namespace N { ... }` declares a namespace, or opens again one declared before ([namespace.def] p2,
+p3).  What is declared inside is a member of it ([namespace.memdef] p3).  A namespace opened again
+adds to the same namespace: its later members see the earlier ones, and overloads across the
+openings are one set (`#!case DclNamespaceReopened`, `#!case ExtendNamespace`,
+`#!case OverloadsAcrossReopen`).
 
 A namespace's members are named with `N::`.  They may be variables, functions, classes,
 enumerations, `typedef`s and templates.  They are apart from the same names in other namespaces
 (`#!case NamespaceBasic`, `#!case SameNameDifferentNamespaces`,
 `#!case TestCPP65IRNamespaceQualified`, `#!case TestCPP65IRNamespaceRuns`).  Templates of one name
 in two namespaces are two templates, with two sets of instances (`_A__Box__T`, `_B__Box__T`)
-`#!case TestCPP65IRNamespaceTemplates`.
+(`#!case TestCPP65IRNamespaceTemplates`).
 
 A namespace is defined at namespace scope only, in another namespace or at global scope
-([namespace.def] p4): one in a block is refused `#!case NamespaceInBlockScope`.  C++17's
-`namespace A::B { }` is refused `#!case NestedNamespaceDefinitionCpp17`; write
+([namespace.def] p4): one in a block is refused (`#!case NamespaceInBlockScope`).  C++17's
+`namespace A::B { }` is refused (`#!case NestedNamespaceDefinitionCpp17`); write
 `namespace A { namespace B { } }`.
 
-`::` before a name looks in the global namespace only: `::v` in `N` is the global `v` though
-`N::v` hides it, and `::N::f()` is `N`'s (`#!case GlobalQualifier`,
-`#!case GlobalQualifiedNamespace`).  A function in a namespace hides the same name outside it,
-whatever the arguments: in `N`, `F(300)` calls `N::F(char)` and not the global `F(int)`, unless
-it is written `::F(300)` `#!case TestCPP65IRNamespaceOverloads`.  A call's arguments bring their
-classes' namespaces into the search, so `get(s)` finds `N::get` for an `N::S`, and an operator
-defined in a class's namespace is found for it (`#!case NamespaceADL`,
-`#!case TestCPP65IRNamespaceOverloads`, [Basic Concepts](basic.md#argument-dependent-lookup)).
+`::` before a name looks in the global namespace only: `::v` in `N` is the global `v` though `N::v`
+hides it, and `::N::f()` is `N`'s (`#!case GlobalQualifier`, `#!case GlobalQualifiedNamespace`).  A
+function in a namespace hides the same name outside it, whatever the arguments: in `N`, `F(300)`
+calls `N::F(char)` and not the global `F(int)`, unless it is written `::F(300)`
+(`#!case TestCPP65IRNamespaceOverloads`).  A call's arguments bring their classes' namespaces into
+the search, so `get(s)` finds `N::get` for an `N::S`, and an operator defined in a class's namespace
+is found for it (`#!case NamespaceADL`, `#!case TestCPP65IRNamespaceOverloads`,
+[Basic Concepts](basic.md#argument-dependent-lookup)).
 
 A namespace's members are labelled with the namespace's name ([Names](names.md#namespaces)).
 The compiler accepts these, which C++14 refuses ([namespace.def] p2, p3, p7): a namespace with
@@ -872,28 +882,33 @@ DclNamespaceClassUndeclaredRefused DclNamespaceVariableAsFunctionRefused
 DclNamespaceFunctionAsVariableRefused DclNamespaceFunctionTemplateAsVariableRefused -->
 
 A member declared in a namespace may be defined outside it, named with its namespace
-([namespace.memdef] p2): `int N::F(int x) { ... }`, `int N::v = 5;`, `int N::M::G() { ... }`
-and a class's member `int N::S::f() { ... }` (`#!case DclNamespaceMemberDefinedOutside`,
-`#!case MemberDefinedOutside`, `#!case NamespaceClassOutside`).  The definition must be in a
-namespace that encloses the declaration's: in `A`, `int B::g()` defines `A::B::g`
-`#!case NestedMemberDefinedInEnclosing`, and in `B` (or `C`), `int A::F()` is refused
-(`#!case DclNamespaceDefinitionNotEnclosingRefused`, `#!case DefinedInNonEnclosing`).  The member
-must have been declared in the namespace already: `int N::F()` for an `N` without an `F` is
-refused `#!case DclNamespaceMemberUndeclaredRefused`, and so are a class it doesn't declare
-(`#!case DclNamespaceClassUndeclaredRefused`), a function whose parameters are none of
-`N::F`'s (`#!case DclNamespaceFunctionUnmatchedRefused`) and an operator `N` doesn't declare for
-them (`#!case DclNamespaceOperatorUndeclaredRefused`).  It is declared again as what it is:
-`int N::k();` of a variable `k` (`#!case DclNamespaceVariableAsFunctionRefused`) and `int N::f = 3;` of
-a function `f` (`#!case DclNamespaceFunctionAsVariableRefused`) or a function template
-(`#!case DclNamespaceFunctionTemplateAsVariableRefused`) are refused.  An operator defined outside is its
-namespace's, `int N::operator+(S s, int i) { ... }`, found by its operands as the one declared
-there `#!case DclNamespaceOperatorDefinedOutside`.
+([namespace.memdef] p2): `int N::F(int x) { ... }`, `int N::v = 5;`, `int N::M::G() { ... }` and a
+class's member `int N::S::f() { ... }` (`#!case DclNamespaceMemberDefinedOutside`,
+`#!case MemberDefinedOutside`, `#!case NamespaceClassOutside`).  An operator defined outside is its
+namespace's, `int N::operator+(S s, int i) { ... }`, found by its operands as the one declared there
+(`#!case DclNamespaceOperatorDefinedOutside`).
 
-The names in such a definition, after the qualified name, are looked for in the namespace first:
-its body sees `N`'s other members (`#!case MemberDefinitionLooksInNamespace`), its parameters'
-types may be `N`'s without `N::` (`#!case MemberDefinitionParameterType`), and `N::G` hides a
-global `G` there `#!case TestCPP65IRNamespaceOverloads`.  A default argument is the namespace's,
-and names its members too `#!case DefaultArgumentInNamespace`.
+The definition must be in a namespace that encloses the declaration's: in `A`, `int B::g()` defines
+`A::B::g` (`#!case NestedMemberDefinedInEnclosing`), and in `B` (or `C`), `int A::F()` is refused
+(`#!case DclNamespaceDefinitionNotEnclosingRefused`, `#!case DefinedInNonEnclosing`).
+
+The member must have been declared in the namespace already.  These are refused:
+
+- `int N::F()` for an `N` without an `F` (`#!case DclNamespaceMemberUndeclaredRefused`), and a class
+  it doesn't declare (`#!case DclNamespaceClassUndeclaredRefused`);
+- a function whose parameters are none of `N::F`'s (`#!case DclNamespaceFunctionUnmatchedRefused`),
+  and an operator `N` doesn't declare for them (`#!case DclNamespaceOperatorUndeclaredRefused`).
+
+It must be declared again as what it is, so `int N::k();` of a variable `k`
+(`#!case DclNamespaceVariableAsFunctionRefused`), and `int N::f = 3;` of a function `f`
+(`#!case DclNamespaceFunctionAsVariableRefused`) or a function template
+(`#!case DclNamespaceFunctionTemplateAsVariableRefused`), are refused.
+
+The names in such a definition, after the qualified name, are looked for in the namespace first: its
+body sees `N`'s other members (`#!case MemberDefinitionLooksInNamespace`), its parameters' types may
+be `N`'s without `N::` (`#!case MemberDefinitionParameterType`), and `N::G` hides a global `G` there
+(`#!case TestCPP65IRNamespaceOverloads`).  A default argument is the namespace's, and names its
+members too (`#!case DefaultArgumentInNamespace`).
 
 ### Inline namespaces
 
@@ -904,19 +919,18 @@ The members of an `inline namespace` are also found in the namespace around it: 
 `L::V2::Get` beside `L::V1::Get`, which is named in full ([namespace.def] p8,
 `#!case DclInlineNamespace`, `#!case NamespaceInline`).  Its members are found so:
 
-- by a name written in the enclosing namespace or qualified with it, and by a qualified name
-  even where the enclosing namespace declares the same name itself: `N::F(1000)` chooses between
-  `N::F(char)` and the inline `N::V::F(int)` `#!case TestCPP65IRNamespaceOverloads`;
-- through a `using namespace` of the enclosing namespace `#!case InlineUsingDirective`;
+- by a name written in the enclosing namespace or qualified with it, and by a qualified name even
+  where the enclosing namespace declares the same name itself: `N::F(1000)` chooses between
+  `N::F(char)` and the inline `N::V::F(int)` (`#!case TestCPP65IRNamespaceOverloads`);
+- through a `using namespace` of the enclosing namespace (`#!case InlineUsingDirective`);
 - by a call's arguments, the inline namespace and its enclosing one being searched together
-  `#!case InlineADL`;
+  (`#!case InlineADL`);
 - as a template to specialise, in the enclosing namespace
   (`#!case DclInlineNamespaceSpecialisation`, `#!case InlineSpecialisedFromEnclosing`).
 
-An inline namespace in an inline namespace is found from both namespaces around it
-([namespace.def] p9, `#!case InlineNested`), and one opened again with `inline` adds to it
-`#!case InlineReopened`.  An inline namespace's name is still part of its members' labels
-([Names](names.md#namespaces)).
+An inline namespace in an inline namespace is found from both namespaces around it ([namespace.def]
+p9, `#!case InlineNested`), and one opened again with `inline` adds to it (`#!case InlineReopened`).
+An inline namespace's name is still part of its members' labels ([Names](names.md#namespaces)).
 
 ### Unnamed namespaces
 
@@ -927,27 +941,26 @@ UnnamedReopened UnnamedQualifiedGlobal -->
 after it ([namespace.unnamed] p1).  So its members are named alone, as if they were the enclosing
 namespace's, and with the enclosing namespace's `::` too (`#!case DclUnnamedNamespace`,
 `#!case NamespaceAnonymous`, `#!case UnnamedQualifiedGlobal`); one in a named namespace is found
-through it, `N::h()` `#!case UnnamedInNamed`.  Every unnamed namespace in a unit's scope is the
-same one, so opening it twice adds to it `#!case UnnamedReopened`.  A global `x` beside an unnamed
-namespace's `x` makes `x` alone ambiguous, which is refused `#!case UnnamedAmbiguousWithGlobal`.
+through it, `N::h()` (`#!case UnnamedInNamed`).  Every unnamed namespace in a unit's scope is the
+same one, so opening it twice adds to it (`#!case UnnamedReopened`).  A global `x` beside an unnamed
+namespace's `x` makes `x` alone ambiguous, which is refused (`#!case UnnamedAmbiguousWithGlobal`).
 
 What an unnamed namespace declares has internal linkage ([basic.link] p4): no other unit can name
-it.  The compiler labels its members `_Unnamed0__` and the name, local to the unit's object
-([Names](names.md#unnamed-namespaces)), and so are its classes' vtables and type information
-([Basic Concepts](basic.md#linkage-across-units)).
+it.  The compiler labels its members `__Unnamed0__` and the name
+([Names](names.md#unnamed-namespaces)).  The labels are local to the unit's object, and so are those
+of its classes' vtables and type information ([Basic Concepts](basic.md#linkage-across-units)).
 
 ### Namespace aliases
 
 <!-- tests DclNamespaceAlias NamespaceNestedAlias AliasOfAlias AliasInBlock AliasRedefinedSame
 AliasRedefinedDifferent AliasQualifiedTarget -->
 
-`namespace LI = Long::Inner;` makes `LI` another name for the namespace ([namespace.alias] p1,
-p2).  The namespace may be nested and qualified, with `::` from the global namespace, and may be
-named by another alias (`#!case DclNamespaceAlias`, `#!case NamespaceNestedAlias`,
-`#!case AliasOfAlias`, `#!case AliasQualifiedTarget`).  An alias may be declared in a block
-`#!case AliasInBlock`.  An alias may be declared again in its scope for the namespace it already
-names, and only for that one ([namespace.alias] p3, `#!case AliasRedefinedSame`,
-`#!case AliasRedefinedDifferent`).
+`namespace LI = Long::Inner;` makes `LI` another name for the namespace ([namespace.alias] p1, p2).
+The namespace may be nested and qualified, with `::` from the global namespace, and may be named by
+another alias (`#!case DclNamespaceAlias`, `#!case NamespaceNestedAlias`, `#!case AliasOfAlias`,
+`#!case AliasQualifiedTarget`).  An alias may be declared in a block (`#!case AliasInBlock`).  An
+alias may be declared again in its scope for the namespace it already names, and only for that one
+([namespace.alias] p3, `#!case AliasRedefinedSame`, `#!case AliasRedefinedDifferent`).
 
 ## using declarations
 
@@ -972,18 +985,18 @@ overloads, a class, an enumerator or a template (`#!case NamespaceUsing`,
 It brings the overloads declared before it, and not those added to the namespace after it
 ([namespace.udecl] p11): after `using N::F;` and then `N::F(char)`, `F('c')` calls `N::F(int)`
 (`#!case DclUsingDeclarationOverloads`, `#!case UsingDeclarationOnlyEarlierOverloads`).  The
-functions it brings are overloaded with the functions of the same name declared in its scope,
-before or after it: `F(1)` and `F('c')` choose between `A::f(int)` and a global `f(char)`
+functions it brings are overloaded with the functions of the same name declared in its scope, before
+or after it: `F(1)` and `F('c')` choose between `A::f(int)` and a global `f(char)`
 (`#!case UsingDeclarationWithLocalOverload`, `#!case TestCPP65IRUsingOverloads`).  In a block it
 hides the same name outside the block.  It adds nothing to the namespace it names: after
 `using N::F;` at global scope, a call of `F` inside `N` doesn't see the global functions
-`#!case TestCPP65IRUsingOverloads`.
+(`#!case TestCPP65IRUsingOverloads`).
 
-It is a declaration, so it conflicts with what its scope declares already
-([namespace.udecl] p13, p14): a function of the same parameters as one it brings is refused
-`#!case DclUsingDeclarationConflictRefused`, and so is one that names a variable whose name the
-scope has already, global `#!case UsingDeclarationConflicts` or in a block
-`#!case DclUsingDeclarationVariableConflictRefused`.  The same `using` declaration twice in a
+It is a declaration, so it conflicts with what its scope declares already ([namespace.udecl] p13,
+p14): a function of the same parameters as one it brings is refused
+(`#!case DclUsingDeclarationConflictRefused`), and so is one that names a variable whose name the
+scope has already, global (`#!case UsingDeclarationConflicts`) or in a block
+(`#!case DclUsingDeclarationVariableConflictRefused`).  The same `using` declaration twice in a
 namespace is taken.
 
 The compiler accepts these, which C++14 refuses ([namespace.udecl] p5, p7, p8): a `using`
@@ -1005,57 +1018,63 @@ DclUsingDeclarationDestructorRefused DclUsingDeclarationMemberTwiceRefused
 DclUsingDeclarationVariableTwiceRefused DclUsingMember* -->
 
 In a class a `using` declaration names a member of a base class ([namespace.udecl] p3): one of a
-namespace's members is refused `#!case DclUsingDeclarationNotBaseRefused`.  It brings the base's
+namespace's members is refused (`#!case DclUsingDeclarationNotBaseRefused`).  It brings the base's
 overloads into the class, to be overloaded with the class's own: `d.F(1)` calls `B::F(int)` and
 `d.F('c')` `D::F(char)` (`#!case DclUsingDeclarationInClass`, `#!case UsingDeclarationInClass`).
 
 The base must have a member of the name ([`CCPPClasses::HasNamedMember`]): its own or a base's of it
-`#!case DclUsingDeclarationThroughBase`, an enum, an enumerator `#!case DclUsingDeclarationTypes`, a
-class `#!case DclUsingDeclarationClass`, a static member `#!case DclUsingDeclarationStatic`, an
-anonymous union's member `#!case DclUsingDeclarationAnonymousUnion` or an `operator=` it has
-implicitly `#!case DclUsingDeclarationAssignment`.  A name it hasn't is refused
-`#!case DclUsingDeclarationNothingRefused`, a conversion function
-`#!case DclUsingDeclarationNoConversionRefused` and an operator
-`#!case DclUsingDeclarationNoOperatorRefused` among them.
+(`#!case DclUsingDeclarationThroughBase`), an enum, an enumerator
+(`#!case DclUsingDeclarationTypes`), a class (`#!case DclUsingDeclarationClass`), a static member
+(`#!case DclUsingDeclarationStatic`), an anonymous union's member
+(`#!case DclUsingDeclarationAnonymousUnion`) or an `operator=` it has implicitly
+(`#!case DclUsingDeclarationAssignment`).  A name it hasn't is refused
+(`#!case DclUsingDeclarationNothingRefused`), a conversion function
+(`#!case DclUsingDeclarationNoConversionRefused`) and an operator
+(`#!case DclUsingDeclarationNoOperatorRefused`) among them.
 
-- A base that is an instance is asked as the instance it is
-  `#!case DclUsingDeclarationNothingInstanceRefused`: a name that only the class template of its
-  explicit specialisation has is refused `#!case DclUsingDeclarationNothingSpecialisedRefused`.
-- A base that depends on a template parameter is asked when the instance is completed: one that has
-  the name is taken `#!case DclUsingDeclarationInstance`, and one that hasn't is refused
-  `#!case DclUsingDeclarationNothingDependentRefused`
-  `#!case DclUsingDeclarationNothingParameterRefused`, but not where only a pointer to the instance is
-  used `#!case DclUsingDeclarationUnusedInstance`.
+- A base that is a template's instance is searched as that instance
+  (`#!case DclUsingDeclarationNothingInstanceRefused`).  So where the base is an explicit
+  specialisation, a name that only the class template has is refused
+  (`#!case DclUsingDeclarationNothingSpecialisedRefused`).
+- A base that depends on a template parameter is searched when the instance is completed.  One that
+  has the name is taken (`#!case DclUsingDeclarationInstance`), and one that hasn't is refused
+  (`#!case DclUsingDeclarationNothingDependentRefused`,
+  `#!case DclUsingDeclarationNothingParameterRefused`), but not where only a pointer to the instance
+  is used (`#!case DclUsingDeclarationUnusedInstance`).
 
-A base's member class template is the class's too `#!case DclUsingMemberTemplate`, named in the
-class `#!case DclUsingMemberTemplateInside` or through another that uses it from there
-`#!case DclUsingMemberTemplateTwice`, of a private base `#!case DclUsingMemberTemplatePrivate` (whose
-member can't be named without the declaration `#!case DclUsingMemberPrivateTemplateRefused`) or a
-base that is an instance `#!case DclUsingMemberTemplateInstance`; so is an alias template
-`#!case DclUsingMemberAliasTemplate`.  What it means is worked out in the base that declares it
-([`CCPPClass::FindMemberSymbol`]).
+A `using` declaration of a base's member class template makes it the class's too
+(`#!case DclUsingMemberTemplate`), and so for an alias template
+(`#!case DclUsingMemberAliasTemplate`).  What it means is worked out in the base that declares it
+([`CCPPClass::FindMemberSymbol`]):
+
+- It may be named in the class (`#!case DclUsingMemberTemplateInside`), and by a further class whose
+  own `using` declaration names it there (`#!case DclUsingMemberTemplateTwice`).
+- The base may be a private one (`#!case DclUsingMemberTemplatePrivate`), whose member can't be
+  named without the declaration (`#!case DclUsingMemberPrivateTemplateRefused`), or a template's
+  instance (`#!case DclUsingMemberTemplateInstance`).
 
 `using typename B<T>::V;` names a type of a base that depends on a template parameter
-`#!case DclUsingMemberTypename`, a member class too `#!case DclUsingMemberTypenameClass`, and
-`D<int>::V` is the type outside the class `#!case DclUsingMemberTypenameNamed`.  Where two bases are
-the class template's parameters, `using P::f; using Q::f;` brings the functions of each
-`#!case DclUsingMemberParameterBases`, of private bases `#!case DclUsingMemberParameterBasesPrivate`,
-beside the class's own `#!case DclUsingMemberParameterBasesOwn`.  Two that take the same parameters
-can't be told apart in a call `#!case DclUsingMemberParameterBasesSameRefused`, and a base without
-the name is refused `#!case DclUsingMemberParameterBasesNothingRefused`.
+(`#!case DclUsingMemberTypename`), a member class too (`#!case DclUsingMemberTypenameClass`), and
+`D<int>::V` is the type outside the class (`#!case DclUsingMemberTypenameNamed`).  Where two bases
+are the class template's parameters, `using P::f; using Q::f;` brings the functions of each
+(`#!case DclUsingMemberParameterBases`), of private bases
+(`#!case DclUsingMemberParameterBasesPrivate`), beside the class's own
+(`#!case DclUsingMemberParameterBasesOwn`).  Two that take the same parameters can't be told apart
+in a call (`#!case DclUsingMemberParameterBasesSameRefused`), and a base without the name is refused
+(`#!case DclUsingMemberParameterBasesNothingRefused`).
 
 A destructor can't be named ([namespace.udecl] p4, `#!case DclUsingDeclarationDestructorRefused`).
 The same member can't be named twice in a class (p10,
 `#!case DclUsingDeclarationMemberTwiceRefused`), nor a variable through two bases that share it
-`#!case DclUsingDeclarationVariableTwiceRefused`; a function of the base and one of the same name of
-the base's own base are both brought `#!case DclUsingDeclarationBothBases`.
+(`#!case DclUsingDeclarationVariableTwiceRefused`); a function of the base and one of the same name
+of the base's own base are both brought (`#!case DclUsingDeclarationBothBases`).
 
 A member function of the class hides a base's that the declaration brings when they have the same
 name, parameter types, `const` and ref-qualifier ([namespace.udecl] p15): `D::G(int)` hides
-`B::G(int)`, which is still called through a `B&` `#!case DclUsingDeclarationHidden`.  One that
+`B::G(int)`, which is still called through a `B&` (`#!case DclUsingDeclarationHidden`).  One that
 differs in any of them doesn't: `f(const int*)` doesn't hide `f(int*)`
-`#!case UsingMemberConstBelowNotHidden`, and `f(int)` doesn't hide `f(int) const`
-`#!case UsingMemberConstNotHidden`.
+(`#!case UsingMemberConstBelowNotHidden`), and `f(int)` doesn't hide `f(int) const`
+(`#!case UsingMemberConstNotHidden`).
 
 The name has the access of the place the declaration is written in the class ([namespace.udecl]
 p18): a base's `protected` member named in a `public` part is public
@@ -1075,27 +1094,26 @@ UsingDirectiveTemplateExplicitArgs QualifiedThroughDirective QualifiedOwnHidesNo
 QualifiedAmbiguous QualifiedThroughDirectiveNested TestCppParserCyclicUsingDirectives -->
 
 `using namespace A;` lets `A`'s members be named alone after it, in the scope it is written in, at
-namespace scope or in a block ([namespace.udir] p1, p2, `#!case UsingDirectiveBlock`).  In a
-block it lasts to the block's end, and a local declared after it hides the namespace's member of
-the same name `#!case DclUsingDirectiveInBlock`.  It declares nothing in its scope
-([namespace.udir] p3).  In a class it is refused, as C++14 has it, with an error that says it
-isn't supported.
+namespace scope or in a block ([namespace.udir] p1, p2, `#!case UsingDirectiveBlock`).  In a block
+it lasts to the block's end, and a local declared after it hides the namespace's member of the same
+name (`#!case DclUsingDirectiveInBlock`).  It declares nothing in its scope ([namespace.udir] p3).
+In a class it is refused, as C++14 has it, with an error that says it isn't supported.
 
-For a name written alone, `A`'s members are found as if they were declared in the nearest
-namespace that encloses both the directive and `A` ([namespace.udir] p2).  So a directive in
-`B::g()` for a namespace `A` makes `A::i` as if global, and `B`'s own `i` hides it
-`#!case UsingDirectiveNearestEnclosing`; in the same way `B::F(char)` hides `A::F(int)` for a
-call in `B` `#!case TestCPP65IRNamespaceOverloads`.  Members added to `A` after the directive are
-found too ([namespace.udir] p5, `#!case UsingDirectiveLaterMembers`).
+For a name written alone, `A`'s members are found as if they were declared in the nearest namespace
+that encloses both the directive and `A` ([namespace.udir] p2).  So a directive in `B::g()` for a
+namespace `A` makes `A::i` as if global, and `B`'s own `i` hides it
+(`#!case UsingDirectiveNearestEnclosing`); in the same way `B::F(char)` hides `A::F(int)` for a call
+in `B` (`#!case TestCPP65IRNamespaceOverloads`).  Members added to `A` after the directive are found
+too ([namespace.udir] p5, `#!case UsingDirectiveLaterMembers`).
 
 A directive is transitive: the directives of the namespace it names count as if written with it
-([namespace.udir] p4, `#!case DclUsingDirectiveTransitive`, `#!case UsingDirectiveTransitive`).
-A name qualified with a namespace follows directives as well: `B::a` finds `A::a` through `B`'s
+([namespace.udir] p4, `#!case DclUsingDirectiveTransitive`, `#!case UsingDirectiveTransitive`).  A
+name qualified with a namespace follows directives as well: `B::a` finds `A::a` through `B`'s
 directive, through two of them too, unless `B` declares `a` itself, which then hides it
 (`#!case QualifiedThroughDirective`, `#!case QualifiedThroughDirectiveNested`,
 `#!case QualifiedOwnHidesNominated`, [Basic Concepts](basic.md#qualified-names)).  Two namespaces
 whose directives name each other are searched once each: the search ends, and a name in neither
-isn't found `#!case TestCppParserCyclicUsingDirectives`.
+isn't found (`#!case TestCppParserCyclicUsingDirectives`).
 
 A name found in two namespaces, where it names different variables or types, is ambiguous where it
 is used alone, and the use is refused ([namespace.udir] p6,
@@ -1105,18 +1123,18 @@ is used alone, and the use is refused ([namespace.udir] p6,
 Functions found in two namespaces are overloads of one another, chosen by the arguments
 ([namespace.udir] p7, `#!case UsingDirectiveOverloadsMerge`); two of the same parameters make the
 call ambiguous.  A function template found through a directive may be given its arguments,
-`id<int>(6)` `#!case UsingDirectiveTemplateExplicitArgs`.
+`id<int>(6)` (`#!case UsingDirectiveTemplateExplicitArgs`).
 
 ## asm declaration
 
 <!-- tests DclAsmDeclaration DclAsmStatements -->
 
 `asm("text");` is assembly; C++14 leaves whether it is taken, and what it means, to the
-implementation ([dcl.asm] p1).  The compiler takes it in a function's body, where it is a
-statement `#!case DclAsmDeclaration`, with its adjacent strings joined and with g++'s `volatile`
-after `asm` `#!case DclAsmStatements`.  What becomes of the text, the registers it starts with on
-each processor, and what it may change, are on [Extensions](extensions.md#asm).  At namespace
-scope it is refused as not supported `#!case TestCPP65IRNamespaceQualified`.
+implementation ([dcl.asm] p1).  The compiler takes it in a function's body, where it is a statement
+(`#!case DclAsmDeclaration`), with its adjacent strings joined and with g++'s `volatile` after `asm`
+(`#!case DclAsmStatements`).  What becomes of the text, the registers it starts with on each
+processor, and what it may change, are on [Extensions](extensions.md#asm).  At namespace scope it is
+refused as not supported (`#!case TestCPP65IRNamespaceQualified`).
 
 ## Linkage specifications
 
@@ -1128,21 +1146,21 @@ ExternCSameFunction TestCPPDclLinkageNotInType -->
 
 It may be written on one declaration, `extern "C" int CAdd(int a, int b) { ... }`.  It may also be
 written on a block of declarations in braces, which is no scope:
-`extern "C" { int gc = 3; int CGet(); }` declares `::gc` and `::CGet` `#!case DclLinkageC`.  A
-declaration written directly after `extern "C"`, without braces, is a declaration only unless it
-has an initialiser or a body ([Basic Concepts](basic.md#declarations-and-definitions)).
+`extern "C" { int gc = 3; int CGet(); }` declares `::gc` and `::CGet` (`#!case DclLinkageC`).  A
+declaration written directly after `extern "C"`, without braces, is a declaration only unless it has
+an initialiser or a body ([Basic Concepts](basic.md#declarations-and-definitions)).
 
-Linkage specifications nest, and the innermost decides: in `extern "C" { extern "C++" { ... } }`
-the functions are C++'s, so they may be overloaded `#!case DclLinkageNested`.  A linkage
-specification is written at namespace scope only ([dcl.link] p4).  One in a block is refused, with
-an error that says the function uses C++ the compiler doesn't support yet.
+Linkage specifications nest, and the innermost decides: in `extern "C" { extern "C++" { ... } }` the
+functions are C++'s, so they may be overloaded (`#!case DclLinkageNested`).  A linkage specification
+is written at namespace scope only ([dcl.link] p4).  One in a block is refused, with an error that
+says the function uses C++ the compiler doesn't support yet.
 
-Only one function of a name may have C linkage, and its declarations in different namespaces are
-the one function ([dcl.link] p6): two `extern "C"` functions of one name and different parameters
-are refused `#!case DclLinkageCOverloadRefused`, and `A::CF` and `B::CF`, each declared
-`extern "C"`, are the global `CF`, one address `#!case DclLinkageCInNamespaces`, so two
-`using namespace` directives bringing both don't make a call of it ambiguous
-`#!case ExternCSameFunction`.  A variable with C linkage is the same in every namespace too.
+Only one function of a name may have C linkage, and its declarations in different namespaces are the
+one function ([dcl.link] p6): two `extern "C"` functions of one name and different parameters are
+refused (`#!case DclLinkageCOverloadRefused`), and `A::CF` and `B::CF`, each declared `extern "C"`,
+are the global `CF`, one address (`#!case DclLinkageCInNamespaces`), so two `using namespace`
+directives bringing both don't make a call of it ambiguous (`#!case ExternCSameFunction`).  A
+variable with C linkage is the same in every namespace too.
 
 C linkage changes a function's or variable's label: it is `_` and the name, without its
 namespace or its parameters' types ([Names](names.md#extern-c)), which is how assembly and C
@@ -1155,7 +1173,7 @@ refused ([temp] p4).
 C++14 makes language linkage part of a function's type ([dcl.link] p1).  The compiler doesn't, on
 purpose, as g++ doesn't: a pointer to an `extern "C"` function and to a C++ one are the same type,
 each converts to the other, and `int Call(CF*)` and `int Call(int (*)(int))`, `CF` an `extern "C"`
-function type, are one function `#!case TestCPPDclLinkageNotInType`.  As C linkage doesn't change
+function type, are one function (`#!case TestCPPDclLinkageNotInType`).  As C linkage doesn't change
 how a function is called, nothing goes wrong through such a pointer.
 
 Any string other than `"C++"` gives C linkage: `extern "Pascal"` is taken as `extern "C"`
@@ -1171,28 +1189,29 @@ first linkage kept, which C++14 refuses ([dcl.link] p5).
 <!-- tests DclAttributeNoreturn DclAttributeDeprecated DclAttributeCarriesDependency
 DclAttributeUnknownIgnored AttributesIgnored AttributeOnParameter
 TestCppParserAttributedDeclarationStatements TestCppParserAttributedStatements
-TestCppParserBaseAndEnumAttributes -->
+TestCppParserBaseAndEnumAttributes DclAttributeNamespaces -->
 
 An attribute, `[[name]]`, `[[name(arguments)]]` or `[[ns::name]]`, says more about the entity or
 statement it is written on ([dcl.attr.grammar] p1, p4).  The compiler takes them where C++14 has
 them: before a declaration and after its declarator, on a declaration statement and any other
-statement, on a parameter, on a base class and on an enumeration and its enumerators
-(`#!case TestCppParserAttributedDeclarationStatements`,
+statement, on a parameter, on a base class and on an enumeration, and on an enumerator, which is
+C++17's (`#!case TestCppParserAttributedDeclarationStatements`,
 `#!case TestCppParserAttributedStatements`, `#!case TestCppParserBaseAndEnumAttributes`,
-`#!case AttributeOnParameter`).  An attribute the compiler doesn't know is ignored, its arguments
-too ([dcl.attr.grammar] p5, `#!case DclAttributeUnknownIgnored`).  An attribute written alone,
-`[[deprecated]];`, does nothing.
+`#!case AttributeOnParameter`).  A `gnu::` attribute is the attribute without its namespace, and any
+other namespace's is ignored (`#!case DclAttributeNamespaces`).  An attribute the compiler doesn't
+know is ignored, its arguments too ([dcl.attr.grammar] p5, `#!case DclAttributeUnknownIgnored`).  An
+attribute written alone, `[[deprecated]];`, does nothing.
 
 C++14's attributes do this:
 
 | Attribute | What the compiler does |
 |---|---|
-| `[[noreturn]]` | Nothing ([dcl.attr.noreturn]).  The code after a call of the function is kept, and a function that returns though marked returns to its caller, where C++14 makes that undefined `#!case DclAttributeNoreturn`. |
-| `[[carries_dependency]]` | Nothing ([dcl.attr.depend]): Libc65's `<atomic>` makes every memory order sequentially consistent, `memory_order_consume` too, so there is no dependency to carry `#!case DclAttributeCarriesDependency`. |
-| `[[deprecated]]`, `[[deprecated("why")]]` | A warning at each use of what it marks, outside its declaration, with the string ([dcl.attr.deprecated], [Diagnostics](diagnostics.md#deprecated-names)).  The program is still built `#!case DclAttributeDeprecated`. |
+| `[[noreturn]]` | Nothing ([dcl.attr.noreturn]).  The code after a call of the function is kept, and a function that returns though marked returns to its caller, where C++14 makes that undefined (`#!case DclAttributeNoreturn`). |
+| `[[carries_dependency]]` | Nothing ([dcl.attr.depend]): Libc65's `<atomic>` makes every memory order sequentially consistent, `memory_order_consume` too, so there is no dependency to carry (`#!case DclAttributeCarriesDependency`). |
+| `[[deprecated]]`, `[[deprecated("why")]]` | A warning at each use of what it marks, outside its declaration, with the string ([dcl.attr.deprecated], [Diagnostics](diagnostics.md#deprecated-names)).  The program is still built (`#!case DclAttributeDeprecated`). |
 
 C++17's `[[nodiscard]]`, `[[maybe_unused]]` and `[[fallthrough]]` are taken and do nothing
-`#!case AttributesIgnored`.  g++'s attributes (`[[gnu::name]]`, `__attribute__((name))`) and
+(`#!case AttributesIgnored`).  g++'s attributes (`[[gnu::name]]`, `__attribute__((name))`) and
 MSVC's `__declspec`, and the few that change what the compiler makes (`used`, `noinline`, `weak`),
 are on [Extensions](extensions.md#attributes).
 
@@ -1206,10 +1225,10 @@ declaration and not its first; `[[deprecated("a", "b")]]`; and `[[` where no att
 
 <!-- tests Alignment -->
 
-`alignas(n)` is the alignment specifier ([dcl.align]): on a class, a member or a variable it
-places it at a multiple of `n` bytes.  `struct alignas(8) S { char c; };` has an alignment of 8
-and a size of 8 on both processors `#!case Alignment`.  What alignments are taken, and how
-`alignas` changes a class's layout, are on [Data Layout](data.md#alignas).
+`alignas(n)` is the alignment specifier ([dcl.align]): on a class, a member or a variable it places
+it at a multiple of `n` bytes.  `struct alignas(8) S { char c; };` has an alignment of 8 and a size
+of 8 on both processors (`#!case Alignment`).  What alignments are taken, and how `alignas` changes
+a class's layout, are on [Data Layout](data.md#alignas).
 
 ## Left to the implementation
 
@@ -1217,13 +1236,14 @@ and a size of 8 on both processors `#!case Alignment`.  What alignments are take
 |---|---|---|
 | [dcl.dcl] p3 | What an attribute declaration means | Nothing: `[[deprecated]];` is ignored |
 | [dcl.stc] p3 | What `register` does | Nothing |
-| [dcl.fct.spec] p2 | Whether an inline function's calls are replaced by its body | The optimiser decides by size, whether or not the function is `inline` |
+| [dcl.fct.spec] p2 | Whether an inline function's calls are replaced by its body | The optimiser decides, whether or not the function is `inline` |
 | [dcl.type.cv] p6 | What an access to a `volatile` object is | [Basic Concepts](basic.md#volatile) |
-| [dcl.enum] p7 | An unscoped enumeration's underlying type, when it isn't fixed | The first of `int`, `unsigned int`, `long`, `unsigned long` and `long long` that holds the values ([Data Layout](data.md#enumerations)) |
+| [dcl.enum] p7 | An unscoped enumeration's underlying type, when it isn't fixed | The first of `int`, `unsigned int`, `long`, `unsigned long`, `long long` and `unsigned long long` that holds the values ([Data Layout](data.md#enumerations)) |
 | [expr.static.cast] p10 | An enumeration's value cast from outside its range | The underlying type's value |
 | [dcl.asm] p1 | Whether `asm` is taken, and what it means | In a function's body, [Extensions](extensions.md#asm); refused at namespace scope |
 | [dcl.link] p2 | Linkage strings other than `"C"` and `"C++"` | Any string but `"C++"` is C linkage |
 | [dcl.link] p9 | Linking to objects of other languages | C linkage names them as C does ([Names](names.md#extern-c)); their layout is C++'s ([Data Layout](data.md)) |
+| [dcl.attr.grammar] p3 | What an attribute with a namespace means | A `gnu::` one is the attribute without it; any other namespace's is ignored ([Attributes](#attributes)) |
 | [dcl.attr.grammar] p5 | Attributes C++14 doesn't define | Ignored, but for those on [Extensions](extensions.md#attributes) |
 
 ## Where the compiler differs
@@ -1241,10 +1261,13 @@ The compiler differs from C++14 in these, each said in its section above:
 
 It accepts many declarations C++14 refuses, each listed in its section: misplaced storage classes
 and `inline`, `typedef`s that clash with classes, `constexpr` functions that break its rules,
-redundant qualifiers and specifiers, `auto` where C++14 doesn't allow it, enumerations with
-values no type holds or a type that isn't an integer, `using` declarations of what they may not
-name, linkages that change, and attributes in the wrong places.  None of these is given a
-meaning C++14 would give another program.
+redundant qualifiers and specifiers, `auto` where C++14 doesn't allow it, enumerations with a type
+that isn't an integer, `using` declarations of what they may not name, linkages that change, and
+attributes in the wrong places.  None of these is given a meaning C++14 would give another program.
 
-What isn't supported: an `asm` declaration at namespace scope; `operator auto()`; and C++17's
-nested namespace definitions and its other declarations, but for `inline` variables.
+## Not supported
+
+- An `asm` declaration at namespace scope.
+- `operator auto()`.
+- C++17's nested namespace definitions and its other declarations, but for `inline` variables at
+  namespace scope and C++17's attributes.

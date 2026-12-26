@@ -22,13 +22,13 @@ differs from C++14 in [Where the compiler differs](#where-the-compiler-differs).
 
 <!-- tests TestCppParserClassAlignas ClassEmptyClassSize -->
 
-A class is a type, defined by a class specifier: `class`, `struct` or `union`, attributes, its
-name, then its bases and its members in braces ([class] p1).  `struct` and `class` differ only in
-the access their members and bases have when none is written ([Member Access
-Control](access.md)).  An `alignas` and attributes go between the key and the name:
-`struct alignas(8) S`, `struct alignas(S) [[deprecated]] T` and the declaration
-`class alignas(4) U;` are taken `#!case TestCppParserClassAlignas`; what `alignas` does to the
-layout is on [Data Layout](data.md#alignas).
+A class is a type, defined by a class specifier: `class`, `struct` or `union`, attributes, its name,
+then its bases and its members in braces ([class] p1).  `struct` and `class` differ only in the
+access their members and bases have when none is written ([Member Access Control](access.md)).  An
+`alignas` and attributes go between the key and the name: `struct alignas(8) S`,
+`struct alignas(S) [[deprecated]] T` and the declaration `class alignas(4) U;` are taken
+(`#!case TestCppParserClassAlignas`); what `alignas` does to the layout is on
+[Data Layout](data.md#alignas).
 
 A class's name is declared as soon as it is seen, so its members may name it, and the class is
 defined at its closing brace ([class] p2).  Each class definition is a new type: two classes with
@@ -37,11 +37,11 @@ assigned to the other ([class.name] p1).  A class is defined once in a unit; a s
 is refused ([Basic Concepts](basic.md#one-definition-rule)), and `struct S;` before or after
 the definition only declares it again.
 
-A class's name hides a variable or function of the same name in an enclosing scope; declared in
-the same scope as a variable, function or enumerator of its name, the class is then named only as
-`struct S` ([class.name] p2): `struct stat s; stat(&s);` calls the function `stat` on the class
-`stat`.  `struct S;` in a block declares a new class there, hiding an outer `S`.  How
-`struct S` finds a name is on [Basic Concepts](basic.md#elaborated-type-specifiers).
+A class's name hides a variable or function of the same name in an enclosing scope; declared in the
+same scope as a variable, function or enumerator of its name, the class is then named only as
+`struct S` ([class.name] p2): `struct stat s; stat(&s);` declares `s` of the class `stat` and passes
+its address to the function `stat`.  `struct S;` in a block declares a new class there, hiding an
+outer `S`.  How `struct S` finds a name is on [Basic Concepts](basic.md#elaborated-type-specifiers).
 
 A class written as `struct A::S { ... }` defines a class declared before in `A`, and C++14 asks
 for the definition to be in a namespace enclosing `A` ([class] p11).  The compiler doesn't check
@@ -49,8 +49,9 @@ where it is: `namespace B { struct A::S { int v; }; }` is taken.  A typedef's na
 in a class head ([class.name] p5); the compiler takes `typedef S T; struct T { int w; };` without
 a word and drops the definition, `T` still naming `S`.
 
-An object of a class has a size above zero, so that two objects have different addresses
-([class] p4, `#!case ClassEmptyClassSize`): a class with no data members is 1 byte
+An object of a class has a size above zero, so that two objects have different addresses ([class]
+p4, `#!case ClassEmptyClassSize`): an empty class, one with no data members, vtable pointer or
+virtual bases and only empty bases, is 1 byte
 ([Data Layout](data.md#empty-classes-and-empty-bases)).
 
 ## final
@@ -80,7 +81,7 @@ C++14 names some kinds of class by what they have ([class] p6 to p10):
 
 | Kind | A class that |
 |---|---|
-| Trivially copyable | Has no copy or move constructor, copy or move assignment, or destructor of its own that does anything: each is the compiler's, and the compiler's does only what copying or destroying the bytes would. |
+| Trivially copyable | Has no copy or move constructor, copy or move assignment, or destructor that the program wrote: each is the compiler's, and the compiler's does only what copying or destroying the bytes would. |
 | Trivial | Is trivially copyable, and has a default constructor that is the compiler's and does nothing. |
 | Standard layout | Has no virtual functions or virtual bases, no reference members, the same access for all its non-static data members, members and bases that are standard layout, its non-static data members in only one class of its hierarchy, and no base of the type of its first member. |
 | POD | Is trivial and standard layout, and so are its members. |
@@ -98,10 +99,10 @@ class derived from a standard layout class, adding no members, is at the address
 first member (`#!case ClassStandardLayoutFirstMember`).  So no padding comes before the first
 member.
 
-Two standard layout structs are layout compatible when their non-static data members, in order,
-are of layout compatible types ([class.mem] p16), and two unions when their members are, in any
-order (p17).  The leading members of two structs that pair up so are their *common initial
-sequence*; bit-fields pair up only with bit-fields of the same width.
+Two standard layout structs are layout compatible when they have as many non-static data members as
+each other and, in order, those are of layout compatible types ([class.mem] p16), and two unions
+when their members are, in any order (p17).  The leading members of two structs that pair up so are
+their *common initial sequence*; bit-fields pair up only with bit-fields of the same width.
 
 When a standard layout union holds one of several standard layout structs, the common initial
 sequence of any of them may be read ([class.mem] p18): a union of `struct A { int tag; int x; }`
@@ -146,11 +147,11 @@ the class, a static member function, a member function defined outside, an anony
 union with a member function, and a local class with one.
 
 Non-static data members of one access are at increasing addresses in an object, in the order they
-are declared ([class.mem] p13, `#!case ClassMemberAddressOrder`).  C++14 leaves the order of
-members of different access open; the compiler places every member in the order it is declared,
-whatever its access, and pads between them as [Data Layout](data.md#class-layout) says: `char`
-members declared `public`, `private`, `public` and `protected` are at offsets 0 to 3 on both
-processors `#!case TestCPPMemberOrderAcrossAccess`.
+are declared ([class.mem] p13, `#!case ClassMemberAddressOrder`).  C++14 leaves the order of members
+of different access open; the compiler places every member in the order it is declared, whatever its
+access, and pads between them as [Data Layout](data.md#class-layout) says: `char` members declared
+`public`, `private`, `public` and `protected` are at offsets 0 to 3 on both processors
+(`#!case TestCPPMemberOrderAcrossAccess`).
 
 `#!case TestCPP65GeneratorClasses` runs classes on the 65C64 as a program uses them: objects
 passed and returned by value, a class whose members have copy constructors, a class template with
@@ -177,8 +178,8 @@ member initialiser* ([class.mem] p4).  A constructor that doesn't initialise the
 member initialisers initialises it from this; one that does ignores it ([class.base.init] p9).  An
 initialiser may use the members declared before it, as they are initialised first:
 `int a = 1; int b = a + 1;` gives `b` 2, and 11 when a constructor gives `a` 10
-(`#!case ClassDefaultMemberInitialisers`).  In one, the class is complete, so `sizeof` of it is
-taken, and `this` is the object being made ([Expressions](expressions.md#this)).
+(`#!case ClassDefaultMemberInitialisers`).  The class is complete in an initialiser, so `sizeof` of
+it is taken, and `this` is the object being made ([Expressions](expressions.md#this)).
 
 A class with default member initialisers is still an aggregate in C++14: `S s = { 2 };` gives the
 first member 2 and the rest their initialisers.  The order of initialisation, and what a
@@ -186,47 +187,55 @@ constructor does with these, is on [Special Member Functions](special.md).
 
 A default member initialiser is checked once, where its class is defined, as the initialiser of an
 object of the member's type written in the class ([`CCPPCheck::CheckDefaultInitialisers`]), by a
-build and by the IDE's check alike.  It is wrong whether or not anything uses it: with no object
-of the class made (`#!case ClassDefaultInitialiserCheckedRefused`), and with the class's only
-constructor naming the member (`#!case ClassDefaultInitialiserNotUsedByConstructorRefused`).  It
-is held to its form's rules: braces don't narrow (`#!case ClassDefaultInitialiserNarrowingRefused`),
-`= value` uses no explicit constructor (`#!case ClassDefaultInitialiserExplicitRefused`), and it
-names a base's private member no more than a member function could
-(`#!case ClassDefaultInitialiserPrivateRefused`).  A nested class's, a union's and a local class's
-are checked the same (`#!case ClassDefaultInitialiserNestedRefused`,
-`#!case ClassDefaultInitialiserUnionRefused`, `#!case ClassDefaultInitialiserLocalClassRefused`),
-and a local class's can't use an automatic variable of its function
-(`#!case ClassDefaultInitialiserLocalUsesAutomaticRefused`).
+build and by the IDE's check alike.  What is wrong with it is an error whether or not anything uses
+it: with no object of the class made (`#!case ClassDefaultInitialiserCheckedRefused`), and with the
+class's only constructor naming the member
+(`#!case ClassDefaultInitialiserNotUsedByConstructorRefused`).
 
-A class template's instance's is made only where a constructor uses it ([temp.inst] p1): the
-default constructor the compiler writes (`#!case ClassDefaultInitialiserInstanceRefused`) or one
-that is written and doesn't name the member
-(`#!case ClassDefaultInitialiserInstanceConstructorRefused`); in an instance that is never made,
-or whose constructors all name the member, what is wrong with it for those arguments is no error
-([`CCPPCheck::CheckConstructorInitialisers`] is the IDE's check's; a build's constructor writes
-it).
+It is held to its form's rules:
 
-In one the class is whose member it is, wherever the object is made
-([`CCPPClosures::MemberClass`]): it calls the class's private member functions and ones declared
-after it, names a base's protected members and `this`, and an aggregate filled in another class's
-member function still calls its own class's functions.  `#!case ClassDefaultInitialisersTaken` has
-these, with lists, references, class members, strings, a lambda and a pointer to member.  A static
-member function's name there is its address, `int (*f)() = F;`
-(`#!case ClassDefaultInitialiserStaticFunctionAddress`).
+- Braces don't narrow (`#!case ClassDefaultInitialiserNarrowingRefused`).
+- `= value` uses no explicit constructor (`#!case ClassDefaultInitialiserExplicitRefused`).
+- It names a base's private member no more than a member function could
+  (`#!case ClassDefaultInitialiserPrivateRefused`).
+- A local class's can't use an automatic variable of its function
+  (`#!case ClassDefaultInitialiserLocalUsesAutomaticRefused`).
 
-It finds the members the class declares after it ([class.mem] p2, [basic.scope.class] p1): in
-`int a = k; static const int k = 6;`, `a` is 6, and an enumerator, a type, a function and a
-nested class are found the same (`#!case ClassDefaultInitialiserNamesLaterMembers`), in a class
-template and a local class too (`#!case ClassDefaultInitialiserLaterMembersLocalAndTemplate`),
-rather than a namespace's name that they hide (`#!case ClassDefaultInitialiserLaterMemberHides`).
+A nested class's (`#!case ClassDefaultInitialiserNestedRefused`), a union's
+(`#!case ClassDefaultInitialiserUnionRefused`) and a local class's
+(`#!case ClassDefaultInitialiserLocalClassRefused`) are checked the same.
+
+A default member initialiser of a class template's instance is made only where a constructor uses it
+([temp.inst] p1): the default constructor the compiler writes
+(`#!case ClassDefaultInitialiserInstanceRefused`) or a written one that doesn't name the member
+(`#!case ClassDefaultInitialiserInstanceConstructorRefused`).  In an instance that is never made, or
+whose constructors all name the member, what is wrong with it for those arguments is no error.  The
+IDE's check finds the errors with [`CCPPCheck::CheckConstructorInitialisers`]; a build finds them as
+it writes the constructor.
+
+Inside a default member initialiser the class in scope is the member's own class, wherever the
+object is made ([`CCPPClosures::MemberClass`]).  It calls the class's private member functions and
+ones declared after it, and names a base's protected members and `this`.  An aggregate filled in
+another class's member function still calls its own class's functions.
+`#!case ClassDefaultInitialisersTaken` has these, with lists, references, class members, strings, a
+lambda and a pointer to member.  A static member function's name there is its address,
+`int (*f)() = F;` (`#!case ClassDefaultInitialiserStaticFunctionAddress`).
+
+It finds the members the class declares after it ([class.mem] p2, [basic.scope.class] p1).  In
+`int a = k; static const int k = 6;`, `a` is 6.  An enumerator, a type, a function and a nested
+class are found the same (`#!case ClassDefaultInitialiserNamesLaterMembers`), in a class template
+and a local class too (`#!case ClassDefaultInitialiserLaterMembersLocalAndTemplate`), rather than a
+namespace's name that they hide (`#!case ClassDefaultInitialiserLaterMemberHides`).
+
 The parser reads the initialiser again when the class is complete, as it does a member function's
-default argument ([`CCPPParser::ParseDeferredBodies`]).  One that can't be read before the name
-is known to be a type, `int b = (I)4; typedef int I;`, is passed over
+default argument ([`CCPPParser::ParseDeferredBodies`]).  One that can't be read before a name is
+known to be a type, `int b = (I)4; typedef int I;`, is passed over
 ([`CCPPParser::SkipMemberInitializer`]) and first read then
 (`#!case ClassDefaultInitialiserLaterType`); a type the class never declares is an error there
-(`#!case ClassDefaultInitialiserNeverDeclaredTypeRefused`).  A static data member's initialiser
-in the class isn't one of these, and finds only what is declared before it
-(`#!case ClassStaticInitialiserLaterMemberRefused`).
+(`#!case ClassDefaultInitialiserNeverDeclaredTypeRefused`).
+
+A static data member's initialiser in the class isn't one of these, and finds only what is declared
+before it (`#!case ClassStaticInitialiserLaterMemberRefused`).
 
 ## Complete and incomplete classes
 
@@ -235,20 +244,23 @@ ClassMemberIncompleteRefused ClassMemberTypeSizeof* ClassIncomplete* ClassComple
 ClassCompleteInNoexcept* -->
 
 A class is complete after its closing brace.  Inside its braces it is incomplete, but complete in
-its member functions' bodies, their default arguments and exception specifications, and its
-default member initialisers, nested classes' included ([class.mem] p2).  So a member function's body
-may take `sizeof` of its class, which counts the members declared after the function
-(`#!case ClassCompleteInMemberBodies`), and a body may use members declared after it: a
-constructor's member initialiser and a function's body naming `miValue` declared at the class's
-end find it (`#!case TestCppParserClasses`).  All of those may use it
-`#!case ClassCompleteInBodies`, `#!case ClassCompleteInNoexceptKinds`: a nested class's function's
-body `#!case ClassCompleteInNestedBody`, and an exception specification, `noexcept(sizeof(S) == 4)`
-`#!case ClassCompleteInNoexcept`, a class template's `#!case ClassCompleteInNoexceptTemplate` and a
-constructor's `#!case ClassCompleteInNoexceptConstructor`.  A `noexcept(e)` is worked out when the
-class is complete, or when it is first asked for ([`CCPPExceptions::WaitingExceptions`]): one that
-isn't a constant is refused then `#!case ClassIncompleteNoexceptNotConstantRefused`, and so is one
-that makes an override allow more than what it overrides
-`#!case ClassIncompleteNoexceptOverrideRefused`.
+its member functions' bodies, their default arguments and exception specifications, and its default
+member initialisers, nested classes' included ([class.mem] p2).  So a member function's body may
+take `sizeof` of its class, which counts the members declared after the function
+(`#!case ClassCompleteInMemberBodies`), and a body or a constructor's member initialiser may use
+members declared after it (`#!case TestCppParserClasses`).
+
+- Every one of those places may use the class complete (`#!case ClassCompleteInBodies`,
+  `#!case ClassCompleteInNoexceptKinds`), a nested class's function's body among them
+  (`#!case ClassCompleteInNestedBody`).
+- An exception specification may, `noexcept(sizeof(S) == 4)` (`#!case ClassCompleteInNoexcept`), a
+  class template's (`#!case ClassCompleteInNoexceptTemplate`) and a constructor's
+  (`#!case ClassCompleteInNoexceptConstructor`).
+
+A `noexcept(e)` is worked out when the class is complete, or when it is first asked for
+([`CCPPExceptions::WaitingExceptions`]).  One that isn't a constant is refused then
+(`#!case ClassIncompleteNoexceptNotConstantRefused`), and so is one that makes an override allow
+more than what it overrides (`#!case ClassIncompleteNoexceptOverrideRefused`).
 
 Anywhere else in its braces, `sizeof`, `alignof` and the type traits that need a complete class are
 refused of it ([`CCPPClasses::IsDefinedAround`]):
@@ -264,8 +276,8 @@ refused of it ([`CCPPClasses::IsDefinedAround`]):
 | A class template's `static_assert`, when an instance is made | `#!case ClassIncompleteInTemplateRefused` |
 
 A pointer to the class and the size of a member declared before may be used there
-`#!case ClassIncompleteUses`.  A member function has no body yet there either
-([Constant Expressions](constants.md#calls)).
+(`#!case ClassIncompleteUses`).  A `constexpr` member function can't be called there, as its body
+isn't read until the class is complete ([Constant Expressions](constants.md#calls)).
 
 A non-static data member is of a complete type ([class.mem] p9): a class can't hold a member of
 itself (`#!case ClassMemberOfOwnTypeRefused`) or of a class only declared
@@ -273,10 +285,10 @@ itself (`#!case ClassMemberOfOwnTypeRefused`) or of a class only declared
 other, and a static data member, a member function's parameter or result may be of an incomplete
 class (`struct T; struct S { T* p; static T t; T F(T); };` is taken).  A member's type that is wrong
 is an error once, wherever the class is first laid out, in an operand that isn't evaluated too: an
-array's bound `#!case ClassMemberTypeSizeofBoundRefused`, a type that isn't declared
-`#!case ClassMemberTypeSizeofUndeclaredRefused` and one that isn't complete
-`#!case ClassMemberTypeSizeofIncompleteRefused`.  What may be done with an
-incomplete class elsewhere is on [Basic Concepts](basic.md#incomplete-types).
+array's bound (`#!case ClassMemberTypeSizeofBoundRefused`), a type that isn't declared
+(`#!case ClassMemberTypeSizeofUndeclaredRefused`) and one that isn't complete
+(`#!case ClassMemberTypeSizeofIncompleteRefused`).  What may be done with an incomplete class
+elsewhere is on [Basic Concepts](basic.md#incomplete-types).
 
 ## Member functions
 
@@ -329,13 +341,13 @@ declarations of the name ([`CCPPFunctionDeclarer::CheckDefinesDeclared`]):
 | A variable of a member function's name: `int X::f = 3;` for `static int f();` | `#!case ClassMemberFunctionAsVariableRefused`, `#!case ClassTemplateMemberFunctionAsVariableRefused` |
 
 The two are matched by their types, however each is written: `int F(int*, const I)` is defined by
-`int S::F(int a[4], int b)` where `I` is `int` `#!case ClassMemberFunctionWrittenOtherwise`, and a
+`int S::F(int a[4], int b)` where `I` is `int` (`#!case ClassMemberFunctionWrittenOtherwise`), and a
 class template's by its parameters' other names
-`#!case ClassTemplateMemberFunctionWrittenOtherwise`.  A class template's definitions are matched
+(`#!case ClassTemplateMemberFunctionWrittenOtherwise`).  A class template's definitions are matched
 as each instance is made, when their types are known
-`#!case ClassTemplateMemberFunctionUnmatchedRefused`, so in a template that has no instance one
-that matches nothing is taken, which C++14 refuses.  So is a member function template's that
-matches none of the class's, `template<class T> int S::F(T*)` for
+(`#!case ClassTemplateMemberFunctionUnmatchedRefused`), so in a template that has no instance one
+that matches nothing is taken, which C++14 refuses.  The compiler also takes a member function
+template's definition that matches none of the class's, `template<class T> int S::F(T*)` for
 `template<class T> int F(T);`.
 
 The compiler also takes what C++14 refuses in two more places: a member function declared again
@@ -395,7 +407,7 @@ A member declared `static` is the class's, not each object's ([class.static] p1)
 out: `G().R()`, for a static `R`, calls `G` ([class.static] p2,
 `#!case ClassStaticThroughObjectEvaluated`).  In the class's own member functions, and in a derived
 class's, it is named alone, as if `S::` were written ([class.static] p3): `int Y::i = g();` in
-`struct Y : X` calls the static `X::g`, not a global `g` `#!case ClassStaticDefinitionFindsBase`.
+`struct Y : X` calls the static `X::g`, not a global `g` (`#!case ClassStaticDefinitionFindsBase`).
 
 ### Static member functions
 
@@ -435,23 +447,23 @@ A static data member is one object, not part of any object of its class ([class.
 `a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
 (`#!case ClassStaticDataMember`, `#!case StaticMembers`).
 
-Its declaration in the class isn't a definition, and may be of an incomplete type, its own
-class's included: `static S zero;` in `S` (`#!case ClassStaticMemberOfOwnType`), or an array whose
-bound its definition gives, `static const int a[];` (`#!case ClassStaticArrayBound`), which `sizeof`
-can't be applied to until then (`#!case ClassStaticArrayBoundUndefinedRefused`).  A field can't be one
-(`#!case ClassStaticArrayBoundFieldRefused`).  It is defined
-at namespace scope, in a namespace enclosing the class, named with its class: `int S::n = 1;`, or
+Its declaration in the class isn't a definition, and may be of an incomplete type, its own class's
+included: `static S zero;` in `S` (`#!case ClassStaticMemberOfOwnType`), or an array whose bound its
+definition gives, `static const int a[];` (`#!case ClassStaticArrayBound`), which `sizeof` can't be
+applied to until then (`#!case ClassStaticArrayBoundUndefinedRefused`).  A non-static data member
+can't be an array without a bound (`#!case ClassStaticArrayBoundFieldRefused`).  It is defined at
+namespace scope, in a namespace enclosing the class, named with its class: `int S::n = 1;`, or
 `int N::S::s = 5;` for a class in a namespace (`#!case StaticMemberDefinedOutside`).  Its
 initialiser there is in the class's scope ([class.static.data] p2), and a definition without an
 initialiser is zero, as a global is.
 
-It can't be declared again there as a function ([`CCPPParser::CheckQualifiedKind`]): `int X::k();` of
-a `static int k;` is refused (`#!case ClassStaticMemberAsFunctionRefused`), written with a typedef of
-a function's type too (`#!case ClassStaticMemberFunctionTypeRefused`), and in a class template with
-no instance made (`#!case ClassTemplateStaticMemberAsFunctionRefused`).  A static member that points
-or refers to a function is a variable all the same (`#!case ClassStaticFunctionPointersDefined`), and
-a specialisation's member may be of the other kind from the template's
-(`#!case ClassMembersOtherKindInSpecialisation`).
+It can't be declared again there as a function ([`CCPPParser::CheckQualifiedKind`]): `int X::k();`
+of a `static int k;` is refused (`#!case ClassStaticMemberAsFunctionRefused`), written with a
+typedef of a function's type too (`#!case ClassStaticMemberFunctionTypeRefused`), and in a class
+template with no instance made (`#!case ClassTemplateStaticMemberAsFunctionRefused`).  A static
+member that points or refers to a function is a variable all the same
+(`#!case ClassStaticFunctionPointersDefined`), and a specialisation's member may be of the other
+kind from the template's (`#!case ClassMembersOtherKindInSpecialisation`).
 
 It is initialised and destroyed as a global is ([class.static.data] p6, [Start-up and
 Exit](startup.md#initialising-globals)), and its label is the class's name and its own
@@ -465,40 +477,41 @@ address, a class template's instance's too: `&ic<int, 5>::value` compared with i
 references and pointers to `constexpr`, `const` and plain static members of classes and class
 templates read and change the one object (`#!case StaticMemberAddress`).
 
-A `static constexpr` member that is a pointer is its value as well
-([`CCPP65IRFrontEnd::PointerConstant`]), so `static constexpr const char* s = "ab";` is read, and
-subscripted, with no definition `#!case ClassStaticPointerConstant`:
+A `static constexpr` member that is a pointer is read as its value too, needing no definition
+([`CCPP65IRFrontEnd::PointerConstant`]), so `static constexpr const char* s = "ab";` may be read and
+subscripted (`#!case ClassStaticPointerConstant`):
 
-- It may point to a function `#!case ClassStaticFunctionPointerConstant` or into a static member that
-  is defined `#!case ClassStaticPointerConstantOfMember`, be a pointer to a member function
-  `#!case ClassStaticMemberFunctionPointerConstant` or a `std::nullptr_t`
-  `#!case ClassStaticNullptrConstant`, and be a class template's
-  `#!case ClassStaticPointerConstantInstance`.
+- It may point to a function (`#!case ClassStaticFunctionPointerConstant`) or into a static member
+  that is defined (`#!case ClassStaticPointerConstantOfMember`), be a pointer to a member function
+  (`#!case ClassStaticMemberFunctionPointerConstant`) or a `std::nullptr_t`
+  (`#!case ClassStaticNullptrConstant`), and be a class template's
+  (`#!case ClassStaticPointerConstantInstance`).
 - It is read so by its class's name, in a member function or a lambda
-  `#!case ClassStaticPointerConstantInMember`, and in a constant expression
-  `#!case ClassStaticPointerConstantInConstant`.
-- Its address, or a reference to it, is its data's `#!case ClassStaticPointerConstantAddress`.
+  (`#!case ClassStaticPointerConstantInMember`), and in a constant expression
+  (`#!case ClassStaticPointerConstantInConstant`).
+- Its address, or a reference to it, is its data's (`#!case ClassStaticPointerConstantAddress`).
 
-A static member that is a constant is one through an object too ([`CCPP65IRFrontEnd::MemberConstant`]):
-`a.k` is its value, so `k` needs no definition for it ([basic.def.odr] p3), and an array's size
-`#!case ClassStaticConstantThroughObject`, a `case` label or a template argument
-`#!case ClassStaticConstantThroughObjectForms`.
+A static member that is a constant is one through an object too
+([`CCPP65IRFrontEnd::MemberConstant`]): `a.k` is its value, so `k` needs no definition for it
+([basic.def.odr] p3), and it may be an array's size (`#!case ClassStaticConstantThroughObject`), a
+`case` label or a template argument (`#!case ClassStaticConstantThroughObjectForms`).
 
 - The object only says which class is meant.  It may be a member of another object
-  `#!case ClassStaticConstantMemberOfMember`, `volatile` `#!case ClassStaticConstantVolatileObject`,
-  of a derived class `#!case ClassStaticConstantThroughDerived`, of a template parameter's type
-  `#!case ClassStaticConstantDependent`, `this` `#!case ClassStaticConstantThroughThis`, or what
-  `operator->` gives `#!case ClassStaticConstantArrow`.
+  (`#!case ClassStaticConstantMemberOfMember`), `volatile`
+  (`#!case ClassStaticConstantVolatileObject`), of a derived class
+  (`#!case ClassStaticConstantThroughDerived`), of a template parameter's type
+  (`#!case ClassStaticConstantDependent`), `this` (`#!case ClassStaticConstantThroughThis`), or what
+  `operator->` gives (`#!case ClassStaticConstantArrow`).
 - An object that does something is still worked out: `Next().k` calls `Next`
-  `#!case ClassStaticConstantThroughCall`, as it does for a member that is no constant
-  `#!case ClassStaticVariableThroughCall`.
-- The member may have any integer type `#!case ClassStaticConstantTypes`, an enumeration's
-  `#!case ClassStaticConstantEnum`, a floating point one `#!case ClassStaticConstantFloat`, or be an
-  object or an array `#!case ClassStaticConstantObject`, and may get its value from its definition
-  outside the class `#!case ClassStaticConstantDefinedOutside`.
+  (`#!case ClassStaticConstantThroughCall`), as it does for a member that is no constant
+  (`#!case ClassStaticVariableThroughCall`).
+- The member may have any integer type (`#!case ClassStaticConstantTypes`), an enumeration's
+  (`#!case ClassStaticConstantEnum`), a floating point one (`#!case ClassStaticConstantFloat`), or
+  be an object or an array (`#!case ClassStaticConstantObject`), and may get its value from its
+  definition outside the class (`#!case ClassStaticConstantDefinedOutside`).
 - `&a.k` and a reference to `a.k` are of the member, which is then defined
-  `#!case ClassStaticConstantAddressThroughObject`, and `a.k = 4` is refused
-  `#!case ClassStaticConstantAssignedRefused`.
+  (`#!case ClassStaticConstantAddressThroughObject`), and `a.k = 4` is refused
+  (`#!case ClassStaticConstantAssignedRefused`).
 
 A class without a name, and a class inside one, can't have static data members
 ([class.static.data] p4); the compiler takes `struct { static int n; } g;`.  A local class can't
@@ -540,34 +553,34 @@ function is (`#!case ClassStaticInClassConstexprCall`), and one that calls a fun
 refused, for a `const` integer member (`#!case ClassStaticInClassCallNotConstexprRefused`) and a
 `constexpr` floating one (`#!case ClassStaticConstexprFloatCallNotConstexprRefused`), the floating
 one though it is never used (`#!case ClassStaticConstexprFloatUnusedNotConstantRefused`).  A
-`constexpr` object `#!case ClassStaticConstexprUnusedObjectRefused`, array
-`#!case ClassStaticConstexprUnusedArrayRefused` or pointer
-`#!case ClassStaticConstexprUnusedPointerRefused` that isn't one is refused though nothing uses it
+`constexpr` object (`#!case ClassStaticConstexprUnusedObjectRefused`), array
+(`#!case ClassStaticConstexprUnusedArrayRefused`) or pointer
+(`#!case ClassStaticConstexprUnusedPointerRefused`) that isn't one is refused though nothing uses it
 ([`CCPPCheck::CheckStaticMembers`]), and those that are constants are taken
-`#!case ClassStaticConstexprUnused`, one that points to another member
-`#!case ClassStaticConstexprPointerToMember` and a reference
-`#!case ClassStaticConstexprReference` among them.  In a
-class template the initialiser is checked where an instance's member is used
-([Implicit instantiation](templates.md#implicit-instantiation)).
+(`#!case ClassStaticConstexprUnused`), one that points to another member
+(`#!case ClassStaticConstexprPointerToMember`) and a reference
+(`#!case ClassStaticConstexprReference`) among them.  In a class template the initialiser is checked
+where an instance's member is used
+([Implicit instantiation](templates-instantiation.md#implicit-instantiation)).
 
 A member given its value in the class still needs a definition at namespace scope if it is odr-used,
 and that definition has no initialiser ([class.static.data] p3): binding `S::d` to a `const double&`
 wants `constexpr double S::d;` (`#!case ClassStaticConstexprFloat`).  Without it the link fails on
-the missing label of a `const` member `#!case TestCPPStaticMemberNotDefined`, but not of a
+the missing label of a `const` member (`#!case TestCPPStaticMemberNotDefined`), but not of a
 `constexpr` one: its declaration in the class is then its definition, as in C++17
-([`CCPPGlobals::DefineConstexprMembers`]).  Its data is COMDAT, so the units that use it, and one that
-defines it as well, share one `#!case ClassStaticConstexprDefinedToo`.  C++14 wants a definition for
-some of the uses, `A::k[i]`, and only says of a missing one that no diagnostic is required
-([basic.def.odr] p4).  It wants none to read an object's member
-`#!case ClassStaticConstexprUndefinedMember`, a member's member
-`#!case ClassStaticConstexprUndefinedMemberOfMember`, a class template's
-`#!case ClassStaticConstexprUndefinedTemplate`, a `double` or a string
-`#!case ClassStaticConstexprUndefinedKinds`, or to call a `constexpr` member function in a constant
-`#!case ClassStaticConstexprUndefinedCall`; g++ takes an array's element by a constant index
-`#!case ClassStaticConstexprUndefinedElement` and one through another member that points to it
-`#!case ClassStaticConstexprUndefinedPointer`.  A `const` member may instead be declared
-in the class and given its value in its definition
-(`#!case DclConstexprStaticMemberInitialisedInClass`); it is then a constant after that definition.
+([`CCPPGlobals::DefineConstexprMembers`]).  Its data is COMDAT, so the units that use it, and one
+that defines it as well, share one (`#!case ClassStaticConstexprDefinedToo`).  C++14 wants a
+definition for some of the uses, `A::k[i]`, and only says of a missing one that no diagnostic is
+required ([basic.def.odr] p4).  It wants none to read an object's member
+(`#!case ClassStaticConstexprUndefinedMember`), a member's member
+(`#!case ClassStaticConstexprUndefinedMemberOfMember`), a class template's
+(`#!case ClassStaticConstexprUndefinedTemplate`), a `double` or a string
+(`#!case ClassStaticConstexprUndefinedKinds`), or to call a `constexpr` member function in a
+constant (`#!case ClassStaticConstexprUndefinedCall`); g++ takes an array's element by a constant
+index (`#!case ClassStaticConstexprUndefinedElement`) and one through another member that points to
+it (`#!case ClassStaticConstexprUndefinedPointer`).  A `const` member may instead be declared in the
+class and given its value in its definition (`#!case DclConstexprStaticMemberInitialisedInClass`);
+it is then a constant after that definition.
 
 C++14 refuses two things here that the compiler takes: a definition that repeats an initialiser
 (`const int S::k = 4;` for `static const int k = 3;`, where the compiler keeps 3), and a
@@ -612,9 +625,9 @@ destroys it if it calls `m.~M()` (`#!case ClassUnionClassMember`, `#!case UnionW
 A union with such a member and no constructor of its own has its default constructor deleted, so
 making one is refused ([class.ctor] p4, `#!case ClassUnionClassMemberDeletedRefused`).
 
-The compiler follows this only for the default constructor.  A member's copy constructor or
-destructor doesn't delete the union's ([class.copy] p11, [class.dtor] p5), and C++14 refuses
-both of these, which the compiler takes:
+The compiler follows this only for the default constructor: a member's copy constructor or
+destructor doesn't delete the union's, as [class.copy] p11 and [class.dtor] p5 ask.  So it takes
+both of these, which C++14 refuses:
 
 - Copying a union whose members have copy constructors, and which has none of its own, runs every
   such member's copy constructor in turn, each over the same place, whichever member holds the
@@ -678,8 +691,9 @@ C++14 asks for an anonymous union's members to have names that nothing else in t
 ([class.union] p5).  The compiler doesn't check it: `struct T { int x; union { int x; }; };` is
 taken.
 
-A union, or a class with an anonymous union as a member, is *union-like*, and the anonymous
-union's members are the class's *variant members* ([class.union] p8).
+A union, or a class with an anonymous union as a member, is *union-like*.  Its *variant members* are
+a union's own non-static data members, and the members of an anonymous union in it ([class.union]
+p8).
 
 A variant member may have a default member initialiser, which the class's constructor uses:
 `union { int a = 4; int b; };` in a class makes `a` 4.  C++14 lets at most one variant member of
@@ -818,14 +832,18 @@ or by reference, in a constructor's list, in a class nested deeper and in a temp
 (`#!case ClassLocalMemberCaptureOuterRefused`).
 
 A local class is laid out where it is defined, whether or not the block goes on to use it, and its
-member functions that nothing calls are checked as any function's are ([`CCPPCheck::CheckLocalClass`],
-[`CCPPCheck::CheckUncalledFunctions`]).  So `struct L { int V() { return n; } };` in a function
-with a parameter `n` is refused though no `L` is ever made
-(`#!case ClassLocalUncalledMemberCheckedRefused`), and so is a name that isn't declared, in a class
-nested in a local class's member function too (`#!case ClassLocalUncalledMemberUndeclaredRefused`),
-and the same in a function nothing calls (`#!case ClassLocalUncalledInUncalledFunctionRefused`).  A
-local class nothing uses whose member functions are right is compiled
-`#!case ClassLocalUncalledMembersTaken`.
+member functions that nothing calls are checked as any function's are
+([`CCPPCheck::CheckLocalClass`], [`CCPPCheck::CheckUncalledFunctions`]).  These are refused though
+no `L` is ever made:
+
+- `struct L { int V() { return n; } };` in a function with a parameter `n`
+  (`#!case ClassLocalUncalledMemberCheckedRefused`);
+- a name that isn't declared, in a class nested in a local class's member function too
+  (`#!case ClassLocalUncalledMemberUndeclaredRefused`);
+- the same in a function nothing calls (`#!case ClassLocalUncalledInUncalledFunctionRefused`).
+
+A local class nothing uses whose member functions are right is compiled
+(`#!case ClassLocalUncalledMembersTaken`).
 
 A local class of a function template's instance is made with the instance, all its member functions
 with it, so those that nothing calls are checked too, with the instance's arguments
@@ -838,15 +856,15 @@ an operand that isn't evaluated, has none to check
 (`#!case ClassLocalOfInstanceUncalledTaken`).
 
 A local class's `static_assert` is checked where the class is defined, used or not: a false one is
-refused `#!case DclStaticAssertLocalClassRefused`, in a class nested in it
-`#!case DclStaticAssertLocalClassNestedRefused`, a lambda
-`#!case DclStaticAssertLocalClassLambdaRefused` and a function template's instance
-`#!case DclStaticAssertLocalClassTemplateRefused`, and so is one with `sizeof` of the class itself,
-which isn't complete there `#!case DclStaticAssertLocalClassSizeofRefused`.  One that is true is
-taken `#!case DclStaticAssertLocalClass`, about the class's own enumerator
-`#!case DclStaticAssertLocalClassEnumerator`, an instance's argument
-`#!case DclStaticAssertLocalClassTemplate`, or in a member function's body
-`#!case DclStaticAssertLocalClassBody`.
+refused (`#!case DclStaticAssertLocalClassRefused`), in a class nested in it
+(`#!case DclStaticAssertLocalClassNestedRefused`), a lambda
+(`#!case DclStaticAssertLocalClassLambdaRefused`) and a function template's instance
+(`#!case DclStaticAssertLocalClassTemplateRefused`), and so is one with `sizeof` of the class
+itself, which isn't complete there (`#!case DclStaticAssertLocalClassSizeofRefused`).  One that is
+true is taken (`#!case DclStaticAssertLocalClass`), about the class's own enumerator
+(`#!case DclStaticAssertLocalClassEnumerator`), an instance's argument
+(`#!case DclStaticAssertLocalClassTemplate`), or in a member function's body
+(`#!case DclStaticAssertLocalClassBody`).
 
 Local classes of one name in two functions, or in two blocks of one function, are different
 classes, each with its own member functions, static member functions and vtable

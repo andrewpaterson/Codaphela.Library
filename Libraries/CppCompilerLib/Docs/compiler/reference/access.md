@@ -40,22 +40,32 @@ A member of a class declared with `class` is private unless an access specifier 
 of a class declared with `struct` or `union` is public ([class.access] p3,
 `#!case AccessDefaults`).
 
-The rule is the same for every kind of member: outside the class a private field
-`#!case AccessPrivateMemberRefused` `#!case PrivateMember`, member function
-`#!case AccessPrivateFunctionRefused` `#!case PrivateFunction`, static member
-`#!case AccessPrivateStaticRefused` `#!case PrivateStatic`, type `#!case AccessPrivateTypeRefused`
-`#!case PrivateNestedType`, enumerator `#!case AccessPrivateEnumeratorRefused`, operator function
-`#!case AccessPrivateOperatorRefused` or constructor is refused, and so is a protected field outside
-the class and the classes derived from it `#!case ProtectedMember`.  It holds where the name isn't
-worked out too: `sizeof(p->v)` and `decltype(X().v)` of a private `v` are refused
-([class.access] p4, `#!case AccessPrivateInSizeofRefused` `#!case AccessPrivateInDecltypeRefused`).
+The rule is the same for every kind of member.  Outside the class, these are refused:
+
+| Member | Case |
+|---|---|
+| A private field | `#!case AccessPrivateMemberRefused`, `#!case PrivateMember` |
+| A private member function | `#!case AccessPrivateFunctionRefused`, `#!case PrivateFunction` |
+| A private static member | `#!case AccessPrivateStaticRefused`, `#!case PrivateStatic` |
+| A private type | `#!case AccessPrivateTypeRefused`, `#!case PrivateNestedType` |
+| A private enumerator | `#!case AccessPrivateEnumeratorRefused` |
+| A private operator function, or a private constructor | `#!case AccessPrivateOperatorRefused` |
+| A protected field, but in the classes derived from its class | `#!case ProtectedMember` |
+
+The rule holds where the expression isn't evaluated too: `sizeof(p->v)` and `decltype(X().v)` of a
+private `v` are refused ([class.access] p4, `#!case AccessPrivateInSizeofRefused`
+`#!case AccessPrivateInDecltypeRefused`).
 
 Access belongs to the class, not to an object: a member function reaches the private members of any
-object of its class, `o.v` of another `C` as well as its own `v` `#!case AccessOtherObjectOfClass`.
-A class's members use its private static members and private nested types freely
-`#!case AccessStaticAndNested`.  What the class may name, its members may name too: a member
-function's body, a class nested in the class, a class local to a member function, and a lambda in
-one all reach what the class reaches ([class.access] p2, `#!case AccessLocalClassAndLambda`).
+object of its class, `o.v` of another `C` as well as its own `v`
+(`#!case AccessOtherObjectOfClass`).  A class's members use its private static members and private
+nested types freely (`#!case AccessStaticAndNested`).  What the class may name, its members may name
+too: a member function's body, a class nested in the class, a class local to a member function, and
+a lambda in one all reach what the class reaches ([class.access] p2,
+`#!case AccessLocalClassAndLambda`).
+
+A class template's instances are one class for access here: `Box<int>` names `Box<char>`'s private
+members, which C++14 refuses.
 
 ### Access specifiers
 
@@ -85,46 +95,47 @@ AccPrivateConversionFunctionRefused AccPrivateConversionFunctionConditionRefused
 
 Access is checked on names, wherever a name is used, in an expression or in a declaration
 ([class.access] p4).  A public `typedef` of a private type is named outside the class, and the type
-used through it, though the type's own name is refused `#!case AccessPublicTypedefOfPrivate`.  A
+used through it, though the type's own name is refused (`#!case AccessPublicTypedefOfPrivate`).  A
 private type written as a template's argument, `W<C::P>`, is refused as any other use of its name
-`#!case AccessPrivateTemplateArgumentRefused`.
+(`#!case AccessPrivateTemplateArgumentRefused`).
 
-What a name means is settled first, then its access: an inaccessible member is still found by
-lookup and still takes part in overload resolution, and the program is refused if what is chosen
-may not be named ([class.access] p5).  For an overloaded name only the function chosen is checked
+What a name means is settled first, then its access: an inaccessible member is still found by lookup
+and still takes part in overload resolution, and the program is refused if what is chosen may not be
+named ([class.access] p5).  For an overloaded name only the function chosen is checked
 ([class.access] p4): with a public `F(int)` and a private `F(long)`, `c.F(1)` is taken
-`#!case AccessOverloadChosen` and `c.F(1L)` refused `#!case AccessOverloadChosenPrivateRefused`.  A
-private overloaded operator is refused where it is chosen for `c + 1`
-`#!case AccessPrivateOperatorRefused`.
+(`#!case AccessOverloadChosen`) and `c.F(1L)` refused (`#!case AccessOverloadChosenPrivateRefused`).
+A private overloaded operator is refused where it is chosen for `c + 1`
+(`#!case AccessPrivateOperatorRefused`).
 
 The functions a declaration or expression calls without naming them are checked as named
 ([class.access] p6).  These are refused:
 
 - a private constructor where an object is made outside the class
-  `#!case AccessPrivateConstructorRefused` `#!case PrivateConstructor`;
-- a private copy constructor where an object is copied `#!case AccessPrivateCopyConstructorRefused`;
+  (`#!case AccessPrivateConstructorRefused`, `#!case PrivateConstructor`);
+- a private copy constructor where an object is copied
+  (`#!case AccessPrivateCopyConstructorRefused`);
 - a private destructor where a variable must be destroyed ([class.dtor] p11,
   `#!case AccessPrivateDestructorRefused`), or where `delete` destroys one
-  `#!case AccessDeletePrivateDestructorRefused`.
+  (`#!case AccessDeletePrivateDestructorRefused`).
 
 `new` of a class with a private destructor is taken, as `new` of one object doesn't destroy it
-`#!case AccessNewPrivateDestructor`.  In the class's own members the private constructor may be
-used, as a static function that makes the objects does `#!case AccessPrivateConstructorFactory`.
+(`#!case AccessNewPrivateDestructor`).  In the class's own members the private constructor may be
+used, as a static function that makes the objects does (`#!case AccessPrivateConstructorFactory`).
 
-Taking a member function's address names it.  `&C::F` of a private `F` is refused outside the
-class, `F` static (`#!case AccAddressOfPrivateStaticRefused`) or not
+Taking a member function's address names it.  `&C::F` of a private `F` is refused outside the class,
+`F` static (`#!case AccAddressOfPrivateStaticRefused`) or not
 (`#!case AccAddressOfPrivateFunctionRefused`, `#!case AccessMemberPointerPrivateRefused`), and in
-another class's constructor's member initialisers `#!case AccAddressInConstructorListRefused`.  The
-overload that the target's type chooses is the one that is checked, for a pointer
-`#!case AccAddressOfPrivateOverloadRefused` and for a parameter
-`#!case OverFunctionReferenceArgumentPrivateRefused`.  A derived class forms a pointer to a
+another class's constructor's member initialisers (`#!case AccAddressInConstructorListRefused`).
+The overload that the target's type chooses is the one that is checked, for a pointer
+(`#!case AccAddressOfPrivateOverloadRefused`) and for a parameter
+(`#!case OverFunctionReferenceArgumentPrivateRefused`).  A derived class forms a pointer to a
 protected member function through itself, `&D::Q`, and `&B::Q` is refused
-`#!case AccAddressOfProtectedThroughBaseRefused`.  Members, friends, a public overload and a
-`using` that makes a protected member public are taken `#!case AccAddressesTaken`.
+(`#!case AccAddressOfProtectedThroughBaseRefused`).  Members, friends, a public overload and a
+`using` that makes a protected member public are taken (`#!case AccAddressesTaken`).
 
 A private conversion function is refused where a conversion calls it, `int i = c;`
-`#!case AccPrivateConversionFunctionRefused` and `if (c)`
-`#!case AccPrivateConversionFunctionConditionRefused`, as `c.operator int()` is.
+(`#!case AccPrivateConversionFunctionRefused`) and `if (c)`
+(`#!case AccPrivateConversionFunctionConditionRefused`), as `c.operator int()` is.
 
 ## Base classes
 
@@ -140,42 +151,45 @@ class with no more access than the base gives ([class.access.base] p1):
 
 | Base | Its public members in the derived class | Its protected members |
 |---|---|---|
-| `public` | public `#!case AccessPublicBase` | protected `#!case AccessPublicBase` |
-| `protected` | protected `#!case AccessProtectedBaseRefused` | protected |
-| `private` | private `#!case AccessPrivateBaseRefused` | private |
+| `public` | public (`#!case AccessPublicBase`) | protected (`#!case AccessPublicBase`) |
+| `protected` | protected (`#!case AccessProtectedBaseRefused`) | protected |
+| `private` | private (`#!case AccessPrivateBaseRefused`) | private |
 
 A base's private members stay private to the base: the derived class's own members can't name them
-`#!case PrivateFromDerived`, unless the base makes the derived class a friend.
+(`#!case PrivateFromDerived`), unless the base makes the derived class a friend.
 
 A base with no access written is public in a class declared `struct` and private in one declared
 `class` ([class.access.base] p2): `struct D : B` lets `d.v` be named outside
-`#!case AccessStructBasePublic`, and `class D : B` refuses it
-`#!case AccessClassBasePrivateRefused` `#!case PrivateBaseMember`.  The default goes by how the
+(`#!case AccessStructBasePublic`), and `class D : B` refuses it
+(`#!case AccessClassBasePrivateRefused`, `#!case PrivateBaseMember`).  The default goes by how the
 derived class is declared, not the base.
 
 A private base's members are the derived class's private members, so its members and friends use
-them as they use their own `#!case AccessPrivateBaseInside`; a class derived from that one again
-can't, as they are private in its base `#!case AccessPrivateBaseFromGrandchildRefused`.  A protected
-base's members are protected in the derived class, and so are named in a class derived from it.
+them as they use their own (`#!case AccessPrivateBaseInside`); a class derived from that one again
+can't, as they are private in its base (`#!case AccessPrivateBaseFromGrandchildRefused`).  A
+protected base's members are protected in the derived class, and so are named in a class derived
+from it.
 
 A member is named as a member of a class, the naming class: the class it is looked up in, which is
 the class of the object for `o.m` and `p->m`, the class written before `::` for `C::m`, or the class
-of `this` for a name alone ([class.access.base] p5).  The member may be named if, as a member of
-the naming class, it is public; or private, and the use is in a member or friend of that class; or
-protected, and the use is in a member or friend of that class or of a class derived from it; or if
-the naming class has a base that is accessible there in which the member may be named.
+of `this` for a name alone ([class.access.base] p5).  The member may be named if one of these holds:
 
-The compiler checks every member this way, through every base
-([`CCPPAccess::IsAccessible`]).  For a type, a static data member or an enumerator named
-`D::T`, the naming class is the one before `::` ([`CCPPBinder::NamingClass`]): with
-`class D : private B`, `D::s` of `B`'s public static member is refused outside `D`
-`#!case AccessPrivateBaseStaticRefused`, and so are `D::T` of its type
-`#!case AccessPrivateBaseTypeRefused` and `D::K` of its enumerator
-`#!case AccessPrivateBaseEnumeratorRefused` `#!case AccessPrivateBaseMembersRefused`
-([class.access.base] p3).  `D`'s members and friends name them so, a public base's are named so
-anywhere, and `B::s` names the member as `B`'s `#!case AccessBaseMembersByDerivedName`.  A friend
-of a class reaches what the class has from a protected base two levels up, through an object and
-by the class's name `#!case AccessProtectedThroughDerivedByFriend`.  A name alone, `s` in a class
+- As a member of the naming class it is public.
+- It is private there, and the use is in a member or friend of that class.
+- It is protected there, and the use is in a member or friend of that class or of a class derived
+  from it.
+- The naming class has a base that is accessible there, in which the member may be named.
+
+The compiler checks every member this way, through every base ([`CCPPAccess::IsAccessible`]).  For a
+type, a static data member or an enumerator named `D::T`, the naming class is the one before `::`
+([`CCPPBinder::NamingClass`]): with `class D : private B`, `D::s` of `B`'s public static member is
+refused outside `D` (`#!case AccessPrivateBaseStaticRefused`), and so are `D::T` of its type
+(`#!case AccessPrivateBaseTypeRefused`) and `D::K` of its enumerator
+(`#!case AccessPrivateBaseEnumeratorRefused`, `#!case AccessPrivateBaseMembersRefused`,
+[class.access.base] p3).  `D`'s members and friends name them so, a public base's are named so
+anywhere, and `B::s` names the member as `B`'s (`#!case AccessBaseMembersByDerivedName`).  A friend
+of a class reaches what the class has from a protected base two levels up, through an object and by
+the class's name (`#!case AccessProtectedThroughDerivedByFriend`).  A name alone, `s` in a class
 derived from `D`, is still checked as a member of the class that declares it, so it is taken where
 C++14 refuses it.
 
@@ -193,32 +207,32 @@ derived class ([class.access.base] p4):
 - a public base everywhere;
 - a private or protected base in the derived class's members and friends;
 - a protected base also in the members and friends of classes derived from it, a friend of a class
-  derived further too `#!case AccessProtectedBaseFriendOfDerived`, and not in a friend of a class
-  that isn't derived from it `#!case AccessProtectedBaseFriendOfUnrelatedRefused`;
+  derived further too (`#!case AccessProtectedBaseFriendOfDerived`), and not in a friend of a class
+  that isn't derived from it (`#!case AccessProtectedBaseFriendOfUnrelatedRefused`);
 - a base of an accessible base where it is accessible in turn.
 
 A pointer or reference to a class converts to one to a base only where the base is accessible
 ([class.access.base] p5, [conv.ptr] p3).  Outside a class with a private base, `B* p = &d;` is
-refused `#!case AccessInaccessibleBaseConversionRefused`; inside it, `return this;` as a `B*` is
-taken `#!case AccessBaseConversionInside`.  The same holds for:
+refused (`#!case AccessInaccessibleBaseConversionRefused`); inside it, `return this;` as a `B*` is
+taken (`#!case AccessBaseConversionInside`).  These are refused outside it in the same way:
 
-- a reference `#!case AccessPrivateBaseReferenceRefused`;
-- `static_cast` `#!case AccessPrivateBaseStaticCastRefused`;
+- a reference (`#!case AccessPrivateBaseReferenceRefused`);
+- `static_cast` (`#!case AccessPrivateBaseStaticCastRefused`);
 - a pointer to a member of the base converted to one of the derived class ([conv.mem] p2,
-  `#!case AccessPrivateBaseMemberPointerRefused`);
-- a protected base outside the classes derived from it.
+  `#!case AccessPrivateBaseMemberPointerRefused`).
+
+A conversion to a protected base is refused outside the classes derived from the class.
 
 N4140's example of a base reached through a friend's base is taken:
 `class S : private B { friend class N; }; class N : private S`, where `N`'s member converts `this`
 to a `B*`.
 
-The cast notation converts to an inaccessible base all the same ([expr.cast] p4):
-`(::B*)this` in a class derived from `D : private B` is taken, as is `(B*)&d` outside
-`#!case AccessCastNotationInaccessibleBase`.  Elsewhere an inaccessible base is treated as no base:
-an exception of the derived class isn't caught by a handler of a private base
-([except.handle] p3, `#!case PrivateBaseHandlerSkipped`), and `dynamic_cast` from a private base
-to the derived class gives a null pointer ([expr.dynamic.cast] p8,
-`#!case AccessDynamicCastPrivateBaseNull`).
+The cast notation converts to an inaccessible base all the same ([expr.cast] p4): `(::B*)this` in a
+class derived from `D : private B` is taken, as is `(B*)&d` outside
+(`#!case AccessCastNotationInaccessibleBase`).  Elsewhere an inaccessible base is treated as no
+base: an exception of the derived class isn't caught by a handler of a private base ([except.handle]
+p3, `#!case PrivateBaseHandlerSkipped`), and `dynamic_cast` from a private base to the derived class
+gives a null pointer ([expr.dynamic.cast] p8, `#!case AccessDynamicCastPrivateBaseNull`).
 
 ### A base's own name
 
@@ -227,8 +241,8 @@ to the derived class gives a null pointer ([expr.dynamic.cast] p8,
 A class's name is a member of the class, its injected-class-name, so in a class derived from it the
 name found first is the member, with the member's access ([class.access.spec] p5).  With
 `class B : private A` and `class C : public B`, `A` written alone in `C` is the private member of
-`B`, and `A* p;` is refused `#!case AccessInjectedNameThroughPrivateBaseRefused`.  `::A` names the
-class by its namespace's name, which is public `#!case AccessGlobalNameOfPrivateBase`.
+`B`, and `A* p;` is refused (`#!case AccessInjectedNameThroughPrivateBaseRefused`).  `::A` names the
+class by its namespace's name, which is public (`#!case AccessGlobalNameOfPrivateBase`).
 
 ### Access declarations
 
@@ -248,56 +262,61 @@ AccessFriendTemplates Friend AccessAllowed AccessFriendOneInstance
 AccessFriendOtherInstanceRefused -->
 
 A class's friends are the functions and classes its friend declarations name; they may use its
-private and protected members' names as its members do, without becoming members
-([class.friend] p1): a function declared `friend int Peek(const C&)` reads `c.v`
-`#!case AccessFriendFunction` `#!case Friend`.  The three accesses and both kinds of friend show
-together in one case: `A`'s private `a` read by its own member, its protected `b` by a member of a
-class derived from it, and both by a friend function and a friend class's member
-`#!case AccessAllowed`.
+private and protected members' names as its members do, without becoming members ([class.friend]
+p1): a function declared `friend int Peek(const C&)` reads `c.v` (`#!case AccessFriendFunction`,
+`#!case Friend`).  The three accesses and both kinds of friend show together in one case: `A`'s
+private `a` read by its own member, its protected `b` by a member of a class derived from it, and
+both by a friend function and a friend class's member (`#!case AccessAllowed`).
 
 A friend class's members, its member declarations and its bases, and the classes nested in it, may
-name the class's private and protected members ([class.friend] p2) `#!case AccessFriendClass`.
+name the class's private and protected members ([class.friend] p2, `#!case AccessFriendClass`).
 `friend class F;` and `friend struct G;` are written with a key, and declare the class if it isn't
-declared yet; `friend C;` names a class already declared ([class.friend] p3).  A class may not be
-defined in a friend declaration ([class.friend] p2).
+declared yet; `friend C;` names a class already declared ([class.friend] p3).  C++14 doesn't let a
+class be defined in a friend declaration ([class.friend] p2); the compiler takes
+`friend class B { };`.
 
-A member function of another class may be a friend, named with its class, `friend int
-M::Get(const C&);` ([class.friend] p5, `#!case AccessFriendMemberFunction`).  So may a function
-template, every instance of it a friend, and a class template, every instance of it a friend
-([temp.friend] p1, `#!case AccessFriendTemplates`); a friend naming one instance,
-`friend int Only<int>(int);`, makes that instance a friend `#!case AccessFriendOneInstance` and not
-`Only<char>` `#!case AccessFriendOtherInstanceRefused`.
+A member function of another class may be a friend, named with its class,
+`friend int M::Get(const C&);` ([class.friend] p5, `#!case AccessFriendMemberFunction`).  So may a
+function template, every instance of it a friend, and a class template, every instance of it a
+friend ([temp.friend] p1, `#!case AccessFriendTemplates`); a friend naming one instance,
+`friend int Only<int>(int);`, makes that instance a friend (`#!case AccessFriendOneInstance`) and
+not `Only<char>` (`#!case AccessFriendOtherInstanceRefused`).
+
+C++14 refuses a storage class in a friend declaration, `friend static int f();` ([class.friend] p8),
+and a friend function in a local class that no declaration in the function comes before
+([class.friend] p11).  The compiler takes both.
 
 Friendship isn't passed on ([class.friend] p10): a friend of a friend is no friend
-`#!case AccessFriendNotTransitiveRefused`, and a class derived from a friend is none
-`#!case AccessFriendNotInheritedRefused`.  A friend of a class derived from `B` has that class's
+(`#!case AccessFriendNotTransitiveRefused`), and a class derived from a friend is none
+(`#!case AccessFriendNotInheritedRefused`).  A friend of a class derived from `B` has that class's
 rights to `B`'s protected members ([protected members](#protected-members)).
 
 ### Friends defined in the class
 
 <!-- tests AccessFriendBodyInClassScope AccessFriendsDefinedInClassTemplate DeclFriend* -->
 
-A friend function may be defined in its friend declaration, if the class isn't local and the
-function's name isn't qualified ([class.friend] p6).  It is a function of the class's namespace,
-not a member, and is `inline` ([class.friend] p7).  Its body is in the class's scope, so it names
-the class's types and static members without `C::` ([class.friend] p7,
+A friend function may be defined in its friend declaration.  C++14 asks that the class isn't local
+and that the function's name isn't qualified ([class.friend] p6); the compiler also takes one with a
+qualified name, `friend int M::Get() { ... }`, and one in a local class.  It is a function of the
+class's namespace, not a member, and is `inline` ([class.friend] p7).  Its body is in the class's
+scope, so it names the class's types and static members without `C::` ([class.friend] p7,
 `#!case AccessFriendBodyInClassScope`).
 
 A function first declared in a friend declaration isn't found by ordinary lookup, only by
-argument-dependent lookup through the class ([namespace.memdef] p3,
-[basic.lookup.argdep] p4): `Twice(c)` with a `C` argument finds the friend defined in `C`
-`#!case AccessFriendFunction`, and `Get()` with no argument of the class is refused
-`#!case AccessFriendDefinedInClassNotFoundRefused`.  The class may be the argument's own, its base, the
-one it is nested in, or that of what it points to or is an instance for, and so in the class itself
-([basic.lookup.argdep] p2, `#!case DeclFriendFound`).  No other call finds the friend
+argument-dependent lookup through the class ([namespace.memdef] p3, [basic.lookup.argdep] p4):
+`Twice(c)` with a `C` argument finds the friend defined in `C` (`#!case AccessFriendFunction`), and
+`Get()` with no argument of the class is refused
+(`#!case AccessFriendDefinedInClassNotFoundRefused`).  The class may be the argument's own, its
+base, the one it is nested in, or that of what it points to or is an instance for, and so in the
+class itself ([basic.lookup.argdep] p2, `#!case DeclFriendFound`).  No other call finds the friend
 ([`CCPPOverloads::TakesFunction`]), whatever objects of the class there are
-`#!case DeclFriendNotFoundRefused`, nor one in the class with no argument of it
-`#!case DeclFriendInClassRefused`, nor an operator `#!case DeclFriendOperatorNotFoundRefused`, and
-its name is no function's address `#!case DeclFriendAddressRefused`.  A declaration of it in the
-namespace makes it found as any function after that `#!case DeclFriendDeclaredAfter`, and not before
-`#!case DeclFriendDefinedAfterCallRefused`.  Friends defined in a class template, `friend int G(const R& r)` and
-`friend bool operator==`, are found the same way for each instance
-`#!case AccessFriendsDefinedInClassTemplate`.
+(`#!case DeclFriendNotFoundRefused`), nor one in the class with no argument of it
+(`#!case DeclFriendInClassRefused`), nor an operator (`#!case DeclFriendOperatorNotFoundRefused`),
+and its name is no function's address (`#!case DeclFriendAddressRefused`).  A declaration of it in
+the namespace makes it found as any function after that (`#!case DeclFriendDeclaredAfter`), and not
+before (`#!case DeclFriendDefinedAfterCallRefused`).  Friends defined in a class template,
+`friend int G(const R& r)` and `friend bool operator==`, are found the same way for each instance
+(`#!case AccessFriendsDefinedInClassTemplate`).
 
 ### Which function a friend is
 
@@ -317,46 +336,48 @@ AccessFriendQualifiedUndeclaredRefused AccessFriendQualifiedOtherTypeRefused -->
 
 A friend declaration names one function, not every overload of its name ([class.friend] p1): with
 `friend int Peek(const C&);`, `Peek(const C&, int)` may not read `C`'s private members
-`#!case AccessFriendByNameOnlyRefused`.  Each overload that is to be a friend is declared one
-`#!case AccessFriendOverloads`.  [`CCPPFriends`] compares the two declarations:
+(`#!case AccessFriendByNameOnlyRefused`).  Each overload that is to be a friend is declared one
+(`#!case AccessFriendOverloads`).  [`CCPPFriends`] compares the two declarations:
 
 - The parameters' types are compared as [dcl.fct] p5 has them, so `const C` is `C`, `int[3]` is
-  `int*` and a `typedef` is its type `#!case AccessFriendOverloads`; but `C*` isn't `const C*`
-  `#!case AccessFriendPointerToConstRefused`, and `operator==(const C&, const C&)` isn't
-  `operator==(const C&, int)` `#!case AccessFriendOperatorOtherRefused`.
-- The namespace is the class's `#!case AccessFriendNamespaceFunctionRefused`, or the one the
-  friend's name is qualified by `#!case AccessFriendOfNamespaceOnlyRefused`.
-- A member function is known by its class as well ([class.friend] p5): `friend int
-  M::Get(const C&);` makes no friend of `O::Get` `#!case AccessFriendMemberOfOtherClassRefused`,
-  of `M::In::Get` `#!case AccessFriendMemberOfNestedClassRefused` or of a function `Get`
-  `#!case AccessFriendMemberNotFunctionRefused`, nor does a friend function make one of a member of
-  its name `#!case AccessFriendFunctionNotMemberRefused`.
+  `int*` and a `typedef` is its type (`#!case AccessFriendOverloads`); but `C*` isn't `const C*`
+  (`#!case AccessFriendPointerToConstRefused`), and `operator==(const C&, const C&)` isn't
+  `operator==(const C&, int)` (`#!case AccessFriendOperatorOtherRefused`).
+- The namespace is the class's (`#!case AccessFriendNamespaceFunctionRefused`), or the one the
+  friend's name is qualified by (`#!case AccessFriendOfNamespaceOnlyRefused`).
+- A member function is known by its class as well ([class.friend] p5):
+  `friend int M::Get(const C&);` makes no friend of `O::Get`
+  (`#!case AccessFriendMemberOfOtherClassRefused`), of `M::In::Get`
+  (`#!case AccessFriendMemberOfNestedClassRefused`) or of a function `Get`
+  (`#!case AccessFriendMemberNotFunctionRefused`), nor does a friend function make one of a member
+  of its name (`#!case AccessFriendFunctionNotMemberRefused`).
 - A member function's overloads are told apart by their parameters
-  `#!case AccessFriendMemberOverloadRefused`, by `const` `#!case AccessFriendMemberConstRefused` and
-  by `&` and `&&` `#!case AccessFriendMemberRefQualifierRefused`; its constructors by their
-  parameters `#!case AccessFriendConstructorOverloadRefused`, and its conversions by their types
-  `#!case AccessFriendConversionOtherRefused`.  Each may be made a friend
-  `#!case AccessFriendMemberOverloads`.
+  (`#!case AccessFriendMemberOverloadRefused`), by `const` (`#!case AccessFriendMemberConstRefused`)
+  and by `&` and `&&` (`#!case AccessFriendMemberRefQualifierRefused`); its constructors by their
+  parameters (`#!case AccessFriendConstructorOverloadRefused`), and its conversions by their types
+  (`#!case AccessFriendConversionOtherRefused`).  Each may be made a friend
+  (`#!case AccessFriendMemberOverloads`).
 
 An overload that isn't the friend is refused the class's private constructors
-`#!case AccessFriendConstructsRefused` and destructor `#!case AccessFriendDestroysRefused` as well,
-and a base's protected members through the class `#!case AccessFriendProtectedOverloadRefused`.
+(`#!case AccessFriendConstructsRefused`) and destructor (`#!case AccessFriendDestroysRefused`) as
+well, and a base's protected members through the class
+(`#!case AccessFriendProtectedOverloadRefused`).
 
 A friend's own declaration may name the class's private types, `A::I h(A::I p)` for
 `friend I h(I);`, where it is declared again and where it is defined
-`#!case AccessFriendNamesPrivateTypes`.  An overload's may not
-`#!case AccessFriendTypeInOverloadRefused`, a member function's among them
-`#!case AccessFriendTypeInMemberOverloadRefused`, nor may its body
-`#!case AccessFriendTypeInOverloadBodyRefused`.
+(`#!case AccessFriendNamesPrivateTypes`).  An overload's may not
+(`#!case AccessFriendTypeInOverloadRefused`), a member function's among them
+(`#!case AccessFriendTypeInMemberOverloadRefused`), nor may its body
+(`#!case AccessFriendTypeInOverloadBodyRefused`).
 
 A class defined in a friend function has the function's access ([class.local] p1), and so have a
-class nested in that one and a lambda `#!case AccessFriendLocalClass`.  A class in an overload that
-isn't the friend has none `#!case AccessFriendLocalClassOfOverloadRefused`.
+class nested in that one and a lambda (`#!case AccessFriendLocalClass`).  A class in an overload
+that isn't the friend has none (`#!case AccessFriendLocalClassOfOverloadRefused`).
 
 A friend whose name is qualified by a namespace declares no function: it names one declared before
 it ([dcl.meaning] p1).  `friend int ::Nope(const C&);` is refused where there is no `Nope`
-`#!case AccessFriendQualifiedUndeclaredRefused`, and `friend int N::Peek(const C&, int);` where `N`
-has a `Peek` of another type only `#!case AccessFriendQualifiedOtherTypeRefused`.
+(`#!case AccessFriendQualifiedUndeclaredRefused`), and `friend int N::Peek(const C&, int);` where
+`N` has a `Peek` of another type only (`#!case AccessFriendQualifiedOtherTypeRefused`).
 
 Which template, and which instance of one, a friend names is on
 [Templates](templates.md#which-template-a-friend-is).
@@ -365,8 +386,8 @@ Which template, and which instance of one, a friend names is on
 
 A friend class is known by the class its name means.  `friend C;` and `friend class C;` work;
 `friend Ct;` with `Ct` a `typedef` of a class, and `friend T;` in a class template, are taken but
-make no friend, so their uses are refused.  C++14 makes the class a friend in both
-([class.friend] p3).  A class template's instances are one class here (below), so
+make no friend, so their uses are refused.  C++14 makes the class a friend in both ([class.friend]
+p3).  A class template's instances are one class here ([above](#public-protected-and-private)), so
 `friend struct Box<int>;` makes every `Box` a friend.
 
 ## Protected members
@@ -385,36 +406,36 @@ in a member or friend of some class `D` derived from `B`; then:
 
 - An access through an object, `o.v`, `p->v`, or `v` alone through `this`, must be on an object of
   `D` or a class derived from `D`: `o.v` with `o` a `D&` is taken
-  `#!case AccessProtectedThroughDerived`, and so with `o` an `E&`, `E` derived from `D`
-  `#!case AccessProtectedRulesKept`.  With `o` a `B&` it is refused
-  `#!case AccessProtectedThroughBaseRefused`, as is one of a sibling `D1`, also derived from `B`
-  `#!case AccessProtectedThroughSiblingRefused`: the object may be another class's.
-  A qualified name, `B::F()` or `p->B::v`, counts the object, not the qualifier: through `this` or a
-  `D*` it is taken `#!case AccessProtectedQualifiedAndFriend`.
+  (`#!case AccessProtectedThroughDerived`), and so with `o` an `E&`, `E` derived from `D`
+  (`#!case AccessProtectedRulesKept`).  With `o` a `B&` it is refused
+  (`#!case AccessProtectedThroughBaseRefused`), as is one of a sibling `D1`, also derived from `B`
+  (`#!case AccessProtectedThroughSiblingRefused`): the object may be another class's.  A qualified
+  name, `B::F()` or `p->B::v`, counts the object, not the qualifier: through `this` or a `D*` it is
+  taken (`#!case AccessProtectedQualifiedAndFriend`).
 - A pointer to member must be formed with `D` or a class derived from it before `::`: `&D::v` is
-  taken `#!case AccessProtectedMemberPointer`, and `&B::v` refused
-  `#!case AccessProtectedMemberPointerBaseRefused`.
+  taken (`#!case AccessProtectedMemberPointer`), and `&B::v` refused
+  (`#!case AccessProtectedMemberPointerBaseRefused`).
 
 N4140's own example shows both: in `D2`'s member `i = 3`, `B::i = 4`, `j = 5` and `B::j = 6`, and in
-its friend `p2->i` and `p2->B::i`, are taken `#!case AccessProtectedExampleKept`; the example's
+its friend `p2->i` and `p2->B::i`, are taken (`#!case AccessProtectedExampleKept`); the example's
 lines through a `B*` or a `D1*` are refused as above.
 
-The extra check is only for non-static fields and member functions.  A protected static member,
-type or enumerator is named as any protected member, `B::s` in a member of `D`
-`#!case AccessProtectedThroughDerived`, also through an object of a sibling.  A protected
-constructor is called by `D`'s constructor to make its base `#!case AccessProtectedRulesKept`.
+The extra check is only for non-static fields and member functions.  A protected static member, type
+or enumerator is named as any protected member, `B::s` in a member of `D`
+(`#!case AccessProtectedThroughDerived`), also through an object of a sibling.  A protected
+constructor is called by `D`'s constructor to make its base (`#!case AccessProtectedRulesKept`).
 
 A friend of `D` has `D`'s rights: `p->v` with `p` a `D*` is taken
-`#!case AccessProtectedQualifiedAndFriend`, and through a `B*`
-`#!case AccessProtectedFriendThroughBaseRefused` or a sibling's pointer
-`#!case AccessProtectedFriendThroughSiblingRefused` refused; a friend of `E`, derived from `D`,
+(`#!case AccessProtectedQualifiedAndFriend`), and through a `B*`
+(`#!case AccessProtectedFriendThroughBaseRefused`) or a sibling's pointer
+(`#!case AccessProtectedFriendThroughSiblingRefused`) refused; a friend of `E`, derived from `D`,
 reaches the field through an `E` and not through a `D`
-`#!case AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused`.  The friend names `B`'s
+(`#!case AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused`).  The friend names `B`'s
 protected static members, member functions, types and enumerators as `D::s` and as `B::s`
-`#!case AccessProtectedNamedByFriendOfDerived`: [`CCPPAccess::IsInDerivedFrom`] asks each class
-derived from `B` whether the use is in a member or a friend of it.  A
-`using` declaration in `D` naming the protected member gives it `D`'s access for that part, so
-`using B::Get;` in a `struct` makes `d.Get()` callable anywhere `#!case AccessProtectedRulesKept`.
+(`#!case AccessProtectedNamedByFriendOfDerived`): [`CCPPAccess::IsInDerivedFrom`] asks each class
+derived from `B` whether the use is in a member or a friend of it.  A `using` declaration in `D`
+naming the protected member gives it `D`'s access for that part, so `using B::Get;` in a `struct`
+makes `d.Get()` callable anywhere (`#!case AccessProtectedRulesKept`).
 
 ```cpp
 struct Shape
@@ -434,26 +455,24 @@ struct Square : Shape
 ```
 
 `&D::v` of a field that a base `B` declares is a pointer to a member of `B`, an `int B::*`,
-whichever class names it ([expr.unary.op] p3, [`CCPPClass::FindFieldOwner`]): it is `B`'s through
-a second base, an anonymous union and a virtual base, and converts to an `int D::*`
-`#!case MemberPointerOfBaseField`.  So N4140's `int B::* p = &D2::i;` is taken, with the rest of
-what its `D2` and `D2`'s friend may write `#!case AccessProtectedExampleMemberPointer`.
+whichever class names it ([expr.unary.op] p3, [`CCPPClass::FindFieldOwner`]): it is `B`'s through a
+second base, an anonymous union and a virtual base, and converts to an `int D::*`
+(`#!case MemberPointerOfBaseField`).  So N4140's `int B::* p = &D2::i;` is taken, with the rest of
+what its `D2` and `D2`'s friend may write (`#!case AccessProtectedExampleMemberPointer`).
 
-The compiler differs in two places ([where the compiler differs](#where-the-compiler-differs)):
-
-- `&B::F` of a protected member function is taken in `D` (the pointer to a field is checked).
-- `B b;` in a member of `D`, with `B`'s default constructor protected, is taken; C++14 refuses it,
-  as the object made is a `B`.
+The compiler differs in one place ([where the compiler differs](#where-the-compiler-differs)):
+`B b;` in a member of `D`, with `B`'s default constructor protected, is taken.  C++14 refuses it, as
+the object made is a `B`.
 
 ## Virtual functions
 
 <!-- tests AccessVirtualByStaticType AccessPrivateOverriderRefused -->
 
 A virtual function's access is that of the function the call names, in the class of the object
-expression as written, not that of the override called ([class.access.virt] p1, p2).  With a
-public `B::F` and `D`'s override private, `p->F()` through a `B*` to a `D` is taken and calls
-`D::F` `#!case AccessVirtualByStaticType`; `d.F()` on the `D` names `D::F`, and is refused
-`#!case AccessPrivateOverriderRefused`.  Access doesn't affect which function overrides
+expression as written, not that of the override called ([class.access.virt] p1, p2).  With a public
+`B::F` and `D`'s override private, `p->F()` through a `B*` to a `D` is taken and calls `D::F`
+(`#!case AccessVirtualByStaticType`); `d.F()` on the `D` names `D::F`, and is refused
+(`#!case AccessPrivateOverriderRefused`).  Access doesn't affect which function overrides
 ([Derived Classes](derived.md#overriding)).
 
 ## Several paths
@@ -462,21 +481,22 @@ public `B::F` and `D`'s override private, `p->F()` through a `B*` to a `D` is ta
 
 A name reached through more than one path of bases has the access of the path that gives the most
 ([class.paths] p1).  With `V` a virtual base of `A` publicly and of `B` privately, and `C` derived
-from both, `c.v` outside `C` is taken through `A` `#!case AccessMostAccessiblePath`; `W::f()` in a
-member of such a `C` is taken too.  Where every path is private, `c.v` is refused.  A pointer to
-`C` converts to a `V*` along the public path.
+from both, `c.v` outside `C` is taken through `A` (`#!case AccessMostAccessiblePath`); `V::f()` in a
+member of such a `C` is taken too.  Where every path is private, `c.v` is refused.  A pointer to `C`
+converts to a `V*` along the public path.
 
 ## Nested classes
 
 <!-- tests AccessEnclosingToNestedPrivateRefused AccessPrivateNestedClassRefused -->
 
 A nested class is a member of the class it is in, with that class's access as any member has
-([class.access.nest] p1): its members name the enclosing class's private members and types,
-`p->x` of an `E*` and a private `E::B` member ([Classes](classes.md)).  The enclosing class has no
-such right over the nested class: its member reading a private `v` of a nested class's object is
-refused `#!case AccessEnclosingToNestedPrivateRefused`.  A nested class declared in the private
-part is a private member, whose name is refused outside
-([class.access] p4, `#!case AccessPrivateNestedClassRefused`).
+([class.access.nest] p1): its members name the enclosing class's private members and types: in a
+class nested in `E`, `p->x` of an `E*` and the type `E::B`, both private in `E`
+([Classes](classes.md)).  The enclosing class has no such right over the nested class: its member
+reading a private `v` of a nested class's object is refused
+(`#!case AccessEnclosingToNestedPrivateRefused`).  A nested class declared in the private part is a
+private member, whose name is refused outside ([class.access] p4,
+`#!case AccessPrivateNestedClassRefused`).
 
 ## Where access is checked
 
@@ -490,55 +510,55 @@ AccessPrivateTypeBlockDeclarationRefused -->
 
 A member defined outside its class is checked as if written in it ([class.access] p6): a static
 member's initialiser, `int C::s = Seed();` with `Seed` private, is taken
-`#!case AccessPrivateStaticDefinition`, as is a member function's body.
+(`#!case AccessPrivateStaticDefinition`), as is a member function's body.
 
 The whole of its declaration is checked so, what comes before its name too.  With `I` a private
 type of `A`, each of these is taken:
 
 - the return type of `A::I A::f()`, a parameter of `int A::g(I p)`, the type of `A::I A::x = 2;`,
-  and both types of a friend, `A::I h(A::I p)` `#!case AccessPrivateTypeInMemberDefinitions`;
-- a constructor's parameter, a trailing return type, an array's bound, and a member of a class
-  that a `typedef` names `#!case AccessPrivateTypeDeclaratorForms`;
-- the same in the members of a class template `#!case AccessPrivateTypeClassTemplateMembers`, and
-  of a class that is a friend of `A` `#!case AccessPrivateTypeFriendClassMembers`;
+  and both types of a friend, `A::I h(A::I p)` (`#!case AccessPrivateTypeInMemberDefinitions`);
+- a constructor's parameter, a trailing return type, an array's bound, and a member of a class that
+  a `typedef` names (`#!case AccessPrivateTypeDeclaratorForms`);
+- the same in the members of a class template (`#!case AccessPrivateTypeClassTemplateMembers`), and
+  of a class that is a friend of `A` (`#!case AccessPrivateTypeFriendClassMembers`);
 - a base's protected type, in a member of the derived class
-  `#!case AccessProtectedTypeInDerivedMember`;
+  (`#!case AccessProtectedTypeInDerivedMember`);
 - `I` in a class nested in `A` and defined outside it, `class A::B { ... };`, and in that class's
-  members `#!case AccessPrivateTypeNestedDefinedOutside`.
+  members (`#!case AccessPrivateTypeNestedDefinedOutside`).
 
 What is declared decides it ([`CCPPAccess::IsInMemberOf`]), so `int B::f(A::I p)` is refused
-`#!case AccessPrivateTypeOtherMemberRefused`.  A type before several declarators must be one that
+(`#!case AccessPrivateTypeOtherMemberRefused`).  A type before several declarators must be one that
 each may name: `A::I A::x = 2, y = 3;` is refused for `y`
-`#!case AccessPrivateTypeSecondDeclaratorRefused`.  A friend declared again in another function's
+(`#!case AccessPrivateTypeSecondDeclaratorRefused`).  A friend declared again in another function's
 body, `int h(A::I);`, is refused, as it is that function that names the type
-`#!case AccessPrivateTypeBlockDeclarationRefused`.
+(`#!case AccessPrivateTypeBlockDeclarationRefused`).
 
-A default argument is checked where it is written, not where a call
-uses it ([class.access] p8): a public `F(int x = Def())` with `Def` private is called outside the
-class `#!case AccessDefaultArgument`.  A default template argument is checked where it is written
-too ([class.access] p9): N4140's `D<C<B> >` whose default argument names a protected `typedef` is
-refused `#!case AccessDefaultTemplateArgumentRefused`.
+A default argument is checked where it is written, not where a call uses it ([class.access] p8): a
+public `F(int x = Def())` with `Def` private is called outside the class
+(`#!case AccessDefaultArgument`).  A default template argument is checked where it is written too
+([class.access] p9): N4140's `D<C<B> >` whose default argument names a protected `typedef` is
+refused (`#!case AccessDefaultTemplateArgumentRefused`).
 
 In a function template's declaration, or a partial specialisation's pattern, a private member named
 through a template parameter is no error: the template can't take the arguments, and another
-function may be called ([Templates](templates.md#access)).  Otherwise a
-template is checked when an instance is made: a private member named through a template
-parameter is refused only in the instance that names it `#!case AccessTemplateInstanceRefused`, and
-`Read(p)` of a class whose `v` is public is taken beside it
-`#!case AccessTemplateCheckedWhenInstantiated`; nothing is checked in a template that no instance
-is made of.  A member function template of the class, a member function of a class
-template, and a default argument of one, are checked as the class's members.
+function may be called ([Template Argument Deduction](templates-deduction.md#access)).  Otherwise a
+template is checked when an instance is made: a private member named through a template parameter is
+refused only in the instance that names it (`#!case AccessTemplateInstanceRefused`), and `Read(p)`
+of a class whose `v` is public is taken beside it (`#!case AccessTemplateCheckedWhenInstantiated`);
+nothing is checked in a template that no instance is made of.  A member function template of the
+class, a member function of a class template, and a default argument of one, are checked as the
+class's members.
 
 The compiler departs from these in the base list, which is checked less than C++14 asks: a class may
 derive from another's private or protected nested class, `struct D : A::B`, without being its friend
 or derived from `A`.
 
 A default argument of a function that isn't a member, naming a private member, is refused only when
-a call uses it; C++14 refuses the declaration.  And a private member named in a constant that is
-worked out while the program is compiled, an array's size `int v[X::a];`, a `static_assert` or a
-template's argument `W<X::a>`, is taken where `return X::a;` is refused (the IDE's checker refuses
-the template argument); in a class template's instance too, but for a static constant's own
-initialiser, `static const int v = T::k;`.
+a call uses it; C++14 refuses the declaration.  A private member named in a constant that is worked
+out while the program is compiled is taken, where `return X::a;` is refused.  The constant may be an
+array's size `int v[X::a];`, a `static_assert` or a template's argument `W<X::a>`, though the IDE's
+checker refuses the template argument.  It is so in a class template's instance too, but not for a
+static constant's own initialiser, `static const int v = T::k;`.
 
 ## Left to the implementation
 
