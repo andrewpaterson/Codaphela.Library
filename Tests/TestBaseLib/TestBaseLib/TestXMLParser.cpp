@@ -4,6 +4,7 @@
 #include "BaseLib/XMLParser.h"
 #include "BaseLib/MarkupTextParser.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -864,6 +865,44 @@ void TestXMLParserReferenceToNoRoot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name there is no memory for isn't read into the string that has no room
+// for it, and is an error.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserNameNoMemory(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CMarkup					cMarkup;
+	CXMLParser				cXMLParser;
+	CChars					szName;
+	SLogConfig				sLogConfig;
+
+	cAlloc.Init();
+	cMarkup.Init();
+	cXMLParser.Init("ANameThatIsLongerThanTheRoomAStringHasBeforeItIsGivenAnyMore=", "InMemory", &cMarkup, &gcLogger);
+
+	szName.Init(&cAlloc);
+	szName.Append("a:");
+	cAlloc.mbFail = true;
+	sLogConfig = gcLogger.SetSilent();
+	AssertTrierror(cXMLParser.ParseIdentifier(&szName));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertString("a:", szName.Text());
+
+	//The name is still there to read.
+	cAlloc.FailNever();
+	AssertTritrue(cXMLParser.ParseIdentifier(&szName));
+	AssertString("a:ANameThatIsLongerThanTheRoomAStringHasBeforeItIsGivenAnyMore", szName.Text());
+	szName.Kill();
+
+	cXMLParser.Kill();
+	cMarkup.Kill();
+	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -893,6 +932,7 @@ void TestXMLParser(void)
 	TestXMLParserReadBool();
 	TestXMLParserLargeCharacterReference();
 	TestXMLParserPrintKeepsPlaces();
+	TestXMLParserNameNoMemory();
 
 	DataMemoryKill();
 	TestStatistics();
