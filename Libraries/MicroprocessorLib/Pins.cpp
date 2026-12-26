@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "PowerInPort.h"
 #include "PowerPinNames.h"
 #include "LogicPort.h"
+#include "LogicPortBus.h"
 #include "IntegratedCircuit.h"
 #include "Pins.h"
 
@@ -77,6 +78,42 @@ CPowerInPort* CPins::AddSecondVcc(void)
 		mpcSecondVCC->Init(PT_PowerIn, POWER_PIN_VCC_B, this);
 	}
 	return mpcSecondVCC;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CLogicPort* CPins::AddLogicPort(EPortType eType, const char* szName, CVoltageConfigurationSource* pcVoltageConfiguration)
+{
+	CLogicPort*	pcPort;
+
+	pcPort = NewMalloc<CLogicPort>();
+	pcPort->Init(eType, this, szName, pcVoltageConfiguration);
+	return pcPort;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Inits pcBus with uiCount new ports, the least significant first, named
+// as CalculatePortName does: "Data 0" up.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPins::AddLogicPorts(CLogicPortBus* pcBus, size uiCount, EPortType eType, const char* szName, CVoltageConfigurationSource* pcVoltageConfiguration)
+{
+	size	i;
+	CChars	szPortName;
+
+	pcBus->Init();
+	for (i = 0; i < uiCount; i++)
+	{
+		szPortName.Init();
+		CalculatePortName(&szPortName, szName, i, uiCount);
+		pcBus->Add(AddLogicPort(eType, szPortName.Text(), pcVoltageConfiguration));
+		szPortName.Kill();
+	}
 }
 
 

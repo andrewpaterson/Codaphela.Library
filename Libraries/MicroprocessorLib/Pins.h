@@ -36,6 +36,8 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //some of its logic ports are powered from (CLogicPort::SetSupply); the rest are powered from the first.
 class CPowerInPort;
 class CLogicPort;
+class CLogicPortBus;
+class CVoltageConfigurationSource;
 class CIntegratedCircuit;
 class CPins : public CObject, public CPortHolder
 {
@@ -58,6 +60,8 @@ public:
 			CPowerInPort*		AddSecondVcc(void);
 			CPowerInPort*		GetSecondVoltageCommon(void) const;
 			CPort*				AddGroupPort(size uiGroup, size uiGroupCount, const char* szName, EPortType eType);
+			CLogicPort*			AddLogicPort(EPortType eType, const char* szName, CVoltageConfigurationSource* pcVoltageConfiguration);
+			void				AddLogicPorts(CLogicPortBus* pcBus, size uiCount, EPortType eType, const char* szName, CVoltageConfigurationSource* pcVoltageConfiguration);
 
 			void				InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
 	virtual void				TraceConnected(CTimeline* pcTimeline, CPort* pcPort);

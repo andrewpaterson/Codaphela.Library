@@ -22,19 +22,6 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "W65C816ChipPins.h"
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static CLogicPort* AddChipPort(CPins* pcPins, EPortType eType, const char* szName, CVoltageConfigurationSource* pcVoltageConfiguration)
-{
-	CLogicPort*	pcPort;
-
-	pcPort = NewMalloc<CLogicPort>();
-	pcPort->Init(eType, pcPins, szName, pcVoltageConfiguration);
-	return pcPort;
-}
-
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -42,43 +29,26 @@ static CLogicPort* AddChipPort(CPins* pcPins, EPortType eType, const char* szNam
 //////////////////////////////////////////////////////////////////////////
 void CW65C816ChipPins::Init(CVoltageConfigurationSource* pcVoltageConfiguration)
 {
-	size	i;
-	CChars	szName;
-
 	PreInit();
 
 	CPins::Init();
-	mcAddress.Init();
-	for (i = 0; i < 16; i++)
-	{
-		szName.Init("Address ");
-		szName.Append(i);
-		mcAddress.Add(AddChipPort(this, PT_Output, szName.Text(), pcVoltageConfiguration));
-		szName.Kill();
-	}
-	mcData.Init();
-	for (i = 0; i < 8; i++)
-	{
-		szName.Init("Data ");
-		szName.Append(i);
-		mcData.Add(AddChipPort(this, PT_Bidirectional, szName.Text(), pcVoltageConfiguration));
-		szName.Kill();
-	}
+	AddLogicPorts(&mcAddress, 16, PT_Output, "Address", pcVoltageConfiguration);
+	AddLogicPorts(&mcData, 8, PT_Bidirectional, "Data", pcVoltageConfiguration);
 
-	mpcVPB = AddChipPort(this, PT_Output, "VPB", pcVoltageConfiguration);
-	mpcRDY = AddChipPort(this, PT_Bidirectional, "RDY", pcVoltageConfiguration);
-	mpcABORTB = AddChipPort(this, PT_Input, "ABORTB", pcVoltageConfiguration);
-	mpcIRQB = AddChipPort(this, PT_Input, "IRQB", pcVoltageConfiguration);
-	mpcNMIB = AddChipPort(this, PT_Input, "NMIB", pcVoltageConfiguration);
-	mpcMLB = AddChipPort(this, PT_Output, "MLB", pcVoltageConfiguration);
-	mpcVPA = AddChipPort(this, PT_Output, "VPA", pcVoltageConfiguration);
-	mpcVDA = AddChipPort(this, PT_Output, "VDA", pcVoltageConfiguration);
-	mpcRESB = AddChipPort(this, PT_Input, "RESB", pcVoltageConfiguration);
-	mpcMX = AddChipPort(this, PT_Output, "MX", pcVoltageConfiguration);
-	mpcPHI2 = AddChipPort(this, PT_Input, "PHI2", pcVoltageConfiguration);
-	mpcBE = AddChipPort(this, PT_Input, "BE", pcVoltageConfiguration);
-	mpcE = AddChipPort(this, PT_Output, "E", pcVoltageConfiguration);
-	mpcRWB = AddChipPort(this, PT_Output, "RWB", pcVoltageConfiguration);
+	mpcVPB = AddLogicPort(PT_Output, "VPB", pcVoltageConfiguration);
+	mpcRDY = AddLogicPort(PT_Bidirectional, "RDY", pcVoltageConfiguration);
+	mpcABORTB = AddLogicPort(PT_Input, "ABORTB", pcVoltageConfiguration);
+	mpcIRQB = AddLogicPort(PT_Input, "IRQB", pcVoltageConfiguration);
+	mpcNMIB = AddLogicPort(PT_Input, "NMIB", pcVoltageConfiguration);
+	mpcMLB = AddLogicPort(PT_Output, "MLB", pcVoltageConfiguration);
+	mpcVPA = AddLogicPort(PT_Output, "VPA", pcVoltageConfiguration);
+	mpcVDA = AddLogicPort(PT_Output, "VDA", pcVoltageConfiguration);
+	mpcRESB = AddLogicPort(PT_Input, "RESB", pcVoltageConfiguration);
+	mpcMX = AddLogicPort(PT_Output, "MX", pcVoltageConfiguration);
+	mpcPHI2 = AddLogicPort(PT_Input, "PHI2", pcVoltageConfiguration);
+	mpcBE = AddLogicPort(PT_Input, "BE", pcVoltageConfiguration);
+	mpcE = AddLogicPort(PT_Output, "E", pcVoltageConfiguration);
+	mpcRWB = AddLogicPort(PT_Output, "RWB", pcVoltageConfiguration);
 
 	PostInit();
 }
