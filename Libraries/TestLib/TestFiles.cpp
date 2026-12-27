@@ -8,7 +8,7 @@
 
 
 //The part being run (TestFiles.h): -part p/n, or the calls -calls lists, and -only's files.
-#define TEST_PART_MAX_CALLS		256
+#define TEST_PART_MAX_CALLS		1024
 static size			guiTestPart = 0;
 static size			guiTestParts = 1;
 static bool			gbTestPartCalls = false;
