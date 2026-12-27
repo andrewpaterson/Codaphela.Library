@@ -513,10 +513,9 @@ uint32 CDebugClient::Detach(void)
 //////////////////////////////////////////////////////////////////////////
 uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint32 uiProcess, uint32 uiProfile)
 {
-	SDebugProfileData*	psData;
+	SDebugProfileData	sPart;
 	CArrayChar			acProgram;
-	size				uiDone;
-	size				uiPart;
+	size				uiBody;
 	uint32				uiRequest;
 
 	acProgram.Init();
@@ -531,32 +530,13 @@ uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint
 		macProfileCounts[uiProfile - DEBUG_PROFILE_FIRST].ReInit();
 		mauiProfileCountsSize[uiProfile - DEBUG_PROFILE_FIRST] = 0;
 	}
-	uiDone = 0;
-	uiRequest = 0;
+	sPart.Init(uiSpace, uiProcess, uiProfile, acProgram.NumElements());
 	do
 	{
-		uiPart = acProgram.NumElements() - uiDone;
-		if (uiPart > DEBUG_MAX_MEMORY)
-		{
-			uiPart = DEBUG_MAX_MEMORY;
-		}
-		psData = (SDebugProfileData*)GetBody();
-		memset(psData, 0, sizeof(SDebugProfileData));
-		psData->uiOffset = (uint32)uiDone;
-		psData->uiSize = (uint32)uiPart;
-		psData->uiTotal = (uint32)acProgram.NumElements();
-		psData->uiSpace = uiSpace;
-		psData->uiProcess = uiProcess;
-		psData->uiProfile = uiProfile;
-		memcpy(&psData[1], acProgram.GetData() + uiDone, uiPart);
-		uiRequest = Send(DM_Profile, psData, sizeof(SDebugProfileData) + uiPart);
-		if (uiRequest == 0)
-		{
-			break;
-		}
-		uiDone += uiPart;
+		uiBody = sPart.WritePart(GetBody(), &acProgram);
+		uiRequest = Send(DM_Profile, GetBody(), uiBody);
 	}
-	while (uiDone < acProgram.NumElements());
+	while ((uiRequest != 0) && sPart.NextPart());
 	acProgram.Kill();
 	return uiRequest;
 }

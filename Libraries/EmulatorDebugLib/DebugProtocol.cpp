@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "DebugProtocol.h"
 
 
@@ -58,5 +59,52 @@ bool SDebugBreakpoint::SameAs(SDebugBreakpoint* psOther) const
 {
 	return (uiAddress == psOther->uiAddress) && (uiSpace == psOther->uiSpace) && (uiProcess == psOther->uiProcess) &&
 		   (uiKind == psOther->uiKind) && (uiBytes == psOther->uiBytes);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first part of uiTotal bytes, for WritePart.
+//
+//////////////////////////////////////////////////////////////////////////
+void SDebugProfileData::Init(uint32 uiSpace, uint32 uiProcess, uint32 uiProfile, size uiTotal)
+{
+	uiOffset = 0;
+	uiSize = 0;
+	this->uiTotal = (uint32)uiTotal;
+	this->uiSpace = uiSpace;
+	this->uiProcess = uiProcess;
+	this->uiProfile = uiProfile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the part of pacBytes at uiOffset to a message's body, after its
+// SDebugProfileData.  Returns the body's size.
+//
+//////////////////////////////////////////////////////////////////////////
+size SDebugProfileData::WritePart(void* pvBody, CArrayChar* pacBytes)
+{
+	uiSize = uiTotal - uiOffset;
+	if (uiSize > DEBUG_MAX_MEMORY)
+	{
+		uiSize = DEBUG_MAX_MEMORY;
+	}
+	memcpy(pvBody, this, sizeof(SDebugProfileData));
+	memcpy((uint8*)pvBody + sizeof(SDebugProfileData), pacBytes->GetData() + uiOffset, uiSize);
+	return sizeof(SDebugProfileData) + uiSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Goes on to the part after the one written.  False if that was the last.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SDebugProfileData::NextPart(void)
+{
+	uiOffset += uiSize;
+	return uiOffset < uiTotal;
 }
 

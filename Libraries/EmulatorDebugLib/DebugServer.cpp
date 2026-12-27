@@ -2508,13 +2508,11 @@ void CDebugServer::EndProfile(uint32 uiRequest)
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::EndProfiler(CDebugProfiler* pcProfiler, uint32 uiRequest)
 {
-	SDebugProfileData*	psData;
+	SDebugProfileData	sPart;
 	CArrayChar			acCounts;
 	uint32				uiSpace;
 	uint32				uiProcess;
 	uint32				uiProfile;
-	size				uiDone;
-	size				uiPart;
 	bool				bWritten;
 
 	uiSpace = pcProfiler->GetSpace();
@@ -2529,27 +2527,12 @@ void CDebugServer::EndProfiler(CDebugProfiler* pcProfiler, uint32 uiRequest)
 		Error(DM_EndProfile, "The counts couldn't be written.");
 		return;
 	}
-	uiDone = 0;
+	sPart.Init(uiSpace, uiProcess, uiProfile, acCounts.NumElements());
 	do
 	{
-		uiPart = acCounts.NumElements() - uiDone;
-		if (uiPart > DEBUG_MAX_MEMORY)
-		{
-			uiPart = DEBUG_MAX_MEMORY;
-		}
-		psData = (SDebugProfileData*)GetBody();
-		memset(psData, 0, sizeof(SDebugProfileData));
-		psData->uiOffset = (uint32)uiDone;
-		psData->uiSize = (uint32)uiPart;
-		psData->uiTotal = (uint32)acCounts.NumElements();
-		psData->uiSpace = uiSpace;
-		psData->uiProcess = uiProcess;
-		psData->uiProfile = uiProfile;
-		memcpy(&psData[1], acCounts.GetData() + uiDone, uiPart);
-		Send(DM_ProfileCounts, uiRequest, sizeof(SDebugProfileData) + uiPart);
-		uiDone += uiPart;
+		Send(DM_ProfileCounts, uiRequest, sPart.WritePart(GetBody(), &acCounts));
 	}
-	while (uiDone < acCounts.NumElements());
+	while (sPart.NextPart());
 	acCounts.Kill();
 }
 

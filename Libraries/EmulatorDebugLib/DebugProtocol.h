@@ -21,6 +21,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #ifndef __DEBUG_PROTOCOL_H__
 #define __DEBUG_PROTOCOL_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/ArrayChar.h"
 #include "DebugTarget.h"
 
 
@@ -424,6 +425,10 @@ struct SDebugProfileData
 	uint32	uiSpace;
 	uint32	uiProcess;
 	uint32	uiProfile;
+
+	void	Init(uint32 uiSpace, uint32 uiProcess, uint32 uiProfile, size uiTotal);
+	size	WritePart(void* pvBody, CArrayChar* pacBytes);
+	bool	NextPart(void);
 };
 
 
