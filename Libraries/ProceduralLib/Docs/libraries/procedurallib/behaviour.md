@@ -289,8 +289,20 @@ household moves ([`CPersonWorld::Settle`]).
 ### Theft, fights and the police
 
 `PersonTrouble.cpp` is the trouble people make for one another. A crooked one sometimes steals from somebody near
-([`PTA_Steal`]), sooner when there's no money at home, and a hot-tempered one hits somebody they can't abide
-([`PTA_Fight`]), who fights back or gets away. Only the grown do either, or have it done to them by a blow.
+([`PTA_Steal`]), sooner when there's no money at home. A hot-tempered one sometimes goes for somebody they don't like
+([`PTA_Fight`]). Only the grown do either, or are gone for.
+
+`PersonFights.cpp` is the fights. `GoFor` has whoever begins one run after the other, wherever the other goes, for at most
+8 minutes. When they reach them, `BeginFight` adds an [`SFight`], and the other fights back ([`PTA_FightBack`]). Once a
+minute `PassFight` sees whether a fight's over, which it is after 10 to 15 minutes, in one of these ways:
+
+* **Somebody pulls them apart** ([`PTA_Part`]). An officer at work comes from up to 8 minutes away, or else a friend of
+  one of them who's near and isn't timid. They get hold of the two when the fight's nearly had its 10 minutes.
+* **One runs** ([`CTA_Leave`]). It's whoever came off worse, about two times in three.
+* **Both are spent**, and go back to what they'd do otherwise.
+
+One of the two may be hurt by it. They think the worse of each other, but leave it at that for four days. A world
+overrides `MayFight` to say who can't be in a fight where they are now.
 
 What's seen becomes an [`SCase`]: who did it, to whom, who saw, and where. There are at most [`CASES_MOST`] (32) of
 them.

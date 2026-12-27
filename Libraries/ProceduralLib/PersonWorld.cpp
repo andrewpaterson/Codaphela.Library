@@ -112,6 +112,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	}
 	masPosts.Init();
 	masCases.Init();
+	masFights.Init();
 	PostInit();
 }
 
@@ -127,6 +128,7 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SPerson>, masPeople);
 	U_Unknown(CArrayTemplate<SPost>, masPosts);
 	U_Unknown(CArrayTemplate<SCase>, masCases);
+	U_Unknown(CArrayTemplate<SFight>, masFights);
 	M_Pointer(mpHouseholds);
 }
 
@@ -137,6 +139,7 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	masFights.Kill();
 	masCases.Kill();
 	masPosts.Kill();
 	masPeople.Kill();
@@ -153,7 +156,8 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(CCreatureWorld::Save(pcFile));
 	ReturnOnFalse(masPeople.Write(pcFile));
 	ReturnOnFalse(masPosts.Write(pcFile));
-	return masCases.Write(pcFile);
+	ReturnOnFalse(masCases.Write(pcFile));
+	return masFights.Write(pcFile);
 }
 
 
@@ -166,7 +170,8 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
 	ReturnOnFalse(masPeople.Read(pcFile));
 	ReturnOnFalse(masPosts.Read(pcFile));
-	return masCases.Read(pcFile);
+	ReturnOnFalse(masCases.Read(pcFile));
+	return masFights.Read(pcFile);
 }
 
 
@@ -246,6 +251,7 @@ void CPersonWorld::NextMinute(void)
 
 	CCreatureWorld::NextMinute();
 	PassCases();
+	PassFights();
 	if ((muiDay % DAYS_IN_WEEK == 0) && (muiDay != 0))
 	{
 		for (ui = muiMinute; ui < mpHouseholds->NumHouseholds(); ui += MINUTES_IN_DAY)
@@ -1113,6 +1119,14 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	if (uiTask == PTA_BeHeld)
 	{
 		return FindCaseOf(uiWho, CS_Caught) == NULL;
+	}
+	if ((uiTask == PTA_Fight) || (uiTask == PTA_FightBack))
+	{
+		return !IsFighting(uiWho);
+	}
+	if (uiTask == PTA_Part)
+	{
+		return !IsFighting(GetThem(uiWho));
 	}
 	if (uiTask == PTA_Fetch)
 	{

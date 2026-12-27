@@ -56,6 +56,7 @@ public:
 
 	using CPersonWorld::FindHabit;
 	using CPersonWorld::FindTrouble;
+	using CPersonWorld::BeginFight;
 	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;

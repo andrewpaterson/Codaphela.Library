@@ -188,6 +188,26 @@ struct SCase
 DATA_OF_FIXED_WIDTH(SCase, 16);
 
 
+#define FIGHT_STRENGTH		220
+#define POLICE_STRENGTH		255		//Enough over the last to break in on it.
+#define FIGHT_RESENTED		-30
+#define FIGHT_LEAST			12		//Minutes that a fight lasts, with the one that it begins in,
+#define FIGHT_MOST			15		//at least and at most.
+
+
+//Two who are at each other.
+struct SFight
+{
+	uint16	uiWho;			//Began it.
+	uint16	uiOther;
+	uint16	uiParts;		//Whoever's come to pull them apart, or BEHAVIOUR_NONE.
+	uint16	uiBegan;
+	uint16	uiUntil;		//If nobody does.
+};
+
+DATA_OF_FIXED_WIDTH(SFight, 10);
+
+
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -198,6 +218,7 @@ protected:
 	CArrayTemplate<SPerson>	masPeople;
 	CArrayTemplate<SPost>	masPosts;
 	CArrayTemplate<SCase>	masCases;
+	CArrayTemplate<SFight>	masFights;
 	Ptr<CHouseholds>		mpHouseholds;
 
 public:
@@ -226,6 +247,11 @@ public:
 	bool				IsLockedUp(uint16 uiWho);
 	uint8				NumCases(void);
 	SCase*				GetCase(uint8 uiCase);
+	bool				StartFight(uint16 uiWho, uint16 uiOther);
+	size				NumFights(void) const;
+	SFight*				GetFight(size uiFight);
+	SFight*				FindFightOf(uint16 uiWho);
+	bool				IsFighting(uint16 uiWho);
 
 	void				NextMinute(void) override;
 	void				TakeTurn(uint16 uiWho) override;
@@ -252,6 +278,7 @@ public:
 	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest);
+	virtual bool		MayFight(uint16 uiWho);
 
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
@@ -304,7 +331,17 @@ protected:
 	void				FindTrouble(uint16 uiWho, SWant* psWant);
 	void				FindTheft(uint16 uiWho, SWant* psWant);
 	void				FindFight(uint16 uiWho, SWant* psWant);
-	bool				StartFight(uint16 uiWho, uint16 uiOther);
+	void				GoFor(uint16 uiWho, uint16 uiThem);
+	bool				BeginFight(uint16 uiWho, uint16 uiOther);
+	bool				FightBack(uint16 uiWho, uint16 uiAgainst);
+	bool				HasNerve(uint16 uiWho);
+	void				PassFights(void);
+	bool				PassFight(SFight* psFight);
+	bool				IsParted(SFight* psFight);
+	void				CallParter(SFight* psFight);
+	uint16				FindParter(uint16 uiWho, uint16 uiOther);
+	uint16				HurtOne(uint16 uiWho, uint16 uiOther);
+	void				RunFrom(uint16 uiWho, uint16 uiOther);
 	bool				FindPolice(uint16 uiWho, SWant* psWant);
 	bool				IsCalled(uint16 uiWho);
 	bool				IsComingFor(SCase* psCase);
@@ -312,8 +349,6 @@ protected:
 	void				Chase(uint16 uiWho);
 	bool				DoTrouble(uint16 uiWho, const STaskStep* psStep);
 	bool				Steal(uint16 uiWho, uint16 uiFrom);
-	bool				Hit(uint16 uiWho, uint16 uiOther);
-	void				HurtOne(uint16 uiWho, uint16 uiOther);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
 	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);

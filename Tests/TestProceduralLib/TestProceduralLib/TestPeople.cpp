@@ -1037,6 +1037,161 @@ static void TestPersonFights(void)
 }
 
 
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 4 goes for 0 in the street, and 5's there too.  How many minutes they fight for, 0 if it's more than there are in half an hour.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint16 PassFight(CPersonTestWorld* pcWorld, bool* pbParted)
+{
+	SPlace	sStreet;
+	uint16	uiMinutes;
+	uint16	uiWho;
+	uint16	ui;
+
+	*pbParted = false;
+	sStreet.Init(10, 0);
+	for (uiWho = 0; uiWho < TEST_PEOPLE; uiWho++)
+	{
+		if ((uiWho == 0) || (uiWho == 4) || (uiWho == 5))
+		{
+			pcWorld->GetSteps()->Get(uiWho)->Init();
+			pcWorld->GetCreature(uiWho)->uiUnwell = 0;
+			pcWorld->SetPlace(uiWho, sStreet);
+		}
+	}
+	AssertTrue(BeginAbout(pcWorld, 4, PTA_Fight, 0));
+	uiMinutes = 0;
+	for (ui = 0; ui < 30; ui++)
+	{
+		pcWorld->NextMinute();
+		pcWorld->GetSteps()->TakeTurn(pcWorld, 4);
+		pcWorld->GetSteps()->TakeTurn(pcWorld, 0);
+		pcWorld->GetSteps()->TakeTurn(pcWorld, 5);
+		if (pcWorld->IsFighting(4))
+		{
+			AssertTrue(pcWorld->IsFighting(0));
+			AssertInt(PTA_FightBack, pcWorld->GetTaskOf(0));
+			*pbParted |= pcWorld->FindFightOf(4)->uiParts == 5;
+			uiMinutes++;
+		}
+		else if (uiMinutes > 0)
+		{
+			AssertFalse(pcWorld->IsFighting(0));
+			AssertSize(0, pcWorld->NumFights());
+			return uiMinutes;
+		}
+	}
+	return 0;
+}
+
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A fight goes on for 10 to 15 minutes, which is as many seconds of somebody watching.  It ends with one of them running, often, unless
+// a friend who isn't timid has pulled them apart.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonFightsLast(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SDoing*					psDoing;
+	uint16					uiMinutes;
+	uint16					uiRan;
+	uint16					uiParted;
+	uint16					ui;
+	bool					bParted;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->SetTime(1, 14 * 60);
+	uiRan = 0;
+	for (ui = 0; ui < 20; ui++)
+	{
+		uiMinutes = PassFight(&pWorld, &bParted);
+		AssertTrue((uiMinutes >= 10) && (uiMinutes <= 15));
+		AssertFalse(bParted);
+		uiRan += ((pWorld->GetTaskOf(0) == CTA_Leave) || (pWorld->GetTaskOf(4) == CTA_Leave)) ? 1 : 0;
+	}
+	AssertTrue((uiRan > 6) && (uiRan < 20));
+
+	pWorld->GetTies()->Add(0, 5, PTI_Friend, 60, CTR_TimeTogether, 0);
+	pWorld->GetTies()->Add(5, 0, PTI_Friend, 60, CTR_TimeTogether, 0);
+	pWorld->GetCreature(5)->uiScales = 0;
+	uiParted = 0;
+	for (ui = 0; ui < 5; ui++)
+	{
+		uiMinutes = PassFight(&pWorld, &bParted);
+		AssertTrue((uiMinutes >= 10) && (uiMinutes <= 15));
+		uiParted += bParted ? 1 : 0;
+		psDoing = pWorld->GetSteps()->Get(0);
+		AssertFalse(bParted && !pWorld->GetSteps()->IsFree(0) && (psDoing->sWant.uiTask == CTA_Leave));
+	}
+	AssertInt(5, uiParted);
+
+	pWorld->GetCreature(5)->uiScales = SetScaleSide(0, CSC_Bold, SS_Second);
+	PassFight(&pWorld, &bParted);
+	AssertFalse(bParted);
+	ORoot()->RemoveAll();
+}
+
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The hot-tempered go for those they don't like, but not again for some days, and the calm hardly do.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonFightsRest(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SPlace					sStreet;
+	SWant					sWant;
+	uint16					auiFights[3];
+	uint16					uiPass;
+	uint16					ui;
+
+	pWorld = MakePersonTestWorld(3);
+	sStreet.Init(10, 0);
+	pWorld->SetPlace(0, sStreet);
+	pWorld->SetPlace(4, sStreet);
+	pWorld->GetPerson(4)->uiScales = 0;
+	pWorld->GetTies()->Add(4, 0, PTI_Friend, -30, CTR_Quarrel, 1);
+	for (uiPass = 0; uiPass < 3; uiPass++)
+	{
+		pWorld->SetTime((uint16)((uiPass == 2) ? 8 : 1), 14 * 60);
+		pWorld->GetCreature(4)->uiScales = SetScaleSide(0, CSC_Calm, SS_Second);
+		if (uiPass == 1)
+		{
+			pWorld->GetTies()->Change(4, 0, -1, CTR_Fight, 1);
+		}
+		auiFights[uiPass] = 0;
+		for (ui = 0; ui < 200; ui++)
+		{
+			sWant.Init();
+			pWorld->FindTrouble(4, &sWant);
+			auiFights[uiPass] += (sWant.uiTask == PTA_Fight) ? 1 : 0;
+		}
+	}
+	AssertTrue(auiFights[0] > 5);
+	AssertInt(0, auiFights[1]);
+	AssertTrue(auiFights[2] > 5);
+
+	pWorld->GetCreature(4)->uiScales = 0;
+	for (ui = 0; ui < 200; ui++)
+	{
+		sWant.Init();
+		pWorld->FindTrouble(4, &sWant);
+		AssertTrue(sWant.uiTask != PTA_Fight);
+	}
+	ORoot()->RemoveAll();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // It goes on from where it was saved as it would have.
@@ -1050,8 +1205,10 @@ static void TestPeopleSaved(void)
 	pWorld = OPNMalloc<CPersonTestWorld>(BEHAVIOUR_FILE_NAME, (uint32)3);
 	ORoot()->Add(pWorld);
 	pWorld->Pass(900);
+	AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0) && pWorld->BeginFight(4, 0));
 	WriteBehaviourFile(pWorld);
 	pWorld->Pass(1500);
+	AssertSize(0, pWorld->NumFights());
 	uiBefore = SumUpPeople(&pWorld);
 	pWorld = NULL;
 	RestartObjects();
@@ -1064,6 +1221,8 @@ static void TestPeopleSaved(void)
 	gcObjects.AddConstructor<CStepQueue>();
 	pWorld = ReadBehaviourFile();
 	AssertInt(3, pWorld->GetHouseholds()->NumHouseholds());
+	AssertSize(1, pWorld->NumFights());
+	AssertTrue(pWorld->IsFighting(0) && pWorld->IsFighting(4));
 	pWorld->Pass(1500);
 	AssertInt(uiBefore, SumUpPeople(&pWorld));
 }
@@ -1091,6 +1250,8 @@ void TestPeople(void)
 	TestPersonNursery();
 	TestPersonThefts();
 	TestPersonFights();
+	TestPersonFightsLast();
+	TestPersonFightsRest();
 	TestPersonPledges();
 	TestPersonWeeks();
 	TestPeopleSaved();

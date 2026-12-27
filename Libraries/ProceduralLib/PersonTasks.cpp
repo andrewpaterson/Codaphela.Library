@@ -518,15 +518,22 @@ static const STaskStep gasPersonFight[] =
 {
 	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ PAC_Hit,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	2 },
-	{ PAC_Fought,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	20 },
 	{ TA_Go,	CAT_Safe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
 
 static const STaskStep gasPersonFightBack[] =
 {
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	20 },
+};
+
+
+//They have hold of them until it's over.
+static const STaskStep gasPersonPart[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	20 },
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	2 },
 };
 
@@ -711,6 +718,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "sitting on a bench",	TASK_STEPS(gasPersonSitOutside) },
 	{ "out for a walk",	TASK_STEPS(gasPersonStroll) },
 	{ "playing outside",	TASK_STEPS(gasPersonPlayOutside) },
+	{ "pulling them apart",	TASK_STEPS(gasPersonPart) },
 };
 
 

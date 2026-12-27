@@ -105,6 +105,7 @@ enum EPersonTask
 	PTA_SitOutside,		//On a bench.
 	PTA_Stroll,			//Somewhere out of doors and home again, for the sake of it.
 	PTA_PlayOutside,	//By children, about a yard.
+	PTA_Part,			//Two who fight, by a friend or an officer.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -142,8 +143,7 @@ enum EPersonAct
 	PAC_TakeUp,				//Whoever the task's about, into their arms (TS_HOLDS).
 	PAC_SetDown,			//Where they live, or at their post.
 	PAC_Steal,				//The first of CPersonWorld::DoTrouble's.
-	PAC_Hit,
-	PAC_Fought,				//One of the two is hurt.
+	PAC_Hit,				//False if it can't come to a fight.
 	PAC_Tell,
 	PAC_Catch,				//False if they've got away.
 	PAC_Own = CAC_Own + 32,

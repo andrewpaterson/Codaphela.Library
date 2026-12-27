@@ -27,18 +27,12 @@
 
 #define STEAL_STRENGTH		170
 #define TELL_STRENGTH		175
-#define FIGHT_STRENGTH		220
-#define POLICE_STRENGTH		255		//Enough over the last to break in on it.
 #define STEAL_ONE_IN		4000		//Of the times that one who's crooked and out thinks of what to do.
 #define STEAL_POOR_ONE_IN	60		//The same, if there's nothing left at home.
 #define STEAL_LEAST			15
 #define STEAL_MOST			60
 #define NOTICED_CHANCE		55		//Of 100, by whom it was taken from.
-#define FIGHT_ONE_IN		12		//Of the times that they think with somebody by them whom they can't abide.
-#define FIGHT_CALM_ONE_IN	200		//The same, for those who aren't hot-tempered.
-#define HURT_MOST			4		//Days.
 #define STEAL_RESENTED		-70
-#define FIGHT_RESENTED		-30
 #define SEEN_RESENTED		-15
 #define POOR				12
 #define SEEN_MOST			30		//Minutes in which whoever saw it tells the police, or lets it be,
@@ -184,7 +178,7 @@ bool CPersonWorld::IsCalled(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // An officer who's after somebody goes on after them as they move, and has them as soon
-// as they're by them.
+// as they're by them.  So does whoever goes for somebody to fight them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Chase(uint16 uiWho)
@@ -194,6 +188,11 @@ void CPersonWorld::Chase(uint16 uiWho)
 
 	psDoing = mpSteps->Get(uiWho);
 	uiThem = psDoing->sWant.sReason.uiWho;
+	if (psDoing->sWant.uiTask == PTA_Fight)
+	{
+		GoFor(uiWho, uiThem);
+		return;
+	}
 	if (!IsArrestTask(psDoing->sWant.uiTask) || (psDoing->uiStep != 0) || (uiThem == BEHAVIOUR_NONE) || (FindCaseOf(uiThem, CS_Sent) == NULL))
 	{
 		return;
@@ -267,56 +266,6 @@ void CPersonWorld::FindTheft(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The hot-tempered don't always get away from somebody they can't abide.  Twice as many
-// don't when they've been drinking.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindFight(uint16 uiWho, SWant* psWant)
-{
-	SCreatureTie*	psTie;
-	SWant			sWant;
-	int16			iOneIn;
-	uint8			ui;
-
-	for (ui = 0; ui < TIES_EACH; ui++)
-	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling > TIE_AVOIDED) || !IsNearby(uiWho, psTie->uiWho) || (GetCreature(psTie->uiWho)->uiAge != CAG_Grown) || IsAsleep(psTie->uiWho) || IsHome(psTie->uiWho))
-		{
-			continue;
-		}
-		iOneIn = (GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Calm) == SS_Second) ? FIGHT_ONE_IN : FIGHT_CALM_ONE_IN;
-		iOneIn = ((GetPerson(uiWho)->uiHabits & HABIT_DRANK) != 0) ? (int16)(iOneIn >> 1) : iOneIn;
-		if ((Random(1, iOneIn) == 1) && (FindCaseOf(uiWho, CS_Sent) == NULL))
-		{
-			sWant.Init(PTA_Fight, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Chance, psTie->uiWho);
-			KeepStronger(psWant, &sWant);
-			return;
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// One goes for another there and then.  False if they've something on their mind that's stronger, or either isn't grown.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::StartFight(uint16 uiWho, uint16 uiOther)
-{
-	SWant	sWant;
-
-	if ((GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiOther)->uiAge != CAG_Grown) || (FindCaseOf(uiWho, CS_Sent) != NULL))
-	{
-		return false;
-	}
-	sWant.Init(PTA_Fight, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Chance, uiOther);
-	return mpSteps->BreakIn(this, uiWho, &sWant) && mpSteps->Begin(this, uiWho, &sWant);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -334,6 +283,10 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	{
 		return true;  //On the way.
 	}
+	if ((psStep->uiAct == PAC_Hit) && IsFighting(uiWho))
+	{
+		return true;
+	}
 	if ((uiThem == BEHAVIOUR_NONE) || !IsNearby(uiWho, uiThem))
 	{
 		return false;  //They've gone.
@@ -343,10 +296,7 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	case PAC_Steal:
 		return Steal(uiWho, uiThem);
 	case PAC_Hit:
-		return Hit(uiWho, uiThem);
-	case PAC_Fought:
-		HurtOne(uiWho, uiThem);
-		return true;
+		return BeginFight(uiWho, uiThem);
 	case PAC_Catch:
 		return Catch(uiWho, uiThem);
 	default:
@@ -398,48 +348,6 @@ bool CPersonWorld::Steal(uint16 uiWho, uint16 uiFrom)
 	mpHouseholds->Earn(GetPerson(uiWho)->uiHousehold, uiMoney);
 	AddCase(uiWho, uiFrom, CK_Theft, Random(0, 99) < NOTICED_CHANCE);
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whoever's hit hits back if they're bold or hot-tempered, and gets away if they aren't.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Hit(uint16 uiWho, uint16 uiOther)
-{
-	SWant	sWant;
-	bool	bStays;
-
-	if (GetCreature(uiOther)->uiAge != CAG_Grown)
-	{
-		return false;
-	}
-	bStays = (GetScaleSide(GetCreature(uiOther)->uiScales, CSC_Bold) == SS_First) || (GetScaleSide(GetCreature(uiOther)->uiScales, CSC_Calm) == SS_Second);
-	sWant.Init(bStays ? (uint16)PTA_FightBack : (uint16)CTA_Leave, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, (uint8)(bStays ? (uint8)PDU_Chance : (uint8)CN_Safety), uiWho);
-	if ((mpSteps->Get(uiOther)->sWant.uiTask != PTA_Fight) && mpSteps->BreakIn(this, uiOther, &sWant))
-	{
-		mpSteps->Begin(this, uiOther, &sWant);
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whoever began it comes off worse as often as not.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HurtOne(uint16 uiWho, uint16 uiOther)
-{
-	SCreature*	psHurt;
-	uint8		uiDays;
-
-	psHurt = GetCreature((Random(0, 1) == 0) ? uiWho : uiOther);
-	uiDays = (uint8)Random(0, HURT_MOST);
-	psHurt->uiUnwell = (psHurt->uiUnwell > uiDays) ? psHurt->uiUnwell : uiDays;
-	Resent(uiWho, uiOther, FIGHT_RESENTED, CTR_Fight);
-	AddCase(uiWho, uiOther, CK_Fight, true);
 }
 
 
