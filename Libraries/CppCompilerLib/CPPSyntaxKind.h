@@ -119,6 +119,13 @@ enum ECPPSyntax
 #undef CPP_SYNTAX_ENUM
 
 
+//Whether a node of the kind is a loop: a while, a do, a for or a range for.  [stmt.iter]
+inline bool IsCPPLoop(ECPPSyntax eKind)
+{
+	return (eKind == CPPS_WhileStatement) || (eKind == CPPS_DoStatement) || (eKind == CPPS_ForStatement) || (eKind == CPPS_RangeForStatement);
+}
+
+
 //What a node class has for being its kind, in its declaration (CPP_SYNTAX_NODE(N) in class CCPPSyntaxN): its kind
 //(CCPPSyntax::GetKind) and Accept, which gives the node to a visitor's VisitN (CPPSyntaxVisitor.cpp has them all).
 #define CPP_SYNTAX_NODE(N)	ECPPSyntax GetKind(void) override { return CPPS_##N; } void Accept(CCPPSyntaxVisitor* pcVisitor) override;

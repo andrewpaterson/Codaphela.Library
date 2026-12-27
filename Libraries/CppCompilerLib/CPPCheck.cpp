@@ -1254,13 +1254,12 @@ bool CCPPCheck::CheckJump(CCPPSyntax* pcJump, bool bContinue)
 
 	for (pcNode = pcJump->mpcParent; pcNode; pcNode = pcNode->mpcParent)
 	{
+		if (IsCPPLoop(pcNode->GetKind()))
+		{
+			return true;
+		}
 		switch (pcNode->GetKind())
 		{
-		case CPPS_WhileStatement:
-		case CPPS_DoStatement:
-		case CPPS_ForStatement:
-		case CPPS_RangeForStatement:
-			return true;
 		case CPPS_SwitchStatement:
 			if (!bContinue)
 			{
