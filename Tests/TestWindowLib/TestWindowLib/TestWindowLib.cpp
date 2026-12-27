@@ -83,6 +83,7 @@ void TestPartialRedraw(void);
 void TestWindowTheme(void);
 void TestTransientClasses(void);
 void TestNoUnsetThemeReads(size uiUnsetReadsBefore);
+void TestNativeCanvasPixels(void);
 #ifdef _WIN32
 void TestWinGDICanvas(void);
 #endif // _WIN32
@@ -107,11 +108,13 @@ static size TestWindowPasses(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The tests of the platform's own canvas.
+// The tests of the pixels the platforms' own canvases draw, and of this
+// platform's own.
 //
 //////////////////////////////////////////////////////////////////////////
 static void RunNativeCanvasTests(void)
 {
+	TestNativeCanvasPixels();
 #ifdef _WIN32
 	TestWinGDICanvas();
 #endif // _WIN32

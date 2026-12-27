@@ -39,7 +39,7 @@ public:
 
 	bool			CreateNativeCanvas(void) override;
 
-	uint8*			GetPixelData(void) const;
+	uint8*			GetPixelData(void) const override;
 	using			CNativeCanvas::GetSize;
 
 	void			CopyCanvas(CNativeCanvas* pcSourceCanvas);
@@ -48,9 +48,6 @@ public:
 	void			DrawPixel(int iX, int iY, ARGB32 sColour);
 	void			DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip);
 	void			DrawImage(int iX, int iY, Ptr<CImage> pSource);
-
-protected:
-	void			Fill(int iLeft, int iTop, int iRight, int iBottom, ARGB32 sColour);
 };
 
 

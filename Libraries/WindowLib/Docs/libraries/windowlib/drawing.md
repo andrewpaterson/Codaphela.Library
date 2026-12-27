@@ -95,6 +95,10 @@ through the image's blitter cache ([`CNativeCanvas::DrawCel`]), which keeps a bl
 canvas resized) starts with new blitters.  The blitters don't change the colours' order, so a cel drawn on a canvas is
 in the canvas's colour format, as the fonts' and themes' images are made ([`CColourFormatHelper`]).
 
+The X11 and GDI canvases ([`CX11Canvas`], [`CWinGDICanvas`]) have the same 32 bit pixels (blue, green, red and a fourth
+byte), so [`CNativeCanvas`] draws on them for both: boxes with [`CNativeCanvas::DrawPixelBox`], other canvases with
+[`CNativeCanvas::DrawPixelCanvas`].
+
 A draw that makes its own pixels (a 3D scene, a circuit) borrows the native canvas's for the area it may draw on
 ([`CCanvas::BeginPixels`]: all of the native canvas, or what a partial paint's clip leaves), writes every pixel of it,
 and gives them back ([`CCanvas::EndPixels`]); what was there before is gone, and nothing else is drawn on the canvas

@@ -34,7 +34,8 @@ class CCanvas;
 //EndPixels, drawing nothing else in between; what is in the area at BeginPixels is undefined.  ReadPixels copies pixels out,
 //for snapshots, a redraw's check and tests.  Cels, images and maps are drawn by the native canvas, blended where they have
 //opacity.  The software native canvases hold their pixels in an image (SetImage), which the defaults here use: lending it is
-//lending the image itself, and cels and maps are blitted onto it through its blitter cache.
+//lending the image itself, and cels and maps are blitted onto it through its blitter cache.  Those whose pixels are 32 bits
+//(B, G, R, X) give them with GetPixelData and draw on them with DrawPixelBox and DrawPixelCanvas.
 class CNativeCanvas : public CNativeComponent
 {
 CONSTRUCTABLE(CNativeCanvas);
@@ -73,6 +74,12 @@ protected:
 
 			void		SetImage(Ptr<CImage> pImage);
 			Ptr<CImage>	GetImage(void) const;
+
+	virtual uint8*		GetPixelData(void) const;
+			uint32		MakePixel(ARGB32 sColour);
+			void		FillPixels(CInt32Rect* pcArea, uint32 uiPixel);
+			void		DrawPixelBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour);
+			void		DrawPixelCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip);  //pcClip may be NULL.
 };
 
 

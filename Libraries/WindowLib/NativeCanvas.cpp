@@ -23,6 +23,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Canvas.h"
 #include "NativeCanvas.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/ImagePremultipliedBlend.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -310,6 +311,175 @@ bool CNativeCanvas::DrawMaps(Ptr<CMaps> pMaps, CInt32Rect* pcClip)
 		}
 	}
 	return pMaps->Blit(false, pcClip);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first of the canvas's pixels, msSize of them, 32 bits each: blue,
+// green, red then a fourth byte in memory.  NULL if it has none, as here.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8* CNativeCanvas::GetPixelData(void) const
+{
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The 32 bit pixel a colour is on this canvas: on an opaque one the colour
+// without its alpha and 0 in the fourth byte, as GDI writes it; on a
+// transparent one the colour multiplied by its opacity, which is in the
+// fourth byte.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CNativeCanvas::MakePixel(ARGB32 sColour)
+{
+	uint32	uiRed;
+	uint32	uiGreen;
+	uint32	uiBlue;
+	uint32	uiAlpha;
+
+	Get32BitColour(&uiRed, &uiGreen, &uiBlue, &uiAlpha, sColour);
+	if (!mpcCanvas->IsTransparent())
+	{
+		return (uiRed << 16) | (uiGreen << 8) | uiBlue;
+	}
+	uiRed = (uiRed * uiAlpha + 127) / 255;
+	uiGreen = (uiGreen * uiAlpha + 127) / 255;
+	uiBlue = (uiBlue * uiAlpha + 127) / 255;
+	return (uiAlpha << 24) | (uiRed << 16) | (uiGreen << 8) | uiBlue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Fills pcArea (right and bottom exclusive), cut to the canvas, on its 32
+// bit pixels (GetPixelData).
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeCanvas::FillPixels(CInt32Rect* pcArea, uint32 uiPixel)
+{
+	uint32*		puiPixels;
+	uint32*		puiRow;
+	CInt32Rect	cFill;
+	int32		x;
+	int32		y;
+
+	puiPixels = (uint32*)GetPixelData();
+	if (puiPixels == NULL)
+	{
+		return;
+	}
+	cFill.Init(0, 0, msSize.x, msSize.y);
+	cFill.ClipTo(pcArea);
+	for (y = cFill.GetTop(); y < cFill.GetBottom(); y++)
+	{
+		puiRow = &puiPixels[(lsize)y * msSize.x];
+		for (x = cFill.GetLeft(); x < cFill.GetRight(); x++)
+		{
+			puiRow[x] = uiPixel;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box on the canvas's 32 bit pixels (GetPixelData), or its outline.  The
+// rectangle includes its right and bottom edges.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeCanvas::DrawPixelBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour)
+{
+	CInt32Rect	cFill;
+	int32		iLeft;
+	int32		iTop;
+	int32		iRight;
+	int32		iBottom;
+	uint32		uiPixel;
+
+	iLeft = pcRectangle->GetLeft();
+	iTop = pcRectangle->GetTop();
+	iRight = pcRectangle->GetRight() + 1;
+	iBottom = pcRectangle->GetBottom() + 1;
+	uiPixel = MakePixel(sColour);
+	if (bFilled)
+	{
+		cFill.Init(iLeft, iTop, iRight, iBottom);
+		FillPixels(&cFill, uiPixel);
+	}
+	else
+	{
+		cFill.Init(iLeft, iTop, iRight, iTop + 1);
+		FillPixels(&cFill, uiPixel);
+		cFill.Init(iLeft, iBottom - 1, iRight, iBottom);
+		FillPixels(&cFill, uiPixel);
+		cFill.Init(iLeft, iTop + 1, iLeft + 1, iBottom - 1);
+		FillPixels(&cFill, uiPixel);
+		cFill.Init(iRight - 1, iTop + 1, iRight, iBottom - 1);
+		FillPixels(&cFill, uiPixel);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Draws the source, a canvas of the same kind, with its top left at iX, iY
+// on the canvas's 32 bit pixels (GetPixelData), cut to the canvas and to
+// pcClip if it isn't NULL.  An opaque source is copied a row at a time, all
+// four bytes; a transparent one is blended, so what it didn't cover shows
+// through.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeCanvas::DrawPixelCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip)
+{
+	uint32*		puiPixels;
+	uint32*		puiSource;
+	CInt32Rect	cDest;
+	CInt32Rect	cCanvas;
+	int32		iSourceX;
+	int32		iSourceY;
+	int32		y;
+
+	puiPixels = (uint32*)GetPixelData();
+	puiSource = pcSource ? (uint32*)pcSource->GetPixelData() : NULL;
+	if ((puiPixels == NULL) || (puiSource == NULL))
+	{
+		return;
+	}
+
+	//Only the part of the source inside the clip is copied.
+	cDest.Init(iX, iY, iX + pcSource->msSize.x, iY + pcSource->msSize.y);
+	if (pcClip)
+	{
+		cDest.ClipTo(pcClip);
+	}
+	if ((cDest.GetWidth() <= 0) || (cDest.GetHeight() <= 0))
+	{
+		return;
+	}
+	if (pcSource->mpcCanvas->IsTransparent())
+	{
+		BlendPremultipliedImage(pcSource->GetImage(), GetImage(), iX, iY, &cDest);
+		return;
+	}
+
+	cCanvas.Init(0, 0, msSize.x, msSize.y);
+	cDest.ClipTo(&cCanvas);
+	if ((cDest.GetWidth() <= 0) || (cDest.GetHeight() <= 0))
+	{
+		return;
+	}
+	iSourceX = cDest.GetLeft() - iX;
+	iSourceY = cDest.GetTop() - iY;
+	for (y = 0; y < cDest.GetHeight(); y++)
+	{
+		memcpy(&puiPixels[(lsize)(cDest.GetTop() + y) * msSize.x + cDest.GetLeft()],
+		       &puiSource[(lsize)(iSourceY + y) * pcSource->msSize.x + iSourceX],
+		       (size)cDest.GetWidth() * sizeof(uint32));
+	}
 }
 
 

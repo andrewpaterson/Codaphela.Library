@@ -21,7 +21,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageCopier.h"
-#include "SupportLib/ImagePremultipliedBlend.h"
 #include "WindowLib/Canvas.h"
 #include "X11WindowFactory.h"
 #include "X11Canvas.h"
@@ -142,28 +141,7 @@ void CX11Canvas::CopyCanvas(CNativeCanvas* pcSourceCanvas)
 //////////////////////////////////////////////////////////////////////////
 void CX11Canvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour)
 {
-	int	iLeft;
-	int	iTop;
-	int	iRight;
-	int	iBottom;
-
-	//The rectangle includes its right and bottom edges but Fill does not.
-	iLeft = pcRectangle->msTopLeft.x;
-	iTop = pcRectangle->msTopLeft.y;
-	iRight = pcRectangle->msBottomRight.x + 1;
-	iBottom = pcRectangle->msBottomRight.y + 1;
-
-	if (bFilled)
-	{
-		Fill(iLeft, iTop, iRight, iBottom, sColour);
-	}
-	else
-	{
-		Fill(iLeft, iTop, iRight, iTop + 1, sColour);
-		Fill(iLeft, iBottom - 1, iRight, iBottom, sColour);
-		Fill(iLeft, iTop + 1, iLeft + 1, iBottom - 1, sColour);
-		Fill(iRight - 1, iTop + 1, iRight, iBottom - 1, sColour);
-	}
+	DrawPixelBox(pcRectangle, bFilled, sColour);
 }
 
 
@@ -173,7 +151,10 @@ void CX11Canvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CX11Canvas::DrawPixel(int iX, int iY, ARGB32 sColour)
 {
-	Fill(iX, iY, iX + 1, iY + 1, sColour);
+	CInt32Rect	cPixel;
+
+	cPixel.Init(iX, iY, iX, iY);
+	DrawPixelBox(&cPixel, true, sColour);
 }
 
 
@@ -183,60 +164,7 @@ void CX11Canvas::DrawPixel(int iX, int iY, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CX11Canvas::DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip)
 {
-	CX11Canvas*	pcX11Source;
-	CInt32Rect	cDest;
-	CInt32Rect	cCanvas;
-	int	iSourceX;
-	int	iSourceY;
-	int	y;
-	int	iWidth;
-
-	if (!pcSource || (mpuiPixelData == NULL))
-	{
-		return;
-	}
-
-	pcX11Source = (CX11Canvas*)pcSource;
-	if (pcX11Source->mpuiPixelData == NULL)
-	{
-		return;
-	}
-
-	//Only the part of the source inside the clip is copied.
-	cDest.Init(iX, iY, iX + pcX11Source->msSize.x, iY + pcX11Source->msSize.y);
-	if (pcClip)
-	{
-		cDest.ClipTo(pcClip);
-	}
-	if ((cDest.GetWidth() <= 0) || (cDest.GetHeight() <= 0))
-	{
-		return;
-	}
-	if (pcX11Source->mpcCanvas->IsTransparent())
-	{
-		//What the transparent canvas didn't cover must show through so it is blended rather than copied.
-		BlendPremultipliedImage(pcX11Source->GetImage(), GetImage(), iX, iY, &cDest);
-		return;
-	}
-
-	//BitBlt clips to the destination, the copy must too.
-	cCanvas.Init(0, 0, msSize.x, msSize.y);
-	cDest.ClipTo(&cCanvas);
-	if ((cDest.GetWidth() <= 0) || (cDest.GetHeight() <= 0))
-	{
-		return;
-	}
-
-	iSourceX = cDest.GetLeft() - iX;
-	iSourceY = cDest.GetTop() - iY;
-	iWidth = cDest.GetWidth();
-
-	for (y = 0; y < cDest.GetHeight(); y++)
-	{
-		memcpy(&((uint32*)mpuiPixelData)[(cDest.GetTop() + y) * msSize.x + cDest.GetLeft()],
-		       &((uint32*)pcX11Source->mpuiPixelData)[(iSourceY + y) * pcX11Source->msSize.x + iSourceX],
-		       iWidth * sizeof(uint32));
-	}
+	DrawPixelCanvas(iX, iY, pcSource, pcClip);
 }
 
 
@@ -253,69 +181,5 @@ void CX11Canvas::DrawImage(int iX, int iY, Ptr<CImage> pSource)
 	}
 
 	CImageCopier::Copy(pSource, GetImage(), iX, iY);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Fills left to right - 1 and top to bottom - 1, clipped to the canvas.
-// A transparent canvas gets the colour multiplied by its opacity, an
-// opaque one gets the colour with X zero, as GDI writes it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CX11Canvas::Fill(int iLeft, int iTop, int iRight, int iBottom, ARGB32 sColour)
-{
-	uint32	uiRed;
-	uint32	uiGreen;
-	uint32	uiBlue;
-	uint32	uiAlpha;
-	uint32	uiPixel;
-	uint32*	puiRow;
-	int		x;
-	int		y;
-
-	if (mpuiPixelData == NULL)
-	{
-		return;
-	}
-
-	if (iLeft < 0)
-	{
-		iLeft = 0;
-	}
-	if (iTop < 0)
-	{
-		iTop = 0;
-	}
-	if (iRight > msSize.x)
-	{
-		iRight = msSize.x;
-	}
-	if (iBottom > msSize.y)
-	{
-		iBottom = msSize.y;
-	}
-
-	Get32BitColour(&uiRed, &uiGreen, &uiBlue, &uiAlpha, sColour);
-	if (mpcCanvas->IsTransparent())
-	{
-		uiRed = (uiRed * uiAlpha + 127) / 255;
-		uiGreen = (uiGreen * uiAlpha + 127) / 255;
-		uiBlue = (uiBlue * uiAlpha + 127) / 255;
-		uiPixel = (uiAlpha << 24) | (uiRed << 16) | (uiGreen << 8) | uiBlue;
-	}
-	else
-	{
-		uiPixel = (uiRed << 16) | (uiGreen << 8) | uiBlue;
-	}
-
-	for (y = iTop; y < iBottom; y++)
-	{
-		puiRow = &((uint32*)mpuiPixelData)[y * msSize.x];
-		for (x = iLeft; x < iRight; x++)
-		{
-			puiRow[x] = uiPixel;
-		}
-	}
 }
 

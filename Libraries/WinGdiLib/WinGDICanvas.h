@@ -52,8 +52,7 @@ public:
 	void			DrawImage(int iX, int iY, Ptr<CImage> pSource);
 
 protected:
-	uint32			GetPixel(ARGB32 sColour);
-	void			FillPixels(int iLeft, int iTop, int iRight, int iBottom, uint32 uiPixel);
+	uint8*			GetPixelData(void) const override;
 };
 
 

@@ -325,6 +325,9 @@
     <ClCompile Include="TestWindowRedraw.cpp">
       <Filter>Source\Component\Window</Filter>
     </ClCompile>
+    <ClCompile Include="TestNativeCanvasPixels.cpp">
+      <Filter>Source\Component\Drawing\Canvas</Filter>
+    </ClCompile>
     <ClCompile Include="TestWinGDICanvas.cpp">
       <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClCompile>

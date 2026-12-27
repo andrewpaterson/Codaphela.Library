@@ -136,6 +136,7 @@
     <ClCompile Include="TestPasteHistoryDialog.cpp" />
     <ClCompile Include="TestSoundMixer.cpp" />
     <ClCompile Include="TestWindowRedraw.cpp" />
+    <ClCompile Include="TestNativeCanvasPixels.cpp" />
     <ClCompile Include="TestWinGDICanvas.cpp" />
     <ClCompile Include="WaitTestRefWindow.cpp" />
     <ClCompile Include="TestCheckBox.cpp" />
