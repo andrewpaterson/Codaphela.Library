@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B169, B171, B173 to B175, B178 to B181, C1-C3, D1 (freestanding headers) and E done; B170, B172, B176, B177 and B182, planned; B183 to B200 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B170, B172, B176, B177 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B169, B171, B173 to B176, B178 to B181, C1-C3, D1 (freestanding headers) and E done; B170, B172, B177 and B182, planned; B183 to B200 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B170, B172, B177 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2828,11 +2828,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       there: a variable, new, a temporary, a copy, a member and a delete or an explicit call (ReachesDestructor's
       object).  A class's own default constructor is deleted where it can't reach a part's (MakesPart).  Thirteen
       cases in Clause11.txt.  Found: B198 to B200.
-  176. Planned (added 2026-12-27, the user's standing rule; found building B155, and older than it): wrong code
-      accepted.  A friend declared = delete in a class and defined in its namespace after it ([dcl.fct.def.delete] 4).
-      The other order is refused.
+  176. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B155, and older than it): wrong
+      code accepted.  A friend declared = delete in a class and defined in its namespace after it
+      ([dcl.fct.def.delete] 4).  The other order is refused.
         a. A deleted friend is a definition.
         b. As B66's c.
+      Built: a function declared = delete, a friend in a class among them, is defined there: its namespace's
+      definition after it (CCPPUnit's), another class's friend and another instance's of the class template
+      (CCPPFunctionDeclarer::BindFriend) are second ones.  A function that is no friend, and a member, were taken so
+      too.  Eight cases in Clause08.txt.
   177. Planned (added 2026-12-27, the user's standing rule; found building B158, and older than it): wrong code
       accepted.  A member of a class template declared with a dependent type and no typename: template<class T> struct
       C { D<T>::type n; }; ([temp.res] 5).  In a function it is refused.

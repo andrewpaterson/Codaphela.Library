@@ -589,7 +589,8 @@ Which special member functions a class gets without asking is on
 <!-- tests DclDeletedConversionCalledRefused DclDeletedTemplateInstanceRefused
 DclDeletedAfterDeclaredRefused DeletedFunctionCalled DeletedCopy DeletedAssignment
 SpecialDeletedConstructorRefused SpecialDeletedCopyRefused DclDeletedInSizeofRefused
-SpecialDeletedAddress* SpecialDeletedMemberAddressRefused -->
+SpecialDeletedAddress* SpecialDeletedMemberAddressRefused DclDeletedNotDefinedAgain
+DclDeletedFriend* DclDeletedDefinedRefused DclDeletedMemberDefinedRefused -->
 
 `= delete` instead of a body declares a function that a program may not use
 ([dcl.fct.def.delete] p1, p2).  A deleted function takes part in overload resolution, and a call
@@ -608,7 +609,17 @@ be referred to (`#!case DeletedCopy`, `#!case SpecialDeletedCopyRefused`,
 arguments (`#!case SpecialDeletedConstructorRefused`).
 
 A function is deleted at its first declaration: `int f(int v);` then `int f(int v) = delete;` is
-refused ([dcl.fct.def.delete] p4, `#!case DclDeletedAfterDeclaredRefused`).  A deleted virtual
+refused ([dcl.fct.def.delete] p4, `#!case DclDeletedAfterDeclaredRefused`).
+
+`= delete` defines the function, so it has no other definition after it: `int F(int) = delete;` then
+`int F(int) { return 1; }` is refused (`#!case DclDeletedDefinedRefused`), and so is a deleted
+member's definition outside its class (`#!case DclDeletedMemberDefinedRefused`).  A friend that a
+class declares `= delete` isn't defined by its namespace (`#!case DclDeletedFriendDefinedRefused`,
+`#!case DclDeletedFriendOperatorDefinedRefused`), by the class itself
+(`#!case DclDeletedFriendDefinedInClassRefused`), by another class
+(`#!case DclDeletedFriendDefinedByOtherClassRefused`) or by another instance of a class template
+that declares it (`#!case DclDeletedFriendOfInstancesRefused`).  It may be declared again, and a
+deleted function template specialised (`#!case DclDeletedNotDefinedAgain`).  A deleted virtual
 function can't be linked ([Objects at Run Time](objects.md#function-entries)).
 
 ## Initialisers

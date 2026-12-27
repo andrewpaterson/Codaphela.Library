@@ -635,8 +635,6 @@ The compiler accepts these, which C++14 refuses:
   in a constant worked out at compile time or in a default argument of a function that isn't
   called; and an access specifier changing a member's access when it is declared again
   ([Where access is checked](#where-access-is-checked), [Access specifiers](#access-specifiers)).
-- A friend declared `= delete` in a class and defined in the namespace after it
-  ([dcl.fct.def.delete] p4; tried).
 - A class defined in a friend declaration, `friend class B { };` ([class.friend] p2); a friend
   function defined with a qualified name, `friend int M::Get() { ... }`, or in a local class
   ([class.friend] p6); a storage class in a friend declaration, `friend static int F(C&);`

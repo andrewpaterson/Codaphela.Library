@@ -1391,8 +1391,9 @@ bool CCPPUnit::Function(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPClass* p
 	{
 		return false;
 	}
-	if (pcFunction->mpcDefinition || pcFunction->mbGenerated)
+	if (pcFunction->mpcDefinition || pcFunction->mbGenerated || pcFunction->mbDeleted)
 	{
+		//(One declared = delete, a friend in a class too, is defined there.  [dcl.fct.def.delete] 4)
 		return mcDiagnostics.Error(pcDefinition, "The function is defined twice");
 	}
 	if (!mcFunctionDeclarer.CheckDefaultedOrDeleted(pcFunction, pcDefinition))
