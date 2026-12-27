@@ -3512,6 +3512,19 @@ CCPPTemplate* CCPPInstantiator::PlaceholderTemplate(CCPPSyntaxTypeParameter* pcP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The instance of a template template parameter's PlaceholderTemplate that
+// it is given as.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPInstantiator::PlaceholderInstance(CCPPSyntaxTypeParameter* pcParameter)
+{
+	PlaceholderTemplate(pcParameter);
+	return PlaceholderClass(pcParameter->mpcSymbol)->mpsType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A template's parameters bound to themselves: each type parameter to
 // its placeholder class, each value parameter to a value that isn't
 // known (it is 1 where one is needed), a pack to nothing.  For a template
@@ -3562,11 +3575,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 			bBound = pcType->mpcSymbol && (!pcType->mpcTemplate || bTemplates);
 			if (bBound)
 			{
-				if (pcType->mpcTemplate)
-				{
-					PlaceholderTemplate(pcType);
-				}
-				apsTypes.Add(PlaceholderClass(pcType->mpcSymbol)->mpsType);
+				apsTypes.Add(pcType->mpcTemplate ? PlaceholderInstance(pcType) : PlaceholderClass(pcType->mpcSymbol)->mpsType);
 				asValues.Add()->Set(0);
 			}
 		}

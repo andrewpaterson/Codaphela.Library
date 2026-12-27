@@ -2391,9 +2391,10 @@ bool CCPPPatternMatch::MatchFunction(CCPPSyntaxFunctionSuffix* pcSuffix, SCPP65T
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An int or a 0 for each type or value nothing deduced, and that has no
-// default and is no pack: when templates are ordered, one that the types
-// ordered by don't name may stay without.  [temp.deduct.partial] 11
+// An int, a 0 or a template of its own for each type, value or template
+// nothing deduced, and that has no default and is no pack: when templates are
+// ordered, one that the types ordered by don't name may stay without.
+// [temp.deduct.partial] 11
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::StandIns(void)
@@ -2404,8 +2405,16 @@ void CCPPDeduction::StandIns(void)
 	for (i = 0; i < mapsDeduced.NumElements(); i++)
 	{
 		pcParameter = mpcTemplate->mpcDeclaration->macpParameters.GetPtr(i);
-		if (mapsDeduced.GetPtr(i) || mpcUnit->GetArgumentBinder()->IsPackParameter(mpcTemplate->mpcDeclaration, i) || mpcUnit->GetInstantiator()->ParameterTemplate(pcParameter))
+		if (mapsDeduced.GetPtr(i) || mpcUnit->GetArgumentBinder()->IsPackParameter(mpcTemplate->mpcDeclaration, i))
 		{
+			continue;
+		}
+		if (mpcUnit->GetInstantiator()->ParameterTemplate(pcParameter))
+		{
+			if (!((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault)
+			{
+				mapsDeduced.SetPtr(i, mpcUnit->GetInstantiator()->PlaceholderInstance((CCPPSyntaxTypeParameter*)pcParameter));
+			}
 			continue;
 		}
 		if ((pcParameter->GetKind() == CPPS_TypeParameter) ? !((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault : ((pcParameter->GetKind() == CPPS_Parameter) && !((CCPPSyntaxParameter*)pcParameter)->mpcDefault))

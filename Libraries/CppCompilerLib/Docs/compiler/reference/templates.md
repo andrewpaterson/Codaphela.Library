@@ -1111,6 +1111,13 @@ parameters are pointers to member functions of different shapes, `void (M::*)()`
 and `void (M::*)(A*)`, are told apart as their arguments are deduced
 (`#!case TestCPP65GeneratorTemplateOverloads`).
 
+<!-- tests TempOrderingBesideTemplate* -->
+
+A template parameter that no parameter's type names, and that the call writes, isn't asked for:
+`F<V>(&n)` of `template<template<class> class X, class T> int F(T)` and `F(T*)` calls the second
+([temp.deduct.partial] p11, `#!case TempOrderingBesideTemplate`), and two that are otherwise alike are
+ambiguous (`#!case TempOrderingBesideTemplateAmbiguousRefused`).
+
 When neither is more specialised the call is ambiguous and refused: `F(1, 1)` with `F(T, int)` and
 `F(int, T)` (`#!case TempFunctionOrderingAmbiguousRefused`).  A class's member templates are
 ambiguous in the same way ([Overloading](overloading.md#function-templates-among-the-candidates)),
@@ -1267,9 +1274,6 @@ It refuses these, which C++14 takes:
   `template<class T, template<class> class X = T::template B>` ([temp.param] p9; tried).
 - A parameter deduced through an alias of an alias, or an alias that is a reference,
   `using Rf = const B<T>&;` and `F(Rf<T>)` ([temp.alias] p2; tried).
-- A call of two templates ordered by one parameter where the call writes another, a template's:
-  `F<V>(&n)` of `template<template<class> class X, class T> int F(T)` and `F(T*)` is ambiguous
-  ([temp.deduct.partial] p11; tried).
 - A type that `using typename D<T>::type;` names in a base of `D<T>`, where another base of the
   class has the name ([namespace.udecl] p15; tried).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
