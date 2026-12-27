@@ -66,6 +66,23 @@ bool CNativeWindowFactory::DestroyNativeWindow(CNativeWindow* pcWindow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the pixels of a native canvas a factory has allocated and
+// initialised.  If they can't be made it is destroyed, and NULL returned.
+//
+//////////////////////////////////////////////////////////////////////////
+CNativeCanvas* CNativeWindowFactory::MakeNativeCanvas(CNativeCanvas* pcCanvas)
+{
+	if (!pcCanvas->CreateNativeCanvas())
+	{
+		DestroyNativeCanvas(pcCanvas);
+		return NULL;
+	}
+	return pcCanvas;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CNativeWindowFactory::DestroyNativeCanvas(CNativeCanvas* pcCanvas)

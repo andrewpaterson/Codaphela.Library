@@ -39,6 +39,7 @@ class CNativeCanvas : public CNativeComponent
 {
 CONSTRUCTABLE(CNativeCanvas);
 friend class CCanvas;
+friend class CNativeWindowFactory;
 protected:
 	CCanvas*		mpcCanvas;
 	SInt32Vec2		msSize;

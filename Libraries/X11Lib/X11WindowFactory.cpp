@@ -201,20 +201,10 @@ CNativeWindow* CX11WindowFactory::CreateNativeWindow(CWindow* pcWindow)
 CNativeCanvas* CX11WindowFactory::CreateNativeCanvas(CCanvas* pcCanvas)
 {
 	CX11Canvas*	pcNativeCanvas;
-	bool		bResult;
 
 	pcNativeCanvas = NativeMalloc<CX11Canvas>();
 	pcNativeCanvas->Init(pcCanvas, this);
-	bResult = pcNativeCanvas->CreateNativeCanvas();
-	if (!bResult)
-	{
-		DestroyNativeCanvas(pcNativeCanvas);
-		return NULL;
-	}
-	else
-	{
-		return pcNativeCanvas;
-	}
+	return MakeNativeCanvas(pcNativeCanvas);
 }
 
 

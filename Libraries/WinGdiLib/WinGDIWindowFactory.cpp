@@ -82,20 +82,10 @@ CNativeWindow* CWinGDIWindowFactory::CreateNativeWindow(CWindow* pcWindow)
 CNativeCanvas* CWinGDIWindowFactory::CreateNativeCanvas(CCanvas* pcCanvas)
 {
 	CWinGDICanvas*	pcNativeCanvas;
-	bool			bResult;
 
 	pcNativeCanvas = NativeMalloc<CWinGDICanvas>();
 	pcNativeCanvas->Init(pcCanvas, this);
-	bResult = pcNativeCanvas->CreateNativeCanvas();
-	if (!bResult)
-	{
-		DestroyNativeCanvas(pcNativeCanvas);
-		return NULL;
-	}
-	else
-	{
-		return pcNativeCanvas;
-	}
+	return MakeNativeCanvas(pcNativeCanvas);
 }
 
 

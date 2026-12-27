@@ -59,6 +59,8 @@ public:
 			bool				DestroyNativeClipboard(CNativeClipboard* pcClipboard);
 
 protected:
+			CNativeCanvas*	MakeNativeCanvas(CNativeCanvas* pcCanvas);
+
 	template<class Class>
 	Class* NativeMalloc(void)
 	{

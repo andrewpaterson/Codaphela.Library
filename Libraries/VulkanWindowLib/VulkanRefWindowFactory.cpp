@@ -125,12 +125,7 @@ CNativeCanvas* CVulkanRefWindowFactory::CreateNativeCanvas(CCanvas* pcCanvas)
 
 	pcNativeCanvas = NativeMalloc<CVulkanCanvas>();
 	pcNativeCanvas->Init(pcCanvas, this, &mpPainter);
-	if (!pcNativeCanvas->CreateNativeCanvas())
-	{
-		DestroyNativeCanvas(pcNativeCanvas);
-		return NULL;
-	}
-	return pcNativeCanvas;
+	return MakeNativeCanvas(pcNativeCanvas);
 }
 
 
