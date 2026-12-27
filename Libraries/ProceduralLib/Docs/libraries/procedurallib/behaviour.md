@@ -207,7 +207,8 @@ A baby does nothing for itself. The grown people of its family who are at home s
 Each minute ([`CCreatureWorld::TakeTurn`]) someone's needs fall, they go on with what they're doing, and if they're free
 they do whatever they want most ([`CCreatureWorld::FindWant`]). Someone who's busy looks for something better every 4
 minutes. A layer above adds what else they might want by its own `FindWant`, and says what's around them by
-[`CCreatureWorld::LookAround`].
+[`CCreatureWorld::LookAround`]. If there's something in the way that they won't face, its `PutOff` gives them something
+else to do for now: the city's has them wait until a way they gave up on is clear.
 
 ## People
 

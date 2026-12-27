@@ -28,6 +28,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define CREATURE_THINKS_EACH	4		//Minutes: how often someone who's busy looks for something better to do.
+#define STRENGTH_IDLE			1		//Of a want to do nothing.
 #define CREATURE_COMPANY		70		//What a while with someone does for loneliness,
 #define CREATURE_FUN			25		//and for boredom.
 #define TIE_NEARBY				3		//Minutes: how near one who's avoided has to be to be minded, or a friend to be joined.
@@ -111,6 +112,7 @@ protected:
 	void				Decide(uint16 uiWho);
 	bool				Reconsider(uint16 uiWho);
 	virtual bool		IsPutOff(uint16 uiWho, const SWant* psWant);
+	virtual void		PutOff(uint16 uiWho, SWant* psWant);
 	void				FindReaction(uint16 uiWho, SWant* psWant);
 	bool				ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant);
 	void				FindNeed(uint16 uiWho, SWant* psWant);

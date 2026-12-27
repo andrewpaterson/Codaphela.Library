@@ -226,6 +226,7 @@ extern const STaskKind gsPersonSeekOut;			//CTA_SeekOut, as people do it: they s
 
 
 bool	IsWorkTask(uint16 uiTask);
+bool	IsDressTask(uint16 uiTask);
 bool	IsTaskIdle(uint16 uiTask);
 bool	IsTaskAtRest(uint16 uiTask);
 bool	IsArrestTask(uint16 uiTask);

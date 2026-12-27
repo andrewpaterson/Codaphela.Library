@@ -32,8 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define REACT_AT		40		//How urgent safety has to be for them to drop what they're doing.
 #define DAYS_WELL		120		//That most go before they're ill.
 #define SEEK_FAR		20		//Minutes that someone goes to be with somebody.
-#define STRENGTH_IDLE	1		//Of doing nothing,
-#define STRENGTH_HOME	6		//and of going home for want of anything to do.
+#define STRENGTH_HOME	6		//Of going home for want of anything to do.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -226,6 +225,7 @@ void CCreatureWorld::Decide(uint16 uiWho)
 	}
 	sWant.Init();
 	FindWant(uiWho, &sWant);
+	PutOff(uiWho, &sWant);
 	if (!mpSteps->IsFree(uiWho) && (sWant.sReason.uiLevel == BL_Need) && sWant.sReason.Is(&mpSteps->Get(uiWho)->sWant.sReason))
 	{
 		return;  //They're seeing to it.  It only gets stronger on the way.
@@ -273,6 +273,17 @@ bool CCreatureWorld::Reconsider(uint16 uiWho)
 bool CCreatureWorld::IsPutOff(uint16 uiWho, const SWant* psWant)
 {
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they do instead, for now, if there is: it's for the next layer to say.  Reconsider doesn't ask, as whoever has nothing better
+// to do goes on with what they're at.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::PutOff(uint16 uiWho, SWant* psWant)
+{
 }
 
 

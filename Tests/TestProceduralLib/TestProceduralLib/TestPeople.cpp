@@ -24,6 +24,9 @@ static void TestPersonTasks(void)
 	}
 
 	//Whoever has nothing to do stands or sits about, or lies on their bed.
+	AssertTrue(IsDressTask(PTA_DressForHome));
+	AssertTrue(IsDressTask(PTA_DressForPost));
+	AssertFalse(IsDressTask(PTA_GoToBed));
 	AssertTrue(IsTaskIdle(CTA_Linger));
 	AssertTrue(IsTaskIdle(PTA_SitAbout));
 	AssertFalse(IsTaskIdle(PTA_RestInBed));
