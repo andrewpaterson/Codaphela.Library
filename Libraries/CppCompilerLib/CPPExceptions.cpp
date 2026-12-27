@@ -573,22 +573,27 @@ void CCPPExceptions::ImplicitExceptions(CCPPFunction* pcFunction, CCPPExceptionS
 //
 // Adds to pcDest what doing eMember to each base and field of the class
 // allows, and for making an object what its fields' default member
-// initialisers do.
+// initialisers do.  What is copied is const where the class's copy takes a
+// const object.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPExceptions::PartsExceptions(CCPPClass* pcClass, ECPPSpecialMember eMember, CCPPExceptionSpec* pcDest)
 {
 	SCPPField*	psField;
 	SCPP65Type*	psType;
+	bool		bConst;
 	size		i;
 
+	bConst = ((eMember == CPPSM_Copy) || (eMember == CPPSM_Assign)) && mpcBinder->CopiesFromConst(pcClass, eMember == CPPSM_Assign);
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		ClassExceptions(pcClass->macBases.Get(i)->pcClass, eMember, pcDest);
+		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		ClassExceptions(psType, mpcUnit->GetTypes()->Qualified(psType, bConst, false), eMember, pcDest);
 	}
 	for (i = 0; i < pcClass->macVirtualBases.NumElements(); i++)
 	{
-		ClassExceptions(pcClass->macVirtualBases.Get(i)->pcClass, eMember, pcDest);
+		psType = pcClass->macVirtualBases.Get(i)->pcClass->mpsType;
+		ClassExceptions(psType, mpcUnit->GetTypes()->Qualified(psType, bConst, false), eMember, pcDest);
 	}
 	for (i = 0; i < pcClass->macFields.NumElements(); i++)
 	{
@@ -596,7 +601,7 @@ void CCPPExceptions::PartsExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 		psType = psField->psType->InnermostElement();
 		if (psType->IsClass() && (psType->pcClass != pcClass))
 		{
-			ClassExceptions(psType->pcClass, eMember, pcDest);
+			ClassExceptions(psType, mpcBinder->FieldSource(pcClass, i, bConst), eMember, pcDest);
 		}
 		if ((eMember == CPPSM_DefaultConstruct) && psField->pcInitialiser && MayThrow(psField->pcInitialiser))
 		{
@@ -608,18 +613,21 @@ void CCPPExceptions::PartsExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds to pcDest what doing eMember to an object of the class allows: what
+// Adds to pcDest what doing eMember to psObject, an object, allows (copying
+// it from psSource, of its class, each const and volatile as it is): what
 // the function the class has for it allows, and when it has none (the
 // compiler copies, makes or destroys the object part by part where it is
 // needed) what its parts' do.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMember, CCPPExceptionSpec* pcDest)
+void CCPPExceptions::ClassExceptions(SCPP65Type* psObject, SCPP65Type* psSource, ECPPSpecialMember eMember, CCPPExceptionSpec* pcDest)
 {
+	CCPPClass*		pcClass;
 	CCPPFunction*	pcFunction;
 	CCPPFunction*	pcMember;
 	size			i;
 
+	pcClass = psObject->pcClass;
 	pcFunction = NULL;
 	switch (eMember)
 	{
@@ -642,14 +650,14 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 		break;
 	case CPPSM_Copy:
 	case CPPSM_Move:
-		pcFunction = mpcUnit->GetBinder()->PartCopier(pcClass, eMember == CPPSM_Move);
+		pcFunction = mpcBinder->PartCopier(psSource, eMember == CPPSM_Move);
 		break;
 	default:
-		pcFunction = mpcUnit->GetBinder()->PartAssigner(pcClass, eMember == CPPSM_MoveAssign);
+		pcFunction = mpcBinder->PartAssigner(psSource, psObject, eMember == CPPSM_MoveAssign);
 		if (pcFunction && pcFunction->mapsParameters.GetPtr(0)->IsClass())
 		{
 			//A copy assignment taking its object by value: the copy made for its parameter too.
-			ClassExceptions(pcClass, (eMember == CPPSM_MoveAssign) ? CPPSM_Move : CPPSM_Copy, pcDest);
+			ClassExceptions(psObject, psSource, (eMember == CPPSM_MoveAssign) ? CPPSM_Move : CPPSM_Copy, pcDest);
 		}
 		break;
 	}
@@ -659,14 +667,14 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 	}
 	else
 	{
-		if ((eMember == CPPSM_MoveAssign) && !mpcUnit->GetBinder()->MovesParts(pcClass, true))
+		if ((eMember == CPPSM_MoveAssign) && (psSource->bConst || !mpcBinder->MovesParts(pcClass, true)))
 		{
-			//A class with no move assignment is copied.  [class.copy] 20
+			//A const object, and one of a class with no move assignment, is copied.  [class.copy] 20
 			eMember = CPPSM_Assign;
 		}
-		if ((eMember == CPPSM_Move) && !mpcUnit->GetBinder()->MovesParts(pcClass, false))
+		if ((eMember == CPPSM_Move) && (psSource->bConst || !mpcBinder->MovesParts(pcClass, false)))
 		{
-			//A class with no move constructor is copied.  [class.copy] 9
+			//A const object, and one of a class with no move constructor, is copied.  [class.copy] 9
 			eMember = CPPSM_Copy;
 		}
 		PartsExceptions(pcClass, eMember, pcDest);
@@ -676,17 +684,18 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether doing eMember to an object of the class may throw.
+// Whether doing eMember to an object of psSource's class may throw:
+// copying or moving it from psSource, const and volatile as it is.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPExceptions::ClassMayThrow(CCPPClass* pcClass, ECPPSpecialMember eMember)
+bool CCPPExceptions::ClassMayThrow(SCPP65Type* psSource, ECPPSpecialMember eMember)
 {
 	CCPPExceptionSpec	cExceptions;
 	bool				bThrows;
 
 	cExceptions.Init();
 	cExceptions.SetNothing();
-	ClassExceptions(pcClass, eMember, &cExceptions);
+	ClassExceptions(psSource->pcClass->mpsType, psSource, eMember, &cExceptions);
 	bThrows = !cExceptions.IsNonThrowing();
 	cExceptions.Kill();
 	return bThrows;
@@ -1017,8 +1026,8 @@ bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer,
 // for none), and destroying it when it is a temporary, may throw: the
 // constructor chosen and giving its parameters their arguments (a
 // conversion function making one, ArgumentMayThrow), or with one argument
-// that is an object of the class its copy (its move for an rvalue that
-// isn't const), and the destructor.  [except.spec] 13
+// that is an object of the class its copy (its move for an rvalue), and
+// the destructor.  [except.spec] 13
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bTemporary)
@@ -1029,7 +1038,7 @@ bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papc
 	bool					bThrows;
 	size					i;
 
-	if (bTemporary && ClassMayThrow(pcClass, CPPSM_Destroy))
+	if (bTemporary && ClassMayThrow(pcClass->mpsType, CPPSM_Destroy))
 	{
 		return true;
 	}
@@ -1039,7 +1048,7 @@ bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papc
 		psArgument = psArgument ? psArgument->WithoutReference() : NULL;
 		if (psArgument && psArgument->IsClass() && (psArgument->pcClass == pcClass))
 		{
-			return ClassMayThrow(pcClass, (!psArgument->bConst && mpcUnit->GetTypeChecker()->IsRvalue(papcArguments->GetPtr(0))) ? CPPSM_Move : CPPSM_Copy);
+			return ClassMayThrow(psArgument, mpcUnit->GetTypeChecker()->IsRvalue(papcArguments->GetPtr(0)) ? CPPSM_Move : CPPSM_Copy);
 		}
 	}
 	apcNone.Init();
@@ -1080,24 +1089,25 @@ bool CCPPExceptions::ImplicitAssignmentMayThrow(CCPPClass* pcClass, CCPPSyntax* 
 	psReference = mpcBinder->AssignedReference(pcClass, pcSource);
 	if (psReference)
 	{
-		return ArgumentMayThrow(pcSource, psReference) || ClassMayThrow(pcClass, psReference->bRvalue ? CPPSM_MoveAssign : CPPSM_Assign);
+		return ArgumentMayThrow(pcSource, psReference) || ClassMayThrow(psReference->psBase, psReference->bRvalue ? CPPSM_MoveAssign : CPPSM_Assign);
 	}
 	pcList = CPPSkipParentheses(pcSource);
 	if (pcList->GetKind() == CPPS_InitializerList)
 	{
-		return ConstructionMayThrow(pcClass, mpcUnit->GetPacks()->ListElements(pcList), pcSource, true) || ClassMayThrow(pcClass, CPPSM_MoveAssign);
+		return ConstructionMayThrow(pcClass, mpcUnit->GetPacks()->ListElements(pcList), pcSource, true) || ClassMayThrow(pcClass->mpsType, CPPSM_MoveAssign);
 	}
 	if (!mpcUnit->GetTypeChecker()->IsObject(pcSource) && mpcBinder->ConvertsByConstructor(pcClass, pcSource))
 	{
 		apcArgument.Init();
 		apcArgument.Add(pcSource);
-		bThrows = ConstructionMayThrow(pcClass, &apcArgument, pcSource, true) || ClassMayThrow(pcClass, CPPSM_MoveAssign);
+		bThrows = ConstructionMayThrow(pcClass, &apcArgument, pcSource, true) || ClassMayThrow(pcClass->mpsType, CPPSM_MoveAssign);
 		apcArgument.Kill();
 		return bThrows;
 	}
 	psSource = mpcUnit->GetTypeChecker()->TypeOf(pcSource);
 	psSource = psSource ? psSource->WithoutReference() : NULL;
-	return ClassMayThrow(pcClass, (psSource && !psSource->bConst && mpcUnit->GetTypeChecker()->IsRvalue(pcSource)) ? CPPSM_MoveAssign : CPPSM_Assign);
+	psSource = mpcUnit->GetTypes()->Qualified(pcClass->mpsType, psSource && psSource->bConst, psSource && psSource->bVolatile);
+	return ClassMayThrow(psSource, mpcUnit->GetTypeChecker()->IsRvalue(pcSource) ? CPPSM_MoveAssign : CPPSM_Assign);
 }
 
 
@@ -1354,6 +1364,8 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 	int					iOffset;
 	bool				bThrows;
 	bool				bMove;
+	bool				bConst;
+	bool				bVolatile;
 
 	psTo = (psParameter->IsReference() ? psParameter->psBase : psParameter)->Unqualified();
 	psFrom = mpcUnit->GetTypeChecker()->TypeOf(pcArgument);
@@ -1362,15 +1374,18 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 		return false;
 	}
 	psFrom = psFrom->IsReference() ? psFrom->psBase : psFrom;
-	bMove = !psFrom->bConst && mpcUnit->GetTypeChecker()->IsRvalue(pcArgument);
+	bConst = psFrom->bConst;
+	bVolatile = psFrom->bVolatile;
 	psFrom = psFrom->Unqualified();
 	if (psTo->IsClass())
 	{
 		if (psFrom->IsClass() && ((psFrom->pcClass == psTo->pcClass) || mpcUnit->GetClasses()->IsDerived(psFrom->pcClass, psTo->pcClass, &iOffset)))
 		{
 			//The object itself for a reference; a copy of it, which the function destroys, by value: moved from an
-			//rvalue that isn't const, as ConstructionMayThrow makes one.  [class.copy] 9
-			return !psParameter->IsReference() && (ClassMayThrow(psTo->pcClass, bMove ? CPPSM_Move : CPPSM_Copy) || ClassMayThrow(psTo->pcClass, CPPSM_Destroy));
+			//rvalue, as ConstructionMayThrow makes one.  [class.copy] 9
+			bMove = mpcUnit->GetTypeChecker()->IsRvalue(pcArgument);
+			psFrom = mpcUnit->GetTypes()->Qualified(psTo->pcClass->mpsType, bConst, bVolatile);
+			return !psParameter->IsReference() && (ClassMayThrow(psFrom, bMove ? CPPSM_Move : CPPSM_Copy) || ClassMayThrow(psTo, CPPSM_Destroy));
 		}
 		pcConversion = psFrom->IsClass() ? mpcBinder->ConversionToClass(psTo->pcClass, pcArgument, pcArgument) : NULL;
 		if (pcConversion)
@@ -1382,9 +1397,10 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 			}
 			if (psReturn->IsReference())
 			{
-				return ClassMayThrow(psTo->pcClass, psReturn->bRvalue ? CPPSM_Move : CPPSM_Copy) || ClassMayThrow(psTo->pcClass, CPPSM_Destroy);
+				psFrom = mpcUnit->GetTypes()->Qualified(psTo->pcClass->mpsType, psReturn->psBase->bConst, psReturn->psBase->bVolatile);
+				return ClassMayThrow(psFrom, psReturn->bRvalue ? CPPSM_Move : CPPSM_Copy) || ClassMayThrow(psTo, CPPSM_Destroy);
 			}
-			return psReturn->IsClass() && ClassMayThrow(psReturn->pcClass, CPPSM_Destroy);
+			return psReturn->IsClass() && ClassMayThrow(psReturn, CPPSM_Destroy);
 		}
 		apcArgument.Init();
 		apcArgument.Add(pcArgument);
@@ -1430,7 +1446,7 @@ bool CCPPExceptions::CallMayThrow(CCPPSyntaxCallExpression* pcCall)
 		{
 			return !IsNoexcept(cBound.mpcFunction);
 		}
-		return cBound.mpcClass && ClassMayThrow(cBound.mpcClass, CPPSM_Destroy);
+		return cBound.mpcClass && ClassMayThrow(cBound.mpcClass->mpsType, CPPSM_Destroy);
 	case CPPBC_Pointer:
 		cPointer.Init();
 		bThrows = !PointerExceptions(cBound.mpcCallee, &cPointer) || !cPointer.IsNonThrowing();
@@ -1512,7 +1528,7 @@ bool CCPPExceptions::DeleteMayThrow(CCPPSyntaxDeleteExpression* pcDelete)
 		return false;
 	}
 	pcDeallocation = mpcBinder->FindDeallocation(psType->pcClass, pcDelete->mbArray);
-	return ClassMayThrow(psType->pcClass, CPPSM_Destroy) || (pcDeallocation && !IsNoexcept(pcDeallocation));
+	return ClassMayThrow(psType, CPPSM_Destroy) || (pcDeallocation && !IsNoexcept(pcDeallocation));
 }
 
 

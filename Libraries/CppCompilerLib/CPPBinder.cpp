@@ -2778,19 +2778,39 @@ CCPPFunction* CCPPBinder::MovingInstance(CCPPClass* pcClass, bool bConst)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The constructor that makes an object of the class that is part of
-// another from the other's: what copies it (CCPPClass::GetPartCopier), or
-// moves it, bMove, which a constructor template's instance may do better
-// (MovingInstance).  A const part, bConst, isn't moved from but by one that
-// takes a const object.  NULL if its own parts are done.  [class.copy] 15
+// The type of the class's field of the number (or of its elements), as the
+// function that copies the class's objects finds it in the one it copies:
+// const in a const object, bConst, unless it is mutable.  [class.copy] 15
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPBinder::PartCopier(CCPPClass* pcClass, bool bMove, bool bConst)
+SCPP65Type* CCPPBinder::FieldSource(CCPPClass* pcClass, size uiField, bool bConst)
 {
-	CCPPFunction*	pcMover;
+	SCPP65Type*	psType;
 
-	pcMover = bMove ? MovingInstance(pcClass, bConst) : NULL;
-	return pcMover ? pcMover : pcClass->GetPartCopier(false, bMove && !bConst);
+	psType = pcClass->InnermostFieldType(uiField);
+	return mpcTypes->Qualified(psType, psType->bConst || (bConst && !pcClass->macFields.Get(uiField)->bMutable), psType->bVolatile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The constructor that makes an object that is part of another from the
+// other's, which is psSource, const and volatile as it is there: the one
+// the class declares that best takes it (FindCopier), or moves it, bMove,
+// which a constructor template's instance may do better (MovingInstance).
+// NULL if its own parts are done.  [class.copy] 15
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::PartCopier(SCPP65Type* psSource, bool bMove)
+{
+	CCPPFunction*	pcCopier;
+
+	pcCopier = (bMove && !psSource->bVolatile) ? MovingInstance(psSource->pcClass, psSource->bConst) : NULL;
+	if (!pcCopier && ((FindCopier(psSource, psSource, false, bMove, &pcCopier) != CPPCP_Function) || pcCopier->mbImplicit))
+	{
+		return NULL;
+	}
+	return pcCopier;
 }
 
 
@@ -2869,18 +2889,23 @@ CCPPFunction* CCPPBinder::MovingAssignment(CCPPClass* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The operator= that assigns an object of the class that is part of another
-// from the other's: what copies it (CCPPClass::GetPartCopier), or moves it,
+// The operator= that assigns psObject, part of another object, from the
+// other's, which is psSource, each const and volatile as it is there: the
+// one the class declares that best takes them (FindCopier), or moves it,
 // bMove, which an operator= template's instance may do better
 // (MovingAssignment).  NULL if its own parts are done.  [class.copy] 28
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPBinder::PartAssigner(CCPPClass* pcClass, bool bMove)
+CCPPFunction* CCPPBinder::PartAssigner(SCPP65Type* psSource, SCPP65Type* psObject, bool bMove)
 {
-	CCPPFunction*	pcMover;
+	CCPPFunction*	pcCopier;
 
-	pcMover = bMove ? MovingAssignment(pcClass) : NULL;
-	return pcMover ? pcMover : pcClass->GetPartCopier(true, bMove);
+	pcCopier = (bMove && !psSource->bVolatile && !psObject->bVolatile) ? MovingAssignment(psSource->pcClass) : NULL;
+	if (!pcCopier && ((FindCopier(psSource, psObject, true, bMove, &pcCopier) != CPPCP_Function) || pcCopier->mbImplicit))
+	{
+		return NULL;
+	}
+	return pcCopier;
 }
 
 
@@ -3023,7 +3048,7 @@ bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
 				return false;
 			}
 		}
-		else if (!CopiesPart(pcTypes->Qualified(psType, bConst || psType->bConst, psType->bVolatile), psType, pcClass, false, bAssignment, bRvalue))
+		else if (!CopiesPart(FieldSource(pcClass, i, bConst), psType, pcClass, false, bAssignment, bRvalue))
 		{
 			return false;
 		}
@@ -3131,7 +3156,7 @@ bool CCPPBinder::IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool b
 // the class, or an rvalue (bRvalue), const and volatile as psSource is,
 // chosen as a call's is among those that copy or move ([over.ics.rank] 3):
 // T& before const T& for what isn't const, T&& before const T&& before
-// const T& for an rvalue, and only a volatile T& for what is volatile.  An
+// const T& for an rvalue, and only a volatile T& or T&& for what is volatile.  An
 // operator= of a const or a volatile field (psObject) is such a member, and
 // for one that isn't const the one that isn't const comes first.  CPPCP_Ambiguous if two take it as well: the same
 // parameter with different defaults, or an operator= taking the object by
@@ -3179,25 +3204,18 @@ ECPPCopier CCPPBinder::FindCopier(SCPP65Type* psSource, SCPP65Type* psObject, bo
 		else
 		{
 			psReferred = psParameter->psBase;
-			if (psReferred->bVolatile)
-			{
-				iRank = (bRvalue || (psSource->bConst && !psReferred->bConst)) ? 0 : (psReferred->bConst ? 1 : 2);
-			}
-			else if (psSource->bVolatile)
+			if ((psSource->bVolatile && !psReferred->bVolatile) || (psSource->bConst && !psReferred->bConst) || (psParameter->bRvalue && !bRvalue))
 			{
 				iRank = 0;
 			}
-			else if (psParameter->bRvalue)
+			else if (bRvalue && !psParameter->bRvalue)
 			{
-				iRank = !bRvalue ? 0 : (psReferred->bConst ? 3 : (psSource->bConst ? 0 : 4));
-			}
-			else if (psReferred->bConst)
-			{
-				iRank = bRvalue ? 2 : (psSource->bConst ? 4 : 3);
+				iRank = (psReferred->bConst && !psReferred->bVolatile) ? 1 : 0;
 			}
 			else
 			{
-				iRank = (bRvalue || psSource->bConst) ? 0 : 4;
+				//The fewer const and volatile the source hasn't got, the better.
+				iRank = 4 - ((psReferred->bConst && !psSource->bConst) ? 1 : 0) - ((psReferred->bVolatile && !psSource->bVolatile) ? 1 : 0);
 			}
 		}
 		if (bAssignment && (iRank > 0))

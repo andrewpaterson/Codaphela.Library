@@ -954,23 +954,6 @@ CCPPFunction* CCPPClass::GetCopier(bool bAssignment, bool bMove, bool bDefaulted
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The member that copies an object of the class that is part of another
-// (a base or a field of an object copied member by member), or moves it
-// with bMove: what is moved is copied if the class declares no move.
-// NULL if the class declares neither, and its own parts are done.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPClass::GetPartCopier(bool bAssignment, bool bMove)
-{
-	CCPPFunction*	pcFunction;
-
-	pcFunction = bMove ? GetCopier(bAssignment, true) : NULL;
-	return pcFunction ? pcFunction : GetCopier(bAssignment, false);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // True if the class's objects can't be copied or assigned unless it says
 // how: it declares a move constructor or a move assignment, which takes
 // away the copies the compiler would have written.  [class.copy] 7, 18

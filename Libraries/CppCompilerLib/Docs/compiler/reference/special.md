@@ -693,7 +693,8 @@ A pure virtual function called this way stops the program in the runtime's `R_Pu
 ## Copying and moving
 
 <!-- tests SpecialImplicitCopy SpecialImplicitCopyCallsMembers ImplicitCopyAndAssign ArrayMemberCopy
-CopyKeepsDerivedVtable MoveConstructor SpecialCopyConstructorWithDefault
+CopyKeepsDerivedVtable MoveConstructor SpecialCopyConstructorWithDefault SpecialCopyPart*
+SpecialAssignPartVolatile
 SpecialConstructorTemplateNeverCopies TestCPPSpecialCopyByValueTaken -->
 
 An object of a class is copied or moved by initialisation, an argument and a returned value too,
@@ -718,6 +719,14 @@ Each class part is copied by its own copy constructor or assignment, as if quali
 scalar by its bytes ([class.copy] p15, p28, `#!case SpecialImplicitCopy`,
 `#!case SpecialImplicitCopyCallsMembers`, `#!case ImplicitCopyAndAssign`).  An array member's
 elements of a class are each copied by the class's copy constructor (`#!case ArrayMemberCopy`).
+
+Where the part's class declares several, the one that best takes the part as it is there is called
+([`CCPPBinder::PartCopier`], [`CCPPBinder::PartAssigner`]).  The part of an object copied by
+`X(const X&)` is `const` unless it is `mutable`, so `V(const V&)` copies it, and not `V(V&)`, whichever
+is declared first (`#!case SpecialCopyPartConst`).  A `volatile` member is copied by
+`V(const volatile V&)` and moved by `V(volatile V&&)` (`#!case SpecialCopyPartVolatile`), and assigned
+by an `operator=` that is `volatile` itself (`#!case SpecialAssignPartVolatile`).  `noexcept` asks the
+same ones (`#!case SpecialCopyPartNoexcept`).
 
 A part whose copy assignment takes its object by value, `operator=(X)`, is given a copy of the
 source's part made for the call.  In a move assignment the copy is moved from the source's part,
@@ -1097,8 +1106,11 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It gives other results:
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
-  - a `volatile` member that is an object is copied by its class's constructor or `operator=` for a
-    `const` object where the class has one for a `volatile` object too (tried);
+  - a member that is an array of more than one dimension is copied and assigned by its bytes, whatever
+    its class's constructor or `operator=` does (tried);
+  - a member that isn't `const` where it is copied from isn't copied by its class's constructor
+    template, which may take it better than its copy constructor does; a `volatile` one is refused
+    (tried);
   - `__is_trivially_copyable` is true for a class with a `volatile` member
     ([which the compiler declares](#which-the-compiler-declares)).
 

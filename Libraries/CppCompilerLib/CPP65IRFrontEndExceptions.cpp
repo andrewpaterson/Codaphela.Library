@@ -1347,7 +1347,7 @@ bool CCPP65IRFrontEnd::HandlerParameter(CCPPSyntaxCatchHandler* pcHandler, SIRRe
 		//[except.terminate] 1, [except.handle] 7
 		bUnwinding = mbUnwinding;
 		mbUnwinding = true;
-		bResult = CopyFromAddress(&sPlace, sMatched);
+		bResult = CopyFromAddress(&sPlace, sMatched, sPlace.psType->Unqualified());
 		mbUnwinding = bUnwinding;
 		if (!bResult)
 		{
@@ -1370,21 +1370,22 @@ bool CCPP65IRFrontEnd::HandlerParameter(CCPPSyntaxCatchHandler* pcHandler, SIRRe
 //////////////////////////////////////////////////////////////////////////
 //
 // Copy constructs the object at psPlace from the object of its class at
-// sSource, an address and no expression: with the class's copy constructor,
+// sSource, an address and no expression, which is a psSource (const and
+// volatile as it is): with the copy constructor of the class that takes it,
 // or as the compiler's own does (the bytes, the parts that have copy
 // constructors again with them, and the vtable pointers).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::CopyFromAddress(SCPP65IRPlace* psPlace, SIRReference sSource)
+bool CCPP65IRFrontEnd::CopyFromAddress(SCPP65IRPlace* psPlace, SIRReference sSource, SCPP65Type* psSource)
 {
 	CCPPClass*		pcClass;
 	SCPP65IRPlace	sFrom;
 	SIRReference	sAddress;
 
 	pcClass = psPlace->psType->pcClass;
-	if (pcClass->GetPartCopier(false, false))
+	if (mpcUnit->GetBinder()->PartCopier(psSource, false))
 	{
-		return CopyPart(pcClass, psPlace->sAddress, sSource, false, IRNone());
+		return CopyPart(psSource, psPlace->sAddress, sSource, false, IRNone());
 	}
 	if (IsCopyDeleted(pcClass, false))
 	{

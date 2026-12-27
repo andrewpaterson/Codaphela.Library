@@ -254,10 +254,11 @@ public:
 	bool			CopierTakes(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool			MovesParts(CCPPClass* pcClass, bool bAssignment);
 	CCPPFunction*	MovingInstance(CCPPClass* pcClass, bool bConst);
-	CCPPFunction*	PartCopier(CCPPClass* pcClass, bool bMove, bool bConst = false);
+	SCPP65Type*		FieldSource(CCPPClass* pcClass, size uiField, bool bConst);
+	CCPPFunction*	PartCopier(SCPP65Type* psSource, bool bMove);
 	bool			CopiesAsBytes(CCPPClass* pcClass, bool bMove);
 	CCPPFunction*	MovingAssignment(CCPPClass* pcClass);
-	CCPPFunction*	PartAssigner(CCPPClass* pcClass, bool bMove);
+	CCPPFunction*	PartAssigner(SCPP65Type* psSource, SCPP65Type* psObject, bool bMove);
 	bool			AssignsAsBytes(CCPPClass* pcClass, bool bMove);
 	bool			CopiesFromConst(CCPPClass* pcClass, bool bAssignment);
 	bool			CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue);

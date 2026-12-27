@@ -248,7 +248,6 @@ public:
 	CCPPFunction*	GetCopier(bool bAssignment, bool bMove, bool bDefaulted = false);
 	bool			HasMoveAssignment(void);
 	bool			HasMoveConstructor(void);
-	CCPPFunction*	GetPartCopier(bool bAssignment, bool bMove);
 	bool			HasVirtualDestructor(void);
 	bool			IsCopyDeleted(void);
 	bool			IsTriviallyCopyable(void);

@@ -74,8 +74,8 @@ public:
 	bool					IsNoexcept(CCPPFunction* pcFunction);
 	void					ImplicitExceptions(CCPPFunction* pcFunction, CCPPExceptionSpec* pcDest);
 	void					PartsExceptions(CCPPClass* pcClass, ECPPSpecialMember eMember, CCPPExceptionSpec* pcDest);
-	void					ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMember, CCPPExceptionSpec* pcDest);
-	bool					ClassMayThrow(CCPPClass* pcClass, ECPPSpecialMember eMember);
+	void					ClassExceptions(SCPP65Type* psObject, SCPP65Type* psSource, ECPPSpecialMember eMember, CCPPExceptionSpec* pcDest);
+	bool					ClassMayThrow(SCPP65Type* psSource, ECPPSpecialMember eMember);
 	bool					AllowsOnlyWhat(CCPPExceptionSpec* pcTighter, CCPPExceptionSpec* pcLooser);
 	bool					PointerExceptions(CCPPSyntax* pcCallee, CCPPExceptionSpec* pcDest);
 	bool					CheckPointerExceptions(CCPPSyntaxInitDeclarator* pcInit);

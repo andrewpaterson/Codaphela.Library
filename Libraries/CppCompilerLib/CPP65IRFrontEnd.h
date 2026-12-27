@@ -493,7 +493,7 @@ protected:
 	bool			TryHandlers(CCPPSyntaxTryStatement* pcTry, CIRBlock* pcDispatch, CIRBlock* pcAfter, bool bRethrow);
 	bool			Handler(CCPPSyntaxCatchHandler* pcHandler, SIRReference sMatched, bool bRethrow);
 	bool			HandlerParameter(CCPPSyntaxCatchHandler* pcHandler, SIRReference sMatched);
-	bool			CopyFromAddress(SCPP65IRPlace* psPlace, SIRReference sSource);
+	bool			CopyFromAddress(SCPP65IRPlace* psPlace, SIRReference sSource, SCPP65Type* psSource);
 	bool			CopyArray(SCPP65IRPlace* psPlace, SIRReference sSource);
 	bool			ImplicitCopy(CCPPFunction* pcFunction);
 	bool			DeclarationStatement(CCPPSyntaxDeclarationStatement* pcStatement);
@@ -721,12 +721,12 @@ protected:
 	bool			CopyDeleted(CCPPSyntax* pcNode);
 	bool			AssignmentDeleted(CCPPSyntax* pcNode);
 	bool			CopyParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT);
-	bool			CopyPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT, bool bConst = false);
+	bool			CopyPart(SCPP65Type* psSource, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT);
 	SIRReference	BaseVTT(CCPPClass* pcClass, SIRReference sVTT, CCPPClass* pcBase);
 	bool			AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSource, bool bMove);
 	bool			AssignParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases);
-	bool			AssignPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases);
-	bool			AssignByValue(CCPPFunction* pcOperator, SIRReference sDestination, SIRReference sSource, bool bMove);
+	bool			AssignPart(SCPP65Type* psObject, SCPP65Type* psSource, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases);
+	bool			AssignByValue(CCPPFunction* pcOperator, SCPP65Type* psSource, SIRReference sDestination, SIRReference sSource, bool bMove);
 	int				BaseOffset(CCPPClass* pcDerived, CCPPClass* pcBase);
 	CCPPClass*		ObjectClass(CCPPSyntax* pcObject, CCPPClass* pcFunctionClass);
 	SIRReference	LoadPiece(SIRType sPiece, SIRReference sAddress);

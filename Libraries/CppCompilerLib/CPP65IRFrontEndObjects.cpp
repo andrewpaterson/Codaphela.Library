@@ -1212,6 +1212,7 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	bool			bResult;
 	bool			bMove;
 	SCPP65IRPlace	sReferred;
+	SCPP65Type*		psSource;
 	SIRReference	sAddress;
 
 	pcClass = psPlace->psType->pcClass;
@@ -1254,11 +1255,12 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	{
 		return false;
 	}
-	if (bMove && mpcUnit->GetBinder()->PartCopier(pcClass, true))
+	psSource = mpcTypes->Qualified(pcClass->mpsType, sReferred.psType->bConst, sReferred.psType->bVolatile);
+	if (bMove && mpcUnit->GetBinder()->PartCopier(psSource, true))
 	{
-		return CopyPart(pcClass, psPlace->sAddress, sAddress, true, IRNone());
+		return CopyPart(psSource, psPlace->sAddress, sAddress, true, IRNone());
 	}
-	return CopyFromAddress(psPlace, sAddress);
+	return CopyFromAddress(psPlace, sAddress, psSource);
 }
 
 
@@ -2284,7 +2286,7 @@ bool CCPP65IRFrontEnd::CopyArray(SCPP65IRPlace* psPlace, SIRReference sSource)
 	for (iOffset = 0; iOffset < psPlace->psType->iBytes; iOffset += sElement.psType->iBytes)
 	{
 		sElement.sAddress = AddressAt(psPlace->sAddress, iOffset);
-		if (!CopyFromAddress(&sElement, AddressAt(sSource, iOffset)))
+		if (!CopyFromAddress(&sElement, AddressAt(sSource, iOffset), sElement.psType))
 		{
 			return false;
 		}
@@ -2763,24 +2765,29 @@ bool CCPP65IRFrontEnd::CopyMembers(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource)
 // subobject's sVTT is its entries in the VTT of the complete object it is
 // part of, which its bases that have virtual bases are given theirs from
 // (BaseVTT), each copied by its copy constructor's base version.  bMove
-// moves only a class that has a move constructor: one with none is copied.
-// [class.copy] 9, 15
+// moves only a class that has a move constructor: one with none is copied,
+// each part of a const object where the class's copy constructor takes one.
+// [class.copy] 8, 9, 15
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT)
 {
+	CCPPBinder*			pcBinder;
 	SCPPBase*			psBase;
 	SCPPVirtualBase*	psVirtual;
 	SCPPField*			psField;
 	SCPP65Type*			psType;
 	SIRReference		sBaseVTT;
+	bool				bConst;
 	size				i;
 	size				uiMark;
 	int					j;
 	int					iCount;
 	int					iOffset;
 
-	bMove = bMove && mpcUnit->GetBinder()->MovesParts(pcClass, false);
+	pcBinder = mpcUnit->GetBinder();
+	bMove = bMove && pcBinder->MovesParts(pcClass, false);
+	bConst = !bMove && pcBinder->CopiesFromConst(pcClass, false);
 	//Each part copied is a part until the object is: an exception from a later one's copy destroys it, a base given
 	//its VTT entries in pcClass's, as its copy was.  [except.ctor] 2
 	uiMark = mcCleanups.NumEntries();
@@ -2788,7 +2795,7 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 	{
 		psVirtual = pcClass->macVirtualBases.Get(i);
 		sBaseVTT = BaseVTT(pcClass, sVTT, psVirtual->pcClass);
-		if (!CopyPart(psVirtual->pcClass, AddressAt(sDestination, psVirtual->iOffset), VirtualBaseAddress(sSource, pcClass, psVirtual->pcClass), bMove, sBaseVTT))
+		if (!CopyPart(mpcTypes->Qualified(psVirtual->pcClass->mpsType, bConst, false), AddressAt(sDestination, psVirtual->iOffset), VirtualBaseAddress(sSource, pcClass, psVirtual->pcClass), bMove, sBaseVTT))
 		{
 			return false;
 		}
@@ -2802,7 +2809,7 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 			continue;
 		}
 		sBaseVTT = BaseVTT(pcClass, sVTT, psBase->pcClass);
-		if (!CopyPart(psBase->pcClass, AddressAt(sDestination, psBase->iOffset), AddressAt(sSource, psBase->iOffset), bMove, sBaseVTT))
+		if (!CopyPart(mpcTypes->Qualified(psBase->pcClass->mpsType, bConst, false), AddressAt(sDestination, psBase->iOffset), AddressAt(sSource, psBase->iOffset), bMove, sBaseVTT))
 		{
 			return false;
 		}
@@ -2825,7 +2832,7 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 		for (j = 0; j < iCount; j++)
 		{
 			iOffset = psField->iOffset + j * psType->iBytes;
-			if (!CopyPart(psType->pcClass, AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, IRNone(), psType->bConst))
+			if (!CopyPart(pcBinder->FieldSource(pcClass, i, bConst), AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, IRNone()))
 			{
 				return false;
 			}
@@ -2880,16 +2887,18 @@ bool CCPP65IRFrontEnd::InheritedConstructorCall(SCPP65IRPlace* psBase)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A part (base or field) of a class: copied with its copy constructor (its
-// parameters after the first given their defaults, scalars only), or its
-// own parts, or left as its bytes.  sVTT: as CopyParts, for a base
+// A part (base or field) of a class, a psSource where it is copied from:
+// copied with the copy constructor that takes that (CCPPBinder::PartCopier;
+// its parameters after the first given their defaults, scalars only), or
+// its own parts, or left as its bytes.  sVTT: as CopyParts, for a base
 // subobject with virtual bases (BaseVTT), which its copy constructor's base
-// version is given.  bConst: the part is const, and is copied where the
-// rest is moved but by a constructor that takes a const T&&.
+// version is given.  A const part is copied where the rest is moved but by
+// a constructor that takes a const T&&.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::CopyPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT, bool bConst)
+bool CCPP65IRFrontEnd::CopyPart(SCPP65Type* psSource, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT)
 {
+	CCPPClass*						pcClass;
 	bool							bBaseVersion;
 	CCPPFunction*					pcConstructor;
 	SCPP65Type*						psParameter;
@@ -2897,10 +2906,11 @@ bool CCPP65IRFrontEnd::CopyPart(CCPPClass* pcClass, SIRReference sDestination, S
 	SCPP65IRValue*					psDefault;
 	size							ui;
 
-	pcConstructor = mpcUnit->GetBinder()->PartCopier(pcClass, bMove, bConst);
+	pcClass = psSource->pcClass;
+	pcConstructor = mpcUnit->GetBinder()->PartCopier(psSource, bMove);
 	if (!pcConstructor)
 	{
-		bMove = bMove && !bConst;
+		bMove = bMove && !psSource->bConst;
 		if (IsCopyDeleted(pcClass, bMove))
 		{
 			return CopyDeleted(mpcValue);
@@ -2982,19 +2992,24 @@ bool CCPP65IRFrontEnd::AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSo
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases)
 {
+	CCPPBinder*			pcBinder;
 	SCPPBase*			psBase;
 	SCPPVirtualBase*	psVirtual;
 	SCPPField*			psField;
 	SCPP65Type*			psType;
+	bool				bConst;
 	size				i;
 	int					j;
 	int					iOffset;
 
-	bMove = bMove && mpcUnit->GetBinder()->MovesParts(pcClass, true);
+	pcBinder = mpcUnit->GetBinder();
+	bMove = bMove && pcBinder->MovesParts(pcClass, true);
+	bConst = !bMove && pcBinder->CopiesFromConst(pcClass, true);
 	for (i = 0; bVirtualBases && (i < pcClass->macVirtualBases.NumElements()); i++)
 	{
 		psVirtual = pcClass->macVirtualBases.Get(i);
-		if (!AssignPart(psVirtual->pcClass, VirtualBaseAddress(sDestination, pcClass, psVirtual->pcClass), VirtualBaseAddress(sSource, pcClass, psVirtual->pcClass), bMove, false))
+		psType = psVirtual->pcClass->mpsType;
+		if (!AssignPart(psType, mpcTypes->Qualified(psType, bConst, false), VirtualBaseAddress(sDestination, pcClass, psVirtual->pcClass), VirtualBaseAddress(sSource, pcClass, psVirtual->pcClass), bMove, false))
 		{
 			return false;
 		}
@@ -3002,7 +3017,8 @@ bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
 		psBase = pcClass->macBases.Get(i);
-		if (!psBase->bVirtual && !AssignPart(psBase->pcClass, AddressAt(sDestination, psBase->iOffset), AddressAt(sSource, psBase->iOffset), bMove, false))
+		psType = psBase->pcClass->mpsType;
+		if (!psBase->bVirtual && !AssignPart(psType, mpcTypes->Qualified(psType, bConst, false), AddressAt(sDestination, psBase->iOffset), AddressAt(sSource, psBase->iOffset), bMove, false))
 		{
 			return false;
 		}
@@ -3019,7 +3035,7 @@ bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination
 		for (j = 0; j < (psField->psType->IsArray() ? psField->psType->iCount : 1); j++)
 		{
 			iOffset = psField->iOffset + j * psType->iBytes;
-			if (!AssignPart(psType->pcClass, AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, true))
+			if (!AssignPart(psType, pcBinder->FieldSource(pcClass, i, bConst), AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, true))
 			{
 				return false;
 			}
@@ -3031,18 +3047,20 @@ bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Assigns the pcClass at sSource to the one at sDestination, a part of an
-// object being assigned: with the class's operator= for its own objects,
-// or as AssignParts (bVirtualBases as it has it), or its bytes (but a
+// Assigns the object at sSource, a psSource, to the one of its class at
+// sDestination, a psObject, a part of an object being assigned: with the
+// class's operator= that takes them (CCPPBinder::PartAssigner), or as AssignParts (bVirtualBases as it has it), or its bytes (but a
 // polymorphic class's, whose vtable pointers stay).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::AssignPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases)
+bool CCPP65IRFrontEnd::AssignPart(SCPP65Type* psObject, SCPP65Type* psSource, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases)
 {
+	CCPPClass*		pcClass;
 	CCPPFunction*	pcOperator;
 	SCPP65Type*		psReturn;
 
-	pcOperator = mpcUnit->GetBinder()->PartAssigner(pcClass, bMove);
+	pcClass = psObject->pcClass;
+	pcOperator = mpcUnit->GetBinder()->PartAssigner(psSource, psObject, bMove);
 	if (!pcOperator)
 	{
 		if (mpcUnit->GetBinder()->IsAssignmentDeleted(pcClass, bMove))
@@ -3064,7 +3082,7 @@ bool CCPP65IRFrontEnd::AssignPart(CCPPClass* pcClass, SIRReference sDestination,
 	}
 	if (pcOperator->mapsParameters.GetPtr(0)->IsClass())
 	{
-		return AssignByValue(pcOperator, sDestination, sSource, bMove);
+		return AssignByValue(pcOperator, psSource, sDestination, sSource, bMove);
 	}
 	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sDestination);
 	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sSource);
@@ -3077,16 +3095,15 @@ bool CCPP65IRFrontEnd::AssignPart(CCPPClass* pcClass, SIRReference sDestination,
 //////////////////////////////////////////////////////////////////////////
 //
 // AssignPart's call of pcOperator, a copy assignment taking its object by
-// value ([class.copy] 17): its parameter is a copy of the object at sSource
-// made for the call (moved from it, bMove, with a move constructor the
+// value ([class.copy] 17): its parameter is a copy of the object at sSource,
+// a psSource, made for the call (moved from it, bMove, with a move constructor the
 // class declares), passed as ParameterArguments passes an object: by its
 // address, destroyed here after the call (or when it throws), or as its
 // pieces, which the called function destroys.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::AssignByValue(CCPPFunction* pcOperator, SIRReference sDestination, SIRReference sSource, bool bMove)
+bool CCPP65IRFrontEnd::AssignByValue(CCPPFunction* pcOperator, SCPP65Type* psSource, SIRReference sDestination, SIRReference sSource, bool bMove)
 {
-	CCPPClass*			pcClass;
 	SCPP65Type*			psParameter;
 	SCPP65Type*			psReturn;
 	SCPP65IRPlace		sCopy;
@@ -3099,20 +3116,19 @@ bool CCPP65IRFrontEnd::AssignByValue(CCPPFunction* pcOperator, SIRReference sDes
 	int					iPiece;
 
 	psParameter = pcOperator->mapsParameters.GetPtr(0)->Unqualified();
-	pcClass = psParameter->pcClass;
 	psReturn = pcOperator->mpsReturn;
 	if (!Temporary(psParameter, &sCopy, NULL))
 	{
 		return false;
 	}
-	if (bMove && mpcUnit->GetBinder()->PartCopier(pcClass, true))
+	if (bMove && mpcUnit->GetBinder()->PartCopier(psSource, true))
 	{
-		if (!CopyPart(pcClass, sCopy.sAddress, sSource, true, IRNone()))
+		if (!CopyPart(psSource, sCopy.sAddress, sSource, true, IRNone()))
 		{
 			return false;
 		}
 	}
-	else if (!CopyFromAddress(&sCopy, sSource))
+	else if (!CopyFromAddress(&sCopy, sSource, psSource))
 	{
 		return false;
 	}
