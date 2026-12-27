@@ -219,6 +219,19 @@ bool CCPPBinder::Bind(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The call is to pcFunction, which pcName (NULL where nothing is written) names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBinder::BindFunction(CCPPBoundCall* pcBound, CCPPSyntaxName* pcName, CCPPFunction* pcFunction)
+{
+	mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
+	pcBound->meHow = CPPBC_Function;
+	pcBound->mpcFunction = pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The cascade.  pcBound->meHow is CPPBC_Failed until something else is found.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -301,9 +314,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 			mpcDiagnostics->EndSilentTrial();
 			if (pcFunction && TakesAsTheyAre(pcFunction, pcBound->mpapcArguments))
 			{
-				mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
-				pcBound->meHow = CPPBC_Function;
-				pcBound->mpcFunction = pcFunction;
+				BindFunction(pcBound, pcName, pcFunction);
 				return;
 			}
 		}
@@ -339,9 +350,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		{
 			return;
 		}
-		mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
-		pcBound->meHow = CPPBC_Function;
-		pcBound->mpcFunction = pcFunction;
+		BindFunction(pcBound, pcName, pcFunction);
 		return;
 	}
 
@@ -392,9 +401,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 			mpcDiagnostics->Error(pcCallee, "No operator function of the name takes these arguments");
 			return;
 		}
-		mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
-		pcBound->meHow = CPPBC_Function;
-		pcBound->mpcFunction = pcFunction;
+		BindFunction(pcBound, pcName, pcFunction);
 		return;
 	}
 	if (!pcSymbol && pcName && mcOverloads.UsesArgumentLookup(pcName))
@@ -404,9 +411,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		pcFunction = mcOverloads.FindAssociatedFunction(pcName, lliName, pcCall, pcBound->mpapcArguments);
 		if (pcFunction)
 		{
-			mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
-			pcBound->meHow = CPPBC_Function;
-			pcBound->mpcFunction = pcFunction;
+			BindFunction(pcBound, pcName, pcFunction);
 			return;
 		}
 		if (mpcDiagnostics->GetErrors()->NumErrors() != uiErrors)
@@ -452,9 +457,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		{
 			return;
 		}
-		mpcUnit->GetCheck()->Resolved(pcName, pcInstance);
-		pcBound->meHow = CPPBC_Function;
-		pcBound->mpcFunction = pcInstance;
+		BindFunction(pcBound, pcName, pcInstance);
 		return;
 	}
 	if (pcDeclaration)

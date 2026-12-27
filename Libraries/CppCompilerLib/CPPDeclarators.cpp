@@ -374,7 +374,7 @@ ECPPTypeForm CCPPDeclarators::BaseForm(CCPPSyntaxDeclSpecifiers* pcSpecifiers, C
 	if (pcType->GetKind() == CPPS_NamedTypeSpecifier)
 	{
 		pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName->mpcSymbol;
-		if (pcSymbol && ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_ClassTemplate) || (pcSymbol->meKind == CPPSK_Enum)))
+		if (pcSymbol && IsCPPClassOrEnumKind(pcSymbol->meKind))
 		{
 			return CPPTF_Object;
 		}

@@ -48,10 +48,11 @@ enum ECPPSymbolKind
 };
 
 
-//Whether a symbol of the kind is a class (or a class template), a function (or a function template), or a variable of
-//any sort (a field or a parameter too; not a template's value parameter): what the IDE and its index ask most of a
-//kind.
+//Whether a symbol of the kind is a class (or a class template), a class or an enum, a function (or a function
+//template), or a variable of any sort (a field or a parameter too; not a template's value parameter): what the IDE and
+//its index ask most of a kind.
 inline bool IsCPPClassKind(int iKind) { return (iKind == CPPSK_Class) || (iKind == CPPSK_ClassTemplate); }
+inline bool IsCPPClassOrEnumKind(int iKind) { return IsCPPClassKind(iKind) || (iKind == CPPSK_Enum); }
 inline bool IsCPPFunctionKind(int iKind) { return (iKind == CPPSK_Function) || (iKind == CPPSK_FunctionTemplate); }
 inline bool IsCPPVariableKind(int iKind) { return (iKind == CPPSK_Variable) || (iKind == CPPSK_Field) || (iKind == CPPSK_Parameter); }
 

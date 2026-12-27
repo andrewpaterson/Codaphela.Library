@@ -345,6 +345,7 @@ public:
 protected:
 	ECPPCalledObject	CalledObject(CCPPSyntax* pcObject, bool bArrow);
 	bool	IsNamedObject(CCPPSyntax* pcObject);
+	void	BindFunction(CCPPBoundCall* pcBound, CCPPSyntaxName* pcName, CCPPFunction* pcFunction);
 	void	Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound);
 	CCPPVariable*	StaticOfWholeClass(CCPPSymbol* pcSymbol);
 	void	ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBound);
