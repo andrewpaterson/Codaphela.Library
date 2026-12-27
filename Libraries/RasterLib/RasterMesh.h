@@ -133,7 +133,7 @@ typedef CArray<CRasterTexture>				CArrayRasterTexture;
 //CMeshEdgeCollapse).
 //
 //Building one from a big mesh takes seconds and WriteFile and ReadFile take none: uiSource is whatever says which source it
-//was built from, and ReadFile refuses a file built from another.
+//was built from, and ReadFile refuses a file built from another, or one that isn't as long as it says it is.
 //
 //A skinned mesh's vertices are where it was bound, and each has its weights in masSkinVertices: most first, adding up to
 //exactly RASTER_SKIN_ONE.  muiNumMatrices is how many matrices pose it (see CRasterPosed).  A rigid mesh has none of these.

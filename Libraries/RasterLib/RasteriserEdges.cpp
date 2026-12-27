@@ -225,7 +225,8 @@ bool CRasteriser::InitEdgeJob(SRasterEdgeJob* psJob, SRasterInstance* psInstance
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every instance's edges, so many a job, with room for their drawables.
+// Every instance's edges, so many a job, each with its share of the room
+// GrowInstances made for their drawables.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::AddEdgeJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterTarget* pcTarget)
@@ -238,7 +239,6 @@ void CRasteriser::AddEdgeJobs(SRasterInstance* asInstances, size uiNumInstances,
 	size					i;
 
 	masEdgeJobs.Resize(0);
-	uiNumEdges = 0;
 	psScreen = masScreen.GetData();
 	for (i = 0; i < uiNumInstances; i++)
 	{
@@ -251,13 +251,8 @@ void CRasteriser::AddEdgeJobs(SRasterInstance* asInstances, size uiNumInstances,
 				psJob->puiEdges += uiFirst * 2;
 				psJob->uiNumEdges = ((sWhole.uiNumEdges - uiFirst) < RASTER_JOB_EDGES) ? (sWhole.uiNumEdges - uiFirst) : RASTER_JOB_EDGES;
 			}
-			uiNumEdges += sWhole.uiNumEdges;
 		}
 		psScreen += asInstances[i].pcMesh->NumScreenVertices();
-	}
-	if (masEdgeDrawables.NumElements() < uiNumEdges)
-	{
-		masEdgeDrawables.Resize(uiNumEdges);
 	}
 	uiNumEdges = 0;
 	for (i = 0; i < masEdgeJobs.NumElements(); i++)

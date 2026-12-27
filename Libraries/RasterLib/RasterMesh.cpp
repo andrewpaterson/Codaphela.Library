@@ -21,6 +21,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/DiskFile.h"
 #include "StandardLib/ClassDefines.h"
+#include "RasterArray.h"
 #include "RasterMesh.h"
 
 
@@ -320,16 +321,20 @@ bool CRasterMesh::HasBumps(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// NULL for none, and for one it hasn't got.
+// NULL for none, for one it hasn't got, and for one with no texels (there
+// wasn't the memory for them).
 //
 //////////////////////////////////////////////////////////////////////////
 CRasterTexture* CRasterMesh::GetTexture(int32 iTexture)
 {
+	CRasterTexture*	pcTexture;
+
 	if ((iTexture < 0) || ((size)iTexture >= mapTextures.NumElements()))
 	{
 		return NULL;
 	}
-	return &mapTextures.Get((size)iTexture);
+	pcTexture = &mapTextures.Get((size)iTexture);
+	return (pcTexture->NumLevels() > 0) ? pcTexture : NULL;
 }
 
 
@@ -517,14 +522,42 @@ bool CRasterMesh::WriteFile(const char* szFilename, uint64 uiSource)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How long a file with this header is: the header, then every array.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 RasterMeshFileLength(SRasterMeshFileHeader* psHeader)
+{
+	uint64	uiLength;
+
+	uiLength = sizeof(SRasterMeshFileHeader);
+	uiLength += (uint64)psHeader->uiNumVertices * sizeof(SRasterVertex);
+	uiLength += (uint64)psHeader->uiNumOpaque * sizeof(SRasterTriangle);
+	uiLength += (uint64)psHeader->uiNumTransparent * sizeof(SRasterTriangle);
+	uiLength += (uint64)psHeader->uiNumSkinVertices * sizeof(SRasterSkinVertex);
+	uiLength += (uint64)psHeader->uiNumSkinWeights * sizeof(SRasterSkinWeight);
+	uiLength += (uint64)psHeader->uiNumUVs * sizeof(SInt32Vec2);
+	uiLength += (uint64)psHeader->uiNumOpaqueRuns * sizeof(SRasterTextureRun);
+	uiLength += (uint64)psHeader->uiNumTransparentRuns * sizeof(SRasterTextureRun);
+	uiLength += (uint64)psHeader->uiNumAdditive * sizeof(SRasterTriangle);
+	uiLength += (uint64)psHeader->uiNumAdditiveRuns * sizeof(SRasterTextureRun);
+	uiLength += (uint64)psHeader->uiNumTangents * sizeof(SRasterTangent);
+	return uiLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // False, leaving the mesh as it was, if the file isn't there, isn't this
-// version or wasn't built from uiSource.
+// version, wasn't built from uiSource or isn't as long as its header says.
+// False, leaving the mesh empty, if there isn't the memory for it or it
+// can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRasterMesh::ReadFile(const char* szFilename, uint64 uiSource)
 {
 	CDiskFile				cFile;
 	SRasterMeshFileHeader	sHeader;
+	filePos					iLength;
 	bool					bResult;
 
 	cFile.Init(szFilename);
@@ -533,25 +566,27 @@ bool CRasterMesh::ReadFile(const char* szFilename, uint64 uiSource)
 		cFile.Kill();
 		return false;
 	}
+	iLength = cFile.Size();
 	bResult = cFile.Read(&sHeader, sizeof(sHeader), 1) == 1;
 	bResult = bResult && (sHeader.uiMagic == RASTER_MESH_FILE_MAGIC) && (sHeader.uiVersion == RASTER_MESH_FILE_VERSION) && (sHeader.uiSource == uiSource);
+	bResult = bResult && (RasterMeshFileLength(&sHeader) == (uint64)iLength);
 	if (bResult)
 	{
 		Clear();
-		masVertices.Resize(sHeader.uiNumVertices);
-		masOpaque.Resize(sHeader.uiNumOpaque);
-		masTransparent.Resize(sHeader.uiNumTransparent);
-		masSkinVertices.Resize(sHeader.uiNumSkinVertices);
-		masSkinWeights.Resize(sHeader.uiNumSkinWeights);
-		masUVs.Resize(sHeader.uiNumUVs);
-		masOpaqueRuns.Resize(sHeader.uiNumOpaqueRuns);
-		masTransparentRuns.Resize(sHeader.uiNumTransparentRuns);
-		masAdditive.Resize(sHeader.uiNumAdditive);
-		masAdditiveRuns.Resize(sHeader.uiNumAdditiveRuns);
-		masTangents.Resize(sHeader.uiNumTangents);
+		bResult = RasterResize(&masVertices, sHeader.uiNumVertices);
+		bResult = bResult && RasterResize(&masOpaque, sHeader.uiNumOpaque);
+		bResult = bResult && RasterResize(&masTransparent, sHeader.uiNumTransparent);
+		bResult = bResult && RasterResize(&masSkinVertices, sHeader.uiNumSkinVertices);
+		bResult = bResult && RasterResize(&masSkinWeights, sHeader.uiNumSkinWeights);
+		bResult = bResult && RasterResize(&masUVs, sHeader.uiNumUVs);
+		bResult = bResult && RasterResize(&masOpaqueRuns, sHeader.uiNumOpaqueRuns);
+		bResult = bResult && RasterResize(&masTransparentRuns, sHeader.uiNumTransparentRuns);
+		bResult = bResult && RasterResize(&masAdditive, sHeader.uiNumAdditive);
+		bResult = bResult && RasterResize(&masAdditiveRuns, sHeader.uiNumAdditiveRuns);
+		bResult = bResult && RasterResize(&masTangents, sHeader.uiNumTangents);
 		muiNumMatrices = sHeader.uiNumMatrices;
 		muiFirstUnlit = sHeader.uiFirstUnlit;
-		bResult = (sHeader.uiNumVertices == 0) || (cFile.Read(masVertices.GetData(), sizeof(SRasterVertex), sHeader.uiNumVertices) == sHeader.uiNumVertices);
+		bResult = bResult && ((sHeader.uiNumVertices == 0) || (cFile.Read(masVertices.GetData(), sizeof(SRasterVertex), sHeader.uiNumVertices) == sHeader.uiNumVertices));
 		bResult = bResult && ((sHeader.uiNumOpaque == 0) || (cFile.Read(masOpaque.GetData(), sizeof(SRasterTriangle), sHeader.uiNumOpaque) == sHeader.uiNumOpaque));
 		bResult = bResult && ((sHeader.uiNumTransparent == 0) || (cFile.Read(masTransparent.GetData(), sizeof(SRasterTriangle), sHeader.uiNumTransparent) == sHeader.uiNumTransparent));
 		bResult = bResult && ((sHeader.uiNumSkinVertices == 0) || (cFile.Read(masSkinVertices.GetData(), sizeof(SRasterSkinVertex), sHeader.uiNumSkinVertices) == sHeader.uiNumSkinVertices));
@@ -564,6 +599,10 @@ bool CRasterMesh::ReadFile(const char* szFilename, uint64 uiSource)
 		bResult = bResult && ((sHeader.uiNumTangents == 0) || (cFile.Read(masTangents.GetData(), sizeof(SRasterTangent), sHeader.uiNumTangents) == sHeader.uiNumTangents));
 		msMin = sHeader.sMin;
 		msMax = sHeader.sMax;
+		if (!bResult)
+		{
+			Clear();
+		}
 	}
 	cFile.Close();
 	cFile.Kill();

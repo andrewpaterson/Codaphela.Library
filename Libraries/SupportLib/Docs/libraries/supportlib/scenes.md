@@ -330,6 +330,9 @@ RasterLib.  Drawing features in fixed point go in RasterLib; whatever touches fl
 RasterRenderLib, which is a library of its own so that RasterLib depends on neither RenderLib nor the scene.  A
 [`CScene`] never creates a [`CRasterMesh`].
 
+The rasteriser allocates everything a frame needs before it draws any of it ([`CRasteriser::GrowInstances`]).  Without
+the memory, its Draw returns false and leaves the target as it was.
+
 A mesh goes through four stages:
 
 | Stage | When | What |

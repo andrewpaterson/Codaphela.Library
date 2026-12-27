@@ -77,7 +77,7 @@ public:
 	uint32					muiFrame;
 	size					muiNumPages;  //In the cache.
 
-	void		Init(int32 iPages, int32 iSlots);
+	bool		Init(int32 iPages, int32 iSlots);
 	void		Kill(void);
 
 	void		BeginFrame(void);

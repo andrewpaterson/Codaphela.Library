@@ -50,6 +50,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="RasterArray.h">
+      <Filter>Source\Rasteriser</Filter>
+    </ClInclude>
     <ClInclude Include="RasterMesh.h">
       <Filter>Source\Mesh</Filter>
     </ClInclude>

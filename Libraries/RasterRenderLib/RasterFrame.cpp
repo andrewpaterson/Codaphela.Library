@@ -425,15 +425,17 @@ void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth, int32 iHeigh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// False if there wasn't the memory to draw all of it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasterFrame::Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget)
+bool CRasterFrame::Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget)
 {
 	bool	bVirtual;
+	bool	bDrawn;
 
 	Extract(pcRasteriser, pcTarget->miWidth, pcTarget->miHeight);
 	bVirtual = PrepareVirtual(pcRasteriser);
-	pcRasteriser->Draw(masInstances.GetData(), masInstances.NumElements(), &mcCamera, pcTarget);
+	bDrawn = pcRasteriser->Draw(masInstances.GetData(), masInstances.NumElements(), &mcCamera, pcTarget);
 	if (bVirtual)
 	{
 		LoadWanted(pcRasteriser);
@@ -443,8 +445,9 @@ void CRasterFrame::Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget)
 	if (masTop.NumElements() > 0)
 	{
 		pcTarget->ClearDepths();
-		pcRasteriser->Draw(masTop.GetData(), masTop.NumElements(), &mcCamera, pcTarget);
+		bDrawn = pcRasteriser->Draw(masTop.GetData(), masTop.NumElements(), &mcCamera, pcTarget) && bDrawn;
 	}
+	return bDrawn;
 }
 
 
@@ -488,7 +491,8 @@ size CRasterFrame::NumPagesLoaded(void) const
 // With a virtual texture laid out, the cache (made the size of it the
 // first time, and again if it's grown), with the last level's page in it,
 // is what the rasteriser draws virtual meshes from.  False, the rasteriser
-// drawing none, if the scene hasn't one.
+// drawing none, if the scene hasn't one or there isn't the memory for the
+// cache.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRasterFrame::PrepareVirtual(CRasteriser* pcRasteriser)
@@ -508,7 +512,11 @@ bool CRasterFrame::PrepareVirtual(CRasteriser* pcRasteriser)
 	}
 	if (!mbVirtual)
 	{
-		mcVirtual.Init(pTexture->miPages, miVirtualSlots);
+		if (!mcVirtual.Init(pTexture->miPages, miVirtualSlots))
+		{
+			pcRasteriser->SetVirtual(NULL);
+			return false;
+		}
 		mbVirtual = true;
 	}
 	if (!mcVirtual.HasPage(mcVirtual.miLevels - 1, 0, 0))

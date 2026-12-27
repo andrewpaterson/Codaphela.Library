@@ -87,10 +87,10 @@ public:
 	void		Free(void) override;
 	void		Class(void) override;
 
-	uint32*		AddLevel(int32 iWidth, int32 iHeight);  //Its texels, white, valid until the next is added.
+	uint32*		AddLevel(int32 iWidth, int32 iHeight);  //Its texels, white, valid until the next is added.  NULL if there isn't the memory.
 
 	int32		NumLevels(void) const;
-	uint32*		GetTexels(int32 iLevel = 0);
+	uint32*		GetTexels(int32 iLevel = 0);  //NULL if there wasn't the memory for level 0.
 	int32		GetWidth(int32 iLevel = 0);
 	int32		GetHeight(int32 iLevel = 0);
 	uint64		GetSource(void) const;

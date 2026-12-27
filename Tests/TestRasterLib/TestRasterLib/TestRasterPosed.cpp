@@ -9,6 +9,7 @@
 #include "RasterLib/RasterPosed.h"
 #include "RasterRenderLib/RasterMeshBuild.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 
 
 #define TEST_POSED_SCALE	1000
@@ -251,6 +252,43 @@ void TestRasterPosedPose(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mesh isn't posed without the memory for its vertices, or for their
+// rotations, and is with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterPosedNoMemory(void)
+{
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CRasterMesh>		pRaster;
+	CRasterPosed			cPosed;
+	CTestFailingAllocator	cFailing;
+	SRasterBone				asBones[3];
+
+	pEditor = TestPosedTriangle();
+	pRaster = OTMalloc<CRasterMesh>();
+	BuildRasterMesh(&pRaster, &pEditor->mpMesh, TEST_POSED_SCALE);
+	TestPosedBones(asBones, 100);
+
+	cFailing.Init();
+	cPosed.Init();
+	cPosed.masVertices.Init(&cFailing);
+	cPosed.masRotations.Init(&cFailing);
+	cFailing.FailAfter(0);
+	AssertFalse(cPosed.Pose(&pRaster, asBones, 3, true));
+	cFailing.FailNever();
+	cFailing.FailAfter(1);
+	AssertFalse(cPosed.Pose(&pRaster, asBones, 3, true));
+	cFailing.FailNever();
+	AssertTrue(cPosed.Pose(&pRaster, asBones, 3, true));
+	AssertSize(3, cPosed.masVertices.NumElements());
+	AssertSize(3, cPosed.masRotations.NumElements());
+	cPosed.Kill();
+	AssertInt(0, cFailing.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An instance with posed vertices draws what a rigid mesh of those
 // vertices does, its own bounds lighting it.
 //
@@ -338,6 +376,7 @@ void TestRasterPosed(void)
 
 	TestRasterPosedWeights();
 	TestRasterPosedPose();
+	TestRasterPosedNoMemory();
 	TestRasterPosedDraw();
 
 	ObjectsKill(false);

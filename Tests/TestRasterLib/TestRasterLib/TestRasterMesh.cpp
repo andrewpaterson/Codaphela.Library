@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/NumberControl.h"
@@ -11,6 +12,10 @@
 #include "RasterLib/RasterMesh.h"
 #include "RasterRenderLib/RasterMeshBuild.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
+
+
+#define TEST_RASTER_FILE_NUM_VERTICES	16	//Where a mesh file's header says how many vertices it has.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -620,6 +625,117 @@ void TestRasterMeshFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file that's cut short, or longer than its header says, or whose header
+// asks for more than is there, is refused and leaves the mesh as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterMeshFileDamaged(void)
+{
+	Ptr<CRasterMesh>	pRaster;
+	Ptr<CRasterMesh>	pLoaded;
+	CFileUtil			cFileUtil;
+	CDiskFile			cFile;
+	uint8				auiFile[1024];
+	uint32				uiMany;
+	lsize				uiLength;
+	int					i;
+
+	cFileUtil.TouchDir("Output");
+	pRaster = OTMalloc<CRasterMesh>();
+	TestRasterAddVertex(&pRaster, 1, 2, 3);
+	TestRasterAddVertex(&pRaster, 100, 0, 0);
+	TestRasterAddVertex(&pRaster, 0, 100, 0);
+	TestRasterAddTriangle(&pRaster->masOpaque, 0, 1, 2, 0xFF112233);
+	AssertTrue(pRaster->WriteFile("Output" _FS_ "Damaged.rastermesh", 5));
+
+	cFile.Init("Output" _FS_ "Damaged.rastermesh");
+	AssertTrue(cFile.Open(EFM_Read));
+	uiLength = (lsize)cFile.Size();
+	AssertTrue(uiLength + 1 < sizeof(auiFile));
+	memset(auiFile, 0, sizeof(auiFile));
+	AssertLong((int64)uiLength, (int64)cFile.Read(auiFile, 1, uiLength));
+	cFile.Close();
+
+	pLoaded = OTMalloc<CRasterMesh>();
+	TestRasterAddVertex(&pLoaded, 7, 8, 9);
+	for (i = 0; i < 3; i++)
+	{
+		AssertTrue(cFile.Open(EFM_Write_Replace));
+		if (i == 2)
+		{
+			uiMany = 0xFFFFFFFF;
+			memcpy(&auiFile[TEST_RASTER_FILE_NUM_VERTICES], &uiMany, sizeof(uiMany));
+		}
+		cFile.Write(auiFile, 1, (i == 0) ? uiLength - 1 : ((i == 1) ? uiLength + 1 : uiLength));
+		cFile.Close();
+		AssertFalse(pLoaded->ReadFile("Output" _FS_ "Damaged.rastermesh", 5));
+		AssertSize(1, pLoaded->masVertices.NumElements());
+		AssertInt(7, pLoaded->masVertices.Get(0)->sPosition.x);
+		AssertSize(0, pLoaded->masOpaque.NumElements());
+	}
+	cFile.Kill();
+	cFileUtil.Delete("Output" _FS_ "Damaged.rastermesh");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Without the memory for one of its arrays, whichever it is, a mesh isn't
+// read, and is empty; with it, it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterMeshFileNoMemory(void)
+{
+	Ptr<CRasterMesh>		pRaster;
+	Ptr<CRasterMesh>		pLoaded;
+	CTestFailingAllocator	cFailing;
+	CFileUtil				cFileUtil;
+	int32					i;
+	bool					bRead;
+
+	cFileUtil.TouchDir("Output");
+	pRaster = OTMalloc<CRasterMesh>();
+	TestRasterAddVertex(&pRaster, 1, 2, 3);
+	TestRasterAddVertex(&pRaster, 100, 0, 0);
+	TestRasterAddVertex(&pRaster, 0, 100, 0);
+	TestRasterAddTriangle(&pRaster->masOpaque, 0, 1, 2, 0xFF112233);
+	TestRasterAddTriangle(&pRaster->masTransparent, 0, 2, 1, 0x80445566);
+	pRaster->masUVs.Add()->Init(4, 5);
+	AssertTrue(pRaster->WriteFile("Output" _FS_ "NoMemory.rastermesh", 6));
+
+	cFailing.Init();
+	pLoaded = OTMalloc<CRasterMesh>();
+	pLoaded->masVertices.Init(&cFailing);
+	pLoaded->masOpaque.Init(&cFailing);
+	pLoaded->masTransparent.Init(&cFailing);
+	pLoaded->masUVs.Init(&cFailing);
+	bRead = false;
+	for (i = 0; !bRead && (i < 10); i++)
+	{
+		cFailing.FailNever();
+		cFailing.FailAfter(i);
+		bRead = pLoaded->ReadFile("Output" _FS_ "NoMemory.rastermesh", 6);
+		if (!bRead)
+		{
+			AssertSize(0, pLoaded->masVertices.NumElements());
+			AssertSize(0, pLoaded->masOpaque.NumElements());
+			AssertInt(0, cFailing.miAllocations);
+		}
+	}
+	AssertTrue(bRead);
+	AssertInt(5, i);  //Each of the four failed once.
+	AssertSize(3, pLoaded->masVertices.NumElements());
+	AssertIntHex((int32)0x80445566, (int32)pLoaded->masTransparent.Get(0)->uiColour);
+	AssertInt(5, pLoaded->masUVs.Get(0)->y);
+	pLoaded->Clear();
+	AssertInt(0, cFailing.miAllocations);
+	pLoaded = NULL;
+	cFileUtil.Delete("Output" _FS_ "NoMemory.rastermesh");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterMesh(void)
@@ -642,6 +758,8 @@ void TestRasterMesh(void)
 	TestRasterMeshPadding();
 	TestRasterMeshBuildTangents();
 	TestRasterMeshFile();
+	TestRasterMeshFileDamaged();
+	TestRasterMeshFileNoMemory();
 
 	ObjectsKill(false);
 	NumberKill();

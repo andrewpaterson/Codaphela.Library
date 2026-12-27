@@ -6,6 +6,7 @@
 #include "RasterLib/Rasteriser.h"
 #include "RasterLib/RasterVirtual.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 
 
 #define TEST_VIRTUAL_RED	0xFFFF0000
@@ -185,43 +186,16 @@ void TestRasterVirtualCache(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A square textured by the whole virtual texture, two pages a side: three
-// of its four level 0 pages in the cache (red, green and blue) and the
-// level 1 page (grey), drawn at about a texel a pixel.  Each quarter of the
-// square is its level 0 page's colour, the missing one's the level 1
-// page's, and that page is the one wanted.  Drawn with jobs, the same
-// bytes and the same pages wanted.
+// A square, two triangles, textured by the whole virtual texture.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestRasterVirtualDraw(void)
+static Ptr<CRasterMesh> TestVirtualSquare(void)
 {
 	Ptr<CRasterMesh>	pMesh;
-	CRasterVirtual		cVirtual;
-	CRasterCamera		cCamera;
-	CRasteriser			cRasteriser;
-	CRasterTarget		cWithout;
-	CRasterTarget		cWith;
-	CTestVirtualJobs	cJobs;
-	SRasterInstance		sInstance;
 	SRasterVertex*		psVertex;
 	SRasterTriangle*	psTriangle;
-	CArrayInt			aiWithout;
-	CArrayInt			aiWith;
-	uint32*				puiWithout;
-	uint32*				puiWith;
 	int32				iHalf;
 	int					i;
-	int					iLeft;
-	int					iRight;
-	int					iNear;
-	int					iFar;
-	bool				bSame;
-
-	cVirtual.Init(2, 4);
-	TestVirtualAddPage(&cVirtual, 1, 0, 0, TEST_VIRTUAL_GREY);
-	TestVirtualAddPage(&cVirtual, 0, 0, 0, TEST_VIRTUAL_RED);
-	TestVirtualAddPage(&cVirtual, 0, 1, 0, TEST_VIRTUAL_GREEN);
-	TestVirtualAddPage(&cVirtual, 0, 0, 1, TEST_VIRTUAL_BLUE);
 
 	//The whole mesh's extent, as the camera fits it; UVs from the top left.
 	iHalf = RASTER_MESH_HALF_EXTENT;
@@ -245,6 +219,63 @@ void TestRasterVirtualDraw(void)
 	psTriangle->aiVertex[2] = 3;
 	psTriangle->uiColour = 0xFFFFFFFF;
 	pMesh->UpdateBounds();
+	return pMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance where its mesh is.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestVirtualInstance(SRasterInstance* psInstance)
+{
+	psInstance->asAxes[0].Init(1 << RASTER_AXIS_BITS, 0, 0);
+	psInstance->asAxes[1].Init(0, 1 << RASTER_AXIS_BITS, 0);
+	psInstance->asAxes[2].Init(0, 0, 1 << RASTER_AXIS_BITS);
+	psInstance->OnlyTurns();
+	psInstance->sOffset.Init(0, 0, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A square textured by the whole virtual texture, two pages a side: three
+// of its four level 0 pages in the cache (red, green and blue) and the
+// level 1 page (grey), drawn at about a texel a pixel.  Each quarter of the
+// square is its level 0 page's colour, the missing one's the level 1
+// page's, and that page is the one wanted.  Drawn with jobs, the same
+// bytes and the same pages wanted.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterVirtualDraw(void)
+{
+	Ptr<CRasterMesh>	pMesh;
+	CRasterVirtual		cVirtual;
+	CRasterCamera		cCamera;
+	CRasteriser			cRasteriser;
+	CRasterTarget		cWithout;
+	CRasterTarget		cWith;
+	CTestVirtualJobs	cJobs;
+	SRasterInstance		sInstance;
+	CArrayInt			aiWithout;
+	CArrayInt			aiWith;
+	uint32*				puiWithout;
+	uint32*				puiWith;
+	int					i;
+	int					iLeft;
+	int					iRight;
+	int					iNear;
+	int					iFar;
+	bool				bSame;
+
+	cVirtual.Init(2, 4);
+	TestVirtualAddPage(&cVirtual, 1, 0, 0, TEST_VIRTUAL_GREY);
+	TestVirtualAddPage(&cVirtual, 0, 0, 0, TEST_VIRTUAL_RED);
+	TestVirtualAddPage(&cVirtual, 0, 1, 0, TEST_VIRTUAL_GREEN);
+	TestVirtualAddPage(&cVirtual, 0, 0, 1, TEST_VIRTUAL_BLUE);
+
+	pMesh = TestVirtualSquare();
 
 	puiWithout = (uint32*)malloc(400 * 400 * sizeof(uint32));
 	puiWith = (uint32*)malloc(400 * 400 * sizeof(uint32));
@@ -261,11 +292,7 @@ void TestRasterVirtualDraw(void)
 	cCamera.Fit(400, 400);
 
 	sInstance.Init(&pMesh);
-	sInstance.asAxes[0].Init(1 << RASTER_AXIS_BITS, 0, 0);
-	sInstance.asAxes[1].Init(0, 1 << RASTER_AXIS_BITS, 0);
-	sInstance.asAxes[2].Init(0, 0, 1 << RASTER_AXIS_BITS);
-	sInstance.OnlyTurns();
-	sInstance.sOffset.Init(0, 0, 0);
+	TestVirtualInstance(&sInstance);
 
 	cWithout.Clear(0xFF000000);
 	cRasteriser.Draw(&sInstance, 1, &cCamera, &cWithout);
@@ -321,6 +348,148 @@ void TestRasterVirtualDraw(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A rasteriser whose arrays can be made to have no memory: those that are
+// as long as what's drawn needs.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestRasteriserNoMemory : public CRasteriser
+{
+public:
+	void	SetAllocator(CMallocator* pcMalloc)
+	{
+		masScreen.Init(pcMalloc);
+		masPointShades.Init(pcMalloc);
+		masMoved.Init(pcMalloc);
+		masView.Init(pcMalloc);
+		mauiPointLights.Init(pcMalloc);
+		masInstanceLights.Init(pcMalloc);
+		masDrawables.Init(pcMalloc);
+		masEdgeDrawables.Init(pcMalloc);
+		mauiWanted.Init(pcMalloc);
+	}
+};
+
+
+#define TEST_NO_MEMORY_SIZE	64
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Draws the square, with its edges if it's an instance.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestVirtualDrawSquare(CRasteriser* pcRasteriser, CRasterMesh* pcMesh, bool bInstance, CRasterTarget* pcTarget)
+{
+	CRasterCamera	cCamera;
+	SRasterInstance	sInstance;
+
+	cCamera.Init();
+	cCamera.SetProjection(RP_Orthographic);
+	cCamera.Fit(TEST_NO_MEMORY_SIZE, TEST_NO_MEMORY_SIZE);
+	pcTarget->Clear(0xFF102030);
+	if (!bInstance)
+	{
+		return pcRasteriser->Draw(pcMesh, &cCamera, pcTarget);
+	}
+	sInstance.Init(pcMesh);
+	TestVirtualInstance(&sInstance);
+	sInstance.bEdges = true;
+	sInstance.uiEdgeColour = 0xFF00FFFF;
+	return pcRasteriser->Draw(&sInstance, 1, &cCamera, pcTarget);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Without the memory for any one of its arrays, whichever it is, nothing is
+// drawn and Draw says so.  With it again, the same rasteriser draws what one
+// that never went without does.  A mesh, an instance, and one drawn by jobs.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterVirtualNoMemory(void)
+{
+	Ptr<CRasterMesh>		pMesh;
+	CRasterVirtual			cVirtual;
+	CTestRasteriserNoMemory	cRasteriser;
+	CRasteriser				cExpected;
+	CTestFailingAllocator	cFailing;
+	CTestVirtualJobs		cJobs;
+	CRasterTarget			cTarget;
+	CRasterTarget			cExpectedTarget;
+	uint32*					puiPixels;
+	uint32*					puiExpected;
+	size					uiChanged;
+	size					i;
+	int32					iAllowed;
+	int32					iArrays;
+	int						iWay;
+	bool					bDrawn;
+	bool					bSame;
+
+	//Pages and slots there can't be the memory for, then some there is.
+	AssertFalse(cVirtual.Init(4, 1 << 24));
+	AssertTrue(cVirtual.Init(2, 4));
+	TestVirtualAddPage(&cVirtual, 1, 0, 0, TEST_VIRTUAL_GREY);
+
+	pMesh = TestVirtualSquare();
+	pMesh->mauiEdges.Add(0);
+	pMesh->mauiEdges.Add(1);
+	puiPixels = (uint32*)malloc(TEST_NO_MEMORY_SIZE * TEST_NO_MEMORY_SIZE * sizeof(uint32));
+	puiExpected = (uint32*)malloc(TEST_NO_MEMORY_SIZE * TEST_NO_MEMORY_SIZE * sizeof(uint32));
+	cTarget.Init(puiPixels, TEST_NO_MEMORY_SIZE, TEST_NO_MEMORY_SIZE, TEST_NO_MEMORY_SIZE);
+	cExpectedTarget.Init(puiExpected, TEST_NO_MEMORY_SIZE, TEST_NO_MEMORY_SIZE, TEST_NO_MEMORY_SIZE);
+	cFailing.Init();
+	cJobs.Init();
+
+	for (iWay = 0; iWay < 3; iWay++)
+	{
+		cExpected.Init();
+		cExpected.SetVirtual(&cVirtual);
+		cExpected.SetJobs((iWay == 2) ? &cJobs : NULL);
+		AssertTrue(TestVirtualDrawSquare(&cExpected, &pMesh, iWay > 0, &cExpectedTarget));
+		cExpected.Kill();
+
+		//The wanted pages', the screen's four and the lights'; an instance's point lights'; its triangles' and edges' for the jobs.
+		iArrays = (iWay == 0) ? 6 : ((iWay == 1) ? 7 : 9);
+		bDrawn = false;
+		for (iAllowed = 0; !bDrawn && (iAllowed < 20); iAllowed++)
+		{
+			cRasteriser.Init();
+			cRasteriser.SetAllocator(&cFailing);
+			cRasteriser.SetVirtual(&cVirtual);
+			cRasteriser.SetJobs((iWay == 2) ? &cJobs : NULL);
+			cFailing.FailNever();
+			cFailing.FailAfter(iAllowed);
+			bDrawn = TestVirtualDrawSquare(&cRasteriser, &pMesh, iWay > 0, &cTarget);
+			if (!bDrawn)
+			{
+				uiChanged = 0;
+				for (i = 0; i < TEST_NO_MEMORY_SIZE * TEST_NO_MEMORY_SIZE; i++)
+				{
+					uiChanged += ((puiPixels[i] != 0xFF102030) || (cTarget.mpiDepths[i] != 0)) ? 1 : 0;
+				}
+				AssertSize(0, uiChanged);
+				cFailing.FailNever();
+				AssertTrue(TestVirtualDrawSquare(&cRasteriser, &pMesh, iWay > 0, &cTarget));
+			}
+			bSame = memcmp(puiPixels, puiExpected, TEST_NO_MEMORY_SIZE * TEST_NO_MEMORY_SIZE * sizeof(uint32)) == 0;
+			AssertTrue(bSame);
+			cRasteriser.Kill();
+			AssertInt(0, cFailing.miAllocations);
+		}
+		AssertInt(iArrays + 1, iAllowed);
+	}
+
+	cExpectedTarget.Kill();
+	cTarget.Kill();
+	free(puiExpected);
+	free(puiPixels);
+	cVirtual.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterVirtual(void)
@@ -333,6 +502,7 @@ void TestRasterVirtual(void)
 
 	TestRasterVirtualCache();
 	TestRasterVirtualDraw();
+	TestRasterVirtualNoMemory();
 
 	ObjectsFlush();
 	ObjectsKill();

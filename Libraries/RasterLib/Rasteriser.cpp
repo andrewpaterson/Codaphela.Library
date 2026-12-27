@@ -24,6 +24,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FixedPoint.h"
 #include "BaseLib/Int64Vec3.h"
 #include "Rasteriser.h"
+#include "RasterArray.h"
 #include "RasterDivide.h"
 
 
@@ -308,9 +309,10 @@ CRasterVirtual* CRasteriser::GetVirtual(void)
 //
 // A bitmap for each band a target iHeight rows high may have, and one for
 // the caller's thread, each kept from frame to frame until WantedPages.
+// False, leaving them as they were, if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::GrowWanted(int32 iHeight)
+bool CRasteriser::GrowWanted(int32 iHeight)
 {
 	size	uiLanes;
 	size	uiWords;
@@ -318,18 +320,22 @@ void CRasteriser::GrowWanted(int32 iHeight)
 
 	if (mpcVirtual == NULL)
 	{
-		return;
+		return true;
 	}
 	uiLanes = 1 + (size)((iHeight + RASTER_JOB_ROWS - 1) / RASTER_JOB_ROWS);
 	if (uiLanes <= muiWantedLanes)
 	{
-		return;
+		return true;
 	}
 	uiWords = mpcVirtual->NumWantedWords();
 	uiOld = mauiWanted.NumElements();
-	mauiWanted.Resize(uiLanes * uiWords);
+	if (!RasterResize(&mauiWanted, (uint64)uiLanes * (uint64)uiWords))
+	{
+		return false;
+	}
 	memset(mauiWanted.GetData() + uiOld, 0, ((uiLanes * uiWords) - uiOld) * sizeof(uint32));
 	muiWantedLanes = uiLanes;
+	return true;
 }
 
 
@@ -520,9 +526,10 @@ void CRasteriser::ShadePointLights(uint64 uiPointLights, SInt64Vec3* psNormal, S
 
 //////////////////////////////////////////////////////////////////////////
 //
+// False, drawing nothing, if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarget* pcTarget)
+bool CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarget* pcTarget)
 {
 	size						i;
 	size						j;
@@ -537,30 +544,32 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 	SRasterInstanceLight*		psLight;
 	SRasterInstance				sInstance;
 	int32						iShade;
+	bool						bBumps;
 
 	if (pcMesh->IsTwoSided())
 	{
 		sInstance.Init(pcMesh);
-		Draw(&sInstance, 1, pcCamera, pcTarget);
-		return;
+		return Draw(&sInstance, 1, pcCamera, pcTarget);
+	}
+
+	uiNumVertices = pcMesh->masVertices.NumElements();
+	bBumps = (meBumps != RBU_None) && pcMesh->HasBumps();
+	if (!GrowWanted(pcTarget->miHeight) || !GrowScreen(uiNumVertices) || (bBumps && !RasterResize(&masInstanceLights, 1)))
+	{
+		return false;
 	}
 
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
-	GrowWanted(pcTarget->miHeight);
 	mpcCamera = pcCamera;
 	mbPerspective = pcCamera->GetProjection() == RP_Perspective;
 	//All the point lights, as the mesh is where it is.
 	uiPointLights = (mcLights.masPoint.NumElements() == 0) ? 0 : ((((uint64)1 << (mcLights.masPoint.NumElements() - 1)) << 1) - 1);
 
-	uiNumVertices = pcMesh->masVertices.NumElements();
-	GrowScreen(uiNumVertices);
-
 	//The mesh is in the space the lights are, so its bumps are lit by them as they are.
 	psLight = NULL;
-	if ((meBumps != RBU_None) && pcMesh->HasBumps())
+	if (bBumps)
 	{
-		masInstanceLights.Resize(1);
 		psLight = masInstanceLights.Get(0);
 		for (j = 0; j < muiNumTowards; j++)
 		{
@@ -662,6 +671,41 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 	DrawMesh(pcMesh, psScreen, pcTarget, RB_Alpha, false, psLight, NULL);
 	DrawMesh(pcMesh, psScreen, pcTarget, RB_Additive, false, psLight, NULL);
 	mbGreyLights = false;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every array instances are drawn with, with room for them, before anything
+// is drawn: false, leaving the target as it was, if there isn't the memory.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasteriser::GrowInstances(SRasterInstance* asInstances, size uiNumInstances, int32 iHeight, bool bJobs)
+{
+	size	uiNumVertices;
+	size	uiNumTriangles;
+	size	uiNumEdges;
+	size	i;
+
+	uiNumVertices = 0;
+	uiNumTriangles = 0;
+	uiNumEdges = 0;
+	for (i = 0; i < uiNumInstances; i++)
+	{
+		uiNumVertices += asInstances[i].pcMesh->NumScreenVertices();
+		uiNumTriangles += asInstances[i].bFaces ? asInstances[i].pcMesh->NumTriangles() : 0;
+		uiNumEdges += asInstances[i].bEdges ? asInstances[i].pcMesh->NumEdges() : 0;
+	}
+	if (!GrowWanted(iHeight) || !GrowScreen(uiNumVertices) || !RasterResize(&mauiPointLights, uiNumInstances) || !RasterResize(&masInstanceLights, uiNumInstances))
+	{
+		return false;
+	}
+	if (bJobs && (masDrawables.NumElements() < uiNumTriangles) && !RasterResize(&masDrawables, uiNumTriangles))
+	{
+		return false;
+	}
+	return !bJobs || (masEdgeDrawables.NumElements() >= uiNumEdges) || RasterResize(&masEdgeDrawables, uiNumEdges);
 }
 
 
@@ -669,9 +713,10 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 //
 // The screen holds every instance's vertices, one after another, so that the
 // transparent triangles drawn after all the opaque ones use them as they are.
+// False, drawing nothing, if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget)
+bool CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget)
 {
 	SRasterScreenVertex*	psScreen;
 	SRasterEdgeJob			sEdges;
@@ -679,25 +724,26 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	size					i;
 	size					j;
 	int						iInstance;
+	bool					bJobs;
+
+	bJobs = (mpcJobs != NULL) && (mpcJobs->NumThreads() > 1);
+	if (!GrowInstances(asInstances, uiNumInstances, pcTarget->miHeight, bJobs))
+	{
+		return false;
+	}
 
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
-	GrowWanted(pcTarget->miHeight);
 	mpcCamera = pcCamera;
 	mbPerspective = pcCamera->GetProjection() == RP_Perspective;
 
-	uiNumVertices = 0;
 	mbPushFaces = false;
-	mauiPointLights.Resize(uiNumInstances);
 	for (i = 0; i < uiNumInstances; i++)
 	{
 		mbPushFaces = mbPushFaces || asInstances[i].bEdges;
-		uiNumVertices += asInstances[i].pcMesh->NumScreenVertices();
 		mauiPointLights.SetValue(i, FindPointLights(&asInstances[i]));
 	}
-	GrowScreen(uiNumVertices);
 
-	masInstanceLights.Resize(uiNumInstances);
 	uiNumVertices = 0;
 	for (i = 0; i < uiNumInstances; i++)
 	{
@@ -705,12 +751,12 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 		uiNumVertices += asInstances[i].pcMesh->NumScreenVertices();
 	}
 
-	if ((mpcJobs != NULL) && (mpcJobs->NumThreads() > 1))
+	if (bJobs)
 	{
 		DrawWithJobs(asInstances, uiNumInstances, pcCamera, pcTarget);
 		mbGreyLights = false;
 		mbPushFaces = false;
-		return;
+		return true;
 	}
 
 	psScreen = masScreen.GetData();
@@ -752,6 +798,7 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	}
 	mbGreyLights = false;
 	mbPushFaces = false;
+	return true;
 }
 
 
@@ -988,6 +1035,8 @@ SRasterInstanceLight* CRasteriser::InstanceLight(size uiInstance)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// GrowInstances has made room for the drawables, as allocating them isn't
+// for the jobs to do.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget)
@@ -996,23 +1045,11 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 	SRasterBandJob*			psBandJob;
 	SRasterScreenVertex*	psScreen;
 	SRasterDrawable*		psDrawables;
-	size					uiNumTriangles;
 	size					uiNumVertices;
 	size					uiFirst;
 	size					i;
 	int32					iTop;
 	int						iInstance;
-
-	//Every array is grown here, as allocating isn't for the jobs to do.
-	uiNumTriangles = 0;
-	for (i = 0; i < uiNumInstances; i++)
-	{
-		uiNumTriangles += asInstances[i].bFaces ? asInstances[i].pcMesh->NumTriangles() : 0;
-	}
-	if (masDrawables.NumElements() < uiNumTriangles)
-	{
-		masDrawables.Resize(uiNumTriangles);
-	}
 
 	masProjectJobs.Resize(0);
 	psScreen = masScreen.GetData();
@@ -1242,17 +1279,17 @@ void CRasteriser::AddListJobs(SRasterDrawRun* psRun, CRasterTarget* pcTarget, SR
 
 //////////////////////////////////////////////////////////////////////////
 //
+// False if there isn't the memory.  masScreen's size says whether to grow
+// them, so it's grown last, once those parallel to it are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::GrowScreen(size uiNumVertices)
+bool CRasteriser::GrowScreen(size uiNumVertices)
 {
-	if (masScreen.NumElements() < uiNumVertices)
+	if (masScreen.NumElements() >= uiNumVertices)
 	{
-		masScreen.Resize(uiNumVertices);
-		masPointShades.Resize(uiNumVertices);
-		masMoved.Resize(uiNumVertices);
-		masView.Resize(uiNumVertices);
+		return true;
 	}
+	return RasterResize(&masPointShades, uiNumVertices) && RasterResize(&masMoved, uiNumVertices) && RasterResize(&masView, uiNumVertices) && RasterResize(&masScreen, uiNumVertices);
 }
 
 

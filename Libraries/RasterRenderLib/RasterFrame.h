@@ -137,7 +137,7 @@ public:
 	void				Free(void) override;
 
 	void				Extract(CRasteriser* pcRasteriser, int32 iWidth, int32 iHeight);
-	void				Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget);
+	bool				Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget);
 	void				SetVirtualCache(int32 iSlots, int32 iPagesAFrame);
 	void				SetLines(Ptr<CArrayRenderLines> pLines);
 	void				SetShading(SRenderShading* psShading);

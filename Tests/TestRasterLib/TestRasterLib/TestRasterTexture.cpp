@@ -7,6 +7,7 @@
 #include "RasterLib/Rasteriser.h"
 #include "RasterLib/RasterTexture.h"
 #include "TestLib/Assert.h"
+#include "TestLib/FailingAllocator.h"
 
 
 #define TEST_TEXTURE_BLACK		0xFF000000
@@ -644,6 +645,71 @@ void TestRasterTextureMirrored(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A texture whose texels can be made to have no memory.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTextureNoMemory : public CRasterTexture
+{
+CONSTRUCTABLE(CTestTextureNoMemory);
+DESTRUCTABLE(CTestTextureNoMemory);
+public:
+	//No levels, and any added after are the allocator's.
+	void	Empty(CMallocator* pcMalloc)
+	{
+		masLevels.ReInit();
+		mauiTexels.Kill();
+		mauiTexels.Init(pcMalloc);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A level there isn't the memory for isn't added, and leaves the others as
+// they were.  A texture with none is drawn with as if there were no texture.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterTextureNoMemory(void)
+{
+	Ptr<CTestTextureNoMemory>	pTexture;
+	Ptr<CRasterMesh>			pMesh;
+	CTestFailingAllocator		cFailing;
+	uint32*						puiTexels;
+
+	cFailing.Init();
+	pTexture = OTMalloc<CTestTextureNoMemory>(2, 2, (uint64)3);
+	pMesh = OTMalloc<CRasterMesh>();
+	pMesh->AddTexture(pTexture);
+	AssertNotNull(pMesh->GetTexture(0));
+
+	pTexture->Empty(&cFailing);
+	cFailing.FailAfter(0);
+	AssertNull(pTexture->AddLevel(2, 2));
+	AssertInt(0, pTexture->NumLevels());
+	AssertNull(pTexture->GetTexels());
+	AssertNull(pMesh->GetTexture(0));
+
+	cFailing.FailNever();
+	puiTexels = pTexture->AddLevel(2, 2);
+	AssertNotNull(puiTexels);
+	puiTexels[3] = 0xFF123456;
+	AssertNotNull(pMesh->GetTexture(0));
+
+	cFailing.FailAfter(0);
+	AssertNull(pTexture->AddLevel(64, 64));
+	AssertInt(1, pTexture->NumLevels());
+	AssertIntHex((int32)0xFF123456, (int32)pTexture->GetTexels()[3]);
+	cFailing.FailNever();
+	AssertNotNull(pTexture->AddLevel(1, 1));
+	AssertInt(2, pTexture->NumLevels());
+	AssertIntHex((int32)0xFF123456, (int32)pTexture->GetTexels()[3]);
+	pTexture->Empty(&gcSystemAllocator);
+	AssertInt(0, cFailing.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterTexture(void)
@@ -660,6 +726,7 @@ void TestRasterTexture(void)
 	TestRasterTextureColour();
 	TestRasterTextureRuns();
 	TestRasterTextureMirrored();
+	TestRasterTextureNoMemory();
 
 	ObjectsKill(false);
 	NumberKill();

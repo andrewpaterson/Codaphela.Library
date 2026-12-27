@@ -30,6 +30,7 @@
     <ClCompile Include="RasteriserEdges.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="RasterArray.h" />
     <ClInclude Include="RasterMesh.h" />
     <ClInclude Include="RasterPosed.h" />
     <ClInclude Include="RasterCamera.h" />

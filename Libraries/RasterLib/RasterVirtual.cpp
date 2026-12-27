@@ -19,18 +19,20 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/GlobalMemory.h"
+#include "RasterArray.h"
 #include "RasterVirtual.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every slot empty and every page out of the cache.
+// Every slot empty and every page out of the cache.  False, with nothing
+// allocated, if there isn't the memory: then it mustn't be used.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasterVirtual::Init(int32 iPages, int32 iSlots)
+bool CRasterVirtual::Init(int32 iPages, int32 iSlots)
 {
 	SRasterVirtualSlot*	psSlot;
-	size				uiTexels;
+	uint64				uiSide;
 	size				uiTotal;
 	int32				iLevel;
 	int32				i;
@@ -53,16 +55,16 @@ void CRasterVirtual::Init(int32 iPages, int32 iSlots)
 		uiTotal += (size)NumPages(iLevel) * (size)NumPages(iLevel);
 	}
 	maiTable.Init();
-	maiTable.Resize(uiTotal);
-	maiTable.SetArrayValues(-1);
-
-	uiTexels = (size)miSlots * RASTER_VIRTUAL_PAGE * (size)miSlots * RASTER_VIRTUAL_PAGE;
 	mauiColours.Init();
-	mauiColours.Resize(uiTexels);
 	mauiNormals.Init();
-	mauiNormals.Resize(uiTexels);
 	masSlots.Init();
-	masSlots.Resize((size)miSlots * (size)miSlots);
+	uiSide = (uint64)miSlots * RASTER_VIRTUAL_PAGE;
+	if (!RasterResize(&maiTable, uiTotal) || !RasterResize(&mauiColours, uiSide * uiSide) || !RasterResize(&mauiNormals, uiSide * uiSide) || !RasterResize(&masSlots, (uint64)miSlots * (uint64)miSlots))
+	{
+		Kill();
+		return false;
+	}
+	maiTable.SetArrayValues(-1);
 	for (i = 0; i < miSlots * miSlots; i++)
 	{
 		psSlot = masSlots.Get((size)i);
@@ -71,6 +73,7 @@ void CRasterVirtual::Init(int32 iPages, int32 iSlots)
 		psSlot->iY = 0;
 		psSlot->uiFrame = 0;
 	}
+	return true;
 }
 
 

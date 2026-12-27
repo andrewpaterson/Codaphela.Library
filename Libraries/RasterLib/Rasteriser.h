@@ -269,6 +269,8 @@ typedef CArrayTemplatePrimitive<uint64>		CArrayRasterLightMask;
 //that may draw are found, then the target is drawn a band of rows at a time.  A band draws its triangles in the order they'd
 //be drawn in without jobs, and no two bands touch the same pixel or depth, so every byte drawn is the same however many
 //threads there are and whichever order the jobs run in.
+//
+//Draw grows its arrays before it draws anything, and is false, leaving the target as it was, if there isn't the memory.
 class CRasteriser
 {
 protected:
@@ -318,13 +320,14 @@ public:
 	void			SetJobs(CJobs* pcJobs);
 	CRasterLights*	GetLights(void);
 
-	void	Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
-	void	Draw(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
+	bool	Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
+	bool	Draw(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
 	void	DrawTriangle(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent);
 
 protected:
-	void	GrowScreen(size uiNumVertices);
-	void	GrowWanted(int32 iHeight);
+	bool	GrowScreen(size uiNumVertices);
+	bool	GrowWanted(int32 iHeight);
+	bool	GrowInstances(SRasterInstance* asInstances, size uiNumInstances, int32 iHeight, bool bJobs);
 	uint32*	WantedLane(size uiLane);
 	void	PrepareLights(CRasterCamera* pcCamera);
 	void	SortFarFirst(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera);

@@ -503,21 +503,36 @@ void BuildRasterMesh(CRasterMesh* pcRaster, CMesh* pcMesh, int32 iScale)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NULL for no image, one that can't be a texture and one there isn't the
+// memory for.  If there's only the memory for some of its smaller levels, it
+// has those.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CRasterTexture> MakeRasterTexture(CMaterialImage* pcImage)
 {
 	Ptr<CRasterTexture>	pTexture;
 	CTextureLevels		cLevels;
+	uint32*				puiTexels;
 	int32				iLevel;
 
 	if (cLevels.Init(pcImage))
 	{
 		pTexture = OTMalloc<CRasterTexture>(cLevels.GetWidth(0), cLevels.GetHeight(0), (uint64)pcImage->mpImage->GetIndex());
-		memcpy(pTexture->GetTexels(0), cLevels.GetTexels(0), (size)cLevels.GetWidth(0) * (size)cLevels.GetHeight(0) * sizeof(uint32));
-		for (iLevel = 1; iLevel < cLevels.NumLevels(); iLevel++)
+		puiTexels = pTexture->GetTexels(0);
+		for (iLevel = 0; (puiTexels != NULL) && (iLevel < cLevels.NumLevels()); iLevel++)
 		{
-			memcpy(pTexture->AddLevel(cLevels.GetWidth(iLevel), cLevels.GetHeight(iLevel)), cLevels.GetTexels(iLevel), (size)cLevels.GetWidth(iLevel) * (size)cLevels.GetHeight(iLevel) * sizeof(uint32));
+			if (iLevel > 0)
+			{
+				puiTexels = pTexture->AddLevel(cLevels.GetWidth(iLevel), cLevels.GetHeight(iLevel));
+			}
+			if (puiTexels != NULL)
+			{
+				memcpy(puiTexels, cLevels.GetTexels(iLevel), (size)cLevels.GetWidth(iLevel) * (size)cLevels.GetHeight(iLevel) * sizeof(uint32));
+			}
+		}
+		if (pTexture->NumLevels() == 0)
+		{
+			pTexture = NULL;
 		}
 	}
 	cLevels.Kill();

@@ -1297,6 +1297,8 @@ void CSceneCanvasDraw::MakeFrame(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSceneCanvasDraw::DrawRaster(void)
 {
+	bool	bDrawn;
+
 	if (mcTarget.mpiDepths == NULL)
 	{
 		if (!mcTarget.Init((uint32*)mpImage->GetData(), msSize.x, msSize.y, msSize.x))
@@ -1305,9 +1307,9 @@ bool CSceneCanvasDraw::DrawRaster(void)
 		}
 	}
 	mcTarget.Clear(muiBackground);
-	mpRasterFrame->Draw(mpViewed->GetRasteriser(), &mcTarget);
+	bDrawn = mpRasterFrame->Draw(mpViewed->GetRasteriser(), &mcTarget);
 	mpImage->Changed();  //Drawn through the target's pointer to its pixels.
-	return true;
+	return bDrawn;
 }
 
 

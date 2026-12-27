@@ -19,6 +19,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Int64Vec3.h"
+#include "RasterArray.h"
 #include "RasterCamera.h"
 #include "RasterLights.h"
 #include "RasterPosed.h"
@@ -112,8 +113,10 @@ bool CRasterPosed::Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBon
 	}
 
 	uiNumVertices = pcMesh->masVertices.NumElements();
-	masVertices.Resize(uiNumVertices);
-	masRotations.Resize(bRotations ? uiNumVertices : 0);
+	if (!RasterResize(&masVertices, uiNumVertices) || !RasterResize(&masRotations, bRotations ? uiNumVertices : 0))
+	{
+		return false;
+	}
 	psFrom = pcMesh->masVertices.GetData();
 	psTo = masVertices.GetData();
 	for (i = 0; i < uiNumVertices; i++)
