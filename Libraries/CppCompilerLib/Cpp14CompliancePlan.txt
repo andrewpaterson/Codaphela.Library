@@ -1,5 +1,5 @@
 Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B181, C1-C3, D1 (freestanding headers) and E done; B163 to B180 and B182, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B163 to B180 and B182, when I say so
+Next: B163 to B180 and B182, when I say so; their order and what each takes in is after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2810,6 +2810,45 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       1, [dcl.ref] 1).
         a. The checker of declarations works out the type of each.
         b. As B66's c, and the solutions' run below.
+
+  How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
+  100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries
+  say.  In this order, with what each takes in beyond its entry:
+    Wrong results first.
+      B164  CCPPClass::FindField stops at a class that declares the name as something else.  this->k and p->k too, and
+            &D::k, which is refused.
+      B167  The compiler's copy and move assignments join the class's as candidates, and a template's instance is
+            called only where it is better.  a.operator=(b), a.S::operator=(b) and a = {b} too, and a class with using
+            A::operator=;.
+    Then valid code refused.
+      B163  One value, or none, which is zero; two are refused.  Locals, statics, references and new int(u...) too.
+      B165  decltype(&S::k) as a data member's type too.
+      B171  Found through the instance: in a template, In<O<T>::template A>, and a member alias template too.
+      B173  A parameter the call writes, and no parameter's type names, isn't asked for.
+      B178  The using-declaration's name is recorded in the class, so that it hides another base's.
+      B179  An alias of an alias is followed to its end.  One that is an rvalue reference or a pointer too.
+    Then wrong code accepted.
+      B180  Straight after B179, in the same code.  A pointer to the class too, and a call that then has another
+            function takes that.
+      B166  A class whose anonymous union is given no value too.
+      B169  Builds on B167: the compiler's copy takes a const S&.  Assigned, passed, returned and in a member too.
+      B168  The class's own destructor and default constructor are deleted.  A constructor the program writes is
+            refused too, as in g++.
+      B174  new[] and delete[] too.
+      B175  With B174.  new X, a copy, and delete p with a protected destructor too.
+      B176  A friend that another class defines too.
+      B170  This also makes a call of two overloads, one taking template<class> and one template<class...>, choose the
+            second, where it is ambiguous now.
+      B172  In either order of the arguments: the function is called now where each is better in one.
+      B177  Member functions' results and parameters, static members, typedefs and a function template's result too.
+      B182  Class members, using R = void&; and a function that returns an array too.
+  My rulings, 2026-12-27:  B177 and B170 are refused, as C++14 has them, though C++20 and C++17 take them.
+  For each: cases checked with g++ and run on both processors, the page's difference taken out, and its entry here
+  marked built, a commit in each of CommonLibraries and HCP65.  An older fault found with them is an entry from B183
+  on, for my word.  The checker is run over TestCppCompilerLib's solution after B180, B175 and B182, and at the end
+  the full suites, the checker over the 82 solutions (the PC's haven't been since the merge of 2026-12-27), HCP65's 22
+  programs, the IDE's suites, TestLibc65 and the 65 suites.  Code of mine that is newly refused is shown to me before
+  it is changed.
 
   That run, 2026-12-23: over every solution of HCP65 but the tests of the host's own programs, LogiCim, Sculpt, the
   Emulator and the IDE, 40 in all, beside the compiler from before the B items.  It found B110 to B113, B116 and B117;
