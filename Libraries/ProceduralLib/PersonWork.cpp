@@ -60,6 +60,7 @@ uint16 CPersonWorld::AddPost(SPlace sPlace, const STimetableEntry* psHours, uint
 	psPost = masPosts.Add();
 	psPost->sPlace = sPlace;
 	psPost->sHours = *psHours;
+	psPost->sHours.uiPad = 0;		//It's saved as it is in memory, and whoever made the hours needn't have set it.
 	psPost->uiWho = BEHAVIOUR_NONE;
 	psPost->uiWage = uiWage;
 	psPost->uiWorkplace = POST_NO_WORKPLACE;

@@ -1206,6 +1206,24 @@ static void TestPersonFightsRest(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A post is saved as it is in memory: nothing in it is what was there before.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPostPadding(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	STimetableEntry			sHours;
+	SPlace					sPlace;
+
+	pWorld = MakePersonTestWorld(3);
+	memset(&sHours, 0xff, sizeof(STimetableEntry));
+	sPlace.Init(TEST_WORK_ALONG, 0);
+	AssertInt(0, pWorld->GetPost(pWorld->AddPost(sPlace, &sHours, 100, PDR_Office, 0))->sHours.uiPad);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // It goes on from where it was saved as it would have.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1256,6 +1274,7 @@ void TestPeople(void)
 	TestPersonMoney();
 	TestPersonMarks();
 	TestPersonRanks();
+	TestPostPadding();
 	TestPersonShifts();
 	TestPersonOutings();
 	TestPersonWards();
