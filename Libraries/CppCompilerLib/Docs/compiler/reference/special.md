@@ -73,8 +73,7 @@ SpecialDefaultConstructorBaseRefused SpecialDefaultConstructorArrayMemberRefused
 SpecialDefaultConstructorInnerPartRefused SpecialDefaultConstructorDeletedMemberRefused
 SpecialDefaultConstructorPartsKept SpecialNoImplicitDefaultRefused SpecialDefaultedConstructor
 SpecialConstexprImplicitConstructor TrivialConstructor* TrivialClassDefaulted TrivialClassDeleted
-SpecialPartDeletedDestructorNewRefused SpecialPartsDestroyedTraits
-SpecialPartDestructorDefaultedRefused -->
+SpecialPartDeletedDestructorNewRefused -->
 
 A *default constructor* is one that can be called with no arguments: no parameters, or defaults for
 all of them ([class.ctor] p4).  A class that declares no constructor at all gets one from the

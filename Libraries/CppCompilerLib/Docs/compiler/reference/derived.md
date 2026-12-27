@@ -189,7 +189,8 @@ A using-declaration found counts as the members it names, and a type's declarati
 
 ### Hiding
 
-<!-- tests DerivedStaticHides* DerivedFunctionHides* DerivedTypeHidesFieldRefused DerivedUsingChoosesBase* -->
+<!-- tests DerivedStaticHides* DerivedFunctionHides* DerivedTypeHidesFieldRefused DerivedUsingChoosesBase*
+DerivedUsingMemberTemplate* -->
 
 A declaration in the derived class hides every declaration of the name in its bases
 ([class.member.lookup] p4): a field hides the base's field of the name, and a member function the
