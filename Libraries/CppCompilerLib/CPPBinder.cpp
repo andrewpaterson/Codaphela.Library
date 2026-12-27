@@ -2624,6 +2624,101 @@ bool CCPPBinder::MovesParts(CCPPClass* pcClass, bool bAssignment)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The instance of a constructor template of the class that makes an object
+// from an rvalue of it (a const one, bConst), better than any constructor
+// that is no template's: template<class T> S(T&&) where neither the class
+// nor the compiler declares S(S&&).  NULL if there is none.  Remembered by
+// the class.  [over.match.best] 1, [class.copy] 9
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::MovingInstance(CCPPClass* pcClass, bool bConst)
+{
+	CCPPSyntaxImplicitArgument*	pcObject;
+	CCPPFunction*				pcMover;
+	SCPP65Type*					psType;
+	CArraySyntax				apcArguments;
+
+	if (pcClass->mabMovers[bConst] || !pcClass->mpcSpecifier || !HasOwnMemberTemplate(pcClass, pcClass->mlliName, 1))
+	{
+		return pcClass->mapcMovers[bConst];
+	}
+	//(Asked again while its arguments are deduced, it is none.)
+	pcClass->mabMovers[bConst] = true;
+	psType = bConst ? mpcTypes->Const(pcClass->mpsType) : pcClass->mpsType;
+	pcObject = mpcUnit->GetDesugarings()->TypedArgument(psType, pcClass->mpcSpecifier);
+	apcArguments.Init();
+	apcArguments.Add(pcObject);
+	mpcDiagnostics->BeginSilent();
+	pcMover = mcOverloads.FindConstructor(pcClass, &apcArguments, pcObject, false);
+	if (pcMover && (!pcMover->mpcTemplate || (!pcClass->HasCopyConstructor() && !mcOverloads.InstanceCopies(pcClass, pcObject))))
+	{
+		pcMover = NULL;
+	}
+	mpcDiagnostics->EndSilent();
+	apcArguments.Kill();
+	pcClass->mapcMovers[bConst] = pcMover;
+	return pcMover;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The constructor that makes an object of the class that is part of
+// another from the other's: what copies it (CCPPClass::GetPartCopier), or
+// moves it, bMove, which a constructor template's instance may do better
+// (MovingInstance).  A const part, bConst, isn't moved from but by one that
+// takes a const object.  NULL if its own parts are done.  [class.copy] 15
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::PartCopier(CCPPClass* pcClass, bool bMove, bool bConst)
+{
+	CCPPFunction*	pcMover;
+
+	pcMover = bMove ? MovingInstance(pcClass, bConst) : NULL;
+	return pcMover ? pcMover : pcClass->GetPartCopier(false, bMove && !bConst);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object of the class is copied as its bytes, or moved so,
+// bMove: no constructor but the compiler's own makes it or a part of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
+{
+	SCPP65Type*	psType;
+	size		i;
+
+	if (!pcClass->IsTriviallyCopyable() || (bMove && MovingInstance(pcClass, false)))
+	{
+		return false;
+	}
+	if (!bMove || !MovesParts(pcClass, false))
+	{
+		return true;
+	}
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		if (!CopiesAsBytes(pcClass->macBases.Get(i)->pcClass, true))
+		{
+			return false;
+		}
+	}
+	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
+	{
+		psType = pcClass->macFields.Get(i)->psType->InnermostElement();
+		if (psType->IsClass() && (psType->bConst ? (MovingInstance(psType->pcClass, true) != NULL) : !CopiesAsBytes(psType->pcClass, true)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the class's copy constructor (its copy assignment, bAssignment)
 // takes a const object: the one it declares does, or with none each base's
 // and each field's does, which makes the one the compiler writes
@@ -2746,6 +2841,11 @@ bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bo
 	if (!bAssignment && pcPart->mpcDestructor && (pcPart->mpcDestructor->mbDeleted || !mcAccess.ClassReaches(pcPart->mpcDestructor->mpcDeclarator, pcPart, pcFrom, bBase)))
 	{
 		return false;
+	}
+	pcFunction = (bRvalue && !bAssignment) ? MovingInstance(pcPart, bConstSource) : NULL;
+	if (pcFunction)
+	{
+		return !pcFunction->mbDeleted && mcAccess.ClassReaches(pcFunction->mpcDeclarator, pcPart, pcFrom, bBase);
 	}
 	eCopier = FindCopier(pcPart, bAssignment, bRvalue, bConstSource, bConstObject, &pcFunction);
 	if ((eCopier == CPPCP_None) || (eCopier == CPPCP_Ambiguous))

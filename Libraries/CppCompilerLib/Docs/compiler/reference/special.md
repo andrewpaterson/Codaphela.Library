@@ -704,7 +704,8 @@ SpecialAssignDeletedByDeletedAssignRefused SpecialAssignDeletedByProtectedMember
 SpecialAssignDeletedByConstObjectMemberRefused SpecialAssignConstMemberWithConstAssign
 SpecialDeletedMovePassedOver SpecialMoveOnlyMemberMoved SpecialMoveOnlyMemberCopyAssignRefused
 SpecialCopyFromNonConstMember SpecialCopyConstFromNonConstMemberRefused
-SpecialAssignConstFromNonConstMemberRefused TestCPPSpecialVolatileMemberTrivial -->
+SpecialAssignConstFromNonConstMemberRefused TestCPPSpecialVolatileMemberTrivial
+SpecialTemplateMoves* SpecialTemplateCopiesNoLvaluePart -->
 
 What C++14 says ([class.copy] p7, p9, p18, p20):
 
@@ -732,6 +733,17 @@ no move assignment, by the table ([`CCPPClass::HasMoveConstructor`],
 member `M` that has both a copy and a move constructor, `struct S { M m; ~S() { } };` moved,
 `S b(static_cast<S&&>(a))` or `b = static_cast<S&&>(a)`, copies `m` (findings 32 and 33 of
 [differential testing](../design/differential.md#findings)).
+
+A constructor template is never a copy or a move constructor ([class.copy] p6), but is a candidate
+beside them.  So an rvalue of a class with no move constructor, or a `const` one, is made by a
+`template<class T> U(T&&)`, which takes it better than `U(const U&)` does ([over.ics.rank] p3,
+[`CCPPOverloads::InstanceCopies`]): in a declaration, a `new`, a `return` and an argument
+(`#!case SpecialTemplateMovesRvalue`), and where the compiler's constructor moves a base, a member or an
+array's elements (`#!case SpecialTemplateMovesPart`), a deleted copy constructor or not
+(`#!case SpecialTemplateMovesWhereCopyDeleted`).  A private one that is chosen is refused
+(`#!case SpecialTemplateMovesPrivateRefused`).  An lvalue part, a class whose move constructor is
+declared and a `template<class T> U(const T&)` are copied as before
+(`#!case SpecialTemplateCopiesNoLvaluePart`).
 
 The compiler's copy constructor is deleted when a part, a base or a member that is an object,
 can't be copied by it ([class.copy] p11): the part's copy constructor is deleted, can't be reached
@@ -990,9 +1002,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting
     constructors](#inheriting-constructors)).
 - It gives other results:
-- an rvalue of a class that has a destructor, and so no move constructor of the compiler's, is
-  copied by the compiler's copy constructor where a constructor template taking `U&&` is better
-  (tried);
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
   - `__is_trivially_copyable` is true for a class with a `volatile` member

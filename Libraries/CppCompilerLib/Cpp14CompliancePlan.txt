@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B150, B151, B152, B153, B154, B155, B156, B161, B162, C1-C3, D1 (freestanding headers) and E done; B157 to B160, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B157 to B160, being built
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B150, B151, B152, B153, B154, B155, B156, B157, B161, B162, C1-C3, D1 (freestanding headers) and E done; B158 to B160, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B158 to B160, being built
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2648,13 +2648,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       before, and 56,650 in the PC's where it found 111,347; over TestCppCompilerLib's solution, compared one by one,
       none is new and the 11,592 gone are in Microsoft's <type_traits> and <xtr1common>.  HCP65's 22 programs come out
       byte for byte the same but for the build time in their .debug files, and the 65 suites pass on both processors.
-  157. Planned (added 2026-12-26, the user's standing rule; found building B147, and older than it): a wrong answer.  An
-      rvalue of a class with a destructor, which has no move constructor of the compiler's, is copied by its copy
-      constructor though a constructor template that takes U&& is better: struct U { int* p; template<class E = int>
-      U(U&& o) : p(o.p) { o.p = 0; } ~U() { } };, U b(static_cast<U&&>(a)); leaves a.p as it was ([class.copy] 9,
-      [over.ics.rank] 3).
+  157. Built 2026-12-27 (added 2026-12-26, the user's standing rule; found building B147, and older than it): a wrong
+      answer.  An rvalue of a class with a destructor, which has no move constructor of the compiler's, is copied by
+      its copy constructor though a constructor template that takes U&& is better: struct U { int* p; template<class E
+      = int> U(U&& o) : p(o.p) { o.p = 0; } ~U() { } };, U b(static_cast<U&&>(a)); leaves a.p as it was ([class.copy]
+      9, [over.ics.rank] 3).
         a. The compiler's copy constructor is a candidate beside the class's templates.
         b. As B66's c.
+      Built: CCPPOverloads::InstanceCopies, and CCPPBinder::MovingInstance for what the compiler's own constructor
+      moves, asked of a base, a member, an array's elements, an argument and an exception's object.  Five cases in
+      Clause12b.txt.
   158. Planned (added 2026-12-26, the user's standing rule; found building B156, and older than it): valid code refused.
       A member type that an instance has from a base that depends on its template's parameters, named outside any
       template without typename: template<class T> struct D : S<T> { };, D<int>::type n; where type is S<T>'s, "Expected

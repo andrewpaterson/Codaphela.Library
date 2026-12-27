@@ -1147,7 +1147,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 			//= c ? x : y makes the object here from whichever is worked out.
 			return ObjectConditional((CCPPSyntaxConditionalExpression*)CPPSkipParentheses(pcInitialiser), psPlace, &sMade);
 		}
-		if (psSource && psSource->IsClass() && (psSource->pcClass == pcClass) && IsObjectCall(pcInitialiser) && !(mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcInitialiser)->IsReference() && (pcClass->HasCopyConstructor() || !pcClass->IsTriviallyCopyable())))
+		if (psSource && psSource->IsClass() && (psSource->pcClass == pcClass) && IsObjectCall(pcInitialiser) && !(mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcInitialiser)->IsReference() && (mpcUnit->GetBinder()->CopiesByConstructor(pcClass, pcInitialiser) || !mpcUnit->GetBinder()->CopiesAsBytes(pcClass, mpcUnit->GetTypeChecker()->IsRvalue(pcInitialiser)))))
 		{
 			//A call (or an operator's) that makes an object of the class makes it here (as C++17 requires).  One that
 			//returns a reference is copied from by its bytes here, the class trivially copyable; else by the class's
@@ -1227,7 +1227,7 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	{
 		return true;
 	}
-	if (pcClass->IsTriviallyCopyable())
+	if (mpcUnit->GetBinder()->CopiesAsBytes(pcClass, true))
 	{
 		return CopyBytes(psPlace, &sMade);
 	}
@@ -1254,7 +1254,7 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	{
 		return false;
 	}
-	if (bMove && pcClass->GetPartCopier(false, true))
+	if (bMove && mpcUnit->GetBinder()->PartCopier(pcClass, true))
 	{
 		return CopyPart(pcClass, psPlace->sAddress, sAddress, true, IRNone());
 	}
@@ -2646,7 +2646,7 @@ bool CCPP65IRFrontEnd::CopyConstruct(SCPP65IRPlace* psPlace, CCPPSyntax* pcSourc
 	{
 		return CopyDeleted(pcSource);
 	}
-	if (!pcClass->IsTriviallyCopyable())
+	if (!mpcUnit->GetBinder()->CopiesAsBytes(pcClass, mpcUnit->GetTypeChecker()->IsRvalue(pcSource)))
 	{
 		return CopyMembers(psPlace, pcSource);
 	}
@@ -2821,7 +2821,7 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 		for (j = 0; j < iCount; j++)
 		{
 			iOffset = psField->iOffset + j * psType->iBytes;
-			if (!CopyPart(psType->pcClass, AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, IRNone()))
+			if (!CopyPart(psType->pcClass, AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, IRNone(), psType->bConst))
 			{
 				return false;
 			}
@@ -2880,10 +2880,11 @@ bool CCPP65IRFrontEnd::InheritedConstructorCall(SCPP65IRPlace* psBase)
 // parameters after the first given their defaults, scalars only), or its
 // own parts, or left as its bytes.  sVTT: as CopyParts, for a base
 // subobject with virtual bases (BaseVTT), which its copy constructor's base
-// version is given.
+// version is given.  bConst: the part is const, and is copied where the
+// rest is moved but by a constructor that takes a const T&&.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::CopyPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT)
+bool CCPP65IRFrontEnd::CopyPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT, bool bConst)
 {
 	bool							bBaseVersion;
 	CCPPFunction*					pcConstructor;
@@ -2892,14 +2893,15 @@ bool CCPP65IRFrontEnd::CopyPart(CCPPClass* pcClass, SIRReference sDestination, S
 	SCPP65IRValue*					psDefault;
 	size							ui;
 
-	pcConstructor = pcClass->GetPartCopier(false, bMove);
+	pcConstructor = mpcUnit->GetBinder()->PartCopier(pcClass, bMove, bConst);
 	if (!pcConstructor)
 	{
+		bMove = bMove && !bConst;
 		if (IsCopyDeleted(pcClass, bMove))
 		{
 			return CopyDeleted(mpcValue);
 		}
-		return pcClass->IsTriviallyCopyable() || CopyParts(pcClass, sDestination, sSource, bMove, sVTT);
+		return mpcUnit->GetBinder()->CopiesAsBytes(pcClass, bMove) || CopyParts(pcClass, sDestination, sSource, bMove, sVTT);
 	}
 
 	//The defaults are worked out before the arguments are given: one may be a call.
@@ -3099,7 +3101,7 @@ bool CCPP65IRFrontEnd::AssignByValue(CCPPFunction* pcOperator, SIRReference sDes
 	{
 		return false;
 	}
-	if (bMove && pcClass->GetPartCopier(false, true))
+	if (bMove && mpcUnit->GetBinder()->PartCopier(pcClass, true))
 	{
 		if (!CopyPart(pcClass, sCopy.sAddress, sSource, true, IRNone()))
 		{

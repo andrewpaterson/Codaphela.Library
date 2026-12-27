@@ -720,7 +720,7 @@ protected:
 	bool			CopyDeleted(CCPPSyntax* pcNode);
 	bool			AssignmentDeleted(CCPPSyntax* pcNode);
 	bool			CopyParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT);
-	bool			CopyPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT);
+	bool			CopyPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT, bool bConst = false);
 	SIRReference	BaseVTT(CCPPClass* pcClass, SIRReference sVTT, CCPPClass* pcBase);
 	bool			AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSource, bool bMove);
 	bool			AssignParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases);

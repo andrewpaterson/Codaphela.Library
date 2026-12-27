@@ -70,6 +70,10 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	msNeeded.Init(this, NULL);
 	mbExternInstance = false;
 	mbPlaceholder = false;
+	mapcMovers[0] = NULL;
+	mapcMovers[1] = NULL;
+	mabMovers[0] = false;
+	mabMovers[1] = false;
 	mpcCopyAssignment = NULL;
 	mpcMoveAssignment = NULL;
 	mpcDefaultedAssignment = NULL;

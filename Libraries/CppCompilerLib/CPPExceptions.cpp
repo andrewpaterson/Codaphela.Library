@@ -642,7 +642,7 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 		break;
 	case CPPSM_Copy:
 	case CPPSM_Move:
-		pcFunction = pcClass->GetPartCopier(false, eMember == CPPSM_Move);
+		pcFunction = mpcUnit->GetBinder()->PartCopier(pcClass, eMember == CPPSM_Move);
 		break;
 	default:
 		pcFunction = pcClass->GetPartCopier(true, eMember == CPPSM_MoveAssign);

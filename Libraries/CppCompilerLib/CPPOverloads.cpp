@@ -769,8 +769,11 @@ CCPPFunction* CCPPOverloads::ConstructorInstance(CCPPClass* pcClass, CArraySynta
 // the compiler declares (S(const S&), or S(S&&) for what is going): it
 // takes the object better.  template<class T> S(T&&) takes an S that isn't
 // const as S&, and an object of a derived class as itself; of a const S
-// and of one that is going it is S(const S&) and S(S&&) again, and the one
-// that isn't a template's is used.  [over.match.best] 1
+// it is S(const S&) again, and the one that isn't a template's is used.  Of
+// one that is going it is S(S&&), which is better than S(const S&) and no
+// better than S(S&&): it is used where the compiler declares no move
+// constructor, or the object is const.  [over.match.best] 1,
+// [over.ics.rank] 3, [class.copy] 9
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::InstanceCopies(CCPPClass* pcClass, CCPPSyntax* pcSource)
@@ -790,7 +793,15 @@ bool CCPPOverloads::InstanceCopies(CCPPClass* pcClass, CCPPSyntax* pcSource)
 	{
 		return false;
 	}
-	return (psObject->pcClass != pcClass) || (psFirst->IsLvalueReference() && !psObject->bConst);
+	if (psObject->pcClass != pcClass)
+	{
+		return true;
+	}
+	if (psFirst->IsLvalueReference())
+	{
+		return !psObject->bConst;
+	}
+	return mpcUnit->GetTypeChecker()->IsRvalue(pcSource) && (mpcUnit->GetTypeChecker()->IsConstObject(pcSource) || !mpcUnit->GetBinder()->MovesParts(pcClass, false));
 }
 
 

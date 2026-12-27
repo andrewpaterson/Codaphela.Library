@@ -248,6 +248,9 @@ public:
 	bool			IsAssignmentDeleted(CCPPClass* pcClass, bool bRvalue = false);
 	bool			ReachesCopier(CCPPClass* pcClass, CCPPClass* pcAssigned, bool bAssignment, bool bRvalue, CCPPSyntax* pcNode);
 	bool			MovesParts(CCPPClass* pcClass, bool bAssignment);
+	CCPPFunction*	MovingInstance(CCPPClass* pcClass, bool bConst);
+	CCPPFunction*	PartCopier(CCPPClass* pcClass, bool bMove, bool bConst = false);
+	bool			CopiesAsBytes(CCPPClass* pcClass, bool bMove);
 	bool			CopiesFromConst(CCPPClass* pcClass, bool bAssignment);
 	bool			CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
 	bool			CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject);
