@@ -193,7 +193,8 @@ static const STaskStep gasPersonStudy[] =
 {
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	5 },
 	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	900 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	50 },
+	{ PAC_Amused,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },	//A break.
 };
 
 
@@ -606,6 +607,32 @@ static const STaskStep gasPersonSeeToBed[] =
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	10 },
 	{ CAC_Together,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
+static const STaskStep gasPersonSitOutside[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG,	20 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG | TS_LAST,	15 },
+};
+static const STaskStep gasPersonStroll[] =
+{
+	{ TA_Go,	PAT_Stroll,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	6 },
+	{ PAC_Amused,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	CAT_Home,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+static const STaskStep gasPersonPlayOutside[] =
+{
+	{ TA_Go,	PAT_Yard,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	6 },
+	{ TA_Go,	PAT_Yard,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	3 },
+	{ TA_Go,	PAT_Yard,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Amused,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	8 },
+	{ TA_Go,	PAT_Yard,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	4 },
+	{ PAC_Amused,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
 
 
 static const STaskStep gasPersonBeHeld[] =
@@ -681,6 +708,9 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "eating at home",	TASK_STEPS(gasPersonJoinMeal) },
 	{ "playing",	TASK_STEPS(gasPersonPlayWith) },
 	{ "putting someone to bed",	TASK_STEPS(gasPersonSeeToBed) },
+	{ "sitting on a bench",	TASK_STEPS(gasPersonSitOutside) },
+	{ "out for a walk",	TASK_STEPS(gasPersonStroll) },
+	{ "playing outside",	TASK_STEPS(gasPersonPlayOutside) },
 };
 
 
@@ -751,6 +781,9 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Arrest:
 	case PTA_ArrestIdly:
 	case PTA_BeHeld:
+	case PTA_SitOutside:
+	case PTA_Stroll:
+	case PTA_PlayOutside:
 		return true;
 	default:
 		return false;
@@ -820,6 +853,7 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 	case PTA_HangAbout:
 		return uiAge == CAG_Teen;
 	case PTA_PlayOnFloor:
+	case PTA_PlayOutside:
 		return uiAge == CAG_Child;
 	case PTA_Drink:
 	case PTA_PlayCards:

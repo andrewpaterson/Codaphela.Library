@@ -102,6 +102,9 @@ enum EPersonTask
 	PTA_JoinMeal,		//At home, of what somebody else cooks.
 	PTA_PlayWith,		//A child of theirs who's playing.
 	PTA_SeeToBed,		//The same, who's just gone to bed.
+	PTA_SitOutside,		//On a bench.
+	PTA_Stroll,			//Somewhere out of doors and home again, for the sake of it.
+	PTA_PlayOutside,	//By children, about a yard.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -124,6 +127,7 @@ enum EPersonAct
 	PAC_Washed,
 	PAC_PickUp,				//What was left lying.
 	PAC_Smoked,
+	PAC_Amused,				//It was fun, and there's no offer to say how much.
 	PAC_AskForWork,
 	PAC_Serve,				//A meal's put in their hands.
 	PAC_ServeDrink,			//The first of CPersonWorld::DoOuting's.
@@ -168,6 +172,8 @@ enum EPersonAt
 	PAT_Cell,			//At a police station.
 	PAT_Beat,			//Somewhere in the streets about where they work, another each time.
 	PAT_SeatByThem,		//Of whom the task's about, or where they are if there's none.
+	PAT_Stroll,			//Somewhere out of doors that's a walk from home.
+	PAT_Yard,			//Somewhere near home that a child can play, another each time.
 	PAT_Own = CAT_Own + 32,
 };
 

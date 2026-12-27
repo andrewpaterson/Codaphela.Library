@@ -1022,6 +1022,8 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Till:
 	case PAT_Locker:
 	case PAT_Beat:
+	case PAT_Stroll:
+	case PAT_Yard:
 		return true;
 	case PAT_SeatByThem:
 		psAt->sPlace = GetPlace(uiWho);
@@ -1083,6 +1085,9 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return true;
 	case PAC_Smoked:
 		GetPerson(uiWho)->uiSmoked = muiNow;
+		Meet(uiWho, CN_Fun, CREATURE_FUN);
+		return true;
+	case PAC_Amused:
 		Meet(uiWho, CN_Fun, CREATURE_FUN);
 		return true;
 	case PAC_TakeUp:

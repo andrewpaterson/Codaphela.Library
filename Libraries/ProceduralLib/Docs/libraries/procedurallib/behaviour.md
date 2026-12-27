@@ -270,6 +270,9 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
 - `PTA_Visit`: they're with a friend at home, for about three times as long as when they only seek company.
 - `PTA_JoinMeal`: they eat at home while somebody else cooks.
 - `PTA_PlayWith` and `PTA_SeeToBed`: they play with a child who's playing, or see one to bed.
+- `PTA_SitOutside`: they sit on a bench for a quarter of an hour or so.
+- `PTA_Stroll`: they walk to somewhere that the town picks (`PAT_Stroll`), look about there and go home.
+- `PTA_PlayOutside`: a child runs about between places near home that the town picks (`PAT_Yard`).
 
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
 
