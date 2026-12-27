@@ -1363,6 +1363,7 @@ SDebugModule* CDebugClient::FindModule(const char* szName)
 }
 size CDebugClient::NumRegisters(void) const					{ return msWelcome.uiNumRegisters; }
 EDebugStop CDebugClient::GetStopReason(void) const			{ return meStopReason; }
+bool CDebugClient::IsStopBeforeRun(void) const				{ return (meStopReason == DS_Process) || (meStopReason == DS_Module) || (meStopReason == DS_Program); }  //New code, which can be given its breakpoints first.
 uint32 CDebugClient::GetStopAddress(void) const				{ return muiStopAddress; }
 uint32 CDebugClient::GetStopSpace(void) const					{ return muiStopSpace; }
 uint32 CDebugClient::GetStopProcess(void) const				{ return muiStopProcess; }

@@ -230,6 +230,7 @@ public:
 	void				AppendAddress(CChars* psz, uint32 uiAddress);
 
 	EDebugStop			GetStopReason(void) const;
+	bool				IsStopBeforeRun(void) const;
 	uint32				GetStopAddress(void) const;
 	uint32				GetStopSpace(void) const;
 	uint32				GetStopProcess(void) const;
