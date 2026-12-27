@@ -2081,13 +2081,14 @@ bool CCPPPatternMatch::DeduceTemplate(SCPPBinding* psBinding, CCPPTemplate* pcTe
 		return (psBinding->pcTemplate == pcTemplate) && (psBinding->pcAlias == pcAlias);
 	}
 	pcParameter = psBinding->pcParameter->mpcDeclaration;
-	if (pcTemplate && pcTemplate->mpcDeclaration && pcParameter && (pcParameter->GetKind() == CPPS_TypeParameter) &&
-		!mpcUnit->GetArgumentBinder()->TemplateParametersMatch(((CCPPSyntaxTypeParameter*)pcParameter)->mpcTemplate, pcTemplate->mpcDeclaration))
-	{
-		return false;
-	}
 	psBinding->pcTemplate = pcTemplate;
 	psBinding->pcAlias = pcAlias;
+	if (pcParameter && (pcParameter->GetKind() == CPPS_TypeParameter) && !mpcUnit->GetArgumentBinder()->TakesTemplate((CCPPSyntaxTypeParameter*)pcParameter, psBinding, NULL, NULL))
+	{
+		psBinding->pcTemplate = NULL;
+		psBinding->pcAlias = NULL;
+		return false;
+	}
 	return true;
 }
 

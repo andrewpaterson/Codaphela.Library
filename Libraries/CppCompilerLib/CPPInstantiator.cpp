@@ -1728,8 +1728,7 @@ bool CCPPInstantiator::FunctionTemplateDefinition(SCPPTemplateForm* psForm)
 	}
 	pcTemplate = FindFunctionTemplate(psForm->pcName->mpcSymbol, psForm->pcDeclaration, pcFunction->mpcDeclarator);
 	if (pcTemplate && pcTemplate->mpcDefinition && (pcTemplate->mpcDefinition != pcFunction) && (pcTemplate->mpcDefinition->GetKind() == CPPS_FunctionDefinition) &&
-		SameReturnWritten(((CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition)->mpcSpecifiers, pcFunction->mpcSpecifiers) && pcTemplate->mpcDeclaration &&
-		(pcTemplate->mpcDeclaration->macpParameters.NumElements() == psForm->pcDeclaration->macpParameters.NumElements()) && mpcArguments->TemplateParametersMatch(pcTemplate->mpcDeclaration, psForm->pcDeclaration))
+		SameReturnWritten(((CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition)->mpcSpecifiers, pcFunction->mpcSpecifiers))
 	{
 		return mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The function template is defined twice: one with an equivalent signature is defined already");
 	}
@@ -2147,8 +2146,8 @@ bool CCPPInstantiator::SameValueType(CCPPSyntaxParameter* pcFirst, CCPPSyntaxPar
 	SCPP65Type*	psSecond;
 
 	mpcDiagnostics->BeginSilentTrial();
-	psFirst = mpcUnit->GetDeclarators()->GetType(pcFirst->mpcSpecifiers, pcFirst->mpcDeclarator, pcFirst);
-	psSecond = mpcUnit->GetDeclarators()->GetType(pcSecond->mpcSpecifiers, pcSecond->mpcDeclarator, pcSecond);
+	psFirst = mpcUnit->GetDeclarators()->GetParameterType(pcFirst);
+	psSecond = mpcUnit->GetDeclarators()->GetParameterType(pcSecond);
 	mpcDiagnostics->EndSilentTrial();
 	return !psFirst || !psSecond || mpcUnit->GetFunctionDeclarer()->ParameterType(psFirst)->Same(mpcUnit->GetFunctionDeclarer()->ParameterType(psSecond));
 }
@@ -3086,7 +3085,7 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+		psType = mpcDeclarators->GetParameterType(pcParameter);
 		apsParameters.Add(psType ? psType->WithoutReference() : NULL);
 	}
 	psType = pcSimple ? mpcDeclarators->GetDeclaredFunctionType(pcSimple->mpcSpecifiers, pcInit->mpcDeclarator) : NULL;
@@ -4258,7 +4257,7 @@ void CCPPInstantiator::SpecialisationArguments(CCPPTemplate* pcTemplate, CCPPSyn
 	for (i = 0; pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+		psType = mpcDeclarators->GetParameterType(pcParameter);
 		apsParameters.Add(psType ? psType->WithoutReference() : NULL);
 	}
 	psType = mpcDeclarators->GetDeclaredFunctionType(pcTemplate->FunctionSpecifiers(), pcTemplate->FunctionDeclarator());

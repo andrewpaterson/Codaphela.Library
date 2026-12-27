@@ -770,7 +770,7 @@ void CCPPFriends::AddValueTypes(CCPPSyntaxTemplateDeclaration* pcHead, CArrayCPP
 		if (pcHead->macpParameters.GetPtr(i)->GetKind() == CPPS_Parameter)
 		{
 			pcParameter = (CCPPSyntaxParameter*)pcHead->macpParameters.GetPtr(i);
-			psType = mpcUnit->GetDeclarators()->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+			psType = mpcUnit->GetDeclarators()->GetParameterType(pcParameter);
 			papsTypes->Add(psType ? mpcUnit->GetFunctionDeclarer()->ParameterType(psType) : NULL);
 		}
 	}

@@ -78,14 +78,14 @@ public:
 	CCPPTemplateArguments*	BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayCPPTemplateValues* pasDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
 	bool					ConstantFits(SCPP65Type* psType, int64 lliValue);
 	SCPP65Type*				ValueParameterType(CCPPSymbol* pcParameter, SCPP65Type* psOtherwise);
-	bool					TemplateParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument);
+	bool					TakesTemplate(CCPPSyntaxTypeParameter* pcParameter, SCPPBinding* psArgument, CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
 	bool					IsPackParameter(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiIndex);
 
 protected:
 	CCPPTemplateArguments*	BindParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, SCPPArgumentSources* psSources);
 	bool					BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources);
 	bool					BindParameter(CCPPSyntax* pcParameter, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
-	bool					BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources);
+	bool					BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources);
 	bool					BindTypeParameter(CCPPSyntaxTypeParameter* pcType, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
 	bool					BindValueParameter(CCPPSyntaxParameter* pcValue, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
 	void					EnterDefault(CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
@@ -99,6 +99,9 @@ protected:
 	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources);
 	SCPPDeducedPack*		DeducedPack(CArrayCPPDeducedPacks* pasPacks, size uiParameter);
 	bool					BindValuePack(CCPPSyntaxParameter* pcValue, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources);
+	bool					ParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument, CCPPTemplateArguments* pcBindings, CCPPTemplateArguments* pcArgumentBindings);
+	bool					ParameterMatches(CCPPSyntax* pcParameter, CCPPSyntax* pcArgument, CCPPTemplateArguments* pcBindings, CCPPTemplateArguments* pcArgumentBindings);
+	SCPP65Type*				TypeInBindings(CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings);
 	void					AppendMangledValue(CChars* pszArguments, SCPPTemplateValue* psValue, bool bElement);
 };
 

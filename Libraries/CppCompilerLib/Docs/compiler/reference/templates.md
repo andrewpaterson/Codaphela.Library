@@ -296,7 +296,9 @@ each thing once.
 ### Template template arguments
 
 <!-- tests TempTemplateTemplateArguments TempTemplateTemplateDefaultMismatchRefused
-TempTemplateParameterStaticMember -->
+TempTemplateParameterStaticMember TempTemplateArgumentValueType*
+TempTemplateArgumentDependentValueTypeRefused TempTemplateArgumentPackKindRefused
+TempTemplateArgumentAliasValueTypeRefused -->
 
 A template template parameter takes the name of a class template or an alias template
 ([temp.arg.template] p1): `Size<Box>()` and `Size<Ptr>()` with `template<class T> using Ptr = T*`
@@ -306,6 +308,15 @@ exactly, kind for kind, a pack in the parameter matching any number of the argum
 parameters.  A template with a second parameter that has a default isn't a `template<class> class`:
 `Size<Pair>()` is refused (`#!case TempTemplateTemplateDefaultMismatchRefused`).  C++17 relaxes
 this; the compiler keeps C++14's rule.
+
+A parameter that is a value has the type of the argument's: `template<int*> class T` takes a
+`template<int*> struct A` and not a `template<int&> struct B`, so of two overloads each takes its own
+(`#!case TempTemplateArgumentValueType`), and with no other the use is refused
+(`#!case TempTemplateArgumentValueTypeRefused`).  The types are compared as they are, however they are
+written (`#!case TempTemplateArgumentValueTypeSame`): `template<T> class X` after `class T` is asked with
+`T`'s argument (`#!case TempTemplateArgumentDependentValueTypeRefused`).  A pack of types takes no value
+(`#!case TempTemplateArgumentPackKindRefused`), and an alias template is asked as a class template is
+(`#!case TempTemplateArgumentAliasValueTypeRefused`).
 
 An instance of the parameter is a class like any other: `C<A>::V` is its static data member, its
 enumerator or its typedef (`#!case TempTemplateParameterStaticMember`).
@@ -1212,9 +1223,6 @@ The compiler accepts these, which C++14 refuses:
 - A call of two member templates, neither more specialised than the other, which is ambiguous
   ([Partial ordering](#partial-ordering)): it calls one of them.  Two in a namespace are refused,
   unless the call has no arguments, `F<int>()` (tried).
-- A template given for a template parameter whose own value is of another type:
-  `template<template<int*> class T> int F()` takes a `template<int&> struct B` ([temp.arg.template]
-  p3; tried).
 - A `static_assert` or other error in a class template instance named by a function template's
   type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
   only the immediate context's errors soft).

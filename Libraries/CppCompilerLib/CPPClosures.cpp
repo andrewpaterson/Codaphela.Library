@@ -802,7 +802,7 @@ bool CCPPClosures::LambdaCall(SCPPLambda* psLambda)
 	for (i = 0; bResult && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		psType = (pcParameter->GetKind() == CPPS_Parameter) ? mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter) : NULL;
+		psType = (pcParameter->GetKind() == CPPS_Parameter) ? mpcDeclarators->GetParameterType(pcParameter) : NULL;
 		if (psType && psType->IsVoid() && (pcSuffix->macpParameters.NumElements() == 1))
 		{
 			break;
@@ -1053,7 +1053,7 @@ bool CCPPClosures::ParameterTakesType(CCPPSyntaxParameter* pcParameter, SCPP65Ty
 	}
 	if (!mpcDeclarators->IsAuto(pcParameter->mpcSpecifiers))
 	{
-		psDeclared = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+		psDeclared = mpcDeclarators->GetParameterType(pcParameter);
 		return psDeclared && mpcUnit->GetFunctionDeclarer()->ParameterType(psDeclared)->Same(psType);
 	}
 	uiPointers = pcParameter->mpcDeclarator ? pcParameter->mpcDeclarator->NumPointers() : 0;

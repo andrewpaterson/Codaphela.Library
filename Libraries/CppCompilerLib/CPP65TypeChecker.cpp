@@ -1078,7 +1078,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 			return NULL;
 		}
 		pcParameter = (CCPPSyntaxParameter*)cBound.mpcSymbol->mpcDeclaration;
-		psType = (pcParameter && (pcParameter->GetKind() == CPPS_Parameter)) ? mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter) : NULL;
+		psType = (pcParameter && (pcParameter->GetKind() == CPPS_Parameter)) ? mpcDeclarators->GetParameterType(pcParameter) : NULL;
 		return (psType && (psType->IsInteger() || psType->IsNullPointer())) ? psType : &mpcTypes->msInt;
 	case CPPBN_Function:
 		return FunctionAddress(pcId, mpcUnit->GetFunctionName(pcId->mpcName), NULL);
@@ -7526,7 +7526,7 @@ SCPP65Type* CCPP65TypeChecker::DeclaredParameterType(CCPPSyntaxIdExpression* pcI
 		//(A template's value parameter is a constant, and a pack is no one object.)
 		return NULL;
 	}
-	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+	psType = mpcDeclarators->GetParameterType(pcParameter);
 	if (!psType)
 	{
 		return NULL;

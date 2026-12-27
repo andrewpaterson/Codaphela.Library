@@ -1506,7 +1506,7 @@ bool CCPPFunctionDeclarer::CheckDefaultedAssignment(CCPPClass* pcClass, CCPPSynt
 		return DefaultedError(pcDefinition);
 	}
 	pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(0);
-	psParameter = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+	psParameter = mpcDeclarators->GetParameterType(pcParameter);
 	if (!psParameter || !TakesOwnClass(psParameter, pcClass))
 	{
 		return DefaultedError(pcDefinition);

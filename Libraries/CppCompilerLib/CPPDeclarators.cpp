@@ -143,6 +143,17 @@ bool CCPPDeclarators::DeclaresNoObject(CCPPSyntaxDeclarator* pcDeclarator)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type a parameter, a function's or a template's, is declared with.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeclarators::GetParameterType(CCPPSyntaxParameter* pcParameter)
+{
+	return GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Applies a declarator to a type: the pointer and reference operators first, then
 // the array and function suffixes from the last, then a nested declarator, as in
 // int (*pf)(int) (a pointer to a function).  [dcl.meaning]  A parameter's array
@@ -425,7 +436,7 @@ bool CCPPDeclarators::ParameterDeclares(CCPPSyntaxParameter* pcParameter, CArray
 		{
 			cElements.Enter(j);
 		}
-		psType = GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+		psType = GetParameterType(pcParameter);
 		bResult = psType != NULL;
 		if (bResult)
 		{

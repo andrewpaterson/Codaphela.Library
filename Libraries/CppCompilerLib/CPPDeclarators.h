@@ -43,6 +43,7 @@ public:
 	void					Kill(void);
 
 	SCPP65Type*				GetType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode, CCPPSyntax* pcInitialiser = NULL);
+	SCPP65Type*				GetParameterType(CCPPSyntaxParameter* pcParameter);
 	SCPP65Type*				GetDeclaratorType(SCPP65Type* psType, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode, CCPPSyntax* pcInitialiser, CCPPSyntaxFunctionSuffix* pcFunction = NULL);
 	SCPP65Type*				CompletedArray(SCPP65Type* psType, CCPPSyntax* pcInitialiser);
 	bool					DeclaresNoObject(CCPPSyntaxDeclarator* pcDeclarator);

@@ -222,7 +222,7 @@ bool CCPPArgumentBinder::BindParameter(CCPPSyntax* pcParameter, size uiParameter
 	psBinding->pcParameter = pcType->mpcSymbol;
 	if (pcType->mpcTemplate)
 	{
-		return BindTemplateParameter(pcType, psBinding, psArgument, psSources->Deduced(uiParameter), psSources);
+		return BindTemplateParameter(pcType, pcBindings, psArgument, psSources->Deduced(uiParameter), psSources);
 	}
 	return BindTypeParameter(pcType, uiParameter, pcBindings, psArgument, psSources);
 }
@@ -234,16 +234,18 @@ bool CCPPArgumentBinder::BindParameter(CCPPSyntax* pcParameter, size uiParameter
 // instance deduced for it (CCPPDeduction).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources)
+bool CCPPArgumentBinder::BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources)
 {
+	SCPPBinding*	psBinding;
 	CCPPTemplate*	pcDeduced;
 
+	psBinding = pcBindings->macBindings.Tail();
 	pcDeduced = (!psArgument && psDeduced) ? psDeduced->pcClass->mpcTemplate->mpcPrimary : NULL;
 	if (!BindTemplate(psBinding, psArgument ? psArgument->pcArgument : pcType->mpcDefault, pcDeduced, psSources->pcNode, psSources->pszArguments))
 	{
 		return false;
 	}
-	if (psBinding->pcTemplate && psBinding->pcTemplate->mpcDeclaration && !TemplateParametersMatch(pcType->mpcTemplate, psBinding->pcTemplate->mpcDeclaration))
+	if (!TakesTemplate(pcType, psBinding, pcBindings, psSources->pcTemplate))
 	{
 		//In C++14 a template template argument's parameters are the parameter's, kind for kind: one with a defaulted
 		//parameter more isn't a template<class> class.  [temp.arg.template] 3
@@ -390,7 +392,7 @@ bool CCPPArgumentBinder::ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCP
 	}
 	mpcContext->EnterBindings(pcBindings);
 	mpcDiagnostics->BeginSilent();
-	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+	psType = mpcDeclarators->GetParameterType(pcParameter);
 	mpcDiagnostics->EndSilent();
 	mpcContext->LeaveBindings();
 	if (!psType || ConstantFits(psType, lliValue))
@@ -478,7 +480,7 @@ SCPP65Type* CCPPArgumentBinder::BoundParameterType(CCPPSyntaxParameter* pcParame
 
 	EnterDefault(pcBindings, pcTemplate);
 	mpcDiagnostics->BeginQuiet();
-	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+	psType = mpcDeclarators->GetParameterType(pcParameter);
 	mpcDiagnostics->EndQuiet();
 	LeaveDefault(pcBindings);
 	return psType;
@@ -617,38 +619,133 @@ bool CCPPArgumentBinder::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedA
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a template template parameter's parameters (pcParameter) take
-// the template argument's (pcArgument) as they are: as many, each of the
-// same kind, unless the parameter's last is a pack, which takes the rest.
+// Whether a template template parameter takes the class template or alias
+// template psArgument has: one whose parameters match its own.  Those a
+// type of its own names are bound in pcBindings, NULL while they aren't
+// known, and in the class that pcTemplate, if any, is a member of.
 // [temp.arg.template] 3
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::TemplateParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument)
+bool CCPPArgumentBinder::TakesTemplate(CCPPSyntaxTypeParameter* pcParameter, SCPPBinding* psArgument, CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate)
 {
-	size	i;
-	size	uiParameters;
+	CCPPSyntaxTemplateDeclaration*	pcArgument;
+	CCPPTemplateArguments*			pcArgumentBindings;
+	bool							bResult;
 
-	if (!pcParameter)
+	pcArgument = psArgument->pcTemplate ? psArgument->pcTemplate->mpcDeclaration : NULL;
+	pcArgumentBindings = (pcBindings && psArgument->pcTemplate) ? mpcUnit->GetInstantiator()->PatternBindings(psArgument->pcTemplate) : NULL;
+	if (psArgument->pcAlias && psArgument->pcAlias->mpcDeclaration)
+	{
+		pcArgument = CCPPSyntaxTemplateDeclaration::Of(psArgument->pcAlias->mpcDeclaration->mpcParent);
+	}
+	if (!pcParameter->mpcTemplate || !pcArgument)
 	{
 		return true;
 	}
+	if (!pcBindings)
+	{
+		return ParametersMatch(pcParameter->mpcTemplate, pcArgument, NULL, NULL);
+	}
+	EnterDefault(pcBindings, pcTemplate);
+	bResult = ParametersMatch(pcParameter->mpcTemplate, pcArgument, pcBindings, pcArgumentBindings);
+	LeaveDefault(pcBindings);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a template template parameter's parameters (pcParameter) take
+// the template argument's (pcArgument) as they are: as many, each of the
+// same kind and, a value's, type, unless the parameter's last is a pack,
+// which takes any number like it.  [temp.arg.template] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPArgumentBinder::ParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument, CCPPTemplateArguments* pcBindings, CCPPTemplateArguments* pcArgumentBindings)
+{
+	size	uiParameters;
+	size	uiArguments;
+	size	i;
+	bool	bPack;
+	bool	bArgumentPack;
+
 	uiParameters = pcParameter->macpParameters.NumElements();
-	if ((uiParameters > 0) && IsPackParameter(pcParameter, uiParameters - 1))
+	uiArguments = pcArgument->macpParameters.NumElements();
+	bPack = IsPackParameter(pcParameter, uiParameters - 1);
+	bArgumentPack = IsPackParameter(pcArgument, uiArguments - 1);
+	if ((!bPack && (uiArguments > uiParameters + (bArgumentPack ? 1 : 0))) || (!bArgumentPack && (uiParameters > uiArguments + (bPack ? 1 : 0))))
 	{
-		return true;
+		return false;
 	}
-	if (uiParameters != pcArgument->macpParameters.NumElements())
+	for (i = 0; (i < uiArguments) || (i < uiParameters); i++)
 	{
-		return IsPackParameter(pcArgument, pcArgument->macpParameters.NumElements() - 1) && (pcArgument->macpParameters.NumElements() <= uiParameters + 1);
-	}
-	for (i = 0; i < uiParameters; i++)
-	{
-		if (pcParameter->macpParameters.GetPtr(i)->GetKind() != pcArgument->macpParameters.GetPtr(i)->GetKind())
+		if (((i >= uiParameters) && !bPack) || ((i >= uiArguments) && !bArgumentPack))
+		{
+			//A pack with nothing to match.
+			return true;
+		}
+		if (!ParameterMatches(pcParameter->macpParameters.GetPtr((i < uiParameters) ? i : (uiParameters - 1)), pcArgument->macpParameters.GetPtr((i < uiArguments) ? i : (uiArguments - 1)), pcBindings, pcArgumentBindings))
 		{
 			return false;
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether one parameter of a template template parameter's matches one of
+// its argument's: a type a type, a value a value of the same type, and a
+// template one whose own match.  A type that names a parameter that isn't
+// known, as T is in template<class T, T V> class X, matches any.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPArgumentBinder::ParameterMatches(CCPPSyntax* pcParameter, CCPPSyntax* pcArgument, CCPPTemplateArguments* pcBindings, CCPPTemplateArguments* pcArgumentBindings)
+{
+	CCPPSyntaxTemplateDeclaration*	pcOwn;
+	CCPPSyntaxTemplateDeclaration*	pcOther;
+	SCPP65Type*						psType;
+	SCPP65Type*						psOther;
+
+	if (pcParameter->GetKind() != pcArgument->GetKind())
+	{
+		return false;
+	}
+	if (pcParameter->GetKind() != CPPS_Parameter)
+	{
+		pcOwn = mpcUnit->GetInstantiator()->ParameterTemplate(pcParameter);
+		pcOther = mpcUnit->GetInstantiator()->ParameterTemplate(pcArgument);
+		return ((pcOwn != NULL) == (pcOther != NULL)) && (!pcOwn || ParametersMatch(pcOwn, pcOther, pcBindings, pcArgumentBindings));
+	}
+	psType = TypeInBindings((CCPPSyntaxParameter*)pcParameter, pcBindings);
+	psOther = TypeInBindings((CCPPSyntaxParameter*)pcArgument, pcArgumentBindings);
+	return !psType || !psOther || psType->Same(psOther);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of a template's parameter that is a value, a function as its
+// pointer and const of its own not of it, with the template parameters it
+// names bound in pcBindings.  NULL if one isn't, or stands for itself.
+// [temp.param] 5, 8
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPArgumentBinder::TypeInBindings(CCPPSyntaxParameter* pcParameter, CCPPTemplateArguments* pcBindings)
+{
+	SCPP65Type*	psType;
+	SCPP65Type*	psNamed;
+
+	mpcContext->EnterBindings(pcBindings);
+	mpcDiagnostics->BeginSilentTrial();
+	psType = mpcDeclarators->GetParameterType(pcParameter);
+	mpcDiagnostics->EndSilentTrial();
+	mpcContext->LeaveBindings();
+	for (psNamed = psType; psNamed && psNamed->psBase; psNamed = psNamed->psBase)
+	{
+	}
+	return (psNamed && !(psNamed->IsClass() && psNamed->pcClass->mbPlaceholder)) ? mpcUnit->GetFunctionDeclarer()->ParameterType(psType) : NULL;
 }
 
 
