@@ -2234,6 +2234,10 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 			//A static member function of a class the function's class is nested in.  [class.nest] 1
 			pcClass = mpcUnit->GetNames()->MemberScopeClass(pcName->mpcSymbol);
 		}
+		else if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_FunctionTemplate) && !(pcClass && HasStaticFunction(pcClass, lliName)))
+		{
+			pcClass = mpcUnit->GetNames()->MemberScopeClass(pcName->mpcSymbol);
+		}
 	}
 	if (pcClass && mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode))
 	{

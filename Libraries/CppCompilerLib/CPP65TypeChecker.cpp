@@ -1183,7 +1183,8 @@ bool CCPP65TypeChecker::BindsFunction(SCPP65Type* psReference, CCPPSyntax* pcFun
 //////////////////////////////////////////////////////////////////////////
 //
 // The address of a function template's instance for explicit arguments:
-// &ComparePrimitive<int> or ComparePrimitive<int>.
+// &ComparePrimitive<int> or ComparePrimitive<int>, a static member
+// template's too.  [over.over] 3, [temp.arg.explicit] 3
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::FunctionTemplateAddress(CCPPSyntaxIdExpression* pcId)
@@ -1194,21 +1195,26 @@ SCPP65Type* CCPP65TypeChecker::FunctionTemplateAddress(CCPPSyntaxIdExpression* p
 	bool						bOverloaded;
 
 	pcComponent = pcId->mpcName->GetLast();
-	pcTemplate = mpcUnit->GetInstantiator()->GetTemplate(pcId->mpcName->mpcSymbol);
-	if (!pcTemplate || !pcComponent->mbTemplateArguments)
+	pcFunction = NULL;
+	bOverloaded = false;
+	if (pcComponent->mbTemplateArguments)
 	{
-		Error(pcId, "The address of a function template needs its template arguments in the compiler yet");
-		return NULL;
+		pcFunction = mpcBinder->FindAddressedFunction(pcId->mpcName, pcId->mpcName->mpcSymbol->mlliName, NULL, pcId, &bOverloaded);
 	}
-	pcFunction = mpcBinder->FindAddressedFunction(pcId->mpcName, pcId->mpcName->mpcSymbol->mlliName, NULL, pcId, &bOverloaded);
 	if (bOverloaded)
 	{
 		Error(pcId, "The address of an overloaded function needs the type of the function it is for");
 		return NULL;
 	}
+	pcTemplate = pcFunction ? NULL : mpcUnit->GetInstantiator()->GetTemplate(pcId->mpcName->mpcSymbol);
+	if (!pcFunction && (!pcTemplate || !pcComponent->mbTemplateArguments))
+	{
+		Error(pcId, pcComponent->mbTemplateArguments ? "No static member function template of the name has an instance for these arguments" : "The address of a function template needs its template arguments, or the type of the function wanted");
+		return NULL;
+	}
 	//(None: why is said of the last declared.)
 	pcFunction = pcFunction ? pcFunction : mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, &pcComponent->macpTemplateArguments, NULL, pcId);
-	if (!pcFunction)
+	if (!pcFunction || !mpcBinder->ReachesFunction(pcFunction, mpcBinder->NamingClass(pcId->mpcName, pcId), pcId))
 	{
 		return NULL;
 	}

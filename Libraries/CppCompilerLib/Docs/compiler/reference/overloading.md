@@ -910,6 +910,12 @@ match, the first is taken, and of two templates' instances the more specialised'
 (`#!case OverAddressResultDeduced`), and a member template's address is the same
 (`#!case OverAddressResultDeducedMembers`).
 
+Where no type is wanted the template's arguments choose the instance (p3), so `auto p = &k<int>;` and
+`decltype(&S::k<int>)` are taken, of a static member template too
+(`#!case OverAddressStaticMemberTemplate`, [`CCPP65TypeChecker::FunctionTemplateAddress`]), unless two
+templates have one (`#!case OverAddressStaticMemberTemplatesAmbiguousRefused`) or the template is private
+(`#!case OverAddressStaticMemberTemplatePrivateRefused`).
+
 With arguments written, `f<char>` is the set of the instances that begin with them (p2).  Of `f(T)`
 and `f(T*)`, `int (*q)(char*) = f<char>` takes `f(T*)`, though `f<char*>` of the first has that type
 too (`#!case OverAddressWritten`).  The rest is as without them:

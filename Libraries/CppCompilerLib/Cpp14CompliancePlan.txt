@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B188, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184 to B187, B189 to B193, B195 to B197, B199, B200 and B202, planned; B204 to B211 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B184 to B187, B189 to B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B185, B188, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184, B186, B187, B189 to B193, B195 to B197, B199, B200 and B202, planned; B204 to B213 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B184, B186, B187, B189 to B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2921,12 +2921,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       value" ([dcl.init] 17).  t() is right, and t("abc") of characters.
         a. It is refused where the member is initialised, as a local's int t[2](3, 5) is.
         b. As B66's c, and the solutions' run.
-  185. Planned (found 2026-12-27 building B165, and older than it): valid code refused.  decltype(&k<int>)
-      of a class's static member template, where no type says which function is wanted, "The address of a function
+  185. Built 2026-12-27 (found 2026-12-27 building B165, and older than it): valid code refused.  decltype(&k<int>) of
+      a class's static member template, where no type says which function is wanted, "The address of a function
       template needs its template arguments in the compiler yet"; int (*p)(int) = &k<int>; is right, and so is
       decltype(&S::k<int>) of one that isn't static ([over.over] 3, [temp.arg.explicit] 3).
         a. The arguments written choose the instance, as they do of a template outside a class.
         b. As B66's c.
+      Built: CCPP65TypeChecker::FunctionTemplateAddress asks CCPPOverloads::FindAddressedFunction, which knows a
+      class's templates, before the unit's templates by symbol, which have none of a class's.  A member of a nested
+      class names the class's static member template too.  Three cases in Clause13.txt.  Found: B212 and B213.
   186. Planned (found 2026-12-27 building B171, and older than it): valid code refused.  A parameter pack of
       templates: template<template<class> class... X> struct In;, In<A, B>, "A class template needs template
       arguments" ([temp.param] 15, [temp.variadic] 1).
@@ -3099,6 +3102,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       variable's initialiser must be a constant" ([dcl.constexpr] 1, 9).  Defined const it is taken.
         a. CCPPConstants::CheckVariable has the member's own definition.
         b. As B66's c.
+  212. For the user's word (found 2026-12-27 building B185, and older than it): a wrong answer, and valid code refused.
+      k<int> alone, of a function template, is an lvalue of the function's type: decltype(k<int>) is int (*)(int) and not
+      int(int), and auto& r = k<int>; and int (&q)(int) = k<int>; are refused ([expr.prim.general] 8, [dcl.type.simple]
+      4).  A function that is no template's is right.
+        a. decltype and a reference take the name as they do a function's.
+        b. As B66's c.
+  213. For the user's word (found 2026-12-27 building B185, and older than it): wrong code accepted.  auto p = &k; where k
+      is a function and a function template ([dcl.spec.auto] 6, [temp.deduct.call] 6).
+        a. A template of the name makes it overloaded where no type says which is wanted.
+        b. As B66's c, and the solutions' run below.
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries
   say.  In this order, with what each takes in beyond its entry:
