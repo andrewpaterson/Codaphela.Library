@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B181, C1-C3, D1 (freestanding headers) and E done; B182, planned; B183 to B203 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B182, C1-C3, D1 (freestanding headers) and E done; B183 to B203 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: my word on B183 to B203, each found building B163 to B182 and older than them
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2893,12 +2893,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       and Clause20.txt.  Built with B150 to B162 and not left for the user's word, because B158 reads
       add_lvalue_reference<void>::type as the type it is, and TestLibc65's type_traits program then got the wrong
       answer the header had given all along.
-  182. Planned (added 2026-12-27, the user's standing rule; found building B181, and older than it): wrong code
-      accepted.  A declaration that nothing uses isn't asked whether its type can be: typedef int&* R;, void F(int&*
-      r);, typedef void A[3]; and void F(void& r); are refused only where the name is used ([dcl.ptr] 4, [dcl.array]
-      1, [dcl.ref] 1).
+  182. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B181, and older than it): wrong
+      code accepted.  A declaration that nothing uses isn't asked whether its type can be: typedef int&* R;, void
+      F(int&* r);, typedef void A[3]; and void F(void& r); are refused only where the name is used ([dcl.ptr] 4,
+      [dcl.array] 1, [dcl.ref] 1).
         a. The checker of declarations works out the type of each.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPDeclarators::CheckForm walks a declaration's type, asking what GetDeclaratorType does of a type that
+      is used (the checks are shared, CheckPointer, CheckElement and IsReturnable), without working out bounds or
+      laying out classes.  CCPPUnit::CheckDeclaredTypes, which was CheckTypedefBounds, asks it of typedefs, aliases,
+      functions and extern variables in a namespace, a block and a class template's instance, and of every member when
+      a class is defined.  A parameter or a variable of void, and a pointer to a member that is void or a reference,
+      are refused with them.  A function template's own declaration is asked only when an instance is made, as C++14
+      lets it be.  Seventeen cases in Clause08.txt.
   183. For the user's word (found 2026-12-27 building B167, and older than it): a wrong answer.
       __is_trivially_constructible(T, T&) is true where T has template<class U> T(U&&), which takes a T& better than
       the copy constructor does, and isn't trivial ([over.match.best] 1).

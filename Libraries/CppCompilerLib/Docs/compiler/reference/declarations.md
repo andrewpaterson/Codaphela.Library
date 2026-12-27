@@ -259,7 +259,7 @@ An unnamed class or enumeration declared in a `typedef` takes the typedef's name
 ([Basic Concepts](basic.md#program-and-linkage)).
 
 The bounds of the arrays a typedef names are worked out where the typedef is declared, though
-nothing uses it ([dcl.array] p1, [`CCPPUnit::CheckTypedefBounds`]).  So these are refused:
+nothing uses it ([dcl.array] p1, [`CCPPUnit::CheckDeclaredTypes`]).  So these are refused:
 
 - `typedef char C[-1];` at namespace scope (`#!case DclTypedefBoundRefused`), in a class
   (`#!case DclTypedefBoundMemberRefused`) and in a function (`#!case DclTypedefBoundLocalRefused`);

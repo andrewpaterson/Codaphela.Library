@@ -352,7 +352,7 @@ public:
 	bool					Supported(SCPP65Type* psType, CCPPSyntax* pcNode);
 	bool					AllocateLocals(CCPPSyntax* pcNode);
 	bool					CheckTypedefs(CCPPSyntaxSimpleDeclaration* pcDeclaration);
-	bool					CheckTypedefBounds(CCPPSyntax* pcDeclaration);
+	bool					CheckDeclaredTypes(CCPPSyntax* pcDeclaration, bool bObjects);
 	bool					AnonymousLocal(CCPPSyntaxClassSpecifier* pcSpecifier);
 	bool					StaticAssert(CCPPSyntaxStaticAssert* pcAssert);
 	bool					ClassStaticAsserts(CCPPSyntaxClassSpecifier* pcSpecifier);

@@ -30,6 +30,17 @@ class CCPPDiagnostics;
 struct SCPPBinding;
 
 
+//What a type is, as far as what a declarator may make of it goes.
+enum ECPPTypeForm
+{
+	CPPTF_Object,		//A number, a pointer, an enum or a class; and what isn't known.
+	CPPTF_Void,
+	CPPTF_Reference,
+	CPPTF_Array,
+	CPPTF_Function,
+};
+
+
 //Turns what a declaration says into a type: the specifiers give the type it starts from (int, a class, a
 //typedef, a template parameter's argument), and the declarator makes pointers, references, arrays and functions
 //of it.  It asks the unit what a name is and where the compiler is; it keeps nothing itself.
@@ -53,7 +64,13 @@ public:
 	bool					GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArrayCPP65Types* papsTypes, CArraySyntax* papcDefaults);
 	bool					ParameterDeclares(CCPPSyntaxParameter* pcParameter, CArrayCPP65Types* papsTypes);
 	bool					IsWholeVoid(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntaxParameter* pcParameter);
-	bool					IsReturnable(SCPP65Type* psReturn, CCPPSyntax* pcNode);
+	ECPPTypeForm			FormOf(SCPP65Type* psType);
+	bool					IsReturnable(ECPPTypeForm eReturn, CCPPSyntax* pcNode);
+	bool					CheckPointer(ECPPTypeForm eForm, CCPPSyntaxDeclarator* pcDeclarator, size uiPointer, CCPPSyntax* pcNode);
+	bool					CheckElement(ECPPTypeForm eElement, CCPPSyntax* pcNode);
+	bool					CheckForm(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode, ECPPTypeForm* peForm);
+	bool					CheckFunctionForm(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax* pcNode, ECPPTypeForm* peReturn);
+	ECPPTypeForm			BaseForm(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntax* pcNode);
 	bool					CheckBounds(CCPPSyntaxDeclarator* pcDeclarator);
 	int						GetInitialiserCount(CCPPSyntax* pcInitialiser, SCPP65Type* psElement);
 	SCPP65Type*				GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntax* pcNode);

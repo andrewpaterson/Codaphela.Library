@@ -173,31 +173,17 @@ SCPP65Type* CCPPDeclarators::GetDeclaratorType(SCPP65Type* psType, CCPPSyntaxDec
 	for (i = 0; i < pcDeclarator->NumPointers(); i++)
 	{
 		pcPointer = pcDeclarator->GetPointer(i);
+		if (!CheckPointer(FormOf(psType), pcDeclarator, i, pcNode))
+		{
+			return NULL;
+		}
 		switch (pcPointer->meKind)
 		{
 		case CPPP_Pointer:
-			if (psType->IsReference())
-			{
-				//[dcl.ptr] 4
-				mpcDiagnostics->Error(pcNode, "A pointer to a reference can't be declared");
-				return NULL;
-			}
 			psType = mpcUnit->QualifiedPointer(mpcUnit->GetTypes()->Pointer(psType), pcPointer);
 			break;
 		case CPPP_Reference:
 		case CPPP_RValueReference:
-			if ((i > 0) && ((pcDeclarator->GetPointer(i - 1)->meKind == CPPP_Reference) || (pcDeclarator->GetPointer(i - 1)->meKind == CPPP_RValueReference)))
-			{
-				//Written out, int& & r: one a typedef or a template's parameter brings is the one reference.  [dcl.ref] 5, 6
-				mpcDiagnostics->Error(pcNode, "A reference to a reference can't be declared");
-				return NULL;
-			}
-			if (psType->IsVoid())
-			{
-				//[dcl.ref] 1
-				mpcDiagnostics->Error(pcNode, "A reference to void can't be declared");
-				return NULL;
-			}
 			psType = mpcUnit->GetTypes()->Reference(psType, pcPointer->meKind == CPPP_RValueReference);
 			break;
 		case CPPP_MemberPointer:
@@ -274,10 +260,8 @@ SCPP65Type* CCPPDeclarators::GetDeclaratorType(SCPP65Type* psType, CCPPSyntaxDec
 			mpcDiagnostics->Error(pcNode, "The string has more characters, with its end, than the array has elements");
 			return NULL;
 		}
-		if (psType->IsVoid() || psType->IsReference() || psType->IsFunction())
+		if (!CheckElement(FormOf(psType), pcNode))
 		{
-			//[dcl.array] 1
-			mpcDiagnostics->Error(pcNode, "An array's elements can't be void, references or functions");
 			return NULL;
 		}
 		psType = mpcUnit->GetTypes()->Array(psType, (int)lliCount);
@@ -293,13 +277,190 @@ SCPP65Type* CCPPDeclarators::GetDeclaratorType(SCPP65Type* psType, CCPPSyntaxDec
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a function may return a psReturn: not an array or a function,
-// which is an error (and false).  [dcl.fct] 8
+// What a type is, as far as what a declarator may make of it goes.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPDeclarators::IsReturnable(SCPP65Type* psReturn, CCPPSyntax* pcNode)
+ECPPTypeForm CCPPDeclarators::FormOf(SCPP65Type* psType)
 {
-	return !(psReturn->IsArray() || psReturn->IsFunction()) || mpcDiagnostics->Error(pcNode, "A function can't return an array or a function: it returns a pointer or a reference to one");
+	if (psType->IsVoid())
+	{
+		return CPPTF_Void;
+	}
+	if (psType->IsReference())
+	{
+		return CPPTF_Reference;
+	}
+	if (psType->IsArray())
+	{
+		return CPPTF_Array;
+	}
+	return psType->IsFunction() ? CPPTF_Function : CPPTF_Object;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function may return a type of the form: not an array or a
+// function, which is an error (and false).  [dcl.fct] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::IsReturnable(ECPPTypeForm eReturn, CCPPSyntax* pcNode)
+{
+	return ((eReturn != CPPTF_Array) && (eReturn != CPPTF_Function)) || mpcDiagnostics->ErrorOnce(pcNode, "A function can't return an array or a function: it returns a pointer or a reference to one");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a declarator's pointer or reference uiPointer can be made of a
+// type of the form, or an error.  Two references written out, int& & r, are
+// wrong: one a typedef or a template's parameter brings is the one
+// reference.  [dcl.ptr] 4, [dcl.ref] 1, 5, 6, [dcl.mptr] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::CheckPointer(ECPPTypeForm eForm, CCPPSyntaxDeclarator* pcDeclarator, size uiPointer, CCPPSyntax* pcNode)
+{
+	ECPPPointer	eKind;
+	ECPPPointer	ePrevious;
+
+	eKind = pcDeclarator->GetPointer(uiPointer)->meKind;
+	if ((eKind == CPPP_Reference) || (eKind == CPPP_RValueReference))
+	{
+		ePrevious = (uiPointer > 0) ? pcDeclarator->GetPointer(uiPointer - 1)->meKind : CPPP_Pointer;
+		if ((ePrevious == CPPP_Reference) || (ePrevious == CPPP_RValueReference))
+		{
+			return mpcDiagnostics->ErrorOnce(pcNode, "A reference to a reference can't be declared");
+		}
+		return (eForm != CPPTF_Void) || mpcDiagnostics->ErrorOnce(pcNode, "A reference to void can't be declared");
+	}
+	if (eForm == CPPTF_Reference)
+	{
+		return mpcDiagnostics->ErrorOnce(pcNode, "A pointer to a reference can't be declared");
+	}
+	return (eKind != CPPP_MemberPointer) || (eForm != CPPTF_Void) || mpcDiagnostics->ErrorOnce(pcNode, "A pointer to a member that is void can't be declared");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an array's elements can be of the form, or an error.
+// [dcl.array] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::CheckElement(ECPPTypeForm eElement, CCPPSyntax* pcNode)
+{
+	return (eElement == CPPTF_Object) || (eElement == CPPTF_Array) || mpcDiagnostics->ErrorOnce(pcNode, "An array's elements can't be void, references or functions");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The form of the type the specifiers name.  The type itself is worked out,
+// saying nothing, only where a name can be of any (a typedef, a template's
+// parameter) or decltype gives it.  One that isn't known is an object's.
+//
+//////////////////////////////////////////////////////////////////////////
+ECPPTypeForm CCPPDeclarators::BaseForm(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntax* pcNode)
+{
+	CCPPSyntaxTypeSpecifier*	pcType;
+	CCPPSymbol*					pcSymbol;
+	SCPP65Type*					psType;
+
+	pcType = pcSpecifiers ? pcSpecifiers->mpcType : NULL;
+	if (!pcType)
+	{
+		return (pcSpecifiers && (pcSpecifiers->muiTypeKeywords & CPPTK_VOID)) ? CPPTF_Void : CPPTF_Object;
+	}
+	if (pcType->GetKind() == CPPS_NamedTypeSpecifier)
+	{
+		pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName->mpcSymbol;
+		if (pcSymbol && ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_ClassTemplate) || (pcSymbol->meKind == CPPSK_Enum)))
+		{
+			return CPPTF_Object;
+		}
+	}
+	else if ((pcType->GetKind() != CPPS_DecltypeSpecifier) || IsDecltypeAuto(pcSpecifiers))
+	{
+		return CPPTF_Object;
+	}
+	mpcDiagnostics->BeginSilentTrial();
+	psType = GetBaseType(pcSpecifiers, pcNode);
+	mpcDiagnostics->EndSilentTrial();
+	return psType ? FormOf(psType) : CPPTF_Object;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the type of a declaration that nothing may ask for can be, as
+// GetDeclaratorType finds when it is: no pointer to a reference, array of
+// references, function that returns an array, and so on, in the type or a
+// function's parameters.  An error for one that can't.  Its form is in
+// *peForm.  Array bounds aren't worked out, nor classes laid out.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::CheckForm(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode, ECPPTypeForm* peForm)
+{
+	CCPPSyntaxNameComponent*	pcLast;
+	CCPPSyntax*					pcSuffix;
+	size						i;
+
+	*peForm = BaseForm(pcSpecifiers, pcNode);
+	pcLast = (pcDeclarator && pcDeclarator->GetName()) ? pcDeclarator->GetName()->GetLast() : NULL;
+	if (pcLast && (pcLast->meKind == CPPNC_Conversion) && pcLast->mpcType && !CheckForm(pcLast->mpcType->mpcSpecifiers, pcLast->mpcType->mpcDeclarator, pcNode, peForm))
+	{
+		//operator int&*(): what it returns is in its name.
+		return false;
+	}
+	for (; pcDeclarator; pcDeclarator = pcDeclarator->mpcNested)
+	{
+		for (i = 0; i < pcDeclarator->NumPointers(); i++)
+		{
+			if (!CheckPointer(*peForm, pcDeclarator, i, pcNode))
+			{
+				return false;
+			}
+			*peForm = ((pcDeclarator->GetPointer(i)->meKind == CPPP_Reference) || (pcDeclarator->GetPointer(i)->meKind == CPPP_RValueReference)) ? CPPTF_Reference : CPPTF_Object;
+		}
+		for (i = pcDeclarator->macpSuffixes.NumElements(); i > 0; i--)
+		{
+			pcSuffix = pcDeclarator->macpSuffixes.GetPtr(i - 1);
+			if (!((pcSuffix->GetKind() == CPPS_FunctionSuffix) ? CheckFunctionForm((CCPPSyntaxFunctionSuffix*)pcSuffix, pcNode, peForm) : CheckElement(*peForm, pcNode)))
+			{
+				return false;
+			}
+			*peForm = (pcSuffix->GetKind() == CPPS_FunctionSuffix) ? CPPTF_Function : CPPTF_Array;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CheckForm for a function's parameters and what it returns, *peReturn, but
+// for one that says it after them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::CheckFunctionForm(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax* pcNode, ECPPTypeForm* peReturn)
+{
+	CCPPSyntaxParameter*	pcParameter;
+	ECPPTypeForm			eParameter;
+	size					i;
+
+	if (pcSuffix->mpcTrailingReturn && !CheckForm(pcSuffix->mpcTrailingReturn->mpcSpecifiers, pcSuffix->mpcTrailingReturn->mpcDeclarator, pcNode, peReturn))
+	{
+		return false;
+	}
+	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
+	{
+		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
+		if (!CheckForm(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter, &eParameter) || ((eParameter == CPPTF_Void) && !IsWholeVoid(pcSuffix, pcParameter)))
+		{
+			return false;
+		}
+	}
+	return IsReturnable(*peReturn, pcNode);
 }
 
 
@@ -316,7 +477,7 @@ bool CCPPDeclarators::IsWholeVoid(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax
 	{
 		return true;
 	}
-	return mpcDiagnostics->Error(pcParameter, "A parameter can't be void: (void) alone, with no name, is no parameters");
+	return mpcDiagnostics->ErrorOnce(pcParameter, "A parameter can't be void: (void) alone, with no name, is no parameters");
 }
 
 
@@ -355,7 +516,7 @@ SCPP65Type* CCPPDeclarators::GetFunctionType(SCPP65Type* psReturn, CCPPSyntaxFun
 	CArrayCPP65Types	apsParameters;
 	SCPP65Type*			psType;
 
-	if (!IsReturnable(psReturn, pcNode))
+	if (!IsReturnable(FormOf(psReturn), pcNode))
 	{
 		return NULL;
 	}

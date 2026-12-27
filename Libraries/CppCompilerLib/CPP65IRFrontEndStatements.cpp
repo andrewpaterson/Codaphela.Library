@@ -394,7 +394,7 @@ bool CCPP65IRFrontEnd::DeclarationStatement(CCPPSyntaxDeclarationStatement* pcSt
 		return bResult;
 	}
 	mpcDiagnostics->BeginLoud();
-	bResult = mpcUnit->CheckTypedefBounds(pcStatement->mpcDeclaration);
+	bResult = mpcUnit->CheckDeclaredTypes(pcStatement->mpcDeclaration, false);
 	mpcDiagnostics->EndLoud();
 	if (!bResult || (pcStatement->mpcDeclaration && mpcUnit->IsScopeDeclaration(pcStatement->mpcDeclaration)))
 	{

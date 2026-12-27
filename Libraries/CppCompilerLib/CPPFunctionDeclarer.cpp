@@ -237,7 +237,7 @@ bool CCPPFunctionDeclarer::ReadSignature(SCPPSignature* psSignature)
 	{
 		//auto: the type is worked out once the function is known (ResolveReturn).
 		psSignature->psReturn = bUndeduced ? &mpcTypes->msUndeduced : ReturnDeclaratorType(mpcDeclarators->GetType(psSignature->pcTypeSpecifiers, NULL, pcDeclarator, NULL), pcDeclarator);
-		if (!psSignature->psReturn || !mpcDeclarators->IsReturnable(psSignature->psReturn, pcDeclarator))
+		if (!psSignature->psReturn || !mpcDeclarators->IsReturnable(mpcDeclarators->FormOf(psSignature->psReturn), pcDeclarator))
 		{
 			return false;
 		}

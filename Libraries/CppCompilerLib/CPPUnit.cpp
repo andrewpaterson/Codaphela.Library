@@ -878,7 +878,7 @@ bool CCPPUnit::Declaration(CCPPSyntax* pcDeclaration, bool bOutside)
 		mcBinder.AddOperatorUsing((CCPPSyntaxUsingDeclaration*)pcDeclaration);
 		break;
 	case CPPS_AliasDeclaration:
-		bResult &= CheckTypedefBounds(pcDeclaration);
+		bResult &= CheckDeclaredTypes(pcDeclaration, false);
 		break;
 	case CPPS_EmptyDeclaration:
 		break;
@@ -1846,7 +1846,7 @@ bool CCPPUnit::CheckTypedefs(CCPPSyntaxSimpleDeclaration* pcDeclaration)
 	size						i;
 	bool						bResult;
 
-	bResult = CheckTypedefBounds(pcDeclaration);
+	bResult = CheckDeclaredTypes(pcDeclaration, false);
 	for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
 	{
 		pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(i);
@@ -1898,32 +1898,61 @@ bool CCPPUnit::CheckTypedefs(CCPPSyntaxSimpleDeclaration* pcDeclaration)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bounds of the arrays a typedef or an alias names, wherever it is
-// declared: they are wrong whether or not it is used.  True for any other
-// declaration.  [dcl.array] 1
+// The types of a declaration that may never be used, wherever it is: a
+// typedef's or an alias's, a function's, one that is extern, and with
+// bObjects any variable's or member's.  They are wrong whether or not
+// anything asks for them: a pointer to a reference (CCPPDeclarators::
+// CheckForm), an object of void, or an array a typedef names whose bound is
+// no constant above 0.  [dcl.ptr] 4, [dcl.array] 1, [dcl.fct] 8
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPUnit::CheckTypedefBounds(CCPPSyntax* pcDeclaration)
+bool CCPPUnit::CheckDeclaredTypes(CCPPSyntax* pcDeclaration, bool bObjects)
 {
 	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntaxFunctionDefinition*	pcFunction;
+	CCPPSyntaxInitDeclarator*		pcInit;
 	CCPPSyntaxTypeId*				pcType;
+	ECPPTypeForm					eForm;
 	size							i;
+	uint32							uiFlags;
 	bool							bResult;
 
 	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_AliasDeclaration))
 	{
 		pcType = ((CCPPSyntaxAliasDeclaration*)pcDeclaration)->mpcType;
-		return !pcType || mcDeclarators.CheckBounds(pcType->mpcDeclarator);
+		return !pcType || (mcDeclarators.CheckBounds(pcType->mpcDeclarator) && mcDeclarators.CheckForm(pcType->mpcSpecifiers, pcType->mpcDeclarator, pcType, &eForm));
+	}
+	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_FunctionDefinition))
+	{
+		pcFunction = (CCPPSyntaxFunctionDefinition*)pcDeclaration;
+		return mcDeclarators.CheckForm(pcFunction->mpcSpecifiers, pcFunction->mpcDeclarator, pcFunction->mpcDeclarator, &eForm);
 	}
 	pcSimple = CCPPSyntaxSimpleDeclaration::Of(pcDeclaration);
-	if (!pcSimple || !pcSimple->mpcSpecifiers || !(pcSimple->mpcSpecifiers->muiFlags & CPPDS_TYPEDEF))
+	if (!pcSimple)
 	{
 		return true;
 	}
 	bResult = true;
+	uiFlags = pcSimple->mpcSpecifiers ? pcSimple->mpcSpecifiers->muiFlags : 0;
 	for (i = 0; i < pcSimple->macpDeclarators.NumElements(); i++)
 	{
-		bResult &= mcDeclarators.CheckBounds(((CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(i))->mpcDeclarator);
+		pcInit = (CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(i);
+		if (!pcInit->mpcDeclarator || (!bObjects && !(uiFlags & (CPPDS_TYPEDEF | CPPDS_EXTERN)) && !pcInit->mpcDeclarator->IsFunction()))
+		{
+			continue;
+		}
+		if (uiFlags & CPPDS_TYPEDEF)
+		{
+			bResult &= mcDeclarators.CheckBounds(pcInit->mpcDeclarator);
+		}
+		if (!mcDeclarators.CheckForm(pcSimple->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, &eForm))
+		{
+			bResult = false;
+		}
+		else if ((eForm == CPPTF_Void) && !(uiFlags & (CPPDS_TYPEDEF | CPPDS_FRIEND)))
+		{
+			bResult &= mcDiagnostics.ErrorOnce(pcInit, "A variable or a member can't be void");
+		}
 	}
 	return bResult;
 }
@@ -1931,9 +1960,9 @@ bool CCPPUnit::CheckTypedefBounds(CCPPSyntax* pcDeclaration)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The static_asserts and the typedefs among a class's members, when the class is defined: it
-// may never be laid out, and they are wrong all the same.  [dcl.dcl] 6,
-// [dcl.array] 1
+// The static_asserts among a class's members, and the types they are
+// declared with, when the class is defined: it may never be laid out, and
+// they are wrong all the same.  [dcl.dcl] 6, [dcl.array] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnit::ClassStaticAsserts(CCPPSyntaxClassSpecifier* pcSpecifier)
@@ -1954,7 +1983,7 @@ bool CCPPUnit::ClassStaticAsserts(CCPPSyntaxClassSpecifier* pcSpecifier)
 		{
 			bResult &= mcEnums.CheckEnumerators(((CCPPSyntaxSimpleDeclaration*)pcMember)->mpcSpecifiers->mpcType);
 		}
-		bResult &= CheckTypedefBounds(pcMember);
+		bResult &= CheckDeclaredTypes(pcMember, true);
 	}
 	return bResult;
 }

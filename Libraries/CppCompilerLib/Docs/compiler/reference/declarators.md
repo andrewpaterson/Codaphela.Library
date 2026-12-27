@@ -49,6 +49,36 @@ type as the type-id it stands for ([dcl.name] p2): with `typedef int Row[3]`, `R
 `int (*)[3]`, and a cast to a pointer to a function or to an array works as written
 (`#!case DclTypeNames`).
 
+### Types that can't be
+
+<!-- tests DclForm* -->
+
+There is no pointer to a reference, reference to a reference or to `void`, array of references, of
+`void` or of functions, pointer to a member that is `void` or a reference, or function that returns
+an array or a function ([dcl.ptr] p4, [dcl.ref] p1, p5, [dcl.array] p1, [dcl.mptr] p3, [dcl.fct] p8).
+Nor is there a parameter, a variable or a member of `void`; `(void)` alone is no parameters.
+
+A declaration of one is refused whether or not anything uses it:
+
+- a typedef or an alias, in a namespace, a class or a block
+  (`#!case DclFormTypedefPointerToReferenceRefused`, `#!case DclFormTypedefArrayRefused`,
+  `#!case DclFormTypedefArrayOfReferencesRefused`, `#!case DclFormTypedefMemberPointerRefused`,
+  `#!case DclFormAliasReferenceToVoidRefused`, `#!case DclFormMemberTypedefRefused`,
+  `#!case DclFormLocalRefused`), a typedef of another's type too
+  (`#!case DclFormTypedefOfTypedefRefused`);
+- a function's parameters, and theirs (`#!case DclFormParameterRefused`,
+  `#!case DclFormParameterOfParameterRefused`, `#!case DclFormParameterVoidRefused`), and what it
+  returns (`#!case DclFormReturnsArrayRefused`, `#!case DclFormTrailingReturnRefused`);
+- a variable declared `extern` (`#!case DclFormExternRefused`), and a member of a class nothing uses
+  (`#!case DclFormMemberFunctionRefused`);
+- a member of a class template's instance, the instance made or not used beyond that
+  (`#!case DclFormInstanceRefused`).
+
+`#!case DclFormsTaken` has the types near these that can be.  A function template that has no
+instance isn't asked, as C++14 lets a compiler leave it ([temp.res] p8).
+[`CCPPUnit::CheckDeclaredTypes`] is asked of each declaration, and [`CCPPDeclarators::CheckForm`]
+goes through its type without working out bounds or laying out classes.
+
 ## Ambiguity resolution
 
 <!-- tests DclAmbiguityFunctionOrObject DclAmbiguityStatement DclAmbiguityTypeId
@@ -1129,8 +1159,6 @@ The compiler accepts these, which C++14 refuses:
 
 - Narrowing conversions in braces in a constructor's arguments, a `return`, from an enumeration,
   to `bool`, and of constants converted to a floating type ([Narrowing](#narrowing)).
-- A type that can't be, in a declaration that nothing uses: `typedef int&* R;`, `void F(int&* r);`,
-  `typedef void A[3];` and `void F(void& r);` ([dcl.ptr] p4, [dcl.array] p1; tried).
 - A class defined in a parameter's type, `int f(struct T { int a; } t)` ([dcl.fct] p9,
   `#!case TestCPPDclTakenByTheCompiler`).
 - A default argument on a pointer to a function's parameter
