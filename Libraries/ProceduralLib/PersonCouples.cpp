@@ -296,6 +296,7 @@ void CPersonWorld::WearDown(SCouple* psCouple)
 	auiBoth[0] = psCouple->uiWho;
 	auiBoth[1] = psCouple->uiOther;
 	iChance = PATCH_IN_1000;
+	psTie = NULL;
 	for (ui = 0; ui < 2; ui++)
 	{
 		psTie = mpTies->Find(auiBoth[ui], auiBoth[1 - ui]);
