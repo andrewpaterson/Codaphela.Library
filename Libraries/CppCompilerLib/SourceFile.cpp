@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/FileUtil.h"
 #include "CPPNameCharacters.h"
 #include "Library.h"
+#include "LiteralHelper.h"
 #include "SourceFile.h"
 #include "PPTokenMemory.h"
 
@@ -373,7 +374,7 @@ void CSourceFile::ReplaceTrigraphs(void)
 					{
 						uiPrefix = 3;
 					}
-					else if ((uiLength >= 2) && ((szDest.GetChar(uiLength - 2) == 'u') || (szDest.GetChar(uiLength - 2) == 'U') || (szDest.GetChar(uiLength - 2) == 'L')))
+					else if ((uiLength >= 2) && IsLiteralPrefixLetter(szDest.GetChar(uiLength - 2)))
 					{
 						uiPrefix = 2;
 					}

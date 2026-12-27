@@ -344,6 +344,17 @@ const char* NumberLiteralError(ENumberLiteralResult eResult)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// L, u and U: each is a literal's prefix alone.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsLiteralPrefixLetter(char c)
+{
+	return (c == 'L') || (c == 'u') || (c == 'U');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the uiLength characters at sz are the prefix of a string
 // literal (bString) or a character literal: u8, u, U or L, and for a
 // string R after one of them or alone.  [lex.ccon], [lex.string]
@@ -361,7 +372,7 @@ bool IsLiteralPrefix(const char* sz, size uiLength, bool bString)
 	}
 	if (uiLength == 1)
 	{
-		return (sz[0] == 'L') || (sz[0] == 'u') || (sz[0] == 'U');
+		return IsLiteralPrefixLetter(sz[0]);
 	}
 	return (uiLength == 2) && (sz[0] == 'u') && (sz[1] == '8');
 }

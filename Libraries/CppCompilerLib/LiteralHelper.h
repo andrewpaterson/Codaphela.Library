@@ -89,6 +89,7 @@ struct SCharacterLiteral
 
 ENumberLiteralResult	ParseNumberLiteral(const char* szText, size uiLength, SNumberLiteral* psLiteral);
 const char*				NumberLiteralError(ENumberLiteralResult eResult);
+bool					IsLiteralPrefixLetter(char c);
 bool					IsLiteralPrefix(const char* sz, size uiLength, bool bString);
 ECTEncoding				LiteralEncoding(const char* szText);
 bool					IsRawString(const char* szText);
