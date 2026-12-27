@@ -751,16 +751,15 @@ bool CCPPAccess::CheckProtectedObject(CCPPSyntax* pcDeclaration, CCPPClass* pcOb
 // reached through an object of pcNaming at pcNode: in pcDeclaring's own
 // members and friends it may, and in pcNaming's (the object is of their
 // class); in a member or friend of another class derived from pcDeclaring,
-// only through that class or one derived from it.  A constructor or
-// destructor, a static member, a type and an enumerator may be reached
-// through any.  [class.protected] 1
+// only through that class or one derived from it: so a constructor or a
+// destructor of pcDeclaring's makes or destroys no object of its own there,
+// only the base part of one.  A static member, a type and an enumerator may
+// be reached through any.  [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring, CCPPClass* pcNaming, CCPPSyntax* pcNode)
 {
 	CCPPSyntaxDeclarator*		pcDeclarator;
-	CCPPSyntaxName*				pcName;
-	CCPPSyntaxNameComponent*	pcComponent;
 	CCPPSyntax*					pcParent;
 	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
 	CArrayCPPClasses*			papcClasses;
@@ -778,9 +777,7 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 		return true;
 	}
 	pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclaration;
-	pcName = pcDeclarator->GetName();
-	pcComponent = pcName ? pcName->GetLast() : NULL;
-	if (!pcComponent || (pcComponent->meKind == CPPNC_Destructor) || (pcDeclaring->mpcSymbol && (pcComponent->meKind == CPPNC_Identifier) && (mpcUnit->GetComponentName(pcComponent) == pcDeclaring->mpcSymbol->mlliName)))
+	if (!pcDeclarator->GetName())
 	{
 		return true;
 	}

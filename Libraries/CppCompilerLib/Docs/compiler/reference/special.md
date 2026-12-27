@@ -1084,6 +1084,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
     ([Classes](classes.md#members-with-constructors)).
   - an object that is made and destroyed without a name, a temporary, an argument or what a function
     returns, of a class whose destructor is private or deleted (tried);
+  - a constructor that nothing calls and that gives nothing to a member or a base that can't be made
+    so ([class.base.init] p8; tried); one that is called is refused;
   - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
     can't reach its base's (tried);
   - a deleted virtual function overriding one that isn't, and the other way about (tried);

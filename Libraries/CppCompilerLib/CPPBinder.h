@@ -230,7 +230,7 @@ public:
 	bool			HasOneMember(CCPPClass* pcClass, CCPPClass* pcLookup, CCPPClass* pcDeclaring, CCPPSyntax* pcNode);
 	bool			HasOneMeaning(CCPPClass* pcClass, int64 lliName, CCPPSyntax* pcNode);
 	bool			ReachesBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pcNode);
-	bool			ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool			ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode, CCPPClass* pcObjectClass = NULL);
 	bool			IsDestructorDeleted(CCPPClass* pcClass);
 	bool			DestroysParts(CCPPClass* pcClass, bool bVariants);
 	bool			HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
@@ -239,14 +239,14 @@ public:
 	CCPPClass*		NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	bool			IsConvertible(SCPP65Type* psTo, CCPPSyntax* pcFrom);
 	CCPPFunction*	BindRangeFunction(int64 lliName, CCPPClass* pcClass, CCPPSyntax* pcRange, CCPPSyntax* pcNode);
-	bool			BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPBoundConstruction* pcBound, bool bReport);
+	bool			BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPBoundConstruction* pcBound, bool bReport, bool bBase = false);
 	bool			IsCopyList(CCPPSyntax* pcList);
 	bool			IsCopyInitialiser(CCPPSyntax* pcValue);
 	bool			IsDirectInitialiser(CCPPSyntax* pcInitialiser);
 	bool			ConstructsWithoutBraces(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			HasMemberMadeByCode(CCPPClass* pcClass);
 	bool			IsDefaultDeleted(CCPPFunction* pcConstructor, CCPPSyntax* pcNode);
-	bool			IsMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool			MakesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, CCPPSyntax* pcNode);
 	bool			IsCopyDeleted(CCPPClass* pcClass);
 	bool			IsMoveDeleted(CCPPClass* pcClass);
 	bool			IsAssignmentDeleted(CCPPClass* pcClass, bool bRvalue = false);
@@ -264,6 +264,7 @@ public:
 	bool			CopiesPart(SCPP65Type* psSource, SCPP65Type* psObject, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue);
 	CCPPSyntaxDeclarator*	DefaultedCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
 	bool			DestroysPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase);
+	bool			IsBaseInitialiser(CCPPSyntax* pcNode);
 	bool			IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment);
 	ECPPCopier		FindCopier(SCPP65Type* psSource, SCPP65Type* psObject, bool bAssignment, bool bRvalue, CCPPFunction** ppcFunction);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);

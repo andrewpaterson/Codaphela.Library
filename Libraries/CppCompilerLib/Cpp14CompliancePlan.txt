@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B169, B171, B173, B174, B178 to B181, C1-C3, D1 (freestanding headers) and E done; B170, B172, B175 to B177 and B182, planned; B183 to B197 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B170, B172, B175 to B177 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B169, B171, B173 to B175, B178 to B181, C1-C3, D1 (freestanding headers) and E done; B170, B172, B176, B177 and B182, planned; B183 to B200 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B170, B172, B176, B177 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2816,11 +2816,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       (CCPPBinder::ReachesAllocation; FindPlacementDeallocation is moved there from the IR front end), and a delete
       expression for that of the one the pointer's class names, with a virtual destructor too (ReachesDeallocation).
       ::new and ::delete ask nothing.  Nine cases in Clause12b.txt.  Found: B197.
-  175. Planned (added 2026-12-27, the user's standing rule; found building B154, and older than it): wrong code
-      accepted.  A protected constructor used for an object of its own, X x; in a member of Y : X ([class.protected]
-      1); the page of access has said so.
+  175. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B154, and older than it): wrong
+      code accepted.  A protected constructor used for an object of its own, X x; in a member of Y : X
+      ([class.protected] 1); the page of access has said so.
         a. A constructor is asked for as protected only where it makes the class's own base.
         b. As B66's c, and the solutions' run below.
+      Built: a constructor and a destructor are asked for as any member that isn't static is, on the object they make
+      or destroy (CCPPAccess::IsThroughDerived has no exception for them): a protected one of X is for the base part
+      of an object of a class derived from X, which a member initialiser that names the base makes
+      (CCPPBinder::IsBaseInitialiser, and BindConstruction's bBase from the IR front end), and for no X of its own
+      there: a variable, new, a temporary, a copy, a member and a delete or an explicit call (ReachesDestructor's
+      object).  A class's own default constructor is deleted where it can't reach a part's (MakesPart).  Thirteen
+      cases in Clause11.txt.  Found: B198 to B200.
   176. Planned (added 2026-12-27, the user's standing rule; found building B155, and older than it): wrong code
       accepted.  A friend declared = delete in a class and defined in its namespace after it ([dcl.fct.def.delete] 4).
       The other order is refused.
@@ -2960,6 +2967,21 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       struct D : S { }; ([dcl.fct.def.delete] 2, [class.dtor] 12).  G++ takes a new of a class whose operator delete is
       deleted.
         a. CCPPBinder::ReachesDeallocation refuses a deleted one, and it is asked where a virtual destructor is defined.
+        b. As B66's c, and the solutions' run below.
+  198. For the user's word (found 2026-12-27 building B175, and older than it): valid code refused.  A static data member
+      whose class's constructor is private or protected, defined outside the class: class X { X(); static X s; }; X X::s;
+      ([class.access] 6, [class.static.data] 2).  A static local of the class's own function is taken.
+        a. What makes a static member's object is asked for its access as the member's own definition.
+        b. As B66's c, and the solutions' run below.
+  199. For the user's word (found 2026-12-27 building B175, and older than it): wrong code accepted.  A function that
+      returns an object by the copy constructor the compiler writes, declared = default and private or protected where the
+      function is: the checker refuses it and a build doesn't ([class.copy] 32, [class.access] 4).
+        a. The IR front end asks CCPPBinder::ReachesCopier where a return copies.
+        b. As B66's c, and the solutions' run below.
+  200. For the user's word (found 2026-12-27 building B175, and older than it): wrong code accepted.  A constructor that
+      nothing calls and that gives nothing to a member or a base that can't be made so: struct X { X(int); }; struct Y { X
+      x; Y() { } }; and one whose constructor is private ([class.base.init] 8).  One that is called is refused.
+        a. CCPPFunctionDeclarer::CheckMemberInitialisers asks CCPPBinder::MakesPart of each part that isn't named.
         b. As B66's c, and the solutions' run below.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with

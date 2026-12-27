@@ -491,9 +491,33 @@ second base, an anonymous union and a virtual base, and converts to an `int D::*
 (`#!case MemberPointerOfBaseField`).  So N4140's `int B::* p = &D2::i;` is taken, with the rest of
 what its `D2` and `D2`'s friend may write (`#!case AccessProtectedExampleMemberPointer`).
 
-The compiler differs in one place ([where the compiler differs](#where-the-compiler-differs)):
-`B b;` in a member of `D`, with `B`'s default constructor protected, is taken.  C++14 refuses it, as
-the object made is a `B`.
+### Protected constructors and destructors
+
+<!-- tests AccessProtectedConstructor* AccessProtectedDestructor* -->
+
+A protected constructor or destructor of `B` is for the `B` part of a `D`, not for a `B` of its own:
+the object it is used on must be a `D`, as with any member function ([class.protected] p1).
+`D`'s constructors make the base with it, whether a member initialiser names the base or nothing
+does, and `D`'s destructor destroys it (`#!case AccessProtectedConstructorBase`).
+
+In a member of `D` these are refused, as the object is a `B`:
+
+- a variable, `B b;` (`#!case AccessProtectedConstructorObjectRefused`), from a list in braces too
+  (`#!case AccessProtectedConstructorListRefused`), and `new B`
+  (`#!case AccessProtectedConstructorNewRefused`);
+- a temporary, though it only initialises the base, `D() : B(B(1))`
+  (`#!case AccessProtectedConstructorTemporaryRefused`);
+- a copy, `B b(*this);` (`#!case AccessProtectedConstructorCopyRefused`), by a copy constructor
+  declared `= default` too (`#!case AccessProtectedConstructorDefaultedCopyRefused`);
+- a member of type `B` (`#!case AccessProtectedConstructorMemberRefused`), which deletes the default
+  constructor the compiler would write (`#!case AccessProtectedConstructorImplicitMemberRefused`,
+  [`CCPPBinder::MakesPart`]);
+- `delete p` (`#!case AccessProtectedDestructorDeleteRefused`) and `p->~B()`
+  (`#!case AccessProtectedDestructorCallRefused`) with `p` a `B*`.
+
+A friend of `D` has the same rule (`#!case AccessProtectedConstructorFriendRefused`), and so has a
+template's instance (`#!case AccessProtectedConstructorInstanceRefused`).
+[`CCPPAccess::IsThroughDerived`] says whether the object is one the use may reach.
 
 ## Virtual functions
 
@@ -605,8 +629,8 @@ The compiler accepts these, which C++14 refuses:
   members, and a friend `Box<int>` makes every instance a friend.
 - A type, static data member or enumerator that a class has from a private or protected base,
   named alone in a class derived from that class ([Base classes](#base-classes)).
-- A protected constructor of a base making an object of the base in a member of the derived class
-  ([Protected members](#protected-members)).
+- A `return` that copies an object by a private or protected copy constructor declared `= default`
+  (tried).
 - A private or protected nested class as a base of a class with no right to it; a private member
   in a constant worked out at compile time or in a default argument of a function that isn't
   called; and an access specifier changing a member's access when it is declared again
@@ -623,6 +647,9 @@ It refuses these, which C++14 takes:
 
 - The uses a friend `typedef` of a class or a friend template parameter would allow
   ([class.friend] p3).
+- A static data member defined outside its class, `X X::s;`, where the constructor of its class is
+  private or protected ([class.access] p6; tried).  A static local of one of the class's own
+  functions is taken.
 
 ## Not supported
 

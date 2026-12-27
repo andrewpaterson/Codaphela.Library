@@ -1375,7 +1375,7 @@ bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass
 	size					uiErrors;
 
 	papcArguments = mpcUnit->GetPacks()->ExpandArguments(papcArguments);
-	if (!papcArguments || !mpcUnit->GetBinder()->BindConstruction(pcClass, papcArguments, mpcCPPFunction->mpcDefinition, &cBound, false))
+	if (!papcArguments || !mpcUnit->GetBinder()->BindConstruction(pcClass, papcArguments, mpcCPPFunction->mpcDefinition, &cBound, false, mpcBaseObject == pcClass))
 	{
 		//Why it can't be made is said where the type checker is asked: of an expression, and of a variable's
 		//declaration (CCPPUnit::CheckDeclared).  It isn't asked of a base or a member its constructor gives
@@ -1384,7 +1384,7 @@ bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass
 		if (papcArguments)
 		{
 			mpcDiagnostics->BeginLoud();
-			mpcUnit->GetBinder()->BindConstruction(pcClass, papcArguments, mpcCPPFunction->mpcDefinition, &cBound, true);
+			mpcUnit->GetBinder()->BindConstruction(pcClass, papcArguments, mpcCPPFunction->mpcDefinition, &cBound, true, mpcBaseObject == pcClass);
 			mpcDiagnostics->EndLoud();
 		}
 		return (mpcDiagnostics->GetErrors()->NumErrors() > uiErrors) ? false : Unsupported(__FILE__, __LINE__);

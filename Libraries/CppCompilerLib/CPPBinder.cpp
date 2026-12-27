@@ -672,6 +672,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	CCPPSyntax*					pcCallee;
 	CCPPSyntax*					pcObject;
 	CCPPClass*					pcClass;
+	CCPPClass*					pcObjectClass;
 	CCPPClass*					pcLookup;
 	CCPPClass*					pcThis;
 	CCPPClass*					pcInClass;
@@ -692,6 +693,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	pcIn = mpcUnit->GetClosures()->OuterFunction();
 	pcInClass = mpcUnit->GetClosures()->MemberClass();
 	pcClass = NULL;
+	pcObjectClass = pcInClass;
 	pcObject = NULL;
 	bArrow = false;
 	bVirtual = true;
@@ -730,6 +732,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		{
 			return;
 		}
+		pcObjectClass = pcClass;
 		pcObject = pcMember->mpcObject;
 		pcName = pcMember->mpcName;
 
@@ -768,7 +771,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 			mpcDiagnostics->Error(pcCallee, "This destructor call is not supported by the compiler yet");
 			return;
 		}
-		if (!ReachesDestructor(pcClass, pcCallee))
+		if (!ReachesDestructor(pcClass, pcCallee, pcObjectClass))
 		{
 			return;
 		}
@@ -2552,9 +2555,9 @@ bool CCPPBinder::ConstructsWithoutBraces(CCPPClass* pcClass, CArraySyntax* papcA
 {
 	CCPPBoundConstruction	cBound;
 
-	if ((papcArguments->NumElements() == 0) || !BindConstruction(pcClass, papcArguments, pcNode, &cBound, false))
+	if ((papcArguments->NumElements() == 0) || !BindConstruction(pcClass, papcArguments, pcNode, &cBound, false, true))
 	{
-		//(What doesn't bind is reported where it is made.)
+		//(What doesn't bind, or is protected, is reported where it is made.)
 		return true;
 	}
 	return (cBound.meHow != CPPBO_Aggregate) || mpcDiagnostics->ReportOnce(pcNode, "The class has no constructor for this: its members are given values by a list in braces");
@@ -2664,7 +2667,7 @@ CCPPSyntaxDeclarator* CCPPBinder::DefaultedCopier(CCPPClass* pcClass, bool bAssi
 // Whether an object of the class may be copied or moved (assigned,
 // bAssignment) at pcNode by what the compiler writes for it: one that is
 // declared = default has the access of its declaration.  pcAssigned is the
-// class of the object assigned, NULL for this's or one made.  An error, and
+// class of the object assigned, NULL for this's.  An error, and
 // false, if not.  [class.access] 4, [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2673,6 +2676,11 @@ bool CCPPBinder::ReachesCopier(CCPPClass* pcClass, CCPPClass* pcAssigned, bool b
 	CCPPSyntaxDeclarator*	pcDeclarator;
 
 	pcDeclarator = DefaultedCopier(pcClass, bAssignment, bRvalue);
+	if (!bAssignment && !IsBaseInitialiser(pcNode))
+	{
+		//An object of its own.
+		pcAssigned = pcClass;
+	}
 	return !pcDeclarator || (mcAccess.Check(pcDeclarator, pcClass, pcNode) && mcAccess.CheckProtectedObject(pcDeclarator, pcAssigned, pcNode));
 }
 
@@ -3280,7 +3288,7 @@ bool CCPPBinder::UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing)
 //
 // Whether a base of a class that declares no constructor, or a field
 // without a default member initialiser, is an object of a class that can't
-// be made with no arguments (IsMadeByDefault), or any part of the class one
+// be made with no arguments (MakesPart), or any part of the class one
 // that it can't destroy (DestroysParts), as a constructor does where a later
 // part's throws: the class's implicit default constructor is then deleted.
 // A union's members have a rule of their own (HasMemberMadeByCode).
@@ -3299,7 +3307,7 @@ bool CCPPBinder::HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
 	}
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		if (!IsMadeByDefault(pcClass->macBases.Get(i)->pcClass, pcNode))
+		if (!MakesPart(pcClass->macBases.Get(i)->pcClass, pcClass, true, pcNode))
 		{
 			return true;
 		}
@@ -3312,7 +3320,7 @@ bool CCPPBinder::HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
 			continue;
 		}
 		psType = psField->psType->InnermostElement();
-		if (psType->IsClass() && !IsMadeByDefault(psType->pcClass, pcNode))
+		if (psType->IsClass() && !MakesPart(psType->pcClass, pcClass, false, pcNode))
 		{
 			return true;
 		}
@@ -3337,30 +3345,32 @@ bool CCPPBinder::IsDefaultDeleted(CCPPFunction* pcConstructor, CCPPSyntax* pcNod
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether an object of the class can be made with no arguments: by a
-// constructor that takes none (not a deleted one) or, where it declares
-// none, as its own parts can be.  Asked quietly.
+// Whether the default constructor the compiler writes for pcFrom can make
+// its part of class pcPart, a base (bBase) or a field, with no arguments: by
+// a constructor that takes none, isn't deleted and that pcFrom reaches or,
+// where the part's class declares none, as its own parts can be.  Asked
+// quietly.  [class.ctor] 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBinder::IsMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
+bool CCPPBinder::MakesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, CCPPSyntax* pcNode)
 {
 	CArraySyntax	apcNone;
 	CCPPFunction*	pcConstructor;
 
-	if (pcClass->mbUnion || pcClass->mpsLambda || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	if (pcPart->mbUnion || pcPart->mpsLambda || !mpcUnit->GetClasses()->CompleteClass(pcPart, pcNode))
 	{
 		return true;
 	}
-	if (!pcClass->mbConstructors)
+	if (!pcPart->mbConstructors)
 	{
-		return !HasPartNotMadeByDefault(pcClass, pcNode);
+		return !HasPartNotMadeByDefault(pcPart, pcNode);
 	}
 	apcNone.Init();
 	mpcDiagnostics->BeginQuiet();
-	pcConstructor = mcOverloads.FindConstructor(pcClass, &apcNone, pcNode, false);
+	pcConstructor = mcOverloads.FindConstructor(pcPart, &apcNone, pcNode, false);
 	mpcDiagnostics->EndQuiet();
 	apcNone.Kill();
-	return pcConstructor && !pcConstructor->mbDeleted && !IsDefaultDeleted(pcConstructor, pcNode);
+	return pcConstructor && !pcConstructor->mbDeleted && !IsDefaultDeleted(pcConstructor, pcNode) && mcAccess.ClassReaches(pcConstructor->mpcDeclarator, pcPart, pcFrom, bBase);
 }
 
 
@@ -3550,17 +3560,18 @@ bool CCPPBinder::DestroysPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether an object of pcClass may be destroyed at pcNode: its destructor,
-// if it has one, isn't deleted (IsDestructorDeleted) and may be named there.
-// An error (and false) if not.  [class.dtor] 11
+// if it has one, isn't deleted (IsDestructorDeleted) and may be named there
+// for an object of pcObjectClass, pcClass itself where it is NULL.  An error
+// (and false) if not.  [class.dtor] 11, [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBinder::ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode)
+bool CCPPBinder::ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode, CCPPClass* pcObjectClass)
 {
 	if (IsDestructorDeleted(pcClass))
 	{
 		return mpcDiagnostics->ReportOnce(pcNode, pcClass->mpcDestructor->mbDeleted ? "The class's destructor is deleted: no object of it is made where it would be destroyed" : "The class's destructor is deleted, as a member's or a base's is deleted or private: no object of it is made where it would be destroyed");
 	}
-	return !pcClass->mpcDestructor || mcAccess.CheckFunction(pcClass->mpcDestructor, pcClass, pcNode);
+	return !pcClass->mpcDestructor || (mcAccess.CheckFunction(pcClass->mpcDestructor, pcClass, pcNode) && mcAccess.CheckProtectedObject(pcClass->mpcDestructor->mpcDeclarator, pcObjectClass ? pcObjectClass : pcClass, pcNode));
 }
 
 
@@ -3797,15 +3808,36 @@ bool CCPPBinder::IsCopyInitialiser(CCPPSyntax* pcValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether pcNode is a constructor's member initialiser that names a base
+// (or its own class), and not a member.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsBaseInitialiser(CCPPSyntax* pcNode)
+{
+	CCPPSyntaxMemberInitializer*	pcMember;
+
+	if (!pcNode || (pcNode->GetKind() != CPPS_MemberInitializer))
+	{
+		return false;
+	}
+	pcMember = (CCPPSyntaxMemberInitializer*)pcNode;
+	return !(pcMember->mpcName->mpcSymbol && (pcMember->mpcName->mpcSymbol->meKind == CPPSK_Field)) && (mcNames.GetNameClass(pcMember->mpcName, pcMember) != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How an object of pcClass is made from papcArguments: by the constructor that
 // matches them; by nothing, when it has no constructor and there are none; or else as
 // an aggregate, its fields in order, which a class with bases or virtual functions
 // can't be.  False if it can't be made; its own two errors are reported only when
 // bReport (the type checker's: the front end is asked what was already checked).
-// [dcl.init]
+// A protected constructor makes the base of an object being made (bBase, or pcNode
+// is the member initialiser that names it) in a class derived from pcClass, and no
+// object of its own.  [dcl.init], [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBinder::BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPBoundConstruction* pcBound, bool bReport)
+bool CCPPBinder::BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPBoundConstruction* pcBound, bool bReport, bool bBase)
 {
 	pcBound->meHow = CPPBO_Failed;
 	pcBound->mpcConstructor = NULL;
@@ -3838,7 +3870,7 @@ bool CCPPBinder::BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArgument
 			{
 				return mpcDiagnostics->ReportOnce(pcNode, "The class's default constructor is deleted: a member or base of it has no default constructor, or can't be destroyed");
 			}
-			if (!mcAccess.CheckFunction(pcBound->mpcConstructor, pcClass, pcNode))
+			if (!mcAccess.CheckFunction(pcBound->mpcConstructor, pcClass, pcNode) || (!bBase && !IsBaseInitialiser(pcNode) && !mcAccess.CheckProtectedObject(pcBound->mpcConstructor->mpcDeclarator, pcClass, pcNode)))
 			{
 				return false;
 			}
