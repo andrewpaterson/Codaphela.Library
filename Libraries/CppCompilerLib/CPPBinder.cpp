@@ -99,13 +99,29 @@ CCPPNames* CCPPBinder::GetNames(void) { return &mcNames; }
 //////////////////////////////////////////////////////////////////////////
 //
 // The function chosen for a call or an operator must be one that may be
-// named there.  If it isn't the call has failed, so that it is bound
-// again, and the error reported again, when its errors are wanted.
+// named there, for the object it is called on.  If it isn't the call has
+// failed, so that it is bound again, and the error reported again, when its
+// errors are wanted.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPBinder::CheckAccess(CCPPBoundCall* pcBound, CCPPSyntax* pcNode)
 {
-	if ((pcBound->meHow != CPPBC_Failed) && !mcAccess.CheckFunction(pcBound->mpcFunction, pcBound->mpcClass, pcNode))
+	bool	bReached;
+
+	if ((pcBound->meHow == CPPBC_Failed) || !pcBound->mpcFunction)
+	{
+		return;
+	}
+	if (pcBound->mpcObject || pcBound->mpcLeft)
+	{
+		bReached = ReachesFunction(pcBound->mpcFunction, pcBound->mpcClass, pcNode);
+	}
+	else
+	{
+		//X::f() is called on this, whatever class it is named in.
+		bReached = mcAccess.CheckFunction(pcBound->mpcFunction, pcBound->mpcClass, pcNode);
+	}
+	if (!bReached)
 	{
 		pcBound->meHow = CPPBC_Failed;
 	}
@@ -519,7 +535,7 @@ bool CCPPBinder::ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBound
 		pcBound->mpcFunction = pcSurrogate;
 		pcBound->mpcObject = pcBound->mpcCallee;
 		pcBound->mpcClass = psType->pcClass;
-		mcAccess.CheckFunction(pcSurrogate, psType->pcClass, pcCall);
+		ReachesFunction(pcSurrogate, psType->pcClass, pcCall);
 		return true;
 	}
 	if (!pcFunction && bOperator)
@@ -1712,12 +1728,13 @@ CCPPFunction* CCPPBinder::ConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSo
 // A conversion function chosen to convert an object of pcObjectClass (the
 // naming class) implicitly must be one that may be named at pcNode, as a
 // function chosen for a call: an error (and false) if not.  Its choice
-// isn't changed by it.  [class.access] 4, [class.access.base] 5
+// isn't changed by it.  [class.access] 4, [class.access.base] 5,
+// [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::CheckConversionAccess(CCPPFunction* pcConversion, CCPPClass* pcObjectClass, CCPPSyntax* pcNode)
 {
-	return mcAccess.CheckFunction(pcConversion, pcObjectClass, pcNode);
+	return ReachesFunction(pcConversion, pcObjectClass, pcNode);
 }
 
 
@@ -1925,11 +1942,7 @@ CCPPFunction* CCPPBinder::BindRangeFunction(int64 lliName, CCPPClass* pcClass, C
 		pcFunction = mcOverloads.FindFreeOperator(lliName, NULL, &apcArguments, pcNode);
 	}
 	apcArguments.Kill();
-	if (pcFunction && !mcAccess.CheckFunction(pcFunction, pcClass, pcNode))
-	{
-		return NULL;
-	}
-	return pcFunction;
+	return (pcFunction && ReachesFunction(pcFunction, pcClass, pcNode)) ? pcFunction : NULL;
 }
 
 
@@ -2935,9 +2948,11 @@ bool CCPPBinder::IsSameTemplate(CCPPTemplate* pcFriend, CCPPTemplate* pcTemplate
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The same for the member function whose address is taken, &C::F or F:
-// the overload chosen, which no symbol says.  A function that is no
-// class's is reached from anywhere.
+// The same for a member function: one whose address is taken, &C::F or F
+// (the overload chosen, which no symbol says), or that is called, by its name
+// or as an operator, a conversion or a range's begin, on an object of
+// pcNaming.  A function that is no class's is reached from anywhere.
+// [class.access] 4, [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::ReachesFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode)

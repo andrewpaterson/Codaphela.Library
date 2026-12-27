@@ -1659,7 +1659,7 @@ bool CCPP65IRFrontEnd::ReturnStatement(CCPPSyntaxReturnStatement* pcReturn)
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	if (!mpcUnit->GetTypeChecker()->CheckInitialiser(pcReturn->mpcValue, psReturn))
+	if (!mpcUnit->GetTypeChecker()->CheckInitialiser(pcReturn->mpcValue, psReturn) || !mpcUnit->GetCheck()->ReachesReturnedConversion(psReturn, pcReturn->mpcValue))
 	{
 		return false;
 	}

@@ -112,6 +112,7 @@ public:
 	void					SwitchCases(CCPPSyntax* pcNode, CArraySyntax* papcCases);
 	bool					SwitchJumps(CCPPSyntax* pcNode, bool* pbInScope);
 	bool					CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement* pcReturn);
+	bool					ReachesReturnedConversion(SCPP65Type* psReturn, CCPPSyntax* pcValue);
 	void					CheckHandlerReturn(CCPPFunction* pcFunction, CCPPSyntax* pcReturn);
 	void					CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitializer);
 	SCPP65Type*				MemberInitializerType(CCPPSyntaxMemberInitializer* pcInitializer);

@@ -329,8 +329,8 @@ int CCPPAccess::DeclaredAccess(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifi
 //////////////////////////////////////////////////////////////////////////
 //
 // The name of the member pcDeclaration declares: a function or a variable
-// by its declarator, or a class, an enum, an enumerator or an alias.  -1 if
-// it has none.
+// (an operator, by the name GetFunctionName gives it) by its declarator, or
+// a class, an enum, an enumerator or an alias.  -1 if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CCPPAccess::MemberName(CCPPSyntax* pcDeclaration)
@@ -373,7 +373,7 @@ int64 CCPPAccess::MemberName(CCPPSyntax* pcDeclaration)
 		return pcSymbol->mlliName;
 	}
 	pcName = pcDeclarator ? pcDeclarator->GetName() : pcName;
-	return (pcName && pcName->GetLast()) ? mpcUnit->GetComponentName(pcName->GetLast()) : -1;
+	return (pcName && pcName->GetLast()) ? mpcUnit->GetFunctionName(pcName->GetLast()) : -1;
 }
 
 
@@ -406,7 +406,7 @@ CCPPSyntax* CCPPAccess::FindUsingDeclaration(CCPPClass* pcClass, CCPPSyntax* pcD
 	{
 		pcMember = pcClass->mpcSpecifier->macpMembers.GetPtr(i);
 		pcName = (pcMember->GetKind() == CPPS_UsingDeclaration) ? ((CCPPSyntaxUsingDeclaration*)pcMember)->mpcName : NULL;
-		if (pcName && pcName->GetLast() && (mpcUnit->GetComponentName(pcName->GetLast()) == lliName))
+		if (pcName && pcName->GetLast() && (mpcUnit->GetFunctionName(pcName->GetLast()) == lliName))
 		{
 			return pcMember;
 		}

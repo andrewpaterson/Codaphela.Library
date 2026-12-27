@@ -407,9 +407,12 @@ p3).  A class template's instances are one class here ([above](#public-protected
 AccessProtectedThroughBaseRefused AccessProtectedThroughSiblingRefused AccessProtectedMemberPointer
 AccessProtectedMemberPointerBaseRefused AccessProtectedExampleKept
 AccessProtectedNamedByFriendOfDerived AccessProtectedFriendThroughBaseRefused
-AccessProtectedFriendThroughSiblingRefused
-AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused AccessProtectedExampleMemberPointer
-MemberPointerOfBaseField -->
+AccessProtectedFriendThroughSiblingRefused AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused
+AccessProtectedExampleMemberPointer MemberPointerOfBaseField
+AccessProtectedFunctionThroughBaseRefused AccessProtectedOperatorThroughBaseRefused
+AccessProtectedAssignmentThroughBaseRefused AccessProtectedRangeThroughBaseRefused
+AccessProtectedConversionThroughBaseRefused AccessPrivateConversionReturnedRefused
+AccessProtectedThroughOwnObject AccessProtectedOperatorByUsing -->
 
 A class derived from `B` may name `B`'s protected members, but a non-static field or member function
 only through an object of its own class or one derived from it ([class.protected] p1).  The use is
@@ -423,6 +426,16 @@ in a member or friend of some class `D` derived from `B`; then:
   (`#!case AccessProtectedThroughSiblingRefused`): the object may be another class's.  A qualified
   name, `B::F()` or `p->B::v`, counts the object, not the qualifier: through `this` or a `D*` it is
   taken (`#!case AccessProtectedQualifiedAndFriend`).
+- A function a use calls without naming it is asked in the same way, on the object it is called on.
+  Through a `B&` in a member of `D` each is refused: `b.G()`
+  (`#!case AccessProtectedFunctionThroughBaseRefused`), `b + 1`
+  (`#!case AccessProtectedOperatorThroughBaseRefused`), `b = c`
+  (`#!case AccessProtectedAssignmentThroughBaseRefused`), `for (int i : b)`
+  (`#!case AccessProtectedRangeThroughBaseRefused`) and `return b;` by a conversion function
+  (`#!case AccessProtectedConversionThroughBaseRefused`); a private conversion function a `return`
+  uses is refused too (`#!case AccessPrivateConversionReturnedRefused`).  Through a `D&` they are
+  taken (`#!case AccessProtectedThroughOwnObject`).  `using B::operator[];` gives an operator the
+  access it is written with (`#!case AccessProtectedOperatorByUsing`).
 - A pointer to member must be formed with `D` or a class derived from it before `::`: `&D::v` is
   taken (`#!case AccessProtectedMemberPointer`), and `&B::v` refused
   (`#!case AccessProtectedMemberPointerBaseRefused`).
@@ -592,8 +605,7 @@ The compiler accepts these, which C++14 refuses:
   called; and an access specifier changing a member's access when it is declared again
   ([Where access is checked](#where-access-is-checked), [Access specifiers](#access-specifiers)).
 - A friend function defined in two classes, or in a class and in the namespace before it
-  ([basic.def.odr] p1); and an operator that is a protected member of a base, used on an object of
-  another class.
+  ([basic.def.odr] p1).
 - A class defined in a friend declaration, `friend class B { };` ([class.friend] p2); a friend
   function defined with a qualified name, `friend int M::Get() { ... }`, or in a local class
   ([class.friend] p6); a storage class in a friend declaration, `friend static int F(C&);`

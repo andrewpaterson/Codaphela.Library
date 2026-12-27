@@ -990,6 +990,10 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		pcValue = ((CCPPSyntaxReturnStatement*)pcNode)->mpcValue;
 		psValue = (pcValue && mpcContext->GetFunction() && mpcContext->GetFunction()->mpsReturn) ? mpcTypeChecker->TypeOf(pcValue) : NULL;
 		psReturn = psValue ? mpcContext->GetFunction()->mpsReturn : NULL;
+		if (psValue && psValue->WithoutReference()->IsClass() && (psReturn != &mpcTypes->msUndeduced))
+		{
+			ReachesReturnedConversion(psReturn, pcValue);
+		}
 		if (psValue && !psValue->IsClass() && !psReturn->IsClass() && !psReturn->IsVoid() && (psReturn != &mpcTypes->msUndeduced))
 		{
 			if (psReturn->IsReference())
@@ -1822,6 +1826,36 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	}
 	apcValue.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the conversion function that makes an object returned, pcValue,
+// what its function returns, psReturn, no class (or what that refers to),
+// may be named there.  An error if not.  Asked once the value's type is
+// known, so that finding it says nothing new.  [class.access] 4,
+// [class.protected] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::ReachesReturnedConversion(SCPP65Type* psReturn, CCPPSyntax* pcValue)
+{
+	CCPPBoundConversion	cBound;
+	bool				bReached;
+
+	if ((pcValue->GetKind() == CPPS_InitializerList) || psReturn->WithoutReference()->IsClass())
+	{
+		return true;
+	}
+	mpcBinder->BindConversion(pcValue, psReturn->WithoutReference(), false, &cBound);
+	if (cBound.meHow != CPPBV_Function)
+	{
+		return true;
+	}
+	mpcDiagnostics->BeginLoud();
+	bReached = mpcBinder->CheckConversionAccess(cBound.mpcFunction, cBound.mpcClass, pcValue);
+	mpcDiagnostics->EndLoud();
+	return bReached;
 }
 
 
