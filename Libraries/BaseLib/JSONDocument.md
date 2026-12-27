@@ -8,7 +8,7 @@ messages with it.  [`CJSONWriter`] writes JSON.
 It doesn't make a markup tree, as [`CXMLParser`] and [`CYAMLParser`] do, and isn't a [`CBaseParser`].  A [`CYAMLParser`]
 reads most JSON into one, as JSON is nearly all YAML.
 
-A value is given as its index in the document, a `size`, with [`JSON_NONE`] for a value that isn't there.  Every
+A value is given as its index in the document, a [`size`], with [`JSON_NONE`] for a value that isn't there.  Every
 function that takes an index takes [`JSON_NONE`] too and answers as for nothing, so a caller can ask for a member of a
 member without testing each step:
 
