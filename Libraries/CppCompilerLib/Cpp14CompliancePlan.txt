@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B165, B167, B171, B173, B178, B181, C1-C3, D1 (freestanding headers) and E done; B166, B168 to B170, B172, B174 to B177, B179, B180 and B182, planned; B183 to B190 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B166, B168 to B170, B172, B174 to B177, B179, B180 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B165, B167, B171, B173, B178, B179, B181, C1-C3, D1 (freestanding headers) and E done; B166, B168 to B170, B172, B174 to B177, B180 and B182, planned; B183 to B192 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B166, B168 to B170, B172, B174 to B177, B180 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2818,11 +2818,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       (CCPPParser::NamesInstanceType), and its type is worked out in the instance (CCPPDeclarators::GetSymbolType,
       NamedType).  An enum of the base is named so too, and a base's private type is refused, as a member is
       (CCPPClasses::ClassUsing).  Five cases in Clause07b.txt.  Found: B188, B189 and B190.
-  179. Planned (added 2026-12-27, the user's standing rule; found building B160, and older than it): valid code
-      refused.  A parameter deduced through an alias of an alias, or an alias that is a reference: template<class T>
-      using A2 = Al<T>;, F(const A2<T>&); and template<class T> using Rf = const B<T>&;, F(Rf<T>) ([temp.alias] 2).
+  179. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B160, and older than it): valid
+      code refused.  A parameter deduced through an alias of an alias, or an alias that is a reference: template<class
+      T> using A2 = Al<T>;, F(const A2<T>&); and template<class T> using Rf = const B<T>&;, F(Rf<T>) ([temp.alias] 2).
         a. An alias's type is worked out until it names no alias.
         b. As B66's c.
+      Built: the pattern matcher matches an alias template's name as the alias's own type, and what the name is
+      written with against the arguments that make it so (CCPPPatternMatch::MatchAlias), so a specialisation's
+      X<Al<T>> matches too.  An argument is matched with a reference to its type, const or not, an array as it is
+      (CCPPDeduction::MatchAlias, ArrayPlace).  An alias that is one of its own parameters, Id<T>, or R<T> of using R
+      = T&&;, is that parameter, so R<T> takes an object as T&& does (AliasedParameter).  Eight cases in
+      Clause14c.txt.  Found: B191 and B192.
   180. Planned (added 2026-12-27, the user's standing rule; found building B160, and older than it): wrong code
       accepted.  A call that deduces const B<T>& from a class with two bases B<int> and B<long> takes the first
       ([temp.deduct.call] 5).  Through an alias it is refused.
@@ -2888,6 +2894,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       B<T>::B; inherits no constructors, as using B<T>::B; does: g++ inherits them ([class.qual] 2).
         a. typename is passed over where the name is the base's own.
         b. As B66's c.
+  191. For the user's word (found 2026-12-27 building B179, and older than it): valid code refused.  A parameter in a
+      class's arguments of a class's arguments: template<class T> int F(Q<B<T> >), "The template argument is not a type
+      the compiler supports" ([temp.deduct.type] 8).  And F(Q<const T>) of a Q<const int> takes T as const int, not
+      int.  Q<T*> is deduced.
+        a. A template argument is a parameter's name only where it has no const and no arguments of its own
+           (CCPPDeduction::ArgumentParameter); any other is matched as a type is.
+        b. As B66's c.
+  192. For the user's word (found 2026-12-27 building B179, and older than it): wrong code accepted.  A function
+      template's parameter B<T>&& given a named object, F(b) ([dcl.init.ref] 5).  B<int>&& of a function that is no
+      template is refused.
+        a. The instance's parameter is asked as a function's is.
+        b. As B66's c, and the solutions' run below.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries

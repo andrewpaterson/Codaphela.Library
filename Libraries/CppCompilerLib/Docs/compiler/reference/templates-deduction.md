@@ -97,6 +97,26 @@ another template's (`#!case TempDeduceAliasFromOneBase`).  Two bases that are in
 nothing ([temp.deduct.call] p5, `#!case TempDeduceAliasTwoBasesRefused`), nor does a pointer to a
 pointer (`#!case TempDeduceAliasPointerToPointer`).
 
+<!-- tests TempAliasOfAlias* TempAliasReference* TempAliasForwardingReference TempAliasSpecialisation* -->
+
+An alias of an alias is followed to the type it names in the end ([temp.alias] p2,
+[`CCPPPatternMatch::MatchAlias`]):
+
+- A class, a pointer, a pointer to a function, and arguments in another order, with
+  `using Sw = P<U, T>;` and `using S1 = Sw<T, char>;` (`#!case TempAliasOfAliasDeduced`).  An
+  argument that no `T` makes the type of deduces nothing
+  (`#!case TempAliasOfAliasOtherRefused`).
+- A parameter the type doesn't show is left for another of the function's parameters to deduce
+  (`#!case TempAliasOfAliasNotShown`).
+- An alias may be a reference, `using Rf = const B<T>&;`, and takes what a reference takes: a class
+  derived from `B<T>`, and an array as it is (`#!case TempAliasReferenceDeduced`), but not a `const`
+  object where it isn't `const` (`#!case TempAliasReferenceConstRefused`).
+- `R<T>` with `using R = T&&;` is a forwarding reference, and so is `Id<T>&&` with `using Id = T;`
+  (`#!case TempAliasForwardingReference`).
+- A partial specialisation written with an alias, `X<Al<T>>`, is the one of the type the alias names
+  (`#!case TempAliasSpecialisation`).  What the alias's type doesn't show must still be a type, the
+  `typename T::type` of `X<T, Void<typename T::type>>` (`#!case TempAliasSpecialisationVoid`).
+
 A parameter deduced from two arguments takes one type from both: `F(T, T)` called with an `int` and
 a `long` deduces nothing and is refused ([temp.deduct.type] p2,
 `#!case TempDeductionConflictRefused`).  `g(T* p, T t)` with an `int**` and `0` deduces `T` as

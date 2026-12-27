@@ -64,6 +64,11 @@ public:
 	CArrayCPPDeducedPacks*	GetPacks(void);
 	bool				HasConflict(void) const;
 
+	static CCPPSyntaxAliasDeclaration*	AliasDeclaration(CCPPSymbol* pcTemplate);
+	static CCPPSymbol*	GetArgumentSymbol(CCPPSyntax* pcArgument);
+	static CCPPSymbol*	PlainParameter(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
+	static CCPPSymbol*	ArgumentParameter(CCPPSyntax* pcArgument);
+
 protected:
 	bool				KnownPackSize(CCPPSyntaxParameter* pcParameter, size* puiSize);
 	void				DeduceElements(CCPPSyntaxParameter* pcParameter, CArrayCPP65Types* papsArguments, CArraySyntax* papcArguments, size uiFirst);
@@ -88,15 +93,17 @@ protected:
 	CCPPTemplateArguments*	AliasArguments(CCPPSymbol* pcTemplate, SCPP65Type* psType);
 	CCPPTemplateArguments*	BaseAliasArguments(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType, CCPPClass** ppcFound, bool* pbAmbiguous);
 	CCPPTemplateArguments*	MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType);
+	CCPPTemplateArguments*	MatchAliasType(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType);
+	CCPPSymbol*			AliasedParameter(CCPPSyntaxDeclSpecifiers* pcSpecifiers, bool* pbRvalue);
 	void				DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType);
 	void				DeduceValue(CCPPSymbol* pcSymbol, SCPPTemplateValue* psValue);
-	CCPPSymbol*			GetArgumentSymbol(CCPPSyntax* pcArgument);
 	void				DeduceArgument(CCPPSyntax* pcArgument, SCPPBinding* psBinding);
 	bool				DeducePack(CCPPSyntax* pcArgument, CArrayCPPBindings* pasArguments, size uiFirst);
 	void				DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* papsTypes);
 	SCPPDeducedPack*	FindPack(size uiParameter);
 	bool				SameTypes(CArrayCPP65Types* papsTypes, CArrayCPP65Types* papsOthers);
 	void				DeduceFromList(CCPPSyntaxName* pcName, CCPPSyntax* pcList);
+	SCPP65Type*			ArrayPlace(CCPPSyntax* pcArgument);
 	bool				IsReference(CCPPSyntaxDeclarator* pcDeclarator);
 	bool				EndsInReference(CCPPSyntaxDeclarator* pcDeclarator);
 	size				NumPointersTo(CCPPSyntaxDeclarator* pcDeclarator);
@@ -151,6 +158,7 @@ protected:
 	bool					MatchPattern(CArraySyntax* papcPattern, CCPPTemplateArguments* pcArguments);
 	bool					MatchArguments(CArraySyntax* papcPattern, CArrayCPPBindings* pasArguments);
 	bool					MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument);
+	bool					MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, CArraySyntax* papcPattern, SCPP65Type* psType, bool* pbMatches);
 	bool					MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgument);
 	bool					DeduceTemplate(SCPPBinding* psBinding, SCPPBinding* psArgument);
 	bool					MatchDeclarator(CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type** ppsType);

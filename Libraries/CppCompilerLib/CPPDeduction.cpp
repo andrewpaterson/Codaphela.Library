@@ -456,12 +456,15 @@ void CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 	CCPPSyntaxTypeSpecifier*	pcType;
 	CCPPSyntaxName*				pcName;
 	CCPPSyntax*					pcTemplateParameter;
+	CCPPSymbol*					pcSymbol;
+	CCPPSymbol*					pcAliased;
 	SCPP65Type*					psArgument;
 	SCPP65Type*					psArray;
 	SCPP65Type*					psOverload;
 	size						j;
 	size						uiPointers;
 	bool						bForwarding;
+	bool						bAliasReference;
 
 	psArgument = papsArguments->GetPtr(i);
 	if (pcParameter->mpcDeclarator && !HasArray(pcParameter->mpcDeclarator) && NeedsPattern(pcParameter->mpcDeclarator))
@@ -498,12 +501,16 @@ void CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 		return;
 	}
 	pcName = ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName;
+	//Id<T> of template<class T> using Id = T; is T, and R<T> of using R = T&&; is T&&.  [temp.alias] 2
+	bAliasReference = false;
+	pcAliased = AliasedParameter(pcParameter->mpcSpecifiers, &bAliasReference);
+	pcSymbol = pcAliased ? pcAliased : pcName->mpcSymbol;
 	if (pcName->GetLast() && pcName->GetLast()->mbTemplateArguments && !papsArguments->GetPtr(i) && papcArguments && (papcArguments->GetPtr(i)->GetKind() == CPPS_InitializerList))
 	{
 		DeduceFromList(pcName, papcArguments->GetPtr(i));
 		return;
 	}
-	if (pcName->GetLast() && pcName->GetLast()->mbTemplateArguments)
+	if (!pcAliased && pcName->GetLast() && pcName->GetLast()->mbTemplateArguments)
 	{
 		psArgument = papsArguments->GetPtr(i);
 		psArgument = (psArgument && psArgument->IsReference()) ? psArgument->psBase : psArgument;
@@ -511,17 +518,23 @@ void CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 		{
 			psArgument = psArgument->IsPointer() ? psArgument->psBase : NULL;
 		}
+		if (psArgument && papcArguments && (NumPointersTo(pcParameter->mpcDeclarator) == 0) && AliasDeclaration(pcName->GetLast()->mpcSymbol))
+		{
+			//An alias that is a reference takes an array or a function as it is: using Cr = const T&;.
+			psArray = ArrayPlace(papcArguments->GetPtr(i));
+			psArgument = (psArray && AliasArguments(pcName->GetLast()->mpcSymbol, psArray->WithoutReference())) ? psArray->WithoutReference() : psArgument;
+		}
 		DeduceFromInstance(pcName->GetLast(), psArgument);
 		return;
 	}
 	for (j = 0; j < mpcTemplate->mpcDeclaration->macpParameters.NumElements(); j++)
 	{
 		pcTemplateParameter = mpcTemplate->mpcDeclaration->macpParameters.GetPtr(j);
-		if ((pcTemplateParameter->GetKind() != CPPS_TypeParameter) || (((CCPPSyntaxTypeParameter*)pcTemplateParameter)->mpcSymbol != pcName->mpcSymbol))
+		if ((pcTemplateParameter->GetKind() != CPPS_TypeParameter) || (((CCPPSyntaxTypeParameter*)pcTemplateParameter)->mpcSymbol != pcSymbol))
 		{
 			continue;
 		}
-		bForwarding = IsForwardingReference(pcParameter);
+		bForwarding = IsForwardingReference(pcParameter) || (bAliasReference && (!pcParameter->mpcDeclarator || (pcParameter->mpcDeclarator->NumPointers() == 0)));
 		if (psArray)
 		{
 			psArray = WithoutQualifiersOf(pcParameter->mpcSpecifiers, psArray);
@@ -537,14 +550,8 @@ void CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 		{
 			//T& of an array or a function: T is the array or the function, not the pointer it decays to, and T*& has
 			//nothing to take.  [temp.deduct.call] 2.  T&& takes the pointer (ForwardedType).
-			//An argument that is a value has no place, which is no error.
-			mpcDiagnostics->BeginTrial();
-			psArray = mpcUnit->GetTypeChecker()->PlaceTypeOf(papcArguments->GetPtr(i));
-			mpcDiagnostics->EndTrial();
-			if (psArray && (psArray->WithoutReference()->IsArray() || psArray->WithoutReference()->IsFunction()))
-			{
-				psArgument = psArray;
-			}
+			psArray = ArrayPlace(papcArguments->GetPtr(i));
+			psArgument = psArray ? psArray : psArgument;
 		}
 		if (bForwarding)
 		{
@@ -577,6 +584,24 @@ void CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 			mbConflict = true;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of an argument that is an array or a function, not the pointer it
+// decays to, or NULL.  (An argument that is a value has no place, which is
+// no error.)
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeduction::ArrayPlace(CCPPSyntax* pcArgument)
+{
+	SCPP65Type*	psPlace;
+
+	mpcDiagnostics->BeginTrial();
+	psPlace = mpcUnit->GetTypeChecker()->PlaceTypeOf(pcArgument);
+	mpcDiagnostics->EndTrial();
+	return (psPlace && (psPlace->WithoutReference()->IsArray() || psPlace->WithoutReference()->IsFunction())) ? psPlace : NULL;
 }
 
 
@@ -782,6 +807,114 @@ void CCPPDeduction::DeduceBound(CCPPSyntax* pcSize, int iCount)
 		sCount.Set(iCount);
 		DeduceValue(pcSymbol, &sCount);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declaration of an alias template, or NULL if the symbol is none's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxAliasDeclaration* CCPPDeduction::AliasDeclaration(CCPPSymbol* pcTemplate)
+{
+	CCPPSyntax*	pcAlias;
+
+	pcAlias = (pcTemplate && (pcTemplate->meKind == CPPSK_AliasTemplate)) ? pcTemplate->mpcDeclaration : NULL;
+	if (!pcAlias || (pcAlias->GetKind() != CPPS_AliasDeclaration) || !pcAlias->mpcParent || (pcAlias->mpcParent->GetKind() != CPPS_TemplateDeclaration))
+	{
+		return NULL;
+	}
+	return (CCPPSyntaxAliasDeclaration*)pcAlias;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template parameter that an alias template's name is one with, or is an
+// rvalue reference to, *pbRvalue: the T of Id<T> and of R<T>, where using
+// Id = T; and using R = T&&;, and through an alias of such an alias.  NULL
+// if the specifiers name no alias, or one of any other type.  [temp.alias] 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPDeduction::AliasedParameter(CCPPSyntaxDeclSpecifiers* pcSpecifiers, bool* pbRvalue)
+{
+	CCPPSyntaxNameComponent*	pcComponent;
+	CCPPSyntaxAliasDeclaration*	pcAlias;
+	CCPPSyntaxDeclarator*		pcDeclarator;
+	CCPPSyntaxTypeParameter*	pcParameter;
+	CCPPSymbol*					pcSymbol;
+	CArraySyntax*				papcParameters;
+	size						i;
+
+	if (!pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
+	{
+		return NULL;
+	}
+	pcComponent = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName->GetLast();
+	pcAlias = (pcComponent && pcComponent->mbTemplateArguments) ? AliasDeclaration(pcComponent->mpcSymbol) : NULL;
+	if (!pcAlias)
+	{
+		return NULL;
+	}
+
+	//What the alias is: one of its own parameters' names, alone or with &&, or such an alias.
+	pcDeclarator = pcAlias->mpcType->mpcDeclarator;
+	if (pcDeclarator && (pcDeclarator->mpcNested || (pcDeclarator->macpSuffixes.NumElements() > 0) || (pcDeclarator->NumPointers() > 1) || ((pcDeclarator->NumPointers() == 1) && (pcDeclarator->GetPointer(0)->meKind != CPPP_RValueReference))))
+	{
+		return NULL;
+	}
+	*pbRvalue |= pcDeclarator && (pcDeclarator->NumPointers() == 1);
+	pcSymbol = AliasedParameter(pcAlias->mpcType->mpcSpecifiers, pbRvalue);
+	pcSymbol = pcSymbol ? pcSymbol : PlainParameter(pcAlias->mpcType->mpcSpecifiers);
+
+	//And what the name is written with for that parameter: one of the parameters where the name is.
+	papcParameters = &((CCPPSyntaxTemplateDeclaration*)pcAlias->mpcParent)->macpParameters;
+	for (i = 0; pcSymbol && (i < papcParameters->NumElements()) && (i < pcComponent->macpTemplateArguments.NumElements()); i++)
+	{
+		pcParameter = (papcParameters->GetPtr(i)->GetKind() == CPPS_TypeParameter) ? (CCPPSyntaxTypeParameter*)papcParameters->GetPtr(i) : NULL;
+		if (!pcParameter || pcParameter->mbPack)
+		{
+			return NULL;
+		}
+		if (pcParameter->mpcSymbol == pcSymbol)
+		{
+			return ArgumentParameter(pcComponent->macpTemplateArguments.GetPtr(i));
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type parameter that the specifiers are just the name of, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPDeduction::PlainParameter(CCPPSyntaxDeclSpecifiers* pcSpecifiers)
+{
+	CCPPSymbol*	pcSymbol;
+
+	if (!pcSpecifiers || (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)) || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
+	{
+		return NULL;
+	}
+	pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName->mpcSymbol;
+	return (pcSymbol && (pcSymbol->meKind == CPPSK_TypeParameter)) ? pcSymbol : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type parameter that a template argument is just the name of, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPDeduction::ArgumentParameter(CCPPSyntax* pcArgument)
+{
+	CCPPSyntaxTypeId*	pcTypeId;
+
+	pcArgument = CPPSkipParentheses(pcArgument);
+	pcTypeId = (GetArgumentSymbol(pcArgument) && (pcArgument->GetKind() == CPPS_TypeId)) ? (CCPPSyntaxTypeId*)pcArgument : NULL;
+	return (pcTypeId && !pcTypeId->mbPack) ? PlainParameter(pcTypeId->mpcSpecifiers) : NULL;
 }
 
 
@@ -1075,8 +1208,8 @@ CCPPTemplateArguments* CCPPDeduction::AliasArguments(CCPPSymbol* pcTemplate, SCP
 	CCPPClass*					pcFound;
 	bool						bAmbiguous;
 
-	pcAlias = (CCPPSyntaxAliasDeclaration*)pcTemplate->mpcDeclaration;
-	if (!pcAlias || (pcAlias->GetKind() != CPPS_AliasDeclaration) || !pcAlias->mpcParent || (pcAlias->mpcParent->GetKind() != CPPS_TemplateDeclaration))
+	pcAlias = AliasDeclaration(pcTemplate);
+	if (!pcAlias)
 	{
 		return NULL;
 	}
@@ -1143,11 +1276,38 @@ CCPPTemplateArguments* CCPPDeduction::BaseAliasArguments(CCPPSyntaxAliasDeclarat
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The arguments of the alias template that make its type psType, or a
+// reference to it, const or not, as an argument of the type binds to: using
+// Rf = const B<T>&;.  NULL if there are none.  [temp.deduct.call] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPDeduction::MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType)
+{
+	CCPP65Types*			pcTypes;
+	CCPPTemplateArguments*	pcArguments;
+	SCPP65Type*				psConst;
+
+	pcArguments = MatchAliasType(pcAlias, psType);
+	if (pcArguments || psType->IsReference())
+	{
+		return pcArguments;
+	}
+	pcTypes = mpcUnit->GetTypes();
+	psConst = pcTypes->Qualified(psType, true, psType->bVolatile);
+	pcArguments = MatchAliasType(pcAlias, pcTypes->Reference(psType));
+	pcArguments = pcArguments ? pcArguments : MatchAliasType(pcAlias, pcTypes->Reference(psConst));
+	pcArguments = pcArguments ? pcArguments : MatchAliasType(pcAlias, pcTypes->Reference(psType, true));
+	return pcArguments ? pcArguments : MatchAliasType(pcAlias, pcTypes->Reference(psConst, true));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The arguments of the alias template that make its type psType itself, or
 // NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPDeduction::MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType)
+CCPPTemplateArguments* CCPPDeduction::MatchAliasType(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType)
 {
 	CCPPPatternMatch		cMatch;
 	CCPPTemplateArguments*	pcArguments;
@@ -2034,8 +2194,10 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 	SCPPDeferredPattern*			psDeferred;
 	CCPPTemplate*					pcTemplate;
 	CArraySyntax*					papcArguments;
+	CCPPSyntaxAliasDeclaration*		pcAlias;
 	SCPP65Type*						psType;
 	SCPPBinding						sTemplate;
+	bool							bMatches;
 
 	psType = psArgument;
 	if (!PatternParts(pcPattern, &pcSpecifiers, &pcDeclarator) || (pcDeclarator && !MatchDeclarator(pcDeclarator, &psType)))
@@ -2108,11 +2270,88 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 		return MatchPattern(&pcComponent->macpTemplateArguments, psType->pcClass->TemplateArguments());
 	}
 
+	//Al<T>, an alias template's, matches what the alias's own type does, with the arguments that make it so.  [temp.alias] 2
+	pcAlias = (pcComponent && pcComponent->mbTemplateArguments) ? CCPPDeduction::AliasDeclaration(pcComponent->mpcSymbol) : NULL;
+	if (pcAlias && MatchAlias(pcAlias, &pcComponent->macpTemplateArguments, psType, &bMatches))
+	{
+		return bMatches;
+	}
+
 	psDeferred = masDeferred.Add();
 	psDeferred->pcPattern = pcPattern;
 	psDeferred->psArgument = psArgument;
 	miScore += 2;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether some arguments make the alias template's own type psType, and
+// *pbMatches, whether those it is written with match them.  False if none
+// do, or if one it is written with, that the alias's type doesn't show, has
+// to be a type, Void<typename T::type>: the pattern is then left until the
+// parameters are known (MatchDeferred).  Where that is only a parameter's
+// name, the T of Second<T, U>, the parameter is left without a type.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPatternMatch::MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, CArraySyntax* papcPattern, SCPP65Type* psType, bool* pbMatches)
+{
+	CCPPPatternMatch	cAlias;
+	CArrayCPPBindings	asArguments;
+	CArrayCPPBindings	asShown;
+	CArraySyntax		apcShown;
+	SCPPBinding*		psArgument;
+	size				i;
+	bool				bMatched;
+	bool				bPack;
+
+	cAlias.Init(mpcUnit, (CCPPSyntaxTemplateDeclaration*)pcAlias->mpcParent);
+	asArguments.Init();
+	asShown.Init();
+	apcShown.Init();
+	bMatched = cAlias.MatchTypeId(pcAlias->mpcType, psType);
+	if (bMatched)
+	{
+		FlattenArguments(cAlias.GetDeduced(), &asArguments);
+	}
+	bPack = false;
+	for (i = 0; bMatched && (i < papcPattern->NumElements()); i++)
+	{
+		//(A pack expansion takes the rest of the arguments.)
+		bPack = IsPackExpansion(papcPattern->GetPtr(i));
+		psArgument = (i < asArguments.NumElements()) ? asArguments.Get(i) : NULL;
+		if (bPack || (psArgument && (psArgument->psType || psArgument->bDeduced || psArgument->IsTemplate())))
+		{
+			apcShown.Add(papcPattern->GetPtr(i));
+		}
+		else
+		{
+			bMatched = CCPPDeduction::ArgumentParameter(papcPattern->GetPtr(i)) != NULL;
+		}
+		if (bPack)
+		{
+			break;
+		}
+	}
+	for (i = 0; bMatched && (i < asArguments.NumElements()) && (bPack || (i < papcPattern->NumElements())); i++)
+	{
+		psArgument = asArguments.Get(i);
+		if (psArgument->psType || psArgument->bDeduced || psArgument->IsTemplate())
+		{
+			*asShown.Add() = *psArgument;
+		}
+	}
+	if (bMatched)
+	{
+		miScore += cAlias.GetScore();
+		*pbMatches = MatchArguments(&apcShown, &asShown);
+	}
+	apcShown.Kill();
+	asShown.Kill();
+	asArguments.Kill();
+	cAlias.Kill();
+	return bMatched;
 }
 
 

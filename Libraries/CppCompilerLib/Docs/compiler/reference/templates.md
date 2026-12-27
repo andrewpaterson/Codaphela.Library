@@ -1260,6 +1260,7 @@ The compiler accepts these, which C++14 refuses:
   parameter, as C++17 takes it ([temp.arg.template] p3; tried).
 - A member of a class template declared with a dependent type and no `typename`,
   `template<class T> struct C { D<T>::type n; };` ([temp.res] p5; tried).
+- A named object given for a function template's parameter `B<T>&&` ([dcl.init.ref] p5; tried).
 - A call that deduces `const B<T>&` from a class with two bases `B<int>` and `B<long>`: it takes the
   first ([temp.deduct.call] p5; tried).
 - A `static_assert` or other error in a class template instance named by a function template's
@@ -1272,8 +1273,8 @@ It refuses these, which C++14 takes:
   ([temp.variadic] p1; tried).
 - A template template parameter's default that another parameter qualifies,
   `template<class T, template<class> class X = T::template B>` ([temp.param] p9; tried).
-- A parameter deduced through an alias of an alias, or an alias that is a reference,
-  `using Rf = const B<T>&;` and `F(Rf<T>)` ([temp.alias] p2; tried).
+- A parameter in a class's arguments that are in another's, `F(Q<B<T> >)`; and the `T` of
+  `F(Q<const T>)` given a `Q<const int>` is `const int` ([temp.deduct.type] p8; tried).
 - A value or a function that `using D<T>::X;` names in a base only the instance knows: `X` alone in
   the class is another base's `X`, or one outside the class.  `C<int>::X` is the one it names
   ([namespace.udecl] p15; tried).
