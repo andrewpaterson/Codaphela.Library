@@ -98,6 +98,41 @@ CCPPNames* CCPPBinder::GetNames(void) { return &mcNames; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// It calls the member function chosen, on its object: a virtual one through
+// the vtable, bVirtual; or, of the assignment the compiler declares for a
+// class, assigns as that does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBoundCall::SetMember(CCPPFunction* pcFunction, bool bVirtual)
+{
+	if (pcFunction->IsImplicitAssignment())
+	{
+		meHow = CPPBC_ImplicitAssignment;
+		mpcQualifier = pcFunction->mpcClass;
+		mpcFunction = NULL;
+		mbVirtual = false;
+		return;
+	}
+	meHow = CPPBC_Member;
+	mpcFunction = pcFunction;
+	mbVirtual = bVirtual;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a CPPBC_ImplicitAssignment assigns: the call's argument, or the right
+// of =.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPBoundCall::GetAssigned(void)
+{
+	return mpapcArguments ? mpapcArguments->GetPtr(0) : mpcRight;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The function chosen for a call or an operator must be one that may be
 // named there, for the object it is called on.  If it isn't the call has
 // failed, so that it is bound again, and the error reported again, when its
@@ -311,7 +346,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	lliName = pcSymbol ? pcSymbol->mlliName : mpcUnit->GetFunctionName(pcComponent);
 	pcBound->mlliName = lliName;
 	bOperatorTemplate = !pcSymbol && pcInClass && pcComponent && (pcComponent->meKind == CPPNC_Operator) && mcOverloads.FindMemberTemplate(pcInClass, lliName, pcBound->mpapcArguments->NumElements());
-	if (!mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcCall) && pcName && !pcName->IsQualified() && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || bOperatorTemplate || mcNames.HasMember(pcInClass, lliName)))
+	if (!mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcCall) && pcName && !pcName->IsQualified() && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || bOperatorTemplate || (lliName == CPP_OPERATOR_NAME(CT_Assignment)) || mcNames.HasMember(pcInClass, lliName)))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;
@@ -766,10 +801,6 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		pcBound->mpcQualifier = pcLookup;
 		bVirtual = false;
 	}
-	if (QualifiedImplicitAssignment(pcBound, pcName, pcLookup, pcIn, pcCall, pcCallee))
-	{
-		return;
-	}
 
 	//object.f() and A::f(), of a data member: an object with an operator(), or else a pointer to a function if it is
 	//anything.  [over.call.object] 1, [expr.call] 1
@@ -838,7 +869,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	}
 	if (!pcFunction)
 	{
-		if ((mpcDiagnostics->GetErrors()->NumErrors() == uiErrors) && !mpcUnit->GetDesugarings()->ImplicitAssignment(pcCall))
+		if (mpcDiagnostics->GetErrors()->NumErrors() == uiErrors)
 		{
 			mpcDiagnostics->Error(pcCallee, "The class has no member function of that name");
 		}
@@ -866,9 +897,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		pcBound->mpcQualifier = pcLookup;
 	}
 	mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
-	pcBound->meHow = CPPBC_Member;
-	pcBound->mpcFunction = pcFunction;
-	pcBound->mbVirtual = bVirtual;
+	pcBound->SetMember(pcFunction, bVirtual);
 }
 
 
@@ -1056,11 +1085,9 @@ void CCPPBinder::ResolveOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound)
 	}
 	if (iBetter > 0)
 	{
-		pcBound->meHow = CPPBC_Member;
-		pcBound->mpcFunction = pcMember;
 		pcBound->mpcObject = pcBound->mpcLeft;
 		pcBound->mpcClass = psType->pcClass;
-		pcBound->mbVirtual = !IsNamedObject(pcBound->mpcLeft);
+		pcBound->SetMember(pcMember, !IsNamedObject(pcBound->mpcLeft));
 		return;
 	}
 	if (pcFunction)
@@ -1138,11 +1165,9 @@ void CCPPBinder::ResolveOwnOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound)
 		}
 		return;
 	}
-	pcBound->meHow = CPPBC_Member;
-	pcBound->mpcFunction = pcFunction;
 	pcBound->mpcObject = pcBound->mpcLeft;
 	pcBound->mpcClass = psType->pcClass;
-	pcBound->mbVirtual = !IsNamedObject(pcBound->mpcLeft);
+	pcBound->SetMember(pcFunction, !IsNamedObject(pcBound->mpcLeft));
 }
 
 
@@ -2403,46 +2428,6 @@ bool CCPPBinder::HasOneMember(CCPPClass* pcClass, CCPPClass* pcLookup, CCPPClass
 
 //////////////////////////////////////////////////////////////////////////
 //
-// object.C::operator=(value) or C::operator=(value) (this's), C (pcLookup)
-// declaring no operator=: the operator= the compiler declares for C, which
-// hides any of its bases' (CPPBC_ImplicitAssignment).  An unqualified object.operator=(value) is
-// CCPPDesugarings::ImplicitAssignment's.  False for any other call.
-// [class.copy] 18, [class.member.lookup] 1
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPBinder::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntaxName* pcName, CCPPClass* pcLookup, CCPPFunction* pcIn, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcCallee)
-{
-	int64		lliName;
-	size		i;
-
-	lliName = mpcUnit->GetOperatorName(CT_Assignment, false);
-	if (!pcName->IsQualifiedByClass() || (mpcUnit->GetFunctionName(pcName->GetLast()) != lliName) || (pcBound->mpapcArguments->NumElements() != 1) ||
-		!mpcUnit->GetClasses()->CompleteClass(pcLookup, pcCall))
-	{
-		return false;
-	}
-	for (i = 0; i < pcLookup->mapcMembers.NumElements(); i++)
-	{
-		if (pcLookup->mapcMembers.GetPtr(i)->mlliName == lliName)
-		{
-			return false;
-		}
-	}
-	if (!pcBound->mpcObject && (!pcIn || !pcIn->mpcClass || !mpcUnit->GetClasses()->IsDerived(pcIn->mpcClass, pcLookup, NULL)))
-	{
-		mpcDiagnostics->Error(pcCallee, "A member function needs an object");
-		pcBound->meHow = CPPBC_Failed;
-		return true;
-	}
-	pcBound->meHow = CPPBC_ImplicitAssignment;
-	pcBound->mpcQualifier = pcLookup;
-	pcBound->mbVirtual = false;
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether a member's name, looked up in the class, means one thing: an
 // error (and false) if two of its bases each declare it and neither's is
 // hidden (CCPPNames::IsAmbiguousInBases), whatever each declares it as and
@@ -2719,6 +2704,99 @@ bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The instance of an operator= template of the class that assigns an rvalue
+// of it, better than any operator= that is no template's, the compiler's
+// too: template<class T> S& operator=(T&&) where neither the class nor the
+// compiler declares S& operator=(S&&).  NULL if there is none.  Remembered
+// by the class.  [over.match.best] 1, [class.copy] 20
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::MovingAssignment(CCPPClass* pcClass)
+{
+	CCPPSyntaxImplicitArgument*	pcObject;
+	CCPPFunction*				pcMover;
+	CArraySyntax				apcArguments;
+	int64						lliName;
+
+	lliName = mpcUnit->GetOperatorName(CT_Assignment, false);
+	if (pcClass->mbMovingAssignment || !pcClass->mpcSpecifier || !HasOwnMemberTemplate(pcClass, lliName, 1))
+	{
+		return pcClass->mpcMovingAssignment;
+	}
+	//(Asked again while its arguments are deduced, it is none.)
+	pcClass->mbMovingAssignment = true;
+	pcObject = mpcUnit->GetDesugarings()->TypedArgument(pcClass->mpsType, pcClass->mpcSpecifier);
+	apcArguments.Init();
+	apcArguments.Add(pcObject);
+	mpcDiagnostics->BeginSilent();
+	pcMover = mcOverloads.FindOperator(pcClass, lliName, &apcArguments, pcObject, CPPCO_Object);
+	mpcDiagnostics->EndSilent();
+	apcArguments.Kill();
+	pcClass->mpcMovingAssignment = (pcMover && pcMover->mpcTemplate) ? pcMover : NULL;
+	return pcClass->mpcMovingAssignment;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The operator= that assigns an object of the class that is part of another
+// from the other's: what copies it (CCPPClass::GetPartCopier), or moves it,
+// bMove, which an operator= template's instance may do better
+// (MovingAssignment).  NULL if its own parts are done.  [class.copy] 28
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::PartAssigner(CCPPClass* pcClass, bool bMove)
+{
+	CCPPFunction*	pcMover;
+
+	pcMover = bMove ? MovingAssignment(pcClass) : NULL;
+	return pcMover ? pcMover : pcClass->GetPartCopier(true, bMove);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the operator= the compiler writes for the class assigns an object
+// of it as its bytes, or moves it so, bMove: no part of it has an operator=
+// for it, and it has no vtable pointers, which stay.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::AssignsAsBytes(CCPPClass* pcClass, bool bMove)
+{
+	CCPPClass*	pcPart;
+	SCPP65Type*	psType;
+	size		i;
+
+	if (!pcClass->IsTriviallyAssignable() || pcClass->HasVtable())
+	{
+		return false;
+	}
+	if (!bMove || !MovesParts(pcClass, true))
+	{
+		return true;
+	}
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		pcPart = pcClass->macBases.Get(i)->pcClass;
+		if (MovingAssignment(pcPart) || !AssignsAsBytes(pcPart, true))
+		{
+			return false;
+		}
+	}
+	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
+	{
+		psType = pcClass->InnermostFieldType(i);
+		if (psType->IsClass() && (MovingAssignment(psType->pcClass) || !AssignsAsBytes(psType->pcClass, true)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the class's copy constructor (its copy assignment, bAssignment)
 // takes a const object: the one it declares does, or with none each base's
 // and each field's does, which makes the one the compiler writes
@@ -2842,7 +2920,7 @@ bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bo
 	{
 		return false;
 	}
-	pcFunction = (bRvalue && !bAssignment) ? MovingInstance(pcPart, bConstSource) : NULL;
+	pcFunction = !bRvalue ? NULL : (bAssignment ? (bConstObject ? NULL : MovingAssignment(pcPart)) : MovingInstance(pcPart, bConstSource));
 	if (pcFunction)
 	{
 		return !pcFunction->mbDeleted && mcAccess.ClassReaches(pcFunction->mpcDeclarator, pcPart, pcFrom, bBase);

@@ -1049,8 +1049,9 @@ CCPPFunction* CCPPFunctionDeclarer::AddImplicit(CCPPClass* pcClass, int64 lliNam
 //////////////////////////////////////////////////////////////////////////
 //
 // The copy assignment, or the move assignment (bMove), that the compiler
-// declares for a class, as a function, for its address: X& operator=(const X&),
-// or of an X& where a base or a field takes no const object.  NULL if the
+// declares for a class, as a function, for its address and for a call to
+// choose among the class's operator=s: X& operator=(const X&), or of an X&
+// where a base or a field takes no const object.  NULL if the
 // class declares its own, or has no move assignment (one that can't move a
 // part is passed over).  One that is deleted (mbDeleted) is given all the
 // same: naming it is the error.
@@ -1080,6 +1081,7 @@ CCPPFunction* CCPPFunctionDeclarer::ImplicitAssignment(CCPPClass* pcClass, bool 
 	(*ppcFunction)->mbImplicit = true;
 	(*ppcFunction)->mbDefined = true;
 	(*ppcFunction)->mapsParameters.Add(mpcTypes->Reference(psParameter, bMove));
+	(*ppcFunction)->mapcDefaults.Add(NULL);
 	(*ppcFunction)->mbInline = true;
 	(*ppcFunction)->mpcDeclarator = bMove ? pcClass->mpcDefaultedMoveAssignment : pcClass->mpcDefaultedAssignment;
 	(*ppcFunction)->mbDeleted = !bMove && mpcUnit->GetBinder()->IsAssignmentDeleted(pcClass, false);

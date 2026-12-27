@@ -239,7 +239,7 @@ public:
 	bool					TypeTraitClass(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes, CCPPSyntax* pcNode);
 	bool					IsTriviallyCopyableType(SCPP65Type* psType);
 	bool					IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments);
-	bool					IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom);
+	bool					IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait);
 	bool					IsStandardLayoutType(SCPP65Type* psType);
 	bool					IsNullPointerConstant(CCPPSyntax* pcExpression);
 	SCPP65Type*				QualifiedFieldType(CCPPSyntax* pcExpression);
@@ -286,7 +286,7 @@ protected:
 
 	SCPP65Type*		CallExpression(CCPPSyntaxCallExpression* pcCall);
 	SCPP65Type*		UncheckedCall(CArraySyntax* papcArguments);
-	SCPP65Type*		QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntax* pcCall);
+	SCPP65Type*		ImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntax* pcCall);
 	SCPP65Type*		CallThroughPointer(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, SCPP65Type* psFunctionType);
 	SCPP65Type*		Call(CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			ParameterArguments(CArrayCPP65Types* papsParameters, CArraySyntax* papcArguments, size uiFrom, size uiTo, CCPPSyntax* pcNode);

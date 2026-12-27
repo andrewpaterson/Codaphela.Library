@@ -415,6 +415,18 @@ bool CCPPFunction::IsCopy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether it is the copy or the move assignment the compiler declares for
+// its class (CCPPFunctionDeclarer::ImplicitAssignment).  [class.copy] 18, 20
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunction::IsImplicitAssignment(void)
+{
+	return mpcClass && ((this == mpcClass->mpcCopyAssignment) || (this == mpcClass->mpcMoveAssignment));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How many of const and volatile a member function's this has that the
 // object it is called on (eObject) hasn't: of two functions that take the
 // object, the one that adds fewer is the better.  [over.ics.rank] 3

@@ -43,10 +43,6 @@ bool CCPP65IRFrontEnd::CallExpression(CCPPSyntaxCallExpression* pcCall, SCPP65IR
 	CCPPSyntaxUnaryExpression*	pcUnary;
 	SCPP65Type*					psOperandType;
 
-	if (mpcUnit->GetDesugarings()->ImplicitAssignment(pcCall))
-	{
-		return Assignment(mpcUnit->GetDesugarings()->ImplicitAssignment(pcCall), psValue, NULL);
-	}
 	if (!mpcUnit->GetBinder()->Bind(pcCall, &cBound, false))
 	{
 		return Unsupported(__FILE__, __LINE__);
@@ -74,7 +70,12 @@ bool CCPP65IRFrontEnd::CallExpression(CCPPSyntaxCallExpression* pcCall, SCPP65IR
 	case CPPBC_Builtin:
 		return Builtin(pcCall, cBound.mpapcArguments, cBound.mlliName, psValue);
 	case CPPBC_ImplicitAssignment:
-		return QualifiedImplicitAssignment(&cBound, psValue);
+		if (!ImplicitAssignment(&cBound, psValue))
+		{
+			return false;
+		}
+		psValue->psType = mpcTypes->Reference(psValue->psType);
+		return true;
 	case CPPBC_Surrogate:
 		//object(): the pointer its conversion function gives, called.  [over.call.object] 2
 		if (!Call(cBound.mpcFunction, FunctionSymbol(cBound.mpcFunction), NULL, &mapcNone, &sObject, cBound.mpcObject, false, ObjectClass(cBound.mpcObject, cBound.mpcFunction->mpcClass)))
@@ -1072,14 +1073,14 @@ bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// object.C::operator=(value), pointer->C::operator=(value) or
-// C::operator=(value) (this's) of the operator= the compiler declares for C
-// (CPPBC_ImplicitAssignment): the object's C part assigned the value as
+// object = value, object.operator=(value), pointer->operator=(value) or
+// operator=(value) (this's) by the operator= the compiler declares for C, the
+// object's class or a base of it (CPPBC_ImplicitAssignment): the object's C part assigned the value as
 // object = value assigns an object of C (Assignment), the value worked out
 // first as there.  It gives that part.  [class.copy] 18
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, SCPP65IRValue* psValue)
+bool CCPP65IRFrontEnd::ImplicitAssignment(CCPPBoundCall* pcBound, SCPP65IRValue* psValue)
 {
 	CCPPClass*		pcClass;
 	CCPPClass*		pcObjectClass;
@@ -1092,7 +1093,7 @@ bool CCPP65IRFrontEnd::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, SCPP6
 	bool			bMove;
 
 	pcClass = pcBound->mpcQualifier;
-	pcRight = pcBound->mpapcArguments->GetPtr(0);
+	pcRight = pcBound->GetAssigned();
 	pcObjectClass = pcBound->mpcObject ? pcBound->mpcClass : mpcUnit->GetClosures()->ThisClass();
 	if (!pcObjectClass || !AssignedObject(pcRight, pcClass->mpsType, &sRight, &bMove))
 	{
@@ -1104,7 +1105,7 @@ bool CCPP65IRFrontEnd::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, SCPP6
 	}
 	sPlace.sAddress = BaseAddress(sObject, pcObjectClass, pcClass, false);
 	sPlace.psType = pcClass->mpsType;
-	bBytes = pcClass->IsTriviallyAssignable() && !pcClass->HasVtable();
+	bBytes = mpcUnit->GetBinder()->AssignsAsBytes(pcClass, bMove);
 	if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, bMove)))
 	{
 		return false;
@@ -1185,6 +1186,10 @@ bool CCPP65IRFrontEnd::BoundOperatorCall(CCPPBoundCall* pcBound, ECppTokens eOpe
 	CArraySyntax	apcArguments;
 	bool			bResult;
 
+	if (pcBound->meHow == CPPBC_ImplicitAssignment)
+	{
+		return ImplicitAssignment(pcBound, psValue);
+	}
 	apcArguments.Init();
 	if (pcBound->meHow == CPPBC_Function)
 	{

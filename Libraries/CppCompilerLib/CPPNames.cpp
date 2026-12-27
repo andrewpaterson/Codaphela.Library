@@ -1291,7 +1291,8 @@ bool CCPPNames::HasOperator(CCPPClass* pcClass, int64 lliName, size uiArguments)
 // are two instances of the template that has it.  The same class's member
 // reached through two bases is one thing, and one in a virtual base of
 // another class that has the name is hidden by that class's (there is one
-// of the base).  [class.member.lookup] 3 - 6
+// of the base).  An operator= never is: every class has its own, which
+// hides its bases'.  [class.member.lookup] 3 - 6, [over.ass] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPNames::IsAmbiguousInBases(CCPPClass* pcClass, int64 lliName)
@@ -1304,7 +1305,7 @@ bool CCPPNames::IsAmbiguousInBases(CCPPClass* pcClass, int64 lliName)
 	bool				bHidden;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_BaseWalks);
-	if (pcClass->macBases.NumElements() == 0)
+	if ((pcClass->macBases.NumElements() == 0) || (lliName == CPP_OPERATOR_NAME(CT_Assignment)))
 	{
 		return false;
 	}

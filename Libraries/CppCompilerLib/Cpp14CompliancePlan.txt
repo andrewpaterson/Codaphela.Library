@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B164, B181, C1-C3, D1 (freestanding headers) and E done; B163, B165 to B180 and B182, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B163, B165 to B180 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B164, B167, B181, C1-C3, D1 (freestanding headers) and E done; B163, B165, B166, B168 to B180 and B182, planned; B183 waits for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B163, B165, B166, B168 to B180 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2725,12 +2725,21 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       U() { } }; ([dcl.constexpr] 4).
         a. It is refused as a class's that leaves a member without a value is.
         b. As B66's c, and the solutions' run below.
-  167. Planned (added 2026-12-27, the user's standing rule; found building B157, and older than it): valid code
-      refused, and a wrong answer.  A class with an operator= that isn't its copy assignment: with S& operator=(int),
-      a = b of two Ss is "No function matches the arguments"; and a template<class T> S& operator=(const T&) or (T&&)
-      is called where the compiler's own is as good or better ([class.copy] 18, [over.match.best] 1).
+  167. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B157, and older than it): valid
+      code refused, and a wrong answer.  A class with an operator= that isn't its copy assignment: with S&
+      operator=(int), a = b of two Ss is "No function matches the arguments"; and a template<class T> S&
+      operator=(const T&) or (T&&) is called where the compiler's own is as good or better ([class.copy] 18,
+      [over.match.best] 1).
         a. The compiler's copy and move assignments are candidates beside the class's.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPOverloads::GetImplicitAssignments gives the copy and the move the compiler declares for a class, and
+      those of a base its using-declaration names, and FindFunction ranks them with the class's;
+      CCPPBoundCall::SetMember makes a call of one a CPPBC_ImplicitAssignment.  Wider than its entry: a.operator=(b),
+      p->operator=(b) and operator=(b) in a member go the same way (CCPPDesugarings::ImplicitAssignment is gone), and
+      are lvalues; a class whose bases each have an operator= is assigned by name; a part that is going is assigned by
+      an operator= template where that is better (CCPPBinder::MovingAssignment); a using-declaration's member template
+      is a candidate beside the class's own functions; and __is_trivially_assignable asks what is called.  Fourteen
+      cases in Clause12b.txt and Clause13.txt.  Found: B183.
   168. Planned (added 2026-12-27, the user's standing rule; found building B157, and older than it): wrong code
       accepted.  A class with a member or a base whose destructor is private or deleted: struct Y { X x; };, Y y; is
       taken where X's ~X() is private, and new Y where it is deleted, and __is_constructible(Y) is true ([class.dtor]
@@ -2815,6 +2824,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       1, [dcl.ref] 1).
         a. The checker of declarations works out the type of each.
         b. As B66's c, and the solutions' run below.
+  183. For the user's word (found 2026-12-27 building B167, and older than it): a wrong answer.
+      __is_trivially_constructible(T, T&) is true where T has template<class U> T(U&&), which takes a T& better than
+      the copy constructor does, and isn't trivial ([over.match.best] 1).
+        a. The trait asks which constructor is called, as __is_trivially_assignable does.
+        b. As B66's c.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries

@@ -645,7 +645,7 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 		pcFunction = mpcUnit->GetBinder()->PartCopier(pcClass, eMember == CPPSM_Move);
 		break;
 	default:
-		pcFunction = pcClass->GetPartCopier(true, eMember == CPPSM_MoveAssign);
+		pcFunction = mpcUnit->GetBinder()->PartAssigner(pcClass, eMember == CPPSM_MoveAssign);
 		if (pcFunction && pcFunction->mapsParameters.GetPtr(0)->IsClass())
 		{
 			//A copy assignment taking its object by value: the copy made for its parameter too.
@@ -1144,6 +1144,10 @@ bool CCPPExceptions::OperatorCallMayThrow(CCPPBoundCall* pcBound)
 	size		uiFirst;
 	size		i;
 
+	if (pcBound->meHow == CPPBC_ImplicitAssignment)
+	{
+		return ImplicitAssignmentMayThrow(pcBound->mpcQualifier, pcBound->GetAssigned());
+	}
 	if (!pcBound->mpcFunction || !IsNoexcept(pcBound->mpcFunction))
 	{
 		return true;
@@ -1436,7 +1440,7 @@ bool CCPPExceptions::CallMayThrow(CCPPSyntaxCallExpression* pcCall)
 	case CPPBC_InlineMemcpy:
 		return false;
 	case CPPBC_ImplicitAssignment:
-		return ImplicitAssignmentMayThrow(cBound.mpcQualifier, cBound.mpapcArguments->GetPtr(0));
+		return ImplicitAssignmentMayThrow(cBound.mpcQualifier, cBound.GetAssigned());
 	case CPPBC_Member:
 	case CPPBC_Function:
 		break;

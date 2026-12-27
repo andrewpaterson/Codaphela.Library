@@ -1240,10 +1240,14 @@ bool CCPPOverloads::NamesOperator(CCPPSyntaxName* pcName)
 	{
 		return true;
 	}
+	if (pcClass && (lliName == CPP_OPERATOR_NAME(CT_Assignment)))
+	{
+		//Every class has one, the compiler's if it declares none.  [class.copy] 18
+		return true;
+	}
 	if (pcName->IsQualifiedByClass())
 	{
-		//Every class has an operator=, the compiler's if it declares none.  [class.copy] 18
-		return pcClass && (lliName == mpcUnit->GetOperatorName(CT_Assignment, false));
+		return false;
 	}
 	bFound = false;
 	apcNamespaces.Init();
@@ -1507,6 +1511,7 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 	bool				bConverting;
 	CCPPSymbol*			pcBlock;
 	CArraySyntax		apcDefaults;
+	CArrayCPPFunctions	apcAssignments;
 	bool				bTakes;
 
 	//Asked of this search only (FindConstructor, FindNamedFunction), not of those made to rank its candidates.
@@ -1581,7 +1586,22 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 			bQualifiedObject = true;
 		}
 	}
-	if (pcInstance && (pcInstance->mpcClass == pcClass) && !(bConverting && pcInstance->mbExplicit))
+	if (pcClass && (lliName == CPP_OPERATOR_NAME(CT_Assignment)) && (eKind == CPPFK_Function))
+	{
+		//Every class has an operator=, the compiler's where it declares none that copies or moves.
+		apcAssignments.Init();
+		GetImplicitAssignments(pcClass, &apcAssignments);
+		for (i = 0; i < apcAssignments.NumElements(); i++)
+		{
+			uiLooked++;
+			if (apcAssignments.GetPtr(i)->TakesObject(eObject) && RankArguments(apcAssignments.GetPtr(i), apsArguments, papcArguments, cCandidates.NextRanks()))
+			{
+				cCandidates.Add(apcAssignments.GetPtr(i), NULL);
+			}
+		}
+		apcAssignments.Kill();
+	}
+	if (pcInstance && IsOverloadOf(pcClass, pcInstance, lliName) && !(bConverting && pcInstance->mbExplicit))
 	{
 		uiLooked++;
 		if (pcInstance->TakesObject(eObject) && RankArguments(pcInstance, apsArguments, papcArguments, cCandidates.NextRanks()))
@@ -1602,9 +1622,10 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 			mpcDiagnostics->Error(pcNode, "The function is declared auto and what it returns isn't known until it is defined");
 			return NULL;
 		}
-		if (pcBest->mbDeleted)
+		if (pcBest->mbDeleted && !pcBest->IsImplicitAssignment())
 		{
 			//It was the best match, and so the call is wrong: that is what deleting it is for.  [dcl.fct.def.delete]
+			//(Why the compiler's own operator= is deleted is said where it assigns.)
 			mpcDiagnostics->ErrorOnce(pcNode, "The function chosen is deleted");
 			return NULL;
 		}
@@ -2483,6 +2504,44 @@ CCPPFunction* CCPPOverloads::InstanceOfType(CArrayCPPTemplates* papcTemplates, C
 	pcInstance = (apcMaking.NumElements() == 1) ? mpcUnit->GetInstantiator()->InstantiateFunctionFor(apcMaking.GetPtr(0), papcExplicit, psTarget, pcNode) : NULL;
 	apcMaking.Kill();
 	return pcInstance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The assignments the compiler declares that are pcClass's overloads of
+// operator=: its own copy and move, and those of each base a
+// using-declaration in it names (using Base::operator=;).
+// [class.copy] 18, 20, [over.ass] 1, [namespace.udecl] 4
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::GetImplicitAssignments(CCPPClass* pcClass, CArrayCPPFunctions* papcDest)
+{
+	CCPPClass*		pcDeclaring;
+	CCPPFunction*	pcFunction;
+	size			i;
+	int				j;
+
+	for (i = 0; i <= pcClass->macUsings.NumElements(); i++)
+	{
+		pcDeclaring = pcClass;
+		if (i > 0)
+		{
+			if (pcClass->macUsings.Get(i - 1)->lliName != CPP_OPERATOR_NAME(CT_Assignment))
+			{
+				continue;
+			}
+			pcDeclaring = pcClass->macUsings.Get(i - 1)->pcBase;
+		}
+		for (j = 0; j < 2; j++)
+		{
+			pcFunction = mpcUnit->GetClasses()->CompleteClass(pcDeclaring, NULL) ? mpcUnit->GetFunctionDeclarer()->ImplicitAssignment(pcDeclaring, j == 1) : NULL;
+			if (pcFunction)
+			{
+				papcDest->Add(pcFunction);
+			}
+		}
+	}
 }
 
 
@@ -3895,9 +3954,10 @@ CCPPTemplate* CCPPOverloads::ChooseMemberTemplate(CCPPClass* pcClass, int64 lliN
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds pcClass's member templates named lliName that take uiArguments arguments,
-// or else those of its first base that has any.  With its own it has those of
-// the bases its using-declarations name (using Base::f;) that none of its own
-// hides (IsHiddenTemplate).
+// or else those of its first base that has any (never of operator=, which
+// every class has its own of).  With its own it has those of the bases its
+// using-declarations name (using Base::f;) that none of its own hides
+// (IsHiddenTemplate).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size uiArguments, CArrayCPPTemplates* papcCandidates)
@@ -3908,9 +3968,11 @@ void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size u
 	size						uiOwn;
 	size						i;
 	size						j;
+	bool						bAssignment;
 	bool						bOwn;
 
-	bOwn = false;
+	bAssignment = lliName == CPP_OPERATOR_NAME(CT_Assignment);
+	bOwn = bAssignment;
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
@@ -3926,7 +3988,7 @@ void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size u
 		}
 	}
 
-	for (i = 0; (papcCandidates->NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
+	for (i = 0; !bAssignment && (papcCandidates->NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
 	{
 		GetMemberTemplates(pcClass->macBases.Get(i)->pcClass, lliName, uiArguments, papcCandidates);
 	}

@@ -821,7 +821,10 @@ C++14 also counts a `volatile` member as making the copy non-trivial; the compil
 ### Assignment
 
 <!-- tests SpecialSelfAssignment SpecialCopyAssignmentResult AssignToBaseSubobject
-AssignMembersToBaseSubobject MoveAssignment SpecialImplicitAssignmentAddress* -->
+AssignMembersToBaseSubobject MoveAssignment SpecialImplicitAssignmentAddress* SpecialAssignBeside*
+SpecialAssignByName* SpecialAssignConverted SpecialAssignTemplateWhereBetter
+SpecialAssignPartByTemplate SpecialAssignDeletedBesideTemplateRefused
+SpecialAssignDeletedTemplateBetter SpecialAssignTriviallyTrait -->
 
 The compiler's copy and move assignment return the object assigned to, as `X&`
 ([class.copy] p22): `a = b = c` assigns `c` to both, and `&(a = b)` is `&a`
@@ -840,6 +843,27 @@ an lvalue and the move for an rvalue, a returned object too (`#!case MoveAssignm
 declaring no `operator=`, names the compiler's, which hides any of its bases' ([class.copy] p18,
 p24): it assigns the object's `K1` part, as `static_cast<K1&>(*this) = o` does (finding 20 of
 [differential testing](../design/differential.md#findings)).
+
+The copy and the move assignment the compiler declares are candidates beside the class's own
+`operator=`s ([class.copy] p18, p20; [`CCPPOverloads::GetImplicitAssignments`]).  With only
+`S& operator=(int)` declared, `a = b` of two `S`s copies, wherever the object is
+(`#!case SpecialAssignBesideAnotherAssignment`), and a `const` one is refused
+(`#!case SpecialAssignBesideAnotherConstRefused`).  What is assigned is converted for them as any
+argument is, by a constructor or from a list, where no other `operator=` takes it
+(`#!case SpecialAssignConverted`).  `noexcept(a = b)` and `__is_trivially_assignable` are about the one
+that is called (`#!case SpecialAssignBesideAnotherNoexcept`, `#!case SpecialAssignTriviallyTrait`).
+
+An `operator=` template is called only where its instance is better.  `S& operator=(T&&)` takes an `S`
+that isn't `const`, and an rvalue of a class with no move assignment; `S& operator=(const T&)` is never
+better than the copy assignment (`#!case SpecialAssignTemplateWhereBetter`).  A member or base that is
+moved is assigned the same way ([`CCPPBinder::MovingAssignment`], `#!case SpecialAssignPartByTemplate`).
+A copy assignment that is deleted is still chosen where the template is no better, and refused
+(`#!case SpecialAssignDeletedBesideTemplateRefused`, `#!case SpecialAssignDeletedTemplateBetter`).
+
+They are called by name too: `a.operator=(b)`, `a.S::operator=(b)`, `p->operator=(b)`, and
+`operator=(b)` in a member function, each an lvalue (`#!case SpecialAssignByNameBesideAnotherAssignment`).
+The class's own hides its bases', so two bases that each have an `operator=` don't make the name
+ambiguous (`#!case SpecialAssignByNameHidesBases`).
 
 An assignment the compiler declares has an address as any member function has: `&X::operator=`, for
 an `X& (X::*)(const X&)` the copy's and for an `X& (X::*)(X&&)` the move's, of a union, of a class
@@ -1001,14 +1025,11 @@ The compiler differs from C++14 in this clause in these places, each said in its
     of the compiler's in C++14 (tried);
   - copying or assigning a `volatile` object by the compiler's own constructor or `operator=` (tried);
 - It refuses what C++14 takes:
-  - `a = b` of a class whose only `operator=` takes another type, `S& operator=(int)` (tried);
   - a pack expanded in parentheses for a member that isn't a class, `t(u...)` (tried);
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting
     constructors](#inheriting-constructors)).
 - It gives other results:
-  - an `operator=` template is called where the compiler's own copy or move assignment is as good or
-    better (tried);
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
   - `__is_trivially_copyable` is true for a class with a `volatile` member

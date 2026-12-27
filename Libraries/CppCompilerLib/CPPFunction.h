@@ -267,6 +267,7 @@ public:
 	SCPPObjectParameter	ObjectParameter(void);
 	bool	TakesObject(ECPPCalledObject eObject);
 	bool	IsCopy(void);
+	bool	IsImplicitAssignment(void);
 	int		QualifiersAdded(ECPPCalledObject eObject);
 	bool	IsUnitFunction(void);
 	bool	IsShared(void);

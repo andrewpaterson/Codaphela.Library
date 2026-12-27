@@ -63,7 +63,6 @@ void CCPPDesugarings::Init(CCPPUnit* pcUnit)
 	mcLiteralCalls.Init();
 	mcMemory.Init(4096);
 	mcDecltypeMembers.Init();
-	mcImplicitAssignments.Init();
 	mpcImplicitZero = NULL;
 	mcImplicitValues.Init();
 	masBracedLists.Init();
@@ -87,7 +86,6 @@ void CCPPDesugarings::Kill(void)
 	mcLiteralCalls.Kill();
 	mcMemory.Kill();
 	mcDecltypeMembers.Kill();
-	mcImplicitAssignments.Kill();
 	mcImplicitValues.Kill();
 	masBracedLists.Kill();
 	mpcDeclarators = NULL;
@@ -749,57 +747,6 @@ CCPPSyntaxIdExpression* CCPPDesugarings::DecltypeMember(CCPPSyntaxTypeId* pcType
 	pcMember->mpcName = pcName;
 	mcDecltypeMembers.Put((int64)(size)pcType, &pcMember);
 	return pcMember;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// object.operator=(value) where the object's class declares no operator=:
-// a call of the copy assignment operator the compiler declares, which is
-// object = value (made once, and kept).  NULL for any other call.
-// [over.oper] 4, [class.copy] 18
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPSyntaxBinaryExpression* CCPPDesugarings::ImplicitAssignment(CCPPSyntaxCallExpression* pcCall)
-{
-	CCPPSyntaxMemberExpression*		pcMember;
-	CCPPSyntaxBinaryExpression**	ppcAssignment;
-	CCPPSyntaxBinaryExpression*		pcAssignment;
-	SCPP65Type*						psType;
-	int64							lliName;
-	size							i;
-
-	pcMember = (pcCall->mpcCallee && (pcCall->mpcCallee->GetKind() == CPPS_MemberExpression)) ? (CCPPSyntaxMemberExpression*)pcCall->mpcCallee : NULL;
-	lliName = mpcUnit->GetOperatorName(CT_Assignment, false);
-	if (!pcMember || pcMember->mbArrow || (pcCall->macpArguments.NumElements() != 1) || !pcMember->mpcName || (pcMember->mpcName->macpComponents.NumElements() != 1) ||
-		(mpcUnit->GetFunctionName(pcMember->mpcName->GetLast()) != lliName))
-	{
-		return NULL;
-	}
-	ppcAssignment = mcImplicitAssignments.Get((int64)(size)pcCall);
-	if (ppcAssignment)
-	{
-		return *ppcAssignment;
-	}
-	psType = mpcTypeChecker->ValueTypeOf(pcMember->mpcObject);
-	if (!psType || !psType->IsClass() || !mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcCall))
-	{
-		return NULL;
-	}
-	for (i = 0; i < psType->pcClass->mapcMembers.NumElements(); i++)
-	{
-		if (psType->pcClass->mapcMembers.GetPtr(i)->mlliName == lliName)
-		{
-			return NULL;
-		}
-	}
-	pcAssignment = mpcTree->GetMemory()->Create<CCPPSyntaxBinaryExpression>(pcCall);
-	pcAssignment->SetTokens(pcCall->miFirstToken, pcCall->miLastToken);
-	pcAssignment->meOperator = CT_Assignment;
-	pcAssignment->mpcLeft = pcMember->mpcObject;
-	pcAssignment->mpcRight = pcCall->macpArguments.GetPtr(0);
-	mcImplicitAssignments.Put((int64)(size)pcCall, &pcAssignment);
-	return pcAssignment;
 }
 
 

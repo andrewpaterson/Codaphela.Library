@@ -3038,14 +3038,14 @@ bool CCPP65IRFrontEnd::AssignPart(CCPPClass* pcClass, SIRReference sDestination,
 	CCPPFunction*	pcOperator;
 	SCPP65Type*		psReturn;
 
-	pcOperator = pcClass->GetPartCopier(true, bMove);
+	pcOperator = mpcUnit->GetBinder()->PartAssigner(pcClass, bMove);
 	if (!pcOperator)
 	{
 		if (mpcUnit->GetBinder()->IsAssignmentDeleted(pcClass, bMove))
 		{
 			return AssignmentDeleted(mpcValue);
 		}
-		if (!pcClass->IsTriviallyAssignable() || pcClass->HasVtable())
+		if (!mpcUnit->GetBinder()->AssignsAsBytes(pcClass, bMove))
 		{
 			return AssignParts(pcClass, sDestination, sSource, bMove, bVirtualBases);
 		}

@@ -973,13 +973,15 @@ means where it is declared ([namespace.udecl] p1).
 DclUsingDeclarationVariableConflictRefused NamespaceUsing UsingDeclarationBlock
 UsingDeclarationOnlyEarlierOverloads UsingDeclarationIntoNamespace UsingDeclarationClassType
 UsingDeclarationOfNamespace UsingDeclarationConflicts UsingDeclarationEnumerator
-UsingDeclarationWithLocalOverload UsingDeclarationTemplate TestCPP65IRUsingOverloads -->
+UsingDeclarationWithLocalOverload UsingDeclarationTemplate TestCPP65IRUsingOverloads
+OverUsingTemplateBesideOwn -->
 
 At namespace scope or in a block a `using` declaration may name a variable, a function and its
 overloads, a class, an enumerator or a template (`#!case NamespaceUsing`,
 `#!case UsingDeclarationBlock`, `#!case UsingDeclarationIntoNamespace`,
 `#!case UsingDeclarationClassType`, `#!case UsingDeclarationEnumerator`,
-`#!case UsingDeclarationTemplate`).  It may not name a namespace: `using A::B;` for a namespace
+`#!case UsingDeclarationTemplate`), a member template's beside a function of the class's own
+(`#!case OverUsingTemplateBesideOwn`).  It may not name a namespace: `using A::B;` for a namespace
 `B` is refused ([namespace.udecl] p6, `#!case UsingDeclarationOfNamespace`).
 
 It brings the overloads declared before it, and not those added to the namespace after it

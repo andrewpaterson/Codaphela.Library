@@ -189,9 +189,11 @@ public:
 													//nothing in it, written as the parameter's name (CCPPInstantiator::PlaceholderClass).
 	CCPPFunction*				mapcMovers[2];		//The constructor templates' instances that move an object of the class, and a const one, and...
 	bool						mabMovers[2];		//...whether they are known (CCPPBinder::MovingInstance).
+	CCPPFunction*				mpcMovingAssignment;	//The operator= template's instance that moves an object of the class, and...
+	bool						mbMovingAssignment;	//...whether it is known (CCPPBinder::MovingAssignment).
 	CCPPFunction*				mpcCopyAssignment;	//The copy assignment and...
-	CCPPFunction*				mpcMoveAssignment;	//...the move assignment the compiler declares, made when the address of one is
-													//taken (CCPPFunctionDeclarer::ImplicitAssignment), else NULL.  They aren't among its members: = assigns without them.
+	CCPPFunction*				mpcMoveAssignment;	//...the move assignment the compiler declares, made when one is a candidate
+													//or named (CCPPFunctionDeclarer::ImplicitAssignment), else NULL.  They aren't among its members: = assigns without them.
 	CCPPSyntaxDeclarator*		mpcDefaultedAssignment;		//The copy assignment it declares = default, or NULL, and...
 	CCPPSyntaxDeclarator*		mpcDefaultedMoveAssignment;	//...the move assignment it does, which aren't among its
 															//members: = does what they would (CCPPFunctionDeclarer::

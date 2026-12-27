@@ -2202,10 +2202,6 @@ SCPP65Type* CCPP65TypeChecker::CallExpression(CCPPSyntaxCallExpression* pcCall)
 	SCPP65Type*		psType;
 	size			uiErrors;
 
-	if (mpcDesugarings->ImplicitAssignment(pcCall))
-	{
-		return Assignment(mpcDesugarings->ImplicitAssignment(pcCall));
-	}
 	if (!mpcBinder->Bind(pcCall, &cBound, true))
 	{
 		return NULL;
@@ -2229,7 +2225,9 @@ SCPP65Type* CCPP65TypeChecker::CallExpression(CCPPSyntaxCallExpression* pcCall)
 	case CPPBC_Unchecked:
 		return UncheckedCall(cBound.mpapcArguments);
 	case CPPBC_ImplicitAssignment:
-		return QualifiedImplicitAssignment(&cBound, pcCall);
+		//It returns a reference to the object.  [class.copy] 18
+		psType = ImplicitAssignment(&cBound, pcCall);
+		return psType ? mpcTypes->Reference(psType) : NULL;
 	case CPPBC_Surrogate:
 		//object(): its conversion function's pointer called.  [over.call.object] 2
 		psType = CCPPOverloads::SurrogateType(cBound.mpcFunction);
@@ -2273,14 +2271,14 @@ SCPP65Type* CCPP65TypeChecker::CallExpression(CCPPSyntaxCallExpression* pcCall)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// object.C::operator=(value), pointer->C::operator=(value) or
-// C::operator=(value) (this's) of the operator= the compiler declares for C
-// (CPPBC_ImplicitAssignment): the object, as a C, must be one that can
+// object = value, object.operator=(value), pointer->operator=(value) or
+// operator=(value) (this's) by the operator= the compiler declares for C, the
+// object's class or a base of it (CPPBC_ImplicitAssignment): the object, as a C, must be one that can
 // change, and the value is assigned to it as Assignment's is to an object of
 // C.  It gives the object as a C, as object = value does.  [class.copy] 18
 //
 //////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPP65TypeChecker::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntax* pcCall)
+SCPP65Type* CCPP65TypeChecker::ImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntax* pcCall)
 {
 	CCPPClass*		pcClass;
 	CCPPFunction*	pcIn;
@@ -2290,7 +2288,7 @@ SCPP65Type* CCPP65TypeChecker::QualifiedImplicitAssignment(CCPPBoundCall* pcBoun
 	SCPP65Type*		psReference;
 
 	pcClass = pcBound->mpcQualifier;
-	pcRight = pcBound->mpapcArguments->GetPtr(0);
+	pcRight = pcBound->GetAssigned();
 	if (pcBound->mpcObject)
 	{
 		psObject = pcBound->mbArrow ? Value(pcBound->mpcObject) : Place(pcBound->mpcObject);
@@ -2795,6 +2793,10 @@ SCPP65Type* CCPP65TypeChecker::OperatorCall(CCPPSyntax* pcObject, ECppTokens eOp
 	if (!mpcBinder->BindOwnOperator(eOperator, pcObject, (papcArguments->NumElements() > 0) ? papcArguments->GetPtr(0) : NULL, pcNode, &cBound, true))
 	{
 		return NULL;
+	}
+	if (cBound.meHow == CPPBC_ImplicitAssignment)
+	{
+		return ImplicitAssignment(&cBound, pcNode);
 	}
 	return ObjectCall(pcObject, cBound.mpcFunction, papcArguments, pcNode);
 }
@@ -7114,7 +7116,7 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes, 
 		apsArguments.Kill();
 		return bResult;
 	case CPP65TT_TriviallyAssignable:
-		return IsTrivialAssignment(psType, psOther) && TypeTraitAssigns(psType, psOther, pcTrait);
+		return IsTrivialAssignment(psType, psOther, pcTrait) && TypeTraitAssigns(psType, psOther, pcTrait);
 	case CPP65TT_VirtualDestructor:
 		return pcClass && pcClass->HasVirtualDestructor();
 	default:
@@ -7163,18 +7165,29 @@ bool CCPP65TypeChecker::IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Typ
 // from its own type when assigning it is its bytes.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom)
+bool CCPP65TypeChecker::IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait)
 {
-	CCPPClass*	pcClass;
+	CCPPSyntaxBinaryExpression*	pcAssignment;
+	CCPPBoundCall				cBound;
+	CCPPClass*					pcClass;
 
-	psTo = psTo->WithoutReference();
-	if (!psTo->IsClass())
+	if (!psTo->WithoutReference()->IsClass())
 	{
 		return true;
 	}
-	pcClass = psTo->pcClass;
-	psFrom = psFrom->WithoutReference();
-	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyAssignable() && !pcClass->HasVtable();
+	pcClass = psTo->WithoutReference()->pcClass;
+	if (!psFrom->WithoutReference()->IsClass() || (psFrom->WithoutReference()->pcClass != pcClass))
+	{
+		return false;
+	}
+	pcAssignment = mpcDesugarings->TypedAssignment(psTo, psFrom, pcTrait);
+	if (mpcUnit->GetNames()->HasOperator(pcClass, mpcUnit->GetOperatorName(CT_Assignment, false), 1) &&
+		(!mpcBinder->BindOwnOperator(CT_Assignment, pcAssignment->mpcLeft, pcAssignment->mpcRight, pcAssignment, &cBound, false) || (cBound.meHow != CPPBC_ImplicitAssignment)))
+	{
+		//An operator= of the class's takes it, as a template's instance, S& operator=(T&&), may.
+		return false;
+	}
+	return mpcBinder->AssignsAsBytes(pcClass, IsRvalue(pcAssignment->mpcRight));
 }
 
 

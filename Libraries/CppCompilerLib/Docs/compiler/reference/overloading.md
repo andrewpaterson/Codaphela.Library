@@ -1121,7 +1121,8 @@ Unary `&`, `&&` and `||` are on [Operators in expressions](#operators-in-express
 
 <!-- tests OverOperatorAssignmentHiddenRefused OverOperatorAssignmentNonMemberRefused
 OverOperatorAssignmentVirtual OverOperatorCompoundNonMember OverOperatorCompoundMemberOrNot
-OverOperatorEnumCompound OverOperatorEnumCompoundNumber OverOperatorCompoundArgumentRefused -->
+OverOperatorEnumCompound OverOperatorEnumCompoundNumber OverOperatorCompoundArgumentRefused
+OverAssignUsingBase OverAssignHiddenTemplateRefused -->
 
 An assignment operator is a non-static member function with one parameter ([over.ass] p1):
 `S& operator=(S&, int)` that isn't a member is refused
@@ -1129,7 +1130,10 @@ An assignment operator is a non-static member function with one parameter ([over
 declared by the compiler if not by the class ([class.copy] p18), and it hides a base's `operator=`:
 with `B::operator=(int)`, `d = 5` of a `D` is refused
 (`#!case OverOperatorAssignmentHiddenRefused`), while `d.B::operator=(5)` works
-(`#!case OverOperatorInherited`).  An assignment operator may be virtual (p2), and `*p = 98` through
+(`#!case OverOperatorInherited`).  A base's `operator=` template is hidden as well
+(`#!case OverAssignHiddenTemplateRefused`).  `using B::operator=;` brings the base's into the class, those
+the compiler declares for it among them, beside the class's own copy and move: `s = b` then assigns
+`s`'s `B` part (`#!case OverAssignUsingBase`).  An assignment operator may be virtual (p2), and `*p = 98` through
 a `B*` calls a derived class's overrider.  An `operator=` may return anything: `t = 5` returning an
 `int` (`#!case OverOperatorAssignmentVirtual`).
 
