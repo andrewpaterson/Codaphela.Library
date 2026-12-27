@@ -38,10 +38,12 @@ Does nothing: the object owns nothing.  It is there because the class is a [`CKi
 
 ### [`CUnicode::GetUnicodeCodePointLength`]
 
-Returns how many bytes a code point's value is kept in when it is put in a buffer (AppendCodePoint): 1 below 0xFF,
-2 below 0xFFFF, 3 below 0xFFFFFF and otherwise 4; the form that takes a uint16 answers 1 or 2.  It is not the
-length of any encoding.  The comparisons are "below", so 0xFF is given 2 bytes and 0xFFFF 3, one more than each
-needs; the value is still kept whole.
+Returns how many bytes a code point's value is kept in when it is put in a buffer (AppendCodePoint), the fewest that
+hold it: 1 up to 0xFF, 2 up to 0xFFFF, 3 up to 0xFFFFFF and otherwise 4; the form that takes a uint16 answers 1 or 2.
+It is not the length of any encoding.
+
+Saved fonts hold this length (SupportLib's `.font` files and the HCP65's `.font65`), as part of the key a glyph is
+found by: a change to it needs them written again.
 
 ### [`CUnicode::AppendCodePoint`]
 

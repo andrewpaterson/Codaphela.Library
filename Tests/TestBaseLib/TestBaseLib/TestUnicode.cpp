@@ -1,5 +1,6 @@
 #include "BaseLib/UTF8.h"
 #include "BaseLib/UTF16.h"
+#include "BaseLib/Latin1.h"
 #include "BaseLib/ArrayUint16.h"
 #include "BaseLib/ArrayUint8.h"
 #include "BaseLib/TextFile.h"
@@ -420,6 +421,59 @@ void TestUnicodePeekBeforeInvalid(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The fewest bytes that hold the value, the last value of each length
+// included.  The two forms agree, as a font's key is made with either.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnicodeCodePointLength(void)
+{
+	CUTF8	cUTF8;
+	CUTF16	cUTF16;
+	CLatin1	cLatin1;
+	uint16	auiUTF16[1];
+	uint8	auiLatin1[1];
+	uint8	auiBuffer[4];
+
+	cUTF8.Init((uint8*)"\xC3\xBF", 2);
+	AssertSize(1, cUTF8.GetUnicodeCodePointLength((uint32)0));
+	AssertSize(1, cUTF8.GetUnicodeCodePointLength((uint32)0xFE));
+	AssertSize(1, cUTF8.GetUnicodeCodePointLength((uint32)0xFF));
+	AssertSize(2, cUTF8.GetUnicodeCodePointLength((uint32)0x100));
+	AssertSize(2, cUTF8.GetUnicodeCodePointLength((uint32)0xFFFF));
+	AssertSize(3, cUTF8.GetUnicodeCodePointLength((uint32)0x10000));
+	AssertSize(3, cUTF8.GetUnicodeCodePointLength((uint32)0x10FFFF));
+	AssertSize(3, cUTF8.GetUnicodeCodePointLength((uint32)0xFFFFFF));
+	AssertSize(4, cUTF8.GetUnicodeCodePointLength((uint32)0x1000000));
+
+	AssertSize(1, cUTF8.GetUnicodeCodePointLength((uint16)0));
+	AssertSize(1, cUTF8.GetUnicodeCodePointLength((uint16)0xFF));
+	AssertSize(2, cUTF8.GetUnicodeCodePointLength((uint16)0x100));
+	AssertSize(2, cUTF8.GetUnicodeCodePointLength((uint16)0xFFFF));
+
+	//U+00FF is one byte from each of the readers.
+	auiBuffer[0] = 0;
+	AssertSize(1, cUTF8.GetCodePointMulti(auiBuffer, 4));
+	AssertInt(0xFF, auiBuffer[0]);
+	cUTF8.Kill();
+
+	auiUTF16[0] = 0x00FF;
+	auiBuffer[0] = 0;
+	cUTF16.Init(auiUTF16, 1);
+	AssertSize(1, cUTF16.GetCodePointMulti(auiBuffer, 4));
+	AssertInt(0xFF, auiBuffer[0]);
+	cUTF16.Kill();
+
+	auiLatin1[0] = 0xFF;
+	auiBuffer[0] = 0;
+	cLatin1.Init(auiLatin1, 1);
+	AssertSize(1, cLatin1.GetCodePointMulti(auiBuffer, 4));
+	AssertInt(0xFF, auiBuffer[0]);
+	cLatin1.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnicode(void)
@@ -429,6 +483,7 @@ void TestUnicode(void)
 	TestUnicodeConvertUTF16ToUTF8();
 	TestUnicodeConvertUTF8ToUTF16();
 	TestUnicodePeekBeforeInvalid();
+	TestUnicodeCodePointLength();
 
 	TestStatistics();
 }

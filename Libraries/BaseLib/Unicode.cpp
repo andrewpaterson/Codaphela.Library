@@ -29,7 +29,7 @@ void CUnicode::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 size CUnicode::GetUnicodeCodePointLength(uint16 uiChar)
 {
-	if (uiChar < 0xff)
+	if (uiChar <= 0xff)
 	{
 		return 1;
 	}
@@ -44,15 +44,15 @@ size CUnicode::GetUnicodeCodePointLength(uint16 uiChar)
 size CUnicode::GetUnicodeCodePointLength(uint32 uiChar)
 {
 	//noinspection DuplicatedCode: a ladder of sizes, a step each.
-	if (uiChar < 0xff)
+	if (uiChar <= 0xff)
 	{
 		return 1;
 	}
-	if (uiChar < 0xffff)
+	if (uiChar <= 0xffff)
 	{
 		return 2;
 	}
-	if (uiChar < 0xffffff)
+	if (uiChar <= 0xffffff)
 	{
 		return 3;
 	}

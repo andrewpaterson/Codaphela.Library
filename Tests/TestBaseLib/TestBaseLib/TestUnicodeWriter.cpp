@@ -470,11 +470,12 @@ void TestLatin1SmallBuffer(void)
 	AssertSize(1, cLatin1.GetCodePointMulti(auiBuffer, 2));
 	AssertInt('a', auiBuffer[0]);
 	AssertInt(0, auiBuffer[1]);
-	AssertTrue(cLatin1.GetCodePointMulti(auiBuffer, 1) > 2);
-	AssertSize(2, cLatin1.GetCodePointMulti(auiBuffer, 3));
+	auiBuffer[1] = 0x55;
+	AssertTrue(cLatin1.GetCodePointMulti(auiBuffer, 0) > 2);
+	AssertInt('a', auiBuffer[0]);
+	AssertSize(1, cLatin1.GetCodePointMulti(auiBuffer, 1));
 	AssertInt(0xFF, auiBuffer[0]);
-	AssertInt(0, auiBuffer[1]);
-	AssertInt(0, auiBuffer[2]);
+	AssertInt(0x55, auiBuffer[1]);
 	AssertSize(0, cLatin1.GetCodePointMulti(auiBuffer, 3));
 	cLatin1.Kill();
 }

@@ -4102,7 +4102,7 @@ Font
 		Glyph
 		{
 			CodePoint	255;
-			Length	2;
+			Length	1;
 			CelIndex	584;
 			Step	10;
 		}
