@@ -6,6 +6,27 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The character after c in the tests' text: 'A' to '~' and round again,
+// without a \ (or a space or a quote), which a printed text would escape.
+//
+//////////////////////////////////////////////////////////////////////////
+char NextFatTestCharacter(char c)
+{
+	c++;
+	if (c == 127)
+	{
+		c = 'A';
+	}
+	if ((c == ' ') || (c == '\\') || (c == '"'))
+	{
+		c++;
+	}
+	return c;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 char* AllocateStringBuffer(lsize uiSize)
@@ -19,15 +40,7 @@ char* AllocateStringBuffer(lsize uiSize)
 	for (i = 0; i < uiSize; i++)
 	{
 		szSource[i] = c;
-		c++;
-		if (c == 127)
-		{
-			c = 'A';
-		}
-		if ((c == ' ') || (c == '\\') || (c == '"'))
-		{
-			c++;
-		}
+		c = NextFatTestCharacter(c);
 	}
 	i--;
 	szSource[i] = '\0';

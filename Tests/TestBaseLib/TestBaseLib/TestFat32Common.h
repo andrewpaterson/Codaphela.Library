@@ -11,7 +11,8 @@
 #define FAT_TEST_PAGE_BYTES			((uint32)FAT_TEST_PAGE_SECTORS * 512)
 
 
-char* AllocateStringBuffer(lsize uiSize);
+char	NextFatTestCharacter(char c);
+char*	AllocateStringBuffer(lsize uiSize);
 
 
 //A drive that keeps only the pages of sectors used, so it can be as big as FAT32 needs (65525 clusters) in a little

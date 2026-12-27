@@ -1310,15 +1310,7 @@ void TestFat32SeekWriteAndRead2(void)
 	for (i = 0; i < 196 KB; i++)
 	{
 		szThree[0] = szThree[1] = szThree[2] = c;
-		c++;
-		if (c == 127)
-		{
-			c = 'A';
-		}
-		if ((c == ' ') || (c == '\\') || (c == '"'))
-		{
-			c++;
-		}
+		c = NextFatTestCharacter(c);
 
 		eResult = cFatFile.Write((uint8*)szThree, 3);
 		if (eResult != FAT_SUCCESS)
@@ -1395,15 +1387,7 @@ void TestFat32SeekWriteAndRead3(void)
 	for (i = 0; i < 196 KB; i++)
 	{
 		szThree[0] = szThree[1] = szThree[2] = c;
-		c++;
-		if (c == 127)
-		{
-			c = 'A';
-		}
-		if ((c == ' ') || (c == '\\') || (c == '"'))
-		{
-			c++;
-		}
+		c = NextFatTestCharacter(c);
 
 		eResult = cFatFile.Write((uint8*)szThree, 3);
 		if (eResult != FAT_SUCCESS)
