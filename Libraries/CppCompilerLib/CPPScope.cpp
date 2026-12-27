@@ -965,6 +965,36 @@ bool CCPPScope::IsDependentBase(size uiBase) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the class is a member of a class template, or of a class in one,
+// and so is a different class in each instance of it.  (template<> begins no
+// template.)  [temp.dep.type] 9
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPScope::IsInClassTemplate(void)
+{
+	CCPPScope*	pcScope;
+	CCPPScope*	pcTemplate;
+
+	pcScope = (mpcParent && (mpcParent->meKind == CPPSC_Template)) ? mpcParent->mpcParent : mpcParent;
+	while (pcScope && (pcScope->meKind == CPPSC_Class))
+	{
+		pcTemplate = pcScope->mpcParent;
+		if (pcTemplate && (pcTemplate->meKind == CPPSC_Template))
+		{
+			if (pcTemplate->mcSymbols.NumElements() > 0)
+			{
+				return true;
+			}
+			pcTemplate = pcTemplate->mpcParent;
+		}
+		pcScope = pcTemplate;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPScope::IsDependent(void)

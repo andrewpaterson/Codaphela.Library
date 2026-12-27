@@ -1009,6 +1009,7 @@ CCPPSyntaxExpression* CCPPParser::ParsePrimaryExpression(CCPPSyntax* pcParent)
 		if (pcName->mpcSymbol && pcName->mpcSymbol->IsType() && (Is(CT_OpenRoundBracket) || Is(CT_OpenCurlyBracket)) && !IsUnknownMember(pcName))
 		{
 			//A type name followed by ( or { makes an object.
+			CheckTypename(pcName);
 			pcNamed = mpcMemory->Create<CCPPSyntaxNamedTypeSpecifier>(pcParent);
 			pcNamed->mpcName = pcName;
 			pcName->mpcParent = pcNamed;

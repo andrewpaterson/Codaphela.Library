@@ -2131,6 +2131,7 @@ ECPPDeclSpecifierStep CCPPParser::ParseNamedDeclSpecifier(CCPPSyntaxDeclSpecifie
 		return CPPDSS_Stop;
 	}
 
+	CheckTypename(pcName);
 	pcNamed->mpcName = pcName;
 	pcNamed->miLastToken = PreviousToken();
 	return CPPSetTypeSpecifier(pcSpecifiers, pcNamed, pbType);

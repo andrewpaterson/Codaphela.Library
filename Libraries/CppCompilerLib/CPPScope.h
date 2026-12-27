@@ -148,6 +148,7 @@ public:
 	CCPPScope*		FindUnnamedNamespace(void);
 	bool			IsInUnnamedNamespace(void);
 	bool			IsDependent(void);
+	bool			IsInClassTemplate(void);
 	void			SetDependentBase(size uiBase);
 	bool			IsDependentBase(size uiBase) const;
 	bool			Encloses(CCPPScope* pcScope);

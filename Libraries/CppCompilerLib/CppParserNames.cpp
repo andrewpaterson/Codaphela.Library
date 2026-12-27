@@ -986,6 +986,268 @@ bool CCPPParser::IsUnknownMember(CCPPSyntaxName* pcName)
 }
 
 
+//Walks an expression for a name whose type depends on a template parameter: a parameter's, or one declared with it.
+class CCPPDependentNameFinder : public CCPPSyntaxChildVisitor
+{
+public:
+	bool	mbFound;
+
+	CCPPDependentNameFinder(void) { mbFound = false; }
+	void	Visit(CCPPSyntax* pcChild) override
+	{
+		if (!mbFound)
+		{
+			pcChild->VisitFields(this);
+		}
+	}
+	void	SymbolField(CCPPSymbol** ppcSymbol) override
+	{
+		CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+
+		pcSpecifiers = *ppcSymbol ? (*ppcSymbol)->DeclSpecifiers() : NULL;
+		mbFound |= *ppcSymbol && ((*ppcSymbol)->IsTemplateParameter() || (pcSpecifiers && pcSpecifiers->NamesTemplateParameter()));
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An error where a name taken as a type needs typename and hasn't it.  It
+// is still the type it was meant to be, so nothing else is said of it.
+// [temp.res] 3
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::CheckTypename(CCPPSyntaxName* pcName)
+{
+	if ((miTentative == 0) && !IsSkimming(pcName->miFirstToken) && NeedsTypename(pcName))
+	{
+		ErrorAt(pcName->miFirstToken, (char*)"A type that is a member of what depends on a template parameter needs typename before it");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a qualified name where a declaration's type is written needs
+// typename before it: a member of what depends on a template parameter,
+// T::X or D<T>::X, but for one that the class template being defined, or a
+// base of it that is known, has.  (A base and a constructor's initialiser of
+// one, which are only ever types, and a class or enum after its key, aren't
+// asked.)  [temp.res] 3, 5, [temp.dep.type] 1, 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::NeedsTypename(CCPPSyntaxName* pcName)
+{
+	CCPPDependentNameFinder	cFinder;
+	size					uiQualifiers;
+	bool					bCurrent;
+
+	if (((miTemplates == 0) && ((mpcScope->meKind != CPPSC_Template) || (mpcScope->mcSymbols.NumElements() == 0))) || (pcName->macpComponents.NumElements() < 2))
+	{
+		//(Not in a template, nor in its parameters after the first.)
+		return false;
+	}
+	if (pcName->IsQualifiedByDecltype())
+	{
+		cFinder.Visit(pcName->GetComponent(0));
+		return cFinder.mbFound;
+	}
+	uiQualifiers = pcName->macpComponents.NumElements() - 1;
+	return IsUnknownQualifier(pcName, uiQualifiers, 0, &bCurrent) || (bCurrent && !pcName->mpcSymbol);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what the first uiQualifiers parts of a name name depends on a
+// template parameter, and isn't the current instantiation (*pbCurrent when
+// it is): a parameter, an instance of arguments that name one, a class, or
+// an instance of a member template, in the class template being defined that
+// isn't being defined itself, or a typedef of one.  [temp.dep.type] 1, 9
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsUnknownQualifier(CCPPSyntaxName* pcName, size uiQualifiers, int iDepth, bool* pbCurrent)
+{
+	CCPPSyntaxNameComponent*	pcComponent;
+	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+	CCPPSymbol*					pcSymbol;
+	CCPPSymbol*					pcTemplate;
+	CCPPSyntaxName*				pcNamed;
+	size						i;
+	bool						bInstance;
+
+	*pbCurrent = false;
+	bInstance = false;
+	for (i = 0; i < uiQualifiers; i++)
+	{
+		pcComponent = pcName->GetComponent(i);
+		pcSymbol = pcComponent->mpcSymbol;
+		if (!pcSymbol)
+		{
+			//A member of the class being defined, from a base that only the instance knows, or no name at all.
+			return *pbCurrent;
+		}
+		if (pcSymbol->IsTemplateParameter())
+		{
+			return true;
+		}
+		if (pcComponent->mbTemplateArguments)
+		{
+			pcTemplate = QualifyingTemplate(pcComponent);
+			*pbCurrent = pcComponent->NamesTemplateParameter() || (!bInstance && pcTemplate && pcTemplate->mpcMembers && pcTemplate->mpcMembers->IsInClassTemplate());
+			bInstance = !*pbCurrent;
+			if (*pbCurrent && !IsCurrentInstance(pcComponent))
+			{
+				return true;
+			}
+			continue;
+		}
+		pcSpecifiers = (pcSymbol->meKind == CPPSK_Typedef) ? pcSymbol->DeclSpecifiers() : NULL;
+		pcNamed = (pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier)) ? ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName : NULL;
+		if (pcNamed)
+		{
+			if (bInstance || (iDepth >= MAX_LOOKUP_DEPTH))
+			{
+				continue;
+			}
+			if (IsUnknownQualifier(pcNamed, pcNamed->macpComponents.NumElements(), iDepth + 1, pbCurrent))
+			{
+				return true;
+			}
+			bInstance = !*pbCurrent;
+			continue;
+		}
+		*pbCurrent = pcSymbol->mpcMembers && IsDefining(pcSymbol);
+		if (!*pbCurrent && !bInstance && pcSymbol->mpcMembers && pcSymbol->mpcMembers->IsInClassTemplate())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an instance written with arguments that name a template parameter
+// is the class template being defined, or the partial specialisation:
+// A<T> in A, its arguments A's own parameters in their order, or as the
+// specialisation writes them.  [temp.dep.type] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsCurrentInstance(CCPPSyntaxNameComponent* pcComponent)
+{
+	SCPPSpecialisationScope*	psSpecialisation;
+	CCPPSymbol*					pcTemplate;
+	CCPPScope*					pcScope;
+	CCPPScope*					pcOutside;
+	size						i;
+
+	pcTemplate = QualifyingTemplate(pcComponent);
+	pcOutside = NULL;
+	for (pcScope = mpcScope; pcTemplate && pcScope; pcScope = NextLookupScope(pcScope, &pcOutside))
+	{
+		if ((pcScope->meKind != CPPSC_Class) || (pcScope->mpcOwner != pcTemplate))
+		{
+			continue;
+		}
+		psSpecialisation = NULL;
+		for (i = 0; !psSpecialisation && (i < masSpecialisationScopes.NumElements()); i++)
+		{
+			psSpecialisation = (masSpecialisationScopes.Get(i)->pcScope == pcScope) ? masSpecialisationScopes.Get(i) : NULL;
+		}
+		if (psSpecialisation ? SameTokens(psSpecialisation->pcComponent->miFirstToken, psSpecialisation->pcComponent->miLastToken, pcComponent->miFirstToken, pcComponent->miLastToken) : HasOwnParameters(pcComponent, pcTemplate))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a class template's arguments are its own parameters, each alone
+// and in its place: T and N in A<T, N>, a pack as T..., whatever the
+// definition of a member calls them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::HasOwnParameters(CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcTemplate)
+{
+	CCPPSyntaxTemplateDeclaration*	pcOwn;
+	SCPPTokenSymbol*				psArgument;
+	CCPPSyntax*						pcParent;
+	CCPPToken*						pcNext;
+	size							i;
+	int								iTemplates;
+	int								iDepth;
+	int								iIndex;
+
+	pcOwn = NULL;
+	iTemplates = 0;
+	for (pcParent = pcTemplate->mpcDeclaration; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_TemplateDeclaration)
+		{
+			pcOwn = pcOwn ? pcOwn : (CCPPSyntaxTemplateDeclaration*)pcParent;
+			iTemplates++;
+		}
+	}
+	if (!pcOwn || (pcOwn->macpParameters.NumElements() != pcComponent->macpTemplateArguments.NumElements()))
+	{
+		return false;
+	}
+	for (i = 0; i < pcComponent->macpTemplateArguments.NumElements(); i++)
+	{
+		psArgument = mpcTree->GetTokenSymbol(pcComponent->macpTemplateArguments.GetPtr(i)->miFirstToken);
+		pcNext = mpcTokeniser->Get(pcComponent->macpTemplateArguments.GetPtr(i)->miFirstToken + 1);
+		if (!psArgument || !TemplateParameterPlace(psArgument->pcSymbol, &iDepth, &iIndex) || (iDepth != iTemplates - 1) || (iIndex != (int)i))
+		{
+			return false;
+		}
+		if (!pcNext || !pcNext->IsReservedWord() || !IsArgumentEnd(((CCTReservedWord*)pcNext)->GetToken()))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a token ends a template argument, or expands it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsArgumentEnd(ECppTokens eToken)
+{
+	return (eToken == CT_Comma) || (eToken == CT_GreaterThan) || (eToken == CT_RightShift) || (eToken == CT_Elipsis);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what is being parsed is in the definition of the class, or of a
+// member of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsDefining(CCPPSymbol* pcClass)
+{
+	CCPPScope*	pcScope;
+	CCPPScope*	pcOutside;
+
+	pcOutside = NULL;
+	for (pcScope = mpcScope; pcScope; pcScope = NextLookupScope(pcScope, &pcOutside))
+	{
+		if ((pcScope->meKind == CPPSC_Class) && ((pcScope == pcClass->mpcMembers) || (pcScope->mpcOwner && ((pcScope->mpcOwner == pcClass) || (pcScope->mpcOwner == pcClass->mpcMembers->mpcOwner)))))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether what is being parsed is in a class template, or a specialisation

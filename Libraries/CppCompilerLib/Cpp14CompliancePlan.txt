@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B176, B178 to B181, C1-C3, D1 (freestanding headers) and E done; B177 and B182, planned; B183 to B200 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B177 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B181, C1-C3, D1 (freestanding headers) and E done; B182, planned; B183 to B203 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2844,11 +2844,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       definition after it (CCPPUnit's), another class's friend and another instance's of the class template
       (CCPPFunctionDeclarer::BindFriend) are second ones.  A function that is no friend, and a member, were taken so
       too.  Eight cases in Clause08.txt.
-  177. Planned (added 2026-12-27, the user's standing rule; found building B158, and older than it): wrong code
-      accepted.  A member of a class template declared with a dependent type and no typename: template<class T> struct
-      C { D<T>::type n; }; ([temp.res] 5).  In a function it is refused.
+  177. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B158, and older than it): wrong
+      code accepted.  A member of a class template declared with a dependent type and no typename: template<class T>
+      struct C { D<T>::type n; }; ([temp.res] 5).  In a function it is refused.
         a. A member's declaration is asked for typename as a block's is.
         b. As B66's c, and the solutions' run below.
+      Built: the parser asks where it takes a qualified name for a type (CCPPParser::CheckTypename), of a declaration,
+      a type-id and an object made of one.  NeedsTypename and IsUnknownQualifier say whether what qualifies the name
+      depends on a parameter and isn't the class template being defined (IsCurrentInstance), nor one of what it is a
+      member of.  g++ and C++14 want it in more places than the entry had, and those are refused too.  System headers
+      aren't asked.  Fourteen cases in Clause14w.txt.
   178. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B158, and older than it): valid
       code refused.  using typename D<T>::type;, where the type is one of a base of D<T>, doesn't hide another base's:
       struct C : D<T>, A<int>, C<int>::type is "a member of more than one of the class's bases" ([namespace.udecl]
@@ -2993,6 +2998,28 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       nothing calls and that gives nothing to a member or a base that can't be made so: struct X { X(int); }; struct Y { X
       x; Y() { } }; and one whose constructor is private ([class.base.init] 8).  One that is called is refused.
         a. CCPPFunctionDeclarer::CheckMemberInitialisers asks CCPPBinder::MakesPart of each part that isn't named.
+        b. As B66's c, and the solutions' run below.
+  201. For the user's word (found 2026-12-27 building B177, and older than it): valid code refused.  A member of a class
+      template whose type is named through the class itself: template<class T> struct C { struct In { int v; }; C::In k;
+      };, and C<T>::In k;, an enum's C::E k;, typename C::type k; of a base D<T>'s, and the same in a partial
+      specialisation, are refused as "A class cannot contain itself" when an instance is made.  In k; is taken, and so is
+      C::In as a member function's parameter or result, and in a class that is no template ([class.qual] 1).
+        a. The class an instance is being made of is searched for the member type without being asked to be complete, as
+           an unqualified name's is.
+        b. As B66's c, and the solutions' run below.
+
+  202. For the user's word (found 2026-12-27 building B177, and older than it): wrong code accepted.  A friend that names
+      no type: struct C { friend X; }; with no X, and in a class template friend T::X;, which needs typename or struct
+      ([class.friend] 3).  A bit-field with no name whose type is unknown, T::type : 3;, is refused only when an instance
+      is made.
+        a. The parser refuses a friend with no parentheses whose name is no type, and a bit-field with no type.
+        b. As B66's c, and the solutions' run below.
+
+  203. For the user's word (found 2026-12-27 building B177, and older than it): valid code refused.  A member of a partial
+      specialisation defined outside it, whose parameter's type is named through it, where the class template has a type of
+      the name too: template<class U> int C<U*>::F(C<U*>::In i) { return i.v; }, and with typename, is "No declaration of
+      the class matches this member function" ([temp.class.spec.mfunc] 1).  In i alone is taken.
+        a. The name is the specialisation's in the definition, as it is where the member is named (SpecialisationMember).
         b. As B66's c, and the solutions' run below.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with

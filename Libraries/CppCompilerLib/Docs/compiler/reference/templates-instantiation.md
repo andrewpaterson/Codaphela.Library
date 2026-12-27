@@ -19,7 +19,7 @@ template is defined; a dependent one is looked up again where the template is in
 <!-- tests TempResTypename TempResTypenameRequiredRefused DependentTypename
 TempTypenameConstructsObject TempDependentStaticFunction TempDependentStaticFunctionOverloaded
 TempInstanceBaseType TempInstanceBaseTypeDeeper TempInstanceBaseTypeOrValue
-TempInstanceBaseTypeNoneRefused TempDependentBaseTypeNoTypenameRefused -->
+TempInstanceBaseTypeNoneRefused TempDependentBaseTypeNoTypenameRefused TempTypename* -->
 
 A qualified name whose qualifier depends on a parameter isn't taken as a type unless `typename` is
 written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value ([temp.res] p2, p3,
@@ -28,6 +28,25 @@ written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value ([tem
 constructor's initialiser of a base ([temp.res] p5), nor for a member of the current instantiation,
 `A::Type` in `A`'s own members ([temp.dep.type] p1).  It may be written outside a template too,
 `typename S::I i = 8;` (`#!case TempResTypename`).
+
+It is needed where nothing but a type could be written as well: for a data member's type, `D<T>::type n;`
+(`#!case TempTypenameMemberRefused`, `#!case TempTypenameParameterMemberRefused`), a static member's
+(`#!case TempTypenameStaticMemberRefused`), a function's result and parameters
+(`#!case TempTypenameResultRefused`, `#!case TempTypenameArgumentRefused`,
+`#!case TempTypenameFunctionResultRefused`), a typedef's (`#!case TempTypenameTypedefRefused`) and a
+template parameter's (`#!case TempTypenameTemplateParameterRefused`).  C++20 takes most of these without
+it; the compiler keeps C++14's rule.  A base, and a class after its key, are types without it
+(`#!case TempTypenameWritten`).
+
+The current instantiation is the class template being defined, or its partial specialisation, with its own
+parameters in their order: `A<T>` in `A`, whatever the definition of a member outside it calls them
+(`#!case TempTypenameNotNeeded`).  `A<T*>` in `A` is another instance
+(`#!case TempTypenameOtherInstanceRefused`).  A class that `A` declares isn't the current instantiation outside
+its own members, so `In::X` in `A` needs `typename` (`#!case TempTypenameOfMemberClassRefused`), and a typedef
+is what it names (`#!case TempTypenameOfTypedefRefused`).  The result of a member defined outside its class
+comes before the name that says whose member it is, and needs it: `typename A<T>::In A<T>::F()`
+(`#!case TempTypenameOutsideResultRefused`).  The parser asks all of this in
+[`CCPPParser::NeedsTypename`]; the types of a system header aren't asked.
 
 An instance whose arguments depend on nothing needs no `typename`, a type it has from a base too:
 with `template<class T> struct D : S<T> { };`, `D<int>::type n;` where `type` is `S<T>`'s

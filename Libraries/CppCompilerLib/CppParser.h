@@ -405,6 +405,13 @@ protected:
 	bool							IsSpecialisedMember(CCPPSyntaxNameComponent* pcQualifier, CCPPSymbol* pcSymbol, ECPPMemberWanted eWanted);
 	static bool						IsOtherMember(CCPPSymbol* pcMember, CCPPSymbol* pcSymbol, ECPPMemberWanted eWanted);
 	bool							IsUnknownMember(CCPPSyntaxName* pcName);
+	void							CheckTypename(CCPPSyntaxName* pcName);
+	bool							NeedsTypename(CCPPSyntaxName* pcName);
+	bool							IsUnknownQualifier(CCPPSyntaxName* pcName, size uiQualifiers, int iDepth, bool* pbCurrent);
+	bool							IsCurrentInstance(CCPPSyntaxNameComponent* pcComponent);
+	bool							HasOwnParameters(CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcTemplate);
+	bool							IsArgumentEnd(ECppTokens eToken);
+	bool							IsDefining(CCPPSymbol* pcClass);
 	bool							IsInTemplate(CCPPSymbol* pcTemplate);
 	void							CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
 	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcNamed);
