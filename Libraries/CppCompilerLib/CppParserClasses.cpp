@@ -1269,16 +1269,23 @@ void CCPPParser::CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTempl
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The default of a type parameter, if it has one, after its name.
+// The default of a type parameter or a template template parameter, if it has
+// one, after its name.  A template's is read as an argument is: only an
+// instance can say what the A of T::template A is.  [temp.param] 14
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntax* CCPPParser::EndTypeParameter(CCPPSyntaxTypeParameter* pcType)
 {
 	if (Accept(CT_Assignment))
 	{
-		pcType->mpcDefault = ParseTypeId(pcType);
+		pcType->mpcDefault = pcType->mpcTemplate ? ParseTemplateArgument(pcType) : ParseTypeId(pcType);
 		if (!pcType->mpcDefault)
 		{
+			return NULL;
+		}
+		if ((pcType->mpcDefault->GetKind() != CPPS_TypeId) && (pcType->mpcDefault->GetKind() != CPPS_IdExpression))
+		{
+			Error("Expected the name of a class template or an alias template.");
 			return NULL;
 		}
 	}

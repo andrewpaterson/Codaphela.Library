@@ -33,7 +33,7 @@ public:
 	bool					mbTypename;
 	bool					mbPack;
 	int32					miName;
-	CCPPSyntaxTypeId*		mpcDefault;
+	CCPPSyntax*				mpcDefault;			//A type-id or, a template template parameter's, what names a template, as a template argument does.
 	bool					mbDeclaredDefault;	//mpcDefault was copied from another declaration, as CCPPSyntaxParameter's is (CCPPInstantiator::DeclaredTemplateDefaults).
 	CCPPSymbol*				mpcSymbol;
 	CCPPSyntaxTemplateDeclaration*	mpcTemplate;	//template<class> class C: C's own parameters (its declaration has none).

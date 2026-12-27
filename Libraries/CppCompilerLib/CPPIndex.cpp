@@ -1946,7 +1946,7 @@ void CCPPIndex::FindUsageTypes(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens,
 		//A type parameter's default (template<class M = CFoo>) is a template argument: the one used when none is given.
 		if (((CCPPSyntaxTypeParameter*)pcNode)->mpcDefault)
 		{
-			FillUsageType((CCPPSyntax*)((CCPPSyntaxTypeParameter*)pcNode)->mpcDefault, pasTokens, CPPUT_TemplateArgument);
+			FillUsageType(((CCPPSyntaxTypeParameter*)pcNode)->mpcDefault, pasTokens, CPPUT_TemplateArgument);
 		}
 		break;
 	default:

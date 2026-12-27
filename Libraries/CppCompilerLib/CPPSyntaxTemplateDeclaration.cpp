@@ -143,7 +143,7 @@ void CCPPSyntaxTemplateDeclaration::SetDeclaredDefault(size uiParameter, CCPPSyn
 	pcParameter = macpParameters.GetPtr(uiParameter);
 	if (pcParameter->GetKind() == CPPS_TypeParameter)
 	{
-		((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault = (CCPPSyntaxTypeId*)pcDefault;
+		((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault = pcDefault;
 		((CCPPSyntaxTypeParameter*)pcParameter)->mbDeclaredDefault = true;
 		return;
 	}

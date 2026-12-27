@@ -121,13 +121,16 @@ own parameters may be named, and it may have a default
 TempDefaultForPackRefused TemplateDefaultArgument FunctionTemplateDefaults DefaultTemplateTemplate
 TempDefaultOfDeclaration TempDefaultOfFunctionDeclaration TempDefaultOfMemberTemplate
 TempDefaultOfFunctionRedefinedRefused TempDefaultOfMemberClassOutsideRefused
-TempDefaultOfMemberTemplateOutsideRefused TempDefaultOfMemberOutsideRefused -->
+TempDefaultOfMemberTemplateOutsideRefused TempDefaultOfMemberOutsideRefused TempDefaultTemplate* -->
 
 Any kind of parameter but a pack may have a default after `=` ([temp.param] p9): a type, a constant,
 or a template for a template template parameter (`#!case TempDefaultArguments`).  A default may name
 the parameters before it: `template<class T, class U = T*>` and `template<int I, int J = I + 1>`;
 `template<class T, class C = Less<T>>` names a class template's instance
-(`#!case DefaultTemplateTemplate`).  An argument left out takes its parameter's default: `A<char>`
+(`#!case DefaultTemplateTemplate`).  A template's default may be one of theirs,
+`template<class T, template<class> class X = T::template B>` (`#!case TempDefaultTemplateOfParameter`),
+which the argument must have (`#!case TempDefaultTemplateMissingRefused`), and is no value
+(`#!case TempDefaultTemplateValueRefused`).  An argument left out takes its parameter's default: `A<char>`
 of `template<class T, int N = 4> struct A` is `A<char, 4>` (`#!case TemplateDefaultArgument`), and
 `H<>` takes every default.  A function template's defaults are used when the parameter is neither
 given nor deduced: `template<class T = int> T f()` is called as `f()`
@@ -1290,8 +1293,6 @@ It refuses these, which C++14 takes:
 
 - A partial specialisation for a template template parameter's instance alone, `struct S<X<int> >`
   ([temp.class.spec] p8; tried).
-- A template template parameter's default that another parameter qualifies,
-  `template<class T, template<class> class X = T::template B>` ([temp.param] p9; tried).
 - A parameter in a class's arguments that are in another's, `F(Q<B<T> >)`; and the `T` of
   `F(Q<const T>)` given a `Q<const int>` is `const int` ([temp.deduct.type] p8; tried).
 - `using typename B<T>::B;`, which inherits no constructors as `using B<T>::B;` does

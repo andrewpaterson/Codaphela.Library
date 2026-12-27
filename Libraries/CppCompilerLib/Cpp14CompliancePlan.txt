@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B185, B186, B188, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184, B187, B189 to B193, B195 to B197, B199, B200 and B202, planned; B204 to B215 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B184, B187, B189 to B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B185 to B188, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184, B189 to B193, B195 to B197, B199, B200 and B202, planned; B204 to B215 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B184, B189 to B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2943,11 +2943,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       F(X<int>, X<char>) finds one X.  A specialisation's pattern of a pack, L<X<int>...>, or with a type that names
       no pack in it, L<P<T, int>...>, is matched, where it never was.  Seven cases in Clause14.txt.  Found: B214 and
       B215.
-  187. Planned (found 2026-12-27 building B171, and older than it): valid code refused.  A template template
+  187. Built 2026-12-27 (found 2026-12-27 building B171, and older than it): valid code refused.  A template template
       parameter's default that a parameter qualifies: template<class T, template<class> class X = T::template B>,
       "Expected a type" ([temp.param] 9).  A default O<int>::B is taken.
         a. The default is read as a template argument is.
         b. As B66's c.
+      Built: CCPPParser::EndTypeParameter reads a template's default as a template argument (ParseTemplateArgument),
+      so that it is a type-id or what an instance finds a template by, and CCPPArgumentBinder::BindTemplateArgument
+      binds it with the parameters before it, as a type's and a value's are.  Three cases in Clause14.txt.
   188. Built 2026-12-27 (found 2026-12-27 building B178, and older than it): a wrong answer.  A value or a function
       that a using-declaration names in a base only the instance knows: template<class T> struct C : A<int>, D<T> {
       using D<T>::X; int g() { return X; } }; returns A<int>'s X, or a global X if there is no such base, a member

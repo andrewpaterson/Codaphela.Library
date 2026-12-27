@@ -273,13 +273,24 @@ bool CCPPArgumentBinder::BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, 
 bool CCPPArgumentBinder::BindTemplateArgument(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, const SCPPBinding* psKnown, SCPPArgumentSources* psSources)
 {
 	SCPPBinding	sElement;
+	bool		bBound;
 
 	if (psArgument && psArgument->bExpanded)
 	{
 		sElement.SetElement(&psArgument->sTemplate);
 		psKnown = &sElement;
 	}
-	if (!BindTemplate(psBinding, psArgument ? psArgument->pcArgument : pcType->mpcDefault, psKnown, psSources->pcNode, psSources->pszArguments))
+	if (psArgument || psKnown || !pcType->mpcDefault)
+	{
+		bBound = BindTemplate(psBinding, psArgument ? psArgument->pcArgument : NULL, psKnown, psSources->pcNode, psSources->pszArguments);
+	}
+	else
+	{
+		EnterDefault(pcBindings, psSources->pcTemplate);
+		bBound = BindTemplate(psBinding, pcType->mpcDefault, NULL, psSources->pcNode, psSources->pszArguments);
+		LeaveDefault(pcBindings);
+	}
+	if (!bBound)
 	{
 		return false;
 	}
@@ -309,7 +320,7 @@ bool CCPPArgumentBinder::BindTypeParameter(CCPPSyntaxTypeParameter* pcType, size
 	else if (pcType->mpcDefault)
 	{
 		EnterDefault(pcBindings, psSources->pcTemplate);
-		psBinding->psType = mpcDeclarators->GetTypeIdType(pcType->mpcDefault);
+		psBinding->psType = mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcType->mpcDefault);
 		LeaveDefault(pcBindings);
 	}
 	if (!psBinding->psType)
