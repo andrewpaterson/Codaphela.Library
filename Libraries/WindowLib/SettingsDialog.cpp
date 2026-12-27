@@ -21,7 +21,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "Label.h"
-#include "RoundedBoxCanvasDraw.h"
 #include "SettingsDialog.h"
 
 
@@ -138,17 +137,11 @@ Ptr<CDialog> CSettingsDialog::GetDialog(void) const { return mpDialog; }
 Ptr<CComponent> CSettingsDialog::CreateBody(void)
 {
 	Ptr<CWindow>		pWindow;
-	SDialogLook*		psLook;
 	Ptr<CGridContainer>	pBody;
-	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
-	psLook = mpDialog->GetLook();
 
-	sInsets.Init(0, 0);
-	OTMallocHeld<CListContainer>(mpPageList, pWindow, psLook->pcTheme);
-	mpPageList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
-	mpPageList->SetAlignment(CSH_Stretch, CSV_Top);
+	mpPageList = mpDialog->CreateList();
 	mpPageList->SetDesiredSize(SETTINGS_DIALOG_LIST_WIDTH, -1);
 
 	OTMallocHeld<CGridContainer>(mpPageHolder, pWindow);

@@ -23,7 +23,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "FillContainer.h"
 #include "GridContainer.h"
-#include "RoundedBoxCanvasDraw.h"
 #include "FindInFilesDialog.h"
 
 
@@ -311,7 +310,6 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	Ptr<CGridContainer>		pBody;
 	Ptr<CGridContainer>		pFind;
 	Ptr<CGridContainer>		pOptions;
-	SInsets					sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -366,16 +364,11 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	pBody->AddGap(0, 3, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	//The results, never scrolled sideways: a row is as wide as the view and shares it between its parts.
-	sInsets.Init(4, 0);
-	OTMallocHeld<CListContainer>(mpList, pWindow, pTheme);
-	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListHover), 4, &sInsets));
-	mpList->SetAlignment(CSH_Stretch, CSV_Top);
+	mpList = mpDialog->CreateList(4);
 	mpList->SetDoubleClickActivates(true);
 	mpList->SetWrapAround(true);
-	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
+	mpScrollPane = mpDialog->CreateListPane(mpList, -1, -1);
 	mpScrollPane->SetPolicy(SBO_Horizontal, SPP_Never);
-	mpScrollPane->SetContent(mpList);
-	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpScrollPane, 0, 4, 1, 1, 1, 1);
 	pBody->AddGap(0, 5, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 

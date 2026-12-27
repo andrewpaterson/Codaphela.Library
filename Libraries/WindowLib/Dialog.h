@@ -100,7 +100,7 @@ public:
 	Ptr<CTextField>		AddTextField(const char* szLabel, const char* szText);
 	Ptr<CTextField>		CreateField(void);
 	Ptr<CTable>			CreateTable(void);
-	Ptr<CListContainer>	CreateList(void);
+	Ptr<CListContainer>	CreateList(int32 iInset = 0);
 	Ptr<CScrollPane>	CreateListPane(Ptr<CListContainer> pList, int32 iWidth, int32 iHeight);
 	Ptr<CButton>		CreateButton(const char* szCaption);
 	Ptr<CGridContainer>	CreateButtonRow(int32 iGap, Ptr<CButton> pButton1, Ptr<CButton> pButton2, Ptr<CButton> pButton3 = NULL, Ptr<CButton> pButton4 = NULL);

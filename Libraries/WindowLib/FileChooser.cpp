@@ -23,7 +23,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
-#include "RoundedBoxCanvasDraw.h"
 #include "IconComponent.h"
 #include "FileChooser.h"
 
@@ -221,7 +220,6 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	Ptr<CGridContainer>	pBody;
 	Ptr<CGridContainer>	pTop;
 	Ptr<CLabel>			pLabel;
-	SInsets				sInsets;
 	int32				iLabelWidth;
 	int					iRow;
 
@@ -257,14 +255,9 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	pBody->AddGap(0, iRow, GetMetric(TM_FileChooserGap), GetMetric(TM_FileChooserGap));
 	iRow++;
 
-	sInsets.Init(4, 0);
-	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
-	mpList->SetAlignment(CSH_Stretch, CSV_Top);
+	mpList = mpDialog->CreateList(4);
 	mpList->SetDoubleClickActivates(true);
-	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
-	mpScrollPane->SetContent(mpList);
-	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpScrollPane = mpDialog->CreateListPane(mpList, -1, -1);
 	pBody->AddComponent(mpScrollPane, 0, iRow, 3, 1, 1, 1);
 	iRow++;
 

@@ -27,7 +27,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "FillContainer.h"
 #include "GridContainer.h"
-#include "RoundedBoxCanvasDraw.h"
 #include "KeymapPage.h"
 
 
@@ -389,7 +388,6 @@ Ptr<CComponent> CKeymapPage::CreateBody(void)
 	SDialogLook*		psLook;
 	Ptr<CGridContainer>	pBody;
 	Ptr<CGridContainer>	pButtons;
-	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -397,14 +395,9 @@ Ptr<CComponent> CKeymapPage::CreateBody(void)
 	OTMallocHeld<CTextField>(mpFilter, pWindow, psLook->pcTheme, "");
 	mpFilter->SetAlignment(CSH_Stretch, CSV_Center);
 
-	sInsets.Init(0, 0);
-	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
-	mpList->SetAlignment(CSH_Stretch, CSV_Top);
+	mpList = mpDialog->CreateList();
 	mpList->SetDoubleClickActivates(true);
-	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
-	mpScrollPane->SetContent(mpList);
-	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpScrollPane = mpDialog->CreateListPane(mpList, -1, -1);
 
 	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);

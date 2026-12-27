@@ -331,10 +331,11 @@ in the form's place.  The form's first editor that can take the focus has it whe
 
 A body's owner lays it out itself, from parts made in the dialog's look: a field ([`CDialog::CreateField`]), a table
 ([`CDialog::CreateTable`]), a list ([`CDialog::CreateList`]) and the pane that scrolls it
-([`CDialog::CreateListPane`]), and a button kept at its cell's left ([`CDialog::CreateButton`]).  The layouts every list
-dialog has are made for it too.  [`CDialog::CreateButtonRow`] is a row of two to four buttons, kept on the row's left.
-[`CDialog::CreateAboveButtons`] puts a list or a table over such a row and gives it the height left.
-[`CDialog::CreateAtTop`] keeps a form at the top of the space beside a list.
+([`CDialog::CreateListPane`]), and a button kept at its cell's left ([`CDialog::CreateButton`]).  A list's selected and
+hovered rows are drawn in rounded boxes as wide as the list, or narrower by the inset [`CDialog::CreateList`] is given.
+The layouts every list dialog has are made for it too.  [`CDialog::CreateButtonRow`] is a row of two to four buttons,
+kept on the row's left.  [`CDialog::CreateAboveButtons`] puts a list or a table over such a row and gives it the height
+left.  [`CDialog::CreateAtTop`] keeps a form at the top of the space beside a list.
 
 OK is the default button, Cancel the cancel button.  [`CDialog::SetOKCaption`] renames OK (Open, Refactor), which still
 closes the dialog as OK; with NULL there is no OK and no default button, so only what the dialog waits for closes it

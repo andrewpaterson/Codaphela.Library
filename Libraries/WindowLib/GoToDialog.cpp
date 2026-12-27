@@ -24,7 +24,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "FillContainer.h"
 #include "GridContainer.h"
-#include "RoundedBoxCanvasDraw.h"
 #include "GoToDialog.h"
 
 
@@ -149,7 +148,6 @@ Ptr<CComponent> CGoToDialog::CreateBody(void)
 	Ptr<CWindow>		pWindow;
 	SDialogLook*		psLook;
 	Ptr<CGridContainer>	pBody;
-	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -169,15 +167,10 @@ Ptr<CComponent> CGoToDialog::CreateBody(void)
 
 	pBody->AddGap(0, 3, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
-	sInsets.Init(4, 0);
-	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
-	mpList->SetAlignment(CSH_Stretch, CSV_Top);
+	mpList = mpDialog->CreateList(4);
 	mpList->SetDoubleClickActivates(true);
 	mpList->SetWrapAround(true);
-	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
-	mpScrollPane->SetContent(mpList);
-	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpScrollPane = mpDialog->CreateListPane(mpList, -1, -1);
 	pBody->AddComponent(mpScrollPane, 0, 4, 1, 1, 1, 1);
 	return pBody;
 }

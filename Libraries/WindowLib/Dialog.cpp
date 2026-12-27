@@ -231,19 +231,19 @@ Ptr<CTable> CDialog::CreateTable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An empty list in the dialog's look, its selected and hovered rows' boxes
-// as wide as the list: for the left of a body its owner lays out
-// (CreateListPane).
+// An empty list in the dialog's look, for a body its owner lays out
+// (CreateListPane).  Its selected and hovered rows' boxes are as wide as
+// the list less iInset pixels on the left and right.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CListContainer> CDialog::CreateList(void)
+Ptr<CListContainer> CDialog::CreateList(int32 iInset)
 {
 	Ptr<CListContainer>	pList;
 	Ptr<CWindowTheme>	pTheme;
 	SInsets				sInsets;
 
 	pTheme = GetLook()->pcTheme;
-	sInsets.Init(0, 0);
+	sInsets.Init(iInset, 0);
 	pList = OTMalloc<CListContainer>(GetWindow(), pTheme);
 	pList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListHover), 4, &sInsets));
 	pList->SetAlignment(CSH_Stretch, CSV_Top);
