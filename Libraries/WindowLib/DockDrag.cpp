@@ -108,7 +108,7 @@ bool CDockDrag::Take(Ptr<CWindow> pSource)
 	{
 		return false;
 	}
-	pTracker = OTMalloc<CDockDragTracker>(pSource, mpManager);
+	pTracker = OTMalloc<CDockDragTracker>(pSource, this);
 	mpTracker = pTracker;
 	mpSource = pSource;
 	pFocus->SetFocus(pTracker);

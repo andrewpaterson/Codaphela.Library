@@ -21,13 +21,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __DOCK_DRAG_H__
 #define __DOCK_DRAG_H__
 #include "StandardLib/Object.h"
+#include "DockEdge.h"
 #include "DockManager.h"
 
 
 class CDockState;
-
-
-class CDockDragTracker;
 
 
 //Dragging panes, as Visual Studio drags them.  A tab or title bar pulled off floats what it pulls (BeginPane,
@@ -36,7 +34,7 @@ class CDockDragTracker;
 //pointer shows its docking guides, and the drop docks it at the guide under the pointer, leaves it floating, or, with
 //Escape, puts it back.  Control held keeps the guides away.  While guides show the window shrinks to its title beside
 //the pointer, as it would otherwise cover them; it has its size back away from them and if it's let go there.
-class CDockDrag : public CObject
+class CDockDrag : public CObject, public CDockDragOwner
 {
 CONSTRUCTABLE(CDockDrag);
 DESTRUCTABLE(CDockDrag);
@@ -63,9 +61,9 @@ public:
 	void						BeginPane(Ptr<CDockPane> pPane);
 	void						BeginGroup(Ptr<CDockGroup> pGroup);
 	void						BeginFloating(Ptr<CDockFloatingWindow> pFloating);
-	void						Moved(void);
-	void						Dropped(void);
-	void						Cancelled(void);
+	void						Moved(void) override;
+	void						Dropped(void) override;
+	void						Cancelled(void) override;
 	void						SetNoDock(bool bNoDock);
 	bool						IsDragging(void) const;
 	SDockTarget*				GetTarget(void);

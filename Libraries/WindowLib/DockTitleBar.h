@@ -27,6 +27,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Label.h"
 #include "DoubleClick.h"
 #include "ComponentEvent.h"
+#include "WindowTheme.h"
 
 
 
@@ -45,7 +46,7 @@ enum EDockTitleButton
 class CDockManager;
 
 
-//A tool window's title bar, as Visual Studio draws it: the title on the left and the window position menu's chevron,
+//A tool window's title bar, or a corner pane's (CCornerPane), as Visual Studio draws it: the title on the left and the window position menu's chevron,
 //the push pin and the close cross on the right, highlighted while its window is active.  A docked tool group's has a
 //padlock before them (DTB_Lock), closed while the group is locked.  It is hit as a whole.
 //Pressing a button calls its event; pulling the bar a few pixels while pressed calls the drag event, once, whose
@@ -55,7 +56,7 @@ class CDockTitleBar : public CGridContainer
 CONSTRUCTABLE(CDockTitleBar);
 DESTRUCTABLE(CDockTitleBar);
 protected:
-	Ptr<CDockManager>				mpManager;
+	Ptr<CWindowTheme>				mpTheme;
 	Ptr<CClearCanvasDraw>			mpBackgroundDraw;
 	Ptr<CLabel>						mpTitle;
 	Ptr<CIconComponent>				mapButtons[DTB_NumButtons];
@@ -72,6 +73,7 @@ protected:
 	CComponentEvent<CDockTitleBar>	macButtonPressed[DTB_NumButtons];
 
 public:
+	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szTitle, bool bMenu, bool bPin, bool bClose);
 	void				Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const char* szTitle, bool bMenu, bool bPin, bool bClose);
 	void				Class(void) override;
 	void				Free(void) override;

@@ -22,7 +22,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "Window.h"
 #include "DockManager.h"
-#include "DockDrag.h"
 #include "DockEdge.h"
 
 
@@ -162,12 +161,12 @@ bool	CDockEdge::IsDragging(void) const { return mbDragging; }
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDockDragTracker::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager)
+void CDockDragTracker::Init(Ptr<CWindow> pWindow, CDockDragOwner* pcOwner)
 {
 	PreInit();
 
 	CComponent::Init(pWindow);
-	mpManager = pManager;
+	mpcOwner = pcOwner;
 	SetCanGetFocus(true);
 	SetCursor(NC_Move);
 	AddInputAction(CIC_ExecuteComponent, this, &CDockDragTracker::ExecuteComponent);
@@ -187,7 +186,7 @@ void CDockDragTracker::Class(void)
 {
 	CComponent::Class();
 
-	M_Pointer(mpManager);
+	U_Pointer(mpcOwner);
 }
 
 
@@ -208,7 +207,7 @@ void CDockDragTracker::ExecuteComponent(int x, int y)
 //////////////////////////////////////////////////////////////////////////
 void CDockDragTracker::ContDragSelect(int x, int y)
 {
-	mpManager->GetDrag()->Moved();
+	mpcOwner->Moved();
 }
 
 
@@ -218,7 +217,7 @@ void CDockDragTracker::ContDragSelect(int x, int y)
 //////////////////////////////////////////////////////////////////////////
 void CDockDragTracker::StopDragSelect(int x, int y)
 {
-	mpManager->GetDrag()->Dropped();
+	mpcOwner->Dropped();
 }
 
 
@@ -229,7 +228,7 @@ void CDockDragTracker::StopDragSelect(int x, int y)
 //////////////////////////////////////////////////////////////////////////
 void CDockDragTracker::Cancel(void)
 {
-	mpManager->GetDrag()->Cancelled();
+	mpcOwner->Cancelled();
 	mpWindow->GetFocus()->StopDrag(FD_Select);
 }
 

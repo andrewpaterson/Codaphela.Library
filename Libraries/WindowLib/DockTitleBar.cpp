@@ -33,7 +33,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 // The bar's buttons are shown as asked; ShowButton changes them after.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const char* szTitle, bool bMenu, bool bPin, bool bClose)
+void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szTitle, bool bMenu, bool bPin, bool bClose)
 {
 	Ptr<CCanvas>	pBackground;
 	int				i;
@@ -41,7 +41,7 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 	PreInit();
 
 	CGridContainer::Init(pWindow);
-	mpManager = pManager;
+	mpTheme = pTheme;
 	mbActive = false;
 	mbPinned = true;
 	mbLocked = false;
@@ -57,26 +57,26 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 	}
 	SetHitAsWhole(true);
 	SetCanGetFocus(true);
-	SetDesiredSize(-1, mpManager->GetMetric(TM_DockTitleBarHeight));
+	SetDesiredSize(-1, mpTheme->GetMetric(TM_DockTitleBarHeight));
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OTMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pManager->GetColour(TC_DockTitleBar));
+	OTMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pTheme->GetColour(TC_DockTitleBar));
 	pBackground = OTMalloc<CCanvas>(pWindow, mpBackgroundDraw);
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(pBackground, 0, 0, DTB_NumButtons + 3, 1);
-	AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), mpManager->GetMetric(TM_DockTitleGap), 1), 0, 0);
+	AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), mpTheme->GetMetric(TM_DockTitleGap), 1), 0, 0);
 
 	//The title stretches across its cell, the buttons' columns keeping their widths: in a narrow window it is shortened
 	//with an ellipsis rather than drawn over the buttons.
-	OTMallocHeld<CLabel>(mpTitle, pWindow, pManager->GetFont(), szTitle);
+	OTMallocHeld<CLabel>(mpTitle, pWindow, pTheme->GetFont(), szTitle);
 	mpTitle->SetAlignment(CSH_Stretch, CSV_Center);
 	mpTitle->SetShortens(true);
 	AddComponent(mpTitle, 1, 0, 1, 1, 1, 0);
 
-	mapButtons[DTB_Lock] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Unlock), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
-	mapButtons[DTB_Menu] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_DownChevron), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
-	mapButtons[DTB_Pin] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Pin), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
-	mapButtons[DTB_Close] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Close), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
+	mapButtons[DTB_Lock] = OTMalloc<CIconComponent>(pWindow, pTheme->GetImage(TI_Unlock), mpTheme->GetMetric(TM_DockTitleButtonWidth), mpTheme->GetMetric(TM_DockTitleBarHeight));
+	mapButtons[DTB_Menu] = OTMalloc<CIconComponent>(pWindow, pTheme->GetImage(TI_DownChevron), mpTheme->GetMetric(TM_DockTitleButtonWidth), mpTheme->GetMetric(TM_DockTitleBarHeight));
+	mapButtons[DTB_Pin] = OTMalloc<CIconComponent>(pWindow, pTheme->GetImage(TI_Pin), mpTheme->GetMetric(TM_DockTitleButtonWidth), mpTheme->GetMetric(TM_DockTitleBarHeight));
+	mapButtons[DTB_Close] = OTMalloc<CIconComponent>(pWindow, pTheme->GetImage(TI_Close), mpTheme->GetMetric(TM_DockTitleButtonWidth), mpTheme->GetMetric(TM_DockTitleBarHeight));
 	mabShown[DTB_Lock] = false;
 	mabShown[DTB_Menu] = bMenu;
 	mabShown[DTB_Pin] = bPin;
@@ -94,13 +94,24 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tool window's, drawn in its manager's theme.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const char* szTitle, bool bMenu, bool bPin, bool bClose)
+{
+	Init(pWindow, pManager->GetTheme(), szTitle, bMenu, bPin, bClose);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockTitleBar::Class(void)
 {
 	CGridContainer::Class();
 
-	M_Pointer(mpManager);
+	M_Pointer(mpTheme);
 	M_Pointer(mpBackgroundDraw);
 	M_Pointer(mpTitle);
 	M_Pointer(mapButtons[DTB_Lock]);
@@ -242,9 +253,9 @@ void CDockTitleBar::SetLocked(bool bLocked)
 //////////////////////////////////////////////////////////////////////////
 void CDockTitleBar::UpdateLook(void)
 {
-	mpBackgroundDraw->SetColour(mpManager->GetColour(mbActive ? TC_DockActiveTitleBar : TC_DockTitleBar));
-	mapButtons[DTB_Pin]->SetCel(mpManager->GetTheme()->GetImage(mbPinned ? TI_Pin : TI_Unpin));
-	mapButtons[DTB_Lock]->SetCel(mpManager->GetTheme()->GetImage(mbLocked ? TI_Lock : TI_Unlock));
+	mpBackgroundDraw->SetColour(mpTheme->GetColour(mbActive ? TC_DockActiveTitleBar : TC_DockTitleBar));
+	mapButtons[DTB_Pin]->SetCel(mpTheme->GetImage(mbPinned ? TI_Pin : TI_Unpin));
+	mapButtons[DTB_Lock]->SetCel(mpTheme->GetImage(mbLocked ? TI_Lock : TI_Unlock));
 	Invalidate();
 }
 
