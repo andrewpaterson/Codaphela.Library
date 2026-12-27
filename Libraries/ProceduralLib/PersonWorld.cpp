@@ -25,6 +25,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonWorld.h"
 
 
+#define BABY_STRENGTH	215		//Of taking a baby to a nursery: before work or another child's school, as it can't be left by itself.
 #define DUE_SOON		150		//Minutes: long enough to take a child to school and not be late.
 #define FETCH_SOONER	10		//Minutes before a child's out of school that somebody means to be there,
 #define FETCH_LATER		45		//and after it that a child comes home alone.
@@ -663,6 +664,7 @@ bool CPersonWorld::IsOtherWith(uint16 uiWho, uint16 uiBaby)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant)
 {
+	SWant	sWant;
 	uint16	uiTravel;
 
 	if (IsOtherWith(uiWho, uiBaby))
@@ -679,7 +681,8 @@ void CPersonWorld::FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant)
 	}
 	else if (IsHome(uiBaby) && IsHome(uiWho) && IsDue(uiBaby, (uint16)(uiTravel + FETCH_SOONER)) && !IsAnyoneHome(GetPerson(uiWho)->uiHousehold))
 	{
-		WantChore(uiWho, PCH_Escort, PTA_TakeBaby, SCHOOL_STRENGTH + 20, uiBaby, psWant);
+		sWant.Init(PTA_TakeBaby, BABY_STRENGTH, ITEM_NONE, BL_Duty, PDU_Chore + PCH_Escort, uiBaby);		//Whoever takes another child to school has claimed that chore, and it isn't this.
+		KeepStronger(psWant, &sWant);
 	}
 }
 
@@ -843,7 +846,7 @@ void CPersonWorld::Claim(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsOutdoors(uint16 uiWho, const SWant* psWant)
 {
-	if (psWant->uiTask == CTA_SeekOut)
+	if ((psWant->uiTask == CTA_SeekOut) || (psWant->uiTask == PTA_Visit))
 	{
 		return !IsHome(psWant->sReason.uiWho) || (GetCreature(psWant->sReason.uiWho)->uiHome != GetCreature(uiWho)->uiHome);
 	}
@@ -966,6 +969,10 @@ uint16 CPersonWorld::GetPrice(uint32 uiOffer)
 //////////////////////////////////////////////////////////////////////////
 const STaskKind* CPersonWorld::GetTask(uint16 uiTask)
 {
+	if (uiTask == CTA_SeekOut)
+	{
+		return &gsPersonSeekOut;
+	}
 	return ((uiTask >= CTA_Own) && (uiTask < PTA_End)) ? &gasPersonTasks[uiTask - CTA_Own] : CCreatureWorld::GetTask(uiTask);
 }
 
@@ -1015,6 +1022,9 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Till:
 	case PAT_Locker:
 	case PAT_Beat:
+		return true;
+	case PAT_SeatByThem:
+		psAt->sPlace = GetPlace(uiWho);
 		return true;
 	case PAT_Cell:
 		psCase = FindCaseOf(IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask) ? GetThem(uiWho) : uiWho, CS_Caught);

@@ -97,6 +97,11 @@ enum EPersonTask
 	PTA_BeHeld,			//They go with the officer, and are there until they're let go.
 	PTA_ArrestIdly,		//The same as PTA_Arrest by an officer who won't run for it.
 	PTA_RestInBed,		//With something to read or to listen to, by those who've nothing to do and a bed that they can shut.
+	PTA_KeepCompany,	//Whoever's come to be with them.
+	PTA_Visit,			//Of a friend at home, for longer than CTA_SeekOut is.
+	PTA_JoinMeal,		//At home, of what somebody else cooks.
+	PTA_PlayWith,		//A child of theirs who's playing.
+	PTA_SeeToBed,		//The same, who's just gone to bed.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -162,6 +167,7 @@ enum EPersonAt
 	PAT_Locker,			//There too, for what they take off.
 	PAT_Cell,			//At a police station.
 	PAT_Beat,			//Somewhere in the streets about where they work, another each time.
+	PAT_SeatByThem,		//Of whom the task's about, or where they are if there's none.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -203,6 +209,7 @@ enum EPersonDress
 
 
 extern const STaskKind gasPersonTasks[PTA_Num];
+extern const STaskKind gsPersonSeekOut;			//CTA_SeekOut, as people do it: they sit down with them if there's somewhere to.
 
 
 bool	IsWorkTask(uint16 uiTask);

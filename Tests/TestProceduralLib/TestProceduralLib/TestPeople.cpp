@@ -7,6 +7,7 @@
 
 #define TEST_WEEKS_DAYS		35
 #define TEST_AGAIN_DAYS		3
+#define TEST_NURSERY_DAYS	20		//Of as many worlds.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -650,10 +651,10 @@ static void TestPersonWards(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A baby whose parents both work is carried to a nursery in the morning, seen to there, and carried home again.  It stays at home
-// when one of them is there.
+// when one of them is there, as whoever's ill is.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestPersonNursery(void)
+static bool TestNurseryDay(uint16 uiSeed)
 {
 	static const STimetableEntry	sWork = { 9 * 60, 17 * 60, 0x1f, 0, 0, TIMETABLE_CERTAIN, 0 };
 	static const STimetableEntry	sHours = { 8 * 60 + 15, 17 * 60, 0x1f, 0, 0, TIMETABLE_CERTAIN, 0 };
@@ -664,8 +665,9 @@ static void TestPersonNursery(void)
 	int32					iThere;
 	int32					iHeld;
 	int32					iBoth;
+	bool					bWell;
 
-	pWorld = MakePersonTestWorld(3);
+	pWorld = MakePersonTestWorld(uiSeed);
 	sCot.Init(30, 0);
 	pWorld->GivePost(3, pWorld->AddPost(sCot, &sHours, 0, PDR_Home, 0));
 	pWorld->Pass(MINUTES_IN_DAY);
@@ -677,6 +679,7 @@ static void TestPersonNursery(void)
 	iThere = 0;
 	iHeld = 0;
 	iBoth = 0;
+	bWell = true;
 	for (uiMinute = 0; uiMinute < MINUTES_IN_DAY; uiMinute++)
 	{
 		pWorld->Pass(1);
@@ -684,17 +687,41 @@ static void TestPersonNursery(void)
 		for (uiWho = 0; uiWho < 2; uiWho++)
 		{
 			iHeld += (pWorld->GetHeld(uiWho) == 3) ? 1 : 0;
+			bWell = bWell && (pWorld->GetCreature(uiWho)->uiUnwell == 0);
 		}
 		iBoth += ((pWorld->GetHeld(0) == 3) && (pWorld->GetHeld(1) == 3)) ? 1 : 0;
 		AssertTrue(pWorld->IsAtPost(3) || pWorld->IsHome(3));
 	}
-	AssertTrue((iThere > 6 * 60) && (iThere < 11 * 60));
-	AssertTrue((iHeld >= 60) && (iHeld < 100));
 	AssertInt(0, iBoth);
 	AssertTrue(pWorld->IsHome(3));
-	AssertTrue(pWorld->GetMinutes(0, PTA_TakeBaby) + pWorld->GetMinutes(1, PTA_TakeBaby) > 0);
-	AssertTrue(pWorld->GetMinutes(0, PTA_FetchBaby) + pWorld->GetMinutes(1, PTA_FetchBaby) > 0);
+	if (bWell)
+	{
+		AssertTrue((iThere > 6 * 60) && (iThere < 11 * 60));
+		AssertTrue((iHeld >= 60) && (iHeld < 100));
+		AssertTrue(pWorld->GetMinutes(0, PTA_TakeBaby) + pWorld->GetMinutes(1, PTA_TakeBaby) > 0);
+		AssertTrue(pWorld->GetMinutes(0, PTA_FetchBaby) + pWorld->GetMinutes(1, PTA_FetchBaby) > 0);
+	}
 	ORoot()->RemoveAll();
+	return bWell;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonNursery(void)
+{
+	uint16	uiSeed;
+	int32	iWell;
+
+	iWell = 0;
+	for (uiSeed = 1; uiSeed <= TEST_NURSERY_DAYS; uiSeed++)
+	{
+		iWell += TestNurseryDay(uiSeed) ? 1 : 0;
+	}
+	AssertTrue(iWell * 2 > TEST_NURSERY_DAYS);
 }
 
 
