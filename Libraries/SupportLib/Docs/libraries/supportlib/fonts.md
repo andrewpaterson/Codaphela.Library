@@ -58,10 +58,10 @@ with `HVAR`.
    colours; or [`CTrueTypeFontFactory::CreateImage`] makes an empty one to be drawn into lazily.
 
 A [`CFont`] is a description and one image laid out as it says ([`CFont::Init`] logs an error if the image is
-smaller than the description's).  Glyphs are keyed by their character's code point, little endian, as many bytes as
-the code point's UTF-8 length; [`CFont::GetGlyph`] takes a code point or a [`CUnicodeReader`].  A glyph object
-([`CGlyph`]: a cel and a step) is only made the first time its character is asked for, and kept by the
-description's index of it.
+smaller than the description's).  Glyphs are keyed by their character's code point, little endian, in the fewest
+bytes that hold it ([`CUnicode::GetUnicodeCodePointLength`]), not its UTF-8; [`CFont::GetGlyph`] takes a code point
+and that length, or a [`CUnicodeReader`].  A glyph object ([`CGlyph`]: a cel and a step) is only made the first time
+its character is asked for, and kept by the description's index of it.
 
 The description also holds the lines drawn with text and the script positions, in pixels: underline and strikeout
 tops and thicknesses, and superscript and subscript scales and shifts, from `post` and `OS/2` scaled by integer
