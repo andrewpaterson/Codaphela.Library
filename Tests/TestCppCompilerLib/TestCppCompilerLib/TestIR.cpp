@@ -1487,6 +1487,8 @@ void TestIRSymbolAttributes(void)
 void TestIROpcodeClasses(void)
 {
 	static const uint16	auiArithmetic[] = { IRO_Add, IRO_Sub, IRO_Mul, IRO_And, IRO_Or, IRO_Xor, IRO_Shl, IRO_LShr, IRO_AShr, IRO_Neg, IRO_Not, IRO_None };
+	static const uint16	auiShifts[] = { IRO_Shl, IRO_LShr, IRO_AShr, IRO_None };
+	static const uint16	auiAdditions[] = { IRO_Add, IRO_Sub, IRO_PtrAdd, IRO_None };
 	static const uint16	auiLowBits[] = { IRO_Add, IRO_Sub, IRO_Mul, IRO_And, IRO_Or, IRO_Xor, IRO_None };
 	static const uint16	auiWrapping[] = { IRO_Add, IRO_Sub, IRO_Mul, IRO_Neg, IRO_Shl, IRO_None };
 	static const uint16	auiConversions[] = { IRO_SExt, IRO_ZExt, IRO_Trunc, IRO_None };
@@ -1499,6 +1501,8 @@ void TestIROpcodeClasses(void)
 	for (uiOpcode = IRO_None; uiOpcode <= IRO_NumGeneric; uiOpcode++)
 	{
 		AssertBool(TestIROpcodeIn(uiOpcode, auiArithmetic), IsIRIntegerArithmetic(uiOpcode));
+		AssertBool(TestIROpcodeIn(uiOpcode, auiShifts), IsIRShift(uiOpcode));
+		AssertBool(TestIROpcodeIn(uiOpcode, auiAdditions), IsIRAddition(uiOpcode));
 		AssertBool(TestIROpcodeIn(uiOpcode, auiLowBits), IsIRLowBits(uiOpcode));
 		AssertBool(TestIROpcodeIn(uiOpcode, auiWrapping), IsIRSignedWrapping(uiOpcode));
 		AssertBool(TestIROpcodeIn(uiOpcode, auiConversions), IsIRIntegerConversion(uiOpcode));

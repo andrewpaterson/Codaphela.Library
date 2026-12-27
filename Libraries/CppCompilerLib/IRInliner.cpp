@@ -600,7 +600,7 @@ bool CIRInliner::IsForwarder(CIRFunction* pcFunction)
 				return false;
 			}
 		}
-		else if (((psInstruction->uiOpcode == IRO_PtrAdd) || (psInstruction->uiOpcode == IRO_Add) || (psInstruction->uiOpcode == IRO_Sub)) && sAdjusted.IsNone() &&
+		else if (IsIRAddition(psInstruction->uiOpcode) && sAdjusted.IsNone() &&
 				 IsParameter(pcFunction, sValue) && psInstruction->asArguments[1].IsConstant())
 		{
 			sAdjusted = psInstruction->sResult;

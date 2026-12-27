@@ -226,6 +226,8 @@ bool		IRFoldInteger(uint16 uiOpcode, SIRType sType, SIRType sFrom, int iBits, ui
 bool		IRSignedOverflows(uint16 uiOpcode, int iBits, uint64 a, uint64 b, uint64 ulliResult);
 bool		IsIRSignedWrapping(uint16 uiOpcode);
 bool		IsIRIntegerArithmetic(uint16 uiOpcode);
+bool		IsIRShift(uint16 uiOpcode);
+bool		IsIRAddition(uint16 uiOpcode);
 bool		IsIRLowBits(uint16 uiOpcode);
 bool		IsIRDivision(uint16 uiOpcode);
 bool		IsIRSignedDivision(uint16 uiOpcode);

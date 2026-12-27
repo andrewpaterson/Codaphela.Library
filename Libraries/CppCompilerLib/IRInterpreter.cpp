@@ -689,7 +689,7 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 		{
 			return Fail("It divides by zero, or the least number by -1");
 		}
-		if ((uiOpcode == IRO_Shl) || (uiOpcode == IRO_LShr) || (uiOpcode == IRO_AShr))
+		if (IsIRShift(uiOpcode))
 		{
 			return Fail("It shifts by the width of the number or more");
 		}
