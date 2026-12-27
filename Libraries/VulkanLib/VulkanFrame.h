@@ -36,6 +36,9 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VulkanVirtual.h"
 
 
+struct SParticleView;
+
+
 typedef CArrayTemplatePrimitive<ARGB32>		CArrayParticleColours;
 typedef CArrayTemplate<SFloat32Vec2>		CArrayParticleUVs;
 
@@ -158,7 +161,7 @@ protected:
 	void	ExtractParticles(int32 iWidth);
 	void	ExtractLines(int32 iWidth, int32 iHeight);
 	Ptr<CVulkanRenderMesh>	GetLineMesh(size uiSet, size uiNumRibbons);
-	Ptr<CVulkanRenderMesh>	GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);
+	Ptr<CVulkanRenderMesh>	GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SParticleView* psView);
 	bool	ExtractSkinned(CInstance* pcInstance, CInstanceMesh* pcInstanceMesh, CVulkanRenderMesh* pcMesh, SVulkanFrameInstance* psInstance);
 	bool	IsMirrorReported(OIndex oiInstanceMesh);
 	bool	ExtractCamera(int32 iWidth, int32 iHeight);

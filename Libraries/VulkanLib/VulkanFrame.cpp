@@ -333,7 +333,7 @@ void CVulkanFrame::Hold(Ptr<CVulkanRenderMesh>& pRenderMesh)
 // another set, material or number of particles, or there was none.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CVulkanRenderMesh> CVulkanFrame::GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+Ptr<CVulkanRenderMesh> CVulkanFrame::GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SParticleView* psView)
 {
 	Ptr<CVulkanRenderMesh>	pRenderMesh;
 	Ptr<CMesh>				pMesh;
@@ -347,7 +347,7 @@ Ptr<CVulkanRenderMesh> CVulkanFrame::GetParticleMesh(size uiSet, CSceneParticles
 		masParticleCorners.Resize(uiNumCorners);
 		mauiParticleColours.Resize(uiNumCorners);
 		masParticleUVs.Resize(uiNumCorners);
-		MakeParticleCorners(masParticleCorners.GetData(), pcParticles, psRight, psUp, psEye, psForward, fMinPerDepth);
+		MakeParticleCorners(masParticleCorners.GetData(), pcParticles, psView);
 		MakeParticleLooks(mauiParticleColours.GetData(), masParticleUVs.GetData(), pcParticles);
 		if (pRenderMesh->MoveCorners(masParticleCorners.GetData(), uiNumCorners) &&
 			pRenderMesh->RecolourCorners(mauiParticleColours.GetData(), masParticleUVs.GetData(), uiNumCorners))
@@ -357,7 +357,7 @@ Ptr<CVulkanRenderMesh> CVulkanFrame::GetParticleMesh(size uiSet, CSceneParticles
 	}
 
 	pMesh = OLMalloc<CMesh>(Lifetime());
-	MakeParticleQuads(&pMesh, pcParticles, psRight, psUp, pMaterial, psEye, psForward, fMinPerDepth);
+	MakeParticleQuads(&pMesh, pcParticles, psView, pMaterial);
 	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
 	pRenderMesh = OTMalloc<CVulkanRenderMesh>(mpRenderScene->GetRenderer(), &pCooked);
@@ -385,13 +385,8 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 	Ptr<CSceneParticles>	pNoSet;
 	Ptr<CMaterial>			pNoMaterial;
 	SVulkanFrameInstance	sInstance;
-	SFloat4x4*				psCamera;
 	SFloat4x4				sIdentity;
-	SFloat32Vec3			sRight;
-	SFloat32Vec3			sUp;
-	SFloat32Vec3			sEye;
-	SFloat32Vec3			sForward;
-	float32					fMinPerDepth;
+	SParticleView			sView;
 	size					i;
 
 	pScene = mpRenderScene->GetScene();
@@ -414,15 +409,7 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 		mapParticleMaterials.RemoveAt(mapParticleMaterials.NumElements() - 1);
 	}
 
-	psCamera = &mpCamera->mpConnection->msWorldMatrix;
-	sRight.Init(psCamera->x.x, psCamera->x.y, psCamera->x.z);
-	sUp.Init(psCamera->y.x, psCamera->y.y, psCamera->y.z);
-	sRight.Normalize();
-	sUp.Normalize();
-	sEye.Init(psCamera->pos.x, psCamera->pos.y, psCamera->pos.z);
-	sForward.Init(-psCamera->z.x, -psCamera->z.y, -psCamera->z.z);
-	sForward.Normalize();
-	fMinPerDepth = (mpCamera->meCameraType == CAT_Perspective) ? ParticleMinPerDepth(mpCamera->mfFOV, iWidth) : 0.0f;
+	sView.Init(&mpCamera, iWidth);
 	sIdentity.Identity();
 	for (i = 0; i < pScene->mapParticles.NumElements(); i++)
 	{
@@ -431,17 +418,8 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 		{
 			continue;
 		}
-		pMaterial = pParticles->mpMaterial;
-		if (pMaterial.IsNull())
-		{
-			if (mpParticleDisc.IsNull())
-			{
-				mpParticleDisc = MakeParticleMaterial(Lifetime(), false);
-			}
-			pMaterial = mpParticleDisc;
-		}
-
-		pRenderMesh = GetParticleMesh(i, &pParticles, pMaterial, &sRight, &sUp, &sEye, &sForward, fMinPerDepth);
+		pMaterial = GetParticleMaterial(&pParticles, mpParticleDisc, Lifetime());
+		pRenderMesh = GetParticleMesh(i, &pParticles, pMaterial, &sView);
 		if (!pRenderMesh->IsDrawable())
 		{
 			continue;

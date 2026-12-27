@@ -755,13 +755,8 @@ void CRasterFrame::ExtractParticles(int32 iWidth, int32 iScale)
 	Ptr<CRasterMesh>		pRasterMesh;
 	Ptr<CRasterRenderer>	pRenderer;
 	SRasterInstance*		psInstance;
-	SFloat4x4*				psCamera;
 	SFloat4x4				sIdentity;
-	SFloat32Vec3			sRight;
-	SFloat32Vec3			sUp;
-	SFloat32Vec3			sEye;
-	SFloat32Vec3			sForward;
-	float32					fMinPerDepth;
+	SParticleView			sView;
 	size					i;
 
 	pScene = mpRenderScene->GetScene();
@@ -771,15 +766,7 @@ void CRasterFrame::ExtractParticles(int32 iWidth, int32 iScale)
 	}
 
 	pRenderer = mpRenderScene->GetRenderer();
-	psCamera = &mpCamera->mpConnection->msWorldMatrix;
-	sRight.Init(psCamera->x.x, psCamera->x.y, psCamera->x.z);
-	sUp.Init(psCamera->y.x, psCamera->y.y, psCamera->y.z);
-	sRight.Normalize();
-	sUp.Normalize();
-	sEye.Init(psCamera->pos.x, psCamera->pos.y, psCamera->pos.z);
-	sForward.Init(-psCamera->z.x, -psCamera->z.y, -psCamera->z.z);
-	sForward.Normalize();
-	fMinPerDepth = (mpCamera->meCameraType == CAT_Perspective) ? ParticleMinPerDepth(mpCamera->mfFOV, iWidth) : 0.0f;
+	sView.Init(&mpCamera, iWidth);
 	sIdentity.Identity();
 	for (i = 0; i < pScene->mapParticles.NumElements(); i++)
 	{
@@ -788,18 +775,9 @@ void CRasterFrame::ExtractParticles(int32 iWidth, int32 iScale)
 		{
 			continue;
 		}
-		pMaterial = pParticles->mpMaterial;
-		if (pMaterial.IsNull())
-		{
-			if (mpParticleDisc.IsNull())
-			{
-				mpParticleDisc = MakeParticleMaterial(Lifetime(), false);
-			}
-			pMaterial = mpParticleDisc;
-		}
-
+		pMaterial = GetParticleMaterial(&pParticles, mpParticleDisc, Lifetime());
 		pMesh = OLMalloc<CMesh>(Lifetime());
-		MakeParticleQuads(&pMesh, &pParticles, &sRight, &sUp, pMaterial, &sEye, &sForward, fMinPerDepth);
+		MakeParticleQuads(&pMesh, &pParticles, &sView, pMaterial);
 		pCooked = OTMalloc<CCookedMesh>();
 		pCooked->Cook(&pMesh);
 		pRasterMesh = OTMalloc<CRasterMesh>();

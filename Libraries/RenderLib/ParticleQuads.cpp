@@ -19,7 +19,9 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include "SupportLib/Camera.h"
 #include "SupportLib/ColourARGB32.h"
+#include "SupportLib/Connection.h"
 #include "SupportLib/Image.h"
 #include "SupportLib/ImageChannel.h"
 #include "StandardLib/Objects.h"
@@ -111,7 +113,7 @@ static void ParticleUVs(SFloat32Vec2* asUVs, CSceneParticles* pcParticles, lsize
 // have made it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void ParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, lsize uiParticle, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+static void ParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, lsize uiParticle, SParticleView* psView)
 {
 	float32			fDepth;
 	float32			fMin;
@@ -125,15 +127,15 @@ static void ParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticle
 	pfPosition = pcParticles->mafPositions.Get(uiParticle * 3);
 	sMiddle.Init(pfPosition[0], pfPosition[1], pfPosition[2]);
 	fRadius = (pcParticles->mafRadii.NumElements() > uiParticle) ? *pcParticles->mafRadii.Get(uiParticle) : PARTICLE_DEFAULT_RADIUS;
-	fDepth = (sMiddle.x - psEye->x) * psForward->x + (sMiddle.y - psEye->y) * psForward->y + (sMiddle.z - psEye->z) * psForward->z;
-	fMin = fDepth * fMinPerDepth * 0.5f;
+	fDepth = (sMiddle.x - psView->sEye.x) * psView->sForward.x + (sMiddle.y - psView->sEye.y) * psView->sForward.y + (sMiddle.z - psView->sEye.z) * psView->sForward.z;
+	fMin = fDepth * psView->fMinPerDepth * 0.5f;
 	if (fRadius < fMin)
 	{
 		fRadius = fMin;
 	}
 
-	sRight = *psRight * fRadius;
-	sUp = *psUp * fRadius;
+	sRight = psView->sRight * fRadius;
+	sUp = psView->sUp * fRadius;
 	for (k = 0; k < 4; k++)
 	{
 		asCorners[k] = sMiddle + sRight * gafParticleCornerRight[k] + sUp * gafParticleCornerUp[k];
@@ -145,7 +147,7 @@ static void ParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticle
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void MakeParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+void MakeParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, SParticleView* psView)
 {
 	lsize	uiNumParticles;
 	lsize	i;
@@ -153,7 +155,7 @@ void MakeParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, 
 	uiNumParticles = pcParticles->NumParticles();
 	for (i = 0; i < uiNumParticles; i++)
 	{
-		ParticleCorners(&asCorners[i * 4], pcParticles, i, psRight, psUp, psEye, psForward, fMinPerDepth);
+		ParticleCorners(&asCorners[i * 4], pcParticles, i, psView);
 	}
 }
 
@@ -192,7 +194,7 @@ void MakeParticleLooks(ARGB32* auiColours, SFloat32Vec2* asUVs, CSceneParticles*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, Ptr<CMaterial> pMaterial, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SParticleView* psView, Ptr<CMaterial> pMaterial)
 {
 	CMeshUVLayer*		pcLayer;
 	SMeshUVFace*		psUVFace;
@@ -217,7 +219,7 @@ void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3
 	for (i = 0; i < uiNumParticles; i++)
 	{
 		pcMesh->mcColours.mcColours.Add(ParticleColour(pcParticles, i));
-		ParticleCorners(asCorners, pcParticles, i, psRight, psUp, psEye, psForward, fMinPerDepth);
+		ParticleCorners(asCorners, pcParticles, i, psView);
 		ParticleUVs(asUVs, pcParticles, i);
 		iCorner = pcMesh->NumCorners();
 		for (k = 0; k < 4; k++)
@@ -247,13 +249,33 @@ void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3
 // across iWidth pixels.
 //
 //////////////////////////////////////////////////////////////////////////
-float32 ParticleMinPerDepth(float32 fFOV, int32 iWidth)
+static float32 ParticleMinPerDepth(float32 fFOV, int32 iWidth)
 {
 	if ((fFOV <= 0.0f) || (iWidth <= 0))
 	{
 		return 0.0f;
 	}
 	return 1.5f * 2.0f * tanf(fFOV * 0.5f) / (float32)iWidth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SParticleView::Init(CCamera* pcCamera, int32 iWidth)
+{
+	SFloat4x4*	psCamera;
+
+	psCamera = &pcCamera->mpConnection->msWorldMatrix;
+	sRight.Init(psCamera->x.x, psCamera->x.y, psCamera->x.z);
+	sUp.Init(psCamera->y.x, psCamera->y.y, psCamera->y.z);
+	sRight.Normalize();
+	sUp.Normalize();
+	sEye.Init(psCamera->pos.x, psCamera->pos.y, psCamera->pos.z);
+	sForward.Init(-psCamera->z.x, -psCamera->z.y, -psCamera->z.z);
+	sForward.Normalize();
+	fMinPerDepth = (pcCamera->meCameraType == CAT_Perspective) ? ParticleMinPerDepth(pcCamera->mfFOV, iWidth) : 0.0f;
 }
 
 
@@ -312,5 +334,23 @@ Ptr<CMaterial> MakeParticleMaterial(ELifetime eLifetime, bool bGlow)
 	pMaterial->msProperties.meOpacity = bGlow ? MO_Additive : MO_Translucent;
 	pMaterial->GetImage(MI_Diffuse)->mpImage = pImage;
 	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMaterial> GetParticleMaterial(CSceneParticles* pcParticles, Ptr<CMaterial>& pDisc, ELifetime eLifetime)
+{
+	if (pcParticles->mpMaterial.IsNotNull())
+	{
+		return pcParticles->mpMaterial;
+	}
+	if (pDisc.IsNull())
+	{
+		pDisc = MakeParticleMaterial(eLifetime, false);
+	}
+	return pDisc;
 }
 
