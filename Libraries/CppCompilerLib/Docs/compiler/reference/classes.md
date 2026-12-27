@@ -929,7 +929,7 @@ The compiler differs from C++14 in this clause in these places, each said in its
     whose anonymous union has a member with a default constructor of its own, two variant
     members with default member initialisers, and an anonymous union member named as another
     member of its class ([unions](#unions));
-- a union's `constexpr` constructor that gives no member a value ([dcl.constexpr] p4; tried);
+  - a union's `constexpr` constructor that gives no member a value ([dcl.constexpr] p4; tried);
   - an anonymous struct in a class ([anonymous unions](#anonymous-unions));
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).

@@ -997,18 +997,18 @@ The compiler differs from C++14 in this clause in these places, each said in its
     constructors](#inheriting-constructors));
   - copying or destroying a union whose member's copy constructor or destructor isn't trivial
     ([Classes](classes.md#members-with-constructors)).
-- an object of a class with a member or a base whose destructor is private, which has no destructor
-  of the compiler's in C++14 (tried);
-- copying or assigning a `volatile` object by the compiler's own constructor or `operator=` (tried);
+  - an object of a class with a member or a base whose destructor is private, which has no destructor
+    of the compiler's in C++14 (tried);
+  - copying or assigning a `volatile` object by the compiler's own constructor or `operator=` (tried);
 - It refuses what C++14 takes:
-- `a = b` of a class whose only `operator=` takes another type, `S& operator=(int)` (tried);
-- a pack expanded in parentheses for a member that isn't a class, `t(u...)` (tried);
+  - `a = b` of a class whose only `operator=` takes another type, `S& operator=(int)` (tried);
+  - a pack expanded in parentheses for a member that isn't a class, `t(u...)` (tried);
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting
     constructors](#inheriting-constructors)).
 - It gives other results:
-- an `operator=` template is called where the compiler's own copy or move assignment is as good or
-  better (tried);
+  - an `operator=` template is called where the compiler's own copy or move assignment is as good or
+    better (tried);
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
   - `__is_trivially_copyable` is true for a class with a `volatile` member
