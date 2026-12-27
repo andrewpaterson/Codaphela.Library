@@ -1015,7 +1015,8 @@ DclUsingDeclarationNothingInstanceRefused DclUsingDeclarationNothingSpecialisedR
 DclUsingDeclarationNothingDependentRefused DclUsingDeclarationNothingParameterRefused
 DclUsingDeclarationNoConversionRefused DclUsingDeclarationNoOperatorRefused
 DclUsingDeclarationDestructorRefused DclUsingDeclarationMemberTwiceRefused
-DclUsingDeclarationVariableTwiceRefused DclUsingMember* -->
+DclUsingDeclarationVariableTwiceRefused DclUsingMember* DeclUsingMemberOf*
+DeclUsingTypeOfNoBaseRefused DeclUsingOwnMemberRefused -->
 
 In a class a `using` declaration names a member of a base class ([namespace.udecl] p3): one of a
 namespace's members is refused (`#!case DclUsingDeclarationNotBaseRefused`).  It brings the base's
@@ -1030,9 +1031,14 @@ The base must have a member of the name ([`CCPPClasses::HasNamedMember`]): its o
 (`#!case DclUsingDeclarationAssignment`).  A name it hasn't is refused
 (`#!case DclUsingDeclarationNothingRefused`), a conversion function
 (`#!case DclUsingDeclarationNoConversionRefused`) and an operator
-(`#!case DclUsingDeclarationNoOperatorRefused`) among them.  That the class named is a base isn't
-checked: `using C::F;` in a class that `C` is no base of is accepted where C++14 refuses it, and
-brings nothing (tried).
+(`#!case DclUsingDeclarationNoOperatorRefused`) among them.
+
+The class named must be a base, of a base too, a virtual one, or what a template's argument or a
+typedef names (`#!case DeclUsingMemberOfBaseOfBase`).  Refused are a class that is none
+(`#!case DeclUsingMemberOfNoBaseRefused`), for a type as well (`#!case DeclUsingTypeOfNoBaseRefused`),
+another instance of the base's template (`#!case DeclUsingMemberOfOtherInstanceRefused`), an instance's
+argument that is no base of it (`#!case DeclUsingMemberOfNoBaseInstanceRefused`), and the class itself
+(`#!case DeclUsingOwnMemberRefused`).  A class template is asked when it is instantiated.
 
 - A base that is a template's instance is searched as that instance
   (`#!case DclUsingDeclarationNothingInstanceRefused`).  So where the base is an explicit

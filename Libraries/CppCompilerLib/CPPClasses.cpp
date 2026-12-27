@@ -1163,6 +1163,7 @@ bool CCPPClasses::HasNamedMember(CCPPClass* pcClass, int64 lliName)
 // using Base::f; in a class makes Base's functions named f overloads of the class's
 // own.  using Base::Base;, or using T::T; where T is another name for it,
 // inherits Base's constructors (see InheritConstructors).  [class.qual] 2
+// Base is one of the class's bases.  [namespace.udecl] 3
 // Other using declarations (of types) are left out.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1197,8 +1198,17 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	mpcDiagnostics->BeginQuiet();
 	pcBase = mpcUnit->GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcUsing, pcClass);
 	mpcDiagnostics->EndQuiet();
-	if (!pcBase || (pcBase == pcClass))
+	if (!pcBase)
 	{
+		return;
+	}
+	if (!IsDerived(pcClass, pcBase, NULL) || (pcBase == pcClass))
+	{
+		if (!mpcUnit->GetContext()->GetBindings() || !mpcUnit->GetContext()->GetBindings()->IsSelf())
+		{
+			//(A template as itself doesn't know its bases.)  [namespace.udecl] 3
+			mpcDiagnostics->Defer(pcUsing->miFirstToken, "A using-declaration in a class names a member of one of its bases, and the class named isn't one");
+		}
 		return;
 	}
 	if ((pcBase->mlliName == lliName) || (mpcUnit->GetComponentName(pcName->GetQualifier()) == lliName))
