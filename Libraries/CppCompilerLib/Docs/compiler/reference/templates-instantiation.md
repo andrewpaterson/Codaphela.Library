@@ -111,6 +111,19 @@ global `v`, not the base's (`#!case TempResDependentBase`), and when there is no
 refused (`#!case TempResDependentBaseNotFoundRefused`).  A using-declaration, `using B<T>::v;`,
 brings the base's member into the class, and then `v` names it.
 
+### A class template's own members, named through it
+
+<!-- tests ClassTemplateMemberOfOwnType ClassTemplateMemberOf*Refused
+ClassTemplateBaseOfTypeOfDerivedRefused -->
+
+A type a class template declares may be named through it, `C::In k;` or `typename C<T>::type k;`, in
+its own members, a member class's and a partial specialisation's, and so may one a base declares
+(`#!case ClassTemplateMemberOfOwnType`).  The instance is being laid out then, and has the members
+declared so far ([`CCPPNames::KnownMember`], [`CCPPClass::IsDeclaredSoFar`]).  A type it declares
+later is refused (`#!case ClassTemplateMemberOfLaterTypeRefused`), from an instance that is one of
+its members (`#!case ClassTemplateMemberOfTypeOfClassBeingMadeRefused`) or its base
+(`#!case ClassTemplateBaseOfTypeOfDerivedRefused`) too.
+
 ### Bases that are instances
 
 <!-- tests TempInstanceBaseTypedef TempInstanceBaseEnum TempInstanceBaseClass TempInstanceBaseStatic

@@ -50,6 +50,7 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	mapcMembers.Init();
 	mcVtable.Init();
 	meState = CPPCS_Declared;
+	mpcLayingMember = NULL;
 	mbEmpty = false;
 	miAlign = 1;
 	miAlignas = 0;
@@ -256,6 +257,39 @@ static SCPPField* FieldInBase(SCPPField* psField, SCPPBase* psBase, int iOffset,
 	*ppcVirtual = pcVirtual ? pcVirtual : psBase->pcClass;
 	*piOffset = iOffset;
 	return psField;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a member of the class is declared where it has been laid out to:
+// one after the member being laid out isn't, unless it is a class that is
+// declared before it is defined (struct In; In* p; struct In { };), whose
+// symbol has the definition.  [basic.scope.class] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::IsDeclaredSoFar(CCPPSymbol* pcSymbol)
+{
+	CCPPSyntax*						pcDeclaration;
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntax*						pcType;
+	size							i;
+
+	pcDeclaration = pcSymbol->mpcDeclaration;
+	if (!mpcLayingMember || !pcDeclaration || (pcDeclaration->mpcTree != mpcLayingMember->mpcTree) || (pcDeclaration->miFirstToken <= mpcLayingMember->miLastToken))
+	{
+		return true;
+	}
+	for (i = 0; (i < mpcSpecifier->macpMembers.NumElements()) && (mpcSpecifier->macpMembers.GetPtr(i) != mpcLayingMember); i++)
+	{
+		pcSimple = CCPPSyntaxSimpleDeclaration::Of(mpcSpecifier->macpMembers.GetPtr(i));
+		pcType = (pcSimple && pcSimple->mpcSpecifiers) ? pcSimple->mpcSpecifiers->mpcType : NULL;
+		if (pcType && (pcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && ((CCPPSyntaxElaboratedTypeSpecifier*)pcType)->mpcName && (((CCPPSyntaxElaboratedTypeSpecifier*)pcType)->mpcName->mpcSymbol == pcSymbol))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

@@ -160,6 +160,7 @@ public:
 	CArrayCPPFunctions			mapcMembers;		//Its functions, in the order they were added.
 	CCPPVtable					mcVtable;			//Its virtual functions: its own vtable and the secondary ones.
 	ECPPClassState				meState;
+	CCPPSyntax*					mpcLayingMember;	//The member being laid out, or the base before them, while they are: those after it aren't declared yet.  [basic.scope.class] 1
 	bool						mbEmpty;			//No fields, no vtable pointer and empty bases.
 	int							miAlign;
 	int							miAlignas;			//The alignment alignas gives it, its bases or its members (0 for none): more than the frame may give.
@@ -234,6 +235,7 @@ public:
 	SCPP65Type*		InnermostFieldType(size uiField);
 	bool			InOneUnion(int64 lliFirst, int64 lliSecond);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
+	bool			IsDeclaredSoFar(CCPPSymbol* pcSymbol);
 	bool			HasUsing(int64 lliName);
 	void			GetNamingBases(int64 lliName, CArrayCPPClasses* papcDest);
 	CCPPClass*		FindUsingBase(int64 lliName);

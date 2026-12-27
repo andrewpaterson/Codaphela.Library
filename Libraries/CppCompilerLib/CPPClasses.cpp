@@ -712,6 +712,7 @@ bool CCPPClasses::LayoutClass(CCPPClass* pcClass)
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
 		pcBaseSpecifier = (CCPPSyntaxBaseSpecifier*)pcSpecifier->macpBases.GetPtr(i);
+		pcClass->mpcLayingMember = pcBaseSpecifier;
 		bResult &= CompleteClass(pcClass->macBases.Get(i)->pcClass, pcBaseSpecifier);
 		if (pcClass->macBases.Get(i)->pcClass->mbUnion)
 		{
@@ -733,8 +734,10 @@ bool CCPPClasses::LayoutClass(CCPPClass* pcClass)
 	mpcContext->EnterNamespace(pcClass->mpcSymbol ? pcClass->mpcSymbol->mpcScope->GetNamespace() : mpcContext->GetNamespace());
 	for (i = 0; i < pcSpecifier->macpMembers.NumElements(); i++)
 	{
-		bResult &= ClassMember(pcClass, pcSpecifier->macpMembers.GetPtr(i));
+		pcClass->mpcLayingMember = pcSpecifier->macpMembers.GetPtr(i);
+		bResult &= ClassMember(pcClass, pcClass->mpcLayingMember);
 	}
+	pcClass->mpcLayingMember = NULL;
 	mpcContext->LeaveNamespace();
 
 	//A class template's members, and its member classes', defined outside it (so far: one defined later is given to

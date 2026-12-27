@@ -256,27 +256,27 @@ CCPPClass* CCPPNames::MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* p
 	CCPPTemplate*	pcTemplate;
 	int64			lliName;
 
-	if (!mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	if (!mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode))
 	{
 		return NULL;
 	}
 	lliName = mpcUnit->GetComponentName(pcComponent);
 	pcDeclaring = NULL;
-	pcMember = pcClass->FindMemberSymbol(lliName, CPPSK_ClassTemplate, &pcDeclaring);
+	pcMember = KnownMember(pcClass, lliName, CPPSK_ClassTemplate, &pcDeclaring);
 	pcTemplate = (pcMember && pcComponent->mbTemplateArguments) ? mpcUnit->GetInstantiator()->MemberClassTemplate(pcMember, pcDeclaring) : NULL;
 	if (pcTemplate)
 	{
 		return mpcUnit->GetInstantiator()->InstantiateClass(pcTemplate, &pcComponent->macpTemplateArguments, pcNode);
 	}
-	pcAlias = pcMember ? NULL : pcClass->FindMemberSymbol(lliName, CPPSK_AliasTemplate, &pcDeclaring);
+	pcAlias = pcMember ? NULL : KnownMember(pcClass, lliName, CPPSK_AliasTemplate, &pcDeclaring);
 	if (pcAlias && pcComponent->mbTemplateArguments)
 	{
 		return TypeClass(mpcDeclarators->AliasArgumentsType(pcComponent, pcAlias, pcDeclaring->mpcBindings, pcNode));
 	}
-	pcMember = pcMember ? NULL : pcClass->FindMemberSymbol(lliName, CPPSK_Typedef, &pcDeclaring);
+	pcMember = pcMember ? NULL : KnownMember(pcClass, lliName, CPPSK_Typedef, &pcDeclaring);
 	if (!pcMember)
 	{
-		pcMember = pcClass->FindMemberSymbol(lliName, CPPSK_Class, &pcDeclaring);
+		pcMember = KnownMember(pcClass, lliName, CPPSK_Class, &pcDeclaring);
 	}
 	if (!pcMember || (pcMember == pcDeclaring->mpcSymbol))
 	{
@@ -680,6 +680,22 @@ CCPPClass* CCPPNames::QualifyingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class's or a base's member of the name and kind, and in ppcClass the
+// class that declares it: of a class that is being laid out one declared so
+// far (CCPPClass::IsDeclaredSoFar).  NULL if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::KnownMember(CCPPClass* pcClass, int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass)
+{
+	CCPPSymbol*	pcSymbol;
+
+	pcSymbol = pcClass->FindMemberSymbol(lliName, eKind, ppcClass);
+	return (pcSymbol && (*ppcClass)->IsDeclaredSoFar(pcSymbol)) ? pcSymbol : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The member of the kind eKind Class::Name names, where Class is a class, an instance of a class template, a typedef of
 // one or a template parameter, and in ppsClass the class that declares it: a member of an instance can depend on its
 // template arguments, so it is worked out with that class's bindings.  NULL if it isn't one.  The class is the
@@ -698,7 +714,7 @@ CCPPSymbol* CCPPNames::QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eK
 		return NULL;
 	}
 	mpcDiagnostics->BeginSilent();
-	pcSymbol = mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode) ? pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcName->GetLast()), eKind, ppcClass) : NULL;
+	pcSymbol = mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode) ? KnownMember(pcClass, mpcUnit->GetComponentName(pcName->GetLast()), eKind, ppcClass) : NULL;
 	bAmbiguous = pcSymbol && (pcClass->macBases.NumElements() > 1) && IsAmbiguousInBases(pcClass, mpcUnit->GetComponentName(pcName->GetLast()));
 	mpcDiagnostics->EndSilent();
 	if (bAmbiguous)
@@ -1129,7 +1145,7 @@ CCPPSymbol* CCPPNames::EnumQualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSynta
 		pcClass = BaseInstance(pcEnum->mpcSymbol, pcName);
 		pcClass = (pcClass || CCPPEnums::IsOutsideTemplates(pcEnum->mpcSymbol->mpcDeclaration)) ? pcClass : EnclosingInstance(pcEnum->mpcSymbol);
 	}
-	pcFound = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode)) ? pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcEnum), CPPSK_Enum, ppcClass) : NULL;
+	pcFound = (pcClass && mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode)) ? KnownMember(pcClass, mpcUnit->GetComponentName(pcEnum), CPPSK_Enum, ppcClass) : NULL;
 	mpcDiagnostics->EndSilent();
 	if (!pcFound)
 	{
@@ -1429,12 +1445,12 @@ bool CCPPNames::CheckSpecialisationMember(CCPPSyntaxName* pcName, CCPPSyntax* pc
 		return true;
 	}
 	pcClass = QualifyingClass(pcName, pcNode);
-	if (!pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	if (!pcClass || !mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode))
 	{
 		return true;
 	}
 	lliName = mpcUnit->GetComponentName(pcName->GetLast());
-	if (pcClass->FindMemberSymbol(lliName, CPPSK_Class, &pcDeclaring) || pcClass->FindMemberSymbol(lliName, CPPSK_Typedef, &pcDeclaring) || pcClass->FindMemberSymbol(lliName, CPPSK_Enum, &pcDeclaring))
+	if (KnownMember(pcClass, lliName, CPPSK_Class, &pcDeclaring) || KnownMember(pcClass, lliName, CPPSK_Typedef, &pcDeclaring) || KnownMember(pcClass, lliName, CPPSK_Enum, &pcDeclaring))
 	{
 		return true;
 	}
