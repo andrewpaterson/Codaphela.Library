@@ -55,6 +55,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CRasterFrame's, of what they both have: they share no base that has it, and each frame has more of its own.
 void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 {
 	PreInit();

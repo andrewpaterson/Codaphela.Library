@@ -159,6 +159,7 @@ static void RasterPlace(SRasterInstance* psInstance, CRasterMesh* pcMesh, SFloat
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CVulkanFrame's, of what they both have: they share no base that has it, and each frame has more of its own.
 void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 {
 	PreInit();

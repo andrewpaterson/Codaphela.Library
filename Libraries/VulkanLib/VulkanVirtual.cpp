@@ -386,6 +386,7 @@ bool CVulkanVirtual::HasPage(int32 iLevel, int32 iX, int32 iY)
 // CRasterVirtual chooses; -1 if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CRasterVirtual's, of its own slots: the two share no base, and a Vulkan slot has more in it.
 int32 CVulkanVirtual::ChooseSlot(void)
 {
 	SVulkanVirtualSlot*	psSlot;
