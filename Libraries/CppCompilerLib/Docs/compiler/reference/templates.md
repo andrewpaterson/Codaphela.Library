@@ -939,12 +939,16 @@ TempPartialSpecialisationTypeForValue TempSpecialisationTypenameOfValueRefused
 TempSpecialisationNestedClassDefinedOutside TempSpecialisationNestedClassFirstNeeded
 TempSpecialisationNestedClassNotDefinedRefused TempSpecialisationMemberOther*
 TempSpecialisationMemberPrivate* TempSpecialisationMemberLater TempSpecialisationMemberValueForType
-TempSpecialisationMemberTypeLater TempSpecialisationMemberTypeLaterRefused -->
+TempSpecialisationMemberTypeLater TempSpecialisationMemberTypeLaterRefused
+TempSpecialisationMemberTypesDefinedOutside -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares, none
 of the primary template's, and one defined outside it has its parameter list,
 `template<class T> int A<T*>::G() { ... }` ([temp.class.spec.mfunc] p1,
-`#!case TempPartialSpecialisationMembers`).  Calling a primary template's member on an instance that
+`#!case TempPartialSpecialisationMembers`).  Its parameters and what it returns may be types of the
+specialisation, `typename A<T*>::In`, though the primary template has a type of the name
+(`#!case TempSpecialisationMemberTypesDefinedOutside`,
+`#!case TempSpecialisationMemberOtherInstanceTypeRefused`).  Calling a primary template's member on an instance that
 uses the specialisation is refused (`#!case TempPartialSpecialisationNoPrimaryMemberRefused`).
 
 So a member's name means what the specialisation declares, whatever the primary template has of the
