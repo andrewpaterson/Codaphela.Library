@@ -905,9 +905,12 @@ section:
 - It accepts what C++14 refuses: a default capture, `[&]` or `[=]`, on a lambda at namespace scope
   ([Captures](#captures)), and `[this]` on one in a data member's initialiser ([this](#this)).
 - It refuses what C++14 takes: a `constexpr` local of a floating type read in a lambda that doesn't
-  capture it ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)).
+  capture it ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)); and
+  `decltype(&k)` of a static member function in a member function's trailing return type (tried).
 - A parameter of some classes is destroyed when the call's full expression ends, not as the function
   returns ([Calling Conventions](calling.md#objects-passed-by-value)).
+- It gives another result: `d.k` where `D` declares a static `k` and its base a field `k` is the
+  base's field (tried).
 
 ## Not supported
 

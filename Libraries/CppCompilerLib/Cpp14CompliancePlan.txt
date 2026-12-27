@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B150, B151, B152, B153, B154, B155, B156, B157, B158, B159, B160, B161, B162, C1-C3, D1 (freestanding headers) and E done; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: nothing but what is found
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B181, C1-C3, D1 (freestanding headers) and E done; B163 to B180 and B182, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B163 to B180 and B182, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2699,6 +2699,117 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c, and the solutions' run below.
       Built: CCPPArgumentBinder compares each parameter's kind and a value's type, with the arguments already given in
       it, for a class template, an alias template and a template parameter given on.  Six cases in Clause14.txt.
+  163. Planned (added 2026-12-27, the user's standing rule; found building B152, and older than it): valid code
+      refused.  A pack expanded in parentheses for a member that isn't a class: struct N { int t; template<class... U>
+      N(U... u) : t(u...) { } };, N n(6);, "This expression is not supported by the compiler yet" ([temp.variadic] 5).
+      Braces, and a base, are taken.
+        a. The parentheses are the arguments the pack expands to, one or none.
+        b. As B66's c.
+  164. Planned (added 2026-12-27, the user's standing rule; found building B151, and older than it): a wrong answer.
+      A static member that hides a base's field of its name: struct B { int k; };, struct D : B { static int k; };,
+      d.k gives B's field ([class.member.lookup] 4).
+        a. A static member is found before a base's field.
+        b. As B66's c.
+  165. Planned (added 2026-12-27, the user's standing rule; found building B151, and older than it): valid code
+      refused.  decltype(&k) of a static member function in a member's trailing return type, auto F() -> decltype(&k),
+      "A class cannot contain itself" ([expr.prim.general] 3).
+        a. The function's address needs no complete class.
+        b. As B66's c.
+  166. Planned (added 2026-12-27, the user's standing rule; found building B152, and older than it): wrong code
+      accepted.  A constexpr constructor of a union that gives no member a value, union U { int i; char c; constexpr
+      U() { } }; ([dcl.constexpr] 4).
+        a. It is refused as a class's that leaves a member without a value is.
+        b. As B66's c, and the solutions' run below.
+  167. Planned (added 2026-12-27, the user's standing rule; found building B157, and older than it): valid code
+      refused, and a wrong answer.  A class with an operator= that isn't its copy assignment: with S& operator=(int),
+      a = b of two Ss is "No function matches the arguments"; and a template<class T> S& operator=(const T&) or (T&&)
+      is called where the compiler's own is as good or better ([class.copy] 18, [over.match.best] 1).
+        a. The compiler's copy and move assignments are candidates beside the class's.
+        b. As B66's c, and the solutions' run below.
+  168. Planned (added 2026-12-27, the user's standing rule; found building B157, and older than it): wrong code
+      accepted.  A class with a member or a base whose destructor is private or deleted: struct Y { X x; };, Y y; is
+      taken where X's ~X() is private, and new Y where it is deleted, and __is_constructible(Y) is true ([class.dtor]
+      5, [class.ctor] 4).
+        a. The compiler's destructor, and its default constructor, are deleted there.
+        b. As B66's c, and the solutions' run below.
+  169. Planned (added 2026-12-27, the user's standing rule; found building B157, and older than it): wrong code
+      accepted.  A volatile object copied or assigned by the compiler's own constructor or operator=: volatile S a; S
+      b(a); ([class.copy] 8).
+        a. The compiler's take a const S&, which a volatile object doesn't bind to.
+        b. As B66's c, and the solutions' run below.
+  170. Planned (added 2026-12-27, the user's standing rule; found building B162, and older than it): wrong code
+      accepted.  A template<class...> template given for a template<class> parameter ([temp.arg.template] 3; C++17
+      takes it).
+        a. A pack is taken only by a pack.
+        b. As B66's c, and the solutions' run below.
+  171. Planned (added 2026-12-27, the user's standing rule; found building B162, and older than it): valid code
+      refused.  A member template of an instance named as a template argument: In<O<int>::A>, "The template argument
+      must be a class template or an alias template" ([temp.arg.template] 1).
+        a. A member template of a class is found as one of a namespace is.
+        b. As B66's c.
+  172. Planned (added 2026-12-27, the user's standing rule; found building B150, and older than it): wrong code
+      accepted.  A call that a function and a template take, each better in one argument: template<class T> int F(T,
+      int); and int F(long, long);, F(1, 2L) calls the second ([over.match.best] 2).  A class's are refused.
+        a. The template's instance is compared with the functions argument by argument.
+        b. As B66's c, and the solutions' run below.
+  173. Planned (added 2026-12-27, the user's standing rule; found building B150, and older than it): valid code
+      refused.  Two function templates ordered by another parameter than the template parameter the call writes:
+      template<template<class> class X, class T> int F(T); and F(T*);, F<V>(&n) is ambiguous ([temp.deduct.partial]
+      11).
+        a. A parameter the call gives, that no parameter type names, isn't asked for.
+        b. As B66's c.
+  174. Planned (added 2026-12-27, the user's standing rule; found building B154, and older than it): wrong code
+      accepted.  A class's private or protected operator new or operator delete, used by new and delete ([class.free]
+      6, [class.access] 4).
+        a. The function a new or a delete chooses is asked for its access.
+        b. As B66's c, and the solutions' run below.
+  175. Planned (added 2026-12-27, the user's standing rule; found building B154, and older than it): wrong code
+      accepted.  A protected constructor used for an object of its own, X x; in a member of Y : X ([class.protected]
+      1); the page of access has said so.
+        a. A constructor is asked for as protected only where it makes the class's own base.
+        b. As B66's c, and the solutions' run below.
+  176. Planned (added 2026-12-27, the user's standing rule; found building B155, and older than it): wrong code
+      accepted.  A friend declared = delete in a class and defined in its namespace after it ([dcl.fct.def.delete] 4).
+      The other order is refused.
+        a. A deleted friend is a definition.
+        b. As B66's c.
+  177. Planned (added 2026-12-27, the user's standing rule; found building B158, and older than it): wrong code
+      accepted.  A member of a class template declared with a dependent type and no typename: template<class T> struct
+      C { D<T>::type n; }; ([temp.res] 5).  In a function it is refused.
+        a. A member's declaration is asked for typename as a block's is.
+        b. As B66's c, and the solutions' run below.
+  178. Planned (added 2026-12-27, the user's standing rule; found building B158, and older than it): valid code
+      refused.  using typename D<T>::type;, where the type is one of a base of D<T>, doesn't hide another base's:
+      struct C : D<T>, A<int>, C<int>::type is "a member of more than one of the class's bases" ([namespace.udecl]
+      15).
+        a. The using-declaration names the type through the bases of the class it names.
+        b. As B66's c.
+  179. Planned (added 2026-12-27, the user's standing rule; found building B160, and older than it): valid code
+      refused.  A parameter deduced through an alias of an alias, or an alias that is a reference: template<class T>
+      using A2 = Al<T>;, F(const A2<T>&); and template<class T> using Rf = const B<T>&;, F(Rf<T>) ([temp.alias] 2).
+        a. An alias's type is worked out until it names no alias.
+        b. As B66's c.
+  180. Planned (added 2026-12-27, the user's standing rule; found building B160, and older than it): wrong code
+      accepted.  A call that deduces const B<T>& from a class with two bases B<int> and B<long> takes the first
+      ([temp.deduct.call] 5).  Through an alias it is refused.
+        a. Every base is looked at, and two that differ deduce nothing.
+        b. As B66's c, and the solutions' run below.
+  181. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B158, and older than it): wrong
+      code accepted, and a wrong answer.  A reference to void that a template's argument makes, T& with T void, or a
+      parameter's, void F(void& r); ([dcl.ref] 1): so a template chosen by whether T& can be written, as the library's
+      add_lvalue_reference is, took void.
+        a. A declarator makes no reference to void.
+        b. As B66's c.
+      Built: CCPPDeclarators::GetDeclaratorType, "A reference to void can't be declared".  Three cases in Clause08.txt
+      and Clause20.txt.  Built with B150 to B162 and not left for the user's word, because B158 reads
+      add_lvalue_reference<void>::type as the type it is, and TestLibc65's type_traits program then got the wrong
+      answer the header had given all along.
+  182. Planned (added 2026-12-27, the user's standing rule; found building B181, and older than it): wrong code
+      accepted.  A declaration that nothing uses isn't asked whether its type can be: typedef int&* R;, void F(int&*
+      r);, typedef void A[3]; and void F(void& r); are refused only where the name is used ([dcl.ptr] 4, [dcl.array]
+      1, [dcl.ref] 1).
+        a. The checker of declarations works out the type of each.
+        b. As B66's c, and the solutions' run below.
 
   That run, 2026-12-23: over every solution of HCP65 but the tests of the host's own programs, LogiCim, Sculpt, the
   Emulator and the IDE, 40 in all, beside the compiler from before the B items.  It found B110 to B113, B116 and B117;

@@ -1223,12 +1223,27 @@ The compiler accepts these, which C++14 refuses:
   ([Partial ordering](#partial-ordering)).
 - A partial specialisation whose non-type argument is an expression of its parameters,
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
+- A template with a pack, `template<class...> struct P`, given for a `template<class> class`
+  parameter, as C++17 takes it ([temp.arg.template] p3; tried).
+- A member of a class template declared with a dependent type and no `typename`,
+  `template<class T> struct C { D<T>::type n; };` ([temp.res] p5; tried).
+- A call that deduces `const B<T>&` from a class with two bases `B<int>` and `B<long>`: it takes the
+  first ([temp.deduct.call] p5; tried).
 - A `static_assert` or other error in a class template instance named by a function template's
   type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
   only the immediate context's errors soft).
 
 It refuses these, which C++14 takes:
 
+- A member template of an instance named as a template argument, `In<O<int>::A>`
+  ([temp.arg.template] p1; tried).
+- A parameter deduced through an alias of an alias, or an alias that is a reference,
+  `using Rf = const B<T>&;` and `F(Rf<T>)` ([temp.alias] p2; tried).
+- A call of two templates ordered by one parameter where the call writes another, a template's:
+  `F<V>(&n)` of `template<template<class> class X, class T> int F(T)` and `F(T*)` is ambiguous
+  ([temp.deduct.partial] p11; tried).
+- A type that `using typename D<T>::type;` names in a base of `D<T>`, where another base of the
+  class has the name ([namespace.udecl] p15; tried).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](templates-deduction.md#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it

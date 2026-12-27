@@ -1118,6 +1118,8 @@ The compiler accepts these, which C++14 refuses:
 
 - Narrowing conversions in braces in a constructor's arguments, a `return`, from an enumeration,
   to `bool`, and of constants converted to a floating type ([Narrowing](#narrowing)).
+- A type that can't be, in a declaration that nothing uses: `typedef int&* R;`, `void F(int&* r);`,
+  `typedef void A[3];` and `void F(void& r);` ([dcl.ptr] p4, [dcl.array] p1; tried).
 - A class defined in a parameter's type, `int f(struct T { int a; } t)` ([dcl.fct] p9,
   `#!case TestCPPDclTakenByTheCompiler`).
 - A default argument on a pointer to a function's parameter
