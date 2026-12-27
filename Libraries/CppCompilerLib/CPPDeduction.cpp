@@ -1024,7 +1024,9 @@ void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psT
 // - a template template parameter's (C of C<T>): those of the type's class,
 //   whose class template C then is.  [temp.deduct.type] 8
 // - an alias template's: those that make its type the type (int for
-//   template<class T> using Ptr = T*; and int*).  [temp.alias] 2
+//   template<class T> using Ptr = T*; and int*), or else, for a class or a
+//   pointer to one, the type of one of its bases.  [temp.alias] 2,
+//   [temp.deduct.call] 4
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP65Type* psType)
@@ -1061,21 +1063,95 @@ CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP6
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The arguments of an alias template that make its type psType, or NULL
-// if none do.
+// The arguments of an alias template that make its type psType, or that of
+// the one base of psType's class that some do (BaseAliasArguments); NULL if
+// none do, or those of two bases.  [temp.deduct.call] 4, 5
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplateArguments* CCPPDeduction::AliasArguments(CCPPSymbol* pcTemplate, SCPP65Type* psType)
 {
 	CCPPSyntaxAliasDeclaration*	pcAlias;
-	CCPPPatternMatch			cMatch;
 	CCPPTemplateArguments*		pcArguments;
+	CCPPClass*					pcFound;
+	bool						bAmbiguous;
 
 	pcAlias = (CCPPSyntaxAliasDeclaration*)pcTemplate->mpcDeclaration;
 	if (!pcAlias || (pcAlias->GetKind() != CPPS_AliasDeclaration) || !pcAlias->mpcParent || (pcAlias->mpcParent->GetKind() != CPPS_TemplateDeclaration))
 	{
 		return NULL;
 	}
+	pcArguments = MatchAlias(pcAlias, psType);
+	pcArguments = pcArguments ? pcArguments : MatchAlias(pcAlias, psType->Unqualified());
+	if (!pcArguments)
+	{
+		pcFound = NULL;
+		bAmbiguous = false;
+		pcArguments = BaseAliasArguments(pcAlias, psType, &pcFound, &bAmbiguous);
+		pcArguments = bAmbiguous ? NULL : pcArguments;
+	}
+	return pcArguments;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The arguments of the alias template that make its type that of a base of
+// psType's class, or a pointer to the base where psType is a pointer to a
+// class: the class found first, *ppcFound, and *pbAmbiguous if there is
+// another.  NULL if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPDeduction::BaseAliasArguments(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType, CCPPClass** ppcFound, bool* pbAmbiguous)
+{
+	CCPPTemplateArguments*	pcFound;
+	CCPPTemplateArguments*	pcArguments;
+	CCPPClass*				pcBase;
+	SCPP65Type*				psClass;
+	SCPP65Type*				psBase;
+	size					i;
+
+	psClass = psType->IsPointer() ? psType->psBase : psType;
+	if (!psClass->IsClass())
+	{
+		return NULL;
+	}
+	mpcDiagnostics->BeginQuiet();
+	mpcUnit->GetClasses()->ResolveBases(psClass->pcClass, NULL);
+	mpcDiagnostics->EndQuiet();
+	pcFound = NULL;
+	for (i = 0; i < psClass->pcClass->macBases.NumElements(); i++)
+	{
+		pcBase = psClass->pcClass->macBases.Get(i)->pcClass;
+		//(A class's own const is its reference's, const Al<T>&, and no part of the alias.)
+		psBase = (psClass->bConst && psType->IsPointer()) ? mpcUnit->GetTypes()->Const(pcBase->mpsType) : pcBase->mpsType;
+		psBase = psType->IsPointer() ? mpcUnit->GetTypes()->Pointer(psBase) : psBase;
+		pcArguments = MatchAlias(pcAlias, psBase);
+		if (pcArguments)
+		{
+			*pbAmbiguous |= *ppcFound && (*ppcFound != pcBase);
+			*ppcFound = pcBase;
+		}
+		else
+		{
+			pcArguments = BaseAliasArguments(pcAlias, psBase, ppcFound, pbAmbiguous);
+		}
+		pcFound = pcFound ? pcFound : pcArguments;
+	}
+	return pcFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The arguments of the alias template that make its type psType itself, or
+// NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPDeduction::MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType)
+{
+	CCPPPatternMatch		cMatch;
+	CCPPTemplateArguments*	pcArguments;
+
 	cMatch.Init(mpcUnit, (CCPPSyntaxTemplateDeclaration*)pcAlias->mpcParent);
 	pcArguments = cMatch.MatchTypeId(pcAlias->mpcType, psType) ? cMatch.GetDeduced() : NULL;
 	cMatch.Kill();

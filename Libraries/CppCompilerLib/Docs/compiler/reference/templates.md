@@ -1229,9 +1229,6 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
-- A call that deduces `T` from an object of a class derived from the instance an alias names:
-  `template<class T> int F(const Al<T>& b);` with a `struct D : B<int>` ([temp.deduct.call] p4;
-  tried).  A parameter written `const B<T>&` is taken.
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](templates-deduction.md#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it

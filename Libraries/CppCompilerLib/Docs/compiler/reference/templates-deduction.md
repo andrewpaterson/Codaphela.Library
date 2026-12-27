@@ -47,11 +47,12 @@ goes before them, `operator< <int>`.
 ## Deduction from a call
 
 <!-- tests TempDeductionFromCall TempDeductionFromCallArrayReference TempDeductionConflictRefused
-TempDeductionBracedListRefused TempDeductionInitializerList TestCPP65IRConstDeduction TestCPPDeduction ArrayBoundDeduced
-TempDeductionConflictPointerAndInteger TempDeductionConflictPointerAndIntegerRefused
-TempDeductionReferenceToPointer TempDeductionReferenceToPointerChosen
-TempDeductionReferenceToPointerRefused TempDeductionOverloadSet TempDeductionOverloadSetStatic
-TempDeductionOverloadSetRefused TempPackPattern* TempPackNotLastRefused TempPackOneOfListRefused -->
+TempDeductionBracedListRefused TempDeductionInitializerList TestCPP65IRConstDeduction
+TestCPPDeduction ArrayBoundDeduced TempDeductionConflictPointerAndInteger
+TempDeductionConflictPointerAndIntegerRefused TempDeductionReferenceToPointer
+TempDeductionReferenceToPointerChosen TempDeductionReferenceToPointerRefused
+TempDeductionOverloadSet TempDeductionOverloadSetStatic TempDeductionOverloadSetRefused
+TempPackPattern* TempPackNotLastRefused TempPackOneOfListRefused TempDeduceAlias* -->
 
 Each function parameter whose type names a template parameter is compared with its argument's type,
 and the template parameters deduced so that the two are the same ([temp.deduct.call] p1, p4,
@@ -88,6 +89,13 @@ The argument's type may differ from the parameter's after deduction in three way
 
 An array bound is deduced through a reference to an array, `len(T (&)[N])` with `N` an
 `unsigned long` (`#!case ArrayBoundDeduced`).
+
+A parameter written through an alias, `const Al<T>&` or `Al<T>*` with
+`template<class T> using Al = B<T>;`, is deduced as the instance the alias names, from an object of
+a class derived from it too (`#!case TempDeduceAliasFromDerived`), though another of its bases is
+another template's (`#!case TempDeduceAliasFromOneBase`).  Two bases that are instances of it deduce
+nothing ([temp.deduct.call] p5, `#!case TempDeduceAliasTwoBasesRefused`), nor does a pointer to a
+pointer (`#!case TempDeduceAliasPointerToPointer`).
 
 A parameter deduced from two arguments takes one type from both: `F(T, T)` called with an `int` and
 a `long` deduces nothing and is refused ([temp.deduct.type] p2,

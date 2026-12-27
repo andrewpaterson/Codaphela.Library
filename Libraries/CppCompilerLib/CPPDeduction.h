@@ -86,6 +86,8 @@ protected:
 	void				DeduceFromInstance(CCPPSyntaxNameComponent* pcComponent, SCPP65Type* psArgument);
 	CCPPTemplateArguments*	ArgumentsFor(CCPPSymbol* pcTemplate, SCPP65Type* psType);
 	CCPPTemplateArguments*	AliasArguments(CCPPSymbol* pcTemplate, SCPP65Type* psType);
+	CCPPTemplateArguments*	BaseAliasArguments(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType, CCPPClass** ppcFound, bool* pbAmbiguous);
+	CCPPTemplateArguments*	MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType);
 	void				DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType);
 	void				DeduceValue(CCPPSymbol* pcSymbol, SCPPTemplateValue* psValue);
 	CCPPSymbol*			GetArgumentSymbol(CCPPSyntax* pcArgument);
