@@ -446,10 +446,10 @@ bool CIRBackend::Error(const char* szMessage, const char* szDetail)
 //
 // The function being written is past a limit of the target's (its frame is
 // too big): the message says all there is to say, as the C++ isn't at fault
-// and nor is what the back end can write.  Returns false.
+// and nor is what the back end can write.  The function's result is false.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIRBackend::PastLimit(const char* szMessage, const char* szDetail)
+void CIRBackend::PastLimit(const char* szMessage, const char* szDetail)
 {
 	if (mpcErrors)
 	{
@@ -457,7 +457,6 @@ bool CIRBackend::PastLimit(const char* szMessage, const char* szDetail)
 	}
 	mbPastLimit = true;
 	mbResult = false;
-	return false;
 }
 
 
