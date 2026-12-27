@@ -34,6 +34,13 @@ Seeds the generator.
 Init(uiSeed) fills the state from the seed as the reference implementation does: the same seed gives the same
 sequence, on every machine.
 
+Init(auiKey, uiLength) fills the state from several words, as the reference implementation's init_by_array does, for a
+seed that is longer than 32 bits.  Python's random module seeds the same generator this way.  A key of one word gives
+another sequence than Init(uiSeed) does with that word.
+
+- `auiKey`: the words; they are only read.
+- `uiLength`: how many there are.  With none, every call gives the same sequence.
+
 Init() makes a seed from the time of day, the processor time the program has used and the address of a variable
 on the stack, and calls Init(uiSeed).
 
@@ -54,3 +61,15 @@ again, so one call may use more than one number of the sequence.  The whole rang
 
 - `iMin`: the least number wanted.
 - `iMaxInclusive`: the greatest; if it isn't more than iMin, the answer is iMin and no number is used.
+
+### [`CMersenneTwister::NextBits`]
+
+Returns the highest uiBits bits of the next number, as a number from 0 up to 2 to the power of uiBits.  It uses one
+number of the sequence.
+
+- `uiBits`: how many bits, from 1 to 32; the shift isn't defined for 0.
+
+### [`CMersenneTwister::NextUnit`]
+
+Returns a [`float64`] from 0 up to 1, and never 1.  It makes it from 27 bits of one number of the sequence and 26 of the
+next, so every one of a float64's 53 bits is random, as the reference implementation's genrand_res53 does.

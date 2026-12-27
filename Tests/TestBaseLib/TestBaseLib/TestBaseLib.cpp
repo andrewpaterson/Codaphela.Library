@@ -135,6 +135,8 @@ void TestListVariable(void);
 void TestArrayInt2D(void);
 void TestTreeTemplate(void);
 void TestMD5File(void);
+void TestSha512(void);
+void TestMersenneTwister(void);
 void TestIntelHex(void);
 void TestDiskFile(void);
 void TestBufferedFile(void);
@@ -357,6 +359,8 @@ void TestBaseLibCalls(void)
 	TEST_PART(TestDiskFile());
 	TEST_PART(TestBufferedFile());
 	TEST_PART(TestMD5File());
+	TEST_PART(TestSha512());
+	TEST_PART(TestMersenneTwister());
 	TEST_PART(TestIntelHex());
 	TEST_PART(TestSorting());
 	TEST_PART(TestArrayBit());

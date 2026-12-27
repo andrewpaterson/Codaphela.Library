@@ -517,6 +517,7 @@ sequence far longer than any program uses.
 **Seeding.**  [`CMersenneTwister::Init`] with a seed starts a sequence that is the same every time.  With no seed it
 mixes the time, the processor clock and an address from the stack, so two generators made one after the other differ.
 That seed can be guessed, so the generator isn't fit for keys, tokens or anything else that must not be predicted.
+A seed longer than 32 bits is given as an array of words, as the reference implementation's init_by_array takes it.
 
 **What can't be predicted.**  [`SystemRandomBytes`] fills a block from the operating system's own source:
 `#!text getrandom` on Linux, `#!text rand_s` on Windows.  It is for a token or a key.  The 65C64 and the W65C816 have
@@ -530,6 +531,10 @@ map or a simulation that is given a seed repeats.
 **A range.**  [`CMersenneTwister::Next`] with a least and a greatest value returns a number from the first to the
 second, both included.  It throws away the few 32 bit numbers that would make some values likelier than others, so
 every value is equally likely.  A greatest value not above the least returns the least.
+
+**Bits and fractions.**  [`CMersenneTwister::NextBits`] returns the highest bits of the next number, as many as are asked
+for.  [`CMersenneTwister::NextUnit`] returns a [`float64`] from 0 up to 1, and never 1, made from two numbers so that
+all 53 of its bits are random.
 
 [`CRandom`] is a wrapper of a [`CMersenneTwister`] with only the range form.  It gives the same numbers for the same
 seed.  The code outside the tests uses [`CRandom`], except that a memory chip fills itself at power up with a
@@ -790,6 +795,7 @@ TestBaseLib has a file for each part.
 | TestFixedPoint | The three divisions, the conversions, rounding, the integer square root and [`SFixed`]. |
 | TestNoise | The hash, the filter, gradient noise's values and slope, fractal noise with and without a width, cellular noise and its cell edges, and a noise that repeats. |
 | TestCharsHelper | [`IsWhitespace`], [`IsLineWhitespace`] and [`IsWhitespaceOrFeed`] of every byte. |
+| TestMersenneTwister | The published sequence of the default seed, seeds of several words, bits, fractions and the range. |
 | TestSystemRandom | That [`SystemRandomBytes`] fills the block it is given. |
 | TestFloat64SparseMatrix | Multiplying, both conjugate gradient solvers, the skyline factor, the ordering and the direct solve. |
 
@@ -797,8 +803,7 @@ HCP65's TestBaseLib65 runs TestBaseLib's tests compiled for the 65C64 and the W6
 
 What has no test:
 
-- [`CMersenneTwister`] and [`CRandom`] in TestBaseLib.  The sequence and the range are checked only by the compiler's
-  tests, which compile the generator for the W65C816 and compare it with the host.
+- [`CRandom`].
 - The calculator's power, and a name defined twice.
 
 ## Not done

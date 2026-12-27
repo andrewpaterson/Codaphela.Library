@@ -414,6 +414,12 @@
     <ClCompile Include="TestMD5File.cpp">
       <Filter>Source\File\Chains</Filter>
     </ClCompile>
+    <ClCompile Include="TestSha512.cpp">
+      <Filter>Source\File\Chains</Filter>
+    </ClCompile>
+    <ClCompile Include="TestMersenneTwister.cpp">
+      <Filter>Source\Math</Filter>
+    </ClCompile>
     <ClCompile Include="TestMemoryFile.cpp">
       <Filter>Source\File\Chains</Filter>
     </ClCompile>

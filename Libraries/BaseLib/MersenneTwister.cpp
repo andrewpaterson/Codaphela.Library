@@ -7,6 +7,9 @@
 #define MERSENNE_TWISTER_UPPER_MASK		0x80000000
 #define MERSENNE_TWISTER_LOWER_MASK		0x7fffffff
 #define MERSENNE_TWISTER_INIT_MULTIPLIER	1812433253
+#define MERSENNE_TWISTER_ARRAY_SEED					19650218	//The reference implementation's, for seeding with several words.
+#define MERSENNE_TWISTER_ARRAY_FIRST_MULTIPLIER		1664525
+#define MERSENNE_TWISTER_ARRAY_SECOND_MULTIPLIER	1566083941
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -43,6 +46,60 @@ void CMersenneTwister::Init(uint32 uiSeed)
 
 	//Force a twist before the first number is returned.
 	muiIndex = MERSENNE_TWISTER_STATE_SIZE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reference implementation's init_by_array: a seed of as many words as
+// are wanted.  One word doesn't give what Init(uiSeed) does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMersenneTwister::Init(const uint32* auiKey, size uiLength)
+{
+	uint32	i;
+	uint32	uiPrevious;
+	size	j;
+	size	uiSteps;
+
+	Init((uint32)MERSENNE_TWISTER_ARRAY_SEED);
+	if (uiLength == 0)
+	{
+		return;
+	}
+
+	i = 1;
+	j = 0;
+	for (uiSteps = (uiLength > MERSENNE_TWISTER_STATE_SIZE) ? uiLength : MERSENNE_TWISTER_STATE_SIZE; uiSteps > 0; uiSteps--)
+	{
+		uiPrevious = mauiState[i - 1];
+		mauiState[i] = (mauiState[i] ^ ((uiPrevious ^ (uiPrevious >> 30)) * MERSENNE_TWISTER_ARRAY_FIRST_MULTIPLIER)) + auiKey[j] + (uint32)j;
+		i++;
+		if (i == MERSENNE_TWISTER_STATE_SIZE)
+		{
+			mauiState[0] = mauiState[MERSENNE_TWISTER_STATE_SIZE - 1];
+			i = 1;
+		}
+		j++;
+		if (j == uiLength)
+		{
+			j = 0;
+		}
+	}
+	for (uiSteps = MERSENNE_TWISTER_STATE_SIZE - 1; uiSteps > 0; uiSteps--)
+	{
+		uiPrevious = mauiState[i - 1];
+		mauiState[i] = (mauiState[i] ^ ((uiPrevious ^ (uiPrevious >> 30)) * MERSENNE_TWISTER_ARRAY_SECOND_MULTIPLIER)) - i;
+		i++;
+		if (i == MERSENNE_TWISTER_STATE_SIZE)
+		{
+			mauiState[0] = mauiState[MERSENNE_TWISTER_STATE_SIZE - 1];
+			i = 1;
+		}
+	}
+
+	//So that the state is never all zeros.
+	mauiState[0] = MERSENNE_TWISTER_UPPER_MASK;
 }
 
 
@@ -135,5 +192,33 @@ int32 CMersenneTwister::Next(int32 iMin, int32 iMaxInclusive)
 	while (uiValue < uiThreshold);
 
 	return (int32)((uint32)iMin + (uiValue % uiRange));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The highest uiBits bits, 1 to 32, of the next number.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CMersenneTwister::NextBits(uint16 uiBits)
+{
+	return Next() >> (32 - uiBits);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From 0 up to 1 and never 1, with all of a float64's 53 bits: the reference
+// implementation's genrand_res53.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMersenneTwister::NextUnit(void)
+{
+	uint32	uiHigh;
+	uint32	uiLow;
+
+	uiHigh = NextBits(27);
+	uiLow = NextBits(26);
+	return ((float64)uiHigh * 67108864.0 + (float64)uiLow) * (1.0 / 9007199254740992.0);
 }
 

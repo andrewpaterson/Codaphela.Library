@@ -20,10 +20,13 @@ private:
 public:
 	void	Init(void);
 	void	Init(uint32 uiSeed);
+	void	Init(const uint32* auiKey, size uiLength);
 	void	Kill(void);
 
 	uint32	Next(void);
 	int32	Next(int32 iMin, int32 iMaxInclusive);
+	uint32	NextBits(uint16 uiBits);
+	float64	NextUnit(void);
 };
 
 

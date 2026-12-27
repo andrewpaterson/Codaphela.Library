@@ -402,6 +402,7 @@
     <ClInclude Include="FileUtil.h" />
     <ClInclude Include="FileBasic.h" />
     <ClInclude Include="MD5.h" />
+    <ClInclude Include="Sha512.h" />
     <ClInclude Include="FileHeader.h" />
     <ClInclude Include="FileMode.h" />
     <ClInclude Include="FileNames.h" />
@@ -856,6 +857,7 @@
     <ClCompile Include="FileUtil_Windows.cpp" />
     <ClCompile Include="FileBasic.cpp" />
     <ClCompile Include="MD5.cpp" />
+    <ClCompile Include="Sha512.cpp" />
     <ClCompile Include="FileHeader.cpp" />
     <ClCompile Include="FileNodeFileSystem.cpp" />
     <ClCompile Include="FileSystem.cpp" />

@@ -225,6 +225,8 @@
     <ClCompile Include="TestTextFile.cpp" />
     <ClCompile Include="TestIntelHex.cpp" />
     <ClCompile Include="TestMD5File.cpp" />
+    <ClCompile Include="TestSha512.cpp" />
+    <ClCompile Include="TestMersenneTwister.cpp" />
     <ClCompile Include="TestMemoryFile.cpp" />
     <ClCompile Include="TestChunkFile.cpp" />
     <ClCompile Include="TestPackFile.cpp" />

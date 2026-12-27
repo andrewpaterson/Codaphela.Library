@@ -636,6 +636,9 @@
     <ClInclude Include="MD5.h">
       <Filter>Source\File\MD5</Filter>
     </ClInclude>
+    <ClInclude Include="Sha512.h">
+      <Filter>Source\File\MD5</Filter>
+    </ClInclude>
     <ClInclude Include="FileHeader.h">
       <Filter>Source\File\Header</Filter>
     </ClInclude>
@@ -2064,6 +2067,9 @@
       <Filter>Source\File\Basic</Filter>
     </ClCompile>
     <ClCompile Include="MD5.cpp">
+      <Filter>Source\File\MD5</Filter>
+    </ClCompile>
+    <ClCompile Include="Sha512.cpp">
       <Filter>Source\File\MD5</Filter>
     </ClCompile>
     <ClCompile Include="FileHeader.cpp">
