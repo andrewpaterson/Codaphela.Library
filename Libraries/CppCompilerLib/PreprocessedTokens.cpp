@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Numbers.h"
 #include "CPPErrors.h"
+#include "CPPNameCharacters.h"
 #include "Punctuators.h"
 #include "SourceFile.h"
 #include "PreprocessedTokens.h"
@@ -476,7 +477,7 @@ bool PreprocessedTokensNeedSpace(SPreprocessedToken* psLeft, SPreprocessedToken*
 			{
 				return true;
 			}
-			if (((c == '+') || (c == '-')) && ((cLast == 'e') || (cLast == 'E') || (cLast == 'p') || (cLast == 'P')))
+			if (((c == '+') || (c == '-')) && IsPPNumberExponent(cLast))
 			{
 				return true;
 			}

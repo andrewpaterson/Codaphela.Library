@@ -725,7 +725,6 @@ bool CPreprocessorLexer::IsDigitSeparator(void) const
 bool CPreprocessorLexer::IsPPNumberContinuation(void) const
 {
 	char	c;
-	char	cPrev;
 
 	if ((!mszNumberStart) || mszSingleQuoteStart || mszDoubleQuoteStart)
 	{
@@ -741,8 +740,7 @@ bool CPreprocessorLexer::IsPPNumberContinuation(void) const
 
 	if ((c == '+') || (c == '-'))
 	{
-		cPrev = GetPos()[-1];
-		return (cPrev == 'e') || (cPrev == 'E') || (cPrev == 'p') || (cPrev == 'P');
+		return IsPPNumberExponent(GetPos()[-1]);
 	}
 	return false;
 }

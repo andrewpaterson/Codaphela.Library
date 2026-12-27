@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"
+#include "CPPNameCharacters.h"
 #include "Library.h"
 #include "SourceFile.h"
 #include "PPTokenMemory.h"
@@ -434,7 +435,7 @@ void CSourceFile::ReplaceTrigraphs(void)
 					bInNumber = ((c >= '0') && (c <= '9')) || ((c == '.') && (sz < szEnd) && (*sz >= '0') && (*sz <= '9'));
 				}
 			}
-			else if (!(((c == '+') || (c == '-')) && bInNumber && ((cPrevious == 'e') || (cPrevious == 'E') || (cPrevious == 'p') || (cPrevious == 'P'))))
+			else if (!(((c == '+') || (c == '-')) && bInNumber && IsPPNumberExponent(cPrevious)))
 			{
 				bInNumber = false;
 			}

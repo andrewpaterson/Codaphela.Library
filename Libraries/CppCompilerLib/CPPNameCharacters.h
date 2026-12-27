@@ -53,6 +53,13 @@ inline bool IsIdentifierCharacter(char c)
 }
 
 
+//Whether a pp-number may have a sign after c: an exponent's e or p.  [lex.ppnumber]
+inline bool IsPPNumberExponent(char c)
+{
+	return (c == 'e') || (c == 'E') || (c == 'p') || (c == 'P');
+}
+
+
 //The length of the pp-number starting at sz (a digit, or . and a digit), at most uiLength: digits, letters, _, ., '
 //and a sign after e, E, p or P.  [lex.ppnumber]
 inline size PPNumberLength(const char* sz, size uiLength)
@@ -64,7 +71,7 @@ inline size PPNumberLength(const char* sz, size uiLength)
 	{
 		c = sz[i];
 		if (!IsIdentifierCharacter(c) && (c != '.') && (c != '\'') &&
-			!(((c == '+') || (c == '-')) && ((sz[i - 1] == 'e') || (sz[i - 1] == 'E') || (sz[i - 1] == 'p') || (sz[i - 1] == 'P'))))
+			!(((c == '+') || (c == '-')) && IsPPNumberExponent(sz[i - 1])))
 		{
 			break;
 		}
