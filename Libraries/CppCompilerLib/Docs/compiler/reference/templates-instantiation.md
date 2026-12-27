@@ -17,7 +17,9 @@ template is defined; a dependent one is looked up again where the template is in
 ### typename
 
 <!-- tests TempResTypename TempResTypenameRequiredRefused DependentTypename
-TempTypenameConstructsObject TempDependentStaticFunction TempDependentStaticFunctionOverloaded -->
+TempTypenameConstructsObject TempDependentStaticFunction TempDependentStaticFunctionOverloaded
+TempInstanceBaseType TempInstanceBaseTypeDeeper TempInstanceBaseTypeOrValue
+TempInstanceBaseTypeNoneRefused TempDependentBaseTypeNoTypenameRefused -->
 
 A qualified name whose qualifier depends on a parameter isn't taken as a type unless `typename` is
 written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value ([temp.res] p2, p3,
@@ -26,6 +28,16 @@ written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value ([tem
 constructor's initialiser of a base ([temp.res] p5), nor for a member of the current instantiation,
 `A::Type` in `A`'s own members ([temp.dep.type] p1).  It may be written outside a template too,
 `typename S::I i = 8;` (`#!case TempResTypename`).
+
+An instance whose arguments depend on nothing needs no `typename`, a type it has from a base too:
+with `template<class T> struct D : S<T> { };`, `D<int>::type n;` where `type` is `S<T>`'s
+(`#!case TempInstanceBaseType`), through more bases, a base that is a parameter or a pack's, and in
+another template (`#!case TempInstanceBaseTypeDeeper`).  The parser finds what the name is in the base's
+template, the arguments put in ([`CCPPParser::InstanceBaseType`]).  Where a specialisation of the base
+gives the name to a value, that instance's is the value: `D<int*>::type * p` multiplies
+(`#!case TempInstanceBaseTypeOrValue`).  A name no base has is refused
+(`#!case TempInstanceBaseTypeNoneRefused`), and `D<T>::type n;` in a template of `T` still needs
+`typename` (`#!case TempDependentBaseTypeNoTypenameRefused`).
 
 In an expression `typename T::X` begins an object of the type: `typename T::X()`,
 `typename T::X(a)` and `typename T::X{a}`, the parentheses being the object's initialiser and

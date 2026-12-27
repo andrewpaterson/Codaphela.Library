@@ -386,6 +386,11 @@ protected:
 	bool							IsNameStart(void);
 	CCPPSymbol*						LookupNameAhead(int* piLength);
 	CCPPSymbol*						SpecialisationMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol, bool bDeclaration, bool bTypeOnly);
+	CCPPSymbol*						InstanceBaseType(CCPPSyntaxNameComponent* pcInstance, int64 lliName, bool bTypeOnly);
+	CCPPSymbol*						DependentBaseType(CCPPScope* pcClass, CCPPSyntaxNameComponent* pcInstance, int64 lliName, bool bTypeOnly, int iDepth);
+	size								ParameterIndex(CCPPSyntaxName* pcName);
+	CCPPSyntaxNameComponent*		TypeComponent(CCPPSyntax* pcArgument);
+	CCPPSyntaxNameComponent*		SpecifiersComponent(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	CCPPScope*						QualifyingScope(CCPPSyntaxNameComponent* pcQualifier, CCPPScope* pcScope);
 	CCPPScope*						WrittenSpecialisationScope(CCPPSyntaxNameComponent* pcComponent, bool bDeclaration);
 	CCPPSymbol*						BaseMember(CCPPSyntaxName* pcName, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol);

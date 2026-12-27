@@ -1229,10 +1229,6 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
-- A member type that an instance has from a base that depends on its template's parameters, named
-  outside any template without `typename`: with `template<class T> struct D : S<T> { };`,
-  `D<int>::type n;` where `type` is `S<T>`'s ([temp.res] p2; tried).  `typename D<int>::type n;` is
-  taken.
 - A call that deduces `T` from an object of a class derived from the instance an alias names:
   `template<class T> int F(const Al<T>& b);` with a `struct D : B<int>` ([temp.deduct.call] p4;
   tried).  A parameter written `const B<T>&` is taken.

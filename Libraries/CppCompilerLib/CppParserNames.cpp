@@ -630,7 +630,189 @@ CCPPSymbol* CCPPParser::SpecialisationMember(CCPPSyntaxNameComponent* pcQualifie
 		pcMember = FindSpecialisedBaseMember(pcQualifier->mpcSymbol->mpcMembers, lliName, 0);
 		pcMember = (pcMember && (pcMember->IsType() || pcMember->IsTemplate())) ? pcMember : NULL;
 	}
+	pcMember = pcMember ? pcMember : InstanceBaseType(pcQualifier, lliName, bTypeOnly);
 	return pcMember ? pcMember : pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// D<int>::type, where D's base depends on its parameters (S<T>, or T
+// itself): the type of the name that the base declares, or NULL.  What is
+// written is an instance, which has the base's members, and says so with no
+// typename; D<T>::type in a template of T isn't one, nor is D::type in D.
+// Through a typedef of the instance it is the same.  [temp.res] 2, 3,
+// [temp.dep.type] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPParser::InstanceBaseType(CCPPSyntaxNameComponent* pcInstance, int64 lliName, bool bTypeOnly)
+{
+	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+	CCPPScope*					pcMembers;
+	int							i;
+
+	for (i = 0; pcInstance && !pcInstance->mbTemplateArguments && (i < MAX_LOOKUP_DEPTH); i++)
+	{
+		pcSpecifiers = (pcInstance->mpcSymbol && (pcInstance->mpcSymbol->meKind == CPPSK_Typedef)) ? pcInstance->mpcSymbol->DeclSpecifiers() : NULL;
+		pcInstance = pcSpecifiers ? SpecifiersComponent(pcSpecifiers) : NULL;
+	}
+	pcMembers = (pcInstance && pcInstance->mbTemplateArguments && pcInstance->mpcSymbol) ? pcInstance->mpcSymbol->mpcMembers : NULL;
+	if (!pcMembers || pcInstance->NamesTemplateParameter())
+	{
+		return NULL;
+	}
+	return DependentBaseType(pcMembers, pcInstance, lliName, bTypeOnly, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of the name that a base of the class that depends on a template
+// parameter declares, or NULL.  pcInstance is the instance of the class, or
+// NULL for a base's own, whose arguments aren't known here.  Which
+// definition the base's arguments choose isn't either: where one of the
+// base's template declares the name as no type, it is a type only where
+// nothing else can be (bTypeOnly).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPParser::DependentBaseType(CCPPScope* pcClass, CCPPSyntaxNameComponent* pcInstance, int64 lliName, bool bTypeOnly, int iDepth)
+{
+	CCPPSyntaxClassSpecifier**	ppcClass;
+	CCPPSyntaxNameComponent*	pcArgument;
+	CCPPScope*					pcBase;
+	CCPPScope*					pcMembers;
+	CCPPSymbol*					pcFound;
+	CCPPSymbol*					pcMember;
+	CCPPSyntaxBaseSpecifier*	pcSpecifier;
+	size						i;
+	size						j;
+	bool						bOther;
+
+	for (i = 0; (i < pcClass->mapcBases.NumElements()) && (iDepth < MAX_LOOKUP_DEPTH); i++)
+	{
+		if (!pcClass->IsDependentBase(i))
+		{
+			continue;
+		}
+		pcBase = pcClass->mapcBases.GetPtr(i);
+		pcMember = pcBase->FindMember(lliName, CPPL_Type);
+		bOther = !pcMember && pcBase->FindMember(lliName, CPPL_Ordinary);
+		for (j = 0; pcBase->mpcOwner && (j < masSpecialisationScopes.NumElements()); j++)
+		{
+			pcMembers = masSpecialisationScopes.Get(j)->pcScope;
+			if (pcMembers->mpcOwner == pcBase->mpcOwner)
+			{
+				pcFound = pcMembers->FindMember(lliName, CPPL_Type);
+				pcMember = pcMember ? pcMember : pcFound;
+				bOther |= !pcFound && pcMembers->FindMember(lliName, CPPL_Ordinary);
+			}
+		}
+		pcMember = pcMember ? pcMember : DependentBaseType(pcBase, NULL, lliName, bTypeOnly, iDepth + 1);
+		if (pcMember || bOther)
+		{
+			return (bOther && !bTypeOnly) ? NULL : pcMember;
+		}
+	}
+
+	//A base that is a template parameter, struct D : T { }, or of one, C<T>: the instance's argument for it (each of a
+	//pack's).
+	ppcClass = (pcInstance && (pcClass->meKind == CPPSC_Class)) ? mcDerivedClasses.Get((int64)(size)pcClass) : NULL;
+	for (i = 0; ppcClass && (i < (*ppcClass)->macpBases.NumElements()); i++)
+	{
+		pcSpecifier = (CCPPSyntaxBaseSpecifier*)(*ppcClass)->macpBases.GetPtr(i);
+		for (j = ParameterIndex(pcSpecifier->mpcName); j < pcInstance->macpTemplateArguments.NumElements(); j++)
+		{
+			pcArgument = TypeComponent(pcInstance->macpTemplateArguments.GetPtr(j));
+			pcMembers = (pcArgument && pcArgument->mpcSymbol) ? pcArgument->mpcSymbol->mpcMembers : NULL;
+			pcMember = pcMembers ? pcMembers->FindMember(lliName, CPPL_Ordinary) : NULL;
+			pcMember = pcMembers ? SpecialisationMember(pcArgument, lliName, CPPL_Ordinary, pcMember, false, bTypeOnly) : NULL;
+			if (pcMember)
+			{
+				return (pcMember->IsType() || pcMember->IsTemplate()) ? pcMember : NULL;
+			}
+			if (!pcSpecifier->mbPack)
+			{
+				break;
+			}
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of its template's parameters a base's name names, T or the C of
+// C<T>: MAX_SIZE if it names none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPParser::ParameterIndex(CCPPSyntaxName* pcName)
+{
+	CCPPSyntaxTemplateDeclaration*	pcTemplate;
+	CCPPSyntax*						pcDeclared;
+	size							i;
+
+	if (!pcName || pcName->IsQualified() || !pcName->mpcSymbol || !pcName->mpcSymbol->IsTemplateParameter())
+	{
+		return MAX_SIZE;
+	}
+	pcDeclared = pcName->mpcSymbol->mpcDeclaration;
+	if (!pcDeclared || !pcDeclared->mpcParent || (pcDeclared->mpcParent->GetKind() != CPPS_TemplateDeclaration))
+	{
+		return MAX_SIZE;
+	}
+	pcTemplate = (CCPPSyntaxTemplateDeclaration*)pcDeclared->mpcParent;
+	for (i = 0; i < pcTemplate->macpParameters.NumElements(); i++)
+	{
+		if (pcTemplate->macpParameters.GetPtr(i) == pcDeclared)
+		{
+			return i;
+		}
+	}
+	return MAX_SIZE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last part of the name of the class a template argument is, or of the
+// class template given for a template template parameter; NULL for any other
+// argument.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxNameComponent* CCPPParser::TypeComponent(CCPPSyntax* pcArgument)
+{
+	CCPPSyntaxDeclarator*	pcDeclarator;
+
+	if (pcArgument->GetKind() != CPPS_TypeId)
+	{
+		return NULL;
+	}
+	pcDeclarator = ((CCPPSyntaxTypeId*)pcArgument)->mpcDeclarator;
+	if (pcDeclarator && ((pcDeclarator->NumPointers() > 0) || (pcDeclarator->macpSuffixes.NumElements() > 0) || pcDeclarator->mpcNested))
+	{
+		return NULL;
+	}
+	return SpecifiersComponent(((CCPPSyntaxTypeId*)pcArgument)->mpcSpecifiers);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last part of the name of the class a declaration's specifiers name,
+// or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxNameComponent* CCPPParser::SpecifiersComponent(CCPPSyntaxDeclSpecifiers* pcSpecifiers)
+{
+	CCPPSyntaxName*	pcName;
+
+	if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
+	{
+		return NULL;
+	}
+	pcName = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName;
+	return pcName ? pcName->GetLast() : NULL;
 }
 
 
