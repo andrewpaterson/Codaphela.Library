@@ -84,6 +84,7 @@ protected:
 	float32							mfSeriesResistance;  //Between its output and its trace, 0 for none.
 	CPowerInPort*					mpcSupply;  //The VCC it's powered from, NULL for its chip's first.
 	int64							miOutputDelay;  //Its chip's own time for its output, 0 for its family's.
+	size							muiWatched;  //Where a signal watch keeps what it knows of the port, if it watches it.
 	bool							mbLetGoAssumed;  //How long it takes to let go isn't measured, nor in a datasheet.
 
 public:
@@ -131,6 +132,8 @@ public:
 			void							SetOutputDelay(int64 iDelay);
 			void							SetLetGoAssumed(bool bAssumed);
 			bool							IsLetGoAssumed(void) const;
+			void							SetWatched(size uiWatched);
+			size							GetWatched(void) const;
 			void							SetSupply(CPowerInPort* pcSupply);
 			CPowerInPort*					GetSupply(void) const;
 

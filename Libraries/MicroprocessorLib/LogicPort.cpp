@@ -51,6 +51,7 @@ void CLogicPort::Init(EPortType eType, CPins* pcPins, const char* szName, CVolta
 	mpcSupply = NULL;
 	miOutputDelay = 0;
 	mbLetGoAssumed = false;
+	muiWatched = 0;
 }
 
 
@@ -1172,6 +1173,8 @@ void CLogicPort::SetPullDown(float32 fResistance)
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::SetVoltageConfigurationSource(CVoltageConfigurationSource* pcSource) { mpcVoltageConfigurationSource = pcSource; }
+void CLogicPort::SetWatched(size uiWatched) { muiWatched = uiWatched; }
+size CLogicPort::GetWatched(void) const { return muiWatched; }
 float32 CLogicPort::GetSeriesResistance(void) const { return mfSeriesResistance; }
 void CLogicPort::SetSupply(CPowerInPort* pcSupply) { mpcSupply = pcSupply; }
 CPowerInPort* CLogicPort::GetSupply(void) const { return (mpcSupply != NULL) ? mpcSupply : GetPins()->GetVoltageCommon(); }

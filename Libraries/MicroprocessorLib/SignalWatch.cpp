@@ -78,9 +78,9 @@ void CSignalWatch::Init(void)
 	mapcOutside.Init();
 	mapcOutsideTraces.Init();
 	mapsWatched.Init();
-	mcWatched.Init();
 	masTaken.Init();
 	masFights.Init();
+	muiFighting = 0;
 	masFloats.Init();
 	masTimed.Init();
 	masPulses.Init();
@@ -111,7 +111,6 @@ void CSignalWatch::Kill(void)
 	masFloats.Kill();
 	masFights.Kill();
 	masTaken.Kill();
-	mcWatched.Kill();
 	for (i = 0; i < mapsWatched.NumElements(); i++)
 	{
 		psWatched = mapsWatched.GetPtr(i);
@@ -243,6 +242,7 @@ void CSignalWatch::Stop(void)
 			masFights.Get(i)->Ended(iTime, false);
 		}
 	}
+	muiFighting = 0;
 	for (i = 0; i < mapsWatched.NumElements(); i++)
 	{
 		psWatched = mapsWatched.GetPtr(i);
@@ -308,7 +308,6 @@ void CSignalWatch::AddInputs(CIntegratedCircuit* pcChip)
 SSignalWatched* CSignalWatch::Watch(CLogicPort* pcPort)
 {
 	SSignalWatched*	psWatched;
-	size			uiIndex;
 
 	psWatched = GetWatched(pcPort);
 	if (psWatched == NULL)
@@ -326,9 +325,8 @@ SSignalWatched* CSignalWatch::Watch(CLogicPort* pcPort)
 		psWatched->aiClocked.Init();
 		psWatched->aiTimed.Init();
 		psWatched->aiPulses.Init();
-		uiIndex = mapsWatched.NumElements();
+		pcPort->SetWatched(mapsWatched.NumElements());
 		mapsWatched.Add(psWatched);
-		mcWatched.Put(&pcPort, &uiIndex);
 	}
 	return psWatched;
 }
@@ -336,14 +334,21 @@ SSignalWatched* CSignalWatch::Watch(CLogicPort* pcPort)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What is known of a port, where the port says it is (CLogicPort::GetWatched).
+// NULL if this isn't watching it: a port says 0 until it's watched, and what
+// another watch told it after that, so the record found must be the port's.
 //
 //////////////////////////////////////////////////////////////////////////
 SSignalWatched* CSignalWatch::GetWatched(CLogicPort* pcPort)
 {
-	size*	puiIndex;
+	SSignalWatched*	psWatched;
 
-	puiIndex = mcWatched.Get(&pcPort);
-	return (puiIndex != NULL) ? mapsWatched.GetPtr(*puiIndex) : NULL;
+	if (pcPort->GetWatched() >= mapsWatched.NumElements())
+	{
+		return NULL;
+	}
+	psWatched = mapsWatched.GetPtr(pcPort->GetWatched());
+	return (psWatched->pcPort == pcPort) ? psWatched : NULL;
 }
 
 
@@ -446,6 +451,10 @@ bool CSignalWatch::IsFighting(CPort* pcPort, CPort* pcOther)
 	float32		fVoltage;
 	float32		fOther;
 
+	if (!GetOutput(pcOther, TRACE_PASS_ALL, &fOther))
+	{
+		return false;
+	}
 	fPass = GetPass(pcPort->GetTrace(), pcOther->GetTrace());
 	return (fPass > 0.0f) && GetOutput(pcPort, fPass, &fVoltage) && GetOutput(pcOther, fPass, &fOther) && (fabsf(fVoltage - fOther) > SIGNAL_FIGHT_VOLTAGE);
 }
@@ -463,6 +472,10 @@ void CSignalWatch::CheckFights(void)
 	bool			bAssumed;
 	size			i;
 
+	if (muiFighting == 0)
+	{
+		return;
+	}
 	for (i = 0; i < masFights.NumElements(); i++)
 	{
 		psFight = masFights.Get(i);
@@ -471,6 +484,7 @@ void CSignalWatch::CheckFights(void)
 			bAssumed = psFight->pcPort->IsLetGoAssumed() && !GetOutput(psFight->pcPort, TRACE_PASS_ALL, &fVoltage);
 			bAssumed |= psFight->pcOther->IsLogicPort() && ((CLogicPort*)psFight->pcOther)->IsLetGoAssumed() && !GetOutput(psFight->pcOther, TRACE_PASS_ALL, &fVoltage);
 			psFight->Ended(mpcTimeline->GetTime(), bAssumed);
+			muiFighting--;
 		}
 	}
 }
@@ -489,9 +503,9 @@ void CSignalWatch::AddFights(CLogicPort* pcPort, CTrace* pcTrace)
 	size			i;
 	size			j;
 
-	for (i = 0; i < pcTrace->NumConnectedPorts(); i++)
+	for (i = 0; i < pcTrace->NumDrivers(); i++)
 	{
-		pcOther = pcTrace->GetConnectedPort(i);
+		pcOther = pcTrace->GetDriver(i);
 		if ((pcOther == pcPort) || !IsFighting(pcPort, pcOther))
 		{
 			continue;
@@ -510,7 +524,11 @@ void CSignalWatch::AddFights(CLogicPort* pcPort, CTrace* pcTrace)
 			psFight = masFights.Add();
 			psFight->Init(pcPort, pcOther);
 		}
-		psFight->iStarted = (psFight->iStarted < 0) ? mpcTimeline->GetTime() : psFight->iStarted;
+		if (psFight->iStarted < 0)
+		{
+			psFight->iStarted = mpcTimeline->GetTime();
+			muiFighting++;
+		}
 	}
 }
 
@@ -671,9 +689,9 @@ bool CSignalWatch::AreLetGo(CLogicPort* pcPort, CTrace* pcTrace, size* puiLetGo)
 	CIntegratedCircuit*	pcChip;
 	size				i;
 
-	for (i = 0; i < pcTrace->NumConnectedPorts(); i++)
+	for (i = 0; i < pcTrace->NumDrivers(); i++)
 	{
-		pcOther = (CLogicPort*)pcTrace->GetConnectedPort(i);
+		pcOther = (CLogicPort*)pcTrace->GetDriver(i);
 		if ((pcOther == pcPort) || !pcOther->IsLogicPort() || ((pcOther->GetPortType() != PT_Output) && (pcOther->GetPortType() != PT_Bidirectional)))
 		{
 			continue;

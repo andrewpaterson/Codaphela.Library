@@ -145,10 +145,10 @@ protected:
 	CTimeline*								mpcTimeline;  //NULL while it isn't watching.
 	CArrayTemplatePtr<CPortHolder>			mapcOutside;
 	CArrayTracePtr							mapcOutsideTraces;
-	CArrayTemplatePtr<SSignalWatched>		mapsWatched;
-	CHashMapTemplate<CLogicPort*, size>		mcWatched;  //Each one's index.
+	CArrayTemplatePtr<SSignalWatched>		mapsWatched;  //Each one's port has its index (GetWatched).
 	CArrayChipInput							masTaken;
 	CArrayTemplate<SSignalFight>			masFights;
+	size									muiFighting;  //Of those, how many are now.
 	CArrayTemplate<SSignalFloat>			masFloats;
 	CArrayTemplate<SSignalTimed>			masTimed;
 	CArrayChipPulse							masPulses;
