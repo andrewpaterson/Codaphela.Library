@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FNVHash.h"
 #include "BaseLib/Logger.h"
+#include "SupportLib/PixelDifference.h"
 #include "WinRefWindow.h"
 #include "WinRefScreen.h"
 
@@ -262,16 +263,8 @@ void CWinRefScreen::Check(CWinRefWindow* pcWindow, CWinRefPixels* pcCanvas)
 	sz.Init(" A present of [");
 	sz.Append(pcWindow->GetTitle());
 	sz.Append("] shows other than what was drawn in ");
-	sz.Append((uint64)uiPixels);
-	sz.Append(" pixels from [");
-	sz.Append(cDiffers.GetLeft());
-	sz.Append(", ");
-	sz.Append(cDiffers.GetTop());
-	sz.Append("] to [");
-	sz.Append(cDiffers.GetRight());
-	sz.Append(", ");
-	sz.Append(cDiffers.GetBottom());
-	sz.Append("].");
+	AppendPixelDifference(&sz, uiPixels, &cDiffers);
+	sz.Append(".");
 	gcLogger.Error2(__METHOD__, sz.Text(), NULL);
 	sz.Kill();
 

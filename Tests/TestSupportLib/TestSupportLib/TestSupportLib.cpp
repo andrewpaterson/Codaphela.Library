@@ -56,6 +56,7 @@ void TestTileMapGenerator(void);
 void TestMeshColours(void);
 void TestMeshUVCoords(void);
 void TestMeshMaterials(void);
+void TestPixelDifference(void);
 void TestPortableSaves(void);
 void TestMeshFaceReturn(void);
 void TestMeshPolygons(void);
@@ -149,6 +150,7 @@ int __cdecl main(void)
 	TestImageTGA();
 	TestImagePNG();
 	TestObjectConverterImage();
+	TestPixelDifference();
 	TestCompressionRLE();
 #ifndef NO_65X	//The BC7 encoder and decoder are only needed on the host (SupportLib's unwrapping.md, "BC7 codec").
 	TestBC7();

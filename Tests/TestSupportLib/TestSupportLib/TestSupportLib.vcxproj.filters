@@ -436,6 +436,9 @@
     <ClCompile Include="TestImageReader.cpp">
       <Filter>Source\Image\IO</Filter>
     </ClCompile>
+    <ClCompile Include="TestPixelDifference.cpp">
+      <Filter>Source\Image</Filter>
+    </ClCompile>
     <ClCompile Include="TestRectangle.cpp">
       <Filter>Source\Image\Area</Filter>
     </ClCompile>

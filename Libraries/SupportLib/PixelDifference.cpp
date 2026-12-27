@@ -60,3 +60,22 @@ lsize FindPixelDifference(const uint8* puiFirst, lsize uiFirstRowBytes, const ui
 	return uiPixels;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendPixelDifference(CChars* pszDest, lsize uiPixels, CInt32Rect* pcDiffers)
+{
+	pszDest->Append((uint64)uiPixels);
+	pszDest->Append(" pixels from [");
+	pszDest->Append(pcDiffers->GetLeft());
+	pszDest->Append(", ");
+	pszDest->Append(pcDiffers->GetTop());
+	pszDest->Append("] to [");
+	pszDest->Append(pcDiffers->GetRight());
+	pszDest->Append(", ");
+	pszDest->Append(pcDiffers->GetBottom());
+	pszDest->Append("]");
+}
+

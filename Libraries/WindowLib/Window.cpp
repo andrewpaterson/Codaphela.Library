@@ -803,16 +803,8 @@ void CWindow::VerifyRedraw(void)
 		sz.Init(" A partial paint of [");
 		sz.Append(mszWindowTitle.Text());
 		sz.Append("] differs from drawing all of it in ");
-		sz.Append((uint64)uiPixels);
-		sz.Append(" pixels from [");
-		sz.Append(cDiffers.GetLeft());
-		sz.Append(", ");
-		sz.Append(cDiffers.GetTop());
-		sz.Append("] to [");
-		sz.Append(cDiffers.GetRight());
-		sz.Append(", ");
-		sz.Append(cDiffers.GetBottom());
-		sz.Append("], drawn by:");
+		AppendPixelDifference(&sz, uiPixels, &cDiffers);
+		sz.Append(", drawn by:");
 		AppendDrawnAt(mpCanvas, &cDiffers, &sz);
 		gcLogger.Error2(__METHOD__, sz.Text(), NULL);
 		sz.Kill();

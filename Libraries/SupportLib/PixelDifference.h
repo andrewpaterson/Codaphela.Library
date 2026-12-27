@@ -21,6 +21,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __PIXEL_DIFFERENCE_H__
 #define __PIXEL_DIFFERENCE_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/Chars.h"
 #include "Int32Rect.h"
 
 
@@ -28,6 +29,9 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //uiSecondRowBytes apart (the buffers can be different widths).  Returns how many pixels differ, and in pcDiffers the
 //rectangle around them, if any do.
 lsize FindPixelDifference(const uint8* puiFirst, lsize uiFirstRowBytes, const uint8* puiSecond, lsize uiSecondRowBytes, size uiPixelBytes, int32 iWidth, int32 iHeight, CInt32Rect* pcDiffers);
+
+//Appends what FindPixelDifference found, for a log: "12 pixels from [3, 4] to [8, 9]".
+void AppendPixelDifference(CChars* pszDest, lsize uiPixels, CInt32Rect* pcDiffers);
 
 
 #endif // __PIXEL_DIFFERENCE_H__
