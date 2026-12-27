@@ -91,7 +91,7 @@ void TestTextMerge(void);
 //////////////////////////////////////////////////////////////////////////
 //
 // The tests, each a call a part can run (TestFiles.h): the HCP65 runs
-// them in four parts (HCP65's TestHCP65Lib, StandardLib0 to 3).
+// them in parts (HCP65's TestHCP65Lib, StandardLib0 to 4).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStandardLibCalls(void)
