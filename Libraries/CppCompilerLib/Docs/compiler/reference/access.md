@@ -555,7 +555,7 @@ private member, whose name is refused outside ([class.access] p4,
 
 ## Where access is checked
 
-<!-- tests AccessPrivateStaticDefinition AccessDefaultArgument AccessDefaultTemplateArgumentRefused
+<!-- tests AccessPrivateStaticDefinition AccessStaticMember* AccessDefaultArgument AccessDefaultTemplateArgumentRefused
 AccessTemplateCheckedWhenInstantiated AccessTemplateInstanceRefused
 AccessPrivateTypeInMemberDefinitions AccessPrivateTypeDeclaratorForms
 AccessPrivateTypeClassTemplateMembers AccessPrivateTypeFriendClassMembers
@@ -565,7 +565,12 @@ AccessPrivateTypeBlockDeclarationRefused -->
 
 A member defined outside its class is checked as if written in it ([class.access] p6): a static
 member's initialiser, `int C::s = Seed();` with `Seed` private, is taken
-(`#!case AccessPrivateStaticDefinition`), as is a member function's body.
+(`#!case AccessPrivateStaticDefinition`), as is a member function's body.  So is what makes and
+destroys the member, which nothing written there names: `X X::s;` is made by a private constructor of
+`X` (`#!case AccessStaticMemberPrivateConstructor`), and `X Y::s;` in a class that is no friend of `X` is
+refused (`#!case AccessStaticMemberOfOtherClassRefused`).  [`CCPPAccess::PlaceOf`] puts such a use at
+the variable being defined.  A base's protected constructor makes no object of the base there
+(`#!case AccessStaticMemberProtectedBaseObjectRefused`).
 
 The whole of its declaration is checked so, what comes before its name too.  With `I` a private
 type of `A`, each of these is taken:
@@ -645,9 +650,8 @@ It refuses these, which C++14 takes:
 
 - The uses a friend `typedef` of a class or a friend template parameter would allow
   ([class.friend] p3).
-- A static data member defined outside its class, `X X::s;`, where the constructor of its class is
-  private or protected ([class.access] p6; tried).  A static local of one of the class's own
-  functions is taken.
+- A static member that is an array of its own class, `class X { static X s[2]; };`
+  ([class.static.data] p2; tried), and a `static const X s;` whose definition is `constexpr` (tried).
 
 ## Not supported
 

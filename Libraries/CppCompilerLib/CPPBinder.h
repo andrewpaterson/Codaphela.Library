@@ -219,6 +219,7 @@ public:
 	void	Init(CCPPUnit* pcUnit);
 	void	Kill(void);
 	CCPPNames*	GetNames(void);
+	CCPPAccess*	GetAccess(void);
 
 	bool	Bind(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound, bool bReport);
 	bool	BindOperator(ECppTokens eOperator, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, CCPPSyntax* pcNode, CCPPBoundCall* pcBound, bool bReport);

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B188, B194, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184 to B187, B189 to B193, B195 to B200 and B202, planned; B204 to B209 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B184 to B187, B189 to B193, B195 to B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B188, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184 to B187, B189 to B193, B195 to B197, B199, B200 and B202, planned; B204 to B211 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B184 to B187, B189 to B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -3009,11 +3009,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       deleted.
         a. CCPPBinder::ReachesDeallocation refuses a deleted one, and it is asked where a virtual destructor is defined.
         b. As B66's c, and the solutions' run below.
-  198. Planned (found 2026-12-27 building B175, and older than it): valid code refused.  A static data member
-      whose class's constructor is private or protected, defined outside the class: class X { X(); static X s; }; X X::s;
-      ([class.access] 6, [class.static.data] 2).  A static local of the class's own function is taken.
+  198. Built 2026-12-27 (found 2026-12-27 building B175, and older than it): valid code refused.  A static data member
+      whose class's constructor is private or protected, defined outside the class: class X { X(); static X s; }; X
+      X::s; ([class.access] 6, [class.static.data] 2).  A static local of the class's own function is taken.
         a. What makes a static member's object is asked for its access as the member's own definition.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPAccess::Define has the variable of static storage that is being defined, and CCPPAccess::PlaceOf
+      gives it for a use that nothing in the program writes, so such a use is in a member of the class, a friend or
+      neither, as the definition is, and an error has a place.  A base's protected constructor makes no object of the
+      base there (IsThroughDerived).  Three cases in Clause11.txt.  Found: B210 and B211.
   199. Planned (found 2026-12-27 building B175, and older than it): wrong code accepted.  A function that
       returns an object by the copy constructor the compiler writes, declared = default and private or protected where the
       function is: the checker refuses it and a build doesn't ([class.copy] 32, [class.access] 4).
@@ -3085,6 +3089,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       of a base's private member template ([namespace.udecl] 17).  One of a private function is refused.
         a. ClassUsing asks UsingReaches of a member template's symbol.
         b. As B66's c, and the solutions' run below.
+  210. For the user's word (found 2026-12-27 building B198, and older than it): valid code refused.  A class's static
+      member that is an array of the class, class X { static X s[2]; };, "A class cannot contain itself"
+      ([class.static.data] 2).
+        a. A static member's array waits for its class to be complete, as an extern array's bound does.
+        b. As B66's c.
+  211. For the user's word (found 2026-12-27 building B198, and older than it): valid code refused.  A static const member
+      of its own class defined constexpr outside it, static const X s; and constexpr X X::s = X(3);, "A constexpr
+      variable's initialiser must be a constant" ([dcl.constexpr] 1, 9).  Defined const it is taken.
+        a. CCPPConstants::CheckVariable has the member's own definition.
+        b. As B66's c.
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries
   say.  In this order, with what each takes in beyond its entry:

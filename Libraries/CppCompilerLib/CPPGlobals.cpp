@@ -120,6 +120,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 	bool						bDestroyed;
 	bool						bShared;
 	bool						bDeclared;
+	CCPPSyntax*					pcPrevious;
 
 	pcSpecifiers = pcDeclaration->mpcSpecifiers;
 	if (pcSpecifiers && !mpcUnit->GetEnums()->CheckEnumerators(pcSpecifiers->mpcType))
@@ -148,9 +149,11 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 	}
 
 	bResult = mpcUnit->CheckDeclaredTypes(pcDeclaration, false);
+	pcPrevious = mpcUnit->GetBinder()->GetAccess()->Define(NULL);
 	for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
 	{
 		pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(i);
+		mpcUnit->GetBinder()->GetAccess()->Define(pcInit);
 		if (pcDefining && (pcDeclaration->macpDeclarators.NumElements() > 1) && (pcInit->mpcSymbol != pcDefining->mpcSymbol))
 		{
 			//Another member the class declares with it (DefineConstexprMembers).
@@ -407,6 +410,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		szBound.Kill();
 		szLabel.Kill();
 	}
+	mpcUnit->GetBinder()->GetAccess()->Define(pcPrevious);
 	return bResult;
 }
 

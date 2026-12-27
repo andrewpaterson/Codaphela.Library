@@ -68,11 +68,13 @@ protected:
 	CCPPUnit*			mpcUnit;
 	CCPPDiagnostics*	mpcDiagnostics;	//Where its errors go: the unit's.
 	bool				mbClassAlone;	//Asked of a class and not of the function being written (ClassReaches).
+	CCPPSyntax*			mpcDefined;		//The variable of static storage being defined, or NULL: what makes and destroys it is named there.
 	CCPPFriends			mcFriends;		//Says which functions a class's friend declarations name.
 
 public:
 	void	Init(CCPPUnit* pcUnit);
 
+	CCPPSyntax*	Define(CCPPSyntax* pcVariable);
 	bool	CheckFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool	ClassReaches(CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass, CCPPClass* pcFrom, bool bBase);
 	bool	CheckSymbol(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);
@@ -95,6 +97,7 @@ protected:
 	static bool							IsNestedIn(CCPPSymbol* pcNested, CCPPSymbol* pcClass);
 
 	int64				MemberName(CCPPSyntax* pcDeclaration);
+	CCPPSyntax*			PlaceOf(CCPPSyntax* pcNode);
 	CCPPSyntax*			FindUsingDeclaration(CCPPClass* pcClass, CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring);
 	int					AccessAs(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared);
 	bool				IsNamedAccessible(CCPPClass* pcNaming, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode);

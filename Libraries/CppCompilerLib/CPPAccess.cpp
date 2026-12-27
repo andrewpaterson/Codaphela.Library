@@ -39,7 +39,43 @@ void CCPPAccess::Init(CCPPUnit* pcUnit)
 	mpcUnit = pcUnit;
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mbClassAlone = false;
+	mpcDefined = NULL;
 	mcFriends.Init(pcUnit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcVariable, the declarator of a variable of static storage, is what is
+// being defined (NULL for none), and what was before it.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPAccess::Define(CCPPSyntax* pcVariable)
+{
+	CCPPSyntax*	pcPrevious;
+
+	pcPrevious = mpcDefined;
+	mpcDefined = pcVariable;
+	return pcPrevious;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a use of a member at pcNode is: there, or where nothing written in
+// the program is the use, as nothing is of the constructor in X X::s; or of
+// any object's destructor, at the variable being defined, which may be a
+// member of a class.  [class.access] 6
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPAccess::PlaceOf(CCPPSyntax* pcNode)
+{
+	CCPPSyntax*	pcRoot;
+
+	for (pcRoot = pcNode; pcRoot && pcRoot->mpcParent; pcRoot = pcRoot->mpcParent)
+	{
+	}
+	return (mpcDefined && !(pcRoot && (pcRoot->GetKind() == CPPS_TranslationUnit))) ? mpcDefined : pcNode;
 }
 
 
@@ -127,6 +163,7 @@ bool CCPPAccess::Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSynta
 	bool							bAccessible;
 	size							i;
 
+	pcNode = PlaceOf(pcNode);
 	iDeclared = DeclaredAccess(pcDeclaration, &pcDeclaring);
 	if ((iDeclared == CPPA_None) || mcFriends.IsCompared(pcNode))
 	{
@@ -271,6 +308,7 @@ bool CCPPAccess::CheckBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pc
 	{
 		return true;
 	}
+	pcNode = PlaceOf(pcNode);
 	return IsAccessible(pcClass, pcBase->mpcSpecifier, CPPA_Public, pcNode) || Refused(pcNode, "The base class is private or protected: it can't be reached from here");
 }
 
@@ -736,6 +774,7 @@ bool CCPPAccess::CheckProtectedObject(CCPPSyntax* pcDeclaration, CCPPClass* pcOb
 	{
 		return true;
 	}
+	pcNode = PlaceOf(pcNode);
 	pcUsing = FindUsingDeclaration(pcObjectClass, pcDeclaration, pcDeclaring);
 	if ((pcUsing && (DeclaredAccess(pcUsing, &pcDeclaring) == CPPA_Public)) || IsThroughDerived(pcDeclaration, pcDeclaring, pcObjectClass, pcNode))
 	{
@@ -806,13 +845,15 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 		return true;
 	}
 
-	//In a friend of a class derived from pcDeclaring, through that class or one derived from it.
+	//In a friend of a class derived from pcDeclaring, or the definition of its static member, through that class or one
+	//derived from it.
 	bFriend = false;
 	papcClasses = mpcUnit->GetClasses()->GetClassList();
 	for (i = 0; i < papcClasses->NumElements(); i++)
 	{
 		pcDerived = papcClasses->GetPtr(i);
-		if ((pcDerived != pcIn) && pcDerived->mpcSpecifier && HasBase(pcDerived, pcDeclaring) && IsInFriendOf(pcDerived->mpcSpecifier, pcDerived, pcNode))
+		if ((pcDerived != pcIn) && pcDerived->mpcSpecifier && HasBase(pcDerived, pcDeclaring) &&
+			(IsInFriendOf(pcDerived->mpcSpecifier, pcDerived, pcNode) || (mpcDefined && !pcIn && IsInMemberOf(pcDerived->mpcSpecifier->mpcSymbol, pcNode))))
 		{
 			if ((pcNaming == pcDerived) || HasBase(pcNaming, pcDerived->mpcSpecifier))
 			{
