@@ -248,6 +248,7 @@ public:
 	bool			IsMoveDeleted(CCPPClass* pcClass);
 	bool			IsAssignmentDeleted(CCPPClass* pcClass, bool bRvalue = false);
 	bool			ReachesCopier(CCPPClass* pcClass, CCPPClass* pcAssigned, bool bAssignment, bool bRvalue, CCPPSyntax* pcNode);
+	bool			CopierTakes(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool			MovesParts(CCPPClass* pcClass, bool bAssignment);
 	CCPPFunction*	MovingInstance(CCPPClass* pcClass, bool bConst);
 	CCPPFunction*	PartCopier(CCPPClass* pcClass, bool bMove, bool bConst = false);
@@ -257,10 +258,10 @@ public:
 	bool			AssignsAsBytes(CCPPClass* pcClass, bool bMove);
 	bool			CopiesFromConst(CCPPClass* pcClass, bool bAssignment);
 	bool			CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
-	bool			CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject);
+	bool			CopiesPart(SCPP65Type* psSource, SCPP65Type* psObject, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue);
 	CCPPSyntaxDeclarator*	DefaultedCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
 	bool			IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment);
-	ECPPCopier		FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject, CCPPFunction** ppcFunction);
+	ECPPCopier		FindCopier(SCPP65Type* psSource, SCPP65Type* psObject, bool bAssignment, bool bRvalue, CCPPFunction** ppcFunction);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool			IsSameTemplate(CCPPTemplate* pcFriend, CCPPTemplate* pcTemplate);
 	bool			ReachesFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode);

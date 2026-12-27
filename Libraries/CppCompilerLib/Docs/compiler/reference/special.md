@@ -705,7 +705,8 @@ SpecialAssignDeletedByConstObjectMemberRefused SpecialAssignConstMemberWithConst
 SpecialDeletedMovePassedOver SpecialMoveOnlyMemberMoved SpecialMoveOnlyMemberCopyAssignRefused
 SpecialCopyFromNonConstMember SpecialCopyConstFromNonConstMemberRefused
 SpecialAssignConstFromNonConstMemberRefused TestCPPSpecialVolatileMemberTrivial
-SpecialTemplateMoves* SpecialTemplateCopiesNoLvaluePart -->
+SpecialTemplateMoves* SpecialTemplateCopiesNoLvaluePart SpecialCopyVolatile*
+SpecialAssignVolatileRefused SpecialAssignToVolatileRefused -->
 
 What C++14 says ([class.copy] p7, p9, p18, p20):
 
@@ -745,6 +746,17 @@ array's elements (`#!case SpecialTemplateMovesPart`), a deleted copy constructor
 declared and a `template<class T> U(const T&)` are copied as before
 (`#!case SpecialTemplateCopiesNoLvaluePart`).
 
+The compiler's copy constructor takes a `const X&` and its `operator=` is no `volatile` object's
+([class.copy] p8, p18), so neither copies a `volatile` object: `volatile S a; S b(a);` is refused
+(`#!case SpecialCopyVolatileRefused`), as are `b = a` (`#!case SpecialAssignVolatileRefused`) and
+`a = b` (`#!case SpecialAssignToVolatileRefused`), and one passed by value
+(`#!case SpecialCopyVolatileArgumentRefused`), returned (`#!case SpecialCopyVolatileReturnedRefused`)
+or copied into a base (`#!case SpecialCopyVolatilePartRefused`).  [`CCPPBinder::CopierTakes`] and
+[`CCPP65TypeChecker::AssignsFrom`] ask it, and the type traits say the same
+(`#!case SpecialCopyVolatileTraits`).  A class that declares a constructor or an `operator=` for a
+`volatile` object is copied by that, and a `volatile` number in a class is copied as any other
+(`#!case SpecialCopyVolatileMember`).
+
 The compiler's copy constructor is deleted when a part, a base or a member that is an object,
 can't be copied by it ([class.copy] p11): the part's copy constructor is deleted, can't be reached
 from the class, or is ambiguous, or the part's destructor is deleted or can't be reached, or the
@@ -757,6 +769,7 @@ best takes the object, none, or two that take it as well as each other.  So `S b
 | A member whose copy constructor is deleted | `#!case SpecialCopyDeletedByMemberRefused` |
 | A member whose copy constructor is private | `#!case SpecialCopyDeletedByPrivateCopyRefused` |
 | An array of such members | `#!case SpecialCopyDeletedByMemberArrayRefused` |
+| A `volatile` member of a class with no copy constructor for one | `#!case SpecialCopyVolatileMemberRefused` |
 | A base whose copy constructor is private, the idiom of a class that isn't copied | `#!case SpecialCopyDeletedByPrivateBaseCopyRefused` |
 | A member with `M(const M&, int = 0)` and `M(const M&, long = 0)` | `#!case SpecialCopyDeletedByAmbiguousCopyRefused` |
 | A member whose destructor is deleted | `#!case SpecialCopyDeletedByDeletedDestructorRefused` |
@@ -1023,7 +1036,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     ([Classes](classes.md#members-with-constructors)).
   - an object of a class with a member or a base whose destructor is private, which has no destructor
     of the compiler's in C++14 (tried);
-  - copying or assigning a `volatile` object by the compiler's own constructor or `operator=` (tried);
   - an array member of objects given values in parentheses, `X t[2];` and `t(3, 5)` (tried);
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));
@@ -1032,6 +1044,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It gives other results:
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
+  - a `volatile` member that is an object is copied by its class's constructor or `operator=` for a
+    `const` object where the class has one for a `volatile` object too (tried);
   - `__is_trivially_copyable` is true for a class with a `volatile` member
     ([which the compiler declares](#which-the-compiler-declares)).
 

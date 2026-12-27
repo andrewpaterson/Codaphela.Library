@@ -193,7 +193,7 @@ public:
 	bool					IsObjectLvalue(CCPPSyntax* pcExpression);
 	bool					MakesObject(CCPPSyntax* pcExpression);
 	bool					IsMadeObject(CCPPSyntax* pcExpression, CCPPClass* pcClass);
-	bool					AssignsFromConst(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
+	bool					AssignsFrom(SCPP65Type* psPlace, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool					ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool					IsObject(CCPPSyntax* pcExpression);
 	bool					IsObjectDereference(CCPPSyntaxUnaryExpression* pcUnary);
@@ -212,6 +212,7 @@ public:
 	bool					IsTypeInfoMember(CCPPFunction* pcFunction);
 	SCPP65Type*				TypeidType(CCPPSyntaxTypeidExpression* pcTypeid, bool* pbDynamic);
 	bool					IsConstObject(CCPPSyntax* pcExpression);
+	bool					IsVolatileObject(CCPPSyntax* pcExpression);
 	CCPPFunction*			ThisFunction(void);
 	bool					IsConstThis(void);
 	bool					IsVolatileThis(void);

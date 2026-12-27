@@ -1618,7 +1618,7 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 			Error(pcBinary, "The object cannot be assigned: its class has a const or reference member or one that can't be assigned, or declares a move and no copy");
 			return NULL;
 		}
-		if (!mpcBinder->ReachesCopier(psPlace->pcClass, psPlace->pcClass, true, IsRvalue(pcBinary->mpcRight), pcBinary) || !AssignsFromConst(psPlace->pcClass, pcBinary->mpcRight, pcBinary))
+		if (!mpcBinder->ReachesCopier(psPlace->pcClass, psPlace->pcClass, true, IsRvalue(pcBinary->mpcRight), pcBinary) || !AssignsFrom(psPlace, pcBinary->mpcRight, pcBinary))
 		{
 			return NULL;
 		}
@@ -2314,7 +2314,7 @@ SCPP65Type* CCPP65TypeChecker::ImplicitAssignment(CCPPBoundCall* pcBound, CCPPSy
 		Error(pcCall, "The object cannot be assigned: its class has a const or reference member or one that can't be assigned, or declares a move and no copy");
 		return NULL;
 	}
-	if (!mpcBinder->ReachesCopier(pcClass, pcBound->mpcObject ? psObject->pcClass : NULL, true, IsRvalue(pcRight), pcCall) || !AssignsFromConst(pcClass, pcRight, pcCall))
+	if (!mpcBinder->ReachesCopier(pcClass, pcBound->mpcObject ? psObject->pcClass : NULL, true, IsRvalue(pcRight), pcCall) || !AssignsFrom(psPlace, pcRight, pcCall))
 	{
 		return NULL;
 	}
@@ -4547,12 +4547,7 @@ bool CCPP65TypeChecker::CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, 
 	{
 		return Error(pcNode, "The class's copy constructor is deleted: a member or base of it can't be copied");
 	}
-	if (!IsRvalue(pcSource) && IsConstObject(pcSource) && !mpcBinder->CopiesFromConst(pcClass, false))
-	{
-		//The copy constructor the compiler writes is C(C&) here.  [class.copy] 8
-		return Error(pcNode, "The class's copy constructor takes an object that isn't const, as a member's or a base's does: a const object can't be copied");
-	}
-	if (!mpcBinder->ReachesCopier(pcClass, NULL, false, IsRvalue(pcSource), pcNode))
+	if (!mpcBinder->CopierTakes(pcClass, pcSource, pcNode) || !mpcBinder->ReachesCopier(pcClass, NULL, false, IsRvalue(pcSource), pcNode))
 	{
 		return false;
 	}
@@ -4566,15 +4561,19 @@ bool CCPP65TypeChecker::CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcSource may be assigned to an object of pcClass by the
-// operator= the compiler writes for it, which takes a const object only
-// where each base's and each field's does: an error (and false) for a
-// const object where one doesn't.  [class.copy] 18
+// Whether pcSource may be assigned to an object, psPlace, by the operator=
+// the compiler writes for its class, which takes a const object only where
+// each base's and each field's does, and neither takes a volatile one nor
+// assigns to it.  An error (and false) if not.  [class.copy] 18
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::AssignsFromConst(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode)
+bool CCPP65TypeChecker::AssignsFrom(SCPP65Type* psPlace, CCPPSyntax* pcSource, CCPPSyntax* pcNode)
 {
-	if (!IsRvalue(pcSource) && IsConstObject(pcSource) && !mpcBinder->CopiesFromConst(pcClass, true))
+	if (psPlace->bVolatile || IsVolatileObject(pcSource))
+	{
+		return Error(pcNode, "The class's own operator= neither takes a volatile object nor assigns to one");
+	}
+	if (!IsRvalue(pcSource) && IsConstObject(pcSource) && !mpcBinder->CopiesFromConst(psPlace->pcClass, true))
 	{
 		return Error(pcNode, "The class's operator= takes an object that isn't const, as a member's or a base's does: a const object can't be assigned");
 	}
@@ -4603,6 +4602,10 @@ bool CCPP65TypeChecker::ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCP
 		bResult = ConstructClass(pcClass, &apcArguments, pcNode);
 		apcArguments.Kill();
 		return bResult;
+	}
+	if (IsVolatileObject(pcSource))
+	{
+		return Error(pcNode, "The copy left out here must be one that could be made, and a volatile object can't be copied");
 	}
 	if (mpcUnit->GetBinder()->IsMoveDeleted(pcClass))
 	{
@@ -6525,7 +6528,7 @@ SCPP65Type* CCPP65TypeChecker::TypeidType(CCPPSyntaxTypeidExpression* pcTypeid, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether an expression is an object that is const.
+// Whether an expression is an object that is const, or volatile.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::IsConstObject(CCPPSyntax* pcExpression)
@@ -6534,6 +6537,15 @@ bool CCPP65TypeChecker::IsConstObject(CCPPSyntax* pcExpression)
 
 	psType = ValueTypeOf(pcExpression);
 	return psType && psType->bConst;
+}
+
+
+bool CCPP65TypeChecker::IsVolatileObject(CCPPSyntax* pcExpression)
+{
+	SCPP65Type*	psType;
+
+	psType = ValueTypeOf(pcExpression);
+	return psType && psType->bVolatile;
 }
 
 

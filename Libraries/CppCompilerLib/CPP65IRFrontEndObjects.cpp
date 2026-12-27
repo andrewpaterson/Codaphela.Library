@@ -2646,6 +2646,10 @@ bool CCPP65IRFrontEnd::CopyConstruct(SCPP65IRPlace* psPlace, CCPPSyntax* pcSourc
 	{
 		return CopyDeleted(pcSource);
 	}
+	if (!mpcUnit->GetBinder()->CopierTakes(pcClass, pcSource, pcSource))
+	{
+		return Unsupported(__FILE__, __LINE__);
+	}
 	if (!mpcUnit->GetBinder()->CopiesAsBytes(pcClass, mpcUnit->GetTypeChecker()->IsRvalue(pcSource)))
 	{
 		return CopyMembers(psPlace, pcSource);

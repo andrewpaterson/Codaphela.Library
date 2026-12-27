@@ -2594,6 +2594,28 @@ bool CCPPBinder::ReachesCopier(CCPPClass* pcClass, CCPPClass* pcAssigned, bool b
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the copy constructor the compiler writes for the class takes
+// pcSource, one of its objects: a const object only where each part's copy
+// does, and never a volatile one, whose move takes none either.  An error
+// (and false) if not.  [class.copy] 8, 9
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopierTakes(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode)
+{
+	if (mpcTypeChecker->IsVolatileObject(pcSource))
+	{
+		return mpcDiagnostics->ReportOnce(pcNode, "The class's copy constructor takes an object that isn't volatile: a volatile object can't be copied");
+	}
+	if (!mpcTypeChecker->IsRvalue(pcSource) && mpcTypeChecker->IsConstObject(pcSource) && !CopiesFromConst(pcClass, false))
+	{
+		return mpcDiagnostics->ReportOnce(pcNode, "The class's copy constructor takes an object that isn't const, as a member's or a base's does: a const object can't be copied");
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether an rvalue of the class is moved part by part: the class has a
 // move constructor (a move assignment, bAssignment) that is the compiler's
 // to write, and each part can be moved.  One that can't move a part is
@@ -2861,14 +2883,17 @@ bool CCPPBinder::CopiesFromConst(CCPPClass* pcClass, bool bAssignment)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
 {
-	SCPP65Type*	psType;
-	size		i;
-	bool		bConst;
+	CCPP65Types*	pcTypes;
+	SCPP65Type*		psType;
+	size			i;
+	bool			bConst;
 
 	bConst = !bRvalue && CopiesFromConst(pcClass, bAssignment);
+	pcTypes = mpcUnit->GetTypes();
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		if (!CopiesPart(pcClass->macBases.Get(i)->pcClass, pcClass, true, bAssignment, bRvalue, bConst, false))
+		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		if (!CopiesPart(pcTypes->Qualified(psType, bConst, false), psType, pcClass, true, bAssignment, bRvalue))
 		{
 			return false;
 		}
@@ -2890,7 +2915,7 @@ bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
 				return false;
 			}
 		}
-		else if (!CopiesPart(psType->pcClass, pcClass, false, bAssignment, bRvalue, bConst || psType->bConst, psType->bConst))
+		else if (!CopiesPart(pcTypes->Qualified(psType, bConst || psType->bConst, psType->bVolatile), psType, pcClass, false, bAssignment, bRvalue))
 		{
 			return false;
 		}
@@ -2906,26 +2931,29 @@ bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
 // or a field: what pcPart has for it is one function (FindCopier) that
 // isn't deleted and that pcFrom reaches, and for a part made, its
 // destructor likewise; where pcPart declares none, its own that the
-// compiler writes, if that isn't deleted.  bConstSource: the part copied
-// from is const; bConstObject: the field assigned to is.
-// [class.copy] 11, 23
+// compiler writes, if that isn't deleted, which takes no volatile object
+// and assigns to none.  psSource is the part copied from, a pcPart, const or
+// volatile as it is, and psObject the field assigned to.
+// [class.copy] 8, 11, 18, 23
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject)
+bool CCPPBinder::CopiesPart(SCPP65Type* psSource, SCPP65Type* psObject, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue)
 {
+	CCPPClass*		pcPart;
 	CCPPFunction*	pcFunction;
 	ECPPCopier		eCopier;
 
+	pcPart = psSource->pcClass;
 	if (!bAssignment && pcPart->mpcDestructor && (pcPart->mpcDestructor->mbDeleted || !mcAccess.ClassReaches(pcPart->mpcDestructor->mpcDeclarator, pcPart, pcFrom, bBase)))
 	{
 		return false;
 	}
-	pcFunction = !bRvalue ? NULL : (bAssignment ? (bConstObject ? NULL : MovingAssignment(pcPart)) : MovingInstance(pcPart, bConstSource));
+	pcFunction = !bRvalue ? NULL : (bAssignment ? ((psObject->bConst || psObject->bVolatile) ? NULL : MovingAssignment(pcPart)) : MovingInstance(pcPart, psSource->bConst));
 	if (pcFunction)
 	{
 		return !pcFunction->mbDeleted && mcAccess.ClassReaches(pcFunction->mpcDeclarator, pcPart, pcFrom, bBase);
 	}
-	eCopier = FindCopier(pcPart, bAssignment, bRvalue, bConstSource, bConstObject, &pcFunction);
+	eCopier = FindCopier(psSource, psObject, bAssignment, bRvalue, &pcFunction);
 	if ((eCopier == CPPCP_None) || (eCopier == CPPCP_Ambiguous))
 	{
 		return false;
@@ -2942,10 +2970,15 @@ bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bo
 		}
 		//(Declared = default: the compiler's own, with the access it is declared with.)
 	}
+	if (psSource->bVolatile)
+	{
+		//The compiler's own take a const object.
+		return false;
+	}
 	if (bAssignment)
 	{
-		//The compiler's own operator= is no const member.
-		return !bConstObject && !IsAssignmentDeleted(pcPart, bRvalue) && mcAccess.ClassReaches(DefaultedCopier(pcPart, true, bRvalue), pcPart, pcFrom, bBase);
+		//The compiler's own operator= is no const member, nor a volatile one.
+		return !psObject->bConst && !psObject->bVolatile && !IsAssignmentDeleted(pcPart, bRvalue) && mcAccess.ClassReaches(DefaultedCopier(pcPart, true, bRvalue), pcPart, pcFrom, bBase);
 	}
 	return !(bRvalue ? IsMoveDeleted(pcPart) : IsCopyDeleted(pcPart));
 }
@@ -2987,21 +3020,23 @@ bool CCPPBinder::IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool b
 // What copies an object of the class that is a part of another being
 // copied by the function the compiler writes for it: the constructor (the
 // operator=, bAssignment) the class declares that best takes an lvalue of
-// the class, or an rvalue (bRvalue), const or not (bConstSource), chosen
-// as a call's is among those that copy or move ([over.ics.rank] 3): T&
-// before const T& for what isn't const, T&& before const T&& before
-// const T& for an rvalue.  An operator= of a const field (bConstObject) is
-// a const member, and for one that isn't const the one that isn't const
-// comes first.  CPPCP_Ambiguous if two take it as well: the same
+// the class, or an rvalue (bRvalue), const and volatile as psSource is,
+// chosen as a call's is among those that copy or move ([over.ics.rank] 3):
+// T& before const T& for what isn't const, T&& before const T&& before
+// const T& for an rvalue, and only a volatile T& for what is volatile.  An
+// operator= of a const or a volatile field (psObject) is such a member, and
+// for one that isn't const the one that isn't const comes first.  CPPCP_Ambiguous if two take it as well: the same
 // parameter with different defaults, or an operator= taking the object by
 // value beside one taking a reference.  CPPCP_None if the class declares
 // some and none takes it; CPPCP_Own if it declares none.
 // [class.copy] 11, 23
 //
 //////////////////////////////////////////////////////////////////////////
-ECPPCopier CCPPBinder::FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject, CCPPFunction** ppcFunction)
+ECPPCopier CCPPBinder::FindCopier(SCPP65Type* psSource, SCPP65Type* psObject, bool bAssignment, bool bRvalue, CCPPFunction** ppcFunction)
 {
+	CCPPClass*		pcClass;
 	CCPPFunction*	pcFunction;
+	CCPPFunction*	pcMaker;
 	SCPP65Type*		psParameter;
 	SCPP65Type*		psReferred;
 	size			i;
@@ -3012,6 +3047,7 @@ ECPPCopier CCPPBinder::FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRv
 	bool			bDeclared;
 	bool			bByValue;
 
+	pcClass = psSource->pcClass;
 	*ppcFunction = NULL;
 	bDeclared = false;
 	bByValue = false;
@@ -3030,31 +3066,35 @@ ECPPCopier CCPPBinder::FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRv
 		iRank = 0;
 		if (!psParameter->IsReference())
 		{
-			iRank = 4;
+			iRank = (psSource->bVolatile && (FindCopier(psSource, psSource->Unqualified(), false, bRvalue, &pcMaker) != CPPCP_Function)) ? 0 : 4;
 		}
 		else
 		{
 			psReferred = psParameter->psBase;
 			if (psReferred->bVolatile)
 			{
-				iRank = (!bRvalue && (psReferred->bConst || !bConstSource)) ? 1 : 0;
+				iRank = (bRvalue || (psSource->bConst && !psReferred->bConst)) ? 0 : (psReferred->bConst ? 1 : 2);
+			}
+			else if (psSource->bVolatile)
+			{
+				iRank = 0;
 			}
 			else if (psParameter->bRvalue)
 			{
-				iRank = !bRvalue ? 0 : (psReferred->bConst ? 3 : (bConstSource ? 0 : 4));
+				iRank = !bRvalue ? 0 : (psReferred->bConst ? 3 : (psSource->bConst ? 0 : 4));
 			}
 			else if (psReferred->bConst)
 			{
-				iRank = bRvalue ? 2 : (bConstSource ? 4 : 3);
+				iRank = bRvalue ? 2 : (psSource->bConst ? 4 : 3);
 			}
 			else
 			{
-				iRank = (bRvalue || bConstSource) ? 0 : 4;
+				iRank = (bRvalue || psSource->bConst) ? 0 : 4;
 			}
 		}
 		if (bAssignment && (iRank > 0))
 		{
-			if ((bConstObject && !pcFunction->mbConstThis) || (pcFunction->meRefQualifier == CPPRQ_Rvalue))
+			if ((psObject->bConst && !pcFunction->mbConstThis) || (psObject->bVolatile && !pcFunction->mbVolatileThis) || (pcFunction->meRefQualifier == CPPRQ_Rvalue))
 			{
 				iRank = 0;
 			}

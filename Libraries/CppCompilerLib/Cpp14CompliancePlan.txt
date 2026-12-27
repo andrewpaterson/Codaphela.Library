@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B167, B171, B173, B178 to B181, C1-C3, D1 (freestanding headers) and E done; B168 to B170, B172, B174 to B177 and B182, planned; B183 to B193 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B168 to B170, B172, B174 to B177 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B167, B169, B171, B173, B178 to B181, C1-C3, D1 (freestanding headers) and E done; B168, B170, B172, B174 to B177 and B182, planned; B183 to B194 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B168, B170, B172, B174 to B177 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2756,11 +2756,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       5, [class.ctor] 4).
         a. The compiler's destructor, and its default constructor, are deleted there.
         b. As B66's c, and the solutions' run below.
-  169. Planned (added 2026-12-27, the user's standing rule; found building B157, and older than it): wrong code
-      accepted.  A volatile object copied or assigned by the compiler's own constructor or operator=: volatile S a; S
-      b(a); ([class.copy] 8).
+  169. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B157, and older than it): wrong
+      code accepted.  A volatile object copied or assigned by the compiler's own constructor or operator=: volatile S
+      a; S b(a); ([class.copy] 8).
         a. The compiler's take a const S&, which a volatile object doesn't bind to.
         b. As B66's c, and the solutions' run below.
+      Built: an object copied by the compiler's own constructor isn't volatile (CCPPBinder::CopierTakes, which the
+      checker and the IR front end both ask, with the rule for a const one), nor is one assigned by its operator=, on
+      either side (CCPP65TypeChecker::AssignsFrom), whatever is made of it: a variable, a parameter, what is returned,
+      new, a member and a lambda's capture.  A class with a volatile member that is an object is copied only where the
+      member's class has a constructor that takes one (CCPPBinder::FindCopier).  A volatile number is copied as
+      before.  Nine cases in Clause12b.txt.  Found: B194.
   170. Planned (added 2026-12-27, the user's standing rule; found building B162, and older than it): wrong code
       accepted.  A template<class...> template given for a template<class> parameter ([temp.arg.template] 3; C++17
       takes it).
@@ -2917,6 +2923,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       S() { } };, and one that is a union with a name ([dcl.constexpr] 4).  And constexpr U<int> u; of a class
       template's instance whose constructor leaves its T i without one is taken, unless the value is read.
         a. A member of a class that needs a value is asked for as a number is (CCPPConstants::NeedsInitialiser).
+        b. As B66's c, and the solutions' run below.
+  194. For the user's word (found 2026-12-27 building B169, and older than it): a wrong result.  A class with a
+      volatile member that is an object, whose class declares a copy constructor (an operator=) for a const object and
+      another for a volatile one, is copied by the first: struct M { volatile V s; }; M n(m); calls V(const V&) and not
+      V(const volatile V&) ([class.copy] 15, 28).
+        a. The IR front end's CopyPart and AssignParts call what CCPPBinder::FindCopier chooses for the member as it is.
         b. As B66's c, and the solutions' run below.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
