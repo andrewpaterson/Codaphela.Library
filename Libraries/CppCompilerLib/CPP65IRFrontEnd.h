@@ -662,6 +662,9 @@ protected:
 	bool			ConstructorStart(CCPPSyntaxFunctionDefinition* pcFunction);
 	bool			DelegatedConstructor(CCPPClass* pcClass, CCPPSyntaxMemberInitializer* pcMember);
 	bool			ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* pcBase, SIRReference sAddress);
+	bool			ConstructFields(CArraySyntax* papcInitialisers, CCPPClass* pcClass, SIRReference sObject);
+	bool			ConstructField(SCPPField* psField, SIRReference sAddress, CCPPSyntax* pcInitialiser, bool bVariant);
+	CCPPSyntaxMemberInitializer*	FieldInitialiser(CArraySyntax* papcInitialisers, CCPPClass* pcClass, SCPPField* psField);
 	bool			CopyBase(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource);
 	bool			DestructorEnd(void);
 	void			TakeDestroyPart(SCPP65Type* psType);

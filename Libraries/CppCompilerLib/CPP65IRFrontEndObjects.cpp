@@ -358,18 +358,13 @@ bool CCPP65IRFrontEnd::ConstructorStart(CCPPSyntaxFunctionDefinition* pcFunction
 	CCPPClass*						pcClass;
 	CArraySyntax*					papcInitialisers;
 	CCPPSyntaxMemberInitializer*	pcMember;
-	CCPPSyntaxMemberInitializer*	pcFound;
-	SCPPField*						psField;
 	SCPPBase*						psBase;
 	SCPPVirtualBase*				psVirtual;
-	SCPP65IRPlace					sPlace;
-	CCPPSyntax*						pcInitialiser;
 	CCPPClass*						pcNamed;
 	size							ui;
 	size							uiMember;
 	size							uiAt;
 	size							uiTemporaries;
-	int								iOffset;
 
 	//An implicit constructor has no definition, so no member initialisers.
 	papcInitialisers = pcFunction ? mpcUnit->GetPacks()->ExpandArguments(&pcFunction->macpMemberInitializers) : &mapcNone;
@@ -443,40 +438,9 @@ bool CCPP65IRFrontEnd::ConstructorStart(CCPPSyntaxFunctionDefinition* pcFunction
 		return false;
 	}
 
-	//The fields, in order.
-	for (ui = 0; ui < pcClass->macFields.NumElements(); ui++)
+	if (!ConstructFields(papcInitialisers, pcClass, msThis))
 	{
-		psField = pcClass->macFields.Get(ui);
-		pcFound = NULL;
-		for (uiMember = 0; uiMember < papcInitialisers->NumElements(); uiMember++)
-		{
-			pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(uiMember);
-			if ((pcMember->mpcName->mpcSymbol == psField->pcSymbol) || (!pcMember->mpcName->mpcSymbol && (mpcUnit->GetComponentName(pcMember->mpcName->GetLast()) == psField->lliName)))
-			{
-				pcFound = pcMember;
-			}
-		}
-		pcInitialiser = pcFound ? pcFound->mpcInitializer : psField->pcInitialiser;
-		if (pcInitialiser || ((psField->psType->IsClass() || psField->psType->IsArray()) && !pcClass->mbUnion))
-		{
-			//A union's constructor makes only the member it names, or the one with a default initialiser.
-			//[class.base.init] 8
-			sPlace.sAddress = AddressAt(msThis, psField->iOffset);
-			sPlace.psType = psField->psType;
-			sPlace.psBitField = psField->IsBitField() ? psField : NULL;
-			uiAt = mcCleanups.NumEntries();
-			uiTemporaries = mcCleanups.NumTemporaries();
-			if (!mpcUnit->GetExceptions()->CheckFieldExceptions(psField, pcInitialiser, true))
-			{
-				//void (*p)() noexcept = f; as a member, with an f that may throw.  [except.spec] 5
-				return false;
-			}
-			//A temporary a reference is bound to lasts until the constructor returns.  [class.temporary] 5
-			if (!Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Scope) || !MemberInitialised(uiAt, uiTemporaries, sPlace.sAddress, psField->psType, NULL))
-			{
-				return false;
-			}
-		}
+		return false;
 	}
 
 	//Member initialisers that name nothing are the generator's to report.
@@ -484,12 +448,127 @@ bool CCPP65IRFrontEnd::ConstructorStart(CCPPSyntaxFunctionDefinition* pcFunction
 	{
 		pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(uiMember);
 		pcNamed = (pcMember->mpcName->mpcSymbol && (pcMember->mpcName->mpcSymbol->meKind == CPPSK_Field)) ? NULL : mpcUnit->GetNames()->GetNameClass(pcMember->mpcName, pcMember);
-		if (!(pcNamed && mpcUnit->GetClasses()->IsDerived(pcClass, pcNamed, NULL)) && !pcClass->FindField(mpcUnit->GetComponentName(pcMember->mpcName->GetLast()), &iOffset))
+		if (!(pcNamed && mpcUnit->GetClasses()->IsDerived(pcClass, pcNamed, NULL)) && !pcClass->FindOwnField(mpcUnit->GetComponentName(pcMember->mpcName->GetLast())))
 		{
 			return Unsupported(__FILE__, __LINE__);
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fields of the class whose constructor is being written, in order, or
+// of an anonymous union or struct in it that the list names a member of:
+// each from its member initialiser, its default one or its constructor.  A
+// union's constructor makes only the member that is named, or else the one
+// with a default initialiser, of an anonymous one in it too.
+// [class.base.init] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::ConstructFields(CArraySyntax* papcInitialisers, CCPPClass* pcClass, SIRReference sObject)
+{
+	CCPPSyntaxMemberInitializer*	pcFound;
+	CCPPSyntax*						pcInitialiser;
+	SCPPField*						psField;
+	size							ui;
+	bool							bNamed;
+	bool							bMade;
+
+	bNamed = false;
+	for (ui = 0; pcClass->mbUnion && !bNamed && (ui < pcClass->macFields.NumElements()); ui++)
+	{
+		bNamed = FieldInitialiser(papcInitialisers, pcClass, pcClass->macFields.Get(ui)) != NULL;
+	}
+	for (ui = 0; ui < pcClass->macFields.NumElements(); ui++)
+	{
+		psField = pcClass->macFields.Get(ui);
+		pcFound = FieldInitialiser(papcInitialisers, pcClass, psField);
+		if (!psField->pcSymbol && (pcFound || (pcClass->mbUnion && !bNamed && psField->psType->IsClass())))
+		{
+			bMade = ConstructFields(papcInitialisers, psField->psType->pcClass, AddressAt(sObject, psField->iOffset));
+		}
+		else
+		{
+			pcInitialiser = pcFound ? pcFound->mpcInitializer : (bNamed ? NULL : psField->pcInitialiser);
+			bMade = (!pcInitialiser && (pcClass->mbUnion || (!psField->psType->IsClass() && !psField->psType->IsArray()))) || ConstructField(psField, AddressAt(sObject, psField->iOffset), pcInitialiser, pcClass->mbUnion);
+		}
+		if (!bMade)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field of the class whose constructor is being written, at sAddress,
+// from pcInitialiser, or by default where that is NULL.  A union's member
+// (bVariant) isn't destroyed by an exception that ends the constructor.
+// [except.ctor] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::ConstructField(SCPPField* psField, SIRReference sAddress, CCPPSyntax* pcInitialiser, bool bVariant)
+{
+	SCPP65IRPlace	sPlace;
+	size			uiAt;
+	size			uiTemporaries;
+
+	sPlace.sAddress = sAddress;
+	sPlace.psType = psField->psType;
+	sPlace.psBitField = psField->IsBitField() ? psField : NULL;
+	uiAt = mcCleanups.NumEntries();
+	uiTemporaries = mcCleanups.NumTemporaries();
+	if (!mpcUnit->GetExceptions()->CheckFieldExceptions(psField, pcInitialiser, true))
+	{
+		//void (*p)() noexcept = f; as a member, with an f that may throw.  [except.spec] 5
+		return false;
+	}
+
+	//A temporary a reference is bound to lasts until the constructor returns.  [class.temporary] 5
+	if (!Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Scope))
+	{
+		return false;
+	}
+	return bVariant ? DestroyTemporaries(uiTemporaries) : MemberInitialised(uiAt, uiTemporaries, sAddress, psField->psType, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The initialiser in a constructor's list that names the class's field, or
+// a member of the anonymous union or struct that it is.  NULL if none does.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxMemberInitializer* CCPP65IRFrontEnd::FieldInitialiser(CArraySyntax* papcInitialisers, CCPPClass* pcClass, SCPPField* psField)
+{
+	CCPPSyntaxMemberInitializer*	pcMember;
+	CCPPSyntaxMemberInitializer*	pcFound;
+	CCPPSymbol*						pcSymbol;
+	int64							lliName;
+	size							ui;
+	bool							bNamed;
+
+	pcFound = NULL;
+	for (ui = 0; ui < papcInitialisers->NumElements(); ui++)
+	{
+		pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(ui);
+		pcSymbol = pcMember->mpcName->mpcSymbol;
+		lliName = mpcUnit->GetComponentName(pcMember->mpcName->GetLast());
+		if (psField->pcSymbol)
+		{
+			bNamed = pcSymbol ? (pcSymbol == psField->pcSymbol) : (lliName == psField->lliName);
+		}
+		else
+		{
+			bNamed = (!pcSymbol || (pcSymbol->meKind == CPPSK_Field)) && (pcClass->FindOwnField(lliName) == psField);
+		}
+		pcFound = bNamed ? pcMember : pcFound;
+	}
+	return pcFound;
 }
 
 

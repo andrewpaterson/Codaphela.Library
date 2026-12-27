@@ -221,6 +221,8 @@ public:
 	SCPPField*		FindFieldSymbol(CCPPSymbol* pcSymbol, int* piOffset, CCPPClass** ppcVirtual = NULL);
 	CCPPClass*		FindFieldClass(SCPPField* psField);
 	CCPPClass*		FindFieldOwner(int64 lliName);
+	SCPPField*		FindOwnField(int64 lliName);
+	bool			InOneUnion(int64 lliFirst, int64 lliSecond);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
 	bool			HasUsing(int64 lliName);
 	CCPPSymbol*		SpecialisedMember(CCPPSymbol* pcSymbol, int64 lliName, ECPPSymbolKind eKind);

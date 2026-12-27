@@ -1603,7 +1603,7 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 				return mpcDiagnostics->Error(pcMember, "A constructor that names its own class in its member initialisers has no other");
 			}
 		}
-		else if (!(pcNamed && mpcUnit->GetClasses()->IsDerived(pcClass, pcNamed, NULL)) && !pcClass->FindField(lliName, &iOffset))
+		else if (!(pcNamed && mpcUnit->GetClasses()->IsDerived(pcClass, pcNamed, NULL)) && !pcClass->FindOwnField(lliName))
 		{
 			return mpcDiagnostics->Error(pcMember, "The member initialiser names no member or base of the class");
 		}
@@ -1614,6 +1614,11 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 			if (pcNamed ? (pcOtherNamed == pcNamed) : (!pcOtherNamed && (mpcUnit->GetComponentName(pcOther->mpcName->GetLast()) == lliName)))
 			{
 				return mpcDiagnostics->Error(pcMember, "The member or base is named twice in the member initialisers");
+			}
+			if (!pcNamed && !pcOtherNamed && pcClass->InOneUnion(mpcUnit->GetComponentName(pcOther->mpcName->GetLast()), lliName))
+			{
+				//[class.base.init] 8
+				return mpcDiagnostics->Error(pcMember, "The member initialisers name two members of one union, which has one at a time");
 			}
 		}
 		psField = pcNamed ? NULL : pcClass->FindField(lliName, &iOffset);

@@ -362,6 +362,55 @@ CCPPClass* CCPPClass::FindFieldOwner(int64 lliName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The field of the class's own that is the one of the name, or the
+// anonymous union or struct that it is a member of.  NULL if neither has
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPField* CCPPClass::FindOwnField(int64 lliName)
+{
+	SCPPField*	psField;
+	size		i;
+
+	for (i = 0; i < macFields.NumElements(); i++)
+	{
+		psField = macFields.Get(i);
+		if (psField->pcSymbol ? (psField->lliName == lliName) : (psField->psType->IsClass() && psField->psType->pcClass->FindOwnField(lliName)))
+		{
+			return psField;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two names are of members of one union, which holds one of them
+// at a time: the class, if it is one, or an anonymous one in it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::InOneUnion(int64 lliFirst, int64 lliSecond)
+{
+	SCPPField*	psFirst;
+	SCPPField*	psSecond;
+
+	psFirst = FindOwnField(lliFirst);
+	psSecond = FindOwnField(lliSecond);
+	if (!psFirst || !psSecond)
+	{
+		return false;
+	}
+	if (psFirst != psSecond)
+	{
+		return mbUnion;
+	}
+	return !psFirst->pcSymbol && psFirst->psType->pcClass->InOneUnion(lliFirst, lliSecond);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // FindField, for the field a symbol declares.
 //
 //////////////////////////////////////////////////////////////////////////

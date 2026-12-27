@@ -526,7 +526,8 @@ initialiser chooses, and those without one by the default constructor ([class.in
 SpecialMemInitialiserTwiceRefused SpecialMemInitialiserOverDefault SpecialMemInitialiserUsesEarlier
 ParameterNamedAsMember SpecialReferenceMemberUninitialisedRefused
 SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember
-SpecialPackAndTypedefBaseInitialisers TestCPPSpecialBaseNamedTwoWays SpecialUncalled* -->
+SpecialPackAndTypedefBaseInitialisers TestCPPSpecialBaseNamedTwoWays SpecialUncalled*
+SpecialInitAnonymousUnion* SpecialInitBaseAnonymousUnionRefused -->
 
 A constructor's definition may list, after `:`, initialisers of its direct bases, its virtual
 bases and its non-static data members, each with arguments in parentheses or a list in braces
@@ -551,6 +552,13 @@ own ([class.base.init] p7).
   `#!case SpecialConstMemberUninitialisedRefused`).
 - A union's constructor initialises at most one member, the one it names, and none if it names none
   ([class.base.init] p8, `#!case ClassUnionConstructorMakesNamedMember`).
+- A member of an anonymous union is named as any member is, and is initialised in its place among
+  the class's members, a default member initialiser of its union left out ([class.base.init] p2,
+  [`CCPPClass::FindOwnField`], `#!case SpecialInitAnonymousUnionMember`).  One with a constructor is
+  made by it (`#!case SpecialInitAnonymousUnionObject`); a list in braces and a constant expression
+  take one too (`#!case SpecialInitAnonymousUnionListed`).  Two members of one union
+  (`#!case SpecialInitAnonymousUnionTwoRefused`) and a base's union's member
+  (`#!case SpecialInitBaseAnonymousUnionRefused`) are refused.
 - The initialisers' expressions are worked out in the constructor's scope: a parameter hides the
   member of its name, so `S(int v) : v(v)` gives the member the parameter, and `this->v` names the
   member ([class.base.init] p13, `#!case ParameterNamedAsMember`).  An initialiser may use the
@@ -982,8 +990,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting
     constructors](#inheriting-constructors)).
 - It gives other results:
-- a constructor's list that names a member of an anonymous union doesn't initialise it, without a
-  word ([member initialisers](#member-initialisers); tried);
 - an rvalue of a class that has a destructor, and so no move constructor of the compiler's, is
   copied by the compiler's copy constructor where a constructor template taking `U&&` is better
   (tried);

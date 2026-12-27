@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B156, B161, C1-C3, D1 (freestanding headers) and E done; B150 to B155, B157 to B160 and B162, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B150 to B155, B157 to B160 and B162, being built
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B152, B156, B161, C1-C3, D1 (freestanding headers) and E done; B150 and B151, B153 to B155, B157 to B160 and B162, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B150 and B151, B153 to B155, B157 to B160 and B162, being built
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2589,11 +2589,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       this->k; ([expr.ref] 4).  S::k is taken.
         a. It is the function, the object worked out and left.
         b. As B66's c.
-  152. Planned (added 2026-12-26, the user's standing rule; found building B145, and older than it): a wrong answer.  A
-      constructor's list that names a member of an anonymous union does nothing, without a word: struct A { union { int
-      i; char c; }; A() : i(6) { } }; leaves i as it was ([class.base.init] 2).
+  152. Built 2026-12-27 (added 2026-12-26, the user's standing rule; found building B145, and older than it): a wrong
+      answer.  A constructor's list that names a member of an anonymous union does nothing, without a word: struct A {
+      union { int i; char c; }; A() : i(6) { } }; leaves i as it was ([class.base.init] 2).
         a. It initialises the member.
         b. As B66's c.
+      Built: the member is found through the class's anonymous unions, nested ones too, where the code is made, where
+      a constructor is worked out as a constant and where a program is checked, and its union's default initialisers
+      are left out.  Two members of one union in a list are refused.  Five cases in Clause12a.txt.
   153. Planned (added 2026-12-26, the user's standing rule; found building B143, and older than it): a wrong answer.
       __is_constructible and __is_assignable, and so the library's traits, are true where the constructor or the
       operator= is private: class X { X(int); };, __is_constructible(X, int) ([meta.unary.prop] 7).
