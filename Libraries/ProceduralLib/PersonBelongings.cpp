@@ -77,6 +77,16 @@ void CPersonWorld::ThingsChanged(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nobody's left in it, and whoever was the last has taken all there was into the other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::HouseholdEmptied(uint16 uiHousehold, uint16 uiInto)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every household has them, with something in them or not.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -479,6 +489,10 @@ void CPersonWorld::ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 	}
 	ThingsChanged(uiFrom);
 	ThingsChanged(uiTo);
+	if (psFrom->uiPeople == 0)
+	{
+		HouseholdEmptied(uiFrom, uiTo);
+	}
 }
 
 

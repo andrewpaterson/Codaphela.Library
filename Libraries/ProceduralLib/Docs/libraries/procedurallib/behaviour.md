@@ -335,12 +335,13 @@ pawnshop and still theirs (`SHousehold::uiPledged`).
   and carry it home.
 * **Moving and parting.** Everything goes with a household that moves. Whoever leaves one takes their part.
 
-A world overrides four functions for this, and nobody owns anything in one that doesn't:
+A world overrides these for this, and nobody owns anything in one that doesn't:
 
 * `GetThingTerms`: what each thing is worth, and its size.
 * `IsThingFor`: whether a household would like one.
 * `FindShelf`: the holder of what's sold at a place.
 * `ThingsChanged`: something's come or gone at a household's home, which may be seen there.
+* `HouseholdEmptied`: the last of a household has gone to live in another, with whatever else was theirs, such as a car.
 
 ### Couples
 

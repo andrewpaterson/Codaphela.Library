@@ -362,6 +362,7 @@ public:
 	virtual bool		IsThingFor(uint16 uiHousehold, uint8 uiThing);
 	virtual uint32		FindShelf(SPlace sPlace);
 	virtual void		ThingsChanged(uint16 uiHousehold);
+	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 
 	uint64				GetThings(uint16 uiHousehold);
 	bool				AddThing(uint16 uiHousehold, uint8 uiThing);
