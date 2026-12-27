@@ -572,7 +572,8 @@ traits, so it needn't include `<utility>`.
 
 <!-- tests MetaBuiltinTrivialTraits MetaConstructibleImplicitCopy MetaTraitPackArguments
 MetaCategoryIncomplete MetaBaseOfIncompleteBase MetaPolymorphicIncompleteRefused
-MetaBaseOfIncompleteDerivedRefused TestCPPLibraryAlignedStorage MetaConvertibleAsksAccess -->
+MetaBaseOfIncompleteDerivedRefused TestCPPLibraryAlignedStorage MetaConvertibleAsksAccess
+MetaAddReferenceToVoid -->
 
 Libc65's `<type_traits>` has every trait of C++14 ([meta.type.synop]): `integral_constant`,
 `true_type` and `false_type`; the primary and composite type categories; the type properties and
@@ -610,6 +611,8 @@ SFINAE test of the operation.  So each answers as the compiler does:
   ([temp.variadic] p4, `#!case MetaTraitPackArguments`).  It is written in the library, so a private
   or protected constructor makes it false wherever it is used, `is_assignable` and `is_convertible`
   alike (`#!case MetaConvertibleAsksAccess`).
+- `add_lvalue_reference<void>` and `add_rvalue_reference<void>` are `void`, which has no reference
+  to it ([meta.trans.ref], `#!case MetaAddReferenceToVoid`).
 - `is_class`, `is_union` and `is_enum` take a class that is only declared, or one inside its own
   definition, and answer as it is declared; a class template's instance isn't made for them
   ([meta.unary.prop] p3, `#!case MetaCategoryIncomplete`).  `is_base_of<B, D>` needs `D` complete

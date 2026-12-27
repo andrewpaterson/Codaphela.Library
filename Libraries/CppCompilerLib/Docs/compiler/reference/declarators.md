@@ -139,7 +139,8 @@ There are no pointers to references: `int&* p` is refused ([dcl.ref] p5,
 
 <!-- tests DclReferences DclReferenceNoInitialiserRefused DclReferenceToVoidRefused
 DclArrayOfReferencesRefused DclReferenceToReferenceRefused DclConstReferenceQualifierRefused
-RvalueDistinctType DclReferenceCvThroughTypedef TestCPPOverloadsArrayReference -->
+RvalueDistinctType DclReferenceCvThroughTypedef TestCPPOverloadsArrayReference
+DclReferenceToVoidSubstituted DclReferenceToVoidParameterRefused -->
 
 `&` makes an lvalue reference and `&&` an rvalue reference ([dcl.ref] p1, p2); the two are different
 types, so `int&` and `int&&` are told apart by a template's specialisations
@@ -154,7 +155,10 @@ Refused:
 
 - A reference with no initialiser ([dcl.ref] p5, `#!case DclReferenceNoInitialiserRefused`), but for
   a parameter, a return type, a class member, and an `extern` declaration.
-- A reference to `void` ([dcl.ref] p1, `#!case DclReferenceToVoidRefused`).
+- A reference to `void` ([dcl.ref] p1, `#!case DclReferenceToVoidRefused`), a parameter's too
+  (`#!case DclReferenceToVoidParameterRefused`).  Where a template's argument would make one, the
+  template is taken out of the call, or the specialisation doesn't match
+  (`#!case DclReferenceToVoidSubstituted`).
 - A reference to a reference, `int& & r` ([dcl.ref] p5, `#!case DclReferenceToReferenceRefused`),
   and an array of references (`#!case DclArrayOfReferencesRefused`).
 - `const` or `volatile` after the `&`, `int& const r` ([dcl.ref] p1,

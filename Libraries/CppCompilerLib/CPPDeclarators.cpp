@@ -192,6 +192,12 @@ SCPP65Type* CCPPDeclarators::GetDeclaratorType(SCPP65Type* psType, CCPPSyntaxDec
 				mpcDiagnostics->Error(pcNode, "A reference to a reference can't be declared");
 				return NULL;
 			}
+			if (psType->IsVoid())
+			{
+				//[dcl.ref] 1
+				mpcDiagnostics->Error(pcNode, "A reference to void can't be declared");
+				return NULL;
+			}
 			psType = mpcUnit->GetTypes()->Reference(psType, pcPointer->meKind == CPPP_RValueReference);
 			break;
 		case CPPP_MemberPointer:
