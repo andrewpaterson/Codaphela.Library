@@ -476,7 +476,7 @@ void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
 	}
 	uiStrength = ScaleAmount((uint8)(bSchool ? SCHOOL_STRENGTH : DUTY_STRENGTH), eDriven, 40);
 	uiStrength = (uint8)(uiStrength + ((uint8)uiToday & 31));
-	sWant.Init((uint16)(bSchool ? PTA_Study : psPost->uiTask), uiStrength, ITEM_NONE, BL_Duty, (uint8)(bSchool ? PDU_School : PDU_Work), BEHAVIOUR_NONE);
+	sWant.Init(bSchool ? (uint16)PTA_Study : psPost->uiTask, uiStrength, ITEM_NONE, BL_Duty, (uint8)(bSchool ? PDU_School : PDU_Work), BEHAVIOUR_NONE);
 	KeepStronger(psWant, &sWant);
 	FindMeal(uiWho, psWant);
 }
