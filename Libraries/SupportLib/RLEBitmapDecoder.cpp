@@ -149,9 +149,9 @@ bool CRLEBitmapDecoder::Decode(CFileReader* pcFile, uint8* puiIndices)
 			//Padded to a 16 bit boundary.
 			if ((mbFourBit ? (uiValue + 1) / 2 : uiValue) & 1)
 			{
+				//noinspection SwallowedError: only the padding after the last run is missing: every pixel was read.
 				if (!pcFile->ReadInt8(&uiByte))
 				{
-					//noinspection SwallowedError: only the padding after the last run is missing: every pixel was read.
 					return true;
 				}
 			}
