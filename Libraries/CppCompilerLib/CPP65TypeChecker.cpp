@@ -1246,7 +1246,7 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 	{
 		return false;
 	}
-	if (!mpcUnit->GetClasses()->CompleteClass(pcClass, pcId))
+	if (!mpcUnit->GetClasses()->MembersKnown(pcClass, pcId))
 	{
 		return true;
 	}

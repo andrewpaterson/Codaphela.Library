@@ -2208,7 +2208,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 			pcClass = mpcUnit->GetNames()->MemberScopeClass(pcName->mpcSymbol);
 		}
 	}
-	if (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	if (pcClass && mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode))
 	{
 		pcFound = pcName ? FindAddressedMember(pcClass, pcName->GetLast(), psTarget, true, pcNode, NULL, pbOverloaded) : FindMemberFunction(pcClass, lliName, psTarget, true, NULL, pbOverloaded);
 	}

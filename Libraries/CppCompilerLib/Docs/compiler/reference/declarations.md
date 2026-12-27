@@ -509,6 +509,16 @@ later isn't found (`#!case DclDecltypeOfLaterMemberCallRefused`); and a call can
 argument, which is read once the class is complete ([class.mem] p2,
 `#!case DclDecltypeOfMemberCallDefaultRefused`).
 
+<!-- tests DclDecltypeOfMemberAddress* DclDecltypeOfLaterMemberAddressRefused
+DclDecltypeOfOverloadedMemberAddressRefused -->
+
+The address of a member declared before is of a known type too: `auto F() -> decltype(&k)` and
+`decltype(&k) p;` of a static member function (`#!case DclDecltypeOfMemberAddress`), and
+`decltype(&S::k)` and `decltype(&S::v)`, pointers to members, of a function that isn't static and of
+a data member (`#!case DclDecltypeOfMemberAddressObject`).  A member declared later isn't found
+(`#!case DclDecltypeOfLaterMemberAddressRefused`), and an overloaded name doesn't say which function
+is meant (`#!case DclDecltypeOfOverloadedMemberAddressRefused`).
+
 ## auto
 
 ### auto variables
