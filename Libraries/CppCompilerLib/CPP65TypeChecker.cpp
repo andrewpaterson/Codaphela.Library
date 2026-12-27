@@ -3928,6 +3928,10 @@ SCPP65Type* CCPP65TypeChecker::NewExpression(CCPPSyntaxNewExpression* pcNew)
 		return NULL;
 	}
 
+	if (psType->InnermostElement()->IsClass() && !mpcBinder->ReachesAllocation(pcNew, psType->InnermostElement()->pcClass, pcAllocation))
+	{
+		return NULL;
+	}
 	if (IsArrayNew(pcNew))
 	{
 		return NewArray(pcNew, psType);
@@ -4029,7 +4033,8 @@ bool CCPP65TypeChecker::NewArrayBound(CCPPSyntax* pcBound)
 //////////////////////////////////////////////////////////////////////////
 //
 // delete pointer and delete[] pointer: void.  The pointer is to an object,
-// whose destructor may be called here.  [expr.delete] 1, 10
+// whose destructor, and its class's operator delete, may be called here.
+// [expr.delete] 1, 10
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::DeleteExpression(CCPPSyntaxDeleteExpression* pcDelete)
@@ -4058,7 +4063,7 @@ SCPP65Type* CCPP65TypeChecker::DeleteExpression(CCPPSyntaxDeleteExpression* pcDe
 		Error(pcDelete, "delete[] needs a pointer to an array's elements, not a void*");
 		return NULL;
 	}
-	if (psType->IsClass() && !(mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcDelete) && mpcBinder->ReachesDestructor(psType->pcClass, pcDelete)))
+	if (psType->IsClass() && !(mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcDelete) && mpcBinder->ReachesDestructor(psType->pcClass, pcDelete) && mpcBinder->ReachesDeallocation(pcDelete, psType->pcClass)))
 	{
 		return NULL;
 	}

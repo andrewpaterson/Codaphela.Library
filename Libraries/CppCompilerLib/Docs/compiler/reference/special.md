@@ -515,7 +515,11 @@ again, or leaving the block of an automatic object destroyed so, is undefined ([
 
 <!-- tests SpecialClassOperatorNew SpecialClassOperatorNewArray
 SpecialVirtualDestructorDeleteOperator SpecialSizedClassDelete
-SpecialClassOperatorNewHidesGlobalRefused TestCPPSpecialVirtualDeleteTaken -->
+SpecialClassOperatorNewHidesGlobalRefused TestCPPSpecialVirtualDeleteTaken
+SpecialClassOperatorNewReached SpecialClassOperatorNewPrivateRefused
+SpecialClassOperatorNewArrayPrivateRefused SpecialClassOperatorNewProtectedRefused
+SpecialClassOperatorDelete*PrivateRefused SpecialNewOperatorDeletePrivateRefused
+SpecialNewPlacementDeletePrivateRefused -->
 
 A class may declare its own `operator new`, `operator delete`, `operator new[]` and
 `operator delete[]`.  Each is a static member, whether or not `static` is written
@@ -530,6 +534,23 @@ object's own class, found where its destructor is defined ([class.free] p4, p6,
 `#!case SpecialVirtualDestructorDeleteOperator`).  A class's `operator delete` with a second
 [`size_t`] parameter is given the object's size (`#!case SpecialSizedClassDelete`).  Which function
 is called, and the sizes, in full: [Casts, typeid, new and delete](casts-and-memory.md#delete).
+
+They have their class's access as other members do ([class.free] p6).  The class's own members and
+friends use private ones (`#!case SpecialClassOperatorNewReached`); elsewhere `new S`
+(`#!case SpecialClassOperatorNewPrivateRefused`), `new S[2]`
+(`#!case SpecialClassOperatorNewArrayPrivateRefused`), `delete p`
+(`#!case SpecialClassOperatorDeletePrivateRefused`) and `delete[] p`
+(`#!case SpecialClassOperatorDeleteArrayPrivateRefused`) are refused, and so with protected ones
+(`#!case SpecialClassOperatorNewProtectedRefused`).  Two rules say which `operator delete` is asked
+for:
+
+- `delete p` asks for that of the class `p` points to, though its destructor is virtual and another
+  class's frees the object ([`CCPPBinder::ReachesDeallocation`],
+  `#!case SpecialClassOperatorDeleteVirtualPrivateRefused`).
+- `new` asks for the one that would free the memory if the constructor threw, as well as for the
+  `operator new` ([expr.new] p18, [`CCPPBinder::ReachesAllocation`]): the class's own
+  (`#!case SpecialNewOperatorDeletePrivateRefused`), or a placement one with the same arguments
+  (`#!case SpecialNewPlacementDeletePrivateRefused`).
 
 As they are static, C++14 refuses a virtual one ([class.free] p6); the compiler accepts
 `virtual void operator delete(void*)` (`#!case TestCPPSpecialVirtualDeleteTaken`).
@@ -1063,6 +1084,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
     ([Classes](classes.md#members-with-constructors)).
   - an object that is made and destroyed without a name, a temporary, an argument or what a function
     returns, of a class whose destructor is private or deleted (tried);
+  - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
+    can't reach its base's (tried);
   - a deleted virtual function overriding one that isn't, and the other way about (tried);
   - an array member of objects given values in parentheses, `X t[2];` and `t(3, 5)` (tried);
 - It refuses what C++14 takes:

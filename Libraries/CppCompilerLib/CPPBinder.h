@@ -301,6 +301,9 @@ public:
 	bool			IsLibraryAllocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation);
 	int				ArrayCountBytes(SCPP65Type* psElement, int iCountBytes);
 	CCPPFunction*	FindDeallocation(CCPPClass* pcClass, bool bArray, bool bSized = false);
+	CCPPFunction*	FindPlacementDeallocation(CCPPFunction* pcAllocation, bool bArray);
+	bool			ReachesAllocation(CCPPSyntaxNewExpression* pcNew, CCPPClass* pcClass, CCPPFunction* pcAllocation);
+	bool			ReachesDeallocation(CCPPSyntaxDeleteExpression* pcDelete, CCPPClass* pcClass);
 	bool			CopiesByConstructor(CCPPClass* pcClass, CCPPSyntax* pcSource);
 	bool			KeepsArrayCount(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psElement);
 	bool			IsAtAddress(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psType);

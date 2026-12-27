@@ -559,7 +559,7 @@ bool CCPP65IRFrontEnd::Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction
 	}
 	if (papcArguments->NumElements() > 1)
 	{
-		pcDeallocation = PlacementDeallocation(pcAllocation, bArray);
+		pcDeallocation = mpcUnit->GetBinder()->FindPlacementDeallocation(pcAllocation, bArray);
 		if (!pcDeallocation || (papcArguments->NumElements() - 1 > CPP65_IR_PART_VALUES))
 		{
 			return true;
@@ -595,45 +595,6 @@ bool CCPP65IRFrontEnd::Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction
 		psFree->uiValues = 1;
 	}
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The operator delete (or delete[]) that matches a placement allocation
-// function: of the same class (or both global), its parameters after the
-// pointer the same as the allocation function's after the size.  NULL if
-// there is none.  [expr.new] 20
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPP65IRFrontEnd::PlacementDeallocation(CCPPFunction* pcAllocation, bool bArray)
-{
-	CCPPFunction*	pcFunction;
-	int64			lliName;
-	size			uiParameters;
-	size			ui;
-	bool			bSame;
-
-	lliName = mpcUnit->GetOperatorName(CT_delete, bArray);
-	uiParameters = pcAllocation->mapsParameters.NumElements();
-	//noinspection ListByHand: a chain through the functions of one name, hanging off the unit's map of names (FirstFunctionOfName): a map of chains, no array per name.
-	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
-	{
-		if ((pcFunction->mpcClass != pcAllocation->mpcClass) || (pcFunction->mapsParameters.NumElements() != uiParameters))
-		{
-			continue;
-		}
-		bSame = pcFunction->mapsParameters.GetPtr(0)->Unqualified()->IsPointer();
-		for (ui = 1; bSame && (ui < uiParameters); ui++)
-		{
-			bSame = pcFunction->mapsParameters.GetPtr(ui)->Equals(pcAllocation->mapsParameters.GetPtr(ui));
-		}
-		if (bSame)
-		{
-			return pcFunction;
-		}
-	}
-	return NULL;
 }
 
 

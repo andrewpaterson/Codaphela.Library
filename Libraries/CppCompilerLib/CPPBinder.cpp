@@ -1460,6 +1460,91 @@ bool CCPPBinder::IsBuiltinPlacement(CArraySyntax* papcArguments)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The operator delete (or delete[]) that matches a placement allocation
+// function: of the same class (or both global), its parameters after the
+// pointer the same as the allocation function's after the size.  NULL if
+// there is none.  [expr.new] 20
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::FindPlacementDeallocation(CCPPFunction* pcAllocation, bool bArray)
+{
+	CCPPFunction*	pcFunction;
+	int64			lliName;
+	size			uiParameters;
+	size			ui;
+	bool			bSame;
+
+	lliName = mpcUnit->GetOperatorName(CT_delete, bArray);
+	uiParameters = pcAllocation->mapsParameters.NumElements();
+	//noinspection ListByHand: a chain through the functions of one name, hanging off the unit's map of names (FirstFunctionOfName): a map of chains, no array per name.
+	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
+	{
+		if ((pcFunction->mpcClass != pcAllocation->mpcClass) || (pcFunction->mapsParameters.NumElements() != uiParameters))
+		{
+			continue;
+		}
+		bSame = pcFunction->mapsParameters.GetPtr(0)->Unqualified()->IsPointer();
+		for (ui = 1; bSame && (ui < uiParameters); ui++)
+		{
+			bSame = pcFunction->mapsParameters.GetPtr(ui)->Equals(pcAllocation->mapsParameters.GetPtr(ui));
+		}
+		if (bSame)
+		{
+			return pcFunction;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a new expression may use the class's own functions: the
+// allocation function it chose (pcAllocation, NULL for one that is no
+// class's), and the class's operator delete (delete[]) that frees the
+// memory where the constructor throws: the one with the placement
+// arguments' types, or the one delete would call.  An error (and false) if
+// it may not.  [expr.new] 18, 20, [class.free] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::ReachesAllocation(CCPPSyntaxNewExpression* pcNew, CCPPClass* pcClass, CCPPFunction* pcAllocation)
+{
+	CCPPFunction*	pcDeallocation;
+	bool			bArray;
+
+	if (pcNew->mbGlobal)
+	{
+		return true;
+	}
+	bArray = mpcTypeChecker->IsArrayNew(pcNew);
+	if (!pcNew->mbPlacement)
+	{
+		pcDeallocation = FindDeallocation(pcClass, bArray);
+	}
+	else
+	{
+		pcDeallocation = pcAllocation ? FindPlacementDeallocation(pcAllocation, bArray) : NULL;
+	}
+	return mcAccess.CheckFunction(pcAllocation, pcClass, pcNew) && mcAccess.CheckFunction(pcDeallocation, pcClass, pcNew);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a delete expression may use the operator delete (delete[]) it
+// calls, the class's own: the one the pointer's class names, though the
+// object's own class frees one with a virtual destructor.  An error (and
+// false) if it may not.  [class.free] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::ReachesDeallocation(CCPPSyntaxDeleteExpression* pcDelete, CCPPClass* pcClass)
+{
+	return pcDelete->mbGlobal || mcAccess.CheckFunction(FindDeallocation(pcClass, pcDelete->mbArray), pcClass, pcDelete);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The deallocation function delete (or delete[], bArray) of an object of
 // pcClass calls (NULL for what is no class's, and for ::delete), or NULL
 // for the one that takes the pointer alone and is no class's, which is the
