@@ -22,6 +22,16 @@ static void TestPersonTasks(void)
 	{
 		AssertTrue(IsTaskSound(&gasPersonTasks[ui]));
 	}
+
+	//Whoever has nothing to do stands or sits about, or lies on their bed.
+	AssertTrue(IsTaskIdle(CTA_Linger));
+	AssertTrue(IsTaskIdle(PTA_SitAbout));
+	AssertFalse(IsTaskIdle(PTA_RestInBed));
+	AssertTrue(IsTaskAtRest(CTA_Linger));
+	AssertTrue(IsTaskAtRest(PTA_SitAbout));
+	AssertTrue(IsTaskAtRest(PTA_RestInBed));
+	AssertFalse(IsTaskAtRest(PTA_GoToBed));
+	AssertFalse(IsTaskAtRest(PTA_Television));
 }
 
 
