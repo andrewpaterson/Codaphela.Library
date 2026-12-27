@@ -499,6 +499,22 @@ bool CCPPSyntax::NamesObject(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name in a name used as an expression, or in object.name or
+// pointer->name.  NULL for any other expression.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxName* CCPPSyntax::GetWrittenName(void)
+{
+	if (GetKind() == CPPS_IdExpression)
+	{
+		return ((CCPPSyntaxIdExpression*)this)->mpcName;
+	}
+	return (GetKind() == CPPS_MemberExpression) ? ((CCPPSyntaxMemberExpression*)this)->mpcName : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether this is the operand of a decltype, or the right of a comma that
 // is (in brackets or not): what decltype asks only the type of, so a call
 // there makes no temporary.  [expr.call] 11, [dcl.type.simple] 5

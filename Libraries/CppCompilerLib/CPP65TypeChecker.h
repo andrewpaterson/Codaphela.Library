@@ -110,7 +110,7 @@ public:
 	bool			InitialisesReference(SCPP65Type* psTo, CCPPSyntax* pcOperand, CCPPSyntax* pcCast);
 	bool			Construct(SCPP65Type* psType, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 	bool			DefaultArgument(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, size uiParameter, CCPPSyntax* pcNode);
-	bool			BindsFunction(SCPP65Type* psReference, CCPPSyntaxIdExpression* pcFunction, CCPPSyntax* pcValue);
+	bool			BindsFunction(SCPP65Type* psReference, CCPPSyntax* pcFunction, CCPPSyntax* pcValue);
 	const char*		NotAPlace(CCPPSyntaxName* pcName);
 	void			VisitDefault(CCPPSyntax* pcNode) override;
 	void			VisitLiteralExpression(CCPPSyntaxLiteralExpression* pcNode) override;

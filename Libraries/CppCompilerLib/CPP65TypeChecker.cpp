@@ -458,7 +458,8 @@ SCPP65Type* CCPP65TypeChecker::Value(CCPPSyntax* pcExpression, SCPP65Type** ppsD
 SCPP65Type* CCPP65TypeChecker::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, bool bExplicit)
 {
 	CCPPBoundConversion			cBound;
-	CCPPSyntaxIdExpression*		pcFunctionName;
+	CCPPSyntax*					pcFunctionName;
+	CCPPSyntaxIdExpression*		pcMemberName;
 	SCPP65Type*					psMember;
 	SCPP65Type*					psConverted;
 	SCPP65Type*					psFunction;
@@ -472,11 +473,11 @@ SCPP65Type* CCPP65TypeChecker::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* ps
 	if (pcFunctionName)
 	{
 		//[over.over] 7, [conv.func] 1
-		psFunction = FunctionAddress(pcFunctionName, mpcUnit->GetFunctionName(pcFunctionName->mpcName), psTo->psBase);
+		psFunction = FunctionAddress(pcFunctionName, mpcUnit->GetFunctionName(pcFunctionName->GetWrittenName()), psTo->psBase);
 		return (psFunction && psFunction->psBase->Equals(psTo->psBase)) ? psTo : psFunction;
 	}
-	pcFunctionName = mpcBinder->MemberFunctionNameFor(pcExpression, psTo);
-	if (pcFunctionName && MemberAddress(pcFunctionName, psTo->psBase, &psMember))
+	pcMemberName = mpcBinder->MemberFunctionNameFor(pcExpression, psTo);
+	if (pcMemberName && MemberAddress(pcMemberName, psTo->psBase, &psMember))
 	{
 		return psMember;
 	}
@@ -1112,8 +1113,8 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 //
 // A function's name used as a value is its address.  An overloaded name needs the
 // type of the function wanted (psTarget, from a cast to a pointer to a function).
-// Class::f and, in a member function, f may be a static member function (of the
-// class or its bases); an unqualified name is looked for in the class first.
+// Class::f, object.f and, in a member function, f may be a static member function
+// (of the class or its bases); an unqualified name is looked for in the class first.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName, SCPP65Type* psTarget)
@@ -1122,7 +1123,7 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 	CCPPSyntaxName*		pcName;
 	bool				bOverloaded;
 
-	pcName = (pcNode && (pcNode->GetKind() == CPPS_IdExpression)) ? ((CCPPSyntaxIdExpression*)pcNode)->mpcName : NULL;
+	pcName = pcNode ? pcNode->GetWrittenName() : NULL;
 	pcFound = mpcBinder->FindAddressedFunction(pcName, lliName, psTarget, pcNode, &bOverloaded);
 	if (bOverloaded)
 	{
@@ -1148,6 +1149,10 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 	{
 		return NULL;
 	}
+	if (pcNode && (pcNode->GetKind() == CPPS_MemberExpression))
+	{
+		mpcUnit->GetCheck()->Resolved(pcName, pcFound);
+	}
 	return mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
 }
 
@@ -1159,11 +1164,11 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 // type.  [over.over] 1, [dcl.init.ref] 4, 5
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::BindsFunction(SCPP65Type* psReference, CCPPSyntaxIdExpression* pcFunction, CCPPSyntax* pcValue)
+bool CCPP65TypeChecker::BindsFunction(SCPP65Type* psReference, CCPPSyntax* pcFunction, CCPPSyntax* pcValue)
 {
 	SCPP65Type*	psPointer;
 
-	psPointer = FunctionAddress(pcFunction, mpcUnit->GetFunctionName(pcFunction->mpcName), psReference->psBase);
+	psPointer = FunctionAddress(pcFunction, mpcUnit->GetFunctionName(pcFunction->GetWrittenName()), psReference->psBase);
 	if (!psPointer)
 	{
 		return false;
@@ -2536,7 +2541,7 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 	SCPP65Type*				psType;
 	SCPP65Type*				psParameter;
 	CCPPSyntax*				pcArgument;
-	CCPPSyntaxIdExpression*	pcFunctionName;
+	CCPPSyntax*				pcFunctionName;
 
 	for (i = uiFrom; i > uiTo; i--)
 	{
@@ -2917,7 +2922,7 @@ SCPP65Type* CCPP65TypeChecker::CheckObject(SCPP65Type* psObject, CCPPSyntax* pcN
 //////////////////////////////////////////////////////////////////////////
 //
 // object.member and pointer->member: a field (a reference field is what it refers
-// to; a const object's fields are const) or a static data member.
+// to; a const object's fields are const) or a static member, a function too.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::MemberPlace(CCPPSyntaxMemberExpression* pcMember)
@@ -2925,6 +2930,7 @@ SCPP65Type* CCPP65TypeChecker::MemberPlace(CCPPSyntaxMemberExpression* pcMember)
 	CCPPBoundName	cBound;
 	SCPP65Type*		psType;
 	size			uiErrors;
+	bool			bMember;
 
 	if (pcMember->mbArrow)
 	{
@@ -2942,10 +2948,17 @@ SCPP65Type* CCPP65TypeChecker::MemberPlace(CCPPSyntaxMemberExpression* pcMember)
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
 	if (!mpcBinder->BindMember(psType->pcClass, pcMember->mpcName, pcMember, &cBound))
 	{
-		if (mpcDiagnostics->GetErrors()->NumErrors() == uiErrors)
+		if (mpcDiagnostics->GetErrors()->NumErrors() != uiErrors)
 		{
-			Error(pcMember, "The class has no member of that name");
+			return NULL;
 		}
+		if (mpcBinder->NamesStaticFunction(pcMember))
+		{
+			psType = FunctionAddress(pcMember, mpcUnit->GetFunctionName(pcMember->mpcName->GetLast()), NULL);
+			return psType ? psType->psBase : NULL;
+		}
+		bMember = !psType->pcClass->IsBeingMade() && mpcUnit->GetNames()->HasMember(psType->pcClass, mpcUnit->GetFunctionName(pcMember->mpcName->GetLast()));
+		Error(pcMember, bMember ? "A member function that isn't static can only be called" : "The class has no member of that name");
 		return NULL;
 	}
 	mpcUnit->GetCheck()->Resolved(pcMember->mpcName, cBound.mpcSymbol);
@@ -4771,7 +4784,7 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::InitialiseReference(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode)
 {
-	CCPPSyntaxIdExpression*	pcFunctionName;
+	CCPPSyntax*				pcFunctionName;
 	SCPP65Type*				psValue;
 
 	pcFunctionName = psType->psBase->IsFunction() ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;

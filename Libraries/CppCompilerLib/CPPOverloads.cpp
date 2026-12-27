@@ -519,6 +519,7 @@ void CCPPOverloads::GetConversionsTo(CCPPClass* pcClass, SCPP65Type* psNamed, CA
 int CCPPOverloads::OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
 {
 	CCPPSyntaxIdExpression*	pcFunction;
+	CCPPSyntax*				pcNamed;
 	CCPPFunction*			pcFound;
 	CCPPClass*				pcClass;
 	CCPPClass*				pcOwner;
@@ -540,20 +541,20 @@ int CCPPOverloads::OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
 		}
 		return mpcUnit->GetClasses()->IsDerived(psPointer->WithoutReference()->pcClass, pcOwner, NULL) ? CPPCR_Conversion : CPPCR_None;
 	}
-	pcFunction = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
-	if (!pcFunction)
+	pcNamed = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
+	if (!pcNamed)
 	{
 		return CPPCR_None;
 	}
 	if (!psPointer->IsReference() || !psPointer->psBase->IsFunction())
 	{
 		psPointer = psPointer->WithoutReference();
-		if (!psPointer->IsPointer() || psPointer->IsMemberPointer() || !psPointer->psBase || !psPointer->psBase->IsFunction())
+		if (!psPointer->IsFunctionPointer())
 		{
 			return CPPCR_None;
 		}
 	}
-	pcFound = FindAddressedFunction(pcFunction->mpcName, mpcUnit->GetFunctionName(pcFunction->mpcName), psPointer->psBase, pcFunction, &bOverloaded);
+	pcFound = FindAddressedFunction(pcNamed->GetWrittenName(), mpcUnit->GetFunctionName(pcNamed->GetWrittenName()), psPointer->psBase, pcNamed, &bOverloaded);
 	return (pcFound && psPointer->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound))) ? CPPCR_Exact : CPPCR_None;
 }
 
@@ -1939,15 +1940,15 @@ void CCPPOverloads::AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScop
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces)
 {
-	CCPPSyntaxIdExpression*	pcFunctionName;
-	size					i;
+	CCPPSyntax*	pcFunctionName;
+	size		i;
 
 	for (i = 0; papcArguments && (i < papcArguments->NumElements()); i++)
 	{
 		pcFunctionName = mpcUnit->GetBinder()->FunctionNameOf(papcArguments->GetPtr(i));
-		if (pcFunctionName)
+		if (pcFunctionName && (pcFunctionName->GetKind() == CPPS_IdExpression))
 		{
-			AddOverloadSetNamespaces(pcFunctionName->mpcName, pcNamespaces);
+			AddOverloadSetNamespaces(pcFunctionName->GetWrittenName(), pcNamespaces);
 		}
 		else
 		{
@@ -2132,8 +2133,9 @@ CCPPFunction* CCPPOverloads::FindAssociatedFunction(CCPPSyntaxName* pcName, int6
 // The function a name's address is of: a static member of the class that
 // qualifies it, or, for a name nothing qualifies, of the class of the
 // function being written or of one that class is nested in, or a function
-// it can name.  The one of psTarget's type, else the only one; *pbOverloaded is
-// set when the name has several and psTarget doesn't pick one.
+// it can name; and where pcNode is object.name, of the object's class.  The one
+// of psTarget's type, else the only one; *pbOverloaded is set when the name has
+// several and psTarget doesn't pick one.
 // [basic.lookup.unqual] 7, 8, [basic.lookup.qual] 4
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2153,7 +2155,12 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	*pbOverloaded = false;
 	pcClass = NULL;
 	bQualified = pcName && pcName->IsQualifiedByClass();
-	if (bQualified)
+	if (pcNode && (pcNode->GetKind() == CPPS_MemberExpression))
+	{
+		pcClass = mpcUnit->GetBinder()->MemberLookupClass((CCPPSyntaxMemberExpression*)pcNode);
+		bQualified = true;
+	}
+	else if (bQualified)
 	{
 		mpcDiagnostics->BeginQuiet();
 		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcNode);
@@ -2226,7 +2233,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* papsDest)
 {
-	CCPPSyntaxIdExpression*	pcId;
+	CCPPSyntax*				pcId;
 	CCPPSyntaxName*			pcName;
 	CCPPClass*				pcClass;
 	CCPPFunction*			pcFunction;
@@ -2235,12 +2242,21 @@ void CCPPOverloads::GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* 
 	int64					lliName;
 
 	pcId = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
-	if (!pcId || pcId->mpcName->GetLast()->mbTemplateArguments)
+	if (!pcId || pcId->GetWrittenName()->GetLast()->mbTemplateArguments)
 	{
 		return;
 	}
-	pcName = pcId->mpcName;
+	pcName = pcId->GetWrittenName();
 	lliName = mpcUnit->GetFunctionName(pcName);
+	if (pcId->GetKind() == CPPS_MemberExpression)
+	{
+		pcClass = mpcUnit->GetBinder()->MemberLookupClass((CCPPSyntaxMemberExpression*)pcId);
+		if (pcClass)
+		{
+			GetMemberTypes(pcClass, lliName, false, papsDest);
+		}
+		return;
+	}
 	mpcDiagnostics->BeginQuiet();
 	pcClass = pcName->IsQualifiedByClass() ? mpcUnit->GetNames()->NameQualifierClass(pcName, pcId) : (pcName->IsQualified() ? NULL : mpcUnit->GetClosures()->MemberClass());
 	mpcDiagnostics->EndQuiet();
@@ -2335,6 +2351,37 @@ void CCPPOverloads::GetAddressedTemplates(int64 lliName, CCPPOverloadScopes* pcN
 		}
 		papcDest->Add(pcTemplate);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class, or a base, has a static member function of the name,
+// or a template of one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::HasStaticFunction(CCPPClass* pcClass, int64 lliName)
+{
+	CArrayCPPTemplates	apcTemplates;
+	size				i;
+	bool				bFound;
+
+	if (FindMemberFunction(pcClass, lliName, NULL, true, NULL, &bFound) || bFound)
+	{
+		return true;
+	}
+	apcTemplates.Init();
+	GetMemberTemplates(pcClass, lliName, &apcTemplates);
+	for (i = 0; !bFound && (i < apcTemplates.NumElements()); i++)
+	{
+		bFound = apcTemplates.GetPtr(i)->mbStatic;
+	}
+	apcTemplates.Kill();
+	for (i = 0; !bFound && (i < pcClass->macBases.NumElements()); i++)
+	{
+		bFound = HasStaticFunction(pcClass->macBases.Get(i)->pcClass, lliName);
+	}
+	return bFound;
 }
 
 

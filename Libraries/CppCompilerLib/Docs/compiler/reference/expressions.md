@@ -786,7 +786,7 @@ refused (`#!case PseudoDestructorNotCalledRefused`).
 <!-- tests MemberAccessForms MemberAccessObjectEvaluated MemberAccessCategories
 MemberAccessConstWriteRefused MemberAccessConstPointerWriteRefused MemberAccessDotOnPointerRefused
 MemberAccessArrowOnObjectRefused MemberAccessIncompleteRefused MemberAccessNoSuchMemberRefused
-MemberAccessNestedTypeRefused ExprMemberVariableTemplate -->
+MemberAccessNestedTypeRefused ExprMemberVariableTemplate ExprStaticMemberFunctionValue* -->
 
 `x.m` names a member of the object `x`, and `p->m` is `(*p).m` for a pointer `p` ([expr.ref] p2).
 The member may be a data member, a member function to be called, a static member, an enumerator,
@@ -796,6 +796,14 @@ name begins its arguments (`#!case ExprMemberVariableTemplate`).  The object bef
 always worked out, even for a static member or an enumerator: `Next()->s` and `Global().E` call
 the function ([expr.ref] p1, `#!case MemberAccessObjectEvaluated`).
 
+A static member function named so is the function, called or not ([expr.ref] p4): `auto p = s.k;`,
+`int (*p)(int) = &s.k;`, `this->k` returned, `decltype(s.k)` and an argument `Go(s.k)`
+(`#!case ExprStaticMemberFunctionValue`), the object worked out first
+(`#!case ExprStaticMemberFunctionValueObject`).  Of an overloaded one, or a template, it is the one
+whose type is wanted (`#!case ExprStaticMemberFunctionValueOverload`), and refused where nothing says
+which (`#!case ExprStaticMemberFunctionValueOverloadRefused`), as is a private one
+(`#!case ExprStaticMemberFunctionValuePrivateRefused`).
+
 The result's type and category ([expr.ref] p4):
 
 | Member | `x.m` of an lvalue `x` | `x.m` of a prvalue or xvalue `x` |
@@ -804,6 +812,7 @@ The result's type and category ([expr.ref] p4):
 | A `mutable` member | an lvalue `T`, not `const` | an xvalue |
 | A reference member `T&` | an lvalue `T`: the object referred to | the same |
 | A static data member | an lvalue: the member | the same |
+| A static member function | an lvalue: the function | the same |
 | An enumerator | a prvalue | the same |
 
 So `cs.m` of a `const S cs` is `const int`, `pv->m` through a `volatile S*` is `volatile int`,
@@ -896,9 +905,7 @@ section:
 - It accepts what C++14 refuses: a default capture, `[&]` or `[=]`, on a lambda at namespace scope
   ([Captures](#captures)), and `[this]` on one in a data member's initialiser ([this](#this)).
 - It refuses what C++14 takes: a `constexpr` local of a floating type read in a lambda that doesn't
-  capture it ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)); and a
-  static member function named through an object where it isn't called, `auto p = s.k;` and
-  `this->k`: `S::k` is taken (tried).
+  capture it ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)).
 - A parameter of some classes is destroyed when the call's full expression ends, not as the function
   returns ([Calling Conventions](calling.md#objects-passed-by-value)).
 

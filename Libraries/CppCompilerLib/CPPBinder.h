@@ -305,6 +305,8 @@ public:
 	CCPPFunction*	FindIntegerConversion(CCPPClass* pcClass, CCPPSyntax* pcNode);
 
 	CCPPClass*				MemberObjectClass(CCPPSyntaxMemberExpression* pcMember);
+	CCPPClass*				MemberLookupClass(CCPPSyntaxMemberExpression* pcMember);
+	bool					NamesStaticFunction(CCPPSyntaxMemberExpression* pcMember);
 	bool					BindMemberOf(CCPPSyntaxMemberExpression* pcMember, CCPPBoundName* pcBound);
 	CCPPSymbol*				MemberEnumerator(CCPPSyntaxMemberExpression* pcMember, CCPPClass** ppcClass = NULL);
 	CCPPVariable*			MemberStatic(CCPPSyntaxMemberExpression* pcMember);
@@ -322,9 +324,9 @@ public:
 	bool					IsNamed(int64 lliName, const char* szName);
 	bool					IsStdName(int64 lliName, CCPPScope* pcScope, const char* szName);
 
-	CCPPSyntaxIdExpression*	FunctionNameFor(CCPPSyntax* pcExpression, SCPP65Type* psTo);
+	CCPPSyntax*				FunctionNameFor(CCPPSyntax* pcExpression, SCPP65Type* psTo);
 	CCPPSyntaxIdExpression*	MemberFunctionNameFor(CCPPSyntax* pcExpression, SCPP65Type* psTo);
-	CCPPSyntaxIdExpression*	FunctionNameOf(CCPPSyntax* pcExpression);
+	CCPPSyntax*				FunctionNameOf(CCPPSyntax* pcExpression);
 	CCPPSyntaxIdExpression*	MemberPointerName(CCPPSyntaxUnaryExpression* pcAddress);
 protected:
 	ECPPCalledObject	CalledObject(CCPPSyntax* pcObject, bool bArrow);

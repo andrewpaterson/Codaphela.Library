@@ -1223,9 +1223,9 @@ bool CCPP65IRFrontEnd::ReferenceAddress(SCPP65IRPlace* psPlace, SCPP65Type* psRe
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ReferredPlace(CCPPSyntax* pcExpression, SCPP65Type* psReference, SCPP65IRPlace* psPlace)
 {
-	CCPPSyntaxIdExpression*	pcName;
-	SCPP65IRValue			sAddress;
-	bool					bBinds;
+	CCPPSyntax*		pcName;
+	SCPP65IRValue	sAddress;
+	bool			bBinds;
 
 	pcName = psReference->psBase->IsFunction() ? mpcUnit->GetBinder()->FunctionNameOf(pcExpression) : NULL;
 	if (!pcName)

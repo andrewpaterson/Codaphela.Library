@@ -547,7 +547,7 @@ protected:
 	bool			PointerConstant(CCPPVariable* pcVariable, SCPP65IRValue* psValue);
 	bool			MemberConstant(CCPPSyntaxMemberExpression* pcMember, CCPPVariable* pcVariable, SCPPConstant* psConstant, SCPP65IRValue* psValue);
 	bool			FunctionName(CCPPSyntaxIdExpression* pcId, SCPP65IRValue* psValue);
-	bool			FunctionAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue);
+	bool			FunctionAddress(CCPPSyntax* pcFunction, SCPP65Type* psTarget, SCPP65IRValue* psValue);
 	bool			MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue, bool* pbMember);
 	SIRReference	MemberFunctionPointer(CCPPFunction* pcFunction);
 	SIRReference	FieldPointer(int iOffset);

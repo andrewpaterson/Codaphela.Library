@@ -150,6 +150,7 @@ public:
 	bool					GetMemberTypes(CCPPClass* pcClass, int64 lliName, bool bAddress, CArrayCPP65Types* papsDest);
 	void					GetAddressedTemplates(int64 lliName, CCPPOverloadScopes* pcNamespaces, CArrayCPPTemplates* papcDest);
 	void					GetMemberTemplates(CCPPClass* pcClass, int64 lliName, CArrayCPPTemplates* papcDest);
+	bool					HasStaticFunction(CCPPClass* pcClass, int64 lliName);
 	CCPPFunction*			AddressedInstance(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPOverloadScopes* pcNamespaces, CCPPSyntax* pcNode, bool* pbAmbiguous);
 	CCPPFunction*			InstanceOfType(CArrayCPPTemplates* papcTemplates, CArraySyntax* papcExplicit, SCPP65Type* psTarget, CCPPSyntax* pcNode, bool* pbAmbiguous);
 	CCPPFunction*			FindImplicitAssignment(CCPPClass* pcClass, SCPP65Type* psTarget, size* puiAssignments);

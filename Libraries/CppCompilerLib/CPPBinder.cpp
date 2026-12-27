@@ -3339,14 +3339,18 @@ bool CCPPBinder::CanName(CCPPSymbol* pcMember, CCPPSyntaxName* pcName)
 //
 // The class a qualified name names its member in, E in E::s: the naming
 // class its access is asked of, so a member or friend of E names what E
-// reaches of its bases' as E::s.  NULL for a name that no class qualifies.
-// [class.access.base] 5
+// reaches of its bases' as E::s.  In object.s (pcNode) it is the object's.
+// NULL for a name that no class qualifies.  [class.access.base] 5
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPBinder::NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 {
 	CCPPSyntaxNameComponent*	pcQualifier;
 
+	if (pcNode && (pcNode->GetKind() == CPPS_MemberExpression))
+	{
+		return MemberLookupClass((CCPPSyntaxMemberExpression*)pcNode);
+	}
 	pcQualifier = (pcName && (pcName->macpComponents.NumElements() >= 2)) ? pcName->GetQualifier() : NULL;
 	if (!pcQualifier || !pcQualifier->mpcSymbol)
 	{
@@ -3532,6 +3536,51 @@ CCPPClass* CCPPBinder::MemberObjectClass(CCPPSyntaxMemberExpression* pcMember)
 		psObject = psObject->IsPointer() ? psObject->psBase : NULL;
 	}
 	return (psObject && psObject->IsClass()) ? psObject->pcClass : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class the member of object.member is looked for in, complete: the
+// object's, or the base that qualifies the name, object.Base::member.  NULL
+// if there is none.  Nothing is reported.  [basic.lookup.classref] 4
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPBinder::MemberLookupClass(CCPPSyntaxMemberExpression* pcMember)
+{
+	CCPPClass*	pcClass;
+
+	pcClass = MemberObjectClass(pcMember);
+	if (!pcClass || pcClass->IsBeingMade())
+	{
+		return NULL;
+	}
+	mpcDiagnostics->BeginQuiet();
+	if (pcMember->mpcName->IsQualifiedByClass())
+	{
+		pcClass = mcNames.QualifierClass(pcClass, pcMember->mpcName->GetQualifier(), pcMember);
+	}
+	pcClass = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcMember)) ? pcClass : NULL;
+	mpcDiagnostics->EndQuiet();
+	return pcClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the member of object.member is a static member function, or a
+// template of one, which it names without calling it.  [expr.ref] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::NamesStaticFunction(CCPPSyntaxMemberExpression* pcMember)
+{
+	CCPPClass*	pcClass;
+	int64		lliName;
+	int			iOffset;
+
+	lliName = (pcMember->mpcName->GetLast()->meKind != CPPNC_Destructor) ? mpcUnit->GetFunctionName(pcMember->mpcName->GetLast()) : -1;
+	pcClass = (lliName != -1) ? MemberLookupClass(pcMember) : NULL;
+	return pcClass && !pcClass->FindField(lliName, &iOffset) && mcOverloads.HasStaticFunction(pcClass, lliName);
 }
 
 
@@ -3966,9 +4015,9 @@ bool CCPPBinder::IsStdName(int64 lliName, CCPPScope* pcScope, const char* szName
 // for any other expression or type.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntaxIdExpression* CCPPBinder::FunctionNameFor(CCPPSyntax* pcExpression, SCPP65Type* psTo)
+CCPPSyntax* CCPPBinder::FunctionNameFor(CCPPSyntax* pcExpression, SCPP65Type* psTo)
 {
-	if (!pcExpression || !psTo || !psTo->IsPointer() || !psTo->psBase || !psTo->psBase->IsFunction() || psTo->IsMemberPointer())
+	if (!pcExpression || !psTo || !psTo->IsFunctionPointer())
 	{
 		return NULL;
 	}
@@ -4018,10 +4067,10 @@ CCPPSyntaxIdExpression* CCPPBinder::MemberPointerName(CCPPSyntaxUnaryExpression*
 //////////////////////////////////////////////////////////////////////////
 //
 // f or &f: the name of a function (overloaded or not) or an operator
-// function's, else NULL.
+// function's, or object.f, f a static member function, else NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
+CCPPSyntax* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
 {
 	CCPPSyntax*				pcFunction;
 	CCPPSyntaxIdExpression*	pcId;
@@ -4031,6 +4080,10 @@ CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
 	if (!pcFunction)
 	{
 		pcFunction = CPPSkipParentheses(pcExpression);
+	}
+	if (pcFunction && (pcFunction->GetKind() == CPPS_MemberExpression))
+	{
+		return NamesStaticFunction((CCPPSyntaxMemberExpression*)pcFunction) ? pcFunction : NULL;
 	}
 	if (!pcFunction || (pcFunction->GetKind() != CPPS_IdExpression))
 	{

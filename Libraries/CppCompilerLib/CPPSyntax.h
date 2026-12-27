@@ -32,6 +32,7 @@ class CCPPSyntaxVisitor;
 class CCPPScope;
 class CCPPSymbol;
 class CCPPSyntaxParameter;
+class CCPPSyntaxName;
 
 
 typedef CArrayTemplatePtr<CCPPSyntax>	CArraySyntax;
@@ -123,6 +124,7 @@ public:
 			bool		IsMemberPointerOperator(void);
 			bool		NamesFunction(void);
 			bool		NamesObject(void);
+			CCPPSyntaxName*	GetWrittenName(void);
 			bool		IsDecltypeOperand(void);
 			bool		IsInUnevaluatedOperand(void);
 			bool		NamesTemplateParameter(void);

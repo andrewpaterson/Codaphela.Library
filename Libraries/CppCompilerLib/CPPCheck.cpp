@@ -1730,7 +1730,7 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	SCPP65Type*				psValue;
 	CArraySyntax			apcValue;
 	CArraySyntax*			papcArguments;
-	CCPPSyntaxIdExpression*	pcFunctionName;
+	CCPPSyntax*				pcFunctionName;
 	CCPPBoundConstruction	cBound;
 	bool					bResult;
 
@@ -1760,7 +1760,7 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 		return false;
 	}
 	pcFunctionName = (psReturn->IsReference() && psReturn->psBase->IsFunction()) ? mpcBinder->FunctionNameOf(pcReturn->mpcValue) : NULL;
-	if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+	if (pcFunctionName && (pcFunctionName->GetWrittenName()->mpcSymbol || (pcFunctionName->GetKind() == CPPS_MemberExpression)))
 	{
 		mpcDiagnostics->BeginLoud();
 		bResult = mpcTypeChecker->BindsFunction(psReturn, pcFunctionName, pcReturn->mpcValue);

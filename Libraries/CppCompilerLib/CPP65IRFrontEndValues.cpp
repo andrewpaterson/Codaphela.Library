@@ -105,12 +105,13 @@ bool CCPP65IRFrontEnd::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP
 bool CCPP65IRFrontEnd::OverloadAddress(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue, bool* pbAddress)
 {
 	CCPPSyntaxIdExpression*	pcName;
+	CCPPSyntax*				pcFunction;
 
-	pcName = mpcUnit->GetBinder()->FunctionNameFor(pcExpression, psTo);
-	*pbAddress = pcName != NULL;
-	if (pcName)
+	pcFunction = mpcUnit->GetBinder()->FunctionNameFor(pcExpression, psTo);
+	*pbAddress = pcFunction != NULL;
+	if (pcFunction)
 	{
-		if (!FunctionAddress(pcName, psTo->psBase, psValue))
+		if (!FunctionAddress(pcFunction, psTo->psBase, psValue))
 		{
 			return Unsupported(__FILE__, __LINE__);
 		}
@@ -277,6 +278,10 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		if (pcVariable && IsPointerConstant(pcVariable))
 		{
 			return StaticMemberObject((CCPPSyntaxMemberExpression*)pcExpression, &psObject) && PointerConstant(pcVariable, psValue);
+		}
+		if (psType->IsFunctionPointer() && mpcUnit->GetBinder()->NamesStaticFunction((CCPPSyntaxMemberExpression*)pcExpression))
+		{
+			return FunctionAddress(pcExpression, NULL, psValue);
 		}
 		break;
 	case CPPS_ThisExpression:
@@ -810,26 +815,31 @@ bool CCPP65IRFrontEnd::FunctionName(CCPPSyntaxIdExpression* pcId, SCPP65IRValue*
 //////////////////////////////////////////////////////////////////////////
 //
 // A function's name used as a value is its address: Class::f and, in a member function, f may be a static
-// member function (of the class or its bases).  An overloaded name needs
-// the type of the function wanted (psTarget, from a cast).
+// member function (of the class or its bases), as object.f is, whose object is worked out first.  An overloaded
+// name needs the type of the function wanted (psTarget, from a cast).  [expr.ref] 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::FunctionAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue)
+bool CCPP65IRFrontEnd::FunctionAddress(CCPPSyntax* pcFunction, SCPP65Type* psTarget, SCPP65IRValue* psValue)
 {
 	CCPPFunction*		pcFound;
 	CCPPSyntaxName*		pcName;
+	SCPP65Type*			psObject;
 	int64				lliName;
 	bool				bOverloaded;
 
-	pcName = pcId->mpcName;
+	pcName = pcFunction->GetWrittenName();
 	lliName = mpcUnit->GetFunctionName(pcName);
-	pcFound = mpcUnit->GetBinder()->FindAddressedFunction(pcName, lliName, psTarget, pcId, &bOverloaded);
+	pcFound = mpcUnit->GetBinder()->FindAddressedFunction(pcName, lliName, psTarget, pcFunction, &bOverloaded);
 	if (bOverloaded || !pcFound)
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
 	//(A value given to a member in a constructor's list hasn't been typed: that it may not be named is said here.)
-	mpcUnit->GetBinder()->ReachesFunction(pcFound, mpcUnit->GetBinder()->NamingClass(pcName, pcId), pcId);
+	mpcUnit->GetBinder()->ReachesFunction(pcFound, mpcUnit->GetBinder()->NamingClass(pcName, pcFunction), pcFunction);
+	if ((pcFunction->GetKind() == CPPS_MemberExpression) && !StaticMemberObject((CCPPSyntaxMemberExpression*)pcFunction, &psObject))
+	{
+		return false;
+	}
 	psValue->sValue = FunctionSymbol(pcFound);
 	psValue->psType = mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
 	return true;
@@ -1942,16 +1952,28 @@ bool CCPP65IRFrontEnd::PointerConstant(CCPPVariable* pcVariable, SCPP65IRValue* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// object.field and pointer->field (a static member is its variable).
+// object.field and pointer->field (a static member is its variable, or the function it is).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::MemberPlace(CCPPSyntaxMemberExpression* pcMember, SCPP65IRPlace* psPlace)
 {
 	CCPPBoundName	cBound;
 	SCPP65Type*		psType;
+	SCPP65IRValue	sAddress;
 	SIRReference	sObject;
 
 	psPlace->psBitField = NULL;
+	psType = mpcUnit->GetTypeChecker()->TypeOf(pcMember);
+	if (psType && psType->IsFunctionPointer() && mpcUnit->GetBinder()->NamesStaticFunction(pcMember))
+	{
+		if (!FunctionAddress(pcMember, NULL, &sAddress))
+		{
+			return false;
+		}
+		psPlace->sAddress = sAddress.sValue;
+		psPlace->psType = sAddress.psType->psBase;
+		return true;
+	}
 	if (!(mpcUnit->GetBinder()->MemberStatic(pcMember) ? StaticMemberObject(pcMember, &psType) : MemberObject(pcMember, &psType, &sObject)))
 	{
 		return false;

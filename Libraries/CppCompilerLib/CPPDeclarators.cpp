@@ -804,6 +804,10 @@ SCPP65Type* CCPPDeclarators::EntityType(CCPPSyntax* pcOperand)
 		}
 		mpcUnit->GetBinder()->BindName((CCPPSyntaxIdExpression*)pcOperand, &cBound);
 	}
+	else if ((pcOperand->GetKind() == CPPS_MemberExpression) && mpcUnit->GetBinder()->NamesStaticFunction((CCPPSyntaxMemberExpression*)pcOperand))
+	{
+		cBound.meWhat = CPPBN_Function;
+	}
 	else if ((pcOperand->GetKind() != CPPS_MemberExpression) || !mpcUnit->GetBinder()->BindMemberOf((CCPPSyntaxMemberExpression*)pcOperand, &cBound))
 	{
 		return NULL;
@@ -814,7 +818,7 @@ SCPP65Type* CCPPDeclarators::EntityType(CCPPSyntax* pcOperand)
 	case CPPBN_Variable:
 		return cBound.mpcVariable->mpsType;
 	case CPPBN_Function:
-		//T::k, which the arguments make a function: the parser didn't know it for one.
+		//T::k, which the arguments make a function: the parser didn't know it for one.  Or object.k.
 		psType = mpcUnit->GetTypeChecker()->TypeOf(pcOperand);
 		return (psType && psType->IsPointer()) ? psType->psBase : NULL;
 	case CPPBN_EnclosingConstant:

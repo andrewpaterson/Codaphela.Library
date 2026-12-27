@@ -104,6 +104,17 @@ bool SCPP65Type::IsMemberPointer(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pointer to a function that is no member of an object.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPP65Type::IsFunctionPointer(void) const
+{
+	return IsPointer() && psBase && psBase->IsFunction();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A pointer to a member function: the function's address and, above it,
 // what is added to the object's address for the function's this (the
 // function may be a base's, further on in the object).  A pointer to a
