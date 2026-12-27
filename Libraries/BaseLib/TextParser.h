@@ -74,7 +74,6 @@ public:
 	void			PushPosition(void);
 	void			PopPosition(void);
 	void			PassPosition(void);
-	bool			IsWhitespace(char cCurrent);
 	void			PassPositions(size iNum);
 	STextPosition*	GetPosition(STextPosition* psPosition);
 	void			SetPosition(STextPosition* psPosition);

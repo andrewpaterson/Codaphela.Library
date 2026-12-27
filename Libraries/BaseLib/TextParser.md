@@ -187,11 +187,6 @@ it when what it tried wasn't there.
 Takes the last saved position off the stack and stays where the parse got to.  A parser calls it when what it tried
 was there.
 
-### [`CTextParser::IsWhitespace`]
-
-Whether cCurrent is a space, a line feed or a tab.  It is the class's own test, not the config's, and nothing
-calls it.
-
 ### [`CTextParser::PassPositions`]
 
 Takes the last iNum saved positions off the stack and stays where the parse got to: PassPosition, iNum times.  Only a
