@@ -358,7 +358,7 @@ uint32 CIRInterpreter::SymbolObject(CIRModule* pcModule, uint32 uiSymbol)
 	for (i = 1; i < masObjects.NumElements(); i++)
 	{
 		psObject = masObjects.Get(i);
-		if (((psObject->uiKind == IROB_Global) || (psObject->uiKind == IROB_Function) || (psObject->uiKind == IROB_Unknown)) && psObject->szName.Equals(szName))
+		if (IsIRSymbolObject(psObject->uiKind) && psObject->szName.Equals(szName))
 		{
 			return (uint32)i;
 		}

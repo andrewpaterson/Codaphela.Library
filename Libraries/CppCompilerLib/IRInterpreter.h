@@ -65,6 +65,10 @@ enum EIRObjectKind
 };
 
 
+//Whether an object of the kind is a symbol's, so a pointer to it is the symbol's name.
+inline bool IsIRSymbolObject(uint8 uiKind) { return (uiKind == IROB_Global) || (uiKind == IROB_Function) || (uiKind == IROB_Unknown); }
+
+
 //Something a pointer can point into: its bytes as the target lays them out (little end first), which of them have
 //a value yet, and which are a pointer's.
 struct SIRObject

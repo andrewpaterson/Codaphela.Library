@@ -1642,7 +1642,7 @@ bool CCPPConstants::PointerData(SIRObject* psObject, size uiOffset, int iPointer
 	}
 
 	psTarget = mcInterpreter.GetObject(uiTarget);
-	if (psTarget->bDead || (psTarget->szName.Length() == 0) || ((psTarget->uiKind != IROB_Global) && (psTarget->uiKind != IROB_Function) && (psTarget->uiKind != IROB_Unknown)))
+	if (psTarget->bDead || (psTarget->szName.Length() == 0) || !IsIRSymbolObject(psTarget->uiKind))
 	{
 		return false;
 	}
