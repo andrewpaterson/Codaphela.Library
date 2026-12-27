@@ -81,12 +81,13 @@ public:
 	bool					TakesTemplate(CCPPSyntaxTypeParameter* pcParameter, SCPPBinding* psArgument, CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
 	bool					IsPackParameter(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiIndex);
 	bool					NamedTemplate(SCPPBinding* psBinding, CCPPSyntaxName* pcName);
+	bool					ArgumentTemplate(CCPPSyntax* pcArgument, SCPPBinding* psBinding);
 
 protected:
 	CCPPTemplateArguments*	BindParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, SCPPArgumentSources* psSources);
 	bool					BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources);
 	bool					BindParameter(CCPPSyntax* pcParameter, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
-	bool					BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources);
+	bool					BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
 	bool					BindTypeParameter(CCPPSyntaxTypeParameter* pcType, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
 	bool					BindValueParameter(CCPPSyntaxParameter* pcValue, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
 	void					EnterDefault(CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
@@ -97,7 +98,10 @@ protected:
 	bool					BindEntity(SCPPTemplateValue* psValue, SCPPExpandedArgument* psArgument, SCPP65Type* psWanted);
 	bool					BindDeduced(SCPPTemplateValue* psValue, SCPPTemplateValue* psDeduced, SCPP65Type* psWanted, CCPPSyntax* pcNode);
 	void					MemberTemplate(SCPPBinding* psBinding, CCPPSyntaxName* pcName);
-	bool					BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments);
+	CCPPSyntaxName*			ArgumentName(CCPPSyntax* pcArgument);
+	bool					BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, const SCPPBinding* psKnown, CCPPSyntax* pcNode, CChars* pszArguments);
+	bool					BindTemplateArgument(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, const SCPPBinding* psKnown, SCPPArgumentSources* psSources);
+	bool					BindTemplatePack(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources);
 	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources);
 	SCPPDeducedPack*		DeducedPack(CArrayCPPDeducedPacks* pasPacks, size uiParameter);
 	bool					BindValuePack(CCPPSyntaxParameter* pcValue, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources);

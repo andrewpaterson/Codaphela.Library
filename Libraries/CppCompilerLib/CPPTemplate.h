@@ -43,6 +43,7 @@ enum ECPPTemplateEntity
 	CPPTE_Function,		//A function, or a member function.
 	CPPTE_Field,		//A field, for a pointer to a member.
 	CPPTE_Parameter,	//A parameter that stands for itself (CCPPInstantiator::BindAsItself), of any type.
+	CPPTE_Template,		//A class template or an alias template: one of a pack of templates, or one deduced.
 };
 
 
@@ -51,11 +52,14 @@ enum ECPPTemplateEntity
 struct SCPPTemplateEntity
 {
 	ECPPTemplateEntity	eKind;
-	SCPP65Type*			psType;			//The parameter's type, without its own const; NULL for CPPTE_Parameter.
+	SCPP65Type*			psType;			//The parameter's type, without its own const; NULL for CPPTE_Parameter and CPPTE_Template.
 	CCPPVariable*		pcVariable;		//CPPTE_Variable.
 	CCPPFunction*		pcFunction;		//CPPTE_Function.
 	SCPPField*			psField;		//CPPTE_Field, a member of psType's class.
 	CCPPSymbol*			pcParameter;	//CPPTE_Parameter.
+	CCPPTemplate*		pcTemplate;		//CPPTE_Template, as a binding has it (SCPPBinding).
+	CCPPSymbol*			pcAlias;
+	CCPPClass*			pcAliasClass;
 	SCPPTemplateEntity*	psNext;			//The next one of what it names, for a parameter of another type.
 
 	bool	IsUnit(void) const;
@@ -71,6 +75,7 @@ struct SCPPTemplateValue
 	void	Set(int64 lliNumber);
 	bool	Same(const SCPPTemplateValue* psOther) const;
 	bool	IsAddress(void) const;
+	bool	IsTemplate(void) const;
 	bool	IsUnit(void) const;
 };
 
@@ -85,7 +90,7 @@ struct SCPPBinding
 	SCPP65Type*						psType;
 	SCPPTemplateValue				sValue;
 	CArrayTemplatePtr<SCPP65Type>*	papsPack;	//A type parameter pack's types.
-	CArrayCPPTemplateValues*		pasPack;	//A non-type parameter pack's values.
+	CArrayCPPTemplateValues*		pasPack;	//A non-type parameter pack's values, or a template template one's templates.
 	CCPPTemplate*					pcTemplate;	//A template template parameter's class template.
 	CCPPSymbol*						pcAlias;	//Or its alias template.  [temp.arg.template] 1
 	CCPPClass*						pcAliasClass;	//The class, or the instance of one, that pcAlias is a member of; NULL if of none.
@@ -99,6 +104,7 @@ struct SCPPBinding
 	bool					IsTemplate(void) const;
 	bool					SameTemplate(const SCPPBinding* psOther) const;
 	void					SetTemplate(const SCPPBinding* psOther);
+	void					SetElement(const SCPPTemplateValue* psElement);
 	CCPPTemplateArguments*	AliasBindings(void) const;
 };
 
@@ -169,6 +175,7 @@ struct SCPPExpandedArgument
 	SCPP65Type*		psType;		//An element's type, NULL for a value.
 	int64			lliValue;	//An element's value, if it is a constant (bConstant)...
 	SCPPNamedEntity	sNamed;		//...and what it names, if it does (bNamed): which it is given as is its parameter's to say.
+	SCPPTemplateValue	sTemplate;	//An element that is a template.
 	bool			bConstant;
 	bool			bNamed;
 	bool			bExpanded;	//An element of a pack expansion.

@@ -31,6 +31,7 @@ class CCPPScope;
 class CCPPFunction;
 class CCPPVariable;
 struct SCPPTemplateValue;
+struct SCPPBinding;
 
 
 //What a type is written for (CCPPTypeWriter::Init).
@@ -84,6 +85,7 @@ protected:
 	bool	Named(SCPP65Type* psType, CChars* pszDest);
 	bool	ClassName(CCPPClass* pcClass, CChars* pszDest);
 	bool	Arguments(CCPPClass* pcClass, CChars* pszDest);
+	bool	TemplateName(SCPPBinding* psBinding, CChars* pszDest);
 	bool	Value(SCPPTemplateValue* psValue, CChars* pszDest);
 	bool	ScopeName(CCPPScope* pcScope, CChars* pszDest);
 	bool	ParameterName(CCPPSymbol* pcSymbol, CChars* pszDest);

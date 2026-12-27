@@ -471,8 +471,7 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 {
 	CCPPTemplateArguments*	pcBindings;
 	SCPPBinding*			psBinding;
-	CCPPSymbol*				pcTemplate;
-	CCPPClass*				pcMemberOf;
+	SCPPBinding				sElement;
 	size					i;
 	size					j;
 	bool					bResult;
@@ -499,6 +498,11 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 				{
 					bResult &= AppendDeclaration(psBinding->papsPack->GetPtr(j), NULL, pszDest);
 				}
+				else if (psBinding->pasPack->Get(j)->IsTemplate())
+				{
+					sElement.SetElement(psBinding->pasPack->Get(j));
+					bResult &= TemplateName(&sElement, pszDest);
+				}
 				else
 				{
 					bResult &= Value(psBinding->pasPack->Get(j), pszDest);
@@ -508,8 +512,6 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 		}
 		pszDest->Append(bFirst ? "" : ", ");
 		bFirst = false;
-		pcTemplate = (psBinding->pcTemplate && psBinding->pcTemplate->mpcPrimary) ? psBinding->pcTemplate->mpcPrimary->mpcSymbol : psBinding->pcAlias;
-		pcMemberOf = psBinding->pcTemplate ? psBinding->pcTemplate->mpcClass : psBinding->pcAliasClass;
 		if (psBinding->psType)
 		{
 			bResult &= AppendDeclaration(psBinding->psType, NULL, pszDest);
@@ -519,18 +521,9 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 			//A value parameter as itself: its name.
 			bResult &= ParameterName(psBinding->pcParameter, pszDest);
 		}
-		else if (pcTemplate)
+		else if (psBinding->IsTemplate())
 		{
-			if (pcMemberOf)
-			{
-				bResult &= ClassName(pcMemberOf, pszDest);
-				pszDest->Append("::");
-			}
-			else
-			{
-				bResult &= ScopeName(pcTemplate->mpcScope, pszDest);
-			}
-			bResult &= (pcTemplate->mlliName >= 0) && AppendIdentifier(pcTemplate->mlliName, pszDest);
+			bResult &= TemplateName(psBinding, pszDest);
 		}
 		else
 		{
@@ -539,6 +532,33 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 	}
 	pszDest->Append('>');
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name of the class template or alias template a binding has, in what it
+// is a member of.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTypeWriter::TemplateName(SCPPBinding* psBinding, CChars* pszDest)
+{
+	CCPPSymbol*	pcTemplate;
+	CCPPClass*	pcMemberOf;
+	bool		bResult;
+
+	pcTemplate = (psBinding->pcTemplate && psBinding->pcTemplate->mpcPrimary) ? psBinding->pcTemplate->mpcPrimary->mpcSymbol : psBinding->pcAlias;
+	pcMemberOf = psBinding->pcTemplate ? psBinding->pcTemplate->mpcClass : psBinding->pcAliasClass;
+	if (pcMemberOf)
+	{
+		bResult = ClassName(pcMemberOf, pszDest);
+		pszDest->Append("::");
+	}
+	else
+	{
+		bResult = ScopeName(pcTemplate ? pcTemplate->mpcScope : NULL, pszDest);
+	}
+	return bResult && pcTemplate && (pcTemplate->mlliName >= 0) && AppendIdentifier(pcTemplate->mlliName, pszDest);
 }
 
 

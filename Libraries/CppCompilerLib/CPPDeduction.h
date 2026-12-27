@@ -35,9 +35,8 @@ class CCPPDiagnostics;
 
 //One deduction of a function template's arguments from a call's.  [temp.deduct.call]  It is made for the
 //template, Deduce is given the call's arguments, and what it found is kept here: for each of the template's
-//parameters the type deduced, or NULL if none was, for a parameter that isn't a type its value, and for a
-//template template parameter a class that is an instance of the template deduced.  A parameter
-//pack's types or values are in GetPacks.  The unit binds them (BindArguments), with the defaults for those
+//parameters the type deduced, or NULL if none was, and for a parameter that isn't a type its value or its
+//template (CCPPTemplateEntities::Template).  A parameter pack's types, values or templates are in GetPacks.  The unit binds them (BindArguments), with the defaults for those
 //not deduced.
 class CCPPDeduction
 {
@@ -98,6 +97,9 @@ protected:
 	CCPPSymbol*			AliasedParameter(CCPPSyntaxDeclSpecifiers* pcSpecifiers, bool* pbRvalue);
 	void				DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType);
 	void				DeduceValue(CCPPSymbol* pcSymbol, SCPPTemplateValue* psValue);
+	void				DeduceTemplate(CCPPSymbol* pcSymbol, SCPPTemplateValue* psTemplate);
+	void				DeduceTemplateOf(CCPPSymbol* pcSymbol, CCPPClass* pcInstance);
+	bool				IsTypeOnly(size uiParameter);
 	void				DeduceArgument(CCPPSyntax* pcArgument, SCPPBinding* psBinding);
 	bool				DeducePack(CCPPSyntax* pcArgument, CArrayCPPBindings* pasArguments, size uiFirst);
 	void				DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* papsTypes);
@@ -162,6 +164,7 @@ protected:
 	bool					MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, CArraySyntax* papcPattern, SCPP65Type* psType, bool* pbMatches);
 	bool					MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgument);
 	bool					DeduceTemplate(SCPPBinding* psBinding, SCPPBinding* psArgument);
+	bool					ParameterTakes(CCPPSymbol* pcSymbol, SCPPBinding* psArgument);
 	bool					MatchDeclarator(CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type** ppsType);
 	bool					MatchPointer(CCPPSyntaxPointerOperator* pcOperator, SCPP65Type* psType);
 	bool					MatchClass(CCPPSyntaxName* pcName, CCPPClass* pcClass);
@@ -179,6 +182,7 @@ protected:
 	CCPPSyntaxNamedTypeSpecifier*	NamedType(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	bool					MatchPack(SCPPBinding* psPack, CArrayCPPBindings* pasArguments, size uiFirst);
 	bool					MatchElements(CCPPSyntax* pcPattern, CArrayCPPBindings* pasArguments, size uiFirst);
+	bool					DefersPack(size uiFirst);
 	bool					TakeElement(SCPPBinding* psPack, SCPPDeducedPack* psFound);
 	bool					SamePack(SCPPBinding* psPack, SCPPDeducedPack* psFound);
 };

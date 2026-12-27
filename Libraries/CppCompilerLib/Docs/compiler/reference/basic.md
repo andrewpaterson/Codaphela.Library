@@ -359,7 +359,7 @@ brings are ([basic.lookup.argdep] p2):
 
 | The argument's type | Its namespaces |
 |---|---|
-| A class | the class's namespace, its bases' namespaces, and its template arguments' (`#!case ADLBaseClass`, `#!case ADLTemplateArgument`) |
+| A class | the class's namespace, its bases' namespaces, and those of its template arguments that are types (`#!case ADLBaseClass`, `#!case ADLTemplateArgument`) |
 | A class nested in a class | the innermost namespace around them |
 | An enumeration | its namespace (`#!case ADLEnum`) |
 | A pointer, reference or array | those of what it points to, refers to or holds (`#!case ADLPointer`) |
@@ -369,7 +369,9 @@ brings are ([basic.lookup.argdep] p2):
 | A fundamental type | none |
 
 A namespace found this way brings its inline namespaces, and an inline namespace the namespace it
-is in.  Bases and template arguments are followed 16 deep, which is past any real program.
+is in.  Bases and template arguments are followed 16 deep, which is past any real program.  C++14 adds
+the namespace of a template that is an argument, `f(L<N::A>())`, which the compiler doesn't search
+([basic.lookup.argdep] p2; tried).
 
 In the namespaces found this way, `using` directives aren't followed
 (`#!case BasicArgumentLookupDirective`), and a friend function first

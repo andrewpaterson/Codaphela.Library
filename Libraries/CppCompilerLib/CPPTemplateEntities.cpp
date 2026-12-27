@@ -87,17 +87,65 @@ SCPPTemplateEntity* CCPPTemplateEntities::Entity(SCPPNamedEntity* psNamed, SCPP6
 		}
 	}
 
-	psEntity = NewMalloc<SCPPTemplateEntity>();
-	psEntity->eKind = psNamed->eKind;
+	psEntity = NewEntity(psNamed->eKind, lliKey, ppsLast ? *ppsLast : NULL);
 	psEntity->psType = psType;
 	psEntity->pcVariable = psNamed->pcVariable;
 	psEntity->pcFunction = psNamed->pcFunction;
 	psEntity->psField = psNamed->psField;
 	psEntity->pcParameter = psNamed->pcParameter;
-	psEntity->psNext = ppsLast ? *ppsLast : NULL;
+	return psEntity;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An entity with nothing named yet, found by lliKey before those already
+// there (psNext).
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPTemplateEntity* CCPPTemplateEntities::NewEntity(ECPPTemplateEntity eKind, int64 lliKey, SCPPTemplateEntity* psNext)
+{
+	SCPPTemplateEntity*	psEntity;
+
+	psEntity = NewMalloc<SCPPTemplateEntity>();
+	memset(psEntity, 0, sizeof(SCPPTemplateEntity));
+	psEntity->eKind = eKind;
+	psEntity->psNext = psNext;
 	mapsEntities.Add(psEntity);
 	mcByNamed.Put(lliKey, &psEntity);
 	return psEntity;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class template or alias template a binding has, as a value: one of a
+// pack of templates, or one deduced.  Two are the same if the templates are
+// (SCPPBinding::SameTemplate).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPTemplateEntities::Template(const SCPPBinding* psTemplate, SCPPTemplateValue* psValue)
+{
+	SCPPTemplateEntity**	ppsLast;
+	SCPPTemplateEntity*		psEntity;
+	int64					lliKey;
+
+	lliKey = (int64)(size)(psTemplate->pcTemplate ? (void*)psTemplate->pcTemplate : (void*)psTemplate->pcAlias);
+	ppsLast = mcByNamed.Get(lliKey);
+	psEntity = ppsLast ? *ppsLast : NULL;
+	while (psEntity && (psEntity->pcAliasClass != psTemplate->pcAliasClass))
+	{
+		psEntity = psEntity->psNext;
+	}
+	if (!psEntity)
+	{
+		psEntity = NewEntity(CPPTE_Template, lliKey, ppsLast ? *ppsLast : NULL);
+		psEntity->pcTemplate = psTemplate->pcTemplate;
+		psEntity->pcAlias = psTemplate->pcAlias;
+		psEntity->pcAliasClass = psTemplate->pcAliasClass;
+	}
+	psValue->lliValue = 0;
+	psValue->psEntity = psEntity;
 }
 
 

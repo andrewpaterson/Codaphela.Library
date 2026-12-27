@@ -533,7 +533,7 @@ CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
 	psBinding->psType = psPack->papsPack ? psPack->papsPack->GetPtr(k) : NULL;
 	if (psPack->pasPack)
 	{
-		psBinding->sValue = *psPack->pasPack->Get(k);
+		psBinding->SetElement(psPack->pasPack->Get(k));
 	}
 
 	psElement = masPackElements.Add();
@@ -566,8 +566,8 @@ static void ExpandedArgument(SCPPExpandedArgument* psExpanded, CCPPSyntax* pcArg
 // A template argument list with its pack expansions expanded: T... and
 // T*... for a type parameter pack T are each of T's types (or pointers to
 // them), N... and N + 1... for a non-type pack N each of N's values (plus
-// one), &T::s... each address, each pattern worked out with its packs' parameters bound to one of
-// their elements at a time.  Other arguments are as they are written.
+// one), &T::s... each address, X... and T::template X... each template, each pattern worked out with its packs'
+// parameters bound to one of their elements at a time.  Other arguments are as they are written.
 // [temp.variadic] 5
 //
 //////////////////////////////////////////////////////////////////////////
@@ -576,6 +576,7 @@ bool CCPPPacks::ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPEx
 	CArrayCPPBindingPtrs	apsPacks;
 	SCPPExpandedArgument*	psExpanded;
 	CCPPPackElements		cElements;
+	SCPPBinding				sTemplate;
 	CCPPSyntax*				pcArgument;
 	CCPPSyntax*				pcPattern;
 	size					uiElements;
@@ -612,7 +613,11 @@ bool CCPPPacks::ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPEx
 			cElements.Enter(k);
 			psExpanded = pasExpanded->Add();
 			ExpandedArgument(psExpanded, pcArgument, true);
-			if (pcPattern->GetKind() == CPPS_TypeId)
+			if (mpcUnit->GetArgumentBinder()->ArgumentTemplate(pcPattern, &sTemplate))
+			{
+				mpcUnit->GetTemplateEntities()->Template(&sTemplate, &psExpanded->sTemplate);
+			}
+			else if (pcPattern->GetKind() == CPPS_TypeId)
 			{
 				psExpanded->psType = mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcPattern);
 				bResult = (psExpanded->psType != NULL) || mpcDiagnostics->Error(pcArgument, "The template argument is not a type the compiler supports");

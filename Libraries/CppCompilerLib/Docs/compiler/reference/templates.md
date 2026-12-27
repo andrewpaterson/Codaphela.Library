@@ -616,7 +616,7 @@ is copied from a `const` object, so never by the template
 
 ## Variadic templates
 
-<!-- tests TempPackBases TempVariadicClassPackThenOwn TempVariadicClassPackTooFewRefused
+<!-- tests TempTemplatePack* TempPackBases TempVariadicClassPackThenOwn TempVariadicClassPackTooFewRefused
 TempPackInFunctionType
 TempVariadicSizeofAndExpansions TempVariadicLockstep TempVariadicLengthMismatchRefused
 TempVariadicUnexpandedRefused TempVariadicNestedSamePack TempVariadicNestedInParameters
@@ -630,6 +630,13 @@ A template parameter pack takes any number of arguments, none included: types (`
 function parameter pack, `A... a`, which takes any number of the call's arguments ([temp.variadic]
 p2, `#!case TestCPP65GeneratorVariadicTemplates`).  `sizeof...(T)` and `sizeof...(a)` are the number
 of elements, a constant ([expr.sizeof] p5, `#!case PackSizeof`, `#!case TestCppParserSizeofPack`).
+
+`template<template<class> class... X> struct In` takes templates, `In<A, B>`, whose parameters must be
+as `X`'s are (`#!case TempTemplatePack`, `#!case TempTemplatePackParametersRefused`), and nothing else
+(`#!case TempTemplatePackTypeRefused`).  `X<int>...` is each one's instance, and `X...` passes them on.  A
+function template has one too (`#!case TempTemplatePackOfFunction`).  `In<T::template M...>` gives it a
+member template of each `T` (`#!case TempTemplatePackMembers`).  [`CCPPArgumentBinder::BindTemplatePack`]
+binds one.
 
 A pack is used by expanding it: a pattern followed by `...` becomes a list of the pattern, once
 for each element, with the element in place of the pack ([temp.variadic] p4, p7).  These
@@ -663,7 +670,8 @@ element and calls itself with the rest, ends at a function that takes none
 explicit one for `<>` do the same for classes, deriving from or naming the instance for the rest
 (`#!case VariadicClass`, `#!case PackMembers`, `#!case PackNonType`).  A partial specialisation may
 be of a pack's pattern, `X<T*...>` or `X<Box<T>...>`, and is used when every argument is of the
-pattern (`#!case TempPackSpecialisation`).  A pack of forwarding references passes on each argument
+pattern (`#!case TempPackSpecialisation`).  The pattern may be a pack of templates', `X<int>...`, and may
+name a type that isn't the pack's (`#!case TempTemplatePackPattern`).  A pack of forwarding references passes on each argument
 as it is, a string literal and a function too (`#!case TempPackForwarded`).
 
 Packs named in one pattern are expanded together, element by element, and have the same length:
@@ -1280,8 +1288,8 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
-- A parameter pack of templates, `template<template<class> class... X> struct In` given `In<A, B>`
-  ([temp.variadic] p1; tried).
+- A partial specialisation for a template template parameter's instance alone, `struct S<X<int> >`
+  ([temp.class.spec] p8; tried).
 - A template template parameter's default that another parameter qualifies,
   `template<class T, template<class> class X = T::template B>` ([temp.param] p9; tried).
 - A parameter in a class's arguments that are in another's, `F(Q<B<T> >)`; and the `T` of

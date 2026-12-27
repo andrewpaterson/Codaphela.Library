@@ -190,7 +190,7 @@ that isn't `const`, and an array for a reference to a pointer.
 
 ## Deduction from a type
 
-<!-- tests TempDeductionFromTypes TempFunctionReferenceDeduced TempDeduceTemplateTemplate
+<!-- tests TempDeductionFromTypes TempTemplateDeduced* TempFunctionReferenceDeduced TempDeduceTemplateTemplate
 TempPackInFunctionTypeConflictRefused TempPackInFunctionTypesConflictRefused
 TempDeductionNonDeducedContext
 TempDeductionNonDeducedRefused TempDeductionTemplateArgumentForm
@@ -212,7 +212,10 @@ reference, array, function type, pointer to member or template instance ([temp.d
 | `C* p, int (C::*f)()` | `&s, &S::M` | `C` is `S` |
 
 A template template parameter is deduced from an instance: `Get(C<T>& c)` from a `V<int>` gives `C`
-as `V`, and `Rebind` returns `C<T*>` (`#!case TempDeduceTemplateTemplate`).  A non-type parameter
+as `V`, and `Rebind` returns `C<T*>` (`#!case TempDeduceTemplateTemplate`).  It is deduced from an argument
+that is a template too, `C` of `F(Of<C>)` from an `Of<V>`, and so is a pack
+(`#!case TempTemplateDeducedFromArgument`); two that differ are no deduction
+(`#!case TempTemplateDeducedTwoRefused`).  A non-type parameter
 deduced from an instance, `Count(A<N>& a)`, takes the instance's value (`#!case TestCPPDeduction`).
 A reference to a function takes the function or what a pointer to one points to, and `T&` of a
 function makes `T` the function's type (`#!case TempFunctionReferenceDeduced`).  A pack in a

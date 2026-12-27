@@ -182,18 +182,24 @@ bool CCPPArgumentBinder::BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, siz
 {
 	SCPPBinding*		psBinding;
 	SCPPDeducedPack*	psDeduced;
+	CCPPSyntax*			pcParameter;
 	size				uiFirst;
 
+	pcParameter = pcTemplate->macpParameters.GetPtr(uiParameter);
 	psBinding = pcBindings->macBindings.Tail();
 	psBinding->pcParameter = pcTemplate->ParameterSymbol(uiParameter);
 	psDeduced = DeducedPack(psSources->pasPacks, uiParameter);
 	uiFirst = (uiParameter < *puiExplicit) ? uiParameter : pasArguments->NumElements();
 	*puiExplicit = 0;
-	if (pcTemplate->macpParameters.GetPtr(uiParameter)->GetKind() == CPPS_TypeParameter)
+	if (pcParameter->GetKind() != CPPS_TypeParameter)
 	{
-		return BindTypePack(psBinding, pasArguments, uiFirst, psDeduced, psSources);
+		return BindValuePack((CCPPSyntaxParameter*)pcParameter, pcBindings, pasArguments, uiFirst, psDeduced, psSources);
 	}
-	return BindValuePack((CCPPSyntaxParameter*)pcTemplate->macpParameters.GetPtr(uiParameter), pcBindings, pasArguments, uiFirst, psDeduced, psSources);
+	if (((CCPPSyntaxTypeParameter*)pcParameter)->mpcTemplate)
+	{
+		return BindTemplatePack((CCPPSyntaxTypeParameter*)pcParameter, pcBindings, pasArguments, uiFirst, psDeduced, psSources);
+	}
+	return BindTypePack(psBinding, pasArguments, uiFirst, psDeduced, psSources);
 }
 
 
@@ -222,7 +228,7 @@ bool CCPPArgumentBinder::BindParameter(CCPPSyntax* pcParameter, size uiParameter
 	psBinding->pcParameter = pcType->mpcSymbol;
 	if (pcType->mpcTemplate)
 	{
-		return BindTemplateParameter(pcType, pcBindings, psArgument, psSources->Deduced(uiParameter), psSources);
+		return BindTemplateParameter(pcType, uiParameter, pcBindings, psArgument, psSources);
 	}
 	return BindTypeParameter(pcType, uiParameter, pcBindings, psArgument, psSources);
 }
@@ -230,28 +236,54 @@ bool CCPPArgumentBinder::BindParameter(CCPPSyntax* pcParameter, size uiParameter
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A template template parameter.  Deduced, it is the class template of the
-// instance deduced for it (CCPPDeduction).
+// A template template parameter: its argument, or else the template deduced
+// (CCPPDeduction), or the one that stands for it, whose instance the type
+// deduced is (CCPPInstantiator::PlaceholderInstance), or its default.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources)
+bool CCPPArgumentBinder::BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources)
 {
-	SCPPBinding*	psBinding;
-	CCPPTemplate*	pcDeduced;
+	SCPPBinding		sDeduced;
+	SCPP65Type*		psDeduced;
 
-	psBinding = pcBindings->macBindings.Tail();
-	pcDeduced = (!psArgument && psDeduced) ? psDeduced->pcClass->mpcTemplate->mpcPrimary : NULL;
-	if (!BindTemplate(psBinding, psArgument ? psArgument->pcArgument : pcType->mpcDefault, pcDeduced, psSources->pcNode, psSources->pszArguments))
+	psDeduced = psArgument ? NULL : psSources->Deduced(uiParameter);
+	sDeduced.SetTemplate(NULL);
+	if (psDeduced && psSources->pasDeduced && psSources->pasDeduced->Get(uiParameter)->IsTemplate())
+	{
+		sDeduced.SetElement(psSources->pasDeduced->Get(uiParameter));
+	}
+	else if (psDeduced)
+	{
+		sDeduced.pcTemplate = psDeduced->pcClass->mpcTemplate->mpcPrimary;
+	}
+	return BindTemplateArgument(pcType, pcBindings, pcBindings->macBindings.Tail(), psArgument, psDeduced ? &sDeduced : NULL, psSources);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Binds psBinding, a template template parameter or an element of a pack
+// of them, to the template its argument names, the one an expansion gave,
+// or psKnown, with no argument, if there is one, or the default.  In C++14
+// its parameters must be the parameter's, kind for kind: one with a
+// defaulted parameter more isn't a template<class> class.
+// [temp.arg.template] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPArgumentBinder::BindTemplateArgument(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, const SCPPBinding* psKnown, SCPPArgumentSources* psSources)
+{
+	SCPPBinding	sElement;
+
+	if (psArgument && psArgument->bExpanded)
+	{
+		sElement.SetElement(&psArgument->sTemplate);
+		psKnown = &sElement;
+	}
+	if (!BindTemplate(psBinding, psArgument ? psArgument->pcArgument : pcType->mpcDefault, psKnown, psSources->pcNode, psSources->pszArguments))
 	{
 		return false;
 	}
-	if (!TakesTemplate(pcType, psBinding, pcBindings, psSources->pcTemplate))
-	{
-		//In C++14 a template template argument's parameters are the parameter's, kind for kind: one with a defaulted
-		//parameter more isn't a template<class> class.  [temp.arg.template] 3
-		return mpcDiagnostics->Error(psArgument ? psArgument->pcArgument : psSources->pcNode, "The template argument's parameters aren't the template template parameter's");
-	}
-	return true;
+	return TakesTemplate(pcType, psBinding, pcBindings, psSources->pcTemplate) || mpcDiagnostics->Error(psArgument ? psArgument->pcArgument : psSources->pcNode, "The template argument's parameters aren't the template template parameter's");
 }
 
 
@@ -612,38 +644,69 @@ bool CCPPArgumentBinder::NamedTemplate(SCPPBinding* psBinding, CCPPSyntaxName* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A template template parameter takes the class template its argument (or
-// default) names: Use<Box, long>'s C is Box; or, with no argument, the one
-// a call's arguments deduced (pcDeduced).  Mangled as _Y, the class whose
-// member the template is or its scopes, its name, E.  [temp.arg.template]
+// The name a template argument that may be a template is: a type-id that is
+// no more than one, or O<T>::template A, which the parser can't say is a
+// template.  NULL if it is anything else.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPArgumentBinder::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments)
+CCPPSyntaxName* CCPPArgumentBinder::ArgumentName(CCPPSyntax* pcArgument)
 {
 	CCPPSyntaxTypeId*			pcTypeId;
 	CCPPSyntaxTypeSpecifier*	pcType;
-	CCPPSyntaxName*				pcName;
-	CCPPSymbol*					pcSymbol;
-	CCPPClass*					pcClass;
 
-	pcTypeId = (pcArgument && (pcArgument->GetKind() == CPPS_TypeId)) ? (CCPPSyntaxTypeId*)pcArgument : NULL;
+	if (pcArgument->GetKind() == CPPS_IdExpression)
+	{
+		return ((CCPPSyntaxIdExpression*)pcArgument)->mpcName;
+	}
+	pcTypeId = (pcArgument->GetKind() == CPPS_TypeId) ? (CCPPSyntaxTypeId*)pcArgument : NULL;
 	pcType = (pcTypeId && pcTypeId->mpcSpecifiers) ? pcTypeId->mpcSpecifiers->mpcType : NULL;
-	pcName = (pcType && (pcType->GetKind() == CPPS_NamedTypeSpecifier) && (!pcTypeId->mpcDeclarator || pcTypeId->mpcDeclarator->IsEmpty())) ? ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName : NULL;
-	if (pcArgument && (pcArgument->GetKind() == CPPS_IdExpression))
+	if (!pcType || (pcType->GetKind() != CPPS_NamedTypeSpecifier) || (pcTypeId->mpcDeclarator && !pcTypeId->mpcDeclarator->IsEmpty()))
 	{
-		//O<T>::template A, which the parser can't say is a template.
-		pcName = ((CCPPSyntaxIdExpression*)pcArgument)->mpcName;
+		return NULL;
 	}
-	if (pcDeduced)
+	return ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a template argument names a class template or an alias template,
+// which is set in psBinding.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPArgumentBinder::ArgumentTemplate(CCPPSyntax* pcArgument, SCPPBinding* psBinding)
+{
+	CCPPSyntaxName*	pcName;
+
+	pcName = ArgumentName(pcArgument);
+	return pcName && NamedTemplate(psBinding, pcName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template template parameter takes the class template its argument (or
+// default) names: Use<Box, long>'s C is Box; or the one that is known
+// already (psKnown, NULL if none is): deduced, or a pack's element.  Mangled
+// as _Y, the class whose member the template is or its scopes, its name, E.
+// [temp.arg.template]
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPArgumentBinder::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, const SCPPBinding* psKnown, CCPPSyntax* pcNode, CChars* pszArguments)
+{
+	CCPPSymbol*	pcSymbol;
+	CCPPClass*	pcClass;
+
+	if (psKnown)
 	{
-		psBinding->pcTemplate = pcDeduced;
+		psBinding->SetTemplate(psKnown);
 	}
-	else if (!pcName || !NamedTemplate(psBinding, pcName))
+	if (psKnown ? !psBinding->IsTemplate() : (!pcArgument || !ArgumentTemplate(pcArgument, psBinding)))
 	{
 		return mpcDiagnostics->Error(pcArgument ? pcArgument : pcNode, "The template argument must be a class template or an alias template");
 	}
 	pcSymbol = psBinding->pcTemplate ? psBinding->pcTemplate->mpcSymbol : psBinding->pcAlias;
-	if (!pcDeduced && !mpcUnit->GetBinder()->CheckTypeName(pcSymbol, pcName))
+	if (!psKnown && !mpcUnit->GetBinder()->CheckTypeName(pcSymbol, ArgumentName(pcArgument)))
 	{
 		return false;
 	}
@@ -700,6 +763,48 @@ bool CCPPArgumentBinder::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedA
 	for (j = 0; j < psBinding->papsPack->NumElements(); j++)
 	{
 		mpcMangler->AppendType(psSources->pszArguments, psBinding->papsPack->GetPtr(j));
+	}
+	psSources->pszArguments->Append('E');
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template template parameter pack takes the expanded arguments from
+// uiFirst on, all templates the parameter takes, and then what psDeduced
+// (NULL if the pack wasn't deduced) has more of.  Mangled as _J, its
+// templates, E.  [temp.variadic] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPArgumentBinder::BindTemplatePack(CCPPSyntaxTypeParameter* pcType, CCPPTemplateArguments* pcBindings, CArrayCPPExpandedArguments* pasArguments, size uiFirst, SCPPDeducedPack* psDeduced, SCPPArgumentSources* psSources)
+{
+	CArrayCPPTemplateValues*	pasPack;
+	SCPPBinding					sElement;
+	SCPPBinding					sDeduced;
+	size						uiDeduced;
+	size						j;
+
+	pasPack = mpcPacks->NewValuePack();
+	pcBindings->macBindings.Tail()->pasPack = pasPack;
+	psSources->pszArguments->Append("_J");
+	for (j = uiFirst; j < pasArguments->NumElements(); j++)
+	{
+		if (!BindTemplateArgument(pcType, pcBindings, &sElement, pasArguments->Get(j), NULL, psSources))
+		{
+			return false;
+		}
+		mpcUnit->GetTemplateEntities()->Template(&sElement, pasPack->Add());
+	}
+	uiDeduced = (psDeduced && psDeduced->pasValues) ? psDeduced->pasValues->NumElements() : 0;
+	for (j = pasPack->NumElements(); j < uiDeduced; j++)
+	{
+		sDeduced.SetElement(psDeduced->pasValues->Get(j));
+		if (!BindTemplateArgument(pcType, pcBindings, &sElement, NULL, &sDeduced, psSources))
+		{
+			return false;
+		}
+		mpcUnit->GetTemplateEntities()->Template(&sElement, pasPack->Add());
 	}
 	psSources->pszArguments->Append('E');
 	return true;

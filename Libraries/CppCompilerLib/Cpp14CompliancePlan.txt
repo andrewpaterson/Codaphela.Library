@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B185, B188, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184, B186, B187, B189 to B193, B195 to B197, B199, B200 and B202, planned; B204 to B213 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B184, B186, B187, B189 to B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B185, B186, B188, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184, B187, B189 to B193, B195 to B197, B199, B200 and B202, planned; B204 to B215 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B184, B187, B189 to B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2930,11 +2930,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPP65TypeChecker::FunctionTemplateAddress asks CCPPOverloads::FindAddressedFunction, which knows a
       class's templates, before the unit's templates by symbol, which have none of a class's.  A member of a nested
       class names the class's static member template too.  Three cases in Clause13.txt.  Found: B212 and B213.
-  186. Planned (found 2026-12-27 building B171, and older than it): valid code refused.  A parameter pack of
+  186. Built 2026-12-27 (found 2026-12-27 building B171, and older than it): valid code refused.  A parameter pack of
       templates: template<template<class> class... X> struct In;, In<A, B>, "A class template needs template
       arguments" ([temp.param] 15, [temp.variadic] 1).
         a. The pack is bound to the templates, as a pack of types is, and expands to them.
         b. As B66's c.
+      Built: A pack of templates is a pack of values, each of whose elements is an entity made once for its template
+      (CPPTE_Template, CCPPTemplateEntities::Template), which SCPPBinding::SetElement puts in a binding where the pack
+      is expanded.  CCPPArgumentBinder::BindTemplatePack binds one and CCPPPacks::ExpandTemplateArguments expands X...
+      and T::template X....  A deduction keeps a template as such an entity, where it kept a class that was an
+      instance of it, so one is deduced from an argument that is a template, which none was, alone or in a pack, and
+      F(X<int>, X<char>) finds one X.  A specialisation's pattern of a pack, L<X<int>...>, or with a type that names
+      no pack in it, L<P<T, int>...>, is matched, where it never was.  Seven cases in Clause14.txt.  Found: B214 and
+      B215.
   187. Planned (found 2026-12-27 building B171, and older than it): valid code refused.  A template template
       parameter's default that a parameter qualifies: template<class T, template<class> class X = T::template B>,
       "Expected a type" ([temp.param] 9).  A default O<int>::B is taken.
@@ -3112,6 +3120,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       is a function and a function template ([dcl.spec.auto] 6, [temp.deduct.call] 6).
         a. A template of the name makes it overloaded where no type says which is wanted.
         b. As B66's c, and the solutions' run below.
+  214. For the user's word (found 2026-12-27 building B186, and older than it): valid code refused.  A partial
+      specialisation for a template template parameter's instance, template<template<class> class X> struct S<X<int> >
+      of template<class T> struct S, "A partial specialisation's arguments are not the primary template's parameters as
+      they are" ([temp.class.spec] 8).
+        a. An argument is a parameter's name only where it has no arguments of its own (CCPPParser::ArgumentSymbol).
+        b. As B66's c.
+  215. For the user's word (found 2026-12-27 building B186, and older than it): valid code refused.  A function is not
+      looked for in the namespace of a template that is a template argument: f(L<N::A>()), f in N
+      ([basic.lookup.argdep] 2).
+        a. CCPPOverloads::AddAssociatedNamespaces adds a template argument's namespace and class, and a pack's.
+        b. As B66's c.
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries
   say.  In this order, with what each takes in beyond its entry:

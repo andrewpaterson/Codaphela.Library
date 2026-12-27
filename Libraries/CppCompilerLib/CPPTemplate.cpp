@@ -164,6 +164,20 @@ void SCPPBinding::SetTemplate(const SCPPBinding* psOther)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes it an element of a pack that isn't of types: a value or a template.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPBinding::SetElement(const SCPPTemplateValue* psElement)
+{
+	sValue = *psElement;
+	pcTemplate = psElement->IsTemplate() ? psElement->psEntity->pcTemplate : NULL;
+	pcAlias = psElement->IsTemplate() ? psElement->psEntity->pcAlias : NULL;
+	pcAliasClass = psElement->IsTemplate() ? psElement->psEntity->pcAliasClass : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The template arguments the alias template sees beside its own: those of
 // the instance it is a member of.  NULL if there are none.  [temp.mem] 1
 //
@@ -190,6 +204,8 @@ bool SCPPTemplateEntity::IsUnit(void) const
 		return pcFunction->IsUnitFunction();
 	case CPPTE_Field:
 		return psType->pcClass->IsUnitClass();
+	case CPPTE_Template:
+		return (pcTemplate ? pcTemplate->mpcSymbol : pcAlias)->mpcScope->IsInUnnamedNamespace();
 	default:
 		return false;
 	}
@@ -223,15 +239,16 @@ bool SCPPTemplateValue::Same(const SCPPTemplateValue* psOther) const
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether it is an address, a reference or a pointer to a member: no
-// number, nor a parameter that stands for itself.
+// number, nor a parameter that stands for itself, nor a template.
 //
 //////////////////////////////////////////////////////////////////////////
 bool SCPPTemplateValue::IsAddress(void) const
 {
-	return psEntity && (psEntity->eKind != CPPTE_Parameter);
+	return psEntity && (psEntity->eKind != CPPTE_Parameter) && (psEntity->eKind != CPPTE_Template);
 }
 
 
+bool SCPPTemplateValue::IsTemplate(void) const { return psEntity && (psEntity->eKind == CPPTE_Template); }
 bool SCPPTemplateValue::IsUnit(void) const { return psEntity && psEntity->IsUnit(); }
 
 
@@ -546,7 +563,7 @@ void CCPPPackElements::Kill(void)
 	for (i = 0; i < masWas.NumElements(); i++)
 	{
 		mpapsPacks->GetPtr(i)->psType = masWas.Get(i)->psType;
-		mpapsPacks->GetPtr(i)->sValue = masWas.Get(i)->sValue;
+		mpapsPacks->GetPtr(i)->SetElement(&masWas.Get(i)->sValue);
 	}
 	masWas.Kill();
 }
@@ -571,7 +588,7 @@ void CCPPPackElements::Enter(size uiElement)
 		}
 		else
 		{
-			psPack->sValue = *psPack->pasPack->Get(uiElement);
+			psPack->SetElement(psPack->pasPack->Get(uiElement));
 		}
 	}
 }

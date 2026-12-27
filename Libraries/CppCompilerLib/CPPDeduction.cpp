@@ -151,8 +151,7 @@ void CCPPDeduction::DeduceResult(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyn
 //////////////////////////////////////////////////////////////////////////
 //
 // The template's type parameter of the symbol, if it has one that isn't
-// deduced yet, is the type.  A template template parameter's is a class
-// that is an instance of its template (CCPPArgumentBinder::BindArguments).
+// deduced yet, is the type.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType)
@@ -199,6 +198,60 @@ void CCPPDeduction::DeduceValue(CCPPSymbol* pcSymbol, SCPPTemplateValue* psValue
 			*masDeduced.Get(j) = *psValue;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template's template template parameter of the symbol is the template:
+// the one it was deduced as before, if it was.  [temp.deduct.type] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::DeduceTemplate(CCPPSymbol* pcSymbol, SCPPTemplateValue* psTemplate)
+{
+	size	j;
+
+	for (j = 0; pcSymbol && (j < mpcTemplate->mpcDeclaration->macpParameters.NumElements()); j++)
+	{
+		if ((mpcTemplate->mpcDeclaration->ParameterSymbol(j) != pcSymbol) || !mpcUnit->GetInstantiator()->ParameterTemplate(mpcTemplate->mpcDeclaration->macpParameters.GetPtr(j)))
+		{
+			continue;
+		}
+		mbConflict |= mapsDeduced.GetPtr(j) && !masDeduced.Get(j)->Same(psTemplate);
+		mapsDeduced.SetPtr(j, &mpcUnit->GetTypes()->msInt);
+		*masDeduced.Get(j) = *psTemplate;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same, for the class template that pcInstance is an instance of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::DeduceTemplateOf(CCPPSymbol* pcSymbol, CCPPClass* pcInstance)
+{
+	SCPPBinding			sTemplate;
+	SCPPTemplateValue	sValue;
+
+	sTemplate.SetTemplate(NULL);
+	sTemplate.pcTemplate = pcInstance->mpcTemplate->mpcPrimary;
+	mpcUnit->GetTemplateEntities()->Template(&sTemplate, &sValue);
+	DeduceTemplate(pcSymbol, &sValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the template's parameter uiParameter is a type, or a pack of them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeduction::IsTypeOnly(size uiParameter)
+{
+	CCPPSyntax*	pcParameter;
+
+	pcParameter = mpcTemplate->mpcDeclaration->macpParameters.GetPtr(uiParameter);
+	return (pcParameter->GetKind() == CPPS_TypeParameter) && !((CCPPSyntaxTypeParameter*)pcParameter)->mpcTemplate;
 }
 
 
@@ -326,7 +379,7 @@ void CCPPDeduction::FindPacks(CCPPSyntax* pcPattern, CArrayCPPDeducedPacks* pasF
 		psFound = pasFound->Add();
 		psFound->uiParameter = auiPacks.GetValue(i);
 		psFound->papsTypes = mpcUnit->GetPacks()->NewPack();
-		psFound->pasValues = (mpcTemplate->mpcDeclaration->macpParameters.GetPtr(psFound->uiParameter)->GetKind() == CPPS_Parameter) ? mpcUnit->GetPacks()->NewValuePack() : NULL;
+		psFound->pasValues = IsTypeOnly(psFound->uiParameter) ? NULL : mpcUnit->GetPacks()->NewValuePack();
 	}
 	auiPacks.Kill();
 }
@@ -350,8 +403,8 @@ void CCPPDeduction::AddPacks(CArrayCPPDeducedPacks* pasFound)
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds what one argument of a function parameter pack was deduced as: an
-// element of each pack in pasFound (a NULL type where it gave none; a value
-// pack's has a type too, if it gave one), and any other parameter as from
+// element of each pack in pasFound (a NULL type where it gave none; one of
+// values or templates has a type too, if it gave one), and any other parameter as from
 // a parameter of its own.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -379,9 +432,13 @@ void CCPPDeduction::DeduceElement(CCPPDeduction* pcElement, CArrayCPPDeducedPack
 				*psFound->pasValues->Add() = *pcElement->masDeduced.Get(i);
 			}
 		}
-		else if (psType && (mpcTemplate->mpcDeclaration->macpParameters.GetPtr(i)->GetKind() == CPPS_TypeParameter))
+		else if (psType && IsTypeOnly(i))
 		{
 			DeduceType(mpcTemplate->mpcDeclaration->ParameterSymbol(i), psType);
+		}
+		else if (psType && pcElement->masDeduced.Get(i)->IsTemplate())
+		{
+			DeduceTemplate(mpcTemplate->mpcDeclaration->ParameterSymbol(i), pcElement->masDeduced.Get(i));
 		}
 		else if (psType)
 		{
@@ -1075,16 +1132,23 @@ void CCPPDeduction::DeduceFromInstance(CCPPSyntaxNameComponent* pcComponent, SCP
 //////////////////////////////////////////////////////////////////////////
 //
 // Deduces from one of the template arguments a parameter names, pcArgument,
-// and the argument an instance has in its place: just a parameter's name
-// takes it.
+// and the argument an instance has in its place, a type, a value or a
+// template: just a parameter's name takes it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceArgument(CCPPSyntax* pcArgument, SCPPBinding* psBinding)
 {
-	CCPPSymbol*	pcSymbol;
+	CCPPSymbol*			pcSymbol;
+	SCPPTemplateValue	sTemplate;
 
 	pcSymbol = GetArgumentSymbol(pcArgument);
-	if (pcSymbol && psBinding->psType)
+	if (psBinding->IsTemplate())
+	{
+		//X of Of<X> from Of<Box>.  [temp.deduct.type] 8
+		mpcUnit->GetTemplateEntities()->Template(psBinding, &sTemplate);
+		DeduceTemplate(pcSymbol, &sTemplate);
+	}
+	else if (pcSymbol && psBinding->psType)
 	{
 		DeduceType(pcSymbol, psBinding->psType);
 	}
@@ -1109,13 +1173,19 @@ void CCPPDeduction::DeduceFromMatch(CCPPPatternMatch* pcMatch)
 {
 	CCPPTemplateArguments*	pcDeduced;
 	SCPPBinding*			psBinding;
+	SCPPTemplateValue		sTemplate;
 	size					i;
 
 	pcDeduced = pcMatch->GetDeduced();
 	for (i = 0; i < pcDeduced->macBindings.NumElements(); i++)
 	{
 		psBinding = pcDeduced->macBindings.Get(i);
-		if (psBinding->psType && psBinding->pcParameter)
+		if (psBinding->IsTemplate() && psBinding->pcParameter)
+		{
+			mpcUnit->GetTemplateEntities()->Template(psBinding, &sTemplate);
+			DeduceTemplate(psBinding->pcParameter, &sTemplate);
+		}
+		else if (psBinding->psType && psBinding->pcParameter)
 		{
 			DeduceType(psBinding->pcParameter, psBinding->psType);
 		}
@@ -1192,7 +1262,7 @@ CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP6
 	}
 	if (pcTemplate->meKind == CPPSK_TemplateTemplateParameter)
 	{
-		DeduceType(pcTemplate, pcInstance->mpsType);
+		DeduceTemplateOf(pcTemplate, pcInstance);
 	}
 	return pcInstance->TemplateArguments();
 }
@@ -1904,8 +1974,8 @@ bool CCPPPatternMatch::MatchArguments(CArraySyntax* papcPattern, CArrayCPPBindin
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An instance's arguments one per element: a pack's types or values are
-// each an argument.
+// An instance's arguments one per element: a pack's types, values or
+// templates are each an argument.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPPatternMatch::FlattenArguments(CCPPTemplateArguments* pcArguments, CArrayCPPBindings* pasArguments)
@@ -1932,7 +2002,7 @@ void CCPPPatternMatch::FlattenArguments(CCPPTemplateArguments* pcArguments, CArr
 			psElement->psType = psBinding->papsPack ? psBinding->papsPack->GetPtr(j) : NULL;
 			if (psBinding->pasPack)
 			{
-				psElement->sValue = *psBinding->pasPack->Get(j);
+				psElement->SetElement(psBinding->pasPack->Get(j));
 			}
 		}
 	}
@@ -1990,7 +2060,7 @@ bool CCPPPatternMatch::IsPackExpansion(CCPPSyntax* pcPattern)
 //////////////////////////////////////////////////////////////////////////
 //
 // The binding of the parameter pack a pack expansion
-// expands, if that is all it is (T..., not T*...), or NULL.
+// expands, if that is all it is (T..., not T*... or X<int>...), or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPPBinding* CCPPPatternMatch::ExpandedParameter(CCPPSyntax* pcPattern)
@@ -2001,7 +2071,7 @@ SCPPBinding* CCPPPatternMatch::ExpandedParameter(CCPPSyntax* pcPattern)
 
 	if (PatternParts(pcPattern, &pcSpecifiers, &pcDeclarator))
 	{
-		if (!NamedType(pcSpecifiers) || (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)) ||
+		if (!NamedType(pcSpecifiers) || NamedType(pcSpecifiers)->mpcName->GetLast()->mbTemplateArguments || (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)) ||
 			(pcDeclarator && ((pcDeclarator->NumPointers() > 0) || pcDeclarator->mpcNested || (pcDeclarator->macpSuffixes.NumElements() > 0))))
 		{
 			return NULL;
@@ -2031,16 +2101,19 @@ CCPPSyntaxNamedTypeSpecifier* CCPPPatternMatch::NamedType(CCPPSyntaxDeclSpecifie
 //////////////////////////////////////////////////////////////////////////
 //
 // The parameter pack psPack takes the arguments from uiFirst on: all
-// types for a type pack, all values for a non-type pack.
+// types for a type pack, all values for a non-type pack, and all templates
+// it takes for one of templates.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPatternMatch::MatchPack(SCPPBinding* psPack, CArrayCPPBindings* pasArguments, size uiFirst)
 {
 	SCPPBinding*	psArgument;
+	bool			bTemplates;
 	bool			bTypes;
 	size			k;
 
-	bTypes = psPack->pcParameter && (psPack->pcParameter->meKind != CPPSK_ValueParameter);
+	bTemplates = psPack->pcParameter && (psPack->pcParameter->meKind == CPPSK_TemplateTemplateParameter);
+	bTypes = psPack->pcParameter && !bTemplates && (psPack->pcParameter->meKind != CPPSK_ValueParameter);
 	if (bTypes)
 	{
 		psPack->papsPack = mpcUnit->GetPacks()->NewPack();
@@ -2052,13 +2125,17 @@ bool CCPPPatternMatch::MatchPack(SCPPBinding* psPack, CArrayCPPBindings* pasArgu
 	for (k = uiFirst; k < pasArguments->NumElements(); k++)
 	{
 		psArgument = pasArguments->Get(k);
-		if ((psArgument->psType != NULL) != bTypes)
+		if (((psArgument->psType != NULL) != bTypes) || (psArgument->IsTemplate() != bTemplates) || (bTemplates && !ParameterTakes(psPack->pcParameter, psArgument)))
 		{
 			return false;
 		}
 		if (bTypes)
 		{
 			psPack->papsPack->Add(psArgument->psType);
+		}
+		else if (bTemplates)
+		{
+			mpcUnit->GetTemplateEntities()->Template(psArgument, psPack->pasPack->Add());
 		}
 		else
 		{
@@ -2100,8 +2177,8 @@ bool CCPPPatternMatch::MatchElements(CCPPSyntax* pcPattern, CArrayCPPBindings* p
 	uiDeferred = masDeferred.NumElements();
 	for (k = uiFirst; bResult && (k < pasArguments->NumElements()); k++)
 	{
-		//What can only be worked out later would be with the packs, not their elements.
-		bResult = pasArguments->Get(k)->psType && MatchType(pcPattern, pasArguments->Get(k)->psType) && (masDeferred.NumElements() == uiDeferred);
+		//What can only be worked out later would be with the packs, not their elements: the int of X<int>... can.
+		bResult = pasArguments->Get(k)->psType && MatchType(pcPattern, pasArguments->Get(k)->psType) && !DefersPack(uiDeferred);
 		for (i = 0; i < asFound.NumElements(); i++)
 		{
 			bResult &= TakeElement(mpcDeduced->macBindings.Get(asFound.Get(i)->uiParameter), asFound.Get(i));
@@ -2119,6 +2196,29 @@ bool CCPPPatternMatch::MatchElements(CCPPSyntax* pcPattern, CArrayCPPBindings* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether one of the patterns left from uiFirst on until the parameters are
+// known names one of the packs.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPatternMatch::DefersPack(size uiFirst)
+{
+	CArraySize	auiPacks;
+	size		i;
+	bool		bPack;
+
+	auiPacks.Init();
+	for (i = uiFirst; i < masDeferred.NumElements(); i++)
+	{
+		mpcUnit->GetPacks()->FindTemplatePacks(masDeferred.Get(i)->pcPattern, mpcDeclaration, &auiPacks);
+	}
+	bPack = auiPacks.NumElements() > 0;
+	auiPacks.Kill();
+	return bPack;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Moves what one argument gave a pack to the elements found for it.  False
 // if it is a pack of types and there was none.
 //
@@ -2129,9 +2229,14 @@ bool CCPPPatternMatch::TakeElement(SCPPBinding* psPack, SCPPDeducedPack* psFound
 
 	psType = psPack->psType;
 	psFound->papsTypes->Add(psType);
+	if (psPack->IsTemplate())
+	{
+		mpcUnit->GetTemplateEntities()->Template(psPack, &psPack->sValue);
+	}
 	*psFound->pasValues->Add() = psPack->sValue;
 	psPack->psType = NULL;
 	psPack->sValue.Set(0);
+	psPack->SetTemplate(NULL);
 	psPack->bDeduced = false;
 	return psType || (psPack->pcParameter && (psPack->pcParameter->meKind == CPPSK_ValueParameter));
 }
@@ -2150,7 +2255,7 @@ bool CCPPPatternMatch::SamePack(SCPPBinding* psPack, SCPPDeducedPack* psFound)
 
 	if (!psPack->IsPack())
 	{
-		if (psPack->pcParameter && (psPack->pcParameter->meKind == CPPSK_ValueParameter))
+		if (psPack->pcParameter && ((psPack->pcParameter->meKind == CPPSK_ValueParameter) || (psPack->pcParameter->meKind == CPPSK_TemplateTemplateParameter)))
 		{
 			psPack->pasPack = psFound->pasValues;
 		}
@@ -2428,20 +2533,31 @@ bool CCPPPatternMatch::MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgum
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPatternMatch::DeduceTemplate(SCPPBinding* psBinding, SCPPBinding* psArgument)
 {
-	CCPPSyntax*	pcParameter;
-
 	if (psBinding->IsTemplate())
 	{
 		return psBinding->SameTemplate(psArgument);
 	}
-	pcParameter = psBinding->pcParameter->mpcDeclaration;
-	psBinding->SetTemplate(psArgument);
-	if (pcParameter && (pcParameter->GetKind() == CPPS_TypeParameter) && !mpcUnit->GetArgumentBinder()->TakesTemplate((CCPPSyntaxTypeParameter*)pcParameter, psBinding, NULL, NULL))
+	if (!ParameterTakes(psBinding->pcParameter, psArgument))
 	{
-		psBinding->SetTemplate(NULL);
 		return false;
 	}
+	psBinding->SetTemplate(psArgument);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the template's parameter of the symbol, one for a template, takes
+// the one psArgument has.  [temp.arg.template] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPatternMatch::ParameterTakes(CCPPSymbol* pcSymbol, SCPPBinding* psArgument)
+{
+	CCPPSyntax*	pcParameter;
+
+	pcParameter = pcSymbol->mpcDeclaration;
+	return !pcParameter || (pcParameter->GetKind() != CPPS_TypeParameter) || mpcUnit->GetArgumentBinder()->TakesTemplate((CCPPSyntaxTypeParameter*)pcParameter, psArgument, NULL, NULL);
 }
 
 

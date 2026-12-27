@@ -52,10 +52,12 @@ public:
 	bool	Matches(CCPPSyntax* pcArgument, SCPPTemplateValue* psValue);
 	bool	ItselfOf(CCPPSyntax* pcArgument, SCPPTemplateValue* psValue);
 	void	Itself(CCPPSymbol* pcParameter, SCPPTemplateValue* psValue);
+	void	Template(const SCPPBinding* psTemplate, SCPPTemplateValue* psValue);
 	void	AppendMangled(CChars* psz, SCPPTemplateEntity* psEntity, bool bElement);
 
 protected:
 	SCPPTemplateEntity*	Entity(SCPPNamedEntity* psNamed, SCPP65Type* psType);
+	SCPPTemplateEntity*	NewEntity(ECPPTemplateEntity eKind, int64 lliKey, SCPPTemplateEntity* psNext);
 	SCPPBinding*		ParameterNamed(CCPPSyntax* pcArgument);
 	bool				NameParameter(SCPPTemplateValue* psValue, bool bAddress, SCPPNamedEntity* psNamed, CCPPSyntax* pcArgument);
 	bool				NameMember(CCPPSyntaxIdExpression* pcId, SCPP65Type* psWanted, SCPPNamedEntity* psNamed, bool* pbMember);
