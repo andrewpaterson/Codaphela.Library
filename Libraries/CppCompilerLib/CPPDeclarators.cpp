@@ -954,24 +954,134 @@ SCPP65Type* CCPPDeclarators::NamedEnumType(CCPPSyntaxName* pcName, CCPPSymbol* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type a name is: a typedef's, an enum, a class, a template's instance or
+// what a template's parameter is bound to.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeclarators::NamedType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
+{
+	CCPPSymbol*		pcMember;
+	CCPPClass*		pcMemberClass;
+	SCPP65Type*		psMemberType;
+	CCPPClass*		pcClass;
+	SCPPBinding*	psBinding;
+	size			uiRefused;
+
+	if (!mpcUnit->GetNames()->CheckSpecialisationMember(pcName, pcNode))
+	{
+		return NULL;
+	}
+	uiRefused = mpcUnit->GetArgumentBinder()->NumRefusedArguments();
+	pcMember = mpcUnit->GetNames()->QualifiedMember(pcName, CPPSK_Typedef, pcNode, &pcMemberClass);
+	if (!pcMember && (mpcUnit->GetArgumentBinder()->NumRefusedArguments() != uiRefused) && !mpcUnit->GetNames()->QualifyingClass(pcName, pcNode))
+	{
+		//typename V<typename T::type>::type, T with no type: there is no such V, whatever its type would be.  [temp.deduct] 8
+		mpcDiagnostics->Error(pcNode, "What qualifies the name is no instance: its template can't have these arguments");
+		return NULL;
+	}
+	if (!mpcUnit->GetBinder()->CheckTypeName(pcMember ? pcMember : pcName->mpcSymbol, pcName) && mpcUnit->GetContext()->GetSubstitution())
+	{
+		//The template can't take these arguments.  [temp.deduct] 8
+		return NULL;
+	}
+	mpcUnit->GetAttributes()->WarnDeprecatedSymbol(pcMember ? pcMember : pcName->mpcSymbol, pcName);
+	if (!pcMember && !mpcUnit->GetNames()->CheckBaseMemberName(pcName, pcNode))
+	{
+		return NULL;
+	}
+	if (pcMember)
+	{
+		mpcUnit->GetContext()->EnterBindings(pcMemberClass->mpcBindings);
+		psMemberType = GetSymbolType(pcMember, pcNode);
+		mpcUnit->GetContext()->LeaveBindings();
+		return psMemberType;
+	}
+	if (pcName->mpcSymbol)
+	{
+		switch (pcName->mpcSymbol->meKind)
+		{
+		case CPPSK_Enum:
+			return NamedEnumType(pcName, pcName->mpcSymbol, pcNode);
+		case CPPSK_Typedef:
+			return GetSymbolType(pcName->mpcSymbol, pcNode);
+		case CPPSK_AliasTemplate:
+			return AliasTemplateType(pcName, pcNode);
+		case CPPSK_TypeParameter:
+			psBinding = mpcUnit->GetContext()->FindBinding(pcName->mpcSymbol);
+			if (!psBinding || !psBinding->psType)
+			{
+				mpcDiagnostics->Error(pcNode, "A template parameter used outside an instantiation");
+				return NULL;
+			}
+			return psBinding->psType;
+		case CPPSK_TemplateTemplateParameter:
+			psBinding = mpcUnit->GetContext()->FindBinding(pcName->mpcSymbol);
+			if (psBinding && psBinding->pcAlias)
+			{
+				return AliasTemplateType(pcName, pcNode, psBinding);
+			}
+			pcClass = mpcUnit->GetNames()->GetNameClass(pcName, pcNode);
+			return pcClass ? pcClass->mpsType : NULL;
+		case CPPSK_Class:
+		case CPPSK_ClassTemplate:
+			pcClass = mpcUnit->GetNames()->GetNameClass(pcName, pcNode);
+			return pcClass ? pcClass->mpsType : NULL;
+		case CPPSK_BuiltinType:
+			if (mpcUnit->GetSemanticPass())
+			{
+				//Only checking: the host's __builtin_va_list, a char* as MSVC's va_list is.
+				return mpcUnit->GetTypes()->Pointer(&mpcUnit->GetTypes()->msChar);
+			}
+			break;
+		default:
+			break;
+		}
+	}
+	else
+	{
+		//typename C::template In<long>, C bound to a class, or typename C::E, an enum.
+		pcClass = mpcUnit->GetNames()->QualifiedClass(pcName, pcNode);
+		if (pcClass)
+		{
+			return pcClass->mpsType;
+		}
+		pcMember = mpcUnit->GetNames()->QualifiedMember(pcName, CPPSK_Enum, pcNode, &pcMemberClass);
+		if (pcMember)
+		{
+			return NamedEnumType(pcName, pcMember, pcNode);
+		}
+	}
+	if (pcName->GetQualifier())
+	{
+		//typename T::Missing with T int: no class with a member type of the name.  [temp.res] 3, [temp.inst] 1
+		mpcDiagnostics->Error(pcNode, "What qualifies the name is no class with a member type of that name");
+		return NULL;
+	}
+	if (!pcName->mpcSymbol)
+	{
+		//A class's member type is named through the class outside it (S::I).  [basic.lookup.unqual] 1
+		mpcDiagnostics->Error(pcNode, "The type's name isn't declared where it is used");
+		return NULL;
+	}
+	mpcDiagnostics->Error(pcNode, "This type is not supported by the compiler yet");
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The type the specifiers name.  long is 4 bytes, as on Windows.  char is signed.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntax* pcNode)
 {
-	CCPPSymbol*							pcMember;
-	CCPPClass*							pcMemberClass;
-	SCPP65Type*							psMemberType;
 	uint32								uiKeywords;
 	bool								bSigned;
 	CCPPSyntaxTypeSpecifier*			pcType;
-	CCPPSyntaxName*						pcName;
 	CCPPSyntaxClassSpecifier*			pcClassSpecifier;
 	CCPPSyntaxElaboratedTypeSpecifier*	pcElaborated;
 	CCPPSymbol*							pcSymbol;
 	CCPPClass*							pcClass;
-	SCPPBinding*						psBinding;
-	size								uiRefused;
 
 	if (!pcSpecifiers)
 	{
@@ -1028,98 +1138,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 		}
 		else if (pcType->GetKind() == CPPS_NamedTypeSpecifier)
 		{
-			pcName = ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName;
-			if (!mpcUnit->GetNames()->CheckSpecialisationMember(pcName, pcNode))
-			{
-				return NULL;
-			}
-			uiRefused = mpcUnit->GetArgumentBinder()->NumRefusedArguments();
-			pcMember = mpcUnit->GetNames()->QualifiedMember(pcName, CPPSK_Typedef, pcNode, &pcMemberClass);
-			if (!pcMember && (mpcUnit->GetArgumentBinder()->NumRefusedArguments() != uiRefused) && !mpcUnit->GetNames()->QualifyingClass(pcName, pcNode))
-			{
-				//typename V<typename T::type>::type, T with no type: there is no such V, whatever its type would be.  [temp.deduct] 8
-				mpcDiagnostics->Error(pcNode, "What qualifies the name is no instance: its template can't have these arguments");
-				return NULL;
-			}
-			if (!mpcUnit->GetBinder()->CheckTypeName(pcMember ? pcMember : pcName->mpcSymbol, pcName) && mpcUnit->GetContext()->GetSubstitution())
-			{
-				//The template can't take these arguments.  [temp.deduct] 8
-				return NULL;
-			}
-			mpcUnit->GetAttributes()->WarnDeprecatedSymbol(pcMember ? pcMember : pcName->mpcSymbol, pcName);
-			if (!pcMember && !mpcUnit->GetNames()->CheckBaseMemberName(pcName, pcNode))
-			{
-				return NULL;
-			}
-			if (pcMember)
-			{
-				mpcUnit->GetContext()->EnterBindings(pcMemberClass->mpcBindings);
-				psMemberType = GetSymbolType(pcMember, pcNode);
-				mpcUnit->GetContext()->LeaveBindings();
-				return psMemberType;
-			}
-			if (pcName->mpcSymbol)
-			{
-				switch (pcName->mpcSymbol->meKind)
-				{
-				case CPPSK_Enum:
-					return NamedEnumType(pcName, pcName->mpcSymbol, pcNode);
-				case CPPSK_Typedef:
-					return GetSymbolType(pcName->mpcSymbol, pcNode);
-				case CPPSK_AliasTemplate:
-					return AliasTemplateType(pcName, pcNode);
-				case CPPSK_TypeParameter:
-					psBinding = mpcUnit->GetContext()->FindBinding(pcName->mpcSymbol);
-					if (!psBinding || !psBinding->psType)
-					{
-						mpcDiagnostics->Error(pcNode, "A template parameter used outside an instantiation");
-						return NULL;
-					}
-					return psBinding->psType;
-				case CPPSK_TemplateTemplateParameter:
-					psBinding = mpcUnit->GetContext()->FindBinding(pcName->mpcSymbol);
-					if (psBinding && psBinding->pcAlias)
-					{
-						return AliasTemplateType(pcName, pcNode, psBinding);
-					}
-					pcClass = mpcUnit->GetNames()->GetNameClass(pcName, pcNode);
-					return pcClass ? pcClass->mpsType : NULL;
-				case CPPSK_Class:
-				case CPPSK_ClassTemplate:
-					pcClass = mpcUnit->GetNames()->GetNameClass(pcName, pcNode);
-					return pcClass ? pcClass->mpsType : NULL;
-				case CPPSK_BuiltinType:
-					if (mpcUnit->GetSemanticPass())
-					{
-						//Only checking: the host's __builtin_va_list, a char* as MSVC's va_list is.
-						return mpcUnit->GetTypes()->Pointer(&mpcUnit->GetTypes()->msChar);
-					}
-					break;
-				default:
-					break;
-				}
-			}
-			else
-			{
-				//typename C::template In<long>, C bound to a class.
-				pcClass = mpcUnit->GetNames()->QualifiedClass(pcName, pcNode);
-				if (pcClass)
-				{
-					return pcClass->mpsType;
-				}
-			}
-			if (pcName->GetQualifier())
-			{
-				//typename T::Missing with T int: no class with a member type of the name.  [temp.res] 3, [temp.inst] 1
-				mpcDiagnostics->Error(pcNode, "What qualifies the name is no class with a member type of that name");
-				return NULL;
-			}
-			if (!pcName->mpcSymbol)
-			{
-				//A class's member type is named through the class outside it (S::I).  [basic.lookup.unqual] 1
-				mpcDiagnostics->Error(pcNode, "The type's name isn't declared where it is used");
-				return NULL;
-			}
+			return NamedType(((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName, pcNode);
 		}
 		mpcDiagnostics->Error(pcNode, "This type is not supported by the compiler yet");
 		return NULL;
@@ -1228,6 +1247,11 @@ SCPP65Type* CCPPDeclarators::GetSymbolType(CCPPSymbol* pcSymbol, CCPPSyntax* pcN
 	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_AliasDeclaration))
 	{
 		return GetTypeIdType(((CCPPSyntaxAliasDeclaration*)pcDeclaration)->mpcType);
+	}
+	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_UsingDeclaration))
+	{
+		//using typename D<T>::type;, D<T> known only in the instance.  [namespace.udecl] 20
+		return NamedType(((CCPPSyntaxUsingDeclaration*)pcDeclaration)->mpcName, pcNode);
 	}
 	mpcDiagnostics->Error(pcNode, "This declaration is not supported by the compiler yet");
 	return NULL;

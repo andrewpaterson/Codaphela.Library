@@ -63,6 +63,7 @@ public:
 	SCPP65Type*				DeduceAuto(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 	SCPP65Type*				AliasTemplateType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, SCPPBinding* psParameter = NULL);
 	SCPP65Type*				AliasArgumentsType(CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcAliasSymbol, CCPPTemplateArguments* pcOuter, CCPPSyntax* pcNode);
+	SCPP65Type*				NamedType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	SCPP65Type*				NamedEnumType(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode);
 	SCPP65Type*				UnderlyingType(CCPPSyntax* pcOperand, CCPPSyntax* pcNode);
 	SCPP65Type*				DecltypeType(CCPPSyntax* pcOperand);

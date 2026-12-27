@@ -1232,10 +1232,6 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 		mpcDiagnostics->Defer(pcUsing->miFirstToken, "The base class has no member of the using-declaration's name");
 		return;
 	}
-	if (pcUsing->mbTypename)
-	{
-		return;
-	}
 
 	//What it names is a member the class may name: a base's private member isn't.  [namespace.udecl] 17
 	pcDeclaring = pcBase;
@@ -1243,6 +1239,10 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	if (!pcSymbol)
 	{
 		pcSymbol = pcBase->FindMemberSymbol(lliName, CPPSK_Function, &pcDeclaring);
+	}
+	if (pcUsing->mbTypename)
+	{
+		pcSymbol = mpcUnit->GetNames()->FindDeclaredMember(pcBase, lliName);
 	}
 	if (pcSymbol)
 	{
@@ -1254,6 +1254,11 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 			mpcDiagnostics->Defer(pcUsing->miFirstToken, "The using-declaration names a base's private member, which the class can't reach");
 			return;
 		}
+	}
+	if (pcUsing->mbTypename)
+	{
+		//The class has a type of the name (CCPPParser::NamesInstanceType).
+		return;
 	}
 	pcDeclaring = pcSymbol ? pcDeclaring : pcBase;
 	for (i = 0; i < pcClass->macUsings.NumElements(); i++)

@@ -425,9 +425,30 @@ CCPPSyntaxDeclaration* CCPPParser::ParseUsing(CCPPSyntax* pcParent)
 		{
 			mpcScope->AddAlias(pcSymbol->mlliName, pcSymbol, iFirstToken);
 		}
+		else if (NamesInstanceType(pcUsing))
+		{
+			Declare(TokenIdentifier(pcLast->miName), pcLast->miName, CPPSK_Typedef, pcUsing, mpcScope->GetDeclarationScope());
+		}
 	}
 	pcUsing->SetTokens(iFirstToken, PreviousToken());
 	return pcUsing;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if a class's using-declaration names a type of a base that only the
+// class's instance knows, using typename D<T>::type;: the class has a type of
+// the name, whatever other bases have.  Not one that inherits constructors,
+// using typename T::T;.  [namespace.udecl] 15, 20
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::NamesInstanceType(CCPPSyntaxUsingDeclaration* pcUsing)
+{
+	CCPPSyntaxNameComponent*	pcQualifier;
+
+	pcQualifier = pcUsing->mpcName->GetQualifier();
+	return pcUsing->mbTypename && (mpcScope->meKind == CPPSC_Class) && pcQualifier && !((pcQualifier->miName != -1) && (TokenIdentifier(pcQualifier->miName) == TokenIdentifier(pcUsing->mpcName->GetLast()->miName)));
 }
 
 

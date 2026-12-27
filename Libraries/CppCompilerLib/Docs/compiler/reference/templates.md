@@ -1274,8 +1274,11 @@ It refuses these, which C++14 takes:
   `template<class T, template<class> class X = T::template B>` ([temp.param] p9; tried).
 - A parameter deduced through an alias of an alias, or an alias that is a reference,
   `using Rf = const B<T>&;` and `F(Rf<T>)` ([temp.alias] p2; tried).
-- A type that `using typename D<T>::type;` names in a base of `D<T>`, where another base of the
-  class has the name ([namespace.udecl] p15; tried).
+- A value or a function that `using D<T>::X;` names in a base only the instance knows: `X` alone in
+  the class is another base's `X`, or one outside the class.  `C<int>::X` is the one it names
+  ([namespace.udecl] p15; tried).
+- `using typename B<T>::B;`, which inherits no constructors as `using B<T>::B;` does
+  ([class.qual] p2; tried).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](templates-deduction.md#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it

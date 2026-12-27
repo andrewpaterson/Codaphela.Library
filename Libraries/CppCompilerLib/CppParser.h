@@ -276,6 +276,7 @@ protected:
 	CCPPSyntaxDeclaration*			ParseNamespace(CCPPSyntax* pcParent);
 	CCPPSyntaxDeclaration*			ParseLinkageSpecification(CCPPSyntax* pcParent);
 	CCPPSyntaxDeclaration*			ParseUsing(CCPPSyntax* pcParent);
+	bool							NamesInstanceType(CCPPSyntaxUsingDeclaration* pcUsing);
 	bool							IsUsingConflict(CCPPSymbol* pcSymbol);
 	CCPPSyntaxDeclaration*			ParseStaticAssert(CCPPSyntax* pcParent);
 	CCPPSyntaxDeclaration*			ParseAsmDeclaration(CCPPSyntax* pcParent);

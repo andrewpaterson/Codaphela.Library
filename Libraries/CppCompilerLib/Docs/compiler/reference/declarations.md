@@ -1028,7 +1028,7 @@ DclUsingDeclarationNothingDependentRefused DclUsingDeclarationNothingParameterRe
 DclUsingDeclarationNoConversionRefused DclUsingDeclarationNoOperatorRefused
 DclUsingDeclarationDestructorRefused DclUsingDeclarationMemberTwiceRefused
 DclUsingDeclarationVariableTwiceRefused DclUsingMember* DeclUsingMemberOf*
-DeclUsingTypeOfNoBaseRefused DeclUsingOwnMemberRefused -->
+DeclUsingTypeOfNoBaseRefused DeclUsingOwnMemberRefused DclUsingTypename* -->
 
 In a class a `using` declaration names a member of a base class ([namespace.udecl] p3): one of a
 namespace's members is refused (`#!case DclUsingDeclarationNotBaseRefused`).  It brings the base's
@@ -1075,7 +1075,17 @@ A `using` declaration of a base's member class template makes it the class's too
 
 `using typename B<T>::V;` names a type of a base that depends on a template parameter
 (`#!case DclUsingMemberTypename`), a member class too (`#!case DclUsingMemberTypenameClass`), and
-`D<int>::V` is the type outside the class (`#!case DclUsingMemberTypenameNamed`).  Where two bases
+`D<int>::V` is the type outside the class (`#!case DclUsingMemberTypenameNamed`).  The type is the
+class's own, declared where the declaration is written ([`CCPPParser::NamesInstanceType`]):
+
+- It hides another base's type of the name (`#!case DclUsingTypenameHides`), and so do a class and
+  an enum (`#!case DclUsingTypenameHidesClass`).
+- It is the type in the specialisation the arguments choose
+  (`#!case DclUsingTypenameSpecialised`).
+- It has the declaration's access (`#!case DclUsingTypenameProtectedRefused`), and a base's private
+  type can't be named (`#!case DclUsingTypenamePrivateRefused`).
+
+Where two bases
 are the class template's parameters, `using P::f; using Q::f;` brings the functions of each
 (`#!case DclUsingMemberParameterBases`), of private bases
 (`#!case DclUsingMemberParameterBasesPrivate`), beside the class's own

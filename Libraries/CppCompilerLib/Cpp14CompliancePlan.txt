@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B165, B167, B171, B173, B181, C1-C3, D1 (freestanding headers) and E done; B166, B168 to B170, B172, B174 to B180 and B182, planned; B183 to B187 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B166, B168 to B170, B172, B174 to B180 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B165, B167, B171, B173, B178, B181, C1-C3, D1 (freestanding headers) and E done; B166, B168 to B170, B172, B174 to B177, B179, B180 and B182, planned; B183 to B190 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B166, B168 to B170, B172, B174 to B177, B179, B180 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2808,12 +2808,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       C { D<T>::type n; }; ([temp.res] 5).  In a function it is refused.
         a. A member's declaration is asked for typename as a block's is.
         b. As B66's c, and the solutions' run below.
-  178. Planned (added 2026-12-27, the user's standing rule; found building B158, and older than it): valid code
-      refused.  using typename D<T>::type;, where the type is one of a base of D<T>, doesn't hide another base's:
+  178. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B158, and older than it): valid
+      code refused.  using typename D<T>::type;, where the type is one of a base of D<T>, doesn't hide another base's:
       struct C : D<T>, A<int>, C<int>::type is "a member of more than one of the class's bases" ([namespace.udecl]
       15).
         a. The using-declaration names the type through the bases of the class it names.
         b. As B66's c.
+      Built: the parser declares the name in the class as a typedef of what the using-declaration names
+      (CCPPParser::NamesInstanceType), and its type is worked out in the instance (CCPPDeclarators::GetSymbolType,
+      NamedType).  An enum of the base is named so too, and a base's private type is refused, as a member is
+      (CCPPClasses::ClassUsing).  Five cases in Clause07b.txt.  Found: B188, B189 and B190.
   179. Planned (added 2026-12-27, the user's standing rule; found building B160, and older than it): valid code
       refused.  A parameter deduced through an alias of an alias, or an alias that is a reference: template<class T>
       using A2 = Al<T>;, F(const A2<T>&); and template<class T> using Rf = const B<T>&;, F(Rf<T>) ([temp.alias] 2).
@@ -2866,6 +2870,23 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       parameter's default that a parameter qualifies: template<class T, template<class> class X = T::template B>,
       "Expected a type" ([temp.param] 9).  A default O<int>::B is taken.
         a. The default is read as a template argument is.
+        b. As B66's c.
+  188. For the user's word (found 2026-12-27 building B178, and older than it): a wrong answer.  A value or a function that
+      a using-declaration names in a base only the instance knows: template<class T> struct C : A<int>, D<T> { using
+      D<T>::X; int g() { return X; } }; returns A<int>'s X, or a global X if there is no such base, a member template
+      f(2) too, and a class derived from C<int> finds A<int>'s ([namespace.udecl] 15, [temp.dep] 3).  C<int>::X is right.
+        a. The class's scope keeps the names of such using-declarations, and a name alone that reaches one is left for
+           the instance.  The scopes kept on disk change (CPPSyntaxBlock), so the headers' caches are made again.
+        b. As B66's c.
+  189. For the user's word (found 2026-12-27 building B178, and older than it): wrong code accepted.  A class's member
+      that has the name of a type it declares, or that its using-declaration names: struct C { typedef int type; int
+      type; };, using S::type; typedef char type; ([class.mem] 1, [namespace.udecl] 10).
+        a. A field is asked for a type of the name as a variable is (CCPPParser::CheckRedeclaration), and a
+           using-declaration's name counts.
+        b. As B66's c, and the solutions' run below.
+  190. For the user's word (found 2026-12-27 building B178, and older than it): valid code refused.  using typename
+      B<T>::B; inherits no constructors, as using B<T>::B; does: g++ inherits them ([class.qual] 2).
+        a. typename is passed over where the name is the base's own.
         b. As B66's c.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
