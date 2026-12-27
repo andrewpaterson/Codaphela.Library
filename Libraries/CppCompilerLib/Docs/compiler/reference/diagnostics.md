@@ -208,7 +208,7 @@ ill-formed:
 
 <!-- tests TestCPP65GeneratorSemanticErrors TestCPP65IRUnsupportedReason -->
 
-A program is refused for one of two reasons, and its errors say which:
+A program is refused for one of three reasons, and its errors say which:
 
 - **It is ill-formed**: it breaks a rule of C++, and the error says which rule, in the compiler's
   words (`The variable is captured twice`, `A bit-field can't be static`).
@@ -217,6 +217,9 @@ A program is refused for one of two reasons, and its errors say which:
   it (`This virtual function's declaration is not supported by the compiler yet`)
   (`#!case TestCPP65GeneratorSemanticErrors`).  The program isn't known to be wrong: built by
   another C++14 compiler it may be right.
+- **It doesn't fit the processor**: it is good C++, but past a limit of the target's, and the error
+  names the limit (`The frame is too big for the W65C816's stack`,
+  [Calling Conventions](calling.md#w65c816s-frames)) (`#!case TestCPPDclLargestArray`).
 
 The code generator writes a function's body last, once everything in it is known to be good C++.
 When it meets something it can't write it refuses the whole function, at its definition, naming the

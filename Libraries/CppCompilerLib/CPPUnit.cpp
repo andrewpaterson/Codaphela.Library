@@ -1550,7 +1550,6 @@ bool CCPPUnit::GenerateDefinition(CCPPFunction* pcFunction)
 {
 	CCPPSyntaxFunctionDefinition*	pcDefinition;
 	size							uiErrors;
-	CChars							szMessage;
 
 	pcDefinition = pcFunction->mpcDefinition;
 	if ((pcDefinition->macpMemberInitializers.NumElements() != 0) && (pcFunction->meKind != CPPFK_Constructor))
@@ -1586,12 +1585,7 @@ bool CCPPUnit::GenerateDefinition(CCPPFunction* pcFunction)
 	}
 	else
 	{
-		szMessage.Init("This function uses C++ the ");
-		szMessage.Append(mpcTarget->GetConfigurationName());
-		szMessage.Append(" compiler doesn't support yet");
-		AppendUnsupported(&szMessage);
-		mcDiagnostics.Error(pcDefinition, szMessage.Text());
-		szMessage.Kill();
+		mpcIRFrontEnd->ReportUnsupported(pcDefinition);
 	}
 	LeaveFunction();
 	return false;

@@ -44,6 +44,7 @@ void CIRBackend::InitBackend(CIRModule* pcModule, int* piLabels, CMallocator* pc
 	masDebugValues.Init();
 	mpcErrors = NULL;
 	mbResult = true;
+	mbPastLimit = false;
 	maiBlockLabels.Init();
 	maszRuntime.Init(pcMallocator);
 	mbTailCalls = false;
@@ -438,6 +439,37 @@ bool CIRBackend::Error(const char* szMessage, const char* szDetail)
 	szError.Kill();
 	mbResult = false;
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function being written is past a limit of the target's (its frame is
+// too big): the message says all there is to say, as the C++ isn't at fault
+// and nor is what the back end can write.  Returns false.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRBackend::PastLimit(const char* szMessage, const char* szDetail)
+{
+	if (mpcErrors)
+	{
+		mpcErrors->Add(NULL, -1, -1, -1, szMessage, szDetail);
+	}
+	mbPastLimit = true;
+	mbResult = false;
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function GenerateFunction refused since Init is past a limit of
+// the target's (PastLimit).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRBackend::IsPastLimit(void) const
+{
+	return mbPastLimit;
 }
 
 

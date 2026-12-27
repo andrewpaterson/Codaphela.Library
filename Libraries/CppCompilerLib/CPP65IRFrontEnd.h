@@ -333,7 +333,8 @@ protected:
 	bool					mbFloatReported;	//The function's floating point (CCPPUnit::SetNoFloats) has been reported.
 	const char*				mszUnsupportedFile;	//The front end's file (no directory) and line that last left a function to the generator.
 	int						miUnsupportedLine;
-	char					mszUnsupported[1024];	//The verifier's errors when that was IR that didn't verify.
+	char					mszUnsupported[1024];	//The verifier's errors when that was IR that didn't verify, or the back end's.
+	bool					mbPastLimit;		//That is a limit of the target's (CIRBackend::PastLimit): it is the whole of the function's error.
 	size					muiAttempts;		//Bodies asked for; only the first CCPPCompileOptions::muiFunctionLimit may be written.
 
 public:
@@ -364,6 +365,7 @@ public:
 	bool			RemoveSpecialised(size uiFunction);
 	void			SetUnsupported(const char* szFile, int iLine, const char* szReason);
 	void			AppendUnsupported(CChars* psz);
+	void			ReportUnsupported(CCPPSyntax* pcDefinition);
 	void			ClearUnsupported(void);
 	void			SourceComments(CChars* pszCode, CIRFunction* pcFunction, bool bComments, bool bLines, bool bInlines = false);
 	void			InlineSpans(SCPP65IRInlineSpans* psSpans, CIRFunction* pcFunction, uint32 uiLocation, CChars* pszOut);

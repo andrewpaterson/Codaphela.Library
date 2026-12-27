@@ -573,7 +573,8 @@ with `phd`, `tsc`, `tcd` and no frame, its first pushed argument is at `[D + 6]`
 at all it doesn't save or set D.
 
 A frame of more than 256 bytes has its far part, past what `[D + n]` reaches, reached through X.
-A frame over 48KB is an error: *"The frame is too big for the W65C816's stack"*.
+A frame over 48KB is an error at the function's definition, with the frame's size: *"The frame is too
+big for the W65C816's stack (bytes) [50038]"* (`#!case TestCPPDclLargestArray`).
 
 ### Aligned frames
 

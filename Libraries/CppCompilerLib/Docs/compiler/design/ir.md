@@ -18,7 +18,9 @@ The measure that justified it was the map benchmark, the instructions TestMapStr
 (2026-10-25): 2.33 billion with the direct generator, 1.32 billion after the first register allocation and inlining,
 0.917 billion after the second round of passes, and 0.898 billion with the text passes.  The direct generator has since
 been removed: a function the front end can't write is now an error that names the front end's own file and line
-([`CCPP65IRFrontEnd::SetUnsupported`]), which says which construct to support next.
+([`CCPP65IRFrontEnd::SetUnsupported`]), which says which construct to support next.  A function past a limit of the
+target's ([`CIRBackend::PastLimit`]: the W65C816's frame) is an error that gives only the limit, as its C++ isn't at
+fault ([`CCPP65IRFrontEnd::ReportUnsupported`]).
 
 The first rounds of optimising went in this order: measure, then inlining and cheaper calls, then loops.
 

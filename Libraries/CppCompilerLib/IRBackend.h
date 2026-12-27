@@ -119,6 +119,7 @@ protected:
 	CArrayIRReferences		masDebugValues;		//...and the value it had then.
 	CCPPErrors*				mpcErrors;
 	bool					mbResult;
+	bool					mbPastLimit;		//The error is that the function is past a limit of the target's (PastLimit).
 	CArrayTemplate<int32>	maiBlockLabels;		//Per block index.
 	CArrayChars				maszRuntime;		//The runtime routines' labels the code calls (UseRuntime), once each.
 	CCPPCompileOptions*		mpcOptions;			//How the code is to be written where there is a choice (SetOptions); the defaults unless set.
@@ -141,6 +142,7 @@ public:
 	void			GenerateGlobal(CIRGlobal* pcGlobal, CChars* pszDest);
 	void			SetSourceMarkers(bool bSourceMarkers);
 	CArrayChars*	GetRuntime(void);
+	bool			IsPastLimit(void) const;
 
 	static void		AppendSoftFloatName(CChars* psz, SIRInstruction* psInstruction, SIRType sFrom);
 	static int		FloatCompareValues(uint16 uiOpcode, int* aiValues, bool* pbNot);
@@ -163,6 +165,7 @@ protected:
 
 	void			Binding(const char* szName, uint32 uiAttributes, CChars* pszDest);
 	bool			Error(const char* szMessage, const char* szDetail = NULL);
+	bool			PastLimit(const char* szMessage, const char* szDetail = NULL);
 	void			Source(uint32 uiSource);
 	virtual void	MarkerLine(const char* szMarker);
 	int32			NewLabel(void);

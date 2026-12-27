@@ -116,6 +116,7 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	miUnsupportedLine = 0;
 	mbCodeGiven = false;
 	mszUnsupported[0] = '\0';
+	mbPastLimit = false;
 }
 
 
@@ -1695,7 +1696,8 @@ bool CCPP65IRFrontEnd::GenerateCode(CIRFunction* pcFunction, const char* szLabel
 	}
 	else
 	{
-		SetUnsupported(__FILE__, __LINE__, cErrors.Text());
+		SetUnsupported(__FILE__, __LINE__, mpcBackend->IsPastLimit() ? cErrors.Get(cErrors.NumErrors() - 1) : cErrors.Text());
+		mbPastLimit = mpcBackend->IsPastLimit();
 	}
 	mpcBackend->Kill();
 	cErrors.Kill();
@@ -2817,6 +2819,7 @@ void CCPP65IRFrontEnd::SetUnsupported(const char* szFile, int iLine, const char*
 {
 	mszUnsupportedFile = FindPathFileName(szFile);
 	miUnsupportedLine = iLine;
+	mbPastLimit = false;
 	if (szReason)
 	{
 		StrCpySafe(mszUnsupported, szReason, sizeof(mszUnsupported));
@@ -2848,12 +2851,41 @@ void CCPP65IRFrontEnd::AppendUnsupported(CChars* psz)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The error of a function the front end couldn't write, at its definition:
+// the limit of the target's it is past, or that its C++ isn't supported yet
+// and why (AppendUnsupported).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::ReportUnsupported(CCPPSyntax* pcDefinition)
+{
+	CChars	szMessage;
+
+	if (mbPastLimit)
+	{
+		szMessage.Init(mszUnsupported);
+		ClearUnsupported();
+	}
+	else
+	{
+		szMessage.Init("This function uses C++ the ");
+		szMessage.Append(mpcUnit->GetTarget()->GetConfigurationName());
+		szMessage.Append(" compiler doesn't support yet");
+		AppendUnsupported(&szMessage);
+	}
+	mpcDiagnostics->Error(pcDefinition, szMessage.Text());
+	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The reason is forgotten (the function's own error says why).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::ClearUnsupported(void)
 {
 	mszUnsupported[0] = '\0';
+	mbPastLimit = false;
 }
 
 

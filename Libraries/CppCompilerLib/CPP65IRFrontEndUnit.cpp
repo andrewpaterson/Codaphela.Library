@@ -174,14 +174,7 @@ void CCPP65IRFrontEnd::InlineUnit(void)
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::KeptCodeStale(SCPP65IRWritten* psWritten)
 {
-	CChars	szMessage;
-
-	szMessage.Init("This function uses C++ the ");
-	szMessage.Append(mpcUnit->GetTarget()->GetConfigurationName());
-	szMessage.Append(" compiler doesn't support yet");
-	AppendUnsupported(&szMessage);
-	mpcDiagnostics->Error(psWritten->pcDefinition, szMessage.Text());
-	szMessage.Kill();
+	ReportUnsupported(psWritten->pcDefinition);
 }
 
 
