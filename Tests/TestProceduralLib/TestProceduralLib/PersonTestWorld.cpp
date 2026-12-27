@@ -45,6 +45,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiOffice = ITEM_NONE;
 	mbServed = true;
 	mbCell = true;
+	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
@@ -165,6 +166,7 @@ void CPersonTestWorld::Class(void)
 	U_UInt32(muiOffice);
 	U_Bool(mbServed);
 	U_Bool(mbCell);
+	U_Bool(mbOfficeNear);
 	U_UInt16(muiLetByBed);
 }
 
@@ -320,6 +322,14 @@ uint32 CPersonTestWorld::FindWorkOffice(uint16 uiWho)
 {
 	return ((muiMinute > 9 * 60) && (muiMinute < 16 * 60)) ? muiOffice : ITEM_NONE;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::IsWorkOfficeNear(uint16 uiWho) { return mbOfficeNear; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -122,7 +122,7 @@ DATA_OF_FIXED_WIDTH(SPerson, 20);
 
 
 #define SCHOOL_STRENGTH		160			//Of being at school, before what they're like.
-#define EARLY_MOST			30			//Minutes before a post's hours that they'd wait there for them.
+#define EARLY_MOST			60			//Minutes before a post's hours that they'd wait there for them.
 #define WARD_UNWELL			3			//How many days somebody still has to be ill for, to lie in a hospital for it.
 #define CARRIED_MOST			240			//Minutes that a baby's in somebody's arms on the way there or back.
 #define NURSERY_PRICE		6			//A day, if they have it.
@@ -304,6 +304,7 @@ public:
 	bool				IsLookingForHome(SCouple* psCouple);
 
 	void				NextMinute(void) override;
+	bool				IsNight(uint16 uiWho) override;
 	void				SpendTime(uint16 uiWho, uint16 uiOther) override;
 	void				TakeTurn(uint16 uiWho) override;
 
@@ -321,6 +322,7 @@ public:
 	virtual bool		DressFor(uint16 uiWho, uint8 uiDress);
 	virtual void		Settle(uint16 uiHousehold);
 	virtual uint32		FindWorkOffice(uint16 uiWho);
+	virtual bool		IsWorkOfficeNear(uint16 uiWho);
 	virtual uint16		FindPost(uint16 uiWho);
 	virtual uint32		FindOffer(uint16 uiWho, uint16 uiTask);
 	virtual uint16		FindCompanion(uint16 uiWho);
@@ -388,8 +390,11 @@ protected:
 	bool				WasDue(uint16 uiWho, uint16 uiMinutesAgo);
 	bool				IsDueAt(uint16 uiWho, uint16 uiDay, uint16 uiMinute);
 	int16				GetShiftMinute(uint16 uiWho);
+	uint16				GetSpare(uint16 uiWho);
+	bool				HasTimeFor(uint16 uiWho, uint32 uiOffer);
 	bool				IsMealBreak(uint16 uiWho);
 	bool				IsTimeToRise(uint16 uiWho);
+	bool				IsEarlyNight(uint16 uiWho);
 	virtual uint16		GetWayToPost(uint16 uiWho);
 	bool				ClockOn(uint16 uiWho);
 	bool				AskForWork(uint16 uiWho);

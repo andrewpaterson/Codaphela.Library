@@ -313,7 +313,7 @@ static void TestPersonMarks(void)
 	AssertInt(iMoney + 90, pWorld->GetHouseholdOf(5)->iMoney);
 	pWorld->GetPerson(5)->uiAtPost = (uint16)(pWorld->GetNow() + 6 * 60);
 
-	//In time, late, and away for more than an hour and a half.
+	//In time, late, and away for more than two and a half hours.
 	pWorld->SetTime(1, 8 * 60 + 20);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(iMoney + 180, pWorld->GetHouseholdOf(5)->iMoney);
@@ -322,12 +322,15 @@ static void TestPersonMarks(void)
 	pWorld->SetTime(2, 9 * 60);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(1, pWorld->GetPost(uiPost)->uiMarks);
-	pWorld->SetTime(2, 10 * 60 + 35);
+	pWorld->SetTime(2, 11 * 60 + 25);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(1, pWorld->GetPost(uiPost)->uiMarks);
+	pWorld->SetTime(2, 14 * 60);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(2, pWorld->GetPost(uiPost)->uiMarks);
 	AssertInt(iMoney + 270, pWorld->GetHouseholdOf(5)->iMoney);
 
-	//Gone since half past ten the day before, and then late once too often.
+	//Gone since two the day before, and then late once too often.
 	pWorld->SetTime(3, 8 * 60 + 30);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(3, pWorld->GetPost(uiPost)->uiMarks);
@@ -338,6 +341,98 @@ static void TestPersonMarks(void)
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetPost(uiPost)->uiWho);
 	AssertInt(iMoney + 360, pWorld->GetHouseholdOf(5)->iMoney);
 	AssertFalse(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They get up in time for the way there, don't go far from their work or for long before it, and one who's been ill hasn't
+// been away.  A mark's forgotten after some days, and where there's nowhere to ask for work it's heard of.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonWorkTimes(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	STaskStep				sStep;
+	uint32					uiFar;
+	uint32					uiNear;
+	uint32					uiBed;
+	uint16					uiPost;
+	uint16					uiDay;
+
+	pWorld = MakePersonTestWorld(3);
+	uiPost = pWorld->GetPerson(5)->uiPost;
+	pWorld->GetPerson(5)->uiScales = 0;
+	pWorld->GetCreature(4)->iHours = 0;
+	pWorld->GetPost(uiPost)->sPlace.Init(200, 0);
+	uiNear = pWorld->AddOffer(PTA_EatOut, TEST_STREET, 190, CN_Hunger, 160);
+	uiFar = pWorld->AddOffer(PTA_EatOut, TEST_STREET, 140, CN_Hunger, 160);
+	uiBed = pWorld->AddOffer(PTA_GoToBed, TEST_STREET, 199, CN_Tiredness, 240);
+
+	//It's nearly three hours from where they live, so they go to bed sooner than others do.
+	pWorld->GetCreature(5)->iHours = 0;
+	pWorld->SetTime(0, 18 * 60);
+	AssertFalse(pWorld->IsNight(5));
+	pWorld->SetTime(0, 22 * 60 + 30);
+	AssertTrue(pWorld->IsNight(5));
+	AssertFalse(pWorld->IsNight(4));
+	pWorld->SetTime(1, 3 * 60);
+	AssertFalse(pWorld->IsTimeToRise(5));
+	pWorld->SetTime(1, 5 * 60);
+	AssertTrue(pWorld->IsTimeToRise(5));
+	pWorld->GetCreature(5)->uiUnwell = 1;
+	AssertFalse(pWorld->IsTimeToRise(5));
+	pWorld->GetCreature(5)->uiUnwell = 0;
+
+	//At work there's time for what's near, and for the rest only by those who've no choice.  Nobody goes to bed.
+	pWorld->SetPlace(5, pWorld->GetPost(uiPost)->sPlace);
+	pWorld->SetTime(1, 10 * 60);
+	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 100;
+	AssertTrue(pWorld->HasTimeFor(5, uiNear));
+	AssertFalse(pWorld->HasTimeFor(5, uiFar));
+	AssertFalse(pWorld->HasTimeFor(5, uiBed));
+	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 20;
+	AssertTrue(pWorld->HasTimeFor(5, uiFar));
+	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 100;
+	pWorld->SetTime(1, 23 * 60);
+	AssertTrue(pWorld->HasTimeFor(5, uiFar));
+	AssertTrue(pWorld->HasTimeFor(5, uiBed));
+
+	//Not a mark for whoever comes in as much as an hour early, nor for two days ill.
+	memset(&sStep, 0, sizeof(STaskStep));
+	sStep.uiAct = PAC_ClockOn;
+	pWorld->GetPost(uiPost)->uiMarks = 0;
+	pWorld->SetTime(2, 7 * 60 + 35);
+	pWorld->GetPerson(5)->uiAtPost = (uint16)(pWorld->GetNow() - 14 * 60);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(0, pWorld->GetPost(uiPost)->uiMarks);
+	pWorld->GetCreature(5)->uiUnwell = 1;
+	pWorld->SetTime(4, 10 * 60);
+	pWorld->Pass(2);
+	AssertTrue((uint16)(pWorld->GetNow() - pWorld->GetPerson(5)->uiAtPost) <= 1);
+	pWorld->GetCreature(5)->uiUnwell = 0;
+
+	//Three days in three, whoever they are.
+	pWorld->GetPost(uiPost)->uiMarks = 3;
+	for (uiDay = 5; uiDay < 8; uiDay++)
+	{
+		pWorld->SetTime(uiDay, 10 * 60);
+		pWorld->GetPerson(5)->uiAtPost = pWorld->GetNow();
+		pWorld->PassDay(5);
+	}
+	AssertInt(2, pWorld->GetPost(uiPost)->uiMarks);
+
+	//4 has no work and there's an empty post along the street.
+	pWorld->GetPost(uiPost)->sPlace.Init(TEST_WORK_ALONG, 0);
+	pWorld->LosePost(5);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(4)->uiPost);
+	pWorld->GetPerson(4)->uiAtPost = (uint16)(pWorld->GetNow() - 5 * MINUTES_IN_DAY);
+	pWorld->PassDay(4);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(4)->uiPost);
+	pWorld->mbOfficeNear = false;
+	pWorld->PassDay(4);
+	AssertInt(uiPost, pWorld->GetPerson(4)->uiPost);
 	ORoot()->RemoveAll();
 }
 
@@ -1273,6 +1368,7 @@ void TestPeople(void)
 	TestPersonDress();
 	TestPersonMoney();
 	TestPersonMarks();
+	TestPersonWorkTimes();
 	TestPersonRanks();
 	TestPostPadding();
 	TestPersonShifts();

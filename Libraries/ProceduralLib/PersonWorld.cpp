@@ -471,9 +471,9 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	uint8		ui;
 
 	CCreatureWorld::PassMinute(uiWho);
-	if (IsWorking(uiWho))
+	if (IsWorking(uiWho) || (IsJob(uiWho) && (GetCreature(uiWho)->uiUnwell != 0)))
 	{
-		GetPerson(uiWho)->uiAtPost = muiNow;
+		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill.
 	}
 	if (muiMinute == uiWho % MINUTES_IN_DAY)
 	{
@@ -936,7 +936,7 @@ bool CPersonWorld::MayTake(uint16 uiWho, uint32 uiOffer)
 	SOffer*	psOffer;
 
 	psOffer = mpOffers->Get(uiOffer);
-	if (!IsTaskForAge(psOffer->uiTask, GetCreature(uiWho)->uiAge))
+	if (!IsTaskForAge(psOffer->uiTask, GetCreature(uiWho)->uiAge) || !HasTimeFor(uiWho, uiOffer))
 	{
 		return false;
 	}

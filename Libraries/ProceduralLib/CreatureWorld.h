@@ -90,7 +90,7 @@ public:
 	bool				IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer) override;
 	void				Meet(uint16 uiWho, uint8 uiNeed, uint8 uiAmount) override;
 
-	bool				IsNight(uint16 uiWho);
+	virtual bool		IsNight(uint16 uiWho);
 	bool				IsAsleep(uint16 uiWho);
 	uint16				GetThem(uint16 uiWho);
 	uint8				GetUrgency(uint16 uiWho, uint8 uiNeed);

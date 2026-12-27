@@ -650,6 +650,10 @@ static const STaskStep gasPersonMoveHome[] =
 	{ PAC_Unpack,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	7,	TS_LAST,	3 },
 	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
+static const STaskStep gasPersonAwaitWork[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	8 },
+};
 static const STaskStep gasPersonStroll[] =
 {
 	{ TA_Go,	PAT_Stroll,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -752,6 +756,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "eating at a stall",	TASK_STEPS(gasPersonEatAtStall) },
 	{ "eating at work",	TASK_STEPS(gasPersonEatAtPost) },
 	{ "moving house",	TASK_STEPS(gasPersonMoveHome) },
+	{ "waiting to start work",	TASK_STEPS(gasPersonAwaitWork) },
 };
 
 
@@ -843,6 +848,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_PlayOutside:
 	case PTA_EatAtStall:
 	case PTA_MoveHome:
+	case PTA_AwaitWork:
 		return true;
 	default:
 		return false;

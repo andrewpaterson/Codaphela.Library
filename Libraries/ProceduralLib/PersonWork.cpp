@@ -30,16 +30,26 @@
 #define BREAK_STRENGTH	255		//Of eating in the middle of their hours: they go back when they have.
 #define BREAK_URGENCY	140
 #define BREAK_FAR		15		//Minutes that they'd go for it.
-#define TRAVEL_MOST		210		//Minutes they'd set off early by.
-#define RISE_SOONER		60		//Minutes before they set off that they get up.
+#define TRAVEL_MOST		240		//Minutes they'd set off early by.
+#define SPARE_MOST		25		//And what they'd add to that, the driven the most.
+#define OUT_MOST		100		//Minutes that they'd leave work for something.
+#define TIME_SPARE		10		//Minutes that they'd be back or be off sooner by.
+#define WAIT_MOST		90		//Minutes that they'd wait there for their hours to begin,
+#define WAIT_NEAR		10		//if they're no further off than this.
+#define WAIT_STRENGTH	90
+#define NO_CHOICE		45		//Of a need: they see to it whatever time it is.
+#define RISE_SOONER		40		//Minutes before they set off that they get up.
+#define NIGHT_SOONER	390		//Minutes before they get up that they go to bed, if that's sooner than they would.
 #define LATE_MOST		20		//Minutes after them that nothing's said about,
-#define AWAY_MOST		90		//and that they can be away in the middle of them,
+#define AWAY_MOST		150		//and that they can be away in the middle of them,
 #define EARLY_LEFT		60		//or be gone before the end.
 #define SLEEPS_IN		25		//Minutes that the idle are late by, one day in SLEEPS_IN_ONE.
 #define SLEEPS_IN_ONE	6
 #define BREAK_MINUTES	45
 #define BREAK_LEVEL		195		//Of hunger: those who've had more than this work on.
 #define ABSENT_DAYS		7
+#define FORGET_DAYS		3		//That a mark's forgotten after.
+#define HEAR_DAYS		4		//Without work, where there's nowhere to ask for it, before they hear of some.
 #define POST_FAR		180		//Minutes from home.
 #define WORK_STRENGTH	70		//Of looking for some.
 #define DAY_BEGINS		(5 * 60)	//The hours that a post begins at for someone to sleep at night.
@@ -328,6 +338,59 @@ uint16 CPersonWorld::GetWayToPost(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The minutes that they'd be there before their hours begin, if the way there took as long as they allow for.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetSpare(uint16 uiWho)
+{
+	EScaleSide	eDriven;
+
+	eDriven = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Driven);
+	return (uint16)((eDriven == SS_First) ? SPARE_MOST : ((eDriven == SS_Second) ? 5 : 15));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they'd be back at work soon enough, or could still be there in time for their hours, if they went and did that first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
+{
+	const STaskKind*	psTask;
+	SOffer*				psOffer;
+	SPlace				sPost;
+	uint16				uiMinutes;
+	uint8				ui;
+
+	psOffer = mpOffers->Get(uiOffer);
+	if (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0) || (mpSteps->Get(uiWho)->sWant.uiOffer == uiOffer) || (psOffer->uiNeed == NEED_NONE) || ((psOffer->uiNeed != CN_Tiredness) && (GetCreature(uiWho)->auiLevels[psOffer->uiNeed] < NO_CHOICE)) ||
+		(!IsDue(uiWho, 0) && !IsDue(uiWho, OUT_MOST) && !IsDue(uiWho, TRAVEL_MOST + OUT_MOST)))
+	{
+		return true;
+	}
+	if (psOffer->uiNeed == CN_Tiredness)
+	{
+		return !IsTimeToRise(uiWho);
+	}
+	psTask = GetTask(psOffer->uiTask);
+	uiMinutes = TIME_SPARE;
+	for (ui = 0; ui < psTask->uiSteps; ui++)
+	{
+		uiMinutes = (uint16)(uiMinutes + ((psTask->asSteps[ui].uiAct == TA_Wait) ? psTask->asSteps[ui].uiMinutes / 2 : psTask->asSteps[ui].uiMinutes));
+		if ((psTask->asSteps[ui].uiFlags & TS_LAST) != 0)
+		{
+			break;
+		}
+	}
+	sPost = GetPost(GetPerson(uiWho)->uiPost)->sPlace;
+	uiMinutes = (uint16)(uiMinutes + GetDistance(uiWho, GetPlace(uiWho), psOffer->sPlace) + GetDistance(uiWho, psOffer->sPlace, sPost));
+	return IsDue(uiWho, 0) ? (uiMinutes <= OUT_MOST) : !IsDue(uiWho, uiMinutes);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether they've to be at their post before long, however little they've slept.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -335,12 +398,35 @@ bool CPersonWorld::IsTimeToRise(uint16 uiWho)
 {
 	uint16	uiTravel;
 
-	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || !IsDue(uiWho, TRAVEL_MOST + RISE_SOONER))
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || !IsDue(uiWho, TRAVEL_MOST + SPARE_MOST + RISE_SOONER))
 	{
 		return false;
 	}
-	uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPost(GetPerson(uiWho)->uiPost)->sPlace);
+	uiTravel = (uint16)(GetWayToPost(uiWho) + GetSpare(uiWho));
 	return IsDue(uiWho, (uint16)(uiTravel + RISE_SOONER)) || IsDue(uiWho, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those who have to be up early for work go to bed early the night before.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsNight(uint16 uiWho) { return CCreatureWorld::IsNight(uiWho) || IsEarlyNight(uiWho); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsEarlyNight(uint16 uiWho)
+{
+	if (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0) || IsDue(uiWho, 0) || !IsDue(uiWho, TRAVEL_MOST + SPARE_MOST + RISE_SOONER + NIGHT_SOONER))
+	{
+		return false;
+	}
+	return IsDue(uiWho, (uint16)(GetWayToPost(uiWho) + GetSpare(uiWho) + RISE_SOONER + NIGHT_SOONER)) && !IsTimeToRise(uiWho);
 }
 
 
@@ -424,20 +510,29 @@ bool CPersonWorld::ClockOn(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Once a day, each in a minute of their own.  A mark's forgotten each week, and a post is lost by those who are never
-// there or live too far from it now.
+// Once a day, each in a minute of their own.  A mark's forgotten after some days, and a post is lost by those who are never
+// there or live too far from it now.  Those with none hear of some from somebody, if there's nowhere to ask.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassDay(uint16 uiWho)
 {
 	SPost*	psPost;
 
-	if (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0))
+	if (GetCreature(uiWho)->uiUnwell != 0)
+	{
+		return;
+	}
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) && (GetCreature(uiWho)->uiAge == CAG_Grown) && ((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > HEAR_DAYS * MINUTES_IN_DAY) && !IsWorkOfficeNear(uiWho))
+	{
+		AskForWork(uiWho);
+		return;
+	}
+	if (!IsJob(uiWho))
 	{
 		return;
 	}
 	psPost = GetPost(GetPerson(uiWho)->uiPost);
-	if (((muiDay + uiWho) % DAYS_IN_WEEK == 0) && (psPost->uiMarks > 0) && (psPost->uiMarks != POST_MARKS_NEW))
+	if (((muiDay + uiWho) % FORGET_DAYS == 0) && (psPost->uiMarks > 0) && (psPost->uiMarks != POST_MARKS_NEW))
 	{
 		psPost->uiMarks--;
 	}
@@ -475,7 +570,7 @@ void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
 	uiTravel = 0;
 	if (!IsAtPost(uiWho))
 	{
-		uiTravel = (uint16)(GetWayToPost(uiWho) + ((eDriven == SS_First) ? 25 : ((eDriven == SS_Second) ? 5 : 15)));
+		uiTravel = (uint16)(GetWayToPost(uiWho) + GetSpare(uiWho));
 		if (!bSchool && (eDriven == SS_Second) && ((uint16)(uiToday >> 8) % SLEEPS_IN_ONE == 0) && !IsWorking(uiWho))
 		{
 			uiTravel = (uiTravel > SLEEPS_IN) ? (uint16)(uiTravel - SLEEPS_IN) : (uint16)0;
@@ -487,6 +582,11 @@ void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
 	}
 	if (!IsDue(uiWho, uiTravel))
 	{
+		if (!bSchool && IsDue(uiWho, WAIT_MOST) && (GetDistance(uiWho, GetPlace(uiWho), psPost->sPlace) <= WAIT_NEAR))
+		{
+			sWant.Init(PTA_AwaitWork, WAIT_STRENGTH, ITEM_NONE, BL_Duty, PDU_Work, BEHAVIOUR_NONE);
+			KeepStronger(psWant, &sWant);
+		}
 		return;
 	}
 	uiStrength = ScaleAmount((uint8)(bSchool ? SCHOOL_STRENGTH : DUTY_STRENGTH), eDriven, 40);
@@ -571,6 +671,14 @@ uint32 CPersonWorld::FindWorkOffice(uint16 uiWho)
 {
 	return ITEM_NONE;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's somewhere to ask for work that they could go to from home, on a day when it's open.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsWorkOfficeNear(uint16 uiWho) { return true; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -30,6 +30,7 @@ public:
 	uint32	muiOffice;							//Where work's to be had, or ITEM_NONE.
 	bool	mbServed;							//At work, without going to anything.
 	bool	mbCell;								//There's one.
+	bool	mbOfficeNear;
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
 
 	void	Init(uint32 uiSeed);
@@ -46,6 +47,7 @@ public:
 	bool	DressFor(uint16 uiWho, uint8 uiDress) override;
 	void	Settle(uint16 uiHousehold) override;
 	uint32	FindWorkOffice(uint16 uiWho) override;
+	bool	IsWorkOfficeNear(uint16 uiWho) override;
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
 	bool	FindCell(uint16 uiWho, SPlace* psDest) override;
@@ -58,6 +60,9 @@ public:
 	uint32	AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount);
 
 	using CPersonWorld::FindHabit;
+	using CPersonWorld::IsTimeToRise;
+	using CPersonWorld::HasTimeFor;
+	using CPersonWorld::PassDay;
 	using CPersonWorld::FindTrouble;
 	using CPersonWorld::BeginFight;
 	using CPersonWorld::FindPolice;

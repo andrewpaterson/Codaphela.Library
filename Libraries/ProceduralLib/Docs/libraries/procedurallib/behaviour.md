@@ -231,7 +231,10 @@ a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in,
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
 they're ill. What they allow for the way there is how far it is ([`CPersonWorld::GetWayToPost`]), and a world with
 stairs, crossings and crowds in it makes that more. It can't be much more than the way takes, as whoever comes over
-[`EARLY_MOST`] minutes early isn't let in yet. Somebody takes a young child to school and fetches them.
+[`EARLY_MOST`] minutes early isn't let in yet, and waits there (`PTA_AwaitWork`). They get up in time for the way there
+([`CPersonWorld::IsTimeToRise`]), and go to bed early the night before if that's early ([`CPersonWorld::IsNight`]). Before work and in the middle of it they only go to what there's time for, there and
+back, unless they can't wait, and nobody goes to bed ([`CPersonWorld::HasTimeFor`]). Somebody takes a young child to school
+and fetches them.
 
 A baby can have a post as well: a cot at a nursery, for when nobody's at home. Its hours are the cot's, it pays
 nothing, and somebody of the household carries it there and fetches it. While it's carried it goes where they go
@@ -245,11 +248,12 @@ A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a se
 they stand (`PTA_EatAtPost`).
 One who works at night has their nights by day ([`SCreature::iHours`]). They're paid for a day when they come in.
 
-Coming late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), and a mark's
-forgotten each week. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]). It goes to one of
+Coming late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), being ill doesn't, and
+a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]). It goes to one of
 the rank below in the same workplace, the driven first, and theirs is filled in the same way. One with no work queues
 where it's to be had ([`CPersonWorld::FindWorkOffice`]) and is given the nearest empty post of the lowest rank that they
-can get to ([`CPersonWorld::FindPost`]).
+can get to ([`CPersonWorld::FindPost`]). Where there's nowhere near to ask, they hear of one after some days
+([`CPersonWorld::IsWorkOfficeNear`]).
 
 A chore ([`EPersonChore`]) comes from what a home has run out of or has too much of: little in the larder is shopping, a
 full bin is a walk to the bins, clothes that are dirty are washing, and what somebody dropped is tidied up. One person

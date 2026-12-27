@@ -109,6 +109,7 @@ enum EPersonTask
 	PTA_EatAtStall,		//In the street, at its counter.
 	PTA_EatAtPost,		//What they sell themselves, where they serve.
 	PTA_MoveHome,		//With a bag, to live there.
+	PTA_AwaitWork,		//They've come too early.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
