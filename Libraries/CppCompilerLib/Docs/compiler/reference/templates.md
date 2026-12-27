@@ -1261,8 +1261,6 @@ The compiler accepts these, which C++14 refuses:
 - A member of a class template declared with a dependent type and no `typename`,
   `template<class T> struct C { D<T>::type n; };` ([temp.res] p5; tried).
 - A named object given for a function template's parameter `B<T>&&` ([dcl.init.ref] p5; tried).
-- A call that deduces `const B<T>&` from a class with two bases `B<int>` and `B<long>`: it takes the
-  first ([temp.deduct.call] p5; tried).
 - A `static_assert` or other error in a class template instance named by a function template's
   type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
   only the immediate context's errors soft).

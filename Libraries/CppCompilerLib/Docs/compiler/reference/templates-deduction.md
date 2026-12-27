@@ -87,6 +87,16 @@ The argument's type may differ from the parameter's after deduction in three way
 - The argument may be of a class derived from the parameter's class template instance, `Base(B<T>&)`
   from a `D : B<long>` giving `long` (`#!case TempDeductionFromCall`, `#!case TestCPPDeduction`).
 
+<!-- tests TempDeduceTwoBases* TempDeduceOneBaseTwice -->
+
+A class with two bases that are different instances of the template, `D : B<int>, B<long>`, deduces
+nothing ([temp.deduct.call] p5, [`CCPPDeduction::FindInstance`]): the call is refused
+(`#!case TempDeduceTwoBasesRefused`), given a pointer too
+(`#!case TempDeduceTwoBasesPointerRefused`), unless there is another function to call or the
+arguments are written, `F<int>(d)` (`#!case TempDeduceTwoBasesOther`).  One virtual base reached
+twice is one, and a base's own bases aren't looked at, so `D : Q<int, char, long>` deduces all three
+where `Q<int, char, long>` derives from `Q<char, long>` (`#!case TempDeduceOneBaseTwice`).
+
 An array bound is deduced through a reference to an array, `len(T (&)[N])` with `N` an
 `unsigned long` (`#!case ArrayBoundDeduced`).
 

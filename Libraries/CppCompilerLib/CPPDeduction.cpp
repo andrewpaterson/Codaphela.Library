@@ -1152,7 +1152,7 @@ void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psT
 // The template arguments a type has for the template a parameter names
 // (Name of Name<M, J>), or NULL if it has none:
 // - a class template's: those of the type's class if it is an instance of
-//   it, or else of the first of its bases that is; the primary template's
+//   it, or else of the one base that is (FindInstance); the primary template's
 //   (A<int*>'s int*, not A<T*>'s T int).
 // - a template template parameter's (C of C<T>): those of the type's class,
 //   whose class template C then is.  [temp.deduct.type] 8
@@ -1165,6 +1165,7 @@ void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psT
 CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP65Type* psType)
 {
 	CCPPClass*	pcInstance;
+	bool		bAmbiguous;
 
 	if (pcTemplate->meKind == CPPSK_AliasTemplate)
 	{
@@ -1180,7 +1181,10 @@ CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP6
 	}
 	else
 	{
-		pcInstance = mpcUnit->GetNames()->FindBase(psType->pcClass, pcTemplate, NULL);
+		pcInstance = NULL;
+		bAmbiguous = false;
+		FindInstance(psType->pcClass, pcTemplate, &pcInstance, &bAmbiguous);
+		pcInstance = bAmbiguous ? NULL : pcInstance;
 	}
 	if (!pcInstance || !pcInstance->mpcBindings)
 	{
@@ -1191,6 +1195,34 @@ CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP6
 		DeduceType(pcTemplate, pcInstance->mpsType);
 	}
 	return pcInstance->TemplateArguments();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class, or the bases of it nearest it, that are instances of the class
+// template: the first, *ppcFound, and *pbAmbiguous if there is another that
+// differs, struct D : B<int>, B<long>.  The same one reached twice is one.
+// [temp.deduct.call] 4, 5
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::FindInstance(CCPPClass* pcClass, CCPPSymbol* pcTemplate, CCPPClass** ppcFound, bool* pbAmbiguous)
+{
+	size	i;
+
+	if (pcClass->mpcTemplate && (pcClass->mpcTemplate->mpcPrimary->mpcSymbol == pcTemplate))
+	{
+		*pbAmbiguous |= *ppcFound && (*ppcFound != pcClass);
+		*ppcFound = pcClass;
+		return;
+	}
+	mpcDiagnostics->BeginQuiet();
+	mpcUnit->GetClasses()->ResolveBases(pcClass, NULL);
+	mpcDiagnostics->EndQuiet();
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		FindInstance(pcClass->macBases.Get(i)->pcClass, pcTemplate, ppcFound, pbAmbiguous);
+	}
 }
 
 

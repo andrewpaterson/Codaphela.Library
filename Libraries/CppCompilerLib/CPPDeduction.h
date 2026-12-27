@@ -90,6 +90,7 @@ protected:
 	void				DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psType);
 	void				DeduceFromInstance(CCPPSyntaxNameComponent* pcComponent, SCPP65Type* psArgument);
 	CCPPTemplateArguments*	ArgumentsFor(CCPPSymbol* pcTemplate, SCPP65Type* psType);
+	void				FindInstance(CCPPClass* pcClass, CCPPSymbol* pcTemplate, CCPPClass** ppcFound, bool* pbAmbiguous);
 	CCPPTemplateArguments*	AliasArguments(CCPPSymbol* pcTemplate, SCPP65Type* psType);
 	CCPPTemplateArguments*	BaseAliasArguments(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType, CCPPClass** ppcFound, bool* pbAmbiguous);
 	CCPPTemplateArguments*	MatchAlias(CCPPSyntaxAliasDeclaration* pcAlias, SCPP65Type* psType);
