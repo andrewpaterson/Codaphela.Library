@@ -1017,7 +1017,8 @@ is refused (`#!case SpecialReturnGlobalPrivateCopyRefused`).
 SpecialInheritingDefault SpecialInheritingCopyNotInheritedRefused SpecialInheritingExplicitRefused
 SpecialInheritingConstexpr SpecialInheritingConstBelowNotHidden
 SpecialInheritingBaseNoDefaultRefused SpecialInheritingMemberNoDefaultRefused
-TestCPPSpecialInheritingAccess SpecialInheritedByTypedefName SpecialInheritedIndirectBaseRefused -->
+TestCPPSpecialInheritingAccess SpecialInheritedByTypedefName SpecialInheritedWithTypename*
+SpecialInheritedIndirectBaseRefused -->
 
 `using B::B;` in a class derived from `B` inherits `B`'s constructors ([class.inhctor] p1, p3): the
 class gets a constructor for each of `B`'s that takes the same parameters, calls `B`'s with them and
@@ -1030,7 +1031,9 @@ arguments it may be called with: `D d(1)` and `D e(2, 3)` from `B(int x, int y =
 The base may be named by a typedef, an alias or a template parameter, and its constructors are then
 named by that name again or by the class's own: `using T::T;` and `using T::B;` with `typedef B T;`,
 and `using P::P;` in `template<class P> struct F : P` ([class.qual] p2,
-`#!case SpecialInheritedByTypedefName`).  It must be a direct base: with `B` derived from `A` and `D`
+`#!case SpecialInheritedByTypedefName`).  `using typename B<T>::B;` names them too
+(`#!case SpecialInheritedWithTypename`, `#!case SpecialInheritedWithTypenameIndirectRefused`).  It must be a
+direct base: with `B` derived from `A` and `D`
 from `B`, `using A::A;` in `D` is refused ([namespace.udecl] p3,
 `#!case SpecialInheritedIndirectBaseRefused`).
 

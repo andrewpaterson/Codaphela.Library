@@ -1220,7 +1220,8 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	}
 	if ((pcBase->mlliName == lliName) || (mpcUnit->GetComponentName(pcName->GetQualifier()) == lliName))
 	{
-		bDirect = pcUsing->mbTypename;
+		//using typename B<T>::B; names the constructors too.  [class.qual] 2
+		bDirect = false;
 		for (i = 0; !bDirect && (i < pcClass->macBases.NumElements()); i++)
 		{
 			bDirect = pcClass->macBases.Get(i)->pcClass == pcBase;
@@ -1231,7 +1232,7 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 			mpcDiagnostics->Defer(pcUsing->miFirstToken, "A using-declaration inherits the constructors of a direct base only");
 			return;
 		}
-		pcClass->mpcInheritedBase = pcUsing->mbTypename ? pcClass->mpcInheritedBase : pcBase;
+		pcClass->mpcInheritedBase = pcBase;
 		return;
 	}
 	if (!HasNamedMember(pcBase, lliName))
