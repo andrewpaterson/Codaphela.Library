@@ -1115,7 +1115,7 @@ CCPPScope* CCPPParser::TypeMembers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPS
 {
 	CCPPSyntaxName*	pcName;
 
-	pcName = (pcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier) ? ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName : NULL;
+	pcName = pcSpecifiers->GetTypeName();
 	return pcName ? NamedMembers(pcName, pcType) : pcType->mpcMembers;
 }
 

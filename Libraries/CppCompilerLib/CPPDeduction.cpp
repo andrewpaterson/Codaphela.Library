@@ -846,11 +846,11 @@ CCPPSymbol* CCPPDeduction::AliasedParameter(CCPPSyntaxDeclSpecifiers* pcSpecifie
 	CArraySyntax*				papcParameters;
 	size						i;
 
-	if (!pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
+	if (!pcSpecifiers->GetTypeName())
 	{
 		return NULL;
 	}
-	pcComponent = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName->GetLast();
+	pcComponent = pcSpecifiers->GetTypeName()->GetLast();
 	pcAlias = (pcComponent && pcComponent->mbTemplateArguments) ? AliasDeclaration(pcComponent->mpcSymbol) : NULL;
 	if (!pcAlias)
 	{
@@ -894,11 +894,11 @@ CCPPSymbol* CCPPDeduction::PlainParameter(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 {
 	CCPPSymbol*	pcSymbol;
 
-	if (!pcSpecifiers || (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)) || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
+	if (!pcSpecifiers || (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)) || !pcSpecifiers->GetTypeName())
 	{
 		return NULL;
 	}
-	pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName->mpcSymbol;
+	pcSymbol = pcSpecifiers->GetTypeName()->mpcSymbol;
 	return (pcSymbol && (pcSymbol->meKind == CPPSK_TypeParameter)) ? pcSymbol : NULL;
 }
 

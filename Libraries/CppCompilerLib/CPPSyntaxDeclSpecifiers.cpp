@@ -105,6 +105,19 @@ bool CCPPSyntaxDeclSpecifiers::NamesType(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name of the type, where it is written as one (a class's, a typedef's
+// or a template parameter's), or NULL: a keyword, a definition, a type after
+// its key and decltype have none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxName* CCPPSyntaxDeclSpecifiers::GetTypeName(void)
+{
+	return (mpcType && (mpcType->GetKind() == CPPS_NamedTypeSpecifier)) ? ((CCPPSyntaxNamedTypeSpecifier*)mpcType)->mpcName : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the specifiers define the type they name: a class with its
 // members, or an enum with its enumerators.
 //
@@ -201,11 +214,11 @@ CCPPSyntaxDeclarator* CCPPSyntaxDeclSpecifiers::TypedefDeclarator(CCPPSyntaxDecl
 	pcSpecifiers = this;
 	for (;;)
 	{
-		if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
+		if (!pcSpecifiers || !pcSpecifiers->GetTypeName())
 		{
 			return NULL;
 		}
-		pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName->mpcSymbol;
+		pcSymbol = pcSpecifiers->GetTypeName()->mpcSymbol;
 		pcDeclaration = (pcSymbol && (pcSymbol->meKind == CPPSK_Typedef)) ? pcSymbol->mpcDeclaration : NULL;
 		if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_InitDeclarator) && ((CCPPSyntaxInitDeclarator*)pcDeclaration)->GetDeclaration())
 		{

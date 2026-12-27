@@ -24,6 +24,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPSyntaxTypeSpecifier;
+class CCPPSyntaxName;
 
 
 class CCPPSyntaxDeclSpecifiers : public CCPPSyntax
@@ -39,6 +40,7 @@ public:
 	void						Kill(void) override;
 	void						CountTypeKeyword(ECppTokens eToken);
 	bool						NamesType(void);
+	CCPPSyntaxName*				GetTypeName(void);
 	bool						DefinesType(void);
 	CCPPSyntaxDeclarator*		TypedefDeclarator(CCPPSyntaxDeclSpecifiers** ppcSpecifiers);
 	bool						NamesFunctionType(CCPPSyntaxDeclSpecifiers** ppcSpecifiers, CCPPSyntaxDeclarator** ppcDeclarator);

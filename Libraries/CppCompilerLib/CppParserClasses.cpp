@@ -1240,7 +1240,7 @@ void CCPPParser::CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTempl
 			pcValue = (CCPPSyntaxParameter*)pcParameter;
 			bDefault = pcValue->mpcDefault != NULL;
 			bPack = pcValue->mpcDeclarator && pcValue->mpcDeclarator->IsPack();
-			pcTypeSymbol = (pcValue->mpcSpecifiers && pcValue->mpcSpecifiers->mpcType && (pcValue->mpcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier)) ? ((CCPPSyntaxNamedTypeSpecifier*)pcValue->mpcSpecifiers->mpcType)->mpcName->mpcSymbol : NULL;
+			pcTypeSymbol = (pcValue->mpcSpecifiers && pcValue->mpcSpecifiers->GetTypeName()) ? pcValue->mpcSpecifiers->GetTypeName()->mpcSymbol : NULL;
 			if (pcTypeSymbol && ((pcTypeSymbol->meKind == CPPSK_Class) || (pcTypeSymbol->meKind == CPPSK_ClassTemplate)) && !(pcValue->mpcDeclarator && ((pcValue->mpcDeclarator->NumPointers() > 0) || pcValue->mpcDeclarator->mpcNested)))
 			{
 				ErrorAt(pcParameter->miFirstToken, (char*)"A non-type template parameter isn't of a class type");

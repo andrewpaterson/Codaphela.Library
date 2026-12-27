@@ -807,11 +807,7 @@ CCPPSyntaxNameComponent* CCPPParser::SpecifiersComponent(CCPPSyntaxDeclSpecifier
 {
 	CCPPSyntaxName*	pcName;
 
-	if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
-	{
-		return NULL;
-	}
-	pcName = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName;
+	pcName = pcSpecifiers ? pcSpecifiers->GetTypeName() : NULL;
 	return pcName ? pcName->GetLast() : NULL;
 }
 
@@ -1103,7 +1099,7 @@ bool CCPPParser::IsUnknownQualifier(CCPPSyntaxName* pcName, size uiQualifiers, i
 			continue;
 		}
 		pcSpecifiers = (pcSymbol->meKind == CPPSK_Typedef) ? pcSymbol->DeclSpecifiers() : NULL;
-		pcNamed = (pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier)) ? ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName : NULL;
+		pcNamed = pcSpecifiers ? pcSpecifiers->GetTypeName() : NULL;
 		if (pcNamed)
 		{
 			if (bInstance || (iDepth >= MAX_LOOKUP_DEPTH))

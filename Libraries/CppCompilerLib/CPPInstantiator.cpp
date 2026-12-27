@@ -2482,9 +2482,9 @@ bool CCPPInstantiator::NamesPrimary(CCPPSyntaxNameComponent* pcClass, CCPPSyntax
 		if (pcArgument->GetKind() == CPPS_TypeId)
 		{
 			pcTypeId = (CCPPSyntaxTypeId*)pcArgument;
-			if (pcTypeId->mpcSpecifiers && pcTypeId->mpcSpecifiers->mpcType && (pcTypeId->mpcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier) && !(pcTypeId->mpcSpecifiers->muiFlags & CPPDS_CONST) && (!pcTypeId->mpcDeclarator || ((pcTypeId->mpcDeclarator->NumPointers() == 0) && (pcTypeId->mpcDeclarator->macpSuffixes.NumElements() == 0))))
+			if (pcTypeId->mpcSpecifiers && pcTypeId->mpcSpecifiers->GetTypeName() && !(pcTypeId->mpcSpecifiers->muiFlags & CPPDS_CONST) && (!pcTypeId->mpcDeclarator || ((pcTypeId->mpcDeclarator->NumPointers() == 0) && (pcTypeId->mpcDeclarator->macpSuffixes.NumElements() == 0))))
 			{
-				pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcTypeId->mpcSpecifiers->mpcType)->mpcName->mpcSymbol;
+				pcSymbol = pcTypeId->mpcSpecifiers->GetTypeName()->mpcSymbol;
 			}
 		}
 		else if (pcArgument->GetKind() == CPPS_IdExpression)

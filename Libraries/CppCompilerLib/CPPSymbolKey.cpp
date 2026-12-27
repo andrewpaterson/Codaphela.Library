@@ -312,9 +312,9 @@ void CCPPSymbolKey::GetTypeParts(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyn
 {
 	size	i;
 
-	if (pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier))
+	if (pcSpecifiers && pcSpecifiers->GetTypeName())
 	{
-		GetArgumentParts(((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName, papcDest);
+		GetArgumentParts(pcSpecifiers->GetTypeName(), papcDest);
 	}
 	for (; pcDeclarator; pcDeclarator = pcDeclarator->mpcNested)
 	{

@@ -465,12 +465,12 @@ int CCPPParser::DeclaredClassMemberIsType(CCPPSyntax* pcDeclaration, bool bFunct
 		pcSpecifiers = ((CCPPSyntaxFunctionDefinition*)pcDeclaration)->mpcSpecifiers;
 		pcDeclarator = ((CCPPSyntaxFunctionDefinition*)pcDeclaration)->mpcDeclarator;
 	}
-	if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier) || !pcDeclarator || (pcDeclarator->NumPointers() != 0) || pcDeclarator->mpcNested ||
+	if (!pcSpecifiers || !pcSpecifiers->GetTypeName() || !pcDeclarator || (pcDeclarator->NumPointers() != 0) || pcDeclarator->mpcNested ||
 		(pcDeclarator->macpSuffixes.NumElements() != (bFunction ? 1 : 0)) || (bFunction && !pcDeclarator->IsFunction()))
 	{
 		return -1;
 	}
-	pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName->mpcSymbol;
+	pcSymbol = pcSpecifiers->GetTypeName()->mpcSymbol;
 	if (!pcSymbol || (pcSymbol->meKind != CPPSK_Class) || !pcSymbol->mpcMembers)
 	{
 		return -1;

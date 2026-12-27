@@ -727,12 +727,11 @@ CCPPSyntaxIdExpression* CCPPDesugarings::DecltypeMember(CCPPSyntaxTypeId* pcType
 	CCPPSyntaxIdExpression*		pcMember;
 
 	pcSpecifiers = pcType->mpcSpecifiers;
-	if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier) || (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)) ||
-		(pcType->mpcDeclarator && !pcType->mpcDeclarator->IsEmpty()))
+	if (!pcSpecifiers || !pcSpecifiers->GetTypeName() || (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)) || (pcType->mpcDeclarator && !pcType->mpcDeclarator->IsEmpty()))
 	{
 		return NULL;
 	}
-	pcName = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName;
+	pcName = pcSpecifiers->GetTypeName();
 	if (!pcName->IsQualifiedByDecltype())
 	{
 		return NULL;

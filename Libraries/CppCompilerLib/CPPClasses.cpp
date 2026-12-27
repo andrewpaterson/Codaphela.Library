@@ -1375,11 +1375,11 @@ bool CCPPClasses::InjectedNameReached(CCPPClass* pcClass, CCPPSyntaxDeclSpecifie
 	CCPPClass*		pcNamed;
 	bool			bReached;
 
-	if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_NamedTypeSpecifier))
+	pcName = pcSpecifiers ? pcSpecifiers->GetTypeName() : NULL;
+	if (!pcName)
 	{
 		return true;
 	}
-	pcName = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName;
 	while (psType && (psType->IsPointer() || psType->IsReference() || psType->IsArray()))
 	{
 		psType = psType->psBase;
