@@ -231,6 +231,9 @@ public:
 	bool			HasOneMeaning(CCPPClass* pcClass, int64 lliName, CCPPSyntax* pcNode);
 	bool			ReachesBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pcNode);
 	bool			ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool			IsDestructorDeleted(CCPPClass* pcClass);
+	bool			DestroysParts(CCPPClass* pcClass, bool bVariants);
+	bool			HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool			CanName(CCPPSymbol* pcMember, CCPPSyntaxName* pcName);
 	bool			CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName);
 	CCPPClass*		NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
@@ -242,7 +245,7 @@ public:
 	bool			IsDirectInitialiser(CCPPSyntax* pcInitialiser);
 	bool			ConstructsWithoutBraces(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			HasMemberMadeByCode(CCPPClass* pcClass);
-	bool			HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool			IsDefaultDeleted(CCPPFunction* pcConstructor, CCPPSyntax* pcNode);
 	bool			IsMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool			IsCopyDeleted(CCPPClass* pcClass);
 	bool			IsMoveDeleted(CCPPClass* pcClass);
@@ -260,6 +263,7 @@ public:
 	bool			CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
 	bool			CopiesPart(SCPP65Type* psSource, SCPP65Type* psObject, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue);
 	CCPPSyntaxDeclarator*	DefaultedCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
+	bool			DestroysPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase);
 	bool			IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment);
 	ECPPCopier		FindCopier(SCPP65Type* psSource, SCPP65Type* psObject, bool bAssignment, bool bRvalue, CCPPFunction** ppcFunction);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);

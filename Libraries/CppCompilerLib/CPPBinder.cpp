@@ -2944,7 +2944,7 @@ bool CCPPBinder::CopiesPart(SCPP65Type* psSource, SCPP65Type* psObject, CCPPClas
 	ECPPCopier		eCopier;
 
 	pcPart = psSource->pcClass;
-	if (!bAssignment && pcPart->mpcDestructor && (pcPart->mpcDestructor->mbDeleted || !mcAccess.ClassReaches(pcPart->mpcDestructor->mpcDeclarator, pcPart, pcFrom, bBase)))
+	if (!bAssignment && !DestroysPart(pcPart, pcFrom, bBase))
 	{
 		return false;
 	}
@@ -3195,9 +3195,11 @@ bool CCPPBinder::UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing)
 //
 // Whether a base of a class that declares no constructor, or a field
 // without a default member initialiser, is an object of a class that can't
-// be made with no arguments (IsMadeByDefault): the class's implicit
-// default constructor is then deleted.  A union's members have a rule of
-// their own (HasMemberMadeByCode).  [class.ctor] 4
+// be made with no arguments (IsMadeByDefault), or any part of the class one
+// that it can't destroy (DestroysParts), as a constructor does where a later
+// part's throws: the class's implicit default constructor is then deleted.
+// A union's members have a rule of their own (HasMemberMadeByCode).
+// [class.ctor] 4
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
@@ -3206,6 +3208,10 @@ bool CCPPBinder::HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
 	SCPP65Type*		psType;
 	size			i;
 
+	if (!DestroysParts(pcClass, true))
+	{
+		return true;
+	}
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
 		if (!IsMadeByDefault(pcClass->macBases.Get(i)->pcClass, pcNode))
@@ -3227,6 +3233,20 @@ bool CCPPBinder::HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor is the default constructor the compiler writes for
+// its class, declared = default or not, and is deleted, as it can't make or
+// destroy a part (HasPartNotMadeByDefault).
+// [class.ctor] 4, [dcl.fct.def.default] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsDefaultDeleted(CCPPFunction* pcConstructor, CCPPSyntax* pcNode)
+{
+	return pcConstructor->mbImplicit && !pcConstructor->mpcInherited && !pcConstructor->mpcClass->mbUnion && (pcConstructor->mapsParameters.NumElements() == 0) && HasPartNotMadeByDefault(pcConstructor->mpcClass, pcNode);
 }
 
 
@@ -3255,7 +3275,7 @@ bool CCPPBinder::IsMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
 	pcConstructor = mcOverloads.FindConstructor(pcClass, &apcNone, pcNode, false);
 	mpcDiagnostics->EndQuiet();
 	apcNone.Kill();
-	return pcConstructor && !pcConstructor->mbDeleted;
+	return pcConstructor && !pcConstructor->mbDeleted && !IsDefaultDeleted(pcConstructor, pcNode);
 }
 
 
@@ -3364,16 +3384,96 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether an object of pcClass may be destroyed at pcNode: the destructor
-// the class declares, if it does, isn't deleted and may be named there.  An
-// error (and false) if not.  [class.dtor] 11
+// Whether the class's destructor is deleted: the one it declares is, or
+// the one the compiler writes can't destroy a part of an object of it
+// (DestroysParts), which the class remembers.  [class.dtor] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsDestructorDeleted(CCPPClass* pcClass)
+{
+	if (!pcClass->mpcDestructor || !pcClass->mpcDestructor->mbImplicit)
+	{
+		return pcClass->mpcDestructor && pcClass->mpcDestructor->mbDeleted;
+	}
+	if (!pcClass->mbDestroysPartsKnown)
+	{
+		pcClass->mbDestroysParts = DestroysParts(pcClass, true);
+		pcClass->mbDestroysPartsKnown = true;
+	}
+	return !pcClass->mbDestroysParts;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor or a destructor of the class can destroy each part
+// of an object of it (DestroysPart): its bases, the virtual bases a complete
+// object has (an abstract class makes no complete one) and its fields.
+// bVariants: an anonymous union's members too, which a constructor or a
+// destructor the program writes leaves alone.
+// [class.dtor] 5, 8, [class.ctor] 4, [class.base.init] 10
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::DestroysParts(CCPPClass* pcClass, bool bVariants)
+{
+	SCPP65Type*	psType;
+	size		i;
+
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		if (!DestroysPart(pcClass->macBases.Get(i)->pcClass, pcClass, true))
+		{
+			return false;
+		}
+	}
+	for (i = 0; !pcClass->IsAbstract() && (i < pcClass->macVirtualBases.NumElements()); i++)
+	{
+		if (!DestroysPart(pcClass->macVirtualBases.Get(i)->pcClass, pcClass, true))
+		{
+			return false;
+		}
+	}
+	for (i = 0; i < pcClass->macFields.NumElements(); i++)
+	{
+		if (!bVariants && (pcClass->mbUnion || !pcClass->macFields.Get(i)->pcSymbol))
+		{
+			continue;
+		}
+		psType = pcClass->InnermostFieldType(i);
+		if (psType->IsClass() && !DestroysPart(psType->pcClass, pcClass, false))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor or a destructor of pcFrom can destroy its part of
+// class pcPart, a base (bBase) or a field: pcPart's destructor isn't deleted
+// and pcFrom reaches it.  [class.dtor] 5, [class.copy] 11
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::DestroysPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase)
+{
+	return !pcPart->mpcDestructor || (!IsDestructorDeleted(pcPart) && mcAccess.ClassReaches(pcPart->mpcDestructor->mpcDeclarator, pcPart, pcFrom, bBase));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object of pcClass may be destroyed at pcNode: its destructor,
+// if it has one, isn't deleted (IsDestructorDeleted) and may be named there.
+// An error (and false) if not.  [class.dtor] 11
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode)
 {
-	if (pcClass->mpcDestructor && pcClass->mpcDestructor->mbDeleted)
+	if (IsDestructorDeleted(pcClass))
 	{
-		return mpcDiagnostics->ReportOnce(pcNode, "The class's destructor is deleted: no object of it is made where it would be destroyed");
+		return mpcDiagnostics->ReportOnce(pcNode, pcClass->mpcDestructor->mbDeleted ? "The class's destructor is deleted: no object of it is made where it would be destroyed" : "The class's destructor is deleted, as a member's or a base's is deleted or private: no object of it is made where it would be destroyed");
 	}
 	return !pcClass->mpcDestructor || mcAccess.CheckFunction(pcClass->mpcDestructor, pcClass, pcNode);
 }
@@ -3641,7 +3741,7 @@ bool CCPPBinder::BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArgument
 	if (!pcClass->mbUnion && !pcClass->mbConstructors && (papcArguments->NumElements() == 0) && HasPartNotMadeByDefault(pcClass, pcNode))
 	{
 		//[class.ctor] 4
-		return mpcDiagnostics->ReportOnce(pcNode, "The class's default constructor is deleted: a member or base of it has no default constructor");
+		return mpcDiagnostics->ReportOnce(pcNode, "The class's default constructor is deleted: a member or base of it has no default constructor, or can't be destroyed");
 	}
 	if (pcClass->mbConstructors || (papcArguments->NumElements() == 0))
 	{
@@ -3649,6 +3749,10 @@ bool CCPPBinder::BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArgument
 		pcBound->mpcConstructor = mcOverloads.FindConstructor(pcClass, papcArguments, pcNode, (papcArguments->NumElements() == 1) && IsCopyInitialiser(papcArguments->GetPtr(0)));
 		if (pcBound->mpcConstructor)
 		{
+			if (IsDefaultDeleted(pcBound->mpcConstructor, pcNode))
+			{
+				return mpcDiagnostics->ReportOnce(pcNode, "The class's default constructor is deleted: a member or base of it has no default constructor, or can't be destroyed");
+			}
 			if (!mcAccess.CheckFunction(pcBound->mpcConstructor, pcClass, pcNode))
 			{
 				return false;

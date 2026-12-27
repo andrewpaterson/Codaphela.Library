@@ -419,6 +419,7 @@ void CCPPCheck::CheckFunction(CCPPFunction* pcFunction)
 	mpcUnit->AddParameters(pcFunction);
 	mpcUnit->GetFunctionDeclarer()->CheckAbstractSignature(pcFunction, pcDefinition->mpcDeclarator);
 	mpcUnit->GetFunctionDeclarer()->CheckMemberInitialisers(pcFunction);
+	mpcUnit->GetFunctionDeclarer()->CheckPartsDestroyed(pcFunction);
 	mpcUnit->AllocateLocals(pcDefinition->mpcBody);
 	mpcUnit->GetExceptions()->CheckTryJumps(pcDefinition->mpcBody);
 	papcInitialisers = mpcUnit->GetPacks()->ExpandArguments(&pcDefinition->macpMemberInitializers);

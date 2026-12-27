@@ -73,7 +73,8 @@ SpecialDefaultConstructorBaseRefused SpecialDefaultConstructorArrayMemberRefused
 SpecialDefaultConstructorInnerPartRefused SpecialDefaultConstructorDeletedMemberRefused
 SpecialDefaultConstructorPartsKept SpecialNoImplicitDefaultRefused SpecialDefaultedConstructor
 SpecialConstexprImplicitConstructor TrivialConstructor* TrivialClassDefaulted TrivialClassDeleted
-TestCPPSpecialDeletedMemberDestructor -->
+SpecialPartDeletedDestructorNewRefused SpecialPartsDestroyedTraits
+SpecialPartDestructorDefaultedRefused -->
 
 A *default constructor* is one that can be called with no arguments: no parameters, or defaults for
 all of them ([class.ctor] p4).  A class that declares no constructor at all gets one from the
@@ -104,10 +105,12 @@ parameters, one with a default member initialiser, a base or member whose class'
 its own parts, and parts whose classes have compiler-made default constructors
 (`#!case SpecialDefaultConstructorPartsKept`).
 
-C++14 also deletes it when a part's destructor is deleted or can't be reached ([class.ctor] p4).
-The compiler doesn't: with `struct M { ~M() = delete; }; struct S { M m; };`, `new S` is accepted,
-and `S s;` fails only at link, on `M`'s destructor's missing label
-(`#!case TestCPPSpecialDeletedMemberDestructor`).
+It is deleted too when a part's destructor is deleted or can't be reached ([class.ctor] p4,
+[below](#a-part-that-cant-be-destroyed)): with `struct M { ~M() = delete; }; struct S { M m; };`,
+`new S` is refused (`#!case SpecialPartDeletedDestructorNewRefused`).  One declared `= default` is
+deleted by all these rules as one that isn't declared is ([`CCPPBinder::IsDefaultDeleted`],
+`#!case SpecialPartDestructorDefaultedRefused`), and `__is_constructible` says so
+(`#!case SpecialPartsDestroyedTraits`).
 
 The compiler's default constructor is `constexpr` when a constructor the program wrote doing the
 same could be: `constexpr P p = P();` of a class whose members have constant default member
@@ -425,10 +428,9 @@ SpecialDestructorCallDeletedRefused SpecialDestructorCallDeletedSubstitution -->
 A destructor is declared as `~` and its class's name, with no parameters ([class.dtor] p1):
 `~S(int)` is refused (`#!case SpecialDestructorParameterRefused`); `~S(void)` is taken.  A class
 that declares none gets one from the compiler, `inline` and `public` ([class.dtor] p4), which
-destroys the bases and members.  C++14 deletes it when a part's destructor is deleted or can't be
-reached, or a union member's isn't trivial ([class.dtor] p5).  The compiler never does: only a
-destructor the program declares `= delete` is deleted
-([default constructors](#default-constructors), [Classes](classes.md#members-with-constructors)).
+destroys the bases and members.  It is deleted when it can't destroy one of them
+([below](#a-part-that-cant-be-destroyed)).  C++14 deletes it when a union member's isn't trivial
+too ([class.dtor] p5), which the compiler doesn't ([Classes](classes.md#members-with-constructors)).
 It is *trivial* when the compiler wrote it, it isn't virtual, and the bases' and class members' are
 trivial (the same paragraph); a trivial destructor runs no code.
 
@@ -439,6 +441,31 @@ deduction such a call is a failure, not an error, so a trait can ask whether a c
 destroyed: `decltype(Ref<T>().~T())` picks a partial specialisation for a class with a public
 destructor, and not for one whose destructor is deleted or private
 (`#!case SpecialDestructorCallDeletedSubstitution`, [SFINAE](templates-deduction.md#sfinae)).
+
+### A part that can't be destroyed
+
+<!-- tests SpecialPartsDestroyed* SpecialPartPrivateDestructorRefused
+SpecialPartBasePrivateDestructorRefused SpecialPartInnerDestructorRefused SpecialPartDestructor* -->
+
+A class's destructor is deleted when the destructor of a member, of a base, or of a virtual base of
+a class that isn't abstract, is deleted or can't be reached from the class ([class.dtor] p5,
+[`CCPPBinder::IsDestructorDeleted`]): `struct Y { X x; };` with a private `~X()`.  `Y y;` is then
+refused (`#!case SpecialPartPrivateDestructorRefused`,
+`#!case SpecialPartBasePrivateDestructorRefused`), as is `delete p` of a `Y*`
+(`#!case SpecialPartDestructorDeleteRefused`).  A class with a member of such a class is as it is
+(`#!case SpecialPartInnerDestructorRefused`), and so is a template's instance
+(`#!case SpecialPartDestructorInstanceRefused`).
+
+A constructor the program writes destroys the members it made when a later one throws, and a
+destructor destroys them all, so either is refused in such a class ([class.base.init] p10,
+[class.dtor] p8, [`CCPPFunctionDeclarer::CheckPartsDestroyed`],
+`#!case SpecialPartDestructorConstructorRefused`, `#!case SpecialPartDestructorDestructorRefused`).
+One that would be deleted isn't defined `= default` after its class ([dcl.fct.def.default] p5,
+`#!case SpecialPartDestructorDefaultedAfterRefused`).
+
+A base's `protected` destructor is reached, and one of a class that befriends this one.  A static
+member and an anonymous union's members aren't destroyed with the object, and a class none of whose
+objects is made or destroyed may have any member (`#!case SpecialPartsDestroyedReached`).
 
 ### When a destructor runs, and the order
 
@@ -1034,8 +1061,9 @@ The compiler differs from C++14 in this clause in these places, each said in its
     constructors](#inheriting-constructors));
   - copying or destroying a union whose member's copy constructor or destructor isn't trivial
     ([Classes](classes.md#members-with-constructors)).
-  - an object of a class with a member or a base whose destructor is private, which has no destructor
-    of the compiler's in C++14 (tried);
+  - an object that is made and destroyed without a name, a temporary, an argument or what a function
+    returns, of a class whose destructor is private or deleted (tried);
+  - a deleted virtual function overriding one that isn't, and the other way about (tried);
   - an array member of objects given values in parentheses, `X t[2];` and `t(3, 5)` (tried);
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));

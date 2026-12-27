@@ -1490,7 +1490,32 @@ bool CCPPFunctionDeclarer::CheckDefaultedOrDeleted(CCPPFunction* pcFunction, CCP
 			return false;
 		}
 	}
+	if ((pcFunction->mpcDeclarator != pcDefinition->mpcDeclarator) && !pcFunction->mpcTemplate && !pcFunction->mpcClass->mpcTemplate && IsDefaultedDeleted(pcFunction, pcDefinition))
+	{
+		//[dcl.fct.def.default] 5
+		return mpcDiagnostics->ReportError(pcDefinition, "The function is defined = default after its class and would be deleted: a member or a base can't be made or destroyed by it");
+	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what the compiler writes for a default constructor or a
+// destructor declared = default is deleted (CCPPBinder::
+// HasPartNotMadeByDefault, DestroysParts).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::IsDefaultedDeleted(CCPPFunction* pcFunction, CCPPSyntax* pcNode)
+{
+	CCPPClass*	pcClass;
+
+	pcClass = pcFunction->mpcClass;
+	if (pcFunction->meKind == CPPFK_Destructor)
+	{
+		return !mpcUnit->GetBinder()->DestroysParts(pcClass, true);
+	}
+	return (pcFunction->meKind == CPPFK_Constructor) && (pcFunction->mapsParameters.NumElements() == 0) && !pcClass->mbUnion && mpcUnit->GetBinder()->HasPartNotMadeByDefault(pcClass, pcNode);
 }
 
 
@@ -1555,6 +1580,58 @@ bool CCPPFunctionDeclarer::TakesOwnClass(SCPP65Type* psParameter, CCPPClass* pcC
 bool CCPPFunctionDeclarer::DefaultedError(CCPPSyntaxFunctionDefinition* pcDefinition)
 {
 	return mpcDiagnostics->ReportError(pcDefinition, "Only a constructor that takes nothing or its own class, a destructor or an operator= that takes its own class is = default");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A constructor or a destructor the program writes destroys each base and
+// member of its object, a constructor where a later one's throws: an error
+// (and false) where one can't be (CCPPBinder::DestroysParts).  A delegating
+// constructor leaves that to the other.  [class.base.init] 10, [class.dtor] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::CheckPartsDestroyed(CCPPFunction* pcFunction)
+{
+	CCPPSyntaxFunctionDefinition*	pcDefinition;
+	CCPPClass*						pcClass;
+
+	pcDefinition = pcFunction->mpcDefinition;
+	pcClass = pcFunction->mpcClass;
+	if (((pcFunction->meKind != CPPFK_Constructor) && (pcFunction->meKind != CPPFK_Destructor)) || !pcDefinition || !pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcDefinition))
+	{
+		return true;
+	}
+	if (Delegates(pcFunction) || mpcUnit->GetBinder()->DestroysParts(pcClass, false))
+	{
+		return true;
+	}
+	return mpcDiagnostics->Error(pcDefinition->mpcDeclarator, "A member or a base of the class can't be destroyed here: its destructor is deleted or can't be reached");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor delegates to another of its class, which its one
+// member initialiser names.  [class.base.init] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::Delegates(CCPPFunction* pcFunction)
+{
+	CArraySyntax*					papcInitialisers;
+	CCPPSyntaxMemberInitializer*	pcMember;
+
+	papcInitialisers = (pcFunction->meKind == CPPFK_Constructor) ? mpcUnit->GetPacks()->ExpandArguments(&pcFunction->mpcDefinition->macpMemberInitializers) : NULL;
+	if (!papcInitialisers || (papcInitialisers->NumElements() != 1))
+	{
+		return false;
+	}
+	pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(0);
+	if ((pcMember->GetKind() != CPPS_MemberInitializer) || (pcMember->mpcName->mpcSymbol && (pcMember->mpcName->mpcSymbol->meKind == CPPSK_Field)))
+	{
+		return false;
+	}
+	return mpcUnit->GetNames()->GetNameClass(pcMember->mpcName, pcMember) == pcFunction->mpcClass;
 }
 
 

@@ -1559,7 +1559,7 @@ bool CCPPUnit::GenerateDefinition(CCPPFunction* pcFunction)
 
 	EnterFunction(pcFunction);
 	AddParameters(pcFunction);
-	if (!mcFunctionDeclarer.CheckAbstractSignature(pcFunction, pcDefinition->mpcDeclarator) || !mcFunctionDeclarer.CheckMemberInitialisers(pcFunction) || !AllocateLocals(pcDefinition->mpcBody) || !mcExceptions.CheckTryJumps(pcDefinition->mpcBody))
+	if (!mcFunctionDeclarer.CheckAbstractSignature(pcFunction, pcDefinition->mpcDeclarator) || !mcFunctionDeclarer.CheckMemberInitialisers(pcFunction) || !mcFunctionDeclarer.CheckPartsDestroyed(pcFunction) || !AllocateLocals(pcDefinition->mpcBody) || !mcExceptions.CheckTryJumps(pcDefinition->mpcBody))
 	{
 		LeaveFunction();
 		return false;

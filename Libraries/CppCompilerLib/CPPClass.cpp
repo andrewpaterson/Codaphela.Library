@@ -76,6 +76,8 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	mabMovers[1] = false;
 	mpcMovingAssignment = NULL;
 	mbMovingAssignment = false;
+	mbDestroysParts = false;
+	mbDestroysPartsKnown = false;
 	mpcCopyAssignment = NULL;
 	mpcMoveAssignment = NULL;
 	mpcDefaultedAssignment = NULL;
