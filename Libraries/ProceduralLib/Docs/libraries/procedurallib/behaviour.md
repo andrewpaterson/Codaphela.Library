@@ -264,6 +264,15 @@ What there is to wear is the town's to say ([`CPersonWorld::DressFor`]).
 Somebody with nothing to do sits about, or lies in bed with a book (`PTA_RestInBed`) if the town says that their bed's the
 place for it ([`CPersonWorld::FindBedToRest`]): one that can be shut, where it's all the room that they have to themselves.
 
+Some tasks are only begun by a town, which says when ([`EPersonTask`]):
+
+- `PTA_KeepCompany`: they stay where they are for somebody who's come to be with them.
+- `PTA_Visit`: they're with a friend at home, for about three times as long as when they only seek company.
+- `PTA_JoinMeal`: they eat at home while somebody else cooks.
+- `PTA_PlayWith` and `PTA_SeeToBed`: they play with a child who's playing, or see one to bed.
+
+A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
+
 A town adds the rest: where things are ([`EPersonAt`], by `FindAt`), what an offer costs ([`CPersonWorld::GetPrice`]),
 which places look after whoever's in them without its being shown ([`CPersonWorld::IsServed`]), and what's done when a
 household moves ([`CPersonWorld::Settle`]).
