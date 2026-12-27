@@ -167,6 +167,9 @@ protected:
 	bool					CheckBody(CCPPSyntax* pcNode);
 	bool					CheckConstructor(CCPPFunction* pcFunction);
 	bool					IsInitialisedMember(CCPPSyntaxFunctionDefinition* pcDefinition, int64 lliName);
+	bool					CheckUnionMember(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPSyntaxClassSpecifier* pcUnion);
+	bool					InitialisesOneOf(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPSyntaxClassSpecifier* pcClass, bool* pbMembers);
+	CCPPSyntaxClassSpecifier*	AnonymousClass(CCPPSyntaxSimpleDeclaration* pcDeclaration);
 	bool					NeedsInitialiser(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode);
 	bool					IsConstexpr(CCPPFunction* pcFunction);
 };

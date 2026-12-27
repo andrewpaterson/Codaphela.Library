@@ -1228,14 +1228,16 @@ bool CCPPConstants::NeedsInitialiser(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCP
 //////////////////////////////////////////////////////////////////////////
 //
 // A constexpr constructor initialises every member that needs a value:
-// with a member initialiser or its default one.  One that delegates to
-// another of its class's, and a union's, are left be.  [dcl.constexpr] 4
+// with a member initialiser or its default one, and one of a union's, or of
+// each of the class's anonymous unions.  One that delegates to another of its
+// class's is left be.  [dcl.constexpr] 4
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstants::CheckConstructor(CCPPFunction* pcFunction)
 {
 	CCPPSyntaxFunctionDefinition*	pcDefinition;
 	CCPPSyntaxClassSpecifier*		pcSpecifier;
+	CCPPSyntaxClassSpecifier*		pcUnion;
 	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
 	CCPPSyntaxInitDeclarator*		pcInit;
 	CCPPSyntaxName*					pcName;
@@ -1246,9 +1248,13 @@ bool CCPPConstants::CheckConstructor(CCPPFunction* pcFunction)
 
 	pcDefinition = pcFunction->mpcDefinition;
 	pcSpecifier = pcFunction->mpcClass->mpcSpecifier;
-	if (!pcSpecifier || pcFunction->mpcClass->mbUnion || IsInitialisedMember(pcDefinition, pcFunction->mpcClass->mlliName))
+	if (!pcSpecifier || IsInitialisedMember(pcDefinition, pcFunction->mpcClass->mlliName))
 	{
 		return true;
+	}
+	if (pcFunction->mpcClass->mbUnion)
+	{
+		return CheckUnionMember(pcDefinition, pcSpecifier);
 	}
 	for (i = 0; i < pcSpecifier->macpMembers.NumElements(); i++)
 	{
@@ -1261,6 +1267,11 @@ bool CCPPConstants::CheckConstructor(CCPPFunction* pcFunction)
 		if (pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & (CPPDS_TYPEDEF | CPPDS_STATIC | CPPDS_FRIEND)))
 		{
 			continue;
+		}
+		pcUnion = AnonymousClass(pcDeclaration);
+		if (pcUnion && (pcUnion->meKey == CT_union) && !CheckUnionMember(pcDefinition, pcUnion))
+		{
+			return false;
 		}
 		for (j = 0; j < pcDeclaration->macpDeclarators.NumElements(); j++)
 		{
@@ -1283,6 +1294,92 @@ bool CCPPConstants::CheckConstructor(CCPPFunction* pcFunction)
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A constexpr constructor gives a value to one of the members a union has,
+// an anonymous one's of the constructor's class too.  An error (and false)
+// if not.  [dcl.constexpr] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::CheckUnionMember(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPSyntaxClassSpecifier* pcUnion)
+{
+	bool	bMembers;
+
+	bMembers = false;
+	return InitialisesOneOf(pcDefinition, pcUnion, &bMembers) || !bMembers || mpcDiagnostics->ReportError(pcDefinition, "A constexpr constructor must give one of a union's members a value");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor gives one of the class's data members a value, with
+// a member initialiser or its default one, or one of an anonymous union's in
+// it.  *pbMembers if it has any.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::InitialisesOneOf(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPSyntaxClassSpecifier* pcClass, bool* pbMembers)
+{
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+	CCPPSyntaxClassSpecifier*		pcAnonymous;
+	CCPPSyntaxInitDeclarator*		pcInit;
+	CCPPSyntaxName*					pcName;
+	size							i;
+	size							j;
+
+	for (i = 0; i < pcClass->macpMembers.NumElements(); i++)
+	{
+		if (pcClass->macpMembers.GetPtr(i)->GetKind() != CPPS_SimpleDeclaration)
+		{
+			continue;
+		}
+		pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcClass->macpMembers.GetPtr(i);
+		if (pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & (CPPDS_TYPEDEF | CPPDS_STATIC | CPPDS_FRIEND)))
+		{
+			continue;
+		}
+		pcAnonymous = AnonymousClass(pcDeclaration);
+		if (pcAnonymous && InitialisesOneOf(pcDefinition, pcAnonymous, pbMembers))
+		{
+			return true;
+		}
+		for (j = 0; j < pcDeclaration->macpDeclarators.NumElements(); j++)
+		{
+			pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(j);
+			pcName = ((pcInit->GetKind() == CPPS_InitDeclarator) && pcInit->mpcDeclarator && !pcInit->mpcDeclarator->IsFunction()) ? pcInit->mpcDeclarator->GetName() : NULL;
+			if (!pcName)
+			{
+				continue;
+			}
+			*pbMembers = true;
+			if (pcInit->mpcInitializer || IsInitialisedMember(pcDefinition, mpcUnit->GetComponentName(pcName->GetLast())))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class of a member declaration that declares only it, and gives it no
+// name: an anonymous union.  NULL for any other.  [class.union] 5
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxClassSpecifier* CCPPConstants::AnonymousClass(CCPPSyntaxSimpleDeclaration* pcDeclaration)
+{
+	CCPPSyntaxClassSpecifier*	pcClass;
+
+	if ((pcDeclaration->macpDeclarators.NumElements() != 0) || !pcDeclaration->mpcSpecifiers || !pcDeclaration->mpcSpecifiers->mpcType || (pcDeclaration->mpcSpecifiers->mpcType->GetKind() != CPPS_ClassSpecifier))
+	{
+		return NULL;
+	}
+	pcClass = (CCPPSyntaxClassSpecifier*)pcDeclaration->mpcSpecifiers->mpcType;
+	return pcClass->mpcName ? NULL : pcClass;
 }
 
 

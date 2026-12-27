@@ -362,6 +362,8 @@ instance's member may be worked out from another instance's, through a `constexp
 <!-- tests DclConstexprRelaxed DclConstexprStaticLocalRefused DclConstexprUninitialisedRefused
 DclConstexprVirtualRefused DclConstexprConstructor -->
 
+<!-- tests DclConstexprUnion* DclConstexprAnonymousUnion* -->
+
 `constexpr` on a function makes it a `constexpr` function, and on a constructor a `constexpr`
 constructor; both are inline ([dcl.constexpr] p2, [above](#inline)).  A call of one with constant
 arguments is a constant (`#!case DclConstexprImplies`); with other arguments it is an ordinary call
@@ -378,7 +380,13 @@ A `constexpr` function's body may have C++14's statements: local variables, loop
 
 A `constexpr` constructor gives every member and base a value, by a `constexpr` constructor where it
 is a class, and its body has what a `constexpr` function's may ([dcl.constexpr] p4): one that leaves
-a member without a value is refused.  Objects it makes in a constant expression are constants, and
+a member without a value is refused.  A union's gives one of its members a value, in its list or by
+the member's own initialiser, and a class's gives one to a member of each of its anonymous unions
+([`CCPPConstants::CheckUnionMember`], `#!case DclConstexprUnionConstructor`).  One that gives none
+is refused (`#!case DclConstexprUnionNoValueRefused`,
+`#!case DclConstexprAnonymousUnionNoValueRefused`), whatever the members' types
+(`#!case DclConstexprUnionObjectNoValueRefused`), and a value given in the body comes too late
+(`#!case DclConstexprAnonymousUnionAssignedRefused`).  Objects it makes in a constant expression are constants, and
 their `constexpr` member functions' results are too (`#!case DclConstexprConstructor`).
 
 These are checked where the function is defined, whether or not it is called for a constant
