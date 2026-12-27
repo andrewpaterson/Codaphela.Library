@@ -143,6 +143,14 @@ Copies pvElement over the element with the same key if there is one, else adds i
 
 - Returns: the copy in the tree, or NULL if there is no memory for a new one.
 
+### [`CRedBlackTree::GetOrAdd`]
+
+Finds the element with pvElement's key, or if there is none copies pvElement into the tree as Add does.  It walks the
+tree once, where a Get and then an Add walk it twice.
+
+- `pvElement`: the element to copy if its key isn't in the tree; it is not copied over one that is.
+- Returns: the element that was there, or the new copy; NULL if there is no memory for a new one.
+
 ### [`CRedBlackTree::Get`]
 
 Finds the element whose key equals pvKey.
@@ -239,6 +247,14 @@ has as many black nodes, and the count of nodes is miNumElements.  [`CTimeline::
 ### [`CRedBlackTree::TestGetRoot`]
 
 Returns the root node, or NULL if the tree is empty.  It is for tests.
+
+### [`CRedBlackTree::PrivateAdd`]
+
+Walks down from the root for pvElement's key.  If the key isn't there it copies pvElement into a new node where the
+walk ended and rebalances the tree (FixAfterAdd).
+
+- `bGetExisting`: whether an element that already has the key is returned (GetOrAdd) or NULL is (Add).
+- Returns: the copy, or what bGetExisting says; NULL if there is no memory for the node.
 
 ### [`CRedBlackTree::FindNode`]
 
@@ -354,6 +370,12 @@ Copies pvElement into the tree as [`CRedBlackTree::Add`] does.
 Copies pvElement over the element with its key, or adds it, as [`CRedBlackTree::Put`] does.
 
 - Returns: the copy in the tree, or NULL if there is no memory for a new one.
+
+### [`CRedBlackTreeTemplate::GetOrAdd`]
+
+Returns the element with pvElement's key, or copies pvElement into the tree, as [`CRedBlackTree::GetOrAdd`] does.
+
+- Returns: the element that was there, or the copy; NULL if there is no memory for a new one.
 
 ### [`CRedBlackTreeTemplate::Get`]
 

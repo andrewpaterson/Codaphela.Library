@@ -156,6 +156,28 @@ void CRedBlackTree::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void* CRedBlackTree::Add(void* pvElement)
 {
+	return PrivateAdd(pvElement, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void* CRedBlackTree::GetOrAdd(void* pvElement)
+{
+	return PrivateAdd(pvElement, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Returns the copy.  For a key that's already there nothing is copied, and
+// its element is returned if bGetExisting, else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void* CRedBlackTree::PrivateAdd(void* pvElement, bool bGetExisting)
+{
 	SRedBlackNode*	psNode;
 	SRedBlackNode*	psParent;
 	void*			pvKey;
@@ -170,7 +192,7 @@ void* CRedBlackTree::Add(void* pvElement)
 		iCompare = mfCompare(pvKey, GetKey(psNode));
 		if (iCompare == 0)
 		{
-			return NULL;
+			return bGetExisting ? GetData(psNode) : NULL;
 		}
 
 		psParent = psNode;

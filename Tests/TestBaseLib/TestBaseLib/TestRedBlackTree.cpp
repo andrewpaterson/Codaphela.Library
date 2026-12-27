@@ -302,6 +302,44 @@ void TestRedBlackTreePut(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestRedBlackTreeGetOrAdd(void)
+{
+	CTestRedBlackTree		cTree;
+	STestRedBlackTreeItem	sItem;
+	STestRedBlackTreeItem*	psItem;
+	int64					iTime;
+
+	InitTestRedBlackTree(&cTree);
+	psItem = AddTestRedBlackTreeItem(&cTree, 7, 70);
+	AddTestRedBlackTreeItem(&cTree, 5, 50);
+
+	//The one that's there is left as it was.
+	sItem.iTime = 7;
+	sItem.iValue = 71;
+	AssertPointer(psItem, cTree.GetOrAdd(&sItem));
+	AssertInt((int32)70, psItem->iValue);
+	AssertSize(2, cTree.NumElements());
+
+	sItem.iTime = 6;
+	sItem.iValue = 60;
+	psItem = cTree.GetOrAdd(&sItem);
+	AssertInt((int32)60, psItem->iValue);
+	AssertSize(3, cTree.NumElements());
+	iTime = 6;
+	AssertPointer(psItem, cTree.Get(&iTime));
+	AssertPointer(psItem, cTree.GetOrAdd(&sItem));
+	AssertNull(cTree.Add(&sItem));
+	AssertSize(3, cTree.NumElements());
+	AssertTrue(cTree.IsValid());
+
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestRedBlackTreeRemove(void)
 {
 	CTestRedBlackTree		cTree;
@@ -885,6 +923,7 @@ void TestRedBlackTree(void)
 	TestRedBlackTreeFind();
 	TestRedBlackTreeIterateRange();
 	TestRedBlackTreePut();
+	TestRedBlackTreeGetOrAdd();
 	TestRedBlackTreeRemove();
 	TestRedBlackTreeRandom();
 	TestRedBlackTreeBalanced();

@@ -74,6 +74,7 @@ public:
 
 	void*			Add(void* pvElement);
 	void*			Put(void* pvElement);
+	void*			GetOrAdd(void* pvElement);
 
 	void*			Get(void* pvKey);
 	void*			GetOnOrBefore(void* pvKey);
@@ -99,6 +100,7 @@ public:
 	SRedBlackNode*	TestGetRoot(void);
 
 protected:
+	void*			PrivateAdd(void* pvElement, bool bGetExisting);
 	SRedBlackNode*	FindNode(void* pvKey);
 	SRedBlackNode*	FindNodeOnOrBefore(void* pvKey);
 	SRedBlackNode*	FindNodeOnOrAfter(void* pvKey);
@@ -126,6 +128,7 @@ public:
 
 	M*		Add(M* pvElement);
 	M*		Put(M* pvElement);
+	M*		GetOrAdd(M* pvElement);
 
 	M*		Get(void* pvKey);
 	M*		GetOnOrBefore(void* pvKey);
@@ -171,6 +174,17 @@ template<class M>
 M* CRedBlackTreeTemplate<M>::Put(M* pvElement)
 {
 	return (M*)CRedBlackTree::Put(pvElement);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+M* CRedBlackTreeTemplate<M>::GetOrAdd(M* pvElement)
+{
+	return (M*)CRedBlackTree::GetOrAdd(pvElement);
 }
 
 
