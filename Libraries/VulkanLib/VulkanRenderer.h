@@ -144,12 +144,7 @@ friend class CVulkanVirtual;
 protected:
 	Ptr<CVulkanDevice>					mpDevice;
 	CVulkanFunctions					mcVulkan;			//The process's instance's functions (copied, not its library) and its device's.
-	VkInstance							mhInstance;			//gcVulkanInstance's.
-	VkPhysicalDevice					mhPhysicalDevice;
-	VkPhysicalDeviceMemoryProperties	msMemory;
 	VkDevice							mhDevice;
-	VkQueue								mhQueue;
-	uint32								muiQueueFamily;
 	CVulkanSubmitter					mcSubmitter;		//Its own: frames read back, and copies outside a frame.
 	CVulkanStaging						mcStaging;
 	VkCommandBuffer						mhCommands;			//Recorded into while mbRecording: the submitter's, or a target's.

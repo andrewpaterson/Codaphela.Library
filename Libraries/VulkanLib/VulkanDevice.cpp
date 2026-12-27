@@ -836,9 +836,7 @@ size CVulkanDevice::NumLater(void)
 bool CVulkanDevice::IsReady(void) const { return mbReady; }
 const char* CVulkanDevice::GetDeviceName(void) const { return mszDeviceName.Text(); }
 const CVulkanFunctions* CVulkanDevice::GetFunctions(void) const { return &mcVulkan; }
-VkInstance CVulkanDevice::GetInstance(void) const { return mhInstance; }
 VkPhysicalDevice CVulkanDevice::GetPhysicalDevice(void) const { return mhPhysicalDevice; }
-const VkPhysicalDeviceMemoryProperties* CVulkanDevice::GetMemory(void) const { return &msMemory; }
 VkDevice CVulkanDevice::GetDevice(void) const { return mhDevice; }
 VkQueue CVulkanDevice::GetQueue(void) const { return mhQueue; }
 uint32 CVulkanDevice::GetQueueFamily(void) const { return muiQueueFamily; }

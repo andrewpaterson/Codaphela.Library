@@ -126,9 +126,7 @@ public:
 	bool							IsReady(void) const;
 	const char*						GetDeviceName(void) const;
 	const CVulkanFunctions*			GetFunctions(void) const;
-	VkInstance						GetInstance(void) const;
 	VkPhysicalDevice				GetPhysicalDevice(void) const;
-	const VkPhysicalDeviceMemoryProperties*	GetMemory(void) const;
 	VkDevice						GetDevice(void) const;
 	VkQueue							GetQueue(void) const;
 	uint32							GetQueueFamily(void) const;

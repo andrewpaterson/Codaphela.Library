@@ -56,12 +56,7 @@ void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 
 	CRenderer::Init(REB_AllLights);
 	mcVulkan.Init();
-	mhInstance = VK_NULL_HANDLE;
-	mhPhysicalDevice = VK_NULL_HANDLE;
-	memset(&msMemory, 0, sizeof(msMemory));
 	mhDevice = VK_NULL_HANDLE;
-	mhQueue = VK_NULL_HANDLE;
-	muiQueueFamily = 0;
 	mcSubmitter.Init(NULL);
 	mhCommands = VK_NULL_HANDLE;
 	ClearVulkanMark(&msRecording);
@@ -111,12 +106,7 @@ void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 	if (mpDevice->IsReady())
 	{
 		mcVulkan.CopyFunctions(mpDevice->GetFunctions());
-		mhInstance = mpDevice->GetInstance();
-		mhPhysicalDevice = mpDevice->GetPhysicalDevice();
-		msMemory = *mpDevice->GetMemory();
 		mhDevice = mpDevice->GetDevice();
-		mhQueue = mpDevice->GetQueue();
-		muiQueueFamily = mpDevice->GetQueueFamily();
 		muiPaletteAlignment = mpDevice->GetStorageAlignment();
 		mbBC7 = mpDevice->HasBC7();
 		mszDeviceName.Append(mpDevice->GetDeviceName());
@@ -137,8 +127,6 @@ void CVulkanRenderer::Class(void)
 	CRenderer::Class();
 	Nes(M_Pointer(mpDevice));  //The device is freed after the renderer, which destroys what it made on it.
 	U_Data(CVulkanFunctions, mcVulkan);
-	U_Pointer(mhInstance);
-	U_Pointer(mhPhysicalDevice);
 	U_Pointer(mhDevice);
 	U_String(mszDeviceName);
 	U_Bool(mbReady);
