@@ -298,7 +298,10 @@ each thing once.
 <!-- tests TempTemplateTemplateArguments TempTemplateTemplateDefaultMismatchRefused
 TempTemplateParameterStaticMember TempTemplateArgumentValueType*
 TempTemplateArgumentDependentValueTypeRefused TempTemplateArgumentPackKindRefused
-TempTemplateArgumentAliasValueTypeRefused -->
+TempTemplateArgumentAliasValueTypeRefused TempTemplateArgumentPackForPack
+TempTemplateArgumentPackChoosesOverload TempTemplateArgumentPackForOneRefused
+TempTemplateArgumentPackAfterOneRefused TempTemplateArgumentPackOfAllRefused
+TempTemplateArgumentPackDefaultRefused -->
 
 A template template parameter takes the name of a class template or an alias template
 ([temp.arg.template] p1): `Size<Box>()` and `Size<Ptr>()` with `template<class T> using Ptr = T*`
@@ -306,8 +309,16 @@ A template template parameter takes the name of a class template or an alias tem
 exactly, kind for kind, a pack in the parameter matching any number of the argument's
 ([temp.arg.template] p3): `template<template<class...> class TT>` takes `Pair`, which has two
 parameters.  A template with a second parameter that has a default isn't a `template<class> class`:
-`Size<Pair>()` is refused (`#!case TempTemplateTemplateDefaultMismatchRefused`).  C++17 relaxes
-this; the compiler keeps C++14's rule.
+`Size<Pair>()` is refused (`#!case TempTemplateTemplateDefaultMismatchRefused`).
+
+An argument's own pack is taken only by the parameter's (`#!case TempTemplateArgumentPackForPack`).
+So `template<class...> struct P` isn't a `template<class> class`
+(`#!case TempTemplateArgumentPackForOneRefused`), and is no default for one
+(`#!case TempTemplateArgumentPackDefaultRefused`).  Nor is it a `template<class, class...> class`,
+whose first parameter it doesn't have (`#!case TempTemplateArgumentPackOfAllRefused`,
+`#!case TempTemplateArgumentPackAfterOneRefused`).  Of two overloads, the one whose parameter has the
+pack is called with `P` (`#!case TempTemplateArgumentPackChoosesOverload`).  C++17 relaxes both of
+these rules; the compiler keeps C++14's.
 
 A parameter that is a value has the type of the argument's: `template<int*> class T` takes a
 `template<int*> struct A` and not a `template<int&> struct B`, so of two overloads each takes its own
@@ -1256,8 +1267,6 @@ The compiler accepts these, which C++14 refuses:
   ([Partial ordering](#partial-ordering)).
 - A partial specialisation whose non-type argument is an expression of its parameters,
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
-- A template with a pack, `template<class...> struct P`, given for a `template<class> class`
-  parameter, as C++17 takes it ([temp.arg.template] p3; tried).
 - A member of a class template declared with a dependent type and no `typename`,
   `template<class T> struct C { D<T>::type n; };` ([temp.res] p5; tried).
 - A named object given for a function template's parameter `B<T>&&` ([dcl.init.ref] p5; tried).

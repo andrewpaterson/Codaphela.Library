@@ -747,33 +747,31 @@ bool CCPPArgumentBinder::TakesTemplate(CCPPSyntaxTypeParameter* pcParameter, SCP
 // Whether a template template parameter's parameters (pcParameter) take
 // the template argument's (pcArgument) as they are: as many, each of the
 // same kind and, a value's, type, unless the parameter's last is a pack,
-// which takes any number like it.  [temp.arg.template] 3
+// which takes any number like it, a pack too.  Nothing else takes a pack.
+// [temp.arg.template] 3
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPArgumentBinder::ParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument, CCPPTemplateArguments* pcBindings, CCPPTemplateArguments* pcArgumentBindings)
 {
 	size	uiParameters;
 	size	uiArguments;
+	size	uiAlone;
 	size	i;
-	bool	bPack;
-	bool	bArgumentPack;
 
 	uiParameters = pcParameter->macpParameters.NumElements();
 	uiArguments = pcArgument->macpParameters.NumElements();
-	bPack = IsPackParameter(pcParameter, uiParameters - 1);
-	bArgumentPack = IsPackParameter(pcArgument, uiArguments - 1);
-	if ((!bPack && (uiArguments > uiParameters + (bArgumentPack ? 1 : 0))) || (!bArgumentPack && (uiParameters > uiArguments + (bPack ? 1 : 0))))
+	uiAlone = IsPackParameter(pcParameter, uiParameters - 1) ? (uiParameters - 1) : uiParameters;
+	if ((uiArguments < uiAlone) || ((uiAlone == uiParameters) && (uiArguments != uiParameters)))
 	{
 		return false;
 	}
-	for (i = 0; (i < uiArguments) || (i < uiParameters); i++)
+	for (i = 0; i < uiArguments; i++)
 	{
-		if (((i >= uiParameters) && !bPack) || ((i >= uiArguments) && !bArgumentPack))
+		if ((i < uiAlone) && IsPackParameter(pcArgument, i))
 		{
-			//A pack with nothing to match.
-			return true;
+			return false;
 		}
-		if (!ParameterMatches(pcParameter->macpParameters.GetPtr((i < uiParameters) ? i : (uiParameters - 1)), pcArgument->macpParameters.GetPtr((i < uiArguments) ? i : (uiArguments - 1)), pcBindings, pcArgumentBindings))
+		if (!ParameterMatches(pcParameter->macpParameters.GetPtr((i < uiParameters) ? i : (uiParameters - 1)), pcArgument->macpParameters.GetPtr(i), pcBindings, pcArgumentBindings))
 		{
 			return false;
 		}
