@@ -106,10 +106,12 @@ enum EPersonTask
 	PTA_Stroll,			//Somewhere out of doors and home again, for the sake of it.
 	PTA_PlayOutside,	//By children, about a yard.
 	PTA_Part,			//Two who fight, by a friend or an officer.
+	PTA_EatAtStall,		//In the street, at its counter.
+	PTA_EatAtPost,		//What they sell themselves, where they serve.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
-	PTA_Own = 96,		//The first of those that a layer adds.
+	PTA_Own = 128,		//The first of those that a layer adds.
 };
 
 

@@ -545,6 +545,14 @@ uint8 CCreatureWorld::GetUrgency(uint16 uiWho, uint8 uiNeed)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever drinks little, as there's no toilet near where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsHoldingOn(uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A sleeper gets no more tired, and the rest falls at half the pace or less.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -563,6 +571,10 @@ void CCreatureWorld::PassMinute(uint16 uiWho)
 		if (bAsleep)
 		{
 			uiFall = (ui == CN_Tiredness) ? (uint8)0 : (uint8)(uiFall >> ((ui == CN_Toilet) ? 2 : 1));
+		}
+		else if ((ui == CN_Toilet) && IsHoldingOn(uiWho))
+		{
+			uiFall = (uint8)(uiFall >> 1);
 		}
 		psCreature->auiLevels[ui] = LowerNeed(psCreature->auiLevels[ui], GetNeedFall(uiFall, (uint8)(muiMinute % NEED_MINUTES), 1));
 	}

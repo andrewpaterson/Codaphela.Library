@@ -52,6 +52,25 @@ static const STaskStep gasPersonEatOut[] =
 };
 
 
+//They keep their place at the counter until they're done.
+static const STaskStep gasPersonEatAtStall[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ PAC_Serve,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	5,	TS_MEETS,	10 },
+	{ TA_Use,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_Food,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonEatAtPost[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LAST,	8 },
+};
+
+
 static const STaskStep gasPersonEatFromMachine[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -719,6 +738,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "out for a walk",	TASK_STEPS(gasPersonStroll) },
 	{ "playing outside",	TASK_STEPS(gasPersonPlayOutside) },
 	{ "pulling them apart",	TASK_STEPS(gasPersonPart) },
+	{ "eating at a stall",	TASK_STEPS(gasPersonEatAtStall) },
+	{ "eating at work",	TASK_STEPS(gasPersonEatAtPost) },
 };
 
 
@@ -792,6 +813,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_SitOutside:
 	case PTA_Stroll:
 	case PTA_PlayOutside:
+	case PTA_EatAtStall:
 		return true;
 	default:
 		return false;

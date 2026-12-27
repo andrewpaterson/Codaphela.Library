@@ -178,7 +178,8 @@ The second layer is what any animal does. [`CCreatureWorld`] is a world whose cr
 see to them. Each is 22 bytes ([`SCreature`]).
 
 There are seven needs ([`ECreatureNeed`]): hunger, tiredness, the toilet, dirt, company, fun and safety. Six fall with
-time, at a pace that changes with age and with what someone's like ([`GetCreatureFall`]). Asleep, they fall more slowly.
+time, at a pace that changes with age and with what someone's like ([`GetCreatureFall`]). Asleep, they fall more slowly. The
+toilet is needed half as fast by whoever's holding on, which the world decides ([`CCreatureWorld::IsHoldingOn`]).
 Nobody does anything about one that's less urgent than [`NEED_BOTHER`].
 
 Tiredness counts for more in someone's night and for much less in their day ([`GetTirednessUrgency`]), so they sleep at
@@ -239,7 +240,9 @@ they take it home first.
 
 What's done at a post is its task: standing at a machine or a counter, sitting at a desk, or going round the whole
 place, with now and then something to see to elsewhere. About the middle of their hours those who are hungry go to eat.
-A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a seat if one's free.
+A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a seat if one's free. At a stall in the street
+(`PTA_EatAtStall`) they eat it at the counter, and keep their place there until they're done. Whoever serves there eats where
+they stand (`PTA_EatAtPost`).
 One who works at night has their nights by day ([`SCreature::iHours`]). They're paid for a day when they come in.
 
 Coming late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), and a mark's

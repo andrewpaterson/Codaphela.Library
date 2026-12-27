@@ -25,7 +25,7 @@
 #include "PersonWorld.h"
 
 
-#define FIGHT_ONE_IN		9		//Of the times that the hot-tempered think with somebody by them whom they don't like.
+#define FIGHT_ONE_IN		11		//Of the times that the hot-tempered think with somebody by them whom they don't like.
 #define FIGHT_CALM_ONE_IN	100		//The same, for others and somebody they can't abide.
 #define FIGHT_DISLIKED		-20		//What the hot-tempered have to think of them, at most.
 #define FIGHT_RESTS			4		//Days after one fight, or after they saw one, that they leave it at that.

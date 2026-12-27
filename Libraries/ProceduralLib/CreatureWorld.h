@@ -96,6 +96,7 @@ public:
 	uint8				GetUrgency(uint16 uiWho, uint8 uiNeed);
 
 	virtual bool		IsHome(uint16 uiWho);
+	virtual bool		IsHoldingOn(uint16 uiWho);
 	virtual uint8		GetPlaceSafety(uint16 uiWho);
 	virtual uint8		GetDaysWell(uint16 uiWho);
 	virtual SPlace		GetSafePlace(uint16 uiWho);
