@@ -594,7 +594,7 @@ SFINAE test of the operation.  So each answers as the compiler does:
 
 - `is_trivially_constructible<T, Args...>` is true when making a `T` from `Args` runs nothing the
   program or the compiler writes: from nothing for a class without a constructor of its own, from
-  a `const T&` or a `T&&` for a trivially copyable class, and from any argument a fundamental type
+  an object of a class whose constructor for it is trivial, and from any argument a fundamental type
   converts from.  A class with a constructor of the program's, a copy of its own or a vtable isn't
   trivially made so ([meta.unary.prop] Table 49, `#!case MetaBuiltinTrivialTraits`).
 - `is_trivially_assignable<T, U>` is true when assigning runs no `operator=` the program writes,

@@ -7134,7 +7134,7 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes, 
 		{
 			apsArguments.Add(papsTypes->GetPtr(i));
 		}
-		bResult = IsTrivialConstruction(psType, &apsArguments) && TypeTraitConstructs(psType, papsTypes, pcTrait);
+		bResult = IsTrivialConstruction(psType, &apsArguments, pcTrait) && TypeTraitConstructs(psType, papsTypes, pcTrait);
 		apsArguments.Kill();
 		return bResult;
 	case CPP65TT_TriviallyAssignable:
@@ -7152,11 +7152,12 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes, 
 // Whether making a psType of papsArguments (which it can be made of) runs
 // no constructor the program or the compiler writes: anything but a class,
 // a class's default construction when it needs no constructor, and its copy
-// or move from its own type when copying it is its bytes.  A constructor
-// taking anything else is the program's.  [meta.unary.prop] Table 49
+// or move from an object of its own type or a class derived from it when the constructor chosen where pcTrait is
+// copies its bytes.  A constructor taking anything else is the program's.
+// [meta.unary.prop] Table 49
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments)
+bool CCPP65TypeChecker::IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments, CCPPSyntax* pcTrait)
 {
 	CCPPClass*	pcClass;
 	SCPP65Type*	psFrom;
@@ -7176,15 +7177,15 @@ bool CCPP65TypeChecker::IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Typ
 		return false;
 	}
 	psFrom = papsArguments->GetPtr(0)->WithoutReference();
-	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyCopyable() && !pcClass->HasVtable();
+	return psFrom->IsClass() && ((psFrom->pcClass == pcClass) || mpcUnit->GetClasses()->IsDerived(psFrom->pcClass, pcClass, NULL)) && mpcBinder->CopiesTrivially(pcClass, mpcDesugarings->TypedArgument(papsArguments->GetPtr(0), pcTrait));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether assigning a psFrom to psTo (which it can be) calls no operator=
-// the program or the compiler writes: anything but a class, and a class
-// from its own type when assigning it is its bytes.
+// the program writes, nor one of the compiler's that does: anything but a
+// class, and a class from its own type when assigning it is its bytes.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait)
@@ -7209,7 +7210,7 @@ bool CCPP65TypeChecker::IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom
 		//An operator= of the class's takes it, as a template's instance, S& operator=(T&&), may.
 		return false;
 	}
-	return mpcBinder->AssignsAsBytes(pcClass, IsRvalue(pcAssignment->mpcRight));
+	return mpcBinder->CopiesPartsTrivially(pcClass, true, IsRvalue(pcAssignment->mpcRight));
 }
 
 

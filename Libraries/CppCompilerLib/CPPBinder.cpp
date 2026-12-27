@@ -2778,6 +2778,85 @@ CCPPFunction* CCPPBinder::MovingInstance(CCPPClass* pcClass, bool bConst)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether making an object of the class from pcSource, one of its objects,
+// is its bytes: the constructor chosen for it is the compiler's, declared
+// = default or not declared, and so is each part's.  [class.copy] 12
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopiesTrivially(CCPPClass* pcClass, CCPPSyntax* pcSource)
+{
+	CCPPFunction*	pcConstructor;
+	CArraySyntax	apcArguments;
+	bool			bMove;
+
+	bMove = mpcTypeChecker->IsRvalue(pcSource);
+	if (CopiesByConstructor(pcClass, pcSource))
+	{
+		apcArguments.Init();
+		apcArguments.Add(pcSource);
+		mpcDiagnostics->BeginSilent();
+		pcConstructor = mcOverloads.FindConstructor(pcClass, &apcArguments, pcSource, false);
+		mpcDiagnostics->EndSilent();
+		apcArguments.Kill();
+		if (!pcConstructor || !pcConstructor->mbImplicit || pcConstructor->mpcTemplate || (pcConstructor->mapsParameters.NumElements() == 0))
+		{
+			return false;
+		}
+		bMove = pcConstructor->mapsParameters.GetPtr(0)->bRvalue;
+	}
+	return CopiesPartsTrivially(pcClass, false, bMove);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the copy constructor the compiler writes for the class (its
+// operator=, bAssignment), or its move, bMove, copies its bytes: it has no
+// vtable, and none the program writes does a part of it.
+// [class.copy] 12, 25
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopiesPartsTrivially(CCPPClass* pcClass, bool bAssignment, bool bMove)
+{
+	SCPP65Type*	psType;
+	SCPP65Type*	psSource;
+	size		i;
+	bool		bConst;
+
+	if (pcClass->HasVtable())
+	{
+		return false;
+	}
+	bMove = bMove && MovesParts(pcClass, bAssignment);
+	bConst = !bMove && CopiesFromConst(pcClass, bAssignment);
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		psSource = mpcTypes->Qualified(psType, bConst, false);
+		if ((bAssignment ? PartAssigner(psSource, psType, bMove) : PartCopier(psSource, bMove)) || !CopiesPartsTrivially(psType->pcClass, bAssignment, bMove))
+		{
+			return false;
+		}
+	}
+	for (i = 0; i < pcClass->macFields.NumElements(); i++)
+	{
+		psType = pcClass->InnermostFieldType(i);
+		if (!psType->IsClass())
+		{
+			continue;
+		}
+		psSource = FieldSource(pcClass, i, bConst);
+		if ((bAssignment ? PartAssigner(psSource, psType, bMove) : PartCopier(psSource, bMove)) || !CopiesPartsTrivially(psType->pcClass, bAssignment, bMove && !psSource->bConst))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The type of the class's field of the number (or of its elements), as the
 // function that copies the class's objects finds it in the one it copies:
 // const in a const object, bConst, unless it is mutable.  [class.copy] 15

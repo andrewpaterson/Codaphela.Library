@@ -239,7 +239,7 @@ public:
 	bool					TypeTraitNeedsComplete(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes);
 	bool					TypeTraitClass(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes, CCPPSyntax* pcNode);
 	bool					IsTriviallyCopyableType(SCPP65Type* psType);
-	bool					IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments);
+	bool					IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments, CCPPSyntax* pcTrait);
 	bool					IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait);
 	bool					IsStandardLayoutType(SCPP65Type* psType);
 	bool					IsNullPointerConstant(CCPPSyntax* pcExpression);

@@ -763,7 +763,7 @@ SpecialDeletedMovePassedOver SpecialMoveOnlyMemberMoved SpecialMoveOnlyMemberCop
 SpecialCopyFromNonConstMember SpecialCopyConstFromNonConstMemberRefused
 SpecialAssignConstFromNonConstMemberRefused TestCPPSpecialVolatileMemberTrivial
 SpecialTemplateMoves* SpecialTemplateCopiesNoLvaluePart SpecialCopyVolatile*
-SpecialAssignVolatileRefused SpecialAssignToVolatileRefused -->
+SpecialAssignVolatileRefused SpecialAssignToVolatileRefused SpecialTrivially* -->
 
 What C++14 says ([class.copy] p7, p9, p18, p20):
 
@@ -887,6 +887,11 @@ is trivial ([class.copy] p12, p25).  The compiler copies a trivially copyable cl
 C++14 also counts a `volatile` member as making the copy non-trivial; the compiler doesn't
 (`__is_trivially_copyable` of a class with a `volatile int` is true,
 `#!case TestCPPSpecialVolatileMemberTrivial`).  The traits are on [Extensions](extensions.md).
+`__is_trivially_constructible` and `__is_trivially_assignable` ask it of the function that is called
+([`CCPPBinder::CopiesTrivially`], [`CCPPBinder::CopiesPartsTrivially`]): `T` isn't made trivially from a
+`T&` where `T(T&)` or a `template<class U> T(U&&)` takes it, and is from a `T` by a `T(T&&) = default;`
+beside a copy constructor the program writes (`#!case SpecialTriviallyConstructible`,
+`#!case SpecialTriviallyAssignable`).
 
 ### Assignment
 
@@ -1102,7 +1107,9 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting
-    constructors](#inheriting-constructors)).
+    constructors](#inheriting-constructors));
+  - copying an object with a member whose class writes its move constructor and declares its copy
+    `= default`, and assigning one the same with its `operator=`s (tried).
 - It gives other results:
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));

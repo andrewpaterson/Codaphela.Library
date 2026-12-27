@@ -254,6 +254,8 @@ public:
 	bool			CopierTakes(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool			MovesParts(CCPPClass* pcClass, bool bAssignment);
 	CCPPFunction*	MovingInstance(CCPPClass* pcClass, bool bConst);
+	bool			CopiesTrivially(CCPPClass* pcClass, CCPPSyntax* pcSource);
+	bool			CopiesPartsTrivially(CCPPClass* pcClass, bool bAssignment, bool bMove);
 	SCPP65Type*		FieldSource(CCPPClass* pcClass, size uiField, bool bConst);
 	CCPPFunction*	PartCopier(SCPP65Type* psSource, bool bMove);
 	bool			CopiesAsBytes(CCPPClass* pcClass, bool bMove);

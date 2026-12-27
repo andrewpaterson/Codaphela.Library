@@ -178,7 +178,7 @@ them; `#!case TestCPP65IRTypeTraits` asks each of a class, a union, an enum and 
 | `__is_final(T)`, `__is_sealed(T)` | `T` is a class declared `final`. |
 | `__has_virtual_destructor(T)` | `T` is a class whose destructor is virtual. |
 | `__is_trivially_copyable(T)`, `__has_trivial_copy(T)` | Copying, moving, assigning and destroying a `T` is only its bytes: not a reference, and a class (or array of one) whose copy and move constructors, assignments and destructor are the compiler's and run nothing, and that has no vtable. |
-| `__is_trivially_constructible(T, Args...)` | `T` can be made of `Args` and nothing the program or the compiler writes runs: `T` isn't a class, or `Args` is empty and making a `T` runs no constructor, or `Args` is one `T` and `T` is trivially copyable. |
+| `__is_trivially_constructible(T, Args...)` | `T` can be made of `Args` and nothing the program or the compiler writes runs: `T` isn't a class, or `Args` is empty and making a `T` runs no constructor, or `Args` is a `T`, or an object of a class derived from it, and the constructor chosen for it copies its bytes ([Copying and moving](special.md#copying-and-moving)). |
 | `__has_trivial_constructor(T)` | `T` isn't a class, or its default constructor is trivial ([Default constructors](special.md#default-constructors)). |
 | `__is_trivially_destructible(T)`, `__has_trivial_destructor(T)` | `T` isn't a class, or destroying one runs no destructor. |
 | `__is_trivial(T)` | Trivially copyable, and its default constructor is trivial. |
@@ -189,7 +189,7 @@ them; `#!case TestCPP65IRTypeTraits` asks each of a class, a union, an enum and 
 | `__is_convertible_to(From, To)`, `__is_convertible(From, To)` | A `From` converts to a `To` without a cast, by a constructor or conversion function that may be named where the trait is written. |
 | `__is_constructible(T, Args...)` | A `T` can be made of `Args`: `__is_constructible(T)` is whether it can be made with no arguments, from where the trait is written: by a constructor or conversion that may be named there. |
 | `__is_assignable(T, U)` | A `U` can be assigned to a `T` (`T` usually a reference: `__is_assignable(B&, B)`), by an `operator=` that may be named where the trait is written. |
-| `__is_trivially_assignable(T, U)` | It can, and no `operator=` the program or compiler writes runs: `T` isn't a class, or `U` is the same class and assigning it is only its bytes. |
+| `__is_trivially_assignable(T, U)` | It can, and no `operator=` the program or compiler writes runs: `T` isn't a class, or `U` is the same class and the `operator=` chosen for it assigns only its bytes. |
 
 The three that ask what can be done, `__is_constructible`, `__is_assignable` and
 `__is_convertible_to`, choose the function as the statement would and then ask whether it may be
