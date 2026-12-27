@@ -110,6 +110,7 @@ enum EPersonTask
 	PTA_EatAtPost,		//What they sell themselves, where they serve.
 	PTA_MoveHome,		//With a bag, to live there.
 	PTA_AwaitWork,		//They've come too early.
+	PTA_MeetUp,			//With a friend, where the two said that they'd wait for each other.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -181,6 +182,7 @@ enum EPersonAt
 	PAT_Stroll,			//Somewhere out of doors that's a walk from home.
 	PAT_Yard,			//Somewhere near home that a child can play, another each time.
 	PAT_NewHome,		//Where they're to live.
+	PAT_Meeting,		//Where they're to meet whom the task's about.
 	PAT_Own = CAT_Own + 32,
 };
 

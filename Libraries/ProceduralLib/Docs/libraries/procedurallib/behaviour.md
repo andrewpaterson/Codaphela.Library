@@ -286,6 +286,8 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
 - `PTA_PlayWith` and `PTA_SeeToBed`: they play with a child who's playing, or see one to bed.
 - `PTA_SitOutside`: they sit on a bench for a quarter of an hour or so.
 - `PTA_Stroll`: they walk to somewhere that the town picks (`PAT_Stroll`), look about there and go home.
+- `PTA_MeetUp`: they go to where they said they'd meet somebody (`PAT_Meeting`), and wait there until the town says that it's
+  enough. What the two do then is the town's to begin.
 - `PTA_PlayOutside`: a child runs about between places near home that the town picks (`PAT_Yard`).
 
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
@@ -301,8 +303,9 @@ they live in one home yet or not ([`ECoupleState`]). The tie between them is a `
 them asks, so everything that looks for a partner finds one ([`CPersonWorld::GetPartner`]).
 
 * **Asking.** When two have just spent time together (`SpendTime`), `MayBeCouple` says whether they could be a couple:
-  grown, single, within ten years of each other, not family, and both of them liking the other. The bolder one asks. A no
-  costs a little of what each thinks of the other.
+  grown, single, within ten years of each other, not family, and both of them liking the other. The bolder one asks, and
+  a yes is likelier the more they're liked and the nearer their homes are. A no costs a little of what each thinks of the
+  other.
 * **Living together.** After a week or more they look for somewhere (`LiveTogether`): one of their homes if it has the
   beds, or else an empty one that they can pay for between them. If there's neither they look again a week later.
 * **Wearing off.** Each week takes a little off what they think of each other, and now and then a week's a bad one. That's

@@ -25,9 +25,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define ASK_LIKED			30		//What each has to think of the other before one of them asks.
-#define ASK_ONE_IN			2		//Of the times that they've just been together.
+#define ASK_ONE_IN			4		//Of the times that they've just been together.
 #define ASK_YEARS			10		//Between their ages, at most.
 #define ASK_REFUSED			-10		//What a no costs.
+#define ASK_NEAR			15		//Of 100, how much likelier it's a yes to somebody next door,
+#define ASK_FARTHER			5		//and the minutes between their homes that take 1 from it,
+#define ASK_FARTHEST		150		//up to so many.
 #define ASK_AGREED			10
 #define GO_OUT_DAYS			7		//At least, before they live together.
 #define LOOKS_ON_DAY		3		//Of a couple's week, which isn't the city's.
@@ -205,17 +208,20 @@ bool CPersonWorld::MayBeCouple(uint16 uiWho, uint16 uiOther)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bolder one asks.  The more they're liked, the likelier it's a yes.
+// The bolder one asks.  The more they're liked and the nearer they live, the likelier it's a yes.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::AskOut(uint16 uiWho, uint16 uiOther)
 {
 	uint16	uiAsks;
 	uint16	uiAsked;
+	int32	iApart;
 
+	iApart = GetDistance(uiWho, GetCreature(uiWho)->sHome, GetCreature(uiOther)->sHome);
+	iApart = (iApart > ASK_FARTHEST) ? ASK_FARTHEST : iApart;
 	uiAsks = (GetScaleSide(GetCreature(uiOther)->uiScales, CSC_Bold) == SS_First) ? uiOther : uiWho;
 	uiAsked = (uiAsks == uiWho) ? uiOther : uiWho;
-	if (Random(0, 99) >= mpTies->GetFeeling(uiAsked, uiAsks))
+	if (Random(0, 99) >= mpTies->GetFeeling(uiAsked, uiAsks) + ASK_NEAR - iApart / ASK_FARTHER)
 	{
 		mpTies->Change(uiAsks, uiAsked, ASK_REFUSED, CTR_Parting, muiDay);
 		return;
