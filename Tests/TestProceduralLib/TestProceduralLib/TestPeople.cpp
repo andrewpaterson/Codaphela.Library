@@ -35,7 +35,7 @@ static void TestPersonHouseholds(void)
 	Ptr<CHouseholds>	pHouseholds;
 	uint16				ui;
 
-	pHouseholds = OPMalloc<CHouseholds>((uint16)6);
+	pHouseholds = OPMalloc<CHouseholds>((uint16)6, (uint16)4);
 	ORoot()->Add(pHouseholds);
 	for (ui = 0; ui < 6; ui++)
 	{
@@ -73,6 +73,10 @@ static void TestPersonHouseholds(void)
 
 	//There have to be beds enough, and nobody there.
 	AssertInt(1, pHouseholds->Add(3, 1, 3, 0));
+	AssertInt(3, pHouseholds->GetNext(2));
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->GetNext(3));
+	AssertInt(2, pHouseholds->GetMember(1, 1));
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->GetMember(1, 3));
 	AssertInt(1, pHouseholds->FindOnLadder(1, false));
 	AssertInt(5, pHouseholds->FindOnLadder(1, true));
 	AssertInt(BEHAVIOUR_NONE, pHouseholds->FindDwelling(1, 2, 0));

@@ -214,8 +214,10 @@ The third layer is what only people do. [`CPersonWorld`] is a world whose creatu
 bytes more ([`SPerson`]), with four more scales, their habits, a household, a post, and the holders of what they own to
 wear and of what they've on.
 
-A household ([`SHousehold`]) shares a home, its rent and its money. [`CHouseholds`] keeps them all and every home there
-is ([`SDwelling`]). Money comes from nowhere and what's spent is gone, so nothing has to balance. Rent's due each week
+A household ([`SHousehold`]) shares a home, its rent and its money. It has the first of its people, and
+[`CHouseholds::GetNext`] has whoever's next of them, so their numbers needn't follow each other. [`CHouseholds`]
+keeps them all and every home there is ([`SDwelling`]). Money comes from nowhere and what's spent is gone, so nothing
+has to balance. Rent's due each week
 ([`CHouseholds::PayRent`]). The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
 home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
 is free, so everyone always has a home. Those who are short borrow a week's rent from a friend first. It's a tie from

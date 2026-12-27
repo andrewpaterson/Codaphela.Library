@@ -62,21 +62,22 @@ struct SHousehold
 {
 	int32	iMoney;					//Less than 0 for what they owe.
 	uint16	uiDwelling;
-	uint16	uiFirst;
+	uint16	uiFirst;				//Whoever's first of them: GetNext has whoever's next.
 	uint8	uiPeople;
 	uint8	uiWeeksOwed;
 	uint8	uiMoves;				//How often they've moved home.
 	uint8	uiPledges;				//Things of theirs at a pawn shop.
 	uint16	uiDebt;					//To a moneylender.
 	uint16	auiClaimed[PCH_Num];	//Until when somebody has each of the chores in hand,
-	uint8	auiClaimer[PCH_Num];	//and which of them.
+	uint16	auiClaimer[PCH_Num];	//and who.
+	uint16	uiPad;
 	SPlace	sLitter;				//Where something was left lying,
 	uint32	uiLitter;				//how many times, 0 for nowhere.
 	uint32	uiLarder;				//Holders of items.
 	uint32	uiBin;
 };
 
-DATA_OF_FIXED_WIDTH(SHousehold, 48);
+DATA_OF_FIXED_WIDTH(SHousehold, 56);
 
 
 enum ERentWeek
@@ -97,9 +98,10 @@ DESTRUCTABLE(CHouseholds);
 protected:
 	CArrayTemplate<SHousehold>	masHouseholds;
 	CArrayTemplate<SDwelling>	masDwellings;
+	CArrayTemplate<uint16>		mauiNext;		//Whoever's next of the same household, for each person.
 
 public:
-	void		Init(uint16 uiDwellings);
+	void		Init(uint16 uiDwellings, uint16 uiWhos);
 	void		Class(void) override;
 	void		Free(void) override;
 
@@ -111,6 +113,9 @@ public:
 	uint16		NumDwellings(void);
 	SHousehold*	Get(uint16 uiHousehold);
 	SDwelling*	GetDwelling(uint16 uiDwelling);
+	uint16		GetNext(uint16 uiWho);
+	void		SetNext(uint16 uiWho, uint16 uiNext);
+	uint16		GetMember(uint16 uiHousehold, uint8 uiMember);
 
 	void		Earn(uint16 uiHousehold, uint16 uiMoney);
 	bool		Spend(uint16 uiHousehold, uint16 uiMoney);

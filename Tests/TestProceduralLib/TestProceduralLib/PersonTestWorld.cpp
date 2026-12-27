@@ -375,14 +375,14 @@ bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest)
 void CPersonTestWorld::Settle(uint16 uiHousehold)
 {
 	SHousehold*	psHousehold;
-	uint8		ui;
+	uint16		uiWho;
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	psHousehold->uiLarder = mauiLarders[psHousehold->uiDwelling];
 	psHousehold->uiBin = mauiBins[psHousehold->uiDwelling];
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		GetCreature((uint16)(psHousehold->uiFirst + ui))->sHome.Init((uint16)(psHousehold->uiDwelling * TEST_HOME_WIDTH), 0);
+		GetCreature(uiWho)->sHome.Init((uint16)(psHousehold->uiDwelling * TEST_HOME_WIDTH), 0);
 	}
 }
 

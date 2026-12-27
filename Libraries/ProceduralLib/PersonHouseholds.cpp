@@ -31,7 +31,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 // All of them empty, free and for nobody until the town says.
 //
 //////////////////////////////////////////////////////////////////////////
-void CHouseholds::Init(uint16 uiDwellings)
+void CHouseholds::Init(uint16 uiDwellings, uint16 uiWhos)
 {
 	SDwelling*	psDwelling;
 	uint16		ui;
@@ -48,6 +48,12 @@ void CHouseholds::Init(uint16 uiDwellings)
 		psDwelling->uiBeds = 0;
 		psDwelling->uiRung = 0;
 	}
+	mauiNext.Init();
+	mauiNext.GrowToAtLeastNumElements(uiWhos);
+	for (ui = 0; ui < uiWhos; ui++)
+	{
+		SetNext(ui, BEHAVIOUR_NONE);
+	}
 	PostInit();
 }
 
@@ -60,6 +66,7 @@ void CHouseholds::Class(void)
 {
 	U_Unknown(CArrayTemplate<SHousehold>, masHouseholds);
 	U_Unknown(CArrayTemplate<SDwelling>, masDwellings);
+	U_Unknown(CArrayTemplate<uint16>, mauiNext);
 }
 
 
@@ -69,6 +76,7 @@ void CHouseholds::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CHouseholds::Free(void)
 {
+	mauiNext.Kill();
 	masDwellings.Kill();
 	masHouseholds.Kill();
 }
@@ -81,7 +89,8 @@ void CHouseholds::Free(void)
 bool CHouseholds::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(masHouseholds.Write(pcFile));
-	return masDwellings.Write(pcFile);
+	ReturnOnFalse(masDwellings.Write(pcFile));
+	return mauiNext.Write(pcFile);
 }
 
 
@@ -92,7 +101,8 @@ bool CHouseholds::Save(CObjectWriter* pcFile)
 bool CHouseholds::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(masHouseholds.Read(pcFile));
-	return masDwellings.Read(pcFile);
+	ReturnOnFalse(masDwellings.Read(pcFile));
+	return mauiNext.Read(pcFile);
 }
 
 
@@ -104,6 +114,25 @@ uint16 CHouseholds::NumHouseholds(void) { return (uint16)masHouseholds.NumElemen
 uint16 CHouseholds::NumDwellings(void) { return (uint16)masDwellings.NumElements(); }
 SHousehold* CHouseholds::Get(uint16 uiHousehold) { return masHouseholds.Get(uiHousehold); }
 SDwelling* CHouseholds::GetDwelling(uint16 uiDwelling) { return masDwellings.Get(uiDwelling); }
+uint16 CHouseholds::GetNext(uint16 uiWho) { return *mauiNext.Get(uiWho); }
+void CHouseholds::SetNext(uint16 uiWho, uint16 uiNext) { *mauiNext.Get(uiWho) = uiNext; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of a household, the first being 0.  BEHAVIOUR_NONE if there aren't as many.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::GetMember(uint16 uiHousehold, uint8 uiMember)
+{
+	uint16	uiWho;
+
+	for (uiWho = Get(uiHousehold)->uiFirst; (uiWho != BEHAVIOUR_NONE) && (uiMember > 0); uiMember--)
+	{
+		uiWho = GetNext(uiWho);
+	}
+	return uiWho;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -128,7 +157,12 @@ uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32
 	for (ui = 0; ui < PCH_Num; ui++)
 	{
 		psHousehold->auiClaimed[ui] = 0;
-		psHousehold->auiClaimer[ui] = 0;
+		psHousehold->auiClaimer[ui] = uiFirst;
+	}
+	psHousehold->uiPad = 0;
+	for (ui = 0; ui < uiPeople; ui++)
+	{
+		SetNext((uint16)(uiFirst + ui), (ui + 1 < uiPeople) ? (uint16)(uiFirst + ui + 1) : (uint16)BEHAVIOUR_NONE);
 	}
 	psHousehold->sLitter.Init(0, 0);
 	psHousehold->uiLitter = 0;

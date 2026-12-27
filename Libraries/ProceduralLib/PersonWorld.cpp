@@ -99,7 +99,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	Ptr<CHouseholds>	pHouseholds;
 	uint16				ui;
 
-	pHouseholds = OPMalloc<CHouseholds>(uiDwellings);
+	pHouseholds = OPMalloc<CHouseholds>(uiDwellings, uiWhos);
 
 	PreInit();
 	CCreatureWorld::Init(uiWhos, uiSeed, pItems, pOffers);
@@ -281,12 +281,12 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 {
 	SHousehold*	psHousehold;
 	ERentWeek	eRent;
-	uint8		ui;
+	uint16		uiWho;
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		if (GetCreature((uint16)(psHousehold->uiFirst + ui))->uiAge == CAG_Old)
+		if (GetCreature(uiWho)->uiAge == CAG_Old)
 		{
 			mpHouseholds->Earn(uiHousehold, 260);	//A pension.
 		}
@@ -322,14 +322,12 @@ bool CPersonWorld::Borrow(uint16 uiHousehold)
 	SCreatureTie*	psTie;
 	uint16			uiRent;
 	uint16			uiWho;
-	uint8			ui;
 	uint8			uiTie;
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	uiRent = mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent;
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		uiWho = (uint16)(psHousehold->uiFirst + ui);
 		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 		{
 			psTie = mpTies->Get(uiWho, uiTie);
@@ -364,14 +362,12 @@ void CPersonWorld::Repay(uint16 uiHousehold)
 	SCreatureTie*	psTie;
 	uint16			uiRent;
 	uint16			uiWho;
-	uint8			ui;
 	uint8			uiTie;
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	uiRent = mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent;
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		uiWho = (uint16)(psHousehold->uiFirst + ui);
 		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 		{
 			psTie = mpTies->Get(uiWho, uiTie);
@@ -404,7 +400,7 @@ void CPersonWorld::MoveHome(uint16 uiHousehold, bool bUp)
 {
 	SHousehold*	psHousehold;
 	uint16		uiDwelling;
-	uint8		ui;
+	uint16		uiWho;
 
 	uiDwelling = mpHouseholds->FindOnLadder(uiHousehold, bUp);
 	if (uiDwelling == BEHAVIOUR_NONE)
@@ -413,9 +409,9 @@ void CPersonWorld::MoveHome(uint16 uiHousehold, bool bUp)
 	}
 	mpHouseholds->Move(uiHousehold, uiDwelling);
 	psHousehold = mpHouseholds->Get(uiHousehold);
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		GetCreature((uint16)(psHousehold->uiFirst + ui))->uiHome = uiDwelling;
+		GetCreature(uiWho)->uiHome = uiDwelling;
 	}
 	Settle(uiHousehold);
 }
@@ -543,16 +539,14 @@ bool CPersonWorld::IsOtherFreer(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
 	uint16		uiOther;
-	uint8		ui;
 
 	if (!IsDue(uiWho, 0) && !IsDue(uiWho, DUE_SOON))
 	{
 		return false;
 	}
 	psHousehold = GetHouseholdOf(uiWho);
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiOther = psHousehold->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
 	{
-		uiOther = (uint16)(psHousehold->uiFirst + ui);
 		if ((uiOther != uiWho) && (GetCreature(uiOther)->uiAge >= CAG_Grown) && (GetCreature(uiOther)->uiUnwell == 0) && !IsDue(uiOther, 0) && !IsDue(uiOther, DUE_SOON))
 		{
 			return true;
@@ -572,16 +566,14 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 	SHousehold*	psHousehold;
 	uint16		uiChild;
 	uint16		uiTravel;
-	uint8		ui;
 
 	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || IsOtherFreer(uiWho))
 	{
 		return;
 	}
 	psHousehold = GetHouseholdOf(uiWho);
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiChild = psHousehold->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpHouseholds->GetNext(uiChild))
 	{
-		uiChild = (uint16)(psHousehold->uiFirst + ui);
 		if ((GetCreature(uiChild)->uiAge == CAG_Baby) && (GetPerson(uiChild)->uiPost != BEHAVIOUR_NONE))
 		{
 			FindBaby(uiWho, uiChild, psWant);
@@ -616,12 +608,10 @@ bool CPersonWorld::IsAnyoneHome(uint16 uiHousehold)
 {
 	SHousehold*	psHousehold;
 	uint16		uiWho;
-	uint8		ui;
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		uiWho = (uint16)(psHousehold->uiFirst + ui);
 		if ((GetCreature(uiWho)->uiAge >= CAG_Grown) && (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0)))
 		{
 			return true;
@@ -641,12 +631,10 @@ bool CPersonWorld::IsOtherWith(uint16 uiWho, uint16 uiBaby)
 	SHousehold*	psHousehold;
 	uint16		uiOther;
 	uint16		uiTask;
-	uint8		ui;
 
 	psHousehold = GetHouseholdOf(uiBaby);
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiOther = psHousehold->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
 	{
-		uiOther = (uint16)(psHousehold->uiFirst + ui);
 		uiTask = mpSteps->Get(uiOther)->sWant.uiTask;
 		if ((uiOther != uiWho) && ((uiTask == PTA_TakeBaby) || (uiTask == PTA_FetchBaby)) && (GetThem(uiOther) == uiBaby))
 		{
@@ -804,7 +792,7 @@ void CPersonWorld::WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 u
 	SWant		sWant;
 
 	psHousehold = GetHouseholdOf(uiWho);
-	if (IsMinutePast(muiNow, psHousehold->auiClaimed[uiChore]) || (psHousehold->uiFirst + psHousehold->auiClaimer[uiChore] == uiWho))
+	if (IsMinutePast(muiNow, psHousehold->auiClaimed[uiChore]) || (psHousehold->auiClaimer[uiChore] == uiWho))
 	{
 		sWant.Init(uiTask, uiStrength, ITEM_NONE, BL_Duty, (uint8)(PDU_Chore + uiChore), uiThem);
 		KeepStronger(psWant, &sWant);
@@ -834,7 +822,7 @@ void CPersonWorld::Claim(uint16 uiWho)
 		psHousehold = GetHouseholdOf(uiWho);
 		uiChore = (uint8)(psDoing->sReason.uiWhat - PDU_Chore);
 		psHousehold->auiClaimed[uiChore] = (uint16)(muiNow + CREATURE_THINKS_EACH + 2);
-		psHousehold->auiClaimer[uiChore] = (uint8)(uiWho - psHousehold->uiFirst);
+		psHousehold->auiClaimer[uiChore] = uiWho;
 	}
 }
 
@@ -914,7 +902,7 @@ bool CPersonWorld::MayTake(uint16 uiWho, uint32 uiOffer)
 	{
 		return psOffer->uiRole == 0;
 	}
-	return uiWho == (uint16)(GetHouseholdOf(uiWho)->uiFirst + psOffer->uiRole - 1);
+	return uiWho == mpHouseholds->GetMember(GetPerson(uiWho)->uiHousehold, (uint8)(psOffer->uiRole - 1));
 }
 
 
@@ -1120,7 +1108,6 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	SHousehold*	psHousehold;
 	uint16		uiTask;
 	uint16		uiOther;
-	uint8		ui;
 
 	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
 	if (uiTask == PTA_BeHeld)
@@ -1148,9 +1135,8 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 		return true;
 	}
 	psHousehold = GetHouseholdOf(uiWho);
-	for (ui = 0; ui < psHousehold->uiPeople; ui++)
+	for (uiOther = psHousehold->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
 	{
-		uiOther = (uint16)(psHousehold->uiFirst + ui);
 		if ((uiOther != uiWho) && (GetCreature(uiOther)->uiAge >= CAG_Teen) && GetPlace(uiOther).Is(GetPlace(uiWho)))
 		{
 			return true;
