@@ -146,13 +146,14 @@ bool IsCPPEmptyStatement(CCPPSyntax* pcStatement)
 class CCPPBodyLocalsFinder : public CCPPSyntaxChildVisitor
 {
 public:
-	CCPPTokeniser*		mpcTokeniser;
-	CArrayInt*			mpaiDest;		//Their tokens' indices.
+	CCPPTokeniser*	mpcTokeniser;
+	CArrayChars*	mpaszDest;
 
 	void	Visit(CCPPSyntax* pcChild) override
 	{
-		CCPPSyntaxName*	pcName;
-		ECPPSyntax		eParent;
+		CCPPSyntaxName*		pcName;
+		SPreprocessedToken*	psName;
+		ECPPSyntax			eParent;
 
 		if ((pcChild->GetKind() == CPPS_Declarator) && pcChild->mpcParent)
 		{
@@ -162,7 +163,11 @@ public:
 				pcName = ((CCPPSyntaxDeclarator*)pcChild)->GetName();
 				if (pcName && pcName->IsSimple() && pcName->GetLast() && (pcName->GetLast()->miName >= 0))
 				{
-					mpaiDest->Add(pcName->GetLast()->miName);
+					psName = mpcTokeniser->GetSource(mpcTokeniser->Get((size)pcName->GetLast()->miName));
+					if (psName && (mpaszDest->GetIndex(psName->szText, psName->uiLength) == ARRAY_ELEMENT_NOT_FOUND))
+					{
+						mpaszDest->Add(psName->szText, 0, psName->uiLength);
+					}
 				}
 			}
 		}
@@ -172,6 +177,23 @@ public:
 		}
 	}
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names pcFunction declares for itself, added to paszDest once each:
+// its parameters' and its body's variables' (a class defined in it is
+// not looked in).  In a copy of its code these may be other names.
+//
+//////////////////////////////////////////////////////////////////////////
+void FindCPPFunctionLocals(CCPPTokeniser* pcTokeniser, CCPPSyntaxFunctionDefinition* pcFunction, CArrayChars* paszDest)
+{
+	CCPPBodyLocalsFinder	cFinder;
+
+	cFinder.mpcTokeniser = pcTokeniser;
+	cFinder.mpaszDest = paszDest;
+	pcFunction->VisitFields(&cFinder);
+}
 
 
 //Numbers a body's blocks in the order they are met and adds their statements, a block's in order.
@@ -310,16 +332,13 @@ void CCPPBodiesFinder::Add(CCPPSyntaxFunctionDefinition* pcFunction)
 	SPreprocessedToken*		psFirst;
 	SPreprocessedToken*		psSource;
 	CCPPToken*				pcToken;
-	CArrayInt				aiLocals;
 	CArrayChars				aszLocals;
 	SPreprocessedToken*		psBefore;
 	CChars					szName;
 	SCPPIndexBody*			psBody;
 	CCPPIndexBodies*		pcBodies;
-	CCPPBodyLocalsFinder	cLocals;
 	CCPPBodyBlocksFinder	cBlocks;
 	int32					i;
-	size					j;
 	int32					iText;
 	ECPPBodyToken			eKind;
 	bool					bAlone;
@@ -340,20 +359,8 @@ void CCPPBodiesFinder::Add(CCPPSyntaxFunctionDefinition* pcFunction)
 		return;
 	}
 
-	aiLocals.Init();
-	cLocals.mpcTokeniser = mpcTokeniser;
-	cLocals.mpaiDest = &aiLocals;
-	pcFunction->VisitFields(&cLocals);
 	aszLocals.Init();
-	for (j = 0; j < aiLocals.NumElements(); j++)
-	{
-		psSource = mpcTokeniser->GetSource(mpcTokeniser->Get((size)aiLocals.GetValue(j)));
-		if (aszLocals.GetIndex(psSource->szText, psSource->uiLength) == ARRAY_ELEMENT_NOT_FOUND)
-		{
-			aszLocals.Add(psSource->szText, 0, psSource->uiLength);
-		}
-	}
-	aiLocals.Kill();
+	FindCPPFunctionLocals(mpcTokeniser, pcFunction, &aszLocals);
 
 	szName.Init();
 	AppendName(pcFunction, &szName);

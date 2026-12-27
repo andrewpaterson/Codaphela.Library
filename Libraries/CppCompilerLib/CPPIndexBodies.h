@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_INDEX_BODIES_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/HashSetString.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
@@ -137,6 +138,7 @@ size	CountCPPStatements(CCPPSyntax* pcNode);
 size	CountCPPStatements(CCPPSyntax* pcNode, CCPPTokeniser* pcTokeniser);
 bool	IsCPPMacroStatement(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcStatement);
 bool	IsCPPEmptyStatement(CCPPSyntax* pcStatement);
+void	FindCPPFunctionLocals(CCPPTokeniser* pcTokeniser, CCPPSyntaxFunctionDefinition* pcFunction, CArrayChars* paszDest);
 
 
 #endif // __C_P_P_INDEX_BODIES_H__
