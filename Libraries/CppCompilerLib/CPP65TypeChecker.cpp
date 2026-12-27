@@ -248,6 +248,9 @@ ECPPValueCategory CCPP65TypeChecker::WorkOutCategory(CCPPSyntax* pcExpression)
 	case CPPS_IdExpression:
 		return PlaceFact(pcExpression) ? CPPVC_Lvalue : CPPVC_Prvalue;
 
+	case CPPS_ImplicitArgument:
+		return DeclaredCategory(pcExpression);
+
 	case CPPS_StringExpression:
 		return mpcDesugarings->UserLiteralToken(pcExpression) ? DeclaredCategory(pcExpression) : CPPVC_Lvalue;
 
@@ -6708,7 +6711,7 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	}
 	if (bResult)
 	{
-		*plliValue = TypeTraitValue(eTrait, &apsTypes);
+		*plliValue = TypeTraitValue(eTrait, &apsTypes, pcTrait);
 	}
 	asArguments.Kill();
 	apsTypes.Kill();
@@ -6951,10 +6954,120 @@ bool CCPP65TypeChecker::OffsetofField(SCPP65Type* psClass, CCPPSyntaxName* pcNam
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A type trait's value for its types (each complete).
+// Whether T t(std::declval<Arguments>()...); is right where pcTrait is, an
+// object of psType made from papsTypes' other types: by the constructor a
+// variable there would be made by, if it and the destructor may be named
+// there.  [meta.unary.prop] 7
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes)
+bool CCPP65TypeChecker::TypeTraitConstructs(SCPP65Type* psType, CArrayCPP65Types* papsTypes, CCPPSyntax* pcTrait)
+{
+	CArraySyntax	apcArguments;
+	SCPP65Type*		psElement;
+	size			i;
+	bool			bResult;
+
+	psElement = psType->InnermostElement();
+	bResult = !psType->IsVoid() && !psType->IsFunction() && !(psType->IsArray() && ((psType->iCount <= 0) || (papsTypes->NumElements() > 1))) && !(psElement->IsClass() && psElement->pcClass->IsAbstract());
+	apcArguments.Init();
+	for (i = 1; bResult && (i < papsTypes->NumElements()); i++)
+	{
+		bResult = !papsTypes->GetPtr(i)->IsVoid();
+		if (bResult)
+		{
+			apcArguments.Add(mpcDesugarings->TypedArgument(papsTypes->GetPtr(i), pcTrait));
+		}
+	}
+	if (bResult)
+	{
+		mpcContext->EnterUnevaluated();
+		mpcDiagnostics->BeginSilentTrial();
+		if (psElement->IsClass())
+		{
+			bResult = Construct(psElement, &apcArguments, NULL, pcTrait) && mpcBinder->ReachesDestructor(psElement->pcClass, pcTrait);
+		}
+		else if (psType->IsReference())
+		{
+			bResult = (apcArguments.NumElements() == 1) && Construct(psType, &apcArguments, NULL, pcTrait);
+		}
+		else if (apcArguments.NumElements() != 0)
+		{
+			bResult = (apcArguments.NumElements() == 1) && ImplicitConvert(ValueFor(apcArguments.GetPtr(0), psType, true), psType, apcArguments.GetPtr(0), apcArguments.GetPtr(0));
+		}
+		mpcDiagnostics->EndSilentTrial();
+		mpcContext->LeaveUnevaluated();
+	}
+	apcArguments.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function returning psTo may return std::declval<psFrom>(),
+// where pcTrait is: as an argument is given to a parameter.  [meta.rel] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::TypeTraitConverts(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait)
+{
+	CArraySyntax		apcArguments;
+	CArrayCPP65Types	apsParameters;
+	CCPPSyntax*			pcFrom;
+	bool				bResult;
+
+	if (psTo->IsVoid() || psFrom->IsVoid())
+	{
+		return psTo->IsVoid() && psFrom->IsVoid();
+	}
+	if (psTo->IsArray() || psTo->IsFunction() || (psTo->IsClass() && psTo->pcClass->IsAbstract()))
+	{
+		return false;
+	}
+	pcFrom = mpcDesugarings->TypedArgument(psFrom, pcTrait);
+	apcArguments.Init();
+	apcArguments.Add(pcFrom);
+	apsParameters.Init();
+	apsParameters.Add(psTo);
+	mpcContext->EnterUnevaluated();
+	mpcDiagnostics->BeginSilentTrial();
+	bResult = mpcBinder->IsConvertible(psTo, pcFrom) && DefaultArgument(&apsParameters, &apcArguments, 0, pcTrait) && (!psTo->IsClass() || mpcBinder->ReachesDestructor(psTo->pcClass, pcTrait));
+	mpcDiagnostics->EndSilentTrial();
+	mpcContext->LeaveUnevaluated();
+	apsParameters.Kill();
+	apcArguments.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether std::declval<psTo>() = std::declval<psFrom>() is right where
+// pcTrait is.  [meta.unary.prop] Table 49
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::TypeTraitAssigns(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait)
+{
+	bool	bResult;
+
+	if (psTo->IsVoid() || psFrom->IsVoid())
+	{
+		return false;
+	}
+	mpcContext->EnterUnevaluated();
+	mpcDiagnostics->BeginSilentTrial();
+	bResult = TypeOf(mpcDesugarings->TypedAssignment(psTo, psFrom, pcTrait)) != NULL;
+	mpcDiagnostics->EndSilentTrial();
+	mpcContext->LeaveUnevaluated();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A type trait's value for its types (each complete), written at pcTrait.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes, CCPPSyntax* pcTrait)
 {
 	SCPP65Type*			psType;
 	SCPP65Type*			psOther;
@@ -6986,29 +7099,22 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes)
 		//A class is its own base here.  [meta.rel] Table 49
 		return pcClass && !TypeTraitIsUnion(pcClass) && psOther->IsClass() && ((pcClass == psOther->pcClass) || mpcUnit->GetClasses()->IsDerived(psOther->pcClass, pcClass, NULL));
 	case CPP65TT_ConvertibleTo:
-		return mpcBinder->IsConvertible(psOther, psType);
+		return TypeTraitConverts(psOther, psType, pcTrait);
 	case CPP65TT_Constructible:
-		apsArguments.Init();
-		for (i = 1; i < papsTypes->NumElements(); i++)
-		{
-			apsArguments.Add(papsTypes->GetPtr(i));
-		}
-		bResult = mpcBinder->IsConstructible(psType, &apsArguments);
-		apsArguments.Kill();
-		return bResult;
+		return TypeTraitConstructs(psType, papsTypes, pcTrait);
 	case CPP65TT_Assignable:
-		return mpcBinder->IsAssignable(psType, psOther);
+		return TypeTraitAssigns(psType, psOther, pcTrait);
 	case CPP65TT_TriviallyConstructible:
 		apsArguments.Init();
 		for (i = 1; i < papsTypes->NumElements(); i++)
 		{
 			apsArguments.Add(papsTypes->GetPtr(i));
 		}
-		bResult = mpcBinder->IsConstructible(psType, &apsArguments) && IsTrivialConstruction(psType, &apsArguments);
+		bResult = IsTrivialConstruction(psType, &apsArguments) && TypeTraitConstructs(psType, papsTypes, pcTrait);
 		apsArguments.Kill();
 		return bResult;
 	case CPP65TT_TriviallyAssignable:
-		return mpcBinder->IsAssignable(psType, psOther) && IsTrivialAssignment(psType, psOther);
+		return IsTrivialAssignment(psType, psOther) && TypeTraitAssigns(psType, psOther, pcTrait);
 	case CPP65TT_VirtualDestructor:
 		return pcClass && pcClass->HasVirtualDestructor();
 	default:

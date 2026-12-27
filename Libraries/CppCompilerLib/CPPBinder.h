@@ -233,9 +233,7 @@ public:
 	bool			CanName(CCPPSymbol* pcMember, CCPPSyntaxName* pcName);
 	bool			CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName);
 	CCPPClass*		NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
-	bool			IsConvertible(SCPP65Type* psTo, SCPP65Type* psFrom);
-	bool			IsConstructible(SCPP65Type* psType, CArrayCPP65Types* papsArguments);
-	bool			IsAssignable(SCPP65Type* psTo, SCPP65Type* psFrom);
+	bool			IsConvertible(SCPP65Type* psTo, CCPPSyntax* pcFrom);
 	CCPPFunction*	BindRangeFunction(int64 lliName, CCPPClass* pcClass, CCPPSyntax* pcRange, CCPPSyntax* pcNode);
 	bool			BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPBoundConstruction* pcBound, bool bReport);
 	bool			IsCopyList(CCPPSyntax* pcList);

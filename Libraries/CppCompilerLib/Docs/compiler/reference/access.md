@@ -592,9 +592,8 @@ The compiler accepts these, which C++14 refuses:
   called; and an access specifier changing a member's access when it is declared again
   ([Where access is checked](#where-access-is-checked), [Access specifiers](#access-specifiers)).
 - A friend function defined in two classes, or in a class and in the namespace before it
-  ([basic.def.odr] p1); an operator that is a protected member of a base, used on an object of
-  another class; and a class made or assigned by a private member, which the traits
-  `__is_constructible` and `__is_assignable` say can be (tried).
+  ([basic.def.odr] p1); and an operator that is a protected member of a base, used on an object of
+  another class.
 - A class defined in a friend declaration, `friend class B { };` ([class.friend] p2); a friend
   function defined with a qualified name, `friend int M::Get() { ... }`, or in a local class
   ([class.friend] p6); a storage class in a friend declaration, `friend static int F(C&);`

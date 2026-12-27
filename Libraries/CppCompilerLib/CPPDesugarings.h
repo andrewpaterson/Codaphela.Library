@@ -131,6 +131,8 @@ public:
 	bool					RangeIterators(CCPPSyntaxRangeForStatement* pcFor, SCPP65Type** ppsBegin, SCPP65Type** ppsEnd, CCPPFunction** ppcBegin, CCPPFunction** ppcEnd, bool* pbMember);
 	CCTUserLiteral*			UserLiteralToken(CCPPSyntax* pcLiteral);
 	SCPPLiteralCall*		GetLiteralCall(CCPPSyntax* pcLiteral);
+	CCPPSyntaxImplicitArgument*	TypedArgument(SCPP65Type* psType, CCPPSyntax* pcParent);
+	CCPPSyntaxBinaryExpression*	TypedAssignment(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcParent);
 	CCPPSyntaxImplicitArgument*	LiteralArgument(CCPPSyntax* pcLiteral, SCPP65Type* psType, CArraySyntax* papcArguments);
 	void					UserLiteralSpelling(int32 iToken, CChars* pszSpelling);
 	CCPPSyntax*				BracedFor(SCPP65Type* psType, CCPPSyntax* pcList);

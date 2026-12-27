@@ -231,7 +231,10 @@ public:
 	bool					OffsetofMember(CCPPSyntaxTypeTraitExpression* pcTrait, int64* plliOffset);
 	bool					OffsetofDesignator(SCPP65Type* psClass, CCPPSyntax* pcDesignator, SCPP65Type** ppsType, int64* plliOffset);
 	bool					OffsetofField(SCPP65Type* psClass, CCPPSyntaxName* pcName, SCPP65Type** ppsType, int64* plliOffset);
-	bool					TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes);
+	bool					TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes, CCPPSyntax* pcTrait);
+	bool					TypeTraitConstructs(SCPP65Type* psType, CArrayCPP65Types* papsTypes, CCPPSyntax* pcTrait);
+	bool					TypeTraitConverts(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait);
+	bool					TypeTraitAssigns(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcTrait);
 	bool					TypeTraitNeedsComplete(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes);
 	bool					TypeTraitClass(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes, CCPPSyntax* pcNode);
 	bool					IsTriviallyCopyableType(SCPP65Type* psType);

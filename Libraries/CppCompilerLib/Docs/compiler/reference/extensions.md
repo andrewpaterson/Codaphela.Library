@@ -154,7 +154,8 @@ Libc65's `<math.h>` makes [`HUGE_VAL`], [`HUGE_VALF`], [`INFINITY`] and [`NAN`] 
 
 ## Type traits
 
-<!-- tests TypeTraits* TestCPP65IRTypeTraits TestCPP816TypeTraits MetaPolymorphicVirtualBase -->
+<!-- tests TypeTraits* TestCPP65IRTypeTraits TestCPP816TypeTraits MetaPolymorphicVirtualBase
+MetaTraitsAskAccess* -->
 
 The compiler answers g++'s and the Microsoft compiler's type traits, which a library's
 `<type_traits>` is written over.  Each is written like a call, its arguments types, and is a `bool`
@@ -185,10 +186,17 @@ them; `#!case TestCPP65IRTypeTraits` asks each of a class, a union, an enum and 
 | `__is_pod(T)` | Trivial and standard layout. |
 | `__is_literal_type(T)`, `__is_literal(T)` | `T` is a literal type ([basic.types] p10), as `constexpr` needs. |
 | `__is_base_of(B, D)` | `B` and `D` are classes and `B` is `D` or a base of it, private or ambiguous ones too ([meta.rel]). |
-| `__is_convertible_to(From, To)`, `__is_convertible(From, To)` | A `From` converts to a `To` without a cast. |
-| `__is_constructible(T, Args...)` | A `T` can be made of `Args`: `__is_constructible(T)` is whether it can be made with no arguments. |
-| `__is_assignable(T, U)` | A `U` can be assigned to a `T` (`T` usually a reference: `__is_assignable(B&, B)`). |
+| `__is_convertible_to(From, To)`, `__is_convertible(From, To)` | A `From` converts to a `To` without a cast, by a constructor or conversion function that may be named where the trait is written. |
+| `__is_constructible(T, Args...)` | A `T` can be made of `Args`: `__is_constructible(T)` is whether it can be made with no arguments, from where the trait is written: by a constructor or conversion that may be named there. |
+| `__is_assignable(T, U)` | A `U` can be assigned to a `T` (`T` usually a reference: `__is_assignable(B&, B)`), by an `operator=` that may be named where the trait is written. |
 | `__is_trivially_assignable(T, U)` | It can, and no `operator=` the program or compiler writes runs: `T` isn't a class, or `U` is the same class and assigning it is only its bytes. |
+
+The three that ask what can be done, `__is_constructible`, `__is_assignable` and
+`__is_convertible_to`, choose the function as the statement would and then ask whether it may be
+named, so a private or protected one makes them false (`#!case MetaTraitsAskAccess`), and a
+specialisation chosen by one is chosen so (`#!case MetaTraitsAskAccessChoose`).  In the class itself, a
+class nested in it or a friend of it, its private members count, as in g++, though C++14 asks as from
+a place unrelated to the types ([meta.unary.prop] p3, `#!case MetaTraitsAskAccessWhereTheyAre`).
 
 A trait of a type that isn't a class (a fundamental type, a pointer) gives what the type has:
 `__has_trivial_constructor(int)` and `__is_trivial(int)` are true, `__is_class(int)` and

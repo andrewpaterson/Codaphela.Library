@@ -572,7 +572,7 @@ traits, so it needn't include `<utility>`.
 
 <!-- tests MetaBuiltinTrivialTraits MetaConstructibleImplicitCopy MetaTraitPackArguments
 MetaCategoryIncomplete MetaBaseOfIncompleteBase MetaPolymorphicIncompleteRefused
-MetaBaseOfIncompleteDerivedRefused TestCPPLibraryAlignedStorage -->
+MetaBaseOfIncompleteDerivedRefused TestCPPLibraryAlignedStorage MetaConvertibleAsksAccess -->
 
 Libc65's `<type_traits>` has every trait of C++14 ([meta.type.synop]): `integral_constant`,
 `true_type` and `false_type`; the primary and composite type categories; the type properties and
@@ -604,10 +604,12 @@ SFINAE test of the operation.  So each answers as the compiler does:
 - A class with constructors of its own still has the copy and move constructors the compiler
   writes, from an lvalue or an rvalue of it, and they are trivial ([class.copy] p7,
   `#!case MetaConstructibleImplicitCopy`).
-- `is_constructible<T, Args...>` is whether `T t(create<Args>()...);` would compile, `create`
-  giving an rvalue reference to each argument ([meta.unary.prop] p7); the compiler's trait takes
-  a pack expansion as its arguments, `Args...` and `Args&&...`, so the template is written with it
-  ([temp.variadic] p4, `#!case MetaTraitPackArguments`).
+- `is_constructible<T, Args...>` is whether `T t(create<Args>()...);` would compile, `create` giving
+  an rvalue reference to each argument ([meta.unary.prop] p7); the compiler's trait takes a pack
+  expansion as its arguments, `Args...` and `Args&&...`, so the template is written with it
+  ([temp.variadic] p4, `#!case MetaTraitPackArguments`).  It is written in the library, so a private
+  or protected constructor makes it false wherever it is used, `is_assignable` and `is_convertible`
+  alike (`#!case MetaConvertibleAsksAccess`).
 - `is_class`, `is_union` and `is_enum` take a class that is only declared, or one inside its own
   definition, and answer as it is declared; a class template's instance isn't made for them
   ([meta.unary.prop] p3, `#!case MetaCategoryIncomplete`).  `is_base_of<B, D>` needs `D` complete

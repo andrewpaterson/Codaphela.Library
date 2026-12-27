@@ -495,6 +495,42 @@ SCPPLiteralCall* CCPPDesugarings::GetLiteralCall(CCPPSyntax* pcLiteral)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An operand with a type and no value, written nowhere but where pcParent
+// is: std::declval<psType>(), an lvalue of a T&, and an xvalue of a T or a
+// T&&.  [declval]
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxImplicitArgument* CCPPDesugarings::TypedArgument(SCPP65Type* psType, CCPPSyntax* pcParent)
+{
+	CCPPSyntaxImplicitArgument*	pcArgument;
+
+	pcArgument = mpcTree->GetMemory()->Create<CCPPSyntaxImplicitArgument>(pcParent);
+	pcArgument->SetTokens(pcParent->miFirstToken, pcParent->miLastToken);
+	pcArgument->mpsType = psType->IsReference() ? psType : mpcTypes->Reference(psType, true);
+	return pcArgument;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// std::declval<psTo>() = std::declval<psFrom>(), where pcParent is.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxBinaryExpression* CCPPDesugarings::TypedAssignment(SCPP65Type* psTo, SCPP65Type* psFrom, CCPPSyntax* pcParent)
+{
+	CCPPSyntaxBinaryExpression*	pcAssignment;
+
+	pcAssignment = mpcTree->GetMemory()->Create<CCPPSyntaxBinaryExpression>(pcParent);
+	pcAssignment->SetTokens(pcParent->miFirstToken, pcParent->miLastToken);
+	pcAssignment->meOperator = CT_Assignment;
+	pcAssignment->mpcLeft = TypedArgument(psTo, pcAssignment);
+	pcAssignment->mpcRight = TypedArgument(psFrom, pcAssignment);
+	return pcAssignment;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An argument of psType for a user-defined literal's call, added to
 // papcArguments: the caller says what it holds.
 //
