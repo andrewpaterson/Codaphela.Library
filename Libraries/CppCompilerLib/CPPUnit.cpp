@@ -1856,6 +1856,7 @@ bool CCPPUnit::CheckTypedefs(CCPPSyntaxSimpleDeclaration* pcDeclaration)
 			{
 				continue;
 			}
+			//noinspection RepeatedValueSet: what a typedef's name may have been declared as before it ([dcl.typedef] 3), not what is a type.
 			if ((pcOther->meKind != CPPSK_Typedef) && (pcOther->meKind != CPPSK_Class) && (pcOther->meKind != CPPSK_Enum))
 			{
 				continue;

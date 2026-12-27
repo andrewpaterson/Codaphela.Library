@@ -56,6 +56,11 @@ inline bool IsCPPClassOrEnumKind(int iKind) { return IsCPPClassKind(iKind) || (i
 inline bool IsCPPFunctionKind(int iKind) { return (iKind == CPPSK_Function) || (iKind == CPPSK_FunctionTemplate); }
 inline bool IsCPPVariableKind(int iKind) { return (iKind == CPPSK_Variable) || (iKind == CPPSK_Field) || (iKind == CPPSK_Parameter); }
 
+//Whether a symbol of the kind is a type a program declares: a class, an enum or a typedef, or a template of one
+//(IsCPPTypeNameKind); and whether its name alone is a type, with no template arguments to come (IsCPPPlainTypeKind).
+inline bool IsCPPTypeNameKind(int iKind) { return IsCPPClassOrEnumKind(iKind) || (iKind == CPPSK_Typedef) || (iKind == CPPSK_AliasTemplate); }
+inline bool IsCPPPlainTypeKind(int iKind) { return (iKind == CPPSK_Class) || (iKind == CPPSK_Enum) || (iKind == CPPSK_Typedef); }
+
 
 class CCPPScope;
 class CCPPSyntax;
