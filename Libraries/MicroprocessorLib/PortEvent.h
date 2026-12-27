@@ -32,6 +32,7 @@ class CPortEvent : public CEvent
 CONSTRUCTABLE(CPortEvent);
 protected:
 	CLogicPort*		mpcPort;
+	SEventNode		msPortNode;  //Among its port's events.
 
 public:
 			void				Init(CLogicPort* pcPort, int64 iTime);
@@ -42,6 +43,8 @@ public:
 	virtual bool				IsOutputEvent(void) const;
 
 			CLogicPort*			GetPort(void) const;
+			SEventNode*			GetPortNode(void);
+			CPortEvent*			GetNextOnPort(void) const;
 	virtual CIntegratedCircuit*	GetIntegratedCircuit(void) const;
 			void				AppendPortOwner(CChars* psz);
 };

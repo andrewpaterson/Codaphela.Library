@@ -70,14 +70,13 @@ class CPortEvent;
 class CDriveEvent;
 class CSlewEvent;
 class CTransitionEvent;
-typedef CArrayTemplatePtr<CPortEvent>	CArrayPortEventPtr;
 //Design page: Docs/libraries/microprocessorlib/logic.md
 class CLogicPort : public CPort, public CLogicSignal
 {
 CONSTRUCTABLE(CLogicPort);
 protected:
 	CVoltageConfigurationSource*	mpcVoltageConfigurationSource;
-	CArrayPortEventPtr				mapcEvents;
+	CLinkedList						mcEvents;  //Those pending, of their SEventNodes, the earliest first.
 	CPortOutput						mcOutput;
 	EPortWritten					meWritten;
 	float32							mfPullUpResistance;  //0 for none.
@@ -95,6 +94,7 @@ public:
 			void							Remove(CPortEvent* pcEvent);
 			size							NumEvents(void) const;
 			CPortEvent*						GetEvent(size uiIndex);
+			CPortEvent*						GetFirstEvent(void) const;
 
 			void							WriteBool(CTimeline* pcTimeline, bool bValue);
 	virtual void							Write(CTimeline* pcTimeline, bool bValue);

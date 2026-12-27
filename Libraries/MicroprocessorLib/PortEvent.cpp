@@ -33,6 +33,7 @@ void CPortEvent::Init(CLogicPort* pcPort, int64 iTime)
 {
 	CEvent::Init(iTime);
 	mpcPort = pcPort;
+	msPortNode.pcEvent = this;
 	mpcPort->Add(this);
 }
 
@@ -46,6 +47,7 @@ void CPortEvent::Init(CLogicPort* pcPort, int64 iTime, int64 iID)
 {
 	CEvent::Init(iTime, iID);
 	mpcPort = pcPort;
+	msPortNode.pcEvent = this;
 	mpcPort->Add(this);
 }
 
@@ -121,4 +123,6 @@ CIntegratedCircuit* CPortEvent::GetIntegratedCircuit(void) const
 {
 	return mpcPort->GetPins()->GetIntegratedCircuit();
 }
+SEventNode* CPortEvent::GetPortNode(void) { return &msPortNode; }
+CPortEvent* CPortEvent::GetNextOnPort(void) const { return (msPortNode.psNext != NULL) ? (CPortEvent*)((SEventNode*)msPortNode.psNext)->pcEvent : NULL; }
 

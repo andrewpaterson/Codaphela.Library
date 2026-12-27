@@ -465,6 +465,49 @@ void TestTimelineEventID(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The events at a time stay in the order they were added as the first, one
+// between and the last are removed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTimelineRemoveSimultaneous(void)
+{
+	CTimeline				cTimeline;
+	CChars					szLog;
+	CTestLogEvent*			apcEvents[5];
+	const char*				aszNames[5] = {"A", "B", "C", "D", "E"};
+	CSimultaneousEvents*	pcEvents;
+	size					i;
+
+	szLog.Init();
+	cTimeline.Init();
+	for (i = 0; i < 5; i++)
+	{
+		apcEvents[i] = NewTestLogEvent(10, aszNames[i], &szLog);
+		AssertTrue(cTimeline.AddFutureEvent(apcEvents[i]));
+	}
+	pcEvents = cTimeline.GetFirstSimultaneousEvents();
+	AssertSize(5, pcEvents->NumEvents());
+
+	AssertTrue(cTimeline.Remove(apcEvents[2]));
+	AssertTrue(cTimeline.Remove(apcEvents[0]));
+	AssertTrue(cTimeline.Remove(apcEvents[4]));
+	AssertLog("removed:C;freed:C;removed:A;freed:A;removed:E;freed:E;");
+	AssertSize(2, pcEvents->NumEvents());
+	AssertPointer(apcEvents[1], pcEvents->GetFirst());
+	AssertPointer(apcEvents[3], pcEvents->GetNext(apcEvents[1]));
+	AssertNull(pcEvents->GetNext(apcEvents[3]));
+
+	apcEvents[0] = NewTestLogEvent(10, "F", &szLog);
+	AssertTrue(cTimeline.AddFutureEvent(apcEvents[0]));
+	AssertPointer(apcEvents[0], pcEvents->GetNext(apcEvents[3]));
+	cTimeline.Kill();
+	AssertLog("freed:B;freed:D;freed:F;");
+	szLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTimeline(void)
@@ -475,6 +518,7 @@ void TestTimeline(void)
 	TestTimelineOrder();
 	TestTimelineRunToTime();
 	TestTimelineRemove();
+	TestTimelineRemoveSimultaneous();
 	TestTimelineChangesWhileRunning();
 	TestTimelineManyTimes();
 	TestTimelineEventID();

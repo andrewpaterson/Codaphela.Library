@@ -17,6 +17,8 @@ A [`CEvent`] happens at a time.  [`CTimeline`] keeps the events at each time in 
 order they were added, which is the order they run in, and keeps those in BaseLib's red-black tree keyed by time.
 Running moves time on to the earliest events and executes them; an executing event can add events, but only later
 ones.
+An event holds its own links to the others at its time, and a port's event its links to the port's others
+([`SEventNode`]), so adding one to either list allocates nothing.
 
 The timeline owns what is added to it: an event is killed and freed once it has executed or been removed.  An owner
 that keeps pointers to its events (a chip its pending events, a port its slews) drops them in

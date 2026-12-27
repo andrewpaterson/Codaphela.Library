@@ -111,13 +111,9 @@ bool CTimeline::AddEvent(CEvent* pcEvent)
 		return false;
 	}
 
-	//The tree copies the new events into its node, which then owns them.
-	pcEvents = mcEvents.Get(&iEventTime);
-	if (pcEvents == NULL)
-	{
-		cNewEvents.Init(iEventTime);
-		pcEvents = mcEvents.Add(&cNewEvents);
-	}
+	//The tree copies the new events into its node, which then owns them, unless it has that time's.
+	cNewEvents.Init(iEventTime);
+	pcEvents = mcEvents.GetOrAdd(&cNewEvents);
 	return pcEvents->Add(pcEvent);
 }
 
@@ -244,8 +240,6 @@ bool CTimeline::RunSimultaneous(void)
 //////////////////////////////////////////////////////////////////////////
 void CTimeline::ExecuteEvents(CSimultaneousEvents* pcEvents)
 {
-	size		i;
-	size		uiNumEvents;
 	CEvent*		pcEvent;
 
 	if (mpcRunning != NULL)
@@ -258,10 +252,8 @@ void CTimeline::ExecuteEvents(CSimultaneousEvents* pcEvents)
 	miEventTime = miTime;
 
 	mpcRunning = pcEvents;
-	uiNumEvents = pcEvents->NumEvents();
-	for (i = 0; i < uiNumEvents; i++)
+	for (pcEvent = pcEvents->GetFirst(); pcEvent != NULL; pcEvent = pcEvents->GetNext(pcEvent))
 	{
-		pcEvent = pcEvents->GetEvent(i);
 		if (!pcEvent->IsRemoved())
 		{
 			pcEvent->Execute(this);

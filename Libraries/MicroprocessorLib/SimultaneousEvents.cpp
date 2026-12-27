@@ -31,7 +31,8 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 void CSimultaneousEvents::Init(int64 iTime)
 {
 	miTime = iTime;
-	mapcEvents.Init();
+	mcEvents.Init();
+	muiNumEvents = 0;
 }
 
 
@@ -42,7 +43,8 @@ void CSimultaneousEvents::Init(int64 iTime)
 //////////////////////////////////////////////////////////////////////////
 void CSimultaneousEvents::Kill(void)
 {
-	mapcEvents.Kill();
+	mcEvents.Kill();
+	muiNumEvents = 0;
 	miTime = -1;
 }
 
@@ -54,15 +56,18 @@ void CSimultaneousEvents::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CSimultaneousEvents::KillEvents(void)
 {
-	size		i;
 	CEvent*		pcEvent;
+	CEvent*		pcNext;
 
-	for (i = 0; i < mapcEvents.NumElements(); i++)
+	pcEvent = GetFirst();
+	while (pcEvent != NULL)
 	{
-		pcEvent = mapcEvents.GetPtr(i);
+		pcNext = GetNext(pcEvent);
 		SafeKill(pcEvent);
+		pcEvent = pcNext;
 	}
-	mapcEvents.ReInit();
+	mcEvents.Init();
+	muiNumEvents = 0;
 }
 
 
@@ -97,7 +102,9 @@ bool CSimultaneousEvents::Add(CEvent* pcEvent)
 		return false;
 	}
 
-	mapcEvents.Add(pcEvent);
+	mcEvents.InsertAfterTail(pcEvent->GetTimeNode());
+	muiNumEvents++;
+	pcEvent->SetAdded(true);
 	return true;
 }
 
@@ -109,36 +116,26 @@ bool CSimultaneousEvents::Add(CEvent* pcEvent)
 //////////////////////////////////////////////////////////////////////////
 bool CSimultaneousEvents::Remove(CEvent* pcEvent)
 {
-	size	i;
-
-	for (i = 0; i < mapcEvents.NumElements(); i++)
+	if (!Contains(pcEvent))
 	{
-		if (mapcEvents.GetPtr(i) == pcEvent)
-		{
-			mapcEvents.RemoveAt(i, true);
-			return true;
-		}
+		return false;
 	}
-	return false;
+	mcEvents.Remove(pcEvent->GetTimeNode());
+	muiNumEvents--;
+	pcEvent->SetAdded(false);
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An event is only on one timeline, so one that has been added is here if
+// it is at this time.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSimultaneousEvents::Contains(CEvent* pcEvent)
 {
-	size	i;
-
-	for (i = 0; i < mapcEvents.NumElements(); i++)
-	{
-		if (mapcEvents.GetPtr(i) == pcEvent)
-		{
-			return true;
-		}
-	}
-	return false;
+	return pcEvent->IsAdded() && (pcEvent->GetTime() == miTime);
 }
 
 
@@ -148,11 +145,24 @@ bool CSimultaneousEvents::Contains(CEvent* pcEvent)
 //////////////////////////////////////////////////////////////////////////
 CEvent* CSimultaneousEvents::GetFirst(void)
 {
-	if (mapcEvents.NumElements() > 0)
-	{
-		return mapcEvents.GetPtr(0);
-	}
-	return NULL;
+	SLLNode*	psNode;
+
+	psNode = mcEvents.GetHead();
+	return (psNode != NULL) ? ((SEventNode*)psNode)->pcEvent : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one that executes after pcEvent, which is one of these; NULL after the last.
+//
+//////////////////////////////////////////////////////////////////////////
+CEvent* CSimultaneousEvents::GetNext(CEvent* pcEvent)
+{
+	SLLNode*	psNode;
+
+	psNode = pcEvent->GetTimeNode()->psNext;
+	return (psNode != NULL) ? ((SEventNode*)psNode)->pcEvent : NULL;
 }
 
 
@@ -174,7 +184,6 @@ size CSimultaneousEvents::GetTimeOffset(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CSimultaneousEvents::NumEvents(void) const { return mapcEvents.NumElements(); }
-CEvent* CSimultaneousEvents::GetEvent(size uiIndex) { return mapcEvents.GetPtr(uiIndex); }
+size CSimultaneousEvents::NumEvents(void) const { return muiNumEvents; }
 int64 CSimultaneousEvents::GetTime(void) const { return miTime; }
 

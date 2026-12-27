@@ -34,7 +34,8 @@ class CSimultaneousEvents
 {
 protected:
 	int64			miTime;
-	CArrayEventPtr	mapcEvents;
+	CLinkedList		mcEvents;  //Of their SEventNodes.
+	size			muiNumEvents;
 
 public:
 	void	Init(int64 iTime);
@@ -44,8 +45,8 @@ public:
 	bool	Remove(CEvent* pcEvent);
 	bool	Contains(CEvent* pcEvent);
 	size	NumEvents(void) const;
-	CEvent*	GetEvent(size uiIndex);
 	CEvent*	GetFirst(void);
+	CEvent*	GetNext(CEvent* pcEvent);
 	int64	GetTime(void) const;
 	void	KillEvents(void);
 

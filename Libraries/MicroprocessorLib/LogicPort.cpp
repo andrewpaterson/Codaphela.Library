@@ -42,7 +42,7 @@ void CLogicPort::Init(EPortType eType, CPins* pcPins, const char* szName, CVolta
 {
 	CPort::Init(eType, szName, pcPins);
 	mpcVoltageConfigurationSource = pcVoltageConfigurationSource;
-	mapcEvents.Init();
+	mcEvents.Init();
 	mcOutput.Init();
 	meWritten = PW_None;
 	mfPullUpResistance = 0.0f;
@@ -62,7 +62,7 @@ void CLogicPort::Init(EPortType eType, CPins* pcPins, const char* szName, CVolta
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::Kill(void)
 {
-	mapcEvents.Kill();
+	mcEvents.Kill();
 	CPort::Kill();
 }
 
@@ -75,17 +75,17 @@ void CLogicPort::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::Add(CPortEvent* pcEvent)
 {
-	size	i;
+	CPortEvent*	pcOther;
 
-	for (i = 0; i < mapcEvents.NumElements(); i++)
+	for (pcOther = GetFirstEvent(); pcOther != NULL; pcOther = pcOther->GetNextOnPort())
 	{
-		if (mapcEvents.GetPtr(i)->GetTime() > pcEvent->GetTime())
+		if (pcOther->GetTime() > pcEvent->GetTime())
 		{
-			mapcEvents.InsertAt(&pcEvent, i);
+			mcEvents.InsertBeforeNode(pcOther->GetPortNode(), pcEvent->GetPortNode());
 			return;
 		}
 	}
-	mapcEvents.Add(pcEvent);
+	mcEvents.InsertAfterTail(pcEvent->GetPortNode());
 }
 
 
@@ -95,16 +95,7 @@ void CLogicPort::Add(CPortEvent* pcEvent)
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::Remove(CPortEvent* pcEvent)
 {
-	size	i;
-
-	for (i = 0; i < mapcEvents.NumElements(); i++)
-	{
-		if (mapcEvents.GetPtr(i) == pcEvent)
-		{
-			mapcEvents.RemoveAt(i, true);
-			return;
-		}
-	}
+	mcEvents.SafeRemove(pcEvent->GetPortNode());
 }
 
 
@@ -369,16 +360,16 @@ void CLogicPort::Disconnect(CTimeline* pcTimeline)
 void CLogicPort::RemoveEvents(CTimeline* pcTimeline)
 {
 	CArrayEventPtr	apcEvents;
-	size			i;
+	CPortEvent*		pcEvent;
 
 	apcEvents.Init();
-	for (i = 0; i < mapcEvents.NumElements(); i++)
+	for (pcEvent = GetFirstEvent(); pcEvent != NULL; pcEvent = pcEvent->GetNextOnPort())
 	{
-		apcEvents.Add(mapcEvents.GetPtr(i));
+		apcEvents.Add(pcEvent);
 	}
 	pcTimeline->RemoveAll(&apcEvents);
 	apcEvents.Kill();
-	mapcEvents.ReInit();
+	mcEvents.Init();
 }
 
 
@@ -925,12 +916,10 @@ void CLogicPort::TransitionEvent(CTimeline* pcTimeline, CTransitionEvent* pcEven
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::GetFutureDriveEvents(int64 iTime, CArrayEventPtr* papcDriveEvents)
 {
-	size		i;
 	CPortEvent*	pcEvent;
 
-	for (i = 0; i < mapcEvents.NumElements(); i++)
+	for (pcEvent = GetFirstEvent(); pcEvent != NULL; pcEvent = pcEvent->GetNextOnPort())
 	{
-		pcEvent = mapcEvents.GetPtr(i);
 		if (pcEvent->IsDriveEvent() && (pcEvent->GetTime() >= iTime))
 		{
 			papcDriveEvents->Add(pcEvent);
@@ -946,12 +935,10 @@ void CLogicPort::GetFutureDriveEvents(int64 iTime, CArrayEventPtr* papcDriveEven
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::GetOutputEventsAfter(int64 iTime, CArrayEventPtr* papcOutputEvents)
 {
-	size		i;
 	CPortEvent*	pcEvent;
 
-	for (i = 0; i < mapcEvents.NumElements(); i++)
+	for (pcEvent = GetFirstEvent(); pcEvent != NULL; pcEvent = pcEvent->GetNextOnPort())
 	{
-		pcEvent = mapcEvents.GetPtr(i);
 		if (pcEvent->IsOutputEvent() && (pcEvent->GetTime() > iTime))
 		{
 			papcOutputEvents->Add(pcEvent);
@@ -969,7 +956,7 @@ void CLogicPort::GetOutputEventsAfter(int64 iTime, CArrayEventPtr* papcOutputEve
 void CLogicPort::Reset(void)
 {
 	mcOutput.Init();
-	mapcEvents.ReInit();
+	mcEvents.Init();
 	meWritten = PW_None;
 	Unjoin();
 }
@@ -1050,14 +1037,14 @@ float32 CLogicPort::GetGND(int64 iTime)
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::AppendEvents(CChars* psz)
 {
-	size	i;
+	CPortEvent*	pcEvent;
 
 	psz->Append("Events [");
-	psz->Append(mapcEvents.NumElements());
+	psz->Append(NumEvents());
 	psz->Append("]:  ");
-	for (i = 0; i < mapcEvents.NumElements(); i++)
+	for (pcEvent = GetFirstEvent(); pcEvent != NULL; pcEvent = pcEvent->GetNextOnPort())
 	{
-		mapcEvents.GetPtr(i)->PrintShort(psz);
+		pcEvent->PrintShort(psz);
 		psz->Append(",  ");
 	}
 }
@@ -1065,10 +1052,61 @@ void CLogicPort::AppendEvents(CChars* psz)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The earliest of those pending, NULL for none; CPortEvent::GetNextOnPort gives
+// the others.
 //
 //////////////////////////////////////////////////////////////////////////
-size CLogicPort::NumEvents(void) const { return mapcEvents.NumElements(); }
-CPortEvent* CLogicPort::GetEvent(size uiIndex) { return mapcEvents.SafeGetPtr(uiIndex); }
+CPortEvent* CLogicPort::GetFirstEvent(void) const
+{
+	SLLNode*	psNode;
+
+	psNode = mcEvents.GetHead();
+	return (psNode != NULL) ? (CPortEvent*)((SEventNode*)psNode)->pcEvent : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Counts them.
+//
+//////////////////////////////////////////////////////////////////////////
+size CLogicPort::NumEvents(void) const
+{
+	CPortEvent*	pcEvent;
+	size		uiNumEvents;
+
+	uiNumEvents = 0;
+	for (pcEvent = GetFirstEvent(); pcEvent != NULL; pcEvent = pcEvent->GetNextOnPort())
+	{
+		uiNumEvents++;
+	}
+	return uiNumEvents;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL past the last.
+//
+//////////////////////////////////////////////////////////////////////////
+CPortEvent* CLogicPort::GetEvent(size uiIndex)
+{
+	CPortEvent*	pcEvent;
+
+	pcEvent = GetFirstEvent();
+	while ((pcEvent != NULL) && (uiIndex > 0))
+	{
+		pcEvent = pcEvent->GetNextOnPort();
+		uiIndex--;
+	}
+	return pcEvent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CLogicPort::IsLogicPort(void) const { return true; }
 void CLogicPort::SetOutputDelay(int64 iDelay) { miOutputDelay = iDelay; }
 

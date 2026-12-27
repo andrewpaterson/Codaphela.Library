@@ -23,6 +23,19 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/Constructable.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "BaseLib/LinkedList.h"
+
+
+class CTimeline;
+class CIntegratedCircuit;
+class CEvent;
+
+
+//What links an event into a CLinkedList, which allocates nothing: an event is made and freed for everything that happens.
+struct SEventNode : public SLLNode
+{
+	CEvent*		pcEvent;
+};
 
 
 //Something that happens at a time on a CTimeline, like Logicim's Event.  Subclasses do the work in Execute.
@@ -33,16 +46,16 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //executes and when it is removed.  If adding the event fails the caller still owns it and must kill and free it.
 //
 //Every event gets the next id when it is initialised, unless it is given one, as when it is loaded.
-class CTimeline;
-class CIntegratedCircuit;
 class CEvent : public CConstructable
 {
 CONSTRUCTABLE(CEvent);
 protected:
-	int64	miTime;
-	int64	miID;
-	bool	mbRemoved;
-	bool	mbExecuted;
+	int64		miTime;
+	int64		miID;
+	bool		mbRemoved;
+	bool		mbExecuted;
+	bool		mbAdded;  //To a timeline, so it isn't added twice.
+	SEventNode	msTimeNode;  //Among the events at its time, see CSimultaneousEvents.
 
 public:
 			void	Init(int64 iTime);
@@ -54,6 +67,9 @@ public:
 
 			bool	IsRemoved(void) const;
 			bool	IsExecuted(void) const;
+			bool	IsAdded(void) const;
+			void	SetAdded(bool bAdded);
+			SEventNode*	GetTimeNode(void);
 			int64	GetTime(void) const;
 			int64	GetID(void) const;
 
