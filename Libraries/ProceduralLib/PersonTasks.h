@@ -108,6 +108,7 @@ enum EPersonTask
 	PTA_Part,			//Two who fight, by a friend or an officer.
 	PTA_EatAtStall,		//In the street, at its counter.
 	PTA_EatAtPost,		//What they sell themselves, where they serve.
+	PTA_MoveHome,		//With a bag, to live there.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -148,6 +149,8 @@ enum EPersonAct
 	PAC_Hit,				//False if it can't come to a fight.
 	PAC_Tell,
 	PAC_Catch,				//False if they've got away.
+	PAC_Pack,				//Their part of the food, in a bag.  False if they aren't to move.
+	PAC_MoveIn,				//They live there from then on.  False if they can't any more.
 	PAC_Own = CAC_Own + 32,
 };
 
@@ -176,6 +179,7 @@ enum EPersonAt
 	PAT_SeatByThem,		//Of whom the task's about, or where they are if there's none.
 	PAT_Stroll,			//Somewhere out of doors that's a walk from home.
 	PAT_Yard,			//Somewhere near home that a child can play, another each time.
+	PAT_NewHome,		//Where they're to live.
 	PAT_Own = CAT_Own + 32,
 };
 

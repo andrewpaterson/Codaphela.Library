@@ -30,6 +30,7 @@ public:
 	uint32	muiOffice;							//Where work's to be had, or ITEM_NONE.
 	bool	mbServed;							//At work, without going to anything.
 	bool	mbCell;								//There's one.
+	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -48,6 +49,8 @@ public:
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
 	bool	FindCell(uint16 uiWho, SPlace* psDest) override;
+	bool	IsLetByBed(uint16 uiDwelling) override;
+	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
@@ -61,6 +64,14 @@ public:
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::PayDebt;
+	using CPersonWorld::MayBeCouple;
+	using CPersonWorld::LiveTogether;
+	using CPersonWorld::Part;
+	using CPersonWorld::GetWhoGoes;
+	using CPersonWorld::MendParted;
+	using CPersonWorld::MoveIn;
+	using CPersonWorld::LetBed;
+	using CPersonWorld::LookForRoom;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);

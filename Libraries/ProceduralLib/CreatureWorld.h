@@ -116,7 +116,7 @@ protected:
 	void				FindNeed(uint16 uiWho, SWant* psWant);
 	void				FindCompany(uint16 uiWho, SWant* psWant);
 	void				FindYoung(uint16 uiWho, SWant* psWant);
-	void				SpendTime(uint16 uiWho, uint16 uiOther);
+	virtual void		SpendTime(uint16 uiWho, uint16 uiOther);
 };
 
 

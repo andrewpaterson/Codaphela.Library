@@ -1,0 +1,393 @@
+#include "BaseLib/Logger.h"
+#include "BaseLib/StringHelper.h"
+#include "StandardLib/Objects.h"
+#include "TestLib/Assert.h"
+#include "BehaviourFile.h"
+#include "PersonTestWorld.h"
+
+
+#define COUPLES_DAYS		56
+#define COUPLES_SEEDS		6
+#define COUPLES_SAVED_DAY	20
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// People leave one and join another, and a household's number is used again once nobody's in it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestHouseholdMembers(void)
+{
+	Ptr<CHouseholds>	pHouseholds;
+	uint16				ui;
+
+	pHouseholds = OPMalloc<CHouseholds>((uint16)4, (uint16)5);
+	ORoot()->Add(pHouseholds);
+	pHouseholds->Add(0, 0, 3, 100);
+	pHouseholds->Add(1, 3, 2, 50);
+	pHouseholds->Get(0)->auiClaimer[PCH_Food] = 1;
+	pHouseholds->Get(0)->auiClaimed[PCH_Food] = 500;
+
+	pHouseholds->Leave(0, 1, 400);
+	pHouseholds->Join(1, 1);
+	AssertInt(2, pHouseholds->Get(0)->uiPeople);
+	AssertInt(3, pHouseholds->Get(1)->uiPeople);
+	AssertInt(2, pHouseholds->GetNext(0));
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->GetNext(2));
+	AssertInt(1, pHouseholds->GetMember(1, 2));
+	AssertInt(400, pHouseholds->Get(0)->auiClaimed[PCH_Food]);
+	AssertInt(0, pHouseholds->Get(0)->auiClaimer[PCH_Food]);
+
+	pHouseholds->Leave(0, 0, 400);
+	AssertInt(2, pHouseholds->Get(0)->uiFirst);
+	pHouseholds->Leave(0, 2, 400);
+	pHouseholds->Close(0);
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->GetDwelling(0)->uiHousehold);
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->Get(0)->uiDwelling);
+
+	AssertInt(0, pHouseholds->Open(3, 700));
+	AssertInt(2, pHouseholds->Open(2, 700));
+	pHouseholds->Join(0, 0);
+	pHouseholds->Join(2, 2);
+	AssertInt(0, pHouseholds->Get(0)->uiFirst);
+	AssertInt(3, pHouseholds->Get(0)->uiDwelling);
+	AssertInt(0, pHouseholds->GetDwelling(3)->uiHousehold);
+	for (ui = 0; ui < PCH_Num; ui++)
+	{
+		AssertInt(700, pHouseholds->Get(2)->auiClaimed[ui]);
+	}
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 4 and 5, who each live alone.
+//
+//////////////////////////////////////////////////////////////////////////
+static SCouple* MakeTwoCouple(CPersonTestWorld* pcWorld)
+{
+	pcWorld->GetTies()->Add(4, 5, CTI_Partner, 70, CTR_TimeTogether, 0);
+	pcWorld->GetTies()->Add(5, 4, CTI_Partner, 70, CTR_TimeTogether, 0);
+	pcWorld->AddCouple(4, 5, CU_GoingOut);
+	return pcWorld->FindCouple(5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They live apart while there's nowhere for two, in the home of whoever has room, or in an empty one that they can pay for.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMovingIn(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	int32					iMoney;
+
+	pWorld = MakePersonTestWorld(5);
+	AssertFalse(pWorld->MayBeCouple(4, 5));		//They don't know each other.
+	pWorld->GetTies()->Add(4, 5, PTI_Friend, 70, CTR_TimeTogether, 0);
+	pWorld->GetTies()->Add(5, 4, PTI_Friend, 70, CTR_TimeTogether, 0);
+	AssertTrue(pWorld->MayBeCouple(4, 5));
+	AssertFalse(pWorld->MayBeCouple(4, 0));		//They have somebody.
+	pWorld->LiveTogether(MakeTwoCouple(&pWorld));
+	AssertSize(0, pWorld->NumMoves());
+	AssertInt(5, pWorld->GetPartner(4));
+	AssertFalse(pWorld->MayBeCouple(4, 5));
+
+	pWorld->GetHouseholds()->GetDwelling(1)->uiBeds = 2;
+	pWorld->GetHouseholdOf(5)->uiWeeksOwed = 1;
+	pWorld->LiveTogether(pWorld->FindCouple(4));
+	AssertSize(0, pWorld->NumMoves());
+	pWorld->GetHouseholdOf(5)->uiWeeksOwed = 0;
+	pWorld->GetHouseholdOf(5)->uiDebt = 40;
+	pWorld->LiveTogether(pWorld->FindCouple(4));
+	AssertSize(1, pWorld->NumMoves());
+	AssertTrue(pWorld->FindMove(4) == NULL);
+	AssertInt(1, pWorld->GetMoveTo(5));
+	iMoney = pWorld->GetHouseholdOf(4)->iMoney + pWorld->GetHouseholdOf(5)->iMoney;
+	AssertTrue(pWorld->MoveIn(5));
+	AssertInt(iMoney, pWorld->GetHouseholdOf(4)->iMoney);
+	AssertInt(40, pWorld->GetHouseholdOf(4)->uiDebt);
+	AssertInt(pWorld->GetPerson(4)->uiHousehold, pWorld->GetPerson(5)->uiHousehold);
+	AssertInt(1, pWorld->GetCreature(5)->uiHome);
+	AssertInt(CU_Together, pWorld->FindCouple(4)->uiState);
+	AssertInt(4, pWorld->FindCouple(4)->uiOwner);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetDwelling(3)->uiHousehold);
+	AssertSize(0, pWorld->NumMoves());
+	AssertFalse(pWorld->MoveIn(5));
+	ORoot()->RemoveAll();
+
+	//Both to an empty one, in their own time.
+	pWorld = MakePersonTestWorld(5);
+	pWorld->GetHouseholds()->GetDwelling(5)->uiBeds = 2;
+	pWorld->GetHouseholds()->Earn(1, 300);
+	MakeTwoCouple(&pWorld)->uiState = CU_GoingOut;
+	pWorld->LiveTogether(pWorld->FindCouple(4));
+	AssertSize(2, pWorld->NumMoves());
+	pWorld->Pass(3 * MINUTES_IN_DAY);
+	AssertSize(0, pWorld->NumMoves());
+	AssertInt(5, pWorld->GetHouseholdOf(4)->uiDwelling);
+	AssertInt(5, pWorld->GetHouseholdOf(5)->uiDwelling);
+	AssertInt(CU_Together, pWorld->FindCouple(4)->uiState);
+	AssertInt(BEHAVIOUR_NONE, pWorld->FindCouple(4)->uiOwner);
+	AssertTrue(pWorld->GetMinutes(4, PTA_MoveHome) + pWorld->GetMinutes(5, PTA_MoveHome) > 0);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The children stay with whoever they're closest to, the money's halved, and the other lives somewhere else before long.  They've
+// kept away from each other, and that wears off.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestParting(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psHousehold;
+	SPlace					sHome;
+	uint16					ui;
+	int32					iMoney;
+
+	pWorld = MakePersonTestWorld(7);
+	pWorld->AddCouple(0, 1, CU_Together);
+	AssertInt(1, pWorld->GetWhoGoes(pWorld->FindCouple(0)));		//0 has the wage.
+	pWorld->GetTies()->Change(2, 1, 30, CTR_TimeTogether, 0);
+	AssertInt(0, pWorld->GetWhoGoes(pWorld->FindCouple(0)));
+	psHousehold = pWorld->GetHouseholdOf(0);
+	psHousehold->iMoney = 1001;
+	psHousehold->uiDebt = 100;
+	pWorld->Part(pWorld->FindCouple(1));
+	AssertSize(0, pWorld->NumCouples());
+	AssertInt(PTI_Parted, pWorld->GetTies()->Find(0, 1)->uiKind);
+	AssertInt(PTI_Parted, pWorld->GetTies()->Find(1, 0)->uiKind);
+	AssertTrue(pWorld->GetTies()->GetFeeling(1, 0) < TIE_AVOIDED);
+	AssertTrue(pWorld->LivesWithEx(0));
+	AssertInt(5, pWorld->GetMoveTo(0));		//The best that's empty and for one.
+	AssertTrue(pWorld->MoveIn(0));
+	AssertFalse(pWorld->LivesWithEx(0));
+	iMoney = pWorld->GetHouseholdOf(0)->iMoney;
+	AssertInt(500, iMoney);
+	AssertInt(501, pWorld->GetHouseholdOf(1)->iMoney);
+	AssertInt(50, pWorld->GetHouseholdOf(0)->uiDebt);
+	AssertInt(50, pWorld->GetHouseholdOf(1)->uiDebt);
+	AssertInt(3, pWorld->GetHouseholdOf(1)->uiPeople);
+	AssertInt(pWorld->GetPerson(1)->uiHousehold, pWorld->GetPerson(2)->uiHousehold);
+	AssertInt(pWorld->GetPerson(1)->uiHousehold, pWorld->GetPerson(3)->uiHousehold);
+	for (ui = 0; ui < 10; ui++)
+	{
+		pWorld->MendParted(0);
+	}
+	AssertInt(0, pWorld->GetTies()->GetFeeling(0, 1));
+
+	//With a baby along: it's where its parent is from then on, and what's in the larder there is theirs.
+	pWorld->GetHouseholds()->GetDwelling(5)->uiBeds = 4;
+	pWorld->GetTies()->Add(1, 0, CTI_Partner, 70, CTR_TimeTogether, 0);
+	pWorld->GetTies()->Add(0, 1, CTI_Partner, 70, CTR_TimeTogether, 0);
+	pWorld->AddCouple(1, 0, CU_GoingOut);
+	pWorld->GetHouseholds()->GetDwelling(0)->uiRung = 1;
+	pWorld->LiveTogether(pWorld->FindCouple(0));
+	AssertInt(5, pWorld->GetMoveTo(1));
+	AssertTrue(pWorld->MoveIn(1));
+	sHome = pWorld->GetCreature(0)->sHome;
+	AssertInt(4, pWorld->GetHouseholdOf(0)->uiPeople);
+	AssertInt(1001, pWorld->GetHouseholdOf(0)->iMoney);
+	AssertTrue(pWorld->GetPlace(3).Is(sHome));
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetDwelling(0)->uiHousehold);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bed in a home that's let by the bed goes to somebody who lives alone and for less.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBedLet(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					ui;
+
+	pWorld = MakePersonTestWorld(9);
+	pWorld->muiLetByBed = 1;
+	pWorld->LetBed(pWorld->GetPerson(4)->uiHousehold);
+	AssertSize(0, pWorld->NumMoves());
+	pWorld->GetHouseholds()->GetDwelling(1)->uiBeds = 2;
+	for (ui = 0; (ui < 20) && (pWorld->NumMoves() == 0); ui++)
+	{
+		pWorld->LetBed(pWorld->GetPerson(4)->uiHousehold);
+	}
+	AssertSize(1, pWorld->NumMoves());
+	AssertInt(1, pWorld->GetMoveTo(5));
+	AssertTrue(pWorld->MoveIn(5));
+	AssertInt(PTI_Flatmate, pWorld->GetTies()->Find(4, 5)->uiKind);
+	AssertInt(350, pWorld->GetHouseholdOf(4)->iMoney);
+
+	//They part with nothing of each other's but an even part of the money.
+	pWorld->LookForRoom(5);
+	AssertTrue(pWorld->MoveIn(5));
+	AssertInt(175, pWorld->GetHouseholdOf(5)->iMoney);
+	AssertInt(1, pWorld->GetHouseholdOf(4)->uiPeople);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Everyone's in one household that has a home with room for them, no child is without somebody grown, and every couple's two agree.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 CountWrong(CPersonTestWorld* pcWorld)
+{
+	CHouseholds*	pcHouseholds;
+	SHousehold*		psHousehold;
+	SCouple*		psCouple;
+	uint16			ui;
+	uint16			uiWho;
+	uint8			uiPeople;
+	size			uiCouple;
+	int32			iWrong;
+	int32			iPeople;
+	bool			bGrown;
+
+	pcHouseholds = pcWorld->GetHouseholds();
+	iWrong = 0;
+	iPeople = 0;
+	for (ui = 0; ui < pcHouseholds->NumHouseholds(); ui++)
+	{
+		psHousehold = pcHouseholds->Get(ui);
+		if (psHousehold->uiDwelling == BEHAVIOUR_NONE)
+		{
+			iWrong += ((psHousehold->uiPeople != 0) || (psHousehold->iMoney != 0)) ? 1 : 0;
+			continue;
+		}
+		uiPeople = 0;
+		bGrown = false;
+		for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = pcHouseholds->GetNext(uiWho))
+		{
+			uiPeople++;
+			bGrown = bGrown || (pcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown);
+			iWrong += ((pcWorld->GetPerson(uiWho)->uiHousehold != ui) || (pcWorld->GetCreature(uiWho)->uiHome != psHousehold->uiDwelling)) ? 1 : 0;
+		}
+		iPeople += uiPeople;
+		iWrong += (!bGrown || (uiPeople != psHousehold->uiPeople) || (uiPeople > pcHouseholds->GetDwelling(psHousehold->uiDwelling)->uiBeds) || (pcHouseholds->GetDwelling(psHousehold->uiDwelling)->uiHousehold != ui)) ? 1 : 0;
+	}
+	iWrong += (iPeople != TEST_PEOPLE) ? 1 : 0;
+	for (uiCouple = 0; uiCouple < pcWorld->NumCouples(); uiCouple++)
+	{
+		psCouple = pcWorld->GetCouple(uiCouple);
+		iWrong += ((pcWorld->GetPartner(psCouple->uiWho) != psCouple->uiOther) || (pcWorld->GetPartner(psCouple->uiOther) != psCouple->uiWho)) ? 1 : 0;
+		iWrong += ((psCouple->uiState == CU_Together) && (pcWorld->GetPerson(psCouple->uiWho)->uiHousehold != pcWorld->GetPerson(psCouple->uiOther)->uiHousehold)) ? 1 : 0;
+	}
+	return iWrong;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Eight weeks of several streets where two are parting: it's as it should be each day, and goes on the same way once it's been
+// loaded from a file.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCouplesWeeks(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint32					auiLarders[TEST_DWELLINGS];
+	uint32					auiBins[TEST_DWELLINGS];
+	uint32					uiDiary;
+	uint16					ui;
+	uint16					uiDay;
+	uint32					uiSeed;
+	int32					iWrong;
+	int32					iFormed;
+	int32					iPass;
+
+	iWrong = 0;
+	iFormed = 0;
+	uiDiary = 0;
+	for (uiSeed = 1; uiSeed <= COUPLES_SEEDS; uiSeed++)
+	{
+		for (iPass = 0; iPass < ((uiSeed == COUPLES_SEEDS) ? 2 : 1); iPass++)
+		{
+			pWorld = OPNMalloc<CPersonTestWorld>(BEHAVIOUR_FILE_NAME, uiSeed);
+			ORoot()->Add(pWorld);
+			pWorld->GetHouseholds()->GetDwelling(1)->uiBeds = 2;
+			pWorld->AddCouple(0, 1, CU_Together);
+			pWorld->GetTies()->Change(0, 1, -70, CTR_Quarrel, 0);
+			pWorld->GetTies()->Add(4, 5, PTI_Friend, 60, CTR_TimeTogether, 0);
+			pWorld->GetTies()->Add(5, 4, PTI_Friend, 60, CTR_TimeTogether, 0);
+			for (uiDay = 0; uiDay < COUPLES_DAYS; uiDay++)
+			{
+				pWorld->Pass(MINUTES_IN_DAY);
+				iWrong += CountWrong(&pWorld);
+				if (uiDay == COUPLES_SAVED_DAY)
+				{
+					WriteBehaviourFile(pWorld);		//Which begins chance again, and so in both of them.
+				}
+				if ((iPass == 1) && (uiDay == COUPLES_SAVED_DAY))
+				{
+					for (ui = 0; ui < TEST_DWELLINGS; ui++)
+					{
+						auiLarders[ui] = pWorld->mauiLarders[ui];
+						auiBins[ui] = pWorld->mauiBins[ui];
+					}
+					pWorld = NULL;
+					RestartObjects();
+					gcObjects.AddConstructor<CPersonTestWorld>();
+					gcObjects.AddConstructor<CHouseholds>();
+					gcObjects.AddConstructor<CItemStore>();
+					gcObjects.AddConstructor<COfferTable>();
+					gcObjects.AddConstructor<CTieTable>();
+					gcObjects.AddConstructor<CStepQueue>();
+					pWorld = ReadBehaviourFile();
+					for (ui = 0; ui < TEST_DWELLINGS; ui++)
+					{
+						pWorld->mauiLarders[ui] = auiLarders[ui];		//The street's own aren't in the file.
+						pWorld->mauiBins[ui] = auiBins[ui];
+					}
+					pWorld->muiOffice = ITEM_NONE;
+					pWorld->mbServed = true;
+					pWorld->mbCell = true;
+					pWorld->muiLetByBed = BEHAVIOUR_NONE;
+				}
+				pWorld->muiDiary = (uiDay == COUPLES_SAVED_DAY) ? 0 : pWorld->muiDiary;
+			}
+			iFormed += (iPass == 0) ? (int32)pWorld->NumCouples() : 0;
+			if (iPass == 1)
+			{
+				AssertTrue(uiDiary == pWorld->muiDiary);
+			}
+			uiDiary = pWorld->muiDiary;
+			pWorld = NULL;
+			RestartObjects();
+		}
+	}
+	gcLogger.Info2(IntToString(iFormed), " couples in ", IntToString(COUPLES_SEEDS), " streets after ", IntToString(COUPLES_DAYS), " days, and ", IntToString(iWrong), " times something was wrong", NULL);
+	AssertInt(0, iWrong);
+	AssertTrue(iFormed > 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPersonCouples(void)
+{
+	BeginTests();
+	DataIOInit();
+	ObjectsInit();
+
+	TestHouseholdMembers();
+	TestMovingIn();
+	TestParting();
+	TestBedLet();
+	TestCouplesWeeks();
+
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill();
+	DataIOKill();
+	TestStatistics();
+}

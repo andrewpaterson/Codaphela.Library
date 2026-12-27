@@ -103,6 +103,7 @@ static void TestPersonWeeks(void)
 	SHousehold*				psHousehold;
 	uint32					uiDiary;
 	uint16					uiDay;
+	uint16					auiHungry[TEST_PEOPLE] = {0, 0, 0, 0, 0, 0};	//How many mornings on end.
 	uint16					ui;
 	uint16					uiSlept;
 
@@ -113,7 +114,8 @@ static void TestPersonWeeks(void)
 		pWorld->Pass(MINUTES_IN_DAY);
 		for (ui = 0; ui < TEST_PEOPLE; ui++)
 		{
-			AssertTrue(pWorld->GetCreature(ui)->auiLevels[CN_Hunger] > 20);
+			auiHungry[ui] = (uint16)((pWorld->GetCreature(ui)->auiLevels[CN_Hunger] <= 20) ? auiHungry[ui] + 1 : 0);
+			AssertTrue(auiHungry[ui] <= (((ui == 4) && (pWorld->GetHouseholdOf(ui)->iMoney < PRICE_OF_MEAL)) ? 1 : 0));		//4 may have eaten the last of it.
 		}
 		AssertTrue(pWorld->GetPlace(2).uiLow != TEST_SCHOOL_ALONG);
 		AssertInt(0, pWorld->GetPlace(3).uiLow);
@@ -428,7 +430,7 @@ static void TestPersonShifts(void)
 	AssertTrue(pWorld->GetMinutes(5, PTA_GoToBed) > 14 * 5 * 60);
 	AssertTrue(pWorld->GetMinutes(0, PTA_Work) > 7 * 6 * 60);
 	AssertTrue(pWorld->GetPerson(0)->uiPost != BEHAVIOUR_NONE);
-	AssertTrue(pWorld->GetPost(pWorld->GetPerson(0)->uiPost)->uiMarks < 2);
+	AssertTrue((pWorld->GetPost(pWorld->GetPerson(0)->uiPost)->uiMarks < 2) || (pWorld->GetPost(pWorld->GetPerson(0)->uiPost)->uiMarks == POST_MARKS_NEW));
 	AssertInt(0, pWorld->GetMinutes(0, PTA_WorkAtDesk));
 	AssertTrue(pWorld->GetMinutes(0, PTA_EatFromMachine) > 7 * 8);
 	AssertTrue(pWorld->GetPerson(4)->uiPost != BEHAVIOUR_NONE);

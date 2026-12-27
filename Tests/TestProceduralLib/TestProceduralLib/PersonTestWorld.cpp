@@ -45,6 +45,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiOffice = ITEM_NONE;
 	mbServed = true;
 	mbCell = true;
+	muiLetByBed = BEHAVIOUR_NONE;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -164,6 +165,7 @@ void CPersonTestWorld::Class(void)
 	U_UInt32(muiOffice);
 	U_Bool(mbServed);
 	U_Bool(mbCell);
+	U_UInt16(muiLetByBed);
 }
 
 
@@ -364,6 +366,20 @@ bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest)
 {
 	psDest->Init(TEST_CELL_ALONG, 0);
 	return mbCell;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::IsLetByBed(uint16 uiDwelling) { return uiDwelling == muiLetByBed; }
+
+
+bool CPersonTestWorld::FindDwellingPlace(uint16 uiDwelling, SPlace* psDest)
+{
+	psDest->Init((uint16)(uiDwelling * TEST_HOME_WIDTH), 0);
+	return true;
 }
 
 

@@ -289,6 +289,38 @@ A town adds the rest: where things are ([`EPersonAt`], by `FindAt`), what an off
 which places look after whoever's in them without its being shown ([`CPersonWorld::IsServed`]), and what's done when a
 household moves ([`CPersonWorld::Settle`]).
 
+### Couples
+
+`PersonCouples.cpp` is how two people come to live together, and stop. An [`SCouple`] is two who are together, whether
+they live in one home yet or not ([`ECoupleState`]). The tie between them is a `CTI_Partner` one from the day that one of
+them asks, so everything that looks for a partner finds one ([`CPersonWorld::GetPartner`]).
+
+* **Asking.** When two have just spent time together (`SpendTime`), `MayBeCouple` says whether they could be a couple:
+  grown, single, within ten years of each other, not family, and both of them liking the other. The bolder one asks. A no
+  costs a little of what each thinks of the other.
+* **Living together.** After a week or more they look for somewhere (`LiveTogether`): one of their homes if it has the
+  beds, or else an empty one that they can pay for between them. If there's neither they look again a week later.
+* **Wearing off.** Each week takes a little off what they think of each other, and now and then a week's a bad one. That's
+  oftener for the hot-tempered, for those who owe rent and for those who hardly meet. Being together makes up for it.
+* **Parting.** When either has thought little of the other for a week, it ends (`Part`). Whoever the children are closest
+  to stays, or else whoever's home it was. They're a `PTI_Parted` tie to each other from then on, which keeps them apart
+  for some weeks.
+
+Whoever moves has an [`SMove`], and walks there with a bag in their own time ([`PTA_MoveHome`]). If they haven't found the
+time in two days they're there all the same. They bring their part of the money and of what's owed, and the children who
+are theirs alone. A home is looked for near where they work (`FindEmptyHome`). A bed that's left in a home that's let by the
+bed is let again each week.
+
+A household's people can change, so [`CHouseholds`] opens one for whoever goes to live by themselves and closes one that
+has nobody left. A closed one has no home, and its number is used again.
+
+A world overrides these, and nobody moves by themselves in one that has no homes to find:
+
+* `MayPair`: whether two people could be a couple, beyond what's above.
+* `IsLetByBed`: whether a home is shared by people who don't know each other.
+* `FindDwellingPlace`: where a home is.
+* `LearnWays`: what a household has to find out about a home that they've just moved to.
+
 ### Theft, fights and the police
 
 `PersonTrouble.cpp` is the trouble people make for one another. A crooked one sometimes steals from somebody near

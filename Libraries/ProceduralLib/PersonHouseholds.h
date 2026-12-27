@@ -61,7 +61,7 @@ DATA_OF_FIXED_WIDTH(SDwelling, 6);
 struct SHousehold
 {
 	int32	iMoney;					//Less than 0 for what they owe.
-	uint16	uiDwelling;
+	uint16	uiDwelling;				//BEHAVIOUR_NONE for a household that there isn't any more, with nobody in it.
 	uint16	uiFirst;				//Whoever's first of them: GetNext has whoever's next.
 	uint8	uiPeople;
 	uint8	uiWeeksOwed;
@@ -109,6 +109,10 @@ public:
 	bool		Load(CObjectReader* pcFile) override;
 
 	uint16		Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
+	uint16		Open(uint16 uiDwelling, uint16 uiNow);
+	void		Close(uint16 uiHousehold);
+	void		Join(uint16 uiHousehold, uint16 uiWho);
+	void		Leave(uint16 uiHousehold, uint16 uiWho, uint16 uiNow);
 	uint16		NumHouseholds(void);
 	uint16		NumDwellings(void);
 	SHousehold*	Get(uint16 uiHousehold);
@@ -124,6 +128,9 @@ public:
 	uint16		FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom);
 	uint16		FindOnLadder(uint16 uiHousehold, bool bUp);
 	void		Move(uint16 uiHousehold, uint16 uiDwelling);
+
+protected:
+	void		StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
 };
 
 

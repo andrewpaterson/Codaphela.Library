@@ -142,10 +142,27 @@ uint16 CHouseholds::GetMember(uint16 uiHousehold, uint8 uiMember)
 //////////////////////////////////////////////////////////////////////////
 uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney)
 {
-	SHousehold*	psHousehold;
-	uint8		ui;
+	uint8	ui;
 
-	psHousehold = masHouseholds.Add();
+	StartHousehold(masHouseholds.Add(), uiDwelling, uiFirst, uiPeople, iMoney);
+	for (ui = 0; ui < uiPeople; ui++)
+	{
+		SetNext((uint16)(uiFirst + ui), (ui + 1 < uiPeople) ? (uint16)(uiFirst + ui + 1) : (uint16)BEHAVIOUR_NONE);
+	}
+	GetDwelling(uiDwelling)->uiHousehold = (uint16)(NumHouseholds() - 1);
+	return (uint16)(NumHouseholds() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney)
+{
+	uint8	ui;
+
 	psHousehold->iMoney = iMoney;
 	psHousehold->uiDwelling = uiDwelling;
 	psHousehold->uiFirst = uiFirst;
@@ -160,16 +177,108 @@ uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32
 		psHousehold->auiClaimer[ui] = uiFirst;
 	}
 	psHousehold->uiPad = 0;
-	for (ui = 0; ui < uiPeople; ui++)
-	{
-		SetNext((uint16)(uiFirst + ui), (ui + 1 < uiPeople) ? (uint16)(uiFirst + ui + 1) : (uint16)BEHAVIOUR_NONE);
-	}
 	psHousehold->sLitter.Init(0, 0);
 	psHousehold->uiLitter = 0;
 	psHousehold->uiLarder = ITEM_NONE;
 	psHousehold->uiBin = ITEM_NONE;
-	GetDwelling(uiDwelling)->uiHousehold = (uint16)(NumHouseholds() - 1);
-	return (uint16)(NumHouseholds() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One with nobody in it yet, in a home where nobody lives.  It has the number of one that there isn't any more, if there is one.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::Open(uint16 uiDwelling, uint16 uiNow)
+{
+	uint16	uiHousehold;
+	uint8	ui;
+
+	for (uiHousehold = 0; (uiHousehold < NumHouseholds()) && (Get(uiHousehold)->uiDwelling != BEHAVIOUR_NONE); uiHousehold++)
+	{
+	}
+	if (uiHousehold == NumHouseholds())
+	{
+		masHouseholds.Add();
+	}
+	StartHousehold(Get(uiHousehold), uiDwelling, BEHAVIOUR_NONE, 0, 0);
+	for (ui = 0; ui < PCH_Num; ui++)
+	{
+		Get(uiHousehold)->auiClaimed[ui] = uiNow;
+	}
+	GetDwelling(uiDwelling)->uiHousehold = uiHousehold;
+	return uiHousehold;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Everyone has left it, and its home's to let.  The others keep their numbers.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Close(uint16 uiHousehold)
+{
+	GetDwelling(Get(uiHousehold)->uiDwelling)->uiHousehold = BEHAVIOUR_NONE;
+	StartHousehold(Get(uiHousehold), BEHAVIOUR_NONE, BEHAVIOUR_NONE, 0, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As the last of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Join(uint16 uiHousehold, uint16 uiWho)
+{
+	SHousehold*	psHousehold;
+
+	psHousehold = Get(uiHousehold);
+	if (psHousehold->uiPeople == 0)
+	{
+		psHousehold->uiFirst = uiWho;
+	}
+	else
+	{
+		SetNext(GetMember(uiHousehold, (uint8)(psHousehold->uiPeople - 1)), uiWho);
+	}
+	SetNext(uiWho, BEHAVIOUR_NONE);
+	psHousehold->uiPeople++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they had in hand is anybody's again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Leave(uint16 uiHousehold, uint16 uiWho, uint16 uiNow)
+{
+	SHousehold*	psHousehold;
+	uint16		uiBefore;
+	uint8		ui;
+
+	psHousehold = Get(uiHousehold);
+	if (psHousehold->uiFirst == uiWho)
+	{
+		psHousehold->uiFirst = GetNext(uiWho);
+	}
+	else
+	{
+		for (uiBefore = psHousehold->uiFirst; GetNext(uiBefore) != uiWho; uiBefore = GetNext(uiBefore))
+		{
+		}
+		SetNext(uiBefore, GetNext(uiWho));
+	}
+	SetNext(uiWho, BEHAVIOUR_NONE);
+	psHousehold->uiPeople--;
+	for (ui = 0; ui < PCH_Num; ui++)
+	{
+		if (psHousehold->auiClaimer[ui] == uiWho)
+		{
+			psHousehold->auiClaimer[ui] = psHousehold->uiFirst;
+			psHousehold->auiClaimed[ui] = uiNow;
+		}
+	}
 }
 
 

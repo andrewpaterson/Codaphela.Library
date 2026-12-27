@@ -28,6 +28,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TIE_GROWS		2		//What a while together adds to a feeling.
 #define QUARREL_COSTS	-24
 #define QUARREL_ONE_IN	24		//Of the whiles together of the hot-tempered.
+#define PARTNER_FIRST	40		//How much sooner a partner's sought out than somebody else who's liked as much.
 #define REACT_AT		40		//How urgent safety has to be for them to drop what they're doing.
 #define DAYS_WELL		120		//That most go before they're ill.
 #define SEEK_FAR		20		//Minutes that someone goes to be with somebody.
@@ -427,7 +428,7 @@ void CCreatureWorld::FindCompany(uint16 uiWho, SWant* psWant)
 		psTie = mpTies->Get(uiWho, ui);
 		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling >= TIE_LIKED) && CanSeekOut(uiWho, psTie->uiWho))
 		{
-			iScore = (int16)(psTie->iFeeling + Random(0, 40) - GetDistance(uiWho, GetPlace(uiWho), GetPlace(psTie->uiWho)));
+			iScore = (int16)(psTie->iFeeling + ((psTie->uiKind == CTI_Partner) ? PARTNER_FIRST : 0) + Random(0, 40) - GetDistance(uiWho, GetPlace(uiWho), GetPlace(psTie->uiWho)));
 			if (iScore > iBest)
 			{
 				iBest = iScore;
