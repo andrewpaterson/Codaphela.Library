@@ -195,7 +195,8 @@ TempPackInFunctionTypeConflictRefused TempPackInFunctionTypesConflictRefused
 TempDeductionNonDeducedContext
 TempDeductionNonDeducedRefused TempDeductionTemplateArgumentForm
 TempDeductionTemplateArgumentFormRefused TempDeductionPartialSpecialisationInstance
-TempDeductionPartialSpecialisationInstanceRefused TempDeductionPointerForms -->
+TempDeductionPartialSpecialisationInstanceRefused TempDeductionPointerForms TempDeductionNested*
+TempDeductionConstArgument* -->
 
 A parameter's type is taken apart along the argument's: `T` may be deduced from inside a pointer,
 reference, array, function type, pointer to member or template instance ([temp.deduct.type] p8,
@@ -231,7 +232,13 @@ specialisation's arguments too (`#!case TempDeductionPointerForms`).
 An argument's template arguments are compared with the parameter's form: `A<T*>` from an `A<int*>`
 gives `T` as `int`, and from an `A<int>` deduces nothing, refused when there is no other candidate
 ([temp.deduct.type] p9, `#!case TempDeductionTemplateArgumentForm`,
-`#!case TempDeductionTemplateArgumentFormRefused`).  An instance of a partial specialisation is the
+`#!case TempDeductionTemplateArgumentFormRefused`).  The form may be another instance,
+`F(Q<B<T> >)`, as deep as it goes, with types, values, templates and packs in it
+(`#!case TempDeductionNestedArguments`), or `const`: `Q<const T>` from a `Q<const int>` gives `int`
+(`#!case TempDeductionConstArgument`) and from a `Q<int>` nothing
+(`#!case TempDeductionConstArgumentRefused`).  A class derived from `B<int>` isn't of the form `B<T>` there
+(`#!case TempDeductionNestedDerivedRefused`), and two that differ deduce nothing
+(`#!case TempDeductionNestedTwoRefused`).  An instance of a partial specialisation is the
 class template's instance for its arguments: `S<int*>` deduces `S<T>`'s `T` as `int*` and `S<T*>`'s
 as `int`, and of two templates taking `S<T>*` and `S<T*>*` the second is more specialised
 (`#!case TempDeductionPartialSpecialisationInstance`); a second parameter `T` then must agree, and a

@@ -1148,18 +1148,18 @@ void CCPPDeduction::DeduceArgument(CCPPSyntax* pcArgument, SCPPBinding* psBindin
 		mpcUnit->GetTemplateEntities()->Template(psBinding, &sTemplate);
 		DeduceTemplate(pcSymbol, &sTemplate);
 	}
-	else if (pcSymbol && psBinding->psType)
+	else if (psBinding->psType && ArgumentParameter(pcArgument))
 	{
 		DeduceType(pcSymbol, psBinding->psType);
+	}
+	else if (psBinding->psType && (CPPSkipParentheses(pcArgument)->GetKind() == CPPS_TypeId))
+	{
+		//A<T*> of A<int*>, A<const T> and A<B<T> >: the parameters the argument's type is made of.  [temp.deduct.type] 8
+		DeduceFromTypeId((CCPPSyntaxTypeId*)CPPSkipParentheses(pcArgument), psBinding->psType);
 	}
 	else if (pcSymbol)
 	{
 		DeduceValue(pcSymbol, &psBinding->sValue);
-	}
-	else if (psBinding->psType && (CPPSkipParentheses(pcArgument)->GetKind() == CPPS_TypeId))
-	{
-		//A<T*> of A<int*>: the parameters the argument's type is made of.  [temp.deduct.type] 8
-		DeduceFromTypeId((CCPPSyntaxTypeId*)CPPSkipParentheses(pcArgument), psBinding->psType);
 	}
 }
 
@@ -1189,9 +1189,13 @@ void CCPPDeduction::DeduceFromMatch(CCPPPatternMatch* pcMatch)
 		{
 			DeduceType(psBinding->pcParameter, psBinding->psType);
 		}
-		else if (psBinding->papsPack && psBinding->pcParameter)
+		else if (psBinding->IsPack() && psBinding->pcParameter)
 		{
-			DeducePackTypes(psBinding->pcParameter, psBinding->papsPack);
+			DeduceWholePack(psBinding);
+		}
+		else if (psBinding->bDeduced && psBinding->pcParameter)
+		{
+			DeduceValue(psBinding->pcParameter, &psBinding->sValue);
 		}
 	}
 }
@@ -1200,8 +1204,9 @@ void CCPPDeduction::DeduceFromMatch(CCPPPatternMatch* pcMatch)
 //////////////////////////////////////////////////////////////////////////
 //
 // Deduces the template parameters a template argument's type (T* of A<T*>)
-// is made of from the type the instance has for it (CCPPPatternMatch).
-// [temp.deduct.type] 8
+// is made of from the type the instance has for it (CCPPPatternMatch).  A
+// type it names that nothing is deduced from, typename U::Type, is left for
+// the call to ask.  [temp.deduct.type] 5, 8
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psType)
@@ -1209,7 +1214,7 @@ void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psT
 	CCPPPatternMatch	cMatch;
 
 	cMatch.Init(mpcUnit, mpcTemplate->mpcDeclaration);
-	if (cMatch.MatchTypeId(pcTypeId, psType))
+	if (cMatch.MatchType(pcTypeId, psType))
 	{
 		DeduceFromMatch(&cMatch);
 	}
@@ -1610,34 +1615,33 @@ void CCPPDeduction::DeduceFromList(CCPPSyntaxName* pcName, CCPPSyntax* pcList)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The template's type parameter pack of the symbol is the types, which a
-// function type's parameters gave (R (*)(P...)): the ones it was deduced as
-// before, if it was.  [temp.deduct.type] 2, 10
+// A pack of the template's is the types, the values or the templates that
+// what it is a part of gave it whole (R (*)(P...), or the Ints<I...> of
+// Of<Ints<I...> >): the ones it was deduced as before, if it was.
+// [temp.deduct.type] 2, 10
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPDeduction::DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* papsTypes)
+void CCPPDeduction::DeduceWholePack(SCPPBinding* psPack)
 {
-	CCPPSyntax*			pcParameter;
-	SCPPDeducedPack*	psPack;
+	SCPPDeducedPack*	psFound;
 	size				j;
 
 	for (j = 0; j < mpcTemplate->mpcDeclaration->macpParameters.NumElements(); j++)
 	{
-		pcParameter = mpcTemplate->mpcDeclaration->macpParameters.GetPtr(j);
-		if ((pcParameter->GetKind() != CPPS_TypeParameter) || (((CCPPSyntaxTypeParameter*)pcParameter)->mpcSymbol != pcSymbol) || !((CCPPSyntaxTypeParameter*)pcParameter)->mbPack)
+		if ((mpcTemplate->mpcDeclaration->ParameterSymbol(j) != psPack->pcParameter) || !mpcUnit->GetArgumentBinder()->IsPackParameter(mpcTemplate->mpcDeclaration, j))
 		{
 			continue;
 		}
-		psPack = FindPack(j);
-		if (psPack)
+		psFound = FindPack(j);
+		if (psFound)
 		{
-			mbConflict |= !SameTypes(psPack->papsTypes, papsTypes);
+			mbConflict |= !(psPack->papsPack ? SameTypes(psFound->papsTypes, psPack->papsPack) : SameValues(psFound->pasValues, psPack->pasPack));
 			return;
 		}
-		psPack = masPacks.Add();
-		psPack->uiParameter = j;
-		psPack->papsTypes = papsTypes;
-		psPack->pasValues = NULL;
+		psFound = masPacks.Add();
+		psFound->uiParameter = j;
+		psFound->papsTypes = psPack->papsPack;
+		psFound->pasValues = psPack->pasPack;
 		return;
 	}
 }
@@ -1679,6 +1683,30 @@ bool CCPPDeduction::SameTypes(CArrayCPP65Types* papsTypes, CArrayCPP65Types* pap
 	for (i = 0; i < papsTypes->NumElements(); i++)
 	{
 		if (!papsTypes->GetPtr(i) || !papsOthers->GetPtr(i) || !papsTypes->GetPtr(i)->Same(papsOthers->GetPtr(i)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeduction::SameValues(CArrayCPPTemplateValues* pasValues, CArrayCPPTemplateValues* pasOthers)
+{
+	size	i;
+
+	if (!pasValues || !pasOthers || (pasValues->NumElements() != pasOthers->NumElements()))
+	{
+		return false;
+	}
+	for (i = 0; i < pasValues->NumElements(); i++)
+	{
+		if (!pasValues->Get(i)->Same(pasOthers->Get(i)))
 		{
 			return false;
 		}

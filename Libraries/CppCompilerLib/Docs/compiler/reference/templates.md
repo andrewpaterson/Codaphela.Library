@@ -1293,8 +1293,8 @@ It refuses these, which C++14 takes:
 
 - A partial specialisation for a template template parameter's instance alone, `struct S<X<int> >`
   ([temp.class.spec] p8; tried).
-- A parameter in a class's arguments that are in another's, `F(Q<B<T> >)`; and the `T` of
-  `F(Q<const T>)` given a `Q<const int>` is `const int` ([temp.deduct.type] p8; tried).
+- A braced list for a `std::initializer_list<B<T> >` or a `std::initializer_list<T*>`, which deduces no
+  `T` ([temp.deduct.call] p1; tried).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](templates-deduction.md#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
