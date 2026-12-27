@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B164, B167, B181, C1-C3, D1 (freestanding headers) and E done; B163, B165, B166, B168 to B180 and B182, planned; B183 waits for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B163, B165, B166, B168 to B180 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163, B164, B167, B181, C1-C3, D1 (freestanding headers) and E done; B165, B166, B168 to B180 and B182, planned; B183 and B184 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B165, B166, B168 to B180 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2699,12 +2699,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c, and the solutions' run below.
       Built: CCPPArgumentBinder compares each parameter's kind and a value's type, with the arguments already given in
       it, for a class template, an alias template and a template parameter given on.  Six cases in Clause14.txt.
-  163. Planned (added 2026-12-27, the user's standing rule; found building B152, and older than it): valid code
-      refused.  A pack expanded in parentheses for a member that isn't a class: struct N { int t; template<class... U>
-      N(U... u) : t(u...) { } };, N n(6);, "This expression is not supported by the compiler yet" ([temp.variadic] 5).
-      Braces, and a base, are taken.
+  163. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B152, and older than it): valid
+      code refused.  A pack expanded in parentheses for a member that isn't a class: struct N { int t;
+      template<class... U> N(U... u) : t(u...) { } };, N n(6);, "This expression is not supported by the compiler yet"
+      ([temp.variadic] 5).  Braces, and a base, are taken.
         a. The parentheses are the arguments the pack expands to, one or none.
         b. As B66's c.
+      Built: the parentheses are read through CCPPPacks::ListElements wherever a value is initialised (the IR front
+      end's LocalInitialiser, CCPPGlobals::GlobalInitialiser, CCPPDeclarators::DeduceAuto and the checker), as braces
+      are.  A static member's definition and a constant expression take it too.  Seven cases in Clause14c.txt.  Found:
+      B184.
   164. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B151, and older than it): a wrong
       answer.  A static member that hides a base's field of its name: struct B { int k; };, struct D : B { static int
       k; };, d.k gives B's field ([class.member.lookup] 4).
@@ -2829,6 +2833,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       the copy constructor does, and isn't trivial ([over.match.best] 1).
         a. The trait asks which constructor is called, as __is_trivially_assignable does.
         b. As B66's c.
+  184. For the user's word (found 2026-12-27 building B163, and older than it): wrong code accepted.  An array member
+      given values in parentheses, struct N { X t[2]; N() : t(3, 5) { } };: the elements are made from them, of
+      objects; of numbers the checker takes it and the compiler says "A number or a pointer is initialised by one
+      value" ([dcl.init] 17).  t() is right, and t("abc") of characters.
+        a. It is refused where the member is initialised, as a local's int t[2](3, 5) is.
+        b. As B66's c, and the solutions' run.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries

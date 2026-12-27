@@ -619,6 +619,16 @@ expansions are taken:
 | A function type's parameters | `int (*g)(P...)`, `R (T::*m)(P...)` | `#!case TempPackInFunctionType` |
 | A lambda's captures | `[t...] { return Sum(t...); }` | `#!case TempVariadicLockstep` |
 
+<!-- tests TempPackInParentheses* -->
+
+In the parentheses of something that isn't an object, `int t(u...);`, a member's `t(u...)`, a
+`static` or `new int(u...)`, the pack gives the one value (`#!case TempPackInParentheses`,
+`#!case TempPackInParenthesesConverted`), or what a reference is bound to
+(`#!case TempPackInParenthesesReference`).  With no elements they are `()`, which is zero
+([dcl.init] p11, `#!case TempPackInParenthesesEmpty`) and which a reference can't have
+(`#!case TempPackInParenthesesReferenceEmptyRefused`).  Two values are refused
+(`#!case TempPackInParenthesesTwoRefused`, `#!case TempPackInParenthesesStaticTwoRefused`).
+
 An empty pack expands to nothing: `Count()` and `Sum()` take no arguments
 (`#!case TempVariadicSizeofAndExpansions`).  Recursion over a pack, a function that takes its first
 element and calls itself with the rest, ends at a function that takes none

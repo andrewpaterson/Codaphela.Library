@@ -2037,7 +2037,7 @@ void CCPPCheck::WarnInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialiser)
 	}
 	if (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer)
 	{
-		papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcInitialiser)->macpElements;
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		if (papcElements->NumElements() != 1)
 		{
 			return;

@@ -482,8 +482,13 @@ bool CCPPGlobals::GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialise
 	pcInitialiser = mpcUnit->GetDesugarings()->BracedFor(psType, pcInitialiser);
 	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer))
 	{
-		papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcInitialiser)->macpElements;
-		pcInitialiser = (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : pcInitialiser;
+		//The one value, or none, which is zero: T t(u...) with none in u.  [dcl.init] 11, 17
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
+		if (papcElements->NumElements() > 1)
+		{
+			return mpcDiagnostics->Error(pcInitialiser, "A number or a pointer is initialised by one value");
+		}
+		pcInitialiser = (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : NULL;
 	}
 	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_InitializerList) && psType->IsScalar())
 	{

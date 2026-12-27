@@ -4404,7 +4404,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 			pcConstruct = (CCPPSyntaxConstructExpression*)pcInitialiser;
 			if ((mpcDeclarators->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
 			{
-				papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements;
+				papcElements = mpcUnit->GetPacks()->ListElements(pcConstruct->mpcInitializer);
 				pcConversion = (papcElements->NumElements() == 1) ? mpcBinder->DirectConversionToClass(pcClass, papcElements->GetPtr(0)) : NULL;
 				bResult = pcConversion ? (ObjectCall(papcElements->GetPtr(0), pcConversion, NULL, pcNode) != NULL) : ConstructClass(pcClass, papcElements, pcNode);
 				bResult = bResult && ElidedCopy(pcClass, pcInitialiser, pcNode);
@@ -4751,6 +4751,11 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 		{
 			//[dcl.init] 17.8, [dcl.init.list] 3
 			return Error(pcInitialiser, "A number or a pointer is initialised by one value");
+		}
+		if (psType->IsReference() && (papcElements->NumElements() == 0))
+		{
+			//T& r(u...) with none in u.  [dcl.init] 9
+			return Error(pcInitialiser, "A reference must be initialised with one object");
 		}
 		if (psType->IsArray() && !psType->psBase->IsArray() && (psType->iCount > 0) && (papcElements->NumElements() > (size)psType->iCount))
 		{

@@ -1024,8 +1024,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - an object of a class with a member or a base whose destructor is private, which has no destructor
     of the compiler's in C++14 (tried);
   - copying or assigning a `volatile` object by the compiler's own constructor or `operator=` (tried);
+  - an array member of objects given values in parentheses, `X t[2];` and `t(3, 5)` (tried);
 - It refuses what C++14 takes:
-  - a pack expanded in parentheses for a member that isn't a class, `t(u...)` (tried);
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting
     constructors](#inheriting-constructors)).

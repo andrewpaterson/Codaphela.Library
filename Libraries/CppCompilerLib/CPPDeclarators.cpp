@@ -611,9 +611,9 @@ SCPP65Type* CCPPDeclarators::DeduceAuto(CCPPSyntaxDeclSpecifiers* pcSpecifiers, 
 	size			uiPointers;
 	ECPPPointer		eLast;
 
-	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) && (((CCPPSyntaxParenthesisedInitializer*)pcInitialiser)->macpElements.NumElements() == 1))
+	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) && (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() == 1))
 	{
-		pcInitialiser = ((CCPPSyntaxParenthesisedInitializer*)pcInitialiser)->macpElements.GetPtr(0);
+		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
 	}
 	if (!pcInitialiser || (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer))
 	{

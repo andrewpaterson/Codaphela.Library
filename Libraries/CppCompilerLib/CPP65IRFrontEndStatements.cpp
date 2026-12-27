@@ -697,10 +697,10 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 	bExplicit = mpcUnit->GetBinder()->IsDirectInitialiser(pcInitialiser);
 	if (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer)
 	{
-		papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcInitialiser)->macpElements;
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		if (papcElements->NumElements() == 0)
 		{
-			//T(), as new int() has: zero.  [dcl.init] 11
+			//T(), as new int() has, and T(u...) with none in u: zero.  [dcl.init] 11, [temp.variadic] 6
 			return ValueInitialise(psPlace);
 		}
 		if (papcElements->NumElements() != 1)

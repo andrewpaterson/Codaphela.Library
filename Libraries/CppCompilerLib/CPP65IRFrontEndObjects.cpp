@@ -1136,7 +1136,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 			}
 			if ((mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
 			{
-				papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements;
+				papcElements = mpcUnit->GetPacks()->ListElements(pcConstruct->mpcInitializer);
 				pcConversion = (papcElements->NumElements() == 1) ? mpcUnit->GetBinder()->DirectConversionToClass(pcClass, papcElements->GetPtr(0)) : NULL;
 				return pcConversion ? ConvertToObject(psPlace, pcConversion, papcElements->GetPtr(0)) : ConstructClass(psPlace, pcClass, papcElements);
 			}
