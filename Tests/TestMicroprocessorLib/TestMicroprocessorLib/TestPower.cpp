@@ -657,6 +657,40 @@ void TestPowerSupervisor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A supply that has got to its voltage still says what it was at on its way
+// there, and rises and falls from where it is once it's switched again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPowerReadBack(void)
+{
+	CTestBoard		cBoard;
+	CPowerOutPort*	pcPort;
+	int64			iStep;
+	int64			iTime;
+
+	cBoard.Init();
+	pcPort = cBoard.mpcPower->GetPowerOutPort();
+	cBoard.mpcPower->SetRiseTime(NanosecondsToTime((int64)3300));
+	iStep = NanosecondsToTime((int64)100);
+	cBoard.Start();
+	cBoard.Run();
+	iTime = pcPort->GetSwitchTime();
+	AssertFloat(3.3f, pcPort->GetVoltageOut(iTime + 40 * iStep), 3);
+	AssertFloat(1.0f, pcPort->GetVoltageOut(iTime + 10 * iStep), 3);
+	AssertFloat(3.3f, pcPort->GetVoltageOut(iTime + 34 * iStep), 3);
+
+	cBoard.mpcPower->Switch(cBoard.mpcTimeline, false);
+	iTime = pcPort->GetSwitchTime();
+	AssertFloat(2.3f, pcPort->GetVoltageOut(iTime + 10 * iStep), 3);
+	AssertFloat(0.0f, pcPort->GetVoltageOut(iTime + 40 * iStep), 3);
+	AssertFloat(2.3f, pcPort->GetVoltageOut(iTime + 10 * iStep), 3);
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPower(void)
@@ -667,6 +701,7 @@ void TestPower(void)
 	TestPowerBelowWorkingVoltage();
 	TestPowerRamp();
 	TestPowerSwitchedOff();
+	TestPowerReadBack();
 	TestPowerTiedInput();
 	TestPowerRegulator();
 	TestPowerRegulatorGround();

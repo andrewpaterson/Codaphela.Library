@@ -81,6 +81,17 @@ trace schedules a [`CTransitionEvent`] for when the voltage crosses its input th
 chip that an input changed.  A port keeps a copy of what it is driving ([`CPortOutput`]), because the timeline
 frees the event that set it.  [`CLogicPortBus`] is a logic port per bit, least significant first.
 
+Most of the simulation's time goes on working out what traces are at, so a trace asks as few ports as it can:
+
+- It keeps those of its ports that can drive it apart from those that only read ([`CPort::CanDrive`],
+  [`CTrace::GetDriver`]), and its supplies apart from both.  A trace with a supply that has a voltage asks only its
+  supplies ([`CTrace::GetSupplyVoltage`]).
+- Once strong drives hold it still it keeps its voltage, until one of them changes.  While one output slews it alone it
+  asks that port and no other.  It does neither while it is joined to another trace, nor for a trace only weak drives
+  hold, whose pulls' supplies can move.
+- A port tells its trace whenever its output is replaced ([`CLogicPort::OutputChanged`], [`CTrace::DriveChanged`]).
+  Code that changes what [`CLogicPort::GetOutput`] returns, as loading a saved simulation does, must call it too.
+
 Driving and undriving are changes the ports must see:
 
 - An undriven trace being driven takes the new level at once, and its other ports see a transition on the next tick

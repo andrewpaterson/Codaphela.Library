@@ -1,5 +1,8 @@
 #include "MicroprocessorLib/Pull.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/PowerOutPort.h"
+#include "MicroprocessorLib/PowerSource.h"
+#include "MicroprocessorLib/Voltage.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
 
@@ -455,6 +458,153 @@ void TestPullSeriesOutput(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A trace's voltage is kept while its driver holds it still, and is worked out
+// again once the driver changes: as it's written, through a resistor put in
+// series with it, and as its output is replaced, as loading a saved one does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullSteadyDriver(void)
+{
+	CTestBoard		cBoard;
+	CTrace*			pcLine;
+	CConstant*		pcDriver;
+	CLogicPort*		pcOutput;
+	CPortOutput		cOutput;
+
+	cBoard.Init();
+	pcDriver = cBoard.Input("A", 0, 1, &pcLine);
+	pcOutput = pcDriver->GetConstantPins()->GetOutput(0);
+	TestPullAdd(&cBoard, cBoard.mpcVCC, pcLine, 10000.0f);
+	cBoard.Start();
+	cBoard.Run();
+	AssertFloat(0.2f, TestPullVoltage(&cBoard, pcLine), 3);
+	AssertFloat(0.2f, TestPullVoltage(&cBoard, pcLine), 3);
+
+	pcOutput->Write(cBoard.mpcTimeline, true);
+	cBoard.Run();
+	AssertFloat(3.1f, TestPullVoltage(&cBoard, pcLine), 3);
+	AssertTrue(pcLine->HasStrongDriver(cBoard.mpcTimeline->GetTime()));
+
+	cOutput.InitDrive(cBoard.mpcTimeline->GetTime(), 1.0f);
+	*pcOutput->GetOutput() = cOutput;
+	pcOutput->OutputChanged();
+	AssertFloat(1.0f, TestPullVoltage(&cBoard, pcLine), 3);
+
+	//Now it divides with the pull.
+	pcOutput->SetSeriesResistance(10000.0f);
+	AssertFalse(pcLine->HasStrongDriver(cBoard.mpcTimeline->GetTime()));
+	AssertFloat((3.3f + 1.0f) / 2.0f, TestPullVoltage(&cBoard, pcLine), 3);
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A trace that one output slews is at what that output is at, whichever way
+// through time it's read.  Another output joining in is averaged with it, and
+// once that is taken off, the trace is the first one's alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullSlewingDriver(void)
+{
+	CTestBoard		cBoard;
+	CTrace*			pcLine;
+	CTrace*			pcOther;
+	CLogicPort*		pcOutput;
+	CLogicPort*		pcSecond;
+	int64			iTime;
+	int64			iStart;
+	int64			iSlew;
+	float32			fHalfway;
+	int				i;
+
+	cBoard.Init();
+	pcOutput = cBoard.Input("A", 0, 1, &pcLine)->GetConstantPins()->GetOutput(0);
+	pcSecond = cBoard.Input("B", 0, 1, &pcOther)->GetConstantPins()->GetOutput(0);
+	TestPullAdd(&cBoard, cBoard.mpcVCC, pcLine, 10000.0f);
+	cBoard.Start();
+	cBoard.Run();
+
+	pcOutput->Write(cBoard.mpcTimeline, true);
+	while (!pcOutput->GetOutput()->IsSlew())
+	{
+		AssertTrue(cBoard.mpcTimeline->RunSimultaneous());
+	}
+	iStart = cBoard.mpcTimeline->GetTime();
+	iSlew = pcOutput->GetOutput()->GetSlewTime();
+	for (i = 0; i <= 8; i++)
+	{
+		iTime = iStart + iSlew * i / 8;
+		AssertFloat(pcOutput->GetVoltageOut(iTime), pcLine->GetVoltage(iTime), 4);
+	}
+	for (i = 8; i >= 0; i--)
+	{
+		iTime = iStart + iSlew * i / 8;
+		AssertFloat(pcOutput->GetVoltageOut(iTime), pcLine->GetVoltage(iTime), 4);
+	}
+
+	iTime = iStart + iSlew / 2;
+	fHalfway = pcLine->GetVoltage(iTime);
+	pcSecond->Disconnect(cBoard.mpcTimeline);
+	pcSecond->Connect(pcLine);
+	AssertFloat((fHalfway + 0.2f) / 2.0f, pcLine->GetVoltage(iTime), 3);
+	pcSecond->Disconnect(cBoard.mpcTimeline);
+	AssertFloat(fHalfway, pcLine->GetVoltage(iTime), 3);
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A port that drives a trace, taken off it, no longer does, though it still
+// drives: an output, a supply, and one of two outputs.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullDriverTakenOff(void)
+{
+	CTestBoard		cBoard;
+	CTrace*			pcLine;
+	CTrace*			pcOther;
+	CTrace*			pcRail;
+	CLogicPort*		pcOutput;
+	CLogicPort*		pcSecond;
+	CPowerSource*	pcSource;
+
+	cBoard.Init();
+	pcOutput = cBoard.Input("A", 1, 1, &pcLine)->GetConstantPins()->GetOutput(0);
+	pcSecond = cBoard.Input("B", 1, 1, &pcOther)->GetConstantPins()->GetOutput(0);
+	pcRail = cBoard.NewTrace();
+	pcSource = &OTMalloc<CPowerSource>(cBoard.mpcTop, "5V", 5.0f);
+	pcSource->GetPowerOutPort()->Connect(pcRail);
+	cBoard.Start();
+	cBoard.Run();
+	AssertFloat(3.1f, TestPullVoltage(&cBoard, pcLine), 3);
+	AssertFloat(5.0f, TestPullVoltage(&cBoard, pcRail), 3);
+	AssertTrue(pcRail->HasSupply());
+
+	pcSource->GetPowerOutPort()->Disconnect(cBoard.mpcTimeline);
+	AssertFalse(pcRail->HasSupply());
+	AssertSize(0, pcRail->NumDrivers());
+	AssertFalse(IsVoltage(TestPullVoltage(&cBoard, pcRail)));
+
+	pcSecond->Disconnect(cBoard.mpcTimeline);
+	AssertSize(0, pcOther->NumDrivers());
+	AssertFalse(IsVoltage(TestPullVoltage(&cBoard, pcOther)));
+	pcSecond->Connect(pcLine);
+	AssertSize(2, pcLine->NumDrivers());
+	pcOutput->Disconnect(cBoard.mpcTimeline);
+	AssertSize(1, pcLine->NumDrivers());
+	AssertPointer(pcSecond, pcLine->GetDriver(0));
+	AssertFloat(3.1f, TestPullVoltage(&cBoard, pcLine), 3);
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPull(void)
@@ -470,6 +620,9 @@ void TestPull(void)
 	TestPullRampToThreshold();
 	TestPullRelease();
 	TestPullSeriesOutput();
+	TestPullSteadyDriver();
+	TestPullSlewingDriver();
+	TestPullDriverTakenOff();
 
 	TestStatistics();
 }

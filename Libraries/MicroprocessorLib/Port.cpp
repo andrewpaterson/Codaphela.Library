@@ -405,6 +405,7 @@ void CPort::AppendType(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 bool CPort::IsLogicPort(void) const { return false; }
 bool CPort::IsPowerIn(void) const { return false; }
+bool CPort::CanDrive(void) const { return true; }
 const char* CPort::GetName(void) const { return mszName.Text(); }
 EPortType CPort::GetPortType(void) const { return meType; }
 CTrace* CPort::GetTrace(void) const { return mpcTrace; }

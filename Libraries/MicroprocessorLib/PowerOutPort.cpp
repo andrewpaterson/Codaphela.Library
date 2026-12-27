@@ -77,6 +77,7 @@ void CPowerOutPort::SetSwitch(bool bOn, int64 iSwitchTime, float32 fSwitchVoltag
 	mbOn = bOn;
 	miSwitchTime = iSwitchTime;
 	mfSwitchVoltage = fSwitchVoltage;
+	miArrivedTime = MAX_INT64;
 	mfToldVoltage = fSwitchVoltage;
 }
 
@@ -84,7 +85,8 @@ void CPowerOutPort::SetSwitch(bool bOn, int64 iSwitchTime, float32 fSwitchVoltag
 //////////////////////////////////////////////////////////////////////////
 //
 // The voltage it had when it was last switched, then a step every
-// CalculateStepTime towards its voltage (on) or 0V (off).
+// CalculateStepTime towards its voltage (on) or 0V (off).  Once there it
+// stays, so the steps aren't worked out again.
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CPowerOutPort::GetVoltageOut(int64 iTime)
@@ -92,25 +94,33 @@ float32 CPowerOutPort::GetVoltageOut(int64 iTime)
 	int64	iStepTime;
 	float32	fVoltage;
 
+	if (iTime >= miArrivedTime)
+	{
+		return mbOn ? mfVoltage : 0.0f;
+	}
 	if (iTime < miSwitchTime)
 	{
 		return mfSwitchVoltage;
 	}
 	iStepTime = CalculateStepTime();
-	if (iStepTime == 0)
-	{
-		return mbOn ? mfVoltage : 0.0f;
-	}
-	if (mbOn)
+	if ((iStepTime != 0) && mbOn)
 	{
 		fVoltage = mfSwitchVoltage + ((iTime - miSwitchTime) / iStepTime) * POWER_STEP_VOLTAGE;
-		return (fVoltage < mfVoltage) ? fVoltage : mfVoltage;
+		if (fVoltage < mfVoltage)
+		{
+			return fVoltage;
+		}
 	}
-	else
+	else if (iStepTime != 0)
 	{
 		fVoltage = mfSwitchVoltage - ((iTime - miSwitchTime) / iStepTime) * POWER_STEP_VOLTAGE;
-		return (fVoltage > 0.0f) ? fVoltage : 0.0f;
+		if (fVoltage > 0.0f)
+		{
+			return fVoltage;
+		}
 	}
+	miArrivedTime = iTime;
+	return mbOn ? mfVoltage : 0.0f;
 }
 
 
@@ -335,7 +345,7 @@ void CPowerOutPort::AppendDescription(CChars* psz)
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CPowerOutPort::GetVoltage(void) const { return mfVoltage; }
-void CPowerOutPort::SetRiseTime(int64 iRiseTime) { miRiseTime = iRiseTime; }
+void CPowerOutPort::SetRiseTime(int64 iRiseTime) { miRiseTime = iRiseTime; miArrivedTime = MAX_INT64; }
 int64 CPowerOutPort::GetRiseTime(void) const { return miRiseTime; }
 bool CPowerOutPort::IsOn(void) const { return mbOn; }
 bool CPowerOutPort::HasStep(void) const { return mpcStepEvent != NULL; }

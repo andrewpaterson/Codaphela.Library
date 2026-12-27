@@ -72,6 +72,10 @@ class CTraceDrives;
 //and one at or above it only raises them, as far as the switch passes: it doesn't stop a pull taking a trace higher.
 //A supply holds its trace whatever is beyond a switch, and nothing passes through its trace to another.
 //Which traces are joined is worked out each time (GetReached), so nothing is left behind when a switch turns off.
+//
+//Most reads are of a trace that an output is holding still.  Its voltage is kept (mfSteadyVoltage) until a drive on it
+//changes, which a port tells it of (DriveChanged).  While one output slews it alone, that port is asked and not the others
+//(mpcMover).  Neither is kept for a trace held weakly, whose pulls' supplies move, or joined to others.
 class CTrace
 {
 protected:
@@ -82,7 +86,14 @@ protected:
 	float32			mfHeldVoltage;  //When it last stopped being driven.
 	int64			miLetGoTime;
 	size			muiJoins;  //Of its ports, those joined to another by a switch.
-	size			muiSupplies;  //And its power out ports.
+	CArrayPortPtr	mapcDrivers;  //Of its ports, in the order connected, those that can drive it: every logic port is one.
+	CArrayPortPtr	mapcSupplies;  //And its power out ports.
+	float32			mfSteadyVoltage;  //What strong drives hold it at, until one of them changes,
+	int64			miSteadyFrom;  //from this time.  MAX_INT64 while it isn't known.
+	int64			miMovingUntil;  //The last time that a drive on it could move by itself, as one slewing does.
+	int64			miLastBegan;  //When the last of the outputs that have been on it begins.
+	CPort*			mpcMover;  //The only port that drives it strongly while that port slews, NULL while it isn't known,
+	int64			miMoverFrom;  //from this time.
 	bool			mbReaching;  //While what drives the traces joined to it is being worked out.
 
 public:
@@ -113,8 +124,11 @@ public:
 	void			NotifySlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bWasUndriven, CPort* pcExcept, float32 fPass = TRACE_PASS_ALL);
 	void			NotifySlewsInProgress(CTimeline* pcTimeline);
 	void			Disconnect(CPort* pcPort);
+	void			DriveChanged(CPortOutput* pcOutput);
 	size			NumConnectedPorts(void) const;
 	CPort*			GetConnectedPort(size uiIndex);
+	size			NumDrivers(void) const;
+	CPort*			GetDriver(size uiIndex);
 	int64			GetID(void) const;
 	void			PortJoined(bool bJoined);
 	bool			HasJoins(void) const;
@@ -126,6 +140,8 @@ public:
 
 protected:
 	void			GetDrives(int64 iTime, CTraceDrives* pcDrives);
+	bool			GetSupplyVoltage(int64 iTime, float32* pfVoltage);
+	void			RemovePort(CArrayPortPtr* papcPorts, CPort* pcPort);
 	void			AddReachedDrives(int64 iTime, CTraceDrives* pcDrives);
 	bool			AddReachedThrough(CTrace* pcFrom, float32 fPass, float32 fHold, CArrayTraceReach* pasReached);
 	float32			GetWeakCapacitance(float32 fWeakVoltage);

@@ -31,6 +31,7 @@ public:
 			void	Init(EPortType eType, const char* szName, CPortHolder* pcHolder);
 
 	virtual bool	IsPowerIn(void) const;
+	virtual bool	CanDrive(void) const;
 			float32	GetVoltageIn(int64 iTime);
 };
 

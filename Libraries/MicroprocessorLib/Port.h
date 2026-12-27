@@ -44,7 +44,8 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //
 //GetDrive is what a port drives its trace with and how strongly: no resistance is a strong drive (an output, a supply),
 //a resistance a weak one (a pull, CPullPort, or an open drain output's pull-up).  A trace's strong drives win over its
-//weak ones (CTrace::GetVoltage).
+//weak ones (CTrace::GetVoltage).  A port that never drives anything (a chip's power port, a wire's end) says so with
+//CanDrive, and its trace doesn't ask it.
 //
 //A switch that is on (CBusSwitch) joins its two ports, and through them their traces (see CTrace): each then sees what
 //drives the other, up to the pass voltage, and a drive at or above the hold voltage only raises it.  Joining and
@@ -81,6 +82,7 @@ public:
 
 	virtual bool			IsLogicPort(void) const;
 	virtual bool			IsPowerIn(void) const;
+	virtual bool			CanDrive(void) const;
 	virtual float32			GetVoltageOut(int64 iTime);
 	virtual float32			GetDrive(int64 iTime, float32* pfResistance);
 	virtual bool			IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage);

@@ -46,6 +46,7 @@ protected:
 	bool				mbOn;
 	int64				miSwitchTime;
 	float32				mfSwitchVoltage;  //The voltage when it was last switched.
+	int64				miArrivedTime;  //At or after it got to where it was switched to, once that's known; MAX_INT64 until then.
 	float32				mfToldVoltage;  //The voltage the trace's ports were last told of.
 	CPowerStepEvent*	mpcStepEvent;
 

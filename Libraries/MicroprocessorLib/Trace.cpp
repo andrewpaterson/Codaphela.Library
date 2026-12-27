@@ -48,13 +48,20 @@ void CTrace::Init(void)
 void CTrace::Init(int64 iID)
 {
 	mapcConnectedPorts.Init();
+	mapcDrivers.Init();
+	mapcSupplies.Init();
 	miID = iID;
 	mfCapacitance = TRACE_CAPACITANCE;
 	mcWeakCurve.Init();
 	mfHeldVoltage = NoVoltage();
 	miLetGoTime = 0;
 	muiJoins = 0;
-	muiSupplies = 0;
+	mfSteadyVoltage = NoVoltage();
+	miSteadyFrom = MAX_INT64;
+	miMovingUntil = -1;
+	mpcMover = NULL;
+	miMoverFrom = MAX_INT64;
+	miLastBegan = -1;
 	mbReaching = false;
 	if (iID >= giNextTraceID)
 	{
@@ -77,6 +84,8 @@ void CTrace::Kill(void)
 	{
 		mapcConnectedPorts.GetPtr(i)->TraceKilled();
 	}
+	mapcSupplies.Kill();
+	mapcDrivers.Kill();
 	mapcConnectedPorts.Kill();
 }
 
@@ -91,13 +100,45 @@ void CTrace::Kill(void)
 float32 CTrace::GetVoltage(int64 iTime)
 {
 	CTraceDrives	cDrives;
+	float32			fVoltage;
 
-	GetDrives(iTime, &cDrives);
-	if (!cDrives.HasStrong() && mcWeakCurve.IsSlew() && mcWeakCurve.ForTime(iTime))
+	if (HasSupply() && GetSupplyVoltage(iTime, &fVoltage))
 	{
-		return mcWeakCurve.GetVoltage(iTime);
+		return fVoltage;
 	}
-	return cDrives.GetVoltage();
+	if ((iTime >= miSteadyFrom) && !HasJoins())
+	{
+		return mfSteadyVoltage;
+	}
+	if ((mpcMover != NULL) && (iTime >= miMoverFrom) && !HasJoins())
+	{
+		fVoltage = mpcMover->GetVoltageOut(iTime);
+		if (IsVoltage(fVoltage))
+		{
+			return fVoltage;
+		}
+	}
+	GetDrives(iTime, &cDrives);
+	if (!cDrives.HasStrong())
+	{
+		if (mcWeakCurve.IsSlew() && mcWeakCurve.ForTime(iTime))
+		{
+			return mcWeakCurve.GetVoltage(iTime);
+		}
+		return cDrives.GetVoltage();
+	}
+	fVoltage = cDrives.GetVoltage();
+	if ((iTime > miMovingUntil) && !HasJoins())
+	{
+		mfSteadyVoltage = fVoltage;
+		miSteadyFrom = iTime;
+	}
+	else if ((cDrives.GetOnlyStrong() != NULL) && (iTime >= miLastBegan) && !HasJoins())
+	{
+		mpcMover = cDrives.GetOnlyStrong();
+		miMoverFrom = iTime;
+	}
+	return fVoltage;
 }
 
 
@@ -122,10 +163,45 @@ float32 CTrace::GetHeldVoltage(int64 iTime)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What its supplies hold it at, whatever else drives it, as CTraceDrives
+// adds them up.  Every chip asks for its power's voltage each time it reads
+// or writes, so the rest of a rail's ports aren't gone through.  False if
+// none of them has a voltage.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTrace::GetSupplyVoltage(int64 iTime, float32* pfVoltage)
+{
+	size	i;
+	size	uiSupplies;
+	float32	fVoltage;
+	float32	fSum;
+
+	uiSupplies = 0;
+	fSum = 0.0f;
+	for (i = 0; i < mapcSupplies.NumElements(); i++)
+	{
+		fVoltage = mapcSupplies.GetPtr(i)->GetVoltageOut(iTime);
+		if (IsVoltage(fVoltage))
+		{
+			fSum += fVoltage;
+			uiSupplies++;
+		}
+	}
+	if (uiSupplies == 0)
+	{
+		return false;
+	}
+	*pfVoltage = fSum / uiSupplies;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What drives the trace: its own ports, and those of the traces joined to
 // it unless it has a supply.  A pull beyond a switch asks its supply's
 // trace what it is at, which can be this one: it is then only what its own
-// ports drive it to.  Chips' power ports, most of a supply's, drive nothing.
+// ports drive it to.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTrace::GetDrives(int64 iTime, CTraceDrives* pcDrives)
@@ -136,13 +212,9 @@ void CTrace::GetDrives(int64 iTime, CTraceDrives* pcDrives)
 	float32	fResistance;
 
 	pcDrives->Init();
-	for (i = 0; i < mapcConnectedPorts.NumElements(); i++)
+	for (i = 0; i < mapcDrivers.NumElements(); i++)
 	{
-		pcPort = mapcConnectedPorts.GetPtr(i);
-		if (pcPort->GetPortType() == PT_PowerIn)
-		{
-			continue;
-		}
+		pcPort = mapcDrivers.GetPtr(i);
 		fVoltage = pcPort->GetDrive(iTime, &fResistance);
 		if (!IsVoltage(fVoltage))
 		{
@@ -154,7 +226,7 @@ void CTrace::GetDrives(int64 iTime, CTraceDrives* pcDrives)
 		}
 		else
 		{
-			pcDrives->Add(fVoltage, fResistance);
+			pcDrives->AddPort(pcPort, fVoltage, fResistance);
 		}
 	}
 	if (HasJoins() && !HasSupply() && !mbReaching)
@@ -192,9 +264,9 @@ void CTrace::AddReachedDrives(int64 iTime, CTraceDrives* pcDrives)
 	for (i = 0; i < asReached.NumElements(); i++)
 	{
 		psReach = asReached.Get(i);
-		for (j = 0; j < psReach->pcTrace->NumConnectedPorts(); j++)
+		for (j = 0; j < psReach->pcTrace->NumDrivers(); j++)
 		{
-			pcPort = psReach->pcTrace->GetConnectedPort(j);
+			pcPort = psReach->pcTrace->GetDriver(j);
 			if (psReach->pcTrace->HasSupply() && (pcPort->GetPortType() != PT_PowerOut))
 			{
 				continue;
@@ -258,6 +330,10 @@ bool CTrace::HasStrongDriver(int64 iTime)
 {
 	CTraceDrives	cDrives;
 
+	if ((iTime >= miSteadyFrom) && !HasJoins())
+	{
+		return true;
+	}
 	GetDrives(iTime, &cDrives);
 	return cDrives.HasStrong();
 }
@@ -305,9 +381,9 @@ bool CTrace::HasOwnLogicDriver(int64 iTime)
 	{
 		return false;
 	}
-	for (i = 0; i < mapcConnectedPorts.NumElements(); i++)
+	for (i = 0; i < mapcDrivers.NumElements(); i++)
 	{
-		pcPort = mapcConnectedPorts.GetPtr(i);
+		pcPort = mapcDrivers.GetPtr(i);
 		if (pcPort->IsLogicPort() && IsVoltage(pcPort->GetVoltageOut(iTime)))
 		{
 			return true;
@@ -404,10 +480,15 @@ void CTrace::Connect(CPort* pcPort)
 		}
 	}
 	mapcConnectedPorts.Add(pcPort);
+	if (pcPort->CanDrive())
+	{
+		mapcDrivers.Add(pcPort);
+	}
 	if (pcPort->GetPortType() == PT_PowerOut)
 	{
-		muiSupplies++;
+		mapcSupplies.Add(pcPort);
 	}
+	DriveChanged(pcPort->IsLogicPort() ? ((CLogicPort*)pcPort)->GetOutput() : NULL);
 	if (pcPort->IsJoined())
 	{
 		PortJoined(true);
@@ -572,9 +653,9 @@ void CTrace::NotifySlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bWasUnd
 	{
 		return;
 	}
-	for (i = 0; i < mapcConnectedPorts.NumElements(); i++)
+	for (i = 0; i < mapcDrivers.NumElements(); i++)
 	{
-		pcPort = mapcConnectedPorts.GetPtr(i);
+		pcPort = mapcDrivers.GetPtr(i);
 		if ((pcPort != pcExcept) && pcPort->IsLogicPort())
 		{
 			((CLogicPort*)pcPort)->TraceSlew(pcTimeline, pcSlew, bWasUndriven, fPass);
@@ -595,9 +676,9 @@ void CTrace::NotifySlewsInProgress(CTimeline* pcTimeline)
 	size	i;
 	CPort*	pcPort;
 
-	for (i = 0; i < mapcConnectedPorts.NumElements(); i++)
+	for (i = 0; i < mapcDrivers.NumElements(); i++)
 	{
-		pcPort = mapcConnectedPorts.GetPtr(i);
+		pcPort = mapcDrivers.GetPtr(i);
 		if (pcPort->IsLogicPort())
 		{
 			((CLogicPort*)pcPort)->TraceSlewsInProgress(pcTimeline);
@@ -771,6 +852,33 @@ void CTrace::PortJoined(bool bJoined)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What drives the trace has changed, to pcOutput if it's a port's output, so
+// what it was steady at isn't known.  An output moves by itself until its slew
+// ends, and begins at its time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTrace::DriveChanged(CPortOutput* pcOutput)
+{
+	int64	iUntil;
+
+	miSteadyFrom = MAX_INT64;
+	mpcMover = NULL;
+	if ((pcOutput == NULL) || pcOutput->IsNone())
+	{
+		return;
+	}
+	miLastBegan = (pcOutput->GetTime() > miLastBegan) ? pcOutput->GetTime() : miLastBegan;
+	iUntil = pcOutput->GetTime() - 1;
+	if (pcOutput->IsSlew() && (pcOutput->GetSlewTime() != MAX_INT64))
+	{
+		iUntil = pcOutput->GetEndTime();
+	}
+	miMovingUntil = (iUntil > miMovingUntil) ? iUntil : miMovingUntil;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Keeps the other ports in the order they were connected.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -783,16 +891,32 @@ void CTrace::Disconnect(CPort* pcPort)
 		if (mapcConnectedPorts.GetPtr(i) == pcPort)
 		{
 			mapcConnectedPorts.RemoveAt(i, true);
-			if (pcPort->GetPortType() == PT_PowerOut)
-			{
-				muiSupplies--;
-			}
+			RemovePort(&mapcDrivers, pcPort);
+			RemovePort(&mapcSupplies, pcPort);
+			DriveChanged(NULL);
 			if (pcPort->IsJoined())
 			{
 				PortJoined(false);
 			}
 			return;
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// If it's there; the others keep their order.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTrace::RemovePort(CArrayPortPtr* papcPorts, CPort* pcPort)
+{
+	size	uiIndex;
+
+	uiIndex = papcPorts->Find(pcPort);
+	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		papcPorts->RemoveAt(uiIndex, true);
 	}
 }
 
@@ -826,11 +950,13 @@ void CTrace::ResetNextID(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+size CTrace::NumDrivers(void) const { return mapcDrivers.NumElements(); }
+CPort* CTrace::GetDriver(size uiIndex) { return mapcDrivers.SafeGetPtr(uiIndex); }
 size CTrace::NumConnectedPorts(void) const { return mapcConnectedPorts.NumElements(); }
 CPort* CTrace::GetConnectedPort(size uiIndex) { return mapcConnectedPorts.SafeGetPtr(uiIndex); }
 int64 CTrace::GetID(void) const { return miID; }
 bool CTrace::HasJoins(void) const { return muiJoins > 0; }
-bool CTrace::HasSupply(void) const { return muiSupplies > 0; }
+bool CTrace::HasSupply(void) const { return mapcSupplies.NumElements() > 0; }
 void CTrace::SetCapacitance(float32 fCapacitance) { mfCapacitance = fCapacitance; }
 float32 CTrace::GetCapacitance(void) const { return mfCapacitance; }
 CPortOutput* CTrace::GetWeakCurve(void) { return &mcWeakCurve; }

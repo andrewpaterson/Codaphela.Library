@@ -34,6 +34,9 @@ struct STraceDrive
 typedef CArrayTemplate<STraceDrive>	CArrayTraceDrive;
 
 
+class CPort;
+
+
 //The drives on a trace at a time, added up as each is added: strong ones (no resistance) average; weak ones share by
 //conductance, as a divider does, and count only when there are no strong ones (CTrace::GetVoltage).  A supply holds the
 //trace whatever else drives it: the others only widen its range.  A drive that only raises the trace, one beyond a
@@ -45,6 +48,7 @@ protected:
 	size		muiStrong;
 	size		muiWeak;
 	size		muiSupplies;  //Strong ones too.
+	CPort*		mpcStrong;  //The last strong one's port, if it has one.
 	float32		mfStrongSum;
 	float32		mfSupplySum;
 	float32		mfWeakCurrent;
@@ -55,10 +59,12 @@ protected:
 public:
 	void		Init(void);
 	void		Add(float32 fVoltage, float32 fResistance);
+	void		AddPort(CPort* pcPort, float32 fVoltage, float32 fResistance);
 	void		AddSupply(float32 fVoltage);
 	void		Raise(STraceDrive* psDrive, bool bStrong);
 
 	bool		HasStrong(void) const;
+	CPort*		GetOnlyStrong(void) const;
 	float32		GetVoltage(void) const;
 	float32		GetWeakVoltage(float32* pfResistance) const;
 	float32		GetMinimumVoltage(void) const;
@@ -78,6 +84,7 @@ inline void CTraceDrives::Init(void)
 	muiStrong = 0;
 	muiWeak = 0;
 	muiSupplies = 0;
+	mpcStrong = NULL;
 	mfStrongSum = 0.0f;
 	mfSupplySum = 0.0f;
 	mfWeakCurrent = 0.0f;
@@ -134,6 +141,16 @@ inline void CTraceDrives::Add(float32 fVoltage, float32 fResistance)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+inline void CTraceDrives::AddPort(CPort* pcPort, float32 fVoltage, float32 fResistance)
+{
+	Add(fVoltage, fResistance);
+	if (fResistance == 0.0f)
+	{
+		mpcStrong = pcPort;
+	}
+}
+
+
 inline void CTraceDrives::AddSupply(float32 fVoltage)
 {
 	Add(fVoltage, 0.0f);
@@ -147,6 +164,7 @@ inline void CTraceDrives::AddSupply(float32 fVoltage)
 //
 //////////////////////////////////////////////////////////////////////////
 inline bool CTraceDrives::HasStrong(void) const { return muiStrong > 0; }
+inline CPort* CTraceDrives::GetOnlyStrong(void) const { return (muiStrong == 1) ? mpcStrong : NULL; }  //NULL if there are others.
 
 
 #endif // __TRACE_DRIVES_H__

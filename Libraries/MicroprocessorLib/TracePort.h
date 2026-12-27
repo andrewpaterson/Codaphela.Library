@@ -28,7 +28,9 @@ class CTracePort : public CPort
 {
 CONSTRUCTABLE(CTracePort);
 public:
-	void	Init(const char* szName, CPortHolder* pcHolder);
+			void	Init(const char* szName, CPortHolder* pcHolder);
+
+	virtual bool	CanDrive(void) const;
 };
 
 

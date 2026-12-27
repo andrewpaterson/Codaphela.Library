@@ -127,6 +127,7 @@ public:
 			float32							GetPullUp(void) const;
 			void							SetSeriesResistance(float32 fResistance);
 			float32							GetSeriesResistance(void) const;
+			void							OutputChanged(void);
 			void							SetOutputDelay(int64 iDelay);
 			void							SetLetGoAssumed(bool bAssumed);
 			bool							IsLetGoAssumed(void) const;

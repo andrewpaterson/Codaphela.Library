@@ -388,6 +388,7 @@ void CLogicPort::DriveEvent(CTimeline* pcTimeline, CDriveEvent* pcDriveEvent)
 	cJoined.Init(pcTimeline->GetTime());
 	cJoined.AddJoined(mpcTrace);
 	pcDriveEvent->CopyOutput(&mcOutput);
+	OutputChanged();
 	bWeak = (mfSeriesResistance > 0.0f) && IsVoltage(mcOutput.GetEndVoltage());
 	if ((mpcTrace != NULL) && !bWeak && IsVoltage(mcOutput.GetEndVoltage()))
 	{
@@ -483,6 +484,7 @@ void CLogicPort::SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent)
 	}
 
 	mcOutput = cSlew;
+	OutputChanged();
 	if ((mpcTrace != NULL) && (cSlew.GetSlewTime() != MAX_INT64))
 	{
 		mpcTrace->StopWeakCurve();
@@ -655,9 +657,9 @@ bool CLogicPort::TraceSlewsOn(CTimeline* pcTimeline, CTrace* pcTrace, float32 fP
 	{
 		return false;
 	}
-	for (i = 0; i < pcTrace->NumConnectedPorts(); i++)
+	for (i = 0; i < pcTrace->NumDrivers(); i++)
 	{
-		pcConnectedPort = pcTrace->GetConnectedPort(i);
+		pcConnectedPort = pcTrace->GetDriver(i);
 		if (pcConnectedPort->IsLogicPort())
 		{
 			pcOutput = ((CLogicPort*)pcConnectedPort)->GetOutput();
@@ -956,9 +958,37 @@ void CLogicPort::GetOutputEventsAfter(int64 iTime, CArrayEventPtr* papcOutputEve
 void CLogicPort::Reset(void)
 {
 	mcOutput.Init();
+	OutputChanged();
 	mcEvents.Init();
 	meWritten = PW_None;
 	Unjoin();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The port's output isn't what it was: its trace is told, so that it works out
+// its voltage again.  Whatever changes the output calls it, as loading a saved
+// one through GetOutput does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::OutputChanged(void)
+{
+	if (mpcTrace != NULL)
+	{
+		mpcTrace->DriveChanged(&mcOutput);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::SetSeriesResistance(float32 fResistance)
+{
+	mfSeriesResistance = fResistance;
+	OutputChanged();
 }
 
 
@@ -1142,7 +1172,6 @@ void CLogicPort::SetPullDown(float32 fResistance)
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::SetVoltageConfigurationSource(CVoltageConfigurationSource* pcSource) { mpcVoltageConfigurationSource = pcSource; }
-void CLogicPort::SetSeriesResistance(float32 fResistance) { mfSeriesResistance = fResistance; }
 float32 CLogicPort::GetSeriesResistance(void) const { return mfSeriesResistance; }
 void CLogicPort::SetSupply(CPowerInPort* pcSupply) { mpcSupply = pcSupply; }
 CPowerInPort* CLogicPort::GetSupply(void) const { return (mpcSupply != NULL) ? mpcSupply : GetPins()->GetVoltageCommon(); }
