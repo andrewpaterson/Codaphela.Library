@@ -21,8 +21,8 @@
     <CommonLibrariesDir>$(MSBuildThisFileDirectory)</CommonLibrariesDir>
     <IncludePath>$(CommonLibrariesDir)Libraries\;$(IncludePath)</IncludePath>
     <CodeAnalysisRuleSet>AllRules.ruleset</CodeAnalysisRuleSet>
-    <GccOptimised>-O3 -ffunction-sections -fdata-sections -fno-stack-protector -U_FORTIFY_SOURCE -fno-lifetime-dse -fno-math-errno -fno-trapping-math</GccOptimised>
-    <GccOptimisedLink>-Wl,--gc-sections</GccOptimisedLink>
+    <GccOptimised>-O3 -ffunction-sections -fdata-sections -fno-stack-protector -U_FORTIFY_SOURCE -fno-lifetime-dse -fno-math-errno -fno-trapping-math -Wa,-mbranches-within-32B-boundaries</GccOptimised>
+    <GccOptimisedLink>-Wl,--gc-sections -Wa,-mbranches-within-32B-boundaries</GccOptimisedLink>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
     <LinkIncremental>true</LinkIncremental>
@@ -114,6 +114,11 @@
     GCC-x64.  What CommonLibraries/Tests/TestBaseLib/CMakeLists.txt explains option by option: the code is written
     for a compiler that doesn't optimise on strict aliasing or drop a destructor's stores, and -march=haswell is
     /arch:AVX2's instruction set.  Its libraries replace Visual Studio's: pthread and dl are in libc since glibc 2.34.
+
+    -Wa,-mbranches-within-32B-boundaries, in Release, has the assembler pad the code so that no jump crosses or ends on
+    a 32 byte boundary, where Intel's Skylake to Coffee Lake processors run it slowly (the JCC erratum).  Without it a
+    function's speed changes when an unrelated one before it changes length.  It is given to the link as well, because
+    with link time optimisation the code is assembled then.
   -->
   <ItemDefinitionGroup Condition="'$(Platform)'=='GCC-x64'">
     <ClCompile>
