@@ -300,6 +300,20 @@ bool CCPPFunction::Overrides(CCPPFunction* pcVirtual)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How the function takes the object it is called on.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPObjectParameter CCPPFunction::ObjectParameter(void)
+{
+	SCPPObjectParameter	sObject;
+
+	sObject = { !mpcClass || mbStatic, mbConstThis, mbVolatileThis, meRefQualifier };
+	return sObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a function can be called on the object (eObject): a const object
 // takes only const and static member functions (a volatile one, volatile),
 // and a function declared & or && only an object that is, or isn't, an
@@ -308,19 +322,74 @@ bool CCPPFunction::Overrides(CCPPFunction* pcVirtual)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunction::TakesObject(ECPPCalledObject eObject)
 {
-	if ((eObject == CPPCO_None) || !mpcClass || mbStatic)
+	SCPPObjectParameter	sObject;
+
+	sObject = ObjectParameter();
+	return sObject.Takes(eObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object is taken: CCPPFunction::TakesObject's, for a function
+// or a member template.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPObjectParameter::Takes(ECPPCalledObject eObject) const
+{
+	if ((eObject == CPPCO_None) || bAny)
 	{
 		return true;
 	}
-	if ((meRefQualifier != CPPRQ_None) && ((meRefQualifier == CPPRQ_Rvalue) != CPPCalledRvalue(eObject)))
+	if ((eRefQualifier != CPPRQ_None) && ((eRefQualifier == CPPRQ_Rvalue) != CPPCalledRvalue(eObject)))
 	{
 		//f() const & takes an object that is going too, as const T& does.
-		if (!((meRefQualifier == CPPRQ_Lvalue) && mbConstThis))
+		if (!((eRefQualifier == CPPRQ_Lvalue) && bConst))
 		{
 			return false;
 		}
 	}
-	return (!CPPCalledConst(eObject) || mbConstThis) && (!CPPCalledVolatile(eObject) || mbVolatileThis);
+	return (!CPPCalledConst(eObject) || bConst) && (!CPPCalledVolatile(eObject) || bVolatile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of const and volatile this has that the object called on
+// (eObject) hasn't.
+//
+//////////////////////////////////////////////////////////////////////////
+int SCPPObjectParameter::QualifiersAdded(ECPPCalledObject eObject) const
+{
+	return ((bConst && !CPPCalledConst(eObject)) ? 1 : 0) + ((bVolatile && !CPPCalledVolatile(eObject)) ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How two member functions take the object they are called on (eObject):
+// an object that is going is taken by f() && before f() const &, as T&&
+// before const T&; else f() before f() const for one that isn't const, as
+// T& before const T&; and a static one no better and no worse than any.
+// 1 if this takes it better, -1 if the other does, 0 if neither.
+// [over.match.funcs] 4, [over.match.best] 1, [over.ics.rank] 3.2.3, 3.2.6
+//
+//////////////////////////////////////////////////////////////////////////
+int SCPPObjectParameter::Compare(const SCPPObjectParameter* psOther, ECPPCalledObject eObject) const
+{
+	if ((eObject == CPPCO_None) || bAny || psOther->bAny)
+	{
+		return 0;
+	}
+	if (CPPCalledRvalue(eObject) && (eRefQualifier != psOther->eRefQualifier))
+	{
+		if (eRefQualifier == CPPRQ_Rvalue)
+		{
+			return 1;
+		}
+		return (psOther->eRefQualifier == CPPRQ_Rvalue) ? -1 : 0;
+	}
+	return psOther->QualifiersAdded(eObject) - QualifiersAdded(eObject);
 }
 
 
@@ -353,7 +422,10 @@ bool CCPPFunction::IsCopy(void)
 //////////////////////////////////////////////////////////////////////////
 int CCPPFunction::QualifiersAdded(ECPPCalledObject eObject)
 {
-	return ((mbConstThis && !CPPCalledConst(eObject)) ? 1 : 0) + ((mbVolatileThis && !CPPCalledVolatile(eObject)) ? 1 : 0);
+	SCPPObjectParameter	sObject;
+
+	sObject = ObjectParameter();
+	return sObject.QualifiersAdded(eObject);
 }
 
 

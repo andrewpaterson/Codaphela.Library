@@ -133,6 +133,21 @@ enum ECPPRefQualifier
 };
 
 
+//How a member function, or a member template's instances, take the object they are called on: what is written after
+//the parameters.  [over.match.funcs] 4
+struct SCPPObjectParameter
+{
+	bool				bAny;			//A static member function, or a function of no class: any object, no better than another function does.
+	bool				bConst;
+	bool				bVolatile;
+	ECPPRefQualifier	eRefQualifier;
+
+	bool	Takes(ECPPCalledObject eObject) const;
+	int		QualifiersAdded(ECPPCalledObject eObject) const;
+	int		Compare(const SCPPObjectParameter* psOther, ECPPCalledObject eObject) const;
+};
+
+
 enum ECPPFunctionKind
 {
 	CPPFK_Function,
@@ -249,6 +264,7 @@ public:
 	void	Adopt(SCPPSignature* psSignature);
 	void	Redeclare(SCPPSignature* psSignature);
 	bool	Overrides(CCPPFunction* pcVirtual);
+	SCPPObjectParameter	ObjectParameter(void);
 	bool	TakesObject(ECPPCalledObject eObject);
 	bool	IsCopy(void);
 	int		QualifiersAdded(ECPPCalledObject eObject);

@@ -472,6 +472,7 @@ bool CCPPBinder::ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBound
 	CCPPFunction*	pcFunction;
 	CCPPFunction*	pcSurrogate;
 	size			uiErrors;
+	bool			bOperator;
 	bool			bAmbiguous;
 
 	mpcDiagnostics->BeginQuiet();
@@ -497,7 +498,8 @@ bool CCPPBinder::ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBound
 	pcBound->mlliName = mpcUnit->GetOperatorName(CT_OpenRoundBracket, false);
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
 	pcFunction = NULL;
-	if (mcNames.HasMember(psType->pcClass, pcBound->mlliName))
+	bOperator = mcNames.HasOperator(psType->pcClass, pcBound->mlliName, pcBound->mpapcArguments->NumElements());
+	if (bOperator)
 	{
 		mpcDiagnostics->BeginQuiet();
 		pcFunction = mcOverloads.FindOperator(psType->pcClass, pcBound->mlliName, pcBound->mpapcArguments, pcCall, CalledObject(pcBound->mpcCallee, false));
@@ -520,7 +522,7 @@ bool CCPPBinder::ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBound
 		mcAccess.CheckFunction(pcSurrogate, psType->pcClass, pcCall);
 		return true;
 	}
-	if (!pcFunction && mcNames.HasMember(psType->pcClass, pcBound->mlliName))
+	if (!pcFunction && bOperator)
 	{
 		//Said again with its errors.
 		pcFunction = mcOverloads.FindOperator(psType->pcClass, pcBound->mlliName, pcBound->mpapcArguments, pcCall, CalledObject(pcBound->mpcCallee, false));
@@ -631,6 +633,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	int							iOffset;
 	ECPPCalledObject			eObject;
 	size						uiErrors;
+	bool						bAmbiguous;
 	bool						bArrow;
 	bool						bVirtual;
 
@@ -772,6 +775,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		return;
 	}
 	pcTemplate = mpcUnit->GetClasses()->MembersKnown(pcLookup, pcCall) ? mcOverloads.ChooseMemberTemplate(pcLookup, lliName, pcCall, pcBound->mpapcArguments, papcExplicit, eObject) : NULL;
+	bAmbiguous = pcTemplate && mcOverloads.mbAmbiguousTemplate;
 	pcFunction = NULL;
 	if (pcComponent->meKind == CPPNC_Conversion)
 	{
@@ -802,18 +806,18 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	}
 	if (!pcFunction && pcTemplate)
 	{
-		pcFunction = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall);
+		pcFunction = TemplateMember(pcTemplate, papcExplicit, pcBound, eObject, bAmbiguous, pcCall);
 	}
-	else if (pcFunction && pcTemplate && !TakesAsTheyAre(pcFunction, pcBound->mpapcArguments))
+	else if (pcFunction && pcTemplate && !(TakesAsTheyAre(pcFunction, pcBound->mpapcArguments) && (pcFunction->mbStatic || (pcFunction->QualifiersAdded(eObject) == 0))))
 	{
-		//The member template's instance, if it takes the arguments better than the function that converts them, as a
-		//function's is chosen (Resolve).  [over.match.best] 1
+		//The member template's instance, if it takes the object and the arguments better than the function that
+		//converts them.  [over.match.best] 1
 		mpcDiagnostics->BeginSilentTrial();
 		pcInstance = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall);
 		mpcDiagnostics->EndSilentTrial();
-		if (pcInstance && mcOverloads.IsBetterFunction(pcInstance, pcFunction, pcBound->mpapcArguments))
+		if (pcInstance)
 		{
-			pcFunction = pcInstance;
+			pcFunction = mcOverloads.UnambiguousInstance(mcOverloads.FindFunction(pcLookup, lliName, CPPFK_Function, pcBound->mpapcArguments, true, pcCall, eObject, NULL, pcInstance), pcInstance, bAmbiguous, pcCall);
 		}
 	}
 	if (!pcFunction)
@@ -1816,6 +1820,40 @@ bool CCPPBinder::HasOwnMemberTemplate(CCPPClass* pcClass, int64 lliName, size ui
 bool CCPPBinder::KeepsQualifiers(SCPP65Type* psTo, SCPP65Type* psFrom)
 {
 	return mcOverloads.QualificationRank(psTo, psFrom, false) != CPPCR_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance of the member template chosen for a call that no member
+// function of the name that isn't a template's takes; NULL, with an error,
+// if another template is as good (bAmbiguous), or its instances don't take
+// the object.  [over.match.best] 2, [over.match.funcs] 4
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::TemplateMember(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CCPPBoundCall* pcBound, ECPPCalledObject eObject, bool bAmbiguous, CCPPSyntaxCallExpression* pcCall)
+{
+	SCPPObjectParameter	sObject;
+
+	if (bAmbiguous)
+	{
+		mpcDiagnostics->Error(pcCall, "The call is ambiguous: function templates that take the arguments as well as each other, neither more specialised");
+		return NULL;
+	}
+	sObject = mcOverloads.ObjectParameter(pcTemplate);
+	if (sObject.Takes(eObject))
+	{
+		return mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall);
+	}
+	if (!sObject.Takes(CPPCalledUnqualified(eObject)))
+	{
+		mpcDiagnostics->Error(pcCall, CPPCalledRvalue(eObject) ? "The function template is declared &, and the object is an rvalue" : "The function template is declared &&, and the object isn't an rvalue");
+	}
+	else
+	{
+		mpcDiagnostics->Error(pcCall, CPPCalledConst(eObject) ? "The object is const and the function template isn't of const member functions" : "The object is volatile and the function template isn't of volatile member functions");
+	}
+	return NULL;
 }
 
 

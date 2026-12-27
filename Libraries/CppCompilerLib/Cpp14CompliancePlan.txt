@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B151, B152, B153, B156, B161, B162, C1-C3, D1 (freestanding headers) and E done; B150, B154 and B155 and B157 to B160, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B150, B154 and B155 and B157 to B160, being built
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B150, B151, B152, B153, B156, B161, B162, C1-C3, D1 (freestanding headers) and E done; B154 and B155 and B157 to B160, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B154 and B155 and B157 to B160, being built
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2577,13 +2577,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c.
       Built: SCPP65Type::Equals.  Three cases in Clause08v.txt.  A pointer to one of the two no longer points to the
       other, which was taken too.
-  150. Planned (added 2026-12-26, the user's standing rule; found building B147, and older than it): wrong code
-      accepted.  A call that two member templates take as well, neither more specialised: struct W { template<class D =
-      int> int F(W&); template<class D = int> int F(W&, int = 0); }; calls one of them.  Two in a namespace are refused
-      ([over.match.best] 2), unless the call has no arguments: F<int>() of template<class T = int> int F(); and
-      template<class T = int, class U = int> int F(); calls the first, found building B148.
+  150. Built 2026-12-27 (added 2026-12-26, the user's standing rule; found building B147, and older than it): wrong
+      code accepted.  A call that two member templates take as well, neither more specialised: struct W {
+      template<class D = int> int F(W&); template<class D = int> int F(W&, int = 0); }; calls one of them.  Two in a
+      namespace are refused ([over.match.best] 2), unless the call has no arguments: F<int>() of template<class T =
+      int> int F(); and template<class T = int, class U = int> int F(); calls the first, found building B148.
         a. A member's templates are found ambiguous as a namespace's are.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPOverloads and CCPPDeduction compare a class's templates with the object as an argument, those that
+      can't take it left out, and refuse a tie; a namespace's called with no arguments too.  Found with it and built:
+      a call of an object whose operator() is two templates was refused though one is better, a static function was
+      chosen over a const one that takes the arguments as well, and a base's template a using-declaration brings
+      wasn't hidden by the class's own of the same parameters.  Eight cases in Clause13v.txt.
   151. Built 2026-12-27 (added 2026-12-26, the user's standing rule; found building B141, and older than it): valid
       code refused.  A static member function named through an object where it isn't called, auto p = s.k; and int
       (*p)(int) = this->k; ([expr.ref] 4).  S::k is taken.

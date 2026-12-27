@@ -812,7 +812,7 @@ bool CCPPArgumentBinder::BindValuePack(CCPPSyntaxParameter* pcValue, CCPPTemplat
 	pcBindings->macBindings.Tail()->pasPack = pasPack;
 	for (j = uiFirst; j < pasArguments->NumElements(); j++)
 	{
-		if (!(bEntity ? BindEntity(&sValue, pasArguments->Get(j), psWanted) : mpcPacks->ExpandedArgumentValue(pasArguments->Get(j), &sValue)))
+		if (!(bEntity ? BindEntity(&sValue, pasArguments->Get(j), psWanted) : (mpcPacks->ExpandedArgumentValue(pasArguments->Get(j), &sValue) && ValueArgumentFits(pcValue, pasArguments->Get(j), sValue.lliValue, pcBindings))))
 		{
 			return false;
 		}

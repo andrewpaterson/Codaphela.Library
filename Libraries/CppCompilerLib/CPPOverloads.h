@@ -135,7 +135,11 @@ public:
 	CCPPTemplate*			TemplateOfType(CCPPTemplate* pcAny, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments);
 	bool					HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode, CChars* pszArguments);
 	void					MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiArguments, CCPPSyntax* pcNode);
-	bool					AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, size uiArguments, CCPPSyntax* pcNode);
+	bool					IsMoreSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, size uiArguments, CCPPSyntax* pcNode, bool bCall);
+	SCPPObjectParameter		ObjectParameter(CCPPTemplate* pcTemplate);
+	bool					IsHiddenTemplate(CCPPTemplate* pcTemplate, CArrayCPPTemplates* papcOwn, size uiOwn);
+	void					KeepBestTemplates(CCPPCandidates* pcTaken, CArrayCPP65Types* papsParameters, CArraySyntax* papcArguments, ECPPCalledObject eObject, CCPPSyntax* pcNode, CArrayCPPTemplates* papcBest);
+	bool					AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, size uiArguments, CCPPSyntax* pcNode, bool bCall);
 	bool					EndsWithPackAfter(CCPPTemplate* pcTemplate, size uiArguments);
 	bool					DeducesFromPack(CCPPTemplate* pcFirst, CArrayCPP65Types* papsDeduced);
 	CCPPSyntaxTypeId*		ConversionType(CCPPTemplate* pcTemplate);
@@ -203,7 +207,7 @@ public:
 	bool					IsSameByReference(int iFirst, SCPP65Type* psFirst, int iSecond, SCPP65Type* psSecond);
 	SCPP65Type*				ParameterAt(CCPPFunction* pcFunction, size uiArgument);
 	int						CompareParameters(SCPP65Type* psFirst, SCPP65Type* psSecond, CCPPSyntax* pcArgument);
-	int						CompareTemplates(CCPPCandidates* pcTaken, CArrayCPP65Types* papsParameters, size uiFirst, size uiSecond, CArraySyntax* papcArguments);
+	int						CompareTemplates(CCPPCandidates* pcTaken, CArrayCPP65Types* papsParameters, size uiFirst, size uiSecond, CArraySyntax* papcArguments, ECPPCalledObject eObject, bool* pbCrossed);
 	CCPPFunction*			FindConversion(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode);
 	bool					RefersTo(SCPP65Type* psReturn, SCPP65Type* psReferred);
 	CCPPFunction*			FindContextualConversion(CCPPClass* pcClass, ECPPContextualTypes eWanted, CCPPSyntax* pcNode, bool* pbAmbiguous);

@@ -223,7 +223,8 @@ name too ([over.match.call] p2); the compiler refuses `(&f)(...)` when `f` is ov
 
 <!-- tests TestCPPOverloadsTemplates TestCPPOverloadsUsingTemplates
 TestCPP65GeneratorMemberTemplateCallsPlainOverload TestCPP816MemberTemplateCallsPlainOverload
-OverTemplatesAmbiguousFunctionChosen -->
+OverTemplatesAmbiguousFunctionChosen OverMemberTemplate* OverConstructorTemplatesAmbiguousRefused
+OverCallOperatorTemplatesAmbiguousRefused -->
 
 Where the name is a function template's, its arguments are deduced from the call, and the instance
 they make is a candidate like any function; a template whose arguments can't be deduced makes no
@@ -234,13 +235,25 @@ its own namespace, or by a using-directive and by its argument's namespace, is o
 two that are ambiguous; two different templates of the name as good as each other are ambiguous
 (`#!case TestCPPOverloadsTemplates`).
 
+A class's templates are compared as its functions are, the object an argument of the call.  One that
+can't take the object is no candidate, `F(T) &&` on an lvalue
+(`#!case OverMemberTemplateObjectRefused`); of those that can, `const`, `&` and `&&` choose
+(`#!case OverMemberTemplatesChosenByObject`), then the arguments, then which is more specialised
+(`#!case OverMemberTemplateChosenByArguments`).  Two that are left are ambiguous: each better in one
+argument (`#!case OverMemberTemplatesAmbiguousRefused`), or differing by a parameter the call leaves to
+its default (`#!case OverMemberTemplatesDefaultAmbiguousRefused`), a member function's, a constructor's
+(`#!case OverConstructorTemplatesAmbiguousRefused`) or an `operator()`'s
+(`#!case OverCallOperatorTemplatesAmbiguousRefused`).  In a declaration such a call takes the function
+away and is no error (`#!case OverMemberTemplateAmbiguousDeduction`).
+
 A class's own member templates of a name hide its bases'; `using Base::Add;` in the class makes the
 base's member templates candidates beside them, as it does a base's functions ([namespace.udecl]
 p15), so `Add(&listener, &CListener::Clicked)` reaches the base's `Add` when the class's own takes a
 function of other parameters (`#!case TestCPPOverloadsUsingTemplates`).  A base's template with the
-same parameters as one of the class's own is not hidden as the standard says: a call both take is
-ambiguous.  A member template's parameter that names its class template's parameter,
-`void (M::*)(S*)` in a class template of `S`, is deduced with the class's argument for it.
+same parameters as one of the class's own is hidden by it
+(`#!case OverMemberTemplateChosenByArguments`).  A member template's parameter that names its class
+template's parameter, `void (M::*)(S*)` in a class template of `S`, is deduced with the class's
+argument for it.
 
 Inside a member template `template<class M> Ptr<M> Get(const char*)`, the call `Get(szName)`
 can't deduce `M`, so the templates drop out and the plain `Get(const char*)` of the same class is

@@ -1086,7 +1086,10 @@ and `void (M::*)(A*)`, are told apart as their arguments are deduced
 (`#!case TestCPP65GeneratorTemplateOverloads`).
 
 When neither is more specialised the call is ambiguous and refused: `F(1, 1)` with `F(T, int)` and
-`F(int, T)` (`#!case TempFunctionOrderingAmbiguousRefused`).
+`F(int, T)` (`#!case TempFunctionOrderingAmbiguousRefused`).  A class's member templates are
+ambiguous in the same way ([Overloading](overloading.md#function-templates-among-the-candidates)),
+and so are two called with no arguments, `F<int>()` of `template<class T = int> int F()` and
+`template<class T = int, class U = int> int F()`.
 
 Templates that no written call names are chosen in the same way ([`CCPPOverloads::BestTemplate`]):
 
@@ -1220,9 +1223,6 @@ The compiler accepts these, which C++14 refuses:
   ([Partial ordering](#partial-ordering)).
 - A partial specialisation whose non-type argument is an expression of its parameters,
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
-- A call of two member templates, neither more specialised than the other, which is ambiguous
-  ([Partial ordering](#partial-ordering)): it calls one of them.  Two in a namespace are refused,
-  unless the call has no arguments, `F<int>()` (tried).
 - A `static_assert` or other error in a class template instance named by a function template's
   type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
   only the immediate context's errors soft).

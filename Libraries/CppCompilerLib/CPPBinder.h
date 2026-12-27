@@ -342,6 +342,7 @@ protected:
 	void	ResolveOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound);
 	void	WarnBuiltinAmbiguity(ECppTokens eOperator, CCPPSyntax* pcNode, CCPPBoundCall* pcBound);
 	void	ResolveOwnOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound);
+	CCPPFunction*	TemplateMember(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CCPPBoundCall* pcBound, ECPPCalledObject eObject, bool bAmbiguous, CCPPSyntaxCallExpression* pcCall);
 	bool	TakesAsTheyAre(CCPPFunction* pcFunction, CArraySyntax* papcArguments);
 };
 

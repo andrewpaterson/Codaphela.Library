@@ -2310,6 +2310,34 @@ bool CCPPPatternMatch::MatchFunction(CCPPSyntaxFunctionSuffix* pcSuffix, SCPP65T
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An int or a 0 for each type or value nothing deduced, and that has no
+// default and is no pack: when templates are ordered, one that the types
+// ordered by don't name may stay without.  [temp.deduct.partial] 11
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::StandIns(void)
+{
+	CCPPSyntax*	pcParameter;
+	size		i;
+
+	for (i = 0; i < mapsDeduced.NumElements(); i++)
+	{
+		pcParameter = mpcTemplate->mpcDeclaration->macpParameters.GetPtr(i);
+		if (mapsDeduced.GetPtr(i) || mpcUnit->GetArgumentBinder()->IsPackParameter(mpcTemplate->mpcDeclaration, i) || mpcUnit->GetInstantiator()->ParameterTemplate(pcParameter))
+		{
+			continue;
+		}
+		if ((pcParameter->GetKind() == CPPS_TypeParameter) ? !((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault : ((pcParameter->GetKind() == CPPS_Parameter) && !((CCPPSyntaxParameter*)pcParameter)->mpcDefault))
+		{
+			mapsDeduced.SetPtr(i, &mpcUnit->GetTypes()->msInt);
+			masDeduced.Get(i)->Set(0);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether each pattern that was left until the parameters were known
 // (MatchType) is the type of its argument with them:
 // Void<typename T::Type> is void for a T that has a Type, and no type at
