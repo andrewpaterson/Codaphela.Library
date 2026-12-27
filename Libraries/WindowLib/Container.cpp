@@ -235,6 +235,21 @@ void CContainer::SetActualBounds(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The container has the area its parent gave it, all of it its bounds, and
+// pBackground is laid out over it: the start of the layout of a container
+// that places its other components itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void CContainer::LayoutBackground(Ptr<CComponent> pBackground, SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
+{
+	SetActualBounds(sPosition, sAreaSize);
+	SetContainerBounds(sPosition, sAreaSize);
+	pBackground->Layout(sPosition, sAreaSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CContainer::GetRequiredSize(void) const

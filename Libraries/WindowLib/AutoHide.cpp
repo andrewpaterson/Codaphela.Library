@@ -211,9 +211,7 @@ void CAutoHideTab::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	SInt32Vec2	sLinePosition;
 	SInt32Vec2	sLineSize;
 
-	SetActualBounds(sPosition, sAreaSize);
-	SetContainerBounds(sPosition, sAreaSize);
-	mpBackground->Layout(sPosition, sAreaSize);
+	LayoutBackground(mpBackground, sPosition, sAreaSize);
 
 	switch (meSide)
 	{
@@ -413,9 +411,7 @@ void CAutoHideStrip::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	Ptr<CAutoHideTab>	pTab;
 	bool				bVertical;
 
-	SetActualBounds(sPosition, sAreaSize);
-	SetContainerBounds(sPosition, sAreaSize);
-	mpBackground->Layout(sPosition, sAreaSize);
+	LayoutBackground(mpBackground, sPosition, sAreaSize);
 	bVertical = IsHorizontalDockSide(meSide);
 	iAlong = mpManager->GetMetric(TM_AutoHideTabSpacing);
 	for (i = 0; i < maTabs.NumElements(); i++)

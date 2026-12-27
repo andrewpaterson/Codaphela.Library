@@ -207,9 +207,7 @@ void CDockGroup::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	SInt32Vec2	sTabsPosition;
 	SInt32Vec2	sTabsSize;
 
-	SetActualBounds(sPosition, sAreaSize);
-	SetContainerBounds(sPosition, sAreaSize);
-	mpBackground->Layout(sPosition, sAreaSize);
+	LayoutBackground(mpBackground, sPosition, sAreaSize);
 	iTitle = 0;
 	if (mpTitleBar.IsNotNull())
 	{

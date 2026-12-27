@@ -166,9 +166,7 @@ void CDockArea::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	int32		iBottom;
 	int32		iMargin;
 
-	SetActualBounds(sPosition, sAreaSize);
-	SetContainerBounds(sPosition, sAreaSize);
-	mpBackground->Layout(sPosition, sAreaSize);
+	LayoutBackground(mpBackground, sPosition, sAreaSize);
 
 	iLeft = sPosition.x;
 	iTop = sPosition.y;

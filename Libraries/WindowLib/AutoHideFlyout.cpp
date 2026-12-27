@@ -207,9 +207,7 @@ void CAutoHideFlyout::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	int32		iBottom;
 	int32		iTitle;
 
-	SetActualBounds(sPosition, sAreaSize);
-	SetContainerBounds(sPosition, sAreaSize);
-	mpBackground->Layout(sPosition, sAreaSize);
+	LayoutBackground(mpBackground, sPosition, sAreaSize);
 
 	iLeft = sPosition.x;
 	iTop = sPosition.y;
