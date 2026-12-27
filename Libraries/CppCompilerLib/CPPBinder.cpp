@@ -2707,7 +2707,7 @@ bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 	}
 	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
 	{
-		psType = pcClass->macFields.Get(i)->psType->InnermostElement();
+		psType = pcClass->InnermostFieldType(i);
 		if (psType->IsClass() && (psType->bConst ? (MovingInstance(psType->pcClass, true) != NULL) : !CopiesAsBytes(psType->pcClass, true)))
 		{
 			return false;
@@ -2760,7 +2760,7 @@ bool CCPPBinder::CopiesFromConst(CCPPClass* pcClass, bool bAssignment)
 	}
 	for (i = 0; i < pcClass->macFields.NumElements(); i++)
 	{
-		psType = pcClass->macFields.Get(i)->psType->InnermostElement();
+		psType = pcClass->InnermostFieldType(i);
 		if (psType->IsClass() && !CopiesFromConst(psType->pcClass, bAssignment))
 		{
 			return false;
@@ -2797,7 +2797,7 @@ bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
 	}
 	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
 	{
-		psType = pcClass->macFields.Get(i)->psType->InnermostElement();
+		psType = pcClass->InnermostFieldType(i);
 		if (psType->IsReference())
 		{
 			if (bAssignment || (psType->bRvalue && !bRvalue))

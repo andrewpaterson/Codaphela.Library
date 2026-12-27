@@ -4290,6 +4290,7 @@ bool CCPPOverloads::IsMoreSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pcSec
 		return false;
 	}
 	//As specialised as each other, f(T) is before f(T, U...).
+	//noinspection SwappedArguments: it is asked the other way round as well.
 	return !AtLeastAsSpecialised(pcSecond, pcFirst, uiArguments, pcNode, bCall) || (EndsWithPackAfter(pcSecond, uiArguments) && !EndsWithPackAfter(pcFirst, 0));
 }
 

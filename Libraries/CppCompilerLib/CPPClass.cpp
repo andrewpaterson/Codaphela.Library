@@ -371,6 +371,7 @@ CCPPClass* CCPPClass::FindFieldOwner(int64 lliName)
 // it.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: only the loop over the fields is HasMemberMadeByCode's; this finds one by its name.
 SCPPField* CCPPClass::FindOwnField(int64 lliName)
 {
 	SCPPField*	psField;
@@ -385,6 +386,18 @@ SCPPField* CCPPClass::FindOwnField(int64 lliName)
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of the class's field of the number, or of the elements where it
+// is an array, of however many dimensions.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPClass::InnermostFieldType(size uiField)
+{
+	return macFields.Get(uiField)->psType->InnermostElement();
 }
 
 
@@ -598,7 +611,7 @@ bool CCPPClass::HasTrivialDefaultConstructor(void)
 	}
 	for (i = 0; i < macFields.NumElements(); i++)
 	{
-		psType = macFields.Get(i)->psType->InnermostElement();
+		psType = InnermostFieldType(i);
 		if (macFields.Get(i)->pcInitialiser || (psType->IsClass() && !psType->pcClass->HasTrivialDefaultConstructor()))
 		{
 			return false;
