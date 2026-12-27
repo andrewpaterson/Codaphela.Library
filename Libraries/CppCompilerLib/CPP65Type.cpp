@@ -1462,7 +1462,7 @@ SCPP65Type* CCPP65Types::Operation(ECppTokens eOperator, SCPP65Type* psLeft, SCP
 {
 	if (psLeft->IsFloat() || psRight->IsFloat())
 	{
-		if (((eOperator != CT_Add) && (eOperator != CT_Subtract) && (eOperator != CT_Multiply) && (eOperator != CT_Divide)) ||
+		if (!IsCPPArithmetic(eOperator) ||
 			!(psLeft->IsInteger() || psLeft->IsFloat()) || !(psRight->IsInteger() || psRight->IsFloat()))
 		{
 			return NULL;

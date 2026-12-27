@@ -200,6 +200,9 @@ enum ECppTokens
 bool		IsCPPAssignment(ECppTokens eToken);		//= or a compound assignment.
 bool		IsCPPComparison(ECppTokens eToken);		//== != < > <= or >=.
 bool		IsCPPLogical(ECppTokens eToken);		//&& or ||.
+bool		IsCPPArithmetic(ECppTokens eToken);		//+ - * or /: what floating point has too (% isn't).
+
+bool		IsCPPClassKey(ECppTokens eToken);		//class, struct or union.  [class] 1
 
 //The operator of x op= y, which is x = x op y ([expr.ass] 7); any other token is itself.
 ECppTokens	CPPCompoundOperation(ECppTokens eAssignment);

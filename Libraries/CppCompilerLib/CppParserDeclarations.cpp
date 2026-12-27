@@ -1967,7 +1967,7 @@ ECPPDeclSpecifierStep CCPPParser::ParseKeywordDeclSpecifier(CCPPSyntaxDeclSpecif
 		*pbType = true;
 		return CPPDSS_Next;
 	}
-	if ((eToken == CT_class) || (eToken == CT_struct) || (eToken == CT_union))
+	if (IsCPPClassKey(eToken))
 	{
 		if (*pbType && !pcSpecifiers->mpcType)
 		{

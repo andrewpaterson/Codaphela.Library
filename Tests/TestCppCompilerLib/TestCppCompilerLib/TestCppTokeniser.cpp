@@ -963,6 +963,8 @@ void TestCppTokeniserOperators(void)
 	size	i;
 	size	uiAssignments;
 	size	uiComparisons;
+	size	uiArithmetic;
+	size	uiClassKeys;
 
 	for (i = 0; i < sizeof(aeAssignments) / sizeof(ECppTokens); i++)
 	{
@@ -980,13 +982,21 @@ void TestCppTokeniserOperators(void)
 	//Nothing else is either: the punctuators, and the keywords after them, which the table doesn't have.
 	uiAssignments = 0;
 	uiComparisons = 0;
+	uiArithmetic = 0;
+	uiClassKeys = 0;
 	for (iToken = CT_OpenRoundBracket; iToken < NUM_CPP_TOKENS; iToken++)
 	{
 		uiAssignments += IsCPPAssignment((ECppTokens)iToken) ? 1 : 0;
 		uiComparisons += IsCPPComparison((ECppTokens)iToken) ? 1 : 0;
+		uiArithmetic += IsCPPArithmetic((ECppTokens)iToken) ? 1 : 0;
+		uiClassKeys += IsCPPClassKey((ECppTokens)iToken) ? 1 : 0;
 	}
 	AssertSize(11, uiAssignments);
 	AssertSize(6, uiComparisons);
+	AssertSize(4, uiArithmetic);
+	AssertTrue(IsCPPArithmetic(CT_Add) && IsCPPArithmetic(CT_Subtract) && IsCPPArithmetic(CT_Multiply) && IsCPPArithmetic(CT_Divide));
+	AssertSize(3, uiClassKeys);
+	AssertTrue(IsCPPClassKey(CT_class) && IsCPPClassKey(CT_struct) && IsCPPClassKey(CT_union));
 	AssertInt(CT_Add, CPPCompoundOperation(CT_Add));
 	AssertInt(CT_LogicalAnd, CPPCompoundOperation(CT_LogicalAnd));
 	AssertInt(CT___thread, CPPCompoundOperation(CT___thread));

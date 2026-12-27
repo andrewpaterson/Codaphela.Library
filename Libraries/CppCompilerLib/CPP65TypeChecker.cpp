@@ -1806,7 +1806,7 @@ SCPP65Type* CCPP65TypeChecker::Operate(ECppTokens eOperator, SCPP65Type* psLeft,
 		return psType;
 	}
 
-	bFloatOperator = (eOperator == CT_Add) || (eOperator == CT_Subtract) || (eOperator == CT_Multiply) || (eOperator == CT_Divide);
+	bFloatOperator = IsCPPArithmetic(eOperator);
 	if ((psLeft->IsFloat() || psRight->IsFloat()) && bFloatOperator)
 	{
 		Error(pcNode, "Only numbers can be used with floating point");

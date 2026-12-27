@@ -2364,7 +2364,7 @@ void CCPPCheck::MarkClassKeys(CCPPTokenMarks* pcMarks)
 	{
 		pcToken = mpcTokeniser->Get(i);
 		pcWord = (pcToken && pcToken->IsReservedWord()) ? (CCTReservedWord*)pcToken : NULL;
-		pcMarks->Next(pcWord && ((pcWord->GetToken() == CT_class) || (pcWord->GetToken() == CT_struct) || (pcWord->GetToken() == CT_union)));
+		pcMarks->Next(pcWord && IsCPPClassKey(pcWord->GetToken()));
 	}
 }
 
