@@ -1197,7 +1197,7 @@ first linkage kept, which C++14 refuses ([dcl.link] p5).
 <!-- tests DclAttributeNoreturn DclAttributeDeprecated DclAttributeCarriesDependency
 DclAttributeUnknownIgnored AttributesIgnored AttributeOnParameter
 TestCppParserAttributedDeclarationStatements TestCppParserAttributedStatements
-TestCppParserBaseAndEnumAttributes DclAttributeNamespaces -->
+TestCppParserBaseAndEnumAttributes TestCppParserAttributes DclAttributeNamespaces -->
 
 An attribute, `[[name]]`, `[[name(arguments)]]` or `[[ns::name]]`, says more about the entity or
 statement it is written on ([dcl.attr.grammar] p1, p4).  The compiler takes them where C++14 has
@@ -1209,6 +1209,11 @@ C++17's (`#!case TestCppParserAttributedDeclarationStatements`,
 other namespace's is ignored (`#!case DclAttributeNamespaces`).  An attribute the compiler doesn't
 know is ignored, its arguments too ([dcl.attr.grammar] p5, `#!case DclAttributeUnknownIgnored`).  An
 attribute written alone, `[[deprecated]];`, does nothing.
+
+The syntax tree keeps each attribute where it was written: after the key of a class or an
+enumeration, after the name of a namespace, an enumerator or a variable, and after a function's
+parameters.  Printing the tree writes them back in the same places
+(`#!case TestCppParserAttributes`).
 
 C++14's attributes do this:
 
