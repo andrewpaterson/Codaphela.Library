@@ -1608,7 +1608,7 @@ bool CCPPPatternMatch::IsDeduced(void)
 	{
 		psBinding = mpcDeduced->macBindings.Get(i);
 		pcSymbol = psBinding->pcParameter;
-		if (pcSymbol && (pcSymbol->meKind != CPPSK_ValueParameter) && !psBinding->psType && !psBinding->IsPack() && !psBinding->pcTemplate && !psBinding->pcAlias)
+		if (pcSymbol && (pcSymbol->meKind != CPPSK_ValueParameter) && !psBinding->psType && !psBinding->IsPack() && !psBinding->IsTemplate())
 		{
 			return false;
 		}
@@ -1672,7 +1672,7 @@ bool CCPPPatternMatch::MatchArguments(CArraySyntax* papcPattern, CArrayCPPBindin
 			return false;
 		}
 		psArgument = pasArguments->Get(k++);
-		if (psArgument->pcTemplate || psArgument->pcAlias)
+		if (psArgument->IsTemplate())
 		{
 			if (!MatchTemplate(pcPattern, psArgument))
 			{
@@ -2035,6 +2035,7 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 	CCPPTemplate*					pcTemplate;
 	CArraySyntax*					papcArguments;
 	SCPP65Type*						psType;
+	SCPPBinding						sTemplate;
 
 	psType = psArgument;
 	if (!PatternParts(pcPattern, &pcSpecifiers, &pcDeclarator) || (pcDeclarator && !MatchDeclarator(pcDeclarator, &psType)))
@@ -2071,8 +2072,13 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 		//C<T> or C<T...> matches an instance of any class template C can be, which C takes, its arguments matching.  It
 		//says less than X<T> (a score of 1 more), and a list with a pack less than one without: a parameter for a template
 		//can't stand for itself (CCPPInstantiator::BindAsItself), so the scores order the specialisations.
-		if (!pcNamed->mpcName->GetLast()->mbTemplateArguments || !psType->IsClass() || !psType->pcClass->mpcTemplate || psType->bConst || psType->bVolatile ||
-			!DeduceTemplate(psBinding, psType->pcClass->mpcTemplate->mpcPrimary, NULL))
+		if (!pcNamed->mpcName->GetLast()->mbTemplateArguments || !psType->IsClass() || !psType->pcClass->mpcTemplate || psType->bConst || psType->bVolatile)
+		{
+			return false;
+		}
+		sTemplate.SetTemplate(NULL);
+		sTemplate.pcTemplate = psType->pcClass->mpcTemplate->mpcPrimary;
+		if (!DeduceTemplate(psBinding, &sTemplate))
 		{
 			return false;
 		}
@@ -2124,6 +2130,7 @@ bool CCPPPatternMatch::MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgum
 	CCPPSyntaxNamedTypeSpecifier*	pcNamed;
 	CCPPSymbol*						pcSymbol;
 	SCPPBinding*					psBinding;
+	SCPPBinding						sNamed;
 
 	pcNamed = PatternParts(pcPattern, &pcSpecifiers, &pcDeclarator) ? NamedType(pcSpecifiers) : NULL;
 	pcSymbol = (pcNamed && !pcNamed->mpcName->GetLast()->mbTemplateArguments) ? pcNamed->mpcName->mpcSymbol : NULL;
@@ -2134,10 +2141,10 @@ bool CCPPPatternMatch::MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgum
 	psBinding = mpcDeduced->FindOwn(pcSymbol);
 	if (psBinding)
 	{
-		return (pcSymbol->meKind == CPPSK_TemplateTemplateParameter) && DeduceTemplate(psBinding, psArgument->pcTemplate, psArgument->pcAlias);
+		return (pcSymbol->meKind == CPPSK_TemplateTemplateParameter) && DeduceTemplate(psBinding, psArgument);
 	}
 	miScore++;
-	return psArgument->pcTemplate ? (psArgument->pcTemplate->mpcSymbol == pcSymbol) : (psArgument->pcAlias == pcSymbol);
+	return mpcUnit->GetArgumentBinder()->NamedTemplate(&sNamed, pcNamed->mpcName) && sNamed.SameTemplate(psArgument);
 }
 
 
@@ -2148,21 +2155,19 @@ bool CCPPPatternMatch::MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgum
 // parameters are ones the parameter takes.  [temp.arg.template] 3
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPatternMatch::DeduceTemplate(SCPPBinding* psBinding, CCPPTemplate* pcTemplate, CCPPSymbol* pcAlias)
+bool CCPPPatternMatch::DeduceTemplate(SCPPBinding* psBinding, SCPPBinding* psArgument)
 {
 	CCPPSyntax*	pcParameter;
 
-	if (psBinding->pcTemplate || psBinding->pcAlias)
+	if (psBinding->IsTemplate())
 	{
-		return (psBinding->pcTemplate == pcTemplate) && (psBinding->pcAlias == pcAlias);
+		return psBinding->SameTemplate(psArgument);
 	}
 	pcParameter = psBinding->pcParameter->mpcDeclaration;
-	psBinding->pcTemplate = pcTemplate;
-	psBinding->pcAlias = pcAlias;
+	psBinding->SetTemplate(psArgument);
 	if (pcParameter && (pcParameter->GetKind() == CPPS_TypeParameter) && !mpcUnit->GetArgumentBinder()->TakesTemplate((CCPPSyntaxTypeParameter*)pcParameter, psBinding, NULL, NULL))
 	{
-		psBinding->pcTemplate = NULL;
-		psBinding->pcAlias = NULL;
+		psBinding->SetTemplate(NULL);
 		return false;
 	}
 	return true;

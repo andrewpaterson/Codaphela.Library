@@ -88,13 +88,18 @@ struct SCPPBinding
 	CArrayCPPTemplateValues*		pasPack;	//A non-type parameter pack's values.
 	CCPPTemplate*					pcTemplate;	//A template template parameter's class template.
 	CCPPSymbol*						pcAlias;	//Or its alias template.  [temp.arg.template] 1
+	CCPPClass*						pcAliasClass;	//The class, or the instance of one, that pcAlias is a member of; NULL if of none.
 	bool							bDeduced;	//A pattern's value parameter has been given its value (CCPPPatternMatch).
 	bool							bSelf;		//The parameter stands for itself (CCPPInstantiator::BindAsItself): its type is a
 												//placeholder that is written as its name, and its value isn't known.
 
-	bool	IsPack(void) const;
-	size	PackSize(void) const;
-	bool	IsUnit(void) const;
+	bool					IsPack(void) const;
+	size					PackSize(void) const;
+	bool					IsUnit(void) const;
+	bool					IsTemplate(void) const;
+	bool					SameTemplate(const SCPPBinding* psOther) const;
+	void					SetTemplate(const SCPPBinding* psOther);
+	CCPPTemplateArguments*	AliasBindings(void) const;
 };
 
 

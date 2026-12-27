@@ -72,7 +72,7 @@ TempNonTypeNotLvalueRefused TempNonTypeAddressRefused -->
 
 A template parameter is one of three kinds ([temp.param] p1): a type parameter (`class T` or
 `typename T`), a non-type parameter declared as a variable is (`int N`, `int* P`), or a template
-template parameter (`template<class> class TT`).  Each may be a pack, with `...` before its name
+template parameter (`template<class> class TT`).  The first two may be a pack, with `...` before its name
 ([Variadic templates](#variadic-templates)).  `class` and `typename` mean the same in a type
 parameter ([temp.param] p2).
 
@@ -320,6 +320,22 @@ written (`#!case TempTemplateArgumentValueTypeSame`): `template<T> class X` afte
 
 An instance of the parameter is a class like any other: `C<A>::V` is its static data member, its
 enumerator or its typedef (`#!case TempTemplateParameterStaticMember`).
+
+<!-- tests TempArgMemberTemplate TempArgMemberAliasTemplate TempArgMemberTemplateSame
+TempArgMemberTemplateSpecialised TempArgMemberTemplateOfFunction TempArgMemberTemplateAccessRefused
+TempArgMemberTemplateMissingRefused TempArgMemberTemplateParametersRefused -->
+
+A member template is an argument too, each instance's its own: `In<O<int>::A>`, in a template
+`In<O<T>::template A>`, and `In<A>` in `O` or in a class derived from an instance of it
+(`#!case TempArgMemberTemplate`).  A member alias template sees its class's arguments
+(`#!case TempArgMemberAliasTemplate`).  `In<O<int>::A>` and `In<O<long>::A>` are two classes
+([temp.type] p1, `#!case TempArgMemberTemplateSame`), so a specialisation for `O<int>::A` isn't for
+`O<long>::A` (`#!case TempArgMemberTemplateSpecialised`).  A function template is given one, or
+deduces it from an object of `O<int>::A<char>` (`#!case TempArgMemberTemplateOfFunction`).
+
+The member must be one that may be named there (`#!case TempArgMemberTemplateAccessRefused`), a
+template (`#!case TempArgMemberTemplateMissingRefused`) and one whose parameters match
+(`#!case TempArgMemberTemplateParametersRefused`).
 
 ## Type equivalence
 
@@ -1245,8 +1261,10 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
-- A member template of an instance named as a template argument, `In<O<int>::A>`
-  ([temp.arg.template] p1; tried).
+- A parameter pack of templates, `template<template<class> class... X> struct In` given `In<A, B>`
+  ([temp.variadic] p1; tried).
+- A template template parameter's default that another parameter qualifies,
+  `template<class T, template<class> class X = T::template B>` ([temp.param] p9; tried).
 - A parameter deduced through an alias of an alias, or an alias that is a reference,
   `using Rf = const B<T>&;` and `F(Rf<T>)` ([temp.alias] p2; tried).
 - A call of two templates ordered by one parameter where the call writes another, a template's:

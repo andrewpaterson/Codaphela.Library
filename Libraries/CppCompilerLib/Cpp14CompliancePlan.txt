@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B165, B167, B181, C1-C3, D1 (freestanding headers) and E done; B166, B168 to B180 and B182, planned; B183 to B185 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B166, B168 to B180 and B182, being built in the order after B182's entry
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B165, B167, B171, B181, C1-C3, D1 (freestanding headers) and E done; B166, B168 to B170, B172 to B180 and B182, planned; B183 to B187 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B166, B168 to B170, B172 to B180 and B182, being built in the order after B182's entry
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2763,11 +2763,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       takes it).
         a. A pack is taken only by a pack.
         b. As B66's c, and the solutions' run below.
-  171. Planned (added 2026-12-27, the user's standing rule; found building B162, and older than it): valid code
-      refused.  A member template of an instance named as a template argument: In<O<int>::A>, "The template argument
-      must be a class template or an alias template" ([temp.arg.template] 1).
+  171. Built 2026-12-27 (added 2026-12-27, the user's standing rule; found building B162, and older than it): valid
+      code refused.  A member template of an instance named as a template argument: In<O<int>::A>, "The template
+      argument must be a class template or an alias template" ([temp.arg.template] 1).
         a. A member template of a class is found as one of a namespace is.
         b. As B66's c.
+      Built: CCPPArgumentBinder::NamedTemplate finds the template a name is, a member's (MemberTemplate) through the
+      instance that qualifies the name or the one in use, and a parameter bound to an alias template keeps the class
+      it is a member of (SCPPBinding::pcAliasClass), whose arguments the alias then sees.  The instance is part of the
+      label's and of typeid's name.  Two faults beside it went with it: In<A> written in O<int> and in O<long>, and of
+      a member alias template, was one class, and a private member template was taken ([temp.type] 1, [class.access]
+      4).  Eight cases in Clause14c.txt.  Found: B186 and B187.
   172. Planned (added 2026-12-27, the user's standing rule; found building B150, and older than it): wrong code
       accepted.  A call that a function and a template take, each better in one argument: template<class T> int F(T,
       int); and int F(long, long);, F(1, 2L) calls the second ([over.match.best] 2).  A class's are refused.
@@ -2847,6 +2853,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       template needs its template arguments in the compiler yet"; int (*p)(int) = &k<int>; is right, and so is
       decltype(&S::k<int>) of one that isn't static ([over.over] 3, [temp.arg.explicit] 3).
         a. The arguments written choose the instance, as they do of a template outside a class.
+        b. As B66's c.
+  186. For the user's word (found 2026-12-27 building B171, and older than it): valid code refused.  A parameter pack of
+      templates: template<template<class> class... X> struct In;, In<A, B>, "A class template needs template
+      arguments" ([temp.param] 15, [temp.variadic] 1).
+        a. The pack is bound to the templates, as a pack of types is, and expands to them.
+        b. As B66's c.
+  187. For the user's word (found 2026-12-27 building B171, and older than it): valid code refused.  A template template
+      parameter's default that a parameter qualifies: template<class T, template<class> class X = T::template B>,
+      "Expected a type" ([temp.param] 9).  A default O<int>::B is taken.
+        a. The default is read as a template argument is.
         b. As B66's c.
 
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with

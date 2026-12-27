@@ -472,6 +472,7 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 	CCPPTemplateArguments*	pcBindings;
 	SCPPBinding*			psBinding;
 	CCPPSymbol*				pcTemplate;
+	CCPPClass*				pcMemberOf;
 	size					i;
 	size					j;
 	bool					bResult;
@@ -507,7 +508,8 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 		}
 		pszDest->Append(bFirst ? "" : ", ");
 		bFirst = false;
-		pcTemplate = (psBinding->pcTemplate && psBinding->pcTemplate->mpcPrimary) ? psBinding->pcTemplate->mpcPrimary->mpcSymbol : NULL;
+		pcTemplate = (psBinding->pcTemplate && psBinding->pcTemplate->mpcPrimary) ? psBinding->pcTemplate->mpcPrimary->mpcSymbol : psBinding->pcAlias;
+		pcMemberOf = psBinding->pcTemplate ? psBinding->pcTemplate->mpcClass : psBinding->pcAliasClass;
 		if (psBinding->psType)
 		{
 			bResult &= AppendDeclaration(psBinding->psType, NULL, pszDest);
@@ -519,7 +521,15 @@ bool CCPPTypeWriter::Arguments(CCPPClass* pcClass, CChars* pszDest)
 		}
 		else if (pcTemplate)
 		{
-			bResult &= ScopeName(pcTemplate->mpcScope, pszDest);
+			if (pcMemberOf)
+			{
+				bResult &= ClassName(pcMemberOf, pszDest);
+				pszDest->Append("::");
+			}
+			else
+			{
+				bResult &= ScopeName(pcTemplate->mpcScope, pszDest);
+			}
 			bResult &= (pcTemplate->mlliName >= 0) && AppendIdentifier(pcTemplate->mlliName, pszDest);
 		}
 		else

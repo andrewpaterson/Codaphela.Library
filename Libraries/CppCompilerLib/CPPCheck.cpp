@@ -915,6 +915,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 	CCPPSyntax*	pcValue;
 	SCPP65Type*	psValue;
 	SCPP65Type*	psReturn;
+	SCPPBinding	sTemplate;
 
 	if (!pcNode)
 	{
@@ -929,6 +930,12 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 			mpcDiagnostics->BeginQuiet();
 			mpcTypeChecker->Value(pcNode);
 			mpcDiagnostics->EndQuiet();
+			return;
+		}
+		if ((pcNode->GetKind() == CPPS_IdExpression) && pcNode->mpcParent && (pcNode->mpcParent->GetKind() == CPPS_NameComponent) &&
+			mpcUnit->GetArgumentBinder()->NamedTemplate(&sTemplate, ((CCPPSyntaxIdExpression*)pcNode)->mpcName))
+		{
+			//In<O<T>::template A>: a template, checked where it was bound to the parameter.  [temp.arg.template] 1
 			return;
 		}
 		CheckExpression(pcNode);

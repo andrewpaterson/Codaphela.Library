@@ -528,10 +528,94 @@ bool CCPPArgumentBinder::BindDeduced(SCPPTemplateValue* psValue, SCPPTemplateVal
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The member class template or member alias template a name is: O<int>::A or
+// O<T>::template A is the A of the instance, or of its base that declares
+// it, and A alone, in a class, the class's or a base's.  Nothing is set if
+// it is neither.  [temp.mem] 1, [temp.arg.template] 1
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPArgumentBinder::MemberTemplate(SCPPBinding* psBinding, CCPPSyntaxName* pcName)
+{
+	CCPPClass*				pcClass;
+	CCPPClass*				pcDeclaring;
+	CCPPSymbol*				pcMember;
+	CCPPTemplateArguments*	pcOuter;
+	int64					lliName;
+
+	pcClass = mpcUnit->GetNames()->QualifyingClass(pcName, pcName);
+	if (!pcClass)
+	{
+		//Of the instance in use, or of a class that is no template's.
+		if (pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_ClassTemplate))
+		{
+			psBinding->pcTemplate = mpcUnit->GetInstantiator()->GetTemplate(pcName->mpcSymbol);
+		}
+		else if (pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_AliasTemplate))
+		{
+			pcOuter = mpcUnit->GetNames()->MemberBindings(pcName->mpcSymbol, pcName);
+			psBinding->pcAlias = pcName->mpcSymbol;
+			psBinding->pcAliasClass = pcOuter ? pcOuter->mpcClass : NULL;
+		}
+		return;
+	}
+	lliName = mpcUnit->GetComponentName(pcName->GetLast());
+	pcDeclaring = NULL;
+	pcMember = mpcUnit->GetClasses()->MembersKnown(pcClass, pcName) ? pcClass->FindMemberSymbol(lliName, CPPSK_ClassTemplate, &pcDeclaring) : NULL;
+	if (pcMember)
+	{
+		psBinding->pcTemplate = mpcUnit->GetInstantiator()->MemberClassTemplate(pcMember, pcDeclaring);
+		return;
+	}
+	pcMember = pcClass->FindMemberSymbol(lliName, CPPSK_AliasTemplate, &pcDeclaring);
+	psBinding->pcAlias = pcMember;
+	psBinding->pcAliasClass = pcMember ? pcDeclaring : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class template or alias template a name without arguments is, set in
+// psBinding.  Returns whether it is one.  [temp.arg.template] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPArgumentBinder::NamedTemplate(SCPPBinding* psBinding, CCPPSyntaxName* pcName)
+{
+	CCPPSymbol*	pcSymbol;
+
+	psBinding->SetTemplate(NULL);
+	pcSymbol = pcName->mpcSymbol;
+	if (pcName->GetLast()->mbTemplateArguments)
+	{
+		return false;
+	}
+	if (pcSymbol && (pcSymbol->meKind == CPPSK_TemplateTemplateParameter))
+	{
+		//A template template parameter passed on: what it is bound to.
+		psBinding->SetTemplate(mpcContext->FindBinding(pcSymbol));
+	}
+	else if (!pcSymbol || (pcSymbol->mpcScope && (pcSymbol->mpcScope->meKind == CPPSC_Class)))
+	{
+		MemberTemplate(psBinding, pcName);
+	}
+	else if (pcSymbol->meKind == CPPSK_ClassTemplate)
+	{
+		psBinding->pcTemplate = mpcUnit->GetInstantiator()->GetTemplate(pcSymbol);
+	}
+	else if (pcSymbol->meKind == CPPSK_AliasTemplate)
+	{
+		//template<class T> using Ptr = T*; is an argument too: TT<char> is then Ptr<char>.
+		psBinding->pcAlias = pcSymbol;
+	}
+	return psBinding->IsTemplate();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A template template parameter takes the class template its argument (or
 // default) names: Use<Box, long>'s C is Box; or, with no argument, the one
-// a call's arguments deduced (pcDeduced).  Mangled as _Y, the template's
-// scopes and name, E.  [temp.arg.template]
+// a call's arguments deduced (pcDeduced).  Mangled as _Y, the class whose
+// member the template is or its scopes, its name, E.  [temp.arg.template]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPArgumentBinder::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments)
@@ -540,36 +624,41 @@ bool CCPPArgumentBinder::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgu
 	CCPPSyntaxTypeSpecifier*	pcType;
 	CCPPSyntaxName*				pcName;
 	CCPPSymbol*					pcSymbol;
+	CCPPClass*					pcClass;
 
 	pcTypeId = (pcArgument && (pcArgument->GetKind() == CPPS_TypeId)) ? (CCPPSyntaxTypeId*)pcArgument : NULL;
 	pcType = (pcTypeId && pcTypeId->mpcSpecifiers) ? pcTypeId->mpcSpecifiers->mpcType : NULL;
 	pcName = (pcType && (pcType->GetKind() == CPPS_NamedTypeSpecifier) && (!pcTypeId->mpcDeclarator || pcTypeId->mpcDeclarator->IsEmpty())) ? ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName : NULL;
+	if (pcArgument && (pcArgument->GetKind() == CPPS_IdExpression))
+	{
+		//O<T>::template A, which the parser can't say is a template.
+		pcName = ((CCPPSyntaxIdExpression*)pcArgument)->mpcName;
+	}
 	if (pcDeduced)
 	{
 		psBinding->pcTemplate = pcDeduced;
 	}
-	else if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_TemplateTemplateParameter))
-	{
-		//A template template parameter passed on: what it is bound to.
-		psBinding->pcTemplate = mpcContext->FindBinding(pcName->mpcSymbol) ? mpcContext->FindBinding(pcName->mpcSymbol)->pcTemplate : NULL;
-		psBinding->pcAlias = mpcContext->FindBinding(pcName->mpcSymbol) ? mpcContext->FindBinding(pcName->mpcSymbol)->pcAlias : NULL;
-	}
-	else if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_ClassTemplate) && !pcName->GetLast()->mbTemplateArguments)
-	{
-		psBinding->pcTemplate = mpcUnit->GetInstantiator()->GetTemplate(pcName->mpcSymbol);
-	}
-	else if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_AliasTemplate) && !pcName->GetLast()->mbTemplateArguments)
-	{
-		//template<class T> using Ptr = T*; is an argument too: TT<char> is then Ptr<char>.  [temp.arg.template] 1
-		psBinding->pcAlias = pcName->mpcSymbol;
-	}
-	if (!psBinding->pcTemplate && !psBinding->pcAlias)
+	else if (!pcName || !NamedTemplate(psBinding, pcName))
 	{
 		return mpcDiagnostics->Error(pcArgument ? pcArgument : pcNode, "The template argument must be a class template or an alias template");
 	}
-	pszArguments->Append("_Y");
 	pcSymbol = psBinding->pcTemplate ? psBinding->pcTemplate->mpcSymbol : psBinding->pcAlias;
-	mpcMangler->AppendScopeNames(pszArguments, pcSymbol->mpcScope);
+	if (!pcDeduced && !mpcUnit->GetBinder()->CheckTypeName(pcSymbol, pcName))
+	{
+		return false;
+	}
+	pszArguments->Append("_Y");
+	pcClass = psBinding->pcTemplate ? psBinding->pcTemplate->mpcClass : psBinding->pcAliasClass;
+	if (pcClass)
+	{
+		//O<int>'s A isn't O<long>'s.  [temp.type] 1
+		mpcMangler->AppendClassName(pszArguments, pcClass);
+		pszArguments->Append("__");
+	}
+	else
+	{
+		mpcMangler->AppendScopeNames(pszArguments, pcSymbol->mpcScope);
+	}
 	mpcMangler->AppendIdentifier(pszArguments, pcSymbol->mlliName);
 	pszArguments->Append('E');
 	return true;

@@ -858,19 +858,19 @@ SCPP65Type* CCPPDeclarators::EntityType(CCPPSyntax* pcOperand)
 //////////////////////////////////////////////////////////////////////////
 //
 // The type that a (possibly qualified) name of an alias template with its
-// arguments is: pcAliasSymbol's, that a template template parameter of the
-// name is bound to, or the name's own.
+// arguments is: the alias template's that a template template parameter of
+// the name is bound to (psParameter), or the name's own.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPPDeclarators::AliasTemplateType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPSymbol* pcAliasSymbol)
+SCPP65Type* CCPPDeclarators::AliasTemplateType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, SCPPBinding* psParameter)
 {
 	CCPPSymbol*	pcMember;
 	CCPPClass*	pcClass;
 	CCPPClass*	pcDeclaring;
 
-	if (pcAliasSymbol)
+	if (psParameter)
 	{
-		return AliasArgumentsType(pcName->GetLast(), pcAliasSymbol, NULL, pcNode);
+		return AliasArgumentsType(pcName->GetLast(), psParameter->pcAlias, psParameter->AliasBindings(), pcNode);
 	}
 	if (pcName->macpComponents.NumElements() < 2)
 	{
@@ -1080,7 +1080,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 					psBinding = mpcUnit->GetContext()->FindBinding(pcName->mpcSymbol);
 					if (psBinding && psBinding->pcAlias)
 					{
-						return AliasTemplateType(pcName, pcNode, psBinding->pcAlias);
+						return AliasTemplateType(pcName, pcNode, psBinding);
 					}
 					pcClass = mpcUnit->GetNames()->GetNameClass(pcName, pcNode);
 					return pcClass ? pcClass->mpsType : NULL;

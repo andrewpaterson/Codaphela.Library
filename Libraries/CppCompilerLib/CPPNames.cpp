@@ -376,7 +376,7 @@ CCPPClass* CCPPNames::GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CC
 		psBinding = mpcUnit->GetContext()->FindBinding(pcSymbol);
 		if (psBinding && psBinding->pcAlias && pcComponent && pcComponent->mbTemplateArguments)
 		{
-			return TypeClass(mpcDeclarators->AliasArgumentsType(pcComponent, psBinding->pcAlias, NULL, pcNode));
+			return TypeClass(mpcDeclarators->AliasArgumentsType(pcComponent, psBinding->pcAlias, psBinding->AliasBindings(), pcNode));
 		}
 		if (!psBinding || !psBinding->pcTemplate || !pcComponent || !pcComponent->mbTemplateArguments)
 		{

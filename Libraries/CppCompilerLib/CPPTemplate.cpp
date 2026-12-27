@@ -128,6 +128,54 @@ bool SCPPBinding::IsUnit(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether it is a template: a class template or an alias template.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPBinding::IsTemplate(void) const
+{
+	return pcTemplate || pcAlias;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two are one template: a member's is each instance's own, so
+// O<int>::A isn't O<long>::A.  [temp.type] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPBinding::SameTemplate(const SCPPBinding* psOther) const
+{
+	return (pcTemplate == psOther->pcTemplate) && (pcAlias == psOther->pcAlias) && (pcAliasClass == psOther->pcAliasClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes it the template another is, or with NULL none.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPBinding::SetTemplate(const SCPPBinding* psOther)
+{
+	pcTemplate = psOther ? psOther->pcTemplate : NULL;
+	pcAlias = psOther ? psOther->pcAlias : NULL;
+	pcAliasClass = psOther ? psOther->pcAliasClass : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template arguments the alias template sees beside its own: those of
+// the instance it is a member of.  NULL if there are none.  [temp.mem] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* SCPPBinding::AliasBindings(void) const
+{
+	return pcAliasClass ? pcAliasClass->mpcBindings : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether what is named is the unit's own: another unit's of its name is
 // another.  [basic.link] 8
 //

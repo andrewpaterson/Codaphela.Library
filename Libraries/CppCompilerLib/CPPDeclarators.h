@@ -27,6 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 class CCPPUnit;
 class CCPPDiagnostics;
+struct SCPPBinding;
 
 
 //Turns what a declaration says into a type: the specifiers give the type it starts from (int, a class, a
@@ -60,7 +61,7 @@ public:
 	bool					IsDecltypeAuto(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	SCPP65Type*				AutoType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode, CCPPSyntax* pcInitialiser);
 	SCPP65Type*				DeduceAuto(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
-	SCPP65Type*				AliasTemplateType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPSymbol* pcAliasSymbol = NULL);
+	SCPP65Type*				AliasTemplateType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, SCPPBinding* psParameter = NULL);
 	SCPP65Type*				AliasArgumentsType(CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcAliasSymbol, CCPPTemplateArguments* pcOuter, CCPPSyntax* pcNode);
 	SCPP65Type*				NamedEnumType(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode);
 	SCPP65Type*				UnderlyingType(CCPPSyntax* pcOperand, CCPPSyntax* pcNode);
