@@ -140,6 +140,8 @@ public:
 	bool							CreateImage(SVulkanImage* psImage, int32 iWidth, int32 iHeight, VkFormat eFormat, VkImageUsageFlags uiUsage, VkImageAspectFlags uiAspect, uint32 uiLevels = 1);
 	void							DestroyImage(SVulkanImage* psImage);
 	VkShaderModule					CreateShader(const uint32* puiCode, size uiSize);
+	bool							CreateTextureLayout(VkDescriptorSetLayout* phLayout);
+	bool							CreateTextureSet(VkDescriptorSet* phSet, VkDescriptorPool hPool, VkDescriptorSetLayout hLayout, VkSampler hSampler, VkImageView hView);
 	void							Barrier(VkCommandBuffer hCommands, VkImage hImage, VkImageAspectFlags uiAspect, VkImageLayout eFrom, VkImageLayout eTo, VkAccessFlags uiFromAccess, VkAccessFlags uiToAccess, VkPipelineStageFlags uiFromStage, VkPipelineStageFlags uiToStage, uint32 uiLevels = 1);
 
 	bool							CreateTimeline(VkSemaphore* phTimeline);

@@ -447,6 +447,69 @@ VkShaderModule CVulkanDevice::CreateShader(const uint32* puiCode, size uiSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The layout of a set of one image, with the sampler it's read with, for
+// the fragment shader.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanDevice::CreateTextureLayout(VkDescriptorSetLayout* phLayout)
+{
+	VkDescriptorSetLayoutBinding	sBinding;
+	VkDescriptorSetLayoutCreateInfo	sCreate;
+
+	memset(&sBinding, 0, sizeof(sBinding));
+	sBinding.binding = 0;
+	sBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	sBinding.descriptorCount = 1;
+	sBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+	memset(&sCreate, 0, sizeof(sCreate));
+	sCreate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+	sCreate.bindingCount = 1;
+	sCreate.pBindings = &sBinding;
+	return mcVulkan.vkCreateDescriptorSetLayout(mhDevice, &sCreate, NULL, phLayout) >= 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A set from hPool with hLayout, a CreateTextureLayout, of the image hView
+// sees, which shaders read.  False, and VK_NULL_HANDLE, if the pool can't
+// give one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanDevice::CreateTextureSet(VkDescriptorSet* phSet, VkDescriptorPool hPool, VkDescriptorSetLayout hLayout, VkSampler hSampler, VkImageView hView)
+{
+	VkDescriptorSetAllocateInfo	sAllocate;
+	VkDescriptorImageInfo		sImageInfo;
+	VkWriteDescriptorSet		sWrite;
+
+	memset(&sAllocate, 0, sizeof(sAllocate));
+	sAllocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+	sAllocate.descriptorPool = hPool;
+	sAllocate.descriptorSetCount = 1;
+	sAllocate.pSetLayouts = &hLayout;
+	if (mcVulkan.vkAllocateDescriptorSets(mhDevice, &sAllocate, phSet) < 0)
+	{
+		*phSet = VK_NULL_HANDLE;
+		return false;
+	}
+
+	sImageInfo.sampler = hSampler;
+	sImageInfo.imageView = hView;
+	sImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	memset(&sWrite, 0, sizeof(sWrite));
+	sWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+	sWrite.dstSet = *phSet;
+	sWrite.dstBinding = 0;
+	sWrite.descriptorCount = 1;
+	sWrite.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	sWrite.pImageInfo = &sImageInfo;
+	mcVulkan.vkUpdateDescriptorSets(mhDevice, 1, &sWrite, 0, NULL);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Records an image's change of layout into hCommands.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -159,8 +159,6 @@ void CVulkanCanvasPainter::Free(void)
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanCanvasPainter::CreatePipelines(void)
 {
-	VkDescriptorSetLayoutBinding	sBinding;
-	VkDescriptorSetLayoutCreateInfo	sLayout;
 	VkPushConstantRange				sPushConstants;
 	VkPipelineLayoutCreateInfo		sPipelineLayout;
 	VkSamplerCreateInfo				sSampler;
@@ -170,16 +168,7 @@ bool CVulkanCanvasPainter::CreatePipelines(void)
 	bool							bResult;
 	int								i;
 
-	memset(&sBinding, 0, sizeof(sBinding));
-	sBinding.binding = 0;
-	sBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	sBinding.descriptorCount = 1;
-	sBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-	memset(&sLayout, 0, sizeof(sLayout));
-	sLayout.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-	sLayout.bindingCount = 1;
-	sLayout.pBindings = &sBinding;
-	if (mcVulkan.vkCreateDescriptorSetLayout(mhDevice, &sLayout, NULL, &mhTextureLayout) < 0)
+	if (!mpDevice->CreateTextureLayout(&mhTextureLayout))
 	{
 		return false;
 	}
@@ -398,11 +387,8 @@ void CVulkanCanvasPainter::DestroyCanvasImage(SVulkanCanvasImage* psImage)
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanCanvasPainter::CreateDescriptorSet(SVulkanCanvasImage* psImage)
 {
-	VkDescriptorPoolSize			sPoolSize;
-	VkDescriptorPoolCreateInfo		sPool;
-	VkDescriptorSetAllocateInfo		sAllocate;
-	VkDescriptorImageInfo			sImageInfo;
-	VkWriteDescriptorSet			sWrite;
+	VkDescriptorPoolSize		sPoolSize;
+	VkDescriptorPoolCreateInfo	sPool;
 
 	sPoolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 	sPoolSize.descriptorCount = 1;
@@ -417,28 +403,7 @@ bool CVulkanCanvasPainter::CreateDescriptorSet(SVulkanCanvasImage* psImage)
 		return false;
 	}
 
-	memset(&sAllocate, 0, sizeof(sAllocate));
-	sAllocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-	sAllocate.descriptorPool = psImage->hPool;
-	sAllocate.descriptorSetCount = 1;
-	sAllocate.pSetLayouts = &mhTextureLayout;
-	if (mcVulkan.vkAllocateDescriptorSets(mhDevice, &sAllocate, &psImage->hSet) < 0)
-	{
-		psImage->hSet = VK_NULL_HANDLE;
-		return false;
-	}
-
-	sImageInfo.sampler = mhSampler;
-	sImageInfo.imageView = psImage->sImage.hView;
-	sImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-	memset(&sWrite, 0, sizeof(sWrite));
-	sWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-	sWrite.dstSet = psImage->hSet;
-	sWrite.descriptorCount = 1;
-	sWrite.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	sWrite.pImageInfo = &sImageInfo;
-	mcVulkan.vkUpdateDescriptorSets(mhDevice, 1, &sWrite, 0, NULL);
-	return true;
+	return mpDevice->CreateTextureSet(&psImage->hSet, psImage->hPool, mhTextureLayout, mhSampler, psImage->sImage.hView);
 }
 
 
