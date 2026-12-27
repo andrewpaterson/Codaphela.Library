@@ -277,10 +277,20 @@ void CPersonWorld::NextMinute(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TakeTurn(uint16 uiWho)
+bool CPersonWorld::StartTurn(uint16 uiWho)
 {
 	Chase(uiWho);
-	CCreatureWorld::TakeTurn(uiWho);
+	return CCreatureWorld::StartTurn(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever's called to a crime, or for one, sees to it at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::EndTurn(uint16 uiWho)
+{
 	if (IsCalled(uiWho))
 	{
 		Decide(uiWho);

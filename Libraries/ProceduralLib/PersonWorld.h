@@ -306,7 +306,6 @@ public:
 	void				NextMinute(void) override;
 	bool				IsNight(uint16 uiWho) override;
 	void				SpendTime(uint16 uiWho, uint16 uiOther) override;
-	void				TakeTurn(uint16 uiWho) override;
 
 	int16				GetLiking(uint16 uiWho, uint32 uiOffer) override;
 	bool				MayTake(uint16 uiWho, uint32 uiOffer) override;
@@ -341,6 +340,8 @@ public:
 	uint8				CountDirty(uint16 uiWho);
 
 protected:
+	bool				StartTurn(uint16 uiWho) override;
+	void				EndTurn(uint16 uiWho) override;
 	void				PassMinute(uint16 uiWho) override;
 	void				PassWeek(uint16 uiHousehold);
 	bool				Borrow(uint16 uiHousehold);

@@ -20,6 +20,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __CREATURE_WORLD_H__
 #define __CREATURE_WORLD_H__
+#include "BaseLib/ArrayUint16.h"
 #include "BehaviourChooser.h"
 #include "BehaviourSteps.h"
 #include "CreatureNeeds.h"
@@ -55,6 +56,16 @@ struct SCreature
 DATA_OF_FIXED_WIDTH(SCreature, 22);
 
 
+//A turn of one of those who take theirs together, between their deciding and doing it.
+struct STurn
+{
+	SDoing	sDoing;			//What they were doing as they decided.
+	SWant	sWant;
+	bool	bTaken;			//Not if there was nothing more to it than the minute's going by.
+	bool	bDecides;
+};
+
+
 //A world whose creatures have needs, ties and a home, and see to them.  What's around them, and how safe it is, is the next
 //layer's to say.
 //Design page: Docs/libraries/procedurallib/behaviour.md
@@ -66,7 +77,11 @@ protected:
 	CArrayTemplate<SCreature>	masCreatures;
 	Ptr<CTieTable>				mpTies;
 	Ptr<CStepQueue>				mpSteps;
-	Ptr<CChooser>				mpChooser;	//Made when it's first wanted, as it isn't saved.
+	Ptr<CChooser>				mapChoosers[DECIDERS_MOST];	//By GetDecider.  Made when they're first wanted, as they aren't saved.
+	CArrayTemplate<STurn>		masTurns;		//Of those who take theirs together,
+	CArrayUint16				mauiBegun;		//and which of them have begun something since they decided.
+	uint16						muiTurnsFrom;	//Whose turn masTurns begins with.
+	bool						mbTogether;		//Whether they're at it.
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -82,6 +97,7 @@ public:
 	void				MakePersonality(uint16 uiWho, uint16 uiLike);
 
 	void				TakeTurn(uint16 uiWho) override;
+	void				TakeTurns(uint16 uiFrom, uint16 uiEnd) override;
 	void				TakeSeenTurn(uint16 uiWho) override;
 
 	int16				GetLiking(uint16 uiWho, uint32 uiOffer) override;
@@ -104,12 +120,24 @@ public:
 	virtual void		LookAround(uint16 uiWho, CChooser* pcChooser);
 	virtual bool		CanSeekOut(uint16 uiWho, uint16 uiOther);
 	virtual void		FindWant(uint16 uiWho, SWant* psWant);
+	void				FindWantOf(uint16 uiWho, SWant* psWant);
 
 protected:
 	virtual void		PassMinute(uint16 uiWho);
 	void				SetSafety(uint16 uiWho);
 	bool				IsNearby(uint16 uiWho, uint16 uiOther);
+	virtual bool		StartTurn(uint16 uiWho);
+	virtual void		EndTurn(uint16 uiWho);
+	bool				IsToDecide(uint16 uiWho);
+	virtual void		SettleBefore(uint16 uiWho);
+	virtual void		FindWants(uint16 uiFrom, uint16 uiEnd);
+	void				FindWantsOf(uint16 uiFrom, uint16 uiEnd);
+	bool				IsOutOfDate(uint16 uiWho, const STurn* psTurn);
+	void				InitUnsavedTurns(void);
+	void				MakeChoosers(void);
 	void				Decide(uint16 uiWho);
+	void				Act(uint16 uiWho, SWant* psWant);
+	bool				Begin(uint16 uiWho, const SWant* psWant);
 	bool				Reconsider(uint16 uiWho);
 	virtual bool		IsPutOff(uint16 uiWho, const SWant* psWant);
 	virtual void		PutOff(uint16 uiWho, SWant* psWant);

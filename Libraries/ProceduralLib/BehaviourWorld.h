@@ -38,7 +38,20 @@ struct SStepAt
 };
 
 
-//What those who decide ask about where they are, and everything they share: the clock, the one source of chance, the
+//Chance for one who's deciding: it comes from who they are and the minute, so whoever else is deciding at the same time makes no
+//difference to it, and deciding twice comes to the same.
+struct SOwnChance
+{
+	uint32	uiState;
+	bool	bOwn;			//Whether anybody's deciding.
+	uint8	auiPad[59];		//Each is written by another thread, so none shares a cache line.
+};
+
+
+#define DECIDERS_MOST	8		//How many can decide at the same time.
+
+
+//What those who decide ask about where they are, and everything they share: the clock, chance, the
 //items, the offers and where everyone is.  By itself it's an empty plain where it takes no time to get about and nobody
 //minds where they go.  Each layer's world is a class of the one before's, and the last is a town.
 //Design page: Docs/libraries/procedurallib/behaviour.md
@@ -51,6 +64,7 @@ protected:
 	Ptr<COfferTable>		mpOffers;
 	CArrayTemplate<SPlace>	masPlaces;	//Of each of them.
 	CRandom					mcRandom;
+	SOwnChance				masChances[DECIDERS_MOST];	//By GetDecider.
 	uint32					muiSeed;	//What's the same all day long comes from this (GetDaySeed).
 	uint16					muiNow;
 	uint16					muiMinute;
@@ -79,8 +93,10 @@ public:
 
 	virtual void				NextMinute(void);
 	virtual void				TakeTurn(uint16 uiWho);
+	virtual void				TakeTurns(uint16 uiFrom, uint16 uiEnd);
 	virtual void				TakeSeenTurn(uint16 uiWho);
 
+	virtual uint8				GetDecider(void);
 	virtual uint16				GetDistance(uint16 uiWho, SPlace sFrom, SPlace sTo);
 	virtual SPlace				GetPlaceOnWay(uint16 uiWho, SPlace sFrom, SPlace sTo, uint16 uiMinutes, uint16 uiAll);
 	virtual int16				GetLiking(uint16 uiWho, uint32 uiOffer);
@@ -91,6 +107,10 @@ public:
 	virtual bool				DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	virtual bool				IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	virtual void				Meet(uint16 uiWho, uint8 uiNeed, uint8 uiAmount);
+
+protected:
+	void						BeginOwnChance(uint16 uiWho);
+	void						EndOwnChance(void);
 };
 
 

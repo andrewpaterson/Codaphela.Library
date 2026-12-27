@@ -261,7 +261,8 @@ bool COfferTable::IsOn(uint32 uiOffer, CItemStore* pcItems)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether it's free, theirs already, or has room in its queue.
+// Whether it's free, theirs already, or has room in its queue, as there is once
+// whoever has it has had their time.  It's only read, as others may be asking.
 //
 //////////////////////////////////////////////////////////////////////////
 bool COfferTable::CanTake(uint32 uiOffer, uint16 uiWho, uint16 uiNow)
@@ -269,8 +270,7 @@ bool COfferTable::CanTake(uint32 uiOffer, uint16 uiWho, uint16 uiNow)
 	SOffer*	psOffer;
 
 	psOffer = Get(uiOffer);
-	RunOut(psOffer, uiNow);
-	return (psOffer->uiHeldBy == BEHAVIOUR_NONE) || (psOffer->uiHeldBy == uiWho) || (psOffer->uiQueued < psOffer->uiQueueMost) || (GetPlaceInQueue(uiOffer, uiWho) != 0);
+	return (psOffer->uiHeldBy == BEHAVIOUR_NONE) || IsMinutePast(uiNow, psOffer->uiHeldUntil) || (psOffer->uiHeldBy == uiWho) || (psOffer->uiQueued < psOffer->uiQueueMost) || (GetPlaceInQueue(uiOffer, uiWho) != 0);
 }
 
 
@@ -290,6 +290,7 @@ bool COfferTable::Take(uint32 uiOffer, uint16 uiWho, uint16 uiNow, uint16 uiMinu
 		return false;
 	}
 	psOffer = Get(uiOffer);
+	RunOut(psOffer, uiNow);
 	if ((psOffer->uiHeldBy == BEHAVIOUR_NONE) || (psOffer->uiHeldBy == uiWho))
 	{
 		psOffer->uiHeldBy = uiWho;

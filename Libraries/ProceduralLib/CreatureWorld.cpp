@@ -77,7 +77,7 @@ void CCreatureWorld::Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems, 
 	CBehaviourWorld::Init(uiWhos, uiSeed, pItems, pOffers);
 	mpTies = pTies;
 	mpSteps = pSteps;
-	mpChooser = NULL;
+	InitUnsavedTurns();
 	masCreatures.Init();
 	masCreatures.GrowToAtLeastNumElements(uiWhos);
 	for (ui = 0; ui < uiWhos; ui++)
@@ -94,12 +94,21 @@ void CCreatureWorld::Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems, 
 //////////////////////////////////////////////////////////////////////////
 void CCreatureWorld::Class(void)
 {
+	uint8	ui;
+
 	CBehaviourWorld::Class();
 
 	U_Unknown(CArrayTemplate<SCreature>, masCreatures);
 	M_Pointer(mpTies);
 	M_Pointer(mpSteps);
-	M_TransientPointer(mpChooser);
+	for (ui = 0; ui < DECIDERS_MOST; ui++)
+	{
+		M_TransientPointer(mapChoosers[ui]);
+	}
+	U_Unknown(CArrayTemplate<STurn>, masTurns);
+	U_Unknown(CArrayUint16, mauiBegun);
+	U_UInt16(muiTurnsFrom);
+	U_Bool(mbTogether);
 }
 
 
@@ -109,6 +118,8 @@ void CCreatureWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CCreatureWorld::Free(void)
 {
+	mauiBegun.Kill();
+	masTurns.Kill();
 	masCreatures.Kill();
 	CBehaviourWorld::Free();
 }
@@ -131,8 +142,29 @@ bool CCreatureWorld::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::Load(CObjectReader* pcFile)
 {
+	InitUnsavedTurns();
 	ReturnOnFalse(CBehaviourWorld::Load(pcFile));
 	return masCreatures.Read(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::InitUnsavedTurns(void)
+{
+	uint8	ui;
+
+	for (ui = 0; ui < DECIDERS_MOST; ui++)
+	{
+		mapChoosers[ui] = NULL;
+	}
+	masTurns.Init();
+	mauiBegun.Init();
+	muiTurnsFrom = 0;
+	mbTogether = false;
 }
 
 
@@ -187,11 +219,190 @@ void CCreatureWorld::MakePersonality(uint16 uiWho, uint16 uiLike)
 //////////////////////////////////////////////////////////////////////////
 void CCreatureWorld::TakeTurn(uint16 uiWho)
 {
-	PassMinute(uiWho);
-	mpSteps->TakeTurn(this, uiWho);
-	if (mpSteps->IsFree(uiWho) || ((uint16)(muiNow + uiWho) % CREATURE_THINKS_EACH == 0))
+	if (!StartTurn(uiWho))
+	{
+		return;
+	}
+	if (IsToDecide(uiWho))
 	{
 		Decide(uiWho);
+	}
+	EndTurn(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same, for everybody from uiFrom up to uiEnd: they all decide from the
+// world as it is once the minute's gone by for each, which FindWants may do
+// in any order, and then each does it in turn.  Whoever has decided on what
+// somebody before them has just taken waits for their next turn.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::TakeTurns(uint16 uiFrom, uint16 uiEnd)
+{
+	STurn*	psTurn;
+	uint16	ui;
+
+	MakeChoosers();
+	muiTurnsFrom = uiFrom;
+	masTurns.GrowToAtLeastNumElements((size)(uiEnd - uiFrom));
+	for (ui = uiFrom; ui < uiEnd; ui++)
+	{
+		psTurn = masTurns.Get((size)(ui - uiFrom));
+		psTurn->bTaken = StartTurn(ui);
+		psTurn->bDecides = psTurn->bTaken && IsToDecide(ui);
+		if (psTurn->bDecides)
+		{
+			SettleBefore(ui);
+		}
+	}
+	FindWants(uiFrom, uiEnd);
+
+	mauiBegun.FakeSetUsedElements(0);
+	mbTogether = true;
+	for (ui = uiFrom; ui < uiEnd; ui++)
+	{
+		psTurn = masTurns.Get((size)(ui - uiFrom));
+		if (!psTurn->bTaken)
+		{
+			continue;
+		}
+		if (psTurn->bDecides && !IsOutOfDate(ui, psTurn))
+		{
+			Act(ui, &psTurn->sWant);
+		}
+		else if (IsToDecide(ui))
+		{
+			Decide(ui);
+		}
+		EndTurn(ui);
+	}
+	mbTogether = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What comes before they decide.  False if that's all there is to their turn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::StartTurn(uint16 uiWho)
+{
+	PassMinute(uiWho);
+	mpSteps->TakeTurn(this, uiWho);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What comes after, for the next layer to say.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::EndTurn(uint16 uiWho)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A baby is in others' hands.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsToDecide(uint16 uiWho)
+{
+	return (mpSteps->IsFree(uiWho) || ((uint16)(muiNow + uiWho) % CREATURE_THINKS_EACH == 0)) && (GetCreature(uiWho)->uiAge != CAG_Baby);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whatever deciding would find to be over is put away before it, as it changes nothing: it's for the next layer to say.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::SettleBefore(uint16 uiWho)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of everybody from uiFrom up to uiEnd who's to decide.  The next layer may share them out among threads, each a decider of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindWants(uint16 uiFrom, uint16 uiEnd) { FindWantsOf(uiFrom, uiEnd); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindWantsOf(uint16 uiFrom, uint16 uiEnd)
+{
+	STurn*	psTurn;
+	uint16	ui;
+
+	for (ui = uiFrom; ui < uiEnd; ui++)
+	{
+		psTurn = masTurns.Get((size)(ui - muiTurnsFrom));
+		if (psTurn->bDecides)
+		{
+			psTurn->sDoing = *mpSteps->Get(ui);
+			FindWantOf(ui, &psTurn->sWant);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they'd decide otherwise by now: they've been given something else to do, or somebody has begun something who lives with
+// them, as those at home see to things between them, or who has to do with whoever they'd have to do with.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsOutOfDate(uint16 uiWho, const STurn* psTurn)
+{
+	uint16	uiThem;
+	uint16	uiHome;
+	uint16	uiOther;
+	size	ui;
+
+	if (memcmp(&psTurn->sDoing, mpSteps->Get(uiWho), sizeof(SDoing)) != 0)
+	{
+		return true;
+	}
+	uiHome = GetCreature(uiWho)->uiHome;
+	uiThem = psTurn->sWant.sReason.uiWho;
+	for (ui = 0; ui < mauiBegun.NumElements(); ui++)
+	{
+		uiOther = *mauiBegun.Get(ui);
+		if (((uiHome != BEHAVIOUR_NONE) && (GetCreature(uiOther)->uiHome == uiHome)) || ((uiThem != BEHAVIOUR_NONE) && ((uiOther == uiThem) || (GetThem(uiOther) == uiThem))))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::MakeChoosers(void)
+{
+	uint8	ui;
+
+	if (mapChoosers[0].IsNotNull())
+	{
+		return;
+	}
+	for (ui = 0; ui < DECIDERS_MOST; ui++)
+	{
+		mapChoosers[ui] = OTMalloc<CChooser>();
 	}
 }
 
@@ -212,7 +423,7 @@ void CCreatureWorld::TakeSeenTurn(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A baby is in others' hands.
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCreatureWorld::Decide(uint16 uiWho)
@@ -223,20 +434,62 @@ void CCreatureWorld::Decide(uint16 uiWho)
 	{
 		return;
 	}
-	sWant.Init();
-	FindWant(uiWho, &sWant);
-	PutOff(uiWho, &sWant);
-	if (!mpSteps->IsFree(uiWho) && (sWant.sReason.uiLevel == BL_Need) && sWant.sReason.Is(&mpSteps->Get(uiWho)->sWant.sReason))
+	SettleBefore(uiWho);
+	FindWantOf(uiWho, &sWant);
+	Act(uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only reads the world, whatever FindWant asks, so that others may be at it at the same time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::FindWantOf(uint16 uiWho, SWant* psWant)
+{
+	BeginOwnChance(uiWho);
+	psWant->Init();
+	FindWant(uiWho, psWant);
+	EndOwnChance();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They go on with what they're at if what they want instead has been taken.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCreatureWorld::Act(uint16 uiWho, SWant* psWant)
+{
+	PutOff(uiWho, psWant);
+	if (!mpSteps->IsFree(uiWho) && (psWant->sReason.uiLevel == BL_Need) && psWant->sReason.Is(&mpSteps->Get(uiWho)->sWant.sReason))
 	{
 		return;  //They're seeing to it.  It only gets stronger on the way.
 	}
-	if ((sWant.uiTask != BEHAVIOUR_NONE) && mpSteps->BreakIn(this, uiWho, &sWant) && mpSteps->Begin(this, uiWho, &sWant))
+	if ((psWant->uiTask == BEHAVIOUR_NONE) || ((psWant->uiOffer != ITEM_NONE) && !mpOffers->CanTake(psWant->uiOffer, uiWho, muiNow)))
 	{
-		if ((sWant.uiTask == CTA_Tend) && (sWant.sReason.uiWho != BEHAVIOUR_NONE))
-		{
-			GetCreature(sWant.sReason.uiWho)->uiTended = (uint16)(muiNow + CREATURE_TENDED);
-		}
+		return;
 	}
+	if (mpSteps->BreakIn(this, uiWho, psWant) && Begin(uiWho, psWant) && (psWant->uiTask == CTA_Tend) && (psWant->sReason.uiWho != BEHAVIOUR_NONE))
+	{
+		GetCreature(psWant->sReason.uiWho)->uiTended = (uint16)(muiNow + CREATURE_TENDED);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::Begin(uint16 uiWho, const SWant* psWant)
+{
+	ReturnOnFalse(mpSteps->Begin(this, uiWho, psWant));
+	if (mbTogether)
+	{
+		mauiBegun.Add(uiWho);
+	}
+	return true;
 }
 
 
@@ -252,8 +505,8 @@ bool CCreatureWorld::Reconsider(uint16 uiWho)
 	SWant	sStrong;
 	SWant*	psNow;
 
-	sWant.Init();
-	FindWant(uiWho, &sWant);
+	SettleBefore(uiWho);
+	FindWantOf(uiWho, &sWant);
 	psNow = &mpSteps->Get(uiWho)->sWant;
 	if ((sWant.uiTask == BEHAVIOUR_NONE) || ((sWant.uiTask == psNow->uiTask) && (sWant.uiOffer == psNow->uiOffer)) || IsPutOff(uiWho, &sWant))
 	{
@@ -261,7 +514,7 @@ bool CCreatureWorld::Reconsider(uint16 uiWho)
 	}
 	sStrong = sWant;
 	sStrong.uiStrength = 255;
-	return mpSteps->BreakIn(this, uiWho, &sStrong) && mpSteps->Begin(this, uiWho, &sWant);
+	return mpSteps->BreakIn(this, uiWho, &sStrong) && Begin(uiWho, &sWant);
 }
 
 
@@ -368,13 +621,13 @@ void CCreatureWorld::FindReaction(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant)
 {
-	if (mpChooser.IsNull())
-	{
-		mpChooser = OTMalloc<CChooser>();
-	}
-	mpChooser->Begin(this, uiWho, GetCreature(uiWho)->auiLevels, puiUrgencies, mpSteps->Get(uiWho)->sWant.uiOffer);
-	LookAround(uiWho, &mpChooser);
-	return mpChooser->Choose(psWant);
+	CChooser*	pcChooser;
+
+	MakeChoosers();
+	pcChooser = &mapChoosers[GetDecider()];
+	pcChooser->Begin(this, uiWho, GetCreature(uiWho)->auiLevels, puiUrgencies, mpSteps->Get(uiWho)->sWant.uiOffer);
+	LookAround(uiWho, pcChooser);
+	return pcChooser->Choose(psWant);
 }
 
 

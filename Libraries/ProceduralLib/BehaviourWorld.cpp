@@ -38,6 +38,7 @@ void CBehaviourWorld::Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems,
 	masPlaces.GrowToAtLeastNumElements(uiWhos, true, 0);
 	mcRandom.Init(uiSeed);
 	muiSeed = HashMix32(uiSeed + 1);
+	memset(masChances, 0, sizeof(masChances));
 	SetTime(0, 0);
 	PostInit();
 }
@@ -54,6 +55,7 @@ void CBehaviourWorld::Class(void)
 	M_Pointer(mpOffers);
 	U_Unknown(CArrayTemplate<SPlace>, masPlaces);
 	U_Unknown(CRandom, mcRandom);
+	U_Unknown(SOwnChance, masChances);
 	U_UInt32(muiSeed);
 	U_UInt16(muiNow);
 	U_UInt16(muiMinute);
@@ -99,6 +101,7 @@ bool CBehaviourWorld::Load(CObjectReader* pcFile)
 {
 	uint32	uiSeed;
 
+	memset(masChances, 0, sizeof(masChances));
 	ReturnOnFalse(masPlaces.Read(pcFile));
 	ReturnOnFalse(pcFile->ReadInt32(&uiSeed));
 	mcRandom.Init(uiSeed);
@@ -145,13 +148,48 @@ void CBehaviourWorld::SetTime(uint16 uiDay, uint16 uiMinute)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
+// From the one source that everybody shares, but for whoever's deciding.
 //
 //////////////////////////////////////////////////////////////////////////
 int16 CBehaviourWorld::Random(int16 iMin, int16 iMaxInclusive)
 {
+	SOwnChance*	psChance;
+
+	psChance = &masChances[GetDecider()];
+	if (psChance->bOwn)
+	{
+		psChance->uiState = HashMix32(psChance->uiState + 0x9e3779b9);
+		return (int16)(iMin + (int32)(((psChance->uiState >> 16) * (uint32)((int32)iMaxInclusive - iMin + 1)) >> 16));
+	}
 	return (int16)mcRandom.Next(iMin, iMaxInclusive);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CBehaviourWorld::BeginOwnChance(uint16 uiWho)
+{
+	SOwnChance*	psChance;
+
+	psChance = &masChances[GetDecider()];
+	psChance->uiState = HashMix32(GetDaySeed(uiWho) + muiMinute);
+	psChance->bOwn = true;
+}
+
+
+void CBehaviourWorld::EndOwnChance(void) { masChances[GetDecider()].bOwn = false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of those who may decide at the same time is asking, for what each
+// has its own of: under DECIDERS_MOST.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CBehaviourWorld::GetDecider(void) { return 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -191,6 +229,22 @@ void CBehaviourWorld::NextMinute(void)
 //////////////////////////////////////////////////////////////////////////
 void CBehaviourWorld::TakeTurn(uint16 uiWho)
 {
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Everybody from uiFrom up to uiEnd takes a turn.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBehaviourWorld::TakeTurns(uint16 uiFrom, uint16 uiEnd)
+{
+	uint16	ui;
+
+	for (ui = uiFrom; ui < uiEnd; ui++)
+	{
+		TakeTurn(ui);
+	}
 }
 
 

@@ -89,7 +89,6 @@ bool CBehaviourStepper::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CBehaviourStepper::Tick(CBehaviourWorld* pcWorld)
 {
-	uint16	uiEnd;
 	uint16	ui;
 
 	if (muiTick == 0)
@@ -100,11 +99,7 @@ void CBehaviourStepper::Tick(CBehaviourWorld* pcWorld)
 	{
 		pcWorld->TakeSeenTurn(GetSeen(ui));
 	}
-	uiEnd = (uint16)((uint32)pcWorld->NumWhos() * (uint16)(muiTick + 1) / TICKS_IN_MINUTE);
-	for (ui = (uint16)((uint32)pcWorld->NumWhos() * muiTick / TICKS_IN_MINUTE); ui < uiEnd; ui++)
-	{
-		pcWorld->TakeTurn(ui);
-	}
+	pcWorld->TakeTurns((uint16)((uint32)pcWorld->NumWhos() * muiTick / TICKS_IN_MINUTE), (uint16)((uint32)pcWorld->NumWhos() * (uint16)(muiTick + 1) / TICKS_IN_MINUTE));
 	muiTick = (muiTick == TICKS_IN_MINUTE - 1) ? (uint8)0 : (uint8)(muiTick + 1);
 }
 

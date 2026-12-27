@@ -79,6 +79,10 @@ is under way, so that it can be shown.
 the offers, where everyone is, and the one source of chance, so the same world always goes the same way. When it's saved
 chance begins again from a number that's saved with it, both there and in whatever reads it.
 
+Whoever's deciding has a chance of their own ([`CBehaviourWorld::Random`] gives it by itself), which comes from who they
+are, the day and the minute. So it makes no difference who else decides, or in what order, and deciding twice says the
+same.
+
 By itself it's an empty plain where it takes no time to get about. Each layer's world is a class of the one before's,
 and the last is a town. It answers:
 
@@ -172,6 +176,9 @@ it's asked every minute and says the same, and someone who's broken in on at wor
 ([`CBehaviourWorld::TakeTurn`]), and they're spread evenly over the ticks, so that no tick has more work than another.
 Those who are seen have one every tick too ([`CBehaviourWorld::TakeSeenTurn`]). Who's seen isn't saved.
 
+Those of a tick take theirs together ([`CBehaviourWorld::TakeTurns`]), which is one after another unless a layer above
+does something else.
+
 ## Creatures
 
 The second layer is what any animal does. [`CCreatureWorld`] is a world whose creatures have needs, ties and a home, and
@@ -209,6 +216,18 @@ they do whatever they want most ([`CCreatureWorld::FindWant`]). Someone who's bu
 minutes. A layer above adds what else they might want by its own `FindWant`, and says what's around them by
 [`CCreatureWorld::LookAround`]. If there's something in the way that they won't face, its `PutOff` gives them something
 else to do for now: the city's has them wait until a way they gave up on is clear.
+
+Those who take their turns together do it in three parts ([`CCreatureWorld::TakeTurns`]):
+
+1. The minute goes by for each, in order.
+2. Each who's to decide does, from the world as it is by then. [`CCreatureWorld::FindWants`] may share this out among
+   threads, each a decider of its own ([`CBehaviourWorld::GetDecider`]). So **whatever `FindWant` asks may only read**.
+   What it would find to be over is put away beforehand by `SettleBefore`.
+3. Each does it, in order. If what they want has just been taken they wait for their next turn. They decide again there
+   and then if somebody before them has begun something it might depend on: one they live with, so that two don't see to
+   the same chore, or one who has to do with whoever they were going to.
+
+The same world goes the same way however many threads there are.
 
 ## People
 
