@@ -253,7 +253,6 @@ void CDirectInput::AddDevicesTo(CInputDevices* pcDevices)
 	size					i;
 	CDirectInputDetail*		pcDetail;
 	CInputDeviceDesc*		pcDeviceDesc;
-	CInputDevice*			pcInputDevice;
 	DIDEVCAPS				diDevCaps;
 	size					uiNumElements;
 
@@ -273,9 +272,7 @@ void CDirectInput::AddDevicesTo(CInputDevices* pcDevices)
 
 			if (pcDeviceDesc)
 			{
-				pcInputDevice = pcDevices->CreateDevice(pcDeviceDesc);
-				pcInputDevice->GenerateRestState();
-				pcDetail->SetUniqueID(pcInputDevice->GetDeviceID());
+				pcDetail->CreateDevice(pcDevices, pcDeviceDesc);
 			}
 			else
 			{

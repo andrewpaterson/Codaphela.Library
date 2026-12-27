@@ -509,7 +509,6 @@ void CWinRawInput::AddDevicesTo(CInputDevices* pcDevices)
 {
 	size					i;
 	CRawInputDeviceDetail*	pcDetail;
-	CInputDevice*			pcInputDevice;
 	CInputDeviceDesc*		pcDeviceDesc;
 
 	for (i = 0; i < masRIDeviceDetail.NumElements(); i++)
@@ -531,9 +530,7 @@ void CWinRawInput::AddDevicesTo(CInputDevices* pcDevices)
 			}
 			if (pcDeviceDesc)
 			{
-				pcInputDevice = pcDevices->CreateDevice(pcDeviceDesc);
-				pcInputDevice->GenerateRestState();
-				pcDetail->SetUniqueID(pcInputDevice->GetDeviceID());
+				pcDetail->CreateDevice(pcDevices, pcDeviceDesc);
 			}
 			else
 			{

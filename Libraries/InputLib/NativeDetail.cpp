@@ -20,6 +20,7 @@ along with Codaphela InputLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "InputDevices.h"
 #include "NativeDetail.h"
 
 
@@ -50,5 +51,21 @@ void CNativeDetail::Kill(void)
 void CNativeDetail::SetUniqueID(int iUniqueID)
 {
 	miUniqueID = iUniqueID;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the generic device this is the OS's detail of, as pcDeviceDesc
+// describes it and at rest, and takes its ID.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeDetail::CreateDevice(CInputDevices* pcDevices, CInputDeviceDesc* pcDeviceDesc)
+{
+	CInputDevice*	pcDevice;
+
+	pcDevice = pcDevices->CreateDevice(pcDeviceDesc);
+	pcDevice->GenerateRestState();
+	SetUniqueID(pcDevice->GetDeviceID());
 }
 

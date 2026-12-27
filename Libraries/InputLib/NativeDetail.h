@@ -24,6 +24,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __NATIVE_DETAIL_H__
 
 
+class CInputDevices;
+class CInputDeviceDesc;
 class CNativeDetail
 {
 public:
@@ -32,6 +34,7 @@ public:
 	void	Init(void);
 	void	Kill(void);
 	void	SetUniqueID(int iUniqueID);
+	void	CreateDevice(CInputDevices* pcDevices, CInputDeviceDesc* pcDeviceDesc);
 };
 
 

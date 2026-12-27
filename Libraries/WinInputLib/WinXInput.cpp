@@ -171,7 +171,6 @@ void CWinXInput::AddDevicesTo(CInputDevices* pcDevices)
 	int						i;
 	CXInputDetail*			pcDetail;
 	CInputDeviceDesc*		pcDeviceDesc;
-	CInputDevice*			pcInputDevice;
 
 	for (i = 0; i < MAX_XINPUT_CONTROLLERS; i++)
 	{
@@ -186,9 +185,7 @@ void CWinXInput::AddDevicesTo(CInputDevices* pcDevices)
 
 			if (pcDeviceDesc)
 			{
-				pcInputDevice = pcDevices->CreateDevice(pcDeviceDesc);
-				pcInputDevice->GenerateRestState();
-				pcDetail->SetUniqueID(pcInputDevice->GetDeviceID());
+				pcDetail->CreateDevice(pcDevices, pcDeviceDesc);
 			}
 			else
 			{

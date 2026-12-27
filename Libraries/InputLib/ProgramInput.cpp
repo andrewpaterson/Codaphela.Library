@@ -63,7 +63,6 @@ void CProgramInput::AddDevicesTo(CInputDevices* pcDevices)
 {
 	size					i;
 	CProgramDeviceDetail*	pcDetail;
-	CInputDevice*			pcInputDevice;
 	CInputDeviceDesc*		pcDeviceDesc;
 	size					uiNumElements;
 
@@ -72,9 +71,7 @@ void CProgramInput::AddDevicesTo(CInputDevices* pcDevices)
 	{
 		pcDetail = macPDeviceDetails.Get(i);
 		pcDeviceDesc = CreateStandardDesc(pcDevices, pcDetail);
-		pcInputDevice = pcDevices->CreateDevice(pcDeviceDesc);
-		pcInputDevice->GenerateRestState();
-		pcDetail->SetUniqueID(pcInputDevice->GetDeviceID());
+		pcDetail->CreateDevice(pcDevices, pcDeviceDesc);
 	}
 }
 
