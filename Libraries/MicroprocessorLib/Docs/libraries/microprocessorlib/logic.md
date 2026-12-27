@@ -39,6 +39,9 @@ holds a family at each VCC it has data for and interpolates between them; below 
 zero, above the highest they scale with VCC, and with no VCC there is no power.  A part works from its family's
 lowest VCC up ([`CVoltageConfigurationSource::IsPowered`]): a chip is powered while its GND is zero and its VCC is one
 its family works at ([`CIntegratedCircuit::IsPowered`]); below it nothing it drives slews.
+The family keeps what it interpolated at the last few VCCs it was asked for ([`CFamilyVoltageConfiguration::GetLevels`]),
+as every read and write of a port asks again.  All the simulations that share a family must therefore run on one
+thread.
 [`CFixedVoltageConfiguration`] is one configuration at any VCC, for tests and simple circuits; both are a
 [`CVoltageConfigurationSource`].
 

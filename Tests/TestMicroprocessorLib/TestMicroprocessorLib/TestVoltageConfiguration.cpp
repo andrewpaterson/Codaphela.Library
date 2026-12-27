@@ -500,6 +500,49 @@ void TestVoltageConfigurationStoreCreate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A family keeps its levels at the last few VCCs it was asked for: more VCCs
+// than it keeps, asked for in turn, each still have their own, and a
+// configuration added changes those between it and its neighbours.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVoltageConfigurationFamilyKept(void)
+{
+	CFamilyVoltageConfiguration	cFamily;
+	CVoltageConfiguration		cConfiguration;
+	float32						fVcc;
+	int							iPass;
+	int							i;
+
+	cFamily.Init("LVC");
+	AssertTrue(cConfiguration.Init(1.0f, 0.2f, 0.5f, 0.1f, 0.9f, 4000, 4000));
+	AssertTrue(cFamily.Add(&cConfiguration, NULL));
+	AssertTrue(cConfiguration.Init(3.0f, 0.6f, 1.5f, 0.1f, 2.9f, 2000, 2000));
+	AssertTrue(cFamily.Add(&cConfiguration, NULL));
+
+	for (iPass = 0; iPass < 3; iPass++)
+	{
+		for (i = 0; i <= FAMILY_LEVELS_KEPT * 2; i++)
+		{
+			fVcc = 1.0f + (2.0f * i) / (FAMILY_LEVELS_KEPT * 2);
+			AssertFloat(fVcc / 2.0f, cFamily.GetHighVoltageIn(fVcc), 3);
+			AssertFloat(fVcc / 5.0f, cFamily.GetLowVoltageIn(fVcc), 3);
+			AssertFloat(fVcc - 0.1f, cFamily.GetVoltageOut(true, fVcc), 3);
+		}
+	}
+
+	AssertFloat(1.0f, cFamily.GetHighVoltageIn(2.0f), 3);
+	AssertTrue(cConfiguration.Init(2.0f, 0.4f, 1.2f, 0.1f, 1.9f, 3000, 3000));
+	AssertTrue(cFamily.Add(&cConfiguration, NULL));
+	AssertFloat(1.2f, cFamily.GetHighVoltageIn(2.0f), 3);
+	AssertFloat(1.35f, cFamily.GetHighVoltageIn(2.5f), 3);
+	AssertFloat(0.5f, cFamily.GetHighVoltageIn(1.0f), 3);
+
+	cFamily.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVoltageConfiguration(void)
@@ -510,6 +553,7 @@ void TestVoltageConfiguration(void)
 	TestVoltageConfigurationPropagation();
 	TestVoltageConfigurationInvalid();
 	TestVoltageConfigurationFamily();
+	TestVoltageConfigurationFamilyKept();
 	TestVoltageConfigurationFixed();
 	TestVoltageConfigurationStoreLoad();
 	TestVoltageConfigurationStoreCreate();

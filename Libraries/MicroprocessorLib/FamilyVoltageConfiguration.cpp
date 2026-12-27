@@ -34,6 +34,7 @@ void CFamilyVoltageConfiguration::Init(const char* szFamily)
 	macConfigurations.Init();
 	mfTTLVcc = NoVoltage();
 	mfCMOSVcc = NoVoltage();
+	ForgetLevels();
 }
 
 
@@ -81,6 +82,7 @@ bool CFamilyVoltageConfiguration::Add(CVoltageConfiguration* pcConfiguration, co
 	}
 
 	macConfigurations.InsertIntoSorted(CompareVoltageConfigurationVcc, pcConfiguration, false);
+	ForgetLevels();
 
 	if (szLogicLevel != NULL)
 	{
@@ -306,20 +308,95 @@ float32 CFamilyVoltageConfiguration::InterpolateVoltage(float32 fHigherVoltage, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The configurations either side of fVcc, one of which may be NULL.  False
-// without power, or with neither.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFamilyVoltageConfiguration::GetConfigurations(float32 fVcc, CVoltageConfiguration** ppcHigher, CVoltageConfiguration** ppcLower)
+void CFamilyVoltageConfiguration::ForgetLevels(void)
 {
-	if (!HasPower(fVcc))
-	{
-		return false;
-	}
+	size	i;
 
-	*ppcHigher = GetEqualOrHigherConfiguration(fVcc);
-	*ppcLower = GetLowerConfiguration(fVcc);
-	return (*ppcHigher != NULL) || (*ppcLower != NULL);
+	for (i = 0; i < FAMILY_LEVELS_KEPT; i++)
+	{
+		masLevels[i].fVcc = 0.0f;
+	}
+	muiNextLevels = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those at fVcc, which must have power, worked out if they aren't kept.
+//
+//////////////////////////////////////////////////////////////////////////
+SFamilyLevels* CFamilyVoltageConfiguration::GetLevels(float32 fVcc)
+{
+	size			i;
+	SFamilyLevels*	psLevels;
+
+	for (i = 0; i < FAMILY_LEVELS_KEPT; i++)
+	{
+		if (masLevels[i].fVcc == fVcc)
+		{
+			return &masLevels[i];
+		}
+	}
+	psLevels = &masLevels[muiNextLevels];
+	muiNextLevels = (muiNextLevels + 1) % FAMILY_LEVELS_KEPT;
+	CalculateLevels(psLevels, fVcc);
+	return psLevels;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With no configurations there are no voltages, and the slew rates are
+// infinite.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFamilyVoltageConfiguration::CalculateLevels(SFamilyLevels* psLevels, float32 fVcc)
+{
+	CVoltageConfiguration*	pcHigher;
+	CVoltageConfiguration*	pcLower;
+
+	pcHigher = GetEqualOrHigherConfiguration(fVcc);
+	pcLower = GetLowerConfiguration(fVcc);
+	psLevels->fVcc = fVcc;
+	psLevels->pcHigher = pcHigher;
+	psLevels->pcLower = pcLower;
+	if ((pcHigher == NULL) && (pcLower == NULL))
+	{
+		psLevels->fLowVoltageIn = NoVoltage();
+		psLevels->fHighVoltageIn = NoVoltage();
+		psLevels->fLowVoltageOut = NoVoltage();
+		psLevels->fHighVoltageOut = NoVoltage();
+		psLevels->fVoltsPerTimeLowToHigh = InfiniteVoltsPerTime();
+		psLevels->fVoltsPerTimeHighToLow = InfiniteVoltsPerTime();
+		return;
+	}
+	psLevels->fLowVoltageIn = InterpolateVoltage(pcHigher ? pcHigher->GetLowVoltageIn() : 0, pcLower ? pcLower->GetLowVoltageIn() : 0, pcHigher, pcLower, fVcc);
+	psLevels->fHighVoltageIn = InterpolateVoltage(pcHigher ? pcHigher->GetHighVoltageIn() : 0, pcLower ? pcLower->GetHighVoltageIn() : 0, pcHigher, pcLower, fVcc);
+	psLevels->fLowVoltageOut = InterpolateVoltage(pcHigher ? pcHigher->GetVoltageOut(false) : 0, pcLower ? pcLower->GetVoltageOut(false) : 0, pcHigher, pcLower, fVcc);
+	psLevels->fHighVoltageOut = InterpolateVoltage(pcHigher ? pcHigher->GetVoltageOut(true) : 0, pcLower ? pcLower->GetVoltageOut(true) : 0, pcHigher, pcLower, fVcc);
+	psLevels->fVoltsPerTimeLowToHigh = InterpolateVoltsPerTime(pcHigher ? pcHigher->GetVoltsPerTimeLowToHigh() : 0, pcLower ? pcLower->GetVoltsPerTimeLowToHigh() : 0, pcHigher, pcLower, fVcc);
+	psLevels->fVoltsPerTimeHighToLow = InterpolateVoltsPerTime(pcHigher ? pcHigher->GetVoltsPerTimeHighToLow() : 0, pcLower ? pcLower->GetVoltsPerTimeHighToLow() : 0, pcHigher, pcLower, fVcc);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Infinite when fVcc is outside the family's configurations.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CFamilyVoltageConfiguration::InterpolateVoltsPerTime(float32 fHigher, float32 fLower, CVoltageConfiguration* pcHigher, CVoltageConfiguration* pcLower, float32 fVcc)
+{
+	if ((pcHigher != NULL) && (pcHigher->GetVcc() == fVcc))
+	{
+		return fHigher;
+	}
+	if ((pcHigher != NULL) && (pcLower != NULL))
+	{
+		return LinearInterpolateVoltage(fHigher, fLower, pcHigher->GetVcc(), pcLower->GetVcc(), fVcc);
+	}
+	return InfiniteVoltsPerTime();
 }
 
 
@@ -329,14 +406,7 @@ bool CFamilyVoltageConfiguration::GetConfigurations(float32 fVcc, CVoltageConfig
 //////////////////////////////////////////////////////////////////////////
 float32 CFamilyVoltageConfiguration::GetHighVoltageIn(float32 fVcc)
 {
-	CVoltageConfiguration*	pcHigher;
-	CVoltageConfiguration*	pcLower;
-
-	if (!GetConfigurations(fVcc, &pcHigher, &pcLower))
-	{
-		return NoVoltage();
-	}
-	return InterpolateVoltage(pcHigher ? pcHigher->GetHighVoltageIn() : 0, pcLower ? pcLower->GetHighVoltageIn() : 0, pcHigher, pcLower, fVcc);
+	return HasPower(fVcc) ? GetLevels(fVcc)->fHighVoltageIn : NoVoltage();
 }
 
 
@@ -346,14 +416,7 @@ float32 CFamilyVoltageConfiguration::GetHighVoltageIn(float32 fVcc)
 //////////////////////////////////////////////////////////////////////////
 float32 CFamilyVoltageConfiguration::GetLowVoltageIn(float32 fVcc)
 {
-	CVoltageConfiguration*	pcHigher;
-	CVoltageConfiguration*	pcLower;
-
-	if (!GetConfigurations(fVcc, &pcHigher, &pcLower))
-	{
-		return NoVoltage();
-	}
-	return InterpolateVoltage(pcHigher ? pcHigher->GetLowVoltageIn() : 0, pcLower ? pcLower->GetLowVoltageIn() : 0, pcHigher, pcLower, fVcc);
+	return HasPower(fVcc) ? GetLevels(fVcc)->fLowVoltageIn : NoVoltage();
 }
 
 
@@ -363,14 +426,14 @@ float32 CFamilyVoltageConfiguration::GetLowVoltageIn(float32 fVcc)
 //////////////////////////////////////////////////////////////////////////
 float32 CFamilyVoltageConfiguration::GetVoltageOut(bool bValue, float32 fVcc)
 {
-	CVoltageConfiguration*	pcHigher;
-	CVoltageConfiguration*	pcLower;
+	SFamilyLevels*	psLevels;
 
-	if (!GetConfigurations(fVcc, &pcHigher, &pcLower))
+	if (!HasPower(fVcc))
 	{
 		return NoVoltage();
 	}
-	return InterpolateVoltage(pcHigher ? pcHigher->GetVoltageOut(bValue) : 0, pcLower ? pcLower->GetVoltageOut(bValue) : 0, pcHigher, pcLower, fVcc);
+	psLevels = GetLevels(fVcc);
+	return bValue ? psLevels->fHighVoltageOut : psLevels->fLowVoltageOut;
 }
 
 
@@ -382,26 +445,23 @@ float32 CFamilyVoltageConfiguration::GetVoltageOut(bool bValue, float32 fVcc)
 //////////////////////////////////////////////////////////////////////////
 int64 CFamilyVoltageConfiguration::CalculateHoldTime(float32 fOutVoltage, float32 fPortVoltage, float32 fVcc)
 {
-	CVoltageConfiguration*	pcHigher;
-	CVoltageConfiguration*	pcLower;
+	SFamilyLevels*	psLevels;
 
 	if (!HasPower(fVcc))
 	{
 		return MAX_INT64;
 	}
 
-	pcHigher = GetEqualOrHigherConfiguration(fVcc);
-	if (pcHigher != NULL)
+	psLevels = GetLevels(fVcc);
+	if (psLevels->pcHigher != NULL)
 	{
-		if (pcHigher->GetVcc() == fVcc)
+		if (psLevels->pcHigher->GetVcc() == fVcc)
 		{
-			return pcHigher->CalculateHoldTime(fOutVoltage, fPortVoltage);
+			return psLevels->pcHigher->CalculateHoldTime(fOutVoltage, fPortVoltage);
 		}
-
-		pcLower = GetLowerConfiguration(fVcc);
-		if (pcLower != NULL)
+		if (psLevels->pcLower != NULL)
 		{
-			return LinearInterpolateTime(pcHigher->CalculateHoldTime(fOutVoltage, fPortVoltage), pcLower->CalculateHoldTime(fOutVoltage, fPortVoltage), pcHigher->GetVcc(), pcLower->GetVcc(), fVcc);
+			return LinearInterpolateTime(psLevels->pcHigher->CalculateHoldTime(fOutVoltage, fPortVoltage), psLevels->pcLower->CalculateHoldTime(fOutVoltage, fPortVoltage), psLevels->pcHigher->GetVcc(), psLevels->pcLower->GetVcc(), fVcc);
 		}
 	}
 	return MAX_INT64;
@@ -414,17 +474,20 @@ int64 CFamilyVoltageConfiguration::CalculateHoldTime(float32 fOutVoltage, float3
 //////////////////////////////////////////////////////////////////////////
 ETraceValue CFamilyVoltageConfiguration::GetValue(float32 fVoltage, float32 fVcc)
 {
+	SFamilyLevels*	psLevels;
+
 	if (!HasPower(fVcc) || !IsVoltage(fVoltage))
 	{
 		return TV_Undriven;
 	}
 
-	if (fVoltage >= GetHighVoltageIn(fVcc))
+	psLevels = GetLevels(fVcc);
+	if (fVoltage >= psLevels->fHighVoltageIn)
 	{
 		return TV_High;
 	}
 
-	if (fVoltage <= GetLowVoltageIn(fVcc))
+	if (fVoltage <= psLevels->fLowVoltageIn)
 	{
 		return TV_Low;
 	}
@@ -459,29 +522,7 @@ float32 CFamilyVoltageConfiguration::CalculateStartVoltage(float32 fPortVoltage,
 //////////////////////////////////////////////////////////////////////////
 float32 CFamilyVoltageConfiguration::GetVoltsPerTimeLowToHigh(float32 fVcc)
 {
-	CVoltageConfiguration*	pcHigher;
-	CVoltageConfiguration*	pcLower;
-
-	if (!HasPower(fVcc))
-	{
-		return InfiniteVoltsPerTime();
-	}
-
-	pcHigher = GetEqualOrHigherConfiguration(fVcc);
-	if (pcHigher != NULL)
-	{
-		if (pcHigher->GetVcc() == fVcc)
-		{
-			return pcHigher->GetVoltsPerTimeLowToHigh();
-		}
-
-		pcLower = GetLowerConfiguration(fVcc);
-		if (pcLower != NULL)
-		{
-			return LinearInterpolateVoltage(pcHigher->GetVoltsPerTimeLowToHigh(), pcLower->GetVoltsPerTimeLowToHigh(), pcHigher->GetVcc(), pcLower->GetVcc(), fVcc);
-		}
-	}
-	return InfiniteVoltsPerTime();
+	return HasPower(fVcc) ? GetLevels(fVcc)->fVoltsPerTimeLowToHigh : InfiniteVoltsPerTime();
 }
 
 
@@ -491,29 +532,7 @@ float32 CFamilyVoltageConfiguration::GetVoltsPerTimeLowToHigh(float32 fVcc)
 //////////////////////////////////////////////////////////////////////////
 float32 CFamilyVoltageConfiguration::GetVoltsPerTimeHighToLow(float32 fVcc)
 {
-	CVoltageConfiguration*	pcHigher;
-	CVoltageConfiguration*	pcLower;
-
-	if (!HasPower(fVcc))
-	{
-		return InfiniteVoltsPerTime();
-	}
-
-	pcHigher = GetEqualOrHigherConfiguration(fVcc);
-	if (pcHigher != NULL)
-	{
-		if (pcHigher->GetVcc() == fVcc)
-		{
-			return pcHigher->GetVoltsPerTimeHighToLow();
-		}
-
-		pcLower = GetLowerConfiguration(fVcc);
-		if (pcLower != NULL)
-		{
-			return LinearInterpolateVoltage(pcHigher->GetVoltsPerTimeHighToLow(), pcLower->GetVoltsPerTimeHighToLow(), pcHigher->GetVcc(), pcLower->GetVcc(), fVcc);
-		}
-	}
-	return InfiniteVoltsPerTime();
+	return HasPower(fVcc) ? GetLevels(fVcc)->fVoltsPerTimeHighToLow : InfiniteVoltsPerTime();
 }
 
 

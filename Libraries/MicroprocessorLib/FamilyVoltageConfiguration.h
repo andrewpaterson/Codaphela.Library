@@ -34,6 +34,25 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 typedef CArrayTemplate<CVoltageConfiguration>	CArrayVoltageConfiguration;
 
 
+//How many VCCs a family keeps its levels at: a circuit's supplies, more or less.
+#define FAMILY_LEVELS_KEPT		4
+
+
+//A family's levels and slew rates at a VCC, and the configurations either side of it, either or both NULL.
+struct SFamilyLevels
+{
+	float32					fVcc;  //0 for none.
+	CVoltageConfiguration*	pcHigher;
+	CVoltageConfiguration*	pcLower;
+	float32					fLowVoltageIn;
+	float32					fHighVoltageIn;
+	float32					fLowVoltageOut;
+	float32					fHighVoltageOut;
+	float32					fVoltsPerTimeLowToHigh;
+	float32					fVoltsPerTimeHighToLow;
+};
+
+
 //Logicim's FamilyVoltageConfiguration: a logic family, like LVC or HCT, at each supply voltage it has data for.
 //Between those voltages the thresholds, output voltages, slew rates and hold times are interpolated linearly.  Below
 //the lowest the voltages are interpolated from zero and above the highest they are scaled with VCC; the slew rates
@@ -43,6 +62,8 @@ typedef CArrayTemplate<CVoltageConfiguration>	CArrayVoltageConfiguration;
 //The configurations are copied in and kept sorted by VCC as they are added, so Logicim's sort is not needed.  A
 //configuration returned by Get is only valid until the next one is added.  One of them can be the family's TTL
 //configuration and one its CMOS configuration, see GetDefaultVoltageConfiguration.
+//Each port asks for these each time it reads or writes, nearly always at one of a few VCCs, so what was worked out for the
+//last few is kept (GetLevels).  So a family's simulations must all run on one thread.
 class CFamilyVoltageConfiguration : public CVoltageConfigurationSource
 {
 protected:
@@ -50,6 +71,8 @@ protected:
 	CArrayVoltageConfiguration	macConfigurations;
 	float32						mfTTLVcc;  //NaN when the family has no TTL configuration.
 	float32						mfCMOSVcc;
+	SFamilyLevels				masLevels[FAMILY_LEVELS_KEPT];
+	size						muiNextLevels;  //Where the next VCC's go.
 
 public:
 			void					Init(const char* szFamily);
@@ -60,7 +83,6 @@ public:
 	virtual CVoltageConfiguration*	Get(float32 fVcc);
 			CVoltageConfiguration*	GetEqualOrHigherConfiguration(float32 fVcc);
 			CVoltageConfiguration*	GetLowerConfiguration(float32 fVcc);
-			bool					GetConfigurations(float32 fVcc, CVoltageConfiguration** ppcHigher, CVoltageConfiguration** ppcLower);
 			CVoltageConfiguration*	GetDefaultVoltageConfiguration(const char* szLogicLevel);
 			const char*				GetLogicLevel(float32 fVcc);
 			size					NumConfigurations(void) const;
@@ -81,7 +103,11 @@ public:
 
 protected:
 			bool					HasPower(float32 fVcc);
+			void					ForgetLevels(void);
+			SFamilyLevels*			GetLevels(float32 fVcc);
+			void					CalculateLevels(SFamilyLevels* psLevels, float32 fVcc);
 			float32					InterpolateVoltage(float32 fHigherVoltage, float32 fLowerVoltage, CVoltageConfiguration* pcHigher, CVoltageConfiguration* pcLower, float32 fVcc);
+			float32					InterpolateVoltsPerTime(float32 fHigher, float32 fLower, CVoltageConfiguration* pcHigher, CVoltageConfiguration* pcLower, float32 fVcc);
 			float32					LinearInterpolateVoltage(float32 fHigherVoltage, float32 fLowerVoltage, float32 fHigherVcc, float32 fLowerVcc, float32 fVcc);
 			int64					LinearInterpolateTime(int64 iHigherTime, int64 iLowerTime, float32 fHigherVcc, float32 fLowerVcc, float32 fVcc);
 };
