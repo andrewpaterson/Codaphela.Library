@@ -88,6 +88,7 @@ void CPromptPopup::Class(void)
 // prompt takes itself off the widgets still here.  Its popup is closed.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CChooserPopup's, of its own popup, panel and field: the two share no base that has them.
 void CPromptPopup::Free(void)
 {
 	if (mpPopup.IsNotNull())

@@ -122,6 +122,7 @@ void CChooserPopup::Class(void)
 // chooser takes itself off the widgets still here.  Its popup is closed.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CPromptPopup's, of its own popup, panel and field: the two share no base that has them.
 void CChooserPopup::Free(void)
 {
 	size	i;
