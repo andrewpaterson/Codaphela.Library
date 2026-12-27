@@ -22,7 +22,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "Window.h"
-#include "ClearCanvasDraw.h"
 #include "TreeTable.h"
 
 
@@ -57,12 +56,8 @@ void CTreeTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mszName.Init();
 	mbEnding = false;
 
-	OTMallocHeld<CCanvas>(mpHeaderBackground, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
-	mpHeaderBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
-	CContainer::AddComponent(mpHeaderBackground);
-	OTMallocHeld<CCanvas>(mpHeaderLine, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
-	mpHeaderLine->SetAlignment(CSH_Stretch, CSV_Stretch);
-	CContainer::AddComponent(mpHeaderLine);
+	mpHeaderBackground = AddPlainBlock(pTheme->GetColour(TC_Panel));
+	mpHeaderLine = AddPlainBlock(pTheme->GetColour(TC_Separator));
 
 	OTMallocHeld<CTreeContainer>(mpTree, pWindow, pTheme);
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);

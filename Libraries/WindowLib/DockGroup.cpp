@@ -50,9 +50,7 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 	mpMenuPane = NULL;
 	mpTabLock = NULL;
 
-	OTMallocHeld<CCanvas>(mpBackground, pWindow, OTMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
-	mpBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
-	AddComponent(mpBackground);
+	mpBackground = AddPlainBlock(pManager->GetColour(TC_DockIsland));
 
 	OTMallocHeld<CTabbedContainer>(mpTabs, pWindow, pManager->GetTheme());
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);

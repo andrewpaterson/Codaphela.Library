@@ -239,12 +239,8 @@ void CTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mbEnding = false;
 	SetSizedByContent(true);
 
-	OTMallocHeld<CCanvas>(mpHeaderBackground, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
-	mpHeaderBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
-	CContainer::AddComponent(mpHeaderBackground);
-	OTMallocHeld<CCanvas>(mpHeaderLine, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
-	mpHeaderLine->SetAlignment(CSH_Stretch, CSV_Stretch);
-	CContainer::AddComponent(mpHeaderLine);
+	mpHeaderBackground = AddPlainBlock(pTheme->GetColour(TC_Panel));
+	mpHeaderLine = AddPlainBlock(pTheme->GetColour(TC_Separator));
 	OTMallocHeld<CTableList>(mpList, pWindow, pTheme, this);
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	OTMallocHeld<CScrollPane>(mpScroll, pWindow, pTheme);
@@ -254,9 +250,7 @@ void CTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	SetClipsChildren(true);  //The captions over columns that are scrolled out of view.
 	mpScroll->GetScrollEvent()->Add(this, &CTable::Scrolled);
 	CContainer::AddComponent(mpScroll);
-	OTMallocHeld<CCanvas>(mpCellMark, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Accent)));
-	mpCellMark->SetAlignment(CSH_Stretch, CSV_Stretch);
-	CContainer::AddComponent(mpCellMark);
+	mpCellMark = AddPlainBlock(pTheme->GetColour(TC_Accent));
 	OTMallocHeld<CCellField>(mpField, pWindow, pTheme, "");
 	mpField->GetEndedEvent()->Add(this, &CTable::FieldEnded);
 	mpField->SetAlignment(CSH_Stretch, CSV_Stretch);

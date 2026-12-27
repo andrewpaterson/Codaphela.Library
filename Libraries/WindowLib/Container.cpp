@@ -19,6 +19,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
+#include "Canvas.h"
+#include "ClearCanvasDraw.h"
 #include "Container.h"
 
 
@@ -245,6 +248,23 @@ void CContainer::LayoutBackground(Ptr<CComponent> pBackground, SInt32Vec2 sPosit
 	SetActualBounds(sPosition, sAreaSize);
 	SetContainerBounds(sPosition, sAreaSize);
 	pBackground->Layout(sPosition, sAreaSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A canvas of one colour, a background or a line, added to the container
+// and filling whatever area the container lays it out in.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CCanvas> CContainer::AddPlainBlock(ARGB32 sColour)
+{
+	Ptr<CCanvas>	pBlock;
+
+	pBlock = OTMalloc<CCanvas>(mpWindow, OTMalloc<CClearCanvasDraw>(sColour));
+	pBlock->SetAlignment(CSH_Stretch, CSV_Stretch);
+	CContainer::AddComponent(pBlock);  //Not a container's own, which can add to its cells or rows.
+	return pBlock;
 }
 
 

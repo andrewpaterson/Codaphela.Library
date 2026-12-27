@@ -22,9 +22,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CONTAINER_H__
 #include "Component.h"
 #include "Insets.h"
+#include "SupportLib/ColourARGB32.h"
 #include "SupportLib/Int32Rect.h"
 
 
+class CCanvas;
 //Design page: Docs/libraries/windowlib/layout.md
 class CContainer : public CComponent
 {
@@ -63,6 +65,7 @@ protected:
 	void		LayoutComponentInArea(Ptr<CComponent> pComponent, SInt32Vec2 sAreaPosition, SInt32Vec2 sAreaSize);
 	void		SetActualBounds(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize);
 	void		LayoutBackground(Ptr<CComponent> pBackground, SInt32Vec2 sPosition, SInt32Vec2 sAreaSize);
+	Ptr<CCanvas>	AddPlainBlock(ARGB32 sColour);
 };
 
 
