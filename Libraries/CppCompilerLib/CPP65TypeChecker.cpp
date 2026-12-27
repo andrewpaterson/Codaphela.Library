@@ -7509,6 +7509,13 @@ bool CCPP65TypeChecker::CheckDeclared(SCPP65Type* psType, CCPPSyntaxInitDeclarat
 	bool							bExtern;
 	bool							bResult;
 
+	pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
+	bExtern = pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_EXTERN);
+	if (!pcInitialiser && bExtern)
+	{
+		//A declaration of what is defined elsewhere: it is initialised there.  [basic.def] 2
+		return true;
+	}
 	if (!pcInitialiser && !NeedsNoInitialiser(psType, pcInit))
 	{
 		return false;
@@ -7518,8 +7525,6 @@ bool CCPP65TypeChecker::CheckDeclared(SCPP65Type* psType, CCPPSyntaxInitDeclarat
 		return false;
 	}
 	psElement = psType->InnermostElement();
-	pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
-	bExtern = pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_EXTERN);
 	if (psElement->IsClass() && !bExtern && mpcUnit->GetClasses()->CompleteClass(psElement->pcClass, pcInit) && !mpcBinder->ReachesDestructor(psElement->pcClass, pcInit))
 	{
 		//The object is destroyed where it ends.  [class.dtor] 11

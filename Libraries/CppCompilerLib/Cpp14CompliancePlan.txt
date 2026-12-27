@@ -1,5 +1,5 @@
-Status: in progress 2026-12-26 — A (clauses 2-16 swept and fixed), B2-B149, B156, C1-C3, D1 (freestanding headers) and E done; B150 to B155 and B157 to B162, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B150 to B155 and B157 to B160, which I have asked for; paused 2026-12-26.  B161 and B162, when I say so
+Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B149, B156, B161, C1-C3, D1 (freestanding headers) and E done; B150 to B155, B157 to B160 and B162, found building them, planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B150 to B155, B157 to B160 and B162, being built
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2656,11 +2656,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
   items above ask for, is run once, after the last of them.
-  161. Planned (added 2026-12-26, the user's standing rule; found building B150, and older than it): valid code refused
-      by the IDE's checker, though the compiler takes it.  A const object declared extern in a function, int main() {
-      extern const int d; return d; }, "A const object must be initialised" ([dcl.init] 7).
+  161. Built 2026-12-27 (added 2026-12-26, the user's standing rule; found building B150, and older than it): valid
+      code refused by the IDE's checker, though the compiler takes it.  A const object declared extern in a function,
+      int main() { extern const int d; return d; }, "A const object must be initialised" ([dcl.init] 7).
         a. An extern declaration in a block isn't asked for an initialiser.
         b. As B66's c, and the solutions' run below.
+      Built: CCPP65TypeChecker asks no initialiser of an extern declaration in a block.  Two cases in Clause08.txt.
   162. Planned (added 2026-12-26, the user's standing rule; found building B148, and older than it): wrong code
       accepted.  A template given for a template parameter, whose own value is of another type: template<template<int*>
       class T> int F(); with template<int&> struct B, F<B>() ([temp.arg.template] 3).  Where another F takes

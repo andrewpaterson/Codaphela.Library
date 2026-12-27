@@ -620,7 +620,8 @@ have an initialiser (p5, `#!case DclBlockExternInitialiserRefused`).
 ### Zero, default and value initialisation
 
 <!-- tests DclZeroAndDefaultInitialisation DclConstLocalNeedsInitialiserRefused
-DclConstClassNeedsConstructorRefused DclConstClassWithConstructor DclFunctionNotObject -->
+DclConstClassNeedsConstructorRefused DclConstClassWithConstructor DclFunctionNotObject
+InitConstExternInBlock InitConstInBlockRefused -->
 
 There are three ways an object is given a value without an expression for it ([dcl.init] p6-p8):
 
@@ -644,11 +645,13 @@ keeps them, and its other members are zero.  An empty list in braces does the sa
 [Ambiguity resolution](#ambiguity-resolution)); `C object;` and `C braced{}` are objects
 (`#!case DclFunctionNotObject`).
 
-A `const` object must be given its value: a `const int x;` with no initialiser is refused, and so
-is `const P p;` of a class without a user-provided default constructor, which would leave it
-without a value ([dcl.init] p7, `#!case DclConstLocalNeedsInitialiserRefused`,
+A `const` object must be given its value: a `const int x;` with no initialiser is refused, and so is
+`const P p;` of a class without a user-provided default constructor, which would leave it without a
+value ([dcl.init] p7, `#!case DclConstLocalNeedsInitialiserRefused`,
 `#!case DclConstClassNeedsConstructorRefused`).  A `const C c;` whose class has one is taken
-(`#!case DclConstClassWithConstructor`).
+(`#!case DclConstClassWithConstructor`).  An `extern const int d;` in a block only names an object
+defined elsewhere, and needs no initialiser (`#!case InitConstExternInBlock`), where a
+`const int d;` there does (`#!case InitConstInBlockRefused`).
 
 ### Direct and copy initialisation
 
