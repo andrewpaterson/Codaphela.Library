@@ -157,6 +157,7 @@ bool CIndexTreeConfig::Read(CFileReader* pcFileReader)
 		return false;
 	}
 
+	pcDataOrderer = NULL;
 	eKeyReverse = ReadKeyReverse(pcFileReader);
 	bResult = (eKeyReverse != IKR_Unknown);
 	bResult = bResult && pcFileReader->ReadSize(&iMaxDataSize);
