@@ -49,6 +49,7 @@ void TestBehaviourStepper(void);
 void TestCreatures(void);
 void TestPeople(void);
 void TestPersonCouples(void);
+void TestPersonBelongings(void);
 
 
 int __cdecl main(void)
@@ -101,6 +102,7 @@ int __cdecl main(void)
 	TestCreatures();
 	TestPeople();
 	TestPersonCouples();
+	TestPersonBelongings();
 
 	MemoryKill();
 	TypeConverterKill();

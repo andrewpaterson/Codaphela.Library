@@ -822,13 +822,13 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	uint16		uiOther;
 	uint16		uiNext;
 	uint16		uiDebt;
-	uint8		uiPledges;
 	int32		iMoney;
 	int32		iSharers;
 
 	uiFrom = GetPerson(uiWho)->uiHousehold;
 	uiTo = mpHouseholds->GetDwelling(uiDwelling)->uiHousehold;
 	uiTo = (uiTo == BEHAVIOUR_NONE) ? mpHouseholds->Open(uiDwelling, muiNow) : uiTo;
+	AddThingHolders(uiTo);
 	psFrom = mpHouseholds->Get(uiFrom);
 	psTo = mpHouseholds->Get(uiTo);
 	iSharers = CountSharers(uiWho);
@@ -845,13 +845,11 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	iSharers = (psFrom->uiPeople == 0) ? 1 : iSharers;
 	iMoney = psFrom->iMoney / iSharers;
 	uiDebt = (uint16)(psFrom->uiDebt / iSharers);
-	uiPledges = (psFrom->uiPeople == 0) ? psFrom->uiPledges : (uint8)0;
 	psFrom->iMoney -= iMoney;
 	psTo->iMoney += iMoney;
 	psFrom->uiDebt = (uint16)(psFrom->uiDebt - uiDebt);
 	psTo->uiDebt = (uint16)(psTo->uiDebt + uiDebt);
-	psFrom->uiPledges = (uint8)(psFrom->uiPledges - uiPledges);
-	psTo->uiPledges = (uint8)(psTo->uiPledges + uiPledges);
+	ShareThings(uiFrom, uiTo, iSharers);
 	if (psFrom->uiPeople == 0)
 	{
 		mpHouseholds->Close(uiFrom);

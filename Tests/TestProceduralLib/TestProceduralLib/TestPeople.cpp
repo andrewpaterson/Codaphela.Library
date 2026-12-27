@@ -551,41 +551,6 @@ static void TestPersonShifts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Until they've finished what they're at, or uiMost minutes have gone by.  Whether they have.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
-{
-	uint16	ui;
-
-	for (ui = 0; ui < uiMost; ui++)
-	{
-		pcWorld->NextMinute();
-		if (pcWorld->GetSteps()->TakeTurn(pcWorld, uiWho) != ST_Doing)
-		{
-			return pcWorld->GetSteps()->IsFree(uiWho);
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool BeginTask(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint32 uiOffer)
-{
-	SWant	sWant;
-
-	sWant.Init(uiTask, 50, uiOffer, BL_Need, CN_Fun, BEHAVIOUR_NONE);
-	return pcWorld->GetSteps()->Begin(pcWorld, uiWho, &sWant);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // What people do in a town's shops: a drink with somebody, cards, a bath, a medic when they're ill.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -842,83 +807,6 @@ static void TestPersonNursery(void)
 		iWell += TestNurseryDay(uiSeed) ? 1 : 0;
 	}
 	AssertTrue(iWell * 2 > TEST_NURSERY_DAYS);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A pawn shop when there's nothing left, and then the moneylender, who's paid before anything else is.
-//
-//////////////////////////////////////////////////////////////////////////
-static void TestPersonPledges(void)
-{
-	Ptr<CPersonTestWorld>	pWorld;
-	SHousehold*				psHousehold;
-	SWant					sWant;
-	uint32					uiPawn;
-	uint32					uiLender;
-	uint8					ui;
-
-	pWorld = MakePersonTestWorld(3);
-	uiPawn = pWorld->AddOffer(PTA_Pawn, TEST_STREET, 46, NEED_NONE, 0);
-	uiLender = pWorld->AddOffer(PTA_BorrowMoney, TEST_STREET, 46, NEED_NONE, 0);
-	psHousehold = pWorld->GetHouseholdOf(4);
-	pWorld->SetTime(5, 14 * 60);
-
-	psHousehold->iMoney = 100;
-	sWant.Init();
-	pWorld->FindMoney(4, &sWant);
-	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
-
-	psHousehold->iMoney = 0;
-	for (ui = 1; ui <= PLEDGES_MOST; ui++)
-	{
-		sWant.Init();
-		psHousehold->iMoney = 0;
-		pWorld->FindMoney(4, &sWant);
-		AssertInt(PTA_Pawn, sWant.uiTask);
-		AssertInt(PDU_Money, sWant.sReason.uiWhat);
-		AssertTrue(BeginTask(&pWorld, 4, PTA_Pawn, uiPawn));
-		AssertTrue(PassUntilDone(&pWorld, 4, 200));
-		AssertInt(ui, psHousehold->uiPledges);
-		AssertInt(PLEDGE_WORTH, psHousehold->iMoney);
-	}
-
-	//Nothing's left to pawn.
-	psHousehold->iMoney = 0;
-	sWant.Init();
-	pWorld->FindMoney(4, &sWant);
-	AssertInt(PTA_BorrowMoney, sWant.uiTask);
-	AssertTrue(BeginTask(&pWorld, 4, PTA_BorrowMoney, uiLender));
-	AssertTrue(PassUntilDone(&pWorld, 4, 200));
-	AssertInt(LOAN, psHousehold->iMoney);
-	AssertInt(LOAN_OWED, psHousehold->uiDebt);
-
-	//Nobody's lent more until they've paid.
-	psHousehold->iMoney = 0;
-	sWant.Init();
-	pWorld->FindMoney(4, &sWant);
-	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
-
-	//Half of what they have, and a tenth more for the rest.
-	psHousehold->iMoney = 100;
-	pWorld->PayDebt(pWorld->GetPerson(4)->uiHousehold);
-	AssertInt(50, psHousehold->iMoney);
-	AssertInt(209, psHousehold->uiDebt);
-	psHousehold->iMoney = 1000;
-	pWorld->PayDebt(pWorld->GetPerson(4)->uiHousehold);
-	AssertInt(791, psHousehold->iMoney);
-	AssertInt(0, psHousehold->uiDebt);
-
-	//They get back what's theirs once they can well pay for it.
-	sWant.Init();
-	pWorld->FindMoney(4, &sWant);
-	AssertInt(PTA_Pawn, sWant.uiTask);
-	AssertTrue(BeginTask(&pWorld, 4, PTA_Pawn, uiPawn));
-	AssertTrue(PassUntilDone(&pWorld, 4, 200));
-	AssertInt(PLEDGES_MOST - 1, psHousehold->uiPledges);
-	AssertInt(791 - PLEDGE_COSTS, psHousehold->iMoney);
-	ORoot()->RemoveAll();
 }
 
 
@@ -1382,7 +1270,6 @@ void TestPeople(void)
 	TestPersonFights();
 	TestPersonFightsLast();
 	TestPersonFightsRest();
-	TestPersonPledges();
 	TestPersonWeeks();
 	TestPeopleSaved();
 

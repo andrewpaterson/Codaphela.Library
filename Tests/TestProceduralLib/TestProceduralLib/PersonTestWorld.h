@@ -13,6 +13,12 @@
 #define TEST_CELL_ALONG		40
 #define TEST_TREAT_PRICE	10
 #define TEST_MEDIC_PRICE	40
+#define TEST_WATCH			0		//Things to own.
+#define TEST_RADIO			1
+#define TEST_PIANO			2
+#define TEST_TELEVISION		3
+#define TEST_CROWN			4		//That nobody wants.
+#define TEST_THINGS			5
 #define TEST_STREET			TEST_DWELLINGS	//The area after the homes.
 
 
@@ -32,6 +38,8 @@ public:
 	bool	mbCell;								//There's one.
 	bool	mbOfficeNear;
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
+	uint32	muiShelf;							//Of the shop, or ITEM_NONE.
+	uint16	muiChanges;							//How often anybody's things at home have.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -53,6 +61,10 @@ public:
 	bool	FindCell(uint16 uiWho, SPlace* psDest) override;
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
+	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
+	bool	IsThingFor(uint16 uiHousehold, uint8 uiThing) override;
+	uint32	FindShelf(SPlace sPlace) override;
+	void	ThingsChanged(uint16 uiHousehold) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
@@ -77,6 +89,8 @@ public:
 	using CPersonWorld::MoveIn;
 	using CPersonWorld::LetBed;
 	using CPersonWorld::LookForRoom;
+	using CPersonWorld::PassWeek;
+	using CPersonWorld::GetToSpend;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);
@@ -84,6 +98,8 @@ protected:
 
 
 Ptr<CPersonTestWorld>	MakePersonTestWorld(uint32 uiSeed);
+bool					PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost);
+bool					BeginTask(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint32 uiOffer);
 
 
 #endif // __PERSON_TEST_WORLD_H__

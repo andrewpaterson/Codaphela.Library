@@ -47,6 +47,8 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	mbCell = true;
 	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
+	muiShelf = ITEM_NONE;
+	muiChanges = 0;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -168,6 +170,8 @@ void CPersonTestWorld::Class(void)
 	U_Bool(mbCell);
 	U_Bool(mbOfficeNear);
 	U_UInt16(muiLetByBed);
+	U_UInt32(muiShelf);
+	U_UInt16(muiChanges);
 }
 
 
@@ -343,7 +347,7 @@ uint32 CPersonTestWorld::FindOffer(uint16 uiWho, uint16 uiTask)
 
 	for (uiOffer = mpOffers->GetFirst(TEST_STREET); uiOffer != ITEM_NONE; uiOffer = mpOffers->GetNext(uiOffer))
 	{
-		if ((mpOffers->Get(uiOffer)->uiTask == uiTask) && MayTake(uiWho, uiOffer))
+		if ((mpOffers->Get(uiOffer)->uiTask == GetTaskOffered(uiTask)) && MayTake(uiWho, uiOffer))
 		{
 			return uiOffer;
 		}
@@ -459,3 +463,65 @@ uint16 CPersonTestWorld::GetMinutes(uint16 uiWho, uint16 uiTask)
 	return mauiMinutes[uiWho * PTA_End + uiTask];
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
+{
+	static const SThingTerms	asTerms[TEST_THINGS] = { {120, TZ_Pocket}, {240, TZ_Armful}, {4000, TZ_Vanload}, {480, TZ_Armful}, {100, TZ_Pocket} };
+
+	if (uiThing >= TEST_THINGS)
+	{
+		return false;
+	}
+	*psDest = asTerms[uiThing];
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::IsThingFor(uint16 uiHousehold, uint8 uiThing) { return uiThing != TEST_CROWN; }
+uint32 CPersonTestWorld::FindShelf(SPlace sPlace) { return muiShelf; }
+void CPersonTestWorld::ThingsChanged(uint16 uiHousehold) { muiChanges++; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool BeginTask(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint32 uiOffer)
+{
+	SWant	sWant;
+
+	sWant.Init(uiTask, 50, uiOffer, BL_Need, CN_Fun, BEHAVIOUR_NONE);
+	return pcWorld->GetSteps()->Begin(pcWorld, uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Until they've finished what they're at, or uiMost minutes have gone by.  Whether they have.
+//
+//////////////////////////////////////////////////////////////////////////
+bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
+{
+	uint16	ui;
+
+	for (ui = 0; ui < uiMost; ui++)
+	{
+		pcWorld->NextMinute();
+		if (pcWorld->GetSteps()->TakeTurn(pcWorld, uiWho) != ST_Doing)
+		{
+			return pcWorld->GetSteps()->IsFree(uiWho);
+		}
+	}
+	return false;
+}

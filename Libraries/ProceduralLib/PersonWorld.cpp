@@ -56,6 +56,7 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 	"the police want them",
 	"they've been caught",
 	"they're moving house",
+	"there's something they'd like to have",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -241,6 +242,8 @@ uint16 CPersonWorld::AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeo
 	uint8	ui;
 
 	uiHousehold = mpHouseholds->Add(uiDwelling, uiFirst, uiPeople, iMoney);
+	mpHouseholds->Get(uiHousehold)->uiLooked = (uint8)(uiHousehold % BUY_DAYS);
+	AddThingHolders(uiHousehold);
 	for (ui = 0; ui < uiPeople; ui++)
 	{
 		GetPerson((uint16)(uiFirst + ui))->uiHousehold = uiHousehold;
@@ -330,6 +333,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 			mpHouseholds->Earn(uiHousehold, PENSION);
 		}
 	}
+	SellPledges(uiHousehold);
 	Repay(uiHousehold);
 	if ((psHousehold->iMoney < (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent) && (psHousehold->uiWeeksOwed != 0))
 	{
@@ -1150,6 +1154,10 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		{
 			return DoTrouble(uiWho, psStep);
 		}
+		if ((psStep->uiAct >= PAC_FetchThing) && (psStep->uiAct <= PAC_PutAway))
+		{
+			return DoBelongings(uiWho, psStep);
+		}
 		return CCreatureWorld::DoAct(uiWho, psStep, uiOffer);
 	}
 }
@@ -1289,7 +1297,7 @@ void CPersonWorld::AddLitter(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's left at home is somebody's to tidy.  Anywhere else it's gone.
+// What's left at home is somebody's to tidy.  Anywhere else it's gone, but for what they own.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Drop(uint16 uiWho)
@@ -1300,7 +1308,11 @@ void CPersonWorld::Drop(uint16 uiWho)
 	psHousehold = GetHouseholdOf(uiWho);
 	for (uiItem = mpItems->GetFirstCarried(uiWho); uiItem != ITEM_NONE; uiItem = mpItems->GetFirstCarried(uiWho))
 	{
-		if (IsHome(uiWho) && ((psHousehold->uiLitter == 0) || psHousehold->sLitter.Is(GetPlace(uiWho))))
+		if (mpItems->GetKind(uiItem) == PIT_Valuable)
+		{
+			PutAway(uiWho);
+		}
+		else if (IsHome(uiWho) && ((psHousehold->uiLitter == 0) || psHousehold->sLitter.Is(GetPlace(uiWho))))
 		{
 			mpItems->PutDown(uiItem, GetPlace(uiWho));
 			psHousehold->sLitter = GetPlace(uiWho);

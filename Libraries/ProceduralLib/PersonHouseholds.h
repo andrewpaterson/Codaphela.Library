@@ -66,18 +66,20 @@ struct SHousehold
 	uint8	uiPeople;
 	uint8	uiWeeksOwed;
 	uint8	uiMoves;				//How often they've moved home.
-	uint8	uiPledges;				//Things of theirs at a pawn shop.
+	uint8	uiLooked;				//The day that one of them last went to buy something, by its lowest eight bits.
 	uint16	uiDebt;					//To a moneylender.
 	uint16	auiClaimed[PCH_Num];	//Until when somebody has each of the chores in hand,
 	uint16	auiClaimer[PCH_Num];	//and who.
-	uint16	uiPad;
+	uint16	uiPledgedOn;			//The day that something was last taken to a pawn shop.
 	SPlace	sLitter;				//Where something was left lying,
 	uint32	uiLitter;				//how many times, 0 for nowhere.
 	uint32	uiLarder;				//Holders of items.
 	uint32	uiBin;
+	uint32	uiThings;				//The holder of what they own.  It's of the household's number, and stays when there isn't one of it.
+	uint32	uiPledged;				//The same, of what they own that's at a pawn shop.
 };
 
-DATA_OF_FIXED_WIDTH(SHousehold, 56);
+DATA_OF_FIXED_WIDTH(SHousehold, 64);
 
 
 enum ERentWeek

@@ -42,6 +42,8 @@
 #define FRIEND_THERE		14
 #define NOISE_LIKED			12
 #define MONEY_NONE_LEFT		12
+#define MONEY_FOR_RENT		150		//With this in hand and rent owed, nobody pawns anything.
+#define BUY_STRENGTH		29
 #define DEBT_MOST			60000
 #define TIE_NEW				12
 
@@ -176,21 +178,28 @@ void CPersonWorld::FindCare(uint16 uiWho, SWant* psWant)
 void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 {
 	SHousehold*	psHousehold;
+	uint32		uiPledge;
+	uint16		uiHousehold;
 
 	if (!IsFreeToGo(uiWho) || (GetCreature(uiWho)->uiAge < CAG_Grown) || (GetHouseholdOf(uiWho)->uiFirst != uiWho))
 	{
 		return;
 	}
 	psHousehold = GetHouseholdOf(uiWho);
-	if ((psHousehold->uiPledges > 0) && (psHousehold->uiWeeksOwed == 0) && (psHousehold->iMoney >= PLEDGE_COSTS * 5))
+	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	uiPledge = (psHousehold->uiWeeksOwed == 0) ? FindToRedeem(uiHousehold) : ITEM_NONE;
+	if (uiPledge != ITEM_NONE)
 	{
-		WantOffer(uiWho, PTA_Pawn, REDEEM_STRENGTH, BL_Duty, PDU_Money, psWant);
+		WantOffer(uiWho, PTA_Redeem, REDEEM_STRENGTH, BL_Duty, PDU_Money, psWant);
 	}
-	else if ((psHousehold->iMoney >= MONEY_NONE_LEFT) && ((psHousehold->uiWeeksOwed == 0) || (psHousehold->iMoney >= PLEDGE_COSTS * 2)))
+	else if ((psHousehold->iMoney >= MONEY_NONE_LEFT) && ((psHousehold->uiWeeksOwed == 0) || (psHousehold->iMoney >= MONEY_FOR_RENT)))
 	{
-		return;
+		if (IsTimeToBuy(uiHousehold))
+		{
+			WantOffer(uiWho, PTA_BuyThing, BUY_STRENGTH, BL_Duty, PDU_Thing, psWant);
+		}
 	}
-	else if (psHousehold->uiPledges < PLEDGES_MOST)
+	else if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Pawn) || (FindToPawn(uiHousehold) != ITEM_NONE))
 	{
 		WantOffer(uiWho, PTA_Pawn, MONEY_STRENGTH, BL_Duty, PDU_Money, psWant);
 	}
@@ -266,9 +275,6 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 		psPerson->uiHabits |= HABIT_PRAYED;
 		Meet(uiWho, CN_Fun, CREATURE_FUN);
 		return true;
-	case PAC_Pawn:
-		Pawn(uiWho);
-		return true;
 	case PAC_Borrow:
 		if (GetHouseholdOf(uiWho)->uiDebt == 0)
 		{
@@ -281,30 +287,6 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 		return true;
 	default:
 		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// One more thing of theirs, or one that's there already back if they can well pay
-// for it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Pawn(uint16 uiWho)
-{
-	SHousehold*	psHousehold;
-
-	psHousehold = GetHouseholdOf(uiWho);
-	if ((psHousehold->uiPledges > 0) && (psHousehold->iMoney >= PLEDGE_COSTS * 4))
-	{
-		mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, PLEDGE_COSTS);
-		psHousehold->uiPledges--;
-	}
-	else if (psHousehold->uiPledges < PLEDGES_MOST)
-	{
-		mpHouseholds->Earn(GetPerson(uiWho)->uiHousehold, PLEDGE_WORTH);
-		psHousehold->uiPledges++;
 	}
 }
 

@@ -1,0 +1,507 @@
+//////////////////////////////////////////////////////////////////////////
+//
+// ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+// 
+// Copyright (c) 2026 Andrew Paterson
+// 
+// This file is part of The Codaphela Project: Codaphela ProceduralLib
+// 
+// Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Lesser General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+// 
+// Codaphela ProceduralLib is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Lesser General Public License for more details.
+// 
+// You should have received a copy of the GNU Lesser General Public License
+// along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+// 
+// ** ------------------------------------------------------------------------
+//
+//////////////////////////////////////////////////////////////////////////
+#include "PersonWorld.h"
+
+
+#define PLEDGE_LEAST		40		//What they'd get for a thing at a pawn shop, for it to be worth the walk if there's something better.
+#define PLEDGE_SPARE		5		//How many times what it costs they have in hand, to get back something they pawned.
+#define RENT_WEEKS_KEPT		4		//How many weeks' rent stay in hand when something's bought,
+#define MONEY_KEPT			60		//and what else does.
+#define MONEY_A_THING		2		//What's over is this many times what they'd give for one thing.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of the kinds of thing that the town has.  False if there isn't one of that number.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it's something that they'd want, if they haven't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsThingFor(uint16 uiHousehold, uint8 uiThing)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The holder of what the shop there has to sell, or ITEM_NONE.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindShelf(SPlace sPlace)
+{
+	return ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a household owns that's at home isn't what it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::ThingsChanged(uint16 uiHousehold)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every household has them, with something in them or not.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::AddThingHolders(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	SPlace		sNowhere;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	if (psHousehold->uiThings == ITEM_NONE)
+	{
+		sNowhere.Init(0, 0);
+		psHousehold->uiThings = mpItems->AddHolder(sNowhere, HOLDER_THINGS, THINGS_ROOM);
+		psHousehold->uiPledged = mpItems->AddHolder(sNowhere, HOLDER_PLEDGED, THINGS_ROOM);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The kinds of thing that they've at home, a bit for each.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CPersonWorld::GetThings(uint16 uiHousehold)
+{
+	uint64	uiThings;
+	uint32	uiItem;
+
+	uiThings = 0;
+	for (uiItem = mpItems->GetFirstHeld(mpHouseholds->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	{
+		uiThings |= (uint64)1 << mpItems->GetState(uiItem);
+	}
+	return uiThings;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False if there's no room for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::AddThing(uint16 uiHousehold, uint8 uiThing)
+{
+	if (mpItems->AddHeld(PIT_Valuable, uiThing, mpHouseholds->Get(uiHousehold)->uiThings) == ITEM_NONE)
+	{
+		return false;
+	}
+	ThingsChanged(uiHousehold);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetWorth(uint32 uiItem)
+{
+	SThingTerms	sTerms;
+
+	return GetThingTerms(mpItems->GetState(uiItem), &sTerms) ? sTerms.uiWorth : (uint16)0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// To get it back.  A pawn shop gives half of what a thing's worth.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetPledgeCost(uint32 uiItem) { return (uint16)(((uint32)GetWorth(uiItem) * 5) >> 3); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they'd miss least, if it fetches enough, or else what fetches most, of what one of them can carry.  ITEM_NONE if they've nothing,
+// or if the pawn shop has enough of theirs already.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindToPawn(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	SThingTerms	sTerms;
+	uint32		uiItem;
+	uint32		uiBest;
+	uint16		uiGets;
+	uint16		uiBestGets;
+	bool		bBetter;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	uiBest = ITEM_NONE;
+	uiBestGets = 0;
+	if (CountHeld(psHousehold->uiPledged, PIT_Valuable) >= PLEDGES_MOST)
+	{
+		return ITEM_NONE;
+	}
+	for (uiItem = mpItems->GetFirstHeld(psHousehold->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	{
+		if (!GetThingTerms(mpItems->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful))
+		{
+			continue;
+		}
+		uiGets = (uint16)(sTerms.uiWorth >> 1);
+		bBetter = (uiBestGets < PLEDGE_LEAST) ? (uiGets > uiBestGets) : ((uiGets >= PLEDGE_LEAST) && (uiGets < uiBestGets));
+		if (bBetter)
+		{
+			uiBest = uiItem;
+			uiBestGets = uiGets;
+		}
+	}
+	return uiBest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What costs least of what's theirs at a pawn shop, if they can well pay for it.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindToRedeem(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint32		uiItem;
+	uint32		uiBest;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	uiBest = ITEM_NONE;
+	for (uiItem = mpItems->GetFirstHeld(psHousehold->uiPledged); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	{
+		if ((uiBest == ITEM_NONE) || (GetPledgeCost(uiItem) < GetPledgeCost(uiBest)))
+		{
+			uiBest = uiItem;
+		}
+	}
+	return ((uiBest != ITEM_NONE) && (psHousehold->iMoney >= (int32)GetPledgeCost(uiBest) * PLEDGE_SPARE)) ? uiBest : ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they'd give for one thing at most, which is little of what they have, as there's rent to pay and a better home to save for.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::GetToSpend(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	return (psHousehold->iMoney - (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent * RENT_WEEKS_KEPT - MONEY_KEPT) / MONEY_A_THING;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsThingWanted(uint16 uiHousehold, uint8 uiThing, uint64 uiHas, int32 iMost)
+{
+	SThingTerms	sTerms;
+
+	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetThingTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && (sTerms.uiSize <= TZ_Armful) && IsThingFor(uiHousehold, uiThing);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they owe nobody anything, haven't looked for some days, and have the money for something that they'd like and haven't got.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsTimeToBuy(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint64		uiHas;
+	uint8		uiThing;
+	int32		iMost;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	iMost = GetToSpend(uiHousehold);
+	if ((iMost <= 0) || (psHousehold->uiDebt != 0) || (psHousehold->uiWeeksOwed != 0) || ((uint8)(muiDay - psHousehold->uiLooked) < BUY_DAYS))
+	{
+		return false;
+	}
+	uiHas = GetThings(uiHousehold);
+	for (uiThing = 0; uiThing < VALUABLES_MOST; uiThing++)
+	{
+		if (IsThingWanted(uiHousehold, uiThing, uiHas, iMost))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::DoBelongings(uint16 uiWho, const STaskStep* psStep)
+{
+	switch (psStep->uiAct)
+	{
+	case PAC_FetchThing:
+		return FetchThing(uiWho);
+	case PAC_Pawn:
+		return Pawn(uiWho);
+	case PAC_Redeem:
+		return Redeem(uiWho);
+	case PAC_BuyThing:
+		return BuyThing(uiWho);
+	case PAC_PutAway:
+		return PutAway(uiWho);
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they're to pawn, from among what's at home.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::FetchThing(uint16 uiWho)
+{
+	uint32	uiItem;
+
+	uiItem = FindToPawn(GetPerson(uiWho)->uiHousehold);
+	if ((uiItem == ITEM_NONE) || !mpItems->PickUp(uiItem, uiWho))
+	{
+		return false;
+	}
+	ThingsChanged(GetPerson(uiWho)->uiHousehold);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::Pawn(uint16 uiWho)
+{
+	SHousehold*	psHousehold;
+	uint32		uiItem;
+
+	psHousehold = GetHouseholdOf(uiWho);
+	uiItem = mpItems->FindCarried(uiWho, PIT_Valuable);
+	if ((uiItem == ITEM_NONE) || !mpItems->PutIn(uiItem, psHousehold->uiPledged))
+	{
+		return false;
+	}
+	mpItems->GetHolder(psHousehold->uiPledged)->sPlace = GetPlace(uiWho);
+	mpHouseholds->Earn(GetPerson(uiWho)->uiHousehold, (uint16)(GetWorth(uiItem) >> 1));
+	psHousehold->uiPledgedOn = muiDay;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::Redeem(uint16 uiWho)
+{
+	uint32	uiItem;
+	uint16	uiCost;
+
+	uiItem = FindToRedeem(GetPerson(uiWho)->uiHousehold);
+	if (uiItem == ITEM_NONE)
+	{
+		return false;
+	}
+	uiCost = GetPledgeCost(uiItem);
+	return mpItems->PickUp(uiItem, uiWho) && mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, uiCost);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The best there that they'd have.  If there's nothing they don't go again for some days either.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::BuyThing(uint16 uiWho)
+{
+	uint64	uiHas;
+	uint32	uiShelf;
+	uint32	uiItem;
+	uint32	uiBest;
+	uint16	uiHousehold;
+	uint16	uiCost;
+	int32	iMost;
+
+	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	mpHouseholds->Get(uiHousehold)->uiLooked = (uint8)muiDay;
+	uiShelf = FindShelf(GetPlace(uiWho));
+	if (uiShelf == ITEM_NONE)
+	{
+		return false;
+	}
+	uiHas = GetThings(uiHousehold);
+	iMost = GetToSpend(uiHousehold);
+	uiBest = ITEM_NONE;
+	for (uiItem = mpItems->GetFirstHeld(uiShelf); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	{
+		if (IsThingWanted(uiHousehold, mpItems->GetState(uiItem), uiHas, iMost) && ((uiBest == ITEM_NONE) || (GetWorth(uiItem) > GetWorth(uiBest))))
+		{
+			uiBest = uiItem;
+		}
+	}
+	if (uiBest == ITEM_NONE)
+	{
+		return false;
+	}
+	uiCost = GetWorth(uiBest);
+	return mpItems->PickUp(uiBest, uiWho) && mpHouseholds->Spend(uiHousehold, uiCost);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// All that they're carrying which somebody can own.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::PutAway(uint16 uiWho)
+{
+	uint32	uiItem;
+	uint16	uiHousehold;
+	bool	bAny;
+
+	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	bAny = false;
+	for (uiItem = mpItems->FindCarried(uiWho, PIT_Valuable); uiItem != ITEM_NONE; uiItem = mpItems->FindCarried(uiWho, PIT_Valuable))
+	{
+		if (!mpItems->PutIn(uiItem, mpHouseholds->Get(uiHousehold)->uiThings))
+		{
+			mpItems->Remove(uiItem);
+		}
+		bAny = true;
+	}
+	if (bAny)
+	{
+		ThingsChanged(uiHousehold);
+	}
+	return bAny;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they haven't come back for is the shop's, which has it on its shelves if there's room.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::SellPledges(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint32		uiItem;
+	uint32		uiShelf;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	uiItem = mpItems->GetFirstHeld(psHousehold->uiPledged);
+	if ((uiItem == ITEM_NONE) || ((uint16)(muiDay - psHousehold->uiPledgedOn) < PLEDGE_DAYS))
+	{
+		return;
+	}
+	uiShelf = FindShelf(mpItems->GetHolder(psHousehold->uiPledged)->sPlace);
+	for (; uiItem != ITEM_NONE; uiItem = mpItems->GetFirstHeld(psHousehold->uiPledged))
+	{
+		if ((uiShelf == ITEM_NONE) || !mpItems->PutIn(uiItem, uiShelf))
+		{
+			mpItems->Remove(uiItem);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Somebody's gone from one household to the other, and takes what's theirs of what's at home, or all there is if they were the last.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers)
+{
+	SHousehold*	psFrom;
+	SHousehold*	psTo;
+
+	psFrom = mpHouseholds->Get(uiFrom);
+	psTo = mpHouseholds->Get(uiTo);
+	MoveThings(psFrom->uiThings, psTo->uiThings, iSharers);
+	if ((psFrom->uiPeople == 0) && (mpItems->GetFirstHeld(psFrom->uiPledged) != ITEM_NONE))
+	{
+		MoveThings(psFrom->uiPledged, psTo->uiPledged, 1);
+		mpItems->GetHolder(psTo->uiPledged)->sPlace = mpItems->GetHolder(psFrom->uiPledged)->sPlace;
+		psTo->uiPledgedOn = psFrom->uiPledgedOn;
+	}
+	ThingsChanged(uiFrom);
+	ThingsChanged(uiTo);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of every iEach.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach)
+{
+	uint32	uiItem;
+	uint32	uiNext;
+	int32	i;
+
+	i = 0;
+	for (uiItem = mpItems->GetFirstHeld(uiFrom); uiItem != ITEM_NONE; uiItem = uiNext)
+	{
+		uiNext = mpItems->GetNext(uiItem);
+		i++;
+		if ((i % iEach == 0) && !mpItems->PutIn(uiItem, uiTo) && (iEach == 1))
+		{
+			mpItems->Remove(uiItem);
+		}
+	}
+}
+

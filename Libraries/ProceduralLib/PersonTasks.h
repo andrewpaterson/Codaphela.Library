@@ -81,7 +81,7 @@ enum EPersonTask
 	PTA_Haircut,
 	PTA_SeeMedic,
 	PTA_BuyMedicine,	//By those who can't pay a medic.
-	PTA_Pawn,			//Or get back what they pawned.
+	PTA_Pawn,
 	PTA_BorrowMoney,	//Of a moneylender.
 	PTA_HangAbout,		//As teens do.
 	PTA_LieInWard,		//Those who are very ill, for some hours.
@@ -111,6 +111,8 @@ enum EPersonTask
 	PTA_MoveHome,		//With a bag, to live there.
 	PTA_AwaitWork,		//They've come too early.
 	PTA_MeetUp,			//With a friend, where the two said that they'd wait for each other.
+	PTA_Redeem,			//What they pawned.
+	PTA_BuyThing,		//That isn't food.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -141,7 +143,6 @@ enum EPersonAct
 	PAC_Cards,				//They've won twice their stake, or nothing.
 	PAC_Treated,			//They're well again.
 	PAC_Medicine,			//They'll be ill for half as long.
-	PAC_Pawn,
 	PAC_Borrow,
 	PAC_Prayed,
 	PAC_Mix,				//With somebody who's there for the same, and may be a friend from then on.
@@ -153,7 +154,12 @@ enum EPersonAct
 	PAC_Catch,				//False if they've got away.
 	PAC_Pack,				//Their part of the food, in a bag.  False if they aren't to move.
 	PAC_MoveIn,				//They live there from then on.  False if they can't any more.
-	PAC_Own = CAC_Own + 32,
+	PAC_FetchThing,			//The first of CPersonWorld::DoBelongings's: what they're to pawn.  False if there's nothing.
+	PAC_Pawn,
+	PAC_Redeem,				//Into their hands.  False if they can't.
+	PAC_BuyThing,			//The same.  False if there's nothing there for them.
+	PAC_PutAway,			//Among what their household owns.
+	PAC_Own = CAC_Own + 48,
 };
 
 
@@ -196,6 +202,7 @@ enum EPersonItem
 	PIT_Sack,
 	PIT_Washing,
 	PIT_Drink,			//In its glass.
+	PIT_Valuable,		//Something that's owned: its state says what, by the town's numbers.
 	PIT_Own = 32,		//A town's own, its clothes among them.
 };
 
@@ -237,6 +244,7 @@ bool	IsTaskOutdoors(uint16 uiTask);
 bool	IsTaskUndressed(uint16 uiTask);
 bool	IsTaskSocial(uint16 uiTask);
 bool	IsTaskForAge(uint16 uiTask, uint8 uiAge);
+uint16	GetTaskOffered(uint16 uiTask);
 
 
 #endif // __PERSON_TASKS_H__

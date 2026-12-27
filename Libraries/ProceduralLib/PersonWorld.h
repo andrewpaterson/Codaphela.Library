@@ -84,6 +84,7 @@ enum EPersonDuty
 	PDU_Wanted,		//Whom the police are after.
 	PDU_Caught,
 	PDU_Move,		//They live somewhere else from now on.
+	PDU_Thing,		//That they'd like to have.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -94,11 +95,33 @@ enum EPersonDuty
 #define SHOPPING_MEALS		14		//In one bag.
 #define PRICE_OF_MEAL		4		//To cook at home.
 #define MEALS_FOR_NOTHING	3		//What those with no money are given.
-#define PLEDGE_WORTH		60		//What a pawn shop gives for a thing,
-#define PLEDGE_COSTS		75		//and wants for it again.
-#define PLEDGES_MOST		3
+#define HOLDER_THINGS		0x40	//Kinds of item holder.  A town's own are under these.
+#define HOLDER_PLEDGED		0x41
+#define BUY_DAYS			5		//At least, from a household's going to buy something to its going again.
+#define PLEDGES_MOST		3		//How many things of a household's a pawn shop has at once,
+#define PLEDGE_DAYS			28		//and for how long, before it sells them.
+#define THINGS_ROOM			60		//How many a household owns at most.
+#define VALUABLES_MOST		64		//How many kinds of thing there can be to own.
 #define LOAN				200		//A moneylender's,
 #define LOAN_OWED			240		//and what's owed for it from the first day.
+
+
+//How much it takes to carry off what somebody owns.
+enum EThingSize
+{
+	TZ_Pocket,
+	TZ_Armful,
+	TZ_ForTwo,
+	TZ_Vanload,
+};
+
+
+//A kind of thing to own.
+struct SThingTerms
+{
+	uint16	uiWorth;
+	uint8	uiSize;		//EThingSize.
+};
 
 
 //What there is to a person beside the creature they are.
@@ -335,6 +358,15 @@ public:
 	virtual bool		IsLetByBed(uint16 uiDwelling);
 	virtual bool		FindDwellingPlace(uint16 uiDwelling, SPlace* psDest);
 	virtual void		LearnWays(uint16 uiHousehold);
+	virtual bool		GetThingTerms(uint8 uiThing, SThingTerms* psDest);
+	virtual bool		IsThingFor(uint16 uiHousehold, uint8 uiThing);
+	virtual uint32		FindShelf(SPlace sPlace);
+	virtual void		ThingsChanged(uint16 uiHousehold);
+
+	uint64				GetThings(uint16 uiHousehold);
+	bool				AddThing(uint16 uiHousehold, uint8 uiThing);
+	uint16				GetWorth(uint32 uiItem);
+	uint16				GetPledgeCost(uint32 uiItem);
 
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
@@ -417,7 +449,21 @@ protected:
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
-	void				Pawn(uint16 uiWho);
+	bool				DoBelongings(uint16 uiWho, const STaskStep* psStep);
+	void				AddThingHolders(uint16 uiHousehold);
+	uint32				FindToPawn(uint16 uiHousehold);
+	uint32				FindToRedeem(uint16 uiHousehold);
+	int32				GetToSpend(uint16 uiHousehold);
+	bool				IsThingWanted(uint16 uiHousehold, uint8 uiThing, uint64 uiHas, int32 iMost);
+	bool				IsTimeToBuy(uint16 uiHousehold);
+	bool				FetchThing(uint16 uiWho);
+	bool				Pawn(uint16 uiWho);
+	bool				Redeem(uint16 uiWho);
+	bool				BuyThing(uint16 uiWho);
+	bool				PutAway(uint16 uiWho);
+	void				SellPledges(uint16 uiHousehold);
+	void				ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers);
+	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach);
 	void				PayDebt(uint16 uiHousehold);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);

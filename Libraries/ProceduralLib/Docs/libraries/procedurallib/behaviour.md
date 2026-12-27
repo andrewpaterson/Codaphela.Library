@@ -287,8 +287,8 @@ hospital's bed until they're well ([`CPersonWorld::FindCare`]). What's done in c
 are at it side by side get to know each other ([`CPersonWorld::Mix`]). Each task is for some ages only
 ([`IsTaskForAge`]).
 
-A household with nothing left pawns something of theirs ([`CPersonWorld::FindMoney`]), up to [`PLEDGES_MOST`] times, and
-gets it back for more than it fetched when they can well pay for it. With nothing more to pawn they borrow from a
+A household with nothing left pawns something that it owns ([`CPersonWorld::FindMoney`]), up to [`PLEDGES_MOST`] things at
+a time (see "What people own"). With nothing more to pawn they borrow from a
 moneylender, who takes half of what they have each week and adds a tenth to the rest ([`CPersonWorld::PayDebt`]).
 
 Before they do something they dress for it ([`EPersonDress`]), if they aren't, for the same reason and just as strongly.
@@ -315,6 +315,33 @@ A town adds the rest: where things are ([`EPersonAt`], by `FindAt`), what an off
 which places look after whoever's in them without its being shown ([`CPersonWorld::IsServed`]), and what's done when a
 household moves ([`CPersonWorld::Settle`]).
 
+### What people own
+
+`PersonBelongings.cpp` is what a household has that's worth something: a radio, a watch, whatever a world says there is.
+Each is an item, a `PIT_Valuable`, whose state says which of the world's things it is. [`CPersonWorld::GetThingTerms`] says
+what one's worth and how big it is ([`EThingSize`]). There can be [`VALUABLES_MOST`] kinds, and a household has one of each
+at most, so [`CPersonWorld::GetThings`] is a number with a bit for each.
+
+A household has two holders for as long as its number's in use: what's at home (`SHousehold::uiThings`), and what's at a
+pawnshop and still theirs (`SHousehold::uiPledged`).
+
+* **Pawning.** Somebody fetches the thing worth least that brings in enough, carries it there, and gets half of what it's
+  worth. Nobody pawns what takes two to carry.
+* **Getting it back.** It costs five eighths of its worth, and they go when they've five times that
+  ([`CPersonWorld::GetPledgeCost`]).
+* **Not getting it back.** After [`PLEDGE_DAYS`] days it's the shop's to sell.
+* **Buying.** Every [`BUY_DAYS`] days or more, those who owe nobody anything look for something that they'd like and
+  haven't got. They keep four weeks' rent back, and spend no more than half of the rest. They take the best on the shelf
+  and carry it home.
+* **Moving and parting.** Everything goes with a household that moves. Whoever leaves one takes their part.
+
+A world overrides four functions for this, and nobody owns anything in one that doesn't:
+
+* `GetThingTerms`: what each thing is worth, and its size.
+* `IsThingFor`: whether a household would like one.
+* `FindShelf`: the holder of what's sold at a place.
+* `ThingsChanged`: something's come or gone at a household's home, which may be seen there.
+
 ### Couples
 
 `PersonCouples.cpp` is how two people come to live together, and stop. An [`SCouple`] is two who are together, whether
@@ -334,7 +361,7 @@ them asks, so everything that looks for a partner finds one ([`CPersonWorld::Get
   for some weeks.
 
 Whoever moves has an [`SMove`], and walks there with a bag in their own time ([`PTA_MoveHome`]). If they haven't found the
-time in two days they're there all the same. They bring their part of the money and of what's owed, and the children who
+time in two days they're there all the same. They bring their part of the money, of what they own and of what's owed, and the children who
 are theirs alone. A home is looked for near where they work (`FindEmptyHome`). A bed that's left in a home that's let by the
 bed is let again each week.
 

@@ -142,9 +142,13 @@ uint16 CHouseholds::GetMember(uint16 uiHousehold, uint8 uiMember)
 //////////////////////////////////////////////////////////////////////////
 uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney)
 {
-	uint8	ui;
+	SHousehold*	psHousehold;
+	uint8		ui;
 
-	StartHousehold(masHouseholds.Add(), uiDwelling, uiFirst, uiPeople, iMoney);
+	psHousehold = masHouseholds.Add();
+	psHousehold->uiThings = ITEM_NONE;
+	psHousehold->uiPledged = ITEM_NONE;
+	StartHousehold(psHousehold, uiDwelling, uiFirst, uiPeople, iMoney);
 	for (ui = 0; ui < uiPeople; ui++)
 	{
 		SetNext((uint16)(uiFirst + ui), (ui + 1 < uiPeople) ? (uint16)(uiFirst + ui + 1) : (uint16)BEHAVIOUR_NONE);
@@ -156,7 +160,7 @@ uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
+// All but the holders of what it owns, which are of its number.
 //
 //////////////////////////////////////////////////////////////////////////
 void CHouseholds::StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney)
@@ -169,14 +173,14 @@ void CHouseholds::StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uin
 	psHousehold->uiPeople = uiPeople;
 	psHousehold->uiWeeksOwed = 0;
 	psHousehold->uiMoves = 0;
-	psHousehold->uiPledges = 0;
+	psHousehold->uiLooked = 0;
 	psHousehold->uiDebt = 0;
 	for (ui = 0; ui < PCH_Num; ui++)
 	{
 		psHousehold->auiClaimed[ui] = 0;
 		psHousehold->auiClaimer[ui] = uiFirst;
 	}
-	psHousehold->uiPad = 0;
+	psHousehold->uiPledgedOn = 0;
 	psHousehold->sLitter.Init(0, 0);
 	psHousehold->uiLitter = 0;
 	psHousehold->uiLarder = ITEM_NONE;
@@ -200,6 +204,8 @@ uint16 CHouseholds::Open(uint16 uiDwelling, uint16 uiNow)
 	if (uiHousehold == NumHouseholds())
 	{
 		masHouseholds.Add();
+		Get(uiHousehold)->uiThings = ITEM_NONE;
+		Get(uiHousehold)->uiPledged = ITEM_NONE;
 	}
 	StartHousehold(Get(uiHousehold), uiDwelling, BEHAVIOUR_NONE, 0, 0);
 	for (ui = 0; ui < PCH_Num; ui++)
