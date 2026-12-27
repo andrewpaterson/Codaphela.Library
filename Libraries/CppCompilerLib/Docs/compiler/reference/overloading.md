@@ -530,7 +530,7 @@ constructor is deleted (`#!case OverDeletedMoveNotCandidate`).
 
 <!-- tests OverBestTemplateAndNonTemplate OverBestAmbiguousRefused OverBestEachArgumentNoWorse
 OverTemplateLessQualifiedParameter TestCPPOverloadsFunctionReferenceKinds
-TestCPPOverloadsRepeatedDefault -->
+TestCPPOverloadsRepeatedDefault OverTemplateBeside* OverTemplateCrossesFunction* -->
 
 Of two viable functions, `F1` is better than `F2` when no argument's conversion is worse for `F1`
 than for `F2` (the implicit object argument of a static member function compared as neither better
@@ -560,6 +560,23 @@ specialised `G(T*)` (`#!case OverBestTemplateAndNonTemplate`).  Two templates' i
 arguments convert differently are told apart by the conversions before specialisation: with
 `k(volatile A<T>*)` and `k(A<T>*)`, and `m(const A<T>*)` and `m(A<T>*)`, an `A<int>*` calls the less
 qualified of each (`#!case OverTemplateLessQualifiedParameter`).
+
+A template's instance is compared with each function of the name in this way
+([`CCPPOverloads::ChooseWithInstance`]).  With `template<class T> int F(T, int)` and
+`int F(long, long)`, `F(1, 2L)` is ambiguous, whichever is declared first: the template is better for
+the first argument and the function for the second (`#!case OverTemplateCrossesFunctionRefused`,
+`#!case OverTemplateCrossesFunctionBeforeRefused`,
+`#!case OverTemplateCrossesFunctionReferenceRefused`).  So it is in a template's instance
+(`#!case OverTemplateCrossesFunctionInInstanceRefused`); in a function template's type it takes that
+template out of its call (`#!case OverTemplateCrossesFunctionSfinae`).
+
+Where two functions are ambiguous between themselves, a template that is better than both is called
+(`#!case OverTemplateBesideFunctions`), and one that isn't leaves the call ambiguous
+(`#!case OverTemplateBesideAmbiguousFunctionsRefused`).  A deleted function that takes the arguments
+as well as the template is chosen, and the call refused
+(`#!case OverTemplateBesideDeletedFunctionRefused`).  The functions and templates that are only in
+the arguments' namespaces are compared together too (`#!case OverTemplateBesideFunctionsOfNamespace`,
+`#!case OverTemplateCrossesFunctionOfNamespaceRefused`).
 
 A function whose default argument made it viable, found by two declarations that each give that
 default (`extern "C" int f(int = 5)` in two namespaces, both named by using-declarations), makes
@@ -1351,8 +1368,6 @@ The compiler accepts these, which C++14 refuses:
   [differential testing](../design/differential.md#findings) found `F(A)` beside `F(B&)` losing).
 - Two user-defined conversion sequences that use different functions, told apart by their second
   conversions ([User-defined and ellipsis conversions](#user-defined-and-ellipsis-conversions)).
-- A call that a function and a function template take, each better in one argument: `F(1, 2L)` of
-  `template<class T> int F(T, int)` and `int F(long, long)` calls the second (tried).
 - An operator function where C++14 finds it ambiguous with a built-in operator
   ([Operators in expressions](#operators-in-expressions)).
 - A default argument found twice that made the function viable

@@ -237,6 +237,8 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	size						uiErrors;
 	bool						bInlineMemcpy;
 	bool						bOperatorTemplate;
+	bool						bAmbiguous;
+	bool						bFunctionTakes;
 	int64						lliName;
 
 	pcCallee = pcCall->mpcCallee->WithoutParentheses();
@@ -290,10 +292,12 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		//A function of the name that isn't a template's, and takes the arguments as they are, is the better match
 		//than any template's instance.  [over.match.best] 2.4
 		pcFunction = NULL;
+		bFunctionTakes = false;
 		if (!papcExplicit)
 		{
 			mpcDiagnostics->BeginSilentTrial();
 			pcFunction = mcOverloads.FindNamedFunction(pcName, pcSymbol->mlliName, pcBound->mpapcArguments, pcCall);
+			bFunctionTakes = mcOverloads.mbFunctionTakes;
 			mpcDiagnostics->EndSilentTrial();
 			if (pcFunction && TakesAsTheyAre(pcFunction, pcBound->mpapcArguments))
 			{
@@ -310,30 +314,30 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 			mpcDiagnostics->Error(pcCallee, "The function template has not been defined");
 			return;
 		}
-		if (mcOverloads.mbAmbiguousTemplate && (!pcFunction || !mcOverloads.TemplateTakes(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall, NULL) || !mcOverloads.IsBetterFunction(pcFunction, mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall), pcBound->mpapcArguments)))
+		bAmbiguous = mcOverloads.mbAmbiguousTemplate;
+		if (bAmbiguous && !bFunctionTakes)
 		{
 			mpcDiagnostics->Error(pcCallee, "The call is ambiguous: function templates that take the arguments as well as each other, neither more specialised");
 			return;
 		}
-		if (pcFunction && !mcOverloads.TemplateTakes(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall, NULL))
+		if (bFunctionTakes && !mcOverloads.TemplateTakes(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall, NULL))
 		{
 			//The template can't be used with the arguments (SFINAE: a default template argument or the function's
 			//type fails), so the function that takes them converted is.  [temp.deduct] 8
-			mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
-			pcBound->meHow = CPPBC_Function;
-			pcBound->mpcFunction = pcFunction;
-			return;
+			pcInstance = NULL;
 		}
-		pcInstance = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall);
-		if (!pcInstance)
+		else
+		{
+			pcInstance = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall);
+			if (!pcInstance)
+			{
+				return;
+			}
+		}
+		pcFunction = bFunctionTakes ? mcOverloads.ChooseWithInstance(pcName, pcSymbol->mlliName, pcBound->mpapcArguments, pcCall, pcInstance, bAmbiguous) : pcInstance;
+		if (!pcFunction)
 		{
 			return;
-		}
-		if (!pcFunction || mcOverloads.IsBetterFunction(pcInstance, pcFunction, pcBound->mpapcArguments))
-		{
-			//The instance, unless the function that isn't a template's takes the arguments as well as it does.
-			//[over.match.best] 1
-			pcFunction = pcInstance;
 		}
 		mpcUnit->GetCheck()->Resolved(pcName, pcFunction);
 		pcBound->meHow = CPPBC_Function;
@@ -420,9 +424,8 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		return;
 	}
 
-	//The name may be a template's as well (declared after the function the name was first): its instance is the
-	//better match when it converts an argument better than the function does and none worse; else the function, which
-	//isn't a template's, is.  [over.match.best] 1
+	//The name may be a template's as well (declared after the function the name was first): its instance is one more
+	//candidate.  [over.match.best] 1
 	//noinspection ListByHand: a chain through a name's other declarations in one scope, from the scope's symbol: no array per name.
 	for (pcDeclaration = pcSymbol->mpcNext; pcDeclaration && (pcDeclaration->meKind != CPPSK_FunctionTemplate); pcDeclaration = pcDeclaration->mpcNext)
 	{
@@ -458,17 +461,26 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	{
 		mpcDiagnostics->BeginSilentTrial();
 		pcFunction = mcOverloads.FindNamedFunction(pcName, lliName, pcBound->mpapcArguments, pcCall);
+		bFunctionTakes = mcOverloads.mbFunctionTakes;
+		pcInstance = NULL;
+		bAmbiguous = false;
 		bInlineMemcpy = pcFunction && mpcUnit->GetBuiltins()->IsInlineMemcpy(lliName, pcBound->mpapcArguments);
 		if (!bInlineMemcpy && (!pcFunction || !TakesAsTheyAre(pcFunction, pcBound->mpapcArguments)))
 		{
+			mcOverloads.mbAmbiguousTemplate = false;
 			pcTemplate = mcOverloads.GetCallTemplate(pcSymbol, lliName, pcCall, pcBound->mpapcArguments, NULL);
+			bAmbiguous = mcOverloads.mbAmbiguousTemplate;
 			pcInstance = pcTemplate ? mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, NULL, pcBound->mpapcArguments, pcCall) : NULL;
-			if (pcInstance && (!pcFunction || mcOverloads.IsBetterFunction(pcInstance, pcFunction, pcBound->mpapcArguments)))
-			{
-				pcFunction = pcInstance;
-			}
 		}
 		mpcDiagnostics->EndSilentTrial();
+		if (pcInstance)
+		{
+			pcFunction = bFunctionTakes ? mcOverloads.ChooseWithInstance(pcName, lliName, pcBound->mpapcArguments, pcCall, pcInstance, bAmbiguous) : mcOverloads.UnambiguousInstance(pcInstance, pcInstance, bAmbiguous, pcCall);
+			if (!pcFunction)
+			{
+				return;
+			}
+		}
 		if (pcFunction)
 		{
 			mpcUnit->GetCheck()->Resolved(pcName, pcFunction);

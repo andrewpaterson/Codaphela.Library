@@ -113,6 +113,7 @@ protected:
 public:
 	bool				mbAmbiguousConversion;	//FindConversion found two as good.
 	bool				mbAmbiguousTemplate;	//ChooseTemplate found two function templates as good and as specialised.
+	bool				mbFunctionTakes;		//The last FindFunction had a function that takes the arguments, though none may be best.
 
 protected:
 
@@ -148,7 +149,8 @@ public:
 	CCPPFunction*			FindFunction(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, CArraySyntax* papcArguments, bool bBases, CCPPSyntax* pcNode, ECPPCalledObject eObject = CPPCO_None, CCPPOverloadScopes* pcNamespaces = NULL, CCPPFunction* pcInstance = NULL);
 	CCPPFunction*			FindFunctionOrInstance(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, CArraySyntax* papcArguments, bool bBases, CCPPSyntax* pcNode, ECPPCalledObject eObject);
 	CCPPFunction*			FindConstructor(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bConverting = false);
-	CCPPFunction*			FindNamedFunction(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
+	CCPPFunction*			FindNamedFunction(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPFunction* pcInstance = NULL);
+	CCPPFunction*			ChooseWithInstance(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPFunction* pcInstance, bool bAmbiguous);
 	CCPPFunction*			FindAddressedFunction(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPSyntax* pcNode, bool* pbOverloaded);
 	void					GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* papsDest);
 	bool					GetMemberTypes(CCPPClass* pcClass, int64 lliName, bool bAddress, CArrayCPP65Types* papsDest);
@@ -182,7 +184,6 @@ public:
 	void					LimitToUse(CCPPSyntax* pcUse, CCPPOverloadScopes* pcNamespaces);
 	bool					IsCandidate(CCPPCandidates* pcCandidates, CCPPFunction* pcFunction);
 	bool					RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArguments, CArraySyntax* papcArguments, int* aiRanks, CArraySyntax* papcDefaults = NULL);
-	bool					IsBetterFunction(CCPPFunction* pcFirst, CCPPFunction* pcSecond, CArraySyntax* papcArguments);
 	int						CompareOperators(CCPPFunction* pcMember, CCPPClass* pcClass, CCPPFunction* pcFree, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, ECPPCalledObject eObject);
 	int						CompareWithBuiltin(ECppTokens eOperator, CCPPFunction* pcFunction, CCPPClass* pcClass, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, ECPPCalledObject eObject);
 	bool					BuiltinRank(CCPPSyntax* pcOperand, SCPP65Type* psType, ECPPContextualTypes eWanted, int* piRank);

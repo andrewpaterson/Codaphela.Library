@@ -88,6 +88,7 @@ void CCPPOverloads::Init(CCPPUnit* pcUnit)
 	mpcBlock = NULL;
 	mbAmbiguousConversion = false;
 	mbAmbiguousTemplate = false;
+	mbFunctionTakes = false;
 }
 
 
@@ -1612,6 +1613,7 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 	bFound = uiLooked > 0;
 	mpcUnit->GetStatistics()->Count(CPPCC_Candidates, uiLooked);
 	mpcUnit->GetStatistics()->Count(CPPCC_CandidatesViable, cCandidates.NumElements());
+	mbFunctionTakes = cCandidates.NumElements() > 0;
 	pcBest = ChooseFunction(&cCandidates, papcArguments, eObject, &bAmbiguous);
 	cCandidates.Kill();
 
@@ -2102,7 +2104,7 @@ bool CCPPOverloads::UsesArgumentLookup(CCPPSyntaxName* pcName)
 // The function a call of a name that isn't a member's means.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::FindNamedFunction(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode)
+CCPPFunction* CCPPOverloads::FindNamedFunction(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPFunction* pcInstance)
 {
 	CCPPOverloadScopes	apcNamespaces;
 	CCPPFunction*		pcFunction;
@@ -2123,10 +2125,26 @@ CCPPFunction* CCPPOverloads::FindNamedFunction(CCPPSyntaxName* pcName, int64 lli
 		GetCallNamespaces(pcName, lliName, papcArguments, &apcNamespaces);
 	}
 	NormaliseNamespaces(&apcNamespaces);
-	pcFunction = FindFunction(NULL, lliName, CPPFK_Function, papcArguments, false, pcNode, CPPCO_None, &apcNamespaces);
+	pcFunction = FindFunction(NULL, lliName, CPPFK_Function, papcArguments, false, pcNode, CPPCO_None, &apcNamespaces, pcInstance);
 	mpcBlock = NULL;
 	apcNamespaces.Kill();
 	return pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function a call of pcName chooses of those of the name and pcInstance
+// (NULL for none), the instance its arguments deduced of the templates of
+// the name, bAmbiguous if two of those are as good.  The instance is
+// compared with each function argument by argument, as they are with each
+// other, so one better for some and worse for others is ambiguous.  NULL,
+// with an error, if none is best.  [over.match.best] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::ChooseWithInstance(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPFunction* pcInstance, bool bAmbiguous)
+{
+	return UnambiguousInstance(FindNamedFunction(pcName, lliName, papcArguments, pcNode, pcInstance), pcInstance, bAmbiguous, pcNode);
 }
 
 
@@ -2140,8 +2158,10 @@ CCPPFunction* CCPPOverloads::FindNamedFunction(CCPPSyntaxName* pcName, int64 lli
 CCPPFunction* CCPPOverloads::FindAssociatedFunction(CCPPSyntaxName* pcName, int64 lliName, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments)
 {
 	CCPPFunction*	pcFunction;
+	CCPPFunction*	pcInstance;
 	CCPPTemplate*	pcTemplate;
 	size			uiErrors;
+	bool			bAmbiguous;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindAssociatedFunction);
 	if ((lliName == -1) || pcName->mbGlobal || pcName->GetQualifier() || (papcArguments->NumElements() == 0) || pcName->GetLast()->mbTemplateArguments)
@@ -2149,14 +2169,19 @@ CCPPFunction* CCPPOverloads::FindAssociatedFunction(CCPPSyntaxName* pcName, int6
 		//(In F<int>(c) the < is an operator, unless F is found without looking where c is from.  [temp.arg.explicit] 8)
 		return NULL;
 	}
+	mpcDiagnostics->BeginSilentTrial();
+	pcTemplate = GetCallTemplate(NULL, lliName, pcCall, papcArguments, NULL);
+	bAmbiguous = mbAmbiguousTemplate;
+	pcInstance = (pcTemplate && TemplateTakes(pcTemplate, NULL, papcArguments, pcCall, NULL)) ? mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, NULL, papcArguments, pcCall) : NULL;
+	mpcDiagnostics->EndSilentTrial();
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
-	pcFunction = FindNamedFunction(pcName, lliName, papcArguments, pcCall);
-	if (pcFunction || (mpcDiagnostics->GetErrors()->NumErrors() != uiErrors))
+	pcFunction = ChooseWithInstance(pcName, lliName, papcArguments, pcCall, pcInstance, bAmbiguous);
+	if (pcFunction || !pcTemplate || pcInstance || (mpcDiagnostics->GetErrors()->NumErrors() != uiErrors))
 	{
 		return pcFunction;
 	}
-	pcTemplate = GetCallTemplate(NULL, lliName, pcCall, papcArguments, NULL);
-	return pcTemplate ? mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, NULL, papcArguments, pcCall) : NULL;
+	//Why the template doesn't take them.
+	return mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, NULL, papcArguments, pcCall);
 }
 
 
@@ -2648,55 +2673,6 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 	}
 	apcTemplates.Kill();
 	return pcFound;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether pcFirst is a better function for the arguments than pcSecond: it
-// converts one of them better and none worse (as CompareTemplates has
-// it).  A template's instance must be, to be called rather than a
-// function of the name that isn't a template's.  [over.match.best] 1
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::IsBetterFunction(CCPPFunction* pcFirst, CCPPFunction* pcSecond, CArraySyntax* papcArguments)
-{
-	SCPP65Type*	apsArguments[CPP_BETTER_FUNCTION_ARGUMENTS];
-	int			aiFirst[CPP_BETTER_FUNCTION_ARGUMENTS];
-	int			aiSecond[CPP_BETTER_FUNCTION_ARGUMENTS];
-	int			iCompared;
-	size		uiArguments;
-	size		i;
-	bool		bBetter;
-
-	uiArguments = papcArguments ? papcArguments->NumElements() : 0;
-	if (uiArguments > CPP_BETTER_FUNCTION_ARGUMENTS)
-	{
-		return true;
-	}
-	for (i = 0; i < uiArguments; i++)
-	{
-		apsArguments[i] = mpcUnit->GetTypeChecker()->TypeOf(papcArguments->GetPtr(i));
-	}
-	if (!RankArguments(pcSecond, apsArguments, papcArguments, aiSecond))
-	{
-		return true;
-	}
-	if (!RankArguments(pcFirst, apsArguments, papcArguments, aiFirst))
-	{
-		return false;
-	}
-	bBetter = false;
-	for (i = 0; i < uiArguments; i++)
-	{
-		iCompared = CompareConversions(aiFirst[i], ParameterAt(pcFirst, i), aiSecond[i], ParameterAt(pcSecond, i), papcArguments->GetPtr(i));
-		if (iCompared < 0)
-		{
-			return false;
-		}
-		bBetter |= iCompared > 0;
-	}
-	return bBetter;
 }
 
 
