@@ -24,6 +24,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/MaterialImage.h"
 #include "RenderLib/TextureLevels.h"
+#include "VulkanPipeline.h"
 #include "VulkanShaders.h"
 #include "VulkanRenderer.h"
 #include "VulkanTexture.h"
@@ -858,33 +859,16 @@ VkShaderModule CVulkanRenderer::CreateShader(const uint32* puiCode, size uiSize)
 //////////////////////////////////////////////////////////////////////////
 VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend, bool bEdges)
 {
-	VkPipelineShaderStageCreateInfo				asStages[2];
-	VkVertexInputBindingDescription				asBindings[5];
-	VkVertexInputAttributeDescription			asAttributes[5];
-	VkPipelineVertexInputStateCreateInfo		sVertexInput;
-	VkPipelineInputAssemblyStateCreateInfo		sAssembly;
-	VkPipelineViewportStateCreateInfo			sViewport;
-	VkPipelineRasterizationStateCreateInfo		sRasterisation;
-	VkPipelineMultisampleStateCreateInfo		sMultisample;
-	VkPipelineDepthStencilStateCreateInfo		sDepth;
-	VkPipelineColorBlendAttachmentState			sBlendAttachment;
-	VkPipelineColorBlendStateCreateInfo			sBlend;
-	VkDynamicState								aeDynamic[5];
-	VkPipelineDynamicStateCreateInfo			sDynamic;
-	VkPipelineRenderingCreateInfo				sRendering;
-	VkGraphicsPipelineCreateInfo				sCreate;
-	VkSpecializationMapEntry					sEdgesEntry;
-	VkSpecializationInfo						sEdges;
-	VkBool32									uiEdges;
-	VkFormat									eColourFormat;
-	VkPipeline									hPipeline;
-	uint32										i;
+	SVulkanPipeline						sPipeline;
+	VkVertexInputBindingDescription		asBindings[5];
+	VkVertexInputAttributeDescription	asAttributes[5];
+	VkSpecializationMapEntry			sEdgesEntry;
+	VkSpecializationInfo				sEdges;
+	VkBool32							uiEdges;
+	uint32								i;
 
-	memset(asStages, 0, sizeof(asStages));
-	asStages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-	asStages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-	asStages[0].module = hVertex;
-	asStages[0].pName = "main";
+	sPipeline.Init(hVertex, hFragment, VULKAN_COLOUR_FORMAT);
+
 	uiEdges = VK_TRUE;
 	memset(&sEdgesEntry, 0, sizeof(sEdgesEntry));
 	sEdgesEntry.size = sizeof(uiEdges);
@@ -893,11 +877,7 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	sEdges.pMapEntries = &sEdgesEntry;
 	sEdges.dataSize = sizeof(uiEdges);
 	sEdges.pData = &uiEdges;
-	asStages[0].pSpecializationInfo = bEdges ? &sEdges : NULL;
-	asStages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-	asStages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-	asStages[1].module = hFragment;
-	asStages[1].pName = "main";
+	sPipeline.asStages[0].pSpecializationInfo = bEdges ? &sEdges : NULL;
 
 	for (i = 0; i < 5; i++)
 	{
@@ -917,103 +897,38 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	asAttributes[3].format = VK_FORMAT_R32G32_SFLOAT;
 	asBindings[4].stride = sizeof(float32) * 4;
 	asAttributes[4].format = VK_FORMAT_R32G32B32A32_SFLOAT;
-	memset(&sVertexInput, 0, sizeof(sVertexInput));
-	sVertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-	sVertexInput.vertexBindingDescriptionCount = 5;
-	sVertexInput.pVertexBindingDescriptions = asBindings;
-	sVertexInput.vertexAttributeDescriptionCount = 5;
-	sVertexInput.pVertexAttributeDescriptions = asAttributes;
+	sPipeline.sVertexInput.vertexBindingDescriptionCount = 5;
+	sPipeline.sVertexInput.pVertexBindingDescriptions = asBindings;
+	sPipeline.sVertexInput.vertexAttributeDescriptionCount = 5;
+	sPipeline.sVertexInput.pVertexAttributeDescriptions = asAttributes;
 
-	memset(&sAssembly, 0, sizeof(sAssembly));
-	sAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-	sAssembly.topology = bEdges ? VK_PRIMITIVE_TOPOLOGY_LINE_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+	if (bEdges)
+	{
+		sPipeline.sAssembly.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+	}
 
-	memset(&sViewport, 0, sizeof(sViewport));
-	sViewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-	sViewport.viewportCount = 1;
-	sViewport.scissorCount = 1;
+	sPipeline.sRasterisation.cullMode = VK_CULL_MODE_BACK_BIT;  //Set for each draw, as the front face is.
+	sPipeline.sRasterisation.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+	sPipeline.sRasterisation.depthBiasEnable = bEdges ? VK_FALSE : VK_TRUE;  //By what PushFaces says.
 
-	memset(&sRasterisation, 0, sizeof(sRasterisation));
-	sRasterisation.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-	sRasterisation.polygonMode = VK_POLYGON_MODE_FILL;
-	sRasterisation.cullMode = VK_CULL_MODE_BACK_BIT;  //Set for each draw, as the front face is.
-	sRasterisation.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-	sRasterisation.lineWidth = 1.0f;
-	sRasterisation.depthBiasEnable = bEdges ? VK_FALSE : VK_TRUE;  //By what PushFaces says.
+	sPipeline.eDepthFormat = VULKAN_DEPTH_FORMAT;
+	sPipeline.sDepth.depthWriteEnable = (eBlend == VB_Opaque) ? VK_TRUE : VK_FALSE;
 
-	memset(&sMultisample, 0, sizeof(sMultisample));
-	sMultisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-	sMultisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-
-	memset(&sDepth, 0, sizeof(sDepth));
-	sDepth.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-	sDepth.depthTestEnable = VK_TRUE;
-	sDepth.depthWriteEnable = (eBlend == VB_Opaque) ? VK_TRUE : VK_FALSE;
-	sDepth.depthCompareOp = VK_COMPARE_OP_LESS;
-
-	memset(&sBlendAttachment, 0, sizeof(sBlendAttachment));
-	sBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
+	sPipeline.sBlend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
 	if (eBlend == VB_Additive)
 	{
 		//Added, as CRasteriser adds: the colour whole, whatever its alpha.
-		sBlendAttachment.blendEnable = VK_TRUE;
-		sBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
-		sBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
-		sBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-		sBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-		sBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-		sBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+		sPipeline.SetBlend(VK_BLEND_FACTOR_ONE, VK_BLEND_FACTOR_ONE, VK_BLEND_FACTOR_ZERO);
 	}
 	else if (eBlend == VB_Alpha)
 	{
-		sBlendAttachment.blendEnable = VK_TRUE;
-		sBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-		sBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		sBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-		sBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-		sBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-		sBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+		sPipeline.SetBlend(VK_BLEND_FACTOR_SRC_ALPHA, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, VK_BLEND_FACTOR_ZERO);
 	}
-	memset(&sBlend, 0, sizeof(sBlend));
-	sBlend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-	sBlend.attachmentCount = 1;
-	sBlend.pAttachments = &sBlendAttachment;
 
-	aeDynamic[0] = VK_DYNAMIC_STATE_VIEWPORT;
-	aeDynamic[1] = VK_DYNAMIC_STATE_SCISSOR;
-	aeDynamic[2] = VK_DYNAMIC_STATE_FRONT_FACE;
-	aeDynamic[3] = VK_DYNAMIC_STATE_CULL_MODE;
-	aeDynamic[4] = VK_DYNAMIC_STATE_DEPTH_BIAS;
-	memset(&sDynamic, 0, sizeof(sDynamic));
-	sDynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-	sDynamic.dynamicStateCount = 5;
-	sDynamic.pDynamicStates = aeDynamic;
-
-	eColourFormat = VULKAN_COLOUR_FORMAT;
-	memset(&sRendering, 0, sizeof(sRendering));
-	sRendering.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-	sRendering.colorAttachmentCount = 1;
-	sRendering.pColorAttachmentFormats = &eColourFormat;
-	sRendering.depthAttachmentFormat = VULKAN_DEPTH_FORMAT;
-
-	memset(&sCreate, 0, sizeof(sCreate));
-	sCreate.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-	sCreate.pNext = &sRendering;
-	sCreate.stageCount = 2;
-	sCreate.pStages = asStages;
-	sCreate.pVertexInputState = &sVertexInput;
-	sCreate.pInputAssemblyState = &sAssembly;
-	sCreate.pViewportState = &sViewport;
-	sCreate.pRasterizationState = &sRasterisation;
-	sCreate.pMultisampleState = &sMultisample;
-	sCreate.pDepthStencilState = &sDepth;
-	sCreate.pColorBlendState = &sBlend;
-	sCreate.pDynamicState = &sDynamic;
-	sCreate.layout = mhPipelineLayout;
-
-	hPipeline = VK_NULL_HANDLE;
-	mcVulkan.vkCreateGraphicsPipelines(mhDevice, VK_NULL_HANDLE, 1, &sCreate, NULL, &hPipeline);
-	return hPipeline;
+	sPipeline.AddDynamic(VK_DYNAMIC_STATE_FRONT_FACE);
+	sPipeline.AddDynamic(VK_DYNAMIC_STATE_CULL_MODE);
+	sPipeline.AddDynamic(VK_DYNAMIC_STATE_DEPTH_BIAS);
+	return sPipeline.Create(&mpDevice, mhPipelineLayout);
 }
 
 

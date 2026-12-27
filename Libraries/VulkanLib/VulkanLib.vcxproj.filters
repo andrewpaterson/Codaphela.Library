@@ -36,6 +36,9 @@
     <ClCompile Include="VulkanDevice.cpp">
       <Filter>Source\Device</Filter>
     </ClCompile>
+    <ClCompile Include="VulkanPipeline.cpp">
+      <Filter>Source\Device</Filter>
+    </ClCompile>
     <ClCompile Include="VulkanStaging.cpp">
       <Filter>Source\Submission</Filter>
     </ClCompile>
@@ -66,6 +69,9 @@
       <Filter>Source\Device</Filter>
     </ClInclude>
     <ClInclude Include="VulkanDevice.h">
+      <Filter>Source\Device</Filter>
+    </ClInclude>
+    <ClInclude Include="VulkanPipeline.h">
       <Filter>Source\Device</Filter>
     </ClInclude>
     <ClInclude Include="VulkanRenderer.h">

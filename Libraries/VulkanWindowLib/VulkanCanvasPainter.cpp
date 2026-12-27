@@ -23,6 +23,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageCopier.h"
+#include "VulkanLib/VulkanPipeline.h"
 #include "VulkanCanvasShaders.h"
 #include "VulkanCanvasPainter.h"
 
@@ -229,102 +230,16 @@ bool CVulkanCanvasPainter::CreatePipelines(void)
 //////////////////////////////////////////////////////////////////////////
 VkPipeline CVulkanCanvasPainter::CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanCanvasBlend eBlend)
 {
-	VkPipelineShaderStageCreateInfo				asStages[2];
-	VkPipelineVertexInputStateCreateInfo		sVertexInput;
-	VkPipelineInputAssemblyStateCreateInfo		sAssembly;
-	VkPipelineViewportStateCreateInfo			sViewport;
-	VkPipelineRasterizationStateCreateInfo		sRasterisation;
-	VkPipelineMultisampleStateCreateInfo		sMultisample;
-	VkPipelineColorBlendAttachmentState			sBlendAttachment;
-	VkPipelineColorBlendStateCreateInfo			sBlend;
-	VkDynamicState								aeDynamic[2];
-	VkPipelineDynamicStateCreateInfo			sDynamic;
-	VkPipelineRenderingCreateInfo				sRendering;
-	VkGraphicsPipelineCreateInfo				sCreate;
-	VkFormat									eFormat;
-	VkPipeline									hPipeline;
+	SVulkanPipeline	sPipeline;
 
-	memset(asStages, 0, sizeof(asStages));
-	asStages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-	asStages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-	asStages[0].module = hVertex;
-	asStages[0].pName = "main";
-	asStages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-	asStages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-	asStages[1].module = hFragment;
-	asStages[1].pName = "main";
-
-	memset(&sVertexInput, 0, sizeof(sVertexInput));
-	sVertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-
-	memset(&sAssembly, 0, sizeof(sAssembly));
-	sAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-	sAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-
-	memset(&sViewport, 0, sizeof(sViewport));
-	sViewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-	sViewport.viewportCount = 1;
-	sViewport.scissorCount = 1;
-
-	memset(&sRasterisation, 0, sizeof(sRasterisation));
-	sRasterisation.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-	sRasterisation.polygonMode = VK_POLYGON_MODE_FILL;
-	sRasterisation.cullMode = VK_CULL_MODE_NONE;
-	sRasterisation.frontFace = VK_FRONT_FACE_CLOCKWISE;
-	sRasterisation.lineWidth = 1.0f;
-
-	memset(&sMultisample, 0, sizeof(sMultisample));
-	sMultisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-	sMultisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-
-	memset(&sBlendAttachment, 0, sizeof(sBlendAttachment));
-	sBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+	sPipeline.Init(hVertex, hFragment, VULKAN_CANVAS_FORMAT);
+	sPipeline.sRasterisation.frontFace = VK_FRONT_FACE_CLOCKWISE;
 	if (eBlend != VCB_Replace)
 	{
 		//Opacity over opacity is the same for both: as + ad (1 - as), as BlendOverByte.
-		sBlendAttachment.blendEnable = VK_TRUE;
-		sBlendAttachment.srcColorBlendFactor = (eBlend == VCB_StraightOver) ? VK_BLEND_FACTOR_SRC_ALPHA : VK_BLEND_FACTOR_ONE;
-		sBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		sBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-		sBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-		sBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		sBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+		sPipeline.SetBlend((eBlend == VCB_StraightOver) ? VK_BLEND_FACTOR_SRC_ALPHA : VK_BLEND_FACTOR_ONE, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA);
 	}
-	memset(&sBlend, 0, sizeof(sBlend));
-	sBlend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-	sBlend.attachmentCount = 1;
-	sBlend.pAttachments = &sBlendAttachment;
-
-	aeDynamic[0] = VK_DYNAMIC_STATE_VIEWPORT;
-	aeDynamic[1] = VK_DYNAMIC_STATE_SCISSOR;
-	memset(&sDynamic, 0, sizeof(sDynamic));
-	sDynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-	sDynamic.dynamicStateCount = 2;
-	sDynamic.pDynamicStates = aeDynamic;
-
-	eFormat = VULKAN_CANVAS_FORMAT;
-	memset(&sRendering, 0, sizeof(sRendering));
-	sRendering.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-	sRendering.colorAttachmentCount = 1;
-	sRendering.pColorAttachmentFormats = &eFormat;
-
-	memset(&sCreate, 0, sizeof(sCreate));
-	sCreate.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-	sCreate.pNext = &sRendering;
-	sCreate.stageCount = 2;
-	sCreate.pStages = asStages;
-	sCreate.pVertexInputState = &sVertexInput;
-	sCreate.pInputAssemblyState = &sAssembly;
-	sCreate.pViewportState = &sViewport;
-	sCreate.pRasterizationState = &sRasterisation;
-	sCreate.pMultisampleState = &sMultisample;
-	sCreate.pColorBlendState = &sBlend;
-	sCreate.pDynamicState = &sDynamic;
-	sCreate.layout = mhPipelineLayout;
-
-	hPipeline = VK_NULL_HANDLE;
-	mcVulkan.vkCreateGraphicsPipelines(mhDevice, VK_NULL_HANDLE, 1, &sCreate, NULL, &hPipeline);
-	return hPipeline;
+	return sPipeline.Create(&mpDevice, mhPipelineLayout);
 }
 
 
