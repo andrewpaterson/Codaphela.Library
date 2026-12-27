@@ -1412,3 +1412,19 @@ four are the front end's.
    as finding 18's; all 27 HCP65 programs build.  TestStandardLib65 ran none of its tests on either target:
    TestProject65's list of them refused the layout b312238c3 gave TestStandardLib.  With HCP65 fd200b05's harness
    and this snapshot it passes, 0 failed on both.  The IDE's own checks (IDEChecks.py) weren't run.
+
+45. On the 65C64, (x ^ 0x80) - 0x80 and (x ^ 0x8000) - 0x8000 lose the high bits of x
+   Program (by hand from the night's program, 2026-12-27/v7/u32.cpp):
+       int main(void) { volatile uint32_t vx = 0x12345678u; uint32_t x = vx;
+           platform_main_end((uint32_t)((x ^ 0x80u) - 0x80u), 0); return 0; }
+   g++ prints 12345678, and so does the W65C816; the 65C64 printed 00000078.  With 0x8000 it printed 00005678, and
+   a uint16_t 0x1278 gave 0x0078.  Cause, traced: the back end sign extends an i8 or i16 it holds zero extended with
+   "xor R, 128 / sub R, 128" (CIR65Selector::Extend), and CIR65Widths::NarrowExtensions makes that pair a wthx or a
+   "cpy R1, R2:s", which reads only the low 8 or 16 bits.  The program's own xor and sub were the same two lines, with
+   nothing to say x was wider.
+   From: run 2026-12-27-1: set g seed 102919, 1,013 lines, wrong code on the 65C64 only; Mix(tg0(b7) - 0x80u - ...),
+   where tg0 returns k.get() ^ 0x80u.  Inlining brought the two together, so NO_INLINE cured it, and trace.py's
+   printing hid it.
+   Since: 389bdcdc in HCP65 (2026-12-27), as you asked ("Fix them so long").  CIR65Selector::Operate writes the program's
+   own sub of 128 or 32768 from a register as an add of -128 or -32768, so the pair is only ever the back end's.
+   Tests: case Diff45SignFlipOfWholeValue (31; 24 before the fix) and TestIR65BackendNarrow's two of an i32.

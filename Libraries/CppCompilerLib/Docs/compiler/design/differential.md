@@ -174,7 +174,7 @@ done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* Diff40* Diff41* Diff42* Diff43* Diff44* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* Diff40* Diff41* Diff42* Diff43* Diff44* Diff45* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group so where a case
 came from stays plain, run on both processors and checked with g++ like every other case.  Its `main` returns a small
@@ -227,9 +227,10 @@ IR.
 | 42 | A conversion function to a class, of a base not at the object's start (or virtual), ran on the wrong object; so `object()` through one to a function pointer (eight groups of the night) | Both | The call was given the function's class as the object's.  [`CCPP65IRFrontEnd::ObjectClass`] gives the object's own, which `ThisObject` moves to the base. | de241269b | [Conversion functions](../reference/special.md#conversion-functions) | `#!case Diff42BaseConversionFunctionObject` |
 | 43 | A class rvalue bound to `T&` (the MSVC allowance) chosen over `f(A)`, `f(const A&)` or a user-defined conversion beside it | Both | The allowance's binding ranked with C++'s conversions; [`CPPCR_RvalueToReference`], below ellipsis, makes it the last resort, as MSVC 14.29 has it. | a8bfa9f7f | [Overloading](../reference/overloading.md#where-the-compiler-differs) | `#!case Diff43RvalueToReferenceLast` `#!case TestCPPOverloadsRvalueToReference` |
 | 44 | `constexpr` calls on comparisons with a variable, nested deep, took three times as long to compile for each level: two minutes 14 deep; the 2026-12-15 night's one fault, a program that didn't compile in 600 s | Both | A conversion's and a comparison's warning checks asked for their operand's value, which writing it as code checked again, each level's again.  [`CCPPWarnings::BeginCheck`] makes each check once while the outermost lasts. | 3f37c9117 | [Checks of constants nested deep](../reference/diagnostics.md#checks-of-constants-nested-deep) | `#!case Diff44NestedConstantChecks` `#!case TestCPP816NestedConstantChecks` |
+| 45 | `(x ^ 0x80) - 0x80` and `(x ^ 0x8000) - 0x8000` lost the high bits of an `x` wider than 8 or 16 bits | 65C64 | The widths pass took them for the back end's own sign extension, `xor R, 128` and `sub R, 128`, which it writes only for a value held zero extended.  [`CIR65Selector::Operate`] writes the program's own `sub` as an `add` of -128 or -32768. | HCP65 389bdcdc | [Peephole Passes](../peephole.md) | `#!case Diff45SignFlipOfWholeValue` |
 
 Findings 1 to 9 and 21 came from Csmith's programs.  The rest came from the C++ generator's, or were found while
-checking another's fix, as the table says.  1 to 23 and 25 to 44 are fixed, 24 is kept as C++14 allows it, and none is
+checking another's fix, as the table says.  1 to 23 and 25 to 45 are fixed, 24 is kept as C++14 allows it, and none is
 open.
 
 Finding 24 is `K4 c((K4)t)` and `f(static_cast<K4>(t))` moving the cast's temporary where g++ makes it in place.
