@@ -189,6 +189,12 @@ bool SaveBMP(Ptr<CImage> pImage, char* szPathName)
 
 	uiNumChannels = (bGrey ? 1 : 3) + (bAlpha ? 1 : 0);
 	pvPixels = (uint8*)malloc((lsize)iWidth * iHeight * uiNumChannels);
+	if (pvPixels == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Could not allocate memory to write [", szPathName, "].", NULL);
+		return false;
+	}
+
 	if (bGrey && bAlpha)
 	{
 		cImageExport.Init(iWidth, iHeight, pvPixels, PT_uint8, IMAGE_DIFFUSE_GREY, IMAGE_OPACITY, CHANNEL_STOP);
@@ -233,6 +239,12 @@ bool SaveBMP(Ptr<CImage> pImage, char* szPathName)
 	uiStride = ((iWidth * iBitsPerPixel + 31) / 32) * 4;
 	uiImageSize = uiStride * iHeight;
 	pvRows = (uint8*)malloc(uiImageSize);
+	if (pvRows == NULL)
+	{
+		free(pvPixels);
+		gcLogger.Error2(__METHOD__, " Could not allocate memory to write [", szPathName, "].", NULL);
+		return false;
+	}
 	memset(pvRows, 0, uiImageSize);
 
 	for (y = 0; y < (uint)iHeight; y++)
