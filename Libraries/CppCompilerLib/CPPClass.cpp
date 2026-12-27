@@ -257,8 +257,96 @@ static SCPPField* FieldInBase(SCPPField* psField, SCPPBase* psBase, int iOffset,
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A field of the class, of an anonymous union or struct in it, or of its bases.
-// *piOffset is set to its offset in this class.
+// The base that a using-declaration in the class names the member of
+// (using Base::k;), NULL if none names it.  [namespace.udecl] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPClass::FindUsingBase(int64 lliName)
+{
+	size	i;
+
+	for (i = 0; i < macUsings.NumElements(); i++)
+	{
+		if (macUsings.Get(i)->lliName == lliName)
+		{
+			return macUsings.Get(i)->pcBase;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class declares the name as something that isn't a field, or
+// not a static member (bStatic): its bases' members of the name are hidden.
+// [class.member.lookup] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::HidesBases(int64 lliName, bool bStatic)
+{
+	CCPPScope*					pcMembers;
+	CCPPSymbol*					pcSymbol;
+	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+
+	pcMembers = mpcSpecifier ? mpcSpecifier->mpcScope : (mpcSymbol ? mpcSymbol->mpcMembers : NULL);
+	pcSymbol = pcMembers ? pcMembers->FindHere(lliName) : NULL;
+	if (!pcSymbol || (pcSymbol->meKind != CPPSK_Field))
+	{
+		return pcSymbol != NULL;
+	}
+	pcSpecifiers = pcSymbol->DeclSpecifiers();
+	return (pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_STATIC)) != bStatic;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The field of pcBase, a base of the class direct or not, that the name
+// finds there: the results FindField has for it.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPField* CCPPClass::FindFieldThrough(CCPPClass* pcBase, int64 lliName, int* piOffset, CCPPClass** ppcVirtual)
+{
+	CArrayCPPBasePaths*	pasPaths;
+	SCPPBasePath*		psPath;
+	SCPPField*			psField;
+	CCPPClass*			pcVirtual;
+	size				i;
+	int					iOffset;
+
+	pcVirtual = NULL;
+	psField = pcBase->FindField(lliName, &iOffset, &pcVirtual);
+	pasPaths = BasePaths();
+	for (i = 1; psField && (i < pasPaths->NumElements()); i++)
+	{
+		psPath = pasPaths->Get(i);
+		if (psPath->pcClass != pcBase)
+		{
+			continue;
+		}
+		if (!pcVirtual && !psPath->pcVirtual)
+		{
+			*piOffset = psPath->iOffset + iOffset;
+			return psField;
+		}
+		if (!ppcVirtual)
+		{
+			return NULL;
+		}
+		*ppcVirtual = pcVirtual ? pcVirtual : psPath->pcVirtual;
+		*piOffset = pcVirtual ? iOffset : (psPath->iOffset + iOffset);
+		return psField;
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field of the class, of an anonymous union or struct in it, or of its bases,
+// where the class doesn't declare the name as something else.
+// *piOffset is set to its offset in this class.  [class.member.lookup] 4
 //
 //////////////////////////////////////////////////////////////////////////
 SCPPField* CCPPClass::FindField(int64 lliName, int* piOffset, CCPPClass** ppcVirtual)
@@ -269,6 +357,7 @@ SCPPField* CCPPClass::FindField(int64 lliName, int* piOffset, CCPPClass** ppcVir
 	size			i;
 	int				iOffset;
 	CCPPClass*		pcVirtual;
+	CCPPClass*		pcUsed;
 
 	for (i = 0; i < macFields.NumElements(); i++)
 	{
@@ -287,6 +376,19 @@ SCPPField* CCPPClass::FindField(int64 lliName, int* piOffset, CCPPClass** ppcVir
 				return psMember;
 			}
 		}
+	}
+	if (macBases.NumElements() == 0)
+	{
+		return NULL;
+	}
+	pcUsed = FindUsingBase(lliName);
+	if (pcUsed)
+	{
+		return FindFieldThrough(pcUsed, lliName, piOffset, ppcVirtual);
+	}
+	if (HidesBases(lliName, false))
+	{
+		return NULL;
 	}
 	for (i = 0; i < macBases.NumElements(); i++)
 	{
@@ -355,7 +457,11 @@ CCPPClass* CCPPClass::FindFieldOwner(int64 lliName)
 			return this;
 		}
 	}
-	pcOwner = NULL;
+	pcOwner = FindUsingBase(lliName);
+	if (pcOwner || HidesBases(lliName, false))
+	{
+		return pcOwner ? pcOwner->FindFieldOwner(lliName) : NULL;
+	}
 	for (i = 0; !pcOwner && (i < macBases.NumElements()); i++)
 	{
 		pcOwner = macBases.Get(i)->pcClass->FindFieldOwner(lliName);
@@ -428,10 +534,10 @@ bool CCPPClass::InOneUnion(int64 lliFirst, int64 lliSecond)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// FindField, for the field a symbol declares.
+// FindField, for the field a symbol declares, of this class or a base.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPPField* CCPPClass::FindFieldSymbol(CCPPSymbol* pcSymbol, int* piOffset, CCPPClass** ppcVirtual)
+SCPPField* CCPPClass::FindDeclaredField(CCPPSymbol* pcSymbol, int* piOffset, CCPPClass** ppcVirtual)
 {
 	SCPPField*		psField;
 	SCPPField*		psMember;
@@ -450,7 +556,7 @@ SCPPField* CCPPClass::FindFieldSymbol(CCPPSymbol* pcSymbol, int* piOffset, CCPPC
 		}
 		if (!psField->pcSymbol && psField->psType->IsClass())
 		{
-			psMember = psField->psType->pcClass->FindFieldSymbol(pcSymbol, &iOffset);
+			psMember = psField->psType->pcClass->FindDeclaredField(pcSymbol, &iOffset);
 			if (psMember)
 			{
 				*piOffset = psField->iOffset + iOffset;
@@ -462,18 +568,46 @@ SCPPField* CCPPClass::FindFieldSymbol(CCPPSymbol* pcSymbol, int* piOffset, CCPPC
 	{
 		psBase = macBases.Get(i);
 		pcVirtual = NULL;
-		psField = psBase->pcClass->FindFieldSymbol(pcSymbol, &iOffset, &pcVirtual);
+		psField = psBase->pcClass->FindDeclaredField(pcSymbol, &iOffset, &pcVirtual);
 		if (!psField)
 		{
 			continue;
 		}
 		return FieldInBase(psField, psBase, iOffset, pcVirtual, piOffset, ppcVirtual);
 	}
+	return NULL;
+}
 
-	//Names in templates are not always resolved to the instance's fields.
-	if (mpcTemplate)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindField, for the field a symbol declares, or where a template's instance
+// has none that it does the one of its name: names in templates are not
+// always resolved to the instance's fields.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPField* CCPPClass::FindFieldSymbol(CCPPSymbol* pcSymbol, int* piOffset, CCPPClass** ppcVirtual)
+{
+	SCPPField*		psField;
+	SCPPBase*		psBase;
+	size			i;
+	int				iOffset;
+	CCPPClass*		pcVirtual;
+
+	psField = FindDeclaredField(pcSymbol, piOffset, ppcVirtual);
+	if (psField || mpcTemplate)
 	{
-		return FindField(pcSymbol->mlliName, piOffset);
+		return psField ? psField : FindField(pcSymbol->mlliName, piOffset, ppcVirtual);
+	}
+	for (i = 0; i < macBases.NumElements(); i++)
+	{
+		psBase = macBases.Get(i);
+		pcVirtual = NULL;
+		psField = psBase->pcClass->FindFieldSymbol(pcSymbol, &iOffset, &pcVirtual);
+		if (psField)
+		{
+			return FieldInBase(psField, psBase, iOffset, pcVirtual, piOffset, ppcVirtual);
+		}
 	}
 	return NULL;
 }
@@ -1028,16 +1162,7 @@ int CCPPClass::GetVtablePointerOffset(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPClass::HasUsing(int64 lliName)
 {
-	size	i;
-
-	for (i = 0; i < macUsings.NumElements(); i++)
-	{
-		if (macUsings.Get(i)->lliName == lliName)
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindUsingBase(lliName) != NULL;
 }
 
 

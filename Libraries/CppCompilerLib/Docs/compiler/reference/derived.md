@@ -189,10 +189,28 @@ A using-declaration found counts as the members it names, and a type's declarati
 
 ### Hiding
 
+<!-- tests DerivedStaticHides* DerivedFunctionHides* DerivedTypeHidesFieldRefused DerivedUsingChoosesBase* -->
+
 A declaration in the derived class hides every declaration of the name in its bases
 ([class.member.lookup] p4): a field hides the base's field of the name, and a member function the
 base's functions of the name whatever their parameters, so `d.F(1)` calls `D::F(char)` though
-`B::F(int)` fits better (`#!case DerivedLookupHides`).  An override hides the base's other overloads
+`B::F(int)` fits better (`#!case DerivedLookupHides`).
+
+What the two are doesn't matter ([`CCPPClass::HidesBases`]).  A static member hides a field of the
+name, for `d.k`, `p->k`, `this->k` and `&D::k` (`#!case DerivedStaticHidesField`,
+`#!case DerivedStaticHidesFieldAddress`), whatever its type
+(`#!case DerivedStaticHidesFieldOfAnotherType`), and in a class template
+(`#!case DerivedStaticHidesFieldInTemplate`).  So does a member function, a member function template
+or an enumerator (`#!case DerivedFunctionHidesField`).  The field behind a function or a type isn't
+found, and `d.k + 1` is refused (`#!case DerivedFunctionHidesFieldRefused`,
+`#!case DerivedTypeHidesFieldRefused`); nor is a static member
+(`#!case DerivedFunctionHidesStaticRefused`).
+
+A using-declaration declares the name in the class too, and the member is the one of the base it
+names ([`CCPPClass::FindUsingBase`]): a second base's, one a nearer base hides, or a virtual base's
+(`#!case DerivedUsingChoosesBase`), and in a class template (`#!case DerivedUsingChoosesBaseInTemplate`).
+
+An override hides the base's other overloads
 of its name too: through the derived class `d.F('c')` calls the override `F(int)`, through a
 reference to the base `B::F(char)` (`#!case DerivedOverrideHidesOverloads`).  A name the derived
 class doesn't declare is found in its base (`#!case DerivedLookupHides`), and a type, enumerator or

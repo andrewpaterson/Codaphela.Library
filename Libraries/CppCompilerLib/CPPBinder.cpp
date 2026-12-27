@@ -2233,7 +2233,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	else if (!pcSymbol && pcClass && (pcId->mpcName->macpComponents.NumElements() == 1))
 	{
 		pcBound->mpsField = pcClass->FindField(mpcUnit->GetComponentName(pcId->mpcName->GetLast()), &pcBound->miOffset, &pcBound->mpcVirtualBase);
-		if (pcBound->mpsField && InDependentBase(pcClass, pcClass->FindFieldClass(pcBound->mpsField)))
+		if (pcBound->mpsField && !pcClass->HasUsing(pcBound->mpsField->lliName) && InDependentBase(pcClass, pcClass->FindFieldClass(pcBound->mpsField)))
 		{
 			//A name that isn't qualified isn't looked for in a base that depends on a template parameter.  [temp.dep] 3
 			mpcDiagnostics->ReportOnce(pcId, "The name is declared only in a base class that depends on a template parameter: it is named this->name there");

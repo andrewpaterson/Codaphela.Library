@@ -215,6 +215,8 @@ public:
 
 protected:
 	void			AddBasePaths(CCPPClass* pcClass, int iOffset, CCPPClass* pcVirtual, bool bVirtualEdge, bool bPublic);
+	SCPPField*		FindDeclaredField(CCPPSymbol* pcSymbol, int* piOffset, CCPPClass** ppcVirtual = NULL);
+	SCPPField*		FindFieldThrough(CCPPClass* pcBase, int64 lliName, int* piOffset, CCPPClass** ppcVirtual);
 
 public:
 
@@ -228,6 +230,8 @@ public:
 	bool			InOneUnion(int64 lliFirst, int64 lliSecond);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
 	bool			HasUsing(int64 lliName);
+	CCPPClass*		FindUsingBase(int64 lliName);
+	bool			HidesBases(int64 lliName, bool bStatic);
 	CCPPSymbol*		SpecialisedMember(CCPPSymbol* pcSymbol, int64 lliName, ECPPSymbolKind eKind);
 	CCPPSymbol*		FindSpecialised(int64 lliName);
 	size			NumAggregateFields(void);

@@ -909,8 +909,6 @@ section:
   `decltype(&k)` of a static member function in a member function's trailing return type (tried).
 - A parameter of some classes is destroyed when the call's full expression ends, not as the function
   returns ([Calling Conventions](calling.md#objects-passed-by-value)).
-- It gives another result: `d.k` where `D` declares a static `k` and its base a field `k` is the
-  base's field (tried).
 
 ## Not supported
 

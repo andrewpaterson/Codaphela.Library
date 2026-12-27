@@ -1901,14 +1901,16 @@ bool CCPPClasses::IsConstantMember(CCPPVariable* pcVariable)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A static data member of the class or of its bases.  An array of a class
-// template's instance has the bound its definition gives it, once that has
-// been seen.
+// A static data member of the class or of its bases, where the class doesn't
+// declare the name as something else ([class.member.lookup] 4).  An array of
+// a class template's instance has the bound its definition gives it, once
+// that has been seen.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPVariable* CCPPClasses::FindStatic(CCPPClass* pcClass, int64 lliName)
 {
 	CCPPVariable*	pcVariable;
+	CCPPClass*		pcUsed;
 	size			i;
 
 	for (i = 0; i < mpcUnit->GetGlobalVariables()->NumElements(); i++)
@@ -1919,6 +1921,11 @@ CCPPVariable* CCPPClasses::FindStatic(CCPPClass* pcClass, int64 lliName)
 			mpcUnit->GetInstantiator()->CompleteStaticArray(pcVariable);
 			return pcVariable;
 		}
+	}
+	pcUsed = pcClass->FindUsingBase(lliName);
+	if (pcUsed || pcClass->HidesBases(lliName, true))
+	{
+		return pcUsed ? FindStatic(pcUsed, lliName) : NULL;
 	}
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
