@@ -367,6 +367,9 @@
     <ClCompile Include="TestChooserPopup.cpp">
       <Filter>Source\Component\Widgets\Popup</Filter>
     </ClCompile>
+    <ClCompile Include="TestCornerContainer.cpp">
+      <Filter>Source\Component\Docking</Filter>
+    </ClCompile>
     <ClCompile Include="TestSplitContainer.cpp">
       <Filter>Source\Component\Container\Split</Filter>
     </ClCompile>

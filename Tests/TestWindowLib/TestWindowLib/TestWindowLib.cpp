@@ -43,6 +43,7 @@ void TestNumberField(void);
 void TestColourField(void);
 void TestColourRampBar(void);
 void TestNodeEditor(void);
+void TestCornerContainer(void);
 void TestSplitContainer(void);
 void TestToolbar(void);
 void TestStatusBar(void);
@@ -250,6 +251,7 @@ int __cdecl main(void)
 		TestColourField();
 		TestColourRampBar();
 		TestNodeEditor();
+		TestCornerContainer();
 		TestSplitContainer();
 		TestToolbar();
 		TestStatusBar();

@@ -311,6 +311,43 @@ false.  The main window's rectangle is applied whether the layout is read before
 solution opened in a window already shown).  The main window and the floating windows are kept on the screen when
 its area is known.
 
+## Corner panes
+
+A [`CCornerContainer`] is for a window with one thing filling it and a few small ones over it, such as a game's view
+with its map.  It needs no [`CDockManager`]:
+
+```{.cpp .no-check}
+pCorners = OTMalloc<CCornerContainer>(pWindow, pTheme, pView);
+pMapPane = OTMalloc<CCornerPane>(pWindow, pTheme, "Map", pMap, false);
+pMapPane->SetContentSize(208, 192);
+pCorners->AddPane(pMapPane, CRN_BottomRight);
+pWindow->SetContainer(pCorners);
+```
+
+A [`CCornerPane`] has a frame, a [`CDockTitleBar`] with a close cross if it's asked for, and its content.  Each corner
+([`EPaneCorner`]) has a row of them, from the corner along the top or the bottom, [`TM_DockIslandMargin`] from the edges
+and from one another:
+
+- Pulling its title moves it with the pointer, with a preview ([`TC_DockPreview`]) of where it would go.  Over another
+  pane's left or right third that's beside it on that side, and over its middle they change places.  Anywhere else it's
+  the corner of the quarter that the pointer's in, or the end of the row that's there.  Letting go puts it there, and
+  Escape puts it back.  [`CCornerContainer::MovePaneBeside`], [`CCornerContainer::SwapPanes`] and
+  [`CCornerContainer::MovePane`] do the same.
+- Its two sides away from the corner, and where they meet, resize it ([`CDockEdge`]), and push the rest of its row along.
+- It keeps the size it was given when there isn't room for it, and has it back when there is.  Where the two rows along
+  an edge are too wide together the widest panes are narrowed first, so they never overlap.
+- The close cross hides it ([`CCornerPane::SetShown`]) and fires [`CCornerPane::GetClosedEvent`].  A hidden pane keeps
+  its place in its row, and the others close up meanwhile.
+
+Panes have heights of their own, in a row too.  An application that wants some of them the same sets the others' as one's
+resized ([`CCornerPane::GetResizingEvent`]).
+
+[`CCornerContainer::GetMovedEvent`] and [`CCornerPane::GetResizedEvent`] tell the application of what the user did.
+Where the panes are isn't kept from one run to the next.
+
+[`CDockDragTracker`] serves both kinds of drag: it tells a [`CDockDragOwner`], which [`CDockDrag`] and the corner
+container each are, that the pointer moved, dropped or cancelled.
+
 ## Look
 
 Docking looks like IntelliJ IDEA's Islands theme (its default since 2025.3):
@@ -342,6 +379,9 @@ island margin to 0 so older position checks hold, except the islands test.  Real
 the HCP65 IDE under Xephyr driven by XTest, with no window manager: tearing off tabs and title bars; the floating
 window following the pointer out of the main window and back; drops on edge markers, compass arms and centres, and
 outside the main window; Escape; Control; live sash drags; the floating border; auto hide; and double clicks.
+
+[`TestWindowLib/TestCornerContainer.cpp`] does the same for corner panes: their places, rows, drags, sizes, closing and
+partial redraw.
 
 ## Not done
 

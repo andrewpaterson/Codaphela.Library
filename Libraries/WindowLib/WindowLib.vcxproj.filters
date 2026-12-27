@@ -537,6 +537,12 @@
     <ClInclude Include="DockDrag.h">
       <Filter>Source\Component\Docking\Drag</Filter>
     </ClInclude>
+    <ClInclude Include="CornerContainer.h">
+      <Filter>Source\Component\Docking</Filter>
+    </ClInclude>
+    <ClInclude Include="CornerPane.h">
+      <Filter>Source\Component\Docking</Filter>
+    </ClInclude>
     <ClInclude Include="DockEdge.h">
       <Filter>Source\Component\Docking\Drag</Filter>
     </ClInclude>
@@ -1021,6 +1027,12 @@
     </ClCompile>
     <ClCompile Include="DockDrag.cpp">
       <Filter>Source\Component\Docking\Drag</Filter>
+    </ClCompile>
+    <ClCompile Include="CornerContainer.cpp">
+      <Filter>Source\Component\Docking</Filter>
+    </ClCompile>
+    <ClCompile Include="CornerPane.cpp">
+      <Filter>Source\Component\Docking</Filter>
     </ClCompile>
     <ClCompile Include="DockEdge.cpp">
       <Filter>Source\Component\Docking\Drag</Filter>

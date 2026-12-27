@@ -83,6 +83,7 @@ bounds to the whole area it was given and its container bounds to the area insid
 | [`CScrollPane`] | One child, the content, moved by the scroll position. |
 | [`CSplitContainer`] | Two side by side or one above the other, with a sash between them. Either may be hidden ([`CSplitContainer::SetShown`]). |
 | [`CBarContainer`] | In a row or column at their own sizes, as a toolbar's or a status bar's. |
+| [`CCornerContainer`] | One filling it, with rows of panes over it from its corners, that are dragged from place to place ([Corner panes](docking.md#corner-panes)). |
 
 Many widgets are grids, [`CListContainer`] (below), [`CImageBorderContainer`] and [`CBarContainer`] among them.  The
 dock area's containers are on the [Docking](docking.md) page.

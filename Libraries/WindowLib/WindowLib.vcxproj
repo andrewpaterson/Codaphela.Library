@@ -143,6 +143,8 @@
     <ClInclude Include="ThemeImage.h" />
     <ClInclude Include="ThemeMetric.h" />
     <ClInclude Include="DockDrag.h" />
+    <ClInclude Include="CornerContainer.h" />
+    <ClInclude Include="CornerPane.h" />
     <ClInclude Include="DockEdge.h" />
     <ClInclude Include="DockFloatingWindow.h" />
     <ClInclude Include="DockGroup.h" />
@@ -259,6 +261,8 @@
     <ClCompile Include="AutoHideFlyout.cpp" />
     <ClCompile Include="DockArea.cpp" />
     <ClCompile Include="DockDrag.cpp" />
+    <ClCompile Include="CornerContainer.cpp" />
+    <ClCompile Include="CornerPane.cpp" />
     <ClCompile Include="DockEdge.cpp" />
     <ClCompile Include="DockFloatingWindow.cpp" />
     <ClCompile Include="DockGroup.cpp" />
