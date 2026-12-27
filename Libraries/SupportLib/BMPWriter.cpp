@@ -99,6 +99,48 @@ bool BMPWriteHeaders(CFileWriter* pcFile, int iWidth, int iHeight, int iBitsPerP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A row of uiNumChannels a pixel (grey, grey and alpha, red green and
+// blue, or those and alpha) as the file has it: grey alone a byte, or
+// blue, green, red and any alpha.
+//
+//////////////////////////////////////////////////////////////////////////
+static void BMPFillRow(uint8* puiRow, uint8* puiSource, int iWidth, size uiNumChannels)
+{
+	int		x;
+
+	for (x = 0; x < iWidth; x++)
+	{
+		if (uiNumChannels == 1)
+		{
+			puiRow[0] = puiSource[0];
+			puiRow++;
+		}
+		else if (uiNumChannels == 2)
+		{
+			puiRow[0] = puiSource[0];
+			puiRow[1] = puiSource[0];
+			puiRow[2] = puiSource[0];
+			puiRow[3] = puiSource[1];
+			puiRow += 4;
+		}
+		else
+		{
+			puiRow[0] = puiSource[2];
+			puiRow[1] = puiSource[1];
+			puiRow[2] = puiSource[0];
+			if (uiNumChannels == 4)
+			{
+				puiRow[3] = puiSource[3];
+			}
+			puiRow += uiNumChannels;
+		}
+		puiSource += uiNumChannels;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool SaveBMP(Ptr<CImage> pImage, char* szPathName)
@@ -115,12 +157,9 @@ bool SaveBMP(Ptr<CImage> pImage, char* szPathName)
 	size			uiImageSize;
 	uint8*			pvPixels;
 	uint8*			pvRows;
-	uint8*			pvRow;
-	uint8*			puiSource;
 	CImage			cImageExport;
 	CImageCopier	cCopier;
 	CFileBasic		cFile;
-	uint			x;
 	uint			y;
 	bool			bResult;
 
@@ -198,35 +237,7 @@ bool SaveBMP(Ptr<CImage> pImage, char* szPathName)
 
 	for (y = 0; y < (uint)iHeight; y++)
 	{
-		pvRow = &pvRows[(iHeight - 1 - y) * uiStride];
-		for (x = 0; x < (uint)iWidth; x++)
-		{
-			puiSource = &pvPixels[(y * iWidth + x) * uiNumChannels];
-			if (bGrey && bAlpha)
-			{
-				pvRow[x * 4] = puiSource[0];
-				pvRow[x * 4 + 1] = puiSource[0];
-				pvRow[x * 4 + 2] = puiSource[0];
-				pvRow[x * 4 + 3] = puiSource[1];
-			}
-			else if (bGrey)
-			{
-				pvRow[x] = puiSource[0];
-			}
-			else if (bAlpha)
-			{
-				pvRow[x * 4] = puiSource[2];
-				pvRow[x * 4 + 1] = puiSource[1];
-				pvRow[x * 4 + 2] = puiSource[0];
-				pvRow[x * 4 + 3] = puiSource[3];
-			}
-			else
-			{
-				pvRow[x * 3] = puiSource[2];
-				pvRow[x * 3 + 1] = puiSource[1];
-				pvRow[x * 3 + 2] = puiSource[0];
-			}
-		}
+		BMPFillRow(&pvRows[(iHeight - 1 - y) * uiStride], &pvPixels[y * iWidth * uiNumChannels], iWidth, uiNumChannels);
 	}
 	free(pvPixels);
 
