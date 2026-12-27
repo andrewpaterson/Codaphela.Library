@@ -272,6 +272,7 @@ protected:
 	int16				GetShiftMinute(uint16 uiWho);
 	bool				IsMealBreak(uint16 uiWho);
 	bool				IsTimeToRise(uint16 uiWho);
+	virtual uint16		GetWayToPost(uint16 uiWho);
 	bool				ClockOn(uint16 uiWho);
 	bool				AskForWork(uint16 uiWho);
 	void				FillPost(uint16 uiPost);

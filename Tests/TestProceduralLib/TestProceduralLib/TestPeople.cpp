@@ -81,6 +81,12 @@ static void TestPersonHouseholds(void)
 	AssertInt(5, pHouseholds->FindOnLadder(1, true));
 	AssertInt(BEHAVIOUR_NONE, pHouseholds->FindDwelling(1, 2, 0));
 	AssertInt(BEHAVIOUR_NONE, pHouseholds->FindDwelling(2, 4, 0));
+
+	//Whoever's by themselves leaves the bigger one for those who need it, wherever it's looked for from, but has it if it's all there is.
+	AssertInt(4, pHouseholds->FindDwelling(2, 1, 5));
+	AssertInt(5, pHouseholds->FindDwelling(2, 2, 4));
+	AssertInt(2, pHouseholds->Add(4, 4, 1, 0));
+	AssertInt(5, pHouseholds->FindDwelling(2, 1, 0));
 	ORoot()->RemoveAll();
 }
 

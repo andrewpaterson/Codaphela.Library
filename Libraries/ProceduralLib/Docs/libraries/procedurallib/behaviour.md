@@ -220,13 +220,17 @@ keeps them all and every home there is ([`SDwelling`]). Money comes from nowhere
 has to balance. Rent's due each week
 ([`CHouseholds::PayRent`]). The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
 home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
-is free, so everyone always has a home. Those who are short borrow a week's rent from a friend first. It's a tie from
-then on, and the friend likes them a little less each week that it isn't given back.
+is free, so everyone always has a home. Whoever moves takes the smallest empty home that's big enough
+([`CHouseholds::FindDwelling`]), so the bigger ones are left for those who need them. Those who are short borrow a
+week's rent from a friend first. It's a tie from then on, and the friend likes them a little less each week that it
+isn't given back.
 
 A post ([`SPost`]) is a place at work or at school, with its hours, its wage and how to dress for it. In its hours it's
 a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
-they're ill. Somebody takes a young child to school and fetches them.
+they're ill. What they allow for the way there is how far it is ([`CPersonWorld::GetWayToPost`]), and a world with
+stairs, crossings and crowds in it makes that more. It can't be much more than the way takes, as whoever comes over
+[`EARLY_MOST`] minutes early isn't let in yet. Somebody takes a young child to school and fetches them.
 
 A baby can have a post as well: a cot at a nursery, for when nobody's at home. Its hours are the cot's, it pays
 nothing, and somebody of the household carries it there and fetches it. While it's carried it goes where they go

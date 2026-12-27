@@ -237,27 +237,34 @@ ERentWeek CHouseholds::PayRent(uint16 uiHousehold)
 //////////////////////////////////////////////////////////////////////////
 //
 // An empty home of a rung with beds for so many, the first there is from uiFrom
-// on.  BEHAVIOUR_NONE if there's none.
+// on of those with the fewest to spare, so that the bigger ones are left for
+// those who need them.  BEHAVIOUR_NONE if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 CHouseholds::FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom)
 {
 	SDwelling*	psDwelling;
 	uint16		uiDwelling;
+	uint16		uiBest;
 	uint16		ui;
 
 	uiDwelling = uiFrom;
+	uiBest = BEHAVIOUR_NONE;
 	for (ui = 0; ui < NumDwellings(); ui++)
 	{
 		uiDwelling = (uiDwelling >= NumDwellings()) ? (uint16)0 : uiDwelling;
 		psDwelling = GetDwelling(uiDwelling);
-		if ((psDwelling->uiHousehold == BEHAVIOUR_NONE) && (psDwelling->uiRung == uiRung) && (psDwelling->uiBeds >= uiPeople))
+		if ((psDwelling->uiHousehold == BEHAVIOUR_NONE) && (psDwelling->uiRung == uiRung) && (psDwelling->uiBeds >= uiPeople) && ((uiBest == BEHAVIOUR_NONE) || (psDwelling->uiBeds < GetDwelling(uiBest)->uiBeds)))
 		{
-			return uiDwelling;
+			uiBest = uiDwelling;
+			if (psDwelling->uiBeds == uiPeople)
+			{
+				break;
+			}
 		}
 		uiDwelling++;
 	}
-	return BEHAVIOUR_NONE;
+	return uiBest;
 }
 
 

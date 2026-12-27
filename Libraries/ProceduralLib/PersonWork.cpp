@@ -312,6 +312,21 @@ bool CPersonWorld::IsMealBreak(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The minutes they allow to get to their post from where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetWayToPost(uint16 uiWho)
+{
+	uint16	uiTravel;
+
+	uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPost(GetPerson(uiWho)->uiPost)->sPlace);
+	return (uiTravel > TRAVEL_MOST) ? (uint16)TRAVEL_MOST : uiTravel;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether they've to be at their post before long, however little they've slept.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -459,8 +474,7 @@ void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
 	uiTravel = 0;
 	if (!IsAtPost(uiWho))
 	{
-		uiTravel = GetDistance(uiWho, GetPlace(uiWho), psPost->sPlace);
-		uiTravel = (uint16)(((uiTravel > TRAVEL_MOST) ? TRAVEL_MOST : uiTravel) + ((eDriven == SS_First) ? 25 : ((eDriven == SS_Second) ? 5 : 15)));
+		uiTravel = (uint16)(GetWayToPost(uiWho) + ((eDriven == SS_First) ? 25 : ((eDriven == SS_Second) ? 5 : 15)));
 		if (!bSchool && (eDriven == SS_Second) && ((uint16)(uiToday >> 8) % SLEEPS_IN_ONE == 0) && !IsWorking(uiWho))
 		{
 			uiTravel = (uiTravel > SLEEPS_IN) ? (uint16)(uiTravel - SLEEPS_IN) : (uint16)0;
