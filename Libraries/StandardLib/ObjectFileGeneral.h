@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __OBJECT_FILE_GENERAL__
 #define __OBJECT_FILE_GENERAL__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/Chars.h"
 
 
 #define OBJECT_FILE_EXTENSION	"DRG"
@@ -41,6 +42,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define OBJECT_UNNAMED_FILE		"Unnamed"
 #define OBJECT_SCHEMA_CHUNK	"@Schema"	//The chunk of a chunk file of objects that holds its schema: no object's name starts with '@'.
 #define OBJECT_SCHEMA_FILE	OBJECT_SCHEMA_CHUNK "." OBJECT_FILE_EXTENSION	//The file in each folder of files of one object that holds their schema.
+
+
+void AppendObjectFilename(CChars* pszPath, const char* szName);
 
 
 #endif // __OBJECT_FILE_GENERAL__

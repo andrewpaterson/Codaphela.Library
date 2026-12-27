@@ -803,6 +803,9 @@
     <ClCompile Include="ChunkFileObjectWriter.cpp">
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClCompile>
+    <ClCompile Include="ObjectFileGeneral.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClCompile>
     <ClCompile Include="ObjectIO.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>

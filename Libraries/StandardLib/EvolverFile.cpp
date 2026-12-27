@@ -119,12 +119,8 @@ void CEvolverFile::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CEvolverFile::FileName(const char* szName, CChars* pszFilename)
 {
-	CFileUtil	cFileUtil;
-
 	pszFilename->Init(mszDirectory);
-	cFileUtil.AppendToPath(pszFilename, szName);
-	pszFilename->Append(".");
-	pszFilename->Append(OBJECT_FILE_EXTENSION);
+	AppendObjectFilename(pszFilename, szName);
 }
 
 

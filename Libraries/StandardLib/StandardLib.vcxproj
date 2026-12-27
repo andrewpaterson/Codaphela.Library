@@ -289,6 +289,7 @@
     <ClCompile Include="Null.cpp" />
     <ClCompile Include="IndexNewOld.cpp" />
     <ClCompile Include="NamedIndexedObjects.cpp" />
+    <ClCompile Include="ObjectFileGeneral.cpp" />
     <ClCompile Include="ObjectIO.cpp" />
     <ClCompile Include="ObjectConverter.cpp" />
     <ClCompile Include="ObjectConverterNative.cpp" />

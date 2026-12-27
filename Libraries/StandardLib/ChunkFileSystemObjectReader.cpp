@@ -18,7 +18,6 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/FileUtil.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "ObjectFileGeneral.h"
@@ -58,16 +57,12 @@ void CChunkFileSystemObjectReader::Kill(void)
 bool CChunkFileSystemObjectReader::Begin(void)
 {
 	CDiskFile*	pcDiskFile;
-	CFileUtil	cFileUtil;
 	CChars		szFilename;
 
 	CExternalObjectReader::Begin();
 
 	szFilename.Init(mszFullDirectory);
-
-	cFileUtil.AppendToPath(&szFilename, mszFilename.Text());
-	szFilename.Append(".");
-	szFilename.Append(OBJECT_FILE_EXTENSION);
+	AppendObjectFilename(&szFilename, mszFilename.Text());
 
 	pcDiskFile = DiskFile(szFilename.Text());
 	szFilename.Kill();

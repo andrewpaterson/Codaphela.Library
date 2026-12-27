@@ -106,9 +106,7 @@ CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectNam
 
 	NamedObjectFileSplit(szFilename, &szDirectory, &szName);
 	szFile.Init(szDirectory);
-	cFileUtil.AppendToPath(&szFile, szName.Text());
-	szFile.Append(".");
-	szFile.Append(OBJECT_FILE_EXTENSION);
+	AppendObjectFilename(&szFile, szName.Text());
 
 	pcObject = NULL;
 	if (pbRefused)
@@ -152,9 +150,7 @@ ENamedObjectFile NamedObjectFileKind(const char* szFilename)
 
 	NamedObjectFileSplit(szFilename, &szDirectory, &szName);
 	szFile.Init(szDirectory);
-	cFileUtil.AppendToPath(&szFile, szName.Text());
-	szFile.Append(".");
-	szFile.Append(OBJECT_FILE_EXTENSION);
+	AppendObjectFilename(&szFile, szName.Text());
 
 	eKind = NOF_None;
 	if (cFileUtil.Exists(szFile.Text()))

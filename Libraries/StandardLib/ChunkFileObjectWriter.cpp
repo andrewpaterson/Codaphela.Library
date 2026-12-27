@@ -78,10 +78,7 @@ bool CChunkFileObjectWriter::Begin(void)
 	}
 	szFilename.Init(szFullDirectory);
 	szFullDirectory.Kill();
-
-	cFileUtil.AppendToPath(&szFilename, mszFilename.Text());
-	szFilename.Append(".");
-	szFilename.Append(OBJECT_FILE_EXTENSION);
+	AppendObjectFilename(&szFilename, mszFilename.Text());
 
 	pcDiskFile = DiskFile(szFilename.Text());
 	szFilename.Kill();
