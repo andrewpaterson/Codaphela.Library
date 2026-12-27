@@ -209,6 +209,11 @@ found, and `d.k + 1` is refused (`#!case DerivedFunctionHidesFieldRefused`,
 A using-declaration declares the name in the class too, and the member is the one of the base it
 names ([`CCPPClass::FindUsingBase`]): a second base's, one a nearer base hides, or a virtual base's
 (`#!case DerivedUsingChoosesBase`), and in a class template (`#!case DerivedUsingChoosesBaseInTemplate`).
+Its functions and member templates are looked for in that base alone ([`CCPPClass::GetNamingBases`]):
+with `struct C : A, D { using D::f; };`, `D`'s template `f` is called and not `A`'s function
+(`#!case DerivedUsingMemberTemplate`), in a class template too
+(`#!case DerivedUsingMemberTemplateInTemplate`), and `&C::f` is its address
+(`#!case DerivedUsingMemberTemplateAddress`).
 
 An override hides the base's other overloads
 of its name too: through the derived class `d.F('c')` calls the override `F(int)`, through a

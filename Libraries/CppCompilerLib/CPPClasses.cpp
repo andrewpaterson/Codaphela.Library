@@ -1264,7 +1264,10 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 		//The class has a type of the name (CCPPParser::NamesInstanceType).
 		return;
 	}
-	pcDeclaring = pcSymbol ? pcDeclaring : pcBase;
+	if (!pcSymbol && !pcBase->FindMemberSymbol(lliName, CPPSK_FunctionTemplate, &pcDeclaring))
+	{
+		pcDeclaring = pcBase;
+	}
 	for (i = 0; i < pcClass->macUsings.NumElements(); i++)
 	{
 		psUsing = pcClass->macUsings.Get(i);

@@ -609,6 +609,7 @@ CCPPFunction* CCPPOverloads::FindMemberFunction(CCPPClass* pcClass, int64 lliNam
 	CCPPFunction*		pcFunction;
 	CCPPFunction*		pcFound;
 	SCPPAddressed		sAddressed;
+	CArrayCPPClasses	apcBases;
 	size				i;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindStaticFunction);
@@ -629,15 +630,15 @@ CCPPFunction* CCPPOverloads::FindMemberFunction(CCPPClass* pcClass, int64 lliNam
 		}
 		return *pbOverloaded ? NULL : sAddressed.pcFunction;
 	}
-	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	pcFound = NULL;
+	apcBases.Init();
+	pcClass->GetNamingBases(lliName, &apcBases);
+	for (i = 0; !pcFound && !*pbOverloaded && (i < apcBases.NumElements()); i++)
 	{
-		pcFound = FindMemberFunction(pcClass->macBases.Get(i)->pcClass, lliName, psTarget, bStatic, ppcClass, pbOverloaded);
-		if (pcFound || *pbOverloaded)
-		{
-			return pcFound;
-		}
+		pcFound = FindMemberFunction(apcBases.GetPtr(i), lliName, psTarget, bStatic, ppcClass, pbOverloaded);
 	}
-	return NULL;
+	apcBases.Kill();
+	return pcFound;
 }
 
 
@@ -1513,6 +1514,7 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 	CCPPSymbol*			pcBlock;
 	CArraySyntax		apcDefaults;
 	CArrayCPPFunctions	apcAssignments;
+	CArrayCPPClasses	apcBases;
 	bool				bTakes;
 
 	//Asked of this search only (FindConstructor, FindNamedFunction), not of those made to rank its candidates.
@@ -1648,18 +1650,18 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 		NoFunctionMatches(pcClass, lliName, eKind, apsArguments, uiArguments, pcNode);
 		return NULL;
 	}
+	pcFunction = NULL;
 	if (bBases && pcClass)
 	{
-		for (i = 0; i < pcClass->macBases.NumElements(); i++)
+		apcBases.Init();
+		pcClass->GetNamingBases(lliName, &apcBases);
+		for (i = 0; !pcFunction && (i < apcBases.NumElements()); i++)
 		{
-			pcFunction = FindFunction(pcClass->macBases.Get(i)->pcClass, lliName, eKind, papcArguments, true, pcNode, eObject, NULL, pcInstance);
-			if (pcFunction)
-			{
-				return pcFunction;
-			}
+			pcFunction = FindFunction(apcBases.GetPtr(i), lliName, eKind, papcArguments, true, pcNode, eObject, NULL, pcInstance);
 		}
+		apcBases.Kill();
 	}
-	return NULL;
+	return pcFunction;
 }
 
 
@@ -2352,6 +2354,7 @@ bool CCPPOverloads::GetMemberTypes(CCPPClass* pcClass, int64 lliName, bool bAddr
 	CArrayCPPTemplates	apcTemplates;
 	CCPPFunction*		pcFunction;
 	SCPP65Type*			psFunction;
+	CArrayCPPClasses	apcBases;
 	size				i;
 	bool				bFound;
 
@@ -2375,10 +2378,13 @@ bool CCPPOverloads::GetMemberTypes(CCPPClass* pcClass, int64 lliName, bool bAddr
 			}
 		}
 	}
-	for (i = 0; !bFound && (i < pcClass->macBases.NumElements()); i++)
+	apcBases.Init();
+	pcClass->GetNamingBases(lliName, &apcBases);
+	for (i = 0; !bFound && (i < apcBases.NumElements()); i++)
 	{
-		bFound = GetMemberTypes(pcClass->macBases.Get(i)->pcClass, lliName, bAddress, papsDest);
+		bFound = GetMemberTypes(apcBases.GetPtr(i), lliName, bAddress, papsDest);
 	}
+	apcBases.Kill();
 	return bFound;
 }
 
@@ -2420,6 +2426,7 @@ void CCPPOverloads::GetAddressedTemplates(int64 lliName, CCPPOverloadScopes* pcN
 bool CCPPOverloads::HasStaticFunction(CCPPClass* pcClass, int64 lliName)
 {
 	CArrayCPPTemplates	apcTemplates;
+	CArrayCPPClasses	apcBases;
 	size				i;
 	bool				bFound;
 
@@ -2434,10 +2441,13 @@ bool CCPPOverloads::HasStaticFunction(CCPPClass* pcClass, int64 lliName)
 		bFound = apcTemplates.GetPtr(i)->mbStatic;
 	}
 	apcTemplates.Kill();
-	for (i = 0; !bFound && (i < pcClass->macBases.NumElements()); i++)
+	apcBases.Init();
+	pcClass->GetNamingBases(lliName, &apcBases);
+	for (i = 0; !bFound && (i < apcBases.NumElements()); i++)
 	{
-		bFound = HasStaticFunction(pcClass->macBases.Get(i)->pcClass, lliName);
+		bFound = HasStaticFunction(apcBases.GetPtr(i), lliName);
 	}
+	apcBases.Kill();
 	return bFound;
 }
 
@@ -2617,6 +2627,7 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 	int64				lliName;
 	size				uiAssignments;
 	size				i;
+	CArrayCPPClasses	apcBases;
 	bool				bAmbiguous;
 
 	lliName = mpcUnit->GetFunctionName(pcComponent);
@@ -2667,10 +2678,13 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 			*ppcClass = pcInstance ? pcInstance->mpcClass : pcClass;
 		}
 	}
-	for (i = 0; !pcFound && !*pbOverloaded && (apcTemplates.NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
+	apcBases.Init();
+	pcClass->GetNamingBases(lliName, &apcBases);
+	for (i = 0; !pcFound && !*pbOverloaded && (apcTemplates.NumElements() == 0) && (i < apcBases.NumElements()); i++)
 	{
-		pcFound = FindAddressedMember(pcClass->macBases.Get(i)->pcClass, pcComponent, psTarget, bStatic, pcNode, ppcClass, pbOverloaded);
+		pcFound = FindAddressedMember(apcBases.GetPtr(i), pcComponent, psTarget, bStatic, pcNode, ppcClass, pbOverloaded);
 	}
+	apcBases.Kill();
 	apcTemplates.Kill();
 	return pcFound;
 }
@@ -3930,10 +3944,10 @@ CCPPTemplate* CCPPOverloads::ChooseMemberTemplate(CCPPClass* pcClass, int64 lliN
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds pcClass's member templates named lliName that take uiArguments arguments,
-// or else those of its first base that has any (never of operator=, which
-// every class has its own of).  With its own it has those of the bases its
-// using-declarations name (using Base::f;) that none of its own hides
-// (IsHiddenTemplate).
+// and those of the bases its using-declarations name (using Base::f;) that
+// none of its own hides (IsHiddenTemplate), or with neither those of its
+// first base that has any (never of operator=, which every class has its own
+// of).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size uiArguments, CArrayCPPTemplates* papcCandidates)
@@ -3945,10 +3959,12 @@ void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size u
 	size						i;
 	size						j;
 	bool						bAssignment;
+	bool						bUsed;
 	bool						bOwn;
 
 	bAssignment = lliName == CPP_OPERATOR_NAME(CT_Assignment);
-	bOwn = bAssignment;
+	bUsed = pcClass->HasUsing(lliName);
+	bOwn = bAssignment || bUsed;
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
@@ -3964,7 +3980,7 @@ void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size u
 		}
 	}
 
-	for (i = 0; !bAssignment && (papcCandidates->NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
+	for (i = 0; !bAssignment && !bUsed && (papcCandidates->NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
 	{
 		GetMemberTemplates(pcClass->macBases.Get(i)->pcClass, lliName, uiArguments, papcCandidates);
 	}

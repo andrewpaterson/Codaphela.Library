@@ -125,6 +125,7 @@ struct SCPPUsing
 
 
 typedef CArrayTemplate<SCPPUsing>		CArrayCPPUsings;
+typedef CArrayTemplatePtr<CCPPClass>	CArrayCPPClasses;
 
 
 //How far a class has come.  Each state has all that the ones before it have.
@@ -234,6 +235,7 @@ public:
 	bool			InOneUnion(int64 lliFirst, int64 lliSecond);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
 	bool			HasUsing(int64 lliName);
+	void			GetNamingBases(int64 lliName, CArrayCPPClasses* papcDest);
 	CCPPClass*		FindUsingBase(int64 lliName);
 	bool			HidesBases(int64 lliName, bool bStatic);
 	CCPPSymbol*		SpecialisedMember(CCPPSymbol* pcSymbol, int64 lliName, ECPPSymbolKind eKind);
@@ -262,7 +264,6 @@ public:
 };
 
 
-typedef CArrayTemplatePtr<CCPPClass>		CArrayCPPClasses;
 
 
 #endif // __C_P_P_CLASS_H__

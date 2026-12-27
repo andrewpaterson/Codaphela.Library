@@ -261,6 +261,35 @@ static SCPPField* FieldInBase(SCPPField* psField, SCPPBase* psBase, int iOffset,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bases a member's name that the class doesn't declare is looked for
+// in: those its using-declarations name it in, as they hide the others', or
+// else all of them.  [class.member.lookup] 4, [namespace.udecl] 15
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPClass::GetNamingBases(int64 lliName, CArrayCPPClasses* papcDest)
+{
+	size	i;
+
+	for (i = 0; i < macUsings.NumElements(); i++)
+	{
+		if (macUsings.Get(i)->lliName == lliName)
+		{
+			papcDest->Add(macUsings.Get(i)->pcBase);
+		}
+	}
+	if (papcDest->NumElements() > 0)
+	{
+		return;
+	}
+	for (i = 0; i < macBases.NumElements(); i++)
+	{
+		papcDest->Add(macBases.Get(i)->pcClass);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The base that a using-declaration in the class names the member of
 // (using Base::k;), NULL if none names it.  [namespace.udecl] 3
 //

@@ -1282,9 +1282,6 @@ It refuses these, which C++14 takes:
   `template<class T, template<class> class X = T::template B>` ([temp.param] p9; tried).
 - A parameter in a class's arguments that are in another's, `F(Q<B<T> >)`; and the `T` of
   `F(Q<const T>)` given a `Q<const int>` is `const int` ([temp.deduct.type] p8; tried).
-- A value or a function that `using D<T>::X;` names in a base only the instance knows: `X` alone in
-  the class is another base's `X`, or one outside the class.  `C<int>::X` is the one it names
-  ([namespace.udecl] p15; tried).
 - `using typename B<T>::B;`, which inherits no constructors as `using B<T>::B;` does
   ([class.qual] p2; tried).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
