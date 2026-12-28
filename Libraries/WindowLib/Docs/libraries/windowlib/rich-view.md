@@ -13,7 +13,7 @@ by kind, its text, children and details:
 - a paragraph, heading (its level 1 to 6), table cell (its column span as the level) or image (its path as the title,
   its alternative text as the text) has text in runs ([`SRichRun`]): a run's style is any of RRS_Bold,
   RRS_Italic, RRS_Code and RRS_Superscript, with a link (an index into the document's link targets,
-  [`CRichDocument::AddLink`]) and a colour of its own;
+  [`CRichDocument::AddLink`]) and a colour of its own ([`CRichBlock::AddColouredText`]);
 - a list (its start number as the level, 0 for bullets) has items, and an item, a quote, an admonition ([`RBK_Box`],
   its kind and title) and a collapsible ([`RBK_Collapsible`], open or closed) have blocks;
 - a table has rows, a heading row marked, and rows have cells;
@@ -127,7 +127,7 @@ Text is selected and copied within one block, each text area having its own sele
 
 ## Showing a document again
 
-[`CRichView::SetDocument`] takes the document and owns it.  A document that [`CRichBlock::Equals`] the one shown, as
+[`CRichView::SetDocument`] takes the document and owns it.  A document that [`CRichDocument::Equals`] the one shown, as
 after an edit that only moved lines, gives that one its lines and is killed: nothing is made again, the view stays
 scrolled where it was and collapsibles stay as the reader left them.  Any other is made again, scrolled where the
 last was.

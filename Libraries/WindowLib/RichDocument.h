@@ -142,6 +142,7 @@ public:
 
 	SRichRun*		AddText(const char* szText, size uiLength, uint8 uiStyle, int32 iLink = -1);
 	SRichRun*		AddText(const char* szText, uint8 uiStyle = 0, int32 iLink = -1);
+	void			AddColouredText(const char* szText, size uiLength, uint8 uiStyle, ARGB32 sColour);
 	size			NumRuns(void) const;
 	SRichRun*		GetRun(size uiIndex);
 	void			AddColour(size uiStart, size uiLength, ARGB32 sColour);
@@ -172,6 +173,7 @@ public:
 	int32			AddLink(const char* szTarget);
 	size			NumLinks(void) const;
 	const char*		GetLink(int32 iLink);
+	bool			Equals(CRichDocument* pcOther);
 	void			Print(CChars* pszDest);
 };
 

@@ -139,6 +139,30 @@ SRichRun* CRichBlock::AddText(const char* szText, size uiLength, uint8 uiStyle, 
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A run of its own whatever is before it, as AddText's may be the last
+// one made longer, and that one keeps its colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichBlock::AddColouredText(const char* szText, size uiLength, uint8 uiStyle, ARGB32 sColour)
+{
+	SRichRun*	psRun;
+
+	if (uiLength > 0)
+	{
+		psRun = asRuns.Add();
+		psRun->uiStart = this->szText.Length();
+		psRun->uiLength = uiLength;
+		psRun->uiStyle = uiStyle;
+		psRun->iLink = -1;
+		psRun->bColour = true;
+		psRun->sColour = sColour;
+		this->szText.Append(szText, uiLength);
+	}
+}
+
+
 SRichRun* CRichBlock::AddText(const char* szText, uint8 uiStyle, int32 iLink) { return AddText(szText, strlen(szText), uiStyle, iLink); }
 size CRichBlock::NumRuns(void) const { return asRuns.NumElements(); }
 SRichRun* CRichBlock::GetRun(size uiIndex) { return asRuns.Get(uiIndex); }
@@ -415,6 +439,31 @@ const char* CRichDocument::GetLink(int32 iLink)
 		return NULL;
 	}
 	return maszLinks.GetText(iLink);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same blocks, as CRichBlock::Equals, and its links go to the same
+// targets.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRichDocument::Equals(CRichDocument* pcOther)
+{
+	int32	i;
+
+	if ((NumLinks() != pcOther->NumLinks()) || !mcRoot.Equals(pcOther->GetRoot()))
+	{
+		return false;
+	}
+	for (i = 0; i < (int32)NumLinks(); i++)
+	{
+		if (strcmp(GetLink(i), pcOther->GetLink(i)) != 0)
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 

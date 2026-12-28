@@ -4,6 +4,7 @@
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/FillContainer.h"
+#include "WindowLib/JewelColours.h"
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/ComponentInput.h"
 #include "WindowLib/RichView.h"
@@ -126,6 +127,22 @@ CRichDocument* MakeTestRichDocument(int32 iShift)
 
 	pcBlock = pcRoot->AddChild(RBK_Paragraph, 33 + iShift, 34 + iShift);
 	pcBlock->AddText("The end.");
+	return pcDocument;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One paragraph, all of it a link.
+//
+//////////////////////////////////////////////////////////////////////////
+static CRichDocument* MakeTestLinkDocument(const char* szTarget)
+{
+	CRichDocument*	pcDocument;
+
+	pcDocument = NewMalloc<CRichDocument>();
+	pcDocument->Init();
+	pcDocument->GetRoot()->AddChild(RBK_Paragraph, 0, 0)->AddText("Home", (uint8)0, pcDocument->AddLink(szTarget));
 	return pcDocument;
 }
 
@@ -390,9 +407,18 @@ void TestRichViewPress(void)
 		pTestWindow->Layout();
 		AssertInt(10, pView->FindLineAtY(pView->FindLineY(10)));
 
-		//Another document is made again.
-		pView->SetDocument(NULL);
+		//The same text with a link that goes somewhere else is another document.
+		pView->SetDocument(MakeTestLinkDocument("h5"));
 		AssertSize(3, pView->NumBuilds());
+		pView->SetDocument(MakeTestLinkDocument("h5"));
+		AssertSize(3, pView->NumBuilds());
+		pView->SetDocument(MakeTestLinkDocument("h6"));
+		AssertSize(4, pView->NumBuilds());
+		AssertString("h6", pView->GetDocument()->GetLink(0));
+
+		//As no document is.
+		pView->SetDocument(NULL);
+		AssertSize(5, pView->NumBuilds());
 		AssertSize(0, pView->NumTextAreas());
 
 		pTestWindow->SetComponentInput(NULL);
@@ -735,6 +761,36 @@ void TestRichViewSlide(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Coloured text leaves the text on both sides of it as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRichBlockColouredText(void)
+{
+	CRichBlock	cBlock;
+
+	cBlock.Init(RBK_Paragraph, 0, 0);
+	cBlock.AddText("Plain ", (uint8)0);
+	cBlock.AddColouredText("", 0, 0, JEWEL_RED);
+	AssertSize(1, cBlock.NumRuns());
+	cBlock.AddColouredText("red", 3, 0, JEWEL_RED);
+	cBlock.AddText(" plain", (uint8)0);
+	cBlock.AddText(" too", (uint8)0);
+	AssertString("Plain red plain too", cBlock.szText.Text());
+	AssertSize(3, cBlock.NumRuns());
+	AssertFalse(cBlock.GetRun(0)->bColour);
+	AssertSize(6, cBlock.GetRun(0)->uiLength);
+	AssertTrue(cBlock.GetRun(1)->bColour);
+	AssertSize(6, cBlock.GetRun(1)->uiStart);
+	AssertSize(3, cBlock.GetRun(1)->uiLength);
+	AssertInt(JEWEL_RED, cBlock.GetRun(1)->sColour);
+	AssertFalse(cBlock.GetRun(2)->bColour);
+	AssertSize(10, cBlock.GetRun(2)->uiLength);
+	cBlock.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -743,6 +799,7 @@ void TestRichView(void)
 	BeginTests();
 	ObjectsInit();
 
+	TestRichBlockColouredText();
 	TestRichViewLayout();
 	TestRichViewPress();
 	TestRichViewFlowchart();

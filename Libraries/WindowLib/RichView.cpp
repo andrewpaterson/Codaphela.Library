@@ -210,7 +210,7 @@ void CRichView::SetColours(SRichViewColours* psColours)
 //////////////////////////////////////////////////////////////////////////
 void CRichView::SetDocument(CRichDocument* pcDocument)
 {
-	if ((mpcDocument != NULL) && (pcDocument != NULL) && mpcDocument->GetRoot()->Equals(pcDocument->GetRoot()) && (mpcDocument->NumLinks() == pcDocument->NumLinks()))
+	if ((mpcDocument != NULL) && (pcDocument != NULL) && mpcDocument->Equals(pcDocument))
 	{
 		TakeLines(mpcDocument->GetRoot(), pcDocument->GetRoot());
 		pcDocument->Kill();
