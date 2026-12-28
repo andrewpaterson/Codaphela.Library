@@ -19,6 +19,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Int32Vec2.h"
+#include "Window.h"
 #include "FlowContainer.h"
 
 
@@ -33,6 +34,8 @@ void CFlowContainer::Init(Ptr<CWindow> pWindow)
 	meDirection = CSD_Right;
 	meHorizontal = CSH_Left;
 	meVertical = CSV_Top;
+	mbGrows = false;
+	miLineLength = -1;
 }
 
 
@@ -47,6 +50,52 @@ void CFlowContainer::Class(void)
 	U_Enum(meDirection);
 	U_Enum(meHorizontal);
 	U_Enum(meVertical);
+	U_Bool(mbGrows);
+	U_Int32(miLineLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it asks for the room of all of its lines, and not of one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlowContainer::SetGrows(bool bGrows)
+{
+	if (mbGrows != bGrows)
+	{
+		mbGrows = bGrows;
+		InvalidateLayout();
+	}
+}
+
+
+bool CFlowContainer::IsGrowing(void) const { return mbGrows; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psArea is what its lines have.  If they don't take what they did when it was last asked, the window's laid out again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlowContainer::Grow(SInt32Vec2* psArea)
+{
+	SInt32Vec2	sAsked;
+	int32		iLength;
+
+	iLength = ContainerStyleMainAxis(psArea, IsHorizontal());
+	if (!mbGrows || (meWrap != CSW_Wrap) || (iLength == miLineLength))
+	{
+		return;
+	}
+	SetRequiredSize();
+	sAsked = msRequiredSize;
+	miLineLength = iLength;
+	SetRequiredSize();
+	if (msRequiredSize != sAsked)
+	{
+		mpWindow->LayoutAgain();
+	}
 }
 
 
@@ -70,6 +119,13 @@ void CFlowContainer::SetRequiredSize(void)
 
 	bHorizontal = IsHorizontal();
 	sTotalSize.Init(0, 0);
+	if (mbGrows && (meWrap == CSW_Wrap) && (miLineLength >= 0))
+	{
+		sTotalSize = CalculateWrappedArea(miLineLength);
+		AddInsets(&sTotalSize);
+		msRequiredSize = sTotalSize;
+		return;
+	}
 
 	uiSize = maChildren.NumElements();
 	for (i = 0; i < uiSize; i++)
@@ -111,6 +167,7 @@ void CFlowContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 
 	if (meDirection != CSD_Unknown)
 	{
+		Grow(&sArea);
 		if (meWrap == CSW_Wrap)
 		{
 			LayoutWrap(sOrigin, sArea);

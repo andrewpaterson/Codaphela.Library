@@ -116,6 +116,10 @@ A flow never shrinks its children: what doesn't fit wraps, and what still doesn'
 flow to the right).  Its required size is that of a single unwrapped line: the children's lengths added up by the
 thickest, plus the insets.
 
+One that grows ([`CFlowContainer::SetGrows`]) asks for as many lines as its children wrapped onto in the length it was
+last laid out in, as a word wrapped text area does, so that a scroll pane or a grid's row without a weight has room for
+all of them.  Laid out in another length it has the window lay its components out again.
+
 ### Grid
 
 A [`CGridContainer`] lays its children out in columns and rows, like Java's GridBagLayout.  A child is added with
