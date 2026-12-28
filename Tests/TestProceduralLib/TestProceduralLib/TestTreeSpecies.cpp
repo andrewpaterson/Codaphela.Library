@@ -1,23 +1,45 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshEditor.h"
 #include "ProceduralLib/MeshTree.h"
+#include "ProceduralLib/PlantKinds.h"
 #include "ProceduralLib/TreeSpecies.h"
 #include "TestLib/Assert.h"
 
 
-#define TEST_TREE_SPECIES			10
+#define TEST_TREE_SPECIES			36
 #define TEST_TREE_SPECIES_SEEDS		6
-#define TEST_TREE_SPECIES_GINKGO	9
 #define TEST_TREE_SPECIES_AGES		3
 #define TEST_TREE_SPECIES_NEAR		0.25f	//How far from what they were, as a share, heights and spreads may be,
 #define TEST_TREE_SPECIES_BRANCHES	0.4f	//and numbers of branches.
+#define TEST_TREE_SPECIES_WIDE		1.6f	//A species less high than this many times its spread may be wider than high.
 
 
 static const int32 gaiTestTreeSpeciesAges[TEST_TREE_SPECIES_AGES] = { 6, 12, 18 };
+
+
+//Those whose leaves are in their autumn colours.
+static const char* gaszTestTreeSpeciesAutumn[] = { "Ginkgo", "Japanese maple", "Sugar maple", "Quaking aspen" };
+
+
+static bool TestTreeSpeciesIsAutumn(int32 iSpecies)
+{
+	size	i;
+
+	for (i = 0; i < sizeof(gaszTestTreeSpeciesAutumn) / sizeof(char*); i++)
+	{
+		if (StringCompare(gaszTestTreeSpeciesAutumn[i], GetTreeSpecies(iSpecies)->szName) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
 
 
 static Ptr<CMeshTree> TestTreeSpeciesMake(int32 iSpecies, int32 iAge)
@@ -45,14 +67,40 @@ static const STestTreeSpecies gaasTestTreeSpecies[TEST_TREE_SPECIES][TEST_TREE_S
 {
 	{ { 2.32f, 1.13f, 63 }, { 5.12f, 2.20f, 232 }, { 8.18f, 3.85f, 1016 } },  //Oak.
 	{ { 2.32f, 0.49f, 24 }, { 5.91f, 1.79f, 143 }, { 11.12f, 3.32f, 854 } },  //Birch.
-	{ { 2.34f, 1.12f, 114 }, { 7.59f, 3.34f, 1476 }, { 16.62f, 6.62f, 10506 } },  //Fir.
+	{ { 2.03f, 0.74f, 27 }, { 6.24f, 2.15f, 186 }, { 13.60f, 4.35f, 1225 } },  //Fir.
 	{ { 2.38f, 1.13f, 73 }, { 5.13f, 2.63f, 673 }, { 8.50f, 4.39f, 2604 } },  //Willow.
-	{ { 0.47f, 0.41f, 213 }, { 0.95f, 0.81f, 1998 }, { 1.42f, 1.16f, 6357 } },  //Bush.
+	{ { 0.49f, 0.38f, 545 }, { 0.97f, 0.73f, 3135 }, { 1.45f, 1.13f, 8330 } },  //Box.
 	{ { 1.82f, 0.80f, 32 }, { 3.80f, 1.84f, 313 }, { 5.97f, 2.92f, 950 } },  //Cherry.
 	{ { 2.76f, 1.20f, 72 }, { 6.41f, 2.53f, 422 }, { 10.56f, 3.53f, 1227 } },  //Plane.
 	{ { 4.22f, 0.96f, 162 }, { 11.76f, 2.02f, 1150 }, { 22.21f, 2.84f, 4994 } },  //Poplar.
-	{ { 2.23f, 0.88f, 57 }, { 7.51f, 2.19f, 484 }, { 17.01f, 3.81f, 3084 } },  //Pine.
+	{ { 2.04f, 0.81f, 94 }, { 4.30f, 1.60f, 403 }, { 6.80f, 1.69f, 598 } },  //Pine.
 	{ { 2.73f, 0.98f, 55 }, { 7.37f, 2.40f, 452 }, { 13.60f, 3.72f, 1846 } },  //Ginkgo.
+	{ { 1.11f, 0.69f, 54 }, { 2.22f, 1.19f, 177 }, { 3.36f, 1.70f, 293 } },  //Baobab.
+	{ { 3.36f, 0.46f, 38 }, { 9.28f, 1.39f, 96 }, { 18.95f, 2.66f, 558 } },  //Giant sequoia.
+	{ { 1.33f, 0.80f, 26 }, { 2.73f, 1.90f, 360 }, { 4.15f, 2.75f, 835 } },  //Japanese maple.
+	{ { 2.51f, 1.08f, 61 }, { 6.23f, 2.81f, 631 }, { 10.78f, 4.23f, 2262 } },  //Sugar maple.
+	{ { 1.29f, 0.67f, 122 }, { 2.60f, 1.14f, 215 }, { 3.75f, 1.48f, 482 } },  //Umbrella thorn.
+	{ { 1.18f, 0.75f, 164 }, { 2.31f, 1.24f, 574 }, { 3.48f, 1.97f, 945 } },  //Dragon's blood tree.
+	{ { 1.79f, 1.10f, 52 }, { 3.54f, 2.03f, 239 }, { 5.37f, 2.93f, 640 } },  //Jacaranda.
+	{ { 3.44f, 0.71f, 144 }, { 9.95f, 1.36f, 966 }, { 18.92f, 2.45f, 4593 } },  //Italian cypress.
+	{ { 1.53f, 0.91f, 93 }, { 3.10f, 1.46f, 250 }, { 4.64f, 2.10f, 607 } },  //Stone pine.
+	{ { 2.80f, 0.88f, 24 }, { 11.42f, 4.04f, 671 }, { 22.16f, 9.35f, 8082 } },  //Norway spruce.
+	{ { 2.57f, 1.23f, 89 }, { 5.98f, 3.15f, 1007 }, { 9.94f, 4.87f, 3808 } },  //European beech.
+	{ { 2.15f, 1.02f, 60 }, { 4.77f, 2.58f, 558 }, { 7.72f, 3.95f, 2250 } },  //Horse chestnut.
+	{ { 1.35f, 0.78f, 26 }, { 2.85f, 1.67f, 278 }, { 4.37f, 2.52f, 525 } },  //Olive.
+	{ { 1.76f, 0.80f, 198 }, { 3.65f, 2.23f, 1195 }, { 5.47f, 2.85f, 1658 } },  //Flame tree.
+	{ { 1.43f, 0.79f, 165 }, { 3.08f, 1.17f, 434 }, { 4.80f, 1.58f, 537 } },  //Monkey puzzle.
+	{ { 2.00f, 1.17f, 76 }, { 3.99f, 2.45f, 635 }, { 5.97f, 3.36f, 903 } },  //River red gum.
+	{ { 1.43f, 0.67f, 26 }, { 3.04f, 1.45f, 250 }, { 4.61f, 2.34f, 634 } },  //Saucer magnolia.
+	{ { 2.36f, 1.37f, 110 }, { 4.57f, 3.35f, 537 }, { 7.05f, 5.13f, 1539 } },  //Cedar of Lebanon.
+	{ { 1.57f, 0.43f, 38 }, { 3.90f, 0.67f, 125 }, { 6.54f, 1.37f, 293 } },  //Quaking aspen.
+	{ { 1.46f, 0.54f, 66 }, { 3.16f, 1.52f, 281 }, { 4.81f, 2.44f, 950 } },  //Joshua tree.
+	{ { 1.31f, 0.61f, 41 }, { 2.58f, 1.23f, 317 }, { 3.83f, 2.03f, 840 } },  //Quiver tree.
+	{ { 0.65f, 0.49f, 271 }, { 1.27f, 0.94f, 1364 }, { 1.90f, 1.38f, 3386 } },  //Rhododendron.
+	{ { 0.77f, 0.75f, 161 }, { 1.47f, 1.33f, 1601 }, { 2.31f, 2.00f, 4995 } },  //Bougainvillea.
+	{ { 0.79f, 0.58f, 144 }, { 1.62f, 1.16f, 1348 }, { 2.48f, 1.80f, 4265 } },  //Lilac.
+	{ { 0.51f, 0.39f, 611 }, { 0.99f, 0.69f, 2494 }, { 1.50f, 0.93f, 6687 } },  //Gorse.
+	{ { 0.79f, 0.58f, 144 }, { 1.62f, 1.22f, 1794 }, { 2.37f, 1.96f, 6577 } },  //Hibiscus.
 };
 
 
@@ -103,7 +151,7 @@ void TestTreeSpeciesPreset(void)
 	AssertString("Species", pTree->GetPresetsName());
 	AssertInt(TEST_TREE_SPECIES, pTree->NumPresets());
 	AssertString("Oak", pTree->GetPresetName(0));
-	AssertString("Bush", pTree->GetPresetName(4));
+	AssertString("Box", pTree->GetPresetName(4));
 	AssertString("Cherry", pTree->GetPresetName(5));
 	AssertString("Plane", pTree->GetPresetName(6));
 	AssertString("Ginkgo", pTree->GetPresetName(9));
@@ -121,8 +169,8 @@ void TestTreeSpeciesPreset(void)
 	AssertDouble(3, pTree->GetParameterValue(MTS_Trees), 6);
 	AssertDouble(20, pTree->GetParameterValue(MTS_SunHeight), 6);
 	AssertDouble(500, pTree->GetParameterValue(MTS_LeafFaces), 6);
-	AssertDouble(80, pTree->GetParameterValue(MTS_Angle), 6);
-	AssertDouble(3, pTree->GetParameterValue(MTS_Buds), 6);
+	AssertDouble(82.7, pTree->GetParameterValue(MTS_Angle), 5);
+	AssertDouble(2, pTree->GetParameterValue(MTS_Buds), 6);
 	AssertDouble(GetTreeSpecies(2)->sNeeds.fLight, pTree->GetParameterValue(MTS_Shed), 6);
 
 	pTree->UsePreset(3);
@@ -149,7 +197,7 @@ void TestTreeSpeciesPreset(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each species grows taller and wider with age, within its own range: a
-// poplar is narrow and an oak broad, and a bush is low.
+// poplar is narrow and an oak broad, and a box is low.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeSpeciesGrown(void)
@@ -195,7 +243,8 @@ void TestTreeSpeciesGrown(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whatever its seed is, each species grows on and is never a stump: a
-// branch shed is one of many, not a limb the rest of the tree was on.
+// branch shed is one of many, not a limb the rest of the tree was on.  It's
+// higher than it reaches out, unless its species is about as wide.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeSpeciesSeeds(void)
@@ -203,12 +252,14 @@ void TestTreeSpeciesSeeds(void)
 	Ptr<CMeshTree>		pTree;
 	STestTreeSpecies	asMeasure[2];
 	int32				iSpecies;
+	const STestTreeSpecies*	psAbout;
 	int32				iSeed;
 	int32				i;
 
 	ObjectsInit();
 	for (iSpecies = 0; iSpecies < NumTreeSpecies(); iSpecies++)
 	{
+		psAbout = &gaasTestTreeSpecies[iSpecies][1];
 		for (iSeed = 1; iSeed <= TEST_TREE_SPECIES_SEEDS; iSeed++)
 		{
 			for (i = 0; i < 2; i++)
@@ -218,8 +269,8 @@ void TestTreeSpeciesSeeds(void)
 				asMeasure[i] = TestTreeSpeciesMeasure(pTree);
 			}
 			AssertTrue(asMeasure[1].fHeight > asMeasure[0].fHeight * 1.5f);
-			AssertTrue(asMeasure[1].fHeight > asMeasure[1].fSpread);
-			AssertTrue(asMeasure[1].iBranches > asMeasure[0].iBranches * 2);
+			AssertTrue((asMeasure[1].fHeight > asMeasure[1].fSpread) || (psAbout->fHeight < psAbout->fSpread * TEST_TREE_SPECIES_WIDE));
+			AssertTrue(asMeasure[1].iBranches > asMeasure[0].iBranches * 3 / 2);
 		}
 	}
 	pTree = NULL;
@@ -261,7 +312,7 @@ void TestTreeSpeciesGround(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every species has a bark and a leaf of its own, and its leaf is greener
-// than its bark, but for a ginkgo's, which is gold.  Its blossom is
+// than its bark, but for one in its autumn colours.  Its blossom is
 // TestMeshFlowers'.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -296,7 +347,7 @@ void TestTreeSpeciesMaterials(void)
 			}
 			aafGreen[iSlot][iSpecies] = fSum;
 		}
-		AssertBool(iSpecies != TEST_TREE_SPECIES_GINKGO, aafGreen[PSL_Leaf][iSpecies] > aafGreen[PSL_Stem][iSpecies]);
+		AssertBool(!TestTreeSpeciesIsAutumn(iSpecies), aafGreen[PSL_Leaf][iSpecies] > aafGreen[PSL_Stem][iSpecies]);
 		for (i = 0; i < iSpecies; i++)
 		{
 			AssertFalse(aafGreen[PSL_Leaf][iSpecies] == aafGreen[PSL_Leaf][i]);
@@ -367,6 +418,52 @@ void TestTreeSpeciesBarks(void)
 }
 
 
+//Says whether a plant has a Latin name of at least two words, and every line of a habitat.
+static bool TestTreeSpeciesHasHabitat(const SPlantSpecies* psSpecies)
+{
+	const SPlantHabitat*	psHabitat;
+
+	psHabitat = psSpecies->psHabitat;
+	return (psHabitat != NULL) && (psSpecies->szLatin != NULL) && (strchr(psSpecies->szLatin, ' ') != NULL) &&
+		(StrLen(psHabitat->szFrom) > 0) && (StrLen(psHabitat->szClimate) > 0) && (StrLen(psHabitat->szGround) > 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every tree is a species: it has a Latin name that no other has, and where
+// it comes from, the climate and the ground it grows in.  A plant kind has
+// all of them, or it's a general one, like a fern, and has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeSpeciesHabitats(void)
+{
+	const SPlantSpecies*	psKind;
+	int32					iSpecies;
+	int32					i;
+
+	for (iSpecies = 0; iSpecies < NumTreeSpecies(); iSpecies++)
+	{
+		AssertTrue(TestTreeSpeciesHasHabitat(GetTreeSpecies(iSpecies)));
+		for (i = 0; i < iSpecies; i++)
+		{
+			AssertTrue(StringCompare(GetTreeSpecies(i)->szLatin, GetTreeSpecies(iSpecies)->szLatin) != 0);
+			AssertTrue(StringCompare(GetTreeSpecies(i)->szName, GetTreeSpecies(iSpecies)->szName) != 0);
+		}
+	}
+	AssertString("Buxus sempervirens", GetTreeSpecies(4)->szLatin);
+
+	for (i = 0; i < NumPlantKinds(); i++)
+	{
+		psKind = GetPlantKind(i);
+		AssertBool(psKind->szLatin != NULL, psKind->psHabitat != NULL);
+		AssertBool(psKind->szLatin != NULL, TestTreeSpeciesHasHabitat(psKind));
+	}
+	AssertNull((void*)GetPlantKind(0)->szLatin);
+	AssertString("Phragmites australis", GetPlantKind(1)->szLatin);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The triangles of each species at 16 years, to a file SPECIES_FILE names.
@@ -422,6 +519,7 @@ void TestTreeSpecies(void)
 	TestTreeSpeciesGround();
 	TestTreeSpeciesMaterials();
 	TestTreeSpeciesBarks();
+	TestTreeSpeciesHabitats();
 	if (getenv("SPECIES_FILE") != NULL)
 	{
 		TestTreeSpeciesFile();

@@ -40,7 +40,7 @@ static const SGeneratorValue gasGrassShape[] =
 	{ MPS_LeafRows,			5.0 },
 };
 
-//Thin upright stems with a few long leaves close to them.
+//Thin upright stems with a few long leaves close to them, and a brown plume on each.
 static const SGeneratorValue gasReedsShape[] =
 {
 	{ MPS_Size,				1.6 },
@@ -50,9 +50,9 @@ static const SGeneratorValue gasReedsShape[] =
 	{ MPS_Thickness,		0.005 },
 	{ MPS_Lean,				9.0 },
 	{ MPS_Bend,				6.0 },
-	{ MPS_Leaves,			5.0 },
+	{ MPS_Leaves,			9.0 },
 	{ MPS_LeafSize,			0.45 },
-	{ MPS_LeafAngle,		28.0 },
+	{ MPS_LeafAngle,		42.0 },
 	{ MPS_TopAngle,			14.0 },
 	{ MPS_TopSize,			0.7 },
 	{ MPS_LeavesFrom,		0.2 },
@@ -61,6 +61,16 @@ static const SGeneratorValue gasReedsShape[] =
 	{ MPS_LeafWidest,		0.3 },
 	{ MPS_LeafCurl,			40.0 },
 	{ MPS_LeafRows,			4.0 },
+	{ MPS_Flowers,			30.0 },
+	{ MPS_FlowersFrom,		0.84 },
+	{ MPS_FlowerStalk,		0.0 },
+	{ MPS_FlowerAngle,		30.0 },
+	{ MPS_FlowerSize,		0.075 },
+	{ MPS_Petals,			4.0 },
+	{ MPS_PetalsOpen,		24.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.1 },
+	{ MPS_PetalRows,		2.0 },
 };
 
 //A ring of fronds from one point, each a leaf of many leaflets, the inner ones standing up.
@@ -183,14 +193,14 @@ static const SGeneratorValue gasFoxgloveShape[] =
 //Few stems, and a flower of many rings on each, its inner petals closed.
 static const SGeneratorValue gasRoseShape[] =
 {
-	{ MPS_Size,				0.6 },
-	{ MPS_Stems,			5.0 },
-	{ MPS_Spread,			0.1 },
+	{ MPS_Size,				0.9 },
+	{ MPS_Stems,			22.0 },
+	{ MPS_Spread,			0.16 },
 	{ MPS_Height,			0.9 },
 	{ MPS_Thickness,		0.01 },
-	{ MPS_Lean,				24.0 },
-	{ MPS_Leaves,			10.0 },
-	{ MPS_LeafSize,			0.28 },
+	{ MPS_Lean,				50.0 },
+	{ MPS_Leaves,			30.0 },
+	{ MPS_LeafSize,			0.24 },
 	{ MPS_LeafAngle,		60.0 },
 	{ MPS_LeavesTo,			0.85 },
 	{ MPS_LeafWidth,		0.6 },
@@ -209,10 +219,406 @@ static const SGeneratorValue gasRoseShape[] =
 	{ MPS_PetalCurl,		-35.0 },
 };
 
+//A tall thin trunk that leans out and turns up again, with a round head of long feathers.
+static const SGeneratorValue gasCoconutPalmShape[] =
+{
+	{ MPS_Size,				5.0 },
+	{ MPS_Stems,			1.0 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.02 },
+	{ MPS_Lean,				16.0 },
+	{ MPS_Bend,				-12.0 },
+	{ MPS_Taper,			0.7 },
+	{ MPS_Steps,			14.0 },
+	{ MPS_Sides,			12.0 },
+	{ MPS_Leaves,			26.0 },
+	{ MPS_LeafSize,			0.42 },
+	{ MPS_LeafAngle,		120.0 },
+	{ MPS_TopAngle,			12.0 },
+	{ MPS_TopSize,			0.75 },
+	{ MPS_LeavesFrom,		0.975 },
+	{ MPS_LeafWidth,		0.42 },
+	{ MPS_LeafWidest,		0.45 },
+	{ MPS_LeafPoint,		0.6 },
+	{ MPS_Leaflets,			24.0 },
+	{ MPS_LeafFold,			30.0 },
+	{ MPS_LeafCurl,			70.0 },
+};
+
+//A thick rough trunk, and stiff grey feathers all round its top.
+static const SGeneratorValue gasDatePalmShape[] =
+{
+	{ MPS_Size,				4.0 },
+	{ MPS_Stems,			1.0 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.045 },
+	{ MPS_Lean,				2.0 },
+	{ MPS_Bend,				2.0 },
+	{ MPS_Taper,			0.9 },
+	{ MPS_Steps,			12.0 },
+	{ MPS_Sides,			12.0 },
+	{ MPS_Leaves,			56.0 },
+	{ MPS_LeafSize,			0.48 },
+	{ MPS_LeafAngle,		125.0 },
+	{ MPS_TopAngle,			6.0 },
+	{ MPS_TopSize,			0.8 },
+	{ MPS_LeavesFrom,		0.95 },
+	{ MPS_LeafWidth,		0.3 },
+	{ MPS_LeafWidest,		0.5 },
+	{ MPS_LeafPoint,		0.6 },
+	{ MPS_Leaflets,			24.0 },
+	{ MPS_LeafFold,			35.0 },
+	{ MPS_LeafCurl,			45.0 },
+};
+
+//A round grey tuft, and a violet spike at the end of each of its many thin stalks.
+static const SGeneratorValue gasLavenderShape[] =
+{
+	{ MPS_Size,				0.5 },
+	{ MPS_Stems,			110.0 },
+	{ MPS_Spread,			0.22 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.004 },
+	{ MPS_Lean,				48.0 },
+	{ MPS_Bend,				-8.0 },
+	{ MPS_Steps,			4.0 },
+	{ MPS_Leaves,			12.0 },
+	{ MPS_LeafSize,			0.16 },
+	{ MPS_LeafAngle,		45.0 },
+	{ MPS_TopAngle,			20.0 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeavesTo,			0.5 },
+	{ MPS_LeafWidth,		0.1 },
+	{ MPS_LeafRows,			2.0 },
+	{ MPS_Flowers,			12.0 },
+	{ MPS_FlowersFrom,		0.82 },
+	{ MPS_FlowerStalk,		0.004 },
+	{ MPS_FlowerAngle,		50.0 },
+	{ MPS_FlowerSize,		0.035 },
+	{ MPS_Petals,			5.0 },
+	{ MPS_PetalsOpen,		40.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.6 },
+	{ MPS_PetalRows,		2.0 },
+};
+
+//Broad toothed leaves, and a ball of blue flowers on every stem.
+static const SGeneratorValue gasHydrangeaShape[] =
+{
+	{ MPS_Size,				0.9 },
+	{ MPS_Stems,			26.0 },
+	{ MPS_Spread,			0.24 },
+	{ MPS_Height,			0.85 },
+	{ MPS_Thickness,		0.008 },
+	{ MPS_Lean,				52.0 },
+	{ MPS_Bend,				-14.0 },
+	{ MPS_Steps,			5.0 },
+	{ MPS_Leaves,			9.0 },
+	{ MPS_LeafSize,			0.26 },
+	{ MPS_LeafAngle,		75.0 },
+	{ MPS_TopAngle,			60.0 },
+	{ MPS_TopSize,			0.9 },
+	{ MPS_LeavesFrom,		0.3 },
+	{ MPS_LeavesTo,			0.95 },
+	{ MPS_LeafWidth,		0.7 },
+	{ MPS_LeafWidest,		0.45 },
+	{ MPS_LeafLobes,		7.0 },
+	{ MPS_LeafLobeDepth,	0.1 },
+	{ MPS_LeafCurl,			40.0 },
+	{ MPS_Flowers,			80.0 },
+	{ MPS_FlowerStalk,		0.08 },
+	{ MPS_FlowerSize,		0.066 },
+	{ MPS_Petals,			4.0 },
+	{ MPS_PetalsOpen,		80.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.95 },
+	{ MPS_PetalWidest,		0.6 },
+	{ MPS_PetalPoint,		0.5 },
+	{ MPS_PetalRows,		2.0 },
+	{ MPS_FlowersFrom,		0.84 },
+	{ MPS_FlowerAngle,		40.0 },
+};
+
+//Stiff upright stems with leathery leaves, each with one great pink crown.
+static const SGeneratorValue gasKingProteaShape[] =
+{
+	{ MPS_Size,				1.1 },
+	{ MPS_Stems,			11.0 },
+	{ MPS_Spread,			0.16 },
+	{ MPS_Height,			0.85 },
+	{ MPS_Thickness,		0.014 },
+	{ MPS_Lean,				34.0 },
+	{ MPS_Bend,				-10.0 },
+	{ MPS_Steps,			5.0 },
+	{ MPS_Leaves,			16.0 },
+	{ MPS_LeafSize,			0.2 },
+	{ MPS_LeafAngle,		60.0 },
+	{ MPS_TopAngle,			40.0 },
+	{ MPS_TopSize,			0.9 },
+	{ MPS_LeavesFrom,		0.15 },
+	{ MPS_LeavesTo,			0.96 },
+	{ MPS_LeafWidth,		0.5 },
+	{ MPS_LeafWidest,		0.6 },
+	{ MPS_LeafPoint,		0.7 },
+	{ MPS_LeafFold,			20.0 },
+	{ MPS_LeafCurl,			10.0 },
+	{ MPS_Flowers,			1.0 },
+	{ MPS_FlowerStalk,		0.02 },
+	{ MPS_FlowerSize,		0.2 },
+	{ MPS_Petals,			16.0 },
+	{ MPS_PetalRings,		4.0 },
+	{ MPS_PetalsOpen,		48.0 },
+	{ MPS_InnerOpen,		16.0 },
+	{ MPS_InnerSize,		0.75 },
+	{ MPS_Centre,			0.6 },
+	{ MPS_PetalWidth,		0.24 },
+	{ MPS_PetalWidest,		0.45 },
+	{ MPS_PetalPoint,		1.0 },
+	{ MPS_PetalCurl,		-15.0 },
+};
+
+//A fountain of thin arching blades, with tall silver plumes standing out of it.
+static const SGeneratorValue gasPampasGrassShape[] =
+{
+	{ MPS_Size,				2.6 },
+	{ MPS_Stems,			26.0 },
+	{ MPS_Spread,			0.1 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.0045 },
+	{ MPS_Lean,				22.0 },
+	{ MPS_Bend,				6.0 },
+	{ MPS_Steps,			6.0 },
+	{ MPS_Leaves,			80.0 },
+	{ MPS_LeafSize,			0.55 },
+	{ MPS_LeafAngle,		66.0 },
+	{ MPS_TopAngle,			10.0 },
+	{ MPS_TopSize,			1.1 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeavesTo,			0.05 },
+	{ MPS_LeafWidth,		0.02 },
+	{ MPS_LeafWidest,		0.3 },
+	{ MPS_LeafFold,			25.0 },
+	{ MPS_LeafCurl,			115.0 },
+	{ MPS_LeafRows,			7.0 },
+	{ MPS_Flowers,			70.0 },
+	{ MPS_FlowersFrom,		0.72 },
+	{ MPS_FlowerStalk,		0.0 },
+	{ MPS_FlowerAngle,		24.0 },
+	{ MPS_FlowerSize,		0.12 },
+	{ MPS_Petals,			4.0 },
+	{ MPS_PetalsOpen,		14.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.09 },
+	{ MPS_PetalWidest,		0.5 },
+	{ MPS_PetalRows,		3.0 },
+};
+
+//A grove of tall bare jointed canes, leafy and nodding at their tops.
+static const SGeneratorValue gasMosoBambooShape[] =
+{
+	{ MPS_Size,				5.0 },
+	{ MPS_Stems,			30.0 },
+	{ MPS_Spread,			0.32 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.0085 },
+	{ MPS_Lean,				5.0 },
+	{ MPS_Bend,				24.0 },
+	{ MPS_Taper,			0.3 },
+	{ MPS_Steps,			14.0 },
+	{ MPS_Sides,			8.0 },
+	{ MPS_Leaves,			80.0 },
+	{ MPS_LeafSize,			0.11 },
+	{ MPS_LeafAngle,		80.0 },
+	{ MPS_TopAngle,			60.0 },
+	{ MPS_TopSize,			0.8 },
+	{ MPS_LeavesFrom,		0.42 },
+	{ MPS_LeafDroop,		0.8 },
+	{ MPS_LeafWidth,		0.45 },
+	{ MPS_LeafWidest,		0.45 },
+	{ MPS_Leaflets,			6.0 },
+	{ MPS_LeafRows,			2.0 },
+};
+
+//Ripe straw, close together, each stalk with a bearded ear.
+static const SGeneratorValue gasWheatShape[] =
+{
+	{ MPS_Size,				0.9 },
+	{ MPS_Stems,			70.0 },
+	{ MPS_Spread,			0.22 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.003 },
+	{ MPS_Lean,				9.0 },
+	{ MPS_Bend,				16.0 },
+	{ MPS_Steps,			5.0 },
+	{ MPS_Leaves,			3.0 },
+	{ MPS_LeafSize,			0.24 },
+	{ MPS_LeafAngle,		50.0 },
+	{ MPS_TopAngle,			30.0 },
+	{ MPS_LeavesFrom,		0.2 },
+	{ MPS_LeavesTo,			0.7 },
+	{ MPS_LeafWidth,		0.05 },
+	{ MPS_LeafCurl,			110.0 },
+	{ MPS_LeafRows,			5.0 },
+	{ MPS_Flowers,			22.0 },
+	{ MPS_FlowersFrom,		0.9 },
+	{ MPS_FlowerStalk,		0.0 },
+	{ MPS_FlowerAngle,		26.0 },
+	{ MPS_FlowerSize,		0.05 },
+	{ MPS_Petals,			3.0 },
+	{ MPS_PetalsOpen,		18.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.2 },
+	{ MPS_PetalWidest,		0.25 },
+	{ MPS_PetalPoint,		2.0 },
+	{ MPS_PetalRows,		3.0 },
+};
+
+//Fine blades that arch to the ground all round, and soft foxtails over them.
+static const SGeneratorValue gasFountainGrassShape[] =
+{
+	{ MPS_Size,				0.9 },
+	{ MPS_Stems,			46.0 },
+	{ MPS_Spread,			0.1 },
+	{ MPS_Height,			0.95 },
+	{ MPS_Thickness,		0.0035 },
+	{ MPS_Lean,				46.0 },
+	{ MPS_Bend,				40.0 },
+	{ MPS_Steps,			6.0 },
+	{ MPS_Leaves,			20.0 },
+	{ MPS_LeafSize,			0.85 },
+	{ MPS_LeafAngle,		58.0 },
+	{ MPS_TopAngle,			12.0 },
+	{ MPS_TopSize,			1.0 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeavesTo,			0.05 },
+	{ MPS_LeafWidth,		0.02 },
+	{ MPS_LeafWidest,		0.3 },
+	{ MPS_LeafFold,			25.0 },
+	{ MPS_LeafCurl,			100.0 },
+	{ MPS_LeafRows,			6.0 },
+	{ MPS_Flowers,			60.0 },
+	{ MPS_FlowersFrom,		0.8 },
+	{ MPS_FlowerStalk,		0.0 },
+	{ MPS_FlowerAngle,		52.0 },
+	{ MPS_FlowerSize,		0.055 },
+	{ MPS_Petals,			5.0 },
+	{ MPS_PetalsOpen,		26.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.06 },
+	{ MPS_PetalWidest,		0.4 },
+	{ MPS_PetalRows,		2.0 },
+};
+
+//Bare three-sided stems, each with a round mop of green threads.
+static const SGeneratorValue gasPapyrusShape[] =
+{
+	{ MPS_Size,				2.2 },
+	{ MPS_Stems,			40.0 },
+	{ MPS_Spread,			0.24 },
+	{ MPS_Height,			0.9 },
+	{ MPS_Thickness,		0.007 },
+	{ MPS_Lean,				15.0 },
+	{ MPS_Bend,				8.0 },
+	{ MPS_Taper,			0.6 },
+	{ MPS_Steps,			5.0 },
+	{ MPS_Sides,			3.0 },
+	{ MPS_Leaves,			70.0 },
+	{ MPS_LeafSize,			0.17 },
+	{ MPS_LeafAngle,		115.0 },
+	{ MPS_TopAngle,			8.0 },
+	{ MPS_TopSize,			1.0 },
+	{ MPS_LeavesFrom,		0.992 },
+	{ MPS_LeafWidth,		0.02 },
+	{ MPS_LeafCurl,			50.0 },
+	{ MPS_LeafRows,			4.0 },
+};
+
+//A tight round tuft of needle blades, blue all over.
+static const SGeneratorValue gasBlueFescueShape[] =
+{
+	{ MPS_Size,				0.3 },
+	{ MPS_Stems,			400.0 },
+	{ MPS_Spread,			0.14 },
+	{ MPS_Height,			0.0 },
+	{ MPS_Lean,				62.0 },
+	{ MPS_Leaves,			1.0 },
+	{ MPS_LeafSize,			1.0 },
+	{ MPS_TopAngle,			0.0 },
+	{ MPS_LeafWidth,		0.02 },
+	{ MPS_LeafWidest,		0.3 },
+	{ MPS_LeafFold,			30.0 },
+	{ MPS_LeafCurl,			80.0 },
+	{ MPS_LeafRows,			4.0 },
+};
+
+//One thick stalk with long broad arching leaves by turns on two sides, and a tassel.
+static const SGeneratorValue gasMaizeShape[] =
+{
+	{ MPS_Size,				2.2 },
+	{ MPS_Stems,			1.0 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.012 },
+	{ MPS_Lean,				1.0 },
+	{ MPS_Bend,				1.0 },
+	{ MPS_Taper,			0.45 },
+	{ MPS_Steps,			10.0 },
+	{ MPS_Sides,			10.0 },
+	{ MPS_Leaves,			13.0 },
+	{ MPS_LeafSize,			0.4 },
+	{ MPS_LeafAngle,		42.0 },
+	{ MPS_TopAngle,			22.0 },
+	{ MPS_TopSize,			0.6 },
+	{ MPS_LeavesFrom,		0.06 },
+	{ MPS_LeavesTo,			0.9 },
+	{ MPS_LeafTurn,			175.0 },
+	{ MPS_LeafWidth,		0.12 },
+	{ MPS_LeafWidest,		0.35 },
+	{ MPS_LeafFold,			22.0 },
+	{ MPS_LeafCurl,			105.0 },
+	{ MPS_LeafRows,			10.0 },
+	{ MPS_Flowers,			14.0 },
+	{ MPS_FlowersFrom,		0.9 },
+	{ MPS_FlowerStalk,		0.0 },
+	{ MPS_FlowerAngle,		34.0 },
+	{ MPS_FlowerSize,		0.12 },
+	{ MPS_Petals,			2.0 },
+	{ MPS_PetalsOpen,		6.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.07 },
+	{ MPS_PetalWidest,		0.5 },
+	{ MPS_PetalRows,		4.0 },
+};
+
 
 static const SPlantFlower gsDaisyFlower = { { { 236, 236, 228 }, { 214, 214, 206 }, 0.2f }, { { 226, 176, 40 }, { 168, 116, 22 }, { 0.16f, 0.16f, 0.16f }, 0.03f, 0.02f, 0.03f, 0.0f } };
 static const SPlantFlower gsFoxgloveFlower = { { { 172, 74, 148 }, { 206, 130, 188 }, 0.25f }, { { 224, 206, 214 }, { 128, 40, 96 }, { 0.3f, 0.3f, 0.3f }, 0.06f, 0.0f, 0.05f, 0.0f } };
+static const SPlantFlower gsReedsFlower = { { { 142, 112, 92 }, { 112, 84, 72 }, 0.2f }, { { 150, 120, 96 }, { 110, 84, 70 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.02f, 0.03f, 0.0f } };
 static const SPlantFlower gsRoseFlower = { { { 168, 30, 42 }, { 142, 22, 36 }, 0.3f }, { { 210, 168, 70 }, { 150, 104, 34 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.02f, 0.03f, 0.0f } };
+static const SPlantFlower gsLavenderFlower = { { { 122, 90, 184 }, { 92, 62, 152 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsHydrangeaFlower = { { { 108, 138, 212 }, { 150, 168, 226 }, 0.25f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsKingProteaFlower = { { { 222, 128, 140 }, { 240, 196, 190 }, 0.35f }, { { 240, 224, 206 }, { 206, 140, 140 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsPampasGrassFlower = { { { 238, 230, 208 }, { 222, 208, 178 }, 0.15f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsWheatFlower = { { { 216, 178, 88 }, { 188, 146, 62 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsFountainGrassFlower = { { { 206, 170, 160 }, { 178, 136, 130 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsMaizeFlower = { { { 206, 184, 112 }, { 178, 150, 84 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+
+
+static const SPlantHabitat gsReedsHabitat = { "Most of the world", "Temperate to tropical, in full sun", "Wetland, in water as deep as a metre" };
+static const SPlantHabitat gsDaisyHabitat = { "Europe and western Asia", "Temperate, in full sun", "Meadows and roadsides, on most soils" };
+static const SPlantHabitat gsFoxgloveHabitat = { "Western Europe and north Africa", "Temperate, in part sun to deep shade", "Acid soil, in open woods, heaths and rocky slopes" };
+static const SPlantHabitat gsRoseHabitat = { "South-western China", "Warm temperate, in full sun", "Thickets, on soil that drains well" };
+static const SPlantHabitat gsCoconutPalmHabitat = { "South-east Asia, New Guinea and the south-west Pacific", "Tropical, humid and sunny", "Sandy shores, and it bears salt" };
+static const SPlantHabitat gsDatePalmHabitat = { "The Gulf States and Iraq to Pakistan and India", "Hot desert, with little rain", "Deep sandy alkaline soil with water under it, as in an oasis" };
+static const SPlantHabitat gsLavenderHabitat = { "The Mediterranean", "Wet winters and hot dry summers, in full sun", "Dry soil that drains well, neutral to limy" };
+static const SPlantHabitat gsHydrangeaHabitat = { "Japan", "Mild and moist, by the sea or in part shade", "Moist soil, and its flowers are blue where that is acid" };
+static const SPlantHabitat gsKingProteaHabitat = { "The Cape of South Africa", "Dry summers and wet winters, with fires it grows again after", "Fynbos, on poor acid sandy soil" };
+static const SPlantHabitat gsPampasGrassHabitat = { "Southern South America, with the Pampas", "Temperate to subtropical, in full sun", "Moist ground, mostly along rivers" };
+static const SPlantHabitat gsMosoBambooHabitat = { "China and Taiwan", "Warm temperate to subtropical, with plenty of rain", "Hill slopes, on deep moist soil" };
+static const SPlantHabitat gsWheatHabitat = { "Only farms, and first south of the Caucasus", "Temperate, with a dry end to its summer", "Ploughed loam that drains well" };
+static const SPlantHabitat gsFountainGrassHabitat = { "East and tropical Africa and south-west Asia", "Hot and dry, in full sun", "Open scrub" };
+static const SPlantHabitat gsPapyrusHabitat = { "Africa", "Tropical to subtropical, in full sun", "Swamps, and the shallow edges of lakes and rivers" };
+static const SPlantHabitat gsBlueFescueHabitat = { "France, Italy, Spain and Switzerland", "Dry and sunny", "Poor soil that drains well" };
+static const SPlantHabitat gsMaizeHabitat = { "Only farms, and first in southern Mexico", "Warm, without frost, in full sun", "Rich moist soil that drains well" };
 
 
 static const SPlantSpecies gasPlantKinds[] =
@@ -225,7 +631,7 @@ static const SPlantSpecies gasPlantKinds[] =
 	{
 		"Reeds", GENERATOR_VALUES(gasReedsShape), { 0.6f },
 		{ { 142, 146, 82 }, { 116, 116, 66 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 118, 136, 66 }, { 130, 148, 78 }, 0.25f },
+		{ { 118, 136, 66 }, { 130, 148, 78 }, 0.25f }, &gsReedsFlower, "Phragmites australis", &gsReedsHabitat,
 	},
 	{
 		"Fern", GENERATOR_VALUES(gasFernShape), { 0.08f },
@@ -245,17 +651,77 @@ static const SPlantSpecies gasPlantKinds[] =
 	{
 		"Daisy", GENERATOR_VALUES(gasDaisyShape), { 0.5f },
 		{ { 96, 128, 62 }, { 78, 104, 52 }, { 0.02f, 0.2f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 66, 112, 46 }, { 104, 142, 72 }, 0.35f }, &gsDaisyFlower,
+		{ { 66, 112, 46 }, { 104, 142, 72 }, 0.35f }, &gsDaisyFlower, "Leucanthemum vulgare", &gsDaisyHabitat,
 	},
 	{
 		"Foxglove", GENERATOR_VALUES(gasFoxgloveShape), { 0.25f },
 		{ { 104, 132, 74 }, { 86, 108, 62 }, { 0.02f, 0.2f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 76, 116, 58 }, { 132, 160, 104 }, 0.2f }, &gsFoxgloveFlower,
+		{ { 76, 116, 58 }, { 132, 160, 104 }, 0.2f }, &gsFoxgloveFlower, "Digitalis purpurea", &gsFoxgloveHabitat,
 	},
 	{
 		"Rose", GENERATOR_VALUES(gasRoseShape), { 0.4f },
 		{ { 84, 106, 52 }, { 92, 66, 44 }, { 0.02f, 0.2f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 44, 88, 40 }, { 96, 128, 76 }, 0.4f }, &gsRoseFlower,
+		{ { 44, 88, 40 }, { 96, 128, 76 }, 0.4f }, &gsRoseFlower, "Rosa chinensis", &gsRoseHabitat,
+	},
+	{
+		"Coconut palm", GENERATOR_VALUES(gasCoconutPalmShape), { 0.5f },
+		{ { 156, 142, 122 }, { 104, 90, 76 }, { 0.6f, 0.07f, 0.2f }, 0.01f, 0.01f, 0.03f, 0.0f },
+		{ { 88, 128, 46 }, { 168, 168, 84 }, 0.45f }, NULL, "Cocos nucifera", &gsCoconutPalmHabitat,
+	},
+	{
+		"Date palm", GENERATOR_VALUES(gasDatePalmShape), { 0.6f },
+		{ { 132, 108, 84 }, { 70, 54, 42 }, { 0.12f, 0.1f, 0.12f }, 0.02f, 0.03f, 0.03f, 0.0f },
+		{ { 104, 126, 88 }, { 158, 156, 104 }, 0.4f }, NULL, "Phoenix dactylifera", &gsDatePalmHabitat,
+	},
+	{
+		"Lavender", GENERATOR_VALUES(gasLavenderShape), { 0.5f },
+		{ { 112, 128, 92 }, { 90, 104, 74 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 122, 140, 108 }, { 150, 162, 132 }, 0.2f }, &gsLavenderFlower, "Lavandula angustifolia", &gsLavenderHabitat,
+	},
+	{
+		"Hydrangea", GENERATOR_VALUES(gasHydrangeaShape), { 0.2f },
+		{ { 104, 116, 66 }, { 92, 84, 56 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 62, 112, 48 }, { 124, 156, 86 }, 0.35f }, &gsHydrangeaFlower, "Hydrangea macrophylla", &gsHydrangeaHabitat,
+	},
+	{
+		"King protea", GENERATOR_VALUES(gasKingProteaShape), { 0.6f },
+		{ { 150, 86, 66 }, { 112, 66, 50 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 84, 118, 66 }, { 160, 140, 90 }, 0.4f }, &gsKingProteaFlower, "Protea cynaroides", &gsKingProteaHabitat,
+	},
+	{
+		"Pampas grass", GENERATOR_VALUES(gasPampasGrassShape), { 0.6f },
+		{ { 176, 168, 112 }, { 150, 140, 92 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 122, 142, 84 }, { 140, 156, 100 }, 0.25f }, &gsPampasGrassFlower, "Cortaderia selloana", &gsPampasGrassHabitat,
+	},
+	{
+		"Moso bamboo", GENERATOR_VALUES(gasMosoBambooShape), { 0.4f },
+		{ { 126, 154, 72 }, { 196, 200, 150 }, { 0.6f, 0.32f, 0.6f }, 0.012f, 0.0f, 0.0f, 0.0f },
+		{ { 98, 142, 52 }, { 140, 170, 84 }, 0.2f }, NULL, "Phyllostachys edulis", &gsMosoBambooHabitat,
+	},
+	{
+		"Wheat", GENERATOR_VALUES(gasWheatShape), { 0.6f },
+		{ { 206, 176, 98 }, { 176, 144, 74 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 198, 172, 96 }, { 210, 186, 116 }, 0.2f }, &gsWheatFlower, "Triticum aestivum", &gsWheatHabitat,
+	},
+	{
+		"Fountain grass", GENERATOR_VALUES(gasFountainGrassShape), { 0.5f },
+		{ { 164, 150, 96 }, { 134, 120, 76 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 104, 136, 62 }, { 126, 152, 80 }, 0.25f }, &gsFountainGrassFlower, "Cenchrus setaceus", &gsFountainGrassHabitat,
+	},
+	{
+		"Papyrus", GENERATOR_VALUES(gasPapyrusShape), { 0.5f },
+		{ { 92, 136, 58 }, { 72, 112, 48 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 112, 150, 62 }, { 130, 164, 80 }, 0.2f }, NULL, "Cyperus papyrus", &gsPapyrusHabitat,
+	},
+	{
+		"Blue fescue", GENERATOR_VALUES(gasBlueFescueShape), { 0.5f },
+		{ { 120, 146, 140 }, { 96, 122, 118 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 122, 154, 158 }, { 146, 174, 176 }, 0.2f }, NULL, "Festuca glauca", &gsBlueFescueHabitat,
+	},
+	{
+		"Maize", GENERATOR_VALUES(gasMaizeShape), { 0.6f },
+		{ { 120, 150, 66 }, { 150, 170, 96 }, { 0.5f, 0.16f, 0.5f }, 0.01f, 0.0f, 0.0f, 0.0f },
+		{ { 74, 124, 44 }, { 148, 176, 98 }, 0.4f }, &gsMaizeFlower, "Zea mays", &gsMaizeHabitat,
 	},
 };
 

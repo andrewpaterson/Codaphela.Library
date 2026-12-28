@@ -51,19 +51,57 @@ Each is on a stalk, a tube of the stem's material. On a stem of no height the st
 
 ## Kinds
 
-The generator's presets are eight kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. They were
-set by looking at the plants they make. With seed 1:
+The generator's presets are twenty kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. 16 of
+them are species, with a Latin name and a habitat. The grass, the fern, the leafy plant and the palm are general ones
+and have neither. They were set by looking at the plants they make, the species beside photographs. With seed 1, the
+faces counted once and not for a leaf's other side:
 
-| Kind | Size | Height | Spread | Triangles |
+| Kind | Height | Spread | Faces |
+|---|---|---|---|
+| Grass | 0.23 | 0.45 | 1,120 |
+| Reeds | 2 | 1 | 15,744 |
+| Fern | 0.35 | 0.7 | 1,106 |
+| Leafy | 0.46 | 0.33 | 528 |
+| Palm | 4.8 | 2.6 | 2,752 |
+| Daisy | 0.35 | 0.2 | 2,754 |
+| Foxglove | 1.2 | 0.46 | 5,216 |
+| Rose | 0.81 | 0.95 | 16,894 |
+| Coconut palm | 5.9 | 2.6 | 3,072 |
+| Date palm | 5.3 | 2.1 | 6,022 |
+| Lavender | 0.52 | 0.5 | 66,000 |
+| Hydrangea | 0.78 | 0.86 | 92,716 |
+| King protea | 1.2 | 0.97 | 8,272 |
+| Pampas grass | 2.8 | 1.8 | 109,928 |
+| Moso bamboo | 5.1 | 3.3 | 54,604 |
+| Wheat | 0.97 | 0.48 | 44,380 |
+| Fountain grass | 0.68 | 0.9 | 76,728 |
+| Papyrus | 2.4 | 1.5 | 34,960 |
+| Blue fescue | 0.18 | 0.35 | 4,800 |
+| Maize | 2.3 | 0.88 | 1,022 |
+
+The species' habitats, as [the trees'](wood.md#species) are:
+
+| Species | Latin name | From | Climate | Ground |
 |---|---|---|---|---|
-| Grass, 70 blades | 0.35 | 0.23 | 0.45 | 2,240 |
-| Reeds, 24 stems | 1.6 | 2.0 | 0.95 | 4,512 |
-| Fern, 14 fronds | 0.7 | 0.35 | 0.70 | 2,212 |
-| Leafy, 3 stems | 0.5 | 0.46 | 0.33 | 852 |
-| Palm, 24 leaves | 4.0 | 4.8 | 2.7 | 5,242 |
-| Daisy, 9 flowers | 0.35 | 0.35 | 0.20 | 4,410 |
-| Foxglove, 2 stems of 26 flowers | 1.2 | 1.2 | 0.46 | 7,488 |
-| Rose, 5 flowers | 0.6 | 0.60 | 0.39 | 4,350 |
+| Reeds | *Phragmites australis* | Most of the world | Temperate to tropical, in full sun | Wetland, in water as deep as a metre |
+| Daisy | *Leucanthemum vulgare* | Europe and western Asia | Temperate, in full sun | Meadows and roadsides, on most soils |
+| Foxglove | *Digitalis purpurea* | Western Europe and north Africa | Temperate, in part sun to deep shade | Acid soil, in open woods, heaths and rocky slopes |
+| Rose | *Rosa chinensis* | South-western China | Warm temperate, in full sun | Thickets, on soil that drains well |
+| Coconut palm | *Cocos nucifera* | South-east Asia, New Guinea and the south-west Pacific | Tropical, humid and sunny | Sandy shores, and it bears salt |
+| Date palm | *Phoenix dactylifera* | The Gulf States and Iraq to Pakistan and India | Hot desert, with little rain | Deep sandy alkaline soil with water under it, as in an oasis |
+| Lavender | *Lavandula angustifolia* | The Mediterranean | Wet winters and hot dry summers, in full sun | Dry soil that drains well, neutral to limy |
+| Hydrangea | *Hydrangea macrophylla* | Japan | Mild and moist, by the sea or in part shade | Moist soil, and its flowers are blue where that is acid |
+| King protea | *Protea cynaroides* | The Cape of South Africa | Dry summers and wet winters, with fires it grows again after | Fynbos, on poor acid sandy soil |
+| Pampas grass | *Cortaderia selloana* | Southern South America, with the Pampas | Temperate to subtropical, in full sun | Moist ground, mostly along rivers |
+| Moso bamboo | *Phyllostachys edulis* | China and Taiwan | Warm temperate to subtropical, with plenty of rain | Hill slopes, on deep moist soil |
+| Wheat | *Triticum aestivum* | Only farms, and first south of the Caucasus | Temperate, with a dry end to its summer | Ploughed loam that drains well |
+| Fountain grass | *Cenchrus setaceus* | East and tropical Africa and south-west Asia | Hot and dry, in full sun | Open scrub |
+| Papyrus | *Cyperus papyrus* | Africa | Tropical to subtropical, in full sun | Swamps, and the shallow edges of lakes and rivers |
+| Blue fescue | *Festuca glauca* | France, Italy, Spain and Switzerland | Dry and sunny | Poor soil that drains well |
+| Maize | *Zea mays* | Only farms, and first in southern Mexico | Warm, without frost, in full sun | Rich moist soil that drains well |
+
+A grass with a plume has its blades round the foot of each stem and many small flowers up its end, without stalks. A
+hydrangea's ball is many small flowers on stalks of one length.
 
 Choosing one keeps the seed and the leaves' and flowers' limits.
 

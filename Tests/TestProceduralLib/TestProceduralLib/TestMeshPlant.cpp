@@ -10,7 +10,7 @@
 #include "MeshMeasures.h"
 
 
-#define TEST_MESH_PLANT_KINDS	8
+#define TEST_MESH_PLANT_KINDS	20
 #define TEST_MESH_PLANT_NEAR	0.15f	//How far from what they were, as a share, a kind's measures may be.
 
 
@@ -84,13 +84,25 @@ void TestMeshPlantKinds(void)
 	static const STestMeshPlant	gasAbout[TEST_MESH_PLANT_KINDS] =
 	{
 		{ 0.23f, 0.45f, 0, 1120, 0, 0.0 },  //Grass.
-		{ 1.99f, 0.95f, 1632, 1440, 0, 0.0 },  //Reeds.
+		{ 2.01f, 1.01f, 1632, 2592, 11520, 0.0 },  //Reeds.
 		{ 0.35f, 0.70f, 0, 1106, 0, 0.0 },  //Fern.
 		{ 0.46f, 0.33f, 204, 324, 0, 0.0 },  //Leafy.
 		{ 4.84f, 2.65f, 262, 2490, 0, 0.0 },  //Palm.
 		{ 0.35f, 0.20f, 810, 360, 1584, 0.0 },  //Daisy.
 		{ 1.17f, 0.46f, 1280, 192, 3744, 0.0 },  //Foxglove.
-		{ 0.60f, 0.39f, 450, 670, 1360, 0.0 },  //Rose.
+		{ 0.81f, 0.95f, 1980, 8930, 5984, 0.0 },  //Rose.
+		{ 5.87f, 2.63f, 358, 2714, 0, 0.0 },  //Coconut palm.
+		{ 5.33f, 2.11f, 310, 5712, 0, 0.0 },  //Date palm.
+		{ 0.52f, 0.50f, 34320, 5280, 26400, 0.0 },  //Lavender.
+		{ 0.78f, 0.86f, 47268, 12168, 33280, 0.0 },  //Hydrangea.
+		{ 1.16f, 0.97f, 880, 1408, 5984, 0.0 },  //King protea.
+		{ 2.76f, 1.83f, 1768, 49920, 58240, 0.0 },  //Pampas grass.
+		{ 5.07f, 3.33f, 7140, 47464, 0, 0.0 },  //Moso bamboo.
+		{ 0.97f, 0.48f, 4060, 3360, 36960, 0.0 },  //Wheat.
+		{ 0.68f, 0.90f, 3128, 18400, 55200, 0.0 },  //Fountain grass.
+		{ 2.40f, 1.54f, 1360, 33600, 0, 0.0 },  //Papyrus.
+		{ 0.18f, 0.35f, 0, 4800, 0, 0.0 },  //Blue fescue.
+		{ 2.32f, 0.88f, 218, 468, 336, 0.0 },  //Maize.
 	};
 	Ptr<CMeshPlant>	pPlant;
 	STestMeshPlant	sMeasure;
@@ -212,6 +224,7 @@ void TestMeshPlantSettings(void)
 	AssertInt(sMeasure.iLeaves, sLarger.iLeaves);
 
 	pPlant = TestMeshPlantKind(1);
+	pPlant->SetParameterValue(MPS_Flowers, 0);
 	pPlant->SetParameterValue(MPS_Stems, 300);
 	pPlant->SetParameterValue(MPS_Leaves, 30);
 	pPlant->SetParameterValue(MPS_LeafFaces, 20000);

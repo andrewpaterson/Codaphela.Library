@@ -98,37 +98,108 @@ quarter as many leaves.
 
 ### Species
 
-[`CMeshTree`]'s presets are ten species: oak, birch, fir, willow, bush, cherry, plane, poplar, pine and ginkgo
-([`TreeSpecies.h`]). Each is an [`SPlantSpecies`]:
+[`CMeshTree`]'s presets are 36 species ([`TreeSpecies.h`]): the ten it had, and the others from a list of fifty well
+known trees, bushes and grasses (2026-12-28). The rest of the fifty are [plants](plants.md#kinds). Each is an
+[`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
 - its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
   tree's Shedding;
 - its bark and its leaf ([`SSolidBark`], [`SSolidLeaf`]), as numbers that [`MakeSolidBark`] and [`MakeSolidLeaf`] make
-  the materials from, and for one in blossom its petals' and centres' ([`SPlantFlower`]).
+  the materials from, and for one in blossom its petals' and centres' ([`SPlantFlower`]);
+- its Latin name, and its habitat ([`SPlantHabitat`]): where it's from, the climate and the ground it grows in.
 
 Choosing one leaves the tree's age, its seed, how many trees there are, the sun and the leaves' and blossom's limits as
 they were.
-The numbers were set by looking at the trees they make, at 10 to 30 years and with several seeds, not from measured
-ones (2026-12-28). With each of 16 seeds a species grows on from 4 years to at least 20, and none dies back to a stump.
-At 12 and 18 years, with seed 1:
+The numbers were set by looking at the trees they make beside photographs, and not from measured ones (2026-12-28). For
+the ones with a shape that's hard to come by, such as the bare trunk and flat top of an umbrella thorn, a search tried
+settings for an outline like the photographs' with four seeds. With each of 16 seeds every species grows on, and none
+dies back to a stump. At 12 and 18 years, with seed 1:
 
 | Species | Height | Spread | Branches |
 |---|---|---|---|
 | Oak | 5.1, 8.2 | 2.2, 3.9 | 232, 1,016 |
 | Birch | 5.9, 11.1 | 1.8, 3.3 | 143, 854 |
-| Fir | 7.6, 16.6 | 3.3, 6.6 | 1,476, 10,506 |
+| Fir | 6.2, 13.6 | 2.1, 4.3 | 186, 1,225 |
 | Willow | 5.1, 8.5 | 2.6, 4.4 | 673, 2,604 |
-| Bush | 0.9, 1.4 | 0.8, 1.2 | 1,998, 6,357 |
+| Box | 1.0, 1.4 | 0.7, 1.1 | 3,135, 8,330 |
 | Cherry | 3.8, 6.0 | 1.8, 2.9 | 313, 950 |
 | Plane | 6.4, 10.6 | 2.5, 3.5 | 422, 1,227 |
 | Poplar | 11.8, 22.2 | 2.0, 2.8 | 1,150, 4,994 |
-| Pine | 7.5, 17.0 | 2.2, 3.8 | 484, 3,084 |
+| Pine | 4.3, 6.8 | 1.6, 1.7 | 403, 598 |
 | Ginkgo | 7.4, 13.6 | 2.4, 3.7 | 452, 1,846 |
+| Baobab | 2.2, 3.4 | 1.2, 1.7 | 177, 293 |
+| Giant sequoia | 9.3, 18.9 | 1.4, 2.7 | 96, 558 |
+| Japanese maple | 2.7, 4.2 | 1.9, 2.8 | 360, 835 |
+| Sugar maple | 6.2, 10.8 | 2.8, 4.2 | 631, 2,262 |
+| Umbrella thorn | 2.6, 3.8 | 1.1, 1.5 | 215, 482 |
+| Dragon's blood tree | 2.3, 3.5 | 1.2, 2.0 | 574, 945 |
+| Jacaranda | 3.5, 5.4 | 2.0, 2.9 | 239, 640 |
+| Italian cypress | 9.9, 18.9 | 1.4, 2.5 | 966, 4,593 |
+| Stone pine | 3.1, 4.6 | 1.5, 2.1 | 250, 607 |
+| Norway spruce | 11.4, 22.2 | 4.0, 9.3 | 671, 8,082 |
+| European beech | 6.0, 9.9 | 3.1, 4.9 | 1,007, 3,808 |
+| Horse chestnut | 4.8, 7.7 | 2.6, 4.0 | 558, 2,250 |
+| Olive | 2.9, 4.4 | 1.7, 2.5 | 278, 525 |
+| Flame tree | 3.6, 5.5 | 2.2, 2.9 | 1,195, 1,658 |
+| Monkey puzzle | 3.1, 4.8 | 1.2, 1.6 | 434, 537 |
+| River red gum | 4.0, 6.0 | 2.5, 3.4 | 635, 903 |
+| Saucer magnolia | 3.0, 4.6 | 1.4, 2.3 | 250, 634 |
+| Cedar of Lebanon | 4.6, 7.0 | 3.4, 5.1 | 537, 1,539 |
+| Quaking aspen | 3.9, 6.5 | 0.7, 1.4 | 125, 293 |
+| Joshua tree | 3.2, 4.8 | 1.5, 2.4 | 281, 950 |
+| Quiver tree | 2.6, 3.8 | 1.2, 2.0 | 317, 840 |
+| Rhododendron | 1.3, 1.9 | 0.9, 1.4 | 1,364, 3,386 |
+| Bougainvillea | 1.5, 2.3 | 1.3, 2.0 | 1,601, 4,995 |
+| Lilac | 1.6, 2.5 | 1.2, 1.8 | 1,348, 4,265 |
+| Gorse | 1.0, 1.5 | 0.7, 0.9 | 2,494, 6,687 |
+| Hibiscus | 1.6, 2.4 | 1.2, 2.0 | 1,794, 6,577 |
 
-The cherry is in blossom, [flowers](leaves.md#flowers) round the joints that would have leaves, and has no leaves yet.
-Any tree may be in blossom. A willow's leaf is a whole hanging twig: a long stalk with
-[leaflets](leaves.md#a-leafs-outline) along it. Its branches go up, and only the twigs hang.
+The habitats were checked against Wikipedia's articles:
+
+| Species | Latin name | From | Climate | Ground |
+|---|---|---|---|---|
+| Oak | *Quercus robur* | Most of Europe and western Asia | Temperate | Deep heavy lowland soil, seldom thin chalk |
+| Birch | *Betula pendula* | Europe and temperate Asia, and high ground in Morocco | Cool, in full light | Dry sandy or acid soil, often the first tree on bare or burnt land |
+| Fir | *Abies alba* | Mountains of central and southern Europe | Cold and humid, with 1000 mm of rain or more | Mountain slopes, mainly at 500 to 1700 m |
+| Willow | *Salix babylonica* | Northern China, Korea, Mongolia, Japan and Siberia | Temperate, and dry where it is wild | Planted for thousands of years, most often beside water |
+| Box | *Buxus sempervirens* | Western and southern Europe, north-west Africa and south-west Asia | Temperate to Mediterranean, in shade or sun | Chalk and limestone slopes |
+| Cherry | *Prunus serrulata* | China, Korea and Japan | Temperate, in full sun | Moist soil that drains well |
+| Plane | *Platanus × hispanica* | A hybrid of cities, of an American plane and an oriental one | Temperate, in full sun | Any deep soil, even one packed hard under a street |
+| Poplar | *Populus nigra* | Europe, south-west and central Asia and north-west Africa | Temperate, in full light | Wet ground on the flood plains of rivers |
+| Pine | *Pinus sylvestris* | Europe and northern Asia, from Scotland to eastern Siberia | Cool to subarctic, in full light | Poor sandy soil, rock and peat bogs |
+| Ginkgo | *Ginkgo biloba* | China | Temperate, in full sun | Moist soil that drains well, often by streams |
+| Baobab | *Adansonia digitata* | Africa south of the Sahara, and southern Arabia | Hot and dry, with a rainy season | Savanna and scrub |
+| Giant sequoia | *Sequoiadendron giganteum* | Western slopes of the Sierra Nevada, California | Dry summers and snowy winters, at about 1400 to 2150 m | Deep moist soil that drains well, in groves |
+| Japanese maple | *Acer palmatum* | Japan, Korea, China and the far east of Russia | Temperate, in part shade under taller trees | Soil that drains well |
+| Sugar maple | *Acer saccharum* | Eastern Canada and the eastern United States | Cool, with a hard frost each winter | Hardwood forest, on any soil but sand, desert and swamp |
+| Umbrella thorn | *Vachellia tortilis* | Most of Africa, and the Middle East | 0 to 50 C, with 100 to 1000 mm of rain | Savanna and the Sahel, on sandy, stony or alkaline soil |
+| Dragon's blood tree | *Dracaena cinnabari* | The Socotra archipelago, Yemen | Arid, high on the islands | Dry mountains where few other trees can live |
+| Jacaranda | *Jacaranda mimosifolia* | Bolivia, southern Brazil, Paraguay, Uruguay and northern Argentina | Subtropical, in full sun | Dry woodland, savanna and Andean valleys, to 2600 m |
+| Italian cypress | *Cupressus sempervirens* | Eastern Mediterranean and Iran | Hot dry summers and mild rainy winters | Acid or alkaline soil, and it bears drought |
+| Stone pine | *Pinus pinea* | Spain and Portugal, and perhaps more of the Mediterranean | Hot dry summers and mild wet winters | Sandy soil, often near the coast |
+| Norway spruce | *Picea abies* | Northern, central and eastern Europe | Cool temperate to boreal | Moist acid soil, to high in the mountains |
+| European beech | *Fagus sylvatica* | Most of Europe, from Sweden to Sicily | Humid, and in the south only on mountains | Soil that drains well, chalk or lightly acid |
+| Horse chestnut | *Aesculus hippocastanum* | The Balkans | Temperate | Mixed forest on mountains, and parks and avenues everywhere else |
+| Olive | *Olea europaea* | The Mediterranean, and farmed there for thousands of years | Hot dry summers and mild wet winters | Poor stony soil, and limestone |
+| Flame tree | *Delonix regia* | Madagascar | Tropical, with a dry season | Dry forest that loses its leaves |
+| Monkey puzzle | *Araucaria araucana* | The southern Andes of Chile and Argentina, and the coast range of Chile | Cool and wet, with snow in winter | Volcanic soil that drains well, mostly at 1000 to 1700 m |
+| River red gum | *Eucalyptus camaldulensis* | Australia | Hot and often arid | River banks and flood plains, where there is water under the ground |
+| Saucer magnolia | *Magnolia × soulangeana* | A garden hybrid of two Chinese magnolias, first raised in France | Temperate, sheltered from late frost | Moist soil, even with some lime |
+| Cedar of Lebanon | *Cedrus libani* | Mountains of Lebanon, western Syria and southern Turkey | Dry summers and snowy winters | Rocky limestone slopes and ridges that drain well |
+| Quaking aspen | *Populus tremuloides* | North America, from Alaska to Mexico | Cool, and high up in the south | Soil that drains well, often in groves from one root |
+| Joshua tree | *Yucca brevifolia* | South-western United States and north-western Mexico | Desert | Mostly the Mojave Desert, at 400 to 1800 m |
+| Quiver tree | *Aloidendron dichotomum* | The Northern Cape of South Africa, and southern Namibia | Desert, with a little rain in winter | Rocky ground and coarse sand |
+| Rhododendron | *Rhododendron ponticum* | Spain, Portugal and the Caucasus | Mild and moist, in shade | Acid soil, in woods and on moors |
+| Bougainvillea | *Bougainvillea glabra* | Brazil | Tropical to subtropical, without frost, in full sun | Soil that drains well, and it bears drought |
+| Lilac | *Syringa vulgaris* | The southern Balkans | Temperate, in full sun | Rocky hills, on neutral or limy soil |
+| Gorse | *Ulex europaeus* | Western Europe | Mild and moist, in full sun | Heath and coast, on poor sandy acid soil |
+| Hibiscus | *Hibiscus rosa-sinensis* | Only gardens, a hybrid that Polynesians made in the Pacific | Tropical to subtropical, without frost | Moist soil that drains well |
+
+The cherry, the jacaranda and the magnolia are in blossom, [flowers](leaves.md#flowers) round the joints that would have
+leaves, and have no leaves yet. The horse chestnut, the flame tree and most of the bushes have both. The ginkgo, the
+aspen and the two maples are in their autumn colours. Any tree may be in blossom. A willow's leaf is a whole hanging
+twig: a long stalk with [leaflets](leaves.md#a-leafs-outline) along it. Its branches go up, and only the twigs hang.
 
 A bark is one of three kinds ([`ESolidBark`]): plates with furrows between, as an oak's; smooth with marks across it, as
 a birch's and a cherry's; or in flakes, as a plane's. A plate slopes down to its furrows over a quarter of its shorter
@@ -161,6 +232,8 @@ sized by its thinnest stem. Thinner stems in the solid cost much more. With thos
 - Two stems that grow through each other are blended if both are thick, as if one grew from the other.
 
 - A bush has one short stem from the ground, and not several.
+- Nothing hangs from a branch to the ground and roots there, so there's no banyan or mangrove.
+- A species' settings give its shape and not its size: a baobab of 18 years is as high as a magnolia.
 
 Its tests are `TestProceduralLib/TestShapeStems.cpp`, `TestProceduralLib/TestMeshTree.cpp` and
 `TestProceduralLib/TestTreeSpecies.cpp`; the times are printed

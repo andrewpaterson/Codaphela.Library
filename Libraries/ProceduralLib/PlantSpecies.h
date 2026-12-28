@@ -31,6 +31,15 @@ struct SPlantNeeds
 };
 
 
+//Where a species grows by itself: what part of the world it's from, in what climate, and on what ground.  A sentence's part each.
+struct SPlantHabitat
+{
+	const char*	szFrom;
+	const char*	szClimate;
+	const char*	szGround;
+};
+
+
 //What a flower's petals and centre are.  A petal's image is a leaf's.  A centre is of small plates, as a bark is.
 struct SPlantFlower
 {
@@ -63,6 +72,8 @@ struct SPlantSpecies
 	SSolidBark				sStem;
 	SSolidLeaf				sLeaf;
 	const SPlantFlower*		psFlower = NULL;  //NULL for one without.
+	const char*				szLatin = NULL;  //NULL for a kind that's no one species, which has no habitat either.
+	const SPlantHabitat*	psHabitat = NULL;
 };
 
 
