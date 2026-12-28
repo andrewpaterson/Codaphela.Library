@@ -117,6 +117,9 @@ enum EPersonTask
 	PTA_Deliver,		//What their work sends out, to one place and then another, and back.
 	PTA_Collect,		//Rubbish, from one place after another, into what they drive.
 	PTA_PatrolFar,		//Of streets farther from where they work, by car.
+	PTA_DriveTaxi,		//Whoever wants to go somewhere, there.
+	PTA_DriveAmbulance,	//Whoever's too ill to walk, to a ward.
+	PTA_AwaitLift,		//By whoever does either, before whatever they're going for.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -170,6 +173,7 @@ enum EPersonAct
 	PAC_Unload,				//They've no crate any more.
 	PAC_Lunch,				//Whoever's hungry eats what they brought with them.
 	PAC_Collect,			//A sack of what's in the bins there (CPersonWorld::Collect).
+	PAC_TakeFare,			//Whoever's waiting for them comes along.  False if they aren't there.
 	PAC_Own = CAC_Own + 48,
 };
 
@@ -203,6 +207,9 @@ enum EPersonAt
 	PAT_Stop,			//The next place that they've something to see to for their work, away from it.  A task can't go on without one.
 	PAT_Vehicle,		//By what they drive for their work, or where they are if they've nothing to take to it.
 	PAT_FarBeat,		//Somewhere in the streets that nobody else patrols, another each time.
+	PAT_Lift,			//Where whoever's to drive them finds them,
+	PAT_Fare,			//or is to find them.  A task can't go on without somebody who's called.
+	PAT_FareTo,			//Where they've to be driven.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -251,6 +258,7 @@ extern const STaskKind gsPersonSeekOut;			//CTA_SeekOut, as people do it: they s
 
 bool	IsWorkTask(uint16 uiTask);
 bool	IsDriverTask(uint16 uiTask);
+bool	IsFareTask(uint16 uiTask);
 bool	IsDressTask(uint16 uiTask);
 bool	IsTaskIdle(uint16 uiTask);
 bool	IsTaskAtRest(uint16 uiTask);

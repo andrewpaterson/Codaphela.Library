@@ -788,6 +788,28 @@ static const STaskStep gasPersonPatrolFar[] =
 };
 
 
+//They wait until somebody's called for them, state 0, and then for whoever that is to be beside them, state 1.
+static const STaskStep gasPersonDriveFares[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	30 },
+	{ TA_Go,	PAT_Fare,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	1,	TIDY_NONE,	TS_LONG | TS_UNTIL,	90 },
+	{ PAC_TakeFare,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_FareTo,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonAwaitLift[] =
+{
+	{ TA_Go,	PAT_Lift,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	360 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
@@ -866,6 +888,9 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "delivering",	TASK_STEPS(gasPersonDeliver) },
 	{ "collecting rubbish",	TASK_STEPS(gasPersonCollect) },
 	{ "patrolling by car",	TASK_STEPS(gasPersonPatrolFar) },
+	{ "driving a taxi",	TASK_STEPS(gasPersonDriveFares) },
+	{ "driving an ambulance",	TASK_STEPS(gasPersonDriveFares) },
+	{ "waiting for a lift",	TASK_STEPS(gasPersonAwaitLift) },
 };
 
 
@@ -885,7 +910,8 @@ bool IsWorkTask(uint16 uiTask)
 // Out for most of the day with what they drive for their work.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect) || (uiTask == PTA_PatrolFar); }
+bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect) || (uiTask == PTA_PatrolFar) || IsFareTask(uiTask); }
+bool IsFareTask(uint16 uiTask) { return (uiTask == PTA_DriveTaxi) || (uiTask == PTA_DriveAmbulance); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -981,6 +1007,9 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Deliver:
 	case PTA_Collect:
 	case PTA_PatrolFar:
+	case PTA_DriveTaxi:
+	case PTA_DriveAmbulance:
+	case PTA_AwaitLift:
 		return true;
 	default:
 		return false;

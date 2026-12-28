@@ -1080,6 +1080,9 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		psAt->sPlace = GetPlace(uiWho);
 		return true;
 	case PAT_Stop:
+	case PAT_Lift:
+	case PAT_Fare:
+	case PAT_FareTo:
 		return false;
 	case PAT_Vehicle:
 		psAt->sPlace = GetPlace(uiWho);
@@ -1155,6 +1158,8 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return true;
 	case PAC_Collect:
 		return Collect(uiWho);
+	case PAC_TakeFare:
+		return TakeFare(uiWho);
 	case PAC_Lunch:
 		EatLunch(uiWho);
 		return true;
@@ -1310,6 +1315,14 @@ bool CPersonWorld::Unpack(uint16 uiWho)
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Deliver(uint16 uiWho) { GetPerson(uiWho)->uiAtPost = muiNow; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether whoever's to be driven is with them.  Nobody is where nobody drives.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::TakeFare(uint16 uiWho) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

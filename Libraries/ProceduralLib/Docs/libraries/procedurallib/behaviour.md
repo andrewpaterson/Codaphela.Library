@@ -331,6 +331,10 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
 - `PTA_Collect`: the same with rubbish. At each of three stops they take a sack out of the bins ([`CPersonWorld::Collect`])
   to what they drive (`PAT_Vehicle`).
 - `PTA_PatrolFar`: an officer's `PTA_Patrol` by car, of three places farther off that the town picks (`PAT_FarBeat`).
+- `PTA_DriveTaxi` and `PTA_DriveAmbulance`: they wait at their post until the town has somebody for them to drive, go to where
+  the two are to meet (`PAT_Fare`), wait there for whoever it is ([`CPersonWorld::TakeFare`]) and drive them (`PAT_FareTo`).
+- `PTA_AwaitLift`: the other's part. They go to the same place (`PAT_Lift`) and wait. The town has them go on with what they
+  wanted once whoever drives them has set out.
 
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
 

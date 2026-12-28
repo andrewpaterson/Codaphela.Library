@@ -367,6 +367,7 @@ public:
 	virtual uint32		FindShelf(SPlace sPlace);
 	virtual void		Deliver(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
+	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		ThingsChanged(uint16 uiHousehold);
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 
