@@ -126,6 +126,8 @@ enum EPersonTask
 	PTA_HandIn,			//The same, to the police.
 	PTA_FetchLost,		//What they lost, from there.
 	PTA_ThrowOut,		//What they've no use for.
+	PTA_TakeThing,		//A present, or what was lent to them, to whoever owns it.
+	PTA_BorrowThing,	//From a friend at home.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -187,6 +189,9 @@ enum EPersonAct
 	PAC_FetchLost,			//It's in their hands again.  False if it isn't there.
 	PAC_FetchOut,			//What they've no use for, from where it's kept.
 	PAC_ThrowOut,			//It lies there, and is nobody's.
+	PAC_FetchTheirs,		//What they'll take to somebody, from among what's at home.
+	PAC_GiveThing,			//It's its owner's home's.
+	PAC_BorrowThing,
 	PAC_Own = CAC_Own + 64,
 };
 
@@ -225,6 +230,7 @@ enum EPersonAt
 	PAT_FareTo,			//Where they've to be driven.
 	PAT_Find,			//Where what they've seen lies.  A task can't go on without it,
 	PAT_Police,			//nor without a police station: where they'd stand in it.
+	PAT_TheirHome,		//Of whomever they want.
 	PAT_Own = CAT_Own + 32,
 };
 

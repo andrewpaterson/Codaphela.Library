@@ -44,6 +44,7 @@
 #define MONEY_NONE_LEFT		12
 #define MONEY_FOR_RENT		150		//With this in hand and rent owed, nobody pawns anything.
 #define BUY_STRENGTH		29
+#define GIFT_STRENGTH		60		//It has to be there for the day.
 #define BANK_STRENGTH		28
 #define BANK_ON_WAY			85		//With all that money on them.
 #define BANK_FAR			180		//Minutes.  There aren't many.
@@ -181,6 +182,24 @@ void CPersonWorld::FindCare(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Something to buy, for themselves or for whoever has a birthday.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::WantThing(uint16 uiWho, SWant* psWant)
+{
+	bool	bGift;
+
+	if (!IsTimeToBuy(uiWho))
+	{
+		return;
+	}
+	bGift = (FindGiftFor(uiWho) != BEHAVIOUR_NONE);
+	WantOffer(uiWho, PTA_BuyThing, (uint8)(bGift ? GIFT_STRENGTH : BUY_STRENGTH), BL_Duty, (uint8)(bGift ? PDU_Gift : PDU_Thing), psWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The first of a household pawns something when there's nothing left or the rent's
 // owed, and gets it back when they can.  With nothing more to pawn there's the
 // moneylender.
@@ -199,9 +218,9 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 	psHousehold = GetHouseholdOf(uiWho);
 	if (psHousehold->uiFirst != uiWho)
 	{
-		if ((psHousehold->iMoney >= MONEY_NONE_LEFT) && IsTimeToBuy(uiWho))
+		if (psHousehold->iMoney >= MONEY_NONE_LEFT)
 		{
-			WantOffer(uiWho, PTA_BuyThing, BUY_STRENGTH, BL_Duty, PDU_Thing, psWant);
+			WantThing(uiWho, psWant);
 		}
 		return;
 	}
@@ -213,10 +232,7 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 	}
 	else if ((psHousehold->iMoney >= MONEY_NONE_LEFT) && ((psHousehold->uiWeeksOwed == 0) || (psHousehold->iMoney >= MONEY_FOR_RENT)))
 	{
-		if (IsTimeToBuy(uiWho))
-		{
-			WantOffer(uiWho, PTA_BuyThing, BUY_STRENGTH, BL_Duty, PDU_Thing, psWant);
-		}
+		WantThing(uiWho, psWant);
 	}
 	else if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Pawn) || (FindToPawn(uiWho) != ITEM_NONE))
 	{

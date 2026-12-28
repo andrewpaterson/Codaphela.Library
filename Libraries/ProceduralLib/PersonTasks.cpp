@@ -517,6 +517,28 @@ static const STaskStep gasPersonThrowOut[] =
 };
 
 
+static const STaskStep gasPersonTakeThing[] =
+{
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_FetchTheirs,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	PAT_TheirHome,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	5,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	5,	0,	3 },
+	{ PAC_GiveThing,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	5,	TS_LAST,	1 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonBorrowThing[] =
+{
+	{ TA_Go,	PAT_TheirHome,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	5 },
+	{ PAC_BorrowThing,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	5,	0,	0 },
+	{ PAC_PutAway,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	5,	TS_LAST,	2 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonBank[] =
 {
 	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_ARRIVES,	0 },
@@ -958,6 +980,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "handing in what they found",	TASK_STEPS(gasPersonHandIn) },
 	{ "getting back what they lost",	TASK_STEPS(gasPersonFetchLost) },
 	{ "throwing something out",	TASK_STEPS(gasPersonThrowOut) },
+	{ "taking something to somebody",	TASK_STEPS(gasPersonTakeThing) },
+	{ "borrowing something",	TASK_STEPS(gasPersonBorrowThing) },
 };
 
 
@@ -1083,6 +1107,8 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_HandIn:
 	case PTA_FetchLost:
 	case PTA_ThrowOut:
+	case PTA_TakeThing:
+	case PTA_BorrowThing:
 		return true;
 	default:
 		return false;

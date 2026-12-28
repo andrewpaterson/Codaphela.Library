@@ -260,14 +260,24 @@ whose number it has:
 
 - it's theirs, or their home's;
 - it's at a pawn shop, and still its owner's;
-- it's in somebody else's home or hands, who found it and kept it;
+- it's in somebody else's home or hands, who found it and kept it, or who was lent it;
 - it lies somewhere and has an owner, so it's lost, or has none, so it's for whoever takes it;
 - it's been handed in to the police, who keep it for its owner.
 
 Now and then somebody who's out loses something small of theirs ([`CPersonWorld::PassLosing`]). Whoever comes by sees it
 ([`CPersonWorld::PassLost`], which asks the town with [`CPersonWorld::FindPasser`]) and either takes it home or hands it in,
 by how honest they are ([`CPersonWorld::WouldHandIn`]). Its owner fetches it from the police. A home that has two of
-something throws one out, which others who haven't one take. What nobody takes is swept up after some days. The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
+something throws one out, which others who haven't one take. What nobody takes is swept up after some days.
+
+Everybody has a birthday, by their number ([`CPersonWorld::GetDaysToBirthday`]). In the days before it their partner and
+close friends may buy them something that they'd like and haven't got ([`CPersonWorld::FindGiftFor`]). It's the other's from
+then on, and [`SLentThing`] says who has it for them. On the day they take it there with [`PTA_TakeThing`], or it's simply
+given if they live together. Now and then somebody borrows a thing they can't pay for from a friend who's in
+([`PTA_BorrowThing`]), for [`BORROW_FOR`] days. The same task takes it back. The honest do that on the day and the others
+sooner or later ([`CPersonWorld::WouldGiveBack`]), but the crooked don't. After [`GIVES_BACK_LATE`] days more nobody expects it
+back, the two are on bad terms, and it's simply somebody else's thing. All that is in PersonLending.cpp.
+
+The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
 home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
 is free, so everyone always has a home. Whoever moves takes the smallest empty home that's big enough
 ([`CHouseholds::FindDwelling`]), so the bigger ones are left for those who need them. Those who are short borrow a

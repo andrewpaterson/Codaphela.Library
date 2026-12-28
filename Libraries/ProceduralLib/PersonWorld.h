@@ -65,6 +65,8 @@ enum EPersonTieReason
 	PTR_Favour = CTR_Own,
 	PTR_Unpaid,
 	PTR_Stole,
+	PTR_Gift,
+	PTR_Kept,		//What was lent.
 	PTR_End,
 };
 
@@ -90,6 +92,9 @@ enum EPersonDuty
 	PDU_Found,		//Something that lies there.
 	PDU_Lost,		//And has been handed in.
 	PDU_Useless,	//There's something they've no use for.
+	PDU_Gift,		//Somebody has a birthday.
+	PDU_Lent,		//They've something that was only lent to them.
+	PDU_Borrow,		//A friend has something that they'd like to use.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -307,6 +312,8 @@ enum EThingHeld
 	THD_Lost,		//It lies somewhere, and somebody owns it.
 	THD_HandedIn,	//To the police, who keep it for them.
 	THD_Nobodys,	//It lies somewhere for whoever takes it.
+	THD_Lent,		//Its owner lent it to them, or it's a present that they haven't given yet.
+	THD_Num,
 };
 
 
@@ -319,6 +326,27 @@ struct SLostThing
 };
 
 DATA_OF_FIXED_WIDTH(SLostThing, 8);
+
+
+enum ELending
+{
+	LEN_Gift,		//They've bought it, and haven't given it yet.
+	LEN_Given,
+	LEN_Lent,
+};
+
+
+//Something that somebody has which is for its owner: a present, or what was lent to them.
+struct SLentThing
+{
+	uint32	uiItem;
+	uint16	uiFrom;		//Who has it, and takes it there.
+	uint16	uiDay;		//Of the birthday, or when it's to be given back.
+	uint16	uiKind;		//ELending.
+	uint16	uiPad;
+};
+
+DATA_OF_FIXED_WIDTH(SLentThing, 12);
 
 
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
@@ -335,6 +363,7 @@ protected:
 	CArrayTemplate<SCouple>		masCouples;
 	CArrayTemplate<SMove>		masMoves;
 	CArrayTemplate<SLostThing>	masLost;
+	CArrayTemplate<SLentThing>	masLent;
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -440,6 +469,12 @@ public:
 	virtual void		ShutOut(uint16 uiWho, uint16 uiHousehold);
 
 	size				NumLost(void) const;
+	size				NumLent(void) const;
+	SLentThing*			GetLent(size uiLent);
+	SLentThing*			FindLent(uint32 uiItem);
+	void				AddLent(uint32 uiItem, uint16 uiFrom, uint16 uiOwner, uint16 uiDay, ELending eKind);
+	bool				WouldGiveBack(SLentThing* psLent);
+	uint16				GetDaysToBirthday(uint16 uiWho);
 	SLostThing*			GetLost(size uiLost);
 	EThingHeld			GetHeldHow(uint32 uiItem);
 	bool				LoseThing(uint16 uiWho);
@@ -540,9 +575,10 @@ protected:
 	void				AddThingHolders(uint16 uiHousehold);
 	uint32				FindToPawn(uint16 uiWho);
 	uint32				FindToRedeem(uint16 uiHousehold);
-	int32				GetToSpend(uint16 uiHousehold);
+	int32				GetToSpend(uint16 uiHousehold, bool bGift);
 	bool				IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
 	bool				IsTimeToBuy(uint16 uiWho);
+	void				WantThing(uint16 uiWho, SWant* psWant);
 	bool				FetchThing(uint16 uiWho);
 	bool				Pawn(uint16 uiWho);
 	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
@@ -555,6 +591,20 @@ protected:
 	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
 	void				PayDebt(uint16 uiHousehold);
 	void				AddLost(uint32 uiItem);
+	bool				HasLent(uint16 uiWho, bool bGift);
+	bool				HasHome(uint16 uiWho);
+	bool				IsStillLent(SLentThing* psLent);
+	SLentThing*			FindToTake(uint16 uiWho);
+	uint32				FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf);
+	uint16				FindGiftFor(uint16 uiWho);
+	uint32				FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost);
+	void				FindLending(uint16 uiWho, SWant* psWant);
+	bool				DoLending(uint16 uiWho, const STaskStep* psStep);
+	bool				FetchTheirs(uint16 uiWho);
+	bool				GiveThing(uint16 uiWho);
+	bool				BorrowThing(uint16 uiWho);
+	void				SettleLent(uint32 uiItem);
+	void				PassLending(void);
 	void				PassLosing(void);
 	void				PassLost(void);
 	bool				IsStillLost(SLostThing* psLost);

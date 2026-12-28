@@ -28,6 +28,7 @@
 #define PLEDGE_LEAST		40		//What they'd get for a thing at a pawn shop, for it to be worth the walk if there's something better.
 #define PLEDGE_SPARE		5		//How many times what it costs they have in hand, to get back something they pawned.
 #define RENT_WEEKS_KEPT		4		//How many weeks' rent stay in hand when something's bought,
+#define GIFT_WEEKS_KEPT		1		//or when it's a present,
 #define MONEY_KEPT			60		//and what else does.
 #define MONEY_A_THING		2		//What's over is this many times what they'd give for one thing.
 
@@ -274,12 +275,12 @@ uint32 CPersonWorld::FindToRedeem(uint16 uiHousehold)
 // What they'd give for one thing at most, which is little of what they have, as there's rent to pay and a better home to save for.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::GetToSpend(uint16 uiHousehold)
+int32 CPersonWorld::GetToSpend(uint16 uiHousehold, bool bGift)
 {
 	SHousehold*	psHousehold;
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
-	return (psHousehold->iMoney - mpHouseholds->GetWeeksCost(uiHousehold) * RENT_WEEKS_KEPT - MONEY_KEPT) / MONEY_A_THING;
+	return (psHousehold->iMoney - mpHouseholds->GetWeeksCost(uiHousehold) * (bGift ? GIFT_WEEKS_KEPT : RENT_WEEKS_KEPT) - MONEY_KEPT) / MONEY_A_THING;
 }
 
 
@@ -298,7 +299,8 @@ bool CPersonWorld::IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int3
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether they owe nobody anything, haven't looked for some days, and have the money for something that they'd like and haven't got.
+// Whether they owe nobody anything, haven't looked for some days, and have the money for something that they'd like and haven't got.  For a
+// present they'd go the next day.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsTimeToBuy(uint16 uiWho)
@@ -311,8 +313,16 @@ bool CPersonWorld::IsTimeToBuy(uint16 uiWho)
 
 	uiHousehold = GetPerson(uiWho)->uiHousehold;
 	psHousehold = mpHouseholds->Get(uiHousehold);
-	iMost = GetToSpend(uiHousehold);
-	if ((iMost <= 0) || (psHousehold->uiDebt != 0) || (psHousehold->uiWeeksOwed != 0) || ((uint8)(muiDay - psHousehold->uiLooked) < BUY_DAYS))
+	if ((psHousehold->uiDebt != 0) || (psHousehold->uiWeeksOwed != 0) || ((uint8)muiDay == psHousehold->uiLooked))
+	{
+		return false;
+	}
+	if (FindGiftFor(uiWho) != BEHAVIOUR_NONE)
+	{
+		return true;
+	}
+	iMost = GetToSpend(uiHousehold, false);
+	if ((iMost <= 0) || ((uint8)(muiDay - psHousehold->uiLooked) < BUY_DAYS))
 	{
 		return false;
 	}
@@ -427,17 +437,41 @@ bool CPersonWorld::Redeem(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The best there that they'd have.  If there's nothing they don't go again for some days either.
+// The best there that somebody would have who hasn't one.  ITEM_NONE if there's nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost)
+{
+	uint64	uiHas;
+	uint32	uiItem;
+	uint32	uiBest;
+
+	uiHas = GetThingsOf(GetPerson(uiFor)->uiHousehold, ITEM_NO_OWNER) | GetThingsOf(GetPerson(uiFor)->uiHousehold, uiFor);
+	uiBest = ITEM_NONE;
+	for (uiItem = mpItems->GetFirstHeld(uiShelf); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	{
+		if (IsThingWanted(uiFor, mpItems->GetState(uiItem), uiHas, iMost) && ((uiBest == ITEM_NONE) || (GetWorth(uiItem) > GetWorth(uiBest))))
+		{
+			uiBest = uiItem;
+		}
+	}
+	return uiBest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The best there that they'd have, or that whoever they want a present for would.  If there's nothing they don't go again for some days
+// either.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::BuyThing(uint16 uiWho)
 {
 	SThingTerms	sTerms;
-	uint64		uiHas;
 	uint32		uiShelf;
-	uint32		uiItem;
 	uint32		uiBest;
 	uint16		uiHousehold;
+	uint16		uiFor;
 	int32		iMost;
 
 	uiHousehold = GetPerson(uiWho)->uiHousehold;
@@ -447,21 +481,21 @@ bool CPersonWorld::BuyThing(uint16 uiWho)
 	{
 		return false;
 	}
-	uiHas = GetThingsOf(uiHousehold, ITEM_NO_OWNER) | GetThingsOf(uiHousehold, uiWho);
-	iMost = GetToSpend(uiHousehold);
-	uiBest = ITEM_NONE;
-	for (uiItem = mpItems->GetFirstHeld(uiShelf); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
-	{
-		if (IsThingWanted(uiWho, mpItems->GetState(uiItem), uiHas, iMost) && ((uiBest == ITEM_NONE) || (GetWorth(uiItem) > GetWorth(uiBest))))
-		{
-			uiBest = uiItem;
-		}
-	}
+	uiFor = FindGiftFor(uiWho);
+	iMost = GetToSpend(uiHousehold, uiFor != BEHAVIOUR_NONE);
+	uiBest = FindOnShelf(uiShelf, (uiFor != BEHAVIOUR_NONE) ? uiFor : uiWho, iMost);
 	if ((uiBest == ITEM_NONE) || !GetThingTerms(mpItems->GetState(uiBest), &sTerms) || !mpItems->PickUp(uiBest, uiWho))
 	{
 		return false;
 	}
-	mpItems->SetOwner(uiBest, sTerms.bOwn ? uiWho : (uint16)ITEM_NO_OWNER);
+	if (uiFor != BEHAVIOUR_NONE)
+	{
+		AddLent(uiBest, uiWho, uiFor, (uint16)(muiDay + GetDaysToBirthday(uiFor)), LEN_Gift);
+	}
+	else
+	{
+		mpItems->SetOwner(uiBest, sTerms.bOwn ? uiWho : (uint16)ITEM_NO_OWNER);
+	}
 	return PayFor(uiWho, sTerms.uiWorth);
 }
 
