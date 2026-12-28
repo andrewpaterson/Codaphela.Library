@@ -1040,6 +1040,62 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever moves goods has two crates in their arms, one after the other, has put down the second by the time they wait at their post, and puts
+// down one that they have if they're called away.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonHauling(void)
+{
+	static const STimetableEntry	sAlways = { 0, MINUTES_IN_DAY - 1, 0x7f, 0, 0, TIMETABLE_CERTAIN, 0 };
+	Ptr<CPersonTestWorld>	pWorld;
+	SPlace					sPost;
+	SWant					sWant;
+	uint16					uiPost;
+	uint16					ui;
+	int32					iCrates;
+	bool					bHas;
+	bool					bHad;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->SetTime(1, 9 * 60);
+	sPost.Init(30, 0);
+	uiPost = pWorld->AddPost(sPost, &sAlways, 100, PDR_Work, 0);
+	pWorld->GetPost(uiPost)->uiTask = PTA_Haul;
+	pWorld->GivePost(5, uiPost);
+	AssertTrue(IsWorkTask(PTA_Haul));
+	AssertFalse(IsDriverTask(PTA_Haul));
+
+	AssertTrue(BeginTask(&pWorld, 5, PTA_Haul, ITEM_NONE));
+	iCrates = 0;
+	bHad = false;
+	for (ui = 0; (ui < 200) && (iCrates < 2 || bHad); ui++)
+	{
+		pWorld->NextMinute();
+		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		bHas = pWorld->GetItems()->FindCarried(5, PIT_Crate) != ITEM_NONE;
+		iCrates += (bHas && !bHad) ? 1 : 0;
+		bHad = bHas;
+	}
+	AssertInt(2, iCrates);
+	AssertFalse(bHad);
+
+	pWorld->GetSteps()->Get(5)->Init();
+	AssertTrue(BeginTask(&pWorld, 5, PTA_Haul, ITEM_NONE));
+	for (ui = 0; (ui < 200) && (pWorld->GetItems()->FindCarried(5, PIT_Crate) == ITEM_NONE); ui++)
+	{
+		pWorld->NextMinute();
+		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+	}
+	AssertTrue(pWorld->GetItems()->FindCarried(5, PIT_Crate) != ITEM_NONE);
+	sWant.Init(CTA_Leave, 255, ITEM_NONE, BL_Reaction, 0, BEHAVIOUR_NONE);
+	AssertTrue(pWorld->GetSteps()->BreakIn(&pWorld, 5, &sWant) || PassUntilDone(&pWorld, 5, 20));
+	AssertInt((int)ITEM_NONE, (int)pWorld->GetItems()->FindCarried(5, PIT_Crate));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whoever delivers takes a crate to one stop and then to another, and goes back without it.  With nowhere to take it they go nowhere, and
 // the crate isn't left in their arms.  Nobody marks them for having been away with it.
 //
@@ -1509,6 +1565,7 @@ void TestPeople(void)
 	TestPersonWards();
 	TestPersonNursery();
 	TestNeededAtHome();
+	TestPersonHauling();
 	TestPersonDeliveries();
 	TestPersonThefts();
 	TestPersonFights();

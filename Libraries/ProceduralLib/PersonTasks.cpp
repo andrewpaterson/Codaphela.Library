@@ -954,6 +954,25 @@ static const STaskStep gasPersonDriveBus[] =
 };
 
 
+//Two crates, one after the other.  Whoever breaks off puts down what they have.
+static const STaskStep gasPersonHaul[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_Round,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Load,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	4 },
+	{ TA_Go,	PAT_Round,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	12,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	12,	0,	4 },
+	{ TA_Go,	PAT_Round,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Load,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	4 },
+	{ TA_Go,	PAT_Round,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	12,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	12,	0,	4 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	15 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonAwaitLift[] =
 {
 	{ TA_Go,	PAT_Lift,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1226,6 +1245,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "laying flowers",	TASK_STEPS(gasPersonLayFlowers) },
 	{ "remembering somebody",	TASK_STEPS(gasPersonRemember) },
 	{ "driving a bus",	TASK_STEPS(gasPersonDriveBus) },
+	{ "moving goods",	TASK_STEPS(gasPersonHaul) },
 };
 
 
@@ -1236,7 +1256,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 //////////////////////////////////////////////////////////////////////////
 bool IsWorkTask(uint16 uiTask)
 {
-	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Patrol) || (uiTask == PTA_StandReady) || IsDriverTask(uiTask);
+	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Haul) || (uiTask == PTA_Patrol) || (uiTask == PTA_StandReady) || IsDriverTask(uiTask);
 }
 
 
@@ -1303,6 +1323,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Work:
 	case PTA_WorkAtDesk:
 	case PTA_Rounds:
+	case PTA_Haul:
 	case PTA_FindWork:
 	case PTA_Study:
 	case PTA_Escort:

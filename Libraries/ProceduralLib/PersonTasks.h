@@ -154,6 +154,7 @@ enum EPersonTask
 	PTA_LayFlowers,		//Where somebody died.
 	PTA_Remember,		//Them, by the wall where they rest.
 	PTA_DriveBus,		//Along its line, from when they take it over from somebody until somebody takes it over from them.
+	PTA_Haul,			//Crates, from one of a place's rounds to another.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
