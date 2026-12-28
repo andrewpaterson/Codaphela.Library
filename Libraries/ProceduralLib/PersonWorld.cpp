@@ -65,6 +65,7 @@ const char* const gaszPersonDuties[] =
 	"it's somebody's birthday",
 	"it was only lent to them",
 	"a friend has something they'd like to use",
+	"there's something to mend",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -1179,6 +1180,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		psAt->sPlace = mpItems->GetPlace(psLost->uiItem);
 		return true;
 	case PAT_Police:
+	case PAT_Broken:
 		return false;
 	case PAT_TheirHome:
 		return (GetThem(uiWho) != BEHAVIOUR_NONE) && HasHome(GetThem(uiWho)) && FindDwellingPlace(GetHouseholdOf(GetThem(uiWho))->uiDwelling, &psAt->sPlace);
@@ -1255,6 +1257,8 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return Collect(uiWho);
 	case PAC_TakeFare:
 		return TakeFare(uiWho);
+	case PAC_Mend:
+		return Mend(uiWho);
 	case PAC_Lunch:
 		EatLunch(uiWho);
 		return true;

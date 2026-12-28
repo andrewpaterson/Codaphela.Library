@@ -207,6 +207,15 @@ uint16 CPersonWorld::GetPledgeCost(uint32 uiItem) { return (uint16)(((uint32)Get
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing breaks unless the town says what does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsBroken(uint32) { return false; }
+bool CPersonWorld::Mend(uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What they'd miss least, if it fetches enough, or else what fetches most, of what they can carry that's theirs or the whole home's.
 // ITEM_NONE if they've nothing, or if the pawn shop has enough of the household's already.
 //
@@ -230,7 +239,7 @@ uint32 CPersonWorld::FindToPawn(uint16 uiWho)
 	}
 	for (uiItem = mpItems->GetFirstHeld(psHousehold->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 	{
-		if (!GetThingTerms(mpItems->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful) || ((mpItems->GetOwner(uiItem) != ITEM_NO_OWNER) && (mpItems->GetOwner(uiItem) != uiWho)))
+		if (!GetThingTerms(mpItems->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful) || ((mpItems->GetOwner(uiItem) != ITEM_NO_OWNER) && (mpItems->GetOwner(uiItem) != uiWho)) || IsBroken(uiItem))
 		{
 			continue;
 		}

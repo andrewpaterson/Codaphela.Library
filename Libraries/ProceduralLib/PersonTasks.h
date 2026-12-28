@@ -128,6 +128,7 @@ enum EPersonTask
 	PTA_ThrowOut,		//What they've no use for.
 	PTA_TakeThing,		//A present, or what was lent to them, to whoever owns it.
 	PTA_BorrowThing,	//From a friend at home.
+	PTA_Mend,			//What's broken, at somebody's home or in a works.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -192,6 +193,7 @@ enum EPersonAct
 	PAC_FetchTheirs,		//What they'll take to somebody, from among what's at home.
 	PAC_GiveThing,			//It's its owner's home's.
 	PAC_BorrowThing,
+	PAC_Mend,				//It works again, and is paid for (CPersonWorld::Mend).  False if it can't be.
 	PAC_Own = CAC_Own + 64,
 };
 
@@ -231,7 +233,8 @@ enum EPersonAt
 	PAT_Find,			//Where what they've seen lies.  A task can't go on without it,
 	PAT_Police,			//nor without a police station: where they'd stand in it.
 	PAT_TheirHome,		//Of whomever they want.
-	PAT_Own = CAT_Own + 32,
+	PAT_Broken,			//By what they've to mend.  A task can't go on without it.
+	PAT_Own = CAT_Own + 64,
 };
 
 

@@ -539,6 +539,15 @@ static const STaskStep gasPersonBorrowThing[] =
 };
 
 
+static const STaskStep gasPersonMend[] =
+{
+	{ TA_Go,	PAT_Broken,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	5 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	20 },
+	{ PAC_Mend,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	3 },
+};
+
+
 static const STaskStep gasPersonBank[] =
 {
 	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_ARRIVES,	0 },
@@ -982,6 +991,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "throwing something out",	TASK_STEPS(gasPersonThrowOut) },
 	{ "taking something to somebody",	TASK_STEPS(gasPersonTakeThing) },
 	{ "borrowing something",	TASK_STEPS(gasPersonBorrowThing) },
+	{ "mending something",	TASK_STEPS(gasPersonMend) },
 };
 
 
@@ -1109,6 +1119,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_ThrowOut:
 	case PTA_TakeThing:
 	case PTA_BorrowThing:
+	case PTA_Mend:
 		return true;
 	default:
 		return false;

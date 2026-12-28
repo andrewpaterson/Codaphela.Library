@@ -277,6 +277,10 @@ given if they live together. Now and then somebody borrows a thing they can't pa
 sooner or later ([`CPersonWorld::WouldGiveBack`]), but the crooked don't. After [`GIVES_BACK_LATE`] days more nobody expects it
 back, the two are on bad terms, and it's simply somebody else's thing. All that is in PersonLending.cpp.
 
+What people own can break if the town says that it does ([`CPersonWorld::IsBroken`]), and isn't pawned or lent then. Whoever
+the town sends to mend it goes there with [`PTA_Mend`], to the town's [`PAT_Broken`], and [`CPersonWorld::Mend`] has it paid
+for and working again. SiberCity's part of it is in CityBreaking.cpp.
+
 The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
 home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
 is free, so everyone always has a home. Whoever moves takes the smallest empty home that's big enough

@@ -95,6 +95,7 @@ enum EPersonDuty
 	PDU_Gift,		//Somebody has a birthday.
 	PDU_Lent,		//They've something that was only lent to them.
 	PDU_Borrow,		//A friend has something that they'd like to use.
+	PDU_Mend,		//Something's broken, and they're who sees to that.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -459,6 +460,8 @@ public:
 	virtual bool		SellCar(uint16 uiWho);
 	virtual bool		BuyCar(uint16 uiWho);
 	virtual void		ThingsChanged(uint16 uiHousehold);
+	virtual bool		IsBroken(uint32 uiItem);
+	virtual bool		Mend(uint16 uiWho);
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 	virtual void		MoneyMoved(uint16 uiHousehold, uint16 uiWho, int32 iMoney, EMoneyWith eWith);
 	virtual void		HomeTraded(uint16 uiDwelling, int32 iMoney);
