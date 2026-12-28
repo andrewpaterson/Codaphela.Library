@@ -124,7 +124,7 @@ The last two can be turned off ([`CMD5HashFile::mbResetMD5OnSeek`],
 
 A [chunk file](pack-files.md#hashes) hashes its chunks through a [`CHashFile`].
 
-[`Sha512`] in [`BaseLib/Sha512.h`] writes the 64 byte SHA-512 hash of a block of memory.  It takes all of the bytes in one
+[`Sha512`] in [`Sha512.h`] writes the 64 byte SHA-512 hash of a block of memory.  It takes all of the bytes in one
 call, and no file hashes with it.
 
 ## Typed reads and writes
