@@ -441,24 +441,24 @@ static void TestPersonMarks(void)
 	AssertInt(iMoney + 90, pWorld->GetHouseholdOf(5)->iMoney);
 	pWorld->GetPerson(5)->uiAtPost = (uint16)(pWorld->GetNow() + 6 * 60);
 
-	//In time, late, and away for more than two and a half hours.
+	//In time, late, and away for more than three hours and a third.
 	pWorld->SetTime(1, 8 * 60 + 20);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(iMoney + 180, pWorld->GetHouseholdOf(5)->iMoney);
 	AssertInt(0, pWorld->GetPost(uiPost)->uiMarks);
 	pWorld->GetPerson(5)->uiAtPost = (uint16)(pWorld->GetNow() + 9 * 60);
-	pWorld->SetTime(2, 9 * 60);
+	pWorld->SetTime(2, 9 * 60 + 25);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(1, pWorld->GetPost(uiPost)->uiMarks);
 	pWorld->SetTime(2, 11 * 60 + 25);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(1, pWorld->GetPost(uiPost)->uiMarks);
-	pWorld->SetTime(2, 14 * 60);
+	pWorld->SetTime(2, 15 * 60);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(2, pWorld->GetPost(uiPost)->uiMarks);
 	AssertInt(iMoney + 270, pWorld->GetHouseholdOf(5)->iMoney);
 
-	//Gone since two the day before, and then late once too often.
+	//Gone since three the day before, and then late once too often.
 	pWorld->SetTime(3, 8 * 60 + 30);
 	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
 	AssertInt(3, pWorld->GetPost(uiPost)->uiMarks);
@@ -520,7 +520,7 @@ static void TestPersonWorkTimes(void)
 	AssertTrue(pWorld->HasTimeFor(5, uiNear));
 	AssertFalse(pWorld->HasTimeFor(5, uiFar));
 	AssertFalse(pWorld->HasTimeFor(5, uiBed));
-	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 20;
+	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 10;
 	AssertTrue(pWorld->HasTimeFor(5, uiFar));
 	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 100;
 	pWorld->SetTime(1, 23 * 60);

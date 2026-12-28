@@ -37,11 +37,11 @@
 #define WAIT_MOST		90		//Minutes that they'd wait there for their hours to begin,
 #define WAIT_NEAR		10		//if they're no further off than this.
 #define WAIT_STRENGTH	90
-#define NO_CHOICE		45		//Of a need: they see to it whatever time it is.
+#define NO_CHOICE		20		//Of a need: they see to it whatever time it is.
 #define RISE_SOONER		40		//Minutes before they set off that they get up.
 #define NIGHT_SOONER	390		//Minutes before they get up that they go to bed, if that's sooner than they would.
-#define LATE_MOST		20		//Minutes after them that nothing's said about,
-#define AWAY_MOST		150		//and that they can be away in the middle of them,
+#define LATE_MOST		45		//Minutes after them that nothing's said about,
+#define AWAY_MOST		200		//and that they can be away in the middle of them,
 #define EARLY_LEFT		60		//or be gone before the end.
 #define SLEEPS_IN		25		//Minutes that the idle are late by, one day in SLEEPS_IN_ONE.
 #define SLEEPS_IN_ONE	6
@@ -361,7 +361,8 @@ uint16 CPersonWorld::GetSpare(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether they'd be back at work soon enough, or could still be there in time for their hours, if they went and did that first.
+// Whether they'd be back at work soon enough, or could still be there in time for their hours, if they went and did that first.  They
+// know how long the ways to their work are, so from there it's taken to be as far as the way back.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
@@ -370,6 +371,8 @@ bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
 	SOffer*				psOffer;
 	SPlace				sPost;
 	uint16				uiMinutes;
+	uint16				uiThere;
+	uint16				uiBack;
 	uint8				ui;
 
 	psOffer = mpOffers->Get(uiOffer);
@@ -393,7 +396,9 @@ bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
 		}
 	}
 	sPost = GetPost(GetPerson(uiWho)->uiPost)->sPlace;
-	uiMinutes = (uint16)(uiMinutes + GetDistance(uiWho, GetPlace(uiWho), psOffer->sPlace) + GetDistance(uiWho, psOffer->sPlace, sPost));
+	uiBack = GetDistance(uiWho, psOffer->sPlace, sPost);
+	uiThere = GetDistance(uiWho, GetPlace(uiWho), psOffer->sPlace);
+	uiMinutes = (uint16)(uiMinutes + uiBack + ((IsAtPost(uiWho) && (uiBack > uiThere)) ? uiBack : uiThere));
 	return IsDue(uiWho, 0) ? (uiMinutes <= OUT_MOST) : !IsDue(uiWho, uiMinutes);
 }
 

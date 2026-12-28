@@ -308,12 +308,14 @@ they take it home first.
 
 What's done at a post is its task: standing at a machine or a counter, sitting at a desk, or going round the whole
 place, with now and then something to see to elsewhere. About the middle of their hours those who are hungry go to eat.
+They don't go anywhere that they couldn't be back from soon enough, by the way they know it to be and not as the crow flies,
+unless they've no choice ([`CPersonWorld::HasTimeFor`]).
 A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a seat if one's free. At a stall in the street
 (`PTA_EatAtStall`) they eat it at the counter, and keep their place there until they're done. Whoever serves there eats where
 they stand (`PTA_EatAtPost`).
 One who works at night has their nights by day ([`SCreature::iHours`]). They're paid for a day when they come in.
 
-Coming late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), being ill doesn't, and
+Coming more than 45 minutes late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), being ill doesn't, and
 a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]), unless the town says that they keep it, as
 whoever's place it is does ([`CPersonWorld::KeepsPost`]). It goes to one of
 the rank below in the same workplace, the driven first, and theirs is filled in the same way. One with no work queues
