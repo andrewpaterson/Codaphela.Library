@@ -48,7 +48,7 @@ static void TestPersonHouseholds(void)
 	Ptr<CHouseholds>	pHouseholds;
 	uint16				ui;
 
-	pHouseholds = OPMalloc<CHouseholds>((uint16)6, (uint16)4);
+	pHouseholds = OPMalloc<CHouseholds>((uint16)6, (uint16)5);
 	ORoot()->Add(pHouseholds);
 	for (ui = 0; ui < 6; ui++)
 	{
