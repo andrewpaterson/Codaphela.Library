@@ -203,7 +203,8 @@ static void TestThingsBought(void)
 	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
 
 	psHousehold->iMoney = 1400;
-	AssertInt(270, pWorld->GetToSpend(uiHousehold));
+	AssertInt(270, pWorld->GetToSpend(uiHousehold, false));
+	AssertTrue(pWorld->GetToSpend(uiHousehold, true) > 270);	//They keep less back for a present.
 	sWant.Init();
 	pWorld->FindMoney(4, &sWant);
 	AssertInt(PTA_BuyThing, sWant.uiTask);
