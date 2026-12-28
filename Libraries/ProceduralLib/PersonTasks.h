@@ -153,6 +153,7 @@ enum EPersonTask
 	PTA_Farewell,		//To whoever has died, with everybody else who comes.
 	PTA_LayFlowers,		//Where somebody died.
 	PTA_Remember,		//Them, by the wall where they rest.
+	PTA_DriveBus,		//Along its line, from when they take it over from somebody until somebody takes it over from them.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -275,6 +276,7 @@ enum EPersonAt
 	PAT_Station,		//Where trains to other cities stop.  A task can't go on without one.
 	PAT_Spot,			//Where whoever they grieve for died,
 	PAT_Rest,			//and where they rest.  A task can't go on without either.
+	PAT_BusStop,		//Where they take over the bus that they drive.  The same.
 	PAT_Own = CAT_Own + 64,
 };
 

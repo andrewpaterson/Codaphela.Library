@@ -1242,6 +1242,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Lift:
 	case PAT_Fare:
 	case PAT_FareTo:
+	case PAT_BusStop:
 		return false;
 	case PAT_Vehicle:
 		psAt->sPlace = GetPlace(uiWho);

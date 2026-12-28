@@ -943,6 +943,17 @@ static const STaskStep gasPersonBeCarried[] =
 };
 
 
+//They wait until there's a bus for them, and whoever knows where that is says when they've it and when they haven't any more.
+static const STaskStep gasPersonDriveBus[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_BusStop,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	600 },
+};
+
+
 static const STaskStep gasPersonAwaitLift[] =
 {
 	{ TA_Go,	PAT_Lift,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1214,6 +1225,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "saying farewell",	TASK_STEPS(gasPersonFarewell) },
 	{ "laying flowers",	TASK_STEPS(gasPersonLayFlowers) },
 	{ "remembering somebody",	TASK_STEPS(gasPersonRemember) },
+	{ "driving a bus",	TASK_STEPS(gasPersonDriveBus) },
 };
 
 
@@ -1233,7 +1245,7 @@ bool IsWorkTask(uint16 uiTask)
 // Out for most of the day with what they drive for their work.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect) || (uiTask == PTA_PatrolFar) || IsFareTask(uiTask); }
+bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect) || (uiTask == PTA_PatrolFar) || (uiTask == PTA_DriveBus) || IsFareTask(uiTask); }
 bool IsFareTask(uint16 uiTask) { return (uiTask == PTA_DriveTaxi) || (uiTask == PTA_DriveAmbulance); }
 
 
@@ -1353,6 +1365,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Farewell:
 	case PTA_LayFlowers:
 	case PTA_Remember:
+	case PTA_DriveBus:
 		return true;
 	default:
 		return false;

@@ -727,22 +727,30 @@ bool CPersonWorld::IsNeededAtHome(uint16 uiWho)
 // Nobody who has a baby goes on rounds, as they'd be out for too long.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayTakePost(uint16 uiWho, uint16 uiPost)
+bool CPersonWorld::MayTakePost(uint16 uiWho, uint16 uiPost) { return !IsDriverTask(GetPost(uiPost)->uiTask) || !HasBaby(uiWho); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's one where they live.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::HasBaby(uint16 uiWho)
 {
 	uint16	uiThem;
 
-	if (!IsDriverTask(GetPost(uiPost)->uiTask) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
+	if (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE)
 	{
-		return true;
+		return false;
 	}
 	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
 	{
 		if (GetCreature(uiThem)->uiAge == CAG_Baby)
 		{
-			return false;
+			return true;
 		}
 	}
-	return true;
+	return false;
 }
 
 

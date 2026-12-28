@@ -524,6 +524,7 @@ public:
 	uint16				NumPosts(void);
 	virtual void		GivePost(uint16 uiWho, uint16 uiPost);
 	virtual bool		MayTakePost(uint16 uiWho, uint16 uiPost);
+	bool		HasBaby(uint16 uiWho);
 	virtual bool		KeepsPost(uint16 uiWho);
 	void				LosePost(uint16 uiWho);
 	bool				IsDue(uint16 uiWho, uint16 uiMinutesSooner);
