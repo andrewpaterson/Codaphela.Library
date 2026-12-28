@@ -20,6 +20,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
+#include "BaseLib/StringHelper.h"
 #include "RichDocument.h"
 
 
@@ -458,7 +459,7 @@ bool CRichDocument::Equals(CRichDocument* pcOther)
 	}
 	for (i = 0; i < (int32)NumLinks(); i++)
 	{
-		if (strcmp(GetLink(i), pcOther->GetLink(i)) != 0)
+		if (StringCompare(GetLink(i), pcOther->GetLink(i)) != 0)
 		{
 			return false;
 		}
