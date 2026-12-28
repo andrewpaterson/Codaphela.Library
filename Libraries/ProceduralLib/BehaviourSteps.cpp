@@ -142,8 +142,15 @@ bool CStepQueue::Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWa
 
 	if (psWant->uiOffer != ITEM_NONE)
 	{
-		uiMinutes = pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), pcWorld->GetOffers()->Get(psWant->uiOffer)->sPlace);
-		ReturnOnFalse(pcWorld->GetOffers()->Take(psWant->uiOffer, uiWho, pcWorld->GetNow(), (uint16)(uiMinutes + STEPS_LATE)));
+		if ((pcWorld->GetTask(psWant->uiTask)->asSteps[0].uiFlags & TS_ARRIVES) != 0)
+		{
+			ReturnOnFalse(pcWorld->GetOffers()->CanTake(psWant->uiOffer, uiWho, pcWorld->GetNow()));
+		}
+		else
+		{
+			uiMinutes = pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), pcWorld->GetOffers()->Get(psWant->uiOffer)->sPlace);
+			ReturnOnFalse(pcWorld->GetOffers()->Take(psWant->uiOffer, uiWho, pcWorld->GetNow(), (uint16)(uiMinutes + STEPS_LATE)));
+		}
 	}
 	psDoing = Get(uiWho);
 	uiSeen = (uint8)(psDoing->uiFlags & DOING_SEEN);

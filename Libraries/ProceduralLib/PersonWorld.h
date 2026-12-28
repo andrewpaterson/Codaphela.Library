@@ -85,6 +85,7 @@ enum EPersonDuty
 	PDU_Caught,
 	PDU_Move,		//They live somewhere else from now on.
 	PDU_Thing,		//That they'd like to have.
+	PDU_Bank,		//There's cash to take there, or to fetch.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -432,6 +433,7 @@ protected:
 	virtual uint16		GetWayToPost(uint16 uiWho);
 	bool				ClockOn(uint16 uiWho);
 	bool				AskForWork(uint16 uiWho);
+	bool				IsNeededAtHome(uint16 uiWho);
 	void				FillPost(uint16 uiPost);
 	void				SetHoursFor(uint16 uiWho);
 	void				PassDay(uint16 uiWho);
@@ -446,6 +448,7 @@ protected:
 	void				FindHabit(uint16 uiWho, SWant* psWant);
 	void				FindCare(uint16 uiWho, SWant* psWant);
 	void				FindMoney(uint16 uiWho, SWant* psWant);
+	void				FindBank(uint16 uiWho, SWant* psWant);
 	bool				IsFreeToGo(uint16 uiWho);
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);

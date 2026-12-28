@@ -636,7 +636,7 @@ void CPersonWorld::FindWork(uint16 uiWho, SWant* psWant)
 	uint32		uiOffice;
 	uint16		uiWait;
 
-	if ((GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiWho)->uiUnwell != 0) || IsNight(uiWho))
+	if ((GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiWho)->uiUnwell != 0) || IsNight(uiWho) || IsNeededAtHome(uiWho))
 	{
 		return;
 	}
@@ -659,6 +659,43 @@ void CPersonWorld::FindWork(uint16 uiWho, SWant* psWant)
 		sWant.Init(PTA_FindWork, ScaleAmount(WORK_STRENGTH, eDriven, 80), uiOffice, BL_Duty, PDU_FindWork, BEHAVIOUR_NONE);
 		KeepStronger(psWant, &sWant);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the others who are grown all work, so that there'd be nobody with a baby that has nowhere else to be.  Somebody on their
+// own has to work whether or not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsNeededAtHome(uint16 uiWho)
+{
+	uint16	uiThem;
+	bool	bBaby;
+	bool	bEarner;
+
+	if (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE)
+	{
+		return false;
+	}
+	bBaby = false;
+	bEarner = false;
+	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
+	{
+		if ((GetCreature(uiThem)->uiAge == CAG_Baby) && (GetPerson(uiThem)->uiPost == BEHAVIOUR_NONE))
+		{
+			bBaby = true;
+		}
+		else if ((uiThem != uiWho) && (GetCreature(uiThem)->uiAge >= CAG_Grown))
+		{
+			if (GetPerson(uiThem)->uiPost == BEHAVIOUR_NONE)
+			{
+				return false;
+			}
+			bEarner = true;
+		}
+	}
+	return bBaby && bEarner;
 }
 
 

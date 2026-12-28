@@ -80,6 +80,8 @@ public:
 	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
+	using CPersonWorld::FindBank;
+	using CPersonWorld::IsNeededAtHome;
 	using CPersonWorld::PayDebt;
 	using CPersonWorld::MayBeCouple;
 	using CPersonWorld::LiveTogether;

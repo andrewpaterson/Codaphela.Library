@@ -332,6 +332,81 @@ static void TestThingsShared(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Somebody of a household takes what's too much to have at home to the bank, and fetches some when it's nearly gone.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCashBanked(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psHousehold;
+	SWant					sWant;
+	uint32					uiBank;
+	uint16					uiHousehold;
+	uint8					uiStrength;
+
+	pWorld = MakePersonTestWorld(3);
+	uiBank = pWorld->AddOffer(PTA_Bank, TEST_STREET, 46, NEED_NONE, 0);
+	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
+	psHousehold = pWorld->GetHouseholdOf(4);
+	pWorld->SetTime(5, 14 * 60);
+
+	psHousehold->iMoney = 1000;
+	psHousehold->uiAtHome = HOME_CASH_MOST - POCKET_FILLED;
+	pWorld->GetHouseholds()->SetPocket(4, POCKET_FILLED);
+	sWant.Init();
+	pWorld->FindBank(4, &sWant);
+	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+
+	psHousehold->uiAtHome = 600;
+	sWant.Init();
+	pWorld->FindBank(4, &sWant);
+	AssertInt(PTA_Bank, sWant.uiTask);
+	AssertInt(PDU_Bank, sWant.sReason.uiWhat);
+	AssertInt((int)uiBank, (int)sWant.uiOffer);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_Bank, uiBank));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(1000, psHousehold->iMoney);
+	AssertInt(HOME_CASH_FIRST, psHousehold->uiAtHome);
+	AssertInt(POCKET_FILLED, pWorld->GetHouseholds()->GetPocket(4));
+
+	//Some of it's fetched again, and none if there's hardly any.
+	psHousehold->uiAtHome = 0;
+	pWorld->GetHouseholds()->SetPocket(4, 5);
+	pWorld->SetPlace(4, pWorld->GetCreature(4)->sHome);
+	sWant.Init();
+	pWorld->FindBank(4, &sWant);
+	AssertInt(PTA_Bank, sWant.uiTask);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_Bank, uiBank));
+	AssertTrue(PassUntilDone(&pWorld, 4, 200));
+	AssertInt(1000, psHousehold->iMoney);
+	AssertInt(5 + HOME_CASH_FIRST, psHousehold->uiAtHome + pWorld->GetHouseholds()->GetPocket(4));
+
+	psHousehold->iMoney = 5 + HOME_CASH_FIRST - 1;
+	psHousehold->uiAtHome = 0;
+	pWorld->GetHouseholds()->SetPocket(4, 5);
+	AssertFalse(pWorld->GetHouseholds()->IsTimeToBank(uiHousehold, 4));
+
+	//One of them at a time, who sees it through.
+	pWorld->SetTime(6, 11 * 60);
+	pWorld->GetHouseholdOf(0)->uiAtHome = 600;
+	sWant.Init();
+	pWorld->FindBank(0, &sWant);
+	AssertInt(PTA_Bank, sWant.uiTask);
+	uiStrength = sWant.uiStrength;
+	AssertTrue(BeginTask(&pWorld, 1, PTA_Bank, uiBank));
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetOffers()->Get(uiBank)->uiHeldBy);		//Nobody's kept waiting for them while they walk there.
+	sWant.Init();
+	pWorld->FindBank(0, &sWant);
+	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+	pWorld->FindBank(1, &sWant);
+	AssertInt(PTA_Bank, sWant.uiTask);
+	AssertTrue(sWant.uiStrength > uiStrength);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -347,6 +422,7 @@ void TestPersonBelongings(void)
 	TestThingsBought();
 	TestThingsSold();
 	TestThingsShared();
+	TestCashBanked();
 
 	ORoot()->RemoveAll();
 	ObjectsFlush();

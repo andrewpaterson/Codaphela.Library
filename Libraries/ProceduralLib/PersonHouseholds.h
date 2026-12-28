@@ -46,7 +46,9 @@ enum EPersonChore
 #define POCKET_LEAST		10		//With less cash than this on them they take some with them from home,
 #define POCKET_FILLED		25		//up to this,
 #define POCKET_MOST			60		//and with more than this they leave the rest there.
-#define HOME_CASH_FIRST		80		//At home, at most, of what a household begins with.
+#define HOME_CASH_FIRST		80		//At home, at most, of what a household begins with, and what's left there when the rest goes to the bank.
+#define HOME_CASH_MOST		250		//With more than this somebody takes it to the bank,
+#define HOME_CASH_LEAST		20		//and with less than this, and enough there, fetches some.
 
 
 //Somewhere to live.  Its number is that of the area its offers are in.
@@ -137,6 +139,9 @@ public:
 	void		EarnCash(uint16 uiHousehold, uint16 uiWho, uint16 uiMoney);
 	bool		Pay(uint16 uiHousehold, uint16 uiWho, uint16 uiMoney, bool bHome);
 	void		PutBy(uint16 uiHousehold, uint16 uiWho);
+	bool		IsTimeToBank(uint16 uiHousehold, uint16 uiWho);
+	void		TakeCash(uint16 uiHousehold, uint16 uiWho);
+	void		Bank(uint16 uiHousehold, uint16 uiWho);
 	uint16		Rob(uint16 uiHousehold, uint16 uiWho, uint16 uiMost);
 	void		FitCash(uint16 uiHousehold);
 	ERentWeek	PayRent(uint16 uiHousehold);

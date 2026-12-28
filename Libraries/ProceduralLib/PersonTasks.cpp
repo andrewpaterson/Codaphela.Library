@@ -475,6 +475,17 @@ static const STaskStep gasPersonBuyThing[] =
 };
 
 
+static const STaskStep gasPersonBank[] =
+{
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_ARRIVES,	0 },
+	{ PAC_FetchCash,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ PAC_Bank,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
 static const STaskStep gasPersonBorrowMoney[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -792,6 +803,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "meeting up",	TASK_STEPS(gasPersonMeetUp) },
 	{ "getting back what they pawned",	TASK_STEPS(gasPersonRedeem) },
 	{ "out buying something",	TASK_STEPS(gasPersonBuyThing) },
+	{ "going to the bank",	TASK_STEPS(gasPersonBank) },
 };
 
 
@@ -895,6 +907,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_MeetUp:
 	case PTA_Redeem:
 	case PTA_BuyThing:
+	case PTA_Bank:
 		return true;
 	default:
 		return false;
@@ -974,6 +987,7 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 	case PTA_Pawn:
 	case PTA_Redeem:
 	case PTA_BuyThing:
+	case PTA_Bank:
 	case PTA_BorrowMoney:
 		return uiAge >= CAG_Grown;
 	case PTA_PlayMachine:

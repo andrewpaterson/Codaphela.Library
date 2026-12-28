@@ -44,6 +44,9 @@
 #define MONEY_NONE_LEFT		12
 #define MONEY_FOR_RENT		150		//With this in hand and rent owed, nobody pawns anything.
 #define BUY_STRENGTH		29
+#define BANK_STRENGTH		31
+#define BANK_ON_WAY			68		//With all that money on them.
+#define BANK_FAR			180		//Minutes.  There aren't many.
 #define DEBT_MOST			60000
 #define TIE_NEW				12
 
@@ -90,7 +93,7 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 		{
 			return false;
 		}
-		if ((uiStrength < MONEY_STRENGTH) && (GetDistance(uiWho, GetPlace(uiWho), mpOffers->Get(uiOffer)->sPlace) > HABIT_FAR))
+		if ((uiStrength < MONEY_STRENGTH) && (GetDistance(uiWho, GetPlace(uiWho), mpOffers->Get(uiOffer)->sPlace) > ((uiTask == PTA_Bank) ? BANK_FAR : HABIT_FAR)))
 		{
 			return false;
 		}
@@ -212,6 +215,42 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Anybody grown who's at home takes what's too much to have there to the bank, or fetches some, unless another of them is at it.
+// Once they're on their way they see it through.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
+{
+	uint16	uiHousehold;
+	uint16	uiThem;
+
+	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	if (uiHousehold == BEHAVIOUR_NONE)
+	{
+		return;
+	}
+	if (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Bank)
+	{
+		WantOffer(uiWho, PTA_Bank, BANK_ON_WAY, BL_Duty, PDU_Bank, psWant);
+		return;
+	}
+	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || !IsHome(uiWho) || !IsFreeToGo(uiWho) || !mpHouseholds->IsTimeToBank(uiHousehold, uiWho))
+	{
+		return;
+	}
+	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
+	{
+		if (mpSteps->Get(uiThem)->sWant.uiTask == PTA_Bank)
+		{
+			return;
+		}
+	}
+	WantOffer(uiWho, PTA_Bank, BANK_STRENGTH, BL_Duty, PDU_Bank, psWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // It's better where a friend's at it already, and by how much noise they like.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -281,6 +320,12 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 			EarnCash(uiWho, LOAN);
 			GetHouseholdOf(uiWho)->uiDebt = LOAN_OWED;
 		}
+		return true;
+	case PAC_FetchCash:
+		mpHouseholds->TakeCash(psPerson->uiHousehold, uiWho);
+		return true;
+	case PAC_Bank:
+		mpHouseholds->Bank(psPerson->uiHousehold, uiWho);
 		return true;
 	case PAC_Mix:
 		Mix(uiWho);

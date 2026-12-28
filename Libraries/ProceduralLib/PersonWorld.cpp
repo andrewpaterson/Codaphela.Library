@@ -57,6 +57,7 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 	"they've been caught",
 	"they're moving house",
 	"there's something they'd like to have",
+	"there's money to see to",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -489,7 +490,7 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	{
 		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill.
 	}
-	if ((GetCreature(uiWho)->uiAge >= CAG_Teen) && (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && IsHome(uiWho))
+	if ((GetCreature(uiWho)->uiAge >= CAG_Teen) && (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && IsHome(uiWho) && (mpSteps->Get(uiWho)->sWant.uiTask != PTA_Bank))
 	{
 		mpHouseholds->PutBy(GetPerson(uiWho)->uiHousehold, uiWho);
 	}
@@ -570,6 +571,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindHabit(uiWho, psWant);
 	FindCare(uiWho, psWant);
 	FindMoney(uiWho, psWant);
+	FindBank(uiWho, psWant);
 	FindMoving(uiWho, psWant);
 	if ((psWant->uiTask == CTA_Linger) && IsDressForOut(GetPerson(uiWho)->uiDress) && IsHome(uiWho))
 	{

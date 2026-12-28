@@ -113,6 +113,7 @@ enum EPersonTask
 	PTA_MeetUp,			//With a friend, where the two said that they'd wait for each other.
 	PTA_Redeem,			//What they pawned.
 	PTA_BuyThing,		//That isn't food.
+	PTA_Bank,			//With the cash that there's too much of at home, or for some.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -144,6 +145,8 @@ enum EPersonAct
 	PAC_Treated,			//They're well again.
 	PAC_Medicine,			//They'll be ill for half as long.
 	PAC_Borrow,
+	PAC_FetchCash,			//What's to go to the bank, from where it's kept at home.
+	PAC_Bank,				//They pay in what's on them, or draw some out.
 	PAC_Prayed,
 	PAC_Mix,				//With somebody who's there for the same, and may be a friend from then on.
 	PAC_TakeUp,				//Whoever the task's about, into their arms (TS_HOLDS).

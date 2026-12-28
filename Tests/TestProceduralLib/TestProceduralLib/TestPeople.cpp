@@ -872,6 +872,34 @@ static void TestPersonNursery(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever's with a baby while the other works isn't free to work too, unless it has a cot somewhere.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestNeededAtHome(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					uiPost;
+
+	pWorld = MakePersonTestWorld(3);
+	uiPost = (pWorld->GetPerson(0)->uiPost != BEHAVIOUR_NONE) ? pWorld->GetPerson(0)->uiPost : pWorld->GetPerson(1)->uiPost;
+	AssertTrue(uiPost != BEHAVIOUR_NONE);
+	pWorld->GetPerson(0)->uiPost = uiPost;
+	pWorld->GetPerson(1)->uiPost = BEHAVIOUR_NONE;
+	pWorld->GetPerson(3)->uiPost = BEHAVIOUR_NONE;
+	AssertTrue(pWorld->IsNeededAtHome(1));
+
+	pWorld->GetPerson(3)->uiPost = uiPost;
+	AssertFalse(pWorld->IsNeededAtHome(1));
+	pWorld->GetPerson(3)->uiPost = BEHAVIOUR_NONE;
+	pWorld->GetPerson(0)->uiPost = BEHAVIOUR_NONE;
+	AssertFalse(pWorld->IsNeededAtHome(1));
+	AssertFalse(pWorld->IsNeededAtHome(4));		//There's nobody else.
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where they all are, how they all feel and what they've got.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1329,6 +1357,7 @@ void TestPeople(void)
 	TestPersonOutings();
 	TestPersonWards();
 	TestPersonNursery();
+	TestNeededAtHome();
 	TestPersonThefts();
 	TestPersonFights();
 	TestPersonFightsLast();

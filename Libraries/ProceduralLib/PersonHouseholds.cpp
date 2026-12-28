@@ -428,6 +428,58 @@ void CHouseholds::PutBy(uint16 uiHousehold, uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether there's more cash than anybody should have at home, or next to none and some in the bank.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseholds::IsTimeToBank(uint16 uiHousehold, uint16 uiWho)
+{
+	int32	iCash;
+
+	iCash = (int32)Get(uiHousehold)->uiAtHome + GetPocket(uiWho);
+	return (iCash > HOME_CASH_MOST) || ((iCash < HOME_CASH_LEAST) && (GetInBank(uiHousehold) >= HOME_CASH_FIRST));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's to go to the bank, by whoever takes it there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::TakeCash(uint16 uiHousehold, uint16 uiWho)
+{
+	SHousehold*	psHousehold;
+	int32		iTaken;
+
+	psHousehold = Get(uiHousehold);
+	iTaken = GetSmaller((int32)psHousehold->uiAtHome - HOME_CASH_FIRST, 0xffff - (int32)GetPocket(uiWho));
+	if (iTaken > 0)
+	{
+		psHousehold->uiAtHome = (uint16)(psHousehold->uiAtHome - iTaken);
+		SetPocket(uiWho, (uint16)(GetPocket(uiWho) + iTaken));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They pay in all but what they'd have on them, or with no more than that draw some out to take home.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::Bank(uint16 uiHousehold, uint16 uiWho)
+{
+	int32	iWanted;
+
+	iWanted = POCKET_FILLED;
+	if (GetPocket(uiWho) <= POCKET_MOST)
+	{
+		iWanted = GetPocket(uiWho) + GetSmaller(GetInBank(uiHousehold), HOME_CASH_FIRST);
+	}
+	SetPocket(uiWho, (uint16)iWanted);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How much was taken, of what somebody has on them.
 //
 //////////////////////////////////////////////////////////////////////////

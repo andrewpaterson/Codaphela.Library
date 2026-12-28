@@ -56,7 +56,9 @@ nobody else has it until they've done or given up ([`COfferTable::Leave`]). A ho
 time. Nothing has to look for those: an offer is seen to when it's next asked about.
 
 What serves many has a queue, of so many at most. Whoever's next has it as soon as it's free, for 5 minutes
-([`OFFER_GRACE`]). If they don't step up it's the turn of the one after them. Nobody is in two queues.
+([`OFFER_GRACE`]). If they don't step up it's the turn of the one after them. Nobody is in two queues. A task for which people come a long
+way says on its first step that nothing's kept for them meanwhile ([`TS_ARRIVES`]): they only queue once they're there, so
+whoever serves isn't held for somebody who's still walking.
 
 What a holder has in it turns an offer on and off ([`COfferTable::IsOn`]): a fridge with a meal in it offers a meal, and
 an empty one doesn't.
@@ -252,6 +254,11 @@ the bank ([`CHouseholds::GetInBank`]), so whatever changes the sum only has to s
 home if they're there, and then by cheque ([`CHouseholds::Pay`]), and evens out what they carry when they're at home
 ([`CHouseholds::PutBy`]). A thief gets no more than what's on somebody ([`CHouseholds::Rob`]).
 
+With more than [`HOME_CASH_MOST`] at home, or almost nothing there and enough in the bank, it's time for the bank
+([`CHouseholds::IsTimeToBank`]). One of the household who's grown and has nothing pressing goes
+([`CPersonWorld::FindBank`]). They take what's to be paid in along ([`CHouseholds::TakeCash`]), and it's in their pocket
+until they're served ([`CHouseholds::Bank`]).
+
 A post ([`SPost`]) is a place at work or at school, with its hours, its wage and how to dress for it. In its hours it's
 a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
@@ -278,7 +285,8 @@ Coming late, being away too long and leaving early each count against someone ([
 a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]). It goes to one of
 the rank below in the same workplace, the driven first, and theirs is filled in the same way. One with no work queues
 where it's to be had ([`CPersonWorld::FindWorkOffice`]) and is given the nearest empty post of the lowest rank that they
-can get to ([`CPersonWorld::FindPost`]). Where there's nowhere near to ask, they hear of one after some days
+can get to ([`CPersonWorld::FindPost`]). Whoever would leave a baby with nobody, as the others all work and it has no
+place in a nursery, doesn't ask ([`CPersonWorld::IsNeededAtHome`]). Where there's nowhere near to ask, they hear of one after some days
 ([`CPersonWorld::IsWorkOfficeNear`]).
 
 A chore ([`EPersonChore`]) comes from what a home has run out of or has too much of: little in the larder is shopping, a
