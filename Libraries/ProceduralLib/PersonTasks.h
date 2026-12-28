@@ -155,6 +155,8 @@ enum EPersonTask
 	PTA_Remember,		//Them, by the wall where they rest.
 	PTA_DriveBus,		//Along its line, from when they take it over from somebody until somebody takes it over from them.
 	PTA_Haul,			//Crates, from one of a place's rounds to another.
+	PTA_SellTickets,	//To whoever goes by, for as long as their shift is.
+	PTA_MindPlatform,	//By their post until whoever knows the way has them up on it, and again after that.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -332,6 +334,7 @@ extern const STaskKind gsPersonSeekOut;			//CTA_SeekOut, as people do it: they s
 bool	IsWorkTask(uint16 uiTask);
 bool	IsDriverTask(uint16 uiTask);
 bool	IsFareTask(uint16 uiTask);
+bool	IsStationTask(uint16 uiTask);
 bool	IsDressTask(uint16 uiTask);
 bool	IsTaskIdle(uint16 uiTask);
 bool	IsTaskAtRest(uint16 uiTask);

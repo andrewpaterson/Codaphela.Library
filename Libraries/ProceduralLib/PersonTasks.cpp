@@ -943,6 +943,16 @@ static const STaskStep gasPersonBeCarried[] =
 };
 
 
+//On their feet all day, but for something to eat.
+static const STaskStep gasPersonAtStation[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	600 },
+};
+
+
 //They wait until there's a bus for them, and whoever knows where that is says when they've it and when they haven't any more.
 static const STaskStep gasPersonDriveBus[] =
 {
@@ -1246,6 +1256,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "remembering somebody",	TASK_STEPS(gasPersonRemember) },
 	{ "driving a bus",	TASK_STEPS(gasPersonDriveBus) },
 	{ "moving goods",	TASK_STEPS(gasPersonHaul) },
+	{ "selling tickets",	TASK_STEPS(gasPersonAtStation) },
+	{ "minding a platform",	TASK_STEPS(gasPersonAtStation) },
 };
 
 
@@ -1256,7 +1268,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 //////////////////////////////////////////////////////////////////////////
 bool IsWorkTask(uint16 uiTask)
 {
-	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Haul) || (uiTask == PTA_Patrol) || (uiTask == PTA_StandReady) || IsDriverTask(uiTask);
+	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Haul) || (uiTask == PTA_Patrol) || (uiTask == PTA_StandReady) || IsStationTask(uiTask) || IsDriverTask(uiTask);
 }
 
 
@@ -1267,6 +1279,7 @@ bool IsWorkTask(uint16 uiTask)
 //////////////////////////////////////////////////////////////////////////
 bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect) || (uiTask == PTA_PatrolFar) || (uiTask == PTA_DriveBus) || IsFareTask(uiTask); }
 bool IsFareTask(uint16 uiTask) { return (uiTask == PTA_DriveTaxi) || (uiTask == PTA_DriveAmbulance); }
+bool IsStationTask(uint16 uiTask) { return (uiTask == PTA_SellTickets) || (uiTask == PTA_MindPlatform); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1387,6 +1400,8 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_LayFlowers:
 	case PTA_Remember:
 	case PTA_DriveBus:
+	case PTA_SellTickets:
+	case PTA_MindPlatform:
 		return true;
 	default:
 		return false;

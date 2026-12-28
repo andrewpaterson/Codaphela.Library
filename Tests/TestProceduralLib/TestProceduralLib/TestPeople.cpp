@@ -1096,6 +1096,50 @@ static void TestPersonHauling(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever works at a station stays by their post until their hours are over.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonAtStation(void)
+{
+	static const uint16				auiTasks[] = { PTA_SellTickets, PTA_MindPlatform };
+	static const STimetableEntry	sHours = { 9 * 60, 12 * 60, 0x7f, 0, 0, TIMETABLE_CERTAIN, 0 };
+	Ptr<CPersonTestWorld>	pWorld;
+	SPlace					sPost;
+	uint16					uiPost;
+	int32					iTask;
+	int32					iMinutes;
+	int32					iAway;
+
+	for (iTask = 0; iTask < 2; iTask++)
+	{
+		pWorld = MakePersonTestWorld(3);
+		pWorld->SetTime(1, 9 * 60);
+		sPost.Init(30, 0);
+		uiPost = pWorld->AddPost(sPost, &sHours, 100, PDR_Work, 0);
+		pWorld->GetPost(uiPost)->uiTask = (uint8)auiTasks[iTask];
+		pWorld->GivePost(5, uiPost);
+		AssertTrue(IsWorkTask(auiTasks[iTask]));
+		AssertTrue(IsStationTask(auiTasks[iTask]));
+		AssertFalse(IsDriverTask(auiTasks[iTask]));
+		AssertTrue(IsTaskOutdoors(auiTasks[iTask]));
+
+		AssertTrue(BeginTask(&pWorld, 5, auiTasks[iTask], ITEM_NONE));
+		iAway = 0;
+		for (iMinutes = 0; (iMinutes < 5 * 60) && (pWorld->GetTaskOf(5) == auiTasks[iTask]); iMinutes++)
+		{
+			pWorld->NextMinute();
+			pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+			iAway += ((iMinutes < 60) || (iMinutes > 170) || pWorld->GetPlace(5).Is(sPost)) ? 0 : 1;
+		}
+		AssertInt(0, iAway);
+		AssertTrue((iMinutes > 170) && (iMinutes < 200));
+		ORoot()->RemoveAll();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whoever delivers takes a crate to one stop and then to another, and goes back without it.  With nowhere to take it they go nowhere, and
 // the crate isn't left in their arms.  Nobody marks them for having been away with it.
 //
@@ -1566,6 +1610,7 @@ void TestPeople(void)
 	TestPersonNursery();
 	TestNeededAtHome();
 	TestPersonHauling();
+	TestPersonAtStation();
 	TestPersonDeliveries();
 	TestPersonThefts();
 	TestPersonFights();
