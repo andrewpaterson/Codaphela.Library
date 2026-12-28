@@ -459,6 +459,8 @@ protected:
 	bool				IsTimeToBuy(uint16 uiHousehold);
 	bool				FetchThing(uint16 uiWho);
 	bool				Pawn(uint16 uiWho);
+	bool				PayFor(uint16 uiWho, uint16 uiMoney);
+	void				EarnCash(uint16 uiWho, uint16 uiMoney);
 	bool				Redeem(uint16 uiWho);
 	bool				BuyThing(uint16 uiWho);
 	bool				PutAway(uint16 uiWho);

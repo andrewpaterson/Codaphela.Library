@@ -106,6 +106,66 @@ static void TestPersonHouseholds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What's in the bank is what isn't at home or in their pockets, and it's never less than nothing.  Somebody pays with what's on
+// them first, and only has what's at home if they're there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonCash(void)
+{
+	Ptr<CHouseholds>	pHouseholds;
+	SHousehold*			psHousehold;
+
+	pHouseholds = OPMalloc<CHouseholds>((uint16)2, (uint16)4);
+	ORoot()->Add(pHouseholds);
+	pHouseholds->Add(0, 0, 2, 1000);
+	psHousehold = pHouseholds->Get(0);
+	AssertInt(HOME_CASH_FIRST, psHousehold->uiAtHome);
+	AssertInt(1000 - HOME_CASH_FIRST, pHouseholds->GetInBank(0));
+
+	pHouseholds->PutBy(0, 0);
+	AssertInt(POCKET_FILLED, pHouseholds->GetPocket(0));
+	AssertInt(HOME_CASH_FIRST - POCKET_FILLED, psHousehold->uiAtHome);
+	AssertInt(1000 - HOME_CASH_FIRST, pHouseholds->GetInBank(0));
+
+	pHouseholds->EarnCash(0, 1, 300);
+	AssertInt(300, pHouseholds->GetPocket(1));
+	AssertInt(1300, psHousehold->iMoney);
+	AssertInt(1000 - HOME_CASH_FIRST, pHouseholds->GetInBank(0));
+	pHouseholds->PutBy(0, 1);
+	AssertInt(POCKET_FILLED, pHouseholds->GetPocket(1));
+	AssertInt(HOME_CASH_FIRST - POCKET_FILLED + 300 - POCKET_FILLED, psHousehold->uiAtHome);
+
+	//Out of doors the rest is by cheque, and at home it's out of what's there.
+	AssertTrue(pHouseholds->Pay(0, 1, 100, false));
+	AssertInt(0, pHouseholds->GetPocket(1));
+	AssertInt(330, psHousehold->uiAtHome);
+	AssertInt(1000 - HOME_CASH_FIRST - 75, pHouseholds->GetInBank(0));
+	AssertTrue(pHouseholds->Pay(0, 1, 100, true));
+	AssertInt(230, psHousehold->uiAtHome);
+	AssertInt(1100, psHousehold->iMoney);
+	AssertInt(845, pHouseholds->GetInBank(0));
+
+	//The rent takes what's in the bank first.
+	AssertTrue(pHouseholds->Spend(0, 845));
+	AssertInt(0, pHouseholds->GetInBank(0));
+	AssertInt(230, psHousehold->uiAtHome);
+	AssertTrue(pHouseholds->Spend(0, 240));
+	AssertInt(0, psHousehold->uiAtHome);
+	AssertInt(15, pHouseholds->GetPocket(0));
+	AssertFalse(pHouseholds->Pay(0, 0, 16, true));
+	AssertInt(15, pHouseholds->GetPocket(0));
+
+	AssertInt(10, pHouseholds->Rob(0, 0, 10));
+	AssertInt(5, pHouseholds->Rob(0, 0, 10));
+	AssertInt(0, pHouseholds->Rob(0, 0, 10));
+	AssertInt(0, psHousehold->iMoney);
+	AssertInt(0, pHouseholds->GetInBank(0));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Five weeks of the street: they work, go to school and are fetched, shop, wash
 // and tidy up, and move up and down.
 //
@@ -861,12 +921,14 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 	{
 		pcWorld->SetPlace(4, sStreet);
 		pcWorld->SetPlace(0, sStreet);
+		pcWorld->GetHouseholds()->SetPocket(0, 100);
 		iTheirs = pcWorld->GetHouseholdOf(0)->iMoney;
 		iBoth = iTheirs + pcWorld->GetHouseholdOf(4)->iMoney;
 		AssertTrue(BeginAbout(pcWorld, 4, PTA_Steal, 0));
 		AssertTrue(PassUntilDone(pcWorld, 4, 100));
 		AssertTrue(pcWorld->GetHouseholdOf(0)->iMoney < iTheirs);
 		AssertInt(iBoth, pcWorld->GetHouseholdOf(0)->iMoney + pcWorld->GetHouseholdOf(4)->iMoney);
+		AssertInt(100 - (iTheirs - pcWorld->GetHouseholdOf(0)->iMoney), pcWorld->GetHouseholds()->GetPocket(0));		//Only what was on them.
 		AssertTrue(pcWorld->IsHome(4));
 	}
 	AssertInt(1, pcWorld->NumCases());
@@ -1256,6 +1318,7 @@ void TestPeople(void)
 
 	TestPersonTasks();
 	TestPersonHouseholds();
+	TestPersonCash();
 	TestPersonDress();
 	TestPersonMoney();
 	TestPersonMarks();

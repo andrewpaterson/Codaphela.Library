@@ -502,7 +502,7 @@ bool CPersonWorld::ClockOn(uint16 uiWho)
 	}
 	if (!bBack)
 	{
-		mpHouseholds->Earn(psPerson->uiHousehold, psPost->uiWage);
+		EarnCash(uiWho, psPost->uiWage);
 	}
 	return true;
 }

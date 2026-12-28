@@ -262,7 +262,7 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 		psPerson->uiHabits |= HABIT_GAMBLED;
 		if ((uiOffer != ITEM_NONE) && (Random(0, 99) < WIN_CHANCE))
 		{
-			mpHouseholds->Earn(psPerson->uiHousehold, (uint16)(GetPrice(uiOffer) * 2));
+			EarnCash(uiWho, (uint16)(GetPrice(uiOffer) * 2));
 		}
 		return true;
 	case PAC_Treated:
@@ -278,7 +278,7 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	case PAC_Borrow:
 		if (GetHouseholdOf(uiWho)->uiDebt == 0)
 		{
-			mpHouseholds->Earn(psPerson->uiHousehold, LOAN);
+			EarnCash(uiWho, LOAN);
 			GetHouseholdOf(uiWho)->uiDebt = LOAN_OWED;
 		}
 		return true;
@@ -310,6 +310,7 @@ void CPersonWorld::PayDebt(uint16 uiHousehold)
 	iPaid = (psHousehold->iMoney > 0) ? (psHousehold->iMoney >> 1) : 0;
 	iPaid = (iPaid > (int32)psHousehold->uiDebt) ? (int32)psHousehold->uiDebt : iPaid;
 	psHousehold->iMoney -= iPaid;
+	mpHouseholds->FitCash(uiHousehold);
 	psHousehold->uiDebt = (uint16)(psHousehold->uiDebt - (uint16)iPaid);
 	if (psHousehold->uiDebt < DEBT_MOST - DEBT_MOST / 10)
 	{

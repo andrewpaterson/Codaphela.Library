@@ -43,6 +43,10 @@ enum EPersonChore
 
 #define RENT_WEEKS_OWED		4		//How many weeks' rent they can owe before they have to go.
 #define RENT_WEEKS_SAVED	12		//How many of the next rung's they save before they move up to it.
+#define POCKET_LEAST		10		//With less cash than this on them they take some with them from home,
+#define POCKET_FILLED		25		//up to this,
+#define POCKET_MOST			60		//and with more than this they leave the rest there.
+#define HOME_CASH_FIRST		80		//At home, at most, of what a household begins with.
 
 
 //Somewhere to live.  Its number is that of the area its offers are in.
@@ -60,7 +64,7 @@ DATA_OF_FIXED_WIDTH(SDwelling, 6);
 //Those who share a home, its rent and their money.  Their numbers follow one another.
 struct SHousehold
 {
-	int32	iMoney;					//Less than 0 for what they owe.
+	int32	iMoney;					//All they have: what's at home, in their pockets and, the rest of it, in the bank.
 	uint16	uiDwelling;				//BEHAVIOUR_NONE for a household that there isn't any more, with nobody in it.
 	uint16	uiFirst;				//Whoever's first of them: GetNext has whoever's next.
 	uint8	uiPeople;
@@ -72,7 +76,8 @@ struct SHousehold
 	uint16	auiClaimer[PCH_Num];	//and who.
 	uint16	uiPledgedOn;			//The day that something was last taken to a pawn shop.
 	SPlace	sLitter;				//Where something was left lying,
-	uint32	uiLitter;				//how many times, 0 for nowhere.
+	uint16	uiLitter;				//how many times, 0 for nowhere.
+	uint16	uiAtHome;				//The cash that's there.
 	uint32	uiLarder;				//Holders of items.
 	uint32	uiBin;
 	uint32	uiThings;				//The holder of what they own.  It's of the household's number, and stays when there isn't one of it.
@@ -100,7 +105,8 @@ DESTRUCTABLE(CHouseholds);
 protected:
 	CArrayTemplate<SHousehold>	masHouseholds;
 	CArrayTemplate<SDwelling>	masDwellings;
-	CArrayTemplate<uint16>		mauiNext;		//Whoever's next of the same household, for each person.
+	CArrayTemplate<uint16>		mauiNext;		//Whoever's next of the same household, for each person,
+	CArrayTemplate<uint16>		mauiPockets;	//and the cash that they've on them.
 
 public:
 	void		Init(uint16 uiDwellings, uint16 uiWhos);
@@ -125,6 +131,14 @@ public:
 
 	void		Earn(uint16 uiHousehold, uint16 uiMoney);
 	bool		Spend(uint16 uiHousehold, uint16 uiMoney);
+	int32		GetInBank(uint16 uiHousehold);
+	uint16		GetPocket(uint16 uiWho);
+	void		SetPocket(uint16 uiWho, uint16 uiCash);
+	void		EarnCash(uint16 uiHousehold, uint16 uiWho, uint16 uiMoney);
+	bool		Pay(uint16 uiHousehold, uint16 uiWho, uint16 uiMoney, bool bHome);
+	void		PutBy(uint16 uiHousehold, uint16 uiWho);
+	uint16		Rob(uint16 uiHousehold, uint16 uiWho, uint16 uiMost);
+	void		FitCash(uint16 uiHousehold);
 	ERentWeek	PayRent(uint16 uiHousehold);
 
 	uint16		FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom);

@@ -325,27 +325,24 @@ void CPersonWorld::Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What they've on them.  Whoever's robbed doesn't always notice.  False if there was
+// Some of the cash they've on them.  Whoever's robbed doesn't always notice.  False if there was
 // nothing to take.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Steal(uint16 uiWho, uint16 uiFrom)
 {
 	uint16	uiMoney;
-	int32	iTheirs;
 
 	if (GetPerson(uiFrom)->uiHousehold == BEHAVIOUR_NONE)
 	{
 		return false;
 	}
-	iTheirs = GetHouseholdOf(uiFrom)->iMoney;
-	uiMoney = (uint16)Random(STEAL_LEAST, STEAL_MOST);
-	uiMoney = (iTheirs < (int32)uiMoney) ? (uint16)((iTheirs > 0) ? iTheirs : 0) : uiMoney;
-	if ((uiMoney == 0) || !mpHouseholds->Spend(GetPerson(uiFrom)->uiHousehold, uiMoney))
+	uiMoney = mpHouseholds->Rob(GetPerson(uiFrom)->uiHousehold, uiFrom, (uint16)Random(STEAL_LEAST, STEAL_MOST));
+	if (uiMoney == 0)
 	{
 		return false;
 	}
-	mpHouseholds->Earn(GetPerson(uiWho)->uiHousehold, uiMoney);
+	EarnCash(uiWho, uiMoney);
 	AddCase(uiWho, uiFrom, CK_Theft, Random(0, 99) < NOTICED_CHANCE);
 	return true;
 }
@@ -484,7 +481,7 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 	GetPerson(uiOfficer)->uiAtPost = muiNow;
 	if (!FindCell(uiWho, &psCase->sPlace))
 	{
-		mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, FINE);
+		PayFor(uiWho, FINE);
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
 	}

@@ -28,6 +28,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 GetSmaller(int32 i1, int32 i2) { return (i1 < i2) ? i1 : i2; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // All of them empty, free and for nobody until the town says.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -54,6 +62,9 @@ void CHouseholds::Init(uint16 uiDwellings, uint16 uiWhos)
 	{
 		SetNext(ui, BEHAVIOUR_NONE);
 	}
+	mauiPockets.Init();
+	mauiPockets.AddNum(uiWhos);
+	mauiPockets.Zero();
 	PostInit();
 }
 
@@ -67,6 +78,7 @@ void CHouseholds::Class(void)
 	U_Unknown(CArrayTemplate<SHousehold>, masHouseholds);
 	U_Unknown(CArrayTemplate<SDwelling>, masDwellings);
 	U_Unknown(CArrayTemplate<uint16>, mauiNext);
+	U_Unknown(CArrayTemplate<uint16>, mauiPockets);
 }
 
 
@@ -76,6 +88,7 @@ void CHouseholds::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CHouseholds::Free(void)
 {
+	mauiPockets.Kill();
 	mauiNext.Kill();
 	masDwellings.Kill();
 	masHouseholds.Kill();
@@ -90,7 +103,8 @@ bool CHouseholds::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(masHouseholds.Write(pcFile));
 	ReturnOnFalse(masDwellings.Write(pcFile));
-	return mauiNext.Write(pcFile);
+	ReturnOnFalse(mauiNext.Write(pcFile));
+	return mauiPockets.Write(pcFile);
 }
 
 
@@ -102,7 +116,8 @@ bool CHouseholds::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(masHouseholds.Read(pcFile));
 	ReturnOnFalse(masDwellings.Read(pcFile));
-	return mauiNext.Read(pcFile);
+	ReturnOnFalse(mauiNext.Read(pcFile));
+	return mauiPockets.Read(pcFile);
 }
 
 
@@ -168,6 +183,7 @@ void CHouseholds::StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uin
 	uint8	ui;
 
 	psHousehold->iMoney = iMoney;
+	psHousehold->uiAtHome = (uint16)GetSmaller(iMoney / 2, HOME_CASH_FIRST);
 	psHousehold->uiDwelling = uiDwelling;
 	psHousehold->uiFirst = uiFirst;
 	psHousehold->uiPeople = uiPeople;
@@ -290,6 +306,7 @@ void CHouseholds::Leave(uint16 uiHousehold, uint16 uiWho, uint16 uiNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Into the bank.
 //
 //////////////////////////////////////////////////////////////////////////
 void CHouseholds::Earn(uint16 uiHousehold, uint16 uiMoney)
@@ -300,6 +317,7 @@ void CHouseholds::Earn(uint16 uiHousehold, uint16 uiMoney)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// By nobody in particular, such as the rent: out of the bank, and what isn't there out of what's at home or in their pockets.
 // False if they haven't got it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -310,7 +328,147 @@ bool CHouseholds::Spend(uint16 uiHousehold, uint16 uiMoney)
 		return false;
 	}
 	Get(uiHousehold)->iMoney -= uiMoney;
+	FitCash(uiHousehold);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::GetPocket(uint16 uiWho) { return *mauiPockets.Get(uiWho); }
+void CHouseholds::SetPocket(uint16 uiWho, uint16 uiCash) { *mauiPockets.Get(uiWho) = uiCash; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CHouseholds::GetInBank(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint16		uiWho;
+	int32		iCash;
+
+	psHousehold = Get(uiHousehold);
+	iCash = psHousehold->uiAtHome;
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = GetNext(uiWho))
+	{
+		iCash += GetPocket(uiWho);
+	}
+	return psHousehold->iMoney - iCash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Such as a wage, into somebody's pocket.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::EarnCash(uint16 uiHousehold, uint16 uiWho, uint16 uiMoney)
+{
+	Get(uiHousehold)->iMoney += uiMoney;
+	SetPocket(uiWho, (uint16)GetSmaller((int32)GetPocket(uiWho) + uiMoney, 0xffff));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By one of them, with what's on them, then with what's at home if they're there, and otherwise by cheque.  False if they haven't
+// got it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseholds::Pay(uint16 uiHousehold, uint16 uiWho, uint16 uiMoney, bool bHome)
+{
+	SHousehold*	psHousehold;
+	int32		iCash;
+
+	psHousehold = Get(uiHousehold);
+	if (psHousehold->iMoney < (int32)uiMoney)
+	{
+		return false;
+	}
+	iCash = GetSmaller((int32)GetPocket(uiWho), (int32)uiMoney);
+	SetPocket(uiWho, (uint16)(GetPocket(uiWho) - iCash));
+	if (bHome)
+	{
+		psHousehold->uiAtHome = (uint16)(psHousehold->uiAtHome - GetSmaller(psHousehold->uiAtHome, (int32)uiMoney - iCash));
+	}
+	psHousehold->iMoney -= uiMoney;
+	FitCash(uiHousehold);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Somebody who's at home leaves what they don't need there, or takes some with them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::PutBy(uint16 uiHousehold, uint16 uiWho)
+{
+	SHousehold*	psHousehold;
+	int32		iPocket;
+	int32		iMove;
+
+	iPocket = GetPocket(uiWho);
+	if ((iPocket >= POCKET_LEAST) && (iPocket <= POCKET_MOST))
+	{
+		return;
+	}
+	psHousehold = Get(uiHousehold);
+	iMove = GetSmaller(POCKET_FILLED - iPocket, psHousehold->uiAtHome);		//Less than 0 when it's left there.
+	psHousehold->uiAtHome = (uint16)GetSmaller((int32)psHousehold->uiAtHome - iMove, 0xffff);
+	SetPocket(uiWho, (uint16)(iPocket + iMove));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How much was taken, of what somebody has on them.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::Rob(uint16 uiHousehold, uint16 uiWho, uint16 uiMost)
+{
+	uint16	uiCash;
+
+	uiCash = (GetPocket(uiWho) < uiMost) ? GetPocket(uiWho) : uiMost;
+	SetPocket(uiWho, (uint16)(GetPocket(uiWho) - uiCash));
+	Get(uiHousehold)->iMoney -= uiCash;
+	return uiCash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once what they have is less than their cash, what's at home goes first and then what's in their pockets.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::FitCash(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint16		uiWho;
+	int32		iOver;
+	int32		iCash;
+
+	psHousehold = Get(uiHousehold);
+	iOver = -GetInBank(uiHousehold);
+	if (iOver <= 0)
+	{
+		return;
+	}
+	iCash = GetSmaller(psHousehold->uiAtHome, iOver);
+	psHousehold->uiAtHome = (uint16)(psHousehold->uiAtHome - iCash);
+	iOver -= iCash;
+	for (uiWho = psHousehold->uiFirst; (uiWho != BEHAVIOUR_NONE) && (iOver > 0); uiWho = GetNext(uiWho))
+	{
+		iCash = GetSmaller((int32)GetPocket(uiWho), iOver);
+		SetPocket(uiWho, (uint16)(GetPocket(uiWho) - iCash));
+		iOver -= iCash;
+	}
 }
 
 

@@ -489,6 +489,10 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	{
 		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill.
 	}
+	if ((GetCreature(uiWho)->uiAge >= CAG_Teen) && (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && IsHome(uiWho))
+	{
+		mpHouseholds->PutBy(GetPerson(uiWho)->uiHousehold, uiWho);
+	}
 	if (muiMinute == uiWho % MINUTES_IN_DAY)
 	{
 		PassDay(uiWho);
@@ -779,7 +783,7 @@ void CPersonWorld::SetDown(uint16 uiWho)
 	if ((GetPerson(uiThem)->uiPost != BEHAVIOUR_NONE) && GetPlace(uiWho).Is(GetPost(GetPerson(uiThem)->uiPost)->sPlace))
 	{
 		SetPlace(uiThem, GetPlace(uiWho));
-		mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, NURSERY_PRICE);
+		PayFor(uiWho, NURSERY_PRICE);
 	}
 	else
 	{
@@ -1101,7 +1105,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_DressForPost:
 		return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && DressFor(uiWho, GetPost(GetPerson(uiWho)->uiPost)->uiDress);
 	case PAC_Pay:
-		return (uiOffer != ITEM_NONE) && mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, GetPrice(uiOffer));
+		return (uiOffer != ITEM_NONE) && PayFor(uiWho, GetPrice(uiOffer));
 	case PAC_ClockOn:
 		return ClockOn(uiWho);
 	case PAC_AskForWork:
@@ -1245,7 +1249,7 @@ bool CPersonWorld::Buy(uint16 uiWho)
 
 	psHousehold = GetHouseholdOf(uiWho);
 	uiMeals = 0;
-	while ((uiMeals < SHOPPING_MEALS) && mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, PRICE_OF_MEAL))
+	while ((uiMeals < SHOPPING_MEALS) && PayFor(uiWho, PRICE_OF_MEAL))
 	{
 		uiMeals++;
 	}
@@ -1370,6 +1374,15 @@ bool CPersonWorld::EmptyBin(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Out of what their household has, and into their pocket.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::PayFor(uint16 uiWho, uint16 uiMoney) { return mpHouseholds->Pay(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney, IsHome(uiWho)); }
+void CPersonWorld::EarnCash(uint16 uiWho, uint16 uiMoney) { mpHouseholds->EarnCash(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // All of theirs is clean again.  Nobody's kept from it for want of money.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1377,7 +1390,7 @@ void CPersonWorld::WashClothes(uint16 uiWho)
 {
 	uint32	uiItem;
 
-	mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, GetWashPrice(uiWho));
+	PayFor(uiWho, GetWashPrice(uiWho));
 	uiItem = mpItems->FindCarried(uiWho, PIT_Washing);
 	if (uiItem != ITEM_NONE)
 	{

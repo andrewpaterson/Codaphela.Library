@@ -344,7 +344,7 @@ bool CPersonWorld::Pawn(uint16 uiWho)
 		return false;
 	}
 	mpItems->GetHolder(psHousehold->uiPledged)->sPlace = GetPlace(uiWho);
-	mpHouseholds->Earn(GetPerson(uiWho)->uiHousehold, (uint16)(GetWorth(uiItem) >> 1));
+	EarnCash(uiWho, (uint16)(GetWorth(uiItem) >> 1));
 	psHousehold->uiPledgedOn = muiDay;
 	return true;
 }
@@ -366,7 +366,7 @@ bool CPersonWorld::Redeem(uint16 uiWho)
 		return false;
 	}
 	uiCost = GetPledgeCost(uiItem);
-	return mpItems->PickUp(uiItem, uiWho) && mpHouseholds->Spend(GetPerson(uiWho)->uiHousehold, uiCost);
+	return mpItems->PickUp(uiItem, uiWho) && PayFor(uiWho, uiCost);
 }
 
 
@@ -407,7 +407,7 @@ bool CPersonWorld::BuyThing(uint16 uiWho)
 		return false;
 	}
 	uiCost = GetWorth(uiBest);
-	return mpItems->PickUp(uiBest, uiWho) && mpHouseholds->Spend(uiHousehold, uiCost);
+	return mpItems->PickUp(uiBest, uiWho) && PayFor(uiWho, uiCost);
 }
 
 

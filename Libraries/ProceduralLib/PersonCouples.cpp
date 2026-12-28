@@ -823,6 +823,7 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	uint16		uiNext;
 	uint16		uiDebt;
 	int32		iMoney;
+	uint16		uiAtHome;
 	int32		iSharers;
 
 	uiFrom = GetPerson(uiWho)->uiHousehold;
@@ -845,8 +846,13 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	iSharers = (psFrom->uiPeople == 0) ? 1 : iSharers;
 	iMoney = psFrom->iMoney / iSharers;
 	uiDebt = (uint16)(psFrom->uiDebt / iSharers);
+	uiAtHome = (uint16)(psFrom->uiAtHome / iSharers);
 	psFrom->iMoney -= iMoney;
 	psTo->iMoney += iMoney;
+	psFrom->uiAtHome = (uint16)(psFrom->uiAtHome - uiAtHome);
+	psTo->uiAtHome = (uint16)(psTo->uiAtHome + uiAtHome);
+	mpHouseholds->FitCash(uiFrom);
+	mpHouseholds->FitCash(uiTo);
 	psFrom->uiDebt = (uint16)(psFrom->uiDebt - uiDebt);
 	psTo->uiDebt = (uint16)(psTo->uiDebt + uiDebt);
 	ShareThings(uiFrom, uiTo, iSharers);

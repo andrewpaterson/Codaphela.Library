@@ -246,6 +246,12 @@ is free, so everyone always has a home. Whoever moves takes the smallest empty h
 week's rent from a friend first. It's a tie from then on, and the friend likes them a little less each week that it
 isn't given back.
 
+That money is one sum. Some of it is cash, at home and in each one's pocket ([`CHouseholds::GetPocket`]), and the rest is in
+the bank ([`CHouseholds::GetInBank`]), so whatever changes the sum only has to see that the cash still fits in it
+([`CHouseholds::FitCash`]). A wage is cash ([`CHouseholds::EarnCash`]). Somebody pays with what's on them, then with what's at
+home if they're there, and then by cheque ([`CHouseholds::Pay`]), and evens out what they carry when they're at home
+([`CHouseholds::PutBy`]). A thief gets no more than what's on somebody ([`CHouseholds::Rob`]).
+
 A post ([`SPost`]) is a place at work or at school, with its hours, its wage and how to dress for it. In its hours it's
 a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
