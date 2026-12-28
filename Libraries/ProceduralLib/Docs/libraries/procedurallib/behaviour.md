@@ -239,9 +239,12 @@ wear and of what they've on.
 
 A household ([`SHousehold`]) shares a home, its rent and its money. It has the first of its people, and
 [`CHouseholds::GetNext`] has whoever's next of them, so their numbers needn't follow each other. [`CHouseholds`]
-keeps them all and every home there is ([`SDwelling`]). Money comes from nowhere and what's spent is gone, so nothing
-has to balance. Rent's due each week
-([`CHouseholds::PayRent`]). The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
+keeps them all and every home there is ([`SDwelling`]). By itself the library has only their side of what's paid. The other
+side is the town's: [`CPersonWorld::MoneyMoved`] says whose household it was, how much, and who with ([`EMoneyWith`]):
+where they are, whoever they work for, their landlord, a lender, the city, shops in general, whoever repairs things, or
+another person, for whom nothing's left to do. Rent's due each week
+([`CHouseholds::PayRent`]). Those with more than [`PLENTY_RENTS`] weeks' rent and [`PLENTY_MONEY`] over live better than they
+have to: they spend a part of the rest each week ([`CPersonWorld::LiveWell`]) and mind less what something costs. The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
 home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
 is free, so everyone always has a home. Whoever moves takes the smallest empty home that's big enough
 ([`CHouseholds::FindDwelling`]), so the bigger ones are left for those who need them. Those who are short borrow a
@@ -288,7 +291,8 @@ they stand (`PTA_EatAtPost`).
 One who works at night has their nights by day ([`SCreature::iHours`]). They're paid for a day when they come in.
 
 Coming late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), being ill doesn't, and
-a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]). It goes to one of
+a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]), unless the town says that they keep it, as
+whoever's place it is does ([`CPersonWorld::KeepsPost`]). It goes to one of
 the rank below in the same workplace, the driven first, and theirs is filled in the same way. One with no work queues
 where it's to be had ([`CPersonWorld::FindWorkOffice`]) and is given the nearest empty post of the lowest rank that they
 can get to ([`CPersonWorld::FindPost`]). Whoever would leave a baby with nobody, as the others all work and it has no

@@ -328,9 +328,9 @@ static void TestPersonMoney(void)
 	pWorld->GetHouseholdOf(4)->uiWeeksOwed = 1;
 	pWorld->SetTime(6, MINUTES_IN_DAY - 1);
 	pWorld->NextMinute();
-	AssertInt(1600, pWorld->GetHouseholdOf(0)->iMoney);
+	AssertInt(1600 - (1600 - 400 * PLENTY_RENTS - PLENTY_MONEY) / PLENTY_PART, pWorld->GetHouseholdOf(0)->iMoney);		//Rent, and then some of what's over.
 	pWorld->NextMinute();
-	AssertInt(1400, pWorld->GetHouseholdOf(0)->iMoney);
+	AssertInt(1300, pWorld->GetHouseholdOf(0)->iMoney);
 	AssertInt(3, pWorld->GetHouseholdOf(4)->iMoney);
 	AssertInt(1, pWorld->GetHouseholdOf(4)->uiWeeksOwed);
 	AssertInt(PTI_Owes, pWorld->GetTies()->Find(4, 0)->uiKind);

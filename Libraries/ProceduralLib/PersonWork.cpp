@@ -147,6 +147,14 @@ bool CPersonWorld::IsJob(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether they can't be put out of it, as whoever's place it is can't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::KeepsPost(uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // It's someone else's, if there's anyone there to have it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -495,15 +503,15 @@ bool CPersonWorld::ClockOn(uint16 uiWho)
 		bMark = (iInto > LATE_MOST) || (WasDue(uiWho, uiAway) && (uiAway > EARLY_LEFT) && WasDue(uiWho, (uint16)(uiAway - EARLY_LEFT)));
 	}
 	psPerson->uiAtPost = muiNow;
-	psPost->uiMarks = (uint8)(psPost->uiMarks + (bMark ? 1 : 0));
-	if (psPost->uiMarks >= POST_MARKS_MOST)
+	psPost->uiMarks = (uint8)(psPost->uiMarks + ((bMark && (psPost->uiMarks < POST_MARKS_MOST)) ? 1 : 0));
+	if ((psPost->uiMarks >= POST_MARKS_MOST) && !KeepsPost(uiWho))
 	{
 		LosePost(uiWho);
 		return false;
 	}
 	if (!bBack)
 	{
-		EarnCash(uiWho, psPost->uiWage);
+		EarnCash(uiWho, psPost->uiWage, MW_Employer);
 	}
 	return true;
 }
@@ -542,7 +550,7 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		return;
 	}
-	if (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || (GetDistance(uiWho, GetCreature(uiWho)->sHome, psPost->sPlace) > POST_FAR + EARLY_MOST))
+	if (!KeepsPost(uiWho) && (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || (GetDistance(uiWho, GetCreature(uiWho)->sHome, psPost->sPlace) > POST_FAR + EARLY_MOST)))
 	{
 		LosePost(uiWho);
 	}

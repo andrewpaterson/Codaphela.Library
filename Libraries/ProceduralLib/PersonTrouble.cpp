@@ -342,7 +342,7 @@ bool CPersonWorld::Steal(uint16 uiWho, uint16 uiFrom)
 	{
 		return false;
 	}
-	EarnCash(uiWho, uiMoney);
+	EarnCash(uiWho, uiMoney, MW_Person);
 	AddCase(uiWho, uiFrom, CK_Theft, Random(0, 99) < NOTICED_CHANCE);
 	return true;
 }
@@ -481,7 +481,7 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 	GetPerson(uiOfficer)->uiAtPost = muiNow;
 	if (!FindCell(uiWho, &psCase->sPlace))
 	{
-		PayFor(uiWho, FINE);
+		PayFor(uiWho, FINE, MW_City);
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
 	}

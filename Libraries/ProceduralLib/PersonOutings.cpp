@@ -410,6 +410,7 @@ void CPersonWorld::PayDebt(uint16 uiHousehold)
 	psHousehold->iMoney -= iPaid;
 	mpHouseholds->FitCash(uiHousehold);
 	psHousehold->uiDebt = (uint16)(psHousehold->uiDebt - (uint16)iPaid);
+	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iPaid, MW_Lender);
 	if (psHousehold->uiDebt < DEBT_MOST - DEBT_MOST / 10)
 	{
 		psHousehold->uiDebt = (uint16)(psHousehold->uiDebt + psHousehold->uiDebt / 10);

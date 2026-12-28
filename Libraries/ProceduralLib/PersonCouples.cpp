@@ -48,7 +48,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MOVE_STRENGTH		120
 #define MOVE_MEALS			6		//The most that somebody takes with them.
 #define HALF_OF_DAYS		0x8000		//Of those that a day's number goes round in.
-#define WORK_DAYS			5		//In a week.
 #define RENT_OF_WAGES		70		//Of 100 that they earn: the most that a home costs.
 #define TRIES_TO_LET		8
 #define LADDER_TOP			4

@@ -239,6 +239,24 @@ DATA_OF_FIXED_WIDTH(SFight, 10);
 
 
 #define PENSION				260		//A week, for each who's old.
+#define PLENTY_RENTS		3		//Whoever has so many weeks' rent,
+#define PLENTY_MONEY		100		//and this much over it, lives better than they have to:
+#define PLENTY_PART			3		//they spend one part in so many of the rest each week.
+#define WORK_DAYS			5		//In a week.
+
+
+//Whom somebody pays, or is paid by.
+enum EMoneyWith
+{
+	MW_Here,		//Whoever's place it is that they're in, or that they came to.
+	MW_Employer,
+	MW_Landlord,
+	MW_Lender,
+	MW_City,		//The town itself.
+	MW_Shops,		//None that's known, such as for what somebody takes along to eat.
+	MW_Repairers,	//The same, for what's kept up.
+	MW_Person,		//Someone else, who has it from them or gives it to them.
+};
 
 
 enum ECoupleState
@@ -299,6 +317,8 @@ public:
 
 	SPerson*			GetPerson(uint16 uiWho);
 	CHouseholds*		GetHouseholds(void);
+	int32				GetPlenty(uint16 uiHousehold);
+	void				LiveWell(uint16 uiHousehold);
 	SHousehold*			GetHouseholdOf(uint16 uiWho);
 	void				MakeNature(uint16 uiWho);
 	uint16				AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
@@ -307,7 +327,8 @@ public:
 	SPost*				GetPost(uint16 uiPost);
 	uint16				NumPosts(void);
 	virtual void		GivePost(uint16 uiWho, uint16 uiPost);
-	bool				MayTakePost(uint16 uiWho, uint16 uiPost);
+	virtual bool		MayTakePost(uint16 uiWho, uint16 uiPost);
+	virtual bool		KeepsPost(uint16 uiWho);
 	void				LosePost(uint16 uiWho);
 	bool				IsDue(uint16 uiWho, uint16 uiMinutesSooner);
 	bool				IsAtPost(uint16 uiWho);
@@ -377,6 +398,7 @@ public:
 	virtual bool		BuyCar(uint16 uiWho);
 	virtual void		ThingsChanged(uint16 uiHousehold);
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
+	virtual void		MoneyMoved(uint16 uiHousehold, uint16 uiWho, int32 iMoney, EMoneyWith eWith);
 
 	uint64				GetThings(uint16 uiHousehold);
 	uint64				GetThingsOf(uint16 uiHousehold, uint16 uiOwner);
@@ -477,8 +499,8 @@ protected:
 	bool				IsTimeToBuy(uint16 uiWho);
 	bool				FetchThing(uint16 uiWho);
 	bool				Pawn(uint16 uiWho);
-	bool				PayFor(uint16 uiWho, uint16 uiMoney);
-	void				EarnCash(uint16 uiWho, uint16 uiMoney);
+	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
+	void				EarnCash(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 	bool				Redeem(uint16 uiWho);
 	bool				BuyThing(uint16 uiWho);
 	bool				PutAway(uint16 uiWho);

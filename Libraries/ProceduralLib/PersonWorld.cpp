@@ -312,6 +312,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 {
 	SHousehold*	psHousehold;
 	ERentWeek	eRent;
+	int32		iBefore;
 	uint16		uiWho;
 	uint8		ui;
 
@@ -332,6 +333,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 		if (GetCreature(uiWho)->uiAge == CAG_Old)
 		{
 			mpHouseholds->Earn(uiHousehold, PENSION);
+			MoneyMoved(uiHousehold, uiWho, PENSION, MW_City);
 		}
 	}
 	SellPledges(uiHousehold);
@@ -340,9 +342,14 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 	{
 		Borrow(uiHousehold);
 	}
+	iBefore = psHousehold->iMoney;
 	eRent = mpHouseholds->PayRent(uiHousehold);
+	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Landlord);
+	iBefore = psHousehold->iMoney;
 	mpHouseholds->SpendMost(uiHousehold, GetCarCost(uiHousehold));
+	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Repairers);
 	PayDebt(uiHousehold);
+	LiveWell(uiHousehold);
 	if (eRent == RW_MustGo)
 	{
 		MoveHome(uiHousehold, false);
@@ -352,6 +359,42 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 		MoveHome(uiHousehold, true);
 	}
 	LetBed(uiHousehold);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How much they have over what anybody would want put by.  0 or less for most.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::GetPlenty(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	return psHousehold->iMoney - (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent * PLENTY_RENTS - PLENTY_MONEY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Better food and clothes, and whatever else those with plenty buy, which nobody's seen going for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::LiveWell(uint16 uiHousehold)
+{
+	int32	iSpent;
+
+	if (IsTimeToBuyCar(uiHousehold))
+	{
+		return;		//They keep it for that.
+	}
+	iSpent = GetPlenty(uiHousehold) / PLENTY_PART;
+	iSpent = (iSpent > 0xffff) ? 0xffff : iSpent;
+	if ((iSpent > 0) && mpHouseholds->Spend(uiHousehold, (uint16)iSpent))
+	{
+		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iSpent, MW_Shops);
+	}
 }
 
 
@@ -1000,6 +1043,7 @@ int16 CPersonWorld::GetLiking(uint16 uiWho, uint32 uiOffer)
 	}
 	eThrifty = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Thrifty);
 	iPrice = (int16)((eThrifty == SS_First) ? iPrice * 2 : ((eThrifty == SS_Second) ? iPrice / 2 : iPrice));
+	iPrice = (int16)((GetPlenty(GetPerson(uiWho)->uiHousehold) > 0) ? iPrice / 2 : iPrice);
 	return (int16)(iLiking - ((iMoney < SHORT_OF_MONEY) ? iPrice * 2 : iPrice));
 }
 
@@ -1452,8 +1496,38 @@ bool CPersonWorld::EmptyBin(uint16 uiWho)
 // Out of what their household has, and into their pocket.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::PayFor(uint16 uiWho, uint16 uiMoney) { return mpHouseholds->Pay(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney, IsHome(uiWho)); }
-void CPersonWorld::EarnCash(uint16 uiWho, uint16 uiMoney) { mpHouseholds->EarnCash(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney); }
+bool CPersonWorld::PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith)
+{
+	if (!mpHouseholds->Pay(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney, IsHome(uiWho)))
+	{
+		return false;
+	}
+	MoneyMoved(GetPerson(uiWho)->uiHousehold, uiWho, -(int32)uiMoney, eWith);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::EarnCash(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith)
+{
+	mpHouseholds->EarnCash(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney);
+	MoneyMoved(GetPerson(uiWho)->uiHousehold, uiWho, (int32)uiMoney, eWith);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The household has so much more now, or less if it's below 0.  uiWho is whoever it was of them, or BEHAVIOUR_NONE.  A town that keeps
+// its own books has the other side of it here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::MoneyMoved(uint16, uint16, int32, EMoneyWith)
+{
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1463,7 +1537,7 @@ void CPersonWorld::EarnCash(uint16 uiWho, uint16 uiMoney) { mpHouseholds->EarnCa
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::EatLunch(uint16 uiWho)
 {
-	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, PRICE_OF_MEAL))
+	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, PRICE_OF_MEAL, MW_Shops))
 	{
 		Meet(uiWho, CN_Hunger, LUNCH_FILLS);
 	}
