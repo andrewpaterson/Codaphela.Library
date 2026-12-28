@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Logger.h"
 #include "CPPSyntaxCopier.h"
 #include "CPPUnit.h"
 #include "CPPPacks.h"
@@ -499,7 +500,8 @@ bool CCPPPacks::ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent, CArra
 //
 // A parameter of its own for element k of a template parameter pack, bound
 // in the bindings in use to the element's type or value, made the first
-// time it is wanted.  NULL where no bindings are in use.
+// time it is wanted.  NULL where no bindings are in use, or if it can't be
+// bound.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
@@ -528,6 +530,11 @@ CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
 	pcSymbol->Init(psPack->pcParameter->mlliName, psPack->pcParameter->meKind, psPack->pcParameter->mpcDeclaration, psPack->pcParameter->mpcScope);
 	mapcPackSymbols.Add(pcSymbol);
 	psBinding = pcBindings->macBindings.Add();
+	if (psBinding == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Cannot bind a pack's element.", NULL);
+		return NULL;
+	}
 	memset(psBinding, 0, sizeof(SCPPBinding));
 	psBinding->pcParameter = pcSymbol;
 	psBinding->psType = psPack->papsPack ? psPack->papsPack->GetPtr(k) : NULL;
@@ -548,16 +555,25 @@ CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An expanded template argument written as pcArgument: an element of a
+// Adds an expanded template argument written as pcArgument: an element of a
 // pack expansion (bExpanded) or the argument as it is, its type or value
-// to be given.
+// to be given.  NULL if it can't be added.
 //
 //////////////////////////////////////////////////////////////////////////
-static void ExpandedArgument(SCPPExpandedArgument* psExpanded, CCPPSyntax* pcArgument, bool bExpanded)
+static SCPPExpandedArgument* AddExpandedArgument(CArrayCPPExpandedArguments* pasExpanded, CCPPSyntax* pcArgument, bool bExpanded)
 {
+	SCPPExpandedArgument*	psExpanded;
+
+	psExpanded = pasExpanded->Add();
+	if (psExpanded == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Cannot add a template argument.", NULL);
+		return NULL;
+	}
 	memset(psExpanded, 0, sizeof(SCPPExpandedArgument));
 	psExpanded->pcArgument = pcArgument;
 	psExpanded->bExpanded = bExpanded;
+	return psExpanded;
 }
 
 
@@ -600,7 +616,7 @@ bool CCPPPacks::ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPEx
 		}
 		if (!pcPattern)
 		{
-			ExpandedArgument(pasExpanded->Add(), pcArgument, false);
+			bResult = AddExpandedArgument(pasExpanded, pcArgument, false) != NULL;
 			continue;
 		}
 
@@ -611,9 +627,12 @@ bool CCPPPacks::ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPEx
 		for (k = 0; bResult && (k < uiElements); k++)
 		{
 			cElements.Enter(k);
-			psExpanded = pasExpanded->Add();
-			ExpandedArgument(psExpanded, pcArgument, true);
-			if (mpcUnit->GetArgumentBinder()->ArgumentTemplate(pcPattern, &sTemplate))
+			psExpanded = AddExpandedArgument(pasExpanded, pcArgument, true);
+			if (psExpanded == NULL)
+			{
+				bResult = false;
+			}
+			else if (mpcUnit->GetArgumentBinder()->ArgumentTemplate(pcPattern, &sTemplate))
 			{
 				mpcUnit->GetTemplateEntities()->Template(&sTemplate, &psExpanded->sTemplate);
 			}
