@@ -339,8 +339,10 @@ and from one another:
 - The close cross hides it ([`CCornerPane::SetShown`]) and fires [`CCornerPane::GetClosedEvent`].  A hidden pane keeps
   its place in its row, and the others close up meanwhile.
 
-Panes have heights of their own, in a row too.  An application that wants some of them the same sets the others' as one's
-resized ([`CCornerPane::GetResizingEvent`]).
+Panes have heights of their own, in a row too, unless they share them ([`CCornerPane::SetSharesHeight`]).  Those that do are
+as high as one another along the top, and along the bottom, from both its corners.  The two edges' heights are separate, so
+resizing one at the bottom leaves those at the top alone.  One that's moved to the other edge gets the height that's shared
+there, which the preview shows, or keeps its own if none there shares.
 
 [`CCornerContainer::GetMovedEvent`] and [`CCornerPane::GetResizedEvent`] tell the application of what the user did.
 Where the panes are isn't kept from one run to the next.

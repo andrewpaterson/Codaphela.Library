@@ -477,6 +477,97 @@ void TestCornerContainerRows(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Those that share their height do along the top and along the bottom, and one
+// that's moved from one to the other gets what's there, as its preview has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCornerContainerHeights(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		SCornerTest			sTest;
+		Ptr<CCornerPane>	pThird;
+		Ptr<CCornerPane>	pOwn;
+		int32				m;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_CORNERS_WIDTH, TEST_CORNERS_HEIGHT, (char*)NULL);
+		sTest.Init(&pNativeFactory);
+		m = sTest.iMargin;
+		pThird = OTMalloc<CCornerPane>(sTest.pWindow, sTest.pTheme, "Third", sTest.MakeCanvas(160), false);
+		pThird->SetSize(110, 150);
+		pOwn = OTMalloc<CCornerPane>(sTest.pWindow, sTest.pTheme, "Own", sTest.MakeCanvas(200), false);
+		pOwn->SetSize(110, 120);
+		AssertTrue(sTest.pCorners->AddPane(pThird, CRN_BottomLeft));
+		AssertTrue(sTest.pCorners->AddPane(pOwn, CRN_BottomLeft));
+		AssertFalse(sTest.pMap->SharesHeight());
+		sTest.pMap->SetSharesHeight(true);
+		sTest.pNotes->SetSharesHeight(true);
+		pThird->SetSharesHeight(true);
+		sTest.pWindow->Layout();
+
+		//Dragging the bottom right's top edge changes the bottom left's, but not the top's nor one that has its own.
+		sTest.Press(600 - m - 100, 400 - m - 149);
+		sTest.Move(600 - m - 100, 400 - m - 179);
+		sTest.AssertBounds(sTest.pMap, 600 - m - 200, 400 - m - 180, 200, 180);
+		sTest.AssertBounds(pThird, m, 400 - m - 180, 110, 180);
+		sTest.AssertBounds(pOwn, m * 2 + 110, 400 - m - 120, 110, 120);
+		sTest.AssertBounds(sTest.pNotes, m, m, 120, 100);
+		sTest.Release();
+
+		//Nor does dragging the top's bottom edge change the bottom's.
+		sTest.Press(m + 60, m + 99);
+		sTest.Move(m + 60, m + 129);
+		sTest.Release();
+		sTest.AssertBounds(sTest.pNotes, m, m, 120, 130);
+		sTest.AssertBounds(sTest.pMap, 600 - m - 200, 400 - m - 180, 200, 180);
+
+		//Dragged to the top it would have the top's height, and has it once it's let go.
+		sTest.Press(600 - m - 150, 400 - m - 170);
+		sTest.Move(600 - m - 150, 100);
+		AssertInt(CRN_TopRight, sTest.pCorners->GetTarget());
+		sTest.AssertBounds(sTest.pCorners->GetPreview(), 600 - m - 200, m, 200, 130);
+		sTest.Release();
+		sTest.AssertBounds(sTest.pMap, 600 - m - 200, m, 200, 130);
+		sTest.AssertBounds(pThird, m, 400 - m - 180, 110, 180);
+
+		//Each takes the other's when they change places, though it's the only one there.
+		sTest.pCorners->MovePane(sTest.pMap, CRN_TopLeft);
+		sTest.pCorners->MovePane(sTest.pNotes, CRN_TopLeft);
+		sTest.pCorners->SwapPanes(pThird, sTest.pMap);
+		sTest.pWindow->Layout();
+		AssertInt(130, pThird->GetSize().y);
+		AssertInt(130, sTest.pNotes->GetSize().y);
+		AssertInt(180, sTest.pMap->GetSize().y);
+
+		//Where none is it keeps its own, and one that's hidden is resized with the rest.
+		sTest.pCorners->MovePane(sTest.pMap, CRN_TopRight);
+		AssertInt(130, sTest.pMap->GetSize().y);
+		sTest.pNotes->SetShown(false);
+		sTest.pCorners->MovePane(sTest.pMap, CRN_BottomRight);
+		AssertInt(130, sTest.pMap->GetSize().y);
+		sTest.pCorners->MovePane(pThird, CRN_TopLeft);
+		sTest.pWindow->Layout();
+		sTest.Press(m + 50, m + 129);
+		sTest.Move(m + 50, m + 149);
+		sTest.Release();
+		AssertInt(150, pThird->GetSize().y);
+		AssertInt(150, sTest.pNotes->GetSize().y);
+		AssertInt(130, sTest.pMap->GetSize().y);
+		AssertInt(120, pOwn->GetSize().y);
+		pOwn = NULL;
+		pThird = NULL;
+		sTest.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The rows from both corners of an edge never overlap: the widest are cut
 // first, and have their own size back when there's room.  An edge resizes a
 // pane only as far as the others leave room for.
@@ -620,6 +711,7 @@ void TestCornerContainer(void)
 	TestCornerContainerDrag();
 	TestCornerContainerResize();
 	TestCornerContainerRows();
+	TestCornerContainerHeights();
 	TestCornerContainerNarrow();
 	TestCornerContainerClose();
 	TestCornerContainerRedraw();

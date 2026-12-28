@@ -139,6 +139,7 @@ void CCornerContainer::Free(void)
 	for (ui = 0; ui < maPanes.NumElements(); ui++)
 	{
 		maPanes.Get(ui)->GetTitleBar()->RemoveListener(this);
+		maPanes.Get(ui)->GetResizingEvent()->Remove(this);
 	}
 	mcMoved.Kill();
 	CContainer::Free();
@@ -148,6 +149,7 @@ void CCornerContainer::Free(void)
 Ptr<CComponent>		CCornerContainer::GetMain(void) const { return mpMain; }
 bool				CCornerContainer::IsDragging(void) const { return mpDragged.IsNotNull(); }
 EPaneCorner			CCornerContainer::GetTarget(void) const { return meTarget; }
+Ptr<CCanvas>		CCornerContainer::GetPreview(void) const { return mpPreview; }
 CComponentEvent<CCornerContainer>*	CCornerContainer::GetMovedEvent(void) { return &mcMoved; }
 
 
@@ -234,6 +236,7 @@ bool CCornerContainer::AddPane(Ptr<CCornerPane> pPane, EPaneCorner eCorner)
 	maPanes.Add(pPane);
 	pPane->SetCorner(eCorner);
 	pPane->GetTitleBar()->GetDragEvent()->Add(this, &CCornerContainer::TitleDragged);
+	pPane->GetResizingEvent()->Add(this, &CCornerContainer::PaneResizing);
 	return AddComponent(pPane);
 }
 
@@ -279,7 +282,8 @@ Ptr<CCornerPane> CCornerContainer::GetPane(EPaneCorner eCorner, size uiPlace)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Gives the panes the order and the corners that they would have.
+// Gives the panes the order and the corners that they would have, and the heights
+// that they share there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCornerContainer::Arrange(Ptr<CCornerPane> pPane, ECornerDrop eDrop, EPaneCorner eCorner, Ptr<CCornerPane> pOther)
@@ -288,11 +292,15 @@ void CCornerContainer::Arrange(Ptr<CCornerPane> pPane, ECornerDrop eDrop, EPaneC
 	Ptr<CCornerPane>	pMoved;
 	size				ui;
 	size				uiFrom;
+	int32				iTop;
+	int32				iBottom;
 
 	if (pPane == pOther)
 	{
 		return;
 	}
+	iTop = GetSharedHeight(false);
+	iBottom = GetSharedHeight(true);
 	asPlaces.Init();
 	GetPlaces(&asPlaces);
 	Rearrange(&asPlaces, &pPane, eDrop, eCorner, &pOther);
@@ -310,7 +318,64 @@ void CCornerContainer::Arrange(Ptr<CCornerPane> pPane, ECornerDrop eDrop, EPaneC
 		pMoved->SetCorner(asPlaces.Get(ui)->eCorner);
 	}
 	asPlaces.Kill();
+	ShareHeight(false, iTop);
+	ShareHeight(true, iBottom);
 	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of those along the top or the bottom that share theirs, shown or not, or 0 if
+// there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CCornerContainer::GetSharedHeight(bool bBottom)
+{
+	size	ui;
+
+	for (ui = 0; ui < maPanes.NumElements(); ui++)
+	{
+		if (maPanes.Get(ui)->SharesHeight() && (maPanes.Get(ui)->IsAtBottom() == bBottom))
+		{
+			return maPanes.Get(ui)->GetSize().y;
+		}
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They keep their own if it's 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCornerContainer::ShareHeight(bool bBottom, int32 iHeight)
+{
+	Ptr<CCornerPane>	pPane;
+	size				ui;
+
+	for (ui = 0; (iHeight != 0) && (ui < maPanes.NumElements()); ui++)
+	{
+		pPane = maPanes.Get(ui);
+		if (pPane->SharesHeight() && (pPane->IsAtBottom() == bBottom))
+		{
+			pPane->SetSize(pPane->GetSize().x, iHeight);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCornerContainer::PaneResizing(CCornerPane* pcPane)
+{
+	if (pcPane->SharesHeight())
+	{
+		ShareHeight(pcPane->IsAtBottom(), pcPane->GetSize().y);
+	}
 }
 
 
@@ -426,7 +491,8 @@ static int32 GetWidest(CCornerPlaces* pasPlaces, bool bBottom, int32 iRoom)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Along each edge the rows start from its two corners.
+// Along each edge the rows start from its two corners.  One that would be at the
+// other edge than it is has the height that's shared there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCornerContainer::FindPlaces(CCornerPlaces* pasPlaces)
@@ -437,6 +503,7 @@ void CCornerContainer::FindPlaces(CCornerPlaces* pasPlaces)
 	int32			aiWidest[2];
 	int32			iMargin;
 	int32			iTallest;
+	int32			iShared;
 	size			ui;
 
 	GetContainerBounds(&cBounds);
@@ -455,6 +522,8 @@ void CCornerContainer::FindPlaces(CCornerPlaces* pasPlaces)
 		if (psPlace->pcPane->IsShown())
 		{
 			psPlace->sSize = psPlace->pcPane->GetSize();
+			iShared = psPlace->pcPane->SharesHeight() ? GetSharedHeight(IsBottomCorner(psPlace->eCorner)) : 0;
+			psPlace->sSize.y = (iShared != 0) ? iShared : psPlace->sSize.y;
 			psPlace->sSize.x = LimitTo(psPlace->sSize.x, aiWidest[IsBottomCorner(psPlace->eCorner) ? 1 : 0]);
 			psPlace->sSize.y = LimitTo(psPlace->sSize.y, (iTallest < 0) ? 0 : iTallest);
 		}

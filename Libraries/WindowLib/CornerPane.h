@@ -53,7 +53,9 @@ typedef CComponentEvent<CCornerPane>	CCornerPaneEvent;
 //theme's TC_Dock colours.
 //
 //Its size is its own, frame and title bar and all, and is what it's laid out at while there's room.  It can be hidden
-//(SetShown), and keeps its corner and size meanwhile.  Its close cross, if it has one, hides it and then calls the
+//(SetShown), and keeps its corner and size meanwhile.  One that shares its height (SetSharesHeight) is as high as the
+//others along the top or the bottom that do, whichever it's at: resizing one resizes them all, and one that's put at the
+//other edge gets the height that's there.  Its close cross, if it has one, hides it and then calls the
 //close event.
 //Design page: Docs/libraries/windowlib/docking.md
 class CCornerPane : public CContainer, public CDockEdgeOwner
@@ -74,6 +76,7 @@ protected:
 	SInt32Vec2			msStartSize;	//When an edge was pressed,
 	SInt32Vec2			msStartPointer;	//and where on the screen.
 	bool				mbShown;
+	bool				mbSharesHeight;
 	CCornerPaneEvent	mcResizing;		//An edge was dragged,
 	CCornerPaneEvent	mcResized;		//and let go.
 	CCornerPaneEvent	mcClosed;
@@ -91,6 +94,8 @@ public:
 	void				SetRoom(SInt32Vec2 sRoom);
 	void				SetShown(bool bShown);
 	bool				IsShown(void) const;
+	void				SetSharesHeight(bool bShares);
+	bool				SharesHeight(void) const;
 	void				SetCorner(EPaneCorner eCorner);
 	EPaneCorner			GetCorner(void) const;
 	bool				IsOnRight(void) const;

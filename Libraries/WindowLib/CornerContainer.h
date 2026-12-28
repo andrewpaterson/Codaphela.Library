@@ -77,7 +77,8 @@ typedef CArrayTemplate<SCornerPlace>	CCornerPlaces;
 //
 //Each corner has a row of panes, from the corner along the top or the bottom, with a margin (the theme's
 //TM_DockIslandMargin) from the edges and between them.  Each has its own size, but where the two rows along an edge
-//haven't room for all of theirs the widest are narrowed.  One that's hidden keeps its place in its row and takes no room.
+//haven't room for all of theirs the widest are narrowed.  Those that share their height (CCornerPane::SetSharesHeight)
+//are as high as one another along the top, and along the bottom, but not from one to the other.  One that's hidden keeps its place in its row and takes no room.
 //Those at the top are over those at the bottom, or under them, if it isn't tall enough for both.
 //
 //A pane's title bar is dragged to put it somewhere else.  It follows the pointer, and a preview shows where it would go:
@@ -118,6 +119,7 @@ public:
 	Ptr<CComponent>		GetMain(void) const;
 	bool				IsDragging(void) const;
 	EPaneCorner			GetTarget(void) const;
+	Ptr<CCanvas>		GetPreview(void) const;
 	CComponentEvent<CCornerContainer>*	GetMovedEvent(void);
 
 	void				SetRequiredSize(void) override;
@@ -125,6 +127,7 @@ public:
 	bool				IsChildDrawn(CComponent* pcChild) override;
 
 	void				TitleDragged(CDockTitleBar* pcTitleBar);
+	void				PaneResizing(CCornerPane* pcPane);
 	void				Moved(void) override;
 	void				Dropped(void) override;
 	void				Cancelled(void) override;
@@ -132,6 +135,8 @@ public:
 protected:
 	void				GetPlaces(CCornerPlaces* pasPlaces);
 	void				FindPlaces(CCornerPlaces* pasPlaces);
+	int32				GetSharedHeight(bool bBottom);
+	void				ShareHeight(bool bBottom, int32 iHeight);
 	int32				GetRowsRoom(CCornerPlaces* pasPlaces, bool bBottom);
 	void				SetRooms(CCornerPlaces* pasPlaces);
 	void				GetDropPlace(SCornerPlace* psPlace);

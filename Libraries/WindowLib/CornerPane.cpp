@@ -68,6 +68,7 @@ void CCornerPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const cha
 	msStartSize.Init(0, 0);
 	msStartPointer.Init(0, 0);
 	mbShown = true;
+	mbSharesHeight = false;
 	mcResizing.Init();
 	mcResized.Init();
 	mcClosed.Init();
@@ -104,6 +105,7 @@ void CCornerPane::Class(void)
 	U_2Int32(msStartSize);
 	U_2Int32(msStartPointer);
 	U_Bool(mbShown);
+	U_Bool(mbSharesHeight);
 	U_Unknown(CCornerPaneEvent, mcResizing);
 	U_Unknown(CCornerPaneEvent, mcResized);
 	U_Unknown(CCornerPaneEvent, mcClosed);
@@ -130,6 +132,8 @@ void CCornerPane::Free(void)
 void				CCornerPane::SetTitle(const char* szTitle) { mpTitleBar->SetTitle(szTitle); }
 SInt32Vec2			CCornerPane::GetSize(void) const { return msSize; }
 bool				CCornerPane::IsShown(void) const { return mbShown; }
+void				CCornerPane::SetSharesHeight(bool bShares) { mbSharesHeight = bShares; }
+bool				CCornerPane::SharesHeight(void) const { return mbSharesHeight; }
 EPaneCorner			CCornerPane::GetCorner(void) const { return meCorner; }
 bool				CCornerPane::IsOnRight(void) const { return (meCorner == CRN_TopRight) || (meCorner == CRN_BottomRight); }
 bool				CCornerPane::IsAtBottom(void) const { return (meCorner == CRN_BottomLeft) || (meCorner == CRN_BottomRight); }
