@@ -271,6 +271,8 @@ enum EPersonDress
 	PDR_Wash,			//A towel.
 	PDR_Bare,
 	PDR_Bed,
+	PDR_Prisoner,
+	PDR_Warder,
 
 	PDR_Num,
 };
