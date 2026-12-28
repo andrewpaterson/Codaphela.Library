@@ -332,6 +332,85 @@ static void TestThingsShared(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A car costs its household something each week.  The first of them takes it to a dealer once they can't keep it, sees that through, and buys one
+// when they can.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCars(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psHousehold;
+	SWant					sWant;
+	uint32					uiDealer;
+	uint16					uiHousehold;
+	uint16					uiWho;
+	uint8					uiStrength;
+	int32					iRent;
+
+	pWorld = MakePersonTestWorld(3);
+	uiDealer = pWorld->AddOffer(PTA_BuyCar, TEST_STREET, 46, NEED_NONE, 0);
+	AssertInt(PTA_BuyCar, GetTaskOffered(PTA_SellCar));
+	AssertTrue(IsCarTask(PTA_SellCar) && IsCarTask(PTA_BuyCar) && !IsCarTask(PTA_Bank));
+	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
+	psHousehold = pWorld->GetHouseholdOf(4);
+	uiWho = psHousehold->uiFirst;
+	pWorld->SetTime(5, 14 * 60);
+
+	//What it costs, or as much of that as they have.
+	iRent = pWorld->GetHouseholds()->GetDwelling(psHousehold->uiDwelling)->uiRent;
+	pWorld->muiCarHousehold = uiHousehold;
+	pWorld->muiCarCost = 15;
+	psHousehold->iMoney = iRent + 40;
+	pWorld->PassWeek(uiHousehold);
+	AssertInt(25, psHousehold->iMoney);
+	psHousehold->iMoney = iRent + 10;
+	pWorld->PassWeek(uiHousehold);
+	AssertInt(0, psHousehold->iMoney);
+	AssertInt(0, psHousehold->uiWeeksOwed);
+
+	//Nobody sells one that they can keep, or goes there when they're worn out.
+	psHousehold->iMoney = TEST_CAR_PRICE;
+	pWorld->GetCreature(uiWho)->auiLevels[CN_Tiredness] = 255;
+	sWant.Init();
+	pWorld->FindCar(uiWho, &sWant);
+	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+	psHousehold->iMoney = 0;
+	pWorld->GetCreature(uiWho)->auiLevels[CN_Tiredness] = 60;
+	pWorld->FindCar(uiWho, &sWant);
+	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+	pWorld->GetCreature(uiWho)->auiLevels[CN_Tiredness] = 255;
+	pWorld->FindCar(uiWho, &sWant);
+	AssertInt(PTA_SellCar, sWant.uiTask);
+	AssertInt(PDU_Car, sWant.sReason.uiWhat);
+	AssertInt((int)uiDealer, (int)sWant.uiOffer);
+	uiStrength = sWant.uiStrength;
+	AssertTrue(BeginTask(&pWorld, uiWho, PTA_SellCar, uiDealer));
+	sWant.Init();
+	pWorld->FindCar(uiWho, &sWant);
+	AssertInt(PTA_SellCar, sWant.uiTask);
+	AssertTrue(sWant.uiStrength > uiStrength);
+	AssertTrue(PassUntilDone(&pWorld, uiWho, 200));
+	AssertInt(TEST_CAR_PRICE / 2, psHousehold->iMoney);
+	AssertInt(BEHAVIOUR_NONE, pWorld->muiCarHousehold);
+
+	//There's none to sell any more, and none to buy until there's the money for it.
+	sWant.Init();
+	pWorld->mbCarWanted = true;
+	pWorld->FindCar(uiWho, &sWant);
+	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+	psHousehold->iMoney = TEST_CAR_PRICE + 5;
+	pWorld->FindCar(uiWho, &sWant);
+	AssertInt(PTA_BuyCar, sWant.uiTask);
+	AssertTrue(BeginTask(&pWorld, uiWho, PTA_BuyCar, uiDealer));
+	AssertTrue(PassUntilDone(&pWorld, uiWho, 200));
+	AssertInt(5, psHousehold->iMoney);
+	AssertInt(uiHousehold, pWorld->muiCarHousehold);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Somebody of a household takes what's too much to have at home to the bank, and fetches some when it's nearly gone.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -423,6 +502,7 @@ void TestPersonBelongings(void)
 	TestThingsSold();
 	TestThingsShared();
 	TestCashBanked();
+	TestCars();
 
 	ORoot()->RemoveAll();
 	ObjectsFlush();

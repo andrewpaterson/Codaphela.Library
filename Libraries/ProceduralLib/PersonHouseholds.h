@@ -133,6 +133,7 @@ public:
 
 	void		Earn(uint16 uiHousehold, uint16 uiMoney);
 	bool		Spend(uint16 uiHousehold, uint16 uiMoney);
+	void		SpendMost(uint16 uiHousehold, uint16 uiMoney);
 	int32		GetInBank(uint16 uiHousehold);
 	uint16		GetPocket(uint16 uiWho);
 	void		SetPocket(uint16 uiWho, uint16 uiCash);

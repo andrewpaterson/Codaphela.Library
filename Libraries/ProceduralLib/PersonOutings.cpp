@@ -47,6 +47,12 @@
 #define BANK_STRENGTH		28
 #define BANK_ON_WAY			85		//With all that money on them.
 #define BANK_FAR			180		//Minutes.  There aren't many.
+#define DEALER_FAR			240		//Nor car dealers.
+#define SELL_CAR_STRENGTH	71		//Before anything's pawned.
+#define BUY_CAR_STRENGTH	31
+#define CAR_FREE			360		//Minutes before they're due anywhere that they go to one.
+#define CAR_TIRED			110		//Whoever's wearier than this leaves it for another day, as it takes hours.
+#define CAR_ON_WAY			85		//With the car, or with the money for one.
 #define DEBT_MOST			60000
 #define TIE_NEW				12
 
@@ -77,6 +83,7 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 {
 	SWant	sWant;
 	uint32	uiOffer;
+	uint16	uiFar;
 
 	if ((psWant->uiTask != BEHAVIOUR_NONE) && (psWant->uiStrength >= uiStrength))
 	{
@@ -93,7 +100,8 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 		{
 			return false;
 		}
-		if ((uiStrength < MONEY_STRENGTH) && (GetDistance(uiWho, GetPlace(uiWho), mpOffers->Get(uiOffer)->sPlace) > ((uiTask == PTA_Bank) ? BANK_FAR : HABIT_FAR)))
+		uiFar = (uint16)(IsCarTask(uiTask) ? DEALER_FAR : ((uiTask == PTA_Bank) ? BANK_FAR : HABIT_FAR));
+		if (((uiStrength < MONEY_STRENGTH) || IsCarTask(uiTask)) && (GetDistance(uiWho, GetPlace(uiWho), mpOffers->Get(uiOffer)->sPlace) > uiFar))
 		{
 			return false;
 		}
@@ -246,6 +254,43 @@ void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 		}
 	}
 	WantOffer(uiWho, PTA_Bank, BANK_STRENGTH, BL_Duty, PDU_Bank, psWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first of a household takes a car that they can't keep to a dealer, or buys one that they need.  Once they're on their way they see it
+// through, until it's home.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
+{
+	uint16	uiHousehold;
+	uint16	uiTask;
+
+	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	if (uiHousehold == BEHAVIOUR_NONE)
+	{
+		return;
+	}
+	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	if (IsCarTask(uiTask))
+	{
+		WantOffer(uiWho, uiTask, CAR_ON_WAY, BL_Duty, PDU_Car, psWant);
+		return;
+	}
+	if ((GetHouseholdOf(uiWho)->uiFirst != uiWho) || (GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->auiLevels[CN_Tiredness] < CAR_TIRED) || !IsFreeToGo(uiWho) || IsDue(uiWho, CAR_FREE - GO_OUT_FREE / 2) || IsDue(uiWho, CAR_FREE))
+	{
+		return;
+	}
+	if (IsCarToSell(uiHousehold))
+	{
+		WantOffer(uiWho, PTA_SellCar, SELL_CAR_STRENGTH, BL_Duty, PDU_Car, psWant);
+	}
+	else if (IsTimeToBuyCar(uiHousehold))
+	{
+		WantOffer(uiWho, PTA_BuyCar, BUY_CAR_STRENGTH, BL_Duty, PDU_Car, psWant);
+	}
 }
 
 

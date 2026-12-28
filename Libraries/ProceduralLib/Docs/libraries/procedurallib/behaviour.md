@@ -259,6 +259,12 @@ With more than [`HOME_CASH_MOST`] at home, or almost nothing there and enough in
 ([`CPersonWorld::FindBank`]). They take what's to be paid in along ([`CHouseholds::TakeCash`]), and it's in their pocket
 until they're served ([`CHouseholds::Bank`]).
 
+A household with a car pays something for it each week, or as much of that as it has ([`CPersonWorld::GetCarCost`]). The first
+of them sells it when the town says that they should ([`CPersonWorld::IsCarToSell`]) and buys one when they can
+([`CPersonWorld::IsTimeToBuyCar`]), on a day when they're due nowhere for hours and aren't worn out
+([`CPersonWorld::FindCar`]). `PTA_SellCar` and `PTA_BuyCar` are both done at an offer of `PTA_BuyCar`. The town says what's
+paid and whose the car is then ([`CPersonWorld::SellCar`], [`CPersonWorld::BuyCar`]). By itself the library has no cars.
+
 A post ([`SPost`]) is a place at work or at school, with its hours, its wage and how to dress for it. In its hours it's
 a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when

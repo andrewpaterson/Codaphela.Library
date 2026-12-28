@@ -120,6 +120,8 @@ enum EPersonTask
 	PTA_DriveTaxi,		//Whoever wants to go somewhere, there.
 	PTA_DriveAmbulance,	//Whoever's too ill to walk, to a ward.
 	PTA_AwaitLift,		//By whoever does either, before whatever they're going for.
+	PTA_SellCar,		//Their household's, which they take there.
+	PTA_BuyCar,			//And take it home.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -167,6 +169,8 @@ enum EPersonAct
 	PAC_Pawn,
 	PAC_Redeem,				//Into their hands.  False if they can't.
 	PAC_BuyThing,			//The same.  False if there's nothing there for them.
+	PAC_SellCar,			//They're paid for it (CPersonWorld::SellCar).  False if it isn't there.
+	PAC_BuyCar,				//It's theirs from now on (CPersonWorld::BuyCar).  False if there's none that they can pay for.
 	PAC_PutAway,			//Among what their household owns.
 	PAC_Load,				//A crate, into their arms.
 	PAC_Deliver,			//What's in it is there from now on (CPersonWorld::Deliver).
@@ -269,6 +273,7 @@ bool	IsTaskUndressed(uint16 uiTask);
 bool	IsTaskSocial(uint16 uiTask);
 bool	IsTaskForAge(uint16 uiTask, uint8 uiAge);
 uint16	GetTaskOffered(uint16 uiTask);
+bool	IsCarTask(uint16 uiTask);
 
 
 #endif // __PERSON_TASKS_H__

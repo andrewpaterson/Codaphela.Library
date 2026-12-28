@@ -18,6 +18,7 @@
 #define TEST_PIANO			2
 #define TEST_TELEVISION		3
 #define TEST_CROWN			4		//That nobody wants.
+#define TEST_CAR_PRICE		800
 #define TEST_THINGS			5
 #define TEST_STREET			TEST_DWELLINGS	//The area after the homes.
 
@@ -42,6 +43,9 @@ public:
 	uint16	muiChanges;							//How often anybody's things at home have.
 	uint16	muiStop;							//How far along the street the next thing's delivered to, or BEHAVIOUR_NONE.
 	uint16	muiDelivered;						//How many things have been.
+	uint16	muiCarHousehold;					//Whose car there is, or BEHAVIOUR_NONE,
+	uint16	muiCarCost;							//and what it costs them.
+	bool	mbCarWanted;						//By any who have none.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -67,6 +71,11 @@ public:
 	bool	IsThingFor(uint16 uiHousehold, uint8 uiThing) override;
 	uint32	FindShelf(SPlace sPlace) override;
 	void	Deliver(uint16 uiWho) override;
+	uint16	GetCarCost(uint16 uiHousehold) override;
+	bool	IsCarToSell(uint16 uiHousehold) override;
+	bool	IsTimeToBuyCar(uint16 uiHousehold) override;
+	bool	SellCar(uint16 uiWho) override;
+	bool	BuyCar(uint16 uiWho) override;
 	void	ThingsChanged(uint16 uiHousehold) override;
 
 	void	Pass(uint16 uiMinutes);
@@ -84,6 +93,7 @@ public:
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::FindBank;
+	using CPersonWorld::FindCar;
 	using CPersonWorld::IsNeededAtHome;
 	using CPersonWorld::PayDebt;
 	using CPersonWorld::MayBeCouple;

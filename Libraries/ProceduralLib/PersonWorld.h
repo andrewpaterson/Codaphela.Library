@@ -86,6 +86,7 @@ enum EPersonDuty
 	PDU_Move,		//They live somewhere else from now on.
 	PDU_Thing,		//That they'd like to have.
 	PDU_Bank,		//There's cash to take there, or to fetch.
+	PDU_Car,		//That they can't keep, or that they want.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -368,6 +369,11 @@ public:
 	virtual void		Deliver(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
 	virtual bool		TakeFare(uint16 uiWho);
+	virtual uint16		GetCarCost(uint16 uiHousehold);
+	virtual bool		IsCarToSell(uint16 uiHousehold);
+	virtual bool		IsTimeToBuyCar(uint16 uiHousehold);
+	virtual bool		SellCar(uint16 uiWho);
+	virtual bool		BuyCar(uint16 uiWho);
 	virtual void		ThingsChanged(uint16 uiHousehold);
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 
@@ -455,6 +461,7 @@ protected:
 	void				FindCare(uint16 uiWho, SWant* psWant);
 	void				FindMoney(uint16 uiWho, SWant* psWant);
 	void				FindBank(uint16 uiWho, SWant* psWant);
+	void				FindCar(uint16 uiWho, SWant* psWant);
 	bool				IsFreeToGo(uint16 uiWho);
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);

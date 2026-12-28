@@ -51,6 +51,9 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiChanges = 0;
 	muiStop = BEHAVIOUR_NONE;
 	muiDelivered = 0;
+	muiCarHousehold = BEHAVIOUR_NONE;
+	muiCarCost = 0;
+	mbCarWanted = false;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -174,6 +177,9 @@ void CPersonTestWorld::Class(void)
 	U_UInt16(muiLetByBed);
 	U_UInt32(muiShelf);
 	U_UInt16(muiChanges);
+	U_UInt16(muiCarHousehold);
+	U_UInt16(muiCarCost);
+	U_Bool(mbCarWanted);
 }
 
 
@@ -507,6 +513,42 @@ bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 bool CPersonTestWorld::IsThingFor(uint16 uiHousehold, uint8 uiThing) { return uiThing != TEST_CROWN; }
 uint32 CPersonTestWorld::FindShelf(SPlace sPlace) { return muiShelf; }
 void CPersonTestWorld::ThingsChanged(uint16 uiHousehold) { muiChanges++; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One car, which whoever has it has to sell once they've no money.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonTestWorld::GetCarCost(uint16 uiHousehold) { return (uiHousehold == muiCarHousehold) ? muiCarCost : (uint16)0; }
+bool CPersonTestWorld::IsCarToSell(uint16 uiHousehold) { return (uiHousehold == muiCarHousehold) && (GetHouseholds()->Get(uiHousehold)->iMoney < TEST_CAR_PRICE); }
+bool CPersonTestWorld::IsTimeToBuyCar(uint16 uiHousehold) { return mbCarWanted && (muiCarHousehold == BEHAVIOUR_NONE) && (GetHouseholds()->Get(uiHousehold)->iMoney >= TEST_CAR_PRICE); }
+bool CPersonTestWorld::SellCar(uint16 uiWho)
+{
+	if (muiCarHousehold != GetPerson(uiWho)->uiHousehold)
+	{
+		return false;
+	}
+	muiCarHousehold = BEHAVIOUR_NONE;
+	GetHouseholds()->Earn(GetPerson(uiWho)->uiHousehold, TEST_CAR_PRICE / 2);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::BuyCar(uint16 uiWho)
+{
+	if ((muiCarHousehold != BEHAVIOUR_NONE) || !GetHouseholds()->Spend(GetPerson(uiWho)->uiHousehold, TEST_CAR_PRICE))
+	{
+		return false;
+	}
+	muiCarHousehold = GetPerson(uiWho)->uiHousehold;
+	return true;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

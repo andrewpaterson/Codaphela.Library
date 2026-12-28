@@ -486,6 +486,25 @@ static const STaskStep gasPersonBank[] =
 };
 
 
+static const STaskStep gasPersonSellCar[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	8 },
+	{ PAC_SellCar,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonBuyCar[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	12 },
+	{ PAC_BuyCar,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_FREES,	2 },
+	{ TA_Go,	PAT_Outside,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonBorrowMoney[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -891,6 +910,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "driving a taxi",	TASK_STEPS(gasPersonDriveFares) },
 	{ "driving an ambulance",	TASK_STEPS(gasPersonDriveFares) },
 	{ "waiting for a lift",	TASK_STEPS(gasPersonAwaitLift) },
+	{ "selling a car",	TASK_STEPS(gasPersonSellCar) },
+	{ "buying a car",	TASK_STEPS(gasPersonBuyCar) },
 };
 
 
@@ -1010,6 +1031,8 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_DriveTaxi:
 	case PTA_DriveAmbulance:
 	case PTA_AwaitLift:
+	case PTA_SellCar:
+	case PTA_BuyCar:
 		return true;
 	default:
 		return false;
@@ -1090,6 +1113,8 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 	case PTA_Redeem:
 	case PTA_BuyThing:
 	case PTA_Bank:
+	case PTA_SellCar:
+	case PTA_BuyCar:
 	case PTA_BorrowMoney:
 		return uiAge >= CAG_Grown;
 	case PTA_PlayMachine:
@@ -1111,5 +1136,6 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 // The task that offers of it are of, where one offer's for more than one.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 GetTaskOffered(uint16 uiTask) { return (uint16)((uiTask == PTA_Redeem) ? (uint16)PTA_Pawn : uiTask); }
+uint16 GetTaskOffered(uint16 uiTask) { return (uint16)((uiTask == PTA_Redeem) ? (uint16)PTA_Pawn : ((uiTask == PTA_SellCar) ? (uint16)PTA_BuyCar : uiTask)); }
+bool IsCarTask(uint16 uiTask) { return (uiTask == PTA_SellCar) || (uiTask == PTA_BuyCar); }		//At a car dealer's.
 

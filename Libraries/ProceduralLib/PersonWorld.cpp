@@ -305,7 +305,7 @@ void CPersonWorld::EndTurn(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What they owe a friend, the rent, and whether they stay where they are.
+// What they owe a friend, the rent, what a car costs them, and whether they stay where they are.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassWeek(uint16 uiHousehold)
@@ -341,6 +341,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 		Borrow(uiHousehold);
 	}
 	eRent = mpHouseholds->PayRent(uiHousehold);
+	mpHouseholds->SpendMost(uiHousehold, GetCarCost(uiHousehold));
 	PayDebt(uiHousehold);
 	if (eRent == RW_MustGo)
 	{
@@ -572,6 +573,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindCare(uiWho, psWant);
 	FindMoney(uiWho, psWant);
 	FindBank(uiWho, psWant);
+	FindCar(uiWho, psWant);
 	FindMoving(uiWho, psWant);
 	if ((psWant->uiTask == CTA_Linger) && IsDressForOut(GetPerson(uiWho)->uiDress) && IsHome(uiWho))
 	{

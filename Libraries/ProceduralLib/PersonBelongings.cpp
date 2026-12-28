@@ -77,6 +77,26 @@ void CPersonWorld::ThingsChanged(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a household's car costs it each week, whether they'd be better without it, and whether they've the money for one that they need.
+// Here nobody has any.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetCarCost(uint16 uiHousehold) { return 0; }
+bool CPersonWorld::IsCarToSell(uint16 uiHousehold) { return false; }
+bool CPersonWorld::IsTimeToBuyCar(uint16 uiHousehold) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At the dealer's that they're at.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::SellCar(uint16 uiWho) { return false; }
+bool CPersonWorld::BuyCar(uint16 uiWho) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Nobody's left in it, and whoever was the last has taken all there was into the other.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -300,6 +320,10 @@ bool CPersonWorld::DoBelongings(uint16 uiWho, const STaskStep* psStep)
 		return Redeem(uiWho);
 	case PAC_BuyThing:
 		return BuyThing(uiWho);
+	case PAC_SellCar:
+		return SellCar(uiWho);
+	case PAC_BuyCar:
+		return BuyCar(uiWho);
 	case PAC_PutAway:
 		return PutAway(uiWho);
 	default:
