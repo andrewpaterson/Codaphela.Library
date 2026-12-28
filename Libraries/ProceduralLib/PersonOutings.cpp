@@ -288,14 +288,15 @@ void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The first of a household takes a car that they can't keep to a dealer, or buys one that they need.  Once they're on their way they see it
-// through, until it's home.
+// Whoever of a household is free takes a car that they can't keep to a dealer, or buys one that they need, one of them at a time.  Once they're
+// on their way they see it through, until it's home.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 {
 	uint16	uiHousehold;
 	uint16	uiTask;
+	uint16	uiThem;
 
 	uiHousehold = GetPerson(uiWho)->uiHousehold;
 	if (uiHousehold == BEHAVIOUR_NONE)
@@ -308,9 +309,16 @@ void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 		WantOffer(uiWho, uiTask, CAR_ON_WAY, BL_Duty, PDU_Car, psWant);
 		return;
 	}
-	if ((GetHouseholdOf(uiWho)->uiFirst != uiWho) || (GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->auiLevels[CN_Tiredness] < CAR_TIRED) || !IsFreeToGo(uiWho) || IsDue(uiWho, CAR_FREE - GO_OUT_FREE / 2) || IsDue(uiWho, CAR_FREE))
+	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->auiLevels[CN_Tiredness] < CAR_TIRED) || !IsFreeToGo(uiWho) || IsDue(uiWho, CAR_FREE - GO_OUT_FREE / 2) || IsDue(uiWho, CAR_FREE))
 	{
 		return;
+	}
+	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
+	{
+		if (IsCarTask(mpSteps->Get(uiThem)->sWant.uiTask))
+		{
+			return;
+		}
 	}
 	if (IsCarToSell(uiHousehold))
 	{
