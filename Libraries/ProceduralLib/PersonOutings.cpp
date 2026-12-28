@@ -46,6 +46,8 @@
 #define BUY_STRENGTH		29
 #define GIFT_STRENGTH		60		//It has to be there for the day.
 #define BANK_STRENGTH		28
+#define BANK_KEENEST		14		//How much stronger that is at most,
+#define BANK_KEENER			300		//by one for each of these at home.
 #define BANK_ON_WAY			85		//With all that money on them.
 #define BANK_FAR			180		//Minutes.  There aren't many.
 #define DEALER_FAR			240		//Nor car dealers.
@@ -248,13 +250,14 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 //
 // Anybody grown who's at home takes what's too much to have there to the bank, or fetches some, unless another of them is at it.
-// Once they're on their way they see it through.
+// The more there is the sooner they go, and once they're on their way they see it through.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 {
 	uint16	uiHousehold;
 	uint16	uiThem;
+	uint16	uiKeen;
 
 	uiHousehold = GetPerson(uiWho)->uiHousehold;
 	if (uiHousehold == BEHAVIOUR_NONE)
@@ -277,7 +280,9 @@ void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 			return;
 		}
 	}
-	WantOffer(uiWho, PTA_Bank, BANK_STRENGTH, BL_Duty, PDU_Bank, psWant);
+	uiKeen = (uint16)(GetHouseholdOf(uiWho)->uiAtHome / BANK_KEENER);
+	uiKeen = (uiKeen < BANK_KEENEST) ? uiKeen : (uint16)BANK_KEENEST;
+	WantOffer(uiWho, PTA_Bank, (uint8)(BANK_STRENGTH + uiKeen), BL_Duty, PDU_Bank, psWant);
 }
 
 
