@@ -726,6 +726,7 @@ protected:
 	bool				IsTimeToRise(uint16 uiWho);
 	bool				IsEarlyNight(uint16 uiWho);
 	virtual uint16		GetWayToPost(uint16 uiWho);
+	virtual uint16		GetWayToWork(uint16 uiWho, uint16 uiPost);
 	bool				ClockOn(uint16 uiWho);
 	bool				AskForWork(uint16 uiWho);
 	bool				IsNeededAtHome(uint16 uiWho);

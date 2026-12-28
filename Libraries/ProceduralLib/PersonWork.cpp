@@ -559,7 +559,7 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		return;
 	}
-	if (!KeepsPost(uiWho) && (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || (GetDistance(uiWho, GetCreature(uiWho)->sHome, psPost->sPlace) > POST_FAR + EARLY_MOST)))
+	if (!KeepsPost(uiWho) && (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || (GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) > POST_FAR + EARLY_MOST)))
 	{
 		LosePost(uiWho);
 	}
@@ -786,6 +786,14 @@ bool CPersonWorld::AskForWork(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The minutes from their home to a post, theirs or one that they might take, whatever time it is now.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetWayToWork(uint16 uiWho, uint16 uiPost) { return GetDistance(uiWho, GetCreature(uiWho)->sHome, GetPost(uiPost)->sPlace); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Of the empty posts that they can get to from home, the nearest of the lowest rank.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -808,7 +816,7 @@ uint16 CPersonWorld::FindPost(uint16 uiWho)
 		{
 			continue;
 		}
-		uiFar = GetDistance(uiWho, GetCreature(uiWho)->sHome, psPost->sPlace);
+		uiFar = GetWayToWork(uiWho, ui);
 		if ((uiFar <= POST_FAR) && ((psPost->uiRank < uiRank) || (uiFar < uiNearest)))
 		{
 			uiFound = ui;
