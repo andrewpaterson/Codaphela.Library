@@ -1064,5 +1064,5 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 // The task that offers of it are of, where one offer's for more than one.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 GetTaskOffered(uint16 uiTask) { return (uint16)((uiTask == PTA_Redeem) ? PTA_Pawn : uiTask); }
+uint16 GetTaskOffered(uint16 uiTask) { return (uint16)((uiTask == PTA_Redeem) ? (uint16)PTA_Pawn : uiTask); }
 

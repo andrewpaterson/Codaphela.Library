@@ -38,7 +38,7 @@ struct STimetableEntry
 	uint8	uiStrength;	//Of the want it is.
 	uint8	uiChance;	//Of happening on a day, in 256, or TIMETABLE_CERTAIN.
 	uint8	uiVary;		//How many minutes sooner or later than its hours it may be on a day.
-	uint8	uiPad;
+	uint8	uiPad = 0;
 };
 
 
