@@ -44,8 +44,8 @@
 #define MONEY_NONE_LEFT		12
 #define MONEY_FOR_RENT		150		//With this in hand and rent owed, nobody pawns anything.
 #define BUY_STRENGTH		29
-#define BANK_STRENGTH		31
-#define BANK_ON_WAY			68		//With all that money on them.
+#define BANK_STRENGTH		28
+#define BANK_ON_WAY			85		//With all that money on them.
 #define BANK_FAR			180		//Minutes.  There aren't many.
 #define DEBT_MOST			60000
 #define TIE_NEW				12
