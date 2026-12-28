@@ -867,6 +867,7 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	else
 	{
 		Settle(uiFrom);
+		ShutOut(uiWho, uiFrom);
 	}
 	Settle(uiTo);
 	BringBabies(uiTo);
@@ -980,7 +981,12 @@ void CPersonWorld::Part(SCouple* psCouple)
 	}
 	if (uiGoes != BEHAVIOUR_NONE)
 	{
-		LookForRoom(uiGoes);
+		LookForRoom(uiGoes);		//They live there until they've found some.
+	}
+	else
+	{
+		ShutOut(uiWho, GetPerson(uiOther)->uiHousehold);
+		ShutOut(uiOther, GetPerson(uiWho)->uiHousehold);
 	}
 }
 

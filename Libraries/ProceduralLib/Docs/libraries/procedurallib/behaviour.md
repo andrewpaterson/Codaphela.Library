@@ -253,7 +253,21 @@ there's one that would ([`CPersonWorld::IsLoanToBeHad`]). They pay that back wit
 ([`CHouseholds::PayLoan`]), and after [`LOAN_WEEKS_MISSED`] weeks that they couldn't they have to go. A home's sold when
 they move or when the last of them goes ([`CPersonWorld::SellHome`]): the bank has what's owed first, and the rest is theirs.
 Who buys and sells is the town's to say ([`CPersonWorld::HomeTraded`]). Couples and those who live alone only look for a home
-that's let. The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
+that's let.
+
+How somebody comes to have a thing isn't written down. [`CPersonWorld::GetHeldHow`] works it out from where the item is and
+whose number it has:
+
+- it's theirs, or their home's;
+- it's at a pawn shop, and still its owner's;
+- it's in somebody else's home or hands, who found it and kept it;
+- it lies somewhere and has an owner, so it's lost, or has none, so it's for whoever takes it;
+- it's been handed in to the police, who keep it for its owner.
+
+Now and then somebody who's out loses something small of theirs ([`CPersonWorld::PassLosing`]). Whoever comes by sees it
+([`CPersonWorld::PassLost`], which asks the town with [`CPersonWorld::FindPasser`]) and either takes it home or hands it in,
+by how honest they are ([`CPersonWorld::WouldHandIn`]). Its owner fetches it from the police. A home that has two of
+something throws one out, which others who haven't one take. What nobody takes is swept up after some days. The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
 home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
 is free, so everyone always has a home. Whoever moves takes the smallest empty home that's big enough
 ([`CHouseholds::FindDwelling`]), so the bigger ones are left for those who need them. Those who are short borrow a

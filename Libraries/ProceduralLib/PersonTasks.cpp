@@ -475,6 +475,48 @@ static const STaskStep gasPersonBuyThing[] =
 };
 
 
+static const STaskStep gasPersonTakeFind[] =
+{
+	{ TA_Go,	PAT_Find,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_TakeFind,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	4,	0,	0 },
+	{ PAC_PutAway,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	4,	TS_LAST,	2 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonHandIn[] =
+{
+	{ TA_Go,	PAT_Find,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_TakeFind,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Police,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	5,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	5,	0,	5 },
+	{ PAC_HandIn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	5,	TS_LAST,	1 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonFetchLost[] =
+{
+	{ TA_Go,	PAT_Police,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	8 },
+	{ PAC_FetchLost,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	5,	0,	0 },
+	{ PAC_PutAway,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	5,	TS_LAST,	2 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonThrowOut[] =
+{
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_FetchOut,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	PAT_Bins,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	4,	0,	0 },
+	{ PAC_ThrowOut,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	4,	TS_LAST,	1 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonBank[] =
 {
 	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_ARRIVES,	0 },
@@ -912,6 +954,10 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "waiting for a lift",	TASK_STEPS(gasPersonAwaitLift) },
 	{ "selling a car",	TASK_STEPS(gasPersonSellCar) },
 	{ "buying a car",	TASK_STEPS(gasPersonBuyCar) },
+	{ "taking what they found",	TASK_STEPS(gasPersonTakeFind) },
+	{ "handing in what they found",	TASK_STEPS(gasPersonHandIn) },
+	{ "getting back what they lost",	TASK_STEPS(gasPersonFetchLost) },
+	{ "throwing something out",	TASK_STEPS(gasPersonThrowOut) },
 };
 
 
@@ -1033,6 +1079,10 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_AwaitLift:
 	case PTA_SellCar:
 	case PTA_BuyCar:
+	case PTA_TakeFind:
+	case PTA_HandIn:
+	case PTA_FetchLost:
+	case PTA_ThrowOut:
 		return true;
 	default:
 		return false;
@@ -1138,4 +1188,5 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 //////////////////////////////////////////////////////////////////////////
 uint16 GetTaskOffered(uint16 uiTask) { return (uint16)((uiTask == PTA_Redeem) ? (uint16)PTA_Pawn : ((uiTask == PTA_SellCar) ? (uint16)PTA_BuyCar : uiTask)); }
 bool IsCarTask(uint16 uiTask) { return (uiTask == PTA_SellCar) || (uiTask == PTA_BuyCar); }		//At a car dealer's.
+bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == PTA_HandIn); }		//Of something that they've seen lying.
 

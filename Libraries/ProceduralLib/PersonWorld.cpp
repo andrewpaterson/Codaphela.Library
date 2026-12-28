@@ -42,7 +42,7 @@ const char* const gaaszPersonScales[PSC_Num][2] =
 };
 
 
-const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
+const char* const gaszPersonDuties[] =
 {
 	"it's a working day",
 	"it's a school day",
@@ -58,6 +58,10 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 	"they're moving house",
 	"there's something they'd like to have",
 	"there's money to see to",
+	"there's a car to see to",
+	"there's something lying there",
+	"the police have something they lost",
+	"there's something they've no use for",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -65,6 +69,8 @@ const char* const gaszPersonDuties[PDU_Chore + PCH_Num] =
 	"a child's to be taken to school or the nursery",
 	"a child's to be fetched",
 };
+
+static_assert(sizeof(gaszPersonDuties) / sizeof(gaszPersonDuties[0]) == PDU_Chore + PCH_Num, "There's one for each EPersonDuty, and for each EPersonChore after them.");
 
 
 const char* const gaszPersonTies[PTI_End] =
@@ -118,6 +124,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	masFights.Init();
 	masCouples.Init();
 	masMoves.Init();
+	masLost.Init();
 	PostInit();
 }
 
@@ -136,6 +143,7 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SFight>, masFights);
 	U_Unknown(CArrayTemplate<SCouple>, masCouples);
 	U_Unknown(CArrayTemplate<SMove>, masMoves);
+	U_Unknown(CArrayTemplate<SLostThing>, masLost);
 	M_Pointer(mpHouseholds);
 }
 
@@ -146,6 +154,7 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	masLost.Kill();
 	masMoves.Kill();
 	masCouples.Kill();
 	masFights.Kill();
@@ -168,7 +177,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCases.Write(pcFile));
 	ReturnOnFalse(masFights.Write(pcFile));
 	ReturnOnFalse(masCouples.Write(pcFile));
-	return masMoves.Write(pcFile);
+	return masMoves.Write(pcFile) && masLost.Write(pcFile);
 }
 
 
@@ -184,7 +193,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCases.Read(pcFile));
 	ReturnOnFalse(masFights.Read(pcFile));
 	ReturnOnFalse(masCouples.Read(pcFile));
-	return masMoves.Read(pcFile);
+	return masMoves.Read(pcFile) && masLost.Read(pcFile);
 }
 
 
@@ -267,6 +276,8 @@ void CPersonWorld::NextMinute(void)
 	CCreatureWorld::NextMinute();
 	PassCases();
 	PassFights();
+	PassLosing();
+	PassLost();
 	if ((muiDay % DAYS_IN_WEEK == 0) && (muiDay != 0))
 	{
 		for (ui = muiMinute; ui < mpHouseholds->NumHouseholds(); ui += MINUTES_IN_DAY)
@@ -634,6 +645,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindBank(uiWho, psWant);
 	FindCar(uiWho, psWant);
 	FindMoving(uiWho, psWant);
+	FindLosing(uiWho, psWant);
 	if ((psWant->uiTask == CTA_Linger) && IsDressForOut(GetPerson(uiWho)->uiDress) && IsHome(uiWho))
 	{
 		psWant->Init(PTA_DressForHome, 2, ITEM_NONE, BL_Task, 0, BEHAVIOUR_NONE);
@@ -1097,8 +1109,9 @@ const STaskKind* CPersonWorld::GetTask(uint16 uiTask)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SStepAt* psAt)
 {
-	SCase*	psCase;
-	uint16	uiThem;
+	SLostThing*	psLost;
+	SCase*		psCase;
+	uint16		uiThem;
 
 	switch (uiAt)
 	{
@@ -1149,6 +1162,16 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Vehicle:
 		psAt->sPlace = GetPlace(uiWho);
 		return true;
+	case PAT_Find:
+		psLost = FindSeen(uiWho);
+		if ((psLost == NULL) || !IsStillLost(psLost) || IsHandedIn(psLost))
+		{
+			return false;
+		}
+		psAt->sPlace = mpItems->GetPlace(psLost->uiItem);
+		return true;
+	case PAT_Police:
+		return false;
 	case PAT_NewHome:
 		return (GetMoveTo(uiWho) != BEHAVIOUR_NONE) && FindDwellingPlace(GetMoveTo(uiWho), &psAt->sPlace);
 	case PAT_Cell:
@@ -1249,6 +1272,10 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		if ((psStep->uiAct >= PAC_FetchThing) && (psStep->uiAct <= PAC_PutAway))
 		{
 			return DoBelongings(uiWho, psStep);
+		}
+		if ((psStep->uiAct >= PAC_TakeFind) && (psStep->uiAct <= PAC_ThrowOut))
+		{
+			return DoLosing(uiWho, psStep);
 		}
 		return CCreatureWorld::DoAct(uiWho, psStep, uiOffer);
 	}

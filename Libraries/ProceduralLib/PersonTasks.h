@@ -122,6 +122,10 @@ enum EPersonTask
 	PTA_AwaitLift,		//By whoever does either, before whatever they're going for.
 	PTA_SellCar,		//Their household's, which they take there.
 	PTA_BuyCar,			//And take it home.
+	PTA_TakeFind,		//What lies there, home with them.
+	PTA_HandIn,			//The same, to the police.
+	PTA_FetchLost,		//What they lost, from there.
+	PTA_ThrowOut,		//What they've no use for.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -178,7 +182,12 @@ enum EPersonAct
 	PAC_Lunch,				//Whoever's hungry eats what they brought with them.
 	PAC_Collect,			//A sack of what's in the bins there (CPersonWorld::Collect).
 	PAC_TakeFare,			//Whoever's waiting for them comes along.  False if they aren't there.
-	PAC_Own = CAC_Own + 48,
+	PAC_TakeFind,			//The first of CPersonWorld::DoLosing's: into their hands.  False if somebody else has it.
+	PAC_HandIn,				//The police keep it.
+	PAC_FetchLost,			//It's in their hands again.  False if it isn't there.
+	PAC_FetchOut,			//What they've no use for, from where it's kept.
+	PAC_ThrowOut,			//It lies there, and is nobody's.
+	PAC_Own = CAC_Own + 64,
 };
 
 
@@ -214,6 +223,8 @@ enum EPersonAt
 	PAT_Lift,			//Where whoever's to drive them finds them,
 	PAT_Fare,			//or is to find them.  A task can't go on without somebody who's called.
 	PAT_FareTo,			//Where they've to be driven.
+	PAT_Find,			//Where what they've seen lies.  A task can't go on without it,
+	PAT_Police,			//nor without a police station: where they'd stand in it.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -274,6 +285,7 @@ bool	IsTaskSocial(uint16 uiTask);
 bool	IsTaskForAge(uint16 uiTask, uint8 uiAge);
 uint16	GetTaskOffered(uint16 uiTask);
 bool	IsCarTask(uint16 uiTask);
+bool	IsFindTask(uint16 uiTask);
 
 
 #endif // __PERSON_TASKS_H__

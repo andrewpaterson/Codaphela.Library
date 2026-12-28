@@ -87,6 +87,9 @@ enum EPersonDuty
 	PDU_Thing,		//That they'd like to have.
 	PDU_Bank,		//There's cash to take there, or to fetch.
 	PDU_Car,		//That they can't keep, or that they want.
+	PDU_Found,		//Something that lies there.
+	PDU_Lost,		//And has been handed in.
+	PDU_Useless,	//There's something they've no use for.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -101,6 +104,8 @@ enum EPersonDuty
 #define MEALS_FOR_NOTHING	3		//What those with no money are given.
 #define HOLDER_THINGS		0x40	//Kinds of item holder.  A town's own are under these.
 #define HOLDER_PLEDGED		0x41
+#define HOLDER_LOST			0x42	//At a police station, of what's been handed in.
+#define LOST_ROOM			200
 #define BUY_DAYS			5		//At least, from a household's going to buy something to its going again.
 #define PLEDGES_MOST		3		//How many things of a household's a pawn shop has at once,
 #define PLEDGE_DAYS			28		//and for how long, before it sells them.
@@ -293,6 +298,29 @@ struct SMove
 DATA_OF_FIXED_WIDTH(SMove, 8);
 
 
+//How somebody comes to have a thing.
+enum EThingHeld
+{
+	THD_Owned,		//They own it, or their home does.
+	THD_Anothers,	//They found it and kept it, or stole it: it's somebody else's.
+	THD_Pawned,		//It's still its owner's.
+	THD_Lost,		//It lies somewhere, and somebody owns it.
+	THD_HandedIn,	//To the police, who keep it for them.
+	THD_Nobodys,	//It lies somewhere for whoever takes it.
+};
+
+
+//Something that lies about, or that was handed in to the police.
+struct SLostThing
+{
+	uint32	uiItem;
+	uint16	uiDay;		//When it was lost, thrown out or handed in.
+	uint16	uiFinder;	//Whoever's seen it and goes to take it, or BEHAVIOUR_NONE.
+};
+
+DATA_OF_FIXED_WIDTH(SLostThing, 8);
+
+
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -300,13 +328,14 @@ class CPersonWorld : public CCreatureWorld
 CONSTRUCTABLE(CPersonWorld);
 DESTRUCTABLE(CPersonWorld);
 protected:
-	CArrayTemplate<SPerson>	masPeople;
-	CArrayTemplate<SPost>	masPosts;
-	CArrayTemplate<SCase>	masCases;
-	CArrayTemplate<SFight>	masFights;
-	CArrayTemplate<SCouple>	masCouples;
-	CArrayTemplate<SMove>	masMoves;
-	Ptr<CHouseholds>		mpHouseholds;
+	CArrayTemplate<SPerson>		masPeople;
+	CArrayTemplate<SPost>		masPosts;
+	CArrayTemplate<SCase>		masCases;
+	CArrayTemplate<SFight>		masFights;
+	CArrayTemplate<SCouple>		masCouples;
+	CArrayTemplate<SMove>		masMoves;
+	CArrayTemplate<SLostThing>	masLost;
+	Ptr<CHouseholds>			mpHouseholds;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -405,6 +434,17 @@ public:
 	virtual void		MoneyMoved(uint16 uiHousehold, uint16 uiWho, int32 iMoney, EMoneyWith eWith);
 	virtual void		HomeTraded(uint16 uiDwelling, int32 iMoney);
 	virtual bool		IsLoanToBeHad(uint16 uiHousehold, int32 iMoney);
+	virtual bool		FindWhereLost(uint16 uiWho, SPlace* psDest);
+	virtual uint16		FindPasser(uint32 uiItem);
+	virtual uint32		FindLostProperty(uint16 uiWho);
+	virtual void		ShutOut(uint16 uiWho, uint16 uiHousehold);
+
+	size				NumLost(void) const;
+	SLostThing*			GetLost(size uiLost);
+	EThingHeld			GetHeldHow(uint32 uiItem);
+	bool				LoseThing(uint16 uiWho);
+	bool				WouldTake(uint16 uiWho, uint32 uiItem);
+	bool				WouldHandIn(uint16 uiWho, uint32 uiItem);
 
 	uint64				GetThings(uint16 uiHousehold);
 	uint64				GetThingsOf(uint16 uiHousehold, uint16 uiOwner);
@@ -514,6 +554,21 @@ protected:
 	void				ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers);
 	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
 	void				PayDebt(uint16 uiHousehold);
+	void				AddLost(uint32 uiItem);
+	void				PassLosing(void);
+	void				PassLost(void);
+	bool				IsStillLost(SLostThing* psLost);
+	bool				IsHandedIn(SLostThing* psLost);
+	SLostThing*			FindSeen(uint16 uiWho);
+	SLostThing*			FindHandedIn(uint16 uiWho);
+	void				FindLosing(uint16 uiWho, SWant* psWant);
+	uint32				FindToThrowOut(uint16 uiWho);
+	bool				DoLosing(uint16 uiWho, const STaskStep* psStep);
+	bool				TakeFind(uint16 uiWho);
+	bool				HandIn(uint16 uiWho);
+	bool				FetchLost(uint16 uiWho);
+	bool				FetchOut(uint16 uiWho);
+	bool				ThrowOut(uint16 uiWho);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
 	void				DressFirst(uint16 uiWho, SWant* psWant);
