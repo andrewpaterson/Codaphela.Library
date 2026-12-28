@@ -125,6 +125,7 @@ struct SThingTerms
 {
 	uint16	uiWorth;
 	uint8	uiSize;		//EThingSize.
+	bool	bOwn;		//It's one person's, and goes where they go.  Any other is the whole home's.
 };
 
 
@@ -364,7 +365,7 @@ public:
 	virtual bool		FindDwellingPlace(uint16 uiDwelling, SPlace* psDest);
 	virtual void		LearnWays(uint16 uiHousehold);
 	virtual bool		GetThingTerms(uint8 uiThing, SThingTerms* psDest);
-	virtual bool		IsThingFor(uint16 uiHousehold, uint8 uiThing);
+	virtual bool		IsThingFor(uint16 uiWho, uint8 uiThing);
 	virtual uint32		FindShelf(SPlace sPlace);
 	virtual void		Deliver(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
@@ -378,7 +379,8 @@ public:
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 
 	uint64				GetThings(uint16 uiHousehold);
-	bool				AddThing(uint16 uiHousehold, uint8 uiThing);
+	uint64				GetThingsOf(uint16 uiHousehold, uint16 uiOwner);
+	bool				AddThing(uint16 uiHousehold, uint8 uiThing, uint16 uiOwner = ITEM_NO_OWNER);
 	uint16				GetWorth(uint32 uiItem);
 	uint16				GetPledgeCost(uint32 uiItem);
 
@@ -468,11 +470,11 @@ protected:
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	bool				DoBelongings(uint16 uiWho, const STaskStep* psStep);
 	void				AddThingHolders(uint16 uiHousehold);
-	uint32				FindToPawn(uint16 uiHousehold);
+	uint32				FindToPawn(uint16 uiWho);
 	uint32				FindToRedeem(uint16 uiHousehold);
 	int32				GetToSpend(uint16 uiHousehold);
-	bool				IsThingWanted(uint16 uiHousehold, uint8 uiThing, uint64 uiHas, int32 iMost);
-	bool				IsTimeToBuy(uint16 uiHousehold);
+	bool				IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
+	bool				IsTimeToBuy(uint16 uiWho);
 	bool				FetchThing(uint16 uiWho);
 	bool				Pawn(uint16 uiWho);
 	bool				PayFor(uint16 uiWho, uint16 uiMoney);
@@ -482,7 +484,7 @@ protected:
 	bool				PutAway(uint16 uiWho);
 	void				SellPledges(uint16 uiHousehold);
 	void				ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers);
-	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach);
+	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
 	void				PayDebt(uint16 uiHousehold);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);

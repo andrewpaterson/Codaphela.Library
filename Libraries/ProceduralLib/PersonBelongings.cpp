@@ -45,10 +45,10 @@ bool CPersonWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether it's something that they'd want, if they haven't one.
+// Whether it's something that they'd want for themself, or for their home if it isn't one person's, if they haven't one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsThingFor(uint16 uiHousehold, uint8 uiThing)
+bool CPersonWorld::IsThingFor(uint16 uiWho, uint8 uiThing)
 {
 	return true;
 }
@@ -146,15 +146,38 @@ uint64 CPersonWorld::GetThings(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Those of them that are one person's, or for ITEM_NO_OWNER the whole home's.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CPersonWorld::GetThingsOf(uint16 uiHousehold, uint16 uiOwner)
+{
+	uint64	uiThings;
+	uint32	uiItem;
+
+	uiThings = 0;
+	for (uiItem = mpItems->GetFirstHeld(mpHouseholds->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	{
+		uiThings |= (mpItems->GetOwner(uiItem) == uiOwner) ? (uint64)1 << mpItems->GetState(uiItem) : (uint64)0;
+	}
+	return uiThings;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // False if there's no room for it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::AddThing(uint16 uiHousehold, uint8 uiThing)
+bool CPersonWorld::AddThing(uint16 uiHousehold, uint8 uiThing, uint16 uiOwner)
 {
-	if (mpItems->AddHeld(PIT_Valuable, uiThing, mpHouseholds->Get(uiHousehold)->uiThings) == ITEM_NONE)
+	uint32	uiItem;
+
+	uiItem = mpItems->AddHeld(PIT_Valuable, uiThing, mpHouseholds->Get(uiHousehold)->uiThings);
+	if (uiItem == ITEM_NONE)
 	{
 		return false;
 	}
+	mpItems->SetOwner(uiItem, uiOwner);
 	ThingsChanged(uiHousehold);
 	return true;
 }
@@ -183,11 +206,11 @@ uint16 CPersonWorld::GetPledgeCost(uint32 uiItem) { return (uint16)(((uint32)Get
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What they'd miss least, if it fetches enough, or else what fetches most, of what one of them can carry.  ITEM_NONE if they've nothing,
-// or if the pawn shop has enough of theirs already.
+// What they'd miss least, if it fetches enough, or else what fetches most, of what they can carry that's theirs or the whole home's.
+// ITEM_NONE if they've nothing, or if the pawn shop has enough of the household's already.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::FindToPawn(uint16 uiHousehold)
+uint32 CPersonWorld::FindToPawn(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
 	SThingTerms	sTerms;
@@ -197,7 +220,7 @@ uint32 CPersonWorld::FindToPawn(uint16 uiHousehold)
 	uint16		uiBestGets;
 	bool		bBetter;
 
-	psHousehold = mpHouseholds->Get(uiHousehold);
+	psHousehold = GetHouseholdOf(uiWho);
 	uiBest = ITEM_NONE;
 	uiBestGets = 0;
 	if (CountHeld(psHousehold->uiPledged, PIT_Valuable) >= PLEDGES_MOST)
@@ -206,7 +229,7 @@ uint32 CPersonWorld::FindToPawn(uint16 uiHousehold)
 	}
 	for (uiItem = mpItems->GetFirstHeld(psHousehold->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 	{
-		if (!GetThingTerms(mpItems->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful))
+		if (!GetThingTerms(mpItems->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful) || ((mpItems->GetOwner(uiItem) != ITEM_NO_OWNER) && (mpItems->GetOwner(uiItem) != uiWho)))
 		{
 			continue;
 		}
@@ -265,11 +288,11 @@ int32 CPersonWorld::GetToSpend(uint16 uiHousehold)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsThingWanted(uint16 uiHousehold, uint8 uiThing, uint64 uiHas, int32 iMost)
+bool CPersonWorld::IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost)
 {
 	SThingTerms	sTerms;
 
-	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetThingTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && (sTerms.uiSize <= TZ_Armful) && IsThingFor(uiHousehold, uiThing);
+	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetThingTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && (sTerms.uiSize <= TZ_Armful) && IsThingFor(uiWho, uiThing);
 }
 
 
@@ -278,23 +301,25 @@ bool CPersonWorld::IsThingWanted(uint16 uiHousehold, uint8 uiThing, uint64 uiHas
 // Whether they owe nobody anything, haven't looked for some days, and have the money for something that they'd like and haven't got.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsTimeToBuy(uint16 uiHousehold)
+bool CPersonWorld::IsTimeToBuy(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
 	uint64		uiHas;
+	uint16		uiHousehold;
 	uint8		uiThing;
 	int32		iMost;
 
+	uiHousehold = GetPerson(uiWho)->uiHousehold;
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	iMost = GetToSpend(uiHousehold);
 	if ((iMost <= 0) || (psHousehold->uiDebt != 0) || (psHousehold->uiWeeksOwed != 0) || ((uint8)(muiDay - psHousehold->uiLooked) < BUY_DAYS))
 	{
 		return false;
 	}
-	uiHas = GetThings(uiHousehold);
+	uiHas = GetThingsOf(uiHousehold, ITEM_NO_OWNER) | GetThingsOf(uiHousehold, uiWho);
 	for (uiThing = 0; uiThing < VALUABLES_MOST; uiThing++)
 	{
-		if (IsThingWanted(uiHousehold, uiThing, uiHas, iMost))
+		if (IsThingWanted(uiWho, uiThing, uiHas, iMost))
 		{
 			return true;
 		}
@@ -341,7 +366,7 @@ bool CPersonWorld::FetchThing(uint16 uiWho)
 {
 	uint32	uiItem;
 
-	uiItem = FindToPawn(GetPerson(uiWho)->uiHousehold);
+	uiItem = FindToPawn(uiWho);
 	if ((uiItem == ITEM_NONE) || !mpItems->PickUp(uiItem, uiWho))
 	{
 		return false;
@@ -376,13 +401,14 @@ bool CPersonWorld::Pawn(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
+// It's its owner's again, unless they've moved away since and left it there.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Redeem(uint16 uiWho)
 {
 	uint32	uiItem;
 	uint16	uiCost;
+	uint16	uiOwner;
 
 	uiItem = FindToRedeem(GetPerson(uiWho)->uiHousehold);
 	if (uiItem == ITEM_NONE)
@@ -390,6 +416,11 @@ bool CPersonWorld::Redeem(uint16 uiWho)
 		return false;
 	}
 	uiCost = GetPledgeCost(uiItem);
+	uiOwner = mpItems->GetOwner(uiItem);
+	if ((uiOwner != ITEM_NO_OWNER) && (GetPerson(uiOwner)->uiHousehold != GetPerson(uiWho)->uiHousehold))
+	{
+		mpItems->SetOwner(uiItem, uiWho);
+	}
 	return mpItems->PickUp(uiItem, uiWho) && PayFor(uiWho, uiCost);
 }
 
@@ -401,13 +432,13 @@ bool CPersonWorld::Redeem(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::BuyThing(uint16 uiWho)
 {
-	uint64	uiHas;
-	uint32	uiShelf;
-	uint32	uiItem;
-	uint32	uiBest;
-	uint16	uiHousehold;
-	uint16	uiCost;
-	int32	iMost;
+	SThingTerms	sTerms;
+	uint64		uiHas;
+	uint32		uiShelf;
+	uint32		uiItem;
+	uint32		uiBest;
+	uint16		uiHousehold;
+	int32		iMost;
 
 	uiHousehold = GetPerson(uiWho)->uiHousehold;
 	mpHouseholds->Get(uiHousehold)->uiLooked = (uint8)muiDay;
@@ -416,22 +447,22 @@ bool CPersonWorld::BuyThing(uint16 uiWho)
 	{
 		return false;
 	}
-	uiHas = GetThings(uiHousehold);
+	uiHas = GetThingsOf(uiHousehold, ITEM_NO_OWNER) | GetThingsOf(uiHousehold, uiWho);
 	iMost = GetToSpend(uiHousehold);
 	uiBest = ITEM_NONE;
 	for (uiItem = mpItems->GetFirstHeld(uiShelf); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 	{
-		if (IsThingWanted(uiHousehold, mpItems->GetState(uiItem), uiHas, iMost) && ((uiBest == ITEM_NONE) || (GetWorth(uiItem) > GetWorth(uiBest))))
+		if (IsThingWanted(uiWho, mpItems->GetState(uiItem), uiHas, iMost) && ((uiBest == ITEM_NONE) || (GetWorth(uiItem) > GetWorth(uiBest))))
 		{
 			uiBest = uiItem;
 		}
 	}
-	if (uiBest == ITEM_NONE)
+	if ((uiBest == ITEM_NONE) || !GetThingTerms(mpItems->GetState(uiBest), &sTerms) || !mpItems->PickUp(uiBest, uiWho))
 	{
 		return false;
 	}
-	uiCost = GetWorth(uiBest);
-	return mpItems->PickUp(uiBest, uiWho) && PayFor(uiWho, uiCost);
+	mpItems->SetOwner(uiBest, sTerms.bOwn ? uiWho : (uint16)ITEM_NO_OWNER);
+	return PayFor(uiWho, sTerms.uiWorth);
 }
 
 
@@ -484,6 +515,7 @@ void CPersonWorld::SellPledges(uint16 uiHousehold)
 	uiShelf = FindShelf(mpItems->GetHolder(psHousehold->uiPledged)->sPlace);
 	for (; uiItem != ITEM_NONE; uiItem = mpItems->GetFirstHeld(psHousehold->uiPledged))
 	{
+		mpItems->SetOwner(uiItem, ITEM_NO_OWNER);
 		if ((uiShelf == ITEM_NONE) || !mpItems->PutIn(uiItem, uiShelf))
 		{
 			mpItems->Remove(uiItem);
@@ -494,7 +526,8 @@ void CPersonWorld::SellPledges(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Somebody's gone from one household to the other, and takes what's theirs of what's at home, or all there is if they were the last.
+// Somebody's gone from one household to the other, and takes what's theirs and a share of what's the whole home's, or all there is if they
+// were the last.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers)
@@ -504,10 +537,10 @@ void CPersonWorld::ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 
 	psFrom = mpHouseholds->Get(uiFrom);
 	psTo = mpHouseholds->Get(uiTo);
-	MoveThings(psFrom->uiThings, psTo->uiThings, iSharers);
+	MoveThings(psFrom->uiThings, psTo->uiThings, iSharers, uiTo);
 	if ((psFrom->uiPeople == 0) && (mpItems->GetFirstHeld(psFrom->uiPledged) != ITEM_NONE))
 	{
-		MoveThings(psFrom->uiPledged, psTo->uiPledged, 1);
+		MoveThings(psFrom->uiPledged, psTo->uiPledged, 1, uiTo);
 		mpItems->GetHolder(psTo->uiPledged)->sPlace = mpItems->GetHolder(psFrom->uiPledged)->sPlace;
 		psTo->uiPledgedOn = psFrom->uiPledgedOn;
 	}
@@ -522,21 +555,25 @@ void CPersonWorld::ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One of every iEach.
+// What's one person's goes if they live there now.  Of the rest it's one in so many, or for 1 it's everything, whosever it was.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach)
+void CPersonWorld::MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold)
 {
 	uint32	uiItem;
 	uint32	uiNext;
+	uint16	uiOwner;
 	int32	i;
+	bool	bGoes;
 
 	i = 0;
 	for (uiItem = mpItems->GetFirstHeld(uiFrom); uiItem != ITEM_NONE; uiItem = uiNext)
 	{
 		uiNext = mpItems->GetNext(uiItem);
-		i++;
-		if ((i % iEach == 0) && !mpItems->PutIn(uiItem, uiTo) && (iEach == 1))
+		uiOwner = mpItems->GetOwner(uiItem);
+		i += (uiOwner == ITEM_NO_OWNER) ? 1 : 0;
+		bGoes = (uiOwner == ITEM_NO_OWNER) ? (i % iEach == 0) : (GetPerson(uiOwner)->uiHousehold == uiToHousehold);
+		if ((bGoes || (iEach == 1)) && !mpItems->PutIn(uiItem, uiTo) && (iEach == 1))
 		{
 			mpItems->Remove(uiItem);
 		}

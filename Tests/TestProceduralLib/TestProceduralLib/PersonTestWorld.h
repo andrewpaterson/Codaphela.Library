@@ -68,7 +68,7 @@ public:
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
-	bool	IsThingFor(uint16 uiHousehold, uint8 uiThing) override;
+	bool	IsThingFor(uint16 uiWho, uint8 uiThing) override;
 	uint32	FindShelf(SPlace sPlace) override;
 	void	Deliver(uint16 uiWho) override;
 	uint16	GetCarCost(uint16 uiHousehold) override;
@@ -92,6 +92,7 @@ public:
 	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
+	using CPersonWorld::FindToPawn;
 	using CPersonWorld::FindBank;
 	using CPersonWorld::FindCar;
 	using CPersonWorld::IsNeededAtHome;

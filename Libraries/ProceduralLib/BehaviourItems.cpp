@@ -183,6 +183,8 @@ uint32 CItemStore::NumItems(void) { return muiItems; }
 uint32 CItemStore::GetItemsEnd(void) { return (uint32)masItems.NumElements(); }
 uint8 CItemStore::GetKind(uint32 uiItem) { return masItems.Get((size)uiItem)->uiKind; }
 uint8 CItemStore::GetState(uint32 uiItem) { return (uint8)(masItems.Get((size)uiItem)->uiWhere & ITEM_STATE_MASK); }
+uint16 CItemStore::GetOwner(uint32 uiItem) { return masItems.Get((size)uiItem)->uiOwner; }
+void CItemStore::SetOwner(uint32 uiItem, uint16 uiWho) { masItems.Get((size)uiItem)->uiOwner = uiWho; }
 EItemWhere CItemStore::GetWhere(uint32 uiItem) { return (EItemWhere)(masItems.Get((size)uiItem)->uiWhere >> ITEM_WHERE_SHIFT); }
 uint32 CItemStore::GetNext(uint32 uiItem) { return *mauiNext.Get((size)uiItem); }
 uint32 CItemStore::GetFirstHeld(uint32 uiHolder) { return *mauiFirstHeld.Get((size)uiHolder); }
@@ -295,6 +297,7 @@ uint32 CItemStore::AddTo(uint8 uiKind, uint8 uiState, EItemWhere eWhere, uint32 
 	psItem = masItems.Get((size)uiItem);
 	psItem->uiKind = uiKind;
 	psItem->uiWhere = (uint8)(uiState & ITEM_STATE_MASK);
+	psItem->uiOwner = ITEM_NO_OWNER;
 	Put(uiItem, eWhere, uiWhere);
 	return uiItem;
 }

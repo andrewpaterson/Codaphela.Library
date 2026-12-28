@@ -39,6 +39,7 @@ enum EItemWhere
 #define ITEM_KIND_NONE		0		//Of an item there isn't: its number is given to the next one made.
 #define ITEM_WHERE_SHIFT	6		//Of an EItemWhere in SItem::uiWhere, over the state.
 #define ITEM_STATE_MASK		0x3f
+#define ITEM_NO_OWNER		0xffff
 
 
 //Each item is a thing of its own: this meal, that shirt.  There are hundreds of thousands.
@@ -47,9 +48,10 @@ struct SItem
 	uint8	uiKind;
 	uint8	uiWhere;		//EItemWhere, and its state: whatever the layer that has the kind makes of it, up to ITEM_STATE_MASK.
 	uint16	auiWhere[2];	//The place, or the number of its holder or its carrier.
+	uint16	uiOwner;		//Whose it is wherever it is, by their number, or ITEM_NO_OWNER for what goes with whatever it's in.
 };
 
-DATA_OF_FIXED_WIDTH(SItem, 6);
+DATA_OF_FIXED_WIDTH(SItem, 8);
 
 
 //Something with room for so many items.
@@ -112,6 +114,8 @@ public:
 	uint8				GetKind(uint32 uiItem);
 	uint8				GetState(uint32 uiItem);
 	void				SetState(uint32 uiItem, uint8 uiState);
+	uint16				GetOwner(uint32 uiItem);
+	void				SetOwner(uint32 uiItem, uint16 uiWho);
 	EItemWhere			GetWhere(uint32 uiItem);
 	SPlace				GetPlace(uint32 uiItem);
 	uint32				GetWhose(uint32 uiItem);

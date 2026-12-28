@@ -34,8 +34,8 @@ falls ([`ScaleAmount`]).
 
 ## Items
 
-Every item is a thing of its own, kept in 6 bytes ([`SItem`]): its kind, its state, and where it is. It's in one place
-at a time: lying at a place, in something that holds items, or carried by someone. [`CItemStore`] has them all.
+Every item is a thing of its own, kept in 8 bytes ([`SItem`]): its kind, its state, where it is, and whose it is
+([`CItemStore::GetOwner`]), which stays the same whoever has it. It's in one place at a time: lying at a place, in something that holds items, or carried by someone. [`CItemStore`] has them all.
 
 - What holds items has room for so many ([`SItemHolder`]), and nobody carries more than a number that's the store's.
   What doesn't fit stays where it was, and [`CItemStore::PutIn`] and [`CItemStore::PickUp`] say so.
@@ -353,10 +353,14 @@ household moves ([`CPersonWorld::Settle`]).
 `PersonBelongings.cpp` is what a household has that's worth something: a radio, a watch, whatever a world says there is.
 Each is an item, a `PIT_Valuable`, whose state says which of the world's things it is. [`CPersonWorld::GetThingTerms`] says
 what one's worth and how big it is ([`EThingSize`]). There can be [`VALUABLES_MOST`] kinds, and a household has one of each
-at most, so [`CPersonWorld::GetThings`] is a number with a bit for each.
+at most, or one for each of its people if it's a thing of their own, so [`CPersonWorld::GetThings`] is a number with a bit for each.
 
 A household has two holders for as long as its number's in use: what's at home (`SHousehold::uiThings`), and what's at a
 pawnshop and still theirs (`SHousehold::uiPledged`).
+
+A thing is one person's (`SThingTerms::bOwn`: a watch, a camera) or the whole home's (a television). One person's is
+bought by them for themself, is pawned by nobody else, and goes where they go. What's the whole home's is shared out
+when somebody leaves ([`CPersonWorld::ShareThings`]).
 
 * **Pawning.** Somebody fetches the thing worth least that brings in enough, carries it there, and gets half of what it's
   worth. Nobody pawns what takes two to carry.
@@ -371,7 +375,7 @@ pawnshop and still theirs (`SHousehold::uiPledged`).
 A world overrides these for this, and nobody owns anything in one that doesn't:
 
 * `GetThingTerms`: what each thing is worth, and its size.
-* `IsThingFor`: whether a household would like one.
+* `IsThingFor`: whether somebody would like one, for themself or for their home.
 * `FindShelf`: the holder of what's sold at a place.
 * `ThingsChanged`: something's come or gone at a household's home, which may be seen there.
 * `HouseholdEmptied`: the last of a household has gone to live in another, with whatever else was theirs, such as a car.

@@ -192,11 +192,19 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 	uint32		uiPledge;
 	uint16		uiHousehold;
 
-	if (!IsFreeToGo(uiWho) || (GetCreature(uiWho)->uiAge < CAG_Grown) || (GetHouseholdOf(uiWho)->uiFirst != uiWho))
+	if (!IsFreeToGo(uiWho) || (GetCreature(uiWho)->uiAge < CAG_Grown))
 	{
 		return;
 	}
 	psHousehold = GetHouseholdOf(uiWho);
+	if (psHousehold->uiFirst != uiWho)
+	{
+		if ((psHousehold->iMoney >= MONEY_NONE_LEFT) && IsTimeToBuy(uiWho))
+		{
+			WantOffer(uiWho, PTA_BuyThing, BUY_STRENGTH, BL_Duty, PDU_Thing, psWant);
+		}
+		return;
+	}
 	uiHousehold = GetPerson(uiWho)->uiHousehold;
 	uiPledge = (psHousehold->uiWeeksOwed == 0) ? FindToRedeem(uiHousehold) : ITEM_NONE;
 	if (uiPledge != ITEM_NONE)
@@ -205,12 +213,12 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 	}
 	else if ((psHousehold->iMoney >= MONEY_NONE_LEFT) && ((psHousehold->uiWeeksOwed == 0) || (psHousehold->iMoney >= MONEY_FOR_RENT)))
 	{
-		if (IsTimeToBuy(uiHousehold))
+		if (IsTimeToBuy(uiWho))
 		{
 			WantOffer(uiWho, PTA_BuyThing, BUY_STRENGTH, BL_Duty, PDU_Thing, psWant);
 		}
 	}
-	else if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Pawn) || (FindToPawn(uiHousehold) != ITEM_NONE))
+	else if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Pawn) || (FindToPawn(uiWho) != ITEM_NONE))
 	{
 		WantOffer(uiWho, PTA_Pawn, MONEY_STRENGTH, BL_Duty, PDU_Money, psWant);
 	}

@@ -102,7 +102,7 @@ static void TestBehaviourItemsMoving(void)
 	uint32			uiMeal;
 	uint32			uiPlate;
 
-	AssertSize(6, sizeof(SItem));
+	AssertSize(8, sizeof(SItem));
 	pItems = OPMalloc<CItemStore>(TEST_CARRIERS, TEST_CARRY_MOST, 1);  //All places share a list.
 	ORoot()->Add(pItems);
 	sKitchen.Init(4, 1);
@@ -122,6 +122,9 @@ static void TestBehaviourItemsMoving(void)
 
 	AssertTrue(pItems->PickUp(uiMeal, 7));
 	pItems->SetState(uiMeal, 6);
+	AssertInt(ITEM_NO_OWNER, pItems->GetOwner(uiMeal));
+	pItems->SetOwner(uiMeal, 3);			//Whose it is stays, whoever has it.
+	AssertInt(3, pItems->GetOwner(uiMeal));
 	AssertTrue(pItems->GetFirstHeld(uiFridge) == ITEM_NONE);
 	AssertInt(0, pItems->GetHolder(uiFridge)->uiItems);
 	AssertTrue(pItems->FindCarried(7, TI_Meal) == uiMeal);

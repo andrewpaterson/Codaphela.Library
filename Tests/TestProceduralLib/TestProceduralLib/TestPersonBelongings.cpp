@@ -332,6 +332,72 @@ static void TestThingsShared(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A watch goes with whoever it's of, and nobody else pawns it, but they'd have one of their own.  One that was left at a pawn shop is
+// whoever's who gets it back.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestThingsOfOnesOwn(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psOld;
+	SPlace					sPlace;
+	uint32					uiPawn;
+	uint32					uiShop;
+	uint32					uiItem;
+	uint16					uiOld;
+
+	pWorld = MakePersonTestWorld(7);
+	uiPawn = pWorld->AddOffer(PTA_Pawn, TEST_STREET, 46, NEED_NONE, 0);
+	uiShop = pWorld->AddOffer(PTA_BuyThing, TEST_STREET, TEST_SHOP_ALONG, NEED_NONE, 0);
+	uiOld = pWorld->GetPerson(0)->uiHousehold;
+	psOld = pWorld->GetHouseholds()->Get(uiOld);
+	AssertInt(uiOld, pWorld->GetPerson(1)->uiHousehold);
+	pWorld->SetTime(5, 14 * 60);
+	AssertTrue(pWorld->AddThing(uiOld, TEST_WATCH, 0));
+	AssertTrue(pWorld->GetThingsOf(uiOld, 0) == (1 << TEST_WATCH));
+	AssertTrue(pWorld->GetThingsOf(uiOld, 1) == 0);
+	AssertTrue(pWorld->GetThingsOf(uiOld, ITEM_NO_OWNER) == 0);
+	AssertTrue(pWorld->GetThings(uiOld) == (1 << TEST_WATCH));
+	AssertTrue(pWorld->FindToPawn(1) == ITEM_NONE);
+	AssertTrue(pWorld->FindToPawn(0) != ITEM_NONE);
+
+	//There's one in the shop for the other of them.
+	sPlace.Init(TEST_SHOP_ALONG, 0);
+	pWorld->muiShelf = pWorld->GetItems()->AddHolder(sPlace, 9, 20);
+	pWorld->GetItems()->AddHeld(PIT_Valuable, TEST_WATCH, pWorld->muiShelf);
+	psOld->iMoney = 5000;
+	AssertTrue(BeginTask(&pWorld, 1, PTA_BuyThing, uiShop));
+	AssertTrue(PassUntilDone(&pWorld, 1, 200));
+	AssertTrue(pWorld->GetThingsOf(uiOld, 1) == (1 << TEST_WATCH));
+	AssertInt(2, pWorld->CountHeld(psOld->uiThings, PIT_Valuable));
+	AssertInt(5000 - 120, psOld->iMoney);
+
+	//One's pawned, and is still its owner's.
+	AssertTrue(BeginTask(&pWorld, 0, PTA_Pawn, uiPawn));
+	AssertTrue(PassUntilDone(&pWorld, 0, 200));
+	uiItem = pWorld->GetItems()->GetFirstHeld(psOld->uiPledged);
+	AssertTrue(uiItem != ITEM_NONE);
+	AssertInt(0, pWorld->GetItems()->GetOwner(uiItem));
+
+	//They part.  What's at the pawn shop stays with the other, who gets it back.
+	pWorld->AddThing(uiOld, TEST_RADIO, 0);
+	pWorld->AddCouple(0, 1, CU_Together);
+	pWorld->GetTies()->Change(2, 1, 30, CTR_TimeTogether, 0);
+	pWorld->Part(pWorld->FindCouple(1));
+	AssertTrue(pWorld->MoveIn(0));
+	AssertTrue(pWorld->GetThings(pWorld->GetPerson(0)->uiHousehold) == (1 << TEST_RADIO));
+	AssertTrue(pWorld->GetThings(uiOld) == (1 << TEST_WATCH));
+	psOld->iMoney = 5000;
+	AssertTrue(BeginTask(&pWorld, 1, PTA_Redeem, uiPawn));
+	AssertTrue(PassUntilDone(&pWorld, 1, 200));
+	AssertInt(1, pWorld->GetItems()->GetOwner(uiItem));
+	AssertInt(2, pWorld->CountHeld(psOld->uiThings, PIT_Valuable));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A car costs its household something each week.  The first of them takes it to a dealer once they can't keep it, sees that through, and buys one
 // when they can.
 //
@@ -501,6 +567,7 @@ void TestPersonBelongings(void)
 	TestThingsBought();
 	TestThingsSold();
 	TestThingsShared();
+	TestThingsOfOnesOwn();
 	TestCashBanked();
 	TestCars();
 

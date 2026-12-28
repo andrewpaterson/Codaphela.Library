@@ -494,7 +494,7 @@ uint16 CPersonTestWorld::GetMinutes(uint16 uiWho, uint16 uiTask)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 {
-	static const SThingTerms	asTerms[TEST_THINGS] = { {120, TZ_Pocket}, {240, TZ_Armful}, {4000, TZ_Vanload}, {480, TZ_Armful}, {100, TZ_Pocket} };
+	static const SThingTerms	asTerms[TEST_THINGS] = { {120, TZ_Pocket, true}, {240, TZ_Armful, false}, {4000, TZ_Vanload, false}, {480, TZ_Armful, false}, {100, TZ_Pocket, false} };
 
 	if (uiThing >= TEST_THINGS)
 	{
@@ -510,7 +510,7 @@ bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::IsThingFor(uint16 uiHousehold, uint8 uiThing) { return uiThing != TEST_CROWN; }
+bool CPersonTestWorld::IsThingFor(uint16 uiWho, uint8 uiThing) { return uiThing != TEST_CROWN; }
 uint32 CPersonTestWorld::FindShelf(SPlace sPlace) { return muiShelf; }
 void CPersonTestWorld::ThingsChanged(uint16 uiHousehold) { muiChanges++; }
 
