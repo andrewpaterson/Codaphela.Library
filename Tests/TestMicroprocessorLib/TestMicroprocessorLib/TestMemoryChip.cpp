@@ -123,6 +123,39 @@ struct SMemoryTest
 		return -1;
 	}
 
+	//How long until the data's first bit changes, in nanoseconds; -1 if it doesn't within 200.  pcPort, if there is one,
+	//has an input transition fEventAfter from now, as a slew since replaced would still give it.
+	float64 TimeDataWithEvent(CLogicPort* pcPort, float64 fEventAfter)
+	{
+		int64	iStart;
+		int64	iTime;
+		bool	bDataHigh;
+		bool	bDataDriven;
+		size	i;
+		float32	fData;
+
+		iStart = cBoard.mpcTimeline->GetTime();
+		fData = sData.apcTraces[0]->GetVoltage(iStart);
+		bDataDriven = IsVoltage(fData);
+		bDataHigh = fData > 1.65f;
+		for (i = 0; i < 2000; i++)
+		{
+			Run(0.1);
+			iTime = cBoard.mpcTimeline->GetTime();
+			if ((pcPort != NULL) && (iTime - iStart >= NanosecondsToTime(fEventAfter)))
+			{
+				pcMemory->InputTransition(cBoard.mpcTimeline, pcPort);
+				pcPort = NULL;
+			}
+			fData = sData.apcTraces[0]->GetVoltage(iTime);
+			if ((IsVoltage(fData) != bDataDriven) || ((fData > 1.65f) != bDataHigh))
+			{
+				return TimeToNanoseconds(iTime - iStart);
+			}
+		}
+		return -1;
+	}
+
 	void Kill(void)
 	{
 		cBoard.Kill();
@@ -239,6 +272,49 @@ void TestMemoryChipTimes(void)
 	sTest.sAddress.Write(&sTest.cBoard, 3);
 	AssertDouble(-1, sTest.TimeData(sTest.sAddress.apcTraces[1]), 0);
 	AssertLong(0xFF, sTest.sData.Read(&sTest.cBoard));
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A transition that leaves a pin at the level it had isn't a change: the
+// data comes when it would have without it.  A slew that another replaced
+// still gives its transition, so a bus let go and driven again has them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryChipTransitionWithoutChange(void)
+{
+	SMemoryTest			sTest;
+	SMemoryChipTimes	sTimes;
+	uint8				auiContents[4] = {0x00, 0xFF, 0x00, 0xFF};
+	float64				fPlain;
+	size				i;
+	size				auiRoles[3] = {MCR_Address, MCR_ChipEnable, MCR_WriteEnable};
+
+	GetFlashTestTimes(&sTimes);
+	sTest.Init(true, &sTimes);
+	sTest.pcMemory->SetContents(auiContents, 4);
+	sTest.cBoard.Start();
+	sTest.Run(200);
+	sTest.sAddress.Write(&sTest.cBoard, 1);
+	sTest.Enable(6);
+
+	sTest.sEnables.Write(&sTest.cBoard, 4);
+	fPlain = sTest.TimeDataWithEvent(NULL, 0);
+	AssertTrue(fPlain > 30);
+	AssertTrue(fPlain < 40);
+	sTest.Run(200);
+	AssertLong(0xFF, sTest.sData.Read(&sTest.cBoard));
+
+	for (i = 0; i < 3; i++)
+	{
+		sTest.Enable(6);
+		sTest.sEnables.Write(&sTest.cBoard, 4);
+		AssertDouble(fPlain, sTest.TimeDataWithEvent(sTest.pcMemory->GetGroupPins()->GetPin(auiRoles[i], 0), 20), 0);
+		sTest.Run(200);
+		AssertLong(0xFF, sTest.sData.Read(&sTest.cBoard));
+	}
 	sTest.Kill();
 }
 
@@ -506,6 +582,7 @@ void TestMemoryChip(void)
 
 	TestMemoryChipFlash();
 	TestMemoryChipTimes();
+	TestMemoryChipTransitionWithoutChange();
 	TestMemoryChipSRAM();
 	TestMemoryChipPowerUp();
 	TestMemoryChipState();

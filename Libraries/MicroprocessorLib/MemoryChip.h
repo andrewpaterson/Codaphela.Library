@@ -31,6 +31,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define MEMORY_CHIP_MAX_ADDRESS		24
 #define MEMORY_CHIP_DATA_BITS		8
 #define MEMORY_CHIP_BLANK			0xff
+#define MEMORY_CHIP_NO_LEVELS		(-1)
 
 
 //The pins of a memory, in order.
@@ -78,8 +79,9 @@ struct SMemoryWriteTimes
 
 //A memory of bytes, an SRAM or a flash, with the pins they all have: "A0" up, active low "CE", "OE" and "WE", and "D0"
 //to "D7" both ways.  It drives the byte at its address while CE and OE are low and WE isn't, the datasheet's times after
-//what changed last; until then it drives what it did.  An address that isn't all high or low, or a byte that isn't known,
-//is read as VCC/2.
+//what changed last; until then it drives what it did.  A transition that leaves a role's pins at the levels they had
+//isn't a change: a slew another replaced still gives its transition.  An address that isn't all high or low, or a byte
+//that isn't known, is read as VCC/2.
 //
 //While CE and WE are low an SRAM takes each data bit that's high or low into the byte at its address.  A flash is
 //read only: a write to it, a program or erase command, changes nothing and is counted (GetIgnoredWrites).
@@ -102,6 +104,7 @@ protected:
 	bool				mbUnknown;     //An SRAM's bytes that aren't its contents or written aren't known.
 
 	int64				maiChanged[MCR_Data];  //When a pin of each role before the data last changed.
+	int64				maiLevels[MCR_Data];   //Each of those roles' pins as its last change left them, MEMORY_CHIP_NO_LEVELS if not all high or low.
 	bool				mbDriving;
 	size				muiIgnoredWrites;
 
@@ -139,6 +142,7 @@ protected:
 			void			FillPowerUp(void);
 			bool			IsReading(CTimeline* pcTimeline);
 			bool			IsWriting(CTimeline* pcTimeline);
+			int64			ReadLevels(CTimeline* pcTimeline, size uiRole);
 			void			TakeData(CTimeline* pcTimeline);
 			int64			GetValidTime(void);
 			int64			GetOffTime(CTimeline* pcTimeline);

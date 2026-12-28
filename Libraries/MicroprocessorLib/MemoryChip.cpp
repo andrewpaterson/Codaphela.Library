@@ -41,6 +41,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //What each role's maiChanged is saved as.
 static const char*	gaszMemoryChipChangedNames[MCR_Data] = {"addressTime", "chipEnableTime", "outputEnableTime", "writeEnableTime"};
 
+//What each role's maiLevels is saved as.
+static const char*	gaszMemoryChipLevelNames[MCR_Data] = {"addressLevels", "chipEnableLevel", "outputEnableLevel", "writeEnableLevel"};
+
 
 class CSubcircuitSimulation;
 
@@ -134,6 +137,7 @@ void CMemoryChip::Class(void)
 	U_UInt32(muiPowerUpSeed);
 	U_Bool(mbUnknown);
 	U_Data(int64[MCR_Data], maiChanged);
+	U_Data(int64[MCR_Data], maiLevels);
 	U_Bool(mbDriving);
 	U_Size(muiIgnoredWrites);
 }
@@ -217,6 +221,7 @@ void CMemoryChip::ResetState(void)
 	for (i = 0; i < MCR_Data; i++)
 	{
 		maiChanged[i] = 0;
+		maiLevels[i] = MEMORY_CHIP_NO_LEVELS;
 	}
 	mbDriving = false;
 	muiIgnoredWrites = 0;
@@ -281,6 +286,7 @@ void CMemoryChip::WriteOutputs(CTimeline* pcTimeline)
 	for (i = 0; i < MCR_Data; i++)
 	{
 		maiChanged[i] = pcTimeline->GetTime();
+		maiLevels[i] = ReadLevels(pcTimeline, i);
 	}
 	ScheduleOutputs(pcTimeline);
 }
@@ -354,6 +360,10 @@ void CMemoryChip::SetWriteTimes(const SMemoryWriteTimes* psTimes) { msWriteTimes
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A transition that leaves its role's pins at the levels they had changes
+// nothing, and isn't a time anything is counted from: a slew that another
+// replaced still gives its transition, so a bus let go and driven again at
+// the same levels has them long after.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMemoryChip::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
@@ -361,6 +371,7 @@ void CMemoryChip::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	size	uiRole;
 	size	uiGroup;
 	size	uiBit;
+	int64	iLevels;
 
 	if (!GetGroupPins()->FindPin(pcPort, &uiRole, &uiGroup, &uiBit))
 	{
@@ -369,6 +380,12 @@ void CMemoryChip::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 
 	if (uiRole != MCR_Data)
 	{
+		iLevels = ReadLevels(pcTimeline, uiRole);
+		if ((iLevels != MEMORY_CHIP_NO_LEVELS) && (iLevels == maiLevels[uiRole]))
+		{
+			return;
+		}
+		maiLevels[uiRole] = iLevels;
 		maiChanged[uiRole] = pcTimeline->GetTime();
 	}
 	if (IsWriting(pcTimeline))
@@ -386,6 +403,22 @@ void CMemoryChip::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	{
 		ScheduleOutputs(pcTimeline);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The role's pins, bit 0 its first; MEMORY_CHIP_NO_LEVELS if any is neither
+// high nor low.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CMemoryChip::ReadLevels(CTimeline* pcTimeline, size uiRole)
+{
+	uint32	uiLevels;
+	bool	bAllDriven;
+
+	uiLevels = GetGroupPins()->ReadBits(pcTimeline, uiRole, 0, &bAllDriven);
+	return bAllDriven ? (int64)uiLevels : MEMORY_CHIP_NO_LEVELS;
 }
 
 
@@ -619,8 +652,8 @@ bool CMemoryChip::IsKnown(size uiAddress)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a flash holds isn't state: only when its pins changed, for an access
-// under way.
+// What a flash holds isn't state: only when its pins changed and what they
+// then were, for an access under way.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMemoryChip::SaveXML(CXMLWriter* pcWriter)
@@ -630,6 +663,10 @@ void CMemoryChip::SaveXML(CXMLWriter* pcWriter)
 	for (i = 0; i < MCR_Data; i++)
 	{
 		pcWriter->Attribute(gaszMemoryChipChangedNames[i], maiChanged[i]);
+	}
+	for (i = 0; i < MCR_Data; i++)
+	{
+		pcWriter->Attribute(gaszMemoryChipLevelNames[i], maiLevels[i]);
 	}
 	pcWriter->Attribute("driving", mbDriving);
 	if (mbFlash)
@@ -692,6 +729,8 @@ void CMemoryChip::SaveWrittenRun(CXMLWriter* pcWriter, size uiAddress, size uiCo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A state saved before the pins' levels were kept has none of them: each
+// role's next transition is then a change.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMemoryChip::LoadXML(CMarkupTag* pcTag)
@@ -704,6 +743,13 @@ bool CMemoryChip::LoadXML(CMarkupTag* pcTag)
 		if (!LoadStateInt64(pcTag, gaszMemoryChipChangedNames[i], 0, MAX_INT64, &maiChanged[i]))
 		{
 			return false;
+		}
+	}
+	for (i = 0; i < MCR_Data; i++)
+	{
+		if (!pcTag->GetInt64Attribute(gaszMemoryChipLevelNames[i], &maiLevels[i]))
+		{
+			maiLevels[i] = MEMORY_CHIP_NO_LEVELS;
 		}
 	}
 	if (!pcTag->GetBoolAttribute("driving", &mbDriving))

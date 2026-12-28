@@ -390,6 +390,10 @@ change and schedules one tick for it, less what its outputs take to drive.  A ch
 address held for less than the access time never gives its data; until the tick the old data stays, which is longer than
 a real part holds it.  Letting go is the same with the disable times, the first of them to be up.
 
+A transition that leaves a role's pins at the levels they had isn't a change, and no time is counted from it
+([`CMemoryChip::InputTransition`]).  A slew that another replaced still gives its transition, so a bus that is let go
+and driven again at the same levels has them long after; counted, they started an access again in its middle.
+
 An SRAM takes the data on its bus for as long as the chip and write enables are low, so an address that moves in the
 middle of a write is written at each address on the way.  It powers up as the simulation says ([Chips](#chips));
 random bytes all come from one 32 bit draw, so a saved simulation needs only that seed and the bytes written since.  A
@@ -526,7 +530,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestBusSwitch.cpp`] | a switch driven from each side, the most it passes, against pulls, its times, a multiplexer, switches in a ring, a translator, its power, its saved state |
 | [`TestMicroprocessorLib/TestContactSwitch.cpp`] | contacts closing and opening against pulls and a supply, their saved state, a debouncer's time and a bounce, a power switch's time, displays with each polarity |
 | [`TestMicroprocessorLib/TestClockedChips.cpp`] | the 74HCT193's datasheet's sequence, the 74HCT4040's counts on its way from 7 to 8, storing with clocks apart and tied, bits not known, a FIFO filled, emptied, reset and two in a row, saved states, the parts' delays |
-| [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
+| [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, a transition that changes no level, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |
 | [`TestMicroprocessorLib/TestProgrammableLogic.cpp`] | JEDEC files read and refused, the LED displays' own program over its sixteen digits, enable products, registers that count |
 | [`TestMicroprocessorLib/TestLineTransceiver.cpp`] | the lines' voltages, a receiver with nothing on it, two joined line to line |
