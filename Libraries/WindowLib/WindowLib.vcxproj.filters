@@ -603,6 +603,9 @@
     <ClInclude Include="Label.h">
       <Filter>Source\Component\Widgets\Label</Filter>
     </ClInclude>
+    <ClInclude Include="TagLabel.h">
+      <Filter>Source\Component\Widgets\Label</Filter>
+    </ClInclude>
     <ClInclude Include="Toolbar.h">
       <Filter>Source\Component\Widgets\Toolbar</Filter>
     </ClInclude>
@@ -1089,6 +1092,9 @@
       <Filter>Source\Component\Widgets\TabbedPane</Filter>
     </ClCompile>
     <ClCompile Include="Label.cpp">
+      <Filter>Source\Component\Widgets\Label</Filter>
+    </ClCompile>
+    <ClCompile Include="TagLabel.cpp">
       <Filter>Source\Component\Widgets\Label</Filter>
     </ClCompile>
     <ClCompile Include="Toolbar.cpp">

@@ -101,6 +101,7 @@
     <ClCompile Include="TestLineZones.cpp" />
     <ClCompile Include="TestScrollPane.cpp" />
     <ClCompile Include="TestProgressBar.cpp" />
+    <ClCompile Include="TestTagLabel.cpp" />
     <ClCompile Include="TestToolbar.cpp" />
     <ClCompile Include="TestStatusBar.cpp" />
     <ClCompile Include="TestToolTips.cpp" />

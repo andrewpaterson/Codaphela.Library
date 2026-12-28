@@ -163,6 +163,7 @@
     <ClInclude Include="DocumentWell.h" />
     <ClInclude Include="NativeCursor.h" />
     <ClInclude Include="TabbedContainer.h" />
+    <ClInclude Include="TagLabel.h" />
     <ClInclude Include="Dialog.h" />
     <ClInclude Include="Form.h" />
     <ClInclude Include="SettingsDialog.h" />
@@ -280,6 +281,7 @@
     <ClCompile Include="DockFocus.cpp" />
     <ClCompile Include="DocumentWell.cpp" />
     <ClCompile Include="TabbedContainer.cpp" />
+    <ClCompile Include="TagLabel.cpp" />
     <ClCompile Include="Dialog.cpp" />
     <ClCompile Include="Form.cpp" />
     <ClCompile Include="SettingsDialog.cpp" />

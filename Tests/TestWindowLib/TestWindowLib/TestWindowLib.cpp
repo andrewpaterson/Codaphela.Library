@@ -39,6 +39,7 @@ void TestRichView(void);
 void TestLineZones(void);
 void TestScrollPane(void);
 void TestProgressBar(void);
+void TestTagLabel(void);
 void TestNumberField(void);
 void TestColourField(void);
 void TestColourRampBar(void);
@@ -247,6 +248,7 @@ int __cdecl main(void)
 		TestLineZones();
 		TestScrollPane();
 		TestProgressBar();
+		TestTagLabel();
 		TestNumberField();
 		TestColourField();
 		TestColourRampBar();
