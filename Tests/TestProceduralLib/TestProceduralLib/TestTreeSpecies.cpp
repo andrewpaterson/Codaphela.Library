@@ -9,7 +9,9 @@
 #include "TestLib/Assert.h"
 
 
-#define TEST_TREE_SPECIES			6
+#define TEST_TREE_SPECIES			10
+#define TEST_TREE_SPECIES_SEEDS		6
+#define TEST_TREE_SPECIES_GINKGO	9
 #define TEST_TREE_SPECIES_AGES		3
 #define TEST_TREE_SPECIES_NEAR		0.25f	//How far from what they were, as a share, heights and spreads may be,
 #define TEST_TREE_SPECIES_BRANCHES	0.4f	//and numbers of branches.
@@ -41,12 +43,16 @@ struct STestTreeSpecies
 //About what each is at those ages, by which a change that makes one another kind of tree is seen.
 static const STestTreeSpecies gaasTestTreeSpecies[TEST_TREE_SPECIES][TEST_TREE_SPECIES_AGES] =
 {
-	{ { 2.12f, 1.18f, 83 }, { 4.19f, 2.90f, 591 }, { 6.43f, 4.27f, 1759 } },  //Oak.
-	{ { 2.11f, 0.71f, 29 }, { 4.95f, 1.81f, 268 }, { 8.71f, 3.23f, 1343 } },  //Birch.
+	{ { 2.32f, 1.13f, 63 }, { 5.12f, 2.20f, 232 }, { 8.18f, 3.85f, 1016 } },  //Oak.
+	{ { 2.32f, 0.49f, 24 }, { 5.91f, 1.79f, 143 }, { 11.12f, 3.32f, 854 } },  //Birch.
 	{ { 2.34f, 1.12f, 114 }, { 7.59f, 3.34f, 1476 }, { 16.62f, 6.62f, 10506 } },  //Fir.
-	{ { 1.87f, 1.49f, 116 }, { 3.49f, 3.00f, 761 }, { 5.06f, 4.35f, 2153 } },  //Willow.
-	{ { 0.48f, 0.36f, 311 }, { 0.96f, 0.66f, 1347 }, { 1.40f, 0.97f, 2906 } },  //Bush.
-	{ { 1.52f, 0.89f, 38 }, { 3.36f, 2.34f, 517 }, { 5.12f, 3.47f, 1392 } },  //Cherry.
+	{ { 2.38f, 1.13f, 73 }, { 5.13f, 2.63f, 673 }, { 8.50f, 4.39f, 2604 } },  //Willow.
+	{ { 0.47f, 0.41f, 213 }, { 0.95f, 0.81f, 1998 }, { 1.42f, 1.16f, 6357 } },  //Bush.
+	{ { 1.82f, 0.80f, 32 }, { 3.80f, 1.84f, 313 }, { 5.97f, 2.92f, 950 } },  //Cherry.
+	{ { 2.76f, 1.20f, 72 }, { 6.41f, 2.53f, 422 }, { 10.56f, 3.53f, 1227 } },  //Plane.
+	{ { 4.22f, 0.96f, 162 }, { 11.76f, 2.02f, 1150 }, { 22.21f, 2.84f, 4994 } },  //Poplar.
+	{ { 2.23f, 0.88f, 57 }, { 7.51f, 2.19f, 484 }, { 17.01f, 3.81f, 3084 } },  //Pine.
+	{ { 2.73f, 0.98f, 55 }, { 7.37f, 2.40f, 452 }, { 13.60f, 3.72f, 1846 } },  //Ginkgo.
 };
 
 
@@ -95,11 +101,13 @@ void TestTreeSpeciesPreset(void)
 	ObjectsInit();
 	pTree = OPMalloc<CMeshTree>();
 	AssertString("Species", pTree->GetPresetsName());
-	AssertInt(6, pTree->NumPresets());
+	AssertInt(TEST_TREE_SPECIES, pTree->NumPresets());
 	AssertString("Oak", pTree->GetPresetName(0));
 	AssertString("Bush", pTree->GetPresetName(4));
 	AssertString("Cherry", pTree->GetPresetName(5));
-	AssertNull((void*)GetTreeSpecies(6));
+	AssertString("Plane", pTree->GetPresetName(6));
+	AssertString("Ginkgo", pTree->GetPresetName(9));
+	AssertNull((void*)GetTreeSpecies(TEST_TREE_SPECIES));
 	AssertNull((void*)GetTreeSpecies(-1));
 
 	pTree->SetParameterValue(MTS_Age, 9);
@@ -127,7 +135,7 @@ void TestTreeSpeciesPreset(void)
 	{
 		AssertDouble(pOther->GetParameterValue(i), pTree->GetParameterValue(i), 9);
 	}
-	pTree->UsePreset(6);
+	pTree->UsePreset(TEST_TREE_SPECIES);
 	pTree->UsePreset(-1);
 	AssertDouble(pOther->GetParameterValue(MTS_Angle), pTree->GetParameterValue(MTS_Angle), 9);
 
@@ -141,7 +149,7 @@ void TestTreeSpeciesPreset(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each species grows taller and wider with age, within its own range: a
-// fir is narrow and an oak broad, and a bush is low.
+// poplar is narrow and an oak broad, and a bush is low.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeSpeciesGrown(void)
@@ -186,7 +194,43 @@ void TestTreeSpeciesGrown(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A willow's branches hang to the ground, and none grows under it.
+// Whatever its seed is, each species grows on and is never a stump: a
+// branch shed is one of many, not a limb the rest of the tree was on.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeSpeciesSeeds(void)
+{
+	Ptr<CMeshTree>		pTree;
+	STestTreeSpecies	asMeasure[2];
+	int32				iSpecies;
+	int32				iSeed;
+	int32				i;
+
+	ObjectsInit();
+	for (iSpecies = 0; iSpecies < NumTreeSpecies(); iSpecies++)
+	{
+		for (iSeed = 1; iSeed <= TEST_TREE_SPECIES_SEEDS; iSeed++)
+		{
+			for (i = 0; i < 2; i++)
+			{
+				pTree = TestTreeSpeciesMake(iSpecies, gaiTestTreeSpeciesAges[i]);
+				pTree->SetParameterValue(MTS_Seed, iSeed);
+				asMeasure[i] = TestTreeSpeciesMeasure(pTree);
+			}
+			AssertTrue(asMeasure[1].fHeight > asMeasure[0].fHeight * 1.5f);
+			AssertTrue(asMeasure[1].fHeight > asMeasure[1].fSpread);
+			AssertTrue(asMeasure[1].iBranches > asMeasure[0].iBranches * 2);
+		}
+	}
+	pTree = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Branches that hang reach the ground, and none grows under it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeSpeciesGround(void)
@@ -197,6 +241,9 @@ void TestTreeSpeciesGround(void)
 
 	ObjectsInit();
 	pTree = TestTreeSpeciesMake(3, 18);
+	pTree->SetParameterValue(MTS_Trunk, 0.48);
+	pTree->SetParameterValue(MTS_Angle, 50.0);
+	pTree->SetParameterValue(MTS_Rise, -0.22);
 	pTree->Grow();
 	fLowest = 100.0f;
 	for (i = 1; i < pTree->GetGrowth()->NumPoints(); i++)
@@ -213,7 +260,8 @@ void TestTreeSpeciesGround(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every species has a bark and a leaf of its own.  Its blossom is
+// Every species has a bark and a leaf of its own, and its leaf is greener
+// than its bark, but for a ginkgo's, which is gold.  Its blossom is
 // TestMeshFlowers'.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -248,7 +296,7 @@ void TestTreeSpeciesMaterials(void)
 			}
 			aafGreen[iSlot][iSpecies] = fSum;
 		}
-		AssertTrue(aafGreen[PSL_Leaf][iSpecies] > aafGreen[PSL_Stem][iSpecies]);
+		AssertBool(iSpecies != TEST_TREE_SPECIES_GINKGO, aafGreen[PSL_Leaf][iSpecies] > aafGreen[PSL_Stem][iSpecies]);
 		for (i = 0; i < iSpecies; i++)
 		{
 			AssertFalse(aafGreen[PSL_Leaf][iSpecies] == aafGreen[PSL_Leaf][i]);
@@ -257,6 +305,63 @@ void TestTreeSpeciesMaterials(void)
 	}
 	pMaterial = NULL;
 	pTree = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//The share of a bark's surface that's nearer in colour to a shade than to another.
+static float32 TestTreeSpeciesShare(Ptr<CSolidTexture> pBark, const SSolidShade* psShade, const SSolidShade* psOther)
+{
+	SSolidSample	sSample;
+	SFloat32Vec3	sAt;
+	SFloat32Vec3	sNormal;
+	float32			fBetween;
+	int32			iNear;
+	int32			i;
+
+	sNormal.Init(0.0f, 0.0f, 1.0f);
+	fBetween = (psShade->uiRed + psOther->uiRed) / 510.0f;
+	iNear = 0;
+	for (i = 0; i < 4000; i++)
+	{
+		sAt.Init(0.0137f * (i % 63), 0.0071f * i, 0.3f);
+		pBark->Sample(&sAt, &sNormal, 0.0f, &sSample);
+		iNear += ((sSample.sColour.x > fBetween) == (psShade->uiRed > psOther->uiRed)) ? 1 : 0;
+	}
+	return iNear / 4000.0f;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A birch is mostly white with some dark marks, and a cherry is mostly its
+// own colour.  A flat plate has a middle that's its own colour, as a tall
+// one has.  A plane has some of the oldest of its bark and more that's
+// fresher.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeSpeciesBarks(void)
+{
+	const SSolidBark*	psBark;
+	SSolidBark			sFlat = { { 200, 200, 200 }, { 40, 40, 40 }, { 0.6f, 0.06f, 0.2f }, 0.0f, 0.0f, 0.0f, 0.0f };
+	SSolidBark			sTall = { { 200, 200, 200 }, { 40, 40, 40 }, { 0.06f, 0.6f, 0.2f }, 0.0f, 0.0f, 0.0f, 0.0f };
+	float32				fShare;
+
+	ObjectsInit();
+	psBark = &GetTreeSpecies(1)->sStem;
+	fShare = TestTreeSpeciesShare(MakeSolidBark(LT_Transient, psBark, 1), &psBark->sPlate, &psBark->sFurrow);
+	AssertTrue((fShare > 0.6f) && (fShare < 0.95f));
+	psBark = &GetTreeSpecies(5)->sStem;
+	fShare = TestTreeSpeciesShare(MakeSolidBark(LT_Transient, psBark, 1), &psBark->sPlate, &psBark->sFurrow);
+	AssertTrue((fShare > 0.6f) && (fShare < 0.95f));
+
+	AssertTrue(TestTreeSpeciesShare(MakeSolidBark(LT_Transient, &sFlat, 1), &sFlat.sPlate, &sFlat.sFurrow) > 0.5f);
+	AssertTrue(TestTreeSpeciesShare(MakeSolidBark(LT_Transient, &sTall, 1), &sTall.sPlate, &sTall.sFurrow) > 0.5f);
+
+	psBark = &GetTreeSpecies(6)->sStem;
+	fShare = TestTreeSpeciesShare(MakeSolidBark(LT_Transient, psBark, 1), &psBark->sPlate, &psBark->sFurrow);
+	AssertTrue((fShare > 0.35f) && (fShare < 0.8f));
 	ObjectsFlush();
 	ObjectsKill();
 }
@@ -313,8 +418,10 @@ void TestTreeSpecies(void)
 
 	TestTreeSpeciesPreset();
 	TestTreeSpeciesGrown();
+	TestTreeSpeciesSeeds();
 	TestTreeSpeciesGround();
 	TestTreeSpeciesMaterials();
+	TestTreeSpeciesBarks();
 	if (getenv("SPECIES_FILE") != NULL)
 	{
 		TestTreeSpeciesFile();

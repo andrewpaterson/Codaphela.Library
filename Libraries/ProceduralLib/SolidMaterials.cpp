@@ -306,9 +306,81 @@ static void SolidMaterialShade(Ptr<CSolidRamp> pRamp, float32 fValue, const SSol
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A colour some of the way from one shade to another.
+//
+//////////////////////////////////////////////////////////////////////////
+static SSolidShade SolidMaterialBetween(const SSolidShade* psFrom, const SSolidShade* psTo, float32 fShare)
+{
+	SSolidShade	sShade;
+
+	sShade.uiRed = SolidMaterialShaded(psFrom->uiRed, 1.0f - fShare) + SolidMaterialShaded(psTo->uiRed, fShare);
+	sShade.uiGreen = SolidMaterialShaded(psFrom->uiGreen, 1.0f - fShare) + SolidMaterialShaded(psTo->uiGreen, fShare);
+	sShade.uiBlue = SolidMaterialShaded(psFrom->uiBlue, 1.0f - fShare) + SolidMaterialShaded(psTo->uiBlue, fShare);
+	return sShade;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A smooth bark's colours with a fine grain over them, and their edges
+// bent by a noise.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSolidTexture> SolidMaterialSmoothBark(ELifetime eLifetime, Ptr<CSolidTexture> pColours, float32 fSize, float32 fWander, uint32 uiSeed)
+{
+	Ptr<CSolidRamp>	pGrain;
+
+	pGrain = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 4, uiSeed + 1, fSize * 0.5f));
+	SolidMaterialKey(pGrain, 0.30f, 196, 194, 188, 1.0f, 1.0f, 1.0f);
+	SolidMaterialKey(pGrain, 0.65f, 255, 255, 255, 1.0f, 1.0f, 1.0f);
+	return OLMalloc<CSolidMerge>(eLifetime, SM_Multiply, OLMalloc<CSolidWarp>(eLifetime, pColours, SolidMaterialNoise(eLifetime, FN_Sum, 4, uiSeed + 2, fSize * 1.2f), fWander), pGrain);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each cell is where a flake came off, all of it as long ago: a quarter of
+// them are the oldest.  The two ages between are yellower than a blend of
+// the others would be.  A flake is a step in the bark, lowest where it's
+// freshest.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSolidTexture> MakeSolidFlakingBark(ELifetime eLifetime, const SSolidBark* psBark, uint32 uiSeed)
+{
+	Ptr<CSolidCells>	pCells;
+	Ptr<CSolidRamp>		pFlakes;
+	SSolidShade			sOlder;
+	SSolidShade			sNewer;
+
+	sOlder = SolidMaterialBetween(&psBark->sFurrow, &psBark->sPlate, 0.42f);
+	sNewer = SolidMaterialBetween(&psBark->sFurrow, &psBark->sPlate, 0.74f);
+	sOlder.uiBlue = SolidMaterialShaded(sOlder.uiBlue, 0.88f);
+	sNewer.uiBlue = SolidMaterialShaded(sNewer.uiBlue, 0.88f);
+
+	pCells = OLMalloc<CSolidCells>(eLifetime, SC_Cell, uiSeed);
+	pCells->mfScale = psBark->afSize[0];
+	pFlakes = OLMalloc<CSolidRamp>(eLifetime, pCells);
+	SolidMaterialShade(pFlakes, 0.00f, &psBark->sFurrow, 1.0f, psBark->fDepth, 0.05f, 0.1f);
+	SolidMaterialShade(pFlakes, 0.24f, &psBark->sFurrow, 1.0f, psBark->fDepth, 0.05f, 0.1f);
+	SolidMaterialShade(pFlakes, 0.24f, &sOlder, 1.0f, psBark->fDepth * 0.6f, 0.05f, 0.1f);
+	SolidMaterialShade(pFlakes, 0.50f, &sOlder, 1.0f, psBark->fDepth * 0.6f, 0.05f, 0.1f);
+	SolidMaterialShade(pFlakes, 0.50f, &sNewer, 1.0f, psBark->fDepth * 0.3f, 0.05f, 0.1f);
+	SolidMaterialShade(pFlakes, 0.76f, &sNewer, 1.0f, psBark->fDepth * 0.3f, 0.05f, 0.1f);
+	SolidMaterialShade(pFlakes, 0.76f, &psBark->sPlate, 1.0f, 0.0f, 0.05f, 0.1f);
+	SolidMaterialShade(pFlakes, 1.00f, &psBark->sPlate, 1.0f, 0.0f, 0.05f, 0.1f);
+	return SolidMaterialSmoothBark(eLifetime, pFlakes, psBark->afSize[0], psBark->fWander, uiSeed);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Bricks for plates, as nothing else is longer one way than another: tall
 // ones are an oak's ridges and flat ones a birch's marks.  All of it is
 // bent by a noise, so no edge is straight.
+//
+// A plate slopes down to its furrows over a quarter of whichever is less,
+// how far across it is or how high, so that a flat one has a middle.  A
+// smooth bark's marks don't slope at all.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSolidTexture> MakeSolidBark(ELifetime eLifetime, const SSolidBark* psBark, uint32 uiSeed)
@@ -318,6 +390,12 @@ Ptr<CSolidTexture> MakeSolidBark(ELifetime eLifetime, const SSolidBark* psBark, 
 	Ptr<CSolidTexture>	pBark;
 	SFloat32Vec3		sSize;
 	float32				fPlain;
+	float32				fSlope;
+
+	if (psBark->eKind == SBK_Flakes)
+	{
+		return MakeSolidFlakingBark(eLifetime, psBark, uiSeed);
+	}
 
 	sSize.Init(psBark->afSize[0], psBark->afSize[1], psBark->afSize[2]);
 	pPlates = OLMalloc<CSolidRamp>(eLifetime, OLMalloc<CSolidBricks>(eLifetime, SB_Brick, &sSize, psBark->fFurrow, 0.5f, uiSeed));
@@ -330,11 +408,17 @@ Ptr<CSolidTexture> MakeSolidBark(ELifetime eLifetime, const SSolidBark* psBark, 
 		SolidMaterialShade(pPlates, 1.0f, &psBark->sFurrow, 1.0f, 0.0f, 0.0f, 0.0f);
 	}
 
+	if (psBark->eKind == SBK_Marks)
+	{
+		return SolidMaterialSmoothBark(eLifetime, pPlates, psBark->afSize[0], psBark->fWander, uiSeed);
+	}
+
 	pFurrow = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 1, 0.03f));
 	SolidMaterialShade(pFurrow, 0.3f, &psBark->sFurrow, 0.8f, 0.0f, 0.0f, 0.0f);
 	SolidMaterialShade(pFurrow, 0.7f, &psBark->sFurrow, 1.2f, 0.0f, 0.0f, 0.0f);
 
-	pBark = SolidMaterialBlocks(eLifetime, pPlates, pFurrow, OLMalloc<CSolidBricks>(eLifetime, SB_Inside, &sSize, psBark->fFurrow, 0.5f, uiSeed), psBark->afSize[0] * 0.25f, uiSeed + 2);
+	fSlope = ((sSize.x < sSize.y) ? sSize.x : sSize.y) * 0.25f;
+	pBark = SolidMaterialBlocks(eLifetime, pPlates, pFurrow, OLMalloc<CSolidBricks>(eLifetime, SB_Inside, &sSize, psBark->fFurrow, 0.5f, uiSeed), fSlope, uiSeed + 2);
 	return OLMalloc<CSolidWarp>(eLifetime, pBark, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 3, psBark->afSize[0] * 3.0f), psBark->fWander);
 }
 

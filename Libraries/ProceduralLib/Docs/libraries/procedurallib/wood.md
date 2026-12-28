@@ -98,8 +98,8 @@ quarter as many leaves.
 
 ### Species
 
-[`CMeshTree`]'s presets are six species: oak, birch, fir, willow, bush and cherry ([`TreeSpecies.h`]). Each is an
-[`SPlantSpecies`]:
+[`CMeshTree`]'s presets are ten species: oak, birch, fir, willow, bush, cherry, plane, poplar, pine and ginkgo
+([`TreeSpecies.h`]). Each is an [`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
 - its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
@@ -109,18 +109,33 @@ quarter as many leaves.
 
 Choosing one leaves the tree's age, its seed, how many trees there are, the sun and the leaves' and blossom's limits as
 they were.
-The numbers were set by looking at the trees they make, not from measured ones. At 12 and 18 years, with seed 1:
+The numbers were set by looking at the trees they make, at 10 to 30 years and with several seeds, not from measured
+ones (2026-12-28). With each of 16 seeds a species grows on from 4 years to at least 20, and none dies back to a stump.
+At 12 and 18 years, with seed 1:
 
 | Species | Height | Spread | Branches |
 |---|---|---|---|
-| Oak | 4.2, 6.4 | 2.9, 4.3 | 591, 1,759 |
-| Birch | 5.0, 8.7 | 1.8, 3.2 | 268, 1,343 |
+| Oak | 5.1, 8.2 | 2.2, 3.9 | 232, 1,016 |
+| Birch | 5.9, 11.1 | 1.8, 3.3 | 143, 854 |
 | Fir | 7.6, 16.6 | 3.3, 6.6 | 1,476, 10,506 |
-| Willow | 3.5, 5.1 | 3.0, 4.4 | 761, 2,153 |
-| Bush | 1.0, 1.4 | 0.7, 1.0 | 1,347, 2,906 |
-| Cherry | 3.4, 5.1 | 2.3, 3.5 | 517, 1,392 |
+| Willow | 5.1, 8.5 | 2.6, 4.4 | 673, 2,604 |
+| Bush | 0.9, 1.4 | 0.8, 1.2 | 1,998, 6,357 |
+| Cherry | 3.8, 6.0 | 1.8, 2.9 | 313, 950 |
+| Plane | 6.4, 10.6 | 2.5, 3.5 | 422, 1,227 |
+| Poplar | 11.8, 22.2 | 2.0, 2.8 | 1,150, 4,994 |
+| Pine | 7.5, 17.0 | 2.2, 3.8 | 484, 3,084 |
+| Ginkgo | 7.4, 13.6 | 2.4, 3.7 | 452, 1,846 |
 
-The cherry is in blossom, [flowers](leaves.md#flowers) round the joints that have leaves. Any tree may be.
+The cherry is in blossom, [flowers](leaves.md#flowers) round the joints that would have leaves, and has no leaves yet.
+Any tree may be in blossom. A willow's leaf is a whole hanging twig: a long stalk with
+[leaflets](leaves.md#a-leafs-outline) along it. Its branches go up, and only the twigs hang.
+
+A bark is one of three kinds ([`ESolidBark`]): plates with furrows between, as an oak's; smooth with marks across it, as
+a birch's and a cherry's; or in flakes, as a plane's. A plate slopes down to its furrows over a quarter of its shorter
+side. Until 2026-12-28 it was a quarter of how far across it was, so a birch's flat plates were all slope and it came
+out grey.
+
+`SiberCity/Tools/TreeBuilder` draws the species with a path tracer, for a look at one with all its leaves.
 
 ### What it measured
 

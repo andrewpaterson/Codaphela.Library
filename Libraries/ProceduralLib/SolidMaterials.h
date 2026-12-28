@@ -39,7 +39,16 @@ struct SSolidShade
 };
 
 
-//A bark: plates with furrows between, or with none, some of them dark marks, as a birch's.
+//What a bark is made of.
+enum ESolidBark
+{
+	SBK_Plates,  //Plates with furrows between, or with none.
+	SBK_Marks,  //Smooth, of the plates' colour, with marks of the furrows' across it, as a birch's: some of the plates, sharp at their edges.
+	SBK_Flakes,  //Smooth, in patches where flakes have come off, as a plane's: from the furrows' colour where it's oldest to the plates' where it's freshest.
+};
+
+
+//A bark.  Its plates are as an oak's ridges when they're tall, and a birch's marks when they're flat.
 struct SSolidBark
 {
 	SSolidShade	sPlate;
@@ -49,6 +58,7 @@ struct SSolidBark
 	float32		fDepth;  //and how deep.
 	float32		fWander;  //How far the plates' edges are bent.
 	float32		fMarks;  //The share of the plates that are of the furrows' colour.
+	ESolidBark	eKind = SBK_Plates;  //One in flakes has no furrows and no marks, and its flakes are as large as a plate is across.
 };
 
 
