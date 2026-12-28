@@ -169,6 +169,7 @@ public:
 	void		Move(uint16 uiHousehold, uint16 uiDwelling);
 
 protected:
+	void		LeaveDwelling(uint16 uiHousehold);
 	void		StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
 };
 

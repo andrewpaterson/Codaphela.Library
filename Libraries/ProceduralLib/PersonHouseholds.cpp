@@ -154,7 +154,7 @@ uint16 CHouseholds::GetMember(uint16 uiHousehold, uint8 uiMember)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// People uiFirst and on live in a home that nobody does yet.
+// People uiFirst and on live in a home that nobody does yet, or somewhere else than in the town if uiDwelling is BEHAVIOUR_NONE.
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney)
@@ -170,7 +170,10 @@ uint16 CHouseholds::Add(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32
 	{
 		SetNext((uint16)(uiFirst + ui), (ui + 1 < uiPeople) ? (uint16)(uiFirst + ui + 1) : (uint16)BEHAVIOUR_NONE);
 	}
-	GetDwelling(uiDwelling)->uiHousehold = (uint16)(NumHouseholds() - 1);
+	if (uiDwelling != BEHAVIOUR_NONE)
+	{
+		GetDwelling(uiDwelling)->uiHousehold = (uint16)(NumHouseholds() - 1);
+	}
 	return (uint16)(NumHouseholds() - 1);
 }
 
@@ -222,7 +225,7 @@ uint16 CHouseholds::Open(uint16 uiDwelling, uint16 uiNow)
 	uint16	uiHousehold;
 	uint8	ui;
 
-	for (uiHousehold = 0; (uiHousehold < NumHouseholds()) && (Get(uiHousehold)->uiDwelling != BEHAVIOUR_NONE); uiHousehold++)
+	for (uiHousehold = 0; (uiHousehold < NumHouseholds()) && ((Get(uiHousehold)->uiDwelling != BEHAVIOUR_NONE) || (Get(uiHousehold)->uiPeople != 0)); uiHousehold++)
 	{
 	}
 	if (uiHousehold == NumHouseholds())
@@ -243,12 +246,26 @@ uint16 CHouseholds::Open(uint16 uiDwelling, uint16 uiNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nobody lives there then.  A household may have none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::LeaveDwelling(uint16 uiHousehold)
+{
+	if (Get(uiHousehold)->uiDwelling != BEHAVIOUR_NONE)
+	{
+		GetDwelling(Get(uiHousehold)->uiDwelling)->uiHousehold = BEHAVIOUR_NONE;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Everyone has left it, and its home's to let.  The others keep their numbers.
 //
 //////////////////////////////////////////////////////////////////////////
 void CHouseholds::Close(uint16 uiHousehold)
 {
-	GetDwelling(Get(uiHousehold)->uiDwelling)->uiHousehold = BEHAVIOUR_NONE;
+	LeaveDwelling(uiHousehold);
 	StartHousehold(Get(uiHousehold), BEHAVIOUR_NONE, BEHAVIOUR_NONE, 0, 0);
 }
 
@@ -588,7 +605,15 @@ int32 CHouseholds::GetDeposit(uint16 uiDwelling) { return GetDwelling(uiDwelling
 // Rent, or what it takes to keep their own home up and to pay for it.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CHouseholds::GetWeeksCost(uint16 uiHousehold) { return (int32)GetDwelling(Get(uiHousehold)->uiDwelling)->uiRent + ((Get(uiHousehold)->iLoan > 0) ? Get(uiHousehold)->uiLoanWeek : 0); }
+int32 CHouseholds::GetWeeksCost(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	int32		iRent;
+
+	psHousehold = Get(uiHousehold);
+	iRent = (psHousehold->uiDwelling != BEHAVIOUR_NONE) ? (int32)GetDwelling(psHousehold->uiDwelling)->uiRent : 0;
+	return iRent + ((psHousehold->iLoan > 0) ? psHousehold->uiLoanWeek : 0);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -707,7 +732,7 @@ void CHouseholds::Move(uint16 uiHousehold, uint16 uiDwelling)
 	SHousehold*	psHousehold;
 
 	psHousehold = Get(uiHousehold);
-	GetDwelling(psHousehold->uiDwelling)->uiHousehold = BEHAVIOUR_NONE;
+	LeaveDwelling(uiHousehold);
 	psHousehold->uiDwelling = uiDwelling;
 	psHousehold->uiWeeksOwed = 0;
 	psHousehold->uiMoves = (uint8)(psHousehold->uiMoves + 1);

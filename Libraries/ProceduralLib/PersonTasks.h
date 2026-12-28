@@ -157,6 +157,7 @@ enum EPersonTask
 	PTA_Haul,			//Crates, from one of a place's rounds to another.
 	PTA_SellTickets,	//To whoever goes by, for as long as their shift is.
 	PTA_MindPlatform,	//By their post until whoever knows the way has them up on it, and again after that.
+	PTA_TakeTrain,		//Out of the town, that they were only visiting.  They're had up on the platform too.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,

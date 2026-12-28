@@ -541,7 +541,7 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		return;
 	}
-	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) && (GetCreature(uiWho)->uiAge == CAG_Grown) && ((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > HEAR_DAYS * MINUTES_IN_DAY) && !IsWorkOfficeNear(uiWho))
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) && (GetCreature(uiWho)->uiAge == CAG_Grown) && ((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > HEAR_DAYS * MINUTES_IN_DAY) && HasHome(uiWho) && !IsWorkOfficeNear(uiWho))
 	{
 		AskForWork(uiWho);
 		return;

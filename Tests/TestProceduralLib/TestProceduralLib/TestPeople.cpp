@@ -105,6 +105,45 @@ static void TestPersonLoans(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Somebody who lives elsewhere has a household, with no home, and it isn't taken for one that there's nobody in.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestHouseholdElsewhere(void)
+{
+	Ptr<CHouseholds>	pHouseholds;
+
+	pHouseholds = OPMalloc<CHouseholds>((uint16)2, (uint16)3);
+	ORoot()->Add(pHouseholds);
+	pHouseholds->GetDwelling(0)->uiRent = 10;
+	pHouseholds->GetDwelling(1)->uiRent = 20;
+	AssertInt(0, pHouseholds->Add(0, 0, 1, 100));
+	AssertInt(1, pHouseholds->Add(BEHAVIOUR_NONE, 1, 1, 50));
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->Get(1)->uiDwelling);
+	AssertInt(1, pHouseholds->Get(1)->uiFirst);
+	AssertInt(50, pHouseholds->Get(1)->iMoney);
+	AssertInt(0, pHouseholds->GetWeeksCost(1));
+	AssertInt(10, pHouseholds->GetWeeksCost(0));
+	AssertInt(2, pHouseholds->Open(1, 0));
+
+	//Closed, its number's another's.
+	pHouseholds->Close(1);
+	AssertInt(0, pHouseholds->GetDwelling(0)->uiHousehold);
+	pHouseholds->Close(2);
+	AssertInt(1, pHouseholds->Open(1, 0));
+
+	//They come to live here.
+	AssertInt(3, pHouseholds->Add(BEHAVIOUR_NONE, 2, 1, 50));
+	pHouseholds->Close(0);
+	pHouseholds->Move(3, 0);
+	AssertInt(3, pHouseholds->GetDwelling(0)->uiHousehold);
+	AssertInt(10, pHouseholds->GetWeeksCost(3));
+	pHouseholds = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Rent, what's owed, and which way they go on the ladder.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1122,6 +1161,8 @@ static void TestPersonAtStation(void)
 		AssertTrue(IsStationTask(auiTasks[iTask]));
 		AssertFalse(IsDriverTask(auiTasks[iTask]));
 		AssertTrue(IsTaskOutdoors(auiTasks[iTask]));
+		AssertTrue(IsTaskOutdoors(PTA_TakeTrain));
+		AssertFalse(IsWorkTask(PTA_TakeTrain));
 
 		AssertTrue(BeginTask(&pWorld, 5, auiTasks[iTask], ITEM_NONE));
 		iAway = 0;
@@ -1610,6 +1651,7 @@ void TestPeople(void)
 	TestPersonNursery();
 	TestNeededAtHome();
 	TestPersonHauling();
+	TestHouseholdElsewhere();
 	TestPersonAtStation();
 	TestPersonDeliveries();
 	TestPersonThefts();

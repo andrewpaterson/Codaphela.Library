@@ -943,6 +943,13 @@ static const STaskStep gasPersonBeCarried[] =
 };
 
 
+static const STaskStep gasPersonTakeTrain[] =
+{
+	{ TA_Go,	PAT_Station,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	600 },
+};
+
+
 //On their feet all day, but for something to eat.
 static const STaskStep gasPersonAtStation[] =
 {
@@ -1258,6 +1265,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "moving goods",	TASK_STEPS(gasPersonHaul) },
 	{ "selling tickets",	TASK_STEPS(gasPersonAtStation) },
 	{ "minding a platform",	TASK_STEPS(gasPersonAtStation) },
+	{ "going home by train",	TASK_STEPS(gasPersonTakeTrain) },
 };
 
 
@@ -1402,6 +1410,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_DriveBus:
 	case PTA_SellTickets:
 	case PTA_MindPlatform:
+	case PTA_TakeTrain:
 		return true;
 	default:
 		return false;
