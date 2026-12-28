@@ -514,6 +514,10 @@ bool CCreatureWorld::Reconsider(uint16 uiWho)
 	}
 	sStrong = sWant;
 	sStrong.uiStrength = 255;
+	if (psNow->sReason.uiLevel != BL_Reaction)
+	{
+		sStrong.sReason.uiLevel = BL_Reaction;		//However badly they want what they're at.
+	}
 	return mpSteps->BreakIn(this, uiWho, &sStrong) && Begin(uiWho, &sWant);
 }
 
