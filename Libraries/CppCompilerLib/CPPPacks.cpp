@@ -560,6 +560,7 @@ CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
 // to be given.  NULL if it can't be added.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: an element added, checked and cleared, as CVulkanDevice::AddLater does with its own: what they fill in differs.
 static SCPPExpandedArgument* AddExpandedArgument(CArrayCPPExpandedArguments* pasExpanded, CCPPSyntax* pcArgument, bool bExpanded)
 {
 	SCPPExpandedArgument*	psExpanded;
