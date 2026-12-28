@@ -116,6 +116,7 @@ enum EPersonTask
 	PTA_Bank,			//With the cash that there's too much of at home, or for some.
 	PTA_Deliver,		//What their work sends out, to one place and then another, and back.
 	PTA_Collect,		//Rubbish, from one place after another, into what they drive.
+	PTA_PatrolFar,		//Of streets farther from where they work, by car.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -201,6 +202,7 @@ enum EPersonAt
 	PAT_Meeting,		//Where they're to meet whom the task's about.
 	PAT_Stop,			//The next place that they've something to see to for their work, away from it.  A task can't go on without one.
 	PAT_Vehicle,		//By what they drive for their work, or where they are if they've nothing to take to it.
+	PAT_FarBeat,		//Somewhere in the streets that nobody else patrols, another each time.
 	PAT_Own = CAT_Own + 32,
 };
 

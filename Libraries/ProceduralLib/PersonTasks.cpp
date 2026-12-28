@@ -772,6 +772,22 @@ static const STaskStep gasPersonCollect[] =
 };
 
 
+static const STaskStep gasPersonPatrolFar[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_FarBeat,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	12 },
+	{ TA_Go,	PAT_FarBeat,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	12 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	6 },
+	{ TA_Go,	PAT_FarBeat,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	12 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	15 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
@@ -849,6 +865,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "going to the bank",	TASK_STEPS(gasPersonBank) },
 	{ "delivering",	TASK_STEPS(gasPersonDeliver) },
 	{ "collecting rubbish",	TASK_STEPS(gasPersonCollect) },
+	{ "patrolling by car",	TASK_STEPS(gasPersonPatrolFar) },
 };
 
 
@@ -868,7 +885,7 @@ bool IsWorkTask(uint16 uiTask)
 // Out for most of the day with what they drive for their work.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect); }
+bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect) || (uiTask == PTA_PatrolFar); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -963,6 +980,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Bank:
 	case PTA_Deliver:
 	case PTA_Collect:
+	case PTA_PatrolFar:
 		return true;
 	default:
 		return false;

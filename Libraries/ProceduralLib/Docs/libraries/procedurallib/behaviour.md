@@ -330,6 +330,7 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   ([`CPersonWorld::MayTakePost`]).
 - `PTA_Collect`: the same with rubbish. At each of three stops they take a sack out of the bins ([`CPersonWorld::Collect`])
   to what they drive (`PAT_Vehicle`).
+- `PTA_PatrolFar`: an officer's `PTA_Patrol` by car, of three places farther off that the town picks (`PAT_FarBeat`).
 
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
 
