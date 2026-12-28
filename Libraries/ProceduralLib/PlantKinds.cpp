@@ -589,6 +589,205 @@ static const SGeneratorValue gasMaizeShape[] =
 	{ MPS_PetalRows,		4.0 },
 };
 
+//A tuft of blades that turn from green to rust, and stems with wedges of rusty spikelets hanging from them.
+static const SGeneratorValue gasRedGrassShape[] =
+{
+	{ MPS_Size,				1.0 },
+	{ MPS_Stems,			46.0 },
+	{ MPS_Spread,			0.09 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.0035 },
+	{ MPS_Lean,				13.0 },
+	{ MPS_Bend,				24.0 },
+	{ MPS_Steps,			8.0 },
+	{ MPS_Leaves,			24.0 },
+	{ MPS_LeafSize,			0.62 },
+	{ MPS_LeafAngle,		46.0 },
+	{ MPS_TopAngle,			10.0 },
+	{ MPS_TopSize,			1.0 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeavesTo,			0.06 },
+	{ MPS_LeafWidth,		0.025 },
+	{ MPS_LeafWidest,		0.3 },
+	{ MPS_LeafFold,			30.0 },
+	{ MPS_LeafCurl,			60.0 },
+	{ MPS_LeafRows,			6.0 },
+	{ MPS_Flowers,			4.0 },
+	{ MPS_FlowersFrom,		0.74 },
+	{ MPS_FlowerStalk,		0.06 },
+	{ MPS_FlowerAngle,		95.0 },
+	{ MPS_FlowerSize,		0.1 },
+	{ MPS_Petals,			7.0 },
+	{ MPS_PetalsOpen,		26.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.13 },
+	{ MPS_PetalWidest,		0.35 },
+	{ MPS_PetalPoint,		2.0 },
+	{ MPS_PetalRows,		3.0 },
+};
+
+//A dome of stiff straight spines all ways, with thin straw heads above it.
+static const SGeneratorValue gasSpinifexShape[] =
+{
+	{ MPS_Size,				1.0 },
+	{ MPS_Stems,			60.0 },
+	{ MPS_Spread,			0.3 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.002 },
+	{ MPS_Lean,				26.0 },
+	{ MPS_Bend,				6.0 },
+	{ MPS_Steps,			4.0 },
+	{ MPS_Leaves,			60.0 },
+	{ MPS_LeafSize,			0.46 },
+	{ MPS_LeafAngle,		88.0 },
+	{ MPS_TopAngle,			2.0 },
+	{ MPS_TopSize,			1.1 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeavesTo,			0.04 },
+	{ MPS_LeafDroop,		0.0 },
+	{ MPS_LeafWidth,		0.014 },
+	{ MPS_LeafWidest,		0.2 },
+	{ MPS_LeafPoint,		1.5 },
+	{ MPS_LeafFold,			70.0 },
+	{ MPS_LeafCurl,			6.0 },
+	{ MPS_LeafRows,			2.0 },
+	{ MPS_Flowers,			9.0 },
+	{ MPS_FlowersFrom,		0.75 },
+	{ MPS_FlowerStalk,		0.02 },
+	{ MPS_FlowerAngle,		34.0 },
+	{ MPS_FlowerSize,		0.045 },
+	{ MPS_Petals,			3.0 },
+	{ MPS_PetalsOpen,		16.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.16 },
+	{ MPS_PetalRows,		2.0 },
+};
+
+//Thin upright blades under long white plumes that stream over from the tops of the stems.
+static const SGeneratorValue gasFeatherGrassShape[] =
+{
+	{ MPS_Size,				0.8 },
+	{ MPS_Stems,			70.0 },
+	{ MPS_Spread,			0.1 },
+	{ MPS_Height,			1.0 },
+	{ MPS_Thickness,		0.003 },
+	{ MPS_Lean,				9.0 },
+	{ MPS_Bend,				14.0 },
+	{ MPS_Steps,			6.0 },
+	{ MPS_Leaves,			26.0 },
+	{ MPS_LeafSize,			0.55 },
+	{ MPS_LeafAngle,		40.0 },
+	{ MPS_TopAngle,			8.0 },
+	{ MPS_TopSize,			1.0 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeavesTo,			0.05 },
+	{ MPS_LeafWidth,		0.012 },
+	{ MPS_LeafWidest,		0.3 },
+	{ MPS_LeafFold,			40.0 },
+	{ MPS_LeafCurl,			30.0 },
+	{ MPS_LeafRows,			5.0 },
+	{ MPS_Flowers,			3.0 },
+	{ MPS_FlowersFrom,		0.9 },
+	{ MPS_FlowerStalk,		0.0 },
+	{ MPS_FlowerAngle,		32.0 },
+	{ MPS_FlowerSize,		0.5 },
+	{ MPS_Petals,			1.0 },
+	{ MPS_PetalsOpen,		24.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.02 },
+	{ MPS_PetalWidest,		0.6 },
+	{ MPS_PetalCurl,		60.0 },
+	{ MPS_PetalRows,		8.0 },
+};
+
+//A mown lawn: a thick mat of fine dark blades, all cut to one height.
+static const SGeneratorValue gasKentuckyBluegrassShape[] =
+{
+	{ MPS_Size,				0.075 },
+	{ MPS_Stems,			400.0 },
+	{ MPS_Spread,			3.3 },
+	{ MPS_Height,			0.2 },
+	{ MPS_Thickness,		0.01 },
+	{ MPS_Lean,				12.0 },
+	{ MPS_Steps,			1.0 },
+	{ MPS_Leaves,			30.0 },
+	{ MPS_LeafSize,			0.8 },
+	{ MPS_LeafAngle,		48.0 },
+	{ MPS_TopAngle,			6.0 },
+	{ MPS_TopSize,			0.9 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeafDroop,		0.0 },
+	{ MPS_LeafWidth,		0.05 },
+	{ MPS_LeafWidest,		0.6 },
+	{ MPS_LeafPoint,		0.5 },
+	{ MPS_LeafFold,			35.0 },
+	{ MPS_LeafCurl,			22.0 },
+	{ MPS_LeafRows,			2.0 },
+};
+
+//Thin wiry stems with short fine blades, and a hand of four or five thin fingers at the top of each.
+static const SGeneratorValue gasBermudaGrassShape[] =
+{
+	{ MPS_Size,				0.22 },
+	{ MPS_Stems,			260.0 },
+	{ MPS_Spread,			1.0 },
+	{ MPS_Height,			0.8 },
+	{ MPS_Thickness,		0.006 },
+	{ MPS_Lean,				24.0 },
+	{ MPS_Bend,				-14.0 },
+	{ MPS_Steps,			5.0 },
+	{ MPS_Leaves,			14.0 },
+	{ MPS_LeafSize,			0.42 },
+	{ MPS_LeafAngle,		58.0 },
+	{ MPS_TopAngle,			24.0 },
+	{ MPS_TopSize,			0.6 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeavesTo,			0.5 },
+	{ MPS_LeafTurn,			176.0 },
+	{ MPS_LeafWidth,		0.065 },
+	{ MPS_LeafWidest,		0.2 },
+	{ MPS_LeafPoint,		1.6 },
+	{ MPS_LeafFold,			25.0 },
+	{ MPS_LeafCurl,			20.0 },
+	{ MPS_LeafRows,			3.0 },
+	{ MPS_Flowers,			1.0 },
+	{ MPS_FlowerStalk,		0.0 },
+	{ MPS_FlowerSize,		0.26 },
+	{ MPS_Petals,			5.0 },
+	{ MPS_PetalsOpen,		58.0 },
+	{ MPS_Centre,			0.0 },
+	{ MPS_PetalWidth,		0.06 },
+	{ MPS_PetalWidest,		0.5 },
+	{ MPS_PetalCurl,		24.0 },
+	{ MPS_PetalRows,		4.0 },
+};
+
+//A lawn of broad flat blades with blunt ends, in fans along low thick runners.
+static const SGeneratorValue gasStAugustineGrassShape[] =
+{
+	{ MPS_Size,				0.17 },
+	{ MPS_Stems,			150.0 },
+	{ MPS_Spread,			1.4 },
+	{ MPS_Height,			0.4 },
+	{ MPS_Thickness,		0.016 },
+	{ MPS_Lean,				34.0 },
+	{ MPS_Bend,				-20.0 },
+	{ MPS_Steps,			3.0 },
+	{ MPS_Leaves,			6.0 },
+	{ MPS_LeafSize,			0.72 },
+	{ MPS_LeafAngle,		62.0 },
+	{ MPS_TopAngle,			26.0 },
+	{ MPS_TopSize,			0.8 },
+	{ MPS_LeavesFrom,		0.0 },
+	{ MPS_LeafTurn,			172.0 },
+	{ MPS_LeafWidth,		0.11 },
+	{ MPS_LeafWidest,		0.6 },
+	{ MPS_LeafPoint,		0.45 },
+	{ MPS_LeafFold,			30.0 },
+	{ MPS_LeafCurl,			38.0 },
+	{ MPS_LeafRows,			5.0 },
+};
+
 
 static const SPlantFlower gsDaisyFlower = { { { 236, 236, 228 }, { 214, 214, 206 }, 0.2f }, { { 226, 176, 40 }, { 168, 116, 22 }, { 0.16f, 0.16f, 0.16f }, 0.03f, 0.02f, 0.03f, 0.0f } };
 static const SPlantFlower gsFoxgloveFlower = { { { 172, 74, 148 }, { 206, 130, 188 }, 0.25f }, { { 224, 206, 214 }, { 128, 40, 96 }, { 0.3f, 0.3f, 0.3f }, 0.06f, 0.0f, 0.05f, 0.0f } };
@@ -601,6 +800,10 @@ static const SPlantFlower gsPampasGrassFlower = { { { 238, 230, 208 }, { 222, 20
 static const SPlantFlower gsWheatFlower = { { { 216, 178, 88 }, { 188, 146, 62 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsFountainGrassFlower = { { { 206, 170, 160 }, { 178, 136, 130 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsMaizeFlower = { { { 206, 184, 112 }, { 178, 150, 84 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsRedGrassFlower = { { { 146, 78, 58 }, { 114, 58, 46 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsSpinifexFlower = { { { 216, 190, 124 }, { 186, 156, 96 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsFeatherGrassFlower = { { { 240, 238, 228 }, { 224, 220, 204 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsBermudaGrassFlower = { { { 128, 104, 104 }, { 98, 76, 82 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 
 
 static const SPlantHabitat gsReedsHabitat = { "Most of the world", "Temperate to tropical, in full sun", "Wetland, in water as deep as a metre" };
@@ -619,6 +822,12 @@ static const SPlantHabitat gsFountainGrassHabitat = { "East and tropical Africa 
 static const SPlantHabitat gsPapyrusHabitat = { "Africa", "Tropical to subtropical, in full sun", "Swamps, and the shallow edges of lakes and rivers" };
 static const SPlantHabitat gsBlueFescueHabitat = { "France, Italy, Spain and Switzerland", "Dry and sunny", "Poor soil that drains well" };
 static const SPlantHabitat gsMaizeHabitat = { "Only farms, and first in southern Mexico", "Warm, without frost, in full sun", "Rich moist soil that drains well" };
+static const SPlantHabitat gsRedGrassHabitat = { "Africa, Asia and Australia", "Temperate to tropical, and it bears drought", "Grassland and open woodland, on sand to heavy clay" };
+static const SPlantHabitat gsSpinifexHabitat = { "Mainland Australia", "Dry, with 200 to 400 mm of rain a year", "Sandy soil, under mallee or in open hummock grassland" };
+static const SPlantHabitat gsFeatherGrassHabitat = { "Hungary and Slovakia to Mongolia", "Dry", "Steppe, on sandy ground" };
+static const SPlantHabitat gsKentuckyBluegrassHabitat = { "Europe, north Asia and the mountains of north-west Africa", "Cool and moist", "Meadows and lawns, on fertile soil that drains well" };
+static const SPlantHabitat gsBermudaGrassHabitat = { "Europe, Africa, Asia and Australia", "Warm to tropical, in full sun, and brown in a cold or dry season", "Lawns and bare ground, with roots to 2 m for a drought" };
+static const SPlantHabitat gsStAugustineGrassHabitat = { "Both sides of the Atlantic Ocean", "Tropical to subtropical", "Most soils, from acid to limy, and warm lawns" };
 
 
 static const SPlantSpecies gasPlantKinds[] =
@@ -722,6 +931,36 @@ static const SPlantSpecies gasPlantKinds[] =
 		"Maize", GENERATOR_VALUES(gasMaizeShape), { 0.6f },
 		{ { 120, 150, 66 }, { 150, 170, 96 }, { 0.5f, 0.16f, 0.5f }, 0.01f, 0.0f, 0.0f, 0.0f },
 		{ { 74, 124, 44 }, { 148, 176, 98 }, 0.4f }, &gsMaizeFlower, "Zea mays", &gsMaizeHabitat,
+	},
+	{
+		"Red grass", GENERATOR_VALUES(gasRedGrassShape), { 0.6f },
+		{ { 176, 120, 74 }, { 146, 92, 58 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 104, 128, 82 }, { 142, 138, 84 }, 0.3f }, &gsRedGrassFlower, "Themeda triandra", &gsRedGrassHabitat,
+	},
+	{
+		"Spinifex", GENERATOR_VALUES(gasSpinifexShape), { 0.6f },
+		{ { 206, 184, 124 }, { 176, 152, 96 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 104, 126, 82 }, { 142, 150, 104 }, 0.25f }, &gsSpinifexFlower, "Triodia scariosa", &gsSpinifexHabitat,
+	},
+	{
+		"Feather grass", GENERATOR_VALUES(gasFeatherGrassShape), { 0.6f },
+		{ { 158, 160, 104 }, { 132, 134, 84 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 104, 126, 72 }, { 138, 150, 98 }, 0.3f }, &gsFeatherGrassFlower, "Stipa pennata", &gsFeatherGrassHabitat,
+	},
+	{
+		"Kentucky bluegrass", GENERATOR_VALUES(gasKentuckyBluegrassShape), { 0.5f },
+		{ { 84, 124, 58 }, { 66, 102, 46 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 48, 96, 42 }, { 84, 128, 64 }, 0.3f }, NULL, "Poa pratensis", &gsKentuckyBluegrassHabitat,
+	},
+	{
+		"Bermuda grass", GENERATOR_VALUES(gasBermudaGrassShape), { 0.6f },
+		{ { 138, 146, 92 }, { 112, 118, 74 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 92, 130, 74 }, { 132, 156, 104 }, 0.3f }, &gsBermudaGrassFlower, "Cynodon dactylon", &gsBermudaGrassHabitat,
+	},
+	{
+		"St Augustine grass", GENERATOR_VALUES(gasStAugustineGrassShape), { 0.35f },
+		{ { 142, 160, 88 }, { 116, 132, 70 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
+		{ { 66, 118, 50 }, { 112, 152, 80 }, 0.35f }, NULL, "Stenotaphrum secundatum", &gsStAugustineGrassHabitat,
 	},
 };
 

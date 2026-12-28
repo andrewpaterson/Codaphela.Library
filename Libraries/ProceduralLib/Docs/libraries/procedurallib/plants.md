@@ -51,7 +51,7 @@ Each is on a stalk, a tube of the stem's material. On a stem of no height the st
 
 ## Kinds
 
-The generator's presets are twenty kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. 16 of
+The generator's presets are 26 kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. 22 of
 them are species, with a Latin name and a habitat. The grass, the fern, the leafy plant and the palm are general ones
 and have neither. They were set by looking at the plants they make, the species beside photographs. With seed 1, the
 faces counted once and not for a leaf's other side:
@@ -78,6 +78,12 @@ faces counted once and not for a leaf's other side:
 | Papyrus | 2.4 | 1.5 | 34,960 |
 | Blue fescue | 0.18 | 0.35 | 4,800 |
 | Maize | 2.3 | 0.88 | 1,022 |
+| Red grass | 1.1 | 0.73 | 40,480 |
+| Spinifex | 1.1 | 0.81 | 35,640 |
+| Feather grass | 1.1 | 0.62 | 39,760 |
+| Kentucky bluegrass | 0.07 | 0.3 | 55,200 |
+| Bermuda grass | 0.22 | 0.34 | 59,800 |
+| St Augustine grass | 0.15 | 0.36 | 20,100 |
 
 The species' habitats, as [the trees'](wood.md#species) are:
 
@@ -99,9 +105,16 @@ The species' habitats, as [the trees'](wood.md#species) are:
 | Papyrus | *Cyperus papyrus* | Africa | Tropical to subtropical, in full sun | Swamps, and the shallow edges of lakes and rivers |
 | Blue fescue | *Festuca glauca* | France, Italy, Spain and Switzerland | Dry and sunny | Poor soil that drains well |
 | Maize | *Zea mays* | Only farms, and first in southern Mexico | Warm, without frost, in full sun | Rich moist soil that drains well |
+| Red grass | *Themeda triandra* | Africa, Asia and Australia | Temperate to tropical, and it bears drought | Grassland and open woodland, on sand to heavy clay |
+| Spinifex | *Triodia scariosa* | Mainland Australia | Dry, with 200 to 400 mm of rain a year | Sandy soil, under mallee or in open hummock grassland |
+| Feather grass | *Stipa pennata* | Hungary and Slovakia to Mongolia | Dry | Steppe, on sandy ground |
+| Kentucky bluegrass | *Poa pratensis* | Europe, north Asia and the mountains of north-west Africa | Cool and moist | Meadows and lawns, on fertile soil that drains well |
+| Bermuda grass | *Cynodon dactylon* | Europe, Africa, Asia and Australia | Warm to tropical, in full sun, and brown in a cold or dry season | Lawns and bare ground, with roots to 2 m for a drought |
+| St Augustine grass | *Stenotaphrum secundatum* | Both sides of the Atlantic Ocean | Tropical to subtropical | Most soils, from acid to limy, and warm lawns |
 
 A grass with a plume has its blades round the foot of each stem and many small flowers up its end, without stalks. A
-hydrangea's ball is many small flowers on stalks of one length.
+hydrangea's ball is many small flowers on stalks of one length. A lawn grass is a round patch, with as many short
+stems as there may be spread over it. It has no runners.
 
 Choosing one keeps the seed and the leaves' and flowers' limits.
 

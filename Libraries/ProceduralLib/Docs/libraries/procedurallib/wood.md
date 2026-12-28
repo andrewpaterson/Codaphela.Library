@@ -99,8 +99,8 @@ quarter as many leaves.
 ### Species
 
 [`CMeshTree`]'s presets are 36 species ([`TreeSpecies.h`]): the ten it had, and the others from a list of fifty well
-known trees, bushes and grasses (2026-12-28). The rest of the fifty are [plants](plants.md#kinds). Each is an
-[`SPlantSpecies`]:
+known trees, bushes and grasses (2026-12-28). The rest of the fifty are [plants](plants.md#kinds), with six more
+grasses. Each is an [`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
 - its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
