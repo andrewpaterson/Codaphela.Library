@@ -40,6 +40,71 @@ static void TestPersonTasks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A home that's bought: only for those with the deposit, and paid for a week at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonLoans(void)
+{
+	Ptr<CHouseholds>	pHouseholds;
+	uint16				ui;
+
+	pHouseholds = OPMalloc<CHouseholds>((uint16)3, (uint16)2);
+	ORoot()->Add(pHouseholds);
+	for (ui = 0; ui < 3; ui++)
+	{
+		pHouseholds->GetDwelling(ui)->uiRung = (uint8)(ui / 2);
+		pHouseholds->GetDwelling(ui)->uiBeds = 1;
+	}
+	pHouseholds->GetDwelling(2)->uiRent = 10;
+	pHouseholds->GetDwelling(2)->iPrice = 80000;
+	AssertInt(80000 / 100 * HOME_DEPOSIT, pHouseholds->GetDeposit(2));
+	AssertInt(0, pHouseholds->GetDeposit(1));
+	AssertInt(0, pHouseholds->Add(0, 0, 1, 0));
+	pHouseholds->Earn(0, pHouseholds->GetDeposit(2) - 1);
+	AssertInt(BEHAVIOUR_NONE, pHouseholds->FindOnLadder(0, true));
+	AssertInt(RW_Paid, pHouseholds->PayRent(0));
+	pHouseholds->Earn(0, 1);
+	AssertInt(2, pHouseholds->FindOnLadder(0, true));
+	AssertInt(RW_Paid, pHouseholds->PayRent(0));
+	pHouseholds->Earn(0, 10 * RENT_WEEKS_SAVED);
+	AssertInt(RW_CanMoveUp, pHouseholds->PayRent(0));
+	pHouseholds->Move(0, 2);
+	AssertInt(1, pHouseholds->Add(0, 1, 1, 0));
+
+	//It takes HOME_LOAN_WEEKS weeks, and one that's missed is paid with the next.
+	pHouseholds->Get(0)->iMoney = 250;
+	pHouseholds->SetLoan(0, HOME_LOAN_WEEKS * 100);
+	AssertInt(110, pHouseholds->GetWeeksCost(0));
+	AssertTrue(pHouseholds->PayLoan(0));
+	AssertTrue(pHouseholds->PayLoan(0));
+	AssertInt(50, pHouseholds->Get(0)->iMoney);
+	AssertTrue(pHouseholds->PayLoan(0));
+	AssertInt(1, pHouseholds->Get(0)->uiLoanMissed);
+	pHouseholds->Earn(0, 150);
+	AssertTrue(pHouseholds->PayLoan(0));
+	AssertInt(0, pHouseholds->Get(0)->uiLoanMissed);
+	AssertInt((HOME_LOAN_WEEKS - 4) * 100, pHouseholds->Get(0)->iLoan);
+	for (ui = 1; ui < LOAN_WEEKS_MISSED; ui++)
+	{
+		AssertTrue(pHouseholds->PayLoan(0));
+	}
+	AssertFalse(pHouseholds->PayLoan(0));
+	pHouseholds->Earn(0, HOME_LOAN_WEEKS * 100);
+	pHouseholds->SetLoan(0, 150);
+	pHouseholds->Get(0)->uiLoanWeek = 100;
+	AssertTrue(pHouseholds->PayLoan(0));
+	AssertTrue(pHouseholds->PayLoan(0));
+	AssertTrue(pHouseholds->PayLoan(0));
+	AssertInt(0, pHouseholds->Get(0)->iLoan);
+	AssertInt(HOME_LOAN_WEEKS * 100 - 150, pHouseholds->Get(0)->iMoney);
+	AssertInt(10, pHouseholds->GetWeeksCost(0));
+	pHouseholds = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Rent, what's owed, and which way they go on the ladder.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1431,6 +1496,7 @@ void TestPeople(void)
 
 	TestPersonTasks();
 	TestPersonHouseholds();
+	TestPersonLoans();
 	TestPersonCash();
 	TestPersonDress();
 	TestPersonMoney();

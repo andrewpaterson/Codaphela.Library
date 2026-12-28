@@ -255,6 +255,7 @@ enum EMoneyWith
 	MW_City,		//The town itself.
 	MW_Shops,		//None that's known, such as for what somebody takes along to eat.
 	MW_Repairers,	//The same, for what's kept up.
+	MW_Bank,		//What's lent for a home, and paid back.
 	MW_Person,		//Someone else, who has it from them or gives it to them.
 };
 
@@ -319,6 +320,9 @@ public:
 	CHouseholds*		GetHouseholds(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
+	bool				IsSavingForHome(uint16 uiHousehold);
+	bool				BuyHome(uint16 uiHousehold, uint16 uiDwelling);
+	void				SellHome(uint16 uiHousehold);
 	SHousehold*			GetHouseholdOf(uint16 uiWho);
 	void				MakeNature(uint16 uiWho);
 	uint16				AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
@@ -399,6 +403,8 @@ public:
 	virtual void		ThingsChanged(uint16 uiHousehold);
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 	virtual void		MoneyMoved(uint16 uiHousehold, uint16 uiWho, int32 iMoney, EMoneyWith eWith);
+	virtual void		HomeTraded(uint16 uiDwelling, int32 iMoney);
+	virtual bool		IsLoanToBeHad(uint16 uiHousehold, int32 iMoney);
 
 	uint64				GetThings(uint16 uiHousehold);
 	uint64				GetThingsOf(uint16 uiHousehold, uint16 uiOwner);

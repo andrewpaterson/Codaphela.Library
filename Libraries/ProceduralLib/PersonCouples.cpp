@@ -447,6 +447,7 @@ uint16 CPersonWorld::GetWayFrom(uint16 uiDwelling, uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // The nearest to where the two of them work, with as few beds too many as there can be.  Both are the same one if somebody's alone.
+// It's one that's let: they save together before they buy.
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 CPersonWorld::FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost, uint16 uiWho, uint16 uiOther)
@@ -462,7 +463,7 @@ uint16 CPersonWorld::FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost
 	for (ui = 0; ui < mpHouseholds->NumDwellings(); ui++)
 	{
 		psDwelling = mpHouseholds->GetDwelling(ui);
-		if ((psDwelling->uiHousehold != BEHAVIOUR_NONE) || (psDwelling->uiRung != uiRung) || (psDwelling->uiBeds < uiPeople) || ((int32)psDwelling->uiRent > iRentMost) || IsPromised(ui))
+		if ((psDwelling->uiHousehold != BEHAVIOUR_NONE) || (psDwelling->uiRung != uiRung) || (psDwelling->uiBeds < uiPeople) || (psDwelling->iPrice != 0) || ((int32)psDwelling->uiRent > iRentMost) || IsPromised(ui))
 		{
 			continue;
 		}
@@ -842,7 +843,11 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	}
 	ChangeHome(uiWho, uiTo);
 
-	iSharers = (psFrom->uiPeople == 0) ? 1 : iSharers;
+	if (psFrom->uiPeople == 0)
+	{
+		iSharers = 1;
+		SellHome(uiFrom);
+	}
 	iMoney = psFrom->iMoney / iSharers;
 	uiDebt = (uint16)(psFrom->uiDebt / iSharers);
 	uiAtHome = (uint16)(psFrom->uiAtHome / iSharers);

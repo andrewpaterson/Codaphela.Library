@@ -67,6 +67,7 @@
     <ClCompile Include="MeshScatter.cpp" />
     <ClCompile Include="MeshTile.cpp" />
     <ClCompile Include="MeshWood.cpp" />
+    <ClCompile Include="PersonHomes.cpp" />
     <ClCompile Include="PersonHouseholds.cpp" />
     <ClCompile Include="PersonTasks.cpp" />
     <ClCompile Include="PersonBelongings.cpp" />

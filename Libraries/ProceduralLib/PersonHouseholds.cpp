@@ -55,6 +55,8 @@ void CHouseholds::Init(uint16 uiDwellings, uint16 uiWhos)
 		psDwelling->uiRent = 0;
 		psDwelling->uiBeds = 0;
 		psDwelling->uiRung = 0;
+		psDwelling->uiPad = 0;
+		psDwelling->iPrice = 0;
 	}
 	mauiNext.Init();
 	mauiNext.GrowToAtLeastNumElements(uiWhos);
@@ -191,6 +193,10 @@ void CHouseholds::StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uin
 	psHousehold->uiMoves = 0;
 	psHousehold->uiLooked = 0;
 	psHousehold->uiDebt = 0;
+	psHousehold->iLoan = 0;
+	psHousehold->uiLoanWeek = 0;
+	psHousehold->uiLoanMissed = 0;
+	psHousehold->uiPad = 0;
 	for (ui = 0; ui < PCH_Num; ui++)
 	{
 		psHousehold->auiClaimed[ui] = 0;
@@ -309,9 +315,9 @@ void CHouseholds::Leave(uint16 uiHousehold, uint16 uiWho, uint16 uiNow)
 // Into the bank.
 //
 //////////////////////////////////////////////////////////////////////////
-void CHouseholds::Earn(uint16 uiHousehold, uint16 uiMoney)
+void CHouseholds::Earn(uint16 uiHousehold, int32 iMoney)
 {
-	Get(uiHousehold)->iMoney += uiMoney;
+	Get(uiHousehold)->iMoney += iMoney;
 }
 
 
@@ -321,13 +327,13 @@ void CHouseholds::Earn(uint16 uiHousehold, uint16 uiMoney)
 // False if they haven't got it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CHouseholds::Spend(uint16 uiHousehold, uint16 uiMoney)
+bool CHouseholds::Spend(uint16 uiHousehold, int32 iMoney)
 {
-	if (Get(uiHousehold)->iMoney < (int32)uiMoney)
+	if (Get(uiHousehold)->iMoney < (int32)iMoney)
 	{
 		return false;
 	}
-	Get(uiHousehold)->iMoney -= uiMoney;
+	Get(uiHousehold)->iMoney -= iMoney;
 	FitCash(uiHousehold);
 	return true;
 }
@@ -559,7 +565,7 @@ ERentWeek CHouseholds::PayRent(uint16 uiHousehold)
 		return RW_Owed;
 	}
 	uiUp = FindOnLadder(uiHousehold, true);
-	if ((uiUp != BEHAVIOUR_NONE) && (psHousehold->iMoney >= (int32)GetDwelling(uiUp)->uiRent * RENT_WEEKS_SAVED))
+	if ((uiUp != BEHAVIOUR_NONE) && (psHousehold->uiLoanMissed == 0) && (psHousehold->iMoney >= (int32)GetDwelling(uiUp)->uiRent * RENT_WEEKS_SAVED + GetDeposit(uiUp)))
 	{
 		return RW_CanMoveUp;
 	}
@@ -569,12 +575,73 @@ ERentWeek CHouseholds::PayRent(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An empty home of a rung with beds for so many, the first there is from uiFrom
-// on of those with the fewest to spare, so that the bigger ones are left for
-// those who need them.  BEHAVIOUR_NONE if there's none.
+// What they have to have to buy it, 0 for one that's let.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CHouseholds::FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom)
+int32 CHouseholds::GetDeposit(uint16 uiDwelling) { return GetDwelling(uiDwelling)->iPrice / 100 * HOME_DEPOSIT; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rent, or what it takes to keep their own home up and to pay for it.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CHouseholds::GetWeeksCost(uint16 uiHousehold) { return (int32)GetDwelling(Get(uiHousehold)->uiDwelling)->uiRent + ((Get(uiHousehold)->iLoan > 0) ? Get(uiHousehold)->uiLoanWeek : 0); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Paid back over so many weeks from now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHouseholds::SetLoan(uint16 uiHousehold, int32 iLoan)
+{
+	SHousehold*	psHousehold;
+
+	psHousehold = Get(uiHousehold);
+	psHousehold->iLoan = iLoan;
+	psHousehold->uiLoanWeek = (uint16)((iLoan + HOME_LOAN_WEEKS - 1) / HOME_LOAN_WEEKS);
+	psHousehold->uiLoanMissed = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A week's part of it, and one that they missed if they can.  False if they've missed so many that they have to go.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHouseholds::PayLoan(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	int32		iPart;
+
+	psHousehold = Get(uiHousehold);
+	if (psHousehold->iLoan <= 0)
+	{
+		return true;
+	}
+	psHousehold->uiLoanMissed++;
+	iPart = GetSmaller(psHousehold->uiLoanWeek, psHousehold->iLoan);
+	while ((psHousehold->uiLoanMissed > 0) && (iPart > 0) && Spend(uiHousehold, iPart))
+	{
+		psHousehold->uiLoanMissed--;
+		psHousehold->iLoan -= iPart;
+		iPart = GetSmaller(psHousehold->uiLoanWeek, psHousehold->iLoan);
+	}
+	psHousehold->uiLoanMissed = (psHousehold->iLoan == 0) ? (uint8)0 : psHousehold->uiLoanMissed;
+	return psHousehold->uiLoanMissed < LOAN_WEEKS_MISSED;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An empty home of a rung with beds for so many, the first there is from uiFrom
+// on of those with the fewest to spare, so that the bigger ones are left for
+// those who need them.  One that's bought is only for those with iMoney
+// enough for the deposit.  BEHAVIOUR_NONE if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom, int32 iMoney)
 {
 	SDwelling*	psDwelling;
 	uint16		uiDwelling;
@@ -587,7 +654,7 @@ uint16 CHouseholds::FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom)
 	{
 		uiDwelling = (uiDwelling >= NumDwellings()) ? (uint16)0 : uiDwelling;
 		psDwelling = GetDwelling(uiDwelling);
-		if ((psDwelling->uiHousehold == BEHAVIOUR_NONE) && (psDwelling->uiRung == uiRung) && (psDwelling->uiBeds >= uiPeople) && ((uiBest == BEHAVIOUR_NONE) || (psDwelling->uiBeds < GetDwelling(uiBest)->uiBeds)))
+		if ((psDwelling->uiHousehold == BEHAVIOUR_NONE) && (psDwelling->uiRung == uiRung) && (psDwelling->uiBeds >= uiPeople) && (GetDeposit(uiDwelling) <= iMoney) && ((uiBest == BEHAVIOUR_NONE) || (psDwelling->uiBeds < GetDwelling(uiBest)->uiBeds)))
 		{
 			uiBest = uiDwelling;
 			if (psDwelling->uiBeds == uiPeople)
@@ -618,7 +685,7 @@ uint16 CHouseholds::FindOnLadder(uint16 uiHousehold, bool bUp)
 	while (bUp ? (uiRung < LADDER_RUNGS) : (uiRung > 0))
 	{
 		uiRung = bUp ? (uint8)(uiRung + 1) : (uint8)(uiRung - 1);
-		uiFound = FindDwelling(uiRung, psHousehold->uiPeople, psHousehold->uiDwelling);
+		uiFound = FindDwelling(uiRung, psHousehold->uiPeople, psHousehold->uiDwelling, bUp ? psHousehold->iMoney : 0);		//Whoever has to go rents.
 		if (uiFound != BEHAVIOUR_NONE)
 		{
 			return uiFound;

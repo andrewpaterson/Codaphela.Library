@@ -244,7 +244,16 @@ side is the town's: [`CPersonWorld::MoneyMoved`] says whose household it was, ho
 where they are, whoever they work for, their landlord, a lender, the city, shops in general, whoever repairs things, or
 another person, for whom nothing's left to do. Rent's due each week
 ([`CHouseholds::PayRent`]). Those with more than [`PLENTY_RENTS`] weeks' rent and [`PLENTY_MONEY`] over live better than they
-have to: they spend a part of the rest each week ([`CPersonWorld::LiveWell`]) and mind less what something costs. The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
+have to: they spend a part of the rest each week ([`CPersonWorld::LiveWell`]) and mind less what something costs. Those who are saving
+for a car don't, nor do the thrifty while there's a better home than theirs to be had ([`CPersonWorld::IsSavingForHome`]).
+
+A home with a price ([`SDwelling::iPrice`]) belongs to those who live there, and its rent is only what it takes to keep it
+up. Whoever moves up to one needs [`HOME_DEPOSIT`] of 100 of the price, and a bank lends them the rest if the town says that
+there's one that would ([`CPersonWorld::IsLoanToBeHad`]). They pay that back with interest over [`HOME_LOAN_WEEKS`] weeks
+([`CHouseholds::PayLoan`]), and after [`LOAN_WEEKS_MISSED`] weeks that they couldn't they have to go. A home's sold when
+they move or when the last of them goes ([`CPersonWorld::SellHome`]): the bank has what's owed first, and the rest is theirs.
+Who buys and sells is the town's to say ([`CPersonWorld::HomeTraded`]). Couples and those who live alone only look for a home
+that's let. The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
 home on a rung below, and those who've saved [`RENT_WEEKS_SAVED`] weeks of the next rung's rent move up. The bottom rung
 is free, so everyone always has a home. Whoever moves takes the smallest empty home that's big enough
 ([`CHouseholds::FindDwelling`]), so the bigger ones are left for those who need them. Those who are short borrow a

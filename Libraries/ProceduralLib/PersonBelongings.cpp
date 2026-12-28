@@ -279,7 +279,7 @@ int32 CPersonWorld::GetToSpend(uint16 uiHousehold)
 	SHousehold*	psHousehold;
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
-	return (psHousehold->iMoney - (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent * RENT_WEEKS_KEPT - MONEY_KEPT) / MONEY_A_THING;
+	return (psHousehold->iMoney - mpHouseholds->GetWeeksCost(uiHousehold) * RENT_WEEKS_KEPT - MONEY_KEPT) / MONEY_A_THING;
 }
 
 

@@ -255,6 +255,9 @@
     <ClCompile Include="MeshWood.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="PersonHomes.cpp">
+      <Filter>Source\Behaviour\Person\Homes</Filter>
+    </ClCompile>
     <ClCompile Include="PersonHouseholds.cpp">
       <Filter>Source\Behaviour\Person\Households</Filter>
     </ClCompile>

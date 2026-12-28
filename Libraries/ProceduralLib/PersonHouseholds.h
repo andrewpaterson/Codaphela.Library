@@ -43,6 +43,10 @@ enum EPersonChore
 
 #define RENT_WEEKS_OWED		4		//How many weeks' rent they can owe before they have to go.
 #define RENT_WEEKS_SAVED	12		//How many of the next rung's they save before they move up to it.
+#define HOME_DEPOSIT		25		//Of 100 of what a home costs, that whoever buys it has to have.  A bank lends them the rest.
+#define HOME_INTEREST		15		//Of 100 of what's lent, that's paid besides,
+#define HOME_LOAN_WEEKS		60		//in so many weeks.
+#define LOAN_WEEKS_MISSED	4		//How many weeks they can miss before they have to go.
 #define POCKET_LEAST		10		//With less cash than this on them they take some with them from home,
 #define POCKET_FILLED		25		//up to this,
 #define POCKET_MOST			60		//and with more than this they leave the rest there.
@@ -58,9 +62,11 @@ struct SDwelling
 	uint16	uiRent;			//A week.
 	uint8	uiBeds;
 	uint8	uiRung;			//Of the ladder: 0 is free.
+	uint16	uiPad;
+	int32	iPrice;			//What it's bought and sold for, 0 for one that's let.  Its rent is only what it costs to keep up, if it isn't.
 };
 
-DATA_OF_FIXED_WIDTH(SDwelling, 6);
+DATA_OF_FIXED_WIDTH(SDwelling, 12);
 
 
 //Those who share a home, its rent and their money.  Their numbers follow one another.
@@ -84,9 +90,13 @@ struct SHousehold
 	uint32	uiBin;
 	uint32	uiThings;				//The holder of what they own.  It's of the household's number, and stays when there isn't one of it.
 	uint32	uiPledged;				//The same, of what they own that's at a pawn shop.
+	int32	iLoan;					//What they still have to pay a bank for their home,
+	uint16	uiLoanWeek;				//how much of it each week,
+	uint8	uiLoanMissed;			//and for how many weeks they haven't.
+	uint8	uiPad;
 };
 
-DATA_OF_FIXED_WIDTH(SHousehold, 64);
+DATA_OF_FIXED_WIDTH(SHousehold, 72);
 
 
 enum ERentWeek
@@ -131,8 +141,8 @@ public:
 	void		SetNext(uint16 uiWho, uint16 uiNext);
 	uint16		GetMember(uint16 uiHousehold, uint8 uiMember);
 
-	void		Earn(uint16 uiHousehold, uint16 uiMoney);
-	bool		Spend(uint16 uiHousehold, uint16 uiMoney);
+	void		Earn(uint16 uiHousehold, int32 iMoney);
+	bool		Spend(uint16 uiHousehold, int32 iMoney);
 	void		SpendMost(uint16 uiHousehold, uint16 uiMoney);
 	int32		GetInBank(uint16 uiHousehold);
 	uint16		GetPocket(uint16 uiWho);
@@ -147,7 +157,12 @@ public:
 	void		FitCash(uint16 uiHousehold);
 	ERentWeek	PayRent(uint16 uiHousehold);
 
-	uint16		FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom);
+	int32		GetDeposit(uint16 uiDwelling);
+	int32		GetWeeksCost(uint16 uiHousehold);
+	void		SetLoan(uint16 uiHousehold, int32 iLoan);
+	bool		PayLoan(uint16 uiHousehold);
+
+	uint16		FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom, int32 iMoney = 0);
 	uint16		FindOnLadder(uint16 uiHousehold, bool bUp);
 	void		Move(uint16 uiHousehold, uint16 uiDwelling);
 

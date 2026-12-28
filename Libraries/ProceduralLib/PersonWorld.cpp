@@ -346,10 +346,12 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 	eRent = mpHouseholds->PayRent(uiHousehold);
 	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Landlord);
 	iBefore = psHousehold->iMoney;
+	eRent = mpHouseholds->PayLoan(uiHousehold) ? eRent : RW_MustGo;
+	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Bank);
+	iBefore = psHousehold->iMoney;
 	mpHouseholds->SpendMost(uiHousehold, GetCarCost(uiHousehold));
 	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Repairers);
 	PayDebt(uiHousehold);
-	LiveWell(uiHousehold);
 	if (eRent == RW_MustGo)
 	{
 		MoveHome(uiHousehold, false);
@@ -357,6 +359,10 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 	else if (eRent == RW_CanMoveUp)
 	{
 		MoveHome(uiHousehold, true);
+	}
+	else
+	{
+		LiveWell(uiHousehold);
 	}
 	LetBed(uiHousehold);
 }
@@ -369,10 +375,21 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 //////////////////////////////////////////////////////////////////////////
 int32 CPersonWorld::GetPlenty(uint16 uiHousehold)
 {
-	SHousehold*	psHousehold;
+	return mpHouseholds->Get(uiHousehold)->iMoney - mpHouseholds->GetWeeksCost(uiHousehold) * PLENTY_RENTS - PLENTY_MONEY;
+}
 
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	return psHousehold->iMoney - (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent * PLENTY_RENTS - PLENTY_MONEY;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The thrifty do, by whoever's first of them, if there's a better one than theirs to be had.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsSavingForHome(uint16 uiHousehold)
+{
+	uint16	uiFirst;
+
+	uiFirst = mpHouseholds->Get(uiHousehold)->uiFirst;
+	return (uiFirst != BEHAVIOUR_NONE) && (GetScaleSide(GetPerson(uiFirst)->uiScales, PSC_Thrifty) == SS_First) && (mpHouseholds->FindOnLadder(uiHousehold, true) != BEHAVIOUR_NONE);
 }
 
 
@@ -385,13 +402,12 @@ void CPersonWorld::LiveWell(uint16 uiHousehold)
 {
 	int32	iSpent;
 
-	if (IsTimeToBuyCar(uiHousehold))
+	if (IsTimeToBuyCar(uiHousehold) || IsSavingForHome(uiHousehold))
 	{
 		return;		//They keep it for that.
 	}
 	iSpent = GetPlenty(uiHousehold) / PLENTY_PART;
-	iSpent = (iSpent > 0xffff) ? 0xffff : iSpent;
-	if ((iSpent > 0) && mpHouseholds->Spend(uiHousehold, (uint16)iSpent))
+	if ((iSpent > 0) && mpHouseholds->Spend(uiHousehold, iSpent))
 	{
 		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iSpent, MW_Shops);
 	}
@@ -492,7 +508,7 @@ void CPersonWorld::MoveHome(uint16 uiHousehold, bool bUp)
 	uint16		uiWho;
 
 	uiDwelling = mpHouseholds->FindOnLadder(uiHousehold, bUp);
-	if (uiDwelling == BEHAVIOUR_NONE)
+	if ((uiDwelling == BEHAVIOUR_NONE) || !BuyHome(uiHousehold, uiDwelling))
 	{
 		return;
 	}
