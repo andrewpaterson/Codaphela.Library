@@ -1080,6 +1080,9 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		return true;
 	case PAT_Stop:
 		return false;
+	case PAT_Vehicle:
+		psAt->sPlace = GetPlace(uiWho);
+		return true;
 	case PAT_NewHome:
 		return (GetMoveTo(uiWho) != BEHAVIOUR_NONE) && FindDwellingPlace(GetMoveTo(uiWho), &psAt->sPlace);
 	case PAT_Cell:
@@ -1149,6 +1152,8 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_Unload:
 		Unload(uiWho);
 		return true;
+	case PAC_Collect:
+		return Collect(uiWho);
 	case PAC_Lunch:
 		EatLunch(uiWho);
 		return true;
@@ -1308,17 +1313,30 @@ void CPersonWorld::Deliver(uint16 uiWho) { GetPerson(uiWho)->uiAtPost = muiNow; 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Out of the bins where they are, for their work.  Nobody counts it against them that they're away from their post for it either.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::Collect(uint16 uiWho)
+{
+	GetPerson(uiWho)->uiAtPost = muiNow;
+	return mpItems->AddCarried(PIT_Sack, 0, uiWho) != ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Unload(uint16 uiWho)
 {
-	uint32	uiCrate;
+	uint32	uiItem;
 
-	uiCrate = mpItems->FindCarried(uiWho, PIT_Crate);
-	if (uiCrate != ITEM_NONE)
+	uiItem = mpItems->FindCarried(uiWho, PIT_Crate);
+	uiItem = (uiItem != ITEM_NONE) ? uiItem : mpItems->FindCarried(uiWho, PIT_Sack);
+	if (uiItem != ITEM_NONE)
 	{
-		mpItems->Remove(uiCrate);
+		mpItems->Remove(uiItem);
 	}
 }
 

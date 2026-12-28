@@ -749,6 +749,29 @@ static const STaskStep gasPersonDeliver[] =
 };
 
 
+static const STaskStep gasPersonCollect[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_Stop,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_Collect,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	17,	0,	6 },
+	{ TA_Go,	PAT_Vehicle,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	17,	0,	2 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	17,	0,	6 },
+	{ TA_Go,	PAT_Stop,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_Collect,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	17,	0,	6 },
+	{ TA_Go,	PAT_Vehicle,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	17,	0,	2 },
+	{ TA_Go,	PAT_Stop,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_Collect,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	17,	0,	6 },
+	{ TA_Go,	PAT_Vehicle,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	17,	0,	2 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	30 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
@@ -825,6 +848,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "out buying something",	TASK_STEPS(gasPersonBuyThing) },
 	{ "going to the bank",	TASK_STEPS(gasPersonBank) },
 	{ "delivering",	TASK_STEPS(gasPersonDeliver) },
+	{ "collecting rubbish",	TASK_STEPS(gasPersonCollect) },
 };
 
 
@@ -835,8 +859,16 @@ const STaskKind gasPersonTasks[PTA_Num] =
 //////////////////////////////////////////////////////////////////////////
 bool IsWorkTask(uint16 uiTask)
 {
-	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Patrol) || (uiTask == PTA_Deliver);
+	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Patrol) || IsDriverTask(uiTask);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Out for most of the day with what they drive for their work.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -930,6 +962,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_BuyThing:
 	case PTA_Bank:
 	case PTA_Deliver:
+	case PTA_Collect:
 		return true;
 	default:
 		return false;

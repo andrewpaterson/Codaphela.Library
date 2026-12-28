@@ -328,6 +328,8 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   ([`CPersonWorld::Deliver`]). With no stop they stay at their post. Nobody loses the post while they're out on it. They eat a
   packed lunch at a stop if they're hungry (`PAC_Lunch`), and nobody with a baby takes such a post
   ([`CPersonWorld::MayTakePost`]).
+- `PTA_Collect`: the same with rubbish. At each of three stops they take a sack out of the bins ([`CPersonWorld::Collect`])
+  to what they drive (`PAT_Vehicle`).
 
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
 

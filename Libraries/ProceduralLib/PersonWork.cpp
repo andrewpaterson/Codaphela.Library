@@ -192,7 +192,7 @@ void CPersonWorld::FillPost(uint16 uiPost)
 		for (ui = 0; ui < NumPosts(); ui++)
 		{
 			psPost = GetPost(ui);
-			if ((psPost->uiWorkplace != psEmpty->uiWorkplace) || (psPost->uiRank >= psEmpty->uiRank) || (psPost->uiWage == 0) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiTask == PTA_Deliver))
+			if ((psPost->uiWorkplace != psEmpty->uiWorkplace) || (psPost->uiRank >= psEmpty->uiRank) || (psPost->uiWage == 0) || (psPost->uiWho == BEHAVIOUR_NONE) || IsDriverTask(psPost->uiTask))
 			{
 				continue;
 			}
@@ -488,7 +488,7 @@ bool CPersonWorld::ClockOn(uint16 uiWho)
 	}
 	else if (bBack)
 	{
-		bMark = (uiAway > AWAY_MOST) && (psPost->uiTask != PTA_Deliver);
+		bMark = (uiAway > AWAY_MOST) && !IsDriverTask(psPost->uiTask);
 	}
 	else
 	{
@@ -538,7 +538,7 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		psPost->uiMarks--;
 	}
-	if (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Deliver)
+	if (IsDriverTask(mpSteps->Get(uiWho)->sWant.uiTask))
 	{
 		return;
 	}
@@ -714,7 +714,7 @@ bool CPersonWorld::MayTakePost(uint16 uiWho, uint16 uiPost)
 {
 	uint16	uiThem;
 
-	if ((GetPost(uiPost)->uiTask != PTA_Deliver) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
+	if (!IsDriverTask(GetPost(uiPost)->uiTask) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
 	{
 		return true;
 	}

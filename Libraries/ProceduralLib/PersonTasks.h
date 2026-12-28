@@ -115,6 +115,7 @@ enum EPersonTask
 	PTA_BuyThing,		//That isn't food.
 	PTA_Bank,			//With the cash that there's too much of at home, or for some.
 	PTA_Deliver,		//What their work sends out, to one place and then another, and back.
+	PTA_Collect,		//Rubbish, from one place after another, into what they drive.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -167,6 +168,7 @@ enum EPersonAct
 	PAC_Deliver,			//What's in it is there from now on (CPersonWorld::Deliver).
 	PAC_Unload,				//They've no crate any more.
 	PAC_Lunch,				//Whoever's hungry eats what they brought with them.
+	PAC_Collect,			//A sack of what's in the bins there (CPersonWorld::Collect).
 	PAC_Own = CAC_Own + 48,
 };
 
@@ -198,6 +200,7 @@ enum EPersonAt
 	PAT_NewHome,		//Where they're to live.
 	PAT_Meeting,		//Where they're to meet whom the task's about.
 	PAT_Stop,			//The next place that they've something to see to for their work, away from it.  A task can't go on without one.
+	PAT_Vehicle,		//By what they drive for their work, or where they are if they've nothing to take to it.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -245,6 +248,7 @@ extern const STaskKind gsPersonSeekOut;			//CTA_SeekOut, as people do it: they s
 
 
 bool	IsWorkTask(uint16 uiTask);
+bool	IsDriverTask(uint16 uiTask);
 bool	IsDressTask(uint16 uiTask);
 bool	IsTaskIdle(uint16 uiTask);
 bool	IsTaskAtRest(uint16 uiTask);

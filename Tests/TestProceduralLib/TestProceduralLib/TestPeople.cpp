@@ -986,6 +986,9 @@ static void TestPersonDeliveries(void)
 	SPlace					sPost;
 	uint16					uiPost;
 	uint16					ui;
+	int32					iSacks;
+	bool					bHas;
+	bool					bHad;
 
 	pWorld = MakePersonTestWorld(3);
 	pWorld->SetTime(1, 9 * 60);
@@ -1025,6 +1028,25 @@ static void TestPersonDeliveries(void)
 	AssertInt(30, pWorld->GetPlace(5).uiLow);
 	AssertTrue(pWorld->GetCreature(5)->auiLevels[CN_Hunger] > 150);
 	AssertTrue((pWorld->GetPost(uiPost)->uiMarks == 0) || (pWorld->GetPost(uiPost)->uiMarks == POST_MARKS_NEW));
+
+	//Three sacks, and none's left in their hands.
+	pWorld->GetPost(uiPost)->uiTask = PTA_Collect;
+	AssertTrue(IsWorkTask(PTA_Collect));
+	pWorld->GetSteps()->Get(5)->Init();
+	AssertTrue(BeginTask(&pWorld, 5, PTA_Collect, ITEM_NONE));
+	iSacks = 0;
+	bHad = false;
+	for (ui = 0; (ui < 300) && (pWorld->GetSteps()->Get(5)->uiStep < 16); ui++)
+	{
+		pWorld->NextMinute();
+		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		bHas = pWorld->GetItems()->FindCarried(5, PIT_Sack) != ITEM_NONE;
+		iSacks += (bHas && !bHad) ? 1 : 0;
+		bHad = bHas;
+	}
+	AssertInt(3, iSacks);
+	AssertFalse(bHad);
+	AssertInt(30, pWorld->GetPlace(5).uiLow);
 
 	//It's no work for whoever has a baby, though any other is.
 	AssertInt(pWorld->GetPerson(3)->uiHousehold, pWorld->GetPerson(0)->uiHousehold);
