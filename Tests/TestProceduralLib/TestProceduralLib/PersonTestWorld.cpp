@@ -49,6 +49,8 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiLetByBed = BEHAVIOUR_NONE;
 	muiShelf = ITEM_NONE;
 	muiChanges = 0;
+	muiStop = BEHAVIOUR_NONE;
+	muiDelivered = 0;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -254,9 +256,24 @@ bool CPersonTestWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep,
 	case PAT_Outside:
 		psAt->sPlace = GetCreature(uiWho)->sHome;
 		return true;
+	case PAT_Stop:
+		psAt->sPlace.Init(muiStop, 0);
+		return muiStop != BEHAVIOUR_NONE;
 	default:
 		return CPersonWorld::FindAt(uiWho, uiAt, psStep, psAt);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::Deliver(uint16 uiWho)
+{
+	CPersonWorld::Deliver(uiWho);
+	muiDelivered++;
 }
 
 

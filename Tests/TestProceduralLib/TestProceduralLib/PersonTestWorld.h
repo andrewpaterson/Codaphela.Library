@@ -40,6 +40,8 @@ public:
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
 	uint32	muiShelf;							//Of the shop, or ITEM_NONE.
 	uint16	muiChanges;							//How often anybody's things at home have.
+	uint16	muiStop;							//How far along the street the next thing's delivered to, or BEHAVIOUR_NONE.
+	uint16	muiDelivered;						//How many things have been.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -64,6 +66,7 @@ public:
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
 	bool	IsThingFor(uint16 uiHousehold, uint8 uiThing) override;
 	uint32	FindShelf(SPlace sPlace) override;
+	void	Deliver(uint16 uiWho) override;
 	void	ThingsChanged(uint16 uiHousehold) override;
 
 	void	Pass(uint16 uiMinutes);

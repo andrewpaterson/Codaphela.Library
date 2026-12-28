@@ -975,6 +975,69 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever delivers takes a crate to one stop and then to another, and goes back without it.  With nowhere to take it they go nowhere, and
+// the crate isn't left in their arms.  Nobody marks them for having been away with it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonDeliveries(void)
+{
+	static const STimetableEntry	sAlways = { 0, MINUTES_IN_DAY - 1, 0x7f, 0, 0, TIMETABLE_CERTAIN, 0 };
+	Ptr<CPersonTestWorld>	pWorld;
+	SPlace					sPost;
+	uint16					uiPost;
+	uint16					ui;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->SetTime(1, 9 * 60);
+	sPost.Init(30, 0);
+	uiPost = pWorld->AddPost(sPost, &sAlways, 100, PDR_Work, 0);
+	pWorld->GetPost(uiPost)->uiTask = PTA_Deliver;
+	pWorld->GivePost(5, uiPost);
+	AssertTrue(IsWorkTask(PTA_Deliver));
+
+	AssertTrue(BeginTask(&pWorld, 5, PTA_Deliver, ITEM_NONE));
+	PassUntilDone(&pWorld, 5, 100);
+	AssertInt(0, pWorld->muiDelivered);
+	AssertInt(30, pWorld->GetPlace(5).uiLow);
+	AssertInt((int)ITEM_NONE, (int)pWorld->GetItems()->FindCarried(5, PIT_Crate));
+
+	//Out for hours, they eat what they brought with them.
+	pWorld->muiStop = 48;
+	pWorld->GetHouseholdOf(5)->iMoney = 1000;
+	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 90;
+	pWorld->GetSteps()->Get(5)->Init();
+	AssertTrue(BeginTask(&pWorld, 5, PTA_Deliver, ITEM_NONE));
+	for (ui = 0; (ui < 200) && (pWorld->muiDelivered == 0); ui++)
+	{
+		pWorld->NextMinute();
+		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+	}
+	AssertInt(1, pWorld->muiDelivered);
+	AssertInt(48, pWorld->GetPlace(5).uiLow);
+	AssertTrue(pWorld->GetItems()->FindCarried(5, PIT_Crate) != ITEM_NONE);
+	pWorld->muiStop = 40;
+	for (ui = 0; (ui < 200) && (pWorld->GetItems()->FindCarried(5, PIT_Crate) != ITEM_NONE); ui++)
+	{
+		pWorld->NextMinute();
+		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+	}
+	AssertInt(2, pWorld->muiDelivered);
+	AssertInt(30, pWorld->GetPlace(5).uiLow);
+	AssertTrue(pWorld->GetCreature(5)->auiLevels[CN_Hunger] > 150);
+	AssertTrue((pWorld->GetPost(uiPost)->uiMarks == 0) || (pWorld->GetPost(uiPost)->uiMarks == POST_MARKS_NEW));
+
+	//It's no work for whoever has a baby, though any other is.
+	AssertInt(pWorld->GetPerson(3)->uiHousehold, pWorld->GetPerson(0)->uiHousehold);
+	AssertInt(CAG_Baby, pWorld->GetCreature(3)->uiAge);
+	AssertTrue(pWorld->MayTakePost(5, uiPost));
+	AssertFalse(pWorld->MayTakePost(0, uiPost));
+	pWorld->GetPost(uiPost)->uiTask = PTA_Work;
+	AssertTrue(pWorld->MayTakePost(0, uiPost));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whoever robs somebody and is seen is told on, caught, held for some hours and let go.  They're fined if there's no cell.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1358,6 +1421,7 @@ void TestPeople(void)
 	TestPersonWards();
 	TestPersonNursery();
 	TestNeededAtHome();
+	TestPersonDeliveries();
 	TestPersonThefts();
 	TestPersonFights();
 	TestPersonFightsLast();

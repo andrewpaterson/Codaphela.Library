@@ -95,6 +95,8 @@ enum EPersonDuty
 #define WASHING_ENOUGH		9		//Pieces of clothing.
 #define SHOPPING_MEALS		14		//In one bag.
 #define PRICE_OF_MEAL		4		//To cook at home.
+#define LUNCH_HUNGRY		150		//Whoever isn't as hungry as this leaves what they brought with them,
+#define LUNCH_FILLS			150		//and it fills them by this much.
 #define MEALS_FOR_NOTHING	3		//What those with no money are given.
 #define HOLDER_THINGS		0x40	//Kinds of item holder.  A town's own are under these.
 #define HOLDER_PLEDGED		0x41
@@ -303,6 +305,7 @@ public:
 	SPost*				GetPost(uint16 uiPost);
 	uint16				NumPosts(void);
 	virtual void		GivePost(uint16 uiWho, uint16 uiPost);
+	bool				MayTakePost(uint16 uiWho, uint16 uiPost);
 	void				LosePost(uint16 uiWho);
 	bool				IsDue(uint16 uiWho, uint16 uiMinutesSooner);
 	bool				IsAtPost(uint16 uiWho);
@@ -362,6 +365,7 @@ public:
 	virtual bool		GetThingTerms(uint8 uiThing, SThingTerms* psDest);
 	virtual bool		IsThingFor(uint16 uiHousehold, uint8 uiThing);
 	virtual uint32		FindShelf(SPlace sPlace);
+	virtual void		Deliver(uint16 uiWho);
 	virtual void		ThingsChanged(uint16 uiHousehold);
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 
@@ -512,6 +516,8 @@ protected:
 	void				Drop(uint16 uiWho);
 	void				PickUpLitter(uint16 uiWho);
 	bool				EmptyBin(uint16 uiWho);
+	void				Unload(uint16 uiWho);
+	void				EatLunch(uint16 uiWho);
 	void				WashClothes(uint16 uiWho);
 };
 

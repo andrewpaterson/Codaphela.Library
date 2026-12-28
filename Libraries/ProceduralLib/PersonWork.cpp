@@ -166,7 +166,8 @@ void CPersonWorld::LosePost(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // By one of the same workplace and the next rank there is below: the driven first, and among those the one who's been
-// late the least.  Theirs is filled in the same way, and the last one's left empty.
+// late the least.  Whoever delivers has work of another kind, and stays at it.  Theirs is filled in the same way, and the last one's left
+// empty.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FillPost(uint16 uiPost)
@@ -191,7 +192,7 @@ void CPersonWorld::FillPost(uint16 uiPost)
 		for (ui = 0; ui < NumPosts(); ui++)
 		{
 			psPost = GetPost(ui);
-			if ((psPost->uiWorkplace != psEmpty->uiWorkplace) || (psPost->uiRank >= psEmpty->uiRank) || (psPost->uiWage == 0) || (psPost->uiWho == BEHAVIOUR_NONE))
+			if ((psPost->uiWorkplace != psEmpty->uiWorkplace) || (psPost->uiRank >= psEmpty->uiRank) || (psPost->uiWage == 0) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiTask == PTA_Deliver))
 			{
 				continue;
 			}
@@ -487,7 +488,7 @@ bool CPersonWorld::ClockOn(uint16 uiWho)
 	}
 	else if (bBack)
 	{
-		bMark = uiAway > AWAY_MOST;
+		bMark = (uiAway > AWAY_MOST) && (psPost->uiTask != PTA_Deliver);
 	}
 	else
 	{
@@ -511,7 +512,8 @@ bool CPersonWorld::ClockOn(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // Once a day, each in a minute of their own.  A mark's forgotten after some days, and a post is lost by those who are never
-// there or live too far from it now.  Those with none hear of some from somebody, if there's nowhere to ask.
+// there or live too far from it now, though not while they're out on a round for it.  Those with none hear of some from somebody, if
+// there's nowhere to ask.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassDay(uint16 uiWho)
@@ -535,6 +537,10 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	if (((muiDay + uiWho) % FORGET_DAYS == 0) && (psPost->uiMarks > 0) && (psPost->uiMarks != POST_MARKS_NEW))
 	{
 		psPost->uiMarks--;
+	}
+	if (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Deliver)
+	{
+		return;
 	}
 	if (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || (GetDistance(uiWho, GetCreature(uiWho)->sHome, psPost->sPlace) > POST_FAR + EARLY_MOST))
 	{
@@ -701,6 +707,30 @@ bool CPersonWorld::IsNeededAtHome(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nobody who has a baby goes on rounds, as they'd be out for too long.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::MayTakePost(uint16 uiWho, uint16 uiPost)
+{
+	uint16	uiThem;
+
+	if ((GetPost(uiPost)->uiTask != PTA_Deliver) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
+	{
+		return true;
+	}
+	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
+	{
+		if (GetCreature(uiThem)->uiAge == CAG_Baby)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The offer of a place in a queue for work, or ITEM_NONE where there's nowhere to ask, or it's shut.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -757,7 +787,7 @@ uint16 CPersonWorld::FindPost(uint16 uiWho)
 	for (ui = 0; ui < NumPosts(); ui++)
 	{
 		psPost = GetPost(ui);
-		if ((psPost->uiWho != BEHAVIOUR_NONE) || (psPost->uiWage == 0) || (psPost->uiRank > uiRank))
+		if ((psPost->uiWho != BEHAVIOUR_NONE) || (psPost->uiWage == 0) || (psPost->uiRank > uiRank) || !MayTakePost(uiWho, ui))
 		{
 			continue;
 		}

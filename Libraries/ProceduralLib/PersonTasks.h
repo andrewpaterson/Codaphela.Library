@@ -114,6 +114,7 @@ enum EPersonTask
 	PTA_Redeem,			//What they pawned.
 	PTA_BuyThing,		//That isn't food.
 	PTA_Bank,			//With the cash that there's too much of at home, or for some.
+	PTA_Deliver,		//What their work sends out, to one place and then another, and back.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -162,6 +163,10 @@ enum EPersonAct
 	PAC_Redeem,				//Into their hands.  False if they can't.
 	PAC_BuyThing,			//The same.  False if there's nothing there for them.
 	PAC_PutAway,			//Among what their household owns.
+	PAC_Load,				//A crate, into their arms.
+	PAC_Deliver,			//What's in it is there from now on (CPersonWorld::Deliver).
+	PAC_Unload,				//They've no crate any more.
+	PAC_Lunch,				//Whoever's hungry eats what they brought with them.
 	PAC_Own = CAC_Own + 48,
 };
 
@@ -192,6 +197,7 @@ enum EPersonAt
 	PAT_Yard,			//Somewhere near home that a child can play, another each time.
 	PAT_NewHome,		//Where they're to live.
 	PAT_Meeting,		//Where they're to meet whom the task's about.
+	PAT_Stop,			//The next place that they've something to see to for their work, away from it.  A task can't go on without one.
 	PAT_Own = CAT_Own + 32,
 };
 
@@ -206,6 +212,7 @@ enum EPersonItem
 	PIT_Washing,
 	PIT_Drink,			//In its glass.
 	PIT_Valuable,		//Something that's owned: its state says what, by the town's numbers.
+	PIT_Crate,
 	PIT_Own = 32,		//A town's own, its clothes among them.
 };
 

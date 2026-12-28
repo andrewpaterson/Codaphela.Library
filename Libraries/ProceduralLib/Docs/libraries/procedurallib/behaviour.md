@@ -323,6 +323,12 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   enough. What the two do then is the town's to begin.
 - `PTA_PlayOutside`: a child runs about between places near home that the town picks (`PAT_Yard`).
 
+- `PTA_Deliver`: the work of a post whose `uiTask` it is. They load a crate (`PIT_Crate`), take it to one stop and then to
+  another, and go back to their post. The town picks the stops (`PAT_Stop`), and says what bringing something there does
+  ([`CPersonWorld::Deliver`]). With no stop they stay at their post. Nobody loses the post while they're out on it. They eat a
+  packed lunch at a stop if they're hungry (`PAC_Lunch`), and nobody with a baby takes such a post
+  ([`CPersonWorld::MayTakePost`]).
+
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
 
 A town adds the rest: where things are ([`EPersonAt`], by `FindAt`), what an offer costs ([`CPersonWorld::GetPrice`]),

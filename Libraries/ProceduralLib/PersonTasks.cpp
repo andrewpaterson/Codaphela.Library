@@ -729,6 +729,26 @@ static const STaskStep gasPersonBeHeld[] =
 const STaskKind gsPersonSeekOut = { "with someone", TASK_STEPS(gasPersonSeekOut) };
 
 
+//The crate's full on the way out, and empty on the way back.
+static const STaskStep gasPersonDeliver[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_Round,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Load,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	8 },
+	{ TA_Go,	PAT_Stop,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	13,	0,	0 },
+	{ PAC_Deliver,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	13,	0,	8 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	13,	0,	6 },
+	{ TA_Go,	PAT_Stop,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	13,	0,	0 },
+	{ PAC_Deliver,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	13,	0,	8 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	13,	0,	6 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	13,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	13,	0,	4 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	30 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
@@ -804,6 +824,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "getting back what they pawned",	TASK_STEPS(gasPersonRedeem) },
 	{ "out buying something",	TASK_STEPS(gasPersonBuyThing) },
 	{ "going to the bank",	TASK_STEPS(gasPersonBank) },
+	{ "delivering",	TASK_STEPS(gasPersonDeliver) },
 };
 
 
@@ -814,7 +835,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 //////////////////////////////////////////////////////////////////////////
 bool IsWorkTask(uint16 uiTask)
 {
-	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Patrol);
+	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Patrol) || (uiTask == PTA_Deliver);
 }
 
 
@@ -908,6 +929,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Redeem:
 	case PTA_BuyThing:
 	case PTA_Bank:
+	case PTA_Deliver:
 		return true;
 	default:
 		return false;

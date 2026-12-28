@@ -1078,6 +1078,8 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_SeatByThem:
 		psAt->sPlace = GetPlace(uiWho);
 		return true;
+	case PAT_Stop:
+		return false;
 	case PAT_NewHome:
 		return (GetMoveTo(uiWho) != BEHAVIOUR_NONE) && FindDwellingPlace(GetMoveTo(uiWho), &psAt->sPlace);
 	case PAT_Cell:
@@ -1138,6 +1140,17 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return true;
 	case PAC_PickUp:
 		PickUpLitter(uiWho);
+		return true;
+	case PAC_Load:
+		return mpItems->AddCarried(PIT_Crate, 0, uiWho) != ITEM_NONE;
+	case PAC_Deliver:
+		Deliver(uiWho);
+		return true;
+	case PAC_Unload:
+		Unload(uiWho);
+		return true;
+	case PAC_Lunch:
+		EatLunch(uiWho);
 		return true;
 	case PAC_Smoked:
 		GetPerson(uiWho)->uiSmoked = muiNow;
@@ -1286,6 +1299,32 @@ bool CPersonWorld::Unpack(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What somebody has brought in a crate for their work to where they are.  Away from their post on such a round nobody counts it against
+// them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Deliver(uint16 uiWho) { GetPerson(uiWho)->uiAtPost = muiNow; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Unload(uint16 uiWho)
+{
+	uint32	uiCrate;
+
+	uiCrate = mpItems->FindCarried(uiWho, PIT_Crate);
+	if (uiCrate != ITEM_NONE)
+	{
+		mpItems->Remove(uiCrate);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Into the bin at home, or beside it if it's full.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1381,6 +1420,20 @@ bool CPersonWorld::EmptyBin(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::PayFor(uint16 uiWho, uint16 uiMoney) { return mpHouseholds->Pay(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney, IsHome(uiWho)); }
 void CPersonWorld::EarnCash(uint16 uiWho, uint16 uiMoney) { mpHouseholds->EarnCash(GetPerson(uiWho)->uiHousehold, uiWho, uiMoney); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By whoever's out for hours and has it with them.  It costs what a meal at home does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::EatLunch(uint16 uiWho)
+{
+	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, PRICE_OF_MEAL))
+	{
+		Meet(uiWho, CN_Hunger, LUNCH_FILLS);
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////
