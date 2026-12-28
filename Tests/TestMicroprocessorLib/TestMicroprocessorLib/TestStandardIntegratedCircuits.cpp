@@ -832,6 +832,27 @@ void TestStandardClock(void)
 	cBoard.mpcTimeline->RunToTime(20 * CLOCK_HALF_CYCLE);
 	AssertLong(11, pcClock->GetFullTicks());
 	AssertInt(TV_Low, cBoard.Value(pcOut));
+
+	//At another frequency from its next tick, which is already on its way.
+	pcClock->SetFrequency(2 * FREQUENCY_MHZ);
+	AssertLong(5 * CLOCK_HALF_CYCLE, pcClock->GetHalfCycleTime());
+	cBoard.mpcTimeline->RunToTime(CLOCK_HALF_CYCLE);
+	AssertLong(12, pcClock->GetFullTicks());
+	cBoard.mpcTimeline->RunToTime(9 * CLOCK_HALF_CYCLE);
+	AssertLong(12, pcClock->GetFullTicks());
+	cBoard.mpcTimeline->RunToTime(11 * CLOCK_HALF_CYCLE);
+	AssertLong(14, pcClock->GetFullTicks());
+	cBoard.Kill();
+
+	//Its first half cycle too, if it's changed before it starts.
+	cBoard.Init();
+	pcClock = AddClock(&cBoard, &pcOut, &pcOutInverse);
+	pcClock->SetFrequency(2 * FREQUENCY_MHZ);
+	cBoard.Start();
+	cBoard.mpcTimeline->RunToTime(4 * CLOCK_HALF_CYCLE);
+	AssertLong(0, pcClock->GetFullTicks());
+	cBoard.mpcTimeline->RunToTime(2 * CLOCK_HALF_CYCLE);
+	AssertLong(1, pcClock->GetFullTicks());
 	cBoard.Kill();
 
 	//Without power it doesn't tick.

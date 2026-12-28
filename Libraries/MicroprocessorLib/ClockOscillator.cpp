@@ -208,6 +208,19 @@ void CClockOscillator::SetHigh(bool bHigh) { mbHigh = bHigh; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In hertz, from its next tick on: one that is already scheduled stays at
+// its time.  Its initialisation time is half a cycle again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClockOscillator::SetFrequency(float32 fFrequency)
+{
+	miHalfCycleTime = FrequencyToTime(fFrequency) / 2;
+	miInitialisationTime = miHalfCycleTime;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CClockOscillator::GetStateXMLName(void) const { return "ClockOscillatorState"; }

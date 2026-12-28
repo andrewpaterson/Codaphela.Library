@@ -27,6 +27,11 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define CLOCK_OSCILLATOR_TYPE	"Clock"
 
 
+//The frequencies one can have, in hertz.
+#define CLOCK_OSCILLATOR_MIN_FREQUENCY	1.0
+#define CLOCK_OSCILLATOR_MAX_FREQUENCY	999000000000.0
+
+
 //Logicim's ClockOscillator: while powered its output toggles every half cycle, starting low, so the first tick, the
 //initialisation time after the simulation starts, drives it high.  The initialisation time is half a cycle unless
 //given.  A full tick is counted each time the output goes high.  Its power coming starts it from the beginning, as
@@ -64,6 +69,7 @@ public:
 			void					SetFullTicks(int64 iFullTicks);
 			bool					IsHigh(void) const;
 			void					SetHigh(bool bHigh);
+			void					SetFrequency(float32 fFrequency);
 			int64					GetHalfCycleTime(void) const;
 			CClockOscillatorPins*	GetClockOscillatorPins(void);
 
