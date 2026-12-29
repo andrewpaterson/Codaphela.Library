@@ -99,7 +99,7 @@ quarter as many leaves.
 ### Species
 
 [`CMeshTree`]'s presets are 54 species ([`TreeSpecies.h`]): the ten it had, 26 from a list of fifty well known trees,
-bushes and grasses (2026-12-28), and 18 for Gauteng (2026-12-29). The rest of the fifty are
+bushes and grasses (2026-12-28), and 18 for [Gauteng](#places) (2026-12-29). The rest of the fifty are
 [plants](plants.md#kinds), with six more grasses. Each is an [`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
@@ -244,6 +244,30 @@ out grey.
 
 `SiberCity/Tools/TreeBuilder` draws the species with a path tracer, for a look at one with all its leaves.
 
+### Places
+
+[`PlantPlaces.h`] has places and the trees found there today, wild or planted. They're one inside another: southern
+Africa, South Africa, Gauteng, Johannesburg. A tree's habitat says where it's from, and a place says what's there: a
+jacaranda is from South America, and is the commonest tree in Johannesburg's streets.
+
+A place's trees are counted ones, apart for its streets, its parks, its gardens and its nature reserves
+([`EPlantGround`]). Johannesburg's are from a sample of 1,186 trees in J. Freimond's *Quantifying and Mapping Urban
+Ecosystem Services in Johannesburg, South Africa* (MSc, University of the Witwatersrand, 2024,
+<https://hdl.handle.net/10539/42130>), appendix F, for the 139 kinds named to a species. A wider place has the trees of
+the places in it, so Gauteng's are only Johannesburg's until another of its cities is added.
+
+- [`CanChoosePlace`] is whether a place can be where something is: a province or a city, with a count in it. A region
+  and a country are too wide to have trees of their own.
+- [`GetPlaceTrees`] gives the species of the library that are on a kind of ground there, and how many were counted.
+- [`PickPlaceTree`] picks one of them, as often as it was counted.
+
+The 18 species were chosen by how many were counted. The library has these shares of all the trees that were:
+
+| | Streets | Parks | Gardens | Reserves |
+|---|---|---|---|---|
+| With 36 species | 45% | 7% | 4% | 3% |
+| With 54 species | 69% | 47% | 35% | 52% |
+
 ### What it measured
 
 Release x64, the default tree without its leaves (2026-12-24). Its leaves take 0.1 to 0.2 s more, 0.4 s at 30 years:
@@ -270,8 +294,9 @@ sized by its thinnest stem. Thinner stems in the solid cost much more. With thos
 - A bush has one short stem from the ground, and not several.
 - Nothing hangs from a branch to the ground and roots there, so there's no banyan or mangrove.
 - A species' settings give its shape and not its size: a baobab of 18 years is as high as a magnolia.
+- A place has no bushes, grasses or flowers, as the survey counted only trees.
 - The common hook-thorn was compared with one photograph of a whole tree, as no more were found.
 
 Its tests are `TestProceduralLib/TestShapeStems.cpp`, `TestProceduralLib/TestMeshTree.cpp` and
-`TestProceduralLib/TestTreeSpecies.cpp`; the times are printed
-when `TREE_REPORT` is set, and `TREE_FILE` names a file the trees' triangles are written to.
+`TestProceduralLib/TestTreeSpecies.cpp`, and the places' are `TestProceduralLib/TestPlantPlaces.cpp`; the times are
+printed when `TREE_REPORT` is set, and `TREE_FILE` names a file the trees' triangles are written to.

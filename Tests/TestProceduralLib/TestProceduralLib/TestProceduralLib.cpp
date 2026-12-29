@@ -29,6 +29,7 @@ void TestShapeStems(void);
 void TestMeshTree(void);
 void TestSurroundings(void);
 void TestTreeSpecies(void);
+void TestPlantPlaces(void);
 void TestMeshLeaves(void);
 void TestMeshPlant(void);
 void TestMeshFlowers(void);
@@ -84,6 +85,7 @@ int __cdecl main(void)
 	TestMeshTree();
 	TestSurroundings();
 	TestTreeSpecies();
+	TestPlantPlaces();
 	TestMeshLeaves();
 	TestMeshPlant();
 	TestMeshFlowers();

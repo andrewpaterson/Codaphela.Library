@@ -58,6 +58,7 @@
     <ClCompile Include="TreeSpecies.cpp" />
     <ClCompile Include="PlantSpecies.cpp" />
     <ClCompile Include="PlantKinds.cpp" />
+    <ClCompile Include="PlantPlaces.cpp" />
     <ClCompile Include="ClimberKinds.cpp" />
     <ClCompile Include="CreatureNeeds.cpp" />
     <ClCompile Include="CreatureTasks.cpp" />
@@ -145,6 +146,7 @@
     <ClInclude Include="Surroundings.h" />
     <ClInclude Include="TreeSpecies.h" />
     <ClInclude Include="PlantKinds.h" />
+    <ClInclude Include="PlantPlaces.h" />
     <ClInclude Include="ClimberKinds.h" />
     <ClInclude Include="CreatureNeeds.h" />
     <ClInclude Include="CreatureTasks.h" />

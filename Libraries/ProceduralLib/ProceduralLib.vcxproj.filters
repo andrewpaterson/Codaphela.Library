@@ -234,6 +234,9 @@
     <ClCompile Include="PlantKinds.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="PlantPlaces.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="ClimberKinds.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -489,6 +492,9 @@
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="PlantKinds.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="PlantPlaces.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="ClimberKinds.h">

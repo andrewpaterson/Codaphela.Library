@@ -123,6 +123,9 @@
     <ClCompile Include="TestTreeSpecies.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="TestPlantPlaces.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshPlant.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
