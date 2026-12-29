@@ -932,6 +932,412 @@ static const SGeneratorValue gasHibiscusShape[] =
 	{ MTS_PetalCurl,		30.0 },
 };
 
+//A smooth pale trunk under a round crown of light green, its branches going up and out.
+static const SGeneratorValue gasWhiteStinkwoodShape[] =
+{
+	{ MTS_Growth,			2.2 },
+	{ MTS_Trunk,			0.525 },
+	{ MTS_Angle,			48.0 },
+	{ MTS_Rise,				0.04 },
+	{ MTS_Forks,			0.08 },
+	{ MTS_Thickness,		1.2 },
+	{ MTS_Wander,			0.12 },
+	{ MTS_Leaves,			5.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			0.8 },
+	{ MTS_LeafDroop,		0.7 },
+	{ MTS_LeafWidth,		0.5 },
+	{ MTS_LeafWidest,		0.35 },
+	{ MTS_LeafPoint,		1.3 },
+};
+
+//A wide dense dome of dark glossy leaves, low on a short grey trunk.
+static const SGeneratorValue gasChineseHackberryShape[] =
+{
+	{ MTS_Growth,			2.3 },
+	{ MTS_Trunk,			0.5 },
+	{ MTS_Angle,			60.0 },
+	{ MTS_Rise,				0.03 },
+	{ MTS_Forks,			0.12 },
+	{ MTS_Thickness,		1.3 },
+	{ MTS_Wander,			0.13 },
+	{ MTS_Leaves,			5.0 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_LeafSize,			0.8 },
+	{ MTS_LeafWidth,		0.6 },
+	{ MTS_LeafWidest,		0.4 },
+	{ MTS_LeafPoint,		1.1 },
+};
+
+//Crooked and dark, with an uneven crown of long feathery leaves that droop.
+static const SGeneratorValue gasCommonHookThornShape[] =
+{
+	{ MTS_Growth,			1.9 },
+	{ MTS_Trunk,			0.5 },
+	{ MTS_Angle,			50.0 },
+	{ MTS_Rise,				0.03 },
+	{ MTS_Forks,			0.16 },
+	{ MTS_Thickness,		1.1 },
+	{ MTS_Wander,			0.24 },
+	{ MTS_Leaves,			6.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			1.5 },
+	{ MTS_LeafDroop,		1.6 },
+	{ MTS_LeafWidth,		0.4 },
+	{ MTS_Leaflets,			9.0 },
+	{ MTS_LeafRows,			3.0 },
+};
+
+//A round weeping crown of fine olive green, wider than its short dark trunk is high.
+static const SGeneratorValue gasKareeShape[] =
+{
+	{ MTS_Growth,			2.0 },
+	{ MTS_Trunk,			0.48 },
+	{ MTS_Angle,			58.0 },
+	{ MTS_Rise,				-0.01 },
+	{ MTS_Forks,			0.12 },
+	{ MTS_Thickness,		1.3 },
+	{ MTS_Wander,			0.18 },
+	{ MTS_Leaves,			3.0 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_LeafSize,			1.9 },
+	{ MTS_LeafAngle,		40.0 },
+	{ MTS_LeafDroop,		2.6 },
+	{ MTS_LeafWidth,		0.4 },
+	{ MTS_LeafWidest,		0.4 },
+	{ MTS_Leaflets,			4.0 },
+	{ MTS_LeafRows,			4.0 },
+};
+
+//A tall straight column of long soft needles, in tufts that hang at the ends of short branches.
+static const SGeneratorValue gasCanaryIslandPineShape[] =
+{
+	{ MTS_Growth,			1.55 },
+	{ MTS_Trunk,			0.6 },
+	{ MTS_Angle,			62.0 },
+	{ MTS_Light,			0.15 },
+	{ MTS_Rise,				0.1 },
+	{ MTS_Forks,			0.01 },
+	{ MTS_Thickness,		1.1 },
+	{ MTS_Shade,			0.33 },
+	{ MTS_Buds,				4.0 },
+	{ MTS_Turn,				60.0 },
+	{ MTS_Wander,			0.05 },
+	{ MTS_BudYears,			4.0 },
+	{ MTS_Roots,			4.0 },
+	{ MTS_Leaves,			4.0 },
+	{ MTS_LeafYears,		2.0 },
+	{ MTS_LeafSize,			2.6 },
+	{ MTS_LeafAngle,		50.0 },
+	{ MTS_LeafDroop,		0.8 },
+	{ MTS_LeafWidth,		0.55 },
+	{ MTS_Leaflets,			7.0 },
+	{ MTS_LeafFold,			10.0 },
+	{ MTS_LeafCurl,			30.0 },
+	{ MTS_LeafRows,			2.0 },
+};
+
+//A close round head of dark narrow leaves, grey beneath, on a rough crooked trunk.
+static const SGeneratorValue gasWildOliveShape[] =
+{
+	{ MTS_Growth,			1.8 },
+	{ MTS_Trunk,			0.47 },
+	{ MTS_Angle,			60.0 },
+	{ MTS_Rise,				0.03 },
+	{ MTS_Forks,			0.18 },
+	{ MTS_Thickness,		1.6 },
+	{ MTS_Wander,			0.18 },
+	{ MTS_Roots,			5.0 },
+	{ MTS_Flare,			0.6 },
+	{ MTS_Leaves,			8.0 },
+	{ MTS_LeafYears,		5.0 },
+	{ MTS_LeafSize,			0.95 },
+	{ MTS_LeafWidth,		0.26 },
+	{ MTS_LeafWidest,		0.5 },
+};
+
+//Thick dark limbs that go up steeply into a dense crown of feathery deep green.
+static const SGeneratorValue gasAnkleThornShape[] =
+{
+	{ MTS_Growth,			2.1 },
+	{ MTS_Trunk,			0.52 },
+	{ MTS_Angle,			46.0 },
+	{ MTS_Rise,				0.07 },
+	{ MTS_Forks,			0.1 },
+	{ MTS_Thickness,		1.8 },
+	{ MTS_Wander,			0.13 },
+	{ MTS_Leaves,			6.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			1.2 },
+	{ MTS_LeafWidth,		0.5 },
+	{ MTS_Leaflets,			7.0 },
+	{ MTS_LeafRows,			2.0 },
+};
+
+//A tall trunk as black as iron, and a loose crown of narrow grey-blue leaves that hang.
+static const SGeneratorValue gasRedIronbarkShape[] =
+{
+	{ MTS_Growth,			2.2 },
+	{ MTS_Trunk,			0.55 },
+	{ MTS_Angle,			40.0 },
+	{ MTS_Rise,				0.05 },
+	{ MTS_Forks,			0.08 },
+	{ MTS_Thickness,		1.3 },
+	{ MTS_Wander,			0.13 },
+	{ MTS_Leaves,			6.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			1.1 },
+	{ MTS_LeafDroop,		2.2 },
+	{ MTS_LeafWidth,		0.18 },
+	{ MTS_LeafWidest,		0.35 },
+	{ MTS_LeafCurl,			20.0 },
+};
+
+//A straight stout grey-green trunk and a tall crown of large lobed leaves, with pink bells among them.
+static const SGeneratorValue gasPinkFlameTreeShape[] =
+{
+	{ MTS_Growth,			1.9 },
+	{ MTS_Trunk,			0.58 },
+	{ MTS_Angle,			52.0 },
+	{ MTS_Rise,				0.06 },
+	{ MTS_Forks,			0.03 },
+	{ MTS_Thickness,		1.6 },
+	{ MTS_Wander,			0.07 },
+	{ MTS_Roots,			5.0 },
+	{ MTS_Flare,			0.6 },
+	{ MTS_Leaves,			4.0 },
+	{ MTS_LeafYears,		2.0 },
+	{ MTS_LeafSize,			1.5 },
+	{ MTS_LeafDroop,		0.7 },
+	{ MTS_LeafWidth,		1.2 },
+	{ MTS_LeafWidest,		0.45 },
+	{ MTS_LeafLobes,		2.0 },
+	{ MTS_LeafLobeDepth,	0.45 },
+	{ MTS_LeafRows,			4.0 },
+	{ MTS_Flowers,			3.0 },
+	{ MTS_FlowerSize,		0.75 },
+	{ MTS_Petals,			5.0 },
+	{ MTS_PetalsOpen,		40.0 },
+	{ MTS_Centre,			0.0 },
+	{ MTS_PetalWidth,		0.6 },
+	{ MTS_PetalRows,		2.0 },
+};
+
+//Broad and low branched, often leaning, its leaves just starting to turn.
+static const SGeneratorValue gasRiverBushwillowShape[] =
+{
+	{ MTS_Growth,			2.2 },
+	{ MTS_Trunk,			0.49 },
+	{ MTS_Angle,			58.0 },
+	{ MTS_Rise,				0.01 },
+	{ MTS_Forks,			0.14 },
+	{ MTS_Thickness,		1.4 },
+	{ MTS_Wander,			0.17 },
+	{ MTS_Leaves,			5.0 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_LeafSize,			0.95 },
+	{ MTS_LeafDroop,		0.9 },
+	{ MTS_LeafWidth,		0.45 },
+	{ MTS_LeafWidest,		0.45 },
+	{ MTS_LeafPoint,		1.2 },
+};
+
+//A tall spire of fine grey-green twigs that droop like hair.
+static const SGeneratorValue gasRiverOakShape[] =
+{
+	{ MTS_Growth,			1.9 },
+	{ MTS_Trunk,			0.585 },
+	{ MTS_Angle,			50.0 },
+	{ MTS_Light,			0.1 },
+	{ MTS_Rise,				0.08 },
+	{ MTS_Forks,			0.03 },
+	{ MTS_Thickness,		1.1 },
+	{ MTS_Shade,			0.24 },
+	{ MTS_Buds,				2.0 },
+	{ MTS_Wander,			0.07 },
+	{ MTS_Leaves,			3.0 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_LeafSize,			2.4 },
+	{ MTS_LeafAngle,		40.0 },
+	{ MTS_LeafDroop,		1.8 },
+	{ MTS_LeafWidth,		0.35 },
+	{ MTS_LeafWidest,		0.5 },
+	{ MTS_Leaflets,			9.0 },
+	{ MTS_LeafFold,			10.0 },
+	{ MTS_LeafRows,			2.0 },
+};
+
+//A rounded open crown of fine leaves over dark bark, gold with balls of blossom.
+static const SGeneratorValue gasSweetThornShape[] =
+{
+	{ MTS_Growth,			1.9 },
+	{ MTS_Trunk,			0.49 },
+	{ MTS_Angle,			54.0 },
+	{ MTS_Rise,				0.03 },
+	{ MTS_Forks,			0.13 },
+	{ MTS_Thickness,		1.1 },
+	{ MTS_Wander,			0.17 },
+	{ MTS_Leaves,			6.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			1.1 },
+	{ MTS_LeafWidth,		0.5 },
+	{ MTS_Leaflets,			7.0 },
+	{ MTS_LeafRows,			2.0 },
+	{ MTS_Flowers,			1.0 },
+	{ MTS_FlowerSize,		0.34 },
+	{ MTS_Petals,			9.0 },
+	{ MTS_PetalRings,		3.0 },
+	{ MTS_PetalsOpen,		88.0 },
+	{ MTS_InnerOpen,		10.0 },
+	{ MTS_InnerSize,		1.0 },
+	{ MTS_Centre,			0.3 },
+	{ MTS_PetalWidth,		0.35 },
+	{ MTS_PetalRows,		2.0 },
+};
+
+//A straight leader in a broad cone: high branches go up, middle ones out and low ones down.
+static const SGeneratorValue gasPinOakShape[] =
+{
+	{ MTS_Growth,			1.9 },
+	{ MTS_Trunk,			0.565 },
+	{ MTS_Angle,			68.0 },
+	{ MTS_Light,			0.1 },
+	{ MTS_Rise,				0.0 },
+	{ MTS_Forks,			0.03 },
+	{ MTS_Thickness,		1.1 },
+	{ MTS_Wander,			0.08 },
+	{ MTS_Leaves,			4.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			1.0 },
+	{ MTS_LeafWidth,		0.8 },
+	{ MTS_LeafWidest,		0.5 },
+	{ MTS_LeafLobes,		3.0 },
+	{ MTS_LeafLobeDepth,	0.7 },
+	{ MTS_LeafRows,			4.0 },
+};
+
+//Smooth trunk and limbs of powdery yellow-green, seen all the way up through a thin open crown.
+static const SGeneratorValue gasFeverTreeShape[] =
+{
+	{ MTS_Growth,			2.0 },
+	{ MTS_Trunk,			0.505 },
+	{ MTS_Angle,			46.0 },
+	{ MTS_Rise,				0.04 },
+	{ MTS_Forks,			0.12 },
+	{ MTS_Thickness,		1.1 },
+	{ MTS_Wander,			0.12 },
+	{ MTS_Leaves,			4.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			0.95 },
+	{ MTS_LeafWidth,		0.5 },
+	{ MTS_Leaflets,			7.0 },
+	{ MTS_LeafRows,			2.0 },
+};
+
+//A dense round evergreen head of glossy leaves, with cream plumes at the tips.
+static const SGeneratorValue gasGlossyPrivetShape[] =
+{
+	{ MTS_Growth,			1.8 },
+	{ MTS_Trunk,			0.48 },
+	{ MTS_Angle,			56.0 },
+	{ MTS_Rise,				0.06 },
+	{ MTS_Forks,			0.22 },
+	{ MTS_Thickness,		1.0 },
+	{ MTS_Wander,			0.12 },
+	{ MTS_Leaves,			6.0 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_LeafSize,			1.2 },
+	{ MTS_LeafWidth,		0.5 },
+	{ MTS_LeafWidest,		0.35 },
+	{ MTS_LeafPoint,		1.1 },
+	{ MTS_Flowers,			1.0 },
+	{ MTS_FlowerSize,		0.6 },
+	{ MTS_Petals,			8.0 },
+	{ MTS_PetalRings,		6.0 },
+	{ MTS_PetalsOpen,		60.0 },
+	{ MTS_InnerOpen,		4.0 },
+	{ MTS_InnerSize,		1.1 },
+	{ MTS_Centre,			0.0 },
+	{ MTS_PetalWidth,		0.45 },
+	{ MTS_PetalPoint,		0.5 },
+	{ MTS_PetalRows,		2.0 },
+};
+
+//A tall bush, leafy to the ground, of large glossy leaves that hang a little.
+static const SGeneratorValue gasSweetViburnumShape[] =
+{
+	{ MTS_Growth,			1.5 },
+	{ MTS_Trunk,			0.45 },
+	{ MTS_Angle,			54.0 },
+	{ MTS_Light,			0.12 },
+	{ MTS_Rise,				0.1 },
+	{ MTS_Forks,			0.35 },
+	{ MTS_Thickness,		0.7 },
+	{ MTS_Joint,			0.09 },
+	{ MTS_Shade,			0.07 },
+	{ MTS_Buds,				3.0 },
+	{ MTS_Wander,			0.13 },
+	{ MTS_Roots,			0.0 },
+	{ MTS_Flare,			0.0 },
+	{ MTS_Solid,			0.0 },
+	{ MTS_Leaves,			5.0 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_LeafSize,			1.5 },
+	{ MTS_LeafDroop,		0.6 },
+	{ MTS_LeafWidth,		0.45 },
+	{ MTS_LeafWidest,		0.5 },
+};
+
+//A close dark column of small glossy leaves, coppery where they are new.
+static const SGeneratorValue gasMagentaLillyPillyShape[] =
+{
+	{ MTS_Growth,			1.5 },
+	{ MTS_Trunk,			0.56 },
+	{ MTS_Angle,			52.0 },
+	{ MTS_Light,			0.05 },
+	{ MTS_Rise,				0.16 },
+	{ MTS_Forks,			0.1 },
+	{ MTS_Thickness,		0.7 },
+	{ MTS_Joint,			0.09 },
+	{ MTS_Shade,			0.05 },
+	{ MTS_Buds,				3.0 },
+	{ MTS_Wander,			0.1 },
+	{ MTS_Roots,			0.0 },
+	{ MTS_Flare,			0.0 },
+	{ MTS_Solid,			0.0 },
+	{ MTS_Leaves,			6.0 },
+	{ MTS_LeafYears,		8.0 },
+	{ MTS_LeafSize,			0.95 },
+	{ MTS_LeafWidth,		0.38 },
+	{ MTS_LeafWidest,		0.5 },
+};
+
+//A dense dark cone on many stems, of stiff leaves with wavy edges.
+static const SGeneratorValue gasBayLaurelShape[] =
+{
+	{ MTS_Growth,			1.5 },
+	{ MTS_Trunk,			0.55 },
+	{ MTS_Angle,			58.0 },
+	{ MTS_Light,			0.08 },
+	{ MTS_Rise,				0.13 },
+	{ MTS_Forks,			0.16 },
+	{ MTS_Thickness,		0.7 },
+	{ MTS_Joint,			0.09 },
+	{ MTS_Shade,			0.05 },
+	{ MTS_Buds,				2.0 },
+	{ MTS_Wander,			0.12 },
+	{ MTS_Roots,			0.0 },
+	{ MTS_Flare,			0.0 },
+	{ MTS_Solid,			0.0 },
+	{ MTS_Leaves,			5.0 },
+	{ MTS_LeafYears,		8.0 },
+	{ MTS_LeafSize,			1.05 },
+	{ MTS_LeafAngle,		50.0 },
+	{ MTS_LeafWidth,		0.35 },
+	{ MTS_LeafWidest,		0.5 },
+	{ MTS_LeafPoint,		1.1 },
+};
+
 
 static const SPlantFlower gsCherryFlower = { { { 242, 200, 212 }, { 226, 150, 176 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsJacarandaFlower = { { { 138, 108, 196 }, { 110, 80, 170 }, 0.3f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
@@ -943,6 +1349,9 @@ static const SPlantFlower gsBougainvilleaFlower = { { { 204, 34, 128 }, { 226, 9
 static const SPlantFlower gsLilacFlower = { { { 176, 148, 206 }, { 146, 108, 182 }, 0.3f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsGorseFlower = { { { 244, 196, 22 }, { 232, 164, 16 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsHibiscusFlower = { { { 214, 28, 48 }, { 168, 14, 40 }, 0.35f }, { { 240, 200, 80 }, { 214, 60, 50 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsPinkFlameTreeFlower = { { { 222, 120, 140 }, { 196, 84, 112 }, 0.25f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsSweetThornFlower = { { { 246, 204, 40 }, { 232, 172, 24 }, 0.25f }, { { 236, 186, 40 }, { 206, 150, 30 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsGlossyPrivetFlower = { { { 238, 234, 206 }, { 214, 210, 170 }, 0.25f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 
 
 static const SPlantHabitat gsOakHabitat = { "Most of Europe and western Asia", "Temperate", "Deep heavy lowland soil, seldom thin chalk" };
@@ -981,6 +1390,24 @@ static const SPlantHabitat gsBougainvilleaHabitat = { "Brazil", "Tropical to sub
 static const SPlantHabitat gsLilacHabitat = { "The southern Balkans", "Temperate, in full sun", "Rocky hills, on neutral or limy soil" };
 static const SPlantHabitat gsGorseHabitat = { "Western Europe", "Mild and moist, in full sun", "Heath and coast, on poor sandy acid soil" };
 static const SPlantHabitat gsHibiscusHabitat = { "Only gardens, a hybrid that Polynesians made in the Pacific", "Tropical to subtropical, without frost", "Moist soil that drains well" };
+static const SPlantHabitat gsWhiteStinkwoodHabitat = { "Large parts of Africa south of the Sahara, and Yemen", "Wet forest to dry open country, leafless in winter where there is frost", "Forest, savanna and mountain gorges" };
+static const SPlantHabitat gsChineseHackberryHabitat = { "Eastern China, Korea, Japan and Taiwan", "Warm temperate to subtropical", "Slopes at 100 to 1500 m" };
+static const SPlantHabitat gsCommonHookThornHabitat = { "Southern Africa, from the Cape to Botswana, Zimbabwe and Mozambique", "Bears frost, fire and drought once it is grown", "Open woodland, grassland, rocky hillsides and by streams" };
+static const SPlantHabitat gsKareeHabitat = { "South Africa, on the Highveld and in the Bushveld", "Bears frost and drought", "Open country and woodland, but not the Lowveld" };
+static const SPlantHabitat gsCanaryIslandPineHabitat = { "The Canary Islands", "Subtropical, without hard frost, on much mist or little rain", "Mountain slopes, where it sprouts again after a fire" };
+static const SPlantHabitat gsWildOliveHabitat = { "Africa south of the Sahara, western Asia, the Himalayas and southern China", "Mostly dry", "Dry woodland and forest" };
+static const SPlantHabitat gsAnkleThornHabitat = { "Eastern and southern Africa, from Ethiopia to South Africa", "Warm and rather dry", "Woodland, and dry forest near the coast" };
+static const SPlantHabitat gsRedIronbarkHabitat = { "Eastern Australia, from Queensland to Victoria", "Warm and rather dry", "Woodland" };
+static const SPlantHabitat gsPinkFlameTreeHabitat = { "Eastern Australia", "Warm", "The drier rainforests" };
+static const SPlantHabitat gsRiverBushwillowHabitat = { "Southern Africa, from Namibia to Mozambique", "Bears frost and drought", "River banks, and where there is water under the ground" };
+static const SPlantHabitat gsRiverOakHabitat = { "Australia and New Guinea", "Warm", "The banks of freshwater rivers and streams" };
+static const SPlantHabitat gsSweetThornHabitat = { "Southern Africa, from Angola to Mozambique and the Cape", "Largest with 800 to 900 mm of rain, but lives in the dry Karoo", "Open woodland and wooded grassland, on deep soil" };
+static const SPlantHabitat gsPinOakHabitat = { "Eastern and central United States", "Temperate", "Wet acid soil on low ground, never limy or sandy" };
+static const SPlantHabitat gsFeverTreeHabitat = { "Eastern and southern Africa, from Kenya to South Africa", "Warm", "Lake shores, swamps and river banks, where there is water under the ground" };
+static const SPlantHabitat gsGlossyPrivetHabitat = { "The southern half of China", "Warm temperate", "Gardens and hedges, from which it has gone wild in many countries" };
+static const SPlantHabitat gsSweetViburnumHabitat = { "China, Japan, the Himalayas and south-east Asia", "Warm, without frost", "Planted in gardens nearly everywhere it is seen" };
+static const SPlantHabitat gsMagentaLillyPillyHabitat = { "New South Wales", "Warm and moist", "Rainforest" };
+static const SPlantHabitat gsBayLaurelHabitat = { "The Mediterranean", "Mild, near the sea", "What is left of the old laurel forests, and gardens" };
 
 
 static const SPlantSpecies gasTreeSpecies[] =
@@ -1164,6 +1591,96 @@ static const SPlantSpecies gasTreeSpecies[] =
 		"Hibiscus", GENERATOR_VALUES(gasHibiscusShape), { 0.05f },
 		{ { 122, 106, 86 }, { 80, 66, 52 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
 		{ { 44, 98, 40 }, { 112, 146, 80 }, 0.4f }, &gsHibiscusFlower, "Hibiscus rosa-sinensis", &gsHibiscusHabitat,
+	},
+	{
+		"White stinkwood", GENERATOR_VALUES(gasWhiteStinkwoodShape), { 0.3f },
+		{ { 172, 166, 154 }, { 136, 130, 118 }, { 0.3f, 0.05f, 0.3f }, 0.0f, 0.003f, 0.04f, 0.1f, SBK_Marks },
+		{ { 92, 134, 52 }, { 150, 172, 96 }, 0.35f }, NULL, "Celtis africana", &gsWhiteStinkwoodHabitat,
+	},
+	{
+		"Chinese hackberry", GENERATOR_VALUES(gasChineseHackberryShape), { 0.25f },
+		{ { 146, 140, 130 }, { 104, 98, 90 }, { 0.3f, 0.05f, 0.3f }, 0.0f, 0.003f, 0.04f, 0.1f, SBK_Marks },
+		{ { 58, 100, 44 }, { 124, 150, 82 }, 0.35f }, NULL, "Celtis sinensis", &gsChineseHackberryHabitat,
+	},
+	{
+		"Common hook-thorn", GENERATOR_VALUES(gasCommonHookThornShape), { 0.36f },
+		{ { 86, 74, 64 }, { 44, 38, 34 }, { 0.05f, 0.2f, 0.05f }, 0.014f, 0.02f, 0.06f, 0.0f },
+		{ { 112, 142, 66 }, { 160, 176, 106 }, 0.2f }, NULL, "Senegalia caffra", &gsCommonHookThornHabitat,
+	},
+	{
+		"Karee", GENERATOR_VALUES(gasKareeShape), { 0.2f },
+		{ { 94, 80, 66 }, { 48, 40, 34 }, { 0.05f, 0.2f, 0.05f }, 0.014f, 0.02f, 0.06f, 0.0f },
+		{ { 82, 108, 50 }, { 134, 150, 86 }, 0.25f }, NULL, "Searsia lancea", &gsKareeHabitat,
+	},
+	{
+		"Canary Island pine", GENERATOR_VALUES(gasCanaryIslandPineShape), { 0.3f },
+		{ { 166, 112, 80 }, { 92, 58, 44 }, { 0.08f, 0.16f, 0.08f }, 0.012f, 0.014f, 0.05f, 0.0f },
+		{ { 72, 112, 58 }, { 118, 144, 88 }, 0.15f }, NULL, "Pinus canariensis", &gsCanaryIslandPineHabitat,
+	},
+	{
+		"Wild olive", GENERATOR_VALUES(gasWildOliveShape), { 0.1f },
+		{ { 112, 102, 90 }, { 56, 50, 44 }, { 0.05f, 0.2f, 0.05f }, 0.014f, 0.02f, 0.06f, 0.0f },
+		{ { 66, 86, 52 }, { 132, 140, 102 }, 0.25f }, NULL, "Olea europaea subsp. cuspidata", &gsWildOliveHabitat,
+	},
+	{
+		"Ankle thorn", GENERATOR_VALUES(gasAnkleThornShape), { 0.24f },
+		{ { 92, 82, 72 }, { 46, 40, 36 }, { 0.05f, 0.2f, 0.05f }, 0.014f, 0.02f, 0.06f, 0.0f },
+		{ { 62, 106, 46 }, { 122, 148, 82 }, 0.2f }, NULL, "Vachellia robusta", &gsAnkleThornHabitat,
+	},
+	{
+		"Red ironbark", GENERATOR_VALUES(gasRedIronbarkShape), { 0.35f },
+		{ { 74, 58, 52 }, { 34, 26, 24 }, { 0.06f, 0.4f, 0.06f }, 0.024f, 0.028f, 0.05f, 0.0f },
+		{ { 98, 122, 100 }, { 142, 156, 128 }, 0.25f }, NULL, "Eucalyptus sideroxylon", &gsRedIronbarkHabitat,
+	},
+	{
+		"Pink flame tree", GENERATOR_VALUES(gasPinkFlameTreeShape), { 0.3f },
+		{ { 148, 146, 126 }, { 110, 108, 92 }, { 0.3f, 0.05f, 0.3f }, 0.0f, 0.003f, 0.04f, 0.1f, SBK_Marks },
+		{ { 70, 112, 52 }, { 140, 158, 106 }, 0.3f }, &gsPinkFlameTreeFlower, "Brachychiton discolor", &gsPinkFlameTreeHabitat,
+	},
+	{
+		"River bushwillow", GENERATOR_VALUES(gasRiverBushwillowShape), { 0.2f },
+		{ { 180, 164, 138 }, { 128, 112, 92 }, { 0.2f, 0.2f, 0.2f }, 0.0f, 0.004f, 0.1f, 0.0f, SBK_Flakes },
+		{ { 86, 126, 46 }, { 160, 158, 78 }, 0.35f }, NULL, "Combretum erythrophyllum", &gsRiverBushwillowHabitat,
+	},
+	{
+		"River oak", GENERATOR_VALUES(gasRiverOakShape), { 0.25f },
+		{ { 104, 92, 82 }, { 54, 46, 42 }, { 0.05f, 0.2f, 0.05f }, 0.014f, 0.02f, 0.06f, 0.0f },
+		{ { 84, 110, 72 }, { 124, 142, 102 }, 0.15f }, NULL, "Casuarina cunninghamiana", &gsRiverOakHabitat,
+	},
+	{
+		"Sweet thorn", GENERATOR_VALUES(gasSweetThornShape), { 0.33f },
+		{ { 88, 70, 58 }, { 42, 34, 30 }, { 0.05f, 0.2f, 0.05f }, 0.014f, 0.02f, 0.06f, 0.0f },
+		{ { 64, 100, 42 }, { 126, 148, 78 }, 0.25f }, &gsSweetThornFlower, "Vachellia karroo", &gsSweetThornHabitat,
+	},
+	{
+		"Pin oak", GENERATOR_VALUES(gasPinOakShape), { 0.22f },
+		{ { 126, 116, 104 }, { 78, 70, 62 }, { 0.3f, 0.05f, 0.3f }, 0.0f, 0.003f, 0.04f, 0.1f, SBK_Marks },
+		{ { 70, 116, 42 }, { 136, 160, 86 }, 0.35f }, NULL, "Quercus palustris", &gsPinOakHabitat,
+	},
+	{
+		"Fever tree", GENERATOR_VALUES(gasFeverTreeShape), { 0.32f },
+		{ { 178, 180, 84 }, { 142, 146, 66 }, { 0.3f, 0.3f, 0.3f }, 0.0f, 0.004f, 0.1f, 0.0f, SBK_Flakes },
+		{ { 104, 136, 60 }, { 154, 172, 100 }, 0.2f }, NULL, "Vachellia xanthophloea", &gsFeverTreeHabitat,
+	},
+	{
+		"Glossy privet", GENERATOR_VALUES(gasGlossyPrivetShape), { 0.12f },
+		{ { 142, 134, 122 }, { 104, 96, 86 }, { 0.3f, 0.05f, 0.3f }, 0.0f, 0.003f, 0.04f, 0.1f, SBK_Marks },
+		{ { 48, 88, 36 }, { 118, 144, 78 }, 0.4f }, &gsGlossyPrivetFlower, "Ligustrum lucidum", &gsGlossyPrivetHabitat,
+	},
+	{
+		"Sweet viburnum", GENERATOR_VALUES(gasSweetViburnumShape), { 0.0f },
+		{ { 126, 108, 88 }, { 88, 74, 60 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
+		{ { 44, 84, 32 }, { 108, 136, 70 }, 0.4f }, NULL, "Viburnum odoratissimum", &gsSweetViburnumHabitat,
+	},
+	{
+		"Magenta lilly pilly", GENERATOR_VALUES(gasMagentaLillyPillyShape), { 0.0f },
+		{ { 134, 106, 86 }, { 92, 70, 58 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
+		{ { 58, 88, 38 }, { 130, 122, 74 }, 0.35f }, NULL, "Syzygium paniculatum", &gsMagentaLillyPillyHabitat,
+	},
+	{
+		"Bay laurel", GENERATOR_VALUES(gasBayLaurelShape), { 0.0f },
+		{ { 118, 110, 98 }, { 82, 76, 68 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
+		{ { 62, 92, 44 }, { 122, 140, 82 }, 0.3f }, NULL, "Laurus nobilis", &gsBayLaurelHabitat,
 	},
 };
 

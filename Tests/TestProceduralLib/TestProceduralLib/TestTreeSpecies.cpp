@@ -12,7 +12,7 @@
 #include "TestLib/Assert.h"
 
 
-#define TEST_TREE_SPECIES			36
+#define TEST_TREE_SPECIES			54
 #define TEST_TREE_SPECIES_SEEDS		6
 #define TEST_TREE_SPECIES_AGES		3
 #define TEST_TREE_SPECIES_NEAR		0.25f	//How far from what they were, as a share, heights and spreads may be,
@@ -101,6 +101,24 @@ static const STestTreeSpecies gaasTestTreeSpecies[TEST_TREE_SPECIES][TEST_TREE_S
 	{ { 0.79f, 0.58f, 144 }, { 1.62f, 1.16f, 1348 }, { 2.48f, 1.80f, 4265 } },  //Lilac.
 	{ { 0.51f, 0.39f, 611 }, { 0.99f, 0.69f, 2494 }, { 1.50f, 0.93f, 6687 } },  //Gorse.
 	{ { 0.79f, 0.58f, 144 }, { 1.62f, 1.22f, 1794 }, { 2.37f, 1.96f, 6577 } },  //Hibiscus.
+	{ { 2.32f, 1.09f, 60 }, { 5.02f, 2.40f, 437 }, { 8.18f, 4.00f, 1727 } },  //White stinkwood.
+	{ { 2.05f, 1.08f, 86 }, { 3.93f, 2.59f, 544 }, { 5.97f, 3.89f, 1898 } },  //Chinese hackberry.
+	{ { 1.55f, 0.88f, 26 }, { 3.20f, 2.15f, 372 }, { 4.85f, 3.39f, 1106 } },  //Common hook-thorn.
+	{ { 1.58f, 1.24f, 66 }, { 3.12f, 2.58f, 678 }, { 4.70f, 3.98f, 2106 } },  //Karee.
+	{ { 2.89f, 0.68f, 77 }, { 7.63f, 1.49f, 234 }, { 16.17f, 2.97f, 1757 } },  //Canary Island pine.
+	{ { 1.50f, 0.93f, 30 }, { 2.97f, 2.16f, 482 }, { 4.69f, 3.16f, 1389 } },  //Wild olive.
+	{ { 2.13f, 0.94f, 55 }, { 4.44f, 2.18f, 409 }, { 6.99f, 3.39f, 1474 } },  //Ankle thorn.
+	{ { 2.59f, 1.09f, 33 }, { 6.57f, 2.61f, 432 }, { 12.16f, 4.20f, 1758 } },  //Red ironbark.
+	{ { 2.62f, 0.66f, 25 }, { 8.18f, 2.23f, 329 }, { 17.93f, 4.27f, 2290 } },  //Pink flame tree.
+	{ { 1.79f, 1.34f, 79 }, { 3.54f, 2.63f, 647 }, { 5.40f, 3.86f, 1935 } },  //River bushwillow.
+	{ { 2.58f, 1.09f, 84 }, { 7.73f, 3.50f, 656 }, { 16.46f, 5.60f, 4166 } },  //River oak.
+	{ { 1.62f, 0.86f, 27 }, { 3.26f, 2.05f, 444 }, { 4.89f, 3.07f, 987 } },  //Sweet thorn.
+	{ { 2.47f, 0.96f, 39 }, { 7.46f, 3.05f, 626 }, { 15.59f, 5.86f, 4163 } },  //Pin oak.
+	{ { 1.85f, 0.94f, 49 }, { 3.58f, 2.09f, 383 }, { 5.40f, 3.13f, 740 } },  //Fever tree.
+	{ { 1.47f, 0.85f, 26 }, { 3.04f, 1.96f, 438 }, { 4.55f, 3.09f, 1278 } },  //Glossy privet.
+	{ { 0.78f, 0.55f, 477 }, { 1.58f, 1.15f, 5031 }, { 2.37f, 1.71f, 16284 } },  //Sweet viburnum.
+	{ { 1.28f, 0.53f, 393 }, { 3.45f, 1.38f, 4602 }, { 6.17f, 2.20f, 21606 } },  //Magenta lilly pilly.
+	{ { 1.14f, 0.57f, 172 }, { 3.06f, 1.34f, 2870 }, { 5.38f, 2.39f, 14868 } },  //Bay laurel.
 };
 
 

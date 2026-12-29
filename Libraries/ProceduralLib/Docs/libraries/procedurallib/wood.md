@@ -98,9 +98,9 @@ quarter as many leaves.
 
 ### Species
 
-[`CMeshTree`]'s presets are 36 species ([`TreeSpecies.h`]): the ten it had, and the others from a list of fifty well
-known trees, bushes and grasses (2026-12-28). The rest of the fifty are [plants](plants.md#kinds), with six more
-grasses. Each is an [`SPlantSpecies`]:
+[`CMeshTree`]'s presets are 54 species ([`TreeSpecies.h`]): the ten it had, 26 from a list of fifty well known trees,
+bushes and grasses (2026-12-28), and 18 for Gauteng (2026-12-29). The rest of the fifty are
+[plants](plants.md#kinds), with six more grasses. Each is an [`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
 - its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
@@ -154,6 +154,24 @@ dies back to a stump. At 12 and 18 years, with seed 1:
 | Lilac | 1.6, 2.5 | 1.2, 1.8 | 1,348, 4,265 |
 | Gorse | 1.0, 1.5 | 0.7, 0.9 | 2,494, 6,687 |
 | Hibiscus | 1.6, 2.4 | 1.2, 2.0 | 1,794, 6,577 |
+| White stinkwood | 5.0, 8.2 | 2.4, 4.0 | 437, 1,727 |
+| Chinese hackberry | 3.9, 6.0 | 2.6, 3.9 | 544, 1,898 |
+| Common hook-thorn | 3.2, 4.8 | 2.1, 3.4 | 372, 1,106 |
+| Karee | 3.1, 4.7 | 2.6, 4.0 | 678, 2,106 |
+| Canary Island pine | 7.6, 16.2 | 1.5, 3.0 | 234, 1,757 |
+| Wild olive | 3.0, 4.7 | 2.2, 3.2 | 482, 1,389 |
+| Ankle thorn | 4.4, 7.0 | 2.2, 3.4 | 409, 1,474 |
+| Red ironbark | 6.6, 12.2 | 2.6, 4.2 | 432, 1,758 |
+| Pink flame tree | 8.2, 17.9 | 2.2, 4.3 | 329, 2,290 |
+| River bushwillow | 3.5, 5.4 | 2.6, 3.9 | 647, 1,935 |
+| River oak | 7.7, 16.5 | 3.5, 5.6 | 656, 4,166 |
+| Sweet thorn | 3.3, 4.9 | 2.0, 3.1 | 444, 987 |
+| Pin oak | 7.5, 15.6 | 3.0, 5.9 | 626, 4,163 |
+| Fever tree | 3.6, 5.4 | 2.1, 3.1 | 383, 740 |
+| Glossy privet | 3.0, 4.5 | 2.0, 3.1 | 438, 1,278 |
+| Sweet viburnum | 1.6, 2.4 | 1.1, 1.7 | 5,031, 16,284 |
+| Magenta lilly pilly | 3.5, 6.2 | 1.4, 2.2 | 4,602, 21,606 |
+| Bay laurel | 3.1, 5.4 | 1.3, 2.4 | 2,870, 14,868 |
 
 The habitats were checked against Wikipedia's articles:
 
@@ -195,6 +213,24 @@ The habitats were checked against Wikipedia's articles:
 | Lilac | *Syringa vulgaris* | The southern Balkans | Temperate, in full sun | Rocky hills, on neutral or limy soil |
 | Gorse | *Ulex europaeus* | Western Europe | Mild and moist, in full sun | Heath and coast, on poor sandy acid soil |
 | Hibiscus | *Hibiscus rosa-sinensis* | Only gardens, a hybrid that Polynesians made in the Pacific | Tropical to subtropical, without frost | Moist soil that drains well |
+| White stinkwood | *Celtis africana* | Large parts of Africa south of the Sahara, and Yemen | Wet forest to dry open country, leafless in winter where there is frost | Forest, savanna and mountain gorges |
+| Chinese hackberry | *Celtis sinensis* | Eastern China, Korea, Japan and Taiwan | Warm temperate to subtropical | Slopes at 100 to 1500 m |
+| Common hook-thorn | *Senegalia caffra* | Southern Africa, from the Cape to Botswana, Zimbabwe and Mozambique | Bears frost, fire and drought once it is grown | Open woodland, grassland, rocky hillsides and by streams |
+| Karee | *Searsia lancea* | South Africa, on the Highveld and in the Bushveld | Bears frost and drought | Open country and woodland, but not the Lowveld |
+| Canary Island pine | *Pinus canariensis* | The Canary Islands | Subtropical, without hard frost, on much mist or little rain | Mountain slopes, where it sprouts again after a fire |
+| Wild olive | *Olea europaea subsp. cuspidata* | Africa south of the Sahara, western Asia, the Himalayas and southern China | Mostly dry | Dry woodland and forest |
+| Ankle thorn | *Vachellia robusta* | Eastern and southern Africa, from Ethiopia to South Africa | Warm and rather dry | Woodland, and dry forest near the coast |
+| Red ironbark | *Eucalyptus sideroxylon* | Eastern Australia, from Queensland to Victoria | Warm and rather dry | Woodland |
+| Pink flame tree | *Brachychiton discolor* | Eastern Australia | Warm | The drier rainforests |
+| River bushwillow | *Combretum erythrophyllum* | Southern Africa, from Namibia to Mozambique | Bears frost and drought | River banks, and where there is water under the ground |
+| River oak | *Casuarina cunninghamiana* | Australia and New Guinea | Warm | The banks of freshwater rivers and streams |
+| Sweet thorn | *Vachellia karroo* | Southern Africa, from Angola to Mozambique and the Cape | Largest with 800 to 900 mm of rain, but lives in the dry Karoo | Open woodland and wooded grassland, on deep soil |
+| Pin oak | *Quercus palustris* | Eastern and central United States | Temperate | Wet acid soil on low ground, never limy or sandy |
+| Fever tree | *Vachellia xanthophloea* | Eastern and southern Africa, from Kenya to South Africa | Warm | Lake shores, swamps and river banks, where there is water under the ground |
+| Glossy privet | *Ligustrum lucidum* | The southern half of China | Warm temperate | Gardens and hedges, from which it has gone wild in many countries |
+| Sweet viburnum | *Viburnum odoratissimum* | China, Japan, the Himalayas and south-east Asia | Warm, without frost | Planted in gardens nearly everywhere it is seen |
+| Magenta lilly pilly | *Syzygium paniculatum* | New South Wales | Warm and moist | Rainforest |
+| Bay laurel | *Laurus nobilis* | The Mediterranean | Mild, near the sea | What is left of the old laurel forests, and gardens |
 
 The cherry, the jacaranda and the magnolia are in blossom, [flowers](leaves.md#flowers) round the joints that would have
 leaves, and have no leaves yet. The horse chestnut, the flame tree and most of the bushes have both. The ginkgo, the
@@ -234,6 +270,7 @@ sized by its thinnest stem. Thinner stems in the solid cost much more. With thos
 - A bush has one short stem from the ground, and not several.
 - Nothing hangs from a branch to the ground and roots there, so there's no banyan or mangrove.
 - A species' settings give its shape and not its size: a baobab of 18 years is as high as a magnolia.
+- The common hook-thorn was compared with one photograph of a whole tree, as no more were found.
 
 Its tests are `TestProceduralLib/TestShapeStems.cpp`, `TestProceduralLib/TestMeshTree.cpp` and
 `TestProceduralLib/TestTreeSpecies.cpp`; the times are printed
