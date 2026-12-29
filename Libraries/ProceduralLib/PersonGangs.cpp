@@ -43,12 +43,11 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //
-//
 //////////////////////////////////////////////////////////////////////////
 size CPersonWorld::NumGangs(void) const { return masGangs.NumElements(); }
 SGang* CPersonWorld::GetGang(size uiGang) { return masGangs.Get(uiGang); }
 uint8 CPersonWorld::GetGangOf(uint16 uiWho) { return *mauiGangs.Get(uiWho); }
-bool CPersonWorld::IsLeader(uint16 uiWho) { return (GetGangOf(uiWho) != GANG_NONE) && (GetGang(GetGangOf(uiWho))->uiLeader == uiWho); }
+bool CPersonWorld::IsGangLeader(uint16 uiWho) { return (GetGangOf(uiWho) != GANG_NONE) && (GetGang(GetGangOf(uiWho))->uiLeader == uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -97,7 +96,18 @@ int32 CPersonWorld::CountGang(uint8 uiGang)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Only somebody grown who isn't honest and has nothing to do with the law ever is in one.  A town says who else can't be.
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsNeededWork(uint8 uiDress)
+{
+	return IsDressOfLaw(uiDress) || (uiDress == PDR_Warder) || (uiDress == PDR_Medical) || (uiDress == PDR_StreetMedic);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only somebody grown who isn't honest, and isn't of the police or a medic, ever is in one.  A town says who else can't be.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayJoinGang(uint16 uiWho, uint8)
@@ -108,7 +118,7 @@ bool CPersonWorld::MayJoinGang(uint16 uiWho, uint8)
 	psCreature = GetCreature(uiWho);
 	psPerson = GetPerson(uiWho);
 	return (psCreature->uiAge == CAG_Grown) && (psCreature->uiLife == CLF_Well) && (psPerson->uiHousehold != BEHAVIOUR_NONE) && (GetGangOf(uiWho) == GANG_NONE) && !IsInPrison(uiWho) &&
-		(GetScaleSide(psPerson->uiScales, PSC_Honest) != SS_First) && ((psPerson->uiPost == BEHAVIOUR_NONE) || !IsDressOfLaw(GetPost(psPerson->uiPost)->uiDress));
+		(GetScaleSide(psPerson->uiScales, PSC_Honest) != SS_First) && ((psPerson->uiPost == BEHAVIOUR_NONE) || !IsNeededWork(GetPost(psPerson->uiPost)->uiDress));
 }
 
 
@@ -131,8 +141,7 @@ uint32 CPersonWorld::GetStanding(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//
+// They give up whatever work they had, and don't look for any while they're in it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::JoinGang(uint16 uiWho, uint8 uiGang)
@@ -141,6 +150,7 @@ bool CPersonWorld::JoinGang(uint16 uiWho, uint8 uiGang)
 	{
 		return false;
 	}
+	LosePost(uiWho);
 	*mauiGangs.Get(uiWho) = uiGang;
 	return true;
 }

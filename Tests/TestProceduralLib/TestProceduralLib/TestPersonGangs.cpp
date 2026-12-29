@@ -60,7 +60,7 @@ static void TestJoining(void)
 		pWorld->Pass(5);
 	}
 	AssertTrue(pWorld->GetGang(uiGang)->uiLeader != BEHAVIOUR_NONE);
-	AssertTrue(pWorld->IsLeader(pWorld->GetGang(uiGang)->uiLeader));
+	AssertTrue(pWorld->IsGangLeader(pWorld->GetGang(uiGang)->uiLeader));
 	for (uiWho = 0; uiWho < TEST_PEOPLE; uiWho++)
 	{
 		AssertTrue((pWorld->GetGangOf(uiWho) == GANG_NONE) || (pWorld->GetCreature(uiWho)->uiAge == CAG_Grown));

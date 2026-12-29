@@ -776,7 +776,7 @@ public:
 	size				NumGangs(void) const;
 	SGang*				GetGang(size uiGang);
 	uint8				GetGangOf(uint16 uiWho);
-	bool				IsLeader(uint16 uiWho);
+	bool				IsGangLeader(uint16 uiWho);
 	uint8				AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 uiFrom);
 	int32				CountGang(uint8 uiGang);
 	bool				JoinGang(uint16 uiWho, uint8 uiGang);
