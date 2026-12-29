@@ -116,7 +116,7 @@ static void TestLeaderLost(void)
 	pWorld->ChooseLeader(uiGang);
 	uiLeader = pWorld->GetGang(uiGang)->uiLeader;
 	AssertTrue((uiLeader == 0) || (uiLeader == 4));
-	AssertTrue(pWorld->GetStanding(uiLeader) >= pWorld->GetStanding((uint16)(4 - uiLeader)));
+	AssertTrue(pWorld->GetGangStanding(uiLeader) >= pWorld->GetGangStanding((uint16)(4 - uiLeader)));
 	AssertTrue(pWorld->GoDown(uiLeader, HB_Illness));
 	pWorld->GetGang(uiGang)->uiMost = 0;		//Nobody's to come instead.
 	pWorld->Pass(122);

@@ -687,6 +687,7 @@ enum EGangKind
 {
 	GK_Free,		//Its own.
 	GK_Owned,		//Of a family that pays it.
+	GK_Family,		//Those who run one.  They've no streets and no colour.
 
 	GK_Num,
 };
@@ -783,7 +784,7 @@ public:
 	bool				JoinGang(uint16 uiWho, uint8 uiGang);
 	void				LeaveGang(uint16 uiWho);
 	void				ChooseLeader(uint8 uiGang);
-	uint32				GetStanding(uint16 uiWho);
+	uint32				GetGangStanding(uint16 uiWho);
 	uint16				FindRecruit(uint8 uiGang);
 	SPrisoner*			GetPrisoner(size uiPrisoner);
 	bool				IsInPrison(uint16 uiWho);
@@ -891,6 +892,9 @@ public:
 	virtual bool		FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool		MayComeTo(uint16 uiWho, uint16 uiThem);
 	virtual bool		MayJoinGang(uint16 uiWho, uint8 uiGang);
+	virtual void		FundGang(uint8 uiGang);
+	virtual int32		GetFarFromGang(uint16 uiWho, uint8 uiGang);
+	int32				GetGangWage(uint8 uiGang);
 	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
 	virtual bool		FindStation(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
@@ -1316,6 +1320,7 @@ protected:
 	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
 	void				PassNewcomers(void);
 	void				PayGang(uint8 uiGang);
+	void				PutInGang(uint16 uiWho, uint8 uiGang);
 	void				PassGangs(void);
 	void				ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling);
 	void				BeSomebodyNew(uint16 uiWho, uint16 uiLike);
