@@ -256,6 +256,7 @@ enum EPersonItem
 	PIT_Drink,			//In its glass.
 	PIT_Valuable,		//Something that's owned: its state says what, by the town's numbers.
 	PIT_Crate,
+	PIT_MedicBag,
 	PIT_Own = 32,		//A town's own, its clothes among them.
 };
 
