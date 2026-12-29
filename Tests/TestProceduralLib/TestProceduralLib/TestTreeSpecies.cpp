@@ -449,8 +449,9 @@ static bool TestTreeSpeciesHasHabitat(const SPlantSpecies* psSpecies)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every tree is a species: it has a Latin name that no other has, and where
-// it comes from, the climate and the ground it grows in.  A plant kind has
+// Every tree is a species: it has a Latin name that no other has, where it
+// comes from, the climate and the ground it grows in, and a height no tree
+// is outside of.  A plant kind has
 // all of them, or it's a general one, like a fern, and has none.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -463,6 +464,7 @@ void TestTreeSpeciesHabitats(void)
 	for (iSpecies = 0; iSpecies < NumTreeSpecies(); iSpecies++)
 	{
 		AssertTrue(TestTreeSpeciesHasHabitat(GetTreeSpecies(iSpecies)));
+		AssertTrue((GetTreeSpecies(iSpecies)->fHigh > 2.0f) && (GetTreeSpecies(iSpecies)->fHigh < 95.0f));
 		for (i = 0; i < iSpecies; i++)
 		{
 			AssertTrue(StringCompare(GetTreeSpecies(i)->szLatin, GetTreeSpecies(iSpecies)->szLatin) != 0);
@@ -476,6 +478,7 @@ void TestTreeSpeciesHabitats(void)
 		psKind = GetPlantKind(i);
 		AssertBool(psKind->szLatin != NULL, psKind->psHabitat != NULL);
 		AssertBool(psKind->szLatin != NULL, TestTreeSpeciesHasHabitat(psKind));
+		AssertBool(psKind->szLatin != NULL, psKind->fHigh > 0.0f);
 	}
 	AssertNull((void*)GetPlantKind(0)->szLatin);
 	AssertString("Phragmites australis", GetPlantKind(1)->szLatin);

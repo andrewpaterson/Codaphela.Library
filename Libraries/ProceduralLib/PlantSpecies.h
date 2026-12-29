@@ -74,6 +74,7 @@ struct SPlantSpecies
 	const SPlantFlower*		psFlower = NULL;  //NULL for one without.
 	const char*				szLatin = NULL;  //NULL for a kind that's no one species, which has no habitat either.
 	const SPlantHabitat*	psHabitat = NULL;
+	float32					fHigh = 0.0f;  //A typical grown one, in metres, and not what its generator makes.  0 without szLatin.
 };
 
 

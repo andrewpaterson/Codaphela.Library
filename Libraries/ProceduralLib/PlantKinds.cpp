@@ -840,7 +840,7 @@ static const SPlantSpecies gasPlantKinds[] =
 	{
 		"Reeds", GENERATOR_VALUES(gasReedsShape), { 0.6f },
 		{ { 142, 146, 82 }, { 116, 116, 66 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 118, 136, 66 }, { 130, 148, 78 }, 0.25f }, &gsReedsFlower, "Phragmites australis", &gsReedsHabitat,
+		{ { 118, 136, 66 }, { 130, 148, 78 }, 0.25f }, &gsReedsFlower, "Phragmites australis", &gsReedsHabitat, 4.0f,
 	},
 	{
 		"Fern", GENERATOR_VALUES(gasFernShape), { 0.08f },
@@ -860,107 +860,107 @@ static const SPlantSpecies gasPlantKinds[] =
 	{
 		"Daisy", GENERATOR_VALUES(gasDaisyShape), { 0.5f },
 		{ { 96, 128, 62 }, { 78, 104, 52 }, { 0.02f, 0.2f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 66, 112, 46 }, { 104, 142, 72 }, 0.35f }, &gsDaisyFlower, "Leucanthemum vulgare", &gsDaisyHabitat,
+		{ { 66, 112, 46 }, { 104, 142, 72 }, 0.35f }, &gsDaisyFlower, "Leucanthemum vulgare", &gsDaisyHabitat, 0.6f,
 	},
 	{
 		"Foxglove", GENERATOR_VALUES(gasFoxgloveShape), { 0.25f },
 		{ { 104, 132, 74 }, { 86, 108, 62 }, { 0.02f, 0.2f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 76, 116, 58 }, { 132, 160, 104 }, 0.2f }, &gsFoxgloveFlower, "Digitalis purpurea", &gsFoxgloveHabitat,
+		{ { 76, 116, 58 }, { 132, 160, 104 }, 0.2f }, &gsFoxgloveFlower, "Digitalis purpurea", &gsFoxgloveHabitat, 1.5f,
 	},
 	{
 		"Rose", GENERATOR_VALUES(gasRoseShape), { 0.4f },
 		{ { 84, 106, 52 }, { 92, 66, 44 }, { 0.02f, 0.2f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 44, 88, 40 }, { 96, 128, 76 }, 0.4f }, &gsRoseFlower, "Rosa chinensis", &gsRoseHabitat,
+		{ { 44, 88, 40 }, { 96, 128, 76 }, 0.4f }, &gsRoseFlower, "Rosa chinensis", &gsRoseHabitat, 1.5f,
 	},
 	{
 		"Coconut palm", GENERATOR_VALUES(gasCoconutPalmShape), { 0.5f },
 		{ { 156, 142, 122 }, { 104, 90, 76 }, { 0.6f, 0.07f, 0.2f }, 0.01f, 0.01f, 0.03f, 0.0f },
-		{ { 88, 128, 46 }, { 168, 168, 84 }, 0.45f }, NULL, "Cocos nucifera", &gsCoconutPalmHabitat,
+		{ { 88, 128, 46 }, { 168, 168, 84 }, 0.45f }, NULL, "Cocos nucifera", &gsCoconutPalmHabitat, 22.0f,
 	},
 	{
 		"Date palm", GENERATOR_VALUES(gasDatePalmShape), { 0.6f },
 		{ { 132, 108, 84 }, { 70, 54, 42 }, { 0.12f, 0.1f, 0.12f }, 0.02f, 0.03f, 0.03f, 0.0f },
-		{ { 104, 126, 88 }, { 158, 156, 104 }, 0.4f }, NULL, "Phoenix dactylifera", &gsDatePalmHabitat,
+		{ { 104, 126, 88 }, { 158, 156, 104 }, 0.4f }, NULL, "Phoenix dactylifera", &gsDatePalmHabitat, 22.0f,
 	},
 	{
 		"Lavender", GENERATOR_VALUES(gasLavenderShape), { 0.5f },
 		{ { 112, 128, 92 }, { 90, 104, 74 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 122, 140, 108 }, { 150, 162, 132 }, 0.2f }, &gsLavenderFlower, "Lavandula angustifolia", &gsLavenderHabitat,
+		{ { 122, 140, 108 }, { 150, 162, 132 }, 0.2f }, &gsLavenderFlower, "Lavandula angustifolia", &gsLavenderHabitat, 1.5f,
 	},
 	{
 		"Hydrangea", GENERATOR_VALUES(gasHydrangeaShape), { 0.2f },
 		{ { 104, 116, 66 }, { 92, 84, 56 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 62, 112, 48 }, { 124, 156, 86 }, 0.35f }, &gsHydrangeaFlower, "Hydrangea macrophylla", &gsHydrangeaHabitat,
+		{ { 62, 112, 48 }, { 124, 156, 86 }, 0.35f }, &gsHydrangeaFlower, "Hydrangea macrophylla", &gsHydrangeaHabitat, 3.0f,
 	},
 	{
 		"King protea", GENERATOR_VALUES(gasKingProteaShape), { 0.6f },
 		{ { 150, 86, 66 }, { 112, 66, 50 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 84, 118, 66 }, { 160, 140, 90 }, 0.4f }, &gsKingProteaFlower, "Protea cynaroides", &gsKingProteaHabitat,
+		{ { 84, 118, 66 }, { 160, 140, 90 }, 0.4f }, &gsKingProteaFlower, "Protea cynaroides", &gsKingProteaHabitat, 1.0f,
 	},
 	{
 		"Pampas grass", GENERATOR_VALUES(gasPampasGrassShape), { 0.6f },
 		{ { 176, 168, 112 }, { 150, 140, 92 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 122, 142, 84 }, { 140, 156, 100 }, 0.25f }, &gsPampasGrassFlower, "Cortaderia selloana", &gsPampasGrassHabitat,
+		{ { 122, 142, 84 }, { 140, 156, 100 }, 0.25f }, &gsPampasGrassFlower, "Cortaderia selloana", &gsPampasGrassHabitat, 3.0f,
 	},
 	{
 		"Moso bamboo", GENERATOR_VALUES(gasMosoBambooShape), { 0.4f },
 		{ { 126, 154, 72 }, { 196, 200, 150 }, { 0.6f, 0.32f, 0.6f }, 0.012f, 0.0f, 0.0f, 0.0f },
-		{ { 98, 142, 52 }, { 140, 170, 84 }, 0.2f }, NULL, "Phyllostachys edulis", &gsMosoBambooHabitat,
+		{ { 98, 142, 52 }, { 140, 170, 84 }, 0.2f }, NULL, "Phyllostachys edulis", &gsMosoBambooHabitat, 21.0f,
 	},
 	{
 		"Wheat", GENERATOR_VALUES(gasWheatShape), { 0.6f },
 		{ { 206, 176, 98 }, { 176, 144, 74 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 198, 172, 96 }, { 210, 186, 116 }, 0.2f }, &gsWheatFlower, "Triticum aestivum", &gsWheatHabitat,
+		{ { 198, 172, 96 }, { 210, 186, 116 }, 0.2f }, &gsWheatFlower, "Triticum aestivum", &gsWheatHabitat, 1.2f,
 	},
 	{
 		"Fountain grass", GENERATOR_VALUES(gasFountainGrassShape), { 0.5f },
 		{ { 164, 150, 96 }, { 134, 120, 76 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 104, 136, 62 }, { 126, 152, 80 }, 0.25f }, &gsFountainGrassFlower, "Cenchrus setaceus", &gsFountainGrassHabitat,
+		{ { 104, 136, 62 }, { 126, 152, 80 }, 0.25f }, &gsFountainGrassFlower, "Cenchrus setaceus", &gsFountainGrassHabitat, 0.9f,
 	},
 	{
 		"Papyrus", GENERATOR_VALUES(gasPapyrusShape), { 0.5f },
 		{ { 92, 136, 58 }, { 72, 112, 48 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 112, 150, 62 }, { 130, 164, 80 }, 0.2f }, NULL, "Cyperus papyrus", &gsPapyrusHabitat,
+		{ { 112, 150, 62 }, { 130, 164, 80 }, 0.2f }, NULL, "Cyperus papyrus", &gsPapyrusHabitat, 4.5f,
 	},
 	{
 		"Blue fescue", GENERATOR_VALUES(gasBlueFescueShape), { 0.5f },
 		{ { 120, 146, 140 }, { 96, 122, 118 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 122, 154, 158 }, { 146, 174, 176 }, 0.2f }, NULL, "Festuca glauca", &gsBlueFescueHabitat,
+		{ { 122, 154, 158 }, { 146, 174, 176 }, 0.2f }, NULL, "Festuca glauca", &gsBlueFescueHabitat, 0.22f,
 	},
 	{
 		"Maize", GENERATOR_VALUES(gasMaizeShape), { 0.6f },
 		{ { 120, 150, 66 }, { 150, 170, 96 }, { 0.5f, 0.16f, 0.5f }, 0.01f, 0.0f, 0.0f, 0.0f },
-		{ { 74, 124, 44 }, { 148, 176, 98 }, 0.4f }, &gsMaizeFlower, "Zea mays", &gsMaizeHabitat,
+		{ { 74, 124, 44 }, { 148, 176, 98 }, 0.4f }, &gsMaizeFlower, "Zea mays", &gsMaizeHabitat, 2.6f,
 	},
 	{
 		"Red grass", GENERATOR_VALUES(gasRedGrassShape), { 0.6f },
 		{ { 176, 120, 74 }, { 146, 92, 58 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 104, 128, 82 }, { 142, 138, 84 }, 0.3f }, &gsRedGrassFlower, "Themeda triandra", &gsRedGrassHabitat,
+		{ { 104, 128, 82 }, { 142, 138, 84 }, 0.3f }, &gsRedGrassFlower, "Themeda triandra", &gsRedGrassHabitat, 1.1f,
 	},
 	{
 		"Spinifex", GENERATOR_VALUES(gasSpinifexShape), { 0.6f },
 		{ { 206, 184, 124 }, { 176, 152, 96 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 104, 126, 82 }, { 142, 150, 104 }, 0.25f }, &gsSpinifexFlower, "Triodia scariosa", &gsSpinifexHabitat,
+		{ { 104, 126, 82 }, { 142, 150, 104 }, 0.25f }, &gsSpinifexFlower, "Triodia scariosa", &gsSpinifexHabitat, 1.5f,
 	},
 	{
 		"Feather grass", GENERATOR_VALUES(gasFeatherGrassShape), { 0.6f },
 		{ { 158, 160, 104 }, { 132, 134, 84 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 104, 126, 72 }, { 138, 150, 98 }, 0.3f }, &gsFeatherGrassFlower, "Stipa pennata", &gsFeatherGrassHabitat,
+		{ { 104, 126, 72 }, { 138, 150, 98 }, 0.3f }, &gsFeatherGrassFlower, "Stipa pennata", &gsFeatherGrassHabitat, 0.75f,
 	},
 	{
 		"Kentucky bluegrass", GENERATOR_VALUES(gasKentuckyBluegrassShape), { 0.5f },
 		{ { 84, 124, 58 }, { 66, 102, 46 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 48, 96, 42 }, { 84, 128, 64 }, 0.3f }, NULL, "Poa pratensis", &gsKentuckyBluegrassHabitat,
+		{ { 48, 96, 42 }, { 84, 128, 64 }, 0.3f }, NULL, "Poa pratensis", &gsKentuckyBluegrassHabitat, 0.09f,
 	},
 	{
 		"Bermuda grass", GENERATOR_VALUES(gasBermudaGrassShape), { 0.6f },
 		{ { 138, 146, 92 }, { 112, 118, 74 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 92, 130, 74 }, { 132, 156, 104 }, 0.3f }, &gsBermudaGrassFlower, "Cynodon dactylon", &gsBermudaGrassHabitat,
+		{ { 92, 130, 74 }, { 132, 156, 104 }, 0.3f }, &gsBermudaGrassFlower, "Cynodon dactylon", &gsBermudaGrassHabitat, 0.15f,
 	},
 	{
 		"St Augustine grass", GENERATOR_VALUES(gasStAugustineGrassShape), { 0.35f },
 		{ { 142, 160, 88 }, { 116, 132, 70 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 66, 118, 50 }, { 112, 152, 80 }, 0.35f }, NULL, "Stenotaphrum secundatum", &gsStAugustineGrassHabitat,
+		{ { 66, 118, 50 }, { 112, 152, 80 }, 0.35f }, NULL, "Stenotaphrum secundatum", &gsStAugustineGrassHabitat, 0.15f,
 	},
 };
 

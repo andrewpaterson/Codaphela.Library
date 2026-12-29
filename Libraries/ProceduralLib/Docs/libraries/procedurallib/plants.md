@@ -51,10 +51,10 @@ Each is on a stalk, a tube of the stem's material. On a stem of no height the st
 
 ## Kinds
 
-The generator's presets are 26 kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. 22 of
-them are species, with a Latin name and a habitat. The grass, the fern, the leafy plant and the palm are general ones
-and have neither. They were set by looking at the plants they make, the species beside photographs. With seed 1, the
-faces counted once and not for a leaf's other side:
+The generator's presets are 26 kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. 22 of them
+are species, with a Latin name, a habitat and a height. The grass, the fern, the leafy plant and the palm are general
+ones and have none of them. They were set by looking at the plants they make, the species beside photographs. With seed
+1, the faces counted once and not for a leaf's other side:
 
 | Kind | Height | Spread | Faces |
 |---|---|---|---|
@@ -85,32 +85,34 @@ faces counted once and not for a leaf's other side:
 | Bermuda grass | 0.22 | 0.34 | 59,800 |
 | St Augustine grass | 0.15 | 0.36 | 20,100 |
 
-The species' habitats, as [the trees'](wood.md#species) are:
+The species' habitats and heights, as [the trees'](wood.md#species) are. The wheat's and the foxglove's heights are from
+the Royal Horticultural Society, the maize's from dimensions.com, and the daisy's and the St Augustine grass's are
+estimates. A lawn grass's is of a lawn that's kept short:
 
-| Species | Latin name | From | Climate | Ground |
-|---|---|---|---|---|
-| Reeds | *Phragmites australis* | Most of the world | Temperate to tropical, in full sun | Wetland, in water as deep as a metre |
-| Daisy | *Leucanthemum vulgare* | Europe and western Asia | Temperate, in full sun | Meadows and roadsides, on most soils |
-| Foxglove | *Digitalis purpurea* | Western Europe and north Africa | Temperate, in part sun to deep shade | Acid soil, in open woods, heaths and rocky slopes |
-| Rose | *Rosa chinensis* | South-western China | Warm temperate, in full sun | Thickets, on soil that drains well |
-| Coconut palm | *Cocos nucifera* | South-east Asia, New Guinea and the south-west Pacific | Tropical, humid and sunny | Sandy shores, and it bears salt |
-| Date palm | *Phoenix dactylifera* | The Gulf States and Iraq to Pakistan and India | Hot desert, with little rain | Deep sandy alkaline soil with water under it, as in an oasis |
-| Lavender | *Lavandula angustifolia* | The Mediterranean | Wet winters and hot dry summers, in full sun | Dry soil that drains well, neutral to limy |
-| Hydrangea | *Hydrangea macrophylla* | Japan | Mild and moist, by the sea or in part shade | Moist soil, and its flowers are blue where that is acid |
-| King protea | *Protea cynaroides* | The Cape of South Africa | Dry summers and wet winters, with fires it grows again after | Fynbos, on poor acid sandy soil |
-| Pampas grass | *Cortaderia selloana* | Southern South America, with the Pampas | Temperate to subtropical, in full sun | Moist ground, mostly along rivers |
-| Moso bamboo | *Phyllostachys edulis* | China and Taiwan | Warm temperate to subtropical, with plenty of rain | Hill slopes, on deep moist soil |
-| Wheat | *Triticum aestivum* | Only farms, and first south of the Caucasus | Temperate, with a dry end to its summer | Ploughed loam that drains well |
-| Fountain grass | *Cenchrus setaceus* | East and tropical Africa and south-west Asia | Hot and dry, in full sun | Open scrub |
-| Papyrus | *Cyperus papyrus* | Africa | Tropical to subtropical, in full sun | Swamps, and the shallow edges of lakes and rivers |
-| Blue fescue | *Festuca glauca* | France, Italy, Spain and Switzerland | Dry and sunny | Poor soil that drains well |
-| Maize | *Zea mays* | Only farms, and first in southern Mexico | Warm, without frost, in full sun | Rich moist soil that drains well |
-| Red grass | *Themeda triandra* | Africa, Asia and Australia | Temperate to tropical, and it bears drought | Grassland and open woodland, on sand to heavy clay |
-| Spinifex | *Triodia scariosa* | Mainland Australia | Dry, with 200 to 400 mm of rain a year | Sandy soil, under mallee or in open hummock grassland |
-| Feather grass | *Stipa pennata* | Hungary and Slovakia to Mongolia | Dry | Steppe, on sandy ground |
-| Kentucky bluegrass | *Poa pratensis* | Europe, north Asia and the mountains of north-west Africa | Cool and moist | Meadows and lawns, on fertile soil that drains well |
-| Bermuda grass | *Cynodon dactylon* | Europe, Africa, Asia and Australia | Warm to tropical, in full sun, and brown in a cold or dry season | Lawns and bare ground, with roots to 2 m for a drought |
-| St Augustine grass | *Stenotaphrum secundatum* | Both sides of the Atlantic Ocean | Tropical to subtropical | Most soils, from acid to limy, and warm lawns |
+| Species | Latin name | Height | From | Climate | Ground |
+|---|---|---|---|---|---|
+| Reeds | *Phragmites australis* | 4 m | Most of the world | Temperate to tropical, in full sun | Wetland, in water as deep as a metre |
+| Daisy | *Leucanthemum vulgare* | 0.6 m | Europe and western Asia | Temperate, in full sun | Meadows and roadsides, on most soils |
+| Foxglove | *Digitalis purpurea* | 1.5 m | Western Europe and north Africa | Temperate, in part sun to deep shade | Acid soil, in open woods, heaths and rocky slopes |
+| Rose | *Rosa chinensis* | 1.5 m | South-western China | Warm temperate, in full sun | Thickets, on soil that drains well |
+| Coconut palm | *Cocos nucifera* | 22 m | South-east Asia, New Guinea and the south-west Pacific | Tropical, humid and sunny | Sandy shores, and it bears salt |
+| Date palm | *Phoenix dactylifera* | 22 m | The Gulf States and Iraq to Pakistan and India | Hot desert, with little rain | Deep sandy alkaline soil with water under it, as in an oasis |
+| Lavender | *Lavandula angustifolia* | 1.5 m | The Mediterranean | Wet winters and hot dry summers, in full sun | Dry soil that drains well, neutral to limy |
+| Hydrangea | *Hydrangea macrophylla* | 3 m | Japan | Mild and moist, by the sea or in part shade | Moist soil, and its flowers are blue where that is acid |
+| King protea | *Protea cynaroides* | 1 m | The Cape of South Africa | Dry summers and wet winters, with fires it grows again after | Fynbos, on poor acid sandy soil |
+| Pampas grass | *Cortaderia selloana* | 3 m | Southern South America, with the Pampas | Temperate to subtropical, in full sun | Moist ground, mostly along rivers |
+| Moso bamboo | *Phyllostachys edulis* | 21 m | China and Taiwan | Warm temperate to subtropical, with plenty of rain | Hill slopes, on deep moist soil |
+| Wheat | *Triticum aestivum* | 1.2 m | Only farms, and first south of the Caucasus | Temperate, with a dry end to its summer | Ploughed loam that drains well |
+| Fountain grass | *Cenchrus setaceus* | 0.9 m | East and tropical Africa and south-west Asia | Hot and dry, in full sun | Open scrub |
+| Papyrus | *Cyperus papyrus* | 4.5 m | Africa | Tropical to subtropical, in full sun | Swamps, and the shallow edges of lakes and rivers |
+| Blue fescue | *Festuca glauca* | 0.22 m | France, Italy, Spain and Switzerland | Dry and sunny | Poor soil that drains well |
+| Maize | *Zea mays* | 2.6 m | Only farms, and first in southern Mexico | Warm, without frost, in full sun | Rich moist soil that drains well |
+| Red grass | *Themeda triandra* | 1.1 m | Africa, Asia and Australia | Temperate to tropical, and it bears drought | Grassland and open woodland, on sand to heavy clay |
+| Spinifex | *Triodia scariosa* | 1.5 m | Mainland Australia | Dry, with 200 to 400 mm of rain a year | Sandy soil, under mallee or in open hummock grassland |
+| Feather grass | *Stipa pennata* | 0.75 m | Hungary and Slovakia to Mongolia | Dry | Steppe, on sandy ground |
+| Kentucky bluegrass | *Poa pratensis* | 0.09 m | Europe, north Asia and the mountains of north-west Africa | Cool and moist | Meadows and lawns, on fertile soil that drains well |
+| Bermuda grass | *Cynodon dactylon* | 0.15 m | Europe, Africa, Asia and Australia | Warm to tropical, in full sun, and brown in a cold or dry season | Lawns and bare ground, with roots to 2 m for a drought |
+| St Augustine grass | *Stenotaphrum secundatum* | 0.15 m | Both sides of the Atlantic Ocean | Tropical to subtropical | Most soils, from acid to limy, and warm lawns |
 
 A grass with a plume has its blades round the foot of each stem and many small flowers up its end, without stalks. A
 hydrangea's ball is many small flowers on stalks of one length. A lawn grass is a round patch, with as many short

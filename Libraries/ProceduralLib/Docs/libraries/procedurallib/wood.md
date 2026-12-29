@@ -107,7 +107,9 @@ bushes and grasses (2026-12-28), and 18 for [Gauteng](#places) (2026-12-29). The
   tree's Shedding;
 - its bark and its leaf ([`SSolidBark`], [`SSolidLeaf`]), as numbers that [`MakeSolidBark`] and [`MakeSolidLeaf`] make
   the materials from, and for one in blossom its petals' and centres' ([`SPlantFlower`]);
-- its Latin name, and its habitat ([`SPlantHabitat`]): where it's from, the climate and the ground it grows in.
+- its Latin name, and its habitat ([`SPlantHabitat`]): where it's from, the climate and the ground it grows in;
+- how high a typical grown one is, in metres. A generator makes a tree of its own size, so this is for drawing one kind
+  to scale with another.
 
 Choosing one leaves the tree's age, its seed, how many trees there are, the sun and the leaves' and blossom's limits as
 they were.
@@ -173,64 +175,66 @@ dies back to a stump. At 12 and 18 years, with seed 1:
 | Magenta lilly pilly | 3.5, 6.2 | 1.4, 2.2 | 4,602, 21,606 |
 | Bay laurel | 3.1, 5.4 | 1.3, 2.4 | 2,870, 14,868 |
 
-The habitats were checked against Wikipedia's articles:
+The habitats were checked against Wikipedia's articles, and the heights are from them (2026-12-29): the middle of the
+usual range, or about three quarters of a height that one grows "up to". The quiver tree's is from SANBI's PlantZAfrica
+and the saucer magnolia's from the Royal Horticultural Society and the Morton Arboretum:
 
-| Species | Latin name | From | Climate | Ground |
-|---|---|---|---|---|
-| Oak | *Quercus robur* | Most of Europe and western Asia | Temperate | Deep heavy lowland soil, seldom thin chalk |
-| Birch | *Betula pendula* | Europe and temperate Asia, and high ground in Morocco | Cool, in full light | Dry sandy or acid soil, often the first tree on bare or burnt land |
-| Fir | *Abies alba* | Mountains of central and southern Europe | Cold and humid, with 1000 mm of rain or more | Mountain slopes, mainly at 500 to 1700 m |
-| Willow | *Salix babylonica* | Northern China, Korea, Mongolia, Japan and Siberia | Temperate, and dry where it is wild | Planted for thousands of years, most often beside water |
-| Box | *Buxus sempervirens* | Western and southern Europe, north-west Africa and south-west Asia | Temperate to Mediterranean, in shade or sun | Chalk and limestone slopes |
-| Cherry | *Prunus serrulata* | China, Korea and Japan | Temperate, in full sun | Moist soil that drains well |
-| Plane | *Platanus × hispanica* | A hybrid of cities, of an American plane and an oriental one | Temperate, in full sun | Any deep soil, even one packed hard under a street |
-| Poplar | *Populus nigra* | Europe, south-west and central Asia and north-west Africa | Temperate, in full light | Wet ground on the flood plains of rivers |
-| Pine | *Pinus sylvestris* | Europe and northern Asia, from Scotland to eastern Siberia | Cool to subarctic, in full light | Poor sandy soil, rock and peat bogs |
-| Ginkgo | *Ginkgo biloba* | China | Temperate, in full sun | Moist soil that drains well, often by streams |
-| Baobab | *Adansonia digitata* | Africa south of the Sahara, and southern Arabia | Hot and dry, with a rainy season | Savanna and scrub |
-| Giant sequoia | *Sequoiadendron giganteum* | Western slopes of the Sierra Nevada, California | Dry summers and snowy winters, at about 1400 to 2150 m | Deep moist soil that drains well, in groves |
-| Japanese maple | *Acer palmatum* | Japan, Korea, China and the far east of Russia | Temperate, in part shade under taller trees | Soil that drains well |
-| Sugar maple | *Acer saccharum* | Eastern Canada and the eastern United States | Cool, with a hard frost each winter | Hardwood forest, on any soil but sand, desert and swamp |
-| Umbrella thorn | *Vachellia tortilis* | Most of Africa, and the Middle East | 0 to 50 C, with 100 to 1000 mm of rain | Savanna and the Sahel, on sandy, stony or alkaline soil |
-| Dragon's blood tree | *Dracaena cinnabari* | The Socotra archipelago, Yemen | Arid, high on the islands | Dry mountains where few other trees can live |
-| Jacaranda | *Jacaranda mimosifolia* | Bolivia, southern Brazil, Paraguay, Uruguay and northern Argentina | Subtropical, in full sun | Dry woodland, savanna and Andean valleys, to 2600 m |
-| Italian cypress | *Cupressus sempervirens* | Eastern Mediterranean and Iran | Hot dry summers and mild rainy winters | Acid or alkaline soil, and it bears drought |
-| Stone pine | *Pinus pinea* | Spain and Portugal, and perhaps more of the Mediterranean | Hot dry summers and mild wet winters | Sandy soil, often near the coast |
-| Norway spruce | *Picea abies* | Northern, central and eastern Europe | Cool temperate to boreal | Moist acid soil, to high in the mountains |
-| European beech | *Fagus sylvatica* | Most of Europe, from Sweden to Sicily | Humid, and in the south only on mountains | Soil that drains well, chalk or lightly acid |
-| Horse chestnut | *Aesculus hippocastanum* | The Balkans | Temperate | Mixed forest on mountains, and parks and avenues everywhere else |
-| Olive | *Olea europaea* | The Mediterranean, and farmed there for thousands of years | Hot dry summers and mild wet winters | Poor stony soil, and limestone |
-| Flame tree | *Delonix regia* | Madagascar | Tropical, with a dry season | Dry forest that loses its leaves |
-| Monkey puzzle | *Araucaria araucana* | The southern Andes of Chile and Argentina, and the coast range of Chile | Cool and wet, with snow in winter | Volcanic soil that drains well, mostly at 1000 to 1700 m |
-| River red gum | *Eucalyptus camaldulensis* | Australia | Hot and often arid | River banks and flood plains, where there is water under the ground |
-| Saucer magnolia | *Magnolia × soulangeana* | A garden hybrid of two Chinese magnolias, first raised in France | Temperate, sheltered from late frost | Moist soil, even with some lime |
-| Cedar of Lebanon | *Cedrus libani* | Mountains of Lebanon, western Syria and southern Turkey | Dry summers and snowy winters | Rocky limestone slopes and ridges that drain well |
-| Quaking aspen | *Populus tremuloides* | North America, from Alaska to Mexico | Cool, and high up in the south | Soil that drains well, often in groves from one root |
-| Joshua tree | *Yucca brevifolia* | South-western United States and north-western Mexico | Desert | Mostly the Mojave Desert, at 400 to 1800 m |
-| Quiver tree | *Aloidendron dichotomum* | The Northern Cape of South Africa, and southern Namibia | Desert, with a little rain in winter | Rocky ground and coarse sand |
-| Rhododendron | *Rhododendron ponticum* | Spain, Portugal and the Caucasus | Mild and moist, in shade | Acid soil, in woods and on moors |
-| Bougainvillea | *Bougainvillea glabra* | Brazil | Tropical to subtropical, without frost, in full sun | Soil that drains well, and it bears drought |
-| Lilac | *Syringa vulgaris* | The southern Balkans | Temperate, in full sun | Rocky hills, on neutral or limy soil |
-| Gorse | *Ulex europaeus* | Western Europe | Mild and moist, in full sun | Heath and coast, on poor sandy acid soil |
-| Hibiscus | *Hibiscus rosa-sinensis* | Only gardens, a hybrid that Polynesians made in the Pacific | Tropical to subtropical, without frost | Moist soil that drains well |
-| White stinkwood | *Celtis africana* | Large parts of Africa south of the Sahara, and Yemen | Wet forest to dry open country, leafless in winter where there is frost | Forest, savanna and mountain gorges |
-| Chinese hackberry | *Celtis sinensis* | Eastern China, Korea, Japan and Taiwan | Warm temperate to subtropical | Slopes at 100 to 1500 m |
-| Common hook-thorn | *Senegalia caffra* | Southern Africa, from the Cape to Botswana, Zimbabwe and Mozambique | Bears frost, fire and drought once it is grown | Open woodland, grassland, rocky hillsides and by streams |
-| Karee | *Searsia lancea* | South Africa, on the Highveld and in the Bushveld | Bears frost and drought | Open country and woodland, but not the Lowveld |
-| Canary Island pine | *Pinus canariensis* | The Canary Islands | Subtropical, without hard frost, on much mist or little rain | Mountain slopes, where it sprouts again after a fire |
-| Wild olive | *Olea europaea subsp. cuspidata* | Africa south of the Sahara, western Asia, the Himalayas and southern China | Mostly dry | Dry woodland and forest |
-| Ankle thorn | *Vachellia robusta* | Eastern and southern Africa, from Ethiopia to South Africa | Warm and rather dry | Woodland, and dry forest near the coast |
-| Red ironbark | *Eucalyptus sideroxylon* | Eastern Australia, from Queensland to Victoria | Warm and rather dry | Woodland |
-| Pink flame tree | *Brachychiton discolor* | Eastern Australia | Warm | The drier rainforests |
-| River bushwillow | *Combretum erythrophyllum* | Southern Africa, from Namibia to Mozambique | Bears frost and drought | River banks, and where there is water under the ground |
-| River oak | *Casuarina cunninghamiana* | Australia and New Guinea | Warm | The banks of freshwater rivers and streams |
-| Sweet thorn | *Vachellia karroo* | Southern Africa, from Angola to Mozambique and the Cape | Largest with 800 to 900 mm of rain, but lives in the dry Karoo | Open woodland and wooded grassland, on deep soil |
-| Pin oak | *Quercus palustris* | Eastern and central United States | Temperate | Wet acid soil on low ground, never limy or sandy |
-| Fever tree | *Vachellia xanthophloea* | Eastern and southern Africa, from Kenya to South Africa | Warm | Lake shores, swamps and river banks, where there is water under the ground |
-| Glossy privet | *Ligustrum lucidum* | The southern half of China | Warm temperate | Gardens and hedges, from which it has gone wild in many countries |
-| Sweet viburnum | *Viburnum odoratissimum* | China, Japan, the Himalayas and south-east Asia | Warm, without frost | Planted in gardens nearly everywhere it is seen |
-| Magenta lilly pilly | *Syzygium paniculatum* | New South Wales | Warm and moist | Rainforest |
-| Bay laurel | *Laurus nobilis* | The Mediterranean | Mild, near the sea | What is left of the old laurel forests, and gardens |
+| Species | Latin name | Height | From | Climate | Ground |
+|---|---|---|---|---|---|
+| Oak | *Quercus robur* | 20 m | Most of Europe and western Asia | Temperate | Deep heavy lowland soil, seldom thin chalk |
+| Birch | *Betula pendula* | 20 m | Europe and temperate Asia, and high ground in Morocco | Cool, in full light | Dry sandy or acid soil, often the first tree on bare or burnt land |
+| Fir | *Abies alba* | 45 m | Mountains of central and southern Europe | Cold and humid, with 1000 mm of rain or more | Mountain slopes, mainly at 500 to 1700 m |
+| Willow | *Salix babylonica* | 17 m | Northern China, Korea, Mongolia, Japan and Siberia | Temperate, and dry where it is wild | Planted for thousands of years, most often beside water |
+| Box | *Buxus sempervirens* | 5 m | Western and southern Europe, north-west Africa and south-west Asia | Temperate to Mediterranean, in shade or sun | Chalk and limestone slopes |
+| Cherry | *Prunus serrulata* | 10 m | China, Korea and Japan | Temperate, in full sun | Moist soil that drains well |
+| Plane | *Platanus × hispanica* | 30 m | A hybrid of cities, of an American plane and an oriental one | Temperate, in full sun | Any deep soil, even one packed hard under a street |
+| Poplar | *Populus nigra* | 25 m | Europe, south-west and central Asia and north-west Africa | Temperate, in full light | Wet ground on the flood plains of rivers |
+| Pine | *Pinus sylvestris* | 26 m | Europe and northern Asia, from Scotland to eastern Siberia | Cool to subarctic, in full light | Poor sandy soil, rock and peat bogs |
+| Ginkgo | *Ginkgo biloba* | 27 m | China | Temperate, in full sun | Moist soil that drains well, often by streams |
+| Baobab | *Adansonia digitata* | 15 m | Africa south of the Sahara, and southern Arabia | Hot and dry, with a rainy season | Savanna and scrub |
+| Giant sequoia | *Sequoiadendron giganteum* | 67 m | Western slopes of the Sierra Nevada, California | Dry summers and snowy winters, at about 1400 to 2150 m | Deep moist soil that drains well, in groves |
+| Japanese maple | *Acer palmatum* | 8 m | Japan, Korea, China and the far east of Russia | Temperate, in part shade under taller trees | Soil that drains well |
+| Sugar maple | *Acer saccharum* | 30 m | Eastern Canada and the eastern United States | Cool, with a hard frost each winter | Hardwood forest, on any soil but sand, desert and swamp |
+| Umbrella thorn | *Vachellia tortilis* | 16 m | Most of Africa, and the Middle East | 0 to 50 C, with 100 to 1000 mm of rain | Savanna and the Sahel, on sandy, stony or alkaline soil |
+| Dragon's blood tree | *Dracaena cinnabari* | 7 m | The Socotra archipelago, Yemen | Arid, high on the islands | Dry mountains where few other trees can live |
+| Jacaranda | *Jacaranda mimosifolia* | 15 m | Bolivia, southern Brazil, Paraguay, Uruguay and northern Argentina | Subtropical, in full sun | Dry woodland, savanna and Andean valleys, to 2600 m |
+| Italian cypress | *Cupressus sempervirens* | 26 m | Eastern Mediterranean and Iran | Hot dry summers and mild rainy winters | Acid or alkaline soil, and it bears drought |
+| Stone pine | *Pinus pinea* | 16 m | Spain and Portugal, and perhaps more of the Mediterranean | Hot dry summers and mild wet winters | Sandy soil, often near the coast |
+| Norway spruce | *Picea abies* | 45 m | Northern, central and eastern Europe | Cool temperate to boreal | Moist acid soil, to high in the mountains |
+| European beech | *Fagus sylvatica* | 30 m | Most of Europe, from Sweden to Sicily | Humid, and in the south only on mountains | Soil that drains well, chalk or lightly acid |
+| Horse chestnut | *Aesculus hippocastanum* | 29 m | The Balkans | Temperate | Mixed forest on mountains, and parks and avenues everywhere else |
+| Olive | *Olea europaea* | 10 m | The Mediterranean, and farmed there for thousands of years | Hot dry summers and mild wet winters | Poor stony soil, and limestone |
+| Flame tree | *Delonix regia* | 10 m | Madagascar | Tropical, with a dry season | Dry forest that loses its leaves |
+| Monkey puzzle | *Araucaria araucana* | 35 m | The southern Andes of Chile and Argentina, and the coast range of Chile | Cool and wet, with snow in winter | Volcanic soil that drains well, mostly at 1000 to 1700 m |
+| River red gum | *Eucalyptus camaldulensis* | 20 m | Australia | Hot and often arid | River banks and flood plains, where there is water under the ground |
+| Saucer magnolia | *Magnolia × soulangeana* | 7 m | A garden hybrid of two Chinese magnolias, first raised in France | Temperate, sheltered from late frost | Moist soil, even with some lime |
+| Cedar of Lebanon | *Cedrus libani* | 30 m | Mountains of Lebanon, western Syria and southern Turkey | Dry summers and snowy winters | Rocky limestone slopes and ridges that drain well |
+| Quaking aspen | *Populus tremuloides* | 16 m | North America, from Alaska to Mexico | Cool, and high up in the south | Soil that drains well, often in groves from one root |
+| Joshua tree | *Yucca brevifolia* | 11 m | South-western United States and north-western Mexico | Desert | Mostly the Mojave Desert, at 400 to 1800 m |
+| Quiver tree | *Aloidendron dichotomum* | 7 m | The Northern Cape of South Africa, and southern Namibia | Desert, with a little rain in winter | Rocky ground and coarse sand |
+| Rhododendron | *Rhododendron ponticum* | 5 m | Spain, Portugal and the Caucasus | Mild and moist, in shade | Acid soil, in woods and on moors |
+| Bougainvillea | *Bougainvillea glabra* | 3.2 m | Brazil | Tropical to subtropical, without frost, in full sun | Soil that drains well, and it bears drought |
+| Lilac | *Syringa vulgaris* | 6.5 m | The southern Balkans | Temperate, in full sun | Rocky hills, on neutral or limy soil |
+| Gorse | *Ulex europaeus* | 3.4 m | Western Europe | Mild and moist, in full sun | Heath and coast, on poor sandy acid soil |
+| Hibiscus | *Hibiscus rosa-sinensis* | 3.7 m | Only gardens, a hybrid that Polynesians made in the Pacific | Tropical to subtropical, without frost | Moist soil that drains well |
+| White stinkwood | *Celtis africana* | 12 m | Large parts of Africa south of the Sahara, and Yemen | Wet forest to dry open country, leafless in winter where there is frost | Forest, savanna and mountain gorges |
+| Chinese hackberry | *Celtis sinensis* | 20 m | Eastern China, Korea, Japan and Taiwan | Warm temperate to subtropical | Slopes at 100 to 1500 m |
+| Common hook-thorn | *Senegalia caffra* | 7.5 m | Southern Africa, from the Cape to Botswana, Zimbabwe and Mozambique | Bears frost, fire and drought once it is grown | Open woodland, grassland, rocky hillsides and by streams |
+| Karee | *Searsia lancea* | 6 m | South Africa, on the Highveld and in the Bushveld | Bears frost and drought | Open country and woodland, but not the Lowveld |
+| Canary Island pine | *Pinus canariensis* | 35 m | The Canary Islands | Subtropical, without hard frost, on much mist or little rain | Mountain slopes, where it sprouts again after a fire |
+| Wild olive | *Olea europaea subsp. cuspidata* | 8.5 m | Africa south of the Sahara, western Asia, the Himalayas and southern China | Mostly dry | Dry woodland and forest |
+| Ankle thorn | *Vachellia robusta* | 15 m | Eastern and southern Africa, from Ethiopia to South Africa | Warm and rather dry | Woodland, and dry forest near the coast |
+| Red ironbark | *Eucalyptus sideroxylon* | 30 m | Eastern Australia, from Queensland to Victoria | Warm and rather dry | Woodland |
+| Pink flame tree | *Brachychiton discolor* | 22 m | Eastern Australia | Warm | The drier rainforests |
+| River bushwillow | *Combretum erythrophyllum* | 9.5 m | Southern Africa, from Namibia to Mozambique | Bears frost and drought | River banks, and where there is water under the ground |
+| River oak | *Casuarina cunninghamiana* | 25 m | Australia and New Guinea | Warm | The banks of freshwater rivers and streams |
+| Sweet thorn | *Vachellia karroo* | 9 m | Southern Africa, from Angola to Mozambique and the Cape | Largest with 800 to 900 mm of rain, but lives in the dry Karoo | Open woodland and wooded grassland, on deep soil |
+| Pin oak | *Quercus palustris* | 20 m | Eastern and central United States | Temperate | Wet acid soil on low ground, never limy or sandy |
+| Fever tree | *Vachellia xanthophloea* | 20 m | Eastern and southern Africa, from Kenya to South Africa | Warm | Lake shores, swamps and river banks, where there is water under the ground |
+| Glossy privet | *Ligustrum lucidum* | 10 m | The southern half of China | Warm temperate | Gardens and hedges, from which it has gone wild in many countries |
+| Sweet viburnum | *Viburnum odoratissimum* | 9 m | China, Japan, the Himalayas and south-east Asia | Warm, without frost | Planted in gardens nearly everywhere it is seen |
+| Magenta lilly pilly | *Syzygium paniculatum* | 15 m | New South Wales | Warm and moist | Rainforest |
+| Bay laurel | *Laurus nobilis* | 12.5 m | The Mediterranean | Mild, near the sea | What is left of the old laurel forests, and gardens |
 
 The cherry, the jacaranda and the magnolia are in blossom, [flowers](leaves.md#flowers) round the joints that would have
 leaves, and have no leaves yet. The horse chestnut, the flame tree and most of the bushes have both. The ginkgo, the
