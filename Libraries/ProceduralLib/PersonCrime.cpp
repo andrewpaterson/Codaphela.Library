@@ -43,6 +43,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MUG_ANGER			6			//Minutes until somebody who wouldn't hand anything over has to have gone for them.
 #define MUG_MOST			250			//Cash.
 #define MUG_THING			50			//Of 100, how often something small's taken as well.
+#define CAR_AWAY			300			//Minutes until whoever stole a car has left it.
 
 
 //How much of something there is in a big town.
@@ -59,6 +60,7 @@ static const SCrimeTerms gasCrimes[CRM_Num] =
 	{ 11,	{ 6, 0, 1, 1, 3, 9 },	60 },		//Two in three come off.
 	{ 20,	{ 0, 0, 5, 7, 7, 1 },	60 },		//Four in five do.
 	{ 8,	{ 1, 0, 6, 6, 3, 4 },	120 },		//Three in four do.
+	{ 4,	{ 7, 1, 1, 1, 2, 8 },	90 },		//The same.
 };
 
 
@@ -83,6 +85,7 @@ static const SSentence gaasSentences[CK_Num][SENTENCES] =
 	{ { 0, 12, 24, 0, 0 },	{ 0, 0, 0, 4, 8 },	{ 0, 0, 0, 7, 14 } },
 	{ { 40, 0, 0, 0, 0 },	{ 0, 6, 12, 0, 0 },	{ 0, 0, 0, 2, 4 } },
 	{ { 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 10 },	{ 0, 0, 0, 8, 14 } },
+	{ { 0, 10, 20, 0, 0 },	{ 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 12 } },
 };
 
 
@@ -463,7 +466,7 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 {
-	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle };
+	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar };
 	SCrime*				psCrime;
 	SWant				sWant;
 
@@ -548,6 +551,11 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 		return Ransack(psCrime);
 	case PAC_Stow:
 		return Unpack(uiWho) || PutAway(uiWho);
+	case PAC_TakeCar:
+		return TakeCar(psCrime);
+	case PAC_LeaveCar:
+		psCrime->uiState = CRS_Away;
+		return true;
 	default:
 		return false;
 	}
@@ -654,6 +662,34 @@ bool CPersonWorld::TakeSmall(uint16 uiWho, uint16 uiFrom)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How a town lets somebody into a car that isn't theirs, an EWayIn.  WI_None if they can't.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonWorld::StartCar(SCrime*) { return WI_None; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Somebody may see it, whether they get in or not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::TakeCar(SCrime* psCrime)
+{
+	psCrime->uiHow = StartCar(psCrime);
+	AddCase(psCrime->uiWho, psCrime->uiAgainst, CK_CarTheft, false);
+	if (psCrime->uiHow == WI_None)
+	{
+		psCrime->uiState = CRS_Away;
+		return false;
+	}
+	psCrime->uiState = CRS_At;
+	psCrime->uiUntil = (uint16)(muiNow + CAR_AWAY);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the police have caught them for before, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -700,18 +736,20 @@ uint8 CPersonWorld::AddRecord(uint16 uiWho, uint8 uiCase)
 //////////////////////////////////////////////////////////////////////////
 //
 // What's to become of somebody who's been caught, by what it was and how often it's been: a fine there and then, some hours in a cell or
-// some days in prison.  Where there's no prison, or if they'd leave children with nobody, it's a day in a cell.  False if they're let go.
+// some days in prison, by way of a cell if nobody there can bring them to it.  Where there's no prison, or if they'd leave children with nobody, it's a day in a cell.  False if they're let go.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Sentence(SCase* psCase)
 {
 	const SSentence*	psSentence;
+	SPlace				sCell;
 	uint16				uiMinutes;
 	uint8				uiTimes;
 
 	uiTimes = AddRecord(psCase->uiWho, psCase->uiKind);
 	psSentence = &gaasSentences[psCase->uiKind][((uiTimes < SENTENCES) ? uiTimes : SENTENCES) - 1];
 	psCase->uiDays = 0;
+	psCase->uiMove = CM_None;
 	if (IsInCare(psCase->uiWho) || (psSentence->uiFine != 0))
 	{
 		return false;
@@ -720,6 +758,12 @@ bool CPersonWorld::Sentence(SCase* psCase)
 	{
 		psCase->uiDays = (uint16)Random(psSentence->uiDaysLeast, psSentence->uiDaysMost);
 		uiMinutes = PRISON_WAY_MOST;		//The rest of it's counted from when they're there.
+		if (!CanBringThere(psCase->uiOfficer, psCase->sPlace) && FindCell(psCase->uiWho, &sCell, false))
+		{
+			psCase->sPlace = sCell;
+			psCase->uiMove = CM_Waits;
+			uiMinutes = (uint16)Random(CELL_HOURS_LEAST * 60, CELL_HOURS_MOST * 60);	//That's all of it, if nobody ever comes.
+		}
 	}
 	else if (FindCell(psCase->uiWho, &psCase->sPlace, false))
 	{

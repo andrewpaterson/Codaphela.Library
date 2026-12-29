@@ -473,7 +473,12 @@ void CPersonWorld::PassPrison(void)
 		}
 		if ((psPrisoner->uiVisitor != BEHAVIOUR_NONE) && (muiMinute >= VISIT_TO))
 		{
+			uiVisitor = psPrisoner->uiVisitor;
 			psPrisoner->uiVisitor = BEHAVIOUR_NONE;
+			if (mpSteps->Get(uiVisitor)->sWant.uiTask == PTA_VisitPrison)
+			{
+				mpSteps->Drop(this, uiVisitor);		//It was farther than they thought, or they've talked until now.
+			}
 		}
 		if (muiMinute == PRISON_ROUND + psPrisoner->uiWho % 60)
 		{

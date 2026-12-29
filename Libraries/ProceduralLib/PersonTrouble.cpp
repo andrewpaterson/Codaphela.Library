@@ -43,6 +43,9 @@
 #define CATCH_FAR			1
 #define FLEE_AT_ONCE		3		//All but one time in one more than this.
 #define FINE				40		//For somebody who isn't held.
+#define FETCH_EACH			5			//Minutes between looking for somebody to bring those who wait to the prison,
+#define FETCH_SETS_OUT		20			//that whoever it is has to set out,
+#define FETCH_MOST			600			//and that all of it may take.
 #define BEHELD_ON_WAY		1		//The step of PTA_BeHeld that's the way to the cell.
 
 
@@ -115,7 +118,7 @@ bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
 			psWant->Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
 			return true;
 		}
-		if ((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask)))
+		if ((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched)) || IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask)))
 		{
 			psWant->Init((uint16)(IsIdle(uiWho) ? PTA_ArrestIdly : PTA_Arrest), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Wanted, psCase->uiWho);
 			return true;
@@ -169,7 +172,7 @@ bool CPersonWorld::IsCalled(uint16 uiWho)
 	for (ui = 0; ui < NumCases(); ui++)
 	{
 		psCase = GetCase(ui);
-		if (((psCase->uiOfficer == uiWho) && (psCase->uiState == CS_Sent) && !IsArrestTask(uiTask)) ||
+		if (((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched))) && !IsArrestTask(uiTask)) ||
 			((psCase->uiWho == uiWho) && (psCase->uiState == CS_Caught) && (uiTask != PTA_BeHeld)) ||
 			((psCase->uiWho == uiWho) && (uiTask != CTA_Leave) && IsComingFor(psCase)))
 		{
@@ -296,7 +299,7 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	}
 	if ((psStep->uiAct == PAC_Catch) && (uiThem != BEHAVIOUR_NONE) && (FindCaseOf(uiThem, CS_Caught) != NULL))
 	{
-		return true;  //On the way.
+		return (FindCaseOf(uiThem, CS_Caught)->uiMove != CM_Fetched) || BeginMove(FindCaseOf(uiThem, CS_Caught));		//They may be on the way already.
 	}
 	if ((psStep->uiAct == PAC_Hit) && IsFighting(uiWho))
 	{
@@ -410,7 +413,8 @@ void CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint1
 	sCase.uiKind = uiKind;
 	sCase.uiState = CS_Seen;
 	sCase.uiDays = 0;
-	sCase.uiPad = 0;
+	sCase.uiMove = CM_None;
+	sCase.uiWaited = 0;
 	if ((sCase.uiTells == BEHAVIOUR_NONE) || (NumCases() >= CASES_MOST) || (mpTies->GetFeeling(sCase.uiTells, uiWho) >= TIE_LIKED))
 	{
 		return;
@@ -557,7 +561,7 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 	SCase*	psCase;
 
 	psCase = FindCaseOf(uiWho, CS_Sent);
-	if (psCase == NULL)
+	if ((psCase == NULL) || !MayBeCaught(uiWho))
 	{
 		return false;
 	}
@@ -573,6 +577,14 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 	Decide(uiWho);
 	return true;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Not while a town has them where nobody can get hold of them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::MayBeCaught(uint16) { return true; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -596,7 +608,11 @@ void CPersonWorld::PassCases(void)
 			masCases.RemoveAt(ui);
 			continue;
 		}
-		if ((psCase->uiState == CS_Caught) && (psCase->uiDays != 0) && IsLockedUp(psCase->uiWho))
+		if ((psCase->uiState == CS_Caught) && (psCase->uiMove != CM_None) && IsLockedUp(psCase->uiWho))
+		{
+			PassMove(psCase);
+		}
+		else if ((psCase->uiState == CS_Caught) && (psCase->uiDays != 0) && (psCase->uiMove == CM_None) && IsLockedUp(psCase->uiWho))
 		{
 			sCase = *psCase;
 			masCases.RemoveAt(ui);
@@ -620,6 +636,72 @@ void CPersonWorld::PassCases(void)
 		}
 		ui++;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an officer could bring somebody all the way there, by the town, and who with a car could fetch them from a cell to take them.
+// BEHAVIOUR_NONE if nobody can now.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::CanBringThere(uint16, SPlace) { return true; }
+uint16 CPersonWorld::FindFetcher(SPlace) { return BEHAVIOUR_NONE; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Somebody in a cell who's to go to prison.  Another officer's looked for if the one who should doesn't come.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::PassMove(SCase* psCase)
+{
+	uint16	uiOfficer;
+
+	if (psCase->uiMove == CM_Fetched)
+	{
+		psCase->uiWaited = (uint8)(IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) ? 0 : psCase->uiWaited + 1);
+		if (psCase->uiWaited >= FETCH_SETS_OUT)
+		{
+			psCase->uiMove = CM_Waits;
+			psCase->uiOfficer = BEHAVIOUR_NONE;
+		}
+		return;
+	}
+	uiOfficer = ((muiMinute % FETCH_EACH) == 0) ? FindFetcher(GetPlace(psCase->uiWho)) : (uint16)BEHAVIOUR_NONE;
+	if (uiOfficer == BEHAVIOUR_NONE)
+	{
+		return;
+	}
+	psCase->uiOfficer = uiOfficer;
+	psCase->uiMove = CM_Fetched;
+	psCase->uiWaited = 0;
+	psCase->uiUntil = (uint16)(muiNow + FETCH_MOST);
+	Decide(uiOfficer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They're out of the cell and go with whoever has come for them.  False if the prison's full by now.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::BeginMove(SCase* psCase)
+{
+	SWant	sWant;
+
+	if (!FindCell(psCase->uiWho, &psCase->sPlace, true))
+	{
+		psCase->uiMove = CM_Waits;
+		psCase->uiOfficer = BEHAVIOUR_NONE;
+		return false;
+	}
+	psCase->uiMove = CM_None;
+	psCase->uiUntil = (uint16)(muiNow + FETCH_MOST);
+	mpSteps->Drop(this, psCase->uiWho);
+	sWant.Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
+	Begin(psCase->uiWho, &sWant);
+	return true;
 }
 
 

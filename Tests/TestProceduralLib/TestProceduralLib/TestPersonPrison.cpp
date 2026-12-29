@@ -125,6 +125,50 @@ static void TestInPrison(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They wait in a cell until somebody with a car's there for them, and are only let out of the prison once their days in that are over.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFetchedToPrison(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SCase*					psCase;
+	int32					i;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->mbPrison = true;
+	pWorld->mbCell = true;
+	pWorld->mbPrisonFar = true;
+	pWorld->SetTime(1, 10 * 60);
+	pWorld->GivePost(PRISON_FRIEND, BEHAVIOUR_NONE);
+	pWorld->AddReport(PRISON_WHO, PRISON_FATHER, CK_Burglary, PRISON_FATHER);
+	psCase = pWorld->GetCase(0);
+	psCase->uiState = CS_Sent;
+	psCase->uiOfficer = PRISON_MOTHER;
+	AssertTrue(pWorld->Catch(PRISON_MOTHER, PRISON_WHO));
+	AssertInt(CM_Waits, pWorld->FindCaseOf(PRISON_WHO, CS_Caught)->uiMove);
+	for (i = 0; i < 240; i++)
+	{
+		PassMinute(&pWorld);
+		AssertFalse(pWorld->IsInPrison(PRISON_WHO));
+	}
+	AssertTrue(pWorld->IsLockedUp(PRISON_WHO));
+	AssertInt(TEST_CELL_ALONG, pWorld->GetPlace(PRISON_WHO).uiLow);
+
+	pWorld->muiFetcher = PRISON_FRIEND;
+	for (i = 0; (i < 240) && !pWorld->IsInPrison(PRISON_WHO); i++)
+	{
+		PassMinute(&pWorld);
+		pWorld->muiFetcher = (pWorld->FindCaseOf(PRISON_WHO, CS_Caught) == NULL) || (pWorld->FindCaseOf(PRISON_WHO, CS_Caught)->uiMove == CM_Waits) ? PRISON_FRIEND : BEHAVIOUR_NONE;
+	}
+	AssertTrue(pWorld->IsInPrison(PRISON_WHO));
+	AssertInt(TEST_PRISON_ALONG, pWorld->GetPlace(PRISON_WHO).uiLow);
+	AssertTrue(pWorld->FindPrisoner(PRISON_WHO)->uiOut >= pWorld->GetDay() + 2);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A friend comes when they've been there some days, and not each day.  The two talk, and are closer for it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -222,6 +266,7 @@ void TestPersonPrison(void)
 	ObjectsInit();
 
 	TestInPrison();
+	TestFetchedToPrison();
 	TestVisited();
 	TestChildrenLeft();
 

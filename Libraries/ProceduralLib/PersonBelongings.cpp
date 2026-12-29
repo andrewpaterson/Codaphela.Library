@@ -93,6 +93,8 @@ bool CPersonWorld::IsTimeToBuyCar(uint16 uiHousehold) { return false; }
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::SellCar(uint16 uiWho) { return false; }
+bool CPersonWorld::IsCarToFetch(uint16 uiHousehold) { return false; }
+bool CPersonWorld::TakeCarBack(uint16 uiWho) { return false; }
 bool CPersonWorld::BuyCar(uint16 uiWho) { return false; }
 
 
@@ -366,6 +368,8 @@ bool CPersonWorld::DoBelongings(uint16 uiWho, const STaskStep* psStep)
 		return BuyThing(uiWho);
 	case PAC_SellCar:
 		return SellCar(uiWho);
+	case PAC_TakeCarBack:
+		return TakeCarBack(uiWho);
 	case PAC_BuyCar:
 		return BuyCar(uiWho);
 	case PAC_PutAway:

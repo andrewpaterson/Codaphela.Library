@@ -46,6 +46,8 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	mbServed = true;
 	mbCell = true;
 	mbPrison = false;
+	mbPrisonFar = false;
+	muiFetcher = BEHAVIOUR_NONE;
 	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
 	muiShelf = ITEM_NONE;
@@ -181,6 +183,8 @@ void CPersonTestWorld::Class(void)
 	U_Bool(mbServed);
 	U_Bool(mbCell);
 	U_Bool(mbPrison);
+	U_Bool(mbPrisonFar);
+	U_UInt16(muiFetcher);
 	U_Bool(mbOfficeNear);
 	U_UInt16(muiLetByBed);
 	U_UInt32(muiShelf);
@@ -424,6 +428,14 @@ bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 	psDest->Init(bPrison ? TEST_PRISON_ALONG : TEST_CELL_ALONG, 0);
 	return bPrison ? mbPrison : mbCell;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::CanBringThere(uint16, SPlace) { return !mbPrisonFar; }
+uint16 CPersonTestWorld::FindFetcher(SPlace) { return muiFetcher; }
 
 
 //////////////////////////////////////////////////////////////////////////

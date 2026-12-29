@@ -55,6 +55,7 @@
 #define BUY_CAR_STRENGTH	31
 #define CAR_FREE			360		//Minutes before they're due anywhere that they go to one.
 #define CAR_TIRED			110		//Whoever's wearier than this leaves it for another day, as it takes hours.
+#define FETCH_CAR_STRENGTH	74		//Of getting their own back from where it was left.
 #define CAR_ON_WAY			85		//With the car, or with the money for one.
 #define DEBT_MOST			60000
 #define TIE_NEW				12
@@ -288,12 +289,13 @@ void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever of a household is free takes a car that they can't keep to a dealer, or buys one that they need, one of them at a time.  Once they're
-// on their way they see it through, until it's home.
+// Whoever of a household is free takes a car that they can't keep to a dealer, buys one that they need, or fetches theirs once it's been
+// found, one of them at a time.  Once they're on their way they see it through, until it's home.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 {
+	SWant	sWant;
 	uint16	uiHousehold;
 	uint16	uiTask;
 	uint16	uiThem;
@@ -304,6 +306,12 @@ void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	sWant.Init(PTA_FetchCar, CAR_ON_WAY, ITEM_NONE, BL_Duty, PDU_Car, BEHAVIOUR_NONE);
+	if (uiTask == PTA_FetchCar)
+	{
+		KeepStronger(psWant, &sWant);
+		return;
+	}
 	if (IsCarTask(uiTask))
 	{
 		WantOffer(uiWho, uiTask, CAR_ON_WAY, BL_Duty, PDU_Car, psWant);
@@ -315,10 +323,16 @@ void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 	}
 	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
 	{
-		if (IsCarTask(mpSteps->Get(uiThem)->sWant.uiTask))
+		if (IsCarTask(mpSteps->Get(uiThem)->sWant.uiTask) || (mpSteps->Get(uiThem)->sWant.uiTask == PTA_FetchCar))
 		{
 			return;
 		}
+	}
+	if (IsCarToFetch(uiHousehold))
+	{
+		sWant.uiStrength = FETCH_CAR_STRENGTH;
+		KeepStronger(psWant, &sWant);
+		return;
 	}
 	if (IsCarToSell(uiHousehold))
 	{

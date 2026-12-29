@@ -172,6 +172,8 @@ enum EPersonTask
 	PTA_PrisonYard,
 	PTA_PrisonVisited,
 	PTA_VisitPrison,	//whoever comes to see them.
+	PTA_StealCar,		//To drive it about, and leave it somewhere.
+	PTA_FetchCar,		//Their own, from where somebody left it.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -221,6 +223,7 @@ enum EPersonAct
 	PAC_BuyThing,			//The same.  False if there's nothing there for them.
 	PAC_SellCar,			//They're paid for it (CPersonWorld::SellCar).  False if it isn't there.
 	PAC_BuyCar,				//It's theirs from now on (CPersonWorld::BuyCar).  False if there's none that they can pay for.
+	PAC_TakeCarBack,		//Their own, that was stolen.  False if it isn't there.
 	PAC_PutAway,			//Among what their household owns.
 	PAC_Load,				//A crate, into their arms.
 	PAC_Deliver,			//What's in it is there from now on (CPersonWorld::Deliver).
@@ -256,6 +259,8 @@ enum EPersonAct
 	PAC_OpenUp,				//A door that isn't theirs.  False if they can't.
 	PAC_Ransack,			//They take what they can carry.  False if there's nothing.
 	PAC_Stow,				//What they've stolen, at home.
+	PAC_TakeCar,			//They've got into one that isn't theirs.  False if they can't.
+	PAC_LeaveCar,
 	PAC_SellStolen,			//False if the shop hasn't room for it.
 	PAC_EndVisit,			//To somebody in prison.
 	PAC_Own = CAC_Own + 128,
@@ -310,6 +315,8 @@ enum EPersonAt
 	PAT_PrisonYard,		//somewhere in its yard, another each time, and
 	PAT_Booth,			//where somebody sits who's come to see one of them, across from
 	PAT_BoothInside,	//where that one does.
+	PAT_JoyRide,		//Somewhere far off that a stolen car can be left.  A task can't go on without one,
+	PAT_OwnCar,			//nor without theirs, that was stolen and has been found.
 	PAT_Own = CAT_Own + 64,
 };
 

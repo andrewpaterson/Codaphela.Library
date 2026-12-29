@@ -211,6 +211,7 @@ enum ECaseKind
 	CK_Mugging,
 	CK_ShopTheft,
 	CK_Burglary,
+	CK_CarTheft,
 
 	CK_Num,
 };
@@ -228,6 +229,15 @@ enum ECaseState
 #define CASES_MOST		64		//At once, in all of a town.  What's done when there are as many isn't seen to.
 
 
+//Where it is with somebody who's to go to a prison that they can't be walked to.
+enum ECaseMove
+{
+	CM_None,
+	CM_Waits,		//In a cell, for somebody with a car.
+	CM_Fetched,		//Whoever has one is on the way.
+};
+
+
 struct SCase
 {
 	uint16	uiWho;			//Did it.
@@ -239,7 +249,8 @@ struct SCase
 	uint8	uiKind;			//ECaseKind.
 	uint8	uiState;		//ECaseState.
 	uint16	uiDays;			//How long they're to be in prison for, or 0 for a cell.
-	uint16	uiPad;
+	uint8	uiMove;			//ECaseMove.
+	uint8	uiWaited;		//Minutes that whoever's to fetch them hasn't set out for.
 };
 
 DATA_OF_FIXED_WIDTH(SCase, 20);
@@ -251,6 +262,7 @@ enum ECrimeKind
 	CRM_Mugging,
 	CRM_ShopTheft,
 	CRM_Burglary,
+	CRM_CarTheft,
 
 	CRM_Num,
 };
@@ -686,6 +698,7 @@ public:
 	uint8				NumCases(void);
 	void				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
+	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
 	SCase*				GetCase(uint8 uiCase);
 	bool				StartFight(uint16 uiWho, uint16 uiOther);
 	size				NumFights(void) const;
@@ -777,6 +790,12 @@ public:
 	virtual bool		IsCarToSell(uint16 uiHousehold);
 	virtual bool		IsTimeToBuyCar(uint16 uiHousehold);
 	virtual bool		SellCar(uint16 uiWho);
+	virtual uint8		StartCar(SCrime* psCrime);
+	virtual bool		IsCarToFetch(uint16 uiHousehold);
+	virtual bool		TakeCarBack(uint16 uiWho);
+	virtual bool		MayBeCaught(uint16 uiWho);
+	virtual bool		CanBringThere(uint16 uiOfficer, SPlace sTo);
+	virtual uint16		FindFetcher(SPlace sPlace);
 	virtual bool		BuyCar(uint16 uiWho);
 	virtual void		ThingsChanged(uint16 uiHousehold);
 	virtual bool		IsBroken(uint32 uiItem);
@@ -927,6 +946,9 @@ protected:
 	void				FindMoney(uint16 uiWho, SWant* psWant);
 	void				FindBank(uint16 uiWho, SWant* psWant);
 	void				FindCar(uint16 uiWho, SWant* psWant);
+	bool				TakeCar(SCrime* psCrime);
+	void				PassMove(SCase* psCase);
+	bool				BeginMove(SCase* psCase);
 	bool				IsFreeToGo(uint16 uiWho);
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
@@ -1007,7 +1029,6 @@ protected:
 	bool				Steal(uint16 uiWho, uint16 uiFrom);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
-	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
 	void				Tell(uint16 uiWho);
 	bool				IsInCare(uint16 uiWho);
 	uint16				FindOfficer(SCase* psCase);

@@ -38,7 +38,9 @@ public:
 	uint32	muiOffice;							//Where work's to be had, or ITEM_NONE.
 	bool	mbServed;							//At work, without going to anything.
 	bool	mbCell;								//There's one,
-	bool	mbPrison;							//and one of these.
+	bool	mbPrison;							//and one of these,
+	bool	mbPrisonFar;						//that nobody can be walked to.
+	uint16	muiFetcher;							//Who has a car to take somebody there in, or BEHAVIOUR_NONE.
 	bool	mbOfficeNear;
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
 	uint32	muiShelf;							//Of the shop, or ITEM_NONE.
@@ -73,6 +75,8 @@ public:
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
 	bool	FindCell(uint16 uiWho, SPlace* psDest, bool bPrison) override;
+	bool	CanBringThere(uint16 uiOfficer, SPlace sTo) override;
+	uint16	FindFetcher(SPlace sPlace) override;
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;

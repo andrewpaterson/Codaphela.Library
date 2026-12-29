@@ -523,6 +523,9 @@ and tries again some minutes later if there's nobody.
   they've sold too, as long as it's still for sale.
 - A thief keeps some of what they take. The rest they take to a pawnshop after some days ([`PTA_SellStolen`], `IsToSell`), for
   a third of what it's worth, and it's for sale there (`IsForSale`). Which shops buy such things is for the town to say.
+- A car's taken from where it stands ([`PTA_StealCar`]). The town picks which one, starts it (`StartCar`, or not, and then they go
+  away without it) and says where it's left. Nobody is caught while they're driving (`MayBeCaught`), so the police go to where
+  the car's going. Its owners fetch it once it's found ([`PTA_FetchCar`], `IsCarToFetch`, `TakeCarBack`).
 - After 60 days nobody looks for a thing any more, and it belongs to whoever has it. It does at once when somebody buys it.
 - Whoever's been robbed feels unsafe for five days (`FeelsUnsafe`).
 
@@ -535,13 +538,17 @@ held stays. `IsLockedUp` says whether somebody is. What else they did is seen to
 asked for one, and once they've come to it `GoInside` makes them an [`SPrisoner`]: their bunk, what for, and the day they get out.
 Their work is lost at once. A world without a prison gives no bunk, and then they spend longer in a cell.
 
+- An officer walks them there if the town says that they can (`CanBringThere`). If not they wait in a cell, and `FindFetcher`
+  finds an officer who has a car for it. [`ECaseMove`] says how far that has got. Another is looked for if the one who's to
+  come hasn't set out within twenty minutes. If nobody ever comes, their day or so in the cell is all of it.
 - `PassPrison`, once a minute, lets out whoever's time is up from 10:00.
 - `GetPrisonTask` says what they do by the hour. Half of them eat and are in the yard while the others are in their cells:
   [`PTA_PrisonEat`], [`PTA_PrisonYard`], [`PTA_InPrisonCell`] and [`PTA_PrisonSleep`]. Their needs are seen to there.
 - Every third day at most, whoever they're closest to of those who could come does ([`PTA_VisitPrison`]). `FindBooth`
   gives them a booth and a time in the afternoon. A world says how many booths there are (`NumBooths`), and each is for one visit
   at a time. The visitor sets out by how far they have to come, and the prisoner is sent there a quarter of an hour before.
-  The two talk through the glass ([`PTA_PrisonVisited`]), which brings them closer.
+  The two talk through the glass ([`PTA_PrisonVisited`]), which brings them closer. Visits are over by 16:15, and whoever
+  hasn't got there by then turns round.
 - They keep their home for as long as its rent is paid.
 - Nobody's sent there who'd leave children with nobody to go to (`MayGoToPrison`). Children who would be left alone go to
   whoever they're closest to (`SendChildren`). An [`SLeftChild`] says which home they left, and they come back to it with

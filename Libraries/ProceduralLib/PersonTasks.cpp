@@ -727,6 +727,24 @@ static const STaskStep gasPersonBurgle[] =
 };
 
 
+static const STaskStep gasPersonStealCar[] =
+{
+	{ TA_Go,	PAT_Crime,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	2 },		//Until nobody looks.
+	{ PAC_TakeCar,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ TA_Go,	PAT_JoyRide,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_LeaveCar,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonFetchCar[] =
+{
+	{ TA_Go,	PAT_OwnCar,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_TakeCarBack,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	PAT_Outside,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonLookOut[] =
 {
 	{ TA_Go,	PAT_ByDoor,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1405,6 +1423,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "in the prison yard",	TASK_STEPS(gasPersonPrisonYard) },
 	{ "talking with a visitor in prison",	TASK_STEPS(gasPersonPrisonVisited) },
 	{ "visiting somebody in prison",	TASK_STEPS(gasPersonVisitPrison) },
+	{ "stealing a car",	TASK_STEPS(gasPersonStealCar) },
+	{ "fetching their car",	TASK_STEPS(gasPersonFetchCar) },
 };
 
 
@@ -1563,6 +1583,8 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_PrisonYard:
 	case PTA_PrisonVisited:
 	case PTA_VisitPrison:
+	case PTA_StealCar:
+	case PTA_FetchCar:
 		return true;
 	default:
 		return false;
@@ -1688,7 +1710,7 @@ bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == P
 // By whoever's at something that the police would want them for, until they're away from it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsCrimeTask(uint16 uiTask) { return (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle); }
+bool IsCrimeTask(uint16 uiTask) { return (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar); }
 
 
 //////////////////////////////////////////////////////////////////////////
