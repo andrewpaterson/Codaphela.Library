@@ -32,6 +32,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SELL_STRENGTH		72			//Of getting rid of what they stole.
 #define CRIME_FREE			90			//Minutes until they're due somewhere, at least.
 #define CRIME_POOR			12
+#define PRONE_GANG			5			//How much likelier it is of somebody in a gang.
+#define GANG_PART			40			//Of 100 that they get for it, what goes to that.
 #define CAUGHT_DAYS			4			//That nobody tries anything again for after they've been caught.
 #define RECORD_DAYS			60			//That it counts against them for, the next time.
 #define ROBBED_DAYS			21			//That whoever was robbed isn't again.
@@ -64,6 +66,7 @@ static const SCrimeTerms gasCrimes[CRM_Num] =
 	{ 20,	{ 0, 0, 5, 7, 7, 1 },	60 },		//Four in five do.
 	{ 8,	{ 1, 0, 6, 6, 3, 4 },	120 },		//Three in four do.
 	{ 4,	{ 7, 1, 1, 1, 2, 8 },	90 },		//The same.
+	{ 0,	{ 0, 0, 5, 10, 5, 0 },	90 },
 };
 
 
@@ -93,6 +96,7 @@ static const SSentence gaasSentences[CK_Num][SENTENCES] =
 	{ { 0, 0, 0, 28, 40 },	{ 0, 0, 0, 40, 60 },	{ 0, 0, 0, 60, 80 } },
 	{ { 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 10 },	{ 0, 0, 0, 8, 14 } },
 	{ { 120, 0, 0, 0, 0 },	{ 120, 0, 0, 0, 0 },	{ 0, 0, 0, 3, 6 } },
+	{ { 0, 10, 20, 0, 0 },	{ 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 12 } },
 };
 
 
@@ -363,29 +367,50 @@ bool CPersonWorld::FindCrime(SCrime*) { return false; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether they're well, awake and with nothing to do that can't wait.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsFreeForCrime(uint16 uiWho)
+{
+	SCreature*	psCreature;
+	SDoing*		psDoing;
+
+	psCreature = GetCreature(uiWho);
+	if ((psCreature->uiAge != CAG_Grown) || (psCreature->uiLife != CLF_Well) || (psCreature->uiUnwell != 0) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (*mauiCrimeMarks.Get(uiWho) & CMK_Crime) || (GetSadness(uiWho) != 0))
+	{
+		return false;
+	}
+	if (IsAsleep(uiWho) || IsWorking(uiWho) || IsFighting(uiWho) || IsDue(uiWho, 0) || IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (GetHeld(uiWho) != BEHAVIOUR_NONE))
+	{
+		return false;
+	}
+	psDoing = mpSteps->Get(uiWho);
+	return (psDoing->sWant.sReason.uiLevel != BL_Reaction) && (mpSteps->IsFree(uiWho) || (psDoing->sWant.uiStrength <= CRIME_NEEDED));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How likely it is of them, or 0 if they never would, can't now or have somewhere to be.  It's the crooked, more so if they've nothing or no
-// work, and now and then somebody else who has nothing.  The young never do, nor whoever was caught not long ago.
+// work, whoever's in a gang, and now and then somebody else who has nothing.  The young never do, nor those who run a family, nor whoever was
+// caught not long ago.
 //
 //////////////////////////////////////////////////////////////////////////
 uint8 CPersonWorld::GetProneness(uint16 uiWho)
 {
-	SPerson*		psPerson;
 	SCrimeRecord*	psRecord;
 	EScaleSide		eHonest;
+	uint8			uiGang;
 	bool			bPoor;
 
-	psPerson = GetPerson(uiWho);
-	eHonest = GetScaleSide(psPerson->uiScales, PSC_Honest);
-	if ((eHonest == SS_First) || (GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiWho)->uiLife != CLF_Well) || (GetCreature(uiWho)->uiUnwell != 0) || (psPerson->uiHousehold == BEHAVIOUR_NONE))
+	eHonest = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Honest);
+	uiGang = GetGangOf(uiWho);
+	if ((eHonest == SS_First) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((uiGang != GANG_NONE) && (GetGang(uiGang)->uiKind == GK_Family)))
 	{
 		return 0;
 	}
 	bPoor = GetHouseholdOf(uiWho)->iMoney < CRIME_POOR;
-	if (((eHonest != SS_Second) && !bPoor) || (*mauiCrimeMarks.Get(uiWho) & CMK_Crime) || (GetSadness(uiWho) != 0))
-	{
-		return 0;
-	}
-	if (IsAsleep(uiWho) || IsWorking(uiWho) || IsFighting(uiWho) || IsDue(uiWho, 0) || IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (mpSteps->Get(uiWho)->sWant.sReason.uiLevel == BL_Reaction) || (GetHeld(uiWho) != BEHAVIOUR_NONE) || (!mpSteps->IsFree(uiWho) && (mpSteps->Get(uiWho)->sWant.uiStrength > CRIME_NEEDED)))
+	if (((eHonest != SS_Second) && !bPoor && (uiGang == GANG_NONE)) || !IsFreeForCrime(uiWho))
 	{
 		return 0;
 	}
@@ -394,7 +419,7 @@ uint8 CPersonWorld::GetProneness(uint16 uiWho)
 	{
 		return 0;
 	}
-	return (uint8)((eHonest == SS_Second) ? 4 + (bPoor ? 4 : 0) + (IsJob(uiWho) ? 0 : 2) : 1);
+	return (uint8)(((eHonest == SS_Second) ? 4 + (bPoor ? 4 : 0) + (IsJob(uiWho) ? 0 : 2) : 1) + ((uiGang != GANG_NONE) ? PRONE_GANG : 0));
 }
 
 
@@ -475,7 +500,7 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 {
-	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar };
+	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection };
 	SCrime*				psCrime;
 	SWant				sWant;
 
@@ -562,6 +587,8 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 		return Unpack(uiWho) || PutAway(uiWho);
 	case PAC_TakeCar:
 		return TakeCar(psCrime);
+	case PAC_Protection:
+		return AskProtection(psCrime);
 	case PAC_LeaveCar:
 		psCrime->uiState = CRS_Away;
 		return true;
@@ -641,6 +668,31 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Their gang has its part of what they've just got from a crime.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::ShareWithGang(uint16 uiWho, uint16 uiMoney)
+{
+	uint16	uiPart;
+
+	uiPart = (uint16)((GetGangOf(uiWho) != GANG_NONE) ? (int32)uiMoney * GANG_PART / 100 : 0);
+	if ((uiPart != 0) && PayFor(uiWho, uiPart, MW_Person))
+	{
+		GetGang(GetGangOf(uiWho))->iMoney += uiPart;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For a town that has shops.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::AskProtection(SCrime*) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // All the cash they've on them, and often something small of theirs.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -659,6 +711,7 @@ bool CPersonWorld::RobThem(SCrime* psCrime)
 	if (uiMoney > 0)
 	{
 		EarnCash(psCrime->uiWho, uiMoney, MW_Person);
+		ShareWithGang(psCrime->uiWho, uiMoney);
 	}
 	if (Random(0, 99) < MUG_THING)
 	{

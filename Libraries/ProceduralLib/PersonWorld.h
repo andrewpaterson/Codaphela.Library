@@ -238,6 +238,7 @@ enum ECaseKind
 	CK_Killing,		//or died there and then.
 	CK_Gun,			//One was shown or fired.
 	CK_Defence,		//Something was used on somebody who was robbing them.
+	CK_Protection,	//A shop that wouldn't pay a gang had something broken, or its keeper was hit.
 
 	CK_Num,
 };
@@ -304,6 +305,7 @@ enum ECrimeKind
 	CRM_ShopTheft,
 	CRM_Burglary,
 	CRM_CarTheft,
+	CRM_Protection,	//A town says when.
 
 	CRM_Num,
 };
@@ -895,6 +897,8 @@ public:
 	virtual void		FundGang(uint8 uiGang);
 	virtual int32		GetFarFromGang(uint16 uiWho, uint8 uiGang);
 	int32				GetGangWage(uint8 uiGang);
+	void				ShareWithGang(uint16 uiWho, uint16 uiMoney);
+	bool				IsFreeForCrime(uint16 uiWho);
 	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
 	virtual bool		FindStation(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
@@ -902,6 +906,7 @@ public:
 	virtual bool		IsTimeToBuyCar(uint16 uiHousehold);
 	virtual bool		SellCar(uint16 uiWho);
 	virtual uint8		StartCar(SCrime* psCrime);
+	virtual bool		AskProtection(SCrime* psCrime);
 	virtual bool		IsCarToFetch(uint16 uiHousehold);
 	virtual bool		TakeCarBack(uint16 uiWho);
 	virtual bool		MayBeCaught(uint16 uiWho);

@@ -450,6 +450,7 @@ bool CPersonWorld::SellStolen(uint16 uiWho)
 				return false;
 			}
 			EarnCash(uiWho, uiGets);
+			ShareWithGang(uiWho, uiGets);
 			return true;
 		}
 	}

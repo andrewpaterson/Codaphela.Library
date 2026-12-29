@@ -233,10 +233,12 @@ void CPersonWorld::ShareLoot(SCrime* psCrime, uint16 uiMoney)
 	if (uiTheirs > 0)
 	{
 		EarnCash(psCrime->uiWith, uiTheirs, MW_Person);
+		ShareWithGang(psCrime->uiWith, uiTheirs);
 	}
 	if (uiMoney > uiTheirs)
 	{
 		EarnCash(psCrime->uiWho, (uint16)(uiMoney - uiTheirs), MW_Person);
+		ShareWithGang(psCrime->uiWho, (uint16)(uiMoney - uiTheirs));
 	}
 }
 
