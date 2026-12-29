@@ -370,6 +370,24 @@ bool CPersonWorld::StaysHome(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They leave their work, or turn round on the way to it, when they hear of it and when it's time to get ready for a farewell.  Whoever's out
+// driving for it brings the vehicle back first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::LeaveToGrieve(uint16 uiWho)
+{
+	uint16	uiTask;
+
+	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	if (IsWorkTask(uiTask) && !IsDriverTask(uiTask) && StaysHome(uiWho))
+	{
+		mpSteps->Drop(this, uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What it does to one is not what it does to another: some drink, and some are angry with everybody.
 //
 //////////////////////////////////////////////////////////////////////////

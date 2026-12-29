@@ -607,6 +607,7 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	uint8		ui;
 
 	CCreatureWorld::PassMinute(uiWho);
+	LeaveToGrieve(uiWho);
 	if (IsWorking(uiWho) || (IsJob(uiWho) && ((GetCreature(uiWho)->uiUnwell != 0) || StaysHome(uiWho))))
 	{
 		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill or grieving.

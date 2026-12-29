@@ -555,7 +555,7 @@ altogether (`GetSadness`) is worked out once whenever it changes, so that asking
 | --- | --- |
 | As soon as they hear of it | Those who are near come and stand by whoever has died ([`PTA_Mourn`]) |
 | Once a day for three days | Whoever they're closest to comes and holds them ([`PTA_Hold`], [`PTA_BeComforted`]) |
-| For a week | They stay at home (`StaysHome`), and nobody at work counts it against them |
+| For a week | They leave work (`LeaveToGrieve`) and stay at home (`StaysHome`), and nobody at work counts it against them |
 | At night | They get up and sit in the dark ([`PTA_Grieve`]), and eat less |
 | In the days after | A friend brings a meal ([`PTA_BringMeal`]), and they lay flowers where it was ([`PTA_LayFlowers`]) |
 | 3 to 5 days later | They dress for the farewell ([`PTA_DressToMourn`]) and go to it ([`PTA_Farewell`]) |

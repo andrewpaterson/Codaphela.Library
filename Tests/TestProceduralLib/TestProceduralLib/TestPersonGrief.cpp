@@ -141,6 +141,35 @@ static void TestLosingPartner(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever hears of it at work goes home at once, and doesn't come back the next day.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestHearingAtWork(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	int32					i;
+
+	pWorld = MakePersonTestWorld(3);
+	for (i = 0; (i < MINUTES_IN_DAY) && !pWorld->IsWorking(0); i++)
+	{
+		pWorld->Pass(1);
+	}
+	AssertTrue(pWorld->IsWorking(0));
+	pWorld->AddSorrow(0, 1, BEHAVIOUR_NONE, SO_Partner);
+	pWorld->Pass(1);
+	AssertTrue(pWorld->StaysHome(0));
+	for (i = 0; i < MINUTES_IN_DAY; i++)
+	{
+		AssertFalse(pWorld->IsWorking(0));
+		pWorld->Pass(1);
+	}
+	pWorld = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A friend of whoever's grieving brings them something from their own larder.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -251,6 +280,7 @@ void TestPersonGrief(void)
 	ObjectsInit();
 
 	TestLosingPartner();
+	TestHearingAtWork();
 	TestBringingMeal();
 	TestKeepsake();
 	TestParting();

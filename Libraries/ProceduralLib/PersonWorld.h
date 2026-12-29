@@ -643,6 +643,7 @@ public:
 	SSorrow*			FindSorrow(uint16 uiWho, uint16 uiTask);
 	int32				GetToFarewell(const SSorrow* psSorrow);
 	bool				StaysHome(uint16 uiWho);
+	void				LeaveToGrieve(uint16 uiWho);
 	bool				IsKeepsake(uint32 uiItem);
 
 	size				NumLost(void) const;
