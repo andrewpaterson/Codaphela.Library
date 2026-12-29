@@ -561,7 +561,7 @@ A world overrides three functions for what the police do, and nothing's stolen, 
 * `FindCell`: a free place to hold them. If there's none, whoever's caught pays a fine.
 
 A fourth, `GetComing`, says how many minutes an officer would take to get somewhere. The one who'd be there soonest is sent.
-It's the walk unless a world has something faster for them.
+If they're badly hurt on the way it's for somebody else (`HandBack`). They walk unless a world has something faster for them.
 
 ### Weapons
 
