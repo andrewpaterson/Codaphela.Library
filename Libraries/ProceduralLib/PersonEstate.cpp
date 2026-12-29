@@ -130,6 +130,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	ForgetCrimes(uiWho);
 	ForgetPrison(uiWho);
 	LeaveBehind(uiWho);
+	LeaveGang(uiWho);
 	ForgetTies(uiWho);
 	ForgetSorrows(uiWho, false);
 }

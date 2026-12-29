@@ -680,6 +680,33 @@ struct SKeepsake
 DATA_OF_FIXED_WIDTH(SKeepsake, 8);
 
 
+#define GANG_NONE		0xff
+
+
+enum EGangKind
+{
+	GK_Free,		//Its own.
+	GK_Owned,		//Of a family that pays it.
+
+	GK_Num,
+};
+
+
+//Who's in it is in CPersonWorld::GetGangOf.
+struct SGang
+{
+	int32	iMoney;		//Of all of them together.
+	uint16	uiLeader;	//BEHAVIOUR_NONE while there's nobody.
+	uint16	uiFrom;		//The town's number for where it's from.
+	uint8	uiKind;		//EGangKind.
+	uint8	uiColour;	//The town's number.
+	uint8	uiMost;		//How many it'd have.
+	uint8	uiPad;
+};
+
+DATA_OF_FIXED_WIDTH(SGang, 12);
+
+
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -708,6 +735,8 @@ protected:
 	CArrayTemplate<SLeftChild>	masLeftChildren;
 	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
 	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
+	CArrayTemplate<SGang>		masGangs;
+	CArrayTemplate<uint8>		mauiGangs;		//By person, which they're in, or GANG_NONE.
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -744,6 +773,17 @@ public:
 	uint16				GetHeld(uint16 uiWho);
 	bool				IsLockedUp(uint16 uiWho);
 	size				NumPrisoners(void) const;
+	size				NumGangs(void) const;
+	SGang*				GetGang(size uiGang);
+	uint8				GetGangOf(uint16 uiWho);
+	bool				IsLeader(uint16 uiWho);
+	uint8				AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 uiFrom);
+	int32				CountGang(uint8 uiGang);
+	bool				JoinGang(uint16 uiWho, uint8 uiGang);
+	void				LeaveGang(uint16 uiWho);
+	void				ChooseLeader(uint8 uiGang);
+	uint32				GetStanding(uint16 uiWho);
+	uint16				FindRecruit(uint8 uiGang);
 	SPrisoner*			GetPrisoner(size uiPrisoner);
 	bool				IsInPrison(uint16 uiWho);
 	SPrisoner*			FindPrisoner(uint16 uiWho);
@@ -849,6 +889,7 @@ public:
 	virtual bool		FindSpot(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool		FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool		MayComeTo(uint16 uiWho, uint16 uiThem);
+	virtual bool		MayJoinGang(uint16 uiWho, uint8 uiGang);
 	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
 	virtual bool		FindStation(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
@@ -1273,6 +1314,7 @@ protected:
 	uint8				FindFreed(uint16* puiFreed, uint8 uiMost);
 	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
 	void				PassNewcomers(void);
+	void				PassGangs(void);
 	void				ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling);
 	void				BeSomebodyNew(uint16 uiWho, uint16 uiLike);
 	void				Arrive(uint16 uiWho);
