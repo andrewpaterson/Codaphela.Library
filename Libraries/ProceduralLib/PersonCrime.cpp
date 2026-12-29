@@ -88,6 +88,7 @@ static const SSentence gaasSentences[CK_Num][SENTENCES] =
 
 #define CELL_HOURS_LEAST	20		//For somebody who'd go to prison, where there's none.
 #define CELL_HOURS_MOST		30
+#define PRISON_WAY_MOST		600		//Minutes over what the way there takes.  They get off if they aren't there by then.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -191,6 +192,14 @@ void CPersonWorld::MarkCrimes(void)
 	{
 		psRobbed = masRobbed.Get(ui);
 		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None)) ? CMK_Unsafe : 0));
+	}
+	for (ui = 0; ui < masPrisoners.NumElements(); ui++)
+	{
+		*mauiCrimeMarks.Get(masPrisoners.Get(ui)->uiWho) |= CMK_Prison;
+		if (masPrisoners.Get(ui)->uiVisitor != BEHAVIOUR_NONE)
+		{
+			*mauiCrimeMarks.Get(masPrisoners.Get(ui)->uiVisitor) |= CMK_Visits;
+		}
 	}
 	for (ui = 0; ui < masStolen.NumElements(); ui++)
 	{
@@ -379,7 +388,7 @@ uint8 CPersonWorld::GetProneness(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether they're wanted, held or an officer who's sent, or have seen something that they mean to tell of.
+// Whether they're wanted, held, in prison or an officer who's sent, or have seen something that they mean to tell of.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsBusyWithLaw(uint16 uiWho)
@@ -395,7 +404,7 @@ bool CPersonWorld::IsBusyWithLaw(uint16 uiWho)
 			return true;
 		}
 	}
-	return false;
+	return IsInPrison(uiWho);
 }
 
 
@@ -691,7 +700,7 @@ uint8 CPersonWorld::AddRecord(uint16 uiWho, uint8 uiCase)
 //////////////////////////////////////////////////////////////////////////
 //
 // What's to become of somebody who's been caught, by what it was and how often it's been: a fine there and then, some hours in a cell or
-// some days in prison.  Where there's no prison it's a day in a cell.  False if they're let go.
+// some days in prison.  Where there's no prison, or if they'd leave children with nobody, it's a day in a cell.  False if they're let go.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Sentence(SCase* psCase)
@@ -707,10 +716,10 @@ bool CPersonWorld::Sentence(SCase* psCase)
 	{
 		return false;
 	}
-	if ((psSentence->uiDaysMost != 0) && FindCell(psCase->uiWho, &psCase->sPlace, true))
+	if ((psSentence->uiDaysMost != 0) && MayGoToPrison(psCase->uiWho) && FindCell(psCase->uiWho, &psCase->sPlace, true))
 	{
 		psCase->uiDays = (uint16)Random(psSentence->uiDaysLeast, psSentence->uiDaysMost);
-		uiMinutes = (uint16)(psCase->uiDays * MINUTES_IN_DAY);
+		uiMinutes = PRISON_WAY_MOST;		//The rest of it's counted from when they're there.
 	}
 	else if (FindCell(psCase->uiWho, &psCase->sPlace, false))
 	{

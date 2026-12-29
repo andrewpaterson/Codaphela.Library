@@ -529,6 +529,24 @@ and tries again some minutes later if there's nobody.
 What the police do comes before everything but getting dressed (`FindPolice`): an officer who's sent goes, and whoever's
 held stays. `IsLockedUp` says whether somebody is. What else they did is seen to along with what they were caught for.
 
+#### In prison
+
+`PersonPrison.cpp` is what happens to whoever's sentenced to days in prison. `FindCell` gives them a bunk there if it's
+asked for one, and once they've come to it `GoInside` makes them an [`SPrisoner`]: their bunk, what for, and the day they get out.
+Their work is lost at once. A world without a prison gives no bunk, and then they spend longer in a cell.
+
+- `PassPrison`, once a minute, lets out whoever's time is up from 10:00.
+- `GetPrisonTask` says what they do by the hour. Half of them eat and are in the yard while the others are in their cells:
+  [`PTA_PrisonEat`], [`PTA_PrisonYard`], [`PTA_InPrisonCell`] and [`PTA_PrisonSleep`]. Their needs are seen to there.
+- Every third day at most, whoever they're closest to of those who could come does ([`PTA_VisitPrison`]). `FindBooth`
+  gives them a booth and a time in the afternoon. A world says how many booths there are (`NumBooths`), and each is for one visit
+  at a time. The visitor sets out by how far they have to come, and the prisoner is sent there a quarter of an hour before.
+  The two talk through the glass ([`PTA_PrisonVisited`]), which brings them closer.
+- They keep their home for as long as its rent is paid.
+- Nobody's sent there who'd leave children with nobody to go to (`MayGoToPrison`). Children who would be left alone go to
+  whoever they're closest to (`SendChildren`). An [`SLeftChild`] says which home they left, and they come back to it with
+  the first parent who's out.
+
 A world overrides three functions for what the police do, and nothing's stolen, seen by anybody else or locked up in one that doesn't:
 
 * `FindVictim`: somebody near to steal from.

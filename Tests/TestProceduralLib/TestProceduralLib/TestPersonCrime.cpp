@@ -285,7 +285,7 @@ static void TestSentences(void)
 	AssertTrue(pWorld->Sentence(&sCase));
 	AssertInt(TEST_PRISON_ALONG, sCase.sPlace.uiLow);
 	AssertTrue((sCase.uiDays >= 4) && (sCase.uiDays <= 8));
-	AssertTrue((uint16)(sCase.uiUntil - pWorld->GetNow()) >= sCase.uiDays * MINUTES_IN_DAY);
+	AssertTrue((uint16)(sCase.uiUntil - pWorld->GetNow()) < MINUTES_IN_DAY);		//To be there by.
 	AssertTrue(pWorld->Sentence(&sCase));
 	AssertTrue((sCase.uiDays >= 7) && (sCase.uiDays <= 14));
 	AssertInt(3, pWorld->FindRecord(4)->uiTimes);

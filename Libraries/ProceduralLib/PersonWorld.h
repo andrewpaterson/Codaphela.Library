@@ -106,6 +106,7 @@ enum EPersonDuty
 	PDU_Crime,		//They mean to take what isn't theirs.
 	PDU_Robbed,		//Somebody's robbing them.
 	PDU_Thief,		//Somebody's gone off with something that they mind.
+	PDU_Prison,		//Somebody they're fond of is in prison.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -336,6 +337,35 @@ DATA_OF_FIXED_WIDTH(SCrimeRecord, 6);
 #define CMK_Robbed		0x02	//They were, not long ago,
 #define CMK_Unsafe		0x04	//and still feel it.
 #define CMK_Loot		0x08	//They've something at home that they stole and mean to sell.
+#define CMK_Prison		0x10	//They're in it, or
+#define CMK_Visits		0x20	//are to see somebody there today.
+
+
+//Somebody who's in prison, from when they've got there.
+struct SPrisoner
+{
+	SPlace	sBunk;
+	uint16	uiWho;
+	uint16	uiFrom;			//The day they came, and
+	uint16	uiOut;			//the day they're let go.
+	uint16	uiVisitor;		//Who's to see them today, or BEHAVIOUR_NONE.
+	uint16	uiVisited;		//The day that somebody last did, or that they came.
+	uint16	uiVisitAt;		//The minute of the day that they're to talk from.
+	uint8	uiKind;			//What they did, an ECaseKind.
+	uint8	uiBooth;		//Which they talk at.
+};
+
+DATA_OF_FIXED_WIDTH(SPrisoner, 18);
+
+
+//Somebody not grown who lives with others while there's nobody at home but who's in prison.
+struct SLeftChild
+{
+	uint16	uiChild;
+	uint16	uiHousehold;	//That they come back to.
+};
+
+DATA_OF_FIXED_WIDTH(SLeftChild, 4);
 
 
 #define FIGHT_STRENGTH		220
@@ -605,6 +635,8 @@ protected:
 	CArrayTemplate<SRobbed>		masRobbed;
 	CArrayTemplate<SCrimeRecord>	masRecords;
 	CArrayTemplate<SStolenThing>	masStolen;
+	CArrayTemplate<SPrisoner>	masPrisoners;
+	CArrayTemplate<SLeftChild>	masLeftChildren;
 	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
 	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
 	Ptr<CHouseholds>			mpHouseholds;
@@ -642,8 +674,18 @@ public:
 	bool				IsWorking(uint16 uiWho);
 	uint16				GetHeld(uint16 uiWho);
 	bool				IsLockedUp(uint16 uiWho);
+	size				NumPrisoners(void) const;
+	SPrisoner*			GetPrisoner(size uiPrisoner);
+	bool				IsInPrison(uint16 uiWho);
+	SPrisoner*			FindPrisoner(uint16 uiWho);
+	SPrisoner*			FindVisited(uint16 uiWho);
+	size				NumLeftChildren(void) const;
+	SLeftChild*			GetLeftChild(size uiChild);
+	bool				MayGoToPrison(uint16 uiWho);
+	void				GoInside(SCase* psCase);
 	uint8				NumCases(void);
 	void				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
+	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	SCase*				GetCase(uint8 uiCase);
 	bool				StartFight(uint16 uiWho, uint16 uiOther);
 	size				NumFights(void) const;
@@ -690,6 +732,7 @@ public:
 	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest, bool bPrison);
+	virtual uint8		NumBooths(void);
 	virtual bool		FindCrime(SCrime* psDest);
 	virtual bool		MayBeRobbed(uint16 uiWho);
 	virtual uint16		FindKeeper(SCrime* psCrime, bool* pbGuard);
@@ -967,7 +1010,6 @@ protected:
 	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
 	void				Tell(uint16 uiWho);
 	bool				IsInCare(uint16 uiWho);
-	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	uint16				FindOfficer(SCase* psCase);
 	bool				IsOnCase(uint16 uiWho);
 	void				PassCases(void);
@@ -989,6 +1031,22 @@ protected:
 	uint8				AddRecord(uint16 uiWho, uint8 uiCase);
 	bool				Sentence(SCase* psCase);
 	void				ForgetCrimes(uint16 uiWho);
+	bool				IsAtBooth(uint16 uiWho, uint16 uiTask);
+	uint16				GetPrisonTask(SPrisoner* psPrisoner);
+	bool				IsEnoughInPrison(uint16 uiWho);
+	bool				LeavesChildren(uint16 uiWho);
+	void				SendChildren(uint16 uiWho);
+	void				TakeChildTo(uint16 uiChild, uint16 uiHousehold);
+	void				SettleBoth(uint16 uiFrom, uint16 uiTo);
+	void				FetchChildren(uint16 uiHousehold);
+	void				LetOut(size uiPrisoner);
+	uint16				FindVisitor(SPrisoner* psPrisoner);
+	bool				FindBooth(SPrisoner* psPrisoner);
+	void				PassPrison(void);
+	void				FindPrisonVisit(uint16 uiWho, SWant* psWant);
+	bool				EndVisit(uint16 uiWho);
+	void				ForgetPrison(uint16 uiWho);
+	void				ForgetLeftHome(uint16 uiHousehold);
 
 	void				AddStolen(uint32 uiItem, uint16 uiBy, uint16 uiFrom, uint16 uiShop);
 	void				PassStolen(void);

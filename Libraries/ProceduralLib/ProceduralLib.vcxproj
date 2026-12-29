@@ -80,6 +80,7 @@
     <ClCompile Include="PersonTasks.cpp" />
     <ClCompile Include="PersonBelongings.cpp" />
     <ClCompile Include="PersonBurglary.cpp" />
+    <ClCompile Include="PersonPrison.cpp" />
     <ClCompile Include="PersonCouples.cpp" />
     <ClCompile Include="PersonCrime.cpp" />
     <ClCompile Include="PersonFights.cpp" />

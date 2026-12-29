@@ -79,27 +79,34 @@ SCase* CPersonWorld::FindCaseOf(uint16 uiWho, uint8 uiState)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In a cell, and not on the way there.
+// In a cell or in prison, and not on the way there.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsLockedUp(uint16 uiWho)
 {
-	return (mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpSteps->Get(uiWho)->uiStep > BEHELD_ON_WAY);
+	return IsInPrison(uiWho) || ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpSteps->Get(uiWho)->uiStep > BEHELD_ON_WAY));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever's been caught does nothing but what they're told, an officer who's sent goes
+// Whoever's been caught, or is in prison, does nothing but what they're told, an officer who's sent goes
 // after whom they're sent for, and one who sees an officer coming runs, though not always
 // at once.  False if the police have nothing to do with them.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
 {
-	SCase*	psCase;
-	uint8	ui;
+	SPrisoner*	psPrisoner;
+	SCase*		psCase;
+	uint8		ui;
 
+	psPrisoner = FindPrisoner(uiWho);
+	if (psPrisoner != NULL)
+	{
+		psWant->Init(GetPrisonTask(psPrisoner), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psPrisoner->uiVisitor);
+		return true;
+	}
 	for (ui = 0; ui < NumCases(); ui++)
 	{
 		psCase = GetCase(ui);
@@ -571,13 +578,14 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // Once a minute: somebody's sent for what the police have been told of, and what's gone on
-// too long is over.  Whoever's in a cell is let go.  Anything else that somebody who's been caught did is seen to along with that, and
+// too long is over.  Whoever's in a cell is let go, or stays if it's a prison's.  Anything else that somebody who's been caught did is seen to along with that, and
 // nobody's sent for them again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassCases(void)
 {
 	SCase*	psCase;
+	SCase	sCase;
 	uint8	ui;
 
 	for (ui = 0; ui < NumCases(); )
@@ -588,7 +596,14 @@ void CPersonWorld::PassCases(void)
 			masCases.RemoveAt(ui);
 			continue;
 		}
-		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && (FindCaseOf(psCase->uiWho, CS_Caught) != NULL))
+		if ((psCase->uiState == CS_Caught) && (psCase->uiDays != 0) && IsLockedUp(psCase->uiWho))
+		{
+			sCase = *psCase;
+			masCases.RemoveAt(ui);
+			GoInside(&sCase);
+			continue;
+		}
+		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && ((FindCaseOf(psCase->uiWho, CS_Caught) != NULL) || IsInPrison(psCase->uiWho)))
 		{
 			AddRecord(psCase->uiWho, psCase->uiKind);
 			masCases.RemoveAt(ui);

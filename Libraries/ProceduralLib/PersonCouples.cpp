@@ -676,7 +676,7 @@ void CPersonWorld::PassMove(uint16 uiWho)
 	SMove*	psMove;
 
 	psMove = masMoves.IsEmpty() ? NULL : FindMove(uiWho);
-	if ((psMove == NULL) || (muiDay == psMove->uiUntil) || ((uint16)(muiDay - psMove->uiUntil) >= HALF_OF_DAYS) || IsAsleep(uiWho) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
+	if ((psMove == NULL) || (muiDay == psMove->uiUntil) || ((uint16)(muiDay - psMove->uiUntil) >= HALF_OF_DAYS) || IsAsleep(uiWho) || IsLockedUp(uiWho) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
 	{
 		return;
 	}
@@ -848,6 +848,7 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	HandOver(uiFrom, uiTo, iSharers);
 	if (psFrom->uiPeople == 0)
 	{
+		ForgetLeftHome(uiFrom);
 		mpHouseholds->Close(uiFrom);
 	}
 	else

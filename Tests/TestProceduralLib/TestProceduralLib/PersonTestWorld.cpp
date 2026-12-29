@@ -276,6 +276,12 @@ bool CPersonTestWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep,
 	case PAT_Outside:
 		psAt->sPlace = GetCreature(uiWho)->sHome;
 		return true;
+	case PAT_PrisonSeat:
+	case PAT_PrisonYard:
+	case PAT_Booth:
+	case PAT_BoothInside:
+		psAt->sPlace.Init(TEST_PRISON_ALONG, 0);
+		return true;
 	case PAT_Stop:
 		psAt->sPlace.Init(muiStop, 0);
 		return muiStop != BEHAVIOUR_NONE;

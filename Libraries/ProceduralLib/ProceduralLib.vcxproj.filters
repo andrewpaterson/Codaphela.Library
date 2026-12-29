@@ -297,6 +297,9 @@
     <ClCompile Include="PersonBurglary.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
+    <ClCompile Include="PersonPrison.cpp">
+      <Filter>Source\Behaviour\Person\Trouble</Filter>
+    </ClCompile>
     <ClCompile Include="PersonCouples.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>

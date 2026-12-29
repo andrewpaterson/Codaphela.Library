@@ -166,6 +166,12 @@ enum EPersonTask
 	PTA_Burgle,			//A home that nobody's in, or a shop that's shut.
 	PTA_LookOut,		//For whoever does that, by its door.
 	PTA_SellStolen,		//To a pawn shop that doesn't ask.
+	PTA_PrisonSleep,	//What those in prison do, by the hour, and
+	PTA_InPrisonCell,
+	PTA_PrisonEat,
+	PTA_PrisonYard,
+	PTA_PrisonVisited,
+	PTA_VisitPrison,	//whoever comes to see them.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -251,6 +257,7 @@ enum EPersonAct
 	PAC_Ransack,			//They take what they can carry.  False if there's nothing.
 	PAC_Stow,				//What they've stolen, at home.
 	PAC_SellStolen,			//False if the shop hasn't room for it.
+	PAC_EndVisit,			//To somebody in prison.
 	PAC_Own = CAC_Own + 128,
 };
 
@@ -299,6 +306,10 @@ enum EPersonAt
 	PAT_Pitch,			//Where somebody sings for coins.  A task can't go on without one.
 	PAT_Crime,			//Where what they mean to do is to be done,
 	PAT_ByDoor,			//and outside its door.
+	PAT_PrisonSeat,		//At a table where those in prison eat,
+	PAT_PrisonYard,		//somewhere in its yard, another each time, and
+	PAT_Booth,			//where somebody sits who's come to see one of them, across from
+	PAT_BoothInside,	//where that one does.
 	PAT_Own = CAT_Own + 64,
 };
 

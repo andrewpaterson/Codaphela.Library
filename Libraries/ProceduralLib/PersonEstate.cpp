@@ -128,6 +128,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 		ForgetInCase(ui - 1, uiWho);
 	}
 	ForgetCrimes(uiWho);
+	ForgetPrison(uiWho);
 	LeaveBehind(uiWho);
 	ForgetTies(uiWho);
 	ForgetSorrows(uiWho, false);
@@ -403,6 +404,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	SellHome(uiHousehold);
+	ForgetLeftHome(uiHousehold);
 	if (uiInto != BEHAVIOUR_NONE)
 	{
 		AddThingHolders(uiInto);
@@ -456,8 +458,8 @@ bool CPersonWorld::FindOutside(uint16, SPlace*) { return false; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Of the grown whom the children who are left know, or whom whoever's died was family to, the one they're closest to between them.  With a
-// bed for each if there's any such, or else without.  BEHAVIOUR_NONE if they've nobody.
+// Of the grown whom the children who are left know, or whom whoever's died or gone to prison was family to, the one they're closest to
+// between them.  With a bed for each if there's any such, or else without.  BEHAVIOUR_NONE if they've nobody.
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
@@ -471,6 +473,10 @@ uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
 	uint8			ui;
 
 	uiBest = FindHeir(uiDead);
+	if ((uiBest != BEHAVIOUR_NONE) && (IsInPrison(uiBest) || (GetPerson(uiBest)->uiHousehold == uiHousehold)))
+	{
+		uiBest = BEHAVIOUR_NONE;
+	}
 	iBest = (uiBest != BEHAVIOUR_NONE) ? GetClosenessTo(uiHousehold, uiBest) : (int16)0;
 	for (uiChild = mpHouseholds->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpHouseholds->GetNext(uiChild))
 	{
@@ -478,7 +484,7 @@ uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
 		{
 			psTie = mpTies->Get(uiChild, ui);
 			uiOther = psTie->uiWho;
-			if ((uiOther == BEHAVIOUR_NONE) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge < CAG_Grown) || (GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (GetPerson(uiOther)->uiHousehold == uiHousehold))
+			if ((uiOther == BEHAVIOUR_NONE) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge < CAG_Grown) || (GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (GetPerson(uiOther)->uiHousehold == uiHousehold) || IsInPrison(uiOther))
 			{
 				continue;
 			}
