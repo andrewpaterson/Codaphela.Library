@@ -1123,6 +1123,7 @@ protected:
 	void				MeetEnforcer(SCase* psCase);
 	void				KeepAway(uint16 uiFrom);
 	uint16				FindEnforcer(SCase* psCase);
+	void				DressForDuty(uint16 uiWho);
 	void				HearShot(uint16 uiWho, uint16 uiAt);
 	void				TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);

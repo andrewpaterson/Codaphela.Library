@@ -370,6 +370,7 @@ void CPersonWorld::PassStand(SCase* psCase)
 		psCase->uiEnforcer = FindEnforcer(psCase);
 		if (psCase->uiEnforcer != BEHAVIOUR_NONE)
 		{
+			DressForDuty(psCase->uiEnforcer);
 			Decide(psCase->uiEnforcer);
 		}
 		else if ((uint16)(muiNow - psCase->uiStood) >= STAND_ALONE)
@@ -485,6 +486,23 @@ void CPersonWorld::KeepAway(uint16 uiFrom)
 		{
 			TakeFright(uiWho, uiFrom, true);
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever's sent has on what their post is done in, even if they came to work in something else: an enforcer has no armour without it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::DressForDuty(uint16 uiWho)
+{
+	SPerson*	psPerson;
+
+	psPerson = GetPerson(uiWho);
+	if ((psPerson->uiPost != BEHAVIOUR_NONE) && (psPerson->uiDress != GetPost(psPerson->uiPost)->uiDress))
+	{
+		DressFor(uiWho, GetPost(psPerson->uiPost)->uiDress);
 	}
 }
 

@@ -660,6 +660,7 @@ void CPersonWorld::PassCases(void)
 			psCase->uiOfficer = FindOfficer(psCase);
 			if (psCase->uiOfficer != BEHAVIOUR_NONE)
 			{
+				DressForDuty(psCase->uiOfficer);
 				psCase->uiState = CS_Sent;
 				psCase->uiUntil = (psCase->uiStand == SO_None) ? (uint16)(muiNow + CHASE_MOST) : psCase->uiUntil;
 			}

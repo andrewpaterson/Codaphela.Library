@@ -212,6 +212,35 @@ static void TestEnforcers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They came to work in what they wear at home, and are sent out in what they should be.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestDressed(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					ui;
+
+	pWorld = MakeLawWorld(3, WE_Automatic, true);
+	pWorld->GetPerson(LAW_OFFICER)->uiDress = PDR_Home;
+	pWorld->GetPerson(LAW_ENFORCER)->uiDress = PDR_Home;
+	pWorld->AddReport(LAW_SUSPECT, 1, CK_Killing, 1);
+	pWorld->GetCase(0)->uiState = CS_Told;
+	pWorld->Pass(2);
+	AssertInt(PDR_Police, pWorld->GetPerson(LAW_OFFICER)->uiDress);
+	AssertInt(PDR_Home, pWorld->GetPerson(LAW_ENFORCER)->uiDress);
+	for (ui = 0; (ui < LAW_MOST) && (pWorld->GetTaskOf(LAW_ENFORCER) != PTA_Enforce); ui++)
+	{
+		pWorld->Pass(1);
+	}
+	AssertInt(PTA_Enforce, pWorld->GetTaskOf(LAW_ENFORCER));
+	AssertInt(PDR_Enforcer, pWorld->GetPerson(LAW_ENFORCER)->uiDress);
+	pWorld = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Nothing brings an enforcer down but an automatic, held on them for long.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -357,6 +386,7 @@ void TestPersonStandOffs(void)
 
 	TestWeaponsTaken();
 	TestWhoTells();
+	TestDressed();
 	TestArmour();
 	TestOfficers();
 	TestEnforcers();
