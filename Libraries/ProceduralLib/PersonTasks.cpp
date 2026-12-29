@@ -663,6 +663,25 @@ static const STaskStep gasPersonSteal[] =
 };
 
 
+static const STaskStep gasPersonMug[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_HoldUp,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ PAC_Rob,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	6,	0,	0 },
+	{ PAC_PutAway,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	6,	TS_LAST,	2 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonHandOver[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	6 },
+	{ TA_Go,	CAT_Safe,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonFight[] =
 {
 	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1274,6 +1293,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "minding a platform",	TASK_STEPS(gasPersonAtStation) },
 	{ "going home by train",	TASK_STEPS(gasPersonTakeTrain) },
 	{ "singing for coins",	TASK_STEPS(gasPersonBusk) },
+	{ "robbing somebody",	TASK_STEPS(gasPersonMug) },
+	{ "being robbed",	TASK_STEPS(gasPersonHandOver) },
 };
 
 
@@ -1420,6 +1441,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_MindPlatform:
 	case PTA_TakeTrain:
 	case PTA_Busk:
+	case PTA_Mug:
 		return true;
 	default:
 		return false;
@@ -1538,3 +1560,21 @@ uint16 GetTaskOffered(uint16 uiTask) { return (uint16)((uiTask == PTA_Redeem) ? 
 bool IsCarTask(uint16 uiTask) { return (uiTask == PTA_SellCar) || (uiTask == PTA_BuyCar); }		//At a car dealer's.
 bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == PTA_HandIn); }		//Of something that they've seen lying.
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By whoever's at something that the police would want them for, until they're away from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsCrimeTask(uint16 uiTask) { return uiTask == PTA_Mug; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Prayer, and whatever's done for somebody who has died.  Nobody's robbed or hurt at it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsTaskSacred(uint16 uiTask)
+{
+	return (uiTask == PTA_Pray) || (uiTask == PTA_Mourn) || (uiTask == PTA_Hold) || (uiTask == PTA_BeComforted) || (uiTask == PTA_Farewell) || (uiTask == PTA_LayFlowers) || (uiTask == PTA_Remember);
+}

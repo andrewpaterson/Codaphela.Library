@@ -42,9 +42,7 @@
 #define FLEE_FAR			8
 #define CATCH_FAR			1
 #define FLEE_AT_ONCE		3		//All but one time in one more than this.
-#define HELD_LEAST			(4 * 60)
-#define HELD_MOST			(10 * 60)
-#define FINE				40		//For somebody there's no cell for.
+#define FINE				40		//For somebody who isn't held.
 #define BEHELD_ON_WAY		1		//The step of PTA_BeHeld that's the way to the cell.
 
 
@@ -191,6 +189,11 @@ void CPersonWorld::Chase(uint16 uiWho)
 	if (psDoing->sWant.uiTask == PTA_Fight)
 	{
 		GoFor(uiWho, uiThem);
+		return;
+	}
+	if (psDoing->sWant.uiTask == PTA_Mug)
+	{
+		Stalk(uiWho);
 		return;
 	}
 	if (!IsArrestTask(psDoing->sWant.uiTask) || (psDoing->uiStep != 0) || (uiThem == BEHAVIOUR_NONE) || (FindCaseOf(uiThem, CS_Sent) == NULL))
@@ -360,15 +363,19 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 	SCase	sCase;
 	uint16	uiWitness;
 
+	if ((uiKind == CK_Fight) && HasCaseAgainst(uiAgainst, uiWho))
+	{
+		return;		//They only stood up to whoever robbed them.
+	}
 	TroubleAt(GetPlace(uiWho), uiKind);
 	uiWitness = FindWitness(uiWho, uiAgainst);
 	if (bNoticed)
 	{
-		Resent(uiAgainst, uiWho, (int8)((uiKind == CK_Theft) ? STEAL_RESENTED : FIGHT_RESENTED), (uint8)((uiKind == CK_Theft) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
+		Resent(uiAgainst, uiWho, (int8)((uiKind != CK_Fight) ? STEAL_RESENTED : FIGHT_RESENTED), (uint8)((uiKind != CK_Fight) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
 	}
 	if (uiWitness != BEHAVIOUR_NONE)
 	{
-		Resent(uiWitness, uiWho, SEEN_RESENTED, (uint8)((uiKind == CK_Theft) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
+		Resent(uiWitness, uiWho, SEEN_RESENTED, (uint8)((uiKind != CK_Fight) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
 	}
 
 	sCase.uiWho = uiWho;
@@ -379,6 +386,8 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 	sCase.uiUntil = (uint16)(muiNow + SEEN_MOST);
 	sCase.uiKind = uiKind;
 	sCase.uiState = CS_Seen;
+	sCase.uiDays = 0;
+	sCase.uiPad = 0;
 	if ((sCase.uiTells == BEHAVIOUR_NONE) || (NumCases() >= CASES_MOST) || (mpTies->GetFeeling(sCase.uiTells, uiWho) >= TIE_LIKED))
 	{
 		return;
@@ -392,7 +401,27 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A theft or a fight, by its ECaseKind, that places may be known for.
+// Whether the police know, or are about to, of something that one has just done to the other.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::HasCaseAgainst(uint16 uiWho, uint16 uiAgainst)
+{
+	uint8	ui;
+
+	for (ui = 0; ui < NumCases(); ui++)
+	{
+		if ((GetCase(ui)->uiWho == uiWho) && (GetCase(ui)->uiAgainst == uiAgainst) && (GetCase(ui)->uiKind != CK_Fight))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was done there, by its ECaseKind, that places may be known for.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::TroubleAt(SPlace sPlace, uint8 uiKind)
@@ -496,8 +525,8 @@ bool CPersonWorld::IsInCare(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Into a cell for some hours, or fined on the spot if there's none or they're that ill.  The day's work isn't
-// counted against the officer.
+// Into a cell for some hours or to prison for some days, or fined on the spot if there's nowhere, if it's no more than that, or if they're
+// that ill.  The day's work isn't counted against the officer.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
@@ -510,14 +539,13 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 		return false;
 	}
 	GetPerson(uiOfficer)->uiAtPost = muiNow;
-	if (IsInCare(uiWho) || !FindCell(uiWho, &psCase->sPlace))
+	if (!Sentence(psCase))
 	{
 		PayFor(uiWho, FINE, MW_City);
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
 	}
 	psCase->uiState = CS_Caught;
-	psCase->uiUntil = (uint16)(muiNow + GetDistance(uiWho, GetPlace(uiWho), psCase->sPlace) + Random(HELD_LEAST, HELD_MOST));
 	Decide(uiWho);
 	return true;
 }
@@ -589,10 +617,10 @@ uint16 CPersonWorld::GetComing(uint16 uiOfficer, SPlace sTo) { return GetDistanc
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where somebody's to be held, by the town.  False if there's nowhere.
+// Where somebody's to be held, in a cell or in prison, by the town.  False if there's nowhere.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindCell(uint16 uiWho, SPlace* psDest)
+bool CPersonWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 {
 	return false;
 }

@@ -159,6 +159,8 @@ enum EPersonTask
 	PTA_MindPlatform,	//By their post until whoever knows the way has them up on it, and again after that.
 	PTA_TakeTrain,		//Out of the town, that they were only visiting.  They're had up on the platform too.
 	PTA_Busk,			//They sing by a station, for what those who go by give them.
+	PTA_Mug,			//Whoever it's about, for what's on them.
+	PTA_HandOver,		//They stand still for it.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -237,6 +239,8 @@ enum EPersonAct
 	PAC_SaidFarewell,
 	PAC_LayFlowers,
 	PAC_Remembered,
+	PAC_HoldUp,				//The first of CPersonWorld::DoCrime's: whoever it is stands still.  False if they won't.
+	PAC_Rob,
 	PAC_Own = CAC_Own + 96,
 };
 
@@ -351,6 +355,8 @@ bool	IsTaskForAge(uint16 uiTask, uint8 uiAge);
 uint16	GetTaskOffered(uint16 uiTask);
 bool	IsCarTask(uint16 uiTask);
 bool	IsFindTask(uint16 uiTask);
+bool	IsCrimeTask(uint16 uiTask);
+bool	IsTaskSacred(uint16 uiTask);
 
 
 #endif // __PERSON_TASKS_H__

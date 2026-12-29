@@ -95,6 +95,7 @@
     <ClCompile Include="TestPeople.cpp" />
     <ClCompile Include="TestPersonBelongings.cpp" />
     <ClCompile Include="TestPersonCouples.cpp" />
+    <ClCompile Include="TestPersonCrime.cpp" />
     <ClCompile Include="TestPersonGrief.cpp" />
     <ClCompile Include="TestPersonHurt.cpp" />
     <ClCompile Include="TestSurroundings.cpp" />

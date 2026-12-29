@@ -111,6 +111,9 @@
     <ClCompile Include="TestPersonCouples.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>
+    <ClCompile Include="TestPersonCrime.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
     <ClCompile Include="TestPersonGrief.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>

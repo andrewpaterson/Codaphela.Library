@@ -11,6 +11,7 @@
 #define TEST_WORK_ALONG		60
 #define TEST_CLOTHES		12
 #define TEST_CELL_ALONG		40
+#define TEST_PRISON_ALONG	110
 #define TEST_TREAT_PRICE	10
 #define TEST_MEDIC_PRICE	40
 #define TEST_WATCH			0		//Things to own.
@@ -36,7 +37,8 @@ public:
 	uint32	muiDiary;							//Changes with everything anyone does.
 	uint32	muiOffice;							//Where work's to be had, or ITEM_NONE.
 	bool	mbServed;							//At work, without going to anything.
-	bool	mbCell;								//There's one.
+	bool	mbCell;								//There's one,
+	bool	mbPrison;							//and one of these.
 	bool	mbOfficeNear;
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
 	uint32	muiShelf;							//Of the shop, or ITEM_NONE.
@@ -67,7 +69,7 @@ public:
 	bool	IsWorkOfficeNear(uint16 uiWho) override;
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
-	bool	FindCell(uint16 uiWho, SPlace* psDest) override;
+	bool	FindCell(uint16 uiWho, SPlace* psDest, bool bPrison) override;
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
@@ -120,6 +122,12 @@ public:
 	using CPersonWorld::PayCare;
 	using CPersonWorld::FindHeir;
 	using CPersonWorld::AddSorrow;
+	using CPersonWorld::PassCrimes;
+	using CPersonWorld::IsCrimeDue;
+	using CPersonWorld::AddRobbed;
+	using CPersonWorld::AddRecord;
+	using CPersonWorld::Sentence;
+	using CPersonWorld::ForgetCrimes;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);
@@ -129,6 +137,7 @@ protected:
 Ptr<CPersonTestWorld>	MakePersonTestWorld(uint32 uiSeed);
 bool					PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost);
 bool					BeginTask(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint32 uiOffer);
+bool					BeginAbout(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint16 uiThem);
 
 
 #endif // __PERSON_TEST_WORLD_H__

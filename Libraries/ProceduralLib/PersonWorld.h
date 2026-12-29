@@ -103,6 +103,8 @@ enum EPersonDuty
 	PDU_Aid,		//Somebody needs them.
 	PDU_Dead,		//Somebody is.
 	PDU_Grief,		//Somebody they miss.
+	PDU_Crime,		//They mean to take what isn't theirs.
+	PDU_Robbed,		//Somebody's robbing them.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -204,6 +206,7 @@ enum ECaseKind
 {
 	CK_Theft,
 	CK_Fight,
+	CK_Mugging,
 
 	CK_Num,
 };
@@ -231,9 +234,75 @@ struct SCase
 	uint16	uiUntil;		//When it's given up, or they're let go.
 	uint8	uiKind;			//ECaseKind.
 	uint8	uiState;		//ECaseState.
+	uint16	uiDays;			//How long they're to be in prison for, or 0 for a cell.
+	uint16	uiPad;
 };
 
-DATA_OF_FIXED_WIDTH(SCase, 16);
+DATA_OF_FIXED_WIDTH(SCase, 20);
+
+
+//What somebody means to do, or is at, that they could be taken up for.
+enum ECrimeKind
+{
+	CRM_Mugging,
+
+	CRM_Num,
+};
+
+
+enum ECrimeState
+{
+	CRS_Going,		//They've made up their mind.
+	CRS_At,			//They're at it.
+	CRS_Away,		//It's done, or has come to nothing, and they're getting away.
+	CRS_Refused,	//Whoever was to be robbed won't have it.
+};
+
+
+struct SCrime
+{
+	SPlace	sPlace;			//Where it's done, for what isn't done to a person.
+	uint16	uiWho;
+	uint16	uiWith;			//Who looks out for them, or BEHAVIOUR_NONE.
+	uint16	uiAgainst;		//BEHAVIOUR_NONE if it isn't done to one person.
+	uint16	uiWhat;			//The town's number for what they're after.
+	uint16	uiUntil;		//They let it be if they haven't got to it by then.
+	uint8	uiKind;			//ECrimeKind.
+	uint8	uiState;		//ECrimeState.
+
+	void	Init(uint8 uiSetKind);
+};
+
+DATA_OF_FIXED_WIDTH(SCrime, 16);
+
+
+//Somebody who was robbed not long ago.
+struct SRobbed
+{
+	uint16	uiWho;
+	uint16	uiHousehold;
+	uint16	uiDay;
+	uint16	uiKind;			//ECrimeKind.
+};
+
+DATA_OF_FIXED_WIDTH(SRobbed, 8);
+
+
+//Somebody whom the police have caught.
+struct SCrimeRecord
+{
+	uint16	uiWho;
+	uint16	uiDay;			//The last time,
+	uint8	uiCase;			//what it was for, an ECaseKind,
+	uint8	uiTimes;		//and how often it's been.
+};
+
+DATA_OF_FIXED_WIDTH(SCrimeRecord, 6);
+
+
+#define CMK_Crime		0x01	//They mean to do something, or look out for somebody who does.
+#define CMK_Robbed		0x02	//They were, not long ago,
+#define CMK_Unsafe		0x04	//and still feel it.
 
 
 #define FIGHT_STRENGTH		220
@@ -498,6 +567,11 @@ protected:
 	CArrayTemplate<SSorrow>		masSorrows;		//Everybody's who grieves.
 	CArrayTemplate<SKeepsake>	masKeepsakes;
 	CArrayTemplate<uint8>		mauiSadness;	//By person, the depth of the deepest of their sorrows.  Not saved.
+	CArrayTemplate<SCrime>		masCrimes;
+	CArrayTemplate<SRobbed>		masRobbed;
+	CArrayTemplate<SCrimeRecord>	masRecords;
+	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
+	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -579,7 +653,9 @@ public:
 	virtual void		TroubleAt(SPlace sPlace, uint8 uiKind);
 	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
-	virtual bool		FindCell(uint16 uiWho, SPlace* psDest);
+	virtual bool		FindCell(uint16 uiWho, SPlace* psDest, bool bPrison);
+	virtual bool		FindCrime(SCrime* psDest);
+	virtual bool		MayBeRobbed(uint16 uiWho);
 	virtual uint16		GetComing(uint16 uiOfficer, SPlace sTo);
 	virtual uint16		GetRunThere(uint16 uiWho, SPlace sTo);
 	virtual bool		IsMedicsPost(uint16 uiPost);
@@ -629,6 +705,17 @@ public:
 	virtual uint16		FindPasser(uint32 uiItem);
 	virtual uint32		FindLostProperty(uint16 uiWho);
 	virtual void		ShutOut(uint16 uiWho, uint16 uiHousehold);
+
+	size				NumCrimes(void) const;
+	SCrime*				GetCrime(size uiCrime);
+	SCrime*				FindCrimeBy(uint16 uiWho);
+	void				BeginCrime(SCrime* psCrime);
+	uint8				GetProneness(uint16 uiWho);
+	size				NumRobbed(void) const;
+	SRobbed*			GetRobbed(size uiRobbed);
+	bool				IsRobbedLately(uint16 uiWho);
+	bool				FeelsUnsafe(uint16 uiWho);
+	SCrimeRecord*		FindRecord(uint16 uiWho);
 
 	size				NumHurts(void) const;
 	SHurt*				GetHurt(size uiHurt);
@@ -836,6 +923,24 @@ protected:
 	uint16				FindOfficer(SCase* psCase);
 	bool				IsOnCase(uint16 uiWho);
 	void				PassCases(void);
+	bool				HasCaseAgainst(uint16 uiWho, uint16 uiAgainst);
+
+	void				MarkCrimes(void);
+	void				AddRobbed(uint16 uiWho, uint8 uiKind);
+	void				PassCrimes(void);
+	bool				PassCrime(SCrime* psCrime);
+	bool				IsCrimeDue(uint8 uiKind);
+	bool				TryCrime(uint8 uiKind);
+	bool				IsBusyWithLaw(uint16 uiWho);
+	void				FindCrimeWant(uint16 uiWho, SWant* psWant);
+	void				Stalk(uint16 uiWho);
+	bool				DoCrime(uint16 uiWho, const STaskStep* psStep);
+	bool				HoldUp(SCrime* psCrime);
+	bool				RobThem(SCrime* psCrime);
+	bool				TakeSmall(uint16 uiWho, uint16 uiFrom);
+	uint8				AddRecord(uint16 uiWho, uint8 uiCase);
+	bool				Sentence(SCase* psCase);
+	void				ForgetCrimes(uint16 uiWho);
 
 	void				PassDanger(uint16 uiWho);
 	void				AddHurt(uint16 uiWho, uint8 uiState, uint8 uiBy, uint16 uiMinutes);

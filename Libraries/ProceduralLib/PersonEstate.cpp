@@ -127,6 +127,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	{
 		ForgetInCase(ui - 1, uiWho);
 	}
+	ForgetCrimes(uiWho);
 	LeaveBehind(uiWho);
 	ForgetTies(uiWho);
 	ForgetSorrows(uiWho, false);

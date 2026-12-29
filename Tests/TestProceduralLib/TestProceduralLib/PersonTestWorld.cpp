@@ -45,6 +45,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiOffice = ITEM_NONE;
 	mbServed = true;
 	mbCell = true;
+	mbPrison = false;
 	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
 	muiShelf = ITEM_NONE;
@@ -176,6 +177,7 @@ void CPersonTestWorld::Class(void)
 	U_UInt32(muiOffice);
 	U_Bool(mbServed);
 	U_Bool(mbCell);
+	U_Bool(mbPrison);
 	U_Bool(mbOfficeNear);
 	U_UInt16(muiLetByBed);
 	U_UInt32(muiShelf);
@@ -405,10 +407,10 @@ uint16 CPersonTestWorld::FindCompanion(uint16 uiWho)
 }
 
 
-bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest)
+bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 {
-	psDest->Init(TEST_CELL_ALONG, 0);
-	return mbCell;
+	psDest->Init(bPrison ? TEST_PRISON_ALONG : TEST_CELL_ALONG, 0);
+	return bPrison ? mbPrison : mbCell;
 }
 
 
@@ -633,4 +635,18 @@ bool CPersonTestWorld::FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDes
 {
 	psDest->Init(muiRest, 0);
 	return muiRest != BEHAVIOUR_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Something that's done about somebody else.
+//
+//////////////////////////////////////////////////////////////////////////
+bool BeginAbout(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint16 uiThem)
+{
+	SWant	sWant;
+
+	sWant.Init(uiTask, 200, ITEM_NONE, BL_Duty, PDU_Chance, uiThem);
+	return pcWorld->GetSteps()->Begin(pcWorld, uiWho, &sWant);
 }

@@ -52,6 +52,7 @@ void TestPeople(void);
 void TestPersonCouples(void);
 void TestPersonHurt(void);
 void TestPersonGrief(void);
+void TestPersonCrime(void);
 void TestPersonBelongings(void);
 
 
@@ -108,6 +109,7 @@ int __cdecl main(void)
 	TestPersonCouples();
 	TestPersonHurt();
 	TestPersonGrief();
+	TestPersonCrime();
 	TestPersonBelongings();
 
 	MemoryKill();

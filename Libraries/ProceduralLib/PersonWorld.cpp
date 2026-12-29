@@ -71,6 +71,8 @@ const char* const gaszPersonDuties[] =
 	"somebody needs them",
 	"somebody has died",
 	"they're grieving",
+	"they're out to take what isn't theirs",
+	"somebody's robbing them",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -142,6 +144,15 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	mauiSadness.Init();
 	mauiSadness.GrowToAtLeastNumElements(uiWhos);
 	SetSadness();
+	masCrimes.Init();
+	masRobbed.Init();
+	masRecords.Init();
+	mauiCrimesDue.Init();
+	mauiCrimesDue.GrowToAtLeastNumElements(CRM_Num);
+	mauiCrimesDue.Zero();
+	mauiCrimeMarks.Init();
+	mauiCrimeMarks.GrowToAtLeastNumElements(uiWhos);
+	MarkCrimes();
 	PostInit();
 }
 
@@ -167,6 +178,11 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SSorrow>, masSorrows);
 	U_Unknown(CArrayTemplate<SKeepsake>, masKeepsakes);
 	U_Unknown(CArrayTemplate<uint8>, mauiSadness);
+	U_Unknown(CArrayTemplate<SCrime>, masCrimes);
+	U_Unknown(CArrayTemplate<SRobbed>, masRobbed);
+	U_Unknown(CArrayTemplate<SCrimeRecord>, masRecords);
+	U_Unknown(CArrayTemplate<uint8>, mauiCrimesDue);
+	U_Unknown(CArrayTemplate<uint8>, mauiCrimeMarks);
 	M_Pointer(mpHouseholds);
 }
 
@@ -177,6 +193,11 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	mauiCrimeMarks.Kill();
+	mauiCrimesDue.Kill();
+	masRecords.Kill();
+	masRobbed.Kill();
+	masCrimes.Kill();
 	mauiSadness.Kill();
 	masKeepsakes.Kill();
 	masSorrows.Kill();
@@ -206,6 +227,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCases.Write(pcFile));
 	ReturnOnFalse(masFights.Write(pcFile));
 	ReturnOnFalse(masCouples.Write(pcFile));
+	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && mauiCrimesDue.Write(pcFile));
 	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masHurts.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
 }
 
@@ -222,10 +244,14 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCases.Read(pcFile));
 	ReturnOnFalse(masFights.Read(pcFile));
 	ReturnOnFalse(masCouples.Read(pcFile));
+	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && mauiCrimesDue.Read(pcFile));
 	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masHurts.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
 	mauiSadness.Init();
 	mauiSadness.GrowToAtLeastNumElements(masPeople.NumElements());
 	SetSadness();
+	mauiCrimeMarks.Init();
+	mauiCrimeMarks.GrowToAtLeastNumElements(masPeople.NumElements());
+	MarkCrimes();
 	return true;
 }
 
@@ -308,6 +334,7 @@ void CPersonWorld::NextMinute(void)
 
 	CCreatureWorld::NextMinute();
 	PassCases();
+	PassCrimes();
 	PassFights();
 	PassLosing();
 	PassLost();
@@ -689,6 +716,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	CCreatureWorld::FindWant(uiWho, psWant);
+	FindCrimeWant(uiWho, psWant);
 	FindTrouble(uiWho, psWant);
 	FindDuty(uiWho, psWant);
 	FindWork(uiWho, psWant);
@@ -1399,6 +1427,10 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		{
 			return DoGrief(uiWho, psStep);
 		}
+		if ((psStep->uiAct >= PAC_HoldUp) && (psStep->uiAct <= PAC_Rob))
+		{
+			return DoCrime(uiWho, psStep);
+		}
 		return CCreatureWorld::DoAct(uiWho, psStep, uiOffer);
 	}
 }
@@ -1428,6 +1460,10 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	if (uiTask == PTA_Part)
 	{
 		return !IsFighting(GetThem(uiWho));
+	}
+	if (uiTask == PTA_HandOver)
+	{
+		return (FindCrimeBy(GetThem(uiWho)) == NULL) || (FindCrimeBy(GetThem(uiWho))->uiState != CRS_At);
 	}
 	if (uiTask == PTA_Fetch)
 	{

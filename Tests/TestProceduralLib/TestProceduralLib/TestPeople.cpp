@@ -1026,15 +1026,6 @@ static uint16 SumUpPeople(CPersonTestWorld* pcWorld)
 }
 
 
-static bool BeginAbout(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint16 uiThem)
-{
-	SWant	sWant;
-
-	sWant.Init(uiTask, 200, ITEM_NONE, BL_Duty, PDU_Chance, uiThem);
-	return pcWorld->GetSteps()->Begin(pcWorld, uiWho, &sWant);
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // 4 robs 0 until it's noticed, and 0 tells the police.

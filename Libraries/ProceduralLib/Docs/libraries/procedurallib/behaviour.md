@@ -488,6 +488,26 @@ them.
 | [`CS_Sent`] | That officer runs after them ([`PTA_Arrest`]) | They're caught, or four hours are past |
 | [`CS_Caught`] | They're in a cell ([`PTA_BeHeld`]) | Their hours there are over |
 
+What becomes of somebody who's caught goes by what it was and how often they've been caught in the last 60 days
+([`CPersonWorld::Sentence`], and the table of [`SSentence`]): a fine, some hours in a cell, or days in prison. `FindCell` says
+where, for either. Where there's no prison they get a day or so in a cell, and where there's no cell either it's a fine.
+
+### Crimes
+
+Thefts by whoever's tempted come about by themselves. Other crimes are drawn: once a minute `PassCrimes` decides by chance
+whether one of each [`ECrimeKind`] is to be tried, from how many there should be in a day among 10,000 people and how that
+goes by the hour. So a town has about the same number whoever's about. The town then finds who and against whom (`FindCrime`),
+and tries again some minutes later if there's nobody.
+
+- `GetProneness` says how ready somebody is for it: the crooked, more so with nothing or no work, and others only when
+  they've nothing. Never the honest, a child, whoever's at work or due there, or somebody caught in the last four days.
+- An [`SCrime`] is what one of them means to do, from when they've made up their mind until they've got away.
+- `MayBeRobbed` says whom nobody robs: children, the police, medics, whoever's at prayer or at a farewell, and anybody
+  robbed in the last three weeks.
+- A robber ([`PTA_Mug`]) goes after somebody as they move. Most hand over what they have ([`PTA_HandOver`]), some run, and a
+  few fight. What's taken from them is still theirs.
+- Whoever's been robbed feels unsafe for five days (`FeelsUnsafe`).
+
 What the police do comes before everything but getting dressed (`FindPolice`): an officer who's sent goes, and whoever's
 held stays. `IsLockedUp` says whether somebody is.
 
