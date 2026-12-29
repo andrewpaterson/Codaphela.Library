@@ -33,6 +33,10 @@ class CBaseImageRowSizingBlitter
 {
 public:
 	virtual void	Copy(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestXLeft, size iDestXRight, size iDestY, int32* paiSourceX, size iSourceY) =0;
+
+	//Whether all that's in a destination pixel once it's drawn is what this wrote there, so that a source row drawn again
+	//on the next row down is the row above it copied.
+	virtual bool	WritesWholePixels(CImageBlitterContext* pcContext) =0;
 };
 
 

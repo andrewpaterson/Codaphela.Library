@@ -49,3 +49,12 @@ void CImageRowSizingBlitterRGBByteAlphaByteTranslucentDestAlpha::Copy(CImageBlit
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was there is still seen through them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageRowSizingBlitterRGBByteAlphaByteTranslucent::WritesWholePixels(CImageBlitterContext* pcContext) { return false; }
+bool CImageRowSizingBlitterRGBByteAlphaByteTranslucentDestAlpha::WritesWholePixels(CImageBlitterContext* pcContext) { return false; }
+

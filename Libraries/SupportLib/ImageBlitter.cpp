@@ -975,6 +975,7 @@ bool CImageBlitter::Blit(int32 iDestX, int32 iDestY, int32 iDestWidth, int32 iDe
 	int32						yVisibleEnd;
 	uint32						y;
 	int32						iImageRow;
+	int32						iLastRow;	//The cel's that the row above was drawn from.
 	int32						xStart;
 	int32						xEnd;
 	int32*						paiSourceX;
@@ -986,6 +987,7 @@ bool CImageBlitter::Blit(int32 iDestX, int32 iDestY, int32 iDestWidth, int32 iDe
 	COffsetImageRowBlitter*		pcRowBlitter;
 	void*						pvSource;
 	void*						pvDest;
+	void*						pvRow;
 
 	if (!AllowsSizing())
 	{
@@ -1053,6 +1055,7 @@ bool CImageBlitter::Blit(int32 iDestX, int32 iDestY, int32 iDestWidth, int32 iDe
 	iSourceLeft = pcSubImage->mcImageRect.msTopLeft.x - pcSubImage->msOffsetTopLeft.x;
 	iImageHeight = pcSubImage->GetImageHeight();
 
+	iLastRow = -1;
 	for (y = (uint32)yVisibleStart; y < (uint32)yVisibleEnd; y++)
 	{
 		//Rows in the cel's transparent borders have nothing to draw.
@@ -1089,11 +1092,17 @@ bool CImageBlitter::Blit(int32 iDestX, int32 iDestY, int32 iDestWidth, int32 iDe
 				//Only the height changes so the columns are copied one for one by the faster blitters.
 				pcRowBlitter->mpcBlitter->Copy(&mcContext, pvSource, pvDest, iLeft + xStart, iTop + (int32)y, paiSourceX[xStart], paiSourceX[xStart] + (xEnd - xStart), pcRowBlitter->msOffset.y);
 			}
+			else if ((iImageRow == iLastRow) && pcRowBlitter->mpcSizingBlitter->WritesWholePixels(&mcContext))
+			{
+				pvRow = RemapSinglePointer(pvDest, (iTop + (lsize)y) * mcContext.miDestRowStride + (iLeft + (lsize)xStart) * mcContext.miDestPixelStride);
+				memcpy(pvRow, RemapSinglePointer(pvRow, -(ptrdiff)mcContext.miDestRowStride), (size)(xEnd - xStart) * mcContext.miDestPixelStride);
+			}
 			else
 			{
 				pcRowBlitter->mpcSizingBlitter->Copy(&mcContext, pvSource, pvDest, iLeft + xStart, iLeft + xEnd, iTop + (int32)y, &paiSourceX[xStart], pcRowBlitter->msOffset.y);
 			}
 		}
+		iLastRow = iImageRow;
 	}
 
 	return true;

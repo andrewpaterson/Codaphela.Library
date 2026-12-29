@@ -32,6 +32,7 @@ class CImageRowSizingBlitterByteAlignedOpaque : public CBaseImageRowSizingBlitte
 {
 public:
 	void	Copy(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestXLeft, size iDestXRight, size iDestY, int32* paiSourceX, size iSourceY) override;
+	bool	WritesWholePixels(CImageBlitterContext* pcContext) override;
 };
 
 
@@ -39,6 +40,7 @@ class CImageRowSizingBlitterByteAlignedOpaqueDestAlpha : public CBaseImageRowSiz
 {
 public:
 	void	Copy(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestXLeft, size iDestXRight, size iDestY, int32* paiSourceX, size iSourceY) override;
+	bool	WritesWholePixels(CImageBlitterContext* pcContext) override;
 };
 
 

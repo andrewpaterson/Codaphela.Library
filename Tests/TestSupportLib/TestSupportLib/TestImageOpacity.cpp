@@ -304,6 +304,115 @@ void TestImageOpacityTranslucentSizingBlitter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An opaque image sized onto an image with the channels given: each pixel
+// in the clip is the source's under its middle, and every other byte is as
+// it was, but for a byte that's ignored.  iColour is where red is in a
+// destination pixel, iStep how far on green is, and iOpacity and iOther
+// where its opacity and a channel of its own are, or -1.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestImageOpacitySizedOnto(Ptr<CImage> pDest, int32 iColour, int32 iStep, int32 iOpacity, int32 iOther, SInt32Vec2 sPlace, SInt32Vec2 sSize, CInt32Rect* pcClip)
+{
+	Ptr<CImage>		pSource;
+	Ptr<CImageCel>	pCel;
+	CImageBlitter	cBlitter;
+	SInt32Vec2		sFrom;
+	uint8*			puiSource;
+	uint8*			puiDest;
+	int32			iStride;
+	int32			iWrong;
+	int32			i;
+	int32			x;
+	int32			y;
+	bool			bIn;
+
+	pSource = OPMalloc<CImage>((uint32)7, (uint32)5, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
+	puiSource = (uint8*)pSource->GetData();
+	for (i = 0; i < 7 * 5 * 4; i++)
+	{
+		puiSource[i] = (i % 4 == 0) ? 255 : (uint8)(i + 1);
+	}
+	iStride = (int32)pDest->GetPixelByteStride();
+	puiDest = (uint8*)pDest->GetData();
+	memset(puiDest, 200, (size)pDest->GetWidth() * pDest->GetHeight() * iStride);
+
+	pCel = OPMalloc<CImageCel>(pSource);
+	cBlitter.Init(pCel, pDest);
+	AssertTrue(cBlitter.Configure(&gcImageRowBlitterFactory, true));
+	AssertTrue(cBlitter.Blit(sPlace.x, sPlace.y, sSize.x, sSize.y, pcClip));
+	cBlitter.Kill();
+
+	iWrong = 0;
+	puiDest = (uint8*)pDest->GetConstData();
+	for (y = 0; y < (int32)pDest->GetHeight(); y++)
+	{
+		for (x = 0; x < (int32)pDest->GetWidth(); x++, puiDest += iStride)
+		{
+			bIn = (x >= sPlace.x) && (y >= sPlace.y) && (x < sPlace.x + sSize.x) && (y < sPlace.y + sSize.y);
+			bIn = bIn && ((pcClip == NULL) || ((x >= pcClip->GetLeft()) && (y >= pcClip->GetTop()) && (x < pcClip->GetRight()) && (y < pcClip->GetBottom())));
+			if (bIn)
+			{
+				sFrom.Init((2 * (x - sPlace.x) + 1) * 7 / (2 * sSize.x), (2 * (y - sPlace.y) + 1) * 5 / (2 * sSize.y));
+			}
+			for (i = 0; i < 3; i++)
+			{
+				iWrong += (puiDest[iColour + i * iStep] != (bIn ? puiSource[(sFrom.y * 7 + sFrom.x) * 4 + 3 - i] : 200)) ? 1 : 0;
+			}
+			iWrong += ((iOpacity != -1) && (puiDest[iOpacity] != (bIn ? 255 : 200))) ? 1 : 0;
+			iWrong += ((iOther != -1) && (puiDest[iOther] != 200)) ? 1 : 0;
+		}
+	}
+	AssertInt(0, iWrong);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rows that are drawn more than once are the one above them copied, when
+// that's all there is of their pixels.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageOpacitySizedRows(void)
+{
+	SInt32Vec2	asSizes[6] = { SInt32Vec2(21, 15), SInt32Vec2(14, 10), SInt32Vec2(28, 5), SInt32Vec2(7, 20), SInt32Vec2(17, 13), SInt32Vec2(4, 3) };
+	SInt32Vec2	asPlaces[3] = { SInt32Vec2(3, 2), SInt32Vec2(-4, -5), SInt32Vec2(20, 11) };
+	CInt32Rect	cClip;
+	int32		iSize;
+	int32		iPlace;
+	int32		iClip;
+
+	ObjectsInit();
+	{
+		Ptr<CImage>	pIgnored;
+		Ptr<CImage>	pColours;
+		Ptr<CImage>	pOpacity;
+		Ptr<CImage>	pOther;
+
+		pIgnored = OPMalloc<CImage>((uint32)32, (uint32)24, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
+		pColours = OPMalloc<CImage>((uint32)32, (uint32)24, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
+		pOpacity = OPMalloc<CImage>((uint32)32, (uint32)24, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
+		pOther = OPMalloc<CImage>((uint32)32, (uint32)24, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_ILLUMINATION_RED, CHANNEL_STOP);
+		cClip.Init(5, 4, 19, 17);
+		for (iSize = 0; iSize < 6; iSize++)
+		{
+			for (iPlace = 0; iPlace < 3; iPlace++)
+			{
+				for (iClip = 0; iClip < 2; iClip++)
+				{
+					TestImageOpacitySizedOnto(pIgnored, 2, -1, -1, -1, asPlaces[iPlace], asSizes[iSize], (iClip == 1) ? &cClip : NULL);
+					TestImageOpacitySizedOnto(pColours, 2, -1, -1, -1, asPlaces[iPlace], asSizes[iSize], (iClip == 1) ? &cClip : NULL);
+					TestImageOpacitySizedOnto(pOpacity, 3, -1, 0, -1, asPlaces[iPlace], asSizes[iSize], (iClip == 1) ? &cClip : NULL);
+					TestImageOpacitySizedOnto(pOther, 2, -1, -1, 3, asPlaces[iPlace], asSizes[iSize], (iClip == 1) ? &cClip : NULL);
+				}
+			}
+		}
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void AssertRGBAPixel(uint8 r, uint8 g, uint8 b, uint8 a, uint8* puiPixel)
@@ -636,6 +745,7 @@ void TestImageOpacity(void)
 	TestImageOpacityTranslucentBlitter();
 	TestImageOpacityOpaqueSizingBlitter();
 	TestImageOpacityTranslucentSizingBlitter();
+	TestImageOpacitySizedRows();
 	TestImageOpacityPremultipliedBlend();
 	TestImageOpacityPremultipliedBlendEveryPixel();
 	TestImageOpacityPremultiplyCel();

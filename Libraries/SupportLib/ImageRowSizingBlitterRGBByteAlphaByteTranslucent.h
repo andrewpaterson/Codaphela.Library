@@ -31,6 +31,7 @@ class CImageRowSizingBlitterRGBByteAlphaByteTranslucent : public CBaseImageRowSi
 {
 public:
 	void	Copy(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestXLeft, size iDestXRight, size iDestY, int32* paiSourceX, size iSourceY) override;
+	bool	WritesWholePixels(CImageBlitterContext* pcContext) override;
 };
 
 
@@ -38,6 +39,7 @@ class CImageRowSizingBlitterRGBByteAlphaByteTranslucentDestAlpha : public CBaseI
 {
 public:
 	void	Copy(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestXLeft, size iDestXRight, size iDestY, int32* paiSourceX, size iSourceY) override;
+	bool	WritesWholePixels(CImageBlitterContext* pcContext) override;
 };
 
 
