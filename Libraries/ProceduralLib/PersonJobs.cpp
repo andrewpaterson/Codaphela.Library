@@ -33,6 +33,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define JOB_GOES_IN			40			//that it takes to be where they're going inside,
 #define JOB_TAKES			7			//that they're there for,
 #define JOB_AWAY			240			//and until they've all got away.
+#define WATCH_STRENGTH		120
+#define WATCH_FROM			(11 * 60)	//When one of them looks on.
+#define WATCH_TO			(14 * 60)
+#define WATCH_GOES_FROM		(10 * 60)	//When they'd set out for it once they've seen enough,
+#define WATCH_GOES_TO		(13 * 60)
+#define WATCH_LOOKS			10			//how many minutes apart they see whether there are enough of them,
+#define WATCH_TRIES			5			//and how many days they put it off for if there aren't.
+#define BANK_GATHERS		240			//Minutes that they wait for the last of them there.
 #define JOB_LEAST			2			//As many as they need to go in.
 #define JOB_DEFENDS			20			//Of 100 with the nerve for it and a weapon, how many use it.
 #define JOB_KNOWN			35			//Of 100 of a crew, how many of them somebody can tell the police of.
@@ -62,7 +70,8 @@ void SJob::Init(uint8 uiSetKind)
 	uiUntil = 0;
 	uiWhy = JW_Cash;
 	uiHow = WI_None;
-	uiPad = 0;
+	uiDay = 0;
+	uiTries = 0;
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
 		asHands[ui].uiWho = BEHAVIOUR_NONE;
@@ -187,6 +196,8 @@ SJob* CPersonWorld::FindJobOf(uint16 uiWho)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::FindJob(SJob*) { return false; }
+bool CPersonWorld::FindJobCrew(SJob*) { return false; }
+bool CPersonWorld::IsCarForJob(SJob*) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -276,10 +287,16 @@ bool CPersonWorld::MayBeHeldUp(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::BeginJob(SJob* psJob)
 {
-	size	ui;
-
 	psJob->uiUntil = (uint16)(muiNow + JOB_GATHERS);
 	masJobs.Add(psJob);
+	MarkCrew(psJob);
+}
+
+
+void CPersonWorld::MarkCrew(SJob* psJob)
+{
+	size	ui;
+
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
 		if (psJob->asHands[ui].uiWho != BEHAVIOUR_NONE)
@@ -296,7 +313,7 @@ bool CPersonWorld::TryJob(uint8 uiKind)
 	SJob	sJob;
 
 	sJob.Init(uiKind);
-	if (!FindJob(&sJob) || (sJob.NumHands() < JOB_LEAST))
+	if (!FindJob(&sJob) || (sJob.NumHands() < ((sJob.uiState == JS_Watched) ? 1 : JOB_LEAST)))
 	{
 		return false;
 	}
@@ -321,6 +338,15 @@ void CPersonWorld::FindJobWant(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
+	if (psJob->uiState == JS_Watched)
+	{
+		if ((muiMinute >= WATCH_FROM) && (muiMinute < WATCH_TO) && IsFreeToGo(uiWho))
+		{
+			sWant.Init(PTA_JobWatch, WATCH_STRENGTH, ITEM_NONE, BL_Duty, PDU_Crime, BEHAVIOUR_NONE);
+			KeepStronger(psWant, &sWant);
+		}
+		return;
+	}
 	sWant.Init(auiTasks[psJob->Find(uiWho)->uiPart], JOB_STRENGTH, ITEM_NONE, BL_Duty, PDU_Crime, psJob->uiAgainst);
 	KeepStronger(psWant, &sWant);
 }
@@ -342,7 +368,81 @@ bool CPersonWorld::IsEnoughOfJob(uint16 uiWho, uint16 uiTask)
 		return (psJob == NULL) || (psJob->uiState != JS_At);
 	}
 	psJob = FindJobOf(uiWho);
+	if ((psJob != NULL) && (psJob->uiState == JS_Away) && (psJob->uiCar != BEHAVIOUR_NONE))
+	{
+		if (uiTask == PTA_JobDrive)
+		{
+			return IsCrewByCar(psJob);
+		}
+		if ((uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep == JOB_STEP_BY_CAR))
+		{
+			return (psJob->GetHand(JP_Drives) == BEHAVIOUR_NONE) || (psJob->Find(uiWho) >= &psJob->asHands[JOB_CAR_HOLDS]) || IsCarForJob(psJob);
+		}
+	}
 	return (psJob == NULL) || (psJob->uiState > (((uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep <= JOB_STEP_WAITS)) ? JS_Gathers : JS_At));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether everybody who gets away in it is by the car, or won't be any more.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsCrewByCar(SJob* psJob)
+{
+	uint16	uiWho;
+	size	ui;
+
+	for (ui = 0; ui < JOB_CAR_HOLDS; ui++)
+	{
+		uiWho = psJob->asHands[ui].uiWho;
+		if ((uiWho != BEHAVIOUR_NONE) && (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep < JOB_STEP_BY_CAR))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They've looked on for long enough, and there are enough of them today.  False once it's been put off too often.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::PassWatch(SJob* psJob)
+{
+	size	ui;
+
+	if ((int16)(muiDay - psJob->uiDay) < 0)
+	{
+		return true;
+	}
+	if (muiMinute >= WATCH_GOES_TO)
+	{
+		psJob->uiDay = (uint16)(muiDay + 1);
+		psJob->uiTries++;
+		return psJob->uiTries < WATCH_TRIES;
+	}
+	if ((muiMinute < WATCH_GOES_FROM) || (muiMinute % WATCH_LOOKS != 0))
+	{
+		return true;
+	}
+	for (ui = 0; ui < JOB_HANDS; ui++)
+	{
+		if (psJob->asHands[ui].uiWho != BEHAVIOUR_NONE)
+		{
+			*mauiCrimeMarks.Get(psJob->asHands[ui].uiWho) &= (uint8)~CMK_Job;		//They're asked with the others.
+			psJob->asHands[ui].uiWho = BEHAVIOUR_NONE;
+		}
+	}
+	if (FindJobCrew(psJob))
+	{
+		psJob->uiState = JS_Gathers;
+		psJob->uiUntil = (uint16)(muiNow + BANK_GATHERS);
+		MarkCrew(psJob);
+	}
+	return true;
 }
 
 
@@ -383,7 +483,7 @@ bool CPersonWorld::IsReadyForJob(uint16 uiWho)
 	SDoing*	psDoing;
 
 	psDoing = mpSteps->Get(uiWho);
-	return IsJobTask(psDoing->sWant.uiTask) && (psDoing->uiStep >= ((psDoing->sWant.uiTask == PTA_JobDrive) ? JOB_STEP_WAITS + 1 : JOB_STEP_WAITS));
+	return IsJobTask(psDoing->sWant.uiTask) && (psDoing->uiStep >= ((psDoing->sWant.uiTask == PTA_JobDrive) ? JOB_STEP_DRIVEN : JOB_STEP_WAITS));
 }
 
 
@@ -584,9 +684,9 @@ void CPersonWorld::GetAwayWithIt(SJob* psJob)
 	psJob->uiUntil = (uint16)(muiNow + JOB_AWAY);
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
-		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (uiTells != BEHAVIOUR_NONE) && (Random(0, 99) < JOB_KNOWN))
+		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (uiTells != BEHAVIOUR_NONE) && (psJob->uiKind != CRM_BankRobbery) && (Random(0, 99) < JOB_KNOWN))
 		{
-			AddReport(psJob->asHands[ui].uiWho, uiTells, (uint8)((psJob->uiKind == CRM_BankRobbery) ? CK_BankRobbery : CK_HomeRobbery), uiTells);
+			AddReport(psJob->asHands[ui].uiWho, uiTells, CK_HomeRobbery, uiTells);
 		}
 	}
 	JobIsAway(psJob);
@@ -612,6 +712,10 @@ bool CPersonWorld::PassJob(SJob* psJob)
 			}
 		}
 		return (psJob->NumHands() > 0) && !IsMinutePast(muiNow, psJob->uiUntil);
+	}
+	if (psJob->uiState == JS_Watched)
+	{
+		return PassWatch(psJob);
 	}
 	if (!KeepCrew(psJob))
 	{

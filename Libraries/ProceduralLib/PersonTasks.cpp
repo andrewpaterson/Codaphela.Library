@@ -810,9 +810,11 @@ static const STaskStep gasPersonJob[] =
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	180 },		//Until they're all there.
 	{ TA_Go,	PAT_InJob,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	60 },		//Until they've what they came for.
-	{ TA_Go,	PAT_GetAway,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	7,	0,	0 },
-	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	7,	0,	0 },
-	{ PAC_Stow,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	7,	TS_LAST,	2 },
+	{ TA_Go,	PAT_JobCar,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	9,	TS_LONG | TS_UNTIL,	40 },		//Until whoever drives has it open.
+	{ TA_Go,	PAT_GetAway,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Stow,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	9,	TS_LAST,	2 },
 	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
@@ -829,8 +831,16 @@ static const STaskStep gasPersonJobDrive[] =
 {
 	{ TA_Go,	PAT_JobCar,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ PAC_JobCar,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ TA_Go,	PAT_GetAway,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },		//Near where it's done.
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	180 },
 	{ TA_Go,	PAT_GetAway,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonJobWatch[] =
+{
+	{ TA_Go,	PAT_ByJob,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	50 },
 };
 
 
@@ -1550,6 +1560,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "looking out for the others",	TASK_STEPS(gasPersonJobOutside) },
 	{ "waiting with a car",	TASK_STEPS(gasPersonJobDrive) },
 	{ "held up",	TASK_STEPS(gasPersonHeldUp) },
+	{ "watching a bank",	TASK_STEPS(gasPersonJobWatch) },
 };
 
 
@@ -1722,6 +1733,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_JobOutside:
 	case PTA_JobDrive:
 	case PTA_HeldUp:
+	case PTA_JobWatch:
 		return true;
 	default:
 		return false;

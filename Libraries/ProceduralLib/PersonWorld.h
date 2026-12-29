@@ -370,6 +370,7 @@ enum EJobPart
 
 enum EJobState
 {
+	JS_Watched,		//One of them looks on for some days.  The rest are chosen after that.
 	JS_Gathers,		//They meet by the door.
 	JS_GoesIn,
 	JS_At,
@@ -395,7 +396,10 @@ struct SJobHand
 
 
 #define JOB_HANDS			6
-#define JOB_STEP_WAITS		1		//Which step of a crew's task they wait for the others in.
+#define JOB_CAR_HOLDS		3		//How many of the first of them get away in it, besides who drives.
+#define JOB_STEP_WAITS		1		//Which step of a crew's task they wait for the others in,
+#define JOB_STEP_DRIVEN		3		//which whoever drives waits in,
+#define JOB_STEP_BY_CAR		5		//and in which for the car, if there's one.
 
 
 struct SJob
@@ -405,12 +409,13 @@ struct SJob
 	uint16		uiAgainst;	//BEHAVIOUR_NONE if it isn't done to one person.
 	uint16		uiUntil;	//When its state's over.
 	uint16		uiCar;		//That they get away in, or BEHAVIOUR_NONE.
+	uint16		uiDay;		//The first that they'd do it on, if it's watched.
 	uint8		uiKind;		//ECrimeKind.
 	uint8		uiState;	//EJobState.
 	uint8		uiGang;
 	uint8		uiWhy;		//EJobWhy.
 	uint8		uiHow;		//They got in, an EWayIn.
-	uint8		uiPad;
+	uint8		uiTries;	//Days that it's been put off.
 	SJobHand	asHands[JOB_HANDS];
 
 	void		Init(uint8 uiSetKind);
@@ -970,6 +975,8 @@ public:
 	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
 	virtual bool		FindJob(SJob* psDest);
+	virtual bool		FindJobCrew(SJob* psJob);
+	virtual bool		IsCarForJob(SJob* psJob);
 	virtual bool		IsJobOn(SJob* psJob);
 	virtual uint8		OpenForJob(SJob* psJob);
 	virtual void		JobGoesIn(SJob* psJob);
@@ -1451,6 +1458,9 @@ protected:
 	void				FindJobWant(uint16 uiWho, SWant* psWant);
 	bool				IsEnoughOfJob(uint16 uiWho, uint16 uiTask);
 	bool				KeepCrew(SJob* psJob);
+	bool				PassWatch(SJob* psJob);
+	void				MarkCrew(SJob* psJob);
+	bool				IsCrewByCar(SJob* psJob);
 	bool				IsReadyForJob(uint16 uiWho);
 	bool				GoInTogether(SJob* psJob);
 	bool				MayBeHeldUp(uint16 uiWho);

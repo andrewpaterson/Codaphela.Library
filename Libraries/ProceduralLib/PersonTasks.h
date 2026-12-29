@@ -189,6 +189,7 @@ enum EPersonTask
 	PTA_JobOutside,		//Looking out for them,
 	PTA_JobDrive,		//or having a car ready.
 	PTA_HeldUp,			//Standing still until they've gone.
+	PTA_JobWatch,		//One who looks on, days before.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,

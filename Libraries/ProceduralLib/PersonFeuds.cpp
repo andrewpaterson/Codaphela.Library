@@ -196,7 +196,7 @@ bool CPersonWorld::FindRevenge(SOwed*, SCrime*) { return false; }
 //////////////////////////////////////////////////////////////////////////
 //
 // A stare, a shove or a fight, by how much there is between their gangs already.  Any of it makes that worse, but after a fight both lie low for
-// most of a day.
+// most of a day, and nothing gets worse then.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FaceOff(uint16 uiWho, uint16 uiOther)
@@ -218,7 +218,7 @@ void CPersonWorld::FaceOff(uint16 uiWho, uint16 uiOther)
 	Glare(uiWho, uiOther);
 	if (iLevel < SHOVES_FROM)
 	{
-		AddHeat(uiGang, uiTheirs, HEAT_STARE);
+		AddHeat(uiGang, uiTheirs, bLow ? 0 : HEAT_STARE);
 		return;
 	}
 	Resent(uiWho, uiOther, FIGHT_RESENTED, CTR_Fight);
@@ -231,7 +231,7 @@ void CPersonWorld::FaceOff(uint16 uiWho, uint16 uiOther)
 		JoinIn(uiWho, uiOther);
 		return;
 	}
-	AddHeat(uiGang, uiTheirs, HEAT_SHOVE);
+	AddHeat(uiGang, uiTheirs, bLow ? 0 : HEAT_SHOVE);
 	uiShoved = HasNerve(uiOther) ? uiWho : uiOther;
 	if (!HasNerve(uiShoved) && (Random(0, 99) < SHOVED_RUNS))
 	{
