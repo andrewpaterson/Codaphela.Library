@@ -161,9 +161,14 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	masGangs.Init();
 	mauiGangs.Init();
 	mauiGangs.GrowToAtLeastNumElements(uiWhos);
+	mauiFaced.Init();
+	mauiFaced.GrowToAtLeastNumElements(uiWhos);
+	masFeuds.Init();
+	masOwed.Init();
 	for (ui = 0; ui < uiWhos; ui++)
 	{
 		*mauiGangs.Get(ui) = GANG_NONE;
+		*mauiFaced.Get(ui) = 0;
 	}
 	PostInit();
 }
@@ -200,6 +205,9 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<uint8>, mauiCrimeMarks);
 	U_Unknown(CArrayTemplate<SGang>, masGangs);
 	U_Unknown(CArrayTemplate<uint8>, mauiGangs);
+	U_Unknown(CArrayTemplate<uint16>, mauiFaced);
+	U_Unknown(CArrayTemplate<SFeud>, masFeuds);
+	U_Unknown(CArrayTemplate<SOwed>, masOwed);
 	M_Pointer(mpHouseholds);
 }
 
@@ -210,6 +218,9 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	masOwed.Kill();
+	masFeuds.Kill();
+	mauiFaced.Kill();
 	mauiGangs.Kill();
 	masGangs.Kill();
 	mauiCrimeMarks.Kill();
@@ -251,7 +262,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCouples.Write(pcFile));
 	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && masStolen.Write(pcFile) && mauiCrimesDue.Write(pcFile));
 	ReturnOnFalse(masPrisoners.Write(pcFile) && masLeftChildren.Write(pcFile));
-	ReturnOnFalse(masGangs.Write(pcFile) && mauiGangs.Write(pcFile));
+	ReturnOnFalse(masGangs.Write(pcFile) && mauiGangs.Write(pcFile) && mauiFaced.Write(pcFile) && masFeuds.Write(pcFile) && masOwed.Write(pcFile));
 	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masHurts.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
 }
 
@@ -270,7 +281,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCouples.Read(pcFile));
 	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && masStolen.Read(pcFile) && mauiCrimesDue.Read(pcFile));
 	ReturnOnFalse(masPrisoners.Read(pcFile) && masLeftChildren.Read(pcFile));
-	ReturnOnFalse(masGangs.Read(pcFile) && mauiGangs.Read(pcFile));
+	ReturnOnFalse(masGangs.Read(pcFile) && mauiGangs.Read(pcFile) && mauiFaced.Read(pcFile) && masFeuds.Read(pcFile) && masOwed.Read(pcFile));
 	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masHurts.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
 	mauiSadness.Init();
 	mauiSadness.GrowToAtLeastNumElements(masPeople.NumElements());
@@ -371,6 +382,7 @@ void CPersonWorld::NextMinute(void)
 	PassSorrows();
 	PassNewcomers();
 	PassGangs();
+	PassFeuds();
 	if ((muiDay % DAYS_IN_WEEK == 0) && (muiDay != 0))
 	{
 		for (ui = muiMinute; ui < mpHouseholds->NumHouseholds(); ui += MINUTES_IN_DAY)

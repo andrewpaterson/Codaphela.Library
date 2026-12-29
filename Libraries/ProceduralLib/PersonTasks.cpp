@@ -797,6 +797,13 @@ static const STaskStep gasPersonProtection[] =
 };
 
 
+static const STaskStep gasPersonAvenge[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Avenge,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonEnforce[] =
 {
 	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1493,6 +1500,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "coming for somebody with a gun",	TASK_STEPS(gasPersonEnforce) },
 	{ "about with their gang",	TASK_STEPS(gasPersonKeepStreets) },
 	{ "asking a shop for money",	TASK_STEPS(gasPersonProtection) },
+	{ "paying somebody back",	TASK_STEPS(gasPersonAvenge) },
 };
 
 
@@ -1659,6 +1667,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Enforce:
 	case PTA_KeepStreets:
 	case PTA_Protection:
+	case PTA_Avenge:
 		return true;
 	default:
 		return false;
@@ -1789,7 +1798,7 @@ bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == P
 // By whoever's at something that the police would want them for, until they're away from it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsCrimeTask(uint16 uiTask) { return (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar) || (uiTask == PTA_Protection); }
+bool IsCrimeTask(uint16 uiTask) { return (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar) || (uiTask == PTA_Protection) || (uiTask == PTA_Avenge); }
 
 
 //////////////////////////////////////////////////////////////////////////

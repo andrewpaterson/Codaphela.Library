@@ -75,7 +75,7 @@ uint8 CPersonWorld::AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 u
 	sGang.uiKind = uiKind;
 	sGang.uiColour = uiColour;
 	sGang.uiMost = uiMost;
-	sGang.uiPad = 0;
+	sGang.uiPays = 0;
 	masGangs.Add(&sGang);
 	return (uint8)(NumGangs() - 1);
 }

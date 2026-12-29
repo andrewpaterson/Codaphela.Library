@@ -323,6 +323,7 @@ void CPersonWorld::SettleFight(SFight* psFight, uint8 uiEnd)
 	if ((uiEnd == FE_BackedOff) || (uiEnd == FE_Used))
 	{
 		uiWorse = GetOtherIn(psFight, psFight->uiDrew);
+		WinFight(psFight->uiDrew, uiWorse);
 		Resent(psFight->uiWho, psFight->uiOther, FIGHT_RESENTED, CTR_Fight);
 		if ((uiEnd == FE_BackedOff) || !UseWeapon(psFight->uiDrew, uiWorse))
 		{
@@ -337,6 +338,7 @@ void CPersonWorld::SettleFight(SFight* psFight, uint8 uiEnd)
 	{
 		return;
 	}
+	WinFight(GetOtherIn(psFight, uiWorse), uiWorse);
 	if (Random(0, 99) < GetBeatenOf())
 	{
 		Wound(uiWorse, WE_None, GetOtherIn(psFight, uiWorse), 0);
@@ -344,6 +346,20 @@ void CPersonWorld::SettleFight(SFight* psFight, uint8 uiEnd)
 	else if (Random(0, 99) < FIGHT_RUNS)
 	{
 		RunFrom(uiWorse, GetOtherIn(psFight, uiWorse));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It's their gangs' as well, if they're of two that are against each other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::WinFight(uint16 uiWho, uint16 uiWorse)
+{
+	if (IsRivals(GetGangOf(uiWho), GetGangOf(uiWorse)))
+	{
+		GangWon(GetGangOf(uiWho), GetGangOf(uiWorse));
 	}
 }
 

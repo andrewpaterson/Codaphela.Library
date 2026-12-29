@@ -183,6 +183,7 @@ enum EPersonTask
 	PTA_Enforce,		//Whoever comes for one of those.
 	PTA_KeepStreets,	//Of their gang, with some of the others.
 	PTA_Protection,		//Money from a shop on those, for leaving it alone.
+	PTA_Avenge,			//Somebody of their gang, on whoever it's about.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -271,6 +272,7 @@ enum EPersonAct
 	PAC_TakeCar,			//They've got into one that isn't theirs.  False if they can't.
 	PAC_LeaveCar,
 	PAC_Protection,			//They're paid, or do something about it (CPersonWorld::AskProtection).  False if there's nobody there.
+	PAC_Avenge,				//Whatever they have is used on them (CPersonWorld::Avenge).  False if they aren't there.
 	PAC_SellStolen,			//False if the shop hasn't room for it.
 	PAC_EndVisit,			//To somebody in prison.
 	PAC_Own = CAC_Own + 128,

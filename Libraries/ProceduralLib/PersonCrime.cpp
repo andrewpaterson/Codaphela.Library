@@ -67,6 +67,7 @@ static const SCrimeTerms gasCrimes[CRM_Num] =
 	{ 8,	{ 1, 0, 6, 6, 3, 4 },	120 },		//Three in four do.
 	{ 4,	{ 7, 1, 1, 1, 2, 8 },	90 },		//The same.
 	{ 0,	{ 0, 0, 5, 10, 5, 0 },	90 },
+	{ 0,	{ 0, 0, 0, 5, 5, 10 },	60 },
 };
 
 
@@ -500,9 +501,10 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 {
-	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection };
+	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection, PTA_Avenge };
 	SCrime*				psCrime;
 	SWant				sWant;
+	bool				bDoes;
 
 	psCrime = FindCrimeBy(uiWho);
 	if ((psCrime == NULL) && (((*mauiCrimeMarks.Get(uiWho) & CMK_Loot) != 0) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_SellStolen)) && IsFreeToGo(uiWho))
@@ -514,7 +516,8 @@ void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	sWant.Init((uint16)((psCrime->uiWho == uiWho) ? auiTasks[psCrime->uiKind] : (uint16)PTA_LookOut), CRIME_STRENGTH, ITEM_NONE, BL_Duty, PDU_Crime, (psCrime->uiWho == uiWho) ? psCrime->uiAgainst : psCrime->uiWho);
+	bDoes = (psCrime->uiWho == uiWho) || (psCrime->uiKind == CRM_Revenge);
+	sWant.Init((uint16)(bDoes ? auiTasks[psCrime->uiKind] : (uint16)PTA_LookOut), CRIME_STRENGTH, ITEM_NONE, BL_Duty, PDU_Crime, bDoes ? psCrime->uiAgainst : psCrime->uiWho);
 	KeepStronger(psWant, &sWant);
 }
 
@@ -589,6 +592,8 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 		return TakeCar(psCrime);
 	case PAC_Protection:
 		return AskProtection(psCrime);
+	case PAC_Avenge:
+		return Avenge(psCrime, uiWho);
 	case PAC_LeaveCar:
 		psCrime->uiState = CRS_Away;
 		return true;

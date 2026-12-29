@@ -84,6 +84,7 @@ void CPersonWorld::Die(SHurt* psHurt)
 	NameDead(uiWho, &sDead);
 	masDead.Add(&sDead);
 	GetCreature(uiWho)->uiLife = CLF_Dead;
+	OweFor(uiWho);
 	GrieveFor(uiWho);
 	uiKeepsake = FindKeepsake(uiWho);
 	uiHeir = FindHeir(uiWho);

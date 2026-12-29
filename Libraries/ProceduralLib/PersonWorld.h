@@ -306,6 +306,7 @@ enum ECrimeKind
 	CRM_Burglary,
 	CRM_CarTheft,
 	CRM_Protection,	//A town says when.
+	CRM_Revenge,	//For somebody of their gang.  SCrime::uiWhat is how many times it's gone to and fro.
 
 	CRM_Num,
 };
@@ -704,10 +705,43 @@ struct SGang
 	uint8	uiKind;		//EGangKind.
 	uint8	uiColour;	//The town's number.
 	uint8	uiMost;		//How many it'd have.
-	uint8	uiPad;
+	uint8	uiPays;		//The number of the family that a free one pays to be left alone, from 1, or 0.
 };
 
 DATA_OF_FIXED_WIDTH(SGang, 12);
+
+
+//What two gangs have against each other.
+struct SFeud
+{
+	uint8	uiOne;
+	uint8	uiOther;
+	uint8	uiHeat;		//Of 100.
+	uint8	uiFights;	//There have been between them.
+	uint16	uiFought;	//The minute that the last one began.
+};
+
+
+enum EOwedState
+{
+	OS_Hurt,		//They may still die of it.
+	OS_Killed,
+};
+
+
+//One gang is to pay another back for somebody.
+struct SOwed
+{
+	uint16	uiDead;
+	uint16	uiBy;
+	uint16	uiDay;		//The first that they'd do it on.
+	uint8	uiGang;		//That has it to do,
+	uint8	uiOf;		//and to whom.
+	uint8	uiRound;	//How many times it's gone to and fro.
+	uint8	uiState;	//EOwedState.
+	uint8	uiTries;
+	uint8	uiPad;
+};
 
 
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
@@ -740,6 +774,9 @@ protected:
 	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
 	CArrayTemplate<SGang>		masGangs;
 	CArrayTemplate<uint8>		mauiGangs;		//By person, which they're in, or GANG_NONE.
+	CArrayTemplate<uint16>		mauiFaced;		//By person, the minute that they last faced one of another gang.
+	CArrayTemplate<SFeud>		masFeuds;
+	CArrayTemplate<SOwed>		masOwed;
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -897,6 +934,22 @@ public:
 	virtual void		FundGang(uint8 uiGang);
 	virtual int32		GetFarFromGang(uint16 uiWho, uint8 uiGang);
 	int32				GetGangWage(uint8 uiGang);
+	size				NumFeuds(void) const;
+	SFeud*				GetFeud(size uiFeud);
+	SFeud*				FindFeud(uint8 uiGang, uint8 uiOther);
+	uint8				GetHeat(uint8 uiGang, uint8 uiOther);
+	void				AddHeat(uint8 uiGang, uint8 uiOther, uint8 uiBy);
+	void				EndFeud(uint8 uiGang, uint8 uiOther);
+	bool				IsRivals(uint8 uiGang, uint8 uiOther);
+	uint16				GetGangSide(uint8 uiGang);
+	size				NumOwed(void) const;
+	SOwed*				GetOwed(size uiOwed);
+	void				FaceOff(uint16 uiWho, uint16 uiOther);
+	bool				Avenge(SCrime* psCrime, uint16 uiWho);
+	virtual bool		IsFaceToFace(uint16 uiWho, uint16 uiOther);
+	virtual void		Glare(uint16 uiWho, uint16 uiAt);
+	virtual void		GangWon(uint8 uiWon, uint8 uiLost);
+	virtual bool		FindRevenge(SOwed* psOwed, SCrime* psDest);
 	void				ShareWithGang(uint16 uiWho, uint16 uiMoney);
 	bool				IsFreeForCrime(uint16 uiWho);
 	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
@@ -1144,6 +1197,7 @@ protected:
 	bool				DrawIn(SFight* psFight);
 	uint16				GetOtherIn(SFight* psFight, uint16 uiWho);
 	void				SettleFight(SFight* psFight, uint8 uiEnd);
+	void				WinFight(uint16 uiWho, uint16 uiWorse);
 	bool				IsParted(SFight* psFight);
 	void				CallParter(SFight* psFight);
 	uint16				FindParter(uint16 uiWho, uint16 uiOther);
@@ -1327,6 +1381,13 @@ protected:
 	void				PayGang(uint8 uiGang);
 	void				PutInGang(uint16 uiWho, uint8 uiGang);
 	void				PassGangs(void);
+	void				JoinIn(uint16 uiWho, uint16 uiOther);
+	void				PassMeetings(void);
+	void				AddOwed(uint16 uiBy, uint16 uiOn);
+	void				OweFor(uint16 uiDead);
+	void				CoolFeuds(void);
+	void				PassRevenge(void);
+	void				PassFeuds(void);
 	void				ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling);
 	void				BeSomebodyNew(uint16 uiWho, uint16 uiLike);
 	void				Arrive(uint16 uiWho);

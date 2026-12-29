@@ -216,6 +216,10 @@ uint8 CPersonWorld::GetInHand(uint16 uiWho)
 	uint16	uiTask;
 
 	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	if ((uiTask == PTA_Avenge) && (mpSteps->Get(uiWho)->uiStep > 0))
+	{
+		return GetWeapon(uiWho);
+	}
 	if (uiTask == PTA_Mug)
 	{
 		psCrime = FindCrimeBy(uiWho);
@@ -349,6 +353,10 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 	if (!MayBeAttacked(uiWho) || IsArmoured(uiWho, uiWeapon) || !GoDown(uiWho, psTerms->uiBy))
 	{
 		return false;
+	}
+	if (!bDefence && !IsOnDuty(uiBy))
+	{
+		AddOwed(uiBy, uiWho);
 	}
 	psHurt = FindHurt(uiWho);
 	if ((psHurt != NULL) && (psHurt->uiState == HS_Down) && (Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiKillsNear : psTerms->uiKillsFar)))

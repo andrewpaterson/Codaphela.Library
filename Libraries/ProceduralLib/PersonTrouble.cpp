@@ -213,7 +213,7 @@ void CPersonWorld::Chase(uint16 uiWho)
 		GoFor(uiWho, uiThem);
 		return;
 	}
-	if (psDoing->sWant.uiTask == PTA_Mug)
+	if ((psDoing->sWant.uiTask == PTA_Mug) || (psDoing->sWant.uiTask == PTA_Avenge))
 	{
 		Stalk(uiWho);
 		return;
