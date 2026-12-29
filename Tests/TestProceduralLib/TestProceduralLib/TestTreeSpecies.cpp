@@ -487,6 +487,36 @@ void TestTreeSpeciesHabitats(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One in blossom has its leaves too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeSpeciesBlossom(void)
+{
+	Ptr<CMeshTree>	pTree;
+	int32			iSpecies;
+	int32			iInBlossom;
+
+	ObjectsInit();
+	iInBlossom = 0;
+	for (iSpecies = 0; iSpecies < NumTreeSpecies(); iSpecies++)
+	{
+		pTree = OPMalloc<CMeshTree>();
+		pTree->UsePreset(iSpecies);
+		if (pTree->GetParameterValue(MTS_Flowers) > 0)
+		{
+			AssertTrue(pTree->GetParameterValue(MTS_Leaves) > 0);
+			iInBlossom++;
+		}
+	}
+	AssertInt(13, iInBlossom);
+	pTree = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The triangles of each species at 16 years, to a file SPECIES_FILE names.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -541,6 +571,7 @@ void TestTreeSpecies(void)
 	TestTreeSpeciesMaterials();
 	TestTreeSpeciesBarks();
 	TestTreeSpeciesHabitats();
+	TestTreeSpeciesBlossom();
 	if (getenv("SPECIES_FILE") != NULL)
 	{
 		TestTreeSpeciesFile();

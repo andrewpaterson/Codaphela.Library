@@ -280,7 +280,7 @@ void TestMeshFlowersTree(void)
 	}
 	AssertInt(0, aiPetals[0]);
 	AssertInt(0, CountMeshSlotFaces(&apMesh[0], PSL_NumSlots + MGH_Centres));
-	AssertTrue(aiPetals[1] > 10000);
+	AssertTrue(aiPetals[1] > 5000);
 	AssertTrue(CountMeshSlotFaces(&apMesh[1], PSL_NumSlots + MGH_Centres) > 0);
 	AssertTrue((aiPetals[2] > 1000) && (aiPetals[2] < 5000));
 	AssertTrue(aiPetals[3] <= aiPetals[1]);
@@ -293,6 +293,48 @@ void TestMeshFlowersTree(void)
 	pTree = OPMalloc<CMeshTree>();
 	AssertInt(PSL_Petal, pTree->GetSheetSlot(MGH_Petals));
 	AssertInt(PSL_Centre, pTree->GetSheetSlot(MGH_Centres));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Blossom is on some of a tree's young shoots, about two in five, so its
+// leaves show between.  With one flower to a joint and one more at an end,
+// there would be as many as that if they were on every one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshFlowersShoots(void)
+{
+	Ptr<CMeshTree>	pTree;
+	Ptr<CMesh>		pMesh;
+	CGrowth*		pcGrowth;
+	SGrowthPoint*	psPoint;
+	int32			iFrom;
+	int32			iAll;
+	int32			iFlowers;
+	int32			iSeed;
+	lsize			u;
+
+	for (iSeed = 1; iSeed <= 3; iSeed++)
+	{
+		pTree = OPMalloc<CMeshTree>();
+		pTree->SetParameterValue(MTS_Seed, iSeed);
+		pTree->SetParameterValue(MTS_Age, 10);
+		pTree->SetParameterValue(MTS_Flowers, 1);
+		pTree->SetParameterValue(MTS_FlowerFaces, 1000000);
+		pMesh = MakeGeneratedMesh(pTree);
+		pcGrowth = pTree->GetGrowth();
+		iFrom = pcGrowth->GetYear() - (int32)pTree->GetParameterValue(MTS_LeafYears);
+		iAll = 0;
+		for (u = 0; u < pcGrowth->NumPoints(); u++)
+		{
+			psPoint = pcGrowth->GetPoint(u);
+			iAll += ((psPoint->iYear > 0) && (psPoint->iYear > iFrom)) ? ((psPoint->iNext == -1) ? 2 : 1) : 0;
+		}
+		iFlowers = CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Centres) / TEST_MESH_FLOWERS_DOME;
+		AssertTrue(iAll > 200);
+		AssertTrue((iFlowers > iAll * 0.3) && (iFlowers < iAll * 0.5));
+	}
 }
 
 
@@ -340,6 +382,7 @@ void TestMeshFlowers(void)
 	TestMeshFlowersCentre();
 	TestMeshFlowersPlant();
 	TestMeshFlowersTree();
+	TestMeshFlowersShoots();
 	TestMeshFlowersMaterials();
 	ObjectsFlush();
 	ObjectsKill();

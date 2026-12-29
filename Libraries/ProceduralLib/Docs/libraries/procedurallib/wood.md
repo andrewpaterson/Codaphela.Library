@@ -236,10 +236,12 @@ and the saucer magnolia's from the Royal Horticultural Society and the Morton Ar
 | Magenta lilly pilly | *Syzygium paniculatum* | 15 m | New South Wales | Warm and moist | Rainforest |
 | Bay laurel | *Laurus nobilis* | 12.5 m | The Mediterranean | Mild, near the sea | What is left of the old laurel forests, and gardens |
 
-The cherry, the jacaranda and the magnolia are in blossom, [flowers](leaves.md#flowers) round the joints that would have
-leaves, and have no leaves yet. The horse chestnut, the flame tree and most of the bushes have both. The ginkgo, the
-aspen and the two maples are in their autumn colours. Any tree may be in blossom. A willow's leaf is a whole hanging
-twig: a long stalk with [leaflets](leaves.md#a-leafs-outline) along it. Its branches go up, and only the twigs hang.
+The cherry, the jacaranda, the magnolia, the horse chestnut, the two flame trees, the sweet thorn, the privet and most
+of the bushes are in blossom, with [flowers](leaves.md#flowers) on two fifths of their young shoots. So the flowers are
+in clusters, and the leaves show between them. A cherry or a magnolia may flower before its leaves are out, but these
+have them. The ginkgo, the aspen and the two maples are in their autumn colours. Any tree may be in blossom. A willow's
+leaf is a whole hanging twig: a long stalk with [leaflets](leaves.md#a-leafs-outline) along it. Its branches go up, and
+only the twigs hang.
 
 A bark is one of three kinds ([`ESolidBark`]): plates with furrows between, as an oak's; smooth with marks across it, as
 a birch's and a cherry's; or in flakes, as a plane's. A plate slopes down to its furrows over a quarter of its shorter

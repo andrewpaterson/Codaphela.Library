@@ -40,6 +40,7 @@ struct SMeshFoliage
 {
 	int32	iPerJoint;  //Evenly round each joint of the stems that have leaves.  An end has one more, going on from it.
 	int32	iYears;  //The stems that have them are those of so many last years.
+	float32	fShoots;  //The share of those stems' shoots that have them: 1 for all.  A shoot is what a stem grew in a year.
 	float32	fSize;  //A leaf's length, about.
 	float32	fAngle;  //From its stem.
 	float32	fDroop;  //How far it's turned down: 1 is as much down as along.
@@ -64,6 +65,7 @@ public:
 	float32			ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger);
 
 protected:
+	bool			HasLeaves(CGrowth* pcGrowth, SGrowthPoint* psPoint, SMeshFoliage* psFoliage);
 	void			PlaceLeaf(SMeshLeaf* psDest, SGrowthPoint* psPoint, SMeshFoliage* psFoliage, int32 iLeaf);
 };
 

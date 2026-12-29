@@ -42,6 +42,7 @@ enum EMeshLeavesRandom
 	ERN_Droop,
 	ERN_FaceX,
 	ERN_FaceZ,
+	ERN_Shoot,
 };
 
 
@@ -63,6 +64,38 @@ float32 CMeshFoliage::ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger)
 	fKept = minf((float32)iMostFaces / ((float32)iAll * NumLeafFaces()), 1.0f);
 	*pfLarger = minf(sqrtf(1.0f / fKept), MESH_FOLIAGE_LARGER);
 	return fKept;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A shoot has them at every joint or at none, by the number of its first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshFoliage::HasLeaves(CGrowth* pcGrowth, SGrowthPoint* psPoint, SMeshFoliage* psFoliage)
+{
+	SGrowthPoint*	psFirst;
+	SGrowthPoint*	psParent;
+
+	if ((psPoint->iYear == 0) || (psPoint->iYear <= pcGrowth->GetYear() - psFoliage->iYears))
+	{
+		return false;
+	}
+	if (psFoliage->fShoots >= 1.0f)
+	{
+		return true;
+	}
+	psFirst = psPoint;
+	while (psFirst->iParent != -1)
+	{
+		psParent = pcGrowth->GetPoint(psFirst->iParent);
+		if ((psParent->iYear != psPoint->iYear) || (psParent->iNext == -1) || (pcGrowth->GetPoint(psParent->iNext) != psFirst))
+		{
+			break;
+		}
+		psFirst = psParent;
+	}
+	return GeneratorRandom(psFoliage->uiSeed, ERN_Shoot, psFirst->iNumber, 0) < psFoliage->fShoots;
 }
 
 
@@ -120,18 +153,15 @@ void CMeshFoliage::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32*
 	float32			fKept;
 	float32			fLarger;
 	int64			iAll;
-	int32			iFrom;
 	int32			iLeaves;
 	int32			iLeaf;
 	lsize			u;
 
-	iFrom = pcGrowth->GetYear() - psFoliage->iYears;
-	iFrom = (iFrom < 0) ? 0 : iFrom;
 	iAll = 0;
 	for (u = 0; u < pcGrowth->NumPoints(); u++)
 	{
 		psPoint = pcGrowth->GetPoint(u);
-		iAll += (psPoint->iYear > iFrom) ? psFoliage->iPerJoint + ((psPoint->iNext == -1) ? 1 : 0) : 0;
+		iAll += HasLeaves(pcGrowth, psPoint, psFoliage) ? psFoliage->iPerJoint + ((psPoint->iNext == -1) ? 1 : 0) : 0;
 	}
 	fKept = (psFoliage->iPerJoint == 0) ? 0.0f : ShareKept(iAll, psFoliage->iMostFaces, &fLarger);
 	if (fKept == 0.0f)
@@ -144,7 +174,7 @@ void CMeshFoliage::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32*
 	for (u = 0; u < pcGrowth->NumPoints(); u++)
 	{
 		psPoint = pcGrowth->GetPoint(u);
-		if (psPoint->iYear <= iFrom)
+		if (!HasLeaves(pcGrowth, psPoint, psFoliage))
 		{
 			continue;
 		}

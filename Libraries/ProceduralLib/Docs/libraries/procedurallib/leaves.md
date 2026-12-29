@@ -91,6 +91,10 @@ it has its faces once and a sheet with [`LEAF_VARIANTS`] kinds.
 A flower's length is an outer petal's. It's placed as a leaf is, and faces the way a leaf there would go. So blossom is
 put on a tree's young stems by the same code its leaves are, with a limit of faces in the same way.
 
+Leaves are on every young shoot, and blossom only on some: 40 in 100, each chosen by its number, with flowers at every
+joint or at none. A shoot is what a stem grew in one year. Until 2026-12-29 every young shoot had flowers, and they
+hid the leaves.
+
 The petals and the centre each have a slot, and so a material and a sheet, of their own. The centre's sheet
 ([`CMeshFlowers::MakeCentreSheet`]) is a disc of radius 1 about the origin, facing z, where its material is read.
 

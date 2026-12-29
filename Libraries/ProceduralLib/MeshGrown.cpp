@@ -29,6 +29,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_GROWN_COARSE			0.5f	//A coarse one's share of the sides,
 #define MESH_GROWN_COARSE_LEAVES	0.25f	//and of the leaves' faces.
 #define MESH_GROWN_BLOSSOM_ANGLE	50.0f
+#define MESH_GROWN_BLOSSOM_SHOOTS	0.4f	//The share of its young shoots, so its leaves show between them.
 #define MESH_GROWN_BLOSSOM_SEED		7919	//Its random numbers aren't the leaves'.
 #define MESH_GROWN_DEGREES			(N_PI / 180.0f)
 
@@ -174,6 +175,7 @@ void CMeshGrown::AddLeaves(CMeshPart* pcPart)
 	GetMeshLeafSettings(&sLeaf, this, psGrown->iLeaves + MGS_LeafWidth);
 	sFoliage.iPerJoint = WholeSetting(psGrown->iLeaves);
 	sFoliage.iYears = WholeSetting(psGrown->iLeaves + MGS_LeafYears);
+	sFoliage.fShoots = 1.0f;
 	sFoliage.fSize = Setting(psGrown->iLeaves + MGS_LeafSize) * Setting(psGrown->iJoint);
 	sFoliage.fAngle = Setting(psGrown->iLeaves + MGS_LeafAngle) * MESH_GROWN_DEGREES;
 	sFoliage.fDroop = Setting(psGrown->iLeaves + MGS_LeafDroop);
@@ -189,7 +191,8 @@ void CMeshGrown::AddLeaves(CMeshPart* pcPart)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Blossom is where leaves are, on stems as young.
+// Blossom is where leaves are, on some of the shoots as young: it's in
+// clusters with leaves between.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshGrown::AddFlowers(CMeshPart* pcPart)
@@ -207,6 +210,7 @@ void CMeshGrown::AddFlowers(CMeshPart* pcPart)
 	GetMeshFlowerSettings(&sFlower, this, psGrown->iLeaves + MGS_FlowerSize);
 	sFoliage.iPerJoint = WholeSetting(psGrown->iLeaves + MGS_Flowers);
 	sFoliage.iYears = WholeSetting(psGrown->iLeaves + MGS_LeafYears);
+	sFoliage.fShoots = MESH_GROWN_BLOSSOM_SHOOTS;
 	sFoliage.fSize = Setting(psGrown->iLeaves + MGS_FlowerSize) * Setting(psGrown->iJoint);
 	sFoliage.fAngle = MESH_GROWN_BLOSSOM_ANGLE * MESH_GROWN_DEGREES;
 	sFoliage.fDroop = 0.0f;
