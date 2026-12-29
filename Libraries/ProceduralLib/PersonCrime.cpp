@@ -41,7 +41,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MUG_NO_NERVE		3			//and of those who wouldn't.
 #define MUG_AT_BLADE		2			//One in so many of those still does to one who has something in their hand,
 #define MUG_AT_GUN			6			//or a gun,
-#define MUG_USES			45			//and of 100 of these so many are hurt with it.
+#define MUG_USES			60			//and of 100 of these so many are hurt with it.
 #define MUG_RUNS			22			//Of 100 who don't, how many run.
 #define MUG_ANGER			6			//Minutes until somebody who wouldn't hand anything over has to have gone for them.
 #define MUG_MOST			250			//Cash.

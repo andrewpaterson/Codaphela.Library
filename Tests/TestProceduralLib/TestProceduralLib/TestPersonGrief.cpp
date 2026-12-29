@@ -92,7 +92,7 @@ static void TestLosingPartner(void)
 	AssertInt(0, pWorld->GetSadness(0));
 	AssertFalse(pWorld->StaysHome(0));
 	pWorld->GoDown(1, HB_Illness);
-	pWorld->Pass(89);
+	pWorld->Pass(119);
 	AssertInt(0, (int)pWorld->NumSorrows());
 	pWorld->Pass(2);
 	AssertTrue(pWorld->IsDead(1));
@@ -229,7 +229,7 @@ static void TestKeepsake(void)
 	AssertFalse(pWorld->IsKeepsake(uiItem));
 	AssertTrue(pWorld->FindToBorrow(4, 0, &uiOf) == uiItem);
 	pWorld->GoDown(0, HB_Illness);
-	pWorld->Pass(92);
+	pWorld->Pass(122);
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(1, pWorld->GetItems()->GetOwner(uiItem));
 	AssertTrue(pWorld->IsKeepsake(uiItem));

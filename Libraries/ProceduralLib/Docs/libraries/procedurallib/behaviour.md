@@ -484,7 +484,7 @@ them.
 | State | What's happening | Ends when |
 | --- | --- | --- |
 | [`CS_Seen`] | Whoever saw it wants to tell the police ([`PTA_TellPolice`]) | They've told, or half an hour is past |
-| [`CS_Told`] | Somebody with a post in [`PDR_Police`] who's at work is looked for | One's sent, or an hour is past |
+| [`CS_Told`] | Somebody with a post in [`PDR_Police`] who's at work is looked for | One's sent, or an hour is past, or a day after something violent |
 | [`CS_Sent`] | That officer runs after them ([`PTA_Arrest`]) | They're caught, or four hours are past |
 | [`CS_Caught`] | They're in a cell ([`PTA_BeHeld`]) | Their hours there are over |
 
@@ -612,7 +612,7 @@ Each has an [`SHurt`]:
 
 | State | What's happening | Ends when |
 | --- | --- | --- |
-| [`HS_Down`] | They lie there ([`PTA_LieHurt`]) | Somebody's with them, or they die after an hour and a half |
+| [`HS_Down`] | They lie there ([`PTA_LieHurt`]) | Somebody's with them, or they die: after two hours, or about an hour and a half if they were stabbed or shot |
 | [`HS_Kept`] | Somebody keeps them alive ([`PTA_GiveAid`]) | They're fetched, or it's 8 hours later and they're over the worst |
 | [`HS_Carried`] | They're on a stretcher ([`PTA_BeCarried`]) | They're put down |
 | [`HS_Healing`] | They're in what heals them ([`PTA_BeHealed`]) | About 22 hours are past |

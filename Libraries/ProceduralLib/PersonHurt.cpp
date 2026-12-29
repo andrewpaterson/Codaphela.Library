@@ -22,9 +22,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonWorld.h"
 
 
-#define DOWN_MOST			90		//Minutes that somebody who's badly hurt lives without help,
-#define DOWN_STABBED		70		//the same for these,
-#define DOWN_SHOT			55
+#define DOWN_MOST			120		//Minutes that somebody who's badly hurt lives without help,
+#define DOWN_STABBED		110		//the same for these,
+#define DOWN_SHOT			95
 #define DOWN_ALONE			10		//and how long until somebody's been told however far off a telephone is: with nobody near they get to one themselves.
 #define KEPT_MOST			(8 * 60)	//How long somebody keeps them alive for, before they're over the worst of it.
 #define KEPT_STILL			30		//How long they've left once whoever did that has gone.

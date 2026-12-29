@@ -72,7 +72,7 @@ static int32 CountWrong(CPersonTestWorld* pcWorld)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever's alone and has no help dies after an hour and a half, lies there until nobody's come for them, and some days later there's somebody else.
+// Whoever's alone and has no help dies after two hours, lies there until nobody's come for them, and some days later there's somebody else.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestDyingAlone(void)
@@ -92,7 +92,7 @@ static void TestDyingAlone(void)
 	AssertInt(HURT_CALLED, pWorld->FindHurt(4)->uiFlags);
 	AssertTrue(pWorld->IsAsleep(4));
 
-	pWorld->Pass(62);
+	pWorld->Pass(92);
 	AssertTrue(pWorld->IsDead(4));
 	AssertInt(PTA_BeDead, pWorld->GetTaskOf(4));
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(4)->uiHousehold);
@@ -246,7 +246,7 @@ static void TestOrphans(bool bFriend)
 	}
 	AssertInt(1, pWorld->FindHeir(0));
 	pWorld->GoDown(0, HB_Illness);
-	pWorld->Pass(91);
+	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(3, pcHouseholds->Get(0)->uiPeople);
 	AssertPointer(NULL, pWorld->FindCouple(1));
@@ -255,7 +255,7 @@ static void TestOrphans(bool bFriend)
 
 	pWorld->GoDown(1, HB_Illness);
 	iMoney = pcHouseholds->Get(0)->iMoney + pcHouseholds->Get(1)->iMoney;
-	pWorld->Pass(91);
+	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(1));
 	AssertInt(BEHAVIOUR_NONE, pcHouseholds->Get(0)->uiDwelling);
 	if (bFriend)
@@ -303,7 +303,7 @@ static void TestLeavingToFamily(void)
 	pWorld->GetTies()->Add(0, 4, PTI_Owes, 40, PTR_Favour, 0);
 	pWorld->GoDown(4, HB_Fall);
 	iMoney = pcHouseholds->Get(1)->iMoney + pcHouseholds->Get(2)->iMoney;
-	pWorld->Pass(91);
+	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(4));
 	AssertInt(BEHAVIOUR_NONE, pcHouseholds->GetDwelling(1)->uiHousehold);
 	AssertTrue(pcHouseholds->Get(2)->iMoney > iMoney - 60);
