@@ -502,7 +502,7 @@ bool CX11Window::CreateNativeWindow(void)
 	memset(&sAttributes, 0, sizeof(XSetWindowAttributes));
 	sAttributes.background_pixmap = None;
 	sAttributes.bit_gravity = NorthWestGravity;
-	sAttributes.event_mask = ExposureMask | StructureNotifyMask | FocusChangeMask |
+	sAttributes.event_mask = ExposureMask | VisibilityChangeMask | StructureNotifyMask | FocusChangeMask |
 	                         KeyPressMask | KeyReleaseMask |
 	                         ButtonPressMask | ButtonReleaseMask | PointerMotionMask | EnterWindowMask | LeaveWindowMask;
 
@@ -964,8 +964,20 @@ void CX11Window::HandleEvent(XEvent* puEvent)
 			}
 			break;
 		}
+	case VisibilityNotify:
+		{
+			SetHidden(puEvent->xvisibility.state == VisibilityFullyObscured);
+			break;
+		}
+	case UnmapNotify:
+		{
+			//Minimised.
+			SetHidden(true);
+			break;
+		}
 	case MapNotify:
 		{
+			SetHidden(false);
 			//A dialog takes the keys from its owner.  A tool window appearing, dragged out of its owner say, doesn't.
 			if (mpcOwner && !mbTool)
 			{

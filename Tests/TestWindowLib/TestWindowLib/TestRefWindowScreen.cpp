@@ -500,7 +500,7 @@ void TestRefWindowScreenInput(void)
 //
 // Fullscreen a window covers the screen, and goes back to the size it
 // was; asked for before it's shown, it's fullscreen when it is.  Without
-// the screen's size it can't be.
+// the screen's size it can't be.  A window says when none of it can be seen.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRefWindowScreenFullscreen(void)
@@ -553,6 +553,10 @@ void TestRefWindowScreenFullscreen(void)
 		AssertTrue(sWindow.pWindow->Show());
 		AssertInt(80, sWindow.GetNative()->GetShown()->GetWidth());
 		AssertInt(60, sWindow.GetNative()->GetShown()->GetHeight());
+		AssertFalse(sWindow.pWindow->IsHidden());
+		sWindow.GetNative()->SetHidden(true);
+		AssertTrue(sWindow.pWindow->IsHidden());
+		sWindow.GetNative()->SetHidden(false);
 		AssertTrue(sWindow.pWindow->ToggleFullscreen());
 		AssertFalse(sWindow.pWindow->IsFullscreen());
 		sWindow.pWindow->Paint();

@@ -308,6 +308,13 @@ Each backend overrides [`CNativeWindow::SetFullscreen`]:
 The window is laid out and painted again at its new size.  On Vulkan the swapchain is made again by the next present
 ([`CVulkanSwapchain::Present`] remakes it when the size changes or it is out of date), so nothing more is needed there.
 
+## Hidden windows
+
+[`CWindow::IsHidden`] is true while none of a window can be seen, so a program that draws all the time can leave its
+drawing out.  The window's ticks go on, and what was last painted is presented when it is seen again.  Windows says so
+of a window that is minimised, X11 of one that isn't mapped (most window managers unmap a minimised window) and, without
+a compositor, of one that is all behind others.
+
 ## Testing a backend
 
 - X errors only show in the log: after changing X11Lib, look for "X request" in a run's output.

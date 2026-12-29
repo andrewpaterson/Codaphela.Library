@@ -46,6 +46,7 @@ protected:
 	CInt32Rect		mcScreenRectangle;  //Where the client area is on the screen, when known, see SetScreenRectangle.
 	bool			mbScreenRectangle;  //mcScreenRectangle has been set, or read from the platform.
 	bool			mbFullscreen;  //A borderless window covering its monitor, see SetFullscreen.
+	bool			mbHidden;  //None of it can be seen, see IsHidden.
 	ENativeCursor	meCursor;
 
 public:
@@ -80,6 +81,8 @@ public:
 	virtual	void			CancelMove(void);
 	virtual	bool			SetFullscreen(bool bFullscreen);
 			bool			IsFullscreen(void) const;
+			void			SetHidden(bool bHidden);
+			bool			IsHidden(void) const;
 			bool			ApproveClose(void);
 
 protected:

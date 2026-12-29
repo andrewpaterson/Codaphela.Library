@@ -43,6 +43,7 @@ void CNativeWindow::Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactor
 	mcScreenRectangle.Init(0, 0, 0, 0);
 	mbScreenRectangle = false;
 	mbFullscreen = false;
+	mbHidden = false;
 	meCursor = NC_Arrow;
 }
 
@@ -480,3 +481,14 @@ bool CNativeWindow::IsFullscreen(void) const
 {
 	return mbFullscreen;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether none of the window can be seen, as far as its platform says: it's
+// minimised, or on X11 without a compositor it's all behind others.  What's
+// painted meanwhile isn't lost, it's presented when the window's seen again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeWindow::SetHidden(bool bHidden) { mbHidden = bHidden; }
+bool CNativeWindow::IsHidden(void) const { return mbHidden; }

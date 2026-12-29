@@ -927,6 +927,7 @@ void CWinGDIWindow::GetMinimumTrackSize(POINT* psDest)
 //////////////////////////////////////////////////////////////////////////
 void CWinGDIWindow::Resized(void)
 {
+	SetHidden(mhWnd && IsIconic(mhWnd));
 	mpcWindow->Invalidate();
 }
 
