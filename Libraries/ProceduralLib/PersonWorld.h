@@ -709,6 +709,7 @@ public:
 	size				NumCrimes(void) const;
 	SCrime*				GetCrime(size uiCrime);
 	SCrime*				FindCrimeBy(uint16 uiWho);
+	bool				IsAimedAt(uint16 uiWho);
 	void				BeginCrime(SCrime* psCrime);
 	uint8				GetProneness(uint16 uiWho);
 	size				NumRobbed(void) const;

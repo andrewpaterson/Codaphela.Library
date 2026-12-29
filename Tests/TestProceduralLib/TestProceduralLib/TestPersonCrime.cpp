@@ -335,7 +335,7 @@ static void TestCrimesDrawn(void)
 		}
 	}
 	gcLogger.Info2(IntToString(iDrawn), " robberies were drawn for ", IntToString(TEST_PEOPLE), " people in ", IntToString(CRIME_TEST_DAYS), " days, ", IntToString(iByDay), " of them by day", NULL);
-	AssertTrue((iDrawn > 24) && (iDrawn < 80));		//48 by the table.
+	AssertTrue((iDrawn > 40) && (iDrawn < 95));		//66 by the table.
 	AssertTrue(iByDay < iDrawn / 3);
 	ORoot()->RemoveAll();
 }

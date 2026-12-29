@@ -27,7 +27,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CRIME_PART_MINUTES	(4 * 60)
 #define CRIME_DUE_MOST		3			//Of one kind, that nobody's been found for yet.
 #define CRIME_TRIED_EACH	5			//Minutes between one look for somebody and the next.
-#define CRIME_STRENGTH		190
+#define CRIME_STRENGTH		230			//They don't think of their bed until it's done.
+#define CRIME_NEEDED		200			//How strong what they're at may be, at most, for them to leave it for this.
 #define CRIME_FREE			90			//Minutes until they're due somewhere, at least.
 #define CRIME_POOR			12
 #define CAUGHT_DAYS			4			//That nobody tries anything again for after they've been caught.
@@ -38,6 +39,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MUG_NERVE			30			//Of 100 who'd stand up to somebody, how many do to a robber,
 #define MUG_NO_NERVE		3			//and of those who wouldn't.
 #define MUG_RUNS			22			//Of 100 who don't, how many run.
+#define MUG_ANGER			6			//Minutes until somebody who wouldn't hand anything over has to have gone for them.
 #define MUG_MOST			250			//Cash.
 #define MUG_THING			50			//Of 100, how often something small's taken as well.
 
@@ -45,7 +47,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //How much of something there is in a big town.
 struct SCrimeTerms
 {
-	uint8	uiADay;
+	uint8	uiADay;			//That are tried.
 	uint8	auiParts[MINUTES_IN_DAY / CRIME_PART_MINUTES];		//When, in CRIME_PARTS-ths of the day's.
 	uint8	uiMinutes;		//That they'd try for.
 };
@@ -53,7 +55,7 @@ struct SCrimeTerms
 
 static const SCrimeTerms gasCrimes[CRM_Num] =
 {
-	{ 8,	{ 6, 0, 1, 1, 3, 9 },	60 },
+	{ 11,	{ 6, 0, 1, 1, 3, 9 },	60 },		//Two in three come off.
 };
 
 
@@ -135,6 +137,26 @@ SCrime* CPersonWorld::FindCrimeBy(uint16 uiWho)
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether somebody's already after them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsAimedAt(uint16 uiWho)
+{
+	size	ui;
+
+	for (ui = 0; ui < masCrimes.NumElements(); ui++)
+	{
+		if (masCrimes.Get(ui)->uiAgainst == uiWho)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -326,7 +348,7 @@ uint8 CPersonWorld::GetProneness(uint16 uiWho)
 	{
 		return 0;
 	}
-	if (IsAsleep(uiWho) || IsWorking(uiWho) || IsFighting(uiWho) || IsDue(uiWho, 0) || IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (mpSteps->Get(uiWho)->sWant.sReason.uiLevel == BL_Reaction) || (GetHeld(uiWho) != BEHAVIOUR_NONE))
+	if (IsAsleep(uiWho) || IsWorking(uiWho) || IsFighting(uiWho) || IsDue(uiWho, 0) || IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (mpSteps->Get(uiWho)->sWant.sReason.uiLevel == BL_Reaction) || (GetHeld(uiWho) != BEHAVIOUR_NONE) || (!mpSteps->IsFree(uiWho) && (mpSteps->Get(uiWho)->sWant.uiStrength > CRIME_NEEDED)))
 	{
 		return 0;
 	}
@@ -381,7 +403,7 @@ bool CPersonWorld::MayBeRobbed(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// False once there's nothing more to it.  Whoever wouldn't hand anything over goes for the robber.
+// False once there's nothing more to it.  Whoever wouldn't hand anything over goes for the robber, as soon as they're not in the road.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::PassCrime(SCrime* psCrime)
@@ -394,8 +416,7 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 	}
 	if (psCrime->uiState == CRS_Refused)
 	{
-		StartFight(psCrime->uiAgainst, psCrime->uiWho);
-		return false;
+		return !StartFight(psCrime->uiAgainst, psCrime->uiWho);
 	}
 	uiTask = mpSteps->Get(psCrime->uiWho)->sWant.uiTask;
 	return (psCrime->uiState == CRS_Going) || IsCrimeTask(uiTask);
@@ -501,6 +522,7 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 	if (Random(0, 99) < (HasNerve(uiThem) ? MUG_NERVE : MUG_NO_NERVE))
 	{
 		psCrime->uiState = CRS_Refused;
+		psCrime->uiUntil = (uint16)(muiNow + MUG_ANGER);
 		AddCase(psCrime->uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
 		return false;
