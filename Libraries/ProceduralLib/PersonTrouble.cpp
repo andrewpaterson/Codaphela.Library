@@ -196,6 +196,11 @@ void CPersonWorld::Chase(uint16 uiWho)
 		Stalk(uiWho);
 		return;
 	}
+	if (psDoing->sWant.uiTask == PTA_RunAfter)
+	{
+		RunAfter(uiWho);
+		return;
+	}
 	if (!IsArrestTask(psDoing->sWant.uiTask) || (psDoing->uiStep != 0) || (uiThem == BEHAVIOUR_NONE) || (FindCaseOf(uiThem, CS_Sent) == NULL))
 	{
 		return;
@@ -360,7 +365,6 @@ bool CPersonWorld::Steal(uint16 uiWho, uint16 uiFrom)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed)
 {
-	SCase	sCase;
 	uint16	uiWitness;
 
 	if ((uiKind == CK_Fight) && HasCaseAgainst(uiAgainst, uiWho))
@@ -377,10 +381,22 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 	{
 		Resent(uiWitness, uiWho, SEEN_RESENTED, (uint8)((uiKind != CK_Fight) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
 	}
+	AddReport(uiWho, uiAgainst, uiKind, (uint16)((bNoticed && (GetScaleSide(GetPerson(uiAgainst)->uiScales, PSC_Honest) != SS_Second)) ? uiAgainst : uiWitness));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever knows of it means to tell the police, unless they're crooked or fond of who did it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
+{
+	SCase	sCase;
 
 	sCase.uiWho = uiWho;
 	sCase.uiAgainst = uiAgainst;
-	sCase.uiTells = (uint16)((bNoticed && (GetScaleSide(GetPerson(uiAgainst)->uiScales, PSC_Honest) != SS_Second)) ? uiAgainst : uiWitness);
+	sCase.uiTells = uiTells;
 	sCase.uiOfficer = BEHAVIOUR_NONE;
 	sCase.sPlace = GetPlace(uiWho);
 	sCase.uiUntil = (uint16)(muiNow + SEEN_MOST);
@@ -526,7 +542,7 @@ bool CPersonWorld::IsInCare(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // Into a cell for some hours or to prison for some days, or fined on the spot if there's nowhere, if it's no more than that, or if they're
-// that ill.  The day's work isn't counted against the officer.
+// that ill.  What they've stolen and still have is found.  The day's work isn't counted against the officer.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
@@ -539,6 +555,7 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 		return false;
 	}
 	GetPerson(uiOfficer)->uiAtPost = muiNow;
+	GiveBackStolen(uiWho, false);
 	if (!Sentence(psCase))
 	{
 		PayFor(uiWho, FINE, MW_City);
@@ -554,7 +571,8 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // Once a minute: somebody's sent for what the police have been told of, and what's gone on
-// too long is over.  Whoever's in a cell is let go.
+// too long is over.  Whoever's in a cell is let go.  Anything else that somebody who's been caught did is seen to along with that, and
+// nobody's sent for them again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassCases(void)
@@ -567,6 +585,12 @@ void CPersonWorld::PassCases(void)
 		psCase = GetCase(ui);
 		if (IsMinutePast(muiNow, psCase->uiUntil))
 		{
+			masCases.RemoveAt(ui);
+			continue;
+		}
+		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && (FindCaseOf(psCase->uiWho, CS_Caught) != NULL))
+		{
+			AddRecord(psCase->uiWho, psCase->uiKind);
 			masCases.RemoveAt(ui);
 			continue;
 		}

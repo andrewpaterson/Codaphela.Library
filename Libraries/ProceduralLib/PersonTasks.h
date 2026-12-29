@@ -161,10 +161,15 @@ enum EPersonTask
 	PTA_Busk,			//They sing by a station, for what those who go by give them.
 	PTA_Mug,			//Whoever it's about, for what's on them.
 	PTA_HandOver,		//They stand still for it.
+	PTA_ShopTheft,		//Something out of a shop, that they don't pay for.
+	PTA_RunAfter,		//Whoever did that, by whoever minds the shop.
+	PTA_Burgle,			//A home that nobody's in, or a shop that's shut.
+	PTA_LookOut,		//For whoever does that, by its door.
+	PTA_SellStolen,		//To a pawn shop that doesn't ask.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
-	PTA_Own = 160,		//The first of those that a layer adds.
+	PTA_Own = 208,		//The first of those that a layer adds.
 };
 
 
@@ -241,7 +246,12 @@ enum EPersonAct
 	PAC_Remembered,
 	PAC_HoldUp,				//The first of CPersonWorld::DoCrime's: whoever it is stands still.  False if they won't.
 	PAC_Rob,
-	PAC_Own = CAC_Own + 96,
+	PAC_TakeUnpaid,			//From where a shop has it.  False if there's nobody there, or nothing to take.
+	PAC_OpenUp,				//A door that isn't theirs.  False if they can't.
+	PAC_Ransack,			//They take what they can carry.  False if there's nothing.
+	PAC_Stow,				//What they've stolen, at home.
+	PAC_SellStolen,			//False if the shop hasn't room for it.
+	PAC_Own = CAC_Own + 128,
 };
 
 
@@ -287,6 +297,8 @@ enum EPersonAt
 	PAT_Rest,			//and where they rest.  A task can't go on without either.
 	PAT_BusStop,		//Where they take over the bus that they drive.  The same.
 	PAT_Pitch,			//Where somebody sings for coins.  A task can't go on without one.
+	PAT_Crime,			//Where what they mean to do is to be done,
+	PAT_ByDoor,			//and outside its door.
 	PAT_Own = CAT_Own + 64,
 };
 

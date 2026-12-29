@@ -506,12 +506,30 @@ and tries again some minutes later if there's nobody.
   robbed in the last three weeks.
 - A robber ([`PTA_Mug`]) goes after somebody as they move. Most hand over what they have ([`PTA_HandOver`]), some run, and a
   few fight. What's taken from them is still theirs.
+- Somebody who steals from a shop ([`PTA_ShopTheft`]) goes to where it has something small, waits until nobody looks and takes
+  it, or a little food where there's only that. Whoever minds the shop may see it, a guard more often (`FindKeeper`). Then
+  they run after the thief for up to five minutes ([`PTA_RunAfter`]), and have it back if they get hold of them. They tell the
+  police about half of those they catch, and about everybody who gets away.
+- Somebody burgles a home that nobody's in, not even somebody asleep, or a shop that's shut ([`PTA_Burgle`]). Mostly there's
+  somebody else by the door on the look-out ([`PTA_LookOut`]), who gets half the cash. How they get in is an [`EWayIn`]
+  (`FindWayIn`): they know the code, it's open, they've seen the code pressed, or they force it. A neighbour may hear a door being
+  forced and tell the police (`FindWhoHears`). They take one thing that needs an arm and three small ones, the dearest first, and
+  the cash that's kept there.
+- If somebody comes home they run for it. Whoever comes home knows who it was only if there was nobody on the look-out.
+- Those who live there find out when one of them comes home. They feel unsafe from then on, and `MakeSafe` is what the town
+  does about the door. In one in four, what's missing says who took it.
+- An [`SStolenThing`] says who took a thing, and whom or which shop it was taken from. What the police find with whoever
+  they've caught goes back: to the shop's shelf, or to where its owner can fetch it (`GiveBackStolen`). That's so for what
+  they've sold too, as long as it's still for sale.
+- A thief keeps some of what they take. The rest they take to a pawnshop after some days ([`PTA_SellStolen`], `IsToSell`), for
+  a third of what it's worth, and it's for sale there (`IsForSale`). Which shops buy such things is for the town to say.
+- After 60 days nobody looks for a thing any more, and it belongs to whoever has it. It does at once when somebody buys it.
 - Whoever's been robbed feels unsafe for five days (`FeelsUnsafe`).
 
 What the police do comes before everything but getting dressed (`FindPolice`): an officer who's sent goes, and whoever's
-held stays. `IsLockedUp` says whether somebody is.
+held stays. `IsLockedUp` says whether somebody is. What else they did is seen to along with what they were caught for.
 
-A world overrides three functions for this, and nothing's stolen, seen by anybody else or locked up in one that doesn't:
+A world overrides three functions for what the police do, and nothing's stolen, seen by anybody else or locked up in one that doesn't:
 
 * `FindVictim`: somebody near to steal from.
 * `FindWitness`: somebody else who's near enough to have seen it.

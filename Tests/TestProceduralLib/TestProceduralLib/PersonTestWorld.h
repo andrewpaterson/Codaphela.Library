@@ -51,6 +51,9 @@ public:
 	uint32	muiHurtOneIn;						//How seldom anybody goes down, or 0 for never.
 	uint16	muiStation;							//How far along the street trains stop, or BEHAVIOUR_NONE,
 	uint16	muiRest;							//and where whoever has died rests.
+	uint8	muiWayIn;							//How any door's opened, an EWayIn,
+	uint16	muiHears;							//who hears it if it's forced, or BEHAVIOUR_NONE,
+	uint16	muiMadeSafe;						//and how often anything's been done about one.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -75,6 +78,10 @@ public:
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
 	bool	IsThingFor(uint16 uiWho, uint8 uiThing) override;
 	uint32	FindShelf(SPlace sPlace) override;
+	uint32	FindShelfOf(uint16 uiShop) override;
+	uint8	FindWayIn(SCrime* psCrime) override;
+	uint16	FindWhoHears(SCrime* psCrime) override;
+	void	MakeSafe(uint16 uiWhat, uint16 uiHow) override;
 	void	Deliver(uint16 uiWho) override;
 	uint16	GetCarCost(uint16 uiHousehold) override;
 	bool	IsCarToSell(uint16 uiHousehold) override;
@@ -128,6 +135,18 @@ public:
 	using CPersonWorld::AddRecord;
 	using CPersonWorld::Sentence;
 	using CPersonWorld::ForgetCrimes;
+	using CPersonWorld::AddStolen;
+	using CPersonWorld::PassStolen;
+	using CPersonWorld::TakeUnpaid;
+	using CPersonWorld::GiveBackStolen;
+	using CPersonWorld::ForgetStolen;
+	using CPersonWorld::DropStolen;
+	using CPersonWorld::IsToSell;
+	using CPersonWorld::IsForSale;
+	using CPersonWorld::FindLoot;
+	using CPersonWorld::OpenUp;
+	using CPersonWorld::Ransack;
+	using CPersonWorld::IsWalkedInOn;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);

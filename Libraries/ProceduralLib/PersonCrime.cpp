@@ -29,6 +29,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CRIME_TRIED_EACH	5			//Minutes between one look for somebody and the next.
 #define CRIME_STRENGTH		230			//They don't think of their bed until it's done.
 #define CRIME_NEEDED		200			//How strong what they're at may be, at most, for them to leave it for this.
+#define SELL_STRENGTH		72			//Of getting rid of what they stole.
 #define CRIME_FREE			90			//Minutes until they're due somewhere, at least.
 #define CRIME_POOR			12
 #define CAUGHT_DAYS			4			//That nobody tries anything again for after they've been caught.
@@ -56,6 +57,8 @@ struct SCrimeTerms
 static const SCrimeTerms gasCrimes[CRM_Num] =
 {
 	{ 11,	{ 6, 0, 1, 1, 3, 9 },	60 },		//Two in three come off.
+	{ 20,	{ 0, 0, 5, 7, 7, 1 },	60 },		//Four in five do.
+	{ 8,	{ 1, 0, 6, 6, 3, 4 },	120 },		//Three in four do.
 };
 
 
@@ -78,6 +81,8 @@ static const SSentence gaasSentences[CK_Num][SENTENCES] =
 	{ { 0, 4, 10, 0, 0 },	{ 0, 6, 12, 0, 0 },	{ 0, 0, 0, 2, 4 } },
 	{ { 0, 4, 10, 0, 0 },	{ 0, 4, 10, 0, 0 },	{ 0, 0, 0, 2, 3 } },
 	{ { 0, 12, 24, 0, 0 },	{ 0, 0, 0, 4, 8 },	{ 0, 0, 0, 7, 14 } },
+	{ { 40, 0, 0, 0, 0 },	{ 0, 6, 12, 0, 0 },	{ 0, 0, 0, 2, 4 } },
+	{ { 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 10 },	{ 0, 0, 0, 8, 14 } },
 };
 
 
@@ -98,6 +103,7 @@ void SCrime::Init(uint8 uiSetKind)
 	uiAgainst = BEHAVIOUR_NONE;
 	uiWhat = BEHAVIOUR_NONE;
 	uiUntil = 0;
+	uiHow = WI_None;
 	uiKind = uiSetKind;
 	uiState = CRS_Going;
 }
@@ -184,7 +190,14 @@ void CPersonWorld::MarkCrimes(void)
 	for (ui = 0; ui < masRobbed.NumElements(); ui++)
 	{
 		psRobbed = masRobbed.Get(ui);
-		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | (((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) ? CMK_Unsafe : 0));
+		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None)) ? CMK_Unsafe : 0));
+	}
+	for (ui = 0; ui < masStolen.NumElements(); ui++)
+	{
+		if (IsToSell(masStolen.Get(ui)))
+		{
+			*mauiCrimeMarks.Get(masStolen.Get(ui)->uiBy) |= CMK_Loot;
+		}
 	}
 }
 
@@ -211,6 +224,7 @@ void CPersonWorld::AddRobbed(uint16 uiWho, uint8 uiKind)
 	sRobbed.uiHousehold = GetPerson(uiWho)->uiHousehold;
 	sRobbed.uiDay = muiDay;
 	sRobbed.uiKind = uiKind;
+	sRobbed.uiHow = WI_None;
 	masRobbed.Add(&sRobbed);
 	*mauiCrimeMarks.Get(uiWho) |= CMK_Robbed | CMK_Unsafe;
 }
@@ -249,6 +263,8 @@ void CPersonWorld::PassCrimes(void)
 			masRecords.RemoveAt(ui - 1);
 		}
 	}
+	PassStolen();
+	PassBurgled();
 	MarkCrimes();
 	for (uiKind = 0; uiKind < CRM_Num; uiKind++)
 	{
@@ -414,9 +430,17 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 	{
 		return false;
 	}
+	if (IsWalkedInOn(psCrime))
+	{
+		return false;
+	}
 	if (psCrime->uiState == CRS_Refused)
 	{
 		return !StartFight(psCrime->uiAgainst, psCrime->uiWho);
+	}
+	if ((psCrime->uiState == CRS_Chased) && (mpSteps->Get(psCrime->uiAgainst)->sWant.uiTask != PTA_RunAfter))
+	{
+		psCrime->uiState = CRS_Away;
 	}
 	uiTask = mpSteps->Get(psCrime->uiWho)->sWant.uiTask;
 	return (psCrime->uiState == CRS_Going) || IsCrimeTask(uiTask);
@@ -425,20 +449,26 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What they've made up their mind to do.  Once it's done they only get away.
+// What they've made up their mind to do.  Once it's done they only get away.  With nothing like that on, they may sell what they stole.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 {
-	SCrime*	psCrime;
-	SWant	sWant;
+	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle };
+	SCrime*				psCrime;
+	SWant				sWant;
 
 	psCrime = FindCrimeBy(uiWho);
+	if ((psCrime == NULL) && (((*mauiCrimeMarks.Get(uiWho) & CMK_Loot) != 0) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_SellStolen)) && IsFreeToGo(uiWho))
+	{
+		WantOffer(uiWho, PTA_SellStolen, SELL_STRENGTH, BL_Duty, PDU_Money, psWant);
+		return;
+	}
 	if ((psCrime == NULL) || (psCrime->uiState > CRS_At))
 	{
 		return;
 	}
-	sWant.Init(PTA_Mug, CRIME_STRENGTH, ITEM_NONE, BL_Duty, PDU_Crime, psCrime->uiAgainst);
+	sWant.Init((uint16)((psCrime->uiWho == uiWho) ? auiTasks[psCrime->uiKind] : (uint16)PTA_LookOut), CRIME_STRENGTH, ITEM_NONE, BL_Duty, PDU_Crime, (psCrime->uiWho == uiWho) ? psCrime->uiAgainst : psCrime->uiWho);
 	KeepStronger(psWant, &sWant);
 }
 
@@ -487,6 +517,10 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 	SCrime*	psCrime;
 
 	psCrime = FindCrimeBy(uiWho);
+	if (psStep->uiAct == PAC_SellStolen)
+	{
+		return SellStolen(uiWho);
+	}
 	if (psCrime == NULL)
 	{
 		return false;
@@ -497,6 +531,14 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 		return HoldUp(psCrime);
 	case PAC_Rob:
 		return RobThem(psCrime);
+	case PAC_TakeUnpaid:
+		return TakeUnpaid(psCrime);
+	case PAC_OpenUp:
+		return OpenUp(psCrime);
+	case PAC_Ransack:
+		return Ransack(psCrime);
+	case PAC_Stow:
+		return Unpack(uiWho) || PutAway(uiWho);
 	default:
 		return false;
 	}
@@ -592,6 +634,7 @@ bool CPersonWorld::TakeSmall(uint16 uiWho, uint16 uiFrom)
 	{
 		if ((mpItems->GetOwner(uiItem) == uiFrom) && GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpItems->PickUp(uiItem, uiWho))
 		{
+			AddStolen(uiItem, uiWho, uiFrom, BEHAVIOUR_NONE);
 			ThingsChanged(uiHousehold);
 			return true;
 		}
@@ -718,5 +761,6 @@ void CPersonWorld::ForgetCrimes(uint16 uiWho)
 			masRecords.RemoveAt(ui - 1);
 		}
 	}
+	ForgetStolen(uiWho);
 	MarkCrimes();
 }

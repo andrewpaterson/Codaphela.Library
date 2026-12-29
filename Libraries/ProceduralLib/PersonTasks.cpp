@@ -451,6 +451,18 @@ static const STaskStep gasPersonPawn[] =
 };
 
 
+static const STaskStep gasPersonSellStolen[] =
+{
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_FetchThing,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	6,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	6,	0,	25 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	6,	0,	5 },
+	{ PAC_SellStolen,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	6,	TS_LAST,	1 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonRedeem[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -679,6 +691,47 @@ static const STaskStep gasPersonHandOver[] =
 {
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	6 },
 	{ TA_Go,	CAT_Safe,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonShopTheft[] =
+{
+	{ TA_Go,	PAT_Crime,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	3 },		//Until nobody looks.
+	{ PAC_TakeUnpaid,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	5,	0,	0 },
+	{ PAC_Stow,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	5,	TS_LAST,	2 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonRunAfter[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	2 },
+};
+
+
+static const STaskStep gasPersonBurgle[] =
+{
+	{ TA_Go,	PAT_ByDoor,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_UNTIL,	25 },		//Until whoever looks out is there,
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	2 },		//and nobody looks.
+	{ PAC_OpenUp,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	PAT_Crime,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	6 },
+	{ PAC_Ransack,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Stow,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	9,	TS_LAST,	2 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonLookOut[] =
+{
+	{ TA_Go,	PAT_ByDoor,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	90 },
+	{ TA_Go,	CAT_Home,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
 
@@ -1295,6 +1348,11 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "singing for coins",	TASK_STEPS(gasPersonBusk) },
 	{ "robbing somebody",	TASK_STEPS(gasPersonMug) },
 	{ "being robbed",	TASK_STEPS(gasPersonHandOver) },
+	{ "taking something from a shop",	TASK_STEPS(gasPersonShopTheft) },
+	{ "running after a thief",	TASK_STEPS(gasPersonRunAfter) },
+	{ "breaking in somewhere",	TASK_STEPS(gasPersonBurgle) },
+	{ "on the look-out",	TASK_STEPS(gasPersonLookOut) },
+	{ "selling what they stole",	TASK_STEPS(gasPersonSellStolen) },
 };
 
 
@@ -1391,6 +1449,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_SeeMedic:
 	case PTA_BuyMedicine:
 	case PTA_Pawn:
+	case PTA_SellStolen:
 	case PTA_BorrowMoney:
 	case PTA_HangAbout:
 	case PTA_LieInWard:
@@ -1442,6 +1501,10 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_TakeTrain:
 	case PTA_Busk:
 	case PTA_Mug:
+	case PTA_ShopTheft:
+	case PTA_RunAfter:
+	case PTA_Burgle:
+	case PTA_LookOut:
 		return true;
 	default:
 		return false;
@@ -1530,6 +1593,7 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 	case PTA_BatheOut:
 	case PTA_ShowerOut:
 	case PTA_Pawn:
+	case PTA_SellStolen:
 	case PTA_Redeem:
 	case PTA_BuyThing:
 	case PTA_Bank:
@@ -1556,7 +1620,7 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 // The task that offers of it are of, where one offer's for more than one.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 GetTaskOffered(uint16 uiTask) { return (uint16)((uiTask == PTA_Redeem) ? (uint16)PTA_Pawn : ((uiTask == PTA_SellCar) ? (uint16)PTA_BuyCar : uiTask)); }
+uint16 GetTaskOffered(uint16 uiTask) { return (uint16)(((uiTask == PTA_Redeem) || (uiTask == PTA_SellStolen)) ? (uint16)PTA_Pawn : ((uiTask == PTA_SellCar) ? (uint16)PTA_BuyCar : uiTask)); }
 bool IsCarTask(uint16 uiTask) { return (uiTask == PTA_SellCar) || (uiTask == PTA_BuyCar); }		//At a car dealer's.
 bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == PTA_HandIn); }		//Of something that they've seen lying.
 
@@ -1566,7 +1630,7 @@ bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == P
 // By whoever's at something that the police would want them for, until they're away from it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsCrimeTask(uint16 uiTask) { return uiTask == PTA_Mug; }
+bool IsCrimeTask(uint16 uiTask) { return (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle); }
 
 
 //////////////////////////////////////////////////////////////////////////

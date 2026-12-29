@@ -93,6 +93,10 @@ EThingHeld CPersonWorld::GetHeldHow(uint32 uiItem)
 		return (uiOwner == ITEM_NO_OWNER) ? THD_Nobodys : THD_Lost;
 	}
 	uiWhose = mpItems->GetWhose(uiItem);
+	if (FindStolen(uiItem) != NULL)
+	{
+		return THD_Stolen;
+	}
 	if (mpItems->GetWhere(uiItem) == IW_Carried)
 	{
 		return ((uiOwner == ITEM_NO_OWNER) || (GetPerson(uiOwner)->uiHousehold == GetPerson((uint16)uiWhose)->uiHousehold)) ? THD_Owned : ((FindLent(uiItem) != NULL) ? THD_Lent : THD_Anothers);

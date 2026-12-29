@@ -49,6 +49,9 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
 	muiShelf = ITEM_NONE;
+	muiWayIn = WI_Open;
+	muiHears = BEHAVIOUR_NONE;
+	muiMadeSafe = 0;
 	muiChanges = 0;
 	muiStop = BEHAVIOUR_NONE;
 	muiDelivered = 0;
@@ -181,6 +184,9 @@ void CPersonTestWorld::Class(void)
 	U_Bool(mbOfficeNear);
 	U_UInt16(muiLetByBed);
 	U_UInt32(muiShelf);
+	U_UInt8(muiWayIn);
+	U_UInt16(muiHears);
+	U_UInt16(muiMadeSafe);
 	U_UInt16(muiChanges);
 	U_UInt16(muiCarHousehold);
 	U_UInt16(muiCarCost);
@@ -520,6 +526,10 @@ bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestWorld::IsThingFor(uint16 uiWho, uint8 uiThing) { return uiThing != TEST_CROWN; }
 uint32 CPersonTestWorld::FindShelf(SPlace sPlace) { return muiShelf; }
+uint32 CPersonTestWorld::FindShelfOf(uint16) { return muiShelf; }
+uint8 CPersonTestWorld::FindWayIn(SCrime*) { return muiWayIn; }
+uint16 CPersonTestWorld::FindWhoHears(SCrime*) { return muiHears; }
+void CPersonTestWorld::MakeSafe(uint16, uint16) { muiMadeSafe++; }
 void CPersonTestWorld::ThingsChanged(uint16 uiHousehold) { muiChanges++; }
 
 

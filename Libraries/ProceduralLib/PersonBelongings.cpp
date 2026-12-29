@@ -378,14 +378,14 @@ bool CPersonWorld::DoBelongings(uint16 uiWho, const STaskStep* psStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What they're to pawn, from among what's at home.
+// What they're to pawn, or to sell if they stole it, from among what's at home.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::FetchThing(uint16 uiWho)
 {
 	uint32	uiItem;
 
-	uiItem = FindToPawn(uiWho);
+	uiItem = (mpSteps->Get(uiWho)->sWant.uiTask == PTA_SellStolen) ? FindLoot(uiWho) : FindToPawn(uiWho);
 	if ((uiItem == ITEM_NONE) || !mpItems->PickUp(uiItem, uiWho))
 	{
 		return false;
@@ -497,6 +497,7 @@ bool CPersonWorld::BuyThing(uint16 uiWho)
 	{
 		return false;
 	}
+	DropStolen(uiBest);
 	if (uiFor != BEHAVIOUR_NONE)
 	{
 		AddLent(uiBest, uiWho, uiFor, (uint16)(muiDay + GetDaysToBirthday(uiFor)), LEN_Gift);
@@ -558,6 +559,7 @@ void CPersonWorld::SellPledges(uint16 uiHousehold)
 	uiShelf = FindShelf(mpItems->GetHolder(psHousehold->uiPledged)->sPlace);
 	for (; uiItem != ITEM_NONE; uiItem = mpItems->GetFirstHeld(psHousehold->uiPledged))
 	{
+		DropStolen(uiItem);
 		mpItems->SetOwner(uiItem, ITEM_NO_OWNER);
 		if ((uiShelf == ITEM_NONE) || !mpItems->PutIn(uiItem, uiShelf))
 		{

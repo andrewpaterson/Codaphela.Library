@@ -1269,6 +1269,7 @@ static void TestPersonThefts(void)
 	SWant					sWant;
 	SPlace					sPost;
 	uint16					uiPost;
+	uint16					uiTimes;
 	uint16					ui;
 	int32					iMoney;
 
@@ -1337,6 +1338,16 @@ static void TestPersonThefts(void)
 	}
 	AssertTrue(pWorld->IsLockedUp(4));
 	AssertInt(TEST_CELL_ALONG, pWorld->GetPlace(4).uiLow);
+
+	//Nobody's sent for them again, whatever else they did.
+	AssertInt(1, pWorld->NumCases());
+	uiTimes = pWorld->FindRecord(4)->uiTimes;
+	pWorld->AddReport(4, 0, CK_Theft, 0);
+	AssertInt(2, pWorld->NumCases());
+	pWorld->GetCase(1)->uiState = CS_Told;
+	pWorld->NextMinute();
+	AssertInt(1, pWorld->NumCases());
+	AssertInt(uiTimes + 1, pWorld->FindRecord(4)->uiTimes);
 	AssertTrue(pWorld->FindPolice(4, &sWant));
 	AssertInt(PTA_BeHeld, sWant.uiTask);
 	for (ui = 0; (ui < 12 * 60) && pWorld->IsLockedUp(4); ui++)

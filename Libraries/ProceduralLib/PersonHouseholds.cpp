@@ -529,6 +529,24 @@ uint16 CHouseholds::Rob(uint16 uiHousehold, uint16 uiWho, uint16 uiMost)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The same, of the cash that's kept at home.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CHouseholds::RobHome(uint16 uiHousehold, uint16 uiMost)
+{
+	SHousehold*	psHousehold;
+	uint16		uiCash;
+
+	psHousehold = Get(uiHousehold);
+	uiCash = (psHousehold->uiAtHome < uiMost) ? psHousehold->uiAtHome : uiMost;
+	psHousehold->uiAtHome = (uint16)(psHousehold->uiAtHome - uiCash);
+	psHousehold->iMoney -= uiCash;
+	return uiCash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Once what they have is less than their cash, what's at home goes first and then what's in their pockets.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -276,6 +276,9 @@
     <ClCompile Include="PersonHouseholds.cpp">
       <Filter>Source\Behaviour\Person\Households</Filter>
     </ClCompile>
+    <ClCompile Include="PersonStealing.cpp">
+      <Filter>Source\Behaviour\Person\Trouble</Filter>
+    </ClCompile>
     <ClCompile Include="PersonTasks.cpp">
       <Filter>Source\Behaviour\Person\Tasks</Filter>
     </ClCompile>
@@ -290,6 +293,9 @@
     </ClCompile>
     <ClCompile Include="PersonNewcomers.cpp">
       <Filter>Source\Behaviour\Person\Hurt</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonBurglary.cpp">
+      <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
     <ClCompile Include="PersonCouples.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>

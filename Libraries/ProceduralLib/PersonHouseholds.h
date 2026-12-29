@@ -156,6 +156,7 @@ public:
 	void		TakeCash(uint16 uiHousehold, uint16 uiWho);
 	void		Bank(uint16 uiHousehold, uint16 uiWho);
 	uint16		Rob(uint16 uiHousehold, uint16 uiWho, uint16 uiMost);
+	uint16		RobHome(uint16 uiHousehold, uint16 uiMost);
 	void		FitCash(uint16 uiHousehold);
 	ERentWeek	PayRent(uint16 uiHousehold);
 

@@ -105,6 +105,7 @@ enum EPersonDuty
 	PDU_Grief,		//Somebody they miss.
 	PDU_Crime,		//They mean to take what isn't theirs.
 	PDU_Robbed,		//Somebody's robbing them.
+	PDU_Thief,		//Somebody's gone off with something that they mind.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -207,6 +208,8 @@ enum ECaseKind
 	CK_Theft,
 	CK_Fight,
 	CK_Mugging,
+	CK_ShopTheft,
+	CK_Burglary,
 
 	CK_Num,
 };
@@ -221,7 +224,7 @@ enum ECaseState
 };
 
 
-#define CASES_MOST		32		//At once, in all of a town.  What's done when there are as many isn't seen to.
+#define CASES_MOST		64		//At once, in all of a town.  What's done when there are as many isn't seen to.
 
 
 struct SCase
@@ -245,6 +248,8 @@ DATA_OF_FIXED_WIDTH(SCase, 20);
 enum ECrimeKind
 {
 	CRM_Mugging,
+	CRM_ShopTheft,
+	CRM_Burglary,
 
 	CRM_Num,
 };
@@ -256,6 +261,18 @@ enum ECrimeState
 	CRS_At,			//They're at it.
 	CRS_Away,		//It's done, or has come to nothing, and they're getting away.
 	CRS_Refused,	//Whoever was to be robbed won't have it.
+	CRS_Chased,		//It's done, and somebody runs after them.
+};
+
+
+//How somebody gets in where they've no business.
+enum EWayIn
+{
+	WI_None,
+	WI_Code,		//They were told it once.
+	WI_Open,		//Whoever went out last didn't lock up, or there's no lock.
+	WI_Watched,		//They'd seen it pressed.
+	WI_Forced,		//Which can be heard.
 };
 
 
@@ -267,13 +284,14 @@ struct SCrime
 	uint16	uiAgainst;		//BEHAVIOUR_NONE if it isn't done to one person.
 	uint16	uiWhat;			//The town's number for what they're after.
 	uint16	uiUntil;		//They let it be if they haven't got to it by then.
+	uint16	uiHow;			//They got in, an EWayIn.
 	uint8	uiKind;			//ECrimeKind.
 	uint8	uiState;		//ECrimeState.
 
 	void	Init(uint8 uiSetKind);
 };
 
-DATA_OF_FIXED_WIDTH(SCrime, 16);
+DATA_OF_FIXED_WIDTH(SCrime, 18);
 
 
 //Somebody who was robbed not long ago.
@@ -283,9 +301,23 @@ struct SRobbed
 	uint16	uiHousehold;
 	uint16	uiDay;
 	uint16	uiKind;			//ECrimeKind.
+	uint16	uiHow;			//Somebody got into their home, an EWayIn, until they've come back to it.
 };
 
-DATA_OF_FIXED_WIDTH(SRobbed, 8);
+DATA_OF_FIXED_WIDTH(SRobbed, 10);
+
+
+//Something that was, by whoever took it last.
+struct SStolenThing
+{
+	uint32	uiItem;
+	uint16	uiBy;			//BEHAVIOUR_NONE once they're gone.
+	uint16	uiFrom;			//Whose it was, or BEHAVIOUR_NONE
+	uint16	uiShop;			//if it was a shop's, by the town's number for that.
+	uint16	uiDay;
+};
+
+DATA_OF_FIXED_WIDTH(SStolenThing, 12);
 
 
 //Somebody whom the police have caught.
@@ -303,6 +335,7 @@ DATA_OF_FIXED_WIDTH(SCrimeRecord, 6);
 #define CMK_Crime		0x01	//They mean to do something, or look out for somebody who does.
 #define CMK_Robbed		0x02	//They were, not long ago,
 #define CMK_Unsafe		0x04	//and still feel it.
+#define CMK_Loot		0x08	//They've something at home that they stole and mean to sell.
 
 
 #define FIGHT_STRENGTH		220
@@ -386,7 +419,8 @@ DATA_OF_FIXED_WIDTH(SMove, 8);
 enum EThingHeld
 {
 	THD_Owned,		//They own it, or their home does.
-	THD_Anothers,	//They found it and kept it, or stole it: it's somebody else's.
+	THD_Anothers,	//They found it and kept it: it's somebody else's.
+	THD_Stolen,		//The same, and it was taken from them or from a shop.
 	THD_Pawned,		//It's still its owner's.
 	THD_Lost,		//It lies somewhere, and somebody owns it.
 	THD_HandedIn,	//To the police, who keep it for them.
@@ -570,6 +604,7 @@ protected:
 	CArrayTemplate<SCrime>		masCrimes;
 	CArrayTemplate<SRobbed>		masRobbed;
 	CArrayTemplate<SCrimeRecord>	masRecords;
+	CArrayTemplate<SStolenThing>	masStolen;
 	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
 	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
 	Ptr<CHouseholds>			mpHouseholds;
@@ -608,6 +643,7 @@ public:
 	uint16				GetHeld(uint16 uiWho);
 	bool				IsLockedUp(uint16 uiWho);
 	uint8				NumCases(void);
+	void				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	SCase*				GetCase(uint8 uiCase);
 	bool				StartFight(uint16 uiWho, uint16 uiOther);
 	size				NumFights(void) const;
@@ -656,6 +692,11 @@ public:
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest, bool bPrison);
 	virtual bool		FindCrime(SCrime* psDest);
 	virtual bool		MayBeRobbed(uint16 uiWho);
+	virtual uint16		FindKeeper(SCrime* psCrime, bool* pbGuard);
+	virtual uint32		FindShelfOf(uint16 uiShop);
+	virtual uint8		FindWayIn(SCrime* psCrime);
+	virtual uint16		FindWhoHears(SCrime* psCrime);
+	virtual void		MakeSafe(uint16 uiWhat, uint16 uiHow);
 	virtual uint16		GetComing(uint16 uiOfficer, SPlace sTo);
 	virtual uint16		GetRunThere(uint16 uiWho, SPlace sTo);
 	virtual bool		IsMedicsPost(uint16 uiPost);
@@ -717,6 +758,12 @@ public:
 	bool				IsRobbedLately(uint16 uiWho);
 	bool				FeelsUnsafe(uint16 uiWho);
 	SCrimeRecord*		FindRecord(uint16 uiWho);
+	bool				IsRunAfter(uint16 uiWho);
+	bool				IsEverybodyOut(uint16 uiHousehold);
+	bool				IsLookingOut(SCrime* psCrime);
+	size				NumStolen(void) const;
+	SStolenThing*		GetStolen(size uiStolen);
+	SStolenThing*		FindStolen(uint32 uiItem);
 
 	size				NumHurts(void) const;
 	SHurt*				GetHurt(size uiHurt);
@@ -942,6 +989,33 @@ protected:
 	uint8				AddRecord(uint16 uiWho, uint8 uiCase);
 	bool				Sentence(SCase* psCase);
 	void				ForgetCrimes(uint16 uiWho);
+
+	void				AddStolen(uint32 uiItem, uint16 uiBy, uint16 uiFrom, uint16 uiShop);
+	void				PassStolen(void);
+	void				DropStolen(uint32 uiItem);
+	uint32				FindUnderCoat(uint32 uiShelf);
+	bool				TakeUnpaid(SCrime* psCrime);
+	void				RunAfter(uint16 uiWho);
+	void				GiveUpOn(uint16 uiWho);
+	void				TakeBack(uint16 uiWho, uint16 uiFrom);
+	void				GiveBackStolen(uint16 uiBy, bool bOnThem);
+	bool				IsAtHomeOf(uint32 uiItem, uint16 uiWho);
+	bool				IsForSale(uint32 uiItem);
+	bool				IsToSell(SStolenThing* psStolen);
+	uint32				FindLoot(uint16 uiWho);
+	bool				SellStolen(uint16 uiWho);
+	void				PutBackStolen(SStolenThing* psStolen, uint16 uiBy);
+	void				ForgetStolen(uint16 uiWho);
+
+	uint16				GetBurgled(SCrime* psCrime);
+	uint16				FindAnyoneIn(uint16 uiHousehold);
+	bool				OpenUp(SCrime* psCrime);
+	bool				Ransack(SCrime* psCrime);
+	int32				TakeDearest(SCrime* psCrime, uint32 uiHolder, uint8 uiSize, int32 iMost);
+	void				ShareLoot(SCrime* psCrime, uint16 uiMoney);
+	bool				IsWalkedInOn(SCrime* psCrime);
+	void				PassBurgled(void);
+	uint16				FindWhoStoleFrom(uint16 uiHousehold, uint16 uiDay);
 
 	void				PassDanger(uint16 uiWho);
 	void				AddHurt(uint16 uiWho, uint8 uiState, uint8 uiBy, uint16 uiMinutes);
