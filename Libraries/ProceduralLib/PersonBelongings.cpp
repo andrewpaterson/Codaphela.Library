@@ -450,22 +450,28 @@ bool CPersonWorld::Redeem(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The best there that somebody would have who hasn't one.  ITEM_NONE if there's nothing.
+// The best there that somebody would have who hasn't one.  ITEM_NONE if there's nothing.  Whoever would have a weapon takes that before anything
+// else, and nobody's given one.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost)
+uint32 CPersonWorld::FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost, bool bGift)
 {
 	uint64	uiHas;
 	uint32	uiItem;
 	uint32	uiBest;
+	uint8	uiWeapon;
+	uint8	uiBestWeapon;
 
 	uiHas = GetThingsOf(GetPerson(uiFor)->uiHousehold, ITEM_NO_OWNER) | GetThingsOf(GetPerson(uiFor)->uiHousehold, uiFor);
 	uiBest = ITEM_NONE;
+	uiBestWeapon = WE_None;
 	for (uiItem = mpItems->GetFirstHeld(uiShelf); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 	{
-		if (IsThingWanted(uiFor, mpItems->GetState(uiItem), uiHas, iMost) && ((uiBest == ITEM_NONE) || (GetWorth(uiItem) > GetWorth(uiBest))))
+		uiWeapon = GetWeaponKind(uiItem);
+		if (IsThingWanted(uiFor, mpItems->GetState(uiItem), uiHas, iMost) && (!bGift || (uiWeapon == WE_None)) && ((uiBest == ITEM_NONE) || (uiWeapon > uiBestWeapon) || ((uiWeapon == uiBestWeapon) && (GetWorth(uiItem) > GetWorth(uiBest)))))
 		{
 			uiBest = uiItem;
+			uiBestWeapon = uiWeapon;
 		}
 	}
 	return uiBest;
@@ -496,7 +502,7 @@ bool CPersonWorld::BuyThing(uint16 uiWho)
 	}
 	uiFor = FindGiftFor(uiWho);
 	iMost = GetToSpend(uiHousehold, uiFor != BEHAVIOUR_NONE);
-	uiBest = FindOnShelf(uiShelf, (uiFor != BEHAVIOUR_NONE) ? uiFor : uiWho, iMost);
+	uiBest = FindOnShelf(uiShelf, (uiFor != BEHAVIOUR_NONE) ? uiFor : uiWho, iMost, uiFor != BEHAVIOUR_NONE);
 	if ((uiBest == ITEM_NONE) || !GetThingTerms(mpItems->GetState(uiBest), &sTerms) || !mpItems->PickUp(uiBest, uiWho))
 	{
 		return false;

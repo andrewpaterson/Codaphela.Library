@@ -142,12 +142,27 @@ enum EThingSize
 };
 
 
+//What can be used on somebody, the worst last.
+enum EWeapon
+{
+	WE_None,
+	WE_Pipe,
+	WE_Knife,
+	WE_Pistol,
+	WE_Shotgun,		//The first heavy gun.
+	WE_Automatic,
+
+	WE_Num,
+};
+
+
 //A kind of thing to own.
 struct SThingTerms
 {
 	uint16	uiWorth;
 	uint8	uiSize;		//EThingSize.
 	bool	bOwn;		//It's one person's, and goes where they go.  Any other is the whole home's.
+	uint8	uiWeapon;	//EWeapon.
 };
 
 
@@ -794,6 +809,7 @@ public:
 	virtual bool		IsCarToFetch(uint16 uiHousehold);
 	virtual bool		TakeCarBack(uint16 uiWho);
 	virtual bool		MayBeCaught(uint16 uiWho);
+	void				AddRobbed(uint16 uiWho, uint8 uiKind);
 	virtual bool		CanBringThere(uint16 uiOfficer, SPlace sTo);
 	virtual uint16		FindFetcher(SPlace sPlace);
 	virtual bool		BuyCar(uint16 uiWho);
@@ -845,6 +861,9 @@ public:
 	bool				StaysHome(uint16 uiWho);
 	void				LeaveToGrieve(uint16 uiWho);
 	bool				IsKeepsake(uint32 uiItem);
+	uint8				GetWeaponKind(uint32 uiItem);
+	uint32				FindWeapon(uint16 uiWho);
+	uint8				GetWeapon(uint16 uiWho);
 
 	size				NumLost(void) const;
 	size				NumLent(void) const;
@@ -978,7 +997,7 @@ protected:
 	SLentThing*			FindToTake(uint16 uiWho);
 	uint32				FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf);
 	uint16				FindGiftFor(uint16 uiWho);
-	uint32				FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost);
+	uint32				FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost, bool bGift);
 	void				FindLending(uint16 uiWho, SWant* psWant);
 	bool				DoLending(uint16 uiWho, const STaskStep* psStep);
 	bool				FetchTheirs(uint16 uiWho);
@@ -1037,7 +1056,6 @@ protected:
 	bool				HasCaseAgainst(uint16 uiWho, uint16 uiAgainst);
 
 	void				MarkCrimes(void);
-	void				AddRobbed(uint16 uiWho, uint8 uiKind);
 	void				PassCrimes(void);
 	bool				PassCrime(SCrime* psCrime);
 	bool				IsCrimeDue(uint8 uiKind);

@@ -249,7 +249,7 @@ uint32 CPersonWorld::FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf)
 		for (uiItem = mpItems->GetFirstHeld(GetHouseholdOf(psTie->uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 		{
 			if (((mpItems->GetOwner(uiItem) == ITEM_NO_OWNER) || (mpItems->GetOwner(uiItem) == psTie->uiWho)) && GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiWorth <= LEND_MOST) && ((int32)sTerms.uiWorth > iMost) &&
-				IsThingWanted(uiWho, mpItems->GetState(uiItem), uiHas, LEND_MOST) && (FindLent(uiItem) == NULL) && !IsBroken(uiItem) && !IsKeepsake(uiItem))
+				IsThingWanted(uiWho, mpItems->GetState(uiItem), uiHas, LEND_MOST) && (FindLent(uiItem) == NULL) && !IsBroken(uiItem) && !IsKeepsake(uiItem) && (GetWeaponKind(uiItem) == WE_None))
 			{
 				*puiOf = psTie->uiWho;
 				return uiItem;
