@@ -134,6 +134,33 @@ static void TestLeaderLost(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two in one have their day's money out of what it has, and what they get is all that's gone from it.  They're in its colours in the street.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPaid(uint8 uiKind, int32 iMoney, int32 iExpected)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint8					uiGang;
+	int32					iAll;
+
+	pWorld = MakeGangWorld(3);
+	uiGang = pWorld->AddGang(uiKind, 1, 0, 7);
+	AssertInt(PDR_Street, pWorld->GetStreetDress(4));
+	AssertTrue(pWorld->JoinGang(0, uiGang) && pWorld->JoinGang(4, uiGang));
+	AssertInt(PDR_Gang, pWorld->GetStreetDress(4));
+	pWorld->GetGang(uiGang)->iMoney = iMoney;
+	iAll = pWorld->GetHouseholdOf(0)->iMoney + pWorld->GetHouseholdOf(4)->iMoney;
+	pWorld->SetTime(1, 10 * 60 - 1);
+	pWorld->Pass(1);
+	AssertInt(iMoney - iExpected, pWorld->GetGang(uiGang)->iMoney);
+	AssertInt(iAll + iExpected, pWorld->GetHouseholdOf(0)->iMoney + pWorld->GetHouseholdOf(4)->iMoney);
+	pWorld = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -146,6 +173,11 @@ void TestPersonGangs(void)
 	TestWhoMayJoin();
 	TestJoining();
 	TestLeaderLost();
+	TestPaid(GK_Owned, 1000, 90);
+	TestPaid(GK_Owned, 60, 45);		//The other has none.
+	TestPaid(GK_Free, 60, 20);
+	TestPaid(GK_Free, 1000, 90);
+	TestPaid(GK_Free, 3, 0);
 
 	ObjectsKill();
 	DataIOKill();

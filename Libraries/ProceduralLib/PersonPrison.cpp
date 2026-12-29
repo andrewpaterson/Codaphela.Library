@@ -360,7 +360,7 @@ void CPersonWorld::LetOut(size uiPrisoner)
 	uiWho = masPrisoners.Get(uiPrisoner)->uiWho;
 	masPrisoners.RemoveAt(uiPrisoner);
 	*mauiCrimeMarks.Get(uiWho) &= (uint8)~CMK_Prison;
-	DressFor(uiWho, PDR_Street);
+	DressFor(uiWho, GetStreetDress(uiWho));
 	if (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
 	{
 		FetchChildren(GetPerson(uiWho)->uiHousehold);

@@ -782,6 +782,13 @@ static const STaskStep gasPersonKeepBack[] =
 };
 
 
+static const STaskStep gasPersonKeepStreets[] =
+{
+	{ TA_Go,	PAT_Corner,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	90 },
+};
+
+
 static const STaskStep gasPersonEnforce[] =
 {
 	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1476,6 +1483,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "giving up to the police",	TASK_STEPS(gasPersonGiveUp) },
 	{ "keeping back from somebody with a gun",	TASK_STEPS(gasPersonKeepBack) },
 	{ "coming for somebody with a gun",	TASK_STEPS(gasPersonEnforce) },
+	{ "about with their gang",	TASK_STEPS(gasPersonKeepStreets) },
 };
 
 
@@ -1640,6 +1648,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_FetchCar:
 	case PTA_KeepBack:
 	case PTA_Enforce:
+	case PTA_KeepStreets:
 		return true;
 	default:
 		return false;

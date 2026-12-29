@@ -181,6 +181,7 @@ enum EPersonTask
 	PTA_GiveUp,			//With their hands up.
 	PTA_KeepBack,		//An officer, from one who holds out.
 	PTA_Enforce,		//Whoever comes for one of those.
+	PTA_KeepStreets,	//Of their gang, with some of the others.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -325,6 +326,7 @@ enum EPersonAt
 	PAT_JoyRide,		//Somewhere far off that a stolen car can be left.  A task can't go on without one,
 	PAT_OwnCar,			//nor without theirs, that was stolen and has been found.
 	PAT_Back,			//Somewhere that whoever they keep back from can't get at them, or where they are if they can't anyway.
+	PAT_Corner,			//Where some of their gang stand about.  A task can't go on without one.
 	PAT_Own = CAT_Own + 64,
 };
 
@@ -368,6 +370,7 @@ enum EPersonDress
 	PDR_StreetMedic,
 	PDR_Mourning,
 	PDR_Enforcer,
+	PDR_Gang,			//Its colours.
 
 	PDR_Num,
 };

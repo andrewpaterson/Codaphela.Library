@@ -29,6 +29,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define GANGS_MOST			32
+#define GANG_WAGE			45			//A day, for each who's owned,
+#define GANG_SHARE_DAYS		3			//and what a free one has goes to its people over that many days, up to the same.
 #define GANGS_AT			(10 * 60)	//The minute of the day that the first of them looks round for somebody, and the next the one after.
 #define STANDING_CHANCE		40			//What makes somebody be listened to: who they are,
 #define STANDING_NERVE		40			//and these.
@@ -47,6 +49,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 size CPersonWorld::NumGangs(void) const { return masGangs.NumElements(); }
 SGang* CPersonWorld::GetGang(size uiGang) { return masGangs.Get(uiGang); }
 uint8 CPersonWorld::GetGangOf(uint16 uiWho) { return *mauiGangs.Get(uiWho); }
+uint8 CPersonWorld::GetStreetDress(uint16 uiWho) { return (uint8)((GetGangOf(uiWho) != GANG_NONE) ? PDR_Gang : PDR_Street); }
 bool CPersonWorld::IsGangLeader(uint16 uiWho) { return (GetGangOf(uiWho) != GANG_NONE) && (GetGang(GetGangOf(uiWho))->uiLeader == uiWho); }
 
 
@@ -240,6 +243,35 @@ uint16 CPersonWorld::FindRecruit(uint8 uiGang)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each has a day's wage from whoever they're owned by, or their share of what there is.  Nobody in prison has any.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::PayGang(uint8 uiGang)
+{
+	SGang*	psGang;
+	uint16	uiWho;
+	int32	iEach;
+
+	psGang = GetGang(uiGang);
+	if (CountGang(uiGang) == 0)
+	{
+		return;
+	}
+	iEach = psGang->iMoney / (GANG_SHARE_DAYS * CountGang(uiGang));
+	iEach = ((psGang->uiKind == GK_Owned) || (iEach > GANG_WAGE)) ? GANG_WAGE : iEach;
+	for (uiWho = 0; (iEach > 0) && (uiWho < NumWhos()); uiWho++)
+	{
+		if ((GetGangOf(uiWho) == uiGang) && (psGang->iMoney >= iEach) && !IsInPrison(uiWho))
+		{
+			psGang->iMoney -= iEach;
+			EarnCash(uiWho, (uint16)iEach, MW_Person);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Once a day each finds somebody for one who's dead, gone or locked away for days, and has somebody who leads it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -265,4 +297,5 @@ void CPersonWorld::PassGangs(void)
 	{
 		ChooseLeader(uiGang);
 	}
+	PayGang(uiGang);
 }

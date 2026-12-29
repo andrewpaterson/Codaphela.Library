@@ -777,6 +777,7 @@ public:
 	SGang*				GetGang(size uiGang);
 	uint8				GetGangOf(uint16 uiWho);
 	bool				IsGangLeader(uint16 uiWho);
+	uint8				GetStreetDress(uint16 uiWho);
 	uint8				AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 uiFrom);
 	int32				CountGang(uint8 uiGang);
 	bool				JoinGang(uint16 uiWho, uint8 uiGang);
@@ -1314,6 +1315,7 @@ protected:
 	uint8				FindFreed(uint16* puiFreed, uint8 uiMost);
 	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
 	void				PassNewcomers(void);
+	void				PayGang(uint8 uiGang);
 	void				PassGangs(void);
 	void				ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling);
 	void				BeSomebodyNew(uint16 uiWho, uint16 uiLike);

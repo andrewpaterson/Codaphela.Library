@@ -1123,7 +1123,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 	}
 	else
 	{
-		uiFor = (uint8)((psWant->uiTask == PTA_Farewell) ? PDR_Mourning : (IsOutdoors(uiWho, psWant) ? PDR_Street : PDR_Home));
+		uiFor = (uint8)((psWant->uiTask == PTA_Farewell) ? PDR_Mourning : (IsOutdoors(uiWho, psWant) ? GetStreetDress(uiWho) : PDR_Home));
 	}
 	if ((uiFor == psPerson->uiDress) || (!bPost && (uiFor != PDR_Mourning) && IsDressForOut(psPerson->uiDress)))
 	{
@@ -1133,7 +1133,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	psWant->uiTask = (uint16)(bPost ? PTA_DressForPost : ((uiFor == PDR_Mourning) ? PTA_DressToMourn : ((uiFor == PDR_Street) ? PTA_DressForStreet : PTA_DressForHome)));
+	psWant->uiTask = (uint16)(bPost ? PTA_DressForPost : ((uiFor == PDR_Mourning) ? PTA_DressToMourn : ((uiFor == PDR_Home) ? PTA_DressForHome : PTA_DressForStreet)));
 	psWant->uiOffer = ITEM_NONE;
 }
 
@@ -1368,7 +1368,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	switch (psStep->uiAct)
 	{
 	case PAC_Dress:
-		return DressFor(uiWho, psStep->uiState);
+		return DressFor(uiWho, (psStep->uiState == PDR_Street) ? GetStreetDress(uiWho) : psStep->uiState);
 	case PAC_DressForPost:
 		return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && DressFor(uiWho, GetPost(GetPerson(uiWho)->uiPost)->uiDress);
 	case PAC_Pay:
