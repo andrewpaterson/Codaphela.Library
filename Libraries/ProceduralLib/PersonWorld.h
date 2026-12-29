@@ -1110,6 +1110,7 @@ protected:
 	void				FireRubber(uint16 uiOfficer, uint16 uiWho);
 	bool				IsViolentCase(SCase* psCase);
 	bool				IsWaitedFor(SCase* psCase);
+	void				HandBack(SCase* psCase);
 	bool				FindStand(SCase* psCase, uint16 uiWho, SWant* psWant);
 	bool				IsStanding(uint16 uiWho);
 	SCase*				FindStandOf(uint16 uiWho);

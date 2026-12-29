@@ -633,6 +633,10 @@ void CPersonWorld::PassCases(void)
 			ui++;
 			continue;
 		}
+		if ((psCase->uiState == CS_Sent) && (GetCreature(psCase->uiOfficer)->uiLife != CLF_Well))
+		{
+			HandBack(psCase);
+		}
 		if (IsMinutePast(muiNow, psCase->uiUntil))
 		{
 			masCases.RemoveAt(ui);
@@ -666,6 +670,22 @@ void CPersonWorld::PassCases(void)
 			}
 		}
 		ui++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever was sent can't go on with it, so it's for somebody else of the police.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::HandBack(SCase* psCase)
+{
+	psCase->uiOfficer = BEHAVIOUR_NONE;
+	psCase->uiState = CS_Told;
+	if (psCase->uiStand == SO_None)
+	{
+		psCase->uiUntil = (uint16)(muiNow + (IsViolentCase(psCase) ? SEND_MOST_VIOLENT : SEND_MOST));
 	}
 }
 

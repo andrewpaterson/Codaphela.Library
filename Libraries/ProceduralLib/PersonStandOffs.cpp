@@ -348,8 +348,7 @@ void CPersonWorld::PassStand(SCase* psCase)
 	}
 	if ((psCase->uiOfficer != BEHAVIOUR_NONE) && (GetCreature(psCase->uiOfficer)->uiLife != CLF_Well))
 	{
-		psCase->uiOfficer = BEHAVIOUR_NONE;
-		psCase->uiState = CS_Told;
+		HandBack(psCase);
 	}
 	if ((psCase->uiEnforcer != BEHAVIOUR_NONE) && (GetCreature(psCase->uiEnforcer)->uiLife != CLF_Well))
 	{

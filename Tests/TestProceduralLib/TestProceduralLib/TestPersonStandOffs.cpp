@@ -239,6 +239,27 @@ static void TestDressed(void)
 }
 
 
+/** An officer who's badly hurt on the way isn't left with it: it's for somebody else of the police at once. */
+static void TestHandedBack(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+
+	pWorld = MakeLawWorld(3, WE_None, false);
+	pWorld->AddReport(LAW_SUSPECT, 1, CK_Killing, 1);
+	pWorld->GetCase(0)->uiState = CS_Told;
+	pWorld->Pass(2);
+	AssertInt(CS_Sent, pWorld->GetCase(0)->uiState);
+	AssertInt(LAW_OFFICER, pWorld->GetCase(0)->uiOfficer);
+	AssertTrue(pWorld->GoDown(LAW_OFFICER, HB_Shot));
+	pWorld->Pass(1);
+	AssertInt(1, pWorld->NumCases());
+	AssertInt(CS_Told, pWorld->GetCase(0)->uiState);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetCase(0)->uiOfficer);
+	pWorld = NULL;
+	ORoot()->RemoveAll();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Nothing brings an enforcer down but an automatic, held on them for long.
@@ -387,6 +408,7 @@ void TestPersonStandOffs(void)
 	TestWeaponsTaken();
 	TestWhoTells();
 	TestDressed();
+	TestHandedBack();
 	TestArmour();
 	TestOfficers();
 	TestEnforcers();
