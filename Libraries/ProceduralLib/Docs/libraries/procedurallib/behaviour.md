@@ -604,6 +604,55 @@ gun is without anybody telling.
 - Whoever has badly hurt or killed somebody, or had a gun out, is looked for from further off and for a day. If they're in
   hospital they're waited for (`IsWaitedFor`).
 
+### Gangs
+
+`PersonGangs.cpp` is who's in a gang. An [`SGang`] has a kind ([`EGangKind`]), a leader, a colour and some money. `AddGang` makes
+one and finds its members (`FindRecruit`, `MayJoinGang`), and `PassGangs` puts somebody else in the place of whoever dies,
+leaves or is in prison for long, once a day. Nobody who isn't grown is ever in one. Members of a gang that somebody owns have
+a wage (`PayGang`), and the world finds the money for it (`FundGang`).
+
+#### Feuds
+
+`PersonFeuds.cpp` is what two gangs have against each other, an [`SFeud`]: how heated it is, of 100, and how often they've
+fought. When members of two rivals come face to face they stare, shove or fight (`FaceOff`), and each makes the next worse.
+Others of both gangs who are there join in. After a fight both lie low for most of a day, and it cools a little every day.
+
+A killing is owed for (`OweFor`). Within some days one of the gang goes after whoever did it, or after another of theirs
+([`CRM_Revenge`]). A world says who's a rival (`IsRivals`) and what's won with a fight (`GangWon`), such as a street.
+
+#### Witnesses and detectives
+
+`PersonInquiries.cpp` is about what isn't told. Whoever sees somebody of a gang do something mostly keeps quiet
+(`IsKeptQuiet`). If it was a killing there's an [`SInquiry`], and a detective comes to the witness once a day for six days, or
+telephones if it's far ([`PTA_AskRound`]). Each time they may say who it was, and then it's a case like any other.
+
+A world says who asks (`FindDetective`), where the police come for what (`IsLawKept`), and which officers look away from whom
+(`LooksAway`). An officer who's found out has [`CK_Bribe`].
+
+### Jobs that several do together
+
+`PersonJobs.cpp` is what one person couldn't do alone. An [`SJob`] has up to six hands, each with a part ([`EJobPart`]): who
+leads, who covers people, who looks out and who drives. Its state is an [`EJobState`]:
+
+| State | What they do |
+| --- | --- |
+| [`JS_Watched`] | One of them looks on for some hours a day ([`PTA_JobWatch`]). The rest are found on the day itself |
+| [`JS_Gathers`] | They come from wherever they are, and wait near by until everybody's there |
+| [`JS_GoesIn`] | They go in together ([`PTA_Job`]). Who looks out stays outside ([`PTA_JobOutside`]), and so does who drives ([`PTA_JobDrive`]) |
+| [`JS_At`] | Everybody grown who's there stands still ([`PTA_HeldUp`]) until they have what they came for |
+| [`JS_Away`] | They get away, in the car if there's one. Up to three go in it with whoever drives, and the others run |
+
+Whoever's hurt or caught is out of it, and somebody else leads. If nobody can, it comes to nothing. Half of the money is the
+gang's and the rest is shared out (`ShareJob`).
+
+After a home robbery ([`CRM_HomeRobbery`]) everybody grown who lives there sleeps badly for three weeks (`SleepsBadly`), and the
+door's made stronger if they can pay for it. Some of those who live alone move. Children are never held up, and nothing's taken
+from them.
+
+A world says which job there is to do (`FindJob`), who'd be in the crew (`FindJobCrew`), whether it can still be done
+(`IsJobOn`), how they get in (`OpenForJob`), who's there (`FindHeldUp`) and what's taken (`TakeForJob`). It gets the car going
+(`StartJobCar`), and is told when they go in (`JobGoesIn`) and get away (`JobIsAway`).
+
 ### Badly hurt, and death
 
 `PersonHurt.cpp` is somebody who can't do anything for themselves. Once a day, at a minute of their own, each person may
