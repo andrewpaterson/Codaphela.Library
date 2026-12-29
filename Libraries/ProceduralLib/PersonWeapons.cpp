@@ -206,14 +206,21 @@ uint8 CPersonWorld::GetCarried(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What anybody can see that they've in their hands, or WE_None.  An enforcer never puts theirs away.
+// What anybody can see that they've in their hands, or WE_None: a robber's while they rob somebody, and whatever anybody else has drawn.  An
+// enforcer never puts theirs away.
 //
 //////////////////////////////////////////////////////////////////////////
 uint8 CPersonWorld::GetInHand(uint16 uiWho)
 {
+	SCrime*	psCrime;
 	uint16	uiTask;
 
 	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	if (uiTask == PTA_Mug)
+	{
+		psCrime = FindCrimeBy(uiWho);
+		return ((psCrime != NULL) && (psCrime->uiState == CRS_At)) ? GetWeapon(uiWho) : (uint8)WE_None;
+	}
 	if (IsOnDuty(uiWho) && (GetPerson(uiWho)->uiDress == PDR_Enforcer))
 	{
 		return WE_Enforcer;
@@ -231,7 +238,7 @@ void CPersonWorld::TakeAim(uint16 uiWho, uint16 uiAt)
 {
 	SWant	sWant;
 
-	if (GetCarried(uiWho) < WE_Pistol)
+	if (GetCarried(uiWho) == WE_None)
 	{
 		return;
 	}
@@ -290,6 +297,7 @@ bool CPersonWorld::Shoot(uint16 uiWho, uint16 uiAt)
 		return false;
 	}
 	bHit = IsShotClear(uiWho, uiAt) && (Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiHitsNear : psTerms->uiHitsFar)) && Wound(uiAt, uiWeapon, uiWho, iFar);
+	Fired(uiWho, uiAt, uiWeapon);
 	HitOthers(uiWho, uiAt, uiWeapon, bHit);
 	LeaveMarks(uiWho, uiAt, (uint8)(psTerms->uiShots - ((bHit && (psTerms->uiShots == 1)) ? 1 : 0)));
 	HearShot(uiWho, uiAt);
@@ -394,10 +402,11 @@ void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's left on walls and windows, how far off somebody hears a shot, who could do anything about it, and whether that's somebody who has a
+// That there was a shot, what's left on walls and windows, how far off somebody hears a shot, who could do anything about it, and whether that's somebody who has a
 // child with them.  A town says.
 //
 //////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Fired(uint16, uint16, uint8) {}
 void CPersonWorld::LeaveMarks(uint16, uint16, uint8) {}
 int32 CPersonWorld::GetHeardFar(uint16 uiWho, uint16 uiOther) { return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)); }
 bool CPersonWorld::MayTakeFright(uint16) { return true; }

@@ -834,6 +834,7 @@ public:
 	virtual int32		GetShotFar(uint16 uiWho, uint16 uiAt);
 	virtual bool		IsShotClear(uint16 uiWho, uint16 uiAt);
 	virtual void		LeaveMarks(uint16 uiWho, uint16 uiAt, uint8 uiShots);
+	virtual void		Fired(uint16 uiWho, uint16 uiAt, uint8 uiWeapon);
 	virtual int32		GetHeardFar(uint16 uiWho, uint16 uiOther);
 	virtual bool		MayTakeFright(uint16 uiWho);
 	virtual bool		IsWithChild(uint16 uiWho);
@@ -917,7 +918,7 @@ public:
 	bool				MayBeAttacked(uint16 uiWho);
 	bool				Shoot(uint16 uiWho, uint16 uiAt);
 	uint8				GetCarried(uint16 uiWho);
-	uint8				GetInHand(uint16 uiWho);
+	virtual uint8		GetInHand(uint16 uiWho);
 	bool				IsOnDuty(uint16 uiWho);
 
 	size				NumLost(void) const;

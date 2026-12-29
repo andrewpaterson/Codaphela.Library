@@ -175,7 +175,7 @@ enum EPersonTask
 	PTA_StealCar,		//To drive it about, and leave it somewhere.
 	PTA_FetchCar,		//Their own, from where somebody left it.
 	PTA_GetDown,		//Where they are, while somebody shoots.
-	PTA_Aim,			//A gun, at somebody.
+	PTA_Aim,			//What they've drawn, at somebody.
 	PTA_Stunned,		//Off their feet, from a rubber bullet.
 	PTA_HoldOut,		//Against the police, with a heavy gun.
 	PTA_GiveUp,			//With their hands up.

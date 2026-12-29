@@ -218,6 +218,65 @@ static void TestShown(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A knife that's drawn in a fight is in their hand for a moment, and then it's away.  So is a robber's while they rob somebody.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestInHand(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SCrime					sCrime;
+	uint32					uiSeed;
+	uint16					ui;
+	int32					iDrawn;
+	int32					iAway;
+
+	iDrawn = 0;
+	iAway = 0;
+	for (uiSeed = 1; uiSeed <= ARMS_TRIES; uiSeed++)
+	{
+		pWorld = MakeArmedWorld(uiSeed, WE_Knife, 0);
+		pWorld->SetPlace(5, pWorld->GetCreature(5)->sHome);
+		AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0));
+		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->IsFighting(4)); ui++)
+		{
+			AssertInt(WE_None, pWorld->IsFighting(4) ? pWorld->GetInHand(4) : (uint8)WE_None);
+			pWorld->NextMinute();
+			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
+		}
+		if (pWorld->GetTaskOf(4) == PTA_Aim)
+		{
+			AssertInt(WE_Knife, pWorld->GetInHand(4));
+			AssertInt(WE_None, pWorld->GetInHand(0));
+			iDrawn++;
+			pWorld->Pass(5);
+			iAway += (pWorld->GetInHand(4) == WE_None) ? 1 : 0;
+		}
+		ORoot()->RemoveAll();
+	}
+	gcLogger.Info2("Of ", IntToString(ARMS_TRIES), " who fought with a knife on them ", IntToString(iDrawn), " drew it", NULL);
+	AssertTrue(iDrawn > ARMS_TRIES / 3);
+	AssertInt(iDrawn, iAway);
+
+	pWorld = MakeArmedWorld(3, WE_Knife, 0);
+	sCrime.Init(CRM_Mugging);
+	sCrime.uiWho = 4;
+	sCrime.uiAgainst = 0;
+	pWorld->BeginCrime(&sCrime);
+	AssertTrue(BeginAbout(&pWorld, 4, PTA_Mug, 0));
+	pWorld->FindCrimeBy(4)->uiState = CRS_Going;
+	AssertInt(WE_None, pWorld->GetInHand(4));
+	pWorld->FindCrimeBy(4)->uiState = CRS_At;
+	AssertInt(WE_Knife, pWorld->GetInHand(4));
+	pWorld->FindCrimeBy(4)->uiState = CRS_Away;
+	AssertInt(WE_None, pWorld->GetInHand(4));
+	pWorld = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Everybody near gets down or runs, but for whoever's asleep or at prayer, and the police.  A child gets down.  Far off, some run.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -388,6 +447,7 @@ void TestPersonWeapons(void)
 	TestWhoIsTouched();
 	TestShots();
 	TestShown();
+	TestInHand();
 	TestShotHeard();
 	TestBeaten();
 	TestArmedMugging();

@@ -580,7 +580,10 @@ Nobody who isn't grown ever has one.
   child gets down where they are, and so does whoever has a child with them, so that nobody loses anybody.
 
 A world says whether something solid's in the way (`IsShotClear`), how far off a shot's heard (`GetHeardFar`), who can't do
-anything about it (`MayTakeFright`), and what marks it leaves (`LeaveMarks`).
+anything about it (`MayTakeFright`), and what marks it leaves (`LeaveMarks`). It's told of every shot (`Fired`).
+
+`GetInHand` is what can be seen in somebody's hand: a robber's weapon while they rob somebody, and what anybody else has drawn.
+Whoever draws one stands there with it for a moment ([`PTA_Aim`]), whether it's a gun, a knife or a length of pipe.
 
 #### The law, and what the police carry
 
