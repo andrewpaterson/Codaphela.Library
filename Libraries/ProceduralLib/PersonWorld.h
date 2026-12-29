@@ -1113,6 +1113,7 @@ public:
 	size				NumStolen(void) const;
 	SStolenThing*		GetStolen(size uiStolen);
 	SStolenThing*		FindStolen(uint32 uiItem);
+	void				AddStolen(uint32 uiItem, uint16 uiBy, uint16 uiFrom, uint16 uiShop);
 
 	size				NumHurts(void) const;
 	SHurt*				GetHurt(size uiHurt);
@@ -1399,7 +1400,6 @@ protected:
 	void				ForgetPrison(uint16 uiWho);
 	void				ForgetLeftHome(uint16 uiHousehold);
 
-	void				AddStolen(uint32 uiItem, uint16 uiBy, uint16 uiFrom, uint16 uiShop);
 	void				PassStolen(void);
 	void				DropStolen(uint32 uiItem);
 	uint32				FindUnderCoat(uint32 uiShelf);
