@@ -184,6 +184,7 @@ enum EPersonTask
 	PTA_KeepStreets,	//Of their gang, with some of the others.
 	PTA_Protection,		//Money from a shop on those, for leaving it alone.
 	PTA_Avenge,			//Somebody of their gang, on whoever it's about.
+	PTA_AskRound,		//A detective, after a killing.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -224,6 +225,7 @@ enum EPersonAct
 	PAC_Steal,				//The first of CPersonWorld::DoTrouble's.
 	PAC_Hit,				//False if it can't come to a fight.
 	PAC_Tell,
+	PAC_Ask,				//Who did it.  False if nobody says.
 	PAC_Catch,				//False if they've got away.
 	PAC_Pack,				//Their part of the food, in a bag.  False if they aren't to move.
 	PAC_MoveIn,				//They live there from then on.  False if they can't any more.
@@ -331,6 +333,7 @@ enum EPersonAt
 	PAT_OwnCar,			//nor without theirs, that was stolen and has been found.
 	PAT_Back,			//Somewhere that whoever they keep back from can't get at them, or where they are if they can't anyway.
 	PAT_Corner,			//Where some of their gang stand about.  A task can't go on without one.
+	PAT_Asked,			//By whoever may have seen it, or where it was.  The same.
 	PAT_Own = CAT_Own + 64,
 };
 

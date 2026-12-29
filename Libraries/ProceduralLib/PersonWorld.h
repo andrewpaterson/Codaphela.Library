@@ -239,6 +239,7 @@ enum ECaseKind
 	CK_Gun,			//One was shown or fired.
 	CK_Defence,		//Something was used on somebody who was robbing them.
 	CK_Protection,	//A shop that wouldn't pay a gang had something broken, or its keeper was hit.
+	CK_Bribe,		//An officer was paid to look away.
 
 	CK_Num,
 };
@@ -729,6 +730,19 @@ enum EOwedState
 };
 
 
+//A killing that the police haven't been told who did.
+struct SInquiry
+{
+	SPlace	sPlace;
+	uint16	uiWho;			//Did it.
+	uint16	uiAgainst;
+	uint16	uiWitness;		//BEHAVIOUR_NONE if nobody saw it.
+	uint16	uiDetective;	//Who's off to ask, or BEHAVIOUR_NONE.
+	uint16	uiDay;			//When it was,
+	uint16	uiLast;			//and when anybody last asked.
+};
+
+
 //One gang is to pay another back for somebody.
 struct SOwed
 {
@@ -777,6 +791,7 @@ protected:
 	CArrayTemplate<uint16>		mauiFaced;		//By person, the minute that they last faced one of another gang.
 	CArrayTemplate<SFeud>		masFeuds;
 	CArrayTemplate<SOwed>		masOwed;
+	CArrayTemplate<SInquiry>	masInquiries;
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -834,7 +849,7 @@ public:
 	bool				MayGoToPrison(uint16 uiWho);
 	void				GoInside(SCase* psCase);
 	uint8				NumCases(void);
-	void				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
+	bool				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
 	SCase*				GetCase(uint8 uiCase);
@@ -882,6 +897,15 @@ public:
 	virtual void		TroubleAt(SPlace sPlace, uint8 uiKind);
 	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
+	virtual uint16		FindDetective(SPlace sTo);
+	virtual bool		IsLawKept(SPlace sPlace, uint8 uiKind);
+	virtual bool		LooksAway(uint16 uiOfficer, uint16 uiWho);
+	size				NumInquiries(void) const;
+	SInquiry*			GetInquiry(size uiInquiry);
+	bool				Ask(uint16 uiDetective);
+	void				DropCase(SCase* psCase);
+	void				AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind);
+	void				AddInquiry(uint16 uiWho, uint16 uiAgainst, uint16 uiWitness);
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest, bool bPrison);
 	virtual uint8		NumBooths(void);
 	virtual bool		FindCrime(SCrime* psDest);
@@ -1336,6 +1360,15 @@ protected:
 	void				ForgetTies(uint16 uiWho);
 	void				SettleDebts(SCreatureTie* psTie, uint16 uiWho);
 	void				ForgetInCase(size uiCase, uint16 uiWho);
+	void				MakeCase(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
+	void				DiedOfIt(uint16 uiWho);
+	bool				IsKeptQuiet(uint16 uiTells, uint16 uiWho);
+	void				ForgetInquiries(uint16 uiWho);
+	SInquiry*			FindInquiryOf(uint16 uiDetective);
+	bool				MayBeAsked(uint16 uiWho);
+	bool				FindToAsk(uint16 uiDetective, SPlace* psDest);
+	bool				IsInquiryOver(SInquiry* psInquiry);
+	void				PassInquiries(void);
 	uint16				FindHeir(uint16 uiWho);
 	void				HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers);
 	void				LeaveBehind(uint16 uiWho);

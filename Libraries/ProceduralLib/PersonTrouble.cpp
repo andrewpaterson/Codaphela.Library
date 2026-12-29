@@ -310,6 +310,10 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 		Tell(uiWho);
 		return true;
 	}
+	if (psStep->uiAct == PAC_Ask)
+	{
+		return Ask(uiWho);
+	}
 	if ((psStep->uiAct == PAC_Catch) && (uiThem != BEHAVIOUR_NONE) && (FindCaseOf(uiThem, CS_Caught) != NULL))
 	{
 		return (FindCaseOf(uiThem, CS_Caught)->uiMove != CM_Fetched) || BeginMove(FindCaseOf(uiThem, CS_Caught));		//They may be on the way already.
@@ -410,37 +414,95 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever knows of it means to tell the police, unless they're crooked or fond of who did it.
+//
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
+void CPersonWorld::MakeCase(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
+{
+	memset(psDest, 0, sizeof(SCase));
+	psDest->uiWho = uiWho;
+	psDest->uiAgainst = uiAgainst;
+	psDest->uiTells = uiTells;
+	psDest->uiOfficer = BEHAVIOUR_NONE;
+	psDest->sPlace = GetPlace(uiWho);
+	psDest->uiUntil = (uint16)(muiNow + SEEN_MOST);
+	psDest->uiKind = uiKind;
+	psDest->uiState = CS_Seen;
+	psDest->uiMove = CM_None;
+	psDest->uiEnforcer = BEHAVIOUR_NONE;
+	psDest->uiStand = SO_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever knows of it means to tell the police, unless they're crooked or fond of who did it, or too frightened of the gang they're in.  False if nobody
+// will.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
 {
 	SCase	sCase;
 
-	sCase.uiWho = uiWho;
-	sCase.uiAgainst = uiAgainst;
-	sCase.uiTells = uiTells;
-	sCase.uiOfficer = BEHAVIOUR_NONE;
-	sCase.sPlace = GetPlace(uiWho);
-	sCase.uiUntil = (uint16)(muiNow + SEEN_MOST);
-	sCase.uiKind = uiKind;
-	sCase.uiState = CS_Seen;
-	sCase.uiDays = 0;
-	sCase.uiMove = CM_None;
-	sCase.uiWaited = 0;
-	sCase.uiEnforcer = BEHAVIOUR_NONE;
-	sCase.uiStood = 0;
-	sCase.uiStand = SO_None;
-	sCase.uiHeldOn = 0;
-	sCase.uiTries = 0;
-	sCase.uiSpare = 0;
-	if ((sCase.uiTells == BEHAVIOUR_NONE) || (NumCases() >= CASES_MOST) || (mpTies->GetFeeling(sCase.uiTells, uiWho) >= TIE_LIKED))
+	if ((uiTells == BEHAVIOUR_NONE) || (NumCases() >= CASES_MOST) || (mpTies->GetFeeling(uiTells, uiWho) >= TIE_LIKED))
+	{
+		return false;
+	}
+	if ((uiTells != uiAgainst) && ((GetScaleSide(GetPerson(uiTells)->uiScales, PSC_Honest) == SS_Second) || IsKeptQuiet(uiTells, uiWho)))
+	{
+		return false;
+	}
+	MakeCase(&sCase, uiWho, uiAgainst, uiKind, uiTells);
+	masCases.Add(&sCase);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Something that the police know of already.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind)
+{
+	SCase	sCase;
+
+	if (NumCases() >= CASES_MOST)
 	{
 		return;
 	}
-	if ((sCase.uiTells == uiAgainst) || (GetScaleSide(GetPerson(sCase.uiTells)->uiScales, PSC_Honest) != SS_Second))
+	MakeCase(&sCase, uiWho, uiAgainst, uiKind, BEHAVIOUR_NONE);
+	sCase.uiState = CS_Told;
+	sCase.uiUntil = (uint16)(muiNow + SEND_MOST_VIOLENT);
+	masCases.Add(&sCase);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::DropCase(SCase* psCase) { masCases.RemoveAt((size)(psCase - masCases.Get(0))); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was only a wounding until now is a killing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::DiedOfIt(uint16 uiWho)
+{
+	SCase*	psCase;
+	uint8	ui;
+
+	for (ui = 0; ui < NumCases(); ui++)
 	{
-		masCases.Add(&sCase);
+		psCase = GetCase(ui);
+		if ((psCase->uiAgainst == uiWho) && (psCase->uiKind == CK_Wounding) && (psCase->uiState < CS_Caught))
+		{
+			psCase->uiKind = CK_Killing;
+		}
 	}
 }
 
@@ -579,6 +641,14 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 {
 	SCase*	psCase;
 
+	if ((FindCaseOf(uiWho, CS_Sent) != NULL) && LooksAway(uiOfficer, uiWho))
+	{
+		GetPerson(uiOfficer)->uiAtPost = muiNow;
+		psCase = FindCaseOf(uiWho, CS_Sent);
+		EndStand(psCase);
+		DropCase(psCase);
+		return false;
+	}
 	if ((FindCaseOf(uiWho, CS_Sent) == NULL) || !MayBeCaught(uiWho) || Resists(uiOfficer, uiWho))
 	{
 		return false;
@@ -659,7 +729,7 @@ void CPersonWorld::PassCases(void)
 			masCases.RemoveAt(ui);
 			continue;
 		}
-		if ((psCase->uiState == CS_Told) && !IsLaidLow(psCase))
+		if ((psCase->uiState == CS_Told) && !IsLaidLow(psCase) && IsLawKept(psCase->sPlace, psCase->uiKind))
 		{
 			psCase->uiOfficer = FindOfficer(psCase);
 			if (psCase->uiOfficer != BEHAVIOUR_NONE)

@@ -85,6 +85,7 @@ void CPersonWorld::Die(SHurt* psHurt)
 	masDead.Add(&sDead);
 	GetCreature(uiWho)->uiLife = CLF_Dead;
 	OweFor(uiWho);
+	DiedOfIt(uiWho);
 	GrieveFor(uiWho);
 	uiKeepsake = FindKeepsake(uiWho);
 	uiHeir = FindHeir(uiWho);
@@ -132,6 +133,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	ForgetPrison(uiWho);
 	LeaveBehind(uiWho);
 	LeaveGang(uiWho);
+	ForgetInquiries(uiWho);
 	ForgetTies(uiWho);
 	ForgetSorrows(uiWho, false);
 }

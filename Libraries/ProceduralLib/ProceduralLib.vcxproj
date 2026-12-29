@@ -72,6 +72,7 @@
     <ClCompile Include="PersonEstate.cpp" />
     <ClCompile Include="PersonGangs.cpp" />
     <ClCompile Include="PersonFeuds.cpp" />
+    <ClCompile Include="PersonInquiries.cpp" />
     <ClCompile Include="PersonGrief.cpp" />
     <ClCompile Include="PersonHurt.cpp" />
     <ClCompile Include="PersonLending.cpp" />

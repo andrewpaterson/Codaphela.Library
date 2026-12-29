@@ -374,7 +374,7 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the police are told, if anybody saw it.  Whoever was hurt can't go to them.  A gun that was bought is on the register, but whoever sees
-// somebody they don't know with a smuggled one may have nothing to tell.
+// somebody they don't know with a smuggled one may have nothing to tell.  When it's a killing and nobody does, the police ask round.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDefence)
@@ -382,6 +382,7 @@ void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDe
 	uint32	uiItem;
 	uint16	uiWitness;
 	uint8	uiKind;
+	bool	bUnknown;
 
 	uiKind = (uint8)(IsDead(uiOn) ? CK_Killing : CK_Wounding);
 	uiKind = bDefence ? (uint8)CK_Defence : uiKind;
@@ -391,20 +392,20 @@ void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDe
 		Resent(uiOn, uiWho, FIGHT_RESENTED, CTR_Fight);
 	}
 	uiWitness = FindWitness(uiWho, uiOn);
-	if (uiWitness == BEHAVIOUR_NONE)
-	{
-		return;
-	}
 	uiItem = FindWeapon(uiWho);
-	if ((uiWeapon >= WE_Pistol) && (uiItem != ITEM_NONE) && !IsRegistered(uiItem) && (mpTies->Find(uiWitness, uiWho) == NULL) && (Random(0, 99) < UNKNOWN_SHOOTER))
+	bUnknown = false;
+	if ((uiWitness != BEHAVIOUR_NONE) && (uiWeapon >= WE_Pistol) && (uiItem != ITEM_NONE) && !IsRegistered(uiItem) && (mpTies->Find(uiWitness, uiWho) == NULL))
 	{
-		return;
+		bUnknown = (Random(0, 99) < UNKNOWN_SHOOTER);
 	}
-	if (!bDefence)
+	if (!bDefence && !bUnknown && (uiWitness != BEHAVIOUR_NONE))
 	{
 		Resent(uiWitness, uiWho, FIGHT_RESENTED, CTR_Fight);
 	}
-	AddReport(uiWho, uiOn, uiKind, uiWitness);
+	if (!AddReport(uiWho, uiOn, uiKind, (uint16)(bUnknown ? BEHAVIOUR_NONE : uiWitness)) && (uiKind == CK_Killing))
+	{
+		AddInquiry(uiWho, uiOn, uiWitness);
+	}
 }
 
 
