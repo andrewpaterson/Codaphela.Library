@@ -582,6 +582,7 @@ public:
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetComing(uint16 uiOfficer, SPlace sTo);
 	virtual uint16		GetRunThere(uint16 uiWho, SPlace sTo);
+	virtual bool		IsMedicsPost(uint16 uiPost);
 	virtual bool		MayFight(uint16 uiWho);
 	virtual bool		MayPair(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsLetByBed(uint16 uiDwelling);

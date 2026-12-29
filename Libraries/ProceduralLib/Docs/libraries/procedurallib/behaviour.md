@@ -520,8 +520,9 @@ Each has an [`SHurt`]:
 | [`HS_Gone`] | Nobody has that number | Somebody new comes |
 
 Whoever's near runs to a telephone ([`PTA_CallAmbulance`]), and after 10 minutes the call's made whether they've got there
-or not. Then whoever's there soonest (`GetRunThere`) is sent: a medic with a post for [`PTA_StandReady`], or one of the
-police, who all know enough to keep somebody alive. A medic goes from a meal or a toilet too. `FetchHurt` is for a world
+or not. Then whoever's there soonest (`GetRunThere`) is sent: a medic, or one of the
+police, who all know enough to keep somebody alive. A medic is whoever has a post that `IsMedicsPost` says is one, which is
+one for [`PTA_StandReady`] unless the world has others too. They go from a meal or a toilet as well. `FetchHurt` is for a world
 that has something to fetch them with. In one that hasn't, they get up by themselves once the worst is over.
 
 Being healed costs money. Their household owes it, and pays it off with a quarter of what it has each week.

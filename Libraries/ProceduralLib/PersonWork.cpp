@@ -529,13 +529,14 @@ bool CPersonWorld::ClockOn(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // Once a day, each in a minute of their own.  A mark's forgotten after some days, and a post is lost by those who are never
-// there or live too far from it now, though not while they're out on a round for it.  Those with none hear of some from somebody, if
-// there's nowhere to ask.
+// there or live too far from it now, though not while they're out on a round for it.  A taxi's kept at home, so its driver never does.
+// Those with none hear of some from somebody, if there's nowhere to ask.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassDay(uint16 uiWho)
 {
 	SPost*	psPost;
+	bool	bFar;
 
 	if (GetCreature(uiWho)->uiUnwell != 0)
 	{
@@ -559,7 +560,8 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		return;
 	}
-	if (!KeepsPost(uiWho) && (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || (GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) > POST_FAR + EARLY_MOST)))
+	bFar = (psPost->uiTask != PTA_DriveTaxi) && (GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) > POST_FAR + EARLY_MOST);
+	if (!KeepsPost(uiWho) && (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || bFar))
 	{
 		LosePost(uiWho);
 	}

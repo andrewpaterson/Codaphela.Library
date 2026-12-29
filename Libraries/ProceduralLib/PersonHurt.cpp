@@ -419,6 +419,14 @@ uint16 CPersonWorld::GetRunThere(uint16 uiWho, SPlace sTo) { return GetDistance(
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether whoever has it goes to those who are badly hurt, wherever they are in their hours.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsMedicsPost(uint16 uiPost) { return GetPost(uiPost)->uiTask == PTA_StandReady; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The soonest there of those who are at work and have been sent to nobody: one of the police, who all know enough to keep somebody alive, or
 // for whoever's still alive a street medic too.  A medic goes from wherever they are in their hours, a meal or a toilet too.  BEHAVIOUR_NONE if
 // there's none near enough.
@@ -438,7 +446,7 @@ uint16 CPersonWorld::FindHelper(SHurt* psHurt, bool bMedic)
 	for (ui = 0; ui < NumPosts(); ui++)
 	{
 		psPost = GetPost(ui);
-		bReady = psPost->uiTask == PTA_StandReady;
+		bReady = IsMedicsPost(ui);
 		if (!(bReady ? bMedic : (psPost->uiDress == PDR_Police)) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psHurt->uiWho) || !(bReady ? IsDue(psPost->uiWho, 0) : IsWorking(psPost->uiWho)) || !MayHelp(psPost->uiWho) || IsOnCase(psPost->uiWho))
 		{
 			continue;
