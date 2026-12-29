@@ -31,6 +31,8 @@ enum EPersonArms
 	PAR_ToHead,
 	PAR_Reaching,
 	PAR_InPockets,
+	PAR_Folded,			//Hands together, low in front, and the head bowed.
+	PAR_Embracing,		//Round somebody who's as close as they can be.
 };
 
 
@@ -281,6 +283,8 @@ enum EPersonDress
 	PDR_Bed,
 	PDR_Prisoner,
 	PDR_Warder,
+	PDR_StreetMedic,
+	PDR_Mourning,
 
 	PDR_Num,
 };
