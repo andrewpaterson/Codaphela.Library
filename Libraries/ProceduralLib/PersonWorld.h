@@ -240,6 +240,8 @@ enum ECaseKind
 	CK_Defence,		//Something was used on somebody who was robbing them.
 	CK_Protection,	//A shop that wouldn't pay a gang had something broken, or its keeper was hit.
 	CK_Bribe,		//An officer was paid to look away.
+	CK_HomeRobbery,
+	CK_BankRobbery,
 
 	CK_Num,
 };
@@ -308,6 +310,8 @@ enum ECrimeKind
 	CRM_CarTheft,
 	CRM_Protection,	//A town says when.
 	CRM_Revenge,	//For somebody of their gang.  SCrime::uiWhat is how many times it's gone to and fro.
+	CRM_HomeRobbery,	//Those from here on are an SJob's and not an SCrime's.
+	CRM_BankRobbery,
 
 	CRM_Num,
 };
@@ -350,6 +354,71 @@ struct SCrime
 };
 
 DATA_OF_FIXED_WIDTH(SCrime, 18);
+
+
+//What somebody does in a job that several do together.
+enum EJobPart
+{
+	JP_Leads,
+	JP_Covers,		//Goes in as well.
+	JP_LooksOut,
+	JP_Drives,
+
+	JP_Num,
+};
+
+
+enum EJobState
+{
+	JS_Gathers,		//They meet by the door.
+	JS_GoesIn,
+	JS_At,
+	JS_Away,
+};
+
+
+//What they go to a home for.
+enum EJobWhy
+{
+	JW_Cash,
+	JW_Ornament,
+	JW_Unpaid,		//Somebody there won't pay for their shop to be left alone.
+};
+
+
+struct SJobHand
+{
+	uint16	uiWho;	//BEHAVIOUR_NONE for nobody.
+	uint8	uiPart;	//EJobPart.
+	uint8	uiPad;
+};
+
+
+#define JOB_HANDS			6
+#define JOB_STEP_WAITS		1		//Which step of a crew's task they wait for the others in.
+
+
+struct SJob
+{
+	SPlace		sPlace;		//Where it's done.
+	uint16		uiWhat;		//The town's number for what that is.
+	uint16		uiAgainst;	//BEHAVIOUR_NONE if it isn't done to one person.
+	uint16		uiUntil;	//When its state's over.
+	uint16		uiCar;		//That they get away in, or BEHAVIOUR_NONE.
+	uint8		uiKind;		//ECrimeKind.
+	uint8		uiState;	//EJobState.
+	uint8		uiGang;
+	uint8		uiWhy;		//EJobWhy.
+	uint8		uiHow;		//They got in, an EWayIn.
+	uint8		uiPad;
+	SJobHand	asHands[JOB_HANDS];
+
+	void		Init(uint8 uiSetKind);
+	bool		Add(uint16 uiWho, uint8 uiPart);
+	uint8		NumHands(void) const;
+	SJobHand*	Find(uint16 uiWho);
+	uint16		GetHand(uint8 uiPart) const;
+};
 
 
 //Somebody who was robbed not long ago.
@@ -396,6 +465,8 @@ DATA_OF_FIXED_WIDTH(SCrimeRecord, 6);
 #define CMK_Loot		0x08	//They've something at home that they stole and mean to sell.
 #define CMK_Prison		0x10	//They're in it, or
 #define CMK_Visits		0x20	//are to see somebody there today.
+#define CMK_Job			0x40	//They're in on one with others.
+#define CMK_Awake		0x80	//They were held up in their own home, and sleep badly.
 
 
 //Somebody who's in prison, from when they've got there.
@@ -792,6 +863,7 @@ protected:
 	CArrayTemplate<SFeud>		masFeuds;
 	CArrayTemplate<SOwed>		masOwed;
 	CArrayTemplate<SInquiry>	masInquiries;
+	CArrayTemplate<SJob>		masJobs;
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -897,6 +969,20 @@ public:
 	virtual void		TroubleAt(SPlace sPlace, uint8 uiKind);
 	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
+	virtual bool		FindJob(SJob* psDest);
+	virtual bool		IsJobOn(SJob* psJob);
+	virtual uint8		OpenForJob(SJob* psJob);
+	virtual void		JobGoesIn(SJob* psJob);
+	virtual void		JobIsAway(SJob* psJob);
+	virtual void		FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest);
+	virtual void		TakeForJob(SJob* psJob);
+	virtual bool		StartJobCar(uint16 uiWho);
+	size				NumCrewJobs(void) const;
+	SJob*				GetCrewJob(size uiJob);
+	SJob*				FindJobOf(uint16 uiWho);
+	void				BeginJob(SJob* psJob);
+	uint16				GetHeldHome(SJob* psJob);
+	bool				SleepsBadly(uint16 uiWho);
 	virtual uint16		FindDetective(SPlace sTo);
 	virtual bool		IsLawKept(SPlace sPlace, uint8 uiKind);
 	virtual bool		LooksAway(uint16 uiOfficer, uint16 uiWho);
@@ -1328,6 +1414,7 @@ protected:
 	bool				OpenUp(SCrime* psCrime);
 	bool				Ransack(SCrime* psCrime);
 	int32				TakeDearest(SCrime* psCrime, uint32 uiHolder, uint8 uiSize, int32 iMost);
+	int32				TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, uint32 uiHolder, uint8 uiSize, int32 iMost);
 	void				ShareLoot(SCrime* psCrime, uint16 uiMoney);
 	bool				IsWalkedInOn(SCrime* psCrime);
 	void				PassBurgled(void);
@@ -1360,6 +1447,19 @@ protected:
 	void				ForgetTies(uint16 uiWho);
 	void				SettleDebts(SCreatureTie* psTie, uint16 uiWho);
 	void				ForgetInCase(size uiCase, uint16 uiWho);
+	bool				TryJob(uint8 uiKind);
+	void				FindJobWant(uint16 uiWho, SWant* psWant);
+	bool				IsEnoughOfJob(uint16 uiWho, uint16 uiTask);
+	bool				KeepCrew(SJob* psJob);
+	bool				IsReadyForJob(uint16 uiWho);
+	bool				GoInTogether(SJob* psJob);
+	bool				MayBeHeldUp(uint16 uiWho);
+	void				HoldEverybody(SJob* psJob);
+	void				ShareJob(SJob* psJob, int32 iMoney);
+	void				GetAwayWithIt(SJob* psJob);
+	bool				PassJob(SJob* psJob);
+	void				PassJobs(void);
+	void				ForgetJobs(uint16 uiWho);
 	void				MakeCase(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	void				DiedOfIt(uint16 uiWho);
 	bool				IsKeptQuiet(uint16 uiTells, uint16 uiWho);

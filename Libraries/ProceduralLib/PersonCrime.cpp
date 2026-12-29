@@ -54,7 +54,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //How much of something there is in a big town.
 struct SCrimeTerms
 {
-	uint8	uiADay;			//That are tried.
+	uint8	uiADay;			//That are tried,
+	uint8	uiOneIn;		//or one of them in so many days.
 	uint8	auiParts[MINUTES_IN_DAY / CRIME_PART_MINUTES];		//When, in CRIME_PARTS-ths of the day's.
 	uint8	uiMinutes;		//That they'd try for.
 };
@@ -62,12 +63,14 @@ struct SCrimeTerms
 
 static const SCrimeTerms gasCrimes[CRM_Num] =
 {
-	{ 11,	{ 6, 0, 1, 1, 3, 9 },	60 },		//Two in three come off.
-	{ 20,	{ 0, 0, 5, 7, 7, 1 },	60 },		//Four in five do.
-	{ 8,	{ 1, 0, 6, 6, 3, 4 },	120 },		//Three in four do.
-	{ 4,	{ 7, 1, 1, 1, 2, 8 },	90 },		//The same.
-	{ 0,	{ 0, 0, 5, 10, 5, 0 },	90 },
-	{ 0,	{ 0, 0, 0, 5, 5, 10 },	60 },
+	{ 11,	1,	{ 6, 0, 1, 1, 3, 9 },	60 },		//Two in three come off.
+	{ 20,	1,	{ 0, 0, 5, 7, 7, 1 },	60 },		//Four in five do.
+	{ 8,	1,	{ 1, 0, 6, 6, 3, 4 },	120 },		//Three in four do.
+	{ 4,	1,	{ 7, 1, 1, 1, 2, 8 },	90 },		//The same.
+	{ 0,	1,	{ 0, 0, 5, 10, 5, 0 },	90 },
+	{ 0,	1,	{ 0, 0, 0, 5, 5, 10 },	60 },
+	{ 1,	2,	{ 1, 0, 0, 0, 9, 10 },	0 },
+	{ 1,	7,	{ 0, 0, 13, 7, 0, 0 },	0 },
 };
 
 
@@ -99,6 +102,8 @@ static const SSentence gaasSentences[CK_Num][SENTENCES] =
 	{ { 120, 0, 0, 0, 0 },	{ 120, 0, 0, 0, 0 },	{ 0, 0, 0, 3, 6 } },
 	{ { 0, 10, 20, 0, 0 },	{ 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 12 } },
 	{ { 0, 0, 0, 10, 16 },	{ 0, 0, 0, 16, 24 },	{ 0, 0, 0, 24, 40 } },
+	{ { 0, 0, 0, 10, 16 },	{ 0, 0, 0, 16, 24 },	{ 0, 0, 0, 24, 40 } },
+	{ { 0, 0, 0, 16, 26 },	{ 0, 0, 0, 26, 40 },	{ 0, 0, 0, 40, 60 } },
 };
 
 
@@ -193,8 +198,19 @@ void CPersonWorld::MarkCrimes(void)
 	SCrime*		psCrime;
 	SRobbed*	psRobbed;
 	size		ui;
+	size		uiHand;
 
 	mauiCrimeMarks.Zero();
+	for (ui = 0; ui < masJobs.NumElements(); ui++)
+	{
+		for (uiHand = 0; uiHand < JOB_HANDS; uiHand++)
+		{
+			if (masJobs.Get(ui)->asHands[uiHand].uiWho != BEHAVIOUR_NONE)
+			{
+				*mauiCrimeMarks.Get(masJobs.Get(ui)->asHands[uiHand].uiWho) |= CMK_Job;
+			}
+		}
+	}
 	for (ui = 0; ui < masCrimes.NumElements(); ui++)
 	{
 		psCrime = masCrimes.Get(ui);
@@ -207,7 +223,7 @@ void CPersonWorld::MarkCrimes(void)
 	for (ui = 0; ui < masRobbed.NumElements(); ui++)
 	{
 		psRobbed = masRobbed.Get(ui);
-		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None)) ? CMK_Unsafe : 0));
+		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
 	}
 	for (ui = 0; ui < masPrisoners.NumElements(); ui++)
 	{
@@ -317,7 +333,7 @@ bool CPersonWorld::IsCrimeDue(uint8 uiKind)
 
 	psTerms = &gasCrimes[uiKind];
 	uiChance = (uint32)NumWhos() * psTerms->uiADay * psTerms->auiParts[muiMinute / CRIME_PART_MINUTES];
-	return HashMix32(muiSeed * 31 + ((uint32)muiDay * MINUTES_IN_DAY + muiMinute) * CRM_Num + uiKind) % ((uint32)CRIME_PEOPLE * CRIME_PARTS * CRIME_PART_MINUTES) < uiChance;
+	return HashMix32(muiSeed * 31 + ((uint32)muiDay * MINUTES_IN_DAY + muiMinute) * CRM_Num + uiKind) % ((uint32)CRIME_PEOPLE * CRIME_PARTS * CRIME_PART_MINUTES * psTerms->uiOneIn) < uiChance;
 }
 
 
@@ -330,6 +346,10 @@ bool CPersonWorld::TryCrime(uint8 uiKind)
 {
 	SCrime	sCrime;
 
+	if (uiKind >= CRM_HomeRobbery)
+	{
+		return TryJob(uiKind);
+	}
 	sCrime.Init(uiKind);
 	if (!FindCrime(&sCrime))
 	{
@@ -365,6 +385,7 @@ void CPersonWorld::BeginCrime(SCrime* psCrime)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::FindCrime(SCrime*) { return false; }
+bool CPersonWorld::StartJobCar(uint16) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -378,7 +399,7 @@ bool CPersonWorld::IsFreeForCrime(uint16 uiWho)
 	SDoing*		psDoing;
 
 	psCreature = GetCreature(uiWho);
-	if ((psCreature->uiAge != CAG_Grown) || (psCreature->uiLife != CLF_Well) || (psCreature->uiUnwell != 0) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (*mauiCrimeMarks.Get(uiWho) & CMK_Crime) || (GetSadness(uiWho) != 0))
+	if ((psCreature->uiAge != CAG_Grown) || (psCreature->uiLife != CLF_Well) || (psCreature->uiUnwell != 0) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((*mauiCrimeMarks.Get(uiWho) & (CMK_Crime | CMK_Job)) != 0) || (GetSadness(uiWho) != 0))
 	{
 		return false;
 	}
@@ -502,7 +523,7 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 {
-	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection, PTA_Avenge };
+	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection, PTA_Avenge, PTA_Job, PTA_Job };
 	SCrime*				psCrime;
 	SWant				sWant;
 	bool				bDoes;
@@ -570,6 +591,14 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 	if (psStep->uiAct == PAC_SellStolen)
 	{
 		return SellStolen(uiWho);
+	}
+	if (psStep->uiAct == PAC_JobCar)
+	{
+		return StartJobCar(uiWho);
+	}
+	if ((psStep->uiAct == PAC_Stow) && (FindJobOf(uiWho) != NULL))
+	{
+		return Unpack(uiWho) || PutAway(uiWho);
 	}
 	if (psCrime == NULL)
 	{

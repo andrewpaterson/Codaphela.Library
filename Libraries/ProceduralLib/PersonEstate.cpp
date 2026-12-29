@@ -134,6 +134,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	LeaveBehind(uiWho);
 	LeaveGang(uiWho);
 	ForgetInquiries(uiWho);
+	ForgetJobs(uiWho);
 	ForgetTies(uiWho);
 	ForgetSorrows(uiWho, false);
 }

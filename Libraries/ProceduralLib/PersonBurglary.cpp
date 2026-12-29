@@ -189,6 +189,12 @@ bool CPersonWorld::Ransack(SCrime* psCrime)
 //////////////////////////////////////////////////////////////////////////
 int32 CPersonWorld::TakeDearest(SCrime* psCrime, uint32 uiHolder, uint8 uiSize, int32 iMost)
 {
+	return TakeDearestOf(psCrime->uiWho, psCrime->uiAgainst, (psCrime->uiAgainst == BEHAVIOUR_NONE) ? psCrime->uiWhat : (uint16)BEHAVIOUR_NONE, uiHolder, uiSize, iMost);
+}
+
+
+int32 CPersonWorld::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, uint32 uiHolder, uint8 uiSize, int32 iMost)
+{
 	SThingTerms	sTerms;
 	uint32		uiItem;
 	uint32		uiBest;
@@ -210,11 +216,11 @@ int32 CPersonWorld::TakeDearest(SCrime* psCrime, uint32 uiHolder, uint8 uiSize, 
 			return iTaken;
 		}
 		uiOwner = mpItems->GetOwner(uiBest);
-		if (!mpItems->PickUp(uiBest, psCrime->uiWho))
+		if (!mpItems->PickUp(uiBest, uiBy))
 		{
 			return iTaken;
 		}
-		AddStolen(uiBest, psCrime->uiWho, (uiOwner != ITEM_NO_OWNER) ? uiOwner : psCrime->uiAgainst, (psCrime->uiAgainst == BEHAVIOUR_NONE) ? psCrime->uiWhat : (uint16)BEHAVIOUR_NONE);
+		AddStolen(uiBest, uiBy, (uiOwner != ITEM_NO_OWNER) ? uiOwner : uiAgainst, uiShop);
 	}
 	return iTaken;
 }

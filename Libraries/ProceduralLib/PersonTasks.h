@@ -185,6 +185,10 @@ enum EPersonTask
 	PTA_Protection,		//Money from a shop on those, for leaving it alone.
 	PTA_Avenge,			//Somebody of their gang, on whoever it's about.
 	PTA_AskRound,		//A detective, after a killing.
+	PTA_Job,			//Going in somewhere with others, to rob whoever's there.
+	PTA_JobOutside,		//Looking out for them,
+	PTA_JobDrive,		//or having a car ready.
+	PTA_HeldUp,			//Standing still until they've gone.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -275,6 +279,7 @@ enum EPersonAct
 	PAC_LeaveCar,
 	PAC_Protection,			//They're paid, or do something about it (CPersonWorld::AskProtection).  False if there's nobody there.
 	PAC_Avenge,				//Whatever they have is used on them (CPersonWorld::Avenge).  False if they aren't there.
+	PAC_JobCar,				//Somebody else's, for a crew to get away in.  False if they can't.
 	PAC_SellStolen,			//False if the shop hasn't room for it.
 	PAC_EndVisit,			//To somebody in prison.
 	PAC_Own = CAC_Own + 128,
@@ -333,6 +338,10 @@ enum EPersonAt
 	PAT_OwnCar,			//nor without theirs, that was stolen and has been found.
 	PAT_Back,			//Somewhere that whoever they keep back from can't get at them, or where they are if they can't anyway.
 	PAT_Corner,			//Where some of their gang stand about.  A task can't go on without one.
+	PAT_ByJob,			//By the door of where a crew's to go in,
+	PAT_InJob,			//and inside.
+	PAT_JobCar,			//By the car that's for them.
+	PAT_GetAway,		//Where they've got away.
 	PAT_Asked,			//By whoever may have seen it, or where it was.  The same.
 	PAT_Own = CAT_Own + 64,
 };
@@ -407,6 +416,7 @@ uint16	GetTaskOffered(uint16 uiTask);
 bool	IsCarTask(uint16 uiTask);
 bool	IsFindTask(uint16 uiTask);
 bool	IsCrimeTask(uint16 uiTask);
+bool	IsJobTask(uint16 uiTask);
 bool	IsTaskSacred(uint16 uiTask);
 
 

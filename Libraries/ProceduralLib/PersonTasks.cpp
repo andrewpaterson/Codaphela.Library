@@ -804,6 +804,42 @@ static const STaskStep gasPersonAvenge[] =
 };
 
 
+static const STaskStep gasPersonJob[] =
+{
+	{ TA_Go,	PAT_ByJob,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	180 },		//Until they're all there.
+	{ TA_Go,	PAT_InJob,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	60 },		//Until they've what they came for.
+	{ TA_Go,	PAT_GetAway,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	7,	0,	0 },
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	7,	0,	0 },
+	{ PAC_Stow,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	7,	TS_LAST,	2 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonJobOutside[] =
+{
+	{ TA_Go,	PAT_ByJob,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	180 },
+	{ TA_Go,	PAT_GetAway,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonJobDrive[] =
+{
+	{ TA_Go,	PAT_JobCar,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_JobCar,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	180 },
+	{ TA_Go,	PAT_GetAway,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonHeldUp[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	30 },
+};
+
+
 static const STaskStep gasPersonAskRound[] =
 {
 	{ TA_Go,	PAT_Asked,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1510,6 +1546,10 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "asking a shop for money",	TASK_STEPS(gasPersonProtection) },
 	{ "paying somebody back",	TASK_STEPS(gasPersonAvenge) },
 	{ "asking round",	TASK_STEPS(gasPersonAskRound) },
+	{ "robbing somewhere with others",	TASK_STEPS(gasPersonJob) },
+	{ "looking out for the others",	TASK_STEPS(gasPersonJobOutside) },
+	{ "waiting with a car",	TASK_STEPS(gasPersonJobDrive) },
+	{ "held up",	TASK_STEPS(gasPersonHeldUp) },
 };
 
 
@@ -1678,6 +1718,10 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_Protection:
 	case PTA_Avenge:
 	case PTA_AskRound:
+	case PTA_Job:
+	case PTA_JobOutside:
+	case PTA_JobDrive:
+	case PTA_HeldUp:
 		return true;
 	default:
 		return false;
@@ -1808,7 +1852,8 @@ bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == P
 // By whoever's at something that the police would want them for, until they're away from it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsCrimeTask(uint16 uiTask) { return (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar) || (uiTask == PTA_Protection) || (uiTask == PTA_Avenge); }
+bool IsJobTask(uint16 uiTask) { return (uiTask == PTA_Job) || (uiTask == PTA_JobOutside) || (uiTask == PTA_JobDrive); }
+bool IsCrimeTask(uint16 uiTask) { return IsJobTask(uiTask) || (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar) || (uiTask == PTA_Protection) || (uiTask == PTA_Avenge); }
 
 
 //////////////////////////////////////////////////////////////////////////

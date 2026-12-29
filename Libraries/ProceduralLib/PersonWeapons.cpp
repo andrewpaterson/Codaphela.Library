@@ -216,7 +216,7 @@ uint8 CPersonWorld::GetInHand(uint16 uiWho)
 	uint16	uiTask;
 
 	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
-	if ((uiTask == PTA_Avenge) && (mpSteps->Get(uiWho)->uiStep > 0))
+	if (((uiTask == PTA_Avenge) && (mpSteps->Get(uiWho)->uiStep > 0)) || ((uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep > JOB_STEP_WAITS) && (mpSteps->Get(uiWho)->uiStep <= JOB_STEP_WAITS + 2)))
 	{
 		return GetWeapon(uiWho);
 	}
@@ -263,6 +263,10 @@ bool CPersonWorld::IsDefending(uint16 uiWho, uint16 uiOn)
 {
 	SCrime*	psCrime;
 
+	if ((FindJobOf(uiOn) != NULL) && (FindJobOf(uiOn)->uiState == JS_At) && (mpSteps->Get(uiOn)->sWant.uiTask == PTA_Job))
+	{
+		return true;
+	}
 	psCrime = FindCrimeBy(uiOn);
 	if ((psCrime == NULL) || (psCrime->uiAgainst == BEHAVIOUR_NONE))
 	{

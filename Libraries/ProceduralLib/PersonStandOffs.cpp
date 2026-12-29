@@ -139,7 +139,7 @@ void CPersonWorld::FireRubber(uint16 uiOfficer, uint16 uiWho)
 	SWant	sWant;
 
 	psCase = FindCaseOf(uiWho, CS_Sent);
-	if ((psCase == NULL) || !((psCase->uiKind == CK_Mugging) || (psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing) || (psCase->uiKind == CK_Gun)))
+	if ((psCase == NULL) || ((psCase->uiKind != CK_Mugging) && !IsViolentCase(psCase)))
 	{
 		return;
 	}
@@ -155,10 +155,10 @@ void CPersonWorld::FireRubber(uint16 uiOfficer, uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether it's for badly hurting or killing somebody, or having a gun out.
+// Whether it's for badly hurting or killing somebody, having a gun out, or robbing a home or a bank with others.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsViolentCase(SCase* psCase) { return (psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing) || (psCase->uiKind == CK_Gun); }
+bool CPersonWorld::IsViolentCase(SCase* psCase) { return (psCase->uiKind == CK_HomeRobbery) || (psCase->uiKind == CK_BankRobbery) || (psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing) || (psCase->uiKind == CK_Gun); }
 
 
 //////////////////////////////////////////////////////////////////////////
