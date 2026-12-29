@@ -68,6 +68,7 @@ enum EPersonTieReason
 	PTR_Stole,
 	PTR_Gift,
 	PTR_Kept,		//What was lent.
+	PTR_SameWay,	//They go the same way day after day.
 	PTR_End,
 };
 

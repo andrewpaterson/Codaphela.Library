@@ -1163,6 +1163,8 @@ static void TestPersonAtStation(void)
 		AssertTrue(IsTaskOutdoors(auiTasks[iTask]));
 		AssertTrue(IsTaskOutdoors(PTA_TakeTrain));
 		AssertFalse(IsWorkTask(PTA_TakeTrain));
+		AssertTrue(IsTaskOutdoors(PTA_Busk));
+		AssertFalse(IsWorkTask(PTA_Busk));
 
 		AssertTrue(BeginTask(&pWorld, 5, auiTasks[iTask], ITEM_NONE));
 		iAway = 0;

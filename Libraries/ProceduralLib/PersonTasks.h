@@ -158,6 +158,7 @@ enum EPersonTask
 	PTA_SellTickets,	//To whoever goes by, for as long as their shift is.
 	PTA_MindPlatform,	//By their post until whoever knows the way has them up on it, and again after that.
 	PTA_TakeTrain,		//Out of the town, that they were only visiting.  They're had up on the platform too.
+	PTA_Busk,			//They sing by a station, for what those who go by give them.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -281,6 +282,7 @@ enum EPersonAt
 	PAT_Spot,			//Where whoever they grieve for died,
 	PAT_Rest,			//and where they rest.  A task can't go on without either.
 	PAT_BusStop,		//Where they take over the bus that they drive.  The same.
+	PAT_Pitch,			//Where somebody sings for coins.  A task can't go on without one.
 	PAT_Own = CAT_Own + 64,
 };
 
