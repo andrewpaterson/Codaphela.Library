@@ -129,6 +129,10 @@ enum EPersonTask
 	PTA_TakeThing,		//A present, or what was lent to them, to whoever owns it.
 	PTA_BorrowThing,	//From a friend at home.
 	PTA_Mend,			//What's broken, at somebody's home or in a works.
+	PTA_AwaitAmbulance,	//Lying down.
+	PTA_BeCarried,		//On a stretcher, by whoever came for them.
+	PTA_CallAmbulance,	//For somebody they live with.
+	PTA_CallAndAwait,	//One for themselves, and then lying down.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -185,6 +189,7 @@ enum EPersonAct
 	PAC_Lunch,				//Whoever's hungry eats what they brought with them.
 	PAC_Collect,			//A sack of what's in the bins there (CPersonWorld::Collect).
 	PAC_TakeFare,			//Whoever's waiting for them comes along.  False if they aren't there.
+	PAC_PutDown,			//Whoever they've on a stretcher, where that's to be.
 	PAC_TakeFind,			//The first of CPersonWorld::DoLosing's: into their hands.  False if somebody else has it.
 	PAC_HandIn,				//The police keep it.
 	PAC_FetchLost,			//It's in their hands again.  False if it isn't there.
@@ -194,6 +199,7 @@ enum EPersonAct
 	PAC_GiveThing,			//It's its owner's home's.
 	PAC_BorrowThing,
 	PAC_Mend,				//It works again, and is paid for (CPersonWorld::Mend).  False if it can't be.
+	PAC_CallHelp,			//An ambulance, by telephone.
 	PAC_Own = CAC_Own + 64,
 };
 
@@ -234,6 +240,7 @@ enum EPersonAt
 	PAT_Police,			//nor without a police station: where they'd stand in it.
 	PAT_TheirHome,		//Of whomever they want.
 	PAT_Broken,			//By what they've to mend.  A task can't go on without it.
+	PAT_Phone,			//The nearest telephone, or one of the police if they're nearer.
 	PAT_Own = CAT_Own + 64,
 };
 
@@ -288,6 +295,7 @@ bool	IsFareTask(uint16 uiTask);
 bool	IsDressTask(uint16 uiTask);
 bool	IsTaskIdle(uint16 uiTask);
 bool	IsTaskAtRest(uint16 uiTask);
+bool	IsAwaitingAmbulanceTask(uint16 uiTask);
 bool	IsArrestTask(uint16 uiTask);
 bool	IsDressForOut(uint8 uiDress);
 bool	IsTaskOutdoors(uint16 uiTask);

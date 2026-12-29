@@ -96,6 +96,7 @@ enum EPersonDuty
 	PDU_Lent,		//They've something that was only lent to them.
 	PDU_Borrow,		//A friend has something that they'd like to use.
 	PDU_Mend,		//Something's broken, and they're who sees to that.
+	PDU_Help,		//Somebody they live with needs an ambulance.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -429,6 +430,7 @@ public:
 	void				FindWant(uint16 uiWho, SWant* psWant) override;
 
 	virtual uint16		GetPrice(uint32 uiOffer);
+	uint16				GetPriceFor(uint16 uiWho, uint32 uiOffer);
 	virtual bool		IsServed(uint16 uiWho);
 	virtual uint32		FindBedToRest(uint16 uiWho);
 	virtual bool		DressFor(uint16 uiWho, uint8 uiDress);
@@ -443,6 +445,7 @@ public:
 	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest);
+	virtual uint16		GetComing(uint16 uiOfficer, SPlace sTo);
 	virtual bool		MayFight(uint16 uiWho);
 	virtual bool		MayPair(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsLetByBed(uint16 uiDwelling);
@@ -454,6 +457,8 @@ public:
 	virtual void		Deliver(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
 	virtual bool		TakeFare(uint16 uiWho);
+	virtual void		PutDownFare(uint16 uiWho);
+	virtual void		CallHelp(uint16 uiWho);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
 	virtual bool		IsCarToSell(uint16 uiHousehold);
 	virtual bool		IsTimeToBuyCar(uint16 uiHousehold);
@@ -653,6 +658,7 @@ protected:
 	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
 	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
 	void				Tell(uint16 uiWho);
+	bool				IsInCare(uint16 uiWho);
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	uint16				FindOfficer(SCase* psCase);
 	void				PassCases(void);

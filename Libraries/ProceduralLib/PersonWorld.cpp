@@ -66,6 +66,7 @@ const char* const gaszPersonDuties[] =
 	"it was only lent to them",
 	"a friend has something they'd like to use",
 	"there's something to mend",
+	"somebody's very ill",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -1098,6 +1099,26 @@ uint16 CPersonWorld::GetPrice(uint32 uiOffer)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever's in a ward pays what they have, if it's less.  Nobody's put out of bed for that.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetPriceFor(uint16 uiWho, uint32 uiOffer)
+{
+	uint16	uiPrice;
+	int32	iMoney;
+
+	uiPrice = GetPrice(uiOffer);
+	iMoney = mpHouseholds->Get(GetPerson(uiWho)->uiHousehold)->iMoney;
+	if ((mpSteps->Get(uiWho)->sWant.uiTask != PTA_LieInWard) || (iMoney >= (int32)uiPrice))
+	{
+		return uiPrice;
+	}
+	return (iMoney > 0) ? (uint16)iMoney : (uint16)0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 const STaskKind* CPersonWorld::GetTask(uint16 uiTask)
@@ -1161,6 +1182,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Yard:
 		return true;
 	case PAT_SeatByThem:
+	case PAT_Phone:
 		psAt->sPlace = GetPlace(uiWho);
 		return true;
 	case PAT_Stop:
@@ -1213,7 +1235,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_DressForPost:
 		return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && DressFor(uiWho, GetPost(GetPerson(uiWho)->uiPost)->uiDress);
 	case PAC_Pay:
-		return (uiOffer != ITEM_NONE) && PayFor(uiWho, GetPrice(uiOffer));
+		return (uiOffer != ITEM_NONE) && PayFor(uiWho, GetPriceFor(uiWho, uiOffer));
 	case PAC_ClockOn:
 		return ClockOn(uiWho);
 	case PAC_AskForWork:
@@ -1257,6 +1279,9 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return Collect(uiWho);
 	case PAC_TakeFare:
 		return TakeFare(uiWho);
+	case PAC_PutDown:
+		PutDownFare(uiWho);
+		return true;
 	case PAC_Mend:
 		return Mend(uiWho);
 	case PAC_Lunch:
@@ -1273,6 +1298,9 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return TakeUp(uiWho);
 	case PAC_SetDown:
 		SetDown(uiWho);
+		return true;
+	case PAC_CallHelp:
+		CallHelp(uiWho);
 		return true;
 	default:
 		if ((psStep->uiAct >= PAC_ServeDrink) && (psStep->uiAct <= PAC_Mix))
@@ -1426,10 +1454,19 @@ void CPersonWorld::Deliver(uint16 uiWho) { GetPerson(uiWho)->uiAtPost = muiNow; 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They've called an ambulance, that a town may have.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::CallHelp(uint16 uiWho) { }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether whoever's to be driven is with them.  Nobody is where nobody drives.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::TakeFare(uint16 uiWho) { return false; }
+void CPersonWorld::PutDownFare(uint16) {}
 
 
 //////////////////////////////////////////////////////////////////////////

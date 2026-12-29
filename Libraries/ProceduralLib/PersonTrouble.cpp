@@ -35,7 +35,7 @@
 #define STEAL_RESENTED		-70
 #define SEEN_RESENTED		-15
 #define POOR				12
-#define SEEN_MOST			30		//Minutes in which whoever saw it tells the police, or lets it be,
+#define SEEN_MOST			60		//Minutes in which whoever saw it gets to a telephone and tells the police, or lets it be,
 #define SEND_MOST			60		//that the police look for one of their own to send,
 #define CHASE_MOST			240		//and that they're after somebody for.
 #define OFFICER_FAR			120		//Minutes.
@@ -452,7 +452,7 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 		{
 			bBusy = bBusy || ((GetCase(uiCase)->uiOfficer == psPost->uiWho) && (GetCase(uiCase)->uiState != CS_Caught));
 		}
-		uiFar = GetDistance(psPost->uiWho, GetPlace(psPost->uiWho), GetPlace(psCase->uiWho));
+		uiFar = GetComing(psPost->uiWho, GetPlace(psCase->uiWho));
 		if (!bBusy && (uiFar < uiNearest))
 		{
 			uiFound = psPost->uiWho;
@@ -465,7 +465,21 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Into a cell for some hours, or fined on the spot if there's none.  The day's work isn't
+// Whether they're so ill that they wait for an ambulance, or are in it or in a ward.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsInCare(uint16 uiWho)
+{
+	uint16	uiTask;
+
+	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	return IsAwaitingAmbulanceTask(uiTask) || (uiTask == PTA_BeCarried) || (uiTask == PTA_LieInWard);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Into a cell for some hours, or fined on the spot if there's none or they're that ill.  The day's work isn't
 // counted against the officer.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -479,7 +493,7 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 		return false;
 	}
 	GetPerson(uiOfficer)->uiAtPost = muiNow;
-	if (!FindCell(uiWho, &psCase->sPlace))
+	if (IsInCare(uiWho) || !FindCell(uiWho, &psCase->sPlace))
 	{
 		PayFor(uiWho, FINE, MW_City);
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
@@ -545,6 +559,15 @@ uint16 CPersonWorld::FindWitness(uint16 uiWho, uint16 uiAgainst)
 {
 	return BEHAVIOUR_NONE;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long an officer would take to somewhere: minutes at a walk, or as many as they'd be
+// worth by whatever else the town has for them.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetComing(uint16 uiOfficer, SPlace sTo) { return GetDistance(uiOfficer, GetPlace(uiOfficer), sTo); }
 
 
 //////////////////////////////////////////////////////////////////////////

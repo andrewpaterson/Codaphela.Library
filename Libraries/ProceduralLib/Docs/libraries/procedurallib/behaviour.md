@@ -384,6 +384,10 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   the two are to meet (`PAT_Fare`), wait there for whoever it is ([`CPersonWorld::TakeFare`]) and drive them (`PAT_FareTo`).
 - `PTA_AwaitLift`: the other's part. They go to the same place (`PAT_Lift`) and wait. The town has them go on with what they
   wanted once whoever drives them has set out.
+- `PTA_CallAmbulance` and `PTA_CallAndAwait`: somebody's too ill to walk. Whoever they live with runs to a telephone
+  (`PAT_Phone`) and rings for help, or they ring themselves and lie down again. `PAC_CallHelp` calls
+  [`CPersonWorld::CallHelp`], and the town sends whoever's to come. `IsAwaitingAmbulanceTask` says whether somebody's waiting
+  for that.
 
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
 
@@ -492,3 +496,6 @@ A world overrides three functions for this, and nothing's stolen, seen by anybod
 * `FindVictim`: somebody near to steal from.
 * `FindWitness`: somebody else who's near enough to have seen it.
 * `FindCell`: a free place to hold them. If there's none, whoever's caught pays a fine.
+
+A fourth, `GetComing`, says how many minutes an officer would take to get somewhere. The one who'd be there soonest is sent.
+It's the walk unless a world has something faster for them.

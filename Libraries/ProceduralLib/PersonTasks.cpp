@@ -689,6 +689,7 @@ static const STaskStep gasPersonPart[] =
 
 static const STaskStep gasPersonTellPolice[] =
 {
+	{ TA_Go,	PAT_Phone,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	4 },
 	{ PAC_Tell,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
 };
@@ -895,6 +896,53 @@ static const STaskStep gasPersonDriveFares[] =
 };
 
 
+//They run there and back, with a stretcher from when they've come to whoever it's for.
+static const STaskStep gasPersonDriveAmbulance[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	30 },
+	{ TA_Go,	PAT_Fare,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	1,	TIDY_NONE,	TS_LONG | TS_UNTIL,	30 },
+	{ PAC_TakeFare,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_FareTo,	PERSON_POSE(CPO_Running, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_PutDown,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonAwaitAmbulance[] =
+{
+	{ TA_Go,	PAT_Lift,	PERSON_POSE(CPO_Dawdling, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	PAT_Lift,	PERSON_POSE(CPO_Lying, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	360 },
+};
+
+
+static const STaskStep gasPersonCallAmbulance[] =
+{
+	{ TA_Go,	PAT_Phone,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ PAC_CallHelp,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonCallAndAwait[] =
+{
+	{ TA_Go,	PAT_Phone,	PERSON_POSE(CPO_Dawdling, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ PAC_CallHelp,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Go,	PAT_Lift,	PERSON_POSE(CPO_Dawdling, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	PAT_Lift,	PERSON_POSE(CPO_Lying, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	360 },
+};
+
+
+static const STaskStep gasPersonBeCarried[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Lying, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	600 },
+};
+
+
 static const STaskStep gasPersonAwaitLift[] =
 {
 	{ TA_Go,	PAT_Lift,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -981,7 +1029,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "collecting rubbish",	TASK_STEPS(gasPersonCollect) },
 	{ "patrolling by car",	TASK_STEPS(gasPersonPatrolFar) },
 	{ "driving a taxi",	TASK_STEPS(gasPersonDriveFares) },
-	{ "driving an ambulance",	TASK_STEPS(gasPersonDriveFares) },
+	{ "driving an ambulance",	TASK_STEPS(gasPersonDriveAmbulance) },
 	{ "waiting for a lift",	TASK_STEPS(gasPersonAwaitLift) },
 	{ "selling a car",	TASK_STEPS(gasPersonSellCar) },
 	{ "buying a car",	TASK_STEPS(gasPersonBuyCar) },
@@ -992,6 +1040,10 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "taking something to somebody",	TASK_STEPS(gasPersonTakeThing) },
 	{ "borrowing something",	TASK_STEPS(gasPersonBorrowThing) },
 	{ "mending something",	TASK_STEPS(gasPersonMend) },
+	{ "waiting for an ambulance",	TASK_STEPS(gasPersonAwaitAmbulance) },
+	{ "carried on a stretcher",	TASK_STEPS(gasPersonBeCarried) },
+	{ "calling an ambulance for somebody",	TASK_STEPS(gasPersonCallAmbulance) },
+	{ "calling an ambulance",	TASK_STEPS(gasPersonCallAndAwait) },
 };
 
 
@@ -1044,6 +1096,7 @@ bool IsTaskAtRest(uint16 uiTask) { return IsTaskIdle(uiTask) || (uiTask == PTA_R
 // By an officer, whichever way they go about it.
 //
 //////////////////////////////////////////////////////////////////////////
+bool IsAwaitingAmbulanceTask(uint16 uiTask) { return (uiTask == PTA_AwaitAmbulance) || (uiTask == PTA_CallAndAwait); }
 bool IsArrestTask(uint16 uiTask) { return (uiTask == PTA_Arrest) || (uiTask == PTA_ArrestIdly); }
 
 
@@ -1138,6 +1191,10 @@ bool IsTaskUndressed(uint16 uiTask)
 	{
 	case PTA_GoToBed:
 	case PTA_RestInBed:
+	case PTA_AwaitAmbulance:
+	case PTA_BeCarried:
+	case PTA_CallAmbulance:
+	case PTA_CallAndAwait:
 	case PTA_Toilet:
 	case PTA_Shower:
 	case PTA_Bathe:
