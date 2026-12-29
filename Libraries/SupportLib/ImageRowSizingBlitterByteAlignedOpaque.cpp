@@ -26,6 +26,7 @@ static void CopyThreeBytes(CImageBlitterContext* pcContext, void* pvSource, void
 // opaque where the destination has somewhere to say so.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate, LongParameterList: a row blitter's Copy, with where each pixel comes from, and it takes what that does.
 static void CopyOpaqueRow(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestXLeft, size iDestXRight, size iDestY, int32* paiSourceX, size iSourceY)
 {
 	size	ui;
@@ -33,6 +34,7 @@ static void CopyOpaqueRow(CImageBlitterContext* pcContext, void* pvSource, void*
 	void*	pvAlphaDest;
 
 	uiPixels = iDestXRight - iDestXLeft;
+	//noinspection RepeatedExpression: where a row begins, as every row blitter works it out.
 	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + pcContext->muiSourceColourOffset);
 	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestXLeft * pcContext->miDestPixelStride);
 	pvAlphaDest = pvDest;

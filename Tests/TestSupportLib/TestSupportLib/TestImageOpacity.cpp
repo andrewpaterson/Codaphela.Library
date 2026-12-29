@@ -311,6 +311,7 @@ void TestImageOpacityTranslucentSizingBlitter(void)
 // where its opacity and a channel of its own are, or -1.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection LongParameterList: a test's cases, each a call.
 static void TestImageOpacitySizedOnto(Ptr<CImage> pDest, int32 iColour, int32 iStep, int32 iOpacity, int32 iOther, SInt32Vec2 sPlace, SInt32Vec2 sSize, CInt32Rect* pcClip)
 {
 	Ptr<CImage>		pSource;
