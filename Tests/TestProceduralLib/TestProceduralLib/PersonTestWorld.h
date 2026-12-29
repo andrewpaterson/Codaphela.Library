@@ -7,6 +7,7 @@
 #define TEST_DWELLINGS		6
 #define TEST_HOME_WIDTH		5		//Minutes along the street.
 #define TEST_SCHOOL_ALONG	40
+#define TEST_BACK_FAR	5	//That the police keep back from somebody who's armed.
 #define TEST_SHOP_ALONG		50
 #define TEST_WORK_ALONG		60
 #define TEST_CLOTHES		12
@@ -42,6 +43,8 @@ public:
 	bool	mbPrison;							//and one of these,
 	bool	mbPrisonFar;						//that nobody can be walked to.
 	bool	mbShotBlocked;						//There's a wall between any two.
+	bool	mbSmuggled;							//Every gun is.
+	uint16	muiWitness;							//Of whatever's done to anybody, or BEHAVIOUR_NONE.
 	uint16	muiFetcher;							//Who has a car to take somebody there in, or BEHAVIOUR_NONE.
 	bool	mbOfficeNear;
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
@@ -81,6 +84,8 @@ public:
 	bool	CanBringThere(uint16 uiOfficer, SPlace sTo) override;
 	uint16	FindFetcher(SPlace sPlace) override;
 	bool	IsShotClear(uint16 uiWho, uint16 uiAt) override;
+	bool	IsRegistered(uint32 uiItem) override;
+	uint16	FindWitness(uint16 uiWho, uint16 uiAgainst) override;
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
@@ -157,6 +162,7 @@ public:
 	using CPersonWorld::Ransack;
 	using CPersonWorld::IsWalkedInOn;
 	using CPersonWorld::Wound;
+	using CPersonWorld::TakeWeapons;
 	using CPersonWorld::HoldUp;
 
 protected:

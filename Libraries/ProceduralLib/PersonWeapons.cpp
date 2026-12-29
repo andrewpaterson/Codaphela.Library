@@ -32,6 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define BACKS_OFF_ARMED		45		//The same, of any who have one as bad.
 #define SHOT_NEAR			2		//Cells: from so near nobody's missed much.
 #define OTHERS_NEAR			3		//The same: how far from whoever's shot at others are hit.
+#define UNKNOWN_SHOOTER		50		//Of 100 who see somebody they don't know with a gun that isn't on the register, how many can't say who it was.
 #define FRIGHT_NEAR			12		//The same: everybody as near as that to a shot runs or gets down,
 #define FRIGHT_FAR			40		//and out in the streets some do as far off as that.
 #define FRIGHT_DOWN			45		//Of 100 who are near, how many get down.
@@ -53,7 +54,7 @@ struct SWeaponTerms
 };
 
 
-static const SWeaponTerms gasWeapons[WE_Num] =
+static const SWeaponTerms gasWeapons[WE_End] =
 {
 	{ HB_Beaten,	1,	100,	0,	1,	0,	0,	0,	0 },
 	{ HB_Beaten,	1,	75,		0,	2,	0,	0,	0,	0 },
@@ -61,6 +62,8 @@ static const SWeaponTerms gasWeapons[WE_Num] =
 	{ HB_Shot,		12,	75,		35,	8,	6,	1,	4,	1 },
 	{ HB_Shot,		8,	90,		30,	28,	5,	1,	8,	2 },
 	{ HB_Shot,		16,	90,		50,	18,	12,	3,	35,	5 },
+	{ HB_Shot,		12,	70,		40,	6,	5,	0,	0,	1 },
+	{ HB_Shot,		16,	85,		65,	14,	12,	0,	0,	4 },
 };
 
 
@@ -163,12 +166,98 @@ bool CPersonWorld::UseWeapon(uint16 uiWho, uint16 uiOn)
 {
 	uint8	uiWeapon;
 
-	uiWeapon = GetWeapon(uiWho);
+	uiWeapon = GetCarried(uiWho);
 	if (uiWeapon >= WE_Pistol)
 	{
 		return Shoot(uiWho, uiOn);
 	}
 	return (Random(0, 99) < gasWeapons[uiWeapon].uiHitsNear) && Wound(uiOn, uiWeapon, uiWho, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they're of the police and at work, or sent somewhere for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsOnDuty(uint16 uiWho)
+{
+	uint16	uiTask;
+
+	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	return IsDressOfLaw(GetPerson(uiWho)->uiDress) && (IsWorking(uiWho) || IsArrestTask(uiTask) || (uiTask == PTA_KeepBack) || (uiTask == PTA_Enforce));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they'd use: whatever the police give them, or else the worst of their own.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonWorld::GetCarried(uint16 uiWho)
+{
+	if (!IsOnDuty(uiWho))
+	{
+		return GetWeapon(uiWho);
+	}
+	return (uint8)((GetPerson(uiWho)->uiDress == PDR_Enforcer) ? WE_Enforcer : WE_Police);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What anybody can see that they've in their hands, or WE_None.  An enforcer never puts theirs away.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonWorld::GetInHand(uint16 uiWho)
+{
+	uint16	uiTask;
+
+	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	if (IsOnDuty(uiWho) && (GetPerson(uiWho)->uiDress == PDR_Enforcer))
+	{
+		return WE_Enforcer;
+	}
+	return ((uiTask == PTA_Aim) || (uiTask == PTA_HoldOut) || (uiTask == PTA_KeepBack)) ? GetCarried(uiWho) : (uint8)WE_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They stand there with it for a moment.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::TakeAim(uint16 uiWho, uint16 uiAt)
+{
+	SWant	sWant;
+
+	if (GetCarried(uiWho) < WE_Pistol)
+	{
+		return;
+	}
+	sWant.Init(PTA_Aim, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Chance, uiAt);
+	if (mpSteps->BreakIn(this, uiWho, &sWant))
+	{
+		mpSteps->Begin(this, uiWho, &sWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether whoever it is was robbing them, or their home.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsDefending(uint16 uiWho, uint16 uiOn)
+{
+	SCrime*	psCrime;
+
+	psCrime = FindCrimeBy(uiOn);
+	if ((psCrime == NULL) || (psCrime->uiAgainst == BEHAVIOUR_NONE))
+	{
+		return false;
+	}
+	return (psCrime->uiAgainst == uiWho) || ((GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && (GetPerson(psCrime->uiAgainst)->uiHousehold == GetPerson(uiWho)->uiHousehold));
 }
 
 
@@ -193,7 +282,7 @@ bool CPersonWorld::Shoot(uint16 uiWho, uint16 uiAt)
 	int32				iFar;
 	bool				bHit;
 
-	uiWeapon = GetWeapon(uiWho);
+	uiWeapon = GetCarried(uiWho);
 	psTerms = &gasWeapons[uiWeapon];
 	iFar = GetShotFar(uiWho, uiAt);
 	if ((uiWeapon < WE_Pistol) || (iFar > psTerms->uiFar))
@@ -245,9 +334,11 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 {
 	const SWeaponTerms*	psTerms;
 	SHurt*				psHurt;
+	bool				bDefence;
 
 	psTerms = &gasWeapons[uiWeapon];
-	if (!MayBeAttacked(uiWho) || !GoDown(uiWho, psTerms->uiBy))
+	bDefence = IsDefending(uiBy, uiWho);
+	if (!MayBeAttacked(uiWho) || IsArmoured(uiWho, uiWeapon) || !GoDown(uiWho, psTerms->uiBy))
 	{
 		return false;
 	}
@@ -256,33 +347,48 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 	{
 		Die(psHurt);
 	}
-	AddAttack(uiBy, uiWho);
+	if (!IsOnDuty(uiBy))
+	{
+		AddAttack(uiBy, uiWho, uiWeapon, bDefence);
+	}
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the police are told, if anybody saw it.  Whoever was hurt can't go to them.
+// What the police are told, if anybody saw it.  Whoever was hurt can't go to them.  A gun that was bought is on the register, but whoever sees
+// somebody they don't know with a smuggled one may have nothing to tell.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn)
+void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDefence)
 {
+	uint32	uiItem;
 	uint16	uiWitness;
 	uint8	uiKind;
 
 	uiKind = (uint8)(IsDead(uiOn) ? CK_Killing : CK_Wounding);
+	uiKind = bDefence ? (uint8)CK_Defence : uiKind;
 	TroubleAt(GetPlace(uiOn), uiKind);
-	if (uiKind == CK_Wounding)
+	if (!IsDead(uiOn))
 	{
 		Resent(uiOn, uiWho, FIGHT_RESENTED, CTR_Fight);
 	}
 	uiWitness = FindWitness(uiWho, uiOn);
-	if (uiWitness != BEHAVIOUR_NONE)
+	if (uiWitness == BEHAVIOUR_NONE)
+	{
+		return;
+	}
+	uiItem = FindWeapon(uiWho);
+	if ((uiWeapon >= WE_Pistol) && (uiItem != ITEM_NONE) && !IsRegistered(uiItem) && (mpTies->Find(uiWitness, uiWho) == NULL) && (Random(0, 99) < UNKNOWN_SHOOTER))
+	{
+		return;
+	}
+	if (!bDefence)
 	{
 		Resent(uiWitness, uiWho, FIGHT_RESENTED, CTR_Fight);
-		AddReport(uiWho, uiOn, uiKind, uiWitness);
 	}
+	AddReport(uiWho, uiOn, uiKind, uiWitness);
 }
 
 
@@ -313,7 +419,7 @@ void CPersonWorld::HearShot(uint16 uiWho, uint16 uiAt)
 	for (uiOther = 0; uiOther < NumWhos(); uiOther++)
 	{
 		uiDress = GetPerson(uiOther)->uiDress;
-		if ((uiOther == uiWho) || (uiOther == uiAt) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge == CAG_Baby) || (uiDress == PDR_Police))
+		if ((uiOther == uiWho) || (uiOther == uiAt) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge == CAG_Baby) || IsDressOfLaw(uiDress))
 		{
 			continue;
 		}

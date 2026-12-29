@@ -582,6 +582,25 @@ Nobody who isn't grown ever has one.
 A world says whether something solid's in the way (`IsShotClear`), how far off a shot's heard (`GetHeardFar`), who can't do
 anything about it (`MayTakeFright`), and what marks it leaves (`LeaveMarks`).
 
+#### The law, and what the police carry
+
+`PersonStandOffs.cpp` is what happens when the police come for somebody who's armed. Having a gun out only becomes a case if
+somebody sees it and tells. Whoever's caught loses what they have (`TakeWeapons`). A shopkeeper who shot somebody robbing
+them has [`CK_Defence`] instead, which is a fine and the loss of the gun. `IsRegistered` says whether the police know whose a
+gun is without anybody telling.
+
+- An officer has a taser for near by, rubber bullets for further off ([`PTA_Stunned`]) and a pistol, which is only used on
+  whoever shoots at them (`Resists`).
+- Whoever has a shotgun or an automatic and sees them coming holds out ([`PTA_HoldOut`]). The officer keeps back
+  ([`PTA_KeepBack`]) and everybody else is kept away. The case has this in `uiStand`, one of [`EStandOff`].
+- An enforcer is whoever has a post in [`PDR_Enforcer`]. `FindEnforcer` finds the one who's there soonest, and they walk up to
+  whoever holds out ([`PTA_Enforce`]). Then they give up, or are shot. An enforcer is only brought down by an automatic that's
+  been held on them for some minutes (`IsArmoured`).
+- With no enforcer on duty they get away (`GetAway`). The police come again some hours later, a few times over. By then
+  they may be asleep, and nobody holds out from their bed.
+- Whoever has badly hurt or killed somebody, or had a gun out, is looked for from further off and for a day. If they're in
+  hospital they're waited for (`IsWaitedFor`).
+
 ### Badly hurt, and death
 
 `PersonHurt.cpp` is somebody who can't do anything for themselves. Once a day, at a minute of their own, each person may

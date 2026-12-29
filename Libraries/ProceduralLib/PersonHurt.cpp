@@ -428,7 +428,7 @@ uint16 CPersonWorld::GetRunThere(uint16 uiWho, SPlace sTo) { return GetDistance(
 // Whether whoever has it goes to those who are badly hurt, wherever they are in their hours.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsMedicsPost(uint16 uiPost) { return GetPost(uiPost)->uiTask == PTA_StandReady; }
+bool CPersonWorld::IsMedicsPost(uint16 uiPost) { return (GetPost(uiPost)->uiTask == PTA_StandReady) && (GetPost(uiPost)->uiDress != PDR_Enforcer); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -92,6 +92,7 @@ static const SSentence gaasSentences[CK_Num][SENTENCES] =
 	{ { 0, 0, 0, 6, 12 },	{ 0, 0, 0, 10, 18 },	{ 0, 0, 0, 16, 28 } },
 	{ { 0, 0, 0, 28, 40 },	{ 0, 0, 0, 40, 60 },	{ 0, 0, 0, 60, 80 } },
 	{ { 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 10 },	{ 0, 0, 0, 8, 14 } },
+	{ { 120, 0, 0, 0, 0 },	{ 120, 0, 0, 0, 0 },	{ 0, 0, 0, 3, 6 } },
 };
 
 
@@ -257,12 +258,14 @@ void CPersonWorld::AddRobbed(uint16 uiWho, uint8 uiKind)
 void CPersonWorld::PassCrimes(void)
 {
 	uint8*	puiDue;
+	uint16	uiWho;
 	size	ui;
 	uint8	uiKind;
 
 	for (ui = masCrimes.NumElements(); ui > 0; ui--)
 	{
-		if (!PassCrime(masCrimes.Get(ui - 1)))
+		uiWho = masCrimes.Get(ui - 1)->uiWho;
+		if (!PassCrime(masCrimes.Get(ui - 1)) && (ui <= masCrimes.NumElements()) && (masCrimes.Get(ui - 1)->uiWho == uiWho))		//It's forgotten already if they died of it.
 		{
 			masCrimes.RemoveAt(ui - 1);
 		}
@@ -431,7 +434,7 @@ bool CPersonWorld::MayBeRobbed(uint16 uiWho)
 		return false;
 	}
 	uiDress = GetPerson(uiWho)->uiDress;
-	return (uiDress != PDR_Police) && (uiDress != PDR_Warder) && !IsLeftAlone(uiWho);
+	return !IsDressOfLaw(uiDress) && (uiDress != PDR_Warder) && !IsLeftAlone(uiWho);
 }
 
 
@@ -597,6 +600,7 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 		{
 			RunFrom(uiWho, uiThem);
 		}
+		TakeAim(uiThem, uiWho);
 		return false;
 	}
 	iNerve = HasNerve(uiThem) ? MUG_NERVE : MUG_NO_NERVE;

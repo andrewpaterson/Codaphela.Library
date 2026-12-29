@@ -346,6 +346,7 @@ void CPersonWorld::NextMinute(void)
 	uint32	ui;
 
 	CCreatureWorld::NextMinute();
+	PassStands();
 	PassCases();
 	PassCrimes();
 	PassPrison();
@@ -1302,6 +1303,9 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Police:
 	case PAT_Broken:
 		return false;
+	case PAT_Back:
+		psAt->sPlace = GetPlace(uiWho);
+		return true;
 	case PAT_Crime:
 	case PAT_ByDoor:
 		if (FindCrimeBy(uiWho) == NULL)
@@ -1496,6 +1500,10 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	if (uiTask == PTA_Part)
 	{
 		return !IsFighting(GetThem(uiWho));
+	}
+	if (IsStandTask(uiTask))
+	{
+		return !IsStanding(uiWho);
 	}
 	if (uiTask == PTA_HandOver)
 	{

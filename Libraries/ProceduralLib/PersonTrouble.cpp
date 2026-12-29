@@ -37,12 +37,15 @@
 #define POOR				12
 #define SEEN_MOST			60		//Minutes in which whoever saw it gets to a telephone and tells the police, or lets it be,
 #define SEND_MOST			60		//that the police look for one of their own to send,
+#define SEND_MOST_VIOLENT	1440	//or after whoever nearly killed somebody or did, or had a gun out,
 #define CHASE_MOST			240		//and that they're after somebody for.
 #define OFFICER_FAR			120		//Minutes.
+#define OFFICER_FAR_VIOLENT	360
 #define FLEE_FAR			8
 #define CATCH_FAR			1
 #define FLEE_AT_ONCE		3		//All but one time in one more than this.
-#define FINE				40		//For somebody who isn't held.
+#define FINE				40		//For somebody who isn't held,
+#define FINE_DEFENCE		120		//and for whoever shot a robber.
 #define FETCH_EACH			5			//Minutes between looking for somebody to bring those who wait to the prison,
 #define FETCH_SETS_OUT		20			//that whoever it is has to set out,
 #define FETCH_MOST			600			//and that all of it may take.
@@ -118,9 +121,13 @@ bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
 			psWant->Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
 			return true;
 		}
+		if (FindStand(psCase, uiWho, psWant))
+		{
+			return true;
+		}
 		if ((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched)) || IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask)))
 		{
-			psWant->Init((uint16)(IsIdle(uiWho) ? PTA_ArrestIdly : PTA_Arrest), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Wanted, psCase->uiWho);
+			psWant->Init((uint16)((IsIdle(uiWho) || (GetPerson(uiWho)->uiDress == PDR_Enforcer)) ? PTA_ArrestIdly : PTA_Arrest), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Wanted, psCase->uiWho);
 			return true;
 		}
 		if ((psCase->uiWho == uiWho) && IsComingFor(psCase) && (Random(0, FLEE_AT_ONCE) != 0))
@@ -140,7 +147,7 @@ bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsComingFor(SCase* psCase)
 {
-	return (psCase->uiState == CS_Sent) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) && !IsAsleep(psCase->uiWho) && !IsHome(psCase->uiWho) &&
+	return (psCase->uiState == CS_Sent) && (psCase->uiStand == SO_None) && !IsHeavyWeapon(GetWeapon(psCase->uiWho)) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) && !IsAsleep(psCase->uiWho) && !IsHome(psCase->uiWho) &&
 		(GetDistance(psCase->uiWho, GetPlace(psCase->uiWho), GetPlace(psCase->uiOfficer)) <= FLEE_FAR);
 }
 
@@ -165,6 +172,7 @@ bool CPersonWorld::IsIdle(uint16 uiWho)
 bool CPersonWorld::IsCalled(uint16 uiWho)
 {
 	SCase*	psCase;
+	SWant	sWant;
 	uint16	uiTask;
 	uint8	ui;
 
@@ -172,6 +180,10 @@ bool CPersonWorld::IsCalled(uint16 uiWho)
 	for (ui = 0; ui < NumCases(); ui++)
 	{
 		psCase = GetCase(ui);
+		if (FindStand(psCase, uiWho, &sWant))
+		{
+			return sWant.uiTask != uiTask;
+		}
 		if (((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched))) && !IsArrestTask(uiTask)) ||
 			((psCase->uiWho == uiWho) && (psCase->uiState == CS_Caught) && (uiTask != PTA_BeHeld)) ||
 			((psCase->uiWho == uiWho) && (uiTask != CTA_Leave) && IsComingFor(psCase)))
@@ -220,6 +232,7 @@ void CPersonWorld::Chase(uint16 uiWho)
 		mpSteps->Arrive(uiWho);
 		return;
 	}
+	FireRubber(uiWho, uiThem);
 	mpSteps->Aim(this, uiWho);
 }
 
@@ -415,6 +428,12 @@ void CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint1
 	sCase.uiDays = 0;
 	sCase.uiMove = CM_None;
 	sCase.uiWaited = 0;
+	sCase.uiEnforcer = BEHAVIOUR_NONE;
+	sCase.uiStood = 0;
+	sCase.uiStand = SO_None;
+	sCase.uiHeldOn = 0;
+	sCase.uiTries = 0;
+	sCase.uiSpare = 0;
 	if ((sCase.uiTells == BEHAVIOUR_NONE) || (NumCases() >= CASES_MOST) || (mpTies->GetFeeling(sCase.uiTells, uiWho) >= TIE_LIKED))
 	{
 		return;
@@ -472,7 +491,7 @@ void CPersonWorld::Tell(uint16 uiWho)
 		if ((psCase->uiTells == uiWho) && (psCase->uiState == CS_Seen))
 		{
 			psCase->uiState = CS_Told;
-			psCase->uiUntil = (uint16)(muiNow + SEND_MOST);
+			psCase->uiUntil = (uint16)(muiNow + (IsViolentCase(psCase) ? SEND_MOST_VIOLENT : SEND_MOST));
 		}
 	}
 }
@@ -493,7 +512,7 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 	uint16	ui;
 
 	uiFound = BEHAVIOUR_NONE;
-	uiNearest = OFFICER_FAR + 1;
+	uiNearest = (uint16)((IsViolentCase(psCase) ? OFFICER_FAR_VIOLENT : OFFICER_FAR) + 1);
 	for (ui = 0; ui < NumPosts(); ui++)
 	{
 		psPost = GetPost(ui);
@@ -560,16 +579,22 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 {
 	SCase*	psCase;
 
-	psCase = FindCaseOf(uiWho, CS_Sent);
-	if ((psCase == NULL) || !MayBeCaught(uiWho))
+	if ((FindCaseOf(uiWho, CS_Sent) == NULL) || !MayBeCaught(uiWho) || Resists(uiOfficer, uiWho))
 	{
 		return false;
 	}
+	psCase = FindCaseOf(uiWho, CS_Sent);
+	if (psCase == NULL)
+	{
+		return false;
+	}
+	EndStand(psCase);
 	GetPerson(uiOfficer)->uiAtPost = muiNow;
 	GiveBackStolen(uiWho, false);
+	TakeWeapons(uiWho, psCase->uiKind);
 	if (!Sentence(psCase))
 	{
-		PayFor(uiWho, FINE, MW_City);
+		PayFor(uiWho, (uint16)((psCase->uiKind == CK_Defence) ? FINE_DEFENCE : FINE), MW_City);
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
 	}
@@ -603,6 +628,11 @@ void CPersonWorld::PassCases(void)
 	for (ui = 0; ui < NumCases(); )
 	{
 		psCase = GetCase(ui);
+		if (IsWaitedFor(psCase))
+		{
+			ui++;
+			continue;
+		}
 		if (IsMinutePast(muiNow, psCase->uiUntil))
 		{
 			masCases.RemoveAt(ui);
@@ -625,13 +655,13 @@ void CPersonWorld::PassCases(void)
 			masCases.RemoveAt(ui);
 			continue;
 		}
-		if (psCase->uiState == CS_Told)
+		if ((psCase->uiState == CS_Told) && !IsLaidLow(psCase))
 		{
 			psCase->uiOfficer = FindOfficer(psCase);
 			if (psCase->uiOfficer != BEHAVIOUR_NONE)
 			{
 				psCase->uiState = CS_Sent;
-				psCase->uiUntil = (uint16)(muiNow + CHASE_MOST);
+				psCase->uiUntil = (psCase->uiStand == SO_None) ? (uint16)(muiNow + CHASE_MOST) : psCase->uiUntil;
 			}
 		}
 		ui++;

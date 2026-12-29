@@ -175,6 +175,12 @@ enum EPersonTask
 	PTA_StealCar,		//To drive it about, and leave it somewhere.
 	PTA_FetchCar,		//Their own, from where somebody left it.
 	PTA_GetDown,		//Where they are, while somebody shoots.
+	PTA_Aim,			//A gun, at somebody.
+	PTA_Stunned,		//Off their feet, from a rubber bullet.
+	PTA_HoldOut,		//Against the police, with a heavy gun.
+	PTA_GiveUp,			//With their hands up.
+	PTA_KeepBack,		//An officer, from one who holds out.
+	PTA_Enforce,		//Whoever comes for one of those.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -318,6 +324,7 @@ enum EPersonAt
 	PAT_BoothInside,	//where that one does.
 	PAT_JoyRide,		//Somewhere far off that a stolen car can be left.  A task can't go on without one,
 	PAT_OwnCar,			//nor without theirs, that was stolen and has been found.
+	PAT_Back,			//Somewhere that whoever they keep back from can't get at them, or where they are if they can't anyway.
 	PAT_Own = CAT_Own + 64,
 };
 
@@ -360,6 +367,7 @@ enum EPersonDress
 	PDR_Warder,
 	PDR_StreetMedic,
 	PDR_Mourning,
+	PDR_Enforcer,
 
 	PDR_Num,
 };
@@ -378,6 +386,8 @@ bool	IsTaskIdle(uint16 uiTask);
 bool	IsTaskAtRest(uint16 uiTask);
 bool	IsAwaitingAmbulanceTask(uint16 uiTask);
 bool	IsArrestTask(uint16 uiTask);
+bool	IsStandTask(uint16 uiTask);
+bool	IsDressOfLaw(uint8 uiDress);
 bool	IsDressForOut(uint8 uiDress);
 bool	IsTaskOutdoors(uint16 uiTask);
 bool	IsTaskUndressed(uint16 uiTask);

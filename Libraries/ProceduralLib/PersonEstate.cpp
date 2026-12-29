@@ -191,6 +191,7 @@ void CPersonWorld::ForgetInCase(size uiCase, uint16 uiWho)
 		masCases.RemoveAt(uiCase);
 		return;
 	}
+	psCase->uiEnforcer = (psCase->uiEnforcer == uiWho) ? (uint16)BEHAVIOUR_NONE : psCase->uiEnforcer;
 	psCase->uiAgainst = (psCase->uiAgainst == uiWho) ? (uint16)BEHAVIOUR_NONE : psCase->uiAgainst;
 	if (psCase->uiOfficer == uiWho)
 	{

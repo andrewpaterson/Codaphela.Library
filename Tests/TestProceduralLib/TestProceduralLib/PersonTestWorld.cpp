@@ -48,6 +48,8 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	mbPrison = false;
 	mbPrisonFar = false;
 	mbShotBlocked = false;
+	mbSmuggled = false;
+	muiWitness = BEHAVIOUR_NONE;
 	muiFetcher = BEHAVIOUR_NONE;
 	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
@@ -187,6 +189,8 @@ void CPersonTestWorld::Class(void)
 	U_Bool(mbPrison);
 	U_Bool(mbPrisonFar);
 	U_Bool(mbShotBlocked);
+	U_Bool(mbSmuggled);
+	U_UInt16(muiWitness);
 	U_UInt16(muiFetcher);
 	U_Bool(mbOfficeNear);
 	U_UInt16(muiLetByBed);
@@ -289,6 +293,10 @@ bool CPersonTestWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep,
 	case PAT_Booth:
 	case PAT_BoothInside:
 		psAt->sPlace.Init(TEST_PRISON_ALONG, 0);
+		return true;
+	case PAT_Back:
+		psAt->sPlace = GetPlace(uiWho);
+		psAt->sPlace.uiLow = (uint16)(psAt->sPlace.uiLow + ((psAt->sPlace.uiLow == GetPlace(GetThem(uiWho)).uiLow) ? TEST_BACK_FAR : 0));
 		return true;
 	case PAT_Stop:
 		psAt->sPlace.Init(muiStop, 0);
@@ -440,6 +448,8 @@ bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestWorld::CanBringThere(uint16, SPlace) { return !mbPrisonFar; }
 bool CPersonTestWorld::IsShotClear(uint16, uint16) { return !mbShotBlocked; }
+bool CPersonTestWorld::IsRegistered(uint32) { return !mbSmuggled; }
+uint16 CPersonTestWorld::FindWitness(uint16 uiWho, uint16 uiAgainst) { return ((uiWho != muiWitness) && (uiAgainst != muiWitness)) ? muiWitness : (uint16)BEHAVIOUR_NONE; }
 uint16 CPersonTestWorld::FindFetcher(SPlace) { return muiFetcher; }
 
 

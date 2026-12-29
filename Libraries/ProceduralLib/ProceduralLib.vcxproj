@@ -85,6 +85,7 @@
     <ClCompile Include="PersonCrime.cpp" />
     <ClCompile Include="PersonFights.cpp" />
     <ClCompile Include="PersonTrouble.cpp" />
+    <ClCompile Include="PersonStandOffs.cpp" />
     <ClCompile Include="PersonWeapons.cpp" />
     <ClCompile Include="PersonOutings.cpp" />
     <ClCompile Include="PersonWork.cpp" />

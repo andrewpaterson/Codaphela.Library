@@ -98,6 +98,7 @@
     <ClCompile Include="TestPersonCrime.cpp" />
     <ClCompile Include="TestPersonBurglary.cpp" />
     <ClCompile Include="TestPersonPrison.cpp" />
+    <ClCompile Include="TestPersonStandOffs.cpp" />
     <ClCompile Include="TestPersonWeapons.cpp" />
     <ClCompile Include="TestPersonStealing.cpp" />
     <ClCompile Include="TestPersonGrief.cpp" />

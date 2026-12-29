@@ -153,7 +153,14 @@ enum EWeapon
 	WE_Automatic,
 
 	WE_Num,
+	WE_Police = WE_Num,	//What the police carry,
+	WE_Enforcer,		//and what an enforcer does.  Neither is a thing that's anybody's.
+
+	WE_End,
 };
+
+
+bool	IsHeavyWeapon(uint8 uiWeapon);
 
 
 //A kind of thing to own.
@@ -230,8 +237,18 @@ enum ECaseKind
 	CK_Wounding,	//Somebody was badly hurt,
 	CK_Killing,		//or died there and then.
 	CK_Gun,			//One was shown or fired.
+	CK_Defence,		//Something was used on somebody who was robbing them.
 
 	CK_Num,
+};
+
+
+//How far it has got with somebody who has a heavy gun when the police come for them.
+enum EStandOff
+{
+	SO_None,
+	SO_HoldsOut,	//The officer keeps back until there's an enforcer.
+	SO_GivesUp,
 };
 
 
@@ -269,9 +286,15 @@ struct SCase
 	uint16	uiDays;			//How long they're to be in prison for, or 0 for a cell.
 	uint8	uiMove;			//ECaseMove.
 	uint8	uiWaited;		//Minutes that whoever's to fetch them hasn't set out for.
+	uint16	uiEnforcer;		//Who comes for them if they hold out, or BEHAVIOUR_NONE.
+	uint16	uiStood;		//Since when they do.
+	uint8	uiStand;		//EStandOff.
+	uint8	uiHeldOn;		//Minutes that they've shot at the enforcer for.
+	uint8	uiTries;		//Times that they've got away from a stand-off.
+	uint8	uiSpare;
 };
 
-DATA_OF_FIXED_WIDTH(SCase, 20);
+DATA_OF_FIXED_WIDTH(SCase, 28);
 
 
 //What somebody means to do, or is at, that they could be taken up for.
@@ -893,6 +916,9 @@ public:
 	bool				IsLeftAlone(uint16 uiWho);
 	bool				MayBeAttacked(uint16 uiWho);
 	bool				Shoot(uint16 uiWho, uint16 uiAt);
+	uint8				GetCarried(uint16 uiWho);
+	uint8				GetInHand(uint16 uiWho);
+	bool				IsOnDuty(uint16 uiWho);
 
 	size				NumLost(void) const;
 	size				NumLent(void) const;
@@ -1074,7 +1100,29 @@ protected:
 	bool				UseWeapon(uint16 uiWho, uint16 uiOn);
 	void				HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHit);
 	bool				Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar);
-	void				AddAttack(uint16 uiWho, uint16 uiOn);
+	void				AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDefence);
+	bool				IsDefending(uint16 uiWho, uint16 uiOn);
+	void				TakeAim(uint16 uiWho, uint16 uiAt);
+	bool				IsArmoured(uint16 uiWho, uint8 uiWeapon);
+	void				TakeWeapons(uint16 uiWho, uint8 uiKind);
+	virtual bool		IsRegistered(uint32 uiItem);
+	bool				Resists(uint16 uiOfficer, uint16 uiWho);
+	void				FireRubber(uint16 uiOfficer, uint16 uiWho);
+	bool				IsViolentCase(SCase* psCase);
+	bool				IsWaitedFor(SCase* psCase);
+	bool				FindStand(SCase* psCase, uint16 uiWho, SWant* psWant);
+	bool				IsStanding(uint16 uiWho);
+	SCase*				FindStandOf(uint16 uiWho);
+	bool				MayStand(SCase* psCase);
+	void				PassStands(void);
+	void				BeginStand(SCase* psCase);
+	void				EndStand(SCase* psCase);
+	void				PassStand(SCase* psCase);
+	void				GetAway(SCase* psCase);
+	bool				IsLaidLow(SCase* psCase);
+	void				MeetEnforcer(SCase* psCase);
+	void				KeepAway(uint16 uiFrom);
+	uint16				FindEnforcer(SCase* psCase);
 	void				HearShot(uint16 uiWho, uint16 uiAt);
 	void				TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);

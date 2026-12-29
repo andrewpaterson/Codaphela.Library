@@ -750,6 +750,45 @@ static const STaskStep gasPersonGetDown[] =
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	8 },
 };
 
+
+static const STaskStep gasPersonAim[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	2 },
+};
+
+
+static const STaskStep gasPersonStunned[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Lying, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	4 },
+};
+
+
+static const STaskStep gasPersonHoldOut[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	240 },
+};
+
+
+static const STaskStep gasPersonGiveUp[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	240 },
+};
+
+
+static const STaskStep gasPersonKeepBack[] =
+{
+	{ TA_Go,	PAT_Back,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	240 },
+};
+
+
+static const STaskStep gasPersonEnforce[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	240 },
+};
+
+
 static const STaskStep gasPersonLookOut[] =
 {
 	{ TA_Go,	PAT_ByDoor,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1431,6 +1470,12 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "stealing a car",	TASK_STEPS(gasPersonStealCar) },
 	{ "fetching their car",	TASK_STEPS(gasPersonFetchCar) },
 	{ "down, while somebody shoots",	TASK_STEPS(gasPersonGetDown) },
+	{ "pointing a gun at somebody",	TASK_STEPS(gasPersonAim) },
+	{ "knocked down",	TASK_STEPS(gasPersonStunned) },
+	{ "holding out against the police",	TASK_STEPS(gasPersonHoldOut) },
+	{ "giving up to the police",	TASK_STEPS(gasPersonGiveUp) },
+	{ "keeping back from somebody with a gun",	TASK_STEPS(gasPersonKeepBack) },
+	{ "coming for somebody with a gun",	TASK_STEPS(gasPersonEnforce) },
 };
 
 
@@ -1486,6 +1531,8 @@ bool IsTaskAtRest(uint16 uiTask) { return IsTaskIdle(uiTask) || (uiTask == PTA_R
 //////////////////////////////////////////////////////////////////////////
 bool IsAwaitingAmbulanceTask(uint16 uiTask) { return (uiTask == PTA_AwaitAmbulance) || (uiTask == PTA_CallAndAwait); }
 bool IsArrestTask(uint16 uiTask) { return (uiTask == PTA_Arrest) || (uiTask == PTA_ArrestIdly); }
+bool IsStandTask(uint16 uiTask) { return (uiTask == PTA_HoldOut) || (uiTask == PTA_GiveUp) || (uiTask == PTA_KeepBack) || (uiTask == PTA_Enforce); }
+bool IsDressOfLaw(uint8 uiDress) { return (uiDress == PDR_Police) || (uiDress == PDR_Enforcer); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1591,6 +1638,8 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_VisitPrison:
 	case PTA_StealCar:
 	case PTA_FetchCar:
+	case PTA_KeepBack:
+	case PTA_Enforce:
 		return true;
 	default:
 		return false;
@@ -1615,6 +1664,10 @@ bool IsTaskUndressed(uint16 uiTask)
 	case PTA_CallAndAwait:
 	case PTA_LieHurt:
 	case PTA_GetDown:
+	case PTA_Aim:
+	case PTA_Stunned:
+	case PTA_HoldOut:
+	case PTA_GiveUp:
 	case PTA_BeHealed:
 	case PTA_BeDead:
 	case PTA_LeaveTown:

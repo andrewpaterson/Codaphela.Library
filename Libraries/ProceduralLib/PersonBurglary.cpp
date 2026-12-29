@@ -26,6 +26,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonWorld.h"
 
 
+#define DEFENDS				35			//Of 100 with the nerve for it who come home to a burglar, how many use what they have.
 #define BURGLE_CASH_MOST	400
 #define BURGLE_SMALL		3			//How many small things somebody takes at once,
 #define BURGLE_LARGE		1			//and how many that need an arm.
@@ -250,6 +251,7 @@ bool CPersonWorld::IsWalkedInOn(SCrime* psCrime)
 {
 	uint16	uiHousehold;
 	uint16	uiSees;
+	uint16	uiWho;
 
 	uiHousehold = (psCrime->uiState == CRS_At) ? GetBurgled(psCrime) : (uint16)BEHAVIOUR_NONE;
 	uiSees = (uiHousehold != BEHAVIOUR_NONE) ? FindAnyoneIn(uiHousehold) : (uint16)BEHAVIOUR_NONE;
@@ -262,7 +264,16 @@ bool CPersonWorld::IsWalkedInOn(SCrime* psCrime)
 	{
 		AddCase(psCrime->uiWho, uiSees, CK_Burglary, true);
 	}
-	RunFrom(psCrime->uiWho, uiSees);
+	uiWho = psCrime->uiWho;
+	if ((GetWeapon(uiSees) > GetWeapon(uiWho)) && HasNerve(uiSees) && (Random(0, 99) < DEFENDS))
+	{
+		TakeAim(uiSees, uiWho);
+		if (UseWeapon(uiSees, uiWho))
+		{
+			return true;
+		}
+	}
+	RunFrom(uiWho, uiSees);
 	return true;
 }
 

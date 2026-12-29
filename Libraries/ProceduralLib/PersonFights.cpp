@@ -329,6 +329,7 @@ void CPersonWorld::SettleFight(SFight* psFight, uint8 uiEnd)
 			AddCase(psFight->uiDrew, uiWorse, (uint8)((GetWeapon(psFight->uiDrew) >= WE_Pistol) ? CK_Gun : CK_Fight), true);
 			RunFrom(uiWorse, psFight->uiDrew);
 		}
+		TakeAim(psFight->uiDrew, uiWorse);
 		return;
 	}
 	uiWorse = HurtOne(psFight->uiWho, psFight->uiOther);
