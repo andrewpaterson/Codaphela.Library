@@ -96,7 +96,7 @@ void CPersonWorld::FindFight(uint16 uiWho, SWant* psWant)
 	uint8			ui;
 	bool			bHot;
 
-	bHot = GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Calm) == SS_Second;
+	bHot = (GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Calm) == SS_Second) || IsAngryAtIt(uiWho);
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
 		psTie = mpTies->Get(uiWho, ui);

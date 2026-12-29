@@ -101,6 +101,7 @@ enum EPersonDuty
 	PDU_Hurt,		//They are.
 	PDU_Aid,		//Somebody needs them.
 	PDU_Dead,		//Somebody is.
+	PDU_Grief,		//Somebody they miss.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -414,10 +415,66 @@ struct SDead
 	uint8	uiYears;
 	uint8	uiAge;		//ECreatureAge.
 	uint8	uiBy;		//EHurtBy.
-	uint8	auiPad[3];
+	uint8	uiFlowers;	//How many days after it some were last laid there, or DEAD_NO_FLOWERS.
+	uint8	auiPad[2];
 };
 
 DATA_OF_FIXED_WIDTH(SDead, 20);
+
+
+#define DEAD_NO_FLOWERS		0xff
+
+
+//What somebody who's gone was to whoever grieves for them, those they grieve for longest first.
+enum ESorrow
+{
+	SO_Partner,
+	SO_Child,
+	SO_Parent,
+	SO_Family,
+	SO_Friend,
+	SO_Known,			//At work, or next door.
+	SO_Left,			//A partner parted from them,
+	SO_Parted,			//or they did from a partner.
+	SO_ParentsParted,
+
+	SO_Num,
+};
+
+
+#define SORROW_CAME		0x01	//They've been with whoever died.
+#define SORROW_FAREWELL	0x02	//They've said it.
+#define SORROW_FLOWERS	0x04	//They've laid some.
+
+
+//That somebody's sad, and for whom.
+struct SSorrow
+{
+	uint16	uiWho;
+	uint16	uiFor;		//BEHAVIOUR_NONE once somebody else has their number.
+	uint16	uiDead;		//Which of those who've died that is, or BEHAVIOUR_NONE.
+	uint16	uiBegan;	//The day.
+	uint16	uiVisited;	//The day that they last were where whoever died rests.
+	uint8	uiDepth;	//0 to 255.
+	uint8	uiKind;		//ESorrow.
+	uint8	uiFlags;	//SORROW_...
+	uint8	uiHeld;		//The day after that they were last held on,
+	uint8	uiFed;		//and that they were last brought a meal on.
+	uint8	uiPad;
+};
+
+DATA_OF_FIXED_WIDTH(SSorrow, 16);
+
+
+//Something that was somebody's who has died, and who has it from them.
+struct SKeepsake
+{
+	uint32	uiItem;
+	uint16	uiWho;
+	uint16	uiThing;	//What it is, so that it isn't taken for whatever has its number later.
+};
+
+DATA_OF_FIXED_WIDTH(SKeepsake, 8);
 
 
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
@@ -437,6 +494,9 @@ protected:
 	CArrayTemplate<SLentThing>	masLent;
 	CArrayTemplate<SHurt>		masHurts;		//Everybody who isn't well enough to do anything, or isn't there any more.
 	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
+	CArrayTemplate<SSorrow>		masSorrows;		//Everybody's who grieves.
+	CArrayTemplate<SKeepsake>	masKeepsakes;
+	CArrayTemplate<uint8>		mauiSadness;	//By person, the depth of the deepest of their sorrows.  Not saved.
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -491,6 +551,7 @@ public:
 
 	void				NextMinute(void) override;
 	bool				IsNight(uint16 uiWho) override;
+	uint8				GetUrgency(uint16 uiWho, uint8 uiNeed) override;
 	void				SpendTime(uint16 uiWho, uint16 uiOther) override;
 
 	int16				GetLiking(uint16 uiWho, uint32 uiOffer) override;
@@ -544,6 +605,9 @@ public:
 	virtual void		HasLeft(uint16 uiWho, uint16 uiHeir);
 	virtual void		HasCome(uint16 uiWho, uint16 uiFirst);
 	virtual void		NameDead(uint16 uiWho, SDead* psDead);
+	virtual bool		FindSpot(uint16 uiWho, const SDead* psDead, SPlace* psDest);
+	virtual bool		FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest);
+	virtual bool		MayComeTo(uint16 uiWho, uint16 uiThem);
 	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
 	virtual bool		FindStation(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
@@ -573,6 +637,13 @@ public:
 	size				NumDead(void) const;
 	SDead*				GetDead(size uiDead);
 	SDead*				FindDead(uint16 uiWho);
+	size				NumSorrows(void) const;
+	SSorrow*			GetSorrow(size uiSorrow);
+	uint8				GetSadness(uint16 uiWho);
+	SSorrow*			FindSorrow(uint16 uiWho, uint16 uiTask);
+	int32				GetToFarewell(const SSorrow* psSorrow);
+	bool				StaysHome(uint16 uiWho);
+	bool				IsKeepsake(uint32 uiItem);
 
 	size				NumLost(void) const;
 	size				NumLent(void) const;
@@ -798,6 +869,33 @@ protected:
 	int16				GetClosenessTo(uint16 uiHousehold, uint16 uiWho);
 	void				FindGuardian(uint16 uiHousehold, uint16 uiDead);
 	void				SendAway(uint16 uiHousehold);
+	void				SetSadness(void);
+	void				AddSorrow(uint16 uiWho, uint16 uiFor, uint16 uiDead, uint8 uiKind);
+	uint8				GetSorrowFor(uint16 uiWho, SCreatureTie* psTie);
+	void				GrieveFor(uint16 uiDead);
+	void				GrieveParting(SCouple* psCouple, uint16 uiGoes);
+	void				ForgetSorrows(uint16 uiWho, bool bNew);
+	void				EaseSorrow(uint16 uiWho, uint8 uiBy);
+	bool				IsTimeFor(SSorrow* psSorrow, uint16 uiTask);
+	bool				DrinksItOff(uint16 uiWho);
+	bool				IsAngryAtIt(uint16 uiWho);
+	bool				SitsAndGrieves(uint16 uiWho);
+	bool				IsSleepless(uint16 uiWho);
+	void				FindGrief(uint16 uiWho, SWant* psWant);
+	void				FindFarewell(uint16 uiWho, SWant* psWant);
+	void				FindToFeed(uint16 uiWho, SWant* psWant);
+	bool				IsFedToday(uint16 uiWho);
+	bool				DoGrief(uint16 uiWho, const STaskStep* psStep);
+	bool				HoldThem(uint16 uiWho);
+	bool				FetchMeal(uint16 uiWho);
+	bool				GiveMeal(uint16 uiWho);
+	uint16				FindHolder(uint16 uiWho, uint16 uiFor);
+	void				PassHolding(void);
+	void				StrainCouple(const SSorrow* psSorrow);
+	void				PassSorrows(void);
+	uint32				FindKeepsake(uint16 uiWho);
+	void				Keep(uint32 uiItem, uint16 uiWho);
+	bool				IsStillKept(const SKeepsake* psKeepsake);
 	void				GoForGood(uint16 uiWho);
 
 	uint8				FindFreed(uint16* puiFreed, uint8 uiMost);

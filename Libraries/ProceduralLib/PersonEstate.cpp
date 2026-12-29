@@ -64,6 +64,8 @@ SDead* CPersonWorld::FindDead(uint16 uiWho)
 void CPersonWorld::Die(SHurt* psHurt)
 {
 	SDead	sDead;
+	uint32	uiKeepsake;
+	uint16	uiHeir;
 	uint16	uiWho;
 
 	uiWho = psHurt->uiWho;
@@ -77,11 +79,16 @@ void CPersonWorld::Die(SHurt* psHurt)
 	sDead.uiYears = (uint8)(((uint32)GetCreature(uiWho)->uiBorn + muiDay) / 365);
 	sDead.uiAge = GetCreature(uiWho)->uiAge;
 	sDead.uiBy = psHurt->uiBy;
+	sDead.uiFlowers = DEAD_NO_FLOWERS;
 	sDead.sPlace = GetPlace(uiWho);
 	NameDead(uiWho, &sDead);
 	masDead.Add(&sDead);
 	GetCreature(uiWho)->uiLife = CLF_Dead;
+	GrieveFor(uiWho);
+	uiKeepsake = FindKeepsake(uiWho);
+	uiHeir = FindHeir(uiWho);
 	LeaveAll(uiWho);
+	Keep(uiKeepsake, uiHeir);
 	KeepTo(uiWho, PTA_BeDead);
 }
 
@@ -122,6 +129,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	}
 	LeaveBehind(uiWho);
 	ForgetTies(uiWho);
+	ForgetSorrows(uiWho, false);
 }
 
 

@@ -1024,6 +1024,84 @@ static const STaskStep gasPersonComeToLive[] =
 };
 
 
+static const STaskStep gasPersonMourn[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Mourned,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	0,	6 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	180 },
+};
+
+
+static const STaskStep gasPersonHold[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Hold,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Embracing),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Embracing),	PIT_None,	0,	TIDY_NONE,	0,	8 },
+	{ CAC_Together,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonBeComforted[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Embracing),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	9 },
+};
+
+
+static const STaskStep gasPersonGrieve[] =
+{
+	{ TA_Find,	PAT_Seat,	PERSON_POSE(CPO_Standing, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Dawdling, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	40 },
+};
+
+
+static const STaskStep gasPersonBringMeal[] =
+{
+	{ TA_Go,	PAT_Larder,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_FetchMeal,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ TA_Go,	PAT_TheirHome,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_GiveMeal,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	9,	0,	3 },
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Find,	PAT_SeatByThem,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	30 },
+	{ CAC_Together,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonDressToMourn[] =
+{
+	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Dress,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	PDR_Mourning,	TIDY_NONE,	TS_LAST,	3 },
+};
+
+
+//They wait for whoever else comes, and go once it's over.
+static const STaskStep gasPersonFarewell[] =
+{
+	{ TA_Go,	PAT_Rest,	PERSON_POSE(CPO_Dawdling, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	240 },
+	{ PAC_SaidFarewell,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
+static const STaskStep gasPersonLayFlowers[] =
+{
+	{ TA_Go,	PAT_Spot,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_LayFlowers,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	12 },
+};
+
+
+static const STaskStep gasPersonRemember[] =
+{
+	{ TA_Go,	PAT_Rest,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	0,	14 },
+	{ PAC_Remembered,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Folded),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
@@ -1127,6 +1205,15 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "leaving the city",	TASK_STEPS(gasPersonLeaveTown) },
 	{ "seeing somebody off",	TASK_STEPS(gasPersonSeeOff) },
 	{ "coming to live here",	TASK_STEPS(gasPersonComeToLive) },
+	{ "with somebody who has died",	TASK_STEPS(gasPersonMourn) },
+	{ "holding somebody",	TASK_STEPS(gasPersonHold) },
+	{ "being held",	TASK_STEPS(gasPersonBeComforted) },
+	{ "grieving",	TASK_STEPS(gasPersonGrieve) },
+	{ "bringing somebody a meal",	TASK_STEPS(gasPersonBringMeal) },
+	{ "dressing to mourn",	TASK_STEPS(gasPersonDressToMourn) },
+	{ "saying farewell",	TASK_STEPS(gasPersonFarewell) },
+	{ "laying flowers",	TASK_STEPS(gasPersonLayFlowers) },
+	{ "remembering somebody",	TASK_STEPS(gasPersonRemember) },
 };
 
 
@@ -1155,7 +1242,7 @@ bool IsFareTask(uint16 uiTask) { return (uiTask == PTA_DriveTaxi) || (uiTask == 
 // At the wardrobe, before they do anything else.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsDressTask(uint16 uiTask) { return (uiTask == PTA_DressForHome) || (uiTask == PTA_DressForStreet) || (uiTask == PTA_DressForPost); }
+bool IsDressTask(uint16 uiTask) { return (uiTask == PTA_DressForHome) || (uiTask == PTA_DressForStreet) || (uiTask == PTA_DressForPost) || (uiTask == PTA_DressToMourn); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1188,7 +1275,7 @@ bool IsArrestTask(uint16 uiTask) { return (uiTask == PTA_Arrest) || (uiTask == P
 // What's worn out of doors or at work, and not at home, for bed or for washing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsDressForOut(uint8 uiDress) { return uiDress < PDR_Home; }
+bool IsDressForOut(uint8 uiDress) { return (uiDress < PDR_Home) || (uiDress >= PDR_Prisoner); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1261,6 +1348,11 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_StandBy:
 	case PTA_SeeOff:
 	case PTA_ComeToLive:
+	case PTA_Mourn:
+	case PTA_BringMeal:
+	case PTA_Farewell:
+	case PTA_LayFlowers:
+	case PTA_Remember:
 		return true;
 	default:
 		return false;
@@ -1293,6 +1385,9 @@ bool IsTaskUndressed(uint16 uiTask)
 	case PTA_DressForHome:
 	case PTA_DressForStreet:
 	case PTA_DressForPost:
+	case PTA_DressToMourn:
+	case PTA_Hold:
+	case PTA_BeComforted:
 	case CTA_Doze:
 	case CTA_Leave:
 	case CTA_Tend:

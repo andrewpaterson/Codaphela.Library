@@ -56,6 +56,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	mbCarWanted = false;
 	muiHurtOneIn = 0;
 	muiStation = BEHAVIOUR_NONE;
+	muiRest = BEHAVIOUR_NONE;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -184,6 +185,7 @@ void CPersonTestWorld::Class(void)
 	U_Bool(mbCarWanted);
 	U_UInt32(muiHurtOneIn);
 	U_UInt16(muiStation);
+	U_UInt16(muiRest);
 }
 
 
@@ -619,4 +621,16 @@ bool CPersonTestWorld::FindStation(uint16, SPlace* psDest)
 {
 	psDest->Init(muiStation, 0);
 	return muiStation != BEHAVIOUR_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest)
+{
+	psDest->Init(muiRest, 0);
+	return muiRest != BEHAVIOUR_NONE;
 }

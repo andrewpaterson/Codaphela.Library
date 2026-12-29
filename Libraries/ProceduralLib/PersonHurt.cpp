@@ -526,7 +526,7 @@ bool CPersonWorld::IsSeenTo(uint16 uiWho, uint16 uiTask)
 	{
 		return true;
 	}
-	return ((uiTask == PTA_StandBy) || (uiTask == PTA_BeDead)) ? ((psHurt->uiState != HS_Dead) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeCarried)) : (psHurt->uiState > HS_Kept);
+	return ((uiTask == PTA_StandBy) || (uiTask == PTA_BeDead) || (uiTask == PTA_Mourn)) ? ((psHurt->uiState != HS_Dead) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeCarried)) : (psHurt->uiState > HS_Kept);
 }
 
 

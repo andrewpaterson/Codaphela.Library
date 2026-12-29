@@ -70,6 +70,7 @@ const char* const gaszPersonDuties[] =
 	"they're badly hurt",
 	"somebody needs them",
 	"somebody has died",
+	"they're grieving",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -136,6 +137,11 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	masLent.Init();
 	masHurts.Init();
 	masDead.Init();
+	masSorrows.Init();
+	masKeepsakes.Init();
+	mauiSadness.Init();
+	mauiSadness.GrowToAtLeastNumElements(uiWhos);
+	SetSadness();
 	PostInit();
 }
 
@@ -158,6 +164,9 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SLentThing>, masLent);
 	U_Unknown(CArrayTemplate<SHurt>, masHurts);
 	U_Unknown(CArrayTemplate<SDead>, masDead);
+	U_Unknown(CArrayTemplate<SSorrow>, masSorrows);
+	U_Unknown(CArrayTemplate<SKeepsake>, masKeepsakes);
+	U_Unknown(CArrayTemplate<uint8>, mauiSadness);
 	M_Pointer(mpHouseholds);
 }
 
@@ -168,6 +177,9 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	mauiSadness.Kill();
+	masKeepsakes.Kill();
+	masSorrows.Kill();
 	masDead.Kill();
 	masHurts.Kill();
 	masLent.Kill();
@@ -194,7 +206,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCases.Write(pcFile));
 	ReturnOnFalse(masFights.Write(pcFile));
 	ReturnOnFalse(masCouples.Write(pcFile));
-	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masHurts.Write(pcFile) && masDead.Write(pcFile);
+	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masHurts.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
 }
 
 
@@ -210,7 +222,11 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCases.Read(pcFile));
 	ReturnOnFalse(masFights.Read(pcFile));
 	ReturnOnFalse(masCouples.Read(pcFile));
-	return masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masHurts.Read(pcFile) && masDead.Read(pcFile);
+	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masHurts.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
+	mauiSadness.Init();
+	mauiSadness.GrowToAtLeastNumElements(masPeople.NumElements());
+	SetSadness();
+	return true;
 }
 
 
@@ -297,6 +313,7 @@ void CPersonWorld::NextMinute(void)
 	PassLost();
 	PassLending();
 	PassHurts();
+	PassSorrows();
 	PassNewcomers();
 	if ((muiDay % DAYS_IN_WEEK == 0) && (muiDay != 0))
 	{
@@ -590,9 +607,9 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	uint8		ui;
 
 	CCreatureWorld::PassMinute(uiWho);
-	if (IsWorking(uiWho) || (IsJob(uiWho) && (GetCreature(uiWho)->uiUnwell != 0)))
+	if (IsWorking(uiWho) || (IsJob(uiWho) && ((GetCreature(uiWho)->uiUnwell != 0) || StaysHome(uiWho))))
 	{
-		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill.
+		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill or grieving.
 	}
 	if ((GetCreature(uiWho)->uiAge >= CAG_Teen) && (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && IsHome(uiWho) && (mpSteps->Get(uiWho)->sWant.uiTask != PTA_Bank))
 	{
@@ -684,6 +701,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindMoving(uiWho, psWant);
 	FindLosing(uiWho, psWant);
 	FindLending(uiWho, psWant);
+	FindGrief(uiWho, psWant);
 	if ((psWant->uiTask == CTA_Linger) && IsDressForOut(GetPerson(uiWho)->uiDress) && IsHome(uiWho))
 	{
 		psWant->Init(PTA_DressForHome, 2, ITEM_NONE, BL_Task, 0, BEHAVIOUR_NONE);
@@ -698,6 +716,11 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	else if ((psWant->uiTask == CTA_Doze) && IsWorking(uiWho))
 	{
 		psWant->uiTask = PTA_NapAtPost;
+	}
+	if (IsTaskAtRest(psWant->uiTask) && SitsAndGrieves(uiWho) && IsHome(uiWho))
+	{
+		psWant->uiTask = PTA_Grieve;
+		psWant->uiOffer = ITEM_NONE;
 	}
 	DressFirst(uiWho, psWant);
 }
@@ -1041,9 +1064,9 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 	}
 	else
 	{
-		uiFor = (uint8)(IsOutdoors(uiWho, psWant) ? PDR_Street : PDR_Home);
+		uiFor = (uint8)((psWant->uiTask == PTA_Farewell) ? PDR_Mourning : (IsOutdoors(uiWho, psWant) ? PDR_Street : PDR_Home));
 	}
-	if ((uiFor == psPerson->uiDress) || (!bPost && IsDressForOut(psPerson->uiDress)))
+	if ((uiFor == psPerson->uiDress) || (!bPost && (uiFor != PDR_Mourning) && IsDressForOut(psPerson->uiDress)))
 	{
 		return;
 	}
@@ -1051,7 +1074,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	psWant->uiTask = (uint16)(bPost ? PTA_DressForPost : ((uiFor == PDR_Street) ? PTA_DressForStreet : PTA_DressForHome));
+	psWant->uiTask = (uint16)(bPost ? PTA_DressForPost : ((uiFor == PDR_Mourning) ? PTA_DressToMourn : ((uiFor == PDR_Street) ? PTA_DressForStreet : PTA_DressForHome)));
 	psWant->uiOffer = ITEM_NONE;
 }
 
@@ -1169,6 +1192,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 {
 	SLostThing*	psLost;
 	SCase*		psCase;
+	SSorrow*	psSorrow;
 	uint16		uiThem;
 
 	switch (uiAt)
@@ -1232,6 +1256,12 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Police:
 	case PAT_Broken:
 		return false;
+	case PAT_Spot:
+		psSorrow = FindSorrow(uiWho, PTA_LayFlowers);
+		return (psSorrow != NULL) && FindSpot(uiWho, masDead.Get(psSorrow->uiDead), &psAt->sPlace);
+	case PAT_Rest:
+		psSorrow = FindSorrow(uiWho, mpSteps->Get(uiWho)->sWant.uiTask);
+		return (psSorrow != NULL) && FindRest(uiWho, masDead.Get(psSorrow->uiDead), &psAt->sPlace);
 	case PAT_Station:
 		return FindStation(uiWho, &psAt->sPlace);
 	case PAT_TheirHome:
@@ -1362,6 +1392,10 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		{
 			return DoLending(uiWho, psStep);
 		}
+		if ((psStep->uiAct >= PAC_Mourned) && (psStep->uiAct <= PAC_Remembered))
+		{
+			return DoGrief(uiWho, psStep);
+		}
 		return CCreatureWorld::DoAct(uiWho, psStep, uiOffer);
 	}
 }
@@ -1396,9 +1430,13 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	{
 		return !IsAtPost(GetThem(uiWho)) || (mpSteps->Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);
 	}
-	if ((uiTask == PTA_GiveAid) || (uiTask == PTA_StandBy))
+	if ((uiTask == PTA_GiveAid) || (uiTask == PTA_StandBy) || (uiTask == PTA_Mourn))
 	{
 		return IsSeenTo(GetThem(uiWho), uiTask);
+	}
+	if (uiTask == PTA_Farewell)
+	{
+		return FindSorrow(uiWho, PTA_Farewell) == NULL;
 	}
 	if (uiTask == PTA_LeaveTown)
 	{

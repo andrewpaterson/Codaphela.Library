@@ -47,7 +47,8 @@ public:
 	uint16	muiCarCost;							//and what it costs them.
 	bool	mbCarWanted;						//By any who have none.
 	uint32	muiHurtOneIn;						//How seldom anybody goes down, or 0 for never.
-	uint16	muiStation;							//How far along the street trains stop, or BEHAVIOUR_NONE.
+	uint16	muiStation;							//How far along the street trains stop, or BEHAVIOUR_NONE,
+	uint16	muiRest;							//and where whoever has died rests.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -82,6 +83,7 @@ public:
 	uint32	GetHurtOneIn(uint16 uiWho) override;
 	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
 	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
+	bool	FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
@@ -98,6 +100,7 @@ public:
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::FindToPawn;
+	using CPersonWorld::FindToBorrow;
 	using CPersonWorld::FindBank;
 	using CPersonWorld::FindCar;
 	using CPersonWorld::IsNeededAtHome;
@@ -116,6 +119,7 @@ public:
 	using CPersonWorld::Heal;
 	using CPersonWorld::PayCare;
 	using CPersonWorld::FindHeir;
+	using CPersonWorld::AddSorrow;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);

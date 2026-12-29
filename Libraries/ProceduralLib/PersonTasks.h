@@ -144,10 +144,19 @@ enum EPersonTask
 	PTA_LeaveTown,		//By train, for good.
 	PTA_SeeOff,			//Whoever does, by an officer.
 	PTA_ComeToLive,		//From the station, with a bag.
+	PTA_Mourn,			//By whoever has just died, for as long as they're there.
+	PTA_Hold,			//Somebody who's grieving, in their arms.
+	PTA_BeComforted,	//They are.
+	PTA_Grieve,			//At home, with nothing else done.
+	PTA_BringMeal,		//To whoever's grieving at home, and stay with them for a while.
+	PTA_DressToMourn,
+	PTA_Farewell,		//To whoever has died, with everybody else who comes.
+	PTA_LayFlowers,		//Where somebody died.
+	PTA_Remember,		//Them, by the wall where they rest.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
-	PTA_Own = 128,		//The first of those that a layer adds.
+	PTA_Own = 160,		//The first of those that a layer adds.
 };
 
 
@@ -215,7 +224,14 @@ enum EPersonAct
 	PAC_Cover,				//Whoever has died, with a sheet.  The same.
 	PAC_Healed,				//They're out of the tank, and well.
 	PAC_LeaveTown,			//They aren't in the city any more.
-	PAC_Own = CAC_Own + 64,
+	PAC_Mourned,			//The first of CPersonWorld::DoGrief's: they've seen whoever died.
+	PAC_Hold,				//Whoever grieves stays there for it.  False if they've gone.
+	PAC_FetchMeal,			//Some of what's in their larder, in a bag.  False if they've too little.
+	PAC_GiveMeal,			//It's in the larder of whoever it's for.
+	PAC_SaidFarewell,
+	PAC_LayFlowers,
+	PAC_Remembered,
+	PAC_Own = CAC_Own + 96,
 };
 
 
@@ -257,6 +273,8 @@ enum EPersonAt
 	PAT_Broken,			//By what they've to mend.  A task can't go on without it.
 	PAT_Phone,			//The nearest telephone, or one of the police if they're nearer.
 	PAT_Station,		//Where trains to other cities stop.  A task can't go on without one.
+	PAT_Spot,			//Where whoever they grieve for died,
+	PAT_Rest,			//and where they rest.  A task can't go on without either.
 	PAT_Own = CAT_Own + 64,
 };
 

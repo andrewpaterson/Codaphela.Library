@@ -121,7 +121,7 @@ public:
 	virtual bool		IsNight(uint16 uiWho);
 	bool				IsAsleep(uint16 uiWho);
 	uint16				GetThem(uint16 uiWho);
-	uint8				GetUrgency(uint16 uiWho, uint8 uiNeed);
+	virtual uint8		GetUrgency(uint16 uiWho, uint8 uiNeed);
 
 	virtual bool		IsHome(uint16 uiWho);
 	virtual bool		IsHoldingOn(uint16 uiWho);

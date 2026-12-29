@@ -540,3 +540,36 @@ A world overrides these:
 * `GetHurtCause`: an [`EHurtBy`], from where they are and what they're at.
 * `Stopped`: whatever they were on their way to is off.
 * `NameDead`: what they were called, before the number's somebody else's.
+
+### Sadness and grief
+
+`PersonGrief.cpp` is what it does to those who are left. Each sadness is an [`SSorrow`]: who's sad, whom it's for, its
+kind (an [`ESorrow`]) and how deep it is, of 255. It's a little less deep each day, and less again when somebody holds
+them or brings them a meal. Once there's nothing left of it, it's forgotten.
+
+`GrieveFor` gives everybody who knew somebody who has died theirs, by what they were to each other. A child's death is
+the deepest and lasts longest. `GrieveParting` does it for a couple who part and for their children. How sad somebody is
+altogether (`GetSadness`) is worked out once whenever it changes, so that asking costs nothing.
+
+| When | What they do |
+| --- | --- |
+| As soon as they hear of it | Those who are near come and stand by whoever has died ([`PTA_Mourn`]) |
+| Once a day for three days | Whoever they're closest to comes and holds them ([`PTA_Hold`], [`PTA_BeComforted`]) |
+| For a week | They stay at home (`StaysHome`), and nobody at work counts it against them |
+| At night | They get up and sit in the dark ([`PTA_Grieve`]), and eat less |
+| In the days after | A friend brings a meal ([`PTA_BringMeal`]), and they lay flowers where it was ([`PTA_LayFlowers`]) |
+| 3 to 5 days later | They dress for the farewell ([`PTA_DressToMourn`]) and go to it ([`PTA_Farewell`]) |
+| Each week, while they're sad | They go to where the dead rest ([`PTA_Remember`]) |
+
+Somebody driven stays at home for two days and then goes back to work. One in four of those who are very sad drinks, and
+one in four is angry with everybody. Two weeks after a child has died, one couple in four thinks much less of each other,
+and may part over it.
+
+One thing that was theirs is an [`SKeepsake`]. Whoever has it never pawns or lends it (`IsKeepsake`).
+
+A world overrides these:
+
+* `FindSpot`: where flowers are laid for somebody.
+* `FindRest`: where the farewell is and where the dead rest. It returns false if there's no such place, and then there's no
+  farewell.
+* `MayComeTo`: whether somebody could get in to whoever has died.
