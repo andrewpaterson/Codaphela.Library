@@ -598,6 +598,7 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 		AddRobbed(uiThem, CRM_Mugging);
 		if (Threaten(uiThem, uiWho) || !UseWeapon(uiThem, uiWho))
 		{
+			mpSteps->Drop(this, uiWho);		//They're in the middle of it.
 			RunFrom(uiWho, uiThem);
 		}
 		TakeAim(uiThem, uiWho);

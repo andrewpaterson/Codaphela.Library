@@ -7,6 +7,7 @@
 
 #define ARMS_ALONG		10		//How far along the street they are.
 #define ARMS_TRIES		200
+#define ARMS_TURNED		40
 
 
 //What came of all of the times that something was used or shown.
@@ -434,6 +435,46 @@ static void TestArmedMugging(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// It's in the middle of robbing somebody that the robber's shown a shotgun, and they run or lie hurt from that very turn.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRobberTurned(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SCrime					sCrime;
+	uint32					uiSeed;
+	uint16					ui;
+	int32					iRan;
+	int32					iDown;
+
+	iRan = 0;
+	iDown = 0;
+	for (uiSeed = 1; uiSeed <= ARMS_TURNED; uiSeed++)
+	{
+		pWorld = MakeArmedWorld(uiSeed, WE_Knife, 0);
+		pWorld->GetCreature(0)->uiScales = SetScaleSide(0, CSC_Bold, SS_First);
+		AssertTrue(pWorld->AddThing(pWorld->GetPerson(0)->uiHousehold, (uint8)(TEST_PIPE + WE_Shotgun - WE_Pipe), 0));
+		sCrime.Init(CRM_Mugging);
+		sCrime.uiWho = 4;
+		sCrime.uiAgainst = 0;
+		pWorld->BeginCrime(&sCrime);
+		AssertTrue(BeginAbout(&pWorld, 4, PTA_Mug, 0));
+		for (ui = 0; (ui < 30) && (pWorld->GetTaskOf(4) == PTA_Mug); ui++)
+		{
+			pWorld->NextMinute();
+			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+		}
+		iRan += (pWorld->GetTaskOf(4) == CTA_Leave) ? 1 : 0;
+		iDown += ((pWorld->FindHurt(4) != NULL) && ((pWorld->GetTaskOf(4) == PTA_LieHurt) || pWorld->IsDead(4))) ? 1 : 0;
+		ORoot()->RemoveAll();
+	}
+	AssertTrue((iRan > 0) && (iDown > 0));
+	AssertInt(ARMS_TURNED, iRan + iDown);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -451,6 +492,7 @@ void TestPersonWeapons(void)
 	TestShotHeard();
 	TestBeaten();
 	TestArmedMugging();
+	TestRobberTurned();
 
 	ORoot()->RemoveAll();
 	ObjectsFlush();

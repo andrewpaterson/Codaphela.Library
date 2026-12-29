@@ -296,13 +296,15 @@ void CStepQueue::SetSeen(uint16 uiWho, bool bSeen)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Goes on with what they're doing, as far as the time has come to.
+// Goes on with what they're doing, as far as the time has come to.  An act
+// may have begun them on something else, and then it's that they're doing.
 //
 //////////////////////////////////////////////////////////////////////////
 EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 {
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
+	uint16				uiTask;
 	bool				bDone;
 
 	psDoing = Get(uiWho);
@@ -315,7 +317,12 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 			return ST_Doing;
 		}
 
+		uiTask = psDoing->sWant.uiTask;
 		bDone = EndStep(pcWorld, uiWho, psStep);
+		if (psDoing->sWant.uiTask != uiTask)
+		{
+			return IsFree(uiWho) ? ST_Free : ST_Doing;
+		}
 		if (bDone && ((psStep->uiFlags & TS_FREES) != 0))
 		{
 			pcWorld->GetOffers()->Leave(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow());
