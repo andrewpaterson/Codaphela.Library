@@ -52,7 +52,7 @@ void SCreature::Init(void)
 	uiScales = 0;
 	iHours = 0;
 	uiUnwell = 0;
-	uiPad = 0;
+	uiLife = CLF_Well;
 	uiBorn = 0;
 	uiHome = BEHAVIOUR_NONE;
 	sHome.Init(0, 0);
@@ -484,6 +484,7 @@ void CCreatureWorld::Act(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::Begin(uint16 uiWho, const SWant* psWant)
 {
+	ReturnOnFalse(GetCreature(uiWho)->uiLife != CLF_Gone);
 	ReturnOnFalse(mpSteps->Begin(this, uiWho, psWant));
 	if (mbTogether)
 	{
@@ -769,13 +770,17 @@ bool CCreatureWorld::IsHome(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Lying down, or a baby at night.
+// Lying down, or a baby at night.  Whoever's hurt or dead knows as little of what goes on around them.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::IsAsleep(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 
+	if ((GetCreature(uiWho)->uiLife != CLF_Well) && (GetCreature(uiWho)->uiLife != CLF_Leaving))
+	{
+		return true;
+	}
 	if (GetCreature(uiWho)->uiAge == CAG_Baby)
 	{
 		return IsNight(uiWho);
@@ -898,7 +903,7 @@ void CCreatureWorld::SetSafety(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::IsNearby(uint16 uiWho, uint16 uiOther)
 {
-	return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= TIE_NEARBY;
+	return (GetCreature(uiOther)->uiLife == CLF_Well) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= TIE_NEARBY);
 }
 
 
@@ -957,7 +962,7 @@ void CCreatureWorld::LookAround(uint16 uiWho, CChooser* pcChooser)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::CanSeekOut(uint16 uiWho, uint16 uiOther)
 {
-	return !IsAsleep(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= SEEK_FAR);
+	return (GetCreature(uiOther)->uiLife == CLF_Well) && !IsAsleep(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= SEEK_FAR);
 }
 
 

@@ -56,6 +56,7 @@ enum EPersonTie
 	PTI_Owes,		//Money, to whom the tie's to,
 	PTI_IsOwed,		//or by them.
 	PTI_Parted,		//They were partners.
+	PTI_Died,		//They were until one of them died.
 	PTI_End,
 };
 
@@ -97,6 +98,9 @@ enum EPersonDuty
 	PDU_Borrow,		//A friend has something that they'd like to use.
 	PDU_Mend,		//Something's broken, and they're who sees to that.
 	PDU_Help,		//Somebody they live with needs an ambulance.
+	PDU_Hurt,		//They are.
+	PDU_Aid,		//Somebody needs them.
+	PDU_Dead,		//Somebody is.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -269,6 +273,8 @@ enum EMoneyWith
 	MW_Repairers,	//The same, for what's kept up.
 	MW_Bank,		//What's lent for a home, and paid back.
 	MW_Person,		//Someone else, who has it from them or gives it to them.
+	MW_Care,		//A hospital, for what it did before they'd paid.
+	MW_Elsewhere,	//Outside the town, where they'd lived before.
 };
 
 
@@ -351,6 +357,69 @@ struct SLentThing
 DATA_OF_FIXED_WIDTH(SLentThing, 12);
 
 
+//What somebody went down with, or died of.
+enum EHurtBy
+{
+	HB_Illness,
+	HB_Fall,
+	HB_Machine,
+	HB_Vehicle,
+	HB_Age,
+	HB_Leaves,		//They aren't hurt, and leave the city.
+
+	HB_Num,
+};
+
+
+//How it is with somebody who isn't well enough to do anything, or isn't there any more.
+enum EHurtState
+{
+	HS_Down,		//They'll die unless somebody helps them.
+	HS_Kept,		//Somebody does, and they've time to be fetched.
+	HS_Carried,		//On a stretcher.
+	HS_Healing,		//In a tank.
+	HS_Dead,		//And hasn't been fetched yet.
+	HS_Leaving,
+	HS_Gone,		//The number's for whoever comes next.
+};
+
+
+#define HURT_CALLED		0x01	//Whoever can help knows.
+#define HURT_COVERED	0x02
+
+
+struct SHurt
+{
+	uint16	uiWho;
+	uint16	uiUntil;	//The minute that their state's over, or for HS_Gone the day that somebody else may have the number.
+	uint16	uiHelper;	//A medic, or once they're dead an officer, or BEHAVIOUR_NONE.
+	uint16	uiCaller;	//Who's on their way to a telephone, or BEHAVIOUR_NONE.
+	uint8	uiState;	//EHurtState.
+	uint8	uiBy;		//EHurtBy.
+	uint8	uiFlags;	//HURT_...
+	uint8	uiPad;
+};
+
+DATA_OF_FIXED_WIDTH(SHurt, 12);
+
+
+//Somebody who died here.  Their number may be somebody else's by now.
+struct SDead
+{
+	uint16	uiWho;
+	uint16	uiDay;
+	SPlace	sPlace;		//Where it was.
+	uint32	uiGiven;	//What they were called, by the town's numbers.
+	uint16	uiFamily;
+	uint8	uiYears;
+	uint8	uiAge;		//ECreatureAge.
+	uint8	uiBy;		//EHurtBy.
+	uint8	auiPad[3];
+};
+
+DATA_OF_FIXED_WIDTH(SDead, 20);
+
+
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -366,6 +435,8 @@ protected:
 	CArrayTemplate<SMove>		masMoves;
 	CArrayTemplate<SLostThing>	masLost;
 	CArrayTemplate<SLentThing>	masLent;
+	CArrayTemplate<SHurt>		masHurts;		//Everybody who isn't well enough to do anything, or isn't there any more.
+	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
 	Ptr<CHouseholds>			mpHouseholds;
 
 public:
@@ -384,6 +455,7 @@ public:
 	bool				BuyHome(uint16 uiHousehold, uint16 uiDwelling);
 	void				SellHome(uint16 uiHousehold);
 	SHousehold*			GetHouseholdOf(uint16 uiWho);
+	bool				HasHome(uint16 uiWho);
 	void				MakeNature(uint16 uiWho);
 	uint16				AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
 
@@ -446,6 +518,7 @@ public:
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetComing(uint16 uiOfficer, SPlace sTo);
+	virtual uint16		GetRunThere(uint16 uiWho, SPlace sTo);
 	virtual bool		MayFight(uint16 uiWho);
 	virtual bool		MayPair(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsLetByBed(uint16 uiDwelling);
@@ -459,6 +532,20 @@ public:
 	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		PutDownFare(uint16 uiWho);
 	virtual void		CallHelp(uint16 uiWho);
+	virtual uint32		GetHurtOneIn(uint16 uiWho);
+	virtual uint32		GetOldAgeOneIn(uint16 uiWho);
+	virtual uint8		GetHurtCause(uint16 uiWho);
+	virtual bool		CanGoDown(uint16 uiWho);
+	virtual bool		MayHelp(uint16 uiWho);
+	virtual void		Stopped(uint16 uiWho);
+	virtual uint16		FindOneNear(uint16 uiWho);
+	virtual void		FetchHurt(SHurt* psHurt);
+	virtual void		HasGone(uint16 uiWho);
+	virtual void		HasLeft(uint16 uiWho, uint16 uiHeir);
+	virtual void		HasCome(uint16 uiWho, uint16 uiFirst);
+	virtual void		NameDead(uint16 uiWho, SDead* psDead);
+	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
+	virtual bool		FindStation(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
 	virtual bool		IsCarToSell(uint16 uiHousehold);
 	virtual bool		IsTimeToBuyCar(uint16 uiHousehold);
@@ -475,6 +562,17 @@ public:
 	virtual uint16		FindPasser(uint32 uiItem);
 	virtual uint32		FindLostProperty(uint16 uiWho);
 	virtual void		ShutOut(uint16 uiWho, uint16 uiHousehold);
+
+	size				NumHurts(void) const;
+	SHurt*				GetHurt(size uiHurt);
+	SHurt*				FindHurt(uint16 uiWho);
+	bool				GoDown(uint16 uiWho, uint8 uiBy);
+	bool				IsDead(uint16 uiWho);
+	bool				IsGone(uint16 uiWho);
+	bool				IsHelping(uint16 uiWho);
+	size				NumDead(void) const;
+	SDead*				GetDead(size uiDead);
+	SDead*				FindDead(uint16 uiWho);
 
 	size				NumLost(void) const;
 	size				NumLent(void) const;
@@ -600,7 +698,6 @@ protected:
 	void				PayDebt(uint16 uiHousehold);
 	void				AddLost(uint32 uiItem);
 	bool				HasLent(uint16 uiWho, bool bGift);
-	bool				HasHome(uint16 uiWho);
 	bool				IsStillLent(SLentThing* psLent);
 	SLentThing*			FindToTake(uint16 uiWho);
 	uint32				FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf);
@@ -661,7 +758,54 @@ protected:
 	bool				IsInCare(uint16 uiWho);
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	uint16				FindOfficer(SCase* psCase);
+	bool				IsOnCase(uint16 uiWho);
 	void				PassCases(void);
+
+	void				PassDanger(uint16 uiWho);
+	void				AddHurt(uint16 uiWho, uint8 uiState, uint8 uiBy, uint16 uiMinutes);
+	void				DropAll(uint16 uiWho);
+	void				KeepTo(uint16 uiWho, uint16 uiTask);
+	bool				FindAid(uint16 uiWho, SWant* psWant);
+	bool				SendTo(uint16 uiWho, SHurt* psHurt);
+	void				CallFor(SHurt* psHurt);
+	uint16				FindHelper(SHurt* psHurt, bool bMedic);
+	void				KeepHelper(SHurt* psHurt);
+	void				SendHelper(SHurt* psHurt, bool bMedic);
+	bool				DoAid(uint16 uiWho, const STaskStep* psStep);
+	bool				IsSeenTo(uint16 uiWho, uint16 uiTask);
+	bool				IsSeenOff(uint16 uiWho);
+	void				GetUp(uint16 uiWho, uint8 uiUnwell);
+	void				Heal(uint16 uiWho);
+	void				PayCare(uint16 uiHousehold);
+	void				PassDown(SHurt* psHurt);
+	void				PassBody(SHurt* psHurt);
+	void				PassLeaving(SHurt* psHurt);
+	void				PassHurts(void);
+	void				TakeAway(uint16 uiWho);
+
+	void				Die(SHurt* psHurt);
+	void				LeaveAll(uint16 uiWho);
+	void				ForgetTies(uint16 uiWho);
+	void				SettleDebts(SCreatureTie* psTie, uint16 uiWho);
+	void				ForgetInCase(size uiCase, uint16 uiWho);
+	uint16				FindHeir(uint16 uiWho);
+	void				HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers);
+	void				LeaveBehind(uint16 uiWho);
+	void				PutAwayCarried(uint16 uiWho);
+	void				GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir);
+	void				EndHousehold(uint16 uiHousehold, uint16 uiInto);
+	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
+	int16				GetClosenessTo(uint16 uiHousehold, uint16 uiWho);
+	void				FindGuardian(uint16 uiHousehold, uint16 uiDead);
+	void				SendAway(uint16 uiHousehold);
+	void				GoForGood(uint16 uiWho);
+
+	uint8				FindFreed(uint16* puiFreed, uint8 uiMost);
+	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
+	void				PassNewcomers(void);
+	void				ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling);
+	void				BeSomebodyNew(uint16 uiWho, uint16 uiLike);
+	void				Arrive(uint16 uiWho);
 
 	bool				Buy(uint16 uiWho);
 	bool				Unpack(uint16 uiWho);
@@ -678,6 +822,9 @@ protected:
 extern const char* const	gaaszPersonScales[PSC_Num][2];
 extern const char* const	gaszPersonDuties[PDU_Chore + PCH_Num];
 extern const char* const	gaszPersonTies[PTI_End];
+
+
+const char*	GetHurtBy(uint8 uiBy);
 
 
 #endif // __PERSON_WORLD_H__

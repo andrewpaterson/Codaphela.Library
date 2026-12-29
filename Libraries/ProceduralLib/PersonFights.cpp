@@ -78,7 +78,7 @@ SFight* CPersonWorld::FindFightOf(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayFight(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiAge == CAG_Grown) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsFighting(uiWho);
+	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsFighting(uiWho);
 }
 
 

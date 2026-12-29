@@ -816,14 +816,10 @@ bool CPersonWorld::LivesWithEx(uint16 uiWho)
 void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren)
 {
 	SHousehold*	psFrom;
-	SHousehold*	psTo;
 	uint16		uiFrom;
 	uint16		uiTo;
 	uint16		uiOther;
 	uint16		uiNext;
-	uint16		uiDebt;
-	int32		iMoney;
-	uint16		uiAtHome;
 	int32		iSharers;
 
 	uiFrom = GetPerson(uiWho)->uiHousehold;
@@ -831,7 +827,6 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	uiTo = (uiTo == BEHAVIOUR_NONE) ? mpHouseholds->Open(uiDwelling, muiNow) : uiTo;
 	AddThingHolders(uiTo);
 	psFrom = mpHouseholds->Get(uiFrom);
-	psTo = mpHouseholds->Get(uiTo);
 	iSharers = CountSharers(uiWho);
 	for (uiOther = psFrom->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = uiNext)
 	{
@@ -848,18 +843,7 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 		iSharers = 1;
 		SellHome(uiFrom);
 	}
-	iMoney = psFrom->iMoney / iSharers;
-	uiDebt = (uint16)(psFrom->uiDebt / iSharers);
-	uiAtHome = (uint16)(psFrom->uiAtHome / iSharers);
-	psFrom->iMoney -= iMoney;
-	psTo->iMoney += iMoney;
-	psFrom->uiAtHome = (uint16)(psFrom->uiAtHome - uiAtHome);
-	psTo->uiAtHome = (uint16)(psTo->uiAtHome + uiAtHome);
-	mpHouseholds->FitCash(uiFrom);
-	mpHouseholds->FitCash(uiTo);
-	psFrom->uiDebt = (uint16)(psFrom->uiDebt - uiDebt);
-	psTo->uiDebt = (uint16)(psTo->uiDebt + uiDebt);
-	ShareThings(uiFrom, uiTo, iSharers);
+	HandOver(uiFrom, uiTo, iSharers);
 	if (psFrom->uiPeople == 0)
 	{
 		mpHouseholds->Close(uiFrom);
@@ -1106,6 +1090,6 @@ bool CPersonWorld::WouldShare(uint16 uiWho, uint16 uiDwelling)
 	SDwelling*	psDwelling;
 
 	psDwelling = mpHouseholds->GetDwelling(uiDwelling);
-	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetHouseholdOf(uiWho)->uiPeople == 1) && (GetHouseholdOf(uiWho)->uiWeeksOwed == 0) && (GetDwellingOf(uiWho)->uiRung < psDwelling->uiRung) && (GetPartner(uiWho) == BEHAVIOUR_NONE) &&
+	return (GetCreature(uiWho)->uiAge == CAG_Grown) && HasHome(uiWho) && (GetHouseholdOf(uiWho)->uiPeople == 1) && (GetHouseholdOf(uiWho)->uiWeeksOwed == 0) && (GetDwellingOf(uiWho)->uiRung < psDwelling->uiRung) && (GetPartner(uiWho) == BEHAVIOUR_NONE) &&
 		(FindMove(uiWho) == NULL) && ((int32)psDwelling->uiRent / psDwelling->uiBeds * 100 <= GetWeeksWages(uiWho) * RENT_OF_WAGES);
 }

@@ -135,6 +135,15 @@ enum EPersonTask
 	PTA_BeCarried,		//On a stretcher, by whoever came for them.
 	PTA_CallAmbulance,	//For somebody they live with.
 	PTA_CallAndAwait,	//One for themselves, and then lying down.
+	PTA_StandReady,		//By a street medic at work, near a telephone.
+	PTA_LieHurt,		//Where they went down.
+	PTA_GiveAid,		//To whoever has, until they're fetched.
+	PTA_BeHealed,		//In a tank at a hospital.
+	PTA_BeDead,
+	PTA_StandBy,		//Whoever has died, by an officer, until they're fetched.
+	PTA_LeaveTown,		//By train, for good.
+	PTA_SeeOff,			//Whoever does, by an officer.
+	PTA_ComeToLive,		//From the station, with a bag.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -202,6 +211,10 @@ enum EPersonAct
 	PAC_BorrowThing,
 	PAC_Mend,				//It works again, and is paid for (CPersonWorld::Mend).  False if it can't be.
 	PAC_CallHelp,			//An ambulance, by telephone.
+	PAC_Aid,				//They're kept alive from then on.  False if there's nobody there who needs it.
+	PAC_Cover,				//Whoever has died, with a sheet.  The same.
+	PAC_Healed,				//They're out of the tank, and well.
+	PAC_LeaveTown,			//They aren't in the city any more.
 	PAC_Own = CAC_Own + 64,
 };
 
@@ -243,6 +256,7 @@ enum EPersonAt
 	PAT_TheirHome,		//Of whomever they want.
 	PAT_Broken,			//By what they've to mend.  A task can't go on without it.
 	PAT_Phone,			//The nearest telephone, or one of the police if they're nearer.
+	PAT_Station,		//Where trains to other cities stop.  A task can't go on without one.
 	PAT_Own = CAT_Own + 64,
 };
 

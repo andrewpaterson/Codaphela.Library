@@ -106,6 +106,12 @@
     <Filter Include="Source\Behaviour\Person\Work">
       <UniqueIdentifier>{6e6f368a-e30f-4eb4-8bd0-9a659f8e8130}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Person\Homes">
+      <UniqueIdentifier>{3f0b92de-6c47-4d1a-8b7e-90c5a1e47d26}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Behaviour\Person\Hurt">
+      <UniqueIdentifier>{7c1d5e0a-41b8-4f3e-9a55-2f6d08c3b817}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\Behaviour\Person\Trouble">
       <UniqueIdentifier>{d35da6b7-5630-4444-83b6-8f77299c73e9}</UniqueIdentifier>
     </Filter>
@@ -269,6 +275,15 @@
     </ClCompile>
     <ClCompile Include="PersonTasks.cpp">
       <Filter>Source\Behaviour\Person\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonEstate.cpp">
+      <Filter>Source\Behaviour\Person\Hurt</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonHurt.cpp">
+      <Filter>Source\Behaviour\Person\Hurt</Filter>
+    </ClCompile>
+    <ClCompile Include="PersonNewcomers.cpp">
+      <Filter>Source\Behaviour\Person\Hurt</Filter>
     </ClCompile>
     <ClCompile Include="PersonCouples.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>

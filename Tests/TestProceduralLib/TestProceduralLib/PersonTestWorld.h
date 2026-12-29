@@ -46,6 +46,8 @@ public:
 	uint16	muiCarHousehold;					//Whose car there is, or BEHAVIOUR_NONE,
 	uint16	muiCarCost;							//and what it costs them.
 	bool	mbCarWanted;						//By any who have none.
+	uint32	muiHurtOneIn;						//How seldom anybody goes down, or 0 for never.
+	uint16	muiStation;							//How far along the street trains stop, or BEHAVIOUR_NONE.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -77,6 +79,9 @@ public:
 	bool	SellCar(uint16 uiWho) override;
 	bool	BuyCar(uint16 uiWho) override;
 	void	ThingsChanged(uint16 uiHousehold) override;
+	uint32	GetHurtOneIn(uint16 uiWho) override;
+	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
+	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
@@ -107,6 +112,10 @@ public:
 	using CPersonWorld::LookForRoom;
 	using CPersonWorld::PassWeek;
 	using CPersonWorld::GetToSpend;
+	using CPersonWorld::GetUp;
+	using CPersonWorld::Heal;
+	using CPersonWorld::PayCare;
+	using CPersonWorld::FindHeir;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);

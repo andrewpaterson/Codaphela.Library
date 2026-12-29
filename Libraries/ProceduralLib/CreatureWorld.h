@@ -36,6 +36,17 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CREATURE_TENDED			60		//Minutes one of the young is left alone for, once somebody has gone to them.
 
 
+//Whether anything's asked of one.
+enum ECreatureLife
+{
+	CLF_Well,		//Or ill, but up and about, or in bed.
+	CLF_Hurt,		//So badly that they can't do anything.
+	CLF_Leaving,	//They've no home here any more, and are on their way out.
+	CLF_Dead,		//And lies there still.
+	CLF_Gone,		//There's nobody who has that number.
+};
+
+
 //One who has needs and does something about them.
 struct SCreature
 {
@@ -44,7 +55,7 @@ struct SCreature
 	uint8	uiScales;		//ECreatureScale.
 	int8	iHours;			//How many quarters of an hour later than most their day is.
 	uint8	uiUnwell;		//How many more days they're ill or hurt.
-	uint8	uiPad;
+	uint8	uiLife;			//ECreatureLife.
 	uint16	uiBorn;			//How many days before day 0.  Nobody grows older yet.
 	uint16	uiHome;			//The area of offers that is theirs,
 	SPlace	sHome;			//and somewhere in it, where they go back to.

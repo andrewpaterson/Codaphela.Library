@@ -197,6 +197,8 @@ void CHouseholds::StartHousehold(SHousehold* psHousehold, uint16 uiDwelling, uin
 	psHousehold->uiLoanWeek = 0;
 	psHousehold->uiLoanMissed = 0;
 	psHousehold->uiPad = 0;
+	psHousehold->uiCareOwed = 0;
+	psHousehold->uiPadCare = 0;
 	for (ui = 0; ui < PCH_Num; ui++)
 	{
 		psHousehold->auiClaimed[ui] = 0;

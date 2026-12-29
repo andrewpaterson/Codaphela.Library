@@ -94,9 +94,11 @@ struct SHousehold
 	uint16	uiLoanWeek;				//how much of it each week,
 	uint8	uiLoanMissed;			//and for how many weeks they haven't.
 	uint8	uiPad;
+	uint16	uiCareOwed;				//To a hospital, for having healed one of them.
+	uint16	uiPadCare;
 };
 
-DATA_OF_FIXED_WIDTH(SHousehold, 72);
+DATA_OF_FIXED_WIDTH(SHousehold, 76);
 
 
 enum ERentWeek

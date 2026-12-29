@@ -435,8 +435,6 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 	uint16	uiNearest;
 	uint16	uiFar;
 	uint16	ui;
-	uint8	uiCase;
-	bool	bBusy;
 
 	uiFound = BEHAVIOUR_NONE;
 	uiNearest = OFFICER_FAR + 1;
@@ -447,13 +445,8 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 		{
 			continue;
 		}
-		bBusy = false;
-		for (uiCase = 0; uiCase < NumCases(); uiCase++)
-		{
-			bBusy = bBusy || ((GetCase(uiCase)->uiOfficer == psPost->uiWho) && (GetCase(uiCase)->uiState != CS_Caught));
-		}
 		uiFar = GetComing(psPost->uiWho, GetPlace(psCase->uiWho));
-		if (!bBusy && (uiFar < uiNearest))
+		if (!IsOnCase(psPost->uiWho) && !IsHelping(psPost->uiWho) && (uiFar < uiNearest))
 		{
 			uiFound = psPost->uiWho;
 			uiNearest = uiFar;
@@ -465,13 +458,37 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether they're so ill that they wait for an ambulance, or are in it or in a ward.
+// Whether they're after somebody, and don't have them yet.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsOnCase(uint16 uiWho)
+{
+	uint8	ui;
+
+	for (ui = 0; ui < NumCases(); ui++)
+	{
+		if ((GetCase(ui)->uiOfficer == uiWho) && (GetCase(ui)->uiState != CS_Caught))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they're so ill that they wait for an ambulance, or are in it or in a ward, or are badly hurt.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsInCare(uint16 uiWho)
 {
 	uint16	uiTask;
 
+	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	{
+		return true;
+	}
 	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
 	return IsAwaitingAmbulanceTask(uiTask) || (uiTask == PTA_BeCarried) || (uiTask == PTA_LieInWard);
 }

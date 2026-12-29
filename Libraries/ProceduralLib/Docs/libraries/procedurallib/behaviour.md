@@ -499,3 +499,44 @@ A world overrides three functions for this, and nothing's stolen, seen by anybod
 
 A fourth, `GetComing`, says how many minutes an officer would take to get somewhere. The one who'd be there soonest is sent.
 It's the walk unless a world has something faster for them.
+
+### Badly hurt, and death
+
+`PersonHurt.cpp` is somebody who can't do anything for themselves. Once a day, at a minute of their own, each person may
+go down (`PassDanger`): one day in `GetHurtOneIn`, or for the old one day in `GetOldAgeOneIn`. Both are 0 unless a world
+says otherwise, so nobody's hurt in one that doesn't. `GoDown` does it at any time to anybody, but never to a baby.
+Somebody old who's asleep doesn't wake up.
+
+Each has an [`SHurt`]:
+
+| State | What's happening | Ends when |
+| --- | --- | --- |
+| [`HS_Down`] | They lie there ([`PTA_LieHurt`]) | Somebody's with them, or they die after an hour and a half |
+| [`HS_Kept`] | Somebody keeps them alive ([`PTA_GiveAid`]) | They're fetched, or it's 8 hours later and they're over the worst |
+| [`HS_Carried`] | They're on a stretcher ([`PTA_BeCarried`]) | They're put down |
+| [`HS_Healing`] | They're in what heals them ([`PTA_BeHealed`]) | About 22 hours are past |
+| [`HS_Dead`] | They haven't been fetched ([`PTA_BeDead`]) | They're fetched, or it's too late for that |
+| [`HS_Leaving`] | They leave the town ([`PTA_LeaveTown`]) | They've gone |
+| [`HS_Gone`] | Nobody has that number | Somebody new comes |
+
+Whoever's near runs to a telephone ([`PTA_CallAmbulance`]), and after 10 minutes the call's made whether they've got there
+or not. Then whoever's there soonest (`GetRunThere`) is sent: a medic with a post for [`PTA_StandReady`], or one of the
+police, who all know enough to keep somebody alive. A medic goes from a meal or a toilet too. `FetchHurt` is for a world
+that has something to fetch them with. In one that hasn't, they get up by themselves once the worst is over.
+
+Being healed costs money. Their household owes it, and pays it off with a quarter of what it has each week.
+
+Once somebody's died, an officer comes, covers them and stands by ([`PTA_StandBy`]). `PersonEstate.cpp` is what they leave.
+Money, things and the home stay with whoever they live with. With nobody there it goes to their family, or else the world
+has it (`LeaveAll`). Children left with nobody grown move in with whoever they're closest to, or leave by train with an
+officer. Everybody who's died is an [`SDead`], for good.
+
+`PersonNewcomers.cpp` has somebody new come with each number 2 to 6 days after it's free, to live in an empty home. They've
+a name, looks and a nature of their own, so there are as many people after a while as there were.
+
+A world overrides these:
+
+* `CanGoDown`: not while they're where nobody could come to them.
+* `GetHurtCause`: an [`EHurtBy`], from where they are and what they're at.
+* `Stopped`: whatever they were on their way to is off.
+* `NameDead`: what they were called, before the number's somebody else's.

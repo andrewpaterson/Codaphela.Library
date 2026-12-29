@@ -67,6 +67,9 @@ const char* const gaszPersonDuties[] =
 	"a friend has something they'd like to use",
 	"there's something to mend",
 	"somebody's very ill",
+	"they're badly hurt",
+	"somebody needs them",
+	"somebody has died",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",
@@ -80,7 +83,7 @@ static_assert(sizeof(gaszPersonDuties) / sizeof(gaszPersonDuties[0]) == PDU_Chor
 
 const char* const gaszPersonTies[PTI_End] =
 {
-	"stranger", "family", "partner", "", "", "", "", "", "flatmate", "neighbour", "friend", "workmate", "creditor", "debtor", "former partner",
+	"stranger", "family", "partner", "", "", "", "", "", "flatmate", "neighbour", "friend", "workmate", "creditor", "debtor", "former partner", "late partner",
 };
 
 
@@ -131,6 +134,8 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	masMoves.Init();
 	masLost.Init();
 	masLent.Init();
+	masHurts.Init();
+	masDead.Init();
 	PostInit();
 }
 
@@ -151,6 +156,8 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SMove>, masMoves);
 	U_Unknown(CArrayTemplate<SLostThing>, masLost);
 	U_Unknown(CArrayTemplate<SLentThing>, masLent);
+	U_Unknown(CArrayTemplate<SHurt>, masHurts);
+	U_Unknown(CArrayTemplate<SDead>, masDead);
 	M_Pointer(mpHouseholds);
 }
 
@@ -161,6 +168,8 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	masDead.Kill();
+	masHurts.Kill();
 	masLent.Kill();
 	masLost.Kill();
 	masMoves.Kill();
@@ -185,7 +194,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCases.Write(pcFile));
 	ReturnOnFalse(masFights.Write(pcFile));
 	ReturnOnFalse(masCouples.Write(pcFile));
-	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile);
+	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masHurts.Write(pcFile) && masDead.Write(pcFile);
 }
 
 
@@ -201,7 +210,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCases.Read(pcFile));
 	ReturnOnFalse(masFights.Read(pcFile));
 	ReturnOnFalse(masCouples.Read(pcFile));
-	return masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile);
+	return masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masHurts.Read(pcFile) && masDead.Read(pcFile);
 }
 
 
@@ -287,6 +296,8 @@ void CPersonWorld::NextMinute(void)
 	PassLosing();
 	PassLost();
 	PassLending();
+	PassHurts();
+	PassNewcomers();
 	if ((muiDay % DAYS_IN_WEEK == 0) && (muiDay != 0))
 	{
 		for (ui = muiMinute; ui < mpHouseholds->NumHouseholds(); ui += MINUTES_IN_DAY)
@@ -299,10 +310,22 @@ void CPersonWorld::NextMinute(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing's asked of whoever can't do anything, or isn't there any more.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::StartTurn(uint16 uiWho)
 {
+	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	{
+		mpSteps->TakeTurn(this, uiWho);
+		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them.
+		return false;
+	}
+	PassDanger(uiWho);
+	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	{
+		return false;
+	}
 	Chase(uiWho);
 	return CCreatureWorld::StartTurn(uiWho);
 }
@@ -372,6 +395,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 	mpHouseholds->SpendMost(uiHousehold, GetCarCost(uiHousehold));
 	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Repairers);
 	PayDebt(uiHousehold);
+	PayCare(uiHousehold);
 	if (eRent == RW_MustGo)
 	{
 		MoveHome(uiHousehold, false);
@@ -637,7 +661,11 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 {
 	uint32	uiBed;
 
-	if (FindPolice(uiWho, psWant))
+	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	{
+		return;
+	}
+	if (FindPolice(uiWho, psWant) || FindAid(uiWho, psWant))
 	{
 		DressFirst(uiWho, psWant);
 		return;
@@ -1204,6 +1232,8 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Police:
 	case PAT_Broken:
 		return false;
+	case PAT_Station:
+		return FindStation(uiWho, &psAt->sPlace);
 	case PAT_TheirHome:
 		return (GetThem(uiWho) != BEHAVIOUR_NONE) && HasHome(GetThem(uiWho)) && FindDwellingPlace(GetHouseholdOf(GetThem(uiWho))->uiDwelling, &psAt->sPlace);
 	case PAT_NewHome:
@@ -1302,6 +1332,15 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_CallHelp:
 		CallHelp(uiWho);
 		return true;
+	case PAC_Aid:
+	case PAC_Cover:
+		return DoAid(uiWho, psStep);
+	case PAC_Healed:
+		Heal(uiWho);
+		return true;
+	case PAC_LeaveTown:
+		TakeAway(uiWho);
+		return true;
 	default:
 		if ((psStep->uiAct >= PAC_ServeDrink) && (psStep->uiAct <= PAC_Mix))
 		{
@@ -1356,6 +1395,14 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	if (uiTask == PTA_Fetch)
 	{
 		return !IsAtPost(GetThem(uiWho)) || (mpSteps->Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);
+	}
+	if ((uiTask == PTA_GiveAid) || (uiTask == PTA_StandBy))
+	{
+		return IsSeenTo(GetThem(uiWho), uiTask);
+	}
+	if (uiTask == PTA_LeaveTown)
+	{
+		return IsSeenOff(uiWho);
 	}
 	if ((uiTask == PTA_GoToBed) && IsTimeToRise(uiWho))
 	{
@@ -1450,14 +1497,6 @@ bool CPersonWorld::Unpack(uint16 uiWho)
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Deliver(uint16 uiWho) { GetPerson(uiWho)->uiAtPost = muiNow; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// They've called an ambulance, that a town may have.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::CallHelp(uint16 uiWho) { }
 
 
 //////////////////////////////////////////////////////////////////////////

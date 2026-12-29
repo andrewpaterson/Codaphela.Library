@@ -82,6 +82,7 @@ public:
 	bool				Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWant);
 	EStepsTurn			TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho);
 	bool				BreakIn(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWant);
+	void				Drop(CBehaviourWorld* pcWorld, uint16 uiWho);
 	void				Arrive(uint16 uiWho);
 	void				Aim(CBehaviourWorld* pcWorld, uint16 uiWho);
 	void				SetSeen(uint16 uiWho, bool bSeen);
@@ -97,6 +98,7 @@ protected:
 	bool				EndStep(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
 	bool				MoveItems(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
 	void				MeetSoFar(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
+	void				SetPlaceOnWay(CBehaviourWorld* pcWorld, uint16 uiWho);
 	bool				TidyUp(CBehaviourWorld* pcWorld, uint16 uiWho);
 	void				Finish(CBehaviourWorld* pcWorld, uint16 uiWho);
 };

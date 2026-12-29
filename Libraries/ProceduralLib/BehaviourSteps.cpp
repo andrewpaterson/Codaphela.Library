@@ -420,13 +420,50 @@ bool CStepQueue::BreakIn(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* ps
 	MeetSoFar(pcWorld, uiWho, psStep);
 	if (psStep->uiAct == TA_Go)
 	{
-		pcWorld->SetPlace(uiWho, pcWorld->GetPlaceOnWay(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace, (uint16)(pcWorld->GetNow() - psDoing->uiBegan), (uint16)(psDoing->uiEnds - psDoing->uiBegan)));
+		SetPlaceOnWay(pcWorld, uiWho);
 	}
 	if (!TidyUp(pcWorld, uiWho))
 	{
 		Finish(pcWorld, uiWho);
 	}
 	return IsFree(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They're free at once, wherever they've got to, and tidy nothing up.
+//
+//////////////////////////////////////////////////////////////////////////
+void CStepQueue::Drop(CBehaviourWorld* pcWorld, uint16 uiWho)
+{
+	const STaskStep*	psStep;
+
+	if (IsFree(uiWho))
+	{
+		return;
+	}
+	psStep = GetStep(pcWorld, uiWho);
+	MeetSoFar(pcWorld, uiWho, psStep);
+	if (psStep->uiAct == TA_Go)
+	{
+		SetPlaceOnWay(pcWorld, uiWho);
+	}
+	Finish(pcWorld, uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Somebody on their way is as far along it as they've had the time for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CStepQueue::SetPlaceOnWay(CBehaviourWorld* pcWorld, uint16 uiWho)
+{
+	SDoing*	psDoing;
+
+	psDoing = Get(uiWho);
+	pcWorld->SetPlace(uiWho, pcWorld->GetPlaceOnWay(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace, (uint16)(pcWorld->GetNow() - psDoing->uiBegan), (uint16)(psDoing->uiEnds - psDoing->uiBegan)));
 }
 
 

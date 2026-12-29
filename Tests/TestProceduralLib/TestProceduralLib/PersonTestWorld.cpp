@@ -54,6 +54,8 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiCarHousehold = BEHAVIOUR_NONE;
 	muiCarCost = 0;
 	mbCarWanted = false;
+	muiHurtOneIn = 0;
+	muiStation = BEHAVIOUR_NONE;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -180,6 +182,8 @@ void CPersonTestWorld::Class(void)
 	U_UInt16(muiCarHousehold);
 	U_UInt16(muiCarCost);
 	U_Bool(mbCarWanted);
+	U_UInt32(muiHurtOneIn);
+	U_UInt16(muiStation);
 }
 
 
@@ -583,4 +587,36 @@ bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonTestWorld::GetHurtOneIn(uint16) { return muiHurtOneIn; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::FindOutside(uint16 uiDwelling, SPlace* psDest)
+{
+	psDest->Init((uint16)(uiDwelling * TEST_HOME_WIDTH + 1), 0);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonTestWorld::FindStation(uint16, SPlace* psDest)
+{
+	psDest->Init(muiStation, 0);
+	return muiStation != BEHAVIOUR_NONE;
 }
