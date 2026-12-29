@@ -20,7 +20,8 @@
 #define TEST_TELEVISION		3
 #define TEST_CROWN			4		//That nobody wants.
 #define TEST_CAR_PRICE		800
-#define TEST_THINGS			5
+#define TEST_PIPE			5		//And the other weapons after it, in the order of EWeapon.
+#define TEST_THINGS			10
 #define TEST_STREET			TEST_DWELLINGS	//The area after the homes.
 
 
@@ -40,6 +41,7 @@ public:
 	bool	mbCell;								//There's one,
 	bool	mbPrison;							//and one of these,
 	bool	mbPrisonFar;						//that nobody can be walked to.
+	bool	mbShotBlocked;						//There's a wall between any two.
 	uint16	muiFetcher;							//Who has a car to take somebody there in, or BEHAVIOUR_NONE.
 	bool	mbOfficeNear;
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
@@ -50,6 +52,7 @@ public:
 	uint16	muiCarHousehold;					//Whose car there is, or BEHAVIOUR_NONE,
 	uint16	muiCarCost;							//and what it costs them.
 	bool	mbCarWanted;						//By any who have none.
+	uint8	muiBeatenOf;						//How many of 100 who come off worse in a fight don't get up.
 	uint32	muiHurtOneIn;						//How seldom anybody goes down, or 0 for never.
 	uint16	muiStation;							//How far along the street trains stop, or BEHAVIOUR_NONE,
 	uint16	muiRest;							//and where whoever has died rests.
@@ -77,6 +80,7 @@ public:
 	bool	FindCell(uint16 uiWho, SPlace* psDest, bool bPrison) override;
 	bool	CanBringThere(uint16 uiOfficer, SPlace sTo) override;
 	uint16	FindFetcher(SPlace sPlace) override;
+	bool	IsShotClear(uint16 uiWho, uint16 uiAt) override;
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
@@ -94,6 +98,7 @@ public:
 	bool	BuyCar(uint16 uiWho) override;
 	void	ThingsChanged(uint16 uiHousehold) override;
 	uint32	GetHurtOneIn(uint16 uiWho) override;
+	uint8	GetBeatenOf(void) override;
 	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
 	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
 	bool	FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest) override;
@@ -151,6 +156,8 @@ public:
 	using CPersonWorld::OpenUp;
 	using CPersonWorld::Ransack;
 	using CPersonWorld::IsWalkedInOn;
+	using CPersonWorld::Wound;
+	using CPersonWorld::HoldUp;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);

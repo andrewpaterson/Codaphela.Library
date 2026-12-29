@@ -227,6 +227,9 @@ enum ECaseKind
 	CK_ShopTheft,
 	CK_Burglary,
 	CK_CarTheft,
+	CK_Wounding,	//Somebody was badly hurt,
+	CK_Killing,		//or died there and then.
+	CK_Gun,			//One was shown or fired.
 
 	CK_Num,
 };
@@ -410,9 +413,22 @@ struct SFight
 	uint16	uiParts;		//Whoever's come to pull them apart, or BEHAVIOUR_NONE.
 	uint16	uiBegan;
 	uint16	uiUntil;		//If nobody does.
+	uint16	uiDrew;			//Whoever's shown a weapon, or BEHAVIOUR_NONE.
 };
 
-DATA_OF_FIXED_WIDTH(SFight, 10);
+DATA_OF_FIXED_WIDTH(SFight, 12);
+
+
+//How it is with a fight, and what's come of one that's over.
+enum EFightEnd
+{
+	FE_GoesOn,
+	FE_Broken,		//Something else has one of them, and it's settled nothing.
+	FE_Parted,
+	FE_Spent,
+	FE_BackedOff,	//One showed a weapon, and that was enough for the other.
+	FE_Used,		//It wasn't.
+};
 
 
 #define PENSION				260		//A week, for each who's old.
@@ -528,6 +544,9 @@ enum EHurtBy
 	HB_Vehicle,
 	HB_Age,
 	HB_Leaves,		//They aren't hurt, and leave the city.
+	HB_Beaten,
+	HB_Stabbed,
+	HB_Shot,
 
 	HB_Num,
 };
@@ -788,6 +807,13 @@ public:
 	virtual uint32		GetOldAgeOneIn(uint16 uiWho);
 	virtual uint8		GetHurtCause(uint16 uiWho);
 	virtual bool		CanGoDown(uint16 uiWho);
+	virtual uint8		GetBeatenOf(void);
+	virtual int32		GetShotFar(uint16 uiWho, uint16 uiAt);
+	virtual bool		IsShotClear(uint16 uiWho, uint16 uiAt);
+	virtual void		LeaveMarks(uint16 uiWho, uint16 uiAt, uint8 uiShots);
+	virtual int32		GetHeardFar(uint16 uiWho, uint16 uiOther);
+	virtual bool		MayTakeFright(uint16 uiWho);
+	virtual bool		IsWithChild(uint16 uiWho);
 	virtual bool		MayHelp(uint16 uiWho);
 	virtual void		Stopped(uint16 uiWho);
 	virtual uint16		FindOneNear(uint16 uiWho);
@@ -864,6 +890,9 @@ public:
 	uint8				GetWeaponKind(uint32 uiItem);
 	uint32				FindWeapon(uint16 uiWho);
 	uint8				GetWeapon(uint16 uiWho);
+	bool				IsLeftAlone(uint16 uiWho);
+	bool				MayBeAttacked(uint16 uiWho);
+	bool				Shoot(uint16 uiWho, uint16 uiAt);
 
 	size				NumLost(void) const;
 	size				NumLent(void) const;
@@ -1033,11 +1062,21 @@ protected:
 	bool				FightBack(uint16 uiWho, uint16 uiAgainst);
 	bool				HasNerve(uint16 uiWho);
 	void				PassFights(void);
-	bool				PassFight(SFight* psFight);
+	uint8				PassFight(SFight* psFight);
+	bool				DrawIn(SFight* psFight);
+	uint16				GetOtherIn(SFight* psFight, uint16 uiWho);
+	void				SettleFight(SFight* psFight, uint8 uiEnd);
 	bool				IsParted(SFight* psFight);
 	void				CallParter(SFight* psFight);
 	uint16				FindParter(uint16 uiWho, uint16 uiOther);
 	uint16				HurtOne(uint16 uiWho, uint16 uiOther);
+	bool				Threaten(uint16 uiWho, uint16 uiOther);
+	bool				UseWeapon(uint16 uiWho, uint16 uiOn);
+	void				HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHit);
+	bool				Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar);
+	void				AddAttack(uint16 uiWho, uint16 uiOn);
+	void				HearShot(uint16 uiWho, uint16 uiAt);
+	void				TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);
 	bool				FindPolice(uint16 uiWho, SWant* psWant);
 	bool				IsCalled(uint16 uiWho);

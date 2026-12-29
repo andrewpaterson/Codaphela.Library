@@ -745,6 +745,11 @@ static const STaskStep gasPersonFetchCar[] =
 };
 
 
+static const STaskStep gasPersonGetDown[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	8 },
+};
+
 static const STaskStep gasPersonLookOut[] =
 {
 	{ TA_Go,	PAT_ByDoor,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1425,6 +1430,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "visiting somebody in prison",	TASK_STEPS(gasPersonVisitPrison) },
 	{ "stealing a car",	TASK_STEPS(gasPersonStealCar) },
 	{ "fetching their car",	TASK_STEPS(gasPersonFetchCar) },
+	{ "down, while somebody shoots",	TASK_STEPS(gasPersonGetDown) },
 };
 
 
@@ -1608,6 +1614,7 @@ bool IsTaskUndressed(uint16 uiTask)
 	case PTA_CallAmbulance:
 	case PTA_CallAndAwait:
 	case PTA_LieHurt:
+	case PTA_GetDown:
 	case PTA_BeHealed:
 	case PTA_BeDead:
 	case PTA_LeaveTown:

@@ -191,7 +191,7 @@ static void TestThingsBought(void)
 	psHousehold = pWorld->GetHouseholdOf(4);
 	psHousehold->uiLooked = 0;
 	pWorld->SetTime(BUY_DAYS, 14 * 60);
-	for (uiThing = 0; uiThing < TEST_THINGS; uiThing++)
+	for (uiThing = 0; uiThing <= TEST_CROWN; uiThing++)
 	{
 		pWorld->GetItems()->AddHeld(PIT_Valuable, uiThing, pWorld->muiShelf);
 	}
@@ -297,7 +297,7 @@ static void TestThingsShared(void)
 
 	pWorld = MakePersonTestWorld(7);
 	uiOld = pWorld->GetPerson(0)->uiHousehold;
-	for (uiThing = 0; uiThing < TEST_THINGS - 1; uiThing++)
+	for (uiThing = 0; uiThing < TEST_CROWN; uiThing++)
 	{
 		pWorld->AddThing(uiOld, uiThing);
 	}

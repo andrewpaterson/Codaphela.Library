@@ -39,6 +39,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MUG_FAR				1			//Minutes: how near is near enough.
 #define MUG_NERVE			30			//Of 100 who'd stand up to somebody, how many do to a robber,
 #define MUG_NO_NERVE		3			//and of those who wouldn't.
+#define MUG_AT_BLADE		2			//One in so many of those still does to one who has something in their hand,
+#define MUG_AT_GUN			6			//or a gun,
+#define MUG_USES			45			//and of 100 of these so many are hurt with it.
 #define MUG_RUNS			22			//Of 100 who don't, how many run.
 #define MUG_ANGER			6			//Minutes until somebody who wouldn't hand anything over has to have gone for them.
 #define MUG_MOST			250			//Cash.
@@ -86,6 +89,9 @@ static const SSentence gaasSentences[CK_Num][SENTENCES] =
 	{ { 40, 0, 0, 0, 0 },	{ 0, 6, 12, 0, 0 },	{ 0, 0, 0, 2, 4 } },
 	{ { 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 10 },	{ 0, 0, 0, 8, 14 } },
 	{ { 0, 10, 20, 0, 0 },	{ 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 12 } },
+	{ { 0, 0, 0, 6, 12 },	{ 0, 0, 0, 10, 18 },	{ 0, 0, 0, 16, 28 } },
+	{ { 0, 0, 0, 28, 40 },	{ 0, 0, 0, 40, 60 },	{ 0, 0, 0, 60, 80 } },
+	{ { 0, 0, 0, 3, 6 },	{ 0, 0, 0, 6, 10 },	{ 0, 0, 0, 8, 14 } },
 };
 
 
@@ -425,7 +431,7 @@ bool CPersonWorld::MayBeRobbed(uint16 uiWho)
 		return false;
 	}
 	uiDress = GetPerson(uiWho)->uiDress;
-	return (uiDress != PDR_Police) && (uiDress != PDR_Medical) && (uiDress != PDR_StreetMedic) && (uiDress != PDR_Warder) && !IsTaskSacred(mpSteps->Get(uiWho)->sWant.uiTask);
+	return (uiDress != PDR_Police) && (uiDress != PDR_Warder) && !IsLeftAlone(uiWho);
 }
 
 
@@ -564,37 +570,61 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Most stand still and hand over what they have.  Some run, and a few won't have it.
+// Most stand still and hand over what they have.  Some run, and a few won't have it: fewer of them when the robber shows a weapon, which may
+// then be used.  Whoever has a worse one than the robber, and the nerve, shows that.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::HoldUp(SCrime* psCrime)
 {
 	SWant	sWant;
+	uint16	uiWho;
 	uint16	uiThem;
+	int32	iNerve;
 
+	uiWho = psCrime->uiWho;		//Whoever dies of it has their crimes forgotten, so psCrime isn't looked at once anybody may have.
 	uiThem = psCrime->uiAgainst;
-	if (!IsNearby(psCrime->uiWho, uiThem) || !MayBeRobbed(uiThem))
+	if (!IsNearby(uiWho, uiThem) || !MayBeRobbed(uiThem))
 	{
 		psCrime->uiState = CRS_Away;
 		return false;
 	}
-	if (Random(0, 99) < (HasNerve(uiThem) ? MUG_NERVE : MUG_NO_NERVE))
+	if ((GetWeapon(uiThem) > GetWeapon(uiWho)) && HasNerve(uiThem))
 	{
+		psCrime->uiState = CRS_Away;
+		AddCase(uiWho, uiThem, CK_Mugging, true);
+		AddRobbed(uiThem, CRM_Mugging);
+		if (Threaten(uiThem, uiWho) || !UseWeapon(uiThem, uiWho))
+		{
+			RunFrom(uiWho, uiThem);
+		}
+		return false;
+	}
+	iNerve = HasNerve(uiThem) ? MUG_NERVE : MUG_NO_NERVE;
+	iNerve = (GetWeapon(uiWho) == WE_None) ? iNerve : iNerve / ((GetWeapon(uiWho) >= WE_Pistol) ? MUG_AT_GUN : MUG_AT_BLADE);
+	if (Random(0, 99) < iNerve)
+	{
+		if ((GetWeapon(uiWho) != WE_None) && (Random(0, 99) < MUG_USES))
+		{
+			psCrime->uiState = CRS_Away;
+			AddRobbed(uiThem, CRM_Mugging);
+			UseWeapon(uiWho, uiThem);
+			return false;
+		}
 		psCrime->uiState = CRS_Refused;
 		psCrime->uiUntil = (uint16)(muiNow + MUG_ANGER);
-		AddCase(psCrime->uiWho, uiThem, CK_Mugging, true);
+		AddCase(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
 		return false;
 	}
 	if (Random(0, 99) < MUG_RUNS)
 	{
 		psCrime->uiState = CRS_Away;
-		AddCase(psCrime->uiWho, uiThem, CK_Mugging, true);
+		AddCase(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
-		RunFrom(uiThem, psCrime->uiWho);
+		RunFrom(uiThem, uiWho);
 		return false;
 	}
-	sWant.Init(PTA_HandOver, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Robbed, psCrime->uiWho);
+	sWant.Init(PTA_HandOver, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Robbed, uiWho);
 	if (!mpSteps->BreakIn(this, uiThem, &sWant) || !mpSteps->Begin(this, uiThem, &sWant))
 	{
 		return false;		//They've something to put down first.

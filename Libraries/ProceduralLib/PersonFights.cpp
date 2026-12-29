@@ -33,6 +33,8 @@
 #define GOT_THEM_FAR		1		//The same: how near is near enough.
 #define FIGHT_RUNS			65		//Of 100, how often whoever comes off worse runs, when nobody parts them.
 #define HURT_MOST			4		//Days.
+#define DRAWS_AFTER			3		//Minutes until whoever has a weapon may show it,
+#define DRAWS				25		//and of 100, how often they do each minute from then on.
 #define PART_AFTER			2		//Minutes until anybody comes to part them,
 #define PART_BEFORE			2		//and how long before a fight could be over they get hold of them.
 #define PART_FRIEND_FAR		3		//from so far if they're a friend of one of the two,
@@ -78,7 +80,7 @@ SFight* CPersonWorld::FindFightOf(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayFight(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsFighting(uiWho);
+	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsFighting(uiWho);
 }
 
 
@@ -179,6 +181,7 @@ bool CPersonWorld::BeginFight(uint16 uiWho, uint16 uiOther)
 	sFight.uiOther = uiOther;
 	sFight.uiParts = BEHAVIOUR_NONE;
 	sFight.uiBegan = muiNow;
+	sFight.uiDrew = BEHAVIOUR_NONE;
 	sFight.uiUntil = (uint16)(muiNow + (HasNerve(uiOther) ? Random(FIGHT_LEAST + 1, FIGHT_MOST) : Random(FIGHT_LEAST, FIGHT_LEAST + 2)));
 	masFights.Add(&sFight);
 	return true;
@@ -217,13 +220,18 @@ bool CPersonWorld::HasNerve(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassFights(void)
 {
+	SFight	sFight;
 	size	ui;
+	uint8	uiEnd;
 
 	for (ui = masFights.NumElements(); ui > 0; ui--)
 	{
-		if (!PassFight(masFights.Get(ui - 1)))
+		uiEnd = PassFight(masFights.Get(ui - 1));
+		if (uiEnd != FE_GoesOn)
 		{
+			sFight = *masFights.Get(ui - 1);
 			masFights.RemoveAt(ui - 1, false);
+			SettleFight(&sFight, uiEnd);
 		}
 	}
 }
@@ -231,39 +239,111 @@ void CPersonWorld::PassFights(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// False once it's over.  It ends when somebody pulls them apart, or when they've had
+// What's come of it, an EFightEnd.  It ends when somebody pulls them apart, or when they've had
 // enough: one of them runs, or they're both spent.  It's over as well if the police take
-// one of them.
+// one of them, or once either shows a weapon.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::PassFight(SFight* psFight)
+uint8 CPersonWorld::PassFight(SFight* psFight)
 {
-	uint16	uiWho;
-	uint16	uiOther;
-	uint16	uiWorse;
 	uint16	uiMinutes;
-	bool	bParted;
 
-	uiWho = psFight->uiWho;
-	uiOther = psFight->uiOther;
 	uiMinutes = (uint16)(muiNow - psFight->uiBegan);
-	if ((mpSteps->Get(uiWho)->sWant.uiTask != PTA_Fight) || (mpSteps->Get(uiOther)->sWant.uiTask != PTA_FightBack))
+	if ((mpSteps->Get(psFight->uiWho)->sWant.uiTask != PTA_Fight) || (mpSteps->Get(psFight->uiOther)->sWant.uiTask != PTA_FightBack))
+	{
+		return FE_Broken;
+	}
+	if ((uiMinutes >= FIGHT_LEAST) && IsParted(psFight))
+	{
+		return FE_Parted;
+	}
+	if ((uiMinutes >= DRAWS_AFTER) && !IsParted(psFight) && DrawIn(psFight))
+	{
+		return (uint8)(Threaten(psFight->uiDrew, GetOtherIn(psFight, psFight->uiDrew)) ? FE_BackedOff : FE_Used);
+	}
+	if (IsMinutePast(muiNow, psFight->uiUntil))
+	{
+		return FE_Spent;
+	}
+	CallParter(psFight);
+	return FE_GoesOn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whichever of the two has the worse weapon may show it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::DrawIn(SFight* psFight)
+{
+	uint8	uiFirst;
+	uint8	uiSecond;
+
+	uiFirst = GetWeapon(psFight->uiWho);
+	uiSecond = GetWeapon(psFight->uiOther);
+	if (((uiFirst == WE_None) && (uiSecond == WE_None)) || (Random(0, 99) >= DRAWS))
 	{
 		return false;
 	}
-	bParted = (uiMinutes >= FIGHT_LEAST) && IsParted(psFight);
-	if (!bParted && !IsMinutePast(muiNow, psFight->uiUntil))
-	{
-		CallParter(psFight);
-		return true;
-	}
+	psFight->uiDrew = (uiFirst >= uiSecond) ? psFight->uiWho : psFight->uiOther;
+	return true;
+}
 
-	uiWorse = HurtOne(uiWho, uiOther);
-	if (!bParted && (Random(0, 99) < FIGHT_RUNS))
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetOtherIn(SFight* psFight, uint16 uiWho) { return (uiWho == psFight->uiWho) ? psFight->uiOther : psFight->uiWho; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of 100 who come off worse, and aren't parted, how many don't get up, for a world where people are badly hurt.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonWorld::GetBeatenOf(void) { return 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What comes of one that's over, once neither's in it any more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::SettleFight(SFight* psFight, uint8 uiEnd)
+{
+	uint16	uiWorse;
+
+	if (uiEnd == FE_Broken)
 	{
-		RunFrom(uiWorse, (uiWorse == uiWho) ? uiOther : uiWho);
+		return;
 	}
-	return false;
+	if ((uiEnd == FE_BackedOff) || (uiEnd == FE_Used))
+	{
+		uiWorse = GetOtherIn(psFight, psFight->uiDrew);
+		Resent(psFight->uiWho, psFight->uiOther, FIGHT_RESENTED, CTR_Fight);
+		if ((uiEnd == FE_BackedOff) || !UseWeapon(psFight->uiDrew, uiWorse))
+		{
+			AddCase(psFight->uiDrew, uiWorse, (uint8)((GetWeapon(psFight->uiDrew) >= WE_Pistol) ? CK_Gun : CK_Fight), true);
+			RunFrom(uiWorse, psFight->uiDrew);
+		}
+		return;
+	}
+	uiWorse = HurtOne(psFight->uiWho, psFight->uiOther);
+	if (uiEnd == FE_Parted)
+	{
+		return;
+	}
+	if (Random(0, 99) < GetBeatenOf())
+	{
+		Wound(uiWorse, WE_None, GetOtherIn(psFight, uiWorse), 0);
+	}
+	else if (Random(0, 99) < FIGHT_RUNS)
+	{
+		RunFrom(uiWorse, GetOtherIn(psFight, uiWorse));
+	}
 }
 
 

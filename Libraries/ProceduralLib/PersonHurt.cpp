@@ -23,6 +23,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define DOWN_MOST			90		//Minutes that somebody who's badly hurt lives without help,
+#define DOWN_STABBED		70		//the same for these,
+#define DOWN_SHOT			55
 #define DOWN_ALONE			10		//and how long until somebody's been told however far off a telephone is: with nobody near they get to one themselves.
 #define KEPT_MOST			(8 * 60)	//How long somebody keeps them alive for, before they're over the worst of it.
 #define KEPT_STILL			30		//How long they've left once whoever did that has gone.
@@ -39,8 +41,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 static const char* const gaszHurtBy[HB_Num] =
 {
-	"an illness", "a fall", "a machine at work", "being run over", "old age", "leaving",
+	"an illness", "a fall", "a machine at work", "being run over", "old age", "leaving", "a beating", "being stabbed", "being shot",
 };
+
+
+//Minutes that somebody lives without help, by what it was.
+static const uint16 gauiDownMost[HB_Num] = { DOWN_MOST, DOWN_MOST, DOWN_MOST, DOWN_MOST, DOWN_MOST, DOWN_MOST, DOWN_MOST, DOWN_STABBED, DOWN_SHOT };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -189,7 +195,7 @@ bool CPersonWorld::GoDown(uint16 uiWho, uint8 uiBy)
 		return false;
 	}
 	bAsleep = IsAsleep(uiWho);
-	AddHurt(uiWho, HS_Down, uiBy, DOWN_MOST);
+	AddHurt(uiWho, HS_Down, uiBy, gauiDownMost[uiBy]);
 	GetCreature(uiWho)->uiLife = CLF_Hurt;
 	DropAll(uiWho);
 	if (bAsleep && (uiBy == HB_Age))
@@ -382,7 +388,7 @@ void CPersonWorld::CallFor(SHurt* psHurt)
 	{
 		psHurt->uiCaller = BEHAVIOUR_NONE;
 	}
-	if ((uint16)(muiNow - psHurt->uiUntil + DOWN_MOST) >= DOWN_ALONE)
+	if ((uint16)(muiNow - psHurt->uiUntil + gauiDownMost[psHurt->uiBy]) >= DOWN_ALONE)
 	{
 		psHurt->uiFlags |= HURT_CALLED;
 	}

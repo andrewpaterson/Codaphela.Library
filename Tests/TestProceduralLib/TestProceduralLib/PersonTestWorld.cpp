@@ -47,6 +47,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	mbCell = true;
 	mbPrison = false;
 	mbPrisonFar = false;
+	mbShotBlocked = false;
 	muiFetcher = BEHAVIOUR_NONE;
 	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
@@ -61,6 +62,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiCarCost = 0;
 	mbCarWanted = false;
 	muiHurtOneIn = 0;
+	muiBeatenOf = 0;
 	muiStation = BEHAVIOUR_NONE;
 	muiRest = BEHAVIOUR_NONE;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
@@ -184,6 +186,7 @@ void CPersonTestWorld::Class(void)
 	U_Bool(mbCell);
 	U_Bool(mbPrison);
 	U_Bool(mbPrisonFar);
+	U_Bool(mbShotBlocked);
 	U_UInt16(muiFetcher);
 	U_Bool(mbOfficeNear);
 	U_UInt16(muiLetByBed);
@@ -196,6 +199,7 @@ void CPersonTestWorld::Class(void)
 	U_UInt16(muiCarCost);
 	U_Bool(mbCarWanted);
 	U_UInt32(muiHurtOneIn);
+	U_UInt8(muiBeatenOf);
 	U_UInt16(muiStation);
 	U_UInt16(muiRest);
 }
@@ -435,6 +439,7 @@ bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestWorld::CanBringThere(uint16, SPlace) { return !mbPrisonFar; }
+bool CPersonTestWorld::IsShotClear(uint16, uint16) { return !mbShotBlocked; }
 uint16 CPersonTestWorld::FindFetcher(SPlace) { return muiFetcher; }
 
 
@@ -526,7 +531,11 @@ uint16 CPersonTestWorld::GetMinutes(uint16 uiWho, uint16 uiTask)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 {
-	static const SThingTerms	asTerms[TEST_THINGS] = { {120, TZ_Pocket, true}, {240, TZ_Armful, false}, {4000, TZ_Vanload, false}, {480, TZ_Armful, false}, {100, TZ_Pocket, false} };
+	static const SThingTerms	asTerms[TEST_THINGS] =
+	{
+		{120, TZ_Pocket, true, WE_None}, {240, TZ_Armful, false, WE_None}, {4000, TZ_Vanload, false, WE_None}, {480, TZ_Armful, false, WE_None}, {100, TZ_Pocket, false, WE_None},
+		{20, TZ_Pocket, false, WE_Pipe}, {40, TZ_Pocket, false, WE_Knife}, {400, TZ_Pocket, false, WE_Pistol}, {900, TZ_Armful, false, WE_Shotgun}, {2500, TZ_Armful, false, WE_Automatic},
+	};
 
 	if (uiThing >= TEST_THINGS)
 	{
@@ -542,7 +551,7 @@ bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::IsThingFor(uint16 uiWho, uint8 uiThing) { return uiThing != TEST_CROWN; }
+bool CPersonTestWorld::IsThingFor(uint16 uiWho, uint8 uiThing) { return uiThing < TEST_CROWN; }
 uint32 CPersonTestWorld::FindShelf(SPlace sPlace) { return muiShelf; }
 uint32 CPersonTestWorld::FindShelfOf(uint16) { return muiShelf; }
 uint8 CPersonTestWorld::FindWayIn(SCrime*) { return muiWayIn; }
@@ -628,6 +637,7 @@ bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CPersonTestWorld::GetHurtOneIn(uint16) { return muiHurtOneIn; }
+uint8 CPersonTestWorld::GetBeatenOf(void) { return muiBeatenOf; }
 
 
 //////////////////////////////////////////////////////////////////////////

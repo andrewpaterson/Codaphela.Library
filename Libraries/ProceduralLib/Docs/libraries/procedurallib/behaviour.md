@@ -563,6 +563,25 @@ A world overrides three functions for what the police do, and nothing's stolen, 
 A fourth, `GetComing`, says how many minutes an officer would take to get somewhere. The one who'd be there soonest is sent.
 It's the walk unless a world has something faster for them.
 
+### Weapons
+
+`PersonWeapons.cpp` is the weapons people own, and what they do with them. A weapon is a thing like any other: `GetThingTerms`
+says which [`EWeapon`] it is, if any. `FindWeapon` gives the worst that somebody has of their own, which is always with them.
+Nobody who isn't grown ever has one.
+
+- A robber shows theirs, and more people hand over what they have. Somebody who's robbed may show or use theirs too.
+- In a fight, somebody who's losing may draw theirs (`DrawIn`). Mostly the other runs once it's shown (`Threaten`).
+- `Shoot` and `UseWeapon` are the two ways of using one. The table of `SWeaponTerms` says how far each reaches, how often it
+  hits and how often it kills, near and from further off. A shotgun is deadly near by. An automatic hits several at once.
+- `Wound` is the one way in which somebody's hurt by another. It never touches anybody who isn't grown, a medic, whoever's
+  helping somebody, or whoever's at prayer or a farewell (`MayBeAttacked`).
+- What's seen becomes a case like any other: [`CK_Gun`], [`CK_Wounding`] or [`CK_Killing`].
+- Those near a shot run or get down ([`PTA_GetDown`]), and some of those who hear it from further off run (`HearShot`). A
+  child gets down where they are, and so does whoever has a child with them, so that nobody loses anybody.
+
+A world says whether something solid's in the way (`IsShotClear`), how far off a shot's heard (`GetHeardFar`), who can't do
+anything about it (`MayTakeFright`), and what marks it leaves (`LeaveMarks`).
+
 ### Badly hurt, and death
 
 `PersonHurt.cpp` is somebody who can't do anything for themselves. Once a day, at a minute of their own, each person may

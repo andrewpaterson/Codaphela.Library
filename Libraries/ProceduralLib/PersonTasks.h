@@ -174,6 +174,7 @@ enum EPersonTask
 	PTA_VisitPrison,	//whoever comes to see them.
 	PTA_StealCar,		//To drive it about, and leave it somewhere.
 	PTA_FetchCar,		//Their own, from where somebody left it.
+	PTA_GetDown,		//Where they are, while somebody shoots.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
