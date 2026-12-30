@@ -9,6 +9,10 @@
     python repos.py link              Make repos, a link to this file (repos.cmd on Windows), in the folder the
                                       repositories are in.
     python repos.py clone             Clone every repository that isn't there, from where CommonLibraries came from.
+    python repos.py reset <repository>...
+                                      Make the branch that's checked out in each one named the same as its remote's,
+                                      as when the remote's history has been rewritten.  Commits that aren't pushed and
+                                      changes that aren't committed are lost: it shows them and asks first.
 
 The repositories are the folders beside CommonLibraries, which this file is in, so it runs from anywhere:
 python CommonLibraries/repos.py status from the folder they are all in, or, once linked, ./repos status there.
@@ -218,6 +222,57 @@ def push():
     return for_each_repo_concurrently("push")
 
 
+def lost_by_reset(repo):
+    """What resetting the repository to its remote branch would lose, a line for each: its own commits, the changes to
+    files git knows, and the files git doesn't know that the remote branch has one of.  None if git can't say."""
+    commits_read, commits = git_captured(repo, "log", "--format=commit  %h %s", "@{upstream}..HEAD")
+    changes_read, changes = git_captured(repo, "status", "--short", "--untracked-files=no")
+    unknown_read, unknown = git_captured(repo, "ls-files", "-z", "--others", "--full-name")
+    remote_read, remote = git_captured(repo, "ls-tree", "-r", "-z", "--name-only", "--full-tree", "@{upstream}")
+    if not (commits_read and changes_read and unknown_read and remote_read):
+        return None
+    overwritten = sorted((set(unknown.split(b"\0")) & set(remote.split(b"\0"))) - {b""})
+    lines = commits.splitlines() + [b"changed " + line for line in changes.splitlines()]
+    return [line.decode(errors="replace") for line in lines + [b"overwritten  " + path for path in overwritten]]
+
+
+def reset(repo):
+    """Makes the branch that's checked out the same as its remote's, asking first if that loses anything.  Returns True
+    if it's the same afterwards."""
+    if not git(repo, "fetch"):
+        return False
+    lost = lost_by_reset(repo)
+    if lost is None:
+        print("Not reset: no branch with a remote one is checked out.")
+        git(repo, "status", "--short", "--branch")
+        return False
+    if lost:
+        print("These would be lost:")
+        for line in lost:
+            print(f"  {line}".encode("ascii", "backslashreplace").decode())
+        try:
+            answer = input(f"Reset {repo} and lose them?  Type yes: ")
+        except EOFError:
+            answer = ""
+            print()
+        if answer.strip().lower() != "yes":
+            print("Not reset.")
+            return False
+        git(repo, "log", "-1", "--format=It was at %H, which git keeps for some weeks.")
+    sys.stdout.flush()
+    return git(repo, "reset", "--hard", "@{upstream}")
+
+
+def reset_repos(repos):
+    succeeded = True
+    for repo in existing_repos():
+        if repo in repos:
+            print(f"=== {repo}", flush=True)
+            succeeded = reset(repo) and succeeded
+            print(flush=True)
+    return succeeded and all((ROOT / repo / ".git").exists() for repo in repos)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run git across every Codaphela repository.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -229,6 +284,8 @@ def main():
     commit_parser.add_argument("message", nargs="+", help="the commit message")
     commands.add_parser("link", help="make repos, a link to this file, in the folder the repositories are in")
     commands.add_parser("clone", help="clone every repository that isn't there")
+    reset_parser = commands.add_parser("reset", help="make repositories the same as their remotes, losing what isn't pushed")
+    reset_parser.add_argument("repository", nargs="+", choices=REPOS, help="which to reset: %(choices)s", metavar="repository")
     args = parser.parse_args()
 
     if args.command == "status":
@@ -243,6 +300,8 @@ def main():
         succeeded = link()
     elif args.command == "clone":
         succeeded = clone()
+    elif args.command == "reset":
+        succeeded = reset_repos(args.repository)
     else:
         succeeded = commit(" ".join(args.message))
     return 0 if succeeded else 1
