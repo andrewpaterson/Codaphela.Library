@@ -1500,6 +1500,9 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_EatenSent:
 		EatSent(uiWho);
 		return true;
+	case PAC_SatAlong:
+		SatAlong(uiWho);
+		return true;
 	case PAC_Smoked:
 		GetPerson(uiWho)->uiSmoked = muiNow;
 		Meet(uiWho, CN_Fun, CREATURE_FUN);
@@ -1910,6 +1913,14 @@ void CPersonWorld::EatLunch(uint16 uiWho)
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::EatSent(uint16 uiWho) { Meet(uiWho, CN_Hunger, SENT_FILLS); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A child, when whoever it's out with has eaten or been with a friend.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::SatAlong(uint16 uiWho) { Meet(uiWho, CN_Company, CREATURE_FUN); }
 
 
 //////////////////////////////////////////////////////////////////////////
