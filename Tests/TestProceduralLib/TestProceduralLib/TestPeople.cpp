@@ -435,7 +435,7 @@ static void TestPersonMoney(void)
 	AssertInt(1600 - (1600 - 400 * PLENTY_RENTS - PLENTY_MONEY) / PLENTY_PART, pWorld->GetHouseholdOf(0)->iMoney);		//Rent, and then some of what's over.
 	pWorld->NextMinute();
 	AssertInt(1300, pWorld->GetHouseholdOf(0)->iMoney);
-	AssertInt(3, pWorld->GetHouseholdOf(4)->iMoney);
+	AssertInt(3 + pWorld->GetFoodMoney(pWorld->GetPerson(4)->uiHousehold), pWorld->GetHouseholdOf(4)->iMoney);
 	AssertInt(1, pWorld->GetHouseholdOf(4)->uiWeeksOwed);
 	AssertInt(PTI_Owes, pWorld->GetTies()->Find(4, 0)->uiKind);
 	AssertInt(PTI_IsOwed, pWorld->GetTies()->Find(0, 4)->uiKind);
@@ -524,8 +524,10 @@ static void TestPersonWorkTimes(void)
 	STaskStep				sStep;
 	uint32					uiFar;
 	uint32					uiNear;
+	uint32					uiFarthest;
 	uint32					uiBed;
 	uint16					uiPost;
+	uint16					uiNearer;
 	uint16					uiDay;
 
 	pWorld = MakePersonTestWorld(3);
@@ -535,6 +537,7 @@ static void TestPersonWorkTimes(void)
 	pWorld->GetPost(uiPost)->sPlace.Init(200, 0);
 	uiNear = pWorld->AddOffer(PTA_EatOut, TEST_STREET, 190, CN_Hunger, 160);
 	uiFar = pWorld->AddOffer(PTA_EatOut, TEST_STREET, 140, CN_Hunger, 160);
+	uiFarthest = pWorld->AddOffer(PTA_EatOut, TEST_STREET, 20, CN_Hunger, 160);
 	uiBed = pWorld->AddOffer(PTA_GoToBed, TEST_STREET, 199, CN_Tiredness, 240);
 
 	//It's nearly three hours from where they live, so they go to bed sooner than others do.
@@ -552,7 +555,14 @@ static void TestPersonWorkTimes(void)
 	AssertFalse(pWorld->IsTimeToRise(5));
 	pWorld->GetCreature(5)->uiUnwell = 0;
 
-	//At work there's time for what's near, and for the rest only by those who've no choice.  Nobody goes to bed.
+	//They're dressed before they set off, and that's counted.
+	pWorld->GetPerson(5)->uiDress = pWorld->GetPost(uiPost)->uiDress;
+	AssertInt(0, pWorld->GetToBeReady(5));
+	pWorld->GetPerson(5)->uiDress = PDR_Home;
+	AssertTrue(pWorld->GetToBeReady(5) > 0);
+
+	//At work there's time for what's near, and for the rest only by those who've no choice.  Nobody goes to bed, or so far for a meal that
+	//they'd lose their work by it.
 	pWorld->SetPlace(5, pWorld->GetPost(uiPost)->sPlace);
 	pWorld->SetTime(1, 10 * 60);
 	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 100;
@@ -561,6 +571,7 @@ static void TestPersonWorkTimes(void)
 	AssertFalse(pWorld->HasTimeFor(5, uiBed));
 	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 10;
 	AssertTrue(pWorld->HasTimeFor(5, uiFar));
+	AssertFalse(pWorld->HasTimeFor(5, uiFarthest));
 	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 100;
 	pWorld->SetTime(1, 23 * 60);
 	AssertTrue(pWorld->HasTimeFor(5, uiFar));
@@ -589,6 +600,21 @@ static void TestPersonWorkTimes(void)
 		pWorld->PassDay(5);
 	}
 	AssertInt(2, pWorld->GetPost(uiPost)->uiMarks);
+
+	//They change to one that's nearer if it pays about as well, and not from near by or from one that's above others.
+	uiNearer = pWorld->AddPost(pWorld->GetCreature(5)->sHome, &pWorld->GetPost(uiPost)->sHours, (uint16)(pWorld->GetPost(uiPost)->uiWage / 2), PDR_Work, 0);
+	pWorld->LookNearer(5);
+	AssertInt(uiPost, pWorld->GetPerson(5)->uiPost);
+	pWorld->GetPost(uiNearer)->uiWage = pWorld->GetPost(uiPost)->uiWage;
+	pWorld->GetPost(uiPost)->uiRank = 1;
+	pWorld->LookNearer(5);
+	AssertInt(uiPost, pWorld->GetPerson(5)->uiPost);
+	pWorld->GetPost(uiPost)->uiRank = 0;
+	pWorld->LookNearer(5);
+	AssertInt(uiNearer, pWorld->GetPerson(5)->uiPost);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPost(uiPost)->uiWho);
+	pWorld->GivePost(5, uiPost);
+	pWorld->GetPost(uiNearer)->uiWage = 0;
 
 	//4 has no work and there's an empty post along the street.
 	pWorld->GetPost(uiPost)->sPlace.Init(TEST_WORK_ALONG, 0);

@@ -535,6 +535,8 @@ enum EFightEnd
 
 
 #define PENSION				260		//A week, for each who's old.
+#define FOOD_MONEY			(3 * DAYS_IN_WEEK * PRICE_OF_MEAL)	//A week, for each who has no pay and no pension, to cook at home with.
+#define FOOD_WEEKS			2		//Whoever has enough for so many isn't given any.
 #define PLENTY_RENTS		3		//Whoever has so many weeks' rent,
 #define PLENTY_MONEY		100		//and this much over it, lives better than they have to:
 #define PLENTY_PART			3		//they spend one part in so many of the rest each week.
@@ -883,6 +885,7 @@ public:
 	CHouseholds*		GetHouseholds(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
+	int32				GetFoodMoney(uint16 uiHousehold);
 	bool				IsSavingForHome(uint16 uiHousehold);
 	bool				BuyHome(uint16 uiHousehold, uint16 uiDwelling);
 	void				SellHome(uint16 uiHousehold);
@@ -1217,6 +1220,7 @@ protected:
 	bool				WasDue(uint16 uiWho, uint16 uiMinutesAgo);
 	bool				IsDueAt(uint16 uiWho, uint16 uiDay, uint16 uiMinute);
 	int16				GetShiftMinute(uint16 uiWho);
+	virtual uint16		GetToBeReady(uint16 uiWho);
 	uint16				GetSpare(uint16 uiWho);
 	bool				HasTimeFor(uint16 uiWho, uint32 uiOffer);
 	bool				IsMealBreak(uint16 uiWho);
@@ -1230,6 +1234,7 @@ protected:
 	void				FillPost(uint16 uiPost);
 	void				SetHoursFor(uint16 uiWho);
 	void				PassDay(uint16 uiWho);
+	void				LookNearer(uint16 uiWho);
 	void				FindChild(uint16 uiWho, SWant* psWant);
 	void				FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant);
 	bool				IsOtherFreer(uint16 uiWho);

@@ -137,6 +137,9 @@ public:
 	using CPersonWorld::LetBed;
 	using CPersonWorld::LookForRoom;
 	using CPersonWorld::PassWeek;
+	using CPersonWorld::IsJob;
+	using CPersonWorld::GetToBeReady;
+	using CPersonWorld::LookNearer;
 	using CPersonWorld::GetToSpend;
 	using CPersonWorld::GetUp;
 	using CPersonWorld::Heal;

@@ -503,6 +503,38 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 		LiveWell(uiHousehold);
 	}
 	LetBed(uiHousehold);
+	iBefore = GetFoodMoney(uiHousehold);		//After the rent, which would have had it.
+	if (iBefore > 0)
+	{
+		mpHouseholds->Earn(uiHousehold, iBefore);
+		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, iBefore, MW_City);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the town gives those who have next to nothing, for each of them that nobody pays: whoever has no work, and the children.
+// Prisons feed their own.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::GetFoodMoney(uint16 uiHousehold)
+{
+	SHousehold*	psHousehold;
+	uint16		uiWho;
+	int32		iFood;
+
+	psHousehold = mpHouseholds->Get(uiHousehold);
+	if (psHousehold->iMoney >= (int32)psHousehold->uiPeople * FOOD_MONEY * FOOD_WEEKS)
+	{
+		return 0;
+	}
+	iFood = 0;
+	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+	{
+		iFood += ((GetCreature(uiWho)->uiAge == CAG_Old) || IsJob(uiWho) || IsInPrison(uiWho)) ? 0 : FOOD_MONEY;
+	}
+	return iFood;
 }
 
 

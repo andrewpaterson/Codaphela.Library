@@ -32,7 +32,8 @@
 #define BREAK_FAR		15		//Minutes that they'd go for it.
 #define TRAVEL_MOST		240		//Minutes they'd set off early by.
 #define SPARE_MOST		25		//And what they'd add to that, the driven the most.
-#define OUT_MOST		100		//Minutes that they'd leave work for something.
+#define OUT_MOST		100		//Minutes that they'd leave work for something,
+#define OUT_STARVING	170		//and for a meal however hungry they are: they go without sooner than lose their work.
 #define TIME_SPARE		10		//Minutes that they'd be back or be off sooner by.
 #define WAIT_MOST		90		//Minutes that they'd wait there for their hours to begin,
 #define WAIT_NEAR		10		//if they're no further off than this.
@@ -56,6 +57,9 @@
 #define DAY_BEGUN		(12 * 60)
 #define NIGHT_BEGINS	(23 * 60)
 #define NIGHT_AFTER		120			//Minutes after work that the others' nights begin.
+#define DRESS_MINUTES	4			//At the wardrobe.
+#define NEARER_FAR		90			//Minutes from home that somebody would sooner work nearer than,
+#define NEARER_DAYS		5			//and how often they ask.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -347,6 +351,25 @@ uint16 CPersonWorld::GetWayToPost(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The minutes that go on getting dressed for it, if they aren't yet.  In a house that's shared their wardrobe can be some way off.
+// A town may have more for them to do first.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetToBeReady(uint16 uiWho)
+{
+	SPerson*	psPerson;
+
+	psPerson = GetPerson(uiWho);
+	if (!IsHome(uiWho) || (psPerson->uiWardrobe == ITEM_NONE) || (psPerson->uiDress == GetPost(psPerson->uiPost)->uiDress))
+	{
+		return 0;
+	}
+	return (uint16)(GetDistance(uiWho, GetPlace(uiWho), mpItems->GetHolder(psPerson->uiWardrobe)->sPlace) + DRESS_MINUTES);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The minutes that they'd be there before their hours begin, if the way there took as long as they allow for.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -374,9 +397,11 @@ bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
 	uint16				uiThere;
 	uint16				uiBack;
 	uint8				ui;
+	bool				bNoChoice;
 
 	psOffer = mpOffers->Get(uiOffer);
-	if (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0) || (mpSteps->Get(uiWho)->sWant.uiOffer == uiOffer) || (psOffer->uiNeed == NEED_NONE) || ((psOffer->uiNeed != CN_Tiredness) && (GetCreature(uiWho)->auiLevels[psOffer->uiNeed] < NO_CHOICE)) ||
+	bNoChoice = (psOffer->uiNeed != NEED_NONE) && (psOffer->uiNeed != CN_Tiredness) && (GetCreature(uiWho)->auiLevels[psOffer->uiNeed] < NO_CHOICE);
+	if (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0) || (mpSteps->Get(uiWho)->sWant.uiOffer == uiOffer) || (psOffer->uiNeed == NEED_NONE) || (bNoChoice && (psOffer->uiNeed != CN_Hunger)) ||
 		(!IsDue(uiWho, 0) && !IsDue(uiWho, OUT_MOST) && !IsDue(uiWho, TRAVEL_MOST + OUT_MOST)))
 	{
 		return true;
@@ -399,6 +424,10 @@ bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
 	uiBack = GetDistance(uiWho, psOffer->sPlace, sPost);
 	uiThere = GetDistance(uiWho, GetPlace(uiWho), psOffer->sPlace);
 	uiMinutes = (uint16)(uiMinutes + uiBack + ((IsAtPost(uiWho) && (uiBack > uiThere)) ? uiBack : uiThere));
+	if (bNoChoice)
+	{
+		return IsDue(uiWho, 0) ? (uiMinutes <= OUT_STARVING) : ((uiMinutes <= LATE_MOST) || !IsDue(uiWho, (uint16)(uiMinutes - LATE_MOST)));
+	}
 	return IsDue(uiWho, 0) ? (uiMinutes <= OUT_MOST) : !IsDue(uiWho, uiMinutes);
 }
 
@@ -420,7 +449,7 @@ bool CPersonWorld::IsTimeToRise(uint16 uiWho)
 	{
 		return false;
 	}
-	uiTravel = (uint16)(GetWayToPost(uiWho) + GetSpare(uiWho));
+	uiTravel = (uint16)(GetWayToPost(uiWho) + GetToBeReady(uiWho) + GetSpare(uiWho));
 	return IsDue(uiWho, (uint16)(uiTravel + RISE_SOONER)) || IsDue(uiWho, 0);
 }
 
@@ -444,7 +473,7 @@ bool CPersonWorld::IsEarlyNight(uint16 uiWho)
 	{
 		return false;
 	}
-	return IsDue(uiWho, (uint16)(GetWayToPost(uiWho) + GetSpare(uiWho) + RISE_SOONER + NIGHT_SOONER)) && !IsTimeToRise(uiWho);
+	return IsDue(uiWho, (uint16)(GetWayToPost(uiWho) + GetToBeReady(uiWho) + GetSpare(uiWho) + RISE_SOONER + NIGHT_SOONER)) && !IsTimeToRise(uiWho);
 }
 
 
@@ -565,6 +594,40 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		LosePost(uiWho);
 	}
+	else if ((muiDay + uiWho) % NEARER_DAYS == 0)
+	{
+		LookNearer(uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those who go a long way to work change to a post that's not half as far, if there's one empty that pays about as well.  Whoever has
+// risen where they are stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::LookNearer(uint16 uiWho)
+{
+	SPost*	psPost;
+	uint16	uiNearer;
+	uint16	uiFar;
+
+	psPost = GetPost(GetPerson(uiWho)->uiPost);
+	if ((psPost->uiRank != 0) || KeepsPost(uiWho) || IsDriverTask(psPost->uiTask))
+	{
+		return;
+	}
+	uiFar = GetWayToWork(uiWho, GetPerson(uiWho)->uiPost);
+	if (uiFar <= NEARER_FAR)
+	{
+		return;
+	}
+	uiNearer = FindPost(uiWho);
+	if ((uiNearer != BEHAVIOUR_NONE) && (GetWayToWork(uiWho, uiNearer) <= uiFar / 2) && ((int32)GetPost(uiNearer)->uiWage * 4 >= (int32)psPost->uiWage * 3))
+	{
+		GivePost(uiWho, uiNearer);
+	}
 }
 
 
@@ -595,7 +658,7 @@ void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
 	uiTravel = 0;
 	if (!IsAtPost(uiWho))
 	{
-		uiTravel = (uint16)(GetWayToPost(uiWho) + GetSpare(uiWho));
+		uiTravel = (uint16)(GetWayToPost(uiWho) + GetToBeReady(uiWho) + GetSpare(uiWho));
 		if (!bSchool && (eDriven == SS_Second) && ((uint16)(uiToday >> 8) % SLEEPS_IN_ONE == 0) && !IsWorking(uiWho))
 		{
 			uiTravel = (uiTravel > SLEEPS_IN) ? (uint16)(uiTravel - SLEEPS_IN) : (uint16)0;
