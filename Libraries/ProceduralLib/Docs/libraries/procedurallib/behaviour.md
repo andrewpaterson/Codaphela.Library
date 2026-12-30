@@ -315,7 +315,7 @@ their wardrobe, and a town may have more for them to do before they go ([`CPerso
 ([`CPersonWorld::IsTimeToRise`]), and go to bed early the night before if that's early ([`CPersonWorld::IsNight`]). Before work and in the middle of it they only go to what there's time for, there and
 back, unless they can't wait, and nobody goes to bed ([`CPersonWorld::HasTimeFor`]). Somebody takes a young child to school
 and fetches them, and goes home with them. A town may also send a child along with a parent who has something else to do
-([`PTA_GoAlong`]).  With one who sits down there, for a meal or with
+([`PTA_GoAlong`]). With one who sits down there, for a meal or with
 a friend, it sits by them and is served too ([`PTA_SitAlong`]).
 
 A baby can have a post as well: a cot at a nursery, for when nobody's at home. Its hours are the cot's, it pays
