@@ -5,7 +5,7 @@ Garbage collector plan
 ======================
 
 Deletes the records of a Codabase that nothing reaches from the root.  The design is the Codabase page's
-(BaseLib/Docs/libraries/baselib/codabase.md; 8242fdcab, 2026-12-25): it runs offline, over the whole store, and only the
+(BaseLib/Docs/libraries/baselib/codabase.md; 1d58a7731, 2026-12-25): it runs offline, over the whole store, and only the
 root is always alive.  The page then said that a run saves no marks and that a stopped one starts again: the user
 replaced that the same day (decision 1), and the page now says so.
 

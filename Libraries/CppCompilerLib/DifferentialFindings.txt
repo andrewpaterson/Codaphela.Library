@@ -1425,10 +1425,10 @@ four are the front end's.
    From: run 2026-12-27-1: set g seed 102919, 1,013 lines, wrong code on the 65C64 only; Mix(tg0(b7) - 0x80u - ...),
    where tg0 returns k.get() ^ 0x80u.  Inlining brought the two together, so NO_INLINE cured it, and trace.py's
    printing hid it.
-   Since: 389bdcdc in HCP65 (2026-12-27), as you asked ("Fix them so long").  CIR65Selector::Operate writes the program's
+   Since: 9f9414ff in HCP65 (2026-12-27), as you asked ("Fix them so long").  CIR65Selector::Operate writes the program's
    own sub of 128 or 32768 from a register as an add of -128 or -32768, so the pair is only ever the back end's.
    Tests: case Diff45SignFlipOfWholeValue (31; 24 before the fix) and TestIR65BackendNarrow's two of an i32.
-   Checks (HCP65 389bdcdc's code, a snapshot, Release x64): TestCppCompiler65Lib 275,104 run, 0 failed; TestLibc65,
+   Checks (HCP65 9f9414ff's code, a snapshot, Release x64): TestCppCompiler65Lib 275,104 run, 0 failed; TestLibc65,
    TestBaseLib65, TestSupportLib65, TestWindowLib65 and TestStandardLib65 0 failed on both targets.  The HCP65
    programs weren't built (they are the W65C816's, whose back end this doesn't touch), nor the IDE's own checks
    (IDEChecks.py) run.
