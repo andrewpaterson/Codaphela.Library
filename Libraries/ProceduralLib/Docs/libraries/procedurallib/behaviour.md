@@ -309,7 +309,8 @@ A post ([`SPost`]) is a place at work or at school, with its hours, its wage and
 a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
 they're ill. What they allow for the way there is how far it is ([`CPersonWorld::GetWayToPost`]), and a world with
-stairs, crossings and crowds in it makes that more. It can't be much more than the way takes, as whoever comes over
+stairs, crossings and crowds in it makes that more. Getting dressed first is counted too, from wherever they are at home to
+their wardrobe, and a town may have more for them to do before they go ([`CPersonWorld::GetToBeReady`]). It can't be much more than the way takes, as whoever comes over
 [`EARLY_MOST`] minutes early isn't let in yet, and waits there (`PTA_AwaitWork`). They get up in time for the way there
 ([`CPersonWorld::IsTimeToRise`]), and go to bed early the night before if that's early ([`CPersonWorld::IsNight`]). Before work and in the middle of it they only go to what there's time for, there and
 back, unless they can't wait, and nobody goes to bed ([`CPersonWorld::HasTimeFor`]). Somebody takes a young child to school
@@ -323,7 +324,8 @@ they take it home first.
 What's done at a post is its task: standing at a machine or a counter, sitting at a desk, or going round the whole
 place, with now and then something to see to elsewhere. About the middle of their hours those who are hungry go to eat.
 They don't go anywhere that they couldn't be back from soon enough, by the way they know it to be and not as the crow flies,
-unless they've no choice ([`CPersonWorld::HasTimeFor`]).
+unless they've no choice ([`CPersonWorld::HasTimeFor`]). However hungry they are, they don't go so far for a meal that they'd
+lose their work by it.
 A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a seat if one's free. At a stall in the street
 (`PTA_EatAtStall`) they eat it at the counter, and keep their place there until they're done. Whoever serves there eats where
 they stand (`PTA_EatAtPost`).
@@ -336,7 +338,11 @@ the rank below in the same workplace, the driven first, and theirs is filled in 
 where it's to be had ([`CPersonWorld::FindWorkOffice`]) and is given the nearest empty post of the lowest rank that they
 can get to ([`CPersonWorld::FindPost`]). Whoever would leave a baby with nobody, as the others all work and it has no
 place in a nursery, doesn't ask ([`CPersonWorld::IsNeededAtHome`]). Where there's nowhere near to ask, they hear of one after some days
-([`CPersonWorld::IsWorkOfficeNear`]).
+([`CPersonWorld::IsWorkOfficeNear`]). Whoever has a long way to work changes to an empty post that's no more than half as far
+and pays about as well ([`CPersonWorld::LookNearer`]).
+
+A household that has next to nothing is given food money by the town each week, after its rent: enough to cook at home with, for
+each of them who has neither work nor a pension, children too ([`CPersonWorld::GetFoodMoney`]).
 
 A chore ([`EPersonChore`]) comes from what a home has run out of or has too much of: little in the larder is shopping, a
 full bin is a walk to the bins, clothes that are dirty are washing, and what somebody dropped is tidied up. One person
