@@ -191,6 +191,7 @@ enum EPersonTask
 	PTA_HeldUp,			//Standing still until they've gone.
 	PTA_JobWatch,		//One who looks on, days before.
 	PTA_GoAlong,		//A child, with one of its parents who has something to do, until they go home.
+	PTA_EatSent,		//What they sent for, that somebody has brought them.
 	PTA_EatLunch,		//What they brought to work with them, where they are.
 
 	PTA_End,
@@ -285,6 +286,8 @@ enum EPersonAct
 	PAC_JobCar,				//Somebody else's, for a crew to get away in.  False if they can't.
 	PAC_SellStolen,			//False if the shop hasn't room for it.
 	PAC_EndVisit,			//To somebody in prison.
+	PAC_TakeSent,			//What's been brought to them to eat.
+	PAC_EatenSent,			//It has filled them.
 	PAC_Own = CAC_Own + 128,
 };
 
