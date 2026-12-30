@@ -190,6 +190,7 @@ enum EPersonTask
 	PTA_JobDrive,		//or having a car ready.
 	PTA_HeldUp,			//Standing still until they've gone.
 	PTA_JobWatch,		//One who looks on, days before.
+	PTA_GoAlong,		//A child, with one of its parents who has something to do, until they go home.
 	PTA_EatLunch,		//What they brought to work with them, where they are.
 
 	PTA_End,

@@ -227,7 +227,8 @@ static const STaskStep gasPersonEscort[] =
 static const STaskStep gasPersonFetch[] =
 {
 	{ TA_Go,	PAT_TheirPost,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_UNTIL | TS_LAST,	40 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_UNTIL,	40 },
+	{ TA_Go,	CAT_Home,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
 
@@ -841,6 +842,14 @@ static const STaskStep gasPersonJobWatch[] =
 {
 	{ TA_Go,	PAT_ByJob,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	50 },
+};
+
+
+static const STaskStep gasPersonGoAlong[] =
+{
+	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_UNTIL,	60 },
+	{ TA_Go,	CAT_Home,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
 
@@ -1569,6 +1578,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "waiting with a car",	TASK_STEPS(gasPersonJobDrive) },
 	{ "held up",	TASK_STEPS(gasPersonHeldUp) },
 	{ "watching a bank",	TASK_STEPS(gasPersonJobWatch) },
+	{ "out with a parent",	TASK_STEPS(gasPersonGoAlong) },
 	{ "eating lunch",	TASK_STEPS(gasPersonEatLunch) },
 };
 
@@ -1744,6 +1754,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	case PTA_JobDrive:
 	case PTA_HeldUp:
 	case PTA_JobWatch:
+	case PTA_GoAlong:
 		return true;
 	default:
 		return false;
@@ -1830,6 +1841,7 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 		return uiAge == CAG_Teen;
 	case PTA_PlayOnFloor:
 	case PTA_PlayOutside:
+	case PTA_GoAlong:
 		return uiAge == CAG_Child;
 	case PTA_Drink:
 	case PTA_PlayCards:
