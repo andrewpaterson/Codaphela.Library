@@ -1887,12 +1887,12 @@ void CPersonWorld::MoneyMoved(uint16, uint16, int32, EMoneyWith)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// By whoever's out for hours and has it with them.  It costs what a meal at home does.
+// By whoever's out for hours and has it with them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::EatLunch(uint16 uiWho)
 {
-	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, PRICE_OF_MEAL, MW_Shops))
+	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, GetLunchPrice(uiWho), MW_Shops))
 	{
 		Meet(uiWho, CN_Hunger, LUNCH_FILLS);
 	}

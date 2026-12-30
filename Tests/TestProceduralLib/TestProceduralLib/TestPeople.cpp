@@ -632,6 +632,55 @@ static void TestPersonWorkTimes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How long they ate what they'd brought in a day at work that they came to hungry.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint16 GetLunchMinutes(bool bNear, int32 iMoney, uint16* puiMoney)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					uiMinutes;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->mbServed = false;	//There's no canteen.
+	pWorld->GetPost(pWorld->GetPerson(5)->uiPost)->sPlace.Init(200, 0);
+	if (bNear)
+	{
+		pWorld->AddOffer(PTA_EatOut, TEST_STREET, 198, CN_Hunger, 160);
+	}
+	pWorld->SetPlace(5, pWorld->GetPost(pWorld->GetPerson(5)->uiPost)->sPlace);
+	pWorld->SetTime(0, 10 * 60);
+	pWorld->Pass(10);			//They're done with what they were at before.
+	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = LUNCH_HUNGRY - 30;
+	pWorld->GetHouseholdOf(5)->iMoney = iMoney;
+	pWorld->Pass(6 * 60);
+	uiMinutes = pWorld->GetMinutes(5, PTA_EatLunch);
+	*puiMoney = (uint16)pWorld->GetHouseholdOf(5)->iMoney;
+	ORoot()->RemoveAll();
+	return uiMinutes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever has nowhere to eat near their work brings a meal with them, if they can pay for it.  It's eaten there, once.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonLunch(void)
+{
+	uint16	uiMinutes;
+	uint16	uiMoney;
+
+	uiMinutes = GetLunchMinutes(false, 500, &uiMoney);
+	AssertTrue((uiMinutes >= 8) && (uiMinutes <= 12));
+	AssertInt(500 - PRICE_OF_MEAL, uiMoney);
+	AssertInt(0, GetLunchMinutes(false, PRICE_OF_MEAL - 1, &uiMoney));
+	AssertInt(PRICE_OF_MEAL - 1, uiMoney);
+	AssertInt(0, GetLunchMinutes(true, 500, &uiMoney));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // One who goes leaves a post for whoever's next below, and only the lowest is left empty.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1673,6 +1722,7 @@ void TestPeople(void)
 	TestPersonMoney();
 	TestPersonMarks();
 	TestPersonWorkTimes();
+	TestPersonLunch();
 	TestPersonRanks();
 	TestPostPadding();
 	TestPersonShifts();

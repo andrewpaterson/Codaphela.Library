@@ -963,6 +963,7 @@ public:
 	void				FindWant(uint16 uiWho, SWant* psWant) override;
 
 	virtual uint16		GetPrice(uint32 uiOffer);
+	virtual uint16		GetLunchPrice(uint16 uiWho);
 	uint16				GetPriceFor(uint16 uiWho, uint32 uiOffer);
 	virtual bool		IsServed(uint16 uiWho);
 	virtual uint32		FindBedToRest(uint16 uiWho);
@@ -1215,6 +1216,7 @@ protected:
 
 	void				FindDuty(uint16 uiWho, SWant* psWant);
 	void				FindMeal(uint16 uiWho, SWant* psWant);
+	bool				IsLunchBrought(uint16 uiWho);
 	void				FindWork(uint16 uiWho, SWant* psWant);
 	bool				IsJob(uint16 uiWho);
 	bool				WasDue(uint16 uiWho, uint16 uiMinutesAgo);

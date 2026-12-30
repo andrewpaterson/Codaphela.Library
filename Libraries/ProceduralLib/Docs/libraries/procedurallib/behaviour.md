@@ -323,6 +323,8 @@ they take it home first.
 
 What's done at a post is its task: standing at a machine or a counter, sitting at a desk, or going round the whole
 place, with now and then something to see to elsewhere. About the middle of their hours those who are hungry go to eat.
+With nothing near enough they eat what they brought with them where they work ([`PTA_EatLunch`]), if they could pay for it. It
+costs what a meal at home does, unless the world has another price for whoever has no kitchen ([`CPersonWorld::GetLunchPrice`]).
 They don't go anywhere that they couldn't be back from soon enough, by the way they know it to be and not as the crow flies,
 unless they've no choice ([`CPersonWorld::HasTimeFor`]). However hungry they are, they don't go so far for a meal that they'd
 lose their work by it.

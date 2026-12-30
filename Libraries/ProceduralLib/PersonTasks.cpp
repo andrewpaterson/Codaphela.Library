@@ -844,6 +844,14 @@ static const STaskStep gasPersonJobWatch[] =
 };
 
 
+//At their desk if that's where they work.
+static const STaskStep gasPersonEatLunch[] =
+{
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	9 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
 static const STaskStep gasPersonHeldUp[] =
 {
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	30 },
@@ -1561,6 +1569,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "waiting with a car",	TASK_STEPS(gasPersonJobDrive) },
 	{ "held up",	TASK_STEPS(gasPersonHeldUp) },
 	{ "watching a bank",	TASK_STEPS(gasPersonJobWatch) },
+	{ "eating lunch",	TASK_STEPS(gasPersonEatLunch) },
 };
 
 
@@ -1638,6 +1647,7 @@ bool IsTaskOutdoors(uint16 uiTask)
 	switch (uiTask)
 	{
 	case PTA_EatOut:
+	case PTA_EatLunch:
 	case PTA_Work:
 	case PTA_WorkAtDesk:
 	case PTA_Rounds:

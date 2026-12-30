@@ -687,7 +687,7 @@ void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In the middle of their hours, whatever there is to eat near by comes before the rest.
+// In the middle of their hours, whatever there is to eat near by comes before the rest.  Where there's nothing they've brought it with them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindMeal(uint16 uiWho, SWant* psWant)
@@ -709,7 +709,33 @@ void CPersonWorld::FindMeal(uint16 uiWho, SWant* psWant)
 		sWant.uiStrength = BREAK_STRENGTH;
 		KeepStronger(psWant, &sWant);
 	}
+	else if (IsLunchBrought(uiWho))
+	{
+		sWant.Init(PTA_EatLunch, BREAK_STRENGTH, ITEM_NONE, BL_Need, CN_Hunger, BEHAVIOUR_NONE);
+		KeepStronger(psWant, &sWant);
+	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they're at work with a meal of their own that they're hungry enough for, which anybody has who could pay for it.  Whoever drives for
+// their work eats at a stop.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsLunchBrought(uint16 uiWho)
+{
+	return (IsWorking(uiWho) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_EatLunch)) && !IsDriverTask(GetPost(GetPerson(uiWho)->uiPost)->uiTask) && (GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) &&
+		(GetHouseholdOf(uiWho)->iMoney >= GetLunchPrice(uiWho));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It's from their own kitchen.  A town knows who has none.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetLunchPrice(uint16) { return PRICE_OF_MEAL; }
 
 
 //////////////////////////////////////////////////////////////////////////
