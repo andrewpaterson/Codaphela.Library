@@ -117,6 +117,7 @@ enum EPersonDuty
 #define SHOPPING_MEALS		14		//In one bag.
 #define PRICE_OF_MEAL		4		//To cook at home.
 #define LUNCH_HUNGRY		150		//Whoever isn't as hungry as this leaves what they brought with them,
+#define SENT_FILLS			180		//What somebody sent for does, as much as eating out.
 #define LUNCH_FILLS			150		//and it fills them by this much.
 #define MEALS_FOR_NOTHING	3		//What those with no money are given.
 #define HOLDER_THINGS		0x40	//Kinds of item holder.  A town's own are under these.
@@ -1023,6 +1024,7 @@ public:
 	virtual bool		IsThingFor(uint16 uiWho, uint8 uiThing);
 	virtual uint32		FindShelf(SPlace sPlace);
 	virtual void		Deliver(uint16 uiWho);
+	virtual void		EatSent(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
 	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		PutDownFare(uint16 uiWho);

@@ -1495,6 +1495,11 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_Lunch:
 		EatLunch(uiWho);
 		return true;
+	case PAC_TakeSent:
+		return mpItems->AddCarried(PIT_Food, FOOD_COOKED, uiWho) != ITEM_NONE;
+	case PAC_EatenSent:
+		EatSent(uiWho);
+		return true;
 	case PAC_Smoked:
 		GetPerson(uiWho)->uiSmoked = muiNow;
 		Meet(uiWho, CN_Fun, CREATURE_FUN);
@@ -1897,6 +1902,14 @@ void CPersonWorld::EatLunch(uint16 uiWho)
 		Meet(uiWho, CN_Hunger, LUNCH_FILLS);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What somebody brought them, that they'd sent for and paid for when it came.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::EatSent(uint16 uiWho) { Meet(uiWho, CN_Hunger, SENT_FILLS); }
 
 
 //////////////////////////////////////////////////////////////////////////

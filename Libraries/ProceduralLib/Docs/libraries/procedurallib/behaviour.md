@@ -331,6 +331,8 @@ A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a se
 (`PTA_EatAtStall`) they eat it at the counter, and keep their place there until they're done. Whoever serves there eats where
 they stand (`PTA_EatAtPost`).
 One who works at night has their nights by day ([`SCreature::iHours`]). They're paid for a day when they come in.
+What somebody else has brought them is eaten where they find a seat ([`PTA_EatSent`]). A town that has such a thing sees to
+who sends for it, and hears when it's eaten ([`CPersonWorld::EatSent`]).
 
 Coming more than 45 minutes late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), being ill doesn't, and
 a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]), unless the town says that they keep it, as
