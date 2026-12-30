@@ -1025,6 +1025,7 @@ public:
 	virtual uint32		FindShelf(SPlace sPlace);
 	virtual void		Deliver(uint16 uiWho);
 	virtual void		EatSent(uint16 uiWho);
+	virtual void		SatAlong(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
 	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		PutDownFare(uint16 uiWho);

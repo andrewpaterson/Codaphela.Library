@@ -192,6 +192,7 @@ enum EPersonTask
 	PTA_JobWatch,		//One who looks on, days before.
 	PTA_GoAlong,		//A child, with one of its parents who has something to do, until they go home.
 	PTA_EatSent,		//What they sent for, that somebody has brought them.
+	PTA_SitAlong,		//As PTA_GoAlong, with one who sits down there: for a meal or with a friend.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -287,6 +288,7 @@ enum EPersonAct
 	PAC_EndVisit,			//To somebody in prison.
 	PAC_TakeSent,			//What's been brought to them to eat.
 	PAC_EatenSent,			//It has filled them.
+	PAC_SatAlong,			//They've sat down with whoever they're out with (CPersonWorld::SatAlong).
 	PAC_Own = CAC_Own + 128,
 };
 
