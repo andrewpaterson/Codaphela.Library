@@ -93,8 +93,8 @@ void TestMersenneTwisterUnitAndBits(void)
 	AssertBool(true, cRandom.NextUnit() == 0.4745706786885481);
 	AssertBool(true, cRandom.NextUnit() == 0.6574725026572553);
 	AssertBool(true, cRandom.NextUnit() == 0.6664104711248381);
-	AssertInt(0u, cRandom.NextBits(1));
-	AssertInt(48u, cRandom.NextBits(7));
+	AssertInt(0, cRandom.NextBits(1));
+	AssertInt(48, cRandom.NextBits(7));
 	AssertInt(728831u, cRandom.NextBits(26));
 	AssertInt(4280459899u, cRandom.NextBits(32));
 
