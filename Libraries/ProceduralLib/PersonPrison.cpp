@@ -110,7 +110,7 @@ size CPersonPrison::Num(void) const { return masPrisoners.NumElements(); }
 SPrisoner* CPersonPrison::Get(size uiPrisoner) { return masPrisoners.Get(uiPrisoner); }
 size CPersonPrison::NumLeftChildren(void) const { return masLeftChildren.NumElements(); }
 SLeftChild* CPersonPrison::GetLeftChild(size uiChild) { return masLeftChildren.Get(uiChild); }
-bool CPersonPrison::IsIn(uint16 uiWho) { return mpcWorld->IsCrimeMarked(uiWho, CMK_Prison); }
+bool CPersonPrison::IsIn(uint16 uiWho) { return mpcWorld->GetCrimes()->IsMarked(uiWho, CMK_Prison); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -146,7 +146,7 @@ SPrisoner* CPersonPrison::FindVisited(uint16 uiWho)
 {
 	size	ui;
 
-	if (!mpcWorld->IsCrimeMarked(uiWho, CMK_Visits))
+	if (!mpcWorld->GetCrimes()->IsMarked(uiWho, CMK_Visits))
 	{
 		return NULL;
 	}
@@ -269,7 +269,7 @@ void CPersonPrison::GoInside(SCase* psCase)
 	sPrisoner.uiBooth = 0;
 	sPrisoner.uiVisitAt = 0;
 	masPrisoners.Add(&sPrisoner);
-	mpcWorld->MarkCrime(sPrisoner.uiWho, CMK_Prison);
+	mpcWorld->GetCrimes()->Mark(sPrisoner.uiWho, CMK_Prison);
 	mpcWorld->GetWork()->Lose(sPrisoner.uiWho);
 	mpcWorld->DressFor(sPrisoner.uiWho, PDR_Prisoner);
 	SendChildren(sPrisoner.uiWho);
@@ -394,7 +394,7 @@ void CPersonPrison::LetOut(size uiPrisoner)
 
 	uiWho = masPrisoners.Get(uiPrisoner)->uiWho;
 	masPrisoners.RemoveAt(uiPrisoner);
-	mpcWorld->UnmarkCrime(uiWho, CMK_Prison);
+	mpcWorld->GetCrimes()->Unmark(uiWho, CMK_Prison);
 	mpcWorld->DressFor(uiWho, mpcWorld->GetStreetDress(uiWho));
 	if (mpcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
 	{
@@ -522,7 +522,7 @@ void CPersonPrison::Pass(void)
 			if ((uiVisitor != BEHAVIOUR_NONE) && FindBooth(psPrisoner))
 			{
 				psPrisoner->uiVisitor = uiVisitor;
-				mpcWorld->MarkCrime(uiVisitor, CMK_Visits);
+				mpcWorld->GetCrimes()->Mark(uiVisitor, CMK_Visits);
 			}
 		}
 	}

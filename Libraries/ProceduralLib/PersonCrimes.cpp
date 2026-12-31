@@ -138,10 +138,53 @@ void SCrime::Init(uint8 uiSetKind)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumCrimes(void) const { return masCrimes.NumElements(); }
-SCrime* CPersonWorld::GetCrime(size uiCrime) { return masCrimes.Get(uiCrime); }
-size CPersonWorld::NumRobbed(void) const { return masRobbed.NumElements(); }
-SRobbed* CPersonWorld::GetRobbed(size uiRobbed) { return masRobbed.Get(uiRobbed); }
+void CPersonCrimes::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masCrimes.Init();
+	masRobbed.Init();
+	masRecords.Init();
+	mauiCrimesDue.Init();
+	mauiCrimeMarks.Init();
+	mauiCrimesDue.GrowToAtLeastNumElements(CRM_Num);
+	mauiCrimesDue.Zero();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCrimes::Kill(void)
+{
+	mauiCrimeMarks.Kill();
+	mauiCrimesDue.Kill();
+	masRecords.Kill();
+	masRobbed.Kill();
+	masCrimes.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCrimes::Write(CFileWriter* pcFile) { return masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && mauiCrimesDue.Write(pcFile); }
+bool CPersonCrimes::Read(CFileReader* pcFile) { return masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && mauiCrimesDue.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CPersonCrimes::Num(void) const { return masCrimes.NumElements(); }
+SCrime* CPersonCrimes::Get(size uiCrime) { return masCrimes.Get(uiCrime); }
+size CPersonCrimes::NumRobbed(void) const { return masRobbed.NumElements(); }
+SRobbed* CPersonCrimes::GetRobbed(size uiRobbed) { return masRobbed.Get(uiRobbed); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -149,7 +192,7 @@ SRobbed* CPersonWorld::GetRobbed(size uiRobbed) { return masRobbed.Get(uiRobbed)
 // What somebody has to do with it by themselves, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SCrime* CPersonWorld::FindCrimeBy(uint16 uiWho)
+SCrime* CPersonCrimes::FindBy(uint16 uiWho)
 {
 	SCrime*	psCrime;
 	size	ui;
@@ -175,7 +218,7 @@ SCrime* CPersonWorld::FindCrimeBy(uint16 uiWho)
 // Whether somebody's already after them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsAimedAt(uint16 uiWho)
+bool CPersonCrimes::IsAimedAt(uint16 uiWho)
 {
 	size	ui;
 
@@ -195,7 +238,7 @@ bool CPersonWorld::IsAimedAt(uint16 uiWho)
 // What's known of each at a glance, so that nobody looks through all of it to find that they've nothing to do with any.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::MarkCrimes(void)
+void CPersonCrimes::MarkAll(void)
 {
 	SCrime*		psCrime;
 	SRobbed*	psRobbed;
@@ -203,13 +246,13 @@ void CPersonWorld::MarkCrimes(void)
 	size		uiHand;
 
 	mauiCrimeMarks.Zero();
-	for (ui = 0; ui < masJobs.NumElements(); ui++)
+	for (ui = 0; ui < mpcWorld->GetJobs()->Num(); ui++)
 	{
 		for (uiHand = 0; uiHand < JOB_HANDS; uiHand++)
 		{
-			if (masJobs.Get(ui)->asHands[uiHand].uiWho != BEHAVIOUR_NONE)
+			if (mpcWorld->GetJobs()->Get(ui)->asHands[uiHand].uiWho != BEHAVIOUR_NONE)
 			{
-				*mauiCrimeMarks.Get(masJobs.Get(ui)->asHands[uiHand].uiWho) |= CMK_Job;
+				*mauiCrimeMarks.Get(mpcWorld->GetJobs()->Get(ui)->asHands[uiHand].uiWho) |= CMK_Job;
 			}
 		}
 	}
@@ -225,21 +268,21 @@ void CPersonWorld::MarkCrimes(void)
 	for (ui = 0; ui < masRobbed.NumElements(); ui++)
 	{
 		psRobbed = masRobbed.Get(ui);
-		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None) && (psRobbed->uiNotices == 0)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
+		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(mpcWorld->GetDay() - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None) && (psRobbed->uiNotices == 0)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
 	}
-	for (ui = 0; ui < GetPrison()->Num(); ui++)
+	for (ui = 0; ui < mpcWorld->GetPrison()->Num(); ui++)
 	{
-		*mauiCrimeMarks.Get(GetPrison()->Get(ui)->uiWho) |= CMK_Prison;
-		if (GetPrison()->Get(ui)->uiVisitor != BEHAVIOUR_NONE)
+		*mauiCrimeMarks.Get(mpcWorld->GetPrison()->Get(ui)->uiWho) |= CMK_Prison;
+		if (mpcWorld->GetPrison()->Get(ui)->uiVisitor != BEHAVIOUR_NONE)
 		{
-			*mauiCrimeMarks.Get(GetPrison()->Get(ui)->uiVisitor) |= CMK_Visits;
+			*mauiCrimeMarks.Get(mpcWorld->GetPrison()->Get(ui)->uiVisitor) |= CMK_Visits;
 		}
 	}
-	for (ui = 0; ui < masStolen.NumElements(); ui++)
+	for (ui = 0; ui < mpcWorld->GetStealing()->Num(); ui++)
 	{
-		if (IsToSell(masStolen.Get(ui)))
+		if (mpcWorld->GetStealing()->IsToSell(mpcWorld->GetStealing()->Get(ui)))
 		{
-			*mauiCrimeMarks.Get(masStolen.Get(ui)->uiBy) |= CMK_Loot;
+			*mauiCrimeMarks.Get(mpcWorld->GetStealing()->Get(ui)->uiBy) |= CMK_Loot;
 		}
 	}
 }
@@ -250,9 +293,9 @@ void CPersonWorld::MarkCrimes(void)
 // What there is about somebody, by CMK_..., without looking through it all.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsCrimeMarked(uint16 uiWho, uint8 uiMark) { return (*mauiCrimeMarks.Get(uiWho) & uiMark) != 0; }
-void CPersonWorld::MarkCrime(uint16 uiWho, uint8 uiMark) { *mauiCrimeMarks.Get(uiWho) |= uiMark; }
-void CPersonWorld::UnmarkCrime(uint16 uiWho, uint8 uiMark) { *mauiCrimeMarks.Get(uiWho) &= (uint8)~uiMark; }
+bool CPersonCrimes::IsMarked(uint16 uiWho, uint8 uiMark) { return (*mauiCrimeMarks.Get(uiWho) & uiMark) != 0; }
+void CPersonCrimes::Mark(uint16 uiWho, uint8 uiMark) { *mauiCrimeMarks.Get(uiWho) |= uiMark; }
+void CPersonCrimes::Unmark(uint16 uiWho, uint8 uiMark) { *mauiCrimeMarks.Get(uiWho) &= (uint8)~uiMark; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -260,8 +303,8 @@ void CPersonWorld::UnmarkCrime(uint16 uiWho, uint8 uiMark) { *mauiCrimeMarks.Get
 // Whether they were robbed not long ago, and aren't to be again.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsRobbedLately(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho) & CMK_Robbed) != 0; }
-bool CPersonWorld::FeelsUnsafe(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho) & CMK_Unsafe) != 0; }
+bool CPersonCrimes::IsRobbedLately(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho) & CMK_Robbed) != 0; }
+bool CPersonCrimes::FeelsUnsafe(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho) & CMK_Unsafe) != 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -269,19 +312,20 @@ bool CPersonWorld::FeelsUnsafe(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddRobbed(uint16 uiWho, uint8 uiKind)
+SRobbed* CPersonCrimes::AddRobbed(uint16 uiWho, uint8 uiKind)
 {
 	SRobbed	sRobbed;
 
 	sRobbed.uiWho = uiWho;
-	sRobbed.uiHousehold = GetPerson(uiWho)->uiHousehold;
-	sRobbed.uiDay = muiDay;
+	sRobbed.uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
+	sRobbed.uiDay = mpcWorld->GetDay();
 	sRobbed.uiKind = uiKind;
 	sRobbed.uiHow = WI_None;
 	sRobbed.uiNotices = 0;
 	sRobbed.uiBy = BEHAVIOUR_NONE;
 	masRobbed.Add(&sRobbed);
 	*mauiCrimeMarks.Get(uiWho) |= CMK_Robbed | CMK_Unsafe;
+	return masRobbed.Tail();
 }
 
 
@@ -291,7 +335,7 @@ void CPersonWorld::AddRobbed(uint16 uiWho, uint8 uiKind)
 // whoever's about.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassCrimes(void)
+void CPersonCrimes::Pass(void)
 {
 	uint8*	puiDue;
 	uint16	uiWho;
@@ -301,34 +345,34 @@ void CPersonWorld::PassCrimes(void)
 	for (ui = masCrimes.NumElements(); ui > 0; ui--)
 	{
 		uiWho = masCrimes.Get(ui - 1)->uiWho;
-		if (!PassCrime(masCrimes.Get(ui - 1)) && (ui <= masCrimes.NumElements()) && (masCrimes.Get(ui - 1)->uiWho == uiWho))		//It's forgotten already if they died of it.
+		if (!PassOne(masCrimes.Get(ui - 1)) && (ui <= masCrimes.NumElements()) && (masCrimes.Get(ui - 1)->uiWho == uiWho))		//It's forgotten already if they died of it.
 		{
 			masCrimes.RemoveAt(ui - 1);
 		}
 	}
 	for (ui = masRobbed.NumElements(); ui > 0; ui--)
 	{
-		if ((uint16)(muiDay - masRobbed.Get(ui - 1)->uiDay) >= ROBBED_DAYS)
+		if ((uint16)(mpcWorld->GetDay() - masRobbed.Get(ui - 1)->uiDay) >= ROBBED_DAYS)
 		{
 			masRobbed.RemoveAt(ui - 1);
 		}
 	}
 	for (ui = masRecords.NumElements(); ui > 0; ui--)
 	{
-		if ((uint16)(muiDay - masRecords.Get(ui - 1)->uiDay) >= RECORD_DAYS)
+		if ((uint16)(mpcWorld->GetDay() - masRecords.Get(ui - 1)->uiDay) >= RECORD_DAYS)
 		{
 			masRecords.RemoveAt(ui - 1);
 		}
 	}
-	PassStolen();
-	PassBurgled();
+	mpcWorld->GetStealing()->Pass();
+	mpcWorld->GetBurglaries()->Pass();
 	PassPicked();
-	MarkCrimes();
+	MarkAll();
 	for (uiKind = 0; uiKind < CRM_Num; uiKind++)
 	{
 		puiDue = mauiCrimesDue.Get(uiKind);
-		*puiDue = (uint8)(*puiDue + ((IsCrimeDue(uiKind) && (*puiDue < CRIME_DUE_MOST)) ? 1 : 0));
-		if ((*puiDue > 0) && ((muiMinute + uiKind) % CRIME_TRIED_EACH == 0) && TryCrime(uiKind))
+		*puiDue = (uint8)(*puiDue + ((IsDue(uiKind) && (*puiDue < CRIME_DUE_MOST)) ? 1 : 0));
+		if ((*puiDue > 0) && ((mpcWorld->GetMinuteOfDay() + uiKind) % CRIME_TRIED_EACH == 0) && Try(uiKind))
 		{
 			(*puiDue)--;
 		}
@@ -341,14 +385,14 @@ void CPersonWorld::PassCrimes(void)
 // By chance, and not by Random, so that nothing else hangs on it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsCrimeDue(uint8 uiKind)
+bool CPersonCrimes::IsDue(uint8 uiKind)
 {
 	const SCrimeTerms*	psTerms;
 	uint32				uiChance;
 
 	psTerms = &gasCrimes[uiKind];
-	uiChance = (uint32)NumWhos() * psTerms->uiADay * psTerms->auiParts[muiMinute / CRIME_PART_MINUTES];
-	return HashMix32(muiSeed * 31 + ((uint32)muiDay * MINUTES_IN_DAY + muiMinute) * CRM_Num + uiKind) % ((uint32)CRIME_PEOPLE * CRIME_PARTS * CRIME_PART_MINUTES * psTerms->uiOneIn) < uiChance;
+	uiChance = (uint32)mpcWorld->NumWhos() * psTerms->uiADay * psTerms->auiParts[mpcWorld->GetMinuteOfDay() / CRIME_PART_MINUTES];
+	return HashMix32(mpcWorld->GetSeed() * 31 + ((uint32)mpcWorld->GetDay() * MINUTES_IN_DAY + mpcWorld->GetMinuteOfDay()) * CRM_Num + uiKind) % ((uint32)CRIME_PEOPLE * CRIME_PARTS * CRIME_PART_MINUTES * psTerms->uiOneIn) < uiChance;
 }
 
 
@@ -357,16 +401,16 @@ bool CPersonWorld::IsCrimeDue(uint8 uiKind)
 // False if there's nobody for it now.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::TryCrime(uint8 uiKind)
+bool CPersonCrimes::Try(uint8 uiKind)
 {
 	SCrime	sCrime;
 
 	if (uiKind >= CRM_HomeRobbery)
 	{
-		return TryJob(uiKind);
+		return mpcWorld->GetJobs()->Try(uiKind);
 	}
 	sCrime.Init(uiKind);
-	if (!FindCrime(&sCrime))
+	if (!Find(&sCrime))
 	{
 		return false;
 	}
@@ -375,7 +419,7 @@ bool CPersonWorld::TryCrime(uint8 uiKind)
 		PickInPassing(&sCrime);
 		return true;
 	}
-	BeginCrime(&sCrime);
+	Begin(&sCrime);
 	return true;
 }
 
@@ -385,16 +429,16 @@ bool CPersonWorld::TryCrime(uint8 uiKind)
 // Whoever's to do it knows of it from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::BeginCrime(SCrime* psCrime)
+void CPersonCrimes::Begin(SCrime* psCrime)
 {
-	psCrime->uiUntil = (uint16)(muiNow + gasCrimes[psCrime->uiKind].uiMinutes);
+	psCrime->uiUntil = (uint16)(mpcWorld->GetNow() + gasCrimes[psCrime->uiKind].uiMinutes);
 	masCrimes.Add(psCrime);
 	*mauiCrimeMarks.Get(psCrime->uiWho) |= CMK_Crime;
-	Decide(psCrime->uiWho);
+	mpcWorld->Decide(psCrime->uiWho);
 	if (psCrime->uiWith != BEHAVIOUR_NONE)
 	{
 		*mauiCrimeMarks.Get(psCrime->uiWith) |= CMK_Crime;
-		Decide(psCrime->uiWith);
+		mpcWorld->Decide(psCrime->uiWith);
 	}
 }
 
@@ -404,8 +448,7 @@ void CPersonWorld::BeginCrime(SCrime* psCrime)
 // Who'd do it, to whom and where, by the town.  False if there's nobody.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindCrime(SCrime*) { return false; }
-bool CPersonWorld::StartJobCar(uint16) { return false; }
+bool CPersonCrimes::Find(SCrime*) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -413,22 +456,22 @@ bool CPersonWorld::StartJobCar(uint16) { return false; }
 // Whether they're well, awake and with nothing to do that can't wait.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsFreeForCrime(uint16 uiWho)
+bool CPersonCrimes::IsFree(uint16 uiWho)
 {
 	SCreature*	psCreature;
 	SDoing*		psDoing;
 
-	psCreature = GetCreature(uiWho);
-	if ((psCreature->uiAge != CAG_Grown) || (psCreature->uiLife != CLF_Well) || (psCreature->uiUnwell != 0) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((*mauiCrimeMarks.Get(uiWho) & (CMK_Crime | CMK_Job)) != 0) || (GetGrief()->GetSadness(uiWho) != 0))
+	psCreature = mpcWorld->GetCreature(uiWho);
+	if ((psCreature->uiAge != CAG_Grown) || (psCreature->uiLife != CLF_Well) || (psCreature->uiUnwell != 0) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((*mauiCrimeMarks.Get(uiWho) & (CMK_Crime | CMK_Job)) != 0) || (mpcWorld->GetGrief()->GetSadness(uiWho) != 0))
 	{
 		return false;
 	}
-	if (IsAsleep(uiWho) || GetWork()->IsWorking(uiWho) || GetFights()->IsFighting(uiWho) || GetWork()->IsDue(uiWho, 0) || GetWork()->IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (GetHeld(uiWho) != BEHAVIOUR_NONE))
+	if (mpcWorld->IsAsleep(uiWho) || mpcWorld->GetWork()->IsWorking(uiWho) || mpcWorld->GetFights()->IsFighting(uiWho) || mpcWorld->GetWork()->IsDue(uiWho, 0) || mpcWorld->GetWork()->IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (mpcWorld->GetHeld(uiWho) != BEHAVIOUR_NONE))
 	{
 		return false;
 	}
-	psDoing = mpSteps->Get(uiWho);
-	return (psDoing->sWant.sReason.uiLevel != BL_Reaction) && (mpSteps->IsFree(uiWho) || (psDoing->sWant.uiStrength <= CRIME_NEEDED));
+	psDoing = mpcWorld->GetSteps()->Get(uiWho);
+	return (psDoing->sWant.sReason.uiLevel != BL_Reaction) && (mpcWorld->GetSteps()->IsFree(uiWho) || (psDoing->sWant.uiStrength <= CRIME_NEEDED));
 }
 
 
@@ -439,30 +482,30 @@ bool CPersonWorld::IsFreeForCrime(uint16 uiWho)
 // caught not long ago.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::GetProneness(uint16 uiWho)
+uint8 CPersonCrimes::GetProneness(uint16 uiWho)
 {
 	SCrimeRecord*	psRecord;
 	EScaleSide		eHonest;
 	uint8			uiGang;
 	bool			bPoor;
 
-	eHonest = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Honest);
-	uiGang = GetGangs()->GetOf(uiWho);
-	if ((eHonest == SS_First) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((uiGang != GANG_NONE) && (GetGangs()->Get(uiGang)->uiKind == GK_Family)))
+	eHonest = GetScaleSide(mpcWorld->GetPerson(uiWho)->uiScales, PSC_Honest);
+	uiGang = mpcWorld->GetGangs()->GetOf(uiWho);
+	if ((eHonest == SS_First) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((uiGang != GANG_NONE) && (mpcWorld->GetGangs()->Get(uiGang)->uiKind == GK_Family)))
 	{
 		return 0;
 	}
-	bPoor = GetHouseholdOf(uiWho)->iMoney < CRIME_POOR;
-	if (((eHonest != SS_Second) && !bPoor && (uiGang == GANG_NONE)) || !IsFreeForCrime(uiWho))
+	bPoor = mpcWorld->GetHouseholdOf(uiWho)->iMoney < CRIME_POOR;
+	if (((eHonest != SS_Second) && !bPoor && (uiGang == GANG_NONE)) || !IsFree(uiWho))
 	{
 		return 0;
 	}
 	psRecord = FindRecord(uiWho);
-	if ((psRecord != NULL) && ((uint16)(muiDay - psRecord->uiDay) < CAUGHT_DAYS))
+	if ((psRecord != NULL) && ((uint16)(mpcWorld->GetDay() - psRecord->uiDay) < CAUGHT_DAYS))
 	{
 		return 0;
 	}
-	return (uint8)(((eHonest == SS_Second) ? 4 + (bPoor ? 4 : 0) + (GetWork()->IsJob(uiWho) ? 0 : 2) : 1) + ((uiGang != GANG_NONE) ? PRONE_GANG : 0));
+	return (uint8)(((eHonest == SS_Second) ? 4 + (bPoor ? 4 : 0) + (mpcWorld->GetWork()->IsJob(uiWho) ? 0 : 2) : 1) + ((uiGang != GANG_NONE) ? PRONE_GANG : 0));
 }
 
 
@@ -471,20 +514,20 @@ uint8 CPersonWorld::GetProneness(uint16 uiWho)
 // Whether they're wanted, held, in prison or an officer who's sent, or have seen something that they mean to tell of.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsBusyWithLaw(uint16 uiWho)
+bool CPersonCrimes::IsBusyWithLaw(uint16 uiWho)
 {
 	SCase*	psCase;
 	uint8	ui;
 
-	for (ui = 0; ui < GetCases()->Num(); ui++)
+	for (ui = 0; ui < mpcWorld->GetCases()->Num(); ui++)
 	{
-		psCase = GetCases()->Get(ui);
+		psCase = mpcWorld->GetCases()->Get(ui);
 		if ((psCase->uiWho == uiWho) || (psCase->uiOfficer == uiWho) || ((psCase->uiTells == uiWho) && (psCase->uiState == CS_Seen)))
 		{
 			return true;
 		}
 	}
-	return GetPrison()->IsIn(uiWho);
+	return mpcWorld->GetPrison()->IsIn(uiWho);
 }
 
 
@@ -493,16 +536,16 @@ bool CPersonWorld::IsBusyWithLaw(uint16 uiWho)
 // Nobody robs the young, whoever's just been robbed, the police or a medic, nor whoever's at prayer or with somebody who has died.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayBeRobbed(uint16 uiWho)
+bool CPersonCrimes::MayBeRobbed(uint16 uiWho)
 {
 	uint8	uiDress;
 
-	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->uiLife != CLF_Well) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || IsAsleep(uiWho) || IsHome(uiWho) || GetFights()->IsFighting(uiWho) || GetCases()->IsLockedUp(uiWho))
+	if ((mpcWorld->GetCreature(uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || mpcWorld->IsAsleep(uiWho) || mpcWorld->IsHome(uiWho) || mpcWorld->GetFights()->IsFighting(uiWho) || mpcWorld->GetCases()->IsLockedUp(uiWho))
 	{
 		return false;
 	}
-	uiDress = GetPerson(uiWho)->uiDress;
-	return !IsDressOfLaw(uiDress) && (uiDress != PDR_Warder) && !GetWeapons()->IsLeftAlone(uiWho);
+	uiDress = mpcWorld->GetPerson(uiWho)->uiDress;
+	return !IsDressOfLaw(uiDress) && (uiDress != PDR_Warder) && !mpcWorld->GetWeapons()->IsLeftAlone(uiWho);
 }
 
 
@@ -511,27 +554,27 @@ bool CPersonWorld::MayBeRobbed(uint16 uiWho)
 // False once there's nothing more to it.  Whoever wouldn't hand anything over goes for the robber, as soon as they're not in the road.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::PassCrime(SCrime* psCrime)
+bool CPersonCrimes::PassOne(SCrime* psCrime)
 {
 	uint16	uiTask;
 
-	if ((GetCreature(psCrime->uiWho)->uiLife != CLF_Well) || (GetCases()->FindOf(psCrime->uiWho, CS_Caught) != NULL) || IsMinutePast(muiNow, psCrime->uiUntil))
+	if ((mpcWorld->GetCreature(psCrime->uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCases()->FindOf(psCrime->uiWho, CS_Caught) != NULL) || IsMinutePast(mpcWorld->GetNow(), psCrime->uiUntil))
 	{
 		return false;
 	}
-	if (IsWalkedInOn(psCrime))
+	if (mpcWorld->GetBurglaries()->IsWalkedInOn(psCrime))
 	{
 		return false;
 	}
 	if (psCrime->uiState == CRS_Refused)
 	{
-		return !GetFights()->Start(psCrime->uiAgainst, psCrime->uiWho);
+		return !mpcWorld->GetFights()->Start(psCrime->uiAgainst, psCrime->uiWho);
 	}
-	if ((psCrime->uiState == CRS_Chased) && (mpSteps->Get(psCrime->uiAgainst)->sWant.uiTask != PTA_RunAfter))
+	if ((psCrime->uiState == CRS_Chased) && (mpcWorld->GetSteps()->Get(psCrime->uiAgainst)->sWant.uiTask != PTA_RunAfter))
 	{
 		psCrime->uiState = CRS_Away;
 	}
-	uiTask = mpSteps->Get(psCrime->uiWho)->sWant.uiTask;
+	uiTask = mpcWorld->GetSteps()->Get(psCrime->uiWho)->sWant.uiTask;
 	return (psCrime->uiState == CRS_Going) || IsCrimeTask(uiTask);
 }
 
@@ -541,17 +584,17 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 // What they've made up their mind to do.  Once it's done they only get away.  With nothing like that on, they may sell what they stole.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
+void CPersonCrimes::FindWant(uint16 uiWho, SWant* psWant)
 {
 	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection, PTA_Avenge, PTA_PickPocket, PTA_Job, PTA_Job };
 	SCrime*				psCrime;
 	SWant				sWant;
 	bool				bDoes;
 
-	psCrime = FindCrimeBy(uiWho);
-	if ((psCrime == NULL) && (((*mauiCrimeMarks.Get(uiWho) & CMK_Loot) != 0) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_SellStolen)) && IsFreeToGo(uiWho))
+	psCrime = FindBy(uiWho);
+	if ((psCrime == NULL) && (((*mauiCrimeMarks.Get(uiWho) & CMK_Loot) != 0) || (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_SellStolen)) && mpcWorld->IsFreeToGo(uiWho))
 	{
-		WantOffer(uiWho, PTA_SellStolen, SELL_STRENGTH, BL_Duty, PDU_Money, psWant);
+		mpcWorld->WantOffer(uiWho, PTA_SellStolen, SELL_STRENGTH, BL_Duty, PDU_Money, psWant);
 		return;
 	}
 	if ((psCrime == NULL) || (psCrime->uiState > CRS_At))
@@ -570,32 +613,32 @@ void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 // leaves it too if they've got on something.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Stalk(uint16 uiWho)
+void CPersonCrimes::Stalk(uint16 uiWho)
 {
 	SDoing*	psDoing;
 	SCrime*	psCrime;
 	uint16	uiThem;
 
-	psDoing = mpSteps->Get(uiWho);
-	psCrime = FindCrimeBy(uiWho);
+	psDoing = mpcWorld->GetSteps()->Get(uiWho);
+	psCrime = FindBy(uiWho);
 	uiThem = psDoing->sWant.sReason.uiWho;
 	if ((psDoing->uiStep != 0) || (psCrime == NULL) || (uiThem == BEHAVIOUR_NONE))
 	{
 		return;
 	}
-	if (!MayBeRobbed(uiThem) || ((psCrime->uiKind == CRM_PickPocket) && !GetCases()->MayBeCaught(uiThem)))
+	if (!MayBeRobbed(uiThem) || ((psCrime->uiKind == CRM_PickPocket) && !mpcWorld->GetCases()->MayBeCaught(uiThem)))
 	{
 		psCrime->uiState = CRS_Away;
-		mpSteps->Drop(this, uiWho);
+		mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
 		return;
 	}
-	if (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiThem)) <= MUG_FAR)
+	if (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= MUG_FAR)
 	{
-		psDoing->sPlace = GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
-		mpSteps->Arrive(uiWho);
+		psDoing->sPlace = mpcWorld->GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
+		mpcWorld->GetSteps()->Arrive(uiWho);
 		return;
 	}
-	mpSteps->Aim(this, uiWho);
+	mpcWorld->GetSteps()->Aim(mpcWorld, uiWho);
 }
 
 
@@ -604,22 +647,22 @@ void CPersonWorld::Stalk(uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
+bool CPersonCrimes::Do(uint16 uiWho, const STaskStep* psStep)
 {
 	SCrime*	psCrime;
 
-	psCrime = FindCrimeBy(uiWho);
+	psCrime = FindBy(uiWho);
 	if (psStep->uiAct == PAC_SellStolen)
 	{
-		return SellStolen(uiWho);
+		return mpcWorld->GetStealing()->Sell(uiWho);
 	}
 	if (psStep->uiAct == PAC_JobCar)
 	{
-		return StartJobCar(uiWho);
+		return mpcWorld->GetJobs()->StartCar(uiWho);
 	}
-	if ((psStep->uiAct == PAC_Stow) && (FindJobOf(uiWho) != NULL))
+	if ((psStep->uiAct == PAC_Stow) && (mpcWorld->GetJobs()->FindOf(uiWho) != NULL))
 	{
-		return Unpack(uiWho) || GetBelongings()->PutAway(uiWho);
+		return mpcWorld->Unpack(uiWho) || mpcWorld->GetBelongings()->PutAway(uiWho);
 	}
 	if (psCrime == NULL)
 	{
@@ -634,19 +677,19 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 	case PAC_PickPocket:
 		return PickPocket(psCrime);
 	case PAC_TakeUnpaid:
-		return TakeUnpaid(psCrime);
+		return mpcWorld->GetStealing()->TakeUnpaid(psCrime);
 	case PAC_OpenUp:
-		return OpenUp(psCrime);
+		return mpcWorld->GetBurglaries()->OpenUp(psCrime);
 	case PAC_Ransack:
-		return Ransack(psCrime);
+		return mpcWorld->GetBurglaries()->Ransack(psCrime);
 	case PAC_Stow:
-		return Unpack(uiWho) || GetBelongings()->PutAway(uiWho);
+		return mpcWorld->Unpack(uiWho) || mpcWorld->GetBelongings()->PutAway(uiWho);
 	case PAC_TakeCar:
 		return TakeCar(psCrime);
 	case PAC_Protection:
 		return AskProtection(psCrime);
 	case PAC_Avenge:
-		return GetFeuds()->Avenge(psCrime, uiWho);
+		return mpcWorld->GetFeuds()->Avenge(psCrime, uiWho);
 	case PAC_LeaveCar:
 		psCrime->uiState = CRS_Away;
 		return true;
@@ -662,7 +705,7 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 // then be used.  Whoever has a worse one than the robber, and the nerve, shows that.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::HoldUp(SCrime* psCrime)
+bool CPersonCrimes::HoldUp(SCrime* psCrime)
 {
 	SWant	sWant;
 	uint16	uiWho;
@@ -671,54 +714,54 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 
 	uiWho = psCrime->uiWho;		//Whoever dies of it has their crimes forgotten, so psCrime isn't looked at once anybody may have.
 	uiThem = psCrime->uiAgainst;
-	if (!IsNearby(uiWho, uiThem) || !MayBeRobbed(uiThem))
+	if (!mpcWorld->IsNearby(uiWho, uiThem) || !MayBeRobbed(uiThem))
 	{
 		psCrime->uiState = CRS_Away;
 		return false;
 	}
-	if ((GetWeapons()->Get(uiThem) > GetWeapons()->Get(uiWho)) && HasNerve(uiThem))
+	if ((mpcWorld->GetWeapons()->Get(uiThem) > mpcWorld->GetWeapons()->Get(uiWho)) && mpcWorld->HasNerve(uiThem))
 	{
 		psCrime->uiState = CRS_Away;
-		GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
+		mpcWorld->GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
-		if (GetWeapons()->Threaten(uiThem, uiWho) || !GetWeapons()->Use(uiThem, uiWho))
+		if (mpcWorld->GetWeapons()->Threaten(uiThem, uiWho) || !mpcWorld->GetWeapons()->Use(uiThem, uiWho))
 		{
-			mpSteps->Drop(this, uiWho);		//They're in the middle of it.
-			RunFrom(uiWho, uiThem);
+			mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);		//They're in the middle of it.
+			mpcWorld->RunFrom(uiWho, uiThem);
 		}
-		GetWeapons()->TakeAim(uiThem, uiWho);
+		mpcWorld->GetWeapons()->TakeAim(uiThem, uiWho);
 		return false;
 	}
-	iNerve = HasNerve(uiThem) ? MUG_NERVE : MUG_NO_NERVE;
-	iNerve = (GetWeapons()->Get(uiWho) == WE_None) ? iNerve : iNerve / ((GetWeapons()->Get(uiWho) >= WE_Pistol) ? MUG_AT_GUN : MUG_AT_BLADE);
-	if (Random(0, 99) < iNerve)
+	iNerve = mpcWorld->HasNerve(uiThem) ? MUG_NERVE : MUG_NO_NERVE;
+	iNerve = (mpcWorld->GetWeapons()->Get(uiWho) == WE_None) ? iNerve : iNerve / ((mpcWorld->GetWeapons()->Get(uiWho) >= WE_Pistol) ? MUG_AT_GUN : MUG_AT_BLADE);
+	if (mpcWorld->Random(0, 99) < iNerve)
 	{
-		if ((GetWeapons()->Get(uiWho) != WE_None) && (Random(0, 99) < MUG_USES))
+		if ((mpcWorld->GetWeapons()->Get(uiWho) != WE_None) && (mpcWorld->Random(0, 99) < MUG_USES))
 		{
 			psCrime->uiState = CRS_Away;
 			AddRobbed(uiThem, CRM_Mugging);
-			if (!GetWeapons()->Use(uiWho, uiThem))
+			if (!mpcWorld->GetWeapons()->Use(uiWho, uiThem))
 			{
-				GetCases()->Add(uiWho, uiThem, CK_Mugging, true);		//Whoever's hit has a worse case than that.
+				mpcWorld->GetCases()->Add(uiWho, uiThem, CK_Mugging, true);		//Whoever's hit has a worse case than that.
 			}
 			return false;
 		}
 		psCrime->uiState = CRS_Refused;
-		psCrime->uiUntil = (uint16)(muiNow + MUG_ANGER);
-		GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
+		psCrime->uiUntil = (uint16)(mpcWorld->GetNow() + MUG_ANGER);
+		mpcWorld->GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
 		return false;
 	}
-	if (Random(0, 99) < MUG_RUNS)
+	if (mpcWorld->Random(0, 99) < MUG_RUNS)
 	{
 		psCrime->uiState = CRS_Away;
-		GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
+		mpcWorld->GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
-		RunFrom(uiThem, uiWho);
+		mpcWorld->RunFrom(uiThem, uiWho);
 		return false;
 	}
 	sWant.Init(PTA_HandOver, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Robbed, uiWho);
-	if (!mpSteps->BreakIn(this, uiThem, &sWant) || !mpSteps->Begin(this, uiThem, &sWant))
+	if (!mpcWorld->GetSteps()->BreakIn(mpcWorld, uiThem, &sWant) || !mpcWorld->GetSteps()->Begin(mpcWorld, uiThem, &sWant))
 	{
 		return false;		//They've something to put down first.
 	}
@@ -732,14 +775,14 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 // Their gang has its part of what they've just got from a crime.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ShareWithGang(uint16 uiWho, uint16 uiMoney)
+void CPersonCrimes::ShareWithGang(uint16 uiWho, uint16 uiMoney)
 {
 	uint16	uiPart;
 
-	uiPart = (uint16)((GetGangs()->GetOf(uiWho) != GANG_NONE) ? (int32)uiMoney * GANG_PART / 100 : 0);
-	if ((uiPart != 0) && PayFor(uiWho, uiPart, MW_Person))
+	uiPart = (uint16)((mpcWorld->GetGangs()->GetOf(uiWho) != GANG_NONE) ? (int32)uiMoney * GANG_PART / 100 : 0);
+	if ((uiPart != 0) && mpcWorld->PayFor(uiWho, uiPart, MW_Person))
 	{
-		GetGangs()->Get(GetGangs()->GetOf(uiWho))->iMoney += uiPart;
+		mpcWorld->GetGangs()->Get(mpcWorld->GetGangs()->GetOf(uiWho))->iMoney += uiPart;
 	}
 }
 
@@ -749,7 +792,7 @@ void CPersonWorld::ShareWithGang(uint16 uiWho, uint16 uiMoney)
 // For a town that has shops.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::AskProtection(SCrime*) { return false; }
+bool CPersonCrimes::AskProtection(SCrime*) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -757,28 +800,28 @@ bool CPersonWorld::AskProtection(SCrime*) { return false; }
 // All the cash they've on them, and often something small of theirs.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::RobThem(SCrime* psCrime)
+bool CPersonCrimes::RobThem(SCrime* psCrime)
 {
 	uint16	uiThem;
 	uint16	uiMoney;
 
 	uiThem = psCrime->uiAgainst;
 	psCrime->uiState = CRS_Away;
-	if (!IsNearby(psCrime->uiWho, uiThem) || (GetPerson(uiThem)->uiHousehold == BEHAVIOUR_NONE))
+	if (!mpcWorld->IsNearby(psCrime->uiWho, uiThem) || (mpcWorld->GetPerson(uiThem)->uiHousehold == BEHAVIOUR_NONE))
 	{
 		return false;
 	}
-	uiMoney = mpHouseholds->Rob(GetPerson(uiThem)->uiHousehold, uiThem, MUG_MOST);
+	uiMoney = mpcWorld->GetHouseholds()->Rob(mpcWorld->GetPerson(uiThem)->uiHousehold, uiThem, MUG_MOST);
 	if (uiMoney > 0)
 	{
-		EarnCash(psCrime->uiWho, uiMoney, MW_Person);
+		mpcWorld->EarnCash(psCrime->uiWho, uiMoney, MW_Person);
 		ShareWithGang(psCrime->uiWho, uiMoney);
 	}
-	if (Random(0, 99) < MUG_THING)
+	if (mpcWorld->Random(0, 99) < MUG_THING)
 	{
 		TakeSmall(psCrime->uiWho, uiThem);
 	}
-	GetCases()->Add(psCrime->uiWho, uiThem, CK_Mugging, true);
+	mpcWorld->GetCases()->Add(psCrime->uiWho, uiThem, CK_Mugging, true);
 	AddRobbed(uiThem, CRM_Mugging);
 	return true;
 }
@@ -789,19 +832,19 @@ bool CPersonWorld::RobThem(SCrime* psCrime)
 // Something that they've on them, such as a watch.  It's still theirs.  False if they've nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::TakeSmall(uint16 uiWho, uint16 uiFrom)
+bool CPersonCrimes::TakeSmall(uint16 uiWho, uint16 uiFrom)
 {
 	SThingTerms	sTerms;
 	uint32		uiItem;
 	uint16		uiHousehold;
 
-	uiHousehold = GetPerson(uiFrom)->uiHousehold;
-	for (uiItem = mpItems->GetFirstHeld(mpHouseholds->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	uiHousehold = mpcWorld->GetPerson(uiFrom)->uiHousehold;
+	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpItems->GetOwner(uiItem) == uiFrom) && GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpItems->PickUp(uiItem, uiWho))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiFrom) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpcWorld->GetItems()->PickUp(uiItem, uiWho))
 		{
-			AddStolen(uiItem, uiWho, uiFrom, BEHAVIOUR_NONE);
-			ThingsChanged(uiHousehold);
+			mpcWorld->GetStealing()->Add(uiItem, uiWho, uiFrom, BEHAVIOUR_NONE);
+			mpcWorld->ThingsChanged(uiHousehold);
 			return true;
 		}
 	}
@@ -814,7 +857,7 @@ bool CPersonWorld::TakeSmall(uint16 uiWho, uint16 uiFrom)
 // How a town lets somebody into a car that isn't theirs, an EWayIn.  WI_None if they can't.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::StartCar(SCrime*) { return WI_None; }
+uint8 CPersonCrimes::StartCar(SCrime*) { return WI_None; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -822,17 +865,17 @@ uint8 CPersonWorld::StartCar(SCrime*) { return WI_None; }
 // Somebody may see it, whether they get in or not.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::TakeCar(SCrime* psCrime)
+bool CPersonCrimes::TakeCar(SCrime* psCrime)
 {
 	psCrime->uiHow = StartCar(psCrime);
-	GetCases()->Add(psCrime->uiWho, psCrime->uiAgainst, CK_CarTheft, false);
+	mpcWorld->GetCases()->Add(psCrime->uiWho, psCrime->uiAgainst, CK_CarTheft, false);
 	if (psCrime->uiHow == WI_None)
 	{
 		psCrime->uiState = CRS_Away;
 		return false;
 	}
 	psCrime->uiState = CRS_At;
-	psCrime->uiUntil = (uint16)(muiNow + CAR_AWAY);
+	psCrime->uiUntil = (uint16)(mpcWorld->GetNow() + CAR_AWAY);
 	return true;
 }
 
@@ -842,7 +885,7 @@ bool CPersonWorld::TakeCar(SCrime* psCrime)
 // What the police have caught them for before, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SCrimeRecord* CPersonWorld::FindRecord(uint16 uiWho)
+SCrimeRecord* CPersonCrimes::FindRecord(uint16 uiWho)
 {
 	size	ui;
 
@@ -862,7 +905,7 @@ SCrimeRecord* CPersonWorld::FindRecord(uint16 uiWho)
 // They've been caught once more.  How often that is now.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::AddRecord(uint16 uiWho, uint8 uiCase)
+uint8 CPersonCrimes::AddRecord(uint16 uiWho, uint8 uiCase)
 {
 	SCrimeRecord*	psRecord;
 	SCrimeRecord	sRecord;
@@ -875,7 +918,7 @@ uint8 CPersonWorld::AddRecord(uint16 uiWho, uint8 uiCase)
 		masRecords.Add(&sRecord);
 		psRecord = masRecords.Get(masRecords.NumElements() - 1);
 	}
-	psRecord->uiDay = muiDay;
+	psRecord->uiDay = mpcWorld->GetDay();
 	psRecord->uiCase = uiCase;
 	psRecord->uiTimes = (uint8)((psRecord->uiTimes < UINT8_MAX) ? psRecord->uiTimes + 1 : psRecord->uiTimes);
 	return psRecord->uiTimes;
@@ -888,7 +931,7 @@ uint8 CPersonWorld::AddRecord(uint16 uiWho, uint8 uiCase)
 // some days in prison, by way of a cell if nobody there can bring them to it.  Where there's no prison, or if they'd leave children with nobody, it's a day in a cell.  False if they're let go, fined.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Sentence(SCase* psCase)
+bool CPersonCrimes::Sentence(SCase* psCase)
 {
 	const SSentence*	psSentence;
 	SPlace				sCell;
@@ -899,32 +942,32 @@ bool CPersonWorld::Sentence(SCase* psCase)
 	psSentence = &gaasSentences[psCase->uiKind][((uiTimes < SENTENCES) ? uiTimes : SENTENCES) - 1];
 	psCase->uiDays = 0;
 	psCase->uiMove = CM_None;
-	if (GetCases()->IsInCare(psCase->uiWho) || (psSentence->uiFine != 0))
+	if (mpcWorld->GetCases()->IsInCare(psCase->uiWho) || (psSentence->uiFine != 0))
 	{
 		Fine(psCase->uiWho, psSentence->uiFine);
 		return false;
 	}
-	if ((psSentence->uiDaysMost != 0) && GetPrison()->MayGo(psCase->uiWho) && GetCases()->FindCell(psCase->uiWho, &psCase->sPlace, true))
+	if ((psSentence->uiDaysMost != 0) && mpcWorld->GetPrison()->MayGo(psCase->uiWho) && mpcWorld->GetCases()->FindCell(psCase->uiWho, &psCase->sPlace, true))
 	{
-		psCase->uiDays = (uint16)Random(psSentence->uiDaysLeast, psSentence->uiDaysMost);
+		psCase->uiDays = (uint16)mpcWorld->Random(psSentence->uiDaysLeast, psSentence->uiDaysMost);
 		uiMinutes = PRISON_WAY_MOST;		//The rest of it's counted from when they're there.
-		if (!GetCases()->CanBringThere(psCase->uiOfficer, psCase->sPlace) && GetCases()->FindCell(psCase->uiWho, &sCell, false))
+		if (!mpcWorld->GetCases()->CanBringThere(psCase->uiOfficer, psCase->sPlace) && mpcWorld->GetCases()->FindCell(psCase->uiWho, &sCell, false))
 		{
 			psCase->sPlace = sCell;
 			psCase->uiMove = CM_Waits;
-			uiMinutes = (uint16)Random(CELL_HOURS_LEAST * 60, CELL_HOURS_MOST * 60);	//That's all of it, if nobody ever comes.
+			uiMinutes = (uint16)mpcWorld->Random(CELL_HOURS_LEAST * 60, CELL_HOURS_MOST * 60);	//That's all of it, if nobody ever comes.
 		}
 	}
-	else if (GetCases()->FindCell(psCase->uiWho, &psCase->sPlace, false))
+	else if (mpcWorld->GetCases()->FindCell(psCase->uiWho, &psCase->sPlace, false))
 	{
-		uiMinutes = (uint16)((psSentence->uiDaysMost != 0) ? Random(CELL_HOURS_LEAST * 60, CELL_HOURS_MOST * 60) : Random(psSentence->uiHoursLeast * 60, psSentence->uiHoursMost * 60));
+		uiMinutes = (uint16)((psSentence->uiDaysMost != 0) ? mpcWorld->Random(CELL_HOURS_LEAST * 60, CELL_HOURS_MOST * 60) : mpcWorld->Random(psSentence->uiHoursLeast * 60, psSentence->uiHoursMost * 60));
 	}
 	else
 	{
 		Fine(psCase->uiWho, psSentence->uiFine);
 		return false;
 	}
-	psCase->uiUntil = (uint16)(muiNow + GetDistance(psCase->uiWho, GetPlace(psCase->uiWho), psCase->sPlace) + uiMinutes);
+	psCase->uiUntil = (uint16)(mpcWorld->GetNow() + mpcWorld->GetDistance(psCase->uiWho, mpcWorld->GetPlace(psCase->uiWho), psCase->sPlace) + uiMinutes);
 	return true;
 }
 
@@ -934,7 +977,7 @@ bool CPersonWorld::Sentence(SCase* psCase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Fine(uint16 uiWho, uint16 uiFine) { PayFor(uiWho, (uiFine != 0) ? uiFine : (uint16)FINE_NOT_HELD, MW_City); }
+void CPersonCrimes::Fine(uint16 uiWho, uint16 uiFine) { mpcWorld->PayFor(uiWho, (uiFine != 0) ? uiFine : (uint16)FINE_NOT_HELD, MW_City); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -942,7 +985,7 @@ void CPersonWorld::Fine(uint16 uiWho, uint16 uiFine) { PayFor(uiWho, (uiFine != 
 // Somebody else may have their number.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetCrimes(uint16 uiWho)
+void CPersonCrimes::Forget(uint16 uiWho)
 {
 	SCrime*	psCrime;
 	size	ui;
@@ -977,6 +1020,18 @@ void CPersonWorld::ForgetCrimes(uint16 uiWho)
 			masRecords.RemoveAt(ui - 1);
 		}
 	}
-	ForgetStolen(uiWho);
-	MarkCrimes();
+	mpcWorld->GetStealing()->Forget(uiWho);
+	MarkAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once the world has its people.  What's marked of them isn't saved, as it's all in the lists.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCrimes::Start(void)
+{
+	mauiCrimeMarks.GrowToAtLeastNumElements(mpcWorld->NumWhos());
+	MarkAll();
 }

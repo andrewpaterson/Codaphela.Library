@@ -62,6 +62,16 @@ public:
 };
 
 
+//Every door's opened the way the test says, and whoever it says hears it.
+class CPersonTestBurglaries : public CPersonBurglaries
+{
+public:
+	uint8	FindWayIn(SCrime* psCrime) override;
+	uint16	FindWhoHears(SCrime* psCrime) override;
+	void	MakeSafe(uint16 uiWhat, uint16 uiHow) override;
+};
+
+
 //A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
 //baby, 3.  4 has a dear home and no work, and 5 a free one and a wage.
 class CPersonTestWorld : public CPersonWorld
@@ -123,9 +133,6 @@ public:
 	bool	IsThingFor(uint16 uiWho, uint8 uiThing) override;
 	uint32	FindShelf(SPlace sPlace) override;
 	uint32	FindShelfOf(uint16 uiShop) override;
-	uint8	FindWayIn(SCrime* psCrime) override;
-	uint16	FindWhoHears(SCrime* psCrime) override;
-	void	MakeSafe(uint16 uiWhat, uint16 uiHow) override;
 	void	Deliver(uint16 uiWho) override;
 	uint16	GetCarCost(uint16 uiHousehold) override;
 	bool	IsCarToSell(uint16 uiHousehold) override;
@@ -157,27 +164,6 @@ public:
 	using CPersonWorld::Borrow;
 	using CPersonWorld::Repay;
 	using CPersonWorld::FindHeir;
-	using CPersonWorld::PassCrimes;
-	using CPersonWorld::IsCrimeDue;
-	using CPersonWorld::AddRobbed;
-	using CPersonWorld::AddRecord;
-	using CPersonWorld::Sentence;
-	using CPersonWorld::ShareJob;
-	using CPersonWorld::ForgetCrimes;
-	using CPersonWorld::AddStolen;
-	using CPersonWorld::PassStolen;
-	using CPersonWorld::TakeUnpaid;
-	using CPersonWorld::GiveBackStolen;
-	using CPersonWorld::ForgetStolen;
-	using CPersonWorld::DropStolen;
-	using CPersonWorld::IsToSell;
-	using CPersonWorld::IsForSale;
-	using CPersonWorld::FindLoot;
-	using CPersonWorld::OpenUp;
-	using CPersonWorld::Ransack;
-	using CPersonWorld::IsWalkedInOn;
-	using CPersonWorld::HoldUp;
-	using CPersonWorld::PickInPassing;
 
 protected:
 	void	NewTopics(void) override;

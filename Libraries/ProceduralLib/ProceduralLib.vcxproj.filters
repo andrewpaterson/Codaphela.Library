@@ -309,7 +309,7 @@
     <ClCompile Include="PersonNewcomers.cpp">
       <Filter>Source\Behaviour\Person\Hurt</Filter>
     </ClCompile>
-    <ClCompile Include="PersonBurglary.cpp">
+    <ClCompile Include="PersonBurglaries.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
     <ClCompile Include="PersonPrison.cpp">
@@ -318,7 +318,7 @@
     <ClCompile Include="PersonCouples.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
-    <ClCompile Include="PersonCrime.cpp">
+    <ClCompile Include="PersonCrimes.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
     <ClCompile Include="PersonFights.cpp">
@@ -618,6 +618,18 @@
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonStandOffs.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonCrimes.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonStealing.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonBurglaries.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonJobs.h">
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonWorld.h">

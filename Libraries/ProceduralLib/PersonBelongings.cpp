@@ -327,7 +327,7 @@ bool CPersonBelongings::Fetch(uint16 uiWho)
 {
 	uint32	uiItem;
 
-	uiItem = (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_SellStolen) ? mpcWorld->FindLoot(uiWho) : FindToPawn(uiWho);
+	uiItem = (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_SellStolen) ? mpcWorld->GetStealing()->FindLoot(uiWho) : FindToPawn(uiWho);
 	if ((uiItem == ITEM_NONE) || !mpcWorld->GetItems()->PickUp(uiItem, uiWho))
 	{
 		return false;
@@ -445,7 +445,7 @@ bool CPersonBelongings::Buy(uint16 uiWho)
 	{
 		return false;
 	}
-	mpcWorld->DropStolen(uiBest);
+	mpcWorld->GetStealing()->Drop(uiBest);
 	if (uiFor != BEHAVIOUR_NONE)
 	{
 		mpcWorld->GetLending()->Add(uiBest, uiWho, uiFor, (uint16)(mpcWorld->GetDay() + mpcWorld->GetDaysToBirthday(uiFor)), LEN_Gift);
@@ -507,7 +507,7 @@ void CPersonBelongings::SellPledges(uint16 uiHousehold)
 	uiShelf = mpcWorld->FindShelf(mpcWorld->GetItems()->GetHolder(psHousehold->uiPledged)->sPlace);
 	for (; uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetFirstHeld(psHousehold->uiPledged))
 	{
-		mpcWorld->DropStolen(uiItem);
+		mpcWorld->GetStealing()->Drop(uiItem);
 		mpcWorld->GetItems()->SetOwner(uiItem, ITEM_NO_OWNER);
 		if ((uiShelf == ITEM_NONE) || !mpcWorld->GetItems()->PutIn(uiItem, uiShelf))
 		{
@@ -590,7 +590,7 @@ EThingHeld CPersonBelongings::GetHeldHow(uint32 uiItem)
 		return (uiOwner == ITEM_NO_OWNER) ? THD_Nobodys : THD_Lost;
 	}
 	uiWhose = mpcWorld->GetItems()->GetWhose(uiItem);
-	if (mpcWorld->FindStolen(uiItem) != NULL)
+	if (mpcWorld->GetStealing()->Find(uiItem) != NULL)
 	{
 		return THD_Stolen;
 	}

@@ -113,12 +113,12 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	}
 	GetCouples()->Forget(uiWho);
 	GetCases()->Forget(uiWho);
-	ForgetCrimes(uiWho);
+	GetCrimes()->Forget(uiWho);
 	GetPrison()->Forget(uiWho);
 	LeaveBehind(uiWho);
 	GetGangs()->Leave(uiWho);
 	GetInquiries()->Forget(uiWho);
-	ForgetJobs(uiWho);
+	GetJobs()->Forget(uiWho);
 	ForgetTies(uiWho);
 	GetGrief()->Forget(uiWho, false);
 }

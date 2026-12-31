@@ -53,7 +53,7 @@ static void BeginMugging(CPersonTestWorld* pcWorld)
 	sCrime.Init(CRM_Mugging);
 	sCrime.uiWho = 4;
 	sCrime.uiAgainst = 0;
-	pcWorld->BeginCrime(&sCrime);
+	pcWorld->GetCrimes()->Begin(&sCrime);
 }
 
 
@@ -70,35 +70,35 @@ static void TestWhoIsRobbed(void)
 
 	pWorld = MakeCrimeWorld(3);
 	sStreet.Init(CRIME_ALONG, 0);
-	AssertTrue(pWorld->MayBeRobbed(0));
+	AssertTrue(pWorld->GetCrimes()->MayBeRobbed(0));
 	pWorld->SetPlace(2, sStreet);
-	AssertFalse(pWorld->MayBeRobbed(2));
-	AssertFalse(pWorld->MayBeRobbed(3));
+	AssertFalse(pWorld->GetCrimes()->MayBeRobbed(2));
+	AssertFalse(pWorld->GetCrimes()->MayBeRobbed(3));
 	pWorld->SetPlace(4, pWorld->GetCreature(4)->sHome);
-	AssertFalse(pWorld->MayBeRobbed(4));
+	AssertFalse(pWorld->GetCrimes()->MayBeRobbed(4));
 	uiDress = pWorld->GetPerson(0)->uiDress;
 	pWorld->GetPerson(0)->uiDress = PDR_Police;
-	AssertFalse(pWorld->MayBeRobbed(0));
+	AssertFalse(pWorld->GetCrimes()->MayBeRobbed(0));
 	pWorld->GetPerson(0)->uiDress = PDR_StreetMedic;
-	AssertFalse(pWorld->MayBeRobbed(0));
+	AssertFalse(pWorld->GetCrimes()->MayBeRobbed(0));
 	pWorld->GetPerson(0)->uiDress = uiDress;
 	pWorld->GetSteps()->Get(0)->sWant.uiTask = PTA_Pray;
-	AssertFalse(pWorld->MayBeRobbed(0));
+	AssertFalse(pWorld->GetCrimes()->MayBeRobbed(0));
 	pWorld->GetSteps()->Get(0)->Init();
-	AssertTrue(pWorld->MayBeRobbed(0));
-	pWorld->AddRobbed(0, CRM_Mugging);
-	AssertFalse(pWorld->MayBeRobbed(0));
-	AssertTrue(pWorld->FeelsUnsafe(0));
-	AssertFalse(pWorld->FeelsUnsafe(4));
+	AssertTrue(pWorld->GetCrimes()->MayBeRobbed(0));
+	pWorld->GetCrimes()->AddRobbed(0, CRM_Mugging);
+	AssertFalse(pWorld->GetCrimes()->MayBeRobbed(0));
+	AssertTrue(pWorld->GetCrimes()->FeelsUnsafe(0));
+	AssertFalse(pWorld->GetCrimes()->FeelsUnsafe(4));
 
 	pWorld->SetTime(7, 19 * 60);
-	pWorld->PassCrimes();
-	AssertFalse(pWorld->FeelsUnsafe(0));
-	AssertTrue(pWorld->IsRobbedLately(0));
+	pWorld->GetCrimes()->Pass();
+	AssertFalse(pWorld->GetCrimes()->FeelsUnsafe(0));
+	AssertTrue(pWorld->GetCrimes()->IsRobbedLately(0));
 	pWorld->SetTime(23, 19 * 60);
-	pWorld->PassCrimes();
-	AssertFalse(pWorld->IsRobbedLately(0));
-	AssertInt(0, (int)pWorld->NumRobbed());
+	pWorld->GetCrimes()->Pass();
+	AssertFalse(pWorld->GetCrimes()->IsRobbedLately(0));
+	AssertInt(0, (int)pWorld->GetCrimes()->NumRobbed());
 	ORoot()->RemoveAll();
 }
 
@@ -115,28 +115,28 @@ static void TestWhoRobs(void)
 
 	pWorld = MakeCrimeWorld(3);
 	pWorld->GetHouseholdOf(4)->iMoney = 500;
-	uiProne = pWorld->GetProneness(4);
+	uiProne = pWorld->GetCrimes()->GetProneness(4);
 	AssertTrue(uiProne > 0);
 	pWorld->GetHouseholdOf(4)->iMoney = 0;
-	AssertTrue(pWorld->GetProneness(4) > uiProne);
+	AssertTrue(pWorld->GetCrimes()->GetProneness(4) > uiProne);
 	pWorld->GetPerson(4)->uiScales = 0;
-	AssertTrue((pWorld->GetProneness(4) > 0) && (pWorld->GetProneness(4) < uiProne));
+	AssertTrue((pWorld->GetCrimes()->GetProneness(4) > 0) && (pWorld->GetCrimes()->GetProneness(4) < uiProne));
 	pWorld->GetHouseholdOf(4)->iMoney = 500;
-	AssertInt(0, pWorld->GetProneness(4));
+	AssertInt(0, pWorld->GetCrimes()->GetProneness(4));
 	pWorld->GetHouseholdOf(4)->iMoney = 0;
 	pWorld->GetPerson(4)->uiScales = SetScaleSide(0, PSC_Honest, SS_First);
-	AssertInt(0, pWorld->GetProneness(4));
+	AssertInt(0, pWorld->GetCrimes()->GetProneness(4));
 
 	pWorld->GetPerson(2)->uiScales = SetScaleSide(0, PSC_Honest, SS_Second);
 	pWorld->GetHouseholdOf(2)->iMoney = 0;
-	AssertInt(0, pWorld->GetProneness(2));
+	AssertInt(0, pWorld->GetCrimes()->GetProneness(2));
 
 	//Not for some days after they've been caught.
 	pWorld->GetPerson(4)->uiScales = SetScaleSide(0, PSC_Honest, SS_Second);
-	pWorld->AddRecord(4, CK_Mugging);
-	AssertInt(0, pWorld->GetProneness(4));
+	pWorld->GetCrimes()->AddRecord(4, CK_Mugging);
+	AssertInt(0, pWorld->GetCrimes()->GetProneness(4));
 	pWorld->SetTime(6, 19 * 60);
-	AssertTrue(pWorld->GetProneness(4) > 0);
+	AssertTrue(pWorld->GetCrimes()->GetProneness(4) > 0);
 	ORoot()->RemoveAll();
 }
 
@@ -160,11 +160,11 @@ static void TestSharedOut(void)
 	sJob.Init(CRM_HomeRobbery);
 	AssertTrue(sJob.Add(0, JP_Leads) && sJob.Add(4, JP_Covers));
 	sJob.uiGang = GANG_NONE;
-	pWorld->ShareJob(&sJob, 200);
+	pWorld->GetJobs()->Share(&sJob, 200);
 	AssertInt(1100, pWorld->GetHouseholdOf(0)->iMoney);
 	AssertInt(1100, pWorld->GetHouseholdOf(4)->iMoney);
 	sJob.uiGang = uiGang;
-	pWorld->ShareJob(&sJob, 200);
+	pWorld->GetJobs()->Share(&sJob, 200);
 	AssertInt(1150, pWorld->GetHouseholdOf(0)->iMoney);
 	AssertInt(1150, pWorld->GetHouseholdOf(4)->iMoney);
 	AssertInt(100, pWorld->GetGangs()->Get(uiGang)->iMoney);
@@ -198,27 +198,27 @@ static void TestMugging(void)
 		AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(0)->uiHousehold, TEST_WATCH, 0));
 		uiWatch = pWorld->GetItems()->GetFirstHeld(pWorld->GetHouseholdOf(0)->uiThings);
 		BeginMugging(&pWorld);
-		AssertInt(1, (int)pWorld->NumCrimes());
-		AssertTrue(pWorld->FindCrimeBy(4) != NULL);
+		AssertInt(1, (int)pWorld->GetCrimes()->Num());
+		AssertTrue(pWorld->GetCrimes()->FindBy(4) != NULL);
 		AssertTrue(BeginAbout(&pWorld, 4, PTA_Mug, 0));
 		bFought = false;
 		bRan = false;
 		uiState = CRS_Going;
-		for (ui = 0; (ui < 90) && (pWorld->NumCrimes() > 0); ui++)
+		for (ui = 0; (ui < 90) && (pWorld->GetCrimes()->Num() > 0); ui++)
 		{
 			pWorld->NextMinute();
 			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
-			uiState = (pWorld->NumCrimes() > 0) ? pWorld->GetCrime(0)->uiState : uiState;
+			uiState = (pWorld->GetCrimes()->Num() > 0) ? pWorld->GetCrimes()->Get(0)->uiState : uiState;
 			sSeen.iStoodStill += (pWorld->GetTaskOf(0) == PTA_HandOver) ? 1 : 0;
 			bFought = bFought || (pWorld->GetTaskOf(0) == PTA_Fight);
 			bRan = bRan || (pWorld->GetTaskOf(0) == CTA_Leave);
-			if ((uiState == CRS_At) && (pWorld->NumCrimes() > 0))
+			if ((uiState == CRS_At) && (pWorld->GetCrimes()->Num() > 0))
 			{
 				AssertInt(PTA_HandOver, pWorld->GetTaskOf(0));
 			}
 		}
-		AssertInt(0, (int)pWorld->NumCrimes());
-		AssertTrue(pWorld->IsRobbedLately(0));
+		AssertInt(0, (int)pWorld->GetCrimes()->Num());
+		AssertTrue(pWorld->GetCrimes()->IsRobbedLately(0));
 		AssertInt(1, pWorld->GetCases()->Num());
 		AssertInt(CK_Mugging, pWorld->GetCases()->Get(0)->uiKind);
 		AssertInt(4, pWorld->GetCases()->Get(0)->uiWho);
@@ -272,19 +272,19 @@ static void TestMuggingLeftBe(void)
 	pWorld->TakeTurn(4);
 	pWorld->NextMinute();
 	AssertTrue(pWorld->GetTaskOf(4) != PTA_Mug);
-	AssertInt(0, (int)pWorld->NumCrimes());
+	AssertInt(0, (int)pWorld->GetCrimes()->Num());
 	AssertInt(0, pWorld->GetCases()->Num());
-	AssertFalse(pWorld->IsRobbedLately(0));
+	AssertFalse(pWorld->GetCrimes()->IsRobbedLately(0));
 
 	//Nothing's left of either of them once they've gone.
 	pWorld->SetPlace(0, sFar);
 	BeginMugging(&pWorld);
-	pWorld->AddRobbed(4, CRM_Mugging);
-	pWorld->AddRecord(4, CK_Theft);
-	pWorld->ForgetCrimes(4);
-	AssertInt(0, (int)pWorld->NumCrimes());
-	AssertInt(0, (int)pWorld->NumRobbed());
-	AssertTrue(pWorld->FindRecord(4) == NULL);
+	pWorld->GetCrimes()->AddRobbed(4, CRM_Mugging);
+	pWorld->GetCrimes()->AddRecord(4, CK_Theft);
+	pWorld->GetCrimes()->Forget(4);
+	AssertInt(0, (int)pWorld->GetCrimes()->Num());
+	AssertInt(0, (int)pWorld->GetCrimes()->NumRobbed());
+	AssertTrue(pWorld->GetCrimes()->FindRecord(4) == NULL);
 	ORoot()->RemoveAll();
 }
 
@@ -306,40 +306,40 @@ static void TestSentences(void)
 	sCase.uiWho = 4;
 	sCase.uiAgainst = 0;
 	sCase.uiKind = CK_Mugging;
-	AssertTrue(pWorld->Sentence(&sCase));
+	AssertTrue(pWorld->GetCrimes()->Sentence(&sCase));
 	uiMinutes = (uint16)(sCase.uiUntil - pWorld->GetNow());
 	AssertInt(0, sCase.uiDays);
 	AssertInt(TEST_CELL_ALONG, sCase.sPlace.uiLow);
 	AssertTrue((uiMinutes >= 12 * 60) && (uiMinutes <= 26 * 60));
-	AssertInt(1, pWorld->FindRecord(4)->uiTimes);
+	AssertInt(1, pWorld->GetCrimes()->FindRecord(4)->uiTimes);
 
-	AssertTrue(pWorld->Sentence(&sCase));
+	AssertTrue(pWorld->GetCrimes()->Sentence(&sCase));
 	AssertInt(TEST_PRISON_ALONG, sCase.sPlace.uiLow);
 	AssertTrue((sCase.uiDays >= 4) && (sCase.uiDays <= 8));
 	AssertTrue((uint16)(sCase.uiUntil - pWorld->GetNow()) < MINUTES_IN_DAY);		//To be there by.
-	AssertTrue(pWorld->Sentence(&sCase));
+	AssertTrue(pWorld->GetCrimes()->Sentence(&sCase));
 	AssertTrue((sCase.uiDays >= 7) && (sCase.uiDays <= 14));
-	AssertInt(3, pWorld->FindRecord(4)->uiTimes);
+	AssertInt(3, pWorld->GetCrimes()->FindRecord(4)->uiTimes);
 
 	pWorld->mbPrison = false;
-	AssertTrue(pWorld->Sentence(&sCase));
+	AssertTrue(pWorld->GetCrimes()->Sentence(&sCase));
 	uiMinutes = (uint16)(sCase.uiUntil - pWorld->GetNow());
 	AssertInt(0, sCase.uiDays);
 	AssertTrue((uiMinutes >= 20 * 60) && (uiMinutes <= 32 * 60));
 	pWorld->mbCell = false;
 	pWorld->GetHouseholdOf(4)->iMoney = 1000;
-	AssertFalse(pWorld->Sentence(&sCase));
+	AssertFalse(pWorld->GetCrimes()->Sentence(&sCase));
 	AssertInt(960, pWorld->GetHouseholdOf(4)->iMoney);		//Fined, as there's nowhere.
 	sCase.uiWho = 0;
 	sCase.uiKind = CK_Defence;
 	pWorld->GetHouseholdOf(0)->iMoney = 1000;
-	AssertFalse(pWorld->Sentence(&sCase));
+	AssertFalse(pWorld->GetCrimes()->Sentence(&sCase));
 	AssertInt(880, pWorld->GetHouseholdOf(0)->iMoney);
 
 	//It's forgotten some weeks after the last.
 	pWorld->SetTime(70, 12 * 60);
-	pWorld->PassCrimes();
-	AssertTrue(pWorld->FindRecord(4) == NULL);
+	pWorld->GetCrimes()->Pass();
+	AssertTrue(pWorld->GetCrimes()->FindRecord(4) == NULL);
 	ORoot()->RemoveAll();
 }
 
@@ -417,7 +417,7 @@ static void TestCrimesDrawn(void)
 		for (uiMinute = 0; uiMinute < MINUTES_IN_DAY; uiMinute++)
 		{
 			pWorld->SetTime(uiDay, uiMinute);
-			if (pWorld->IsCrimeDue(CRM_Mugging))
+			if (pWorld->GetCrimes()->IsDue(CRM_Mugging))
 			{
 				iDrawn++;
 				iByDay += ((uiMinute >= 8 * 60) && (uiMinute < 16 * 60)) ? 1 : 0;

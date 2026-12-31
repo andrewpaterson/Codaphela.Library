@@ -273,7 +273,7 @@ enum EPersonAct
 	PAC_SaidFarewell,
 	PAC_LayFlowers,
 	PAC_Remembered,
-	PAC_HoldUp,				//The first of CPersonWorld::DoCrime's: whoever it is stands still.  False if they won't.
+	PAC_HoldUp,				//The first of CPersonCrimes::Do's: whoever it is stands still.  False if they won't.
 	PAC_Rob,
 	PAC_PickPocket,			//False if there's nothing in it, or they're seen at it.
 	PAC_TakeUnpaid,			//From where a shop has it.  False if there's nobody there, or nothing to take.
@@ -282,7 +282,7 @@ enum EPersonAct
 	PAC_Stow,				//What they've stolen, at home.
 	PAC_TakeCar,			//They've got into one that isn't theirs.  False if they can't.
 	PAC_LeaveCar,
-	PAC_Protection,			//They're paid, or do something about it (CPersonWorld::AskProtection).  False if there's nobody there.
+	PAC_Protection,			//They're paid, or do something about it (CPersonCrimes::AskProtection).  False if there's nobody there.
 	PAC_Avenge,				//Whatever they have is used on them (CPersonFeuds::Avenge).  False if they aren't there.
 	PAC_JobCar,				//Somebody else's, for a crew to get away in.  False if they can't.
 	PAC_SellStolen,			//False if the shop hasn't room for it.

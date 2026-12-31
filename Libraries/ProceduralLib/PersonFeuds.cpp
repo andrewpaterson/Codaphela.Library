@@ -379,7 +379,7 @@ void CPersonFeuds::AddOwed(uint16 uiBy, uint16 uiOn)
 		return;
 	}
 	AddHeat(sOwed.uiGang, sOwed.uiOf, HEAT_HURT);
-	psCrime = mpcWorld->FindCrimeBy(uiBy);
+	psCrime = mpcWorld->GetCrimes()->FindBy(uiBy);
 	uiRound = (uint8)(((psCrime != NULL) && (psCrime->uiKind == CRM_Revenge)) ? psCrime->uiWhat + 1 : 0);
 	if ((uiRound != 0) && (mpcWorld->Random(0, 99) >= (ROUND_ANSWERED >> (uiRound - 1))))
 	{
@@ -487,9 +487,9 @@ void CPersonFeuds::PassRevenge(void)
 			continue;
 		}
 		bOut = false;
-		for (uiCrime = 0; uiCrime < mpcWorld->NumCrimes(); uiCrime++)
+		for (uiCrime = 0; uiCrime < mpcWorld->GetCrimes()->Num(); uiCrime++)
 		{
-			bOut = bOut || ((mpcWorld->GetCrime(uiCrime)->uiKind == CRM_Revenge) && (mpcWorld->GetGangs()->GetOf(mpcWorld->GetCrime(uiCrime)->uiWho) == psOwed->uiGang));
+			bOut = bOut || ((mpcWorld->GetCrimes()->Get(uiCrime)->uiKind == CRM_Revenge) && (mpcWorld->GetGangs()->GetOf(mpcWorld->GetCrimes()->Get(uiCrime)->uiWho) == psOwed->uiGang));
 		}
 		sCrime.Init(CRM_Revenge);
 		if (bOut || !FindRevenge(psOwed, &sCrime))
@@ -497,7 +497,7 @@ void CPersonFeuds::PassRevenge(void)
 			continue;
 		}
 		sCrime.uiWhat = psOwed->uiRound;
-		mpcWorld->BeginCrime(&sCrime);
+		mpcWorld->GetCrimes()->Begin(&sCrime);
 		psOwed->uiTries++;
 		if (psOwed->uiTries >= REVENGE_TRIES)
 		{

@@ -122,17 +122,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 		masPeople.Get(ui)->Init();
 	}
 	masDead.Init();
-	masCrimes.Init();
-	masRobbed.Init();
-	masRecords.Init();
-	masStolen.Init();
-	mauiCrimesDue.Init();
-	mauiCrimesDue.GrowToAtLeastNumElements(CRM_Num);
-	mauiCrimesDue.Zero();
-	mauiCrimeMarks.Init();
-	mauiCrimeMarks.GrowToAtLeastNumElements(uiWhos);
-	MarkCrimes();
-	masJobs.Init();
+	mpcCrimes->Start();
 	PostInit();
 }
 
@@ -159,6 +149,10 @@ void CPersonWorld::NewTopics(void)
 	mpcWork = (mpcWork == NULL) ? NewMalloc<CPersonWork>() : mpcWork;
 	mpcCases = (mpcCases == NULL) ? NewMalloc<CPersonCases>() : mpcCases;
 	mpcStandOffs = (mpcStandOffs == NULL) ? NewMalloc<CPersonStandOffs>() : mpcStandOffs;
+	mpcCrimes = (mpcCrimes == NULL) ? NewMalloc<CPersonCrimes>() : mpcCrimes;
+	mpcStealing = (mpcStealing == NULL) ? NewMalloc<CPersonStealing>() : mpcStealing;
+	mpcBurglaries = (mpcBurglaries == NULL) ? NewMalloc<CPersonBurglaries>() : mpcBurglaries;
+	mpcJobs = (mpcJobs == NULL) ? NewMalloc<CPersonJobs>() : mpcJobs;
 }
 
 
@@ -185,6 +179,10 @@ void CPersonWorld::MakeTopics(void)
 	mpcWork->Init(this);
 	mpcCases->Init(this);
 	mpcStandOffs->Init(this);
+	mpcCrimes->Init(this);
+	mpcStealing->Init(this);
+	mpcBurglaries->Init(this);
+	mpcJobs->Init(this);
 }
 
 
@@ -195,6 +193,10 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcJobs);
+	SafeKill(mpcBurglaries);
+	SafeKill(mpcStealing);
+	SafeKill(mpcCrimes);
 	SafeKill(mpcStandOffs);
 	SafeKill(mpcCases);
 	SafeKill(mpcWork);
@@ -232,6 +234,9 @@ bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 	ReturnOnFalse(mpcCouples->Write(pcFile));
 	ReturnOnFalse(mpcWork->Write(pcFile));
 	ReturnOnFalse(mpcCases->Write(pcFile));
+	ReturnOnFalse(mpcCrimes->Write(pcFile));
+	ReturnOnFalse(mpcStealing->Write(pcFile));
+	ReturnOnFalse(mpcJobs->Write(pcFile));
 	return true;
 }
 
@@ -255,6 +260,9 @@ bool CPersonWorld::ReadTopics(CFileReader* pcFile)
 	ReturnOnFalse(mpcCouples->Read(pcFile));
 	ReturnOnFalse(mpcWork->Read(pcFile));
 	ReturnOnFalse(mpcCases->Read(pcFile));
+	ReturnOnFalse(mpcCrimes->Read(pcFile));
+	ReturnOnFalse(mpcStealing->Read(pcFile));
+	ReturnOnFalse(mpcJobs->Read(pcFile));
 	return true;
 }
 
@@ -269,13 +277,6 @@ void CPersonWorld::Class(void)
 
 	U_Unknown(CArrayTemplate<SPerson>, masPeople);
 	U_Unknown(CArrayTemplate<SDead>, masDead);
-	U_Unknown(CArrayTemplate<SCrime>, masCrimes);
-	U_Unknown(CArrayTemplate<SRobbed>, masRobbed);
-	U_Unknown(CArrayTemplate<SCrimeRecord>, masRecords);
-	U_Unknown(CArrayTemplate<SStolenThing>, masStolen);
-	U_Unknown(CArrayTemplate<uint8>, mauiCrimesDue);
-	U_Unknown(CArrayTemplate<uint8>, mauiCrimeMarks);
-	U_Unknown(CArrayTemplate<SJob>, masJobs);
 	U_Pointer(mpcHurt);
 	U_Pointer(mpcLending);
 	U_Pointer(mpcInquiries);
@@ -291,6 +292,10 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcWork);
 	U_Pointer(mpcCases);
 	U_Pointer(mpcStandOffs);
+	U_Pointer(mpcCrimes);
+	U_Pointer(mpcStealing);
+	U_Pointer(mpcBurglaries);
+	U_Pointer(mpcJobs);
 	M_Pointer(mpHouseholds);
 }
 
@@ -302,13 +307,6 @@ void CPersonWorld::Class(void)
 void CPersonWorld::Free(void)
 {
 	KillTopics();
-	masJobs.Kill();
-	mauiCrimeMarks.Kill();
-	mauiCrimesDue.Kill();
-	masStolen.Kill();
-	masRecords.Kill();
-	masRobbed.Kill();
-	masCrimes.Kill();
 	masDead.Kill();
 	masPeople.Kill();
 	CCreatureWorld::Free();
@@ -324,8 +322,6 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(CCreatureWorld::Save(pcFile));
 	ReturnOnFalse(WriteTopics(pcFile));
 	ReturnOnFalse(masPeople.Write(pcFile));
-	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && masStolen.Write(pcFile) && mauiCrimesDue.Write(pcFile));
-	ReturnOnFalse(masJobs.Write(pcFile));
 	return masDead.Write(pcFile);
 }
 
@@ -340,12 +336,8 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
 	ReturnOnFalse(ReadTopics(pcFile));
 	ReturnOnFalse(masPeople.Read(pcFile));
-	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && masStolen.Read(pcFile) && mauiCrimesDue.Read(pcFile));
-	ReturnOnFalse(masJobs.Read(pcFile));
 	ReturnOnFalse(masDead.Read(pcFile));
-	mauiCrimeMarks.Init();
-	mauiCrimeMarks.GrowToAtLeastNumElements(masPeople.NumElements());
-	MarkCrimes();
+	mpcCrimes->Start();
 	return true;
 }
 
@@ -356,6 +348,10 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonJobs* CPersonWorld::GetJobs(void) { return mpcJobs; }
+CPersonBurglaries* CPersonWorld::GetBurglaries(void) { return mpcBurglaries; }
+CPersonStealing* CPersonWorld::GetStealing(void) { return mpcStealing; }
+CPersonCrimes* CPersonWorld::GetCrimes(void) { return mpcCrimes; }
 CPersonStandOffs* CPersonWorld::GetStandOffs(void) { return mpcStandOffs; }
 CPersonCases* CPersonWorld::GetCases(void) { return mpcCases; }
 CPersonWork* CPersonWorld::GetWork(void) { return mpcWork; }
@@ -440,8 +436,8 @@ void CPersonWorld::NextMinute(void)
 	CCreatureWorld::NextMinute();
 	GetStandOffs()->Pass();
 	GetCases()->Pass();
-	PassJobs();
-	PassCrimes();
+	GetJobs()->Pass();
+	GetCrimes()->Pass();
 	GetPrison()->Pass();
 	GetFights()->Pass();
 	GetLosing()->PassLosing();
@@ -766,7 +762,7 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	uint8		ui;
 
 	CCreatureWorld::PassMinute(uiWho);
-	if (SleepsBadly(uiWho) && IsAsleep(uiWho) && (muiMinute % LIES_AWAKE == uiWho % LIES_AWAKE))
+	if (GetJobs()->SleepsBadly(uiWho) && IsAsleep(uiWho) && (muiMinute % LIES_AWAKE == uiWho % LIES_AWAKE))
 	{
 		GetCreature(uiWho)->auiLevels[CN_Tiredness] = LowerNeed(GetCreature(uiWho)->auiLevels[CN_Tiredness], 1);
 	}
@@ -852,8 +848,8 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	CCreatureWorld::FindWant(uiWho, psWant);
-	FindCrimeWant(uiWho, psWant);
-	FindJobWant(uiWho, psWant);
+	GetCrimes()->FindWant(uiWho, psWant);
+	GetJobs()->FindWant(uiWho, psWant);
 	GetCases()->FindWant(uiWho, psWant);
 	GetWork()->FindDuty(uiWho, psWant);
 	GetWork()->FindWant(uiWho, psWant);
@@ -1430,20 +1426,20 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		return true;
 	case PAT_Crime:
 	case PAT_ByDoor:
-		if (FindCrimeBy(uiWho) == NULL)
+		if (GetCrimes()->FindBy(uiWho) == NULL)
 		{
 			return false;
 		}
-		psAt->sPlace = FindCrimeBy(uiWho)->sPlace;
+		psAt->sPlace = GetCrimes()->FindBy(uiWho)->sPlace;
 		return true;
 	case PAT_ByJob:
 	case PAT_InJob:
 	case PAT_JobCar:
-		if (FindJobOf(uiWho) == NULL)
+		if (GetJobs()->FindOf(uiWho) == NULL)
 		{
 			return false;
 		}
-		psAt->sPlace = FindJobOf(uiWho)->sPlace;
+		psAt->sPlace = GetJobs()->FindOf(uiWho)->sPlace;
 		return true;
 	case PAT_GetAway:
 		return FindAt(uiWho, CAT_Home, psStep, psAt);
@@ -1604,7 +1600,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		}
 		if ((psStep->uiAct >= PAC_HoldUp) && (psStep->uiAct <= PAC_SellStolen))
 		{
-			return DoCrime(uiWho, psStep);
+			return GetCrimes()->Do(uiWho, psStep);
 		}
 		if (psStep->uiAct == PAC_EndVisit)
 		{
@@ -1650,19 +1646,19 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	}
 	if (uiTask == PTA_HandOver)
 	{
-		return (FindCrimeBy(GetThem(uiWho)) == NULL) || (FindCrimeBy(GetThem(uiWho))->uiState != CRS_At);
+		return (GetCrimes()->FindBy(GetThem(uiWho)) == NULL) || (GetCrimes()->FindBy(GetThem(uiWho))->uiState != CRS_At);
 	}
 	if (IsJobTask(uiTask) || (uiTask == PTA_HeldUp))
 	{
-		return IsEnoughOfJob(uiWho, uiTask);
+		return GetJobs()->IsEnough(uiWho, uiTask);
 	}
 	if (uiTask == PTA_Burgle)
 	{
-		return (FindCrimeBy(uiWho) == NULL) || (FindCrimeBy(uiWho)->uiWith == BEHAVIOUR_NONE) || IsLookingOut(FindCrimeBy(uiWho));
+		return (GetCrimes()->FindBy(uiWho) == NULL) || (GetCrimes()->FindBy(uiWho)->uiWith == BEHAVIOUR_NONE) || GetBurglaries()->IsLookingOut(GetCrimes()->FindBy(uiWho));
 	}
 	if (uiTask == PTA_LookOut)
 	{
-		return (FindCrimeBy(uiWho) == NULL) || (FindCrimeBy(uiWho)->uiState > CRS_At);
+		return (GetCrimes()->FindBy(uiWho) == NULL) || (GetCrimes()->FindBy(uiWho)->uiState > CRS_At);
 	}
 	if (uiTask == PTA_Fetch)
 	{
@@ -2402,7 +2398,7 @@ uint8 CPersonWorld::GetInHand(uint16 uiWho)
 	}
 	if (uiTask == PTA_Mug)
 	{
-		psCrime = FindCrimeBy(uiWho);
+		psCrime = GetCrimes()->FindBy(uiWho);
 		return ((psCrime != NULL) && (psCrime->uiState == CRS_At)) ? GetWeapons()->Get(uiWho) : (uint8)WE_None;
 	}
 	if (GetWeapons()->IsOnDuty(uiWho) && (GetPerson(uiWho)->uiDress == PDR_Enforcer))
@@ -2526,3 +2522,23 @@ void CPersonWorld::Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsRegistered(uint32) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Who minds the shop that they're to take something from, and whether that's a guard.  BEHAVIOUR_NONE if nobody's there.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::FindKeeper(SCrime* psCrime, bool* pbGuard)
+{
+	*pbGuard = false;
+	return psCrime->uiAgainst;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a shop keeps what it sells, by the town's number for the shop.  ITEM_NONE if there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindShelfOf(uint16) { return ITEM_NONE; }

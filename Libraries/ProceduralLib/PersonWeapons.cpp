@@ -256,11 +256,11 @@ bool CPersonWeapons::IsDefending(uint16 uiWho, uint16 uiOn)
 {
 	SCrime*	psCrime;
 
-	if ((mpcWorld->FindJobOf(uiOn) != NULL) && (mpcWorld->FindJobOf(uiOn)->uiState == JS_At) && (mpcWorld->GetSteps()->Get(uiOn)->sWant.uiTask == PTA_Job))
+	if ((mpcWorld->GetJobs()->FindOf(uiOn) != NULL) && (mpcWorld->GetJobs()->FindOf(uiOn)->uiState == JS_At) && (mpcWorld->GetSteps()->Get(uiOn)->sWant.uiTask == PTA_Job))
 	{
 		return true;
 	}
-	psCrime = mpcWorld->FindCrimeBy(uiOn);
+	psCrime = mpcWorld->GetCrimes()->FindBy(uiOn);
 	if ((psCrime == NULL) || (psCrime->uiAgainst == BEHAVIOUR_NONE))
 	{
 		return false;

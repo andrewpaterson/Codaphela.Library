@@ -513,7 +513,7 @@ them.
 | [`CS_Caught`] | They're in a cell ([`PTA_BeHeld`]) | Their hours there are over |
 
 What becomes of somebody who's caught goes by what it was and how often they've been caught in the last 60 days
-([`CPersonWorld::Sentence`], and the table of [`SSentence`]): a fine, some hours in a cell, or days in prison. `FindCell` says
+([`CPersonCrimes::Sentence`], and the table of [`SSentence`]): a fine, some hours in a cell, or days in prison. `FindCell` says
 where, for either. Where there's no prison they get a day or so in a cell, and where there's no cell either it's a fine.
 
 ### Crimes

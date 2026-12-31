@@ -53,7 +53,7 @@ static void PickOnFoot(CPersonTestWorld* pcWorld, uint16 uiFrom)
 	sCrime.Init(CRM_PickPocket);
 	sCrime.uiWho = PICK_THIEF;
 	sCrime.uiAgainst = uiFrom;
-	pcWorld->BeginCrime(&sCrime);
+	pcWorld->GetCrimes()->Begin(&sCrime);
 	AssertTrue(BeginAbout(pcWorld, PICK_THIEF, PTA_PickPocket, uiFrom));
 	pcWorld->NextMinute();
 	pcWorld->GetSteps()->TakeTurn(pcWorld, PICK_THIEF);
@@ -69,7 +69,7 @@ static void PickThere(CPersonTestWorld* pcWorld)
 	sCrime.uiWho = PICK_THIEF;
 	sCrime.uiAgainst = PICK_FROM;
 	sCrime.uiState = CRS_At;
-	pcWorld->PickInPassing(&sCrime);
+	pcWorld->GetCrimes()->PickInPassing(&sCrime);
 }
 
 
@@ -127,20 +127,20 @@ static void TestWhatIsTaken(void)
 		AssertInt(PICK_FROM, pWorld->GetItems()->GetOwner(uiWatch));
 		AssertTrue(pWorld->GetItems()->GetFirstCarried(PICK_THIEF) == ITEM_NONE);
 		AssertBool(iCash == 0, FindOfKind(&pWorld, PICK_THIEF, TEST_WATCH) == uiWatch);		//One or the other.
-		AssertBool(iCash == 0, pWorld->FindStolen(uiWatch) != NULL);
+		AssertBool(iCash == 0, pWorld->GetStealing()->Find(uiWatch) != NULL);
 		iTookCash += (iCash > 0) ? 1 : 0;
 		iTookWatch += (iCash == 0) ? 1 : 0;
 
 		bNoticed = pWorld->GetCases()->Num() == 1;
 		iNoticed += bNoticed ? 1 : 0;
 		AssertInt(bNoticed ? (int)CTA_Leave : (int)PTA_PickPocket, pWorld->GetTaskOf(PICK_THIEF));
-		AssertBool(bNoticed, pWorld->FeelsUnsafe(PICK_FROM));
+		AssertBool(bNoticed, pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM));
 		AssertBool(bNoticed, pWorld->GetTies()->GetFeeling(PICK_FROM, PICK_THIEF) < 0);
-		AssertTrue(pWorld->IsRobbedLately(PICK_FROM));
-		AssertFalse(pWorld->MayBeRobbed(PICK_FROM));
+		AssertTrue(pWorld->GetCrimes()->IsRobbedLately(PICK_FROM));
+		AssertFalse(pWorld->GetCrimes()->MayBeRobbed(PICK_FROM));
 		AssertTrue(PassUntilDone(&pWorld, PICK_THIEF, 100));
 		pWorld->NextMinute();
-		AssertInt(0, (int)pWorld->NumCrimes());
+		AssertInt(0, (int)pWorld->GetCrimes()->Num());
 		ORoot()->RemoveAll();
 	}
 	gcLogger.Info2("Of ", IntToString(PICK_TRIES), " pockets, ", IntToString(iTookCash), " lost cash and ", IntToString(iTookWatch), " a watch, and ", IntToString(iNoticed), " noticed", NULL);
@@ -177,7 +177,7 @@ static void TestFoundOutLater(void)
 			continue;
 		}
 		iLater++;
-		for (uiTook = 0; (uiTook <= PICK_FOUND_BY) && !pWorld->FeelsUnsafe(PICK_FROM); uiTook++)
+		for (uiTook = 0; (uiTook <= PICK_FOUND_BY) && !pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM); uiTook++)
 		{
 			AssertInt(0, pWorld->GetCases()->Num());
 			pWorld->NextMinute();
@@ -229,11 +229,11 @@ static void TestSeenByAnother(void)
 		pWorld->muiWitness = PICK_WITNESS;
 		pWorld->GetPerson(PICK_WITNESS)->uiScales = SetScaleSide(0, PSC_Honest, SS_First);
 		PickThere(&pWorld);
-		iNotNoticed += pWorld->FeelsUnsafe(PICK_FROM) ? 0 : 1;
+		iNotNoticed += pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM) ? 0 : 1;
 		if ((pWorld->GetCases()->Num() == 1) && (pWorld->GetCases()->Get(0)->uiTells == PICK_WITNESS))
 		{
 			iSeen++;
-			AssertFalse(pWorld->FeelsUnsafe(PICK_FROM));
+			AssertFalse(pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM));
 			AssertInt(0, pWorld->GetCases()->Get(0)->uiUnseen);
 			AssertInt(0, pWorld->GetTies()->GetFeeling(PICK_FROM, PICK_THIEF));
 			for (ui = 0; ui <= PICK_FOUND_BY; ui++)
@@ -242,7 +242,7 @@ static void TestSeenByAnother(void)
 				AssertTrue((pWorld->GetCases()->Num() == 0) || (pWorld->GetCases()->Get(0)->uiTells == PICK_WITNESS));
 				pWorld->NextMinute();
 			}
-			AssertTrue(pWorld->FeelsUnsafe(PICK_FROM));
+			AssertTrue(pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM));
 		}
 		ORoot()->RemoveAll();
 	}
@@ -267,7 +267,7 @@ static void TestSeenNotTold(void)
 		pWorld->muiWitness = PICK_WITNESS;
 		pWorld->GetPerson(PICK_WITNESS)->uiScales = SetScaleSide(0, PSC_Honest, SS_Second);
 		PickThere(&pWorld);
-		AssertTrue(pWorld->FeelsUnsafe(PICK_FROM) || (pWorld->GetRobbed(0)->uiBy == PICK_THIEF));
+		AssertTrue(pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM) || (pWorld->GetCrimes()->GetRobbed(0)->uiBy == PICK_THIEF));
 		ORoot()->RemoveAll();
 	}
 }
@@ -295,27 +295,27 @@ static void TestWhoIsLeftBe(void)
 	PickOnFoot(&pWorld, 2);
 	AssertInt(PICK_POCKET, pWorld->GetHouseholds()->GetPocket(2));
 	AssertInt(iTheirs, pWorld->GetHouseholdOf(PICK_FROM)->iMoney);
-	AssertInt(0, (int)pWorld->NumRobbed());
+	AssertInt(0, (int)pWorld->GetCrimes()->NumRobbed());
 
 	pWorld->SetPlace(PICK_FROM, pWorld->GetCreature(PICK_FROM)->sHome);
 	pWorld->GetSteps()->Get(PICK_THIEF)->Init();
-	pWorld->ForgetCrimes(PICK_THIEF);
+	pWorld->GetCrimes()->Forget(PICK_THIEF);
 	PickOnFoot(&pWorld, PICK_FROM);
 	AssertInt(iTheirs, pWorld->GetHouseholdOf(PICK_FROM)->iMoney);
-	AssertInt(0, (int)pWorld->NumRobbed());
+	AssertInt(0, (int)pWorld->GetCrimes()->NumRobbed());
 	ORoot()->RemoveAll();
 
 	for (uiSeed = 1; uiSeed <= 40; uiSeed++)
 	{
 		pWorld = MakePickWorld(uiSeed);
 		PickThere(&pWorld);
-		AssertInt(1, (int)pWorld->NumRobbed());
-		if (pWorld->GetRobbed(0)->uiNotices != 0)
+		AssertInt(1, (int)pWorld->GetCrimes()->NumRobbed());
+		if (pWorld->GetCrimes()->GetRobbed(0)->uiNotices != 0)
 		{
-			AssertInt(PICK_THIEF, pWorld->GetRobbed(0)->uiBy);
-			pWorld->ForgetCrimes(PICK_THIEF);
-			AssertInt(BEHAVIOUR_NONE, pWorld->GetRobbed(0)->uiBy);
-			pWorld->GetRobbed(0)->uiBy = PICK_THIEF;
+			AssertInt(PICK_THIEF, pWorld->GetCrimes()->GetRobbed(0)->uiBy);
+			pWorld->GetCrimes()->Forget(PICK_THIEF);
+			AssertInt(BEHAVIOUR_NONE, pWorld->GetCrimes()->GetRobbed(0)->uiBy);
+			pWorld->GetCrimes()->GetRobbed(0)->uiBy = PICK_THIEF;
 
 			pWorld->GetPerson(PICK_FROM)->uiScales = SetScaleSide(0, PSC_Honest, SS_Second);
 			pWorld->SetPlace(PICK_FROM, pWorld->GetCreature(PICK_FROM)->sHome);
@@ -325,10 +325,10 @@ static void TestWhoIsLeftBe(void)
 			{
 				pWorld->NextMinute();
 			}
-			AssertFalse(pWorld->FeelsUnsafe(PICK_FROM));
+			AssertFalse(pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM));
 			pWorld->GetSteps()->Get(PICK_FROM)->Init();
 			pWorld->NextMinute();
-			AssertTrue(pWorld->FeelsUnsafe(PICK_FROM));
+			AssertTrue(pWorld->GetCrimes()->FeelsUnsafe(PICK_FROM));
 			AssertInt(0, pWorld->GetCases()->Num());
 		}
 		ORoot()->RemoveAll();
@@ -352,10 +352,10 @@ static void TestPickingSentences(void)
 	sCase.uiWho = PICK_THIEF;
 	sCase.uiAgainst = PICK_FROM;
 	sCase.uiKind = CK_Theft;
-	AssertFalse(pWorld->Sentence(&sCase));
-	AssertTrue(pWorld->Sentence(&sCase));
+	AssertFalse(pWorld->GetCrimes()->Sentence(&sCase));
+	AssertTrue(pWorld->GetCrimes()->Sentence(&sCase));
 	AssertInt(0, sCase.uiDays);
-	AssertTrue(pWorld->Sentence(&sCase));
+	AssertTrue(pWorld->GetCrimes()->Sentence(&sCase));
 	AssertTrue((sCase.uiDays >= 2) && (sCase.uiDays <= 4));
 	ORoot()->RemoveAll();
 }
@@ -415,7 +415,7 @@ static void TestPickingDrawn(void)
 		for (uiMinute = 0; uiMinute < MINUTES_IN_DAY; uiMinute++)
 		{
 			pWorld->SetTime(uiDay, uiMinute);
-			if (pWorld->IsCrimeDue(CRM_PickPocket))
+			if (pWorld->GetCrimes()->IsDue(CRM_PickPocket))
 			{
 				iDrawn++;
 				iAtNight += (uiMinute < 4 * 60) ? 1 : 0;

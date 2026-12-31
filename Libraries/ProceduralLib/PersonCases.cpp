@@ -283,12 +283,12 @@ void CPersonCases::Chase(uint16 uiWho)
 	}
 	if ((psDoing->sWant.uiTask == PTA_Mug) || (psDoing->sWant.uiTask == PTA_PickPocket) || (psDoing->sWant.uiTask == PTA_Avenge))
 	{
-		mpcWorld->Stalk(uiWho);
+		mpcWorld->GetCrimes()->Stalk(uiWho);
 		return;
 	}
 	if (psDoing->sWant.uiTask == PTA_RunAfter)
 	{
-		mpcWorld->RunAfter(uiWho);
+		mpcWorld->GetStealing()->RunAfter(uiWho);
 		return;
 	}
 	if (!IsArrestTask(psDoing->sWant.uiTask) || (psDoing->uiStep != 0) || (uiThem == BEHAVIOUR_NONE) || (FindOf(uiThem, CS_Sent) == NULL))
@@ -660,9 +660,9 @@ bool CPersonCases::Catch(uint16 uiOfficer, uint16 uiWho)
 	}
 	mpcWorld->GetStandOffs()->End(psCase);
 	mpcWorld->GetPerson(uiOfficer)->uiAtPost = mpcWorld->GetNow();
-	mpcWorld->GiveBackStolen(uiWho, false);
+	mpcWorld->GetStealing()->GiveBack(uiWho, false);
 	mpcWorld->GetStandOffs()->TakeWeapons(uiWho, psCase->uiKind);
-	if (!mpcWorld->Sentence(psCase))
+	if (!mpcWorld->GetCrimes()->Sentence(psCase))
 	{
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
@@ -724,7 +724,7 @@ void CPersonCases::Pass(void)
 		}
 		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && ((FindOf(psCase->uiWho, CS_Caught) != NULL) || mpcWorld->GetPrison()->IsIn(psCase->uiWho)))
 		{
-			mpcWorld->AddRecord(psCase->uiWho, psCase->uiKind);
+			mpcWorld->GetCrimes()->AddRecord(psCase->uiWho, psCase->uiKind);
 			masCases.RemoveAt(ui);
 			continue;
 		}

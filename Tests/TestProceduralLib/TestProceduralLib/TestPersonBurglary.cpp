@@ -57,13 +57,13 @@ static void PassBurglary(CPersonTestWorld* pcWorld)
 {
 	int32	iMinute;
 
-	for (iMinute = 0; (iMinute < 200) && (pcWorld->NumCrimes() > 0); iMinute++)
+	for (iMinute = 0; (iMinute < 200) && (pcWorld->GetCrimes()->Num() > 0); iMinute++)
 	{
 		pcWorld->NextMinute();
 		pcWorld->TakeTurn(BURGLE_THIEF);
 		pcWorld->TakeTurn(BURGLE_LOOKOUT);
 	}
-	AssertInt(0, (int)pcWorld->NumCrimes());
+	AssertInt(0, (int)pcWorld->GetCrimes()->Num());
 }
 
 
@@ -98,7 +98,7 @@ static void TestTakenFromAHome(void)
 		iLookout = pWorld->GetHouseholdOf(BURGLE_LOOKOUT)->iMoney;
 		iMoney = pWorld->GetHouseholdOf(BURGLE_VICTIM)->iMoney + iThief + iLookout;
 
-		pWorld->BeginCrime(&sCrime);
+		pWorld->GetCrimes()->Begin(&sCrime);
 		AssertTrue(BeginAbout(&pWorld, BURGLE_THIEF, PTA_Burgle, BURGLE_VICTIM));
 		AssertTrue(BeginAbout(&pWorld, BURGLE_LOOKOUT, PTA_LookOut, BURGLE_THIEF));
 		PassBurglary(&pWorld);
@@ -109,23 +109,23 @@ static void TestTakenFromAHome(void)
 		AssertInt(iLookout + BURGLE_CASH / 2, pWorld->GetHouseholdOf(BURGLE_LOOKOUT)->iMoney);
 		AssertInt(iMoney, pWorld->GetHouseholdOf(BURGLE_VICTIM)->iMoney + pWorld->GetHouseholdOf(BURGLE_THIEF)->iMoney + pWorld->GetHouseholdOf(BURGLE_LOOKOUT)->iMoney);
 		AssertInt((int)uiThings, (int)pWorld->GetItems()->GetWhose(uiVan));
-		AssertTrue((pWorld->FindStolen(uiWatch) != NULL) && (pWorld->FindStolen(uiArmful) != NULL));
-		AssertTrue(pWorld->FindStolen(uiVan) == NULL);
-		AssertInt(BURGLE_THIEF, pWorld->FindStolen(uiWatch)->uiBy);
-		AssertInt(BURGLE_VICTIM, pWorld->FindStolen(uiWatch)->uiFrom);
+		AssertTrue((pWorld->GetStealing()->Find(uiWatch) != NULL) && (pWorld->GetStealing()->Find(uiArmful) != NULL));
+		AssertTrue(pWorld->GetStealing()->Find(uiVan) == NULL);
+		AssertInt(BURGLE_THIEF, pWorld->GetStealing()->Find(uiWatch)->uiBy);
+		AssertInt(BURGLE_VICTIM, pWorld->GetStealing()->Find(uiWatch)->uiFrom);
 
 		AssertInt(0, pWorld->GetCases()->Num());
 		AssertInt(0, pWorld->muiMadeSafe);
-		AssertFalse(pWorld->FeelsUnsafe(BURGLE_VICTIM));
-		AssertTrue(pWorld->IsRobbedLately(BURGLE_VICTIM));
+		AssertFalse(pWorld->GetCrimes()->FeelsUnsafe(BURGLE_VICTIM));
+		AssertTrue(pWorld->GetCrimes()->IsRobbedLately(BURGLE_VICTIM));
 
 		//The other of the two comes home to it.
 		pWorld->SetPlace(1, pWorld->GetCreature(1)->sHome);
-		pWorld->PassCrimes();
-		pWorld->PassCrimes();
+		pWorld->GetCrimes()->Pass();
+		pWorld->GetCrimes()->Pass();
 		AssertInt(1, pWorld->muiMadeSafe);
-		AssertTrue(pWorld->FeelsUnsafe(BURGLE_VICTIM) && pWorld->FeelsUnsafe(1));
-		AssertFalse(pWorld->IsRobbedLately(2));
+		AssertTrue(pWorld->GetCrimes()->FeelsUnsafe(BURGLE_VICTIM) && pWorld->GetCrimes()->FeelsUnsafe(1));
+		AssertFalse(pWorld->GetCrimes()->IsRobbedLately(2));
 		if (pWorld->GetCases()->Num() > 0)
 		{
 			iTraced++;
@@ -154,11 +154,11 @@ static void TestNobodyIsIn(void)
 	for (uiWho = 0; uiWho <= 3; uiWho++)
 	{
 		pWorld = MakeBurgledWorld(3, &sCrime, BEHAVIOUR_NONE);
-		AssertTrue(pWorld->IsEverybodyOut(pWorld->GetPerson(BURGLE_VICTIM)->uiHousehold));
+		AssertTrue(pWorld->GetBurglaries()->IsEverybodyOut(pWorld->GetPerson(BURGLE_VICTIM)->uiHousehold));
 		pWorld->SetPlace(uiWho, pWorld->GetCreature(uiWho)->sHome);
-		AssertFalse(pWorld->OpenUp(&sCrime));
+		AssertFalse(pWorld->GetBurglaries()->OpenUp(&sCrime));
 		AssertInt(CRS_Away, sCrime.uiState);
-		AssertInt(0, (int)pWorld->NumRobbed());
+		AssertInt(0, (int)pWorld->GetCrimes()->NumRobbed());
 		ORoot()->RemoveAll();
 	}
 }
@@ -181,7 +181,7 @@ static void TestHeard(void)
 		pWorld = MakeBurgledWorld(3, &sCrime, BEHAVIOUR_NONE);
 		pWorld->muiWayIn = uiHow;
 		pWorld->muiHears = BURGLE_LOOKOUT;
-		AssertBool(uiHow != WI_None, pWorld->OpenUp(&sCrime));
+		AssertBool(uiHow != WI_None, pWorld->GetBurglaries()->OpenUp(&sCrime));
 		bForced = (uiHow == WI_None) || (uiHow == WI_Forced);
 		AssertInt(bForced ? 1 : 0, pWorld->GetCases()->Num());
 		if (bForced)
@@ -209,22 +209,22 @@ static void TestWalkedInOn(void)
 	for (i = 0; i < 2; i++)
 	{
 		pWorld = MakeBurgledWorld(3, &sCrime, (uint16)((i == 0) ? BEHAVIOUR_NONE : BURGLE_LOOKOUT));
-		pWorld->BeginCrime(&sCrime);		//Whoever looks out has to know of it.
-		psCrime = pWorld->GetCrime(0);
+		pWorld->GetCrimes()->Begin(&sCrime);		//Whoever looks out has to know of it.
+		psCrime = pWorld->GetCrimes()->Get(0);
 		if (i != 0)
 		{
 			pWorld->SetPlace(BURGLE_LOOKOUT, psCrime->sPlace);
 			AssertTrue(BeginAbout(&pWorld, BURGLE_LOOKOUT, PTA_LookOut, BURGLE_THIEF));
 			pWorld->GetSteps()->Get(BURGLE_LOOKOUT)->uiStep = 1;
 		}
-		AssertTrue(pWorld->OpenUp(psCrime));
-		AssertFalse(pWorld->IsWalkedInOn(psCrime));
+		AssertTrue(pWorld->GetBurglaries()->OpenUp(psCrime));
+		AssertFalse(pWorld->GetBurglaries()->IsWalkedInOn(psCrime));
 		pWorld->SetPlace(BURGLE_THIEF, psCrime->sPlace);
 		pWorld->SetPlace(BURGLE_VICTIM, psCrime->sPlace);
-		AssertTrue(pWorld->IsWalkedInOn(psCrime));
+		AssertTrue(pWorld->GetBurglaries()->IsWalkedInOn(psCrime));
 		AssertInt(CRS_Away, psCrime->uiState);
 		AssertInt((i == 0) ? 1 : 0, pWorld->GetCases()->Num());
-		AssertFalse(pWorld->IsWalkedInOn(psCrime));
+		AssertFalse(pWorld->GetBurglaries()->IsWalkedInOn(psCrime));
 		ORoot()->RemoveAll();
 	}
 }
@@ -248,15 +248,15 @@ static void TestTakenFromAShop(void)
 	sCrime.uiWhat = 7;
 	pWorld->muiWayIn = WI_Forced;
 	pWorld->muiHears = BURGLE_LOOKOUT;
-	AssertTrue(pWorld->OpenUp(&sCrime));
+	AssertTrue(pWorld->GetBurglaries()->OpenUp(&sCrime));
 	AssertInt(1, pWorld->GetCases()->Num());
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetCases()->Get(0)->uiAgainst);
-	AssertTrue(pWorld->Ransack(&sCrime));
+	AssertTrue(pWorld->GetBurglaries()->Ransack(&sCrime));
 	AssertInt(IW_Carried, pWorld->GetItems()->GetWhere(uiWatch));
-	AssertInt(7, pWorld->FindStolen(uiWatch)->uiShop);
+	AssertInt(7, pWorld->GetStealing()->Find(uiWatch)->uiShop);
 	AssertInt(1, pWorld->muiMadeSafe);
-	AssertInt(0, (int)pWorld->NumRobbed());
-	AssertFalse(pWorld->Ransack(&sCrime));
+	AssertInt(0, (int)pWorld->GetCrimes()->NumRobbed());
+	AssertFalse(pWorld->GetBurglaries()->Ransack(&sCrime));
 	ORoot()->RemoveAll();
 }
 

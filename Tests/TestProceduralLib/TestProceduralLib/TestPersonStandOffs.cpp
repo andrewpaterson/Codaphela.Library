@@ -346,7 +346,7 @@ static void TestWhoTells(void)
 	sCrime.uiAgainst = LAW_SUSPECT;
 	sCrime.uiUntil = (uint16)(pWorld->GetNow() + 60);
 	sCrime.sPlace = pWorld->GetPlace(LAW_SUSPECT);
-	pWorld->BeginCrime(&sCrime);
+	pWorld->GetCrimes()->Begin(&sCrime);
 	AssertTrue(pWorld->GetWeapons()->Wound(0, WE_Pistol, LAW_SUSPECT, 1));
 	AssertInt(1, pWorld->GetCases()->Num());
 	AssertInt(CK_Defence, pWorld->GetCases()->Get(0)->uiKind);

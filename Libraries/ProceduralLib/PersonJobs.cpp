@@ -120,8 +120,6 @@ uint8 SJob::NumHands(void) const
 	}
 	return uiHands;
 }
-
-
 SJobHand* SJob::Find(uint16 uiWho)
 {
 	size	ui;
@@ -162,8 +160,41 @@ uint16 SJob::GetHand(uint8 uiPart) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumCrewJobs(void) const { return masJobs.NumElements(); }
-SJob* CPersonWorld::GetCrewJob(size uiJob) { return masJobs.Get(uiJob); }
+void CPersonJobs::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masJobs.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonJobs::Kill(void)
+{
+	masJobs.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonJobs::Write(CFileWriter* pcFile) { return masJobs.Write(pcFile); }
+bool CPersonJobs::Read(CFileReader* pcFile) { return masJobs.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CPersonJobs::Num(void) const { return masJobs.NumElements(); }
+SJob* CPersonJobs::Get(size uiJob) { return masJobs.Get(uiJob); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -171,11 +202,11 @@ SJob* CPersonWorld::GetCrewJob(size uiJob) { return masJobs.Get(uiJob); }
 // The one that somebody's in on, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SJob* CPersonWorld::FindJobOf(uint16 uiWho)
+SJob* CPersonJobs::FindOf(uint16 uiWho)
 {
 	size	ui;
 
-	if (!IsCrimeMarked(uiWho, CMK_Job))
+	if (!mpcWorld->GetCrimes()->IsMarked(uiWho, CMK_Job))
 	{
 		return NULL;
 	}
@@ -195,9 +226,9 @@ SJob* CPersonWorld::FindJobOf(uint16 uiWho)
 // What a gang would do and who'd be in on it, by the town.  False if there's nothing now.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindJob(SJob*) { return false; }
-bool CPersonWorld::FindJobCrew(SJob*) { return false; }
-bool CPersonWorld::IsCarForJob(SJob*) { return false; }
+bool CPersonJobs::Find(SJob*) { return false; }
+bool CPersonJobs::FindJobCrew(SJob*) { return false; }
+bool CPersonJobs::IsCarFor(SJob*) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -205,16 +236,14 @@ bool CPersonWorld::IsCarForJob(SJob*) { return false; }
 // Whether it's still worth going in for, and how they do it, an EWayIn, by the town.  WI_None if they can't.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsJobOn(SJob* psJob)
+bool CPersonJobs::IsOn(SJob* psJob)
 {
 	uint16	uiHousehold;
 
 	uiHousehold = GetHeldHome(psJob);
-	return (uiHousehold != BEHAVIOUR_NONE) && !IsEverybodyOut(uiHousehold);
+	return (uiHousehold != BEHAVIOUR_NONE) && !mpcWorld->GetBurglaries()->IsEverybodyOut(uiHousehold);
 }
-
-
-uint8 CPersonWorld::OpenForJob(SJob*) { return WI_Forced; }
+uint8 CPersonJobs::OpenFor(SJob*) { return WI_Forced; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -222,8 +251,8 @@ uint8 CPersonWorld::OpenForJob(SJob*) { return WI_Forced; }
 // Whatever else a town has to do once they've gone in, or got what they came for.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::JobGoesIn(SJob*) {}
-void CPersonWorld::JobIsAway(SJob*) {}
+void CPersonJobs::GoesIn(SJob*) {}
+void CPersonJobs::IsAway(SJob*) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -231,7 +260,7 @@ void CPersonWorld::JobIsAway(SJob*) {}
 // Whose home it's done to, or BEHAVIOUR_NONE if it isn't one, or nobody's by now.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetHeldHome(SJob* psJob)
+uint16 CPersonJobs::GetHeldHome(SJob* psJob)
 {
 	uint16	uiHousehold;
 
@@ -239,8 +268,8 @@ uint16 CPersonWorld::GetHeldHome(SJob* psJob)
 	{
 		return BEHAVIOUR_NONE;
 	}
-	uiHousehold = GetPerson(psJob->uiAgainst)->uiHousehold;
-	return ((uiHousehold != BEHAVIOUR_NONE) && (mpHouseholds->Get(uiHousehold)->uiDwelling == psJob->uiWhat)) ? uiHousehold : (uint16)BEHAVIOUR_NONE;
+	uiHousehold = mpcWorld->GetPerson(psJob->uiAgainst)->uiHousehold;
+	return ((uiHousehold != BEHAVIOUR_NONE) && (mpcWorld->GetHouseholds()->Get(uiHousehold)->uiDwelling == psJob->uiWhat)) ? uiHousehold : (uint16)BEHAVIOUR_NONE;
 }
 
 
@@ -249,7 +278,7 @@ uint16 CPersonWorld::GetHeldHome(SJob* psJob)
 // Everybody grown who's there and is made to stand still.  The young are left alone.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest)
+void CPersonJobs::FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest)
 {
 	uint16	uiHousehold;
 	uint16	uiWho;
@@ -259,9 +288,9 @@ void CPersonWorld::FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest)
 	{
 		return;
 	}
-	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		if (MayBeHeldUp(uiWho) && IsHome(uiWho))
+		if (MayBeHeldUp(uiWho) && mpcWorld->IsHome(uiWho))
 		{
 			pauiDest->Add(&uiWho);
 		}
@@ -274,9 +303,9 @@ void CPersonWorld::FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayBeHeldUp(uint16 uiWho)
+bool CPersonJobs::MayBeHeldUp(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiAge >= CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !GetCases()->IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho) && (FindJobOf(uiWho) == NULL);
+	return (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->GetCases()->IsLockedUp(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && (FindOf(uiWho) == NULL);
 }
 
 
@@ -285,15 +314,13 @@ bool CPersonWorld::MayBeHeldUp(uint16 uiWho)
 // Each of a crew knows of it from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::BeginJob(SJob* psJob)
+void CPersonJobs::Begin(SJob* psJob)
 {
-	psJob->uiUntil = (uint16)(muiNow + JOB_GATHERS);
+	psJob->uiUntil = (uint16)(mpcWorld->GetNow() + JOB_GATHERS);
 	masJobs.Add(psJob);
 	MarkCrew(psJob);
 }
-
-
-void CPersonWorld::MarkCrew(SJob* psJob)
+void CPersonJobs::MarkCrew(SJob* psJob)
 {
 	size	ui;
 
@@ -301,23 +328,21 @@ void CPersonWorld::MarkCrew(SJob* psJob)
 	{
 		if (psJob->asHands[ui].uiWho != BEHAVIOUR_NONE)
 		{
-			MarkCrime(psJob->asHands[ui].uiWho, CMK_Job);
-			Decide(psJob->asHands[ui].uiWho);
+			mpcWorld->GetCrimes()->Mark(psJob->asHands[ui].uiWho, CMK_Job);
+			mpcWorld->Decide(psJob->asHands[ui].uiWho);
 		}
 	}
 }
-
-
-bool CPersonWorld::TryJob(uint8 uiKind)
+bool CPersonJobs::Try(uint8 uiKind)
 {
 	SJob	sJob;
 
 	sJob.Init(uiKind);
-	if (!FindJob(&sJob) || (sJob.NumHands() < ((sJob.uiState == JS_Watched) ? 1 : JOB_LEAST)))
+	if (!Find(&sJob) || (sJob.NumHands() < ((sJob.uiState == JS_Watched) ? 1 : JOB_LEAST)))
 	{
 		return false;
 	}
-	BeginJob(&sJob);
+	Begin(&sJob);
 	return true;
 }
 
@@ -327,20 +352,20 @@ bool CPersonWorld::TryJob(uint8 uiKind)
 // What somebody does for it.  Once they're getting away they only go on with that.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindJobWant(uint16 uiWho, SWant* psWant)
+void CPersonJobs::FindWant(uint16 uiWho, SWant* psWant)
 {
 	static const uint16	auiTasks[JP_Num] = { PTA_Job, PTA_Job, PTA_JobOutside, PTA_JobDrive };
 	SJob*				psJob;
 	SWant				sWant;
 
-	psJob = FindJobOf(uiWho);
+	psJob = FindOf(uiWho);
 	if ((psJob == NULL) || (psJob->uiState >= JS_Away))
 	{
 		return;
 	}
 	if (psJob->uiState == JS_Watched)
 	{
-		if ((muiMinute >= WATCH_FROM) && (muiMinute < WATCH_TO) && IsFreeToGo(uiWho))
+		if ((mpcWorld->GetMinuteOfDay() >= WATCH_FROM) && (mpcWorld->GetMinuteOfDay() < WATCH_TO) && mpcWorld->IsFreeToGo(uiWho))
 		{
 			sWant.Init(PTA_JobWatch, WATCH_STRENGTH, ITEM_NONE, BL_Duty, PDU_Crime, BEHAVIOUR_NONE);
 			KeepStronger(psWant, &sWant);
@@ -358,28 +383,28 @@ void CPersonWorld::FindJobWant(uint16 uiWho, SWant* psWant)
 // until they've gone.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsEnoughOfJob(uint16 uiWho, uint16 uiTask)
+bool CPersonJobs::IsEnough(uint16 uiWho, uint16 uiTask)
 {
 	SJob*	psJob;
 
 	if (uiTask == PTA_HeldUp)
 	{
-		psJob = (GetThem(uiWho) != BEHAVIOUR_NONE) ? FindJobOf(GetThem(uiWho)) : NULL;
+		psJob = (mpcWorld->GetThem(uiWho) != BEHAVIOUR_NONE) ? FindOf(mpcWorld->GetThem(uiWho)) : NULL;
 		return (psJob == NULL) || (psJob->uiState != JS_At);
 	}
-	psJob = FindJobOf(uiWho);
+	psJob = FindOf(uiWho);
 	if ((psJob != NULL) && (psJob->uiState == JS_Away) && (psJob->uiCar != BEHAVIOUR_NONE))
 	{
 		if (uiTask == PTA_JobDrive)
 		{
 			return IsCrewByCar(psJob);
 		}
-		if ((uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep == JOB_STEP_BY_CAR))
+		if ((uiTask == PTA_Job) && (mpcWorld->GetSteps()->Get(uiWho)->uiStep == JOB_STEP_BY_CAR))
 		{
-			return (psJob->GetHand(JP_Drives) == BEHAVIOUR_NONE) || (psJob->Find(uiWho) >= &psJob->asHands[JOB_CAR_HOLDS]) || IsCarForJob(psJob);
+			return (psJob->GetHand(JP_Drives) == BEHAVIOUR_NONE) || (psJob->Find(uiWho) >= &psJob->asHands[JOB_CAR_HOLDS]) || IsCarFor(psJob);
 		}
 	}
-	return (psJob == NULL) || (psJob->uiState > (((uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep <= JOB_STEP_WAITS)) ? JS_Gathers : JS_At));
+	return (psJob == NULL) || (psJob->uiState > (((uiTask == PTA_Job) && (mpcWorld->GetSteps()->Get(uiWho)->uiStep <= JOB_STEP_WAITS)) ? JS_Gathers : JS_At));
 }
 
 
@@ -388,7 +413,7 @@ bool CPersonWorld::IsEnoughOfJob(uint16 uiWho, uint16 uiTask)
 // Whether everybody who gets away in it is by the car, or won't be any more.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsCrewByCar(SJob* psJob)
+bool CPersonJobs::IsCrewByCar(SJob* psJob)
 {
 	uint16	uiWho;
 	size	ui;
@@ -396,7 +421,7 @@ bool CPersonWorld::IsCrewByCar(SJob* psJob)
 	for (ui = 0; ui < JOB_CAR_HOLDS; ui++)
 	{
 		uiWho = psJob->asHands[ui].uiWho;
-		if ((uiWho != BEHAVIOUR_NONE) && (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep < JOB_STEP_BY_CAR))
+		if ((uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_Job) && (mpcWorld->GetSteps()->Get(uiWho)->uiStep < JOB_STEP_BY_CAR))
 		{
 			return false;
 		}
@@ -410,21 +435,21 @@ bool CPersonWorld::IsCrewByCar(SJob* psJob)
 // They've looked on for long enough, and there are enough of them today.  False once it's been put off too often.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::PassWatch(SJob* psJob)
+bool CPersonJobs::PassWatch(SJob* psJob)
 {
 	size	ui;
 
-	if ((int16)(muiDay - psJob->uiDay) < 0)
+	if ((int16)(mpcWorld->GetDay() - psJob->uiDay) < 0)
 	{
 		return true;
 	}
-	if (muiMinute >= WATCH_GOES_TO)
+	if (mpcWorld->GetMinuteOfDay() >= WATCH_GOES_TO)
 	{
-		psJob->uiDay = (uint16)(muiDay + 1);
+		psJob->uiDay = (uint16)(mpcWorld->GetDay() + 1);
 		psJob->uiTries++;
 		return psJob->uiTries < WATCH_TRIES;
 	}
-	if ((muiMinute < WATCH_GOES_FROM) || (muiMinute % WATCH_LOOKS != 0))
+	if ((mpcWorld->GetMinuteOfDay() < WATCH_GOES_FROM) || (mpcWorld->GetMinuteOfDay() % WATCH_LOOKS != 0))
 	{
 		return true;
 	}
@@ -432,14 +457,14 @@ bool CPersonWorld::PassWatch(SJob* psJob)
 	{
 		if (psJob->asHands[ui].uiWho != BEHAVIOUR_NONE)
 		{
-			UnmarkCrime(psJob->asHands[ui].uiWho, CMK_Job);		//They're asked with the others.
+			mpcWorld->GetCrimes()->Unmark(psJob->asHands[ui].uiWho, CMK_Job);		//They're asked with the others.
 			psJob->asHands[ui].uiWho = BEHAVIOUR_NONE;
 		}
 	}
 	if (FindJobCrew(psJob))
 	{
 		psJob->uiState = JS_Gathers;
-		psJob->uiUntil = (uint16)(muiNow + BANK_GATHERS);
+		psJob->uiUntil = (uint16)(mpcWorld->GetNow() + BANK_GATHERS);
 		MarkCrew(psJob);
 	}
 	return true;
@@ -451,7 +476,7 @@ bool CPersonWorld::PassWatch(SJob* psJob)
 // Whoever's hurt, caught, dead or gone isn't in on it any more.  The next of them leads if that was who did.  False if nobody can.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::KeepCrew(SJob* psJob)
+bool CPersonJobs::KeepCrew(SJob* psJob)
 {
 	SJobHand*	psHand;
 	size		ui;
@@ -459,7 +484,7 @@ bool CPersonWorld::KeepCrew(SJob* psJob)
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
 		psHand = &psJob->asHands[ui];
-		if ((psHand->uiWho != BEHAVIOUR_NONE) && ((GetCreature(psHand->uiWho)->uiLife != CLF_Well) || (GetCases()->FindOf(psHand->uiWho, CS_Caught) != NULL) || ((psJob->uiState > JS_Gathers) && !IsJobTask(mpSteps->Get(psHand->uiWho)->sWant.uiTask))))
+		if ((psHand->uiWho != BEHAVIOUR_NONE) && ((mpcWorld->GetCreature(psHand->uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCases()->FindOf(psHand->uiWho, CS_Caught) != NULL) || ((psJob->uiState > JS_Gathers) && !IsJobTask(mpcWorld->GetSteps()->Get(psHand->uiWho)->sWant.uiTask))))
 		{
 			psHand->uiWho = BEHAVIOUR_NONE;
 		}
@@ -478,11 +503,11 @@ bool CPersonWorld::KeepCrew(SJob* psJob)
 // Whether somebody's where they wait for the others.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsReadyForJob(uint16 uiWho)
+bool CPersonJobs::IsReady(uint16 uiWho)
 {
 	SDoing*	psDoing;
 
-	psDoing = mpSteps->Get(uiWho);
+	psDoing = mpcWorld->GetSteps()->Get(uiWho);
 	return IsJobTask(psDoing->sWant.uiTask) && (psDoing->uiStep >= ((psDoing->sWant.uiTask == PTA_JobDrive) ? JOB_STEP_DRIVEN : JOB_STEP_WAITS));
 }
 
@@ -492,7 +517,7 @@ bool CPersonWorld::IsReadyForJob(uint16 uiWho)
 // They're all by the door, or as many as have come when they won't wait any longer.  They go in if it can be done, and otherwise go home.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::GoInTogether(SJob* psJob)
+bool CPersonJobs::GoInTogether(SJob* psJob)
 {
 	size	ui;
 	uint8	uiReady;
@@ -500,31 +525,31 @@ bool CPersonWorld::GoInTogether(SJob* psJob)
 	uiReady = 0;
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
-		uiReady = (uint8)(uiReady + (((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && IsReadyForJob(psJob->asHands[ui].uiWho)) ? 1 : 0));
+		uiReady = (uint8)(uiReady + (((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && IsReady(psJob->asHands[ui].uiWho)) ? 1 : 0));
 	}
-	if ((uiReady < psJob->NumHands()) && !IsMinutePast(muiNow, psJob->uiUntil))
+	if ((uiReady < psJob->NumHands()) && !IsMinutePast(mpcWorld->GetNow(), psJob->uiUntil))
 	{
 		return true;
 	}
-	if ((uiReady < JOB_LEAST) || !IsReadyForJob(psJob->GetHand(JP_Leads)) || !IsJobOn(psJob))
+	if ((uiReady < JOB_LEAST) || !IsReady(psJob->GetHand(JP_Leads)) || !IsOn(psJob))
 	{
 		return false;
 	}
-	psJob->uiHow = OpenForJob(psJob);
+	psJob->uiHow = OpenFor(psJob);
 	if (psJob->uiHow == WI_None)
 	{
 		return false;
 	}
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
-		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && !IsReadyForJob(psJob->asHands[ui].uiWho))
+		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && !IsReady(psJob->asHands[ui].uiWho))
 		{
 			psJob->asHands[ui].uiWho = BEHAVIOUR_NONE;
 		}
 	}
 	psJob->uiState = JS_GoesIn;
-	psJob->uiUntil = (uint16)(muiNow + JOB_GOES_IN);
-	JobGoesIn(psJob);
+	psJob->uiUntil = (uint16)(mpcWorld->GetNow() + JOB_GOES_IN);
+	GoesIn(psJob);
 	return true;
 }
 
@@ -534,7 +559,7 @@ bool CPersonWorld::GoInTogether(SJob* psJob)
 // Somebody with a weapon of their own and the nerve may use it, and whoever covers the others answers that.  Everybody else stands still.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HoldEverybody(SJob* psJob)
+void CPersonJobs::HoldEverybody(SJob* psJob)
 {
 	CArrayTemplate<uint16>	auiHeld;
 	SWant					sWant;
@@ -550,29 +575,29 @@ void CPersonWorld::HoldEverybody(SJob* psJob)
 	for (ui = 0; ui < auiHeld.NumElements(); ui++)
 	{
 		uiWho = *auiHeld.Get(ui);
-		if (mpSteps->Get(uiWho)->sWant.uiTask == PTA_HeldUp)
+		if (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_HeldUp)
 		{
 			continue;
 		}
-		if ((GetWeapons()->Get(uiWho) != WE_None) && HasNerve(uiWho) && !IsAsleep(uiWho) && (Random(0, 99) < JOB_DEFENDS))
+		if ((mpcWorld->GetWeapons()->Get(uiWho) != WE_None) && mpcWorld->HasNerve(uiWho) && !mpcWorld->IsAsleep(uiWho) && (mpcWorld->Random(0, 99) < JOB_DEFENDS))
 		{
-			GetWeapons()->TakeAim(uiWho, uiLeads);
-			GetWeapons()->Use(uiWho, uiLeads);
+			mpcWorld->GetWeapons()->TakeAim(uiWho, uiLeads);
+			mpcWorld->GetWeapons()->Use(uiWho, uiLeads);
 			if (uiCovers != BEHAVIOUR_NONE)
 			{
-				GetWeapons()->Use(uiCovers, uiWho);
+				mpcWorld->GetWeapons()->Use(uiCovers, uiWho);
 			}
 			continue;
 		}
 		sWant.Init(PTA_HeldUp, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Robbed, uiLeads);
-		if (IsAsleep(uiWho))
+		if (mpcWorld->IsAsleep(uiWho))
 		{
-			mpSteps->Drop(this, uiWho);
-			Begin(uiWho, &sWant);
+			mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+			mpcWorld->Begin(uiWho, &sWant);
 		}
-		else if (mpSteps->BreakIn(this, uiWho, &sWant))
+		else if (mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant))
 		{
-			mpSteps->Begin(this, uiWho, &sWant);
+			mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
 		}
 	}
 	auiHeld.Kill();
@@ -584,7 +609,7 @@ void CPersonWorld::HoldEverybody(SJob* psJob)
 // The gang has its part, and those who did it have the rest between them, or all of it if they're of none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ShareJob(SJob* psJob, int32 iMoney)
+void CPersonJobs::Share(SJob* psJob, int32 iMoney)
 {
 	int32	iTheirs;
 	int32	iEach;
@@ -598,15 +623,15 @@ void CPersonWorld::ShareJob(SJob* psJob, int32 iMoney)
 	iEach = iTheirs / ((psJob->NumHands() > 0) ? psJob->NumHands() : 1);
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
-		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (GetPerson(psJob->asHands[ui].uiWho)->uiHousehold != BEHAVIOUR_NONE))
+		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetPerson(psJob->asHands[ui].uiWho)->uiHousehold != BEHAVIOUR_NONE))
 		{
-			EarnCash(psJob->asHands[ui].uiWho, (uint16)iEach, MW_Person);
+			mpcWorld->EarnCash(psJob->asHands[ui].uiWho, (uint16)iEach, MW_Person);
 			iMoney -= iEach;
 		}
 	}
 	if (psJob->uiGang != GANG_NONE)
 	{
-		GetGangs()->Get(psJob->uiGang)->iMoney += iMoney;
+		mpcWorld->GetGangs()->Get(psJob->uiGang)->iMoney += iMoney;
 	}
 }
 
@@ -617,7 +642,7 @@ void CPersonWorld::ShareJob(SJob* psJob, int32 iMoney)
 // have the door made stronger if they can, or move if they live alone.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TakeForJob(SJob* psJob)
+void CPersonJobs::TakeFor(SJob* psJob)
 {
 	uint32	uiHolder;
 	uint16	uiHousehold;
@@ -630,37 +655,37 @@ void CPersonWorld::TakeForJob(SJob* psJob)
 	{
 		return;
 	}
-	uiHolder = mpHouseholds->Get(uiHousehold)->uiThings;
+	uiHolder = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings;
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
 		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (psJob->asHands[ui].uiPart <= JP_Covers) && (uiHolder != ITEM_NONE))
 		{
-			TakeDearestOf(psJob->asHands[ui].uiWho, psJob->uiAgainst, BEHAVIOUR_NONE, uiHolder, TZ_Armful, HOME_LARGE);
-			TakeDearestOf(psJob->asHands[ui].uiWho, psJob->uiAgainst, BEHAVIOUR_NONE, uiHolder, TZ_Pocket, HOME_SMALL);
+			mpcWorld->GetBurglaries()->TakeDearestOf(psJob->asHands[ui].uiWho, psJob->uiAgainst, BEHAVIOUR_NONE, uiHolder, TZ_Armful, HOME_LARGE);
+			mpcWorld->GetBurglaries()->TakeDearestOf(psJob->asHands[ui].uiWho, psJob->uiAgainst, BEHAVIOUR_NONE, uiHolder, TZ_Pocket, HOME_SMALL);
 		}
 	}
-	ShareJob(psJob, mpHouseholds->RobHome(uiHousehold, HELD_CASH_MOST));
-	ThingsChanged(uiHousehold);
-	GetCases()->TroubleAt(psJob->sPlace, CK_HomeRobbery);
-	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+	Share(psJob, mpcWorld->GetHouseholds()->RobHome(uiHousehold, HELD_CASH_MOST));
+	mpcWorld->ThingsChanged(uiHousehold);
+	mpcWorld->GetCases()->TroubleAt(psJob->sPlace, CK_HomeRobbery);
+	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		if (GetCreature(uiWho)->uiAge >= CAG_Grown)
+		if (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown)
 		{
-			AddRobbed(uiWho, CRM_HomeRobbery);
+			mpcWorld->GetCrimes()->AddRobbed(uiWho, CRM_HomeRobbery);
 		}
 	}
-	MakeSafe(psJob->uiWhat, WI_Forced);
-	if ((mpHouseholds->Get(uiHousehold)->uiPeople == 1) && (GetCouples()->FindMove(psJob->uiAgainst) == NULL) && (Random(1, MOVES_ONE_IN) == 1))
+	mpcWorld->GetBurglaries()->MakeSafe(psJob->uiWhat, WI_Forced);
+	if ((mpcWorld->GetHouseholds()->Get(uiHousehold)->uiPeople == 1) && (mpcWorld->GetCouples()->FindMove(psJob->uiAgainst) == NULL) && (mpcWorld->Random(1, MOVES_ONE_IN) == 1))
 	{
-		uiDwelling = GetCouples()->FindHomeForOne(psJob->uiAgainst);
+		uiDwelling = mpcWorld->GetCouples()->FindHomeForOne(psJob->uiAgainst);
 		if (uiDwelling != BEHAVIOUR_NONE)
 		{
-			GetCouples()->AddMove(psJob->uiAgainst, BEHAVIOUR_NONE, uiDwelling);
+			mpcWorld->GetCouples()->AddMove(psJob->uiAgainst, BEHAVIOUR_NONE, uiDwelling);
 		}
 	}
-	if ((psJob->uiWhy == JW_Unpaid) && GetWeapons()->MayBeAttacked(psJob->uiAgainst) && IsHome(psJob->uiAgainst))
+	if ((psJob->uiWhy == JW_Unpaid) && mpcWorld->GetWeapons()->MayBeAttacked(psJob->uiAgainst) && mpcWorld->IsHome(psJob->uiAgainst))
 	{
-		GetHurt()->GoDown(psJob->uiAgainst, HB_Beaten);
+		mpcWorld->GetHurt()->GoDown(psJob->uiAgainst, HB_Beaten);
 	}
 }
 
@@ -670,7 +695,7 @@ void CPersonWorld::TakeForJob(SJob* psJob)
 // They've what they came for.  Somebody who was held up can say who some of them were.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::GetAwayWithIt(SJob* psJob)
+void CPersonJobs::GetAwayWithIt(SJob* psJob)
 {
 	CArrayTemplate<uint16>	auiHeld;
 	uint16					uiTells;
@@ -684,17 +709,17 @@ void CPersonWorld::GetAwayWithIt(SJob* psJob)
 		uiTells = (uint16)((*auiHeld.Get(ui) != psJob->uiAgainst) || (psJob->uiWhy != JW_Unpaid) ? *auiHeld.Get(ui) : (uint16)BEHAVIOUR_NONE);
 	}
 	auiHeld.Kill();
-	TakeForJob(psJob);
+	TakeFor(psJob);
 	psJob->uiState = JS_Away;
-	psJob->uiUntil = (uint16)(muiNow + JOB_AWAY);
+	psJob->uiUntil = (uint16)(mpcWorld->GetNow() + JOB_AWAY);
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
-		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (uiTells != BEHAVIOUR_NONE) && (psJob->uiKind != CRM_BankRobbery) && (Random(0, 99) < JOB_KNOWN))
+		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (uiTells != BEHAVIOUR_NONE) && (psJob->uiKind != CRM_BankRobbery) && (mpcWorld->Random(0, 99) < JOB_KNOWN))
 		{
-			GetCases()->AddReport(psJob->asHands[ui].uiWho, uiTells, CK_HomeRobbery, uiTells);
+			mpcWorld->GetCases()->AddReport(psJob->asHands[ui].uiWho, uiTells, CK_HomeRobbery, uiTells);
 		}
 	}
-	JobIsAway(psJob);
+	IsAway(psJob);
 }
 
 
@@ -703,7 +728,7 @@ void CPersonWorld::GetAwayWithIt(SJob* psJob)
 // False once there's nothing more to it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::PassJob(SJob* psJob)
+bool CPersonJobs::PassOne(SJob* psJob)
 {
 	size	ui;
 
@@ -711,12 +736,12 @@ bool CPersonWorld::PassJob(SJob* psJob)
 	{
 		for (ui = 0; ui < JOB_HANDS; ui++)
 		{
-			if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && ((GetCreature(psJob->asHands[ui].uiWho)->uiLife != CLF_Well) || !IsJobTask(mpSteps->Get(psJob->asHands[ui].uiWho)->sWant.uiTask)))
+			if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && ((mpcWorld->GetCreature(psJob->asHands[ui].uiWho)->uiLife != CLF_Well) || !IsJobTask(mpcWorld->GetSteps()->Get(psJob->asHands[ui].uiWho)->sWant.uiTask)))
 			{
 				psJob->asHands[ui].uiWho = BEHAVIOUR_NONE;
 			}
 		}
-		return (psJob->NumHands() > 0) && !IsMinutePast(muiNow, psJob->uiUntil);
+		return (psJob->NumHands() > 0) && !IsMinutePast(mpcWorld->GetNow(), psJob->uiUntil);
 	}
 	if (psJob->uiState == JS_Watched)
 	{
@@ -732,12 +757,12 @@ bool CPersonWorld::PassJob(SJob* psJob)
 	}
 	if (psJob->uiState == JS_GoesIn)
 	{
-		if (mpSteps->Get(psJob->GetHand(JP_Leads))->uiStep > JOB_STEP_WAITS + 1)
+		if (mpcWorld->GetSteps()->Get(psJob->GetHand(JP_Leads))->uiStep > JOB_STEP_WAITS + 1)
 		{
 			psJob->uiState = JS_At;
-			psJob->uiUntil = (uint16)(muiNow + JOB_TAKES);
+			psJob->uiUntil = (uint16)(mpcWorld->GetNow() + JOB_TAKES);
 		}
-		else if (IsMinutePast(muiNow, psJob->uiUntil))
+		else if (IsMinutePast(mpcWorld->GetNow(), psJob->uiUntil))
 		{
 			return false;
 		}
@@ -746,7 +771,7 @@ bool CPersonWorld::PassJob(SJob* psJob)
 			return true;
 		}
 	}
-	if (IsMinutePast(muiNow, psJob->uiUntil))
+	if (IsMinutePast(mpcWorld->GetNow(), psJob->uiUntil))
 	{
 		GetAwayWithIt(psJob);
 		return true;
@@ -761,13 +786,13 @@ bool CPersonWorld::PassJob(SJob* psJob)
 // Once a minute.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassJobs(void)
+void CPersonJobs::Pass(void)
 {
 	size	ui;
 
 	for (ui = masJobs.NumElements(); ui > 0; ui--)
 	{
-		if (!PassJob(masJobs.Get(ui - 1)))
+		if (!PassOne(masJobs.Get(ui - 1)))
 		{
 			masJobs.RemoveAt(ui - 1);
 		}
@@ -780,7 +805,7 @@ void CPersonWorld::PassJobs(void)
 // Somebody isn't in the town any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetJobs(uint16 uiWho)
+void CPersonJobs::Forget(uint16 uiWho)
 {
 	SJob*	psJob;
 	size	ui;
@@ -802,4 +827,12 @@ void CPersonWorld::ForgetJobs(uint16 uiWho)
 // Whether they were held up in their own home not long ago, and lie awake for it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::SleepsBadly(uint16 uiWho) { return IsCrimeMarked(uiWho, CMK_Awake); }
+bool CPersonJobs::SleepsBadly(uint16 uiWho) { return mpcWorld->GetCrimes()->IsMarked(uiWho, CMK_Awake); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Who'd do it, to whom and where, by the town.  False if there's nobody.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonJobs::StartCar(uint16) { return false; }

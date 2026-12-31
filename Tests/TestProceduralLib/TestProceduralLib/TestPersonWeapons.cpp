@@ -263,13 +263,13 @@ static void TestInHand(void)
 	sCrime.Init(CRM_Mugging);
 	sCrime.uiWho = 4;
 	sCrime.uiAgainst = 0;
-	pWorld->BeginCrime(&sCrime);
+	pWorld->GetCrimes()->Begin(&sCrime);
 	AssertTrue(BeginAbout(&pWorld, 4, PTA_Mug, 0));
-	pWorld->FindCrimeBy(4)->uiState = CRS_Going;
+	pWorld->GetCrimes()->FindBy(4)->uiState = CRS_Going;
 	AssertInt(WE_None, pWorld->GetInHand(4));
-	pWorld->FindCrimeBy(4)->uiState = CRS_At;
+	pWorld->GetCrimes()->FindBy(4)->uiState = CRS_At;
 	AssertInt(WE_Knife, pWorld->GetInHand(4));
-	pWorld->FindCrimeBy(4)->uiState = CRS_Away;
+	pWorld->GetCrimes()->FindBy(4)->uiState = CRS_Away;
 	AssertInt(WE_None, pWorld->GetInHand(4));
 	pWorld = NULL;
 	ORoot()->RemoveAll();
@@ -398,9 +398,9 @@ static SArmsSeen RobOften(uint8 uiWeapon, uint8 uiTheirs)
 		sCrime.Init(CRM_Mugging);
 		sCrime.uiWho = 4;
 		sCrime.uiAgainst = 0;
-		pWorld->BeginCrime(&sCrime);
-		pWorld->HoldUp(pWorld->GetCrime(0));
-		sSeen.iNothing += ((pWorld->NumCrimes() > 0) && (pWorld->GetCrime(0)->uiState == CRS_Refused)) ? 1 : 0;
+		pWorld->GetCrimes()->Begin(&sCrime);
+		pWorld->GetCrimes()->HoldUp(pWorld->GetCrimes()->Get(0));
+		sSeen.iNothing += ((pWorld->GetCrimes()->Num() > 0) && (pWorld->GetCrimes()->Get(0)->uiState == CRS_Refused)) ? 1 : 0;
 		sSeen.iHurt += (pWorld->GetHurt()->Find(0) != NULL) ? 1 : 0;
 		sSeen.iOthers += (pWorld->GetHurt()->Find(4) != NULL) ? 1 : 0;
 		sSeen.iRan += (pWorld->GetTaskOf(4) == CTA_Leave) ? 1 : 0;
@@ -459,7 +459,7 @@ static void TestRobberTurned(void)
 		sCrime.Init(CRM_Mugging);
 		sCrime.uiWho = 4;
 		sCrime.uiAgainst = 0;
-		pWorld->BeginCrime(&sCrime);
+		pWorld->GetCrimes()->Begin(&sCrime);
 		AssertTrue(BeginAbout(&pWorld, 4, PTA_Mug, 0));
 		for (ui = 0; (ui < 30) && (pWorld->GetTaskOf(4) == PTA_Mug); ui++)
 		{

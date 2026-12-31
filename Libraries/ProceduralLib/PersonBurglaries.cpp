@@ -36,10 +36,32 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonBurglaries::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonBurglaries::Kill(void)
+{
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whose home it is, or BEHAVIOUR_NONE if it isn't one, or nobody's by now.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetBurgled(SCrime* psCrime)
+uint16 CPersonBurglaries::GetBurgled(SCrime* psCrime)
 {
 	uint16	uiHousehold;
 
@@ -47,8 +69,8 @@ uint16 CPersonWorld::GetBurgled(SCrime* psCrime)
 	{
 		return BEHAVIOUR_NONE;
 	}
-	uiHousehold = GetPerson(psCrime->uiAgainst)->uiHousehold;
-	return ((uiHousehold != BEHAVIOUR_NONE) && (mpHouseholds->Get(uiHousehold)->uiDwelling == psCrime->uiWhat)) ? uiHousehold : (uint16)BEHAVIOUR_NONE;
+	uiHousehold = mpcWorld->GetPerson(psCrime->uiAgainst)->uiHousehold;
+	return ((uiHousehold != BEHAVIOUR_NONE) && (mpcWorld->GetHouseholds()->Get(uiHousehold)->uiDwelling == psCrime->uiWhat)) ? uiHousehold : (uint16)BEHAVIOUR_NONE;
 }
 
 
@@ -57,13 +79,13 @@ uint16 CPersonWorld::GetBurgled(SCrime* psCrime)
 // Somebody of a household who's at home and awake, or BEHAVIOUR_NONE.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindAnyoneIn(uint16 uiHousehold)
+uint16 CPersonBurglaries::FindAnyoneIn(uint16 uiHousehold)
 {
 	uint16	uiWho;
 
-	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		if ((GetCreature(uiWho)->uiAge >= CAG_Teen) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && IsHome(uiWho))
+		if ((mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Teen) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->IsAsleep(uiWho) && mpcWorld->IsHome(uiWho))
 		{
 			return uiWho;
 		}
@@ -77,13 +99,13 @@ uint16 CPersonWorld::FindAnyoneIn(uint16 uiHousehold)
 // Not even somebody who's asleep, or the young.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsEverybodyOut(uint16 uiHousehold)
+bool CPersonBurglaries::IsEverybodyOut(uint16 uiHousehold)
 {
 	uint16	uiWho;
 
-	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		if (IsHome(uiWho))
+		if (mpcWorld->IsHome(uiWho))
 		{
 			return false;
 		}
@@ -97,7 +119,7 @@ bool CPersonWorld::IsEverybodyOut(uint16 uiHousehold)
 // How they get in, by the town, an EWayIn.  WI_None if they can't.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::FindWayIn(SCrime*) { return WI_Open; }
+uint8 CPersonBurglaries::FindWayIn(SCrime*) { return WI_Open; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -105,7 +127,7 @@ uint8 CPersonWorld::FindWayIn(SCrime*) { return WI_Open; }
 // Whoever hears a door being forced, by the town, or BEHAVIOUR_NONE.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindWhoHears(SCrime*) { return BEHAVIOUR_NONE; }
+uint16 CPersonBurglaries::FindWhoHears(SCrime*) { return BEHAVIOUR_NONE; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -113,7 +135,7 @@ uint16 CPersonWorld::FindWhoHears(SCrime*) { return BEHAVIOUR_NONE; }
 // What a town does about a door that somebody got in by.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::MakeSafe(uint16, uint16) {}
+void CPersonBurglaries::MakeSafe(uint16, uint16) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -121,7 +143,7 @@ void CPersonWorld::MakeSafe(uint16, uint16) {}
 // At the door.  False, and they leave it, if they can't get in or somebody's there after all.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::OpenUp(SCrime* psCrime)
+bool CPersonBurglaries::OpenUp(SCrime* psCrime)
 {
 	uint16	uiHousehold;
 	uint16	uiHears;
@@ -139,7 +161,7 @@ bool CPersonWorld::OpenUp(SCrime* psCrime)
 		uiHears = FindWhoHears(psCrime);
 		if (uiHears != BEHAVIOUR_NONE)
 		{
-			GetCases()->AddReport(psCrime->uiWho, psCrime->uiAgainst, CK_Burglary, uiHears);
+			mpcWorld->GetCases()->AddReport(psCrime->uiWho, psCrime->uiAgainst, CK_Burglary, uiHears);
 		}
 	}
 	return psCrime->uiState == CRS_At;
@@ -151,7 +173,7 @@ bool CPersonWorld::OpenUp(SCrime* psCrime)
 // The dearest of what they can carry, and what cash there is.  Whoever lives there finds out when they come home.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Ransack(SCrime* psCrime)
+bool CPersonBurglaries::Ransack(SCrime* psCrime)
 {
 	uint32	uiHolder;
 	uint16	uiHousehold;
@@ -159,25 +181,24 @@ bool CPersonWorld::Ransack(SCrime* psCrime)
 	int32	iTaken;
 
 	psCrime->uiState = CRS_Away;
-	psCrime->uiUntil = (uint16)(muiNow + BURGLE_AWAY);
+	psCrime->uiUntil = (uint16)(mpcWorld->GetNow() + BURGLE_AWAY);
 	uiHousehold = GetBurgled(psCrime);
-	uiHolder = (uiHousehold != BEHAVIOUR_NONE) ? mpHouseholds->Get(uiHousehold)->uiThings : ((psCrime->uiAgainst == BEHAVIOUR_NONE) ? FindShelfOf(psCrime->uiWhat) : ITEM_NONE);
+	uiHolder = (uiHousehold != BEHAVIOUR_NONE) ? mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings : ((psCrime->uiAgainst == BEHAVIOUR_NONE) ? mpcWorld->FindShelfOf(psCrime->uiWhat) : ITEM_NONE);
 	if (uiHolder == ITEM_NONE)
 	{
 		return false;
 	}
-	GetCases()->TroubleAt(psCrime->sPlace, CK_Burglary);
+	mpcWorld->GetCases()->TroubleAt(psCrime->sPlace, CK_Burglary);
 	iTaken = TakeDearest(psCrime, uiHolder, TZ_Armful, BURGLE_LARGE) + TakeDearest(psCrime, uiHolder, TZ_Pocket, BURGLE_SMALL);
 	if (uiHousehold == BEHAVIOUR_NONE)
 	{
 		MakeSafe(psCrime->uiWhat, psCrime->uiHow);
 		return iTaken > 0;
 	}
-	uiMoney = mpHouseholds->RobHome(uiHousehold, BURGLE_CASH_MOST);
+	uiMoney = mpcWorld->GetHouseholds()->RobHome(uiHousehold, BURGLE_CASH_MOST);
 	ShareLoot(psCrime, uiMoney);
-	ThingsChanged(uiHousehold);
-	AddRobbed(psCrime->uiAgainst, CRM_Burglary);
-	masRobbed.Tail()->uiHow = psCrime->uiHow;
+	mpcWorld->ThingsChanged(uiHousehold);
+	mpcWorld->GetCrimes()->AddRobbed(psCrime->uiAgainst, CRM_Burglary)->uiHow = psCrime->uiHow;
 	return (iTaken > 0) || (uiMoney > 0);
 }
 
@@ -187,13 +208,11 @@ bool CPersonWorld::Ransack(SCrime* psCrime)
 // So many of one size, by what they're worth.  How many there were that they could.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::TakeDearest(SCrime* psCrime, uint32 uiHolder, uint8 uiSize, int32 iMost)
+int32 CPersonBurglaries::TakeDearest(SCrime* psCrime, uint32 uiHolder, uint8 uiSize, int32 iMost)
 {
 	return TakeDearestOf(psCrime->uiWho, psCrime->uiAgainst, (psCrime->uiAgainst == BEHAVIOUR_NONE) ? psCrime->uiWhat : (uint16)BEHAVIOUR_NONE, uiHolder, uiSize, iMost);
 }
-
-
-int32 CPersonWorld::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, uint32 uiHolder, uint8 uiSize, int32 iMost)
+int32 CPersonBurglaries::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, uint32 uiHolder, uint8 uiSize, int32 iMost)
 {
 	SThingTerms	sTerms;
 	uint32		uiItem;
@@ -204,9 +223,9 @@ int32 CPersonWorld::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, 
 	for (iTaken = 0; iTaken < iMost; iTaken++)
 	{
 		uiBest = ITEM_NONE;
-		for (uiItem = mpItems->GetFirstHeld(uiHolder); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+		for (uiItem = mpcWorld->GetItems()->GetFirstHeld(uiHolder); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 		{
-			if (GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiSize == uiSize) && !IsBroken(uiItem) && ((uiBest == ITEM_NONE) || (GetBelongings()->GetWorth(uiItem) > GetBelongings()->GetWorth(uiBest))))
+			if (mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == uiSize) && !mpcWorld->IsBroken(uiItem) && ((uiBest == ITEM_NONE) || (mpcWorld->GetBelongings()->GetWorth(uiItem) > mpcWorld->GetBelongings()->GetWorth(uiBest))))
 			{
 				uiBest = uiItem;
 			}
@@ -215,12 +234,12 @@ int32 CPersonWorld::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, 
 		{
 			return iTaken;
 		}
-		uiOwner = mpItems->GetOwner(uiBest);
-		if (!mpItems->PickUp(uiBest, uiBy))
+		uiOwner = mpcWorld->GetItems()->GetOwner(uiBest);
+		if (!mpcWorld->GetItems()->PickUp(uiBest, uiBy))
 		{
 			return iTaken;
 		}
-		AddStolen(uiBest, uiBy, (uiOwner != ITEM_NO_OWNER) ? uiOwner : uiAgainst, uiShop);
+		mpcWorld->GetStealing()->Add(uiBest, uiBy, (uiOwner != ITEM_NO_OWNER) ? uiOwner : uiAgainst, uiShop);
 	}
 	return iTaken;
 }
@@ -231,20 +250,20 @@ int32 CPersonWorld::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, 
 // Half of it's for whoever looked out for them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ShareLoot(SCrime* psCrime, uint16 uiMoney)
+void CPersonBurglaries::ShareLoot(SCrime* psCrime, uint16 uiMoney)
 {
 	uint16	uiTheirs;
 
-	uiTheirs = (uint16)(((psCrime->uiWith != BEHAVIOUR_NONE) && (GetPerson(psCrime->uiWith)->uiHousehold != BEHAVIOUR_NONE)) ? uiMoney / 2 : 0);
+	uiTheirs = (uint16)(((psCrime->uiWith != BEHAVIOUR_NONE) && (mpcWorld->GetPerson(psCrime->uiWith)->uiHousehold != BEHAVIOUR_NONE)) ? uiMoney / 2 : 0);
 	if (uiTheirs > 0)
 	{
-		EarnCash(psCrime->uiWith, uiTheirs, MW_Person);
-		ShareWithGang(psCrime->uiWith, uiTheirs);
+		mpcWorld->EarnCash(psCrime->uiWith, uiTheirs, MW_Person);
+		mpcWorld->GetCrimes()->ShareWithGang(psCrime->uiWith, uiTheirs);
 	}
 	if (uiMoney > uiTheirs)
 	{
-		EarnCash(psCrime->uiWho, (uint16)(uiMoney - uiTheirs), MW_Person);
-		ShareWithGang(psCrime->uiWho, (uint16)(uiMoney - uiTheirs));
+		mpcWorld->EarnCash(psCrime->uiWho, (uint16)(uiMoney - uiTheirs), MW_Person);
+		mpcWorld->GetCrimes()->ShareWithGang(psCrime->uiWho, (uint16)(uiMoney - uiTheirs));
 	}
 }
 
@@ -255,7 +274,7 @@ void CPersonWorld::ShareLoot(SCrime* psCrime, uint16 uiMoney)
 // there's somebody on the look-out.  False if nobody has come.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsWalkedInOn(SCrime* psCrime)
+bool CPersonBurglaries::IsWalkedInOn(SCrime* psCrime)
 {
 	uint16	uiHousehold;
 	uint16	uiSees;
@@ -270,18 +289,18 @@ bool CPersonWorld::IsWalkedInOn(SCrime* psCrime)
 	psCrime->uiState = CRS_Away;
 	if (!IsLookingOut(psCrime))
 	{
-		GetCases()->Add(psCrime->uiWho, uiSees, CK_Burglary, true);
+		mpcWorld->GetCases()->Add(psCrime->uiWho, uiSees, CK_Burglary, true);
 	}
 	uiWho = psCrime->uiWho;
-	if ((GetWeapons()->Get(uiSees) > GetWeapons()->Get(uiWho)) && HasNerve(uiSees) && (Random(0, 99) < DEFENDS))
+	if ((mpcWorld->GetWeapons()->Get(uiSees) > mpcWorld->GetWeapons()->Get(uiWho)) && mpcWorld->HasNerve(uiSees) && (mpcWorld->Random(0, 99) < DEFENDS))
 	{
-		GetWeapons()->TakeAim(uiSees, uiWho);
-		if (GetWeapons()->Use(uiSees, uiWho))
+		mpcWorld->GetWeapons()->TakeAim(uiSees, uiWho);
+		if (mpcWorld->GetWeapons()->Use(uiSees, uiWho))
 		{
 			return true;
 		}
 	}
-	RunFrom(uiWho, uiSees);
+	mpcWorld->RunFrom(uiWho, uiSees);
 	return true;
 }
 
@@ -291,9 +310,9 @@ bool CPersonWorld::IsWalkedInOn(SCrime* psCrime)
 // Whether somebody's there for it, and not still on the way.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsLookingOut(SCrime* psCrime)
+bool CPersonBurglaries::IsLookingOut(SCrime* psCrime)
 {
-	return (psCrime->uiWith != BEHAVIOUR_NONE) && (mpSteps->Get(psCrime->uiWith)->sWant.uiTask == PTA_LookOut) && (mpSteps->Get(psCrime->uiWith)->uiStep > 0);
+	return (psCrime->uiWith != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(psCrime->uiWith)->sWant.uiTask == PTA_LookOut) && (mpcWorld->GetSteps()->Get(psCrime->uiWith)->uiStep > 0);
 }
 
 
@@ -303,7 +322,7 @@ bool CPersonWorld::IsLookingOut(SCrime* psCrime)
 // code.  Now and then what's missing says who it was.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassBurgled(void)
+void CPersonBurglaries::Pass(void)
 {
 	SRobbed*	psRobbed;
 	uint16		uiHousehold;
@@ -313,12 +332,12 @@ void CPersonWorld::PassBurgled(void)
 	uint16		uiBy;
 	size		ui;
 
-	for (ui = masRobbed.NumElements(); ui > 0; ui--)
+	for (ui = mpcWorld->GetCrimes()->NumRobbed(); ui > 0; ui--)
 	{
-		psRobbed = masRobbed.Get(ui - 1);
+		psRobbed = mpcWorld->GetCrimes()->GetRobbed(ui - 1);
 		uiHousehold = psRobbed->uiHousehold;
 		uiHow = psRobbed->uiHow;
-		if ((uiHow == WI_None) || (uiHousehold == BEHAVIOUR_NONE) || (GetPerson(psRobbed->uiWho)->uiHousehold != uiHousehold))
+		if ((uiHow == WI_None) || (uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetPerson(psRobbed->uiWho)->uiHousehold != uiHousehold))
 		{
 			continue;
 		}
@@ -328,40 +347,18 @@ void CPersonWorld::PassBurgled(void)
 			continue;
 		}
 		psRobbed->uiHow = WI_None;
-		uiBy = FindWhoStoleFrom(uiHousehold, psRobbed->uiDay);
-		for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+		uiBy = mpcWorld->GetStealing()->FindWhoStoleFrom(uiHousehold, psRobbed->uiDay);
+		for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 		{
-			if ((GetCreature(uiWho)->uiAge >= CAG_Grown) && !IsRobbedLately(uiWho))
+			if ((mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown) && !mpcWorld->GetCrimes()->IsRobbedLately(uiWho))
 			{
-				AddRobbed(uiWho, CRM_Burglary);
+				mpcWorld->GetCrimes()->AddRobbed(uiWho, CRM_Burglary);
 			}
 		}
-		MakeSafe(mpHouseholds->Get(uiHousehold)->uiDwelling, uiHow);
-		if ((uiBy != BEHAVIOUR_NONE) && (GetCreature(uiBy)->uiLife == CLF_Well) && (Random(0, 99) < TRACED))
+		MakeSafe(mpcWorld->GetHouseholds()->Get(uiHousehold)->uiDwelling, uiHow);
+		if ((uiBy != BEHAVIOUR_NONE) && (mpcWorld->GetCreature(uiBy)->uiLife == CLF_Well) && (mpcWorld->Random(0, 99) < TRACED))
 		{
-			GetCases()->AddReport(uiBy, uiFinds, CK_Burglary, uiFinds);
+			mpcWorld->GetCases()->AddReport(uiBy, uiFinds, CK_Burglary, uiFinds);
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whoever took something that day that was somebody's of a household and still has it, or BEHAVIOUR_NONE.
-//
-//////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindWhoStoleFrom(uint16 uiHousehold, uint16 uiDay)
-{
-	SStolenThing*	psStolen;
-	size			ui;
-
-	for (ui = 0; ui < masStolen.NumElements(); ui++)
-	{
-		psStolen = masStolen.Get(ui);
-		if ((psStolen->uiDay == uiDay) && (psStolen->uiBy != BEHAVIOUR_NONE) && (psStolen->uiFrom != BEHAVIOUR_NONE) && (GetPerson(psStolen->uiFrom)->uiHousehold == uiHousehold))
-		{
-			return psStolen->uiBy;
-		}
-	}
-	return BEHAVIOUR_NONE;
 }

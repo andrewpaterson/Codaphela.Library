@@ -1192,7 +1192,7 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 	sStreet.Init(10, 0);
 	for (ui = 0; (ui < 50) && (pcWorld->GetCases()->Num() == 0); ui++)
 	{
-		pcWorld->ForgetCrimes(0);		//Or nobody would rob them again.
+		pcWorld->GetCrimes()->Forget(0);		//Or nobody would rob them again.
 		pcWorld->SetPlace(4, sStreet);
 		pcWorld->SetPlace(0, sStreet);
 		pcWorld->GetHouseholds()->SetPocket(0, 100);
@@ -1201,7 +1201,7 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 		sCrime.Init(CRM_PickPocket);
 		sCrime.uiWho = 4;
 		sCrime.uiAgainst = 0;
-		pcWorld->BeginCrime(&sCrime);
+		pcWorld->GetCrimes()->Begin(&sCrime);
 		AssertTrue(BeginAbout(pcWorld, 4, PTA_PickPocket, 0));
 		AssertTrue(PassUntilDone(pcWorld, 4, 100));
 		AssertTrue(pcWorld->GetHouseholdOf(0)->iMoney < iTheirs);
@@ -1438,7 +1438,7 @@ static void TestPersonThefts(void)
 	pWorld->GetWork()->Get(uiPost)->uiTask = PTA_Patrol;
 
 	//Nobody's sent while none of the police are at work, and after a while it's let be.
-	pWorld->AddRecord(4, CK_Theft);		//The first time's only a fine.
+	pWorld->GetCrimes()->AddRecord(4, CK_Theft);		//The first time's only a fine.
 	RobAndTell(&pWorld);
 	for (ui = 0; ui < 70; ui++)
 	{
@@ -1484,7 +1484,7 @@ static void TestPersonThefts(void)
 	AssertInt(6, (uint16)(pWorld->GetSteps()->Get(5)->uiEnds - pWorld->GetSteps()->Get(5)->uiBegan));
 
 	//One who's seen has them from where they are, and isn't put down by them.
-	pWorld->FindRecord(4)->uiTimes = 1;		//Or it'd be prison this time.
+	pWorld->GetCrimes()->FindRecord(4)->uiTimes = 1;		//Or it'd be prison this time.
 	sPost.Init(15, 0);
 	pWorld->SetPlace(5, sPost);
 	pWorld->GetSteps()->SetSeen(5, true);
@@ -1510,13 +1510,13 @@ static void TestPersonThefts(void)
 
 	//Nobody's sent for them again, whatever else they did.
 	AssertInt(1, pWorld->GetCases()->Num());
-	uiTimes = pWorld->FindRecord(4)->uiTimes;
+	uiTimes = pWorld->GetCrimes()->FindRecord(4)->uiTimes;
 	pWorld->GetCases()->AddReport(4, 0, CK_Theft, 0);
 	AssertInt(2, pWorld->GetCases()->Num());
 	pWorld->GetCases()->Get(1)->uiState = CS_Told;
 	pWorld->NextMinute();
 	AssertInt(1, pWorld->GetCases()->Num());
-	AssertInt(uiTimes + 1, pWorld->FindRecord(4)->uiTimes);
+	AssertInt(uiTimes + 1, pWorld->GetCrimes()->FindRecord(4)->uiTimes);
 	AssertTrue(pWorld->GetCases()->FindPolice(4, &sWant));
 	AssertInt(PTA_BeHeld, sWant.uiTask);
 	for (ui = 0; (ui < 14 * 60) && pWorld->GetCases()->IsLockedUp(4); ui++)

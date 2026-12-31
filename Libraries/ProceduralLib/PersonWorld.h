@@ -23,8 +23,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BehaviourTimetable.h"
 #include "CreatureWorld.h"
 #include "PersonBelongings.h"
+#include "PersonBurglaries.h"
 #include "PersonCases.h"
 #include "PersonCouples.h"
+#include "PersonCrimes.h"
 #include "PersonFeuds.h"
 #include "PersonFights.h"
 #include "PersonGangs.h"
@@ -32,10 +34,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonHouseholds.h"
 #include "PersonHurt.h"
 #include "PersonInquiries.h"
+#include "PersonJobs.h"
 #include "PersonLending.h"
 #include "PersonLosing.h"
 #include "PersonPrison.h"
 #include "PersonStandOffs.h"
+#include "PersonStealing.h"
 #include "PersonTasks.h"
 #include "PersonWeapons.h"
 #include "PersonWork.h"
@@ -228,182 +232,6 @@ DATA_OF_FIXED_WIDTH(SPerson, 20);
 #define POST_NO_WORKPLACE	0xffff
 
 
-//What somebody means to do, or is at, that they could be taken up for.
-enum ECrimeKind
-{
-	CRM_Mugging,
-	CRM_ShopTheft,
-	CRM_Burglary,
-	CRM_CarTheft,
-	CRM_Protection,	//A town says when.
-	CRM_Revenge,	//For somebody of their gang.  SCrime::uiWhat is how many times it's gone to and fro.
-	CRM_PickPocket,	//Of somebody whom they walk up to, or are by already (CRS_At).
-	CRM_HomeRobbery,	//Those from here on are an SJob's and not an SCrime's.
-	CRM_BankRobbery,
-
-	CRM_Num,
-};
-
-
-enum ECrimeState
-{
-	CRS_Going,		//They've made up their mind.
-	CRS_At,			//They're at it.
-	CRS_Away,		//It's done, or has come to nothing, and they're getting away.
-	CRS_Refused,	//Whoever was to be robbed won't have it.
-	CRS_Chased,		//It's done, and somebody runs after them.
-};
-
-
-//How somebody gets in where they've no business.
-enum EWayIn
-{
-	WI_None,
-	WI_Code,		//They were told it once.
-	WI_Open,		//Whoever went out last didn't lock up, or there's no lock.
-	WI_Watched,		//They'd seen it pressed.
-	WI_Forced,		//Which can be heard.
-};
-
-
-struct SCrime
-{
-	SPlace	sPlace;			//Where it's done, for what isn't done to a person.
-	uint16	uiWho;
-	uint16	uiWith;			//Who looks out for them, or BEHAVIOUR_NONE.
-	uint16	uiAgainst;		//BEHAVIOUR_NONE if it isn't done to one person.
-	uint16	uiWhat;			//The town's number for what they're after.
-	uint16	uiUntil;		//They let it be if they haven't got to it by then.
-	uint16	uiHow;			//They got in, an EWayIn.
-	uint8	uiKind;			//ECrimeKind.
-	uint8	uiState;		//ECrimeState.
-
-	void	Init(uint8 uiSetKind);
-};
-
-DATA_OF_FIXED_WIDTH(SCrime, 18);
-
-
-//What somebody does in a job that several do together.
-enum EJobPart
-{
-	JP_Leads,
-	JP_Covers,		//Goes in as well.
-	JP_LooksOut,
-	JP_Drives,
-
-	JP_Num,
-};
-
-
-enum EJobState
-{
-	JS_Watched,		//One of them looks on for some days.  The rest are chosen after that.
-	JS_Gathers,		//They meet by the door.
-	JS_GoesIn,
-	JS_At,
-	JS_Away,
-};
-
-
-//What they go to a home for.
-enum EJobWhy
-{
-	JW_Cash,
-	JW_Ornament,
-	JW_Unpaid,		//Somebody there won't pay for their shop to be left alone.
-};
-
-
-struct SJobHand
-{
-	uint16	uiWho;	//BEHAVIOUR_NONE for nobody.
-	uint8	uiPart;	//EJobPart.
-	uint8	uiPad;
-};
-
-
-#define JOB_HANDS			6
-#define JOB_CAR_HOLDS		3		//How many of the first of them get away in it, besides who drives.
-#define JOB_STEP_WAITS		1		//Which step of a crew's task they wait for the others in,
-#define JOB_STEP_DRIVEN		3		//which whoever drives waits in,
-#define JOB_STEP_BY_CAR		5		//and in which for the car, if there's one.
-
-
-struct SJob
-{
-	SPlace		sPlace;		//Where it's done.
-	uint16		uiWhat;		//The town's number for what that is.
-	uint16		uiAgainst;	//BEHAVIOUR_NONE if it isn't done to one person.
-	uint16		uiUntil;	//When its state's over.
-	uint16		uiCar;		//That they get away in, or BEHAVIOUR_NONE.
-	uint16		uiDay;		//The first that they'd do it on, if it's watched.
-	uint8		uiKind;		//ECrimeKind.
-	uint8		uiState;	//EJobState.
-	uint8		uiGang;
-	uint8		uiWhy;		//EJobWhy.
-	uint8		uiHow;		//They got in, an EWayIn.
-	uint8		uiTries;	//Days that it's been put off.
-	SJobHand	asHands[JOB_HANDS];
-
-	void		Init(uint8 uiSetKind);
-	bool		Add(uint16 uiWho, uint8 uiPart);
-	uint8		NumHands(void) const;
-	SJobHand*	Find(uint16 uiWho);
-	uint16		GetHand(uint8 uiPart) const;
-};
-
-
-//Somebody who was robbed not long ago.
-struct SRobbed
-{
-	uint16	uiWho;
-	uint16	uiHousehold;
-	uint16	uiDay;
-	uint16	uiKind;			//ECrimeKind.
-	uint16	uiHow;			//Somebody got into their home, an EWayIn, until they've come back to it.
-	uint16	uiNotices;		//The minutes until they find out what's gone from their pocket, or 0 once they have.
-	uint16	uiBy;			//Who had it, if nobody saw that, or BEHAVIOUR_NONE.
-};
-
-DATA_OF_FIXED_WIDTH(SRobbed, 14);
-
-
-//Something that was, by whoever took it last.
-struct SStolenThing
-{
-	uint32	uiItem;
-	uint16	uiBy;			//BEHAVIOUR_NONE once they're gone.
-	uint16	uiFrom;			//Whose it was, or BEHAVIOUR_NONE
-	uint16	uiShop;			//if it was a shop's, by the town's number for that.
-	uint16	uiDay;
-};
-
-DATA_OF_FIXED_WIDTH(SStolenThing, 12);
-
-
-//Somebody whom the police have caught.
-struct SCrimeRecord
-{
-	uint16	uiWho;
-	uint16	uiDay;			//The last time,
-	uint8	uiCase;			//what it was for, an ECaseKind,
-	uint8	uiTimes;		//and how often it's been.
-};
-
-DATA_OF_FIXED_WIDTH(SCrimeRecord, 6);
-
-
-#define CMK_Crime		0x01	//They mean to do something, or look out for somebody who does.
-#define CMK_Robbed		0x02	//They were, not long ago,
-#define CMK_Unsafe		0x04	//and still feel it.
-#define CMK_Loot		0x08	//They've something at home that they stole and mean to sell.
-#define CMK_Prison		0x10	//They're in it, or
-#define CMK_Visits		0x20	//are to see somebody there today.
-#define CMK_Job			0x40	//They're in on one with others.
-#define CMK_Awake		0x80	//They were held up in their own home, and sleep badly.
-
-
 #define POLICE_STRENGTH		255		//Enough over the last to break in on it.
 
 #define PENSION				260		//A week, for each who's old.
@@ -462,13 +290,6 @@ DESTRUCTABLE(CPersonWorld);
 protected:
 	CArrayTemplate<SPerson>		masPeople;
 	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
-	CArrayTemplate<SCrime>		masCrimes;
-	CArrayTemplate<SRobbed>		masRobbed;
-	CArrayTemplate<SCrimeRecord>	masRecords;
-	CArrayTemplate<SStolenThing>	masStolen;
-	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
-	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
-	CArrayTemplate<SJob>		masJobs;
 	Ptr<CHouseholds>			mpHouseholds;
 	CPersonHurt*				mpcHurt;
 	CPersonLending*				mpcLending;
@@ -485,6 +306,10 @@ protected:
 	CPersonWork*				mpcWork;
 	CPersonCases*				mpcCases;
 	CPersonStandOffs*			mpcStandOffs;
+	CPersonCrimes*				mpcCrimes;
+	CPersonStealing*			mpcStealing;
+	CPersonBurglaries*			mpcBurglaries;
+	CPersonJobs*				mpcJobs;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -511,6 +336,10 @@ public:
 	CPersonWork*		GetWork(void);
 	CPersonCases*		GetCases(void);
 	CPersonStandOffs*	GetStandOffs(void);
+	CPersonCrimes*		GetCrimes(void);
+	CPersonStealing*	GetStealing(void);
+	CPersonBurglaries*	GetBurglaries(void);
+	CPersonJobs*		GetJobs(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -548,32 +377,9 @@ public:
 	virtual uint32		FindOffer(uint16 uiWho, uint16 uiTask);
 	virtual uint16		FindCompanion(uint16 uiWho);
 	virtual uint16		GetWashPrice(uint16 uiWho);
-	virtual bool		FindJob(SJob* psDest);
-	virtual bool		FindJobCrew(SJob* psJob);
-	virtual bool		IsCarForJob(SJob* psJob);
-	virtual bool		IsJobOn(SJob* psJob);
-	virtual uint8		OpenForJob(SJob* psJob);
-	virtual void		JobGoesIn(SJob* psJob);
-	virtual void		JobIsAway(SJob* psJob);
-	virtual void		FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest);
-	virtual void		TakeForJob(SJob* psJob);
-	virtual bool		StartJobCar(uint16 uiWho);
-	size				NumCrewJobs(void) const;
-	SJob*				GetCrewJob(size uiJob);
-	SJob*				FindJobOf(uint16 uiWho);
-	void				BeginJob(SJob* psJob);
-	uint16				GetHeldHome(SJob* psJob);
-	bool				SleepsBadly(uint16 uiWho);
 	virtual uint16		FindDetective(SPlace sTo);
-	virtual bool		FindCrime(SCrime* psDest);
-	virtual bool		MayBeRobbed(uint16 uiWho);
-	virtual void		SlipAway(uint16 uiWho, uint16 uiFrom);
-	virtual bool		IsInTown(uint16 uiWho);
 	virtual uint16		FindKeeper(SCrime* psCrime, bool* pbGuard);
 	virtual uint32		FindShelfOf(uint16 uiShop);
-	virtual uint8		FindWayIn(SCrime* psCrime);
-	virtual uint16		FindWhoHears(SCrime* psCrime);
-	virtual void		MakeSafe(uint16 uiWhat, uint16 uiHow);
 	virtual uint16		GetRunThere(uint16 uiWho, SPlace sTo);
 	virtual bool		MayFight(uint16 uiWho);
 	virtual bool		MayPair(uint16 uiWho, uint16 uiOther);
@@ -602,19 +408,14 @@ public:
 	virtual void		HasLeft(uint16 uiWho, uint16 uiHeir);
 	virtual void		HasCome(uint16 uiWho, uint16 uiFirst);
 	virtual void		NameDead(uint16 uiWho, SDead* psDead);
-	void				ShareWithGang(uint16 uiWho, uint16 uiMoney);
-	bool				IsFreeForCrime(uint16 uiWho);
 	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
 	virtual bool		FindStation(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
 	virtual bool		IsCarToSell(uint16 uiHousehold);
 	virtual bool		IsTimeToBuyCar(uint16 uiHousehold);
 	virtual bool		SellCar(uint16 uiWho);
-	virtual uint8		StartCar(SCrime* psCrime);
-	virtual bool		AskProtection(SCrime* psCrime);
 	virtual bool		IsCarToFetch(uint16 uiHousehold);
 	virtual bool		TakeCarBack(uint16 uiWho);
-	void				AddRobbed(uint16 uiWho, uint8 uiKind);
 	virtual bool		BuyCar(uint16 uiWho);
 	virtual void		ThingsChanged(uint16 uiHousehold);
 	virtual bool		IsBroken(uint32 uiItem);
@@ -624,25 +425,6 @@ public:
 	virtual void		HomeTraded(uint16 uiDwelling, int32 iMoney);
 	virtual bool		IsLoanToBeHad(uint16 uiHousehold, int32 iMoney);
 	virtual void		ShutOut(uint16 uiWho, uint16 uiHousehold);
-
-	size				NumCrimes(void) const;
-	SCrime*				GetCrime(size uiCrime);
-	SCrime*				FindCrimeBy(uint16 uiWho);
-	bool				IsAimedAt(uint16 uiWho);
-	void				BeginCrime(SCrime* psCrime);
-	uint8				GetProneness(uint16 uiWho);
-	size				NumRobbed(void) const;
-	SRobbed*			GetRobbed(size uiRobbed);
-	bool				IsRobbedLately(uint16 uiWho);
-	bool				FeelsUnsafe(uint16 uiWho);
-	SCrimeRecord*		FindRecord(uint16 uiWho);
-	bool				IsRunAfter(uint16 uiWho);
-	bool				IsEverybodyOut(uint16 uiHousehold);
-	bool				IsLookingOut(SCrime* psCrime);
-	size				NumStolen(void) const;
-	SStolenThing*		GetStolen(size uiStolen);
-	SStolenThing*		FindStolen(uint32 uiItem);
-	void				AddStolen(uint32 uiItem, uint16 uiBy, uint16 uiFrom, uint16 uiShop);
 
 	bool				IsDead(uint16 uiWho);
 	bool				IsGone(uint16 uiWho);
@@ -670,9 +452,6 @@ public:
 	void				ChangeHome(uint16 uiWho, uint16 uiHousehold);
 	void				BringBabies(uint16 uiHousehold);
 	void				AddFamily(uint16 uiWho);
-	bool				IsCrimeMarked(uint16 uiWho, uint8 uiMark);
-	void				MarkCrime(uint16 uiWho, uint8 uiMark);
-	void				UnmarkCrime(uint16 uiWho, uint8 uiMark);
 	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
 	bool				MoveTo(uint16 uiHousehold, uint16 uiDwelling);
 	bool				IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMost);
@@ -682,15 +461,9 @@ public:
 	bool				IsChildOf(uint16 uiChild, uint16 uiWho);
 	int32				GetShare(uint16 uiWho);
 	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
-	void				DropStolen(uint32 uiItem);
-	uint32				FindLoot(uint16 uiWho);
 	virtual bool		IsRegistered(uint32 uiItem);
-	bool				IsBusyWithLaw(uint16 uiWho);
-	void				Stalk(uint16 uiWho);
-	uint8				AddRecord(uint16 uiWho, uint8 uiCase);
-	bool				Sentence(SCase* psCase);
-	void				RunAfter(uint16 uiWho);
-	void				GiveBackStolen(uint16 uiBy, bool bOnThem);
+	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
+	bool				Unpack(uint16 uiWho);
 
 protected:
 	virtual void		NewTopics(void);
@@ -726,8 +499,6 @@ protected:
 	void				FindMoney(uint16 uiWho, SWant* psWant);
 	void				FindBank(uint16 uiWho, SWant* psWant);
 	void				FindCar(uint16 uiWho, SWant* psWant);
-	bool				TakeCar(SCrime* psCrime);
-	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	void				WantThing(uint16 uiWho, SWant* psWant);
@@ -736,69 +507,9 @@ protected:
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
 	void				Claim(uint16 uiWho);
 
-	void				MarkCrimes(void);
-	void				PassCrimes(void);
-	bool				PassCrime(SCrime* psCrime);
-	bool				IsCrimeDue(uint8 uiKind);
-	bool				TryCrime(uint8 uiKind);
-	void				FindCrimeWant(uint16 uiWho, SWant* psWant);
-	bool				DoCrime(uint16 uiWho, const STaskStep* psStep);
-	bool				HoldUp(SCrime* psCrime);
-	bool				RobThem(SCrime* psCrime);
-	bool				TakeSmall(uint16 uiWho, uint16 uiFrom);
-	bool				PickPocket(SCrime* psCrime);
-	void				PickInPassing(SCrime* psCrime);
-	bool				TakeFromPocket(uint16 uiWho, uint16 uiFrom);
-	bool				PocketCash(uint16 uiWho, uint16 uiFrom);
-	bool				PocketThing(uint16 uiWho, uint16 uiFrom);
-	uint32				FindInPocket(uint16 uiWho);
-	bool				IsSeenPicking(uint16 uiWho, uint16 uiFrom);
-	void				PassPicked(void);
-	void				Fine(uint16 uiWho, uint16 uiFine);
-	void				ForgetCrimes(uint16 uiWho);
-
-	void				PassStolen(void);
-	uint32				FindUnderCoat(uint32 uiShelf);
-	bool				TakeUnpaid(SCrime* psCrime);
-	void				GiveUpOn(uint16 uiWho);
-	void				TakeBack(uint16 uiWho, uint16 uiFrom);
-	bool				IsAtHomeOf(uint32 uiItem, uint16 uiWho);
-	bool				IsForSale(uint32 uiItem);
-	bool				IsToSell(SStolenThing* psStolen);
-	bool				SellStolen(uint16 uiWho);
-	void				PutBackStolen(SStolenThing* psStolen, uint16 uiBy);
-	void				ForgetStolen(uint16 uiWho);
-
-	uint16				GetBurgled(SCrime* psCrime);
-	uint16				FindAnyoneIn(uint16 uiHousehold);
-	bool				OpenUp(SCrime* psCrime);
-	bool				Ransack(SCrime* psCrime);
-	int32				TakeDearest(SCrime* psCrime, uint32 uiHolder, uint8 uiSize, int32 iMost);
-	int32				TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, uint32 uiHolder, uint8 uiSize, int32 iMost);
-	void				ShareLoot(SCrime* psCrime, uint16 uiMoney);
-	bool				IsWalkedInOn(SCrime* psCrime);
-	void				PassBurgled(void);
-	uint16				FindWhoStoleFrom(uint16 uiHousehold, uint16 uiDay);
-
 	void				LeaveAll(uint16 uiWho);
 	void				ForgetTies(uint16 uiWho);
 	void				SettleDebts(SCreatureTie* psTie, uint16 uiWho);
-	bool				TryJob(uint8 uiKind);
-	void				FindJobWant(uint16 uiWho, SWant* psWant);
-	bool				IsEnoughOfJob(uint16 uiWho, uint16 uiTask);
-	bool				KeepCrew(SJob* psJob);
-	bool				PassWatch(SJob* psJob);
-	void				MarkCrew(SJob* psJob);
-	bool				IsCrewByCar(SJob* psJob);
-	bool				IsReadyForJob(uint16 uiWho);
-	bool				GoInTogether(SJob* psJob);
-	bool				MayBeHeldUp(uint16 uiWho);
-	void				HoldEverybody(SJob* psJob);
-	void				ShareJob(SJob* psJob, int32 iMoney);
-	void				GetAwayWithIt(SJob* psJob);
-	bool				PassJob(SJob* psJob);
-	void				PassJobs(void);
-	void				ForgetJobs(uint16 uiWho);
 	uint16				FindHeir(uint16 uiWho);
 	void				HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers);
 	void				LeaveBehind(uint16 uiWho);
@@ -816,7 +527,6 @@ protected:
 	void				Arrive(uint16 uiWho);
 
 	bool				Buy(uint16 uiWho);
-	bool				Unpack(uint16 uiWho);
 	void				AddLitter(uint16 uiWho);
 	void				Drop(uint16 uiWho);
 	void				PickUpLitter(uint16 uiWho);

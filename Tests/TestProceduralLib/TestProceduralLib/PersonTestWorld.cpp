@@ -132,6 +132,7 @@ void CPersonTestWorld::NewTopics(void)
 	mpcGrief = NewMalloc<CPersonTestGrief>();
 	mpcWork = NewMalloc<CPersonTestWork>();
 	mpcCases = NewMalloc<CPersonTestCases>();
+	mpcBurglaries = NewMalloc<CPersonTestBurglaries>();
 	CPersonWorld::NewTopics();
 }
 
@@ -579,9 +580,9 @@ bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 bool CPersonTestWorld::IsThingFor(uint16 uiWho, uint8 uiThing) { return uiThing < TEST_CROWN; }
 uint32 CPersonTestWorld::FindShelf(SPlace sPlace) { return muiShelf; }
 uint32 CPersonTestWorld::FindShelfOf(uint16) { return muiShelf; }
-uint8 CPersonTestWorld::FindWayIn(SCrime*) { return muiWayIn; }
-uint16 CPersonTestWorld::FindWhoHears(SCrime*) { return muiHears; }
-void CPersonTestWorld::MakeSafe(uint16, uint16) { muiMadeSafe++; }
+uint8 CPersonTestBurglaries::FindWayIn(SCrime*) { return ((CPersonTestWorld*)mpcWorld)->muiWayIn; }
+uint16 CPersonTestBurglaries::FindWhoHears(SCrime*) { return ((CPersonTestWorld*)mpcWorld)->muiHears; }
+void CPersonTestBurglaries::MakeSafe(uint16, uint16) { ((CPersonTestWorld*)mpcWorld)->muiMadeSafe++; }
 void CPersonTestWorld::ThingsChanged(uint16 uiHousehold) { muiChanges++; }
 
 
