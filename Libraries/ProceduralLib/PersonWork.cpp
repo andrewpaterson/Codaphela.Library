@@ -40,7 +40,7 @@
 #define WAIT_STRENGTH	90
 #define NO_CHOICE		20		//Of a need: they see to it whatever time it is.
 #define RISE_SOONER		40		//Minutes before they set off that they get up.
-#define NIGHT_SOONER	390		//Minutes before they get up that they go to bed, if that's sooner than they would.
+#define NIGHT_SOONER	360		//Minutes before they get up that they go to bed, if that's sooner than they would.
 #define LATE_MOST		45		//Minutes after them that nothing's said about,
 #define AWAY_MOST		200		//and that they can be away in the middle of them,
 #define EARLY_LEFT		60		//or be gone before the end.
@@ -55,7 +55,7 @@
 #define WORK_STRENGTH	70		//Of looking for some.
 #define DAY_BEGINS		(5 * 60)	//The hours that a post begins at for someone to sleep at night.
 #define DAY_BEGUN		(12 * 60)
-#define NIGHT_BEGINS	(23 * 60)
+#define NIGHT_BEGINS	(24 * 60)
 #define NIGHT_AFTER		120			//Minutes after work that the others' nights begin.
 #define DRESS_MINUTES	4			//At the wardrobe.
 #define NEARER_DAYS		5			//How often those who go far to work ask for a post that's nearer.

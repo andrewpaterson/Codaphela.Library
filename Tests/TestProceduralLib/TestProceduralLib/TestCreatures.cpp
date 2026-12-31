@@ -21,12 +21,18 @@ static void TestCreatureNeeds(void)
 	AssertTrue(GetCreatureFall(CN_Company, CAG_Grown, uiScales) < GetCreatureFall(CN_Company, CAG_Grown, 0));
 	AssertInt(0, GetCreatureFall(CN_Safety, CAG_Grown, uiScales));
 
+	//Six hours of an ordinary bed's 240 in eight make up for a day, and a child needs more.
+	AssertInt(6 * 240 / 8, 18 * GetCreatureFall(CN_Tiredness, CAG_Grown, 0));
+	AssertInt(6 * 240 / 8, 18 * GetCreatureFall(CN_Tiredness, CAG_Teen, 0));
+	AssertInt(6 * 240 / 8, 18 * GetCreatureFall(CN_Tiredness, CAG_Old, 0));
+	AssertInt(16, GetCreatureFall(CN_Tiredness, CAG_Child, 0));
+
 	//A night goes past midnight, is an owl's later, and a child's sooner.
-	AssertFalse(IsCreaturesNight(CAG_Grown, 0, 22 * 60 + 59));
-	AssertTrue(IsCreaturesNight(CAG_Grown, 0, 23 * 60));
-	AssertTrue(IsCreaturesNight(CAG_Grown, 0, 6 * 60 + 29));
-	AssertFalse(IsCreaturesNight(CAG_Grown, 0, 6 * 60 + 30));
-	AssertFalse(IsCreaturesNight(CAG_Grown, NIGHT_OWL, 24 * 60 - 1));
+	AssertFalse(IsCreaturesNight(CAG_Grown, 0, 24 * 60 - 1));
+	AssertTrue(IsCreaturesNight(CAG_Grown, 0, 0));
+	AssertTrue(IsCreaturesNight(CAG_Grown, 0, 6 * 60 + 14));
+	AssertFalse(IsCreaturesNight(CAG_Grown, 0, 6 * 60 + 15));
+	AssertFalse(IsCreaturesNight(CAG_Grown, NIGHT_OWL, 2 * 60 - 1));
 	AssertTrue(IsCreaturesNight(CAG_Grown, NIGHT_OWL, 8 * 60));
 	AssertTrue(IsCreaturesNight(CAG_Child, 0, 20 * 60));
 

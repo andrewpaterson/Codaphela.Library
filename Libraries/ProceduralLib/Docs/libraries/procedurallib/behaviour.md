@@ -193,7 +193,8 @@ whoever's at a farewell.
 Nobody does anything about one that's less urgent than [`NEED_BOTHER`].
 
 Tiredness counts for more in someone's night and for much less in their day ([`GetTirednessUrgency`]), so they sleep at
-night and only nap if they're worn out. A night's hours are by age, and an owl's are later ([`IsCreaturesNight`]).
+night and only nap if they're worn out. A night's hours are by age, and an owl's are later ([`IsCreaturesNight`]). Whoever's
+grown, a teenager or old needs six hours' sleep a day in an ordinary bed, and a child a little over eight.
 
 Safety doesn't fall. It's how safe the place they're in is ([`CCreatureWorld::GetPlaceSafety`]), less if one they avoid
 is near. When it's low they get away or go home, whatever they were doing.
