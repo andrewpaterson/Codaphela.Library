@@ -349,7 +349,7 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 		{
 			return IsFree(uiWho) ? ST_Free : ST_Doing;
 		}
-		if (bDone && ((psStep->uiFlags & TS_FREES) != 0))
+		if (bDone && ((psStep->uiFlags & TS_FREES) != 0) && (psDoing->sWant.uiOffer != ITEM_NONE))
 		{
 			pcWorld->GetOffers()->Leave(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow());
 		}

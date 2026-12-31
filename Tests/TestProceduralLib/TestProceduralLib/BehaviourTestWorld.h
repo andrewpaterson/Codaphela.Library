@@ -37,6 +37,7 @@ enum ETestTask
 	TT_Sleep,
 	TT_Watch,
 	TT_Run,
+	TT_Change,
 	TT_Num,
 };
 

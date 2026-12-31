@@ -474,6 +474,22 @@ static void TestBehaviourStepsSetOff(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A step that leaves the offer to anyone is as good without one.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsFrees(void)
+{
+	STestHome	sHome;
+
+	sHome.Init();
+	AssertTrue(sHome.Begin(0, TT_Change, 90, ITEM_NONE));
+	AssertInt(ST_Done, sHome.Pass(0, 5));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Saved half way through a meal, and finished by whoever reads it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -536,6 +552,7 @@ void TestBehaviourSteps(void)
 	TestBehaviourStepsSeen();
 	TestBehaviourStepsTicks();
 	TestBehaviourStepsSetOff();
+	TestBehaviourStepsFrees();
 	TestBehaviourStepsSaved();
 
 	ORoot()->RemoveAll();
