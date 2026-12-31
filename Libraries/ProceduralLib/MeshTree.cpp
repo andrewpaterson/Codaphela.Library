@@ -89,6 +89,10 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 	MESH_FLOWER_PARAMETERS
 
 	{ "Row apart",		MMPK_Float,	MMPU_None,		0.0,	200.0,						0.0,	NULL,	0,	true },
+	{ "Clip height",	MMPK_Float,	MMPU_None,		0.0,	200.0,						0.0,	NULL,	0,	true },
+	{ "Clip width",		MMPK_Float,	MMPU_None,		2.0,	200.0,						10.0,	NULL,	0,	true },
+	{ "Clip taper",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.0,	NULL,	0,	true },
+	{ "Clip round",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.0,	NULL,	0,	true },
 };
 
 
@@ -149,6 +153,10 @@ bool CMeshTree::KeepsSetting(int32 iSetting)
 	case MTS_LeafFaces:
 	case MTS_FlowerFaces:
 	case MTS_Row:
+	case MTS_ClipHigh:
+	case MTS_ClipWide:
+	case MTS_ClipTaper:
+	case MTS_ClipRound:
 		return true;
 	default:
 		return false;
@@ -193,6 +201,10 @@ void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 	psGrowth->fShade = Setting(MTS_Shade);
 	psGrowth->fShed = Setting(MTS_Shed);
 	psGrowth->iBudYears = WholeSetting(MTS_BudYears);
+	psGrowth->sClip.fHigh = Setting(MTS_ClipHigh) * Setting(MTS_Joint);
+	psGrowth->sClip.fOut = Setting(MTS_ClipWide) * Setting(MTS_Joint) * 0.5f;
+	psGrowth->sClip.fTaper = Setting(MTS_ClipTaper);
+	psGrowth->sClip.fRound = Setting(MTS_ClipRound);
 	psGrowth->sSun.Point(Setting(MTS_SunAround) * MESH_TREE_DEGREES, Setting(MTS_SunHeight) * MESH_TREE_DEGREES, Setting(MTS_Sun));
 }
 

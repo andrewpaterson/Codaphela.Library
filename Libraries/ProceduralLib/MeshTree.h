@@ -89,6 +89,10 @@ enum EMeshTreeSetting
 	MTS_FlowerFaces,
 
 	MTS_Row,  //0 for a stand.
+	MTS_ClipHigh,  //0 for one that isn't clipped.
+	MTS_ClipWide,
+	MTS_ClipTaper,
+	MTS_ClipRound,
 
 	MTS_NumSettings,
 };

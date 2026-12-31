@@ -47,6 +47,22 @@ cell and in a pyramid of cells under it, each layer wider by a cell each way and
 
 [`CGrowth::AddShade`] has something else shade the plant.
 
+## Clipping
+
+A plant may be clipped each year to a shape ([`SGrowthClip`]), as a hedge is (2026-12-31). It's a block over the ground,
+so high and so far out from the outermost planted. It may be narrower at the top (`fTaper`) and have round edges
+(`fRound`).
+
+- A year begins with cutting it back to two lengths of stem inside the shape. The buds at each cut wake, and the shoots
+  that year stop at the shape. So what's seen of a hedge is new growth, with leaves on it, however old it is.
+- Shade is from above, and by that alone the sides are bare low down. So a clipped plant has four more grids, each
+  looked at from one side. A joint has the light from above or from its lightest side, whichever is more.
+- It grows half as much again in a year that it's cut. Otherwise there isn't enough for all the buds that wake.
+- A branch with next to no light is shed, the end of a stem too, so dead wood doesn't fill the inside.
+- What's cut doesn't count to how thick its stem is, as as much grows again each year.
+
+A plant with few buds at a joint, or one that's too young to have reached the shape, doesn't fill it.
+
 ## Surroundings
 
 [`CSurroundings`] holds meshes about the plant, placed in its space. A plant given them ([`CGrowth::SetSurroundings`])

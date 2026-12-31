@@ -83,6 +83,10 @@ The strips are baked from upright tubes of those thicknesses.
 | Trees | how many are planted, grown together so that each has what light the others leave |
 | Spread | how far from the first the others may stand, in lengths of stem |
 | Row apart | how far apart they stand in a row, in lengths of stem; 0 for a stand without rows |
+| Clip height | how high they're [clipped](growth.md#clipping) each year, in lengths of stem; 0 for not at all |
+| Clip width | how wide, from side to side of one plant |
+| Clip taper | how much of the width is gone at the top |
+| Clip round | how round the edges are: 1 is as round as there's room for |
 | Sun, Sun around, Sun height | the sun's share of the light and where it is ([growth](growth.md#light)) |
 | Leaves, Leaf years | how many are round each joint, and how many years' stems have them |
 | Leaf size | in joints' lengths, so a larger tree has larger leaves |
@@ -95,10 +99,10 @@ leaf's. No face is of the leaf slot itself.
 
 A row is along x with its middle where the tree is, and is how a hedge is planted. About as far apart as one plant goes
 out from its trunk, 6 to 10 lengths of stem for the bushes, they grow into each other. Those inside a row have less
-light than the two at its ends, so they grow up and across it more than along it. Nothing trims a row to a hedge's shape
-yet.
+light than the two at its ends, so they grow up and across it more than along it. Clipped, they're a hedge with flat
+sides, and one plant by itself is a block.
 
-What's grown is kept until a setting of the wood's changes. So placing a texture on the tree, or giving it another kind
+What's grown is kept until a setting of the wood's, the row's or the clipping's changes. So placing a texture on the tree, or giving it another kind
 of leaf, doesn't grow it again. Coarse, it's grown the same and is tubes all through, with half as many sides and a
 quarter as many leaves.
 

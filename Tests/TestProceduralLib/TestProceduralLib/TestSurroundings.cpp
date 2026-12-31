@@ -393,9 +393,20 @@ void TestSurroundingsRow(void)
 	pTree->SetParameterValue(MTS_Trees, 4);
 	AssertInt(4, TestSurroundingsStand(pTree, aiLengths, &fNearest));
 	AssertDouble(-1.5 * 6 * 0.09, pTree->GetGrowth()->GetPoint(0)->sPosition.x, 4);
+	pTree->SetParameterValue(MTS_Row, 10);
+	AssertInt(4, TestSurroundingsStand(pTree, aiLengths, &fNearest));
+	AssertDouble(10 * 0.09, fNearest, 4);
+	pTree->SetParameterValue(MTS_ClipHigh, 5);
+	pTree->SetParameterValue(MTS_ClipWide, 6);
+	AssertInt(4, TestSurroundingsStand(pTree, aiLengths, &fNearest));
+	for (u = 0; u < pTree->GetGrowth()->NumPoints(); u++)
+	{
+		psPoint = pTree->GetGrowth()->GetPoint(u);
+		AssertTrue((psPoint->sPosition.y < 5.01f * 0.09f) && (fabsf(psPoint->sPosition.z) < 3.01f * 0.09f));
+	}
 
 	pTree->UsePreset(3);
-	AssertDouble(6.0, pTree->GetParameterValue(MTS_Row), 6);
+	AssertDouble(10.0, pTree->GetParameterValue(MTS_Row), 6);
 
 	pSurroundings = OTMalloc<CSurroundings>();
 	TestSurroundingsAdd(pSurroundings, TestSurroundingsWall());

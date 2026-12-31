@@ -92,10 +92,11 @@ CStems* CMeshGrown::GetStems(void) { return &mcStems; }
 bool CMeshGrown::Grow(void)
 {
 	SGrowth	sGrowth;
+	float64	afSettings[MESH_GROWN_SETTINGS];
 	size	uiSize;
 
-	uiSize = GetGrown()->iLeaves * sizeof(float64);
-	if (mbGrown && (memcmp(mafGrown, mafSettings, uiSize) == 0))
+	uiSize = GetWoodSettings(afSettings) * sizeof(float64);
+	if (mbGrown && (memcmp(mafGrown, afSettings, uiSize) == 0))
 	{
 		return true;
 	}
@@ -110,9 +111,31 @@ bool CMeshGrown::Grow(void)
 		return false;
 	}
 	MakeStems();
-	memcpy(mafGrown, mafSettings, uiSize);
+	memcpy(mafGrown, afSettings, uiSize);
 	mbGrown = true;
 	return true;
+}
+
+
+int32 CMeshGrown::GetWoodSettings(float64* pafDest)
+{
+	int32	iNumSettings;
+	int32	iLeaves;
+	int32	iNum;
+	int32	i;
+
+	GetParameters(&iNumSettings);
+	iLeaves = GetGrown()->iLeaves;
+	iNum = 0;
+	for (i = 0; i < iNumSettings; i++)
+	{
+		if ((i < iLeaves) || (i >= iLeaves + MGS_NumSettings))
+		{
+			pafDest[iNum] = mafSettings[i];
+			iNum++;
+		}
+	}
+	return iNum;
 }
 
 

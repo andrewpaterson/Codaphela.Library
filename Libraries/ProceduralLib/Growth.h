@@ -28,6 +28,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define GROWTH_MOST_BUDS	8		//The most buds a joint may have.
 #define GROWTH_MOST_POINTS	200000	//It grows no more once it has as many.
+#define GROWTH_SIDES		4
 
 
 //How a climber holds on.  What it holds is its surroundings, and the ground.
@@ -38,6 +39,18 @@ struct SGrowthClimb
 	float32	fRise;  //How strongly those that hold go up what they hold, or down if it's below 0.
 	float32	fHang;  //How strongly a shoot in the air bends down.
 	float32	fReach;  //How far off a shoot turns to something to hold, in lengths of stem.
+};
+
+
+//The shape a plant is clipped to each year, as a hedge is: a block over the ground, round all that are planted.
+struct SGrowthClip
+{
+	float32	fHigh;  //0 for a plant that isn't clipped, which has no use for the rest.
+	float32	fOut;  //How far out from the outermost planted it goes, at the ground.
+	float32	fTaper;  //0 to 1: how much of that is gone at the top.
+	float32	fRound;  //0 to 1: how round its edges are, from none to as round as there's room for.
+
+	bool	IsInside(SFloat32Vec3* psOut, float32 fBack) const;  //psOut is how far it is out from the outermost planted, x and z not below 0.  With fBack off each side.
 };
 
 
@@ -63,6 +76,7 @@ struct SGrowth
 
 	SSurroundingsSun	sSun;  //Which matters only through what's in its way.
 	SGrowthClimb		sClimb;
+	SGrowthClip			sClip;
 
 	void	Init(void);  //A broad tree of the temperate kind.
 };
@@ -118,6 +132,9 @@ typedef CArrayLargeTemplate<SGrowthFlow>	CArrayGrowthFlow;
 //- a bud that has enough grows a shoot of so many lengths, which bends to the light and up or down;
 //- a branch that has too little light for its size is shed.
 //
+//One that's clipped (SGrowthClip) is first cut back to a little inside its shape, and the buds at each cut wake.  Its shoots go no farther out than the
+//shape, so what's seen of it is that year's.
+//
 //So what shape it has comes of where there was light, and one beside another plant grows away from it.  Meshes about it (SetSurroundings) shade
 //it too, and a shoot that would go into one turns along it, or stops.
 //
@@ -138,9 +155,13 @@ protected:
 	CArrayGrowthPoint	masPoints;
 	CArrayGrowthFlow	masFlows;  //One for each point.
 	CGrowthShade		mcShade;
+	CGrowthShade		macSides[GROWTH_SIDES];  //The same looked at from each side, for one that's clipped.  Its up is out of that side.
 	int32				miYear;
 	int32				miNumbers;  //Given so far.
 	float32				mfGround;  //The height of the lowest planted: nothing grows under it.
+	SFloat32Vec3		msLeast;  //The box round all that are planted.
+	SFloat32Vec3		msMost;
+	bool				mbCut;  //This year.
 	CSurroundings*		mpcSurroundings;  //NULL for none.
 
 public:
@@ -161,7 +182,13 @@ public:
 protected:
 	void			GrowYear(void);
 	void			GatherLight(void);
+	bool			Clip(void);  //False if there was nothing to cut.
+	void			OutOfPlanted(SFloat32Vec3* psDest, SFloat32Vec3* psPosition);  //What SGrowthClip has.
+	float32			GetSideLight(SFloat32Vec3* psPosition);
+	void			Shade(SFloat32Vec3* psPosition, int32 iTimes);
+	bool			IsClear(SFloat32Vec3* psPosition, float32 fBack);  //Of being clipped.
 	bool			Shed(void);
+	bool			Remove(void);  //What has bShed.
 	void			ShareGrowth(void);
 	void			GrowShoots(void);
 	void			GrowShoot(int32 iFrom, int32 iBud, float32 fShare);
