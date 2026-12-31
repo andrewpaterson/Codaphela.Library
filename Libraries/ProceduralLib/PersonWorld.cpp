@@ -1226,7 +1226,7 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 	}
 	else
 	{
-		uiFor = (uint8)((psWant->uiTask == PTA_Farewell) ? PDR_Mourning : (IsOutdoors(uiWho, psWant) ? GetStreetDress(uiWho) : PDR_Home));
+		uiFor = (psWant->uiTask == PTA_Farewell) ? (uint8)PDR_Mourning : (IsOutdoors(uiWho, psWant) ? GetStreetDress(uiWho) : (uint8)PDR_Home);
 	}
 	if ((uiFor == psPerson->uiDress) || (!bPost && (uiFor != PDR_Mourning) && IsDressForOut(psPerson->uiDress)))
 	{
