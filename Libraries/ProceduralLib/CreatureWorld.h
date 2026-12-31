@@ -134,11 +134,11 @@ public:
 	void				FindWantOf(uint16 uiWho, SWant* psWant);
 	void				Decide(uint16 uiWho);
 	bool				Begin(uint16 uiWho, const SWant* psWant);
+	bool				IsNearby(uint16 uiWho, uint16 uiOther);
 
 protected:
 	virtual void		PassMinute(uint16 uiWho);
 	void				SetSafety(uint16 uiWho);
-	bool				IsNearby(uint16 uiWho, uint16 uiOther);
 	virtual bool		StartTurn(uint16 uiWho);
 	virtual void		EndTurn(uint16 uiWho);
 	bool				IsToDecide(uint16 uiWho);

@@ -159,7 +159,7 @@ uint8 CPersonHurt::GetCause(uint16 uiWho)
 // Not while they're where nobody could come to them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonHurt::CanGoDown(uint16 uiWho) { return !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->IsFighting(uiWho); }
+bool CPersonHurt::CanGoDown(uint16 uiWho) { return !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -354,7 +354,7 @@ uint16 CPersonHurt::FindOneNear(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonHurt::MayHelp(uint16 uiWho)
 {
-	return (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Child) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->IsFighting(uiWho) && !IsHelping(uiWho);
+	return (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Child) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && !IsHelping(uiWho);
 }
 
 

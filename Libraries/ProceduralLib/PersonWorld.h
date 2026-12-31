@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_WORLD_H__
 #include "BehaviourTimetable.h"
 #include "CreatureWorld.h"
+#include "PersonFights.h"
 #include "PersonHouseholds.h"
 #include "PersonHurt.h"
 #include "PersonInquiries.h"
@@ -510,38 +511,7 @@ struct SLeftChild
 DATA_OF_FIXED_WIDTH(SLeftChild, 4);
 
 
-#define FIGHT_STRENGTH		220
 #define POLICE_STRENGTH		255		//Enough over the last to break in on it.
-#define FIGHT_RESENTED		-30
-#define FIGHT_LEAST			8		//Minutes that a fight lasts, with the one that it begins in,
-#define FIGHT_MOST			10		//at least and at most.
-
-
-//Two who are at each other.
-struct SFight
-{
-	uint16	uiWho;			//Began it.
-	uint16	uiOther;
-	uint16	uiParts;		//Whoever's come to pull them apart, or BEHAVIOUR_NONE.
-	uint16	uiBegan;
-	uint16	uiUntil;		//If nobody does.
-	uint16	uiDrew;			//Whoever's shown a weapon, or BEHAVIOUR_NONE.
-};
-
-DATA_OF_FIXED_WIDTH(SFight, 12);
-
-
-//How it is with a fight, and what's come of one that's over.
-enum EFightEnd
-{
-	FE_GoesOn,
-	FE_Broken,		//Something else has one of them, and it's settled nothing.
-	FE_Parted,
-	FE_Spent,
-	FE_BackedOff,	//One showed a weapon, and that was enough for the other.
-	FE_Used,		//It wasn't.
-};
-
 
 #define PENSION				260		//A week, for each who's old.
 #define FOOD_MONEY			(3 * DAYS_IN_WEEK * PRICE_OF_MEAL)	//A week, for each who has no pay and no pension, to cook at home with.
@@ -772,7 +742,6 @@ protected:
 	CArrayTemplate<SPerson>		masPeople;
 	CArrayTemplate<SPost>		masPosts;
 	CArrayTemplate<SCase>		masCases;
-	CArrayTemplate<SFight>		masFights;
 	CArrayTemplate<SCouple>		masCouples;
 	CArrayTemplate<SMove>		masMoves;
 	CArrayTemplate<SLostThing>	masLost;
@@ -798,6 +767,7 @@ protected:
 	CPersonHurt*				mpcHurt;
 	CPersonLending*				mpcLending;
 	CPersonInquiries*			mpcInquiries;
+	CPersonFights*				mpcFights;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -812,6 +782,7 @@ public:
 	CPersonHurt*		GetHurt(void);
 	CPersonLending*		GetLending(void);
 	CPersonInquiries*	GetInquiries(void);
+	CPersonFights*		GetFights(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -862,11 +833,6 @@ public:
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
 	SCase*				GetCase(uint8 uiCase);
-	bool				StartFight(uint16 uiWho, uint16 uiOther);
-	size				NumFights(void) const;
-	SFight*				GetFight(size uiFight);
-	SFight*				FindFightOf(uint16 uiWho);
-	bool				IsFighting(uint16 uiWho);
 	size				NumCouples(void) const;
 	SCouple*			GetCouple(size uiCouple);
 	SCouple*			FindCouple(uint16 uiWho);
@@ -1093,6 +1059,12 @@ public:
 	int32				GetToSpend(uint16 uiHousehold, bool bGift);
 	bool				IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
+	bool				Threaten(uint16 uiWho, uint16 uiOther);
+	bool				UseWeapon(uint16 uiWho, uint16 uiOn);
+	bool				Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar);
+	void				TakeAim(uint16 uiWho, uint16 uiAt);
+	void				RunFrom(uint16 uiWho, uint16 uiOther);
+	bool				IsAngryAtIt(uint16 uiWho);
 
 protected:
 	virtual void		NewTopics(void);
@@ -1229,27 +1201,9 @@ protected:
 	void				Claim(uint16 uiWho);
 
 	void				FindTrouble(uint16 uiWho, SWant* psWant);
-	void				FindFight(uint16 uiWho, SWant* psWant);
-	void				GoFor(uint16 uiWho, uint16 uiThem);
-	bool				BeginFight(uint16 uiWho, uint16 uiOther);
-	bool				FightBack(uint16 uiWho, uint16 uiAgainst);
-	void				PassFights(void);
-	uint8				PassFight(SFight* psFight);
-	bool				DrawIn(SFight* psFight);
-	uint16				GetOtherIn(SFight* psFight, uint16 uiWho);
-	void				SettleFight(SFight* psFight, uint8 uiEnd);
-	void				WinFight(uint16 uiWho, uint16 uiWorse);
-	bool				IsParted(SFight* psFight);
-	void				CallParter(SFight* psFight);
-	uint16				FindParter(uint16 uiWho, uint16 uiOther);
-	uint16				HurtOne(uint16 uiWho, uint16 uiOther);
-	bool				Threaten(uint16 uiWho, uint16 uiOther);
-	bool				UseWeapon(uint16 uiWho, uint16 uiOn);
 	void				HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHit);
-	bool				Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar);
 	void				AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDefence);
 	bool				IsDefending(uint16 uiWho, uint16 uiOn);
-	void				TakeAim(uint16 uiWho, uint16 uiAt);
 	bool				IsArmoured(uint16 uiWho, uint8 uiWeapon);
 	void				TakeWeapons(uint16 uiWho, uint8 uiKind);
 	virtual bool		IsRegistered(uint32 uiItem);
@@ -1274,7 +1228,6 @@ protected:
 	void				DressForDuty(uint16 uiWho);
 	void				HearShot(uint16 uiWho, uint16 uiAt);
 	void				TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear);
-	void				RunFrom(uint16 uiWho, uint16 uiOther);
 	bool				FindPolice(uint16 uiWho, SWant* psWant);
 	bool				IsCalled(uint16 uiWho);
 	bool				IsComingFor(SCase* psCase);
@@ -1395,7 +1348,6 @@ protected:
 	void				EaseSorrow(uint16 uiWho, uint8 uiBy);
 	bool				IsTimeFor(SSorrow* psSorrow, uint16 uiTask);
 	bool				DrinksItOff(uint16 uiWho);
-	bool				IsAngryAtIt(uint16 uiWho);
 	bool				SitsAndGrieves(uint16 uiWho);
 	bool				IsSleepless(uint16 uiWho);
 	void				FindGrief(uint16 uiWho, SWant* psWant);

@@ -173,6 +173,7 @@
     <ClInclude Include="PersonHurt.h" />
     <ClInclude Include="PersonLending.h" />
     <ClInclude Include="PersonInquiries.h" />
+    <ClInclude Include="PersonFights.h" />
     <ClInclude Include="PersonWorld.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />

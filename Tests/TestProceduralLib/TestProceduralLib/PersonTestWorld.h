@@ -126,7 +126,6 @@ public:
 	using CPersonWorld::HasTimeFor;
 	using CPersonWorld::PassDay;
 	using CPersonWorld::FindTrouble;
-	using CPersonWorld::BeginFight;
 	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;

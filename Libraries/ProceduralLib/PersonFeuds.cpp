@@ -222,7 +222,7 @@ void CPersonWorld::FaceOff(uint16 uiWho, uint16 uiOther)
 		return;
 	}
 	Resent(uiWho, uiOther, FIGHT_RESENTED, CTR_Fight);
-	if (!bLow && (iLevel >= FIGHTS_FROM) && StartFight(uiWho, uiOther))
+	if (!bLow && (iLevel >= FIGHTS_FROM) && GetFights()->Start(uiWho, uiOther))
 	{
 		AddHeat(uiGang, uiTheirs, HEAT_FIGHT);
 		psFeud = FindFeud(uiGang, uiTheirs);
@@ -267,7 +267,7 @@ void CPersonWorld::JoinIn(uint16 uiWho, uint16 uiOther)
 		{
 			return;
 		}
-		if (StartFight(uiMine, uiTheirs))
+		if (GetFights()->Start(uiMine, uiTheirs))
 		{
 			*mauiFaced.Get(uiMine) = muiNow;
 			*mauiFaced.Get(uiTheirs) = muiNow;
@@ -471,7 +471,7 @@ bool CPersonWorld::Avenge(SCrime* psCrime, uint16 uiWho)
 	}
 	if (GetWeapon(uiWho) == WE_None)
 	{
-		return StartFight(uiWho, uiThem);
+		return GetFights()->Start(uiWho, uiThem);
 	}
 	if (!UseWeapon(uiWho, uiThem))
 	{

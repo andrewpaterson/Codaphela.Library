@@ -122,7 +122,6 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	}
 	masPosts.Init();
 	masCases.Init();
-	masFights.Init();
 	masCouples.Init();
 	masMoves.Init();
 	masLost.Init();
@@ -171,6 +170,7 @@ void CPersonWorld::NewTopics(void)
 	mpcHurt = (mpcHurt == NULL) ? NewMalloc<CPersonHurt>() : mpcHurt;
 	mpcLending = (mpcLending == NULL) ? NewMalloc<CPersonLending>() : mpcLending;
 	mpcInquiries = (mpcInquiries == NULL) ? NewMalloc<CPersonInquiries>() : mpcInquiries;
+	mpcFights = (mpcFights == NULL) ? NewMalloc<CPersonFights>() : mpcFights;
 }
 
 
@@ -184,10 +184,12 @@ void CPersonWorld::MakeTopics(void)
 	mpcHurt = NULL;
 	mpcLending = NULL;
 	mpcInquiries = NULL;
+	mpcFights = NULL;
 	NewTopics();
 	mpcHurt->Init(this);
 	mpcLending->Init(this);
 	mpcInquiries->Init(this);
+	mpcFights->Init(this);
 }
 
 
@@ -198,6 +200,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcFights);
 	SafeKill(mpcInquiries);
 	SafeKill(mpcLending);
 	SafeKill(mpcHurt);
@@ -214,6 +217,7 @@ bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 	ReturnOnFalse(mpcHurt->Write(pcFile));
 	ReturnOnFalse(mpcLending->Write(pcFile));
 	ReturnOnFalse(mpcInquiries->Write(pcFile));
+	ReturnOnFalse(mpcFights->Write(pcFile));
 	return true;
 }
 
@@ -228,6 +232,7 @@ bool CPersonWorld::ReadTopics(CFileReader* pcFile)
 	ReturnOnFalse(mpcHurt->Read(pcFile));
 	ReturnOnFalse(mpcLending->Read(pcFile));
 	ReturnOnFalse(mpcInquiries->Read(pcFile));
+	ReturnOnFalse(mpcFights->Read(pcFile));
 	return true;
 }
 
@@ -243,7 +248,6 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SPerson>, masPeople);
 	U_Unknown(CArrayTemplate<SPost>, masPosts);
 	U_Unknown(CArrayTemplate<SCase>, masCases);
-	U_Unknown(CArrayTemplate<SFight>, masFights);
 	U_Unknown(CArrayTemplate<SCouple>, masCouples);
 	U_Unknown(CArrayTemplate<SMove>, masMoves);
 	U_Unknown(CArrayTemplate<SLostThing>, masLost);
@@ -268,6 +272,7 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcHurt);
 	U_Pointer(mpcLending);
 	U_Pointer(mpcInquiries);
+	U_Pointer(mpcFights);
 	M_Pointer(mpHouseholds);
 }
 
@@ -300,7 +305,6 @@ void CPersonWorld::Free(void)
 	masLost.Kill();
 	masMoves.Kill();
 	masCouples.Kill();
-	masFights.Kill();
 	masCases.Kill();
 	masPosts.Kill();
 	masPeople.Kill();
@@ -319,7 +323,6 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masPeople.Write(pcFile));
 	ReturnOnFalse(masPosts.Write(pcFile));
 	ReturnOnFalse(masCases.Write(pcFile));
-	ReturnOnFalse(masFights.Write(pcFile));
 	ReturnOnFalse(masCouples.Write(pcFile));
 	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && masStolen.Write(pcFile) && mauiCrimesDue.Write(pcFile));
 	ReturnOnFalse(masPrisoners.Write(pcFile) && masLeftChildren.Write(pcFile));
@@ -340,7 +343,6 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masPeople.Read(pcFile));
 	ReturnOnFalse(masPosts.Read(pcFile));
 	ReturnOnFalse(masCases.Read(pcFile));
-	ReturnOnFalse(masFights.Read(pcFile));
 	ReturnOnFalse(masCouples.Read(pcFile));
 	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && masStolen.Read(pcFile) && mauiCrimesDue.Read(pcFile));
 	ReturnOnFalse(masPrisoners.Read(pcFile) && masLeftChildren.Read(pcFile));
@@ -362,6 +364,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonFights* CPersonWorld::GetFights(void) { return mpcFights; }
 CPersonInquiries* CPersonWorld::GetInquiries(void) { return mpcInquiries; }
 CPersonLending* CPersonWorld::GetLending(void) { return mpcLending; }
 CPersonHurt* CPersonWorld::GetHurt(void) { return mpcHurt; }
@@ -441,7 +444,7 @@ void CPersonWorld::NextMinute(void)
 	PassJobs();
 	PassCrimes();
 	PassPrison();
-	PassFights();
+	GetFights()->Pass();
 	PassLosing();
 	PassLost();
 	GetLending()->Pass();
@@ -1636,11 +1639,11 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	}
 	if ((uiTask == PTA_Fight) || (uiTask == PTA_FightBack))
 	{
-		return !IsFighting(uiWho);
+		return !GetFights()->IsFighting(uiWho);
 	}
 	if (uiTask == PTA_Part)
 	{
-		return !IsFighting(GetThem(uiWho));
+		return !GetFights()->IsFighting(GetThem(uiWho));
 	}
 	if (IsStandTask(uiTask))
 	{
@@ -2154,3 +2157,50 @@ bool CPersonWorld::IsLawKept(SPlace, uint8) { return true; }
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::LooksAway(uint16, uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it could come to a fight with them, as they are now.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::MayFight(uint16 uiWho)
+{
+	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they'd stand up to somebody who goes for them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::HasNerve(uint16 uiWho)
+{
+	return (GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Bold) == SS_First) || (GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Calm) == SS_Second);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of 100 who come off worse, and aren't parted, how many don't get up, for a world where people are badly hurt.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonWorld::GetBeatenOf(void) { return 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They've had enough.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::RunFrom(uint16 uiWho, uint16 uiOther)
+{
+	SWant	sWant;
+
+	sWant.Init(CTA_Leave, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, uiOther);
+	if (mpSteps->BreakIn(this, uiWho, &sWant))
+	{
+		mpSteps->Begin(this, uiWho, &sWant);
+	}
+}

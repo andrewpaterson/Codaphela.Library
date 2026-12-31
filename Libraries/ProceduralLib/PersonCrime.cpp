@@ -412,7 +412,7 @@ bool CPersonWorld::IsFreeForCrime(uint16 uiWho)
 	{
 		return false;
 	}
-	if (IsAsleep(uiWho) || IsWorking(uiWho) || IsFighting(uiWho) || IsDue(uiWho, 0) || IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (GetHeld(uiWho) != BEHAVIOUR_NONE))
+	if (IsAsleep(uiWho) || IsWorking(uiWho) || GetFights()->IsFighting(uiWho) || IsDue(uiWho, 0) || IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (GetHeld(uiWho) != BEHAVIOUR_NONE))
 	{
 		return false;
 	}
@@ -486,7 +486,7 @@ bool CPersonWorld::MayBeRobbed(uint16 uiWho)
 {
 	uint8	uiDress;
 
-	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->uiLife != CLF_Well) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || IsAsleep(uiWho) || IsHome(uiWho) || IsFighting(uiWho) || IsLockedUp(uiWho))
+	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->uiLife != CLF_Well) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || IsAsleep(uiWho) || IsHome(uiWho) || GetFights()->IsFighting(uiWho) || IsLockedUp(uiWho))
 	{
 		return false;
 	}
@@ -514,7 +514,7 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 	}
 	if (psCrime->uiState == CRS_Refused)
 	{
-		return !StartFight(psCrime->uiAgainst, psCrime->uiWho);
+		return !GetFights()->Start(psCrime->uiAgainst, psCrime->uiWho);
 	}
 	if ((psCrime->uiState == CRS_Chased) && (mpSteps->Get(psCrime->uiAgainst)->sWant.uiTask != PTA_RunAfter))
 	{

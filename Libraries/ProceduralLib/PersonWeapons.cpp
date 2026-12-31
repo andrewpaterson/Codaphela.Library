@@ -447,7 +447,7 @@ void CPersonWorld::HearShot(uint16 uiWho, uint16 uiAt)
 		}
 		bNear = GetShotFar(uiWho, uiOther) <= FRIGHT_NEAR;
 		iFar = bNear ? 0 : GetHeardFar(uiWho, uiOther);
-		if ((iFar > FRIGHT_FAR) || (!bNear && (Random(0, 99) >= FRIGHT_FAR_RUNS)) || IsLeftAlone(uiOther) || IsAsleep(uiOther) || IsLockedUp(uiOther) || IsInCare(uiOther) || IsFighting(uiOther) || !MayTakeFright(uiOther))
+		if ((iFar > FRIGHT_FAR) || (!bNear && (Random(0, 99) >= FRIGHT_FAR_RUNS)) || IsLeftAlone(uiOther) || IsAsleep(uiOther) || IsLockedUp(uiOther) || IsInCare(uiOther) || GetFights()->IsFighting(uiOther) || !MayTakeFright(uiOther))
 		{
 			continue;
 		}

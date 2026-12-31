@@ -197,13 +197,13 @@ static void TestShown(void)
 		pWorld = MakeArmedWorld(uiSeed, WE_Pistol, 0);
 		pWorld->SetPlace(5, pWorld->GetCreature(5)->sHome);
 		AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0));
-		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->IsFighting(4)); ui++)
+		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->GetFights()->IsFighting(4)); ui++)
 		{
 			pWorld->NextMinute();
 			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
 		}
-		AssertFalse(pWorld->IsFighting(0));
+		AssertFalse(pWorld->GetFights()->IsFighting(0));
 		sSeen.iHurt += (pWorld->GetHurt()->Find(0) != NULL) ? 1 : 0;
 		sSeen.iKilled += pWorld->IsDead(0) ? 1 : 0;
 		sSeen.iRan += (pWorld->GetTaskOf(0) == CTA_Leave) ? 1 : 0;
@@ -238,9 +238,9 @@ static void TestInHand(void)
 		pWorld = MakeArmedWorld(uiSeed, WE_Knife, 0);
 		pWorld->SetPlace(5, pWorld->GetCreature(5)->sHome);
 		AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0));
-		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->IsFighting(4)); ui++)
+		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->GetFights()->IsFighting(4)); ui++)
 		{
-			AssertInt(WE_None, pWorld->IsFighting(4) ? pWorld->GetInHand(4) : (uint8)WE_None);
+			AssertInt(WE_None, pWorld->GetFights()->IsFighting(4) ? pWorld->GetInHand(4) : (uint8)WE_None);
 			pWorld->NextMinute();
 			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
@@ -354,7 +354,7 @@ static void TestBeaten(void)
 		pWorld->SetPlace(5, pWorld->GetCreature(5)->sHome);
 		pWorld->muiBeatenOf = ((uiSeed & 1) != 0) ? 30 : 0;
 		AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0));
-		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->IsFighting(4)); ui++)
+		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->GetFights()->IsFighting(4)); ui++)
 		{
 			pWorld->NextMinute();
 			pWorld->GetSteps()->TakeTurn(&pWorld, 4);

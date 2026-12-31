@@ -1548,17 +1548,17 @@ static uint16 PassFight(CPersonTestWorld* pcWorld, bool* pbParted)
 		pcWorld->GetSteps()->TakeTurn(pcWorld, 4);
 		pcWorld->GetSteps()->TakeTurn(pcWorld, 0);
 		pcWorld->GetSteps()->TakeTurn(pcWorld, 5);
-		if (pcWorld->IsFighting(4))
+		if (pcWorld->GetFights()->IsFighting(4))
 		{
-			AssertTrue(pcWorld->IsFighting(0));
+			AssertTrue(pcWorld->GetFights()->IsFighting(0));
 			AssertInt(PTA_FightBack, pcWorld->GetTaskOf(0));
-			*pbParted |= pcWorld->FindFightOf(4)->uiParts == 5;
+			*pbParted |= pcWorld->GetFights()->FindOf(4)->uiParts == 5;
 			uiMinutes++;
 		}
 		else if (uiMinutes > 0)
 		{
-			AssertFalse(pcWorld->IsFighting(0));
-			AssertSize(0, pcWorld->NumFights());
+			AssertFalse(pcWorld->GetFights()->IsFighting(0));
+			AssertSize(0, pcWorld->GetFights()->Num());
 			return uiMinutes;
 		}
 	}
@@ -1701,10 +1701,10 @@ static void TestPeopleSaved(void)
 	pWorld = OPNMalloc<CPersonTestWorld>(BEHAVIOUR_FILE_NAME, (uint32)3);
 	ORoot()->Add(pWorld);
 	pWorld->Pass(900);
-	AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0) && pWorld->BeginFight(4, 0));
+	AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0) && pWorld->GetFights()->Begin(4, 0));
 	WriteBehaviourFile(pWorld);
 	pWorld->Pass(1500);
-	AssertSize(0, pWorld->NumFights());
+	AssertSize(0, pWorld->GetFights()->Num());
 	uiBefore = SumUpPeople(&pWorld);
 	pWorld = NULL;
 	RestartObjects();
@@ -1717,8 +1717,8 @@ static void TestPeopleSaved(void)
 	gcObjects.AddConstructor<CStepQueue>();
 	pWorld = ReadBehaviourFile();
 	AssertInt(3, pWorld->GetHouseholds()->NumHouseholds());
-	AssertSize(1, pWorld->NumFights());
-	AssertTrue(pWorld->IsFighting(0) && pWorld->IsFighting(4));
+	AssertSize(1, pWorld->GetFights()->Num());
+	AssertTrue(pWorld->GetFights()->IsFighting(0) && pWorld->GetFights()->IsFighting(4));
 	pWorld->Pass(1500);
 	AssertInt(uiBefore, SumUpPeople(&pWorld));
 }

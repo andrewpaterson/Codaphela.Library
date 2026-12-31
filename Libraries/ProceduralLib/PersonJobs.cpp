@@ -276,7 +276,7 @@ void CPersonWorld::FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayBeHeldUp(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiAge >= CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsLockedUp(uiWho) && !IsFighting(uiWho) && (FindJobOf(uiWho) == NULL);
+	return (GetCreature(uiWho)->uiAge >= CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho) && (FindJobOf(uiWho) == NULL);
 }
 
 

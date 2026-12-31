@@ -204,7 +204,7 @@ void CPersonWorld::Chase(uint16 uiWho)
 	uiThem = psDoing->sWant.sReason.uiWho;
 	if (psDoing->sWant.uiTask == PTA_Fight)
 	{
-		GoFor(uiWho, uiThem);
+		GetFights()->GoFor(uiWho, uiThem);
 		return;
 	}
 	if ((psDoing->sWant.uiTask == PTA_Mug) || (psDoing->sWant.uiTask == PTA_PickPocket) || (psDoing->sWant.uiTask == PTA_Avenge))
@@ -255,7 +255,7 @@ void CPersonWorld::FindTrouble(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	FindFight(uiWho, psWant);
+	GetFights()->FindWant(uiWho, psWant);
 }
 
 
@@ -282,7 +282,7 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	{
 		return (FindCaseOf(uiThem, CS_Caught)->uiMove != CM_Fetched) || BeginMove(FindCaseOf(uiThem, CS_Caught));		//They may be on the way already.
 	}
-	if ((psStep->uiAct == PAC_Hit) && IsFighting(uiWho))
+	if ((psStep->uiAct == PAC_Hit) && GetFights()->IsFighting(uiWho))
 	{
 		return true;
 	}
@@ -293,7 +293,7 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	switch (psStep->uiAct)
 	{
 	case PAC_Hit:
-		return BeginFight(uiWho, uiThem);
+		return GetFights()->Begin(uiWho, uiThem);
 	case PAC_Catch:
 		return Catch(uiWho, uiThem);
 	default:

@@ -261,7 +261,7 @@ bool CPersonWorld::MayStand(SCase* psCase)
 	uint16	uiWho;
 
 	uiWho = psCase->uiWho;
-	return (psCase->uiState == CS_Sent) && IsHeavyWeapon(GetWeapon(uiWho)) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && !IsInCare(uiWho) && !IsFighting(uiWho) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) &&
+	return (psCase->uiState == CS_Sent) && IsHeavyWeapon(GetWeapon(uiWho)) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && !IsInCare(uiWho) && !GetFights()->IsFighting(uiWho) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) &&
 		(GetPerson(psCase->uiOfficer)->uiDress != PDR_Enforcer) && (GetShotFar(psCase->uiOfficer, uiWho) <= STAND_FAR) && MayBeCaught(uiWho) && MayTakeFright(uiWho) && MayTakeFright(psCase->uiOfficer);
 }
 
@@ -481,7 +481,7 @@ void CPersonWorld::KeepAway(uint16 uiFrom)
 			continue;
 		}
 		uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
-		if ((uiTask != CTA_Leave) && (uiTask != PTA_GetDown) && !IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsInCare(uiWho) && !IsFighting(uiWho) && MayTakeFright(uiWho))
+		if ((uiTask != CTA_Leave) && (uiTask != PTA_GetDown) && !IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsInCare(uiWho) && !GetFights()->IsFighting(uiWho) && MayTakeFright(uiWho))
 		{
 			TakeFright(uiWho, uiFrom, true);
 		}
