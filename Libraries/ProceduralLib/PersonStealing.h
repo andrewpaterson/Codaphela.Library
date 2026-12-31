@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_STEALING_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "PersonCrimes.h"
+#include "PersonTopic.h"
 
 
 //Something that was, by whoever took it last.
@@ -37,23 +38,18 @@ struct SStolenThing
 DATA_OF_FIXED_WIDTH(SStolenThing, 12);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //What's been stolen and by whom: taking it from a shop, who runs after them, and what becomes of it.  The things are the item store's.
-class CPersonStealing
+class CPersonStealing : public CPersonTopic
 {
 protected:
-	CPersonWorld*					mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SStolenThing>	masStolen;
 
 public:
-	void			Init(CPersonWorld* pcWorld);
-	void			Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	bool			IsRunAfter(uint16 uiWho);
 	size			Num(void) const;
@@ -68,7 +64,6 @@ public:
 	bool			TakeUnpaid(SCrime* psCrime);
 	bool			IsToSell(SStolenThing* psStolen);
 	bool			Sell(uint16 uiWho);
-	void			Forget(uint16 uiWho);
 	bool			IsAtHomeOf(uint32 uiItem, uint16 uiWho);
 	bool			IsForSale(uint32 uiItem);
 	uint16			FindWhoStoleFrom(uint16 uiHousehold, uint16 uiDay);

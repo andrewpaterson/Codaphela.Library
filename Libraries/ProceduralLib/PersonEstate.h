@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_ESTATE_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
+#include "PersonTopic.h"
 
 
 //Somebody who died here.  Their number may be somebody else's by now.
@@ -46,24 +47,20 @@ DATA_OF_FIXED_WIDTH(SDead, 20);
 
 
 struct SHurt;
-struct SCreatureTie;
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
 
 
 //Who's died and who has what was theirs, whom the children who are left go to, who goes away for good, and who comes in their place.
-class CPersonEstate
+class CPersonEstate : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SDead>	masDead;	//Everybody who's died, the first first.
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	virtual void	HasGone(uint16 uiWho);
 	virtual bool	FindStation(uint16 uiWho, SPlace* psDest);
@@ -85,8 +82,6 @@ protected:
 	virtual bool	FindOutside(uint16 uiDwelling, SPlace* psDest);
 	void			LeaveAll(uint16 uiWho);
 	void			ForgetTies(uint16 uiWho);
-	void			SettleDebts(SCreatureTie* psTie, uint16 uiWho);
-	void			LeaveBehind(uint16 uiWho);
 	void			PutAwayCarried(uint16 uiWho);
 	void			GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir);
 	void			EndHousehold(uint16 uiHousehold, uint16 uiInto);

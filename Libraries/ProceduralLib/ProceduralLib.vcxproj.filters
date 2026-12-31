@@ -345,6 +345,9 @@
     <ClCompile Include="PersonWork.cpp">
       <Filter>Source\Behaviour\Person\Work</Filter>
     </ClCompile>
+    <ClCompile Include="PersonTopic.cpp">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClCompile>
     <ClCompile Include="PersonWorld.cpp">
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClCompile>
@@ -636,6 +639,9 @@
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonHomes.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonTopic.h">
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonWorld.h">

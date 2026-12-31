@@ -48,7 +48,7 @@
 //////////////////////////////////////////////////////////////////////////
 void CPersonFights::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masFights.Init();
 }
 
@@ -61,7 +61,7 @@ void CPersonFights::Init(CPersonWorld* pcWorld)
 void CPersonFights::Kill(void)
 {
 	masFights.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 

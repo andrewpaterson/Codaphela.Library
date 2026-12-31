@@ -128,14 +128,14 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 //////////////////////////////////////////////////////////////////////////
 void CPersonTestWorld::NewTopics(void)
 {
-	mpcHurt = NewMalloc<CPersonTestHurt>();
-	mpcGrief = NewMalloc<CPersonTestGrief>();
-	mpcWork = NewMalloc<CPersonTestWork>();
-	mpcCases = NewMalloc<CPersonTestCases>();
-	mpcBurglaries = NewMalloc<CPersonTestBurglaries>();
-	mpcWeapons = NewMalloc<CPersonTestWeapons>();
-	mpcBelongings = NewMalloc<CPersonTestBelongings>();
-	mpcEstate = NewMalloc<CPersonTestEstate>();
+	NewTopic<CPersonTestHurt>(PTO_Hurt);
+	NewTopic<CPersonTestGrief>(PTO_Grief);
+	NewTopic<CPersonTestWork>(PTO_Work);
+	NewTopic<CPersonTestCases>(PTO_Cases);
+	NewTopic<CPersonTestBurglaries>(PTO_Burglaries);
+	NewTopic<CPersonTestWeapons>(PTO_Weapons);
+	NewTopic<CPersonTestBelongings>(PTO_Belongings);
+	NewTopic<CPersonTestEstate>(PTO_Estate);
 	CPersonWorld::NewTopics();
 }
 

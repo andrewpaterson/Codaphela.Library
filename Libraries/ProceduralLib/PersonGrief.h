@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //What somebody who's gone was to whoever grieves for them, those they grieve for longest first.
@@ -77,27 +78,25 @@ struct SKeepsake
 DATA_OF_FIXED_WIDTH(SKeepsake, 8);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
 struct SCouple;
 struct SDead;
 
 
 //Those who are sad and for whom, what they do about it and what others do for them, and what they keep of somebody's who has died.
-class CPersonGrief
+class CPersonGrief : public CPersonTopic
 {
 protected:
-	CPersonWorld*				mpcWorld;		//Who they are.  It has this.
 	CArrayTemplate<SSorrow>		masSorrows;		//Everybody's who grieves.
 	CArrayTemplate<SKeepsake>	masKeepsakes;
 	CArrayTemplate<uint8>		mauiSadness;	//By person, the depth of the deepest of their sorrows.  Not saved.
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
+	void			BeNew(uint16 uiWho) override;
 
 	virtual bool	FindSpot(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool	FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest);
@@ -113,7 +112,6 @@ public:
 	void			Add(uint16 uiWho, uint16 uiFor, uint16 uiDead, uint8 uiKind);
 	void			GrieveFor(uint16 uiDead);
 	void			GrieveParting(SCouple* psCouple, uint16 uiGoes);
-	void			Forget(uint16 uiWho, bool bNew);
 	void			Ease(uint16 uiWho, uint8 uiBy);
 	bool			DrinksItOff(uint16 uiWho);
 	bool			SitsAndGrieves(uint16 uiWho);

@@ -262,6 +262,35 @@ enum EMoneyWith
 };
 
 
+//What goes on between people, each a class of its own, in the order that they forget somebody who's gone.
+enum EPersonTopic
+{
+	PTO_Work,
+	PTO_Couples,
+	PTO_Cases,
+	PTO_Stealing,
+	PTO_Crimes,
+	PTO_Prison,
+	PTO_Estate,
+	PTO_Lending,
+	PTO_Losing,
+	PTO_Gangs,
+	PTO_Inquiries,
+	PTO_Jobs,
+	PTO_Grief,
+	PTO_Hurt,
+	PTO_Fights,
+	PTO_Feuds,
+	PTO_Belongings,
+	PTO_Weapons,
+	PTO_StandOffs,
+	PTO_Burglaries,
+	PTO_Homes,
+
+	PTO_Num,
+};
+
+
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -271,27 +300,7 @@ DESTRUCTABLE(CPersonWorld);
 protected:
 	CArrayTemplate<SPerson>		masPeople;
 	Ptr<CHouseholds>			mpHouseholds;
-	CPersonHurt*				mpcHurt;
-	CPersonLending*				mpcLending;
-	CPersonInquiries*			mpcInquiries;
-	CPersonFights*				mpcFights;
-	CPersonPrison*				mpcPrison;
-	CPersonGangs*				mpcGangs;
-	CPersonFeuds*				mpcFeuds;
-	CPersonGrief*				mpcGrief;
-	CPersonLosing*				mpcLosing;
-	CPersonCouples*				mpcCouples;
-	CPersonBelongings*			mpcBelongings;
-	CPersonWeapons*				mpcWeapons;
-	CPersonWork*				mpcWork;
-	CPersonCases*				mpcCases;
-	CPersonStandOffs*			mpcStandOffs;
-	CPersonCrimes*				mpcCrimes;
-	CPersonStealing*			mpcStealing;
-	CPersonBurglaries*			mpcBurglaries;
-	CPersonJobs*				mpcJobs;
-	CPersonEstate*				mpcEstate;
-	CPersonHomes*				mpcHomes;
+	CPersonTopic*				mapcTopics[PTO_Num];	//By EPersonTopic.
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -382,6 +391,8 @@ public:
 	virtual bool		IsLoanToBeHad(uint16 uiHousehold, int32 iMoney);
 	virtual void		ShutOut(uint16 uiWho, uint16 uiHousehold);
 
+	void				Forget(uint16 uiWho);
+	void				BeNew(uint16 uiWho);
 	bool				IsDead(uint16 uiWho);
 	bool				IsGone(uint16 uiWho);
 
@@ -409,6 +420,10 @@ protected:
 	void				KillTopics(void);
 	bool				WriteTopics(CFileWriter* pcFile);
 	bool				ReadTopics(CFileReader* pcFile);
+
+	template<class M>
+	void				NewTopic(EPersonTopic eTopic) { mapcTopics[eTopic] = (mapcTopics[eTopic] == NULL) ? NewMalloc<M>() : mapcTopics[eTopic]; }
+
 	bool				StartTurn(uint16 uiWho) override;
 	void				EndTurn(uint16 uiWho) override;
 	void				PassMinute(uint16 uiWho) override;

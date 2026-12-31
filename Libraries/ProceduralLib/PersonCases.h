@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //What somebody's done that they could be taken up for.
@@ -101,23 +102,18 @@ struct SCase
 DATA_OF_FIXED_WIDTH(SCase, 28);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //What the police know that somebody's done: who saw it and tells them, whom they send, and where whoever did it is kept.
-class CPersonCases
+class CPersonCases : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SCase>	masCases;
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	bool			IsLockedUp(uint16 uiWho);
 	uint8			Num(void);
@@ -149,7 +145,6 @@ public:
 	void			Pass(void);
 	void			TellUnseen(uint16 uiBy, uint16 uiFrom);
 	void			DiedOfIt(uint16 uiWho);
-	void			Forget(uint16 uiWho);
 	void			ForgetSeen(uint16 uiTells, uint16 uiWho);
 	void			Remove(SCase* psCase);
 

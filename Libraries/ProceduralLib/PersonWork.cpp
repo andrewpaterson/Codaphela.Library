@@ -68,7 +68,7 @@
 //////////////////////////////////////////////////////////////////////////
 void CPersonWork::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masPosts.Init();
 }
 
@@ -81,7 +81,7 @@ void CPersonWork::Init(CPersonWorld* pcWorld)
 void CPersonWork::Kill(void)
 {
 	masPosts.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -205,6 +205,14 @@ void CPersonWork::Lose(uint16 uiWho)
 		Fill(uiPost);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWork::Forget(uint16 uiWho) { Lose(uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////

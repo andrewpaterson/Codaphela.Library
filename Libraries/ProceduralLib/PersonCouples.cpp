@@ -69,7 +69,7 @@ static bool IsOfMoney(const SCreatureTie* psTie) { return (psTie->uiKind == PTI_
 //////////////////////////////////////////////////////////////////////////
 void CPersonCouples::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masCouples.Init();
 	masMoves.Init();
 }
@@ -84,7 +84,7 @@ void CPersonCouples::Kill(void)
 {
 	masMoves.Kill();
 	masCouples.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 

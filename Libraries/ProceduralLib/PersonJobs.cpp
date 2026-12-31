@@ -162,7 +162,7 @@ uint16 SJob::GetHand(uint8 uiPart) const
 //////////////////////////////////////////////////////////////////////////
 void CPersonJobs::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masJobs.Init();
 }
 
@@ -175,7 +175,7 @@ void CPersonJobs::Init(CPersonWorld* pcWorld)
 void CPersonJobs::Kill(void)
 {
 	masJobs.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 

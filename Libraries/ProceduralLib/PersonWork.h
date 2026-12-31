@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //A place at work or at school.
@@ -42,23 +43,18 @@ struct SPost
 DATA_OF_FIXED_WIDTH(SPost, 24);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //The posts there are, at work and at school, who has each, and when they've to be there.
-class CPersonWork
+class CPersonWork : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SPost>	masPosts;
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	virtual bool	Write(CFileWriter* pcFile);
-	virtual bool	Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	uint16			Add(SPlace sPlace, const STimetableEntry* psHours, uint16 uiWage, uint8 uiDress, uint8 uiRank);
 	SPost*			Get(uint16 uiPost);

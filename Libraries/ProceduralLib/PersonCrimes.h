@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_CRIMES_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //What somebody means to do, or is at, that they could be taken up for.
@@ -118,17 +119,13 @@ DATA_OF_FIXED_WIDTH(SCrimeRecord, 6);
 
 
 struct SCase;
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
 
 
 //Who means to do what to whom and does it, by themselves or with one who looks out: robbing people, picking their pockets and stealing cars.
 //Who was robbed not long ago, and what the police have already caught somebody at.
-class CPersonCrimes
+class CPersonCrimes : public CPersonTopic
 {
 protected:
-	CPersonWorld*					mpcWorld;		//Who they are.  It has this.
 	CArrayTemplate<SCrime>			masCrimes;
 	CArrayTemplate<SRobbed>			masRobbed;
 	CArrayTemplate<SCrimeRecord>	masRecords;
@@ -136,10 +133,11 @@ protected:
 	CArrayTemplate<uint8>			mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	virtual bool	Find(SCrime* psDest);
 	virtual bool	MayBeRobbed(uint16 uiWho);
@@ -173,7 +171,6 @@ public:
 	bool			Do(uint16 uiWho, const STaskStep* psStep);
 	bool			HoldUp(SCrime* psCrime);
 	void			PickInPassing(SCrime* psCrime);
-	void			Forget(uint16 uiWho);
 	void			Start(void);
 
 protected:

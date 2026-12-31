@@ -21,6 +21,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __PERSON_FEUDS_H__
 #define __PERSON_FEUDS_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "PersonTopic.h"
 
 
 //What two gangs have against each other.
@@ -56,26 +57,22 @@ struct SOwed
 };
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
 struct SCrime;
 
 
 //What gangs have against each other, what comes of it when their people meet, and what's owed for one who was killed.
-class CPersonFeuds
+class CPersonFeuds : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<uint16>	mauiFaced;	//By person, the minute that they last faced one of another gang.
 	CArrayTemplate<SFeud>	masFeuds;
 	CArrayTemplate<SOwed>	masOwed;
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
 
 	size			NumOwed(void) const;
 	SOwed*			GetOwed(size uiOwed);

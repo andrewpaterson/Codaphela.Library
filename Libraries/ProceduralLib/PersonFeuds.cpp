@@ -61,7 +61,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CPersonFeuds::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	mauiFaced.Init();
 	masFeuds.Init();
 	masOwed.Init();
@@ -80,7 +80,7 @@ void CPersonFeuds::Kill(void)
 	masOwed.Kill();
 	masFeuds.Kill();
 	mauiFaced.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 

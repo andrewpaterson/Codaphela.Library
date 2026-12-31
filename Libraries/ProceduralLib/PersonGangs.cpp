@@ -61,7 +61,7 @@ static bool IsNeededWork(uint8 uiDress)
 //////////////////////////////////////////////////////////////////////////
 void CPersonGangs::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masGangs.Init();
 	mauiGangs.Init();
 	mauiGangs.GrowToAtLeastNumElements(pcWorld->NumWhos());
@@ -78,7 +78,7 @@ void CPersonGangs::Kill(void)
 {
 	mauiGangs.Kill();
 	masGangs.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -250,6 +250,14 @@ void CPersonGangs::Leave(uint16 uiWho)
 		ChooseLeader(uiGang);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonGangs::Forget(uint16 uiWho) { Leave(uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////

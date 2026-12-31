@@ -50,7 +50,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CPersonStealing::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masStolen.Init();
 }
 
@@ -63,7 +63,7 @@ void CPersonStealing::Init(CPersonWorld* pcWorld)
 void CPersonStealing::Kill(void)
 {
 	masStolen.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 

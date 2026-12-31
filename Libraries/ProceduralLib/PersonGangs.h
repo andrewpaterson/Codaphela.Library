@@ -21,6 +21,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __PERSON_GANGS_H__
 #define __PERSON_GANGS_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "PersonTopic.h"
 
 
 #define GANG_NONE		0xff
@@ -51,24 +52,19 @@ struct SGang
 DATA_OF_FIXED_WIDTH(SGang, 12);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //The gangs there are, who's in them and who leads.
-class CPersonGangs
+class CPersonGangs : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SGang>	masGangs;
 	CArrayTemplate<uint8>	mauiGangs;	//By person, which they're in, or GANG_NONE.
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	size			Num(void) const;
 	SGang*			Get(size uiGang);

@@ -140,7 +140,7 @@ void SCrime::Init(uint8 uiSetKind)
 //////////////////////////////////////////////////////////////////////////
 void CPersonCrimes::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masCrimes.Init();
 	masRobbed.Init();
 	masRecords.Init();
@@ -163,7 +163,7 @@ void CPersonCrimes::Kill(void)
 	masRecords.Kill();
 	masRobbed.Kill();
 	masCrimes.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -1020,7 +1020,6 @@ void CPersonCrimes::Forget(uint16 uiWho)
 			masRecords.RemoveAt(ui - 1);
 		}
 	}
-	mpcWorld->GetStealing()->Forget(uiWho);
 	MarkAll();
 }
 

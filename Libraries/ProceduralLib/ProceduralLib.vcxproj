@@ -95,6 +95,7 @@
     <ClCompile Include="PersonOutings.cpp" />
     <ClCompile Include="PersonPickPockets.cpp" />
     <ClCompile Include="PersonWork.cpp" />
+    <ClCompile Include="PersonTopic.cpp" />
     <ClCompile Include="PersonWorld.cpp" />
     <ClCompile Include="MeshTree.cpp" />
     <ClCompile Include="MeshPlant.cpp" />
@@ -194,6 +195,7 @@
     <ClInclude Include="PersonJobs.h" />
     <ClInclude Include="PersonEstate.h" />
     <ClInclude Include="PersonHomes.h" />
+    <ClInclude Include="PersonTopic.h" />
     <ClInclude Include="PersonWorld.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />

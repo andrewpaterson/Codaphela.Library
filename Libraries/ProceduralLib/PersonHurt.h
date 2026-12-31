@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_HURT_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //What somebody went down with, or died of.
@@ -73,24 +74,19 @@ struct SHurt
 DATA_OF_FIXED_WIDTH(SHurt, 12);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //Everybody who isn't well enough to do anything, or isn't there any more: who goes down and of what, who's sent to them, and how it ends.
 //By itself nobody's ever badly hurt, and nobody's fetched.
-class CPersonHurt
+class CPersonHurt : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SHurt>	masHurts;	//Everybody who isn't well enough to do anything, or isn't there any more.
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			BeNew(uint16 uiWho) override;
 
 	virtual bool	IsMedicsPost(uint16 uiPost);
 	virtual void	CallHelp(uint16 uiWho);
@@ -111,7 +107,6 @@ public:
 	void			Pass(void);
 	void			TakeAway(uint16 uiWho);
 	uint8			FindFreed(uint16* puiFreed, uint8 uiMost);
-	void			Forget(uint16 uiWho);
 
 protected:
 	virtual uint32	GetOneIn(uint16 uiWho);

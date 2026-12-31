@@ -21,6 +21,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __PERSON_COUPLES_H__
 #define __PERSON_COUPLES_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "PersonTopic.h"
 
 
 enum ECoupleState
@@ -56,24 +57,19 @@ struct SMove
 DATA_OF_FIXED_WIDTH(SMove, 8);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //Who's with whom, from being asked out until they part, and who's moving where.
-class CPersonCouples
+class CPersonCouples : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SCouple>	masCouples;
 	CArrayTemplate<SMove>	masMoves;
 
 public:
-	void		Init(CPersonWorld* pcWorld);
-	void		Kill(void);
-	bool		Write(CFileWriter* pcFile);
-	bool		Read(CFileReader* pcFile);
+	void		Init(CPersonWorld* pcWorld) override;
+	void		Kill(void) override;
+	bool		Write(CFileWriter* pcFile) override;
+	bool		Read(CFileReader* pcFile) override;
+	void		Forget(uint16 uiWho) override;
 
 	size		Num(void) const;
 	SCouple*	Get(size uiCouple);
@@ -104,7 +100,6 @@ public:
 	void		PassMove(uint16 uiWho);
 	bool		Pack(uint16 uiWho);
 	bool		MoveIn(uint16 uiWho);
-	void		Forget(uint16 uiWho);
 
 protected:
 	void		AskOut(uint16 uiWho, uint16 uiOther);

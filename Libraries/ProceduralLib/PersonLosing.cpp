@@ -39,7 +39,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CPersonLosing::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masLost.Init();
 }
 
@@ -52,7 +52,7 @@ void CPersonLosing::Init(CPersonWorld* pcWorld)
 void CPersonLosing::Kill(void)
 {
 	masLost.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -526,7 +526,7 @@ bool CPersonLosing::ThrowOut(uint16 uiWho)
 // They won't be coming for what they've seen any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonLosing::ForgetFinder(uint16 uiWho)
+void CPersonLosing::Forget(uint16 uiWho)
 {
 	size	ui;
 

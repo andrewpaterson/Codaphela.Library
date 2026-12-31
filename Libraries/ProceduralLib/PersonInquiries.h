@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_INQUIRIES_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
+#include "PersonTopic.h"
 
 
 //A killing that the police haven't been told who did.
@@ -37,30 +38,24 @@ struct SInquiry
 };
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //Killings that nobody's told the police who did: a detective asks round for some days, and whoever saw it may say after all.
-class CPersonInquiries
+class CPersonInquiries : public CPersonTopic
 {
 protected:
-	CPersonWorld*				mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SInquiry>	masInquiries;
 
 public:
-	void		Init(CPersonWorld* pcWorld);
-	void		Kill(void);
-	bool		Write(CFileWriter* pcFile);
-	bool		Read(CFileReader* pcFile);
+	void		Init(CPersonWorld* pcWorld) override;
+	void		Kill(void) override;
+	bool		Write(CFileWriter* pcFile) override;
+	bool		Read(CFileReader* pcFile) override;
+	void		Forget(uint16 uiWho) override;
 
 	size		Num(void) const;
 	SInquiry*	Get(size uiInquiry);
 	bool		Ask(uint16 uiDetective);
 	void		Add(uint16 uiWho, uint16 uiAgainst, uint16 uiWitness);
 	bool		IsKeptQuiet(uint16 uiTells, uint16 uiWho);
-	void		Forget(uint16 uiWho);
 	bool		FindToAsk(uint16 uiDetective, SPlace* psDest);
 	void		Pass(void);
 

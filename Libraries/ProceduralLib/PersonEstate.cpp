@@ -34,7 +34,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CPersonEstate::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masDead.Init();
 }
 
@@ -47,7 +47,7 @@ void CPersonEstate::Init(CPersonWorld* pcWorld)
 void CPersonEstate::Kill(void)
 {
 	masDead.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -136,64 +136,37 @@ void CPersonEstate::Die(SHurt* psHurt)
 //////////////////////////////////////////////////////////////////////////
 void CPersonEstate::LeaveAll(uint16 uiWho)
 {
-	size	ui;
-
 	HasLeft(uiWho, FindHeir(uiWho));
-	mpcWorld->GetWork()->Lose(uiWho);
-	for (ui = 0; ui < TIES_EACH; ui++)
-	{
-		SettleDebts(mpcWorld->GetTies()->Get(uiWho, (uint8)ui), uiWho);
-	}
-	mpcWorld->GetCouples()->Forget(uiWho);
-	mpcWorld->GetCases()->Forget(uiWho);
-	mpcWorld->GetCrimes()->Forget(uiWho);
-	mpcWorld->GetPrison()->Forget(uiWho);
-	LeaveBehind(uiWho);
-	mpcWorld->GetGangs()->Leave(uiWho);
-	mpcWorld->GetInquiries()->Forget(uiWho);
-	mpcWorld->GetJobs()->Forget(uiWho);
+	mpcWorld->Forget(uiWho);
 	ForgetTies(uiWho);
-	mpcWorld->GetGrief()->Forget(uiWho, false);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// They feel nothing for anybody any more.  Whoever they were with isn't anybody's partner, and doesn't forget it.
+// They feel nothing for anybody any more, and what friends owed them or they owed friends isn't owed any more.  Whoever they were with isn't
+// anybody's partner, and doesn't forget it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonEstate::ForgetTies(uint16 uiWho)
 {
+	SCreatureTie*	psTie;
 	SCreatureTie*	psBack;
-	uint16			uiPartner;
 	uint8			ui;
 
-	uiPartner = mpcWorld->GetCouples()->GetPartner(uiWho);
-	psBack = (uiPartner != BEHAVIOUR_NONE) ? mpcWorld->GetTies()->Find(uiPartner, uiWho) : NULL;
-	if (psBack != NULL)
-	{
-		psBack->uiKind = PTI_Died;
-	}
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
-		mpcWorld->GetTies()->Get(uiWho, ui)->Init();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What friends owed each other isn't owed any more.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonEstate::SettleDebts(SCreatureTie* psTie, uint16 uiWho)
-{
-	SCreatureTie*	psBack;
-
-	psBack = (psTie->uiWho != BEHAVIOUR_NONE) ? mpcWorld->GetTies()->Find(psTie->uiWho, uiWho) : NULL;
-	if ((psBack != NULL) && ((psBack->uiKind == PTI_Owes) || (psBack->uiKind == PTI_IsOwed)))
-	{
-		psBack->uiKind = PTI_Friend;
+		psTie = mpcWorld->GetTies()->Get(uiWho, ui);
+		psBack = (psTie->uiWho != BEHAVIOUR_NONE) ? mpcWorld->GetTies()->Find(psTie->uiWho, uiWho) : NULL;
+		if ((psBack != NULL) && (psTie->uiKind == CTI_Partner))
+		{
+			psBack->uiKind = PTI_Died;
+		}
+		else if ((psBack != NULL) && ((psBack->uiKind == PTI_Owes) || (psBack->uiKind == PTI_IsOwed)))
+		{
+			psBack->uiKind = PTI_Friend;
+		}
+		psTie->Init();
 	}
 }
 
@@ -272,7 +245,7 @@ void CPersonEstate::HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 // with nobody grown go to somebody.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonEstate::LeaveBehind(uint16 uiWho)
+void CPersonEstate::Forget(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
 	uint16		uiHousehold;
@@ -369,8 +342,6 @@ void CPersonEstate::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 			mpcWorld->GetItems()->SetOwner(uiItem, uiHeir);		//Wherever else it is: pawned, lost, stolen or lent.
 		}
 	}
-	mpcWorld->GetLending()->ForgetFrom(uiWho);
-	mpcWorld->GetLosing()->ForgetFinder(uiWho);
 }
 
 
@@ -572,11 +543,11 @@ void CPersonEstate::GoForGood(uint16 uiWho)
 	if (mpcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
 	{
 		HasLeft(uiWho, BEHAVIOUR_NONE);
-		mpcWorld->GetWork()->Lose(uiWho);
-		mpcWorld->GetCouples()->ForgetMove(uiWho);
 		mpcWorld->GetHouseholds()->SetPocket(uiWho, 0);
 		mpcWorld->GetHouseholds()->Leave(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho, mpcWorld->GetNow());
 		mpcWorld->GetPerson(uiWho)->uiHousehold = BEHAVIOUR_NONE;
+		mpcWorld->Forget(uiWho);
+		ForgetTies(uiWho);
 	}
 	if (mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well)
 	{

@@ -20,25 +20,18 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __PERSON_HOMES_H__
 #define __PERSON_HOMES_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "BehaviourOffers.h"
+#include "PersonTopic.h"
 
 
 struct SDwelling;
-class CPersonWorld;
 
 
 //Where households live and what it costs them: each week's rent and debts, buying and selling, and moving to somewhere better, cheaper or nearer.
 //The homes and the households themselves are CHouseholds'.
-class CPersonHomes
+class CPersonHomes : public CPersonTopic
 {
-protected:
-	CPersonWorld*	mpcWorld;	//Who they are.  It has this.
-
 public:
-	void		Init(CPersonWorld* pcWorld);
-	void		Kill(void);
-
 	int32		GetPlenty(uint16 uiHousehold);
 	void		LiveWell(uint16 uiHousehold);
 	int32		GetFoodMoney(uint16 uiHousehold);

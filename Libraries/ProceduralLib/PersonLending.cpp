@@ -49,7 +49,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CPersonLending::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masLent.Init();
 }
 
@@ -62,7 +62,7 @@ void CPersonLending::Init(CPersonWorld* pcWorld)
 void CPersonLending::Kill(void)
 {
 	masLent.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -484,7 +484,7 @@ void CPersonLending::Pass(void)
 // They have nothing for anybody any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonLending::ForgetFrom(uint16 uiWho)
+void CPersonLending::Forget(uint16 uiWho)
 {
 	size	ui;
 

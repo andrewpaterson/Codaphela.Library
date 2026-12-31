@@ -20,24 +20,15 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __PERSON_WEAPONS_H__
 #define __PERSON_WEAPONS_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
-
-
-class CPersonWorld;
+#include "PersonTopic.h"
 
 
 //What people have that can be used on somebody, what it does to them, and who runs from it.  The things are the item store's.
-class CPersonWeapons
+class CPersonWeapons : public CPersonTopic
 {
-protected:
-	CPersonWorld*	mpcWorld;	//Who they are.  It has this.
-
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-
 	uint8			GetKind(uint32 uiItem);
 	uint32			Find(uint16 uiWho);
 	uint8			Get(uint16 uiWho);

@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 #define FIGHT_STRENGTH		220
@@ -57,23 +58,17 @@ enum EFightEnd
 };
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //Those who are at each other, and whoever pulls them apart.
-class CPersonFights
+class CPersonFights : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SFight>	masFights;
 
 public:
-	void	Init(CPersonWorld* pcWorld);
-	void	Kill(void);
-	bool	Write(CFileWriter* pcFile);
-	bool	Read(CFileReader* pcFile);
+	void	Init(CPersonWorld* pcWorld) override;
+	void	Kill(void) override;
+	bool	Write(CFileWriter* pcFile) override;
+	bool	Read(CFileReader* pcFile) override;
 
 	bool	Start(uint16 uiWho, uint16 uiOther);
 	size	Num(void) const;

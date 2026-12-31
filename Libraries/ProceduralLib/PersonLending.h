@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 enum ELending
@@ -46,23 +47,18 @@ struct SLentThing
 DATA_OF_FIXED_WIDTH(SLentThing, 12);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //What people have for each other: presents that they've bought and not given yet, and what they've lent.
-class CPersonLending
+class CPersonLending : public CPersonTopic
 {
 protected:
-	CPersonWorld*				mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SLentThing>	masLent;
 
 public:
-	void		Init(CPersonWorld* pcWorld);
-	void		Kill(void);
-	bool		Write(CFileWriter* pcFile);
-	bool		Read(CFileReader* pcFile);
+	void		Init(CPersonWorld* pcWorld) override;
+	void		Kill(void) override;
+	bool		Write(CFileWriter* pcFile) override;
+	bool		Read(CFileReader* pcFile) override;
+	void		Forget(uint16 uiWho) override;
 
 	size		Num(void) const;
 	SLentThing*	Get(size uiLent);
@@ -74,7 +70,6 @@ public:
 	void		FindWant(uint16 uiWho, SWant* psWant);
 	bool		Do(uint16 uiWho, const STaskStep* psStep);
 	void		Pass(void);
-	void		ForgetFrom(uint16 uiWho);
 
 protected:
 	bool		HasLent(uint16 uiWho, bool bGift);

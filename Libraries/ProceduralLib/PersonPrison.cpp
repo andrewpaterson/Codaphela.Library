@@ -73,7 +73,7 @@ static const SPrisonHours	gasPrisonHours[] =
 //////////////////////////////////////////////////////////////////////////
 void CPersonPrison::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masPrisoners.Init();
 	masLeftChildren.Init();
 }
@@ -88,7 +88,7 @@ void CPersonPrison::Kill(void)
 {
 	masLeftChildren.Kill();
 	masPrisoners.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 

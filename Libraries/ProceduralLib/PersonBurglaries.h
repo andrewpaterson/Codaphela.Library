@@ -20,23 +20,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __PERSON_BURGLARIES_H__
 #define __PERSON_BURGLARIES_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "PersonCrimes.h"
-
-
-class CPersonWorld;
+#include "PersonTopic.h"
 
 
 //Getting in where nobody's at home, or where a shop's shut, what's taken there, and who comes home to it.  The crimes are CPersonCrimes'.
-class CPersonBurglaries
+class CPersonBurglaries : public CPersonTopic
 {
-protected:
-	CPersonWorld*	mpcWorld;	//Who they are.  It has this.
-
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-
 	virtual uint8	FindWayIn(SCrime* psCrime);
 	virtual uint16	FindWhoHears(SCrime* psCrime);
 	virtual void	MakeSafe(uint16 uiWhat, uint16 uiHow);

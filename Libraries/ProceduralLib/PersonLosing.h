@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //Something that lies about, or that was handed in to the police.
@@ -36,23 +37,18 @@ struct SLostThing
 DATA_OF_FIXED_WIDTH(SLostThing, 8);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //What people lose, throw out, find and hand in to the police.
-class CPersonLosing
+class CPersonLosing : public CPersonTopic
 {
 protected:
-	CPersonWorld*				mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SLostThing>	masLost;
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	virtual uint32	FindLostProperty(uint16 uiWho);
 	size			Num(void) const;
@@ -67,7 +63,6 @@ public:
 	SLostThing*		FindSeen(uint16 uiWho);
 	void			FindWant(uint16 uiWho, SWant* psWant);
 	bool			Do(uint16 uiWho, const STaskStep* psStep);
-	void			ForgetFinder(uint16 uiWho);
 
 protected:
 	virtual bool	FindWhereLost(uint16 uiWho, SPlace* psDest);

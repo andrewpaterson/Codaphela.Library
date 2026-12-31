@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //Somebody who's in prison, from when they've got there.
@@ -52,25 +53,22 @@ struct SLeftChild
 DATA_OF_FIXED_WIDTH(SLeftChild, 4);
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
 struct SCase;
 
 
 //Who's inside, from when they've got there until they're let go, who comes to see them, and who has their children meanwhile.
-class CPersonPrison
+class CPersonPrison : public CPersonTopic
 {
 protected:
-	CPersonWorld*				mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SPrisoner>	masPrisoners;
 	CArrayTemplate<SLeftChild>	masLeftChildren;
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	size			Num(void) const;
 	SPrisoner*		Get(size uiPrisoner);
@@ -84,7 +82,6 @@ public:
 	void			Pass(void);
 	void			FindVisit(uint16 uiWho, SWant* psWant);
 	bool			EndVisit(uint16 uiWho);
-	void			Forget(uint16 uiWho);
 	void			ForgetLeftHome(uint16 uiHousehold);
 
 protected:

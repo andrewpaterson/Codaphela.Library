@@ -20,9 +20,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __PERSON_BELONGINGS_H__
 #define __PERSON_BELONGINGS_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "BehaviourOffers.h"
 #include "BehaviourTask.h"
+#include "PersonTopic.h"
 
 
 //How somebody comes to have a thing.
@@ -41,19 +41,12 @@ enum EThingHeld
 
 
 struct SThingTerms;
-class CPersonWorld;
 
 
 //What people and their households own: buying it, pawning it and getting it back, and where they keep it.  The things are the item store's.
-class CPersonBelongings
+class CPersonBelongings : public CPersonTopic
 {
-protected:
-	CPersonWorld*	mpcWorld;	//Who they are.  It has this.
-
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-
 	EThingHeld		GetHeldHow(uint32 uiItem);
 	uint64			Get(uint16 uiHousehold);
 	uint64			GetOf(uint16 uiHousehold, uint16 uiOwner);

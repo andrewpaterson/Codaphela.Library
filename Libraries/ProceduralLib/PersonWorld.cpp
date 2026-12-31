@@ -121,7 +121,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	{
 		masPeople.Get(ui)->Init();
 	}
-	mpcCrimes->Start();
+	GetCrimes()->Start();
 	PostInit();
 }
 
@@ -133,27 +133,27 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::NewTopics(void)
 {
-	mpcHurt = (mpcHurt == NULL) ? NewMalloc<CPersonHurt>() : mpcHurt;
-	mpcLending = (mpcLending == NULL) ? NewMalloc<CPersonLending>() : mpcLending;
-	mpcInquiries = (mpcInquiries == NULL) ? NewMalloc<CPersonInquiries>() : mpcInquiries;
-	mpcFights = (mpcFights == NULL) ? NewMalloc<CPersonFights>() : mpcFights;
-	mpcPrison = (mpcPrison == NULL) ? NewMalloc<CPersonPrison>() : mpcPrison;
-	mpcGangs = (mpcGangs == NULL) ? NewMalloc<CPersonGangs>() : mpcGangs;
-	mpcFeuds = (mpcFeuds == NULL) ? NewMalloc<CPersonFeuds>() : mpcFeuds;
-	mpcGrief = (mpcGrief == NULL) ? NewMalloc<CPersonGrief>() : mpcGrief;
-	mpcLosing = (mpcLosing == NULL) ? NewMalloc<CPersonLosing>() : mpcLosing;
-	mpcCouples = (mpcCouples == NULL) ? NewMalloc<CPersonCouples>() : mpcCouples;
-	mpcBelongings = (mpcBelongings == NULL) ? NewMalloc<CPersonBelongings>() : mpcBelongings;
-	mpcWeapons = (mpcWeapons == NULL) ? NewMalloc<CPersonWeapons>() : mpcWeapons;
-	mpcWork = (mpcWork == NULL) ? NewMalloc<CPersonWork>() : mpcWork;
-	mpcCases = (mpcCases == NULL) ? NewMalloc<CPersonCases>() : mpcCases;
-	mpcStandOffs = (mpcStandOffs == NULL) ? NewMalloc<CPersonStandOffs>() : mpcStandOffs;
-	mpcCrimes = (mpcCrimes == NULL) ? NewMalloc<CPersonCrimes>() : mpcCrimes;
-	mpcStealing = (mpcStealing == NULL) ? NewMalloc<CPersonStealing>() : mpcStealing;
-	mpcBurglaries = (mpcBurglaries == NULL) ? NewMalloc<CPersonBurglaries>() : mpcBurglaries;
-	mpcJobs = (mpcJobs == NULL) ? NewMalloc<CPersonJobs>() : mpcJobs;
-	mpcEstate = (mpcEstate == NULL) ? NewMalloc<CPersonEstate>() : mpcEstate;
-	mpcHomes = (mpcHomes == NULL) ? NewMalloc<CPersonHomes>() : mpcHomes;
+	NewTopic<CPersonWork>(PTO_Work);
+	NewTopic<CPersonCouples>(PTO_Couples);
+	NewTopic<CPersonCases>(PTO_Cases);
+	NewTopic<CPersonStealing>(PTO_Stealing);
+	NewTopic<CPersonCrimes>(PTO_Crimes);
+	NewTopic<CPersonPrison>(PTO_Prison);
+	NewTopic<CPersonEstate>(PTO_Estate);
+	NewTopic<CPersonLending>(PTO_Lending);
+	NewTopic<CPersonLosing>(PTO_Losing);
+	NewTopic<CPersonGangs>(PTO_Gangs);
+	NewTopic<CPersonInquiries>(PTO_Inquiries);
+	NewTopic<CPersonJobs>(PTO_Jobs);
+	NewTopic<CPersonGrief>(PTO_Grief);
+	NewTopic<CPersonHurt>(PTO_Hurt);
+	NewTopic<CPersonFights>(PTO_Fights);
+	NewTopic<CPersonFeuds>(PTO_Feuds);
+	NewTopic<CPersonBelongings>(PTO_Belongings);
+	NewTopic<CPersonWeapons>(PTO_Weapons);
+	NewTopic<CPersonStandOffs>(PTO_StandOffs);
+	NewTopic<CPersonBurglaries>(PTO_Burglaries);
+	NewTopic<CPersonHomes>(PTO_Homes);
 }
 
 
@@ -164,28 +164,14 @@ void CPersonWorld::NewTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::MakeTopics(void)
 {
+	size	ui;
+
+	memset(mapcTopics, 0, sizeof(mapcTopics));
 	NewTopics();
-	mpcHurt->Init(this);
-	mpcLending->Init(this);
-	mpcInquiries->Init(this);
-	mpcFights->Init(this);
-	mpcPrison->Init(this);
-	mpcGangs->Init(this);
-	mpcFeuds->Init(this);
-	mpcGrief->Init(this);
-	mpcLosing->Init(this);
-	mpcCouples->Init(this);
-	mpcBelongings->Init(this);
-	mpcWeapons->Init(this);
-	mpcWork->Init(this);
-	mpcCases->Init(this);
-	mpcStandOffs->Init(this);
-	mpcCrimes->Init(this);
-	mpcStealing->Init(this);
-	mpcBurglaries->Init(this);
-	mpcJobs->Init(this);
-	mpcEstate->Init(this);
-	mpcHomes->Init(this);
+	for (ui = 0; ui < PTO_Num; ui++)
+	{
+		mapcTopics[ui]->Init(this);
+	}
 }
 
 
@@ -196,27 +182,12 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
-	SafeKill(mpcHomes);
-	SafeKill(mpcEstate);
-	SafeKill(mpcJobs);
-	SafeKill(mpcBurglaries);
-	SafeKill(mpcStealing);
-	SafeKill(mpcCrimes);
-	SafeKill(mpcStandOffs);
-	SafeKill(mpcCases);
-	SafeKill(mpcWork);
-	SafeKill(mpcWeapons);
-	SafeKill(mpcBelongings);
-	SafeKill(mpcCouples);
-	SafeKill(mpcLosing);
-	SafeKill(mpcGrief);
-	SafeKill(mpcFeuds);
-	SafeKill(mpcGangs);
-	SafeKill(mpcPrison);
-	SafeKill(mpcFights);
-	SafeKill(mpcInquiries);
-	SafeKill(mpcLending);
-	SafeKill(mpcHurt);
+	size	ui;
+
+	for (ui = PTO_Num; ui > 0; ui--)
+	{
+		SafeKill(mapcTopics[ui - 1]);
+	}
 }
 
 
@@ -227,22 +198,12 @@ void CPersonWorld::KillTopics(void)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 {
-	ReturnOnFalse(mpcHurt->Write(pcFile));
-	ReturnOnFalse(mpcLending->Write(pcFile));
-	ReturnOnFalse(mpcInquiries->Write(pcFile));
-	ReturnOnFalse(mpcFights->Write(pcFile));
-	ReturnOnFalse(mpcPrison->Write(pcFile));
-	ReturnOnFalse(mpcGangs->Write(pcFile));
-	ReturnOnFalse(mpcFeuds->Write(pcFile));
-	ReturnOnFalse(mpcGrief->Write(pcFile));
-	ReturnOnFalse(mpcLosing->Write(pcFile));
-	ReturnOnFalse(mpcCouples->Write(pcFile));
-	ReturnOnFalse(mpcWork->Write(pcFile));
-	ReturnOnFalse(mpcCases->Write(pcFile));
-	ReturnOnFalse(mpcCrimes->Write(pcFile));
-	ReturnOnFalse(mpcStealing->Write(pcFile));
-	ReturnOnFalse(mpcJobs->Write(pcFile));
-	ReturnOnFalse(mpcEstate->Write(pcFile));
+	size	ui;
+
+	for (ui = 0; ui < PTO_Num; ui++)
+	{
+		ReturnOnFalse(mapcTopics[ui]->Write(pcFile));
+	}
 	return true;
 }
 
@@ -254,22 +215,12 @@ bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::ReadTopics(CFileReader* pcFile)
 {
-	ReturnOnFalse(mpcHurt->Read(pcFile));
-	ReturnOnFalse(mpcLending->Read(pcFile));
-	ReturnOnFalse(mpcInquiries->Read(pcFile));
-	ReturnOnFalse(mpcFights->Read(pcFile));
-	ReturnOnFalse(mpcPrison->Read(pcFile));
-	ReturnOnFalse(mpcGangs->Read(pcFile));
-	ReturnOnFalse(mpcFeuds->Read(pcFile));
-	ReturnOnFalse(mpcGrief->Read(pcFile));
-	ReturnOnFalse(mpcLosing->Read(pcFile));
-	ReturnOnFalse(mpcCouples->Read(pcFile));
-	ReturnOnFalse(mpcWork->Read(pcFile));
-	ReturnOnFalse(mpcCases->Read(pcFile));
-	ReturnOnFalse(mpcCrimes->Read(pcFile));
-	ReturnOnFalse(mpcStealing->Read(pcFile));
-	ReturnOnFalse(mpcJobs->Read(pcFile));
-	ReturnOnFalse(mpcEstate->Read(pcFile));
+	size	ui;
+
+	for (ui = 0; ui < PTO_Num; ui++)
+	{
+		ReturnOnFalse(mapcTopics[ui]->Read(pcFile));
+	}
 	return true;
 }
 
@@ -283,27 +234,7 @@ void CPersonWorld::Class(void)
 	CCreatureWorld::Class();
 
 	U_Unknown(CArrayTemplate<SPerson>, masPeople);
-	U_Pointer(mpcHurt);
-	U_Pointer(mpcLending);
-	U_Pointer(mpcInquiries);
-	U_Pointer(mpcFights);
-	U_Pointer(mpcPrison);
-	U_Pointer(mpcGangs);
-	U_Pointer(mpcFeuds);
-	U_Pointer(mpcGrief);
-	U_Pointer(mpcLosing);
-	U_Pointer(mpcCouples);
-	U_Pointer(mpcBelongings);
-	U_Pointer(mpcWeapons);
-	U_Pointer(mpcWork);
-	U_Pointer(mpcCases);
-	U_Pointer(mpcStandOffs);
-	U_Pointer(mpcCrimes);
-	U_Pointer(mpcStealing);
-	U_Pointer(mpcBurglaries);
-	U_Pointer(mpcJobs);
-	U_Pointer(mpcEstate);
-	U_Pointer(mpcHomes);
+	U_Unknown(CPersonTopic*[PTO_Num], mapcTopics);
 	M_Pointer(mpHouseholds);
 }
 
@@ -343,7 +274,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
 	ReturnOnFalse(ReadTopics(pcFile));
 	ReturnOnFalse(masPeople.Read(pcFile));
-	mpcCrimes->Start();
+	GetCrimes()->Start();
 	return true;
 }
 
@@ -354,27 +285,27 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
-CPersonHomes* CPersonWorld::GetHomes(void) { return mpcHomes; }
-CPersonEstate* CPersonWorld::GetEstate(void) { return mpcEstate; }
-CPersonJobs* CPersonWorld::GetJobs(void) { return mpcJobs; }
-CPersonBurglaries* CPersonWorld::GetBurglaries(void) { return mpcBurglaries; }
-CPersonStealing* CPersonWorld::GetStealing(void) { return mpcStealing; }
-CPersonCrimes* CPersonWorld::GetCrimes(void) { return mpcCrimes; }
-CPersonStandOffs* CPersonWorld::GetStandOffs(void) { return mpcStandOffs; }
-CPersonCases* CPersonWorld::GetCases(void) { return mpcCases; }
-CPersonWork* CPersonWorld::GetWork(void) { return mpcWork; }
-CPersonWeapons* CPersonWorld::GetWeapons(void) { return mpcWeapons; }
-CPersonBelongings* CPersonWorld::GetBelongings(void) { return mpcBelongings; }
-CPersonCouples* CPersonWorld::GetCouples(void) { return mpcCouples; }
-CPersonLosing* CPersonWorld::GetLosing(void) { return mpcLosing; }
-CPersonGrief* CPersonWorld::GetGrief(void) { return mpcGrief; }
-CPersonFeuds* CPersonWorld::GetFeuds(void) { return mpcFeuds; }
-CPersonGangs* CPersonWorld::GetGangs(void) { return mpcGangs; }
-CPersonPrison* CPersonWorld::GetPrison(void) { return mpcPrison; }
-CPersonFights* CPersonWorld::GetFights(void) { return mpcFights; }
-CPersonInquiries* CPersonWorld::GetInquiries(void) { return mpcInquiries; }
-CPersonLending* CPersonWorld::GetLending(void) { return mpcLending; }
-CPersonHurt* CPersonWorld::GetHurt(void) { return mpcHurt; }
+CPersonWork* CPersonWorld::GetWork(void) { return (CPersonWork*)mapcTopics[PTO_Work]; }
+CPersonCouples* CPersonWorld::GetCouples(void) { return (CPersonCouples*)mapcTopics[PTO_Couples]; }
+CPersonCases* CPersonWorld::GetCases(void) { return (CPersonCases*)mapcTopics[PTO_Cases]; }
+CPersonStealing* CPersonWorld::GetStealing(void) { return (CPersonStealing*)mapcTopics[PTO_Stealing]; }
+CPersonCrimes* CPersonWorld::GetCrimes(void) { return (CPersonCrimes*)mapcTopics[PTO_Crimes]; }
+CPersonPrison* CPersonWorld::GetPrison(void) { return (CPersonPrison*)mapcTopics[PTO_Prison]; }
+CPersonEstate* CPersonWorld::GetEstate(void) { return (CPersonEstate*)mapcTopics[PTO_Estate]; }
+CPersonLending* CPersonWorld::GetLending(void) { return (CPersonLending*)mapcTopics[PTO_Lending]; }
+CPersonLosing* CPersonWorld::GetLosing(void) { return (CPersonLosing*)mapcTopics[PTO_Losing]; }
+CPersonGangs* CPersonWorld::GetGangs(void) { return (CPersonGangs*)mapcTopics[PTO_Gangs]; }
+CPersonInquiries* CPersonWorld::GetInquiries(void) { return (CPersonInquiries*)mapcTopics[PTO_Inquiries]; }
+CPersonJobs* CPersonWorld::GetJobs(void) { return (CPersonJobs*)mapcTopics[PTO_Jobs]; }
+CPersonGrief* CPersonWorld::GetGrief(void) { return (CPersonGrief*)mapcTopics[PTO_Grief]; }
+CPersonHurt* CPersonWorld::GetHurt(void) { return (CPersonHurt*)mapcTopics[PTO_Hurt]; }
+CPersonFights* CPersonWorld::GetFights(void) { return (CPersonFights*)mapcTopics[PTO_Fights]; }
+CPersonFeuds* CPersonWorld::GetFeuds(void) { return (CPersonFeuds*)mapcTopics[PTO_Feuds]; }
+CPersonBelongings* CPersonWorld::GetBelongings(void) { return (CPersonBelongings*)mapcTopics[PTO_Belongings]; }
+CPersonWeapons* CPersonWorld::GetWeapons(void) { return (CPersonWeapons*)mapcTopics[PTO_Weapons]; }
+CPersonStandOffs* CPersonWorld::GetStandOffs(void) { return (CPersonStandOffs*)mapcTopics[PTO_StandOffs]; }
+CPersonBurglaries* CPersonWorld::GetBurglaries(void) { return (CPersonBurglaries*)mapcTopics[PTO_Burglaries]; }
+CPersonHomes* CPersonWorld::GetHomes(void) { return (CPersonHomes*)mapcTopics[PTO_Homes]; }
 SHousehold* CPersonWorld::GetHouseholdOf(uint16 uiWho) { return mpHouseholds->Get(GetPerson(uiWho)->uiHousehold); }
 //////////////////////////////////////////////////////////////////////////
 //
@@ -1859,6 +1790,39 @@ void CPersonWorld::KeepTo(uint16 uiWho, uint16 uiTask)
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 CPersonWorld::GetRunThere(uint16 uiWho, SPlace sTo) { return GetDistance(uiWho, GetPlace(uiWho), sTo); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They've died or go for good, and no topic has anything about them any more, but for the wounds of the dead until they're fetched, and who
+// grieves for them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Forget(uint16 uiWho)
+{
+	size	ui;
+
+	for (ui = 0; ui < PTO_Num; ui++)
+	{
+		mapcTopics[ui]->Forget(uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Their number's somebody else's from now on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::BeNew(uint16 uiWho)
+{
+	size	ui;
+
+	for (ui = 0; ui < PTO_Num; ui++)
+	{
+		mapcTopics[ui]->BeNew(uiWho);
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////

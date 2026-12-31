@@ -172,12 +172,11 @@ void CPersonEstate::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	uint8				uiAge;
 	uint8				uiTie;
 
-	mpcWorld->GetHurt()->Forget(uiWho);
 	for (uiOther = 0; uiOther < mpcWorld->NumWhos(); uiOther++)
 	{
 		mpcWorld->GetTies()->Remove(uiOther, uiWho);
 	}
-	mpcWorld->GetGrief()->Forget(uiWho, true);
+	mpcWorld->BeNew(uiWho);
 	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 	{
 		mpcWorld->GetTies()->Get(uiWho, uiTie)->Init();

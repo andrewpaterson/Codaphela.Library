@@ -20,24 +20,15 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __PERSON_STAND_OFFS_H__
 #define __PERSON_STAND_OFFS_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "PersonCases.h"
-
-
-class CPersonWorld;
+#include "PersonTopic.h"
 
 
 //What comes of the police going for somebody who has a gun: who comes along all the same, who holds out, and who's sent for to end it.
 //The cases are the police's (CPersonCases), and one says how far it has got.
-class CPersonStandOffs
+class CPersonStandOffs : public CPersonTopic
 {
-protected:
-	CPersonWorld*	mpcWorld;	//Who they are.  It has this.
-
 public:
-	void	Init(CPersonWorld* pcWorld);
-	void	Kill(void);
-
 	bool	IsArmoured(uint16 uiWho, uint8 uiWeapon);
 	void	TakeWeapons(uint16 uiWho, uint8 uiKind);
 	bool	Resists(uint16 uiOfficer, uint16 uiWho);

@@ -64,7 +64,7 @@ const char* GetHurtBy(uint8 uiBy) { return gaszHurtBy[uiBy]; }
 //////////////////////////////////////////////////////////////////////////
 void CPersonHurt::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masHurts.Init();
 }
 
@@ -77,7 +77,7 @@ void CPersonHurt::Init(CPersonWorld* pcWorld)
 void CPersonHurt::Kill(void)
 {
 	masHurts.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -791,7 +791,7 @@ uint8 CPersonHurt::FindFreed(uint16* puiFreed, uint8 uiMost)
 // Somebody else has their number from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonHurt::Forget(uint16 uiWho)
+void CPersonHurt::BeNew(uint16 uiWho)
 {
 	size	ui;
 

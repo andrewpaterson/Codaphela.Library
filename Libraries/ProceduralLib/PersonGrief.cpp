@@ -79,7 +79,7 @@ static const uint8 gaauiSorrows[SO_Num][2] =
 //////////////////////////////////////////////////////////////////////////
 void CPersonGrief::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masSorrows.Init();
 	masKeepsakes.Init();
 	mauiSadness.Init();
@@ -98,7 +98,7 @@ void CPersonGrief::Kill(void)
 	mauiSadness.Kill();
 	masKeepsakes.Kill();
 	masSorrows.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
@@ -269,27 +269,41 @@ void CPersonGrief::GrieveParting(SCouple* psCouple, uint16 uiGoes)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// They aren't here to grieve any more, and if somebody else has their number nobody grieves for that one.
+// They aren't here to grieve any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonGrief::Forget(uint16 uiWho, bool bNew)
+void CPersonGrief::Forget(uint16 uiWho)
 {
-	SSorrow*	psSorrow;
-	size		ui;
+	size	ui;
 
 	for (ui = masSorrows.NumElements(); ui > 0; ui--)
 	{
-		psSorrow = masSorrows.Get(ui - 1);
-		if (psSorrow->uiWho == uiWho)
+		if (masSorrows.Get(ui - 1)->uiWho == uiWho)
 		{
 			masSorrows.RemoveAt(ui - 1);
 		}
-		else if (bNew && (psSorrow->uiFor == uiWho))
-		{
-			psSorrow->uiFor = BEHAVIOUR_NONE;
-		}
 	}
 	*mauiSadness.Get(uiWho) = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nobody grieves for the one who has their number now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonGrief::BeNew(uint16 uiWho)
+{
+	size	ui;
+
+	Forget(uiWho);
+	for (ui = 0; ui < masSorrows.NumElements(); ui++)
+	{
+		if (masSorrows.Get(ui)->uiFor == uiWho)
+		{
+			masSorrows.Get(ui)->uiFor = BEHAVIOUR_NONE;
+		}
+	}
 }
 
 

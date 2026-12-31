@@ -243,6 +243,18 @@ The third layer is what only people do. [`CPersonWorld`] is a world whose creatu
 bytes more ([`SPerson`]), with four more scales, their habits, a household, a post, and the holders of what they own to
 wear and of what they've on.
 
+What goes on between people is in classes of its own, one for each subject: their work ([`CPersonWork`]), whom they're a
+couple with ([`CPersonCouples`]), crimes ([`CPersonCrimes`]) and so on. Each is a [`CPersonTopic`] with its own lists, and the
+world has one of each, by [`EPersonTopic`]. The world makes them, saves them and frees them with itself, in that order.
+Code asks the topic, not the world: `GetWork()->IsJob(uiWho)`.
+
+- A town that has more to say about a subject derives its own class from the topic's, and makes it in
+  [`CPersonWorld::NewTopics`]. A topic that the town hasn't made is the library's own.
+- When somebody dies or goes for good, [`CPersonWorld::Forget`] tells every topic, and each undoes what it has of them
+  ([`CPersonTopic::Forget`]).
+- When somebody new comes with the same number, [`CPersonWorld::BeNew`] does the same for what was still left, such as the
+  wounds that the first one died of ([`CPersonTopic::BeNew`]).
+
 A household ([`SHousehold`]) shares a home, its rent and its money. It has the first of its people, and
 [`CHouseholds::GetNext`] has whoever's next of them, so their numbers needn't follow each other. [`CHouseholds`]
 keeps them all and every home there is ([`SDwelling`]). By itself the library has only their side of what's paid. The other
@@ -714,7 +726,7 @@ Being healed costs money. Their household owes it, and pays it off with a quarte
 
 Once somebody's died, an officer comes, covers them and stands by ([`PTA_StandBy`]). `PersonEstate.cpp` is what they leave.
 Money, things and the home stay with whoever they live with. With nobody there it goes to their family, or else the world
-has it (`LeaveAll`). Children left with nobody grown move in with whoever they're closest to, or leave by train with an
+has it ([`CPersonEstate::Forget`]). Children left with nobody grown move in with whoever they're closest to, or leave by train with an
 officer. Everybody who's died is an [`SDead`], for good.
 
 `PersonNewcomers.cpp` has somebody new come with each number 2 to 6 days after it's free, to live in an empty home. They've

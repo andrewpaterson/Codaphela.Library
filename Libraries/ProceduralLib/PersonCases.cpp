@@ -71,7 +71,7 @@ static uint8 GetWhyResented(uint8 uiKind)
 //////////////////////////////////////////////////////////////////////////
 void CPersonCases::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masCases.Init();
 }
 
@@ -84,7 +84,7 @@ void CPersonCases::Init(CPersonWorld* pcWorld)
 void CPersonCases::Kill(void)
 {
 	masCases.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 

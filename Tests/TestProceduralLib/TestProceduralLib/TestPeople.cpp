@@ -458,7 +458,8 @@ static void TestPersonMoney(void)
 //
 //////////////////////////////////////////////////////////////////////////
 //
-// Nothing's lent by a friend who's leaving for good, nor paid back to them, and nobody moves in with them.
+// Nothing's lent by a friend who's leaving for good, nor paid back to them, and nobody moves in with them.  Neither the police nor anybody else
+// has anything to do with them any more, and whoever has their number later isn't who's grieved for.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestPersonLeaving(void)
@@ -472,8 +473,21 @@ static void TestPersonLeaving(void)
 	pWorld->GetTies()->Add(5, 4, PTI_Friend, 40, CTR_TimeTogether, 0);
 	pWorld->GetCouples()->AddMove(4, 5, BEHAVIOUR_NONE);
 	AssertInt(pWorld->GetHouseholdOf(5)->uiDwelling, pWorld->GetCouples()->GetMoveTo(4));
+	pWorld->GetCrimes()->AddRecord(5, CK_Theft);
+	AssertTrue(pWorld->GetCases()->Add(5, 0, CK_Theft, true));
+	pWorld->GetInquiries()->Add(5, 0, BEHAVIOUR_NONE);
+	pWorld->GetGrief()->Add(4, 5, BEHAVIOUR_NONE, SO_Friend);
+	pWorld->GetGrief()->Add(5, 4, BEHAVIOUR_NONE, SO_Friend);
 	pWorld->GetEstate()->GoForGood(5);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(5)->uiHousehold);
+	AssertNull(pWorld->GetCrimes()->FindRecord(5));
+	AssertInt(0, pWorld->GetCases()->Num());
+	AssertInt(0, (int)pWorld->GetInquiries()->Num());
+	AssertInt(CTI_None, pWorld->GetTies()->Get(5, 0)->uiKind);
+	AssertInt(1, (int)pWorld->GetGrief()->Num());
+	AssertInt(5, pWorld->GetGrief()->Get(0)->uiFor);
+	pWorld->BeNew(5);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetGrief()->Get(0)->uiFor);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetCouples()->GetMoveTo(4));
 	AssertFalse(pWorld->GetHomes()->Borrow(uiHousehold));
 

@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_JOBS_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "PersonCrimes.h"
+#include "PersonTopic.h"
 
 
 //What somebody does in a job that several do together.
@@ -94,23 +95,18 @@ struct SJob
 };
 
 
-class CPersonWorld;
-class CFileReader;
-class CFileWriter;
-
-
 //What several do together with a car and guns: a bank, or a home with somebody in it.  One leads, the others wait for each other, and they share it.
-class CPersonJobs
+class CPersonJobs : public CPersonTopic
 {
 protected:
-	CPersonWorld*			mpcWorld;	//Who they are.  It has this.
 	CArrayTemplate<SJob>	masJobs;
 
 public:
-	virtual void	Init(CPersonWorld* pcWorld);
-	virtual void	Kill(void);
-	bool			Write(CFileWriter* pcFile);
-	bool			Read(CFileReader* pcFile);
+	void			Init(CPersonWorld* pcWorld) override;
+	void			Kill(void) override;
+	bool			Write(CFileWriter* pcFile) override;
+	bool			Read(CFileReader* pcFile) override;
+	void			Forget(uint16 uiWho) override;
 
 	virtual bool	StartCar(uint16 uiWho);
 	size			Num(void) const;
@@ -124,7 +120,6 @@ public:
 	bool			IsEnough(uint16 uiWho, uint16 uiTask);
 	void			Share(SJob* psJob, int32 iMoney);
 	void			Pass(void);
-	void			Forget(uint16 uiWho);
 
 protected:
 	virtual bool	Find(SJob* psDest);

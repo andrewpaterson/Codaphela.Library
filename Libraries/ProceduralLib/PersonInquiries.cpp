@@ -46,7 +46,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CPersonInquiries::Init(CPersonWorld* pcWorld)
 {
-	mpcWorld = pcWorld;
+	CPersonTopic::Init(pcWorld);
 	masInquiries.Init();
 }
 
@@ -59,7 +59,7 @@ void CPersonInquiries::Init(CPersonWorld* pcWorld)
 void CPersonInquiries::Kill(void)
 {
 	masInquiries.Kill();
-	mpcWorld = NULL;
+	CPersonTopic::Kill();
 }
 
 
