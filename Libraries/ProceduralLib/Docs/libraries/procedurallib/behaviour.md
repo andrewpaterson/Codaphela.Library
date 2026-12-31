@@ -408,6 +408,12 @@ What there is to wear is the town's to say ([`CPersonWorld::DressFor`]).
 Somebody with nothing to do sits about, or lies in bed with a book (`PTA_RestInBed`) if the town says that their bed's the
 place for it ([`CPersonWorld::FindBedToRest`]): one that can be shut, where it's all the room that they have to themselves.
 
+Everybody but a baby has a hobby or two ([`CPersonHobbies`]): chess, cards, gardening, the machines of a games hall, reading,
+jogging or music. They're chosen once, by age and by what somebody's like ([`CPersonHobbies::Choose`]); whoever gambles has
+cards. A hobby makes them likelier to pick what it's done at ([`CPersonHobbies::GetLiking`]), and those who like the machines
+go to a games hall for an hour of every other day. Chess, gardening and jogging are done out of doors, so when is the
+town's to say.
+
 Some tasks are only begun by a town, which says when ([`EPersonTask`]):
 
 - `PTA_KeepCompany`: they stay where they are for somebody who's come to be with them.

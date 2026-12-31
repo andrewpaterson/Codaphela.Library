@@ -32,6 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonFights.h"
 #include "PersonGangs.h"
 #include "PersonGrief.h"
+#include "PersonHobbies.h"
 #include "PersonHomes.h"
 #include "PersonHouseholds.h"
 #include "PersonHurt.h"
@@ -286,6 +287,7 @@ enum EPersonTopic
 	PTO_StandOffs,
 	PTO_Burglaries,
 	PTO_Homes,
+	PTO_Hobbies,
 
 	PTO_Num,
 };
@@ -323,6 +325,7 @@ public:
 	CPersonLosing*		GetLosing(void);
 	CPersonCouples*		GetCouples(void);
 	CPersonBelongings*	GetBelongings(void);
+	CPersonHobbies*		GetHobbies(void);
 	CPersonWeapons*		GetWeapons(void);
 	CPersonWork*		GetWork(void);
 	CPersonCases*		GetCases(void);

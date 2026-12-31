@@ -145,6 +145,7 @@ void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
 	{
 		WantOffer(uiWho, PTA_PlayCards, GAMBLE_STRENGTH, BL_Need, CN_Fun, psWant);
 	}
+	GetHobbies()->FindWant(uiWho, psWant);
 	if (((psPerson->uiHabits & (HABIT_PRAYS | HABIT_PRAYED)) == HABIT_PRAYS) && ((uint16)(muiDay + uiWho) % PRAY_DAYS == 0))
 	{
 		WantOffer(uiWho, PTA_Pray, PRAY_STRENGTH, BL_Duty, PDU_Prayers, psWant);

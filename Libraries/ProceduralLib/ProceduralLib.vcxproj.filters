@@ -276,6 +276,9 @@
     <ClCompile Include="MeshWood.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="PersonHobbies.cpp">
+      <Filter>Source\Behaviour\Person\Homes</Filter>
+    </ClCompile>
     <ClCompile Include="PersonHomes.cpp">
       <Filter>Source\Behaviour\Person\Homes</Filter>
     </ClCompile>
@@ -654,6 +657,9 @@
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonEstate.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonHobbies.h">
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonHomes.h">

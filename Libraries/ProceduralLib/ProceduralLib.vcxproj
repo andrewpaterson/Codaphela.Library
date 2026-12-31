@@ -72,6 +72,7 @@
     <ClCompile Include="MeshScatter.cpp" />
     <ClCompile Include="MeshTile.cpp" />
     <ClCompile Include="MeshWood.cpp" />
+    <ClCompile Include="PersonHobbies.cpp" />
     <ClCompile Include="PersonHomes.cpp" />
     <ClCompile Include="PersonEstate.cpp" />
     <ClCompile Include="PersonGangs.cpp" />
@@ -200,6 +201,7 @@
     <ClInclude Include="PersonBurglaries.h" />
     <ClInclude Include="PersonJobs.h" />
     <ClInclude Include="PersonEstate.h" />
+    <ClInclude Include="PersonHobbies.h" />
     <ClInclude Include="PersonHomes.h" />
     <ClInclude Include="PersonTopic.h" />
     <ClInclude Include="PersonWorld.h" />

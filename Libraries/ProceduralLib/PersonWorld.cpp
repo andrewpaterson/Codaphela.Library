@@ -153,6 +153,7 @@ void CPersonWorld::NewTopics(void)
 	NewTopic<CPersonStandOffs>(PTO_StandOffs);
 	NewTopic<CPersonBurglaries>(PTO_Burglaries);
 	NewTopic<CPersonHomes>(PTO_Homes);
+	NewTopic<CPersonHobbies>(PTO_Hobbies);
 }
 
 
@@ -304,11 +305,12 @@ CPersonBelongings* CPersonWorld::GetBelongings(void) { return (CPersonBelongings
 CPersonWeapons* CPersonWorld::GetWeapons(void) { return (CPersonWeapons*)mapcTopics[PTO_Weapons]; }
 CPersonStandOffs* CPersonWorld::GetStandOffs(void) { return (CPersonStandOffs*)mapcTopics[PTO_StandOffs]; }
 CPersonBurglaries* CPersonWorld::GetBurglaries(void) { return (CPersonBurglaries*)mapcTopics[PTO_Burglaries]; }
+CPersonHobbies* CPersonWorld::GetHobbies(void) { return (CPersonHobbies*)mapcTopics[PTO_Hobbies]; }
 CPersonHomes* CPersonWorld::GetHomes(void) { return (CPersonHomes*)mapcTopics[PTO_Homes]; }
 SHousehold* CPersonWorld::GetHouseholdOf(uint16 uiWho) { return mpHouseholds->Get(GetPerson(uiWho)->uiHousehold); }
 //////////////////////////////////////////////////////////////////////////
 //
-// The rest of what they're like, and their habits.
+// The rest of what they're like, and their habits and hobbies.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::MakeNature(uint16 uiWho)
@@ -337,6 +339,7 @@ void CPersonWorld::MakeNature(uint16 uiWho)
 		psPerson->uiHabits |= (Random(0, 99) < ((GetCreature(uiWho)->uiAge == CAG_Old) ? 35 : 10)) ? HABIT_PRAYS : 0;
 	}
 	psPerson->uiSmoked = (uint16)(muiNow - Random(0, SMOKE_EACH));
+	GetHobbies()->Choose(uiWho);
 }
 
 
@@ -973,7 +976,7 @@ int16 CPersonWorld::GetLiking(uint16 uiWho, uint32 uiOffer)
 	int32		iMoney;
 	EScaleSide	eThrifty;
 
-	iLiking = CCreatureWorld::GetLiking(uiWho, uiOffer);
+	iLiking = (int16)(CCreatureWorld::GetLiking(uiWho, uiOffer) + GetHobbies()->GetLiking(uiWho, mpOffers->Get(uiOffer)->uiTask));
 	if (IsTaskSocial(mpOffers->Get(uiOffer)->uiTask))
 	{
 		iLiking = (int16)(iLiking + GetSocialLiking(uiWho, uiOffer));
