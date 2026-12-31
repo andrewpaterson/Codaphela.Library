@@ -148,7 +148,7 @@ Each backend shows them its own way ([Backends](backends.md)):
 
 | Backend | Present |
 |---|---|
-| X11 | The rectangles merged into their bounds, put with MIT-SHM (`XShmPutImage`) without waiting for the server per frame, or `XPutImage` without it ([`X11Lib/X11Window.h`]). |
+| X11 | The rectangles merged into their bounds, put with MIT-SHM (`XShmPutImage`) from the memory the window's canvas is drawn on, without a copy or waiting for the server per frame, or `XPutImage` without it ([`X11Lib/X11Window.h`]). |
 | Windows GDI | Each rectangle added to the update region (`InvalidateRect`); `WM_PAINT` copies only that. |
 | Vulkan | The whole canvas copied into the swapchain's next image and presented, on Windows and X11 alike. |
 | WinRef | One frame per paint, saved as an image when the factory was given a folder to save them in. |
@@ -204,6 +204,7 @@ document (2790x72618, about 810 MB) and were cleared and drawn whole every paint
 | Mouse movement only requests a paint | Draw 6.25 ms a pointer move | 1.62 ms |
 | Typed characters don't lay out | Layout 5.5 ms a key (9.9 KB file) | 1.7 ms; 3.0 to 0.06 ms in a 104 KB file |
 | 60 frames a second, not 30 | Typing waited 21 ms on average for its paint to start | 8 ms |
+| A canvas drawn straight onto the window's, X11's canvas on shared memory (SiberCity, 2560x1440, with its own quicker enlarging) | 11.3 ms of the main thread a frame, 52 frames a second | 4.3 ms, 57 frames |
 
 Damage-only redraw was chosen from counting what changes: of 3.4 M pixels a frame, typing changed 1.8 K, hovering in
 a tree 12.6 K, a menu 27 K, scrolling 21-74 K, an idle frame none (a caret blink 21 pixels).  A caret blink costs
