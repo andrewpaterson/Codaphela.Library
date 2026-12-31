@@ -409,6 +409,7 @@ public:
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	bool				Unpack(uint16 uiWho);
 	virtual void		MeasureHomes(uint16 uiWho, CArrayTemplate<uint16>* pauiLongest);
+	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
 
 protected:
 	virtual void		NewTopics(void);
@@ -437,7 +438,6 @@ protected:
 	void				FindMoney(uint16 uiWho, SWant* psWant);
 	void				FindBank(uint16 uiWho, SWant* psWant);
 	void				FindCar(uint16 uiWho, SWant* psWant);
-	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	void				WantThing(uint16 uiWho, SWant* psWant);
 	void				Mix(uint16 uiWho);
