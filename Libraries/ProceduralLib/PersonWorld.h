@@ -1175,6 +1175,7 @@ public:
 	uint8				CountDirty(uint16 uiWho);
 	void				DressFirst(uint16 uiWho, SWant* psWant);
 	bool				IsFreeToGo(uint16 uiWho);
+	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);
 
 protected:
 	bool				StartTurn(uint16 uiWho) override;
@@ -1319,7 +1320,6 @@ protected:
 	bool				ThrowOut(uint16 uiWho);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
-	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);
 	void				Claim(uint16 uiWho);
 
 	void				FindTrouble(uint16 uiWho, SWant* psWant);
