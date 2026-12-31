@@ -29,7 +29,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_ROCK_COARSE	2.5f	//How many times larger a coarse one's cells are.
 
 
-static const SMeshModifierParameter gasMeshRockParameters[MRS_NumSettings] =
+static const SMeshModifierParameter gasMeshRockParameters[] =
 {
 	{ "Radius",			MMPK_Float,	MMPU_Length,	MESH_SHAPE_SMALLEST_LENGTH,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
 	{ "Flatness",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.35,	NULL,	0 },
@@ -40,6 +40,7 @@ static const SMeshModifierParameter gasMeshRockParameters[MRS_NumSettings] =
 	{ "Detail",			MMPK_Whole,	MMPU_None,		8.0,	96.0,						40.0,	NULL,	0 },
 	{ "Seed",			MMPK_Whole,	MMPU_Seed,		0.0,	MESH_GENERATOR_LAST_SEED,	1.0,	NULL,	0 },
 };
+GENERATOR_TABLE(gasMeshRockParameters, MRS_NumSettings);
 
 
 void CMeshRock::Class(void)

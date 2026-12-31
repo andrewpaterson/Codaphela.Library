@@ -45,27 +45,27 @@ enum ETristate
 #define ReturnOnErrorBreakOnTrue(p)		{ ETristate eMacroAnswer = p; if (eMacroAnswer == TRIERROR) { return TRIERROR; } else if (eMacroAnswer == TRITRUE) { break; } }
 #define ReturnOnErrorAndFalse(p)		{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRIFALSE)) { return eMacroAnswer; } }
 #define ReturnOnErrorAndTrue(p)			{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRITRUE)) { return eMacroAnswer; } }
-#define ReturnOnError(p)				if (p == TRIERROR) { return TRIERROR; }
-#define ReturnOnFalse(p)				if (p == TRIFALSE) { return TRIFALSE; }
-#define ReturnOnTrue(p)					if (p == TRITRUE)  { return TRITRUE; }
-#define ReturnErrorOnFalse(p)			if (p == TRIFALSE) { return TRIERROR; }
-#define ReturnNullOnFalse(p)			if (p == TRIFALSE) { return NULL; }
-#define ReturnFalseOnError(p)			if (p == TRIERROR) { return TRIFALSE; }
+#define ReturnOnError(p)				if ((p) == TRIERROR) { return TRIERROR; }
+#define ReturnOnFalse(p)				if ((p) == TRIFALSE) { return TRIFALSE; }
+#define ReturnOnTrue(p)					if ((p) == TRITRUE)  { return TRITRUE; }
+#define ReturnErrorOnFalse(p)			if ((p) == TRIFALSE) { return TRIERROR; }
+#define ReturnNullOnFalse(p)			if ((p) == TRIFALSE) { return NULL; }
+#define ReturnFalseOnError(p)			if ((p) == TRIERROR) { return TRIFALSE; }
 #define ReturnFalseOnErrorAndFalse(p)	{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRIFALSE)) { return TRIFALSE; } }
 #define ReturnErrorOnErrorAndFalse(p)	{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRIFALSE)) { return TRIERROR; } }
-#define BreakOnErrorAndFalse(p)			if (p != TRITRUE) { break; }
-#define BreakOnError(p)					if (p == TRIERROR) { break; }
-#define BreakOnFalse(p)					if (p == TRIFALSE) { break; }
-#define BreakOnTrue(p)					if (p == TRITRUE) { break; }
-#define ContinueOnTrue(p)				if (p == TRITRUE) { continue; }
+#define BreakOnErrorAndFalse(p)			if ((p) != TRITRUE) { break; }
+#define BreakOnError(p)					if ((p) == TRIERROR) { break; }
+#define BreakOnFalse(p)					if ((p) == TRIFALSE) { break; }
+#define BreakOnTrue(p)					if ((p) == TRITRUE) { break; }
+#define ContinueOnTrue(p)				if ((p) == TRITRUE) { continue; }
 #define ContinueOnTrueReturnOnError(p)	{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRITRUE)) { continue; } else if ((eMacroAnswer == TRIERROR)) { return TRIERROR; } }
 ETristate Negate(ETristate tristate);
 ETristate Fix(ETristate tristate);
 bool NotTrue(ETristate tristate);
 
 //Not specifically ETristate related but errors nonetheless.
-#define ReturnZeroOnZero(p)				if (p == 0)  { return 0; }
-#define ReturnMinusOneOnMinusOne(p)		if (p == -1)  { return -1; }
+#define ReturnZeroOnZero(p)				if ((p) == 0)  { return 0; }
+#define ReturnMinusOneOnMinusOne(p)		if ((p) == -1)  { return -1; }
 
 
 #endif // __ERROR_TYPES_H__

@@ -43,16 +43,27 @@ static const int32 gaiMeshGrownSheetSlots[MGH_NumSheets] = { PSL_Stem, PSL_Leaf,
 //////////////////////////////////////////////////////////////////////////
 void CMeshGrown::Init(void)
 {
-	SGrowth	sGrowth;
-
 	PreInit();
 	CMeshGenerator::Init();
+	InitGrown();
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing's grown yet, whether it's new or has been loaded.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshGrown::InitGrown(void)
+{
+	SGrowth	sGrowth;
+
 	sGrowth.Init();
 	mcGrowth.Init(&sGrowth);
 	mcStems.Init();
 	mbGrown = false;
 	memset(mafGrown, 0, sizeof(mafGrown));
-	PostInit();
 }
 
 
@@ -63,8 +74,16 @@ void CMeshGrown::Class(void)
 	M_Class();
 	U_Unknown(CGrowth, mcGrowth);
 	U_Unknown(CStems, mcStems);
-	U_Bool(mbGrown);
+	U_Unknown(bool, mbGrown);
 	U_Unknown(float64[MESH_GROWN_SETTINGS], mafGrown);
+}
+
+
+bool CMeshGrown::Load(CObjectReader* pcFile)
+{
+	ReturnOnFalse(CMeshGenerator::Load(pcFile));
+	InitGrown();
+	return true;
 }
 
 

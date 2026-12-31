@@ -14,6 +14,7 @@ its shapes this way.
 |---|---|---|
 | [`IsosurfaceGrid.h`] | [`CIsosurfaceGrid`], [`IsosurfaceInside`], [`IsosurfaceFindCrossing`] | a uniform grid's corner distances and edge crossings |
 | [`MarchingCubes.h`] | [`CMarchingCubes`], [`SMarchingCubesCase`] | the baseline, and the cases manifold dual contouring splits cells by |
+| [`IsosurfaceCell.h`] | [`SIsosurfaceCell`] | a cube by itself, its corners measured: a cell of the octree |
 | [`IsosurfaceFit.h`] | [`SIsosurfaceFit`] | a cell's vertex: where the planes at its crossings best meet |
 | [`DualContouring.h`] | [`CDualContouring`], [`IsosurfaceJoinPieces`], [`IsosurfaceAddQuad`] | dual contouring on a uniform grid |
 | [`IsosurfaceOctree.h`] | [`CIsosurfaceOctree`] | dual contouring on a balanced octree |

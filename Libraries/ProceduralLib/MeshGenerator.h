@@ -39,6 +39,12 @@ struct SGeneratorValue
 };
 
 
+//Straight after a generator's table (declared with no length): it has a row for each of its settings, and no more than there's room for.
+#define GENERATOR_TABLE(asParameters, iNumSettings) \
+	static_assert(sizeof(asParameters) / sizeof(SMeshModifierParameter) == (iNumSettings), "There's a row for each setting."); \
+	static_assert((iNumSettings) <= MESH_GENERATOR_SETTINGS, "MESH_GENERATOR_SETTINGS is the most a generator may have.")
+
+
 #define GENERATOR_VALUES(asValues)	asValues, (int32)(sizeof(asValues) / sizeof(SGeneratorValue))  //A table of them and how many.
 
 
@@ -79,13 +85,14 @@ class CMeshGenerator : public CMeshSourceModifier
 CONSTRUCTABLE(CMeshGenerator);
 protected:
 	float64				mafSettings[MESH_GENERATOR_SETTINGS];  //In the table's order, 0 past the last.
-	bool				mbCoarse;
+	bool				mbCoarse;  //Not saved.
 	int32*				mpiStop;  //Not zero to stop early; NULL for never.  Not saved.
 	Ptr<CSurroundings>	mpSurroundings;  //NULL for none.  Not saved.
 
 public:
 	void				Init(void);
 	void				Class(void) override;
+	bool				Load(CObjectReader* pcFile) override;
 
 	int					ExpectedFaceChunkSize(void) override;
 	int					ExpectedCornerChunkSize(void) override;

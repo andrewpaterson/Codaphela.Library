@@ -76,6 +76,10 @@ public:
 	float32					GetCornerDistance(int x, int y, int z);
 	SIsosurfaceCrossing*	GetCrossing(int x, int y, int z, int iAxis);  //On the edge from corner x, y, z along axis iAxis (0 is x), or NULL.
 	int						NumCrossings(void) const;
+
+	//The cell whose least corner is x, y, z, its corners and edges numbered as marching cubes' are.
+	void					GetCellDistances(float32* pafDest, int x, int y, int z);  //At its corners.
+	int						GetCellCrossing(int x, int y, int z, int iEdge);  //Which of masCrossings is on one of its edges, or -1.
 };
 
 

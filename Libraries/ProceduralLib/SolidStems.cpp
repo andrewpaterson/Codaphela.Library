@@ -100,12 +100,15 @@ void CSolidStems::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal
 {
 	SShapeStemPlace	asPlaces[SOLID_STEMS_PLACES];
 	SSolidSample	sSample;
+	SFloat32Vec3	sPlaced;
+	SFloat32Vec3	sPlacedNormal;
 	SFloat32Vec3	sPosition;
 	SFloat32Vec3	sNormal;
 	int32			iPlaces;
 	int32			i;
 
-	iPlaces = mpStems->FindPlaces(psPosition, asPlaces, SOLID_STEMS_PLACES);
+	FromOwn(&sPlaced, &sPlacedNormal, psPosition, psNormal);
+	iPlaces = mpStems->FindPlaces(&sPlaced, asPlaces, SOLID_STEMS_PLACES);
 	if (iPlaces == 0)
 	{
 		mpTexture->Sample(psPosition, psNormal, fWidth, psSample);
@@ -113,7 +116,8 @@ void CSolidStems::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal
 	}
 	for (i = 0; i < iPlaces; i++)
 	{
-		StandStemUp(&sPosition, &sNormal, &asPlaces[i], psPosition, psNormal);
+		StandStemUp(&sPosition, &sNormal, &asPlaces[i], &sPlaced, &sPlacedNormal);
+		sPosition /= mfScale;
 		if (i == 0)
 		{
 			mpTexture->Sample(&sPosition, &sNormal, fWidth, psSample);

@@ -60,6 +60,7 @@ public:
 
 	void		Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGrid, int iFaceName = 0);
 
+	static int	InsideCorners(float32* pafDistances);  //As bits: a case's number.
 	static int	EdgeStartCorner(int iEdge);
 	static int	EdgeEndCorner(int iEdge);
 	static int	CornersEdge(int iCorner1, int iCorner2);

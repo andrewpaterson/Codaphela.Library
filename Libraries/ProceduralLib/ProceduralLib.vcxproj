@@ -31,6 +31,7 @@
     <ClCompile Include="BehaviourWorld.cpp" />
     <ClCompile Include="IsosurfaceGrid.cpp" />
     <ClCompile Include="MarchingCubes.cpp" />
+    <ClCompile Include="IsosurfaceCell.cpp" />
     <ClCompile Include="IsosurfaceFit.cpp" />
     <ClCompile Include="DualContouring.cpp" />
     <ClCompile Include="IsosurfaceOctree.cpp" />
@@ -131,6 +132,7 @@
     <ClInclude Include="BehaviourWorld.h" />
     <ClInclude Include="IsosurfaceGrid.h" />
     <ClInclude Include="MarchingCubes.h" />
+    <ClInclude Include="IsosurfaceCell.h" />
     <ClInclude Include="IsosurfaceFit.h" />
     <ClInclude Include="DualContouring.h" />
     <ClInclude Include="IsosurfaceOctree.h" />

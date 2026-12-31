@@ -288,18 +288,13 @@ void CIsosurfaceOctree::SplitNode(int iNode)
 //////////////////////////////////////////////////////////////////////////
 bool CIsosurfaceOctree::ShouldSplit(CShape* pcShape, SIsosurfaceNode* psNode)
 {
-	SFloat32Vec3			asCorners[MARCHING_CUBES_CORNERS];
-	float32					afDistances[MARCHING_CUBES_CORNERS];
+	SIsosurfaceCell			sCell;
 	SFloat32Vec3			asNormals[MARCHING_CUBES_EDGES];
 	SIsosurfaceCrossing		sCrossing;
 	SFloat32Vec3			sCentre;
 	float32					fCellSize;
 	float32					fCentreDistance;
-	float32					fAverage;
-	int						iCorner;
 	int						iEdge;
-	int						iStart;
-	int						iEnd;
 	int						iNumNormals;
 	int						i;
 	int						j;
@@ -322,15 +317,8 @@ bool CIsosurfaceOctree::ShouldSplit(CShape* pcShape, SIsosurfaceNode* psNode)
 		return true;
 	}
 
-	fAverage = 0.0f;
-	for (iCorner = 0; iCorner < MARCHING_CUBES_CORNERS; iCorner++)
-	{
-		GetPosition(&asCorners[iCorner], psNode->aiCorner[0] + ((iCorner & 1) * psNode->iSize), psNode->aiCorner[1] + (((iCorner >> 1) & 1) * psNode->iSize), psNode->aiCorner[2] + (((iCorner >> 2) & 1) * psNode->iSize));
-		afDistances[iCorner] = pcShape->Distance(&asCorners[iCorner]);
-		fAverage += afDistances[iCorner];
-	}
-	fAverage /= (float32)MARCHING_CUBES_CORNERS;
-	if (fabsf(fCentreDistance - fAverage) > mfCentreTolerance)
+	MeasureCell(&sCell, pcShape, psNode);
+	if (fabsf(fCentreDistance - sCell.GetAverageDistance()) > mfCentreTolerance)
 	{
 		return true;
 	}
@@ -338,11 +326,9 @@ bool CIsosurfaceOctree::ShouldSplit(CShape* pcShape, SIsosurfaceNode* psNode)
 	iNumNormals = 0;
 	for (iEdge = 0; iEdge < MARCHING_CUBES_EDGES; iEdge++)
 	{
-		iStart = CMarchingCubes::EdgeStartCorner(iEdge);
-		iEnd = CMarchingCubes::EdgeEndCorner(iEdge);
-		if (IsosurfaceInside(afDistances[iStart]) != IsosurfaceInside(afDistances[iEnd]))
+		if (sCell.IsCrossed(iEdge))
 		{
-			IsosurfaceFindCrossing(&sCrossing, pcShape, &asCorners[iStart], afDistances[iStart], &asCorners[iEnd], afDistances[iEnd], fCellSize * 1e-6f);
+			sCell.FindCrossing(&sCrossing, pcShape, iEdge, fCellSize * 1e-6f);
 			asNormals[iNumNormals] = sCrossing.sNormal;
 			iNumNormals++;
 		}
@@ -543,15 +529,11 @@ int CIsosurfaceOctree::FindPieces(CShape* pcShape, CArrayDualContouringPieces* p
 	SIsosurfaceNode*		psNode;
 	SMarchingCubesCase		sCase;
 	SIsosurfaceCrossing		sCrossing;
-	SFloat32Vec3			asCorners[MARCHING_CUBES_CORNERS];
-	float32					afDistances[MARCHING_CUBES_CORNERS];
+	SIsosurfaceCell			sCell;
 	SFloat32Vec3			asNormals[MARCHING_CUBES_EDGES];
 	int						iNumNodes;
 	int						iNode;
-	int						iCorner;
 	int						iEdge;
-	int						iStart;
-	int						iEnd;
 	int						iPiece;
 	int						iNumVertices;
 
@@ -575,12 +557,8 @@ int CIsosurfaceOctree::FindPieces(CShape* pcShape, CArrayDualContouringPieces* p
 			continue;
 		}
 
-		for (iCorner = 0; iCorner < MARCHING_CUBES_CORNERS; iCorner++)
-		{
-			GetPosition(&asCorners[iCorner], psNode->aiCorner[0] + (iCorner & 1), psNode->aiCorner[1] + ((iCorner >> 1) & 1), psNode->aiCorner[2] + ((iCorner >> 2) & 1));
-			afDistances[iCorner] = pcShape->Distance(&asCorners[iCorner]);
-		}
-		CMarchingCubes::DecideCase(&sCase, afDistances);
+		MeasureCell(&sCell, pcShape, psNode);
+		CMarchingCubes::DecideCase(&sCase, sCell.afDistances);
 		if (sCase.iNumPieces == 0)
 		{
 			continue;
@@ -589,9 +567,7 @@ int CIsosurfaceOctree::FindPieces(CShape* pcShape, CArrayDualContouringPieces* p
 		{
 			if (sCase.aiEdgePieces[iEdge] >= 0)
 			{
-				iStart = CMarchingCubes::EdgeStartCorner(iEdge);
-				iEnd = CMarchingCubes::EdgeEndCorner(iEdge);
-				IsosurfaceFindCrossing(&sCrossing, pcShape, &asCorners[iStart], afDistances[iStart], &asCorners[iEnd], afDistances[iEnd], mfSmallest * 1e-6f);
+				sCell.FindCrossing(&sCrossing, pcShape, iEdge, mfSmallest * 1e-6f);
 				asNormals[iEdge] = sCrossing.sNormal;
 			}
 		}
@@ -770,6 +746,22 @@ int CIsosurfaceOctree::FindLeaf(int iX2, int iY2, int iZ2)
 		psNode = masNodes.Get((lsize)iNode);
 	}
 	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIsosurfaceOctree::MeasureCell(SIsosurfaceCell* psDest, CShape* pcShape, SIsosurfaceNode* psNode)
+{
+	int	i;
+
+	for (i = 0; i < MARCHING_CUBES_CORNERS; i++)
+	{
+		GetPosition(&psDest->asCorners[i], psNode->aiCorner[0] + ((i & 1) * psNode->iSize), psNode->aiCorner[1] + (((i >> 1) & 1) * psNode->iSize), psNode->aiCorner[2] + (((i >> 2) & 1) * psNode->iSize));
+	}
+	psDest->Measure(pcShape);
 }
 
 

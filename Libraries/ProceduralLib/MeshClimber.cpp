@@ -33,7 +33,7 @@ static const char* gaszMeshClimberSlots[PSL_NumSlots] = { "Stem", "Leaf", "Petal
 static const SMeshGrown gsMeshClimberGrown = { MCS_Age, MCS_Seed, MCS_Joint, MCS_Sides, MCS_Leaves };
 
 
-static const SMeshModifierParameter gasMeshClimberParameters[MCS_NumSettings] =
+static const SMeshModifierParameter gasMeshClimberParameters[] =
 {
 	{ "Age",			MMPK_Whole,	MMPU_None,		1.0,	40.0,						8.0,	NULL,	0 },
 	{ "Growth",			MMPK_Float,	MMPU_None,		0.5,	8.0,						3.5,	NULL,	0 },
@@ -70,6 +70,8 @@ static const SMeshModifierParameter gasMeshClimberParameters[MCS_NumSettings] =
 	{ "Blossom",		MMPK_Whole,	MMPU_None,		0.0,	8.0,						0.0,	NULL,	0 },
 	MESH_FLOWER_PARAMETERS
 };
+GENERATOR_TABLE(gasMeshClimberParameters, MCS_NumSettings);
+MESH_GROWN_TABLE(MCS_Leaves, MCS_FlowerFaces, MCS_NumSettings);
 
 
 //////////////////////////////////////////////////////////////////////////

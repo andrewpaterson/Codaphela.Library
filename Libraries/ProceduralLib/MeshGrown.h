@@ -31,6 +31,13 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_GROWN_SETTINGS	32	//The most settings that aren't the leaves' or the flowers'.
 
 
+//Beside a grown plant's table: that its leaves' and flowers' settings are where EMeshGrownSetting has them from its iLeaves on, up to its
+//last petal's faces, and that the rest fit in what CMeshGrown keeps of them.
+#define MESH_GROWN_TABLE(iLeaves, iFlowerFaces, iNumSettings) \
+	static_assert((iFlowerFaces) == (iLeaves) + MGS_FlowerFaces, "The leaves' and flowers' settings are EMeshGrownSetting's, in order."); \
+	static_assert((iNumSettings) - MGS_NumSettings <= MESH_GROWN_SETTINGS, "MESH_GROWN_SETTINGS is the most that aren't the leaves' or the flowers'.")
+
+
 //Where in a grown plant's table the settings are that CMeshGrown reads.  All before iLeaves are of its growth, or its wood.  From iLeaves on
 //are EMeshGrownSetting's, in order, and any after those are of its growth again.
 struct SMeshGrown
@@ -91,6 +98,7 @@ public:
 	void				Init(void);
 	void				Class(void) override;
 	void				Free(void) override;
+	bool				Load(CObjectReader* pcFile) override;
 
 	void				Generate(CMeshEditor* pcMeshEditor) override;
 	bool				UsesSurroundings(void) override;
@@ -105,6 +113,7 @@ public:
 	CStems*				GetStems(void);
 
 protected:
+	void				InitGrown(void);
 	int32				GetWoodSettings(float64* pafDest);  //How many there are.
 	virtual const SMeshGrown*	GetGrown(void) =0;
 	virtual void		GetGrowthSettings(SGrowth* psGrowth) =0;

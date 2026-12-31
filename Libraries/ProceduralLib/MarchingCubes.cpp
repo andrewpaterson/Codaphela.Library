@@ -182,9 +182,7 @@ void CMarchingCubes::MakeCase(SMarchingCubesCase* psCase, int iInside, int iJoin
 //////////////////////////////////////////////////////////////////////////
 void CMarchingCubes::DecideCase(SMarchingCubesCase* psCase, float32* pafDistances)
 {
-	int		iInside;
 	int		iJoinedFaces;
-	int		iCorner;
 	int		iAxis;
 	int		iSide;
 	int		iU;
@@ -194,15 +192,6 @@ void CMarchingCubes::DecideCase(SMarchingCubesCase* psCase, float32* pafDistance
 	float32	fDenominator;
 	float32	fSaddle;
 	int		i;
-
-	iInside = 0;
-	for (iCorner = 0; iCorner < MARCHING_CUBES_CORNERS; iCorner++)
-	{
-		if (IsosurfaceInside(pafDistances[iCorner]))
-		{
-			iInside |= 1 << iCorner;
-		}
-	}
 
 	iJoinedFaces = 0;
 	for (iAxis = 0; iAxis < 3; iAxis++)
@@ -233,7 +222,7 @@ void CMarchingCubes::DecideCase(SMarchingCubesCase* psCase, float32* pafDistance
 			}
 		}
 	}
-	MakeCase(psCase, iInside, iJoinedFaces);
+	MakeCase(psCase, InsideCorners(pafDistances), iJoinedFaces);
 }
 
 
@@ -251,12 +240,9 @@ void CMarchingCubes::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGrid
 	int					x;
 	int					y;
 	int					z;
-	int					iCorner;
-	int					iInside;
 	int					iFace;
-	int					iEdge;
-	int					iStart;
 	int					aiFaceCorners[3];
+	float32				afDistances[MARCHING_CUBES_CORNERS];
 
 	iFirstCorner = pcMeshEditor->NumCorners();
 	for (i = 0; i < pcGrid->NumCrossings(); i++)
@@ -270,29 +256,40 @@ void CMarchingCubes::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGrid
 		{
 			for (x = 0; x < pcGrid->miCellsX; x++)
 			{
-				iInside = 0;
-				for (iCorner = 0; iCorner < MARCHING_CUBES_CORNERS; iCorner++)
-				{
-					if (IsosurfaceInside(pcGrid->GetCornerDistance(x + (iCorner & 1), y + ((iCorner >> 1) & 1), z + ((iCorner >> 2) & 1))))
-					{
-						iInside |= 1 << iCorner;
-					}
-				}
-
-				psCase = &masCases[iInside];
+				pcGrid->GetCellDistances(afDistances, x, y, z);
+				psCase = &masCases[InsideCorners(afDistances)];
 				for (iFace = 0; iFace < psCase->iNumFaces; iFace++)
 				{
 					for (i = 0; i < 3; i++)
 					{
-						iEdge = psCase->aaiFaces[iFace][i];
-						iStart = EdgeStartCorner(iEdge);
-						aiFaceCorners[i] = iFirstCorner + pcGrid->maiCrossings.GetValue((pcGrid->CornerIndex(x + (iStart & 1), y + ((iStart >> 1) & 1), z + ((iStart >> 2) & 1)) * 3) + (lsize)(iEdge / 4));
+						aiFaceCorners[i] = iFirstCorner + pcGrid->GetCellCrossing(x, y, z, psCase->aaiFaces[iFace][i]);
 					}
 					pcMeshEditor->AddFace(aiFaceCorners[0], aiFaceCorners[1], aiFaceCorners[2], iFaceName);
 				}
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CMarchingCubes::InsideCorners(float32* pafDistances)
+{
+	int	iInside;
+	int	i;
+
+	iInside = 0;
+	for (i = 0; i < MARCHING_CUBES_CORNERS; i++)
+	{
+		if (IsosurfaceInside(pafDistances[i]))
+		{
+			iInside |= 1 << i;
+		}
+	}
+	return iInside;
 }
 
 

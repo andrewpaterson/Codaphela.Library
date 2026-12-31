@@ -34,7 +34,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //Where stems blend (CShapeStems) it's read on each, and what's read blended by the same shares: so the grain turns from the
 //trunk's to the branch's through the join.
 //
-//The stems are in the space the texture is placed in, as CSolidCavity's shape is.
+//The stems are in the space the texture is placed in, as CSolidCavity's shape is.  Placed larger, the grain along them is as much larger.
 //Design page: Docs/libraries/procedurallib/wood.md
 class CSolidStems : public CSolidTexture
 {

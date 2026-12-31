@@ -80,7 +80,6 @@ void CDualContouring::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGri
 	SFloat32Vec3		sVertex;
 	SMarchingCubesCase	sCase;
 	SFloat32Vec3		asNormals[MARCHING_CUBES_EDGES];
-	int					iStart;
 
 	uiNumCells = (lsize)pcGrid->miCellsX * (lsize)pcGrid->miCellsY * (lsize)pcGrid->miCellsZ;
 	maiCellCorners.Resize(uiNumCells);
@@ -100,8 +99,7 @@ void CDualContouring::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGri
 				{
 					if (sCase.aiEdgePieces[iLocalEdge] >= 0)
 					{
-						iStart = CMarchingCubes::EdgeStartCorner(iLocalEdge);
-						asNormals[iLocalEdge] = pcGrid->GetCrossing(x + (iStart & 1), y + ((iStart >> 1) & 1), z + ((iStart >> 2) & 1), iLocalEdge / 4)->sNormal;
+						asNormals[iLocalEdge] = pcGrid->masCrossings.Get((lsize)pcGrid->GetCellCrossing(x, y, z, iLocalEdge))->sNormal;
 					}
 				}
 				IsosurfaceJoinPieces(&sCase, asNormals);
@@ -184,12 +182,8 @@ void CDualContouring::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGri
 void CDualContouring::CellCase(SMarchingCubesCase* psDest, CIsosurfaceGrid* pcGrid, int x, int y, int z)
 {
 	float32	afDistances[MARCHING_CUBES_CORNERS];
-	int		iCorner;
 
-	for (iCorner = 0; iCorner < MARCHING_CUBES_CORNERS; iCorner++)
-	{
-		afDistances[iCorner] = pcGrid->GetCornerDistance(x + (iCorner & 1), y + ((iCorner >> 1) & 1), z + ((iCorner >> 2) & 1));
-	}
+	pcGrid->GetCellDistances(afDistances, x, y, z);
 	CMarchingCubes::DecideCase(psDest, afDistances);
 }
 
@@ -218,7 +212,6 @@ void CDualContouring::FitCell(SFloat32Vec3* psDest, CIsosurfaceGrid* pcGrid, int
 	SFloat32Vec3			sCentre;
 	SFloat32Vec3			sHalf;
 	int						iEdge;
-	int						iStart;
 
 	pcGrid->GetCornerPosition(&sCell.sMinimum, x, y, z);
 	pcGrid->GetCornerPosition(&sCell.sMaximum, x + 1, y + 1, z + 1);
@@ -232,12 +225,8 @@ void CDualContouring::FitCell(SFloat32Vec3* psDest, CIsosurfaceGrid* pcGrid, int
 		{
 			continue;
 		}
-		iStart = CMarchingCubes::EdgeStartCorner(iEdge);
-		psCrossing = pcGrid->GetCrossing(x + (iStart & 1), y + ((iStart >> 1) & 1), z + ((iStart >> 2) & 1), iEdge / 4);
-		if (psCrossing != NULL)
-		{
-			sFit.Add(&psCrossing->sPosition, &psCrossing->sNormal);
-		}
+		psCrossing = pcGrid->masCrossings.Get((lsize)pcGrid->GetCellCrossing(x, y, z, iEdge));
+		sFit.Add(&psCrossing->sPosition, &psCrossing->sNormal);
 	}
 	sFit.Solve(psDest, &sCell);
 }
@@ -245,9 +234,9 @@ void CDualContouring::FitCell(SFloat32Vec3* psDest, CIsosurfaceGrid* pcGrid, int
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each piece's normals added up, then pieces joined (smaller numbers
-// taking larger ones) while any two not yet one are closer than two
-// sheets, and numbered again from 0.
+// Each piece's normals added up, then any two pieces closer than two sheets
+// joined (smaller numbers taking larger ones), and with them whatever either
+// is joined to already, and numbered again from 0.
 //
 //////////////////////////////////////////////////////////////////////////
 void IsosurfaceJoinPieces(SMarchingCubesCase* psCase, SFloat32Vec3* pasEdgeNormals)
@@ -262,7 +251,6 @@ void IsosurfaceJoinPieces(SMarchingCubesCase* psCase, SFloat32Vec3* pasEdgeNorma
 	int				iFrom;
 	int				iNumPieces;
 	float32			fLengths;
-	bool			bChanged;
 
 	if (psCase->iNumPieces < 2)
 	{
@@ -282,34 +270,28 @@ void IsosurfaceJoinPieces(SMarchingCubesCase* psCase, SFloat32Vec3* pasEdgeNorma
 		}
 	}
 
-	do
+	for (i = 0; i < psCase->iNumPieces; i++)
 	{
-		bChanged = false;
-		for (i = 0; i < psCase->iNumPieces; i++)
+		for (j = i + 1; j < psCase->iNumPieces; j++)
 		{
-			for (j = i + 1; j < psCase->iNumPieces; j++)
+			if (aiJoined[i] == aiJoined[j])
 			{
-				if (aiJoined[i] == aiJoined[j])
+				continue;
+			}
+			fLengths = (float32)(asSums[i].Magnitude() * asSums[j].Magnitude());
+			if (Float32Vec3Dot(&asSums[i], &asSums[j]) > (ISOSURFACE_SHEETS_COSINE * fLengths))
+			{
+				iFrom = aiJoined[j];
+				for (iPiece = 0; iPiece < psCase->iNumPieces; iPiece++)
 				{
-					continue;
-				}
-				fLengths = (float32)(asSums[i].Magnitude() * asSums[j].Magnitude());
-				if (Float32Vec3Dot(&asSums[i], &asSums[j]) > (ISOSURFACE_SHEETS_COSINE * fLengths))
-				{
-					iFrom = aiJoined[j];
-					for (iPiece = 0; iPiece < psCase->iNumPieces; iPiece++)
+					if (aiJoined[iPiece] == iFrom)
 					{
-						if (aiJoined[iPiece] == iFrom)
-						{
-							aiJoined[iPiece] = aiJoined[i];
-						}
+						aiJoined[iPiece] = aiJoined[i];
 					}
-					bChanged = true;
 				}
 			}
 		}
 	}
-	while (bChanged);
 
 	iNumPieces = 0;
 	for (iPiece = 0; iPiece < psCase->iNumPieces; iPiece++)

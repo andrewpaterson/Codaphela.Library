@@ -65,7 +65,7 @@ static const char* gaszMeshPlantSlots[MPL_NumSlots] = { "Stem", "Leaf", "Petal",
 static const int32 gaiMeshPlantSheetSlots[MPH_NumSheets] = { MPL_Stem, MPL_Leaf, MPL_Petal, MPL_Centre };
 
 
-static const SMeshModifierParameter gasMeshPlantParameters[MPS_NumSettings] =
+static const SMeshModifierParameter gasMeshPlantParameters[] =
 {
 	{ "Size",			MMPK_Float,	MMPU_Length,	MESH_SHAPE_SMALLEST_LENGTH,	MESH_SHAPE_LARGEST_LENGTH,	0.5,	NULL,	0 },
 	{ "Stems",			MMPK_Whole,	MMPU_None,		1.0,	400.0,						3.0,	NULL,	0 },
@@ -98,6 +98,7 @@ static const SMeshModifierParameter gasMeshPlantParameters[MPS_NumSettings] =
 	{ "Flower angle",	MMPK_Float,	MMPU_Degrees,	0.0,	180.0,						60.0,	NULL,	0,	true },
 	MESH_FLOWER_PARAMETERS
 };
+GENERATOR_TABLE(gasMeshPlantParameters, MPS_NumSettings);
 
 
 //////////////////////////////////////////////////////////////////////////

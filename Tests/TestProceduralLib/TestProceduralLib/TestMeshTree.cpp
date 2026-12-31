@@ -9,6 +9,7 @@
 #include "SupportLib/MeshEditor.h"
 #include "ProceduralLib/MeshTree.h"
 #include "TestLib/Assert.h"
+#include "BehaviourFile.h"
 #include "MeshMeasures.h"
 
 
@@ -356,6 +357,44 @@ void TestMeshTreeReport(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One that's been grown among something is saved without either, and grows
+// again as it was once it's loaded.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshTreeSaved(void)
+{
+	Ptr<CMeshTree>	pTree;
+	lsize			uiPoints;
+	SFloat32Vec3	sLast;
+
+	pTree = OPNMalloc<CMeshTree>(BEHAVIOUR_FILE_NAME);
+	ORoot()->Add(pTree);
+	pTree->SetParameterValue(MTS_Age, 6);
+	pTree->SetParameterValue(MTS_Seed, 5);
+	pTree->SetCoarse(true);
+	AssertTrue(pTree->Grow());
+	uiPoints = pTree->GetGrowth()->NumPoints();
+	sLast = pTree->GetGrowth()->GetPoint(uiPoints - 1)->sPosition;
+	pTree->SetSurroundings(OTMalloc<CSurroundings>());
+	WriteBehaviourFile(pTree);
+	pTree = NULL;
+	RestartObjects();
+
+	gcObjects.AddConstructor<CMeshTree>();
+	pTree = ReadBehaviourFile();
+	AssertFalse(pTree->IsCoarse());
+	AssertDouble(6.0, pTree->GetParameterValue(MTS_Age), 6);
+	AssertLSize(0, pTree->GetGrowth()->NumPoints());
+	AssertTrue(pTree->Grow());
+	AssertLSize(uiPoints, pTree->GetGrowth()->NumPoints());
+	AssertFloat(sLast.x, pTree->GetGrowth()->GetPoint(uiPoints - 1)->sPosition.x, 5);
+	AssertFloat(sLast.y, pTree->GetGrowth()->GetPoint(uiPoints - 1)->sPosition.y, 5);
+	AssertFloat(sLast.z, pTree->GetGrowth()->GetPoint(uiPoints - 1)->sPosition.z, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshTree(void)
@@ -371,6 +410,8 @@ void TestMeshTree(void)
 	TestMeshTreeCoarse();
 	ObjectsFlush();
 	TestMeshTreeSheet();
+	ObjectsFlush();
+	TestMeshTreeSaved();
 	if (getenv("TREE_REPORT") != NULL)
 	{
 		ObjectsFlush();
