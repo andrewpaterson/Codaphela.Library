@@ -1356,7 +1356,7 @@ static void TestPersonAtStation(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever delivers takes a crate to one stop and then to another, and goes back without it.  With nowhere to take it they go nowhere, and
+// Whoever delivers takes a crate to one stop and then to another for as long as there's more, and goes back without it.  With nowhere to take it they go nowhere, and
 // the crate isn't left in their arms.  Nobody marks them for having been away with it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1387,6 +1387,7 @@ static void TestPersonDeliveries(void)
 
 	//Out for hours, they eat what they brought with them.
 	pWorld->muiStop = 48;
+	pWorld->miMore = 1;
 	pWorld->GetHouseholdOf(5)->iMoney = 1000;
 	pWorld->GetCreature(5)->auiLevels[CN_Hunger] = 90;
 	pWorld->GetSteps()->Get(5)->Init();
@@ -1415,9 +1416,10 @@ static void TestPersonDeliveries(void)
 	AssertTrue(IsWorkTask(PTA_Collect));
 	pWorld->GetSteps()->Get(5)->Init();
 	AssertTrue(BeginTask(&pWorld, 5, PTA_Collect, ITEM_NONE));
+	pWorld->miMore = 2;
 	iSacks = 0;
 	bHad = false;
-	for (ui = 0; (ui < 300) && (pWorld->GetSteps()->Get(5)->uiStep < 16); ui++)
+	for (ui = 0; (ui < 300) && (pWorld->GetSteps()->Get(5)->uiStep < 9); ui++)
 	{
 		pWorld->NextMinute();
 		pWorld->GetSteps()->TakeTurn(5);

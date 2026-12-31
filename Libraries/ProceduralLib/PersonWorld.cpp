@@ -1226,7 +1226,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		PickUpLitter(uiWho);
 		return true;
 	case PAC_Load:
-		return mpItems->AddCarried(PIT_Crate, 0, uiWho) != ITEM_NONE;
+		return Load(uiWho);
 	case PAC_Deliver:
 		Deliver(uiWho);
 		return true;
@@ -1441,7 +1441,7 @@ bool CPersonWorld::Buy(uint16 uiWho)
 	{
 		return false;
 	}
-	uiMost = (uiMost > SHOPPING_MEALS) ? (uint8)SHOPPING_MEALS : uiMost;
+	uiMost = (uiMost > GetShoppingMost(uiWho)) ? GetShoppingMost(uiWho) : uiMost;
 	uiFree = (uiMost > MEALS_FOR_NOTHING) ? (uint8)MEALS_FOR_NOTHING : uiMost;
 	uiMeals = 0;
 	while ((uiMeals < uiMost) && PayFor(uiWho, PRICE_OF_MEAL))
@@ -1449,8 +1449,20 @@ bool CPersonWorld::Buy(uint16 uiWho)
 		uiMeals++;
 	}
 	uiMeals = (uiMeals < uiFree) ? uiFree : uiMeals;
+	for (; uiMeals > SHOPPING_MEALS; uiMeals -= SHOPPING_MEALS)
+	{
+		mpItems->AddCarried(PIT_Bag, SHOPPING_MEALS, uiWho);
+	}
 	return mpItems->AddCarried(PIT_Bag, uiMeals, uiWho) != ITEM_NONE;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The most meals that somebody would take home from where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonWorld::GetShoppingMost(uint16 uiWho) { return SHOPPING_MEALS; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1468,8 +1480,12 @@ bool CPersonWorld::Unpack(uint16 uiWho)
 	{
 		return false;
 	}
-	uiMeals = mpItems->GetState(uiBag);
-	mpItems->Remove(uiBag);
+	uiMeals = 0;
+	for (; uiBag != ITEM_NONE; uiBag = mpItems->FindCarried(uiWho, PIT_Bag))
+	{
+		uiMeals = (uint8)(uiMeals + mpItems->GetState(uiBag));
+		mpItems->Remove(uiBag);
+	}
 	for (; (uiMeals > 0) && (GetHouseholdOf(uiWho)->uiLarder != ITEM_NONE) && (mpItems->AddHeld(PIT_Food, FOOD_RAW, GetHouseholdOf(uiWho)->uiLarder) != ITEM_NONE); uiMeals--)
 	{
 	}
@@ -1484,6 +1500,8 @@ bool CPersonWorld::Unpack(uint16 uiWho)
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Deliver(uint16 uiWho) { GetPerson(uiWho)->uiAtPost = muiNow; }
+bool CPersonWorld::Load(uint16 uiWho) { return mpItems->AddCarried(PIT_Crate, 0, uiWho) != ITEM_NONE; }
+bool CPersonWorld::IsMore(uint16 uiWho) { return GetWork()->IsDue(uiWho, ROUND_LEFT); }
 
 
 //////////////////////////////////////////////////////////////////////////

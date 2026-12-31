@@ -220,8 +220,17 @@ bool CPersonBelongings::IsWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int3
 {
 	SThingTerms	sTerms;
 
-	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && (sTerms.uiSize <= TZ_Armful) && IsFor(uiWho, uiThing);
+	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && MayGetHome(uiWho, uiThing, sTerms.uiSize) && IsFor(uiWho, uiThing);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether something that's bought can be got home, and how it is: they carry it themselves.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonBelongings::MayGetHome(uint16 uiWho, uint8 uiThing, uint8 uiSize) { return uiSize <= TZ_Armful; }
+bool CPersonBelongings::TakeHome(uint16 uiWho, uint32 uiItem) { return mpcWorld->GetItems()->PickUp(uiItem, uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -419,7 +428,7 @@ bool CPersonBelongings::Buy(uint16 uiWho)
 	uiFor = mpcWorld->GetLending()->FindGiftFor(uiWho);
 	iMost = GetToSpend(uiHousehold, uiFor != BEHAVIOUR_NONE);
 	uiBest = FindOnShelf(uiShelf, (uiFor != BEHAVIOUR_NONE) ? uiFor : uiWho, iMost, uiFor != BEHAVIOUR_NONE);
-	if ((uiBest == ITEM_NONE) || !GetTerms(mpcWorld->GetItems()->GetState(uiBest), &sTerms) || !mpcWorld->GetItems()->PickUp(uiBest, uiWho))
+	if ((uiBest == ITEM_NONE) || !GetTerms(mpcWorld->GetItems()->GetState(uiBest), &sTerms) || !TakeHome(uiWho, uiBest))
 	{
 		return false;
 	}
@@ -430,7 +439,7 @@ bool CPersonBelongings::Buy(uint16 uiWho)
 	}
 	else
 	{
-		mpcWorld->GetItems()->SetOwner(uiBest, sTerms.bOwn ? uiWho : (uint16)ITEM_NO_OWNER);
+		mpcWorld->GetItems()->SetOwner(uiBest, (sTerms.bOwn || (mpcWorld->GetItems()->GetWhere(uiBest) != IW_Carried)) ? uiWho : (uint16)ITEM_NO_OWNER);	//What's to be sent for them is known by it.
 	}
 	return mpcWorld->PayFor(uiWho, sTerms.uiWorth);
 }

@@ -369,7 +369,7 @@ EStepsTurn CStepQueue::TakeTurn(uint16 uiWho)
 		}
 		else if (bDone)
 		{
-			bDone = StartStep(uiWho, (uint8)(psDoing->uiStep + 1), iSince);
+			bDone = StartStep(uiWho, (((psStep->uiFlags & TS_AGAIN) != 0) && mpcWorld->IsMore(uiWho)) ? psStep->uiState : (uint8)(psDoing->uiStep + 1), iSince);
 		}
 		if (!bDone && !TidyUp(uiWho))
 		{

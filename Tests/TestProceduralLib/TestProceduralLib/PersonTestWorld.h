@@ -130,6 +130,7 @@ public:
 	uint16	muiChanges;							//How often anybody's things at home have.
 	uint16	muiStop;							//How far along the street the next thing's delivered to, or BEHAVIOUR_NONE.
 	uint16	muiDelivered;						//How many things have been.
+	int32	miMore;								//How many more places whoever's out goes to after the first.
 	uint16	muiCarHousehold;					//Whose car there is, or BEHAVIOUR_NONE,
 	uint16	muiCarCost;							//and what it costs them.
 	bool	mbCarWanted;						//By any who have none.
@@ -159,6 +160,7 @@ public:
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 	void	Deliver(uint16 uiWho) override;
+	bool	IsMore(uint16 uiWho) override;
 	uint16	GetCarCost(uint16 uiHousehold) override;
 	bool	IsCarToSell(uint16 uiHousehold) override;
 	bool	IsTimeToBuyCar(uint16 uiHousehold) override;

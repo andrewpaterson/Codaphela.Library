@@ -139,6 +139,7 @@ enum EPersonDuty
 #define BIN_FULL			6
 #define WASHING_ENOUGH		9		//Pieces of clothing.
 #define SHOPPING_MEALS		14		//In one bag.
+#define ROUND_LEFT			170		//Minutes of their shift that are left, for somebody on a round to go on to another place.
 #define RENT_OF_WAGES		70		//Of 100 that they earn: the most that a home costs.
 #define FAR_FROM_WORK		90		//Minutes from home that somebody would sooner work nearer than, or live nearer.
 #define PRICE_OF_MEAL		4		//To cook at home.
@@ -375,10 +376,14 @@ public:
 	virtual bool		IsLetByBed(uint16 uiDwelling);
 	virtual bool		FindDwellingPlace(uint16 uiDwelling, SPlace* psDest);
 	virtual void		LearnWays(uint16 uiHousehold);
+	virtual bool		Load(uint16 uiWho);
 	virtual void		Deliver(uint16 uiWho);
 	virtual void		EatSent(uint16 uiWho);
 	virtual void		SatAlong(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
+	virtual void		Unload(uint16 uiWho);
+	virtual uint8		GetShoppingMost(uint16 uiWho);
+	bool				IsMore(uint16 uiWho) override;
 	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		PutDownFare(uint16 uiWho);
 	virtual void		Stopped(uint16 uiWho);
@@ -452,7 +457,6 @@ protected:
 	void				Drop(uint16 uiWho);
 	void				PickUpLitter(uint16 uiWho);
 	bool				EmptyBin(uint16 uiWho);
-	void				Unload(uint16 uiWho);
 	void				EatLunch(uint16 uiWho);
 	void				WashClothes(uint16 uiWho);
 };

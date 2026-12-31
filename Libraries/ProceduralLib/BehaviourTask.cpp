@@ -41,6 +41,10 @@ bool IsTaskSound(const STaskKind* psTask)
 		{
 			return false;
 		}
+		if (((psTask->asSteps[ui].uiFlags & TS_AGAIN) != 0) && (psTask->asSteps[ui].uiState > ui))
+		{
+			return false;
+		}
 	}
 	return true;
 }

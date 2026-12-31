@@ -58,6 +58,7 @@ enum ETaskAt
 #define TS_FREES	0x10	//The offer's anyone's after this step, though the task goes on: they've been served, and eat elsewhere.
 #define TS_HOLDS	0x20	//They've whoever the task's about in their arms.
 #define TS_ARRIVES	0x40	//On a task's first step: the offer isn't kept for them while they're on their way, and they queue for it once they're there (TA_Wait).
+#define TS_AGAIN	0x80	//After it comes the step in its uiState, an earlier one, for as long as there's more to do (CBehaviourWorld::IsMore).
 
 #define TIDY_NONE	0xff
 

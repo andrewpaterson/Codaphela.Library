@@ -70,6 +70,8 @@ public:
 	virtual void	Changed(uint16 uiHousehold);
 	virtual bool	IsBroken(uint32 uiItem);
 	virtual bool	Mend(uint16 uiWho);
+	virtual bool	MayGetHome(uint16 uiWho, uint8 uiThing, uint8 uiSize);
+	virtual bool	TakeHome(uint16 uiWho, uint32 uiItem);
 
 protected:
 	bool			Fetch(uint16 uiWho);

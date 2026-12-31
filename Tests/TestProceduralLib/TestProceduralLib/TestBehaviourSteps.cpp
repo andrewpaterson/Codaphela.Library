@@ -131,6 +131,11 @@ static void TestBehaviourTasksSound(void)
 	AssertFalse(IsTaskSound(&sTask));
 	asSteps[0].uiTidy = 1;
 	AssertTrue(IsTaskSound(&sTask));
+	asSteps[1].uiFlags |= TS_AGAIN;
+	asSteps[1].uiState = 1;
+	AssertTrue(IsTaskSound(&sTask));
+	asSteps[1].uiState = 2;		//It only goes back.
+	AssertFalse(IsTaskSound(&sTask));
 	asSteps[1].uiFlags = 0;
 	AssertFalse(IsTaskSound(&sTask));
 }

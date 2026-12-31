@@ -60,6 +60,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiMadeSafe = 0;
 	muiChanges = 0;
 	muiStop = BEHAVIOUR_NONE;
+	miMore = 0;
 	muiDelivered = 0;
 	muiCarHousehold = BEHAVIOUR_NONE;
 	muiCarCost = 0;
@@ -336,6 +337,7 @@ void CPersonTestWorld::Deliver(uint16 uiWho)
 	CPersonWorld::Deliver(uiWho);
 	muiDelivered++;
 }
+bool CPersonTestWorld::IsMore(uint16 uiWho) { return miMore-- > 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
