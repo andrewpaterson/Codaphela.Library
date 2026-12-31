@@ -120,7 +120,7 @@ void CPersonFights::FindWant(uint16 uiWho, SWant* psWant)
 	uint8			ui;
 	bool			bHot;
 
-	bHot = (GetScaleSide(mpcWorld->GetCreature(uiWho)->uiScales, CSC_Calm) == SS_Second) || mpcWorld->IsAngryAtIt(uiWho);
+	bHot = (GetScaleSide(mpcWorld->GetCreature(uiWho)->uiScales, CSC_Calm) == SS_Second) || mpcWorld->GetGrief()->IsAngryAtIt(uiWho);
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
 		psTie = mpcWorld->GetTies()->Get(uiWho, ui);

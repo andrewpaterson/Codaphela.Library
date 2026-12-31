@@ -163,8 +163,8 @@ void CPersonWorld::AddCouple(uint16 uiWho, uint16 uiOther, uint8 uiState)
 void CPersonWorld::SpendTime(uint16 uiWho, uint16 uiOther)
 {
 	CCreatureWorld::SpendTime(uiWho, uiOther);
-	EaseSorrow(uiWho, 1);
-	EaseSorrow(uiOther, 1);
+	GetGrief()->Ease(uiWho, 1);
+	GetGrief()->Ease(uiOther, 1);
 	if ((mpTies->GetFeeling(uiWho, uiOther) >= ASK_LIKED) && (mpTies->GetFeeling(uiOther, uiWho) >= ASK_LIKED) && MayBeCouple(uiWho, uiOther) && (Random(1, ASK_ONE_IN) == 1))
 	{
 		AskOut(uiWho, uiOther);
@@ -959,7 +959,7 @@ void CPersonWorld::Part(SCouple* psCouple)
 	uiWho = psCouple->uiWho;
 	uiOther = psCouple->uiOther;
 	uiGoes = (psCouple->uiState == CU_Together) ? GetWhoGoes(psCouple) : (uint16)BEHAVIOUR_NONE;
-	GrieveParting(psCouple, uiGoes);
+	GetGrief()->GrieveParting(psCouple, uiGoes);
 	masCouples.RemoveAt((size)(psCouple - masCouples.GetData()));
 	ForgetMove(uiWho);
 	ForgetMove(uiOther);

@@ -178,7 +178,7 @@ void CPersonWorld::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	{
 		mpTies->Remove(uiOther, uiWho);
 	}
-	ForgetSorrows(uiWho, true);
+	GetGrief()->Forget(uiWho, true);
 	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 	{
 		mpTies->Get(uiWho, uiTie)->Init();

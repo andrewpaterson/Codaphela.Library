@@ -86,11 +86,11 @@ void CPersonWorld::Die(SHurt* psHurt)
 	GetCreature(uiWho)->uiLife = CLF_Dead;
 	GetFeuds()->OweFor(uiWho);
 	DiedOfIt(uiWho);
-	GrieveFor(uiWho);
-	uiKeepsake = FindKeepsake(uiWho);
+	GetGrief()->GrieveFor(uiWho);
+	uiKeepsake = GetGrief()->FindKeepsake(uiWho);
 	uiHeir = FindHeir(uiWho);
 	LeaveAll(uiWho);
-	Keep(uiKeepsake, uiHeir);
+	GetGrief()->Keep(uiKeepsake, uiHeir);
 	KeepTo(uiWho, PTA_BeDead);
 }
 
@@ -136,7 +136,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	GetInquiries()->Forget(uiWho);
 	ForgetJobs(uiWho);
 	ForgetTies(uiWho);
-	ForgetSorrows(uiWho, false);
+	GetGrief()->Forget(uiWho, false);
 }
 
 

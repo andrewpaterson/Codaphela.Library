@@ -418,7 +418,7 @@ bool CPersonWorld::IsFreeForCrime(uint16 uiWho)
 	SDoing*		psDoing;
 
 	psCreature = GetCreature(uiWho);
-	if ((psCreature->uiAge != CAG_Grown) || (psCreature->uiLife != CLF_Well) || (psCreature->uiUnwell != 0) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((*mauiCrimeMarks.Get(uiWho) & (CMK_Crime | CMK_Job)) != 0) || (GetSadness(uiWho) != 0))
+	if ((psCreature->uiAge != CAG_Grown) || (psCreature->uiLife != CLF_Well) || (psCreature->uiUnwell != 0) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((*mauiCrimeMarks.Get(uiWho) & (CMK_Crime | CMK_Job)) != 0) || (GetGrief()->GetSadness(uiWho) != 0))
 	{
 		return false;
 	}

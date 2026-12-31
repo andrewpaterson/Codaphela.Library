@@ -34,6 +34,14 @@ protected:
 };
 
 
+//Whoever has died rests where the test says.
+class CPersonTestGrief : public CPersonGrief
+{
+public:
+	bool	FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest) override;
+};
+
+
 //A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
 //baby, 3.  4 has a dear home and no work, and 5 a free one and a wage.
 class CPersonTestWorld : public CPersonWorld
@@ -114,7 +122,6 @@ public:
 	uint8	GetBeatenOf(void) override;
 	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
 	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
-	bool	FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
@@ -153,7 +160,6 @@ public:
 	using CPersonWorld::LookNearer;
 	using CPersonWorld::GetToSpend;
 	using CPersonWorld::FindHeir;
-	using CPersonWorld::AddSorrow;
 	using CPersonWorld::PassCrimes;
 	using CPersonWorld::IsCrimeDue;
 	using CPersonWorld::AddRobbed;

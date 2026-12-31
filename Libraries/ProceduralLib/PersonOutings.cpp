@@ -72,7 +72,7 @@ bool CPersonWorld::IsFreeToGo(uint16 uiWho)
 	{
 		return false;
 	}
-	return StaysHome(uiWho) || (!IsDue(uiWho, 0) && !IsDue(uiWho, GO_OUT_FREE / 2) && !IsDue(uiWho, GO_OUT_FREE));
+	return GetGrief()->StaysHome(uiWho) || (!IsDue(uiWho, 0) && !IsDue(uiWho, GO_OUT_FREE / 2) && !IsDue(uiWho, GO_OUT_FREE));
 }
 
 
@@ -138,7 +138,7 @@ void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	if (((psPerson->uiHabits & HABIT_DRANK) == 0) && (((psPerson->uiHabits & HABIT_DRINKS) != 0) || DrinksItOff(uiWho)))
+	if (((psPerson->uiHabits & HABIT_DRANK) == 0) && (((psPerson->uiHabits & HABIT_DRINKS) != 0) || GetGrief()->DrinksItOff(uiWho)))
 	{
 		WantOffer(uiWho, PTA_Drink, DRINK_STRENGTH, BL_Need, CN_Company, psWant);
 	}

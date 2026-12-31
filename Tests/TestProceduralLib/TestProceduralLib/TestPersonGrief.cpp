@@ -57,11 +57,11 @@ static SSorrow* FindSorrowOf(CPersonTestWorld* pcWorld, uint16 uiWho)
 {
 	size	ui;
 
-	for (ui = 0; ui < pcWorld->NumSorrows(); ui++)
+	for (ui = 0; ui < pcWorld->GetGrief()->Num(); ui++)
 	{
-		if (pcWorld->GetSorrow(ui)->uiWho == uiWho)
+		if (pcWorld->GetGrief()->Get(ui)->uiWho == uiWho)
 		{
-			return pcWorld->GetSorrow(ui);
+			return pcWorld->GetGrief()->Get(ui);
 		}
 	}
 	return NULL;
@@ -89,22 +89,22 @@ static void TestLosingPartner(void)
 	pWorld->GetTies()->Add(5, 1, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(4, 1, PTI_Neighbour, 10, CTR_TimeTogether, 0);
 	uiPost = pWorld->GetPerson(0)->uiPost;
-	AssertInt(0, pWorld->GetSadness(0));
-	AssertFalse(pWorld->StaysHome(0));
+	AssertInt(0, pWorld->GetGrief()->GetSadness(0));
+	AssertFalse(pWorld->GetGrief()->StaysHome(0));
 	pWorld->GetHurt()->GoDown(1, HB_Illness);
 	pWorld->Pass(119);
-	AssertInt(0, (int)pWorld->NumSorrows());
+	AssertInt(0, (int)pWorld->GetGrief()->Num());
 	pWorld->Pass(2);
 	AssertTrue(pWorld->IsDead(1));
-	AssertInt(4, (int)pWorld->NumSorrows());		//Not the baby's.
+	AssertInt(4, (int)pWorld->GetGrief()->Num());		//Not the baby's.
 	AssertInt(SO_Partner, FindSorrowOf(&pWorld, 0)->uiKind);
 	AssertInt(SO_Friend, FindSorrowOf(&pWorld, 5)->uiKind);
 	AssertInt(SO_Known, FindSorrowOf(&pWorld, 4)->uiKind);
-	AssertInt(0, pWorld->GetSadness(3));
-	AssertTrue(pWorld->GetSadness(0) > pWorld->GetSadness(5));
-	AssertTrue(pWorld->GetSadness(5) > pWorld->GetSadness(4));
-	AssertTrue(pWorld->StaysHome(0));
-	AssertFalse(pWorld->StaysHome(5));
+	AssertInt(0, pWorld->GetGrief()->GetSadness(3));
+	AssertTrue(pWorld->GetGrief()->GetSadness(0) > pWorld->GetGrief()->GetSadness(5));
+	AssertTrue(pWorld->GetGrief()->GetSadness(5) > pWorld->GetGrief()->GetSadness(4));
+	AssertTrue(pWorld->GetGrief()->StaysHome(0));
+	AssertFalse(pWorld->GetGrief()->StaysHome(5));
 
 	memset(&sSeen, 0, sizeof(SGriefSeen));
 	PassGrief(&pWorld, 0, 2 * MINUTES_IN_DAY, &sSeen);
@@ -112,7 +112,7 @@ static void TestLosingPartner(void)
 	AssertTrue(sSeen.iHeld > 5);
 	AssertTrue(sSeen.iGrieved > 60);
 	AssertInt(0, sSeen.iWorked);
-	AssertInt(0, pWorld->GetSadness(4));
+	AssertInt(0, pWorld->GetGrief()->GetSadness(4));
 	PassGrief(&pWorld, 0, 5 * MINUTES_IN_DAY, &sSeen);
 	psSorrow = FindSorrowOf(&pWorld, 0);
 	AssertInt(SORROW_CAME | SORROW_FAREWELL | SORROW_FLOWERS, psSorrow->uiFlags);
@@ -122,12 +122,12 @@ static void TestLosingPartner(void)
 	AssertTrue(pWorld->GetDead(0)->uiFlowers != DEAD_NO_FLOWERS);
 	AssertInt(uiPost, pWorld->GetPerson(0)->uiPost);
 
-	uiSadness = pWorld->GetSadness(0);
-	for (iDays = 7; (iDays < 60) && (pWorld->GetSadness(0) > 0); iDays++)
+	uiSadness = pWorld->GetGrief()->GetSadness(0);
+	for (iDays = 7; (iDays < 60) && (pWorld->GetGrief()->GetSadness(0) > 0); iDays++)
 	{
 		PassGrief(&pWorld, 0, MINUTES_IN_DAY, &sSeen);
-		AssertTrue(pWorld->GetSadness(0) < uiSadness);
-		uiSadness = pWorld->GetSadness(0);
+		AssertTrue(pWorld->GetGrief()->GetSadness(0) < uiSadness);
+		uiSadness = pWorld->GetGrief()->GetSadness(0);
 	}
 	AssertTrue(iDays > 14);
 	AssertTrue(iDays < 45);
@@ -155,9 +155,9 @@ static void TestHearingAtWork(void)
 		pWorld->Pass(1);
 	}
 	AssertTrue(pWorld->IsWorking(0));
-	pWorld->AddSorrow(0, 1, BEHAVIOUR_NONE, SO_Partner);
+	pWorld->GetGrief()->Add(0, 1, BEHAVIOUR_NONE, SO_Partner);
 	pWorld->Pass(1);
-	AssertTrue(pWorld->StaysHome(0));
+	AssertTrue(pWorld->GetGrief()->StaysHome(0));
 	for (i = 0; i < MINUTES_IN_DAY; i++)
 	{
 		AssertFalse(pWorld->IsWorking(0));
@@ -184,7 +184,7 @@ static void TestBringingMeal(void)
 	pWorld = MakePersonTestWorld(3);
 	pWorld->GetTies()->Add(4, 0, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(0, 4, PTI_Friend, TIE_LIKED, CTR_TimeTogether, 0);
-	pWorld->AddSorrow(0, 1, BEHAVIOUR_NONE, SO_Partner);
+	pWorld->GetGrief()->Add(0, 1, BEHAVIOUR_NONE, SO_Partner);
 	psSorrow = FindSorrowOf(&pWorld, 0);
 	iMeals = 0;
 	for (i = 0; i < 12; i++)
@@ -226,13 +226,13 @@ static void TestKeepsake(void)
 	pWorld->GetTies()->Add(4, 1, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
 	uiItem = pWorld->FindToPawn(0);
 	AssertTrue(uiItem != ITEM_NONE);
-	AssertFalse(pWorld->IsKeepsake(uiItem));
+	AssertFalse(pWorld->GetGrief()->IsKeepsake(uiItem));
 	AssertTrue(pWorld->GetLending()->FindToBorrow(4, 0, &uiOf) == uiItem);
 	pWorld->GetHurt()->GoDown(0, HB_Illness);
 	pWorld->Pass(122);
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(1, pWorld->GetItems()->GetOwner(uiItem));
-	AssertTrue(pWorld->IsKeepsake(uiItem));
+	AssertTrue(pWorld->GetGrief()->IsKeepsake(uiItem));
 	AssertTrue(pWorld->FindToPawn(1) == ITEM_NONE);
 	AssertTrue(pWorld->GetLending()->FindToBorrow(4, 1, &uiOf) == ITEM_NONE);
 	pWorld = NULL;
@@ -254,15 +254,15 @@ static void TestParting(void)
 	pWorld->GetTies()->Find(0, 1)->iFeeling = 5;
 	pWorld->GetTies()->Find(1, 0)->iFeeling = 30;
 	pWorld->Part(pWorld->GetCouple(0));
-	AssertInt(3, (int)pWorld->NumSorrows());
+	AssertInt(3, (int)pWorld->GetGrief()->Num());
 	AssertInt(SO_Parted, FindSorrowOf(&pWorld, 0)->uiKind);
 	AssertInt(SO_Left, FindSorrowOf(&pWorld, 1)->uiKind);
 	AssertInt(SO_ParentsParted, FindSorrowOf(&pWorld, 2)->uiKind);
-	AssertTrue(pWorld->GetSadness(1) > pWorld->GetSadness(0));
-	AssertFalse(pWorld->StaysHome(1));
+	AssertTrue(pWorld->GetGrief()->GetSadness(1) > pWorld->GetGrief()->GetSadness(0));
+	AssertFalse(pWorld->GetGrief()->StaysHome(1));
 	pWorld->Pass(13 * MINUTES_IN_DAY);
-	AssertInt(0, (int)pWorld->NumSorrows());
-	AssertInt(0, pWorld->GetSadness(1));
+	AssertInt(0, (int)pWorld->GetGrief()->Num());
+	AssertInt(0, pWorld->GetGrief()->GetSadness(1));
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }

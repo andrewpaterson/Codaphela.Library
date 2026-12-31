@@ -241,7 +241,7 @@ uint32 CPersonWorld::FindToPawn(uint16 uiWho)
 	}
 	for (uiItem = mpItems->GetFirstHeld(psHousehold->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 	{
-		if (!GetThingTerms(mpItems->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful) || ((mpItems->GetOwner(uiItem) != ITEM_NO_OWNER) && (mpItems->GetOwner(uiItem) != uiWho)) || IsBroken(uiItem) || IsKeepsake(uiItem))
+		if (!GetThingTerms(mpItems->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful) || ((mpItems->GetOwner(uiItem) != ITEM_NO_OWNER) && (mpItems->GetOwner(uiItem) != uiWho)) || IsBroken(uiItem) || GetGrief()->IsKeepsake(uiItem))
 		{
 			continue;
 		}

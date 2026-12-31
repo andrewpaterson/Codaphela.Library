@@ -441,11 +441,11 @@ bool CPersonWorld::IsTimeToRise(uint16 uiWho)
 {
 	uint16	uiTravel;
 
-	if (IsSleepless(uiWho))
+	if (GetGrief()->IsSleepless(uiWho))
 	{
 		return true;
 	}
-	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || !IsDue(uiWho, TRAVEL_MOST + SPARE_MOST + RISE_SOONER) || StaysHome(uiWho))
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || !IsDue(uiWho, TRAVEL_MOST + SPARE_MOST + RISE_SOONER) || GetGrief()->StaysHome(uiWho))
 	{
 		return false;
 	}
@@ -647,7 +647,7 @@ void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
 	uint8		uiStrength;
 	bool		bSchool;
 
-	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || StaysHome(uiWho))
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || GetGrief()->StaysHome(uiWho))
 	{
 		return;
 	}

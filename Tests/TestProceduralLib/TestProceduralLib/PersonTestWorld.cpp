@@ -129,6 +129,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 void CPersonTestWorld::NewTopics(void)
 {
 	mpcHurt = NewMalloc<CPersonTestHurt>();
+	mpcGrief = NewMalloc<CPersonTestGrief>();
 	CPersonWorld::NewTopics();
 }
 
@@ -691,10 +692,13 @@ bool CPersonTestWorld::FindStation(uint16, SPlace* psDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest)
+bool CPersonTestGrief::FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest)
 {
-	psDest->Init(muiRest, 0);
-	return muiRest != BEHAVIOUR_NONE;
+	CPersonTestWorld*	pcWorld;
+
+	pcWorld = (CPersonTestWorld*)mpcWorld;
+	psDest->Init(pcWorld->muiRest, 0);
+	return pcWorld->muiRest != BEHAVIOUR_NONE;
 }
 
 
