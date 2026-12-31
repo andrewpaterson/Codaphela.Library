@@ -301,6 +301,9 @@
     <ClCompile Include="BoxFillCanvasDraw.cpp">
       <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
+    <ClCompile Include="PatternCanvasDraw.cpp">
+      <Filter>Source\Component\Drawing\Draws</Filter>
+    </ClCompile>
     <ClCompile Include="TestPartialRedraw.cpp">
       <Filter>Source\Component</Filter>
     </ClCompile>
@@ -421,6 +424,9 @@
       <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="BoxFillCanvasDraw.h">
+      <Filter>Source\Component\Drawing\Draws</Filter>
+    </ClInclude>
+    <ClInclude Include="PatternCanvasDraw.h">
       <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="TestRefWindowCanvasDraw.h">

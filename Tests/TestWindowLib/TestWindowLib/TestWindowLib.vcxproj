@@ -74,6 +74,7 @@
   <ItemGroup>
     <ClCompile Include="BorderCanvasDraw.cpp" />
     <ClCompile Include="BoxFillCanvasDraw.cpp" />
+    <ClCompile Include="PatternCanvasDraw.cpp" />
     <ClCompile Include="TestPartialRedraw.cpp" />
     <ClCompile Include="DarkForest.cpp" />
     <ClCompile Include="SpaceCrusade.cpp" />
@@ -193,6 +194,7 @@
     <ClInclude Include="TestWindow.h" />
     <ClInclude Include="BorderCanvasDraw.h" />
     <ClInclude Include="BoxFillCanvasDraw.h" />
+    <ClInclude Include="PatternCanvasDraw.h" />
     <ClInclude Include="DarkForest.h" />
     <ClInclude Include="WaitTestRefWindow.h" />
     <ClInclude Include="SpaceCrusade.h" />

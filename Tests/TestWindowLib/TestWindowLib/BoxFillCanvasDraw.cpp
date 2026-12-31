@@ -13,6 +13,8 @@ void CBoxFillCanvasDraw::Init(ARGB32 sColour)
 	CCanvasDraw::Init();
 	msColour = sColour;
 	mbCanDrawPart = true;
+	mbSolid = false;
+	miDraws = 0;
 	PostInit();
 }
 
@@ -26,6 +28,8 @@ void CBoxFillCanvasDraw::Class(void)
 	CCanvasDraw::Class();
 	U_UInt32(msColour);
 	U_Bool(mbCanDrawPart);
+	U_Bool(mbSolid);
+	U_Int32(miDraws);
 }
 
 
@@ -39,6 +43,7 @@ bool CBoxFillCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 
 	cRect.Init(0, 0, pCanvas->GetActualSize().x - 1, pCanvas->GetActualSize().y - 1);
 	pCanvas->DrawBox(&cRect, true, msColour);
+	miDraws++;
 	return true;
 }
 
@@ -72,4 +77,32 @@ void CBoxFillCanvasDraw::SetCanDrawPart(bool bCanDrawPart)
 {
 	mbCanDrawPart = bCanDrawPart;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBoxFillCanvasDraw::GetSolidColour(ARGB32* psColour)
+{
+	*psColour = msColour;
+	return mbSolid;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CBoxFillCanvasDraw::SetSolid(bool bSolid)
+{
+	mbSolid = bSolid;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CBoxFillCanvasDraw::NumDraws(void) const { return miDraws; }
 

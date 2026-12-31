@@ -106,6 +106,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	mszWindowTitle.Init(szTitle);
 	mcDamage.Init();
 	mcPaintedDamage.Init();
+	mcCovered.Init(0, 0, 0, 0);
 	mbPartialRedraw = gbDefaultPartialRedraw;
 	mbVerifyRedraw = gbDefaultVerifyRedraw;
 	muiRedrawMismatches = 0;
@@ -223,6 +224,7 @@ void CWindow::Class(void)
 	U_Int32(miTickDepth);
 	U_Bool(mbKeepsActive);
 	U_Data(CDamageArea, mcDamage);
+	U_Data(CInt32Rect, mcCovered);
 	U_Data(CDamageArea, mcPaintedDamage);
 	U_Bool(mbPartialRedraw);
 	U_Bool(mbVerifyRedraw);
@@ -666,6 +668,7 @@ void CWindow::Composite(void)
 {
 	size	i;
 
+	mpcNativeWindow->PrepareToDraw();
 	if (mcDamage.IsAll())
 	{
 		mpCanvas->ClearPaintClip();
@@ -833,6 +836,36 @@ void CWindow::PresentDamage(void)
 		cShown.Add(&mcCaret);
 	}
 	mpcNativeWindow->SignalPresentDamage(&cShown);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A canvas says, as a paint is prepared, that it will write every pixel
+// of pcArea (in the window's space, right and bottom exclusive).  The
+// largest one is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::SetCovered(CInt32Rect* pcArea)
+{
+	if ((lsize)pcArea->GetWidth() * pcArea->GetHeight() > (lsize)mcCovered.GetWidth() * mcCovered.GetHeight())
+	{
+		mcCovered.Init(pcArea);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the paint covers all of pcArea, so that the window's background
+// needn't be drawn there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::IsCovered(CInt32Rect* pcArea)
+{
+	return (mcCovered.GetWidth() > 0) && (mcCovered.GetHeight() > 0) &&
+		   (pcArea->GetLeft() >= mcCovered.GetLeft()) && (pcArea->GetTop() >= mcCovered.GetTop()) &&
+		   (pcArea->GetRight() <= mcCovered.GetRight()) && (pcArea->GetBottom() <= mcCovered.GetBottom());
 }
 
 
@@ -1202,6 +1235,7 @@ void CWindow::Paint(void)
 	LayoutIfChanged();
 
 	//Where each component draws this paint, and so what moved, appeared or went since the last one.
+	mcCovered.Init(0, 0, 0, 0);
 	PrepareDraw(true, false, NULL);
 	mcPaintedDamage = mcDamage;
 
@@ -1228,6 +1262,7 @@ void CWindow::Paint(void)
 	PaintCaret();
 	PresentDamage();
 	mcDamage.Clear();
+	mcCovered.Init(0, 0, 0, 0);
 
 	//Anything changed while painting was painted.
 	mbRedraw = false;
@@ -2398,6 +2433,7 @@ void CWindow::DrawCaret(bool bOn)
 {
 	CInt32Rect	cBox;
 
+	mpcNativeWindow->PrepareToDraw();
 	if (bOn)
 	{
 		//A box includes its right and bottom edges.

@@ -25,7 +25,9 @@ that changes how a component looks has to say so; [`CWindow::SetVerifyRedraw`] c
    else would clear a damaged part before what is over it is drawn again.
 4. **Composite** ([`CWindow::Composite`]): each damaged rectangle in turn is drawn with the window's canvas clipped
    to it: the background, then everything over it in order.  A canvas whose content didn't change copies its
-   retained native canvas instead of drawing again.
+   retained native canvas instead of drawing again.  The background is left out where a canvas drawn straight onto the
+   window's hides it ([`CWindow::IsCovered`], [Canvases](#canvases)).  The native window is told first
+   ([`CNativeWindow::PrepareToDraw`]), as it may have to wait until its last present was read.
 5. **Verify**, if on ([`CWindow::VerifyRedraw`], below).
 6. **The caret** ([`CWindow::PaintCaret`]), over what was drawn.
 7. **Present** ([`CWindow::PresentDamage`]): the damaged parts and the caret, or the whole window.
@@ -44,6 +46,7 @@ misses anything; it only grows.
 | [`CCanvas::InvalidateArea`] | Draw part of the canvas again. | A text area's changed rows. |
 | [`CWindow::RequestPaint`] | Paint soon, drawing only what was damaged. | Pointer moves; state found at the paint ([`CTextArea::PrepareArea`]). |
 | [`CCanvas::SetDrawnEveryPaint`] | The canvas draws all of itself every paint. | Draws that read state nobody announces: LogiCim's circuit, the emulator's screen, WindowInputTester's device views. |
+| [`CCanvas::SetDrawnInWindow`] | The canvas is drawn straight onto the window's and keeps nothing; it damages nothing by itself. | A large canvas drawn again at nearly every paint: SiberCity's city. |
 
 The rules that keep partial redraw right:
 
@@ -108,6 +111,16 @@ and tests.
 Copying a transparent canvas into the window blends it; the blend ([`BlendPremultipliedImage`]) copies an opaque
 pixel and skips an empty one rather than blending them, which gives the same bytes.  An opaque canvas drawn in one
 colour ([`CClearCanvasDraw`]) fills its part of the window itself, with no native canvas to fill and copy.
+
+A canvas whose draw writes every pixel of its paint clip, whatever was there before, can say so
+([`CCanvas::SetDrawnInWindow`]).  It then has no native canvas: while its draw runs the window's native canvas stands in
+for it, with the origin moved and what shows of the canvas as the paint clip, so the draw works in the canvas's space as
+ever and the copy is gone.  The largest such canvas also hides the window's background, which isn't drawn for a part
+that is all inside it ([`CWindow::SetCovered`]).  It is only done for an opaque canvas in the window's format whose draw
+can draw part of itself ([`CCanvas::IsDrawnInWindow`]); any other keeps its native canvas.  Nothing is kept of what was
+drawn, so the canvas is drawn again when only something over it changed, and [`CCanvas::ReadPixels`] has nothing to read
+(the window's canvas has the pixels).  It isn't the default because a draw that leaves some of its pixels alone, which
+is allowed, would show what was there before.
 
 Cels have two kinds of opacity.  A canvas draws a cel ([`CCanvas::DrawCel`]) with straight opacity: its colour
 blended towards the cel's by the opacity.  A map's sprites ([`CGeometryMap::AddSprite`], a font's glyphs) have

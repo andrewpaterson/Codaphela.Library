@@ -416,6 +416,18 @@ void CNativeWindow::SignalPresentArea(CInt32Rect* pcArea)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Called before anything is drawn on the window's canvas.  A window whose
+// platform reads the canvas's own pixels waits here until it has read the
+// last present; one that shows a copy of them has nothing to wait for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeWindow::PrepareToDraw(void)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What has been signalled is shown now, without waiting for the window's
 // loop to handle its events (see CWindow::PaintNow).  A window that shows
 // its canvas as soon as it's signalled has nothing to do.
