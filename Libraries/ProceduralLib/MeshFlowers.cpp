@@ -79,9 +79,17 @@ void CMeshFlowers::Init(CMeshPart* pcPart, SFlower* psFlower, uint32 uiSeed, int
 void CMeshFlowers::Kill(void) { mcPetals.Kill(); }
 
 
-int32 CMeshFlowers::NumLeafFaces(void)
+static int32 NumFacesWith(SFlower* psFlower, int32 iPetalFaces) { return psFlower->iPetals * psFlower->iRings * iPetalFaces + ((psFlower->fCentre > 0.0f) ? MESH_FLOWERS_CENTRE_FACES : 0); }
+int32 CMeshFlowers::NumLeafFaces(void) { return NumFacesWith(&msFlower, mcPetals.NumLeafFaces()); }
+int32 CMeshFlowers::NumFlowerFaces(SFlower* psFlower, uint32 uiSeed)
 {
-	return msFlower.iPetals * msFlower.iRings * mcPetals.NumLeafFaces() + ((msFlower.fCentre > 0.0f) ? MESH_FLOWERS_CENTRE_FACES : 0);
+	CLeaf	cPetal;
+	int32	iFaces;
+
+	cPetal.Init(&psFlower->sPetal, uiSeed, 0);
+	iFaces = NumFacesWith(psFlower, (int32)cPetal.NumFaces());
+	cPetal.Kill();
+	return iFaces;
 }
 
 

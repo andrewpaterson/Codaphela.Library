@@ -104,7 +104,7 @@ out from its trunk, 6 to 10 lengths of stem for the bushes, they grow into each 
 light than the two at its ends, so they grow up and across it more than along it. Clipped, they're a hedge with flat
 sides, and one plant by itself is a block.
 
-What's grown is kept until a setting of the wood's, the row's or the clipping's changes. So placing a texture on the tree, or giving it another kind
+What's grown is kept until a setting of the wood's, the row's or the clipping's changes, or it's given surroundings. So placing a texture on the tree, or giving it another kind
 of leaf, doesn't grow it again. Coarse, it's grown the same and is tubes all through, with half as many sides and a
 quarter as many leaves.
 

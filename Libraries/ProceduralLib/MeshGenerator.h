@@ -117,7 +117,7 @@ public:
 	void				UsePreset(int32 iPreset);
 
 	virtual bool		UsesSurroundings(void);
-	void				SetSurroundings(Ptr<CSurroundings> pSurroundings);  //Before it makes anything.
+	virtual void		SetSurroundings(Ptr<CSurroundings> pSurroundings);  //What it makes from then on is by these.  Give them again if more's been put in them.
 
 	void				SetCoarse(bool bCoarse);
 	bool				IsCoarse(void) const;

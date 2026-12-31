@@ -11,6 +11,7 @@
 
 
 #define TEST_MESH_PLANT_KINDS	26
+#define TEST_MESH_PLANT_HYDRANGEA	11
 #define TEST_MESH_PLANT_NEAR	0.15f	//How far from what they were, as a share, a kind's measures may be.
 
 
@@ -254,6 +255,38 @@ void TestMeshPlantSettings(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With fewer flowers there are fewer stalks, one to each, and with none
+// there are no stalks.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshPlantStalks(void)
+{
+	Ptr<CMeshPlant>	pPlant;
+	STestMeshPlant	sAll;
+	STestMeshPlant	sSome;
+	STestMeshPlant	sNone;
+	float32			fFlowers;
+	float32			fStalks;
+
+	pPlant = TestMeshPlantKind(TEST_MESH_PLANT_HYDRANGEA);
+	pPlant->SetParameterValue(MPS_FlowerFaces, 1000000);
+	sAll = TestMeshPlantMeasure(pPlant);
+	pPlant->SetParameterValue(MPS_FlowerFaces, sAll.iFlowers / 4);
+	sSome = TestMeshPlantMeasure(pPlant);
+	pPlant->SetParameterValue(MPS_FlowerFaces, 0);
+	sNone = TestMeshPlantMeasure(pPlant);
+	AssertInt(0, sNone.iFlowers);
+	fFlowers = (float32)sSome.iFlowers / sAll.iFlowers;
+	fStalks = (float32)(sSome.iStems - sNone.iStems) / (sAll.iStems - sNone.iStems);
+	AssertTrue((fFlowers > 0.15f) && (fFlowers < 0.35f));
+	AssertTrue(fabsf(fStalks - fFlowers) < 0.0001f);
+	pPlant->SetParameterValue(MPS_Flowers, 0);
+	AssertInt(sNone.iStems, TestMeshPlantMeasure(pPlant).iStems);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Several leaves at a joint are evenly round it, and the next joint's are
 // turned from them.
 //
@@ -311,6 +344,7 @@ void TestMeshPlant(void)
 	TestMeshPlantKinds();
 	TestMeshPlantStem();
 	TestMeshPlantSettings();
+	TestMeshPlantStalks();
 	TestMeshPlantTogether();
 	ObjectsFlush();
 	ObjectsKill();

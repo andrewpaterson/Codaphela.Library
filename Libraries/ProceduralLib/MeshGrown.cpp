@@ -88,6 +88,11 @@ void CMeshGrown::Free(void)
 
 
 bool CMeshGrown::UsesSurroundings(void) { return true; }
+void CMeshGrown::SetSurroundings(Ptr<CSurroundings> pSurroundings)
+{
+	mbGrown = mbGrown && mpSurroundings.IsNull() && pSurroundings.IsNull();
+	CMeshGenerator::SetSurroundings(pSurroundings);
+}
 CGrowth* CMeshGrown::GetGrowth(void) { return &mcGrowth; }
 CStems* CMeshGrown::GetStems(void) { return &mcStems; }
 

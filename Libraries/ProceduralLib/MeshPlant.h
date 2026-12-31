@@ -125,7 +125,8 @@ protected:
 	void				PlaceFlowers(CMeshFlowers* pcFlowers, int32 iMostFaces) override;
 	void				PlaceLeaf(SMeshLeaf* psDest, SMeshPlantStem* psStem, int32 iLeaf);
 	float32				PlaceFlower(SMeshLeaf* psDest, SFloat32Vec3* psFrom, SMeshPlantStem* psStem, int32 iFlower);
-	void				AddStalks(CStems* pcStems, SMeshPlantStem* psStem);
+	bool				IsFlowerKept(int32 iStem, int32 iFlower, float32 fKept);
+	void				AddStalks(CStems* pcStems, SMeshPlantStem* psStem, float32 fKept);  //Of the share of its flowers that are kept.
 };
 
 

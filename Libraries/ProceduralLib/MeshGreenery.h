@@ -86,6 +86,8 @@ protected:
 	uint32				GetFlowerSeed(void);
 	void				AddLeaves(CMeshPart* pcPart);
 	void				AddFlowers(CMeshPart* pcPart);
+	int32				GetMostFlowerFaces(void);
+	float32				GetFlowersKept(int64 iAll);  //The share of iAll flowers that PlaceFlowers adds, for wood that's made before them.
 
 	virtual const SMeshGreenery*	GetGreenery(void) =0;
 	virtual bool		Prepare(void);  //Before any of it's made.  False if it was stopped.

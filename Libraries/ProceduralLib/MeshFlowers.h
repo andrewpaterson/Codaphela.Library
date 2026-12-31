@@ -101,6 +101,7 @@ public:
 	int32					NumLeafFaces(void) override;
 
 	static Ptr<CMeshSheet>	MakeCentreSheet(ELifetime eLifetime);
+	static int32			NumFlowerFaces(SFlower* psFlower, uint32 uiSeed);  //What one adds, before there are any.
 
 protected:
 	void					AddRing(SMeshLeaf* psPlace, SFloat32Vec3* psSide, int32 iRing);

@@ -320,6 +320,18 @@ void TestSurroundingsTree(void)
 	AssertTrue(pTree->Grow());
 	AssertInt(0, TestSurroundingsPast(pTree->GetGrowth(), TEST_SURROUNDINGS_WALL, 1.0f));
 
+	//One that's grown already grows again by what it's given, and again without.
+	pTree = OPMalloc<CMeshTree>();
+	AssertTrue(pTree->Grow());
+	i = TestSurroundingsPast(pTree->GetGrowth(), TEST_SURROUNDINGS_WALL, 1.0f);
+	AssertTrue(i > 0);
+	pTree->SetSurroundings(pSurroundings);
+	AssertTrue(pTree->Grow());
+	AssertInt(0, TestSurroundingsPast(pTree->GetGrowth(), TEST_SURROUNDINGS_WALL, 1.0f));
+	pTree->SetSurroundings(NULL);
+	AssertTrue(pTree->Grow());
+	AssertInt(i, TestSurroundingsPast(pTree->GetGrowth(), TEST_SURROUNDINGS_WALL, 1.0f));
+
 	pTree = OPMalloc<CMeshTree>();
 	pTree->SetParameterValue(MTS_Trees, 3);
 	pTree->SetParameterValue(MTS_Spread, 4);

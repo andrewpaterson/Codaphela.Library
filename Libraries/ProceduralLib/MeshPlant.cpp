@@ -174,11 +174,13 @@ void CMeshPlant::AddWood(CMeshWood* pcWood)
 	SFloat32Vec3	sPosition;
 	SFloat32Vec3	sDirection;
 	float32			fAlong;
+	float32			fFlowers;  //The share of them that are kept.
 	int32			iRows;
 	int32			iRow;
 	int32			i;
 
 	cStems.Init();
+	fFlowers = GetFlowersKept((int64)WholeSetting(MPS_Stems) * WholeSetting(MPS_Flowers));
 	iRows = WholeSetting(MPS_Steps);
 	for (i = 0; i < WholeSetting(MPS_Stems); i++)
 	{
@@ -193,7 +195,7 @@ void CMeshPlant::AddWood(CMeshWood* pcWood)
 				cStems.AddJoint(psStem, &sPosition, StemRadius(fAlong));
 			}
 		}
-		AddStalks(&cStems, &sStem);
+		AddStalks(&cStems, &sStem, fFlowers);
 	}
 	pcWood->AddTubes(&cStems, 0.0f);
 	cStems.Kill();
@@ -335,9 +337,11 @@ float32 CMeshPlant::PlaceFlower(SMeshLeaf* psDest, SFloat32Vec3* psFrom, SMeshPl
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flower that's left out has no stalk.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshPlant::AddStalks(CStems* pcStems, SMeshPlantStem* psStem)
+bool CMeshPlant::IsFlowerKept(int32 iStem, int32 iFlower, float32 fKept) { return GeneratorRandom(GetSeed(), MPR_FlowerKept, iStem, iFlower) < fKept; }
+void CMeshPlant::AddStalks(CStems* pcStems, SMeshPlantStem* psStem, float32 fKept)
 {
 	SMeshLeaf		sFlower;
 	SStem*			psStalk;
@@ -349,6 +353,10 @@ void CMeshPlant::AddStalks(CStems* pcStems, SMeshPlantStem* psStem)
 
 	for (iFlower = 0; (Setting(MPS_FlowerStalk) > 0.0f) && (iFlower < WholeSetting(MPS_Flowers)); iFlower++)
 	{
+		if (!IsFlowerKept(psStem->iNumber, iFlower, fKept))
+		{
+			continue;
+		}
 		fRadius = StemRadius(PlaceFlower(&sFlower, &sFrom, psStem, iFlower)) * MESH_PLANT_STALK;
 		psStalk = pcStems->AddStem(-1, WholeSetting(MPS_Stems) + psStem->iNumber * WholeSetting(MPS_Flowers) + iFlower);
 		for (iRow = 0; iRow <= MESH_PLANT_STALK_ROWS; iRow++)
@@ -369,20 +377,18 @@ void CMeshPlant::PlaceFlowers(CMeshFlowers* pcFlowers, int32 iMostFaces)
 	SMeshLeaf		sPlace;
 	SMeshPlantStem	sStem;
 	SFloat32Vec3	sFrom;
-	uint32			uiSeed;
 	float32			fKept;
 	float32			fLarger;
 	int32			iStem;
 	int32			iFlower;
 
-	uiSeed = GetSeed();
 	fKept = pcFlowers->ShareKept((int64)WholeSetting(MPS_Stems) * WholeSetting(MPS_Flowers), iMostFaces, &fLarger);
 	for (iStem = 0; (iStem < WholeSetting(MPS_Stems)) && !IsStopped(); iStem++)
 	{
 		GetStem(&sStem, iStem);
 		for (iFlower = 0; iFlower < WholeSetting(MPS_Flowers); iFlower++)
 		{
-			if (GeneratorRandom(uiSeed, MPR_FlowerKept, iStem, iFlower) < fKept)
+			if (IsFlowerKept(iStem, iFlower, fKept))
 			{
 				PlaceFlower(&sPlace, &sFrom, &sStem, iFlower);
 				sPlace.fSize *= fLarger;

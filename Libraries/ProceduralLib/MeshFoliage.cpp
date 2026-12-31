@@ -38,7 +38,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 // how many times larger each is, so as much of the plant is covered.
 //
 //////////////////////////////////////////////////////////////////////////
-float32 CMeshFoliage::ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger)
+float32 CMeshFoliage::ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger) { return ShareFaces(iAll, NumLeafFaces(), iMostFaces, pfLarger); }
+float32 CMeshFoliage::ShareFaces(int64 iAll, int32 iFaces, int32 iMostFaces, float32* pfLarger)
 {
 	float32	fKept;
 
@@ -47,7 +48,7 @@ float32 CMeshFoliage::ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger)
 	{
 		return 0.0f;
 	}
-	fKept = minf((float32)iMostFaces / ((float32)iAll * NumLeafFaces()), 1.0f);
+	fKept = minf((float32)iMostFaces / ((float32)iAll * iFaces), 1.0f);
 	*pfLarger = minf(sqrtf(1.0f / fKept), MESH_FOLIAGE_LARGER);
 	return fKept;
 }

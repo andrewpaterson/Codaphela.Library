@@ -65,7 +65,7 @@ enum EMeshGrownSetting
 //A plant that's grown (CGrowth): a tree, a climber.  Its leaves and its flowers are on its youngest stems.  What's its own is how it grows
 //(GetGrowthSettings), what's planted, and what its wood is.
 //
-//What's grown is kept until a setting it's of changes, so its texture's place, and another kind of leaf, don't grow it again.  Coarse, it's grown
+//What's grown is kept until a setting it's of changes, or it's given surroundings, so its texture's place, and another kind of leaf, don't grow it again.  Coarse, it's grown
 //the same, and has fewer sides and fewer leaves.
 //Design page: Docs/libraries/procedurallib/wood.md
 class CMeshGrown : public CMeshGreenery
@@ -84,6 +84,7 @@ public:
 	bool				Load(CObjectReader* pcFile) override;
 
 	bool				UsesSurroundings(void) override;
+	void				SetSurroundings(Ptr<CSurroundings> pSurroundings) override;  //So it grows again.
 
 	bool				Grow(void);  //If it isn't.  False if it was stopped.
 	CGrowth*			GetGrowth(void);

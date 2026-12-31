@@ -149,8 +149,19 @@ void CMeshGreenery::AddFlowers(CMeshPart* pcPart)
 	}
 	GetMeshFlowerSettings(&sFlower, this, psGreenery->iFlower);
 	cFlowers.Init(pcPart, &sFlower, GetFlowerSeed(), PSL_NumSlots + MGH_Petals, PSL_NumSlots + MGH_Centres);
-	PlaceFlowers(&cFlowers, (int32)(WholeSetting(psGreenery->iFlower + MFS_Faces) * (IsCoarse() ? MESH_GREENERY_COARSE_LEAVES : 1.0f)));
+	PlaceFlowers(&cFlowers, GetMostFlowerFaces());
 	cFlowers.Kill();
+}
+
+
+int32 CMeshGreenery::GetMostFlowerFaces(void) { return (int32)(WholeSetting(GetGreenery()->iFlower + MFS_Faces) * (IsCoarse() ? MESH_GREENERY_COARSE_LEAVES : 1.0f)); }
+float32 CMeshGreenery::GetFlowersKept(int64 iAll)
+{
+	SFlower	sFlower;
+	float32	fLarger;
+
+	GetMeshFlowerSettings(&sFlower, this, GetGreenery()->iFlower);
+	return CMeshFlowers::ShareFaces(iAll, CMeshFlowers::NumFlowerFaces(&sFlower, GetFlowerSeed()), GetMostFlowerFaces(), &fLarger);
 }
 
 

@@ -624,7 +624,7 @@ static const SGeneratorValue gasSpinifexShape[] =
 	{ MPS_LeavesFrom,		0.0 },
 	{ MPS_LeavesTo,			0.04 },
 	{ MPS_LeafDroop,		0.0 },
-	{ MPS_LeafWidth,		0.02 },  //0.014 is what it's like, and this is the least a leaf may be.
+	{ MPS_LeafWidth,		0.02 },  //A real one's are 0.014.  At this, the least a leaf may be, they show better.
 	{ MPS_LeafWidest,		0.2 },
 	{ MPS_LeafPoint,		1.5 },
 	{ MPS_LeafFold,			70.0 },
@@ -659,7 +659,7 @@ static const SGeneratorValue gasFeatherGrassShape[] =
 	{ MPS_TopSize,			1.0 },
 	{ MPS_LeavesFrom,		0.0 },
 	{ MPS_LeavesTo,			0.05 },
-	{ MPS_LeafWidth,		0.02 },  //0.012 is what it's like, and this is the least a leaf may be.
+	{ MPS_LeafWidth,		0.02 },  //A real one's are 0.012.  At this, the least a leaf may be, they show better.
 	{ MPS_LeafWidest,		0.3 },
 	{ MPS_LeafFold,			40.0 },
 	{ MPS_LeafCurl,			30.0 },

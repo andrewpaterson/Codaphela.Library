@@ -48,7 +48,8 @@ A stem may have [flowers](leaves.md#flowers). One alone is at the stem's end and
 more, the top one is there and the rest are down the stem from it, leaning out all round, larger the lower they are, as
 a foxglove's.
 
-Each is on a stalk, a tube of the stem's material. On a stem of no height the stalk is from the ground.
+Each is on a stalk, a tube of the stem's material. On a stem of no height the stalk is from the ground. A flower that's
+left out, as there'd be too many faces, has no stalk.
 
 ## Kinds
 

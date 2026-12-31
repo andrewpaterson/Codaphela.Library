@@ -63,6 +63,7 @@ public:
 
 	void			AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop);
 	float32			ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger);
+	static float32	ShareFaces(int64 iAll, int32 iFaces, int32 iMostFaces, float32* pfLarger);  //The same of any that have iFaces each.
 
 protected:
 	bool			HasLeaves(CGrowth* pcGrowth, SGrowthPoint* psPoint, SMeshFoliage* psFoliage);
