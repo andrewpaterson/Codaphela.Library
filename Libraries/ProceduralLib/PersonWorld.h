@@ -379,30 +379,18 @@ public:
 	virtual uint16		GetWashPrice(uint16 uiWho);
 	virtual uint16		FindDetective(SPlace sTo);
 	virtual uint16		FindKeeper(SCrime* psCrime, bool* pbGuard);
-	virtual uint32		FindShelfOf(uint16 uiShop);
 	virtual uint16		GetRunThere(uint16 uiWho, SPlace sTo);
 	virtual bool		MayFight(uint16 uiWho);
 	virtual bool		MayPair(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsLetByBed(uint16 uiDwelling);
 	virtual bool		FindDwellingPlace(uint16 uiDwelling, SPlace* psDest);
 	virtual void		LearnWays(uint16 uiHousehold);
-	virtual bool		GetThingTerms(uint8 uiThing, SThingTerms* psDest);
-	virtual bool		IsThingFor(uint16 uiWho, uint8 uiThing);
-	virtual uint32		FindShelf(SPlace sPlace);
 	virtual void		Deliver(uint16 uiWho);
 	virtual void		EatSent(uint16 uiWho);
 	virtual void		SatAlong(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
 	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		PutDownFare(uint16 uiWho);
-	virtual uint8		GetBeatenOf(void);
-	virtual int32		GetShotFar(uint16 uiWho, uint16 uiAt);
-	virtual bool		IsShotClear(uint16 uiWho, uint16 uiAt);
-	virtual void		LeaveMarks(uint16 uiWho, uint16 uiAt, uint8 uiShots);
-	virtual void		Fired(uint16 uiWho, uint16 uiAt, uint8 uiWeapon);
-	virtual int32		GetHeardFar(uint16 uiWho, uint16 uiOther);
-	virtual bool		MayTakeFright(uint16 uiWho);
-	virtual bool		IsWithChild(uint16 uiWho);
 	virtual void		Stopped(uint16 uiWho);
 	virtual void		HasGone(uint16 uiWho);
 	virtual void		HasLeft(uint16 uiWho, uint16 uiHeir);
@@ -417,9 +405,6 @@ public:
 	virtual bool		IsCarToFetch(uint16 uiHousehold);
 	virtual bool		TakeCarBack(uint16 uiWho);
 	virtual bool		BuyCar(uint16 uiWho);
-	virtual void		ThingsChanged(uint16 uiHousehold);
-	virtual bool		IsBroken(uint32 uiItem);
-	virtual bool		Mend(uint16 uiWho);
 	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 	virtual void		MoneyMoved(uint16 uiHousehold, uint16 uiWho, int32 iMoney, EMoneyWith eWith);
 	virtual void		HomeTraded(uint16 uiDwelling, int32 iMoney);
@@ -431,7 +416,6 @@ public:
 	size				NumDead(void) const;
 	SDead*				GetDead(size uiDead);
 	SDead*				FindDead(uint16 uiWho);
-	virtual uint8		GetInHand(uint16 uiWho);
 
 	uint16				GetDaysToBirthday(uint16 uiWho);
 
@@ -461,7 +445,6 @@ public:
 	bool				IsChildOf(uint16 uiChild, uint16 uiWho);
 	int32				GetShare(uint16 uiWho);
 	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
-	virtual bool		IsRegistered(uint32 uiItem);
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	bool				Unpack(uint16 uiWho);
 

@@ -260,7 +260,7 @@ enum EPersonAct
 	PAC_FetchTheirs,		//What they'll take to somebody, from among what's at home.
 	PAC_GiveThing,			//It's its owner's home's.
 	PAC_BorrowThing,
-	PAC_Mend,				//It works again, and is paid for (CPersonWorld::Mend).  False if it can't be.
+	PAC_Mend,				//It works again, and is paid for (CPersonBelongings::Mend).  False if it can't be.
 	PAC_CallHelp,			//An ambulance, by telephone.
 	PAC_Aid,				//They're kept alive from then on.  False if there's nobody there who needs it.
 	PAC_Cover,				//Whoever has died, with a sheet.  The same.

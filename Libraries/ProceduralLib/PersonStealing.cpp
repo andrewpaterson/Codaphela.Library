@@ -191,7 +191,7 @@ uint32 CPersonStealing::FindUnderCoat(uint32 uiShelf)
 	iSeen = 0;
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(uiShelf); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if (mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && (sTerms.uiWorth <= UNPAID_WORTH_MOST))
+		if (mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && (sTerms.uiWorth <= UNPAID_WORTH_MOST))
 		{
 			iSeen++;
 			uiFound = (mpcWorld->Random(1, iSeen) == 1) ? uiItem : uiFound;
@@ -222,7 +222,7 @@ bool CPersonStealing::TakeUnpaid(SCrime* psCrime)
 	{
 		return false;
 	}
-	uiShelf = mpcWorld->FindShelf(psCrime->sPlace);
+	uiShelf = mpcWorld->GetBelongings()->FindShelf(psCrime->sPlace);
 	uiItem = (uiShelf != ITEM_NONE) ? FindUnderCoat(uiShelf) : ITEM_NONE;
 	if (uiItem != ITEM_NONE)
 	{
@@ -375,7 +375,7 @@ void CPersonStealing::GiveBack(uint16 uiBy, bool bOnThem)
 	}
 	if (!bOnThem)
 	{
-		mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiBy)->uiHousehold);
+		mpcWorld->GetBelongings()->Changed(mpcWorld->GetPerson(uiBy)->uiHousehold);
 	}
 }
 
@@ -452,7 +452,7 @@ bool CPersonStealing::Sell(uint16 uiWho)
 	size			ui;
 	uint16			uiGets;
 
-	uiShelf = mpcWorld->FindShelf(mpcWorld->GetPlace(uiWho));
+	uiShelf = mpcWorld->GetBelongings()->FindShelf(mpcWorld->GetPlace(uiWho));
 	for (ui = 0; ui < masStolen.NumElements(); ui++)
 	{
 		psStolen = masStolen.Get(ui);
@@ -483,7 +483,7 @@ void CPersonStealing::PutBack(SStolenThing* psStolen, uint16 uiBy)
 	bool	bShop;
 
 	bShop = psStolen->uiShop != BEHAVIOUR_NONE;
-	uiHolder = bShop ? mpcWorld->FindShelfOf(psStolen->uiShop) : mpcWorld->GetLosing()->FindLostProperty(uiBy);
+	uiHolder = bShop ? mpcWorld->GetBelongings()->FindShelfOf(psStolen->uiShop) : mpcWorld->GetLosing()->FindLostProperty(uiBy);
 	if ((uiHolder == ITEM_NONE) || (!bShop && (psStolen->uiFrom == BEHAVIOUR_NONE)) || !mpcWorld->GetItems()->PutIn(psStolen->uiItem, uiHolder))
 	{
 		mpcWorld->GetItems()->Remove(psStolen->uiItem);

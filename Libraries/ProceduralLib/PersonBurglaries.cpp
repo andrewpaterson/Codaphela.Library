@@ -183,7 +183,7 @@ bool CPersonBurglaries::Ransack(SCrime* psCrime)
 	psCrime->uiState = CRS_Away;
 	psCrime->uiUntil = (uint16)(mpcWorld->GetNow() + BURGLE_AWAY);
 	uiHousehold = GetBurgled(psCrime);
-	uiHolder = (uiHousehold != BEHAVIOUR_NONE) ? mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings : ((psCrime->uiAgainst == BEHAVIOUR_NONE) ? mpcWorld->FindShelfOf(psCrime->uiWhat) : ITEM_NONE);
+	uiHolder = (uiHousehold != BEHAVIOUR_NONE) ? mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings : ((psCrime->uiAgainst == BEHAVIOUR_NONE) ? mpcWorld->GetBelongings()->FindShelfOf(psCrime->uiWhat) : ITEM_NONE);
 	if (uiHolder == ITEM_NONE)
 	{
 		return false;
@@ -197,7 +197,7 @@ bool CPersonBurglaries::Ransack(SCrime* psCrime)
 	}
 	uiMoney = mpcWorld->GetHouseholds()->RobHome(uiHousehold, BURGLE_CASH_MOST);
 	ShareLoot(psCrime, uiMoney);
-	mpcWorld->ThingsChanged(uiHousehold);
+	mpcWorld->GetBelongings()->Changed(uiHousehold);
 	mpcWorld->GetCrimes()->AddRobbed(psCrime->uiAgainst, CRM_Burglary)->uiHow = psCrime->uiHow;
 	return (iTaken > 0) || (uiMoney > 0);
 }
@@ -225,7 +225,7 @@ int32 CPersonBurglaries::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiS
 		uiBest = ITEM_NONE;
 		for (uiItem = mpcWorld->GetItems()->GetFirstHeld(uiHolder); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 		{
-			if (mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == uiSize) && !mpcWorld->IsBroken(uiItem) && ((uiBest == ITEM_NONE) || (mpcWorld->GetBelongings()->GetWorth(uiItem) > mpcWorld->GetBelongings()->GetWorth(uiBest))))
+			if (mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == uiSize) && !mpcWorld->GetBelongings()->IsBroken(uiItem) && ((uiBest == ITEM_NONE) || (mpcWorld->GetBelongings()->GetWorth(uiItem) > mpcWorld->GetBelongings()->GetWorth(uiBest))))
 			{
 				uiBest = uiItem;
 			}

@@ -151,8 +151,8 @@ bool CPersonCrimes::PocketThing(uint16 uiWho, uint16 uiFrom)
 		return false;
 	}
 	mpcWorld->GetStealing()->Add(uiItem, uiWho, uiFrom, BEHAVIOUR_NONE);
-	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiFrom)->uiHousehold);
-	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiWho)->uiHousehold);
+	mpcWorld->GetBelongings()->Changed(mpcWorld->GetPerson(uiFrom)->uiHousehold);
+	mpcWorld->GetBelongings()->Changed(mpcWorld->GetPerson(uiWho)->uiHousehold);
 	return true;
 }
 
@@ -177,7 +177,7 @@ uint32 CPersonCrimes::FindInPocket(uint16 uiWho)
 	iSeen = 0;
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && sTerms.bOwn && (sTerms.uiSize == TZ_Pocket) && (sTerms.uiWeapon == WE_None))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && sTerms.bOwn && (sTerms.uiSize == TZ_Pocket) && (sTerms.uiWeapon == WE_None))
 		{
 			iSeen++;
 			uiFound = (mpcWorld->Random(1, iSeen) == 1) ? uiItem : uiFound;

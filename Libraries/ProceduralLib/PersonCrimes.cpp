@@ -841,10 +841,10 @@ bool CPersonCrimes::TakeSmall(uint16 uiWho, uint16 uiFrom)
 	uiHousehold = mpcWorld->GetPerson(uiFrom)->uiHousehold;
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiFrom) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpcWorld->GetItems()->PickUp(uiItem, uiWho))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiFrom) && mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpcWorld->GetItems()->PickUp(uiItem, uiWho))
 		{
 			mpcWorld->GetStealing()->Add(uiItem, uiWho, uiFrom, BEHAVIOUR_NONE);
-			mpcWorld->ThingsChanged(uiHousehold);
+			mpcWorld->GetBelongings()->Changed(uiHousehold);
 			return true;
 		}
 	}

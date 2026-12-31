@@ -133,6 +133,8 @@ void CPersonTestWorld::NewTopics(void)
 	mpcWork = NewMalloc<CPersonTestWork>();
 	mpcCases = NewMalloc<CPersonTestCases>();
 	mpcBurglaries = NewMalloc<CPersonTestBurglaries>();
+	mpcWeapons = NewMalloc<CPersonTestWeapons>();
+	mpcBelongings = NewMalloc<CPersonTestBelongings>();
 	CPersonWorld::NewTopics();
 }
 
@@ -463,8 +465,8 @@ bool CPersonTestCases::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestCases::CanBringThere(uint16, SPlace) { return !((CPersonTestWorld*)mpcWorld)->mbPrisonFar; }
-bool CPersonTestWorld::IsShotClear(uint16, uint16) { return !mbShotBlocked; }
-bool CPersonTestWorld::IsRegistered(uint32) { return !mbSmuggled; }
+bool CPersonTestWeapons::IsShotClear(uint16, uint16) { return !((CPersonTestWorld*)mpcWorld)->mbShotBlocked; }
+bool CPersonTestWeapons::IsRegistered(uint32) { return !((CPersonTestWorld*)mpcWorld)->mbSmuggled; }
 uint16 CPersonTestCases::FindWitness(uint16 uiWho, uint16 uiAgainst) { return ((uiWho != ((CPersonTestWorld*)mpcWorld)->muiWitness) && (uiAgainst != ((CPersonTestWorld*)mpcWorld)->muiWitness)) ? ((CPersonTestWorld*)mpcWorld)->muiWitness : (uint16)BEHAVIOUR_NONE; }
 uint16 CPersonTestCases::FindFetcher(SPlace) { return ((CPersonTestWorld*)mpcWorld)->muiFetcher; }
 
@@ -555,7 +557,7 @@ uint16 CPersonTestWorld::GetMinutes(uint16 uiWho, uint16 uiTask)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
+bool CPersonTestBelongings::GetTerms(uint8 uiThing, SThingTerms* psDest)
 {
 	static const SThingTerms	asTerms[TEST_THINGS] =
 	{
@@ -577,13 +579,13 @@ bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::IsThingFor(uint16 uiWho, uint8 uiThing) { return uiThing < TEST_CROWN; }
-uint32 CPersonTestWorld::FindShelf(SPlace sPlace) { return muiShelf; }
-uint32 CPersonTestWorld::FindShelfOf(uint16) { return muiShelf; }
+bool CPersonTestBelongings::IsFor(uint16 uiWho, uint8 uiThing) { return uiThing < TEST_CROWN; }
+uint32 CPersonTestBelongings::FindShelf(SPlace sPlace) { return ((CPersonTestWorld*)mpcWorld)->muiShelf; }
+uint32 CPersonTestBelongings::FindShelfOf(uint16) { return ((CPersonTestWorld*)mpcWorld)->muiShelf; }
 uint8 CPersonTestBurglaries::FindWayIn(SCrime*) { return ((CPersonTestWorld*)mpcWorld)->muiWayIn; }
 uint16 CPersonTestBurglaries::FindWhoHears(SCrime*) { return ((CPersonTestWorld*)mpcWorld)->muiHears; }
 void CPersonTestBurglaries::MakeSafe(uint16, uint16) { ((CPersonTestWorld*)mpcWorld)->muiMadeSafe++; }
-void CPersonTestWorld::ThingsChanged(uint16 uiHousehold) { muiChanges++; }
+void CPersonTestBelongings::Changed(uint16 uiHousehold) { ((CPersonTestWorld*)mpcWorld)->muiChanges++; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -663,7 +665,7 @@ bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CPersonTestHurt::GetOneIn(uint16) { return ((CPersonTestWorld*)mpcWorld)->muiHurtOneIn; }
-uint8 CPersonTestWorld::GetBeatenOf(void) { return muiBeatenOf; }
+uint8 CPersonTestWeapons::GetBeatenOf(void) { return ((CPersonTestWorld*)mpcWorld)->muiBeatenOf; }
 
 
 //////////////////////////////////////////////////////////////////////////

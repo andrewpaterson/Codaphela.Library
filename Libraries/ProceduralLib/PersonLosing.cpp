@@ -137,10 +137,10 @@ bool CPersonLosing::Lose(uint16 uiWho)
 	}
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpcWorld->GetItems()->PutDown(uiItem, sPlace))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpcWorld->GetItems()->PutDown(uiItem, sPlace))
 		{
 			Add(uiItem);
-			mpcWorld->ThingsChanged(uiHousehold);
+			mpcWorld->GetBelongings()->Changed(uiHousehold);
 			return true;
 		}
 	}
@@ -289,7 +289,7 @@ bool CPersonLosing::WouldTake(uint16 uiWho, uint32 uiItem)
 
 	uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
 	uiThing = mpcWorld->GetItems()->GetState(uiItem);
-	if ((uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiWho)->uiAge < CAG_Teen) || mpcWorld->IsAsleep(uiWho) || !mpcWorld->GetThingTerms(uiThing, &sTerms) || (sTerms.uiSize > TZ_Armful))
+	if ((uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiWho)->uiAge < CAG_Teen) || mpcWorld->IsAsleep(uiWho) || !mpcWorld->GetBelongings()->GetTerms(uiThing, &sTerms) || (sTerms.uiSize > TZ_Armful))
 	{
 		return false;
 	}
@@ -377,7 +377,7 @@ uint32 CPersonLosing::FindToThrowOut(uint16 uiWho)
 			continue;
 		}
 		uiBit = (uint64)1 << mpcWorld->GetItems()->GetState(uiItem);
-		if (((uiSeen & uiBit) != 0) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize <= TZ_Armful))
+		if (((uiSeen & uiBit) != 0) && mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize <= TZ_Armful))
 		{
 			return uiItem;
 		}
@@ -424,7 +424,7 @@ bool CPersonLosing::TakeFind(uint16 uiWho)
 	uint32		uiItem;
 
 	psLost = FindSeen(uiWho);
-	if ((psLost == NULL) || !IsStillLost(psLost) || IsHandedIn(psLost) || !mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(psLost->uiItem), &sTerms))
+	if ((psLost == NULL) || !IsStillLost(psLost) || IsHandedIn(psLost) || !mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(psLost->uiItem), &sTerms))
 	{
 		return false;
 	}
@@ -496,7 +496,7 @@ bool CPersonLosing::FetchOut(uint16 uiWho)
 	{
 		return false;
 	}
-	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiWho)->uiHousehold);
+	mpcWorld->GetBelongings()->Changed(mpcWorld->GetPerson(uiWho)->uiHousehold);
 	return true;
 }
 

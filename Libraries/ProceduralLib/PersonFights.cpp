@@ -342,7 +342,7 @@ void CPersonFights::Settle(SFight* psFight, uint8 uiEnd)
 		return;
 	}
 	Win(GetOtherIn(psFight, uiWorse), uiWorse);
-	if (mpcWorld->Random(0, 99) < mpcWorld->GetBeatenOf())
+	if (mpcWorld->Random(0, 99) < mpcWorld->GetWeapons()->GetBeatenOf())
 	{
 		mpcWorld->GetWeapons()->Wound(uiWorse, WE_None, GetOtherIn(psFight, uiWorse), 0);
 	}

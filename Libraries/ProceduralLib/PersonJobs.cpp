@@ -665,7 +665,7 @@ void CPersonJobs::TakeFor(SJob* psJob)
 		}
 	}
 	Share(psJob, mpcWorld->GetHouseholds()->RobHome(uiHousehold, HELD_CASH_MOST));
-	mpcWorld->ThingsChanged(uiHousehold);
+	mpcWorld->GetBelongings()->Changed(uiHousehold);
 	mpcWorld->GetCases()->TroubleAt(psJob->sPlace, CK_HomeRobbery);
 	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{

@@ -240,18 +240,18 @@ static void TestInHand(void)
 		AssertTrue(BeginAbout(&pWorld, 4, PTA_Fight, 0));
 		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->GetFights()->IsFighting(4)); ui++)
 		{
-			AssertInt(WE_None, pWorld->GetFights()->IsFighting(4) ? pWorld->GetInHand(4) : (uint8)WE_None);
+			AssertInt(WE_None, pWorld->GetFights()->IsFighting(4) ? pWorld->GetWeapons()->GetInHand(4) : (uint8)WE_None);
 			pWorld->NextMinute();
 			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
 		}
 		if (pWorld->GetTaskOf(4) == PTA_Aim)
 		{
-			AssertInt(WE_Knife, pWorld->GetInHand(4));
-			AssertInt(WE_None, pWorld->GetInHand(0));
+			AssertInt(WE_Knife, pWorld->GetWeapons()->GetInHand(4));
+			AssertInt(WE_None, pWorld->GetWeapons()->GetInHand(0));
 			iDrawn++;
 			pWorld->Pass(5);
-			iAway += (pWorld->GetInHand(4) == WE_None) ? 1 : 0;
+			iAway += (pWorld->GetWeapons()->GetInHand(4) == WE_None) ? 1 : 0;
 		}
 		ORoot()->RemoveAll();
 	}
@@ -266,11 +266,11 @@ static void TestInHand(void)
 	pWorld->GetCrimes()->Begin(&sCrime);
 	AssertTrue(BeginAbout(&pWorld, 4, PTA_Mug, 0));
 	pWorld->GetCrimes()->FindBy(4)->uiState = CRS_Going;
-	AssertInt(WE_None, pWorld->GetInHand(4));
+	AssertInt(WE_None, pWorld->GetWeapons()->GetInHand(4));
 	pWorld->GetCrimes()->FindBy(4)->uiState = CRS_At;
-	AssertInt(WE_Knife, pWorld->GetInHand(4));
+	AssertInt(WE_Knife, pWorld->GetWeapons()->GetInHand(4));
 	pWorld->GetCrimes()->FindBy(4)->uiState = CRS_Away;
-	AssertInt(WE_None, pWorld->GetInHand(4));
+	AssertInt(WE_None, pWorld->GetWeapons()->GetInHand(4));
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }

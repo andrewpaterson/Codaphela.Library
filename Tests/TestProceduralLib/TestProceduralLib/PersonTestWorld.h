@@ -72,6 +72,28 @@ public:
 };
 
 
+//Nothing's smuggled, nothing's in the way and nobody's badly hurt but as the test says.
+class CPersonTestWeapons : public CPersonWeapons
+{
+public:
+	bool	IsShotClear(uint16 uiWho, uint16 uiAt) override;
+	bool	IsRegistered(uint32 uiItem) override;
+	uint8	GetBeatenOf(void) override;
+};
+
+
+//Its things are the test's table, and it counts whose rooms would show them again.
+class CPersonTestBelongings : public CPersonBelongings
+{
+public:
+	bool	GetTerms(uint8 uiThing, SThingTerms* psDest) override;
+	bool	IsFor(uint16 uiWho, uint8 uiThing) override;
+	uint32	FindShelf(SPlace sPlace) override;
+	uint32	FindShelfOf(uint16 uiShop) override;
+	void	Changed(uint16 uiHousehold) override;
+};
+
+
 //A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
 //baby, 3.  4 has a dear home and no work, and 5 a free one and a wage.
 class CPersonTestWorld : public CPersonWorld
@@ -125,22 +147,14 @@ public:
 	void	Settle(uint16 uiHousehold) override;
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
-	bool	IsShotClear(uint16 uiWho, uint16 uiAt) override;
-	bool	IsRegistered(uint32 uiItem) override;
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
-	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
-	bool	IsThingFor(uint16 uiWho, uint8 uiThing) override;
-	uint32	FindShelf(SPlace sPlace) override;
-	uint32	FindShelfOf(uint16 uiShop) override;
 	void	Deliver(uint16 uiWho) override;
 	uint16	GetCarCost(uint16 uiHousehold) override;
 	bool	IsCarToSell(uint16 uiHousehold) override;
 	bool	IsTimeToBuyCar(uint16 uiHousehold) override;
 	bool	SellCar(uint16 uiWho) override;
 	bool	BuyCar(uint16 uiWho) override;
-	void	ThingsChanged(uint16 uiHousehold) override;
-	uint8	GetBeatenOf(void) override;
 	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
 	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
 

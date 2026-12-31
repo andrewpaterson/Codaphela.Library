@@ -128,7 +128,7 @@ bool CPersonBelongings::Add(uint16 uiHousehold, uint8 uiThing, uint16 uiOwner)
 		return false;
 	}
 	mpcWorld->GetItems()->SetOwner(uiItem, uiOwner);
-	mpcWorld->ThingsChanged(uiHousehold);
+	Changed(uiHousehold);
 	return true;
 }
 
@@ -142,7 +142,7 @@ uint16 CPersonBelongings::GetWorth(uint32 uiItem)
 {
 	SThingTerms	sTerms;
 
-	return mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) ? sTerms.uiWorth : (uint16)0;
+	return GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) ? sTerms.uiWorth : (uint16)0;
 }
 
 
@@ -179,7 +179,7 @@ uint32 CPersonBelongings::FindToPawn(uint16 uiWho)
 	}
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(psHousehold->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if (!mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful) || ((mpcWorld->GetItems()->GetOwner(uiItem) != ITEM_NO_OWNER) && (mpcWorld->GetItems()->GetOwner(uiItem) != uiWho)) || mpcWorld->IsBroken(uiItem) || mpcWorld->GetGrief()->IsKeepsake(uiItem))
+		if (!GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) || (sTerms.uiSize > TZ_Armful) || ((mpcWorld->GetItems()->GetOwner(uiItem) != ITEM_NO_OWNER) && (mpcWorld->GetItems()->GetOwner(uiItem) != uiWho)) || IsBroken(uiItem) || mpcWorld->GetGrief()->IsKeepsake(uiItem))
 		{
 			continue;
 		}
@@ -242,7 +242,7 @@ bool CPersonBelongings::IsWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int3
 {
 	SThingTerms	sTerms;
 
-	return ((uiHas & ((uint64)1 << uiThing)) == 0) && mpcWorld->GetThingTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && (sTerms.uiSize <= TZ_Armful) && mpcWorld->IsThingFor(uiWho, uiThing);
+	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && (sTerms.uiSize <= TZ_Armful) && IsFor(uiWho, uiThing);
 }
 
 
@@ -332,7 +332,7 @@ bool CPersonBelongings::Fetch(uint16 uiWho)
 	{
 		return false;
 	}
-	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiWho)->uiHousehold);
+	Changed(mpcWorld->GetPerson(uiWho)->uiHousehold);
 	return true;
 }
 
@@ -433,7 +433,7 @@ bool CPersonBelongings::Buy(uint16 uiWho)
 
 	uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
 	mpcWorld->GetHouseholds()->Get(uiHousehold)->uiLooked = (uint8)mpcWorld->GetDay();
-	uiShelf = mpcWorld->FindShelf(mpcWorld->GetPlace(uiWho));
+	uiShelf = FindShelf(mpcWorld->GetPlace(uiWho));
 	if (uiShelf == ITEM_NONE)
 	{
 		return false;
@@ -441,7 +441,7 @@ bool CPersonBelongings::Buy(uint16 uiWho)
 	uiFor = mpcWorld->GetLending()->FindGiftFor(uiWho);
 	iMost = GetToSpend(uiHousehold, uiFor != BEHAVIOUR_NONE);
 	uiBest = FindOnShelf(uiShelf, (uiFor != BEHAVIOUR_NONE) ? uiFor : uiWho, iMost, uiFor != BEHAVIOUR_NONE);
-	if ((uiBest == ITEM_NONE) || !mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiBest), &sTerms) || !mpcWorld->GetItems()->PickUp(uiBest, uiWho))
+	if ((uiBest == ITEM_NONE) || !GetTerms(mpcWorld->GetItems()->GetState(uiBest), &sTerms) || !mpcWorld->GetItems()->PickUp(uiBest, uiWho))
 	{
 		return false;
 	}
@@ -481,7 +481,7 @@ bool CPersonBelongings::PutAway(uint16 uiWho)
 	}
 	if (bAny)
 	{
-		mpcWorld->ThingsChanged(uiHousehold);
+		Changed(uiHousehold);
 	}
 	return bAny;
 }
@@ -504,7 +504,7 @@ void CPersonBelongings::SellPledges(uint16 uiHousehold)
 	{
 		return;
 	}
-	uiShelf = mpcWorld->FindShelf(mpcWorld->GetItems()->GetHolder(psHousehold->uiPledged)->sPlace);
+	uiShelf = FindShelf(mpcWorld->GetItems()->GetHolder(psHousehold->uiPledged)->sPlace);
 	for (; uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetFirstHeld(psHousehold->uiPledged))
 	{
 		mpcWorld->GetStealing()->Drop(uiItem);
@@ -537,8 +537,8 @@ void CPersonBelongings::Share(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 		mpcWorld->GetItems()->GetHolder(psTo->uiPledged)->sPlace = mpcWorld->GetItems()->GetHolder(psFrom->uiPledged)->sPlace;
 		psTo->uiPledgedOn = psFrom->uiPledgedOn;
 	}
-	mpcWorld->ThingsChanged(uiFrom);
-	mpcWorld->ThingsChanged(uiTo);
+	Changed(uiFrom);
+	Changed(uiTo);
 	if (psFrom->uiPeople == 0)
 	{
 		mpcWorld->HouseholdEmptied(uiFrom, uiTo);
@@ -610,3 +610,70 @@ EThingHeld CPersonBelongings::GetHeldHow(uint32 uiItem)
 		return THD_Owned;
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of the kinds of thing that the town has.  False if there isn't one of that number.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonBelongings::GetTerms(uint8 uiThing, SThingTerms* psDest)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it's something that they'd want for themself, or for their home if it isn't one person's, if they haven't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonBelongings::IsFor(uint16 uiWho, uint8 uiThing)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The holder of what the shop there has to sell, or ITEM_NONE.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonBelongings::FindShelf(SPlace sPlace)
+{
+	return ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a shop keeps what it sells, by the town's number for the shop.  ITEM_NONE if there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonBelongings::FindShelfOf(uint16) { return ITEM_NONE; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a household owns that's at home isn't what it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonBelongings::Changed(uint16 uiHousehold)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing breaks unless the town says what does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonBelongings::IsBroken(uint32) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonBelongings::Mend(uint16) { return false; }

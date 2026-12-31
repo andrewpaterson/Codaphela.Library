@@ -40,6 +40,7 @@ enum EThingHeld
 };
 
 
+struct SThingTerms;
 class CPersonWorld;
 
 
@@ -50,33 +51,40 @@ protected:
 	CPersonWorld*	mpcWorld;	//Who they are.  It has this.
 
 public:
-	void		Init(CPersonWorld* pcWorld);
-	void		Kill(void);
+	virtual void	Init(CPersonWorld* pcWorld);
+	virtual void	Kill(void);
 
-	EThingHeld	GetHeldHow(uint32 uiItem);
-	uint64		Get(uint16 uiHousehold);
-	uint64		GetOf(uint16 uiHousehold, uint16 uiOwner);
-	bool		Add(uint16 uiHousehold, uint8 uiThing, uint16 uiOwner = ITEM_NO_OWNER);
-	uint16		GetWorth(uint32 uiItem);
-	uint16		GetPledgeCost(uint32 uiItem);
-	int32		GetToSpend(uint16 uiHousehold, bool bGift);
-	bool		IsWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
-	bool		Do(uint16 uiWho, const STaskStep* psStep);
-	void		AddHolders(uint16 uiHousehold);
-	uint32		FindToPawn(uint16 uiWho);
-	uint32		FindToRedeem(uint16 uiHousehold);
-	bool		IsTimeToBuy(uint16 uiWho);
-	bool		PutAway(uint16 uiWho);
-	void		SellPledges(uint16 uiHousehold);
-	void		Share(uint16 uiFrom, uint16 uiTo, int32 iSharers);
+	EThingHeld		GetHeldHow(uint32 uiItem);
+	uint64			Get(uint16 uiHousehold);
+	uint64			GetOf(uint16 uiHousehold, uint16 uiOwner);
+	bool			Add(uint16 uiHousehold, uint8 uiThing, uint16 uiOwner = ITEM_NO_OWNER);
+	uint16			GetWorth(uint32 uiItem);
+	uint16			GetPledgeCost(uint32 uiItem);
+	int32			GetToSpend(uint16 uiHousehold, bool bGift);
+	bool			IsWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
+	bool			Do(uint16 uiWho, const STaskStep* psStep);
+	void			AddHolders(uint16 uiHousehold);
+	uint32			FindToPawn(uint16 uiWho);
+	uint32			FindToRedeem(uint16 uiHousehold);
+	bool			IsTimeToBuy(uint16 uiWho);
+	bool			PutAway(uint16 uiWho);
+	void			SellPledges(uint16 uiHousehold);
+	void			Share(uint16 uiFrom, uint16 uiTo, int32 iSharers);
+	virtual uint32	FindShelfOf(uint16 uiShop);
+	virtual bool	GetTerms(uint8 uiThing, SThingTerms* psDest);
+	virtual bool	IsFor(uint16 uiWho, uint8 uiThing);
+	virtual uint32	FindShelf(SPlace sPlace);
+	virtual void	Changed(uint16 uiHousehold);
+	virtual bool	IsBroken(uint32 uiItem);
+	virtual bool	Mend(uint16 uiWho);
 
 protected:
-	bool		Fetch(uint16 uiWho);
-	bool		Pawn(uint16 uiWho);
-	bool		Redeem(uint16 uiWho);
-	bool		Buy(uint16 uiWho);
-	void		Move(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
-	uint32		FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost, bool bGift);
+	bool			Fetch(uint16 uiWho);
+	bool			Pawn(uint16 uiWho);
+	bool			Redeem(uint16 uiWho);
+	bool			Buy(uint16 uiWho);
+	void			Move(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
+	uint32			FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost, bool bGift);
 };
 
 

@@ -283,8 +283,8 @@ given if they live together. Now and then somebody borrows a thing they can't pa
 sooner or later ([`CPersonLending::WouldGiveBack`]), but the crooked don't. After [`GIVES_BACK_LATE`] days more nobody expects it
 back, the two are on bad terms, and it's simply somebody else's thing. All that is in PersonLending.cpp.
 
-What people own can break if the town says that it does ([`CPersonWorld::IsBroken`]), and isn't pawned or lent then. Whoever
-the town sends to mend it goes there with [`PTA_Mend`], to the town's [`PAT_Broken`], and [`CPersonWorld::Mend`] has it paid
+What people own can break if the town says that it does ([`CPersonBelongings::IsBroken`]), and isn't pawned or lent then. Whoever
+the town sends to mend it goes there with [`PTA_Mend`], to the town's [`PAT_Broken`], and [`CPersonBelongings::Mend`] has it paid
 for and working again. SiberCity's part of it is in CityBreaking.cpp.
 
 The homes are a ladder of rungs: those who owe [`RENT_WEEKS_OWED`] weeks move to an empty
@@ -423,7 +423,7 @@ household moves ([`CPersonWorld::Settle`]).
 ### What people own
 
 `PersonBelongings.cpp` is what a household has that's worth something: a radio, a watch, whatever a world says there is.
-Each is an item, a `PIT_Valuable`, whose state says which of the world's things it is. [`CPersonWorld::GetThingTerms`] says
+Each is an item, a `PIT_Valuable`, whose state says which of the world's things it is. [`CPersonBelongings::GetTerms`] says
 what one's worth and how big it is ([`EThingSize`]). There can be [`VALUABLES_MOST`] kinds, and a household has one of each
 at most, or one for each of its people if it's a thing of their own, so [`CPersonBelongings::Get`] is a number with a bit for each.
 

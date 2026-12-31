@@ -259,8 +259,8 @@ uint32 CPersonLending::FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf)
 		}
 		for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(psTie->uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 		{
-			if (((mpcWorld->GetItems()->GetOwner(uiItem) == ITEM_NO_OWNER) || (mpcWorld->GetItems()->GetOwner(uiItem) == psTie->uiWho)) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiWorth <= LEND_MOST) && ((int32)sTerms.uiWorth > iMost) &&
-				mpcWorld->GetBelongings()->IsWanted(uiWho, mpcWorld->GetItems()->GetState(uiItem), uiHas, LEND_MOST) && (Find(uiItem) == NULL) && !mpcWorld->IsBroken(uiItem) && !mpcWorld->GetGrief()->IsKeepsake(uiItem) && (mpcWorld->GetWeapons()->GetKind(uiItem) == WE_None))
+			if (((mpcWorld->GetItems()->GetOwner(uiItem) == ITEM_NO_OWNER) || (mpcWorld->GetItems()->GetOwner(uiItem) == psTie->uiWho)) && mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiWorth <= LEND_MOST) && ((int32)sTerms.uiWorth > iMost) &&
+				mpcWorld->GetBelongings()->IsWanted(uiWho, mpcWorld->GetItems()->GetState(uiItem), uiHas, LEND_MOST) && (Find(uiItem) == NULL) && !mpcWorld->GetBelongings()->IsBroken(uiItem) && !mpcWorld->GetGrief()->IsKeepsake(uiItem) && (mpcWorld->GetWeapons()->GetKind(uiItem) == WE_None))
 			{
 				*puiOf = psTie->uiWho;
 				return uiItem;
@@ -335,7 +335,7 @@ bool CPersonLending::FetchTheirs(uint16 uiWho)
 	{
 		return false;
 	}
-	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiWho)->uiHousehold);
+	mpcWorld->GetBelongings()->Changed(mpcWorld->GetPerson(uiWho)->uiHousehold);
 	return true;
 }
 
@@ -357,7 +357,7 @@ bool CPersonLending::Give(uint16 uiWho)
 		return false;
 	}
 	Settle(uiItem);
-	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiThem)->uiHousehold);
+	mpcWorld->GetBelongings()->Changed(mpcWorld->GetPerson(uiThem)->uiHousehold);
 	return true;
 }
 
@@ -382,7 +382,7 @@ bool CPersonLending::Borrow(uint16 uiWho)
 		return false;
 	}
 	Add(uiItem, uiWho, uiOf, (uint16)(mpcWorld->GetDay() + BORROW_FOR), LEN_Lent);
-	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiOf)->uiHousehold);
+	mpcWorld->GetBelongings()->Changed(mpcWorld->GetPerson(uiOf)->uiHousehold);
 	return true;
 }
 
@@ -409,7 +409,7 @@ void CPersonLending::Settle(uint32 uiItem)
 	bGift = (psLent->uiKind == LEN_Gift);
 	mpcWorld->GetTies()->Change(uiOwner, psLent->uiFrom, bGift ? GIFT_PLEASES : GIVES_BACK_PLEASES, bGift ? PTR_Gift : PTR_Favour, mpcWorld->GetDay());
 	mpcWorld->GetTies()->Change(psLent->uiFrom, uiOwner, bGift ? GIFT_PLEASED : GIVES_BACK_PLEASES, bGift ? PTR_Gift : PTR_Favour, mpcWorld->GetDay());
-	if (mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && !sTerms.bOwn)
+	if (mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && !sTerms.bOwn)
 	{
 		mpcWorld->GetItems()->SetOwner(uiItem, ITEM_NO_OWNER);
 	}
@@ -466,7 +466,7 @@ void CPersonLending::Pass(void)
 		}
 		else if ((psLent->uiKind == LEN_Gift) && (iLate >= GIFT_LATE))
 		{
-			mpcWorld->GetItems()->SetOwner(psLent->uiItem, (mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(psLent->uiItem), &sTerms) && sTerms.bOwn) ? psLent->uiFrom : (uint16)ITEM_NO_OWNER);
+			mpcWorld->GetItems()->SetOwner(psLent->uiItem, (mpcWorld->GetBelongings()->GetTerms(mpcWorld->GetItems()->GetState(psLent->uiItem), &sTerms) && sTerms.bOwn) ? psLent->uiFrom : (uint16)ITEM_NO_OWNER);
 			masLent.RemoveAt(ui - 1);
 		}
 		else if ((psLent->uiKind == LEN_Lent) && (iLate >= GIVES_BACK_LATE))

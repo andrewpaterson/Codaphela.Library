@@ -373,7 +373,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 	for (uiItem = (psHousehold->uiThings != ITEM_NONE) ? mpItems->GetFirstHeld(psHousehold->uiThings) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
 	{
 		uiNext = mpItems->GetNext(uiItem);
-		if (bOut && (uiOut < THROWN_OUT_MOST) && !IsBroken(uiItem) && mpItems->PutDown(uiItem, sOut))
+		if (bOut && (uiOut < THROWN_OUT_MOST) && !GetBelongings()->IsBroken(uiItem) && mpItems->PutDown(uiItem, sOut))
 		{
 			mpItems->SetOwner(uiItem, ITEM_NO_OWNER);
 			GetLosing()->Add(uiItem);
@@ -397,7 +397,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 	{
 		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -psHousehold->iMoney, MW_City);
 	}
-	ThingsChanged(uiHousehold);
+	GetBelongings()->Changed(uiHousehold);
 	HouseholdEmptied(uiHousehold, BEHAVIOUR_NONE);
 	mpHouseholds->Close(uiHousehold);
 }
