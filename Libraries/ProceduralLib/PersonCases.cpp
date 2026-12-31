@@ -46,303 +46,6 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//
-//////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::NumCases(void) { return (uint8)masCases.NumElements(); }
-SCase* CPersonWorld::GetCase(uint8 uiCase) { return masCases.Get(uiCase); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What somebody's done that has got as far as that, or NULL.
-//
-//////////////////////////////////////////////////////////////////////////
-SCase* CPersonWorld::FindCaseOf(uint16 uiWho, uint8 uiState)
-{
-	SCase*	psCase;
-	uint8	ui;
-
-	for (ui = 0; ui < NumCases(); ui++)
-	{
-		psCase = GetCase(ui);
-		if ((psCase->uiWho == uiWho) && (psCase->uiState == uiState))
-		{
-			return psCase;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What an officer or an enforcer has been sent for somebody over.  Others may have been too, for something else that they've done.  If it's only
-// others it's what the first of those was.
-//
-//////////////////////////////////////////////////////////////////////////
-SCase* CPersonWorld::FindCaseFor(uint16 uiOfficer, uint16 uiWho)
-{
-	SCase*	psCase;
-	uint8	ui;
-
-	for (ui = 0; ui < NumCases(); ui++)
-	{
-		psCase = GetCase(ui);
-		if ((psCase->uiWho == uiWho) && (psCase->uiState == CS_Sent) && ((psCase->uiOfficer == uiOfficer) || (psCase->uiEnforcer == uiOfficer)))
-		{
-			return psCase;
-		}
-	}
-	return FindCaseOf(uiWho, CS_Sent);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// In a cell or in prison, and not on the way there.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsLockedUp(uint16 uiWho)
-{
-	return GetPrison()->IsIn(uiWho) || ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpSteps->Get(uiWho)->uiStep > BEHELD_ON_WAY));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whoever's been caught, or is in prison, does nothing but what they're told, an officer who's sent goes
-// after whom they're sent for, and one who sees an officer coming runs, though not always
-// at once.  False if the police have nothing to do with them.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
-{
-	SPrisoner*	psPrisoner;
-	SCase*		psCase;
-	uint8		ui;
-
-	psPrisoner = GetPrison()->Find(uiWho);
-	if (psPrisoner != NULL)
-	{
-		psWant->Init(GetPrison()->GetTask(psPrisoner), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psPrisoner->uiVisitor);
-		return true;
-	}
-	for (ui = 0; ui < NumCases(); ui++)
-	{
-		psCase = GetCase(ui);
-		if ((psCase->uiWho == uiWho) && (psCase->uiState == CS_Caught))
-		{
-			psWant->Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
-			return true;
-		}
-		if (FindStand(psCase, uiWho, psWant))
-		{
-			return true;
-		}
-		if ((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched)) || IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask)))
-		{
-			psWant->Init((uint16)((IsIdle(uiWho) || (GetPerson(uiWho)->uiDress == PDR_Enforcer)) ? PTA_ArrestIdly : PTA_Arrest), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Wanted, psCase->uiWho);
-			return true;
-		}
-		if ((psCase->uiWho == uiWho) && IsComingFor(psCase) && (Random(0, FLEE_AT_ONCE) != 0))
-		{
-			psWant->Init(CTA_Leave, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, psCase->uiOfficer);
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether whoever it's about can see an officer coming for them, and could run.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsComingFor(SCase* psCase)
-{
-	return (psCase->uiState == CS_Sent) && (psCase->uiStand == SO_None) && !IsHeavyWeapon(GetWeapons()->Get(psCase->uiWho)) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) && !IsAsleep(psCase->uiWho) && !IsHome(psCase->uiWho) &&
-		(GetDistance(psCase->uiWho, GetPlace(psCase->uiWho), GetPlace(psCase->uiOfficer)) <= FLEE_FAR);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The few who wouldn't run for anything.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsIdle(uint16 uiWho)
-{
-	return (GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Lively) == SS_Second) && (GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Driven) == SS_Second);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the police are the next thing on somebody's mind, and they aren't seeing to it
-// yet: they don't wait until they'd think again.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsCalled(uint16 uiWho)
-{
-	SCase*	psCase;
-	SWant	sWant;
-	uint16	uiTask;
-	uint8	ui;
-
-	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
-	for (ui = 0; ui < NumCases(); ui++)
-	{
-		psCase = GetCase(ui);
-		if (FindStand(psCase, uiWho, &sWant))
-		{
-			return sWant.uiTask != uiTask;
-		}
-		if (((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched))) && !IsArrestTask(uiTask)) ||
-			((psCase->uiWho == uiWho) && (psCase->uiState == CS_Caught) && (uiTask != PTA_BeHeld)) ||
-			((psCase->uiWho == uiWho) && (uiTask != CTA_Leave) && IsComingFor(psCase)))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An officer who's after somebody goes on after them as they move, and has them as soon
-// as they're by them.  So does whoever goes for somebody to fight them.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Chase(uint16 uiWho)
-{
-	SDoing*	psDoing;
-	uint16	uiThem;
-
-	psDoing = mpSteps->Get(uiWho);
-	uiThem = psDoing->sWant.sReason.uiWho;
-	if (psDoing->sWant.uiTask == PTA_Fight)
-	{
-		GetFights()->GoFor(uiWho, uiThem);
-		return;
-	}
-	if ((psDoing->sWant.uiTask == PTA_Mug) || (psDoing->sWant.uiTask == PTA_PickPocket) || (psDoing->sWant.uiTask == PTA_Avenge))
-	{
-		Stalk(uiWho);
-		return;
-	}
-	if (psDoing->sWant.uiTask == PTA_RunAfter)
-	{
-		RunAfter(uiWho);
-		return;
-	}
-	if (!IsArrestTask(psDoing->sWant.uiTask) || (psDoing->uiStep != 0) || (uiThem == BEHAVIOUR_NONE) || (FindCaseOf(uiThem, CS_Sent) == NULL))
-	{
-		return;
-	}
-	if ((GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiThem)) <= CATCH_FAR) && Catch(uiWho, uiThem))
-	{
-		psDoing->sPlace = GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
-		mpSteps->Arrive(uiWho);
-		return;
-	}
-	FireRubber(uiWho, uiThem);
-	mpSteps->Aim(this, uiWho);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What a grown person does that they could be taken up for, or tells of when they've
-// seen it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindTrouble(uint16 uiWho, SWant* psWant)
-{
-	SWant	sWant;
-	uint8	ui;
-
-	for (ui = 0; ui < NumCases(); ui++)
-	{
-		if ((GetCase(ui)->uiTells == uiWho) && (GetCase(ui)->uiState == CS_Seen))
-		{
-			sWant.Init(PTA_TellPolice, TELL_STRENGTH, ITEM_NONE, BL_Duty, PDU_Tell, (GetCase(ui)->uiUnseen != 0) ? (uint16)BEHAVIOUR_NONE : GetCase(ui)->uiWho);
-			KeepStronger(psWant, &sWant);
-		}
-	}
-	if ((GetCreature(uiWho)->uiAge != CAG_Grown) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || IsAsleep(uiWho) || IsHome(uiWho))
-	{
-		return;
-	}
-	GetFights()->FindWant(uiWho, psWant);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
-{
-	uint16	uiThem;
-
-	uiThem = GetThem(uiWho);
-	if (psStep->uiAct == PAC_Tell)
-	{
-		Tell(uiWho);
-		return true;
-	}
-	if (psStep->uiAct == PAC_Ask)
-	{
-		return GetInquiries()->Ask(uiWho);
-	}
-	if ((psStep->uiAct == PAC_Catch) && (uiThem != BEHAVIOUR_NONE) && (FindCaseOf(uiThem, CS_Caught) != NULL))
-	{
-		return (FindCaseOf(uiThem, CS_Caught)->uiMove != CM_Fetched) || BeginMove(FindCaseOf(uiThem, CS_Caught));		//They may be on the way already.
-	}
-	if ((psStep->uiAct == PAC_Hit) && GetFights()->IsFighting(uiWho))
-	{
-		return true;
-	}
-	if ((uiThem == BEHAVIOUR_NONE) || !IsNearby(uiWho, uiThem))
-	{
-		return false;  //They've gone.
-	}
-	switch (psStep->uiAct)
-	{
-	case PAC_Hit:
-		return GetFights()->Begin(uiWho, uiThem);
-	case PAC_Catch:
-		return Catch(uiWho, uiThem);
-	default:
-		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// They think that much less of somebody, whom they may not have known before.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason)
-{
-	if (mpTies->Find(uiWho, uiOther) == NULL)
-	{
-		mpTies->Add(uiWho, uiOther, PTI_Neighbour, iBy, uiReason, muiDay);
-	}
-	else
-	{
-		mpTies->Change(uiWho, uiOther, iBy, uiReason, muiDay);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The reason that whoever it was done to, or who saw it, would give.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -363,32 +66,13 @@ static uint8 GetWhyResented(uint8 uiKind)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever it was done to thinks the worse of them if they noticed, and whoever else saw
-// it a little.  One of the two tells the police, unless they're crooked themselves or
-// fond of who did it.  False if nobody will.
+//
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed)
+void CPersonCases::Init(CPersonWorld* pcWorld)
 {
-	uint16	uiWitness;
-	uint8	uiWhy;
-
-	if ((uiKind == CK_Fight) && HasCaseAgainst(uiAgainst, uiWho))
-	{
-		return false;		//They only stood up to whoever robbed them.
-	}
-	TroubleAt(GetPlace(uiWho), uiKind);
-	uiWhy = GetWhyResented(uiKind);
-	uiWitness = FindWitness(uiWho, uiAgainst);
-	if (bNoticed)
-	{
-		Resent(uiAgainst, uiWho, (int8)((uiWhy == CTR_Fight) ? FIGHT_RESENTED : STEAL_RESENTED), uiWhy);
-	}
-	if (uiWitness != BEHAVIOUR_NONE)
-	{
-		Resent(uiWitness, uiWho, SEEN_RESENTED, uiWhy);
-	}
-	return AddReport(uiWho, uiAgainst, uiKind, (uint16)((bNoticed && (GetScaleSide(GetPerson(uiAgainst)->uiScales, PSC_Honest) != SS_Second)) ? uiAgainst : uiWitness));
+	mpcWorld = pcWorld;
+	masCases.Init();
 }
 
 
@@ -397,15 +81,346 @@ bool CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::MakeCase(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
+void CPersonCases::Kill(void)
+{
+	masCases.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::Write(CFileWriter* pcFile) { return masCases.Write(pcFile); }
+bool CPersonCases::Read(CFileReader* pcFile) { return masCases.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonCases::Num(void) { return (uint8)masCases.NumElements(); }
+SCase* CPersonCases::Get(uint8 uiCase) { return masCases.Get(uiCase); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What somebody's done that has got as far as that, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+SCase* CPersonCases::FindOf(uint16 uiWho, uint8 uiState)
+{
+	SCase*	psCase;
+	uint8	ui;
+
+	for (ui = 0; ui < Num(); ui++)
+	{
+		psCase = Get(ui);
+		if ((psCase->uiWho == uiWho) && (psCase->uiState == uiState))
+		{
+			return psCase;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an officer or an enforcer has been sent for somebody over.  Others may have been too, for something else that they've done.  If it's only
+// others it's what the first of those was.
+//
+//////////////////////////////////////////////////////////////////////////
+SCase* CPersonCases::FindFor(uint16 uiOfficer, uint16 uiWho)
+{
+	SCase*	psCase;
+	uint8	ui;
+
+	for (ui = 0; ui < Num(); ui++)
+	{
+		psCase = Get(ui);
+		if ((psCase->uiWho == uiWho) && (psCase->uiState == CS_Sent) && ((psCase->uiOfficer == uiOfficer) || (psCase->uiEnforcer == uiOfficer)))
+		{
+			return psCase;
+		}
+	}
+	return FindOf(uiWho, CS_Sent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a cell or in prison, and not on the way there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::IsLockedUp(uint16 uiWho)
+{
+	return mpcWorld->GetPrison()->IsIn(uiWho) || ((mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpcWorld->GetSteps()->Get(uiWho)->uiStep > BEHELD_ON_WAY));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever's been caught, or is in prison, does nothing but what they're told, an officer who's sent goes
+// after whom they're sent for, and one who sees an officer coming runs, though not always
+// at once.  False if the police have nothing to do with them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::FindPolice(uint16 uiWho, SWant* psWant)
+{
+	SPrisoner*	psPrisoner;
+	SCase*		psCase;
+	uint8		ui;
+
+	psPrisoner = mpcWorld->GetPrison()->Find(uiWho);
+	if (psPrisoner != NULL)
+	{
+		psWant->Init(mpcWorld->GetPrison()->GetTask(psPrisoner), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psPrisoner->uiVisitor);
+		return true;
+	}
+	for (ui = 0; ui < Num(); ui++)
+	{
+		psCase = Get(ui);
+		if ((psCase->uiWho == uiWho) && (psCase->uiState == CS_Caught))
+		{
+			psWant->Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
+			return true;
+		}
+		if (mpcWorld->GetStandOffs()->Find(psCase, uiWho, psWant))
+		{
+			return true;
+		}
+		if ((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched)) || IsArrestTask(mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask)))
+		{
+			psWant->Init((uint16)((IsIdle(uiWho) || (mpcWorld->GetPerson(uiWho)->uiDress == PDR_Enforcer)) ? PTA_ArrestIdly : PTA_Arrest), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Wanted, psCase->uiWho);
+			return true;
+		}
+		if ((psCase->uiWho == uiWho) && IsComingFor(psCase) && (mpcWorld->Random(0, FLEE_AT_ONCE) != 0))
+		{
+			psWant->Init(CTA_Leave, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, psCase->uiOfficer);
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether whoever it's about can see an officer coming for them, and could run.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::IsComingFor(SCase* psCase)
+{
+	return (psCase->uiState == CS_Sent) && (psCase->uiStand == SO_None) && !IsHeavyWeapon(mpcWorld->GetWeapons()->Get(psCase->uiWho)) && IsArrestTask(mpcWorld->GetSteps()->Get(psCase->uiOfficer)->sWant.uiTask) && !mpcWorld->IsAsleep(psCase->uiWho) && !mpcWorld->IsHome(psCase->uiWho) &&
+		(mpcWorld->GetDistance(psCase->uiWho, mpcWorld->GetPlace(psCase->uiWho), mpcWorld->GetPlace(psCase->uiOfficer)) <= FLEE_FAR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The few who wouldn't run for anything.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::IsIdle(uint16 uiWho)
+{
+	return (GetScaleSide(mpcWorld->GetCreature(uiWho)->uiScales, CSC_Lively) == SS_Second) && (GetScaleSide(mpcWorld->GetPerson(uiWho)->uiScales, PSC_Driven) == SS_Second);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the police are the next thing on somebody's mind, and they aren't seeing to it
+// yet: they don't wait until they'd think again.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::IsCalled(uint16 uiWho)
+{
+	SCase*	psCase;
+	SWant	sWant;
+	uint16	uiTask;
+	uint8	ui;
+
+	uiTask = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask;
+	for (ui = 0; ui < Num(); ui++)
+	{
+		psCase = Get(ui);
+		if (mpcWorld->GetStandOffs()->Find(psCase, uiWho, &sWant))
+		{
+			return sWant.uiTask != uiTask;
+		}
+		if (((psCase->uiOfficer == uiWho) && ((psCase->uiState == CS_Sent) || ((psCase->uiState == CS_Caught) && (psCase->uiMove == CM_Fetched))) && !IsArrestTask(uiTask)) ||
+			((psCase->uiWho == uiWho) && (psCase->uiState == CS_Caught) && (uiTask != PTA_BeHeld)) ||
+			((psCase->uiWho == uiWho) && (uiTask != CTA_Leave) && IsComingFor(psCase)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An officer who's after somebody goes on after them as they move, and has them as soon
+// as they're by them.  So does whoever goes for somebody to fight them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCases::Chase(uint16 uiWho)
+{
+	SDoing*	psDoing;
+	uint16	uiThem;
+
+	psDoing = mpcWorld->GetSteps()->Get(uiWho);
+	uiThem = psDoing->sWant.sReason.uiWho;
+	if (psDoing->sWant.uiTask == PTA_Fight)
+	{
+		mpcWorld->GetFights()->GoFor(uiWho, uiThem);
+		return;
+	}
+	if ((psDoing->sWant.uiTask == PTA_Mug) || (psDoing->sWant.uiTask == PTA_PickPocket) || (psDoing->sWant.uiTask == PTA_Avenge))
+	{
+		mpcWorld->Stalk(uiWho);
+		return;
+	}
+	if (psDoing->sWant.uiTask == PTA_RunAfter)
+	{
+		mpcWorld->RunAfter(uiWho);
+		return;
+	}
+	if (!IsArrestTask(psDoing->sWant.uiTask) || (psDoing->uiStep != 0) || (uiThem == BEHAVIOUR_NONE) || (FindOf(uiThem, CS_Sent) == NULL))
+	{
+		return;
+	}
+	if ((mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= CATCH_FAR) && Catch(uiWho, uiThem))
+	{
+		psDoing->sPlace = mpcWorld->GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
+		mpcWorld->GetSteps()->Arrive(uiWho);
+		return;
+	}
+	mpcWorld->GetStandOffs()->FireRubber(uiWho, uiThem);
+	mpcWorld->GetSteps()->Aim(mpcWorld, uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a grown person does that they could be taken up for, or tells of when they've
+// seen it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCases::FindWant(uint16 uiWho, SWant* psWant)
+{
+	SWant	sWant;
+	uint8	ui;
+
+	for (ui = 0; ui < Num(); ui++)
+	{
+		if ((Get(ui)->uiTells == uiWho) && (Get(ui)->uiState == CS_Seen))
+		{
+			sWant.Init(PTA_TellPolice, TELL_STRENGTH, ITEM_NONE, BL_Duty, PDU_Tell, (Get(ui)->uiUnseen != 0) ? (uint16)BEHAVIOUR_NONE : Get(ui)->uiWho);
+			KeepStronger(psWant, &sWant);
+		}
+	}
+	if ((mpcWorld->GetCreature(uiWho)->uiAge != CAG_Grown) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiWho)->uiUnwell != 0) || mpcWorld->IsAsleep(uiWho) || mpcWorld->IsHome(uiWho))
+	{
+		return;
+	}
+	mpcWorld->GetFights()->FindWant(uiWho, psWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::Do(uint16 uiWho, const STaskStep* psStep)
+{
+	uint16	uiThem;
+
+	uiThem = mpcWorld->GetThem(uiWho);
+	if (psStep->uiAct == PAC_Tell)
+	{
+		Tell(uiWho);
+		return true;
+	}
+	if (psStep->uiAct == PAC_Ask)
+	{
+		return mpcWorld->GetInquiries()->Ask(uiWho);
+	}
+	if ((psStep->uiAct == PAC_Catch) && (uiThem != BEHAVIOUR_NONE) && (FindOf(uiThem, CS_Caught) != NULL))
+	{
+		return (FindOf(uiThem, CS_Caught)->uiMove != CM_Fetched) || BeginMove(FindOf(uiThem, CS_Caught));		//They may be on the way already.
+	}
+	if ((psStep->uiAct == PAC_Hit) && mpcWorld->GetFights()->IsFighting(uiWho))
+	{
+		return true;
+	}
+	if ((uiThem == BEHAVIOUR_NONE) || !mpcWorld->IsNearby(uiWho, uiThem))
+	{
+		return false;  //They've gone.
+	}
+	switch (psStep->uiAct)
+	{
+	case PAC_Hit:
+		return mpcWorld->GetFights()->Begin(uiWho, uiThem);
+	case PAC_Catch:
+		return Catch(uiWho, uiThem);
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever it was done to thinks the worse of them if they noticed, and whoever else saw
+// it a little.  One of the two tells the police, unless they're crooked themselves or
+// fond of who did it.  False if nobody will.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::Add(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed)
+{
+	uint16	uiWitness;
+	uint8	uiWhy;
+
+	if ((uiKind == CK_Fight) && HasAgainst(uiAgainst, uiWho))
+	{
+		return false;		//They only stood up to whoever robbed them.
+	}
+	TroubleAt(mpcWorld->GetPlace(uiWho), uiKind);
+	uiWhy = GetWhyResented(uiKind);
+	uiWitness = FindWitness(uiWho, uiAgainst);
+	if (bNoticed)
+	{
+		mpcWorld->Resent(uiAgainst, uiWho, (int8)((uiWhy == CTR_Fight) ? FIGHT_RESENTED : STEAL_RESENTED), uiWhy);
+	}
+	if (uiWitness != BEHAVIOUR_NONE)
+	{
+		mpcWorld->Resent(uiWitness, uiWho, SEEN_RESENTED, uiWhy);
+	}
+	return AddReport(uiWho, uiAgainst, uiKind, (uint16)((bNoticed && (GetScaleSide(mpcWorld->GetPerson(uiAgainst)->uiScales, PSC_Honest) != SS_Second)) ? uiAgainst : uiWitness));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCases::Make(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
 {
 	memset(psDest, 0, sizeof(SCase));
 	psDest->uiWho = uiWho;
 	psDest->uiAgainst = uiAgainst;
 	psDest->uiTells = uiTells;
 	psDest->uiOfficer = BEHAVIOUR_NONE;
-	psDest->sPlace = GetPlace(uiWho);
-	psDest->uiUntil = (uint16)(muiNow + SEEN_MOST);
+	psDest->sPlace = mpcWorld->GetPlace(uiWho);
+	psDest->uiUntil = (uint16)(mpcWorld->GetNow() + SEEN_MOST);
 	psDest->uiKind = uiKind;
 	psDest->uiState = CS_Seen;
 	psDest->uiMove = CM_None;
@@ -420,19 +435,19 @@ void CPersonWorld::MakeCase(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8
 // will.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
+bool CPersonCases::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
 {
 	SCase	sCase;
 
-	if ((uiTells == BEHAVIOUR_NONE) || (NumCases() >= CASES_MOST) || (mpTies->GetFeeling(uiTells, uiWho) >= TIE_LIKED))
+	if ((uiTells == BEHAVIOUR_NONE) || (Num() >= CASES_MOST) || (mpcWorld->GetTies()->GetFeeling(uiTells, uiWho) >= TIE_LIKED))
 	{
 		return false;
 	}
-	if ((uiTells != uiAgainst) && ((GetScaleSide(GetPerson(uiTells)->uiScales, PSC_Honest) == SS_Second) || GetInquiries()->IsKeptQuiet(uiTells, uiWho)))
+	if ((uiTells != uiAgainst) && ((GetScaleSide(mpcWorld->GetPerson(uiTells)->uiScales, PSC_Honest) == SS_Second) || mpcWorld->GetInquiries()->IsKeptQuiet(uiTells, uiWho)))
 	{
 		return false;
 	}
-	MakeCase(&sCase, uiWho, uiAgainst, uiKind, uiTells);
+	Make(&sCase, uiWho, uiAgainst, uiKind, uiTells);
 	masCases.Add(&sCase);
 	return true;
 }
@@ -443,17 +458,17 @@ bool CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint1
 // Something that the police know of already.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind)
+void CPersonCases::AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind)
 {
 	SCase	sCase;
 
-	if (NumCases() >= CASES_MOST)
+	if (Num() >= CASES_MOST)
 	{
 		return;
 	}
-	MakeCase(&sCase, uiWho, uiAgainst, uiKind, BEHAVIOUR_NONE);
+	Make(&sCase, uiWho, uiAgainst, uiKind, BEHAVIOUR_NONE);
 	sCase.uiState = CS_Told;
-	sCase.uiUntil = (uint16)(muiNow + SEND_MOST_VIOLENT);
+	sCase.uiUntil = (uint16)(mpcWorld->GetNow() + SEND_MOST_VIOLENT);
 	masCases.Add(&sCase);
 }
 
@@ -463,7 +478,7 @@ void CPersonWorld::AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::DropCase(SCase* psCase) { masCases.RemoveAt((size)(psCase - masCases.Get(0))); }
+void CPersonCases::Drop(SCase* psCase) { masCases.RemoveAt((size)(psCase - masCases.Get(0))); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -471,14 +486,14 @@ void CPersonWorld::DropCase(SCase* psCase) { masCases.RemoveAt((size)(psCase - m
 // What was only a wounding until now is a killing.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::DiedOfIt(uint16 uiWho)
+void CPersonCases::DiedOfIt(uint16 uiWho)
 {
 	SCase*	psCase;
 	uint8	ui;
 
-	for (ui = 0; ui < NumCases(); ui++)
+	for (ui = 0; ui < Num(); ui++)
 	{
-		psCase = GetCase(ui);
+		psCase = Get(ui);
 		if ((psCase->uiAgainst == uiWho) && (psCase->uiKind == CK_Wounding) && (psCase->uiState < CS_Caught))
 		{
 			psCase->uiKind = CK_Killing;
@@ -492,13 +507,13 @@ void CPersonWorld::DiedOfIt(uint16 uiWho)
 // Whether the police know, or are about to, of something that one has just done to the other.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::HasCaseAgainst(uint16 uiWho, uint16 uiAgainst)
+bool CPersonCases::HasAgainst(uint16 uiWho, uint16 uiAgainst)
 {
 	uint8	ui;
 
-	for (ui = 0; ui < NumCases(); ui++)
+	for (ui = 0; ui < Num(); ui++)
 	{
-		if ((GetCase(ui)->uiWho == uiWho) && (GetCase(ui)->uiAgainst == uiAgainst) && (GetCase(ui)->uiKind != CK_Fight))
+		if ((Get(ui)->uiWho == uiWho) && (Get(ui)->uiAgainst == uiAgainst) && (Get(ui)->uiKind != CK_Fight))
 		{
 			return true;
 		}
@@ -512,7 +527,7 @@ bool CPersonWorld::HasCaseAgainst(uint16 uiWho, uint16 uiAgainst)
 // What was done there, by its ECaseKind, that places may be known for.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TroubleAt(SPlace sPlace, uint8 uiKind)
+void CPersonCases::TroubleAt(SPlace sPlace, uint8 uiKind)
 {
 }
 
@@ -522,23 +537,23 @@ void CPersonWorld::TroubleAt(SPlace sPlace, uint8 uiKind)
 // The police know of what they saw.  What nobody saw seldom leads to whoever did it, and that's the end of it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Tell(uint16 uiWho)
+void CPersonCases::Tell(uint16 uiWho)
 {
 	SCase*	psCase;
 	uint8	ui;
 
-	for (ui = NumCases(); ui > 0; ui--)
+	for (ui = Num(); ui > 0; ui--)
 	{
-		psCase = GetCase((uint8)(ui - 1));
+		psCase = Get((uint8)(ui - 1));
 		if ((psCase->uiTells == uiWho) && (psCase->uiState == CS_Seen))
 		{
-			if ((psCase->uiUnseen != 0) && (Random(0, 99) >= UNSEEN_FOUND))
+			if ((psCase->uiUnseen != 0) && (mpcWorld->Random(0, 99) >= UNSEEN_FOUND))
 			{
-				DropCase(psCase);
+				Drop(psCase);
 				continue;
 			}
 			psCase->uiState = CS_Told;
-			psCase->uiUntil = (uint16)(muiNow + (IsViolentCase(psCase) ? SEND_MOST_VIOLENT : SEND_MOST));
+			psCase->uiUntil = (uint16)(mpcWorld->GetNow() + (mpcWorld->GetStandOffs()->IsViolent(psCase) ? SEND_MOST_VIOLENT : SEND_MOST));
 		}
 	}
 }
@@ -550,7 +565,7 @@ void CPersonWorld::Tell(uint16 uiWho)
 // BEHAVIOUR_NONE.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindOfficer(SCase* psCase)
+uint16 CPersonCases::FindOfficer(SCase* psCase)
 {
 	SPost*	psPost;
 	uint16	uiFound;
@@ -559,16 +574,16 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 	uint16	ui;
 
 	uiFound = BEHAVIOUR_NONE;
-	uiNearest = (uint16)((IsViolentCase(psCase) ? OFFICER_FAR_VIOLENT : OFFICER_FAR) + 1);
-	for (ui = 0; ui < GetWork()->Num(); ui++)
+	uiNearest = (uint16)((mpcWorld->GetStandOffs()->IsViolent(psCase) ? OFFICER_FAR_VIOLENT : OFFICER_FAR) + 1);
+	for (ui = 0; ui < mpcWorld->GetWork()->Num(); ui++)
 	{
-		psPost = GetWork()->Get(ui);
-		if ((psPost->uiDress != PDR_Police) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !GetWork()->IsWorking(psPost->uiWho))
+		psPost = mpcWorld->GetWork()->Get(ui);
+		if ((psPost->uiDress != PDR_Police) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !mpcWorld->GetWork()->IsWorking(psPost->uiWho))
 		{
 			continue;
 		}
-		uiFar = GetComing(psPost->uiWho, GetPlace(psCase->uiWho));
-		if (!IsOnCase(psPost->uiWho) && !GetHurt()->IsHelping(psPost->uiWho) && (uiFar < uiNearest))
+		uiFar = GetComing(psPost->uiWho, mpcWorld->GetPlace(psCase->uiWho));
+		if (!IsOn(psPost->uiWho) && !mpcWorld->GetHurt()->IsHelping(psPost->uiWho) && (uiFar < uiNearest))
 		{
 			uiFound = psPost->uiWho;
 			uiNearest = uiFar;
@@ -583,13 +598,13 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 // Whether they're after somebody, and don't have them yet.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsOnCase(uint16 uiWho)
+bool CPersonCases::IsOn(uint16 uiWho)
 {
 	uint8	ui;
 
-	for (ui = 0; ui < NumCases(); ui++)
+	for (ui = 0; ui < Num(); ui++)
 	{
-		if ((GetCase(ui)->uiOfficer == uiWho) && (GetCase(ui)->uiState != CS_Caught))
+		if ((Get(ui)->uiOfficer == uiWho) && (Get(ui)->uiState != CS_Caught))
 		{
 			return true;
 		}
@@ -603,15 +618,15 @@ bool CPersonWorld::IsOnCase(uint16 uiWho)
 // Whether they're so ill that they wait for an ambulance, or are in it or in a ward, or are badly hurt.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsInCare(uint16 uiWho)
+bool CPersonCases::IsInCare(uint16 uiWho)
 {
 	uint16	uiTask;
 
-	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	if (mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well)
 	{
 		return true;
 	}
-	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	uiTask = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask;
 	return IsAwaitingAmbulanceTask(uiTask) || (uiTask == PTA_BeCarried) || (uiTask == PTA_LieInWard);
 }
 
@@ -622,38 +637,38 @@ bool CPersonWorld::IsInCare(uint16 uiWho)
 // that ill.  What they've stolen and still have is found.  The day's work isn't counted against the officer.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
+bool CPersonCases::Catch(uint16 uiOfficer, uint16 uiWho)
 {
 	SCase*	psCase;
 
-	if ((FindCaseFor(uiOfficer, uiWho) != NULL) && LooksAway(uiOfficer, uiWho))
+	if ((FindFor(uiOfficer, uiWho) != NULL) && LooksAway(uiOfficer, uiWho))
 	{
-		GetPerson(uiOfficer)->uiAtPost = muiNow;
-		psCase = FindCaseFor(uiOfficer, uiWho);
-		EndStand(psCase);
-		DropCase(psCase);
+		mpcWorld->GetPerson(uiOfficer)->uiAtPost = mpcWorld->GetNow();
+		psCase = FindFor(uiOfficer, uiWho);
+		mpcWorld->GetStandOffs()->End(psCase);
+		Drop(psCase);
 		return false;
 	}
-	if ((FindCaseFor(uiOfficer, uiWho) == NULL) || !MayBeCaught(uiWho) || Resists(uiOfficer, uiWho))
+	if ((FindFor(uiOfficer, uiWho) == NULL) || !MayBeCaught(uiWho) || mpcWorld->GetStandOffs()->Resists(uiOfficer, uiWho))
 	{
 		return false;
 	}
-	psCase = FindCaseFor(uiOfficer, uiWho);
+	psCase = FindFor(uiOfficer, uiWho);
 	if (psCase == NULL)
 	{
 		return false;
 	}
-	EndStand(psCase);
-	GetPerson(uiOfficer)->uiAtPost = muiNow;
-	GiveBackStolen(uiWho, false);
-	TakeWeapons(uiWho, psCase->uiKind);
-	if (!Sentence(psCase))
+	mpcWorld->GetStandOffs()->End(psCase);
+	mpcWorld->GetPerson(uiOfficer)->uiAtPost = mpcWorld->GetNow();
+	mpcWorld->GiveBackStolen(uiWho, false);
+	mpcWorld->GetStandOffs()->TakeWeapons(uiWho, psCase->uiKind);
+	if (!mpcWorld->Sentence(psCase))
 	{
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
 	}
 	psCase->uiState = CS_Caught;
-	Decide(uiWho);
+	mpcWorld->Decide(uiWho);
 	return true;
 }
 
@@ -663,7 +678,7 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 // Not while a town has them where nobody can get hold of them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayBeCaught(uint16) { return true; }
+bool CPersonCases::MayBeCaught(uint16) { return true; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -673,25 +688,25 @@ bool CPersonWorld::MayBeCaught(uint16) { return true; }
 // nobody's sent for them again.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassCases(void)
+void CPersonCases::Pass(void)
 {
 	SCase*	psCase;
 	SCase	sCase;
 	uint8	ui;
 
-	for (ui = 0; ui < NumCases(); )
+	for (ui = 0; ui < Num(); )
 	{
-		psCase = GetCase(ui);
-		if (IsWaitedFor(psCase))
+		psCase = Get(ui);
+		if (mpcWorld->GetStandOffs()->IsWaitedFor(psCase))
 		{
 			ui++;
 			continue;
 		}
-		if ((psCase->uiState == CS_Sent) && (GetCreature(psCase->uiOfficer)->uiLife != CLF_Well))
+		if ((psCase->uiState == CS_Sent) && (mpcWorld->GetCreature(psCase->uiOfficer)->uiLife != CLF_Well))
 		{
 			HandBack(psCase);
 		}
-		if (IsMinutePast(muiNow, psCase->uiUntil))
+		if (IsMinutePast(mpcWorld->GetNow(), psCase->uiUntil))
 		{
 			masCases.RemoveAt(ui);
 			continue;
@@ -704,23 +719,23 @@ void CPersonWorld::PassCases(void)
 		{
 			sCase = *psCase;
 			masCases.RemoveAt(ui);
-			GetPrison()->GoInside(&sCase);
+			mpcWorld->GetPrison()->GoInside(&sCase);
 			continue;
 		}
-		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && ((FindCaseOf(psCase->uiWho, CS_Caught) != NULL) || GetPrison()->IsIn(psCase->uiWho)))
+		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && ((FindOf(psCase->uiWho, CS_Caught) != NULL) || mpcWorld->GetPrison()->IsIn(psCase->uiWho)))
 		{
-			AddRecord(psCase->uiWho, psCase->uiKind);
+			mpcWorld->AddRecord(psCase->uiWho, psCase->uiKind);
 			masCases.RemoveAt(ui);
 			continue;
 		}
-		if ((psCase->uiState == CS_Told) && !IsLaidLow(psCase) && IsLawKept(psCase->sPlace, psCase->uiKind))
+		if ((psCase->uiState == CS_Told) && !mpcWorld->GetStandOffs()->IsLaidLow(psCase) && IsLawKept(psCase->sPlace, psCase->uiKind))
 		{
 			psCase->uiOfficer = FindOfficer(psCase);
 			if (psCase->uiOfficer != BEHAVIOUR_NONE)
 			{
-				DressForDuty(psCase->uiOfficer);
+				mpcWorld->GetStandOffs()->DressForDuty(psCase->uiOfficer);
 				psCase->uiState = CS_Sent;
-				psCase->uiUntil = (psCase->uiStand == SO_None) ? (uint16)(muiNow + CHASE_MOST) : psCase->uiUntil;
+				psCase->uiUntil = (psCase->uiStand == SO_None) ? (uint16)(mpcWorld->GetNow() + CHASE_MOST) : psCase->uiUntil;
 			}
 		}
 		ui++;
@@ -733,13 +748,13 @@ void CPersonWorld::PassCases(void)
 // Whoever was sent can't go on with it, so it's for somebody else of the police.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HandBack(SCase* psCase)
+void CPersonCases::HandBack(SCase* psCase)
 {
 	psCase->uiOfficer = BEHAVIOUR_NONE;
 	psCase->uiState = CS_Told;
 	if (psCase->uiStand == SO_None)
 	{
-		psCase->uiUntil = (uint16)(muiNow + (IsViolentCase(psCase) ? SEND_MOST_VIOLENT : SEND_MOST));
+		psCase->uiUntil = (uint16)(mpcWorld->GetNow() + (mpcWorld->GetStandOffs()->IsViolent(psCase) ? SEND_MOST_VIOLENT : SEND_MOST));
 	}
 }
 
@@ -750,8 +765,8 @@ void CPersonWorld::HandBack(SCase* psCase)
 // BEHAVIOUR_NONE if nobody can now.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::CanBringThere(uint16, SPlace) { return true; }
-uint16 CPersonWorld::FindFetcher(SPlace) { return BEHAVIOUR_NONE; }
+bool CPersonCases::CanBringThere(uint16, SPlace) { return true; }
+uint16 CPersonCases::FindFetcher(SPlace) { return BEHAVIOUR_NONE; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -759,13 +774,13 @@ uint16 CPersonWorld::FindFetcher(SPlace) { return BEHAVIOUR_NONE; }
 // Somebody in a cell who's to go to prison.  Another officer's looked for if the one who should doesn't come.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassToPrison(SCase* psCase)
+void CPersonCases::PassToPrison(SCase* psCase)
 {
 	uint16	uiOfficer;
 
 	if (psCase->uiMove == CM_Fetched)
 	{
-		psCase->uiWaited = (uint8)(IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) ? 0 : psCase->uiWaited + 1);
+		psCase->uiWaited = (uint8)(IsArrestTask(mpcWorld->GetSteps()->Get(psCase->uiOfficer)->sWant.uiTask) ? 0 : psCase->uiWaited + 1);
 		if (psCase->uiWaited >= FETCH_SETS_OUT)
 		{
 			psCase->uiMove = CM_Waits;
@@ -773,7 +788,7 @@ void CPersonWorld::PassToPrison(SCase* psCase)
 		}
 		return;
 	}
-	uiOfficer = ((muiMinute % FETCH_EACH) == 0) ? FindFetcher(GetPlace(psCase->uiWho)) : (uint16)BEHAVIOUR_NONE;
+	uiOfficer = ((mpcWorld->GetMinuteOfDay() % FETCH_EACH) == 0) ? FindFetcher(mpcWorld->GetPlace(psCase->uiWho)) : (uint16)BEHAVIOUR_NONE;
 	if (uiOfficer == BEHAVIOUR_NONE)
 	{
 		return;
@@ -781,8 +796,8 @@ void CPersonWorld::PassToPrison(SCase* psCase)
 	psCase->uiOfficer = uiOfficer;
 	psCase->uiMove = CM_Fetched;
 	psCase->uiWaited = 0;
-	psCase->uiUntil = (uint16)(muiNow + FETCH_MOST);
-	Decide(uiOfficer);
+	psCase->uiUntil = (uint16)(mpcWorld->GetNow() + FETCH_MOST);
+	mpcWorld->Decide(uiOfficer);
 }
 
 
@@ -791,7 +806,7 @@ void CPersonWorld::PassToPrison(SCase* psCase)
 // They're out of the cell and go with whoever has come for them.  False if the prison's full by now.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::BeginMove(SCase* psCase)
+bool CPersonCases::BeginMove(SCase* psCase)
 {
 	SWant	sWant;
 
@@ -802,10 +817,10 @@ bool CPersonWorld::BeginMove(SCase* psCase)
 		return false;
 	}
 	psCase->uiMove = CM_None;
-	psCase->uiUntil = (uint16)(muiNow + FETCH_MOST);
-	mpSteps->Drop(this, psCase->uiWho);
+	psCase->uiUntil = (uint16)(mpcWorld->GetNow() + FETCH_MOST);
+	mpcWorld->GetSteps()->Drop(mpcWorld, psCase->uiWho);
 	sWant.Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
-	Begin(psCase->uiWho, &sWant);
+	mpcWorld->Begin(psCase->uiWho, &sWant);
 	return true;
 }
 
@@ -815,7 +830,7 @@ bool CPersonWorld::BeginMove(SCase* psCase)
 // Somebody else who's near enough to have seen what one did to another, by the town.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindWitness(uint16 uiWho, uint16 uiAgainst)
+uint16 CPersonCases::FindWitness(uint16 uiWho, uint16 uiAgainst)
 {
 	return BEHAVIOUR_NONE;
 }
@@ -827,7 +842,7 @@ uint16 CPersonWorld::FindWitness(uint16 uiWho, uint16 uiAgainst)
 // worth by whatever else the town has for them.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetComing(uint16 uiOfficer, SPlace sTo) { return GetDistance(uiOfficer, GetPlace(uiOfficer), sTo); }
+uint16 CPersonCases::GetComing(uint16 uiOfficer, SPlace sTo) { return mpcWorld->GetDistance(uiOfficer, mpcWorld->GetPlace(uiOfficer), sTo); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -835,7 +850,94 @@ uint16 CPersonWorld::GetComing(uint16 uiOfficer, SPlace sTo) { return GetDistanc
 // Where somebody's to be held, in a cell or in prison, by the town.  False if there's nowhere.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
+bool CPersonCases::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 {
 	return false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They mean to tell the police that it's gone, but don't know who had it.  Whoever's crooked themselves has nothing to do with the police.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCases::TellUnseen(uint16 uiBy, uint16 uiFrom)
+{
+	SCase	sCase;
+
+	if ((Num() >= CASES_MOST) || (GetScaleSide(mpcWorld->GetPerson(uiFrom)->uiScales, PSC_Honest) == SS_Second))
+	{
+		return;
+	}
+	Make(&sCase, uiBy, uiFrom, CK_Theft, uiFrom);
+	sCase.sPlace = mpcWorld->GetPlace(uiFrom);
+	sCase.uiUnseen = 1;
+	masCases.Add(&sCase);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::IsLawKept(SPlace, uint8) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an officer lets somebody go whom they've come for, by the town.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCases::LooksAway(uint16, uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they did is over, and so is what only they saw.  If they were the officer, another's looked for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCases::Forget(uint16 uiWho)
+{
+	SCase*	psCase;
+	size	ui;
+
+	for (ui = masCases.NumElements(); ui > 0; ui--)
+	{
+		psCase = masCases.Get(ui - 1);
+		if ((psCase->uiWho == uiWho) || ((psCase->uiTells == uiWho) && (psCase->uiState == CS_Seen)))
+		{
+			masCases.RemoveAt(ui - 1);
+			continue;
+		}
+		psCase->uiEnforcer = (psCase->uiEnforcer == uiWho) ? (uint16)BEHAVIOUR_NONE : psCase->uiEnforcer;
+		psCase->uiAgainst = (psCase->uiAgainst == uiWho) ? (uint16)BEHAVIOUR_NONE : psCase->uiAgainst;
+		if (psCase->uiOfficer == uiWho)
+		{
+			psCase->uiOfficer = BEHAVIOUR_NONE;
+			psCase->uiState = (uint8)((psCase->uiState == CS_Sent) ? (uint8)CS_Told : psCase->uiState);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever saw it doesn't tell the police after all.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCases::ForgetSeen(uint16 uiTells, uint16 uiWho)
+{
+	SCase*	psCase;
+	size	ui;
+
+	for (ui = masCases.NumElements(); ui > 0; ui--)
+	{
+		psCase = masCases.Get(ui - 1);
+		if ((psCase->uiWho == uiWho) && (psCase->uiTells == uiTells) && (psCase->uiState == CS_Seen))
+		{
+			masCases.RemoveAt(ui - 1);
+		}
+	}
+}
+void CPersonCases::Remove(SCase* psCase) { masCases.RemoveAt((size)(psCase - masCases.Get(0))); }

@@ -657,7 +657,7 @@ void CPersonCouples::PassMove(uint16 uiWho)
 	SMove*	psMove;
 
 	psMove = masMoves.IsEmpty() ? NULL : FindMove(uiWho);
-	if ((psMove == NULL) || (mpcWorld->GetDay() == psMove->uiUntil) || ((uint16)(mpcWorld->GetDay() - psMove->uiUntil) >= HALF_OF_DAYS) || mpcWorld->IsAsleep(uiWho) || mpcWorld->IsLockedUp(uiWho) || (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
+	if ((psMove == NULL) || (mpcWorld->GetDay() == psMove->uiUntil) || ((uint16)(mpcWorld->GetDay() - psMove->uiUntil) >= HALF_OF_DAYS) || mpcWorld->IsAsleep(uiWho) || mpcWorld->GetCases()->IsLockedUp(uiWho) || (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
 	{
 		return;
 	}

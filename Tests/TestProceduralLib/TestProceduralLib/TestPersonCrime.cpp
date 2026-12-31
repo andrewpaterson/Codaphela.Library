@@ -219,10 +219,10 @@ static void TestMugging(void)
 		}
 		AssertInt(0, (int)pWorld->NumCrimes());
 		AssertTrue(pWorld->IsRobbedLately(0));
-		AssertInt(1, pWorld->NumCases());
-		AssertInt(CK_Mugging, pWorld->GetCase(0)->uiKind);
-		AssertInt(4, pWorld->GetCase(0)->uiWho);
-		AssertInt(0, pWorld->GetCase(0)->uiAgainst);
+		AssertInt(1, pWorld->GetCases()->Num());
+		AssertInt(CK_Mugging, pWorld->GetCases()->Get(0)->uiKind);
+		AssertInt(4, pWorld->GetCases()->Get(0)->uiWho);
+		AssertInt(0, pWorld->GetCases()->Get(0)->uiAgainst);
 		AssertInt(iBoth, pWorld->GetHouseholdOf(0)->iMoney + pWorld->GetHouseholdOf(4)->iMoney);
 		AssertInt(0, pWorld->GetItems()->GetOwner(uiWatch));
 		if (pWorld->GetHouseholds()->GetPocket(0) == 0)
@@ -273,7 +273,7 @@ static void TestMuggingLeftBe(void)
 	pWorld->NextMinute();
 	AssertTrue(pWorld->GetTaskOf(4) != PTA_Mug);
 	AssertInt(0, (int)pWorld->NumCrimes());
-	AssertInt(0, pWorld->NumCases());
+	AssertInt(0, pWorld->GetCases()->Num());
 	AssertFalse(pWorld->IsRobbedLately(0));
 
 	//Nothing's left of either of them once they've gone.
@@ -355,20 +355,20 @@ static void TestTwoOfficers(void)
 	uint8					ui;
 
 	pWorld = MakeCrimeWorld(3);
-	pWorld->AddTold(4, 0, CK_Mugging);
-	pWorld->AddTold(4, 2, CK_Mugging);
+	pWorld->GetCases()->AddTold(4, 0, CK_Mugging);
+	pWorld->GetCases()->AddTold(4, 2, CK_Mugging);
 	for (ui = 0; ui < 2; ui++)
 	{
-		pWorld->GetCase(ui)->uiState = CS_Sent;
-		pWorld->GetCase(ui)->uiOfficer = (ui == 0) ? 5 : 1;
+		pWorld->GetCases()->Get(ui)->uiState = CS_Sent;
+		pWorld->GetCases()->Get(ui)->uiOfficer = (ui == 0) ? 5 : 1;
 	}
-	AssertTrue(pWorld->FindCaseFor(5, 4) == pWorld->GetCase(0));
-	AssertTrue(pWorld->FindCaseFor(1, 4) == pWorld->GetCase(1));
-	AssertTrue(pWorld->FindCaseFor(0, 4) == pWorld->GetCase(0));
-	AssertTrue(pWorld->Catch(1, 4));
-	AssertInt(CS_Sent, pWorld->GetCase(0)->uiState);
-	AssertInt(CS_Caught, pWorld->GetCase(1)->uiState);
-	AssertInt(1, pWorld->GetCase(1)->uiOfficer);
+	AssertTrue(pWorld->GetCases()->FindFor(5, 4) == pWorld->GetCases()->Get(0));
+	AssertTrue(pWorld->GetCases()->FindFor(1, 4) == pWorld->GetCases()->Get(1));
+	AssertTrue(pWorld->GetCases()->FindFor(0, 4) == pWorld->GetCases()->Get(0));
+	AssertTrue(pWorld->GetCases()->Catch(1, 4));
+	AssertInt(CS_Sent, pWorld->GetCases()->Get(0)->uiState);
+	AssertInt(CS_Caught, pWorld->GetCases()->Get(1)->uiState);
+	AssertInt(1, pWorld->GetCases()->Get(1)->uiOfficer);
 	ORoot()->RemoveAll();
 }
 
@@ -384,14 +384,14 @@ static void TestWhyResented(void)
 
 	pWorld = MakeCrimeWorld(3);
 	pWorld->GetPerson(0)->uiScales = 0;
-	AssertTrue(pWorld->AddCase(4, 0, CK_Gun, true));
+	AssertTrue(pWorld->GetCases()->Add(4, 0, CK_Gun, true));
 	AssertInt(CTR_Fight, pWorld->GetTies()->Find(0, 4)->uiReason);
-	AssertTrue(pWorld->AddCase(4, 0, CK_Protection, true));
+	AssertTrue(pWorld->GetCases()->Add(4, 0, CK_Protection, true));
 	AssertInt(PTR_Threatened, pWorld->GetTies()->Find(0, 4)->uiReason);
-	AssertTrue(pWorld->AddCase(4, 0, CK_Theft, true));
+	AssertTrue(pWorld->GetCases()->Add(4, 0, CK_Theft, true));
 	AssertInt(PTR_Stole, pWorld->GetTies()->Find(0, 4)->uiReason);
 	pWorld->GetPerson(0)->uiScales = SetScaleSide(0, PSC_Honest, SS_Second);
-	AssertFalse(pWorld->AddCase(4, 0, CK_Theft, true));		//There's nobody to tell of it.
+	AssertFalse(pWorld->GetCases()->Add(4, 0, CK_Theft, true));		//There's nobody to tell of it.
 	ORoot()->RemoveAll();
 }
 

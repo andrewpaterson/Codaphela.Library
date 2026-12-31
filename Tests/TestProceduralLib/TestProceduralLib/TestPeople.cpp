@@ -1190,7 +1190,7 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 	uint16	ui;
 
 	sStreet.Init(10, 0);
-	for (ui = 0; (ui < 50) && (pcWorld->NumCases() == 0); ui++)
+	for (ui = 0; (ui < 50) && (pcWorld->GetCases()->Num() == 0); ui++)
 	{
 		pcWorld->ForgetCrimes(0);		//Or nobody would rob them again.
 		pcWorld->SetPlace(4, sStreet);
@@ -1209,17 +1209,17 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 		AssertInt(100 - (iTheirs - pcWorld->GetHouseholdOf(0)->iMoney), pcWorld->GetHouseholds()->GetPocket(0));		//Only what was on them.
 		AssertTrue(pcWorld->IsHome(4));
 	}
-	AssertInt(1, pcWorld->NumCases());
-	AssertInt(CS_Seen, pcWorld->GetCase(0)->uiState);
-	AssertInt(0, pcWorld->GetCase(0)->uiTells);
+	AssertInt(1, pcWorld->GetCases()->Num());
+	AssertInt(CS_Seen, pcWorld->GetCases()->Get(0)->uiState);
+	AssertInt(0, pcWorld->GetCases()->Get(0)->uiTells);
 	AssertTrue(pcWorld->GetTies()->GetFeeling(0, 4) <= TIE_AVOIDED);
 
 	sWant.Init();
-	pcWorld->FindTrouble(0, &sWant);
+	pcWorld->GetCases()->FindWant(0, &sWant);
 	AssertInt(PTA_TellPolice, sWant.uiTask);
 	AssertTrue(pcWorld->GetSteps()->Begin(pcWorld, 0, &sWant));
 	AssertTrue(PassUntilDone(pcWorld, 0, 20));
-	AssertInt(CS_Told, pcWorld->GetCase(0)->uiState);
+	AssertInt(CS_Told, pcWorld->GetCases()->Get(0)->uiState);
 }
 
 
@@ -1444,7 +1444,7 @@ static void TestPersonThefts(void)
 	{
 		pWorld->NextMinute();
 	}
-	AssertInt(0, pWorld->NumCases());
+	AssertInt(0, pWorld->GetCases()->Num());
 
 	//One who is goes after them.
 	RobAndTell(&pWorld);
@@ -1455,21 +1455,21 @@ static void TestPersonThefts(void)
 		pWorld->NextMinute();
 		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
 	}
-	AssertInt(CS_Sent, pWorld->GetCase(0)->uiState);
-	AssertInt(5, pWorld->GetCase(0)->uiOfficer);
+	AssertInt(CS_Sent, pWorld->GetCases()->Get(0)->uiState);
+	AssertInt(5, pWorld->GetCases()->Get(0)->uiOfficer);
 	sWant.Init();
-	AssertTrue(pWorld->FindPolice(5, &sWant));
+	AssertTrue(pWorld->GetCases()->FindPolice(5, &sWant));
 	AssertInt(PTA_Arrest, sWant.uiTask);
 	AssertInt(4, sWant.sReason.uiWho);
 	sWant.Init();
-	AssertFalse(pWorld->FindPolice(0, &sWant));
+	AssertFalse(pWorld->GetCases()->FindPolice(0, &sWant));
 	pWorld->GetSteps()->Get(5)->Init();
 	AssertTrue(BeginAbout(&pWorld, 5, PTA_Arrest, 4));
 	AssertTrue(PassUntilDone(&pWorld, 5, 100));
 	AssertInt(TEST_CELL_ALONG, pWorld->GetPlace(5).uiLow);
 
 	//They're gone after as they move, and not to where they were.
-	pWorld->GetCase(0)->uiState = CS_Sent;
+	pWorld->GetCases()->Get(0)->uiState = CS_Sent;
 	pWorld->GetSteps()->Get(4)->Init();
 	pWorld->SetPlace(4, sPost);
 	pWorld->GetSteps()->Get(5)->Init();
@@ -1489,56 +1489,56 @@ static void TestPersonThefts(void)
 	pWorld->SetPlace(5, sPost);
 	pWorld->GetSteps()->SetSeen(5, true);
 	pWorld->NextMinute();
-	pWorld->Chase(5);
+	pWorld->GetCases()->Chase(5);
 	pWorld->GetSteps()->TakeTurn(&pWorld, 5);
-	AssertInt(CS_Caught, pWorld->GetCase(0)->uiState);
+	AssertInt(CS_Caught, pWorld->GetCases()->Get(0)->uiState);
 	AssertInt(1, pWorld->GetSteps()->Get(5)->uiStep);
 	AssertInt(15, pWorld->GetPlace(5).uiLow);
 	pWorld->GetSteps()->SetSeen(5, false);
 	AssertTrue(PassUntilDone(&pWorld, 5, 100));
 
 	//They go along with it, and are let go some hours later.
-	AssertInt(CS_Caught, pWorld->GetCase(0)->uiState);
+	AssertInt(CS_Caught, pWorld->GetCases()->Get(0)->uiState);
 	AssertInt(PTA_BeHeld, pWorld->GetTaskOf(4));
 	for (ui = 0; ui < 60; ui++)
 	{
 		pWorld->NextMinute();
 		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 	}
-	AssertTrue(pWorld->IsLockedUp(4));
+	AssertTrue(pWorld->GetCases()->IsLockedUp(4));
 	AssertInt(TEST_CELL_ALONG, pWorld->GetPlace(4).uiLow);
 
 	//Nobody's sent for them again, whatever else they did.
-	AssertInt(1, pWorld->NumCases());
+	AssertInt(1, pWorld->GetCases()->Num());
 	uiTimes = pWorld->FindRecord(4)->uiTimes;
-	pWorld->AddReport(4, 0, CK_Theft, 0);
-	AssertInt(2, pWorld->NumCases());
-	pWorld->GetCase(1)->uiState = CS_Told;
+	pWorld->GetCases()->AddReport(4, 0, CK_Theft, 0);
+	AssertInt(2, pWorld->GetCases()->Num());
+	pWorld->GetCases()->Get(1)->uiState = CS_Told;
 	pWorld->NextMinute();
-	AssertInt(1, pWorld->NumCases());
+	AssertInt(1, pWorld->GetCases()->Num());
 	AssertInt(uiTimes + 1, pWorld->FindRecord(4)->uiTimes);
-	AssertTrue(pWorld->FindPolice(4, &sWant));
+	AssertTrue(pWorld->GetCases()->FindPolice(4, &sWant));
 	AssertInt(PTA_BeHeld, sWant.uiTask);
-	for (ui = 0; (ui < 14 * 60) && pWorld->IsLockedUp(4); ui++)
+	for (ui = 0; (ui < 14 * 60) && pWorld->GetCases()->IsLockedUp(4); ui++)
 	{
 		pWorld->NextMinute();
 		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 	}
 	AssertTrue((ui > 4 * 60) && (ui < 13 * 60));
-	AssertInt(0, pWorld->NumCases());
+	AssertInt(0, pWorld->GetCases()->Num());
 
 	//A fine, when there's nowhere to hold them.
 	pWorld->mbCell = false;
 	RobAndTell(&pWorld);
-	pWorld->GetCase(0)->uiOfficer = 5;
-	pWorld->GetCase(0)->uiState = CS_Sent;
+	pWorld->GetCases()->Get(0)->uiOfficer = 5;
+	pWorld->GetCases()->Get(0)->uiState = CS_Sent;
 	iMoney = pWorld->GetHouseholdOf(4)->iMoney;
 	pWorld->GetSteps()->Get(5)->Init();
 	AssertTrue(BeginAbout(&pWorld, 5, PTA_Arrest, 4));
 	AssertTrue(PassUntilDone(&pWorld, 5, 100));
 	AssertInt(iMoney - 40, pWorld->GetHouseholdOf(4)->iMoney);
 	pWorld->NextMinute();
-	AssertInt(0, pWorld->NumCases());
+	AssertInt(0, pWorld->GetCases()->Num());
 	ORoot()->RemoveAll();
 }
 
@@ -1575,8 +1575,8 @@ static void TestPersonFights(void)
 		pWorld->GetSteps()->Get(0)->Init();
 	}
 	AssertTrue((iHurt > 5) && (iHurt <= 12));
-	AssertTrue(pWorld->NumCases() > 0);
-	AssertInt(CK_Fight, pWorld->GetCase(0)->uiKind);
+	AssertTrue(pWorld->GetCases()->Num() > 0);
+	AssertInt(CK_Fight, pWorld->GetCases()->Get(0)->uiKind);
 	AssertTrue(pWorld->GetTies()->GetFeeling(0, 4) <= TIE_AVOIDED);
 	AssertTrue(pWorld->GetTies()->GetFeeling(4, 0) <= TIE_AVOIDED);
 
@@ -1725,7 +1725,7 @@ static void TestPersonFightsRest(void)
 		for (ui = 0; ui < 200; ui++)
 		{
 			sWant.Init();
-			pWorld->FindTrouble(4, &sWant);
+			pWorld->GetCases()->FindWant(4, &sWant);
 			auiFights[uiPass] += (sWant.uiTask == PTA_Fight) ? 1 : 0;
 		}
 	}
@@ -1737,7 +1737,7 @@ static void TestPersonFightsRest(void)
 	for (ui = 0; ui < 200; ui++)
 	{
 		sWant.Init();
-		pWorld->FindTrouble(4, &sWant);
+		pWorld->GetCases()->FindWant(4, &sWant);
 		AssertTrue(sWant.uiTask != PTA_Fight);
 	}
 	ORoot()->RemoveAll();

@@ -231,7 +231,7 @@ enum EPersonAct
 	PAC_Mix,				//With somebody who's there for the same, and may be a friend from then on.
 	PAC_TakeUp,				//Whoever the task's about, into their arms (TS_HOLDS).
 	PAC_SetDown,			//Where they live, or at their post.
-	PAC_Hit,				//The first of CPersonWorld::DoTrouble's.  False if it can't come to a fight.
+	PAC_Hit,				//The first of CPersonCases::Do's.  False if it can't come to a fight.
 	PAC_Tell,
 	PAC_Ask,				//Who did it.  False if nobody says.
 	PAC_Catch,				//False if they've got away.

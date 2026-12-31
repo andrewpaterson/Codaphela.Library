@@ -139,7 +139,7 @@ bool CPersonWorld::OpenUp(SCrime* psCrime)
 		uiHears = FindWhoHears(psCrime);
 		if (uiHears != BEHAVIOUR_NONE)
 		{
-			AddReport(psCrime->uiWho, psCrime->uiAgainst, CK_Burglary, uiHears);
+			GetCases()->AddReport(psCrime->uiWho, psCrime->uiAgainst, CK_Burglary, uiHears);
 		}
 	}
 	return psCrime->uiState == CRS_At;
@@ -166,7 +166,7 @@ bool CPersonWorld::Ransack(SCrime* psCrime)
 	{
 		return false;
 	}
-	TroubleAt(psCrime->sPlace, CK_Burglary);
+	GetCases()->TroubleAt(psCrime->sPlace, CK_Burglary);
 	iTaken = TakeDearest(psCrime, uiHolder, TZ_Armful, BURGLE_LARGE) + TakeDearest(psCrime, uiHolder, TZ_Pocket, BURGLE_SMALL);
 	if (uiHousehold == BEHAVIOUR_NONE)
 	{
@@ -270,7 +270,7 @@ bool CPersonWorld::IsWalkedInOn(SCrime* psCrime)
 	psCrime->uiState = CRS_Away;
 	if (!IsLookingOut(psCrime))
 	{
-		AddCase(psCrime->uiWho, uiSees, CK_Burglary, true);
+		GetCases()->Add(psCrime->uiWho, uiSees, CK_Burglary, true);
 	}
 	uiWho = psCrime->uiWho;
 	if ((GetWeapons()->Get(uiSees) > GetWeapons()->Get(uiWho)) && HasNerve(uiSees) && (Random(0, 99) < DEFENDS))
@@ -339,7 +339,7 @@ void CPersonWorld::PassBurgled(void)
 		MakeSafe(mpHouseholds->Get(uiHousehold)->uiDwelling, uiHow);
 		if ((uiBy != BEHAVIOUR_NONE) && (GetCreature(uiBy)->uiLife == CLF_Well) && (Random(0, 99) < TRACED))
 		{
-			AddReport(uiBy, uiFinds, CK_Burglary, uiFinds);
+			GetCases()->AddReport(uiBy, uiFinds, CK_Burglary, uiFinds);
 		}
 	}
 }

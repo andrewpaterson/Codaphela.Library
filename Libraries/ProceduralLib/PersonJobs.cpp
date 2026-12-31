@@ -276,7 +276,7 @@ void CPersonWorld::FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayBeHeldUp(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiAge >= CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho) && (FindJobOf(uiWho) == NULL);
+	return (GetCreature(uiWho)->uiAge >= CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !GetCases()->IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho) && (FindJobOf(uiWho) == NULL);
 }
 
 
@@ -459,7 +459,7 @@ bool CPersonWorld::KeepCrew(SJob* psJob)
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
 		psHand = &psJob->asHands[ui];
-		if ((psHand->uiWho != BEHAVIOUR_NONE) && ((GetCreature(psHand->uiWho)->uiLife != CLF_Well) || (FindCaseOf(psHand->uiWho, CS_Caught) != NULL) || ((psJob->uiState > JS_Gathers) && !IsJobTask(mpSteps->Get(psHand->uiWho)->sWant.uiTask))))
+		if ((psHand->uiWho != BEHAVIOUR_NONE) && ((GetCreature(psHand->uiWho)->uiLife != CLF_Well) || (GetCases()->FindOf(psHand->uiWho, CS_Caught) != NULL) || ((psJob->uiState > JS_Gathers) && !IsJobTask(mpSteps->Get(psHand->uiWho)->sWant.uiTask))))
 		{
 			psHand->uiWho = BEHAVIOUR_NONE;
 		}
@@ -641,7 +641,7 @@ void CPersonWorld::TakeForJob(SJob* psJob)
 	}
 	ShareJob(psJob, mpHouseholds->RobHome(uiHousehold, HELD_CASH_MOST));
 	ThingsChanged(uiHousehold);
-	TroubleAt(psJob->sPlace, CK_HomeRobbery);
+	GetCases()->TroubleAt(psJob->sPlace, CK_HomeRobbery);
 	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
 		if (GetCreature(uiWho)->uiAge >= CAG_Grown)
@@ -691,7 +691,7 @@ void CPersonWorld::GetAwayWithIt(SJob* psJob)
 	{
 		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (uiTells != BEHAVIOUR_NONE) && (psJob->uiKind != CRM_BankRobbery) && (Random(0, 99) < JOB_KNOWN))
 		{
-			AddReport(psJob->asHands[ui].uiWho, uiTells, CK_HomeRobbery, uiTells);
+			GetCases()->AddReport(psJob->asHands[ui].uiWho, uiTells, CK_HomeRobbery, uiTells);
 		}
 	}
 	JobIsAway(psJob);

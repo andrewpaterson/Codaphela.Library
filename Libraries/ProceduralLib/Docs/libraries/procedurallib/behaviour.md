@@ -487,7 +487,7 @@ A world overrides these, and nobody moves by themselves in one that has no homes
 
 ### Theft, fights and the police
 
-`PersonTrouble.cpp` is the trouble people make for one another. A hot-tempered one sometimes goes for somebody they don't like
+[`CPersonCases`] is what the police know of the trouble people make for one another. A hot-tempered one sometimes goes for somebody they don't like
 ([`PTA_Fight`]). Only the grown do, or are gone for.
 
 `PersonFights.cpp` is the fights. `GoFor` has whoever begins one run after the other, wherever the other goes, for at most

@@ -130,7 +130,7 @@ static void TestFromAShop(void)
 		sSeen.iTaken += bBack ? 0 : 1;
 		sSeen.iTakenBack += bBack ? 1 : 0;
 		sSeen.iChased += bChased ? 1 : 0;
-		sSeen.iTold += (pWorld->NumCases() > 0) ? 1 : 0;
+		sSeen.iTold += (pWorld->GetCases()->Num() > 0) ? 1 : 0;
 		if (bBack)
 		{
 			AssertTrue(pWorld->FindStolen(uiWatch) == NULL);
@@ -144,11 +144,11 @@ static void TestFromAShop(void)
 			AssertInt(THD_Stolen, pWorld->GetBelongings()->GetHeldHow(uiWatch));
 			AssertInt((int)pWorld->GetHouseholdOf(STEAL_THIEF)->uiThings, (int)pWorld->GetItems()->GetWhose(uiWatch));
 		}
-		if (pWorld->NumCases() > 0)
+		if (pWorld->GetCases()->Num() > 0)
 		{
-			AssertInt(CK_ShopTheft, pWorld->GetCase(0)->uiKind);
-			AssertInt(STEAL_THIEF, pWorld->GetCase(0)->uiWho);
-			AssertInt(STEAL_KEEPER, pWorld->GetCase(0)->uiTells);
+			AssertInt(CK_ShopTheft, pWorld->GetCases()->Get(0)->uiKind);
+			AssertInt(STEAL_THIEF, pWorld->GetCases()->Get(0)->uiWho);
+			AssertInt(STEAL_KEEPER, pWorld->GetCases()->Get(0)->uiTells);
 		}
 		ORoot()->RemoveAll();
 	}
@@ -186,7 +186,7 @@ static void TestWhatIsTaken(void)
 	sCrime.uiAgainst = BEHAVIOUR_NONE;
 	AssertFalse(pWorld->TakeUnpaid(&sCrime));
 	AssertInt(0, (int)pWorld->NumStolen());
-	AssertInt(0, pWorld->NumCases());
+	AssertInt(0, pWorld->GetCases()->Num());
 	ORoot()->RemoveAll();
 }
 

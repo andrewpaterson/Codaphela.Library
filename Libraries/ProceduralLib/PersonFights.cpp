@@ -131,7 +131,7 @@ void CPersonFights::FindWant(uint16 uiWho, SWant* psWant)
 		}
 		iOneIn = bHot ? FIGHT_ONE_IN : FIGHT_CALM_ONE_IN;
 		iOneIn = ((mpcWorld->GetPerson(uiWho)->uiHabits & HABIT_DRANK) != 0) ? (int16)(iOneIn >> 1) : iOneIn;
-		if ((mpcWorld->Random(1, iOneIn) == 1) && (mpcWorld->FindCaseOf(uiWho, CS_Sent) == NULL) && mpcWorld->MayFight(uiWho))
+		if ((mpcWorld->Random(1, iOneIn) == 1) && (mpcWorld->GetCases()->FindOf(uiWho, CS_Sent) == NULL) && mpcWorld->MayFight(uiWho))
 		{
 			sWant.Init(PTA_Fight, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, psTie->uiWho);
 			KeepStronger(psWant, &sWant);
@@ -151,7 +151,7 @@ bool CPersonFights::Start(uint16 uiWho, uint16 uiOther)
 {
 	SWant	sWant;
 
-	if (!mpcWorld->MayFight(uiWho) || !mpcWorld->MayFight(uiOther) || (mpcWorld->FindCaseOf(uiWho, CS_Sent) != NULL))
+	if (!mpcWorld->MayFight(uiWho) || !mpcWorld->MayFight(uiOther) || (mpcWorld->GetCases()->FindOf(uiWho, CS_Sent) != NULL))
 	{
 		return false;
 	}
@@ -330,7 +330,7 @@ void CPersonFights::Settle(SFight* psFight, uint8 uiEnd)
 		mpcWorld->Resent(psFight->uiWho, psFight->uiOther, FIGHT_RESENTED, CTR_Fight);
 		if ((uiEnd == FE_BackedOff) || !mpcWorld->GetWeapons()->Use(psFight->uiDrew, uiWorse))
 		{
-			mpcWorld->AddCase(psFight->uiDrew, uiWorse, (uint8)((mpcWorld->GetWeapons()->Get(psFight->uiDrew) >= WE_Pistol) ? CK_Gun : CK_Fight), true);
+			mpcWorld->GetCases()->Add(psFight->uiDrew, uiWorse, (uint8)((mpcWorld->GetWeapons()->Get(psFight->uiDrew) >= WE_Pistol) ? CK_Gun : CK_Fight), true);
 			mpcWorld->RunFrom(uiWorse, psFight->uiDrew);
 		}
 		mpcWorld->GetWeapons()->TakeAim(psFight->uiDrew, uiWorse);
@@ -471,6 +471,6 @@ uint16 CPersonFights::HurtOne(uint16 uiWho, uint16 uiOther)
 	uiDays = (uint8)mpcWorld->Random(0, HURT_MOST);
 	psHurt->uiUnwell = (psHurt->uiUnwell > uiDays) ? psHurt->uiUnwell : uiDays;
 	mpcWorld->Resent(uiWho, uiOther, FIGHT_RESENTED, CTR_Fight);
-	mpcWorld->AddCase(uiWho, uiOther, CK_Fight, true);
+	mpcWorld->GetCases()->Add(uiWho, uiOther, CK_Fight, true);
 	return uiWorse;
 }

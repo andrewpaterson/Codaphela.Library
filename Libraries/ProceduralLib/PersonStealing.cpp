@@ -205,7 +205,7 @@ bool CPersonWorld::TakeUnpaid(SCrime* psCrime)
 	}
 	psCrime->uiUntil = (uint16)(muiNow + UNPAID_AWAY);
 	bSeen = Random(0, 99) < (bGuard ? UNPAID_GUARDED : UNPAID_SEEN);
-	AddCase(psCrime->uiWho, uiKeeper, CK_ShopTheft, bSeen);
+	GetCases()->Add(psCrime->uiWho, uiKeeper, CK_ShopTheft, bSeen);
 	if (bSeen)
 	{
 		sWant.Init(PTA_RunAfter, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Thief, psCrime->uiWho);
@@ -309,7 +309,6 @@ void CPersonWorld::GiveUpOn(uint16 uiWho)
 void CPersonWorld::TakeBack(uint16 uiWho, uint16 uiFrom)
 {
 	uint32	uiItem;
-	uint8	ui;
 
 	GiveUpOn(uiFrom);
 	GiveBackStolen(uiFrom, true);
@@ -323,13 +322,7 @@ void CPersonWorld::TakeBack(uint16 uiWho, uint16 uiFrom)
 	{
 		return;
 	}
-	for (ui = NumCases(); ui > 0; ui--)
-	{
-		if ((GetCase((uint8)(ui - 1))->uiWho == uiFrom) && (GetCase((uint8)(ui - 1))->uiTells == uiWho) && (GetCase((uint8)(ui - 1))->uiState == CS_Seen))
-		{
-			masCases.RemoveAt((size)(ui - 1));
-		}
-	}
+	GetCases()->ForgetSeen(uiWho, uiFrom);
 }
 
 

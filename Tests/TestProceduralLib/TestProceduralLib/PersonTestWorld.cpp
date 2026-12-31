@@ -131,6 +131,7 @@ void CPersonTestWorld::NewTopics(void)
 	mpcHurt = NewMalloc<CPersonTestHurt>();
 	mpcGrief = NewMalloc<CPersonTestGrief>();
 	mpcWork = NewMalloc<CPersonTestWork>();
+	mpcCases = NewMalloc<CPersonTestCases>();
 	CPersonWorld::NewTopics();
 }
 
@@ -449,10 +450,10 @@ uint16 CPersonTestWorld::FindCompanion(uint16 uiWho)
 }
 
 
-bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
+bool CPersonTestCases::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 {
 	psDest->Init(bPrison ? TEST_PRISON_ALONG : TEST_CELL_ALONG, 0);
-	return bPrison ? mbPrison : mbCell;
+	return bPrison ? ((CPersonTestWorld*)mpcWorld)->mbPrison : ((CPersonTestWorld*)mpcWorld)->mbCell;
 }
 
 
@@ -460,11 +461,11 @@ bool CPersonTestWorld::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::CanBringThere(uint16, SPlace) { return !mbPrisonFar; }
+bool CPersonTestCases::CanBringThere(uint16, SPlace) { return !((CPersonTestWorld*)mpcWorld)->mbPrisonFar; }
 bool CPersonTestWorld::IsShotClear(uint16, uint16) { return !mbShotBlocked; }
 bool CPersonTestWorld::IsRegistered(uint32) { return !mbSmuggled; }
-uint16 CPersonTestWorld::FindWitness(uint16 uiWho, uint16 uiAgainst) { return ((uiWho != muiWitness) && (uiAgainst != muiWitness)) ? muiWitness : (uint16)BEHAVIOUR_NONE; }
-uint16 CPersonTestWorld::FindFetcher(SPlace) { return muiFetcher; }
+uint16 CPersonTestCases::FindWitness(uint16 uiWho, uint16 uiAgainst) { return ((uiWho != ((CPersonTestWorld*)mpcWorld)->muiWitness) && (uiAgainst != ((CPersonTestWorld*)mpcWorld)->muiWitness)) ? ((CPersonTestWorld*)mpcWorld)->muiWitness : (uint16)BEHAVIOUR_NONE; }
+uint16 CPersonTestCases::FindFetcher(SPlace) { return ((CPersonTestWorld*)mpcWorld)->muiFetcher; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -85,7 +85,7 @@ void CPersonWorld::Die(SHurt* psHurt)
 	masDead.Add(&sDead);
 	GetCreature(uiWho)->uiLife = CLF_Dead;
 	GetFeuds()->OweFor(uiWho);
-	DiedOfIt(uiWho);
+	GetCases()->DiedOfIt(uiWho);
 	GetGrief()->GrieveFor(uiWho);
 	uiKeepsake = GetGrief()->FindKeepsake(uiWho);
 	uiHeir = FindHeir(uiWho);
@@ -112,10 +112,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 		SettleDebts(mpTies->Get(uiWho, (uint8)ui), uiWho);
 	}
 	GetCouples()->Forget(uiWho);
-	for (ui = masCases.NumElements(); ui > 0; ui--)
-	{
-		ForgetInCase(ui - 1, uiWho);
-	}
+	GetCases()->Forget(uiWho);
 	ForgetCrimes(uiWho);
 	GetPrison()->Forget(uiWho);
 	LeaveBehind(uiWho);
@@ -164,31 +161,6 @@ void CPersonWorld::SettleDebts(SCreatureTie* psTie, uint16 uiWho)
 	if ((psBack != NULL) && ((psBack->uiKind == PTI_Owes) || (psBack->uiKind == PTI_IsOwed)))
 	{
 		psBack->uiKind = PTI_Friend;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What they did is over, and so is what only they saw.  If they were the officer, another's looked for.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetInCase(size uiCase, uint16 uiWho)
-{
-	SCase*	psCase;
-
-	psCase = masCases.Get(uiCase);
-	if ((psCase->uiWho == uiWho) || ((psCase->uiTells == uiWho) && (psCase->uiState == CS_Seen)))
-	{
-		masCases.RemoveAt(uiCase);
-		return;
-	}
-	psCase->uiEnforcer = (psCase->uiEnforcer == uiWho) ? (uint16)BEHAVIOUR_NONE : psCase->uiEnforcer;
-	psCase->uiAgainst = (psCase->uiAgainst == uiWho) ? (uint16)BEHAVIOUR_NONE : psCase->uiAgainst;
-	if (psCase->uiOfficer == uiWho)
-	{
-		psCase->uiOfficer = BEHAVIOUR_NONE;
-		psCase->uiState = (uint8)((psCase->uiState == CS_Sent) ? (uint8)CS_Told : psCase->uiState);
 	}
 }
 

@@ -425,7 +425,7 @@ uint16 CPersonPrison::FindVisitor(SPrisoner* psPrisoner)
 		psTie = mpcWorld->GetTies()->Get(psPrisoner->uiWho, ui);
 		uiOther = psTie->uiWho;
 		if ((uiOther == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiUnwell != 0) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) ||
-			mpcWorld->IsLockedUp(uiOther) || (FindVisited(uiOther) != NULL) || (mpcWorld->GetTies()->GetFeeling(uiOther, psPrisoner->uiWho) < 0))
+			mpcWorld->GetCases()->IsLockedUp(uiOther) || (FindVisited(uiOther) != NULL) || (mpcWorld->GetTies()->GetFeeling(uiOther, psPrisoner->uiWho) < 0))
 		{
 			continue;
 		}

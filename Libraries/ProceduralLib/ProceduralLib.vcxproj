@@ -89,7 +89,7 @@
     <ClCompile Include="PersonCouples.cpp" />
     <ClCompile Include="PersonCrime.cpp" />
     <ClCompile Include="PersonFights.cpp" />
-    <ClCompile Include="PersonTrouble.cpp" />
+    <ClCompile Include="PersonCases.cpp" />
     <ClCompile Include="PersonStandOffs.cpp" />
     <ClCompile Include="PersonWeapons.cpp" />
     <ClCompile Include="PersonOutings.cpp" />
@@ -186,6 +186,8 @@
     <ClInclude Include="PersonBelongings.h" />
     <ClInclude Include="PersonWeapons.h" />
     <ClInclude Include="PersonWork.h" />
+    <ClInclude Include="PersonCases.h" />
+    <ClInclude Include="PersonStandOffs.h" />
     <ClInclude Include="PersonWorld.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />

@@ -164,7 +164,7 @@ SInquiry* CPersonInquiries::FindOf(uint16 uiDetective)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonInquiries::MayBeAsked(uint16 uiWho)
 {
-	return (uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->IsLockedUp(uiWho);
+	return (uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->GetCases()->IsLockedUp(uiWho);
 }
 
 
@@ -205,13 +205,13 @@ bool CPersonInquiries::Ask(uint16 uiDetective)
 	}
 	psInquiry->uiDetective = BEHAVIOUR_NONE;
 	iSays = MayBeAsked(psInquiry->uiWitness) ? (mpcWorld->HasNerve(psInquiry->uiWitness) ? SAYS_WITH_NERVE : SAYS) : SAYS_SOMEBODY;
-	if ((mpcWorld->Random(0, 99) >= iSays) || (mpcWorld->NumCases() >= CASES_MOST))
+	if ((mpcWorld->Random(0, 99) >= iSays) || (mpcWorld->GetCases()->Num() >= CASES_MOST))
 	{
 		return false;
 	}
 	sInquiry = *psInquiry;
 	masInquiries.RemoveAt((size)(psInquiry - masInquiries.Get(0)));
-	mpcWorld->AddTold(sInquiry.uiWho, sInquiry.uiAgainst, CK_Killing);
+	mpcWorld->GetCases()->AddTold(sInquiry.uiWho, sInquiry.uiAgainst, CK_Killing);
 	return true;
 }
 
@@ -223,7 +223,7 @@ bool CPersonInquiries::Ask(uint16 uiDetective)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonInquiries::IsOver(SInquiry* psInquiry)
 {
-	return ((uint16)(mpcWorld->GetDay() - psInquiry->uiDay) >= ASKS_DAYS) || (mpcWorld->GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || mpcWorld->GetPrison()->IsIn(psInquiry->uiWho) || (mpcWorld->FindCaseOf(psInquiry->uiWho, CS_Caught) != NULL);
+	return ((uint16)(mpcWorld->GetDay() - psInquiry->uiDay) >= ASKS_DAYS) || (mpcWorld->GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || mpcWorld->GetPrison()->IsIn(psInquiry->uiWho) || (mpcWorld->GetCases()->FindOf(psInquiry->uiWho, CS_Caught) != NULL);
 }
 
 

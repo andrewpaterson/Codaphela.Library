@@ -159,7 +159,7 @@ uint8 CPersonHurt::GetCause(uint16 uiWho)
 // Not while they're where nobody could come to them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonHurt::CanGoDown(uint16 uiWho) { return !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho); }
+bool CPersonHurt::CanGoDown(uint16 uiWho) { return !mpcWorld->GetCases()->IsLockedUp(uiWho) && !mpcWorld->GetCases()->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -354,7 +354,7 @@ uint16 CPersonHurt::FindOneNear(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonHurt::MayHelp(uint16 uiWho)
 {
-	return (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Child) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && !IsHelping(uiWho);
+	return (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Child) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->GetCases()->IsLockedUp(uiWho) && !mpcWorld->GetCases()->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && !IsHelping(uiWho);
 }
 
 
@@ -430,7 +430,7 @@ uint16 CPersonHurt::FindHelper(SHurt* psHurt, bool bMedic)
 	{
 		psPost = mpcWorld->GetWork()->Get(ui);
 		bReady = IsMedicsPost(ui);
-		if (!(bReady ? bMedic : (psPost->uiDress == PDR_Police)) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psHurt->uiWho) || !(bReady ? mpcWorld->GetWork()->IsDue(psPost->uiWho, 0) : mpcWorld->GetWork()->IsWorking(psPost->uiWho)) || !MayHelp(psPost->uiWho) || mpcWorld->IsOnCase(psPost->uiWho))
+		if (!(bReady ? bMedic : (psPost->uiDress == PDR_Police)) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psHurt->uiWho) || !(bReady ? mpcWorld->GetWork()->IsDue(psPost->uiWho, 0) : mpcWorld->GetWork()->IsWorking(psPost->uiWho)) || !MayHelp(psPost->uiWho) || mpcWorld->GetCases()->IsOn(psPost->uiWho))
 		{
 			continue;
 		}

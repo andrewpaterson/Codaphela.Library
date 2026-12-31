@@ -48,7 +48,7 @@ bool CPersonWorld::PickPocket(SCrime* psCrime)
 	uiWho = psCrime->uiWho;
 	uiFrom = psCrime->uiAgainst;
 	psCrime->uiState = CRS_Away;
-	if (!IsNearby(uiWho, uiFrom) || !MayBeRobbed(uiFrom) || !MayBeCaught(uiFrom) || !TakeFromPocket(uiWho, uiFrom))
+	if (!IsNearby(uiWho, uiFrom) || !MayBeRobbed(uiFrom) || !GetCases()->MayBeCaught(uiFrom) || !TakeFromPocket(uiWho, uiFrom))
 	{
 		return false;
 	}
@@ -200,8 +200,8 @@ bool CPersonWorld::IsSeenPicking(uint16 uiWho, uint16 uiFrom)
 	bool	bTold;
 
 	bNoticed = Random(0, 99) < PICK_NOTICED;
-	bSeen = !bNoticed && (Random(0, 99) < PICK_SEEN) && (FindWitness(uiWho, uiFrom) != BEHAVIOUR_NONE);
-	bTold = (bNoticed || bSeen) && AddCase(uiWho, uiFrom, CK_Theft, bNoticed);
+	bSeen = !bNoticed && (Random(0, 99) < PICK_SEEN) && (GetCases()->FindWitness(uiWho, uiFrom) != BEHAVIOUR_NONE);
+	bTold = (bNoticed || bSeen) && GetCases()->Add(uiWho, uiFrom, CK_Theft, bNoticed);
 	AddRobbed(uiFrom, CRM_PickPocket);
 	if (!bNoticed)
 	{
@@ -236,7 +236,7 @@ void CPersonWorld::PassPicked(void)
 			psRobbed->uiNotices = 0;
 			if ((psRobbed->uiBy != BEHAVIOUR_NONE) && IsInTown(psRobbed->uiWho))
 			{
-				TellUnseen(psRobbed->uiBy, psRobbed->uiWho);
+				GetCases()->TellUnseen(psRobbed->uiBy, psRobbed->uiWho);
 			}
 			psRobbed->uiBy = BEHAVIOUR_NONE;
 		}
@@ -244,21 +244,3 @@ void CPersonWorld::PassPicked(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// They mean to tell the police that it's gone, but don't know who had it.  Whoever's crooked themselves has nothing to do with the police.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TellUnseen(uint16 uiBy, uint16 uiFrom)
-{
-	SCase	sCase;
-
-	if ((NumCases() >= CASES_MOST) || (GetScaleSide(GetPerson(uiFrom)->uiScales, PSC_Honest) == SS_Second))
-	{
-		return;
-	}
-	MakeCase(&sCase, uiBy, uiFrom, CK_Theft, uiFrom);
-	sCase.sPlace = GetPlace(uiFrom);
-	sCase.uiUnseen = 1;
-	masCases.Add(&sCase);
-}

@@ -112,7 +112,7 @@ uint32 CPersonWeapons::Find(uint16 uiWho)
 	uint32	uiItem;
 	uint32	uiBest;
 
-	if ((mpcWorld->GetCreature(uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || mpcWorld->IsLockedUp(uiWho))
+	if ((mpcWorld->GetCreature(uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || mpcWorld->GetCases()->IsLockedUp(uiWho))
 	{
 		return ITEM_NONE;
 	}
@@ -338,7 +338,7 @@ bool CPersonWeapons::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar
 
 	psTerms = &gasWeapons[uiWeapon];
 	bDefence = IsDefending(uiBy, uiWho);
-	if (!MayBeAttacked(uiWho) || mpcWorld->IsArmoured(uiWho, uiWeapon) || !mpcWorld->GetHurt()->GoDown(uiWho, psTerms->uiBy))
+	if (!MayBeAttacked(uiWho) || mpcWorld->GetStandOffs()->IsArmoured(uiWho, uiWeapon) || !mpcWorld->GetHurt()->GoDown(uiWho, psTerms->uiBy))
 	{
 		return false;
 	}
@@ -374,12 +374,12 @@ void CPersonWeapons::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool b
 
 	uiKind = (uint8)(mpcWorld->IsDead(uiOn) ? CK_Killing : CK_Wounding);
 	uiKind = bDefence ? (uint8)CK_Defence : uiKind;
-	mpcWorld->TroubleAt(mpcWorld->GetPlace(uiOn), uiKind);
+	mpcWorld->GetCases()->TroubleAt(mpcWorld->GetPlace(uiOn), uiKind);
 	if (!mpcWorld->IsDead(uiOn))
 	{
 		mpcWorld->Resent(uiOn, uiWho, FIGHT_RESENTED, CTR_Fight);
 	}
-	uiWitness = mpcWorld->FindWitness(uiWho, uiOn);
+	uiWitness = mpcWorld->GetCases()->FindWitness(uiWho, uiOn);
 	uiItem = Find(uiWho);
 	bUnknown = false;
 	if ((uiWitness != BEHAVIOUR_NONE) && (uiWeapon >= WE_Pistol) && (uiItem != ITEM_NONE) && !mpcWorld->IsRegistered(uiItem) && (mpcWorld->GetTies()->Find(uiWitness, uiWho) == NULL))
@@ -390,7 +390,7 @@ void CPersonWeapons::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool b
 	{
 		mpcWorld->Resent(uiWitness, uiWho, FIGHT_RESENTED, CTR_Fight);
 	}
-	if (!mpcWorld->AddReport(uiWho, uiOn, uiKind, (uint16)(bUnknown ? BEHAVIOUR_NONE : uiWitness)) && (uiKind == CK_Killing))
+	if (!mpcWorld->GetCases()->AddReport(uiWho, uiOn, uiKind, (uint16)(bUnknown ? BEHAVIOUR_NONE : uiWitness)) && (uiKind == CK_Killing))
 	{
 		mpcWorld->GetInquiries()->Add(uiWho, uiOn, uiWitness);
 	}
@@ -418,7 +418,7 @@ void CPersonWeapons::HearShot(uint16 uiWho, uint16 uiAt)
 		}
 		bNear = mpcWorld->GetShotFar(uiWho, uiOther) <= FRIGHT_NEAR;
 		iFar = bNear ? 0 : mpcWorld->GetHeardFar(uiWho, uiOther);
-		if ((iFar > FRIGHT_FAR) || (!bNear && (mpcWorld->Random(0, 99) >= FRIGHT_FAR_RUNS)) || IsLeftAlone(uiOther) || mpcWorld->IsAsleep(uiOther) || mpcWorld->IsLockedUp(uiOther) || mpcWorld->IsInCare(uiOther) || mpcWorld->GetFights()->IsFighting(uiOther) || !mpcWorld->MayTakeFright(uiOther))
+		if ((iFar > FRIGHT_FAR) || (!bNear && (mpcWorld->Random(0, 99) >= FRIGHT_FAR_RUNS)) || IsLeftAlone(uiOther) || mpcWorld->IsAsleep(uiOther) || mpcWorld->GetCases()->IsLockedUp(uiOther) || mpcWorld->GetCases()->IsInCare(uiOther) || mpcWorld->GetFights()->IsFighting(uiOther) || !mpcWorld->MayTakeFright(uiOther))
 		{
 			continue;
 		}

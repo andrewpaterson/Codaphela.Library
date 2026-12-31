@@ -51,6 +51,17 @@ public:
 };
 
 
+//What's done is seen by whoever the test says, and there's a cell or a prison if it does.
+class CPersonTestCases : public CPersonCases
+{
+public:
+	bool	FindCell(uint16 uiWho, SPlace* psDest, bool bPrison) override;
+	bool	CanBringThere(uint16 uiOfficer, SPlace sTo) override;
+	uint16	FindFetcher(SPlace sPlace) override;
+	uint16	FindWitness(uint16 uiWho, uint16 uiAgainst) override;
+};
+
+
 //A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
 //baby, 3.  4 has a dear home and no work, and 5 a free one and a wage.
 class CPersonTestWorld : public CPersonWorld
@@ -104,12 +115,8 @@ public:
 	void	Settle(uint16 uiHousehold) override;
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
-	bool	FindCell(uint16 uiWho, SPlace* psDest, bool bPrison) override;
-	bool	CanBringThere(uint16 uiOfficer, SPlace sTo) override;
-	uint16	FindFetcher(SPlace sPlace) override;
 	bool	IsShotClear(uint16 uiWho, uint16 uiAt) override;
 	bool	IsRegistered(uint32 uiItem) override;
-	uint16	FindWitness(uint16 uiWho, uint16 uiAgainst) override;
 	bool	IsLetByBed(uint16 uiDwelling) override;
 	bool	FindDwellingPlace(uint16 uiDwelling, SPlace* psDest) override;
 	bool	GetThingTerms(uint8 uiThing, SThingTerms* psDest) override;
@@ -136,8 +143,6 @@ public:
 	uint32	AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount);
 
 	using CPersonWorld::FindHabit;
-	using CPersonWorld::FindTrouble;
-	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::FindBank;
@@ -171,11 +176,8 @@ public:
 	using CPersonWorld::OpenUp;
 	using CPersonWorld::Ransack;
 	using CPersonWorld::IsWalkedInOn;
-	using CPersonWorld::TakeWeapons;
 	using CPersonWorld::HoldUp;
 	using CPersonWorld::PickInPassing;
-	using CPersonWorld::Tell;
-	using CPersonWorld::Chase;
 
 protected:
 	void	NewTopics(void) override;

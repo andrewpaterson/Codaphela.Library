@@ -476,9 +476,9 @@ bool CPersonWorld::IsBusyWithLaw(uint16 uiWho)
 	SCase*	psCase;
 	uint8	ui;
 
-	for (ui = 0; ui < NumCases(); ui++)
+	for (ui = 0; ui < GetCases()->Num(); ui++)
 	{
-		psCase = GetCase(ui);
+		psCase = GetCases()->Get(ui);
 		if ((psCase->uiWho == uiWho) || (psCase->uiOfficer == uiWho) || ((psCase->uiTells == uiWho) && (psCase->uiState == CS_Seen)))
 		{
 			return true;
@@ -497,7 +497,7 @@ bool CPersonWorld::MayBeRobbed(uint16 uiWho)
 {
 	uint8	uiDress;
 
-	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->uiLife != CLF_Well) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || IsAsleep(uiWho) || IsHome(uiWho) || GetFights()->IsFighting(uiWho) || IsLockedUp(uiWho))
+	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->uiLife != CLF_Well) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || IsAsleep(uiWho) || IsHome(uiWho) || GetFights()->IsFighting(uiWho) || GetCases()->IsLockedUp(uiWho))
 	{
 		return false;
 	}
@@ -515,7 +515,7 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 {
 	uint16	uiTask;
 
-	if ((GetCreature(psCrime->uiWho)->uiLife != CLF_Well) || (FindCaseOf(psCrime->uiWho, CS_Caught) != NULL) || IsMinutePast(muiNow, psCrime->uiUntil))
+	if ((GetCreature(psCrime->uiWho)->uiLife != CLF_Well) || (GetCases()->FindOf(psCrime->uiWho, CS_Caught) != NULL) || IsMinutePast(muiNow, psCrime->uiUntil))
 	{
 		return false;
 	}
@@ -583,7 +583,7 @@ void CPersonWorld::Stalk(uint16 uiWho)
 	{
 		return;
 	}
-	if (!MayBeRobbed(uiThem) || ((psCrime->uiKind == CRM_PickPocket) && !MayBeCaught(uiThem)))
+	if (!MayBeRobbed(uiThem) || ((psCrime->uiKind == CRM_PickPocket) && !GetCases()->MayBeCaught(uiThem)))
 	{
 		psCrime->uiState = CRS_Away;
 		mpSteps->Drop(this, uiWho);
@@ -679,7 +679,7 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 	if ((GetWeapons()->Get(uiThem) > GetWeapons()->Get(uiWho)) && HasNerve(uiThem))
 	{
 		psCrime->uiState = CRS_Away;
-		AddCase(uiWho, uiThem, CK_Mugging, true);
+		GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
 		if (GetWeapons()->Threaten(uiThem, uiWho) || !GetWeapons()->Use(uiThem, uiWho))
 		{
@@ -699,20 +699,20 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 			AddRobbed(uiThem, CRM_Mugging);
 			if (!GetWeapons()->Use(uiWho, uiThem))
 			{
-				AddCase(uiWho, uiThem, CK_Mugging, true);		//Whoever's hit has a worse case than that.
+				GetCases()->Add(uiWho, uiThem, CK_Mugging, true);		//Whoever's hit has a worse case than that.
 			}
 			return false;
 		}
 		psCrime->uiState = CRS_Refused;
 		psCrime->uiUntil = (uint16)(muiNow + MUG_ANGER);
-		AddCase(uiWho, uiThem, CK_Mugging, true);
+		GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
 		return false;
 	}
 	if (Random(0, 99) < MUG_RUNS)
 	{
 		psCrime->uiState = CRS_Away;
-		AddCase(uiWho, uiThem, CK_Mugging, true);
+		GetCases()->Add(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
 		RunFrom(uiThem, uiWho);
 		return false;
@@ -778,7 +778,7 @@ bool CPersonWorld::RobThem(SCrime* psCrime)
 	{
 		TakeSmall(psCrime->uiWho, uiThem);
 	}
-	AddCase(psCrime->uiWho, uiThem, CK_Mugging, true);
+	GetCases()->Add(psCrime->uiWho, uiThem, CK_Mugging, true);
 	AddRobbed(uiThem, CRM_Mugging);
 	return true;
 }
@@ -825,7 +825,7 @@ uint8 CPersonWorld::StartCar(SCrime*) { return WI_None; }
 bool CPersonWorld::TakeCar(SCrime* psCrime)
 {
 	psCrime->uiHow = StartCar(psCrime);
-	AddCase(psCrime->uiWho, psCrime->uiAgainst, CK_CarTheft, false);
+	GetCases()->Add(psCrime->uiWho, psCrime->uiAgainst, CK_CarTheft, false);
 	if (psCrime->uiHow == WI_None)
 	{
 		psCrime->uiState = CRS_Away;
@@ -899,23 +899,23 @@ bool CPersonWorld::Sentence(SCase* psCase)
 	psSentence = &gaasSentences[psCase->uiKind][((uiTimes < SENTENCES) ? uiTimes : SENTENCES) - 1];
 	psCase->uiDays = 0;
 	psCase->uiMove = CM_None;
-	if (IsInCare(psCase->uiWho) || (psSentence->uiFine != 0))
+	if (GetCases()->IsInCare(psCase->uiWho) || (psSentence->uiFine != 0))
 	{
 		Fine(psCase->uiWho, psSentence->uiFine);
 		return false;
 	}
-	if ((psSentence->uiDaysMost != 0) && GetPrison()->MayGo(psCase->uiWho) && FindCell(psCase->uiWho, &psCase->sPlace, true))
+	if ((psSentence->uiDaysMost != 0) && GetPrison()->MayGo(psCase->uiWho) && GetCases()->FindCell(psCase->uiWho, &psCase->sPlace, true))
 	{
 		psCase->uiDays = (uint16)Random(psSentence->uiDaysLeast, psSentence->uiDaysMost);
 		uiMinutes = PRISON_WAY_MOST;		//The rest of it's counted from when they're there.
-		if (!CanBringThere(psCase->uiOfficer, psCase->sPlace) && FindCell(psCase->uiWho, &sCell, false))
+		if (!GetCases()->CanBringThere(psCase->uiOfficer, psCase->sPlace) && GetCases()->FindCell(psCase->uiWho, &sCell, false))
 		{
 			psCase->sPlace = sCell;
 			psCase->uiMove = CM_Waits;
 			uiMinutes = (uint16)Random(CELL_HOURS_LEAST * 60, CELL_HOURS_MOST * 60);	//That's all of it, if nobody ever comes.
 		}
 	}
-	else if (FindCell(psCase->uiWho, &psCase->sPlace, false))
+	else if (GetCases()->FindCell(psCase->uiWho, &psCase->sPlace, false))
 	{
 		uiMinutes = (uint16)((psSentence->uiDaysMost != 0) ? Random(CELL_HOURS_LEAST * 60, CELL_HOURS_MOST * 60) : Random(psSentence->uiHoursLeast * 60, psSentence->uiHoursMost * 60));
 	}

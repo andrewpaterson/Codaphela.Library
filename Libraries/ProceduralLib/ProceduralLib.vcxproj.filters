@@ -324,7 +324,7 @@
     <ClCompile Include="PersonFights.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
-    <ClCompile Include="PersonTrouble.cpp">
+    <ClCompile Include="PersonCases.cpp">
       <Filter>Source\Behaviour\Person\Trouble</Filter>
     </ClCompile>
     <ClCompile Include="PersonStandOffs.cpp">
@@ -612,6 +612,12 @@
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonWork.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonCases.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
+    <ClInclude Include="PersonStandOffs.h">
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
     <ClInclude Include="PersonWorld.h">

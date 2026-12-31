@@ -131,7 +131,7 @@ static void TestWhatIsTaken(void)
 		iTookCash += (iCash > 0) ? 1 : 0;
 		iTookWatch += (iCash == 0) ? 1 : 0;
 
-		bNoticed = pWorld->NumCases() == 1;
+		bNoticed = pWorld->GetCases()->Num() == 1;
 		iNoticed += bNoticed ? 1 : 0;
 		AssertInt(bNoticed ? (int)CTA_Leave : (int)PTA_PickPocket, pWorld->GetTaskOf(PICK_THIEF));
 		AssertBool(bNoticed, pWorld->FeelsUnsafe(PICK_FROM));
@@ -171,7 +171,7 @@ static void TestFoundOutLater(void)
 	{
 		pWorld = MakePickWorld(uiSeed);
 		PickThere(&pWorld);
-		if (pWorld->NumCases() == 1)
+		if (pWorld->GetCases()->Num() == 1)
 		{
 			ORoot()->RemoveAll();
 			continue;
@@ -179,26 +179,26 @@ static void TestFoundOutLater(void)
 		iLater++;
 		for (uiTook = 0; (uiTook <= PICK_FOUND_BY) && !pWorld->FeelsUnsafe(PICK_FROM); uiTook++)
 		{
-			AssertInt(0, pWorld->NumCases());
+			AssertInt(0, pWorld->GetCases()->Num());
 			pWorld->NextMinute();
 		}
 		AssertTrue((uiTook >= 20) && (uiTook <= PICK_FOUND_BY));
-		AssertInt(1, pWorld->NumCases());
-		AssertInt(CK_Theft, pWorld->GetCase(0)->uiKind);
-		AssertInt(PICK_FROM, pWorld->GetCase(0)->uiTells);
-		AssertTrue(pWorld->GetCase(0)->uiUnseen != 0);
+		AssertInt(1, pWorld->GetCases()->Num());
+		AssertInt(CK_Theft, pWorld->GetCases()->Get(0)->uiKind);
+		AssertInt(PICK_FROM, pWorld->GetCases()->Get(0)->uiTells);
+		AssertTrue(pWorld->GetCases()->Get(0)->uiUnseen != 0);
 		AssertInt(0, pWorld->GetTies()->GetFeeling(PICK_FROM, PICK_THIEF));		//They don't know who it was,
 		sWant.Init();
-		pWorld->FindTrouble(PICK_FROM, &sWant);
+		pWorld->GetCases()->FindWant(PICK_FROM, &sWant);
 		AssertInt(PTA_TellPolice, sWant.uiTask);
 		AssertInt(BEHAVIOUR_NONE, sWant.sReason.uiWho);							//and don't say.
-		pWorld->Tell(PICK_FROM);
-		AssertTrue(pWorld->NumCases() <= 1);
-		if (pWorld->NumCases() == 1)
+		pWorld->GetCases()->Tell(PICK_FROM);
+		AssertTrue(pWorld->GetCases()->Num() <= 1);
+		if (pWorld->GetCases()->Num() == 1)
 		{
 			iTraced++;
-			AssertInt(CS_Told, pWorld->GetCase(0)->uiState);
-			AssertInt(PICK_THIEF, pWorld->GetCase(0)->uiWho);
+			AssertInt(CS_Told, pWorld->GetCases()->Get(0)->uiState);
+			AssertInt(PICK_THIEF, pWorld->GetCases()->Get(0)->uiWho);
 		}
 		ORoot()->RemoveAll();
 	}
@@ -230,16 +230,16 @@ static void TestSeenByAnother(void)
 		pWorld->GetPerson(PICK_WITNESS)->uiScales = SetScaleSide(0, PSC_Honest, SS_First);
 		PickThere(&pWorld);
 		iNotNoticed += pWorld->FeelsUnsafe(PICK_FROM) ? 0 : 1;
-		if ((pWorld->NumCases() == 1) && (pWorld->GetCase(0)->uiTells == PICK_WITNESS))
+		if ((pWorld->GetCases()->Num() == 1) && (pWorld->GetCases()->Get(0)->uiTells == PICK_WITNESS))
 		{
 			iSeen++;
 			AssertFalse(pWorld->FeelsUnsafe(PICK_FROM));
-			AssertInt(0, pWorld->GetCase(0)->uiUnseen);
+			AssertInt(0, pWorld->GetCases()->Get(0)->uiUnseen);
 			AssertInt(0, pWorld->GetTies()->GetFeeling(PICK_FROM, PICK_THIEF));
 			for (ui = 0; ui <= PICK_FOUND_BY; ui++)
 			{
-				AssertTrue(pWorld->NumCases() <= 1);
-				AssertTrue((pWorld->NumCases() == 0) || (pWorld->GetCase(0)->uiTells == PICK_WITNESS));
+				AssertTrue(pWorld->GetCases()->Num() <= 1);
+				AssertTrue((pWorld->GetCases()->Num() == 0) || (pWorld->GetCases()->Get(0)->uiTells == PICK_WITNESS));
 				pWorld->NextMinute();
 			}
 			AssertTrue(pWorld->FeelsUnsafe(PICK_FROM));
@@ -329,7 +329,7 @@ static void TestWhoIsLeftBe(void)
 			pWorld->GetSteps()->Get(PICK_FROM)->Init();
 			pWorld->NextMinute();
 			AssertTrue(pWorld->FeelsUnsafe(PICK_FROM));
-			AssertInt(0, pWorld->NumCases());
+			AssertInt(0, pWorld->GetCases()->Num());
 		}
 		ORoot()->RemoveAll();
 	}

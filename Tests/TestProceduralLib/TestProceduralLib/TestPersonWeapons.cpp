@@ -404,7 +404,7 @@ static SArmsSeen RobOften(uint8 uiWeapon, uint8 uiTheirs)
 		sSeen.iHurt += (pWorld->GetHurt()->Find(0) != NULL) ? 1 : 0;
 		sSeen.iOthers += (pWorld->GetHurt()->Find(4) != NULL) ? 1 : 0;
 		sSeen.iRan += (pWorld->GetTaskOf(4) == CTA_Leave) ? 1 : 0;
-		AssertTrue((pWorld->GetTaskOf(0) == PTA_HandOver) || (pWorld->GetHurt()->Num() != 0) || (pWorld->NumCases() == 1));		//A shot that missed is told of too.
+		AssertTrue((pWorld->GetTaskOf(0) == PTA_HandOver) || (pWorld->GetHurt()->Num() != 0) || (pWorld->GetCases()->Num() == 1));		//A shot that missed is told of too.
 		ORoot()->RemoveAll();
 	}
 	return sSeen;

@@ -333,7 +333,7 @@ void CPersonFeuds::PassMeetings(void)
 	auiOut.Init();
 	for (uiWho = 0; (mpcWorld->GetGangs()->Num() > 1) && (uiWho < mpcWorld->NumWhos()); uiWho++)
 	{
-		if ((mpcWorld->GetGangs()->GetOf(uiWho) != GANG_NONE) && ((uint16)(mpcWorld->GetNow() - *mauiFaced.Get(uiWho)) >= FACE_RESTS) && !mpcWorld->IsHome(uiWho) && mpcWorld->MayFight(uiWho) && (mpcWorld->FindCaseOf(uiWho, CS_Sent) == NULL) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.sReason.uiLevel != BL_Reaction))
+		if ((mpcWorld->GetGangs()->GetOf(uiWho) != GANG_NONE) && ((uint16)(mpcWorld->GetNow() - *mauiFaced.Get(uiWho)) >= FACE_RESTS) && !mpcWorld->IsHome(uiWho) && mpcWorld->MayFight(uiWho) && (mpcWorld->GetCases()->FindOf(uiWho, CS_Sent) == NULL) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.sReason.uiLevel != BL_Reaction))
 		{
 			auiOut.Add(&uiWho);
 		}
