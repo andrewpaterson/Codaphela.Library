@@ -61,7 +61,7 @@ struct SCreature
 	SPlace	sHome;			//and somewhere in it, where they go back to.
 	uint16	uiTended;		//Until when somebody has them in hand.
 
-	void	Init(void);
+	void	Init(uint16 uiNow);
 };
 
 DATA_OF_FIXED_WIDTH(SCreature, 22);

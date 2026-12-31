@@ -293,6 +293,22 @@ static void TestCreaturePersonality(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nobody has a new one in hand, whatever the minute is: minutes begin again,
+// and a set one would be still to come for half of them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCreaturesNew(void)
+{
+	SCreature	sCreature;
+
+	sCreature.Init(40000);
+	AssertTrue(IsMinutePast(40000, sCreature.uiTended));
+	AssertTrue(IsMinutePast(40001, sCreature.uiTended));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where they all are and how they all feel.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -356,6 +372,7 @@ void TestCreatures(void)
 	TestCreatureTasks();
 	TestCreatureTies();
 	TestCreaturePersonality();
+	TestCreaturesNew();
 	TestCreatureDays();
 	TestCreatureAvoids();
 	TestCreatureCompany();

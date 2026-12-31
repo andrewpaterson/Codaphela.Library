@@ -185,9 +185,8 @@ void CPersonWorld::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	}
 	psCreature = GetCreature(uiWho);
 	uiAge = psCreature->uiAge;
-	psCreature->Init();
+	psCreature->Init(muiNow);
 	psCreature->uiAge = uiAge;
-	psCreature->uiTended = muiNow;
 	psCreature->uiBorn = (uint16)(Random((int16)aauiYears[uiAge][0], (int16)aauiYears[uiAge][1]) * 365 + Random(0, 364));
 	MakePersonality(uiWho, uiLike);
 	psPerson = GetPerson(uiWho);

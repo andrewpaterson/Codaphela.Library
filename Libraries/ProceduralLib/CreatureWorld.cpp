@@ -37,10 +37,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// All its needs met, grown, and with no home.
+// All its needs met, grown, with no home, and in nobody's hands now.
 //
 //////////////////////////////////////////////////////////////////////////
-void SCreature::Init(void)
+void SCreature::Init(uint16 uiNow)
 {
 	uint8	ui;
 
@@ -56,7 +56,7 @@ void SCreature::Init(void)
 	uiBorn = 0;
 	uiHome = BEHAVIOUR_NONE;
 	sHome.Init(0, 0);
-	uiTended = 0;
+	uiTended = uiNow;
 }
 
 
@@ -82,7 +82,7 @@ void CCreatureWorld::Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems, 
 	masCreatures.GrowToAtLeastNumElements(uiWhos);
 	for (ui = 0; ui < uiWhos; ui++)
 	{
-		masCreatures.Get(ui)->Init();
+		masCreatures.Get(ui)->Init(muiNow);
 	}
 	PostInit();
 }
