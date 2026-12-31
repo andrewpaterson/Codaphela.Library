@@ -53,6 +53,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiFetcher = BEHAVIOUR_NONE;
 	mbOfficeNear = true;
 	muiLetByBed = BEHAVIOUR_NONE;
+	muiHomeWidth = TEST_HOME_WIDTH;
 	muiShelf = ITEM_NONE;
 	muiWayIn = WI_Open;
 	muiHears = BEHAVIOUR_NONE;
@@ -462,7 +463,7 @@ bool CPersonTestWorld::IsLetByBed(uint16 uiDwelling) { return uiDwelling == muiL
 
 bool CPersonTestWorld::FindDwellingPlace(uint16 uiDwelling, SPlace* psDest)
 {
-	psDest->Init((uint16)(uiDwelling * TEST_HOME_WIDTH), 0);
+	psDest->Init((uint16)(uiDwelling * muiHomeWidth), 0);
 	return true;
 }
 

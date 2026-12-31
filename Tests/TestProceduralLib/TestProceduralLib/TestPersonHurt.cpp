@@ -381,6 +381,7 @@ static void TestHurtWeeks(void)
 					pWorld->mbServed = true;
 					pWorld->mbCell = true;
 					pWorld->muiLetByBed = BEHAVIOUR_NONE;
+					pWorld->muiHomeWidth = TEST_HOME_WIDTH;
 					pWorld->muiHurtOneIn = HURT_OFTEN;
 					pWorld->muiStation = 90;
 				}

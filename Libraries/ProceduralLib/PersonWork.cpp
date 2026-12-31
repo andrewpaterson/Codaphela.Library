@@ -58,8 +58,7 @@
 #define NIGHT_BEGINS	(23 * 60)
 #define NIGHT_AFTER		120			//Minutes after work that the others' nights begin.
 #define DRESS_MINUTES	4			//At the wardrobe.
-#define NEARER_FAR		90			//Minutes from home that somebody would sooner work nearer than,
-#define NEARER_DAYS		5			//and how often they ask.
+#define NEARER_DAYS		5			//How often those who go far to work ask for a post that's nearer.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -589,7 +588,7 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		return;
 	}
-	bFar = (psPost->uiTask != PTA_DriveTaxi) && (GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) > POST_FAR + EARLY_MOST);
+	bFar = (psPost->uiTask != PTA_DriveTaxi) && (FindMove(uiWho) == NULL) && (GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) > POST_FAR + EARLY_MOST);
 	if (!KeepsPost(uiWho) && (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || bFar))
 	{
 		LosePost(uiWho);
@@ -619,7 +618,7 @@ void CPersonWorld::LookNearer(uint16 uiWho)
 		return;
 	}
 	uiFar = GetWayToWork(uiWho, GetPerson(uiWho)->uiPost);
-	if (uiFar <= NEARER_FAR)
+	if (uiFar <= FAR_FROM_WORK)
 	{
 		return;
 	}

@@ -350,6 +350,7 @@ static void TestCouplesWeeks(void)
 					pWorld->mbServed = true;
 					pWorld->mbCell = true;
 					pWorld->muiLetByBed = BEHAVIOUR_NONE;
+					pWorld->muiHomeWidth = TEST_HOME_WIDTH;
 				}
 				pWorld->muiDiary = (uiDay == COUPLES_SAVED_DAY) ? 0 : pWorld->muiDiary;
 			}
@@ -371,6 +372,57 @@ static void TestCouplesWeeks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// 5 goes 95 minutes to work, and moves to the home that's 45 from it when it's empty, they can pay for it and it's their week to look.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMovingNearer(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psHousehold;
+	SPost*					psPost;
+	uint16					uiHousehold;
+
+	pWorld = MakePersonTestWorld(5);
+	pWorld->muiHomeWidth = 50;
+	uiHousehold = pWorld->GetPerson(5)->uiHousehold;
+	psHousehold = pWorld->GetHouseholdOf(5);
+	psPost = pWorld->GetPost(pWorld->GetPerson(5)->uiPost);
+	AssertInt(3, psHousehold->uiDwelling);
+	psPost->sPlace.Init(245, 0);
+	pWorld->GetCreature(5)->sHome.Init(150, 0);
+	AssertInt(95, pWorld->GetLongestWay(uiHousehold));
+	pWorld->muiDay = (uint16)((3 - uiHousehold % 3) * DAYS_IN_WEEK);
+
+	psHousehold->iMoney = 119;		//Its rent is 60, and they've to have two weeks' of it.
+	AssertFalse(pWorld->MoveNearer(uiHousehold));
+	psHousehold->iMoney = 1000;
+	pWorld->GetHouseholds()->GetDwelling(4)->iPrice = 5000;
+	AssertFalse(pWorld->MoveNearer(uiHousehold));
+	pWorld->GetHouseholds()->GetDwelling(4)->iPrice = 0;
+	pWorld->GetHouseholds()->GetDwelling(3)->iPrice = 5000;
+	AssertFalse(pWorld->MoveNearer(uiHousehold));
+	pWorld->GetHouseholds()->GetDwelling(3)->iPrice = 0;
+	psHousehold->uiWeeksOwed = 1;
+	AssertFalse(pWorld->MoveNearer(uiHousehold));
+	psHousehold->uiWeeksOwed = 0;
+	psPost->sPlace.Init(240, 0);
+	AssertFalse(pWorld->MoveNearer(uiHousehold));		//90 isn't too far.
+	psPost->sPlace.Init(245, 0);
+	pWorld->muiDay = (uint16)(pWorld->muiDay + DAYS_IN_WEEK);
+	AssertFalse(pWorld->MoveNearer(uiHousehold));
+	pWorld->muiDay = (uint16)(pWorld->muiDay - DAYS_IN_WEEK);
+
+	AssertTrue(pWorld->MoveNearer(uiHousehold));
+	AssertInt(4, psHousehold->uiDwelling);
+	AssertInt(4, pWorld->GetCreature(5)->uiHome);
+	AssertInt(uiHousehold, pWorld->GetHouseholds()->GetDwelling(4)->uiHousehold);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetDwelling(3)->uiHousehold);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPersonCouples(void)
@@ -381,6 +433,7 @@ void TestPersonCouples(void)
 
 	TestHouseholdMembers();
 	TestMovingIn();
+	TestMovingNearer();
 	TestParting();
 	TestBedLet();
 	TestCouplesWeeks();

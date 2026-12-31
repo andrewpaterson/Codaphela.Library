@@ -48,6 +48,7 @@ public:
 	uint16	muiFetcher;							//Who has a car to take somebody there in, or BEHAVIOUR_NONE.
 	bool	mbOfficeNear;
 	uint16	muiLetByBed;						//The home that is, or BEHAVIOUR_NONE.
+	uint16	muiHomeWidth;						//Minutes from each home to the next, as they're found by who looks for one.
 	uint32	muiShelf;							//Of the shop, or ITEM_NONE.
 	uint16	muiChanges;							//How often anybody's things at home have.
 	uint16	muiStop;							//How far along the street the next thing's delivered to, or BEHAVIOUR_NONE.
@@ -134,6 +135,9 @@ public:
 	using CPersonWorld::GetWhoGoes;
 	using CPersonWorld::MendParted;
 	using CPersonWorld::MoveIn;
+	using CPersonWorld::MoveNearer;
+	using CPersonWorld::GetLongestWay;
+	using CPersonWorld::muiDay;
 	using CPersonWorld::LetBed;
 	using CPersonWorld::LookForRoom;
 	using CPersonWorld::PassWeek;

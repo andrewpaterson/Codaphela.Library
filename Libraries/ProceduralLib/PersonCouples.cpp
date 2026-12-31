@@ -48,7 +48,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MOVE_STRENGTH		120
 #define MOVE_MEALS			6		//The most that somebody takes with them.
 #define HALF_OF_DAYS		0x8000		//Of those that a day's number goes round in.
-#define RENT_OF_WAGES		70		//Of 100 that they earn: the most that a home costs.
 #define TRIES_TO_LET		8
 #define LADDER_TOP			4
 #define RUNG_FOR_ONE		2			//The highest that somebody who's parted looks at.
@@ -465,7 +464,7 @@ uint16 CPersonWorld::FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost
 	for (ui = 0; ui < mpHouseholds->NumDwellings(); ui++)
 	{
 		psDwelling = mpHouseholds->GetDwelling(ui);
-		if ((psDwelling->uiHousehold != BEHAVIOUR_NONE) || (psDwelling->uiRung != uiRung) || (psDwelling->uiBeds < uiPeople) || (psDwelling->iPrice != 0) || ((int32)psDwelling->uiRent > iRentMost) || IsPromised(ui))
+		if ((psDwelling->uiRung != uiRung) || !IsHomeToLet(ui, uiPeople, iRentMost))
 		{
 			continue;
 		}

@@ -115,6 +115,8 @@ enum EPersonDuty
 #define BIN_FULL			6
 #define WASHING_ENOUGH		9		//Pieces of clothing.
 #define SHOPPING_MEALS		14		//In one bag.
+#define RENT_OF_WAGES		70		//Of 100 that they earn: the most that a home costs.
+#define FAR_FROM_WORK		90		//Minutes from home that somebody would sooner work nearer than, or live nearer.
 #define PRICE_OF_MEAL		4		//To cook at home.
 #define LUNCH_HUNGRY		150		//Whoever isn't as hungry as this leaves what they brought with them,
 #define SENT_FILLS			180		//What somebody sent for does, as much as eating out.
@@ -1180,6 +1182,13 @@ protected:
 	bool				Borrow(uint16 uiHousehold);
 	void				Repay(uint16 uiHousehold);
 	void				MoveHome(uint16 uiHousehold, bool bUp);
+	bool				MoveTo(uint16 uiHousehold, uint16 uiDwelling);
+	bool				MoveNearer(uint16 uiHousehold);
+	uint16				FindNearerHome(uint16 uiHousehold, int32 iRentMost, uint16 uiFarMost);
+	uint16				GetLongestWay(uint16 uiHousehold);
+	bool				HasWayToPost(uint16 uiWho);
+	virtual void		MeasureHomes(uint16 uiWho, CArrayTemplate<uint16>* pauiLongest);
+	bool				IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMost);
 
 	bool				MayBeCouple(uint16 uiWho, uint16 uiOther);
 	void				AskOut(uint16 uiWho, uint16 uiOther);

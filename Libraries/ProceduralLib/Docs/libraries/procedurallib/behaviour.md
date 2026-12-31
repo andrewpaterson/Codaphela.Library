@@ -288,6 +288,12 @@ is free, so everyone always has a home. Whoever moves takes the smallest empty h
 week's rent from a friend first. It's a tie from then on, and the friend likes them a little less each week that it
 isn't given back.
 
+A household that rents looks for a home nearer to work every three weeks if any of them goes more than [`FAR_FROM_WORK`] minutes
+to work or to school ([`CPersonWorld::MoveNearer`]). It has to make the longest way of any of them half as long, and be on
+the same rung or one beside it. They need two weeks of its rent in hand, and the rent can't be more than [`RENT_OF_WAGES`] of 100
+of what they earn. A town that has streets measures the way along them ([`CPersonWorld::MeasureHomes`]). Moving for a post
+that somebody hasn't got yet is the town's to see to. SiberCity's part of it is in CityMovingToWork.cpp.
+
 That money is one sum. Some of it is cash, at home and in each one's pocket ([`CHouseholds::GetPocket`]), and the rest is in
 the bank ([`CHouseholds::GetInBank`]), so whatever changes the sum only has to see that the cash still fits in it
 ([`CHouseholds::FitCash`]). A wage is cash ([`CHouseholds::EarnCash`]). Somebody pays with what's on them, then with what's at
@@ -345,7 +351,7 @@ where it's to be had ([`CPersonWorld::FindWorkOffice`]) and is given the nearest
 can get to ([`CPersonWorld::FindPost`]). Whoever would leave a baby with nobody, as the others all work and it has no
 place in a nursery, doesn't ask ([`CPersonWorld::IsNeededAtHome`]). Where there's nowhere near to ask, they hear of one after some days
 ([`CPersonWorld::IsWorkOfficeNear`]). Whoever has a long way to work changes to an empty post that's no more than half as far
-and pays about as well ([`CPersonWorld::LookNearer`]).
+and pays about as well ([`CPersonWorld::LookNearer`]). Nobody loses one for being too far off while they're about to move.
 
 A household that has next to nothing is given food money by the town each week, after its rent: enough to cook at home with, for
 each of them who has neither work nor a pension, children too ([`CPersonWorld::GetFoodMoney`]).

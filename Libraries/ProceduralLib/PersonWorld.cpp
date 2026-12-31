@@ -498,7 +498,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 	{
 		MoveHome(uiHousehold, true);
 	}
-	else
+	else if (!MoveNearer(uiHousehold))
 	{
 		LiveWell(uiHousehold);
 	}
@@ -673,24 +673,13 @@ void CPersonWorld::Repay(uint16 uiHousehold)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::MoveHome(uint16 uiHousehold, bool bUp)
 {
-	SHousehold*	psHousehold;
-	uint16		uiDwelling;
-	uint16		uiWho;
+	uint16	uiDwelling;
 
 	uiDwelling = mpHouseholds->FindOnLadder(uiHousehold, bUp);
-	if ((uiDwelling == BEHAVIOUR_NONE) || !BuyHome(uiHousehold, uiDwelling))
+	if (uiDwelling != BEHAVIOUR_NONE)
 	{
-		return;
+		MoveTo(uiHousehold, uiDwelling);
 	}
-	mpHouseholds->Move(uiHousehold, uiDwelling);
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
-	{
-		GetCreature(uiWho)->uiHome = uiDwelling;
-	}
-	Settle(uiHousehold);
-	BringBabies(uiHousehold);
-	LearnWays(uiHousehold);
 }
 
 
