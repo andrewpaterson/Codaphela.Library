@@ -245,9 +245,9 @@ void CDualContouring::FitCell(SFloat32Vec3* psDest, CIsosurfaceGrid* pcGrid, int
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each piece's normals added up, then pieces joined (smaller numbers
-// taking larger ones) while any two not yet one are closer than two
-// sheets, and numbered again from 0.
+// Each piece's normals added up, then any two pieces closer than two sheets
+// joined (smaller numbers taking larger ones), and with them whatever either
+// is joined to already, and numbered again from 0.
 //
 //////////////////////////////////////////////////////////////////////////
 void IsosurfaceJoinPieces(SMarchingCubesCase* psCase, SFloat32Vec3* pasEdgeNormals)
@@ -262,7 +262,6 @@ void IsosurfaceJoinPieces(SMarchingCubesCase* psCase, SFloat32Vec3* pasEdgeNorma
 	int				iFrom;
 	int				iNumPieces;
 	float32			fLengths;
-	bool			bChanged;
 
 	if (psCase->iNumPieces < 2)
 	{
@@ -282,34 +281,28 @@ void IsosurfaceJoinPieces(SMarchingCubesCase* psCase, SFloat32Vec3* pasEdgeNorma
 		}
 	}
 
-	do
+	for (i = 0; i < psCase->iNumPieces; i++)
 	{
-		bChanged = false;
-		for (i = 0; i < psCase->iNumPieces; i++)
+		for (j = i + 1; j < psCase->iNumPieces; j++)
 		{
-			for (j = i + 1; j < psCase->iNumPieces; j++)
+			if (aiJoined[i] == aiJoined[j])
 			{
-				if (aiJoined[i] == aiJoined[j])
+				continue;
+			}
+			fLengths = (float32)(asSums[i].Magnitude() * asSums[j].Magnitude());
+			if (Float32Vec3Dot(&asSums[i], &asSums[j]) > (ISOSURFACE_SHEETS_COSINE * fLengths))
+			{
+				iFrom = aiJoined[j];
+				for (iPiece = 0; iPiece < psCase->iNumPieces; iPiece++)
 				{
-					continue;
-				}
-				fLengths = (float32)(asSums[i].Magnitude() * asSums[j].Magnitude());
-				if (Float32Vec3Dot(&asSums[i], &asSums[j]) > (ISOSURFACE_SHEETS_COSINE * fLengths))
-				{
-					iFrom = aiJoined[j];
-					for (iPiece = 0; iPiece < psCase->iNumPieces; iPiece++)
+					if (aiJoined[iPiece] == iFrom)
 					{
-						if (aiJoined[iPiece] == iFrom)
-						{
-							aiJoined[iPiece] = aiJoined[i];
-						}
+						aiJoined[iPiece] = aiJoined[i];
 					}
-					bChanged = true;
 				}
 			}
 		}
 	}
-	while (bChanged);
 
 	iNumPieces = 0;
 	for (iPiece = 0; iPiece < psCase->iNumPieces; iPiece++)
