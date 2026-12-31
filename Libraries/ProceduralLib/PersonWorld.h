@@ -1179,6 +1179,7 @@ public:
 	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
 	void				EarnCash(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 	bool				HasNerve(uint16 uiWho);
+	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 
 protected:
 	bool				StartTurn(uint16 uiWho) override;
@@ -1284,7 +1285,6 @@ protected:
 	void				WantThing(uint16 uiWho, SWant* psWant);
 	bool				FetchThing(uint16 uiWho);
 	bool				Pawn(uint16 uiWho);
-	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 	bool				Redeem(uint16 uiWho);
 	bool				BuyThing(uint16 uiWho);
 	bool				PutAway(uint16 uiWho);
