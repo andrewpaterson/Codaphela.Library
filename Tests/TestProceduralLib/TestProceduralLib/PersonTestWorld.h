@@ -146,6 +146,8 @@ public:
 	using CPersonWorld::muiDay;
 	using CPersonWorld::PassWeek;
 	using CPersonWorld::Buy;
+	using CPersonWorld::Borrow;
+	using CPersonWorld::Repay;
 	using CPersonWorld::IsJob;
 	using CPersonWorld::GetToBeReady;
 	using CPersonWorld::LookNearer;

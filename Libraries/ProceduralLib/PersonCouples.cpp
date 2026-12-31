@@ -621,7 +621,7 @@ uint16 CPersonCouples::GetMoveTo(uint16 uiWho)
 	{
 		return BEHAVIOUR_NONE;
 	}
-	return ((psMove->uiDwelling == BEHAVIOUR_NONE) && (psMove->uiWith != BEHAVIOUR_NONE)) ? mpcWorld->GetHouseholdOf(psMove->uiWith)->uiDwelling : psMove->uiDwelling;
+	return ((psMove->uiDwelling == BEHAVIOUR_NONE) && (psMove->uiWith != BEHAVIOUR_NONE) && mpcWorld->HasHome(psMove->uiWith)) ? mpcWorld->GetHouseholdOf(psMove->uiWith)->uiDwelling : psMove->uiDwelling;
 }
 
 

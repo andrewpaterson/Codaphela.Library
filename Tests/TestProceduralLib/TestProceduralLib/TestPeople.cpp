@@ -458,6 +458,36 @@ static void TestPersonMoney(void)
 //
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing's lent by a friend who's leaving for good, nor paid back to them, and nobody moves in with them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonLeaving(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					uiHousehold;
+
+	pWorld = MakePersonTestWorld(3);
+	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
+	pWorld->GetTies()->Add(4, 5, PTI_Friend, 40, CTR_TimeTogether, 0);
+	pWorld->GetTies()->Add(5, 4, PTI_Friend, 40, CTR_TimeTogether, 0);
+	pWorld->GetCouples()->AddMove(4, 5, BEHAVIOUR_NONE);
+	AssertInt(pWorld->GetHouseholdOf(5)->uiDwelling, pWorld->GetCouples()->GetMoveTo(4));
+	pWorld->GoForGood(5);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(5)->uiHousehold);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetCouples()->GetMoveTo(4));
+	AssertFalse(pWorld->Borrow(uiHousehold));
+
+	pWorld->GetTies()->Find(4, 5)->uiKind = PTI_Owes;
+	pWorld->GetHouseholdOf(4)->iMoney = 5000;
+	pWorld->Repay(uiHousehold);
+	AssertInt(5000, pWorld->GetHouseholdOf(4)->iMoney);
+	AssertInt(PTI_Owes, pWorld->GetTies()->Find(4, 5)->uiKind);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // No more is paid for than there's room for at home, and whoever has no money gets a few meals for nothing.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1784,6 +1814,7 @@ void TestPeople(void)
 	TestPersonCash();
 	TestPersonDress();
 	TestPersonMoney();
+	TestPersonLeaving();
 	TestPersonShopping();
 	TestPersonMarks();
 	TestPersonWorkTimes();

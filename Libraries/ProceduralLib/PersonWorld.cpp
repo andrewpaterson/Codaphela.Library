@@ -662,7 +662,7 @@ bool CPersonWorld::Borrow(uint16 uiHousehold)
 		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 		{
 			psTie = mpTies->Get(uiWho, uiTie);
-			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || (psTie->uiKind == PTI_Owes) || (psTie->uiKind == CTI_Partner) || (psTie->uiKind == CTI_Family) || (GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) || (mpTies->GetFeeling(psTie->uiWho, uiWho) < TIE_LIKED))
+			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || (psTie->uiKind == PTI_Owes) || (psTie->uiKind == CTI_Partner) || (psTie->uiKind == CTI_Family) || (GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) || (GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE) || (mpTies->GetFeeling(psTie->uiWho, uiWho) < TIE_LIKED))
 			{
 				continue;
 			}
@@ -702,7 +702,7 @@ void CPersonWorld::Repay(uint16 uiHousehold)
 		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 		{
 			psTie = mpTies->Get(uiWho, uiTie);
-			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->uiKind != PTI_Owes))
+			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->uiKind != PTI_Owes) || (GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))		//They may be leaving the town.
 			{
 				continue;
 			}
