@@ -24,6 +24,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CreatureWorld.h"
 #include "PersonHouseholds.h"
 #include "PersonHurt.h"
+#include "PersonLending.h"
 #include "PersonTasks.h"
 
 
@@ -626,27 +627,6 @@ struct SLostThing
 DATA_OF_FIXED_WIDTH(SLostThing, 8);
 
 
-enum ELending
-{
-	LEN_Gift,		//They've bought it, and haven't given it yet.
-	LEN_Given,
-	LEN_Lent,
-};
-
-
-//Something that somebody has which is for its owner: a present, or what was lent to them.
-struct SLentThing
-{
-	uint32	uiItem;
-	uint16	uiFrom;		//Who has it, and takes it there.
-	uint16	uiDay;		//Of the birthday, or when it's to be given back.
-	uint16	uiKind;		//ELending.
-	uint16	uiPad;
-};
-
-DATA_OF_FIXED_WIDTH(SLentThing, 12);
-
-
 //Somebody who died here.  Their number may be somebody else's by now.
 struct SDead
 {
@@ -808,7 +788,6 @@ protected:
 	CArrayTemplate<SCouple>		masCouples;
 	CArrayTemplate<SMove>		masMoves;
 	CArrayTemplate<SLostThing>	masLost;
-	CArrayTemplate<SLentThing>	masLent;
 	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
 	CArrayTemplate<SSorrow>		masSorrows;		//Everybody's who grieves.
 	CArrayTemplate<SKeepsake>	masKeepsakes;
@@ -830,6 +809,7 @@ protected:
 	CArrayTemplate<SJob>		masJobs;
 	Ptr<CHouseholds>			mpHouseholds;
 	CPersonHurt*				mpcHurt;
+	CPersonLending*				mpcLending;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -842,6 +822,7 @@ public:
 	SPerson*			GetPerson(uint16 uiWho);
 	CHouseholds*		GetHouseholds(void);
 	CPersonHurt*		GetHurt(void);
+	CPersonLending*		GetLending(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -1096,11 +1077,6 @@ public:
 	bool				IsOnDuty(uint16 uiWho);
 
 	size				NumLost(void) const;
-	size				NumLent(void) const;
-	SLentThing*			GetLent(size uiLent);
-	SLentThing*			FindLent(uint32 uiItem);
-	void				AddLent(uint32 uiItem, uint16 uiFrom, uint16 uiOwner, uint16 uiDay, ELending eKind);
-	bool				WouldGiveBack(SLentThing* psLent);
 	uint16				GetDaysToBirthday(uint16 uiWho);
 	SLostThing*			GetLost(size uiLost);
 	EThingHeld			GetHeldHow(uint32 uiItem);
@@ -1129,6 +1105,9 @@ public:
 	void				KeepTo(uint16 uiWho, uint16 uiTask);
 	void				Die(SHurt* psHurt);
 	void				GoForGood(uint16 uiWho);
+	int32				GetToSpend(uint16 uiHousehold, bool bGift);
+	bool				IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
+	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 
 protected:
 	virtual void		NewTopics(void);
@@ -1233,8 +1212,6 @@ protected:
 	void				AddThingHolders(uint16 uiHousehold);
 	uint32				FindToPawn(uint16 uiWho);
 	uint32				FindToRedeem(uint16 uiHousehold);
-	int32				GetToSpend(uint16 uiHousehold, bool bGift);
-	bool				IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
 	bool				IsTimeToBuy(uint16 uiWho);
 	void				WantThing(uint16 uiWho, SWant* psWant);
 	bool				FetchThing(uint16 uiWho);
@@ -1247,19 +1224,7 @@ protected:
 	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
 	void				PayDebt(uint16 uiHousehold);
 	void				AddLost(uint32 uiItem);
-	bool				HasLent(uint16 uiWho, bool bGift);
-	bool				IsStillLent(SLentThing* psLent);
-	SLentThing*			FindToTake(uint16 uiWho);
-	uint32				FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf);
-	uint16				FindGiftFor(uint16 uiWho);
 	uint32				FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost, bool bGift);
-	void				FindLending(uint16 uiWho, SWant* psWant);
-	bool				DoLending(uint16 uiWho, const STaskStep* psStep);
-	bool				FetchTheirs(uint16 uiWho);
-	bool				GiveThing(uint16 uiWho);
-	bool				BorrowThing(uint16 uiWho);
-	void				SettleLent(uint32 uiItem);
-	void				PassLending(void);
 	void				PassLosing(void);
 	void				PassLost(void);
 	bool				IsStillLost(SLostThing* psLost);
@@ -1331,7 +1296,6 @@ protected:
 	bool				IsIdle(uint16 uiWho);
 	void				Chase(uint16 uiWho);
 	bool				DoTrouble(uint16 uiWho, const STaskStep* psStep);
-	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	void				Tell(uint16 uiWho);
 	uint16				FindOfficer(SCase* psCase);
 	void				PassCases(void);
@@ -1501,8 +1465,6 @@ protected:
 
 
 extern const char* const	gaszPersonDuties[PDU_Chore + PCH_Num];
-
-
 
 
 #endif // __PERSON_WORLD_H__

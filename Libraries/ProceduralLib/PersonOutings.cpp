@@ -196,7 +196,7 @@ void CPersonWorld::WantThing(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	bGift = (FindGiftFor(uiWho) != BEHAVIOUR_NONE);
+	bGift = (GetLending()->FindGiftFor(uiWho) != BEHAVIOUR_NONE);
 	WantOffer(uiWho, PTA_BuyThing, (uint8)(bGift ? GIFT_STRENGTH : BUY_STRENGTH), BL_Duty, (uint8)(bGift ? PDU_Gift : PDU_Thing), psWant);
 }
 

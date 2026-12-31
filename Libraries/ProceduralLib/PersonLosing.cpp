@@ -99,7 +99,7 @@ EThingHeld CPersonWorld::GetHeldHow(uint32 uiItem)
 	}
 	if (mpItems->GetWhere(uiItem) == IW_Carried)
 	{
-		return ((uiOwner == ITEM_NO_OWNER) || (GetPerson(uiOwner)->uiHousehold == GetPerson((uint16)uiWhose)->uiHousehold)) ? THD_Owned : ((FindLent(uiItem) != NULL) ? THD_Lent : THD_Anothers);
+		return ((uiOwner == ITEM_NO_OWNER) || (GetPerson(uiOwner)->uiHousehold == GetPerson((uint16)uiWhose)->uiHousehold)) ? THD_Owned : ((GetLending()->Find(uiItem) != NULL) ? THD_Lent : THD_Anothers);
 	}
 	switch (mpItems->GetHolder(uiWhose)->uiKind)
 	{
@@ -108,7 +108,7 @@ EThingHeld CPersonWorld::GetHeldHow(uint32 uiItem)
 	case HOLDER_PLEDGED:
 		return THD_Pawned;
 	case HOLDER_THINGS:
-		return ((uiOwner == ITEM_NO_OWNER) || (GetHouseholdOf(uiOwner)->uiThings == uiWhose)) ? THD_Owned : ((FindLent(uiItem) != NULL) ? THD_Lent : THD_Anothers);
+		return ((uiOwner == ITEM_NO_OWNER) || (GetHouseholdOf(uiOwner)->uiThings == uiWhose)) ? THD_Owned : ((GetLending()->Find(uiItem) != NULL) ? THD_Lent : THD_Anothers);
 	default:
 		return THD_Owned;
 	}

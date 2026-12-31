@@ -131,7 +131,6 @@ public:
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::FindToPawn;
-	using CPersonWorld::FindToBorrow;
 	using CPersonWorld::FindBank;
 	using CPersonWorld::FindCar;
 	using CPersonWorld::IsNeededAtHome;

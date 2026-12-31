@@ -32,6 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SERVED_LEVEL	150		//What a place that has everything keeps their needs at.
 #define SHORT_OF_MONEY	60
 #define LIES_AWAKE		8		//Whoever sleeps badly is a little less rested, once in so many minutes.
+#define YEAR_DAYS			336		//From one birthday to the next.
 
 
 const char* const gaszPersonDuties[] =
@@ -125,7 +126,6 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	masCouples.Init();
 	masMoves.Init();
 	masLost.Init();
-	masLent.Init();
 	masDead.Init();
 	masSorrows.Init();
 	masKeepsakes.Init();
@@ -170,6 +170,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 void CPersonWorld::NewTopics(void)
 {
 	mpcHurt = (mpcHurt == NULL) ? NewMalloc<CPersonHurt>() : mpcHurt;
+	mpcLending = (mpcLending == NULL) ? NewMalloc<CPersonLending>() : mpcLending;
 }
 
 
@@ -181,8 +182,10 @@ void CPersonWorld::NewTopics(void)
 void CPersonWorld::MakeTopics(void)
 {
 	mpcHurt = NULL;
+	mpcLending = NULL;
 	NewTopics();
 	mpcHurt->Init(this);
+	mpcLending->Init(this);
 }
 
 
@@ -193,6 +196,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcLending);
 	SafeKill(mpcHurt);
 }
 
@@ -205,6 +209,7 @@ void CPersonWorld::KillTopics(void)
 bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 {
 	ReturnOnFalse(mpcHurt->Write(pcFile));
+	ReturnOnFalse(mpcLending->Write(pcFile));
 	return true;
 }
 
@@ -217,6 +222,7 @@ bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 bool CPersonWorld::ReadTopics(CFileReader* pcFile)
 {
 	ReturnOnFalse(mpcHurt->Read(pcFile));
+	ReturnOnFalse(mpcLending->Read(pcFile));
 	return true;
 }
 
@@ -236,7 +242,6 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SCouple>, masCouples);
 	U_Unknown(CArrayTemplate<SMove>, masMoves);
 	U_Unknown(CArrayTemplate<SLostThing>, masLost);
-	U_Unknown(CArrayTemplate<SLentThing>, masLent);
 	U_Unknown(CArrayTemplate<SDead>, masDead);
 	U_Unknown(CArrayTemplate<SSorrow>, masSorrows);
 	U_Unknown(CArrayTemplate<SKeepsake>, masKeepsakes);
@@ -257,6 +262,7 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SInquiry>, masInquiries);
 	U_Unknown(CArrayTemplate<SJob>, masJobs);
 	U_Pointer(mpcHurt);
+	U_Pointer(mpcLending);
 	M_Pointer(mpHouseholds);
 }
 
@@ -287,7 +293,6 @@ void CPersonWorld::Free(void)
 	masKeepsakes.Kill();
 	masSorrows.Kill();
 	masDead.Kill();
-	masLent.Kill();
 	masLost.Kill();
 	masMoves.Kill();
 	masCouples.Kill();
@@ -315,7 +320,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && masStolen.Write(pcFile) && mauiCrimesDue.Write(pcFile));
 	ReturnOnFalse(masPrisoners.Write(pcFile) && masLeftChildren.Write(pcFile));
 	ReturnOnFalse(masGangs.Write(pcFile) && mauiGangs.Write(pcFile) && mauiFaced.Write(pcFile) && masFeuds.Write(pcFile) && masOwed.Write(pcFile) && masInquiries.Write(pcFile) && masJobs.Write(pcFile));
-	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
+	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
 }
 
 
@@ -336,7 +341,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && masStolen.Read(pcFile) && mauiCrimesDue.Read(pcFile));
 	ReturnOnFalse(masPrisoners.Read(pcFile) && masLeftChildren.Read(pcFile));
 	ReturnOnFalse(masGangs.Read(pcFile) && mauiGangs.Read(pcFile) && mauiFaced.Read(pcFile) && masFeuds.Read(pcFile) && masOwed.Read(pcFile) && masInquiries.Read(pcFile) && masJobs.Read(pcFile));
-	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
+	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
 	mauiSadness.Init();
 	mauiSadness.GrowToAtLeastNumElements(masPeople.NumElements());
 	SetSadness();
@@ -353,6 +358,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonLending* CPersonWorld::GetLending(void) { return mpcLending; }
 CPersonHurt* CPersonWorld::GetHurt(void) { return mpcHurt; }
 SHousehold* CPersonWorld::GetHouseholdOf(uint16 uiWho) { return mpHouseholds->Get(GetPerson(uiWho)->uiHousehold); }
 SPost* CPersonWorld::GetPost(uint16 uiPost) { return masPosts.Get(uiPost); }
@@ -433,7 +439,7 @@ void CPersonWorld::NextMinute(void)
 	PassFights();
 	PassLosing();
 	PassLost();
-	PassLending();
+	GetLending()->Pass();
 	GetHurt()->Pass();
 	PassSorrows();
 	PassNewcomers();
@@ -853,7 +859,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindCar(uiWho, psWant);
 	FindMoving(uiWho, psWant);
 	FindLosing(uiWho, psWant);
-	FindLending(uiWho, psWant);
+	GetLending()->FindWant(uiWho, psWant);
 	FindPrisonVisit(uiWho, psWant);
 	FindGrief(uiWho, psWant);
 	if ((psWant->uiTask == CTA_Linger) && IsDressForOut(GetPerson(uiWho)->uiDress) && IsHome(uiWho))
@@ -1583,7 +1589,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		}
 		if ((psStep->uiAct >= PAC_FetchTheirs) && (psStep->uiAct <= PAC_BorrowThing))
 		{
-			return DoLending(uiWho, psStep);
+			return GetLending()->Do(uiWho, psStep);
 		}
 		if ((psStep->uiAct >= PAC_Mourned) && (psStep->uiAct <= PAC_Remembered))
 		{
@@ -2100,3 +2106,22 @@ bool CPersonWorld::IsGone(uint16 uiWho) { return GetCreature(uiWho)->uiLife == C
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsDead(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Dead; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many days off the next one is, 0 for today.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetDaysToBirthday(uint16 uiWho)
+{
+	return (uint16)((HashMix32(muiSeed ^ ((uint32)uiWho * 7919)) + YEAR_DAYS - muiDay % YEAR_DAYS) % YEAR_DAYS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::HasHome(uint16 uiWho) { return (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && (GetHouseholdOf(uiWho)->uiDwelling != BEHAVIOUR_NONE); }

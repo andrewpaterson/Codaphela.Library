@@ -328,7 +328,7 @@ bool CPersonWorld::IsTimeToBuy(uint16 uiWho)
 	{
 		return false;
 	}
-	if (FindGiftFor(uiWho) != BEHAVIOUR_NONE)
+	if (GetLending()->FindGiftFor(uiWho) != BEHAVIOUR_NONE)
 	{
 		return true;
 	}
@@ -500,7 +500,7 @@ bool CPersonWorld::BuyThing(uint16 uiWho)
 	{
 		return false;
 	}
-	uiFor = FindGiftFor(uiWho);
+	uiFor = GetLending()->FindGiftFor(uiWho);
 	iMost = GetToSpend(uiHousehold, uiFor != BEHAVIOUR_NONE);
 	uiBest = FindOnShelf(uiShelf, (uiFor != BEHAVIOUR_NONE) ? uiFor : uiWho, iMost, uiFor != BEHAVIOUR_NONE);
 	if ((uiBest == ITEM_NONE) || !GetThingTerms(mpItems->GetState(uiBest), &sTerms) || !mpItems->PickUp(uiBest, uiWho))
@@ -510,7 +510,7 @@ bool CPersonWorld::BuyThing(uint16 uiWho)
 	DropStolen(uiBest);
 	if (uiFor != BEHAVIOUR_NONE)
 	{
-		AddLent(uiBest, uiWho, uiFor, (uint16)(muiDay + GetDaysToBirthday(uiFor)), LEN_Gift);
+		GetLending()->Add(uiBest, uiWho, uiFor, (uint16)(muiDay + GetDaysToBirthday(uiFor)), LEN_Gift);
 	}
 	else
 	{

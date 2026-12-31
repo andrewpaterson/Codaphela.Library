@@ -227,14 +227,14 @@ static void TestKeepsake(void)
 	uiItem = pWorld->FindToPawn(0);
 	AssertTrue(uiItem != ITEM_NONE);
 	AssertFalse(pWorld->IsKeepsake(uiItem));
-	AssertTrue(pWorld->FindToBorrow(4, 0, &uiOf) == uiItem);
+	AssertTrue(pWorld->GetLending()->FindToBorrow(4, 0, &uiOf) == uiItem);
 	pWorld->GetHurt()->GoDown(0, HB_Illness);
 	pWorld->Pass(122);
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(1, pWorld->GetItems()->GetOwner(uiItem));
 	AssertTrue(pWorld->IsKeepsake(uiItem));
 	AssertTrue(pWorld->FindToPawn(1) == ITEM_NONE);
-	AssertTrue(pWorld->FindToBorrow(4, 1, &uiOf) == ITEM_NONE);
+	AssertTrue(pWorld->GetLending()->FindToBorrow(4, 1, &uiOf) == ITEM_NONE);
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }

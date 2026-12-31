@@ -360,7 +360,7 @@ void CPersonWorld::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 	for (uiItem = (uiHolder != ITEM_NONE) ? mpItems->GetFirstHeld(uiHolder) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
 	{
 		uiNext = mpItems->GetNext(uiItem);
-		psLent = FindLent(uiItem);
+		psLent = GetLending()->Find(uiItem);
 		if ((psLent != NULL) && (psLent->uiFrom == uiWho) && (psLent->uiKind != LEN_Given) && HasHome(mpItems->GetOwner(uiItem)))
 		{
 			mpItems->PutIn(uiItem, GetHouseholdOf(mpItems->GetOwner(uiItem))->uiThings);	//Whoever it's for has it now.
@@ -378,13 +378,7 @@ void CPersonWorld::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 			mpItems->SetOwner(uiItem, uiHeir);		//Wherever else it is: pawned, lost, stolen or lent.
 		}
 	}
-	for (ui = masLent.NumElements(); ui > 0; ui--)
-	{
-		if (masLent.Get(ui - 1)->uiFrom == uiWho)
-		{
-			masLent.RemoveAt(ui - 1);
-		}
-	}
+	GetLending()->ForgetFrom(uiWho);
 	for (ui = 0; ui < masLost.NumElements(); ui++)
 	{
 		masLost.Get(ui)->uiFinder = (masLost.Get(ui)->uiFinder == uiWho) ? (uint16)BEHAVIOUR_NONE : masLost.Get(ui)->uiFinder;
