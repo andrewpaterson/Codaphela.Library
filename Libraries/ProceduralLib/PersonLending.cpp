@@ -260,7 +260,7 @@ uint32 CPersonLending::FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf)
 		for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(psTie->uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 		{
 			if (((mpcWorld->GetItems()->GetOwner(uiItem) == ITEM_NO_OWNER) || (mpcWorld->GetItems()->GetOwner(uiItem) == psTie->uiWho)) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiWorth <= LEND_MOST) && ((int32)sTerms.uiWorth > iMost) &&
-				mpcWorld->GetBelongings()->IsWanted(uiWho, mpcWorld->GetItems()->GetState(uiItem), uiHas, LEND_MOST) && (Find(uiItem) == NULL) && !mpcWorld->IsBroken(uiItem) && !mpcWorld->GetGrief()->IsKeepsake(uiItem) && (mpcWorld->GetWeaponKind(uiItem) == WE_None))
+				mpcWorld->GetBelongings()->IsWanted(uiWho, mpcWorld->GetItems()->GetState(uiItem), uiHas, LEND_MOST) && (Find(uiItem) == NULL) && !mpcWorld->IsBroken(uiItem) && !mpcWorld->GetGrief()->IsKeepsake(uiItem) && (mpcWorld->GetWeapons()->GetKind(uiItem) == WE_None))
 			{
 				*puiOf = psTie->uiWho;
 				return uiItem;

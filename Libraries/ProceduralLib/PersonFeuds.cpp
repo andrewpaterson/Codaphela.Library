@@ -504,17 +504,17 @@ bool CPersonFeuds::Avenge(SCrime* psCrime, uint16 uiWho)
 	psCrime->uiState = CRS_Away;
 	uiGang = mpcWorld->GetGangs()->GetOf(uiWho);
 	uiTheirs = mpcWorld->GetGangs()->GetOf(uiThem);
-	if (!mpcWorld->IsNearby(uiWho, uiThem) || !mpcWorld->MayBeAttacked(uiThem) || (uiGang == GANG_NONE))
+	if (!mpcWorld->IsNearby(uiWho, uiThem) || !mpcWorld->GetWeapons()->MayBeAttacked(uiThem) || (uiGang == GANG_NONE))
 	{
 		return false;
 	}
-	if (mpcWorld->GetWeapon(uiWho) == WE_None)
+	if (mpcWorld->GetWeapons()->Get(uiWho) == WE_None)
 	{
 		return mpcWorld->GetFights()->Start(uiWho, uiThem);
 	}
-	if (!mpcWorld->UseWeapon(uiWho, uiThem))
+	if (!mpcWorld->GetWeapons()->Use(uiWho, uiThem))
 	{
-		mpcWorld->TakeAim(uiWho, uiThem);
+		mpcWorld->GetWeapons()->TakeAim(uiWho, uiThem);
 		mpcWorld->RunFrom(uiThem, uiWho);
 		return true;
 	}
@@ -526,7 +526,7 @@ bool CPersonFeuds::Avenge(SCrime* psCrime, uint16 uiWho)
 			break;
 		}
 	}
-	mpcWorld->TakeAim(uiWho, uiThem);
+	mpcWorld->GetWeapons()->TakeAim(uiWho, uiThem);
 	return true;
 }
 

@@ -57,16 +57,16 @@ static void TestWhoIsArmed(void)
 	Ptr<CPersonTestWorld>	pWorld;
 
 	pWorld = MakeArmedWorld(3, WE_Knife, 0);
-	AssertInt(WE_Knife, pWorld->GetWeapon(4));
+	AssertInt(WE_Knife, pWorld->GetWeapons()->Get(4));
 	AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(4)->uiHousehold, TEST_PIPE, 4));
-	AssertInt(WE_Knife, pWorld->GetWeapon(4));
+	AssertInt(WE_Knife, pWorld->GetWeapons()->Get(4));
 	AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(4)->uiHousehold, TEST_PIPE + WE_Shotgun - WE_Pipe, 4));
-	AssertInt(WE_Shotgun, pWorld->GetWeapon(4));
-	AssertInt(WE_None, pWorld->GetWeapon(0));
+	AssertInt(WE_Shotgun, pWorld->GetWeapons()->Get(4));
+	AssertInt(WE_None, pWorld->GetWeapons()->Get(0));
 
 	AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(2)->uiHousehold, TEST_PIPE + WE_Pistol - WE_Pipe, 2));
-	AssertInt(WE_None, pWorld->GetWeapon(2));
-	AssertInt(WE_None, pWorld->GetWeapon(0));
+	AssertInt(WE_None, pWorld->GetWeapons()->Get(2));
+	AssertInt(WE_None, pWorld->GetWeapons()->Get(0));
 	ORoot()->RemoveAll();
 }
 
@@ -86,27 +86,27 @@ static void TestWhoIsTouched(void)
 	for (uiWeapon = WE_None; uiWeapon < WE_Num; uiWeapon++)
 	{
 		pWorld = MakeArmedWorld(3 + uiWeapon, uiWeapon, 0);
-		AssertFalse(pWorld->Wound(2, uiWeapon, 4, 0));
-		AssertFalse(pWorld->Wound(3, uiWeapon, 4, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(2, uiWeapon, 4, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(3, uiWeapon, 4, 0));
 		pWorld->GetCreature(2)->uiAge = CAG_Teen;
-		AssertFalse(pWorld->Wound(2, uiWeapon, 4, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(2, uiWeapon, 4, 0));
 		uiDress = pWorld->GetPerson(0)->uiDress;
 		pWorld->GetPerson(0)->uiDress = PDR_Medical;
-		AssertFalse(pWorld->Wound(0, uiWeapon, 4, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(0, uiWeapon, 4, 0));
 		pWorld->GetPerson(0)->uiDress = PDR_StreetMedic;
-		AssertFalse(pWorld->Wound(0, uiWeapon, 4, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(0, uiWeapon, 4, 0));
 		pWorld->GetPerson(0)->uiDress = uiDress;
 		pWorld->GetSteps()->Get(0)->sWant.uiTask = PTA_Pray;
-		AssertFalse(pWorld->Wound(0, uiWeapon, 4, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(0, uiWeapon, 4, 0));
 		AssertFalse(pWorld->MayFight(0));
 		pWorld->GetSteps()->Get(0)->Init();
 		AssertInt(0, (int)pWorld->GetHurt()->Num());
 
-		AssertTrue(pWorld->Wound(0, uiWeapon, 4, 0));
+		AssertTrue(pWorld->GetWeapons()->Wound(0, uiWeapon, 4, 0));
 		AssertInt(1, (int)pWorld->GetHurt()->Num());
 		AssertInt(0, pWorld->GetHurt()->Get(0)->uiWho);
 		AssertInt(auiBy[uiWeapon], pWorld->GetHurt()->Get(0)->uiBy);
-		AssertFalse(pWorld->Wound(0, uiWeapon, 4, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(0, uiWeapon, 4, 0));
 		ORoot()->RemoveAll();
 	}
 }
@@ -129,7 +129,7 @@ static SArmsSeen ShootOften(uint8 uiWeapon, uint16 uiFar, bool bBlocked)
 	{
 		pWorld = MakeArmedWorld(uiSeed, uiWeapon, uiFar);
 		pWorld->mbShotBlocked = bBlocked;
-		pWorld->Shoot(4, 0);
+		pWorld->GetWeapons()->Shoot(4, 0);
 		AssertTrue(pWorld->GetHurt()->Find(4) == NULL);
 		for (ui = 0; ui < pWorld->GetHurt()->Num(); ui++)
 		{
@@ -307,7 +307,7 @@ static void TestShotHeard(void)
 		{
 			pWorld->GetSteps()->Get(1)->sWant.uiTask = PTA_Pray;
 		}
-		pWorld->Shoot(4, 0);
+		pWorld->GetWeapons()->Shoot(4, 0);
 		AssertInt(PTA_GetDown, pWorld->GetTaskOf(2));
 		if (uiSeed % 4 <= 1)
 		{
@@ -328,7 +328,7 @@ static void TestShotHeard(void)
 
 	pWorld = MakeArmedWorld(3, WE_Pistol, 1);
 	pWorld->mbShotBlocked = true;
-	pWorld->Shoot(4, 0);
+	pWorld->GetWeapons()->Shoot(4, 0);
 	AssertInt(PTA_GetDown, pWorld->GetTaskOf(2));
 	AssertTrue(PassUntilDone(&pWorld, 2, 20));		//It's soon over.
 	ORoot()->RemoveAll();

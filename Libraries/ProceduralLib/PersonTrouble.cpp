@@ -141,7 +141,7 @@ bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsComingFor(SCase* psCase)
 {
-	return (psCase->uiState == CS_Sent) && (psCase->uiStand == SO_None) && !IsHeavyWeapon(GetWeapon(psCase->uiWho)) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) && !IsAsleep(psCase->uiWho) && !IsHome(psCase->uiWho) &&
+	return (psCase->uiState == CS_Sent) && (psCase->uiStand == SO_None) && !IsHeavyWeapon(GetWeapons()->Get(psCase->uiWho)) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) && !IsAsleep(psCase->uiWho) && !IsHome(psCase->uiWho) &&
 		(GetDistance(psCase->uiWho, GetPlace(psCase->uiWho), GetPlace(psCase->uiOfficer)) <= FLEE_FAR);
 }
 

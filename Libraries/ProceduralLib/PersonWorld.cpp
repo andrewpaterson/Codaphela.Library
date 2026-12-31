@@ -156,6 +156,7 @@ void CPersonWorld::NewTopics(void)
 	mpcLosing = (mpcLosing == NULL) ? NewMalloc<CPersonLosing>() : mpcLosing;
 	mpcCouples = (mpcCouples == NULL) ? NewMalloc<CPersonCouples>() : mpcCouples;
 	mpcBelongings = (mpcBelongings == NULL) ? NewMalloc<CPersonBelongings>() : mpcBelongings;
+	mpcWeapons = (mpcWeapons == NULL) ? NewMalloc<CPersonWeapons>() : mpcWeapons;
 }
 
 
@@ -178,6 +179,7 @@ void CPersonWorld::MakeTopics(void)
 	mpcLosing->Init(this);
 	mpcCouples->Init(this);
 	mpcBelongings->Init(this);
+	mpcWeapons->Init(this);
 }
 
 
@@ -188,6 +190,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcWeapons);
 	SafeKill(mpcBelongings);
 	SafeKill(mpcCouples);
 	SafeKill(mpcLosing);
@@ -274,6 +277,7 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcLosing);
 	U_Pointer(mpcCouples);
 	U_Pointer(mpcBelongings);
+	U_Pointer(mpcWeapons);
 	M_Pointer(mpHouseholds);
 }
 
@@ -345,6 +349,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonWeapons* CPersonWorld::GetWeapons(void) { return mpcWeapons; }
 CPersonBelongings* CPersonWorld::GetBelongings(void) { return mpcBelongings; }
 CPersonCouples* CPersonWorld::GetCouples(void) { return mpcCouples; }
 CPersonLosing* CPersonWorld::GetLosing(void) { return mpcLosing; }
@@ -2154,7 +2159,7 @@ bool CPersonWorld::LooksAway(uint16, uint16) { return false; }
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayFight(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho);
+	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !GetWeapons()->IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho);
 }
 
 
@@ -2378,3 +2383,89 @@ bool CPersonWorld::IsBroken(uint32) { return false; }
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Mend(uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What anybody can see that they've in their hands, or WE_None: a robber's while they rob somebody, and whatever anybody else has drawn.  An
+// enforcer never puts theirs away.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CPersonWorld::GetInHand(uint16 uiWho)
+{
+	SCrime*	psCrime;
+	uint16	uiTask;
+
+	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	if (((uiTask == PTA_Avenge) && (mpSteps->Get(uiWho)->uiStep > 0)) || ((uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep > JOB_STEP_WAITS) && (mpSteps->Get(uiWho)->uiStep <= JOB_STEP_WAITS + 2)))
+	{
+		return GetWeapons()->Get(uiWho);
+	}
+	if (uiTask == PTA_Mug)
+	{
+		psCrime = FindCrimeBy(uiWho);
+		return ((psCrime != NULL) && (psCrime->uiState == CRS_At)) ? GetWeapons()->Get(uiWho) : (uint8)WE_None;
+	}
+	if (GetWeapons()->IsOnDuty(uiWho) && (GetPerson(uiWho)->uiDress == PDR_Enforcer))
+	{
+		return WE_Enforcer;
+	}
+	return ((uiTask == PTA_Aim) || (uiTask == PTA_HoldOut) || (uiTask == PTA_KeepBack)) ? GetWeapons()->GetCarried(uiWho) : (uint8)WE_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many cells there are between them, and whether nothing solid's in the way.  A town has walls.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::GetShotFar(uint16 uiWho, uint16 uiAt) { return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiAt)); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsShotClear(uint16, uint16) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// That there was a shot, what's left on walls and windows, how far off somebody hears a shot, who could do anything about it, and whether that's somebody who has a
+// child with them.  A town says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Fired(uint16, uint16, uint8) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::LeaveMarks(uint16, uint16, uint8) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::GetHeardFar(uint16 uiWho, uint16 uiOther) { return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::MayTakeFright(uint16) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsWithChild(uint16) { return false; }

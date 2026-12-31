@@ -167,7 +167,6 @@ public:
 	using CPersonWorld::OpenUp;
 	using CPersonWorld::Ransack;
 	using CPersonWorld::IsWalkedInOn;
-	using CPersonWorld::Wound;
 	using CPersonWorld::TakeWeapons;
 	using CPersonWorld::HoldUp;
 	using CPersonWorld::PickInPassing;

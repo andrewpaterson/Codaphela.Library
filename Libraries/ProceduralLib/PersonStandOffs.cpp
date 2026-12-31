@@ -86,7 +86,7 @@ void CPersonWorld::TakeWeapons(uint16 uiWho, uint8 uiKind)
 	for (uiItem = mpItems->GetFirstHeld(GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = uiNext)
 	{
 		uiNext = mpItems->GetNext(uiItem);
-		uiWeapon = GetWeaponKind(uiItem);
+		uiWeapon = GetWeapons()->GetKind(uiItem);
 		if ((mpItems->GetOwner(uiItem) == uiWho) && (uiWeapon != WE_None) && (bUsed || IsHeavyWeapon(uiWeapon) || !IsRegistered(uiItem)))
 		{
 			mpItems->Remove(uiItem);
@@ -109,7 +109,7 @@ bool CPersonWorld::Resists(uint16 uiOfficer, uint16 uiWho)
 	int32	iResists;
 
 	psCase = FindCaseOf(uiWho, CS_Sent);
-	uiWeapon = GetWeapon(uiWho);
+	uiWeapon = GetWeapons()->Get(uiWho);
 	if ((psCase == NULL) || (uiWeapon == WE_None) || IsAsleep(uiWho) || (psCase->uiStand == SO_GivesUp) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Stunned))
 	{
 		return false;
@@ -121,10 +121,10 @@ bool CPersonWorld::Resists(uint16 uiOfficer, uint16 uiWho)
 	}
 	if (uiWeapon < WE_Pistol)
 	{
-		return (Random(0, 99) >= TASER_WORKS) && UseWeapon(uiWho, uiOfficer);
+		return (Random(0, 99) >= TASER_WORKS) && GetWeapons()->Use(uiWho, uiOfficer);
 	}
 	psCase->uiKind = (uint8)(((psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing)) ? psCase->uiKind : CK_Gun);
-	return Shoot(uiWho, uiOfficer) || Shoot(uiOfficer, uiWho);
+	return GetWeapons()->Shoot(uiWho, uiOfficer) || GetWeapons()->Shoot(uiOfficer, uiWho);
 }
 
 
@@ -143,7 +143,7 @@ void CPersonWorld::FireRubber(uint16 uiOfficer, uint16 uiWho)
 	{
 		return;
 	}
-	if ((mpSteps->Get(uiWho)->sWant.uiTask != CTA_Leave) || (GetShotFar(uiOfficer, uiWho) > RUBBER_FAR) || (Random(0, 99) >= RUBBER_STOPS) || !MayBeAttacked(uiWho) || !MayTakeFright(uiWho) || !IsShotClear(uiOfficer, uiWho))
+	if ((mpSteps->Get(uiWho)->sWant.uiTask != CTA_Leave) || (GetShotFar(uiOfficer, uiWho) > RUBBER_FAR) || (Random(0, 99) >= RUBBER_STOPS) || !GetWeapons()->MayBeAttacked(uiWho) || !MayTakeFright(uiWho) || !IsShotClear(uiOfficer, uiWho))
 	{
 		return;
 	}
@@ -261,7 +261,7 @@ bool CPersonWorld::MayStand(SCase* psCase)
 	uint16	uiWho;
 
 	uiWho = psCase->uiWho;
-	return (psCase->uiState == CS_Sent) && IsHeavyWeapon(GetWeapon(uiWho)) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && !IsInCare(uiWho) && !GetFights()->IsFighting(uiWho) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) &&
+	return (psCase->uiState == CS_Sent) && IsHeavyWeapon(GetWeapons()->Get(uiWho)) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && !IsInCare(uiWho) && !GetFights()->IsFighting(uiWho) && IsArrestTask(mpSteps->Get(psCase->uiOfficer)->sWant.uiTask) &&
 		(GetPerson(psCase->uiOfficer)->uiDress != PDR_Enforcer) && (GetShotFar(psCase->uiOfficer, uiWho) <= STAND_FAR) && MayBeCaught(uiWho) && MayTakeFright(uiWho) && MayTakeFright(psCase->uiOfficer);
 }
 
@@ -317,7 +317,7 @@ void CPersonWorld::BeginStand(SCase* psCase)
 	DropAll(uiOfficer);
 	if (Random(0, 99) < STAND_SHOOTS)
 	{
-		Shoot(uiWho, uiOfficer);
+		GetWeapons()->Shoot(uiWho, uiOfficer);
 	}
 }
 
@@ -341,7 +341,7 @@ void CPersonWorld::EndStand(SCase* psCase)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::PassStand(SCase* psCase)
 {
-	if ((GetCreature(psCase->uiWho)->uiLife != CLF_Well) || (psCase->uiState > CS_Sent) || ((psCase->uiStand == SO_HoldsOut) && !IsHeavyWeapon(GetWeapon(psCase->uiWho))))
+	if ((GetCreature(psCase->uiWho)->uiLife != CLF_Well) || (psCase->uiState > CS_Sent) || ((psCase->uiStand == SO_HoldsOut) && !IsHeavyWeapon(GetWeapons()->Get(psCase->uiWho))))
 	{
 		EndStand(psCase);
 		return;
@@ -439,9 +439,9 @@ void CPersonWorld::MeetEnforcer(SCase* psCase)
 		return;
 	}
 	psCase->uiHeldOn = (uint8)((psCase->uiHeldOn < UINT8_MAX) ? psCase->uiHeldOn + 1 : psCase->uiHeldOn);
-	if (!Shoot(uiWho, uiEnforcer))
+	if (!GetWeapons()->Shoot(uiWho, uiEnforcer))
 	{
-		Shoot(uiEnforcer, uiWho);
+		GetWeapons()->Shoot(uiEnforcer, uiWho);
 	}
 }
 
@@ -455,7 +455,7 @@ bool CPersonWorld::IsArmoured(uint16 uiWho, uint8 uiWeapon)
 {
 	SCase*	psCase;
 
-	if ((GetPerson(uiWho)->uiDress != PDR_Enforcer) || !IsOnDuty(uiWho))
+	if ((GetPerson(uiWho)->uiDress != PDR_Enforcer) || !GetWeapons()->IsOnDuty(uiWho))
 	{
 		return false;
 	}
@@ -481,9 +481,9 @@ void CPersonWorld::KeepAway(uint16 uiFrom)
 			continue;
 		}
 		uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
-		if ((uiTask != CTA_Leave) && (uiTask != PTA_GetDown) && !IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsInCare(uiWho) && !GetFights()->IsFighting(uiWho) && MayTakeFright(uiWho))
+		if ((uiTask != CTA_Leave) && (uiTask != PTA_GetDown) && !GetWeapons()->IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsInCare(uiWho) && !GetFights()->IsFighting(uiWho) && MayTakeFright(uiWho))
 		{
-			TakeFright(uiWho, uiFrom, true);
+			GetWeapons()->TakeFright(uiWho, uiFrom, true);
 		}
 	}
 }

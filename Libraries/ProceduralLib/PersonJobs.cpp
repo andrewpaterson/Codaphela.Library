@@ -554,13 +554,13 @@ void CPersonWorld::HoldEverybody(SJob* psJob)
 		{
 			continue;
 		}
-		if ((GetWeapon(uiWho) != WE_None) && HasNerve(uiWho) && !IsAsleep(uiWho) && (Random(0, 99) < JOB_DEFENDS))
+		if ((GetWeapons()->Get(uiWho) != WE_None) && HasNerve(uiWho) && !IsAsleep(uiWho) && (Random(0, 99) < JOB_DEFENDS))
 		{
-			TakeAim(uiWho, uiLeads);
-			UseWeapon(uiWho, uiLeads);
+			GetWeapons()->TakeAim(uiWho, uiLeads);
+			GetWeapons()->Use(uiWho, uiLeads);
 			if (uiCovers != BEHAVIOUR_NONE)
 			{
-				UseWeapon(uiCovers, uiWho);
+				GetWeapons()->Use(uiCovers, uiWho);
 			}
 			continue;
 		}
@@ -653,7 +653,7 @@ void CPersonWorld::TakeForJob(SJob* psJob)
 			GetCouples()->AddMove(psJob->uiAgainst, BEHAVIOUR_NONE, uiDwelling);
 		}
 	}
-	if ((psJob->uiWhy == JW_Unpaid) && MayBeAttacked(psJob->uiAgainst) && IsHome(psJob->uiAgainst))
+	if ((psJob->uiWhy == JW_Unpaid) && GetWeapons()->MayBeAttacked(psJob->uiAgainst) && IsHome(psJob->uiAgainst))
 	{
 		GetHurt()->GoDown(psJob->uiAgainst, HB_Beaten);
 	}

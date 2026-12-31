@@ -270,7 +270,7 @@ uint8 CPersonFights::PassFight(SFight* psFight)
 	}
 	if ((uiMinutes >= DRAWS_AFTER) && !IsParted(psFight) && DrawIn(psFight))
 	{
-		return (uint8)(mpcWorld->Threaten(psFight->uiDrew, GetOtherIn(psFight, psFight->uiDrew)) ? FE_BackedOff : FE_Used);
+		return (uint8)(mpcWorld->GetWeapons()->Threaten(psFight->uiDrew, GetOtherIn(psFight, psFight->uiDrew)) ? FE_BackedOff : FE_Used);
 	}
 	if (IsMinutePast(mpcWorld->GetNow(), psFight->uiUntil))
 	{
@@ -291,8 +291,8 @@ bool CPersonFights::DrawIn(SFight* psFight)
 	uint8	uiFirst;
 	uint8	uiSecond;
 
-	uiFirst = mpcWorld->GetWeapon(psFight->uiWho);
-	uiSecond = mpcWorld->GetWeapon(psFight->uiOther);
+	uiFirst = mpcWorld->GetWeapons()->Get(psFight->uiWho);
+	uiSecond = mpcWorld->GetWeapons()->Get(psFight->uiOther);
 	if (((uiFirst == WE_None) && (uiSecond == WE_None)) || (mpcWorld->Random(0, 99) >= DRAWS))
 	{
 		return false;
@@ -328,12 +328,12 @@ void CPersonFights::Settle(SFight* psFight, uint8 uiEnd)
 		uiWorse = GetOtherIn(psFight, psFight->uiDrew);
 		Win(psFight->uiDrew, uiWorse);
 		mpcWorld->Resent(psFight->uiWho, psFight->uiOther, FIGHT_RESENTED, CTR_Fight);
-		if ((uiEnd == FE_BackedOff) || !mpcWorld->UseWeapon(psFight->uiDrew, uiWorse))
+		if ((uiEnd == FE_BackedOff) || !mpcWorld->GetWeapons()->Use(psFight->uiDrew, uiWorse))
 		{
-			mpcWorld->AddCase(psFight->uiDrew, uiWorse, (uint8)((mpcWorld->GetWeapon(psFight->uiDrew) >= WE_Pistol) ? CK_Gun : CK_Fight), true);
+			mpcWorld->AddCase(psFight->uiDrew, uiWorse, (uint8)((mpcWorld->GetWeapons()->Get(psFight->uiDrew) >= WE_Pistol) ? CK_Gun : CK_Fight), true);
 			mpcWorld->RunFrom(uiWorse, psFight->uiDrew);
 		}
-		mpcWorld->TakeAim(psFight->uiDrew, uiWorse);
+		mpcWorld->GetWeapons()->TakeAim(psFight->uiDrew, uiWorse);
 		return;
 	}
 	uiWorse = HurtOne(psFight->uiWho, psFight->uiOther);
@@ -344,7 +344,7 @@ void CPersonFights::Settle(SFight* psFight, uint8 uiEnd)
 	Win(GetOtherIn(psFight, uiWorse), uiWorse);
 	if (mpcWorld->Random(0, 99) < mpcWorld->GetBeatenOf())
 	{
-		mpcWorld->Wound(uiWorse, WE_None, GetOtherIn(psFight, uiWorse), 0);
+		mpcWorld->GetWeapons()->Wound(uiWorse, WE_None, GetOtherIn(psFight, uiWorse), 0);
 	}
 	else if (mpcWorld->Random(0, 99) < FIGHT_RUNS)
 	{

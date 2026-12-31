@@ -69,14 +69,36 @@ static const SWeaponTerms gasWeapons[WE_End] =
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWeapons::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWeapons::Kill(void)
+{
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Which an item is, or WE_None.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::GetWeaponKind(uint32 uiItem)
+uint8 CPersonWeapons::GetKind(uint32 uiItem)
 {
 	SThingTerms	sTerms;
 
-	return ((mpItems->GetKind(uiItem) == PIT_Valuable) && GetThingTerms(mpItems->GetState(uiItem), &sTerms)) ? sTerms.uiWeapon : (uint8)WE_None;
+	return ((mpcWorld->GetItems()->GetKind(uiItem) == PIT_Valuable) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms)) ? sTerms.uiWeapon : (uint8)WE_None;
 }
 
 
@@ -85,19 +107,19 @@ uint8 CPersonWorld::GetWeaponKind(uint32 uiItem)
 // The worst that somebody has of their own, which is with them wherever they go, or ITEM_NONE.  A child never has one, whatever they were left.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::FindWeapon(uint16 uiWho)
+uint32 CPersonWeapons::Find(uint16 uiWho)
 {
 	uint32	uiItem;
 	uint32	uiBest;
 
-	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsLockedUp(uiWho))
+	if ((mpcWorld->GetCreature(uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || mpcWorld->IsLockedUp(uiWho))
 	{
 		return ITEM_NONE;
 	}
 	uiBest = ITEM_NONE;
-	for (uiItem = mpItems->GetFirstHeld(GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpItems->GetOwner(uiItem) == uiWho) && (GetWeaponKind(uiItem) > ((uiBest != ITEM_NONE) ? GetWeaponKind(uiBest) : WE_None)))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && (GetKind(uiItem) > ((uiBest != ITEM_NONE) ? GetKind(uiBest) : WE_None)))
 		{
 			uiBest = uiItem;
 		}
@@ -111,12 +133,12 @@ uint32 CPersonWorld::FindWeapon(uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::GetWeapon(uint16 uiWho)
+uint8 CPersonWeapons::Get(uint16 uiWho)
 {
 	uint32	uiItem;
 
-	uiItem = FindWeapon(uiWho);
-	return (uiItem != ITEM_NONE) ? GetWeaponKind(uiItem) : (uint8)WE_None;
+	uiItem = Find(uiWho);
+	return (uiItem != ITEM_NONE) ? GetKind(uiItem) : (uint8)WE_None;
 }
 
 
@@ -125,12 +147,12 @@ uint8 CPersonWorld::GetWeapon(uint16 uiWho)
 // Medics, whoever sees to somebody who's hurt, and those at prayer or with somebody who has died: nobody lays a hand on them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsLeftAlone(uint16 uiWho)
+bool CPersonWeapons::IsLeftAlone(uint16 uiWho)
 {
 	uint8	uiDress;
 
-	uiDress = GetPerson(uiWho)->uiDress;
-	return (uiDress == PDR_Medical) || (uiDress == PDR_StreetMedic) || IsTaskSacred(mpSteps->Get(uiWho)->sWant.uiTask) || GetHurt()->IsHelping(uiWho);
+	uiDress = mpcWorld->GetPerson(uiWho)->uiDress;
+	return (uiDress == PDR_Medical) || (uiDress == PDR_StreetMedic) || IsTaskSacred(mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask) || mpcWorld->GetHurt()->IsHelping(uiWho);
 }
 
 
@@ -139,7 +161,7 @@ bool CPersonWorld::IsLeftAlone(uint16 uiWho)
 // Whether anything of the kind can touch them at all.  Never anybody who isn't grown.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayBeAttacked(uint16 uiWho) { return (GetCreature(uiWho)->uiAge >= CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsLeftAlone(uiWho); }
+bool CPersonWeapons::MayBeAttacked(uint16 uiWho) { return (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !IsLeftAlone(uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -147,13 +169,13 @@ bool CPersonWorld::MayBeAttacked(uint16 uiWho) { return (GetCreature(uiWho)->uiA
 // One shows the other what they have.  True if that's enough.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Threaten(uint16 uiWho, uint16 uiOther)
+bool CPersonWeapons::Threaten(uint16 uiWho, uint16 uiOther)
 {
 	int32	iBacksOff;
 
-	iBacksOff = HasNerve(uiOther) ? BACKS_OFF_BOLD : BACKS_OFF;
-	iBacksOff = (GetWeapon(uiOther) >= GetWeapon(uiWho)) ? BACKS_OFF_ARMED : iBacksOff;
-	return Random(0, 99) < iBacksOff;
+	iBacksOff = mpcWorld->HasNerve(uiOther) ? BACKS_OFF_BOLD : BACKS_OFF;
+	iBacksOff = (Get(uiOther) >= Get(uiWho)) ? BACKS_OFF_ARMED : iBacksOff;
+	return mpcWorld->Random(0, 99) < iBacksOff;
 }
 
 
@@ -162,7 +184,7 @@ bool CPersonWorld::Threaten(uint16 uiWho, uint16 uiOther)
 // Whatever they have, on somebody by them.  False if it did nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::UseWeapon(uint16 uiWho, uint16 uiOn)
+bool CPersonWeapons::Use(uint16 uiWho, uint16 uiOn)
 {
 	uint8	uiWeapon;
 
@@ -171,7 +193,7 @@ bool CPersonWorld::UseWeapon(uint16 uiWho, uint16 uiOn)
 	{
 		return Shoot(uiWho, uiOn);
 	}
-	return (Random(0, 99) < gasWeapons[uiWeapon].uiHitsNear) && Wound(uiOn, uiWeapon, uiWho, 0);
+	return (mpcWorld->Random(0, 99) < gasWeapons[uiWeapon].uiHitsNear) && Wound(uiOn, uiWeapon, uiWho, 0);
 }
 
 
@@ -180,12 +202,12 @@ bool CPersonWorld::UseWeapon(uint16 uiWho, uint16 uiOn)
 // Whether they're of the police and at work, or sent somewhere for it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsOnDuty(uint16 uiWho)
+bool CPersonWeapons::IsOnDuty(uint16 uiWho)
 {
 	uint16	uiTask;
 
-	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
-	return IsDressOfLaw(GetPerson(uiWho)->uiDress) && (IsWorking(uiWho) || IsArrestTask(uiTask) || (uiTask == PTA_KeepBack) || (uiTask == PTA_Enforce));
+	uiTask = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask;
+	return IsDressOfLaw(mpcWorld->GetPerson(uiWho)->uiDress) && (mpcWorld->IsWorking(uiWho) || IsArrestTask(uiTask) || (uiTask == PTA_KeepBack) || (uiTask == PTA_Enforce));
 }
 
 
@@ -194,42 +216,13 @@ bool CPersonWorld::IsOnDuty(uint16 uiWho)
 // What they'd use: whatever the police give them, or else the worst of their own.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::GetCarried(uint16 uiWho)
+uint8 CPersonWeapons::GetCarried(uint16 uiWho)
 {
 	if (!IsOnDuty(uiWho))
 	{
-		return GetWeapon(uiWho);
+		return Get(uiWho);
 	}
-	return (uint8)((GetPerson(uiWho)->uiDress == PDR_Enforcer) ? WE_Enforcer : WE_Police);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What anybody can see that they've in their hands, or WE_None: a robber's while they rob somebody, and whatever anybody else has drawn.  An
-// enforcer never puts theirs away.
-//
-//////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::GetInHand(uint16 uiWho)
-{
-	SCrime*	psCrime;
-	uint16	uiTask;
-
-	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
-	if (((uiTask == PTA_Avenge) && (mpSteps->Get(uiWho)->uiStep > 0)) || ((uiTask == PTA_Job) && (mpSteps->Get(uiWho)->uiStep > JOB_STEP_WAITS) && (mpSteps->Get(uiWho)->uiStep <= JOB_STEP_WAITS + 2)))
-	{
-		return GetWeapon(uiWho);
-	}
-	if (uiTask == PTA_Mug)
-	{
-		psCrime = FindCrimeBy(uiWho);
-		return ((psCrime != NULL) && (psCrime->uiState == CRS_At)) ? GetWeapon(uiWho) : (uint8)WE_None;
-	}
-	if (IsOnDuty(uiWho) && (GetPerson(uiWho)->uiDress == PDR_Enforcer))
-	{
-		return WE_Enforcer;
-	}
-	return ((uiTask == PTA_Aim) || (uiTask == PTA_HoldOut) || (uiTask == PTA_KeepBack)) ? GetCarried(uiWho) : (uint8)WE_None;
+	return (uint8)((mpcWorld->GetPerson(uiWho)->uiDress == PDR_Enforcer) ? WE_Enforcer : WE_Police);
 }
 
 
@@ -238,7 +231,7 @@ uint8 CPersonWorld::GetInHand(uint16 uiWho)
 // They stand there with it for a moment.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TakeAim(uint16 uiWho, uint16 uiAt)
+void CPersonWeapons::TakeAim(uint16 uiWho, uint16 uiAt)
 {
 	SWant	sWant;
 
@@ -247,9 +240,9 @@ void CPersonWorld::TakeAim(uint16 uiWho, uint16 uiAt)
 		return;
 	}
 	sWant.Init(PTA_Aim, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Chance, uiAt);
-	if (mpSteps->BreakIn(this, uiWho, &sWant))
+	if (mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant))
 	{
-		mpSteps->Begin(this, uiWho, &sWant);
+		mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
 	}
 }
 
@@ -259,30 +252,21 @@ void CPersonWorld::TakeAim(uint16 uiWho, uint16 uiAt)
 // Whether whoever it is was robbing them, or their home.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsDefending(uint16 uiWho, uint16 uiOn)
+bool CPersonWeapons::IsDefending(uint16 uiWho, uint16 uiOn)
 {
 	SCrime*	psCrime;
 
-	if ((FindJobOf(uiOn) != NULL) && (FindJobOf(uiOn)->uiState == JS_At) && (mpSteps->Get(uiOn)->sWant.uiTask == PTA_Job))
+	if ((mpcWorld->FindJobOf(uiOn) != NULL) && (mpcWorld->FindJobOf(uiOn)->uiState == JS_At) && (mpcWorld->GetSteps()->Get(uiOn)->sWant.uiTask == PTA_Job))
 	{
 		return true;
 	}
-	psCrime = FindCrimeBy(uiOn);
+	psCrime = mpcWorld->FindCrimeBy(uiOn);
 	if ((psCrime == NULL) || (psCrime->uiAgainst == BEHAVIOUR_NONE))
 	{
 		return false;
 	}
-	return (psCrime->uiAgainst == uiWho) || ((GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && (GetPerson(psCrime->uiAgainst)->uiHousehold == GetPerson(uiWho)->uiHousehold));
+	return (psCrime->uiAgainst == uiWho) || ((mpcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && (mpcWorld->GetPerson(psCrime->uiAgainst)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold));
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many cells there are between them, and whether nothing solid's in the way.  A town has walls.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::GetShotFar(uint16 uiWho, uint16 uiAt) { return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiAt)); }
-bool CPersonWorld::IsShotClear(uint16, uint16) { return true; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -290,7 +274,7 @@ bool CPersonWorld::IsShotClear(uint16, uint16) { return true; }
 // Once, or as much as an automatic does in a moment.  False if whoever it was meant for wasn't hit.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Shoot(uint16 uiWho, uint16 uiAt)
+bool CPersonWeapons::Shoot(uint16 uiWho, uint16 uiAt)
 {
 	const SWeaponTerms*	psTerms;
 	uint8				uiWeapon;
@@ -299,15 +283,15 @@ bool CPersonWorld::Shoot(uint16 uiWho, uint16 uiAt)
 
 	uiWeapon = GetCarried(uiWho);
 	psTerms = &gasWeapons[uiWeapon];
-	iFar = GetShotFar(uiWho, uiAt);
+	iFar = mpcWorld->GetShotFar(uiWho, uiAt);
 	if ((uiWeapon < WE_Pistol) || (iFar > psTerms->uiFar))
 	{
 		return false;
 	}
-	bHit = IsShotClear(uiWho, uiAt) && (Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiHitsNear : psTerms->uiHitsFar)) && Wound(uiAt, uiWeapon, uiWho, iFar);
-	Fired(uiWho, uiAt, uiWeapon);
+	bHit = mpcWorld->IsShotClear(uiWho, uiAt) && (mpcWorld->Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiHitsNear : psTerms->uiHitsFar)) && Wound(uiAt, uiWeapon, uiWho, iFar);
+	mpcWorld->Fired(uiWho, uiAt, uiWeapon);
 	HitOthers(uiWho, uiAt, uiWeapon, bHit);
-	LeaveMarks(uiWho, uiAt, (uint8)(psTerms->uiShots - ((bHit && (psTerms->uiShots == 1)) ? 1 : 0)));
+	mpcWorld->LeaveMarks(uiWho, uiAt, (uint8)(psTerms->uiShots - ((bHit && (psTerms->uiShots == 1)) ? 1 : 0)));
 	HearShot(uiWho, uiAt);
 	return bHit;
 }
@@ -318,7 +302,7 @@ bool CPersonWorld::Shoot(uint16 uiWho, uint16 uiAt)
 // Whoever else is where they shoot.  An automatic hits several, and any other gun somebody now and then when it misses.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHit)
+void CPersonWeapons::HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHit)
 {
 	const SWeaponTerms*	psTerms;
 	uint16				uiOther;
@@ -326,13 +310,13 @@ void CPersonWorld::HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHi
 
 	psTerms = &gasWeapons[uiWeapon];
 	uiLeft = (uint8)((bHit && (uiWeapon != WE_Automatic)) ? 0 : psTerms->uiOthers);
-	for (uiOther = 0; (uiOther < NumWhos()) && (uiLeft > 0); uiOther++)
+	for (uiOther = 0; (uiOther < mpcWorld->NumWhos()) && (uiLeft > 0); uiOther++)
 	{
-		if ((uiOther == uiWho) || (uiOther == uiAt) || !MayBeAttacked(uiOther) || !IsNearby(uiAt, uiOther) || (GetShotFar(uiAt, uiOther) > OTHERS_NEAR) || (Random(0, 99) >= psTerms->uiHitsOther) || !IsShotClear(uiWho, uiOther))
+		if ((uiOther == uiWho) || (uiOther == uiAt) || !MayBeAttacked(uiOther) || !mpcWorld->IsNearby(uiAt, uiOther) || (mpcWorld->GetShotFar(uiAt, uiOther) > OTHERS_NEAR) || (mpcWorld->Random(0, 99) >= psTerms->uiHitsOther) || !mpcWorld->IsShotClear(uiWho, uiOther))
 		{
 			continue;
 		}
-		if (Wound(uiOther, uiWeapon, uiWho, GetShotFar(uiWho, uiOther)))
+		if (Wound(uiOther, uiWeapon, uiWho, mpcWorld->GetShotFar(uiWho, uiOther)))
 		{
 			uiLeft--;
 		}
@@ -346,7 +330,7 @@ void CPersonWorld::HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHi
 // touches a child, a medic or anybody at prayer.  False if it doesn't touch them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
+bool CPersonWeapons::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 {
 	const SWeaponTerms*	psTerms;
 	SHurt*				psHurt;
@@ -354,18 +338,18 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 
 	psTerms = &gasWeapons[uiWeapon];
 	bDefence = IsDefending(uiBy, uiWho);
-	if (!MayBeAttacked(uiWho) || IsArmoured(uiWho, uiWeapon) || !GetHurt()->GoDown(uiWho, psTerms->uiBy))
+	if (!MayBeAttacked(uiWho) || mpcWorld->IsArmoured(uiWho, uiWeapon) || !mpcWorld->GetHurt()->GoDown(uiWho, psTerms->uiBy))
 	{
 		return false;
 	}
 	if (!bDefence && !IsOnDuty(uiBy))
 	{
-		GetFeuds()->AddOwed(uiBy, uiWho);
+		mpcWorld->GetFeuds()->AddOwed(uiBy, uiWho);
 	}
-	psHurt = GetHurt()->Find(uiWho);
-	if ((psHurt != NULL) && (psHurt->uiState == HS_Down) && (Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiKillsNear : psTerms->uiKillsFar)))
+	psHurt = mpcWorld->GetHurt()->Find(uiWho);
+	if ((psHurt != NULL) && (psHurt->uiState == HS_Down) && (mpcWorld->Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiKillsNear : psTerms->uiKillsFar)))
 	{
-		Die(psHurt);
+		mpcWorld->Die(psHurt);
 	}
 	if (!IsOnDuty(uiBy))
 	{
@@ -381,49 +365,36 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 // somebody they don't know with a smuggled one may have nothing to tell.  When it's a killing and nobody does, the police ask round.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDefence)
+void CPersonWeapons::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDefence)
 {
 	uint32	uiItem;
 	uint16	uiWitness;
 	uint8	uiKind;
 	bool	bUnknown;
 
-	uiKind = (uint8)(IsDead(uiOn) ? CK_Killing : CK_Wounding);
+	uiKind = (uint8)(mpcWorld->IsDead(uiOn) ? CK_Killing : CK_Wounding);
 	uiKind = bDefence ? (uint8)CK_Defence : uiKind;
-	TroubleAt(GetPlace(uiOn), uiKind);
-	if (!IsDead(uiOn))
+	mpcWorld->TroubleAt(mpcWorld->GetPlace(uiOn), uiKind);
+	if (!mpcWorld->IsDead(uiOn))
 	{
-		Resent(uiOn, uiWho, FIGHT_RESENTED, CTR_Fight);
+		mpcWorld->Resent(uiOn, uiWho, FIGHT_RESENTED, CTR_Fight);
 	}
-	uiWitness = FindWitness(uiWho, uiOn);
-	uiItem = FindWeapon(uiWho);
+	uiWitness = mpcWorld->FindWitness(uiWho, uiOn);
+	uiItem = Find(uiWho);
 	bUnknown = false;
-	if ((uiWitness != BEHAVIOUR_NONE) && (uiWeapon >= WE_Pistol) && (uiItem != ITEM_NONE) && !IsRegistered(uiItem) && (mpTies->Find(uiWitness, uiWho) == NULL))
+	if ((uiWitness != BEHAVIOUR_NONE) && (uiWeapon >= WE_Pistol) && (uiItem != ITEM_NONE) && !mpcWorld->IsRegistered(uiItem) && (mpcWorld->GetTies()->Find(uiWitness, uiWho) == NULL))
 	{
-		bUnknown = (Random(0, 99) < UNKNOWN_SHOOTER);
+		bUnknown = (mpcWorld->Random(0, 99) < UNKNOWN_SHOOTER);
 	}
 	if (!bDefence && !bUnknown && (uiWitness != BEHAVIOUR_NONE))
 	{
-		Resent(uiWitness, uiWho, FIGHT_RESENTED, CTR_Fight);
+		mpcWorld->Resent(uiWitness, uiWho, FIGHT_RESENTED, CTR_Fight);
 	}
-	if (!AddReport(uiWho, uiOn, uiKind, (uint16)(bUnknown ? BEHAVIOUR_NONE : uiWitness)) && (uiKind == CK_Killing))
+	if (!mpcWorld->AddReport(uiWho, uiOn, uiKind, (uint16)(bUnknown ? BEHAVIOUR_NONE : uiWitness)) && (uiKind == CK_Killing))
 	{
-		GetInquiries()->Add(uiWho, uiOn, uiWitness);
+		mpcWorld->GetInquiries()->Add(uiWho, uiOn, uiWitness);
 	}
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// That there was a shot, what's left on walls and windows, how far off somebody hears a shot, who could do anything about it, and whether that's somebody who has a
-// child with them.  A town says.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Fired(uint16, uint16, uint8) {}
-void CPersonWorld::LeaveMarks(uint16, uint16, uint8) {}
-int32 CPersonWorld::GetHeardFar(uint16 uiWho, uint16 uiOther) { return GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)); }
-bool CPersonWorld::MayTakeFright(uint16) { return true; }
-bool CPersonWorld::IsWithChild(uint16) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -431,23 +402,23 @@ bool CPersonWorld::IsWithChild(uint16) { return false; }
 // Everybody near runs or gets down, and so do some of those who hear it streets away.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HearShot(uint16 uiWho, uint16 uiAt)
+void CPersonWeapons::HearShot(uint16 uiWho, uint16 uiAt)
 {
 	uint16	uiOther;
 	uint8	uiDress;
 	int32	iFar;
 	bool	bNear;
 
-	for (uiOther = 0; uiOther < NumWhos(); uiOther++)
+	for (uiOther = 0; uiOther < mpcWorld->NumWhos(); uiOther++)
 	{
-		uiDress = GetPerson(uiOther)->uiDress;
-		if ((uiOther == uiWho) || (uiOther == uiAt) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge == CAG_Baby) || IsDressOfLaw(uiDress))
+		uiDress = mpcWorld->GetPerson(uiOther)->uiDress;
+		if ((uiOther == uiWho) || (uiOther == uiAt) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiAge == CAG_Baby) || IsDressOfLaw(uiDress))
 		{
 			continue;
 		}
-		bNear = GetShotFar(uiWho, uiOther) <= FRIGHT_NEAR;
-		iFar = bNear ? 0 : GetHeardFar(uiWho, uiOther);
-		if ((iFar > FRIGHT_FAR) || (!bNear && (Random(0, 99) >= FRIGHT_FAR_RUNS)) || IsLeftAlone(uiOther) || IsAsleep(uiOther) || IsLockedUp(uiOther) || IsInCare(uiOther) || GetFights()->IsFighting(uiOther) || !MayTakeFright(uiOther))
+		bNear = mpcWorld->GetShotFar(uiWho, uiOther) <= FRIGHT_NEAR;
+		iFar = bNear ? 0 : mpcWorld->GetHeardFar(uiWho, uiOther);
+		if ((iFar > FRIGHT_FAR) || (!bNear && (mpcWorld->Random(0, 99) >= FRIGHT_FAR_RUNS)) || IsLeftAlone(uiOther) || mpcWorld->IsAsleep(uiOther) || mpcWorld->IsLockedUp(uiOther) || mpcWorld->IsInCare(uiOther) || mpcWorld->GetFights()->IsFighting(uiOther) || !mpcWorld->MayTakeFright(uiOther))
 		{
 			continue;
 		}
@@ -461,20 +432,20 @@ void CPersonWorld::HearShot(uint16 uiWho, uint16 uiAt)
 // Whoever isn't grown, or has a child with them, gets down where they are, so that nobody loses anybody.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear)
+void CPersonWeapons::TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear)
 {
 	SWant	sWant;
 	bool	bChild;
 
-	bChild = (GetCreature(uiWho)->uiAge < CAG_Teen) || IsWithChild(uiWho);
-	if (!bChild && (!bNear || (Random(0, 99) >= FRIGHT_DOWN)))
+	bChild = (mpcWorld->GetCreature(uiWho)->uiAge < CAG_Teen) || mpcWorld->IsWithChild(uiWho);
+	if (!bChild && (!bNear || (mpcWorld->Random(0, 99) >= FRIGHT_DOWN)))
 	{
-		RunFrom(uiWho, uiFrom);
+		mpcWorld->RunFrom(uiWho, uiFrom);
 		return;
 	}
 	sWant.Init(PTA_GetDown, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, BEHAVIOUR_NONE);
-	if (bNear && mpSteps->BreakIn(this, uiWho, &sWant))
+	if (bNear && mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant))
 	{
-		mpSteps->Begin(this, uiWho, &sWant);
+		mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
 	}
 }

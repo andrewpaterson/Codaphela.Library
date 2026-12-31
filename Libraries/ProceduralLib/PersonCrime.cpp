@@ -501,7 +501,7 @@ bool CPersonWorld::MayBeRobbed(uint16 uiWho)
 		return false;
 	}
 	uiDress = GetPerson(uiWho)->uiDress;
-	return !IsDressOfLaw(uiDress) && (uiDress != PDR_Warder) && !IsLeftAlone(uiWho);
+	return !IsDressOfLaw(uiDress) && (uiDress != PDR_Warder) && !GetWeapons()->IsLeftAlone(uiWho);
 }
 
 
@@ -675,28 +675,28 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 		psCrime->uiState = CRS_Away;
 		return false;
 	}
-	if ((GetWeapon(uiThem) > GetWeapon(uiWho)) && HasNerve(uiThem))
+	if ((GetWeapons()->Get(uiThem) > GetWeapons()->Get(uiWho)) && HasNerve(uiThem))
 	{
 		psCrime->uiState = CRS_Away;
 		AddCase(uiWho, uiThem, CK_Mugging, true);
 		AddRobbed(uiThem, CRM_Mugging);
-		if (Threaten(uiThem, uiWho) || !UseWeapon(uiThem, uiWho))
+		if (GetWeapons()->Threaten(uiThem, uiWho) || !GetWeapons()->Use(uiThem, uiWho))
 		{
 			mpSteps->Drop(this, uiWho);		//They're in the middle of it.
 			RunFrom(uiWho, uiThem);
 		}
-		TakeAim(uiThem, uiWho);
+		GetWeapons()->TakeAim(uiThem, uiWho);
 		return false;
 	}
 	iNerve = HasNerve(uiThem) ? MUG_NERVE : MUG_NO_NERVE;
-	iNerve = (GetWeapon(uiWho) == WE_None) ? iNerve : iNerve / ((GetWeapon(uiWho) >= WE_Pistol) ? MUG_AT_GUN : MUG_AT_BLADE);
+	iNerve = (GetWeapons()->Get(uiWho) == WE_None) ? iNerve : iNerve / ((GetWeapons()->Get(uiWho) >= WE_Pistol) ? MUG_AT_GUN : MUG_AT_BLADE);
 	if (Random(0, 99) < iNerve)
 	{
-		if ((GetWeapon(uiWho) != WE_None) && (Random(0, 99) < MUG_USES))
+		if ((GetWeapons()->Get(uiWho) != WE_None) && (Random(0, 99) < MUG_USES))
 		{
 			psCrime->uiState = CRS_Away;
 			AddRobbed(uiThem, CRM_Mugging);
-			UseWeapon(uiWho, uiThem);
+			GetWeapons()->Use(uiWho, uiThem);
 			return false;
 		}
 		psCrime->uiState = CRS_Refused;

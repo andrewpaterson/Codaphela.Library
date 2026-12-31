@@ -35,6 +35,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonLosing.h"
 #include "PersonPrison.h"
 #include "PersonTasks.h"
+#include "PersonWeapons.h"
 
 
 //What else a person is like, as a creature's scales are.
@@ -570,6 +571,7 @@ protected:
 	CPersonLosing*				mpcLosing;
 	CPersonCouples*				mpcCouples;
 	CPersonBelongings*			mpcBelongings;
+	CPersonWeapons*				mpcWeapons;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -592,6 +594,7 @@ public:
 	CPersonLosing*		GetLosing(void);
 	CPersonCouples*		GetCouples(void);
 	CPersonBelongings*	GetBelongings(void);
+	CPersonWeapons*		GetWeapons(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -761,15 +764,7 @@ public:
 	size				NumDead(void) const;
 	SDead*				GetDead(size uiDead);
 	SDead*				FindDead(uint16 uiWho);
-	uint8				GetWeaponKind(uint32 uiItem);
-	uint32				FindWeapon(uint16 uiWho);
-	uint8				GetWeapon(uint16 uiWho);
-	bool				IsLeftAlone(uint16 uiWho);
-	bool				MayBeAttacked(uint16 uiWho);
-	bool				Shoot(uint16 uiWho, uint16 uiAt);
-	uint8				GetCarried(uint16 uiWho);
 	virtual uint8		GetInHand(uint16 uiWho);
-	bool				IsOnDuty(uint16 uiWho);
 
 	uint16				GetDaysToBirthday(uint16 uiWho);
 
@@ -789,10 +784,6 @@ public:
 	void				Die(SHurt* psHurt);
 	void				GoForGood(uint16 uiWho);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
-	bool				Threaten(uint16 uiWho, uint16 uiOther);
-	bool				UseWeapon(uint16 uiWho, uint16 uiOn);
-	bool				Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar);
-	void				TakeAim(uint16 uiWho, uint16 uiAt);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);
 	void				ChangeHome(uint16 uiWho, uint16 uiHousehold);
 	void				BringBabies(uint16 uiHousehold);
@@ -812,6 +803,8 @@ public:
 	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
 	void				DropStolen(uint32 uiItem);
 	uint32				FindLoot(uint16 uiWho);
+	bool				IsArmoured(uint16 uiWho, uint8 uiWeapon);
+	virtual bool		IsRegistered(uint32 uiItem);
 
 protected:
 	virtual void		NewTopics(void);
@@ -882,12 +875,7 @@ protected:
 	void				Claim(uint16 uiWho);
 
 	void				FindTrouble(uint16 uiWho, SWant* psWant);
-	void				HitOthers(uint16 uiWho, uint16 uiAt, uint8 uiWeapon, bool bHit);
-	void				AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDefence);
-	bool				IsDefending(uint16 uiWho, uint16 uiOn);
-	bool				IsArmoured(uint16 uiWho, uint8 uiWeapon);
 	void				TakeWeapons(uint16 uiWho, uint8 uiKind);
-	virtual bool		IsRegistered(uint32 uiItem);
 	bool				Resists(uint16 uiOfficer, uint16 uiWho);
 	void				FireRubber(uint16 uiOfficer, uint16 uiWho);
 	bool				IsViolentCase(SCase* psCase);
@@ -907,8 +895,6 @@ protected:
 	void				KeepAway(uint16 uiFrom);
 	uint16				FindEnforcer(SCase* psCase);
 	void				DressForDuty(uint16 uiWho);
-	void				HearShot(uint16 uiWho, uint16 uiAt);
-	void				TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear);
 	bool				FindPolice(uint16 uiWho, SWant* psWant);
 	bool				IsCalled(uint16 uiWho);
 	bool				IsComingFor(SCase* psCase);

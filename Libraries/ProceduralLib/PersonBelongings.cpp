@@ -405,7 +405,7 @@ uint32 CPersonBelongings::FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost,
 	uiBestWeapon = WE_None;
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(uiShelf); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		uiWeapon = mpcWorld->GetWeaponKind(uiItem);
+		uiWeapon = mpcWorld->GetWeapons()->GetKind(uiItem);
 		if (IsWanted(uiFor, mpcWorld->GetItems()->GetState(uiItem), uiHas, iMost) && (!bGift || (uiWeapon == WE_None)) && ((uiBest == ITEM_NONE) || (uiWeapon > uiBestWeapon) || ((uiWeapon == uiBestWeapon) && (GetWorth(uiItem) > GetWorth(uiBest)))))
 		{
 			uiBest = uiItem;

@@ -181,6 +181,7 @@
     <ClInclude Include="PersonLosing.h" />
     <ClInclude Include="PersonCouples.h" />
     <ClInclude Include="PersonBelongings.h" />
+    <ClInclude Include="PersonWeapons.h" />
     <ClInclude Include="PersonWorld.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />

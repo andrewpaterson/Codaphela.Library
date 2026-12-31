@@ -91,7 +91,7 @@ static void GoAfter(Ptr<CPersonTestWorld> pWorld, uint8 uiKind, SLawSeen* psSeen
 	bool	bCaught;
 	bool	bAgain;
 
-	uiWeapon = pWorld->GetWeapon(LAW_SUSPECT);
+	uiWeapon = pWorld->GetWeapons()->Get(LAW_SUSPECT);
 	pWorld->AddReport(LAW_SUSPECT, 1, uiKind, 1);
 	AssertInt(1, pWorld->NumCases());
 	pWorld->GetCase(0)->uiState = CS_Told;
@@ -125,7 +125,7 @@ static void GoAfter(Ptr<CPersonTestWorld> pWorld, uint8 uiKind, SLawSeen* psSeen
 	psSeen->iCame += bCame ? 1 : 0;
 	if (bCaught && (uiWeapon != WE_None))
 	{
-		AssertInt(WE_None, pWorld->GetWeapon(LAW_SUSPECT));
+		AssertInt(WE_None, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 	}
 }
 
@@ -278,7 +278,7 @@ static void TestArmour(void)
 	{
 		for (ui = 0; ui < 50; ui++)
 		{
-			AssertFalse(pWorld->Wound(LAW_ENFORCER, uiWeapon, LAW_SUSPECT, 0));
+			AssertFalse(pWorld->GetWeapons()->Wound(LAW_ENFORCER, uiWeapon, LAW_SUSPECT, 0));
 		}
 	}
 	pWorld->AddReport(LAW_SUSPECT, 1, CK_Killing, 1);
@@ -290,14 +290,14 @@ static void TestArmour(void)
 	psCase->uiHeldOn = 3;
 	for (ui = 0; ui < 50; ui++)
 	{
-		AssertFalse(pWorld->Wound(LAW_ENFORCER, WE_Automatic, LAW_SUSPECT, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(LAW_ENFORCER, WE_Automatic, LAW_SUSPECT, 0));
 	}
 	psCase->uiHeldOn = 10;
 	for (ui = 0; ui < 50; ui++)
 	{
-		AssertFalse(pWorld->Wound(LAW_ENFORCER, WE_Shotgun, LAW_SUSPECT, 0));
+		AssertFalse(pWorld->GetWeapons()->Wound(LAW_ENFORCER, WE_Shotgun, LAW_SUSPECT, 0));
 	}
-	for (ui = 0; (ui < 50) && !pWorld->Wound(LAW_ENFORCER, WE_Automatic, LAW_SUSPECT, 0); ui++)
+	for (ui = 0; (ui < 50) && !pWorld->GetWeapons()->Wound(LAW_ENFORCER, WE_Automatic, LAW_SUSPECT, 0); ui++)
 	{
 	}
 	AssertTrue(ui < 50);
@@ -324,7 +324,7 @@ static void TestWhoTells(void)
 		pWorld = MakeLawWorld(uiSeed, WE_Pistol, false);
 		pWorld->muiWitness = (uint16)((uiSeed % 3 == 0) ? BEHAVIOUR_NONE : 1);
 		pWorld->mbSmuggled = uiSeed % 3 == 1;
-		AssertTrue(pWorld->Wound(0, WE_Pistol, LAW_SUSPECT, 1));
+		AssertTrue(pWorld->GetWeapons()->Wound(0, WE_Pistol, LAW_SUSPECT, 1));
 		AssertTrue(pWorld->NumCases() <= 1);
 		AssertTrue((uiSeed % 3 != 0) || (pWorld->NumCases() == 0));
 		AssertTrue((uiSeed % 3 != 2) || (pWorld->NumCases() == 1));
@@ -347,7 +347,7 @@ static void TestWhoTells(void)
 	sCrime.uiUntil = (uint16)(pWorld->GetNow() + 60);
 	sCrime.sPlace = pWorld->GetPlace(LAW_SUSPECT);
 	pWorld->BeginCrime(&sCrime);
-	AssertTrue(pWorld->Wound(0, WE_Pistol, LAW_SUSPECT, 1));
+	AssertTrue(pWorld->GetWeapons()->Wound(0, WE_Pistol, LAW_SUSPECT, 1));
 	AssertInt(1, pWorld->NumCases());
 	AssertInt(CK_Defence, pWorld->GetCase(0)->uiKind);
 	pWorld->GetCase(0)->uiOfficer = LAW_OFFICER;
@@ -357,7 +357,7 @@ static void TestWhoTells(void)
 	AssertFalse(pWorld->Catch(LAW_OFFICER, LAW_SUSPECT));
 	AssertInt(0, pWorld->NumCases());
 	AssertInt(iMoney - 120, pWorld->GetHouseholdOf(LAW_SUSPECT)->iMoney);
-	AssertInt(WE_None, pWorld->GetWeapon(LAW_SUSPECT));
+	AssertInt(WE_None, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 	ORoot()->RemoveAll();
 }
 
@@ -376,18 +376,18 @@ static void TestWeaponsTaken(void)
 	{
 		pWorld = MakeLawWorld(3, uiWeapon, false);
 		pWorld->TakeWeapons(1, CK_Killing);
-		AssertInt(uiWeapon, pWorld->GetWeapon(LAW_SUSPECT));
+		AssertInt(uiWeapon, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 		pWorld->TakeWeapons(LAW_SUSPECT, CK_ShopTheft);
-		AssertInt(IsHeavyWeapon(uiWeapon) ? WE_None : uiWeapon, pWorld->GetWeapon(LAW_SUSPECT));
+		AssertInt(IsHeavyWeapon(uiWeapon) ? WE_None : uiWeapon, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 		pWorld->mbSmuggled = true;
 		pWorld->TakeWeapons(LAW_SUSPECT, CK_ShopTheft);
-		AssertInt(WE_None, pWorld->GetWeapon(LAW_SUSPECT));
+		AssertInt(WE_None, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 		pWorld = NULL;
 		ORoot()->RemoveAll();
 
 		pWorld = MakeLawWorld(3, uiWeapon, false);
 		pWorld->TakeWeapons(LAW_SUSPECT, CK_Gun);
-		AssertInt(WE_None, pWorld->GetWeapon(LAW_SUSPECT));
+		AssertInt(WE_None, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 		pWorld = NULL;
 		ORoot()->RemoveAll();
 	}

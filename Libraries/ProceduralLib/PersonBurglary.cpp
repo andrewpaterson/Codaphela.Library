@@ -273,10 +273,10 @@ bool CPersonWorld::IsWalkedInOn(SCrime* psCrime)
 		AddCase(psCrime->uiWho, uiSees, CK_Burglary, true);
 	}
 	uiWho = psCrime->uiWho;
-	if ((GetWeapon(uiSees) > GetWeapon(uiWho)) && HasNerve(uiSees) && (Random(0, 99) < DEFENDS))
+	if ((GetWeapons()->Get(uiSees) > GetWeapons()->Get(uiWho)) && HasNerve(uiSees) && (Random(0, 99) < DEFENDS))
 	{
-		TakeAim(uiSees, uiWho);
-		if (UseWeapon(uiSees, uiWho))
+		GetWeapons()->TakeAim(uiSees, uiWho);
+		if (GetWeapons()->Use(uiSees, uiWho))
 		{
 			return true;
 		}
