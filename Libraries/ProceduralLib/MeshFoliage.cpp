@@ -178,7 +178,7 @@ void CMeshFoliage::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32*
 		{
 			continue;
 		}
-		if ((piStop != NULL) && (AtomicLoad(piStop) != 0))
+		if (AtomicIsStopped(piStop))
 		{
 			break;
 		}

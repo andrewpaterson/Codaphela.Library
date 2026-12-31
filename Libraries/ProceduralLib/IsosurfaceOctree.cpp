@@ -94,7 +94,7 @@ void CIsosurfaceOctree::SetStop(int32* piStop)
 //////////////////////////////////////////////////////////////////////////
 bool CIsosurfaceOctree::IsStopped(void)
 {
-	return (mpiStop != NULL) && (AtomicLoad(mpiStop) != 0);
+	return AtomicIsStopped(mpiStop);
 }
 
 

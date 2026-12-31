@@ -462,5 +462,13 @@ inline void AtomicPause(void)
 #endif // __LIBC65__, _MSC_VER, g++
 
 
+//Whether work that another thread may stop, by a Store of something other than zero in *piStop, is to give up.  With NULL it's
+//never stopped.
+inline bool AtomicIsStopped(int32* piStop)
+{
+	return (piStop != NULL) && (AtomicLoad(piStop) != 0);
+}
+
+
 #endif // __ATOMIC_H__
 

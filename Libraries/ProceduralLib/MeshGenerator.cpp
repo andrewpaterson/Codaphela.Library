@@ -92,7 +92,7 @@ void CMeshGenerator::SetSurroundings(Ptr<CSurroundings> pSurroundings) { mpSurro
 void CMeshGenerator::SetCoarse(bool bCoarse) { mbCoarse = bCoarse; }
 bool CMeshGenerator::IsCoarse(void) const { return mbCoarse; }
 void CMeshGenerator::SetStop(int32* piStop) { mpiStop = piStop; }
-bool CMeshGenerator::IsStopped(void) const { return (mpiStop != NULL) && (AtomicLoad(mpiStop) != 0); }
+bool CMeshGenerator::IsStopped(void) const { return AtomicIsStopped(mpiStop); }
 float64 CMeshGenerator::ReadParameter(int32 iIndex) { return mafSettings[iIndex]; }
 float32 CMeshGenerator::Setting(int32 iSetting) const { return (float32)mafSettings[iSetting]; }
 int32 CMeshGenerator::WholeSetting(int32 iSetting) const { return (int32)mafSettings[iSetting]; }

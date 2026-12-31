@@ -300,7 +300,7 @@ bool CGrowth::Grow(int32 iYears, int32* piStop)
 
 	for (i = 0; i < iYears; i++)
 	{
-		if ((piStop != NULL) && (AtomicLoad(piStop) != 0))
+		if (AtomicIsStopped(piStop))
 		{
 			return false;
 		}
