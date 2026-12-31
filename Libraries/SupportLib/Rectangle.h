@@ -55,6 +55,7 @@ public:
 	void	SetHeight(M iHeight);
 	void	SetSize(M iWidth, M iHeight);
 	void	SetPos(M x, M y);
+	void	Move(M x, M y);
 	void	Shrink(M iShrinkLeft, M iShrinkTop, M iShrinkRight, M iShrinkBottom);
 	void	ClipTo(CRectangle<V, M, N>* pcBounds);
 	bool	IsValid(void) const;
@@ -296,6 +297,21 @@ void CRectangle<V, M, N>::SetPos(M x, M y)
 	msTopLeft.y = y;
 	msBottomRight.x = msTopLeft.x + iWidth;
 	msBottomRight.y = msTopLeft.y + iHeight;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By x and y from where it is, where SetPos says where it goes.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class V, class M, class N>
+void CRectangle<V, M, N>::Move(M x, M y)
+{
+	msTopLeft.x += x;
+	msTopLeft.y += y;
+	msBottomRight.x += x;
+	msBottomRight.y += y;
 }
 
 

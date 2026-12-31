@@ -22,7 +22,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageCopier.h"
 #include "WindowLib/Canvas.h"
+#include "WindowLib/Window.h"
 #include "X11WindowFactory.h"
+#include "X11Window.h"
 #include "X11Canvas.h"
 
 
@@ -34,6 +36,7 @@ void CX11Canvas::Init(CCanvas* pcCanvas, CNativeWindowFactory* pcWindowFactory)
 {
 	CNativeCanvas::Init(pcCanvas, pcWindowFactory);
 	mpuiPixelData = NULL;
+	mpcSharedWindow = NULL;
 }
 
 
@@ -43,7 +46,11 @@ void CX11Canvas::Init(CCanvas* pcCanvas, CNativeWindowFactory* pcWindowFactory)
 //////////////////////////////////////////////////////////////////////////
 void CX11Canvas::Kill(void)
 {
-	//The image owns the pixels; whoever else holds it keeps them.
+	if (mpcSharedWindow)
+	{
+		mpcSharedWindow->UnshareCanvas(this);
+		mpcSharedWindow = NULL;
+	}
 	SetImage(NULL);
 	mpuiPixelData = NULL;
 	CNativeCanvas::Kill();
@@ -69,17 +76,8 @@ bool CX11Canvas::CreateNativeCanvas(void)
 		return false;
 	}
 
-	//B, G, R, X as the window's XImage reads them.  A transparent canvas uses X for its opacity and, like the reference
-	//canvas, holds its colours multiplied by it.  The pixels start all zero; black, and transparent if the canvas is.
-	if (mpcCanvas->IsTransparent())
-	{
-		pImage = OTMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
-	}
-	else
-	{
-		pImage = OTMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
-	}
-	if (pImage.IsNull() || (pImage->GetData() == NULL))
+	pImage = MakeImage(sSize, FindSharedPixels(sSize));
+	if (pImage.IsNull())
 	{
 		SetSize(-1, -1);
 		return false;
@@ -89,6 +87,115 @@ bool CX11Canvas::CreateNativeCanvas(void)
 	SetImage(pImage);
 	SetSize(sSize.x, sSize.y);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// B, G, R, X as the window's XImage reads them.  A transparent canvas
+// uses X for its opacity and, like the reference canvas, holds its colours
+// multiplied by it.  The image's pixels are puiPixels, or its own if
+// that's NULL.  NULL if there isn't the memory.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CX11Canvas::MakeImage(SInt32Vec2 sSize, uint8* puiPixels)
+{
+	Ptr<CImage>	pImage;
+	EChannel	eLast;
+
+	eLast = mpcCanvas->IsTransparent() ? IMAGE_OPACITY : IMAGE_IGNORED;
+	if (puiPixels)
+	{
+		pImage = OTMalloc<CImage>(sSize.x, sSize.y, puiPixels, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, eLast, CHANNEL_STOP);
+	}
+	else
+	{
+		pImage = OTMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, eLast, CHANNEL_STOP);
+	}
+	if (pImage.IsNull() || (pImage->GetData() == NULL))
+	{
+		return NULL;
+	}
+	return pImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only the window's own canvas is what the window presents.  NULL if the
+// canvas isn't that, or the window has no memory for it.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8* CX11Canvas::FindSharedPixels(SInt32Vec2 sSize)
+{
+	CWindow*	pcWindow;
+	CX11Window*	pcNativeWindow;
+	uint8*		puiPixels;
+
+	pcWindow = &mpcCanvas->GetWindow();
+	if ((pcWindow == NULL) || (pcWindow->GetPaintCanvas() != mpcCanvas) || mpcCanvas->IsTransparent())
+	{
+		return NULL;
+	}
+	pcNativeWindow = (CX11Window*)pcWindow->GetNativeWindow();
+	if (pcNativeWindow == NULL)
+	{
+		return NULL;
+	}
+	puiPixels = pcNativeWindow->ShareCanvas(this, sSize);
+	mpcSharedWindow = puiPixels ? pcNativeWindow : NULL;
+	return puiPixels;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what is drawn on it is what the X server reads.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CX11Canvas::IsShared(void) const { return mpcSharedWindow != NULL; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The window is about to free the memory the canvas is drawn on.  The
+// canvas goes on with a copy of its pixels, as it can still be read, and
+// shown again if the window is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Canvas::KeepPixels(void)
+{
+	Ptr<CImage>	pImage;
+
+	if (mpcSharedWindow == NULL)
+	{
+		return;
+	}
+	pImage = MakeImage(msSize, NULL);
+	if (pImage.IsNull())
+	{
+		LosePixels();
+		return;
+	}
+	memcpy(pImage->GetData(), mpuiPixelData, (size)msSize.x * msSize.y * sizeof(uint32));
+	mpuiPixelData = (uint8*)pImage->GetData();
+	mpcSharedWindow = NULL;
+	SetImage(pImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The canvas has no pixels any more.  It is made again before it is next
+// drawn, as its size isn't what it should be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Canvas::LosePixels(void)
+{
+	SetImage(NULL);
+	mpuiPixelData = NULL;
+	mpcSharedWindow = NULL;
+	SetSize(-1, -1);
 }
 
 

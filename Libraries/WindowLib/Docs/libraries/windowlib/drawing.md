@@ -25,7 +25,9 @@ that changes how a component looks has to say so; [`CWindow::SetVerifyRedraw`] c
    else would clear a damaged part before what is over it is drawn again.
 4. **Composite** ([`CWindow::Composite`]): each damaged rectangle in turn is drawn with the window's canvas clipped
    to it: the background, then everything over it in order.  A canvas whose content didn't change copies its
-   retained native canvas instead of drawing again.
+   retained native canvas instead of drawing again.  The background is left out where a canvas drawn straight onto the
+   window's hides it ([`CWindow::IsCovered`], [Canvases](#canvases)).  The native window is told first
+   ([`CNativeWindow::PrepareToDraw`]), as it may have to wait until its last present was read.
 5. **Verify**, if on ([`CWindow::VerifyRedraw`], below).
 6. **The caret** ([`CWindow::PaintCaret`]), over what was drawn.
 7. **Present** ([`CWindow::PresentDamage`]): the damaged parts and the caret, or the whole window.
@@ -44,6 +46,7 @@ misses anything; it only grows.
 | [`CCanvas::InvalidateArea`] | Draw part of the canvas again. | A text area's changed rows. |
 | [`CWindow::RequestPaint`] | Paint soon, drawing only what was damaged. | Pointer moves; state found at the paint ([`CTextArea::PrepareArea`]). |
 | [`CCanvas::SetDrawnEveryPaint`] | The canvas draws all of itself every paint. | Draws that read state nobody announces: LogiCim's circuit, the emulator's screen, WindowInputTester's device views. |
+| [`CCanvas::SetDrawnInWindow`] | The canvas is drawn straight onto the window's and keeps nothing; it damages nothing by itself. | A large canvas drawn again at nearly every paint: SiberCity's city. |
 
 The rules that keep partial redraw right:
 
@@ -109,6 +112,16 @@ Copying a transparent canvas into the window blends it; the blend ([`BlendPremul
 pixel and skips an empty one rather than blending them, which gives the same bytes.  An opaque canvas drawn in one
 colour ([`CClearCanvasDraw`]) fills its part of the window itself, with no native canvas to fill and copy.
 
+A canvas whose draw writes every pixel of its paint clip, whatever was there before, can say so
+([`CCanvas::SetDrawnInWindow`]).  It then has no native canvas: while its draw runs the window's native canvas stands in
+for it, with the origin moved and what shows of the canvas as the paint clip, so the draw works in the canvas's space as
+ever and the copy is gone.  The largest such canvas also hides the window's background, which isn't drawn for a part
+that is all inside it ([`CWindow::SetCovered`]).  It is only done for an opaque canvas in the window's format whose draw
+can draw part of itself ([`CCanvas::IsDrawnInWindow`]); any other keeps its native canvas.  Nothing is kept of what was
+drawn, so the canvas is drawn again when only something over it changed, and [`CCanvas::ReadPixels`] has nothing to read
+(the window's canvas has the pixels).  It isn't the default because a draw that leaves some of its pixels alone, which
+is allowed, would show what was there before.
+
 Cels have two kinds of opacity.  A canvas draws a cel ([`CCanvas::DrawCel`]) with straight opacity: its colour
 blended towards the cel's by the opacity.  A map's sprites ([`CGeometryMap::AddSprite`], a font's glyphs) have
 their colours already multiplied by their opacity.  A straight cel drawn as a sprite has its soft edges too bright,
@@ -135,7 +148,7 @@ Each backend shows them its own way ([Backends](backends.md)):
 
 | Backend | Present |
 |---|---|
-| X11 | The rectangles merged into their bounds, put with MIT-SHM (`XShmPutImage`) without waiting for the server per frame, or `XPutImage` without it ([`X11Lib/X11Window.h`]). |
+| X11 | The rectangles merged into their bounds, put with MIT-SHM (`XShmPutImage`) from the memory the window's canvas is drawn on, without a copy or waiting for the server per frame, or `XPutImage` without it ([`X11Lib/X11Window.h`]). |
 | Windows GDI | Each rectangle added to the update region (`InvalidateRect`); `WM_PAINT` copies only that. |
 | Vulkan | The whole canvas copied into the swapchain's next image and presented, on Windows and X11 alike. |
 | WinRef | One frame per paint, saved as an image when the factory was given a folder to save them in. |
@@ -191,6 +204,7 @@ document (2790x72618, about 810 MB) and were cleared and drawn whole every paint
 | Mouse movement only requests a paint | Draw 6.25 ms a pointer move | 1.62 ms |
 | Typed characters don't lay out | Layout 5.5 ms a key (9.9 KB file) | 1.7 ms; 3.0 to 0.06 ms in a 104 KB file |
 | 60 frames a second, not 30 | Typing waited 21 ms on average for its paint to start | 8 ms |
+| A canvas drawn straight onto the window's, X11's canvas on shared memory (SiberCity, 2560x1440, with its own quicker enlarging) | 11.3 ms of the main thread a frame, 52 frames a second | 4.3 ms, 57 frames |
 
 Damage-only redraw was chosen from counting what changes: of 3.4 M pixels a frame, typing changed 1.8 K, hovering in
 a tree 12.6 K, a menu 27 K, scrolling 21-74 K, an idle frame none (a caret blink 21 pixels).  A caret blink costs

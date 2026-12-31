@@ -58,7 +58,9 @@ A software canvas is memory WindowLib owns, 32 bits a pixel laid out B, G, R, X.
 DIB, and what a 24 bit TrueColor X visual with red in 0xFF0000 holds.  Everything is drawn on those pixels directly,
 never with the platform's drawing: GDI queues its drawing, and would have to be flushed before every direct write, of
 which there are hundreds a frame.  The only thing that reads the pixels is the present.  The image owns the memory,
-so whoever holds the image after the canvas is resized or freed still has valid pixels.
+so whoever holds the image after the canvas is resized or freed still has valid pixels.  The exception is an X11
+window's own canvas, whose pixels are in the memory the window shares with the X server ([X11](#x11-x11lib)): nothing
+outside the canvas may keep its image.
 
 Nothing else touches a native canvas's pixels:
 
@@ -129,10 +131,16 @@ A dialog that can't be resized has its size hints' minimum and maximum set to it
 ([`CX11Window::ResizeDialog`]) sets them to the new size first, and asks for `StaticGravity`, so the position given is
 the client area's own and the dialog doesn't creep down by its frame each time.
 
-[`X11Lib/X11Window.h`] presents with MIT-SHM where the X server has it: the pixels that changed are copied into a
-shared image and the server reads them from there, not through the connection.  The server sends an event when it has
-read them, and until then they mustn't be copied over, so a window waits for its last present just before its next
-one (its own completion event only, at most 250 ms, then `XSync` with one warning), drawing the next frame meanwhile.
+[`X11Lib/X11Window.h`] presents with MIT-SHM where the X server has it: the server reads the pixels from an image in
+shared memory, not through the connection.  The window's own canvas is drawn straight onto that memory
+([`CX11Window::ShareCanvas`], [`CX11Canvas::IsShared`]), so a present copies nothing; other pixels, a Vulkan window's
+that were read back, are copied into it.  The server sends an event when it has read them, and until then they mustn't be
+written over, so a window waits for its last present before anything is drawn on its canvas
+([`CX11Window::PrepareToDraw`]), or just before its next present if its pixels are copied (its own completion event only,
+at most 250 ms, then `XSync` with one warning).  Laying out and preparing the next paint go on meanwhile.  Two shared
+images taken in turn would need no wait, but each would lack what the other's paint drew, so partial paints would have to
+copy it over.  When the window frees the memory (it is destroyed, or shared memory failed) its canvas goes on with a copy
+([`CX11Canvas::KeepPixels`]).
 One present at a time also stops a window that paints every tick queueing frames faster than they are shown.  Without
 MIT-SHM, if attaching fails, after any MIT-SHM error (shared memory is then off for every window), or with
 `SetSharedMemory(false)` on the factory, it presents with `XPutImage` and waits with `XSync`.  The default visual must
@@ -321,6 +329,8 @@ a compositor, of one that is all behind others.
 - The IDE's and LogiCim's checks read the window's canvas, not the screen, so they don't see a present that went
   wrong; X11Lib's presents were checked by reading back the window's pixmap, as a screenshot of the real window
   grabs whatever covers it.
+- TestX11Lib shows small windows on the display `DISPLAY` names and reads them back from the server, with shared memory
+  and without it, over a resize and after the window is destroyed.  Without a display it tests nothing, and says so.
 - Real input on X11 is tried on an isolated X server (Xephyr) driven with XTest, so nothing touches the desktop.
 - A reference window ticks every pass of its loop unless its factory waits for events
   ([`CWinRefWindowFactory::SetWaitForEvents`]); a test of something that happens only on an event, a dialog that

@@ -98,6 +98,25 @@ void TestRectangleContainsPoint(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Unlike SetPos, from where it is.  Its size stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRectangleMove(void)
+{
+	CInt32Rect	cRect;
+
+	cRect.Init(2, 3, 12, 8);
+	cRect.Move(5, -7);
+	AssertRectangle(7, -4, 17, 1, &cRect);
+	cRect.Move(-5, 7);
+	AssertRectangle(2, 3, 12, 8, &cRect);
+	cRect.Move(0, 0);
+	AssertRectangle(2, 3, 12, 8, &cRect);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRectangleInt16(void)
@@ -168,6 +187,7 @@ void TestRectangle(void)
 	TestRectangleClipTo();
 	TestRectangleGetArea();
 	TestRectangleContainsPoint();
+	TestRectangleMove();
 	TestRectangleInt16();
 	TestRectangleFloat64();
 

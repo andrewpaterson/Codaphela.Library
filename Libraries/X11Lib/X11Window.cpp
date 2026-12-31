@@ -66,6 +66,7 @@ void CX11Window::Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactory)
 	memset(maulCursors, 0, sizeof(maulCursors));
 	mpsSharedImage = NULL;
 	mpsSharedSegment = NULL;
+	mpcSharedCanvas = NULL;
 	mbSharedFailed = false;
 	mbSharedPresenting = false;
 	mbSharedTimedOut = false;
@@ -78,6 +79,12 @@ void CX11Window::Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactory)
 //////////////////////////////////////////////////////////////////////////
 void CX11Window::Kill(void)
 {
+	//The window's objects are being freed: its canvas is only told that its pixels go, not given others.
+	if (mpcSharedCanvas)
+	{
+		mpcSharedCanvas->LosePixels();
+		mpcSharedCanvas = NULL;
+	}
 	DestroyNativeWindow();
 	CNativeWindow::Kill();
 }
@@ -207,16 +214,20 @@ void CX11Window::PutPixels(uint8* puiPixelData, SInt32Vec2 sSize, int32 iLeft, i
 	pcFactory = (CX11WindowFactory*)mpcWindowFactory;
 	psDisplay = pcFactory->GetDisplay();
 
-	//The pixels are copied into memory the X server shares and read from there, not sent through the connection.  The
-	//server says when it has read them; until then they mustn't be copied over, so the window waits for the last present
-	//here rather than straight after it, and draws its next frame meanwhile.  Only one present at a time also stops a
-	//window that paints every tick queueing frames faster than they can be shown.
+	//The X server reads the pixels from memory it shares, they aren't sent through the connection.  The window's canvas
+	//draws straight onto that memory (ShareCanvas); any other pixels are copied into it.  The server says when it has read
+	//them; until then they mustn't be written over, so the window waits for the last present here, or before it draws again
+	//(PrepareToDraw), rather than straight after it.  Only one present at a time also stops a window that paints every tick
+	//queueing frames faster than they can be shown.
 	if (pcFactory->UsesSharedMemory() && !mbSharedFailed && PrepareSharedImage(sSize.x, sSize.y))
 	{
 		WaitForSharedPresent();
-		for (y = iTop; y < iBottom; y++)
+		if (puiPixelData != (uint8*)mpsSharedImage->data)
 		{
-			memcpy(&mpsSharedImage->data[y * mpsSharedImage->bytes_per_line + iLeft * 4], &puiPixelData[(y * sSize.x + iLeft) * 4], (iRight - iLeft) * 4);
+			for (y = iTop; y < iBottom; y++)
+			{
+				memcpy(&mpsSharedImage->data[y * mpsSharedImage->bytes_per_line + iLeft * 4], &puiPixelData[(y * sSize.x + iLeft) * 4], (iRight - iLeft) * 4);
+			}
 		}
 		XShmPutImage(psDisplay, mulWindow, mpsGC, mpsSharedImage, iLeft, iTop, iLeft, iTop, iRight - iLeft, iBottom - iTop, True);
 		XFlush(psDisplay);
@@ -435,6 +446,61 @@ void CX11Window::WaitForSharedPresent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The window's canvas may be drawing on what the X server reads.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Window::PrepareToDraw(void)
+{
+	if (mpcSharedCanvas)
+	{
+		WaitForSharedPresent();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The memory the X server reads the window's pixels from, for the
+// window's own canvas to draw on, so that a present copies nothing: sSize
+// pixels, row after row.  It stays the canvas's until the canvas gives it
+// back (UnshareCanvas) or the window frees it, when the canvas takes a
+// copy of its pixels.  NULL if the window can't share it, and the canvas
+// has memory of its own instead, as it does before the window is made.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8* CX11Window::ShareCanvas(CX11Canvas* pcCanvas, SInt32Vec2 sSize)
+{
+	if ((mulWindow == 0) || (mpcSharedCanvas != NULL) || mbSharedFailed || !((CX11WindowFactory*)mpcWindowFactory)->UsesSharedMemory())
+	{
+		return NULL;
+	}
+	if (!PrepareSharedImage(sSize.x, sSize.y) || (mpsSharedImage->bytes_per_line != sSize.x * 4))
+	{
+		return NULL;
+	}
+	WaitForSharedPresent();
+	mpcSharedCanvas = pcCanvas;
+	return (uint8*)mpsSharedImage->data;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The canvas draws on the shared memory no more.  What it last presented
+// may still be read from there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Window::UnshareCanvas(CX11Canvas* pcCanvas)
+{
+	if (mpcSharedCanvas == pcCanvas)
+	{
+		mpcSharedCanvas = NULL;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CX11Window::FreeSharedImage(void)
@@ -448,6 +514,11 @@ void CX11Window::FreeSharedImage(void)
 	}
 
 	WaitForSharedPresent();
+	if (mpcSharedCanvas)
+	{
+		mpcSharedCanvas->KeepPixels();
+		mpcSharedCanvas = NULL;
+	}
 	pcFactory = (CX11WindowFactory*)mpcWindowFactory;
 	psDisplay = pcFactory->GetDisplay();
 	XShmDetach(psDisplay, &mpsSharedSegment->sInfo);

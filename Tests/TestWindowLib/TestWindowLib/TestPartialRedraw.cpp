@@ -25,6 +25,7 @@
 #include "TestLib/Assert.h"
 #include "TestLib/AssertGeometric.h"
 #include "BoxFillCanvasDraw.h"
+#include "PatternCanvasDraw.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
 #include "TestMenu.h"
@@ -753,6 +754,257 @@ void TestPartialRedrawCanvasPart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A damage window whose first canvas and scrolled one have a pixel each
+// of their own (CPatternCanvasDraw), drawn onto the window's canvas or
+// into native canvases of theirs and copied.
+//
+//////////////////////////////////////////////////////////////////////////
+static void CreatePatternWindow(SDamageWindow* psWindow, CWinRefWindowFactory* pcFactory, bool bDrawnInWindow)
+{
+	CreatePartialWindow(psWindow, pcFactory);
+	psWindow->pFirst->SetCanvasDraw(OTMalloc<CPatternCanvasDraw>((uint8)40));
+	psWindow->pScrolled->SetCanvasDraw(OTMalloc<CPatternCanvasDraw>((uint8)200));
+	psWindow->pFirst->SetDrawnInWindow(bDrawnInWindow);
+	psWindow->pScrolled->SetDrawnInWindow(bDrawnInWindow);
+	psWindow->pFixed->SetDrawnInWindow(bDrawnInWindow);
+	psWindow->pWindow->Paint();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Both windows painted, they show the same, and what each drew of itself
+// is what drawing all of it shows.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertPaintedSame(SDamageWindow* psInWindow, SDamageWindow* psCopied)
+{
+	Ptr<CImage>	pInWindow;
+	Ptr<CImage>	pCopied;
+
+	psInWindow->pWindow->Paint();
+	psCopied->pWindow->Paint();
+	AssertSize(0, psInWindow->pWindow->GetRedrawMismatches());
+	AssertSize(0, psCopied->pWindow->GetRedrawMismatches());
+	pInWindow = psInWindow->pWindow->GetCanvas()->ReadPixels();
+	pCopied = psCopied->pWindow->GetCanvas()->ReadPixels();
+	AssertTrue(pInWindow->GetByteSize() == pCopied->GetByteSize());
+	AssertInt(0, memcmp(pInWindow->GetData(), pCopied->GetData(), (size)pCopied->GetByteSize()));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Canvases drawn straight onto the window's have no native canvases and
+// look as they would with them: as they are first drawn, when all or part
+// of them is invalidated, when they grow and move others, scrolled, and
+// under a popup that opens and closes without them having changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPartialRedrawDrawnInWindow(void)
+{
+	Ptr<CWinRefWindowFactory>	pFactory;
+
+	ObjectsInit();
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	{
+		SDamageWindow	asWindows[2];
+		Ptr<CCanvas>	apPopups[2];
+		CInt32Rect		cPart;
+		CPointer		pNull;
+		size			i;
+
+		CreatePatternWindow(&asWindows[0], &pFactory, true);
+		CreatePatternWindow(&asWindows[1], &pFactory, false);
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+		AssertNull(asWindows[0].pFirst->GetNativeCanvas());
+		AssertNull(asWindows[0].pScrolled->GetNativeCanvas());
+		AssertNotNull(asWindows[1].pFirst->GetNativeCanvas());
+		AssertNotNull(asWindows[1].pScrolled->GetNativeCanvas());
+
+		for (i = 0; i < 2; i++)
+		{
+			((CPatternCanvasDraw*)&asWindows[i].pFirst->GetCanvasDraw())->SetShade(90);
+			asWindows[i].pFirst->Invalidate();
+		}
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+
+		cPart.Init(3, 2, 11, 7);
+		for (i = 0; i < 2; i++)
+		{
+			asWindows[i].pFirst->InvalidateArea(&cPart);
+		}
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+
+		for (i = 0; i < 2; i++)
+		{
+			asWindows[i].pFirst->SetDesiredSize(20, 30);
+		}
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+
+		for (i = 0; i < 2; i++)
+		{
+			asWindows[i].pScrollPane->SetScrollPosition(0, 15);
+		}
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+
+		for (i = 0; i < 2; i++)
+		{
+			apPopups[i] = CreateBoxFill(asWindows[i].pWindow, Set32BitColour(1.0f, 0, 1.0f), 30, 20);
+			asWindows[i].pWindow->OpenPopup(apPopups[i], SInt32Vec2(10, 5), pNull);
+		}
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+		for (i = 0; i < 2; i++)
+		{
+			AssertTrue(asWindows[i].pWindow->ClosePopup(apPopups[i]));
+		}
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+
+		//It can be given a native canvas again, and lose it.
+		asWindows[0].pFirst->SetDrawnInWindow(false);
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+		AssertNotNull(asWindows[0].pFirst->GetNativeCanvas());
+		asWindows[0].pFirst->SetDrawnInWindow(true);
+		AssertPaintedSame(&asWindows[0], &asWindows[1]);
+		AssertNull(asWindows[0].pFirst->GetNativeCanvas());
+
+		for (i = 0; i < 2; i++)
+		{
+			apPopups[i] = NULL;
+			KillDamageWindow(&asWindows[i]);
+		}
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The window's background isn't drawn where a canvas drawn onto the
+// window hides all of what's painted, whether that's all of the window or
+// part of it.  It is where there's any left, or the canvas is copied.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPartialRedrawBackgroundCovered(void)
+{
+	Ptr<CWinRefWindowFactory>	pFactory;
+
+	ObjectsInit();
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 40, 20, (char*)NULL);
+	{
+		Ptr<CWindow>			pWindow;
+		Ptr<CFillContainer>		pFill;
+		Ptr<CCanvas>			pCanvas;
+		Ptr<CBoxFillCanvasDraw>	pBackground;
+		CInt32Rect				cPart;
+		CPointer				pNull;
+		int32					iDraws;
+
+		pBackground = OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(0, 0, 1.0f));
+		pBackground->SetSolid(true);
+		pWindow = OTMallocHeldByRoot<CWindow>("Covered", &pFactory, pNull, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pWindow->SetPartialRedraw(true);
+		pWindow->SetVerifyRedraw(false);
+		pFill = OTMalloc<CFillContainer>(pWindow);
+		pWindow->SetContainer(pFill);
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CPatternCanvasDraw>((uint8)40));
+		pCanvas->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pCanvas->SetDrawnInWindow(true);
+		pFill->AddComponent(pCanvas);
+
+		//All of the window, then part of it.
+		pWindow->Paint();
+		AssertInt(0, pBackground->NumDraws());
+		cPart.Init(4, 4, 12, 9);
+		pCanvas->InvalidateArea(&cPart);
+		pWindow->Paint();
+		AssertInt(0, pBackground->NumDraws());
+
+		//Copied from a native canvas, it isn't sure to be drawn.
+		pCanvas->SetDrawnInWindow(false);
+		pWindow->Paint();
+		iDraws = pBackground->NumDraws();
+		AssertTrue(iDraws > 0);
+
+		//Smaller than the window, the background shows round it.
+		pCanvas->SetDrawnInWindow(true);
+		pCanvas->SetDesiredSize(20, 10);
+		pCanvas->SetAlignment(CSH_Left, CSV_Top);
+		pWindow->Paint();
+		AssertTrue(pBackground->NumDraws() > iDraws);
+		AssertTrue(GetWindowPixel(pWindow, 30, 15) != GetWindowPixel(pWindow, 10, 5));
+
+		//Only part of the canvas is painted again, so it hides what there is.
+		iDraws = pBackground->NumDraws();
+		pCanvas->InvalidateArea(&cPart);
+		pWindow->Paint();
+		AssertInt(iDraws, pBackground->NumDraws());
+
+		pBackground = NULL;
+		pCanvas = NULL;
+		pFill = NULL;
+		ORoot()->Remove(pWindow);
+		pWindow = NULL;
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Asked to be drawn onto the window's canvas, a canvas that's transparent
+// or whose draw doesn't keep to a paint clip still has a native canvas:
+// it would be drawn over its neighbours, or over itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPartialRedrawNotDrawnInWindow(void)
+{
+	Ptr<CWinRefWindowFactory>	pFactory;
+
+	ObjectsInit();
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 40, 20, (char*)NULL);
+	{
+		SDamageWindow			sWindow;
+		Ptr<CBoxFillCanvasDraw>	pDraw;
+		CCanvas*				pcWindowCanvas;
+
+		pDraw = OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 0, 0));
+		CreatePartCanvasWindow(&sWindow, &pFactory, pDraw, false);
+		pcWindowCanvas = sWindow.pWindow->GetPaintCanvas();
+		AssertFalse(sWindow.pFirst->IsDrawnInWindow(pcWindowCanvas));
+		sWindow.pFirst->SetDrawnInWindow(true);
+		AssertTrue(sWindow.pFirst->IsDrawnInWindow(pcWindowCanvas));
+		AssertFalse(sWindow.pFirst->IsDrawnInWindow(&sWindow.pFirst));
+
+		pDraw->SetCanDrawPart(false);
+		AssertFalse(sWindow.pFirst->IsDrawnInWindow(pcWindowCanvas));
+		sWindow.pWindow->Paint();
+		AssertNotNull(sWindow.pFirst->GetNativeCanvas());
+		pDraw->SetCanDrawPart(true);
+
+		sWindow.pFirst->SetTransparent(true);
+		AssertFalse(sWindow.pFirst->IsDrawnInWindow(pcWindowCanvas));
+		sWindow.pWindow->Paint();
+		AssertNotNull(sWindow.pFirst->GetNativeCanvas());
+
+		pDraw = NULL;
+		KillDamageWindow(&sWindow);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A text area's selection moved from the keys is drawn by the next
 // partial paint (it wasn't drawn until something else was), as are its
 // edits, each as drawing all of the window would.
@@ -1010,6 +1262,9 @@ void TestPartialRedraw(void)
 	TestPartialRedrawVerifyFindsStale();
 	TestPartialRedrawDialogLikeOwner();
 	TestPartialRedrawCanvasPart();
+	TestPartialRedrawDrawnInWindow();
+	TestPartialRedrawBackgroundCovered();
+	TestPartialRedrawNotDrawnInWindow();
 	TestPartialRedrawTextArea();
 	TestPartialRedrawTextAreaRows();
 

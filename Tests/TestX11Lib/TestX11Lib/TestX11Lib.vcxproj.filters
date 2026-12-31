@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{0C5D9E13-7A42-4B86-9F27-1D6B83E4C750}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{B26F4A98-15E3-4D70-8C1B-E95A07D2634F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Canvas">
+      <UniqueIdentifier>{58E1B7D4-C9A0-4263-A5F8-704E2C6D91BB}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TestX11Lib.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestX11Canvas.cpp">
+      <Filter>Source\Canvas</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
+  </ItemGroup>
+</Project>

@@ -46,6 +46,7 @@ protected:
 	X11ID			maulCursors[NC_NumCursors];  //Made when first shown, 0 until then.
 	_XImage*		mpsSharedImage;  //The window's pixels in memory the X server shares (MIT-SHM), NULL if not made yet.
 	SX11SharedSegment*	mpsSharedSegment;  //mpsSharedImage's memory.  The image points at it, so it lives as long as the image.
+	CX11Canvas*		mpcSharedCanvas;  //Draws straight onto mpsSharedImage's pixels, NULL if none does.
 	bool			mbSharedFailed;  //The X server couldn't share memory with the window, so its pixels are sent instead.
 	bool			mbSharedPresenting;  //The X server hasn't said it has read mpsSharedImage's last present yet.
 	bool			mbSharedTimedOut;  //Waiting for a present to be read once timed out (it is only logged once).
@@ -83,6 +84,9 @@ public:
 	void	PresentIfPending(void);
 	bool	IsPresentPending(void) const;
 	X11ID	GetXWindow(void) const;
+	void	PrepareToDraw(void) override;
+	uint8*	ShareCanvas(CX11Canvas* pcCanvas, SInt32Vec2 sSize);
+	void	UnshareCanvas(CX11Canvas* pcCanvas);
 
 protected:
 	void	PresentPixels(CNativeCanvas* pcNativeCanvas, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom);

@@ -75,6 +75,7 @@ void CCanvas::InitCanvas(Ptr<CWindow> pWindow, Ptr<CCanvasDraw> pDraw)
 	mbClearBeforeDraw = false;
 	mbPaintClipped = false;
 	mcPaintClip.Init(0, 0, 0, 0);
+	mbDrawnInWindow = false;
 	mbDrawnEveryPaint = false;
 }
 
@@ -114,6 +115,7 @@ void CCanvas::Class(void)
 	U_Bool(mbContentDirty);
 	U_Data(CDamageArea, mcPartDamage);
 	U_Bool(mbClearBeforeDraw);
+	U_Bool(mbDrawnInWindow);
 	U_Bool(mbDrawnEveryPaint);
 	U_Bool(mbPaintClipped);
 	U_Data(CInt32Rect, mcPaintClip);
@@ -140,7 +142,7 @@ bool CCanvas::Draw(void)
 			DestroyNativeCanvas();
 			CreateNativeCanvas();
 		}
-		if ((mpcNativeCanvas != NULL) && mpCanvasDraw)
+		if ((mpcNativeCanvas != NULL) && mpCanvasDraw && !IsBackgroundCovered())
 		{
 			mpCanvasDraw->Draw(this);
 		}
@@ -165,6 +167,12 @@ bool CCanvas::Draw(void)
 		cArea.Init(mcDrawnArea.GetLeft(), mcDrawnArea.GetTop(), mcDrawnArea.GetRight() - 1, mcDrawnArea.GetBottom() - 1);
 		pcWindowCanvas->DrawBox(&cArea, true, sColour);
 		mbContentDirty = false;
+		return CComponent::Draw();
+	}
+
+	if (IsDrawnInWindow(pcWindowCanvas))
+	{
+		DrawInWindow(pcWindowCanvas);
 		return CComponent::Draw();
 	}
 
@@ -231,6 +239,11 @@ void CCanvas::PrepareArea(bool bDrawn, bool bClipped, CInt32Rect* pcClip, CInt32
 		DestroyNativeCanvas();
 		return;
 	}
+	if (IsDrawnInWindow(mpWindow->GetPaintCanvas()))
+	{
+		DestroyNativeCanvas();
+		mpWindow->SetCovered(pcArea);
+	}
 	if (mbDrawnEveryPaint)
 	{
 		mbContentDirty = true;
@@ -246,6 +259,64 @@ void CCanvas::PrepareArea(bool bDrawn, bool bClipped, CInt32Rect* pcClip, CInt32
 			mbClearBeforeDraw = true;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether nothing of the window's background would show in what is about
+// to be drawn, the window's paint clip or all of it: a canvas drawn in
+// the window (IsDrawnInWindow) writes every pixel there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCanvas::IsBackgroundCovered(void)
+{
+	CInt32Rect	cArea;
+
+	GetDrawableBounds(&cArea);
+	return mpWindow->IsCovered(&cArea);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Draws straight onto the window's canvas, which stands in for the
+// canvas's own native canvas while its draw runs: the draw works in the
+// canvas's space as ever, with what shows of it as its paint clip.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCanvas::DrawInWindow(CCanvas* pcWindowCanvas)
+{
+	SInt32Vec2	sOrigin;
+	SInt32Vec2	sSize;
+	CInt32Rect	cPart;
+	CInt32Rect	cClip;
+
+	mbContentDirty = false;
+	mcPartDamage.Clear();
+	if (pcWindowCanvas->mpcNativeCanvas == NULL)
+	{
+		return;
+	}
+
+	cPart = mcDrawnArea;
+	if (pcWindowCanvas->GetPaintClip(&cClip))
+	{
+		cPart.ClipTo(&cClip);
+	}
+	cPart.Move(-mcActualBounds.GetLeft(), -mcActualBounds.GetTop());
+
+	sOrigin = msNativeOrigin;
+	sSize = msNativeSize;
+	mpcNativeCanvas = pcWindowCanvas->mpcNativeCanvas;
+	msNativeOrigin.Init(pcWindowCanvas->msNativeOrigin.x - mcActualBounds.GetLeft(), pcWindowCanvas->msNativeOrigin.y - mcActualBounds.GetTop());
+	msNativeSize = pcWindowCanvas->msNativeSize;
+	SetPaintClip(&cPart);
+	mpCanvasDraw->Draw(this);
+	ClearPaintClip();
+	mpcNativeCanvas = NULL;
+	msNativeOrigin = sOrigin;
+	msNativeSize = sSize;
 }
 
 
@@ -304,7 +375,8 @@ void CCanvas::DrawParts(void)
 		}
 		if (mbTransparent)
 		{
-			cClear.Init(cPart.GetLeft() - msNativeOrigin.x, cPart.GetTop() - msNativeOrigin.y, cPart.GetRight() - msNativeOrigin.x, cPart.GetBottom() - msNativeOrigin.y);
+			cClear.Init(&cPart);
+			cClear.Move(-msNativeOrigin.x, -msNativeOrigin.y);
 			mpcNativeCanvas->Clear(&cClear);
 		}
 		SetPaintClip(&cPart);
@@ -353,7 +425,8 @@ void CCanvas::DamagePart(CInt32Rect* pcRect)
 	}
 	if (mpWindow.IsNotNull())
 	{
-		cWindow.Init(pcRect->GetLeft() + mcActualBounds.GetLeft(), pcRect->GetTop() + mcActualBounds.GetTop(), pcRect->GetRight() + mcActualBounds.GetLeft(), pcRect->GetBottom() + mcActualBounds.GetTop());
+		cWindow.Init(pcRect);
+		cWindow.Move(mcActualBounds.GetLeft(), mcActualBounds.GetTop());
 		cWindow.ClipTo(&mcDrawnArea);
 		if ((cWindow.GetWidth() > 0) && (cWindow.GetHeight() > 0))
 		{
@@ -496,12 +569,55 @@ bool CCanvas::IsSolidInWindow(CCanvas* pcWindowCanvas, ARGB32* psColour)
 	{
 		return false;
 	}
-	if ((GetColourFormat() != pcWindowCanvas->GetColourFormat()) || (GetColourOrder() != pcWindowCanvas->GetColourOrder()) ||
-		(GetColourBits() != pcWindowCanvas->GetColourBits()) || (GetAlphaBits() != pcWindowCanvas->GetAlphaBits()))
+	return IsSameFormat(pcWindowCanvas) && mpCanvasDraw->GetSolidColour(psColour);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCanvas::IsSameFormat(CCanvas* pcWindowCanvas) const
+{
+	return (GetColourFormat() == pcWindowCanvas->GetColourFormat()) && (GetColourOrder() == pcWindowCanvas->GetColourOrder()) &&
+		   (GetColourBits() == pcWindowCanvas->GetColourBits()) && (GetAlphaBits() == pcWindowCanvas->GetAlphaBits());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Says that the canvas's draw writes every pixel of its paint clip,
+// whatever was there before, so the canvas needs no native canvas of its
+// own: it is drawn straight onto the window's (IsDrawnInWindow), without
+// the copy.  For a large canvas that is drawn again at nearly every paint.
+// Nothing is kept of what it drew, so it is also drawn again when only
+// what is over it changed, and ReadPixels has nothing to read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCanvas::SetDrawnInWindow(bool bDrawnInWindow)
+{
+	if (mbDrawnInWindow != bDrawnInWindow)
+	{
+		mbDrawnInWindow = bDrawnInWindow;
+		Invalidate();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the canvas is drawn straight onto pcWindowCanvas: it was asked
+// to be (SetDrawnInWindow), is opaque and in the window's format, and its
+// draw keeps to a paint clip, or it would draw over its neighbours.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCanvas::IsDrawnInWindow(CCanvas* pcWindowCanvas)
+{
+	if (!mbDrawnInWindow || mbTransparent || mpCanvasDraw.IsNull() || (pcWindowCanvas == this) || (pcWindowCanvas == NULL))
 	{
 		return false;
 	}
-	return mpCanvasDraw->GetSolidColour(psColour);
+	return IsSameFormat(pcWindowCanvas) && mpCanvasDraw->CanDrawPart(this);
 }
 
 
@@ -711,7 +827,8 @@ void CCanvas::GetDrawableBounds(CInt32Rect* pcDest)
 	pcDest->Init(0, 0, msNativeSize.x, msNativeSize.y);
 	if (mbPaintClipped)
 	{
-		cClip.Init(mcPaintClip.GetLeft() - msNativeOrigin.x, mcPaintClip.GetTop() - msNativeOrigin.y, mcPaintClip.GetRight() - msNativeOrigin.x, mcPaintClip.GetBottom() - msNativeOrigin.y);
+		cClip.Init(&mcPaintClip);
+		cClip.Move(-msNativeOrigin.x, -msNativeOrigin.y);
 		pcDest->ClipTo(&cClip);
 	}
 }

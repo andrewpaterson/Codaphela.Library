@@ -114,6 +114,7 @@ protected:
 	ARGB32						msCaretColour;
 	bool						mbCaretPainted;  //The caret's place was kept by the last paint: blinking only changes it.
 	CDamageArea					mcDamage;  //What must be drawn again at the next paint, see AddDamage.
+	CInt32Rect					mcCovered;  //While it is painted, where a canvas drawn straight onto the window's hides its background (CCanvas::IsDrawnInWindow).
 	CDamageArea					mcPaintedDamage;  //What changed for the last paint, whether or not all of the window was drawn.
 	bool						mbPartialRedraw;  //Paints draw only what was damaged, see SetPartialRedraw.
 	bool						mbVerifyRedraw;  //Each partial paint is checked against drawing all of the window, see SetVerifyRedraw.
@@ -172,6 +173,8 @@ public:
 	void						RequestPaint(void);
 	bool						IsPaintRequested(void) const;
 	CDamageArea*				GetPaintedDamage(void);
+	void						SetCovered(CInt32Rect* pcArea);
+	bool						IsCovered(CInt32Rect* pcArea);
 	static void					SetDefaultRedraw(bool bPartialRedraw, bool bVerifyRedraw);
 	static size					GetTotalRedrawMismatches(void);
 	void						SetPartialRedraw(bool bPartialRedraw);
