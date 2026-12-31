@@ -132,6 +132,7 @@ public:
 	virtual bool		CanSeekOut(uint16 uiWho, uint16 uiOther);
 	virtual void		FindWant(uint16 uiWho, SWant* psWant);
 	void				FindWantOf(uint16 uiWho, SWant* psWant);
+	void				Decide(uint16 uiWho);
 
 protected:
 	virtual void		PassMinute(uint16 uiWho);
@@ -146,7 +147,6 @@ protected:
 	bool				IsOutOfDate(uint16 uiWho, const STurn* psTurn);
 	void				InitUnsavedTurns(void);
 	void				MakeChoosers(void);
-	void				Decide(uint16 uiWho);
 	void				Act(uint16 uiWho, SWant* psWant);
 	bool				Begin(uint16 uiWho, const SWant* psWant);
 	bool				Reconsider(uint16 uiWho);

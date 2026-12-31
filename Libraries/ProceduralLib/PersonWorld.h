@@ -1173,6 +1173,8 @@ public:
 
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
+	void				DressFirst(uint16 uiWho, SWant* psWant);
+	bool				IsFreeToGo(uint16 uiWho);
 
 protected:
 	bool				StartTurn(uint16 uiWho) override;
@@ -1265,7 +1267,6 @@ protected:
 	bool				TakeCar(SCrime* psCrime);
 	void				PassMove(SCase* psCase);
 	bool				BeginMove(SCase* psCase);
-	bool				IsFreeToGo(uint16 uiWho);
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
@@ -1318,7 +1319,6 @@ protected:
 	bool				ThrowOut(uint16 uiWho);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
-	void				DressFirst(uint16 uiWho, SWant* psWant);
 	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);
 	void				Claim(uint16 uiWho);
 
