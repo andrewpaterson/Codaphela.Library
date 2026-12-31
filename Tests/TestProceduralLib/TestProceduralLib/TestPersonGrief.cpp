@@ -218,13 +218,13 @@ static void TestKeepsake(void)
 	uint16					uiOf;
 
 	pWorld = MakePersonTestWorld(3);
-	pWorld->AddThing(0, TEST_WATCH, 0);
+	pWorld->GetBelongings()->Add(0, TEST_WATCH, 0);
 	pWorld->GetHouseholds()->Get(1)->iMoney = 0;
 	pWorld->GetTies()->Add(0, 4, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(1, 4, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(4, 0, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(4, 1, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
-	uiItem = pWorld->FindToPawn(0);
+	uiItem = pWorld->GetBelongings()->FindToPawn(0);
 	AssertTrue(uiItem != ITEM_NONE);
 	AssertFalse(pWorld->GetGrief()->IsKeepsake(uiItem));
 	AssertTrue(pWorld->GetLending()->FindToBorrow(4, 0, &uiOf) == uiItem);
@@ -233,7 +233,7 @@ static void TestKeepsake(void)
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(1, pWorld->GetItems()->GetOwner(uiItem));
 	AssertTrue(pWorld->GetGrief()->IsKeepsake(uiItem));
-	AssertTrue(pWorld->FindToPawn(1) == ITEM_NONE);
+	AssertTrue(pWorld->GetBelongings()->FindToPawn(1) == ITEM_NONE);
 	AssertTrue(pWorld->GetLending()->FindToBorrow(4, 1, &uiOf) == ITEM_NONE);
 	pWorld = NULL;
 	ORoot()->RemoveAll();

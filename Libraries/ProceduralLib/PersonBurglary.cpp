@@ -206,7 +206,7 @@ int32 CPersonWorld::TakeDearestOf(uint16 uiBy, uint16 uiAgainst, uint16 uiShop, 
 		uiBest = ITEM_NONE;
 		for (uiItem = mpItems->GetFirstHeld(uiHolder); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 		{
-			if (GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiSize == uiSize) && !IsBroken(uiItem) && ((uiBest == ITEM_NONE) || (GetWorth(uiItem) > GetWorth(uiBest))))
+			if (GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiSize == uiSize) && !IsBroken(uiItem) && ((uiBest == ITEM_NONE) || (GetBelongings()->GetWorth(uiItem) > GetBelongings()->GetWorth(uiBest))))
 			{
 				uiBest = uiItem;
 			}

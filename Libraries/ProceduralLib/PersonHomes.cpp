@@ -405,7 +405,7 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	uiFrom = GetPerson(uiWho)->uiHousehold;
 	uiTo = mpHouseholds->GetDwelling(uiDwelling)->uiHousehold;
 	uiTo = (uiTo == BEHAVIOUR_NONE) ? mpHouseholds->Open(uiDwelling, muiNow) : uiTo;
-	AddThingHolders(uiTo);
+	GetBelongings()->AddHolders(uiTo);
 	psFrom = mpHouseholds->Get(uiFrom);
 	iSharers = CountSharers(uiWho);
 	for (uiOther = psFrom->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = uiNext)

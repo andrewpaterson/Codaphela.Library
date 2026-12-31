@@ -69,7 +69,7 @@ static Ptr<CPersonTestWorld> MakeLawWorld(uint32 uiSeed, uint8 uiWeapon, bool bE
 	pWorld->SetPlace(2, sPlace);
 	if (uiWeapon != WE_None)
 	{
-		AssertTrue(pWorld->AddThing(pWorld->GetPerson(LAW_SUSPECT)->uiHousehold, (uint8)(TEST_PIPE + uiWeapon - WE_Pipe), LAW_SUSPECT));
+		AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(LAW_SUSPECT)->uiHousehold, (uint8)(TEST_PIPE + uiWeapon - WE_Pipe), LAW_SUSPECT));
 	}
 	return pWorld;
 }

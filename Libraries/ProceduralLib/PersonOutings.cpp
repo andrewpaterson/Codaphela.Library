@@ -192,7 +192,7 @@ void CPersonWorld::WantThing(uint16 uiWho, SWant* psWant)
 {
 	bool	bGift;
 
-	if (!IsTimeToBuy(uiWho))
+	if (!GetBelongings()->IsTimeToBuy(uiWho))
 	{
 		return;
 	}
@@ -228,7 +228,7 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	uiHousehold = GetPerson(uiWho)->uiHousehold;
-	uiPledge = (psHousehold->uiWeeksOwed == 0) ? FindToRedeem(uiHousehold) : ITEM_NONE;
+	uiPledge = (psHousehold->uiWeeksOwed == 0) ? GetBelongings()->FindToRedeem(uiHousehold) : ITEM_NONE;
 	if (uiPledge != ITEM_NONE)
 	{
 		WantOffer(uiWho, PTA_Redeem, REDEEM_STRENGTH, BL_Duty, PDU_Money, psWant);
@@ -237,7 +237,7 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 	{
 		WantThing(uiWho, psWant);
 	}
-	else if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Pawn) || (FindToPawn(uiWho) != ITEM_NONE))
+	else if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Pawn) || (GetBelongings()->FindToPawn(uiWho) != ITEM_NONE))
 	{
 		WantOffer(uiWho, PTA_Pawn, MONEY_STRENGTH, BL_Duty, PDU_Money, psWant);
 	}

@@ -155,6 +155,7 @@ void CPersonWorld::NewTopics(void)
 	mpcGrief = (mpcGrief == NULL) ? NewMalloc<CPersonGrief>() : mpcGrief;
 	mpcLosing = (mpcLosing == NULL) ? NewMalloc<CPersonLosing>() : mpcLosing;
 	mpcCouples = (mpcCouples == NULL) ? NewMalloc<CPersonCouples>() : mpcCouples;
+	mpcBelongings = (mpcBelongings == NULL) ? NewMalloc<CPersonBelongings>() : mpcBelongings;
 }
 
 
@@ -176,6 +177,7 @@ void CPersonWorld::MakeTopics(void)
 	mpcGrief->Init(this);
 	mpcLosing->Init(this);
 	mpcCouples->Init(this);
+	mpcBelongings->Init(this);
 }
 
 
@@ -186,6 +188,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcBelongings);
 	SafeKill(mpcCouples);
 	SafeKill(mpcLosing);
 	SafeKill(mpcGrief);
@@ -270,6 +273,7 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcGrief);
 	U_Pointer(mpcLosing);
 	U_Pointer(mpcCouples);
+	U_Pointer(mpcBelongings);
 	M_Pointer(mpHouseholds);
 }
 
@@ -341,6 +345,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonBelongings* CPersonWorld::GetBelongings(void) { return mpcBelongings; }
 CPersonCouples* CPersonWorld::GetCouples(void) { return mpcCouples; }
 CPersonLosing* CPersonWorld::GetLosing(void) { return mpcLosing; }
 CPersonGrief* CPersonWorld::GetGrief(void) { return mpcGrief; }
@@ -401,7 +406,7 @@ uint16 CPersonWorld::AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeo
 
 	uiHousehold = mpHouseholds->Add(uiDwelling, uiFirst, uiPeople, iMoney);
 	mpHouseholds->Get(uiHousehold)->uiLooked = (uint8)(uiHousehold % BUY_DAYS);
-	AddThingHolders(uiHousehold);
+	GetBelongings()->AddHolders(uiHousehold);
 	for (ui = 0; ui < uiPeople; ui++)
 	{
 		GetPerson((uint16)(uiFirst + ui))->uiHousehold = uiHousehold;
@@ -518,7 +523,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 			MoneyMoved(uiHousehold, uiWho, PENSION, MW_City);
 		}
 	}
-	SellPledges(uiHousehold);
+	GetBelongings()->SellPledges(uiHousehold);
 	Repay(uiHousehold);
 	if ((psHousehold->iMoney < (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent) && (psHousehold->uiWeeksOwed != 0))
 	{
@@ -1572,7 +1577,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		}
 		if ((psStep->uiAct >= PAC_FetchThing) && (psStep->uiAct <= PAC_PutAway))
 		{
-			return DoBelongings(uiWho, psStep);
+			return GetBelongings()->Do(uiWho, psStep);
 		}
 		if ((psStep->uiAct >= PAC_TakeFind) && (psStep->uiAct <= PAC_ThrowOut))
 		{
@@ -1830,7 +1835,7 @@ void CPersonWorld::Drop(uint16 uiWho)
 	{
 		if (mpItems->GetKind(uiItem) == PIT_Valuable)
 		{
-			PutAway(uiWho);
+			GetBelongings()->PutAway(uiWho);
 		}
 		else if (IsHome(uiWho) && ((psHousehold->uiLitter == 0) || psHousehold->sLitter.Is(GetPlace(uiWho))))
 		{
@@ -2247,3 +2252,129 @@ void CPersonWorld::SpendTime(uint16 uiWho, uint16 uiOther)
 	GetGrief()->Ease(uiOther, 1);
 	GetCouples()->ThinkOfAsking(uiWho, uiOther);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of the kinds of thing that the town has.  False if there isn't one of that number.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it's something that they'd want for themself, or for their home if it isn't one person's, if they haven't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsThingFor(uint16 uiWho, uint8 uiThing)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The holder of what the shop there has to sell, or ITEM_NONE.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindShelf(SPlace sPlace)
+{
+	return ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a household owns that's at home isn't what it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::ThingsChanged(uint16 uiHousehold)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a household's car costs it each week, whether they'd be better without it, and whether they've the money for one that they need.
+// Here nobody has any.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetCarCost(uint16 uiHousehold) { return 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsCarToSell(uint16 uiHousehold) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsTimeToBuyCar(uint16 uiHousehold) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At the dealer's that they're at.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::SellCar(uint16 uiWho) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsCarToFetch(uint16 uiHousehold) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::TakeCarBack(uint16 uiWho) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::BuyCar(uint16 uiWho) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nobody's left in it, and whoever was the last has taken all there was into the other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::HouseholdEmptied(uint16 uiHousehold, uint16 uiInto)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing breaks unless the town says what does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsBroken(uint32) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::Mend(uint16) { return false; }

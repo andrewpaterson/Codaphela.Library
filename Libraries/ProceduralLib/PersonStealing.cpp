@@ -444,7 +444,7 @@ bool CPersonWorld::SellStolen(uint16 uiWho)
 		psStolen = masStolen.Get(ui);
 		if ((psStolen->uiBy == uiWho) && mpItems->IsItem(psStolen->uiItem) && (mpItems->GetWhere(psStolen->uiItem) == IW_Carried) && (mpItems->GetWhose(psStolen->uiItem) == uiWho))
 		{
-			uiGets = (uint16)(GetWorth(psStolen->uiItem) / SOLD_FOR);
+			uiGets = (uint16)(GetBelongings()->GetWorth(psStolen->uiItem) / SOLD_FOR);
 			if ((uiShelf == ITEM_NONE) || !mpItems->PutIn(psStolen->uiItem, uiShelf))
 			{
 				return false;

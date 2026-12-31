@@ -41,7 +41,7 @@ static Ptr<CPersonTestWorld> MakeArmedWorld(uint32 uiSeed, uint8 uiWeapon, uint1
 	}
 	if (uiWeapon != WE_None)
 	{
-		AssertTrue(pWorld->AddThing(pWorld->GetPerson(4)->uiHousehold, (uint8)(TEST_PIPE + uiWeapon - WE_Pipe), 4));
+		AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(4)->uiHousehold, (uint8)(TEST_PIPE + uiWeapon - WE_Pipe), 4));
 	}
 	return pWorld;
 }
@@ -58,13 +58,13 @@ static void TestWhoIsArmed(void)
 
 	pWorld = MakeArmedWorld(3, WE_Knife, 0);
 	AssertInt(WE_Knife, pWorld->GetWeapon(4));
-	AssertTrue(pWorld->AddThing(pWorld->GetPerson(4)->uiHousehold, TEST_PIPE, 4));
+	AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(4)->uiHousehold, TEST_PIPE, 4));
 	AssertInt(WE_Knife, pWorld->GetWeapon(4));
-	AssertTrue(pWorld->AddThing(pWorld->GetPerson(4)->uiHousehold, TEST_PIPE + WE_Shotgun - WE_Pipe, 4));
+	AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(4)->uiHousehold, TEST_PIPE + WE_Shotgun - WE_Pipe, 4));
 	AssertInt(WE_Shotgun, pWorld->GetWeapon(4));
 	AssertInt(WE_None, pWorld->GetWeapon(0));
 
-	AssertTrue(pWorld->AddThing(pWorld->GetPerson(2)->uiHousehold, TEST_PIPE + WE_Pistol - WE_Pipe, 2));
+	AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(2)->uiHousehold, TEST_PIPE + WE_Pistol - WE_Pipe, 2));
 	AssertInt(WE_None, pWorld->GetWeapon(2));
 	AssertInt(WE_None, pWorld->GetWeapon(0));
 	ORoot()->RemoveAll();
@@ -392,7 +392,7 @@ static SArmsSeen RobOften(uint8 uiWeapon, uint8 uiTheirs)
 		pWorld->GetCreature(0)->uiScales = SetScaleSide(0, CSC_Bold, SS_First);
 		if (uiTheirs != WE_None)
 		{
-			AssertTrue(pWorld->AddThing(pWorld->GetPerson(0)->uiHousehold, (uint8)(TEST_PIPE + uiTheirs - WE_Pipe), 0));
+			AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(0)->uiHousehold, (uint8)(TEST_PIPE + uiTheirs - WE_Pipe), 0));
 		}
 		sCrime.Init(CRM_Mugging);
 		sCrime.uiWho = 4;
@@ -453,7 +453,7 @@ static void TestRobberTurned(void)
 	{
 		pWorld = MakeArmedWorld(uiSeed, WE_Knife, 0);
 		pWorld->GetCreature(0)->uiScales = SetScaleSide(0, CSC_Bold, SS_First);
-		AssertTrue(pWorld->AddThing(pWorld->GetPerson(0)->uiHousehold, (uint8)(TEST_PIPE + WE_Shotgun - WE_Pipe), 0));
+		AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(0)->uiHousehold, (uint8)(TEST_PIPE + WE_Shotgun - WE_Pipe), 0));
 		sCrime.Init(CRM_Mugging);
 		sCrime.uiWho = 4;
 		sCrime.uiAgainst = 0;

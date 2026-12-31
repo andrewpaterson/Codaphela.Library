@@ -297,7 +297,7 @@ bool CPersonLosing::WouldTake(uint16 uiWho, uint32 uiItem)
 	{
 		return true;
 	}
-	uiHas = mpcWorld->GetThingsOf(uiHousehold, ITEM_NO_OWNER) | mpcWorld->GetThingsOf(uiHousehold, uiWho);
+	uiHas = mpcWorld->GetBelongings()->GetOf(uiHousehold, ITEM_NO_OWNER) | mpcWorld->GetBelongings()->GetOf(uiHousehold, uiWho);
 	return (uiHas & ((uint64)1 << uiThing)) == 0;
 }
 

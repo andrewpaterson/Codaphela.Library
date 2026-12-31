@@ -81,7 +81,7 @@ static void TestDyingAlone(void)
 	uint16					uiDays;
 
 	pWorld = MakePersonTestWorld(3);
-	AssertTrue(pWorld->AddThing(1, TEST_RADIO, 4));
+	AssertTrue(pWorld->GetBelongings()->Add(1, TEST_RADIO, 4));
 	pWorld->GetTies()->Add(5, 4, PTI_Friend, 50, CTR_TimeTogether, 0);
 	AssertTrue(pWorld->GetHurt()->GoDown(4, HB_Fall));
 	AssertFalse(pWorld->GetHurt()->GoDown(4, HB_Fall));
@@ -238,7 +238,7 @@ static void TestOrphans(bool bFriend)
 	pcHouseholds = pWorld->GetHouseholds();
 	pWorld->muiStation = 90;
 	pWorld->GetCouples()->Add(0, 1, CU_Together);
-	pWorld->AddThing(0, TEST_WATCH, 0);
+	pWorld->GetBelongings()->Add(0, TEST_WATCH, 0);
 	if (bFriend)
 	{
 		pWorld->GetTies()->Add(2, 5, PTI_Friend, 20, CTR_TimeTogether, 0);
@@ -250,7 +250,7 @@ static void TestOrphans(bool bFriend)
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(3, pcHouseholds->Get(0)->uiPeople);
 	AssertPointer(NULL, pWorld->GetCouples()->Find(1));
-	AssertTrue(pWorld->GetThingsOf(0, 1) == (1 << TEST_WATCH));
+	AssertTrue(pWorld->GetBelongings()->GetOf(0, 1) == (1 << TEST_WATCH));
 	AssertInt(0, CountWrong(&pWorld));
 
 	pWorld->GetHurt()->GoDown(1, HB_Illness);
@@ -264,7 +264,7 @@ static void TestOrphans(bool bFriend)
 		AssertInt(1, pWorld->GetPerson(3)->uiHousehold);
 		AssertInt(CTI_Family, pWorld->GetTies()->Find(4, 3)->uiKind);
 		AssertTrue(pcHouseholds->Get(1)->iMoney > iMoney - 100);
-		AssertTrue((pWorld->GetThings(1) & (1 << TEST_WATCH)) != 0);
+		AssertTrue((pWorld->GetBelongings()->Get(1) & (1 << TEST_WATCH)) != 0);
 	}
 	else
 	{
@@ -296,7 +296,7 @@ static void TestLeavingToFamily(void)
 
 	pWorld = MakePersonTestWorld(3);
 	pcHouseholds = pWorld->GetHouseholds();
-	pWorld->AddThing(1, TEST_PIANO);
+	pWorld->GetBelongings()->Add(1, TEST_PIANO);
 	pWorld->GetTies()->Add(4, 5, CTI_Family, 40, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(5, 4, CTI_Family, 40, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(4, 0, PTI_IsOwed, 40, PTR_Favour, 0);
@@ -307,7 +307,7 @@ static void TestLeavingToFamily(void)
 	AssertTrue(pWorld->IsDead(4));
 	AssertInt(BEHAVIOUR_NONE, pcHouseholds->GetDwelling(1)->uiHousehold);
 	AssertTrue(pcHouseholds->Get(2)->iMoney > iMoney - 60);
-	AssertTrue((pWorld->GetThings(2) & (1 << TEST_PIANO)) != 0);
+	AssertTrue((pWorld->GetBelongings()->Get(2) & (1 << TEST_PIANO)) != 0);
 	AssertInt(PTI_Friend, pWorld->GetTies()->Find(0, 4)->uiKind);
 	AssertInt(0, (int)pWorld->GetLosing()->Num());
 	pWorld = NULL;

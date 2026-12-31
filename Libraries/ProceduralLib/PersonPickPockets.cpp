@@ -145,7 +145,7 @@ bool CPersonWorld::PocketThing(uint16 uiWho, uint16 uiFrom)
 	{
 		return false;
 	}
-	AddThingHolders(GetPerson(uiWho)->uiHousehold);
+	GetBelongings()->AddHolders(GetPerson(uiWho)->uiHousehold);
 	if (!mpItems->PutIn(uiItem, GetHouseholdOf(uiWho)->uiThings))
 	{
 		return false;

@@ -38,9 +38,9 @@ static Ptr<CPersonTestWorld> MakePickWorld(uint32 uiSeed)
 	pWorld->SetPlace(PICK_THIEF, sStreet);
 	pWorld->GetHouseholds()->SetPocket(PICK_FROM, PICK_POCKET);
 	uiHousehold = pWorld->GetPerson(PICK_FROM)->uiHousehold;
-	AssertTrue(pWorld->AddThing(uiHousehold, PICK_KNIFE, PICK_FROM));
-	AssertTrue(pWorld->AddThing(uiHousehold, TEST_WATCH, PICK_FROM));
-	AssertTrue(pWorld->AddThing(uiHousehold, PICK_PISTOL, PICK_FROM));
+	AssertTrue(pWorld->GetBelongings()->Add(uiHousehold, PICK_KNIFE, PICK_FROM));
+	AssertTrue(pWorld->GetBelongings()->Add(uiHousehold, TEST_WATCH, PICK_FROM));
+	AssertTrue(pWorld->GetBelongings()->Add(uiHousehold, PICK_PISTOL, PICK_FROM));
 	return pWorld;
 }
 

@@ -257,7 +257,7 @@ void CPersonWorld::HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 	psTo->uiDebt = (uint16)(psTo->uiDebt + uiDebt);
 	psFrom->uiCareOwed = (uint16)(psFrom->uiCareOwed - uiCare);
 	psTo->uiCareOwed = (uint16)(psTo->uiCareOwed + uiCare);
-	ShareThings(uiFrom, uiTo, iSharers);
+	GetBelongings()->Share(uiFrom, uiTo, iSharers);
 }
 
 
@@ -354,7 +354,7 @@ void CPersonWorld::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 		}
 		else if ((mpItems->GetOwner(uiItem) == uiWho) && (uiHeir != BEHAVIOUR_NONE) && (GetPerson(uiHeir)->uiHousehold != uiHousehold))
 		{
-			AddThingHolders(GetPerson(uiHeir)->uiHousehold);
+			GetBelongings()->AddHolders(GetPerson(uiHeir)->uiHousehold);
 			mpItems->PutIn(uiItem, GetHouseholdOf(uiHeir)->uiThings);
 		}
 	}
@@ -391,7 +391,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 	GetPrison()->ForgetLeftHome(uiHousehold);
 	if (uiInto != BEHAVIOUR_NONE)
 	{
-		AddThingHolders(uiInto);
+		GetBelongings()->AddHolders(uiInto);
 		HandOver(uiHousehold, uiInto, 1);
 		mpHouseholds->Close(uiHousehold);
 		return;
@@ -409,7 +409,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 			uiOut++;
 			continue;
 		}
-		iSold += GetWorth(uiItem) / SOLD_FOR_PART;
+		iSold += GetBelongings()->GetWorth(uiItem) / SOLD_FOR_PART;
 		mpItems->Remove(uiItem);
 	}
 	for (uiItem = (psHousehold->uiPledged != ITEM_NONE) ? mpItems->GetFirstHeld(psHousehold->uiPledged) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)

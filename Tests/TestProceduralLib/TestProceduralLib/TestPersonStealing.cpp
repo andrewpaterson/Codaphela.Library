@@ -134,14 +134,14 @@ static void TestFromAShop(void)
 		if (bBack)
 		{
 			AssertTrue(pWorld->FindStolen(uiWatch) == NULL);
-			AssertInt(THD_Owned, pWorld->GetHeldHow(uiWatch));
+			AssertInt(THD_Owned, pWorld->GetBelongings()->GetHeldHow(uiWatch));
 		}
 		else
 		{
 			AssertTrue(pWorld->FindStolen(uiWatch) != NULL);
 			AssertInt(STEAL_SHOP, pWorld->FindStolen(uiWatch)->uiShop);
 			AssertInt(STEAL_THIEF, pWorld->FindStolen(uiWatch)->uiBy);
-			AssertInt(THD_Stolen, pWorld->GetHeldHow(uiWatch));
+			AssertInt(THD_Stolen, pWorld->GetBelongings()->GetHeldHow(uiWatch));
 			AssertInt((int)pWorld->GetHouseholdOf(STEAL_THIEF)->uiThings, (int)pWorld->GetItems()->GetWhose(uiWatch));
 		}
 		if (pWorld->NumCases() > 0)
@@ -307,11 +307,11 @@ static void TestForgotten(void)
 	pWorld->AddStolen(uiWatch, STEAL_THIEF, STEAL_KEEPER, BEHAVIOUR_NONE);
 	pWorld->PassStolen();
 	AssertInt(STEAL_KEEPER, pWorld->GetItems()->GetOwner(uiWatch));
-	AssertInt(THD_Stolen, pWorld->GetHeldHow(uiWatch));
+	AssertInt(THD_Stolen, pWorld->GetBelongings()->GetHeldHow(uiWatch));
 	pWorld->FindStolen(uiWatch)->uiDay = (uint16)(pWorld->GetDay() - 60);
 	pWorld->PassStolen();
 	AssertInt(STEAL_THIEF, pWorld->GetItems()->GetOwner(uiWatch));
-	AssertInt(THD_Owned, pWorld->GetHeldHow(uiWatch));
+	AssertInt(THD_Owned, pWorld->GetBelongings()->GetHeldHow(uiWatch));
 	ORoot()->RemoveAll();
 }
 

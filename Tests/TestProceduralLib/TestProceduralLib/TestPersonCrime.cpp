@@ -164,7 +164,7 @@ static void TestMugging(void)
 		pWorld = MakeCrimeWorld(uiSeed);
 		pWorld->GetHouseholds()->SetPocket(0, 100);
 		iBoth = pWorld->GetHouseholdOf(0)->iMoney + pWorld->GetHouseholdOf(4)->iMoney;
-		AssertTrue(pWorld->AddThing(pWorld->GetPerson(0)->uiHousehold, TEST_WATCH, 0));
+		AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(0)->uiHousehold, TEST_WATCH, 0));
 		uiWatch = pWorld->GetItems()->GetFirstHeld(pWorld->GetHouseholdOf(0)->uiThings);
 		BeginMugging(&pWorld);
 		AssertInt(1, (int)pWorld->NumCrimes());

@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_WORLD_H__
 #include "BehaviourTimetable.h"
 #include "CreatureWorld.h"
+#include "PersonBelongings.h"
 #include "PersonCouples.h"
 #include "PersonFeuds.h"
 #include "PersonFights.h"
@@ -518,21 +519,6 @@ enum EMoneyWith
 };
 
 
-//How somebody comes to have a thing.
-enum EThingHeld
-{
-	THD_Owned,		//They own it, or their home does.
-	THD_Anothers,	//They found it and kept it: it's somebody else's.
-	THD_Stolen,		//The same, and it was taken from them or from a shop.
-	THD_Pawned,		//It's still its owner's.
-	THD_Lost,		//It lies somewhere, and somebody owns it.
-	THD_HandedIn,	//To the police, who keep it for them.
-	THD_Nobodys,	//It lies somewhere for whoever takes it.
-	THD_Lent,		//Its owner lent it to them, or it's a present that they haven't given yet.
-	THD_Num,
-};
-
-
 //Somebody who died here.  Their number may be somebody else's by now.
 struct SDead
 {
@@ -583,6 +569,7 @@ protected:
 	CPersonGrief*				mpcGrief;
 	CPersonLosing*				mpcLosing;
 	CPersonCouples*				mpcCouples;
+	CPersonBelongings*			mpcBelongings;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -604,6 +591,7 @@ public:
 	CPersonGrief*		GetGrief(void);
 	CPersonLosing*		GetLosing(void);
 	CPersonCouples*		GetCouples(void);
+	CPersonBelongings*	GetBelongings(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -784,13 +772,6 @@ public:
 	bool				IsOnDuty(uint16 uiWho);
 
 	uint16				GetDaysToBirthday(uint16 uiWho);
-	EThingHeld			GetHeldHow(uint32 uiItem);
-
-	uint64				GetThings(uint16 uiHousehold);
-	uint64				GetThingsOf(uint16 uiHousehold, uint16 uiOwner);
-	bool				AddThing(uint16 uiHousehold, uint8 uiThing, uint16 uiOwner = ITEM_NO_OWNER);
-	uint16				GetWorth(uint32 uiItem);
-	uint16				GetPledgeCost(uint32 uiItem);
 
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
@@ -807,8 +788,6 @@ public:
 	void				KeepTo(uint16 uiWho, uint16 uiTask);
 	void				Die(SHurt* psHurt);
 	void				GoForGood(uint16 uiWho);
-	int32				GetToSpend(uint16 uiHousehold, bool bGift);
-	bool				IsThingWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int32 iMost);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	bool				Threaten(uint16 uiWho, uint16 uiOther);
 	bool				UseWeapon(uint16 uiWho, uint16 uiOn);
@@ -831,6 +810,8 @@ public:
 	bool				IsChildOf(uint16 uiChild, uint16 uiWho);
 	int32				GetShare(uint16 uiWho);
 	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
+	void				DropStolen(uint32 uiItem);
+	uint32				FindLoot(uint16 uiWho);
 
 protected:
 	virtual void		NewTopics(void);
@@ -894,22 +875,8 @@ protected:
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
-	bool				DoBelongings(uint16 uiWho, const STaskStep* psStep);
-	void				AddThingHolders(uint16 uiHousehold);
-	uint32				FindToPawn(uint16 uiWho);
-	uint32				FindToRedeem(uint16 uiHousehold);
-	bool				IsTimeToBuy(uint16 uiWho);
 	void				WantThing(uint16 uiWho, SWant* psWant);
-	bool				FetchThing(uint16 uiWho);
-	bool				Pawn(uint16 uiWho);
-	bool				Redeem(uint16 uiWho);
-	bool				BuyThing(uint16 uiWho);
-	bool				PutAway(uint16 uiWho);
-	void				SellPledges(uint16 uiHousehold);
-	void				ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers);
-	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
 	void				PayDebt(uint16 uiHousehold);
-	uint32				FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost, bool bGift);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
 	void				Claim(uint16 uiWho);
@@ -979,7 +946,6 @@ protected:
 	void				ForgetCrimes(uint16 uiWho);
 
 	void				PassStolen(void);
-	void				DropStolen(uint32 uiItem);
 	uint32				FindUnderCoat(uint32 uiShelf);
 	bool				TakeUnpaid(SCrime* psCrime);
 	void				RunAfter(uint16 uiWho);
@@ -989,7 +955,6 @@ protected:
 	bool				IsAtHomeOf(uint32 uiItem, uint16 uiWho);
 	bool				IsForSale(uint32 uiItem);
 	bool				IsToSell(SStolenThing* psStolen);
-	uint32				FindLoot(uint16 uiWho);
 	bool				SellStolen(uint16 uiWho);
 	void				PutBackStolen(SStolenThing* psStolen, uint16 uiBy);
 	void				ForgetStolen(uint16 uiWho);

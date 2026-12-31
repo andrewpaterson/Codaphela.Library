@@ -928,7 +928,7 @@ uint32 CPersonGrief::FindKeepsake(uint16 uiWho)
 	uiBest = ITEM_NONE;
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && ((uiBest == ITEM_NONE) || (mpcWorld->GetWorth(uiItem) > mpcWorld->GetWorth(uiBest))))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && ((uiBest == ITEM_NONE) || (mpcWorld->GetBelongings()->GetWorth(uiItem) > mpcWorld->GetBelongings()->GetWorth(uiBest))))
 		{
 			uiBest = uiItem;
 		}

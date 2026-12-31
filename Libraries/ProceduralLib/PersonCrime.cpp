@@ -618,7 +618,7 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 	}
 	if ((psStep->uiAct == PAC_Stow) && (FindJobOf(uiWho) != NULL))
 	{
-		return Unpack(uiWho) || PutAway(uiWho);
+		return Unpack(uiWho) || GetBelongings()->PutAway(uiWho);
 	}
 	if (psCrime == NULL)
 	{
@@ -639,7 +639,7 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 	case PAC_Ransack:
 		return Ransack(psCrime);
 	case PAC_Stow:
-		return Unpack(uiWho) || PutAway(uiWho);
+		return Unpack(uiWho) || GetBelongings()->PutAway(uiWho);
 	case PAC_TakeCar:
 		return TakeCar(psCrime);
 	case PAC_Protection:

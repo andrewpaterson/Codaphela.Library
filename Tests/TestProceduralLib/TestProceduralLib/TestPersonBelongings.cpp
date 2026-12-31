@@ -21,14 +21,14 @@ static void TestThingsOwned(void)
 	{
 		psHousehold = pWorld->GetHouseholds()->Get(ui);
 		AssertTrue((psHousehold->uiThings != ITEM_NONE) && (psHousehold->uiPledged != ITEM_NONE) && (psHousehold->uiThings != psHousehold->uiPledged));
-		AssertTrue(pWorld->GetThings(ui) == 0);
+		AssertTrue(pWorld->GetBelongings()->Get(ui) == 0);
 	}
-	AssertTrue(pWorld->AddThing(1, TEST_RADIO));
-	AssertTrue(pWorld->AddThing(1, TEST_TELEVISION));
-	AssertTrue(pWorld->AddThing(1, TEST_RADIO));
+	AssertTrue(pWorld->GetBelongings()->Add(1, TEST_RADIO));
+	AssertTrue(pWorld->GetBelongings()->Add(1, TEST_TELEVISION));
+	AssertTrue(pWorld->GetBelongings()->Add(1, TEST_RADIO));
 	AssertInt(3, pWorld->muiChanges);
-	AssertTrue(pWorld->GetThings(1) == ((1 << TEST_RADIO) | (1 << TEST_TELEVISION)));
-	AssertTrue(pWorld->GetThings(0) == 0);
+	AssertTrue(pWorld->GetBelongings()->Get(1) == ((1 << TEST_RADIO) | (1 << TEST_TELEVISION)));
+	AssertTrue(pWorld->GetBelongings()->Get(0) == 0);
 	AssertInt(3, pWorld->CountHeld(pWorld->GetHouseholds()->Get(1)->uiThings, PIT_Valuable));
 	ORoot()->RemoveAll();
 }
@@ -56,9 +56,9 @@ static void TestThingsPawned(void)
 	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
 	psHousehold = pWorld->GetHouseholdOf(4);
 	pWorld->SetTime(5, 14 * 60);
-	pWorld->AddThing(uiHousehold, TEST_TELEVISION);
-	pWorld->AddThing(uiHousehold, TEST_PIANO);
-	pWorld->AddThing(uiHousehold, TEST_WATCH);
+	pWorld->GetBelongings()->Add(uiHousehold, TEST_TELEVISION);
+	pWorld->GetBelongings()->Add(uiHousehold, TEST_PIANO);
+	pWorld->GetBelongings()->Add(uiHousehold, TEST_WATCH);
 
 	psHousehold->iMoney = 100;
 	sWant.Init();
@@ -73,10 +73,10 @@ static void TestThingsPawned(void)
 	AssertTrue(BeginTask(&pWorld, 4, PTA_Pawn, uiPawn));
 	AssertTrue(PassUntilDone(&pWorld, 4, 200));
 	AssertInt(60, psHousehold->iMoney);
-	AssertTrue(pWorld->GetThings(uiHousehold) == ((1 << TEST_PIANO) | (1 << TEST_TELEVISION)));
+	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == ((1 << TEST_PIANO) | (1 << TEST_TELEVISION)));
 	uiItem = pWorld->GetItems()->GetFirstHeld(psHousehold->uiPledged);
 	AssertInt(TEST_WATCH, pWorld->GetItems()->GetState(uiItem));
-	AssertInt(75, pWorld->GetPledgeCost(uiItem));
+	AssertInt(75, pWorld->GetBelongings()->GetPledgeCost(uiItem));
 	AssertInt(5, psHousehold->uiPledgedOn);
 
 	//Nobody carries a piano there.
@@ -84,7 +84,7 @@ static void TestThingsPawned(void)
 	AssertTrue(BeginTask(&pWorld, 4, PTA_Pawn, uiPawn));
 	AssertTrue(PassUntilDone(&pWorld, 4, 200));
 	AssertInt(240, psHousehold->iMoney);
-	AssertTrue(pWorld->GetThings(uiHousehold) == (1 << TEST_PIANO));
+	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == (1 << TEST_PIANO));
 
 	//Nothing's left to pawn.
 	psHousehold->iMoney = 0;
@@ -120,7 +120,7 @@ static void TestThingsPawned(void)
 	AssertTrue(BeginTask(&pWorld, 4, PTA_Redeem, uiPawn));
 	AssertTrue(PassUntilDone(&pWorld, 4, 200));
 	AssertInt(791 - 75, psHousehold->iMoney);
-	AssertTrue(pWorld->GetThings(uiHousehold) == ((1 << TEST_PIANO) | (1 << TEST_WATCH)));
+	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == ((1 << TEST_PIANO) | (1 << TEST_WATCH)));
 	AssertInt(1, pWorld->CountHeld(psHousehold->uiPledged, PIT_Valuable));
 
 	//The other's dearer.
@@ -147,7 +147,7 @@ static void TestThingsBroughtBack(void)
 	pWorld = MakePersonTestWorld(3);
 	uiPawn = pWorld->AddOffer(PTA_Pawn, TEST_STREET, 46, NEED_NONE, 0);
 	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
-	pWorld->AddThing(uiHousehold, TEST_RADIO);
+	pWorld->GetBelongings()->Add(uiHousehold, TEST_RADIO);
 	AssertTrue(BeginTask(&pWorld, 4, PTA_Pawn, uiPawn));
 	for (ui = 0; (ui < 60) && (pWorld->GetItems()->FindCarried(4, PIT_Valuable) == ITEM_NONE); ui++)
 	{
@@ -155,14 +155,14 @@ static void TestThingsBroughtBack(void)
 		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 	}
 	AssertTrue(pWorld->GetItems()->FindCarried(4, PIT_Valuable) != ITEM_NONE);
-	AssertTrue(pWorld->GetThings(uiHousehold) == 0);
+	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == 0);
 	pWorld->NextMinute();
 	pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 	sWant.Init(PTA_SitAbout, 255, ITEM_NONE, BL_Reaction, 0, BEHAVIOUR_NONE);
 	AssertFalse(pWorld->GetSteps()->BreakIn(&pWorld, 4, &sWant));		//They see to what they've in their hands first.
 	PassUntilDone(&pWorld, 4, 200);
 	AssertTrue(pWorld->GetItems()->FindCarried(4, PIT_Valuable) == ITEM_NONE);
-	AssertTrue(pWorld->GetThings(uiHousehold) == (1 << TEST_RADIO));
+	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == (1 << TEST_RADIO));
 	AssertInt(300, pWorld->GetHouseholdOf(4)->iMoney);
 	ORoot()->RemoveAll();
 }
@@ -203,8 +203,8 @@ static void TestThingsBought(void)
 	AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
 
 	psHousehold->iMoney = 1400;
-	AssertInt(270, pWorld->GetToSpend(uiHousehold, false));
-	AssertTrue(pWorld->GetToSpend(uiHousehold, true) > 270);	//They keep less back for a present.
+	AssertInt(270, pWorld->GetBelongings()->GetToSpend(uiHousehold, false));
+	AssertTrue(pWorld->GetBelongings()->GetToSpend(uiHousehold, true) > 270);	//They keep less back for a present.
 	sWant.Init();
 	pWorld->FindMoney(4, &sWant);
 	AssertInt(PTA_BuyThing, sWant.uiTask);
@@ -212,7 +212,7 @@ static void TestThingsBought(void)
 	AssertTrue(BeginTask(&pWorld, 4, PTA_BuyThing, uiShop));
 	AssertTrue(PassUntilDone(&pWorld, 4, 200));
 	AssertInt(1400 - 240, psHousehold->iMoney);
-	AssertTrue(pWorld->GetThings(uiHousehold) == (1 << TEST_RADIO));
+	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == (1 << TEST_RADIO));
 	AssertInt(4, pWorld->CountHeld(pWorld->muiShelf, PIT_Valuable));
 	sWant.Init();
 	pWorld->FindMoney(4, &sWant);
@@ -299,7 +299,7 @@ static void TestThingsShared(void)
 	uiOld = pWorld->GetPerson(0)->uiHousehold;
 	for (uiThing = 0; uiThing < TEST_CROWN; uiThing++)
 	{
-		pWorld->AddThing(uiOld, uiThing);
+		pWorld->GetBelongings()->Add(uiOld, uiThing);
 	}
 	pWorld->GetItems()->AddHeld(PIT_Valuable, TEST_CROWN, pWorld->GetHouseholds()->Get(uiOld)->uiPledged);
 	pWorld->GetHouseholds()->Get(uiOld)->uiPledgedOn = 3;
@@ -326,7 +326,7 @@ static void TestThingsShared(void)
 	//Its number's still got somewhere for things, for the next to have it.
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->Get(uiOld)->uiDwelling);
 	AssertTrue(pWorld->GetHouseholds()->Get(uiOld)->uiThings != ITEM_NONE);
-	AssertTrue(pWorld->GetThings(uiOld) == 0);
+	AssertTrue(pWorld->GetBelongings()->Get(uiOld) == 0);
 	ORoot()->RemoveAll();
 }
 
@@ -354,13 +354,13 @@ static void TestThingsOfOnesOwn(void)
 	psOld = pWorld->GetHouseholds()->Get(uiOld);
 	AssertInt(uiOld, pWorld->GetPerson(1)->uiHousehold);
 	pWorld->SetTime(5, 14 * 60);
-	AssertTrue(pWorld->AddThing(uiOld, TEST_WATCH, 0));
-	AssertTrue(pWorld->GetThingsOf(uiOld, 0) == (1 << TEST_WATCH));
-	AssertTrue(pWorld->GetThingsOf(uiOld, 1) == 0);
-	AssertTrue(pWorld->GetThingsOf(uiOld, ITEM_NO_OWNER) == 0);
-	AssertTrue(pWorld->GetThings(uiOld) == (1 << TEST_WATCH));
-	AssertTrue(pWorld->FindToPawn(1) == ITEM_NONE);
-	AssertTrue(pWorld->FindToPawn(0) != ITEM_NONE);
+	AssertTrue(pWorld->GetBelongings()->Add(uiOld, TEST_WATCH, 0));
+	AssertTrue(pWorld->GetBelongings()->GetOf(uiOld, 0) == (1 << TEST_WATCH));
+	AssertTrue(pWorld->GetBelongings()->GetOf(uiOld, 1) == 0);
+	AssertTrue(pWorld->GetBelongings()->GetOf(uiOld, ITEM_NO_OWNER) == 0);
+	AssertTrue(pWorld->GetBelongings()->Get(uiOld) == (1 << TEST_WATCH));
+	AssertTrue(pWorld->GetBelongings()->FindToPawn(1) == ITEM_NONE);
+	AssertTrue(pWorld->GetBelongings()->FindToPawn(0) != ITEM_NONE);
 
 	//There's one in the shop for the other of them.
 	sPlace.Init(TEST_SHOP_ALONG, 0);
@@ -369,7 +369,7 @@ static void TestThingsOfOnesOwn(void)
 	psOld->iMoney = 5000;
 	AssertTrue(BeginTask(&pWorld, 1, PTA_BuyThing, uiShop));
 	AssertTrue(PassUntilDone(&pWorld, 1, 200));
-	AssertTrue(pWorld->GetThingsOf(uiOld, 1) == (1 << TEST_WATCH));
+	AssertTrue(pWorld->GetBelongings()->GetOf(uiOld, 1) == (1 << TEST_WATCH));
 	AssertInt(2, pWorld->CountHeld(psOld->uiThings, PIT_Valuable));
 	AssertInt(5000 - 120, psOld->iMoney);
 
@@ -381,13 +381,13 @@ static void TestThingsOfOnesOwn(void)
 	AssertInt(0, pWorld->GetItems()->GetOwner(uiItem));
 
 	//They part.  What's at the pawn shop stays with the other, who gets it back.
-	pWorld->AddThing(uiOld, TEST_RADIO, 0);
+	pWorld->GetBelongings()->Add(uiOld, TEST_RADIO, 0);
 	pWorld->GetCouples()->Add(0, 1, CU_Together);
 	pWorld->GetTies()->Change(2, 1, 30, CTR_TimeTogether, 0);
 	pWorld->GetCouples()->Part(pWorld->GetCouples()->Find(1));
 	AssertTrue(pWorld->GetCouples()->MoveIn(0));
-	AssertTrue(pWorld->GetThings(pWorld->GetPerson(0)->uiHousehold) == (1 << TEST_RADIO));
-	AssertTrue(pWorld->GetThings(uiOld) == (1 << TEST_WATCH));
+	AssertTrue(pWorld->GetBelongings()->Get(pWorld->GetPerson(0)->uiHousehold) == (1 << TEST_RADIO));
+	AssertTrue(pWorld->GetBelongings()->Get(uiOld) == (1 << TEST_WATCH));
 	psOld->iMoney = 5000;
 	AssertTrue(BeginTask(&pWorld, 1, PTA_Redeem, uiPawn));
 	AssertTrue(PassUntilDone(&pWorld, 1, 200));

@@ -136,7 +136,6 @@ public:
 	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
-	using CPersonWorld::FindToPawn;
 	using CPersonWorld::FindBank;
 	using CPersonWorld::FindCar;
 	using CPersonWorld::IsNeededAtHome;
@@ -149,7 +148,6 @@ public:
 	using CPersonWorld::IsJob;
 	using CPersonWorld::GetToBeReady;
 	using CPersonWorld::LookNearer;
-	using CPersonWorld::GetToSpend;
 	using CPersonWorld::FindHeir;
 	using CPersonWorld::PassCrimes;
 	using CPersonWorld::IsCrimeDue;

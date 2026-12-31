@@ -157,7 +157,7 @@ uint16 CPersonLending::FindGiftFor(uint16 uiWho)
 	uint8			uiThing;
 	int32			iMost;
 
-	iMost = mpcWorld->GetToSpend(mpcWorld->GetPerson(uiWho)->uiHousehold, true);
+	iMost = mpcWorld->GetBelongings()->GetToSpend(mpcWorld->GetPerson(uiWho)->uiHousehold, true);
 	if ((iMost <= 0) || HasLent(uiWho, true))
 	{
 		return BEHAVIOUR_NONE;
@@ -169,10 +169,10 @@ uint16 CPersonLending::FindGiftFor(uint16 uiWho)
 		{
 			continue;
 		}
-		uiHas = mpcWorld->GetThingsOf(mpcWorld->GetPerson(psTie->uiWho)->uiHousehold, ITEM_NO_OWNER) | mpcWorld->GetThingsOf(mpcWorld->GetPerson(psTie->uiWho)->uiHousehold, psTie->uiWho);
+		uiHas = mpcWorld->GetBelongings()->GetOf(mpcWorld->GetPerson(psTie->uiWho)->uiHousehold, ITEM_NO_OWNER) | mpcWorld->GetBelongings()->GetOf(mpcWorld->GetPerson(psTie->uiWho)->uiHousehold, psTie->uiWho);
 		for (uiThing = 0; uiThing < VALUABLES_MOST; uiThing++)
 		{
-			if (mpcWorld->IsThingWanted(psTie->uiWho, uiThing, uiHas, iMost))
+			if (mpcWorld->GetBelongings()->IsWanted(psTie->uiWho, uiThing, uiHas, iMost))
 			{
 				return psTie->uiWho;
 			}
@@ -247,8 +247,8 @@ uint32 CPersonLending::FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf)
 	int32			iMost;
 
 	uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
-	uiHas = mpcWorld->GetThings(uiHousehold);
-	iMost = mpcWorld->GetToSpend(uiHousehold, false);
+	uiHas = mpcWorld->GetBelongings()->Get(uiHousehold);
+	iMost = mpcWorld->GetBelongings()->GetToSpend(uiHousehold, false);
 	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 	{
 		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
@@ -260,7 +260,7 @@ uint32 CPersonLending::FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf)
 		for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(psTie->uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 		{
 			if (((mpcWorld->GetItems()->GetOwner(uiItem) == ITEM_NO_OWNER) || (mpcWorld->GetItems()->GetOwner(uiItem) == psTie->uiWho)) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiWorth <= LEND_MOST) && ((int32)sTerms.uiWorth > iMost) &&
-				mpcWorld->IsThingWanted(uiWho, mpcWorld->GetItems()->GetState(uiItem), uiHas, LEND_MOST) && (Find(uiItem) == NULL) && !mpcWorld->IsBroken(uiItem) && !mpcWorld->GetGrief()->IsKeepsake(uiItem) && (mpcWorld->GetWeaponKind(uiItem) == WE_None))
+				mpcWorld->GetBelongings()->IsWanted(uiWho, mpcWorld->GetItems()->GetState(uiItem), uiHas, LEND_MOST) && (Find(uiItem) == NULL) && !mpcWorld->IsBroken(uiItem) && !mpcWorld->GetGrief()->IsKeepsake(uiItem) && (mpcWorld->GetWeaponKind(uiItem) == WE_None))
 			{
 				*puiOf = psTie->uiWho;
 				return uiItem;

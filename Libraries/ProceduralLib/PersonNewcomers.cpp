@@ -128,7 +128,7 @@ void CPersonWorld::ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling)
 	uint8	ui;
 
 	uiHousehold = mpHouseholds->Open(uiDwelling, muiNow);
-	AddThingHolders(uiHousehold);
+	GetBelongings()->AddHolders(uiHousehold);
 	iBrought = (int32)mpHouseholds->GetDwelling(uiDwelling)->uiRent * NEWCOMERS_WEEKS + Random(NEWCOMERS_MONEY / 2, NEWCOMERS_MONEY);
 	mpHouseholds->Earn(uiHousehold, iBrought);
 	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, iBrought, MW_Elsewhere);
