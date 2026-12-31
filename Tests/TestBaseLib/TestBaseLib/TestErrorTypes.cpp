@@ -64,6 +64,29 @@ static int TestLoopContinueOnTrue(ETristate e)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whichever of the two is false, what's asked is whether both are true.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestReturnOnFalseOfTwo(bool bFirst, bool bSecond)
+{
+	ReturnOnFalse(bFirst && bSecond);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestReturnOnTrueOfTwo(bool bFirst, bool bSecond)
+{
+	ReturnOnTrue(bFirst || bSecond);
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestErrorTypesMacros(void)
@@ -80,6 +103,14 @@ void TestErrorTypesMacros(void)
 	AssertTritrue(TestReturnErrorOnErrorAndFalse(TRITRUE));
 	AssertTrierror(TestReturnErrorOnErrorAndFalse(TRIFALSE));
 	AssertTrierror(TestReturnErrorOnErrorAndFalse(TRIERROR));
+
+	AssertTrue(TestReturnOnFalseOfTwo(true, true));
+	AssertFalse(TestReturnOnFalseOfTwo(true, false));
+	AssertFalse(TestReturnOnFalseOfTwo(false, true));
+	AssertFalse(TestReturnOnFalseOfTwo(false, false));
+	AssertTrue(TestReturnOnTrueOfTwo(true, false));
+	AssertTrue(TestReturnOnTrueOfTwo(false, true));
+	AssertFalse(TestReturnOnTrueOfTwo(false, false));
 
 	AssertInt(3, TestLoopBreakOnFalse(TRITRUE));
 	AssertInt(0, TestLoopBreakOnFalse(TRIFALSE));
