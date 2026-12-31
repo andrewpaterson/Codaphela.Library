@@ -492,7 +492,7 @@ void CCreatureWorld::Act(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	if (mcSteps.BreakIn(uiWho, psWant) && Begin(uiWho, psWant) && (psWant->uiTask == CTA_Tend) && (psWant->sReason.uiWho != BEHAVIOUR_NONE))
+	if (BeginNow(uiWho, psWant) && (psWant->uiTask == CTA_Tend) && (psWant->sReason.uiWho != BEHAVIOUR_NONE))
 	{
 		GetCreature(psWant->sReason.uiWho)->uiTended = (uint16)(muiNow + CREATURE_TENDED);
 	}
@@ -521,7 +521,7 @@ bool CCreatureWorld::Begin(uint16 uiWho, const SWant* psWant)
 // They turn to it from whatever they're at.  False if that's stronger, or there's something they've to put down first.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCreatureWorld::BeginNow(uint16 uiWho, const SWant* psWant) { return mcSteps.BreakIn(uiWho, psWant) && mcSteps.Begin(uiWho, psWant); }
+bool CCreatureWorld::BeginNow(uint16 uiWho, const SWant* psWant) { return mcSteps.BreakIn(uiWho, psWant) && Begin(uiWho, psWant); }
 
 
 //////////////////////////////////////////////////////////////////////////
