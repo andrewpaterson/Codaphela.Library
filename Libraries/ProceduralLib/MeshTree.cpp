@@ -24,6 +24,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SolidStems.h"
 #include "TreeSpecies.h"
+#include "GeneratorRandom.h"
 #include "MeshTree.h"
 
 
@@ -31,14 +32,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_TREE_CELL			1.4f	//The solid's smallest cell, in the radius of its thinnest stem.
 #define MESH_TREE_ROOT_REACH	4.0f	//How far roots go out, in the trunk's radii.
 #define MESH_TREE_PLACES		12		//How many places are tried for each tree of a stand.
-
-
-//What a random number is for (GeneratorRandom).
-enum EMeshTreeRandom
-{
-	MTR_PlaceAround = 1200,
-	MTR_PlaceOut,
-};
 
 
 static const char* gaszMeshTreeSlots[PSL_NumSlots] = { "Bark", "Leaf", "Petal", "Centre" };

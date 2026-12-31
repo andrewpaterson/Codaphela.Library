@@ -20,18 +20,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "MeshGenerator.h"
+#include "GeneratorRandom.h"
 #include "SolidStems.h"
 
 
 #define SOLID_STEMS_SPREAD	20.0f	//How far apart stems are read, each way.
 #define SOLID_STEMS_DOWN	(-0.9999f)
-
-
-//What a random number is for (GeneratorRandom).
-enum ESolidStemsRandom
-{
-	SSR_Apart = 1200,
-};
 
 
 //////////////////////////////////////////////////////////////////////////

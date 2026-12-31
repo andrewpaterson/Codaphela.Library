@@ -24,6 +24,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "MeshGenerator.h"
+#include "GeneratorRandom.h"
 #include "ShapeRock.h"
 
 
@@ -36,16 +37,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SHAPE_ROCK_SLOPE		4.3f	//The noise's steepest, to a unit across.
 #define SHAPE_ROCK_OCTAVES		5
 #define SHAPE_ROCK_NEAR			(1e-4f)	//Of a unit block: a corner this far outside a plane is on it.
-
-
-//What a rock's random numbers are for (GeneratorRandom).
-enum EShapeRockRandom
-{
-	SRR_Narrow,
-	SRR_Tilt,
-	SRR_Cut,
-	SRR_CutDepth,
-};
 
 
 //////////////////////////////////////////////////////////////////////////

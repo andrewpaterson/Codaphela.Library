@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FloatHelper.h"
 #include "BaseLib/Numbers.h"
 #include "MeshGenerator.h"
+#include "GeneratorRandom.h"
 #include "Leaf.h"
 
 
@@ -32,16 +33,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define LEAF_LEAFLET_WIDE	0.8f	//Half of how much of the room each leaflet has it fills, on either side,
 #define LEAF_SHORTEST		0.35f	//and at most this share of how far out it goes, so it's longer than wide.
 #define LEAF_STRAIGHT		0.001f	//Radians: one bent less is straight.
-
-
-//What a leaf's random numbers are for.
-enum ELeafRandom
-{
-	LRN_Width = 200,
-	LRN_Depth,
-	LRN_Fold,
-	LRN_Curl,
-};
 
 
 void SLeaf::Init(void)

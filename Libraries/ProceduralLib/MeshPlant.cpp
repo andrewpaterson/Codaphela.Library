@@ -25,6 +25,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshEditor.h"
 #include "PlantKinds.h"
 #include "Stems.h"
+#include "GeneratorRandom.h"
 #include "MeshPlant.h"
 
 
@@ -36,28 +37,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_PLANT_STALK_ROWS		3
 #define MESH_PLANT_FLOWER_SEED		7919	//The petals' variants aren't the leaves'.
 #define MESH_PLANT_FACE_IN			0.3f	//How far a leaf's face is turned from up towards its stem, so an upright one curls outwards.
-
-
-//What a random number is for (GeneratorRandom).
-enum EMeshPlantRandom
-{
-	MPR_Around = 3000,
-	MPR_Out,
-	MPR_Lean,
-	MPR_Length,
-	MPR_LeafStart,
-	MPR_LeafTurn,
-	MPR_LeafAngle,
-	MPR_LeafSize,
-	MPR_LeafDroop,
-	MPR_LeafVariant,
-	MPR_LeafKept,
-	MPR_FlowerTurn,
-	MPR_FlowerAngle,
-	MPR_FlowerSize,
-	MPR_FlowerVariant,
-	MPR_FlowerKept,
-};
 
 
 static const char* gaszMeshPlantSlots[MPL_NumSlots] = { "Stem", "Leaf", "Petal", "Centre" };

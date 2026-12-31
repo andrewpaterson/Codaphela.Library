@@ -149,6 +149,7 @@
     <ClInclude Include="Leaf.h" />
     <ClInclude Include="MeshSheet.h" />
     <ClInclude Include="ShapeRock.h" />
+    <ClInclude Include="GeneratorRandom.h" />
     <ClInclude Include="Growth.h" />
     <ClInclude Include="GrowthShade.h" />
     <ClInclude Include="ShapeStems.h" />

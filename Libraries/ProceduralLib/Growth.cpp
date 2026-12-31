@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Atomic.h"
 #include "BaseLib/Numbers.h"
 #include "MeshGenerator.h"
+#include "GeneratorRandom.h"
 #include "Growth.h"
 
 
@@ -47,20 +48,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define GROWTH_HOLD				1.5f	//How near a length has to end to what it holds, in its own length.
 #define GROWTH_LEAST_ALONG		0.3f	//With less of its direction left along a surface than this, it has come over an edge.
 #define GROWTH_LEAST_STEP		0.2f	//The shortest a length may be, in lengths of stem.
-
-
-//What a random number is for (GeneratorRandom).
-enum EGrowthRandom
-{
-	GRN_Side = 1000,
-	GRN_Angle,
-	GRN_Turn,
-	GRN_WanderX,
-	GRN_WanderY,
-	GRN_WanderZ,
-	GRN_Fork,
-	GRN_Cling,
-};
 
 
 //////////////////////////////////////////////////////////////////////////
