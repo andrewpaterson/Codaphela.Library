@@ -268,7 +268,7 @@ void CPersonCrimes::MarkAll(void)
 	for (ui = 0; ui < masRobbed.NumElements(); ui++)
 	{
 		psRobbed = masRobbed.Get(ui);
-		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(mpcWorld->GetDay() - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None) && (psRobbed->uiNotices == 0)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
+		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | (((mpcWorld->GetDaysSince(psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None) && (psRobbed->uiNotices == 0)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
 	}
 	for (ui = 0; ui < mpcWorld->GetPrison()->Num(); ui++)
 	{
@@ -352,14 +352,14 @@ void CPersonCrimes::Pass(void)
 	}
 	for (ui = masRobbed.NumElements(); ui > 0; ui--)
 	{
-		if ((uint16)(mpcWorld->GetDay() - masRobbed.Get(ui - 1)->uiDay) >= ROBBED_DAYS)
+		if (mpcWorld->GetDaysSince(masRobbed.Get(ui - 1)->uiDay) >= ROBBED_DAYS)
 		{
 			masRobbed.RemoveAt(ui - 1);
 		}
 	}
 	for (ui = masRecords.NumElements(); ui > 0; ui--)
 	{
-		if ((uint16)(mpcWorld->GetDay() - masRecords.Get(ui - 1)->uiDay) >= RECORD_DAYS)
+		if (mpcWorld->GetDaysSince(masRecords.Get(ui - 1)->uiDay) >= RECORD_DAYS)
 		{
 			masRecords.RemoveAt(ui - 1);
 		}
@@ -501,7 +501,7 @@ uint8 CPersonCrimes::GetProneness(uint16 uiWho)
 		return 0;
 	}
 	psRecord = FindRecord(uiWho);
-	if ((psRecord != NULL) && ((uint16)(mpcWorld->GetDay() - psRecord->uiDay) < CAUGHT_DAYS))
+	if ((psRecord != NULL) && (mpcWorld->GetDaysSince(psRecord->uiDay) < CAUGHT_DAYS))
 	{
 		return 0;
 	}
@@ -540,7 +540,7 @@ bool CPersonCrimes::MayBeRobbed(uint16 uiWho)
 {
 	uint8	uiDress;
 
-	if ((mpcWorld->GetCreature(uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || mpcWorld->IsAsleep(uiWho) || mpcWorld->IsHome(uiWho) || mpcWorld->GetFights()->IsFighting(uiWho) || mpcWorld->GetCases()->IsLockedUp(uiWho))
+	if ((mpcWorld->GetCreature(uiWho)->uiAge < CAG_Grown) || !mpcWorld->IsWell(uiWho) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || IsRobbedLately(uiWho) || mpcWorld->IsAsleep(uiWho) || mpcWorld->IsHome(uiWho) || mpcWorld->GetFights()->IsFighting(uiWho) || mpcWorld->GetCases()->IsLockedUp(uiWho))
 	{
 		return false;
 	}
@@ -558,7 +558,7 @@ bool CPersonCrimes::PassOne(SCrime* psCrime)
 {
 	uint16	uiTask;
 
-	if ((mpcWorld->GetCreature(psCrime->uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCases()->FindOf(psCrime->uiWho, CS_Caught) != NULL) || IsMinutePast(mpcWorld->GetNow(), psCrime->uiUntil))
+	if (!mpcWorld->IsWell(psCrime->uiWho) || (mpcWorld->GetCases()->FindOf(psCrime->uiWho, CS_Caught) != NULL) || IsMinutePast(mpcWorld->GetNow(), psCrime->uiUntil))
 	{
 		return false;
 	}
@@ -629,7 +629,7 @@ void CPersonCrimes::Stalk(uint16 uiWho)
 	if (!MayBeRobbed(uiThem) || ((psCrime->uiKind == CRM_PickPocket) && !mpcWorld->GetCases()->MayBeCaught(uiThem)))
 	{
 		psCrime->uiState = CRS_Away;
-		mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+		mpcWorld->GetSteps()->Drop(uiWho);
 		return;
 	}
 	if (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= MUG_FAR)
@@ -638,7 +638,7 @@ void CPersonCrimes::Stalk(uint16 uiWho)
 		mpcWorld->GetSteps()->Arrive(uiWho);
 		return;
 	}
-	mpcWorld->GetSteps()->Aim(mpcWorld, uiWho);
+	mpcWorld->GetSteps()->Aim(uiWho);
 }
 
 
@@ -726,7 +726,7 @@ bool CPersonCrimes::HoldUp(SCrime* psCrime)
 		AddRobbed(uiThem, CRM_Mugging);
 		if (mpcWorld->GetWeapons()->Threaten(uiThem, uiWho) || !mpcWorld->GetWeapons()->Use(uiThem, uiWho))
 		{
-			mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);		//They're in the middle of it.
+			mpcWorld->GetSteps()->Drop(uiWho);		//They're in the middle of it.
 			mpcWorld->RunFrom(uiWho, uiThem);
 		}
 		mpcWorld->GetWeapons()->TakeAim(uiThem, uiWho);
@@ -761,7 +761,7 @@ bool CPersonCrimes::HoldUp(SCrime* psCrime)
 		return false;
 	}
 	sWant.Init(PTA_HandOver, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Robbed, uiWho);
-	if (!mpcWorld->GetSteps()->BreakIn(mpcWorld, uiThem, &sWant) || !mpcWorld->GetSteps()->Begin(mpcWorld, uiThem, &sWant))
+	if (!mpcWorld->GetSteps()->BreakIn(uiThem, &sWant) || !mpcWorld->GetSteps()->Begin(uiThem, &sWant))
 	{
 		return false;		//They've something to put down first.
 	}

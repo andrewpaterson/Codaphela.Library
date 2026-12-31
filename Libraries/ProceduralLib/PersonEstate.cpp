@@ -437,7 +437,7 @@ uint16 CPersonEstate::FindClosest(uint16 uiHousehold, uint16 uiDead)
 		for (psTie = mpcWorld->GetTies()->GetFirst(uiChild); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiChild, psTie))
 		{
 			uiOther = psTie->uiWho;
-			if ((mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetPerson(uiOther)->uiHousehold == uiHousehold) || mpcWorld->GetPrison()->IsIn(uiOther))
+			if (!mpcWorld->IsWell(uiOther) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetPerson(uiOther)->uiHousehold == uiHousehold) || mpcWorld->GetPrison()->IsIn(uiOther))
 			{
 				continue;
 			}
@@ -543,7 +543,7 @@ void CPersonEstate::GoForGood(uint16 uiWho)
 		mpcWorld->Forget(uiWho);
 		ForgetTies(uiWho);
 	}
-	if (mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well)
+	if (!mpcWorld->IsWell(uiWho))
 	{
 		return;		//They're in a hospital, and go once they're up again.
 	}

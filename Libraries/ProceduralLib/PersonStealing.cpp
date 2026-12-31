@@ -145,7 +145,7 @@ void CPersonStealing::Pass(void)
 	for (ui = masStolen.NumElements(); ui > 0; ui--)
 	{
 		uiItem = masStolen.Get(ui - 1)->uiItem;
-		bForgotten = (uint16)(mpcWorld->GetDay() - masStolen.Get(ui - 1)->uiDay) >= FORGOTTEN_DAYS;
+		bForgotten = mpcWorld->GetDaysSince(masStolen.Get(ui - 1)->uiDay) >= FORGOTTEN_DAYS;
 		if (bForgotten && mpcWorld->GetItems()->IsItem(uiItem) && (mpcWorld->GetItems()->GetOwner(uiItem) != ITEM_NO_OWNER) && (masStolen.Get(ui - 1)->uiBy != BEHAVIOUR_NONE))
 		{
 			mpcWorld->GetItems()->SetOwner(uiItem, masStolen.Get(ui - 1)->uiBy);
@@ -242,7 +242,7 @@ bool CPersonStealing::TakeUnpaid(SCrime* psCrime)
 	if (bSeen)
 	{
 		sWant.Init(PTA_RunAfter, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Thief, psCrime->uiWho);
-		if (mpcWorld->GetSteps()->BreakIn(mpcWorld, uiKeeper, &sWant) && mpcWorld->GetSteps()->Begin(mpcWorld, uiKeeper, &sWant))
+		if (mpcWorld->GetSteps()->BreakIn(uiKeeper, &sWant) && mpcWorld->GetSteps()->Begin(uiKeeper, &sWant))
 		{
 			psCrime->uiAgainst = uiKeeper;
 			psCrime->uiState = CRS_Chased;
@@ -291,7 +291,7 @@ void CPersonStealing::RunAfter(uint16 uiWho)
 	if (!IsRunAfter(uiThem) || ((uint16)(mpcWorld->GetNow() - psDoing->uiBegan) > RUN_AFTER_MOST))
 	{
 		GiveUpOn(uiThem);
-		mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+		mpcWorld->GetSteps()->Drop(uiWho);
 		return;
 	}
 	if ((mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= RUN_AFTER_FAR) && (mpcWorld->Random(0, 99) < RUN_AFTER_CATCHES))
@@ -301,7 +301,7 @@ void CPersonStealing::RunAfter(uint16 uiWho)
 		mpcWorld->GetSteps()->Arrive(uiWho);
 		return;
 	}
-	mpcWorld->GetSteps()->Aim(mpcWorld, uiWho);
+	mpcWorld->GetSteps()->Aim(uiWho);
 }
 
 
@@ -338,7 +338,7 @@ void CPersonStealing::TakeBack(uint16 uiWho, uint16 uiFrom)
 	{
 		mpcWorld->GetItems()->Remove(uiItem);
 	}
-	mpcWorld->GetSteps()->Drop(mpcWorld, uiFrom);
+	mpcWorld->GetSteps()->Drop(uiFrom);
 	if (mpcWorld->Random(0, 99) >= LET_GO)
 	{
 		return;
@@ -416,7 +416,7 @@ bool CPersonStealing::IsToSell(SStolenThing* psStolen)
 		return false;
 	}
 	uiChance = HashMix32((psStolen->uiItem * 31 + psStolen->uiBy) * 31 + psStolen->uiDay);
-	return (uiChance % 100 >= KEEPS) && ((uint16)(mpcWorld->GetDay() - psStolen->uiDay) >= SELL_LEAST + (uiChance >> 8) % (SELL_MOST - SELL_LEAST));
+	return (uiChance % 100 >= KEEPS) && (mpcWorld->GetDaysSince(psStolen->uiDay) >= SELL_LEAST + (uiChance >> 8) % (SELL_MOST - SELL_LEAST));
 }
 
 

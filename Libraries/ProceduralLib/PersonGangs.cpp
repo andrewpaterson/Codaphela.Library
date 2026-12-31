@@ -275,7 +275,7 @@ void CPersonGangs::ChooseLeader(uint8 uiGang)
 	Get(uiGang)->uiLeader = BEHAVIOUR_NONE;
 	for (uiWho = 0; uiWho < mpcWorld->NumWhos(); uiWho++)
 	{
-		if ((GetOf(uiWho) != uiGang) || mpcWorld->GetPrison()->IsIn(uiWho) || (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Dead))
+		if ((GetOf(uiWho) != uiGang) || mpcWorld->GetPrison()->IsIn(uiWho) || mpcWorld->IsDead(uiWho))
 		{
 			continue;
 		}

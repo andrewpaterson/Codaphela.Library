@@ -139,7 +139,7 @@ bool CPersonWeapons::IsLeftAlone(uint16 uiWho)
 // Whether anything of the kind can touch them at all.  Never anybody who isn't grown.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWeapons::MayBeAttacked(uint16 uiWho) { return (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !IsLeftAlone(uiWho); }
+bool CPersonWeapons::MayBeAttacked(uint16 uiWho) { return (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown) && mpcWorld->IsWell(uiWho) && !IsLeftAlone(uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -218,9 +218,9 @@ void CPersonWeapons::TakeAim(uint16 uiWho, uint16 uiAt)
 		return;
 	}
 	sWant.Init(PTA_Aim, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, uiAt);
-	if (mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant))
+	if (mpcWorld->GetSteps()->BreakIn(uiWho, &sWant))
 	{
-		mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
+		mpcWorld->GetSteps()->Begin(uiWho, &sWant);
 	}
 }
 
@@ -390,7 +390,7 @@ void CPersonWeapons::HearShot(uint16 uiWho, uint16 uiAt)
 	for (uiOther = 0; uiOther < mpcWorld->NumWhos(); uiOther++)
 	{
 		uiDress = mpcWorld->GetPerson(uiOther)->uiDress;
-		if ((uiOther == uiWho) || (uiOther == uiAt) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiAge == CAG_Baby) || IsDressOfLaw(uiDress))
+		if ((uiOther == uiWho) || (uiOther == uiAt) || !mpcWorld->IsWell(uiOther) || (mpcWorld->GetCreature(uiOther)->uiAge == CAG_Baby) || IsDressOfLaw(uiDress))
 		{
 			continue;
 		}
@@ -422,9 +422,9 @@ void CPersonWeapons::TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear)
 		return;
 	}
 	sWant.Init(PTA_GetDown, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, BEHAVIOUR_NONE);
-	if (bNear && mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant))
+	if (bNear && mpcWorld->GetSteps()->BreakIn(uiWho, &sWant))
 	{
-		mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
+		mpcWorld->GetSteps()->Begin(uiWho, &sWant);
 	}
 }
 

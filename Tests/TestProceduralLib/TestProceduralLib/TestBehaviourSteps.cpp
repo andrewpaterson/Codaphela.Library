@@ -21,7 +21,7 @@ struct STestHome
 	uint32					uiEat;
 
 	void		Init(void);
-	void		Use(CBehaviourTestWorld* pcSetWorld, CStepQueue* pcSetSteps);
+	void		Use(CBehaviourTestWorld* pcSetWorld);
 	bool		Begin(uint16 uiWho, uint16 uiTask, uint8 uiStrength, uint32 uiOffer);
 	bool		BreakIn(uint16 uiWho, EBehaviourLevel eLevel, uint8 uiStrength);
 	EStepsTurn	Pass(uint16 uiWho, uint16 uiMinutes);
@@ -37,12 +37,9 @@ struct STestHome
 void STestHome::Init(void)
 {
 	Ptr<CBehaviourTestWorld>	pWorld;
-	Ptr<CStepQueue>				pSteps;
 
 	pWorld = MakeTestWorld();
-	pSteps = OPMalloc<CStepQueue>(TEST_WORLD_WHOS);
-	ORoot()->Add(pSteps);
-	Use(&pWorld, &pSteps);
+	Use(&pWorld);
 	uiFridge = pcItems->AddHolder(StreetPlace(TEST_FRIDGE), 0, 5);
 	pcItems->AddHeld(TK_Food, TEST_FOOD_RAW, uiFridge);
 	pcItems->AddHeld(TK_Food, TEST_FOOD_RAW, uiFridge);
@@ -52,10 +49,10 @@ void STestHome::Init(void)
 }
 
 
-void STestHome::Use(CBehaviourTestWorld* pcSetWorld, CStepQueue* pcSetSteps)
+void STestHome::Use(CBehaviourTestWorld* pcSetWorld)
 {
 	pcWorld = pcSetWorld;
-	pcSteps = pcSetSteps;
+	pcSteps = &pcWorld->mcSteps;
 	pcItems = pcWorld->GetItems();
 }
 
@@ -65,7 +62,7 @@ bool STestHome::Begin(uint16 uiWho, uint16 uiTask, uint8 uiStrength, uint32 uiOf
 	SWant	sWant;
 
 	sWant.Init(uiTask, uiStrength, uiOffer, BL_Need, 0, BEHAVIOUR_NONE);
-	return pcSteps->Begin(pcWorld, uiWho, &sWant);
+	return pcSteps->Begin(uiWho, &sWant);
 }
 
 
@@ -74,7 +71,7 @@ bool STestHome::BreakIn(uint16 uiWho, EBehaviourLevel eLevel, uint8 uiStrength)
 	SWant	sWant;
 
 	sWant.Init(TT_Run, uiStrength, ITEM_NONE, eLevel, 0, BEHAVIOUR_NONE);
-	return pcSteps->BreakIn(pcWorld, uiWho, &sWant);
+	return pcSteps->BreakIn(uiWho, &sWant);
 }
 
 
@@ -88,11 +85,11 @@ EStepsTurn STestHome::Pass(uint16 uiWho, uint16 uiMinutes)
 {
 	EStepsTurn	eTurn;
 
-	eTurn = pcSteps->TakeTurn(pcWorld, uiWho);
+	eTurn = pcSteps->TakeTurn(uiWho);
 	for (; (uiMinutes > 0) && ((eTurn == ST_Doing) || (eTurn == ST_Free)); uiMinutes--)
 	{
 		pcWorld->NextMinute();
-		eTurn = pcSteps->TakeTurn(pcWorld, uiWho);
+		eTurn = pcSteps->TakeTurn(uiWho);
 	}
 	return eTurn;
 }
@@ -151,8 +148,8 @@ static void TestBehaviourStepsMeal(void)
 
 	sHome.Init();
 	uiMeal = sHome.pcItems->GetFirstHeld(sHome.uiFridge);
-	AssertInt(ST_Free, sHome.pcSteps->TakeTurn(sHome.pcWorld, 0));
-	AssertNull(sHome.pcSteps->GetStep(sHome.pcWorld, 0));
+	AssertInt(ST_Free, sHome.pcSteps->TakeTurn(0));
+	AssertNull(sHome.pcSteps->GetStep(0));
 	AssertTrue(sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat));
 	AssertFalse(sHome.pcWorld->GetOffers()->CanTake(sHome.uiEat, 1, 0));
 
@@ -310,7 +307,7 @@ static void TestBehaviourStepsQueue(void)
 	{
 		for (ui = 0; ui < 3; ui++)
 		{
-			aeTurns[ui] = sHome.pcSteps->TakeTurn(sHome.pcWorld, ui);
+			aeTurns[ui] = sHome.pcSteps->TakeTurn(ui);
 			if ((aeTurns[ui] == ST_Done) || (aeTurns[ui] == ST_BrokenOff))
 			{
 				AssertInt(-1, aiDone[ui]);
@@ -365,7 +362,7 @@ static void TestBehaviourStepsSeen(void)
 	sHome.pcSteps->Arrive(0);
 	sHome.Pass(0, 0);
 	AssertInt(1, sHome.GetStep(0));
-	AssertInt(TA_Take, sHome.pcSteps->GetStep(sHome.pcWorld, 0)->uiAct);
+	AssertInt(TA_Take, sHome.pcSteps->GetStep(0)->uiAct);
 	AssertInt(0, sHome.pcItems->NumCarried(0));
 	sHome.Pass(0, 1);
 	AssertInt(2, sHome.GetStep(0));
@@ -408,7 +405,7 @@ static int32 CountTicksAt(uint16 uiTask, uint8 uiFrom)
 	sHome.pcSteps->SetSeen(0, true);
 	AssertTrue(sHome.Begin(0, uiTask, 90, uiOffer));
 	sHome.pcSteps->Arrive(0);
-	AssertInt(ST_Doing, sHome.pcSteps->TakeTurn(sHome.pcWorld, 0));
+	AssertInt(ST_Doing, sHome.pcSteps->TakeTurn(0));
 	AssertInt(1, sHome.GetStep(0));
 	uiTick = uiFrom;
 	iTicks = 0;
@@ -422,7 +419,7 @@ static int32 CountTicksAt(uint16 uiTask, uint8 uiFrom)
 		}
 		iTicks++;
 	}
-	while (sHome.pcSteps->TakeTurn(sHome.pcWorld, 0) == ST_Doing);
+	while (sHome.pcSteps->TakeTurn(0) == ST_Doing);
 	AssertInt(240, sHome.pcWorld->mauiMet[TN_Sleep]);
 	ORoot()->RemoveAll();
 	return iTicks;
@@ -463,7 +460,7 @@ static void TestBehaviourStepsSetOff(void)
 	sHome.pcWorld->SetTime(0, 1);
 	AssertTrue(sHome.Begin(0, TT_EatAtHome, 90, sHome.uiEat));
 	sHome.pcWorld->NextMinute();
-	AssertInt(ST_Doing, sHome.pcSteps->TakeTurn(sHome.pcWorld, 0));
+	AssertInt(ST_Doing, sHome.pcSteps->TakeTurn(0));
 	AssertInt(2, sHome.GetStep(0));
 	AssertInt(TEST_COOKER - 1, sHome.pcWorld->GetAlong(0));
 	AssertInt(ST_Doing, sHome.Pass(0, 1));
@@ -519,20 +516,20 @@ static void TestBehaviourStepsAim(void)
 	AssertTrue(sHome.Begin(0, TT_Follow, 90, uiOffer));
 	sHome.pcWorld->NextMinute();
 	sHome.pcWorld->SetTick(2);
-	AssertInt(ST_Doing, sHome.pcSteps->TakeTurn(sHome.pcWorld, 0));
+	AssertInt(ST_Doing, sHome.pcSteps->TakeTurn(0));
 	AssertInt(1, sHome.GetStep(0));
 	iLeft = GetTestTicksLeft(&sHome, 0);
 	AssertInt(10 * TICKS_IN_MINUTE - (TICKS_IN_MINUTE - STEP_BRIEF_TICKS + 2), iLeft);
 
-	sHome.pcSteps->Aim(sHome.pcWorld, 0);
+	sHome.pcSteps->Aim(0);
 	AssertInt(iLeft, GetTestTicksLeft(&sHome, 0));
 	psOffer->sPlace = StreetPlace(90);
-	sHome.pcSteps->Aim(sHome.pcWorld, 0);
+	sHome.pcSteps->Aim(0);
 	AssertInt(90, sHome.pcSteps->Get(0)->sPlace.uiLow);
 	AssertInt(iLeft + 70 * TICKS_IN_MINUTE, GetTestTicksLeft(&sHome, 0));
 	AssertFalse(IsMinutePast(sHome.pcSteps->Get(0)->uiEnds, psOffer->uiHeldUntil));
 	psOffer->sPlace = StreetPlace(12);
-	sHome.pcSteps->Aim(sHome.pcWorld, 0);
+	sHome.pcSteps->Aim(0);
 	AssertInt(iLeft - 8 * TICKS_IN_MINUTE, GetTestTicksLeft(&sHome, 0));
 	ORoot()->RemoveAll();
 }
@@ -547,16 +544,13 @@ static void TestBehaviourStepsSaved(void)
 {
 	Ptr<CArrayObject>			pBoth;
 	Ptr<CBehaviourTestWorld>	pWorld;
-	Ptr<CStepQueue>				pSteps;
 	STestHome					sHome;
 
 	pWorld = MakeTestWorld();
-	pSteps = OPMalloc<CStepQueue>(TEST_WORLD_WHOS);
 	pBoth = OPNMalloc<CArrayObject>(BEHAVIOUR_FILE_NAME);
 	ORoot()->Add(pBoth);
 	pBoth->Add(pWorld);
-	pBoth->Add(pSteps);
-	sHome.Use(&pWorld, &pSteps);
+	sHome.Use(&pWorld);
 	sHome.uiFridge = sHome.pcItems->AddHolder(StreetPlace(TEST_FRIDGE), 0, 5);
 	sHome.pcItems->AddHeld(TK_Food, TEST_FOOD_RAW, sHome.uiFridge);
 	sHome.uiEat = pWorld->AddOffer(TT_EatAtHome, TN_Hunger, 180, TEST_FRIDGE, 0);
@@ -566,18 +560,15 @@ static void TestBehaviourStepsSaved(void)
 	AssertInt(5, sHome.GetStep(0));
 	WriteBehaviourFile(pBoth);
 	pBoth = NULL;
-	pSteps = NULL;
 	pWorld = NULL;
 	RestartObjects();
 
 	gcObjects.AddConstructor<CBehaviourTestWorld>();
 	gcObjects.AddConstructor<CItemStore>();
 	gcObjects.AddConstructor<COfferTable>();
-	gcObjects.AddConstructor<CStepQueue>();
 	pBoth = ReadBehaviourFile();
 	pWorld = pBoth->Get(0);
-	pSteps = pBoth->Get(1);
-	sHome.Use(&pWorld, &pSteps);
+	sHome.Use(&pWorld);
 	AssertInt(30, pWorld->GetNow());
 	AssertInt(5, sHome.GetStep(0));
 	AssertFalse(pWorld->GetOffers()->CanTake(sHome.uiEat, 1, 30));

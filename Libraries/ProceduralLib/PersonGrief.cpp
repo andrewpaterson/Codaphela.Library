@@ -359,14 +359,14 @@ bool CPersonGrief::IsTimeFor(SSorrow* psSorrow, uint16 uiTask)
 {
 	SHurt*	psHurt;
 	int32	iTo;
-	int16	iDays;
+	uint16	uiDays;
 
 	if (psSorrow->uiDead == BEHAVIOUR_NONE)
 	{
 		return false;
 	}
 	iTo = GetToFarewell(psSorrow);
-	iDays = (int16)(mpcWorld->GetDay() - mpcWorld->GetEstate()->GetDead(psSorrow->uiDead)->uiDay);
+	uiDays = mpcWorld->GetDaysSince(mpcWorld->GetEstate()->GetDead(psSorrow->uiDead)->uiDay);
 	switch (uiTask)
 	{
 	case PTA_Mourn:
@@ -375,9 +375,9 @@ bool CPersonGrief::IsTimeFor(SSorrow* psSorrow, uint16 uiTask)
 	case PTA_Farewell:
 		return (psSorrow->uiKind <= SO_Friend) && ((psSorrow->uiFlags & SORROW_FAREWELL) == 0) && (iTo <= FAREWELL_BEFORE) && (iTo > -FAREWELL_LASTS);
 	case PTA_LayFlowers:
-		return (psSorrow->uiKind <= SO_Family) && ((psSorrow->uiFlags & SORROW_FLOWERS) == 0) && (iDays >= 1) && (iDays <= FLOWERS_DAYS);
+		return (psSorrow->uiKind <= SO_Family) && ((psSorrow->uiFlags & SORROW_FLOWERS) == 0) && (uiDays >= 1) && (uiDays <= FLOWERS_DAYS);
 	case PTA_Remember:
-		return (psSorrow->uiKind <= SO_Parent) && (iTo <= -FAREWELL_LASTS) && ((int16)(mpcWorld->GetDay() - psSorrow->uiVisited) >= REMEMBER_DAYS);
+		return (psSorrow->uiKind <= SO_Parent) && (iTo <= -FAREWELL_LASTS) && (mpcWorld->GetDaysSince(psSorrow->uiVisited) >= REMEMBER_DAYS);
 	default:
 		return false;
 	}
@@ -428,7 +428,7 @@ bool CPersonGrief::StaysHome(uint16 uiWho)
 	for (ui = 0; ui < masSorrows.NumElements(); ui++)
 	{
 		psSorrow = masSorrows.Get(ui);
-		if ((psSorrow->uiWho == uiWho) && (((psSorrow->uiKind <= SO_Parent) && ((int16)(mpcWorld->GetDay() - psSorrow->uiBegan) <= iDays)) || IsTimeFor(psSorrow, PTA_Farewell)))
+		if ((psSorrow->uiWho == uiWho) && (((psSorrow->uiKind <= SO_Parent) && (mpcWorld->GetDaysSince(psSorrow->uiBegan) <= iDays)) || IsTimeFor(psSorrow, PTA_Farewell)))
 		{
 			return true;
 		}
@@ -450,7 +450,7 @@ void CPersonGrief::LeaveToGrieve(uint16 uiWho)
 	uiTask = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask;
 	if (IsWorkTask(uiTask) && !IsDriverTask(uiTask) && StaysHome(uiWho))
 	{
-		mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+		mpcWorld->GetSteps()->Drop(uiWho);
 	}
 }
 
@@ -594,7 +594,7 @@ void CPersonGrief::FindToFeed(uint16 uiWho, SWant* psWant)
 	bAtIt = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_BringMeal;
 	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		if ((psTie->iFeeling < TIE_LIKED) || !IsHeavy(psTie->uiWho) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife != CLF_Well) || !mpcWorld->HasHome(psTie->uiWho))
+		if ((psTie->iFeeling < TIE_LIKED) || !IsHeavy(psTie->uiWho) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold) || !mpcWorld->IsWell(psTie->uiWho) || !mpcWorld->HasHome(psTie->uiWho))
 		{
 			continue;
 		}
@@ -705,9 +705,9 @@ bool CPersonGrief::HoldThem(uint16 uiWho)
 	{
 		return false;
 	}
-	psStep = mpcWorld->GetSteps()->GetStep(mpcWorld, uiThem);
+	psStep = mpcWorld->GetSteps()->GetStep(uiThem);
 	sWant.Init(PTA_BeComforted, COMFORTED_STRENGTH, ITEM_NONE, BL_Tie, CN_Company, uiWho);
-	if (((psStep != NULL) && (psStep->uiAct == TA_Go)) || !mpcWorld->GetSteps()->BreakIn(mpcWorld, uiThem, &sWant) || !mpcWorld->GetSteps()->Begin(mpcWorld, uiThem, &sWant))
+	if (((psStep != NULL) && (psStep->uiAct == TA_Go)) || !mpcWorld->GetSteps()->BreakIn(uiThem, &sWant) || !mpcWorld->GetSteps()->Begin(uiThem, &sWant))
 	{
 		return false;
 	}
@@ -807,7 +807,7 @@ uint16 CPersonGrief::FindHolder(uint16 uiWho, uint16 uiFor)
 	iBest = TIE_LIKED - 1;
 	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		if ((psTie->uiWho == uiFor) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCreature(psTie->uiWho)->uiAge < CAG_Child) || mpcWorld->IsAsleep(psTie->uiWho) || (mpcWorld->GetDistance(psTie->uiWho, mpcWorld->GetPlace(psTie->uiWho), mpcWorld->GetPlace(uiWho)) > HOLD_FAR))
+		if ((psTie->uiWho == uiFor) || !mpcWorld->IsWell(psTie->uiWho) || (mpcWorld->GetCreature(psTie->uiWho)->uiAge < CAG_Child) || mpcWorld->IsAsleep(psTie->uiWho) || (mpcWorld->GetDistance(psTie->uiWho, mpcWorld->GetPlace(psTie->uiWho), mpcWorld->GetPlace(uiWho)) > HOLD_FAR))
 		{
 			continue;
 		}
@@ -846,15 +846,15 @@ void CPersonGrief::PassHolding(void)
 	for (ui = 0; ui < masSorrows.NumElements(); ui++)
 	{
 		psSorrow = masSorrows.Get(ui);
-		if (((psSorrow->uiKind > SO_Family) && (psSorrow->uiKind != SO_Left) && (psSorrow->uiKind != SO_ParentsParted)) || ((int16)(mpcWorld->GetDay() - psSorrow->uiBegan) >= HOLD_DAYS) || (psSorrow->uiHeld == (uint8)(mpcWorld->GetDay() + 1)) || (mpcWorld->GetCreature(psSorrow->uiWho)->uiLife != CLF_Well) || mpcWorld->IsAsleep(psSorrow->uiWho))
+		if (((psSorrow->uiKind > SO_Family) && (psSorrow->uiKind != SO_Left) && (psSorrow->uiKind != SO_ParentsParted)) || (mpcWorld->GetDaysSince(psSorrow->uiBegan) >= HOLD_DAYS) || (psSorrow->uiHeld == (uint8)(mpcWorld->GetDay() + 1)) || !mpcWorld->IsWell(psSorrow->uiWho) || mpcWorld->IsAsleep(psSorrow->uiWho))
 		{
 			continue;
 		}
 		uiHolder = FindHolder(psSorrow->uiWho, psSorrow->uiFor);
 		sWant.Init(PTA_Hold, HOLD_STRENGTH, ITEM_NONE, BL_Tie, CN_Company, psSorrow->uiWho);
-		if ((uiHolder != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_Hold) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_BeComforted) && mpcWorld->GetSteps()->BreakIn(mpcWorld, uiHolder, &sWant))
+		if ((uiHolder != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_Hold) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_BeComforted) && mpcWorld->GetSteps()->BreakIn(uiHolder, &sWant))
 		{
-			mpcWorld->GetSteps()->Begin(mpcWorld, uiHolder, &sWant);
+			mpcWorld->GetSteps()->Begin(uiHolder, &sWant);
 		}
 	}
 }
@@ -869,7 +869,7 @@ void CPersonGrief::StrainCouple(const SSorrow* psSorrow)
 {
 	uint16	uiPartner;
 
-	if ((psSorrow->uiKind != SO_Child) || ((int16)(mpcWorld->GetDay() - psSorrow->uiBegan) != STRAIN_DAY))
+	if ((psSorrow->uiKind != SO_Child) || (mpcWorld->GetDaysSince(psSorrow->uiBegan) != STRAIN_DAY))
 	{
 		return;
 	}

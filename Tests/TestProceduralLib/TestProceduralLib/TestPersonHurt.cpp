@@ -173,7 +173,7 @@ static void TestCallingFor(void)
 	Ptr<CPersonTestWorld>	pWorld;
 
 	pWorld = MakePersonTestWorld(3);
-	pWorld->GetSteps()->Drop(&pWorld, 1);
+	pWorld->GetSteps()->Drop(1);
 	pWorld->GetHurt()->GoDown(0, HB_Illness);
 	pWorld->NextMinute();
 	AssertInt(1, pWorld->GetHurt()->Find(0)->uiCaller);
@@ -370,7 +370,6 @@ static void TestHurtWeeks(void)
 					gcObjects.AddConstructor<CItemStore>();
 					gcObjects.AddConstructor<COfferTable>();
 					gcObjects.AddConstructor<CTieTable>();
-					gcObjects.AddConstructor<CStepQueue>();
 					pWorld = ReadBehaviourFile();
 					for (ui = 0; ui < TEST_DWELLINGS; ui++)
 					{

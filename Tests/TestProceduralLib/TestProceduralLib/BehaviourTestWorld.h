@@ -1,6 +1,6 @@
 #ifndef __BEHAVIOUR_TEST_WORLD_H__
 #define __BEHAVIOUR_TEST_WORLD_H__
-#include "ProceduralLib/BehaviourWorld.h"
+#include "ProceduralLib/BehaviourSteps.h"
 
 
 #define TEST_WORLD_WHOS		8
@@ -65,21 +65,25 @@ class CBehaviourTestWorld : public CBehaviourWorld
 CONSTRUCTABLE(CBehaviourTestWorld);
 DESTRUCTABLE(CBehaviourTestWorld);
 public:
-	uint32	muiSink;
-	uint32	muiSeat;							//An offer.
-	uint16	mauiMet[TEST_WORLD_NEEDS];
-	uint16	mauiTurns[TEST_WORLD_WHOS];
-	uint16	mauiSeenTurns[TEST_WORLD_WHOS];
-	uint16	muiPaid;
-	uint16	muiMost;							//The most turns there've been in one tick,
-	uint16	muiInTick;							//and those in this one.
-	int16	miLiking;							//For offers with an even number.
-	bool	mbCanPay;
-	bool	mbEnough;
+	CStepQueue	mcSteps;
+	uint32		muiSink;
+	uint32		muiSeat;						//An offer.
+	uint16		mauiMet[TEST_WORLD_NEEDS];
+	uint16		mauiTurns[TEST_WORLD_WHOS];
+	uint16		mauiSeenTurns[TEST_WORLD_WHOS];
+	uint16		muiPaid;
+	uint16		muiMost;						//The most turns there've been in one tick,
+	uint16		muiInTick;						//and those in this one.
+	int16		miLiking;						//For offers with an even number.
+	bool		mbCanPay;
+	bool		mbEnough;
 
 	void				Init(void);
 	void				Class(void) override;
 	void				Free(void) override;
+
+	bool				Save(CObjectWriter* pcFile) override;
+	bool				Load(CObjectReader* pcFile) override;
 
 	void				TakeTurn(uint16 uiWho) override;
 	void				TakeSeenTurn(uint16 uiWho) override;

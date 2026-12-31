@@ -405,14 +405,14 @@ void CPersonWorld::NextMinute(void)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::StartTurn(uint16 uiWho)
 {
-	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	if (!IsWell(uiWho))
 	{
-		mpSteps->TakeTurn(this, uiWho);
+		mcSteps.TakeTurn(uiWho);
 		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them.
 		return false;
 	}
 	GetHurt()->PassDanger(uiWho);
-	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	if (!IsWell(uiWho))
 	{
 		return false;
 	}
@@ -467,7 +467,7 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	{
 		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill or grieving.
 	}
-	if ((GetCreature(uiWho)->uiAge >= CAG_Teen) && (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && IsHome(uiWho) && (mpSteps->Get(uiWho)->sWant.uiTask != PTA_Bank))
+	if ((GetCreature(uiWho)->uiAge >= CAG_Teen) && (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) && IsHome(uiWho) && (mcSteps.Get(uiWho)->sWant.uiTask != PTA_Bank))
 	{
 		mpHouseholds->PutBy(GetPerson(uiWho)->uiHousehold, uiWho);
 	}
@@ -534,7 +534,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 {
 	uint32	uiBed;
 
-	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	if (!IsWell(uiWho))
 	{
 		return;
 	}
@@ -638,11 +638,11 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 		{
 			continue;
 		}
-		if ((mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study) && !GetWork()->IsAtPost(uiChild) && IsHome(uiChild) && IsHome(uiWho) && !IsWorkTask(mpSteps->Get(uiWho)->sWant.uiTask))
+		if ((mcSteps.Get(uiChild)->sWant.uiTask == PTA_Study) && !GetWork()->IsAtPost(uiChild) && IsHome(uiChild) && IsHome(uiWho) && !IsWorkTask(mcSteps.Get(uiWho)->sWant.uiTask))
 		{
 			WantChore(uiWho, PCH_Escort, PTA_Escort, SCHOOL_STRENGTH + 20, uiChild, psWant);
 		}
-		else if (GetWork()->IsAtPost(uiChild) && (mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study))
+		else if (GetWork()->IsAtPost(uiChild) && (mcSteps.Get(uiChild)->sWant.uiTask == PTA_Study))
 		{
 			uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiChild));
 			if (!GetWork()->IsDue(uiChild, (uint16)(uiTravel + FETCH_SOONER)))
@@ -690,7 +690,7 @@ bool CPersonWorld::IsOtherWith(uint16 uiWho, uint16 uiBaby)
 	psHousehold = GetHouseholdOf(uiBaby);
 	for (uiOther = psHousehold->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
 	{
-		uiTask = mpSteps->Get(uiOther)->sWant.uiTask;
+		uiTask = mcSteps.Get(uiOther)->sWant.uiTask;
 		if ((uiOther != uiWho) && ((uiTask == PTA_TakeBaby) || (uiTask == PTA_FetchBaby)) && (GetThem(uiOther) == uiBaby))
 		{
 			return true;
@@ -739,7 +739,7 @@ uint16 CPersonWorld::GetHeld(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 
-	psStep = mpSteps->GetStep(this, uiWho);
+	psStep = mcSteps.GetStep(uiWho);
 	return ((psStep != NULL) && ((psStep->uiFlags & TS_HOLDS) != 0)) ? GetThem(uiWho) : (uint16)BEHAVIOUR_NONE;
 }
 
@@ -867,11 +867,11 @@ void CPersonWorld::Claim(uint16 uiWho)
 	SHousehold*		psHousehold;
 	uint8			uiChore;
 
-	if (mpSteps->IsFree(uiWho) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
+	if (mcSteps.IsFree(uiWho) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
 	{
 		return;
 	}
-	psDoing = &mpSteps->Get(uiWho)->sWant;
+	psDoing = &mcSteps.Get(uiWho)->sWant;
 	if ((psDoing->sReason.uiLevel == BL_Duty) && (psDoing->sReason.uiWhat >= PDU_Chore))
 	{
 		psHousehold = GetHouseholdOf(uiWho);
@@ -1019,7 +1019,7 @@ uint16 CPersonWorld::GetPriceFor(uint16 uiWho, uint32 uiOffer)
 
 	uiPrice = GetPrice(uiOffer);
 	iMoney = mpHouseholds->Get(GetPerson(uiWho)->uiHousehold)->iMoney;
-	if ((mpSteps->Get(uiWho)->sWant.uiTask != PTA_LieInWard) || (iMoney >= (int32)uiPrice))
+	if ((mcSteps.Get(uiWho)->sWant.uiTask != PTA_LieInWard) || (iMoney >= (int32)uiPrice))
 	{
 		return uiPrice;
 	}
@@ -1145,7 +1145,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		psSorrow = GetGrief()->Find(uiWho, PTA_LayFlowers);
 		return (psSorrow != NULL) && GetGrief()->FindSpot(uiWho, GetEstate()->GetDead(psSorrow->uiDead), &psAt->sPlace);
 	case PAT_Rest:
-		psSorrow = GetGrief()->Find(uiWho, mpSteps->Get(uiWho)->sWant.uiTask);
+		psSorrow = GetGrief()->Find(uiWho, mcSteps.Get(uiWho)->sWant.uiTask);
 		return (psSorrow != NULL) && GetGrief()->FindRest(uiWho, GetEstate()->GetDead(psSorrow->uiDead), &psAt->sPlace);
 	case PAT_Station:
 		return GetEstate()->FindStation(uiWho, &psAt->sPlace);
@@ -1159,7 +1159,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 			psAt->sPlace = GetPrison()->Find(uiWho)->sBunk;
 			return true;
 		}
-		psCase = GetCases()->FindOf(IsArrestTask(mpSteps->Get(uiWho)->sWant.uiTask) ? GetThem(uiWho) : uiWho, CS_Caught);
+		psCase = GetCases()->FindOf(IsArrestTask(mcSteps.Get(uiWho)->sWant.uiTask) ? GetThem(uiWho) : uiWho, CS_Caught);
 		if (psCase == NULL)
 		{
 			return false;
@@ -1319,7 +1319,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	uint16		uiTask;
 	uint16		uiOther;
 
-	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	uiTask = mcSteps.Get(uiWho)->sWant.uiTask;
 	if (uiTask == PTA_BeHeld)
 	{
 		return GetCases()->FindOf(uiWho, CS_Caught) == NULL;
@@ -1358,7 +1358,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	}
 	if (uiTask == PTA_Fetch)
 	{
-		return !GetWork()->IsAtPost(GetThem(uiWho)) || (mpSteps->Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);
+		return !GetWork()->IsAtPost(GetThem(uiWho)) || (mcSteps.Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);
 	}
 	if ((uiTask == PTA_GiveAid) || (uiTask == PTA_StandBy) || (uiTask == PTA_Mourn))
 	{
@@ -1745,12 +1745,12 @@ void CPersonWorld::DropAll(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 
-	psStep = mpSteps->GetStep(this, uiWho);
+	psStep = mcSteps.GetStep(uiWho);
 	if ((psStep != NULL) && ((psStep->uiFlags & TS_HOLDS) != 0) && (GetThem(uiWho) != BEHAVIOUR_NONE))
 	{
 		SetPlace(GetThem(uiWho), GetCreature(GetThem(uiWho))->sHome);
 	}
-	mpSteps->Drop(this, uiWho);
+	mcSteps.Drop(uiWho);
 	Stopped(uiWho);
 }
 
@@ -1773,12 +1773,12 @@ void CPersonWorld::KeepTo(uint16 uiWho, uint16 uiTask)
 	SWant	sWant;
 	uint16	uiNow;
 
-	uiNow = mpSteps->Get(uiWho)->sWant.uiTask;
+	uiNow = mcSteps.Get(uiWho)->sWant.uiTask;
 	if ((uiNow == uiTask) || (uiNow == PTA_BeCarried))
 	{
 		return;
 	}
-	mpSteps->Drop(this, uiWho);
+	mcSteps.Drop(uiWho);
 	sWant.Init(uiTask, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Hurt, BEHAVIOUR_NONE);
 	Begin(uiWho, &sWant);
 }
@@ -1827,22 +1827,6 @@ void CPersonWorld::BeNew(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether there's nobody who has that number.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsGone(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Gone; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsDead(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Dead; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // How many days off the next one is, 0 for today.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1875,7 +1859,7 @@ uint16 CPersonWorld::FindDetective(SPlace) { return BEHAVIOUR_NONE; }
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MayFight(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiAge == CAG_Grown) && (GetCreature(uiWho)->uiLife == CLF_Well) && !GetWeapons()->IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !GetCases()->IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho);
+	return (GetCreature(uiWho)->uiAge == CAG_Grown) && IsWell(uiWho) && !GetWeapons()->IsLeftAlone(uiWho) && !IsAsleep(uiWho) && !GetCases()->IsLockedUp(uiWho) && !GetFights()->IsFighting(uiWho);
 }
 
 
@@ -1900,9 +1884,9 @@ void CPersonWorld::RunFrom(uint16 uiWho, uint16 uiOther)
 	SWant	sWant;
 
 	sWant.Init(CTA_Leave, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, uiOther);
-	if (mpSteps->BreakIn(this, uiWho, &sWant))
+	if (mcSteps.BreakIn(uiWho, &sWant))
 	{
-		mpSteps->Begin(this, uiWho, &sWant);
+		mcSteps.Begin(uiWho, &sWant);
 	}
 }
 
@@ -1924,7 +1908,7 @@ uint8 CPersonWorld::GetUrgency(uint16 uiWho, uint8 uiNeed)
 {
 	uint8	uiUrgency;
 
-	if ((uiNeed == CN_Toilet) && (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Farewell))
+	if ((uiNeed == CN_Toilet) && (mcSteps.Get(uiWho)->sWant.uiTask == PTA_Farewell))
 	{
 		return 0;
 	}

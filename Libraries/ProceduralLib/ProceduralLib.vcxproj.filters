@@ -138,6 +138,9 @@
     <ClCompile Include="BehaviourTask.cpp">
       <Filter>Source\Behaviour\Decision\Tasks</Filter>
     </ClCompile>
+    <ClCompile Include="BehaviourTime.cpp">
+      <Filter>Source\Behaviour\Decision\Tasks</Filter>
+    </ClCompile>
     <ClCompile Include="BehaviourTimetable.cpp">
       <Filter>Source\Behaviour\Decision\Timetables</Filter>
     </ClCompile>
@@ -438,6 +441,9 @@
       <Filter>Source\Behaviour\Decision\Doing</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourTask.h">
+      <Filter>Source\Behaviour\Decision\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="BehaviourTime.h">
       <Filter>Source\Behaviour\Decision\Tasks</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourTimetable.h">

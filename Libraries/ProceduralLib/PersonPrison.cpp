@@ -422,7 +422,7 @@ uint16 CPersonPrison::FindVisitor(SPrisoner* psPrisoner)
 	for (psTie = mpcWorld->GetTies()->GetFirst(psPrisoner->uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(psPrisoner->uiWho, psTie))
 	{
 		uiOther = psTie->uiWho;
-		if ((mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiUnwell != 0) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) ||
+		if ((mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || !mpcWorld->IsWell(uiOther) || (mpcWorld->GetCreature(uiOther)->uiUnwell != 0) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) ||
 			mpcWorld->GetCases()->IsLockedUp(uiOther) || (FindVisited(uiOther) != NULL) || (mpcWorld->GetTies()->GetFeeling(uiOther, psPrisoner->uiWho) < 0))
 		{
 			continue;
@@ -499,7 +499,7 @@ void CPersonPrison::Pass(void)
 	for (ui = masPrisoners.NumElements(); ui > 0; ui--)
 	{
 		psPrisoner = masPrisoners.Get(ui - 1);
-		if (((int16)(mpcWorld->GetDay() - psPrisoner->uiOut) >= 0) && (mpcWorld->GetMinuteOfDay() >= LET_OUT + psPrisoner->uiWho % 60))
+		if (IsDayPast(mpcWorld->GetDay(), psPrisoner->uiOut) && (mpcWorld->GetMinuteOfDay() >= LET_OUT + psPrisoner->uiWho % 60))
 		{
 			LetOut(ui - 1);
 			continue;
@@ -510,13 +510,13 @@ void CPersonPrison::Pass(void)
 			psPrisoner->uiVisitor = BEHAVIOUR_NONE;
 			if (mpcWorld->GetSteps()->Get(uiVisitor)->sWant.uiTask == PTA_VisitPrison)
 			{
-				mpcWorld->GetSteps()->Drop(mpcWorld, uiVisitor);		//It was farther than they thought, or they've talked until now.
+				mpcWorld->GetSteps()->Drop(uiVisitor);		//It was farther than they thought, or they've talked until now.
 			}
 		}
 		if (mpcWorld->GetMinuteOfDay() == PRISON_ROUND + psPrisoner->uiWho % 60)
 		{
 			SendChildren(psPrisoner->uiWho);
-			uiVisitor = ((uint16)(mpcWorld->GetDay() - psPrisoner->uiVisited) >= VISIT_EACH) ? FindVisitor(psPrisoner) : (uint16)BEHAVIOUR_NONE;
+			uiVisitor = (mpcWorld->GetDaysSince(psPrisoner->uiVisited) >= VISIT_EACH) ? FindVisitor(psPrisoner) : (uint16)BEHAVIOUR_NONE;
 			if ((uiVisitor != BEHAVIOUR_NONE) && FindBooth(psPrisoner))
 			{
 				psPrisoner->uiVisitor = uiVisitor;

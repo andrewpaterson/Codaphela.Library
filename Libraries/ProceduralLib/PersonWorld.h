@@ -393,8 +393,6 @@ public:
 
 	void				Forget(uint16 uiWho);
 	void				BeNew(uint16 uiWho);
-	bool				IsDead(uint16 uiWho);
-	bool				IsGone(uint16 uiWho);
 
 	uint16				GetDaysToBirthday(uint16 uiWho);
 

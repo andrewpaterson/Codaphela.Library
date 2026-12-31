@@ -458,7 +458,7 @@ void CPersonFeuds::Cool(void)
 	for (ui = masOwed.NumElements(); ui > 0; ui--)
 	{
 		psOwed = masOwed.Get(ui - 1);
-		if ((int16)(mpcWorld->GetDay() - psOwed->uiDay) >= ((psOwed->uiState == OS_Hurt) ? OWED_HURT_DAYS : REVENGE_DAYS))
+		if (IsDayPast(mpcWorld->GetDay(), (uint16)(psOwed->uiDay + ((psOwed->uiState == OS_Hurt) ? OWED_HURT_DAYS : REVENGE_DAYS))))
 		{
 			masOwed.RemoveAt(ui - 1);
 		}
@@ -482,7 +482,7 @@ void CPersonFeuds::PassRevenge(void)
 	for (ui = masOwed.NumElements(); ui > 0; ui--)
 	{
 		psOwed = masOwed.Get(ui - 1);
-		if ((psOwed->uiState != OS_Killed) || ((int16)(mpcWorld->GetDay() - psOwed->uiDay) < 0))
+		if ((psOwed->uiState != OS_Killed) || !IsDayPast(mpcWorld->GetDay(), psOwed->uiDay))
 		{
 			continue;
 		}

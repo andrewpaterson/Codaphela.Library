@@ -207,7 +207,7 @@ static void TestMugging(void)
 		for (ui = 0; (ui < 90) && (pWorld->GetCrimes()->Num() > 0); ui++)
 		{
 			pWorld->NextMinute();
-			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+			pWorld->GetSteps()->TakeTurn(4);
 			uiState = (pWorld->GetCrimes()->Num() > 0) ? pWorld->GetCrimes()->Get(0)->uiState : uiState;
 			sSeen.iStoodStill += (pWorld->GetTaskOf(0) == PTA_HandOver) ? 1 : 0;
 			bFought = bFought || (pWorld->GetTaskOf(0) == PTA_Fight);
@@ -265,7 +265,7 @@ static void TestMuggingLeftBe(void)
 	BeginMugging(&pWorld);
 	AssertTrue(BeginAbout(&pWorld, 4, PTA_Mug, 0));
 	pWorld->NextMinute();
-	pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+	pWorld->GetSteps()->TakeTurn(4);
 	AssertInt(PTA_Mug, pWorld->GetTaskOf(4));
 	pWorld->SetPlace(0, pWorld->GetCreature(0)->sHome);
 	pWorld->NextMinute();

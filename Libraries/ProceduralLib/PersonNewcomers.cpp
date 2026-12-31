@@ -206,7 +206,7 @@ void CPersonEstate::Arrive(uint16 uiWho)
 	SWant	sWant;
 	SPlace	sStation;
 
-	mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+	mpcWorld->GetSteps()->Drop(uiWho);
 	mpcWorld->SetPlace(uiWho, mpcWorld->GetCreature(uiWho)->sHome);
 	if ((mpcWorld->GetCreature(uiWho)->uiAge == CAG_Baby) || !FindStation(uiWho, &sStation))
 	{

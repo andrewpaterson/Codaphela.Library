@@ -10,7 +10,8 @@ creatures, and people. Whatever is particular to a town, such as its shops, is t
 - A place ([`SPlace`]) is four bytes that only the world understands. The code here asks whether two are the same and
   how far one is from another.
 - Time is a count of minutes in 16 bits. It begins again after 45 days, so a minute is past if it's in the half of them
-  before now ([`IsMinutePast`]).
+  before now ([`IsMinutePast`]). Days are counted and asked about in the same way ([`IsDayPast`],
+  [`CBehaviourWorld::GetDaysSince`]).
 
 ## Needs
 
@@ -146,7 +147,7 @@ static const STaskStep gasEatAtHome[] =
 
 ## Doing
 
-[`CStepQueue`] has what each of them is doing ([`SDoing`]) and takes it a step at a time. Someone who's free is given a
+[`CStepQueue`] is a part of its world. It has what each of them is doing ([`SDoing`]) and takes it a step at a time. Someone who's free is given a
 want ([`CStepQueue::Begin`]), and from then has a turn at least once a minute ([`CStepQueue::TakeTurn`]) until they've
 done.
 

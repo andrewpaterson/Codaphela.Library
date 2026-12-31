@@ -63,7 +63,7 @@ uint16 CPersonBurglaries::FindAnyoneIn(uint16 uiHousehold)
 
 	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		if ((mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Teen) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->IsAsleep(uiWho) && mpcWorld->IsHome(uiWho))
+		if ((mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Teen) && mpcWorld->IsWell(uiWho) && !mpcWorld->IsAsleep(uiWho) && mpcWorld->IsHome(uiWho))
 		{
 			return uiWho;
 		}
@@ -334,7 +334,7 @@ void CPersonBurglaries::Pass(void)
 			}
 		}
 		MakeSafe(mpcWorld->GetHouseholds()->Get(uiHousehold)->uiDwelling, uiHow);
-		if ((uiBy != BEHAVIOUR_NONE) && (mpcWorld->GetCreature(uiBy)->uiLife == CLF_Well) && (mpcWorld->Random(0, 99) < TRACED))
+		if ((uiBy != BEHAVIOUR_NONE) && mpcWorld->IsWell(uiBy) && (mpcWorld->Random(0, 99) < TRACED))
 		{
 			mpcWorld->GetCases()->AddReport(uiBy, uiFinds, CK_Burglary, uiFinds);
 		}

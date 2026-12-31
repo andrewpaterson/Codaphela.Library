@@ -539,7 +539,7 @@ void CPersonTestWorld::Pass(uint16 uiMinutes)
 //////////////////////////////////////////////////////////////////////////
 int CPersonTestWorld::GetTaskOf(uint16 uiWho)
 {
-	return mpSteps->IsFree(uiWho) ? -1 : (int)mpSteps->Get(uiWho)->sWant.uiTask;
+	return mcSteps.IsFree(uiWho) ? -1 : (int)mcSteps.Get(uiWho)->sWant.uiTask;
 }
 
 
@@ -635,7 +635,7 @@ bool BeginTask(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint32 ui
 	SWant	sWant;
 
 	sWant.Init(uiTask, 50, uiOffer, BL_Need, CN_Fun, BEHAVIOUR_NONE);
-	return pcWorld->GetSteps()->Begin(pcWorld, uiWho, &sWant);
+	return pcWorld->GetSteps()->Begin(uiWho, &sWant);
 }
 
 
@@ -651,7 +651,7 @@ bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
 	for (ui = 0; ui < uiMost; ui++)
 	{
 		pcWorld->NextMinute();
-		if (pcWorld->GetSteps()->TakeTurn(pcWorld, uiWho) != ST_Doing)
+		if (pcWorld->GetSteps()->TakeTurn(uiWho) != ST_Doing)
 		{
 			return pcWorld->GetSteps()->IsFree(uiWho);
 		}
@@ -718,5 +718,5 @@ bool BeginAbout(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiTask, uint16 u
 	SWant	sWant;
 
 	sWant.Init(uiTask, 200, ITEM_NONE, BL_Duty, PDU_Chance, uiThem);
-	return pcWorld->GetSteps()->Begin(pcWorld, uiWho, &sWant);
+	return pcWorld->GetSteps()->Begin(uiWho, &sWant);
 }

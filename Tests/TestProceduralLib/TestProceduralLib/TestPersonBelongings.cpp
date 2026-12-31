@@ -152,14 +152,14 @@ static void TestThingsBroughtBack(void)
 	for (ui = 0; (ui < 60) && (pWorld->GetItems()->FindCarried(4, PIT_Valuable) == ITEM_NONE); ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+		pWorld->GetSteps()->TakeTurn(4);
 	}
 	AssertTrue(pWorld->GetItems()->FindCarried(4, PIT_Valuable) != ITEM_NONE);
 	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == 0);
 	pWorld->NextMinute();
-	pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+	pWorld->GetSteps()->TakeTurn(4);
 	sWant.Init(PTA_SitAbout, 255, ITEM_NONE, BL_Reaction, 0, BEHAVIOUR_NONE);
-	AssertFalse(pWorld->GetSteps()->BreakIn(&pWorld, 4, &sWant));		//They see to what they've in their hands first.
+	AssertFalse(pWorld->GetSteps()->BreakIn(4, &sWant));		//They see to what they've in their hands first.
 	PassUntilDone(&pWorld, 4, 200);
 	AssertTrue(pWorld->GetItems()->FindCarried(4, PIT_Valuable) == ITEM_NONE);
 	AssertTrue(pWorld->GetBelongings()->Get(uiHousehold) == (1 << TEST_RADIO));

@@ -59,18 +59,17 @@ void SDoing::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CStepQueue::Init(uint16 uiWhos)
+void CStepQueue::Init(CBehaviourWorld* pcWorld, uint16 uiWhos)
 {
 	uint16	ui;
 
-	PreInit();
+	mpcWorld = pcWorld;
 	masDoing.Init();
 	masDoing.GrowToAtLeastNumElements(uiWhos);
 	for (ui = 0; ui < uiWhos; ui++)
 	{
 		masDoing.Get(ui)->Init();
 	}
-	PostInit();
 }
 
 
@@ -79,43 +78,9 @@ void CStepQueue::Init(uint16 uiWhos)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CStepQueue::Class(void)
-{
-	U_Unknown(CArrayTemplate<SDoing>, masDoing);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CStepQueue::Free(void)
-{
-	masDoing.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CStepQueue::Save(CObjectWriter* pcFile)
-{
-	return masDoing.Write(pcFile);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CStepQueue::Load(CObjectReader* pcFile)
-{
-	return masDoing.Read(pcFile);
-}
+void CStepQueue::Kill(void) { masDoing.Kill(); }
+bool CStepQueue::Write(CFileWriter* pcFile) { return masDoing.Write(pcFile); }
+bool CStepQueue::Read(CFileReader* pcFile) { return masDoing.Read(pcFile); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -132,9 +97,9 @@ bool CStepQueue::IsFree(uint16 uiWho) { return Get(uiWho)->sWant.uiTask == BEHAV
 // The step they're at, NULL if they're free.
 //
 //////////////////////////////////////////////////////////////////////////
-const STaskStep* CStepQueue::GetStep(CBehaviourWorld* pcWorld, uint16 uiWho)
+const STaskStep* CStepQueue::GetStep(uint16 uiWho)
 {
-	return IsFree(uiWho) ? NULL : &pcWorld->GetTask(Get(uiWho)->sWant.uiTask)->asSteps[Get(uiWho)->uiStep];
+	return IsFree(uiWho) ? NULL : &mpcWorld->GetTask(Get(uiWho)->sWant.uiTask)->asSteps[Get(uiWho)->uiStep];
 }
 
 
@@ -145,7 +110,7 @@ const STaskStep* CStepQueue::GetStep(CBehaviourWorld* pcWorld, uint16 uiWho)
 // gone.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWant)
+bool CStepQueue::Begin(uint16 uiWho, const SWant* psWant)
 {
 	SDoing*	psDoing;
 	uint16	uiMinutes;
@@ -153,14 +118,14 @@ bool CStepQueue::Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWa
 
 	if (psWant->uiOffer != ITEM_NONE)
 	{
-		if ((pcWorld->GetTask(psWant->uiTask)->asSteps[0].uiFlags & TS_ARRIVES) != 0)
+		if ((mpcWorld->GetTask(psWant->uiTask)->asSteps[0].uiFlags & TS_ARRIVES) != 0)
 		{
-			ReturnOnFalse(pcWorld->GetOffers()->CanTake(psWant->uiOffer, uiWho, pcWorld->GetNow()));
+			ReturnOnFalse(mpcWorld->GetOffers()->CanTake(psWant->uiOffer, uiWho, mpcWorld->GetNow()));
 		}
 		else
 		{
-			uiMinutes = pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), pcWorld->GetOffers()->Get(psWant->uiOffer)->sPlace);
-			ReturnOnFalse(pcWorld->GetOffers()->Take(psWant->uiOffer, uiWho, pcWorld->GetNow(), (uint16)(uiMinutes + STEPS_LATE)));
+			uiMinutes = mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetOffers()->Get(psWant->uiOffer)->sPlace);
+			ReturnOnFalse(mpcWorld->GetOffers()->Take(psWant->uiOffer, uiWho, mpcWorld->GetNow(), (uint16)(uiMinutes + STEPS_LATE)));
 		}
 	}
 	psDoing = Get(uiWho);
@@ -168,10 +133,10 @@ bool CStepQueue::Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWa
 	psDoing->Init();
 	psDoing->uiFlags = uiSeen;
 	psDoing->sWant = *psWant;
-	psDoing->sPlace = pcWorld->GetPlace(uiWho);
-	if (!StartStep(pcWorld, uiWho, 0, 0))
+	psDoing->sPlace = mpcWorld->GetPlace(uiWho);
+	if (!StartStep(uiWho, 0, 0))
 	{
-		Finish(pcWorld, uiWho);
+		Finish(uiWho);
 		return false;
 	}
 	return true;
@@ -185,7 +150,7 @@ bool CStepQueue::Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWa
 // someone else.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep, int32 iSince)
+bool CStepQueue::StartStep(uint16 uiWho, uint8 uiStep, int32 iSince)
 {
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
@@ -196,14 +161,14 @@ bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep,
 	psDoing->uiStep = uiStep;
 	psDoing->uiMet = 0;
 	psDoing->uiFlags = (uint8)(psDoing->uiFlags & ~DOING_ARRIVED);
-	psDoing->uiBegan = pcWorld->GetNow();
-	psStep = GetStep(pcWorld, uiWho);
-	ReturnOnFalse(FindPlace(pcWorld, uiWho, psStep));
+	psDoing->uiBegan = mpcWorld->GetNow();
+	psStep = GetStep(uiWho);
+	ReturnOnFalse(FindPlace(uiWho, psStep));
 
 	iTicks = GetStepTicks(psStep);
 	if (psStep->uiAct == TA_Go)
 	{
-		iTicks = (int32)pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace) * TICKS_IN_MINUTE;
+		iTicks = (int32)mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), psDoing->sPlace) * TICKS_IN_MINUTE;
 		if ((iTicks > 0) && (iSince >= iTicks))
 		{
 			iSince = iTicks - 1;  //It isn't over before anybody could have seen them go.
@@ -214,10 +179,8 @@ bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep,
 		iTicks = STEP_BRIEF_TICKS;  //Long enough to be seen.
 	}
 	uiMinutes = (uint16)((iTicks + TICKS_IN_MINUTE - 1) / TICKS_IN_MINUTE + STEPS_LATE);
-	iTicks += (int32)pcWorld->GetTick() - iSince + TICKS_IN_MINUTE;
-	psDoing->uiEnds = (uint16)(psDoing->uiBegan + iTicks / TICKS_IN_MINUTE - 1);
-	psDoing->uiEndTick = (uint8)(iTicks % TICKS_IN_MINUTE);
-	return KeepOffers(pcWorld, uiWho, psStep, uiMinutes);
+	SetTicksLeft(uiWho, iTicks - iSince);
+	return KeepOffers(uiWho, psStep, uiMinutes);
 }
 
 
@@ -227,12 +190,12 @@ bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep,
 // False if the step can't be done without one they've lost.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::KeepOffers(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep, uint16 uiMinutes)
+bool CStepQueue::KeepOffers(uint16 uiWho, const STaskStep* psStep, uint16 uiMinutes)
 {
 	SDoing*	psDoing;
 
 	psDoing = Get(uiWho);
-	if ((psDoing->uiFound != ITEM_NONE) && !pcWorld->GetOffers()->Keep(psDoing->uiFound, uiWho, pcWorld->GetNow(), uiMinutes) && (psStep->uiAt == AT_Found))
+	if ((psDoing->uiFound != ITEM_NONE) && !mpcWorld->GetOffers()->Keep(psDoing->uiFound, uiWho, mpcWorld->GetNow(), uiMinutes) && (psStep->uiAt == AT_Found))
 	{
 		return false;
 	}
@@ -242,9 +205,9 @@ bool CStepQueue::KeepOffers(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskS
 	}
 	if (psStep->uiAct == TA_Wait)
 	{
-		return pcWorld->GetOffers()->Take(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow(), uiMinutes);  //If they missed their turn they queue again.
+		return mpcWorld->GetOffers()->Take(psDoing->sWant.uiOffer, uiWho, mpcWorld->GetNow(), uiMinutes);  //If they missed their turn they queue again.
 	}
-	return pcWorld->GetOffers()->Keep(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow(), uiMinutes) || (psStep->uiAct == TA_Go);
+	return mpcWorld->GetOffers()->Keep(psDoing->sWant.uiOffer, uiWho, mpcWorld->GetNow(), uiMinutes) || (psStep->uiAct == TA_Go);
 }
 
 
@@ -253,7 +216,7 @@ bool CStepQueue::KeepOffers(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskS
 // Where a step's done and what's put into or taken out of there.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::FindPlace(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep)
+bool CStepQueue::FindPlace(uint16 uiWho, const STaskStep* psStep)
 {
 	SDoing*	psDoing;
 	SOffer*	psOffer;
@@ -263,7 +226,7 @@ bool CStepQueue::FindPlace(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 	switch (psStep->uiAt)
 	{
 	case AT_Here:
-		psDoing->sPlace = pcWorld->GetPlace(uiWho);
+		psDoing->sPlace = mpcWorld->GetPlace(uiWho);
 		psDoing->uiHolder = ITEM_NONE;
 		return true;
 	case AT_Found:
@@ -273,7 +236,7 @@ bool CStepQueue::FindPlace(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 		{
 			return false;
 		}
-		psOffer = pcWorld->GetOffers()->Get(psDoing->sWant.uiOffer);
+		psOffer = mpcWorld->GetOffers()->Get(psDoing->sWant.uiOffer);
 		psDoing->sPlace = psOffer->sPlace;
 		psDoing->uiHolder = psOffer->uiHolder;
 		return true;
@@ -281,18 +244,18 @@ bool CStepQueue::FindPlace(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 		break;
 	}
 
-	sAt.sPlace = pcWorld->GetPlace(uiWho);
+	sAt.sPlace = mpcWorld->GetPlace(uiWho);
 	sAt.uiHolder = ITEM_NONE;
 	sAt.uiOffer = ITEM_NONE;
-	ReturnOnFalse(pcWorld->FindAt(uiWho, psStep->uiAt, psStep, &sAt));
+	ReturnOnFalse(mpcWorld->FindAt(uiWho, psStep->uiAt, psStep, &sAt));
 	if (sAt.uiOffer != ITEM_NONE)
 	{
 		if ((psDoing->uiFound != ITEM_NONE) && (psDoing->uiFound != sAt.uiOffer))
 		{
-			pcWorld->GetOffers()->Leave(psDoing->uiFound, uiWho, pcWorld->GetNow());
+			mpcWorld->GetOffers()->Leave(psDoing->uiFound, uiWho, mpcWorld->GetNow());
 		}
 		psDoing->uiFound = sAt.uiOffer;
-		ReturnOnFalse(pcWorld->GetOffers()->Take(sAt.uiOffer, uiWho, pcWorld->GetNow(), STEPS_LATE));
+		ReturnOnFalse(mpcWorld->GetOffers()->Take(sAt.uiOffer, uiWho, mpcWorld->GetNow(), STEPS_LATE));
 	}
 	psDoing->sPlace = sAt.sPlace;
 	psDoing->uiHolder = sAt.uiHolder;
@@ -334,7 +297,7 @@ void CStepQueue::SetSeen(uint16 uiWho, bool bSeen)
 // may have begun them on something else, and then it's that they're doing.
 //
 //////////////////////////////////////////////////////////////////////////
-EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
+EStepsTurn CStepQueue::TakeTurn(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
@@ -345,46 +308,46 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 	psDoing = Get(uiWho);
 	while (!IsFree(uiWho))
 	{
-		psStep = GetStep(pcWorld, uiWho);
-		if (!IsStepOver(pcWorld, uiWho, psStep))
+		psStep = GetStep(uiWho);
+		if (!IsStepOver(uiWho, psStep))
 		{
-			MeetSoFar(pcWorld, uiWho, psStep);
+			MeetSoFar(uiWho, psStep);
 			return ST_Doing;
 		}
 
 		//Whoever isn't seen has a turn a minute, and the next step begins when this one was over.
-		iSince = -GetTicksLeft(pcWorld, uiWho);
+		iSince = -GetTicksLeft(uiWho);
 		if ((iSince < 0) || (iSince > TICKS_IN_MINUTE) || ((psDoing->uiFlags & DOING_SEEN) != 0))
 		{
 			iSince = 0;
 		}
 		uiTask = psDoing->sWant.uiTask;
-		bDone = EndStep(pcWorld, uiWho, psStep);
+		bDone = EndStep(uiWho, psStep);
 		if (psDoing->sWant.uiTask != uiTask)
 		{
 			return IsFree(uiWho) ? ST_Free : ST_Doing;
 		}
 		if (bDone && ((psStep->uiFlags & TS_FREES) != 0) && (psDoing->sWant.uiOffer != ITEM_NONE))
 		{
-			pcWorld->GetOffers()->Leave(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow());
+			mpcWorld->GetOffers()->Leave(psDoing->sWant.uiOffer, uiWho, mpcWorld->GetNow());
 		}
 		if ((psDoing->uiFlags & DOING_TIDYING) != 0)
 		{
 			//What can't be done to tidy up is left.
-			while (((psStep->uiFlags & TS_LAST) == 0) && !StartStep(pcWorld, uiWho, (uint8)(psDoing->uiStep + 1), iSince))
+			while (((psStep->uiFlags & TS_LAST) == 0) && !StartStep(uiWho, (uint8)(psDoing->uiStep + 1), iSince))
 			{
-				psStep = GetStep(pcWorld, uiWho);
+				psStep = GetStep(uiWho);
 			}
 			if ((psStep->uiFlags & TS_LAST) != 0)
 			{
-				Finish(pcWorld, uiWho);
+				Finish(uiWho);
 				return ST_BrokenOff;
 			}
 			continue;
 		}
 		if (bDone && ((psStep->uiFlags & TS_LAST) != 0))
 		{
-			Finish(pcWorld, uiWho);
+			Finish(uiWho);
 			return ST_Done;
 		}
 		if (bDone && ((psDoing->uiFlags & DOING_LEAVING) != 0))
@@ -394,11 +357,11 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 		}
 		else if (bDone)
 		{
-			bDone = StartStep(pcWorld, uiWho, (uint8)(psDoing->uiStep + 1), iSince);
+			bDone = StartStep(uiWho, (uint8)(psDoing->uiStep + 1), iSince);
 		}
-		if (!bDone && !TidyUp(pcWorld, uiWho))
+		if (!bDone && !TidyUp(uiWho))
 		{
-			Finish(pcWorld, uiWho);
+			Finish(uiWho);
 			return ST_BrokenOff;
 		}
 	}
@@ -412,7 +375,7 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 // shorter about it as that's further or nearer.  If it can't be found they go on to where it was.
 //
 //////////////////////////////////////////////////////////////////////////
-void CStepQueue::Aim(CBehaviourWorld* pcWorld, uint16 uiWho)
+void CStepQueue::Aim(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
@@ -420,25 +383,25 @@ void CStepQueue::Aim(CBehaviourWorld* pcWorld, uint16 uiWho)
 	SPlace				sFrom;
 	int16				iLeft;
 
-	psStep = GetStep(pcWorld, uiWho);
+	psStep = GetStep(uiWho);
 	psDoing = Get(uiWho);
 	if ((psStep == NULL) || (psStep->uiAct != TA_Go) || ((psDoing->uiFlags & DOING_ARRIVED) != 0))
 	{
 		return;
 	}
 	sWas = psDoing->sPlace;
-	if (!FindPlace(pcWorld, uiWho, psStep))
+	if (!FindPlace(uiWho, psStep))
 	{
 		psDoing->sPlace = sWas;
 		return;
 	}
 	if (!psDoing->sPlace.Is(sWas))
 	{
-		sFrom = pcWorld->GetPlace(uiWho);
-		psDoing->uiEnds = (uint16)(psDoing->uiEnds + pcWorld->GetDistance(uiWho, sFrom, psDoing->sPlace) - pcWorld->GetDistance(uiWho, sFrom, sWas));
+		sFrom = mpcWorld->GetPlace(uiWho);
+		psDoing->uiEnds = (uint16)(psDoing->uiEnds + mpcWorld->GetDistance(uiWho, sFrom, psDoing->sPlace) - mpcWorld->GetDistance(uiWho, sFrom, sWas));
 	}
-	iLeft = (int16)(psDoing->uiEnds - pcWorld->GetNow());
-	KeepOffers(pcWorld, uiWho, psStep, (uint16)(((iLeft > 0) ? iLeft : 0) + STEPS_LATE));
+	iLeft = (int16)(psDoing->uiEnds - mpcWorld->GetNow());
+	KeepOffers(uiWho, psStep, (uint16)(((iLeft > 0) ? iLeft : 0) + STEPS_LATE));
 }
 
 
@@ -449,7 +412,7 @@ void CStepQueue::Aim(CBehaviourWorld* pcWorld, uint16 uiWho)
 // they're free a turn or a few later, and choose again.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::BreakIn(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWant)
+bool CStepQueue::BreakIn(uint16 uiWho, const SWant* psWant)
 {
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
@@ -464,20 +427,20 @@ bool CStepQueue::BreakIn(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* ps
 		return false;
 	}
 
-	psStep = GetStep(pcWorld, uiWho);
+	psStep = GetStep(uiWho);
 	if ((psStep->uiAct != TA_Go) && (psStep->uiAct != TA_Wait) && ((psStep->uiFlags & TS_LONG) == 0))
 	{
 		psDoing->uiFlags |= DOING_LEAVING;
 		return false;
 	}
-	MeetSoFar(pcWorld, uiWho, psStep);
+	MeetSoFar(uiWho, psStep);
 	if (psStep->uiAct == TA_Go)
 	{
-		SetPlaceOnWay(pcWorld, uiWho);
+		SetPlaceOnWay(uiWho);
 	}
-	if (!TidyUp(pcWorld, uiWho))
+	if (!TidyUp(uiWho))
 	{
-		Finish(pcWorld, uiWho);
+		Finish(uiWho);
 	}
 	return IsFree(uiWho);
 }
@@ -488,7 +451,7 @@ bool CStepQueue::BreakIn(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* ps
 // They're free at once, wherever they've got to, and tidy nothing up.
 //
 //////////////////////////////////////////////////////////////////////////
-void CStepQueue::Drop(CBehaviourWorld* pcWorld, uint16 uiWho)
+void CStepQueue::Drop(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 
@@ -496,13 +459,13 @@ void CStepQueue::Drop(CBehaviourWorld* pcWorld, uint16 uiWho)
 	{
 		return;
 	}
-	psStep = GetStep(pcWorld, uiWho);
-	MeetSoFar(pcWorld, uiWho, psStep);
+	psStep = GetStep(uiWho);
+	MeetSoFar(uiWho, psStep);
 	if (psStep->uiAct == TA_Go)
 	{
-		SetPlaceOnWay(pcWorld, uiWho);
+		SetPlaceOnWay(uiWho);
 	}
-	Finish(pcWorld, uiWho);
+	Finish(uiWho);
 }
 
 
@@ -511,12 +474,12 @@ void CStepQueue::Drop(CBehaviourWorld* pcWorld, uint16 uiWho)
 // Somebody on their way is as far along it as they've had the time for.
 //
 //////////////////////////////////////////////////////////////////////////
-void CStepQueue::SetPlaceOnWay(CBehaviourWorld* pcWorld, uint16 uiWho)
+void CStepQueue::SetPlaceOnWay(uint16 uiWho)
 {
 	SDoing*	psDoing;
 
 	psDoing = Get(uiWho);
-	pcWorld->SetPlace(uiWho, pcWorld->GetPlaceOnWay(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace, (uint16)(pcWorld->GetNow() - psDoing->uiBegan), (uint16)(psDoing->uiEnds - psDoing->uiBegan)));
+	mpcWorld->SetPlace(uiWho, mpcWorld->GetPlaceOnWay(uiWho, mpcWorld->GetPlace(uiWho), psDoing->sPlace, (uint16)(mpcWorld->GetNow() - psDoing->uiBegan), (uint16)(psDoing->uiEnds - psDoing->uiBegan)));
 }
 
 
@@ -526,7 +489,7 @@ void CStepQueue::SetPlaceOnWay(CBehaviourWorld* pcWorld, uint16 uiWho)
 // nothing to do.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::TidyUp(CBehaviourWorld* pcWorld, uint16 uiWho)
+bool CStepQueue::TidyUp(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
@@ -534,14 +497,14 @@ bool CStepQueue::TidyUp(CBehaviourWorld* pcWorld, uint16 uiWho)
 
 	psDoing = Get(uiWho);
 	psDoing->uiFlags = (uint8)((psDoing->uiFlags | DOING_TIDYING) & ~DOING_LEAVING);
-	uiStep = GetStep(pcWorld, uiWho)->uiTidy;
+	uiStep = GetStep(uiWho)->uiTidy;
 	if (uiStep == TIDY_NONE)
 	{
 		return false;
 	}
-	while (!StartStep(pcWorld, uiWho, uiStep, 0))
+	while (!StartStep(uiWho, uiStep, 0))
 	{
-		psStep = GetStep(pcWorld, uiWho);
+		psStep = GetStep(uiWho);
 		if ((psStep->uiFlags & TS_LAST) != 0)
 		{
 			return false;
@@ -557,7 +520,7 @@ bool CStepQueue::TidyUp(CBehaviourWorld* pcWorld, uint16 uiWho)
 // They're free, and what they had is anyone's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CStepQueue::Finish(CBehaviourWorld* pcWorld, uint16 uiWho)
+void CStepQueue::Finish(uint16 uiWho)
 {
 	SDoing*	psDoing;
 	uint8	uiSeen;
@@ -565,11 +528,11 @@ void CStepQueue::Finish(CBehaviourWorld* pcWorld, uint16 uiWho)
 	psDoing = Get(uiWho);
 	if (psDoing->sWant.uiOffer != ITEM_NONE)
 	{
-		pcWorld->GetOffers()->Leave(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow());
+		mpcWorld->GetOffers()->Leave(psDoing->sWant.uiOffer, uiWho, mpcWorld->GetNow());
 	}
 	if (psDoing->uiFound != ITEM_NONE)
 	{
-		pcWorld->GetOffers()->Leave(psDoing->uiFound, uiWho, pcWorld->GetNow());
+		mpcWorld->GetOffers()->Leave(psDoing->uiFound, uiWho, mpcWorld->GetNow());
 	}
 	uiSeen = (uint8)(psDoing->uiFlags & DOING_SEEN);
 	psDoing->Init();
@@ -582,12 +545,28 @@ void CStepQueue::Finish(CBehaviourWorld* pcWorld, uint16 uiWho)
 // Until the step's minutes are over, or less than 0 if they have been for so long.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CStepQueue::GetTicksLeft(CBehaviourWorld* pcWorld, uint16 uiWho)
+int32 CStepQueue::GetTicksLeft(uint16 uiWho)
 {
 	SDoing*	psDoing;
 
 	psDoing = Get(uiWho);
-	return (int32)(int16)(psDoing->uiEnds - pcWorld->GetNow()) * TICKS_IN_MINUTE + psDoing->uiEndTick - pcWorld->GetTick();
+	return (int32)(int16)(psDoing->uiEnds - mpcWorld->GetNow()) * TICKS_IN_MINUTE + psDoing->uiEndTick - mpcWorld->GetTick();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+// It ends so many ticks from now, or ended up to a minute ago if that's less than 0.
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CStepQueue::SetTicksLeft(uint16 uiWho, int32 iTicks)
+{
+	SDoing*	psDoing;
+
+	psDoing = Get(uiWho);
+	iTicks += mpcWorld->GetTick() + TICKS_IN_MINUTE;
+	psDoing->uiEnds = (uint16)(mpcWorld->GetNow() + iTicks / TICKS_IN_MINUTE - 1);
+	psDoing->uiEndTick = (uint8)(iTicks % TICKS_IN_MINUTE);
 }
 
 
@@ -596,22 +575,22 @@ int32 CStepQueue::GetTicksLeft(CBehaviourWorld* pcWorld, uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::IsStepOver(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep)
+bool CStepQueue::IsStepOver(uint16 uiWho, const STaskStep* psStep)
 {
 	SDoing*	psDoing;
 	bool	bPast;
 
 	psDoing = Get(uiWho);
-	bPast = (GetTicksLeft(pcWorld, uiWho) <= 0);
+	bPast = (GetTicksLeft(uiWho) <= 0);
 	if (psStep->uiAct == TA_Go)
 	{
 		return ((psDoing->uiFlags & DOING_ARRIVED) != 0) || (((psDoing->uiFlags & DOING_SEEN) == 0) && bPast);
 	}
 	if (psStep->uiAct == TA_Wait)
 	{
-		return pcWorld->GetOffers()->IsHeldBy(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow()) || ((psStep->uiMinutes != 0) && bPast) || (pcWorld->GetOffers()->GetPlaceInQueue(psDoing->sWant.uiOffer, uiWho) == 0);
+		return mpcWorld->GetOffers()->IsHeldBy(psDoing->sWant.uiOffer, uiWho, mpcWorld->GetNow()) || ((psStep->uiMinutes != 0) && bPast) || (mpcWorld->GetOffers()->GetPlaceInQueue(psDoing->sWant.uiOffer, uiWho) == 0);
 	}
-	return bPast || (((psStep->uiFlags & TS_UNTIL) != 0) && pcWorld->IsEnough(uiWho, psStep, psDoing->sWant.uiOffer));
+	return bPast || (((psStep->uiFlags & TS_UNTIL) != 0) && mpcWorld->IsEnough(uiWho, psStep, psDoing->sWant.uiOffer));
 }
 
 
@@ -620,15 +599,15 @@ bool CStepQueue::IsStepOver(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskS
 // What comes of a step that's over.  False if it couldn't be done.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::EndStep(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep)
+bool CStepQueue::EndStep(uint16 uiWho, const STaskStep* psStep)
 {
 	SDoing*	psDoing;
 
 	psDoing = Get(uiWho);
-	MeetSoFar(pcWorld, uiWho, psStep);
+	MeetSoFar(uiWho, psStep);
 	if (psStep->uiAct >= TA_OwnAct)
 	{
-		return pcWorld->DoAct(uiWho, psStep, psDoing->sWant.uiOffer);
+		return mpcWorld->DoAct(uiWho, psStep, psDoing->sWant.uiOffer);
 	}
 	switch (psStep->uiAct)
 	{
@@ -636,12 +615,12 @@ bool CStepQueue::EndStep(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep
 	case TA_Find:
 		return true;
 	case TA_Go:
-		pcWorld->SetPlace(uiWho, psDoing->sPlace);
+		mpcWorld->SetPlace(uiWho, psDoing->sPlace);
 		return true;
 	case TA_Wait:
-		return pcWorld->GetOffers()->IsHeldBy(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow());
+		return mpcWorld->GetOffers()->IsHeldBy(psDoing->sWant.uiOffer, uiWho, mpcWorld->GetNow());
 	default:
-		return MoveItems(pcWorld, uiWho, psStep);
+		return MoveItems(uiWho, psStep);
 	}
 }
 
@@ -651,13 +630,13 @@ bool CStepQueue::EndStep(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep
 // False if there's no such item where it should be, or their hands are full.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::MoveItems(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep)
+bool CStepQueue::MoveItems(uint16 uiWho, const STaskStep* psStep)
 {
 	CItemStore*	pcItems;
 	SDoing*		psDoing;
 	uint32		uiItem;
 
-	pcItems = pcWorld->GetItems();
+	pcItems = mpcWorld->GetItems();
 	psDoing = Get(uiWho);
 	switch (psStep->uiAct)
 	{
@@ -707,7 +686,7 @@ bool CStepQueue::MoveItems(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 // (TS_MEETS), so that breaking off half way does half the good.
 //
 //////////////////////////////////////////////////////////////////////////
-void CStepQueue::MeetSoFar(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep)
+void CStepQueue::MeetSoFar(uint16 uiWho, const STaskStep* psStep)
 {
 	SDoing*	psDoing;
 	SOffer*	psOffer;
@@ -720,9 +699,9 @@ void CStepQueue::MeetSoFar(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 	{
 		return;
 	}
-	psOffer = pcWorld->GetOffers()->Get(psDoing->sWant.uiOffer);
+	psOffer = mpcWorld->GetOffers()->Get(psDoing->sWant.uiOffer);
 	iAll = GetStepTicks(psStep);
-	iSoFar = iAll - GetTicksLeft(pcWorld, uiWho);
+	iSoFar = iAll - GetTicksLeft(uiWho);
 	if (iSoFar <= 0)
 	{
 		return;
@@ -730,7 +709,7 @@ void CStepQueue::MeetSoFar(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 	uiMet = (iSoFar >= iAll) ? psOffer->uiAmount : (uint8)((int32)psOffer->uiAmount * iSoFar / iAll);
 	if (uiMet > psDoing->uiMet)
 	{
-		pcWorld->Meet(uiWho, psOffer->uiNeed, (uint8)(uiMet - psDoing->uiMet));
+		mpcWorld->Meet(uiWho, psOffer->uiNeed, (uint8)(uiMet - psDoing->uiMet));
 		psDoing->uiMet = uiMet;
 	}
 }

@@ -119,6 +119,7 @@ void CBehaviourTestWorld::Init(void)
 
 	PreInit();
 	CBehaviourWorld::Init(TEST_WORLD_WHOS, 77, pItems, pOffers);
+	mcSteps.Init(this, TEST_WORLD_WHOS);
 	muiSink = ITEM_NONE;
 	muiSeat = ITEM_NONE;
 	muiPaid = 0;
@@ -149,6 +150,7 @@ void CBehaviourTestWorld::Class(void)
 {
 	CBehaviourWorld::Class();
 
+	U_Unknown(CStepQueue, mcSteps);
 	U_UInt32(muiSink);
 	U_UInt32(muiSeat);
 	U_UInt16Array(mauiMet, TEST_WORLD_NEEDS);
@@ -165,7 +167,21 @@ void CBehaviourTestWorld::Class(void)
 
 void CBehaviourTestWorld::Free(void)
 {
+	mcSteps.Kill();
 	CBehaviourWorld::Free();
+}
+
+
+bool CBehaviourTestWorld::Save(CObjectWriter* pcFile)
+{
+	return CBehaviourWorld::Save(pcFile) && mcSteps.Write(pcFile);
+}
+
+
+bool CBehaviourTestWorld::Load(CObjectReader* pcFile)
+{
+	mcSteps.Init(this, 0);
+	return CBehaviourWorld::Load(pcFile) && mcSteps.Read(pcFile);
 }
 
 

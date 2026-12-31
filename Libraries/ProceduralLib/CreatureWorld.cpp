@@ -67,16 +67,14 @@ void SCreature::Init(uint16 uiNow)
 void CCreatureWorld::Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers)
 {
 	Ptr<CTieTable>	pTies;
-	Ptr<CStepQueue>	pSteps;
 	uint16			ui;
 
 	pTies = OPMalloc<CTieTable>(uiWhos);
-	pSteps = OPMalloc<CStepQueue>(uiWhos);
 
 	PreInit();
 	CBehaviourWorld::Init(uiWhos, uiSeed, pItems, pOffers);
 	mpTies = pTies;
-	mpSteps = pSteps;
+	mcSteps.Init(this, uiWhos);
 	InitUnsavedTurns();
 	masCreatures.Init();
 	masCreatures.GrowToAtLeastNumElements(uiWhos);
@@ -100,7 +98,7 @@ void CCreatureWorld::Class(void)
 
 	U_Unknown(CArrayTemplate<SCreature>, masCreatures);
 	M_Pointer(mpTies);
-	M_Pointer(mpSteps);
+	U_Unknown(CStepQueue, mcSteps);
 	for (ui = 0; ui < DECIDERS_MOST; ui++)
 	{
 		M_TransientPointer(mapChoosers[ui]);
@@ -121,6 +119,7 @@ void CCreatureWorld::Free(void)
 	mauiBegun.Kill();
 	masTurns.Kill();
 	masCreatures.Kill();
+	mcSteps.Kill();
 	CBehaviourWorld::Free();
 }
 
@@ -132,6 +131,7 @@ void CCreatureWorld::Free(void)
 bool CCreatureWorld::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(CBehaviourWorld::Save(pcFile));
+	ReturnOnFalse(mcSteps.Write(pcFile));
 	return masCreatures.Write(pcFile);
 }
 
@@ -144,6 +144,8 @@ bool CCreatureWorld::Load(CObjectReader* pcFile)
 {
 	InitUnsavedTurns();
 	ReturnOnFalse(CBehaviourWorld::Load(pcFile));
+	mcSteps.Init(this, 0);
+	ReturnOnFalse(mcSteps.Read(pcFile));
 	return masCreatures.Read(pcFile);
 }
 
@@ -174,8 +176,19 @@ void CCreatureWorld::InitUnsavedTurns(void)
 //////////////////////////////////////////////////////////////////////////
 SCreature* CCreatureWorld::GetCreature(uint16 uiWho) { return masCreatures.Get(uiWho); }
 CTieTable* CCreatureWorld::GetTies(void) { return &mpTies; }
-CStepQueue* CCreatureWorld::GetSteps(void) { return &mpSteps; }
-uint16 CCreatureWorld::GetThem(uint16 uiWho) { return mpSteps->Get(uiWho)->sWant.sReason.uiWho; }
+CStepQueue* CCreatureWorld::GetSteps(void) { return &mcSteps; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they're up and about, though they may be ill.  Whether they're dead, and lie there still, and whether there's
+// nobody who has that number.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::IsWell(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Well; }
+bool CCreatureWorld::IsDead(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Dead; }
+bool CCreatureWorld::IsGone(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Gone; }
+uint16 CCreatureWorld::GetThem(uint16 uiWho) { return mcSteps.Get(uiWho)->sWant.sReason.uiWho; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -290,7 +303,7 @@ void CCreatureWorld::TakeTurns(uint16 uiFrom, uint16 uiEnd)
 bool CCreatureWorld::StartTurn(uint16 uiWho)
 {
 	PassMinute(uiWho);
-	mpSteps->TakeTurn(this, uiWho);
+	mcSteps.TakeTurn(uiWho);
 	return true;
 }
 
@@ -312,7 +325,7 @@ void CCreatureWorld::EndTurn(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::IsToDecide(uint16 uiWho)
 {
-	return (mpSteps->IsFree(uiWho) || ((uint16)(muiNow + uiWho) % CREATURE_THINKS_EACH == 0)) && (GetCreature(uiWho)->uiAge != CAG_Baby);
+	return (mcSteps.IsFree(uiWho) || ((uint16)(muiNow + uiWho) % CREATURE_THINKS_EACH == 0)) && (GetCreature(uiWho)->uiAge != CAG_Baby);
 }
 
 
@@ -349,7 +362,7 @@ void CCreatureWorld::FindWantsOf(uint16 uiFrom, uint16 uiEnd)
 		psTurn = masTurns.Get((size)(ui - muiTurnsFrom));
 		if (psTurn->bDecides)
 		{
-			psTurn->sDoing = *mpSteps->Get(ui);
+			psTurn->sDoing = *mcSteps.Get(ui);
 			FindWantOf(ui, &psTurn->sWant);
 		}
 	}
@@ -369,7 +382,7 @@ bool CCreatureWorld::IsOutOfDate(uint16 uiWho, const STurn* psTurn)
 	uint16	uiOther;
 	size	ui;
 
-	if (memcmp(&psTurn->sDoing, mpSteps->Get(uiWho), sizeof(SDoing)) != 0)
+	if (memcmp(&psTurn->sDoing, mcSteps.Get(uiWho), sizeof(SDoing)) != 0)
 	{
 		return true;
 	}
@@ -414,9 +427,9 @@ void CCreatureWorld::MakeChoosers(void)
 //////////////////////////////////////////////////////////////////////////
 void CCreatureWorld::TakeSeenTurn(uint16 uiWho)
 {
-	if ((mpSteps->Get(uiWho)->uiFlags & DOING_ARRIVED) != 0)
+	if ((mcSteps.Get(uiWho)->uiFlags & DOING_ARRIVED) != 0)
 	{
-		mpSteps->TakeTurn(this, uiWho);
+		mcSteps.TakeTurn(uiWho);
 	}
 }
 
@@ -462,7 +475,7 @@ void CCreatureWorld::FindWantOf(uint16 uiWho, SWant* psWant)
 void CCreatureWorld::Act(uint16 uiWho, SWant* psWant)
 {
 	PutOff(uiWho, psWant);
-	if (!mpSteps->IsFree(uiWho) && (psWant->sReason.uiLevel == BL_Need) && psWant->sReason.Is(&mpSteps->Get(uiWho)->sWant.sReason))
+	if (!mcSteps.IsFree(uiWho) && (psWant->sReason.uiLevel == BL_Need) && psWant->sReason.Is(&mcSteps.Get(uiWho)->sWant.sReason))
 	{
 		return;  //They're seeing to it.  It only gets stronger on the way.
 	}
@@ -470,7 +483,7 @@ void CCreatureWorld::Act(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	if (mpSteps->BreakIn(this, uiWho, psWant) && Begin(uiWho, psWant) && (psWant->uiTask == CTA_Tend) && (psWant->sReason.uiWho != BEHAVIOUR_NONE))
+	if (mcSteps.BreakIn(uiWho, psWant) && Begin(uiWho, psWant) && (psWant->uiTask == CTA_Tend) && (psWant->sReason.uiWho != BEHAVIOUR_NONE))
 	{
 		GetCreature(psWant->sReason.uiWho)->uiTended = (uint16)(muiNow + CREATURE_TENDED);
 	}
@@ -484,8 +497,8 @@ void CCreatureWorld::Act(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::Begin(uint16 uiWho, const SWant* psWant)
 {
-	ReturnOnFalse(GetCreature(uiWho)->uiLife != CLF_Gone);
-	ReturnOnFalse(mpSteps->Begin(this, uiWho, psWant));
+	ReturnOnFalse(!IsGone(uiWho));
+	ReturnOnFalse(mcSteps.Begin(uiWho, psWant));
 	if (mbTogether)
 	{
 		mauiBegun.Add(uiWho);
@@ -508,7 +521,7 @@ bool CCreatureWorld::Reconsider(uint16 uiWho)
 
 	SettleBefore(uiWho);
 	FindWantOf(uiWho, &sWant);
-	psNow = &mpSteps->Get(uiWho)->sWant;
+	psNow = &mcSteps.Get(uiWho)->sWant;
 	if ((sWant.uiTask == BEHAVIOUR_NONE) || ((sWant.uiTask == psNow->uiTask) && (sWant.uiOffer == psNow->uiOffer)) || IsPutOff(uiWho, &sWant))
 	{
 		return false;
@@ -519,7 +532,7 @@ bool CCreatureWorld::Reconsider(uint16 uiWho)
 	{
 		sStrong.sReason.uiLevel = BL_Reaction;		//However badly they want what they're at.
 	}
-	return mpSteps->BreakIn(this, uiWho, &sStrong) && Begin(uiWho, &sWant);
+	return mcSteps.BreakIn(uiWho, &sStrong) && Begin(uiWho, &sWant);
 }
 
 
@@ -628,7 +641,7 @@ bool CCreatureWorld::ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant
 
 	MakeChoosers();
 	pcChooser = &mapChoosers[GetDecider()];
-	pcChooser->Begin(this, uiWho, GetCreature(uiWho)->auiLevels, puiUrgencies, mpSteps->Get(uiWho)->sWant.uiOffer);
+	pcChooser->Begin(this, uiWho, GetCreature(uiWho)->auiLevels, puiUrgencies, mcSteps.Get(uiWho)->sWant.uiOffer);
 	LookAround(uiWho, pcChooser);
 	return pcChooser->Choose(psWant);
 }
@@ -771,7 +784,7 @@ bool CCreatureWorld::IsAsleep(uint16 uiWho)
 {
 	const STaskStep*	psStep;
 
-	if ((GetCreature(uiWho)->uiLife != CLF_Well) && (GetCreature(uiWho)->uiLife != CLF_Leaving))
+	if (!IsWell(uiWho) && (GetCreature(uiWho)->uiLife != CLF_Leaving))
 	{
 		return true;
 	}
@@ -779,7 +792,7 @@ bool CCreatureWorld::IsAsleep(uint16 uiWho)
 	{
 		return IsNight(uiWho);
 	}
-	psStep = mpSteps->GetStep(this, uiWho);
+	psStep = mcSteps.GetStep(uiWho);
 	return (psStep != NULL) && (psStep->uiAct == TA_Do) && ((psStep->uiPose & CREATURE_LEGS) == CPO_Lying);
 }
 
@@ -895,7 +908,7 @@ void CCreatureWorld::SetSafety(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::IsNearby(uint16 uiWho, uint16 uiOther)
 {
-	return (GetCreature(uiOther)->uiLife == CLF_Well) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= TIE_NEARBY);
+	return IsWell(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= TIE_NEARBY);
 }
 
 
@@ -954,7 +967,7 @@ void CCreatureWorld::LookAround(uint16 uiWho, CChooser* pcChooser)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::CanSeekOut(uint16 uiWho, uint16 uiOther)
 {
-	return (GetCreature(uiOther)->uiLife == CLF_Well) && !IsAsleep(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= SEEK_FAR);
+	return IsWell(uiOther) && !IsAsleep(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= SEEK_FAR);
 }
 
 

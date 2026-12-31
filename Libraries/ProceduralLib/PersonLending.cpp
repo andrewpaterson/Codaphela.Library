@@ -189,7 +189,7 @@ bool CPersonLending::WouldGiveBack(SLentThing* psLent)
 {
 	EScaleSide	eHonest;
 
-	if ((int16)(mpcWorld->GetDay() - psLent->uiDay) < 0)
+	if (!IsDayPast(mpcWorld->GetDay(), psLent->uiDay))
 	{
 		return false;
 	}
@@ -218,7 +218,7 @@ SLentThing* CPersonLending::FindToTake(uint16 uiWho)
 		}
 		uiOwner = mpcWorld->GetItems()->GetOwner(psLent->uiItem);
 		if (mpcWorld->HasHome(uiOwner) && (mpcWorld->GetPerson(uiOwner)->uiHousehold != mpcWorld->GetPerson(uiWho)->uiHousehold) &&
-			(((psLent->uiKind == LEN_Gift) && ((int16)(mpcWorld->GetDay() - psLent->uiDay) >= 0)) || ((psLent->uiKind == LEN_Lent) && WouldGiveBack(psLent))))
+			(((psLent->uiKind == LEN_Gift) && IsDayPast(mpcWorld->GetDay(), psLent->uiDay)) || ((psLent->uiKind == LEN_Lent) && WouldGiveBack(psLent))))
 		{
 			return psLent;
 		}

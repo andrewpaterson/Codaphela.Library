@@ -301,7 +301,7 @@ void CPersonCouples::PassCouple(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonCouples::IsLookingForHome(SCouple* psCouple)
 {
-	return (psCouple->uiState == CU_GoingOut) && ((uint16)(mpcWorld->GetDay() - psCouple->uiSince) >= GO_OUT_DAYS) && (mpcWorld->GetTies()->GetFeeling(psCouple->uiWho, psCouple->uiOther) >= LIVE_LIKED) && (mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, psCouple->uiWho) >= LIVE_LIKED);
+	return (psCouple->uiState == CU_GoingOut) && (mpcWorld->GetDaysSince(psCouple->uiSince) >= GO_OUT_DAYS) && (mpcWorld->GetTies()->GetFeeling(psCouple->uiWho, psCouple->uiOther) >= LIVE_LIKED) && (mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, psCouple->uiWho) >= LIVE_LIKED);
 }
 
 
@@ -655,7 +655,7 @@ void CPersonCouples::PassMove(uint16 uiWho)
 	SMove*	psMove;
 
 	psMove = masMoves.IsEmpty() ? NULL : FindMove(uiWho);
-	if ((psMove == NULL) || (mpcWorld->GetDay() == psMove->uiUntil) || ((uint16)(mpcWorld->GetDay() - psMove->uiUntil) >= HALF_OF_DAYS) || mpcWorld->IsAsleep(uiWho) || mpcWorld->GetCases()->IsLockedUp(uiWho) || (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
+	if ((psMove == NULL) || (mpcWorld->GetDay() == psMove->uiUntil) || (mpcWorld->GetDaysSince(psMove->uiUntil) >= HALF_OF_DAYS) || mpcWorld->IsAsleep(uiWho) || mpcWorld->GetCases()->IsLockedUp(uiWho) || (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
 	{
 		return;
 	}

@@ -193,7 +193,7 @@ void CCreatureTestWorld::Pass(uint16 uiMinutes)
 //////////////////////////////////////////////////////////////////////////
 int CCreatureTestWorld::GetTaskOf(uint16 uiWho)
 {
-	return mpSteps->IsFree(uiWho) ? -1 : (int)mpSteps->Get(uiWho)->sWant.uiTask;
+	return mcSteps.IsFree(uiWho) ? -1 : (int)mcSteps.Get(uiWho)->sWant.uiTask;
 }
 
 

@@ -99,7 +99,7 @@ static void GoAfter(Ptr<CPersonTestWorld> pWorld, uint8 uiKind, SLawSeen* psSeen
 	bCame = false;
 	bCaught = false;
 	bAgain = false;
-	for (ui = 0; (ui < LAW_MOST) && !bCaught && (pWorld->GetCases()->Num() > 0) && (pWorld->GetCreature(LAW_SUSPECT)->uiLife == CLF_Well); ui++)
+	for (ui = 0; (ui < LAW_MOST) && !bCaught && (pWorld->GetCases()->Num() > 0) && pWorld->IsWell(LAW_SUSPECT); ui++)
 	{
 		pWorld->Pass(1);
 		bCaught = pWorld->GetCases()->FindOf(LAW_SUSPECT, CS_Caught) != NULL;
@@ -117,9 +117,9 @@ static void GoAfter(Ptr<CPersonTestWorld> pWorld, uint8 uiKind, SLawSeen* psSeen
 	}
 	psSeen->iCaught += bCaught ? 1 : 0;
 	psSeen->iShot += (pWorld->GetCreature(LAW_SUSPECT)->uiLife != CLF_Well) ? 1 : 0;
-	psSeen->iGotAway += (!bCaught && (pWorld->GetCases()->Num() == 0) && (pWorld->GetCreature(LAW_SUSPECT)->uiLife == CLF_Well)) ? 1 : 0;
+	psSeen->iGotAway += (!bCaught && (pWorld->GetCases()->Num() == 0) && pWorld->IsWell(LAW_SUSPECT)) ? 1 : 0;
 	psSeen->iOfficers += (pWorld->GetCreature(LAW_OFFICER)->uiLife != CLF_Well) ? 1 : 0;
-	psSeen->iEnforcers += ((pWorld->GetPerson(LAW_ENFORCER)->uiDress == PDR_Enforcer) && (pWorld->GetCreature(LAW_ENFORCER)->uiLife != CLF_Well)) ? 1 : 0;
+	psSeen->iEnforcers += ((pWorld->GetPerson(LAW_ENFORCER)->uiDress == PDR_Enforcer) && !pWorld->IsWell(LAW_ENFORCER)) ? 1 : 0;
 	psSeen->iCameBack += bAgain ? 1 : 0;
 	psSeen->iKeptBack += bKept ? 1 : 0;
 	psSeen->iCame += bCame ? 1 : 0;

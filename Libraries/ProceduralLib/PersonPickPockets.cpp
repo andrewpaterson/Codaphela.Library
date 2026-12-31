@@ -56,7 +56,7 @@ bool CPersonCrimes::PickPocket(SCrime* psCrime)
 	{
 		return true;
 	}
-	mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);		//They're in the middle of it.
+	mpcWorld->GetSteps()->Drop(uiWho);		//They're in the middle of it.
 	mpcWorld->RunFrom(uiWho, uiFrom);
 	return false;
 }
@@ -232,7 +232,7 @@ void CPersonCrimes::PassPicked(void)
 		{
 			psRobbed->uiNotices--;
 		}
-		else if ((psRobbed->uiNotices == 1) && (mpcWorld->GetCreature(psRobbed->uiWho)->uiLife == CLF_Well) && !mpcWorld->IsAsleep(psRobbed->uiWho))
+		else if ((psRobbed->uiNotices == 1) && mpcWorld->IsWell(psRobbed->uiWho) && !mpcWorld->IsAsleep(psRobbed->uiWho))
 		{
 			psRobbed->uiNotices = 0;
 			if ((psRobbed->uiBy != BEHAVIOUR_NONE) && IsInTown(psRobbed->uiWho))

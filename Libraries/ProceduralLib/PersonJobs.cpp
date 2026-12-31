@@ -305,7 +305,7 @@ void CPersonJobs::FindHeldUp(SJob* psJob, CArrayTemplate<uint16>* pauiDest)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonJobs::MayBeHeldUp(uint16 uiWho)
 {
-	return (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->GetCases()->IsLockedUp(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && (FindOf(uiWho) == NULL);
+	return (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Grown) && mpcWorld->IsWell(uiWho) && !mpcWorld->GetCases()->IsLockedUp(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && (FindOf(uiWho) == NULL);
 }
 
 
@@ -439,7 +439,7 @@ bool CPersonJobs::PassWatch(SJob* psJob)
 {
 	size	ui;
 
-	if ((int16)(mpcWorld->GetDay() - psJob->uiDay) < 0)
+	if (!IsDayPast(mpcWorld->GetDay(), psJob->uiDay))
 	{
 		return true;
 	}
@@ -484,7 +484,7 @@ bool CPersonJobs::KeepCrew(SJob* psJob)
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
 		psHand = &psJob->asHands[ui];
-		if ((psHand->uiWho != BEHAVIOUR_NONE) && ((mpcWorld->GetCreature(psHand->uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCases()->FindOf(psHand->uiWho, CS_Caught) != NULL) || ((psJob->uiState > JS_Gathers) && !IsJobTask(mpcWorld->GetSteps()->Get(psHand->uiWho)->sWant.uiTask))))
+		if ((psHand->uiWho != BEHAVIOUR_NONE) && (!mpcWorld->IsWell(psHand->uiWho) || (mpcWorld->GetCases()->FindOf(psHand->uiWho, CS_Caught) != NULL) || ((psJob->uiState > JS_Gathers) && !IsJobTask(mpcWorld->GetSteps()->Get(psHand->uiWho)->sWant.uiTask))))
 		{
 			psHand->uiWho = BEHAVIOUR_NONE;
 		}
@@ -592,12 +592,12 @@ void CPersonJobs::HoldEverybody(SJob* psJob)
 		sWant.Init(PTA_HeldUp, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Robbed, uiLeads);
 		if (mpcWorld->IsAsleep(uiWho))
 		{
-			mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+			mpcWorld->GetSteps()->Drop(uiWho);
 			mpcWorld->Begin(uiWho, &sWant);
 		}
-		else if (mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant))
+		else if (mpcWorld->GetSteps()->BreakIn(uiWho, &sWant))
 		{
-			mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
+			mpcWorld->GetSteps()->Begin(uiWho, &sWant);
 		}
 	}
 	auiHeld.Kill();
@@ -736,7 +736,7 @@ bool CPersonJobs::PassOne(SJob* psJob)
 	{
 		for (ui = 0; ui < JOB_HANDS; ui++)
 		{
-			if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && ((mpcWorld->GetCreature(psJob->asHands[ui].uiWho)->uiLife != CLF_Well) || !IsJobTask(mpcWorld->GetSteps()->Get(psJob->asHands[ui].uiWho)->sWant.uiTask)))
+			if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (!mpcWorld->IsWell(psJob->asHands[ui].uiWho) || !IsJobTask(mpcWorld->GetSteps()->Get(psJob->asHands[ui].uiWho)->sWant.uiTask)))
 			{
 				psJob->asHands[ui].uiWho = BEHAVIOUR_NONE;
 			}

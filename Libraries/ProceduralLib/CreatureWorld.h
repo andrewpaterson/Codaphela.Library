@@ -87,7 +87,7 @@ DESTRUCTABLE(CCreatureWorld);
 protected:
 	CArrayTemplate<SCreature>	masCreatures;
 	Ptr<CTieTable>				mpTies;
-	Ptr<CStepQueue>				mpSteps;
+	CStepQueue					mcSteps;
 	Ptr<CChooser>				mapChoosers[DECIDERS_MOST];	//By GetDecider.  Made when they're first wanted, as they aren't saved.
 	CArrayTemplate<STurn>		masTurns;		//Of those who take theirs together,
 	CArrayUint16				mauiBegun;		//and which of them have begun something since they decided.
@@ -105,6 +105,9 @@ public:
 	SCreature*			GetCreature(uint16 uiWho);
 	CTieTable*			GetTies(void);
 	CStepQueue*			GetSteps(void);
+	bool				IsWell(uint16 uiWho);
+	bool				IsDead(uint16 uiWho);
+	bool				IsGone(uint16 uiWho);
 	void				MakePersonality(uint16 uiWho, uint16 uiLike);
 
 	void				TakeTurn(uint16 uiWho) override;

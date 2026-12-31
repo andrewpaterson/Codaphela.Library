@@ -102,8 +102,5 @@ protected:
 };
 
 
-bool	IsMinutePast(uint16 uiNow, uint16 uiMinute);
-
-
 #endif // __BEHAVIOUR_OFFERS_H__
 

@@ -92,9 +92,9 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 	{
 		return false;
 	}
-	if (mpSteps->Get(uiWho)->sWant.uiTask == uiTask)
+	if (mcSteps.Get(uiWho)->sWant.uiTask == uiTask)
 	{
-		uiOffer = mpSteps->Get(uiWho)->sWant.uiOffer;
+		uiOffer = mcSteps.Get(uiWho)->sWant.uiOffer;
 	}
 	else
 	{
@@ -166,7 +166,7 @@ void CPersonWorld::FindCare(uint16 uiWho, SWant* psWant)
 {
 	bool	bInBed;
 
-	bInBed = mpSteps->Get(uiWho)->sWant.uiTask == PTA_LieInWard;
+	bInBed = mcSteps.Get(uiWho)->sWant.uiTask == PTA_LieInWard;
 	if ((GetCreature(uiWho)->uiUnwell == 0) || (GetCreature(uiWho)->uiAge < CAG_Teen) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || (IsNight(uiWho) && !bInBed))
 	{
 		return;
@@ -175,7 +175,7 @@ void CPersonWorld::FindCare(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_BuyMedicine) || !WantOffer(uiWho, PTA_SeeMedic, MEDIC_STRENGTH, BL_Duty, PDU_Unwell, psWant))
+	if ((mcSteps.Get(uiWho)->sWant.uiTask == PTA_BuyMedicine) || !WantOffer(uiWho, PTA_SeeMedic, MEDIC_STRENGTH, BL_Duty, PDU_Unwell, psWant))
 	{
 		WantOffer(uiWho, PTA_BuyMedicine, MEDIC_STRENGTH, BL_Duty, PDU_Unwell, psWant);
 	}
@@ -236,7 +236,7 @@ void CPersonWorld::FindMoney(uint16 uiWho, SWant* psWant)
 	{
 		WantThing(uiWho, psWant);
 	}
-	else if ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_Pawn) || (GetBelongings()->FindToPawn(uiWho) != ITEM_NONE))
+	else if ((mcSteps.Get(uiWho)->sWant.uiTask == PTA_Pawn) || (GetBelongings()->FindToPawn(uiWho) != ITEM_NONE))
 	{
 		WantOffer(uiWho, PTA_Pawn, MONEY_STRENGTH, BL_Duty, PDU_Money, psWant);
 	}
@@ -264,7 +264,7 @@ void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	if (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Bank)
+	if (mcSteps.Get(uiWho)->sWant.uiTask == PTA_Bank)
 	{
 		WantOffer(uiWho, PTA_Bank, BANK_ON_WAY, BL_Duty, PDU_Bank, psWant);
 		return;
@@ -275,7 +275,7 @@ void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 	}
 	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
 	{
-		if (mpSteps->Get(uiThem)->sWant.uiTask == PTA_Bank)
+		if (mcSteps.Get(uiThem)->sWant.uiTask == PTA_Bank)
 		{
 			return;
 		}
@@ -304,7 +304,7 @@ void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	uiTask = mcSteps.Get(uiWho)->sWant.uiTask;
 	sWant.Init(PTA_FetchCar, CAR_ON_WAY, ITEM_NONE, BL_Duty, PDU_Car, BEHAVIOUR_NONE);
 	if (uiTask == PTA_FetchCar)
 	{
@@ -322,7 +322,7 @@ void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 	}
 	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
 	{
-		if (IsCarTask(mpSteps->Get(uiThem)->sWant.uiTask) || (mpSteps->Get(uiThem)->sWant.uiTask == PTA_FetchCar))
+		if (IsCarTask(mcSteps.Get(uiThem)->sWant.uiTask) || (mcSteps.Get(uiThem)->sWant.uiTask == PTA_FetchCar))
 		{
 			return;
 		}
@@ -359,7 +359,7 @@ int16 CPersonWorld::GetSocialLiking(uint16 uiWho, uint32 uiOffer)
 	iLiking = (int16)((eLively == SS_First) ? NOISE_LIKED : ((eLively == SS_Second) ? -NOISE_LIKED : 0));
 	for (psTie = mpTies->GetFirst(uiWho); psTie != NULL; psTie = mpTies->GetNext(uiWho, psTie))
 	{
-		if ((psTie->iFeeling < TIE_LIKED) || !IsTaskSocial(mpSteps->Get(psTie->uiWho)->sWant.uiTask))
+		if ((psTie->iFeeling < TIE_LIKED) || !IsTaskSocial(mcSteps.Get(psTie->uiWho)->sWant.uiTask))
 		{
 			continue;
 		}

@@ -70,7 +70,9 @@ static void TestCreatureTasks(void)
 static void TestCreatureTies(void)
 {
 	Ptr<CTieTable>	pTies;
+	SCreatureTie*	psTie;
 	uint16			ui;
+	int				iTies;
 
 	pTies = OPMalloc<CTieTable>((uint16)20);
 	ORoot()->Add(pTies);
@@ -101,6 +103,21 @@ static void TestCreatureTies(void)
 	AssertInt(0, pTies->Change(1, 19, 50, CTR_TimeTogether, 9));
 	pTies->Remove(1, 15);
 	AssertNull(pTies->Find(1, 15));
+
+	//They're walked without the ones they haven't, and one may go on the way.
+	AssertNull(pTies->GetFirst(19));
+	iTies = 0;
+	for (psTie = pTies->GetFirst(1); psTie != NULL; psTie = pTies->GetNext(1, psTie))
+	{
+		AssertTrue(pTies->Find(1, psTie->uiWho) == psTie);
+		iTies++;
+		if (iTies == 1)
+		{
+			pTies->Remove(1, 2);
+		}
+	}
+	AssertInt(TIES_EACH - 1, iTies);
+	AssertTrue(pTies->GetFirst(1) != pTies->Get(1, 0));
 	ORoot()->RemoveAll();
 }
 
@@ -230,12 +247,12 @@ static void TestCreatureCompany(void)
 		pWorld->GetCreature(0)->auiLevels[CN_Company] = 20;
 		pWorld->GetCreature(1)->auiLevels[CN_Company] = 20;
 		sWant.Init(CTA_SeekOut, 100, ITEM_NONE, BL_Tie, CN_Company, 1);
-		AssertTrue(pWorld->GetSteps()->Begin(&pWorld, 0, &sWant));
+		AssertTrue(pWorld->GetSteps()->Begin(0, &sWant));
 		do
 		{
 			pWorld->NextMinute();
 		}
-		while (pWorld->GetSteps()->TakeTurn(&pWorld, 0) == ST_Doing);
+		while (pWorld->GetSteps()->TakeTurn(0) == ST_Doing);
 		AssertInt(20 + CREATURE_COMPANY, pWorld->GetCreature(0)->auiLevels[CN_Company]);
 		AssertInt(20 + CREATURE_COMPANY, pWorld->GetCreature(1)->auiLevels[CN_Company]);
 		iWorst = (pWorld->GetTies()->GetFeeling(0, 1) < iWorst) ? pWorld->GetTies()->GetFeeling(0, 1) : iWorst;
@@ -251,7 +268,7 @@ static void TestCreatureCompany(void)
 		pWorld->GetCreature(1)->auiLevels[i] = (uint8)((i == CN_Tiredness) ? 100 : NEED_MET);
 	}
 	AssertTrue(pWorld->CanSeekOut(0, 1));
-	AssertTrue(pWorld->GetSteps()->Begin(&pWorld, 1, &sWant));
+	AssertTrue(pWorld->GetSteps()->Begin(1, &sWant));
 	pWorld->Pass(6);
 	AssertTrue(pWorld->IsAsleep(1));
 	AssertFalse(pWorld->CanSeekOut(0, 1));
@@ -354,7 +371,6 @@ static void TestCreaturesSaved(void)
 	gcObjects.AddConstructor<CItemStore>();
 	gcObjects.AddConstructor<COfferTable>();
 	gcObjects.AddConstructor<CTieTable>();
-	gcObjects.AddConstructor<CStepQueue>();
 	pWorld = ReadBehaviourFile();
 	AssertTrue(pWorld->GetTies()->GetFeeling(0, 2) >= 60);
 	pWorld->Pass(600);

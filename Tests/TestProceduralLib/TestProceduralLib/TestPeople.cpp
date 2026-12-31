@@ -955,8 +955,8 @@ static void TestPersonOutings(void)
 	for (ui = 0; ui < 200; ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
-		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		pWorld->GetSteps()->TakeTurn(4);
+		pWorld->GetSteps()->TakeTurn(5);
 	}
 	AssertNotNull(pWorld->GetTies()->Find(4, 5));
 	AssertNotNull(pWorld->GetTies()->Find(5, 4));
@@ -1231,7 +1231,7 @@ static void RobAndTell(CPersonTestWorld* pcWorld)
 	sWant.Init();
 	pcWorld->GetCases()->FindWant(0, &sWant);
 	AssertInt(PTA_TellPolice, sWant.uiTask);
-	AssertTrue(pcWorld->GetSteps()->Begin(pcWorld, 0, &sWant));
+	AssertTrue(pcWorld->GetSteps()->Begin(0, &sWant));
 	AssertTrue(PassUntilDone(pcWorld, 0, 20));
 	AssertInt(CS_Told, pcWorld->GetCases()->Get(0)->uiState);
 }
@@ -1270,7 +1270,7 @@ static void TestPersonHauling(void)
 	for (ui = 0; (ui < 200) && (iCrates < 2 || bHad); ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		pWorld->GetSteps()->TakeTurn(5);
 		bHas = pWorld->GetItems()->FindCarried(5, PIT_Crate) != ITEM_NONE;
 		iCrates += (bHas && !bHad) ? 1 : 0;
 		bHad = bHas;
@@ -1283,11 +1283,11 @@ static void TestPersonHauling(void)
 	for (ui = 0; (ui < 200) && (pWorld->GetItems()->FindCarried(5, PIT_Crate) == ITEM_NONE); ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		pWorld->GetSteps()->TakeTurn(5);
 	}
 	AssertTrue(pWorld->GetItems()->FindCarried(5, PIT_Crate) != ITEM_NONE);
 	sWant.Init(CTA_Leave, 255, ITEM_NONE, BL_Reaction, 0, BEHAVIOUR_NONE);
-	AssertTrue(pWorld->GetSteps()->BreakIn(&pWorld, 5, &sWant) || PassUntilDone(&pWorld, 5, 20));
+	AssertTrue(pWorld->GetSteps()->BreakIn(5, &sWant) || PassUntilDone(&pWorld, 5, 20));
 	AssertInt((int)ITEM_NONE, (int)pWorld->GetItems()->FindCarried(5, PIT_Crate));
 	ORoot()->RemoveAll();
 }
@@ -1331,7 +1331,7 @@ static void TestPersonAtStation(void)
 		for (iMinutes = 0; (iMinutes < 5 * 60) && (pWorld->GetTaskOf(5) == auiTasks[iTask]); iMinutes++)
 		{
 			pWorld->NextMinute();
-			pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+			pWorld->GetSteps()->TakeTurn(5);
 			iAway += ((iMinutes < 60) || (iMinutes > 170) || pWorld->GetPlace(5).Is(sPost)) ? 0 : 1;
 		}
 		AssertInt(0, iAway);
@@ -1381,7 +1381,7 @@ static void TestPersonDeliveries(void)
 	for (ui = 0; (ui < 200) && (pWorld->muiDelivered == 0); ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		pWorld->GetSteps()->TakeTurn(5);
 	}
 	AssertInt(1, pWorld->muiDelivered);
 	AssertInt(48, pWorld->GetPlace(5).uiLow);
@@ -1390,7 +1390,7 @@ static void TestPersonDeliveries(void)
 	for (ui = 0; (ui < 200) && (pWorld->GetItems()->FindCarried(5, PIT_Crate) != ITEM_NONE); ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		pWorld->GetSteps()->TakeTurn(5);
 	}
 	AssertInt(2, pWorld->muiDelivered);
 	AssertInt(30, pWorld->GetPlace(5).uiLow);
@@ -1407,7 +1407,7 @@ static void TestPersonDeliveries(void)
 	for (ui = 0; (ui < 300) && (pWorld->GetSteps()->Get(5)->uiStep < 16); ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		pWorld->GetSteps()->TakeTurn(5);
 		bHas = pWorld->GetItems()->FindCarried(5, PIT_Sack) != ITEM_NONE;
 		iSacks += (bHas && !bHad) ? 1 : 0;
 		bHad = bHas;
@@ -1467,7 +1467,7 @@ static void TestPersonThefts(void)
 	for (ui = 0; ui < 40; ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+		pWorld->GetSteps()->TakeTurn(5);
 	}
 	AssertInt(CS_Sent, pWorld->GetCases()->Get(0)->uiState);
 	AssertInt(5, pWorld->GetCases()->Get(0)->uiOfficer);
@@ -1493,7 +1493,7 @@ static void TestPersonThefts(void)
 	AssertInt(30, pWorld->GetSteps()->Get(5)->sPlace.uiLow);
 	sPost.Init(16, 0);
 	pWorld->SetPlace(4, sPost);
-	pWorld->GetSteps()->Aim(&pWorld, 5);
+	pWorld->GetSteps()->Aim(5);
 	AssertInt(16, pWorld->GetSteps()->Get(5)->sPlace.uiLow);
 	AssertInt(6, (uint16)(pWorld->GetSteps()->Get(5)->uiEnds - pWorld->GetSteps()->Get(5)->uiBegan));
 
@@ -1504,7 +1504,7 @@ static void TestPersonThefts(void)
 	pWorld->GetSteps()->SetSeen(5, true);
 	pWorld->NextMinute();
 	pWorld->GetCases()->Chase(5);
-	pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+	pWorld->GetSteps()->TakeTurn(5);
 	AssertInt(CS_Caught, pWorld->GetCases()->Get(0)->uiState);
 	AssertInt(1, pWorld->GetSteps()->Get(5)->uiStep);
 	AssertInt(15, pWorld->GetPlace(5).uiLow);
@@ -1517,7 +1517,7 @@ static void TestPersonThefts(void)
 	for (ui = 0; ui < 60; ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+		pWorld->GetSteps()->TakeTurn(4);
 	}
 	AssertTrue(pWorld->GetCases()->IsLockedUp(4));
 	AssertInt(TEST_CELL_ALONG, pWorld->GetPlace(4).uiLow);
@@ -1536,7 +1536,7 @@ static void TestPersonThefts(void)
 	for (ui = 0; (ui < 14 * 60) && pWorld->GetCases()->IsLockedUp(4); ui++)
 	{
 		pWorld->NextMinute();
-		pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+		pWorld->GetSteps()->TakeTurn(4);
 	}
 	AssertTrue((ui > 4 * 60) && (ui < 13 * 60));
 	AssertInt(0, pWorld->GetCases()->Num());
@@ -1633,9 +1633,9 @@ static uint16 PassFight(CPersonTestWorld* pcWorld, bool* pbParted)
 	for (ui = 0; ui < 30; ui++)
 	{
 		pcWorld->NextMinute();
-		pcWorld->GetSteps()->TakeTurn(pcWorld, 4);
-		pcWorld->GetSteps()->TakeTurn(pcWorld, 0);
-		pcWorld->GetSteps()->TakeTurn(pcWorld, 5);
+		pcWorld->GetSteps()->TakeTurn(4);
+		pcWorld->GetSteps()->TakeTurn(0);
+		pcWorld->GetSteps()->TakeTurn(5);
 		if (pcWorld->GetFights()->IsFighting(4))
 		{
 			AssertTrue(pcWorld->GetFights()->IsFighting(0));
@@ -1802,7 +1802,6 @@ static void TestPeopleSaved(void)
 	gcObjects.AddConstructor<CItemStore>();
 	gcObjects.AddConstructor<COfferTable>();
 	gcObjects.AddConstructor<CTieTable>();
-	gcObjects.AddConstructor<CStepQueue>();
 	pWorld = ReadBehaviourFile();
 	AssertInt(3, pWorld->GetHouseholds()->NumHouseholds());
 	AssertSize(1, pWorld->GetFights()->Num());

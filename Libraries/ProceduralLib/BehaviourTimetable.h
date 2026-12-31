@@ -20,10 +20,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __BEHAVIOUR_TIMETABLE_H__
 #define __BEHAVIOUR_TIMETABLE_H__
-#include "BaseLib/PrimitiveTypes.h"
+#include "BehaviourTime.h"
 
 
-#define DAYS_IN_WEEK		7
 #define DAYS_ALL			0x7f
 #define TIMETABLE_CERTAIN	255
 

@@ -126,10 +126,28 @@ static void TestBehaviourTimetableVary(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Both are counted in 16 bits, and what's past goes on being so after they've begun again.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourTimePast(void)
+{
+	AssertTrue(IsMinutePast(100, 100));
+	AssertTrue(IsMinutePast(20, 65500));
+	AssertFalse(IsMinutePast(65500, 20));
+	AssertTrue(IsDayPast(9, 9));
+	AssertTrue(IsDayPast(10, 9));
+	AssertFalse(IsDayPast(8, 9));
+	AssertTrue(IsDayPast(3, 65530));
+}
+
+
 void TestBehaviourTimetable(void)
 {
 	BeginTests();
 
+	TestBehaviourTimePast();
 	TestBehaviourTimetableDays();
 	TestBehaviourTimetableChance();
 	TestBehaviourTimetableVary();

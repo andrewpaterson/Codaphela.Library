@@ -56,7 +56,7 @@ static void PickOnFoot(CPersonTestWorld* pcWorld, uint16 uiFrom)
 	pcWorld->GetCrimes()->Begin(&sCrime);
 	AssertTrue(BeginAbout(pcWorld, PICK_THIEF, PTA_PickPocket, uiFrom));
 	pcWorld->NextMinute();
-	pcWorld->GetSteps()->TakeTurn(pcWorld, PICK_THIEF);
+	pcWorld->GetSteps()->TakeTurn(PICK_THIEF);
 }
 
 

@@ -108,7 +108,7 @@ SHurt* CPersonHurt::Find(uint16 uiWho)
 {
 	size	ui;
 
-	if (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well)
+	if (mpcWorld->IsWell(uiWho))
 	{
 		return NULL;
 	}
@@ -223,7 +223,7 @@ bool CPersonHurt::GoDown(uint16 uiWho, uint8 uiBy)
 {
 	bool	bAsleep;
 
-	if ((mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiWho)->uiAge == CAG_Baby) || !CanGoDown(uiWho))
+	if (!mpcWorld->IsWell(uiWho) || (mpcWorld->GetCreature(uiWho)->uiAge == CAG_Baby) || !CanGoDown(uiWho))
 	{
 		return false;
 	}
@@ -290,7 +290,7 @@ bool CPersonHurt::SendTo(uint16 uiWho, SHurt* psHurt)
 	SWant	sWant;
 
 	sWant.Init();
-	if ((mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well) || !FindAid(uiWho, &sWant) || (sWant.sReason.uiWho != psHurt->uiWho))
+	if (!mpcWorld->IsWell(uiWho) || !FindAid(uiWho, &sWant) || (sWant.sReason.uiWho != psHurt->uiWho))
 	{
 		return false;
 	}
@@ -354,7 +354,7 @@ uint16 CPersonHurt::FindOneNear(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonHurt::MayHelp(uint16 uiWho)
 {
-	return (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Child) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->GetCases()->IsLockedUp(uiWho) && !mpcWorld->GetCases()->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && !IsHelping(uiWho);
+	return mpcWorld->IsWell(uiWho) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Child) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->GetCases()->IsLockedUp(uiWho) && !mpcWorld->GetCases()->IsInCare(uiWho) && !mpcWorld->GetFights()->IsFighting(uiWho) && !IsHelping(uiWho);
 }
 
 
@@ -609,7 +609,7 @@ void CPersonHurt::PassDown(SHurt* psHurt)
 	{
 		if (psHurt->uiState == HS_Kept)
 		{
-			mpcWorld->GetSteps()->Drop(mpcWorld, psHurt->uiWho);
+			mpcWorld->GetSteps()->Drop(psHurt->uiWho);
 			GetUp(psHurt->uiWho, WARD_UNWELL);
 			return;
 		}
@@ -751,7 +751,7 @@ void CPersonHurt::TakeAway(uint16 uiWho)
 	{
 		return;
 	}
-	mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+	mpcWorld->GetSteps()->Drop(uiWho);
 	mpcWorld->Stopped(uiWho);
 	mpcWorld->GetCreature(uiWho)->uiLife = CLF_Gone;
 	psHurt->uiState = HS_Gone;
@@ -776,7 +776,7 @@ uint8 CPersonHurt::FindFreed(uint16* puiFreed, uint8 uiMost)
 	for (ui = 0; (ui < masHurts.NumElements()) && (uiFreed < uiMost); ui++)
 	{
 		psHurt = masHurts.Get(ui);
-		if ((psHurt->uiState == HS_Gone) && ((int16)(mpcWorld->GetDay() - psHurt->uiUntil) >= 0))
+		if ((psHurt->uiState == HS_Gone) && IsDayPast(mpcWorld->GetDay(), psHurt->uiUntil))
 		{
 			puiFreed[uiFreed] = psHurt->uiWho;
 			uiFreed++;

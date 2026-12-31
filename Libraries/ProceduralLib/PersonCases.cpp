@@ -302,7 +302,7 @@ void CPersonCases::Chase(uint16 uiWho)
 		return;
 	}
 	mpcWorld->GetStandOffs()->FireRubber(uiWho, uiThem);
-	mpcWorld->GetSteps()->Aim(mpcWorld, uiWho);
+	mpcWorld->GetSteps()->Aim(uiWho);
 }
 
 
@@ -622,7 +622,7 @@ bool CPersonCases::IsInCare(uint16 uiWho)
 {
 	uint16	uiTask;
 
-	if (mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well)
+	if (!mpcWorld->IsWell(uiWho))
 	{
 		return true;
 	}
@@ -702,7 +702,7 @@ void CPersonCases::Pass(void)
 			ui++;
 			continue;
 		}
-		if ((psCase->uiState == CS_Sent) && (mpcWorld->GetCreature(psCase->uiOfficer)->uiLife != CLF_Well))
+		if ((psCase->uiState == CS_Sent) && !mpcWorld->IsWell(psCase->uiOfficer))
 		{
 			HandBack(psCase);
 		}
@@ -818,7 +818,7 @@ bool CPersonCases::BeginMove(SCase* psCase)
 	}
 	psCase->uiMove = CM_None;
 	psCase->uiUntil = (uint16)(mpcWorld->GetNow() + FETCH_MOST);
-	mpcWorld->GetSteps()->Drop(mpcWorld, psCase->uiWho);
+	mpcWorld->GetSteps()->Drop(psCase->uiWho);
 	sWant.Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
 	mpcWorld->Begin(psCase->uiWho, &sWant);
 	return true;

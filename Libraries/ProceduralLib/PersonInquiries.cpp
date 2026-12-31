@@ -164,7 +164,7 @@ SInquiry* CPersonInquiries::FindOf(uint16 uiDetective)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonInquiries::MayBeAsked(uint16 uiWho)
 {
-	return (uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->GetCases()->IsLockedUp(uiWho);
+	return (uiWho != BEHAVIOUR_NONE) && mpcWorld->IsWell(uiWho) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->GetCases()->IsLockedUp(uiWho);
 }
 
 
@@ -223,7 +223,7 @@ bool CPersonInquiries::Ask(uint16 uiDetective)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonInquiries::IsOver(SInquiry* psInquiry)
 {
-	return ((uint16)(mpcWorld->GetDay() - psInquiry->uiDay) >= ASKS_DAYS) || (mpcWorld->GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || mpcWorld->GetPrison()->IsIn(psInquiry->uiWho) || (mpcWorld->GetCases()->FindOf(psInquiry->uiWho, CS_Caught) != NULL);
+	return (mpcWorld->GetDaysSince(psInquiry->uiDay) >= ASKS_DAYS) || (mpcWorld->GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || mpcWorld->GetPrison()->IsIn(psInquiry->uiWho) || (mpcWorld->GetCases()->FindOf(psInquiry->uiWho, CS_Caught) != NULL);
 }
 
 
@@ -270,7 +270,7 @@ void CPersonInquiries::Pass(void)
 			Ask(uiDetective);
 			continue;
 		}
-		mpcWorld->GetSteps()->Drop(mpcWorld, uiDetective);
+		mpcWorld->GetSteps()->Drop(uiDetective);
 		sWant.Init(PTA_AskRound, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Work, BEHAVIOUR_NONE);
 		mpcWorld->Begin(uiDetective, &sWant);
 	}

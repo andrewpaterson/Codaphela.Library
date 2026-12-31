@@ -211,7 +211,7 @@ void CPersonLosing::PassLost(void)
 			continue;
 		}
 		bIn = IsHandedIn(psLost);
-		if ((uint16)(mpcWorld->GetDay() - psLost->uiDay) >= (bIn ? KEPT_DAYS : LIES_DAYS))
+		if (mpcWorld->GetDaysSince(psLost->uiDay) >= (bIn ? KEPT_DAYS : LIES_DAYS))
 		{
 			mpcWorld->GetItems()->Remove(psLost->uiItem);
 			masLost.RemoveAt(ui - 1);

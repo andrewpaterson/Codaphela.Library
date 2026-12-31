@@ -478,7 +478,7 @@ void CPersonBelongings::SellPledges(uint16 uiHousehold)
 
 	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
 	uiItem = mpcWorld->GetItems()->GetFirstHeld(psHousehold->uiPledged);
-	if ((uiItem == ITEM_NONE) || ((uint16)(mpcWorld->GetDay() - psHousehold->uiPledgedOn) < PLEDGE_DAYS))
+	if ((uiItem == ITEM_NONE) || (mpcWorld->GetDaysSince(psHousehold->uiPledgedOn) < PLEDGE_DAYS))
 	{
 		return;
 	}

@@ -135,6 +135,7 @@ uint32 CBehaviourWorld::GetSeed(void) const { return muiSeed; }
 void CBehaviourWorld::SetTick(uint8 uiTick) { muiTick = uiTick; }
 uint16 CBehaviourWorld::GetMinuteOfDay(void) { return muiMinute; }
 uint16 CBehaviourWorld::GetDay(void) { return muiDay; }
+uint16 CBehaviourWorld::GetDaysSince(uint16 uiDay) { return (uint16)(muiDay - uiDay); }
 
 
 //////////////////////////////////////////////////////////////////////////

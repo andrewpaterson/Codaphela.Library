@@ -200,8 +200,8 @@ static void TestShown(void)
 		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->GetFights()->IsFighting(4)); ui++)
 		{
 			pWorld->NextMinute();
-			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
-			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
+			pWorld->GetSteps()->TakeTurn(4);
+			pWorld->GetSteps()->TakeTurn(0);
 		}
 		AssertFalse(pWorld->GetFights()->IsFighting(0));
 		sSeen.iHurt += (pWorld->GetHurt()->Find(0) != NULL) ? 1 : 0;
@@ -242,8 +242,8 @@ static void TestInHand(void)
 		{
 			AssertInt(WE_None, pWorld->GetFights()->IsFighting(4) ? pWorld->GetWeapons()->GetInHand(4) : (uint8)WE_None);
 			pWorld->NextMinute();
-			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
-			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
+			pWorld->GetSteps()->TakeTurn(4);
+			pWorld->GetSteps()->TakeTurn(0);
 		}
 		if (pWorld->GetTaskOf(4) == PTA_Aim)
 		{
@@ -357,8 +357,8 @@ static void TestBeaten(void)
 		for (ui = 0; (ui < 30) && ((ui < 3) || pWorld->GetFights()->IsFighting(4)); ui++)
 		{
 			pWorld->NextMinute();
-			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
-			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
+			pWorld->GetSteps()->TakeTurn(4);
+			pWorld->GetSteps()->TakeTurn(0);
 		}
 		AssertTrue(((uiSeed & 1) != 0) || (pWorld->GetHurt()->Num() == 0));
 		if (pWorld->GetHurt()->Num() != 0)
@@ -464,7 +464,7 @@ static void TestRobberTurned(void)
 		for (ui = 0; (ui < 30) && (pWorld->GetTaskOf(4) == PTA_Mug); ui++)
 		{
 			pWorld->NextMinute();
-			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
+			pWorld->GetSteps()->TakeTurn(4);
 		}
 		iRan += (pWorld->GetTaskOf(4) == CTA_Leave) ? 1 : 0;
 		iDown += ((pWorld->GetHurt()->Find(4) != NULL) && ((pWorld->GetTaskOf(4) == PTA_LieHurt) || pWorld->IsDead(4))) ? 1 : 0;

@@ -395,7 +395,6 @@ static void TestCouplesWeeks(void)
 					gcObjects.AddConstructor<CItemStore>();
 					gcObjects.AddConstructor<COfferTable>();
 					gcObjects.AddConstructor<CTieTable>();
-					gcObjects.AddConstructor<CStepQueue>();
 					pWorld = ReadBehaviourFile();
 					for (ui = 0; ui < TEST_DWELLINGS; ui++)
 					{

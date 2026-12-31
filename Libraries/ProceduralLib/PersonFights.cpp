@@ -154,7 +154,7 @@ bool CPersonFights::Start(uint16 uiWho, uint16 uiOther)
 		return false;
 	}
 	sWant.Init(PTA_Fight, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, uiOther);
-	return mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant) && mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
+	return mpcWorld->GetSteps()->BreakIn(uiWho, &sWant) && mpcWorld->GetSteps()->Begin(uiWho, &sWant);
 }
 
 
@@ -179,7 +179,7 @@ void CPersonFights::GoFor(uint16 uiWho, uint16 uiThem)
 		mpcWorld->GetSteps()->Arrive(uiWho);
 		return;
 	}
-	mpcWorld->GetSteps()->Aim(mpcWorld, uiWho);
+	mpcWorld->GetSteps()->Aim(uiWho);
 }
 
 
@@ -218,7 +218,7 @@ bool CPersonFights::FightBack(uint16 uiWho, uint16 uiAgainst)
 	SWant	sWant;
 
 	sWant.Init(PTA_FightBack, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, uiAgainst);
-	return mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant) && mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
+	return mpcWorld->GetSteps()->BreakIn(uiWho, &sWant) && mpcWorld->GetSteps()->Begin(uiWho, &sWant);
 }
 
 
@@ -397,7 +397,7 @@ void CPersonFights::CallParter(SFight* psFight)
 		return;
 	}
 	sWant.Init(PTA_Part, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, psFight->uiWho);
-	if (mpcWorld->GetSteps()->BreakIn(mpcWorld, uiParter, &sWant) && mpcWorld->GetSteps()->Begin(mpcWorld, uiParter, &sWant))
+	if (mpcWorld->GetSteps()->BreakIn(uiParter, &sWant) && mpcWorld->GetSteps()->Begin(uiParter, &sWant))
 	{
 		psFight->uiParts = uiParter;
 	}

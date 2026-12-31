@@ -21,18 +21,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ErrorTypes.h"
 #include "StandardLib/ClassDefines.h"
 #include "BehaviourOffers.h"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Minutes are counted in 16 bits and begin again after 45 days, so one is
-// past if it's in the half of them before now.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsMinutePast(uint16 uiNow, uint16 uiMinute)
-{
-	return (uint16)(uiNow - uiMinute) < 0x8000;
-}
+#include "BehaviourTime.h"
 
 
 //////////////////////////////////////////////////////////////////////////

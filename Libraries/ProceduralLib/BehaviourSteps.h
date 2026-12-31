@@ -67,45 +67,43 @@ enum EStepsTurn
 
 //Everyone's task, a step at a time.
 //Design page: Docs/libraries/procedurallib/behaviour.md
-class CStepQueue : public CObject
+class CStepQueue
 {
-CONSTRUCTABLE(CStepQueue);
-DESTRUCTABLE(CStepQueue);
 protected:
+	CBehaviourWorld*		mpcWorld;	//Where they are.  It has this.
 	CArrayTemplate<SDoing>	masDoing;
 
 public:
-	void				Init(uint16 uiWhos);
-	void				Class(void) override;
-	void				Free(void) override;
+	void				Init(CBehaviourWorld* pcWorld, uint16 uiWhos);
+	void				Kill(void);
+	bool				Write(CFileWriter* pcFile);
+	bool				Read(CFileReader* pcFile);
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
-	bool				Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWant);
-	EStepsTurn			TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho);
-	bool				BreakIn(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWant);
-	void				Drop(CBehaviourWorld* pcWorld, uint16 uiWho);
+	bool				Begin(uint16 uiWho, const SWant* psWant);
+	EStepsTurn			TakeTurn(uint16 uiWho);
+	bool				BreakIn(uint16 uiWho, const SWant* psWant);
+	void				Drop(uint16 uiWho);
 	void				Arrive(uint16 uiWho);
-	void				Aim(CBehaviourWorld* pcWorld, uint16 uiWho);
+	void				Aim(uint16 uiWho);
 	void				SetSeen(uint16 uiWho, bool bSeen);
 
 	SDoing*				Get(uint16 uiWho);
 	bool				IsFree(uint16 uiWho);
-	const STaskStep*	GetStep(CBehaviourWorld* pcWorld, uint16 uiWho);
+	const STaskStep*	GetStep(uint16 uiWho);
 
 protected:
-	bool				StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep, int32 iSince);
-	bool				KeepOffers(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep, uint16 uiMinutes);
-	int32				GetTicksLeft(CBehaviourWorld* pcWorld, uint16 uiWho);
-	bool				FindPlace(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
-	bool				IsStepOver(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
-	bool				EndStep(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
-	bool				MoveItems(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
-	void				MeetSoFar(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
-	void				SetPlaceOnWay(CBehaviourWorld* pcWorld, uint16 uiWho);
-	bool				TidyUp(CBehaviourWorld* pcWorld, uint16 uiWho);
-	void				Finish(CBehaviourWorld* pcWorld, uint16 uiWho);
+	bool				StartStep(uint16 uiWho, uint8 uiStep, int32 iSince);
+	bool				KeepOffers(uint16 uiWho, const STaskStep* psStep, uint16 uiMinutes);
+	int32				GetTicksLeft(uint16 uiWho);
+	void				SetTicksLeft(uint16 uiWho, int32 iTicks);
+	bool				FindPlace(uint16 uiWho, const STaskStep* psStep);
+	bool				IsStepOver(uint16 uiWho, const STaskStep* psStep);
+	bool				EndStep(uint16 uiWho, const STaskStep* psStep);
+	bool				MoveItems(uint16 uiWho, const STaskStep* psStep);
+	void				MeetSoFar(uint16 uiWho, const STaskStep* psStep);
+	void				SetPlaceOnWay(uint16 uiWho);
+	bool				TidyUp(uint16 uiWho);
+	void				Finish(uint16 uiWho);
 };
 
 
