@@ -391,7 +391,7 @@ void CPersonEstate::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 	bool		bOut;
 
 	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
-	mpcWorld->SellHome(uiHousehold);
+	mpcWorld->GetHomes()->Sell(uiHousehold);
 	mpcWorld->GetPrison()->ForgetLeftHome(uiHousehold);
 	if (uiInto != BEHAVIOUR_NONE)
 	{
@@ -533,12 +533,12 @@ void CPersonEstate::FindGuardian(uint16 uiHousehold, uint16 uiDead)
 		uiNext = mpcWorld->GetHouseholds()->GetNext(uiChild);
 		mpcWorld->GetCouples()->ForgetMove(uiChild);
 		mpcWorld->GetHouseholds()->SetPocket(uiChild, 0);
-		mpcWorld->ChangeHome(uiChild, uiTo);
+		mpcWorld->GetHomes()->Change(uiChild, uiTo);
 	}
 	EndHousehold(uiHousehold, uiTo);
-	mpcWorld->AddFamily(uiGuardian);
+	mpcWorld->GetHomes()->AddFamily(uiGuardian);
 	mpcWorld->Settle(uiTo);
-	mpcWorld->BringBabies(uiTo);
+	mpcWorld->GetHomes()->BringBabies(uiTo);
 	mpcWorld->LearnWays(uiTo);
 }
 

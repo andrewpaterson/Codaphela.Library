@@ -435,7 +435,7 @@ static void TestPersonMoney(void)
 	AssertInt(1600 - (1600 - 400 * PLENTY_RENTS - PLENTY_MONEY) / PLENTY_PART, pWorld->GetHouseholdOf(0)->iMoney);		//Rent, and then some of what's over.
 	pWorld->NextMinute();
 	AssertInt(1300, pWorld->GetHouseholdOf(0)->iMoney);
-	AssertInt(3 + pWorld->GetFoodMoney(pWorld->GetPerson(4)->uiHousehold), pWorld->GetHouseholdOf(4)->iMoney);
+	AssertInt(3 + pWorld->GetHomes()->GetFoodMoney(pWorld->GetPerson(4)->uiHousehold), pWorld->GetHouseholdOf(4)->iMoney);
 	AssertInt(1, pWorld->GetHouseholdOf(4)->uiWeeksOwed);
 	AssertInt(PTI_Owes, pWorld->GetTies()->Find(4, 0)->uiKind);
 	AssertInt(PTI_IsOwed, pWorld->GetTies()->Find(0, 4)->uiKind);
@@ -475,11 +475,11 @@ static void TestPersonLeaving(void)
 	pWorld->GetEstate()->GoForGood(5);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(5)->uiHousehold);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetCouples()->GetMoveTo(4));
-	AssertFalse(pWorld->Borrow(uiHousehold));
+	AssertFalse(pWorld->GetHomes()->Borrow(uiHousehold));
 
 	pWorld->GetTies()->Find(4, 5)->uiKind = PTI_Owes;
 	pWorld->GetHouseholdOf(4)->iMoney = 5000;
-	pWorld->Repay(uiHousehold);
+	pWorld->GetHomes()->Repay(uiHousehold);
 	AssertInt(5000, pWorld->GetHouseholdOf(4)->iMoney);
 	AssertInt(PTI_Owes, pWorld->GetTies()->Find(4, 5)->uiKind);
 	ORoot()->RemoveAll();

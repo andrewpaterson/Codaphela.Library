@@ -175,15 +175,8 @@ public:
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::FindBank;
 	using CPersonWorld::FindCar;
-	using CPersonWorld::PayDebt;
-	using CPersonWorld::MoveNearer;
-	using CPersonWorld::MoveHome;
-	using CPersonWorld::GetLongestWay;
 	using CPersonWorld::muiDay;
-	using CPersonWorld::PassWeek;
 	using CPersonWorld::Buy;
-	using CPersonWorld::Borrow;
-	using CPersonWorld::Repay;
 
 protected:
 	void	NewTopics(void) override;

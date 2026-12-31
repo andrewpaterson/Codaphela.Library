@@ -147,9 +147,9 @@ void CPersonEstate::ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling)
 		mpcWorld->GetTies()->Add(puiCome[1], puiCome[0], CTI_Partner, NEWCOMERS_LOVE, CTR_TimeTogether, mpcWorld->GetDay());
 		mpcWorld->GetCouples()->Add(puiCome[0], puiCome[1], CU_Together);
 	}
-	mpcWorld->AddFamily(puiCome[0]);
+	mpcWorld->GetHomes()->AddFamily(puiCome[0]);
 	mpcWorld->Settle(uiHousehold);
-	mpcWorld->BringBabies(uiHousehold);
+	mpcWorld->GetHomes()->BringBabies(uiHousehold);
 	mpcWorld->LearnWays(uiHousehold);
 	for (ui = 0; ui < uiCome; ui++)
 	{

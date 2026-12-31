@@ -104,11 +104,11 @@ static void TestThingsPawned(void)
 
 	//Half of what they have, and a tenth more for the rest.
 	psHousehold->iMoney = 100;
-	pWorld->PayDebt(pWorld->GetPerson(4)->uiHousehold);
+	pWorld->GetHomes()->PayDebt(pWorld->GetPerson(4)->uiHousehold);
 	AssertInt(50, psHousehold->iMoney);
 	AssertInt(209, psHousehold->uiDebt);
 	psHousehold->iMoney = 1000;
-	pWorld->PayDebt(pWorld->GetPerson(4)->uiHousehold);
+	pWorld->GetHomes()->PayDebt(pWorld->GetPerson(4)->uiHousehold);
 	AssertInt(791, psHousehold->iMoney);
 	AssertInt(0, psHousehold->uiDebt);
 
@@ -269,16 +269,16 @@ static void TestThingsSold(void)
 	pWorld->GetItems()->AddHeld(PIT_Valuable, TEST_WATCH, psHousehold->uiPledged);
 	psHousehold->uiPledgedOn = 10;
 	pWorld->SetTime(10 + PLEDGE_DAYS - 1, 0);
-	pWorld->PassWeek(uiHousehold);
+	pWorld->GetHomes()->PassWeek(uiHousehold);
 	AssertInt(1, pWorld->CountHeld(psHousehold->uiPledged, PIT_Valuable));
 	pWorld->SetTime(10 + PLEDGE_DAYS, 0);
-	pWorld->PassWeek(uiHousehold);
+	pWorld->GetHomes()->PassWeek(uiHousehold);
 	AssertInt(0, pWorld->CountHeld(psHousehold->uiPledged, PIT_Valuable));
 	AssertInt(1, pWorld->CountHeld(pWorld->muiShelf, PIT_Valuable));
 
 	pWorld->muiShelf = ITEM_NONE;
 	pWorld->GetItems()->AddHeld(PIT_Valuable, TEST_RADIO, psHousehold->uiPledged);
-	pWorld->PassWeek(uiHousehold);
+	pWorld->GetHomes()->PassWeek(uiHousehold);
 	AssertInt(0, pWorld->CountHeld(psHousehold->uiPledged, PIT_Valuable));
 	ORoot()->RemoveAll();
 }
@@ -429,12 +429,12 @@ static void TestCars(void)
 	pWorld->muiCarHousehold = uiHousehold;
 	pWorld->muiCarCost = 15;
 	psHousehold->iMoney = 0;
-	iFood = pWorld->GetFoodMoney(uiHousehold);		//It comes last.
+	iFood = pWorld->GetHomes()->GetFoodMoney(uiHousehold);		//It comes last.
 	psHousehold->iMoney = iRent + 40;
-	pWorld->PassWeek(uiHousehold);
+	pWorld->GetHomes()->PassWeek(uiHousehold);
 	AssertInt(25 + iFood, psHousehold->iMoney);
 	psHousehold->iMoney = iRent + 10;
-	pWorld->PassWeek(uiHousehold);
+	pWorld->GetHomes()->PassWeek(uiHousehold);
 	AssertInt(iFood, psHousehold->iMoney);
 	AssertInt(0, psHousehold->uiWeeksOwed);
 
@@ -580,20 +580,20 @@ static void TestFoodMoney(void)
 	}
 	AssertTrue(iUnpaid > 0);
 	psHousehold->iMoney = 0;
-	AssertInt(iUnpaid * FOOD_MONEY, pWorld->GetFoodMoney(uiHousehold));
-	pWorld->PassWeek(uiHousehold);
+	AssertInt(iUnpaid * FOOD_MONEY, pWorld->GetHomes()->GetFoodMoney(uiHousehold));
+	pWorld->GetHomes()->PassWeek(uiHousehold);
 	AssertTrue(psHousehold->iMoney >= iUnpaid * FOOD_MONEY);
 
 	psHousehold->iMoney = psHousehold->uiPeople * FOOD_MONEY * FOOD_WEEKS;
-	AssertInt(0, pWorld->GetFoodMoney(uiHousehold));
+	AssertInt(0, pWorld->GetHomes()->GetFoodMoney(uiHousehold));
 	psHousehold->iMoney--;
-	AssertInt(iUnpaid * FOOD_MONEY, pWorld->GetFoodMoney(uiHousehold));
+	AssertInt(iUnpaid * FOOD_MONEY, pWorld->GetHomes()->GetFoodMoney(uiHousehold));
 
 	pWorld->GetCreature(5)->uiAge = CAG_Old;		//They have a pension.
-	AssertInt((iUnpaid - 1) * FOOD_MONEY, pWorld->GetFoodMoney(uiHousehold));
+	AssertInt((iUnpaid - 1) * FOOD_MONEY, pWorld->GetHomes()->GetFoodMoney(uiHousehold));
 	pWorld->GetCreature(5)->uiAge = CAG_Grown;
 	pWorld->GetPerson(5)->uiPost = uiPost;
-	AssertInt((iUnpaid - (pWorld->GetWork()->IsJob(5) ? 1 : 0)) * FOOD_MONEY, pWorld->GetFoodMoney(uiHousehold));
+	AssertInt((iUnpaid - (pWorld->GetWork()->IsJob(5) ? 1 : 0)) * FOOD_MONEY, pWorld->GetHomes()->GetFoodMoney(uiHousehold));
 	ORoot()->RemoveAll();
 }
 

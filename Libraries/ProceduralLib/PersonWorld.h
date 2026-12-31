@@ -32,6 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonFights.h"
 #include "PersonGangs.h"
 #include "PersonGrief.h"
+#include "PersonHomes.h"
 #include "PersonHouseholds.h"
 #include "PersonHurt.h"
 #include "PersonInquiries.h"
@@ -290,6 +291,7 @@ protected:
 	CPersonBurglaries*			mpcBurglaries;
 	CPersonJobs*				mpcJobs;
 	CPersonEstate*				mpcEstate;
+	CPersonHomes*				mpcHomes;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -321,12 +323,7 @@ public:
 	CPersonBurglaries*	GetBurglaries(void);
 	CPersonJobs*		GetJobs(void);
 	CPersonEstate*		GetEstate(void);
-	int32				GetPlenty(uint16 uiHousehold);
-	void				LiveWell(uint16 uiHousehold);
-	int32				GetFoodMoney(uint16 uiHousehold);
-	bool				IsSavingForHome(uint16 uiHousehold);
-	bool				BuyHome(uint16 uiHousehold, uint16 uiDwelling);
-	void				SellHome(uint16 uiHousehold);
+	CPersonHomes*		GetHomes(void);
 	SHousehold*			GetHouseholdOf(uint16 uiWho);
 	bool				HasHome(uint16 uiWho);
 	void				MakeNature(uint16 uiWho);
@@ -402,19 +399,9 @@ public:
 	void				KeepTo(uint16 uiWho, uint16 uiTask);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);
-	void				ChangeHome(uint16 uiWho, uint16 uiHousehold);
-	void				BringBabies(uint16 uiHousehold);
-	void				AddFamily(uint16 uiWho);
-	bool				MoveTo(uint16 uiHousehold, uint16 uiDwelling);
-	bool				IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMost);
-	SDwelling*			GetDwellingOf(uint16 uiWho);
-	int32				GetWeeksWages(uint16 uiWho);
-	bool				IsHeadOfHome(uint16 uiWho);
-	bool				IsChildOf(uint16 uiChild, uint16 uiWho);
-	int32				GetShare(uint16 uiWho);
-	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	bool				Unpack(uint16 uiWho);
+	virtual void		MeasureHomes(uint16 uiWho, CArrayTemplate<uint16>* pauiLongest);
 
 protected:
 	virtual void		NewTopics(void);
@@ -425,17 +412,6 @@ protected:
 	bool				StartTurn(uint16 uiWho) override;
 	void				EndTurn(uint16 uiWho) override;
 	void				PassMinute(uint16 uiWho) override;
-	void				PassWeek(uint16 uiHousehold);
-	bool				Borrow(uint16 uiHousehold);
-	void				Repay(uint16 uiHousehold);
-	void				MoveHome(uint16 uiHousehold, bool bUp);
-	bool				MoveNearer(uint16 uiHousehold);
-	uint16				FindNearerHome(uint16 uiHousehold, int32 iRentMost, uint16 uiFarMost);
-	uint16				GetLongestWay(uint16 uiHousehold);
-	bool				HasWayToPost(uint16 uiWho);
-	virtual void		MeasureHomes(uint16 uiWho, CArrayTemplate<uint16>* pauiLongest);
-
-	int32				CountSharers(uint16 uiWho);
 
 	void				FindChild(uint16 uiWho, SWant* psWant);
 	void				FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant);
@@ -453,7 +429,6 @@ protected:
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	void				WantThing(uint16 uiWho, SWant* psWant);
-	void				PayDebt(uint16 uiHousehold);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
 	void				Claim(uint16 uiWho);

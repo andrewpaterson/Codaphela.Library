@@ -312,7 +312,7 @@ void CPersonPrison::SendChildren(uint16 uiWho)
 			TakeChildTo(uiChild, uiTo);
 		}
 	}
-	mpcWorld->AddFamily(uiGuardian);
+	mpcWorld->GetHomes()->AddFamily(uiGuardian);
 	SettleBoth(sLeft.uiHousehold, uiTo);
 }
 
@@ -326,7 +326,7 @@ void CPersonPrison::TakeChildTo(uint16 uiChild, uint16 uiHousehold)
 {
 	mpcWorld->GetCouples()->ForgetMove(uiChild);
 	mpcWorld->GetHouseholds()->SetPocket(uiChild, 0);
-	mpcWorld->ChangeHome(uiChild, uiHousehold);
+	mpcWorld->GetHomes()->Change(uiChild, uiHousehold);
 }
 
 
@@ -340,7 +340,7 @@ void CPersonPrison::SettleBoth(uint16 uiFrom, uint16 uiTo)
 	mpcWorld->GetHouseholds()->FitCash(uiFrom);
 	mpcWorld->Settle(uiFrom);
 	mpcWorld->Settle(uiTo);
-	mpcWorld->BringBabies(uiTo);
+	mpcWorld->GetHomes()->BringBabies(uiTo);
 	mpcWorld->LearnWays(uiFrom);
 	mpcWorld->LearnWays(uiTo);
 }

@@ -250,14 +250,14 @@ side is the town's: [`CPersonWorld::MoneyMoved`] says whose household it was, ho
 where they are, whoever they work for, their landlord, a lender, the city, shops in general, whoever repairs things, or
 another person, for whom nothing's left to do. Rent's due each week
 ([`CHouseholds::PayRent`]). Those with more than [`PLENTY_RENTS`] weeks' rent and [`PLENTY_MONEY`] over live better than they
-have to: they spend a part of the rest each week ([`CPersonWorld::LiveWell`]) and mind less what something costs. Those who are saving
-for a car don't, nor do the thrifty while there's a better home than theirs to be had ([`CPersonWorld::IsSavingForHome`]).
+have to: they spend a part of the rest each week ([`CPersonHomes::LiveWell`]) and mind less what something costs. Those who are saving
+for a car don't, nor do the thrifty while there's a better home than theirs to be had ([`CPersonHomes::IsSavingFor`]).
 
 A home with a price ([`SDwelling::iPrice`]) belongs to those who live there, and its rent is only what it takes to keep it
 up. Whoever moves up to one needs [`HOME_DEPOSIT`] of 100 of the price, and a bank lends them the rest if the town says that
 there's one that would ([`CPersonWorld::IsLoanToBeHad`]). They pay that back with interest over [`HOME_LOAN_WEEKS`] weeks
 ([`CHouseholds::PayLoan`]), and after [`LOAN_WEEKS_MISSED`] weeks that they couldn't they have to go. A home's sold when
-they move or when the last of them goes ([`CPersonWorld::SellHome`]): the bank has what's owed first, and the rest is theirs.
+they move or when the last of them goes ([`CPersonHomes::Sell`]): the bank has what's owed first, and the rest is theirs.
 Who buys and sells is the town's to say ([`CPersonWorld::HomeTraded`]). Couples and those who live alone only look for a home
 that's let.
 
@@ -295,7 +295,7 @@ week's rent from a friend first. It's a tie from then on, and the friend likes t
 isn't given back.
 
 A household that rents looks for a home nearer to work every three weeks if any of them goes more than [`FAR_FROM_WORK`] minutes
-to work or to school ([`CPersonWorld::MoveNearer`]). It has to make the longest way of any of them half as long, and be on
+to work or to school ([`CPersonHomes::MoveNearer`]). It has to make the longest way of any of them half as long, and be on
 the same rung or one beside it. They need two weeks of its rent in hand, and the rent can't be more than [`RENT_OF_WAGES`] of 100
 of what they earn. A town that has streets measures the way along them ([`CPersonWorld::MeasureHomes`]). Moving for a post
 that somebody hasn't got yet is the town's to see to. SiberCity's part of it is in CityMovingToWork.cpp. Nobody moves to a home that's
@@ -361,7 +361,7 @@ place in a nursery, doesn't ask ([`CPersonWork::IsNeededAtHome`]). Where there's
 and pays about as well ([`CPersonWork::LookNearer`]). Nobody loses one for being too far off while they're about to move.
 
 A household that has next to nothing is given food money by the town each week, after its rent: enough to cook at home with, for
-each of them who has neither work nor a pension, children too ([`CPersonWorld::GetFoodMoney`]).
+each of them who has neither work nor a pension, children too ([`CPersonHomes::GetFoodMoney`]).
 
 A chore ([`EPersonChore`]) comes from what a home has run out of or has too much of: little in the larder is shopping, a
 full bin is a walk to the bins, clothes that are dirty are washing, and what somebody dropped is tidied up. One person
@@ -377,7 +377,7 @@ are at it side by side get to know each other ([`CPersonWorld::Mix`]). Each task
 
 A household with nothing left pawns something that it owns ([`CPersonWorld::FindMoney`]), up to [`PLEDGES_MOST`] things at
 a time (see "What people own"). With nothing more to pawn they borrow from a
-moneylender, who takes half of what they have each week and adds a tenth to the rest ([`CPersonWorld::PayDebt`]).
+moneylender, who takes half of what they have each week and adds a tenth to the rest ([`CPersonHomes::PayDebt`]).
 
 Before they do something they dress for it ([`EPersonDress`]), if they aren't, for the same reason and just as strongly.
 What there is to wear is the town's to say ([`CPersonWorld::DressFor`]).

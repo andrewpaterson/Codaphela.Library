@@ -57,7 +57,6 @@
 #define CAR_TIRED			110		//Whoever's wearier than this leaves it for another day, as it takes hours.
 #define FETCH_CAR_STRENGTH	74		//Of getting their own back from where it was left.
 #define CAR_ON_WAY			85		//With the car, or with the money for one.
-#define DEBT_MOST			60000
 #define TIE_NEW				12
 
 
@@ -428,35 +427,6 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 		return true;
 	default:
 		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Half of what they have each week until it's paid, and a tenth more is owed for
-// what isn't.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PayDebt(uint16 uiHousehold)
-{
-	SHousehold*	psHousehold;
-	int32		iPaid;
-
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	if (psHousehold->uiDebt == 0)
-	{
-		return;
-	}
-	iPaid = (psHousehold->iMoney > 0) ? (psHousehold->iMoney >> 1) : 0;
-	iPaid = (iPaid > (int32)psHousehold->uiDebt) ? (int32)psHousehold->uiDebt : iPaid;
-	psHousehold->iMoney -= iPaid;
-	mpHouseholds->FitCash(uiHousehold);
-	psHousehold->uiDebt = (uint16)(psHousehold->uiDebt - (uint16)iPaid);
-	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iPaid, MW_Lender);
-	if (psHousehold->uiDebt < DEBT_MOST - DEBT_MOST / 10)
-	{
-		psHousehold->uiDebt = (uint16)(psHousehold->uiDebt + psHousehold->uiDebt / 10);
 	}
 }
 

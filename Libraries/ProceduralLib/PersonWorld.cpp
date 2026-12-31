@@ -153,6 +153,7 @@ void CPersonWorld::NewTopics(void)
 	mpcBurglaries = (mpcBurglaries == NULL) ? NewMalloc<CPersonBurglaries>() : mpcBurglaries;
 	mpcJobs = (mpcJobs == NULL) ? NewMalloc<CPersonJobs>() : mpcJobs;
 	mpcEstate = (mpcEstate == NULL) ? NewMalloc<CPersonEstate>() : mpcEstate;
+	mpcHomes = (mpcHomes == NULL) ? NewMalloc<CPersonHomes>() : mpcHomes;
 }
 
 
@@ -184,6 +185,7 @@ void CPersonWorld::MakeTopics(void)
 	mpcBurglaries->Init(this);
 	mpcJobs->Init(this);
 	mpcEstate->Init(this);
+	mpcHomes->Init(this);
 }
 
 
@@ -194,6 +196,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcHomes);
 	SafeKill(mpcEstate);
 	SafeKill(mpcJobs);
 	SafeKill(mpcBurglaries);
@@ -300,6 +303,7 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcBurglaries);
 	U_Pointer(mpcJobs);
 	U_Pointer(mpcEstate);
+	U_Pointer(mpcHomes);
 	M_Pointer(mpHouseholds);
 }
 
@@ -350,6 +354,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonHomes* CPersonWorld::GetHomes(void) { return mpcHomes; }
 CPersonEstate* CPersonWorld::GetEstate(void) { return mpcEstate; }
 CPersonJobs* CPersonWorld::GetJobs(void) { return mpcJobs; }
 CPersonBurglaries* CPersonWorld::GetBurglaries(void) { return mpcBurglaries; }
@@ -456,7 +461,7 @@ void CPersonWorld::NextMinute(void)
 	{
 		for (ui = muiMinute; ui < mpHouseholds->NumHouseholds(); ui += MINUTES_IN_DAY)
 		{
-			PassWeek((uint16)ui);
+			GetHomes()->PassWeek((uint16)ui);
 		}
 	}
 }
@@ -497,249 +502,6 @@ void CPersonWorld::EndTurn(uint16 uiWho)
 		Decide(uiWho);
 	}
 	Claim(uiWho);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What they owe a friend, the rent, what a car costs them, and whether they stay where they are.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassWeek(uint16 uiHousehold)
-{
-	SHousehold*	psHousehold;
-	ERentWeek	eRent;
-	int32		iBefore;
-	uint16		uiWho;
-	uint8		ui;
-
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	if (psHousehold->uiDwelling == BEHAVIOUR_NONE)
-	{
-		return;
-	}
-	for (ui = 0; ui < PCH_Num; ui++)
-	{
-		if (IsMinutePast(muiNow, psHousehold->auiClaimed[ui]))
-		{
-			psHousehold->auiClaimed[ui] = muiNow;		//The minutes' numbers go round in some weeks, and it'd be ahead of them.
-		}
-	}
-	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
-	{
-		if (GetCreature(uiWho)->uiAge == CAG_Old)
-		{
-			mpHouseholds->Earn(uiHousehold, PENSION);
-			MoneyMoved(uiHousehold, uiWho, PENSION, MW_City);
-		}
-	}
-	GetBelongings()->SellPledges(uiHousehold);
-	Repay(uiHousehold);
-	if ((psHousehold->iMoney < (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent) && (psHousehold->uiWeeksOwed != 0))
-	{
-		Borrow(uiHousehold);
-	}
-	iBefore = psHousehold->iMoney;
-	eRent = mpHouseholds->PayRent(uiHousehold);
-	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Landlord);
-	iBefore = psHousehold->iMoney;
-	eRent = mpHouseholds->PayLoan(uiHousehold) ? eRent : RW_MustGo;
-	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Bank);
-	iBefore = psHousehold->iMoney;
-	mpHouseholds->SpendMost(uiHousehold, GetCarCost(uiHousehold));
-	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Repairers);
-	PayDebt(uiHousehold);
-	GetHurt()->PayCare(uiHousehold);
-	if (eRent == RW_MustGo)
-	{
-		MoveHome(uiHousehold, false);
-	}
-	else if (eRent == RW_CanMoveUp)
-	{
-		MoveHome(uiHousehold, true);
-	}
-	else if (!MoveNearer(uiHousehold))
-	{
-		LiveWell(uiHousehold);
-	}
-	GetCouples()->LetBed(uiHousehold);
-	iBefore = GetFoodMoney(uiHousehold);		//After the rent, which would have had it.
-	if (iBefore > 0)
-	{
-		mpHouseholds->Earn(uiHousehold, iBefore);
-		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, iBefore, MW_City);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What the town gives those who have next to nothing, for each of them that nobody pays: whoever has no work, and the children.
-// Prisons feed their own.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::GetFoodMoney(uint16 uiHousehold)
-{
-	SHousehold*	psHousehold;
-	uint16		uiWho;
-	int32		iFood;
-
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	if (psHousehold->iMoney >= (int32)psHousehold->uiPeople * FOOD_MONEY * FOOD_WEEKS)
-	{
-		return 0;
-	}
-	iFood = 0;
-	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
-	{
-		iFood += ((GetCreature(uiWho)->uiAge == CAG_Old) || GetWork()->IsJob(uiWho) || GetPrison()->IsIn(uiWho)) ? 0 : FOOD_MONEY;
-	}
-	return iFood;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How much they have over what anybody would want put by.  0 or less for most.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::GetPlenty(uint16 uiHousehold)
-{
-	return mpHouseholds->Get(uiHousehold)->iMoney - mpHouseholds->GetWeeksCost(uiHousehold) * PLENTY_RENTS - PLENTY_MONEY;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The thrifty do, by whoever's first of them, if there's a better one than theirs to be had.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsSavingForHome(uint16 uiHousehold)
-{
-	uint16	uiFirst;
-
-	uiFirst = mpHouseholds->Get(uiHousehold)->uiFirst;
-	return (uiFirst != BEHAVIOUR_NONE) && (GetScaleSide(GetPerson(uiFirst)->uiScales, PSC_Thrifty) == SS_First) && (mpHouseholds->FindOnLadder(uiHousehold, true) != BEHAVIOUR_NONE);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Better food and clothes, and whatever else those with plenty buy, which nobody's seen going for.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LiveWell(uint16 uiHousehold)
-{
-	int32	iSpent;
-
-	if (IsTimeToBuyCar(uiHousehold) || IsSavingForHome(uiHousehold))
-	{
-		return;		//They keep it for that.
-	}
-	iSpent = GetPlenty(uiHousehold) / PLENTY_PART;
-	if ((iSpent > 0) && mpHouseholds->Spend(uiHousehold, iSpent))
-	{
-		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iSpent, MW_Shops);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A week's rent, from the friend of one of them whose household can best spare
-// it.  It's a tie from then on, one way and the other.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Borrow(uint16 uiHousehold)
-{
-	SHousehold*		psHousehold;
-	SHousehold*		psFriends;
-	SCreatureTie*	psTie;
-	uint16			uiRent;
-	uint16			uiWho;
-	uint8			uiTie;
-
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	uiRent = mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent;
-	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
-	{
-		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
-		{
-			psTie = mpTies->Get(uiWho, uiTie);
-			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || (psTie->uiKind == PTI_Owes) || (psTie->uiKind == CTI_Partner) || (psTie->uiKind == CTI_Family) || (GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) || (GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE) || (mpTies->GetFeeling(psTie->uiWho, uiWho) < TIE_LIKED))
-			{
-				continue;
-			}
-			psFriends = GetHouseholdOf(psTie->uiWho);
-			if ((psFriends->iMoney >= (int32)uiRent * 4) && mpHouseholds->Spend(GetPerson(psTie->uiWho)->uiHousehold, uiRent))
-			{
-				mpHouseholds->Earn(uiHousehold, uiRent);
-				mpTies->Add(psTie->uiWho, uiWho, PTI_IsOwed, mpTies->GetFeeling(psTie->uiWho, uiWho), PTR_Favour, muiDay);
-				psTie->uiKind = PTI_Owes;
-				mpTies->Change(uiWho, psTie->uiWho, 10, PTR_Favour, muiDay);
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What was borrowed was a week's rent, and is given back when they've two.
-// A friend who isn't paid likes them less each week.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Repay(uint16 uiHousehold)
-{
-	SHousehold*		psHousehold;
-	SCreatureTie*	psTie;
-	uint16			uiRent;
-	uint16			uiWho;
-	uint8			uiTie;
-
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	uiRent = mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent;
-	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
-	{
-		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
-		{
-			psTie = mpTies->Get(uiWho, uiTie);
-			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->uiKind != PTI_Owes) || (GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))		//They may be leaving the town.
-			{
-				continue;
-			}
-			if ((psHousehold->iMoney >= (int32)uiRent * 2) && mpHouseholds->Spend(uiHousehold, uiRent))
-			{
-				mpHouseholds->Earn(GetPerson(psTie->uiWho)->uiHousehold, uiRent);
-				psTie->uiKind = PTI_Friend;
-				mpTies->Add(psTie->uiWho, uiWho, PTI_Friend, mpTies->GetFeeling(psTie->uiWho, uiWho), PTR_Favour, muiDay);
-				mpTies->Change(psTie->uiWho, uiWho, 10, PTR_Favour, muiDay);
-			}
-			else
-			{
-				mpTies->Change(psTie->uiWho, uiWho, -8, PTR_Unpaid, muiDay);
-			}
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Up the ladder or down it, if there's a home for them there that nobody's about to move to.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::MoveHome(uint16 uiHousehold, bool bUp)
-{
-	uint16	uiDwelling;
-
-	uiDwelling = mpHouseholds->FindOnLadder(uiHousehold, bUp);
-	if ((uiDwelling != BEHAVIOUR_NONE) && !GetCouples()->IsPromised(uiDwelling))
-	{
-		MoveTo(uiHousehold, uiDwelling);
-	}
 }
 
 
@@ -1298,7 +1060,7 @@ int16 CPersonWorld::GetLiking(uint16 uiWho, uint32 uiOffer)
 	}
 	eThrifty = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Thrifty);
 	iPrice = (int16)((eThrifty == SS_First) ? iPrice * 2 : ((eThrifty == SS_Second) ? iPrice / 2 : iPrice));
-	iPrice = (int16)((GetPlenty(GetPerson(uiWho)->uiHousehold) > 0) ? iPrice / 2 : iPrice);
+	iPrice = (int16)((GetHomes()->GetPlenty(GetPerson(uiWho)->uiHousehold) > 0) ? iPrice / 2 : iPrice);
 	return (int16)(iLiking - ((iMoney < SHORT_OF_MONEY) ? iPrice * 2 : iPrice));
 }
 
@@ -2360,3 +2122,66 @@ uint16 CPersonWorld::FindKeeper(SCrime* psCrime, bool* pbGuard)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The other side of a home that's bought, for which it's more than 0, or sold: a town says who that is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::HomeTraded(uint16, int32) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's a bank that would lend them so much for a home.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsLoanToBeHad(uint16, int32) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far it is to their post from each home that isn't BEHAVIOUR_NONE in pauiLongest, if that's farther than what's there.  A town that has
+// streets measures it along them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::MeasureHomes(uint16 uiWho, CArrayTemplate<uint16>* pauiLongest)
+{
+	SPlace	sPlace;
+	uint16	uiFar;
+	uint16	ui;
+
+	for (ui = 0; ui < pauiLongest->NumElements(); ui++)
+	{
+		if ((*pauiLongest->Get(ui) != BEHAVIOUR_NONE) && FindDwellingPlace(ui, &sPlace))
+		{
+			uiFar = GetDistance(uiWho, sPlace, GetWork()->Get(GetPerson(uiWho)->uiPost)->sPlace);
+			*pauiLongest->Get(ui) = (uiFar > *pauiLongest->Get(ui)) ? uiFar : *pauiLongest->Get(ui);
+		}
+	}
+}
+
+
+//A cot at a nursery is found again wherever they live.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsLetByBed(uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::FindDwellingPlace(uint16, SPlace*) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::LearnWays(uint16) {}
