@@ -28,11 +28,11 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PlantSpecies.h"
 
 
-#define MESH_GROWN_SETTINGS	32	//The most settings before the leaves'.
+#define MESH_GROWN_SETTINGS	32	//The most settings that aren't the leaves' or the flowers'.
 
 
 //Where in a grown plant's table the settings are that CMeshGrown reads.  All before iLeaves are of its growth, or its wood.  From iLeaves on
-//are EMeshGrownSetting's, in order.
+//are EMeshGrownSetting's, in order, and any after those are of its growth again.
 struct SMeshGrown
 {
 	int32	iAge;
@@ -85,7 +85,7 @@ protected:
 	CGrowth		mcGrowth;
 	CStems		mcStems;
 	bool		mbGrown;  //For mafGrown.  Neither is saved, nor what's grown.
-	float64		mafGrown[MESH_GROWN_SETTINGS];  //The settings before the leaves'.
+	float64		mafGrown[MESH_GROWN_SETTINGS];  //The settings that aren't the leaves' or the flowers'.
 
 public:
 	void				Init(void);
@@ -105,6 +105,7 @@ public:
 	CStems*				GetStems(void);
 
 protected:
+	int32				GetWoodSettings(float64* pafDest);  //How many there are.
 	virtual const SMeshGrown*	GetGrown(void) =0;
 	virtual void		GetGrowthSettings(SGrowth* psGrowth) =0;
 	virtual void		PlantAll(void) =0;

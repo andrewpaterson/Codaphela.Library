@@ -30,6 +30,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define GROWTH_CLEAR			0.5f	//How near a surface a joint may be, in lengths of stem.
 #define GROWTH_TURNS			4		//How many times a length is turned from what's in its way before it stops.
 #define GROWTH_TURN_AWAY		0.3f	//How far off the surface each turns it, a share of the length.
+#define GROWTH_CLIP_BACK		2.0f	//How far inside its shape a plant's cut back to, in lengths of stem,
+#define GROWTH_CLIP_MOST_BACK	0.25f	//but no more than this share of the shape.
+
+#define GROWTH_CLIP_LIGHT		0.9f	//The light at a clipped plant's sides, a share of what's on top of it.
+#define GROWTH_CLIP_SHED		0.1f	//What it sheds at least, as SGrowth's fShed: dead wood's cleared out of it.
+#define GROWTH_CLIP_VIGOUR		1.6f	//How much more a plant grows in a year that it's cut.
 
 //A climber's.
 #define GROWTH_CREEPS			0.65f	//How much a stem on the ground grows by its light,
@@ -86,7 +92,58 @@ void SGrowth::Init(void)
 	sClimb.fRise = 0.3f;
 	sClimb.fHang = 0.3f;
 	sClimb.fReach = 8.0f;
+	sClip.fHigh = 0.0f;
+	sClip.fOut = 0.0f;
+	sClip.fTaper = 0.0f;
+	sClip.fRound = 0.0f;
 }
+
+
+//The position with up out of one of the sides, as macSides has it.
+static SFloat32Vec3 GrowthFromSide(SFloat32Vec3* psPosition, int32 iSide)
+{
+	switch (iSide)
+	{
+	case 0:
+		return SFloat32Vec3(psPosition->z, psPosition->x, psPosition->y);
+	case 1:
+		return SFloat32Vec3(psPosition->z, -psPosition->x, psPosition->y);
+	case 2:
+		return SFloat32Vec3(psPosition->x, psPosition->z, psPosition->y);
+	default:
+		return SFloat32Vec3(psPosition->x, -psPosition->z, psPosition->y);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A block with its edges and corners rounded: past where the rounding
+// begins it has to be near enough to where that's round.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SGrowthClip::IsInside(SFloat32Vec3* psOut, float32 fBack) const
+{
+	float32	fSide;
+	float32	fTop;
+	float32	fEdge;
+	float32	x;
+	float32	y;
+	float32	z;
+
+	fTop = fHigh - fBack;
+	fSide = fOut * (1.0f - fTaper * psOut->y / fHigh) - fBack;
+	if ((psOut->y > fTop) || (psOut->x > fSide) || (psOut->z > fSide))
+	{
+		return false;
+	}
+	fEdge = fRound * minf(fTop, fSide);
+	x = maxf(psOut->x - (fSide - fEdge), 0.0f);
+	y = maxf(psOut->y - (fTop - fEdge), 0.0f);
+	z = maxf(psOut->z - (fSide - fEdge), 0.0f);
+	return x * x + y * y + z * z <= fEdge * fEdge;
+}
+
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -95,26 +152,41 @@ void SGrowth::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CGrowth::Init(SGrowth* psGrowth)
 {
+	int32	i;
+
 	msGrowth = *psGrowth;
 	masPoints.Init();
 	masFlows.Init();
 	mcShade.Init(msGrowth.fLength, msGrowth.fShade);
+	for (i = 0; i < GROWTH_SIDES; i++)
+	{
+		macSides[i].Init(msGrowth.fLength, msGrowth.fShade);
+	}
 	miYear = 0;
 	miNumbers = 0;
 	mfGround = 0.0f;
+	msLeast.Zero();
+	msMost.Zero();
+	mbCut = false;
 	mpcSurroundings = NULL;
 }
 
 
 void CGrowth::Kill(void)
 {
+	int32	i;
+
+	for (i = 0; i < GROWTH_SIDES; i++)
+	{
+		macSides[i].Kill();
+	}
 	mcShade.Kill();
 	masFlows.Kill();
 	masPoints.Kill();
 }
 
 
-void CGrowth::AddShade(SFloat32Vec3* psPosition, int32 iTimes) { mcShade.Add(psPosition, iTimes); }
+void CGrowth::AddShade(SFloat32Vec3* psPosition, int32 iTimes) { Shade(psPosition, iTimes); }
 lsize CGrowth::NumPoints(void) const { return masPoints.NumElements(); }
 SGrowthPoint* CGrowth::GetPoint(lsize uiPoint) { return masPoints.Get(uiPoint); }
 int32 CGrowth::GetYear(void) const { return miYear; }
@@ -148,7 +220,14 @@ void CGrowth::Plant(SFloat32Vec3* psPosition)
 	SGrowthPoint*	psPoint;
 	float32			fSide;
 
-	mfGround = ((masPoints.NumElements() == 0) || (psPosition->y < mfGround)) ? psPosition->y : mfGround;
+	if (masPoints.NumElements() == 0)
+	{
+		msLeast = *psPosition;
+		msMost = *psPosition;
+	}
+	msLeast.Init(minf(msLeast.x, psPosition->x), minf(msLeast.y, psPosition->y), minf(msLeast.z, psPosition->z));
+	msMost.Init(maxf(msMost.x, psPosition->x), maxf(msMost.y, psPosition->y), maxf(msMost.z, psPosition->z));
+	mfGround = msLeast.y;
 	psPoint = masPoints.Add();
 	fSide = GeneratorRandom(msGrowth.uiSeed, GRN_Side, miNumbers) * 2.0f * N_PI;
 	psPoint->sPosition = *psPosition;
@@ -172,7 +251,7 @@ void CGrowth::Plant(SFloat32Vec3* psPosition)
 	miNumbers++;
 	if (!msGrowth.sClimb.bClimbs)
 	{
-		mcShade.Add(&psPoint->sPosition, 1);
+		Shade(&psPoint->sPosition, 1);
 	}
 }
 
@@ -235,6 +314,10 @@ bool CGrowth::Grow(int32 iYears, int32* piStop)
 void CGrowth::GrowYear(void)
 {
 	miYear++;
+	if (msGrowth.sClip.fHigh > 0.0f)
+	{
+		mbCut = Clip();
+	}
 	GatherLight();
 	if (Shed())
 	{
@@ -274,6 +357,7 @@ void CGrowth::GatherLight(void)
 		psPoint = masPoints.Get(i);
 		psFlow = masFlows.Get(i);
 		fLit = 1.0f + msGrowth.fShade - mcShade.Get(&psPoint->sPosition);  //It doesn't shade itself.
+		fLit = maxf(fLit, GetSideLight(&psPoint->sPosition));
 		fOpen = msGrowth.sClimb.bClimbs ? sqrtf(psPoint->sLight.fOpen) : psPoint->sLight.fOpen;
 		psFlow->fLit = (fLit > 0.0f) ? fLit * fOpen : 0.0f;
 		if ((psPoint->sOff.y > GROWTH_LEVEL) && (psPoint->iParent != -1))
@@ -320,9 +404,143 @@ void CGrowth::GatherLight(void)
 //////////////////////////////////////////////////////////////////////////
 bool CGrowth::Shed(void)
 {
+	SGrowthPoint*	psPoint;
+	SGrowthFlow*	psFlow;
+	float32			fShed;
+	int32			i;
+
+	fShed = (msGrowth.sClip.fHigh > 0.0f) ? maxf(msGrowth.fShed, GROWTH_CLIP_SHED) : msGrowth.fShed;
+	for (i = 0; i < (int32)masPoints.NumElements(); i++)
+	{
+		psPoint = masPoints.Get(i);
+		psFlow = masFlows.Get(i);
+		if (psPoint->iParent != -1)
+		{
+			psFlow->bShed = ((masPoints.Get(psPoint->iParent)->iNext != i) || (msGrowth.sClip.fHigh > 0.0f)) && (psPoint->iYear < miYear - 1) && (psFlow->fAll < fShed * psFlow->iLengths);
+		}
+	}
+	return Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Cut back by as much as grows in part of a year, so there's new growth
+// where it's seen.  A joint that has lost its stem's end or a side has all
+// its buds again.  What's cut grows again each year, so it doesn't count to
+// how thick what it was on is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGrowth::Clip(void)
+{
+	SGrowthPoint*	psPoint;
+	float32			fBack;
+	int32			i;
+
+	masFlows.Resize(masPoints.NumElements());
+	masFlows.Zero();
+	fBack = minf(msGrowth.fLength * GROWTH_CLIP_BACK, minf(msGrowth.sClip.fHigh, msGrowth.sClip.fOut) * GROWTH_CLIP_MOST_BACK);
+	for (i = 0; i < (int32)masPoints.NumElements(); i++)
+	{
+		psPoint = masPoints.Get(i);
+		if ((psPoint->iParent != -1) && !IsClear(&psPoint->sPosition, fBack))
+		{
+			masFlows.Get(i)->bShed = true;
+			psPoint = masPoints.Get(psPoint->iParent);
+			psPoint->uiBuds = (1u << msGrowth.iBuds) - 1;
+		}
+	}
+	for (i = 0; i < (int32)masPoints.NumElements(); i++)
+	{
+		psPoint = masPoints.Get(i);
+		masFlows.Get(i)->bShed |= (psPoint->iParent != -1) && masFlows.Get(psPoint->iParent)->bShed;
+	}
+	for (i = (int32)masPoints.NumElements() - 1; i >= 0; i--)
+	{
+		psPoint = masPoints.Get(i);
+		masFlows.Get(i)->iLengths += masFlows.Get(i)->bShed ? 1 : 0;
+		psPoint->iCarried -= masFlows.Get(i)->iLengths;
+		if (psPoint->iParent != -1)
+		{
+			masFlows.Get(psPoint->iParent)->iLengths += masFlows.Get(i)->iLengths;
+		}
+	}
+	return Remove();
+}
+
+
+bool CGrowth::IsClear(SFloat32Vec3* psPosition, float32 fBack)
+{
+	SFloat32Vec3	sOut;
+
+	if (msGrowth.sClip.fHigh <= 0.0f)
+	{
+		return true;
+	}
+	OutOfPlanted(&sOut, psPosition);
+	return msGrowth.sClip.IsInside(&sOut, fBack);
+}
+
+
+void CGrowth::OutOfPlanted(SFloat32Vec3* psDest, SFloat32Vec3* psPosition)
+{
+	psDest->x = maxf(maxf(msLeast.x - psPosition->x, psPosition->x - msMost.x), 0.0f);
+	psDest->y = psPosition->y - mfGround;
+	psDest->z = maxf(maxf(msLeast.z - psPosition->z, psPosition->z - msMost.z), 0.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What comes in at the side of a clipped plant that has least in its way.
+// The shade over a joint leaves it out, and low down it's all there is.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CGrowth::GetSideLight(SFloat32Vec3* psPosition)
+{
+	SFloat32Vec3	sTurned;
+	float32			fLight;
+	int32			i;
+
+	fLight = 0.0f;
+	if (msGrowth.sClip.fHigh > 0.0f)
+	{
+		for (i = 0; i < GROWTH_SIDES; i++)
+		{
+			sTurned = GrowthFromSide(psPosition, i);
+			fLight = maxf(fLight, GROWTH_CLIP_LIGHT * (1.0f + msGrowth.fShade - macSides[i].Get(&sTurned)));
+		}
+	}
+	return fLight;
+}
+
+
+void CGrowth::Shade(SFloat32Vec3* psPosition, int32 iTimes)
+{
+	SFloat32Vec3	sTurned;
+	int32			i;
+
+	mcShade.Add(psPosition, iTimes);
+	if (msGrowth.sClip.fHigh > 0.0f)
+	{
+		for (i = 0; i < GROWTH_SIDES; i++)
+		{
+			sTurned = GrowthFromSide(psPosition, i);
+			macSides[i].Add(&sTurned, iTimes);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With all that's on it.  Its parent is always before it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGrowth::Remove(void)
+{
 	CArrayGrowthCells	aiMoved;  //Where each point goes, -1 for one shed.
 	SGrowthPoint*		psPoint;
-	SGrowthPoint*		psParent;
 	SGrowthFlow*		psFlow;
 	int32				iKept;
 	int32				iNumPoints;
@@ -336,12 +554,7 @@ bool CGrowth::Shed(void)
 	{
 		psPoint = masPoints.Get(i);
 		psFlow = masFlows.Get(i);
-		if (psPoint->iParent != -1)
-		{
-			psParent = masPoints.Get(psPoint->iParent);
-			psFlow->bShed = masFlows.Get(psPoint->iParent)->bShed ||
-							((psParent->iNext != i) && (psPoint->iYear < miYear - 1) && (psFlow->fAll < msGrowth.fShed * psFlow->iLengths));
-		}
+		psFlow->bShed = psFlow->bShed || ((psPoint->iParent != -1) && masFlows.Get(psPoint->iParent)->bShed);
 		*aiMoved.Get(i) = psFlow->bShed ? -1 : iKept;
 		iKept += psFlow->bShed ? 0 : 1;
 	}
@@ -353,7 +566,7 @@ bool CGrowth::Shed(void)
 			psPoint = masPoints.Get(i);
 			if (*aiMoved.Get(i) == -1)
 			{
-				mcShade.Add(&psPoint->sPosition, -1);
+				Shade(&psPoint->sPosition, -1);
 				continue;
 			}
 			psPoint->iParent = (psPoint->iParent == -1) ? -1 : *aiMoved.Get(psPoint->iParent);
@@ -387,7 +600,7 @@ void CGrowth::ShareGrowth(void)
 		psFlow = masFlows.Get(i);
 		if (psPoint->iParent == -1)
 		{
-			psFlow->fShare = msGrowth.fVigour * psFlow->fAll;
+			psFlow->fShare = msGrowth.fVigour * psFlow->fAll * (mbCut ? GROWTH_CLIP_VIGOUR : 1.0f);
 			continue;
 		}
 		psParent = masFlows.Get(psPoint->iParent);
@@ -442,7 +655,7 @@ void CGrowth::GrowShoots(void)
 	}
 	for (i = iNumPoints; i < (int32)masPoints.NumElements(); i++)
 	{
-		mcShade.Add(&masPoints.Get(i)->sPosition, 1);
+		Shade(&masPoints.Get(i)->sPosition, 1);
 	}
 	CountCarried(iNumPoints);
 }
@@ -585,7 +798,7 @@ bool CGrowth::StepClear(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength,
 		return false;
 	}
 	*psTo = masPoints.Get(iFrom)->sPosition + *psDirection * fLength;
-	return psTo->y >= mfGround;
+	return (psTo->y >= mfGround) && IsClear(psTo, 0.0f);
 }
 
 

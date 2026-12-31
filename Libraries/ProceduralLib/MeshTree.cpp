@@ -87,6 +87,12 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 
 	{ "Blossom",		MMPK_Whole,	MMPU_None,		0.0,	8.0,						0.0,	NULL,	0 },
 	MESH_FLOWER_PARAMETERS
+
+	{ "Row apart",		MMPK_Float,	MMPU_None,		0.0,	200.0,						0.0,	NULL,	0,	true },
+	{ "Clip height",	MMPK_Float,	MMPU_None,		0.0,	200.0,						0.0,	NULL,	0,	true },
+	{ "Clip width",		MMPK_Float,	MMPU_None,		2.0,	200.0,						10.0,	NULL,	0,	true },
+	{ "Clip taper",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.0,	NULL,	0,	true },
+	{ "Clip round",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.0,	NULL,	0,	true },
 };
 
 
@@ -146,6 +152,11 @@ bool CMeshTree::KeepsSetting(int32 iSetting)
 	case MTS_SunHeight:
 	case MTS_LeafFaces:
 	case MTS_FlowerFaces:
+	case MTS_Row:
+	case MTS_ClipHigh:
+	case MTS_ClipWide:
+	case MTS_ClipTaper:
+	case MTS_ClipRound:
 		return true;
 	default:
 		return false;
@@ -190,6 +201,10 @@ void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 	psGrowth->fShade = Setting(MTS_Shade);
 	psGrowth->fShed = Setting(MTS_Shed);
 	psGrowth->iBudYears = WholeSetting(MTS_BudYears);
+	psGrowth->sClip.fHigh = Setting(MTS_ClipHigh) * Setting(MTS_Joint);
+	psGrowth->sClip.fOut = Setting(MTS_ClipWide) * Setting(MTS_Joint) * 0.5f;
+	psGrowth->sClip.fTaper = Setting(MTS_ClipTaper);
+	psGrowth->sClip.fRound = Setting(MTS_ClipRound);
 	psGrowth->sSun.Point(Setting(MTS_SunAround) * MESH_TREE_DEGREES, Setting(MTS_SunHeight) * MESH_TREE_DEGREES, Setting(MTS_Sun));
 }
 
@@ -217,7 +232,8 @@ float32 CMeshTree::LeastSolid(void)
 //
 // The first tree is where the object is.  Each after it has, of a few
 // places chosen at random in the stand's circle, the one furthest from the
-// trees there are, so they're apart without being in rows.
+// trees there are, so they're apart without being in rows, unless there's
+// to be a row.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshTree::PlantAll(void)
@@ -225,6 +241,11 @@ void CMeshTree::PlantAll(void)
 	SFloat32Vec3	sPosition;
 	int32			i;
 
+	if (Setting(MTS_Row) > 0.0f)
+	{
+		PlantRow();
+		return;
+	}
 	sPosition.Zero();
 	mcGrowth.Plant(&sPosition);
 	for (i = 1; i < WholeSetting(MTS_Trees); i++)
@@ -233,6 +254,35 @@ void CMeshTree::PlantAll(void)
 		{
 			mcGrowth.Plant(&sPosition);
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Along x, with its middle where the object is.  There's a gap where
+// something's in the way, but always one tree.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshTree::PlantRow(void)
+{
+	SFloat32Vec3	sPosition;
+	int32			iTrees;
+	int32			i;
+
+	iTrees = WholeSetting(MTS_Trees);
+	for (i = 0; i < iTrees; i++)
+	{
+		sPosition.Init((i - (iTrees - 1) * 0.5f) * Setting(MTS_Row) * Setting(MTS_Joint), 0.0f, 0.0f);
+		if (CanPlant(&sPosition))
+		{
+			mcGrowth.Plant(&sPosition);
+		}
+	}
+	if (mcGrowth.NumPoints() == 0)
+	{
+		sPosition.Zero();
+		mcGrowth.Plant(&sPosition);
 	}
 }
 

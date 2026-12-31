@@ -321,6 +321,134 @@ void TestGrowthStems(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a clipped plant's shape has in it: a block, one that's narrower at
+// the top, and one with round edges, with some off each side or none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGrowthClipShape(void)
+{
+	SGrowthClip		sClip;
+	SFloat32Vec3	sOut;
+
+	sClip.fHigh = 2.0f;
+	sClip.fOut = 1.0f;
+	sClip.fTaper = 0.0f;
+	sClip.fRound = 0.0f;
+	sOut.Init(0.95f, 1.95f, 0.95f);
+	AssertTrue(sClip.IsInside(&sOut, 0.0f));
+	AssertFalse(sClip.IsInside(&sOut, 0.1f));
+	sOut.Init(1.05f, 0.0f, 0.0f);
+	AssertFalse(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 0.0f, 1.05f);
+	AssertFalse(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 2.05f, 0.0f);
+	AssertFalse(sClip.IsInside(&sOut, 0.0f));
+
+	sClip.fTaper = 0.5f;
+	sOut.Init(0.0f, 0.05f, 0.95f);
+	AssertTrue(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 1.0f, 0.7f);
+	AssertTrue(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 1.0f, 0.8f);
+	AssertFalse(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 1.95f, 0.55f);
+	AssertFalse(sClip.IsInside(&sOut, 0.0f));
+
+	sClip.fTaper = 0.0f;
+	sClip.fRound = 1.0f;
+	sOut.Init(0.0f, 1.95f, 0.0f);
+	AssertTrue(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 0.5f, 0.95f);
+	AssertTrue(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 1.65f, 0.7f);
+	AssertTrue(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.0f, 1.75f, 0.75f);
+	AssertFalse(sClip.IsInside(&sOut, 0.0f));
+	sOut.Init(0.8f, 0.5f, 0.8f);
+	AssertFalse(sClip.IsInside(&sOut, 0.0f));
+}
+
+
+static void TestGrowthHedge(CGrowth* pcGrowth, SGrowth* psGrowth, int32 iYears)
+{
+	SFloat32Vec3	sPosition;
+	int32			i;
+
+	pcGrowth->Init(psGrowth);
+	for (i = 0; i < 3; i++)
+	{
+		sPosition.Init((i - 1) * 0.6f, 0.0f, 0.0f);
+		pcGrowth->Plant(&sPosition);
+	}
+	pcGrowth->Grow(iYears);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Three plants clipped as a hedge stay in its shape and fill it, down to
+// the ground, with that year's growth.  They get no denser as they get
+// older, and growing on makes the same as growing at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGrowthClipped(void)
+{
+	SGrowth			sGrowth;
+	CGrowth			cGrowth;
+	CGrowth			cOther;
+	SGrowthPoint*	psPoint;
+	float32			fHigh;
+	float32			fOut;
+	int32			aiNew[2][2];  //This year's at each side, in the lower half and the upper.
+	int32			iPoints;
+	int32			i;
+	lsize			u;
+
+	sGrowth.Init();
+	sGrowth.fLength = 0.1f;
+	sGrowth.fTrunk = 0.42f;
+	sGrowth.fAngle = 1.2f;
+	sGrowth.iBuds = 3;
+	sGrowth.fShade = 0.06f;
+	sGrowth.fVigour = 1.3f;
+	sGrowth.sClip.fHigh = 1.0f;
+	sGrowth.sClip.fOut = 0.5f;
+	TestGrowthHedge(&cGrowth, &sGrowth, 14);
+	fHigh = 0.0f;
+	fOut = 0.0f;
+	memset(aiNew, 0, sizeof(aiNew));
+	for (u = 0; u < cGrowth.NumPoints(); u++)
+	{
+		psPoint = cGrowth.GetPoint(u);
+		AssertTrue(psPoint->iParent < (int32)u);
+		AssertTrue((psPoint->sPosition.y <= 1.0f) && (fabsf(psPoint->sPosition.z) <= 0.5f) && (fabsf(psPoint->sPosition.x) <= 1.1f));
+		fHigh = maxf(fHigh, psPoint->sPosition.y);
+		fOut = maxf(fOut, fabsf(psPoint->sPosition.z));
+		if ((psPoint->iYear == 14) && (fabsf(psPoint->sPosition.z) > 0.3f))
+		{
+			aiNew[(psPoint->sPosition.z > 0.0f) ? 1 : 0][(psPoint->sPosition.y > 0.5f) ? 1 : 0]++;
+		}
+	}
+	AssertTrue(fHigh > 0.95f);
+	AssertTrue(fOut > 0.47f);
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue(aiNew[i][0] > 50);
+		AssertTrue(aiNew[i][0] * 4 > aiNew[i][1]);
+	}
+
+	iPoints = (int32)cGrowth.NumPoints();
+	cGrowth.Grow(12);
+	AssertTrue((cGrowth.NumPoints() > iPoints / 3) && (cGrowth.NumPoints() < iPoints * 2));
+	TestGrowthHedge(&cOther, &sGrowth, 26);
+	AssertInt(0, TestGrowthDifferences(&cGrowth, &cOther));
+	cOther.Kill();
+	cGrowth.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Seconds and points for trees of several ages, run when GROWTH_REPORT
 // is set.  GROWTH_FILE names a file their stems are written to, as text.
 //
@@ -389,6 +517,8 @@ void TestGrowth(void)
 	TestGrowthSkeleton();
 	TestGrowthShaded();
 	TestGrowthStems();
+	TestGrowthClipShape();
+	TestGrowthClipped();
 	if (getenv("GROWTH_REPORT") != NULL)
 	{
 		TestGrowthReport();

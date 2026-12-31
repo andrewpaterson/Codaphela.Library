@@ -346,6 +346,86 @@ void TestSurroundingsTree(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Trees in a row are as far apart as they're to be, with the middle where
+// the object is.  Each grows out of the row more than along it, and there's
+// none planted in a wall.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSurroundingsRow(void)
+{
+	Ptr<CMeshTree>		pTree;
+	Ptr<CSurroundings>	pSurroundings;
+	SGrowthPoint*		psPoint;
+	float32				fAlong;
+	float32				fAcross;
+	float32				fNearest;
+	int32				aiLengths[20];
+	int32				i;
+	lsize				u;
+
+	pTree = OPMalloc<CMeshTree>();
+	AssertDouble(0.0, pTree->GetParameterValue(MTS_Row), 6);
+	pTree->UsePreset(4);
+	pTree->SetParameterValue(MTS_Trees, 5);
+	pTree->SetParameterValue(MTS_Row, 6);
+	AssertInt(5, TestSurroundingsStand(pTree, aiLengths, &fNearest));
+	AssertDouble(6 * 0.09, fNearest, 4);
+	for (i = 0; i < 5; i++)
+	{
+		psPoint = pTree->GetGrowth()->GetPoint(i);
+		AssertInt(-1, psPoint->iParent);
+		AssertDouble((i - 2) * 6 * 0.09, psPoint->sPosition.x, 4);
+		AssertDouble(0.0, psPoint->sPosition.y, 6);
+		AssertDouble(0.0, psPoint->sPosition.z, 6);
+	}
+	fAlong = 0.0f;
+	fAcross = 0.0f;
+	for (u = 0; u < pTree->GetGrowth()->NumPoints(); u++)
+	{
+		psPoint = pTree->GetGrowth()->GetPoint(u);
+		fAlong = (psPoint->sPosition.x > fAlong) ? psPoint->sPosition.x : fAlong;
+		fAcross = (psPoint->sPosition.z > fAcross) ? psPoint->sPosition.z : fAcross;
+	}
+	AssertTrue(fAlong > 12 * 0.09f + 0.3f);
+	AssertTrue(fAcross > 0.3f);
+	AssertTrue((aiLengths[1] < aiLengths[0]) && (aiLengths[2] < aiLengths[0]) && (aiLengths[2] < aiLengths[4]) && (aiLengths[3] < aiLengths[4]));
+
+	pTree->SetParameterValue(MTS_Trees, 4);
+	AssertInt(4, TestSurroundingsStand(pTree, aiLengths, &fNearest));
+	AssertDouble(-1.5 * 6 * 0.09, pTree->GetGrowth()->GetPoint(0)->sPosition.x, 4);
+	pTree->SetParameterValue(MTS_Row, 10);
+	AssertInt(4, TestSurroundingsStand(pTree, aiLengths, &fNearest));
+	AssertDouble(10 * 0.09, fNearest, 4);
+	pTree->SetParameterValue(MTS_ClipHigh, 5);
+	pTree->SetParameterValue(MTS_ClipWide, 6);
+	AssertInt(4, TestSurroundingsStand(pTree, aiLengths, &fNearest));
+	for (u = 0; u < pTree->GetGrowth()->NumPoints(); u++)
+	{
+		psPoint = pTree->GetGrowth()->GetPoint(u);
+		AssertTrue((psPoint->sPosition.y < 5.01f * 0.09f) && (fabsf(psPoint->sPosition.z) < 3.01f * 0.09f));
+	}
+
+	pTree->UsePreset(3);
+	AssertDouble(10.0, pTree->GetParameterValue(MTS_Row), 6);
+
+	pSurroundings = OTMalloc<CSurroundings>();
+	TestSurroundingsAdd(pSurroundings, TestSurroundingsWall());
+	pTree = OPMalloc<CMeshTree>();
+	pTree->SetParameterValue(MTS_Age, 2);
+	pTree->SetParameterValue(MTS_Trees, 20);
+	pTree->SetParameterValue(MTS_Row, 1);
+	pTree->SetSurroundings(pSurroundings);
+	i = TestSurroundingsStand(pTree, aiLengths, &fNearest);
+	AssertTrue((i > 10) && (i < 20));
+	for (i--; i >= 0; i--)
+	{
+		AssertTrue((pTree->GetGrowth()->GetPoint(i)->sPosition.x < TEST_SURROUNDINGS_WALL) || (pTree->GetGrowth()->GetPoint(i)->sPosition.x > TEST_SURROUNDINGS_WALL + 0.4f));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Seconds to grow one in the open, beside a wall and beside another tree's
 // mesh, run when SURROUNDINGS_REPORT is set.
 //
@@ -406,6 +486,7 @@ void TestSurroundings(void)
 	TestSurroundingsGround();
 	ObjectsFlush();
 	TestSurroundingsTree();
+	TestSurroundingsRow();
 	if (getenv("SURROUNDINGS_REPORT") != NULL)
 	{
 		ObjectsFlush();

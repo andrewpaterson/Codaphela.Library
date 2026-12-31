@@ -12,7 +12,7 @@
 #include "TestLib/Assert.h"
 
 
-#define TEST_TREE_SPECIES			54
+#define TEST_TREE_SPECIES			57
 #define TEST_TREE_SPECIES_SEEDS		6
 #define TEST_TREE_SPECIES_AGES		3
 #define TEST_TREE_SPECIES_NEAR		0.25f	//How far from what they were, as a share, heights and spreads may be,
@@ -23,8 +23,8 @@
 static const int32 gaiTestTreeSpeciesAges[TEST_TREE_SPECIES_AGES] = { 6, 12, 18 };
 
 
-//Those whose leaves are in their autumn colours.
-static const char* gaszTestTreeSpeciesAutumn[] = { "Ginkgo", "Japanese maple", "Sugar maple", "Quaking aspen" };
+//Those whose leaves are in their autumn colours, or are red anyway.
+static const char* gaszTestTreeSpeciesAutumn[] = { "Ginkgo", "Japanese maple", "Sugar maple", "Quaking aspen", "Japanese barberry" };
 
 
 static bool TestTreeSpeciesIsAutumn(int32 iSpecies)
@@ -119,6 +119,9 @@ static const STestTreeSpecies gaasTestTreeSpecies[TEST_TREE_SPECIES][TEST_TREE_S
 	{ { 0.78f, 0.55f, 477 }, { 1.58f, 1.15f, 5031 }, { 2.37f, 1.71f, 16284 } },  //Sweet viburnum.
 	{ { 1.28f, 0.53f, 393 }, { 3.45f, 1.38f, 4602 }, { 6.17f, 2.20f, 21606 } },  //Magenta lilly pilly.
 	{ { 1.14f, 0.57f, 172 }, { 3.06f, 1.34f, 2870 }, { 5.38f, 2.39f, 14868 } },  //Bay laurel.
+	{ { 0.51f, 0.43f, 1227 }, { 1.01f, 0.75f, 7329 }, { 1.49f, 1.11f, 20379 } },  //Japanese barberry.
+	{ { 0.69f, 0.52f, 347 }, { 1.41f, 0.98f, 3494 }, { 2.13f, 1.54f, 10616 } },  //Num-num.
+	{ { 0.77f, 0.67f, 480 }, { 1.53f, 1.32f, 5853 }, { 2.34f, 1.91f, 20214 } },  //Cape plumbago.
 };
 
 
@@ -464,7 +467,7 @@ void TestTreeSpeciesHabitats(void)
 	for (iSpecies = 0; iSpecies < NumTreeSpecies(); iSpecies++)
 	{
 		AssertTrue(TestTreeSpeciesHasHabitat(GetTreeSpecies(iSpecies)));
-		AssertTrue((GetTreeSpecies(iSpecies)->fHigh > 2.0f) && (GetTreeSpecies(iSpecies)->fHigh < 95.0f));
+		AssertTrue((GetTreeSpecies(iSpecies)->fHigh > 1.0f) && (GetTreeSpecies(iSpecies)->fHigh < 95.0f));
 		for (i = 0; i < iSpecies; i++)
 		{
 			AssertTrue(StringCompare(GetTreeSpecies(i)->szLatin, GetTreeSpecies(iSpecies)->szLatin) != 0);
@@ -508,7 +511,7 @@ void TestTreeSpeciesBlossom(void)
 			iInBlossom++;
 		}
 	}
-	AssertInt(13, iInBlossom);
+	AssertInt(15, iInBlossom);
 	pTree = NULL;
 	ObjectsFlush();
 	ObjectsKill();
