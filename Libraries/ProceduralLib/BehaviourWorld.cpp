@@ -131,6 +131,7 @@ void CBehaviourWorld::SetPlace(uint16 uiWho, SPlace sPlace) { *masPlaces.Get(uiW
 //////////////////////////////////////////////////////////////////////////
 uint16 CBehaviourWorld::GetNow(void) { return muiNow; }
 uint8 CBehaviourWorld::GetTick(void) { return muiTick; }
+uint32 CBehaviourWorld::GetSeed(void) const { return muiSeed; }
 void CBehaviourWorld::SetTick(uint8 uiTick) { muiTick = uiTick; }
 uint16 CBehaviourWorld::GetMinuteOfDay(void) { return muiMinute; }
 uint16 CBehaviourWorld::GetDay(void) { return muiDay; }

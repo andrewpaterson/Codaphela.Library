@@ -655,7 +655,7 @@ void CPersonWorld::TakeForJob(SJob* psJob)
 	}
 	if ((psJob->uiWhy == JW_Unpaid) && MayBeAttacked(psJob->uiAgainst) && IsHome(psJob->uiAgainst))
 	{
-		GoDown(psJob->uiAgainst, HB_Beaten);
+		GetHurt()->GoDown(psJob->uiAgainst, HB_Beaten);
 	}
 }
 

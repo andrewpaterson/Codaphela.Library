@@ -130,7 +130,7 @@ bool CPersonWorld::IsLeftAlone(uint16 uiWho)
 	uint8	uiDress;
 
 	uiDress = GetPerson(uiWho)->uiDress;
-	return (uiDress == PDR_Medical) || (uiDress == PDR_StreetMedic) || IsTaskSacred(mpSteps->Get(uiWho)->sWant.uiTask) || IsHelping(uiWho);
+	return (uiDress == PDR_Medical) || (uiDress == PDR_StreetMedic) || IsTaskSacred(mpSteps->Get(uiWho)->sWant.uiTask) || GetHurt()->IsHelping(uiWho);
 }
 
 
@@ -354,7 +354,7 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 
 	psTerms = &gasWeapons[uiWeapon];
 	bDefence = IsDefending(uiBy, uiWho);
-	if (!MayBeAttacked(uiWho) || IsArmoured(uiWho, uiWeapon) || !GoDown(uiWho, psTerms->uiBy))
+	if (!MayBeAttacked(uiWho) || IsArmoured(uiWho, uiWeapon) || !GetHurt()->GoDown(uiWho, psTerms->uiBy))
 	{
 		return false;
 	}
@@ -362,7 +362,7 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 	{
 		AddOwed(uiBy, uiWho);
 	}
-	psHurt = FindHurt(uiWho);
+	psHurt = GetHurt()->Find(uiWho);
 	if ((psHurt != NULL) && (psHurt->uiState == HS_Down) && (Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiKillsNear : psTerms->uiKillsFar)))
 	{
 		Die(psHurt);

@@ -584,7 +584,7 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 			continue;
 		}
 		uiFar = GetComing(psPost->uiWho, GetPlace(psCase->uiWho));
-		if (!IsOnCase(psPost->uiWho) && !IsHelping(psPost->uiWho) && (uiFar < uiNearest))
+		if (!IsOnCase(psPost->uiWho) && !GetHurt()->IsHelping(psPost->uiWho) && (uiFar < uiNearest))
 		{
 			uiFound = psPost->uiWho;
 			uiNearest = uiFar;

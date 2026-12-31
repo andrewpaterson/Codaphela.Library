@@ -100,12 +100,12 @@ static void TestWhoIsTouched(void)
 		AssertFalse(pWorld->Wound(0, uiWeapon, 4, 0));
 		AssertFalse(pWorld->MayFight(0));
 		pWorld->GetSteps()->Get(0)->Init();
-		AssertInt(0, (int)pWorld->NumHurts());
+		AssertInt(0, (int)pWorld->GetHurt()->Num());
 
 		AssertTrue(pWorld->Wound(0, uiWeapon, 4, 0));
-		AssertInt(1, (int)pWorld->NumHurts());
-		AssertInt(0, pWorld->GetHurt(0)->uiWho);
-		AssertInt(auiBy[uiWeapon], pWorld->GetHurt(0)->uiBy);
+		AssertInt(1, (int)pWorld->GetHurt()->Num());
+		AssertInt(0, pWorld->GetHurt()->Get(0)->uiWho);
+		AssertInt(auiBy[uiWeapon], pWorld->GetHurt()->Get(0)->uiBy);
 		AssertFalse(pWorld->Wound(0, uiWeapon, 4, 0));
 		ORoot()->RemoveAll();
 	}
@@ -130,20 +130,20 @@ static SArmsSeen ShootOften(uint8 uiWeapon, uint16 uiFar, bool bBlocked)
 		pWorld = MakeArmedWorld(uiSeed, uiWeapon, uiFar);
 		pWorld->mbShotBlocked = bBlocked;
 		pWorld->Shoot(4, 0);
-		AssertTrue(pWorld->FindHurt(4) == NULL);
-		for (ui = 0; ui < pWorld->NumHurts(); ui++)
+		AssertTrue(pWorld->GetHurt()->Find(4) == NULL);
+		for (ui = 0; ui < pWorld->GetHurt()->Num(); ui++)
 		{
-			if (pWorld->GetHurt(ui)->uiBy == HB_Leaves)
+			if (pWorld->GetHurt()->Get(ui)->uiBy == HB_Leaves)
 			{
 				AssertTrue(pWorld->IsDead(0) && pWorld->IsDead(1));		//A child who's nobody left.
 				continue;
 			}
-			AssertTrue((pWorld->GetHurt(ui)->uiWho != 2) && (pWorld->GetHurt(ui)->uiWho != 3));
-			sSeen.iHurt += (pWorld->GetHurt(ui)->uiWho == 0) ? 1 : 0;
-			sSeen.iKilled += pWorld->IsDead(pWorld->GetHurt(ui)->uiWho) ? 1 : 0;
-			sSeen.iOthers += (pWorld->GetHurt(ui)->uiWho != 0) ? 1 : 0;
+			AssertTrue((pWorld->GetHurt()->Get(ui)->uiWho != 2) && (pWorld->GetHurt()->Get(ui)->uiWho != 3));
+			sSeen.iHurt += (pWorld->GetHurt()->Get(ui)->uiWho == 0) ? 1 : 0;
+			sSeen.iKilled += pWorld->IsDead(pWorld->GetHurt()->Get(ui)->uiWho) ? 1 : 0;
+			sSeen.iOthers += (pWorld->GetHurt()->Get(ui)->uiWho != 0) ? 1 : 0;
 		}
-		sSeen.iNothing += (pWorld->NumHurts() == 0) ? 1 : 0;
+		sSeen.iNothing += (pWorld->GetHurt()->Num() == 0) ? 1 : 0;
 		ORoot()->RemoveAll();
 	}
 	return sSeen;
@@ -204,7 +204,7 @@ static void TestShown(void)
 			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
 		}
 		AssertFalse(pWorld->IsFighting(0));
-		sSeen.iHurt += (pWorld->FindHurt(0) != NULL) ? 1 : 0;
+		sSeen.iHurt += (pWorld->GetHurt()->Find(0) != NULL) ? 1 : 0;
 		sSeen.iKilled += pWorld->IsDead(0) ? 1 : 0;
 		sSeen.iRan += (pWorld->GetTaskOf(0) == CTA_Leave) ? 1 : 0;
 		AssertTrue(pWorld->IsDead(0) || (pWorld->GetTies()->GetFeeling(0, 4) < 0));
@@ -360,11 +360,11 @@ static void TestBeaten(void)
 			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 			pWorld->GetSteps()->TakeTurn(&pWorld, 0);
 		}
-		AssertTrue(((uiSeed & 1) != 0) || (pWorld->NumHurts() == 0));
-		if (pWorld->NumHurts() != 0)
+		AssertTrue(((uiSeed & 1) != 0) || (pWorld->GetHurt()->Num() == 0));
+		if (pWorld->GetHurt()->Num() != 0)
 		{
-			AssertInt(1, (int)pWorld->NumHurts());
-			AssertInt(HB_Beaten, pWorld->GetHurt(0)->uiBy);
+			AssertInt(1, (int)pWorld->GetHurt()->Num());
+			AssertInt(HB_Beaten, pWorld->GetHurt()->Get(0)->uiBy);
 			iBeaten++;
 		}
 		ORoot()->RemoveAll();
@@ -400,8 +400,8 @@ static SArmsSeen RobOften(uint8 uiWeapon, uint8 uiTheirs)
 		pWorld->BeginCrime(&sCrime);
 		pWorld->HoldUp(pWorld->GetCrime(0));
 		sSeen.iNothing += ((pWorld->NumCrimes() > 0) && (pWorld->GetCrime(0)->uiState == CRS_Refused)) ? 1 : 0;
-		sSeen.iHurt += (pWorld->FindHurt(0) != NULL) ? 1 : 0;
-		sSeen.iOthers += (pWorld->FindHurt(4) != NULL) ? 1 : 0;
+		sSeen.iHurt += (pWorld->GetHurt()->Find(0) != NULL) ? 1 : 0;
+		sSeen.iOthers += (pWorld->GetHurt()->Find(4) != NULL) ? 1 : 0;
 		sSeen.iRan += (pWorld->GetTaskOf(4) == CTA_Leave) ? 1 : 0;
 		ORoot()->RemoveAll();
 	}
@@ -465,7 +465,7 @@ static void TestRobberTurned(void)
 			pWorld->GetSteps()->TakeTurn(&pWorld, 4);
 		}
 		iRan += (pWorld->GetTaskOf(4) == CTA_Leave) ? 1 : 0;
-		iDown += ((pWorld->FindHurt(4) != NULL) && ((pWorld->GetTaskOf(4) == PTA_LieHurt) || pWorld->IsDead(4))) ? 1 : 0;
+		iDown += ((pWorld->GetHurt()->Find(4) != NULL) && ((pWorld->GetTaskOf(4) == PTA_LieHurt) || pWorld->IsDead(4))) ? 1 : 0;
 		ORoot()->RemoveAll();
 	}
 	AssertTrue((iRan > 0) && (iDown > 0));

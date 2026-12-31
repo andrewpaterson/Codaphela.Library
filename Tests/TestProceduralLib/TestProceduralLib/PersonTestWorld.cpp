@@ -126,6 +126,17 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CPersonTestWorld::NewTopics(void)
+{
+	mpcHurt = NewMalloc<CPersonTestHurt>();
+	CPersonWorld::NewTopics();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CPersonTestWorld::AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds)
 {
 	SDwelling*	psDwelling;
@@ -647,7 +658,7 @@ bool PassUntilDone(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMost)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonTestWorld::GetHurtOneIn(uint16) { return muiHurtOneIn; }
+uint32 CPersonTestHurt::GetOneIn(uint16) { return ((CPersonTestWorld*)mpcWorld)->muiHurtOneIn; }
 uint8 CPersonTestWorld::GetBeatenOf(void) { return muiBeatenOf; }
 
 

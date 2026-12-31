@@ -93,6 +93,7 @@ public:
 	void						SetTick(uint8 uiTick);
 	void						SetTime(uint16 uiDay, uint16 uiMinute);
 	int16						Random(int16 iMin, int16 iMaxInclusive);
+	uint32						GetSeed(void) const;
 	uint32						GetDaySeed(uint16 uiWho);
 
 	virtual void				NextMinute(void);

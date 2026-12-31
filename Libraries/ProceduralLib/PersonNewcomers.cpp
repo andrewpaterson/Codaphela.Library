@@ -34,31 +34,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The numbers of those who've died or left, once they've been gone for some days.  How many there are, of no more than uiMost.
-//
-//////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::FindFreed(uint16* puiFreed, uint8 uiMost)
-{
-	SHurt*	psHurt;
-	size	ui;
-	uint8	uiFreed;
-
-	uiFreed = 0;
-	for (ui = 0; (ui < masHurts.NumElements()) && (uiFreed < uiMost); ui++)
-	{
-		psHurt = masHurts.Get(ui);
-		if ((psHurt->uiState == HS_Gone) && ((int16)(muiDay - psHurt->uiUntil) >= 0))
-		{
-			puiFreed[uiFreed] = psHurt->uiWho;
-			uiFreed++;
-		}
-	}
-	return uiFreed;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Which of the freed come together, with somebody grown first: alone, as two, or as a family.  They're as old as those whose numbers they
 // have were, so that there stay as many of each age.  How many there are.
 //
@@ -123,7 +98,7 @@ void CPersonWorld::PassNewcomers(void)
 	{
 		return;
 	}
-	uiFreed = FindFreed(auiFreed, NEWCOMERS_MOST);
+	uiFreed = GetHurt()->FindFreed(auiFreed, NEWCOMERS_MOST);
 	if (uiFreed == 0)
 	{
 		return;
@@ -198,13 +173,7 @@ void CPersonWorld::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	uint8				uiAge;
 	uint8				uiTie;
 
-	for (ui = masHurts.NumElements(); ui > 0; ui--)
-	{
-		if (masHurts.Get(ui - 1)->uiWho == uiWho)
-		{
-			masHurts.RemoveAt(ui - 1);
-		}
-	}
+	GetHurt()->Forget(uiWho);
 	for (uiOther = 0; uiOther < NumWhos(); uiOther++)
 	{
 		mpTies->Remove(uiOther, uiWho);

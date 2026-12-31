@@ -600,7 +600,7 @@ void CPersonWorld::GoForGood(uint16 uiWho)
 	{
 		return;		//They're in a hospital, and go once they're up again.
 	}
-	AddHurt(uiWho, HS_Leaving, HB_Leaves, LEAVING_MOST);
+	GetHurt()->Add(uiWho, HS_Leaving, HB_Leaves, LEAVING_MOST);
 	GetCreature(uiWho)->uiLife = CLF_Leaving;
 	DropAll(uiWho);
 }

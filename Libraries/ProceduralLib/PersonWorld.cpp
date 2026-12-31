@@ -112,6 +112,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	PreInit();
 	CCreatureWorld::Init(uiWhos, uiSeed, pItems, pOffers);
 	mpHouseholds = pHouseholds;
+	MakeTopics();
 	masPeople.Init();
 	masPeople.GrowToAtLeastNumElements(uiWhos);
 	for (ui = 0; ui < uiWhos; ui++)
@@ -125,7 +126,6 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	masMoves.Init();
 	masLost.Init();
 	masLent.Init();
-	masHurts.Init();
 	masDead.Init();
 	masSorrows.Init();
 	masKeepsakes.Init();
@@ -164,6 +164,65 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A world that has more to say about one of them makes its own before these, and there's one of each.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::NewTopics(void)
+{
+	mpcHurt = (mpcHurt == NULL) ? NewMalloc<CPersonHurt>() : mpcHurt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::MakeTopics(void)
+{
+	mpcHurt = NULL;
+	NewTopics();
+	mpcHurt->Init(this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::KillTopics(void)
+{
+	SafeKill(mpcHurt);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
+{
+	ReturnOnFalse(mpcHurt->Write(pcFile));
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::ReadTopics(CFileReader* pcFile)
+{
+	ReturnOnFalse(mpcHurt->Read(pcFile));
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Class(void)
@@ -178,7 +237,6 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SMove>, masMoves);
 	U_Unknown(CArrayTemplate<SLostThing>, masLost);
 	U_Unknown(CArrayTemplate<SLentThing>, masLent);
-	U_Unknown(CArrayTemplate<SHurt>, masHurts);
 	U_Unknown(CArrayTemplate<SDead>, masDead);
 	U_Unknown(CArrayTemplate<SSorrow>, masSorrows);
 	U_Unknown(CArrayTemplate<SKeepsake>, masKeepsakes);
@@ -198,6 +256,7 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SOwed>, masOwed);
 	U_Unknown(CArrayTemplate<SInquiry>, masInquiries);
 	U_Unknown(CArrayTemplate<SJob>, masJobs);
+	U_Pointer(mpcHurt);
 	M_Pointer(mpHouseholds);
 }
 
@@ -208,6 +267,7 @@ void CPersonWorld::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Free(void)
 {
+	KillTopics();
 	masJobs.Kill();
 	masInquiries.Kill();
 	masOwed.Kill();
@@ -227,7 +287,6 @@ void CPersonWorld::Free(void)
 	masKeepsakes.Kill();
 	masSorrows.Kill();
 	masDead.Kill();
-	masHurts.Kill();
 	masLent.Kill();
 	masLost.Kill();
 	masMoves.Kill();
@@ -247,6 +306,7 @@ void CPersonWorld::Free(void)
 bool CPersonWorld::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(CCreatureWorld::Save(pcFile));
+	ReturnOnFalse(WriteTopics(pcFile));
 	ReturnOnFalse(masPeople.Write(pcFile));
 	ReturnOnFalse(masPosts.Write(pcFile));
 	ReturnOnFalse(masCases.Write(pcFile));
@@ -255,7 +315,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && masStolen.Write(pcFile) && mauiCrimesDue.Write(pcFile));
 	ReturnOnFalse(masPrisoners.Write(pcFile) && masLeftChildren.Write(pcFile));
 	ReturnOnFalse(masGangs.Write(pcFile) && mauiGangs.Write(pcFile) && mauiFaced.Write(pcFile) && masFeuds.Write(pcFile) && masOwed.Write(pcFile) && masInquiries.Write(pcFile) && masJobs.Write(pcFile));
-	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masHurts.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
+	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masLent.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
 }
 
 
@@ -265,7 +325,9 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Load(CObjectReader* pcFile)
 {
+	MakeTopics();
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
+	ReturnOnFalse(ReadTopics(pcFile));
 	ReturnOnFalse(masPeople.Read(pcFile));
 	ReturnOnFalse(masPosts.Read(pcFile));
 	ReturnOnFalse(masCases.Read(pcFile));
@@ -274,7 +336,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && masStolen.Read(pcFile) && mauiCrimesDue.Read(pcFile));
 	ReturnOnFalse(masPrisoners.Read(pcFile) && masLeftChildren.Read(pcFile));
 	ReturnOnFalse(masGangs.Read(pcFile) && mauiGangs.Read(pcFile) && mauiFaced.Read(pcFile) && masFeuds.Read(pcFile) && masOwed.Read(pcFile) && masInquiries.Read(pcFile) && masJobs.Read(pcFile));
-	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masHurts.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
+	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masLent.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
 	mauiSadness.Init();
 	mauiSadness.GrowToAtLeastNumElements(masPeople.NumElements());
 	SetSadness();
@@ -291,6 +353,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonHurt* CPersonWorld::GetHurt(void) { return mpcHurt; }
 SHousehold* CPersonWorld::GetHouseholdOf(uint16 uiWho) { return mpHouseholds->Get(GetPerson(uiWho)->uiHousehold); }
 SPost* CPersonWorld::GetPost(uint16 uiPost) { return masPosts.Get(uiPost); }
 uint16 CPersonWorld::NumPosts(void) { return (uint16)masPosts.NumElements(); }
@@ -371,7 +434,7 @@ void CPersonWorld::NextMinute(void)
 	PassLosing();
 	PassLost();
 	PassLending();
-	PassHurts();
+	GetHurt()->Pass();
 	PassSorrows();
 	PassNewcomers();
 	PassGangs();
@@ -400,7 +463,7 @@ bool CPersonWorld::StartTurn(uint16 uiWho)
 		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them.
 		return false;
 	}
-	PassDanger(uiWho);
+	GetHurt()->PassDanger(uiWho);
 	if (GetCreature(uiWho)->uiLife != CLF_Well)
 	{
 		return false;
@@ -474,7 +537,7 @@ void CPersonWorld::PassWeek(uint16 uiHousehold)
 	mpHouseholds->SpendMost(uiHousehold, GetCarCost(uiHousehold));
 	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, psHousehold->iMoney - iBefore, MW_Repairers);
 	PayDebt(uiHousehold);
-	PayCare(uiHousehold);
+	GetHurt()->PayCare(uiHousehold);
 	if (eRent == RW_MustGo)
 	{
 		MoveHome(uiHousehold, false);
@@ -770,7 +833,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	if (FindPolice(uiWho, psWant) || FindAid(uiWho, psWant))
+	if (FindPolice(uiWho, psWant) || GetHurt()->FindAid(uiWho, psWant))
 	{
 		DressFirst(uiWho, psWant);
 		return;
@@ -1490,16 +1553,16 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		SetDown(uiWho);
 		return true;
 	case PAC_CallHelp:
-		CallHelp(uiWho);
+		GetHurt()->CallHelp(uiWho);
 		return true;
 	case PAC_Aid:
 	case PAC_Cover:
-		return DoAid(uiWho, psStep);
+		return GetHurt()->DoAid(uiWho, psStep);
 	case PAC_Healed:
-		Heal(uiWho);
+		GetHurt()->Heal(uiWho);
 		return true;
 	case PAC_LeaveTown:
-		TakeAway(uiWho);
+		GetHurt()->TakeAway(uiWho);
 		return true;
 	default:
 		if ((psStep->uiAct >= PAC_ServeDrink) && (psStep->uiAct <= PAC_Mix))
@@ -1594,7 +1657,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	}
 	if ((uiTask == PTA_GiveAid) || (uiTask == PTA_StandBy) || (uiTask == PTA_Mourn))
 	{
-		return IsSeenTo(GetThem(uiWho), uiTask);
+		return GetHurt()->IsSeenTo(GetThem(uiWho), uiTask);
 	}
 	if (uiTask == PTA_Farewell)
 	{
@@ -1602,7 +1665,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	}
 	if (uiTask == PTA_LeaveTown)
 	{
-		return IsSeenOff(uiWho);
+		return GetHurt()->IsSeenOff(uiWho);
 	}
 	if ((uiTask == PTA_GoToBed) && IsTimeToRise(uiWho))
 	{
@@ -1958,3 +2021,82 @@ uint8 CPersonWorld::CountDirty(uint16 uiWho)
 	return uiItems;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They stop what they're at, there and then.  A baby in their arms is put down where it's looked after.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::DropAll(uint16 uiWho)
+{
+	const STaskStep*	psStep;
+
+	psStep = mpSteps->GetStep(this, uiWho);
+	if ((psStep != NULL) && ((psStep->uiFlags & TS_HOLDS) != 0) && (GetThem(uiWho) != BEHAVIOUR_NONE))
+	{
+		SetPlace(GetThem(uiWho), GetCreature(GetThem(uiWho))->sHome);
+	}
+	mpSteps->Drop(this, uiWho);
+	Stopped(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For a town that shows them on their way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Stopped(uint16) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever can't do anything else is at that, unless they're being carried.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::KeepTo(uint16 uiWho, uint16 uiTask)
+{
+	SWant	sWant;
+	uint16	uiNow;
+
+	uiNow = mpSteps->Get(uiWho)->sWant.uiTask;
+	if ((uiNow == uiTask) || (uiNow == PTA_BeCarried))
+	{
+		return;
+	}
+	mpSteps->Drop(this, uiWho);
+	sWant.Init(uiTask, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Hurt, BEHAVIOUR_NONE);
+	Begin(uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In how many minutes somebody who's sent is there.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::GetRunThere(uint16 uiWho, SPlace sTo) { return GetDistance(uiWho, GetPlace(uiWho), sTo); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For a town that has more to put away of whoever isn't there any more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::HasGone(uint16) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's nobody who has that number.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsGone(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Gone; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsDead(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Dead; }

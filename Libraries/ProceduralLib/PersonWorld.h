@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BehaviourTimetable.h"
 #include "CreatureWorld.h"
 #include "PersonHouseholds.h"
+#include "PersonHurt.h"
 #include "PersonTasks.h"
 
 
@@ -643,55 +644,6 @@ struct SLentThing
 DATA_OF_FIXED_WIDTH(SLentThing, 12);
 
 
-//What somebody went down with, or died of.
-enum EHurtBy
-{
-	HB_Illness,
-	HB_Fall,
-	HB_Machine,
-	HB_Vehicle,
-	HB_Age,
-	HB_Leaves,		//They aren't hurt, and leave the city.
-	HB_Beaten,
-	HB_Stabbed,
-	HB_Shot,
-
-	HB_Num,
-};
-
-
-//How it is with somebody who isn't well enough to do anything, or isn't there any more.
-enum EHurtState
-{
-	HS_Down,		//They'll die unless somebody helps them.
-	HS_Kept,		//Somebody does, and they've time to be fetched.
-	HS_Carried,		//On a stretcher.
-	HS_Healing,		//In a tank.
-	HS_Dead,		//And hasn't been fetched yet.
-	HS_Leaving,
-	HS_Gone,		//The number's for whoever comes next.
-};
-
-
-#define HURT_CALLED		0x01	//Whoever can help knows.
-#define HURT_COVERED	0x02
-
-
-struct SHurt
-{
-	uint16	uiWho;
-	uint16	uiUntil;	//The minute that their state's over, or for HS_Gone the day that somebody else may have the number.
-	uint16	uiHelper;	//A medic, or once they're dead an officer, or BEHAVIOUR_NONE.
-	uint16	uiCaller;	//Who's on their way to a telephone, or BEHAVIOUR_NONE.
-	uint8	uiState;	//EHurtState.
-	uint8	uiBy;		//EHurtBy.
-	uint8	uiFlags;	//HURT_...
-	uint8	uiPad;
-};
-
-DATA_OF_FIXED_WIDTH(SHurt, 12);
-
-
 //Somebody who died here.  Their number may be somebody else's by now.
 struct SDead
 {
@@ -854,7 +806,6 @@ protected:
 	CArrayTemplate<SMove>		masMoves;
 	CArrayTemplate<SLostThing>	masLost;
 	CArrayTemplate<SLentThing>	masLent;
-	CArrayTemplate<SHurt>		masHurts;		//Everybody who isn't well enough to do anything, or isn't there any more.
 	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
 	CArrayTemplate<SSorrow>		masSorrows;		//Everybody's who grieves.
 	CArrayTemplate<SKeepsake>	masKeepsakes;
@@ -875,6 +826,7 @@ protected:
 	CArrayTemplate<SInquiry>	masInquiries;
 	CArrayTemplate<SJob>		masJobs;
 	Ptr<CHouseholds>			mpHouseholds;
+	CPersonHurt*				mpcHurt;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -886,6 +838,7 @@ public:
 
 	SPerson*			GetPerson(uint16 uiWho);
 	CHouseholds*		GetHouseholds(void);
+	CPersonHurt*		GetHurt(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -1017,7 +970,6 @@ public:
 	virtual void		MakeSafe(uint16 uiWhat, uint16 uiHow);
 	virtual uint16		GetComing(uint16 uiOfficer, SPlace sTo);
 	virtual uint16		GetRunThere(uint16 uiWho, SPlace sTo);
-	virtual bool		IsMedicsPost(uint16 uiPost);
 	virtual bool		MayFight(uint16 uiWho);
 	virtual bool		MayPair(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsLetByBed(uint16 uiDwelling);
@@ -1032,11 +984,6 @@ public:
 	virtual bool		Collect(uint16 uiWho);
 	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		PutDownFare(uint16 uiWho);
-	virtual void		CallHelp(uint16 uiWho);
-	virtual uint32		GetHurtOneIn(uint16 uiWho);
-	virtual uint32		GetOldAgeOneIn(uint16 uiWho);
-	virtual uint8		GetHurtCause(uint16 uiWho);
-	virtual bool		CanGoDown(uint16 uiWho);
 	virtual uint8		GetBeatenOf(void);
 	virtual int32		GetShotFar(uint16 uiWho, uint16 uiAt);
 	virtual bool		IsShotClear(uint16 uiWho, uint16 uiAt);
@@ -1045,10 +992,7 @@ public:
 	virtual int32		GetHeardFar(uint16 uiWho, uint16 uiOther);
 	virtual bool		MayTakeFright(uint16 uiWho);
 	virtual bool		IsWithChild(uint16 uiWho);
-	virtual bool		MayHelp(uint16 uiWho);
 	virtual void		Stopped(uint16 uiWho);
-	virtual uint16		FindOneNear(uint16 uiWho);
-	virtual void		FetchHurt(SHurt* psHurt);
 	virtual void		HasGone(uint16 uiWho);
 	virtual void		HasLeft(uint16 uiWho, uint16 uiHeir);
 	virtual void		HasCome(uint16 uiWho, uint16 uiFirst);
@@ -1124,13 +1068,8 @@ public:
 	SStolenThing*		FindStolen(uint32 uiItem);
 	void				AddStolen(uint32 uiItem, uint16 uiBy, uint16 uiFrom, uint16 uiShop);
 
-	size				NumHurts(void) const;
-	SHurt*				GetHurt(size uiHurt);
-	SHurt*				FindHurt(uint16 uiWho);
-	bool				GoDown(uint16 uiWho, uint8 uiBy);
 	bool				IsDead(uint16 uiWho);
 	bool				IsGone(uint16 uiWho);
-	bool				IsHelping(uint16 uiWho);
 	size				NumDead(void) const;
 	SDead*				GetDead(size uiDead);
 	SDead*				FindDead(uint16 uiWho);
@@ -1180,8 +1119,19 @@ public:
 	void				EarnCash(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 	bool				HasNerve(uint16 uiWho);
 	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
+	bool				IsInCare(uint16 uiWho);
+	bool				IsOnCase(uint16 uiWho);
+	void				DropAll(uint16 uiWho);
+	void				KeepTo(uint16 uiWho, uint16 uiTask);
+	void				Die(SHurt* psHurt);
+	void				GoForGood(uint16 uiWho);
 
 protected:
+	virtual void		NewTopics(void);
+	void				MakeTopics(void);
+	void				KillTopics(void);
+	bool				WriteTopics(CFileWriter* pcFile);
+	bool				ReadTopics(CFileReader* pcFile);
 	bool				StartTurn(uint16 uiWho) override;
 	void				EndTurn(uint16 uiWho) override;
 	void				PassMinute(uint16 uiWho) override;
@@ -1381,9 +1331,7 @@ protected:
 	bool				Steal(uint16 uiWho, uint16 uiFrom);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	void				Tell(uint16 uiWho);
-	bool				IsInCare(uint16 uiWho);
 	uint16				FindOfficer(SCase* psCase);
-	bool				IsOnCase(uint16 uiWho);
 	void				PassCases(void);
 	bool				HasCaseAgainst(uint16 uiWho, uint16 uiAgainst);
 
@@ -1446,29 +1394,6 @@ protected:
 	void				PassBurgled(void);
 	uint16				FindWhoStoleFrom(uint16 uiHousehold, uint16 uiDay);
 
-	void				PassDanger(uint16 uiWho);
-	void				AddHurt(uint16 uiWho, uint8 uiState, uint8 uiBy, uint16 uiMinutes);
-	void				DropAll(uint16 uiWho);
-	void				KeepTo(uint16 uiWho, uint16 uiTask);
-	bool				FindAid(uint16 uiWho, SWant* psWant);
-	bool				SendTo(uint16 uiWho, SHurt* psHurt);
-	void				CallFor(SHurt* psHurt);
-	uint16				FindHelper(SHurt* psHurt, bool bMedic);
-	void				KeepHelper(SHurt* psHurt);
-	void				SendHelper(SHurt* psHurt, bool bMedic);
-	bool				DoAid(uint16 uiWho, const STaskStep* psStep);
-	bool				IsSeenTo(uint16 uiWho, uint16 uiTask);
-	bool				IsSeenOff(uint16 uiWho);
-	void				GetUp(uint16 uiWho, uint8 uiUnwell);
-	void				Heal(uint16 uiWho);
-	void				PayCare(uint16 uiHousehold);
-	void				PassDown(SHurt* psHurt);
-	void				PassBody(SHurt* psHurt);
-	void				PassLeaving(SHurt* psHurt);
-	void				PassHurts(void);
-	void				TakeAway(uint16 uiWho);
-
-	void				Die(SHurt* psHurt);
 	void				LeaveAll(uint16 uiWho);
 	void				ForgetTies(uint16 uiWho);
 	void				SettleDebts(SCreatureTie* psTie, uint16 uiWho);
@@ -1535,9 +1460,7 @@ protected:
 	uint32				FindKeepsake(uint16 uiWho);
 	void				Keep(uint32 uiItem, uint16 uiWho);
 	bool				IsStillKept(const SKeepsake* psKeepsake);
-	void				GoForGood(uint16 uiWho);
 
-	uint8				FindFreed(uint16* puiFreed, uint8 uiMost);
 	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
 	void				PassNewcomers(void);
 	void				PayGang(uint8 uiGang);
@@ -1569,7 +1492,6 @@ protected:
 extern const char* const	gaszPersonDuties[PDU_Chore + PCH_Num];
 
 
-const char*	GetHurtBy(uint8 uiBy);
 
 
 #endif // __PERSON_WORLD_H__

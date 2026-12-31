@@ -111,9 +111,9 @@ static void GoAfter(Ptr<CPersonTestWorld> pWorld, uint8 uiKind, SLawSeen* psSeen
 		psSeen->iTooNear += (!bCaught && (pWorld->GetTaskOf(LAW_SUSPECT) == PTA_HoldOut) && (pWorld->GetSteps()->Get(LAW_OFFICER)->uiStep > 0) && (pWorld->GetPlace(LAW_OFFICER).uiLow == pWorld->GetPlace(LAW_SUSPECT).uiLow)) ? 1 : 0;
 	}
 	AssertTrue(ui < LAW_MOST);
-	for (uiHurt = 0; uiHurt < pWorld->NumHurts(); uiHurt++)
+	for (uiHurt = 0; uiHurt < pWorld->GetHurt()->Num(); uiHurt++)
 	{
-		AssertTrue((pWorld->GetHurt(uiHurt)->uiBy == HB_Leaves) || (pWorld->GetCreature(pWorld->GetHurt(uiHurt)->uiWho)->uiAge >= CAG_Grown));
+		AssertTrue((pWorld->GetHurt()->Get(uiHurt)->uiBy == HB_Leaves) || (pWorld->GetCreature(pWorld->GetHurt()->Get(uiHurt)->uiWho)->uiAge >= CAG_Grown));
 	}
 	psSeen->iCaught += bCaught ? 1 : 0;
 	psSeen->iShot += (pWorld->GetCreature(LAW_SUSPECT)->uiLife != CLF_Well) ? 1 : 0;
@@ -250,7 +250,7 @@ static void TestHandedBack(void)
 	pWorld->Pass(2);
 	AssertInt(CS_Sent, pWorld->GetCase(0)->uiState);
 	AssertInt(LAW_OFFICER, pWorld->GetCase(0)->uiOfficer);
-	AssertTrue(pWorld->GoDown(LAW_OFFICER, HB_Shot));
+	AssertTrue(pWorld->GetHurt()->GoDown(LAW_OFFICER, HB_Shot));
 	pWorld->Pass(1);
 	AssertInt(1, pWorld->NumCases());
 	AssertInt(CS_Told, pWorld->GetCase(0)->uiState);

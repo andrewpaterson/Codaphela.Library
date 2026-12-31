@@ -62,8 +62,41 @@ const char* GetHurtBy(uint8 uiBy) { return gaszHurtBy[uiBy]; }
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumHurts(void) const { return masHurts.NumElements(); }
-SHurt* CPersonWorld::GetHurt(size uiHurt) { return masHurts.Get(uiHurt); }
+void CPersonHurt::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masHurts.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonHurt::Kill(void)
+{
+	masHurts.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonHurt::Write(CFileWriter* pcFile) { return masHurts.Write(pcFile); }
+bool CPersonHurt::Read(CFileReader* pcFile) { return masHurts.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CPersonHurt::Num(void) const { return masHurts.NumElements(); }
+SHurt* CPersonHurt::Get(size uiHurt) { return masHurts.Get(uiHurt); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -71,11 +104,11 @@ SHurt* CPersonWorld::GetHurt(size uiHurt) { return masHurts.Get(uiHurt); }
 // NULL for nearly everybody.
 //
 //////////////////////////////////////////////////////////////////////////
-SHurt* CPersonWorld::FindHurt(uint16 uiWho)
+SHurt* CPersonHurt::Find(uint16 uiWho)
 {
 	size	ui;
 
-	if (GetCreature(uiWho)->uiLife == CLF_Well)
+	if (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well)
 	{
 		return NULL;
 	}
@@ -95,7 +128,7 @@ SHurt* CPersonWorld::FindHurt(uint16 uiWho)
 // How seldom somebody's badly hurt, one day in so many, for a world where people are.  0 for never.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::GetHurtOneIn(uint16) { return 0; }
+uint32 CPersonHurt::GetOneIn(uint16) { return 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -103,7 +136,7 @@ uint32 CPersonWorld::GetHurtOneIn(uint16) { return 0; }
 // How seldom somebody that old dies of it, the same.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::GetOldAgeOneIn(uint16) { return 0; }
+uint32 CPersonHurt::GetOldAgeOneIn(uint16) { return 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -111,13 +144,13 @@ uint32 CPersonWorld::GetOldAgeOneIn(uint16) { return 0; }
 // What it would be, where they are and at what they're doing.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::GetHurtCause(uint16 uiWho)
+uint8 CPersonHurt::GetCause(uint16 uiWho)
 {
-	if ((GetCreature(uiWho)->uiUnwell != 0) || IsAsleep(uiWho))
+	if ((mpcWorld->GetCreature(uiWho)->uiUnwell != 0) || mpcWorld->IsAsleep(uiWho))
 	{
 		return HB_Illness;
 	}
-	return (uint8)((IsWorking(uiWho) && (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Work)) ? HB_Machine : HB_Fall);
+	return (uint8)((mpcWorld->IsWorking(uiWho) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_Work)) ? HB_Machine : HB_Fall);
 }
 
 
@@ -126,7 +159,7 @@ uint8 CPersonWorld::GetHurtCause(uint16 uiWho)
 // Not while they're where nobody could come to them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::CanGoDown(uint16 uiWho) { return !IsLockedUp(uiWho) && !IsInCare(uiWho) && !IsFighting(uiWho); }
+bool CPersonHurt::CanGoDown(uint16 uiWho) { return !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->IsFighting(uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -135,27 +168,27 @@ bool CPersonWorld::CanGoDown(uint16 uiWho) { return !IsLockedUp(uiWho) && !IsInC
 // not from the world's chances, which are the same whether anybody's hurt or not.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassDanger(uint16 uiWho)
+void CPersonHurt::PassDanger(uint16 uiWho)
 {
 	uint32	uiChance;
 	uint32	uiOneIn;
 
-	uiChance = HashMix32(muiSeed * 977 + (uint32)muiDay * 0x10000 + uiWho);
-	if ((uiChance % MINUTES_IN_DAY != muiMinute) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
+	uiChance = HashMix32(mpcWorld->GetSeed() * 977 + (uint32)mpcWorld->GetDay() * 0x10000 + uiWho);
+	if ((uiChance % MINUTES_IN_DAY != mpcWorld->GetMinuteOfDay()) || (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE))
 	{
 		return;
 	}
 	uiChance = HashMix32(uiChance);
-	uiOneIn = (GetCreature(uiWho)->uiAge == CAG_Old) ? GetOldAgeOneIn(uiWho) : 0;
+	uiOneIn = (mpcWorld->GetCreature(uiWho)->uiAge == CAG_Old) ? GetOldAgeOneIn(uiWho) : 0;
 	if ((uiOneIn != 0) && (uiChance % uiOneIn == 0))
 	{
 		GoDown(uiWho, HB_Age);
 		return;
 	}
-	uiOneIn = GetHurtOneIn(uiWho);
+	uiOneIn = GetOneIn(uiWho);
 	if ((uiOneIn != 0) && (HashMix32(uiChance) % uiOneIn == 0))
 	{
-		GoDown(uiWho, GetHurtCause(uiWho));
+		GoDown(uiWho, GetCause(uiWho));
 	}
 }
 
@@ -165,13 +198,13 @@ void CPersonWorld::PassDanger(uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddHurt(uint16 uiWho, uint8 uiState, uint8 uiBy, uint16 uiMinutes)
+void CPersonHurt::Add(uint16 uiWho, uint8 uiState, uint8 uiBy, uint16 uiMinutes)
 {
 	SHurt	sHurt;
 
 	memset(&sHurt, 0, sizeof(SHurt));
 	sHurt.uiWho = uiWho;
-	sHurt.uiUntil = (uint16)(muiNow + uiMinutes);
+	sHurt.uiUntil = (uint16)(mpcWorld->GetNow() + uiMinutes);
 	sHurt.uiHelper = BEHAVIOUR_NONE;
 	sHurt.uiCaller = BEHAVIOUR_NONE;
 	sHurt.uiState = uiState;
@@ -186,73 +219,25 @@ void CPersonWorld::AddHurt(uint16 uiWho, uint8 uiState, uint8 uiBy, uint16 uiMin
 // somebody's hands.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::GoDown(uint16 uiWho, uint8 uiBy)
+bool CPersonHurt::GoDown(uint16 uiWho, uint8 uiBy)
 {
 	bool	bAsleep;
 
-	if ((GetCreature(uiWho)->uiLife != CLF_Well) || (GetCreature(uiWho)->uiAge == CAG_Baby) || !CanGoDown(uiWho))
+	if ((mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiWho)->uiAge == CAG_Baby) || !CanGoDown(uiWho))
 	{
 		return false;
 	}
-	bAsleep = IsAsleep(uiWho);
-	AddHurt(uiWho, HS_Down, uiBy, gauiDownMost[uiBy]);
-	GetCreature(uiWho)->uiLife = CLF_Hurt;
-	DropAll(uiWho);
+	bAsleep = mpcWorld->IsAsleep(uiWho);
+	Add(uiWho, HS_Down, uiBy, gauiDownMost[uiBy]);
+	mpcWorld->GetCreature(uiWho)->uiLife = CLF_Hurt;
+	mpcWorld->DropAll(uiWho);
 	if (bAsleep && (uiBy == HB_Age))
 	{
-		Die(masHurts.Get(masHurts.NumElements() - 1));
+		mpcWorld->Die(masHurts.Get(masHurts.NumElements() - 1));
 		return true;
 	}
-	KeepTo(uiWho, PTA_LieHurt);
+	mpcWorld->KeepTo(uiWho, PTA_LieHurt);
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// They stop what they're at, there and then.  A baby in their arms is put down where it's looked after.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::DropAll(uint16 uiWho)
-{
-	const STaskStep*	psStep;
-
-	psStep = mpSteps->GetStep(this, uiWho);
-	if ((psStep != NULL) && ((psStep->uiFlags & TS_HOLDS) != 0) && (GetThem(uiWho) != BEHAVIOUR_NONE))
-	{
-		SetPlace(GetThem(uiWho), GetCreature(GetThem(uiWho))->sHome);
-	}
-	mpSteps->Drop(this, uiWho);
-	Stopped(uiWho);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// For a town that shows them on their way.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Stopped(uint16) {}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whoever can't do anything else is at that, unless they're being carried.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::KeepTo(uint16 uiWho, uint16 uiTask)
-{
-	SWant	sWant;
-	uint16	uiNow;
-
-	uiNow = mpSteps->Get(uiWho)->sWant.uiTask;
-	if ((uiNow == uiTask) || (uiNow == PTA_BeCarried))
-	{
-		return;
-	}
-	mpSteps->Drop(this, uiWho);
-	sWant.Init(uiTask, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Hurt, BEHAVIOUR_NONE);
-	Begin(uiWho, &sWant);
 }
 
 
@@ -262,7 +247,7 @@ void CPersonWorld::KeepTo(uint16 uiWho, uint16 uiTask)
 // none of those.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindAid(uint16 uiWho, SWant* psWant)
+bool CPersonHurt::FindAid(uint16 uiWho, SWant* psWant)
 {
 	SHurt*	psHurt;
 	size	ui;
@@ -300,21 +285,21 @@ bool CPersonWorld::FindAid(uint16 uiWho, SWant* psWant)
 // They start on it now, if they aren't at it already.  False if they can't.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::SendTo(uint16 uiWho, SHurt* psHurt)
+bool CPersonHurt::SendTo(uint16 uiWho, SHurt* psHurt)
 {
 	SWant	sWant;
 
 	sWant.Init();
-	if ((GetCreature(uiWho)->uiLife != CLF_Well) || !FindAid(uiWho, &sWant) || (sWant.sReason.uiWho != psHurt->uiWho))
+	if ((mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well) || !FindAid(uiWho, &sWant) || (sWant.sReason.uiWho != psHurt->uiWho))
 	{
 		return false;
 	}
-	if ((mpSteps->Get(uiWho)->sWant.uiTask == sWant.uiTask) && (GetThem(uiWho) == psHurt->uiWho))
+	if ((mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == sWant.uiTask) && (mpcWorld->GetThem(uiWho) == psHurt->uiWho))
 	{
 		return true;
 	}
-	DropAll(uiWho);
-	return Begin(uiWho, &sWant);
+	mpcWorld->DropAll(uiWho);
+	return mpcWorld->Begin(uiWho, &sWant);
 }
 
 
@@ -323,7 +308,7 @@ bool CPersonWorld::SendTo(uint16 uiWho, SHurt* psHurt)
 // Whether somebody's sent for one of these already.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsHelping(uint16 uiWho)
+bool CPersonHurt::IsHelping(uint16 uiWho)
 {
 	size	ui;
 
@@ -343,17 +328,17 @@ bool CPersonWorld::IsHelping(uint16 uiWho)
 // Who sees that they're down and could run for help: whoever's at home with them, awake.  BEHAVIOUR_NONE if there's nobody.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindOneNear(uint16 uiWho)
+uint16 CPersonHurt::FindOneNear(uint16 uiWho)
 {
 	uint16	uiOther;
 
-	if ((GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !IsHome(uiWho))
+	if ((mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !mpcWorld->IsHome(uiWho))
 	{
 		return BEHAVIOUR_NONE;
 	}
-	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+	for (uiOther = mpcWorld->GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpcWorld->GetHouseholds()->GetNext(uiOther))
 	{
-		if ((uiOther != uiWho) && MayHelp(uiOther) && IsHome(uiOther))
+		if ((uiOther != uiWho) && MayHelp(uiOther) && mpcWorld->IsHome(uiOther))
 		{
 			return uiOther;
 		}
@@ -367,9 +352,9 @@ uint16 CPersonWorld::FindOneNear(uint16 uiWho)
 // Whether they're old enough, awake and up to it.  A town has some where they can't stop.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayHelp(uint16 uiWho)
+bool CPersonHurt::MayHelp(uint16 uiWho)
 {
-	return (GetCreature(uiWho)->uiLife == CLF_Well) && (GetCreature(uiWho)->uiAge >= CAG_Child) && !IsAsleep(uiWho) && !IsLockedUp(uiWho) && !IsInCare(uiWho) && !IsFighting(uiWho) && !IsHelping(uiWho);
+	return (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Child) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->IsLockedUp(uiWho) && !mpcWorld->IsInCare(uiWho) && !mpcWorld->IsFighting(uiWho) && !IsHelping(uiWho);
 }
 
 
@@ -378,7 +363,7 @@ bool CPersonWorld::MayHelp(uint16 uiWho)
 // Whoever's nearest runs to a telephone.  After a while they've got to one by themselves, or somebody else has heard of it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::CallFor(SHurt* psHurt)
+void CPersonHurt::CallFor(SHurt* psHurt)
 {
 	if (psHurt->uiCaller == BEHAVIOUR_NONE)
 	{
@@ -388,7 +373,7 @@ void CPersonWorld::CallFor(SHurt* psHurt)
 	{
 		psHurt->uiCaller = BEHAVIOUR_NONE;
 	}
-	if ((uint16)(muiNow - psHurt->uiUntil + gauiDownMost[psHurt->uiBy]) >= DOWN_ALONE)
+	if ((uint16)(mpcWorld->GetNow() - psHurt->uiUntil + gauiDownMost[psHurt->uiBy]) >= DOWN_ALONE)
 	{
 		psHurt->uiFlags |= HURT_CALLED;
 	}
@@ -400,7 +385,7 @@ void CPersonWorld::CallFor(SHurt* psHurt)
 // It's known that somebody's down.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::CallHelp(uint16 uiWho)
+void CPersonHurt::CallHelp(uint16 uiWho)
 {
 	size	ui;
 
@@ -417,18 +402,10 @@ void CPersonWorld::CallHelp(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In how many minutes somebody who's sent is there.
-//
-//////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetRunThere(uint16 uiWho, SPlace sTo) { return GetDistance(uiWho, GetPlace(uiWho), sTo); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether whoever has it goes to those who are badly hurt, wherever they are in their hours.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsMedicsPost(uint16 uiPost) { return (GetPost(uiPost)->uiTask == PTA_StandReady) && (GetPost(uiPost)->uiDress != PDR_Enforcer); }
+bool CPersonHurt::IsMedicsPost(uint16 uiPost) { return (mpcWorld->GetPost(uiPost)->uiTask == PTA_StandReady) && (mpcWorld->GetPost(uiPost)->uiDress != PDR_Enforcer); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -438,7 +415,7 @@ bool CPersonWorld::IsMedicsPost(uint16 uiPost) { return (GetPost(uiPost)->uiTask
 // there's none near enough.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindHelper(SHurt* psHurt, bool bMedic)
+uint16 CPersonHurt::FindHelper(SHurt* psHurt, bool bMedic)
 {
 	SPost*	psPost;
 	uint16	uiFound;
@@ -449,15 +426,15 @@ uint16 CPersonWorld::FindHelper(SHurt* psHurt, bool bMedic)
 
 	uiFound = BEHAVIOUR_NONE;
 	uiSoonest = HELP_FAR + 1;
-	for (ui = 0; ui < NumPosts(); ui++)
+	for (ui = 0; ui < mpcWorld->NumPosts(); ui++)
 	{
-		psPost = GetPost(ui);
+		psPost = mpcWorld->GetPost(ui);
 		bReady = IsMedicsPost(ui);
-		if (!(bReady ? bMedic : (psPost->uiDress == PDR_Police)) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psHurt->uiWho) || !(bReady ? IsDue(psPost->uiWho, 0) : IsWorking(psPost->uiWho)) || !MayHelp(psPost->uiWho) || IsOnCase(psPost->uiWho))
+		if (!(bReady ? bMedic : (psPost->uiDress == PDR_Police)) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psHurt->uiWho) || !(bReady ? mpcWorld->IsDue(psPost->uiWho, 0) : mpcWorld->IsWorking(psPost->uiWho)) || !MayHelp(psPost->uiWho) || mpcWorld->IsOnCase(psPost->uiWho))
 		{
 			continue;
 		}
-		uiFar = GetRunThere(psPost->uiWho, GetPlace(psHurt->uiWho));
+		uiFar = mpcWorld->GetRunThere(psPost->uiWho, mpcWorld->GetPlace(psHurt->uiWho));
 		if (uiFar < uiSoonest)
 		{
 			uiFound = psPost->uiWho;
@@ -473,7 +450,7 @@ uint16 CPersonWorld::FindHelper(SHurt* psHurt, bool bMedic)
 // Whoever's been sent goes on with it, or somebody else is to be.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::KeepHelper(SHurt* psHurt)
+void CPersonHurt::KeepHelper(SHurt* psHurt)
 {
 	if ((psHurt->uiHelper != BEHAVIOUR_NONE) && !SendTo(psHurt->uiHelper, psHurt))
 	{
@@ -487,7 +464,7 @@ void CPersonWorld::KeepHelper(SHurt* psHurt)
 // The soonest there, if nobody's been sent yet.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::SendHelper(SHurt* psHurt, bool bMedic)
+void CPersonHurt::SendHelper(SHurt* psHurt, bool bMedic)
 {
 	if (psHurt->uiHelper == BEHAVIOUR_NONE)
 	{
@@ -502,11 +479,11 @@ void CPersonWorld::SendHelper(SHurt* psHurt, bool bMedic)
 // Whoever's with them does what there is to do: they've been kept alive from then on, or are covered.  False if they aren't there any more.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::DoAid(uint16 uiWho, const STaskStep* psStep)
+bool CPersonHurt::DoAid(uint16 uiWho, const STaskStep* psStep)
 {
 	SHurt*	psHurt;
 
-	psHurt = (GetThem(uiWho) != BEHAVIOUR_NONE) ? FindHurt(GetThem(uiWho)) : NULL;
+	psHurt = (mpcWorld->GetThem(uiWho) != BEHAVIOUR_NONE) ? Find(mpcWorld->GetThem(uiWho)) : NULL;
 	if ((psHurt == NULL) || (psHurt->uiHelper != uiWho))
 	{
 		return false;
@@ -521,7 +498,7 @@ bool CPersonWorld::DoAid(uint16 uiWho, const STaskStep* psStep)
 		return psHurt->uiState == HS_Kept;
 	}
 	psHurt->uiState = HS_Kept;
-	psHurt->uiUntil = (uint16)(muiNow + KEPT_MOST);
+	psHurt->uiUntil = (uint16)(mpcWorld->GetNow() + KEPT_MOST);
 	return true;
 }
 
@@ -531,16 +508,16 @@ bool CPersonWorld::DoAid(uint16 uiWho, const STaskStep* psStep)
 // Whether whoever's down has been seen to, so that who's with them can go, or they can get up.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsSeenTo(uint16 uiWho, uint16 uiTask)
+bool CPersonHurt::IsSeenTo(uint16 uiWho, uint16 uiTask)
 {
 	SHurt*	psHurt;
 
-	psHurt = (uiWho != BEHAVIOUR_NONE) ? FindHurt(uiWho) : NULL;
+	psHurt = (uiWho != BEHAVIOUR_NONE) ? Find(uiWho) : NULL;
 	if (psHurt == NULL)
 	{
 		return true;
 	}
-	return ((uiTask == PTA_StandBy) || (uiTask == PTA_BeDead) || (uiTask == PTA_Mourn)) ? ((psHurt->uiState != HS_Dead) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeCarried)) : (psHurt->uiState > HS_Kept);
+	return ((uiTask == PTA_StandBy) || (uiTask == PTA_BeDead) || (uiTask == PTA_Mourn)) ? ((psHurt->uiState != HS_Dead) || (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_BeCarried)) : (psHurt->uiState > HS_Kept);
 }
 
 
@@ -549,7 +526,7 @@ bool CPersonWorld::IsSeenTo(uint16 uiWho, uint16 uiTask)
 // For a town that has something to fetch them with.  They're then PTA_BeCarried, and PTA_BeHealed once they're where that's done.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FetchHurt(SHurt*) {}
+void CPersonHurt::Fetch(SHurt*) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -557,26 +534,26 @@ void CPersonWorld::FetchHurt(SHurt*) {}
 // They're up again, if weak.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::GetUp(uint16 uiWho, uint8 uiUnwell)
+void CPersonHurt::GetUp(uint16 uiWho, uint8 uiUnwell)
 {
 	SHurt*	psHurt;
 	uint8	ui;
 
-	psHurt = FindHurt(uiWho);
+	psHurt = Find(uiWho);
 	if (psHurt == NULL)
 	{
 		return;
 	}
 	masHurts.RemoveAt((size)(psHurt - masHurts.GetData()));
-	GetCreature(uiWho)->uiLife = CLF_Well;
-	GetCreature(uiWho)->uiUnwell = uiUnwell;
+	mpcWorld->GetCreature(uiWho)->uiLife = CLF_Well;
+	mpcWorld->GetCreature(uiWho)->uiUnwell = uiUnwell;
 	for (ui = 0; ui < CN_Num; ui++)
 	{
-		GetCreature(uiWho)->auiLevels[ui] = (GetCreature(uiWho)->auiLevels[ui] < HELPED_LEVEL) ? (uint8)HELPED_LEVEL : GetCreature(uiWho)->auiLevels[ui];
+		mpcWorld->GetCreature(uiWho)->auiLevels[ui] = (mpcWorld->GetCreature(uiWho)->auiLevels[ui] < HELPED_LEVEL) ? (uint8)HELPED_LEVEL : mpcWorld->GetCreature(uiWho)->auiLevels[ui];
 	}
-	if (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE)
+	if (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE)
 	{
-		GoForGood(uiWho);		//Nobody was left at home while they lay there.
+		mpcWorld->GoForGood(uiWho);		//Nobody was left at home while they lay there.
 	}
 }
 
@@ -586,13 +563,13 @@ void CPersonWorld::GetUp(uint16 uiWho, uint8 uiUnwell)
 // Out of a tank, as good as new.  What it cost is owed, by their household.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Heal(uint16 uiWho)
+void CPersonHurt::Heal(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
 
-	if (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
+	if (mpcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
 	{
-		psHousehold = GetHouseholdOf(uiWho);
+		psHousehold = mpcWorld->GetHouseholdOf(uiWho);
 		psHousehold->uiCareOwed = (uint16)((psHousehold->uiCareOwed > CARE_MOST) ? psHousehold->uiCareOwed : psHousehold->uiCareOwed + CARE_PRICE);
 	}
 	GetUp(uiWho, HEALED_UNWELL);
@@ -604,18 +581,18 @@ void CPersonWorld::Heal(uint16 uiWho)
 // So much of it each week as they can spare.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PayCare(uint16 uiHousehold)
+void CPersonHurt::PayCare(uint16 uiHousehold)
 {
 	SHousehold*	psHousehold;
 	int32		iPaid;
 
-	psHousehold = mpHouseholds->Get(uiHousehold);
+	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
 	iPaid = psHousehold->iMoney / CARE_PART;
 	iPaid = (iPaid > (int32)psHousehold->uiCareOwed) ? (int32)psHousehold->uiCareOwed : iPaid;
-	if ((iPaid > 0) && mpHouseholds->Spend(uiHousehold, iPaid))
+	if ((iPaid > 0) && mpcWorld->GetHouseholds()->Spend(uiHousehold, iPaid))
 	{
 		psHousehold->uiCareOwed = (uint16)(psHousehold->uiCareOwed - iPaid);
-		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iPaid, MW_Care);
+		mpcWorld->MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iPaid, MW_Care);
 	}
 }
 
@@ -625,36 +602,36 @@ void CPersonWorld::PayCare(uint16 uiHousehold)
 // A minute of somebody who lies there.  Whoever's been sent and has given up, for whatever reason, is sent again or somebody else is.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassDown(SHurt* psHurt)
+void CPersonHurt::PassDown(SHurt* psHurt)
 {
-	if (IsMinutePast(muiNow, psHurt->uiUntil))
+	if (IsMinutePast(mpcWorld->GetNow(), psHurt->uiUntil))
 	{
 		if (psHurt->uiState == HS_Kept)
 		{
-			mpSteps->Drop(this, psHurt->uiWho);
+			mpcWorld->GetSteps()->Drop(mpcWorld, psHurt->uiWho);
 			GetUp(psHurt->uiWho, WARD_UNWELL);
 			return;
 		}
-		Die(psHurt);
+		mpcWorld->Die(psHurt);
 		return;
 	}
-	KeepTo(psHurt->uiWho, PTA_LieHurt);
+	mpcWorld->KeepTo(psHurt->uiWho, PTA_LieHurt);
 	if ((psHurt->uiFlags & HURT_CALLED) == 0)
 	{
 		CallFor(psHurt);
 	}
 	KeepHelper(psHurt);
-	if ((psHurt->uiState == HS_Kept) && ((psHurt->uiHelper == BEHAVIOUR_NONE) || (mpSteps->Get(psHurt->uiHelper)->uiStep == 0)))
+	if ((psHurt->uiState == HS_Kept) && ((psHurt->uiHelper == BEHAVIOUR_NONE) || (mpcWorld->GetSteps()->Get(psHurt->uiHelper)->uiStep == 0)))
 	{
 		psHurt->uiState = HS_Down;
-		psHurt->uiUntil = (uint16)(muiNow + KEPT_STILL);
+		psHurt->uiUntil = (uint16)(mpcWorld->GetNow() + KEPT_STILL);
 	}
 	if ((psHurt->uiFlags & HURT_CALLED) == 0)
 	{
 		return;
 	}
 	SendHelper(psHurt, true);
-	FetchHurt(psHurt);
+	Fetch(psHurt);
 }
 
 
@@ -663,17 +640,17 @@ void CPersonWorld::PassDown(SHurt* psHurt)
 // A minute of somebody who's died and is still there.  One of the police sees to it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassBody(SHurt* psHurt)
+void CPersonHurt::PassBody(SHurt* psHurt)
 {
-	if (IsMinutePast(muiNow, psHurt->uiUntil))
+	if (IsMinutePast(mpcWorld->GetNow(), psHurt->uiUntil))
 	{
 		TakeAway(psHurt->uiWho);
 		return;
 	}
-	KeepTo(psHurt->uiWho, PTA_BeDead);
+	mpcWorld->KeepTo(psHurt->uiWho, PTA_BeDead);
 	KeepHelper(psHurt);
 	SendHelper(psHurt, false);
-	FetchHurt(psHurt);
+	Fetch(psHurt);
 }
 
 
@@ -682,16 +659,16 @@ void CPersonWorld::PassBody(SHurt* psHurt)
 // A minute of somebody who's leaving the city for good.  An officer comes for them, and sees them onto the train.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassLeaving(SHurt* psHurt)
+void CPersonHurt::PassLeaving(SHurt* psHurt)
 {
-	if (IsMinutePast(muiNow, psHurt->uiUntil))
+	if (IsMinutePast(mpcWorld->GetNow(), psHurt->uiUntil))
 	{
 		TakeAway(psHurt->uiWho);
 		return;
 	}
-	KeepTo(psHurt->uiWho, PTA_LeaveTown);
+	mpcWorld->KeepTo(psHurt->uiWho, PTA_LeaveTown);
 	KeepHelper(psHurt);
-	if (mpSteps->Get(psHurt->uiWho)->uiStep == 0)
+	if (mpcWorld->GetSteps()->Get(psHurt->uiWho)->uiStep == 0)
 	{
 		SendHelper(psHurt, false);
 	}
@@ -703,12 +680,12 @@ void CPersonWorld::PassLeaving(SHurt* psHurt)
 // Whether whoever's to see them off is beside them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsSeenOff(uint16 uiWho)
+bool CPersonHurt::IsSeenOff(uint16 uiWho)
 {
 	SHurt*	psHurt;
 
-	psHurt = FindHurt(uiWho);
-	return (psHurt == NULL) || ((psHurt->uiHelper != BEHAVIOUR_NONE) && (mpSteps->Get(psHurt->uiHelper)->uiStep != 0) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(psHurt->uiHelper)) <= SEE_OFF_NEAR));
+	psHurt = Find(uiWho);
+	return (psHurt == NULL) || ((psHurt->uiHelper != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(psHurt->uiHelper)->uiStep != 0) && (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(psHurt->uiHelper)) <= SEE_OFF_NEAR));
 }
 
 
@@ -717,7 +694,7 @@ bool CPersonWorld::IsSeenOff(uint16 uiWho)
 // Once a minute.  Whoever's on a stretcher or in a tank isn't in danger.  From a stretcher that's put down anywhere else they've a while again.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassHurts(void)
+void CPersonHurt::Pass(void)
 {
 	SHurt*	psHurt;
 	uint16	uiTask;
@@ -726,7 +703,7 @@ void CPersonWorld::PassHurts(void)
 	for (ui = masHurts.NumElements(); ui > 0; ui--)
 	{
 		psHurt = masHurts.Get(ui - 1);
-		uiTask = mpSteps->Get(psHurt->uiWho)->sWant.uiTask;
+		uiTask = mpcWorld->GetSteps()->Get(psHurt->uiWho)->sWant.uiTask;
 		if ((psHurt->uiState <= HS_Healing) && ((uiTask == PTA_BeCarried) || (uiTask == PTA_BeHealed)))
 		{
 			psHurt->uiState = (uint8)((uiTask == PTA_BeCarried) ? HS_Carried : HS_Healing);
@@ -741,7 +718,7 @@ void CPersonWorld::PassHurts(void)
 		if ((psHurt->uiState == HS_Carried) || (psHurt->uiState == HS_Healing))
 		{
 			psHurt->uiState = HS_Down;
-			psHurt->uiUntil = (uint16)(muiNow + DOWN_MOST);
+			psHurt->uiUntil = (uint16)(mpcWorld->GetNow() + DOWN_MOST);
 		}
 		if (psHurt->uiState <= HS_Kept)
 		{
@@ -764,37 +741,64 @@ void CPersonWorld::PassHurts(void)
 // Nobody has that number until somebody new comes to live here.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TakeAway(uint16 uiWho)
+void CPersonHurt::TakeAway(uint16 uiWho)
 {
 	SHurt*	psHurt;
 
-	psHurt = FindHurt(uiWho);
+	psHurt = Find(uiWho);
 	if (psHurt == NULL)
 	{
 		return;
 	}
-	mpSteps->Drop(this, uiWho);
-	Stopped(uiWho);
-	GetCreature(uiWho)->uiLife = CLF_Gone;
+	mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+	mpcWorld->Stopped(uiWho);
+	mpcWorld->GetCreature(uiWho)->uiLife = CLF_Gone;
 	psHurt->uiState = HS_Gone;
 	psHurt->uiHelper = BEHAVIOUR_NONE;
-	psHurt->uiUntil = (uint16)(muiDay + Random(GONE_LEAST, GONE_MOST));
-	HasGone(uiWho);
+	psHurt->uiUntil = (uint16)(mpcWorld->GetDay() + mpcWorld->Random(GONE_LEAST, GONE_MOST));
+	mpcWorld->HasGone(uiWho);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// For a town that has more to put away of whoever isn't there any more.
+// The numbers of those who've died or left, once they've been gone for some days.  How many there are, of no more than uiMost.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HasGone(uint16) {}
+uint8 CPersonHurt::FindFreed(uint16* puiFreed, uint8 uiMost)
+{
+	SHurt*	psHurt;
+	size	ui;
+	uint8	uiFreed;
+
+	uiFreed = 0;
+	for (ui = 0; (ui < masHurts.NumElements()) && (uiFreed < uiMost); ui++)
+	{
+		psHurt = masHurts.Get(ui);
+		if ((psHurt->uiState == HS_Gone) && ((int16)(mpcWorld->GetDay() - psHurt->uiUntil) >= 0))
+		{
+			puiFreed[uiFreed] = psHurt->uiWho;
+			uiFreed++;
+		}
+	}
+	return uiFreed;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether there's nobody who has that number.
+// Somebody else has their number from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsGone(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Gone; }
-bool CPersonWorld::IsDead(uint16 uiWho) { return GetCreature(uiWho)->uiLife == CLF_Dead; }
+void CPersonHurt::Forget(uint16 uiWho)
+{
+	size	ui;
+
+	for (ui = masHurts.NumElements(); ui > 0; ui--)
+	{
+		if (masHurts.Get(ui - 1)->uiWho == uiWho)
+		{
+			masHurts.RemoveAt(ui - 1);
+		}
+	}
+}

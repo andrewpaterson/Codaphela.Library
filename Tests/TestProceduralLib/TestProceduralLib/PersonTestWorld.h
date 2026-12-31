@@ -26,6 +26,14 @@
 #define TEST_STREET			TEST_DWELLINGS	//The area after the homes.
 
 
+//Nobody goes down there but as often as the test says.
+class CPersonTestHurt : public CPersonHurt
+{
+protected:
+	uint32	GetOneIn(uint16 uiWho) override;
+};
+
+
 //A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
 //baby, 3.  4 has a dear home and no work, and 5 a free one and a wage.
 class CPersonTestWorld : public CPersonWorld
@@ -103,7 +111,6 @@ public:
 	bool	SellCar(uint16 uiWho) override;
 	bool	BuyCar(uint16 uiWho) override;
 	void	ThingsChanged(uint16 uiHousehold) override;
-	uint32	GetHurtOneIn(uint16 uiWho) override;
 	uint8	GetBeatenOf(void) override;
 	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
 	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
@@ -147,9 +154,6 @@ public:
 	using CPersonWorld::GetToBeReady;
 	using CPersonWorld::LookNearer;
 	using CPersonWorld::GetToSpend;
-	using CPersonWorld::GetUp;
-	using CPersonWorld::Heal;
-	using CPersonWorld::PayCare;
 	using CPersonWorld::FindHeir;
 	using CPersonWorld::AddSorrow;
 	using CPersonWorld::PassCrimes;
@@ -176,6 +180,7 @@ public:
 	using CPersonWorld::Chase;
 
 protected:
+	void	NewTopics(void) override;
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);
 };
 

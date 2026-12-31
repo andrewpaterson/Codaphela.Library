@@ -60,7 +60,7 @@ static int32 CountWrong(CPersonTestWorld* pcWorld)
 		{
 			iWrong += ((pcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) || (pcWorld->GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (pcWorld->FindCouple(uiWho) != NULL) || (pcWorld->FindMove(uiWho) != NULL)) ? 1 : 0;
 		}
-		iWrong += ((pcWorld->GetCreature(uiWho)->uiLife != CLF_Well) != (pcWorld->FindHurt(uiWho) != NULL)) ? 1 : 0;
+		iWrong += ((pcWorld->GetCreature(uiWho)->uiLife != CLF_Well) != (pcWorld->GetHurt()->Find(uiWho) != NULL)) ? 1 : 0;
 	}
 	for (uiAt = 0; uiAt < pcWorld->NumCouples(); uiAt++)
 	{
@@ -83,13 +83,13 @@ static void TestDyingAlone(void)
 	pWorld = MakePersonTestWorld(3);
 	AssertTrue(pWorld->AddThing(1, TEST_RADIO, 4));
 	pWorld->GetTies()->Add(5, 4, PTI_Friend, 50, CTR_TimeTogether, 0);
-	AssertTrue(pWorld->GoDown(4, HB_Fall));
-	AssertFalse(pWorld->GoDown(4, HB_Fall));
-	AssertFalse(pWorld->GoDown(3, HB_Fall));		//A baby.
+	AssertTrue(pWorld->GetHurt()->GoDown(4, HB_Fall));
+	AssertFalse(pWorld->GetHurt()->GoDown(4, HB_Fall));
+	AssertFalse(pWorld->GetHurt()->GoDown(3, HB_Fall));		//A baby.
 	pWorld->Pass(30);
 	AssertInt(PTA_LieHurt, pWorld->GetTaskOf(4));
-	AssertInt(HS_Down, pWorld->FindHurt(4)->uiState);
-	AssertInt(HURT_CALLED, pWorld->FindHurt(4)->uiFlags);
+	AssertInt(HS_Down, pWorld->GetHurt()->Find(4)->uiState);
+	AssertInt(HURT_CALLED, pWorld->GetHurt()->Find(4)->uiFlags);
 	AssertTrue(pWorld->IsAsleep(4));
 
 	pWorld->Pass(92);
@@ -143,17 +143,17 @@ static void TestFirstAid(void)
 	AssertTrue(BeginTask(&pWorld, 5, PTA_StandReady, ITEM_NONE));
 	pWorld->Pass(5);
 	AssertTrue(pWorld->IsWorking(5));
-	pWorld->GoDown(4, HB_Fall);
+	pWorld->GetHurt()->GoDown(4, HB_Fall);
 	pWorld->Pass(12);
 	AssertInt(PTA_GiveAid, pWorld->GetTaskOf(5));
-	AssertInt(5, pWorld->FindHurt(4)->uiHelper);
+	AssertInt(5, pWorld->GetHurt()->Find(4)->uiHelper);
 	pWorld->Pass(48);
-	AssertInt(HS_Kept, pWorld->FindHurt(4)->uiState);
+	AssertInt(HS_Kept, pWorld->GetHurt()->Find(4)->uiState);
 	pWorld->Pass(2 * 60);
-	AssertInt(HS_Kept, pWorld->FindHurt(4)->uiState);
+	AssertInt(HS_Kept, pWorld->GetHurt()->Find(4)->uiState);
 	AssertInt(PTA_GiveAid, pWorld->GetTaskOf(5));
 	pWorld->Pass(7 * 60);
-	AssertPointer(NULL, pWorld->FindHurt(4));
+	AssertPointer(NULL, pWorld->GetHurt()->Find(4));
 	AssertInt(CLF_Well, pWorld->GetCreature(4)->uiLife);
 	AssertInt(WARD_UNWELL, pWorld->GetCreature(4)->uiUnwell);
 	AssertTrue(pWorld->GetTaskOf(5) != PTA_GiveAid);
@@ -174,14 +174,14 @@ static void TestCallingFor(void)
 
 	pWorld = MakePersonTestWorld(3);
 	pWorld->GetSteps()->Drop(&pWorld, 1);
-	pWorld->GoDown(0, HB_Illness);
+	pWorld->GetHurt()->GoDown(0, HB_Illness);
 	pWorld->NextMinute();
-	AssertInt(1, pWorld->FindHurt(0)->uiCaller);
+	AssertInt(1, pWorld->GetHurt()->Find(0)->uiCaller);
 	AssertInt(PTA_CallAmbulance, pWorld->GetTaskOf(1));
-	AssertInt(0, pWorld->FindHurt(0)->uiFlags);
+	AssertInt(0, pWorld->GetHurt()->Find(0)->uiFlags);
 	pWorld->Pass(7);
-	AssertInt(HURT_CALLED, pWorld->FindHurt(0)->uiFlags);
-	AssertInt(BEHAVIOUR_NONE, pWorld->FindHurt(0)->uiCaller);
+	AssertInt(HURT_CALLED, pWorld->GetHurt()->Find(0)->uiFlags);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetHurt()->Find(0)->uiCaller);
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }
@@ -200,9 +200,9 @@ static void TestHealing(void)
 	int32					iWeeks;
 
 	pWorld = MakePersonTestWorld(3);
-	pWorld->GoDown(4, HB_Machine);
+	pWorld->GetHurt()->GoDown(4, HB_Machine);
 	pWorld->GetCreature(4)->auiLevels[CN_Hunger] = 3;
-	pWorld->Heal(4);
+	pWorld->GetHurt()->Heal(4);
 	AssertInt(CLF_Well, pWorld->GetCreature(4)->uiLife);
 	AssertInt(200, pWorld->GetCreature(4)->auiLevels[CN_Hunger]);
 	uiOwed = pWorld->GetHouseholds()->Get(1)->uiCareOwed;
@@ -211,7 +211,7 @@ static void TestHealing(void)
 	for (iWeeks = 0; (iWeeks < 20) && (pWorld->GetHouseholds()->Get(1)->uiCareOwed != 0); iWeeks++)
 	{
 		pWorld->GetHouseholds()->Earn(1, 60);
-		pWorld->PayCare(1);
+		pWorld->GetHurt()->PayCare(1);
 	}
 	AssertTrue(iWeeks > 1);
 	AssertTrue(iWeeks < 20);
@@ -245,7 +245,7 @@ static void TestOrphans(bool bFriend)
 		pWorld->GetTies()->Add(2, 4, PTI_Friend, 45, CTR_TimeTogether, 0);
 	}
 	AssertInt(1, pWorld->FindHeir(0));
-	pWorld->GoDown(0, HB_Illness);
+	pWorld->GetHurt()->GoDown(0, HB_Illness);
 	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(3, pcHouseholds->Get(0)->uiPeople);
@@ -253,7 +253,7 @@ static void TestOrphans(bool bFriend)
 	AssertTrue(pWorld->GetThingsOf(0, 1) == (1 << TEST_WATCH));
 	AssertInt(0, CountWrong(&pWorld));
 
-	pWorld->GoDown(1, HB_Illness);
+	pWorld->GetHurt()->GoDown(1, HB_Illness);
 	iMoney = pcHouseholds->Get(0)->iMoney + pcHouseholds->Get(1)->iMoney;
 	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(1));
@@ -301,7 +301,7 @@ static void TestLeavingToFamily(void)
 	pWorld->GetTies()->Add(5, 4, CTI_Family, 40, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(4, 0, PTI_IsOwed, 40, PTR_Favour, 0);
 	pWorld->GetTies()->Add(0, 4, PTI_Owes, 40, PTR_Favour, 0);
-	pWorld->GoDown(4, HB_Fall);
+	pWorld->GetHurt()->GoDown(4, HB_Fall);
 	iMoney = pcHouseholds->Get(1)->iMoney + pcHouseholds->Get(2)->iMoney;
 	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(4));

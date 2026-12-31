@@ -301,7 +301,7 @@ bool CPersonWorld::IsTimeFor(SSorrow* psSorrow, uint16 uiTask)
 	switch (uiTask)
 	{
 	case PTA_Mourn:
-		psHurt = ((psSorrow->uiFor != BEHAVIOUR_NONE) && (psSorrow->uiKind <= SO_Family) && ((psSorrow->uiFlags & SORROW_CAME) == 0)) ? FindHurt(psSorrow->uiFor) : NULL;
+		psHurt = ((psSorrow->uiFor != BEHAVIOUR_NONE) && (psSorrow->uiKind <= SO_Family) && ((psSorrow->uiFlags & SORROW_CAME) == 0)) ? GetHurt()->Find(psSorrow->uiFor) : NULL;
 		return (psHurt != NULL) && (psHurt->uiState == HS_Dead);
 	case PTA_Farewell:
 		return (psSorrow->uiKind <= SO_Friend) && ((psSorrow->uiFlags & SORROW_FAREWELL) == 0) && (iTo <= FAREWELL_BEFORE) && (iTo > -FAREWELL_LASTS);

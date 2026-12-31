@@ -563,6 +563,9 @@
     <ClInclude Include="PersonTasks.h">
       <Filter>Source\Behaviour\Person\Tasks</Filter>
     </ClInclude>
+    <ClInclude Include="PersonHurt.h">
+      <Filter>Source\Behaviour\Person\World</Filter>
+    </ClInclude>
     <ClInclude Include="PersonWorld.h">
       <Filter>Source\Behaviour\Person\World</Filter>
     </ClInclude>
