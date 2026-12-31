@@ -24,6 +24,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CreatureWorld.h"
 #include "PersonHouseholds.h"
 #include "PersonHurt.h"
+#include "PersonInquiries.h"
 #include "PersonLending.h"
 #include "PersonTasks.h"
 
@@ -746,19 +747,6 @@ enum EOwedState
 };
 
 
-//A killing that the police haven't been told who did.
-struct SInquiry
-{
-	SPlace	sPlace;
-	uint16	uiWho;			//Did it.
-	uint16	uiAgainst;
-	uint16	uiWitness;		//BEHAVIOUR_NONE if nobody saw it.
-	uint16	uiDetective;	//Who's off to ask, or BEHAVIOUR_NONE.
-	uint16	uiDay;			//When it was,
-	uint16	uiLast;			//and when anybody last asked.
-};
-
-
 //One gang is to pay another back for somebody.
 struct SOwed
 {
@@ -805,11 +793,11 @@ protected:
 	CArrayTemplate<uint16>		mauiFaced;		//By person, the minute that they last faced one of another gang.
 	CArrayTemplate<SFeud>		masFeuds;
 	CArrayTemplate<SOwed>		masOwed;
-	CArrayTemplate<SInquiry>	masInquiries;
 	CArrayTemplate<SJob>		masJobs;
 	Ptr<CHouseholds>			mpHouseholds;
 	CPersonHurt*				mpcHurt;
 	CPersonLending*				mpcLending;
+	CPersonInquiries*			mpcInquiries;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -823,6 +811,7 @@ public:
 	CHouseholds*		GetHouseholds(void);
 	CPersonHurt*		GetHurt(void);
 	CPersonLending*		GetLending(void);
+	CPersonInquiries*	GetInquiries(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -936,12 +925,8 @@ public:
 	virtual uint16		FindDetective(SPlace sTo);
 	virtual bool		IsLawKept(SPlace sPlace, uint8 uiKind);
 	virtual bool		LooksAway(uint16 uiOfficer, uint16 uiWho);
-	size				NumInquiries(void) const;
-	SInquiry*			GetInquiry(size uiInquiry);
-	bool				Ask(uint16 uiDetective);
 	void				DropCase(SCase* psCase);
 	void				AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind);
-	void				AddInquiry(uint16 uiWho, uint16 uiAgainst, uint16 uiWitness);
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest, bool bPrison);
 	virtual uint8		NumBooths(void);
 	virtual bool		FindCrime(SCrime* psDest);
@@ -1391,13 +1376,6 @@ protected:
 	void				ForgetJobs(uint16 uiWho);
 	void				MakeCase(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	void				DiedOfIt(uint16 uiWho);
-	bool				IsKeptQuiet(uint16 uiTells, uint16 uiWho);
-	void				ForgetInquiries(uint16 uiWho);
-	SInquiry*			FindInquiryOf(uint16 uiDetective);
-	bool				MayBeAsked(uint16 uiWho);
-	bool				FindToAsk(uint16 uiDetective, SPlace* psDest);
-	bool				IsInquiryOver(SInquiry* psInquiry);
-	void				PassInquiries(void);
 	uint16				FindHeir(uint16 uiWho);
 	void				HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers);
 	void				LeaveBehind(uint16 uiWho);

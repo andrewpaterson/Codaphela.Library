@@ -41,19 +41,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Who in the police asks round and could now, and whether the police come to somewhere for something at all, by the town.
+//
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindDetective(SPlace) { return BEHAVIOUR_NONE; }
-bool CPersonWorld::IsLawKept(SPlace, uint8) { return true; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether an officer lets somebody go whom they've come for, by the town.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::LooksAway(uint16, uint16) { return false; }
+void CPersonInquiries::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masInquiries.Init();
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -61,8 +56,29 @@ bool CPersonWorld::LooksAway(uint16, uint16) { return false; }
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumInquiries(void) const { return masInquiries.NumElements(); }
-SInquiry* CPersonWorld::GetInquiry(size uiInquiry) { return masInquiries.Get(uiInquiry); }
+void CPersonInquiries::Kill(void)
+{
+	masInquiries.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonInquiries::Write(CFileWriter* pcFile) { return masInquiries.Write(pcFile); }
+bool CPersonInquiries::Read(CFileReader* pcFile) { return masInquiries.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CPersonInquiries::Num(void) const { return masInquiries.NumElements(); }
+SInquiry* CPersonInquiries::Get(size uiInquiry) { return masInquiries.Get(uiInquiry); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -70,9 +86,9 @@ SInquiry* CPersonWorld::GetInquiry(size uiInquiry) { return masInquiries.Get(uiI
 // Whether whoever saw it is too frightened of who did it to say.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsKeptQuiet(uint16 uiTells, uint16 uiWho)
+bool CPersonInquiries::IsKeptQuiet(uint16 uiTells, uint16 uiWho)
 {
-	return (GetGangOf(uiWho) != GANG_NONE) && (uiTells != BEHAVIOUR_NONE) && (Random(0, 99) < (HasNerve(uiTells) ? SILENT_WITH_NERVE : SILENT));
+	return (mpcWorld->GetGangOf(uiWho) != GANG_NONE) && (uiTells != BEHAVIOUR_NONE) && (mpcWorld->Random(0, 99) < (mpcWorld->HasNerve(uiTells) ? SILENT_WITH_NERVE : SILENT));
 }
 
 
@@ -81,17 +97,17 @@ bool CPersonWorld::IsKeptQuiet(uint16 uiTells, uint16 uiWho)
 // The police know that somebody was killed, but not who did it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddInquiry(uint16 uiWho, uint16 uiAgainst, uint16 uiWitness)
+void CPersonInquiries::Add(uint16 uiWho, uint16 uiAgainst, uint16 uiWitness)
 {
 	SInquiry	sInquiry;
 
-	sInquiry.sPlace = GetPlace(uiWho);
+	sInquiry.sPlace = mpcWorld->GetPlace(uiWho);
 	sInquiry.uiWho = uiWho;
 	sInquiry.uiAgainst = uiAgainst;
 	sInquiry.uiWitness = uiWitness;
 	sInquiry.uiDetective = BEHAVIOUR_NONE;
-	sInquiry.uiDay = muiDay;
-	sInquiry.uiLast = (uint16)(muiDay - 1);
+	sInquiry.uiDay = mpcWorld->GetDay();
+	sInquiry.uiLast = (uint16)(mpcWorld->GetDay() - 1);
 	masInquiries.Add(&sInquiry);
 }
 
@@ -101,7 +117,7 @@ void CPersonWorld::AddInquiry(uint16 uiWho, uint16 uiAgainst, uint16 uiWitness)
 // Somebody isn't in the town any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetInquiries(uint16 uiWho)
+void CPersonInquiries::Forget(uint16 uiWho)
 {
 	SInquiry*	psInquiry;
 	size		ui;
@@ -126,7 +142,7 @@ void CPersonWorld::ForgetInquiries(uint16 uiWho)
 // The one that a detective's on, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SInquiry* CPersonWorld::FindInquiryOf(uint16 uiDetective)
+SInquiry* CPersonInquiries::FindOf(uint16 uiDetective)
 {
 	size	ui;
 
@@ -146,9 +162,9 @@ SInquiry* CPersonWorld::FindInquiryOf(uint16 uiDetective)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayBeAsked(uint16 uiWho)
+bool CPersonInquiries::MayBeAsked(uint16 uiWho)
 {
-	return (uiWho != BEHAVIOUR_NONE) && (GetCreature(uiWho)->uiLife == CLF_Well) && !IsAsleep(uiWho) && !IsLockedUp(uiWho);
+	return (uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Well) && !mpcWorld->IsAsleep(uiWho) && !mpcWorld->IsLockedUp(uiWho);
 }
 
 
@@ -157,16 +173,16 @@ bool CPersonWorld::MayBeAsked(uint16 uiWho)
 // By whoever saw it, or else where it was.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindToAsk(uint16 uiDetective, SPlace* psDest)
+bool CPersonInquiries::FindToAsk(uint16 uiDetective, SPlace* psDest)
 {
 	SInquiry*	psInquiry;
 
-	psInquiry = FindInquiryOf(uiDetective);
+	psInquiry = FindOf(uiDetective);
 	if (psInquiry == NULL)
 	{
 		return false;
 	}
-	*psDest = MayBeAsked(psInquiry->uiWitness) ? GetPlace(psInquiry->uiWitness) : psInquiry->sPlace;
+	*psDest = MayBeAsked(psInquiry->uiWitness) ? mpcWorld->GetPlace(psInquiry->uiWitness) : psInquiry->sPlace;
 	return true;
 }
 
@@ -176,26 +192,26 @@ bool CPersonWorld::FindToAsk(uint16 uiDetective, SPlace* psDest)
 // The police go after whoever did it from when somebody says who it was.  False if nobody does.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Ask(uint16 uiDetective)
+bool CPersonInquiries::Ask(uint16 uiDetective)
 {
 	SInquiry*	psInquiry;
 	SInquiry	sInquiry;
 	int32		iSays;
 
-	psInquiry = FindInquiryOf(uiDetective);
+	psInquiry = FindOf(uiDetective);
 	if (psInquiry == NULL)
 	{
 		return false;
 	}
 	psInquiry->uiDetective = BEHAVIOUR_NONE;
-	iSays = MayBeAsked(psInquiry->uiWitness) ? (HasNerve(psInquiry->uiWitness) ? SAYS_WITH_NERVE : SAYS) : SAYS_SOMEBODY;
-	if ((Random(0, 99) >= iSays) || (NumCases() >= CASES_MOST))
+	iSays = MayBeAsked(psInquiry->uiWitness) ? (mpcWorld->HasNerve(psInquiry->uiWitness) ? SAYS_WITH_NERVE : SAYS) : SAYS_SOMEBODY;
+	if ((mpcWorld->Random(0, 99) >= iSays) || (mpcWorld->NumCases() >= CASES_MOST))
 	{
 		return false;
 	}
 	sInquiry = *psInquiry;
 	masInquiries.RemoveAt((size)(psInquiry - masInquiries.Get(0)));
-	AddTold(sInquiry.uiWho, sInquiry.uiAgainst, CK_Killing);
+	mpcWorld->AddTold(sInquiry.uiWho, sInquiry.uiAgainst, CK_Killing);
 	return true;
 }
 
@@ -205,9 +221,9 @@ bool CPersonWorld::Ask(uint16 uiDetective)
 // Whether it's no use asking any more: it's too long ago, or whoever did it is dead or caught for something else.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsInquiryOver(SInquiry* psInquiry)
+bool CPersonInquiries::IsOver(SInquiry* psInquiry)
 {
-	return ((uint16)(muiDay - psInquiry->uiDay) >= ASKS_DAYS) || (GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || IsInPrison(psInquiry->uiWho) || (FindCaseOf(psInquiry->uiWho, CS_Caught) != NULL);
+	return ((uint16)(mpcWorld->GetDay() - psInquiry->uiDay) >= ASKS_DAYS) || (mpcWorld->GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || mpcWorld->IsInPrison(psInquiry->uiWho) || (mpcWorld->FindCaseOf(psInquiry->uiWho, CS_Caught) != NULL);
 }
 
 
@@ -216,7 +232,7 @@ bool CPersonWorld::IsInquiryOver(SInquiry* psInquiry)
 // Each is asked about once a day, by one detective.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassInquiries(void)
+void CPersonInquiries::Pass(void)
 {
 	SInquiry*	psInquiry;
 	SPlace		sPlace;
@@ -227,35 +243,35 @@ void CPersonWorld::PassInquiries(void)
 	for (ui = masInquiries.NumElements(); ui > 0; ui--)
 	{
 		psInquiry = masInquiries.Get(ui - 1);
-		if (IsInquiryOver(psInquiry))
+		if (IsOver(psInquiry))
 		{
 			masInquiries.RemoveAt(ui - 1);
 			continue;
 		}
-		if ((psInquiry->uiDetective != BEHAVIOUR_NONE) && (mpSteps->Get(psInquiry->uiDetective)->sWant.uiTask != PTA_AskRound))
+		if ((psInquiry->uiDetective != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(psInquiry->uiDetective)->sWant.uiTask != PTA_AskRound))
 		{
 			Ask(psInquiry->uiDetective);		//They couldn't get there, and telephoned.
 			continue;
 		}
-		if ((psInquiry->uiDetective != BEHAVIOUR_NONE) || (psInquiry->uiLast == muiDay) || (muiMinute < ASKS_FROM) || (muiMinute >= ASKS_TO) || (muiMinute % ASKS_EACH != 0))
+		if ((psInquiry->uiDetective != BEHAVIOUR_NONE) || (psInquiry->uiLast == mpcWorld->GetDay()) || (mpcWorld->GetMinuteOfDay() < ASKS_FROM) || (mpcWorld->GetMinuteOfDay() >= ASKS_TO) || (mpcWorld->GetMinuteOfDay() % ASKS_EACH != 0))
 		{
 			continue;
 		}
-		uiDetective = FindDetective(MayBeAsked(psInquiry->uiWitness) ? GetPlace(psInquiry->uiWitness) : psInquiry->sPlace);
+		uiDetective = mpcWorld->FindDetective(MayBeAsked(psInquiry->uiWitness) ? mpcWorld->GetPlace(psInquiry->uiWitness) : psInquiry->sPlace);
 		if (uiDetective == BEHAVIOUR_NONE)
 		{
 			continue;
 		}
-		psInquiry->uiLast = muiDay;
+		psInquiry->uiLast = mpcWorld->GetDay();
 		psInquiry->uiDetective = uiDetective;
 		FindToAsk(uiDetective, &sPlace);
-		if (GetDistance(uiDetective, GetPlace(uiDetective), sPlace) > ASKED_BY)
+		if (mpcWorld->GetDistance(uiDetective, mpcWorld->GetPlace(uiDetective), sPlace) > ASKED_BY)
 		{
 			Ask(uiDetective);
 			continue;
 		}
-		mpSteps->Drop(this, uiDetective);
+		mpcWorld->GetSteps()->Drop(mpcWorld, uiDetective);
 		sWant.Init(PTA_AskRound, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Work, BEHAVIOUR_NONE);
-		Begin(uiDetective, &sWant);
+		mpcWorld->Begin(uiDetective, &sWant);
 	}
 }

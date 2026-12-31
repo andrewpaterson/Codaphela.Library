@@ -276,7 +276,7 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	}
 	if (psStep->uiAct == PAC_Ask)
 	{
-		return Ask(uiWho);
+		return GetInquiries()->Ask(uiWho);
 	}
 	if ((psStep->uiAct == PAC_Catch) && (uiThem != BEHAVIOUR_NONE) && (FindCaseOf(uiThem, CS_Caught) != NULL))
 	{
@@ -385,7 +385,7 @@ bool CPersonWorld::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint1
 	{
 		return false;
 	}
-	if ((uiTells != uiAgainst) && ((GetScaleSide(GetPerson(uiTells)->uiScales, PSC_Honest) == SS_Second) || IsKeptQuiet(uiTells, uiWho)))
+	if ((uiTells != uiAgainst) && ((GetScaleSide(GetPerson(uiTells)->uiScales, PSC_Honest) == SS_Second) || GetInquiries()->IsKeptQuiet(uiTells, uiWho)))
 	{
 		return false;
 	}

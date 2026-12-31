@@ -408,7 +408,7 @@ void CPersonWorld::AddAttack(uint16 uiWho, uint16 uiOn, uint8 uiWeapon, bool bDe
 	}
 	if (!AddReport(uiWho, uiOn, uiKind, (uint16)(bUnknown ? BEHAVIOUR_NONE : uiWitness)) && (uiKind == CK_Killing))
 	{
-		AddInquiry(uiWho, uiOn, uiWitness);
+		GetInquiries()->Add(uiWho, uiOn, uiWitness);
 	}
 }
 
