@@ -144,6 +144,8 @@ public:
 	bool				IsNearby(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsPutOff(uint16 uiWho, const SWant* psWant);
 	bool				ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant);
+	bool				Reconsider(uint16 uiWho);
+	virtual void		SpendTime(uint16 uiWho, uint16 uiOther);
 
 protected:
 	virtual void		PassMinute(uint16 uiWho);
@@ -158,13 +160,11 @@ protected:
 	void				InitUnsavedTurns(void);
 	void				MakeChoosers(void);
 	void				Act(uint16 uiWho, SWant* psWant);
-	bool				Reconsider(uint16 uiWho);
 	virtual void		PutOff(uint16 uiWho, SWant* psWant);
 	void				FindReaction(uint16 uiWho, SWant* psWant);
 	void				FindNeed(uint16 uiWho, SWant* psWant);
 	void				FindCompany(uint16 uiWho, SWant* psWant);
 	void				FindYoung(uint16 uiWho, SWant* psWant);
-	virtual void		SpendTime(uint16 uiWho, uint16 uiOther);
 };
 
 
