@@ -34,15 +34,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define LIES_AWAKE		8		//Whoever sleeps badly is a little less rested, once in so many minutes.
 
 
-const char* const gaaszPersonScales[PSC_Num][2] =
-{
-	{ "tidy",		"slovenly" },
-	{ "driven",		"idle" },
-	{ "thrifty",	"free with money" },
-	{ "honest",		"crooked" },
-};
-
-
 const char* const gaszPersonDuties[] =
 {
 	"it's a working day",
@@ -85,12 +76,6 @@ const char* const gaszPersonDuties[] =
 };
 
 static_assert(sizeof(gaszPersonDuties) / sizeof(gaszPersonDuties[0]) == PDU_Chore + PCH_Num, "There's one for each EPersonDuty, and for each EPersonChore after them.");
-
-
-const char* const gaszPersonTies[PTI_End] =
-{
-	"stranger", "family", "partner", "", "", "", "", "", "flatmate", "neighbour", "friend", "workmate", "creditor", "debtor", "former partner", "late partner",
-};
 
 
 //////////////////////////////////////////////////////////////////////////

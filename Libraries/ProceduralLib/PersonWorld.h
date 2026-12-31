@@ -1566,13 +1566,10 @@ protected:
 };
 
 
-extern const char* const	gaaszPersonScales[PSC_Num][2];
 extern const char* const	gaszPersonDuties[PDU_Chore + PCH_Num];
-extern const char* const	gaszPersonTies[PTI_End];
 
 
 const char*	GetHurtBy(uint8 uiBy);
 
 
 #endif // __PERSON_WORLD_H__
-

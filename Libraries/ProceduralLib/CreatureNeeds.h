@@ -67,7 +67,6 @@ enum ECreatureScale
 
 
 extern const SNeedKind		gasCreatureNeeds[CN_Num];
-extern const char* const	gaaszCreatureScales[CSC_Num][2];
 extern const char* const	gaszCreatureAges[CAG_Num];
 
 
@@ -78,4 +77,3 @@ uint8	GetSafetyUrgency(uint8 uiLevel, uint8 uiScales);
 
 
 #endif // __CREATURE_NEEDS_H__
-

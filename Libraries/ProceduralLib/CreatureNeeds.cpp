@@ -35,15 +35,6 @@ const SNeedKind gasCreatureNeeds[CN_Num] =
 };
 
 
-const char* const gaaszCreatureScales[CSC_Num][2] =
-{
-	{ "sociable",	"solitary" },
-	{ "bold",		"timid" },
-	{ "lively",		"quiet" },
-	{ "calm",		"hot-tempered" },
-};
-
-
 const char* const gaszCreatureAges[CAG_Num] = { "baby", "child", "teen", "grown", "old" };
 
 
