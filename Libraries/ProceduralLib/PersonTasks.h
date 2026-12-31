@@ -237,7 +237,7 @@ enum EPersonAct
 	PAC_Catch,				//False if they've got away.
 	PAC_Pack,				//Their part of the food, in a bag.  False if they aren't to move.
 	PAC_MoveIn,				//They live there from then on.  False if they can't any more.
-	PAC_FetchThing,			//The first of CPersonWorld::DoBelongings's: what they're to pawn.  False if there's nothing.
+	PAC_FetchThing,			//The first of CPersonBelongings::Do's: what they're to pawn.  False if there's nothing.
 	PAC_Pawn,
 	PAC_Redeem,				//Into their hands.  False if they can't.
 	PAC_BuyThing,			//The same.  False if there's nothing there for them.
@@ -252,7 +252,7 @@ enum EPersonAct
 	PAC_Collect,			//A sack of what's in the bins there (CPersonWorld::Collect).
 	PAC_TakeFare,			//Whoever's waiting for them comes along.  False if they aren't there.
 	PAC_PutDown,			//Whoever they've on a stretcher, where that's to be.
-	PAC_TakeFind,			//The first of CPersonWorld::DoLosing's: into their hands.  False if somebody else has it.
+	PAC_TakeFind,			//The first of CPersonLosing::Do's: into their hands.  False if somebody else has it.
 	PAC_HandIn,				//The police keep it.
 	PAC_FetchLost,			//It's in their hands again.  False if it isn't there.
 	PAC_FetchOut,			//What they've no use for, from where it's kept.
@@ -266,7 +266,7 @@ enum EPersonAct
 	PAC_Cover,				//Whoever has died, with a sheet.  The same.
 	PAC_Healed,				//They're out of the tank, and well.
 	PAC_LeaveTown,			//They aren't in the city any more.
-	PAC_Mourned,			//The first of CPersonWorld::DoGrief's: they've seen whoever died.
+	PAC_Mourned,			//The first of CPersonGrief::Do's: they've seen whoever died.
 	PAC_Hold,				//Whoever grieves stays there for it.  False if they've gone.
 	PAC_FetchMeal,			//Some of what's in their larder, in a bag.  False if they've too little.
 	PAC_GiveMeal,			//It's in the larder of whoever it's for.
@@ -283,7 +283,7 @@ enum EPersonAct
 	PAC_TakeCar,			//They've got into one that isn't theirs.  False if they can't.
 	PAC_LeaveCar,
 	PAC_Protection,			//They're paid, or do something about it (CPersonWorld::AskProtection).  False if there's nobody there.
-	PAC_Avenge,				//Whatever they have is used on them (CPersonWorld::Avenge).  False if they aren't there.
+	PAC_Avenge,				//Whatever they have is used on them (CPersonFeuds::Avenge).  False if they aren't there.
 	PAC_JobCar,				//Somebody else's, for a crew to get away in.  False if they can't.
 	PAC_SellStolen,			//False if the shop hasn't room for it.
 	PAC_EndVisit,			//To somebody in prison.

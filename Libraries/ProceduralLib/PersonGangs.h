@@ -36,7 +36,7 @@ enum EGangKind
 };
 
 
-//Who's in it is in CPersonWorld::GetGangOf.
+//Who's in it is in CPersonGangs::GetOf.
 struct SGang
 {
 	int32	iMoney;		//Of all of them together.

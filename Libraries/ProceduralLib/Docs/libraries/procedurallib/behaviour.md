@@ -261,7 +261,7 @@ they move or when the last of them goes ([`CPersonWorld::SellHome`]): the bank h
 Who buys and sells is the town's to say ([`CPersonWorld::HomeTraded`]). Couples and those who live alone only look for a home
 that's let.
 
-How somebody comes to have a thing isn't written down. [`CPersonWorld::GetHeldHow`] works it out from where the item is and
+How somebody comes to have a thing isn't written down. [`CPersonBelongings::GetHeldHow`] works it out from where the item is and
 whose number it has:
 
 - it's theirs, or their home's;
@@ -270,17 +270,17 @@ whose number it has:
 - it lies somewhere and has an owner, so it's lost, or has none, so it's for whoever takes it;
 - it's been handed in to the police, who keep it for its owner.
 
-Now and then somebody who's out loses something small of theirs ([`CPersonWorld::PassLosing`]). Whoever comes by sees it
-([`CPersonWorld::PassLost`], which asks the town with [`CPersonWorld::FindPasser`]) and either takes it home or hands it in,
-by how honest they are ([`CPersonWorld::WouldHandIn`]). Its owner fetches it from the police. A home that has two of
+Now and then somebody who's out loses something small of theirs ([`CPersonLosing::PassLosing`]). Whoever comes by sees it
+([`CPersonLosing::PassLost`], which asks the town with [`CPersonLosing::FindPasser`]) and either takes it home or hands it in,
+by how honest they are ([`CPersonLosing::WouldHandIn`]). Its owner fetches it from the police. A home that has two of
 something throws one out, which others who haven't one take. What nobody takes is swept up after some days.
 
 Everybody has a birthday, by their number ([`CPersonWorld::GetDaysToBirthday`]). In the days before it their partner and
-close friends may buy them something that they'd like and haven't got ([`CPersonWorld::FindGiftFor`]). It's the other's from
+close friends may buy them something that they'd like and haven't got ([`CPersonLending::FindGiftFor`]). It's the other's from
 then on, and [`SLentThing`] says who has it for them. On the day they take it there with [`PTA_TakeThing`], or it's simply
 given if they live together. Now and then somebody borrows a thing they can't pay for from a friend who's in
 ([`PTA_BorrowThing`]), for [`BORROW_FOR`] days. The same task takes it back. The honest do that on the day and the others
-sooner or later ([`CPersonWorld::WouldGiveBack`]), but the crooked don't. After [`GIVES_BACK_LATE`] days more nobody expects it
+sooner or later ([`CPersonLending::WouldGiveBack`]), but the crooked don't. After [`GIVES_BACK_LATE`] days more nobody expects it
 back, the two are on bad terms, and it's simply somebody else's thing. All that is in PersonLending.cpp.
 
 What people own can break if the town says that it does ([`CPersonWorld::IsBroken`]), and isn't pawned or lent then. Whoever
@@ -299,7 +299,7 @@ to work or to school ([`CPersonWorld::MoveNearer`]). It has to make the longest 
 the same rung or one beside it. They need two weeks of its rent in hand, and the rent can't be more than [`RENT_OF_WAGES`] of 100
 of what they earn. A town that has streets measures the way along them ([`CPersonWorld::MeasureHomes`]). Moving for a post
 that somebody hasn't got yet is the town's to see to. SiberCity's part of it is in CityMovingToWork.cpp. Nobody moves to a home that's
-promised to somebody else ([`CPersonWorld::IsPromised`]).
+promised to somebody else ([`CPersonCouples::IsPromised`]).
 
 That money is one sum. Some of it is cash, at home and in each one's pocket ([`CHouseholds::GetPocket`]), and the rest is in
 the bank ([`CHouseholds::GetInBank`]), so whatever changes the sum only has to see that the cash still fits in it
@@ -411,7 +411,7 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   wanted once whoever drives them has set out.
 - `PTA_CallAmbulance` and `PTA_CallAndAwait`: somebody's too ill to walk. Whoever they live with runs to a telephone
   (`PAT_Phone`) and rings for help, or they ring themselves and lie down again. `PAC_CallHelp` calls
-  [`CPersonWorld::CallHelp`], and the town sends whoever's to come. `IsAwaitingAmbulanceTask` says whether somebody's waiting
+  [`CPersonHurt::CallHelp`], and the town sends whoever's to come. `IsAwaitingAmbulanceTask` says whether somebody's waiting
   for that.
 
 A person who seeks company, or visits, sits down by the other if the town finds them a seat there (`PAT_SeatByThem`).
@@ -425,19 +425,19 @@ household moves ([`CPersonWorld::Settle`]).
 `PersonBelongings.cpp` is what a household has that's worth something: a radio, a watch, whatever a world says there is.
 Each is an item, a `PIT_Valuable`, whose state says which of the world's things it is. [`CPersonWorld::GetThingTerms`] says
 what one's worth and how big it is ([`EThingSize`]). There can be [`VALUABLES_MOST`] kinds, and a household has one of each
-at most, or one for each of its people if it's a thing of their own, so [`CPersonWorld::GetThings`] is a number with a bit for each.
+at most, or one for each of its people if it's a thing of their own, so [`CPersonBelongings::Get`] is a number with a bit for each.
 
 A household has two holders for as long as its number's in use: what's at home (`SHousehold::uiThings`), and what's at a
 pawnshop and still theirs (`SHousehold::uiPledged`).
 
 A thing is one person's (`SThingTerms::bOwn`: a watch, a camera) or the whole home's (a television). One person's is
 bought by them for themself, is pawned by nobody else, and goes where they go. What's the whole home's is shared out
-when somebody leaves ([`CPersonWorld::ShareThings`]).
+when somebody leaves ([`CPersonBelongings::Share`]).
 
 * **Pawning.** Somebody fetches the thing worth least that brings in enough, carries it there, and gets half of what it's
   worth. Nobody pawns what takes two to carry.
 * **Getting it back.** It costs five eighths of its worth, and they go when they've five times that
-  ([`CPersonWorld::GetPledgeCost`]).
+  ([`CPersonBelongings::GetPledgeCost`]).
 * **Not getting it back.** After [`PLEDGE_DAYS`] days it's the shop's to sell.
 * **Buying.** Every [`BUY_DAYS`] days or more, those who owe nobody anything look for something that they'd like and
   haven't got. They keep four weeks' rent back, and spend no more than half of the rest. They take the best on the shelf
@@ -456,7 +456,7 @@ A world overrides these for this, and nobody owns anything in one that doesn't:
 
 `PersonCouples.cpp` is how two people come to live together, and stop. An [`SCouple`] is two who are together, whether
 they live in one home yet or not ([`ECoupleState`]). The tie between them is a `CTI_Partner` one from the day that one of
-them asks, so everything that looks for a partner finds one ([`CPersonWorld::GetPartner`]).
+them asks, so everything that looks for a partner finds one ([`CPersonCouples::GetPartner`]).
 
 * **Asking.** When two have just spent time together (`SpendTime`), `MayBeCouple` says whether they could be a couple:
   grown, single, within ten years of each other, not family, and both of them liking the other. The bolder one asks, and
