@@ -361,6 +361,7 @@ enum EPersonAt
 	PAT_Plaything,		//Something else to play on by where they are.
 	PAT_NearPost,		//Somewhere to stand near where they wait to be sent for, another each time,
 	PAT_SeatNear,		//and somewhere to sit there, or where they are if there's nowhere.
+	PAT_Trolley,		//Where a shop has its trolleys.  If it has none, by its goods, or where they are once they've paid.
 	PAT_Own = CAT_Own + 64,
 };
 

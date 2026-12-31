@@ -718,7 +718,8 @@ void CStepQueue::MeetSoFar(uint16 uiWho, const STaskStep* psStep)
 	{
 		return;
 	}
-	uiMet = (iSoFar >= iAll) ? psOffer->uiAmount : (uint8)((int32)psOffer->uiAmount * iSoFar / iAll);
+	uiMet = mpcWorld->GetAmount(uiWho, psOffer);
+	uiMet = (iSoFar >= iAll) ? uiMet : (uint8)((int32)uiMet * iSoFar / iAll);
 	if (uiMet > psDoing->uiMet)
 	{
 		mpcWorld->Meet(uiWho, psOffer->uiNeed, (uint8)(uiMet - psDoing->uiMet));

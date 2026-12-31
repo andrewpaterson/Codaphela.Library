@@ -111,6 +111,7 @@ public:
 	virtual bool				DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	virtual bool				IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	virtual void				Meet(uint16 uiWho, uint8 uiNeed, uint8 uiAmount);
+	virtual uint8				GetAmount(uint16 uiWho, SOffer* psOffer);
 
 protected:
 	void						BeginOwnChance(uint16 uiWho);

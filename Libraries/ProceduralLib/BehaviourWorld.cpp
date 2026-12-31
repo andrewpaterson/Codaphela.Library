@@ -369,3 +369,11 @@ void CBehaviourWorld::Meet(uint16 uiWho, uint8 uiNeed, uint8 uiAmount)
 {
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How much of its need an offer meets for somebody who stays to the end: the same for everybody, unless a world has a reason.
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CBehaviourWorld::GetAmount(uint16 uiWho, SOffer* psOffer) { return psOffer->uiAmount; }
+
