@@ -143,6 +143,37 @@ static void TestWhoRobs(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Those who did a job have half of it if they've a gang, and all of it if they haven't.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSharedOut(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SJob					sJob;
+	uint8					uiGang;
+
+	pWorld = MakeCrimeWorld(3);
+	pWorld->GetHouseholdOf(0)->iMoney = 1000;
+	pWorld->GetHouseholdOf(4)->iMoney = 1000;
+	uiGang = pWorld->GetGangs()->Add(GK_Free, 1, 0, 7);
+	pWorld->GetGangs()->Get(uiGang)->iMoney = 0;
+	sJob.Init(CRM_HomeRobbery);
+	AssertTrue(sJob.Add(0, JP_Leads) && sJob.Add(4, JP_Covers));
+	sJob.uiGang = GANG_NONE;
+	pWorld->ShareJob(&sJob, 200);
+	AssertInt(1100, pWorld->GetHouseholdOf(0)->iMoney);
+	AssertInt(1100, pWorld->GetHouseholdOf(4)->iMoney);
+	sJob.uiGang = uiGang;
+	pWorld->ShareJob(&sJob, 200);
+	AssertInt(1150, pWorld->GetHouseholdOf(0)->iMoney);
+	AssertInt(1150, pWorld->GetHouseholdOf(4)->iMoney);
+	AssertInt(100, pWorld->GetGangs()->Get(uiGang)->iMoney);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Most hand over what they have, some run and a few fight.  All of the money's still somewhere, and what was taken is still its owner's.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -371,3 +402,4 @@ void TestPersonCrime(void)
 	DataIOKill();
 	TestStatistics();
 }
+	TestSharedOut();

@@ -155,6 +155,7 @@ public:
 	using CPersonWorld::AddRecord;
 	using CPersonWorld::Sentence;
 	using CPersonWorld::ForgetCrimes;
+	using CPersonWorld::ShareJob;
 	using CPersonWorld::AddStolen;
 	using CPersonWorld::PassStolen;
 	using CPersonWorld::TakeUnpaid;

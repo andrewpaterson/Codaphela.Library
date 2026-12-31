@@ -581,19 +581,21 @@ void CPersonWorld::HoldEverybody(SJob* psJob)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The gang has its part, and those who did it have the rest between them.
+// The gang has its part, and those who did it have the rest between them, or all of it if they're of none.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::ShareJob(SJob* psJob, int32 iMoney)
 {
+	int32	iTheirs;
 	int32	iEach;
 	size	ui;
 
-	if ((iMoney <= 0) || (psJob->uiGang == GANG_NONE))
+	if (iMoney <= 0)
 	{
 		return;
 	}
-	iEach = iMoney * (100 - JOB_GANG_PART) / 100 / ((psJob->NumHands() > 0) ? psJob->NumHands() : 1);
+	iTheirs = (psJob->uiGang != GANG_NONE) ? iMoney * (100 - JOB_GANG_PART) / 100 : iMoney;
+	iEach = iTheirs / ((psJob->NumHands() > 0) ? psJob->NumHands() : 1);
 	for (ui = 0; ui < JOB_HANDS; ui++)
 	{
 		if ((psJob->asHands[ui].uiWho != BEHAVIOUR_NONE) && (GetPerson(psJob->asHands[ui].uiWho)->uiHousehold != BEHAVIOUR_NONE))
@@ -602,7 +604,10 @@ void CPersonWorld::ShareJob(SJob* psJob, int32 iMoney)
 			iMoney -= iEach;
 		}
 	}
-	GetGangs()->Get(psJob->uiGang)->iMoney += iMoney;
+	if (psJob->uiGang != GANG_NONE)
+	{
+		GetGangs()->Get(psJob->uiGang)->iMoney += iMoney;
+	}
 }
 
 
