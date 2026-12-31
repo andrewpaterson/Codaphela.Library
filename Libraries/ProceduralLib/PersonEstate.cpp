@@ -188,7 +188,7 @@ void CPersonWorld::ForgetInCase(size uiCase, uint16 uiWho)
 	if (psCase->uiOfficer == uiWho)
 	{
 		psCase->uiOfficer = BEHAVIOUR_NONE;
-		psCase->uiState = (uint8)((psCase->uiState == CS_Sent) ? CS_Told : psCase->uiState);
+		psCase->uiState = (uint8)((psCase->uiState == CS_Sent) ? (uint8)CS_Told : psCase->uiState);
 	}
 }
 
@@ -341,7 +341,6 @@ void CPersonWorld::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 	uint32		uiItem;
 	uint32		uiNext;
 	uint32		uiHolder;
-	size		ui;
 
 	uiHolder = mpHouseholds->Get(uiHousehold)->uiThings;
 	for (uiItem = (uiHolder != ITEM_NONE) ? mpItems->GetFirstHeld(uiHolder) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)

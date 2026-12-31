@@ -119,7 +119,7 @@ uint32 CPersonWeapons::Find(uint16 uiWho)
 	uiBest = ITEM_NONE;
 	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && (GetKind(uiItem) > ((uiBest != ITEM_NONE) ? GetKind(uiBest) : WE_None)))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && (GetKind(uiItem) > ((uiBest != ITEM_NONE) ? GetKind(uiBest) : (uint8)WE_None)))
 		{
 			uiBest = uiItem;
 		}

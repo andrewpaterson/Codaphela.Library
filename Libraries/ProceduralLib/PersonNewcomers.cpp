@@ -168,7 +168,6 @@ void CPersonWorld::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	static const uint8	aauiYears[CAG_Old + 1][2] = { { 0, 2 }, { 4, 11 }, { 13, 17 }, { 20, 52 }, { 66, 84 } };
 	SCreature*			psCreature;
 	SPerson*			psPerson;
-	size				ui;
 	uint16				uiOther;
 	uint8				uiAge;
 	uint8				uiTie;

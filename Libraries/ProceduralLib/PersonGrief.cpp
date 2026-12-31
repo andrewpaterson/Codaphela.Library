@@ -231,7 +231,7 @@ void CPersonGrief::GrieveFor(uint16 uiDead)
 	for (uiWho = 0; uiWho < mpcWorld->NumWhos(); uiWho++)
 	{
 		psTie = (uiWho != uiDead) ? mpcWorld->GetTies()->Find(uiWho, uiDead) : NULL;
-		uiKind = (uint8)((psTie != NULL) ? GetSorrowFor(uiWho, psTie) : SO_Num);
+		uiKind = (psTie != NULL) ? GetSorrowFor(uiWho, psTie) : (uint8)SO_Num;
 		if (uiKind != SO_Num)
 		{
 			Add(uiWho, uiDead, (uint16)(mpcWorld->NumDead() - 1), uiKind);

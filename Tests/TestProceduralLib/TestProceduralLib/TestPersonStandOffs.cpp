@@ -378,7 +378,7 @@ static void TestWeaponsTaken(void)
 		pWorld->TakeWeapons(1, CK_Killing);
 		AssertInt(uiWeapon, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 		pWorld->TakeWeapons(LAW_SUSPECT, CK_ShopTheft);
-		AssertInt(IsHeavyWeapon(uiWeapon) ? WE_None : uiWeapon, pWorld->GetWeapons()->Get(LAW_SUSPECT));
+		AssertInt(IsHeavyWeapon(uiWeapon) ? (uint8)WE_None : uiWeapon, pWorld->GetWeapons()->Get(LAW_SUSPECT));
 		pWorld->mbSmuggled = true;
 		pWorld->TakeWeapons(LAW_SUSPECT, CK_ShopTheft);
 		AssertInt(WE_None, pWorld->GetWeapons()->Get(LAW_SUSPECT));

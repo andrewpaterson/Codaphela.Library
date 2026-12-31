@@ -123,7 +123,7 @@ bool CPersonWorld::Resists(uint16 uiOfficer, uint16 uiWho)
 	{
 		return (Random(0, 99) >= TASER_WORKS) && GetWeapons()->Use(uiWho, uiOfficer);
 	}
-	psCase->uiKind = (uint8)(((psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing)) ? psCase->uiKind : CK_Gun);
+	psCase->uiKind = (uint8)(((psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing)) ? psCase->uiKind : (uint8)CK_Gun);
 	return GetWeapons()->Shoot(uiWho, uiOfficer) || GetWeapons()->Shoot(uiOfficer, uiWho);
 }
 
@@ -312,7 +312,7 @@ void CPersonWorld::BeginStand(SCase* psCase)
 	psCase->uiHeldOn = 0;
 	psCase->uiEnforcer = BEHAVIOUR_NONE;
 	psCase->uiUntil = (uint16)(muiNow + STAND_MOST);
-	psCase->uiKind = (uint8)(((psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing)) ? psCase->uiKind : CK_Gun);
+	psCase->uiKind = (uint8)(((psCase->uiKind == CK_Wounding) || (psCase->uiKind == CK_Killing)) ? psCase->uiKind : (uint8)CK_Gun);
 	DropAll(uiWho);
 	DropAll(uiOfficer);
 	if (Random(0, 99) < STAND_SHOOTS)

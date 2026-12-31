@@ -467,7 +467,7 @@ bool CPersonWorld::KeepCrew(SJob* psJob)
 	for (ui = 0; (ui < JOB_HANDS) && (psJob->GetHand(JP_Leads) == BEHAVIOUR_NONE); ui++)
 	{
 		psHand = &psJob->asHands[ui];
-		psHand->uiPart = (uint8)(((psHand->uiWho != BEHAVIOUR_NONE) && (psHand->uiPart == JP_Covers)) ? JP_Leads : psHand->uiPart);
+		psHand->uiPart = (uint8)(((psHand->uiWho != BEHAVIOUR_NONE) && (psHand->uiPart == JP_Covers)) ? (uint8)JP_Leads : psHand->uiPart);
 	}
 	return psJob->GetHand(JP_Leads) != BEHAVIOUR_NONE;
 }
