@@ -170,6 +170,13 @@ static void TestBehaviourChooserCan(void)
 	pcOffers->Get(uiNear)->uiAmount = 140;
 	AssertTrue(ChooseTestOffer(&pChooser, &pWorld, 0, ITEM_NONE) == uiFar);
 
+	//Those behind somebody in a queue don't make their wait any longer.
+	pcOffers->Get(uiNear)->uiAmount = 28;
+	pcOffers->Get(uiFar)->uiAmount = 28;
+	pcOffers->Get(uiFar)->sPlace = StreetPlace(16);
+	AssertTrue(ChooseTestOffer(&pChooser, &pWorld, 2, ITEM_NONE) == uiNear);
+	AssertTrue(ChooseTestOffer(&pChooser, &pWorld, 6, ITEM_NONE) == uiFar);
+
 	//What's under way counts for a little more.
 	pcOffers->Get(uiNear)->uiHeldBy = BEHAVIOUR_NONE;
 	pcOffers->Get(uiNear)->uiAmount = 200;

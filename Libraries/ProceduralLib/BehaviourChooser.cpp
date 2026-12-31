@@ -146,6 +146,7 @@ int16 CChooser::GetScore(uint32 uiOffer)
 	COfferTable*	pcOffers;
 	SOffer*			psOffer;
 	uint16			uiMinutes;
+	uint16			uiPlace;
 	uint8			uiUrgency;
 	int16			iScore;
 
@@ -159,7 +160,9 @@ int16 CChooser::GetScore(uint32 uiOffer)
 	uiMinutes = mpcWorld->GetDistance(muiWho, mpcWorld->GetPlace(muiWho), psOffer->sPlace);
 	if ((psOffer->uiHeldBy != BEHAVIOUR_NONE) && (psOffer->uiHeldBy != muiWho))
 	{
-		uiMinutes = (uint16)(uiMinutes + (uint16)(psOffer->uiQueued + 1) * CHOOSER_QUEUE_MINUTES);
+		uiPlace = pcOffers->GetPlaceInQueue(uiOffer, muiWho);
+		uiPlace = (uiPlace != 0) ? uiPlace : (uint16)(psOffer->uiQueued + 1);
+		uiMinutes = (uint16)(uiMinutes + uiPlace * CHOOSER_QUEUE_MINUTES);
 	}
 	iScore = Score(uiUrgency, mpuiLevels[psOffer->uiNeed], psOffer->uiAmount, uiMinutes);
 	iScore = (int16)(iScore + mpcWorld->GetLiking(muiWho, uiOffer));
