@@ -416,15 +416,13 @@ uint16 CPersonPrison::FindVisitor(SPrisoner* psPrisoner)
 	uint16			uiOther;
 	int16			iScore;
 	int16			iBest;
-	uint8			ui;
 
 	uiBest = BEHAVIOUR_NONE;
 	iBest = TIE_LIKED - 1;
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(psPrisoner->uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(psPrisoner->uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(psPrisoner->uiWho, ui);
 		uiOther = psTie->uiWho;
-		if ((uiOther == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiUnwell != 0) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) ||
+		if ((mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiUnwell != 0) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) ||
 			mpcWorld->GetCases()->IsLockedUp(uiOther) || (FindVisited(uiOther) != NULL) || (mpcWorld->GetTies()->GetFeeling(uiOther, psPrisoner->uiWho) < 0))
 		{
 			continue;

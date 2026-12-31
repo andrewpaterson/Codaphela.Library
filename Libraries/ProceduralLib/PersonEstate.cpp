@@ -152,12 +152,10 @@ void CPersonEstate::ForgetTies(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
 	SCreatureTie*	psBack;
-	uint8			ui;
 
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, ui);
-		psBack = (psTie->uiWho != BEHAVIOUR_NONE) ? mpcWorld->GetTies()->Find(psTie->uiWho, uiWho) : NULL;
+		psBack = mpcWorld->GetTies()->Find(psTie->uiWho, uiWho);
 		if ((psBack != NULL) && (psTie->uiKind == CTI_Partner))
 		{
 			psBack->uiKind = PTI_Died;
@@ -183,14 +181,12 @@ uint16 CPersonEstate::FindHeir(uint16 uiWho)
 	uint16			uiBest;
 	int16			iScore;
 	int16			iBest;
-	uint8			ui;
 
 	uiBest = BEHAVIOUR_NONE;
 	iBest = INT16_MIN;
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || ((psTie->uiKind != CTI_Family) && (psTie->uiKind != CTI_Partner)) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife > CLF_Hurt) || (mpcWorld->GetCreature(psTie->uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))
+		if (((psTie->uiKind != CTI_Family) && (psTie->uiKind != CTI_Partner)) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife > CLF_Hurt) || (mpcWorld->GetCreature(psTie->uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))
 		{
 			continue;
 		}
@@ -429,7 +425,6 @@ uint16 CPersonEstate::FindClosest(uint16 uiHousehold, uint16 uiDead)
 	uint16			uiBest;
 	int16			iScore;
 	int16			iBest;
-	uint8			ui;
 
 	uiBest = FindHeir(uiDead);
 	if ((uiBest != BEHAVIOUR_NONE) && (mpcWorld->GetPrison()->IsIn(uiBest) || (mpcWorld->GetPerson(uiBest)->uiHousehold == uiHousehold)))
@@ -439,11 +434,10 @@ uint16 CPersonEstate::FindClosest(uint16 uiHousehold, uint16 uiDead)
 	iBest = (uiBest != BEHAVIOUR_NONE) ? GetClosenessTo(uiHousehold, uiBest) : (int16)0;
 	for (uiChild = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpcWorld->GetHouseholds()->GetNext(uiChild))
 	{
-		for (ui = 0; ui < TIES_EACH; ui++)
+		for (psTie = mpcWorld->GetTies()->GetFirst(uiChild); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiChild, psTie))
 		{
-			psTie = mpcWorld->GetTies()->Get(uiChild, ui);
 			uiOther = psTie->uiWho;
-			if ((uiOther == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetPerson(uiOther)->uiHousehold == uiHousehold) || mpcWorld->GetPrison()->IsIn(uiOther))
+			if ((mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetPerson(uiOther)->uiHousehold == uiHousehold) || mpcWorld->GetPrison()->IsIn(uiOther))
 			{
 				continue;
 			}

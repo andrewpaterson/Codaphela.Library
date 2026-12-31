@@ -153,7 +153,6 @@ uint16 CPersonLending::FindGiftFor(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
 	uint64			uiHas;
-	uint8			uiTie;
 	uint8			uiThing;
 	int32			iMost;
 
@@ -162,10 +161,9 @@ uint16 CPersonLending::FindGiftFor(uint16 uiWho)
 	{
 		return BEHAVIOUR_NONE;
 	}
-	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || ((psTie->uiKind != CTI_Partner) && (psTie->iFeeling < GIFT_LIKED)) || (mpcWorld->GetDaysToBirthday(psTie->uiWho) > GIFT_DAYS) || !mpcWorld->HasHome(psTie->uiWho))
+		if (((psTie->uiKind != CTI_Partner) && (psTie->iFeeling < GIFT_LIKED)) || (mpcWorld->GetDaysToBirthday(psTie->uiWho) > GIFT_DAYS) || !mpcWorld->HasHome(psTie->uiWho))
 		{
 			continue;
 		}
@@ -243,16 +241,14 @@ uint32 CPersonLending::FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf)
 	uint64			uiHas;
 	uint32			uiItem;
 	uint16			uiHousehold;
-	uint8			uiTie;
 	int32			iMost;
 
 	uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
 	uiHas = mpcWorld->GetBelongings()->Get(uiHousehold);
 	iMost = mpcWorld->GetBelongings()->GetToSpend(uiHousehold, false);
-	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || ((uiOf != BEHAVIOUR_NONE) && (psTie->uiWho != uiOf)) || !mpcWorld->HasHome(psTie->uiWho) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) ||
+		if (((uiOf != BEHAVIOUR_NONE) && (psTie->uiWho != uiOf)) || !mpcWorld->HasHome(psTie->uiWho) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) ||
 			(mpcWorld->GetTies()->GetFeeling(psTie->uiWho, uiWho) < LEND_LIKED) || !mpcWorld->IsHome(psTie->uiWho) || mpcWorld->IsAsleep(psTie->uiWho) || (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(psTie->uiWho)) > BORROW_FAR))
 		{
 			continue;

@@ -117,14 +117,12 @@ void CPersonFights::FindWant(uint16 uiWho, SWant* psWant)
 	SCreatureTie*	psTie;
 	SWant			sWant;
 	int16			iOneIn;
-	uint8			ui;
 	bool			bHot;
 
 	bHot = (GetScaleSide(mpcWorld->GetCreature(uiWho)->uiScales, CSC_Calm) == SS_Second) || mpcWorld->GetGrief()->IsAngryAtIt(uiWho);
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling > (bHot ? FIGHT_DISLIKED : TIE_AVOIDED)) || !mpcWorld->IsNearby(uiWho, psTie->uiWho) || mpcWorld->IsHome(psTie->uiWho) || !mpcWorld->MayFight(psTie->uiWho) ||
+		if ((psTie->iFeeling > (bHot ? FIGHT_DISLIKED : TIE_AVOIDED)) || !mpcWorld->IsNearby(uiWho, psTie->uiWho) || mpcWorld->IsHome(psTie->uiWho) || !mpcWorld->MayFight(psTie->uiWho) ||
 			((psTie->uiReason == CTR_Fight) && ((uint8)(mpcWorld->GetDay() - psTie->uiMet) < FIGHT_RESTS)))
 		{
 			continue;
@@ -418,7 +416,6 @@ uint16 CPersonFights::FindParter(uint16 uiWho, uint16 uiOther)
 	uint16			auiWhos[2];
 	uint16			uiBy;
 	uint16			ui;
-	uint8			uiTie;
 
 	auiWhos[0] = uiWho;
 	auiWhos[1] = uiOther;
@@ -436,11 +433,10 @@ uint16 CPersonFights::FindParter(uint16 uiWho, uint16 uiOther)
 	}
 	for (ui = 0; ui < 2; ui++)
 	{
-		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+		for (psTie = mpcWorld->GetTies()->GetFirst(auiWhos[ui]); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(auiWhos[ui], psTie))
 		{
-			psTie = mpcWorld->GetTies()->Get(auiWhos[ui], uiTie);
 			uiBy = psTie->uiWho;
-			if ((uiBy == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || !mpcWorld->MayFight(uiBy) || mpcWorld->IsHome(uiBy) || (GetScaleSide(mpcWorld->GetCreature(uiBy)->uiScales, CSC_Bold) == SS_Second))
+			if ((psTie->iFeeling < TIE_LIKED) || !mpcWorld->MayFight(uiBy) || mpcWorld->IsHome(uiBy) || (GetScaleSide(mpcWorld->GetCreature(uiBy)->uiScales, CSC_Bold) == SS_Second))
 			{
 				continue;
 			}

@@ -354,14 +354,12 @@ int16 CPersonWorld::GetSocialLiking(uint16 uiWho, uint32 uiOffer)
 	SCreatureTie*	psTie;
 	EScaleSide		eLively;
 	int16			iLiking;
-	uint8			ui;
 
 	eLively = GetScaleSide(GetCreature(uiWho)->uiScales, CSC_Lively);
 	iLiking = (int16)((eLively == SS_First) ? NOISE_LIKED : ((eLively == SS_Second) ? -NOISE_LIKED : 0));
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpTies->GetFirst(uiWho); psTie != NULL; psTie = mpTies->GetNext(uiWho, psTie))
 	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || !IsTaskSocial(mpSteps->Get(psTie->uiWho)->sWant.uiTask))
+		if ((psTie->iFeeling < TIE_LIKED) || !IsTaskSocial(mpSteps->Get(psTie->uiWho)->sWant.uiTask))
 		{
 			continue;
 		}

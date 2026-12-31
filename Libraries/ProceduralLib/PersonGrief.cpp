@@ -585,7 +585,6 @@ void CPersonGrief::FindToFeed(uint16 uiWho, SWant* psWant)
 {
 	SCreatureTie*	psTie;
 	SWant			sWant;
-	uint8			ui;
 	bool			bAtIt;
 
 	if (IsHeavy(uiWho) || !mpcWorld->HasHome(uiWho) || (mpcWorld->GetHouseholdOf(uiWho)->uiLarder == ITEM_NONE))
@@ -593,10 +592,9 @@ void CPersonGrief::FindToFeed(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	bAtIt = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_BringMeal;
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || !IsHeavy(psTie->uiWho) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife != CLF_Well) || !mpcWorld->HasHome(psTie->uiWho))
+		if ((psTie->iFeeling < TIE_LIKED) || !IsHeavy(psTie->uiWho) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife != CLF_Well) || !mpcWorld->HasHome(psTie->uiWho))
 		{
 			continue;
 		}
@@ -804,14 +802,12 @@ uint16 CPersonGrief::FindHolder(uint16 uiWho, uint16 uiFor)
 	uint16			uiBest;
 	int16			iScore;
 	int16			iBest;
-	uint8			ui;
 
 	uiBest = BEHAVIOUR_NONE;
 	iBest = TIE_LIKED - 1;
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->uiWho == uiFor) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCreature(psTie->uiWho)->uiAge < CAG_Child) || mpcWorld->IsAsleep(psTie->uiWho) || (mpcWorld->GetDistance(psTie->uiWho, mpcWorld->GetPlace(psTie->uiWho), mpcWorld->GetPlace(uiWho)) > HOLD_FAR))
+		if ((psTie->uiWho == uiFor) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife != CLF_Well) || (mpcWorld->GetCreature(psTie->uiWho)->uiAge < CAG_Child) || mpcWorld->IsAsleep(psTie->uiWho) || (mpcWorld->GetDistance(psTie->uiWho, mpcWorld->GetPlace(psTie->uiWho), mpcWorld->GetPlace(uiWho)) > HOLD_FAR))
 		{
 			continue;
 		}

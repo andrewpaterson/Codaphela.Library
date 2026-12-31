@@ -87,6 +87,8 @@ public:
 	bool			Load(CObjectReader* pcFile) override;
 
 	SCreatureTie*	Get(uint16 uiWho, uint8 uiTie);
+	SCreatureTie*	GetFirst(uint16 uiWho);
+	SCreatureTie*	GetNext(uint16 uiWho, SCreatureTie* psTie);
 	SCreatureTie*	Find(uint16 uiWho, uint16 uiOther);
 	int8			GetFeeling(uint16 uiWho, uint16 uiOther);
 	bool			Add(uint16 uiWho, uint16 uiOther, uint8 uiKind, int8 iFeeling, uint8 uiReason, uint16 uiDay);

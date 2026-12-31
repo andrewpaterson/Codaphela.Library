@@ -105,6 +105,28 @@ bool CTieTable::IsKept(const SCreatureTie* psTie) const { return (psTie->uiKind 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each of those that they've somebody at the other end of, or NULL after the last.  One may be undone or changed on the way.
+//
+//////////////////////////////////////////////////////////////////////////
+SCreatureTie* CTieTable::GetFirst(uint16 uiWho) { return (Get(uiWho, 0)->uiWho != BEHAVIOUR_NONE) ? Get(uiWho, 0) : GetNext(uiWho, Get(uiWho, 0)); }
+SCreatureTie* CTieTable::GetNext(uint16 uiWho, SCreatureTie* psTie)
+{
+	SCreatureTie*	psEnd;
+
+	psEnd = Get(uiWho, 0) + TIES_EACH;
+	for (psTie++; psTie < psEnd; psTie++)
+	{
+		if (psTie->uiWho != BEHAVIOUR_NONE)
+		{
+			return psTie;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // NULL if they've none to them.
 //
 //////////////////////////////////////////////////////////////////////////

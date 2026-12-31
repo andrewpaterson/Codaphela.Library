@@ -140,12 +140,10 @@ SCouple* CPersonCouples::Find(uint16 uiWho)
 uint16 CPersonCouples::GetPartner(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
-	uint8			uiTie;
 
-	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->uiKind == CTI_Partner))
+		if (psTie->uiKind == CTI_Partner)
 		{
 			return psTie->uiWho;
 		}
@@ -758,12 +756,10 @@ bool CPersonCouples::MoveIn(uint16 uiWho)
 bool CPersonCouples::LivesWithEx(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
-	uint8			uiTie;
 
-	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->uiKind == PTI_Parted) && (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold))
+		if ((psTie->uiKind == PTI_Parted) && (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold))
 		{
 			return true;
 		}
@@ -882,12 +878,10 @@ void CPersonCouples::LookForRoom(uint16 uiWho)
 void CPersonCouples::MendParted(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
-	uint8			uiTie;
 
-	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
-		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->uiKind == PTI_Parted) && (psTie->iFeeling < 0))
+		if ((psTie->uiKind == PTI_Parted) && (psTie->iFeeling < 0))
 		{
 			psTie->iFeeling = (int8)((psTie->iFeeling > -PARTED_MENDS) ? 0 : psTie->iFeeling + PARTED_MENDS);
 		}
@@ -902,10 +896,10 @@ void CPersonCouples::MendParted(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonCouples::LetBed(uint16 uiHousehold)
 {
-	uint16	uiDwelling;
-	uint16	uiWho;
-	uint8	uiTie;
-	uint8	ui;
+	SCreatureTie*	psTie;
+	uint16			uiDwelling;
+	uint16			uiWho;
+	uint8			ui;
 
 	uiDwelling = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiDwelling;
 	if (!HasBedToLet(uiDwelling) || IsPromised(uiDwelling))
@@ -914,11 +908,11 @@ void CPersonCouples::LetBed(uint16 uiHousehold)
 	}
 	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+		for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 		{
-			if ((mpcWorld->GetTies()->Get(uiWho, uiTie)->uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetTies()->Get(uiWho, uiTie)->iFeeling >= TIE_LIKED) && WouldShare(mpcWorld->GetTies()->Get(uiWho, uiTie)->uiWho, uiDwelling))
+			if ((psTie->iFeeling >= TIE_LIKED) && WouldShare(psTie->uiWho, uiDwelling))
 			{
-				AddMove(mpcWorld->GetTies()->Get(uiWho, uiTie)->uiWho, BEHAVIOUR_NONE, uiDwelling);
+				AddMove(psTie->uiWho, BEHAVIOUR_NONE, uiDwelling);
 				return;
 			}
 		}

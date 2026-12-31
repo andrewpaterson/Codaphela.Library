@@ -520,16 +520,14 @@ bool CPersonHomes::Borrow(uint16 uiHousehold)
 	SCreatureTie*	psTie;
 	uint16			uiRent;
 	uint16			uiWho;
-	uint8			uiTie;
 
 	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
 	uiRent = mpcWorld->GetHouseholds()->GetDwelling(psHousehold->uiDwelling)->uiRent;
 	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+		for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 		{
-			psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
-			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->iFeeling < TIE_LIKED) || (psTie->uiKind == PTI_Owes) || (psTie->uiKind == CTI_Partner) || (psTie->uiKind == CTI_Family) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetTies()->GetFeeling(psTie->uiWho, uiWho) < TIE_LIKED))
+			if ((psTie->iFeeling < TIE_LIKED) || (psTie->uiKind == PTI_Owes) || (psTie->uiKind == CTI_Partner) || (psTie->uiKind == CTI_Family) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetTies()->GetFeeling(psTie->uiWho, uiWho) < TIE_LIKED))
 			{
 				continue;
 			}
@@ -560,16 +558,14 @@ void CPersonHomes::Repay(uint16 uiHousehold)
 	SCreatureTie*	psTie;
 	uint16			uiRent;
 	uint16			uiWho;
-	uint8			uiTie;
 
 	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
 	uiRent = mpcWorld->GetHouseholds()->GetDwelling(psHousehold->uiDwelling)->uiRent;
 	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
+		for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 		{
-			psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
-			if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->uiKind != PTI_Owes) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))		//They may be leaving the town.
+			if ((psTie->uiKind != PTI_Owes) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))		//They may be leaving the town.
 			{
 				continue;
 			}

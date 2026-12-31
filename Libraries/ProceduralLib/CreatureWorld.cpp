@@ -595,7 +595,6 @@ void CCreatureWorld::FindReaction(uint16 uiWho, SWant* psWant)
 	SCreatureTie*	psTie;
 	SWant			sWant;
 	uint8			uiUrgency;
-	uint8			ui;
 
 	uiUrgency = GetUrgency(uiWho, CN_Safety);
 	if ((uiUrgency < REACT_AT) || IsAsleep(uiWho))
@@ -603,10 +602,9 @@ void CCreatureWorld::FindReaction(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	sWant.Init();
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpTies->GetFirst(uiWho); psTie != NULL; psTie = mpTies->GetNext(uiWho, psTie))
 	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling <= TIE_AVOIDED) && IsNearby(uiWho, psTie->uiWho))
+		if ((psTie->iFeeling <= TIE_AVOIDED) && IsNearby(uiWho, psTie->uiWho))
 		{
 			sWant.Init(CTA_Leave, uiUrgency, ITEM_NONE, BL_Reaction, CN_Safety, psTie->uiWho);
 		}
@@ -681,7 +679,6 @@ void CCreatureWorld::FindCompany(uint16 uiWho, SWant* psWant)
 	SCreatureTie*	psTie;
 	SWant			sWant;
 	uint8			uiUrgency;
-	uint8			ui;
 	int16			iScore;
 	int16			iBest;
 
@@ -692,10 +689,9 @@ void CCreatureWorld::FindCompany(uint16 uiWho, SWant* psWant)
 	}
 	sWant.Init();
 	iBest = 0;
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpTies->GetFirst(uiWho); psTie != NULL; psTie = mpTies->GetNext(uiWho, psTie))
 	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling >= TIE_LIKED) && CanSeekOut(uiWho, psTie->uiWho))
+		if ((psTie->iFeeling >= TIE_LIKED) && CanSeekOut(uiWho, psTie->uiWho))
 		{
 			iScore = (int16)(psTie->iFeeling + ((psTie->uiKind == CTI_Partner) ? PARTNER_FIRST : 0) + Random(0, 40) - GetDistance(uiWho, GetPlace(uiWho), GetPlace(psTie->uiWho)));
 			if (iScore > iBest)
@@ -721,17 +717,15 @@ void CCreatureWorld::FindYoung(uint16 uiWho, SWant* psWant)
 	SCreatureTie*	psTie;
 	SWant			sWant;
 	uint8			uiUrgency;
-	uint8			ui;
 	uint8			uiNeed;
 
 	if ((GetCreature(uiWho)->uiAge <= CAG_Teen) || !IsHome(uiWho))
 	{
 		return;
 	}
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpTies->GetFirst(uiWho); psTie != NULL; psTie = mpTies->GetNext(uiWho, psTie))
 	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || (psTie->uiKind != CTI_Family) || (GetCreature(psTie->uiWho)->uiAge != CAG_Baby))
+		if ((psTie->uiKind != CTI_Family) || (GetCreature(psTie->uiWho)->uiAge != CAG_Baby))
 		{
 			continue;
 		}
@@ -882,13 +876,11 @@ void CCreatureWorld::SetSafety(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
 	uint8			uiLevel;
-	uint8			ui;
 
 	uiLevel = GetPlaceSafety(uiWho);
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpTies->GetFirst(uiWho); psTie != NULL; psTie = mpTies->GetNext(uiWho, psTie))
 	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling <= TIE_AVOIDED) && IsNearby(uiWho, psTie->uiWho))
+		if ((psTie->iFeeling <= TIE_AVOIDED) && IsNearby(uiWho, psTie->uiWho))
 		{
 			uiLevel = LowerNeed(uiLevel, TIE_FEAR);
 		}
@@ -975,13 +967,11 @@ int16 CCreatureWorld::GetLiking(uint16 uiWho, uint32 uiOffer)
 {
 	SCreatureTie*	psTie;
 	int16			iLiking;
-	uint8			ui;
 
 	iLiking = 0;
-	for (ui = 0; ui < TIES_EACH; ui++)
+	for (psTie = mpTies->GetFirst(uiWho); psTie != NULL; psTie = mpTies->GetNext(uiWho, psTie))
 	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->iFeeling <= TIE_AVOIDED) && (GetDistance(uiWho, GetPlace(psTie->uiWho), mpOffers->Get(uiOffer)->sPlace) <= TIE_NEARBY))
+		if ((psTie->iFeeling <= TIE_AVOIDED) && (GetDistance(uiWho, GetPlace(psTie->uiWho), mpOffers->Get(uiOffer)->sPlace) <= TIE_NEARBY))
 		{
 			iLiking = (int16)(iLiking + psTie->iFeeling);
 		}
