@@ -327,12 +327,42 @@ static void TestSentences(void)
 	AssertInt(0, sCase.uiDays);
 	AssertTrue((uiMinutes >= 20 * 60) && (uiMinutes <= 32 * 60));
 	pWorld->mbCell = false;
+	pWorld->GetHouseholdOf(4)->iMoney = 1000;
 	AssertFalse(pWorld->Sentence(&sCase));
+	AssertInt(960, pWorld->GetHouseholdOf(4)->iMoney);		//Fined, as there's nowhere.
+	sCase.uiWho = 0;
+	sCase.uiKind = CK_Defence;
+	pWorld->GetHouseholdOf(0)->iMoney = 1000;
+	AssertFalse(pWorld->Sentence(&sCase));
+	AssertInt(880, pWorld->GetHouseholdOf(0)->iMoney);
 
 	//It's forgotten some weeks after the last.
 	pWorld->SetTime(70, 12 * 60);
 	pWorld->PassCrimes();
 	AssertTrue(pWorld->FindRecord(4) == NULL);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By what was done, a gun that was only shown isn't something that was stolen.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWhyResented(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+
+	pWorld = MakeCrimeWorld(3);
+	pWorld->GetPerson(0)->uiScales = 0;
+	AssertTrue(pWorld->AddCase(4, 0, CK_Gun, true));
+	AssertInt(CTR_Fight, pWorld->GetTies()->Find(0, 4)->uiReason);
+	AssertTrue(pWorld->AddCase(4, 0, CK_Protection, true));
+	AssertInt(PTR_Threatened, pWorld->GetTies()->Find(0, 4)->uiReason);
+	AssertTrue(pWorld->AddCase(4, 0, CK_Theft, true));
+	AssertInt(PTR_Stole, pWorld->GetTies()->Find(0, 4)->uiReason);
+	pWorld->GetPerson(0)->uiScales = SetScaleSide(0, PSC_Honest, SS_Second);
+	AssertFalse(pWorld->AddCase(4, 0, CK_Theft, true));		//There's nobody to tell of it.
 	ORoot()->RemoveAll();
 }
 
@@ -358,12 +388,6 @@ static void TestCrimesDrawn(void)
 		for (uiMinute = 0; uiMinute < MINUTES_IN_DAY; uiMinute++)
 		{
 			pWorld->SetTime(uiDay, uiMinute);
-	pWorld->GetHouseholdOf(4)->iMoney = 1000;
-	AssertFalse(pWorld->Sentence(&sCase));
-	AssertInt(960, pWorld->GetHouseholdOf(4)->iMoney);		//Fined, as there's nowhere.
-	sCase.uiWho = 0;
-	sCase.uiKind = CK_Defence;
-	pWorld->GetHouseholdOf(0)->iMoney = 1000;
 			if (pWorld->IsCrimeDue(CRM_Mugging))
 			{
 				iDrawn++;
@@ -391,9 +415,11 @@ void TestPersonCrime(void)
 
 	TestWhoIsRobbed();
 	TestWhoRobs();
+	TestSharedOut();
 	TestMugging();
 	TestMuggingLeftBe();
 	TestSentences();
+	TestWhyResented();
 	TestCrimesDrawn();
 
 	ORoot()->RemoveAll();
@@ -402,4 +428,3 @@ void TestPersonCrime(void)
 	DataIOKill();
 	TestStatistics();
 }
-	TestSharedOut();

@@ -68,6 +68,7 @@ const char* const gaszPersonDuties[] =
 	"somebody's robbing them",
 	"somebody's gone off with something",
 	"somebody they're fond of is in prison",
+	"there's a fight",
 	"there's little to eat",
 	"the bin's full",
 	"there's nothing clean",

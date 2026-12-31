@@ -81,6 +81,7 @@ enum EPersonTieReason
 	PTR_Gift,
 	PTR_Kept,		//What was lent.
 	PTR_SameWay,	//They go the same way day after day.
+	PTR_Threatened,	//Until they paid.
 	PTR_End,
 };
 
@@ -119,6 +120,7 @@ enum EPersonDuty
 	PDU_Robbed,		//Somebody's robbing them.
 	PDU_Thief,		//Somebody's gone off with something that they mind.
 	PDU_Prison,		//Somebody they're fond of is in prison.
+	PDU_Fight,		//One's begun, or is about to.
 	PDU_Chore,		//EPersonChore, from here on.
 };
 
@@ -929,9 +931,9 @@ protected:
 	void				TellUnseen(uint16 uiBy, uint16 uiFrom);
 	uint8				AddRecord(uint16 uiWho, uint8 uiCase);
 	bool				Sentence(SCase* psCase);
+	void				Fine(uint16 uiWho, uint16 uiFine);
 	void				ForgetCrimes(uint16 uiWho);
 
-	void				Fine(uint16 uiWho, uint16 uiFine);
 	void				PassStolen(void);
 	uint32				FindUnderCoat(uint32 uiShelf);
 	bool				TakeUnpaid(SCrime* psCrime);

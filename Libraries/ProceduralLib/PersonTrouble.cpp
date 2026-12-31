@@ -320,6 +320,26 @@ void CPersonWorld::Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The reason that whoever it was done to, or who saw it, would give.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint8 GetWhyResented(uint8 uiKind)
+{
+	switch (uiKind)
+	{
+	case CK_Fight:
+	case CK_Wounding:
+	case CK_Killing:
+	case CK_Gun:
+	case CK_Defence:		return CTR_Fight;
+	case CK_Protection:		return PTR_Threatened;
+	default:				return PTR_Stole;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whoever it was done to thinks the worse of them if they noticed, and whoever else saw
 // it a little.  One of the two tells the police, unless they're crooked themselves or
 // fond of who did it.  False if nobody will.
@@ -328,20 +348,22 @@ void CPersonWorld::Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason
 bool CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed)
 {
 	uint16	uiWitness;
+	uint8	uiWhy;
 
 	if ((uiKind == CK_Fight) && HasCaseAgainst(uiAgainst, uiWho))
 	{
 		return false;		//They only stood up to whoever robbed them.
 	}
 	TroubleAt(GetPlace(uiWho), uiKind);
+	uiWhy = GetWhyResented(uiKind);
 	uiWitness = FindWitness(uiWho, uiAgainst);
 	if (bNoticed)
 	{
-		Resent(uiAgainst, uiWho, (int8)((uiKind != CK_Fight) ? STEAL_RESENTED : FIGHT_RESENTED), (uint8)((uiKind != CK_Fight) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
+		Resent(uiAgainst, uiWho, (int8)((uiWhy == CTR_Fight) ? FIGHT_RESENTED : STEAL_RESENTED), uiWhy);
 	}
 	if (uiWitness != BEHAVIOUR_NONE)
 	{
-		Resent(uiWitness, uiWho, SEEN_RESENTED, (uint8)((uiKind != CK_Fight) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
+		Resent(uiWitness, uiWho, SEEN_RESENTED, uiWhy);
 	}
 	return AddReport(uiWho, uiAgainst, uiKind, (uint16)((bNoticed && (GetScaleSide(GetPerson(uiAgainst)->uiScales, PSC_Honest) != SS_Second)) ? uiAgainst : uiWitness));
 }

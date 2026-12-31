@@ -239,7 +239,7 @@ void CPersonWeapons::TakeAim(uint16 uiWho, uint16 uiAt)
 	{
 		return;
 	}
-	sWant.Init(PTA_Aim, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Chance, uiAt);
+	sWant.Init(PTA_Aim, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, uiAt);
 	if (mpcWorld->GetSteps()->BreakIn(mpcWorld, uiWho, &sWant))
 	{
 		mpcWorld->GetSteps()->Begin(mpcWorld, uiWho, &sWant);
