@@ -98,6 +98,7 @@ public:
 	void				Init(void);
 	void				Class(void) override;
 	void				Free(void) override;
+	bool				Load(CObjectReader* pcFile) override;
 
 	void				Generate(CMeshEditor* pcMeshEditor) override;
 	bool				UsesSurroundings(void) override;
@@ -112,6 +113,7 @@ public:
 	CStems*				GetStems(void);
 
 protected:
+	void				InitGrown(void);
 	int32				GetWoodSettings(float64* pafDest);  //How many there are.
 	virtual const SMeshGrown*	GetGrown(void) =0;
 	virtual void		GetGrowthSettings(SGrowth* psGrowth) =0;

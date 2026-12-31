@@ -57,9 +57,17 @@ void CMeshGenerator::Class(void)
 {
 	CMeshSourceModifier::Class();
 	U_Float64Array(mafSettings, MESH_GENERATOR_SETTINGS);
-	U_Bool(mbCoarse);
+	U_Unknown(bool, mbCoarse);
 	U_Pointer(mpiStop);
-	M_Pointer(mpSurroundings);
+	M_TransientPointer(mpSurroundings);
+}
+
+
+bool CMeshGenerator::Load(CObjectReader* pcFile)
+{
+	ReturnOnFalse(CMeshSourceModifier::Load(pcFile));
+	mbCoarse = false;
+	return true;
 }
 
 

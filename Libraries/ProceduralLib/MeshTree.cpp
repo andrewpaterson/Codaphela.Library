@@ -114,7 +114,7 @@ void CMeshTree::Class(void)
 {
 	CMeshGrown::Class();
 	M_Class();
-	M_Pointer(mpSolid);
+	M_TransientPointer(mpSolid);
 }
 
 

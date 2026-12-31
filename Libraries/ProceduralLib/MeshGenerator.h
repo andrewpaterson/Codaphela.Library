@@ -85,13 +85,14 @@ class CMeshGenerator : public CMeshSourceModifier
 CONSTRUCTABLE(CMeshGenerator);
 protected:
 	float64				mafSettings[MESH_GENERATOR_SETTINGS];  //In the table's order, 0 past the last.
-	bool				mbCoarse;
+	bool				mbCoarse;  //Not saved.
 	int32*				mpiStop;  //Not zero to stop early; NULL for never.  Not saved.
 	Ptr<CSurroundings>	mpSurroundings;  //NULL for none.  Not saved.
 
 public:
 	void				Init(void);
 	void				Class(void) override;
+	bool				Load(CObjectReader* pcFile) override;
 
 	int					ExpectedFaceChunkSize(void) override;
 	int					ExpectedCornerChunkSize(void) override;
