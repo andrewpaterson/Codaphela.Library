@@ -28,8 +28,8 @@ static void PutInside(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiDays)
 	sCase.uiKind = CK_Burglary;
 	sCase.uiDays = uiDays;
 	sCase.sPlace.Init(TEST_PRISON_ALONG, 0);
-	pcWorld->GoInside(&sCase);
-	AssertTrue(pcWorld->IsInPrison(uiWho));
+	pcWorld->GetPrison()->GoInside(&sCase);
+	AssertTrue(pcWorld->GetPrison()->IsIn(uiWho));
 	AssertTrue(pcWorld->IsLockedUp(uiWho));
 }
 
@@ -81,14 +81,14 @@ static void TestInPrison(void)
 	AssertTrue(pWorld->Catch(PRISON_FRIEND, PRISON_WHO));
 	uiDays = pWorld->GetCase(0)->uiDays;
 	AssertTrue((uiDays >= 3) && (uiDays <= 6));
-	AssertFalse(pWorld->IsInPrison(PRISON_WHO));
-	for (i = 0; (i < 200) && !pWorld->IsInPrison(PRISON_WHO); i++)
+	AssertFalse(pWorld->GetPrison()->IsIn(PRISON_WHO));
+	for (i = 0; (i < 200) && !pWorld->GetPrison()->IsIn(PRISON_WHO); i++)
 	{
 		PassMinute(&pWorld);
 	}
-	AssertTrue(pWorld->IsInPrison(PRISON_WHO));
+	AssertTrue(pWorld->GetPrison()->IsIn(PRISON_WHO));
 	AssertInt(0, pWorld->NumCases());
-	AssertInt(1, (int)pWorld->NumPrisoners());
+	AssertInt(1, (int)pWorld->GetPrison()->Num());
 	AssertInt(TEST_PRISON_ALONG, pWorld->GetPlace(PRISON_WHO).uiLow);
 	AssertInt(PDR_Prisoner, pWorld->GetPerson(PRISON_WHO)->uiDress);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(PRISON_WHO)->uiPost);
@@ -107,12 +107,12 @@ static void TestInPrison(void)
 	AssertTrue(aiMinutes[PTA_InPrisonCell] > 570);
 	AssertInt(MINUTES_IN_DAY, aiMinutes[PTA_PrisonSleep] + aiMinutes[PTA_PrisonEat] + aiMinutes[PTA_PrisonYard] + aiMinutes[PTA_InPrisonCell]);
 
-	for (i = 0; (i < 7 * MINUTES_IN_DAY) && pWorld->IsInPrison(PRISON_WHO); i++)
+	for (i = 0; (i < 7 * MINUTES_IN_DAY) && pWorld->GetPrison()->IsIn(PRISON_WHO); i++)
 	{
 		PassMinute(&pWorld);
 	}
 	AssertInt(1 + uiDays, pWorld->GetDay());
-	AssertInt(0, (int)pWorld->NumPrisoners());
+	AssertInt(0, (int)pWorld->GetPrison()->Num());
 	AssertInt(PDR_Street, pWorld->GetPerson(PRISON_WHO)->uiDress);
 	for (i = 0; (i < 600) && !pWorld->IsHome(PRISON_WHO); i++)
 	{
@@ -149,20 +149,20 @@ static void TestFetchedToPrison(void)
 	for (i = 0; i < 240; i++)
 	{
 		PassMinute(&pWorld);
-		AssertFalse(pWorld->IsInPrison(PRISON_WHO));
+		AssertFalse(pWorld->GetPrison()->IsIn(PRISON_WHO));
 	}
 	AssertTrue(pWorld->IsLockedUp(PRISON_WHO));
 	AssertInt(TEST_CELL_ALONG, pWorld->GetPlace(PRISON_WHO).uiLow);
 
 	pWorld->muiFetcher = PRISON_FRIEND;
-	for (i = 0; (i < 240) && !pWorld->IsInPrison(PRISON_WHO); i++)
+	for (i = 0; (i < 240) && !pWorld->GetPrison()->IsIn(PRISON_WHO); i++)
 	{
 		PassMinute(&pWorld);
 		pWorld->muiFetcher = (pWorld->FindCaseOf(PRISON_WHO, CS_Caught) == NULL) || (pWorld->FindCaseOf(PRISON_WHO, CS_Caught)->uiMove == CM_Waits) ? PRISON_FRIEND : BEHAVIOUR_NONE;
 	}
-	AssertTrue(pWorld->IsInPrison(PRISON_WHO));
+	AssertTrue(pWorld->GetPrison()->IsIn(PRISON_WHO));
 	AssertInt(TEST_PRISON_ALONG, pWorld->GetPlace(PRISON_WHO).uiLow);
-	AssertTrue(pWorld->FindPrisoner(PRISON_WHO)->uiOut >= pWorld->GetDay() + 2);
+	AssertTrue(pWorld->GetPrison()->Find(PRISON_WHO)->uiOut >= pWorld->GetDay() + 2);
 	ORoot()->RemoveAll();
 }
 
@@ -194,7 +194,7 @@ static void TestVisited(void)
 	for (i = 0; i < 9 * MINUTES_IN_DAY; i++)
 	{
 		PassMinute(&pWorld);
-		psPrisoner = pWorld->FindPrisoner(PRISON_WHO);
+		psPrisoner = pWorld->GetPrison()->Find(PRISON_WHO);
 		AssertNotNull(psPrisoner);
 		bVisitor = psPrisoner->uiVisitor == PRISON_FRIEND;
 		AssertTrue(bVisitor || (psPrisoner->uiVisitor == BEHAVIOUR_NONE));
@@ -224,28 +224,28 @@ static void TestChildrenLeft(void)
 	pWorld->SetTime(1, 7 * 60);
 	uiHome = pWorld->GetPerson(PRISON_FATHER)->uiHousehold;
 	uiFriends = pWorld->GetPerson(PRISON_WHO)->uiHousehold;
-	AssertTrue(pWorld->MayGoToPrison(PRISON_MOTHER));
+	AssertTrue(pWorld->GetPrison()->MayGo(PRISON_MOTHER));
 	PutInside(&pWorld, PRISON_MOTHER, 9);
-	AssertInt(0, (int)pWorld->NumLeftChildren());
+	AssertInt(0, (int)pWorld->GetPrison()->NumLeftChildren());
 	AssertInt(uiHome, pWorld->GetPerson(PRISON_CHILD)->uiHousehold);
 
 	//There's nobody else that they know.
-	AssertFalse(pWorld->MayGoToPrison(PRISON_FATHER));
+	AssertFalse(pWorld->GetPrison()->MayGo(PRISON_FATHER));
 	pWorld->GetTies()->Add(PRISON_CHILD, PRISON_WHO, PTI_Friend, 40, CTR_TimeTogether, 0);
-	AssertTrue(pWorld->MayGoToPrison(PRISON_FATHER));
+	AssertTrue(pWorld->GetPrison()->MayGo(PRISON_FATHER));
 	PutInside(&pWorld, PRISON_FATHER, 3);
-	AssertInt(2, (int)pWorld->NumLeftChildren());
+	AssertInt(2, (int)pWorld->GetPrison()->NumLeftChildren());
 	AssertInt(uiFriends, pWorld->GetPerson(PRISON_CHILD)->uiHousehold);
 	AssertInt(uiFriends, pWorld->GetPerson(PRISON_BABY)->uiHousehold);
 	AssertInt(2, pWorld->GetHouseholds()->Get(uiHome)->uiPeople);
 	AssertInt(3, pWorld->GetHouseholds()->Get(uiFriends)->uiPeople);
 
-	for (i = 0; (i < 5 * MINUTES_IN_DAY) && pWorld->IsInPrison(PRISON_FATHER); i++)
+	for (i = 0; (i < 5 * MINUTES_IN_DAY) && pWorld->GetPrison()->IsIn(PRISON_FATHER); i++)
 	{
 		PassMinute(&pWorld);
 	}
-	AssertTrue(pWorld->IsInPrison(PRISON_MOTHER));
-	AssertInt(0, (int)pWorld->NumLeftChildren());
+	AssertTrue(pWorld->GetPrison()->IsIn(PRISON_MOTHER));
+	AssertInt(0, (int)pWorld->GetPrison()->NumLeftChildren());
 	AssertInt(uiHome, pWorld->GetPerson(PRISON_CHILD)->uiHousehold);
 	AssertInt(uiHome, pWorld->GetPerson(PRISON_BABY)->uiHousehold);
 	AssertInt(4, pWorld->GetHouseholds()->Get(uiHome)->uiPeople);

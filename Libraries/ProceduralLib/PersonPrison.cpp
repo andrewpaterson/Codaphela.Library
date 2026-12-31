@@ -68,14 +68,49 @@ static const SPrisonHours	gasPrisonHours[] =
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonPrison::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masPrisoners.Init();
+	masLeftChildren.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonPrison::Kill(void)
+{
+	masLeftChildren.Kill();
+	masPrisoners.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonPrison::Write(CFileWriter* pcFile) { return masPrisoners.Write(pcFile) && masLeftChildren.Write(pcFile); }
+bool CPersonPrison::Read(CFileReader* pcFile) { return masPrisoners.Read(pcFile) && masLeftChildren.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Those in the prison, in no order.
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumPrisoners(void) const { return masPrisoners.NumElements(); }
-SPrisoner* CPersonWorld::GetPrisoner(size uiPrisoner) { return masPrisoners.Get(uiPrisoner); }
-size CPersonWorld::NumLeftChildren(void) const { return masLeftChildren.NumElements(); }
-SLeftChild* CPersonWorld::GetLeftChild(size uiChild) { return masLeftChildren.Get(uiChild); }
-bool CPersonWorld::IsInPrison(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho) & CMK_Prison) != 0; }
+size CPersonPrison::Num(void) const { return masPrisoners.NumElements(); }
+SPrisoner* CPersonPrison::Get(size uiPrisoner) { return masPrisoners.Get(uiPrisoner); }
+size CPersonPrison::NumLeftChildren(void) const { return masLeftChildren.NumElements(); }
+SLeftChild* CPersonPrison::GetLeftChild(size uiChild) { return masLeftChildren.Get(uiChild); }
+bool CPersonPrison::IsIn(uint16 uiWho) { return mpcWorld->IsCrimeMarked(uiWho, CMK_Prison); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -83,11 +118,11 @@ bool CPersonWorld::IsInPrison(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho)
 // NULL if they aren't in it.
 //
 //////////////////////////////////////////////////////////////////////////
-SPrisoner* CPersonWorld::FindPrisoner(uint16 uiWho)
+SPrisoner* CPersonPrison::Find(uint16 uiWho)
 {
 	size	ui;
 
-	if (!IsInPrison(uiWho))
+	if (!IsIn(uiWho))
 	{
 		return NULL;
 	}
@@ -107,11 +142,11 @@ SPrisoner* CPersonWorld::FindPrisoner(uint16 uiWho)
 // Whom somebody's to see there today, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SPrisoner* CPersonWorld::FindVisited(uint16 uiWho)
+SPrisoner* CPersonPrison::FindVisited(uint16 uiWho)
 {
 	size	ui;
 
-	if ((*mauiCrimeMarks.Get(uiWho) & CMK_Visits) == 0)
+	if (!mpcWorld->IsCrimeMarked(uiWho, CMK_Visits))
 	{
 		return NULL;
 	}
@@ -131,7 +166,7 @@ SPrisoner* CPersonWorld::FindVisited(uint16 uiWho)
 // Whether they've got to where the two of them talk.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsAtBooth(uint16 uiWho, uint16 uiTask) { return (uiWho != BEHAVIOUR_NONE) && (mpSteps->Get(uiWho)->sWant.uiTask == uiTask) && (mpSteps->Get(uiWho)->uiStep > 0); }
+bool CPersonPrison::IsAtBooth(uint16 uiWho, uint16 uiTask) { return (uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == uiTask) && (mpcWorld->GetSteps()->Get(uiWho)->uiStep > 0); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -139,20 +174,20 @@ bool CPersonWorld::IsAtBooth(uint16 uiWho, uint16 uiTask) { return (uiWho != BEH
 // What they're to do now: they've no say in it.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetPrisonTask(SPrisoner* psPrisoner)
+uint16 CPersonPrison::GetTask(SPrisoner* psPrisoner)
 {
 	const SPrisonHours*	psHours;
 	size				ui;
 
-	if ((psPrisoner->uiVisitor != BEHAVIOUR_NONE) && (mpSteps->Get(psPrisoner->uiVisitor)->sWant.uiTask == PTA_VisitPrison) &&
-		(IsAtBooth(psPrisoner->uiVisitor, PTA_VisitPrison) || (muiMinute + VISIT_FETCHED >= psPrisoner->uiVisitAt)))
+	if ((psPrisoner->uiVisitor != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(psPrisoner->uiVisitor)->sWant.uiTask == PTA_VisitPrison) &&
+		(IsAtBooth(psPrisoner->uiVisitor, PTA_VisitPrison) || (mpcWorld->GetMinuteOfDay() + VISIT_FETCHED >= psPrisoner->uiVisitAt)))
 	{
 		return PTA_PrisonVisited;
 	}
 	for (ui = 0; ui < sizeof(gasPrisonHours) / sizeof(gasPrisonHours[0]); ui++)
 	{
 		psHours = &gasPrisonHours[ui];
-		if ((muiMinute >= psHours->uiFrom) && (muiMinute < psHours->uiTo) && ((psHours->uiSitting == SITTINGS) || (psHours->uiSitting == psPrisoner->uiWho % SITTINGS)))
+		if ((mpcWorld->GetMinuteOfDay() >= psHours->uiFrom) && (mpcWorld->GetMinuteOfDay() < psHours->uiTo) && ((psHours->uiSitting == SITTINGS) || (psHours->uiSitting == psPrisoner->uiWho % SITTINGS)))
 		{
 			return psHours->uiTask;
 		}
@@ -166,18 +201,18 @@ uint16 CPersonWorld::GetPrisonTask(SPrisoner* psPrisoner)
 // Whether whoever's in prison, or comes to see somebody there, has done with what they're at.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsEnoughInPrison(uint16 uiWho)
+bool CPersonPrison::IsEnough(uint16 uiWho)
 {
 	SPrisoner*	psPrisoner;
 	uint16		uiTask;
 
-	uiTask = mpSteps->Get(uiWho)->sWant.uiTask;
+	uiTask = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask;
 	if (uiTask == PTA_VisitPrison)
 	{
-		return (FindVisited(uiWho) == NULL) || IsAtBooth(GetThem(uiWho), PTA_PrisonVisited);
+		return (FindVisited(uiWho) == NULL) || IsAtBooth(mpcWorld->GetThem(uiWho), PTA_PrisonVisited);
 	}
-	psPrisoner = FindPrisoner(uiWho);
-	return (psPrisoner == NULL) || (GetPrisonTask(psPrisoner) != uiTask);
+	psPrisoner = Find(uiWho);
+	return (psPrisoner == NULL) || (GetTask(psPrisoner) != uiTask);
 }
 
 
@@ -186,19 +221,19 @@ bool CPersonWorld::IsEnoughInPrison(uint16 uiWho)
 // Whether the children of somebody's home would have nobody grown there without them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::LeavesChildren(uint16 uiWho)
+bool CPersonPrison::LeavesChildren(uint16 uiWho)
 {
 	uint16	uiOther;
 	bool	bChildren;
 
 	bChildren = false;
-	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+	for (uiOther = mpcWorld->GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpcWorld->GetHouseholds()->GetNext(uiOther))
 	{
-		if (GetCreature(uiOther)->uiAge < CAG_Grown)
+		if (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown)
 		{
 			bChildren = true;
 		}
-		else if ((uiOther != uiWho) && !IsInPrison(uiOther))
+		else if ((uiOther != uiWho) && !IsIn(uiOther))
 		{
 			return false;
 		}
@@ -212,7 +247,7 @@ bool CPersonWorld::LeavesChildren(uint16 uiWho)
 // Nobody's sent there who'd leave children with nobody to go to.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayGoToPrison(uint16 uiWho) { return (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !LeavesChildren(uiWho) || (FindClosest(GetPerson(uiWho)->uiHousehold, uiWho) != BEHAVIOUR_NONE); }
+bool CPersonPrison::MayGo(uint16 uiWho) { return (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !LeavesChildren(uiWho) || (mpcWorld->FindClosest(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho) != BEHAVIOUR_NONE); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -220,25 +255,25 @@ bool CPersonWorld::MayGoToPrison(uint16 uiWho) { return (GetPerson(uiWho)->uiHou
 // They've come to the end of the way there.  Their work's somebody else's, and their children go to somebody.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::GoInside(SCase* psCase)
+void CPersonPrison::GoInside(SCase* psCase)
 {
 	SPrisoner	sPrisoner;
 
 	sPrisoner.sBunk = psCase->sPlace;
 	sPrisoner.uiWho = psCase->uiWho;
-	sPrisoner.uiFrom = muiDay;
-	sPrisoner.uiOut = (uint16)(muiDay + psCase->uiDays);
+	sPrisoner.uiFrom = mpcWorld->GetDay();
+	sPrisoner.uiOut = (uint16)(mpcWorld->GetDay() + psCase->uiDays);
 	sPrisoner.uiVisitor = BEHAVIOUR_NONE;
-	sPrisoner.uiVisited = muiDay;
+	sPrisoner.uiVisited = mpcWorld->GetDay();
 	sPrisoner.uiKind = psCase->uiKind;
 	sPrisoner.uiBooth = 0;
 	sPrisoner.uiVisitAt = 0;
 	masPrisoners.Add(&sPrisoner);
-	*mauiCrimeMarks.Get(sPrisoner.uiWho) |= CMK_Prison;
-	LosePost(sPrisoner.uiWho);
-	DressFor(sPrisoner.uiWho, PDR_Prisoner);
+	mpcWorld->MarkCrime(sPrisoner.uiWho, CMK_Prison);
+	mpcWorld->LosePost(sPrisoner.uiWho);
+	mpcWorld->DressFor(sPrisoner.uiWho, PDR_Prisoner);
 	SendChildren(sPrisoner.uiWho);
-	Decide(sPrisoner.uiWho);
+	mpcWorld->Decide(sPrisoner.uiWho);
 }
 
 
@@ -248,7 +283,7 @@ void CPersonWorld::GoInside(SCase* psCase)
 // is still theirs to come back to.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::SendChildren(uint16 uiWho)
+void CPersonPrison::SendChildren(uint16 uiWho)
 {
 	SLeftChild	sLeft;
 	uint16		uiGuardian;
@@ -256,28 +291,28 @@ void CPersonWorld::SendChildren(uint16 uiWho)
 	uint16		uiChild;
 	uint16		uiNext;
 
-	if ((GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !LeavesChildren(uiWho))
+	if ((mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !LeavesChildren(uiWho))
 	{
 		return;
 	}
-	uiGuardian = FindClosest(GetPerson(uiWho)->uiHousehold, uiWho);
+	uiGuardian = mpcWorld->FindClosest(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho);
 	if (uiGuardian == BEHAVIOUR_NONE)
 	{
 		return;
 	}
-	sLeft.uiHousehold = GetPerson(uiWho)->uiHousehold;
-	uiTo = GetPerson(uiGuardian)->uiHousehold;
-	for (uiChild = mpHouseholds->Get(sLeft.uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = uiNext)
+	sLeft.uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
+	uiTo = mpcWorld->GetPerson(uiGuardian)->uiHousehold;
+	for (uiChild = mpcWorld->GetHouseholds()->Get(sLeft.uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = uiNext)
 	{
-		uiNext = mpHouseholds->GetNext(uiChild);
-		if (GetCreature(uiChild)->uiAge < CAG_Grown)
+		uiNext = mpcWorld->GetHouseholds()->GetNext(uiChild);
+		if (mpcWorld->GetCreature(uiChild)->uiAge < CAG_Grown)
 		{
 			sLeft.uiChild = uiChild;
 			masLeftChildren.Add(&sLeft);
 			TakeChildTo(uiChild, uiTo);
 		}
 	}
-	AddFamily(uiGuardian);
+	mpcWorld->AddFamily(uiGuardian);
 	SettleBoth(sLeft.uiHousehold, uiTo);
 }
 
@@ -287,11 +322,11 @@ void CPersonWorld::SendChildren(uint16 uiWho)
 // What they had in their pocket stays, with the rest of what the home has.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::TakeChildTo(uint16 uiChild, uint16 uiHousehold)
+void CPersonPrison::TakeChildTo(uint16 uiChild, uint16 uiHousehold)
 {
-	ForgetMove(uiChild);
-	mpHouseholds->SetPocket(uiChild, 0);
-	ChangeHome(uiChild, uiHousehold);
+	mpcWorld->ForgetMove(uiChild);
+	mpcWorld->GetHouseholds()->SetPocket(uiChild, 0);
+	mpcWorld->ChangeHome(uiChild, uiHousehold);
 }
 
 
@@ -300,14 +335,14 @@ void CPersonWorld::TakeChildTo(uint16 uiChild, uint16 uiHousehold)
 // Children have gone from one to the other.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::SettleBoth(uint16 uiFrom, uint16 uiTo)
+void CPersonPrison::SettleBoth(uint16 uiFrom, uint16 uiTo)
 {
-	mpHouseholds->FitCash(uiFrom);
-	Settle(uiFrom);
-	Settle(uiTo);
-	BringBabies(uiTo);
-	LearnWays(uiFrom);
-	LearnWays(uiTo);
+	mpcWorld->GetHouseholds()->FitCash(uiFrom);
+	mpcWorld->Settle(uiFrom);
+	mpcWorld->Settle(uiTo);
+	mpcWorld->BringBabies(uiTo);
+	mpcWorld->LearnWays(uiFrom);
+	mpcWorld->LearnWays(uiTo);
 }
 
 
@@ -316,7 +351,7 @@ void CPersonWorld::SettleBoth(uint16 uiFrom, uint16 uiTo)
 // They come back to whoever's out again, if there's still a bed there for each.  If not they stay where they are, for good.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FetchChildren(uint16 uiHousehold)
+void CPersonPrison::FetchChildren(uint16 uiHousehold)
 {
 	SHousehold*	psHousehold;
 	SLeftChild	sLeft;
@@ -324,8 +359,8 @@ void CPersonWorld::FetchChildren(uint16 uiHousehold)
 	size		ui;
 	int32		iBeds;
 
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	iBeds = (psHousehold->uiDwelling != BEHAVIOUR_NONE) ? (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiBeds - psHousehold->uiPeople : -1;
+	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
+	iBeds = (psHousehold->uiDwelling != BEHAVIOUR_NONE) ? (int32)mpcWorld->GetHouseholds()->GetDwelling(psHousehold->uiDwelling)->uiBeds - psHousehold->uiPeople : -1;
 	for (ui = 0; ui < masLeftChildren.NumElements(); ui++)
 	{
 		iBeds -= (masLeftChildren.Get(ui)->uiHousehold == uiHousehold) ? 1 : 0;
@@ -338,8 +373,8 @@ void CPersonWorld::FetchChildren(uint16 uiHousehold)
 			continue;
 		}
 		masLeftChildren.RemoveAt(ui - 1);
-		uiFrom = GetPerson(sLeft.uiChild)->uiHousehold;
-		if ((iBeds >= 0) && (uiFrom != BEHAVIOUR_NONE) && (GetCreature(sLeft.uiChild)->uiAge < CAG_Grown))
+		uiFrom = mpcWorld->GetPerson(sLeft.uiChild)->uiHousehold;
+		if ((iBeds >= 0) && (uiFrom != BEHAVIOUR_NONE) && (mpcWorld->GetCreature(sLeft.uiChild)->uiAge < CAG_Grown))
 		{
 			TakeChildTo(sLeft.uiChild, uiHousehold);
 			SettleBoth(uiFrom, uiHousehold);
@@ -353,19 +388,19 @@ void CPersonWorld::FetchChildren(uint16 uiHousehold)
 // They've served their time, and go home in what anybody wears.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LetOut(size uiPrisoner)
+void CPersonPrison::LetOut(size uiPrisoner)
 {
 	uint16	uiWho;
 
 	uiWho = masPrisoners.Get(uiPrisoner)->uiWho;
 	masPrisoners.RemoveAt(uiPrisoner);
-	*mauiCrimeMarks.Get(uiWho) &= (uint8)~CMK_Prison;
-	DressFor(uiWho, GetStreetDress(uiWho));
-	if (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
+	mpcWorld->UnmarkCrime(uiWho, CMK_Prison);
+	mpcWorld->DressFor(uiWho, mpcWorld->GetStreetDress(uiWho));
+	if (mpcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
 	{
-		FetchChildren(GetPerson(uiWho)->uiHousehold);
+		FetchChildren(mpcWorld->GetPerson(uiWho)->uiHousehold);
 	}
-	Decide(uiWho);
+	mpcWorld->Decide(uiWho);
 }
 
 
@@ -374,7 +409,7 @@ void CPersonWorld::LetOut(size uiPrisoner)
 // Whoever's closest to them of those who could come today, or BEHAVIOUR_NONE.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindVisitor(SPrisoner* psPrisoner)
+uint16 CPersonPrison::FindVisitor(SPrisoner* psPrisoner)
 {
 	SCreatureTie*	psTie;
 	uint16			uiBest;
@@ -387,14 +422,14 @@ uint16 CPersonWorld::FindVisitor(SPrisoner* psPrisoner)
 	iBest = TIE_LIKED - 1;
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
-		psTie = mpTies->Get(psPrisoner->uiWho, ui);
+		psTie = mpcWorld->GetTies()->Get(psPrisoner->uiWho, ui);
 		uiOther = psTie->uiWho;
-		if ((uiOther == BEHAVIOUR_NONE) || (GetCreature(uiOther)->uiAge < CAG_Grown) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiUnwell != 0) || (GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) ||
-			IsLockedUp(uiOther) || (FindVisited(uiOther) != NULL) || (mpTies->GetFeeling(uiOther, psPrisoner->uiWho) < 0))
+		if ((uiOther == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiUnwell != 0) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) ||
+			mpcWorld->IsLockedUp(uiOther) || (FindVisited(uiOther) != NULL) || (mpcWorld->GetTies()->GetFeeling(uiOther, psPrisoner->uiWho) < 0))
 		{
 			continue;
 		}
-		if (IsDue(uiOther, VISIT_FROM - PRISON_ROUND) || IsDue(uiOther, VISIT_TO - PRISON_ROUND) || (GetDistance(uiOther, GetCreature(uiOther)->sHome, psPrisoner->sBunk) > VISIT_FAR))
+		if (mpcWorld->IsDue(uiOther, VISIT_FROM - PRISON_ROUND) || mpcWorld->IsDue(uiOther, VISIT_TO - PRISON_ROUND) || (mpcWorld->GetDistance(uiOther, mpcWorld->GetCreature(uiOther)->sHome, psPrisoner->sBunk) > VISIT_FAR))
 		{
 			continue;
 		}
@@ -414,7 +449,7 @@ uint16 CPersonWorld::FindVisitor(SPrisoner* psPrisoner)
 // How many can be talked at in the prison at once, by the town.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::NumBooths(void) { return 2; }
+uint8 CPersonPrison::NumBooths(void) { return 2; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -422,7 +457,7 @@ uint8 CPersonWorld::NumBooths(void) { return 2; }
 // One, and when, that nobody else is to have today.  False if they're all somebody's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindBooth(SPrisoner* psPrisoner)
+bool CPersonPrison::FindBooth(SPrisoner* psPrisoner)
 {
 	SPrisoner*	psOther;
 	size		ui;
@@ -457,7 +492,7 @@ bool CPersonWorld::FindBooth(SPrisoner* psPrisoner)
 // Once a minute.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassPrison(void)
+void CPersonPrison::Pass(void)
 {
 	SPrisoner*	psPrisoner;
 	uint16		uiVisitor;
@@ -466,28 +501,28 @@ void CPersonWorld::PassPrison(void)
 	for (ui = masPrisoners.NumElements(); ui > 0; ui--)
 	{
 		psPrisoner = masPrisoners.Get(ui - 1);
-		if (((int16)(muiDay - psPrisoner->uiOut) >= 0) && (muiMinute >= LET_OUT + psPrisoner->uiWho % 60))
+		if (((int16)(mpcWorld->GetDay() - psPrisoner->uiOut) >= 0) && (mpcWorld->GetMinuteOfDay() >= LET_OUT + psPrisoner->uiWho % 60))
 		{
 			LetOut(ui - 1);
 			continue;
 		}
-		if ((psPrisoner->uiVisitor != BEHAVIOUR_NONE) && (muiMinute >= VISIT_TO))
+		if ((psPrisoner->uiVisitor != BEHAVIOUR_NONE) && (mpcWorld->GetMinuteOfDay() >= VISIT_TO))
 		{
 			uiVisitor = psPrisoner->uiVisitor;
 			psPrisoner->uiVisitor = BEHAVIOUR_NONE;
-			if (mpSteps->Get(uiVisitor)->sWant.uiTask == PTA_VisitPrison)
+			if (mpcWorld->GetSteps()->Get(uiVisitor)->sWant.uiTask == PTA_VisitPrison)
 			{
-				mpSteps->Drop(this, uiVisitor);		//It was farther than they thought, or they've talked until now.
+				mpcWorld->GetSteps()->Drop(mpcWorld, uiVisitor);		//It was farther than they thought, or they've talked until now.
 			}
 		}
-		if (muiMinute == PRISON_ROUND + psPrisoner->uiWho % 60)
+		if (mpcWorld->GetMinuteOfDay() == PRISON_ROUND + psPrisoner->uiWho % 60)
 		{
 			SendChildren(psPrisoner->uiWho);
-			uiVisitor = ((uint16)(muiDay - psPrisoner->uiVisited) >= VISIT_EACH) ? FindVisitor(psPrisoner) : (uint16)BEHAVIOUR_NONE;
+			uiVisitor = ((uint16)(mpcWorld->GetDay() - psPrisoner->uiVisited) >= VISIT_EACH) ? FindVisitor(psPrisoner) : (uint16)BEHAVIOUR_NONE;
 			if ((uiVisitor != BEHAVIOUR_NONE) && FindBooth(psPrisoner))
 			{
 				psPrisoner->uiVisitor = uiVisitor;
-				*mauiCrimeMarks.Get(uiVisitor) |= CMK_Visits;
+				mpcWorld->MarkCrime(uiVisitor, CMK_Visits);
 			}
 		}
 	}
@@ -499,13 +534,13 @@ void CPersonWorld::PassPrison(void)
 // Whoever's to see somebody there goes in time for it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindPrisonVisit(uint16 uiWho, SWant* psWant)
+void CPersonPrison::FindVisit(uint16 uiWho, SWant* psWant)
 {
 	SPrisoner*	psPrisoner;
 	SWant		sWant;
 
 	psPrisoner = FindVisited(uiWho);
-	if ((psPrisoner == NULL) || (muiMinute >= VISIT_TO) || (muiMinute + GetDistance(uiWho, GetPlace(uiWho), psPrisoner->sBunk) < psPrisoner->uiVisitAt) || !IsFreeToGo(uiWho))
+	if ((psPrisoner == NULL) || (mpcWorld->GetMinuteOfDay() >= VISIT_TO) || (mpcWorld->GetMinuteOfDay() + mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), psPrisoner->sBunk) < psPrisoner->uiVisitAt) || !mpcWorld->IsFreeToGo(uiWho))
 	{
 		return;
 	}
@@ -519,7 +554,7 @@ void CPersonWorld::FindPrisonVisit(uint16 uiWho, SWant* psWant)
 // They've talked, if whoever they came for was there.  They're a little closer for it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::EndVisit(uint16 uiWho)
+bool CPersonPrison::EndVisit(uint16 uiWho)
 {
 	SPrisoner*	psPrisoner;
 
@@ -530,9 +565,9 @@ bool CPersonWorld::EndVisit(uint16 uiWho)
 	}
 	if (IsAtBooth(psPrisoner->uiWho, PTA_PrisonVisited))
 	{
-		mpTies->Change(uiWho, psPrisoner->uiWho, VISIT_FEELING, CTR_TimeTogether, muiDay);
-		mpTies->Change(psPrisoner->uiWho, uiWho, VISIT_FEELING, CTR_TimeTogether, muiDay);
-		psPrisoner->uiVisited = muiDay;
+		mpcWorld->GetTies()->Change(uiWho, psPrisoner->uiWho, VISIT_FEELING, CTR_TimeTogether, mpcWorld->GetDay());
+		mpcWorld->GetTies()->Change(psPrisoner->uiWho, uiWho, VISIT_FEELING, CTR_TimeTogether, mpcWorld->GetDay());
+		psPrisoner->uiVisited = mpcWorld->GetDay();
 	}
 	psPrisoner->uiVisitor = BEHAVIOUR_NONE;
 	return true;
@@ -544,7 +579,7 @@ bool CPersonWorld::EndVisit(uint16 uiWho)
 // Somebody's dead, or has left the town for good.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetPrison(uint16 uiWho)
+void CPersonPrison::Forget(uint16 uiWho)
 {
 	size	ui;
 
@@ -574,7 +609,7 @@ void CPersonWorld::ForgetPrison(uint16 uiWho)
 // There's no such household any more for children to come back to.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetLeftHome(uint16 uiHousehold)
+void CPersonPrison::ForgetLeftHome(uint16 uiHousehold)
 {
 	size	ui;
 

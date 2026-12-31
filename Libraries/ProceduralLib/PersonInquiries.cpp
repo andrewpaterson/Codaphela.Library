@@ -223,7 +223,7 @@ bool CPersonInquiries::Ask(uint16 uiDetective)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonInquiries::IsOver(SInquiry* psInquiry)
 {
-	return ((uint16)(mpcWorld->GetDay() - psInquiry->uiDay) >= ASKS_DAYS) || (mpcWorld->GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || mpcWorld->IsInPrison(psInquiry->uiWho) || (mpcWorld->FindCaseOf(psInquiry->uiWho, CS_Caught) != NULL);
+	return ((uint16)(mpcWorld->GetDay() - psInquiry->uiDay) >= ASKS_DAYS) || (mpcWorld->GetCreature(psInquiry->uiWho)->uiLife >= CLF_Dead) || mpcWorld->GetPrison()->IsIn(psInquiry->uiWho) || (mpcWorld->FindCaseOf(psInquiry->uiWho, CS_Caught) != NULL);
 }
 
 

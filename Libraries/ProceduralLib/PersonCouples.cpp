@@ -851,7 +851,7 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	HandOver(uiFrom, uiTo, iSharers);
 	if (psFrom->uiPeople == 0)
 	{
-		ForgetLeftHome(uiFrom);
+		GetPrison()->ForgetLeftHome(uiFrom);
 		mpHouseholds->Close(uiFrom);
 	}
 	else

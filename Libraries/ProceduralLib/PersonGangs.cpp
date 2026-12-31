@@ -94,7 +94,7 @@ int32 CPersonWorld::CountGang(uint8 uiGang)
 	iIn = 0;
 	for (uiWho = 0; uiWho < NumWhos(); uiWho++)
 	{
-		iIn += ((GetGangOf(uiWho) == uiGang) && !IsInPrison(uiWho)) ? 1 : 0;
+		iIn += ((GetGangOf(uiWho) == uiGang) && !GetPrison()->IsIn(uiWho)) ? 1 : 0;
 	}
 	return iIn;
 }
@@ -123,7 +123,7 @@ bool CPersonWorld::MayJoinGang(uint16 uiWho, uint8)
 
 	psCreature = GetCreature(uiWho);
 	psPerson = GetPerson(uiWho);
-	return (psCreature->uiAge == CAG_Grown) && (psCreature->uiLife == CLF_Well) && (psPerson->uiHousehold != BEHAVIOUR_NONE) && (GetGangOf(uiWho) == GANG_NONE) && !IsInPrison(uiWho) &&
+	return (psCreature->uiAge == CAG_Grown) && (psCreature->uiLife == CLF_Well) && (psPerson->uiHousehold != BEHAVIOUR_NONE) && (GetGangOf(uiWho) == GANG_NONE) && !GetPrison()->IsIn(uiWho) &&
 		(GetScaleSide(psPerson->uiScales, PSC_Honest) != SS_First) && ((psPerson->uiPost == BEHAVIOUR_NONE) || !IsNeededWork(GetPost(psPerson->uiPost)->uiDress));
 }
 
@@ -231,7 +231,7 @@ void CPersonWorld::ChooseLeader(uint8 uiGang)
 	GetGang(uiGang)->uiLeader = BEHAVIOUR_NONE;
 	for (uiWho = 0; uiWho < NumWhos(); uiWho++)
 	{
-		if ((GetGangOf(uiWho) != uiGang) || IsInPrison(uiWho) || (GetCreature(uiWho)->uiLife == CLF_Dead))
+		if ((GetGangOf(uiWho) != uiGang) || GetPrison()->IsIn(uiWho) || (GetCreature(uiWho)->uiLife == CLF_Dead))
 		{
 			continue;
 		}
@@ -298,7 +298,7 @@ void CPersonWorld::PayGang(uint8 uiGang)
 	iEach = ((psGang->uiKind != GK_Free) || (iEach > GetGangWage(uiGang))) ? GetGangWage(uiGang) : iEach;
 	for (uiWho = 0; (iEach > 0) && (uiWho < NumWhos()); uiWho++)
 	{
-		if ((GetGangOf(uiWho) == uiGang) && (psGang->iMoney >= iEach) && !IsInPrison(uiWho))
+		if ((GetGangOf(uiWho) == uiGang) && (psGang->iMoney >= iEach) && !GetPrison()->IsIn(uiWho))
 		{
 			psGang->iMoney -= iEach;
 			EarnCash(uiWho, (uint16)iEach, MW_Person);
@@ -330,7 +330,7 @@ void CPersonWorld::PassGangs(void)
 			JoinGang(uiWho, uiGang);
 		}
 	}
-	if ((GetGang(uiGang)->uiLeader == BEHAVIOUR_NONE) || IsInPrison(GetGang(uiGang)->uiLeader))
+	if ((GetGang(uiGang)->uiLeader == BEHAVIOUR_NONE) || GetPrison()->IsIn(GetGang(uiGang)->uiLeader))
 	{
 		ChooseLeader(uiGang);
 	}

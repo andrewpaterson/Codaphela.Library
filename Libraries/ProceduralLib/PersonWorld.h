@@ -27,6 +27,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonHurt.h"
 #include "PersonInquiries.h"
 #include "PersonLending.h"
+#include "PersonPrison.h"
 #include "PersonTasks.h"
 
 
@@ -484,33 +485,6 @@ DATA_OF_FIXED_WIDTH(SCrimeRecord, 6);
 #define CMK_Awake		0x80	//They were held up in their own home, and sleep badly.
 
 
-//Somebody who's in prison, from when they've got there.
-struct SPrisoner
-{
-	SPlace	sBunk;
-	uint16	uiWho;
-	uint16	uiFrom;			//The day they came, and
-	uint16	uiOut;			//the day they're let go.
-	uint16	uiVisitor;		//Who's to see them today, or BEHAVIOUR_NONE.
-	uint16	uiVisited;		//The day that somebody last did, or that they came.
-	uint16	uiVisitAt;		//The minute of the day that they're to talk from.
-	uint8	uiKind;			//What they did, an ECaseKind.
-	uint8	uiBooth;		//Which they talk at.
-};
-
-DATA_OF_FIXED_WIDTH(SPrisoner, 18);
-
-
-//Somebody not grown who lives with others while there's nobody at home but who's in prison.
-struct SLeftChild
-{
-	uint16	uiChild;
-	uint16	uiHousehold;	//That they come back to.
-};
-
-DATA_OF_FIXED_WIDTH(SLeftChild, 4);
-
-
 #define POLICE_STRENGTH		255		//Enough over the last to break in on it.
 
 #define PENSION				260		//A week, for each who's old.
@@ -753,8 +727,6 @@ protected:
 	CArrayTemplate<SRobbed>		masRobbed;
 	CArrayTemplate<SCrimeRecord>	masRecords;
 	CArrayTemplate<SStolenThing>	masStolen;
-	CArrayTemplate<SPrisoner>	masPrisoners;
-	CArrayTemplate<SLeftChild>	masLeftChildren;
 	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
 	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
 	CArrayTemplate<SGang>		masGangs;
@@ -768,6 +740,7 @@ protected:
 	CPersonLending*				mpcLending;
 	CPersonInquiries*			mpcInquiries;
 	CPersonFights*				mpcFights;
+	CPersonPrison*				mpcPrison;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -783,6 +756,7 @@ public:
 	CPersonLending*		GetLending(void);
 	CPersonInquiries*	GetInquiries(void);
 	CPersonFights*		GetFights(void);
+	CPersonPrison*		GetPrison(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -807,7 +781,6 @@ public:
 	bool				IsWorking(uint16 uiWho);
 	uint16				GetHeld(uint16 uiWho);
 	bool				IsLockedUp(uint16 uiWho);
-	size				NumPrisoners(void) const;
 	size				NumGangs(void) const;
 	SGang*				GetGang(size uiGang);
 	uint8				GetGangOf(uint16 uiWho);
@@ -820,14 +793,6 @@ public:
 	void				ChooseLeader(uint8 uiGang);
 	uint32				GetGangStanding(uint16 uiWho);
 	uint16				FindRecruit(uint8 uiGang);
-	SPrisoner*			GetPrisoner(size uiPrisoner);
-	bool				IsInPrison(uint16 uiWho);
-	SPrisoner*			FindPrisoner(uint16 uiWho);
-	SPrisoner*			FindVisited(uint16 uiWho);
-	size				NumLeftChildren(void) const;
-	SLeftChild*			GetLeftChild(size uiChild);
-	bool				MayGoToPrison(uint16 uiWho);
-	void				GoInside(SCase* psCase);
 	uint8				NumCases(void);
 	bool				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
@@ -894,7 +859,6 @@ public:
 	void				DropCase(SCase* psCase);
 	void				AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind);
 	virtual bool		FindCell(uint16 uiWho, SPlace* psDest, bool bPrison);
-	virtual uint8		NumBooths(void);
 	virtual bool		FindCrime(SCrime* psDest);
 	virtual bool		MayBeRobbed(uint16 uiWho);
 	virtual void		SlipAway(uint16 uiWho, uint16 uiFrom);
@@ -1065,6 +1029,14 @@ public:
 	void				TakeAim(uint16 uiWho, uint16 uiAt);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);
 	bool				IsAngryAtIt(uint16 uiWho);
+	void				ForgetMove(uint16 uiWho);
+	void				ChangeHome(uint16 uiWho, uint16 uiHousehold);
+	void				BringBabies(uint16 uiHousehold);
+	void				AddFamily(uint16 uiWho);
+	bool				IsCrimeMarked(uint16 uiWho, uint8 uiMark);
+	void				MarkCrime(uint16 uiWho, uint8 uiMark);
+	void				UnmarkCrime(uint16 uiWho, uint8 uiMark);
+	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
 
 protected:
 	virtual void		NewTopics(void);
@@ -1110,7 +1082,6 @@ protected:
 	void				LetBed(uint16 uiHousehold);
 	bool				WouldShare(uint16 uiWho, uint16 uiDwelling);
 	void				AddMove(uint16 uiWho, uint16 uiWith, uint16 uiDwelling);
-	void				ForgetMove(uint16 uiWho);
 	void				FindMoving(uint16 uiWho, SWant* psWant);
 	void				PassMove(uint16 uiWho);
 	bool				Pack(uint16 uiWho);
@@ -1118,10 +1089,7 @@ protected:
 	int32				GetShare(uint16 uiWho);
 	int32				CountSharers(uint16 uiWho);
 	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
-	void				ChangeHome(uint16 uiWho, uint16 uiHousehold);
-	void				BringBabies(uint16 uiHousehold);
 	void				MeetFlatmates(uint16 uiWho);
-	void				AddFamily(uint16 uiWho);
 
 	void				FindDuty(uint16 uiWho, SWant* psWant);
 	void				FindMeal(uint16 uiWho, SWant* psWant);
@@ -1263,22 +1231,6 @@ protected:
 	uint8				AddRecord(uint16 uiWho, uint8 uiCase);
 	bool				Sentence(SCase* psCase);
 	void				ForgetCrimes(uint16 uiWho);
-	bool				IsAtBooth(uint16 uiWho, uint16 uiTask);
-	uint16				GetPrisonTask(SPrisoner* psPrisoner);
-	bool				IsEnoughInPrison(uint16 uiWho);
-	bool				LeavesChildren(uint16 uiWho);
-	void				SendChildren(uint16 uiWho);
-	void				TakeChildTo(uint16 uiChild, uint16 uiHousehold);
-	void				SettleBoth(uint16 uiFrom, uint16 uiTo);
-	void				FetchChildren(uint16 uiHousehold);
-	void				LetOut(size uiPrisoner);
-	uint16				FindVisitor(SPrisoner* psPrisoner);
-	bool				FindBooth(SPrisoner* psPrisoner);
-	void				PassPrison(void);
-	void				FindPrisonVisit(uint16 uiWho, SWant* psWant);
-	bool				EndVisit(uint16 uiWho);
-	void				ForgetPrison(uint16 uiWho);
-	void				ForgetLeftHome(uint16 uiHousehold);
 
 	void				PassStolen(void);
 	void				DropStolen(uint32 uiItem);
@@ -1335,7 +1287,6 @@ protected:
 	void				PutAwayCarried(uint16 uiWho);
 	void				GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir);
 	void				EndHousehold(uint16 uiHousehold, uint16 uiInto);
-	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
 	int16				GetClosenessTo(uint16 uiHousehold, uint16 uiWho);
 	void				FindGuardian(uint16 uiHousehold, uint16 uiDead);
 	void				SendAway(uint16 uiHousehold);

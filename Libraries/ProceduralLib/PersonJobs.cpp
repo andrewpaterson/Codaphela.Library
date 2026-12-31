@@ -175,7 +175,7 @@ SJob* CPersonWorld::FindJobOf(uint16 uiWho)
 {
 	size	ui;
 
-	if ((*mauiCrimeMarks.Get(uiWho) & CMK_Job) == 0)
+	if (!IsCrimeMarked(uiWho, CMK_Job))
 	{
 		return NULL;
 	}
@@ -301,7 +301,7 @@ void CPersonWorld::MarkCrew(SJob* psJob)
 	{
 		if (psJob->asHands[ui].uiWho != BEHAVIOUR_NONE)
 		{
-			*mauiCrimeMarks.Get(psJob->asHands[ui].uiWho) |= CMK_Job;
+			MarkCrime(psJob->asHands[ui].uiWho, CMK_Job);
 			Decide(psJob->asHands[ui].uiWho);
 		}
 	}
@@ -432,7 +432,7 @@ bool CPersonWorld::PassWatch(SJob* psJob)
 	{
 		if (psJob->asHands[ui].uiWho != BEHAVIOUR_NONE)
 		{
-			*mauiCrimeMarks.Get(psJob->asHands[ui].uiWho) &= (uint8)~CMK_Job;		//They're asked with the others.
+			UnmarkCrime(psJob->asHands[ui].uiWho, CMK_Job);		//They're asked with the others.
 			psJob->asHands[ui].uiWho = BEHAVIOUR_NONE;
 		}
 	}
@@ -797,4 +797,4 @@ void CPersonWorld::ForgetJobs(uint16 uiWho)
 // Whether they were held up in their own home not long ago, and lie awake for it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::SleepsBadly(uint16 uiWho) { return (*mauiCrimeMarks.Get(uiWho) & CMK_Awake) != 0; }
+bool CPersonWorld::SleepsBadly(uint16 uiWho) { return IsCrimeMarked(uiWho, CMK_Awake); }

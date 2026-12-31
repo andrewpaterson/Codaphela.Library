@@ -130,7 +130,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 		ForgetInCase(ui - 1, uiWho);
 	}
 	ForgetCrimes(uiWho);
-	ForgetPrison(uiWho);
+	GetPrison()->Forget(uiWho);
 	LeaveBehind(uiWho);
 	LeaveGang(uiWho);
 	GetInquiries()->Forget(uiWho);
@@ -404,7 +404,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	SellHome(uiHousehold);
-	ForgetLeftHome(uiHousehold);
+	GetPrison()->ForgetLeftHome(uiHousehold);
 	if (uiInto != BEHAVIOUR_NONE)
 	{
 		AddThingHolders(uiInto);
@@ -473,7 +473,7 @@ uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
 	uint8			ui;
 
 	uiBest = FindHeir(uiDead);
-	if ((uiBest != BEHAVIOUR_NONE) && (IsInPrison(uiBest) || (GetPerson(uiBest)->uiHousehold == uiHousehold)))
+	if ((uiBest != BEHAVIOUR_NONE) && (GetPrison()->IsIn(uiBest) || (GetPerson(uiBest)->uiHousehold == uiHousehold)))
 	{
 		uiBest = BEHAVIOUR_NONE;
 	}
@@ -484,7 +484,7 @@ uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
 		{
 			psTie = mpTies->Get(uiChild, ui);
 			uiOther = psTie->uiWho;
-			if ((uiOther == BEHAVIOUR_NONE) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge < CAG_Grown) || (GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (GetPerson(uiOther)->uiHousehold == uiHousehold) || IsInPrison(uiOther))
+			if ((uiOther == BEHAVIOUR_NONE) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge < CAG_Grown) || (GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (GetPerson(uiOther)->uiHousehold == uiHousehold) || GetPrison()->IsIn(uiOther))
 			{
 				continue;
 			}

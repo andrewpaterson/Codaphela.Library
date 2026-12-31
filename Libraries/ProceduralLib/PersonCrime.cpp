@@ -226,12 +226,12 @@ void CPersonWorld::MarkCrimes(void)
 		psRobbed = masRobbed.Get(ui);
 		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None) && (psRobbed->uiNotices == 0)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
 	}
-	for (ui = 0; ui < masPrisoners.NumElements(); ui++)
+	for (ui = 0; ui < GetPrison()->Num(); ui++)
 	{
-		*mauiCrimeMarks.Get(masPrisoners.Get(ui)->uiWho) |= CMK_Prison;
-		if (masPrisoners.Get(ui)->uiVisitor != BEHAVIOUR_NONE)
+		*mauiCrimeMarks.Get(GetPrison()->Get(ui)->uiWho) |= CMK_Prison;
+		if (GetPrison()->Get(ui)->uiVisitor != BEHAVIOUR_NONE)
 		{
-			*mauiCrimeMarks.Get(masPrisoners.Get(ui)->uiVisitor) |= CMK_Visits;
+			*mauiCrimeMarks.Get(GetPrison()->Get(ui)->uiVisitor) |= CMK_Visits;
 		}
 	}
 	for (ui = 0; ui < masStolen.NumElements(); ui++)
@@ -242,6 +242,16 @@ void CPersonWorld::MarkCrimes(void)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What there is about somebody, by CMK_..., without looking through it all.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsCrimeMarked(uint16 uiWho, uint8 uiMark) { return (*mauiCrimeMarks.Get(uiWho) & uiMark) != 0; }
+void CPersonWorld::MarkCrime(uint16 uiWho, uint8 uiMark) { *mauiCrimeMarks.Get(uiWho) |= uiMark; }
+void CPersonWorld::UnmarkCrime(uint16 uiWho, uint8 uiMark) { *mauiCrimeMarks.Get(uiWho) &= (uint8)~uiMark; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -473,7 +483,7 @@ bool CPersonWorld::IsBusyWithLaw(uint16 uiWho)
 			return true;
 		}
 	}
-	return IsInPrison(uiWho);
+	return GetPrison()->IsIn(uiWho);
 }
 
 
@@ -889,7 +899,7 @@ bool CPersonWorld::Sentence(SCase* psCase)
 	{
 		return false;
 	}
-	if ((psSentence->uiDaysMost != 0) && MayGoToPrison(psCase->uiWho) && FindCell(psCase->uiWho, &psCase->sPlace, true))
+	if ((psSentence->uiDaysMost != 0) && GetPrison()->MayGo(psCase->uiWho) && FindCell(psCase->uiWho, &psCase->sPlace, true))
 	{
 		psCase->uiDays = (uint16)Random(psSentence->uiDaysLeast, psSentence->uiDaysMost);
 		uiMinutes = PRISON_WAY_MOST;		//The rest of it's counted from when they're there.

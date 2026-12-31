@@ -84,7 +84,7 @@ SCase* CPersonWorld::FindCaseOf(uint16 uiWho, uint8 uiState)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsLockedUp(uint16 uiWho)
 {
-	return IsInPrison(uiWho) || ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpSteps->Get(uiWho)->uiStep > BEHELD_ON_WAY));
+	return GetPrison()->IsIn(uiWho) || ((mpSteps->Get(uiWho)->sWant.uiTask == PTA_BeHeld) && (mpSteps->Get(uiWho)->uiStep > BEHELD_ON_WAY));
 }
 
 
@@ -101,10 +101,10 @@ bool CPersonWorld::FindPolice(uint16 uiWho, SWant* psWant)
 	SCase*		psCase;
 	uint8		ui;
 
-	psPrisoner = FindPrisoner(uiWho);
+	psPrisoner = GetPrison()->Find(uiWho);
 	if (psPrisoner != NULL)
 	{
-		psWant->Init(GetPrisonTask(psPrisoner), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psPrisoner->uiVisitor);
+		psWant->Init(GetPrison()->GetTask(psPrisoner), POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psPrisoner->uiVisitor);
 		return true;
 	}
 	for (ui = 0; ui < NumCases(); ui++)
@@ -662,10 +662,10 @@ void CPersonWorld::PassCases(void)
 		{
 			sCase = *psCase;
 			masCases.RemoveAt(ui);
-			GoInside(&sCase);
+			GetPrison()->GoInside(&sCase);
 			continue;
 		}
-		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && ((FindCaseOf(psCase->uiWho, CS_Caught) != NULL) || IsInPrison(psCase->uiWho)))
+		if (((psCase->uiState == CS_Told) || (psCase->uiState == CS_Sent)) && ((FindCaseOf(psCase->uiWho, CS_Caught) != NULL) || GetPrison()->IsIn(psCase->uiWho)))
 		{
 			AddRecord(psCase->uiWho, psCase->uiKind);
 			masCases.RemoveAt(ui);
