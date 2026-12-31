@@ -360,9 +360,9 @@ void CPersonFights::Settle(SFight* psFight, uint8 uiEnd)
 //////////////////////////////////////////////////////////////////////////
 void CPersonFights::Win(uint16 uiWho, uint16 uiWorse)
 {
-	if (mpcWorld->IsRivals(mpcWorld->GetGangs()->GetOf(uiWho), mpcWorld->GetGangs()->GetOf(uiWorse)))
+	if (mpcWorld->GetFeuds()->IsRivals(mpcWorld->GetGangs()->GetOf(uiWho), mpcWorld->GetGangs()->GetOf(uiWorse)))
 	{
-		mpcWorld->GangWon(mpcWorld->GetGangs()->GetOf(uiWho), mpcWorld->GetGangs()->GetOf(uiWorse));
+		mpcWorld->GetFeuds()->Won(mpcWorld->GetGangs()->GetOf(uiWho), mpcWorld->GetGangs()->GetOf(uiWorse));
 	}
 }
 

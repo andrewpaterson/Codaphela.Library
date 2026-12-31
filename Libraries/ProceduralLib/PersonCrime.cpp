@@ -645,7 +645,7 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 	case PAC_Protection:
 		return AskProtection(psCrime);
 	case PAC_Avenge:
-		return Avenge(psCrime, uiWho);
+		return GetFeuds()->Avenge(psCrime, uiWho);
 	case PAC_LeaveCar:
 		psCrime->uiState = CRS_Away;
 		return true;

@@ -59,10 +59,49 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumFeuds(void) const { return masFeuds.NumElements(); }
-SFeud* CPersonWorld::GetFeud(size uiFeud) { return masFeuds.Get(uiFeud); }
-size CPersonWorld::NumOwed(void) const { return masOwed.NumElements(); }
-SOwed* CPersonWorld::GetOwed(size uiOwed) { return masOwed.Get(uiOwed); }
+void CPersonFeuds::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	mauiFaced.Init();
+	masFeuds.Init();
+	masOwed.Init();
+	mauiFaced.GrowToAtLeastNumElements(pcWorld->NumWhos());
+	mauiFaced.Zero();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonFeuds::Kill(void)
+{
+	masOwed.Kill();
+	masFeuds.Kill();
+	mauiFaced.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonFeuds::Write(CFileWriter* pcFile) { return mauiFaced.Write(pcFile) && masFeuds.Write(pcFile) && masOwed.Write(pcFile); }
+bool CPersonFeuds::Read(CFileReader* pcFile) { return mauiFaced.Read(pcFile) && masFeuds.Read(pcFile) && masOwed.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CPersonFeuds::Num(void) const { return masFeuds.NumElements(); }
+SFeud* CPersonFeuds::Get(size uiFeud) { return masFeuds.Get(uiFeud); }
+size CPersonFeuds::NumOwed(void) const { return masOwed.NumElements(); }
+SOwed* CPersonFeuds::GetOwed(size uiOwed) { return masOwed.Get(uiOwed); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -70,7 +109,7 @@ SOwed* CPersonWorld::GetOwed(size uiOwed) { return masOwed.Get(uiOwed); }
 // The number of whoever owns it or is paid by it, from 1, or 0.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetGangSide(uint8 uiGang) { return (uint16)((GetGangs()->Get(uiGang)->uiKind == GK_Free) ? GetGangs()->Get(uiGang)->uiPays : GetGangs()->Get(uiGang)->uiFrom + 1); }
+uint16 CPersonFeuds::GetSide(uint8 uiGang) { return (uint16)((mpcWorld->GetGangs()->Get(uiGang)->uiKind == GK_Free) ? mpcWorld->GetGangs()->Get(uiGang)->uiPays : mpcWorld->GetGangs()->Get(uiGang)->uiFrom + 1); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -78,13 +117,13 @@ uint16 CPersonWorld::GetGangSide(uint8 uiGang) { return (uint16)((GetGangs()->Ge
 // Those who run a family fight nobody themselves, and gangs of one family leave each other alone.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsRivals(uint8 uiGang, uint8 uiOther)
+bool CPersonFeuds::IsRivals(uint8 uiGang, uint8 uiOther)
 {
-	if ((uiGang == GANG_NONE) || (uiOther == GANG_NONE) || (uiGang == uiOther) || (GetGangs()->Get(uiGang)->uiKind == GK_Family) || (GetGangs()->Get(uiOther)->uiKind == GK_Family))
+	if ((uiGang == GANG_NONE) || (uiOther == GANG_NONE) || (uiGang == uiOther) || (mpcWorld->GetGangs()->Get(uiGang)->uiKind == GK_Family) || (mpcWorld->GetGangs()->Get(uiOther)->uiKind == GK_Family))
 	{
 		return false;
 	}
-	return (GetGangSide(uiGang) == 0) || (GetGangSide(uiGang) != GetGangSide(uiOther));
+	return (GetSide(uiGang) == 0) || (GetSide(uiGang) != GetSide(uiOther));
 }
 
 
@@ -93,7 +132,7 @@ bool CPersonWorld::IsRivals(uint8 uiGang, uint8 uiOther)
 // NULL if they've nothing against each other.
 //
 //////////////////////////////////////////////////////////////////////////
-SFeud* CPersonWorld::FindFeud(uint8 uiGang, uint8 uiOther)
+SFeud* CPersonFeuds::Find(uint8 uiGang, uint8 uiOther)
 {
 	SFeud*	psFeud;
 	size	ui;
@@ -115,11 +154,11 @@ SFeud* CPersonWorld::FindFeud(uint8 uiGang, uint8 uiOther)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::GetHeat(uint8 uiGang, uint8 uiOther)
+uint8 CPersonFeuds::GetHeat(uint8 uiGang, uint8 uiOther)
 {
 	SFeud*	psFeud;
 
-	psFeud = FindFeud(uiGang, uiOther);
+	psFeud = Find(uiGang, uiOther);
 	return (uint8)((psFeud != NULL) ? psFeud->uiHeat : 0);
 }
 
@@ -129,7 +168,7 @@ uint8 CPersonWorld::GetHeat(uint8 uiGang, uint8 uiOther)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddHeat(uint8 uiGang, uint8 uiOther, uint8 uiBy)
+void CPersonFeuds::AddHeat(uint8 uiGang, uint8 uiOther, uint8 uiBy)
 {
 	SFeud*	psFeud;
 	SFeud	sFeud;
@@ -138,7 +177,7 @@ void CPersonWorld::AddHeat(uint8 uiGang, uint8 uiOther, uint8 uiBy)
 	{
 		return;
 	}
-	psFeud = FindFeud(uiGang, uiOther);
+	psFeud = Find(uiGang, uiOther);
 	if (psFeud == NULL)
 	{
 		sFeud.uiOne = uiGang;
@@ -158,14 +197,14 @@ void CPersonWorld::AddHeat(uint8 uiGang, uint8 uiOther, uint8 uiBy)
 // Two gangs leave it at that, and nobody owes anything.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::EndFeud(uint8 uiGang, uint8 uiOther)
+void CPersonFeuds::End(uint8 uiGang, uint8 uiOther)
 {
 	SOwed*	psOwed;
 	size	ui;
 
 	for (ui = masFeuds.NumElements(); ui > 0; ui--)
 	{
-		if (masFeuds.Get(ui - 1) == FindFeud(uiGang, uiOther))
+		if (masFeuds.Get(ui - 1) == Find(uiGang, uiOther))
 		{
 			masFeuds.RemoveAt(ui - 1);
 		}
@@ -187,10 +226,10 @@ void CPersonWorld::EndFeud(uint8 uiGang, uint8 uiOther)
 // was killed and who sees to it.  A town says.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsFaceToFace(uint16 uiWho, uint16 uiOther) { return !IsHome(uiWho) && !IsHome(uiOther) && IsNearby(uiWho, uiOther); }
-void CPersonWorld::Glare(uint16, uint16) {}
-void CPersonWorld::GangWon(uint8, uint8) {}
-bool CPersonWorld::FindRevenge(SOwed*, SCrime*) { return false; }
+bool CPersonFeuds::IsFaceToFace(uint16 uiWho, uint16 uiOther) { return !mpcWorld->IsHome(uiWho) && !mpcWorld->IsHome(uiOther) && mpcWorld->IsNearby(uiWho, uiOther); }
+void CPersonFeuds::Glare(uint16, uint16) {}
+void CPersonFeuds::Won(uint8, uint8) {}
+bool CPersonFeuds::FindRevenge(SOwed*, SCrime*) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -199,7 +238,7 @@ bool CPersonWorld::FindRevenge(SOwed*, SCrime*) { return false; }
 // most of a day, and nothing gets worse then.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FaceOff(uint16 uiWho, uint16 uiOther)
+void CPersonFeuds::FaceOff(uint16 uiWho, uint16 uiOther)
 {
 	uint16	uiShoved;
 	uint8	uiGang;
@@ -208,34 +247,34 @@ void CPersonWorld::FaceOff(uint16 uiWho, uint16 uiOther)
 	int32	iLevel;
 	bool	bLow;
 
-	uiGang = GetGangs()->GetOf(uiWho);
-	uiTheirs = GetGangs()->GetOf(uiOther);
-	psFeud = FindFeud(uiGang, uiTheirs);
-	bLow = (psFeud != NULL) && (psFeud->uiFights != 0) && ((uint16)(muiNow - psFeud->uiFought) < LIES_LOW);
-	*mauiFaced.Get(uiWho) = muiNow;
-	*mauiFaced.Get(uiOther) = muiNow;
-	iLevel = GetHeat(uiGang, uiTheirs) + Random(0, FACE_CHANCE) + (((GetGangs()->Get(uiGang)->uiKind == GK_Free) || (GetGangs()->Get(uiTheirs)->uiKind == GK_Free)) ? FACE_FREE : 0);
+	uiGang = mpcWorld->GetGangs()->GetOf(uiWho);
+	uiTheirs = mpcWorld->GetGangs()->GetOf(uiOther);
+	psFeud = Find(uiGang, uiTheirs);
+	bLow = (psFeud != NULL) && (psFeud->uiFights != 0) && ((uint16)(mpcWorld->GetNow() - psFeud->uiFought) < LIES_LOW);
+	*mauiFaced.Get(uiWho) = mpcWorld->GetNow();
+	*mauiFaced.Get(uiOther) = mpcWorld->GetNow();
+	iLevel = GetHeat(uiGang, uiTheirs) + mpcWorld->Random(0, FACE_CHANCE) + (((mpcWorld->GetGangs()->Get(uiGang)->uiKind == GK_Free) || (mpcWorld->GetGangs()->Get(uiTheirs)->uiKind == GK_Free)) ? FACE_FREE : 0);
 	Glare(uiWho, uiOther);
 	if (iLevel < SHOVES_FROM)
 	{
 		AddHeat(uiGang, uiTheirs, bLow ? 0 : HEAT_STARE);
 		return;
 	}
-	Resent(uiWho, uiOther, FIGHT_RESENTED, CTR_Fight);
-	if (!bLow && (iLevel >= FIGHTS_FROM) && GetFights()->Start(uiWho, uiOther))
+	mpcWorld->Resent(uiWho, uiOther, FIGHT_RESENTED, CTR_Fight);
+	if (!bLow && (iLevel >= FIGHTS_FROM) && mpcWorld->GetFights()->Start(uiWho, uiOther))
 	{
 		AddHeat(uiGang, uiTheirs, HEAT_FIGHT);
-		psFeud = FindFeud(uiGang, uiTheirs);
+		psFeud = Find(uiGang, uiTheirs);
 		psFeud->uiFights = (uint8)((psFeud->uiFights < 255) ? psFeud->uiFights + 1 : 255);
-		psFeud->uiFought = muiNow;
+		psFeud->uiFought = mpcWorld->GetNow();
 		JoinIn(uiWho, uiOther);
 		return;
 	}
 	AddHeat(uiGang, uiTheirs, bLow ? 0 : HEAT_SHOVE);
-	uiShoved = HasNerve(uiOther) ? uiWho : uiOther;
-	if (!HasNerve(uiShoved) && (Random(0, 99) < SHOVED_RUNS))
+	uiShoved = mpcWorld->HasNerve(uiOther) ? uiWho : uiOther;
+	if (!mpcWorld->HasNerve(uiShoved) && (mpcWorld->Random(0, 99) < SHOVED_RUNS))
 	{
-		RunFrom(uiShoved, (uiShoved == uiWho) ? uiOther : uiWho);
+		mpcWorld->RunFrom(uiShoved, (uiShoved == uiWho) ? uiOther : uiWho);
 	}
 }
 
@@ -245,7 +284,7 @@ void CPersonWorld::FaceOff(uint16 uiWho, uint16 uiOther)
 // Others of each side who are there go for each other, two at a time.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::JoinIn(uint16 uiWho, uint16 uiOther)
+void CPersonFeuds::JoinIn(uint16 uiWho, uint16 uiOther)
 {
 	uint16	uiMine;
 	uint16	uiTheirs;
@@ -253,24 +292,24 @@ void CPersonWorld::JoinIn(uint16 uiWho, uint16 uiOther)
 
 	iJoined = 0;
 	uiTheirs = 0;
-	for (uiMine = 0; (uiMine < NumWhos()) && (iJoined < JOINS_MOST); uiMine++)
+	for (uiMine = 0; (uiMine < mpcWorld->NumWhos()) && (iJoined < JOINS_MOST); uiMine++)
 	{
-		if ((GetGangs()->GetOf(uiMine) != GetGangs()->GetOf(uiWho)) || (uiMine == uiWho) || !MayFight(uiMine) || !IsFaceToFace(uiMine, uiWho))
+		if ((mpcWorld->GetGangs()->GetOf(uiMine) != mpcWorld->GetGangs()->GetOf(uiWho)) || (uiMine == uiWho) || !mpcWorld->MayFight(uiMine) || !IsFaceToFace(uiMine, uiWho))
 		{
 			continue;
 		}
-		while ((uiTheirs < NumWhos()) && ((GetGangs()->GetOf(uiTheirs) != GetGangs()->GetOf(uiOther)) || (uiTheirs == uiOther) || !MayFight(uiTheirs) || !IsFaceToFace(uiTheirs, uiOther)))
+		while ((uiTheirs < mpcWorld->NumWhos()) && ((mpcWorld->GetGangs()->GetOf(uiTheirs) != mpcWorld->GetGangs()->GetOf(uiOther)) || (uiTheirs == uiOther) || !mpcWorld->MayFight(uiTheirs) || !IsFaceToFace(uiTheirs, uiOther)))
 		{
 			uiTheirs++;
 		}
-		if (uiTheirs == NumWhos())
+		if (uiTheirs == mpcWorld->NumWhos())
 		{
 			return;
 		}
-		if (GetFights()->Start(uiMine, uiTheirs))
+		if (mpcWorld->GetFights()->Start(uiMine, uiTheirs))
 		{
-			*mauiFaced.Get(uiMine) = muiNow;
-			*mauiFaced.Get(uiTheirs) = muiNow;
+			*mauiFaced.Get(uiMine) = mpcWorld->GetNow();
+			*mauiFaced.Get(uiTheirs) = mpcWorld->GetNow();
 			iJoined++;
 		}
 		uiTheirs++;
@@ -283,7 +322,7 @@ void CPersonWorld::JoinIn(uint16 uiWho, uint16 uiOther)
 // Everybody who could face one of another gang now.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassMeetings(void)
+void CPersonFeuds::PassMeetings(void)
 {
 	CArrayTemplate<uint16>	auiOut;
 	uint16					uiWho;
@@ -292,9 +331,9 @@ void CPersonWorld::PassMeetings(void)
 	size					uiNext;
 
 	auiOut.Init();
-	for (uiWho = 0; (GetGangs()->Num() > 1) && (uiWho < NumWhos()); uiWho++)
+	for (uiWho = 0; (mpcWorld->GetGangs()->Num() > 1) && (uiWho < mpcWorld->NumWhos()); uiWho++)
 	{
-		if ((GetGangs()->GetOf(uiWho) != GANG_NONE) && ((uint16)(muiNow - *mauiFaced.Get(uiWho)) >= FACE_RESTS) && !IsHome(uiWho) && MayFight(uiWho) && (FindCaseOf(uiWho, CS_Sent) == NULL) && (mpSteps->Get(uiWho)->sWant.sReason.uiLevel != BL_Reaction))
+		if ((mpcWorld->GetGangs()->GetOf(uiWho) != GANG_NONE) && ((uint16)(mpcWorld->GetNow() - *mauiFaced.Get(uiWho)) >= FACE_RESTS) && !mpcWorld->IsHome(uiWho) && mpcWorld->MayFight(uiWho) && (mpcWorld->FindCaseOf(uiWho, CS_Sent) == NULL) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.sReason.uiLevel != BL_Reaction))
 		{
 			auiOut.Add(&uiWho);
 		}
@@ -305,7 +344,7 @@ void CPersonWorld::PassMeetings(void)
 		for (uiNext = ui + 1; uiNext < auiOut.NumElements(); uiNext++)
 		{
 			uiOther = *auiOut.Get(uiNext);
-			if (!IsRivals(GetGangs()->GetOf(uiWho), GetGangs()->GetOf(uiOther)) || (*mauiFaced.Get(uiWho) == muiNow) || (*mauiFaced.Get(uiOther) == muiNow) || !IsFaceToFace(uiWho, uiOther) || (Random(1, FACE_ONE_IN) != 1))
+			if (!IsRivals(mpcWorld->GetGangs()->GetOf(uiWho), mpcWorld->GetGangs()->GetOf(uiOther)) || (*mauiFaced.Get(uiWho) == mpcWorld->GetNow()) || (*mauiFaced.Get(uiOther) == mpcWorld->GetNow()) || !IsFaceToFace(uiWho, uiOther) || (mpcWorld->Random(1, FACE_ONE_IN) != 1))
 			{
 				continue;
 			}
@@ -322,33 +361,33 @@ void CPersonWorld::PassMeetings(void)
 // isn't gone on with for ever.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddOwed(uint16 uiBy, uint16 uiOn)
+void CPersonFeuds::AddOwed(uint16 uiBy, uint16 uiOn)
 {
 	SCrime*	psCrime;
 	SOwed	sOwed;
 	uint16	uiOther;
 	uint8	uiRound;
 
-	sOwed.uiOf = GetGangs()->GetOf(uiBy);
-	sOwed.uiGang = GetGangs()->GetOf(uiOn);
-	for (uiOther = (GetPerson(uiOn)->uiHousehold != BEHAVIOUR_NONE) ? GetHouseholdOf(uiOn)->uiFirst : (uint16)BEHAVIOUR_NONE; (sOwed.uiGang == GANG_NONE) && (uiOther != BEHAVIOUR_NONE); uiOther = mpHouseholds->GetNext(uiOther))
+	sOwed.uiOf = mpcWorld->GetGangs()->GetOf(uiBy);
+	sOwed.uiGang = mpcWorld->GetGangs()->GetOf(uiOn);
+	for (uiOther = (mpcWorld->GetPerson(uiOn)->uiHousehold != BEHAVIOUR_NONE) ? mpcWorld->GetHouseholdOf(uiOn)->uiFirst : (uint16)BEHAVIOUR_NONE; (sOwed.uiGang == GANG_NONE) && (uiOther != BEHAVIOUR_NONE); uiOther = mpcWorld->GetHouseholds()->GetNext(uiOther))
 	{
-		sOwed.uiGang = GetGangs()->GetOf(uiOther);
+		sOwed.uiGang = mpcWorld->GetGangs()->GetOf(uiOther);
 	}
 	if (!IsRivals(sOwed.uiOf, sOwed.uiGang))
 	{
 		return;
 	}
 	AddHeat(sOwed.uiGang, sOwed.uiOf, HEAT_HURT);
-	psCrime = FindCrimeBy(uiBy);
+	psCrime = mpcWorld->FindCrimeBy(uiBy);
 	uiRound = (uint8)(((psCrime != NULL) && (psCrime->uiKind == CRM_Revenge)) ? psCrime->uiWhat + 1 : 0);
-	if ((uiRound != 0) && (Random(0, 99) >= (ROUND_ANSWERED >> (uiRound - 1))))
+	if ((uiRound != 0) && (mpcWorld->Random(0, 99) >= (ROUND_ANSWERED >> (uiRound - 1))))
 	{
 		return;
 	}
 	sOwed.uiDead = uiOn;
 	sOwed.uiBy = uiBy;
-	sOwed.uiDay = (uint16)(muiDay + Random(REVENGE_SOONEST, REVENGE_LATEST));
+	sOwed.uiDay = (uint16)(mpcWorld->GetDay() + mpcWorld->Random(REVENGE_SOONEST, REVENGE_LATEST));
 	sOwed.uiRound = uiRound;
 	sOwed.uiState = OS_Hurt;
 	sOwed.uiTries = 0;
@@ -362,7 +401,7 @@ void CPersonWorld::AddOwed(uint16 uiBy, uint16 uiOn)
 // Somebody who'd been hurt has died, whether at once or later.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::OweFor(uint16 uiDead)
+void CPersonFeuds::OweFor(uint16 uiDead)
 {
 	size	ui;
 
@@ -381,7 +420,7 @@ void CPersonWorld::OweFor(uint16 uiDead)
 // What there is between any two is less each day, and what's owed is forgotten in the end.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::CoolFeuds(void)
+void CPersonFeuds::Cool(void)
 {
 	SFeud*	psFeud;
 	SOwed*	psOwed;
@@ -400,7 +439,7 @@ void CPersonWorld::CoolFeuds(void)
 	for (ui = masOwed.NumElements(); ui > 0; ui--)
 	{
 		psOwed = masOwed.Get(ui - 1);
-		if ((int16)(muiDay - psOwed->uiDay) >= ((psOwed->uiState == OS_Hurt) ? OWED_HURT_DAYS : REVENGE_DAYS))
+		if ((int16)(mpcWorld->GetDay() - psOwed->uiDay) >= ((psOwed->uiState == OS_Hurt) ? OWED_HURT_DAYS : REVENGE_DAYS))
 		{
 			masOwed.RemoveAt(ui - 1);
 		}
@@ -413,7 +452,7 @@ void CPersonWorld::CoolFeuds(void)
 // Two of a gang go after whoever killed one of theirs, or another of that gang, once the day's come.  A gang has one at a time to see to.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassRevenge(void)
+void CPersonFeuds::PassRevenge(void)
 {
 	SOwed*	psOwed;
 	SCrime	sCrime;
@@ -424,14 +463,14 @@ void CPersonWorld::PassRevenge(void)
 	for (ui = masOwed.NumElements(); ui > 0; ui--)
 	{
 		psOwed = masOwed.Get(ui - 1);
-		if ((psOwed->uiState != OS_Killed) || ((int16)(muiDay - psOwed->uiDay) < 0))
+		if ((psOwed->uiState != OS_Killed) || ((int16)(mpcWorld->GetDay() - psOwed->uiDay) < 0))
 		{
 			continue;
 		}
 		bOut = false;
-		for (uiCrime = 0; uiCrime < masCrimes.NumElements(); uiCrime++)
+		for (uiCrime = 0; uiCrime < mpcWorld->NumCrimes(); uiCrime++)
 		{
-			bOut = bOut || ((masCrimes.Get(uiCrime)->uiKind == CRM_Revenge) && (GetGangs()->GetOf(masCrimes.Get(uiCrime)->uiWho) == psOwed->uiGang));
+			bOut = bOut || ((mpcWorld->GetCrime(uiCrime)->uiKind == CRM_Revenge) && (mpcWorld->GetGangs()->GetOf(mpcWorld->GetCrime(uiCrime)->uiWho) == psOwed->uiGang));
 		}
 		sCrime.Init(CRM_Revenge);
 		if (bOut || !FindRevenge(psOwed, &sCrime))
@@ -439,7 +478,7 @@ void CPersonWorld::PassRevenge(void)
 			continue;
 		}
 		sCrime.uiWhat = psOwed->uiRound;
-		BeginCrime(&sCrime);
+		mpcWorld->BeginCrime(&sCrime);
 		psOwed->uiTries++;
 		if (psOwed->uiTries >= REVENGE_TRIES)
 		{
@@ -454,7 +493,7 @@ void CPersonWorld::PassRevenge(void)
 // With whatever they have on them.  Whoever has nothing goes for them with their fists.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Avenge(SCrime* psCrime, uint16 uiWho)
+bool CPersonFeuds::Avenge(SCrime* psCrime, uint16 uiWho)
 {
 	uint16	uiThem;
 	uint8	uiGang;
@@ -463,20 +502,20 @@ bool CPersonWorld::Avenge(SCrime* psCrime, uint16 uiWho)
 
 	uiThem = psCrime->uiAgainst;
 	psCrime->uiState = CRS_Away;
-	uiGang = GetGangs()->GetOf(uiWho);
-	uiTheirs = GetGangs()->GetOf(uiThem);
-	if (!IsNearby(uiWho, uiThem) || !MayBeAttacked(uiThem) || (uiGang == GANG_NONE))
+	uiGang = mpcWorld->GetGangs()->GetOf(uiWho);
+	uiTheirs = mpcWorld->GetGangs()->GetOf(uiThem);
+	if (!mpcWorld->IsNearby(uiWho, uiThem) || !mpcWorld->MayBeAttacked(uiThem) || (uiGang == GANG_NONE))
 	{
 		return false;
 	}
-	if (GetWeapon(uiWho) == WE_None)
+	if (mpcWorld->GetWeapon(uiWho) == WE_None)
 	{
-		return GetFights()->Start(uiWho, uiThem);
+		return mpcWorld->GetFights()->Start(uiWho, uiThem);
 	}
-	if (!UseWeapon(uiWho, uiThem))
+	if (!mpcWorld->UseWeapon(uiWho, uiThem))
 	{
-		TakeAim(uiWho, uiThem);
-		RunFrom(uiThem, uiWho);
+		mpcWorld->TakeAim(uiWho, uiThem);
+		mpcWorld->RunFrom(uiThem, uiWho);
 		return true;
 	}
 	for (ui = masOwed.NumElements(); ui > 0; ui--)
@@ -487,7 +526,7 @@ bool CPersonWorld::Avenge(SCrime* psCrime, uint16 uiWho)
 			break;
 		}
 	}
-	TakeAim(uiWho, uiThem);
+	mpcWorld->TakeAim(uiWho, uiThem);
 	return true;
 }
 
@@ -497,14 +536,14 @@ bool CPersonWorld::Avenge(SCrime* psCrime, uint16 uiWho)
 // Once a minute.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassFeuds(void)
+void CPersonFeuds::Pass(void)
 {
 	PassMeetings();
-	if (muiMinute == COOLS_AT)
+	if (mpcWorld->GetMinuteOfDay() == COOLS_AT)
 	{
-		CoolFeuds();
+		Cool();
 	}
-	if ((muiMinute >= REVENGE_FROM) && (muiMinute % REVENGE_EACH == 0) && !masOwed.IsEmpty())
+	if ((mpcWorld->GetMinuteOfDay() >= REVENGE_FROM) && (mpcWorld->GetMinuteOfDay() % REVENGE_EACH == 0) && !masOwed.IsEmpty())
 	{
 		PassRevenge();
 	}

@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_WORLD_H__
 #include "BehaviourTimetable.h"
 #include "CreatureWorld.h"
+#include "PersonFeuds.h"
 #include "PersonFights.h"
 #include "PersonGangs.h"
 #include "PersonHouseholds.h"
@@ -646,39 +647,6 @@ struct SKeepsake
 DATA_OF_FIXED_WIDTH(SKeepsake, 8);
 
 
-//What two gangs have against each other.
-struct SFeud
-{
-	uint8	uiOne;
-	uint8	uiOther;
-	uint8	uiHeat;		//Of 100.
-	uint8	uiFights;	//There have been between them.
-	uint16	uiFought;	//The minute that the last one began.
-};
-
-
-enum EOwedState
-{
-	OS_Hurt,		//They may still die of it.
-	OS_Killed,
-};
-
-
-//One gang is to pay another back for somebody.
-struct SOwed
-{
-	uint16	uiDead;
-	uint16	uiBy;
-	uint16	uiDay;		//The first that they'd do it on.
-	uint8	uiGang;		//That has it to do,
-	uint8	uiOf;		//and to whom.
-	uint8	uiRound;	//How many times it's gone to and fro.
-	uint8	uiState;	//EOwedState.
-	uint8	uiTries;
-	uint8	uiPad;
-};
-
-
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -702,9 +670,6 @@ protected:
 	CArrayTemplate<SStolenThing>	masStolen;
 	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
 	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
-	CArrayTemplate<uint16>		mauiFaced;		//By person, the minute that they last faced one of another gang.
-	CArrayTemplate<SFeud>		masFeuds;
-	CArrayTemplate<SOwed>		masOwed;
 	CArrayTemplate<SJob>		masJobs;
 	Ptr<CHouseholds>			mpHouseholds;
 	CPersonHurt*				mpcHurt;
@@ -713,6 +678,7 @@ protected:
 	CPersonFights*				mpcFights;
 	CPersonPrison*				mpcPrison;
 	CPersonGangs*				mpcGangs;
+	CPersonFeuds*				mpcFeuds;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -730,6 +696,7 @@ public:
 	CPersonFights*		GetFights(void);
 	CPersonPrison*		GetPrison(void);
 	CPersonGangs*		GetGangs(void);
+	CPersonFeuds*		GetFeuds(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -862,22 +829,6 @@ public:
 	virtual bool		FindSpot(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool		FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool		MayComeTo(uint16 uiWho, uint16 uiThem);
-	size				NumFeuds(void) const;
-	SFeud*				GetFeud(size uiFeud);
-	SFeud*				FindFeud(uint8 uiGang, uint8 uiOther);
-	uint8				GetHeat(uint8 uiGang, uint8 uiOther);
-	void				AddHeat(uint8 uiGang, uint8 uiOther, uint8 uiBy);
-	void				EndFeud(uint8 uiGang, uint8 uiOther);
-	bool				IsRivals(uint8 uiGang, uint8 uiOther);
-	uint16				GetGangSide(uint8 uiGang);
-	size				NumOwed(void) const;
-	SOwed*				GetOwed(size uiOwed);
-	void				FaceOff(uint16 uiWho, uint16 uiOther);
-	bool				Avenge(SCrime* psCrime, uint16 uiWho);
-	virtual bool		IsFaceToFace(uint16 uiWho, uint16 uiOther);
-	virtual void		Glare(uint16 uiWho, uint16 uiAt);
-	virtual void		GangWon(uint8 uiWon, uint8 uiLost);
-	virtual bool		FindRevenge(SOwed* psOwed, SCrime* psDest);
 	void				ShareWithGang(uint16 uiWho, uint16 uiMoney);
 	bool				IsFreeForCrime(uint16 uiWho);
 	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
@@ -1277,13 +1228,6 @@ protected:
 
 	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
 	void				PassNewcomers(void);
-	void				JoinIn(uint16 uiWho, uint16 uiOther);
-	void				PassMeetings(void);
-	void				AddOwed(uint16 uiBy, uint16 uiOn);
-	void				OweFor(uint16 uiDead);
-	void				CoolFeuds(void);
-	void				PassRevenge(void);
-	void				PassFeuds(void);
 	void				ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling);
 	void				BeSomebodyNew(uint16 uiWho, uint16 uiLike);
 	void				Arrive(uint16 uiWho);

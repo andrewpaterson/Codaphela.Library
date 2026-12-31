@@ -141,15 +141,7 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	mauiCrimeMarks.Init();
 	mauiCrimeMarks.GrowToAtLeastNumElements(uiWhos);
 	MarkCrimes();
-	mauiFaced.Init();
-	mauiFaced.GrowToAtLeastNumElements(uiWhos);
-	masFeuds.Init();
-	masOwed.Init();
 	masJobs.Init();
-	for (ui = 0; ui < uiWhos; ui++)
-	{
-		*mauiFaced.Get(ui) = 0;
-	}
 	PostInit();
 }
 
@@ -167,6 +159,7 @@ void CPersonWorld::NewTopics(void)
 	mpcFights = (mpcFights == NULL) ? NewMalloc<CPersonFights>() : mpcFights;
 	mpcPrison = (mpcPrison == NULL) ? NewMalloc<CPersonPrison>() : mpcPrison;
 	mpcGangs = (mpcGangs == NULL) ? NewMalloc<CPersonGangs>() : mpcGangs;
+	mpcFeuds = (mpcFeuds == NULL) ? NewMalloc<CPersonFeuds>() : mpcFeuds;
 }
 
 
@@ -184,6 +177,7 @@ void CPersonWorld::MakeTopics(void)
 	mpcFights->Init(this);
 	mpcPrison->Init(this);
 	mpcGangs->Init(this);
+	mpcFeuds->Init(this);
 }
 
 
@@ -194,6 +188,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcFeuds);
 	SafeKill(mpcGangs);
 	SafeKill(mpcPrison);
 	SafeKill(mpcFights);
@@ -216,6 +211,7 @@ bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 	ReturnOnFalse(mpcFights->Write(pcFile));
 	ReturnOnFalse(mpcPrison->Write(pcFile));
 	ReturnOnFalse(mpcGangs->Write(pcFile));
+	ReturnOnFalse(mpcFeuds->Write(pcFile));
 	return true;
 }
 
@@ -233,6 +229,7 @@ bool CPersonWorld::ReadTopics(CFileReader* pcFile)
 	ReturnOnFalse(mpcFights->Read(pcFile));
 	ReturnOnFalse(mpcPrison->Read(pcFile));
 	ReturnOnFalse(mpcGangs->Read(pcFile));
+	ReturnOnFalse(mpcFeuds->Read(pcFile));
 	return true;
 }
 
@@ -261,9 +258,6 @@ void CPersonWorld::Class(void)
 	U_Unknown(CArrayTemplate<SStolenThing>, masStolen);
 	U_Unknown(CArrayTemplate<uint8>, mauiCrimesDue);
 	U_Unknown(CArrayTemplate<uint8>, mauiCrimeMarks);
-	U_Unknown(CArrayTemplate<uint16>, mauiFaced);
-	U_Unknown(CArrayTemplate<SFeud>, masFeuds);
-	U_Unknown(CArrayTemplate<SOwed>, masOwed);
 	U_Unknown(CArrayTemplate<SJob>, masJobs);
 	U_Pointer(mpcHurt);
 	U_Pointer(mpcLending);
@@ -271,6 +265,7 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcFights);
 	U_Pointer(mpcPrison);
 	U_Pointer(mpcGangs);
+	U_Pointer(mpcFeuds);
 	M_Pointer(mpHouseholds);
 }
 
@@ -283,9 +278,6 @@ void CPersonWorld::Free(void)
 {
 	KillTopics();
 	masJobs.Kill();
-	masOwed.Kill();
-	masFeuds.Kill();
-	mauiFaced.Kill();
 	mauiCrimeMarks.Kill();
 	mauiCrimesDue.Kill();
 	masStolen.Kill();
@@ -319,7 +311,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(masCases.Write(pcFile));
 	ReturnOnFalse(masCouples.Write(pcFile));
 	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && masStolen.Write(pcFile) && mauiCrimesDue.Write(pcFile));
-	ReturnOnFalse(mauiFaced.Write(pcFile) && masFeuds.Write(pcFile) && masOwed.Write(pcFile) && masJobs.Write(pcFile));
+	ReturnOnFalse(masJobs.Write(pcFile));
 	return masMoves.Write(pcFile) && masLost.Write(pcFile) && masDead.Write(pcFile) && masSorrows.Write(pcFile) && masKeepsakes.Write(pcFile);
 }
 
@@ -338,7 +330,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(masCases.Read(pcFile));
 	ReturnOnFalse(masCouples.Read(pcFile));
 	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && masStolen.Read(pcFile) && mauiCrimesDue.Read(pcFile));
-	ReturnOnFalse(mauiFaced.Read(pcFile) && masFeuds.Read(pcFile) && masOwed.Read(pcFile) && masJobs.Read(pcFile));
+	ReturnOnFalse(masJobs.Read(pcFile));
 	ReturnOnFalse(masMoves.Read(pcFile) && masLost.Read(pcFile) && masDead.Read(pcFile) && masSorrows.Read(pcFile) && masKeepsakes.Read(pcFile));
 	mauiSadness.Init();
 	mauiSadness.GrowToAtLeastNumElements(masPeople.NumElements());
@@ -356,6 +348,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonFeuds* CPersonWorld::GetFeuds(void) { return mpcFeuds; }
 CPersonGangs* CPersonWorld::GetGangs(void) { return mpcGangs; }
 CPersonPrison* CPersonWorld::GetPrison(void) { return mpcPrison; }
 CPersonFights* CPersonWorld::GetFights(void) { return mpcFights; }
@@ -446,7 +439,7 @@ void CPersonWorld::NextMinute(void)
 	PassSorrows();
 	PassNewcomers();
 	GetGangs()->Pass();
-	PassFeuds();
+	GetFeuds()->Pass();
 	GetInquiries()->Pass();
 	if ((muiDay % DAYS_IN_WEEK == 0) && (muiDay != 0))
 	{

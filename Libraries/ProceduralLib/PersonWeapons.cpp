@@ -360,7 +360,7 @@ bool CPersonWorld::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar)
 	}
 	if (!bDefence && !IsOnDuty(uiBy))
 	{
-		AddOwed(uiBy, uiWho);
+		GetFeuds()->AddOwed(uiBy, uiWho);
 	}
 	psHurt = GetHurt()->Find(uiWho);
 	if ((psHurt != NULL) && (psHurt->uiState == HS_Down) && (Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiKillsNear : psTerms->uiKillsFar)))
