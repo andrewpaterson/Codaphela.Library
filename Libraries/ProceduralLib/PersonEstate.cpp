@@ -379,10 +379,7 @@ void CPersonWorld::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 		}
 	}
 	GetLending()->ForgetFrom(uiWho);
-	for (ui = 0; ui < masLost.NumElements(); ui++)
-	{
-		masLost.Get(ui)->uiFinder = (masLost.Get(ui)->uiFinder == uiWho) ? (uint16)BEHAVIOUR_NONE : masLost.Get(ui)->uiFinder;
-	}
+	GetLosing()->ForgetFinder(uiWho);
 }
 
 
@@ -421,7 +418,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 		if (bOut && (uiOut < THROWN_OUT_MOST) && !IsBroken(uiItem) && mpItems->PutDown(uiItem, sOut))
 		{
 			mpItems->SetOwner(uiItem, ITEM_NO_OWNER);
-			AddLost(uiItem);
+			GetLosing()->Add(uiItem);
 			uiOut++;
 			continue;
 		}

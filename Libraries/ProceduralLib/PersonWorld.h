@@ -30,6 +30,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonHurt.h"
 #include "PersonInquiries.h"
 #include "PersonLending.h"
+#include "PersonLosing.h"
 #include "PersonPrison.h"
 #include "PersonTasks.h"
 
@@ -564,17 +565,6 @@ enum EThingHeld
 };
 
 
-//Something that lies about, or that was handed in to the police.
-struct SLostThing
-{
-	uint32	uiItem;
-	uint16	uiDay;		//When it was lost, thrown out or handed in.
-	uint16	uiFinder;	//Whoever's seen it and goes to take it, or BEHAVIOUR_NONE.
-};
-
-DATA_OF_FIXED_WIDTH(SLostThing, 8);
-
-
 //Somebody who died here.  Their number may be somebody else's by now.
 struct SDead
 {
@@ -608,7 +598,6 @@ protected:
 	CArrayTemplate<SCase>		masCases;
 	CArrayTemplate<SCouple>		masCouples;
 	CArrayTemplate<SMove>		masMoves;
-	CArrayTemplate<SLostThing>	masLost;
 	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
 	CArrayTemplate<SCrime>		masCrimes;
 	CArrayTemplate<SRobbed>		masRobbed;
@@ -626,6 +615,7 @@ protected:
 	CPersonGangs*				mpcGangs;
 	CPersonFeuds*				mpcFeuds;
 	CPersonGrief*				mpcGrief;
+	CPersonLosing*				mpcLosing;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -645,6 +635,7 @@ public:
 	CPersonGangs*		GetGangs(void);
 	CPersonFeuds*		GetFeuds(void);
 	CPersonGrief*		GetGrief(void);
+	CPersonLosing*		GetLosing(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -798,9 +789,6 @@ public:
 	virtual void		MoneyMoved(uint16 uiHousehold, uint16 uiWho, int32 iMoney, EMoneyWith eWith);
 	virtual void		HomeTraded(uint16 uiDwelling, int32 iMoney);
 	virtual bool		IsLoanToBeHad(uint16 uiHousehold, int32 iMoney);
-	virtual bool		FindWhereLost(uint16 uiWho, SPlace* psDest);
-	virtual uint16		FindPasser(uint32 uiItem);
-	virtual uint32		FindLostProperty(uint16 uiWho);
 	virtual void		ShutOut(uint16 uiWho, uint16 uiHousehold);
 
 	size				NumCrimes(void) const;
@@ -837,13 +825,8 @@ public:
 	virtual uint8		GetInHand(uint16 uiWho);
 	bool				IsOnDuty(uint16 uiWho);
 
-	size				NumLost(void) const;
 	uint16				GetDaysToBirthday(uint16 uiWho);
-	SLostThing*			GetLost(size uiLost);
 	EThingHeld			GetHeldHow(uint32 uiItem);
-	bool				LoseThing(uint16 uiWho);
-	bool				WouldTake(uint16 uiWho, uint32 uiItem);
-	bool				WouldHandIn(uint16 uiWho, uint32 uiItem);
 
 	uint64				GetThings(uint16 uiHousehold);
 	uint64				GetThingsOf(uint16 uiHousehold, uint16 uiOwner);
@@ -993,22 +976,7 @@ protected:
 	void				ShareThings(uint16 uiFrom, uint16 uiTo, int32 iSharers);
 	void				MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 uiToHousehold);
 	void				PayDebt(uint16 uiHousehold);
-	void				AddLost(uint32 uiItem);
 	uint32				FindOnShelf(uint32 uiShelf, uint16 uiFor, int32 iMost, bool bGift);
-	void				PassLosing(void);
-	void				PassLost(void);
-	bool				IsStillLost(SLostThing* psLost);
-	bool				IsHandedIn(SLostThing* psLost);
-	SLostThing*			FindSeen(uint16 uiWho);
-	SLostThing*			FindHandedIn(uint16 uiWho);
-	void				FindLosing(uint16 uiWho, SWant* psWant);
-	uint32				FindToThrowOut(uint16 uiWho);
-	bool				DoLosing(uint16 uiWho, const STaskStep* psStep);
-	bool				TakeFind(uint16 uiWho);
-	bool				HandIn(uint16 uiWho);
-	bool				FetchLost(uint16 uiWho);
-	bool				FetchOut(uint16 uiWho);
-	bool				ThrowOut(uint16 uiWho);
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
 	void				Claim(uint16 uiWho);

@@ -99,7 +99,7 @@ static void TestDyingAlone(void)
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetDwelling(1)->uiHousehold);
 	AssertInt(1, (int)pWorld->NumDead());
 	AssertInt(HB_Fall, pWorld->FindDead(4)->uiBy);
-	AssertInt(1, (int)pWorld->NumLost());		//The radio's out in the street.
+	AssertInt(1, (int)pWorld->GetLosing()->Num());		//The radio's out in the street.
 	AssertInt(0, CountWrong(&pWorld));
 
 	pWorld->Pass(13 * 60);
@@ -309,7 +309,7 @@ static void TestLeavingToFamily(void)
 	AssertTrue(pcHouseholds->Get(2)->iMoney > iMoney - 60);
 	AssertTrue((pWorld->GetThings(2) & (1 << TEST_PIANO)) != 0);
 	AssertInt(PTI_Friend, pWorld->GetTies()->Find(0, 4)->uiKind);
-	AssertInt(0, (int)pWorld->NumLost());
+	AssertInt(0, (int)pWorld->GetLosing()->Num());
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }

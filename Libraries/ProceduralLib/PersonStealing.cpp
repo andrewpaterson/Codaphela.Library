@@ -469,7 +469,7 @@ void CPersonWorld::PutBackStolen(SStolenThing* psStolen, uint16 uiBy)
 	bool	bShop;
 
 	bShop = psStolen->uiShop != BEHAVIOUR_NONE;
-	uiHolder = bShop ? FindShelfOf(psStolen->uiShop) : FindLostProperty(uiBy);
+	uiHolder = bShop ? FindShelfOf(psStolen->uiShop) : GetLosing()->FindLostProperty(uiBy);
 	if ((uiHolder == ITEM_NONE) || (!bShop && (psStolen->uiFrom == BEHAVIOUR_NONE)) || !mpItems->PutIn(psStolen->uiItem, uiHolder))
 	{
 		mpItems->Remove(psStolen->uiItem);
@@ -478,7 +478,7 @@ void CPersonWorld::PutBackStolen(SStolenThing* psStolen, uint16 uiBy)
 	mpItems->SetOwner(psStolen->uiItem, bShop ? (uint16)ITEM_NO_OWNER : psStolen->uiFrom);
 	if (!bShop)
 	{
-		AddLost(psStolen->uiItem);
+		GetLosing()->Add(psStolen->uiItem);
 	}
 }
 

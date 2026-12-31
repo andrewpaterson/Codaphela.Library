@@ -34,13 +34,46 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonLosing::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masLost.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonLosing::Kill(void)
+{
+	masLost.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonLosing::Write(CFileWriter* pcFile) { return masLost.Write(pcFile); }
+bool CPersonLosing::Read(CFileReader* pcFile) { return masLost.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where something that they lose just then would lie.  False if they couldn't there, or not so that it could be picked up.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindWhereLost(uint16 uiWho, SPlace* psDest)
+bool CPersonLosing::FindWhereLost(uint16 uiWho, SPlace* psDest)
 {
-	*psDest = GetPlace(uiWho);
-	return !IsHome(uiWho);
+	*psDest = mpcWorld->GetPlace(uiWho);
+	return !mpcWorld->IsHome(uiWho);
 }
 
 
@@ -49,7 +82,7 @@ bool CPersonWorld::FindWhereLost(uint16 uiWho, SPlace* psDest)
 // Whoever's awake, by something that lies about, and would take it (WouldTake).  Here nobody sees anything.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindPasser(uint32) { return BEHAVIOUR_NONE; }
+uint16 CPersonLosing::FindPasser(uint32) { return BEHAVIOUR_NONE; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -57,15 +90,7 @@ uint16 CPersonWorld::FindPasser(uint32) { return BEHAVIOUR_NONE; }
 // The holder of what's been handed in at the police station that they'd go to.  Here there are none.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::FindLostProperty(uint16) { return ITEM_NONE; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Somebody's left a household, or has parted from one of it whom they didn't live with.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ShutOut(uint16, uint16) {}
+uint32 CPersonLosing::FindLostProperty(uint16) { return ITEM_NONE; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -73,46 +98,8 @@ void CPersonWorld::ShutOut(uint16, uint16) {}
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumLost(void) const { return masLost.NumElements(); }
-SLostThing* CPersonWorld::GetLost(size uiLost) { return masLost.Get(uiLost); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How somebody comes to have a thing, or nobody.  It's worked out from where it is and whose, and isn't written down.
-//
-//////////////////////////////////////////////////////////////////////////
-EThingHeld CPersonWorld::GetHeldHow(uint32 uiItem)
-{
-	uint16	uiOwner;
-	uint32	uiWhose;
-
-	uiOwner = mpItems->GetOwner(uiItem);
-	if (mpItems->GetWhere(uiItem) == IW_Lying)
-	{
-		return (uiOwner == ITEM_NO_OWNER) ? THD_Nobodys : THD_Lost;
-	}
-	uiWhose = mpItems->GetWhose(uiItem);
-	if (FindStolen(uiItem) != NULL)
-	{
-		return THD_Stolen;
-	}
-	if (mpItems->GetWhere(uiItem) == IW_Carried)
-	{
-		return ((uiOwner == ITEM_NO_OWNER) || (GetPerson(uiOwner)->uiHousehold == GetPerson((uint16)uiWhose)->uiHousehold)) ? THD_Owned : ((GetLending()->Find(uiItem) != NULL) ? THD_Lent : THD_Anothers);
-	}
-	switch (mpItems->GetHolder(uiWhose)->uiKind)
-	{
-	case HOLDER_LOST:
-		return THD_HandedIn;
-	case HOLDER_PLEDGED:
-		return THD_Pawned;
-	case HOLDER_THINGS:
-		return ((uiOwner == ITEM_NO_OWNER) || (GetHouseholdOf(uiOwner)->uiThings == uiWhose)) ? THD_Owned : ((GetLending()->Find(uiItem) != NULL) ? THD_Lent : THD_Anothers);
-	default:
-		return THD_Owned;
-	}
-}
+size CPersonLosing::Num(void) const { return masLost.NumElements(); }
+SLostThing* CPersonLosing::Get(size uiLost) { return masLost.Get(uiLost); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -120,12 +107,12 @@ EThingHeld CPersonWorld::GetHeldHow(uint32 uiItem)
 // Something that lies about from now on, or that the police have.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddLost(uint32 uiItem)
+void CPersonLosing::Add(uint32 uiItem)
 {
 	SLostThing	sLost;
 
 	sLost.uiItem = uiItem;
-	sLost.uiDay = muiDay;
+	sLost.uiDay = mpcWorld->GetDay();
 	sLost.uiFinder = BEHAVIOUR_NONE;
 	masLost.Add(&sLost);
 }
@@ -136,24 +123,24 @@ void CPersonWorld::AddLost(uint32 uiItem)
 // Something small of theirs, where they are.  It's still theirs.  False if they've nothing like that, or couldn't lose it there.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::LoseThing(uint16 uiWho)
+bool CPersonLosing::Lose(uint16 uiWho)
 {
 	SThingTerms	sTerms;
 	SPlace		sPlace;
 	uint32		uiItem;
 	uint16		uiHousehold;
 
-	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
 	if ((uiHousehold == BEHAVIOUR_NONE) || !FindWhereLost(uiWho, &sPlace))
 	{
 		return false;
 	}
-	for (uiItem = mpItems->GetFirstHeld(mpHouseholds->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if ((mpItems->GetOwner(uiItem) == uiWho) && GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpItems->PutDown(uiItem, sPlace))
+		if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize == TZ_Pocket) && mpcWorld->GetItems()->PutDown(uiItem, sPlace))
 		{
-			AddLost(uiItem);
-			ThingsChanged(uiHousehold);
+			Add(uiItem);
+			mpcWorld->ThingsChanged(uiHousehold);
 			return true;
 		}
 	}
@@ -166,14 +153,14 @@ bool CPersonWorld::LoseThing(uint16 uiWho)
 // Now and then somebody who's out loses something.  Who does goes by the minute and not by Random, so that nothing else hangs on it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassLosing(void)
+void CPersonLosing::PassLosing(void)
 {
 	uint32	uiWho;
 
-	uiWho = HashMix32((uint32)muiDay * MINUTES_IN_DAY + muiMinute + NumWhos()) % LOSE_MINUTES;
-	if ((uiWho < NumWhos()) && (GetCreature((uint16)uiWho)->uiAge >= CAG_Teen) && !IsAsleep((uint16)uiWho) && !IsAtPost((uint16)uiWho))
+	uiWho = HashMix32((uint32)mpcWorld->GetDay() * MINUTES_IN_DAY + mpcWorld->GetMinuteOfDay() + mpcWorld->NumWhos()) % LOSE_MINUTES;
+	if ((uiWho < mpcWorld->NumWhos()) && (mpcWorld->GetCreature((uint16)uiWho)->uiAge >= CAG_Teen) && !mpcWorld->IsAsleep((uint16)uiWho) && !mpcWorld->IsAtPost((uint16)uiWho))
 	{
-		LoseThing((uint16)uiWho);
+		Lose((uint16)uiWho);
 	}
 }
 
@@ -183,13 +170,13 @@ void CPersonWorld::PassLosing(void)
 // Whether it still lies there, or the police have it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsStillLost(SLostThing* psLost)
+bool CPersonLosing::IsStillLost(SLostThing* psLost)
 {
-	if (!mpItems->IsItem(psLost->uiItem) || (mpItems->GetKind(psLost->uiItem) != PIT_Valuable))
+	if (!mpcWorld->GetItems()->IsItem(psLost->uiItem) || (mpcWorld->GetItems()->GetKind(psLost->uiItem) != PIT_Valuable))
 	{
 		return false;
 	}
-	return (mpItems->GetWhere(psLost->uiItem) == IW_Lying) || IsHandedIn(psLost);
+	return (mpcWorld->GetItems()->GetWhere(psLost->uiItem) == IW_Lying) || IsHandedIn(psLost);
 }
 
 
@@ -198,9 +185,9 @@ bool CPersonWorld::IsStillLost(SLostThing* psLost)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsHandedIn(SLostThing* psLost)
+bool CPersonLosing::IsHandedIn(SLostThing* psLost)
 {
-	return (mpItems->GetWhere(psLost->uiItem) == IW_Held) && (mpItems->GetHolder(mpItems->GetWhose(psLost->uiItem))->uiKind == HOLDER_LOST);
+	return (mpcWorld->GetItems()->GetWhere(psLost->uiItem) == IW_Held) && (mpcWorld->GetItems()->GetHolder(mpcWorld->GetItems()->GetWhose(psLost->uiItem))->uiKind == HOLDER_LOST);
 }
 
 
@@ -209,7 +196,7 @@ bool CPersonWorld::IsHandedIn(SLostThing* psLost)
 // Whoever's by something that lies about may see it.  If they've something better to do then it's for whoever comes by next.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassLost(void)
+void CPersonLosing::PassLost(void)
 {
 	SLostThing*	psLost;
 	size		ui;
@@ -224,22 +211,22 @@ void CPersonWorld::PassLost(void)
 			continue;
 		}
 		bIn = IsHandedIn(psLost);
-		if ((uint16)(muiDay - psLost->uiDay) >= (bIn ? KEPT_DAYS : LIES_DAYS))
+		if ((uint16)(mpcWorld->GetDay() - psLost->uiDay) >= (bIn ? KEPT_DAYS : LIES_DAYS))
 		{
-			mpItems->Remove(psLost->uiItem);
+			mpcWorld->GetItems()->Remove(psLost->uiItem);
 			masLost.RemoveAt(ui - 1);
 			continue;
 		}
-		if ((psLost->uiFinder != BEHAVIOUR_NONE) && !IsFindTask(mpSteps->Get(psLost->uiFinder)->sWant.uiTask))
+		if ((psLost->uiFinder != BEHAVIOUR_NONE) && !IsFindTask(mpcWorld->GetSteps()->Get(psLost->uiFinder)->sWant.uiTask))
 		{
 			psLost->uiFinder = BEHAVIOUR_NONE;
 		}
-		if (!bIn && (psLost->uiFinder == BEHAVIOUR_NONE) && ((ui + muiMinute) % FIND_EACH == 0))
+		if (!bIn && (psLost->uiFinder == BEHAVIOUR_NONE) && ((ui + mpcWorld->GetMinuteOfDay()) % FIND_EACH == 0))
 		{
 			psLost->uiFinder = FindPasser(psLost->uiItem);
 			if (psLost->uiFinder != BEHAVIOUR_NONE)
 			{
-				Decide(psLost->uiFinder);
+				mpcWorld->Decide(psLost->uiFinder);
 			}
 		}
 	}
@@ -251,7 +238,7 @@ void CPersonWorld::PassLost(void)
 // What they've seen lying, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SLostThing* CPersonWorld::FindSeen(uint16 uiWho)
+SLostThing* CPersonLosing::FindSeen(uint16 uiWho)
 {
 	size	ui;
 
@@ -271,7 +258,7 @@ SLostThing* CPersonWorld::FindSeen(uint16 uiWho)
 // Of theirs, what the police have, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SLostThing* CPersonWorld::FindHandedIn(uint16 uiWho)
+SLostThing* CPersonLosing::FindHandedIn(uint16 uiWho)
 {
 	SLostThing*	psLost;
 	size		ui;
@@ -279,7 +266,7 @@ SLostThing* CPersonWorld::FindHandedIn(uint16 uiWho)
 	for (ui = 0; ui < masLost.NumElements(); ui++)
 	{
 		psLost = masLost.Get(ui);
-		if (IsStillLost(psLost) && (mpItems->GetOwner(psLost->uiItem) == uiWho) && IsHandedIn(psLost))
+		if (IsStillLost(psLost) && (mpcWorld->GetItems()->GetOwner(psLost->uiItem) == uiWho) && IsHandedIn(psLost))
 		{
 			return psLost;
 		}
@@ -293,24 +280,24 @@ SLostThing* CPersonWorld::FindHandedIn(uint16 uiWho)
 // What somebody lost is picked up by anybody, and what's nobody's by those who haven't one.  A child leaves it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::WouldTake(uint16 uiWho, uint32 uiItem)
+bool CPersonLosing::WouldTake(uint16 uiWho, uint32 uiItem)
 {
 	SThingTerms	sTerms;
 	uint64		uiHas;
 	uint16		uiHousehold;
 	uint8		uiThing;
 
-	uiHousehold = GetPerson(uiWho)->uiHousehold;
-	uiThing = mpItems->GetState(uiItem);
-	if ((uiHousehold == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiAge < CAG_Teen) || IsAsleep(uiWho) || !GetThingTerms(uiThing, &sTerms) || (sTerms.uiSize > TZ_Armful))
+	uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
+	uiThing = mpcWorld->GetItems()->GetState(uiItem);
+	if ((uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiWho)->uiAge < CAG_Teen) || mpcWorld->IsAsleep(uiWho) || !mpcWorld->GetThingTerms(uiThing, &sTerms) || (sTerms.uiSize > TZ_Armful))
 	{
 		return false;
 	}
-	if (mpItems->GetOwner(uiItem) != ITEM_NO_OWNER)
+	if (mpcWorld->GetItems()->GetOwner(uiItem) != ITEM_NO_OWNER)
 	{
 		return true;
 	}
-	uiHas = GetThingsOf(uiHousehold, ITEM_NO_OWNER) | GetThingsOf(uiHousehold, uiWho);
+	uiHas = mpcWorld->GetThingsOf(uiHousehold, ITEM_NO_OWNER) | mpcWorld->GetThingsOf(uiHousehold, uiWho);
 	return (uiHas & ((uint64)1 << uiThing)) == 0;
 }
 
@@ -320,17 +307,17 @@ bool CPersonWorld::WouldTake(uint16 uiWho, uint32 uiItem)
 // The honest do, the crooked don't, and of the others every second one.  Nobody hands in what's their own, or nobody's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::WouldHandIn(uint16 uiWho, uint32 uiItem)
+bool CPersonLosing::WouldHandIn(uint16 uiWho, uint32 uiItem)
 {
 	EScaleSide	eHonest;
 	uint16		uiOwner;
 
-	uiOwner = mpItems->GetOwner(uiItem);
-	if ((uiOwner == ITEM_NO_OWNER) || (GetPerson(uiOwner)->uiHousehold == GetPerson(uiWho)->uiHousehold) || (FindLostProperty(uiWho) == ITEM_NONE))
+	uiOwner = mpcWorld->GetItems()->GetOwner(uiItem);
+	if ((uiOwner == ITEM_NO_OWNER) || (mpcWorld->GetPerson(uiOwner)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold) || (FindLostProperty(uiWho) == ITEM_NONE))
 	{
 		return false;
 	}
-	eHonest = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Honest);
+	eHonest = GetScaleSide(mpcWorld->GetPerson(uiWho)->uiScales, PSC_Honest);
 	return (eHonest == SS_First) || ((eHonest != SS_Second) && ((HashMix32(uiWho) & 1) == 0));
 }
 
@@ -340,7 +327,7 @@ bool CPersonWorld::WouldHandIn(uint16 uiWho, uint32 uiItem)
 // What they've seen lying, what they lost and the police have, and what they've no use for any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindLosing(uint16 uiWho, SWant* psWant)
+void CPersonLosing::FindWant(uint16 uiWho, SWant* psWant)
 {
 	SLostThing*	psLost;
 	SWant		sWant;
@@ -352,7 +339,7 @@ void CPersonWorld::FindLosing(uint16 uiWho, SWant* psWant)
 		KeepStronger(psWant, &sWant);
 		return;
 	}
-	if (!IsFreeToGo(uiWho))
+	if (!mpcWorld->IsFreeToGo(uiWho))
 	{
 		return;
 	}
@@ -362,7 +349,7 @@ void CPersonWorld::FindLosing(uint16 uiWho, SWant* psWant)
 		KeepStronger(psWant, &sWant);
 		return;
 	}
-	if ((GetHouseholdOf(uiWho)->uiFirst == uiWho) && ((uint16)(muiDay + GetPerson(uiWho)->uiHousehold) % THROW_OUT_DAYS == 0) && (FindToThrowOut(uiWho) != ITEM_NONE))
+	if ((mpcWorld->GetHouseholdOf(uiWho)->uiFirst == uiWho) && ((uint16)(mpcWorld->GetDay() + mpcWorld->GetPerson(uiWho)->uiHousehold) % THROW_OUT_DAYS == 0) && (FindToThrowOut(uiWho) != ITEM_NONE))
 	{
 		sWant.Init(PTA_ThrowOut, THROW_OUT_STRENGTH, ITEM_NONE, BL_Duty, PDU_Useless, BEHAVIOUR_NONE);
 		KeepStronger(psWant, &sWant);
@@ -375,7 +362,7 @@ void CPersonWorld::FindLosing(uint16 uiWho, SWant* psWant)
 // Of the whole home's things that can be carried, one that they've another of.  ITEM_NONE if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::FindToThrowOut(uint16 uiWho)
+uint32 CPersonLosing::FindToThrowOut(uint16 uiWho)
 {
 	SThingTerms	sTerms;
 	uint64		uiSeen;
@@ -383,14 +370,14 @@ uint32 CPersonWorld::FindToThrowOut(uint16 uiWho)
 	uint32		uiItem;
 
 	uiSeen = 0;
-	for (uiItem = mpItems->GetFirstHeld(GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
+	for (uiItem = mpcWorld->GetItems()->GetFirstHeld(mpcWorld->GetHouseholdOf(uiWho)->uiThings); uiItem != ITEM_NONE; uiItem = mpcWorld->GetItems()->GetNext(uiItem))
 	{
-		if (mpItems->GetOwner(uiItem) != ITEM_NO_OWNER)
+		if (mpcWorld->GetItems()->GetOwner(uiItem) != ITEM_NO_OWNER)
 		{
 			continue;
 		}
-		uiBit = (uint64)1 << mpItems->GetState(uiItem);
-		if (((uiSeen & uiBit) != 0) && GetThingTerms(mpItems->GetState(uiItem), &sTerms) && (sTerms.uiSize <= TZ_Armful))
+		uiBit = (uint64)1 << mpcWorld->GetItems()->GetState(uiItem);
+		if (((uiSeen & uiBit) != 0) && mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(uiItem), &sTerms) && (sTerms.uiSize <= TZ_Armful))
 		{
 			return uiItem;
 		}
@@ -405,7 +392,7 @@ uint32 CPersonWorld::FindToThrowOut(uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::DoLosing(uint16 uiWho, const STaskStep* psStep)
+bool CPersonLosing::Do(uint16 uiWho, const STaskStep* psStep)
 {
 	switch (psStep->uiAct)
 	{
@@ -430,25 +417,25 @@ bool CPersonWorld::DoLosing(uint16 uiWho, const STaskStep* psStep)
 // What nobody owned is theirs from then on, or their home's.  What somebody did is still that one's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::TakeFind(uint16 uiWho)
+bool CPersonLosing::TakeFind(uint16 uiWho)
 {
 	SThingTerms	sTerms;
 	SLostThing*	psLost;
 	uint32		uiItem;
 
 	psLost = FindSeen(uiWho);
-	if ((psLost == NULL) || !IsStillLost(psLost) || IsHandedIn(psLost) || !GetThingTerms(mpItems->GetState(psLost->uiItem), &sTerms))
+	if ((psLost == NULL) || !IsStillLost(psLost) || IsHandedIn(psLost) || !mpcWorld->GetThingTerms(mpcWorld->GetItems()->GetState(psLost->uiItem), &sTerms))
 	{
 		return false;
 	}
 	uiItem = psLost->uiItem;
-	if (!mpItems->PickUp(uiItem, uiWho))
+	if (!mpcWorld->GetItems()->PickUp(uiItem, uiWho))
 	{
 		return false;
 	}
-	if ((mpItems->GetOwner(uiItem) == ITEM_NO_OWNER) && sTerms.bOwn)
+	if ((mpcWorld->GetItems()->GetOwner(uiItem) == ITEM_NO_OWNER) && sTerms.bOwn)
 	{
-		mpItems->SetOwner(uiItem, uiWho);
+		mpcWorld->GetItems()->SetOwner(uiItem, uiWho);
 	}
 	masLost.RemoveAt((size)(psLost - masLost.GetData()));
 	return true;
@@ -460,18 +447,18 @@ bool CPersonWorld::TakeFind(uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::HandIn(uint16 uiWho)
+bool CPersonLosing::HandIn(uint16 uiWho)
 {
 	uint32	uiItem;
 	uint32	uiHolder;
 
-	uiItem = mpItems->FindCarried(uiWho, PIT_Valuable);
+	uiItem = mpcWorld->GetItems()->FindCarried(uiWho, PIT_Valuable);
 	uiHolder = FindLostProperty(uiWho);
-	if ((uiItem == ITEM_NONE) || (uiHolder == ITEM_NONE) || !mpItems->PutIn(uiItem, uiHolder))
+	if ((uiItem == ITEM_NONE) || (uiHolder == ITEM_NONE) || !mpcWorld->GetItems()->PutIn(uiItem, uiHolder))
 	{
 		return false;
 	}
-	AddLost(uiItem);
+	Add(uiItem);
 	return true;
 }
 
@@ -481,12 +468,12 @@ bool CPersonWorld::HandIn(uint16 uiWho)
 // Wherever it was handed in, as one station sends it on to another.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FetchLost(uint16 uiWho)
+bool CPersonLosing::FetchLost(uint16 uiWho)
 {
 	SLostThing*	psLost;
 
 	psLost = FindHandedIn(uiWho);
-	if ((psLost == NULL) || !mpItems->PickUp(psLost->uiItem, uiWho))
+	if ((psLost == NULL) || !mpcWorld->GetItems()->PickUp(psLost->uiItem, uiWho))
 	{
 		return false;
 	}
@@ -500,16 +487,16 @@ bool CPersonWorld::FetchLost(uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FetchOut(uint16 uiWho)
+bool CPersonLosing::FetchOut(uint16 uiWho)
 {
 	uint32	uiItem;
 
 	uiItem = FindToThrowOut(uiWho);
-	if ((uiItem == ITEM_NONE) || !mpItems->PickUp(uiItem, uiWho))
+	if ((uiItem == ITEM_NONE) || !mpcWorld->GetItems()->PickUp(uiItem, uiWho))
 	{
 		return false;
 	}
-	ThingsChanged(GetPerson(uiWho)->uiHousehold);
+	mpcWorld->ThingsChanged(mpcWorld->GetPerson(uiWho)->uiHousehold);
 	return true;
 }
 
@@ -519,16 +506,32 @@ bool CPersonWorld::FetchOut(uint16 uiWho)
 // By the bins, for anybody who wants it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::ThrowOut(uint16 uiWho)
+bool CPersonLosing::ThrowOut(uint16 uiWho)
 {
 	uint32	uiItem;
 
-	uiItem = mpItems->FindCarried(uiWho, PIT_Valuable);
-	if ((uiItem == ITEM_NONE) || !mpItems->PutDown(uiItem, GetPlace(uiWho)))
+	uiItem = mpcWorld->GetItems()->FindCarried(uiWho, PIT_Valuable);
+	if ((uiItem == ITEM_NONE) || !mpcWorld->GetItems()->PutDown(uiItem, mpcWorld->GetPlace(uiWho)))
 	{
 		return false;
 	}
-	mpItems->SetOwner(uiItem, ITEM_NO_OWNER);
-	AddLost(uiItem);
+	mpcWorld->GetItems()->SetOwner(uiItem, ITEM_NO_OWNER);
+	Add(uiItem);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They won't be coming for what they've seen any more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonLosing::ForgetFinder(uint16 uiWho)
+{
+	size	ui;
+
+	for (ui = 0; ui < masLost.NumElements(); ui++)
+	{
+		masLost.Get(ui)->uiFinder = (masLost.Get(ui)->uiFinder == uiWho) ? (uint16)BEHAVIOUR_NONE : masLost.Get(ui)->uiFinder;
+	}
 }

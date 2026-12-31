@@ -635,3 +635,40 @@ void CPersonWorld::MoveThings(uint32 uiFrom, uint32 uiTo, int32 iEach, uint16 ui
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How somebody comes to have a thing, or nobody.  It's worked out from where it is and whose, and isn't written down.
+//
+//////////////////////////////////////////////////////////////////////////
+EThingHeld CPersonWorld::GetHeldHow(uint32 uiItem)
+{
+	uint16	uiOwner;
+	uint32	uiWhose;
+
+	uiOwner = mpItems->GetOwner(uiItem);
+	if (mpItems->GetWhere(uiItem) == IW_Lying)
+	{
+		return (uiOwner == ITEM_NO_OWNER) ? THD_Nobodys : THD_Lost;
+	}
+	uiWhose = mpItems->GetWhose(uiItem);
+	if (FindStolen(uiItem) != NULL)
+	{
+		return THD_Stolen;
+	}
+	if (mpItems->GetWhere(uiItem) == IW_Carried)
+	{
+		return ((uiOwner == ITEM_NO_OWNER) || (GetPerson(uiOwner)->uiHousehold == GetPerson((uint16)uiWhose)->uiHousehold)) ? THD_Owned : ((GetLending()->Find(uiItem) != NULL) ? THD_Lent : THD_Anothers);
+	}
+	switch (mpItems->GetHolder(uiWhose)->uiKind)
+	{
+	case HOLDER_LOST:
+		return THD_HandedIn;
+	case HOLDER_PLEDGED:
+		return THD_Pawned;
+	case HOLDER_THINGS:
+		return ((uiOwner == ITEM_NO_OWNER) || (GetHouseholdOf(uiOwner)->uiThings == uiWhose)) ? THD_Owned : ((GetLending()->Find(uiItem) != NULL) ? THD_Lent : THD_Anothers);
+	default:
+		return THD_Owned;
+	}
+}
