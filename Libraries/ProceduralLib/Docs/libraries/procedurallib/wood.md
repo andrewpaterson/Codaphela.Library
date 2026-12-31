@@ -132,7 +132,9 @@ grasses. Each is an [`SPlantSpecies`]:
 - its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
   tree's Shedding;
 - its bark and its leaf ([`SSolidBark`], [`SSolidLeaf`]), as numbers that [`MakeSolidBark`] and [`MakeSolidLeaf`] make
-  the materials from, and for one in blossom its petals' and centres' ([`SPlantFlower`]);
+  the materials from. A bark is two colours and a form ([`SSolidBarkForm`]), which has a name in the table, as several
+  trees share one;
+- for one in blossom, its petals and its flowers' centres, where they have any ([`SPlantFlower`]);
 - its Latin name, and its habitat ([`SPlantHabitat`]): where it's from, the climate and the ground it grows in;
 - how high a typical grown one is, in metres. A generator makes a tree of its own size, so this is for drawing one kind
   to scale with another.

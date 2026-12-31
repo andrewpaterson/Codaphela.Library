@@ -48,17 +48,25 @@ enum ESolidBark
 };
 
 
-//A bark.  Its plates are as an oak's ridges when they're tall, and a birch's marks when they're flat.
-struct SSolidBark
+//What a bark is like but for its colours, so that several trees may have the same.  Its plates are as an oak's ridges when they're tall, and a
+//birch's marks when they're flat.
+struct SSolidBarkForm
 {
-	SSolidShade	sPlate;
-	SSolidShade	sFurrow;
 	float32		afSize[3];  //A plate's: across, up the stem and into it.
 	float32		fFurrow;  //How wide the furrows are,
 	float32		fDepth;  //and how deep.
 	float32		fWander;  //How far the plates' edges are bent.
 	float32		fMarks;  //The share of the plates that are of the furrows' colour.
 	ESolidBark	eKind = SBK_Plates;  //One in flakes has no furrows and no marks, and its flakes are as large as a plate is across.
+};
+
+
+//A bark: its colours, and what it is like.
+struct SSolidBark
+{
+	SSolidShade				sPlate;
+	SSolidShade				sFurrow;
+	const SSolidBarkForm*	psForm;
 };
 
 

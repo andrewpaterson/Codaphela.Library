@@ -41,6 +41,10 @@ static const SPlantTable	gasPlantTables[PGN_NumGenerators] =
 };
 
 
+static const SSolidBarkForm	gsPlantCentreForm	= { { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f };
+static const SSolidBark		gsPlantCentre		= { { 214, 170, 90 }, { 150, 70, 80 }, &gsPlantCentreForm };  //For a flower that has none of its own.
+
+
 int32 NumPlantSpecies(EPlantGenerator eGenerator) { return gasPlantTables[eGenerator].fNum(); }
 const SPlantSpecies* GetPlantSpecies(EPlantGenerator eGenerator, int32 iSpecies) { return gasPlantTables[eGenerator].fGet(iSpecies); }
 
@@ -82,6 +86,10 @@ Ptr<CSolidTexture> MakePlantMaterial(ELifetime eLifetime, const SPlantSpecies* p
 	{
 		return NULL;
 	}
-	return (iSlot == PSL_Petal) ? MakeSolidLeaf(eLifetime, &psSpecies->psFlower->sPetal, uiSeed) : MakeSolidBark(eLifetime, &psSpecies->psFlower->sCentre, uiSeed);
+	if (iSlot == PSL_Petal)
+	{
+		return MakeSolidLeaf(eLifetime, &psSpecies->psFlower->sPetal, uiSeed);
+	}
+	return MakeSolidBark(eLifetime, (psSpecies->psFlower->psCentre != NULL) ? psSpecies->psFlower->psCentre : &gsPlantCentre, uiSeed);
 }
 

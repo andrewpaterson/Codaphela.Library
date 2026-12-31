@@ -40,11 +40,12 @@ struct SPlantHabitat
 };
 
 
-//What a flower's petals and centre are.  A petal's image is a leaf's.  A centre is of small plates, as a bark is.
+//What a flower's petals and centre are.  A petal's image is a leaf's.  A centre is of small plates, as a bark is.  One that hasn't a centre
+//has a material for it all the same, for when its settings are changed to give it one.
 struct SPlantFlower
 {
-	SSolidLeaf	sPetal;
-	SSolidBark	sCentre;
+	SSolidLeaf			sPetal;
+	const SSolidBark*	psCentre = NULL;  //NULL for one without.
 };
 
 

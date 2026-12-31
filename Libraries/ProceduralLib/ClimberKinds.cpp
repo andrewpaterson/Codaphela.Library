@@ -68,29 +68,37 @@ static const SGeneratorValue gasClimbingRoseShape[] =
 	{ MCS_PetalRings,		3.0 },
 	{ MCS_PetalsOpen,		75.0 },
 	{ MCS_InnerOpen,		18.0 },
-	{ MCS_InnerSize,		0.6 },
 	{ MCS_PetalWidth,		0.95 },
 };
 
 
-static const SPlantFlower gsClimbingRoseFlower = { { { 224, 120, 146 }, { 236, 170, 184 }, 0.25f }, { { 206, 176, 70 }, { 140, 100, 30 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SSolidBarkForm	gsVineBark			= { { 0.03f, 0.08f, 0.03f }, 0.004f, 0.003f, 0.03f, 0.0f };
+static const SSolidBarkForm	gsClimbingRoseBark	= { { 0.03f, 0.08f, 0.03f }, 0.003f, 0.002f, 0.03f, 0.0f };
+
+
+//What the flowers' centres are of, and then the flowers.
+static const SSolidBarkForm	gsCentre	= { { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f };
+
+static const SSolidBark	gsClimbingRoseCentre	= { { 206, 176, 70 }, { 140, 100, 30 }, &gsCentre };
+
+static const SPlantFlower	gsClimbingRoseFlower	= { { { 224, 120, 146 }, { 236, 170, 184 }, 0.25f }, &gsClimbingRoseCentre };
 
 
 static const SPlantSpecies gasClimberKinds[] =
 {
 	{
 		"Ivy", GENERATOR_VALUES(gasIvyShape), { 0.03f },
-		{ { 104, 88, 70 }, { 60, 48, 38 }, { 0.03f, 0.08f, 0.03f }, 0.004f, 0.003f, 0.03f, 0.0f },
+		{ { 104, 88, 70 }, { 60, 48, 38 }, &gsVineBark },
 		{ { 40, 78, 38 }, { 128, 152, 104 }, 0.45f },
 	},
 	{
 		"Creeper", GENERATOR_VALUES(gasCreeperShape), { 0.05f },
-		{ { 112, 82, 64 }, { 66, 46, 36 }, { 0.03f, 0.08f, 0.03f }, 0.004f, 0.003f, 0.03f, 0.0f },
+		{ { 112, 82, 64 }, { 66, 46, 36 }, &gsVineBark },
 		{ { 150, 46, 34 }, { 200, 110, 70 }, 0.35f },
 	},
 	{
 		"Climbing Rose", GENERATOR_VALUES(gasClimbingRoseShape), { 0.05f },
-		{ { 86, 104, 58 }, { 70, 70, 44 }, { 0.03f, 0.08f, 0.03f }, 0.003f, 0.002f, 0.03f, 0.0f },
+		{ { 86, 104, 58 }, { 70, 70, 44 }, &gsClimbingRoseBark },
 		{ { 58, 98, 48 }, { 120, 146, 88 }, 0.4f }, &gsClimbingRoseFlower,
 	},
 };

@@ -7,6 +7,8 @@
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshEditor.h"
 #include "ProceduralLib/ClimberKinds.h"
+#include "ProceduralLib/MeshClimber.h"
+#include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshTree.h"
 #include "ProceduralLib/PlantKinds.h"
 #include "ProceduralLib/TreeSpecies.h"
@@ -417,8 +419,10 @@ static float32 TestTreeSpeciesShare(Ptr<CSolidTexture> pBark, const SSolidShade*
 void TestTreeSpeciesBarks(void)
 {
 	const SSolidBark*	psBark;
-	SSolidBark			sFlat = { { 200, 200, 200 }, { 40, 40, 40 }, { 0.6f, 0.06f, 0.2f }, 0.0f, 0.0f, 0.0f, 0.0f };
-	SSolidBark			sTall = { { 200, 200, 200 }, { 40, 40, 40 }, { 0.06f, 0.6f, 0.2f }, 0.0f, 0.0f, 0.0f, 0.0f };
+	SSolidBarkForm		sFlatForm = { { 0.6f, 0.06f, 0.2f }, 0.0f, 0.0f, 0.0f, 0.0f };
+	SSolidBarkForm		sTallForm = { { 0.06f, 0.6f, 0.2f }, 0.0f, 0.0f, 0.0f, 0.0f };
+	SSolidBark			sFlat = { { 200, 200, 200 }, { 40, 40, 40 }, &sFlatForm };
+	SSolidBark			sTall = { { 200, 200, 200 }, { 40, 40, 40 }, &sTallForm };
 	float32				fShare;
 
 	ObjectsInit();
@@ -585,6 +589,61 @@ void TestTreeSpeciesFind(void)
 }
 
 
+//The species of one generator.
+template<class M>
+static void TestTreeSpeciesValuesOf(EPlantGenerator eGenerator, int32 iCentre)
+{
+	Ptr<M>							pPlant;
+	const SPlantSpecies*			psSpecies;
+	const SGeneratorValue*			psValue;
+	const SMeshModifierParameter*	psSetting;
+	int32							iSpecies;
+	int32							iBefore;
+	int32							i;
+
+	pPlant = OPMalloc<M>();
+	for (iSpecies = 0; iSpecies < NumPlantSpecies(eGenerator); iSpecies++)
+	{
+		psSpecies = GetPlantSpecies(eGenerator, iSpecies);
+		for (i = 0; i < psSpecies->iNumShape; i++)
+		{
+			psValue = &psSpecies->pasShape[i];
+			psSetting = pPlant->GetParameter(psValue->iSetting);
+			AssertTrue((psValue->fValue >= psSetting->fMinimum) && (psValue->fValue <= psSetting->fMaximum));
+			AssertTrue(psValue->fValue != psSetting->fDefault);
+			for (iBefore = 0; iBefore < i; iBefore++)
+			{
+				AssertTrue(psSpecies->pasShape[iBefore].iSetting != psValue->iSetting);
+			}
+		}
+
+		pPlant->UsePreset(iSpecies);
+		if (psSpecies->psFlower != NULL)
+		{
+			AssertBool(pPlant->GetParameterValue(iCentre) > 0, psSpecies->psFlower->psCentre != NULL);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A species says only what isn't as its generator has it to start with, once,
+// and what its setting can be.  Its flower has a centre's material if it has
+// a centre.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeSpeciesValues(void)
+{
+	ObjectsInit();
+	TestTreeSpeciesValuesOf<CMeshTree>(PGN_Tree, MTS_Centre);
+	TestTreeSpeciesValuesOf<CMeshClimber>(PGN_Climber, MCS_Centre);
+	TestTreeSpeciesValuesOf<CMeshPlant>(PGN_Plant, MPS_Centre);
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -603,6 +662,7 @@ void TestTreeSpecies(void)
 	TestTreeSpeciesHabitats();
 	TestTreeSpeciesBlossom();
 	TestTreeSpeciesFind();
+	TestTreeSpeciesValues();
 	if (getenv("SPECIES_FILE") != NULL)
 	{
 		TestTreeSpeciesFile();
