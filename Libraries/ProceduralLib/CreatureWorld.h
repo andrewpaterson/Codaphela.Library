@@ -133,6 +133,7 @@ public:
 	virtual void		FindWant(uint16 uiWho, SWant* psWant);
 	void				FindWantOf(uint16 uiWho, SWant* psWant);
 	void				Decide(uint16 uiWho);
+	bool				Begin(uint16 uiWho, const SWant* psWant);
 
 protected:
 	virtual void		PassMinute(uint16 uiWho);
@@ -148,7 +149,6 @@ protected:
 	void				InitUnsavedTurns(void);
 	void				MakeChoosers(void);
 	void				Act(uint16 uiWho, SWant* psWant);
-	bool				Begin(uint16 uiWho, const SWant* psWant);
 	bool				Reconsider(uint16 uiWho);
 	virtual bool		IsPutOff(uint16 uiWho, const SWant* psWant);
 	virtual void		PutOff(uint16 uiWho, SWant* psWant);
