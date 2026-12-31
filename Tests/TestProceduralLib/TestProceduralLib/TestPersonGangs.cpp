@@ -164,6 +164,39 @@ static void TestPaid(uint8 uiKind, int32 iMoney, int32 iExpected)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//
+// A gang has to pay another back for one of its own who dies of what they did, and not for one who gets over it and dies of something else.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestOwed(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint8					uiTheirs;
+	uint8					uiOurs;
+
+	pWorld = MakeGangWorld(3);
+	uiTheirs = pWorld->GetGangs()->Add(GK_Free, 1, 0, 7);
+	uiOurs = pWorld->GetGangs()->Add(GK_Free, 2, 0, 7);
+	AssertTrue(pWorld->GetGangs()->Join(4, uiTheirs) && pWorld->GetGangs()->Join(0, uiOurs));
+	AssertTrue(pWorld->GetHurt()->GoDown(0, HB_Shot));
+	pWorld->GetFeuds()->AddOwed(4, 0);
+	AssertSize(1, pWorld->GetFeuds()->NumOwed());
+	AssertInt(OS_Hurt, pWorld->GetFeuds()->GetOwed(0)->uiState);
+	pWorld->GetHurt()->Heal(0);
+	AssertSize(0, pWorld->GetFeuds()->NumOwed());
+
+	AssertTrue(pWorld->GetHurt()->GoDown(0, HB_Shot));
+	pWorld->GetFeuds()->AddOwed(4, 0);
+	pWorld->GetFeuds()->OweFor(0);
+	AssertInt(OS_Killed, pWorld->GetFeuds()->GetOwed(0)->uiState);
+	pWorld->GetFeuds()->OweNothingFor(0);
+	AssertSize(1, pWorld->GetFeuds()->NumOwed());
+	pWorld = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 void TestPersonGangs(void)
 {
 	BeginTests();
@@ -173,6 +206,7 @@ void TestPersonGangs(void)
 	TestWhoMayJoin();
 	TestJoining();
 	TestLeaderLost();
+	TestOwed();
 	TestPaid(GK_Owned, 1000, 90);
 	TestPaid(GK_Owned, 60, 45);		//The other has none.
 	TestPaid(GK_Free, 60, 20);

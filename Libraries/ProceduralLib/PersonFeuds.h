@@ -77,6 +77,8 @@ public:
 	bool			Write(CFileWriter* pcFile);
 	bool			Read(CFileReader* pcFile);
 
+	size			NumOwed(void) const;
+	SOwed*			GetOwed(size uiOwed);
 	uint8			GetHeat(uint8 uiGang, uint8 uiOther);
 	void			AddHeat(uint8 uiGang, uint8 uiOther, uint8 uiBy);
 	void			End(uint8 uiGang, uint8 uiOther);
@@ -86,6 +88,7 @@ public:
 	virtual bool	FindRevenge(SOwed* psOwed, SCrime* psDest);
 	void			AddOwed(uint16 uiBy, uint16 uiOn);
 	void			OweFor(uint16 uiDead);
+	void			OweNothingFor(uint16 uiWho);
 	void			Pass(void);
 
 protected:
@@ -93,8 +96,6 @@ protected:
 	SFeud*			Get(size uiFeud);
 	SFeud*			Find(uint8 uiGang, uint8 uiOther);
 	uint16			GetSide(uint8 uiGang);
-	size			NumOwed(void) const;
-	SOwed*			GetOwed(size uiOwed);
 	void			FaceOff(uint16 uiWho, uint16 uiOther);
 	virtual bool	IsFaceToFace(uint16 uiWho, uint16 uiOther);
 	virtual void	Glare(uint16 uiWho, uint16 uiAt);

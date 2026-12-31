@@ -417,6 +417,25 @@ void CPersonFeuds::OweFor(uint16 uiDead)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Somebody who'd been hurt is up again, and whatever they die of later is something else.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonFeuds::OweNothingFor(uint16 uiWho)
+{
+	size	ui;
+
+	for (ui = masOwed.NumElements(); ui > 0; ui--)
+	{
+		if ((masOwed.Get(ui - 1)->uiDead == uiWho) && (masOwed.Get(ui - 1)->uiState == OS_Hurt))
+		{
+			masOwed.RemoveAt(ui - 1);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What there is between any two is less each day, and what's owed is forgotten in the end.
 //
 //////////////////////////////////////////////////////////////////////////

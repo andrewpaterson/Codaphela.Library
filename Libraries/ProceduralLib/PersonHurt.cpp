@@ -545,6 +545,7 @@ void CPersonHurt::GetUp(uint16 uiWho, uint8 uiUnwell)
 		return;
 	}
 	masHurts.RemoveAt((size)(psHurt - masHurts.GetData()));
+	mpcWorld->GetFeuds()->OweNothingFor(uiWho);
 	mpcWorld->GetCreature(uiWho)->uiLife = CLF_Well;
 	mpcWorld->GetCreature(uiWho)->uiUnwell = uiUnwell;
 	for (ui = 0; ui < CN_Num; ui++)
