@@ -518,6 +518,28 @@ bool CCreatureWorld::Begin(uint16 uiWho, const SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They turn to it from whatever they're at.  False if that's stronger, or there's something they've to put down first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::BeginNow(uint16 uiWho, const SWant* psWant) { return mcSteps.BreakIn(uiWho, psWant) && mcSteps.Begin(uiWho, psWant); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same, for what they do because of what somebody else does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::React(uint16 uiWho, uint16 uiTask, uint8 uiStrength, uint8 uiKind, uint16 uiOther)
+{
+	SWant	sWant;
+
+	sWant.Init(uiTask, uiStrength, ITEM_NONE, BL_Reaction, uiKind, uiOther);
+	return BeginNow(uiWho, &sWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // They drop what they're at for whatever they'd do instead.  False, and they go on with it, if that's the same again or is
 // something that they're put off as well.
 //
@@ -715,7 +737,7 @@ void CCreatureWorld::FindCompany(uint16 uiWho, SWant* psWant)
 	{
 		if ((psTie->iFeeling >= TIE_LIKED) && CanSeekOut(uiWho, psTie->uiWho))
 		{
-			iScore = (int16)(psTie->iFeeling + ((psTie->uiKind == CTI_Partner) ? PARTNER_FIRST : 0) + Random(0, 40) - GetDistance(uiWho, GetPlace(uiWho), GetPlace(psTie->uiWho)));
+			iScore = (int16)(psTie->iFeeling + ((psTie->uiKind == CTI_Partner) ? PARTNER_FIRST : 0) + Random(0, 40) - GetDistanceTo(uiWho, psTie->uiWho));
 			if (iScore > iBest)
 			{
 				iBest = iScore;
@@ -917,7 +939,7 @@ void CCreatureWorld::SetSafety(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::IsNearby(uint16 uiWho, uint16 uiOther)
 {
-	return IsWell(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= TIE_NEARBY);
+	return IsWell(uiOther) && (GetDistanceTo(uiWho, uiOther) <= TIE_NEARBY);
 }
 
 
@@ -976,7 +998,7 @@ void CCreatureWorld::LookAround(uint16 uiWho, CChooser* pcChooser)
 //////////////////////////////////////////////////////////////////////////
 bool CCreatureWorld::CanSeekOut(uint16 uiWho, uint16 uiOther)
 {
-	return IsWell(uiOther) && !IsAsleep(uiOther) && (GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiOther)) <= SEEK_FAR);
+	return IsWell(uiOther) && !IsAsleep(uiOther) && (GetDistanceTo(uiWho, uiOther) <= SEEK_FAR);
 }
 
 

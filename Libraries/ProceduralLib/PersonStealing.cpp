@@ -209,7 +209,6 @@ uint32 CPersonStealing::FindUnderCoat(uint32 uiShelf)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonStealing::TakeUnpaid(SCrime* psCrime)
 {
-	SWant	sWant;
 	uint32	uiShelf;
 	uint32	uiItem;
 	uint16	uiKeeper;
@@ -241,8 +240,7 @@ bool CPersonStealing::TakeUnpaid(SCrime* psCrime)
 	mpcWorld->GetCases()->Add(psCrime->uiWho, uiKeeper, CK_ShopTheft, bSeen);
 	if (bSeen)
 	{
-		sWant.Init(PTA_RunAfter, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Thief, psCrime->uiWho);
-		if (mpcWorld->GetSteps()->BreakIn(uiKeeper, &sWant) && mpcWorld->GetSteps()->Begin(uiKeeper, &sWant))
+		if (mpcWorld->React(uiKeeper, PTA_RunAfter, FIGHT_STRENGTH, PDU_Thief, psCrime->uiWho))
 		{
 			psCrime->uiAgainst = uiKeeper;
 			psCrime->uiState = CRS_Chased;
@@ -294,11 +292,10 @@ void CPersonStealing::RunAfter(uint16 uiWho)
 		mpcWorld->GetSteps()->Drop(uiWho);
 		return;
 	}
-	if ((mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= RUN_AFTER_FAR) && (mpcWorld->Random(0, 99) < RUN_AFTER_CATCHES))
+	if ((mpcWorld->GetDistanceTo(uiWho, uiThem) <= RUN_AFTER_FAR) && (mpcWorld->Random(0, 99) < RUN_AFTER_CATCHES))
 	{
 		TakeBack(uiWho, uiThem);
-		psDoing->sPlace = mpcWorld->GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);
-		mpcWorld->GetSteps()->Arrive(uiWho);
+		mpcWorld->GetSteps()->ArriveBy(uiWho, uiThem);
 		return;
 	}
 	mpcWorld->GetSteps()->Aim(uiWho);

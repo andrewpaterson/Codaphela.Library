@@ -249,7 +249,7 @@ uint32 CPersonLending::FindToBorrow(uint16 uiWho, uint16 uiOf, uint16* puiOf)
 	for (psTie = mpcWorld->GetTies()->GetFirst(uiWho); psTie != NULL; psTie = mpcWorld->GetTies()->GetNext(uiWho, psTie))
 	{
 		if (((uiOf != BEHAVIOUR_NONE) && (psTie->uiWho != uiOf)) || !mpcWorld->HasHome(psTie->uiWho) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == uiHousehold) ||
-			(mpcWorld->GetTies()->GetFeeling(psTie->uiWho, uiWho) < LEND_LIKED) || !mpcWorld->IsHome(psTie->uiWho) || mpcWorld->IsAsleep(psTie->uiWho) || (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(psTie->uiWho)) > BORROW_FAR))
+			(mpcWorld->GetTies()->GetFeeling(psTie->uiWho, uiWho) < LEND_LIKED) || !mpcWorld->IsHome(psTie->uiWho) || mpcWorld->IsAsleep(psTie->uiWho) || (mpcWorld->GetDistanceTo(uiWho, psTie->uiWho) > BORROW_FAR))
 		{
 			continue;
 		}

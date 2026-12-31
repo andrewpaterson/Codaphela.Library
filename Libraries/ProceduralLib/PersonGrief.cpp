@@ -509,7 +509,7 @@ void CPersonGrief::FindWant(uint16 uiWho, SWant* psWant)
 	if ((GetSadness(uiWho) != 0) && (mpcWorld->GetCreature(uiWho)->uiAge >= CAG_Teen) && (mpcWorld->GetCreature(uiWho)->uiUnwell == 0))
 	{
 		psSorrow = Find(uiWho, PTA_Mourn);
-		if ((psSorrow != NULL) && MayComeTo(uiWho, psSorrow->uiFor) && (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(psSorrow->uiFor)) <= MOURN_FAR))
+		if ((psSorrow != NULL) && MayComeTo(uiWho, psSorrow->uiFor) && (mpcWorld->GetDistanceTo(uiWho, psSorrow->uiFor) <= MOURN_FAR))
 		{
 			sWant.Init(PTA_Mourn, MOURN_STRENGTH, ITEM_NONE, BL_Duty, PDU_Grief, psSorrow->uiFor);
 			KeepStronger(psWant, &sWant);
@@ -707,7 +707,7 @@ bool CPersonGrief::HoldThem(uint16 uiWho)
 	}
 	psStep = mpcWorld->GetSteps()->GetStep(uiThem);
 	sWant.Init(PTA_BeComforted, COMFORTED_STRENGTH, ITEM_NONE, BL_Tie, CN_Company, uiWho);
-	if (((psStep != NULL) && (psStep->uiAct == TA_Go)) || !mpcWorld->GetSteps()->BreakIn(uiThem, &sWant) || !mpcWorld->GetSteps()->Begin(uiThem, &sWant))
+	if (((psStep != NULL) && (psStep->uiAct == TA_Go)) || !mpcWorld->BeginNow(uiThem, &sWant))
 	{
 		return false;
 	}
@@ -852,9 +852,9 @@ void CPersonGrief::PassHolding(void)
 		}
 		uiHolder = FindHolder(psSorrow->uiWho, psSorrow->uiFor);
 		sWant.Init(PTA_Hold, HOLD_STRENGTH, ITEM_NONE, BL_Tie, CN_Company, psSorrow->uiWho);
-		if ((uiHolder != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_Hold) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_BeComforted) && mpcWorld->GetSteps()->BreakIn(uiHolder, &sWant))
+		if ((uiHolder != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_Hold) && (mpcWorld->GetSteps()->Get(uiHolder)->sWant.uiTask != PTA_BeComforted))
 		{
-			mpcWorld->GetSteps()->Begin(uiHolder, &sWant);
+			mpcWorld->BeginNow(uiHolder, &sWant);
 		}
 	}
 }

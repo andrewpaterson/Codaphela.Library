@@ -66,6 +66,7 @@ public:
 	bool			IsDue(uint16 uiWho, uint16 uiMinutesSooner);
 	bool			IsAtPost(uint16 uiWho);
 	bool			IsWorking(uint16 uiWho);
+	uint16		GetAtWork(uint16 uiPost);
 	virtual uint16	GetLunchPrice(uint16 uiWho);
 	virtual uint32	FindOffice(uint16 uiWho);
 	virtual uint16	Find(uint16 uiWho);

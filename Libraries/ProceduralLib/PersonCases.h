@@ -126,7 +126,6 @@ public:
 	virtual uint16	FindWitness(uint16 uiWho, uint16 uiAgainst);
 	virtual bool	IsLawKept(SPlace sPlace, uint8 uiKind);
 	virtual bool	LooksAway(uint16 uiOfficer, uint16 uiWho);
-	void			Drop(SCase* psCase);
 	void			AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind);
 	virtual bool	FindCell(uint16 uiWho, SPlace* psDest, bool bPrison);
 	virtual uint16	GetComing(uint16 uiOfficer, SPlace sTo);
@@ -156,7 +155,7 @@ protected:
 	bool			IsIdle(uint16 uiWho);
 	uint16			FindOfficer(SCase* psCase);
 	bool			HasAgainst(uint16 uiWho, uint16 uiAgainst);
-	void			Make(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
+	SCase*			AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 };
 
 

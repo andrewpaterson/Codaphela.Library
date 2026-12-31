@@ -101,6 +101,7 @@ public:
 
 	virtual uint8				GetDecider(void);
 	virtual uint16				GetDistance(uint16 uiWho, SPlace sFrom, SPlace sTo);
+	uint16						GetDistanceTo(uint16 uiWho, uint16 uiOther);
 	virtual SPlace				GetPlaceOnWay(uint16 uiWho, SPlace sFrom, SPlace sTo, uint16 uiMinutes, uint16 uiAll);
 	virtual int16				GetLiking(uint16 uiWho, uint32 uiOffer);
 	virtual bool				MayTake(uint16 uiWho, uint32 uiOffer);

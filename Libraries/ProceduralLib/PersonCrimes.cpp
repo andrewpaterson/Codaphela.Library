@@ -632,10 +632,9 @@ void CPersonCrimes::Stalk(uint16 uiWho)
 		mpcWorld->GetSteps()->Drop(uiWho);
 		return;
 	}
-	if (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= MUG_FAR)
+	if (mpcWorld->GetDistanceTo(uiWho, uiThem) <= MUG_FAR)
 	{
-		psDoing->sPlace = mpcWorld->GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
-		mpcWorld->GetSteps()->Arrive(uiWho);
+		mpcWorld->GetSteps()->ArriveBy(uiWho, uiThem);
 		return;
 	}
 	mpcWorld->GetSteps()->Aim(uiWho);
@@ -707,7 +706,6 @@ bool CPersonCrimes::Do(uint16 uiWho, const STaskStep* psStep)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonCrimes::HoldUp(SCrime* psCrime)
 {
-	SWant	sWant;
 	uint16	uiWho;
 	uint16	uiThem;
 	int32	iNerve;
@@ -760,8 +758,7 @@ bool CPersonCrimes::HoldUp(SCrime* psCrime)
 		mpcWorld->RunFrom(uiThem, uiWho);
 		return false;
 	}
-	sWant.Init(PTA_HandOver, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Robbed, uiWho);
-	if (!mpcWorld->GetSteps()->BreakIn(uiThem, &sWant) || !mpcWorld->GetSteps()->Begin(uiThem, &sWant))
+	if (!mpcWorld->React(uiThem, PTA_HandOver, FIGHT_STRENGTH, PDU_Robbed, uiWho))
 	{
 		return false;		//They've something to put down first.
 	}

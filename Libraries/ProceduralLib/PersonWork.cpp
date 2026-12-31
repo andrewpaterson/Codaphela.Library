@@ -536,6 +536,20 @@ bool CPersonWork::IsWorking(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever has that post and is at work in it now.  BEHAVIOUR_NONE if there's nobody.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWork::GetAtWork(uint16 uiPost)
+{
+	uint16	uiWho;
+
+	uiWho = Get(uiPost)->uiWho;
+	return ((uiWho != BEHAVIOUR_NONE) && IsWorking(uiWho)) ? uiWho : BEHAVIOUR_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // They've the day's wage from when they first come in.  It's counted against them if that was late, if they'd been away
 // long, or if they'd left early the last time.  False if it's once too often, or there's nothing to do there now.
 //

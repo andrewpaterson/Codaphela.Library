@@ -41,9 +41,10 @@ Every item is a thing of its own, kept in 8 bytes ([`SItem`]): its kind, its sta
 - What holds items has room for so many ([`SItemHolder`]), and nobody carries more than a number that's the store's.
   What doesn't fit stays where it was, and [`CItemStore::PutIn`] and [`CItemStore::PickUp`] say so.
 - The kind and the state are numbers that mean something to the layers above. Kind 0 is an item there isn't.
-- The items in one place are a linked list in the order of their numbers. The lists aren't saved: they're made from the
-  items when a store is loaded, and come out the same.
-- An item that's used up leaves its number to the next one made.
+- The items in one place are a linked list in the order of their numbers ([`CNumberLists`]). The lists aren't saved:
+  they're made from the items when a store is loaded, and come out the same.
+- An item that's used up leaves its number to the next one made, which has the lowest that's free
+  ([`CNumberLists::FindFree`]). Offers are numbered and listed in the same way.
 
 ## Offers
 
@@ -163,6 +164,9 @@ done.
 - A step that can't be done, because the last meal's gone or there's no seat, breaks the task off.
 - A stronger want breaks in ([`CStepQueue::BreakIn`]). They stop at once if they're on their way, waiting, or at
   something long. Otherwise they finish the act they're in first. Then they tidy up, and are free to choose again.
+- What they do because of what somebody else does, such as running or fighting back, begins at once
+  ([`CCreatureWorld::React`]) if it can break in.
+- Whoever goes after somebody who's on the move is there as soon as they're near enough ([`CStepQueue::ArriveBy`]).
 - The offer is theirs until the task's over, or until a step that lets it go ([`TS_FREES`]). A seat found on the way is
   held as well.
 
@@ -521,7 +525,13 @@ One of the two may be hurt by it. They think the worse of each other, but leave 
 overrides `MayFight` to say who can't be in a fight where they are now.
 
 What's seen becomes an [`SCase`]: who did it, to whom, who saw, and where. There are at most [`CASES_MOST`] (64) of
-them.
+them. The police come to know of something in one of these ways:
+
+* [`CPersonCases::Add`]: it's seen, or whoever it's done to notices, and they think the worse of whoever did it.
+* [`CPersonCases::AddReport`]: somebody found out later or only heard it. It's no case if they like whoever did it, or
+  are crooked themselves.
+* [`CPersonCases::AddTold`]: the police know already, as when a bank's bell is pressed.
+* [`CPersonCases::TellUnseen`]: something's gone, and whoever had it doesn't know who took it.
 
 | State | What's happening | Ends when |
 | --- | --- | --- |

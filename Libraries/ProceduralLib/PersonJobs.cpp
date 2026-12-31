@@ -595,9 +595,9 @@ void CPersonJobs::HoldEverybody(SJob* psJob)
 			mpcWorld->GetSteps()->Drop(uiWho);
 			mpcWorld->Begin(uiWho, &sWant);
 		}
-		else if (mpcWorld->GetSteps()->BreakIn(uiWho, &sWant))
+		else
 		{
-			mpcWorld->GetSteps()->Begin(uiWho, &sWant);
+			mpcWorld->BeginNow(uiWho, &sWant);
 		}
 	}
 	auiHeld.Kill();

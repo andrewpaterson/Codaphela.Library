@@ -139,6 +139,8 @@ public:
 	void				FindWantOf(uint16 uiWho, SWant* psWant);
 	void				Decide(uint16 uiWho);
 	bool				Begin(uint16 uiWho, const SWant* psWant);
+	bool				BeginNow(uint16 uiWho, const SWant* psWant);
+	bool				React(uint16 uiWho, uint16 uiTask, uint8 uiStrength, uint8 uiKind, uint16 uiOther);
 	bool				IsNearby(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsPutOff(uint16 uiWho, const SWant* psWant);
 	bool				ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant);

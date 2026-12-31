@@ -295,10 +295,9 @@ void CPersonCases::Chase(uint16 uiWho)
 	{
 		return;
 	}
-	if ((mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= CATCH_FAR) && Catch(uiWho, uiThem))
+	if ((mpcWorld->GetDistanceTo(uiWho, uiThem) <= CATCH_FAR) && Catch(uiWho, uiThem))
 	{
-		psDoing->sPlace = mpcWorld->GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
-		mpcWorld->GetSteps()->Arrive(uiWho);
+		mpcWorld->GetSteps()->ArriveBy(uiWho, uiThem);
 		return;
 	}
 	mpcWorld->GetStandOffs()->FireRubber(uiWho, uiThem);
@@ -409,23 +408,30 @@ bool CPersonCases::Add(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNotic
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
+// Somebody's seen it, and means to tell the police: whoever adds it says if it's otherwise.  NULL if there are too many already.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonCases::Make(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
+SCase* CPersonCases::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
 {
-	memset(psDest, 0, sizeof(SCase));
-	psDest->uiWho = uiWho;
-	psDest->uiAgainst = uiAgainst;
-	psDest->uiTells = uiTells;
-	psDest->uiOfficer = BEHAVIOUR_NONE;
-	psDest->sPlace = mpcWorld->GetPlace(uiWho);
-	psDest->uiUntil = (uint16)(mpcWorld->GetNow() + SEEN_MOST);
-	psDest->uiKind = uiKind;
-	psDest->uiState = CS_Seen;
-	psDest->uiMove = CM_None;
-	psDest->uiEnforcer = BEHAVIOUR_NONE;
-	psDest->uiStand = SO_None;
+	SCase	sCase;
+
+	if (Num() >= CASES_MOST)
+	{
+		return NULL;
+	}
+	memset(&sCase, 0, sizeof(SCase));
+	sCase.uiWho = uiWho;
+	sCase.uiAgainst = uiAgainst;
+	sCase.uiTells = uiTells;
+	sCase.uiOfficer = BEHAVIOUR_NONE;
+	sCase.sPlace = mpcWorld->GetPlace(uiWho);
+	sCase.uiUntil = (uint16)(mpcWorld->GetNow() + SEEN_MOST);
+	sCase.uiKind = uiKind;
+	sCase.uiState = CS_Seen;
+	sCase.uiMove = CM_None;
+	sCase.uiEnforcer = BEHAVIOUR_NONE;
+	sCase.uiStand = SO_None;
+	return masCases.Add(&sCase);
 }
 
 
@@ -437,9 +443,7 @@ void CPersonCases::Make(SCase* psDest, uint16 uiWho, uint16 uiAgainst, uint8 uiK
 //////////////////////////////////////////////////////////////////////////
 bool CPersonCases::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells)
 {
-	SCase	sCase;
-
-	if ((uiTells == BEHAVIOUR_NONE) || (Num() >= CASES_MOST) || (mpcWorld->GetTies()->GetFeeling(uiTells, uiWho) >= TIE_LIKED))
+	if ((uiTells == BEHAVIOUR_NONE) || (mpcWorld->GetTies()->GetFeeling(uiTells, uiWho) >= TIE_LIKED))
 	{
 		return false;
 	}
@@ -447,9 +451,7 @@ bool CPersonCases::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint1
 	{
 		return false;
 	}
-	Make(&sCase, uiWho, uiAgainst, uiKind, uiTells);
-	masCases.Add(&sCase);
-	return true;
+	return AddCase(uiWho, uiAgainst, uiKind, uiTells) != NULL;
 }
 
 
@@ -460,25 +462,15 @@ bool CPersonCases::AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint1
 //////////////////////////////////////////////////////////////////////////
 void CPersonCases::AddTold(uint16 uiWho, uint16 uiAgainst, uint8 uiKind)
 {
-	SCase	sCase;
+	SCase*	psCase;
 
-	if (Num() >= CASES_MOST)
+	psCase = AddCase(uiWho, uiAgainst, uiKind, BEHAVIOUR_NONE);
+	if (psCase != NULL)
 	{
-		return;
+		psCase->uiState = CS_Told;
+		psCase->uiUntil = (uint16)(mpcWorld->GetNow() + SEND_MOST_VIOLENT);
 	}
-	Make(&sCase, uiWho, uiAgainst, uiKind, BEHAVIOUR_NONE);
-	sCase.uiState = CS_Told;
-	sCase.uiUntil = (uint16)(mpcWorld->GetNow() + SEND_MOST_VIOLENT);
-	masCases.Add(&sCase);
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonCases::Drop(SCase* psCase) { masCases.RemoveAt((size)(psCase - masCases.Get(0))); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -549,7 +541,7 @@ void CPersonCases::Tell(uint16 uiWho)
 		{
 			if ((psCase->uiUnseen != 0) && (mpcWorld->Random(0, 99) >= UNSEEN_FOUND))
 			{
-				Drop(psCase);
+				Remove(psCase);
 				continue;
 			}
 			psCase->uiState = CS_Told;
@@ -567,7 +559,7 @@ void CPersonCases::Tell(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 uint16 CPersonCases::FindOfficer(SCase* psCase)
 {
-	SPost*	psPost;
+	uint16	uiWho;
 	uint16	uiFound;
 	uint16	uiNearest;
 	uint16	uiFar;
@@ -577,15 +569,15 @@ uint16 CPersonCases::FindOfficer(SCase* psCase)
 	uiNearest = (uint16)((mpcWorld->GetStandOffs()->IsViolent(psCase) ? OFFICER_FAR_VIOLENT : OFFICER_FAR) + 1);
 	for (ui = 0; ui < mpcWorld->GetWork()->Num(); ui++)
 	{
-		psPost = mpcWorld->GetWork()->Get(ui);
-		if ((psPost->uiDress != PDR_Police) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !mpcWorld->GetWork()->IsWorking(psPost->uiWho))
+		uiWho = mpcWorld->GetWork()->GetAtWork(ui);
+		if ((mpcWorld->GetWork()->Get(ui)->uiDress != PDR_Police) || (uiWho == BEHAVIOUR_NONE) || (uiWho == psCase->uiWho))
 		{
 			continue;
 		}
-		uiFar = GetComing(psPost->uiWho, mpcWorld->GetPlace(psCase->uiWho));
-		if (!IsOn(psPost->uiWho) && !mpcWorld->GetHurt()->IsHelping(psPost->uiWho) && (uiFar < uiNearest))
+		uiFar = GetComing(uiWho, mpcWorld->GetPlace(psCase->uiWho));
+		if (!IsOn(uiWho) && !mpcWorld->GetHurt()->IsHelping(uiWho) && (uiFar < uiNearest))
 		{
-			uiFound = psPost->uiWho;
+			uiFound = uiWho;
 			uiNearest = uiFar;
 		}
 	}
@@ -646,7 +638,7 @@ bool CPersonCases::Catch(uint16 uiOfficer, uint16 uiWho)
 		mpcWorld->GetPerson(uiOfficer)->uiAtPost = mpcWorld->GetNow();
 		psCase = FindFor(uiOfficer, uiWho);
 		mpcWorld->GetStandOffs()->End(psCase);
-		Drop(psCase);
+		Remove(psCase);
 		return false;
 	}
 	if ((FindFor(uiOfficer, uiWho) == NULL) || !MayBeCaught(uiWho) || mpcWorld->GetStandOffs()->Resists(uiOfficer, uiWho))
@@ -863,16 +855,18 @@ bool CPersonCases::FindCell(uint16 uiWho, SPlace* psDest, bool bPrison)
 //////////////////////////////////////////////////////////////////////////
 void CPersonCases::TellUnseen(uint16 uiBy, uint16 uiFrom)
 {
-	SCase	sCase;
+	SCase*	psCase;
 
-	if ((Num() >= CASES_MOST) || (GetScaleSide(mpcWorld->GetPerson(uiFrom)->uiScales, PSC_Honest) == SS_Second))
+	if (GetScaleSide(mpcWorld->GetPerson(uiFrom)->uiScales, PSC_Honest) == SS_Second)
 	{
 		return;
 	}
-	Make(&sCase, uiBy, uiFrom, CK_Theft, uiFrom);
-	sCase.sPlace = mpcWorld->GetPlace(uiFrom);
-	sCase.uiUnseen = 1;
-	masCases.Add(&sCase);
+	psCase = AddCase(uiBy, uiFrom, CK_Theft, uiFrom);
+	if (psCase != NULL)
+	{
+		psCase->sPlace = mpcWorld->GetPlace(uiFrom);
+		psCase->uiUnseen = 1;
+	}
 }
 
 
@@ -940,4 +934,11 @@ void CPersonCases::ForgetSeen(uint16 uiTells, uint16 uiWho)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing more comes of it.
+//
+//////////////////////////////////////////////////////////////////////////
 void CPersonCases::Remove(SCase* psCase) { masCases.RemoveAt((size)(psCase - masCases.Get(0))); }

@@ -147,14 +147,12 @@ void CPersonFights::FindWant(uint16 uiWho, SWant* psWant)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonFights::Start(uint16 uiWho, uint16 uiOther)
 {
-	SWant	sWant;
 
 	if (!mpcWorld->MayFight(uiWho) || !mpcWorld->MayFight(uiOther) || (mpcWorld->GetCases()->FindOf(uiWho, CS_Sent) != NULL))
 	{
 		return false;
 	}
-	sWant.Init(PTA_Fight, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, uiOther);
-	return mpcWorld->GetSteps()->BreakIn(uiWho, &sWant) && mpcWorld->GetSteps()->Begin(uiWho, &sWant);
+	return mpcWorld->React(uiWho, PTA_Fight, FIGHT_STRENGTH, PDU_Fight, uiOther);
 }
 
 
@@ -173,10 +171,9 @@ void CPersonFights::GoFor(uint16 uiWho, uint16 uiThem)
 	{
 		return;
 	}
-	if ((mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiThem)) <= GOT_THEM_FAR) && Begin(uiWho, uiThem))
+	if ((mpcWorld->GetDistanceTo(uiWho, uiThem) <= GOT_THEM_FAR) && Begin(uiWho, uiThem))
 	{
-		psDoing->sPlace = mpcWorld->GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
-		mpcWorld->GetSteps()->Arrive(uiWho);
+		mpcWorld->GetSteps()->ArriveBy(uiWho, uiThem);
 		return;
 	}
 	mpcWorld->GetSteps()->Aim(uiWho);
@@ -215,10 +212,8 @@ bool CPersonFights::Begin(uint16 uiWho, uint16 uiOther)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonFights::FightBack(uint16 uiWho, uint16 uiAgainst)
 {
-	SWant	sWant;
 
-	sWant.Init(PTA_FightBack, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, uiAgainst);
-	return mpcWorld->GetSteps()->BreakIn(uiWho, &sWant) && mpcWorld->GetSteps()->Begin(uiWho, &sWant);
+	return mpcWorld->React(uiWho, PTA_FightBack, FIGHT_STRENGTH, PDU_Fight, uiAgainst);
 }
 
 
@@ -384,7 +379,6 @@ bool CPersonFights::IsParted(SFight* psFight)
 //////////////////////////////////////////////////////////////////////////
 void CPersonFights::CallParter(SFight* psFight)
 {
-	SWant	sWant;
 	uint16	uiParter;
 
 	if ((psFight->uiParts != BEHAVIOUR_NONE) || ((uint16)(mpcWorld->GetNow() - psFight->uiBegan) < PART_AFTER))
@@ -396,8 +390,7 @@ void CPersonFights::CallParter(SFight* psFight)
 	{
 		return;
 	}
-	sWant.Init(PTA_Part, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, psFight->uiWho);
-	if (mpcWorld->GetSteps()->BreakIn(uiParter, &sWant) && mpcWorld->GetSteps()->Begin(uiParter, &sWant))
+	if (mpcWorld->React(uiParter, PTA_Part, FIGHT_STRENGTH, PDU_Fight, psFight->uiWho))
 	{
 		psFight->uiParts = uiParter;
 	}
@@ -426,7 +419,7 @@ uint16 CPersonFights::FindParter(uint16 uiWho, uint16 uiOther)
 		{
 			continue;
 		}
-		if (mpcWorld->GetDistance(uiBy, mpcWorld->GetPlace(uiBy), mpcWorld->GetPlace(uiWho)) <= PART_OFFICER_FAR)
+		if (mpcWorld->GetDistanceTo(uiBy, uiWho) <= PART_OFFICER_FAR)
 		{
 			return uiBy;
 		}
@@ -440,7 +433,7 @@ uint16 CPersonFights::FindParter(uint16 uiWho, uint16 uiOther)
 			{
 				continue;
 			}
-			if (mpcWorld->GetDistance(uiBy, mpcWorld->GetPlace(uiBy), mpcWorld->GetPlace(uiWho)) <= PART_FRIEND_FAR)
+			if (mpcWorld->GetDistanceTo(uiBy, uiWho) <= PART_FRIEND_FAR)
 			{
 				return uiBy;
 			}

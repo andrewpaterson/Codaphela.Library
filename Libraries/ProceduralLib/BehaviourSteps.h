@@ -84,6 +84,7 @@ public:
 	bool				BreakIn(uint16 uiWho, const SWant* psWant);
 	void				Drop(uint16 uiWho);
 	void				Arrive(uint16 uiWho);
+	void				ArriveBy(uint16 uiWho, uint16 uiThem);
 	void				Aim(uint16 uiWho);
 	void				SetSeen(uint16 uiWho, bool bSeen);
 

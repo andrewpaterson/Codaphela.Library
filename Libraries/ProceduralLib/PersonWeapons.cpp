@@ -211,17 +211,12 @@ uint8 CPersonWeapons::GetCarried(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWeapons::TakeAim(uint16 uiWho, uint16 uiAt)
 {
-	SWant	sWant;
 
 	if (GetCarried(uiWho) == WE_None)
 	{
 		return;
 	}
-	sWant.Init(PTA_Aim, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Fight, uiAt);
-	if (mpcWorld->GetSteps()->BreakIn(uiWho, &sWant))
-	{
-		mpcWorld->GetSteps()->Begin(uiWho, &sWant);
-	}
+	mpcWorld->React(uiWho, PTA_Aim, POLICE_STRENGTH, PDU_Fight, uiAt);
 }
 
 
@@ -412,7 +407,6 @@ void CPersonWeapons::HearShot(uint16 uiWho, uint16 uiAt)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWeapons::TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear)
 {
-	SWant	sWant;
 	bool	bChild;
 
 	bChild = (mpcWorld->GetCreature(uiWho)->uiAge < CAG_Teen) || IsWithChild(uiWho);
@@ -421,10 +415,9 @@ void CPersonWeapons::TakeFright(uint16 uiWho, uint16 uiFrom, bool bNear)
 		mpcWorld->RunFrom(uiWho, uiFrom);
 		return;
 	}
-	sWant.Init(PTA_GetDown, FIGHT_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, BEHAVIOUR_NONE);
-	if (bNear && mpcWorld->GetSteps()->BreakIn(uiWho, &sWant))
+	if (bNear)
 	{
-		mpcWorld->GetSteps()->Begin(uiWho, &sWant);
+		mpcWorld->React(uiWho, PTA_GetDown, FIGHT_STRENGTH, CN_Safety, BEHAVIOUR_NONE);
 	}
 }
 
@@ -442,7 +435,7 @@ uint8 CPersonWeapons::GetBeatenOf(void) { return 0; }
 // How many cells there are between them, and whether nothing solid's in the way.  A town has walls.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CPersonWeapons::GetShotFar(uint16 uiWho, uint16 uiAt) { return mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiAt)); }
+int32 CPersonWeapons::GetShotFar(uint16 uiWho, uint16 uiAt) { return mpcWorld->GetDistanceTo(uiWho, uiAt); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -475,7 +468,7 @@ void CPersonWeapons::Fired(uint16, uint16, uint8) {}
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CPersonWeapons::GetHeardFar(uint16 uiWho, uint16 uiOther) { return mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(uiOther)); }
+int32 CPersonWeapons::GetHeardFar(uint16 uiWho, uint16 uiOther) { return mpcWorld->GetDistanceTo(uiWho, uiOther); }
 
 
 //////////////////////////////////////////////////////////////////////////

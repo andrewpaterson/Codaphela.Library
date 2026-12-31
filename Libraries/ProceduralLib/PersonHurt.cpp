@@ -686,7 +686,7 @@ bool CPersonHurt::IsSeenOff(uint16 uiWho)
 	SHurt*	psHurt;
 
 	psHurt = Find(uiWho);
-	return (psHurt == NULL) || ((psHurt->uiHelper != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(psHurt->uiHelper)->uiStep != 0) && (mpcWorld->GetDistance(uiWho, mpcWorld->GetPlace(uiWho), mpcWorld->GetPlace(psHurt->uiHelper)) <= SEE_OFF_NEAR));
+	return (psHurt == NULL) || ((psHurt->uiHelper != BEHAVIOUR_NONE) && (mpcWorld->GetSteps()->Get(psHurt->uiHelper)->uiStep != 0) && (mpcWorld->GetDistanceTo(uiWho, psHurt->uiHelper) <= SEE_OFF_NEAR));
 }
 
 

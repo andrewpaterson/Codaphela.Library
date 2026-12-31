@@ -505,7 +505,7 @@ void CPersonStandOffs::DressForDuty(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 uint16 CPersonStandOffs::FindEnforcer(SCase* psCase)
 {
-	SPost*	psPost;
+	uint16	uiWho;
 	uint16	uiFound;
 	uint16	uiNearest;
 	uint16	uiFar;
@@ -515,15 +515,15 @@ uint16 CPersonStandOffs::FindEnforcer(SCase* psCase)
 	uiNearest = CALLED_FAR + 1;
 	for (ui = 0; ui < mpcWorld->GetWork()->Num(); ui++)
 	{
-		psPost = mpcWorld->GetWork()->Get(ui);
-		if ((psPost->uiDress != PDR_Enforcer) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !mpcWorld->GetWork()->IsWorking(psPost->uiWho) || (FindOf(psPost->uiWho) != NULL) || mpcWorld->GetCases()->IsOn(psPost->uiWho))
+		uiWho = mpcWorld->GetWork()->GetAtWork(ui);
+		if ((mpcWorld->GetWork()->Get(ui)->uiDress != PDR_Enforcer) || (uiWho == BEHAVIOUR_NONE) || (uiWho == psCase->uiWho) || (FindOf(uiWho) != NULL) || mpcWorld->GetCases()->IsOn(uiWho))
 		{
 			continue;
 		}
-		uiFar = mpcWorld->GetCases()->GetComing(psPost->uiWho, mpcWorld->GetPlace(psCase->uiWho));
+		uiFar = mpcWorld->GetCases()->GetComing(uiWho, mpcWorld->GetPlace(psCase->uiWho));
 		if (uiFar < uiNearest)
 		{
-			uiFound = psPost->uiWho;
+			uiFound = uiWho;
 			uiNearest = uiFar;
 		}
 	}

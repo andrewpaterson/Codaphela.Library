@@ -643,7 +643,7 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 		}
 		else if (GetWork()->IsAtPost(uiChild) && (mcSteps.Get(uiChild)->sWant.uiTask == PTA_Study))
 		{
-			uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiChild));
+			uiTravel = GetDistanceTo(uiWho, uiChild);
 			if (!GetWork()->IsDue(uiChild, (uint16)(uiTravel + FETCH_SOONER)))
 			{
 				WantChore(uiWho, PCH_Fetch, PTA_Fetch, SCHOOL_STRENGTH, uiChild, psWant);
@@ -1869,13 +1869,8 @@ bool CPersonWorld::HasNerve(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::RunFrom(uint16 uiWho, uint16 uiOther)
 {
-	SWant	sWant;
 
-	sWant.Init(CTA_Leave, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, CN_Safety, uiOther);
-	if (mcSteps.BreakIn(uiWho, &sWant))
-	{
-		mcSteps.Begin(uiWho, &sWant);
-	}
+	React(uiWho, CTA_Leave, POLICE_STRENGTH, CN_Safety, uiOther);
 }
 
 

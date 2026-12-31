@@ -277,6 +277,18 @@ void CStepQueue::Arrive(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They've caught up with whoever they went after, who's been on the move.  Whoever's seen gets there by themselves.
+//
+//////////////////////////////////////////////////////////////////////////
+void CStepQueue::ArriveBy(uint16 uiWho, uint16 uiThem)
+{
+	Get(uiWho)->sPlace = mpcWorld->GetPlace(((Get(uiWho)->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);
+	Arrive(uiWho);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Someone who's seen gets about at the pace they're drawn at (Arrive) and
 // is some time over every act.  Otherwise a way takes the minutes the world
 // says, and acts that take none are all done at once.
