@@ -164,7 +164,8 @@ int8 CTieTable::GetFeeling(uint16 uiWho, uint16 uiOther)
 //////////////////////////////////////////////////////////////////////////
 //
 // In place of the one there was, or of the weakest if they've as many as they
-// can.  False if it would be weaker than all of those.
+// can.  One as strong as the weakest takes its place if it's one of the
+// creatures' own kinds.  False if it would be weaker than all of those.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTieTable::Add(uint16 uiWho, uint16 uiOther, uint8 uiKind, int8 iFeeling, uint8 uiReason, uint16 uiDay)

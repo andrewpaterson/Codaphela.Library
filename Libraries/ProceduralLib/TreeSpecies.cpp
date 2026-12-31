@@ -1275,7 +1275,7 @@ static const SGeneratorValue gasBayLaurelShape[] =
 	{ MTS_LeafPoint,		1.1 },
 };
 
-
+//A low round bush, dense with small leaves that are dark red.
 static const SGeneratorValue gasJapaneseBarberryShape[] =
 {
 	{ MTS_Growth,			1.3 },
@@ -1302,7 +1302,7 @@ static const SGeneratorValue gasJapaneseBarberryShape[] =
 	{ MTS_LeafRows,			4.0 },
 };
 
-
+//A dense low bush of thick glossy leaves, with white flowers like stars here and there.
 static const SGeneratorValue gasNumNumShape[] =
 {
 	{ MTS_Growth,			1.35 },
@@ -1338,7 +1338,7 @@ static const SGeneratorValue gasNumNumShape[] =
 	{ MTS_PetalCurl,		8.0 },
 };
 
-
+//A loose bush whose shoots arch over, with pale blue flowers.
 static const SGeneratorValue gasCapePlumbagoShape[] =
 {
 	{ MTS_Growth,			1.6 },

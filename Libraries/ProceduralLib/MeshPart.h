@@ -29,7 +29,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //Finish gives the faces their normals once everything is added.  A mesh keeps the corners' normals after the faces' own, so a face added
 //after that would move them all.
-//Design page: Docs/libraries/procedurallib/wood.md
+//Design page: Docs/libraries/procedurallib/leaves.md
 class CMeshPart
 {
 protected:

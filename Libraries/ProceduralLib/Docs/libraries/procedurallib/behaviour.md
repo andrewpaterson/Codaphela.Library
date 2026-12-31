@@ -105,7 +105,7 @@ and is told that a need has been met ([`CBehaviourWorld::Meet`]).
 ## Choosing
 
 [`CChooser`] is given someone's needs ([`CChooser::Begin`]), looks at the offers of each area they might go to
-([`CChooser::LookIn`]), and chooses ([`CChooser::Choose`]). An offer's score ([`CChooser::Score`]) is:
+([`CChooser::LookIn`]), and chooses ([`CChooser::Choose`]). An offer's score ([`CChooser::GetScore`]) is:
 
 - the need's urgency times what it's met by, which is no more than what's missing;
 - less a little for how far off it is, and more the more urgent the need;
@@ -210,7 +210,8 @@ night and only nap if they're worn out. A night's hours are by age, and an owl's
 grown, a teenager or old needs six hours' sleep a day in an ordinary bed, and a child a little over eight.
 
 Safety doesn't fall. It's how safe the place they're in is ([`CCreatureWorld::GetPlaceSafety`]), less if one they avoid
-is near. When it's low they get away or go home, whatever they were doing.
+is near. When it's low they get away from whoever they avoid, whatever they were doing. With
+nobody like that near they go home, unless what they're at matters about as much.
 
 What someone's like is four scales ([`ECreatureScale`]), and most people are neither way on most of them:
 
@@ -222,7 +223,7 @@ What someone's like is four scales ([`ECreatureScale`]), and most people are nei
 | calm or hot-tempered | whether time together ends in a quarrel |
 
 A tie is what one feels for another, from -100 to 100, who may not feel the same ([`SCreatureTie`]). Everyone has eight
-at most ([`CTieTable`]). Family is kept, and the weakest of the others makes room for a new one. Time together adds to a
+at most ([`CTieTable`]). Family and a partner are kept, and the weakest of the others makes room for a new one. Time together adds to a
 feeling and a quarrel takes from it. Someone who's liked is sought out for company, and one who's disliked enough is
 kept away from.
 
@@ -468,11 +469,11 @@ when somebody leaves ([`CPersonBelongings::Share`]).
 
 A world overrides these for this, and nobody owns anything in one that doesn't:
 
-* `GetThingTerms`: what each thing is worth, and its size.
-* `IsThingFor`: whether somebody would like one, for themself or for their home.
-* `FindShelf`: the holder of what's sold at a place.
-* `ThingsChanged`: something's come or gone at a household's home, which may be seen there.
-* `HouseholdEmptied`: the last of a household has gone to live in another, with whatever else was theirs, such as a car.
+* [`CPersonBelongings::GetTerms`]: what each thing is worth, and its size.
+* [`CPersonBelongings::IsFor`]: whether somebody would like one, for themself or for their home.
+* [`CPersonBelongings::FindShelf`]: the holder of what's sold at a place.
+* [`CPersonBelongings::Changed`]: something's come or gone at a household's home, which may be seen there.
+* [`CPersonEstate::HouseholdEmptied`]: the last of a household has gone to live in another, with whatever else was theirs, such as a car.
 
 ### Couples
 
@@ -480,7 +481,7 @@ A world overrides these for this, and nobody owns anything in one that doesn't:
 they live in one home yet or not ([`ECoupleState`]). The tie between them is a `CTI_Partner` one from the day that one of
 them asks, so everything that looks for a partner finds one ([`CPersonCouples::GetPartner`]).
 
-* **Asking.** When two have just spent time together (`SpendTime`), `MayBeCouple` says whether they could be a couple:
+* **Asking.** When two have just spent time together (`SpendTime`), [`CPersonCouples::MayBe`] says whether they could be a couple:
   grown, single, within ten years of each other, not family, and both of them liking the other. The bolder one asks, and
   a yes is likelier the more they're liked and the nearer their homes are. A no costs a little of what each thinks of the
   other.
@@ -507,17 +508,17 @@ A world overrides these, and nobody moves by themselves in one that has no homes
 * `FindDwellingPlace`: where a home is.
 * `LearnWays`: what a household has to find out about a home that they've just moved to.
 
-### Theft, fights and the police
+### Fights and the police
 
 [`CPersonCases`] is what the police know of the trouble people make for one another. A hot-tempered one sometimes goes for somebody they don't like
 ([`PTA_Fight`]). Only the grown do, or are gone for.
 
 `PersonFights.cpp` is the fights. `GoFor` has whoever begins one run after the other, wherever the other goes, for at most
-8 minutes. When they reach them, `BeginFight` adds an [`SFight`], and the other fights back ([`PTA_FightBack`]). Once a
-minute `PassFight` sees whether a fight's over, which it is after 10 to 15 minutes, in one of these ways:
+8 minutes. When they reach them, [`CPersonFights::Begin`] adds an [`SFight`], and the other fights back ([`PTA_FightBack`]). Once a
+minute `PassFight` sees whether a fight's over, which it is after 8 to 10 minutes, in one of these ways:
 
 * **Somebody pulls them apart** ([`PTA_Part`]). An officer at work comes from up to 8 minutes away, or else a friend of
-  one of them who's near and isn't timid. They get hold of the two when the fight's nearly had its 10 minutes.
+  one of them who's near and isn't timid. They get hold of the two, and it's over once it has lasted 8 minutes.
 * **One runs** ([`CTA_Leave`]). It's whoever came off worse, about two times in three.
 * **Both are spent**, and go back to what they'd do otherwise.
 
@@ -535,7 +536,7 @@ them. The police come to know of something in one of these ways:
 
 | State | What's happening | Ends when |
 | --- | --- | --- |
-| [`CS_Seen`] | Whoever saw it wants to tell the police ([`PTA_TellPolice`]) | They've told, or half an hour is past |
+| [`CS_Seen`] | Whoever saw it wants to tell the police ([`PTA_TellPolice`]) | They've told, or an hour is past |
 | [`CS_Told`] | Somebody with a post in [`PDR_Police`] who's at work is looked for | One's sent, or an hour is past, or a day after something violent |
 | [`CS_Sent`] | That officer runs after them ([`PTA_Arrest`]) | They're caught, or four hours are past |
 | [`CS_Caught`] | They're in a cell ([`PTA_BeHeld`]) | Their hours there are over |
@@ -546,9 +547,9 @@ where, for either. Where there's no prison they get a day or so in a cell, and w
 
 ### Crimes
 
-Crimes are drawn: once a minute `PassCrimes` decides by chance
+Crimes are drawn: once a minute [`CPersonCrimes::Pass`] decides by chance
 whether one of each [`ECrimeKind`] is to be tried, from how many there should be in a day among 10,000 people and how that
-goes by the hour. So a town has about the same number whoever's about. The town then finds who and against whom (`FindCrime`),
+goes by the hour. So a town has about the same number whoever's about. The town then finds who and against whom ([`CPersonCrimes::Find`]),
 and tries again some minutes later if there's nobody.
 
 - `GetProneness` says how ready somebody is for it: the crooked, more so with nothing or no work, and others only when
@@ -580,7 +581,7 @@ and tries again some minutes later if there's nobody.
 - Those who live there find out when one of them comes home. They feel unsafe from then on, and `MakeSafe` is what the town
   does about the door. In one in four, what's missing says who took it.
 - An [`SStolenThing`] says who took a thing, and whom or which shop it was taken from. What the police find with whoever
-  they've caught goes back: to the shop's shelf, or to where its owner can fetch it (`GiveBackStolen`). That's so for what
+  they've caught goes back: to the shop's shelf, or to where its owner can fetch it ([`CPersonStealing::GiveBack`]). That's so for what
   they've sold too, as long as it's still for sale.
 - A thief keeps some of what they take. The rest they take to a pawnshop after some days ([`PTA_SellStolen`], `IsToSell`), for
   a third of what it's worth, and it's for sale there (`IsForSale`). Which shops buy such things is for the town to say.
@@ -602,8 +603,8 @@ Their work is lost at once. A world without a prison gives no bunk, and then the
 - An officer walks them there if the town says that they can (`CanBringThere`). If not they wait in a cell, and `FindFetcher`
   finds an officer who has a car for it. [`ECaseMove`] says how far that has got. Another is looked for if the one who's to
   come hasn't set out within twenty minutes. If nobody ever comes, their day or so in the cell is all of it.
-- `PassPrison`, once a minute, lets out whoever's time is up from 10:00.
-- `GetPrisonTask` says what they do by the hour. Half of them eat and are in the yard while the others are in their cells:
+- [`CPersonPrison::Pass`], once a minute, lets out whoever's time is up from 10:00.
+- [`CPersonPrison::GetTask`] says what they do by the hour. Half of them eat and are in the yard while the others are in their cells:
   [`PTA_PrisonEat`], [`PTA_PrisonYard`], [`PTA_InPrisonCell`] and [`PTA_PrisonSleep`]. Their needs are seen to there.
 - Every third day at most, whoever they're closest to of those who could come does ([`PTA_VisitPrison`]). `FindBooth`
   gives them a booth and a time in the afternoon. A world says how many booths there are (`NumBooths`), and each is for one visit
@@ -611,7 +612,7 @@ Their work is lost at once. A world without a prison gives no bunk, and then the
   The two talk through the glass ([`PTA_PrisonVisited`]), which brings them closer. Visits are over by 16:15, and whoever
   hasn't got there by then turns round.
 - They keep their home for as long as its rent is paid.
-- Nobody's sent there who'd leave children with nobody to go to (`MayGoToPrison`). Children who would be left alone go to
+- Nobody's sent there who'd leave children with nobody to go to ([`CPersonPrison::MayGo`]). Children who would be left alone go to
   whoever they're closest to (`SendChildren`). An [`SLeftChild`] says which home they left, and they come back to it with
   the first parent who's out.
 
@@ -625,13 +626,13 @@ If they're badly hurt on the way it's for somebody else (`HandBack`). They walk 
 
 ### Weapons
 
-`PersonWeapons.cpp` is the weapons people own, and what they do with them. A weapon is a thing like any other: `GetThingTerms`
-says which [`EWeapon`] it is, if any. `FindWeapon` gives the worst that somebody has of their own, which is always with them.
+`PersonWeapons.cpp` is the weapons people own, and what they do with them. A weapon is a thing like any other: its terms
+([`CPersonBelongings::GetTerms`]) say which [`EWeapon`] it is, if any. [`CPersonWeapons::Find`] gives the worst that somebody has of their own, which is always with them.
 Nobody who isn't grown ever has one.
 
 - A robber shows theirs, and more people hand over what they have. Somebody who's robbed may show or use theirs too.
-- In a fight, somebody who's losing may draw theirs (`DrawIn`). Mostly the other runs once it's shown (`Threaten`).
-- `Shoot` and `UseWeapon` are the two ways of using one. The table of `SWeaponTerms` says how far each reaches, how often it
+- In a fight, whoever has the worse weapon of the two may draw it ([`CPersonFights::DrawIn`]). Mostly the other runs once it's shown (`Threaten`).
+- [`CPersonWeapons::Shoot`] and [`CPersonWeapons::Use`] are the two ways of using one. The table of `SWeaponTerms` says how far each reaches, how often it
   hits and how often it kills, near and from further off. A shotgun is deadly near by. An automatic hits several at once.
 - `Wound` is the one way in which somebody's hurt by another. It never touches anybody who isn't grown, a medic, whoever's
   helping somebody, or whoever's at prayer or a farewell (`MayBeAttacked`).
@@ -666,10 +667,11 @@ gun is without anybody telling.
 
 ### Gangs
 
-`PersonGangs.cpp` is who's in a gang. An [`SGang`] has a kind ([`EGangKind`]), a leader, a colour and some money. `AddGang` makes
-one and finds its members (`FindRecruit`, `MayJoinGang`), and `PassGangs` puts somebody else in the place of whoever dies,
-leaves or is in prison for long, once a day. Nobody who isn't grown is ever in one. Members of a gang that somebody owns have
-a wage (`PayGang`), and the world finds the money for it (`FundGang`).
+`PersonGangs.cpp` is who's in a gang. An [`SGang`] has a kind ([`EGangKind`]), a leader, a colour and some money. [`CPersonGangs::Add`]
+makes one with nobody in it. Once a day [`CPersonGangs::Pass`] finds each that has too few one more member
+([`CPersonGangs::FindRecruit`], [`CPersonGangs::MayJoin`]), so whoever dies, leaves or is in prison for long is replaced. It
+also sees that there's a leader. Nobody who isn't grown is ever in one. Its members have a wage ([`CPersonGangs::Pay`]), and
+the world finds the money for it ([`CPersonGangs::Fund`]).
 
 #### Feuds
 
@@ -677,8 +679,9 @@ a wage (`PayGang`), and the world finds the money for it (`FundGang`).
 fought. When members of two rivals come face to face they stare, shove or fight (`FaceOff`), and each makes the next worse.
 Others of both gangs who are there join in. After a fight both lie low for most of a day, and it cools a little every day.
 
-A killing is owed for (`OweFor`). Within some days one of the gang goes after whoever did it, or after another of theirs
-([`CRM_Revenge`]). A world says who's a rival (`IsRivals`) and what's won with a fight (`GangWon`), such as a street.
+A killing is owed for (`OweFor`). Within some days one or two of the gang go after whoever did it, or after another of theirs
+([`CRM_Revenge`]). A world says who goes after whom ([`CPersonFeuds::FindRevenge`]) and what's won with a fight
+([`CPersonFeuds::Won`]), such as a street.
 
 #### Witnesses and detectives
 
@@ -703,20 +706,29 @@ leads, who covers people, who looks out and who drives. Its state is an [`EJobSt
 | [`JS_Away`] | They get away, in the car if there's one. Up to three go in it with whoever drives, and the others run |
 
 Whoever's hurt or caught is out of it, and somebody else leads. If nobody can, it comes to nothing. Half of the money is the
-gang's and the rest is shared out (`ShareJob`).
+gang's and the rest is shared out ([`CPersonJobs::Share`]).
 
 After a home robbery ([`CRM_HomeRobbery`]) everybody grown who lives there sleeps badly for three weeks (`SleepsBadly`), and the
 door's made stronger if they can pay for it. Some of those who live alone move. Children are never held up, and nothing's taken
 from them.
 
-A world says which job there is to do (`FindJob`), who'd be in the crew (`FindJobCrew`), whether it can still be done
-(`IsJobOn`), how they get in (`OpenForJob`), who's there (`FindHeldUp`) and what's taken (`TakeForJob`). It gets the car going
-(`StartJobCar`), and is told when they go in (`JobGoesIn`) and get away (`JobIsAway`).
+A world's own [`CPersonJobs`] says these:
+
+* [`CPersonJobs::Find`]: which job there is to do.
+* [`CPersonJobs::FindJobCrew`]: who'd be in the crew.
+* [`CPersonJobs::IsOn`]: whether it can still be done.
+* [`CPersonJobs::OpenFor`]: how they get in.
+* [`CPersonJobs::FindHeldUp`]: who's there.
+* [`CPersonJobs::TakeFor`]: what's taken.
+* [`CPersonJobs::StartCar`]: whether the car gets going.
+
+It's told when they go in ([`CPersonJobs::GoesIn`]) and get away ([`CPersonJobs::IsAway`]).
 
 ### Badly hurt, and death
 
 `PersonHurt.cpp` is somebody who can't do anything for themselves. Once a day, at a minute of their own, each person may
-go down (`PassDanger`): one day in `GetHurtOneIn`, or for the old one day in `GetOldAgeOneIn`. Both are 0 unless a world
+go down (`PassDanger`): one day in [`CPersonHurt::GetOneIn`], or for the old one day in
+[`CPersonHurt::GetOldAgeOneIn`]. Both are 0 unless a world
 says otherwise, so nobody's hurt in one that doesn't. `GoDown` does it at any time to anybody, but never to a baby.
 Somebody old who's asleep doesn't wake up.
 
@@ -735,7 +747,7 @@ Each has an [`SHurt`]:
 Whoever's near runs to a telephone ([`PTA_CallAmbulance`]), and after 10 minutes the call's made whether they've got there
 or not. Then whoever's there soonest (`GetRunThere`) is sent: a medic, or one of the
 police, who all know enough to keep somebody alive. A medic is whoever has a post that `IsMedicsPost` says is one, which is
-one for [`PTA_StandReady`] unless the world has others too. They go from a meal or a toilet as well. `FetchHurt` is for a world
+one for [`PTA_StandReady`] unless the world has others too. They go from a meal or a toilet as well. [`CPersonHurt::Fetch`] is for a world
 that has something to fetch them with. In one that hasn't, they get up by themselves once the worst is over.
 
 Being healed costs money. Their household owes it, and pays it off with a quarter of what it has each week.
@@ -750,10 +762,10 @@ a name, looks and a nature of their own, so there are as many people after a whi
 
 A world overrides these:
 
-* `CanGoDown`: not while they're where nobody could come to them.
-* `GetHurtCause`: an [`EHurtBy`], from where they are and what they're at.
+* [`CPersonHurt::CanGoDown`]: not while they're where nobody could come to them.
+* [`CPersonHurt::GetCause`]: an [`EHurtBy`], from where they are and what they're at.
 * `Stopped`: whatever they were on their way to is off.
-* `NameDead`: what they were called, before the number's somebody else's.
+* [`CPersonEstate::NameDead`]: what they were called, before the number's somebody else's.
 
 ### Sadness and grief
 

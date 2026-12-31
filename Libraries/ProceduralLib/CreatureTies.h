@@ -69,7 +69,7 @@ struct SCreatureTie
 DATA_OF_FIXED_WIDTH(SCreatureTie, 6);
 
 
-//Everyone's ties, TIES_EACH for each.  Family is kept, and the weakest of the others makes room for a new one.
+//Everyone's ties, TIES_EACH for each.  Family and a partner are kept, and the weakest of the others makes room for a new one.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CTieTable : public CObject
 {

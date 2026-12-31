@@ -59,7 +59,7 @@ whoever stopped it throws it away.
 ### What's about it
 
 A generator that grows by what's about it says so ([`CMeshGenerator::UsesSurroundings`]) and is given the meshes there
-([`CMeshGenerator::SetSurroundings`], [`CSurroundings`]). The tree is the only one so far
+([`CMeshGenerator::SetSurroundings`], [`CSurroundings`]). The tree and the climber are the two that do
 ([surroundings](growth.md#surroundings)). They aren't kept with its settings, so whoever has it make its mesh gives them
 each time.
 
@@ -145,7 +145,6 @@ Release x64, on a machine busy with other builds (2026-12-24), roughness 0.5:
 
 - Two bumps may meet within a cell, so a rough rock's mesh can have a corner or an edge where two parts of the surface
   touch (the isosurface's [known limits](isosurface.md#known-limits)). It's closed all the same.
-- Plants and climbers.
 
 Its tests are `TestProceduralLib/TestMeshGenerator.cpp` and `TestProceduralLib/TestMeshRock.cpp`; the times are printed
 when `ROCK_REPORT` is set.

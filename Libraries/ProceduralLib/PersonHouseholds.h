@@ -70,7 +70,7 @@ struct SDwelling
 DATA_OF_FIXED_WIDTH(SDwelling, 12);
 
 
-//Those who share a home, its rent and their money.  Their numbers follow one another.
+//Those who share a home, its rent and their money.  Their numbers needn't follow one another (CHouseholds::GetNext).
 struct SHousehold
 {
 	int32	iMoney;					//All they have: what's at home, in their pockets and, the rest of it, in the bank.

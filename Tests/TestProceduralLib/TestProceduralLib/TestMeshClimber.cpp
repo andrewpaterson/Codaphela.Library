@@ -377,7 +377,7 @@ void TestMeshClimberKinds(void)
 	AssertInt(3, pClimber->NumPresets());
 	AssertString("Ivy", pClimber->GetPresetName(0));
 	AssertString("Creeper", pClimber->GetPresetName(1));
-	AssertString("Climbing Rose", pClimber->GetPresetName(2));
+	AssertString("Climbing rose", pClimber->GetPresetName(2));
 	AssertNull((void*)GetClimberKind(3));
 	AssertTrue(pClimber->UsesSurroundings());
 	AssertInt(PSL_NumSlots, pClimber->NumSlots());

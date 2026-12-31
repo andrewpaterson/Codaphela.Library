@@ -87,7 +87,7 @@ static Ptr<CSolidNoise> SolidMaterialNoise(ELifetime eLifetime, EFractalNoise eK
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Perlin's marble: bands (a wave along x, three to the unit) read where a
+// Perlin's marble: bands (a wave along x, 0.7 apart) read where a
 // noise has pushed the point about, so they fold into veins, then through
 // a ramp that is pale for most of a band and dark only at its crest.  It's
 // polished: flat, with a strong tight highlight.

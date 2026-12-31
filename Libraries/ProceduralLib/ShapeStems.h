@@ -72,7 +72,7 @@ typedef CArrayLargeTemplate<SShapeStemBox>		CArrayShapeStemBox;
 //The thick part of a plant's stems as one solid, each branch blended into the one it's from.
 //
 //A stem is the nearest of its lengths, and stems are blended one after another in their order, each by a share of its own thickness at
-//its foot (SMin's parabola).  Blending two distances so gives one that changes no faster than they do, so what comes out
+//its foot (a parabola between the two).  Blending two distances so gives one that changes no faster than they do, so what comes out
 //is a bound, as a mesher needs, whatever the number blended.
 //
 //Only the lengths near a point are asked: they're in a tree of boxes, and one further than the nearest by more than either's blend

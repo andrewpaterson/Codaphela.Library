@@ -307,7 +307,7 @@ The 18 species were chosen by how many were counted. The library has these share
 | | Streets | Parks | Gardens | Reserves |
 |---|---|---|---|---|
 | With 36 species | 45% | 7% | 4% | 3% |
-| With 54 species | 69% | 47% | 35% | 52% |
+| With the 18 | 69% | 47% | 35% | 52% |
 
 ### What it measured
 

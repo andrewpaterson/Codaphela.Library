@@ -53,11 +53,12 @@ A plant may be clipped each year to a shape ([`SGrowthClip`]), as a hedge is (20
 so high and so far out from the outermost planted. It may be narrower at the top (`fTaper`) and have round edges
 (`fRound`).
 
-- A year begins with cutting it back to two lengths of stem inside the shape. The buds at each cut wake, and the shoots
+- A year begins with cutting it back to two lengths of stem inside the shape, or a quarter of the
+  shape if that's less. The buds at each cut wake, and the shoots
   that year stop at the shape. So what's seen of a hedge is new growth, with leaves on it, however old it is.
 - Shade is from above, and by that alone the sides are bare low down. So a clipped plant has four more grids, each
   looked at from one side. A joint has the light from above or from its lightest side, whichever is more.
-- It grows half as much again in a year that it's cut. Otherwise there isn't enough for all the buds that wake.
+- It grows 1.6 times as much in a year that it's cut ([`GROWTH_CLIP_VIGOUR`]). Otherwise there isn't enough for all the buds that wake.
 - A branch with next to no light is shed, the end of a stem too, so dead wood doesn't fill the inside.
 - What's cut doesn't count to how thick its stem is, as as much grows again each year.
 

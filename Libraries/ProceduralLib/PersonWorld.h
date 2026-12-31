@@ -228,7 +228,7 @@ DATA_OF_FIXED_WIDTH(SPerson, 20);
 #define HABITS_ANEW			(4 * 60)	//When those of a day are forgotten, and not everybody's in the same minute.
 
 
-//How often someone has been late or has left early is forgotten a little each week.
+//How often someone has been late or has left early is forgotten a little every few days (CPersonWork's FORGET_DAYS).
 #define POST_MARKS_MOST		4			//As many as this and it isn't theirs any more.
 #define POST_MARKS_NEW		0xff		//They haven't been there yet.
 #define POST_NO_WORKPLACE	0xffff

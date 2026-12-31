@@ -49,7 +49,7 @@ static const SGeneratorValue gasCreeperShape[] =
 	{ MCS_LeafDroop,		0.9 },
 };
 
-//Thicker stems, half of them off the wall and arching over, with a rose here and there.
+//Thicker stems, a quarter of them off the wall and arching over, with a rose here and there.
 static const SGeneratorValue gasClimbingRoseShape[] =
 {
 	{ MCS_Growth,			3.0 },
@@ -97,7 +97,7 @@ static const SPlantSpecies gasClimberKinds[] =
 		{ { 150, 46, 34 }, { 200, 110, 70 }, 0.35f },
 	},
 	{
-		"Climbing Rose", GENERATOR_VALUES(gasClimbingRoseShape), { 0.05f },
+		"Climbing rose", GENERATOR_VALUES(gasClimbingRoseShape), { 0.05f },
 		{ { 86, 104, 58 }, { 70, 70, 44 }, &gsClimbingRoseBark },
 		{ { 58, 98, 48 }, { 120, 146, 88 }, 0.4f }, &gsClimbingRoseFlower,
 	},

@@ -509,8 +509,8 @@ void CPersonHomes::PassWeek(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A week's rent, from the friend of one of them whose household can best spare
-// it.  It's a tie from then on, one way and the other.
+// A week's rent, from the first friend of one of them whose household has four
+// times as much.  It's a tie from then on, one way and the other.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonHomes::Borrow(uint16 uiHousehold)
