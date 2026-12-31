@@ -1247,6 +1247,8 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_SatAlong:
 		SatAlong(uiWho);
 		return true;
+	case PAC_BeginGame:
+		return FindCompanion(uiWho) != BEHAVIOUR_NONE;
 	case PAC_Smoked:
 		GetPerson(uiWho)->uiSmoked = muiNow;
 		Meet(uiWho, CN_Fun, CREATURE_FUN);

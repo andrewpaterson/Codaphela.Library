@@ -1049,6 +1049,15 @@ static const STaskStep gasPersonAwaitWork[] =
 {
 	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_LAST,	8 },
 };
+static const STaskStep gasPersonPlayChess[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	1,	TIDY_NONE,	TS_LONG | TS_UNTIL,	25 },
+	{ PAC_BeginGame,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG | TS_UNTIL,	25 },
+	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG | TS_UNTIL | TS_LAST,	20 },
+};
 static const STaskStep gasPersonStroll[] =
 {
 	{ TA_Go,	PAT_Stroll,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1638,6 +1647,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "eating what they sent for",					TASK_STEPS(gasPersonEatSent),			FOR_ALL,			0 },
 	{ "sitting with a parent",						TASK_STEPS(gasPersonSitAlong),			FOR_CHILDREN,		TL_OUTDOORS },
 	{ "eating lunch",								TASK_STEPS(gasPersonEatLunch),			FOR_ALL,			TL_OUTDOORS },
+	{ "playing chess",								TASK_STEPS(gasPersonPlayChess),			FOR_TEENS_UP,		TL_OUTDOORS },
 };
 
 

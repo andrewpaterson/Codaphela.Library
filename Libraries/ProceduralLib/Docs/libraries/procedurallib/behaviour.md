@@ -419,6 +419,8 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
 - `PTA_MeetUp`: they go to where they said they'd meet somebody (`PAT_Meeting`), and wait there until the town says that it's
   enough. What the two do then is the town's to begin.
 - `PTA_PlayOutside`: a child runs about between places near home that the town picks (`PAT_Yard`).
+- `PTA_PlayChess`: they sit at a table and wait for up to 25 minutes for whoever's to sit across from them, which the town
+  says ([`CPersonWorld::FindCompanion`]). They give up if nobody does (`PAC_BeginGame`), and it's over when either gets up.
 
 - `PTA_Deliver`: the work of a post whose `uiTask` it is. They load a crate (`PIT_Crate`), take it to one stop and then to
   another, and go back to their post. The town picks the stops (`PAT_Stop`), and says what bringing something there does

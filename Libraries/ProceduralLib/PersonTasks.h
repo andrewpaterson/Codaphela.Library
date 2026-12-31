@@ -194,6 +194,7 @@ enum EPersonTask
 	PTA_EatSent,		//What they sent for, that somebody has brought them.
 	PTA_SitAlong,		//As PTA_GoAlong, with one who sits down there: for a meal or with a friend.
 	PTA_EatLunch,		//What they brought to work with them, where they are.
+	PTA_PlayChess,		//At a table out of doors, with whoever sits across from them.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -290,6 +291,7 @@ enum EPersonAct
 	PAC_TakeSent,			//What's been brought to them to eat.
 	PAC_EatenSent,			//It has filled them.
 	PAC_SatAlong,			//They've sat down with whoever they're out with (CPersonWorld::SatAlong).
+	PAC_BeginGame,			//With whoever's there for the same.  False if nobody is.
 	PAC_Own = CAC_Own + 128,
 };
 
