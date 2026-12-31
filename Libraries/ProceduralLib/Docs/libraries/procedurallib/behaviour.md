@@ -487,9 +487,8 @@ A world overrides these, and nobody moves by themselves in one that has no homes
 
 ### Theft, fights and the police
 
-`PersonTrouble.cpp` is the trouble people make for one another. A crooked one sometimes steals from somebody near
-([`PTA_Steal`]), sooner when there's no money at home. A hot-tempered one sometimes goes for somebody they don't like
-([`PTA_Fight`]). Only the grown do either, or are gone for.
+`PersonTrouble.cpp` is the trouble people make for one another. A hot-tempered one sometimes goes for somebody they don't like
+([`PTA_Fight`]). Only the grown do, or are gone for.
 
 `PersonFights.cpp` is the fights. `GoFor` has whoever begins one run after the other, wherever the other goes, for at most
 8 minutes. When they reach them, `BeginFight` adds an [`SFight`], and the other fights back ([`PTA_FightBack`]). Once a
@@ -503,7 +502,7 @@ minute `PassFight` sees whether a fight's over, which it is after 10 to 15 minut
 One of the two may be hurt by it. They think the worse of each other, but leave it at that for four days. A world
 overrides `MayFight` to say who can't be in a fight where they are now.
 
-What's seen becomes an [`SCase`]: who did it, to whom, who saw, and where. There are at most [`CASES_MOST`] (32) of
+What's seen becomes an [`SCase`]: who did it, to whom, who saw, and where. There are at most [`CASES_MOST`] (64) of
 them.
 
 | State | What's happening | Ends when |
@@ -519,7 +518,7 @@ where, for either. Where there's no prison they get a day or so in a cell, and w
 
 ### Crimes
 
-Thefts by whoever's tempted come about by themselves. Other crimes are drawn: once a minute `PassCrimes` decides by chance
+Crimes are drawn: once a minute `PassCrimes` decides by chance
 whether one of each [`ECrimeKind`] is to be tried, from how many there should be in a day among 10,000 people and how that
 goes by the hour. So a town has about the same number whoever's about. The town then finds who and against whom (`FindCrime`),
 and tries again some minutes later if there's nobody.
@@ -531,6 +530,15 @@ and tries again some minutes later if there's nobody.
   robbed in the last three weeks.
 - A robber ([`PTA_Mug`]) goes after somebody as they move. Most hand over what they have ([`PTA_HandOver`]), some run, and a
   few fight. What's taken from them is still theirs.
+- A pickpocket ([`PTA_PickPocket`], `PersonPickPockets.cpp`) walks up to somebody with their hands in their pockets, and has some
+  of the cash that's on them or one small thing. It's never a weapon. They leave it if whoever it is has got on something. The
+  town can also find two who are beside each other already, as on a train ([`CRS_At`]). Then it's done there and then
+  (`PickInPassing`), and `SlipAway` is how the town gets whoever's seen at it off.
+- One in five notices at once, and now and then somebody else sees it. Then it goes on as after any other theft, and the thief
+  runs. Otherwise the thief walks home, and nobody knows of it yet: there's no case, and the place is no less safe.
+- Whoever noticed nothing finds out some hours later (`PassPicked`, [`SRobbed`]), but never in their sleep. They feel unsafe from
+  then on, and tell the police unless they've left the town (`IsInTown`). They can't say who it was (`SCase::uiUnseen`), so
+  the police seldom find out, and the case is dropped when they don't.
 - Somebody who steals from a shop ([`PTA_ShopTheft`]) goes to where it has something small, waits until nobody looks and takes
   it, or a little food where there's only that. Whoever minds the shop may see it, a guard more often (`FindKeeper`). Then
   they run after the thief for up to five minutes ([`PTA_RunAfter`]), and have it back if they get hold of them. They tell the
@@ -579,13 +587,12 @@ Their work is lost at once. A world without a prison gives no bunk, and then the
   whoever they're closest to (`SendChildren`). An [`SLeftChild`] says which home they left, and they come back to it with
   the first parent who's out.
 
-A world overrides three functions for what the police do, and nothing's stolen, seen by anybody else or locked up in one that doesn't:
+A world overrides two functions for what the police do, and nothing's seen by anybody else and nobody's locked up in one that doesn't:
 
-* `FindVictim`: somebody near to steal from.
 * `FindWitness`: somebody else who's near enough to have seen it.
 * `FindCell`: a free place to hold them. If there's none, whoever's caught pays a fine.
 
-A fourth, `GetComing`, says how many minutes an officer would take to get somewhere. The one who'd be there soonest is sent.
+A third, `GetComing`, says how many minutes an officer would take to get somewhere. The one who'd be there soonest is sent.
 If they're badly hurt on the way it's for somebody else (`HandBack`). They walk unless a world has something faster for them.
 
 ### Weapons

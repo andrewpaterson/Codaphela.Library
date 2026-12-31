@@ -25,22 +25,16 @@
 #include "PersonWorld.h"
 
 
-#define STEAL_STRENGTH		170
 #define TELL_STRENGTH		175
-#define STEAL_ONE_IN		4000		//Of the times that one who's crooked and out thinks of what to do.
-#define STEAL_POOR_ONE_IN	60		//The same, if there's nothing left at home.
-#define STEAL_LEAST			15
-#define STEAL_MOST			60
-#define NOTICED_CHANCE		55		//Of 100, by whom it was taken from.
 #define STEAL_RESENTED		-70
 #define SEEN_RESENTED		-15
-#define POOR				12
 #define SEEN_MOST			60		//Minutes in which whoever saw it gets to a telephone and tells the police, or lets it be,
 #define SEND_MOST			60		//that the police look for one of their own to send,
 #define SEND_MOST_VIOLENT	1440	//or after whoever nearly killed somebody or did, or had a gun out,
 #define CHASE_MOST			240		//and that they're after somebody for.
 #define OFFICER_FAR			120		//Minutes.
 #define OFFICER_FAR_VIOLENT	360
+#define UNSEEN_FOUND		5		//Of 100 that nobody saw, how often the police find out who it was all the same.
 #define FLEE_FAR			8
 #define CATCH_FAR			1
 #define FLEE_AT_ONCE		3		//All but one time in one more than this.
@@ -213,7 +207,7 @@ void CPersonWorld::Chase(uint16 uiWho)
 		GoFor(uiWho, uiThem);
 		return;
 	}
-	if ((psDoing->sWant.uiTask == PTA_Mug) || (psDoing->sWant.uiTask == PTA_Avenge))
+	if ((psDoing->sWant.uiTask == PTA_Mug) || (psDoing->sWant.uiTask == PTA_PickPocket) || (psDoing->sWant.uiTask == PTA_Avenge))
 	{
 		Stalk(uiWho);
 		return;
@@ -253,7 +247,7 @@ void CPersonWorld::FindTrouble(uint16 uiWho, SWant* psWant)
 	{
 		if ((GetCase(ui)->uiTells == uiWho) && (GetCase(ui)->uiState == CS_Seen))
 		{
-			sWant.Init(PTA_TellPolice, TELL_STRENGTH, ITEM_NONE, BL_Duty, PDU_Tell, GetCase(ui)->uiWho);
+			sWant.Init(PTA_TellPolice, TELL_STRENGTH, ITEM_NONE, BL_Duty, PDU_Tell, (GetCase(ui)->uiUnseen != 0) ? (uint16)BEHAVIOUR_NONE : GetCase(ui)->uiWho);
 			KeepStronger(psWant, &sWant);
 		}
 	}
@@ -262,37 +256,6 @@ void CPersonWorld::FindTrouble(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	FindFight(uiWho, psWant);
-	FindTheft(uiWho, psWant);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// One who's crooked takes a chance now and then, and more often with nothing left at
-// home.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindTheft(uint16 uiWho, SWant* psWant)
-{
-	SWant	sWant;
-	uint16	uiFrom;
-	int16	iOneIn;
-
-	if ((GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Honest) != SS_Second) || IsWorking(uiWho))
-	{
-		return;
-	}
-	iOneIn = (GetHouseholdOf(uiWho)->iMoney < POOR) ? STEAL_POOR_ONE_IN : STEAL_ONE_IN;
-	if (Random(1, iOneIn) != 1)
-	{
-		return;
-	}
-	uiFrom = FindVictim(uiWho);
-	if (uiFrom != BEHAVIOUR_NONE)
-	{
-		sWant.Init(PTA_Steal, STEAL_STRENGTH, ITEM_NONE, BL_Duty, PDU_Chance, uiFrom);
-		KeepStronger(psWant, &sWant);
-	}
 }
 
 
@@ -329,8 +292,6 @@ bool CPersonWorld::DoTrouble(uint16 uiWho, const STaskStep* psStep)
 	}
 	switch (psStep->uiAct)
 	{
-	case PAC_Steal:
-		return Steal(uiWho, uiThem);
 	case PAC_Hit:
 		return BeginFight(uiWho, uiThem);
 	case PAC_Catch:
@@ -356,31 +317,6 @@ void CPersonWorld::Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason
 	{
 		mpTies->Change(uiWho, uiOther, iBy, uiReason, muiDay);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Some of the cash they've on them.  Whoever's robbed doesn't always notice.  False if there was
-// nothing to take.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Steal(uint16 uiWho, uint16 uiFrom)
-{
-	uint16	uiMoney;
-
-	if (GetPerson(uiFrom)->uiHousehold == BEHAVIOUR_NONE)
-	{
-		return false;
-	}
-	uiMoney = mpHouseholds->Rob(GetPerson(uiFrom)->uiHousehold, uiFrom, (uint16)Random(STEAL_LEAST, STEAL_MOST));
-	if (uiMoney == 0)
-	{
-		return false;
-	}
-	EarnCash(uiWho, uiMoney, MW_Person);
-	AddCase(uiWho, uiFrom, CK_Theft, Random(0, 99) < NOTICED_CHANCE);
-	return true;
 }
 
 
@@ -540,7 +476,7 @@ void CPersonWorld::TroubleAt(SPlace sPlace, uint8 uiKind)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The police know of what they saw.
+// The police know of what they saw.  What nobody saw seldom leads to whoever did it, and that's the end of it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Tell(uint16 uiWho)
@@ -548,11 +484,16 @@ void CPersonWorld::Tell(uint16 uiWho)
 	SCase*	psCase;
 	uint8	ui;
 
-	for (ui = 0; ui < NumCases(); ui++)
+	for (ui = NumCases(); ui > 0; ui--)
 	{
-		psCase = GetCase(ui);
+		psCase = GetCase((uint8)(ui - 1));
 		if ((psCase->uiTells == uiWho) && (psCase->uiState == CS_Seen))
 		{
+			if ((psCase->uiUnseen != 0) && (Random(0, 99) >= UNSEEN_FOUND))
+			{
+				DropCase(psCase);
+				continue;
+			}
 			psCase->uiState = CS_Told;
 			psCase->uiUntil = (uint16)(muiNow + (IsViolentCase(psCase) ? SEND_MOST_VIOLENT : SEND_MOST));
 		}
@@ -824,17 +765,6 @@ bool CPersonWorld::BeginMove(SCase* psCase)
 	sWant.Init(PTA_BeHeld, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Caught, psCase->uiOfficer);
 	Begin(psCase->uiWho, &sWant);
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Somebody near who isn't one of theirs, by the town.
-//
-//////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindVictim(uint16 uiWho)
-{
-	return BEHAVIOUR_NONE;
 }
 
 

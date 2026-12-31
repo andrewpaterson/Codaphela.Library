@@ -91,7 +91,7 @@ enum EPersonTask
 	PTA_TakeBaby,		//To a nursery.
 	PTA_FetchBaby,
 	PTA_Patrol,			//Of the streets near where they work.
-	PTA_Steal,			//From whom it's about, and away at a run.
+	PTA_PickPocket,		//Of whom it's about, and home as if nothing had happened.
 	PTA_Fight,			//With somebody they can't abide.
 	PTA_FightBack,
 	PTA_TellPolice,		//What they saw, or what was done to them.
@@ -231,8 +231,7 @@ enum EPersonAct
 	PAC_Mix,				//With somebody who's there for the same, and may be a friend from then on.
 	PAC_TakeUp,				//Whoever the task's about, into their arms (TS_HOLDS).
 	PAC_SetDown,			//Where they live, or at their post.
-	PAC_Steal,				//The first of CPersonWorld::DoTrouble's.
-	PAC_Hit,				//False if it can't come to a fight.
+	PAC_Hit,				//The first of CPersonWorld::DoTrouble's.  False if it can't come to a fight.
 	PAC_Tell,
 	PAC_Ask,				//Who did it.  False if nobody says.
 	PAC_Catch,				//False if they've got away.
@@ -276,6 +275,7 @@ enum EPersonAct
 	PAC_Remembered,
 	PAC_HoldUp,				//The first of CPersonWorld::DoCrime's: whoever it is stands still.  False if they won't.
 	PAC_Rob,
+	PAC_PickPocket,			//False if there's nothing in it, or they're seen at it.
 	PAC_TakeUnpaid,			//From where a shop has it.  False if there's nobody there, or nothing to take.
 	PAC_OpenUp,				//A door that isn't theirs.  False if they can't.
 	PAC_Ransack,			//They take what they can carry.  False if there's nothing.

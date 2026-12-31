@@ -668,11 +668,11 @@ static const STaskStep gasPersonPatrol[] =
 };
 
 
-static const STaskStep gasPersonSteal[] =
+static const STaskStep gasPersonPickPocket[] =
 {
 	{ TA_Go,	CAT_Them,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	0 },
-	{ PAC_Steal,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
-	{ TA_Go,	CAT_Safe,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+	{ PAC_PickPocket,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	CAT_Safe,	PERSON_POSE(CPO_Walking, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
 
@@ -1503,7 +1503,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "taking a baby to the nursery",	TASK_STEPS(gasPersonTakeBaby) },
 	{ "fetching a baby from the nursery",	TASK_STEPS(gasPersonFetchBaby) },
 	{ "on patrol",	TASK_STEPS(gasPersonPatrol) },
-	{ "taking what isn't theirs",	TASK_STEPS(gasPersonSteal) },
+	{ "picking somebody's pocket",	TASK_STEPS(gasPersonPickPocket) },
 	{ "fighting",	TASK_STEPS(gasPersonFight) },
 	{ "fighting back",	TASK_STEPS(gasPersonFightBack) },
 	{ "telling the police",	TASK_STEPS(gasPersonTellPolice) },
@@ -1915,7 +1915,7 @@ bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == P
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsJobTask(uint16 uiTask) { return (uiTask == PTA_Job) || (uiTask == PTA_JobOutside) || (uiTask == PTA_JobDrive); }
-bool IsCrimeTask(uint16 uiTask) { return IsJobTask(uiTask) || (uiTask == PTA_Mug) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar) || (uiTask == PTA_Protection) || (uiTask == PTA_Avenge); }
+bool IsCrimeTask(uint16 uiTask) { return IsJobTask(uiTask) || (uiTask == PTA_Mug) || (uiTask == PTA_PickPocket) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar) || (uiTask == PTA_Protection) || (uiTask == PTA_Avenge); }
 
 
 //////////////////////////////////////////////////////////////////////////

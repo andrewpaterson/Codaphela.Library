@@ -556,7 +556,7 @@ bool CPersonTestWorld::GetThingTerms(uint8 uiThing, SThingTerms* psDest)
 	static const SThingTerms	asTerms[TEST_THINGS] =
 	{
 		{120, TZ_Pocket, true, WE_None}, {240, TZ_Armful, false, WE_None}, {4000, TZ_Vanload, false, WE_None}, {480, TZ_Armful, false, WE_None}, {100, TZ_Pocket, false, WE_None},
-		{20, TZ_Pocket, false, WE_Pipe}, {40, TZ_Pocket, false, WE_Knife}, {400, TZ_Pocket, false, WE_Pistol}, {900, TZ_Armful, false, WE_Shotgun}, {2500, TZ_Armful, false, WE_Automatic},
+		{20, TZ_Pocket, true, WE_Pipe}, {40, TZ_Pocket, true, WE_Knife}, {400, TZ_Pocket, true, WE_Pistol}, {900, TZ_Armful, true, WE_Shotgun}, {2500, TZ_Armful, true, WE_Automatic},
 	};
 
 	if (uiThing >= TEST_THINGS)

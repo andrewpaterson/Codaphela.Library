@@ -54,6 +54,7 @@ void TestPersonHurt(void);
 void TestPersonGangs(void);
 void TestPersonGrief(void);
 void TestPersonCrime(void);
+void TestPersonPickPockets(void);
 void TestPersonStealing(void);
 void TestPersonBurglary(void);
 void TestPersonPrison(void);
@@ -117,6 +118,7 @@ int __cdecl main(void)
 	TestPersonGangs();
 	TestPersonGrief();
 	TestPersonCrime();
+	TestPersonPickPockets();
 	TestPersonStealing();
 	TestPersonBurglary();
 	TestPersonPrison();

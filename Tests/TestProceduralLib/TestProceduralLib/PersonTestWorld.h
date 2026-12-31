@@ -177,6 +177,8 @@ public:
 	using CPersonWorld::Wound;
 	using CPersonWorld::TakeWeapons;
 	using CPersonWorld::HoldUp;
+	using CPersonWorld::PickInPassing;
+	using CPersonWorld::Tell;
 	using CPersonWorld::Chase;
 
 protected:
