@@ -145,6 +145,7 @@ public:
 	using CPersonWorld::GetLongestWay;
 	using CPersonWorld::muiDay;
 	using CPersonWorld::PassWeek;
+	using CPersonWorld::Buy;
 	using CPersonWorld::IsJob;
 	using CPersonWorld::GetToBeReady;
 	using CPersonWorld::LookNearer;
@@ -154,8 +155,8 @@ public:
 	using CPersonWorld::AddRobbed;
 	using CPersonWorld::AddRecord;
 	using CPersonWorld::Sentence;
-	using CPersonWorld::ForgetCrimes;
 	using CPersonWorld::ShareJob;
+	using CPersonWorld::ForgetCrimes;
 	using CPersonWorld::AddStolen;
 	using CPersonWorld::PassStolen;
 	using CPersonWorld::TakeUnpaid;

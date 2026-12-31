@@ -98,6 +98,7 @@ public:
 	uint32				AddHolder(SPlace sPlace, uint8 uiKind, uint8 uiRoom);
 	SItemHolder*		GetHolder(uint32 uiHolder);
 	uint32				NumHolders(void);
+	uint8				GetRoomLeft(uint32 uiHolder);
 
 	uint32				AddLying(uint8 uiKind, uint8 uiState, SPlace sPlace);
 	uint32				AddHeld(uint8 uiKind, uint8 uiState, uint32 uiHolder);

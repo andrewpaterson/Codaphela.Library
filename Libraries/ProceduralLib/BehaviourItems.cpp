@@ -179,6 +179,7 @@ uint32 CItemStore::AddHolder(SPlace sPlace, uint8 uiKind, uint8 uiRoom)
 //////////////////////////////////////////////////////////////////////////
 SItemHolder* CItemStore::GetHolder(uint32 uiHolder) { return masHolders.Get((size)uiHolder); }
 uint32 CItemStore::NumHolders(void) { return (uint32)masHolders.NumElements(); }
+uint8 CItemStore::GetRoomLeft(uint32 uiHolder) { return (uint8)(GetHolder(uiHolder)->uiRoom - GetHolder(uiHolder)->uiItems); }
 uint32 CItemStore::NumItems(void) { return muiItems; }
 uint32 CItemStore::GetItemsEnd(void) { return (uint32)masItems.NumElements(); }
 uint8 CItemStore::GetKind(uint32 uiItem) { return masItems.Get((size)uiItem)->uiKind; }
@@ -355,7 +356,7 @@ bool CItemStore::HasRoom(EItemWhere eWhere, uint32 uiWhere)
 {
 	switch (eWhere)
 	{
-	case IW_Held:		return GetHolder(uiWhere)->uiItems < GetHolder(uiWhere)->uiRoom;
+	case IW_Held:		return GetRoomLeft(uiWhere) > 0;
 	case IW_Carried:	return NumCarried((uint16)uiWhere) < muiCarryMost;
 	default:			return true;
 	}

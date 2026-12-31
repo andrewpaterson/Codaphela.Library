@@ -1717,23 +1717,32 @@ bool CPersonWorld::DressFor(uint16 uiWho, uint8 uiDress)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// As much as there's room for at home and money for.  Nobody goes with
-// nothing.
+// As much as there's room for at home and money for.  Nobody who has no
+// money goes with nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Buy(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
+	uint8		uiMost;
+	uint8		uiFree;
 	uint8		uiMeals;
 
 	psHousehold = GetHouseholdOf(uiWho);
+	uiMost = (psHousehold->uiLarder != ITEM_NONE) ? mpItems->GetRoomLeft(psHousehold->uiLarder) : (uint8)0;
+	if (uiMost == 0)
+	{
+		return false;
+	}
+	uiMost = (uiMost > SHOPPING_MEALS) ? (uint8)SHOPPING_MEALS : uiMost;
+	uiFree = (uiMost > MEALS_FOR_NOTHING) ? (uint8)MEALS_FOR_NOTHING : uiMost;
 	uiMeals = 0;
-	while ((uiMeals < SHOPPING_MEALS) && PayFor(uiWho, PRICE_OF_MEAL))
+	while ((uiMeals < uiMost) && PayFor(uiWho, PRICE_OF_MEAL))
 	{
 		uiMeals++;
 	}
-	uiMeals = (uiMeals < MEALS_FOR_NOTHING) ? (uint8)MEALS_FOR_NOTHING : uiMeals;
-	return (psHousehold->uiLarder != ITEM_NONE) && (mpItems->AddCarried(PIT_Bag, uiMeals, uiWho) != ITEM_NONE);
+	uiMeals = (uiMeals < uiFree) ? uiFree : uiMeals;
+	return mpItems->AddCarried(PIT_Bag, uiMeals, uiWho) != ITEM_NONE;
 }
 
 

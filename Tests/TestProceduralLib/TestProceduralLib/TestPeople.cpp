@@ -457,6 +457,50 @@ static void TestPersonMoney(void)
 // Somebody who comes in late, stays away too long or leaves early too often is out of work.
 //
 //////////////////////////////////////////////////////////////////////////
+//
+// No more is paid for than there's room for at home, and whoever has no money gets a few meals for nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonShopping(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	CItemStore*				pcItems;
+	uint32					uiLarder;
+	uint32					uiBag;
+
+	pWorld = MakePersonTestWorld(3);
+	pcItems = pWorld->GetItems();
+	uiLarder = pWorld->GetHouseholdOf(4)->uiLarder;
+	while (pcItems->GetFirstHeld(uiLarder) != ITEM_NONE)
+	{
+		pcItems->Remove(pcItems->GetFirstHeld(uiLarder));
+	}
+	AssertInt(LARDER_ROOM, pcItems->GetRoomLeft(uiLarder));
+	pWorld->GetHouseholdOf(4)->iMoney = 0;
+	AssertTrue(pWorld->Buy(4));
+	uiBag = pcItems->FindCarried(4, PIT_Bag);
+	AssertInt(MEALS_FOR_NOTHING, pcItems->GetState(uiBag));
+	pcItems->Remove(uiBag);
+
+	pWorld->GetHouseholdOf(4)->iMoney = 1000;
+	while (pcItems->GetRoomLeft(uiLarder) > 2)
+	{
+		pcItems->AddHeld(PIT_Food, FOOD_RAW, uiLarder);
+	}
+	AssertTrue(pWorld->Buy(4));
+	uiBag = pcItems->FindCarried(4, PIT_Bag);
+	AssertInt(2, pcItems->GetState(uiBag));
+	AssertInt(1000 - 2 * PRICE_OF_MEAL, pWorld->GetHouseholdOf(4)->iMoney);
+	pcItems->Remove(uiBag);
+	pcItems->AddHeld(PIT_Food, FOOD_RAW, uiLarder);
+	pcItems->AddHeld(PIT_Food, FOOD_RAW, uiLarder);
+	AssertFalse(pWorld->Buy(4));
+	AssertInt(1000 - 2 * PRICE_OF_MEAL, pWorld->GetHouseholdOf(4)->iMoney);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 static void TestPersonMarks(void)
 {
 	Ptr<CPersonTestWorld>	pWorld;
@@ -1740,6 +1784,7 @@ void TestPeople(void)
 	TestPersonCash();
 	TestPersonDress();
 	TestPersonMoney();
+	TestPersonShopping();
 	TestPersonMarks();
 	TestPersonWorkTimes();
 	TestPersonLunch();
