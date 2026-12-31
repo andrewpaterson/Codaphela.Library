@@ -233,6 +233,30 @@ static void TestParting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// It's over after seven days that one of them thinks little of the other.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLowDays(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					ui;
+
+	pWorld = MakePersonTestWorld(7);
+	pWorld->GetCouples()->Add(0, 1, CU_Together);
+	pWorld->GetTies()->Change(0, 1, -100, CTR_Quarrel, 0);
+	for (ui = 0; ui < 6; ui++)
+	{
+		pWorld->GetCouples()->PassCouple(0);
+	}
+	AssertSize(1, pWorld->GetCouples()->Num());
+	pWorld->GetCouples()->PassCouple(0);
+	AssertSize(0, pWorld->GetCouples()->Num());
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A bed in a home that's let by the bed goes to somebody who lives alone and for less.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -468,6 +492,7 @@ void TestPersonCouples(void)
 	TestMovingNearer();
 	TestPromisedHome();
 	TestParting();
+	TestLowDays();
 	TestBedLet();
 	TestCouplesWeeks();
 

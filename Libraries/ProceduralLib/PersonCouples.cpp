@@ -284,7 +284,7 @@ void CPersonCouples::PassCouple(uint16 uiWho)
 	iLess = mpcWorld->GetTies()->GetFeeling(uiWho, psCouple->uiOther);
 	iLess = (mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, uiWho) < iLess) ? mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, uiWho) : iLess;
 	psCouple->uiLow = (iLess < PART_BELOW) ? (uint8)(psCouple->uiLow + 1) : (uint8)0;
-	if (psCouple->uiLow > PART_DAYS)
+	if (psCouple->uiLow >= PART_DAYS)
 	{
 		Part(psCouple);
 		return;
