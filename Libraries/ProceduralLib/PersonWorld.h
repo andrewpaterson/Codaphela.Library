@@ -1176,6 +1176,9 @@ public:
 	void				DressFirst(uint16 uiWho, SWant* psWant);
 	bool				IsFreeToGo(uint16 uiWho);
 	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);
+	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
+	void				EarnCash(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
+	bool				HasNerve(uint16 uiWho);
 
 protected:
 	bool				StartTurn(uint16 uiWho) override;
@@ -1282,7 +1285,6 @@ protected:
 	bool				FetchThing(uint16 uiWho);
 	bool				Pawn(uint16 uiWho);
 	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
-	void				EarnCash(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 	bool				Redeem(uint16 uiWho);
 	bool				BuyThing(uint16 uiWho);
 	bool				PutAway(uint16 uiWho);
@@ -1328,7 +1330,6 @@ protected:
 	void				GoFor(uint16 uiWho, uint16 uiThem);
 	bool				BeginFight(uint16 uiWho, uint16 uiOther);
 	bool				FightBack(uint16 uiWho, uint16 uiAgainst);
-	bool				HasNerve(uint16 uiWho);
 	void				PassFights(void);
 	uint8				PassFight(SFight* psFight);
 	bool				DrawIn(SFight* psFight);
@@ -1379,7 +1380,6 @@ protected:
 	bool				DoTrouble(uint16 uiWho, const STaskStep* psStep);
 	bool				Steal(uint16 uiWho, uint16 uiFrom);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
-	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
 	void				Tell(uint16 uiWho);
 	bool				IsInCare(uint16 uiWho);
 	uint16				FindOfficer(SCase* psCase);
