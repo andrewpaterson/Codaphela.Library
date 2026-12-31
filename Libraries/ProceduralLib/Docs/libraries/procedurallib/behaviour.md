@@ -424,6 +424,8 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   comes (`PAC_BeginGame`), and it's over when either gets up.
 - `PTA_PlayOn`: a child or a teen plays on something in a playground, then on something else there that the town finds
   (`PAT_Plaything`), and once more.
+- `PTA_Garden`: they see to something that grows near home, and then to two more that the town finds (`PAT_NextPlant`).
+  `PTA_KeepPark` is the same as work, round a post, for a post whose `uiTask` it is.
 
 - `PTA_Deliver`: the work of a post whose `uiTask` it is. They load a crate (`PIT_Crate`), take it to one stop and then to
   another, and go back to their post. The town picks the stops (`PAT_Stop`), and says what bringing something there does

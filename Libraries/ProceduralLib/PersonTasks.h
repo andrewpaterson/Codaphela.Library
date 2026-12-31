@@ -196,6 +196,8 @@ enum EPersonTask
 	PTA_EatLunch,		//What they brought to work with them, where they are.
 	PTA_PlayChess,		//At a table out of doors, with whoever sits across from them.
 	PTA_PlayOn,			//Something in a playground, and then something else there.
+	PTA_Garden,			//They see to flowers, planters and hedges near home, for the pleasure of it,
+	PTA_KeepPark,		//or for a wage, round their post.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -355,6 +357,7 @@ enum EPersonAt
 	PAT_GetAway,		//Where they've got away.
 	PAT_Asked,			//By whoever may have seen it, or where it was.  The same.
 	PAT_Table,			//Where they can sit to eat what they have, or where they are if there's nowhere.
+	PAT_NextPlant,		//Something else that grows, to see to.
 	PAT_Plaything,		//Something else to play on by where they are.
 	PAT_NearPost,		//Somewhere to stand near where they wait to be sent for, another each time,
 	PAT_SeatNear,		//and somewhere to sit there, or where they are if there's nowhere.

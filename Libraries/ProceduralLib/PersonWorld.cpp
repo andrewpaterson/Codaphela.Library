@@ -1094,6 +1094,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_SeatByThem:
 	case PAT_Table:
 	case PAT_Plaything:
+	case PAT_NextPlant:
 	case PAT_NearPost:
 	case PAT_SeatNear:
 	case PAT_Phone:
