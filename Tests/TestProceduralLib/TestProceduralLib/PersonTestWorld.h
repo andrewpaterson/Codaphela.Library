@@ -136,6 +136,8 @@ public:
 	using CPersonWorld::MendParted;
 	using CPersonWorld::MoveIn;
 	using CPersonWorld::MoveNearer;
+	using CPersonWorld::MoveHome;
+	using CPersonWorld::AddMove;
 	using CPersonWorld::GetLongestWay;
 	using CPersonWorld::muiDay;
 	using CPersonWorld::LetBed;

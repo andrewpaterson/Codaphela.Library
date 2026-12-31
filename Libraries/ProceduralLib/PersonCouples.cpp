@@ -720,7 +720,7 @@ bool CPersonWorld::Pack(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 //
 // They live there from now on, with the children they bring if it's with a partner.  False if it's been let to others, there isn't
-// room any more or they owe rent: a couple looks again in a week, and one who's parted in a day or two.
+// room any more or they owe rent and leave others with it: a couple looks again in a week, and one who's parted in a day or two.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::MoveIn(uint16 uiWho)
@@ -740,6 +740,10 @@ bool CPersonWorld::MoveIn(uint16 uiWho)
 	ForgetMove(uiWho);
 	uiHousehold = mpHouseholds->GetDwelling(uiDwelling)->uiHousehold;
 	uiMovers = (uiWith != BEHAVIOUR_NONE) ? CountMovers(uiWho) : (uint8)1;
+	if ((uiHousehold == BEHAVIOUR_NONE) && (uiWith == BEHAVIOUR_NONE) && (GetHouseholdOf(uiWho)->uiPeople == 1) && (GetHouseholdOf(uiWho)->uiWeeksOwed != 0) && !IsLetByBed(uiDwelling))
+	{
+		return MoveTo(GetPerson(uiWho)->uiHousehold, uiDwelling);		//As whoever has to go does, and there's nobody that they'd leave the debt with.
+	}
 	if ((uiHousehold == GetPerson(uiWho)->uiHousehold) || (GetHouseholdOf(uiWho)->uiWeeksOwed != 0) || ((uiHousehold != BEHAVIOUR_NONE) && ((uiWith != BEHAVIOUR_NONE) ? (GetPerson(uiWith)->uiHousehold != uiHousehold) : !HasBedToLet(uiDwelling))) ||
 		(((uiHousehold != BEHAVIOUR_NONE) ? mpHouseholds->Get(uiHousehold)->uiPeople : 0) + uiMovers > mpHouseholds->GetDwelling(uiDwelling)->uiBeds))
 	{

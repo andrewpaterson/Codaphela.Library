@@ -138,6 +138,38 @@ static void TestMovingIn(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nobody takes a home that's promised to somebody, and whoever lives alone moves into it even if they couldn't pay their rent meanwhile.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPromisedHome(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint16					uiHousehold;
+	uint16					uiTo;
+
+	pWorld = MakePersonTestWorld(5);
+	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
+	uiTo = pWorld->GetHouseholds()->FindOnLadder(uiHousehold, false);
+	AssertTrue(uiTo != BEHAVIOUR_NONE);
+	pWorld->AddMove(5, BEHAVIOUR_NONE, uiTo);
+	pWorld->MoveHome(uiHousehold, false);
+	AssertInt(1, pWorld->GetHouseholdOf(4)->uiDwelling);
+
+	pWorld->GetHouseholdOf(5)->uiWeeksOwed = 1;
+	AssertTrue(pWorld->MoveIn(5));
+	AssertInt(uiTo, pWorld->GetHouseholdOf(5)->uiDwelling);
+	AssertInt(uiTo, pWorld->GetCreature(5)->uiHome);
+	AssertSize(0, pWorld->NumMoves());
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetDwelling(3)->uiHousehold);
+
+	pWorld->MoveHome(uiHousehold, false);
+	AssertTrue(pWorld->GetHouseholdOf(4)->uiDwelling != 1);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The children stay with whoever they're closest to, the money's halved, and the other lives somewhere else before long.  They've
 // kept away from each other, and that wears off.
 //
@@ -434,6 +466,7 @@ void TestPersonCouples(void)
 	TestHouseholdMembers();
 	TestMovingIn();
 	TestMovingNearer();
+	TestPromisedHome();
 	TestParting();
 	TestBedLet();
 	TestCouplesWeeks();

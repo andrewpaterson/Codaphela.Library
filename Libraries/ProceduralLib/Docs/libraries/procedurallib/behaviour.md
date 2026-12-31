@@ -292,7 +292,8 @@ A household that rents looks for a home nearer to work every three weeks if any 
 to work or to school ([`CPersonWorld::MoveNearer`]). It has to make the longest way of any of them half as long, and be on
 the same rung or one beside it. They need two weeks of its rent in hand, and the rent can't be more than [`RENT_OF_WAGES`] of 100
 of what they earn. A town that has streets measures the way along them ([`CPersonWorld::MeasureHomes`]). Moving for a post
-that somebody hasn't got yet is the town's to see to. SiberCity's part of it is in CityMovingToWork.cpp.
+that somebody hasn't got yet is the town's to see to. SiberCity's part of it is in CityMovingToWork.cpp. Nobody moves to a home that's
+promised to somebody else ([`CPersonWorld::IsPromised`]).
 
 That money is one sum. Some of it is cash, at home and in each one's pocket ([`CHouseholds::GetPocket`]), and the rest is in
 the bank ([`CHouseholds::GetInBank`]), so whatever changes the sum only has to see that the cash still fits in it

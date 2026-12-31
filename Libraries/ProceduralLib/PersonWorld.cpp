@@ -668,7 +668,7 @@ void CPersonWorld::Repay(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Up the ladder or down it, if there's a home for them there.
+// Up the ladder or down it, if there's a home for them there that nobody's about to move to.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::MoveHome(uint16 uiHousehold, bool bUp)
@@ -676,7 +676,7 @@ void CPersonWorld::MoveHome(uint16 uiHousehold, bool bUp)
 	uint16	uiDwelling;
 
 	uiDwelling = mpHouseholds->FindOnLadder(uiHousehold, bUp);
-	if (uiDwelling != BEHAVIOUR_NONE)
+	if ((uiDwelling != BEHAVIOUR_NONE) && !IsPromised(uiDwelling))
 	{
 		MoveTo(uiHousehold, uiDwelling);
 	}
