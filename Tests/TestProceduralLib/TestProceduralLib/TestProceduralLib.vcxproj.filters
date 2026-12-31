@@ -198,6 +198,9 @@
     <ClCompile Include="TestBehaviourItems.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>
+    <ClCompile Include="TestBehaviourLists.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
     <ClCompile Include="TestBehaviourNeeds.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>

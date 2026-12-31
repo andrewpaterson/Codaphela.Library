@@ -124,6 +124,7 @@
     <ClCompile Include="SolidSampling.cpp" />
     <ClCompile Include="TestBehaviourChooser.cpp" />
     <ClCompile Include="TestBehaviourItems.cpp" />
+    <ClCompile Include="TestBehaviourLists.cpp" />
     <ClCompile Include="TestBehaviourNeeds.cpp" />
     <ClCompile Include="TestBehaviourOffers.cpp" />
     <ClCompile Include="TestBehaviourStepper.cpp" />

@@ -59,10 +59,8 @@ void COfferTable::Init(uint16 uiTakers, uint16 uiAreas)
 {
 	PreInit();
 	masOffers.Init();
-	mauiNext.Init();
 	mauiFirst.Init();
 	mauiBehind.Init();
-	muiFree = 0;
 	muiTakers = uiTakers;
 	muiAreas = uiAreas;
 	mauiBehind.GrowToAtLeastNumElements(uiTakers, true, 0xff);
@@ -80,10 +78,9 @@ void COfferTable::Init(uint16 uiTakers, uint16 uiAreas)
 void COfferTable::Class(void)
 {
 	U_Unknown(CArrayTemplate<SOffer>, masOffers);
-	U_Unknown(CArrayTemplate<uint32>, mauiNext);
+	U_Unknown(CNumberLists, mcLists);
 	U_Unknown(CArrayTemplate<uint32>, mauiFirst);
 	U_Unknown(CArrayTemplate<uint16>, mauiBehind);
-	U_UInt32(muiFree);
 	U_UInt16(muiTakers);
 	U_UInt16(muiAreas);
 }
@@ -98,7 +95,7 @@ void COfferTable::Free(void)
 {
 	mauiBehind.Kill();
 	mauiFirst.Kill();
-	mauiNext.Kill();
+	mcLists.Kill();
 	masOffers.Kill();
 }
 
@@ -124,7 +121,6 @@ bool COfferTable::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(masOffers.Read(pcFile));
 	ReturnOnFalse(mauiBehind.Read(pcFile));
-	mauiNext.Init();
 	mauiFirst.Init();
 	ListAll();
 	return true;
@@ -140,32 +136,15 @@ void COfferTable::ListAll(void)
 {
 	uint32	ui;
 
-	mauiNext.GrowToAtLeastNumElements(masOffers.NumElements(), true, 0xff);
+	mcLists.Init(NumOffers());
 	mauiFirst.GrowToAtLeastNumElements(muiAreas, true, 0xff);
 	for (ui = NumOffers(); ui > 0; ui--)
 	{
 		if (Get(ui - 1)->uiTask != BEHAVIOUR_NONE)
 		{
-			List(ui - 1);
+			mcLists.Insert(mauiFirst.Get(Get(ui - 1)->uiArea), ui - 1);
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Puts an offer in its area's list, in its place by its number.
-//
-//////////////////////////////////////////////////////////////////////////
-void COfferTable::List(uint32 uiOffer)
-{
-	uint32*	puiLink;
-
-	for (puiLink = mauiFirst.Get(Get(uiOffer)->uiArea); *puiLink < uiOffer; puiLink = mauiNext.Get((size)*puiLink))
-	{
-	}
-	*mauiNext.Get((size)uiOffer) = *puiLink;
-	*puiLink = uiOffer;
 }
 
 
@@ -177,7 +156,7 @@ void COfferTable::List(uint32 uiOffer)
 SOffer* COfferTable::Get(uint32 uiOffer) { return masOffers.Get((size)uiOffer); }
 uint32 COfferTable::NumOffers(void) { return (uint32)masOffers.NumElements(); }
 uint32 COfferTable::GetFirst(uint16 uiArea) { return *mauiFirst.Get(uiArea); }
-uint32 COfferTable::GetNext(uint32 uiOffer) { return *mauiNext.Get((size)uiOffer); }
+uint32 COfferTable::GetNext(uint32 uiOffer) { return mcLists.GetNext(uiOffer); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -189,17 +168,13 @@ uint32 COfferTable::Add(const SOffer* psOffer)
 {
 	uint32	uiOffer;
 
-	for (uiOffer = muiFree; (uiOffer < NumOffers()) && (Get(uiOffer)->uiTask != BEHAVIOUR_NONE); uiOffer++)
-	{
-	}
+	uiOffer = mcLists.FindFree();
 	if (uiOffer == NumOffers())
 	{
 		masOffers.Add();
-		mauiNext.Add();
 	}
-	muiFree = uiOffer + 1;
 	*Get(uiOffer) = *psOffer;
-	List(uiOffer);
+	mcLists.Insert(mauiFirst.Get(psOffer->uiArea), uiOffer);
 	return uiOffer;
 }
 
@@ -212,20 +187,15 @@ uint32 COfferTable::Add(const SOffer* psOffer)
 void COfferTable::Remove(uint32 uiOffer)
 {
 	SOffer*	psOffer;
-	uint32*	puiLink;
 
 	psOffer = Get(uiOffer);
 	while (psOffer->uiQueued > 0)
 	{
 		LeaveQueue(psOffer, psOffer->uiQueueFirst);
 	}
-	for (puiLink = mauiFirst.Get(psOffer->uiArea); *puiLink != uiOffer; puiLink = mauiNext.Get((size)*puiLink))
-	{
-	}
-	*puiLink = GetNext(uiOffer);
+	mcLists.Free(mauiFirst.Get(psOffer->uiArea), uiOffer);
 	psOffer->uiTask = BEHAVIOUR_NONE;
 	psOffer->uiHeldBy = BEHAVIOUR_NONE;
-	muiFree = (uiOffer < muiFree) ? uiOffer : muiFree;
 }
 
 

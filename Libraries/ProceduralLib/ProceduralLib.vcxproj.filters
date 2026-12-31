@@ -123,6 +123,9 @@
     <ClCompile Include="BehaviourItems.cpp">
       <Filter>Source\Behaviour\Decision\Items</Filter>
     </ClCompile>
+    <ClCompile Include="BehaviourLists.cpp">
+      <Filter>Source\Behaviour\Decision\Items</Filter>
+    </ClCompile>
     <ClCompile Include="BehaviourNeeds.cpp">
       <Filter>Source\Behaviour\Decision\Needs</Filter>
     </ClCompile>
@@ -423,6 +426,9 @@
       <Filter>Source\Behaviour\Decision\Choosing</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourItems.h">
+      <Filter>Source\Behaviour\Decision\Items</Filter>
+    </ClInclude>
+    <ClInclude Include="BehaviourLists.h">
       <Filter>Source\Behaviour\Decision\Items</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourNeeds.h">

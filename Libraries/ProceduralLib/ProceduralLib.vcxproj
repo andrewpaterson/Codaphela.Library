@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="BehaviourChooser.cpp" />
     <ClCompile Include="BehaviourItems.cpp" />
+    <ClCompile Include="BehaviourLists.cpp" />
     <ClCompile Include="BehaviourNeeds.cpp" />
     <ClCompile Include="BehaviourOffers.cpp" />
     <ClCompile Include="BehaviourStepper.cpp" />
@@ -123,6 +124,7 @@
   <ItemGroup>
     <ClInclude Include="BehaviourChooser.h" />
     <ClInclude Include="BehaviourItems.h" />
+    <ClInclude Include="BehaviourLists.h" />
     <ClInclude Include="BehaviourNeeds.h" />
     <ClInclude Include="BehaviourOffers.h" />
     <ClInclude Include="BehaviourPlace.h" />

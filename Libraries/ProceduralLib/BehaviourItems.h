@@ -20,11 +20,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __BEHAVIOUR_ITEMS_H__
 #define __BEHAVIOUR_ITEMS_H__
-#include "BaseLib/ArrayTemplate.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
-#include "BehaviourPlace.h"
+#include "BehaviourLists.h"
 
 
 //Where an item is: in one of these ways and no other.
@@ -77,11 +76,10 @@ DESTRUCTABLE(CItemStore);
 protected:
 	CArrayTemplate<SItem>		masItems;
 	CArrayTemplate<SItemHolder>	masHolders;
-	CArrayTemplate<uint32>		mauiNext;		//The next item in the same place, for each.
+	CNumberLists				mcLists;		//Of the items in the same place.
 	CArrayTemplate<uint32>		mauiFirstHeld;	//For each holder,
 	CArrayTemplate<uint32>		mauiFirstCarried;	//and for each who might carry some.
 	CArrayTemplate<uint32>		mauiFirstLying;	//For each of the lists that places are shared out among.
-	uint32						muiFree;		//No item with a lower number is free.
 	uint32						muiItems;
 	uint16						muiCarriers;
 	uint16						muiPlaceLists;
@@ -133,14 +131,13 @@ public:
 protected:
 	void				InitLists(void);
 	void				ListAll(void);
-	uint32				Add(uint8 uiKind, uint8 uiState);
 	uint32*				GetList(uint32 uiItem);
 	uint32*				GetPlaceList(SPlace sPlace);
 	bool				HasRoom(EItemWhere eWhere, uint32 uiWhere);
 	uint32				AddTo(uint8 uiKind, uint8 uiState, EItemWhere eWhere, uint32 uiWhere);
 	bool				Move(uint32 uiItem, EItemWhere eWhere, uint32 uiWhere);
 	void				Put(uint32 uiItem, EItemWhere eWhere, uint32 uiWhere);
-	void				Take(uint32 uiItem);
+	void				LeaveHolder(uint32 uiItem);
 	uint32				SkipTo(uint32 uiItem, uint8 uiKind, SPlace sPlace);
 };
 

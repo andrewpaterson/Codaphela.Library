@@ -41,6 +41,7 @@ void TestSolidFiltering(void);
 void TestSolidSurface(void);
 void TestBehaviourNeeds(void);
 void TestBehaviourItems(void);
+void TestBehaviourLists(void);
 void TestBehaviourOffers(void);
 void TestBehaviourWant(void);
 void TestBehaviourChooser(void);
@@ -105,6 +106,7 @@ int __cdecl main(void)
 	TestSolidSurface();
 	TestBehaviourNeeds();
 	TestBehaviourItems();
+	TestBehaviourLists();
 	TestBehaviourOffers();
 	TestBehaviourWant();
 	TestBehaviourChooser();

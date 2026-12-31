@@ -39,8 +39,6 @@ void CItemStore::Init(uint16 uiCarriers, uint8 uiCarryMost, uint16 uiPlaceLists)
 	muiCarriers = uiCarriers;
 	muiPlaceLists = uiPlaceLists;
 	muiCarryMost = uiCarryMost;
-	muiFree = 0;
-	muiItems = 0;
 	InitLists();
 	ListAll();
 	PostInit();
@@ -57,11 +55,10 @@ void CItemStore::Class(void)
 {
 	U_Unknown(CArrayTemplate<SItem>, masItems);
 	U_Unknown(CArrayTemplate<SItemHolder>, masHolders);
-	U_Unknown(CArrayTemplate<uint32>, mauiNext);
+	U_Unknown(CNumberLists, mcLists);
 	U_Unknown(CArrayTemplate<uint32>, mauiFirstHeld);
 	U_Unknown(CArrayTemplate<uint32>, mauiFirstCarried);
 	U_Unknown(CArrayTemplate<uint32>, mauiFirstLying);
-	U_UInt32(muiFree);
 	U_UInt32(muiItems);
 	U_UInt16(muiCarriers);
 	U_UInt16(muiPlaceLists);
@@ -79,7 +76,7 @@ void CItemStore::Free(void)
 	mauiFirstLying.Kill();
 	mauiFirstCarried.Kill();
 	mauiFirstHeld.Kill();
-	mauiNext.Kill();
+	mcLists.Kill();
 	masHolders.Kill();
 	masItems.Kill();
 }
@@ -119,7 +116,6 @@ bool CItemStore::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CItemStore::InitLists(void)
 {
-	mauiNext.Init();
 	mauiFirstHeld.Init();
 	mauiFirstCarried.Init();
 	mauiFirstLying.Init();
@@ -133,20 +129,19 @@ void CItemStore::InitLists(void)
 //////////////////////////////////////////////////////////////////////////
 void CItemStore::ListAll(void)
 {
-	uint32*	puiList;
 	uint32	ui;
 
-	mauiNext.GrowToAtLeastNumElements((size)masItems.NumElements(), true, 0xff);
+	mcLists.Init(GetItemsEnd());
+	muiItems = 0;
 	mauiFirstHeld.GrowToAtLeastNumElements((size)masHolders.NumElements(), true, 0xff);
 	mauiFirstCarried.GrowToAtLeastNumElements(muiCarriers, true, 0xff);
 	mauiFirstLying.GrowToAtLeastNumElements(muiPlaceLists, true, 0xff);
-	for (ui = (uint32)masItems.NumElements(); ui > 0; ui--)
+	for (ui = GetItemsEnd(); ui > 0; ui--)
 	{
 		if (IsItem(ui - 1))
 		{
-			puiList = GetList(ui - 1);
-			*mauiNext.Get((size)(ui - 1)) = *puiList;
-			*puiList = ui - 1;
+			mcLists.Insert(GetList(ui - 1), ui - 1);
+			muiItems++;
 		}
 	}
 }
@@ -187,7 +182,7 @@ uint8 CItemStore::GetState(uint32 uiItem) { return (uint8)(masItems.Get((size)ui
 uint16 CItemStore::GetOwner(uint32 uiItem) { return masItems.Get((size)uiItem)->uiOwner; }
 void CItemStore::SetOwner(uint32 uiItem, uint16 uiWho) { masItems.Get((size)uiItem)->uiOwner = uiWho; }
 EItemWhere CItemStore::GetWhere(uint32 uiItem) { return (EItemWhere)(masItems.Get((size)uiItem)->uiWhere >> ITEM_WHERE_SHIFT); }
-uint32 CItemStore::GetNext(uint32 uiItem) { return *mauiNext.Get((size)uiItem); }
+uint32 CItemStore::GetNext(uint32 uiItem) { return mcLists.GetNext(uiItem); }
 uint32 CItemStore::GetFirstHeld(uint32 uiHolder) { return *mauiFirstHeld.Get((size)uiHolder); }
 uint32 CItemStore::GetFirstCarried(uint16 uiWho) { return *mauiFirstCarried.Get(uiWho); }
 
@@ -199,7 +194,7 @@ uint32 CItemStore::GetFirstCarried(uint16 uiWho) { return *mauiFirstCarried.Get(
 //////////////////////////////////////////////////////////////////////////
 bool CItemStore::IsItem(uint32 uiItem)
 {
-	return (uiItem < (uint32)masItems.NumElements()) && (GetKind(uiItem) != ITEM_KIND_NONE);
+	return (uiItem < GetItemsEnd()) && (GetKind(uiItem) != ITEM_KIND_NONE);
 }
 
 
@@ -285,15 +280,11 @@ uint32 CItemStore::AddTo(uint8 uiKind, uint8 uiState, EItemWhere eWhere, uint32 
 	{
 		return ITEM_NONE;
 	}
-	for (uiItem = muiFree; IsItem(uiItem); uiItem++)
-	{
-	}
-	if (uiItem == (uint32)masItems.NumElements())
+	uiItem = mcLists.FindFree();
+	if (uiItem == GetItemsEnd())
 	{
 		masItems.Add();
-		mauiNext.Add();
 	}
-	muiFree = uiItem + 1;
 	muiItems++;
 	psItem = masItems.Get((size)uiItem);
 	psItem->uiKind = uiKind;
@@ -311,9 +302,9 @@ uint32 CItemStore::AddTo(uint8 uiKind, uint8 uiState, EItemWhere eWhere, uint32 
 //////////////////////////////////////////////////////////////////////////
 void CItemStore::Remove(uint32 uiItem)
 {
-	Take(uiItem);
+	LeaveHolder(uiItem);
+	mcLists.Free(GetList(uiItem), uiItem);
 	masItems.Get((size)uiItem)->uiKind = ITEM_KIND_NONE;
-	muiFree = (uiItem < muiFree) ? uiItem : muiFree;
 	muiItems--;
 }
 
@@ -341,7 +332,8 @@ bool CItemStore::Move(uint32 uiItem, EItemWhere eWhere, uint32 uiWhere)
 		return true;
 	}
 	ReturnOnFalse(HasRoom(eWhere, uiWhere));
-	Take(uiItem);
+	LeaveHolder(uiItem);
+	mcLists.TakeOut(GetList(uiItem), uiItem);
 	Put(uiItem, eWhere, uiWhere);
 	return true;
 }
@@ -365,13 +357,12 @@ bool CItemStore::HasRoom(EItemWhere eWhere, uint32 uiWhere)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In its place in the list, by its number.
+// It isn't in a list yet, or any more.
 //
 //////////////////////////////////////////////////////////////////////////
 void CItemStore::Put(uint32 uiItem, EItemWhere eWhere, uint32 uiWhere)
 {
 	SItem*	psItem;
-	uint32*	puiLink;
 
 	psItem = masItems.Get((size)uiItem);
 	psItem->uiWhere = (uint8)((psItem->uiWhere & ITEM_STATE_MASK) | (eWhere << ITEM_WHERE_SHIFT));
@@ -381,27 +372,17 @@ void CItemStore::Put(uint32 uiItem, EItemWhere eWhere, uint32 uiWhere)
 	{
 		GetHolder(uiWhere)->uiItems++;
 	}
-	for (puiLink = GetList(uiItem); *puiLink < uiItem; puiLink = mauiNext.Get((size)*puiLink))
-	{
-	}
-	*mauiNext.Get((size)uiItem) = *puiLink;
-	*puiLink = uiItem;
+	mcLists.Insert(GetList(uiItem), uiItem);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Out of the list it's in.
+// There's room for another in whatever it was in.
 //
 //////////////////////////////////////////////////////////////////////////
-void CItemStore::Take(uint32 uiItem)
+void CItemStore::LeaveHolder(uint32 uiItem)
 {
-	uint32*	puiLink;
-
-	for (puiLink = GetList(uiItem); *puiLink != uiItem; puiLink = mauiNext.Get((size)*puiLink))
-	{
-	}
-	*puiLink = GetNext(uiItem);
 	if (GetWhere(uiItem) == IW_Held)
 	{
 		GetHolder(GetWhose(uiItem))->uiItems--;

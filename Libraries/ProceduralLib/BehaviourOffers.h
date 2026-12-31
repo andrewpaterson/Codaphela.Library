@@ -63,10 +63,9 @@ CONSTRUCTABLE(COfferTable);
 DESTRUCTABLE(COfferTable);
 protected:
 	CArrayTemplate<SOffer>	masOffers;
-	CArrayTemplate<uint32>	mauiNext;		//The next in the same area, for each.
+	CNumberLists			mcLists;		//Of the offers in the same area.
 	CArrayTemplate<uint32>	mauiFirst;		//For each area.
 	CArrayTemplate<uint16>	mauiBehind;		//Who's behind each who might be in a queue.  Nobody's in two.
-	uint32					muiFree;		//No offer with a lower number is free.
 	uint16					muiTakers;
 	uint16					muiAreas;
 
@@ -95,7 +94,6 @@ public:
 
 protected:
 	void		ListAll(void);
-	void		List(uint32 uiOffer);
 	void		RunOut(SOffer* psOffer, uint16 uiNow);
 	void		CallNext(SOffer* psOffer, uint16 uiNow);
 	void		LeaveQueue(SOffer* psOffer, uint16 uiWho);
