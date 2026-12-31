@@ -320,7 +320,8 @@ ending on the middle of another) stay a command each, their overlap only a line'
 
 A rectangle is the header-only template [`CRectangle`]`<V, M, N>`: V a 2D vector type, M its component and N a type
 twice as wide, so [`CRectangle::GetArea`] can't overflow (as [`SVec2`]'s N).  Right and bottom are exclusive: left
-0 to right 1 is a width of 1.  The concrete rectangles are named after their vector:
+0 to right 1 is a width of 1.  [`CRectangle::SetPos`] says where its top left goes and [`CRectangle::Move`] how far it
+moves, into another's space say; its size stays.  The concrete rectangles are named after their vector:
 
 | Class | Vector | For |
 |---|---|---|

@@ -304,7 +304,7 @@ void CCanvas::DrawInWindow(CCanvas* pcWindowCanvas)
 	{
 		cPart.ClipTo(&cClip);
 	}
-	cPart.Init(cPart.GetLeft() - mcActualBounds.GetLeft(), cPart.GetTop() - mcActualBounds.GetTop(), cPart.GetRight() - mcActualBounds.GetLeft(), cPart.GetBottom() - mcActualBounds.GetTop());
+	cPart.Move(-mcActualBounds.GetLeft(), -mcActualBounds.GetTop());
 
 	sOrigin = msNativeOrigin;
 	sSize = msNativeSize;
@@ -375,7 +375,8 @@ void CCanvas::DrawParts(void)
 		}
 		if (mbTransparent)
 		{
-			cClear.Init(cPart.GetLeft() - msNativeOrigin.x, cPart.GetTop() - msNativeOrigin.y, cPart.GetRight() - msNativeOrigin.x, cPart.GetBottom() - msNativeOrigin.y);
+			cClear.Init(&cPart);
+			cClear.Move(-msNativeOrigin.x, -msNativeOrigin.y);
 			mpcNativeCanvas->Clear(&cClear);
 		}
 		SetPaintClip(&cPart);
@@ -424,7 +425,8 @@ void CCanvas::DamagePart(CInt32Rect* pcRect)
 	}
 	if (mpWindow.IsNotNull())
 	{
-		cWindow.Init(pcRect->GetLeft() + mcActualBounds.GetLeft(), pcRect->GetTop() + mcActualBounds.GetTop(), pcRect->GetRight() + mcActualBounds.GetLeft(), pcRect->GetBottom() + mcActualBounds.GetTop());
+		cWindow.Init(pcRect);
+		cWindow.Move(mcActualBounds.GetLeft(), mcActualBounds.GetTop());
 		cWindow.ClipTo(&mcDrawnArea);
 		if ((cWindow.GetWidth() > 0) && (cWindow.GetHeight() > 0))
 		{
@@ -825,7 +827,8 @@ void CCanvas::GetDrawableBounds(CInt32Rect* pcDest)
 	pcDest->Init(0, 0, msNativeSize.x, msNativeSize.y);
 	if (mbPaintClipped)
 	{
-		cClip.Init(mcPaintClip.GetLeft() - msNativeOrigin.x, mcPaintClip.GetTop() - msNativeOrigin.y, mcPaintClip.GetRight() - msNativeOrigin.x, mcPaintClip.GetBottom() - msNativeOrigin.y);
+		cClip.Init(&mcPaintClip);
+		cClip.Move(-msNativeOrigin.x, -msNativeOrigin.y);
 		pcDest->ClipTo(&cClip);
 	}
 }

@@ -1861,7 +1861,7 @@ bool CTextArea::IsUndoShown(bool bRedo)
 	{
 		return true;
 	}
-	cLine.Init(mcActualBounds.GetLeft() + cLine.GetLeft(), mcActualBounds.GetTop() + cLine.GetTop(), mcActualBounds.GetLeft() + cLine.GetRight(), mcActualBounds.GetTop() + cLine.GetBottom());
+	cLine.Move(mcActualBounds.GetLeft(), mcActualBounds.GetTop());
 	cShown = mcActualBounds;
 	if (!GetClip(&cShown))
 	{
@@ -1886,7 +1886,7 @@ bool CTextArea::ShowUndo(bool bRedo)
 		return false;
 	}
 	sPosition = GetPosition();
-	cLine.Init(cLine.GetLeft() + sPosition.x, cLine.GetTop() + sPosition.y, cLine.GetRight() + sPosition.x, cLine.GetBottom() + sPosition.y);
+	cLine.Move(sPosition.x, sPosition.y);
 	ScrollToShow(&cLine);
 	return true;
 }
@@ -2070,7 +2070,7 @@ void CTextArea::ShowCaret(void)
 
 	GetCaretBounds(&cCaret);
 	sPosition = GetPosition();
-	cCaret.Init(cCaret.GetLeft() + sPosition.x, cCaret.GetTop() + sPosition.y, cCaret.GetRight() + sPosition.x, cCaret.GetBottom() + sPosition.y);
+	cCaret.Move(sPosition.x, sPosition.y);
 	ScrollToShow(&cCaret);
 }
 
@@ -2091,7 +2091,8 @@ bool CTextArea::GetCaretRect(CInt32Rect* pcDest, ARGB32* psColour)
 		return false;
 	}
 	GetCaretBounds(&cCaret);
-	pcDest->Init(mcActualBounds.GetLeft() + cCaret.GetLeft(), mcActualBounds.GetTop() + cCaret.GetTop(), mcActualBounds.GetLeft() + cCaret.GetRight(), mcActualBounds.GetTop() + cCaret.GetBottom());
+	pcDest->Init(&cCaret);
+	pcDest->Move(mcActualBounds.GetLeft(), mcActualBounds.GetTop());
 	pcDest->ClipTo(&mcActualBounds);
 	if (GetClip(&cClip))
 	{
