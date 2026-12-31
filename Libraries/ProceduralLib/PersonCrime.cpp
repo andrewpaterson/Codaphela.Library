@@ -446,8 +446,8 @@ uint8 CPersonWorld::GetProneness(uint16 uiWho)
 	bool			bPoor;
 
 	eHonest = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Honest);
-	uiGang = GetGangOf(uiWho);
-	if ((eHonest == SS_First) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((uiGang != GANG_NONE) && (GetGang(uiGang)->uiKind == GK_Family)))
+	uiGang = GetGangs()->GetOf(uiWho);
+	if ((eHonest == SS_First) || (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || ((uiGang != GANG_NONE) && (GetGangs()->Get(uiGang)->uiKind == GK_Family)))
 	{
 		return 0;
 	}
@@ -732,10 +732,10 @@ void CPersonWorld::ShareWithGang(uint16 uiWho, uint16 uiMoney)
 {
 	uint16	uiPart;
 
-	uiPart = (uint16)((GetGangOf(uiWho) != GANG_NONE) ? (int32)uiMoney * GANG_PART / 100 : 0);
+	uiPart = (uint16)((GetGangs()->GetOf(uiWho) != GANG_NONE) ? (int32)uiMoney * GANG_PART / 100 : 0);
 	if ((uiPart != 0) && PayFor(uiWho, uiPart, MW_Person))
 	{
-		GetGang(GetGangOf(uiWho))->iMoney += uiPart;
+		GetGangs()->Get(GetGangs()->GetOf(uiWho))->iMoney += uiPart;
 	}
 }
 

@@ -357,13 +357,13 @@ static void TestGangsPart(void)
 	for (uiSeed = 1; uiSeed <= 40; uiSeed++)
 	{
 		pWorld = MakePickWorld(uiSeed);
-		uiGang = pWorld->AddGang(GK_Free, 1, 10, 7);
-		AssertTrue(pWorld->JoinGang(PICK_THIEF, uiGang));
-		pWorld->GetGang(uiGang)->iMoney = 0;
+		uiGang = pWorld->GetGangs()->Add(GK_Free, 1, 10, 7);
+		AssertTrue(pWorld->GetGangs()->Join(PICK_THIEF, uiGang));
+		pWorld->GetGangs()->Get(uiGang)->iMoney = 0;
 		iTheirs = pWorld->GetHouseholdOf(PICK_THIEF)->iMoney;
 		PickThere(&pWorld);
 		iCash = PICK_POCKET - pWorld->GetHouseholds()->GetPocket(PICK_FROM);
-		AssertInt(iCash * 40 / 100, pWorld->GetGang(uiGang)->iMoney);
+		AssertInt(iCash * 40 / 100, pWorld->GetGangs()->Get(uiGang)->iMoney);
 		AssertInt(iTheirs + iCash - iCash * 40 / 100, pWorld->GetHouseholdOf(PICK_THIEF)->iMoney);
 		iShared += (iCash > 0) ? 1 : 0;
 		ORoot()->RemoveAll();

@@ -571,7 +571,7 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		return;
 	}
-	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) && (GetGangOf(uiWho) == GANG_NONE) && (GetCreature(uiWho)->uiAge == CAG_Grown) && ((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > HEAR_DAYS * MINUTES_IN_DAY) && HasHome(uiWho) && !IsWorkOfficeNear(uiWho))
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) && (GetGangs()->GetOf(uiWho) == GANG_NONE) && (GetCreature(uiWho)->uiAge == CAG_Grown) && ((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > HEAR_DAYS * MINUTES_IN_DAY) && HasHome(uiWho) && !IsWorkOfficeNear(uiWho))
 	{
 		AskForWork(uiWho);
 		return;
@@ -750,7 +750,7 @@ void CPersonWorld::FindWork(uint16 uiWho, SWant* psWant)
 	uint32		uiOffice;
 	uint16		uiWait;
 
-	if ((GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (GetGangOf(uiWho) != GANG_NONE) || (GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiWho)->uiUnwell != 0) || IsNight(uiWho) || IsNeededAtHome(uiWho))
+	if ((GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (GetGangs()->GetOf(uiWho) != GANG_NONE) || (GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiWho)->uiUnwell != 0) || IsNight(uiWho) || IsNeededAtHome(uiWho))
 	{
 		return;
 	}

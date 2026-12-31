@@ -48,12 +48,59 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumGangs(void) const { return masGangs.NumElements(); }
-SGang* CPersonWorld::GetGang(size uiGang) { return masGangs.Get(uiGang); }
-uint8 CPersonWorld::GetGangOf(uint16 uiWho) { return *mauiGangs.Get(uiWho); }
-uint8 CPersonWorld::GetStreetDress(uint16 uiWho) { return (uint8)(((GetGangOf(uiWho) != GANG_NONE) && (GetGang(GetGangOf(uiWho))->uiKind != GK_Family)) ? PDR_Gang : PDR_Street); }
-int32 CPersonWorld::GetGangWage(uint8 uiGang) { return (GetGang(uiGang)->uiKind == GK_Family) ? FAMILY_WAGE : GANG_WAGE; }
-bool CPersonWorld::IsGangLeader(uint16 uiWho) { return (GetGangOf(uiWho) != GANG_NONE) && (GetGang(GetGangOf(uiWho))->uiLeader == uiWho); }
+static bool IsNeededWork(uint8 uiDress)
+{
+	return IsDressOfLaw(uiDress) || (uiDress == PDR_Warder) || (uiDress == PDR_Medical) || (uiDress == PDR_StreetMedic);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonGangs::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masGangs.Init();
+	mauiGangs.Init();
+	mauiGangs.GrowToAtLeastNumElements(pcWorld->NumWhos());
+	memset(mauiGangs.GetData(), GANG_NONE, mauiGangs.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonGangs::Kill(void)
+{
+	mauiGangs.Kill();
+	masGangs.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonGangs::Write(CFileWriter* pcFile) { return masGangs.Write(pcFile) && mauiGangs.Write(pcFile); }
+bool CPersonGangs::Read(CFileReader* pcFile) { return masGangs.Read(pcFile) && mauiGangs.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CPersonGangs::Num(void) const { return masGangs.NumElements(); }
+SGang* CPersonGangs::Get(size uiGang) { return masGangs.Get(uiGang); }
+uint8 CPersonGangs::GetOf(uint16 uiWho) { return *mauiGangs.Get(uiWho); }
+int32 CPersonGangs::GetWage(uint8 uiGang) { return (Get(uiGang)->uiKind == GK_Family) ? FAMILY_WAGE : GANG_WAGE; }
+bool CPersonGangs::IsLeader(uint16 uiWho) { return (GetOf(uiWho) != GANG_NONE) && (Get(GetOf(uiWho))->uiLeader == uiWho); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -61,11 +108,11 @@ bool CPersonWorld::IsGangLeader(uint16 uiWho) { return (GetGangOf(uiWho) != GANG
 // One with nobody in it yet.  Which it is, or GANG_NONE if there can't be any more.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 uiFrom)
+uint8 CPersonGangs::Add(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 uiFrom)
 {
 	SGang	sGang;
 
-	if (NumGangs() >= GANGS_MOST)
+	if (Num() >= GANGS_MOST)
 	{
 		return GANG_NONE;
 	}
@@ -77,7 +124,7 @@ uint8 CPersonWorld::AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 u
 	sGang.uiMost = uiMost;
 	sGang.uiPays = 0;
 	masGangs.Add(&sGang);
-	return (uint8)(NumGangs() - 1);
+	return (uint8)(Num() - 1);
 }
 
 
@@ -86,28 +133,17 @@ uint8 CPersonWorld::AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 u
 // How many are in it who aren't in prison.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::CountGang(uint8 uiGang)
+int32 CPersonGangs::Count(uint8 uiGang)
 {
 	uint16	uiWho;
 	int32	iIn;
 
 	iIn = 0;
-	for (uiWho = 0; uiWho < NumWhos(); uiWho++)
+	for (uiWho = 0; uiWho < mpcWorld->NumWhos(); uiWho++)
 	{
-		iIn += ((GetGangOf(uiWho) == uiGang) && !GetPrison()->IsIn(uiWho)) ? 1 : 0;
+		iIn += ((GetOf(uiWho) == uiGang) && !mpcWorld->GetPrison()->IsIn(uiWho)) ? 1 : 0;
 	}
 	return iIn;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsNeededWork(uint8 uiDress)
-{
-	return IsDressOfLaw(uiDress) || (uiDress == PDR_Warder) || (uiDress == PDR_Medical) || (uiDress == PDR_StreetMedic);
 }
 
 
@@ -116,15 +152,15 @@ static bool IsNeededWork(uint8 uiDress)
 // Only somebody grown who isn't honest, and isn't of the police or a medic, ever is in one.  A town says who else can't be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayJoinGang(uint16 uiWho, uint8)
+bool CPersonGangs::MayJoin(uint16 uiWho, uint8)
 {
 	SCreature*	psCreature;
 	SPerson*	psPerson;
 
-	psCreature = GetCreature(uiWho);
-	psPerson = GetPerson(uiWho);
-	return (psCreature->uiAge == CAG_Grown) && (psCreature->uiLife == CLF_Well) && (psPerson->uiHousehold != BEHAVIOUR_NONE) && (GetGangOf(uiWho) == GANG_NONE) && !GetPrison()->IsIn(uiWho) &&
-		(GetScaleSide(psPerson->uiScales, PSC_Honest) != SS_First) && ((psPerson->uiPost == BEHAVIOUR_NONE) || !IsNeededWork(GetPost(psPerson->uiPost)->uiDress));
+	psCreature = mpcWorld->GetCreature(uiWho);
+	psPerson = mpcWorld->GetPerson(uiWho);
+	return (psCreature->uiAge == CAG_Grown) && (psCreature->uiLife == CLF_Well) && (psPerson->uiHousehold != BEHAVIOUR_NONE) && (GetOf(uiWho) == GANG_NONE) && !mpcWorld->GetPrison()->IsIn(uiWho) &&
+		(GetScaleSide(psPerson->uiScales, PSC_Honest) != SS_First) && ((psPerson->uiPost == BEHAVIOUR_NONE) || !IsNeededWork(mpcWorld->GetPost(psPerson->uiPost)->uiDress));
 }
 
 
@@ -133,14 +169,14 @@ bool CPersonWorld::MayJoinGang(uint16 uiWho, uint8)
 // How much the others would do what they say.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonWorld::GetGangStanding(uint16 uiWho)
+uint32 CPersonGangs::GetStanding(uint16 uiWho)
 {
 	uint32	uiStanding;
 
-	uiStanding = HashMix32(muiSeed * 31 + uiWho) % STANDING_CHANCE;
-	uiStanding += HasNerve(uiWho) ? STANDING_NERVE : 0;
-	uiStanding += (GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Driven) == SS_First) ? STANDING_DRIVEN : 0;
-	uiStanding += (GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Honest) == SS_Second) ? STANDING_CROOKED : 0;
+	uiStanding = HashMix32(mpcWorld->GetSeed() * 31 + uiWho) % STANDING_CHANCE;
+	uiStanding += mpcWorld->HasNerve(uiWho) ? STANDING_NERVE : 0;
+	uiStanding += (GetScaleSide(mpcWorld->GetPerson(uiWho)->uiScales, PSC_Driven) == SS_First) ? STANDING_DRIVEN : 0;
+	uiStanding += (GetScaleSide(mpcWorld->GetPerson(uiWho)->uiScales, PSC_Honest) == SS_Second) ? STANDING_CROOKED : 0;
 	return uiStanding;
 }
 
@@ -150,13 +186,13 @@ uint32 CPersonWorld::GetGangStanding(uint16 uiWho)
 // They give up whatever work they had, and don't look for any while they're in it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::JoinGang(uint16 uiWho, uint8 uiGang)
+bool CPersonGangs::Join(uint16 uiWho, uint8 uiGang)
 {
-	if (!MayJoinGang(uiWho, uiGang))
+	if (!MayJoin(uiWho, uiGang))
 	{
 		return false;
 	}
-	PutInGang(uiWho, uiGang);
+	PutIn(uiWho, uiGang);
 	return true;
 }
 
@@ -166,9 +202,9 @@ bool CPersonWorld::JoinGang(uint16 uiWho, uint8 uiGang)
 // Whoever they are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PutInGang(uint16 uiWho, uint8 uiGang)
+void CPersonGangs::PutIn(uint16 uiWho, uint8 uiGang)
 {
-	LosePost(uiWho);
+	mpcWorld->LosePost(uiWho);
 	*mauiGangs.Get(uiWho) = uiGang;
 }
 
@@ -178,7 +214,7 @@ void CPersonWorld::PutInGang(uint16 uiWho, uint8 uiGang)
 // For a town where somebody's behind them, before they have their day's money.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FundGang(uint8)
+void CPersonGangs::Fund(uint8)
 {
 }
 
@@ -188,7 +224,7 @@ void CPersonWorld::FundGang(uint8)
 // How far from where a gang is they live, for a town that knows.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::GetFarFromGang(uint16, uint8)
+int32 CPersonGangs::GetFarFrom(uint16, uint8)
 {
 	return 0;
 }
@@ -199,17 +235,17 @@ int32 CPersonWorld::GetFarFromGang(uint16, uint8)
 // If they led it somebody else does from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LeaveGang(uint16 uiWho)
+void CPersonGangs::Leave(uint16 uiWho)
 {
 	uint8	uiGang;
 
-	uiGang = GetGangOf(uiWho);
+	uiGang = GetOf(uiWho);
 	if (uiGang == GANG_NONE)
 	{
 		return;
 	}
 	*mauiGangs.Get(uiWho) = GANG_NONE;
-	if (GetGang(uiGang)->uiLeader == uiWho)
+	if (Get(uiGang)->uiLeader == uiWho)
 	{
 		ChooseLeader(uiGang);
 	}
@@ -221,25 +257,25 @@ void CPersonWorld::LeaveGang(uint16 uiWho)
 // Whoever has the most standing of those who aren't in prison.  Nobody, if they all are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ChooseLeader(uint8 uiGang)
+void CPersonGangs::ChooseLeader(uint8 uiGang)
 {
 	uint16	uiWho;
 	uint32	uiStanding;
 	uint32	uiBest;
 
 	uiBest = 0;
-	GetGang(uiGang)->uiLeader = BEHAVIOUR_NONE;
-	for (uiWho = 0; uiWho < NumWhos(); uiWho++)
+	Get(uiGang)->uiLeader = BEHAVIOUR_NONE;
+	for (uiWho = 0; uiWho < mpcWorld->NumWhos(); uiWho++)
 	{
-		if ((GetGangOf(uiWho) != uiGang) || GetPrison()->IsIn(uiWho) || (GetCreature(uiWho)->uiLife == CLF_Dead))
+		if ((GetOf(uiWho) != uiGang) || mpcWorld->GetPrison()->IsIn(uiWho) || (mpcWorld->GetCreature(uiWho)->uiLife == CLF_Dead))
 		{
 			continue;
 		}
-		uiStanding = GetGangStanding(uiWho) + 1;
+		uiStanding = GetStanding(uiWho) + 1;
 		if (uiStanding > uiBest)
 		{
 			uiBest = uiStanding;
-			GetGang(uiGang)->uiLeader = uiWho;
+			Get(uiGang)->uiLeader = uiWho;
 		}
 	}
 }
@@ -250,7 +286,7 @@ void CPersonWorld::ChooseLeader(uint8 uiGang)
 // Whoever would come to them now, those who live near and those with the least to lose first.  BEHAVIOUR_NONE if nobody would.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindRecruit(uint8 uiGang)
+uint16 CPersonGangs::FindRecruit(uint8 uiGang)
 {
 	uint16	uiWho;
 	uint16	uiFound;
@@ -260,14 +296,14 @@ uint16 CPersonWorld::FindRecruit(uint8 uiGang)
 
 	uiFound = BEHAVIOUR_NONE;
 	uiBest = 0;
-	for (uiWho = 0; uiWho < NumWhos(); uiWho++)
+	for (uiWho = 0; uiWho < mpcWorld->NumWhos(); uiWho++)
 	{
-		if (!MayJoinGang(uiWho, uiGang))
+		if (!MayJoin(uiWho, uiGang))
 		{
 			continue;
 		}
-		iFar = GetFarFromGang(uiWho, uiGang);
-		uiScore = 1 + ((iFar < RECRUIT_NEAR) ? RECRUIT_NEAR - iFar : 0) + GetGangStanding(uiWho) + (IsJob(uiWho) ? 0 : RECRUIT_IDLE) + ((GetHouseholdOf(uiWho)->iMoney < RECRUIT_POOR) ? RECRUIT_NEEDS : 0);
+		iFar = GetFarFrom(uiWho, uiGang);
+		uiScore = 1 + ((iFar < RECRUIT_NEAR) ? RECRUIT_NEAR - iFar : 0) + GetStanding(uiWho) + (mpcWorld->IsJob(uiWho) ? 0 : RECRUIT_IDLE) + ((mpcWorld->GetHouseholdOf(uiWho)->iMoney < RECRUIT_POOR) ? RECRUIT_NEEDS : 0);
 		if (uiScore > uiBest)
 		{
 			uiBest = uiScore;
@@ -283,25 +319,25 @@ uint16 CPersonWorld::FindRecruit(uint8 uiGang)
 // Each has a day's wage from whoever they're owned by, or their share of what there is.  Nobody in prison has any.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PayGang(uint8 uiGang)
+void CPersonGangs::Pay(uint8 uiGang)
 {
 	SGang*	psGang;
 	uint16	uiWho;
 	int32	iEach;
 
-	psGang = GetGang(uiGang);
-	if (CountGang(uiGang) == 0)
+	psGang = Get(uiGang);
+	if (Count(uiGang) == 0)
 	{
 		return;
 	}
-	iEach = psGang->iMoney / (GANG_SHARE_DAYS * CountGang(uiGang));
-	iEach = ((psGang->uiKind != GK_Free) || (iEach > GetGangWage(uiGang))) ? GetGangWage(uiGang) : iEach;
-	for (uiWho = 0; (iEach > 0) && (uiWho < NumWhos()); uiWho++)
+	iEach = psGang->iMoney / (GANG_SHARE_DAYS * Count(uiGang));
+	iEach = ((psGang->uiKind != GK_Free) || (iEach > GetWage(uiGang))) ? GetWage(uiGang) : iEach;
+	for (uiWho = 0; (iEach > 0) && (uiWho < mpcWorld->NumWhos()); uiWho++)
 	{
-		if ((GetGangOf(uiWho) == uiGang) && (psGang->iMoney >= iEach) && !GetPrison()->IsIn(uiWho))
+		if ((GetOf(uiWho) == uiGang) && (psGang->iMoney >= iEach) && !mpcWorld->GetPrison()->IsIn(uiWho))
 		{
 			psGang->iMoney -= iEach;
-			EarnCash(uiWho, (uint16)iEach, MW_Person);
+			mpcWorld->EarnCash(uiWho, (uint16)iEach, MW_Person);
 		}
 	}
 }
@@ -312,28 +348,28 @@ void CPersonWorld::PayGang(uint8 uiGang)
 // Once a day each finds somebody for one who's dead, gone or locked away for days, and has somebody who leads it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassGangs(void)
+void CPersonGangs::Pass(void)
 {
 	uint16	uiWho;
 	uint8	uiGang;
 
-	if ((muiMinute < GANGS_AT) || (muiMinute >= GANGS_AT + NumGangs()))
+	if ((mpcWorld->GetMinuteOfDay() < GANGS_AT) || (mpcWorld->GetMinuteOfDay() >= GANGS_AT + Num()))
 	{
 		return;
 	}
-	uiGang = (uint8)(muiMinute - GANGS_AT);
-	if (CountGang(uiGang) < GetGang(uiGang)->uiMost)
+	uiGang = (uint8)(mpcWorld->GetMinuteOfDay() - GANGS_AT);
+	if (Count(uiGang) < Get(uiGang)->uiMost)
 	{
 		uiWho = FindRecruit(uiGang);
 		if (uiWho != BEHAVIOUR_NONE)
 		{
-			JoinGang(uiWho, uiGang);
+			Join(uiWho, uiGang);
 		}
 	}
-	if ((GetGang(uiGang)->uiLeader == BEHAVIOUR_NONE) || GetPrison()->IsIn(GetGang(uiGang)->uiLeader))
+	if ((Get(uiGang)->uiLeader == BEHAVIOUR_NONE) || mpcWorld->GetPrison()->IsIn(Get(uiGang)->uiLeader))
 	{
 		ChooseLeader(uiGang);
 	}
-	FundGang(uiGang);
-	PayGang(uiGang);
+	Fund(uiGang);
+	Pay(uiGang);
 }

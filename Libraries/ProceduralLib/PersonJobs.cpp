@@ -602,7 +602,7 @@ void CPersonWorld::ShareJob(SJob* psJob, int32 iMoney)
 			iMoney -= iEach;
 		}
 	}
-	GetGang(psJob->uiGang)->iMoney += iMoney;
+	GetGangs()->Get(psJob->uiGang)->iMoney += iMoney;
 }
 
 

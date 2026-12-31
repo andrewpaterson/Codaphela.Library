@@ -175,6 +175,7 @@
     <ClInclude Include="PersonInquiries.h" />
     <ClInclude Include="PersonFights.h" />
     <ClInclude Include="PersonPrison.h" />
+    <ClInclude Include="PersonGangs.h" />
     <ClInclude Include="PersonWorld.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />

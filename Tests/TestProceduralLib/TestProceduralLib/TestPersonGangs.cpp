@@ -46,24 +46,24 @@ static void TestJoining(void)
 	iGrown = 0;
 	for (uiWho = 0; uiWho < TEST_PEOPLE; uiWho++)
 	{
-		AssertInt(GANG_NONE, pWorld->GetGangOf(uiWho));
-		iGrown += pWorld->MayJoinGang(uiWho, 0) ? 1 : 0;
+		AssertInt(GANG_NONE, pWorld->GetGangs()->GetOf(uiWho));
+		iGrown += pWorld->GetGangs()->MayJoin(uiWho, 0) ? 1 : 0;
 	}
 	AssertTrue(iGrown >= GANG_TEST_MOST);
-	uiGang = pWorld->AddGang(GK_Free, 1, GANG_TEST_MOST, 7);
+	uiGang = pWorld->GetGangs()->Add(GK_Free, 1, GANG_TEST_MOST, 7);
 	AssertInt(0, uiGang);
-	AssertInt(BEHAVIOUR_NONE, pWorld->GetGang(uiGang)->uiLeader);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetGangs()->Get(uiGang)->uiLeader);
 	for (iDay = 0; iDay < GANG_TEST_MOST + 2; iDay++)
 	{
-		AssertInt((iDay < GANG_TEST_MOST) ? iDay : GANG_TEST_MOST, pWorld->CountGang(uiGang));
+		AssertInt((iDay < GANG_TEST_MOST) ? iDay : GANG_TEST_MOST, pWorld->GetGangs()->Count(uiGang));
 		pWorld->SetTime((uint16)(iDay + 1), 10 * 60 - 2);
 		pWorld->Pass(5);
 	}
-	AssertTrue(pWorld->GetGang(uiGang)->uiLeader != BEHAVIOUR_NONE);
-	AssertTrue(pWorld->IsGangLeader(pWorld->GetGang(uiGang)->uiLeader));
+	AssertTrue(pWorld->GetGangs()->Get(uiGang)->uiLeader != BEHAVIOUR_NONE);
+	AssertTrue(pWorld->GetGangs()->IsLeader(pWorld->GetGangs()->Get(uiGang)->uiLeader));
 	for (uiWho = 0; uiWho < TEST_PEOPLE; uiWho++)
 	{
-		AssertTrue((pWorld->GetGangOf(uiWho) == GANG_NONE) || (pWorld->GetCreature(uiWho)->uiAge == CAG_Grown));
+		AssertTrue((pWorld->GetGangs()->GetOf(uiWho) == GANG_NONE) || (pWorld->GetCreature(uiWho)->uiAge == CAG_Grown));
 	}
 	pWorld = NULL;
 	ORoot()->RemoveAll();
@@ -83,17 +83,17 @@ static void TestWhoMayJoin(void)
 	uint8					uiGang;
 
 	pWorld = MakeGangWorld(3);
-	uiGang = pWorld->AddGang(GK_Free, 1, GANG_TEST_MOST, 7);
-	AssertFalse(pWorld->JoinGang(2, uiGang));
-	AssertFalse(pWorld->JoinGang(3, uiGang));
+	uiGang = pWorld->GetGangs()->Add(GK_Free, 1, GANG_TEST_MOST, 7);
+	AssertFalse(pWorld->GetGangs()->Join(2, uiGang));
+	AssertFalse(pWorld->GetGangs()->Join(3, uiGang));
 	pWorld->GetPerson(0)->uiScales = SetScaleSide(pWorld->GetPerson(0)->uiScales, PSC_Honest, SS_First);
-	AssertFalse(pWorld->JoinGang(0, uiGang));
-	AssertTrue(pWorld->JoinGang(4, uiGang));
-	AssertFalse(pWorld->JoinGang(4, uiGang));
+	AssertFalse(pWorld->GetGangs()->Join(0, uiGang));
+	AssertTrue(pWorld->GetGangs()->Join(4, uiGang));
+	AssertFalse(pWorld->GetGangs()->Join(4, uiGang));
 	sPlace.Init(5, 0);
 	pWorld->GivePost(5, pWorld->AddPost(sPlace, &sAlways, 100, PDR_Police, 0));
-	AssertFalse(pWorld->JoinGang(5, uiGang));
-	AssertInt(1, pWorld->CountGang(uiGang));
+	AssertFalse(pWorld->GetGangs()->Join(5, uiGang));
+	AssertInt(1, pWorld->GetGangs()->Count(uiGang));
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }
@@ -111,22 +111,22 @@ static void TestLeaderLost(void)
 	uint8					uiGang;
 
 	pWorld = MakeGangWorld(3);
-	uiGang = pWorld->AddGang(GK_Free, 1, GANG_TEST_MOST, 7);
-	AssertTrue(pWorld->JoinGang(0, uiGang) && pWorld->JoinGang(4, uiGang));
-	pWorld->ChooseLeader(uiGang);
-	uiLeader = pWorld->GetGang(uiGang)->uiLeader;
+	uiGang = pWorld->GetGangs()->Add(GK_Free, 1, GANG_TEST_MOST, 7);
+	AssertTrue(pWorld->GetGangs()->Join(0, uiGang) && pWorld->GetGangs()->Join(4, uiGang));
+	pWorld->GetGangs()->ChooseLeader(uiGang);
+	uiLeader = pWorld->GetGangs()->Get(uiGang)->uiLeader;
 	AssertTrue((uiLeader == 0) || (uiLeader == 4));
-	AssertTrue(pWorld->GetGangStanding(uiLeader) >= pWorld->GetGangStanding((uint16)(4 - uiLeader)));
+	AssertTrue(pWorld->GetGangs()->GetStanding(uiLeader) >= pWorld->GetGangs()->GetStanding((uint16)(4 - uiLeader)));
 	AssertTrue(pWorld->GetHurt()->GoDown(uiLeader, HB_Illness));
-	pWorld->GetGang(uiGang)->uiMost = 0;		//Nobody's to come instead.
+	pWorld->GetGangs()->Get(uiGang)->uiMost = 0;		//Nobody's to come instead.
 	pWorld->Pass(122);
 	AssertTrue(pWorld->IsDead(uiLeader));
-	AssertInt(GANG_NONE, pWorld->GetGangOf(uiLeader));
-	AssertInt(4 - uiLeader, pWorld->GetGang(uiGang)->uiLeader);
-	AssertInt(1, pWorld->CountGang(uiGang));
-	pWorld->LeaveGang((uint16)(4 - uiLeader));
-	AssertInt(BEHAVIOUR_NONE, pWorld->GetGang(uiGang)->uiLeader);
-	AssertInt(0, pWorld->CountGang(uiGang));
+	AssertInt(GANG_NONE, pWorld->GetGangs()->GetOf(uiLeader));
+	AssertInt(4 - uiLeader, pWorld->GetGangs()->Get(uiGang)->uiLeader);
+	AssertInt(1, pWorld->GetGangs()->Count(uiGang));
+	pWorld->GetGangs()->Leave((uint16)(4 - uiLeader));
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetGangs()->Get(uiGang)->uiLeader);
+	AssertInt(0, pWorld->GetGangs()->Count(uiGang));
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }
@@ -144,15 +144,15 @@ static void TestPaid(uint8 uiKind, int32 iMoney, int32 iExpected)
 	int32					iAll;
 
 	pWorld = MakeGangWorld(3);
-	uiGang = pWorld->AddGang(uiKind, 1, 0, 7);
+	uiGang = pWorld->GetGangs()->Add(uiKind, 1, 0, 7);
 	AssertInt(PDR_Street, pWorld->GetStreetDress(4));
-	AssertTrue(pWorld->JoinGang(0, uiGang) && pWorld->JoinGang(4, uiGang));
+	AssertTrue(pWorld->GetGangs()->Join(0, uiGang) && pWorld->GetGangs()->Join(4, uiGang));
 	AssertInt(PDR_Gang, pWorld->GetStreetDress(4));
-	pWorld->GetGang(uiGang)->iMoney = iMoney;
+	pWorld->GetGangs()->Get(uiGang)->iMoney = iMoney;
 	iAll = pWorld->GetHouseholdOf(0)->iMoney + pWorld->GetHouseholdOf(4)->iMoney;
 	pWorld->SetTime(1, 10 * 60 - 1);
 	pWorld->Pass(1);
-	AssertInt(iMoney - iExpected, pWorld->GetGang(uiGang)->iMoney);
+	AssertInt(iMoney - iExpected, pWorld->GetGangs()->Get(uiGang)->iMoney);
 	AssertInt(iAll + iExpected, pWorld->GetHouseholdOf(0)->iMoney + pWorld->GetHouseholdOf(4)->iMoney);
 	pWorld = NULL;
 	ORoot()->RemoveAll();

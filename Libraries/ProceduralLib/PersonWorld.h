@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BehaviourTimetable.h"
 #include "CreatureWorld.h"
 #include "PersonFights.h"
+#include "PersonGangs.h"
 #include "PersonHouseholds.h"
 #include "PersonHurt.h"
 #include "PersonInquiries.h"
@@ -645,34 +646,6 @@ struct SKeepsake
 DATA_OF_FIXED_WIDTH(SKeepsake, 8);
 
 
-#define GANG_NONE		0xff
-
-
-enum EGangKind
-{
-	GK_Free,		//Its own.
-	GK_Owned,		//Of a family that pays it.
-	GK_Family,		//Those who run one.  They've no streets and no colour.
-
-	GK_Num,
-};
-
-
-//Who's in it is in CPersonWorld::GetGangOf.
-struct SGang
-{
-	int32	iMoney;		//Of all of them together.
-	uint16	uiLeader;	//BEHAVIOUR_NONE while there's nobody.
-	uint16	uiFrom;		//The town's number for where it's from.
-	uint8	uiKind;		//EGangKind.
-	uint8	uiColour;	//The town's number.
-	uint8	uiMost;		//How many it'd have.
-	uint8	uiPays;		//The number of the family that a free one pays to be left alone, from 1, or 0.
-};
-
-DATA_OF_FIXED_WIDTH(SGang, 12);
-
-
 //What two gangs have against each other.
 struct SFeud
 {
@@ -729,8 +702,6 @@ protected:
 	CArrayTemplate<SStolenThing>	masStolen;
 	CArrayTemplate<uint8>		mauiCrimesDue;	//By ECrimeKind, how many somebody still has to be found for.
 	CArrayTemplate<uint8>		mauiCrimeMarks;	//By person, CMK_...  Not saved, as it's all in the others.
-	CArrayTemplate<SGang>		masGangs;
-	CArrayTemplate<uint8>		mauiGangs;		//By person, which they're in, or GANG_NONE.
 	CArrayTemplate<uint16>		mauiFaced;		//By person, the minute that they last faced one of another gang.
 	CArrayTemplate<SFeud>		masFeuds;
 	CArrayTemplate<SOwed>		masOwed;
@@ -741,6 +712,7 @@ protected:
 	CPersonInquiries*			mpcInquiries;
 	CPersonFights*				mpcFights;
 	CPersonPrison*				mpcPrison;
+	CPersonGangs*				mpcGangs;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -757,6 +729,7 @@ public:
 	CPersonInquiries*	GetInquiries(void);
 	CPersonFights*		GetFights(void);
 	CPersonPrison*		GetPrison(void);
+	CPersonGangs*		GetGangs(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -781,18 +754,7 @@ public:
 	bool				IsWorking(uint16 uiWho);
 	uint16				GetHeld(uint16 uiWho);
 	bool				IsLockedUp(uint16 uiWho);
-	size				NumGangs(void) const;
-	SGang*				GetGang(size uiGang);
-	uint8				GetGangOf(uint16 uiWho);
-	bool				IsGangLeader(uint16 uiWho);
 	uint8				GetStreetDress(uint16 uiWho);
-	uint8				AddGang(uint8 uiKind, uint8 uiColour, uint8 uiMost, uint16 uiFrom);
-	int32				CountGang(uint8 uiGang);
-	bool				JoinGang(uint16 uiWho, uint8 uiGang);
-	void				LeaveGang(uint16 uiWho);
-	void				ChooseLeader(uint8 uiGang);
-	uint32				GetGangStanding(uint16 uiWho);
-	uint16				FindRecruit(uint8 uiGang);
 	uint8				NumCases(void);
 	bool				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
@@ -900,10 +862,6 @@ public:
 	virtual bool		FindSpot(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool		FindRest(uint16 uiWho, const SDead* psDead, SPlace* psDest);
 	virtual bool		MayComeTo(uint16 uiWho, uint16 uiThem);
-	virtual bool		MayJoinGang(uint16 uiWho, uint8 uiGang);
-	virtual void		FundGang(uint8 uiGang);
-	virtual int32		GetFarFromGang(uint16 uiWho, uint8 uiGang);
-	int32				GetGangWage(uint8 uiGang);
 	size				NumFeuds(void) const;
 	SFeud*				GetFeud(size uiFeud);
 	SFeud*				FindFeud(uint8 uiGang, uint8 uiOther);
@@ -1037,6 +995,7 @@ public:
 	void				MarkCrime(uint16 uiWho, uint8 uiMark);
 	void				UnmarkCrime(uint16 uiWho, uint8 uiMark);
 	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
+	bool				IsJob(uint16 uiWho);
 
 protected:
 	virtual void		NewTopics(void);
@@ -1095,7 +1054,6 @@ protected:
 	void				FindMeal(uint16 uiWho, SWant* psWant);
 	bool				IsLunchBrought(uint16 uiWho);
 	void				FindWork(uint16 uiWho, SWant* psWant);
-	bool				IsJob(uint16 uiWho);
 	bool				WasDue(uint16 uiWho, uint16 uiMinutesAgo);
 	bool				IsDueAt(uint16 uiWho, uint16 uiDay, uint16 uiMinute);
 	int16				GetShiftMinute(uint16 uiWho);
@@ -1319,9 +1277,6 @@ protected:
 
 	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
 	void				PassNewcomers(void);
-	void				PayGang(uint8 uiGang);
-	void				PutInGang(uint16 uiWho, uint8 uiGang);
-	void				PassGangs(void);
 	void				JoinIn(uint16 uiWho, uint16 uiOther);
 	void				PassMeetings(void);
 	void				AddOwed(uint16 uiBy, uint16 uiOn);

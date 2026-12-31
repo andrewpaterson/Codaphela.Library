@@ -88,7 +88,7 @@ SInquiry* CPersonInquiries::Get(size uiInquiry) { return masInquiries.Get(uiInqu
 //////////////////////////////////////////////////////////////////////////
 bool CPersonInquiries::IsKeptQuiet(uint16 uiTells, uint16 uiWho)
 {
-	return (mpcWorld->GetGangOf(uiWho) != GANG_NONE) && (uiTells != BEHAVIOUR_NONE) && (mpcWorld->Random(0, 99) < (mpcWorld->HasNerve(uiTells) ? SILENT_WITH_NERVE : SILENT));
+	return (mpcWorld->GetGangs()->GetOf(uiWho) != GANG_NONE) && (uiTells != BEHAVIOUR_NONE) && (mpcWorld->Random(0, 99) < (mpcWorld->HasNerve(uiTells) ? SILENT_WITH_NERVE : SILENT));
 }
 
 
