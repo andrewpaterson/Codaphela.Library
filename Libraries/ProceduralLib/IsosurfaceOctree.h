@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __ISOSURFACE_OCTREE_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "SupportLib/MeshEditor.h"
+#include "IsosurfaceCell.h"
 #include "IsosurfaceGrid.h"
 #include "IsosurfaceFit.h"
 #include "DualContouring.h"
@@ -94,6 +95,7 @@ protected:
 	void	SplitNode(int iNode);
 	int		FindNode(int x, int y, int z, int iSize);
 	bool	Balance(void);
+	void	MeasureCell(SIsosurfaceCell* psDest, CShape* pcShape, SIsosurfaceNode* psNode);
 	bool	ShouldSplit(CShape* pcShape, SIsosurfaceNode* psNode);
 	int		FindPieces(CShape* pcShape, CArrayDualContouringPieces* pasPieces, CArrayLargeInt* paiFirstVertices, CArrayLargeInt* paiVertexLeaves);
 	void	FindPolygons(CShape* pcShape, CArrayIsosurfacePolygon* pasPolygons, CArrayIsosurfaceFit* pasFits, CArrayDualContouringPieces* pasPieces, CArrayLargeInt* paiFirstVertices);

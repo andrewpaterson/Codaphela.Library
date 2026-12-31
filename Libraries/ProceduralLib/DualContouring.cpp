@@ -80,7 +80,6 @@ void CDualContouring::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGri
 	SFloat32Vec3		sVertex;
 	SMarchingCubesCase	sCase;
 	SFloat32Vec3		asNormals[MARCHING_CUBES_EDGES];
-	int					iStart;
 
 	uiNumCells = (lsize)pcGrid->miCellsX * (lsize)pcGrid->miCellsY * (lsize)pcGrid->miCellsZ;
 	maiCellCorners.Resize(uiNumCells);
@@ -100,8 +99,7 @@ void CDualContouring::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGri
 				{
 					if (sCase.aiEdgePieces[iLocalEdge] >= 0)
 					{
-						iStart = CMarchingCubes::EdgeStartCorner(iLocalEdge);
-						asNormals[iLocalEdge] = pcGrid->GetCrossing(x + (iStart & 1), y + ((iStart >> 1) & 1), z + ((iStart >> 2) & 1), iLocalEdge / 4)->sNormal;
+						asNormals[iLocalEdge] = pcGrid->masCrossings.Get((lsize)pcGrid->GetCellCrossing(x, y, z, iLocalEdge))->sNormal;
 					}
 				}
 				IsosurfaceJoinPieces(&sCase, asNormals);
@@ -184,12 +182,8 @@ void CDualContouring::Generate(CMeshEditor* pcMeshEditor, CIsosurfaceGrid* pcGri
 void CDualContouring::CellCase(SMarchingCubesCase* psDest, CIsosurfaceGrid* pcGrid, int x, int y, int z)
 {
 	float32	afDistances[MARCHING_CUBES_CORNERS];
-	int		iCorner;
 
-	for (iCorner = 0; iCorner < MARCHING_CUBES_CORNERS; iCorner++)
-	{
-		afDistances[iCorner] = pcGrid->GetCornerDistance(x + (iCorner & 1), y + ((iCorner >> 1) & 1), z + ((iCorner >> 2) & 1));
-	}
+	pcGrid->GetCellDistances(afDistances, x, y, z);
 	CMarchingCubes::DecideCase(psDest, afDistances);
 }
 
@@ -218,7 +212,6 @@ void CDualContouring::FitCell(SFloat32Vec3* psDest, CIsosurfaceGrid* pcGrid, int
 	SFloat32Vec3			sCentre;
 	SFloat32Vec3			sHalf;
 	int						iEdge;
-	int						iStart;
 
 	pcGrid->GetCornerPosition(&sCell.sMinimum, x, y, z);
 	pcGrid->GetCornerPosition(&sCell.sMaximum, x + 1, y + 1, z + 1);
@@ -232,12 +225,8 @@ void CDualContouring::FitCell(SFloat32Vec3* psDest, CIsosurfaceGrid* pcGrid, int
 		{
 			continue;
 		}
-		iStart = CMarchingCubes::EdgeStartCorner(iEdge);
-		psCrossing = pcGrid->GetCrossing(x + (iStart & 1), y + ((iStart >> 1) & 1), z + ((iStart >> 2) & 1), iEdge / 4);
-		if (psCrossing != NULL)
-		{
-			sFit.Add(&psCrossing->sPosition, &psCrossing->sNormal);
-		}
+		psCrossing = pcGrid->masCrossings.Get((lsize)pcGrid->GetCellCrossing(x, y, z, iEdge));
+		sFit.Add(&psCrossing->sPosition, &psCrossing->sNormal);
 	}
 	sFit.Solve(psDest, &sCell);
 }

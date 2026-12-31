@@ -20,6 +20,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include "IsosurfaceGrid.h"
+#include "MarchingCubes.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -289,5 +290,33 @@ SIsosurfaceCrossing* CIsosurfaceGrid::GetCrossing(int x, int y, int z, int iAxis
 int CIsosurfaceGrid::NumCrossings(void) const
 {
 	return (int)masCrossings.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIsosurfaceGrid::GetCellDistances(float32* pafDest, int x, int y, int z)
+{
+	int	i;
+
+	for (i = 0; i < MARCHING_CUBES_CORNERS; i++)
+	{
+		pafDest[i] = GetCornerDistance(x + (i & 1), y + ((i >> 1) & 1), z + ((i >> 2) & 1));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CIsosurfaceGrid::GetCellCrossing(int x, int y, int z, int iEdge)
+{
+	int	iStart;
+
+	iStart = CMarchingCubes::EdgeStartCorner(iEdge);
+	return maiCrossings.GetValue((CornerIndex(x + (iStart & 1), y + ((iStart >> 1) & 1), z + ((iStart >> 2) & 1)) * 3) + (lsize)(iEdge / 4));
 }
 

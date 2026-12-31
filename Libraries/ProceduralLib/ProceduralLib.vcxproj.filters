@@ -153,6 +153,9 @@
     <ClCompile Include="MarchingCubes.cpp">
       <Filter>Source\Isosurface</Filter>
     </ClCompile>
+    <ClCompile Include="IsosurfaceCell.cpp">
+      <Filter>Source\Isosurface</Filter>
+    </ClCompile>
     <ClCompile Include="IsosurfaceFit.cpp">
       <Filter>Source\Isosurface</Filter>
     </ClCompile>
@@ -447,6 +450,9 @@
       <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="MarchingCubes.h">
+      <Filter>Source\Isosurface</Filter>
+    </ClInclude>
+    <ClInclude Include="IsosurfaceCell.h">
       <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="IsosurfaceFit.h">
