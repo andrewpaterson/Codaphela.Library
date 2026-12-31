@@ -1059,6 +1059,19 @@ static const STaskStep gasPersonPlayChess[] =
 	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
 	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG | TS_UNTIL | TS_LAST,	20 },
 };
+static const STaskStep gasPersonPlayOn[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG,	10 },
+	{ TA_Find,	PAT_Plaything,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	9 },
+	{ PAC_Amused,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Find,	PAT_Plaything,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Running, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LONG,	8 },
+	{ PAC_Amused,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
 static const STaskStep gasPersonStroll[] =
 {
 	{ TA_Go,	PAT_Stroll,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1649,6 +1662,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "sitting with a parent",						TASK_STEPS(gasPersonSitAlong),			FOR_CHILDREN,		TL_OUTDOORS },
 	{ "eating lunch",								TASK_STEPS(gasPersonEatLunch),			FOR_ALL,			TL_OUTDOORS },
 	{ "playing chess",								TASK_STEPS(gasPersonPlayChess),			FOR_TEENS_UP,		TL_OUTDOORS },
+	{ "playing in a playground",					TASK_STEPS(gasPersonPlayOn),			FOR_CHILDREN | FOR_TEENS,	TL_OUTDOORS },
 };
 
 
