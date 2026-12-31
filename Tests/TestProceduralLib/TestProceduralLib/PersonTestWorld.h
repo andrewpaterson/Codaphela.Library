@@ -173,6 +173,7 @@ public:
 	using CPersonWorld::Wound;
 	using CPersonWorld::TakeWeapons;
 	using CPersonWorld::HoldUp;
+	using CPersonWorld::Chase;
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);

@@ -229,6 +229,7 @@ void CPersonWorld::Chase(uint16 uiWho)
 	}
 	if ((GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiThem)) <= CATCH_FAR) && Catch(uiWho, uiThem))
 	{
+		psDoing->sPlace = GetPlace(((psDoing->uiFlags & DOING_SEEN) != 0) ? uiWho : uiThem);	//Whoever's seen gets there by themselves.
 		mpSteps->Arrive(uiWho);
 		return;
 	}

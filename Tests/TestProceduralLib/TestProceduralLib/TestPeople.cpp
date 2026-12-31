@@ -1401,6 +1401,18 @@ static void TestPersonThefts(void)
 	pWorld->GetSteps()->Aim(&pWorld, 5);
 	AssertInt(16, pWorld->GetSteps()->Get(5)->sPlace.uiLow);
 	AssertInt(6, (uint16)(pWorld->GetSteps()->Get(5)->uiEnds - pWorld->GetSteps()->Get(5)->uiBegan));
+
+	//One who's seen has them from where they are, and isn't put down by them.
+	sPost.Init(15, 0);
+	pWorld->SetPlace(5, sPost);
+	pWorld->GetSteps()->SetSeen(5, true);
+	pWorld->NextMinute();
+	pWorld->Chase(5);
+	pWorld->GetSteps()->TakeTurn(&pWorld, 5);
+	AssertInt(CS_Caught, pWorld->GetCase(0)->uiState);
+	AssertInt(1, pWorld->GetSteps()->Get(5)->uiStep);
+	AssertInt(15, pWorld->GetPlace(5).uiLow);
+	pWorld->GetSteps()->SetSeen(5, false);
 	AssertTrue(PassUntilDone(&pWorld, 5, 100));
 
 	//They go along with it, and are let go some hours later.
