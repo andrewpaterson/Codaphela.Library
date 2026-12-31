@@ -82,6 +82,7 @@ The strips are baked from upright tubes of those thicknesses.
 | Sides | how many sides the thickest tubes have |
 | Trees | how many are planted, grown together so that each has what light the others leave |
 | Spread | how far from the first the others may stand, in lengths of stem |
+| Row apart | how far apart they stand in a row, in lengths of stem; 0 for a stand without rows |
 | Sun, Sun around, Sun height | the sun's share of the light and where it is ([growth](growth.md#light)) |
 | Leaves, Leaf years | how many are round each joint, and how many years' stems have them |
 | Leaf size | in joints' lengths, so a larger tree has larger leaves |
@@ -91,6 +92,11 @@ The strips are baked from upright tubes of those thicknesses.
 
 It has two slots, the bark and the leaf, and two sheets, the twigs' of the bark's material and the leaves' of the
 leaf's. No face is of the leaf slot itself.
+
+A row is along x with its middle where the tree is, and is how a hedge is planted. About as far apart as one plant goes
+out from its trunk, 6 to 10 lengths of stem for the bushes, they grow into each other. Those inside a row have less
+light than the two at its ends, so they grow up and across it more than along it. Nothing trims a row to a hedge's shape
+yet.
 
 What's grown is kept until a setting of the wood's changes. So placing a texture on the tree, or giving it another kind
 of leaf, doesn't grow it again. Coarse, it's grown the same and is tubes all through, with half as many sides and a

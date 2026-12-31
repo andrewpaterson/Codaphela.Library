@@ -88,12 +88,14 @@ enum EMeshTreeSetting
 	MTS_PetalRows,
 	MTS_FlowerFaces,
 
+	MTS_Row,  //0 for a stand.
+
 	MTS_NumSettings,
 };
 
 
 //A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood) with leaves on it (CMeshLeaves), and blossom (CMeshFlowers).  Or a stand of
-//several, grown together, so each has what light the others leave.
+//several, or a row of them as a hedge is, grown together, so each has what light the others leave.
 //
 //Coarse, it's grown the same and is tubes all through.
 //Design page: Docs/libraries/procedurallib/wood.md
@@ -125,6 +127,7 @@ protected:
 	void				MakeStems(void) override;
 	void				AddWood(CMeshWood* pcWood) override;
 	bool				CanPlant(SFloat32Vec3* psPosition);
+	void				PlantRow(void);
 	bool				FindPlace(int32 iTree, SFloat32Vec3* psPosition);
 	float32				LeastSolid(void);  //How thick a stem of the solid is at least.
 };
