@@ -119,7 +119,7 @@ static void TestLosingPartner(void)
 	AssertTrue(sSeen.iFarewell > 30);
 	AssertTrue(sSeen.iInBlack * 2 > sSeen.iFarewell);
 	AssertTrue(sSeen.iFlowers > 0);
-	AssertTrue(pWorld->GetDead(0)->uiFlowers != DEAD_NO_FLOWERS);
+	AssertTrue(pWorld->GetEstate()->GetDead(0)->uiFlowers != DEAD_NO_FLOWERS);
 	AssertInt(uiPost, pWorld->GetPerson(0)->uiPost);
 
 	uiSadness = pWorld->GetGrief()->GetSadness(0);

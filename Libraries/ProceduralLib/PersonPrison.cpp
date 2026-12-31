@@ -247,7 +247,7 @@ bool CPersonPrison::LeavesChildren(uint16 uiWho)
 // Nobody's sent there who'd leave children with nobody to go to.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonPrison::MayGo(uint16 uiWho) { return (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !LeavesChildren(uiWho) || (mpcWorld->FindClosest(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho) != BEHAVIOUR_NONE); }
+bool CPersonPrison::MayGo(uint16 uiWho) { return (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) || !LeavesChildren(uiWho) || (mpcWorld->GetEstate()->FindClosest(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho) != BEHAVIOUR_NONE); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -295,7 +295,7 @@ void CPersonPrison::SendChildren(uint16 uiWho)
 	{
 		return;
 	}
-	uiGuardian = mpcWorld->FindClosest(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho);
+	uiGuardian = mpcWorld->GetEstate()->FindClosest(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho);
 	if (uiGuardian == BEHAVIOUR_NONE)
 	{
 		return;

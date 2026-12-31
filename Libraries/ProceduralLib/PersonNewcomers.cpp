@@ -38,7 +38,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 // have were, so that there stay as many of each age.  How many there are.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest)
+uint8 CPersonEstate::ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest)
 {
 	uint8	auiAges[NEWCOMERS_MOST];
 	uint8	uiCome;
@@ -49,17 +49,17 @@ uint8 CPersonWorld::ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* pui
 	uiFirst = 0;
 	for (ui = uiFreed; ui > 0; ui--)
 	{
-		auiAges[ui - 1] = GetCreature(puiFreed[ui - 1])->uiAge;
+		auiAges[ui - 1] = mpcWorld->GetCreature(puiFreed[ui - 1])->uiAge;
 		uiFirst = (auiAges[ui - 1] >= CAG_Grown) ? (uint8)(ui - 1) : uiFirst;
 	}
 	if (auiAges[uiFirst] < CAG_Grown)
 	{
 		auiAges[uiFirst] = CAG_Grown;		//There's nobody for them to come with.
-		GetCreature(puiFreed[uiFirst])->uiAge = CAG_Grown;
+		mpcWorld->GetCreature(puiFreed[uiFirst])->uiAge = CAG_Grown;
 	}
 	puiDest[0] = puiFreed[uiFirst];
 	uiCome = 1;
-	bPair = Random(0, 99) < NEWCOMERS_PAIRS;
+	bPair = mpcWorld->Random(0, 99) < NEWCOMERS_PAIRS;
 	for (ui = 0; ui < uiFreed; ui++)
 	{
 		if ((ui != uiFirst) && bPair && (uiCome == 1) && (auiAges[ui] == auiAges[uiFirst]))
@@ -85,7 +85,7 @@ uint8 CPersonWorld::ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* pui
 // Now and then somebody comes to live here, for each who isn't here any more, as long as there's an empty home for them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassNewcomers(void)
+void CPersonEstate::Pass(void)
 {
 	uint16	auiFreed[NEWCOMERS_MOST];
 	uint16	auiCome[NEWCOMERS_MOST];
@@ -94,20 +94,20 @@ void CPersonWorld::PassNewcomers(void)
 	uint8	uiCome;
 	uint8	uiRung;
 
-	if ((muiMinute % 60 != NEWCOMERS_AT) || (muiMinute < NEWCOMERS_FROM) || (muiMinute > NEWCOMERS_UNTIL))
+	if ((mpcWorld->GetMinuteOfDay() % 60 != NEWCOMERS_AT) || (mpcWorld->GetMinuteOfDay() < NEWCOMERS_FROM) || (mpcWorld->GetMinuteOfDay() > NEWCOMERS_UNTIL))
 	{
 		return;
 	}
-	uiFreed = GetHurt()->FindFreed(auiFreed, NEWCOMERS_MOST);
+	uiFreed = mpcWorld->GetHurt()->FindFreed(auiFreed, NEWCOMERS_MOST);
 	if (uiFreed == 0)
 	{
 		return;
 	}
 	uiCome = ChooseNewcomers(auiFreed, uiFreed, auiCome);
 	uiDwelling = BEHAVIOUR_NONE;
-	for (uiRung = (uint8)Random(1, NEWCOMERS_RUNG); (uiRung != 0xff) && (uiDwelling == BEHAVIOUR_NONE); uiRung--)
+	for (uiRung = (uint8)mpcWorld->Random(1, NEWCOMERS_RUNG); (uiRung != 0xff) && (uiDwelling == BEHAVIOUR_NONE); uiRung--)
 	{
-		uiDwelling = GetCouples()->FindEmptyHome(uiRung, uiCome, INT32_MAX, auiCome[0], auiCome[0]);
+		uiDwelling = mpcWorld->GetCouples()->FindEmptyHome(uiRung, uiCome, INT32_MAX, auiCome[0], auiCome[0]);
 	}
 	if (uiDwelling != BEHAVIOUR_NONE)
 	{
@@ -121,36 +121,36 @@ void CPersonWorld::PassNewcomers(void)
 // Nobody knows them, and they've what they need for some weeks.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling)
+void CPersonEstate::ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling)
 {
 	uint16	uiHousehold;
 	int32	iBrought;
 	uint8	ui;
 
-	uiHousehold = mpHouseholds->Open(uiDwelling, muiNow);
-	GetBelongings()->AddHolders(uiHousehold);
-	iBrought = (int32)mpHouseholds->GetDwelling(uiDwelling)->uiRent * NEWCOMERS_WEEKS + Random(NEWCOMERS_MONEY / 2, NEWCOMERS_MONEY);
-	mpHouseholds->Earn(uiHousehold, iBrought);
-	MoneyMoved(uiHousehold, BEHAVIOUR_NONE, iBrought, MW_Elsewhere);
-	mpHouseholds->Get(uiHousehold)->uiAtHome = NEWCOMERS_MONEY / 2;
+	uiHousehold = mpcWorld->GetHouseholds()->Open(uiDwelling, mpcWorld->GetNow());
+	mpcWorld->GetBelongings()->AddHolders(uiHousehold);
+	iBrought = (int32)mpcWorld->GetHouseholds()->GetDwelling(uiDwelling)->uiRent * NEWCOMERS_WEEKS + mpcWorld->Random(NEWCOMERS_MONEY / 2, NEWCOMERS_MONEY);
+	mpcWorld->GetHouseholds()->Earn(uiHousehold, iBrought);
+	mpcWorld->MoneyMoved(uiHousehold, BEHAVIOUR_NONE, iBrought, MW_Elsewhere);
+	mpcWorld->GetHouseholds()->Get(uiHousehold)->uiAtHome = NEWCOMERS_MONEY / 2;
 	for (ui = 0; ui < uiCome; ui++)
 	{
 		BeSomebodyNew(puiCome[ui], (ui >= 2) ? puiCome[0] : (uint16)BEHAVIOUR_NONE);
-		mpHouseholds->Join(uiHousehold, puiCome[ui]);
-		GetPerson(puiCome[ui])->uiHousehold = uiHousehold;
-		GetCreature(puiCome[ui])->uiHome = uiDwelling;
+		mpcWorld->GetHouseholds()->Join(uiHousehold, puiCome[ui]);
+		mpcWorld->GetPerson(puiCome[ui])->uiHousehold = uiHousehold;
+		mpcWorld->GetCreature(puiCome[ui])->uiHome = uiDwelling;
 		HasCome(puiCome[ui], puiCome[0]);
 	}
-	if ((uiCome >= 2) && (GetCreature(puiCome[1])->uiAge >= CAG_Grown))
+	if ((uiCome >= 2) && (mpcWorld->GetCreature(puiCome[1])->uiAge >= CAG_Grown))
 	{
-		mpTies->Add(puiCome[0], puiCome[1], CTI_Partner, NEWCOMERS_LOVE, CTR_TimeTogether, muiDay);
-		mpTies->Add(puiCome[1], puiCome[0], CTI_Partner, NEWCOMERS_LOVE, CTR_TimeTogether, muiDay);
-		GetCouples()->Add(puiCome[0], puiCome[1], CU_Together);
+		mpcWorld->GetTies()->Add(puiCome[0], puiCome[1], CTI_Partner, NEWCOMERS_LOVE, CTR_TimeTogether, mpcWorld->GetDay());
+		mpcWorld->GetTies()->Add(puiCome[1], puiCome[0], CTI_Partner, NEWCOMERS_LOVE, CTR_TimeTogether, mpcWorld->GetDay());
+		mpcWorld->GetCouples()->Add(puiCome[0], puiCome[1], CU_Together);
 	}
-	AddFamily(puiCome[0]);
-	Settle(uiHousehold);
-	BringBabies(uiHousehold);
-	LearnWays(uiHousehold);
+	mpcWorld->AddFamily(puiCome[0]);
+	mpcWorld->Settle(uiHousehold);
+	mpcWorld->BringBabies(uiHousehold);
+	mpcWorld->LearnWays(uiHousehold);
 	for (ui = 0; ui < uiCome; ui++)
 	{
 		Arrive(puiCome[ui]);
@@ -163,7 +163,7 @@ void CPersonWorld::ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling)
 // The number's theirs from now on, and whoever knew the one who had it doesn't know them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
+void CPersonEstate::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 {
 	static const uint8	aauiYears[CAG_Old + 1][2] = { { 0, 2 }, { 4, 11 }, { 13, 17 }, { 20, 52 }, { 66, 84 } };
 	SCreature*			psCreature;
@@ -172,28 +172,28 @@ void CPersonWorld::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	uint8				uiAge;
 	uint8				uiTie;
 
-	GetHurt()->Forget(uiWho);
-	for (uiOther = 0; uiOther < NumWhos(); uiOther++)
+	mpcWorld->GetHurt()->Forget(uiWho);
+	for (uiOther = 0; uiOther < mpcWorld->NumWhos(); uiOther++)
 	{
-		mpTies->Remove(uiOther, uiWho);
+		mpcWorld->GetTies()->Remove(uiOther, uiWho);
 	}
-	GetGrief()->Forget(uiWho, true);
+	mpcWorld->GetGrief()->Forget(uiWho, true);
 	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 	{
-		mpTies->Get(uiWho, uiTie)->Init();
+		mpcWorld->GetTies()->Get(uiWho, uiTie)->Init();
 	}
-	psCreature = GetCreature(uiWho);
+	psCreature = mpcWorld->GetCreature(uiWho);
 	uiAge = psCreature->uiAge;
-	psCreature->Init(muiNow);
+	psCreature->Init(mpcWorld->GetNow());
 	psCreature->uiAge = uiAge;
-	psCreature->uiBorn = (uint16)(Random((int16)aauiYears[uiAge][0], (int16)aauiYears[uiAge][1]) * 365 + Random(0, 364));
-	MakePersonality(uiWho, uiLike);
-	psPerson = GetPerson(uiWho);
-	MakeNature(uiWho);
+	psCreature->uiBorn = (uint16)(mpcWorld->Random((int16)aauiYears[uiAge][0], (int16)aauiYears[uiAge][1]) * 365 + mpcWorld->Random(0, 364));
+	mpcWorld->MakePersonality(uiWho, uiLike);
+	psPerson = mpcWorld->GetPerson(uiWho);
+	mpcWorld->MakeNature(uiWho);
 	psPerson->uiDress = PDR_Street;
 	psPerson->uiPost = BEHAVIOUR_NONE;
-	psPerson->uiAtPost = muiNow;
-	mpHouseholds->SetPocket(uiWho, 0);
+	psPerson->uiAtPost = mpcWorld->GetNow();
+	mpcWorld->GetHouseholds()->SetPocket(uiWho, 0);
 }
 
 
@@ -202,21 +202,21 @@ void CPersonWorld::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 // They come by train, with a bag, and walk home from there.  With no trains they're at home already.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Arrive(uint16 uiWho)
+void CPersonEstate::Arrive(uint16 uiWho)
 {
 	SWant	sWant;
 	SPlace	sStation;
 
-	mpSteps->Drop(this, uiWho);
-	SetPlace(uiWho, GetCreature(uiWho)->sHome);
-	if ((GetCreature(uiWho)->uiAge == CAG_Baby) || !FindStation(uiWho, &sStation))
+	mpcWorld->GetSteps()->Drop(mpcWorld, uiWho);
+	mpcWorld->SetPlace(uiWho, mpcWorld->GetCreature(uiWho)->sHome);
+	if ((mpcWorld->GetCreature(uiWho)->uiAge == CAG_Baby) || !FindStation(uiWho, &sStation))
 	{
 		return;
 	}
-	SetPlace(uiWho, sStation);
-	mpItems->AddCarried(PIT_Bag, 1, uiWho);
+	mpcWorld->SetPlace(uiWho, sStation);
+	mpcWorld->GetItems()->AddCarried(PIT_Bag, 1, uiWho);
 	sWant.Init(PTA_ComeToLive, POLICE_STRENGTH, ITEM_NONE, BL_Reaction, PDU_Move, BEHAVIOUR_NONE);
-	Begin(uiWho, &sWant);
+	mpcWorld->Begin(uiWho, &sWant);
 }
 
 
@@ -226,7 +226,7 @@ void CPersonWorld::Arrive(uint16 uiWho)
 // family name.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HasCome(uint16, uint16) {}
+void CPersonEstate::HasCome(uint16, uint16) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -234,4 +234,4 @@ void CPersonWorld::HasCome(uint16, uint16) {}
 // Where trains to other cities stop.  False with none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindStation(uint16, SPlace*) { return false; }
+bool CPersonEstate::FindStation(uint16, SPlace*) { return false; }

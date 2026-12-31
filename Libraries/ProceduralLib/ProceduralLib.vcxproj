@@ -192,6 +192,7 @@
     <ClInclude Include="PersonStealing.h" />
     <ClInclude Include="PersonBurglaries.h" />
     <ClInclude Include="PersonJobs.h" />
+    <ClInclude Include="PersonEstate.h" />
     <ClInclude Include="PersonWorld.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />

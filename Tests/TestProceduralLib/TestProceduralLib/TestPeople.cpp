@@ -472,7 +472,7 @@ static void TestPersonLeaving(void)
 	pWorld->GetTies()->Add(5, 4, PTI_Friend, 40, CTR_TimeTogether, 0);
 	pWorld->GetCouples()->AddMove(4, 5, BEHAVIOUR_NONE);
 	AssertInt(pWorld->GetHouseholdOf(5)->uiDwelling, pWorld->GetCouples()->GetMoveTo(4));
-	pWorld->GoForGood(5);
+	pWorld->GetEstate()->GoForGood(5);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(5)->uiHousehold);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetCouples()->GetMoveTo(4));
 	AssertFalse(pWorld->Borrow(uiHousehold));

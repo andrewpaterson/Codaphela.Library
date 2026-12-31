@@ -541,7 +541,7 @@ void CPersonBelongings::Share(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 	Changed(uiTo);
 	if (psFrom->uiPeople == 0)
 	{
-		mpcWorld->HouseholdEmptied(uiFrom, uiTo);
+		mpcWorld->GetEstate()->HouseholdEmptied(uiFrom, uiTo);
 	}
 }
 

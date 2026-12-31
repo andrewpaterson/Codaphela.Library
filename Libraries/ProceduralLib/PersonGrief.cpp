@@ -234,7 +234,7 @@ void CPersonGrief::GrieveFor(uint16 uiDead)
 		uiKind = (psTie != NULL) ? GetSorrowFor(uiWho, psTie) : (uint8)SO_Num;
 		if (uiKind != SO_Num)
 		{
-			Add(uiWho, uiDead, (uint16)(mpcWorld->NumDead() - 1), uiKind);
+			Add(uiWho, uiDead, (uint16)(mpcWorld->GetEstate()->NumDead() - 1), uiKind);
 		}
 	}
 }
@@ -331,7 +331,7 @@ int32 CPersonGrief::GetToFarewell(const SSorrow* psSorrow)
 {
 	int32	iDays;
 
-	iDays = (int16)(mpcWorld->GetDead(psSorrow->uiDead)->uiDay + FAREWELL_DAYS + psSorrow->uiDead % FAREWELL_SPREAD - mpcWorld->GetDay());
+	iDays = (int16)(mpcWorld->GetEstate()->GetDead(psSorrow->uiDead)->uiDay + FAREWELL_DAYS + psSorrow->uiDead % FAREWELL_SPREAD - mpcWorld->GetDay());
 	return iDays * MINUTES_IN_DAY + (FAREWELL_HOUR + psSorrow->uiDead % FAREWELL_HOURS) * 60 - (int32)mpcWorld->GetMinuteOfDay();
 }
 
@@ -352,7 +352,7 @@ bool CPersonGrief::IsTimeFor(SSorrow* psSorrow, uint16 uiTask)
 		return false;
 	}
 	iTo = GetToFarewell(psSorrow);
-	iDays = (int16)(mpcWorld->GetDay() - mpcWorld->GetDead(psSorrow->uiDead)->uiDay);
+	iDays = (int16)(mpcWorld->GetDay() - mpcWorld->GetEstate()->GetDead(psSorrow->uiDead)->uiDay);
 	switch (uiTask)
 	{
 	case PTA_Mourn:
@@ -507,13 +507,13 @@ void CPersonGrief::FindWant(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	psSorrow = Find(uiWho, PTA_LayFlowers);
-	if ((psSorrow != NULL) && FindSpot(uiWho, mpcWorld->GetDead(psSorrow->uiDead), &sPlace))
+	if ((psSorrow != NULL) && FindSpot(uiWho, mpcWorld->GetEstate()->GetDead(psSorrow->uiDead), &sPlace))
 	{
 		sWant.Init(PTA_LayFlowers, FLOWERS_STRENGTH, ITEM_NONE, BL_Duty, PDU_Grief, BEHAVIOUR_NONE);
 		KeepStronger(psWant, &sWant);
 	}
 	psSorrow = Find(uiWho, PTA_Remember);
-	if ((psSorrow != NULL) && FindRest(uiWho, mpcWorld->GetDead(psSorrow->uiDead), &sPlace))
+	if ((psSorrow != NULL) && FindRest(uiWho, mpcWorld->GetEstate()->GetDead(psSorrow->uiDead), &sPlace))
 	{
 		sWant.Init(PTA_Remember, REMEMBER_STRENGTH, ITEM_NONE, BL_Duty, PDU_Grief, BEHAVIOUR_NONE);
 		KeepStronger(psWant, &sWant);
@@ -538,7 +538,7 @@ void CPersonGrief::FindFarewell(uint16 uiWho, SWant* psWant)
 	uint16		uiTask;
 
 	psSorrow = Find(uiWho, PTA_Farewell);
-	if ((psSorrow == NULL) || !FindRest(uiWho, mpcWorld->GetDead(psSorrow->uiDead), &sPlace))
+	if ((psSorrow == NULL) || !FindRest(uiWho, mpcWorld->GetEstate()->GetDead(psSorrow->uiDead), &sPlace))
 	{
 		return;
 	}
@@ -661,7 +661,7 @@ bool CPersonGrief::Do(uint16 uiWho, const STaskStep* psStep)
 			return false;
 		}
 		psSorrow->uiFlags |= SORROW_FLOWERS;
-		mpcWorld->GetDead(psSorrow->uiDead)->uiFlowers = (uint8)(mpcWorld->GetDay() - mpcWorld->GetDead(psSorrow->uiDead)->uiDay);
+		mpcWorld->GetEstate()->GetDead(psSorrow->uiDead)->uiFlowers = (uint8)(mpcWorld->GetDay() - mpcWorld->GetEstate()->GetDead(psSorrow->uiDead)->uiDay);
 		return true;
 	case PAC_Remembered:
 		psSorrow = Find(uiWho, PTA_Remember);

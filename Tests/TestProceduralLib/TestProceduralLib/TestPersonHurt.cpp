@@ -97,8 +97,8 @@ static void TestDyingAlone(void)
 	AssertInt(PTA_BeDead, pWorld->GetTaskOf(4));
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(4)->uiHousehold);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetDwelling(1)->uiHousehold);
-	AssertInt(1, (int)pWorld->NumDead());
-	AssertInt(HB_Fall, pWorld->FindDead(4)->uiBy);
+	AssertInt(1, (int)pWorld->GetEstate()->NumDead());
+	AssertInt(HB_Fall, pWorld->GetEstate()->FindDead(4)->uiBy);
 	AssertInt(1, (int)pWorld->GetLosing()->Num());		//The radio's out in the street.
 	AssertInt(0, CountWrong(&pWorld));
 
@@ -116,7 +116,7 @@ static void TestDyingAlone(void)
 	AssertTrue(pWorld->GetPerson(4)->uiHousehold != BEHAVIOUR_NONE);
 	AssertInt(CAG_Grown, pWorld->GetCreature(4)->uiAge);
 	AssertPointer(NULL, pWorld->GetTies()->Find(5, 4));
-	AssertInt(1, (int)pWorld->NumDead());
+	AssertInt(1, (int)pWorld->GetEstate()->NumDead());
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }
@@ -157,7 +157,7 @@ static void TestFirstAid(void)
 	AssertInt(CLF_Well, pWorld->GetCreature(4)->uiLife);
 	AssertInt(WARD_UNWELL, pWorld->GetCreature(4)->uiUnwell);
 	AssertTrue(pWorld->GetTaskOf(5) != PTA_GiveAid);
-	AssertInt(0, (int)pWorld->NumDead());
+	AssertInt(0, (int)pWorld->GetEstate()->NumDead());
 	pWorld = NULL;
 	ORoot()->RemoveAll();
 }
@@ -244,7 +244,7 @@ static void TestOrphans(bool bFriend)
 		pWorld->GetTies()->Add(2, 5, PTI_Friend, 20, CTR_TimeTogether, 0);
 		pWorld->GetTies()->Add(2, 4, PTI_Friend, 45, CTR_TimeTogether, 0);
 	}
-	AssertInt(1, pWorld->FindHeir(0));
+	AssertInt(1, pWorld->GetEstate()->FindHeir(0));
 	pWorld->GetHurt()->GoDown(0, HB_Illness);
 	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(0));
@@ -387,7 +387,7 @@ static void TestHurtWeeks(void)
 				}
 				pWorld->muiDiary = (uiDay == HURT_SAVED_DAY) ? 0 : pWorld->muiDiary;
 			}
-			iDied += (iPass == 0) ? (int32)pWorld->NumDead() : 0;
+			iDied += (iPass == 0) ? (int32)pWorld->GetEstate()->NumDead() : 0;
 			if (iPass == 1)
 			{
 				AssertTrue(uiDiary == pWorld->muiDiary);

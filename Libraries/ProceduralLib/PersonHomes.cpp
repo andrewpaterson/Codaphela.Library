@@ -423,7 +423,7 @@ void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 		iSharers = 1;
 		SellHome(uiFrom);
 	}
-	HandOver(uiFrom, uiTo, iSharers);
+	GetEstate()->HandOver(uiFrom, uiTo, iSharers);
 	if (psFrom->uiPeople == 0)
 	{
 		GetPrison()->ForgetLeftHome(uiFrom);

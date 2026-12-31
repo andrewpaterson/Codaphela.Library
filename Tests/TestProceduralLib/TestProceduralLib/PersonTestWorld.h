@@ -94,6 +94,15 @@ public:
 };
 
 
+//There's a street by every home, and a station that the test says where it is.
+class CPersonTestEstate : public CPersonEstate
+{
+public:
+	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
+	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
+};
+
+
 //A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
 //baby, 3.  4 has a dear home and no work, and 5 a free one and a wage.
 class CPersonTestWorld : public CPersonWorld
@@ -155,8 +164,6 @@ public:
 	bool	IsTimeToBuyCar(uint16 uiHousehold) override;
 	bool	SellCar(uint16 uiWho) override;
 	bool	BuyCar(uint16 uiWho) override;
-	bool	FindOutside(uint16 uiDwelling, SPlace* psDest) override;
-	bool	FindStation(uint16 uiWho, SPlace* psDest) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
@@ -177,7 +184,6 @@ public:
 	using CPersonWorld::Buy;
 	using CPersonWorld::Borrow;
 	using CPersonWorld::Repay;
-	using CPersonWorld::FindHeir;
 
 protected:
 	void	NewTopics(void) override;

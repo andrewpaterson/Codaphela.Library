@@ -121,7 +121,6 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	{
 		masPeople.Get(ui)->Init();
 	}
-	masDead.Init();
 	mpcCrimes->Start();
 	PostInit();
 }
@@ -153,6 +152,7 @@ void CPersonWorld::NewTopics(void)
 	mpcStealing = (mpcStealing == NULL) ? NewMalloc<CPersonStealing>() : mpcStealing;
 	mpcBurglaries = (mpcBurglaries == NULL) ? NewMalloc<CPersonBurglaries>() : mpcBurglaries;
 	mpcJobs = (mpcJobs == NULL) ? NewMalloc<CPersonJobs>() : mpcJobs;
+	mpcEstate = (mpcEstate == NULL) ? NewMalloc<CPersonEstate>() : mpcEstate;
 }
 
 
@@ -183,6 +183,7 @@ void CPersonWorld::MakeTopics(void)
 	mpcStealing->Init(this);
 	mpcBurglaries->Init(this);
 	mpcJobs->Init(this);
+	mpcEstate->Init(this);
 }
 
 
@@ -193,6 +194,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcEstate);
 	SafeKill(mpcJobs);
 	SafeKill(mpcBurglaries);
 	SafeKill(mpcStealing);
@@ -237,6 +239,7 @@ bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 	ReturnOnFalse(mpcCrimes->Write(pcFile));
 	ReturnOnFalse(mpcStealing->Write(pcFile));
 	ReturnOnFalse(mpcJobs->Write(pcFile));
+	ReturnOnFalse(mpcEstate->Write(pcFile));
 	return true;
 }
 
@@ -263,6 +266,7 @@ bool CPersonWorld::ReadTopics(CFileReader* pcFile)
 	ReturnOnFalse(mpcCrimes->Read(pcFile));
 	ReturnOnFalse(mpcStealing->Read(pcFile));
 	ReturnOnFalse(mpcJobs->Read(pcFile));
+	ReturnOnFalse(mpcEstate->Read(pcFile));
 	return true;
 }
 
@@ -276,7 +280,6 @@ void CPersonWorld::Class(void)
 	CCreatureWorld::Class();
 
 	U_Unknown(CArrayTemplate<SPerson>, masPeople);
-	U_Unknown(CArrayTemplate<SDead>, masDead);
 	U_Pointer(mpcHurt);
 	U_Pointer(mpcLending);
 	U_Pointer(mpcInquiries);
@@ -296,6 +299,7 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcStealing);
 	U_Pointer(mpcBurglaries);
 	U_Pointer(mpcJobs);
+	U_Pointer(mpcEstate);
 	M_Pointer(mpHouseholds);
 }
 
@@ -307,7 +311,6 @@ void CPersonWorld::Class(void)
 void CPersonWorld::Free(void)
 {
 	KillTopics();
-	masDead.Kill();
 	masPeople.Kill();
 	CCreatureWorld::Free();
 }
@@ -322,7 +325,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(CCreatureWorld::Save(pcFile));
 	ReturnOnFalse(WriteTopics(pcFile));
 	ReturnOnFalse(masPeople.Write(pcFile));
-	return masDead.Write(pcFile);
+	return true;
 }
 
 
@@ -336,7 +339,6 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
 	ReturnOnFalse(ReadTopics(pcFile));
 	ReturnOnFalse(masPeople.Read(pcFile));
-	ReturnOnFalse(masDead.Read(pcFile));
 	mpcCrimes->Start();
 	return true;
 }
@@ -348,6 +350,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonEstate* CPersonWorld::GetEstate(void) { return mpcEstate; }
 CPersonJobs* CPersonWorld::GetJobs(void) { return mpcJobs; }
 CPersonBurglaries* CPersonWorld::GetBurglaries(void) { return mpcBurglaries; }
 CPersonStealing* CPersonWorld::GetStealing(void) { return mpcStealing; }
@@ -445,7 +448,7 @@ void CPersonWorld::NextMinute(void)
 	GetLending()->Pass();
 	GetHurt()->Pass();
 	GetGrief()->Pass();
-	PassNewcomers();
+	GetEstate()->Pass();
 	GetGangs()->Pass();
 	GetFeuds()->Pass();
 	GetInquiries()->Pass();
@@ -1447,12 +1450,12 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		return GetInquiries()->FindToAsk(uiWho, &psAt->sPlace);
 	case PAT_Spot:
 		psSorrow = GetGrief()->Find(uiWho, PTA_LayFlowers);
-		return (psSorrow != NULL) && GetGrief()->FindSpot(uiWho, masDead.Get(psSorrow->uiDead), &psAt->sPlace);
+		return (psSorrow != NULL) && GetGrief()->FindSpot(uiWho, GetEstate()->GetDead(psSorrow->uiDead), &psAt->sPlace);
 	case PAT_Rest:
 		psSorrow = GetGrief()->Find(uiWho, mpSteps->Get(uiWho)->sWant.uiTask);
-		return (psSorrow != NULL) && GetGrief()->FindRest(uiWho, masDead.Get(psSorrow->uiDead), &psAt->sPlace);
+		return (psSorrow != NULL) && GetGrief()->FindRest(uiWho, GetEstate()->GetDead(psSorrow->uiDead), &psAt->sPlace);
 	case PAT_Station:
-		return FindStation(uiWho, &psAt->sPlace);
+		return GetEstate()->FindStation(uiWho, &psAt->sPlace);
 	case PAT_TheirHome:
 		return (GetThem(uiWho) != BEHAVIOUR_NONE) && HasHome(GetThem(uiWho)) && FindDwellingPlace(GetHouseholdOf(GetThem(uiWho))->uiDwelling, &psAt->sPlace);
 	case PAT_NewHome:
@@ -2098,14 +2101,6 @@ uint16 CPersonWorld::GetRunThere(uint16 uiWho, SPlace sTo) { return GetDistance(
 
 //////////////////////////////////////////////////////////////////////////
 //
-// For a town that has more to put away of whoever isn't there any more.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HasGone(uint16) {}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether there's nobody who has that number.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2301,16 +2296,6 @@ bool CPersonWorld::TakeCarBack(uint16 uiWho) { return false; }
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::BuyCar(uint16 uiWho) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Nobody's left in it, and whoever was the last has taken all there was into the other.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HouseholdEmptied(uint16 uiHousehold, uint16 uiInto)
-{
-}
 
 
 //////////////////////////////////////////////////////////////////////////

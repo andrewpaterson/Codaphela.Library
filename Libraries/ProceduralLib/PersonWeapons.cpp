@@ -349,7 +349,7 @@ bool CPersonWeapons::Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar
 	psHurt = mpcWorld->GetHurt()->Find(uiWho);
 	if ((psHurt != NULL) && (psHurt->uiState == HS_Down) && (mpcWorld->Random(0, 99) < ((iFar <= SHOT_NEAR) ? psTerms->uiKillsNear : psTerms->uiKillsFar)))
 	{
-		mpcWorld->Die(psHurt);
+		mpcWorld->GetEstate()->Die(psHurt);
 	}
 	if (!IsOnDuty(uiBy))
 	{

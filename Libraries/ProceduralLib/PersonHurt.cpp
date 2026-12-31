@@ -233,7 +233,7 @@ bool CPersonHurt::GoDown(uint16 uiWho, uint8 uiBy)
 	mpcWorld->DropAll(uiWho);
 	if (bAsleep && (uiBy == HB_Age))
 	{
-		mpcWorld->Die(masHurts.Get(masHurts.NumElements() - 1));
+		mpcWorld->GetEstate()->Die(masHurts.Get(masHurts.NumElements() - 1));
 		return true;
 	}
 	mpcWorld->KeepTo(uiWho, PTA_LieHurt);
@@ -554,7 +554,7 @@ void CPersonHurt::GetUp(uint16 uiWho, uint8 uiUnwell)
 	}
 	if (mpcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE)
 	{
-		mpcWorld->GoForGood(uiWho);		//Nobody was left at home while they lay there.
+		mpcWorld->GetEstate()->GoForGood(uiWho);		//Nobody was left at home while they lay there.
 	}
 }
 
@@ -613,7 +613,7 @@ void CPersonHurt::PassDown(SHurt* psHurt)
 			GetUp(psHurt->uiWho, WARD_UNWELL);
 			return;
 		}
-		mpcWorld->Die(psHurt);
+		mpcWorld->GetEstate()->Die(psHurt);
 		return;
 	}
 	mpcWorld->KeepTo(psHurt->uiWho, PTA_LieHurt);
@@ -757,7 +757,7 @@ void CPersonHurt::TakeAway(uint16 uiWho)
 	psHurt->uiState = HS_Gone;
 	psHurt->uiHelper = BEHAVIOUR_NONE;
 	psHurt->uiUntil = (uint16)(mpcWorld->GetDay() + mpcWorld->Random(GONE_LEAST, GONE_MOST));
-	mpcWorld->HasGone(uiWho);
+	mpcWorld->GetEstate()->HasGone(uiWho);
 }
 
 

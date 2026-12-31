@@ -27,6 +27,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonCases.h"
 #include "PersonCouples.h"
 #include "PersonCrimes.h"
+#include "PersonEstate.h"
 #include "PersonFeuds.h"
 #include "PersonFights.h"
 #include "PersonGangs.h"
@@ -260,27 +261,6 @@ enum EMoneyWith
 };
 
 
-//Somebody who died here.  Their number may be somebody else's by now.
-struct SDead
-{
-	uint16	uiWho;
-	uint16	uiDay;
-	SPlace	sPlace;		//Where it was.
-	uint32	uiGiven;	//What they were called, by the town's numbers.
-	uint16	uiFamily;
-	uint8	uiYears;
-	uint8	uiAge;		//ECreatureAge.
-	uint8	uiBy;		//EHurtBy.
-	uint8	uiFlowers;	//How many days after it some were last laid there, or DEAD_NO_FLOWERS.
-	uint8	auiPad[2];
-};
-
-DATA_OF_FIXED_WIDTH(SDead, 20);
-
-
-#define DEAD_NO_FLOWERS		0xff
-
-
 //A world of people, who share homes and money, have hours to keep and dress for where they're going.
 //Design page: Docs/libraries/procedurallib/behaviour.md
 class CPersonWorld : public CCreatureWorld
@@ -289,7 +269,6 @@ CONSTRUCTABLE(CPersonWorld);
 DESTRUCTABLE(CPersonWorld);
 protected:
 	CArrayTemplate<SPerson>		masPeople;
-	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
 	Ptr<CHouseholds>			mpHouseholds;
 	CPersonHurt*				mpcHurt;
 	CPersonLending*				mpcLending;
@@ -310,6 +289,7 @@ protected:
 	CPersonStealing*			mpcStealing;
 	CPersonBurglaries*			mpcBurglaries;
 	CPersonJobs*				mpcJobs;
+	CPersonEstate*				mpcEstate;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -340,6 +320,7 @@ public:
 	CPersonStealing*	GetStealing(void);
 	CPersonBurglaries*	GetBurglaries(void);
 	CPersonJobs*		GetJobs(void);
+	CPersonEstate*		GetEstate(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -392,12 +373,6 @@ public:
 	virtual bool		TakeFare(uint16 uiWho);
 	virtual void		PutDownFare(uint16 uiWho);
 	virtual void		Stopped(uint16 uiWho);
-	virtual void		HasGone(uint16 uiWho);
-	virtual void		HasLeft(uint16 uiWho, uint16 uiHeir);
-	virtual void		HasCome(uint16 uiWho, uint16 uiFirst);
-	virtual void		NameDead(uint16 uiWho, SDead* psDead);
-	virtual bool		FindOutside(uint16 uiDwelling, SPlace* psDest);
-	virtual bool		FindStation(uint16 uiWho, SPlace* psDest);
 	virtual uint16		GetCarCost(uint16 uiHousehold);
 	virtual bool		IsCarToSell(uint16 uiHousehold);
 	virtual bool		IsTimeToBuyCar(uint16 uiHousehold);
@@ -405,7 +380,6 @@ public:
 	virtual bool		IsCarToFetch(uint16 uiHousehold);
 	virtual bool		TakeCarBack(uint16 uiWho);
 	virtual bool		BuyCar(uint16 uiWho);
-	virtual void		HouseholdEmptied(uint16 uiHousehold, uint16 uiInto);
 	virtual void		MoneyMoved(uint16 uiHousehold, uint16 uiWho, int32 iMoney, EMoneyWith eWith);
 	virtual void		HomeTraded(uint16 uiDwelling, int32 iMoney);
 	virtual bool		IsLoanToBeHad(uint16 uiHousehold, int32 iMoney);
@@ -413,9 +387,6 @@ public:
 
 	bool				IsDead(uint16 uiWho);
 	bool				IsGone(uint16 uiWho);
-	size				NumDead(void) const;
-	SDead*				GetDead(size uiDead);
-	SDead*				FindDead(uint16 uiWho);
 
 	uint16				GetDaysToBirthday(uint16 uiWho);
 
@@ -429,14 +400,11 @@ public:
 	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 	void				DropAll(uint16 uiWho);
 	void				KeepTo(uint16 uiWho, uint16 uiTask);
-	void				Die(SHurt* psHurt);
-	void				GoForGood(uint16 uiWho);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);
 	void				ChangeHome(uint16 uiWho, uint16 uiHousehold);
 	void				BringBabies(uint16 uiHousehold);
 	void				AddFamily(uint16 uiWho);
-	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
 	bool				MoveTo(uint16 uiHousehold, uint16 uiDwelling);
 	bool				IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMost);
 	SDwelling*			GetDwellingOf(uint16 uiWho);
@@ -489,25 +457,6 @@ protected:
 	void				Mix(uint16 uiWho);
 	void				WantChore(uint16 uiWho, uint8 uiChore, uint16 uiTask, uint8 uiStrength, uint16 uiThem, SWant* psWant);
 	void				Claim(uint16 uiWho);
-
-	void				LeaveAll(uint16 uiWho);
-	void				ForgetTies(uint16 uiWho);
-	void				SettleDebts(SCreatureTie* psTie, uint16 uiWho);
-	uint16				FindHeir(uint16 uiWho);
-	void				HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers);
-	void				LeaveBehind(uint16 uiWho);
-	void				PutAwayCarried(uint16 uiWho);
-	void				GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir);
-	void				EndHousehold(uint16 uiHousehold, uint16 uiInto);
-	int16				GetClosenessTo(uint16 uiHousehold, uint16 uiWho);
-	void				FindGuardian(uint16 uiHousehold, uint16 uiDead);
-	void				SendAway(uint16 uiHousehold);
-
-	uint8				ChooseNewcomers(uint16* puiFreed, uint8 uiFreed, uint16* puiDest);
-	void				PassNewcomers(void);
-	void				ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling);
-	void				BeSomebodyNew(uint16 uiWho, uint16 uiLike);
-	void				Arrive(uint16 uiWho);
 
 	bool				Buy(uint16 uiWho);
 	void				AddLitter(uint16 uiWho);

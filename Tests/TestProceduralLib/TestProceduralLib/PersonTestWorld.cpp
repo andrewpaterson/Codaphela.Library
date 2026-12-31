@@ -135,6 +135,7 @@ void CPersonTestWorld::NewTopics(void)
 	mpcBurglaries = NewMalloc<CPersonTestBurglaries>();
 	mpcWeapons = NewMalloc<CPersonTestWeapons>();
 	mpcBelongings = NewMalloc<CPersonTestBelongings>();
+	mpcEstate = NewMalloc<CPersonTestEstate>();
 	CPersonWorld::NewTopics();
 }
 
@@ -673,7 +674,7 @@ uint8 CPersonTestWeapons::GetBeatenOf(void) { return ((CPersonTestWorld*)mpcWorl
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::FindOutside(uint16 uiDwelling, SPlace* psDest)
+bool CPersonTestEstate::FindOutside(uint16 uiDwelling, SPlace* psDest)
 {
 	psDest->Init((uint16)(uiDwelling * TEST_HOME_WIDTH + 1), 0);
 	return true;
@@ -685,10 +686,10 @@ bool CPersonTestWorld::FindOutside(uint16 uiDwelling, SPlace* psDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::FindStation(uint16, SPlace* psDest)
+bool CPersonTestEstate::FindStation(uint16, SPlace* psDest)
 {
-	psDest->Init(muiStation, 0);
-	return muiStation != BEHAVIOUR_NONE;
+	psDest->Init(((CPersonTestWorld*)mpcWorld)->muiStation, 0);
+	return ((CPersonTestWorld*)mpcWorld)->muiStation != BEHAVIOUR_NONE;
 }
 
 

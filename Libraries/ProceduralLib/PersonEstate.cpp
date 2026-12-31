@@ -29,11 +29,44 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonEstate::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masDead.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonEstate::Kill(void)
+{
+	masDead.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonEstate::Write(CFileWriter* pcFile) { return masDead.Write(pcFile); }
+bool CPersonEstate::Read(CFileReader* pcFile) { return masDead.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How many have died so far, and each of them, the first first.
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumDead(void) const { return masDead.NumElements(); }
-SDead* CPersonWorld::GetDead(size uiDead) { return masDead.Get(uiDead); }
+size CPersonEstate::NumDead(void) const { return masDead.NumElements(); }
+SDead* CPersonEstate::GetDead(size uiDead) { return masDead.Get(uiDead); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -41,7 +74,7 @@ SDead* CPersonWorld::GetDead(size uiDead) { return masDead.Get(uiDead); }
 // The last who had that number and died, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SDead* CPersonWorld::FindDead(uint16 uiWho)
+SDead* CPersonEstate::FindDead(uint16 uiWho)
 {
 	size	ui;
 
@@ -61,7 +94,7 @@ SDead* CPersonWorld::FindDead(uint16 uiWho)
 // They lie there until they're fetched.  What was theirs is somebody else's from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Die(SHurt* psHurt)
+void CPersonEstate::Die(SHurt* psHurt)
 {
 	SDead	sDead;
 	uint32	uiKeepsake;
@@ -73,25 +106,25 @@ void CPersonWorld::Die(SHurt* psHurt)
 	psHurt->uiState = HS_Dead;
 	psHurt->uiHelper = BEHAVIOUR_NONE;
 	psHurt->uiCaller = BEHAVIOUR_NONE;
-	psHurt->uiUntil = (uint16)(muiNow + BODY_MOST);
+	psHurt->uiUntil = (uint16)(mpcWorld->GetNow() + BODY_MOST);
 	sDead.uiWho = uiWho;
-	sDead.uiDay = muiDay;
-	sDead.uiYears = (uint8)(((uint32)GetCreature(uiWho)->uiBorn + muiDay) / 365);
-	sDead.uiAge = GetCreature(uiWho)->uiAge;
+	sDead.uiDay = mpcWorld->GetDay();
+	sDead.uiYears = (uint8)(((uint32)mpcWorld->GetCreature(uiWho)->uiBorn + mpcWorld->GetDay()) / 365);
+	sDead.uiAge = mpcWorld->GetCreature(uiWho)->uiAge;
 	sDead.uiBy = psHurt->uiBy;
 	sDead.uiFlowers = DEAD_NO_FLOWERS;
-	sDead.sPlace = GetPlace(uiWho);
+	sDead.sPlace = mpcWorld->GetPlace(uiWho);
 	NameDead(uiWho, &sDead);
 	masDead.Add(&sDead);
-	GetCreature(uiWho)->uiLife = CLF_Dead;
-	GetFeuds()->OweFor(uiWho);
-	GetCases()->DiedOfIt(uiWho);
-	GetGrief()->GrieveFor(uiWho);
-	uiKeepsake = GetGrief()->FindKeepsake(uiWho);
+	mpcWorld->GetCreature(uiWho)->uiLife = CLF_Dead;
+	mpcWorld->GetFeuds()->OweFor(uiWho);
+	mpcWorld->GetCases()->DiedOfIt(uiWho);
+	mpcWorld->GetGrief()->GrieveFor(uiWho);
+	uiKeepsake = mpcWorld->GetGrief()->FindKeepsake(uiWho);
 	uiHeir = FindHeir(uiWho);
 	LeaveAll(uiWho);
-	GetGrief()->Keep(uiKeepsake, uiHeir);
-	KeepTo(uiWho, PTA_BeDead);
+	mpcWorld->GetGrief()->Keep(uiKeepsake, uiHeir);
+	mpcWorld->KeepTo(uiWho, PTA_BeDead);
 }
 
 
@@ -101,26 +134,26 @@ void CPersonWorld::Die(SHurt* psHurt)
 // household from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LeaveAll(uint16 uiWho)
+void CPersonEstate::LeaveAll(uint16 uiWho)
 {
 	size	ui;
 
 	HasLeft(uiWho, FindHeir(uiWho));
-	GetWork()->Lose(uiWho);
+	mpcWorld->GetWork()->Lose(uiWho);
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
-		SettleDebts(mpTies->Get(uiWho, (uint8)ui), uiWho);
+		SettleDebts(mpcWorld->GetTies()->Get(uiWho, (uint8)ui), uiWho);
 	}
-	GetCouples()->Forget(uiWho);
-	GetCases()->Forget(uiWho);
-	GetCrimes()->Forget(uiWho);
-	GetPrison()->Forget(uiWho);
+	mpcWorld->GetCouples()->Forget(uiWho);
+	mpcWorld->GetCases()->Forget(uiWho);
+	mpcWorld->GetCrimes()->Forget(uiWho);
+	mpcWorld->GetPrison()->Forget(uiWho);
 	LeaveBehind(uiWho);
-	GetGangs()->Leave(uiWho);
-	GetInquiries()->Forget(uiWho);
-	GetJobs()->Forget(uiWho);
+	mpcWorld->GetGangs()->Leave(uiWho);
+	mpcWorld->GetInquiries()->Forget(uiWho);
+	mpcWorld->GetJobs()->Forget(uiWho);
 	ForgetTies(uiWho);
-	GetGrief()->Forget(uiWho, false);
+	mpcWorld->GetGrief()->Forget(uiWho, false);
 }
 
 
@@ -129,21 +162,21 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 // They feel nothing for anybody any more.  Whoever they were with isn't anybody's partner, and doesn't forget it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetTies(uint16 uiWho)
+void CPersonEstate::ForgetTies(uint16 uiWho)
 {
 	SCreatureTie*	psBack;
 	uint16			uiPartner;
 	uint8			ui;
 
-	uiPartner = GetCouples()->GetPartner(uiWho);
-	psBack = (uiPartner != BEHAVIOUR_NONE) ? mpTies->Find(uiPartner, uiWho) : NULL;
+	uiPartner = mpcWorld->GetCouples()->GetPartner(uiWho);
+	psBack = (uiPartner != BEHAVIOUR_NONE) ? mpcWorld->GetTies()->Find(uiPartner, uiWho) : NULL;
 	if (psBack != NULL)
 	{
 		psBack->uiKind = PTI_Died;
 	}
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
-		mpTies->Get(uiWho, ui)->Init();
+		mpcWorld->GetTies()->Get(uiWho, ui)->Init();
 	}
 }
 
@@ -153,11 +186,11 @@ void CPersonWorld::ForgetTies(uint16 uiWho)
 // What friends owed each other isn't owed any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::SettleDebts(SCreatureTie* psTie, uint16 uiWho)
+void CPersonEstate::SettleDebts(SCreatureTie* psTie, uint16 uiWho)
 {
 	SCreatureTie*	psBack;
 
-	psBack = (psTie->uiWho != BEHAVIOUR_NONE) ? mpTies->Find(psTie->uiWho, uiWho) : NULL;
+	psBack = (psTie->uiWho != BEHAVIOUR_NONE) ? mpcWorld->GetTies()->Find(psTie->uiWho, uiWho) : NULL;
 	if ((psBack != NULL) && ((psBack->uiKind == PTI_Owes) || (psBack->uiKind == PTI_IsOwed)))
 	{
 		psBack->uiKind = PTI_Friend;
@@ -171,7 +204,7 @@ void CPersonWorld::SettleDebts(SCreatureTie* psTie, uint16 uiWho)
 // were closest to first.  BEHAVIOUR_NONE if there's nobody.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindHeir(uint16 uiWho)
+uint16 CPersonEstate::FindHeir(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
 	uint16			uiBest;
@@ -183,12 +216,12 @@ uint16 CPersonWorld::FindHeir(uint16 uiWho)
 	iBest = INT16_MIN;
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
-		psTie = mpTies->Get(uiWho, ui);
-		if ((psTie->uiWho == BEHAVIOUR_NONE) || ((psTie->uiKind != CTI_Family) && (psTie->uiKind != CTI_Partner)) || (GetCreature(psTie->uiWho)->uiLife > CLF_Hurt) || (GetCreature(psTie->uiWho)->uiAge < CAG_Grown) || (GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))
+		psTie = mpcWorld->GetTies()->Get(uiWho, ui);
+		if ((psTie->uiWho == BEHAVIOUR_NONE) || ((psTie->uiKind != CTI_Family) && (psTie->uiKind != CTI_Partner)) || (mpcWorld->GetCreature(psTie->uiWho)->uiLife > CLF_Hurt) || (mpcWorld->GetCreature(psTie->uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == BEHAVIOUR_NONE))
 		{
 			continue;
 		}
-		iScore = (int16)(psTie->iFeeling + ((psTie->uiKind == CTI_Partner) ? 4 * TIE_MOST : 0) + ((GetPerson(psTie->uiWho)->uiHousehold == GetPerson(uiWho)->uiHousehold) ? 2 * TIE_MOST : 0));
+		iScore = (int16)(psTie->iFeeling + ((psTie->uiKind == CTI_Partner) ? 4 * TIE_MOST : 0) + ((mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold) ? 2 * TIE_MOST : 0));
 		if (iScore > iBest)
 		{
 			iBest = iScore;
@@ -204,7 +237,7 @@ uint16 CPersonWorld::FindHeir(uint16 uiWho)
 // Everything that one household has is the other's, or one part in so many of it: money, what's owed and things.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers)
+void CPersonEstate::HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 {
 	SHousehold*	psFrom;
 	SHousehold*	psTo;
@@ -213,8 +246,8 @@ void CPersonWorld::HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 	uint16		uiCare;
 	int32		iMoney;
 
-	psFrom = mpHouseholds->Get(uiFrom);
-	psTo = mpHouseholds->Get(uiTo);
+	psFrom = mpcWorld->GetHouseholds()->Get(uiFrom);
+	psTo = mpcWorld->GetHouseholds()->Get(uiTo);
 	iMoney = psFrom->iMoney / iSharers;
 	uiDebt = (uint16)(psFrom->uiDebt / iSharers);
 	uiCare = (uint16)(psFrom->uiCareOwed / iSharers);
@@ -223,13 +256,13 @@ void CPersonWorld::HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 	psTo->iMoney += iMoney;
 	psFrom->uiAtHome = (uint16)(psFrom->uiAtHome - uiAtHome);
 	psTo->uiAtHome = (uint16)(psTo->uiAtHome + uiAtHome);
-	mpHouseholds->FitCash(uiFrom);
-	mpHouseholds->FitCash(uiTo);
+	mpcWorld->GetHouseholds()->FitCash(uiFrom);
+	mpcWorld->GetHouseholds()->FitCash(uiTo);
 	psFrom->uiDebt = (uint16)(psFrom->uiDebt - uiDebt);
 	psTo->uiDebt = (uint16)(psTo->uiDebt + uiDebt);
 	psFrom->uiCareOwed = (uint16)(psFrom->uiCareOwed - uiCare);
 	psTo->uiCareOwed = (uint16)(psTo->uiCareOwed + uiCare);
-	GetBelongings()->Share(uiFrom, uiTo, iSharers);
+	mpcWorld->GetBelongings()->Share(uiFrom, uiTo, iSharers);
 }
 
 
@@ -239,7 +272,7 @@ void CPersonWorld::HandOver(uint16 uiFrom, uint16 uiTo, int32 iSharers)
 // with nobody grown go to somebody.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LeaveBehind(uint16 uiWho)
+void CPersonEstate::LeaveBehind(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
 	uint16		uiHousehold;
@@ -247,28 +280,28 @@ void CPersonWorld::LeaveBehind(uint16 uiWho)
 	uint16		uiOther;
 	bool		bGrown;
 
-	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	uiHousehold = mpcWorld->GetPerson(uiWho)->uiHousehold;
 	if (uiHousehold == BEHAVIOUR_NONE)
 	{
 		return;
 	}
-	psHousehold = mpHouseholds->Get(uiHousehold);
+	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
 	uiHeir = FindHeir(uiWho);
 	PutAwayCarried(uiWho);
-	mpHouseholds->SetPocket(uiWho, 0);		//It's at home, with the rest.
-	mpHouseholds->Leave(uiHousehold, uiWho, muiNow);
-	GetPerson(uiWho)->uiHousehold = BEHAVIOUR_NONE;
+	mpcWorld->GetHouseholds()->SetPocket(uiWho, 0);		//It's at home, with the rest.
+	mpcWorld->GetHouseholds()->Leave(uiHousehold, uiWho, mpcWorld->GetNow());
+	mpcWorld->GetPerson(uiWho)->uiHousehold = BEHAVIOUR_NONE;
 	GiveTheirs(uiHousehold, uiWho, uiHeir);
 	bGrown = false;
-	for (uiOther = psHousehold->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+	for (uiOther = psHousehold->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpcWorld->GetHouseholds()->GetNext(uiOther))
 	{
-		bGrown = bGrown || (GetCreature(uiOther)->uiAge >= CAG_Grown);
+		bGrown = bGrown || (mpcWorld->GetCreature(uiOther)->uiAge >= CAG_Grown);
 	}
 	if (bGrown)
 	{
-		mpHouseholds->FitCash(uiHousehold);
-		Settle(uiHousehold);
-		LearnWays(uiHousehold);
+		mpcWorld->GetHouseholds()->FitCash(uiHousehold);
+		mpcWorld->Settle(uiHousehold);
+		mpcWorld->LearnWays(uiHousehold);
 		return;
 	}
 	if (psHousehold->uiPeople != 0)
@@ -276,7 +309,7 @@ void CPersonWorld::LeaveBehind(uint16 uiWho)
 		FindGuardian(uiHousehold, uiWho);
 		return;
 	}
-	EndHousehold(uiHousehold, (uiHeir != BEHAVIOUR_NONE) ? GetPerson(uiHeir)->uiHousehold : (uint16)BEHAVIOUR_NONE);
+	EndHousehold(uiHousehold, (uiHeir != BEHAVIOUR_NONE) ? mpcWorld->GetPerson(uiHeir)->uiHousehold : (uint16)BEHAVIOUR_NONE);
 }
 
 
@@ -285,17 +318,17 @@ void CPersonWorld::LeaveBehind(uint16 uiWho)
 // Anything of worth that they had on them is with the rest of what's at home.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PutAwayCarried(uint16 uiWho)
+void CPersonEstate::PutAwayCarried(uint16 uiWho)
 {
 	uint32	uiItem;
 	uint32	uiNext;
 
-	for (uiItem = mpItems->GetFirstCarried(uiWho); uiItem != ITEM_NONE; uiItem = uiNext)
+	for (uiItem = mpcWorld->GetItems()->GetFirstCarried(uiWho); uiItem != ITEM_NONE; uiItem = uiNext)
 	{
-		uiNext = mpItems->GetNext(uiItem);
-		if ((mpItems->GetKind(uiItem) != PIT_Valuable) || !mpItems->PutIn(uiItem, GetHouseholdOf(uiWho)->uiThings))
+		uiNext = mpcWorld->GetItems()->GetNext(uiItem);
+		if ((mpcWorld->GetItems()->GetKind(uiItem) != PIT_Valuable) || !mpcWorld->GetItems()->PutIn(uiItem, mpcWorld->GetHouseholdOf(uiWho)->uiThings))
 		{
-			mpItems->Remove(uiItem);
+			mpcWorld->GetItems()->Remove(uiItem);
 		}
 	}
 }
@@ -307,37 +340,37 @@ void CPersonWorld::PutAwayCarried(uint16 uiWho)
 // for good.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
+void CPersonEstate::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 {
 	SLentThing*	psLent;
 	uint32		uiItem;
 	uint32		uiNext;
 	uint32		uiHolder;
 
-	uiHolder = mpHouseholds->Get(uiHousehold)->uiThings;
-	for (uiItem = (uiHolder != ITEM_NONE) ? mpItems->GetFirstHeld(uiHolder) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
+	uiHolder = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiThings;
+	for (uiItem = (uiHolder != ITEM_NONE) ? mpcWorld->GetItems()->GetFirstHeld(uiHolder) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
 	{
-		uiNext = mpItems->GetNext(uiItem);
-		psLent = GetLending()->Find(uiItem);
-		if ((psLent != NULL) && (psLent->uiFrom == uiWho) && (psLent->uiKind != LEN_Given) && HasHome(mpItems->GetOwner(uiItem)))
+		uiNext = mpcWorld->GetItems()->GetNext(uiItem);
+		psLent = mpcWorld->GetLending()->Find(uiItem);
+		if ((psLent != NULL) && (psLent->uiFrom == uiWho) && (psLent->uiKind != LEN_Given) && mpcWorld->HasHome(mpcWorld->GetItems()->GetOwner(uiItem)))
 		{
-			mpItems->PutIn(uiItem, GetHouseholdOf(mpItems->GetOwner(uiItem))->uiThings);	//Whoever it's for has it now.
+			mpcWorld->GetItems()->PutIn(uiItem, mpcWorld->GetHouseholdOf(mpcWorld->GetItems()->GetOwner(uiItem))->uiThings);	//Whoever it's for has it now.
 		}
-		else if ((mpItems->GetOwner(uiItem) == uiWho) && (uiHeir != BEHAVIOUR_NONE) && (GetPerson(uiHeir)->uiHousehold != uiHousehold))
+		else if ((mpcWorld->GetItems()->GetOwner(uiItem) == uiWho) && (uiHeir != BEHAVIOUR_NONE) && (mpcWorld->GetPerson(uiHeir)->uiHousehold != uiHousehold))
 		{
-			GetBelongings()->AddHolders(GetPerson(uiHeir)->uiHousehold);
-			mpItems->PutIn(uiItem, GetHouseholdOf(uiHeir)->uiThings);
+			mpcWorld->GetBelongings()->AddHolders(mpcWorld->GetPerson(uiHeir)->uiHousehold);
+			mpcWorld->GetItems()->PutIn(uiItem, mpcWorld->GetHouseholdOf(uiHeir)->uiThings);
 		}
 	}
-	for (uiItem = 0; uiItem < mpItems->GetItemsEnd(); uiItem++)
+	for (uiItem = 0; uiItem < mpcWorld->GetItems()->GetItemsEnd(); uiItem++)
 	{
-		if (mpItems->IsItem(uiItem) && (mpItems->GetKind(uiItem) == PIT_Valuable) && (mpItems->GetOwner(uiItem) == uiWho))
+		if (mpcWorld->GetItems()->IsItem(uiItem) && (mpcWorld->GetItems()->GetKind(uiItem) == PIT_Valuable) && (mpcWorld->GetItems()->GetOwner(uiItem) == uiWho))
 		{
-			mpItems->SetOwner(uiItem, uiHeir);		//Wherever else it is: pawned, lost, stolen or lent.
+			mpcWorld->GetItems()->SetOwner(uiItem, uiHeir);		//Wherever else it is: pawned, lost, stolen or lent.
 		}
 	}
-	GetLending()->ForgetFrom(uiWho);
-	GetLosing()->ForgetFinder(uiWho);
+	mpcWorld->GetLending()->ForgetFrom(uiWho);
+	mpcWorld->GetLosing()->ForgetFinder(uiWho);
 }
 
 
@@ -347,7 +380,7 @@ void CPersonWorld::GiveTheirs(uint16 uiHousehold, uint16 uiWho, uint16 uiHeir)
 // out for whoever wants them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
+void CPersonEstate::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 {
 	SHousehold*	psHousehold;
 	SPlace		sOut;
@@ -357,49 +390,49 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 	uint8		uiOut;
 	bool		bOut;
 
-	psHousehold = mpHouseholds->Get(uiHousehold);
-	SellHome(uiHousehold);
-	GetPrison()->ForgetLeftHome(uiHousehold);
+	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
+	mpcWorld->SellHome(uiHousehold);
+	mpcWorld->GetPrison()->ForgetLeftHome(uiHousehold);
 	if (uiInto != BEHAVIOUR_NONE)
 	{
-		GetBelongings()->AddHolders(uiInto);
+		mpcWorld->GetBelongings()->AddHolders(uiInto);
 		HandOver(uiHousehold, uiInto, 1);
-		mpHouseholds->Close(uiHousehold);
+		mpcWorld->GetHouseholds()->Close(uiHousehold);
 		return;
 	}
 	iSold = 0;
 	uiOut = 0;
 	bOut = FindOutside(psHousehold->uiDwelling, &sOut);
-	for (uiItem = (psHousehold->uiThings != ITEM_NONE) ? mpItems->GetFirstHeld(psHousehold->uiThings) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
+	for (uiItem = (psHousehold->uiThings != ITEM_NONE) ? mpcWorld->GetItems()->GetFirstHeld(psHousehold->uiThings) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
 	{
-		uiNext = mpItems->GetNext(uiItem);
-		if (bOut && (uiOut < THROWN_OUT_MOST) && !GetBelongings()->IsBroken(uiItem) && mpItems->PutDown(uiItem, sOut))
+		uiNext = mpcWorld->GetItems()->GetNext(uiItem);
+		if (bOut && (uiOut < THROWN_OUT_MOST) && !mpcWorld->GetBelongings()->IsBroken(uiItem) && mpcWorld->GetItems()->PutDown(uiItem, sOut))
 		{
-			mpItems->SetOwner(uiItem, ITEM_NO_OWNER);
-			GetLosing()->Add(uiItem);
+			mpcWorld->GetItems()->SetOwner(uiItem, ITEM_NO_OWNER);
+			mpcWorld->GetLosing()->Add(uiItem);
 			uiOut++;
 			continue;
 		}
-		iSold += GetBelongings()->GetWorth(uiItem) / SOLD_FOR_PART;
-		mpItems->Remove(uiItem);
+		iSold += mpcWorld->GetBelongings()->GetWorth(uiItem) / SOLD_FOR_PART;
+		mpcWorld->GetItems()->Remove(uiItem);
 	}
-	for (uiItem = (psHousehold->uiPledged != ITEM_NONE) ? mpItems->GetFirstHeld(psHousehold->uiPledged) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
+	for (uiItem = (psHousehold->uiPledged != ITEM_NONE) ? mpcWorld->GetItems()->GetFirstHeld(psHousehold->uiPledged) : ITEM_NONE; uiItem != ITEM_NONE; uiItem = uiNext)
 	{
-		uiNext = mpItems->GetNext(uiItem);
-		mpItems->Remove(uiItem);		//The pawn shop sells it.
+		uiNext = mpcWorld->GetItems()->GetNext(uiItem);
+		mpcWorld->GetItems()->Remove(uiItem);		//The pawn shop sells it.
 	}
 	if (iSold > 0)
 	{
-		mpHouseholds->Earn(uiHousehold, iSold);
-		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, iSold, MW_Shops);
+		mpcWorld->GetHouseholds()->Earn(uiHousehold, iSold);
+		mpcWorld->MoneyMoved(uiHousehold, BEHAVIOUR_NONE, iSold, MW_Shops);
 	}
 	if (psHousehold->iMoney != 0)
 	{
-		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -psHousehold->iMoney, MW_City);
+		mpcWorld->MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -psHousehold->iMoney, MW_City);
 	}
-	GetBelongings()->Changed(uiHousehold);
+	mpcWorld->GetBelongings()->Changed(uiHousehold);
 	HouseholdEmptied(uiHousehold, BEHAVIOUR_NONE);
-	mpHouseholds->Close(uiHousehold);
+	mpcWorld->GetHouseholds()->Close(uiHousehold);
 }
 
 
@@ -408,7 +441,7 @@ void CPersonWorld::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 // Where something from a home would be put out, in the street.  False where there's none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::FindOutside(uint16, SPlace*) { return false; }
+bool CPersonEstate::FindOutside(uint16, SPlace*) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -417,7 +450,7 @@ bool CPersonWorld::FindOutside(uint16, SPlace*) { return false; }
 // between them.  With a bed for each if there's any such, or else without.  BEHAVIOUR_NONE if they've nobody.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
+uint16 CPersonEstate::FindClosest(uint16 uiHousehold, uint16 uiDead)
 {
 	SCreatureTie*	psTie;
 	uint16			uiChild;
@@ -428,18 +461,18 @@ uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
 	uint8			ui;
 
 	uiBest = FindHeir(uiDead);
-	if ((uiBest != BEHAVIOUR_NONE) && (GetPrison()->IsIn(uiBest) || (GetPerson(uiBest)->uiHousehold == uiHousehold)))
+	if ((uiBest != BEHAVIOUR_NONE) && (mpcWorld->GetPrison()->IsIn(uiBest) || (mpcWorld->GetPerson(uiBest)->uiHousehold == uiHousehold)))
 	{
 		uiBest = BEHAVIOUR_NONE;
 	}
 	iBest = (uiBest != BEHAVIOUR_NONE) ? GetClosenessTo(uiHousehold, uiBest) : (int16)0;
-	for (uiChild = mpHouseholds->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpHouseholds->GetNext(uiChild))
+	for (uiChild = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpcWorld->GetHouseholds()->GetNext(uiChild))
 	{
 		for (ui = 0; ui < TIES_EACH; ui++)
 		{
-			psTie = mpTies->Get(uiChild, ui);
+			psTie = mpcWorld->GetTies()->Get(uiChild, ui);
 			uiOther = psTie->uiWho;
-			if ((uiOther == BEHAVIOUR_NONE) || (GetCreature(uiOther)->uiLife != CLF_Well) || (GetCreature(uiOther)->uiAge < CAG_Grown) || (GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (GetPerson(uiOther)->uiHousehold == uiHousehold) || GetPrison()->IsIn(uiOther))
+			if ((uiOther == BEHAVIOUR_NONE) || (mpcWorld->GetCreature(uiOther)->uiLife != CLF_Well) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (mpcWorld->GetPerson(uiOther)->uiHousehold == BEHAVIOUR_NONE) || (mpcWorld->GetPerson(uiOther)->uiHousehold == uiHousehold) || mpcWorld->GetPrison()->IsIn(uiOther))
 			{
 				continue;
 			}
@@ -460,17 +493,17 @@ uint16 CPersonWorld::FindClosest(uint16 uiHousehold, uint16 uiDead)
 // What all of them together feel for somebody, and more if there's a bed for each of them there.
 //
 //////////////////////////////////////////////////////////////////////////
-int16 CPersonWorld::GetClosenessTo(uint16 uiHousehold, uint16 uiWho)
+int16 CPersonEstate::GetClosenessTo(uint16 uiHousehold, uint16 uiWho)
 {
 	SHousehold*	psThere;
 	uint16		uiChild;
 	int16		iScore;
 
-	psThere = GetHouseholdOf(uiWho);
-	iScore = (int16)((psThere->uiPeople + mpHouseholds->Get(uiHousehold)->uiPeople <= mpHouseholds->GetDwelling(psThere->uiDwelling)->uiBeds) ? 2 * TIE_MOST : 0);
-	for (uiChild = mpHouseholds->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpHouseholds->GetNext(uiChild))
+	psThere = mpcWorld->GetHouseholdOf(uiWho);
+	iScore = (int16)((psThere->uiPeople + mpcWorld->GetHouseholds()->Get(uiHousehold)->uiPeople <= mpcWorld->GetHouseholds()->GetDwelling(psThere->uiDwelling)->uiBeds) ? 2 * TIE_MOST : 0);
+	for (uiChild = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpcWorld->GetHouseholds()->GetNext(uiChild))
 	{
-		iScore = (int16)(iScore + mpTies->GetFeeling(uiChild, uiWho));
+		iScore = (int16)(iScore + mpcWorld->GetTies()->GetFeeling(uiChild, uiWho));
 	}
 	return iScore;
 }
@@ -481,7 +514,7 @@ int16 CPersonWorld::GetClosenessTo(uint16 uiHousehold, uint16 uiWho)
 // The children all go to the same one, brothers and sisters together, and are family there.  With nobody to go to they leave the city.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindGuardian(uint16 uiHousehold, uint16 uiDead)
+void CPersonEstate::FindGuardian(uint16 uiHousehold, uint16 uiDead)
 {
 	uint16	uiGuardian;
 	uint16	uiTo;
@@ -494,19 +527,19 @@ void CPersonWorld::FindGuardian(uint16 uiHousehold, uint16 uiDead)
 		SendAway(uiHousehold);
 		return;
 	}
-	uiTo = GetPerson(uiGuardian)->uiHousehold;
-	for (uiChild = mpHouseholds->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = uiNext)
+	uiTo = mpcWorld->GetPerson(uiGuardian)->uiHousehold;
+	for (uiChild = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = uiNext)
 	{
-		uiNext = mpHouseholds->GetNext(uiChild);
-		GetCouples()->ForgetMove(uiChild);
-		mpHouseholds->SetPocket(uiChild, 0);
-		ChangeHome(uiChild, uiTo);
+		uiNext = mpcWorld->GetHouseholds()->GetNext(uiChild);
+		mpcWorld->GetCouples()->ForgetMove(uiChild);
+		mpcWorld->GetHouseholds()->SetPocket(uiChild, 0);
+		mpcWorld->ChangeHome(uiChild, uiTo);
 	}
 	EndHousehold(uiHousehold, uiTo);
-	AddFamily(uiGuardian);
-	Settle(uiTo);
-	BringBabies(uiTo);
-	LearnWays(uiTo);
+	mpcWorld->AddFamily(uiGuardian);
+	mpcWorld->Settle(uiTo);
+	mpcWorld->BringBabies(uiTo);
+	mpcWorld->LearnWays(uiTo);
 }
 
 
@@ -515,14 +548,14 @@ void CPersonWorld::FindGuardian(uint16 uiHousehold, uint16 uiDead)
 // By train, each with a bag.  Babies are taken along by whoever sees them off.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::SendAway(uint16 uiHousehold)
+void CPersonEstate::SendAway(uint16 uiHousehold)
 {
 	uint16	uiChild;
 	uint16	uiNext;
 
-	for (uiChild = mpHouseholds->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = uiNext)
+	for (uiChild = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = uiNext)
 	{
-		uiNext = mpHouseholds->GetNext(uiChild);
+		uiNext = mpcWorld->GetHouseholds()->GetNext(uiChild);
 		GoForGood(uiChild);
 	}
 	EndHousehold(uiHousehold, BEHAVIOUR_NONE);
@@ -534,24 +567,24 @@ void CPersonWorld::SendAway(uint16 uiHousehold)
 // They're of no household any more, and on their way out of the city.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::GoForGood(uint16 uiWho)
+void CPersonEstate::GoForGood(uint16 uiWho)
 {
-	if (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
+	if (mpcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
 	{
 		HasLeft(uiWho, BEHAVIOUR_NONE);
-		GetWork()->Lose(uiWho);
-		GetCouples()->ForgetMove(uiWho);
-		mpHouseholds->SetPocket(uiWho, 0);
-		mpHouseholds->Leave(GetPerson(uiWho)->uiHousehold, uiWho, muiNow);
-		GetPerson(uiWho)->uiHousehold = BEHAVIOUR_NONE;
+		mpcWorld->GetWork()->Lose(uiWho);
+		mpcWorld->GetCouples()->ForgetMove(uiWho);
+		mpcWorld->GetHouseholds()->SetPocket(uiWho, 0);
+		mpcWorld->GetHouseholds()->Leave(mpcWorld->GetPerson(uiWho)->uiHousehold, uiWho, mpcWorld->GetNow());
+		mpcWorld->GetPerson(uiWho)->uiHousehold = BEHAVIOUR_NONE;
 	}
-	if (GetCreature(uiWho)->uiLife != CLF_Well)
+	if (mpcWorld->GetCreature(uiWho)->uiLife != CLF_Well)
 	{
 		return;		//They're in a hospital, and go once they're up again.
 	}
-	GetHurt()->Add(uiWho, HS_Leaving, HB_Leaves, LEAVING_MOST);
-	GetCreature(uiWho)->uiLife = CLF_Leaving;
-	DropAll(uiWho);
+	mpcWorld->GetHurt()->Add(uiWho, HS_Leaving, HB_Leaves, LEAVING_MOST);
+	mpcWorld->GetCreature(uiWho)->uiLife = CLF_Leaving;
+	mpcWorld->DropAll(uiWho);
 }
 
 
@@ -560,7 +593,7 @@ void CPersonWorld::GoForGood(uint16 uiWho)
 // For a town that has more to pass on of whoever dies or leaves, before it's done here.  uiHeir may be BEHAVIOUR_NONE.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::HasLeft(uint16, uint16) {}
+void CPersonEstate::HasLeft(uint16, uint16) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -568,4 +601,22 @@ void CPersonWorld::HasLeft(uint16, uint16) {}
 // The same, for what they were called, which is written on the wall.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::NameDead(uint16, SDead*) {}
+void CPersonEstate::NameDead(uint16, SDead*) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For a town that has more to put away of whoever isn't there any more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonEstate::HasGone(uint16) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nobody's left in it, and whoever was the last has taken all there was into the other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonEstate::HouseholdEmptied(uint16 uiHousehold, uint16 uiInto)
+{
+}
