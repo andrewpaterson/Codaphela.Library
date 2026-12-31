@@ -60,6 +60,13 @@ static const STaskStep gasTestChange[] =
 };
 
 
+static const STaskStep gasTestFollow[] =
+{
+	{ TA_Do,		AT_Here,		0,		TK_None,	0,					TIDY_NONE,	0,						1 },
+	{ TA_Go,		AT_Offer,		0,		TK_None,	0,					TIDY_NONE,	TS_LAST,				0 },
+};
+
+
 const STaskKind gasTestTasks[TT_Num] =
 {
 	{ "eat at home",	TASK_STEPS(gasTestEatAtHome) },
@@ -68,6 +75,7 @@ const STaskKind gasTestTasks[TT_Num] =
 	{ "watch",			TASK_STEPS(gasTestWatch) },
 	{ "run",			TASK_STEPS(gasTestRun) },
 	{ "change",			TASK_STEPS(gasTestChange) },
+	{ "follow",			TASK_STEPS(gasTestFollow) },
 };
 
 

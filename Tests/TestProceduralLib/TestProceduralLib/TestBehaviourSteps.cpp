@@ -488,6 +488,56 @@ static void TestBehaviourStepsFrees(void)
 }
 
 
+//How long they still have at their step.
+static int32 GetTestTicksLeft(STestHome* psHome, uint16 uiWho)
+{
+	SDoing*	psDoing;
+
+	psDoing = psHome->pcSteps->Get(uiWho);
+	return (int32)(int16)(psDoing->uiEnds - psHome->pcWorld->GetNow()) * TICKS_IN_MINUTE + psDoing->uiEndTick - psHome->pcWorld->GetTick();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What somebody's on their way to moves off, and they're longer about it by just
+// that, whatever part of a minute they set out in.  It's still theirs when they
+// get there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBehaviourStepsAim(void)
+{
+	STestHome	sHome;
+	uint32		uiOffer;
+	SOffer*		psOffer;
+	int32		iLeft;
+
+	sHome.Init();
+	uiOffer = sHome.pcWorld->AddOffer(TT_Follow, TN_Hunger, 90, 20, 0);
+	psOffer = sHome.pcWorld->GetOffers()->Get(uiOffer);
+	sHome.pcWorld->SetPlace(0, StreetPlace(10));
+	AssertTrue(sHome.Begin(0, TT_Follow, 90, uiOffer));
+	sHome.pcWorld->NextMinute();
+	sHome.pcWorld->SetTick(2);
+	AssertInt(ST_Doing, sHome.pcSteps->TakeTurn(sHome.pcWorld, 0));
+	AssertInt(1, sHome.GetStep(0));
+	iLeft = GetTestTicksLeft(&sHome, 0);
+	AssertInt(10 * TICKS_IN_MINUTE - (TICKS_IN_MINUTE - STEP_BRIEF_TICKS + 2), iLeft);
+
+	sHome.pcSteps->Aim(sHome.pcWorld, 0);
+	AssertInt(iLeft, GetTestTicksLeft(&sHome, 0));
+	psOffer->sPlace = StreetPlace(90);
+	sHome.pcSteps->Aim(sHome.pcWorld, 0);
+	AssertInt(90, sHome.pcSteps->Get(0)->sPlace.uiLow);
+	AssertInt(iLeft + 70 * TICKS_IN_MINUTE, GetTestTicksLeft(&sHome, 0));
+	AssertFalse(IsMinutePast(sHome.pcSteps->Get(0)->uiEnds, psOffer->uiHeldUntil));
+	psOffer->sPlace = StreetPlace(12);
+	sHome.pcSteps->Aim(sHome.pcWorld, 0);
+	AssertInt(iLeft - 8 * TICKS_IN_MINUTE, GetTestTicksLeft(&sHome, 0));
+	ORoot()->RemoveAll();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Saved half way through a meal, and finished by whoever reads it.
@@ -553,6 +603,7 @@ void TestBehaviourSteps(void)
 	TestBehaviourStepsTicks();
 	TestBehaviourStepsSetOff();
 	TestBehaviourStepsFrees();
+	TestBehaviourStepsAim();
 	TestBehaviourStepsSaved();
 
 	ORoot()->RemoveAll();

@@ -96,6 +96,7 @@ public:
 
 protected:
 	bool				StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep, int32 iSince);
+	bool				KeepOffers(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep, uint16 uiMinutes);
 	int32				GetTicksLeft(CBehaviourWorld* pcWorld, uint16 uiWho);
 	bool				FindPlace(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
 	bool				IsStepOver(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);

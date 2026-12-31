@@ -38,6 +38,7 @@ enum ETestTask
 	TT_Watch,
 	TT_Run,
 	TT_Change,
+	TT_Follow,
 	TT_Num,
 };
 

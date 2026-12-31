@@ -217,7 +217,22 @@ bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep,
 	iTicks += (int32)pcWorld->GetTick() - iSince + TICKS_IN_MINUTE;
 	psDoing->uiEnds = (uint16)(psDoing->uiBegan + iTicks / TICKS_IN_MINUTE - 1);
 	psDoing->uiEndTick = (uint8)(iTicks % TICKS_IN_MINUTE);
-	if ((psDoing->uiFound != ITEM_NONE) && !pcWorld->GetOffers()->Keep(psDoing->uiFound, uiWho, psDoing->uiBegan, uiMinutes) && (psStep->uiAt == AT_Found))
+	return KeepOffers(pcWorld, uiWho, psStep, uiMinutes);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they've an offer of stays theirs for the minutes a step still takes.
+// False if the step can't be done without one they've lost.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CStepQueue::KeepOffers(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep, uint16 uiMinutes)
+{
+	SDoing*	psDoing;
+
+	psDoing = Get(uiWho);
+	if ((psDoing->uiFound != ITEM_NONE) && !pcWorld->GetOffers()->Keep(psDoing->uiFound, uiWho, pcWorld->GetNow(), uiMinutes) && (psStep->uiAt == AT_Found))
 	{
 		return false;
 	}
@@ -227,9 +242,9 @@ bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep,
 	}
 	if (psStep->uiAct == TA_Wait)
 	{
-		return pcWorld->GetOffers()->Take(psDoing->sWant.uiOffer, uiWho, psDoing->uiBegan, uiMinutes);  //If they missed their turn they queue again.
+		return pcWorld->GetOffers()->Take(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow(), uiMinutes);  //If they missed their turn they queue again.
 	}
-	return pcWorld->GetOffers()->Keep(psDoing->sWant.uiOffer, uiWho, psDoing->uiBegan, uiMinutes) || (psStep->uiAct == TA_Go);
+	return pcWorld->GetOffers()->Keep(psDoing->sWant.uiOffer, uiWho, pcWorld->GetNow(), uiMinutes) || (psStep->uiAct == TA_Go);
 }
 
 
@@ -393,8 +408,8 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Someone on their way to what moves, such as somebody they're after, goes to where it is now.  If that can't be found they
-// go on to where it was.
+// Someone on their way to what moves, such as somebody they're after, goes to where it is now, and is as much longer or
+// shorter about it as that's further or nearer.  If it can't be found they go on to where it was.
 //
 //////////////////////////////////////////////////////////////////////////
 void CStepQueue::Aim(CBehaviourWorld* pcWorld, uint16 uiWho)
@@ -402,6 +417,8 @@ void CStepQueue::Aim(CBehaviourWorld* pcWorld, uint16 uiWho)
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
 	SPlace				sWas;
+	SPlace				sFrom;
+	int16				iLeft;
 
 	psStep = GetStep(pcWorld, uiWho);
 	psDoing = Get(uiWho);
@@ -417,8 +434,11 @@ void CStepQueue::Aim(CBehaviourWorld* pcWorld, uint16 uiWho)
 	}
 	if (!psDoing->sPlace.Is(sWas))
 	{
-		psDoing->uiEnds = (uint16)(psDoing->uiBegan + pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace));
+		sFrom = pcWorld->GetPlace(uiWho);
+		psDoing->uiEnds = (uint16)(psDoing->uiEnds + pcWorld->GetDistance(uiWho, sFrom, psDoing->sPlace) - pcWorld->GetDistance(uiWho, sFrom, sWas));
 	}
+	iLeft = (int16)(psDoing->uiEnds - pcWorld->GetNow());
+	KeepOffers(pcWorld, uiWho, psStep, (uint16)(((iLeft > 0) ? iLeft : 0) + STEPS_LATE));
 }
 
 
