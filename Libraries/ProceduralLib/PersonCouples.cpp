@@ -423,7 +423,7 @@ uint16 CPersonCouples::GetWayFrom(uint16 uiDwelling, uint16 uiWho)
 	{
 		return 0;
 	}
-	return mpcWorld->GetDistance(uiWho, sPlace, mpcWorld->IsJob(uiWho) ? mpcWorld->GetPost(mpcWorld->GetPerson(uiWho)->uiPost)->sPlace : mpcWorld->GetCreature(uiWho)->sHome);
+	return mpcWorld->GetDistance(uiWho, sPlace, mpcWorld->GetWork()->IsJob(uiWho) ? mpcWorld->GetWork()->Get(mpcWorld->GetPerson(uiWho)->uiPost)->sPlace : mpcWorld->GetCreature(uiWho)->sHome);
 }
 
 

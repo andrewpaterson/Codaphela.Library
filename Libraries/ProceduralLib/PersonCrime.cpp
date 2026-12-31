@@ -423,7 +423,7 @@ bool CPersonWorld::IsFreeForCrime(uint16 uiWho)
 	{
 		return false;
 	}
-	if (IsAsleep(uiWho) || IsWorking(uiWho) || GetFights()->IsFighting(uiWho) || IsDue(uiWho, 0) || IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (GetHeld(uiWho) != BEHAVIOUR_NONE))
+	if (IsAsleep(uiWho) || GetWork()->IsWorking(uiWho) || GetFights()->IsFighting(uiWho) || GetWork()->IsDue(uiWho, 0) || GetWork()->IsDue(uiWho, CRIME_FREE) || IsBusyWithLaw(uiWho) || (GetHeld(uiWho) != BEHAVIOUR_NONE))
 	{
 		return false;
 	}
@@ -462,7 +462,7 @@ uint8 CPersonWorld::GetProneness(uint16 uiWho)
 	{
 		return 0;
 	}
-	return (uint8)(((eHonest == SS_Second) ? 4 + (bPoor ? 4 : 0) + (IsJob(uiWho) ? 0 : 2) : 1) + ((uiGang != GANG_NONE) ? PRONE_GANG : 0));
+	return (uint8)(((eHonest == SS_Second) ? 4 + (bPoor ? 4 : 0) + (GetWork()->IsJob(uiWho) ? 0 : 2) : 1) + ((uiGang != GANG_NONE) ? PRONE_GANG : 0));
 }
 
 

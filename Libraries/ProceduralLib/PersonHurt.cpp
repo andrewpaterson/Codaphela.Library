@@ -150,7 +150,7 @@ uint8 CPersonHurt::GetCause(uint16 uiWho)
 	{
 		return HB_Illness;
 	}
-	return (uint8)((mpcWorld->IsWorking(uiWho) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_Work)) ? HB_Machine : HB_Fall);
+	return (uint8)((mpcWorld->GetWork()->IsWorking(uiWho) && (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_Work)) ? HB_Machine : HB_Fall);
 }
 
 
@@ -405,7 +405,7 @@ void CPersonHurt::CallHelp(uint16 uiWho)
 // Whether whoever has it goes to those who are badly hurt, wherever they are in their hours.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonHurt::IsMedicsPost(uint16 uiPost) { return (mpcWorld->GetPost(uiPost)->uiTask == PTA_StandReady) && (mpcWorld->GetPost(uiPost)->uiDress != PDR_Enforcer); }
+bool CPersonHurt::IsMedicsPost(uint16 uiPost) { return (mpcWorld->GetWork()->Get(uiPost)->uiTask == PTA_StandReady) && (mpcWorld->GetWork()->Get(uiPost)->uiDress != PDR_Enforcer); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -426,11 +426,11 @@ uint16 CPersonHurt::FindHelper(SHurt* psHurt, bool bMedic)
 
 	uiFound = BEHAVIOUR_NONE;
 	uiSoonest = HELP_FAR + 1;
-	for (ui = 0; ui < mpcWorld->NumPosts(); ui++)
+	for (ui = 0; ui < mpcWorld->GetWork()->Num(); ui++)
 	{
-		psPost = mpcWorld->GetPost(ui);
+		psPost = mpcWorld->GetWork()->Get(ui);
 		bReady = IsMedicsPost(ui);
-		if (!(bReady ? bMedic : (psPost->uiDress == PDR_Police)) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psHurt->uiWho) || !(bReady ? mpcWorld->IsDue(psPost->uiWho, 0) : mpcWorld->IsWorking(psPost->uiWho)) || !MayHelp(psPost->uiWho) || mpcWorld->IsOnCase(psPost->uiWho))
+		if (!(bReady ? bMedic : (psPost->uiDress == PDR_Police)) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psHurt->uiWho) || !(bReady ? mpcWorld->GetWork()->IsDue(psPost->uiWho, 0) : mpcWorld->GetWork()->IsWorking(psPost->uiWho)) || !MayHelp(psPost->uiWho) || mpcWorld->IsOnCase(psPost->uiWho))
 		{
 			continue;
 		}

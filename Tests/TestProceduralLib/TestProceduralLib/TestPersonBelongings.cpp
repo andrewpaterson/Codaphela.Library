@@ -576,7 +576,7 @@ static void TestFoodMoney(void)
 	iUnpaid = 0;
 	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = pWorld->GetHouseholds()->GetNext(uiWho))
 	{
-		iUnpaid += ((pWorld->GetCreature(uiWho)->uiAge != CAG_Old) && !pWorld->IsJob(uiWho)) ? 1 : 0;
+		iUnpaid += ((pWorld->GetCreature(uiWho)->uiAge != CAG_Old) && !pWorld->GetWork()->IsJob(uiWho)) ? 1 : 0;
 	}
 	AssertTrue(iUnpaid > 0);
 	psHousehold->iMoney = 0;
@@ -593,7 +593,7 @@ static void TestFoodMoney(void)
 	AssertInt((iUnpaid - 1) * FOOD_MONEY, pWorld->GetFoodMoney(uiHousehold));
 	pWorld->GetCreature(5)->uiAge = CAG_Grown;
 	pWorld->GetPerson(5)->uiPost = uiPost;
-	AssertInt((iUnpaid - (pWorld->IsJob(5) ? 1 : 0)) * FOOD_MONEY, pWorld->GetFoodMoney(uiHousehold));
+	AssertInt((iUnpaid - (pWorld->GetWork()->IsJob(5) ? 1 : 0)) * FOOD_MONEY, pWorld->GetFoodMoney(uiHousehold));
 	ORoot()->RemoveAll();
 }
 

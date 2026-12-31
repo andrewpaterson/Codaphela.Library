@@ -160,7 +160,7 @@ bool CPersonGangs::MayJoin(uint16 uiWho, uint8)
 	psCreature = mpcWorld->GetCreature(uiWho);
 	psPerson = mpcWorld->GetPerson(uiWho);
 	return (psCreature->uiAge == CAG_Grown) && (psCreature->uiLife == CLF_Well) && (psPerson->uiHousehold != BEHAVIOUR_NONE) && (GetOf(uiWho) == GANG_NONE) && !mpcWorld->GetPrison()->IsIn(uiWho) &&
-		(GetScaleSide(psPerson->uiScales, PSC_Honest) != SS_First) && ((psPerson->uiPost == BEHAVIOUR_NONE) || !IsNeededWork(mpcWorld->GetPost(psPerson->uiPost)->uiDress));
+		(GetScaleSide(psPerson->uiScales, PSC_Honest) != SS_First) && ((psPerson->uiPost == BEHAVIOUR_NONE) || !IsNeededWork(mpcWorld->GetWork()->Get(psPerson->uiPost)->uiDress));
 }
 
 
@@ -204,7 +204,7 @@ bool CPersonGangs::Join(uint16 uiWho, uint8 uiGang)
 //////////////////////////////////////////////////////////////////////////
 void CPersonGangs::PutIn(uint16 uiWho, uint8 uiGang)
 {
-	mpcWorld->LosePost(uiWho);
+	mpcWorld->GetWork()->Lose(uiWho);
 	*mauiGangs.Get(uiWho) = uiGang;
 }
 
@@ -303,7 +303,7 @@ uint16 CPersonGangs::FindRecruit(uint8 uiGang)
 			continue;
 		}
 		iFar = GetFarFrom(uiWho, uiGang);
-		uiScore = 1 + ((iFar < RECRUIT_NEAR) ? RECRUIT_NEAR - iFar : 0) + GetStanding(uiWho) + (mpcWorld->IsJob(uiWho) ? 0 : RECRUIT_IDLE) + ((mpcWorld->GetHouseholdOf(uiWho)->iMoney < RECRUIT_POOR) ? RECRUIT_NEEDS : 0);
+		uiScore = 1 + ((iFar < RECRUIT_NEAR) ? RECRUIT_NEAR - iFar : 0) + GetStanding(uiWho) + (mpcWorld->GetWork()->IsJob(uiWho) ? 0 : RECRUIT_IDLE) + ((mpcWorld->GetHouseholdOf(uiWho)->iMoney < RECRUIT_POOR) ? RECRUIT_NEEDS : 0);
 		if (uiScore > uiBest)
 		{
 			uiBest = uiScore;

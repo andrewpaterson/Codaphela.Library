@@ -41,7 +41,7 @@ static void PassGrief(CPersonTestWorld* pcWorld, uint16 uiWho, uint16 uiMinutes,
 		psSeen->iGrieved += (iTask == PTA_Grieve) ? 1 : 0;
 		psSeen->iFarewell += (iTask == PTA_Farewell) ? 1 : 0;
 		psSeen->iInBlack += ((iTask == PTA_Farewell) && (pcWorld->GetPerson(uiWho)->uiDress == PDR_Mourning)) ? 1 : 0;
-		psSeen->iWorked += pcWorld->IsWorking(uiWho) ? 1 : 0;
+		psSeen->iWorked += pcWorld->GetWork()->IsWorking(uiWho) ? 1 : 0;
 		psSeen->iFlowers += (iTask == PTA_LayFlowers) ? 1 : 0;
 		psSeen->iRemembered += (iTask == PTA_Remember) ? 1 : 0;
 	}
@@ -150,17 +150,17 @@ static void TestHearingAtWork(void)
 	int32					i;
 
 	pWorld = MakePersonTestWorld(3);
-	for (i = 0; (i < MINUTES_IN_DAY) && !pWorld->IsWorking(0); i++)
+	for (i = 0; (i < MINUTES_IN_DAY) && !pWorld->GetWork()->IsWorking(0); i++)
 	{
 		pWorld->Pass(1);
 	}
-	AssertTrue(pWorld->IsWorking(0));
+	AssertTrue(pWorld->GetWork()->IsWorking(0));
 	pWorld->GetGrief()->Add(0, 1, BEHAVIOUR_NONE, SO_Partner);
 	pWorld->Pass(1);
 	AssertTrue(pWorld->GetGrief()->StaysHome(0));
 	for (i = 0; i < MINUTES_IN_DAY; i++)
 	{
-		AssertFalse(pWorld->IsWorking(0));
+		AssertFalse(pWorld->GetWork()->IsWorking(0));
 		pWorld->Pass(1);
 	}
 	pWorld = NULL;

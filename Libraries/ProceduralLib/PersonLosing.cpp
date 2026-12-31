@@ -158,7 +158,7 @@ void CPersonLosing::PassLosing(void)
 	uint32	uiWho;
 
 	uiWho = HashMix32((uint32)mpcWorld->GetDay() * MINUTES_IN_DAY + mpcWorld->GetMinuteOfDay() + mpcWorld->NumWhos()) % LOSE_MINUTES;
-	if ((uiWho < mpcWorld->NumWhos()) && (mpcWorld->GetCreature((uint16)uiWho)->uiAge >= CAG_Teen) && !mpcWorld->IsAsleep((uint16)uiWho) && !mpcWorld->IsAtPost((uint16)uiWho))
+	if ((uiWho < mpcWorld->NumWhos()) && (mpcWorld->GetCreature((uint16)uiWho)->uiAge >= CAG_Teen) && !mpcWorld->IsAsleep((uint16)uiWho) && !mpcWorld->GetWork()->IsAtPost((uint16)uiWho))
 	{
 		Lose((uint16)uiWho);
 	}

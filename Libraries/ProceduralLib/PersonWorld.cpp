@@ -121,7 +121,6 @@ void CPersonWorld::Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CI
 	{
 		masPeople.Get(ui)->Init();
 	}
-	masPosts.Init();
 	masCases.Init();
 	masDead.Init();
 	masCrimes.Init();
@@ -158,6 +157,7 @@ void CPersonWorld::NewTopics(void)
 	mpcCouples = (mpcCouples == NULL) ? NewMalloc<CPersonCouples>() : mpcCouples;
 	mpcBelongings = (mpcBelongings == NULL) ? NewMalloc<CPersonBelongings>() : mpcBelongings;
 	mpcWeapons = (mpcWeapons == NULL) ? NewMalloc<CPersonWeapons>() : mpcWeapons;
+	mpcWork = (mpcWork == NULL) ? NewMalloc<CPersonWork>() : mpcWork;
 }
 
 
@@ -181,6 +181,7 @@ void CPersonWorld::MakeTopics(void)
 	mpcCouples->Init(this);
 	mpcBelongings->Init(this);
 	mpcWeapons->Init(this);
+	mpcWork->Init(this);
 }
 
 
@@ -191,6 +192,7 @@ void CPersonWorld::MakeTopics(void)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::KillTopics(void)
 {
+	SafeKill(mpcWork);
 	SafeKill(mpcWeapons);
 	SafeKill(mpcBelongings);
 	SafeKill(mpcCouples);
@@ -223,6 +225,7 @@ bool CPersonWorld::WriteTopics(CFileWriter* pcFile)
 	ReturnOnFalse(mpcGrief->Write(pcFile));
 	ReturnOnFalse(mpcLosing->Write(pcFile));
 	ReturnOnFalse(mpcCouples->Write(pcFile));
+	ReturnOnFalse(mpcWork->Write(pcFile));
 	return true;
 }
 
@@ -244,6 +247,7 @@ bool CPersonWorld::ReadTopics(CFileReader* pcFile)
 	ReturnOnFalse(mpcGrief->Read(pcFile));
 	ReturnOnFalse(mpcLosing->Read(pcFile));
 	ReturnOnFalse(mpcCouples->Read(pcFile));
+	ReturnOnFalse(mpcWork->Read(pcFile));
 	return true;
 }
 
@@ -257,7 +261,6 @@ void CPersonWorld::Class(void)
 	CCreatureWorld::Class();
 
 	U_Unknown(CArrayTemplate<SPerson>, masPeople);
-	U_Unknown(CArrayTemplate<SPost>, masPosts);
 	U_Unknown(CArrayTemplate<SCase>, masCases);
 	U_Unknown(CArrayTemplate<SDead>, masDead);
 	U_Unknown(CArrayTemplate<SCrime>, masCrimes);
@@ -279,6 +282,7 @@ void CPersonWorld::Class(void)
 	U_Pointer(mpcCouples);
 	U_Pointer(mpcBelongings);
 	U_Pointer(mpcWeapons);
+	U_Pointer(mpcWork);
 	M_Pointer(mpHouseholds);
 }
 
@@ -299,7 +303,6 @@ void CPersonWorld::Free(void)
 	masCrimes.Kill();
 	masDead.Kill();
 	masCases.Kill();
-	masPosts.Kill();
 	masPeople.Kill();
 	CCreatureWorld::Free();
 }
@@ -314,7 +317,6 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(CCreatureWorld::Save(pcFile));
 	ReturnOnFalse(WriteTopics(pcFile));
 	ReturnOnFalse(masPeople.Write(pcFile));
-	ReturnOnFalse(masPosts.Write(pcFile));
 	ReturnOnFalse(masCases.Write(pcFile));
 	ReturnOnFalse(masCrimes.Write(pcFile) && masRobbed.Write(pcFile) && masRecords.Write(pcFile) && masStolen.Write(pcFile) && mauiCrimesDue.Write(pcFile));
 	ReturnOnFalse(masJobs.Write(pcFile));
@@ -332,7 +334,6 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
 	ReturnOnFalse(ReadTopics(pcFile));
 	ReturnOnFalse(masPeople.Read(pcFile));
-	ReturnOnFalse(masPosts.Read(pcFile));
 	ReturnOnFalse(masCases.Read(pcFile));
 	ReturnOnFalse(masCrimes.Read(pcFile) && masRobbed.Read(pcFile) && masRecords.Read(pcFile) && masStolen.Read(pcFile) && mauiCrimesDue.Read(pcFile));
 	ReturnOnFalse(masJobs.Read(pcFile));
@@ -350,6 +351,7 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 SPerson* CPersonWorld::GetPerson(uint16 uiWho) { return masPeople.Get(uiWho); }
 CHouseholds* CPersonWorld::GetHouseholds(void) { return &mpHouseholds; }
+CPersonWork* CPersonWorld::GetWork(void) { return mpcWork; }
 CPersonWeapons* CPersonWorld::GetWeapons(void) { return mpcWeapons; }
 CPersonBelongings* CPersonWorld::GetBelongings(void) { return mpcBelongings; }
 CPersonCouples* CPersonWorld::GetCouples(void) { return mpcCouples; }
@@ -363,10 +365,6 @@ CPersonInquiries* CPersonWorld::GetInquiries(void) { return mpcInquiries; }
 CPersonLending* CPersonWorld::GetLending(void) { return mpcLending; }
 CPersonHurt* CPersonWorld::GetHurt(void) { return mpcHurt; }
 SHousehold* CPersonWorld::GetHouseholdOf(uint16 uiWho) { return mpHouseholds->Get(GetPerson(uiWho)->uiHousehold); }
-SPost* CPersonWorld::GetPost(uint16 uiPost) { return masPosts.Get(uiPost); }
-uint16 CPersonWorld::NumPosts(void) { return (uint16)masPosts.NumElements(); }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The rest of what they're like, and their habits.
@@ -588,7 +586,7 @@ int32 CPersonWorld::GetFoodMoney(uint16 uiHousehold)
 	iFood = 0;
 	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		iFood += ((GetCreature(uiWho)->uiAge == CAG_Old) || IsJob(uiWho) || GetPrison()->IsIn(uiWho)) ? 0 : FOOD_MONEY;
+		iFood += ((GetCreature(uiWho)->uiAge == CAG_Old) || GetWork()->IsJob(uiWho) || GetPrison()->IsIn(uiWho)) ? 0 : FOOD_MONEY;
 	}
 	return iFood;
 }
@@ -766,7 +764,7 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 		GetCreature(uiWho)->auiLevels[CN_Tiredness] = LowerNeed(GetCreature(uiWho)->auiLevels[CN_Tiredness], 1);
 	}
 	GetGrief()->LeaveToGrieve(uiWho);
-	if (IsWorking(uiWho) || (IsJob(uiWho) && ((GetCreature(uiWho)->uiUnwell != 0) || GetGrief()->StaysHome(uiWho))))
+	if (GetWork()->IsWorking(uiWho) || (GetWork()->IsJob(uiWho) && ((GetCreature(uiWho)->uiUnwell != 0) || GetGrief()->StaysHome(uiWho))))
 	{
 		GetPerson(uiWho)->uiAtPost = muiNow;		//Nobody counts it against them that they're ill or grieving.
 	}
@@ -776,7 +774,7 @@ void CPersonWorld::PassMinute(uint16 uiWho)
 	}
 	if (muiMinute == uiWho % MINUTES_IN_DAY)
 	{
-		PassDay(uiWho);
+		GetWork()->PassDay(uiWho);
 		GetCouples()->PassCouple(uiWho);
 		if ((muiDay + uiWho) % DAYS_IN_WEEK == 0)
 		{
@@ -850,8 +848,8 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindCrimeWant(uiWho, psWant);
 	FindJobWant(uiWho, psWant);
 	FindTrouble(uiWho, psWant);
-	FindDuty(uiWho, psWant);
-	FindWork(uiWho, psWant);
+	GetWork()->FindDuty(uiWho, psWant);
+	GetWork()->FindWant(uiWho, psWant);
 	FindChild(uiWho, psWant);
 	FindChore(uiWho, psWant);
 	FindHabit(uiWho, psWant);
@@ -875,7 +873,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 		psWant->uiTask = (uint16)((uiBed != ITEM_NONE) ? (uint16)PTA_RestInBed : ((Random(0, 2) != 0) ? (uint16)PTA_SitAbout : (uint16)CTA_Linger));
 		psWant->uiOffer = uiBed;
 	}
-	else if ((psWant->uiTask == CTA_Doze) && IsWorking(uiWho))
+	else if ((psWant->uiTask == CTA_Doze) && GetWork()->IsWorking(uiWho))
 	{
 		psWant->uiTask = PTA_NapAtPost;
 	}
@@ -898,14 +896,14 @@ bool CPersonWorld::IsOtherFreer(uint16 uiWho)
 	SHousehold*	psHousehold;
 	uint16		uiOther;
 
-	if (!IsDue(uiWho, 0) && !IsDue(uiWho, DUE_SOON))
+	if (!GetWork()->IsDue(uiWho, 0) && !GetWork()->IsDue(uiWho, DUE_SOON))
 	{
 		return false;
 	}
 	psHousehold = GetHouseholdOf(uiWho);
 	for (uiOther = psHousehold->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
 	{
-		if ((uiOther != uiWho) && (GetCreature(uiOther)->uiAge >= CAG_Grown) && (GetCreature(uiOther)->uiUnwell == 0) && !IsDue(uiOther, 0) && !IsDue(uiOther, DUE_SOON))
+		if ((uiOther != uiWho) && (GetCreature(uiOther)->uiAge >= CAG_Grown) && (GetCreature(uiOther)->uiUnwell == 0) && !GetWork()->IsDue(uiOther, 0) && !GetWork()->IsDue(uiOther, DUE_SOON))
 		{
 			return true;
 		}
@@ -941,14 +939,14 @@ void CPersonWorld::FindChild(uint16 uiWho, SWant* psWant)
 		{
 			continue;
 		}
-		if ((mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study) && !IsAtPost(uiChild) && IsHome(uiChild) && IsHome(uiWho) && !IsWorkTask(mpSteps->Get(uiWho)->sWant.uiTask))
+		if ((mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study) && !GetWork()->IsAtPost(uiChild) && IsHome(uiChild) && IsHome(uiWho) && !IsWorkTask(mpSteps->Get(uiWho)->sWant.uiTask))
 		{
 			WantChore(uiWho, PCH_Escort, PTA_Escort, SCHOOL_STRENGTH + 20, uiChild, psWant);
 		}
-		else if (IsAtPost(uiChild) && (mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study))
+		else if (GetWork()->IsAtPost(uiChild) && (mpSteps->Get(uiChild)->sWant.uiTask == PTA_Study))
 		{
 			uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPlace(uiChild));
-			if (!IsDue(uiChild, (uint16)(uiTravel + FETCH_SOONER)))
+			if (!GetWork()->IsDue(uiChild, (uint16)(uiTravel + FETCH_SOONER)))
 			{
 				WantChore(uiWho, PCH_Fetch, PTA_Fetch, SCHOOL_STRENGTH, uiChild, psWant);
 			}
@@ -970,7 +968,7 @@ bool CPersonWorld::IsAnyoneHome(uint16 uiHousehold)
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		if ((GetCreature(uiWho)->uiAge >= CAG_Grown) && (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0)))
+		if ((GetCreature(uiWho)->uiAge >= CAG_Grown) && (!GetWork()->IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0)))
 		{
 			return true;
 		}
@@ -1017,15 +1015,15 @@ void CPersonWorld::FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant)
 	{
 		return;
 	}
-	uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPost(GetPerson(uiBaby)->uiPost)->sPlace);
-	if (IsAtPost(uiBaby))
+	uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetWork()->Get(GetPerson(uiBaby)->uiPost)->sPlace);
+	if (GetWork()->IsAtPost(uiBaby))
 	{
-		if (!IsDue(uiBaby, (uint16)(uiTravel + FETCH_SOONER)))
+		if (!GetWork()->IsDue(uiBaby, (uint16)(uiTravel + FETCH_SOONER)))
 		{
 			WantChore(uiWho, PCH_Fetch, PTA_FetchBaby, SCHOOL_STRENGTH + 20, uiBaby, psWant);
 		}
 	}
-	else if (IsHome(uiBaby) && IsHome(uiWho) && IsDue(uiBaby, (uint16)(uiTravel + FETCH_SOONER)) && !IsAnyoneHome(GetPerson(uiWho)->uiHousehold))
+	else if (IsHome(uiBaby) && IsHome(uiWho) && GetWork()->IsDue(uiBaby, (uint16)(uiTravel + FETCH_SOONER)) && !IsAnyoneHome(GetPerson(uiWho)->uiHousehold))
 	{
 		sWant.Init(PTA_TakeBaby, BABY_STRENGTH, ITEM_NONE, BL_Duty, PDU_Chore + PCH_Escort, uiBaby);		//Whoever takes another child to school has claimed that chore, and it isn't this.
 		KeepStronger(psWant, &sWant);
@@ -1078,7 +1076,7 @@ void CPersonWorld::SetDown(uint16 uiWho)
 
 	uiThem = GetThem(uiWho);
 	psThem = GetCreature(uiThem);
-	if ((GetPerson(uiThem)->uiPost != BEHAVIOUR_NONE) && GetPlace(uiWho).Is(GetPost(GetPerson(uiThem)->uiPost)->sPlace))
+	if ((GetPerson(uiThem)->uiPost != BEHAVIOUR_NONE) && GetPlace(uiWho).Is(GetWork()->Get(GetPerson(uiThem)->uiPost)->sPlace))
 	{
 		SetPlace(uiThem, GetPlace(uiWho));
 		PayFor(uiWho, NURSERY_PRICE);
@@ -1219,10 +1217,10 @@ void CPersonWorld::DressFirst(uint16 uiWho, SWant* psWant)
 		return;
 	}
 	bPost = IsWorkTask(psWant->uiTask) || (psWant->uiTask == PTA_Study);
-	bPost = bPost || (((psWant->uiTask == PTA_Escort) || (psWant->uiTask == PTA_TakeBaby)) && IsDue(uiWho, DUE_SOON));	//They go on from there.
+	bPost = bPost || (((psWant->uiTask == PTA_Escort) || (psWant->uiTask == PTA_TakeBaby)) && GetWork()->IsDue(uiWho, DUE_SOON));	//They go on from there.
 	if (bPost)
 	{
-		uiFor = GetPost(psPerson->uiPost)->uiDress;
+		uiFor = GetWork()->Get(psPerson->uiPost)->uiDress;
 	}
 	else
 	{
@@ -1252,7 +1250,7 @@ bool CPersonWorld::MayTake(uint16 uiWho, uint32 uiOffer)
 	SOffer*	psOffer;
 
 	psOffer = mpOffers->Get(uiOffer);
-	if (!IsTaskForAge(psOffer->uiTask, GetCreature(uiWho)->uiAge) || !HasTimeFor(uiWho, uiOffer))
+	if (!IsTaskForAge(psOffer->uiTask, GetCreature(uiWho)->uiAge) || !GetWork()->HasTimeFor(uiWho, uiOffer))
 	{
 		return false;
 	}
@@ -1364,7 +1362,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		{
 			return false;
 		}
-		psAt->sPlace = GetPost(GetPerson(uiWho)->uiPost)->sPlace;
+		psAt->sPlace = GetWork()->Get(GetPerson(uiWho)->uiPost)->sPlace;
 		return true;
 	case PAT_TheirPost:
 		uiThem = GetThem(uiWho);
@@ -1372,7 +1370,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 		{
 			return false;
 		}
-		psAt->sPlace = GetPost(GetPerson(uiThem)->uiPost)->sPlace;
+		psAt->sPlace = GetWork()->Get(GetPerson(uiThem)->uiPost)->sPlace;
 		return true;
 	case PAT_Litter:
 		psAt->sPlace = GetHouseholdOf(uiWho)->sLitter;
@@ -1486,13 +1484,13 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_Dress:
 		return DressFor(uiWho, (psStep->uiState == PDR_Street) ? GetStreetDress(uiWho) : psStep->uiState);
 	case PAC_DressForPost:
-		return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && DressFor(uiWho, GetPost(GetPerson(uiWho)->uiPost)->uiDress);
+		return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && DressFor(uiWho, GetWork()->Get(GetPerson(uiWho)->uiPost)->uiDress);
 	case PAC_Pay:
 		return (uiOffer != ITEM_NONE) && PayFor(uiWho, GetPriceFor(uiWho, uiOffer));
 	case PAC_ClockOn:
-		return ClockOn(uiWho);
+		return GetWork()->ClockOn(uiWho);
 	case PAC_AskForWork:
-		return AskForWork(uiWho);
+		return GetWork()->AskFor(uiWho);
 	case PAC_Serve:
 		mpItems->AddCarried(PIT_Food, FOOD_COOKED, uiWho);
 		return true;
@@ -1661,7 +1659,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	}
 	if (uiTask == PTA_Fetch)
 	{
-		return !IsAtPost(GetThem(uiWho)) || (mpSteps->Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);
+		return !GetWork()->IsAtPost(GetThem(uiWho)) || (mpSteps->Get(GetThem(uiWho))->sWant.uiTask != PTA_Study);
 	}
 	if ((uiTask == PTA_GiveAid) || (uiTask == PTA_StandBy) || (uiTask == PTA_Mourn))
 	{
@@ -1675,7 +1673,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	{
 		return GetHurt()->IsSeenOff(uiWho);
 	}
-	if ((uiTask == PTA_GoToBed) && IsTimeToRise(uiWho))
+	if ((uiTask == PTA_GoToBed) && GetWork()->IsTimeToRise(uiWho))
 	{
 		return true;
 	}
@@ -1683,7 +1681,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 	{
 		return CCreatureWorld::IsEnough(uiWho, psStep, uiOffer);
 	}
-	if (IsDue(uiWho, 0) || IsDue(uiWho, EARLY_MOST))
+	if (GetWork()->IsDue(uiWho, 0) || GetWork()->IsDue(uiWho, EARLY_MOST))
 	{
 		return false;
 	}
@@ -1699,7 +1697,7 @@ bool CPersonWorld::IsEnough(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 			return true;
 		}
 	}
-	return !IsDue(uiWho, (uint16)(MINUTES_IN_DAY - FETCH_LATER));
+	return !GetWork()->IsDue(uiWho, (uint16)(MINUTES_IN_DAY - FETCH_LATER));
 }
 
 
@@ -1954,7 +1952,7 @@ void CPersonWorld::MoneyMoved(uint16, uint16, int32, EMoneyWith)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::EatLunch(uint16 uiWho)
 {
-	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, GetLunchPrice(uiWho), MW_Shops))
+	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, GetWork()->GetLunchPrice(uiWho), MW_Shops))
 	{
 		Meet(uiWho, CN_Hunger, LUNCH_FILLS);
 	}
@@ -2479,3 +2477,35 @@ bool CPersonWorld::MayTakeFright(uint16) { return true; }
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsWithChild(uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those who have to be up early for work go to bed early the night before.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsNight(uint16 uiWho) { return CCreatureWorld::IsNight(uiWho) || GetWork()->IsEarlyNight(uiWho); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's one where they live.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::HasBaby(uint16 uiWho)
+{
+	uint16	uiThem;
+
+	if (GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE)
+	{
+		return false;
+	}
+	for (uiThem = GetHouseholdOf(uiWho)->uiFirst; uiThem != BEHAVIOUR_NONE; uiThem = mpHouseholds->GetNext(uiThem))
+	{
+		if (GetCreature(uiThem)->uiAge == CAG_Baby)
+		{
+			return true;
+		}
+	}
+	return false;
+}

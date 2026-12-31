@@ -499,9 +499,9 @@ void CPersonWorld::DressForDuty(uint16 uiWho)
 	SPerson*	psPerson;
 
 	psPerson = GetPerson(uiWho);
-	if ((psPerson->uiPost != BEHAVIOUR_NONE) && (psPerson->uiDress != GetPost(psPerson->uiPost)->uiDress))
+	if ((psPerson->uiPost != BEHAVIOUR_NONE) && (psPerson->uiDress != GetWork()->Get(psPerson->uiPost)->uiDress))
 	{
-		DressFor(uiWho, GetPost(psPerson->uiPost)->uiDress);
+		DressFor(uiWho, GetWork()->Get(psPerson->uiPost)->uiDress);
 	}
 }
 
@@ -521,10 +521,10 @@ uint16 CPersonWorld::FindEnforcer(SCase* psCase)
 
 	uiFound = BEHAVIOUR_NONE;
 	uiNearest = CALLED_FAR + 1;
-	for (ui = 0; ui < NumPosts(); ui++)
+	for (ui = 0; ui < GetWork()->Num(); ui++)
 	{
-		psPost = GetPost(ui);
-		if ((psPost->uiDress != PDR_Enforcer) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !IsWorking(psPost->uiWho) || (FindStandOf(psPost->uiWho) != NULL) || IsOnCase(psPost->uiWho))
+		psPost = GetWork()->Get(ui);
+		if ((psPost->uiDress != PDR_Enforcer) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !GetWork()->IsWorking(psPost->uiWho) || (FindStandOf(psPost->uiWho) != NULL) || IsOnCase(psPost->uiWho))
 		{
 			continue;
 		}

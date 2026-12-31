@@ -70,8 +70,8 @@ static void TestInPrison(void)
 	pWorld->mbPrison = true;
 	pWorld->SetTime(1, 10 * 60);
 	sPlace.Init(TEST_WORK_ALONG, 0);
-	uiPost = pWorld->AddPost(sPlace, &sWork, 100, PDR_Work, 0);
-	pWorld->GivePost(PRISON_WHO, uiPost);
+	uiPost = pWorld->GetWork()->Add(sPlace, &sWork, 100, PDR_Work, 0);
+	pWorld->GetWork()->Give(PRISON_WHO, uiPost);
 	pWorld->AddReport(PRISON_WHO, PRISON_FATHER, CK_Burglary, PRISON_FATHER);
 	AssertInt(1, pWorld->NumCases());
 	pWorld->GetCase(0)->uiState = CS_Sent;
@@ -139,7 +139,7 @@ static void TestFetchedToPrison(void)
 	pWorld->mbCell = true;
 	pWorld->mbPrisonFar = true;
 	pWorld->SetTime(1, 10 * 60);
-	pWorld->GivePost(PRISON_FRIEND, BEHAVIOUR_NONE);
+	pWorld->GetWork()->Give(PRISON_FRIEND, BEHAVIOUR_NONE);
 	pWorld->AddReport(PRISON_WHO, PRISON_FATHER, CK_Burglary, PRISON_FATHER);
 	psCase = pWorld->GetCase(0);
 	psCase->uiState = CS_Sent;
@@ -184,7 +184,7 @@ static void TestVisited(void)
 
 	pWorld = MakePersonTestWorld(3);
 	pWorld->SetTime(5, 7 * 60);
-	pWorld->GivePost(PRISON_FRIEND, BEHAVIOUR_NONE);
+	pWorld->GetWork()->Give(PRISON_FRIEND, BEHAVIOUR_NONE);
 	pWorld->GetTies()->Add(PRISON_WHO, PRISON_FRIEND, PTI_Friend, 50, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(PRISON_FRIEND, PRISON_WHO, PTI_Friend, 50, CTR_TimeTogether, 0);
 	PutInside(&pWorld, PRISON_WHO, 12);

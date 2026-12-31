@@ -114,10 +114,10 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 		}
 	}
 	sPlace.Init(TEST_WORK_ALONG, 0);
-	GivePost(0, AddPost(sPlace, &sWork, 160, PDR_Work, 0));
-	GivePost(5, AddPost(sPlace, &sWork, 90, PDR_Office, 0));
+	GetWork()->Give(0, GetWork()->Add(sPlace, &sWork, 160, PDR_Work, 0));
+	GetWork()->Give(5, GetWork()->Add(sPlace, &sWork, 90, PDR_Office, 0));
 	sPlace.Init(TEST_SCHOOL_ALONG, 0);
-	GivePost(2, AddPost(sPlace, &sSchool, 0, PDR_Office, 0));
+	GetWork()->Give(2, GetWork()->Add(sPlace, &sSchool, 0, PDR_Office, 0));
 	PostInit();
 }
 
@@ -130,6 +130,7 @@ void CPersonTestWorld::NewTopics(void)
 {
 	mpcHurt = NewMalloc<CPersonTestHurt>();
 	mpcGrief = NewMalloc<CPersonTestGrief>();
+	mpcWork = NewMalloc<CPersonTestWork>();
 	CPersonWorld::NewTopics();
 }
 
@@ -273,7 +274,7 @@ bool CPersonTestWorld::IsHome(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonTestWorld::LookAround(uint16 uiWho, CChooser* pcChooser)
 {
-	if (mbServed || !IsDue(uiWho, 0) || (GetDistance(uiWho, GetPlace(uiWho), GetPost(GetPerson(uiWho)->uiPost)->sPlace) > TEST_HOME_WIDTH))
+	if (mbServed || !GetWork()->IsDue(uiWho, 0) || (GetDistance(uiWho, GetPlace(uiWho), GetWork()->Get(GetPerson(uiWho)->uiPost)->sPlace) > TEST_HOME_WIDTH))
 	{
 		CPersonWorld::LookAround(uiWho, pcChooser);
 	}
@@ -361,7 +362,7 @@ uint16 CPersonTestWorld::GetPrice(uint32 uiOffer)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestWorld::IsServed(uint16 uiWho)
 {
-	return mbServed && IsAtPost(uiWho);
+	return mbServed && GetWork()->IsAtPost(uiWho);
 }
 
 
@@ -394,9 +395,9 @@ bool CPersonTestWorld::DressFor(uint16 uiWho, uint8 uiDress)
 // By day.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPersonTestWorld::FindWorkOffice(uint16 uiWho)
+uint32 CPersonTestWork::FindOffice(uint16 uiWho)
 {
-	return ((muiMinute > 9 * 60) && (muiMinute < 16 * 60)) ? muiOffice : ITEM_NONE;
+	return ((mpcWorld->GetMinuteOfDay() > 9 * 60) && (mpcWorld->GetMinuteOfDay() < 16 * 60)) ? ((CPersonTestWorld*)mpcWorld)->muiOffice : ITEM_NONE;
 }
 
 
@@ -405,7 +406,7 @@ uint32 CPersonTestWorld::FindWorkOffice(uint16 uiWho)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonTestWorld::IsWorkOfficeNear(uint16 uiWho) { return mbOfficeNear; }
+bool CPersonTestWork::IsOfficeNear(uint16 uiWho) { return ((CPersonTestWorld*)mpcWorld)->mbOfficeNear; }
 
 
 //////////////////////////////////////////////////////////////////////////

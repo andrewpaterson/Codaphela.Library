@@ -560,10 +560,10 @@ uint16 CPersonWorld::FindOfficer(SCase* psCase)
 
 	uiFound = BEHAVIOUR_NONE;
 	uiNearest = (uint16)((IsViolentCase(psCase) ? OFFICER_FAR_VIOLENT : OFFICER_FAR) + 1);
-	for (ui = 0; ui < NumPosts(); ui++)
+	for (ui = 0; ui < GetWork()->Num(); ui++)
 	{
-		psPost = GetPost(ui);
-		if ((psPost->uiDress != PDR_Police) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !IsWorking(psPost->uiWho))
+		psPost = GetWork()->Get(ui);
+		if ((psPost->uiDress != PDR_Police) || (psPost->uiWho == BEHAVIOUR_NONE) || (psPost->uiWho == psCase->uiWho) || !GetWork()->IsWorking(psPost->uiWho))
 		{
 			continue;
 		}

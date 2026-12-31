@@ -422,10 +422,10 @@ uint16 CPersonFights::FindParter(uint16 uiWho, uint16 uiOther)
 
 	auiWhos[0] = uiWho;
 	auiWhos[1] = uiOther;
-	for (ui = 0; ui < mpcWorld->NumPosts(); ui++)
+	for (ui = 0; ui < mpcWorld->GetWork()->Num(); ui++)
 	{
-		uiBy = mpcWorld->GetPost(ui)->uiWho;
-		if ((mpcWorld->GetPost(ui)->uiDress != PDR_Police) || (uiBy == BEHAVIOUR_NONE) || !mpcWorld->IsWorking(uiBy) || !mpcWorld->MayFight(uiBy) || IsArrestTask(mpcWorld->GetSteps()->Get(uiBy)->sWant.uiTask))
+		uiBy = mpcWorld->GetWork()->Get(ui)->uiWho;
+		if ((mpcWorld->GetWork()->Get(ui)->uiDress != PDR_Police) || (uiBy == BEHAVIOUR_NONE) || !mpcWorld->GetWork()->IsWorking(uiBy) || !mpcWorld->MayFight(uiBy) || IsArrestTask(mpcWorld->GetSteps()->Get(uiBy)->sWant.uiTask))
 		{
 			continue;
 		}

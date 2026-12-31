@@ -106,7 +106,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	size	ui;
 
 	HasLeft(uiWho, FindHeir(uiWho));
-	LosePost(uiWho);
+	GetWork()->Lose(uiWho);
 	for (ui = 0; ui < TIES_EACH; ui++)
 	{
 		SettleDebts(mpTies->Get(uiWho, (uint8)ui), uiWho);
@@ -567,7 +567,7 @@ void CPersonWorld::GoForGood(uint16 uiWho)
 	if (GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE)
 	{
 		HasLeft(uiWho, BEHAVIOUR_NONE);
-		LosePost(uiWho);
+		GetWork()->Lose(uiWho);
 		GetCouples()->ForgetMove(uiWho);
 		mpHouseholds->SetPocket(uiWho, 0);
 		mpHouseholds->Leave(GetPerson(uiWho)->uiHousehold, uiWho, muiNow);

@@ -49,17 +49,17 @@ static Ptr<CPersonTestWorld> MakeLawWorld(uint32 uiSeed, uint8 uiWeapon, bool bE
 	pWorld->GetHouseholdOf(LAW_SUSPECT)->iMoney = 5000;
 	pWorld->GetPerson(1)->uiScales = 0;		//Honest.
 	sPlace.Init(LAW_STATION, 0);
-	uiPost = pWorld->AddPost(sPlace, &sAlways, 100, PDR_Police, 0);
-	pWorld->GetPost(uiPost)->uiTask = PTA_Patrol;
-	pWorld->GivePost(LAW_OFFICER, uiPost);
+	uiPost = pWorld->GetWork()->Add(sPlace, &sAlways, 100, PDR_Police, 0);
+	pWorld->GetWork()->Get(uiPost)->uiTask = PTA_Patrol;
+	pWorld->GetWork()->Give(LAW_OFFICER, uiPost);
 	pWorld->GetPerson(LAW_OFFICER)->uiDress = PDR_Police;
 	pWorld->SetPlace(LAW_OFFICER, sPlace);
 	AssertTrue(BeginTask(&pWorld, LAW_OFFICER, PTA_Patrol, ITEM_NONE));
 	if (bEnforcer)
 	{
-		uiPost = pWorld->AddPost(sPlace, &sAlways, 100, PDR_Enforcer, 0);
-		pWorld->GetPost(uiPost)->uiTask = PTA_StandReady;
-		pWorld->GivePost(LAW_ENFORCER, uiPost);
+		uiPost = pWorld->GetWork()->Add(sPlace, &sAlways, 100, PDR_Enforcer, 0);
+		pWorld->GetWork()->Get(uiPost)->uiTask = PTA_StandReady;
+		pWorld->GetWork()->Give(LAW_ENFORCER, uiPost);
 		pWorld->GetPerson(LAW_ENFORCER)->uiDress = PDR_Enforcer;
 		pWorld->SetPlace(LAW_ENFORCER, sPlace);
 		AssertTrue(BeginTask(&pWorld, LAW_ENFORCER, PTA_StandReady, ITEM_NONE));

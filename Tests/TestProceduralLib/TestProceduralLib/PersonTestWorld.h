@@ -34,6 +34,15 @@ protected:
 };
 
 
+//Work's asked for where the test says, in the hours that it's open.
+class CPersonTestWork : public CPersonWork
+{
+protected:
+	uint32	FindOffice(uint16 uiWho) override;
+	bool	IsOfficeNear(uint16 uiWho) override;
+};
+
+
 //Whoever has died rests where the test says.
 class CPersonTestGrief : public CPersonGrief
 {
@@ -93,8 +102,6 @@ public:
 	bool	IsServed(uint16 uiWho) override;
 	bool	DressFor(uint16 uiWho, uint8 uiDress) override;
 	void	Settle(uint16 uiHousehold) override;
-	uint32	FindWorkOffice(uint16 uiWho) override;
-	bool	IsWorkOfficeNear(uint16 uiWho) override;
 	uint32	FindOffer(uint16 uiWho, uint16 uiTask) override;
 	uint16	FindCompanion(uint16 uiWho) override;
 	bool	FindCell(uint16 uiWho, SPlace* psDest, bool bPrison) override;
@@ -129,16 +136,12 @@ public:
 	uint32	AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount);
 
 	using CPersonWorld::FindHabit;
-	using CPersonWorld::IsTimeToRise;
-	using CPersonWorld::HasTimeFor;
-	using CPersonWorld::PassDay;
 	using CPersonWorld::FindTrouble;
 	using CPersonWorld::FindPolice;
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::FindBank;
 	using CPersonWorld::FindCar;
-	using CPersonWorld::IsNeededAtHome;
 	using CPersonWorld::PayDebt;
 	using CPersonWorld::MoveNearer;
 	using CPersonWorld::MoveHome;
@@ -148,9 +151,6 @@ public:
 	using CPersonWorld::Buy;
 	using CPersonWorld::Borrow;
 	using CPersonWorld::Repay;
-	using CPersonWorld::IsJob;
-	using CPersonWorld::GetToBeReady;
-	using CPersonWorld::LookNearer;
 	using CPersonWorld::FindHeir;
 	using CPersonWorld::PassCrimes;
 	using CPersonWorld::IsCrimeDue;

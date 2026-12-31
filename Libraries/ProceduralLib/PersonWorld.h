@@ -36,6 +36,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonPrison.h"
 #include "PersonTasks.h"
 #include "PersonWeapons.h"
+#include "PersonWork.h"
 
 
 //What else a person is like, as a creature's scales are.
@@ -223,23 +224,6 @@ DATA_OF_FIXED_WIDTH(SPerson, 20);
 #define POST_MARKS_MOST		4			//As many as this and it isn't theirs any more.
 #define POST_MARKS_NEW		0xff		//They haven't been there yet.
 #define POST_NO_WORKPLACE	0xffff
-
-
-//A place at work or at school.
-struct SPost
-{
-	SPlace			sPlace;
-	STimetableEntry	sHours;
-	uint16			uiWho;			//BEHAVIOUR_NONE for one that's empty.
-	uint16			uiWage;			//A day.  0 at school.
-	uint16			uiWorkplace;	//Those of one are filled from the rank below.  POST_NO_WORKPLACE for none.
-	uint8			uiDress;		//EPersonDress.
-	uint8			uiRank;			//0 for the lowest.
-	uint8			uiTask;			//What's done there, an EPersonTask.
-	uint8			uiMarks;		//Against whoever has it.
-};
-
-DATA_OF_FIXED_WIDTH(SPost, 24);
 
 
 //What somebody's done that they could be taken up for.
@@ -551,7 +535,6 @@ CONSTRUCTABLE(CPersonWorld);
 DESTRUCTABLE(CPersonWorld);
 protected:
 	CArrayTemplate<SPerson>		masPeople;
-	CArrayTemplate<SPost>		masPosts;
 	CArrayTemplate<SCase>		masCases;
 	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
 	CArrayTemplate<SCrime>		masCrimes;
@@ -574,6 +557,7 @@ protected:
 	CPersonCouples*				mpcCouples;
 	CPersonBelongings*			mpcBelongings;
 	CPersonWeapons*				mpcWeapons;
+	CPersonWork*				mpcWork;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -597,6 +581,7 @@ public:
 	CPersonCouples*		GetCouples(void);
 	CPersonBelongings*	GetBelongings(void);
 	CPersonWeapons*		GetWeapons(void);
+	CPersonWork*		GetWork(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -608,17 +593,7 @@ public:
 	void				MakeNature(uint16 uiWho);
 	uint16				AddHousehold(uint16 uiDwelling, uint16 uiFirst, uint8 uiPeople, int32 iMoney);
 
-	uint16				AddPost(SPlace sPlace, const STimetableEntry* psHours, uint16 uiWage, uint8 uiDress, uint8 uiRank);
-	SPost*				GetPost(uint16 uiPost);
-	uint16				NumPosts(void);
-	virtual void		GivePost(uint16 uiWho, uint16 uiPost);
-	virtual bool		MayTakePost(uint16 uiWho, uint16 uiPost);
 	bool				HasBaby(uint16 uiWho);
-	virtual bool		KeepsPost(uint16 uiWho);
-	void				LosePost(uint16 uiWho);
-	bool				IsDue(uint16 uiWho, uint16 uiMinutesSooner);
-	bool				IsAtPost(uint16 uiWho);
-	bool				IsWorking(uint16 uiWho);
 	uint16				GetHeld(uint16 uiWho);
 	bool				IsLockedUp(uint16 uiWho);
 	uint8				GetStreetDress(uint16 uiWho);
@@ -643,15 +618,11 @@ public:
 	void				FindWant(uint16 uiWho, SWant* psWant) override;
 
 	virtual uint16		GetPrice(uint32 uiOffer);
-	virtual uint16		GetLunchPrice(uint16 uiWho);
 	uint16				GetPriceFor(uint16 uiWho, uint32 uiOffer);
 	virtual bool		IsServed(uint16 uiWho);
 	virtual uint32		FindBedToRest(uint16 uiWho);
 	virtual bool		DressFor(uint16 uiWho, uint8 uiDress);
 	virtual void		Settle(uint16 uiHousehold);
-	virtual uint32		FindWorkOffice(uint16 uiWho);
-	virtual bool		IsWorkOfficeNear(uint16 uiWho);
-	virtual uint16		FindPost(uint16 uiWho);
 	virtual uint32		FindOffer(uint16 uiWho, uint16 uiTask);
 	virtual uint16		FindCompanion(uint16 uiWho);
 	virtual uint16		GetWashPrice(uint16 uiWho);
@@ -795,7 +766,6 @@ public:
 	void				MarkCrime(uint16 uiWho, uint8 uiMark);
 	void				UnmarkCrime(uint16 uiWho, uint8 uiMark);
 	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
-	bool				IsJob(uint16 uiWho);
 	bool				MoveTo(uint16 uiHousehold, uint16 uiDwelling);
 	bool				IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMost);
 	SDwelling*			GetDwellingOf(uint16 uiWho);
@@ -830,28 +800,6 @@ protected:
 
 	int32				CountSharers(uint16 uiWho);
 
-	void				FindDuty(uint16 uiWho, SWant* psWant);
-	void				FindMeal(uint16 uiWho, SWant* psWant);
-	bool				IsLunchBrought(uint16 uiWho);
-	void				FindWork(uint16 uiWho, SWant* psWant);
-	bool				WasDue(uint16 uiWho, uint16 uiMinutesAgo);
-	bool				IsDueAt(uint16 uiWho, uint16 uiDay, uint16 uiMinute);
-	int16				GetShiftMinute(uint16 uiWho);
-	virtual uint16		GetToBeReady(uint16 uiWho);
-	uint16				GetSpare(uint16 uiWho);
-	bool				HasTimeFor(uint16 uiWho, uint32 uiOffer);
-	bool				IsMealBreak(uint16 uiWho);
-	bool				IsTimeToRise(uint16 uiWho);
-	bool				IsEarlyNight(uint16 uiWho);
-	virtual uint16		GetWayToPost(uint16 uiWho);
-	virtual uint16		GetWayToWork(uint16 uiWho, uint16 uiPost);
-	bool				ClockOn(uint16 uiWho);
-	bool				AskForWork(uint16 uiWho);
-	bool				IsNeededAtHome(uint16 uiWho);
-	void				FillPost(uint16 uiPost);
-	void				SetHoursFor(uint16 uiWho);
-	void				PassDay(uint16 uiWho);
-	void				LookNearer(uint16 uiWho);
 	void				FindChild(uint16 uiWho, SWant* psWant);
 	void				FindBaby(uint16 uiWho, uint16 uiBaby, SWant* psWant);
 	bool				IsOtherFreer(uint16 uiWho);

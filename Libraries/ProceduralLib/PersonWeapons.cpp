@@ -207,7 +207,7 @@ bool CPersonWeapons::IsOnDuty(uint16 uiWho)
 	uint16	uiTask;
 
 	uiTask = mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask;
-	return IsDressOfLaw(mpcWorld->GetPerson(uiWho)->uiDress) && (mpcWorld->IsWorking(uiWho) || IsArrestTask(uiTask) || (uiTask == PTA_KeepBack) || (uiTask == PTA_Enforce));
+	return IsDressOfLaw(mpcWorld->GetPerson(uiWho)->uiDress) && (mpcWorld->GetWork()->IsWorking(uiWho) || IsArrestTask(uiTask) || (uiTask == PTA_KeepBack) || (uiTask == PTA_Enforce));
 }
 
 

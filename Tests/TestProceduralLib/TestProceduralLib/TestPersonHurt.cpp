@@ -136,13 +136,13 @@ static void TestFirstAid(void)
 
 	pWorld = MakePersonTestWorld(3);
 	sPlace.Init(TEST_MEDIC_ALONG, 0);
-	uiPost = pWorld->AddPost(sPlace, &sAlways, 90, PDR_Medical, 0);
-	pWorld->GetPost(uiPost)->uiTask = PTA_StandReady;
-	pWorld->GivePost(5, uiPost);
+	uiPost = pWorld->GetWork()->Add(sPlace, &sAlways, 90, PDR_Medical, 0);
+	pWorld->GetWork()->Get(uiPost)->uiTask = PTA_StandReady;
+	pWorld->GetWork()->Give(5, uiPost);
 	pWorld->SetPlace(5, sPlace);
 	AssertTrue(BeginTask(&pWorld, 5, PTA_StandReady, ITEM_NONE));
 	pWorld->Pass(5);
-	AssertTrue(pWorld->IsWorking(5));
+	AssertTrue(pWorld->GetWork()->IsWorking(5));
 	pWorld->GetHurt()->GoDown(4, HB_Fall);
 	pWorld->Pass(12);
 	AssertInt(PTA_GiveAid, pWorld->GetTaskOf(5));

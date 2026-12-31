@@ -442,7 +442,7 @@ static void TestMovingNearer(void)
 	pWorld->muiHomeWidth = 50;
 	uiHousehold = pWorld->GetPerson(5)->uiHousehold;
 	psHousehold = pWorld->GetHouseholdOf(5);
-	psPost = pWorld->GetPost(pWorld->GetPerson(5)->uiPost);
+	psPost = pWorld->GetWork()->Get(pWorld->GetPerson(5)->uiPost);
 	AssertInt(3, psHousehold->uiDwelling);
 	psPost->sPlace.Init(245, 0);
 	pWorld->GetCreature(5)->sHome.Init(150, 0);

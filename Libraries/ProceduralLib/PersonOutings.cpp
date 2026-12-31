@@ -72,7 +72,7 @@ bool CPersonWorld::IsFreeToGo(uint16 uiWho)
 	{
 		return false;
 	}
-	return GetGrief()->StaysHome(uiWho) || (!IsDue(uiWho, 0) && !IsDue(uiWho, GO_OUT_FREE / 2) && !IsDue(uiWho, GO_OUT_FREE));
+	return GetGrief()->StaysHome(uiWho) || (!GetWork()->IsDue(uiWho, 0) && !GetWork()->IsDue(uiWho, GO_OUT_FREE / 2) && !GetWork()->IsDue(uiWho, GO_OUT_FREE));
 }
 
 
@@ -317,7 +317,7 @@ void CPersonWorld::FindCar(uint16 uiWho, SWant* psWant)
 		WantOffer(uiWho, uiTask, CAR_ON_WAY, BL_Duty, PDU_Car, psWant);
 		return;
 	}
-	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->auiLevels[CN_Tiredness] < CAR_TIRED) || !IsFreeToGo(uiWho) || IsDue(uiWho, CAR_FREE - GO_OUT_FREE / 2) || IsDue(uiWho, CAR_FREE))
+	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiWho)->auiLevels[CN_Tiredness] < CAR_TIRED) || !IsFreeToGo(uiWho) || GetWork()->IsDue(uiWho, CAR_FREE - GO_OUT_FREE / 2) || GetWork()->IsDue(uiWho, CAR_FREE))
 	{
 		return;
 	}

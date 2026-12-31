@@ -321,12 +321,12 @@ paid and whose the car is then ([`CPersonWorld::SellCar`], [`CPersonWorld::BuyCa
 A post ([`SPost`]) is a place at work or at school, with its hours, its wage and how to dress for it. In its hours it's
 a strong want, not a lock ([`EPersonDuty`]): a need that's low enough breaks in, and they go back afterwards. How strong
 it is differs with how driven they are, and from day to day. They set off in time to be there, and nobody goes when
-they're ill. What they allow for the way there is how far it is ([`CPersonWorld::GetWayToPost`]), and a world with
+they're ill. What they allow for the way there is how far it is ([`CPersonWork::GetWayToPost`]), and a world with
 stairs, crossings and crowds in it makes that more. Getting dressed first is counted too, from wherever they are at home to
-their wardrobe, and a town may have more for them to do before they go ([`CPersonWorld::GetToBeReady`]). It can't be much more than the way takes, as whoever comes over
+their wardrobe, and a town may have more for them to do before they go ([`CPersonWork::GetToBeReady`]). It can't be much more than the way takes, as whoever comes over
 [`EARLY_MOST`] minutes early isn't let in yet, and waits there (`PTA_AwaitWork`). They get up in time for the way there
-([`CPersonWorld::IsTimeToRise`]), and go to bed early the night before if that's early ([`CPersonWorld::IsNight`]). Before work and in the middle of it they only go to what there's time for, there and
-back, unless they can't wait, and nobody goes to bed ([`CPersonWorld::HasTimeFor`]). Somebody takes a young child to school
+([`CPersonWork::IsTimeToRise`]), and go to bed early the night before if that's early ([`CPersonWorld::IsNight`]). Before work and in the middle of it they only go to what there's time for, there and
+back, unless they can't wait, and nobody goes to bed ([`CPersonWork::HasTimeFor`]). Somebody takes a young child to school
 and fetches them, and goes home with them. A town may also send a child along with a parent who has something else to do
 ([`PTA_GoAlong`]). With one who sits down there, for a meal or with
 a friend, it sits by them and is served too ([`PTA_SitAlong`]).
@@ -339,9 +339,9 @@ they take it home first.
 What's done at a post is its task: standing at a machine or a counter, sitting at a desk, or going round the whole
 place, with now and then something to see to elsewhere. About the middle of their hours those who are hungry go to eat.
 With nothing near enough they eat what they brought with them where they work ([`PTA_EatLunch`]), if they could pay for it. It
-costs what a meal at home does, unless the world has another price for whoever has no kitchen ([`CPersonWorld::GetLunchPrice`]).
+costs what a meal at home does, unless the world has another price for whoever has no kitchen ([`CPersonWork::GetLunchPrice`]).
 They don't go anywhere that they couldn't be back from soon enough, by the way they know it to be and not as the crow flies,
-unless they've no choice ([`CPersonWorld::HasTimeFor`]). However hungry they are, they don't go so far for a meal that they'd
+unless they've no choice ([`CPersonWork::HasTimeFor`]). However hungry they are, they don't go so far for a meal that they'd
 lose their work by it.
 A meal that's bought is handed over a counter ([`PAC_Serve`]), and taken to a seat if one's free. At a stall in the street
 (`PTA_EatAtStall`) they eat it at the counter, and keep their place there until they're done. Whoever serves there eats where
@@ -351,14 +351,14 @@ What somebody else has brought them is eaten where they find a seat ([`PTA_EatSe
 who sends for it, and hears when it's eaten ([`CPersonWorld::EatSent`]).
 
 Coming more than 45 minutes late, being away too long and leaving early each count against someone ([`SPost::uiMarks`]), being ill doesn't, and
-a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWorld::LosePost`]), unless the town says that they keep it, as
-whoever's place it is does ([`CPersonWorld::KeepsPost`]). It goes to one of
+a mark's forgotten every three days. After [`POST_MARKS_MOST`] the post isn't theirs ([`CPersonWork::Lose`]), unless the town says that they keep it, as
+whoever's place it is does ([`CPersonWork::Keeps`]). It goes to one of
 the rank below in the same workplace, the driven first, and theirs is filled in the same way. One with no work queues
-where it's to be had ([`CPersonWorld::FindWorkOffice`]) and is given the nearest empty post of the lowest rank that they
-can get to ([`CPersonWorld::FindPost`]). Whoever would leave a baby with nobody, as the others all work and it has no
-place in a nursery, doesn't ask ([`CPersonWorld::IsNeededAtHome`]). Where there's nowhere near to ask, they hear of one after some days
-([`CPersonWorld::IsWorkOfficeNear`]). Whoever has a long way to work changes to an empty post that's no more than half as far
-and pays about as well ([`CPersonWorld::LookNearer`]). Nobody loses one for being too far off while they're about to move.
+where it's to be had ([`CPersonWork::FindOffice`]) and is given the nearest empty post of the lowest rank that they
+can get to ([`CPersonWork::Find`]). Whoever would leave a baby with nobody, as the others all work and it has no
+place in a nursery, doesn't ask ([`CPersonWork::IsNeededAtHome`]). Where there's nowhere near to ask, they hear of one after some days
+([`CPersonWork::IsOfficeNear`]). Whoever has a long way to work changes to an empty post that's no more than half as far
+and pays about as well ([`CPersonWork::LookNearer`]). Nobody loses one for being too far off while they're about to move.
 
 A household that has next to nothing is given food money by the town each week, after its rent: enough to cook at home with, for
 each of them who has neither work nor a pension, children too ([`CPersonWorld::GetFoodMoney`]).
@@ -401,7 +401,7 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   another, and go back to their post. The town picks the stops (`PAT_Stop`), and says what bringing something there does
   ([`CPersonWorld::Deliver`]). With no stop they stay at their post. Nobody loses the post while they're out on it. They eat a
   packed lunch at a stop if they're hungry (`PAC_Lunch`), and nobody with a baby takes such a post
-  ([`CPersonWorld::MayTakePost`]).
+  ([`CPersonWork::MayTake`]).
 - `PTA_Collect`: the same with rubbish. At each of three stops they take a sack out of the bins ([`CPersonWorld::Collect`])
   to what they drive (`PAT_Vehicle`).
 - `PTA_PatrolFar`: an officer's `PTA_Patrol` by car, of three places farther off that the town picks (`PAT_FarBeat`).

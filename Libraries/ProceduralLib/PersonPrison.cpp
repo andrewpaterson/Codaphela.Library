@@ -270,7 +270,7 @@ void CPersonPrison::GoInside(SCase* psCase)
 	sPrisoner.uiVisitAt = 0;
 	masPrisoners.Add(&sPrisoner);
 	mpcWorld->MarkCrime(sPrisoner.uiWho, CMK_Prison);
-	mpcWorld->LosePost(sPrisoner.uiWho);
+	mpcWorld->GetWork()->Lose(sPrisoner.uiWho);
 	mpcWorld->DressFor(sPrisoner.uiWho, PDR_Prisoner);
 	SendChildren(sPrisoner.uiWho);
 	mpcWorld->Decide(sPrisoner.uiWho);
@@ -429,7 +429,7 @@ uint16 CPersonPrison::FindVisitor(SPrisoner* psPrisoner)
 		{
 			continue;
 		}
-		if (mpcWorld->IsDue(uiOther, VISIT_FROM - PRISON_ROUND) || mpcWorld->IsDue(uiOther, VISIT_TO - PRISON_ROUND) || (mpcWorld->GetDistance(uiOther, mpcWorld->GetCreature(uiOther)->sHome, psPrisoner->sBunk) > VISIT_FAR))
+		if (mpcWorld->GetWork()->IsDue(uiOther, VISIT_FROM - PRISON_ROUND) || mpcWorld->GetWork()->IsDue(uiOther, VISIT_TO - PRISON_ROUND) || (mpcWorld->GetDistance(uiOther, mpcWorld->GetCreature(uiOther)->sHome, psPrisoner->sBunk) > VISIT_FAR))
 		{
 			continue;
 		}

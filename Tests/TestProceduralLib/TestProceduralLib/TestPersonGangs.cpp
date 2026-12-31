@@ -91,7 +91,7 @@ static void TestWhoMayJoin(void)
 	AssertTrue(pWorld->GetGangs()->Join(4, uiGang));
 	AssertFalse(pWorld->GetGangs()->Join(4, uiGang));
 	sPlace.Init(5, 0);
-	pWorld->GivePost(5, pWorld->AddPost(sPlace, &sAlways, 100, PDR_Police, 0));
+	pWorld->GetWork()->Give(5, pWorld->GetWork()->Add(sPlace, &sAlways, 100, PDR_Police, 0));
 	AssertFalse(pWorld->GetGangs()->Join(5, uiGang));
 	AssertInt(1, pWorld->GetGangs()->Count(uiGang));
 	pWorld = NULL;

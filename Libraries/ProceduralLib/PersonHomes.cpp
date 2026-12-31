@@ -238,7 +238,7 @@ void CPersonWorld::MeasureHomes(uint16 uiWho, CArrayTemplate<uint16>* pauiLonges
 	{
 		if ((*pauiLongest->Get(ui) != BEHAVIOUR_NONE) && FindDwellingPlace(ui, &sPlace))
 		{
-			uiFar = GetDistance(uiWho, sPlace, GetPost(GetPerson(uiWho)->uiPost)->sPlace);
+			uiFar = GetDistance(uiWho, sPlace, GetWork()->Get(GetPerson(uiWho)->uiPost)->sPlace);
 			*pauiLongest->Get(ui) = (uiFar > *pauiLongest->Get(ui)) ? uiFar : *pauiLongest->Get(ui);
 		}
 	}
@@ -263,7 +263,7 @@ uint16 CPersonWorld::GetLongestWay(uint16 uiHousehold)
 	uiLongest = 0;
 	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		uiFar = HasWayToPost(uiWho) ? GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) : (uint16)0;
+		uiFar = HasWayToPost(uiWho) ? GetWork()->GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) : (uint16)0;
 		uiLongest = (uiFar > uiLongest) ? uiFar : uiLongest;
 	}
 	return uiLongest;
@@ -319,7 +319,7 @@ SDwelling* CPersonWorld::GetDwellingOf(uint16 uiWho) { return mpHouseholds->GetD
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::GetWeeksWages(uint16 uiWho) { return (IsJob(uiWho) ? (int32)GetPost(GetPerson(uiWho)->uiPost)->uiWage * WORK_DAYS : (int32)0) + ((GetCreature(uiWho)->uiAge == CAG_Old) ? PENSION : 0); }
+int32 CPersonWorld::GetWeeksWages(uint16 uiWho) { return (GetWork()->IsJob(uiWho) ? (int32)GetWork()->Get(GetPerson(uiWho)->uiPost)->uiWage * WORK_DAYS : (int32)0) + ((GetCreature(uiWho)->uiAge == CAG_Old) ? PENSION : 0); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -455,7 +455,7 @@ void CPersonWorld::BringBabies(uint16 uiHousehold)
 
 	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		if ((GetCreature(uiWho)->uiAge == CAG_Baby) && !IsAtPost(uiWho))
+		if ((GetCreature(uiWho)->uiAge == CAG_Baby) && !GetWork()->IsAtPost(uiWho))
 		{
 			SetPlace(uiWho, GetCreature(uiWho)->sHome);
 		}

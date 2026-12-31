@@ -136,6 +136,7 @@ public:
 	bool				Begin(uint16 uiWho, const SWant* psWant);
 	bool				IsNearby(uint16 uiWho, uint16 uiOther);
 	virtual bool		IsPutOff(uint16 uiWho, const SWant* psWant);
+	bool				ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant);
 
 protected:
 	virtual void		PassMinute(uint16 uiWho);
@@ -153,7 +154,6 @@ protected:
 	bool				Reconsider(uint16 uiWho);
 	virtual void		PutOff(uint16 uiWho, SWant* psWant);
 	void				FindReaction(uint16 uiWho, SWant* psWant);
-	bool				ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant);
 	void				FindNeed(uint16 uiWho, SWant* psWant);
 	void				FindCompany(uint16 uiWho, SWant* psWant);
 	void				FindYoung(uint16 uiWho, SWant* psWant);
