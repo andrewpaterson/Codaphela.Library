@@ -346,6 +346,35 @@ static void TestSentences(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever gets to them first has them for what they were sent for, and not for what somebody else was.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestTwoOfficers(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint8					ui;
+
+	pWorld = MakeCrimeWorld(3);
+	pWorld->AddTold(4, 0, CK_Mugging);
+	pWorld->AddTold(4, 2, CK_Mugging);
+	for (ui = 0; ui < 2; ui++)
+	{
+		pWorld->GetCase(ui)->uiState = CS_Sent;
+		pWorld->GetCase(ui)->uiOfficer = (ui == 0) ? 5 : 1;
+	}
+	AssertTrue(pWorld->FindCaseFor(5, 4) == pWorld->GetCase(0));
+	AssertTrue(pWorld->FindCaseFor(1, 4) == pWorld->GetCase(1));
+	AssertTrue(pWorld->FindCaseFor(0, 4) == pWorld->GetCase(0));
+	AssertTrue(pWorld->Catch(1, 4));
+	AssertInt(CS_Sent, pWorld->GetCase(0)->uiState);
+	AssertInt(CS_Caught, pWorld->GetCase(1)->uiState);
+	AssertInt(1, pWorld->GetCase(1)->uiOfficer);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // By what was done, a gun that was only shown isn't something that was stolen.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -419,6 +448,7 @@ void TestPersonCrime(void)
 	TestMugging();
 	TestMuggingLeftBe();
 	TestSentences();
+	TestTwoOfficers();
 	TestWhyResented();
 	TestCrimesDrawn();
 

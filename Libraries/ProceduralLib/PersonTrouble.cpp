@@ -77,6 +77,29 @@ SCase* CPersonWorld::FindCaseOf(uint16 uiWho, uint8 uiState)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What an officer or an enforcer has been sent for somebody over.  Others may have been too, for something else that they've done.  If it's only
+// others it's what the first of those was.
+//
+//////////////////////////////////////////////////////////////////////////
+SCase* CPersonWorld::FindCaseFor(uint16 uiOfficer, uint16 uiWho)
+{
+	SCase*	psCase;
+	uint8	ui;
+
+	for (ui = 0; ui < NumCases(); ui++)
+	{
+		psCase = GetCase(ui);
+		if ((psCase->uiWho == uiWho) && (psCase->uiState == CS_Sent) && ((psCase->uiOfficer == uiOfficer) || (psCase->uiEnforcer == uiOfficer)))
+		{
+			return psCase;
+		}
+	}
+	return FindCaseOf(uiWho, CS_Sent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // In a cell or in prison, and not on the way there.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -603,19 +626,19 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 {
 	SCase*	psCase;
 
-	if ((FindCaseOf(uiWho, CS_Sent) != NULL) && LooksAway(uiOfficer, uiWho))
+	if ((FindCaseFor(uiOfficer, uiWho) != NULL) && LooksAway(uiOfficer, uiWho))
 	{
 		GetPerson(uiOfficer)->uiAtPost = muiNow;
-		psCase = FindCaseOf(uiWho, CS_Sent);
+		psCase = FindCaseFor(uiOfficer, uiWho);
 		EndStand(psCase);
 		DropCase(psCase);
 		return false;
 	}
-	if ((FindCaseOf(uiWho, CS_Sent) == NULL) || !MayBeCaught(uiWho) || Resists(uiOfficer, uiWho))
+	if ((FindCaseFor(uiOfficer, uiWho) == NULL) || !MayBeCaught(uiWho) || Resists(uiOfficer, uiWho))
 	{
 		return false;
 	}
-	psCase = FindCaseOf(uiWho, CS_Sent);
+	psCase = FindCaseFor(uiOfficer, uiWho);
 	if (psCase == NULL)
 	{
 		return false;

@@ -626,6 +626,7 @@ public:
 	bool				AddReport(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, uint16 uiTells);
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
+	SCase*				FindCaseFor(uint16 uiOfficer, uint16 uiWho);
 	SCase*				GetCase(uint8 uiCase);
 
 	void				NextMinute(void) override;
