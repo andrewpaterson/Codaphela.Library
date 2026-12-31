@@ -351,6 +351,7 @@ enum EPersonAt
 	PAT_JobCar,			//By the car that's for them.
 	PAT_GetAway,		//Where they've got away.
 	PAT_Asked,			//By whoever may have seen it, or where it was.  The same.
+	PAT_Table,			//Where they can sit to eat what they have, or where they are if there's nowhere.
 	PAT_Own = CAT_Own + 64,
 };
 

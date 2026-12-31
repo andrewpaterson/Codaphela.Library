@@ -52,14 +52,16 @@ static const STaskStep gasPersonEatOut[] =
 };
 
 
-//They keep their place at the counter until they're done.
+//Whoever has a stool keeps it until they're done.  The others take it to a table, if there's one near.
 static const STaskStep gasPersonEatAtStall[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
 	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
 	{ PAC_Serve,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	1 },
-	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	5,	TS_MEETS,	10 },
+	{ TA_Find,	PAT_Table,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	7,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	7,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	7,	TS_MEETS,	10 },
 	{ TA_Use,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_Food,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
@@ -74,8 +76,12 @@ static const STaskStep gasPersonEatAtPost[] =
 static const STaskStep gasPersonEatFromMachine[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
-	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
-	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LAST,	8 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ PAC_Serve,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Find,	PAT_Table,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	6,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	6,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	6,	TS_MEETS,	8 },
+	{ TA_Use,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_Food,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
 
@@ -880,8 +886,10 @@ static const STaskStep gasPersonEatSent[] =
 //At their desk if that's where they work.
 static const STaskStep gasPersonEatLunch[] =
 {
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	9 },
-	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+	{ TA_Find,	PAT_Table,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	0,	9 },
+	{ PAC_Lunch,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
 };
 
 
