@@ -327,6 +327,12 @@ static void TestCrimesDrawn(void)
 		for (uiMinute = 0; uiMinute < MINUTES_IN_DAY; uiMinute++)
 		{
 			pWorld->SetTime(uiDay, uiMinute);
+	pWorld->GetHouseholdOf(4)->iMoney = 1000;
+	AssertFalse(pWorld->Sentence(&sCase));
+	AssertInt(960, pWorld->GetHouseholdOf(4)->iMoney);		//Fined, as there's nowhere.
+	sCase.uiWho = 0;
+	sCase.uiKind = CK_Defence;
+	pWorld->GetHouseholdOf(0)->iMoney = 1000;
 			if (pWorld->IsCrimeDue(CRM_Mugging))
 			{
 				iDrawn++;

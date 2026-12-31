@@ -87,6 +87,7 @@ struct SSentence
 
 
 #define SENTENCES		3		//The first time, the second, and any after that.
+#define FINE_NOT_HELD	40		//For somebody who'd be held, but is that ill or there's nowhere.
 
 
 static const SSentence gaasSentences[CK_Num][SENTENCES] =
@@ -884,7 +885,7 @@ uint8 CPersonWorld::AddRecord(uint16 uiWho, uint8 uiCase)
 //////////////////////////////////////////////////////////////////////////
 //
 // What's to become of somebody who's been caught, by what it was and how often it's been: a fine there and then, some hours in a cell or
-// some days in prison, by way of a cell if nobody there can bring them to it.  Where there's no prison, or if they'd leave children with nobody, it's a day in a cell.  False if they're let go.
+// some days in prison, by way of a cell if nobody there can bring them to it.  Where there's no prison, or if they'd leave children with nobody, it's a day in a cell.  False if they're let go, fined.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Sentence(SCase* psCase)
@@ -900,6 +901,7 @@ bool CPersonWorld::Sentence(SCase* psCase)
 	psCase->uiMove = CM_None;
 	if (IsInCare(psCase->uiWho) || (psSentence->uiFine != 0))
 	{
+		Fine(psCase->uiWho, psSentence->uiFine);
 		return false;
 	}
 	if ((psSentence->uiDaysMost != 0) && GetPrison()->MayGo(psCase->uiWho) && FindCell(psCase->uiWho, &psCase->sPlace, true))
@@ -919,11 +921,20 @@ bool CPersonWorld::Sentence(SCase* psCase)
 	}
 	else
 	{
+		Fine(psCase->uiWho, psSentence->uiFine);
 		return false;
 	}
 	psCase->uiUntil = (uint16)(muiNow + GetDistance(psCase->uiWho, GetPlace(psCase->uiWho), psCase->sPlace) + uiMinutes);
 	return true;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::Fine(uint16 uiWho, uint16 uiFine) { PayFor(uiWho, (uiFine != 0) ? uiFine : (uint16)FINE_NOT_HELD, MW_City); }
 
 
 //////////////////////////////////////////////////////////////////////////

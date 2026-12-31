@@ -931,6 +931,7 @@ protected:
 	bool				Sentence(SCase* psCase);
 	void				ForgetCrimes(uint16 uiWho);
 
+	void				Fine(uint16 uiWho, uint16 uiFine);
 	void				PassStolen(void);
 	uint32				FindUnderCoat(uint32 uiShelf);
 	bool				TakeUnpaid(SCrime* psCrime);

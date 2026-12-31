@@ -38,8 +38,6 @@
 #define FLEE_FAR			8
 #define CATCH_FAR			1
 #define FLEE_AT_ONCE		3		//All but one time in one more than this.
-#define FINE				40		//For somebody who isn't held,
-#define FINE_DEFENCE		120		//and for whoever shot a robber.
 #define FETCH_EACH			5			//Minutes between looking for somebody to bring those who wait to the prison,
 #define FETCH_SETS_OUT		20			//that whoever it is has to set out,
 #define FETCH_MOST			600			//and that all of it may take.
@@ -606,7 +604,6 @@ bool CPersonWorld::Catch(uint16 uiOfficer, uint16 uiWho)
 	TakeWeapons(uiWho, psCase->uiKind);
 	if (!Sentence(psCase))
 	{
-		PayFor(uiWho, (uint16)((psCase->uiKind == CK_Defence) ? FINE_DEFENCE : FINE), MW_City);
 		masCases.RemoveAt((size)(psCase - masCases.Get(0)));
 		return false;
 	}
