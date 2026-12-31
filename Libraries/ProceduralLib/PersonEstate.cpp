@@ -109,7 +109,7 @@ void CPersonEstate::Die(SHurt* psHurt)
 	psHurt->uiUntil = (uint16)(mpcWorld->GetNow() + BODY_MOST);
 	sDead.uiWho = uiWho;
 	sDead.uiDay = mpcWorld->GetDay();
-	sDead.uiYears = (uint8)(((uint32)mpcWorld->GetCreature(uiWho)->uiBorn + mpcWorld->GetDay()) / 365);
+	sDead.uiYears = (uint8)mpcWorld->GetYears(uiWho);
 	sDead.uiAge = mpcWorld->GetCreature(uiWho)->uiAge;
 	sDead.uiBy = psHurt->uiBy;
 	sDead.uiFlowers = DEAD_NO_FLOWERS;

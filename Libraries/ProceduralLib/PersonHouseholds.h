@@ -41,6 +41,7 @@ enum EPersonChore
 };
 
 
+#define HOME_RUNGS			5		//Of the ladder of homes.
 #define RENT_WEEKS_OWED		4		//How many weeks' rent they can owe before they have to go.
 #define RENT_WEEKS_SAVED	12		//How many of the next rung's they save before they move up to it.
 #define HOME_DEPOSIT		25		//Of 100 of what a home costs, that whoever buys it has to have.  A bank lends them the rest.
@@ -61,7 +62,7 @@ struct SDwelling
 	uint16	uiHousehold;	//BEHAVIOUR_NONE if nobody lives there.
 	uint16	uiRent;			//A week.
 	uint8	uiBeds;
-	uint8	uiRung;			//Of the ladder: 0 is free.
+	uint8	uiRung;			//Of the ladder, of HOME_RUNGS: 0 is free.
 	uint16	uiPad;
 	int32	iPrice;			//What it's bought and sold for, 0 for one that's let.  Its rent is only what it costs to keep up, if it isn't.
 };

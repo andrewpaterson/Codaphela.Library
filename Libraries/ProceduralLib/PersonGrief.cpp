@@ -53,7 +53,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define STRAIN_COSTS		-70		//and how much less they think of each other.
 #define CLOSE_FRIEND		40
 #define MEAL_PLEASES		8
-#define GENERATION			(16 * 365)	//Days between a parent and a child, at least.
+#define GENERATION			(16 * DAYS_IN_YEAR)	//Days between a parent and a child, at least.
 
 #define MOURN_STRENGTH		205		//Before work or a meal.
 #define FAREWELL_STRENGTH	195

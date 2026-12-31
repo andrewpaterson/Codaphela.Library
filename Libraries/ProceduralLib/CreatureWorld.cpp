@@ -181,6 +181,15 @@ CStepQueue* CCreatureWorld::GetSteps(void) { return &mcSteps; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How old they are today, and how many days off their next birthday is, 0 for today.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CCreatureWorld::GetYears(uint16 uiWho) { return (uint16)(((uint32)GetCreature(uiWho)->uiBorn + muiDay) / DAYS_IN_YEAR); }
+uint16 CCreatureWorld::GetDaysToBirthday(uint16 uiWho) { return (uint16)(DAYS_IN_YEAR - 1 - ((uint32)GetCreature(uiWho)->uiBorn + muiDay + DAYS_IN_YEAR - 1) % DAYS_IN_YEAR); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether they're up and about, though they may be ill.  Whether they're dead, and lie there still, and whether there's
 // nobody who has that number.
 //

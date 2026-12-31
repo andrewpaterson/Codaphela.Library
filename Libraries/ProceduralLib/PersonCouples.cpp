@@ -49,7 +49,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MOVE_MEALS			6		//The most that somebody takes with them.
 #define HALF_OF_DAYS		0x8000		//Of those that a day's number goes round in.
 #define TRIES_TO_LET		8
-#define LADDER_TOP			4
 #define RUNG_FOR_ONE		2			//The highest that somebody who's parted looks at.
 #define HOME_FAR			180			//Minutes that somebody would go to work from a home they move to.
 #define SPARE_BED			60			//Minutes further that they'd go rather than have a bed too many.
@@ -227,7 +226,7 @@ bool CPersonCouples::MayBe(uint16 uiWho, uint16 uiOther)
 	{
 		return false;
 	}
-	iYears = ((int32)mpcWorld->GetCreature(uiWho)->uiBorn - (int32)mpcWorld->GetCreature(uiOther)->uiBorn) / 365;
+	iYears = ((int32)mpcWorld->GetCreature(uiWho)->uiBorn - (int32)mpcWorld->GetCreature(uiOther)->uiBorn) / DAYS_IN_YEAR;
 	return (iYears <= ASK_YEARS) && (iYears >= -ASK_YEARS) && mpcWorld->MayPair(uiWho, uiOther);
 }
 
@@ -478,7 +477,7 @@ uint16 CPersonCouples::FindHomeForTwo(SCouple* psCouple)
 	iRentMost = (iMoney < iRentMost) ? iMoney : iRentMost;
 	iRung = mpcWorld->GetHomes()->GetDwellingOf(psCouple->uiWho)->uiRung;
 	iRung = (mpcWorld->GetHomes()->GetDwellingOf(psCouple->uiOther)->uiRung > iRung) ? mpcWorld->GetHomes()->GetDwellingOf(psCouple->uiOther)->uiRung : iRung;
-	for (iRung = (iRung < LADDER_TOP) ? iRung + 1 : LADDER_TOP; iRung >= 0; iRung--)
+	for (iRung = (iRung < HOME_RUNGS - 1) ? iRung + 1 : HOME_RUNGS - 1; iRung >= 0; iRung--)
 	{
 		uiDwelling = FindEmptyHome((uint8)iRung, uiPeople, iRentMost, psCouple->uiWho, psCouple->uiOther);
 		if (uiDwelling != BEHAVIOUR_NONE)

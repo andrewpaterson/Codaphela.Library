@@ -56,7 +56,7 @@ struct SCreature
 	int8	iHours;			//How many quarters of an hour later than most their day is.
 	uint8	uiUnwell;		//How many more days they're ill or hurt.
 	uint8	uiLife;			//ECreatureLife.
-	uint16	uiBorn;			//How many days before day 0.  Nobody grows older yet.
+	uint16	uiBorn;			//How many days before day 0.  They have their birthdays, but nobody's uiAge changes yet.
 	uint16	uiHome;			//The area of offers that is theirs,
 	SPlace	sHome;			//and somewhere in it, where they go back to.
 	uint16	uiTended;		//Until when somebody has them in hand.
@@ -105,6 +105,8 @@ public:
 	SCreature*			GetCreature(uint16 uiWho);
 	CTieTable*			GetTies(void);
 	CStepQueue*			GetSteps(void);
+	uint16				GetYears(uint16 uiWho);
+	uint16				GetDaysToBirthday(uint16 uiWho);
 	bool				IsWell(uint16 uiWho);
 	bool				IsDead(uint16 uiWho);
 	bool				IsGone(uint16 uiWho);

@@ -394,8 +394,6 @@ public:
 	void				Forget(uint16 uiWho);
 	void				BeNew(uint16 uiWho);
 
-	uint16				GetDaysToBirthday(uint16 uiWho);
-
 	uint8				CountHeld(uint32 uiHolder, uint8 uiKind);
 	uint8				CountDirty(uint16 uiWho);
 	void				DressFirst(uint16 uiWho, SWant* psWant);

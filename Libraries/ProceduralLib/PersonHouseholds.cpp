@@ -23,7 +23,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PersonHouseholds.h"
 
 
-#define LADDER_RUNGS	8
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -727,7 +726,7 @@ uint16 CHouseholds::FindOnLadder(uint16 uiHousehold, bool bUp)
 
 	psHousehold = Get(uiHousehold);
 	uiRung = GetDwelling(psHousehold->uiDwelling)->uiRung;
-	while (bUp ? (uiRung < LADDER_RUNGS) : (uiRung > 0))
+	while (bUp ? (uiRung < HOME_RUNGS - 1) : (uiRung > 0))
 	{
 		uiRung = bUp ? (uint8)(uiRung + 1) : (uint8)(uiRung - 1);
 		uiFound = FindDwelling(uiRung, psHousehold->uiPeople, psHousehold->uiDwelling, bUp ? psHousehold->iMoney : 0);		//Whoever has to go rents.

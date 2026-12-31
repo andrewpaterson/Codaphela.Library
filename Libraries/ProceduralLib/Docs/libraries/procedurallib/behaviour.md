@@ -292,7 +292,8 @@ Now and then somebody who's out loses something small of theirs ([`CPersonLosing
 by how honest they are ([`CPersonLosing::WouldHandIn`]). Its owner fetches it from the police. A home that has two of
 something throws one out, which others who haven't one take. What nobody takes is swept up after some days.
 
-Everybody has a birthday, by their number ([`CPersonWorld::GetDaysToBirthday`]). In the days before it their partner and
+Everybody has a birthday, a year of [`DAYS_IN_YEAR`] days after the last one, and is a year older on it
+([`CCreatureWorld::GetYears`], [`CCreatureWorld::GetDaysToBirthday`]). In the days before it their partner and
 close friends may buy them something that they'd like and haven't got ([`CPersonLending::FindGiftFor`]). It's the other's from
 then on, and [`SLentThing`] says who has it for them. On the day they take it there with [`PTA_TakeThing`], or it's simply
 given if they live together. Now and then somebody borrows a thing they can't pay for from a friend who's in

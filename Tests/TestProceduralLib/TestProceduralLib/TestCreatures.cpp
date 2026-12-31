@@ -124,6 +124,33 @@ static void TestCreatureTies(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// They're a year older on their birthday, and not before.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCreatureBirthdays(void)
+{
+	Ptr<CCreatureTestWorld>	pWorld;
+
+	pWorld = MakeCreatureTestWorld(3);
+	pWorld->GetCreature(0)->uiBorn = 10 * DAYS_IN_YEAR - 3;
+	pWorld->SetTime(0, 0);
+	AssertInt(9, pWorld->GetYears(0));
+	AssertInt(3, pWorld->GetDaysToBirthday(0));
+	pWorld->SetTime(2, 0);
+	AssertInt(9, pWorld->GetYears(0));
+	AssertInt(1, pWorld->GetDaysToBirthday(0));
+	pWorld->SetTime(3, 0);
+	AssertInt(10, pWorld->GetYears(0));
+	AssertInt(0, pWorld->GetDaysToBirthday(0));
+	pWorld->SetTime(4, 0);
+	AssertInt(10, pWorld->GetYears(0));
+	AssertInt(DAYS_IN_YEAR - 1, pWorld->GetDaysToBirthday(0));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Some days go by as days do, and the same way each time.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -387,6 +414,7 @@ void TestCreatures(void)
 	TestCreatureNeeds();
 	TestCreatureTasks();
 	TestCreatureTies();
+	TestCreatureBirthdays();
 	TestCreaturePersonality();
 	TestCreaturesNew();
 	TestCreatureDays();

@@ -169,6 +169,7 @@ void CPersonEstate::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	SCreature*			psCreature;
 	SPerson*			psPerson;
 	uint16				uiOther;
+	uint16				uiDays;
 	uint8				uiAge;
 	uint8				uiTie;
 
@@ -185,7 +186,8 @@ void CPersonEstate::BeSomebodyNew(uint16 uiWho, uint16 uiLike)
 	uiAge = psCreature->uiAge;
 	psCreature->Init(mpcWorld->GetNow());
 	psCreature->uiAge = uiAge;
-	psCreature->uiBorn = (uint16)(mpcWorld->Random((int16)aauiYears[uiAge][0], (int16)aauiYears[uiAge][1]) * 365 + mpcWorld->Random(0, 364));
+	uiDays = (uint16)(mpcWorld->Random((int16)aauiYears[uiAge][0], (int16)aauiYears[uiAge][1]) * DAYS_IN_YEAR + mpcWorld->Random(0, DAYS_IN_YEAR - 1));
+	psCreature->uiBorn = (uint16)((uiDays > mpcWorld->GetDay()) ? uiDays - mpcWorld->GetDay() : 0);
 	mpcWorld->MakePersonality(uiWho, uiLike);
 	psPerson = mpcWorld->GetPerson(uiWho);
 	mpcWorld->MakeNature(uiWho);

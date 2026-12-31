@@ -24,6 +24,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define DAYS_IN_WEEK		7
+#define DAYS_IN_YEAR		365
 #define MINUTES_IN_DAY		1440
 #define TICKS_IN_MINUTE		30		//20 of them are a second to whoever's watching, so a day is 36 minutes.
 

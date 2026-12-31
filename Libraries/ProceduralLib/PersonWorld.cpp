@@ -32,7 +32,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SERVED_LEVEL	150		//What a place that has everything keeps their needs at.
 #define SHORT_OF_MONEY	60
 #define LIES_AWAKE		8		//Whoever sleeps badly is a little less rested, once in so many minutes.
-#define YEAR_DAYS			336		//From one birthday to the next.
 
 
 const char* const gaszPersonDuties[] =
@@ -1822,17 +1821,6 @@ void CPersonWorld::BeNew(uint16 uiWho)
 	{
 		mapcTopics[ui]->BeNew(uiWho);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many days off the next one is, 0 for today.
-//
-//////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetDaysToBirthday(uint16 uiWho)
-{
-	return (uint16)((HashMix32(muiSeed ^ ((uint32)uiWho * 7919)) + YEAR_DAYS - muiDay % YEAR_DAYS) % YEAR_DAYS);
 }
 
 
