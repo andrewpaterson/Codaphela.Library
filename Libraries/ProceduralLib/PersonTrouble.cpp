@@ -322,16 +322,16 @@ void CPersonWorld::Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason
 //
 // Whoever it was done to thinks the worse of them if they noticed, and whoever else saw
 // it a little.  One of the two tells the police, unless they're crooked themselves or
-// fond of who did it.
+// fond of who did it.  False if nobody will.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed)
+bool CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed)
 {
 	uint16	uiWitness;
 
 	if ((uiKind == CK_Fight) && HasCaseAgainst(uiAgainst, uiWho))
 	{
-		return;		//They only stood up to whoever robbed them.
+		return false;		//They only stood up to whoever robbed them.
 	}
 	TroubleAt(GetPlace(uiWho), uiKind);
 	uiWitness = FindWitness(uiWho, uiAgainst);
@@ -343,7 +343,7 @@ void CPersonWorld::AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bN
 	{
 		Resent(uiWitness, uiWho, SEEN_RESENTED, (uint8)((uiKind != CK_Fight) ? (uint8)PTR_Stole : (uint8)CTR_Fight));
 	}
-	AddReport(uiWho, uiAgainst, uiKind, (uint16)((bNoticed && (GetScaleSide(GetPerson(uiAgainst)->uiScales, PSC_Honest) != SS_Second)) ? uiAgainst : uiWitness));
+	return AddReport(uiWho, uiAgainst, uiKind, (uint16)((bNoticed && (GetScaleSide(GetPerson(uiAgainst)->uiScales, PSC_Honest) != SS_Second)) ? uiAgainst : uiWitness));
 }
 
 

@@ -189,26 +189,24 @@ uint32 CPersonWorld::FindInPocket(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether anybody notices.  If it's only somebody else, whoever it's from still finds out later, but the police know of it by then.  Where
-// it was is no less safe for what nobody noticed.
+// Whether anybody notices.  If it's only somebody else, whoever it's from still finds out later, but the police know of it by then if the
+// other tells them.  Where it was is no less safe for what nobody noticed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::IsSeenPicking(uint16 uiWho, uint16 uiFrom)
 {
 	bool	bNoticed;
 	bool	bSeen;
+	bool	bTold;
 
 	bNoticed = Random(0, 99) < PICK_NOTICED;
 	bSeen = !bNoticed && (Random(0, 99) < PICK_SEEN) && (FindWitness(uiWho, uiFrom) != BEHAVIOUR_NONE);
-	if (bNoticed || bSeen)
-	{
-		AddCase(uiWho, uiFrom, CK_Theft, bNoticed);
-	}
+	bTold = (bNoticed || bSeen) && AddCase(uiWho, uiFrom, CK_Theft, bNoticed);
 	AddRobbed(uiFrom, CRM_PickPocket);
 	if (!bNoticed)
 	{
 		masRobbed.Tail()->uiNotices = (uint16)Random(NOTICES_LEAST, NOTICES_MOST);
-		masRobbed.Tail()->uiBy = bSeen ? (uint16)BEHAVIOUR_NONE : uiWho;
+		masRobbed.Tail()->uiBy = bTold ? (uint16)BEHAVIOUR_NONE : uiWho;
 		MarkCrimes();		//They don't feel unsafe yet.
 	}
 	return bNoticed || bSeen;

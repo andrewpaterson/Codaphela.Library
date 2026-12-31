@@ -253,6 +253,28 @@ static void TestSeenByAnother(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Somebody else who's crooked says nothing of what they see, so whoever was robbed has it to tell when they find out.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSeenNotTold(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint32					uiSeed;
+
+	for (uiSeed = 1; uiSeed <= PICK_TRIES; uiSeed++)
+	{
+		pWorld = MakePickWorld(uiSeed);
+		pWorld->muiWitness = PICK_WITNESS;
+		pWorld->GetPerson(PICK_WITNESS)->uiScales = SetScaleSide(0, PSC_Honest, SS_Second);
+		PickThere(&pWorld);
+		AssertTrue(pWorld->FeelsUnsafe(PICK_FROM) || (pWorld->GetRobbed(0)->uiBy == PICK_THIEF));
+		ORoot()->RemoveAll();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Not of a child, nor of somebody who's got home.  Nobody who's crooked themselves goes to the police, and nobody finds out in their sleep.
 // If whoever had it has died by then there's nobody to be after.
 //
@@ -421,6 +443,7 @@ void TestPersonPickPockets(void)
 	TestWhatIsTaken();
 	TestFoundOutLater();
 	TestSeenByAnother();
+	TestSeenNotTold();
 	TestWhoIsLeftBe();
 	TestPickingSentences();
 	TestGangsPart();

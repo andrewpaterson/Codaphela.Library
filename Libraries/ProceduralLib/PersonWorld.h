@@ -773,7 +773,7 @@ public:
 	void				DressFirst(uint16 uiWho, SWant* psWant);
 	bool				IsFreeToGo(uint16 uiWho);
 	bool				IsOutdoors(uint16 uiWho, const SWant* psWant);
-	void				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
+	bool				AddCase(uint16 uiWho, uint16 uiAgainst, uint8 uiKind, bool bNoticed);
 	void				EarnCash(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
 	bool				HasNerve(uint16 uiWho);
 	bool				PayFor(uint16 uiWho, uint16 uiMoney, EMoneyWith eWith = MW_Here);
