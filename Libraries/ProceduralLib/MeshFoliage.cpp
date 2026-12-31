@@ -24,26 +24,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Numbers.h"
 #include "Leaf.h"
 #include "MeshGenerator.h"
+#include "GeneratorRandom.h"
 #include "MeshFoliage.h"
 
 
 #define MESH_FOLIAGE_LARGER	2.5f	//The most a leaf's size is multiplied by when there are fewer.
 #define MESH_FOLIAGE_OFF		0.4f	//How far one of a stem that holds something stands off it.
-
-
-//What a leaf's random numbers are for.
-enum EMeshLeavesRandom
-{
-	ERN_Kept = 2000,
-	ERN_Variant,
-	ERN_Size,
-	ERN_Angle,
-	ERN_Turn,
-	ERN_Droop,
-	ERN_FaceX,
-	ERN_FaceZ,
-	ERN_Shoot,
-};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -178,7 +164,7 @@ void CMeshFoliage::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32*
 		{
 			continue;
 		}
-		if ((piStop != NULL) && (AtomicLoad(piStop) != 0))
+		if (AtomicIsStopped(piStop))
 		{
 			break;
 		}

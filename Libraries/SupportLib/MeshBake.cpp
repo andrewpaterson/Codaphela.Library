@@ -233,7 +233,7 @@ void SMeshBakeSettings::Init(void)
 //////////////////////////////////////////////////////////////////////////
 bool SMeshBakeSettings::IsStopped(void)
 {
-	return (piStop != NULL) && (AtomicLoad(piStop) != 0);
+	return AtomicIsStopped(piStop);
 }
 
 

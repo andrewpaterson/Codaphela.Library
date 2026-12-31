@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FloatHelper.h"
 #include "BaseLib/Numbers.h"
 #include "MeshGenerator.h"
+#include "GeneratorRandom.h"
 #include "Stems.h"
 
 
@@ -29,15 +30,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define STEMS_ROOT_JOINTS	7
 #define STEMS_ROOT_FROM		1.2f	//How high on a trunk its roots leave it, in its radii.
 #define STEMS_ROOT_THICK	0.45f	//A root's thickness where it leaves, a share of the trunk's.
-
-
-//What a random number is for (GeneratorRandom).
-enum EStemsRandom
-{
-	SRN_RootAround = 1100,
-	SRN_RootReach,
-	SRN_RootBend,
-};
 
 
 void CStems::Init(void)

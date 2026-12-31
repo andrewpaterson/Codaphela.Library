@@ -31,7 +31,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_GROWN_BLOSSOM_ANGLE	50.0f
 #define MESH_GROWN_BLOSSOM_SHOOTS	0.4f	//The share of its young shoots, so its leaves show between them.
 #define MESH_GROWN_BLOSSOM_SEED		7919	//Its random numbers aren't the leaves'.
-#define MESH_GROWN_DEGREES			(N_PI / 180.0f)
 
 
 static const int32 gaiMeshGrownSheetSlots[MGH_NumSheets] = { PSL_Stem, PSL_Leaf, PSL_Petal, PSL_Centre };
@@ -219,7 +218,7 @@ void CMeshGrown::AddLeaves(CMeshPart* pcPart)
 	sFoliage.iYears = WholeSetting(psGrown->iLeaves + MGS_LeafYears);
 	sFoliage.fShoots = 1.0f;
 	sFoliage.fSize = Setting(psGrown->iLeaves + MGS_LeafSize) * Setting(psGrown->iJoint);
-	sFoliage.fAngle = Setting(psGrown->iLeaves + MGS_LeafAngle) * MESH_GROWN_DEGREES;
+	sFoliage.fAngle = Setting(psGrown->iLeaves + MGS_LeafAngle) * GENERATOR_RADIANS;
 	sFoliage.fDroop = Setting(psGrown->iLeaves + MGS_LeafDroop);
 	sFoliage.iMostFaces = (int32)(WholeSetting(psGrown->iLeaves + MGS_LeafFaces) * (IsCoarse() ? MESH_GROWN_COARSE_LEAVES : 1.0f));
 	sFoliage.uiSeed = (uint32)WholeSetting(psGrown->iSeed);
@@ -254,7 +253,7 @@ void CMeshGrown::AddFlowers(CMeshPart* pcPart)
 	sFoliage.iYears = WholeSetting(psGrown->iLeaves + MGS_LeafYears);
 	sFoliage.fShoots = MESH_GROWN_BLOSSOM_SHOOTS;
 	sFoliage.fSize = Setting(psGrown->iLeaves + MGS_FlowerSize) * Setting(psGrown->iJoint);
-	sFoliage.fAngle = MESH_GROWN_BLOSSOM_ANGLE * MESH_GROWN_DEGREES;
+	sFoliage.fAngle = MESH_GROWN_BLOSSOM_ANGLE * GENERATOR_RADIANS;
 	sFoliage.fDroop = 0.0f;
 	sFoliage.iMostFaces = (int32)(WholeSetting(psGrown->iLeaves + MGS_FlowerFaces) * (IsCoarse() ? MESH_GROWN_COARSE_LEAVES : 1.0f));
 	sFoliage.uiSeed = (uint32)WholeSetting(psGrown->iSeed) + MESH_GROWN_BLOSSOM_SEED;

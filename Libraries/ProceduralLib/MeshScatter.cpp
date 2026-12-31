@@ -25,6 +25,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/MeshEditor.h"
+#include "GeneratorRandom.h"
 #include "MeshScatter.h"
 
 
@@ -34,20 +35,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_SCATTER_FURTHEST	100000.0	//The highest and lowest a limit goes.
 #define MESH_SCATTER_CLUMP_EDGE	0.35f		//The noise is about -0.7 to 0.7: a clump thickens from 0 to this.
 #define MESH_SCATTER_CELLS		(1 << 20)	//Cells of the points kept each way from the middle: 21 bits of a key.
-
-
-//What a random number is for (GeneratorRandom).
-enum EMeshScatterRandom
-{
-	MSR_Face = 1,
-	MSR_Across,
-	MSR_Clump,
-	MSR_Texture,
-	MSR_Which,
-	MSR_Size,
-	MSR_Turn,
-	MSR_Lean,
-};
 
 
 static const SMeshModifierParameter gasMeshScatterParameters[] =

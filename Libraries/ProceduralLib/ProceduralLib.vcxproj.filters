@@ -473,6 +473,9 @@
     <ClInclude Include="ShapeDisplaced.h">
       <Filter>Source\Shape</Filter>
     </ClInclude>
+    <ClInclude Include="GeneratorRandom.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="MeshGenerator.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>

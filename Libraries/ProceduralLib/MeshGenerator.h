@@ -20,6 +20,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_GENERATOR_H__
 #define __MESH_GENERATOR_H__
+#include "BaseLib/Numbers.h"
 #include "SupportLib/MeshSourceModifier.h"
 #include "SupportLib/Shape.h"
 #include "SupportLib/SolidTexture.h"
@@ -29,6 +30,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define MESH_GENERATOR_SETTINGS		64			//The most settings a generator may have.
 #define MESH_GENERATOR_LAST_SEED	999999.0	//A seed is a whole number from 0 to this.
+#define GENERATOR_RADIANS			(N_PI / 180.0f)	//Degrees to radians, for a setting that's an angle.
 
 
 //A value for one of a generator's settings.

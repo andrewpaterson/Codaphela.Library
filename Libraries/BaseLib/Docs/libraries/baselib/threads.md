@@ -111,6 +111,7 @@ families that promise different things:
 | [`AtomicLoad`], [`AtomicStore`], [`AtomicExchange`], [`AtomicAdd`] (32 bit) | Whole values; an exchange or an add is one step; what a thread did before changing the value is seen by a thread that reads the change; all threads agree on one order of the loads, exchanges and adds. |
 | [`AtomicLoadPointer`], [`AtomicStorePointer`], [`AtomicExchangePointer`], [`AtomicCompareExchangePointer`] | What a pointer points at was whole before the pointer was stored, to any thread that loads it. |
 | [`AtomicLoadSize`], [`AtomicStoreSize`] | A whole value, and nothing about order: for a number one thread writes and others only watch. |
+| [`AtomicIsStopped`] | Whether a flag that another thread sets to stop some work is set; NULL is work that is never stopped. |
 | [`AtomicLoadShort`], [`AtomicStoreShort`], [`AtomicOrShort`], [`AtomicAndShort`] | Whole values, and an Or or an And is one step, so threads changing different bits of one word don't undo each other. |
 
 [`AtomicPause`] tells the processor the thread is spinning.

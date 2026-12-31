@@ -24,22 +24,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SolidStems.h"
 #include "TreeSpecies.h"
+#include "GeneratorRandom.h"
 #include "MeshTree.h"
 
 
 #define MESH_TREE_BLEND			1.0f	//How far a branch blends into what it's from, in its own radius.
 #define MESH_TREE_CELL			1.4f	//The solid's smallest cell, in the radius of its thinnest stem.
 #define MESH_TREE_ROOT_REACH	4.0f	//How far roots go out, in the trunk's radii.
-#define MESH_TREE_DEGREES		(N_PI / 180.0f)
 #define MESH_TREE_PLACES		12		//How many places are tried for each tree of a stand.
-
-
-//What a random number is for (GeneratorRandom).
-enum EMeshTreeRandom
-{
-	MTR_PlaceAround = 1200,
-	MTR_PlaceOut,
-};
 
 
 static const char* gaszMeshTreeSlots[PSL_NumSlots] = { "Bark", "Leaf", "Petal", "Centre" };
@@ -194,8 +186,8 @@ void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 	psGrowth->fVigour = Setting(MTS_Growth);
 	psGrowth->fTrunk = Setting(MTS_Trunk);
 	psGrowth->iBuds = WholeSetting(MTS_Buds);
-	psGrowth->fTurn = Setting(MTS_Turn) * MESH_TREE_DEGREES;
-	psGrowth->fAngle = Setting(MTS_Angle) * MESH_TREE_DEGREES;
+	psGrowth->fTurn = Setting(MTS_Turn) * GENERATOR_RADIANS;
+	psGrowth->fAngle = Setting(MTS_Angle) * GENERATOR_RADIANS;
 	psGrowth->fLight = Setting(MTS_Light);
 	psGrowth->fRise = Setting(MTS_Rise);
 	psGrowth->fWander = Setting(MTS_Wander);
@@ -207,7 +199,7 @@ void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 	psGrowth->sClip.fOut = Setting(MTS_ClipWide) * Setting(MTS_Joint) * 0.5f;
 	psGrowth->sClip.fTaper = Setting(MTS_ClipTaper);
 	psGrowth->sClip.fRound = Setting(MTS_ClipRound);
-	psGrowth->sSun.Point(Setting(MTS_SunAround) * MESH_TREE_DEGREES, Setting(MTS_SunHeight) * MESH_TREE_DEGREES, Setting(MTS_Sun));
+	psGrowth->sSun.Point(Setting(MTS_SunAround) * GENERATOR_RADIANS, Setting(MTS_SunHeight) * GENERATOR_RADIANS, Setting(MTS_Sun));
 }
 
 

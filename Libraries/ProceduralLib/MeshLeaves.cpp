@@ -31,7 +31,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_LEAVES_FINER	2.0f
 #define MESH_LEAVES_NARROWEST	0.15f	//One narrower has as much of the sheet's image across as one this wide, or it would be between its texels.
 #define MESH_LEAVES_ALONG	0.001f	//A face and a way less across each other than this are the same way.
-#define MESH_LEAVES_DEGREES	(N_PI / 180.0f)
 
 
 //The variants, and how large a cell all of them fit.
@@ -122,8 +121,8 @@ void GetMeshLeafSettings(SLeaf* psLeaf, CMeshGenerator* pcGenerator, int32 iFirs
 	psLeaf->iLobes = (int32)pcGenerator->GetParameterValue(iFirst + 3);
 	psLeaf->fLobeDepth = (float32)pcGenerator->GetParameterValue(iFirst + 4);
 	psLeaf->iLeaflets = (int32)pcGenerator->GetParameterValue(iFirst + 5);
-	psLeaf->fFold = (float32)pcGenerator->GetParameterValue(iFirst + 6) * MESH_LEAVES_DEGREES;
-	psLeaf->fCurl = (float32)pcGenerator->GetParameterValue(iFirst + 7) * MESH_LEAVES_DEGREES;
+	psLeaf->fFold = (float32)pcGenerator->GetParameterValue(iFirst + 6) * GENERATOR_RADIANS;
+	psLeaf->fCurl = (float32)pcGenerator->GetParameterValue(iFirst + 7) * GENERATOR_RADIANS;
 	psLeaf->iRows = (int32)pcGenerator->GetParameterValue(iFirst + 8);
 }
 
