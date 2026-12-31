@@ -1339,6 +1339,112 @@ static const SGeneratorValue gasBayLaurelShape[] =
 };
 
 
+static const SGeneratorValue gasJapaneseBarberryShape[] =
+{
+	{ MTS_Growth,			1.3 },
+	{ MTS_Trunk,			0.34 },
+	{ MTS_Angle,			78.0 },
+	{ MTS_Light,			0.1 },
+	{ MTS_Rise,				0.0 },
+	{ MTS_Forks,			0.4 },
+	{ MTS_Thickness,		0.5 },
+	{ MTS_Joint,			0.08 },
+	{ MTS_Buds,				6.0 },
+	{ MTS_Wander,			0.18 },
+	{ MTS_Shade,			0.05 },
+	{ MTS_Roots,			0.0 },
+	{ MTS_Flare,			0.0 },
+	{ MTS_Solid,			0.0 },
+	{ MTS_Leaves,			8.0 },
+	{ MTS_LeafYears,		6.0 },
+	{ MTS_LeafSize,			0.4 },
+	{ MTS_LeafWidth,		0.55 },
+	{ MTS_LeafWidest,		0.72 },
+	{ MTS_LeafPoint,		0.4 },
+	{ MTS_LeafFold,			10.0 },
+	{ MTS_LeafCurl,			15.0 },
+	{ MTS_LeafRows,			4.0 },
+};
+
+
+static const SGeneratorValue gasNumNumShape[] =
+{
+	{ MTS_Growth,			1.35 },
+	{ MTS_Trunk,			0.42 },
+	{ MTS_Angle,			74.0 },
+	{ MTS_Light,			0.12 },
+	{ MTS_Rise,				0.05 },
+	{ MTS_Forks,			0.45 },
+	{ MTS_Thickness,		0.7 },
+	{ MTS_Joint,			0.09 },
+	{ MTS_Buds,				3.0 },
+	{ MTS_Wander,			0.16 },
+	{ MTS_Shade,			0.06 },
+	{ MTS_Roots,			0.0 },
+	{ MTS_Flare,			0.0 },
+	{ MTS_Solid,			0.0 },
+	{ MTS_Leaves,			6.0 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_LeafSize,			0.75 },
+	{ MTS_LeafWidth,		0.72 },
+	{ MTS_LeafWidest,		0.42 },
+	{ MTS_LeafPoint,		0.45 },
+	{ MTS_LeafFold,			8.0 },
+	{ MTS_LeafCurl,			12.0 },
+	{ MTS_LeafRows,			4.0 },
+	{ MTS_Flowers,			1.0 },
+	{ MTS_FlowerSize,		0.6 },
+	{ MTS_Petals,			5.0 },
+	{ MTS_PetalsOpen,		82.0 },
+	{ MTS_Centre,			0.06 },
+	{ MTS_PetalWidth,		0.42 },
+	{ MTS_PetalWidest,		0.55 },
+	{ MTS_PetalPoint,		0.45 },
+	{ MTS_PetalFold,		4.0 },
+	{ MTS_PetalCurl,		8.0 },
+	{ MTS_PetalRows,		3.0 },
+};
+
+
+static const SGeneratorValue gasCapePlumbagoShape[] =
+{
+	{ MTS_Growth,			1.6 },
+	{ MTS_Trunk,			0.42 },
+	{ MTS_Angle,			68.0 },
+	{ MTS_Light,			0.1 },
+	{ MTS_Rise,				-0.02 },
+	{ MTS_Forks,			0.35 },
+	{ MTS_Thickness,		0.5 },
+	{ MTS_Joint,			0.09 },
+	{ MTS_Buds,				3.0 },
+	{ MTS_Wander,			0.18 },
+	{ MTS_Shade,			0.07 },
+	{ MTS_Roots,			0.0 },
+	{ MTS_Flare,			0.0 },
+	{ MTS_Solid,			0.0 },
+	{ MTS_Leaves,			5.0 },
+	{ MTS_LeafYears,		3.0 },
+	{ MTS_LeafSize,			0.85 },
+	{ MTS_LeafWidth,		0.38 },
+	{ MTS_LeafWidest,		0.65 },
+	{ MTS_LeafPoint,		0.6 },
+	{ MTS_LeafFold,			12.0 },
+	{ MTS_LeafCurl,			20.0 },
+	{ MTS_LeafRows,			3.0 },
+	{ MTS_Flowers,			6.0 },
+	{ MTS_FlowerSize,		0.45 },
+	{ MTS_Petals,			5.0 },
+	{ MTS_PetalsOpen,		84.0 },
+	{ MTS_Centre,			0.0 },
+	{ MTS_PetalWidth,		0.8 },
+	{ MTS_PetalWidest,		0.75 },
+	{ MTS_PetalPoint,		0.4 },
+	{ MTS_PetalFold,		4.0 },
+	{ MTS_PetalCurl,		6.0 },
+	{ MTS_PetalRows,		3.0 },
+};
+
+
 static const SPlantFlower gsCherryFlower = { { { 242, 200, 212 }, { 226, 150, 176 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsJacarandaFlower = { { { 138, 108, 196 }, { 110, 80, 170 }, 0.3f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsHorseChestnutFlower = { { { 244, 238, 222 }, { 232, 196, 180 }, 0.15f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
@@ -1352,6 +1458,8 @@ static const SPlantFlower gsHibiscusFlower = { { { 214, 28, 48 }, { 168, 14, 40 
 static const SPlantFlower gsPinkFlameTreeFlower = { { { 222, 120, 140 }, { 196, 84, 112 }, 0.25f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsSweetThornFlower = { { { 246, 204, 40 }, { 232, 172, 24 }, 0.25f }, { { 236, 186, 40 }, { 206, 150, 30 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 static const SPlantFlower gsGlossyPrivetFlower = { { { 238, 234, 206 }, { 214, 210, 170 }, 0.25f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsNumNumFlower = { { { 250, 250, 246 }, { 236, 236, 226 }, 0.1f }, { { 236, 226, 170 }, { 200, 190, 130 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+static const SPlantFlower gsCapePlumbagoFlower = { { { 172, 190, 230 }, { 204, 214, 240 }, 0.25f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
 
 
 static const SPlantHabitat gsOakHabitat = { "Most of Europe and western Asia", "Temperate", "Deep heavy lowland soil, seldom thin chalk" };
@@ -1408,6 +1516,9 @@ static const SPlantHabitat gsGlossyPrivetHabitat = { "The southern half of China
 static const SPlantHabitat gsSweetViburnumHabitat = { "China, Japan, the Himalayas and south-east Asia", "Warm, without frost", "Planted in gardens nearly everywhere it is seen" };
 static const SPlantHabitat gsMagentaLillyPillyHabitat = { "New South Wales", "Warm and moist", "Rainforest" };
 static const SPlantHabitat gsBayLaurelHabitat = { "The Mediterranean", "Mild, near the sea", "What is left of the old laurel forests, and gardens" };
+static const SPlantHabitat gsJapaneseBarberryHabitat = { "Japan", "Temperate, and it bears hard frost", "Hillsides and open woods, on nearly any soil, and hedges" };
+static const SPlantHabitat gsNumNumHabitat = { "The coast from the Eastern Cape to Mozambique", "Subtropical, and it bears wind with salt in it", "Dunes, and coastal bush and forest" };
+static const SPlantHabitat gsCapePlumbagoHabitat = { "South Africa, from the southern Cape to KwaZulu-Natal", "Subtropical, with light frost at the most", "Thickets and scrub" };
 
 
 static const SPlantSpecies gasTreeSpecies[] =
@@ -1681,6 +1792,21 @@ static const SPlantSpecies gasTreeSpecies[] =
 		"Bay laurel", GENERATOR_VALUES(gasBayLaurelShape), { 0.0f },
 		{ { 118, 110, 98 }, { 82, 76, 68 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
 		{ { 62, 92, 44 }, { 122, 140, 82 }, 0.3f }, NULL, "Laurus nobilis", &gsBayLaurelHabitat, 12.5f,
+	},
+	{
+		"Japanese barberry", GENERATOR_VALUES(gasJapaneseBarberryShape), { 0.0f },
+		{ { 112, 78, 66 }, { 74, 50, 44 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
+		{ { 88, 34, 46 }, { 138, 62, 64 }, 0.4f }, NULL, "Berberis thunbergii f. atropurpurea", &gsJapaneseBarberryHabitat, 1.4f,
+	},
+	{
+		"Num-num", GENERATOR_VALUES(gasNumNumShape), { 0.0f },
+		{ { 112, 116, 74 }, { 78, 80, 52 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
+		{ { 34, 80, 32 }, { 98, 134, 66 }, 0.4f }, &gsNumNumFlower, "Carissa macrocarpa", &gsNumNumHabitat, 3.0f,
+	},
+	{
+		"Cape plumbago", GENERATOR_VALUES(gasCapePlumbagoShape), { 0.0f },
+		{ { 118, 112, 78 }, { 80, 76, 54 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
+		{ { 74, 116, 48 }, { 138, 164, 86 }, 0.35f }, &gsCapePlumbagoFlower, "Plumbago auriculata", &gsCapePlumbagoHabitat, 3.0f,
 	},
 };
 

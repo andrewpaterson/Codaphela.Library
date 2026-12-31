@@ -98,9 +98,10 @@ quarter as many leaves.
 
 ### Species
 
-[`CMeshTree`]'s presets are 54 species ([`TreeSpecies.h`]): the ten it had, 26 from a list of fifty well known trees,
-bushes and grasses (2026-12-28), and 18 for [Gauteng](#places) (2026-12-29). The rest of the fifty are
-[plants](plants.md#kinds), with six more grasses. Each is an [`SPlantSpecies`]:
+[`CMeshTree`]'s presets are 57 species ([`TreeSpecies.h`]): the ten it had, 26 from a list of fifty well known trees,
+bushes and grasses (2026-12-28), 18 for [Gauteng](#places) (2026-12-29), and three low ones for hedges: Japanese
+barberry, num-num and Cape plumbago (2026-12-31). The rest of the fifty are [plants](plants.md#kinds), with six more
+grasses. Each is an [`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
 - its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
@@ -174,10 +175,14 @@ dies back to a stump. At 12 and 18 years, with seed 1:
 | Sweet viburnum | 1.6, 2.4 | 1.1, 1.7 | 5,031, 16,284 |
 | Magenta lilly pilly | 3.5, 6.2 | 1.4, 2.2 | 4,602, 21,606 |
 | Bay laurel | 3.1, 5.4 | 1.3, 2.4 | 2,870, 14,868 |
+| Japanese barberry | 1.0, 1.5 | 0.8, 1.1 | 7,329, 20,379 |
+| Num-num | 1.4, 2.1 | 1.0, 1.5 | 3,494, 10,616 |
+| Cape plumbago | 1.5, 2.3 | 1.3, 1.9 | 5,853, 20,214 |
 
 The habitats were checked against Wikipedia's articles, and the heights are from them (2026-12-29): the middle of the
 usual range, or about three quarters of a height that one grows "up to". The quiver tree's is from SANBI's PlantZAfrica
-and the saucer magnolia's from the Royal Horticultural Society and the Morton Arboretum:
+and the saucer magnolia's from the Royal Horticultural Society and the Morton Arboretum. The barberry's height is the
+Royal Horticultural Society's, and the num-num's and the plumbago's are from PlantZAfrica (2026-12-31):
 
 | Species | Latin name | Height | From | Climate | Ground |
 |---|---|---|---|---|---|
@@ -235,13 +240,16 @@ and the saucer magnolia's from the Royal Horticultural Society and the Morton Ar
 | Sweet viburnum | *Viburnum odoratissimum* | 9 m | China, Japan, the Himalayas and south-east Asia | Warm, without frost | Planted in gardens nearly everywhere it is seen |
 | Magenta lilly pilly | *Syzygium paniculatum* | 15 m | New South Wales | Warm and moist | Rainforest |
 | Bay laurel | *Laurus nobilis* | 12.5 m | The Mediterranean | Mild, near the sea | What is left of the old laurel forests, and gardens |
+| Japanese barberry | *Berberis thunbergii* f. *atropurpurea* | 1.4 m | Japan | Temperate, and it bears hard frost | Hillsides and open woods, on nearly any soil, and hedges |
+| Num-num | *Carissa macrocarpa* | 3 m | The coast from the Eastern Cape to Mozambique | Subtropical, and it bears wind with salt in it | Dunes, and coastal bush and forest |
+| Cape plumbago | *Plumbago auriculata* | 3 m | South Africa, from the southern Cape to KwaZulu-Natal | Subtropical, with light frost at the most | Thickets and scrub |
 
 The cherry, the jacaranda, the magnolia, the horse chestnut, the two flame trees, the sweet thorn, the privet and most
 of the bushes are in blossom, with [flowers](leaves.md#flowers) on two fifths of their young shoots. So the flowers are
 in clusters, and the leaves show between them. A cherry or a magnolia may flower before its leaves are out, but these
-have them. The ginkgo, the aspen and the two maples are in their autumn colours. Any tree may be in blossom. A willow's
-leaf is a whole hanging twig: a long stalk with [leaflets](leaves.md#a-leafs-outline) along it. Its branches go up, and
-only the twigs hang.
+have them. The ginkgo, the aspen and the two maples are in their autumn colours. The barberry is the purple one that's
+planted, red all summer. Any tree may be in blossom. A willow's leaf is a whole hanging twig: a long stalk with
+[leaflets](leaves.md#a-leafs-outline) along it. Its branches go up, and only the twigs hang.
 
 A bark is one of three kinds ([`ESolidBark`]): plates with furrows between, as an oak's; smooth with marks across it, as
 a birch's and a cherry's; or in flakes, as a plane's. A plate slopes down to its furrows over a quarter of its shorter
