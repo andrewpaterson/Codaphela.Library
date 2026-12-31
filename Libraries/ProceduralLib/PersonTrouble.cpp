@@ -656,7 +656,7 @@ void CPersonWorld::PassCases(void)
 		}
 		if ((psCase->uiState == CS_Caught) && (psCase->uiMove != CM_None) && IsLockedUp(psCase->uiWho))
 		{
-			PassMove(psCase);
+			PassToPrison(psCase);
 		}
 		else if ((psCase->uiState == CS_Caught) && (psCase->uiDays != 0) && (psCase->uiMove == CM_None) && IsLockedUp(psCase->uiWho))
 		{
@@ -717,7 +717,7 @@ uint16 CPersonWorld::FindFetcher(SPlace) { return BEHAVIOUR_NONE; }
 // Somebody in a cell who's to go to prison.  Another officer's looked for if the one who should doesn't come.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassMove(SCase* psCase)
+void CPersonWorld::PassToPrison(SCase* psCase)
 {
 	uint16	uiOfficer;
 

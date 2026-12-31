@@ -107,7 +107,7 @@ void CPersonWorld::PassNewcomers(void)
 	uiDwelling = BEHAVIOUR_NONE;
 	for (uiRung = (uint8)Random(1, NEWCOMERS_RUNG); (uiRung != 0xff) && (uiDwelling == BEHAVIOUR_NONE); uiRung--)
 	{
-		uiDwelling = FindEmptyHome(uiRung, uiCome, INT32_MAX, auiCome[0], auiCome[0]);
+		uiDwelling = GetCouples()->FindEmptyHome(uiRung, uiCome, INT32_MAX, auiCome[0], auiCome[0]);
 	}
 	if (uiDwelling != BEHAVIOUR_NONE)
 	{
@@ -145,7 +145,7 @@ void CPersonWorld::ComeToLive(uint16* puiCome, uint8 uiCome, uint16 uiDwelling)
 	{
 		mpTies->Add(puiCome[0], puiCome[1], CTI_Partner, NEWCOMERS_LOVE, CTR_TimeTogether, muiDay);
 		mpTies->Add(puiCome[1], puiCome[0], CTI_Partner, NEWCOMERS_LOVE, CTR_TimeTogether, muiDay);
-		AddCouple(puiCome[0], puiCome[1], CU_Together);
+		GetCouples()->Add(puiCome[0], puiCome[1], CU_Together);
 	}
 	AddFamily(puiCome[0]);
 	Settle(uiHousehold);

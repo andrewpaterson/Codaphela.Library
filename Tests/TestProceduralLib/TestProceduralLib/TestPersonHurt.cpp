@@ -58,13 +58,13 @@ static int32 CountWrong(CPersonTestWorld* pcWorld)
 		iHoused += (pcWorld->GetPerson(uiWho)->uiHousehold == BEHAVIOUR_NONE) ? 1 : 0;
 		if (pcWorld->GetCreature(uiWho)->uiLife > CLF_Hurt)
 		{
-			iWrong += ((pcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) || (pcWorld->GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (pcWorld->FindCouple(uiWho) != NULL) || (pcWorld->FindMove(uiWho) != NULL)) ? 1 : 0;
+			iWrong += ((pcWorld->GetPerson(uiWho)->uiHousehold != BEHAVIOUR_NONE) || (pcWorld->GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (pcWorld->GetCouples()->Find(uiWho) != NULL) || (pcWorld->GetCouples()->FindMove(uiWho) != NULL)) ? 1 : 0;
 		}
 		iWrong += ((pcWorld->GetCreature(uiWho)->uiLife != CLF_Well) != (pcWorld->GetHurt()->Find(uiWho) != NULL)) ? 1 : 0;
 	}
-	for (uiAt = 0; uiAt < pcWorld->NumCouples(); uiAt++)
+	for (uiAt = 0; uiAt < pcWorld->GetCouples()->Num(); uiAt++)
 	{
-		iWrong += ((pcWorld->GetPerson(pcWorld->GetCouple(uiAt)->uiWho)->uiHousehold == BEHAVIOUR_NONE) || (pcWorld->GetPerson(pcWorld->GetCouple(uiAt)->uiOther)->uiHousehold == BEHAVIOUR_NONE)) ? 1 : 0;
+		iWrong += ((pcWorld->GetPerson(pcWorld->GetCouples()->Get(uiAt)->uiWho)->uiHousehold == BEHAVIOUR_NONE) || (pcWorld->GetPerson(pcWorld->GetCouples()->Get(uiAt)->uiOther)->uiHousehold == BEHAVIOUR_NONE)) ? 1 : 0;
 	}
 	return iWrong + ((iHoused != TEST_PEOPLE) ? 1 : 0);
 }
@@ -237,7 +237,7 @@ static void TestOrphans(bool bFriend)
 	pWorld = MakePersonTestWorld(3);
 	pcHouseholds = pWorld->GetHouseholds();
 	pWorld->muiStation = 90;
-	pWorld->AddCouple(0, 1, CU_Together);
+	pWorld->GetCouples()->Add(0, 1, CU_Together);
 	pWorld->AddThing(0, TEST_WATCH, 0);
 	if (bFriend)
 	{
@@ -249,7 +249,7 @@ static void TestOrphans(bool bFriend)
 	pWorld->Pass(121);
 	AssertTrue(pWorld->IsDead(0));
 	AssertInt(3, pcHouseholds->Get(0)->uiPeople);
-	AssertPointer(NULL, pWorld->FindCouple(1));
+	AssertPointer(NULL, pWorld->GetCouples()->Find(1));
 	AssertTrue(pWorld->GetThingsOf(0, 1) == (1 << TEST_WATCH));
 	AssertInt(0, CountWrong(&pWorld));
 
@@ -343,7 +343,7 @@ static void TestHurtWeeks(void)
 		{
 			pWorld = OPNMalloc<CPersonTestWorld>(BEHAVIOUR_FILE_NAME, uiSeed);
 			ORoot()->Add(pWorld);
-			pWorld->AddCouple(0, 1, CU_Together);
+			pWorld->GetCouples()->Add(0, 1, CU_Together);
 			pWorld->GetTies()->Add(4, 5, PTI_Friend, 60, CTR_TimeTogether, 0);
 			pWorld->GetTies()->Add(5, 4, PTI_Friend, 60, CTR_TimeTogether, 0);
 			pWorld->muiHurtOneIn = HURT_OFTEN;

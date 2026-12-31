@@ -59,13 +59,51 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CPersonWorld::NumCouples(void) const { return masCouples.NumElements(); }
-SCouple* CPersonWorld::GetCouple(size uiCouple) { return masCouples.Get(uiCouple); }
-size CPersonWorld::NumMoves(void) const { return masMoves.NumElements(); }
-bool CPersonWorld::IsLetByBed(uint16) { return false; }
-bool CPersonWorld::MayPair(uint16, uint16) { return true; }
-bool CPersonWorld::FindDwellingPlace(uint16, SPlace*) { return false; }
-void CPersonWorld::LearnWays(uint16) {}
+static bool IsOfMoney(const SCreatureTie* psTie) { return (psTie->uiKind == PTI_Owes) || (psTie->uiKind == PTI_IsOwed); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCouples::Init(CPersonWorld* pcWorld)
+{
+	mpcWorld = pcWorld;
+	masCouples.Init();
+	masMoves.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCouples::Kill(void)
+{
+	masMoves.Kill();
+	masCouples.Kill();
+	mpcWorld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonCouples::Write(CFileWriter* pcFile) { return masCouples.Write(pcFile) && masMoves.Write(pcFile); }
+bool CPersonCouples::Read(CFileReader* pcFile) { return masCouples.Read(pcFile) && masMoves.Read(pcFile); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CPersonCouples::Num(void) const { return masCouples.NumElements(); }
+SCouple* CPersonCouples::Get(size uiCouple) { return masCouples.Get(uiCouple); }
+size CPersonCouples::NumMoves(void) const { return masMoves.NumElements(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -73,7 +111,7 @@ void CPersonWorld::LearnWays(uint16) {}
 // The two that somebody's one of.  NULL if they're single.
 //
 //////////////////////////////////////////////////////////////////////////
-SCouple* CPersonWorld::FindCouple(uint16 uiWho)
+SCouple* CPersonCouples::Find(uint16 uiWho)
 {
 	SCouple*	psCouple;
 	size		ui;
@@ -99,14 +137,14 @@ SCouple* CPersonWorld::FindCouple(uint16 uiWho)
 // Whom they're with, whether or not they live together.  BEHAVIOUR_NONE for nobody.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetPartner(uint16 uiWho)
+uint16 CPersonCouples::GetPartner(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
 	uint8			uiTie;
 
 	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 	{
-		psTie = mpTies->Get(uiWho, uiTie);
+		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
 		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->uiKind == CTI_Partner))
 		{
 			return psTie->uiWho;
@@ -121,7 +159,7 @@ uint16 CPersonWorld::GetPartner(uint16 uiWho)
 // NULL if they aren't to move.
 //
 //////////////////////////////////////////////////////////////////////////
-SMove* CPersonWorld::FindMove(uint16 uiWho)
+SMove* CPersonCouples::FindMove(uint16 uiWho)
 {
 	size	ui;
 
@@ -141,13 +179,13 @@ SMove* CPersonWorld::FindMove(uint16 uiWho)
 // Two whose ties say that they're partners already.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddCouple(uint16 uiWho, uint16 uiOther, uint8 uiState)
+void CPersonCouples::Add(uint16 uiWho, uint16 uiOther, uint8 uiState)
 {
 	SCouple	sCouple;
 
 	sCouple.uiWho = uiWho;
 	sCouple.uiOther = uiOther;
-	sCouple.uiSince = muiDay;
+	sCouple.uiSince = mpcWorld->GetDay();
 	sCouple.uiOwner = BEHAVIOUR_NONE;
 	sCouple.uiState = uiState;
 	sCouple.uiLow = 0;
@@ -157,15 +195,12 @@ void CPersonWorld::AddCouple(uint16 uiWho, uint16 uiOther, uint8 uiState)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Two who've just been together and like each other well enough may be a couple from now on.
+// Once two who like each other have been together, one of them sometimes asks.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::SpendTime(uint16 uiWho, uint16 uiOther)
+void CPersonCouples::ThinkOfAsking(uint16 uiWho, uint16 uiOther)
 {
-	CCreatureWorld::SpendTime(uiWho, uiOther);
-	GetGrief()->Ease(uiWho, 1);
-	GetGrief()->Ease(uiOther, 1);
-	if ((mpTies->GetFeeling(uiWho, uiOther) >= ASK_LIKED) && (mpTies->GetFeeling(uiOther, uiWho) >= ASK_LIKED) && MayBeCouple(uiWho, uiOther) && (Random(1, ASK_ONE_IN) == 1))
+	if ((mpcWorld->GetTies()->GetFeeling(uiWho, uiOther) >= ASK_LIKED) && (mpcWorld->GetTies()->GetFeeling(uiOther, uiWho) >= ASK_LIKED) && MayBe(uiWho, uiOther) && (mpcWorld->Random(1, ASK_ONE_IN) == 1))
 	{
 		AskOut(uiWho, uiOther);
 	}
@@ -174,35 +209,28 @@ void CPersonWorld::SpendTime(uint16 uiWho, uint16 uiOther)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsOfMoney(const SCreatureTie* psTie) { return (psTie->uiKind == PTI_Owes) || (psTie->uiKind == PTI_IsOwed); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Two who are grown and single, of about an age and not family.  Not when one owes the other money: that's what they are to each
 // other until it's paid.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MayBeCouple(uint16 uiWho, uint16 uiOther)
+bool CPersonCouples::MayBe(uint16 uiWho, uint16 uiOther)
 {
 	SCreatureTie*	psTie;
 	SCreatureTie*	psTheirs;
 	int32			iYears;
 
-	if ((GetCreature(uiWho)->uiAge < CAG_Grown) || (GetCreature(uiOther)->uiAge < CAG_Grown) || (GetPartner(uiWho) != BEHAVIOUR_NONE) || (GetPartner(uiOther) != BEHAVIOUR_NONE) || (FindMove(uiWho) != NULL) || (FindMove(uiOther) != NULL))
+	if ((mpcWorld->GetCreature(uiWho)->uiAge < CAG_Grown) || (mpcWorld->GetCreature(uiOther)->uiAge < CAG_Grown) || (GetPartner(uiWho) != BEHAVIOUR_NONE) || (GetPartner(uiOther) != BEHAVIOUR_NONE) || (FindMove(uiWho) != NULL) || (FindMove(uiOther) != NULL))
 	{
 		return false;
 	}
-	psTie = mpTies->Find(uiWho, uiOther);
-	psTheirs = mpTies->Find(uiOther, uiWho);
+	psTie = mpcWorld->GetTies()->Find(uiWho, uiOther);
+	psTheirs = mpcWorld->GetTies()->Find(uiOther, uiWho);
 	if ((psTie == NULL) || (psTheirs == NULL) || (psTie->uiKind == CTI_Family) || (psTheirs->uiKind == CTI_Family) || IsOfMoney(psTie) || IsOfMoney(psTheirs))
 	{
 		return false;
 	}
-	iYears = ((int32)GetCreature(uiWho)->uiBorn - (int32)GetCreature(uiOther)->uiBorn) / 365;
-	return (iYears <= ASK_YEARS) && (iYears >= -ASK_YEARS) && MayPair(uiWho, uiOther);
+	iYears = ((int32)mpcWorld->GetCreature(uiWho)->uiBorn - (int32)mpcWorld->GetCreature(uiOther)->uiBorn) / 365;
+	return (iYears <= ASK_YEARS) && (iYears >= -ASK_YEARS) && mpcWorld->MayPair(uiWho, uiOther);
 }
 
 
@@ -211,26 +239,26 @@ bool CPersonWorld::MayBeCouple(uint16 uiWho, uint16 uiOther)
 // The bolder one asks.  The more they're liked and the nearer they live, the likelier it's a yes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AskOut(uint16 uiWho, uint16 uiOther)
+void CPersonCouples::AskOut(uint16 uiWho, uint16 uiOther)
 {
 	uint16	uiAsks;
 	uint16	uiAsked;
 	int32	iApart;
 
-	iApart = GetDistance(uiWho, GetCreature(uiWho)->sHome, GetCreature(uiOther)->sHome);
+	iApart = mpcWorld->GetDistance(uiWho, mpcWorld->GetCreature(uiWho)->sHome, mpcWorld->GetCreature(uiOther)->sHome);
 	iApart = (iApart > ASK_FARTHEST) ? ASK_FARTHEST : iApart;
-	uiAsks = (GetScaleSide(GetCreature(uiOther)->uiScales, CSC_Bold) == SS_First) ? uiOther : uiWho;
+	uiAsks = (GetScaleSide(mpcWorld->GetCreature(uiOther)->uiScales, CSC_Bold) == SS_First) ? uiOther : uiWho;
 	uiAsked = (uiAsks == uiWho) ? uiOther : uiWho;
-	if (Random(0, 99) >= mpTies->GetFeeling(uiAsked, uiAsks) + ASK_NEAR - iApart / ASK_FARTHER)
+	if (mpcWorld->Random(0, 99) >= mpcWorld->GetTies()->GetFeeling(uiAsked, uiAsks) + ASK_NEAR - iApart / ASK_FARTHER)
 	{
-		mpTies->Change(uiAsks, uiAsked, ASK_REFUSED, CTR_Parting, muiDay);
+		mpcWorld->GetTies()->Change(uiAsks, uiAsked, ASK_REFUSED, CTR_Parting, mpcWorld->GetDay());
 		return;
 	}
-	mpTies->Find(uiWho, uiOther)->uiKind = CTI_Partner;
-	mpTies->Find(uiOther, uiWho)->uiKind = CTI_Partner;
-	mpTies->Change(uiWho, uiOther, ASK_AGREED, CTR_TimeTogether, muiDay);
-	mpTies->Change(uiOther, uiWho, ASK_AGREED, CTR_TimeTogether, muiDay);
-	AddCouple(uiWho, uiOther, CU_GoingOut);
+	mpcWorld->GetTies()->Find(uiWho, uiOther)->uiKind = CTI_Partner;
+	mpcWorld->GetTies()->Find(uiOther, uiWho)->uiKind = CTI_Partner;
+	mpcWorld->GetTies()->Change(uiWho, uiOther, ASK_AGREED, CTR_TimeTogether, mpcWorld->GetDay());
+	mpcWorld->GetTies()->Change(uiOther, uiWho, ASK_AGREED, CTR_TimeTogether, mpcWorld->GetDay());
+	Add(uiWho, uiOther, CU_GoingOut);
 }
 
 
@@ -239,29 +267,29 @@ void CPersonWorld::AskOut(uint16 uiWho, uint16 uiOther)
 // Once a day for each couple, in the minute of the first of the two.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassCouple(uint16 uiWho)
+void CPersonCouples::PassCouple(uint16 uiWho)
 {
 	SCouple*	psCouple;
 	int8		iLess;
 
-	psCouple = FindCouple(uiWho);
+	psCouple = Find(uiWho);
 	if ((psCouple == NULL) || (psCouple->uiWho != uiWho))
 	{
 		return;
 	}
-	if ((muiDay + uiWho) % DAYS_IN_WEEK == 0)
+	if ((mpcWorld->GetDay() + uiWho) % DAYS_IN_WEEK == 0)
 	{
 		WearDown(psCouple);
 	}
-	iLess = mpTies->GetFeeling(uiWho, psCouple->uiOther);
-	iLess = (mpTies->GetFeeling(psCouple->uiOther, uiWho) < iLess) ? mpTies->GetFeeling(psCouple->uiOther, uiWho) : iLess;
+	iLess = mpcWorld->GetTies()->GetFeeling(uiWho, psCouple->uiOther);
+	iLess = (mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, uiWho) < iLess) ? mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, uiWho) : iLess;
 	psCouple->uiLow = (iLess < PART_BELOW) ? (uint8)(psCouple->uiLow + 1) : (uint8)0;
 	if (psCouple->uiLow > PART_DAYS)
 	{
 		Part(psCouple);
 		return;
 	}
-	if (((muiDay + uiWho) % DAYS_IN_WEEK == LOOKS_ON_DAY) && IsLookingForHome(psCouple))
+	if (((mpcWorld->GetDay() + uiWho) % DAYS_IN_WEEK == LOOKS_ON_DAY) && IsLookingForHome(psCouple))
 	{
 		LiveTogether(psCouple);
 	}
@@ -273,9 +301,9 @@ void CPersonWorld::PassCouple(uint16 uiWho)
 // Two who've gone out for long enough, and like each other well enough, to live together.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsLookingForHome(SCouple* psCouple)
+bool CPersonCouples::IsLookingForHome(SCouple* psCouple)
 {
-	return (psCouple->uiState == CU_GoingOut) && ((uint16)(muiDay - psCouple->uiSince) >= GO_OUT_DAYS) && (mpTies->GetFeeling(psCouple->uiWho, psCouple->uiOther) >= LIVE_LIKED) && (mpTies->GetFeeling(psCouple->uiOther, psCouple->uiWho) >= LIVE_LIKED);
+	return (psCouple->uiState == CU_GoingOut) && ((uint16)(mpcWorld->GetDay() - psCouple->uiSince) >= GO_OUT_DAYS) && (mpcWorld->GetTies()->GetFeeling(psCouple->uiWho, psCouple->uiOther) >= LIVE_LIKED) && (mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, psCouple->uiWho) >= LIVE_LIKED);
 }
 
 
@@ -285,7 +313,7 @@ bool CPersonWorld::IsLookingForHome(SCouple* psCouple)
 // for the hot-tempered, those who owe rent, and those who've hardly seen each other.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::WearDown(SCouple* psCouple)
+void CPersonCouples::WearDown(SCouple* psCouple)
 {
 	SCreatureTie*	psTie;
 	uint16			auiBoth[2];
@@ -299,21 +327,21 @@ void CPersonWorld::WearDown(SCouple* psCouple)
 	psTie = NULL;
 	for (ui = 0; ui < 2; ui++)
 	{
-		psTie = mpTies->Find(auiBoth[ui], auiBoth[1 - ui]);
+		psTie = mpcWorld->GetTies()->Find(auiBoth[ui], auiBoth[1 - ui]);
 		psTie->iFeeling = (int8)(psTie->iFeeling - ((psTie->iFeeling > 0) ? psTie->iFeeling * WEAR_OF_100 / 100 : 0));
-		iChance = (int16)(iChance + ((GetScaleSide(GetCreature(auiBoth[ui])->uiScales, CSC_Calm) == SS_Second) ? PATCH_IN_1000 : 0));
+		iChance = (int16)(iChance + ((GetScaleSide(mpcWorld->GetCreature(auiBoth[ui])->uiScales, CSC_Calm) == SS_Second) ? PATCH_IN_1000 : 0));
 	}
-	iChance = (int16)(iChance + ((GetHouseholdOf(psCouple->uiWho)->uiWeeksOwed != 0) ? PATCH_IN_1000 : 0));
-	iChance = (int16)(iChance + (((uint8)((uint8)muiDay - psTie->uiMet) >= PATCH_APART_DAYS) ? PATCH_IN_1000 * 2 : 0));
-	if (Random(0, 999) >= iChance)
+	iChance = (int16)(iChance + ((mpcWorld->GetHouseholdOf(psCouple->uiWho)->uiWeeksOwed != 0) ? PATCH_IN_1000 : 0));
+	iChance = (int16)(iChance + (((uint8)((uint8)mpcWorld->GetDay() - psTie->uiMet) >= PATCH_APART_DAYS) ? PATCH_IN_1000 * 2 : 0));
+	if (mpcWorld->Random(0, 999) >= iChance)
 	{
 		return;
 	}
 	for (ui = 0; ui < 2; ui++)
 	{
-		psTie = mpTies->Find(auiBoth[ui], auiBoth[1 - ui]);
-		iCosts = (int8)Random(PATCH_LEAST, PATCH_MOST);
-		mpTies->Change(auiBoth[ui], auiBoth[1 - ui], (int8)-iCosts, CTR_Quarrel, psTie->uiMet);
+		psTie = mpcWorld->GetTies()->Find(auiBoth[ui], auiBoth[1 - ui]);
+		iCosts = (int8)mpcWorld->Random(PATCH_LEAST, PATCH_MOST);
+		mpcWorld->GetTies()->Change(auiBoth[ui], auiBoth[1 - ui], (int8)-iCosts, CTR_Quarrel, psTie->uiMet);
 	}
 }
 
@@ -324,29 +352,29 @@ void CPersonWorld::WearDown(SCouple* psCouple)
 // week.  Nobody moves out owing rent.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LiveTogether(SCouple* psCouple)
+void CPersonCouples::LiveTogether(SCouple* psCouple)
 {
 	uint16	uiHost;
 	uint16	uiGuest;
 	uint16	uiDwelling;
 	uint8	uiPass;
 
-	if ((FindMove(psCouple->uiWho) != NULL) || (FindMove(psCouple->uiOther) != NULL) || (GetHouseholdOf(psCouple->uiWho)->uiWeeksOwed != 0) || (GetHouseholdOf(psCouple->uiOther)->uiWeeksOwed != 0))
+	if ((FindMove(psCouple->uiWho) != NULL) || (FindMove(psCouple->uiOther) != NULL) || (mpcWorld->GetHouseholdOf(psCouple->uiWho)->uiWeeksOwed != 0) || (mpcWorld->GetHouseholdOf(psCouple->uiOther)->uiWeeksOwed != 0))
 	{
 		return;
 	}
 	psCouple->uiOwner = BEHAVIOUR_NONE;
-	if ((GetPerson(psCouple->uiWho)->uiHousehold == GetPerson(psCouple->uiOther)->uiHousehold) && !IsLetByBed(GetHouseholdOf(psCouple->uiWho)->uiDwelling))
+	if ((mpcWorld->GetPerson(psCouple->uiWho)->uiHousehold == mpcWorld->GetPerson(psCouple->uiOther)->uiHousehold) && !mpcWorld->IsLetByBed(mpcWorld->GetHouseholdOf(psCouple->uiWho)->uiDwelling))
 	{
 		psCouple->uiState = CU_Together;
-		AddFamily(psCouple->uiWho);
+		mpcWorld->AddFamily(psCouple->uiWho);
 		return;
 	}
-	uiHost = (GetDwellingOf(psCouple->uiWho)->uiRung >= GetDwellingOf(psCouple->uiOther)->uiRung) ? psCouple->uiWho : psCouple->uiOther;
+	uiHost = (mpcWorld->GetDwellingOf(psCouple->uiWho)->uiRung >= mpcWorld->GetDwellingOf(psCouple->uiOther)->uiRung) ? psCouple->uiWho : psCouple->uiOther;
 	for (uiPass = 0; uiPass < 2; uiPass++)
 	{
 		uiGuest = (uiHost == psCouple->uiWho) ? psCouple->uiOther : psCouple->uiWho;
-		if (IsHeadOfHome(uiHost) && (GetWayFrom(GetHouseholdOf(uiHost)->uiDwelling, uiGuest) <= HOME_FAR) && (GetHouseholdOf(uiHost)->uiPeople + CountMovers(uiGuest) <= GetDwellingOf(uiHost)->uiBeds))
+		if (mpcWorld->IsHeadOfHome(uiHost) && (GetWayFrom(mpcWorld->GetHouseholdOf(uiHost)->uiDwelling, uiGuest) <= HOME_FAR) && (mpcWorld->GetHouseholdOf(uiHost)->uiPeople + CountMovers(uiGuest) <= mpcWorld->GetDwellingOf(uiHost)->uiBeds))
 		{
 			psCouple->uiOwner = uiHost;
 			AddMove(uiGuest, uiHost, BEHAVIOUR_NONE);
@@ -365,64 +393,18 @@ void CPersonWorld::LiveTogether(SCouple* psCouple)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-SDwelling* CPersonWorld::GetDwellingOf(uint16 uiWho) { return mpHouseholds->GetDwelling(GetHouseholdOf(uiWho)->uiDwelling); }
-int32 CPersonWorld::GetWeeksWages(uint16 uiWho) { return (IsJob(uiWho) ? (int32)GetPost(GetPerson(uiWho)->uiPost)->uiWage * WORK_DAYS : (int32)0) + ((GetCreature(uiWho)->uiAge == CAG_Old) ? PENSION : 0); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether it's theirs to have somebody else live in: whoever's there beside them is a child of theirs.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsHeadOfHome(uint16 uiWho)
-{
-	return !IsLetByBed(GetHouseholdOf(uiWho)->uiDwelling) && (GetHouseholdOf(uiWho)->uiPeople == CountMovers(uiWho));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a child goes where a parent does: they're family, and nobody else who's grown there is.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsChildOf(uint16 uiChild, uint16 uiWho)
-{
-	SCreatureTie*	psTie;
-	uint16			uiOther;
-
-	psTie = mpTies->Find(uiWho, uiChild);
-	if ((GetCreature(uiChild)->uiAge >= CAG_Grown) || (psTie == NULL) || (psTie->uiKind != CTI_Family) || (GetPerson(uiChild)->uiHousehold != GetPerson(uiWho)->uiHousehold))
-	{
-		return false;
-	}
-	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
-	{
-		psTie = mpTies->Find(uiOther, uiChild);
-		if ((uiOther != uiWho) && (GetCreature(uiOther)->uiAge >= CAG_Grown) && (psTie != NULL) && (psTie->uiKind == CTI_Family))
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Themselves and the children they'd take with them.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CPersonWorld::CountMovers(uint16 uiWho)
+uint8 CPersonCouples::CountMovers(uint16 uiWho)
 {
 	uint16	uiOther;
 	uint8	uiMovers;
 
 	uiMovers = 1;
-	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+	for (uiOther = mpcWorld->GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpcWorld->GetHouseholds()->GetNext(uiOther))
 	{
-		uiMovers = (uint8)(uiMovers + (((uiOther != uiWho) && IsChildOf(uiOther, uiWho)) ? 1 : 0));
+		uiMovers = (uint8)(uiMovers + (((uiOther != uiWho) && mpcWorld->IsChildOf(uiOther, uiWho)) ? 1 : 0));
 	}
 	return uiMovers;
 }
@@ -433,15 +415,15 @@ uint8 CPersonWorld::CountMovers(uint16 uiWho)
 // How long they'd be on their way to work from there, or without any, from where they live now.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetWayFrom(uint16 uiDwelling, uint16 uiWho)
+uint16 CPersonCouples::GetWayFrom(uint16 uiDwelling, uint16 uiWho)
 {
 	SPlace	sPlace;
 
-	if (!FindDwellingPlace(uiDwelling, &sPlace))
+	if (!mpcWorld->FindDwellingPlace(uiDwelling, &sPlace))
 	{
 		return 0;
 	}
-	return GetDistance(uiWho, sPlace, IsJob(uiWho) ? GetPost(GetPerson(uiWho)->uiPost)->sPlace : GetCreature(uiWho)->sHome);
+	return mpcWorld->GetDistance(uiWho, sPlace, mpcWorld->IsJob(uiWho) ? mpcWorld->GetPost(mpcWorld->GetPerson(uiWho)->uiPost)->sPlace : mpcWorld->GetCreature(uiWho)->sHome);
 }
 
 
@@ -451,7 +433,7 @@ uint16 CPersonWorld::GetWayFrom(uint16 uiDwelling, uint16 uiWho)
 // It's one that's let: they save together before they buy.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost, uint16 uiWho, uint16 uiOther)
+uint16 CPersonCouples::FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost, uint16 uiWho, uint16 uiOther)
 {
 	SDwelling*	psDwelling;
 	uint16		uiBest;
@@ -461,10 +443,10 @@ uint16 CPersonWorld::FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost
 
 	uiBest = BEHAVIOUR_NONE;
 	uiLeast = 0xffffffff;
-	for (ui = 0; ui < mpHouseholds->NumDwellings(); ui++)
+	for (ui = 0; ui < mpcWorld->GetHouseholds()->NumDwellings(); ui++)
 	{
-		psDwelling = mpHouseholds->GetDwelling(ui);
-		if ((psDwelling->uiRung != uiRung) || !IsHomeToLet(ui, uiPeople, iRentMost))
+		psDwelling = mpcWorld->GetHouseholds()->GetDwelling(ui);
+		if ((psDwelling->uiRung != uiRung) || !mpcWorld->IsHomeToLet(ui, uiPeople, iRentMost))
 		{
 			continue;
 		}
@@ -484,7 +466,7 @@ uint16 CPersonWorld::FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost
 // The best that they can pay for, no more than a rung over the better of what they have.  The free ones are the last that they'd take.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindHomeForTwo(SCouple* psCouple)
+uint16 CPersonCouples::FindHomeForTwo(SCouple* psCouple)
 {
 	uint16	uiDwelling;
 	uint8	uiPeople;
@@ -493,11 +475,11 @@ uint16 CPersonWorld::FindHomeForTwo(SCouple* psCouple)
 	int32	iRentMost;
 
 	uiPeople = (uint8)(CountMovers(psCouple->uiWho) + CountMovers(psCouple->uiOther));
-	iRentMost = (GetWeeksWages(psCouple->uiWho) + GetWeeksWages(psCouple->uiOther)) * RENT_OF_WAGES / 100;
-	iMoney = GetShare(psCouple->uiWho) + GetShare(psCouple->uiOther);
+	iRentMost = (mpcWorld->GetWeeksWages(psCouple->uiWho) + mpcWorld->GetWeeksWages(psCouple->uiOther)) * RENT_OF_WAGES / 100;
+	iMoney = mpcWorld->GetShare(psCouple->uiWho) + mpcWorld->GetShare(psCouple->uiOther);
 	iRentMost = (iMoney < iRentMost) ? iMoney : iRentMost;
-	iRung = GetDwellingOf(psCouple->uiWho)->uiRung;
-	iRung = (GetDwellingOf(psCouple->uiOther)->uiRung > iRung) ? GetDwellingOf(psCouple->uiOther)->uiRung : iRung;
+	iRung = mpcWorld->GetDwellingOf(psCouple->uiWho)->uiRung;
+	iRung = (mpcWorld->GetDwellingOf(psCouple->uiOther)->uiRung > iRung) ? mpcWorld->GetDwellingOf(psCouple->uiOther)->uiRung : iRung;
 	for (iRung = (iRung < LADDER_TOP) ? iRung + 1 : LADDER_TOP; iRung >= 0; iRung--)
 	{
 		uiDwelling = FindEmptyHome((uint8)iRung, uiPeople, iRentMost, psCouple->uiWho, psCouple->uiOther);
@@ -515,7 +497,7 @@ uint16 CPersonWorld::FindHomeForTwo(SCouple* psCouple)
 // A bed in a shared flat, else a home for one that they can pay for, else whatever there is that costs the least.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::FindHomeForOne(uint16 uiWho)
+uint16 CPersonCouples::FindHomeForOne(uint16 uiWho)
 {
 	uint16	uiDwelling;
 	uint16	uiBest;
@@ -524,12 +506,12 @@ uint16 CPersonWorld::FindHomeForOne(uint16 uiWho)
 	int32	iRung;
 	int32	iWages;
 
-	iWages = GetWeeksWages(uiWho);
+	iWages = mpcWorld->GetWeeksWages(uiWho);
 	uiBest = BEHAVIOUR_NONE;
 	uiShortest = HOME_FAR + 1;
-	for (uiDwelling = 0; uiDwelling < mpHouseholds->NumDwellings(); uiDwelling++)
+	for (uiDwelling = 0; uiDwelling < mpcWorld->GetHouseholds()->NumDwellings(); uiDwelling++)
 	{
-		if ((uiDwelling != GetHouseholdOf(uiWho)->uiDwelling) && HasBedToLet(uiDwelling) && !IsPromised(uiDwelling) && ((int32)mpHouseholds->GetDwelling(uiDwelling)->uiRent / mpHouseholds->GetDwelling(uiDwelling)->uiBeds * 100 <= iWages * RENT_OF_WAGES))
+		if ((uiDwelling != mpcWorld->GetHouseholdOf(uiWho)->uiDwelling) && HasBedToLet(uiDwelling) && !IsPromised(uiDwelling) && ((int32)mpcWorld->GetHouseholds()->GetDwelling(uiDwelling)->uiRent / mpcWorld->GetHouseholds()->GetDwelling(uiDwelling)->uiBeds * 100 <= iWages * RENT_OF_WAGES))
 		{
 			uiWay = GetWayFrom(uiDwelling, uiWho);
 			if (uiWay < uiShortest)
@@ -560,12 +542,12 @@ uint16 CPersonWorld::FindHomeForOne(uint16 uiWho)
 // Whether others who live there have a bed that's nobody's, and don't owe for it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::HasBedToLet(uint16 uiDwelling)
+bool CPersonCouples::HasBedToLet(uint16 uiDwelling)
 {
 	SDwelling*	psDwelling;
 
-	psDwelling = mpHouseholds->GetDwelling(uiDwelling);
-	return (psDwelling->uiHousehold != BEHAVIOUR_NONE) && IsLetByBed(uiDwelling) && (mpHouseholds->Get(psDwelling->uiHousehold)->uiPeople < psDwelling->uiBeds) && (mpHouseholds->Get(psDwelling->uiHousehold)->uiWeeksOwed == 0);
+	psDwelling = mpcWorld->GetHouseholds()->GetDwelling(uiDwelling);
+	return (psDwelling->uiHousehold != BEHAVIOUR_NONE) && mpcWorld->IsLetByBed(uiDwelling) && (mpcWorld->GetHouseholds()->Get(psDwelling->uiHousehold)->uiPeople < psDwelling->uiBeds) && (mpcWorld->GetHouseholds()->Get(psDwelling->uiHousehold)->uiWeeksOwed == 0);
 }
 
 
@@ -574,7 +556,7 @@ bool CPersonWorld::HasBedToLet(uint16 uiDwelling)
 // Whether somebody's on their way to live there.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsPromised(uint16 uiDwelling)
+bool CPersonCouples::IsPromised(uint16 uiDwelling)
 {
 	size	ui;
 
@@ -594,14 +576,14 @@ bool CPersonWorld::IsPromised(uint16 uiDwelling)
 // uiWith is whoever they're to live with, or BEHAVIOUR_NONE.  uiDwelling is BEHAVIOUR_NONE for wherever that one lives.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddMove(uint16 uiWho, uint16 uiWith, uint16 uiDwelling)
+void CPersonCouples::AddMove(uint16 uiWho, uint16 uiWith, uint16 uiDwelling)
 {
 	SMove	sMove;
 
 	sMove.uiWho = uiWho;
 	sMove.uiWith = uiWith;
 	sMove.uiDwelling = uiDwelling;
-	sMove.uiUntil = (uint16)(muiDay + MOVE_DAYS);
+	sMove.uiUntil = (uint16)(mpcWorld->GetDay() + MOVE_DAYS);
 	masMoves.Add(&sMove);
 }
 
@@ -610,7 +592,7 @@ void CPersonWorld::AddMove(uint16 uiWho, uint16 uiWith, uint16 uiDwelling)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ForgetMove(uint16 uiWho)
+void CPersonCouples::ForgetMove(uint16 uiWho)
 {
 	size	ui;
 
@@ -630,7 +612,7 @@ void CPersonWorld::ForgetMove(uint16 uiWho)
 // BEHAVIOUR_NONE if they aren't to move.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetMoveTo(uint16 uiWho)
+uint16 CPersonCouples::GetMoveTo(uint16 uiWho)
 {
 	SMove*	psMove;
 
@@ -639,7 +621,7 @@ uint16 CPersonWorld::GetMoveTo(uint16 uiWho)
 	{
 		return BEHAVIOUR_NONE;
 	}
-	return ((psMove->uiDwelling == BEHAVIOUR_NONE) && (psMove->uiWith != BEHAVIOUR_NONE)) ? GetHouseholdOf(psMove->uiWith)->uiDwelling : psMove->uiDwelling;
+	return ((psMove->uiDwelling == BEHAVIOUR_NONE) && (psMove->uiWith != BEHAVIOUR_NONE)) ? mpcWorld->GetHouseholdOf(psMove->uiWith)->uiDwelling : psMove->uiDwelling;
 }
 
 
@@ -648,13 +630,13 @@ uint16 CPersonWorld::GetMoveTo(uint16 uiWho)
 // In their own time, by day.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::FindMoving(uint16 uiWho, SWant* psWant)
+void CPersonCouples::FindMoving(uint16 uiWho, SWant* psWant)
 {
 	SWant	sWant;
 	SMove*	psMove;
 
 	psMove = masMoves.IsEmpty() ? NULL : FindMove(uiWho);
-	if ((psMove == NULL) || (GetMoveTo(uiWho) == BEHAVIOUR_NONE) || !IsFreeToGo(uiWho))
+	if ((psMove == NULL) || (GetMoveTo(uiWho) == BEHAVIOUR_NONE) || !mpcWorld->IsFreeToGo(uiWho))
 	{
 		return;
 	}
@@ -670,12 +652,12 @@ void CPersonWorld::FindMoving(uint16 uiWho, SWant* psWant)
 // who's parted and has nowhere yet looks again.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::PassMove(uint16 uiWho)
+void CPersonCouples::PassMove(uint16 uiWho)
 {
 	SMove*	psMove;
 
 	psMove = masMoves.IsEmpty() ? NULL : FindMove(uiWho);
-	if ((psMove == NULL) || (muiDay == psMove->uiUntil) || ((uint16)(muiDay - psMove->uiUntil) >= HALF_OF_DAYS) || IsAsleep(uiWho) || IsLockedUp(uiWho) || (mpSteps->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
+	if ((psMove == NULL) || (mpcWorld->GetDay() == psMove->uiUntil) || ((uint16)(mpcWorld->GetDay() - psMove->uiUntil) >= HALF_OF_DAYS) || mpcWorld->IsAsleep(uiWho) || mpcWorld->IsLockedUp(uiWho) || (mpcWorld->GetSteps()->Get(uiWho)->sWant.uiTask == PTA_MoveHome))
 	{
 		return;
 	}
@@ -694,7 +676,7 @@ void CPersonWorld::PassMove(uint16 uiWho)
 // A bag, with their part of what there is to eat.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::Pack(uint16 uiWho)
+bool CPersonCouples::Pack(uint16 uiWho)
 {
 	SHousehold*	psHousehold;
 	uint32		uiItem;
@@ -705,15 +687,15 @@ bool CPersonWorld::Pack(uint16 uiWho)
 	{
 		return false;
 	}
-	psHousehold = GetHouseholdOf(uiWho);
-	uiMeals = (psHousehold->uiLarder != ITEM_NONE) ? (uint8)(CountHeld(psHousehold->uiLarder, PIT_Food) / psHousehold->uiPeople) : (uint8)0;
+	psHousehold = mpcWorld->GetHouseholdOf(uiWho);
+	uiMeals = (psHousehold->uiLarder != ITEM_NONE) ? (uint8)(mpcWorld->CountHeld(psHousehold->uiLarder, PIT_Food) / psHousehold->uiPeople) : (uint8)0;
 	uiMeals = (uiMeals > MOVE_MEALS) ? (uint8)MOVE_MEALS : uiMeals;
 	for (ui = 0; ui < uiMeals; ui++)
 	{
-		uiItem = mpItems->FindHeld(psHousehold->uiLarder, PIT_Food);
-		mpItems->Remove(uiItem);
+		uiItem = mpcWorld->GetItems()->FindHeld(psHousehold->uiLarder, PIT_Food);
+		mpcWorld->GetItems()->Remove(uiItem);
 	}
-	return mpItems->AddCarried(PIT_Bag, uiMeals, uiWho) != ITEM_NONE;
+	return mpcWorld->GetItems()->AddCarried(PIT_Bag, uiMeals, uiWho) != ITEM_NONE;
 }
 
 
@@ -723,7 +705,7 @@ bool CPersonWorld::Pack(uint16 uiWho)
 // room any more or they owe rent and leave others with it: a couple looks again in a week, and one who's parted in a day or two.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::MoveIn(uint16 uiWho)
+bool CPersonCouples::MoveIn(uint16 uiWho)
 {
 	SCouple*	psCouple;
 	uint16		uiDwelling;
@@ -738,14 +720,14 @@ bool CPersonWorld::MoveIn(uint16 uiWho)
 	}
 	uiWith = FindMove(uiWho)->uiWith;
 	ForgetMove(uiWho);
-	uiHousehold = mpHouseholds->GetDwelling(uiDwelling)->uiHousehold;
+	uiHousehold = mpcWorld->GetHouseholds()->GetDwelling(uiDwelling)->uiHousehold;
 	uiMovers = (uiWith != BEHAVIOUR_NONE) ? CountMovers(uiWho) : (uint8)1;
-	if ((uiHousehold == BEHAVIOUR_NONE) && (uiWith == BEHAVIOUR_NONE) && (GetHouseholdOf(uiWho)->uiPeople == 1) && (GetHouseholdOf(uiWho)->uiWeeksOwed != 0) && !IsLetByBed(uiDwelling))
+	if ((uiHousehold == BEHAVIOUR_NONE) && (uiWith == BEHAVIOUR_NONE) && (mpcWorld->GetHouseholdOf(uiWho)->uiPeople == 1) && (mpcWorld->GetHouseholdOf(uiWho)->uiWeeksOwed != 0) && !mpcWorld->IsLetByBed(uiDwelling))
 	{
-		return MoveTo(GetPerson(uiWho)->uiHousehold, uiDwelling);		//As whoever has to go does, and there's nobody that they'd leave the debt with.
+		return mpcWorld->MoveTo(mpcWorld->GetPerson(uiWho)->uiHousehold, uiDwelling);		//As whoever has to go does, and there's nobody that they'd leave the debt with.
 	}
-	if ((uiHousehold == GetPerson(uiWho)->uiHousehold) || (GetHouseholdOf(uiWho)->uiWeeksOwed != 0) || ((uiHousehold != BEHAVIOUR_NONE) && ((uiWith != BEHAVIOUR_NONE) ? (GetPerson(uiWith)->uiHousehold != uiHousehold) : !HasBedToLet(uiDwelling))) ||
-		(((uiHousehold != BEHAVIOUR_NONE) ? mpHouseholds->Get(uiHousehold)->uiPeople : 0) + uiMovers > mpHouseholds->GetDwelling(uiDwelling)->uiBeds))
+	if ((uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold) || (mpcWorld->GetHouseholdOf(uiWho)->uiWeeksOwed != 0) || ((uiHousehold != BEHAVIOUR_NONE) && ((uiWith != BEHAVIOUR_NONE) ? (mpcWorld->GetPerson(uiWith)->uiHousehold != uiHousehold) : !HasBedToLet(uiDwelling))) ||
+		(((uiHousehold != BEHAVIOUR_NONE) ? mpcWorld->GetHouseholds()->Get(uiHousehold)->uiPeople : 0) + uiMovers > mpcWorld->GetHouseholds()->GetDwelling(uiDwelling)->uiBeds))
 	{
 		if (LivesWithEx(uiWho) && (uiWith == BEHAVIOUR_NONE))
 		{
@@ -753,14 +735,14 @@ bool CPersonWorld::MoveIn(uint16 uiWho)
 		}
 		return false;
 	}
-	ChangeHousehold(uiWho, uiDwelling, uiWith != BEHAVIOUR_NONE);
-	psCouple = FindCouple(uiWho);
-	if ((psCouple != NULL) && (uiWith != BEHAVIOUR_NONE) && (GetPerson(uiWho)->uiHousehold == GetPerson(uiWith)->uiHousehold))
+	mpcWorld->ChangeHousehold(uiWho, uiDwelling, uiWith != BEHAVIOUR_NONE);
+	psCouple = Find(uiWho);
+	if ((psCouple != NULL) && (uiWith != BEHAVIOUR_NONE) && (mpcWorld->GetPerson(uiWho)->uiHousehold == mpcWorld->GetPerson(uiWith)->uiHousehold))
 	{
 		psCouple->uiState = CU_Together;
-		AddFamily(uiWho);
+		mpcWorld->AddFamily(uiWho);
 	}
-	if ((uiWith == BEHAVIOUR_NONE) && IsLetByBed(uiDwelling))
+	if ((uiWith == BEHAVIOUR_NONE) && mpcWorld->IsLetByBed(uiDwelling))
 	{
 		MeetFlatmates(uiWho);
 	}
@@ -770,41 +752,18 @@ bool CPersonWorld::MoveIn(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What they'd take if they went: all of it if nobody's left who's grown, half of what they have with a partner, and an even part of
-// what flatmates have between them.  What's owed goes the same way.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CPersonWorld::GetShare(uint16 uiWho) { return GetHouseholdOf(uiWho)->iMoney / CountSharers(uiWho); }
-
-
-int32 CPersonWorld::CountSharers(uint16 uiWho)
-{
-	uint16	uiOther;
-	int32	iGrown;
-
-	iGrown = 0;
-	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
-	{
-		iGrown += (GetCreature(uiOther)->uiAge >= CAG_Grown) ? 1 : 0;
-	}
-	return LivesWithEx(uiWho) ? 2 : ((iGrown > 0) ? iGrown : 1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether they've parted from somebody and neither has gone yet.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::LivesWithEx(uint16 uiWho)
+bool CPersonCouples::LivesWithEx(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
 	uint8			uiTie;
 
 	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 	{
-		psTie = mpTies->Get(uiWho, uiTie);
-		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->uiKind == PTI_Parted) && (GetPerson(psTie->uiWho)->uiHousehold == GetPerson(uiWho)->uiHousehold))
+		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
+		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->uiKind == PTI_Parted) && (mpcWorld->GetPerson(psTie->uiWho)->uiHousehold == mpcWorld->GetPerson(uiWho)->uiHousehold))
 		{
 			return true;
 		}
@@ -815,130 +774,19 @@ bool CPersonWorld::LivesWithEx(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Out of one and into another, or into one of their own if nobody lives there.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren)
-{
-	SHousehold*	psFrom;
-	uint16		uiFrom;
-	uint16		uiTo;
-	uint16		uiOther;
-	uint16		uiNext;
-	int32		iSharers;
-
-	uiFrom = GetPerson(uiWho)->uiHousehold;
-	uiTo = mpHouseholds->GetDwelling(uiDwelling)->uiHousehold;
-	uiTo = (uiTo == BEHAVIOUR_NONE) ? mpHouseholds->Open(uiDwelling, muiNow) : uiTo;
-	AddThingHolders(uiTo);
-	psFrom = mpHouseholds->Get(uiFrom);
-	iSharers = CountSharers(uiWho);
-	for (uiOther = psFrom->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = uiNext)
-	{
-		uiNext = mpHouseholds->GetNext(uiOther);
-		if ((uiOther != uiWho) && bChildren && IsChildOf(uiOther, uiWho))
-		{
-			ChangeHome(uiOther, uiTo);
-		}
-	}
-	ChangeHome(uiWho, uiTo);
-
-	if (psFrom->uiPeople == 0)
-	{
-		iSharers = 1;
-		SellHome(uiFrom);
-	}
-	HandOver(uiFrom, uiTo, iSharers);
-	if (psFrom->uiPeople == 0)
-	{
-		GetPrison()->ForgetLeftHome(uiFrom);
-		mpHouseholds->Close(uiFrom);
-	}
-	else
-	{
-		Settle(uiFrom);
-		ShutOut(uiWho, uiFrom);
-	}
-	Settle(uiTo);
-	BringBabies(uiTo);
-	LearnWays(uiTo);
-	if (psFrom->uiPeople != 0)
-	{
-		LearnWays(uiFrom);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whoever moves has them along.  One that's at a nursery is fetched from there.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::BringBabies(uint16 uiHousehold)
-{
-	uint16	uiWho;
-
-	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
-	{
-		if ((GetCreature(uiWho)->uiAge == CAG_Baby) && !IsAtPost(uiWho))
-		{
-			SetPlace(uiWho, GetCreature(uiWho)->sHome);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::ChangeHome(uint16 uiWho, uint16 uiHousehold)
-{
-	mpHouseholds->Leave(GetPerson(uiWho)->uiHousehold, uiWho, muiNow);
-	mpHouseholds->Join(uiHousehold, uiWho);
-	GetPerson(uiWho)->uiHousehold = uiHousehold;
-	GetCreature(uiWho)->uiHome = mpHouseholds->Get(uiHousehold)->uiDwelling;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Those who share with somebody new know them from now on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::MeetFlatmates(uint16 uiWho)
+void CPersonCouples::MeetFlatmates(uint16 uiWho)
 {
 	uint16	uiOther;
 
-	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+	for (uiOther = mpcWorld->GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpcWorld->GetHouseholds()->GetNext(uiOther))
 	{
-		if ((uiOther != uiWho) && (mpTies->Find(uiWho, uiOther) == NULL) && (mpTies->Find(uiOther, uiWho) == NULL))
+		if ((uiOther != uiWho) && (mpcWorld->GetTies()->Find(uiWho, uiOther) == NULL) && (mpcWorld->GetTies()->Find(uiOther, uiWho) == NULL))
 		{
-			mpTies->Add(uiWho, uiOther, PTI_Flatmate, (int8)Random(5, 25), CTR_TimeTogether, muiDay);
-			mpTies->Add(uiOther, uiWho, PTI_Flatmate, (int8)Random(5, 25), CTR_TimeTogether, muiDay);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Two who live together are family to each other's children, and those to each other.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPersonWorld::AddFamily(uint16 uiWho)
-{
-	uint16	uiOne;
-	uint16	uiOther;
-
-	for (uiOne = GetHouseholdOf(uiWho)->uiFirst; uiOne != BEHAVIOUR_NONE; uiOne = mpHouseholds->GetNext(uiOne))
-	{
-		for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
-		{
-			if ((uiOne != uiOther) && (mpTies->Find(uiOne, uiOther) == NULL) && ((GetCreature(uiOne)->uiAge < CAG_Grown) || (GetCreature(uiOther)->uiAge < CAG_Grown)))
-			{
-				mpTies->Add(uiOne, uiOther, CTI_Family, (int8)Random(5, 25), CTR_TimeTogether, muiDay);
-			}
+			mpcWorld->GetTies()->Add(uiWho, uiOther, PTI_Flatmate, (int8)mpcWorld->Random(5, 25), CTR_TimeTogether, mpcWorld->GetDay());
+			mpcWorld->GetTies()->Add(uiOther, uiWho, PTI_Flatmate, (int8)mpcWorld->Random(5, 25), CTR_TimeTogether, mpcWorld->GetDay());
 		}
 	}
 }
@@ -949,7 +797,7 @@ void CPersonWorld::AddFamily(uint16 uiWho)
 // They keep away from each other for some weeks.  If they lived together one of them looks for somewhere else.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::Part(SCouple* psCouple)
+void CPersonCouples::Part(SCouple* psCouple)
 {
 	uint16	uiWho;
 	uint16	uiOther;
@@ -959,16 +807,16 @@ void CPersonWorld::Part(SCouple* psCouple)
 	uiWho = psCouple->uiWho;
 	uiOther = psCouple->uiOther;
 	uiGoes = (psCouple->uiState == CU_Together) ? GetWhoGoes(psCouple) : (uint16)BEHAVIOUR_NONE;
-	GetGrief()->GrieveParting(psCouple, uiGoes);
+	mpcWorld->GetGrief()->GrieveParting(psCouple, uiGoes);
 	masCouples.RemoveAt((size)(psCouple - masCouples.GetData()));
 	ForgetMove(uiWho);
 	ForgetMove(uiOther);
-	mpTies->Add(uiWho, uiOther, PTI_Parted, PARTED_FEELING, CTR_Parting, muiDay);
-	mpTies->Add(uiOther, uiWho, PTI_Parted, PARTED_FEELING, CTR_Parting, muiDay);
+	mpcWorld->GetTies()->Add(uiWho, uiOther, PTI_Parted, PARTED_FEELING, CTR_Parting, mpcWorld->GetDay());
+	mpcWorld->GetTies()->Add(uiOther, uiWho, PTI_Parted, PARTED_FEELING, CTR_Parting, mpcWorld->GetDay());
 	for (uiNeed = CN_Company; uiNeed <= CN_Fun; uiNeed++)
 	{
-		GetCreature(uiWho)->auiLevels[uiNeed] = (uint8)(GetCreature(uiWho)->auiLevels[uiNeed] / 2);
-		GetCreature(uiOther)->auiLevels[uiNeed] = (uint8)(GetCreature(uiOther)->auiLevels[uiNeed] / 2);
+		mpcWorld->GetCreature(uiWho)->auiLevels[uiNeed] = (uint8)(mpcWorld->GetCreature(uiWho)->auiLevels[uiNeed] / 2);
+		mpcWorld->GetCreature(uiOther)->auiLevels[uiNeed] = (uint8)(mpcWorld->GetCreature(uiOther)->auiLevels[uiNeed] / 2);
 	}
 	if (uiGoes != BEHAVIOUR_NONE)
 	{
@@ -976,8 +824,8 @@ void CPersonWorld::Part(SCouple* psCouple)
 	}
 	else
 	{
-		ShutOut(uiWho, GetPerson(uiOther)->uiHousehold);
-		ShutOut(uiOther, GetPerson(uiWho)->uiHousehold);
+		mpcWorld->ShutOut(uiWho, mpcWorld->GetPerson(uiOther)->uiHousehold);
+		mpcWorld->ShutOut(uiOther, mpcWorld->GetPerson(uiWho)->uiHousehold);
 	}
 }
 
@@ -987,7 +835,7 @@ void CPersonWorld::Part(SCouple* psCouple)
 // Not whom the children are closest to, whose home it was, or who earns the more: the first of those that there is.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CPersonWorld::GetWhoGoes(SCouple* psCouple)
+uint16 CPersonCouples::GetWhoGoes(SCouple* psCouple)
 {
 	uint16	uiChild;
 	int32	iCloser;
@@ -995,12 +843,12 @@ uint16 CPersonWorld::GetWhoGoes(SCouple* psCouple)
 
 	iCloser = 0;
 	iChildren = 0;
-	for (uiChild = GetHouseholdOf(psCouple->uiWho)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpHouseholds->GetNext(uiChild))
+	for (uiChild = mpcWorld->GetHouseholdOf(psCouple->uiWho)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = mpcWorld->GetHouseholds()->GetNext(uiChild))
 	{
-		if (GetCreature(uiChild)->uiAge < CAG_Grown)
+		if (mpcWorld->GetCreature(uiChild)->uiAge < CAG_Grown)
 		{
 			iChildren++;
-			iCloser += mpTies->GetFeeling(uiChild, psCouple->uiWho) + mpTies->GetFeeling(psCouple->uiWho, uiChild) - mpTies->GetFeeling(uiChild, psCouple->uiOther) - mpTies->GetFeeling(psCouple->uiOther, uiChild);
+			iCloser += mpcWorld->GetTies()->GetFeeling(uiChild, psCouple->uiWho) + mpcWorld->GetTies()->GetFeeling(psCouple->uiWho, uiChild) - mpcWorld->GetTies()->GetFeeling(uiChild, psCouple->uiOther) - mpcWorld->GetTies()->GetFeeling(psCouple->uiOther, uiChild);
 		}
 	}
 	if (iChildren == 0)
@@ -1009,7 +857,7 @@ uint16 CPersonWorld::GetWhoGoes(SCouple* psCouple)
 		{
 			return (psCouple->uiOwner == psCouple->uiWho) ? psCouple->uiOther : psCouple->uiWho;
 		}
-		iCloser = GetWeeksWages(psCouple->uiWho) - GetWeeksWages(psCouple->uiOther);
+		iCloser = mpcWorld->GetWeeksWages(psCouple->uiWho) - mpcWorld->GetWeeksWages(psCouple->uiOther);
 	}
 	return (iCloser >= 0) ? psCouple->uiOther : psCouple->uiWho;
 }
@@ -1020,7 +868,7 @@ uint16 CPersonWorld::GetWhoGoes(SCouple* psCouple)
 // If there's nowhere they look again in a day or two.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LookForRoom(uint16 uiWho)
+void CPersonCouples::LookForRoom(uint16 uiWho)
 {
 	AddMove(uiWho, BEHAVIOUR_NONE, FindHomeForOne(uiWho));
 }
@@ -1031,14 +879,14 @@ void CPersonWorld::LookForRoom(uint16 uiWho)
 // Once a week.  What those who've parted hold against each other wears off.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::MendParted(uint16 uiWho)
+void CPersonCouples::MendParted(uint16 uiWho)
 {
 	SCreatureTie*	psTie;
 	uint8			uiTie;
 
 	for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 	{
-		psTie = mpTies->Get(uiWho, uiTie);
+		psTie = mpcWorld->GetTies()->Get(uiWho, uiTie);
 		if ((psTie->uiWho != BEHAVIOUR_NONE) && (psTie->uiKind == PTI_Parted) && (psTie->iFeeling < 0))
 		{
 			psTie->iFeeling = (int8)((psTie->iFeeling > -PARTED_MENDS) ? 0 : psTie->iFeeling + PARTED_MENDS);
@@ -1052,32 +900,32 @@ void CPersonWorld::MendParted(uint16 uiWho)
 // A bed that somebody left is let again: to a friend of one of them who lives alone and for less, or else to anybody like that.
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonWorld::LetBed(uint16 uiHousehold)
+void CPersonCouples::LetBed(uint16 uiHousehold)
 {
 	uint16	uiDwelling;
 	uint16	uiWho;
 	uint8	uiTie;
 	uint8	ui;
 
-	uiDwelling = mpHouseholds->Get(uiHousehold)->uiDwelling;
+	uiDwelling = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiDwelling;
 	if (!HasBedToLet(uiDwelling) || IsPromised(uiDwelling))
 	{
 		return;
 	}
-	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
 		for (uiTie = 0; uiTie < TIES_EACH; uiTie++)
 		{
-			if ((mpTies->Get(uiWho, uiTie)->uiWho != BEHAVIOUR_NONE) && (mpTies->Get(uiWho, uiTie)->iFeeling >= TIE_LIKED) && WouldShare(mpTies->Get(uiWho, uiTie)->uiWho, uiDwelling))
+			if ((mpcWorld->GetTies()->Get(uiWho, uiTie)->uiWho != BEHAVIOUR_NONE) && (mpcWorld->GetTies()->Get(uiWho, uiTie)->iFeeling >= TIE_LIKED) && WouldShare(mpcWorld->GetTies()->Get(uiWho, uiTie)->uiWho, uiDwelling))
 			{
-				AddMove(mpTies->Get(uiWho, uiTie)->uiWho, BEHAVIOUR_NONE, uiDwelling);
+				AddMove(mpcWorld->GetTies()->Get(uiWho, uiTie)->uiWho, BEHAVIOUR_NONE, uiDwelling);
 				return;
 			}
 		}
 	}
 	for (ui = 0; ui < TRIES_TO_LET; ui++)
 	{
-		uiWho = (uint16)((uint32)Random(0, 0x7fff) * NumWhos() / 0x8000);
+		uiWho = (uint16)((uint32)mpcWorld->Random(0, 0x7fff) * mpcWorld->NumWhos() / 0x8000);
 		if (WouldShare(uiWho, uiDwelling))
 		{
 			AddMove(uiWho, BEHAVIOUR_NONE, uiDwelling);
@@ -1092,11 +940,37 @@ void CPersonWorld::LetBed(uint16 uiHousehold)
 // Whoever lives alone, on a lower rung, and can pay for their part of it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::WouldShare(uint16 uiWho, uint16 uiDwelling)
+bool CPersonCouples::WouldShare(uint16 uiWho, uint16 uiDwelling)
 {
 	SDwelling*	psDwelling;
 
-	psDwelling = mpHouseholds->GetDwelling(uiDwelling);
-	return (GetCreature(uiWho)->uiAge == CAG_Grown) && HasHome(uiWho) && (GetHouseholdOf(uiWho)->uiPeople == 1) && (GetHouseholdOf(uiWho)->uiWeeksOwed == 0) && (GetDwellingOf(uiWho)->uiRung < psDwelling->uiRung) && (GetPartner(uiWho) == BEHAVIOUR_NONE) &&
-		(FindMove(uiWho) == NULL) && ((int32)psDwelling->uiRent / psDwelling->uiBeds * 100 <= GetWeeksWages(uiWho) * RENT_OF_WAGES);
+	psDwelling = mpcWorld->GetHouseholds()->GetDwelling(uiDwelling);
+	return (mpcWorld->GetCreature(uiWho)->uiAge == CAG_Grown) && mpcWorld->HasHome(uiWho) && (mpcWorld->GetHouseholdOf(uiWho)->uiPeople == 1) && (mpcWorld->GetHouseholdOf(uiWho)->uiWeeksOwed == 0) && (mpcWorld->GetDwellingOf(uiWho)->uiRung < psDwelling->uiRung) && (GetPartner(uiWho) == BEHAVIOUR_NONE) &&
+		(FindMove(uiWho) == NULL) && ((int32)psDwelling->uiRent / psDwelling->uiBeds * 100 <= mpcWorld->GetWeeksWages(uiWho) * RENT_OF_WAGES);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Somebody who's gone: nobody's with them, and neither they nor whoever was to live with them moves.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonCouples::Forget(uint16 uiWho)
+{
+	SCouple*	psCouple;
+	size		ui;
+
+	psCouple = Find(uiWho);
+	if (psCouple != NULL)
+	{
+		masCouples.RemoveAt((size)(psCouple - masCouples.GetData()));
+	}
+	ForgetMove(uiWho);
+	for (ui = masMoves.NumElements(); ui > 0; ui--)
+	{
+		if (masMoves.Get(ui - 1)->uiWith == uiWho)
+		{
+			masMoves.RemoveAt(ui - 1);
+		}
+	}
 }

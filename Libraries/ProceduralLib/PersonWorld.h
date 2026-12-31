@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PERSON_WORLD_H__
 #include "BehaviourTimetable.h"
 #include "CreatureWorld.h"
+#include "PersonCouples.h"
 #include "PersonFeuds.h"
 #include "PersonFights.h"
 #include "PersonGangs.h"
@@ -517,39 +518,6 @@ enum EMoneyWith
 };
 
 
-enum ECoupleState
-{
-	CU_GoingOut,	//And each lives where they did.
-	CU_Together,
-};
-
-
-//Two whose ties to each other are CTI_Partner.
-struct SCouple
-{
-	uint16	uiWho;
-	uint16	uiOther;
-	uint16	uiSince;	//The day.
-	uint16	uiOwner;	//Whichever of them the other came to live with.  BEHAVIOUR_NONE if the home's no more one's than the other's.
-	uint8	uiState;	//ECoupleState.
-	uint8	uiLow;		//For how many days one of them has thought too little of the other.
-};
-
-DATA_OF_FIXED_WIDTH(SCouple, 10);
-
-
-//Somebody who's to live somewhere else, and goes there when they've time.
-struct SMove
-{
-	uint16	uiWho;
-	uint16	uiWith;		//Whom they're to live with, or BEHAVIOUR_NONE.
-	uint16	uiDwelling;	//BEHAVIOUR_NONE for wherever that one lives, or if there's nobody, for one who hasn't found anywhere yet.
-	uint16	uiUntil;	//The last day that they have for it.
-};
-
-DATA_OF_FIXED_WIDTH(SMove, 8);
-
-
 //How somebody comes to have a thing.
 enum EThingHeld
 {
@@ -596,8 +564,6 @@ protected:
 	CArrayTemplate<SPerson>		masPeople;
 	CArrayTemplate<SPost>		masPosts;
 	CArrayTemplate<SCase>		masCases;
-	CArrayTemplate<SCouple>		masCouples;
-	CArrayTemplate<SMove>		masMoves;
 	CArrayTemplate<SDead>		masDead;		//Everybody who's died, the first first.
 	CArrayTemplate<SCrime>		masCrimes;
 	CArrayTemplate<SRobbed>		masRobbed;
@@ -616,6 +582,7 @@ protected:
 	CPersonFeuds*				mpcFeuds;
 	CPersonGrief*				mpcGrief;
 	CPersonLosing*				mpcLosing;
+	CPersonCouples*				mpcCouples;
 
 public:
 	void				Init(uint16 uiWhos, uint32 uiSeed, uint16 uiDwellings, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -636,6 +603,7 @@ public:
 	CPersonFeuds*		GetFeuds(void);
 	CPersonGrief*		GetGrief(void);
 	CPersonLosing*		GetLosing(void);
+	CPersonCouples*		GetCouples(void);
 	int32				GetPlenty(uint16 uiHousehold);
 	void				LiveWell(uint16 uiHousehold);
 	int32				GetFoodMoney(uint16 uiHousehold);
@@ -666,16 +634,6 @@ public:
 	bool				Catch(uint16 uiOfficer, uint16 uiWho);
 	SCase*				FindCaseOf(uint16 uiWho, uint8 uiState);
 	SCase*				GetCase(uint8 uiCase);
-	size				NumCouples(void) const;
-	SCouple*			GetCouple(size uiCouple);
-	SCouple*			FindCouple(uint16 uiWho);
-	void				AddCouple(uint16 uiWho, uint16 uiOther, uint8 uiState);
-	uint16				GetPartner(uint16 uiWho);
-	size				NumMoves(void) const;
-	SMove*				FindMove(uint16 uiWho);
-	uint16				GetMoveTo(uint16 uiWho);
-	bool				LivesWithEx(uint16 uiWho);
-	bool				IsLookingForHome(SCouple* psCouple);
 
 	void				NextMinute(void) override;
 	bool				IsNight(uint16 uiWho) override;
@@ -857,7 +815,6 @@ public:
 	bool				Wound(uint16 uiWho, uint8 uiWeapon, uint16 uiBy, int32 iFar);
 	void				TakeAim(uint16 uiWho, uint16 uiAt);
 	void				RunFrom(uint16 uiWho, uint16 uiOther);
-	void				ForgetMove(uint16 uiWho);
 	void				ChangeHome(uint16 uiWho, uint16 uiHousehold);
 	void				BringBabies(uint16 uiHousehold);
 	void				AddFamily(uint16 uiWho);
@@ -866,6 +823,14 @@ public:
 	void				UnmarkCrime(uint16 uiWho, uint8 uiMark);
 	uint16				FindClosest(uint16 uiHousehold, uint16 uiDead);
 	bool				IsJob(uint16 uiWho);
+	bool				MoveTo(uint16 uiHousehold, uint16 uiDwelling);
+	bool				IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMost);
+	SDwelling*			GetDwellingOf(uint16 uiWho);
+	int32				GetWeeksWages(uint16 uiWho);
+	bool				IsHeadOfHome(uint16 uiWho);
+	bool				IsChildOf(uint16 uiChild, uint16 uiWho);
+	int32				GetShare(uint16 uiWho);
+	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
 
 protected:
 	virtual void		NewTopics(void);
@@ -880,45 +845,13 @@ protected:
 	bool				Borrow(uint16 uiHousehold);
 	void				Repay(uint16 uiHousehold);
 	void				MoveHome(uint16 uiHousehold, bool bUp);
-	bool				MoveTo(uint16 uiHousehold, uint16 uiDwelling);
 	bool				MoveNearer(uint16 uiHousehold);
 	uint16				FindNearerHome(uint16 uiHousehold, int32 iRentMost, uint16 uiFarMost);
 	uint16				GetLongestWay(uint16 uiHousehold);
 	bool				HasWayToPost(uint16 uiWho);
 	virtual void		MeasureHomes(uint16 uiWho, CArrayTemplate<uint16>* pauiLongest);
-	bool				IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMost);
 
-	bool				MayBeCouple(uint16 uiWho, uint16 uiOther);
-	void				AskOut(uint16 uiWho, uint16 uiOther);
-	void				PassCouple(uint16 uiWho);
-	void				WearDown(SCouple* psCouple);
-	void				LiveTogether(SCouple* psCouple);
-	void				Part(SCouple* psCouple);
-	uint16				GetWhoGoes(SCouple* psCouple);
-	void				MendParted(uint16 uiWho);
-	SDwelling*			GetDwellingOf(uint16 uiWho);
-	int32				GetWeeksWages(uint16 uiWho);
-	bool				IsHeadOfHome(uint16 uiWho);
-	bool				IsChildOf(uint16 uiChild, uint16 uiWho);
-	uint8				CountMovers(uint16 uiWho);
-	uint16				GetWayFrom(uint16 uiDwelling, uint16 uiWho);
-	uint16				FindEmptyHome(uint8 uiRung, uint8 uiPeople, int32 iRentMost, uint16 uiWho, uint16 uiOther);
-	uint16				FindHomeForTwo(SCouple* psCouple);
-	uint16				FindHomeForOne(uint16 uiWho);
-	bool				HasBedToLet(uint16 uiDwelling);
-	bool				IsPromised(uint16 uiDwelling);
-	void				LookForRoom(uint16 uiWho);
-	void				LetBed(uint16 uiHousehold);
-	bool				WouldShare(uint16 uiWho, uint16 uiDwelling);
-	void				AddMove(uint16 uiWho, uint16 uiWith, uint16 uiDwelling);
-	void				FindMoving(uint16 uiWho, SWant* psWant);
-	void				PassMove(uint16 uiWho);
-	bool				Pack(uint16 uiWho);
-	bool				MoveIn(uint16 uiWho);
-	int32				GetShare(uint16 uiWho);
 	int32				CountSharers(uint16 uiWho);
-	void				ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren);
-	void				MeetFlatmates(uint16 uiWho);
 
 	void				FindDuty(uint16 uiWho, SWant* psWant);
 	void				FindMeal(uint16 uiWho, SWant* psWant);
@@ -956,7 +889,7 @@ protected:
 	void				FindBank(uint16 uiWho, SWant* psWant);
 	void				FindCar(uint16 uiWho, SWant* psWant);
 	bool				TakeCar(SCrime* psCrime);
-	void				PassMove(SCase* psCase);
+	void				PassToPrison(SCase* psCase);
 	bool				BeginMove(SCase* psCase);
 	bool				WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBehaviourLevel eLevel, uint8 uiWhat, SWant* psWant);
 	int16				GetSocialLiking(uint16 uiWho, uint32 uiOffer);

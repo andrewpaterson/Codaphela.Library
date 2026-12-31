@@ -149,7 +149,7 @@ bool CPersonWorld::MoveNearer(uint16 uiHousehold)
 
 	psHousehold = mpHouseholds->Get(uiHousehold);
 	uiDwelling = psHousehold->uiDwelling;
-	if (((muiDay / DAYS_IN_WEEK + uiHousehold) % NEARER_WEEKS != 0) || (psHousehold->uiWeeksOwed != 0) || (mpHouseholds->GetDwelling(uiDwelling)->iPrice != 0) || IsLetByBed(uiDwelling) || IsPromised(uiDwelling))
+	if (((muiDay / DAYS_IN_WEEK + uiHousehold) % NEARER_WEEKS != 0) || (psHousehold->uiWeeksOwed != 0) || (mpHouseholds->GetDwelling(uiDwelling)->iPrice != 0) || IsLetByBed(uiDwelling) || GetCouples()->IsPromised(uiDwelling))
 	{
 		return false;
 	}
@@ -161,7 +161,7 @@ bool CPersonWorld::MoveNearer(uint16 uiHousehold)
 	iRentMost = 0;
 	for (uiWho = psHousehold->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
 	{
-		if (FindMove(uiWho) != NULL)
+		if (GetCouples()->FindMove(uiWho) != NULL)
 		{
 			return false;
 		}
@@ -280,5 +280,220 @@ bool CPersonWorld::IsHomeToLet(uint16 uiDwelling, uint8 uiPeople, int32 iRentMos
 	SDwelling*	psDwelling;
 
 	psDwelling = mpHouseholds->GetDwelling(uiDwelling);
-	return (psDwelling->uiHousehold == BEHAVIOUR_NONE) && (psDwelling->uiBeds >= uiPeople) && (psDwelling->iPrice == 0) && ((int32)psDwelling->uiRent <= iRentMost) && !IsPromised(uiDwelling);
+	return (psDwelling->uiHousehold == BEHAVIOUR_NONE) && (psDwelling->uiBeds >= uiPeople) && (psDwelling->iPrice == 0) && ((int32)psDwelling->uiRent <= iRentMost) && !GetCouples()->IsPromised(uiDwelling);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsLetByBed(uint16) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::FindDwellingPlace(uint16, SPlace*) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::LearnWays(uint16) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SDwelling* CPersonWorld::GetDwellingOf(uint16 uiWho) { return mpHouseholds->GetDwelling(GetHouseholdOf(uiWho)->uiDwelling); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::GetWeeksWages(uint16 uiWho) { return (IsJob(uiWho) ? (int32)GetPost(GetPerson(uiWho)->uiPost)->uiWage * WORK_DAYS : (int32)0) + ((GetCreature(uiWho)->uiAge == CAG_Old) ? PENSION : 0); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it's theirs to have somebody else live in: whoever's there beside them is a child of theirs.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsHeadOfHome(uint16 uiWho)
+{
+	return !IsLetByBed(GetHouseholdOf(uiWho)->uiDwelling) && (GetHouseholdOf(uiWho)->uiPeople == GetCouples()->CountMovers(uiWho));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a child goes where a parent does: they're family, and nobody else who's grown there is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsChildOf(uint16 uiChild, uint16 uiWho)
+{
+	SCreatureTie*	psTie;
+	uint16			uiOther;
+
+	psTie = mpTies->Find(uiWho, uiChild);
+	if ((GetCreature(uiChild)->uiAge >= CAG_Grown) || (psTie == NULL) || (psTie->uiKind != CTI_Family) || (GetPerson(uiChild)->uiHousehold != GetPerson(uiWho)->uiHousehold))
+	{
+		return false;
+	}
+	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+	{
+		psTie = mpTies->Find(uiOther, uiChild);
+		if ((uiOther != uiWho) && (GetCreature(uiOther)->uiAge >= CAG_Grown) && (psTie != NULL) && (psTie->uiKind == CTI_Family))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they'd take if they went: all of it if nobody's left who's grown, half of what they have with a partner, and an even part of
+// what flatmates have between them.  What's owed goes the same way.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::GetShare(uint16 uiWho) { return GetHouseholdOf(uiWho)->iMoney / CountSharers(uiWho); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CPersonWorld::CountSharers(uint16 uiWho)
+{
+	uint16	uiOther;
+	int32	iGrown;
+
+	iGrown = 0;
+	for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+	{
+		iGrown += (GetCreature(uiOther)->uiAge >= CAG_Grown) ? 1 : 0;
+	}
+	return GetCouples()->LivesWithEx(uiWho) ? 2 : ((iGrown > 0) ? iGrown : 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Out of one and into another, or into one of their own if nobody lives there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildren)
+{
+	SHousehold*	psFrom;
+	uint16		uiFrom;
+	uint16		uiTo;
+	uint16		uiOther;
+	uint16		uiNext;
+	int32		iSharers;
+
+	uiFrom = GetPerson(uiWho)->uiHousehold;
+	uiTo = mpHouseholds->GetDwelling(uiDwelling)->uiHousehold;
+	uiTo = (uiTo == BEHAVIOUR_NONE) ? mpHouseholds->Open(uiDwelling, muiNow) : uiTo;
+	AddThingHolders(uiTo);
+	psFrom = mpHouseholds->Get(uiFrom);
+	iSharers = CountSharers(uiWho);
+	for (uiOther = psFrom->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = uiNext)
+	{
+		uiNext = mpHouseholds->GetNext(uiOther);
+		if ((uiOther != uiWho) && bChildren && IsChildOf(uiOther, uiWho))
+		{
+			ChangeHome(uiOther, uiTo);
+		}
+	}
+	ChangeHome(uiWho, uiTo);
+
+	if (psFrom->uiPeople == 0)
+	{
+		iSharers = 1;
+		SellHome(uiFrom);
+	}
+	HandOver(uiFrom, uiTo, iSharers);
+	if (psFrom->uiPeople == 0)
+	{
+		GetPrison()->ForgetLeftHome(uiFrom);
+		mpHouseholds->Close(uiFrom);
+	}
+	else
+	{
+		Settle(uiFrom);
+		ShutOut(uiWho, uiFrom);
+	}
+	Settle(uiTo);
+	BringBabies(uiTo);
+	LearnWays(uiTo);
+	if (psFrom->uiPeople != 0)
+	{
+		LearnWays(uiFrom);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever moves has them along.  One that's at a nursery is fetched from there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::BringBabies(uint16 uiHousehold)
+{
+	uint16	uiWho;
+
+	for (uiWho = mpHouseholds->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpHouseholds->GetNext(uiWho))
+	{
+		if ((GetCreature(uiWho)->uiAge == CAG_Baby) && !IsAtPost(uiWho))
+		{
+			SetPlace(uiWho, GetCreature(uiWho)->sHome);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::ChangeHome(uint16 uiWho, uint16 uiHousehold)
+{
+	mpHouseholds->Leave(GetPerson(uiWho)->uiHousehold, uiWho, muiNow);
+	mpHouseholds->Join(uiHousehold, uiWho);
+	GetPerson(uiWho)->uiHousehold = uiHousehold;
+	GetCreature(uiWho)->uiHome = mpHouseholds->Get(uiHousehold)->uiDwelling;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two who live together are family to each other's children, and those to each other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::AddFamily(uint16 uiWho)
+{
+	uint16	uiOne;
+	uint16	uiOther;
+
+	for (uiOne = GetHouseholdOf(uiWho)->uiFirst; uiOne != BEHAVIOUR_NONE; uiOne = mpHouseholds->GetNext(uiOne))
+	{
+		for (uiOther = GetHouseholdOf(uiWho)->uiFirst; uiOther != BEHAVIOUR_NONE; uiOther = mpHouseholds->GetNext(uiOther))
+		{
+			if ((uiOne != uiOther) && (mpTies->Find(uiOne, uiOther) == NULL) && ((GetCreature(uiOne)->uiAge < CAG_Grown) || (GetCreature(uiOther)->uiAge < CAG_Grown)))
+			{
+				mpTies->Add(uiOne, uiOther, CTI_Family, (int8)Random(5, 25), CTR_TimeTogether, muiDay);
+			}
+		}
+	}
 }

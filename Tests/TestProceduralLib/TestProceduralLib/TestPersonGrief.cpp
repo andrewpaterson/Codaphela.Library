@@ -85,7 +85,7 @@ static void TestLosingPartner(void)
 
 	pWorld = MakePersonTestWorld(3);
 	pWorld->muiRest = GRIEF_REST_ALONG;
-	pWorld->AddCouple(0, 1, CU_Together);
+	pWorld->GetCouples()->Add(0, 1, CU_Together);
 	pWorld->GetTies()->Add(5, 1, PTI_Friend, GRIEF_FEELING, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(4, 1, PTI_Neighbour, 10, CTR_TimeTogether, 0);
 	uiPost = pWorld->GetPerson(0)->uiPost;
@@ -250,10 +250,10 @@ static void TestParting(void)
 	Ptr<CPersonTestWorld>	pWorld;
 
 	pWorld = MakePersonTestWorld(3);
-	pWorld->AddCouple(0, 1, CU_Together);
+	pWorld->GetCouples()->Add(0, 1, CU_Together);
 	pWorld->GetTies()->Find(0, 1)->iFeeling = 5;
 	pWorld->GetTies()->Find(1, 0)->iFeeling = 30;
-	pWorld->Part(pWorld->GetCouple(0));
+	pWorld->GetCouples()->Part(pWorld->GetCouples()->Get(0));
 	AssertInt(3, (int)pWorld->GetGrief()->Num());
 	AssertInt(SO_Parted, FindSorrowOf(&pWorld, 0)->uiKind);
 	AssertInt(SO_Left, FindSorrowOf(&pWorld, 1)->uiKind);

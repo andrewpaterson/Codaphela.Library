@@ -589,7 +589,7 @@ void CPersonWorld::PassDay(uint16 uiWho)
 	{
 		return;
 	}
-	bFar = (psPost->uiTask != PTA_DriveTaxi) && (FindMove(uiWho) == NULL) && (GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) > POST_FAR + EARLY_MOST);
+	bFar = (psPost->uiTask != PTA_DriveTaxi) && (GetCouples()->FindMove(uiWho) == NULL) && (GetWayToWork(uiWho, GetPerson(uiWho)->uiPost) > POST_FAR + EARLY_MOST);
 	if (!KeepsPost(uiWho) && (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || bFar))
 	{
 		LosePost(uiWho);

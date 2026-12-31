@@ -103,8 +103,7 @@ void CPersonWorld::Die(SHurt* psHurt)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::LeaveAll(uint16 uiWho)
 {
-	SCouple*	psCouple;
-	size		ui;
+	size	ui;
 
 	HasLeft(uiWho, FindHeir(uiWho));
 	LosePost(uiWho);
@@ -112,19 +111,7 @@ void CPersonWorld::LeaveAll(uint16 uiWho)
 	{
 		SettleDebts(mpTies->Get(uiWho, (uint8)ui), uiWho);
 	}
-	psCouple = FindCouple(uiWho);
-	if (psCouple != NULL)
-	{
-		masCouples.RemoveAt((size)(psCouple - masCouples.GetData()));
-	}
-	ForgetMove(uiWho);
-	for (ui = masMoves.NumElements(); ui > 0; ui--)
-	{
-		if (masMoves.Get(ui - 1)->uiWith == uiWho)
-		{
-			masMoves.RemoveAt(ui - 1);
-		}
-	}
+	GetCouples()->Forget(uiWho);
 	for (ui = masCases.NumElements(); ui > 0; ui--)
 	{
 		ForgetInCase(ui - 1, uiWho);
@@ -151,7 +138,7 @@ void CPersonWorld::ForgetTies(uint16 uiWho)
 	uint16			uiPartner;
 	uint8			ui;
 
-	uiPartner = GetPartner(uiWho);
+	uiPartner = GetCouples()->GetPartner(uiWho);
 	psBack = (uiPartner != BEHAVIOUR_NONE) ? mpTies->Find(uiPartner, uiWho) : NULL;
 	if (psBack != NULL)
 	{
@@ -540,7 +527,7 @@ void CPersonWorld::FindGuardian(uint16 uiHousehold, uint16 uiDead)
 	for (uiChild = mpHouseholds->Get(uiHousehold)->uiFirst; uiChild != BEHAVIOUR_NONE; uiChild = uiNext)
 	{
 		uiNext = mpHouseholds->GetNext(uiChild);
-		ForgetMove(uiChild);
+		GetCouples()->ForgetMove(uiChild);
 		mpHouseholds->SetPocket(uiChild, 0);
 		ChangeHome(uiChild, uiTo);
 	}
@@ -582,7 +569,7 @@ void CPersonWorld::GoForGood(uint16 uiWho)
 	{
 		HasLeft(uiWho, BEHAVIOUR_NONE);
 		LosePost(uiWho);
-		ForgetMove(uiWho);
+		GetCouples()->ForgetMove(uiWho);
 		mpHouseholds->SetPocket(uiWho, 0);
 		mpHouseholds->Leave(GetPerson(uiWho)->uiHousehold, uiWho, muiNow);
 		GetPerson(uiWho)->uiHousehold = BEHAVIOUR_NONE;

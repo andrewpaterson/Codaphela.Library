@@ -324,7 +324,7 @@ void CPersonPrison::SendChildren(uint16 uiWho)
 //////////////////////////////////////////////////////////////////////////
 void CPersonPrison::TakeChildTo(uint16 uiChild, uint16 uiHousehold)
 {
-	mpcWorld->ForgetMove(uiChild);
+	mpcWorld->GetCouples()->ForgetMove(uiChild);
 	mpcWorld->GetHouseholds()->SetPocket(uiChild, 0);
 	mpcWorld->ChangeHome(uiChild, uiHousehold);
 }

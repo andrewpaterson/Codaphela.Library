@@ -645,12 +645,12 @@ void CPersonWorld::TakeForJob(SJob* psJob)
 		}
 	}
 	MakeSafe(psJob->uiWhat, WI_Forced);
-	if ((mpHouseholds->Get(uiHousehold)->uiPeople == 1) && (FindMove(psJob->uiAgainst) == NULL) && (Random(1, MOVES_ONE_IN) == 1))
+	if ((mpHouseholds->Get(uiHousehold)->uiPeople == 1) && (GetCouples()->FindMove(psJob->uiAgainst) == NULL) && (Random(1, MOVES_ONE_IN) == 1))
 	{
-		uiDwelling = FindHomeForOne(psJob->uiAgainst);
+		uiDwelling = GetCouples()->FindHomeForOne(psJob->uiAgainst);
 		if (uiDwelling != BEHAVIOUR_NONE)
 		{
-			AddMove(psJob->uiAgainst, BEHAVIOUR_NONE, uiDwelling);
+			GetCouples()->AddMove(psJob->uiAgainst, BEHAVIOUR_NONE, uiDwelling);
 		}
 	}
 	if ((psJob->uiWhy == JW_Unpaid) && MayBeAttacked(psJob->uiAgainst) && IsHome(psJob->uiAgainst))

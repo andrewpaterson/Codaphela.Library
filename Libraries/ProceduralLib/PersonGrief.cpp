@@ -863,7 +863,7 @@ void CPersonGrief::StrainCouple(const SSorrow* psSorrow)
 	{
 		return;
 	}
-	uiPartner = mpcWorld->GetPartner(psSorrow->uiWho);
+	uiPartner = mpcWorld->GetCouples()->GetPartner(psSorrow->uiWho);
 	if ((uiPartner != BEHAVIOUR_NONE) && (psSorrow->uiWho < uiPartner) && (mpcWorld->Random(1, STRAIN_ONE_IN) == 1))
 	{
 		mpcWorld->GetTies()->Change(psSorrow->uiWho, uiPartner, STRAIN_COSTS, CTR_Quarrel, mpcWorld->GetDay());

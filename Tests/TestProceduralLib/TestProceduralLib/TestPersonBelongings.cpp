@@ -303,10 +303,10 @@ static void TestThingsShared(void)
 	}
 	pWorld->GetItems()->AddHeld(PIT_Valuable, TEST_CROWN, pWorld->GetHouseholds()->Get(uiOld)->uiPledged);
 	pWorld->GetHouseholds()->Get(uiOld)->uiPledgedOn = 3;
-	pWorld->AddCouple(0, 1, CU_Together);
+	pWorld->GetCouples()->Add(0, 1, CU_Together);
 	pWorld->GetTies()->Change(2, 1, 30, CTR_TimeTogether, 0);
-	pWorld->Part(pWorld->FindCouple(1));
-	AssertTrue(pWorld->MoveIn(0));
+	pWorld->GetCouples()->Part(pWorld->GetCouples()->Find(1));
+	AssertTrue(pWorld->GetCouples()->MoveIn(0));
 	AssertInt(2, pWorld->CountHeld(pWorld->GetHouseholdOf(0)->uiThings, PIT_Valuable));
 	AssertInt(2, pWorld->CountHeld(pWorld->GetHouseholdOf(1)->uiThings, PIT_Valuable));
 	AssertInt(0, pWorld->CountHeld(pWorld->GetHouseholdOf(0)->uiPledged, PIT_Valuable));
@@ -315,10 +315,10 @@ static void TestThingsShared(void)
 	pWorld->GetHouseholds()->GetDwelling(5)->uiBeds = 4;
 	pWorld->GetTies()->Add(1, 0, CTI_Partner, 70, CTR_TimeTogether, 0);
 	pWorld->GetTies()->Add(0, 1, CTI_Partner, 70, CTR_TimeTogether, 0);
-	pWorld->AddCouple(1, 0, CU_GoingOut);
+	pWorld->GetCouples()->Add(1, 0, CU_GoingOut);
 	pWorld->GetHouseholds()->GetDwelling(0)->uiRung = 1;
-	pWorld->LiveTogether(pWorld->FindCouple(0));
-	AssertTrue(pWorld->MoveIn(1));
+	pWorld->GetCouples()->LiveTogether(pWorld->GetCouples()->Find(0));
+	AssertTrue(pWorld->GetCouples()->MoveIn(1));
 	AssertInt(4, pWorld->CountHeld(pWorld->GetHouseholdOf(0)->uiThings, PIT_Valuable));
 	AssertInt(1, pWorld->CountHeld(pWorld->GetHouseholdOf(0)->uiPledged, PIT_Valuable));
 	AssertInt(3, pWorld->GetHouseholdOf(0)->uiPledgedOn);
@@ -382,10 +382,10 @@ static void TestThingsOfOnesOwn(void)
 
 	//They part.  What's at the pawn shop stays with the other, who gets it back.
 	pWorld->AddThing(uiOld, TEST_RADIO, 0);
-	pWorld->AddCouple(0, 1, CU_Together);
+	pWorld->GetCouples()->Add(0, 1, CU_Together);
 	pWorld->GetTies()->Change(2, 1, 30, CTR_TimeTogether, 0);
-	pWorld->Part(pWorld->FindCouple(1));
-	AssertTrue(pWorld->MoveIn(0));
+	pWorld->GetCouples()->Part(pWorld->GetCouples()->Find(1));
+	AssertTrue(pWorld->GetCouples()->MoveIn(0));
 	AssertTrue(pWorld->GetThings(pWorld->GetPerson(0)->uiHousehold) == (1 << TEST_RADIO));
 	AssertTrue(pWorld->GetThings(uiOld) == (1 << TEST_WATCH));
 	psOld->iMoney = 5000;
