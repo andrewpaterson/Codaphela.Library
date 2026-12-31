@@ -1053,6 +1053,7 @@ static const STaskStep gasPersonPlayChess[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	1,	TIDY_NONE,	TS_LONG | TS_UNTIL,	25 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_InPockets),	PIT_None,	2,	TIDY_NONE,	TS_LONG | TS_UNTIL,	25 },	//Only while somebody's on their way.
 	{ PAC_BeginGame,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG | TS_UNTIL,	25 },
 	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
