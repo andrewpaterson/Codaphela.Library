@@ -747,7 +747,8 @@ Each has an [`SHurt`]:
 Whoever's near runs to a telephone ([`PTA_CallAmbulance`]), and after 10 minutes the call's made whether they've got there
 or not. Then whoever's there soonest (`GetRunThere`) is sent: a medic, or one of the
 police, who all know enough to keep somebody alive. A medic is whoever has a post that `IsMedicsPost` says is one, which is
-one for [`PTA_StandReady`] unless the world has others too. They go from a meal or a toilet as well. [`CPersonHurt::Fetch`] is for a world
+one for [`PTA_StandReady`] unless the world has others too. They go from a meal or a toilet as well. While nobody needs them
+they stroll near their post (`PAT_NearPost`), look about and sit down (`PAT_SeatNear`), as those who drive a taxi or an ambulance do. [`CPersonHurt::Fetch`] is for a world
 that has something to fetch them with. In one that hasn't, they get up by themselves once the worst is over.
 
 Being healed costs money. Their household owes it, and pays it off with a quarter of what it has each week.

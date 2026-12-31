@@ -352,6 +352,8 @@ enum EPersonAt
 	PAT_GetAway,		//Where they've got away.
 	PAT_Asked,			//By whoever may have seen it, or where it was.  The same.
 	PAT_Table,			//Where they can sit to eat what they have, or where they are if there's nowhere.
+	PAT_NearPost,		//Somewhere to stand near where they wait to be sent for, another each time,
+	PAT_SeatNear,		//and somewhere to sit there, or where they are if there's nowhere.
 	PAT_Own = CAT_Own + 64,
 };
 
