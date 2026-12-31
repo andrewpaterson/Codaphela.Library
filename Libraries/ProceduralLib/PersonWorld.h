@@ -955,6 +955,7 @@ public:
 	void				NextMinute(void) override;
 	bool				IsNight(uint16 uiWho) override;
 	uint8				GetUrgency(uint16 uiWho, uint8 uiNeed) override;
+	bool				IsHoldingOn(uint16 uiWho) override;
 	void				SpendTime(uint16 uiWho, uint16 uiOther) override;
 
 	int16				GetLiking(uint16 uiWho, uint32 uiOffer) override;

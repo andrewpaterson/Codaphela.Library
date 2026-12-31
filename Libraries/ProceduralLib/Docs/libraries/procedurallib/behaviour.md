@@ -188,7 +188,8 @@ see to them. Each is 22 bytes ([`SCreature`]).
 
 There are seven needs ([`ECreatureNeed`]): hunger, tiredness, the toilet, dirt, company, fun and safety. Six fall with
 time, at a pace that changes with age and with what someone's like ([`GetCreatureFall`]). Asleep, they fall more slowly. The
-toilet is needed half as fast by whoever's holding on, which the world decides ([`CCreatureWorld::IsHoldingOn`]).
+toilet is needed half as fast by whoever's holding on, which the world decides ([`CCreatureWorld::IsHoldingOn`]), such as
+whoever's at a farewell.
 Nobody does anything about one that's less urgent than [`NEED_BOTHER`].
 
 Tiredness counts for more in someone's night and for much less in their day ([`GetTirednessUrgency`]), so they sleep at
