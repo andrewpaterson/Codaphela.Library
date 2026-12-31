@@ -696,7 +696,10 @@ bool CPersonWorld::HoldUp(SCrime* psCrime)
 		{
 			psCrime->uiState = CRS_Away;
 			AddRobbed(uiThem, CRM_Mugging);
-			GetWeapons()->Use(uiWho, uiThem);
+			if (!GetWeapons()->Use(uiWho, uiThem))
+			{
+				AddCase(uiWho, uiThem, CK_Mugging, true);		//Whoever's hit has a worse case than that.
+			}
 			return false;
 		}
 		psCrime->uiState = CRS_Refused;

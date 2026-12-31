@@ -390,6 +390,7 @@ static SArmsSeen RobOften(uint8 uiWeapon, uint8 uiTheirs)
 	{
 		pWorld = MakeArmedWorld(uiSeed, uiWeapon, 0);
 		pWorld->GetCreature(0)->uiScales = SetScaleSide(0, CSC_Bold, SS_First);
+		pWorld->GetPerson(0)->uiScales = 0;
 		if (uiTheirs != WE_None)
 		{
 			AssertTrue(pWorld->GetBelongings()->Add(pWorld->GetPerson(0)->uiHousehold, (uint8)(TEST_PIPE + uiTheirs - WE_Pipe), 0));
@@ -403,6 +404,7 @@ static SArmsSeen RobOften(uint8 uiWeapon, uint8 uiTheirs)
 		sSeen.iHurt += (pWorld->GetHurt()->Find(0) != NULL) ? 1 : 0;
 		sSeen.iOthers += (pWorld->GetHurt()->Find(4) != NULL) ? 1 : 0;
 		sSeen.iRan += (pWorld->GetTaskOf(4) == CTA_Leave) ? 1 : 0;
+		AssertTrue((pWorld->GetTaskOf(0) == PTA_HandOver) || (pWorld->GetHurt()->Num() != 0) || (pWorld->NumCases() == 1));		//A shot that missed is told of too.
 		ORoot()->RemoveAll();
 	}
 	return sSeen;
