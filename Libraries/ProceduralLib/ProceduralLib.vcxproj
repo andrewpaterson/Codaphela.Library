@@ -92,6 +92,7 @@
     <ClCompile Include="PersonStandOffs.cpp" />
     <ClCompile Include="PersonWeapons.cpp" />
     <ClCompile Include="PersonOutings.cpp" />
+    <ClCompile Include="PersonPickPockets.cpp" />
     <ClCompile Include="PersonWork.cpp" />
     <ClCompile Include="PersonWorld.cpp" />
     <ClCompile Include="MeshTree.cpp" />

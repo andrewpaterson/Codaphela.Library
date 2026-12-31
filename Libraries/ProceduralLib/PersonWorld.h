@@ -298,7 +298,7 @@ struct SCase
 	uint8	uiStand;		//EStandOff.
 	uint8	uiHeldOn;		//Minutes that they've shot at the enforcer for.
 	uint8	uiTries;		//Times that they've got away from a stand-off.
-	uint8	uiSpare;
+	uint8	uiUnseen;		//Nobody saw who it was: whoever it was done to only found out later, and tells of that.
 };
 
 DATA_OF_FIXED_WIDTH(SCase, 28);
@@ -313,6 +313,7 @@ enum ECrimeKind
 	CRM_CarTheft,
 	CRM_Protection,	//A town says when.
 	CRM_Revenge,	//For somebody of their gang.  SCrime::uiWhat is how many times it's gone to and fro.
+	CRM_PickPocket,	//Of somebody whom they walk up to, or are by already (CRS_At).
 	CRM_HomeRobbery,	//Those from here on are an SJob's and not an SCrime's.
 	CRM_BankRobbery,
 
@@ -437,9 +438,11 @@ struct SRobbed
 	uint16	uiDay;
 	uint16	uiKind;			//ECrimeKind.
 	uint16	uiHow;			//Somebody got into their home, an EWayIn, until they've come back to it.
+	uint16	uiNotices;		//The minutes until they find out what's gone from their pocket, or 0 once they have.
+	uint16	uiBy;			//Who had it, if nobody saw that, or BEHAVIOUR_NONE.
 };
 
-DATA_OF_FIXED_WIDTH(SRobbed, 10);
+DATA_OF_FIXED_WIDTH(SRobbed, 14);
 
 
 //Something that was, by whoever took it last.
@@ -979,7 +982,6 @@ public:
 	virtual uint16		FindCompanion(uint16 uiWho);
 	virtual uint16		GetWashPrice(uint16 uiWho);
 	virtual void		TroubleAt(SPlace sPlace, uint8 uiKind);
-	virtual uint16		FindVictim(uint16 uiWho);
 	virtual uint16		FindWitness(uint16 uiWho, uint16 uiAgainst);
 	virtual bool		FindJob(SJob* psDest);
 	virtual bool		FindJobCrew(SJob* psJob);
@@ -1010,6 +1012,8 @@ public:
 	virtual uint8		NumBooths(void);
 	virtual bool		FindCrime(SCrime* psDest);
 	virtual bool		MayBeRobbed(uint16 uiWho);
+	virtual void		SlipAway(uint16 uiWho, uint16 uiFrom);
+	virtual bool		IsInTown(uint16 uiWho);
 	virtual uint16		FindKeeper(SCrime* psCrime, bool* pbGuard);
 	virtual uint32		FindShelfOf(uint16 uiShop);
 	virtual uint8		FindWayIn(SCrime* psCrime);
@@ -1325,7 +1329,6 @@ protected:
 	void				Claim(uint16 uiWho);
 
 	void				FindTrouble(uint16 uiWho, SWant* psWant);
-	void				FindTheft(uint16 uiWho, SWant* psWant);
 	void				FindFight(uint16 uiWho, SWant* psWant);
 	void				GoFor(uint16 uiWho, uint16 uiThem);
 	bool				BeginFight(uint16 uiWho, uint16 uiOther);
@@ -1378,7 +1381,6 @@ protected:
 	bool				IsIdle(uint16 uiWho);
 	void				Chase(uint16 uiWho);
 	bool				DoTrouble(uint16 uiWho, const STaskStep* psStep);
-	bool				Steal(uint16 uiWho, uint16 uiFrom);
 	void				Resent(uint16 uiWho, uint16 uiOther, int8 iBy, uint8 uiReason);
 	void				Tell(uint16 uiWho);
 	bool				IsInCare(uint16 uiWho);
@@ -1399,6 +1401,15 @@ protected:
 	bool				HoldUp(SCrime* psCrime);
 	bool				RobThem(SCrime* psCrime);
 	bool				TakeSmall(uint16 uiWho, uint16 uiFrom);
+	bool				PickPocket(SCrime* psCrime);
+	void				PickInPassing(SCrime* psCrime);
+	bool				TakeFromPocket(uint16 uiWho, uint16 uiFrom);
+	bool				PocketCash(uint16 uiWho, uint16 uiFrom);
+	bool				PocketThing(uint16 uiWho, uint16 uiFrom);
+	uint32				FindInPocket(uint16 uiWho);
+	bool				IsSeenPicking(uint16 uiWho, uint16 uiFrom);
+	void				PassPicked(void);
+	void				TellUnseen(uint16 uiBy, uint16 uiFrom);
 	uint8				AddRecord(uint16 uiWho, uint8 uiCase);
 	bool				Sentence(SCase* psCase);
 	void				ForgetCrimes(uint16 uiWho);

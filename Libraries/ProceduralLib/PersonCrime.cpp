@@ -69,6 +69,7 @@ static const SCrimeTerms gasCrimes[CRM_Num] =
 	{ 4,	1,	{ 7, 1, 1, 1, 2, 8 },	120 },		//The same.
 	{ 0,	1,	{ 0, 0, 5, 10, 5, 0 },	90 },
 	{ 0,	1,	{ 0, 0, 0, 5, 5, 10 },	60 },
+	{ 25,	1,	{ 0, 3, 5, 5, 6, 1 },	60 },		//One in five is noticed there and then.
 	{ 1,	2,	{ 1, 0, 0, 0, 9, 10 },	0 },
 	{ 1,	7,	{ 0, 0, 13, 7, 0, 0 },	0 },
 };
@@ -90,7 +91,7 @@ struct SSentence
 
 static const SSentence gaasSentences[CK_Num][SENTENCES] =
 {
-	{ { 0, 4, 10, 0, 0 },	{ 0, 6, 12, 0, 0 },	{ 0, 0, 0, 2, 4 } },
+	{ { 40, 0, 0, 0, 0 },	{ 0, 6, 12, 0, 0 },	{ 0, 0, 0, 2, 4 } },		//As for what's taken from a shop.
 	{ { 0, 4, 10, 0, 0 },	{ 0, 4, 10, 0, 0 },	{ 0, 0, 0, 2, 3 } },
 	{ { 0, 12, 24, 0, 0 },	{ 0, 0, 0, 4, 8 },	{ 0, 0, 0, 7, 14 } },
 	{ { 40, 0, 0, 0, 0 },	{ 0, 6, 12, 0, 0 },	{ 0, 0, 0, 2, 4 } },
@@ -223,7 +224,7 @@ void CPersonWorld::MarkCrimes(void)
 	for (ui = 0; ui < masRobbed.NumElements(); ui++)
 	{
 		psRobbed = masRobbed.Get(ui);
-		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
+		*mauiCrimeMarks.Get(psRobbed->uiWho) |= (uint8)(CMK_Robbed | ((((uint16)(muiDay - psRobbed->uiDay) < UNSAFE_DAYS) && (psRobbed->uiHow == WI_None) && (psRobbed->uiNotices == 0)) ? CMK_Unsafe : 0) | ((psRobbed->uiKind == CRM_HomeRobbery) ? CMK_Awake | CMK_Unsafe : 0));
 	}
 	for (ui = 0; ui < masPrisoners.NumElements(); ui++)
 	{
@@ -266,6 +267,8 @@ void CPersonWorld::AddRobbed(uint16 uiWho, uint8 uiKind)
 	sRobbed.uiDay = muiDay;
 	sRobbed.uiKind = uiKind;
 	sRobbed.uiHow = WI_None;
+	sRobbed.uiNotices = 0;
+	sRobbed.uiBy = BEHAVIOUR_NONE;
 	masRobbed.Add(&sRobbed);
 	*mauiCrimeMarks.Get(uiWho) |= CMK_Robbed | CMK_Unsafe;
 }
@@ -308,6 +311,7 @@ void CPersonWorld::PassCrimes(void)
 	}
 	PassStolen();
 	PassBurgled();
+	PassPicked();
 	MarkCrimes();
 	for (uiKind = 0; uiKind < CRM_Num; uiKind++)
 	{
@@ -354,6 +358,11 @@ bool CPersonWorld::TryCrime(uint8 uiKind)
 	if (!FindCrime(&sCrime))
 	{
 		return false;
+	}
+	if ((uiKind == CRM_PickPocket) && (sCrime.uiState == CRS_At))
+	{
+		PickInPassing(&sCrime);
+		return true;
 	}
 	BeginCrime(&sCrime);
 	return true;
@@ -523,7 +532,7 @@ bool CPersonWorld::PassCrime(SCrime* psCrime)
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 {
-	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection, PTA_Avenge, PTA_Job, PTA_Job };
+	static const uint16	auiTasks[CRM_Num] = { PTA_Mug, PTA_ShopTheft, PTA_Burgle, PTA_StealCar, PTA_Protection, PTA_Avenge, PTA_PickPocket, PTA_Job, PTA_Job };
 	SCrime*				psCrime;
 	SWant				sWant;
 	bool				bDoes;
@@ -546,7 +555,8 @@ void CPersonWorld::FindCrimeWant(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A robber goes on after whoever it is as they move, and leaves it if they've got to where they can't be robbed.
+// A robber goes on after whoever it is as they move, and leaves it if they've got to where they can't be robbed.  So does a pickpocket, who
+// leaves it too if they've got on something.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonWorld::Stalk(uint16 uiWho)
@@ -562,7 +572,7 @@ void CPersonWorld::Stalk(uint16 uiWho)
 	{
 		return;
 	}
-	if (!MayBeRobbed(uiThem))
+	if (!MayBeRobbed(uiThem) || ((psCrime->uiKind == CRM_PickPocket) && !MayBeCaught(uiThem)))
 	{
 		psCrime->uiState = CRS_Away;
 		mpSteps->Drop(this, uiWho);
@@ -610,6 +620,8 @@ bool CPersonWorld::DoCrime(uint16 uiWho, const STaskStep* psStep)
 		return HoldUp(psCrime);
 	case PAC_Rob:
 		return RobThem(psCrime);
+	case PAC_PickPocket:
+		return PickPocket(psCrime);
 	case PAC_TakeUnpaid:
 		return TakeUnpaid(psCrime);
 	case PAC_OpenUp:
@@ -928,6 +940,10 @@ void CPersonWorld::ForgetCrimes(uint16 uiWho)
 		if (masRobbed.Get(ui - 1)->uiWho == uiWho)
 		{
 			masRobbed.RemoveAt(ui - 1);
+		}
+		else if (masRobbed.Get(ui - 1)->uiBy == uiWho)
+		{
+			masRobbed.Get(ui - 1)->uiBy = BEHAVIOUR_NONE;
 		}
 	}
 	for (ui = masRecords.NumElements(); ui > 0; ui--)

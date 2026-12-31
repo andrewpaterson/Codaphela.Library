@@ -1521,7 +1521,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		{
 			return DoOuting(uiWho, psStep, uiOffer);
 		}
-		if ((psStep->uiAct >= PAC_Steal) && (psStep->uiAct <= PAC_Catch))
+		if ((psStep->uiAct >= PAC_Hit) && (psStep->uiAct <= PAC_Catch))
 		{
 			return DoTrouble(uiWho, psStep);
 		}
