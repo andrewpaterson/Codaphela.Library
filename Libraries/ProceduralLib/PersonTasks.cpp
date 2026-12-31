@@ -1116,7 +1116,7 @@ static const STaskStep gasPersonVisitPrison[] =
 };
 
 
-const STaskKind gsPersonSeekOut = { "with someone", TASK_STEPS(gasPersonSeekOut) };
+const STaskKind gsPersonSeekOut = { "with someone", TASK_STEPS(gasPersonSeekOut), FOR_ALL, 0 };
 
 
 //The crate's full on the way out, and empty on the way back.
@@ -1455,403 +1455,200 @@ static const STaskStep gasPersonRemember[] =
 
 const STaskKind gasPersonTasks[PTA_Num] =
 {
-	{ "eating at home",	TASK_STEPS(gasPersonEatAtHome) },
-	{ "eating out",	TASK_STEPS(gasPersonEatOut) },
-	{ "eating from a machine",	TASK_STEPS(gasPersonEatFromMachine) },
-	{ "in bed",	TASK_STEPS(gasPersonGoToBed) },
-	{ "on the toilet",	TASK_STEPS(gasPersonToilet) },
-	{ "in the shower",	TASK_STEPS(gasPersonShower) },
-	{ "in the bath",	TASK_STEPS(gasPersonBathe) },
-	{ "washing",	TASK_STEPS(gasPersonWashDressed) },
-	{ "watching television",	TASK_STEPS(gasPersonTelevision) },
-	{ "reading",	TASK_STEPS(gasPersonRead) },
-	{ "listening to music",	TASK_STEPS(gasPersonMusic) },
-	{ "at the terminal",	TASK_STEPS(gasPersonTerminal) },
-	{ "playing on the floor",	TASK_STEPS(gasPersonPlayOnFloor) },
-	{ "sitting about",	TASK_STEPS(gasPersonSitAbout) },
-	{ "having a smoke",	TASK_STEPS(gasPersonSmoke) },
-	{ "changing",	TASK_STEPS(gasPersonDressForHome) },
-	{ "dressing to go out",	TASK_STEPS(gasPersonDressForStreet) },
-	{ "getting ready to go",	TASK_STEPS(gasPersonDressForPost) },
-	{ "at work",	TASK_STEPS(gasPersonWork) },
-	{ "at school",	TASK_STEPS(gasPersonStudy) },
-	{ "taking someone to school",	TASK_STEPS(gasPersonEscort) },
-	{ "fetching someone from school",	TASK_STEPS(gasPersonFetch) },
-	{ "shopping for food",	TASK_STEPS(gasPersonShop) },
-	{ "taking the rubbish out",	TASK_STEPS(gasPersonRubbish) },
-	{ "doing the washing",	TASK_STEPS(gasPersonLaundry) },
-	{ "tidying up",	TASK_STEPS(gasPersonTidy) },
-	{ "at their desk",	TASK_STEPS(gasPersonWorkAtDesk) },
-	{ "doing the rounds",	TASK_STEPS(gasPersonRounds) },
-	{ "napping at work",	TASK_STEPS(gasPersonNapAtPost) },
-	{ "looking for work",	TASK_STEPS(gasPersonFindWork) },
-	{ "having a drink",	TASK_STEPS(gasPersonDrink) },
-	{ "playing cards",	TASK_STEPS(gasPersonPlayCards) },
-	{ "at a games machine",	TASK_STEPS(gasPersonPlayMachine) },
-	{ "dancing",	TASK_STEPS(gasPersonDance) },
-	{ "singing",	TASK_STEPS(gasPersonSing) },
-	{ "at the bathhouse",	TASK_STEPS(gasPersonBatheOut) },
-	{ "showering at the bathhouse",	TASK_STEPS(gasPersonShowerOut) },
-	{ "having their hair cut",	TASK_STEPS(gasPersonHaircut) },
-	{ "seeing a medic",	TASK_STEPS(gasPersonSeeMedic) },
-	{ "buying medicine",	TASK_STEPS(gasPersonBuyMedicine) },
-	{ "pawning something",	TASK_STEPS(gasPersonPawn) },
-	{ "borrowing money",	TASK_STEPS(gasPersonBorrowMoney) },
-	{ "hanging about",	TASK_STEPS(gasPersonHangAbout) },
-	{ "in a hospital bed",	TASK_STEPS(gasPersonLieInWard) },
-	{ "at prayer",	TASK_STEPS(gasPersonPray) },
-	{ "taking a baby to the nursery",	TASK_STEPS(gasPersonTakeBaby) },
-	{ "fetching a baby from the nursery",	TASK_STEPS(gasPersonFetchBaby) },
-	{ "on patrol",	TASK_STEPS(gasPersonPatrol) },
-	{ "picking somebody's pocket",	TASK_STEPS(gasPersonPickPocket) },
-	{ "fighting",	TASK_STEPS(gasPersonFight) },
-	{ "fighting back",	TASK_STEPS(gasPersonFightBack) },
-	{ "telling the police",	TASK_STEPS(gasPersonTellPolice) },
-	{ "after somebody who's wanted",	TASK_STEPS(gasPersonArrest) },
-	{ "held by the police",	TASK_STEPS(gasPersonBeHeld) },
-	{ "after somebody who's wanted, in no hurry",	TASK_STEPS(gasPersonArrestIdly) },
-	{ "in bed with a book",	TASK_STEPS(gasPersonRestInBed) },
-	{ "with someone",	TASK_STEPS(gasPersonKeepCompany) },
-	{ "visiting",	TASK_STEPS(gasPersonVisit) },
-	{ "eating at home",	TASK_STEPS(gasPersonJoinMeal) },
-	{ "playing",	TASK_STEPS(gasPersonPlayWith) },
-	{ "putting someone to bed",	TASK_STEPS(gasPersonSeeToBed) },
-	{ "sitting on a bench",	TASK_STEPS(gasPersonSitOutside) },
-	{ "out for a walk",	TASK_STEPS(gasPersonStroll) },
-	{ "playing outside",	TASK_STEPS(gasPersonPlayOutside) },
-	{ "pulling them apart",	TASK_STEPS(gasPersonPart) },
-	{ "eating at a stall",	TASK_STEPS(gasPersonEatAtStall) },
-	{ "eating at work",	TASK_STEPS(gasPersonEatAtPost) },
-	{ "moving house",	TASK_STEPS(gasPersonMoveHome) },
-	{ "waiting to start work",	TASK_STEPS(gasPersonAwaitWork) },
-	{ "meeting up",	TASK_STEPS(gasPersonMeetUp) },
-	{ "getting back what they pawned",	TASK_STEPS(gasPersonRedeem) },
-	{ "out buying something",	TASK_STEPS(gasPersonBuyThing) },
-	{ "going to the bank",	TASK_STEPS(gasPersonBank) },
-	{ "delivering",	TASK_STEPS(gasPersonDeliver) },
-	{ "collecting rubbish",	TASK_STEPS(gasPersonCollect) },
-	{ "patrolling by car",	TASK_STEPS(gasPersonPatrolFar) },
-	{ "driving a taxi",	TASK_STEPS(gasPersonDriveFares) },
-	{ "driving an ambulance",	TASK_STEPS(gasPersonDriveAmbulance) },
-	{ "waiting for a lift",	TASK_STEPS(gasPersonAwaitLift) },
-	{ "selling a car",	TASK_STEPS(gasPersonSellCar) },
-	{ "buying a car",	TASK_STEPS(gasPersonBuyCar) },
-	{ "taking what they found",	TASK_STEPS(gasPersonTakeFind) },
-	{ "handing in what they found",	TASK_STEPS(gasPersonHandIn) },
-	{ "getting back what they lost",	TASK_STEPS(gasPersonFetchLost) },
-	{ "throwing something out",	TASK_STEPS(gasPersonThrowOut) },
-	{ "taking something to somebody",	TASK_STEPS(gasPersonTakeThing) },
-	{ "borrowing something",	TASK_STEPS(gasPersonBorrowThing) },
-	{ "mending something",	TASK_STEPS(gasPersonMend) },
-	{ "waiting for an ambulance",	TASK_STEPS(gasPersonAwaitAmbulance) },
-	{ "carried on a stretcher",	TASK_STEPS(gasPersonBeCarried) },
-	{ "calling an ambulance for somebody",	TASK_STEPS(gasPersonCallAmbulance) },
-	{ "calling an ambulance",	TASK_STEPS(gasPersonCallAndAwait) },
-	{ "ready to help",	TASK_STEPS(gasPersonStandReady) },
-	{ "badly hurt",	TASK_STEPS(gasPersonLieHurt) },
-	{ "giving first aid",	TASK_STEPS(gasPersonGiveAid) },
-	{ "healing in a tank",	TASK_STEPS(gasPersonBeHealed) },
-	{ "dead",	TASK_STEPS(gasPersonBeDead) },
-	{ "seeing to somebody who has died",	TASK_STEPS(gasPersonStandBy) },
-	{ "leaving the city",	TASK_STEPS(gasPersonLeaveTown) },
-	{ "seeing somebody off",	TASK_STEPS(gasPersonSeeOff) },
-	{ "coming to live here",	TASK_STEPS(gasPersonComeToLive) },
-	{ "with somebody who has died",	TASK_STEPS(gasPersonMourn) },
-	{ "holding somebody",	TASK_STEPS(gasPersonHold) },
-	{ "being held",	TASK_STEPS(gasPersonBeComforted) },
-	{ "grieving",	TASK_STEPS(gasPersonGrieve) },
-	{ "bringing somebody a meal",	TASK_STEPS(gasPersonBringMeal) },
-	{ "dressing to mourn",	TASK_STEPS(gasPersonDressToMourn) },
-	{ "saying farewell",	TASK_STEPS(gasPersonFarewell) },
-	{ "laying flowers",	TASK_STEPS(gasPersonLayFlowers) },
-	{ "remembering somebody",	TASK_STEPS(gasPersonRemember) },
-	{ "driving a bus",	TASK_STEPS(gasPersonDriveBus) },
-	{ "moving goods",	TASK_STEPS(gasPersonHaul) },
-	{ "selling tickets",	TASK_STEPS(gasPersonAtStation) },
-	{ "minding a platform",	TASK_STEPS(gasPersonAtStation) },
-	{ "going home by train",	TASK_STEPS(gasPersonTakeTrain) },
-	{ "singing for coins",	TASK_STEPS(gasPersonBusk) },
-	{ "robbing somebody",	TASK_STEPS(gasPersonMug) },
-	{ "being robbed",	TASK_STEPS(gasPersonHandOver) },
-	{ "taking something from a shop",	TASK_STEPS(gasPersonShopTheft) },
-	{ "running after a thief",	TASK_STEPS(gasPersonRunAfter) },
-	{ "breaking in somewhere",	TASK_STEPS(gasPersonBurgle) },
-	{ "on the look-out",	TASK_STEPS(gasPersonLookOut) },
-	{ "selling what they stole",	TASK_STEPS(gasPersonSellStolen) },
-	{ "asleep in prison",	TASK_STEPS(gasPersonPrisonSleep) },
-	{ "in their cell in prison",	TASK_STEPS(gasPersonInPrisonCell) },
-	{ "eating in prison",	TASK_STEPS(gasPersonPrisonEat) },
-	{ "in the prison yard",	TASK_STEPS(gasPersonPrisonYard) },
-	{ "talking with a visitor in prison",	TASK_STEPS(gasPersonPrisonVisited) },
-	{ "visiting somebody in prison",	TASK_STEPS(gasPersonVisitPrison) },
-	{ "stealing a car",	TASK_STEPS(gasPersonStealCar) },
-	{ "fetching their car",	TASK_STEPS(gasPersonFetchCar) },
-	{ "down, while somebody shoots",	TASK_STEPS(gasPersonGetDown) },
-	{ "pointing a gun at somebody",	TASK_STEPS(gasPersonAim) },
-	{ "knocked down",	TASK_STEPS(gasPersonStunned) },
-	{ "holding out against the police",	TASK_STEPS(gasPersonHoldOut) },
-	{ "giving up to the police",	TASK_STEPS(gasPersonGiveUp) },
-	{ "keeping back from somebody with a gun",	TASK_STEPS(gasPersonKeepBack) },
-	{ "coming for somebody with a gun",	TASK_STEPS(gasPersonEnforce) },
-	{ "about with their gang",	TASK_STEPS(gasPersonKeepStreets) },
-	{ "asking a shop for money",	TASK_STEPS(gasPersonProtection) },
-	{ "paying somebody back",	TASK_STEPS(gasPersonAvenge) },
-	{ "asking round",	TASK_STEPS(gasPersonAskRound) },
-	{ "robbing somewhere with others",	TASK_STEPS(gasPersonJob) },
-	{ "looking out for the others",	TASK_STEPS(gasPersonJobOutside) },
-	{ "waiting with a car",	TASK_STEPS(gasPersonJobDrive) },
-	{ "held up",	TASK_STEPS(gasPersonHeldUp) },
-	{ "watching a bank",	TASK_STEPS(gasPersonJobWatch) },
-	{ "out with a parent",	TASK_STEPS(gasPersonGoAlong) },
-	{ "eating what they sent for",	TASK_STEPS(gasPersonEatSent) },
-	{ "sitting with a parent",	TASK_STEPS(gasPersonSitAlong) },
-	{ "eating lunch",	TASK_STEPS(gasPersonEatLunch) },
+	{ "eating at home",								TASK_STEPS(gasPersonEatAtHome),			FOR_ALL,			0 },
+	{ "eating out",									TASK_STEPS(gasPersonEatOut),			FOR_ALL,			TL_OUTDOORS },
+	{ "eating from a machine",						TASK_STEPS(gasPersonEatFromMachine),	FOR_ALL,			0 },
+	{ "in bed",										TASK_STEPS(gasPersonGoToBed),			FOR_ALL,			TL_UNDRESSED },
+	{ "on the toilet",								TASK_STEPS(gasPersonToilet),			FOR_ALL,			TL_UNDRESSED },
+	{ "in the shower",								TASK_STEPS(gasPersonShower),			FOR_ALL,			TL_UNDRESSED },
+	{ "in the bath",								TASK_STEPS(gasPersonBathe),				FOR_ALL,			TL_UNDRESSED },
+	{ "washing",									TASK_STEPS(gasPersonWashDressed),		FOR_ALL,			0 },
+	{ "watching television",						TASK_STEPS(gasPersonTelevision),		FOR_ALL,			0 },
+	{ "reading",									TASK_STEPS(gasPersonRead),				FOR_ALL,			0 },
+	{ "listening to music",							TASK_STEPS(gasPersonMusic),				FOR_ALL,			0 },
+	{ "at the terminal",							TASK_STEPS(gasPersonTerminal),			FOR_ALL,			0 },
+	{ "playing on the floor",						TASK_STEPS(gasPersonPlayOnFloor),		FOR_CHILDREN,		0 },
+	{ "sitting about",								TASK_STEPS(gasPersonSitAbout),			FOR_ALL,			TL_IDLE | TL_REST },
+	{ "having a smoke",								TASK_STEPS(gasPersonSmoke),				FOR_ALL,			0 },
+	{ "changing",									TASK_STEPS(gasPersonDressForHome),		FOR_ALL,			TL_UNDRESSED | TL_DRESS },
+	{ "dressing to go out",							TASK_STEPS(gasPersonDressForStreet),	FOR_ALL,			TL_UNDRESSED | TL_DRESS },
+	{ "getting ready to go",						TASK_STEPS(gasPersonDressForPost),		FOR_ALL,			TL_UNDRESSED | TL_DRESS },
+	{ "at work",									TASK_STEPS(gasPersonWork),				FOR_ALL,			TL_OUTDOORS | TL_WORK },
+	{ "at school",									TASK_STEPS(gasPersonStudy),				FOR_ALL,			TL_OUTDOORS },
+	{ "taking someone to school",					TASK_STEPS(gasPersonEscort),			FOR_ALL,			TL_OUTDOORS },
+	{ "fetching someone from school",				TASK_STEPS(gasPersonFetch),				FOR_ALL,			TL_OUTDOORS },
+	{ "shopping for food",							TASK_STEPS(gasPersonShop),				FOR_ALL,			TL_OUTDOORS },
+	{ "taking the rubbish out",						TASK_STEPS(gasPersonRubbish),			FOR_ALL,			0 },
+	{ "doing the washing",							TASK_STEPS(gasPersonLaundry),			FOR_ALL,			TL_OUTDOORS },
+	{ "tidying up",									TASK_STEPS(gasPersonTidy),				FOR_ALL,			0 },
+	{ "at their desk",								TASK_STEPS(gasPersonWorkAtDesk),		FOR_ALL,			TL_OUTDOORS | TL_WORK },
+	{ "doing the rounds",							TASK_STEPS(gasPersonRounds),			FOR_ALL,			TL_OUTDOORS | TL_WORK },
+	{ "napping at work",							TASK_STEPS(gasPersonNapAtPost),			FOR_ALL,			0 },
+	{ "looking for work",							TASK_STEPS(gasPersonFindWork),			FOR_ALL,			TL_OUTDOORS },
+	{ "having a drink",								TASK_STEPS(gasPersonDrink),				FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
+	{ "playing cards",								TASK_STEPS(gasPersonPlayCards),			FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
+	{ "at a games machine",							TASK_STEPS(gasPersonPlayMachine),		FOR_TEENS_UP,		TL_OUTDOORS | TL_SOCIAL },
+	{ "dancing",									TASK_STEPS(gasPersonDance),				FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
+	{ "singing",									TASK_STEPS(gasPersonSing),				FOR_TEENS_UP,		TL_OUTDOORS | TL_SOCIAL },
+	{ "at the bathhouse",							TASK_STEPS(gasPersonBatheOut),			FOR_GROWN,			TL_OUTDOORS },
+	{ "showering at the bathhouse",					TASK_STEPS(gasPersonShowerOut),			FOR_GROWN,			TL_OUTDOORS },
+	{ "having their hair cut",						TASK_STEPS(gasPersonHaircut),			FOR_TEENS_UP,		TL_OUTDOORS },
+	{ "seeing a medic",								TASK_STEPS(gasPersonSeeMedic),			FOR_TEENS_UP,		TL_OUTDOORS },
+	{ "buying medicine",							TASK_STEPS(gasPersonBuyMedicine),		FOR_TEENS_UP,		TL_OUTDOORS },
+	{ "pawning something",							TASK_STEPS(gasPersonPawn),				FOR_GROWN,			TL_OUTDOORS },
+	{ "borrowing money",							TASK_STEPS(gasPersonBorrowMoney),		FOR_GROWN,			TL_OUTDOORS },
+	{ "hanging about",								TASK_STEPS(gasPersonHangAbout),			FOR_TEENS,			TL_OUTDOORS | TL_SOCIAL },
+	{ "in a hospital bed",							TASK_STEPS(gasPersonLieInWard),			FOR_TEENS_UP,		TL_OUTDOORS },
+	{ "at prayer",									TASK_STEPS(gasPersonPray),				FOR_TEENS_UP,		TL_OUTDOORS | TL_SACRED },
+	{ "taking a baby to the nursery",				TASK_STEPS(gasPersonTakeBaby),			FOR_ALL,			TL_OUTDOORS },
+	{ "fetching a baby from the nursery",			TASK_STEPS(gasPersonFetchBaby),			FOR_ALL,			TL_OUTDOORS },
+	{ "on patrol",									TASK_STEPS(gasPersonPatrol),			FOR_ALL,			TL_OUTDOORS | TL_WORK },
+	{ "picking somebody's pocket",					TASK_STEPS(gasPersonPickPocket),		FOR_ALL,			TL_CRIME },
+	{ "fighting",									TASK_STEPS(gasPersonFight),				FOR_ALL,			0 },
+	{ "fighting back",								TASK_STEPS(gasPersonFightBack),			FOR_ALL,			0 },
+	{ "telling the police",							TASK_STEPS(gasPersonTellPolice),		FOR_ALL,			0 },
+	{ "after somebody who's wanted",				TASK_STEPS(gasPersonArrest),			FOR_ALL,			TL_OUTDOORS | TL_ARREST },
+	{ "held by the police",							TASK_STEPS(gasPersonBeHeld),			FOR_ALL,			TL_OUTDOORS },
+	{ "after somebody who's wanted, in no hurry",	TASK_STEPS(gasPersonArrestIdly),		FOR_ALL,			TL_OUTDOORS | TL_ARREST },
+	{ "in bed with a book",							TASK_STEPS(gasPersonRestInBed),			FOR_ALL,			TL_UNDRESSED | TL_REST },
+	{ "with someone",								TASK_STEPS(gasPersonKeepCompany),		FOR_ALL,			0 },
+	{ "visiting",									TASK_STEPS(gasPersonVisit),				FOR_ALL,			0 },
+	{ "eating at home",								TASK_STEPS(gasPersonJoinMeal),			FOR_ALL,			0 },
+	{ "playing",									TASK_STEPS(gasPersonPlayWith),			FOR_ALL,			0 },
+	{ "putting someone to bed",						TASK_STEPS(gasPersonSeeToBed),			FOR_ALL,			0 },
+	{ "sitting on a bench",							TASK_STEPS(gasPersonSitOutside),		FOR_ALL,			TL_OUTDOORS },
+	{ "out for a walk",								TASK_STEPS(gasPersonStroll),			FOR_ALL,			TL_OUTDOORS },
+	{ "playing outside",							TASK_STEPS(gasPersonPlayOutside),		FOR_CHILDREN,		TL_OUTDOORS },
+	{ "pulling them apart",							TASK_STEPS(gasPersonPart),				FOR_ALL,			0 },
+	{ "eating at a stall",							TASK_STEPS(gasPersonEatAtStall),		FOR_ALL,			TL_OUTDOORS },
+	{ "eating at work",								TASK_STEPS(gasPersonEatAtPost),			FOR_ALL,			0 },
+	{ "moving house",								TASK_STEPS(gasPersonMoveHome),			FOR_ALL,			TL_OUTDOORS },
+	{ "waiting to start work",						TASK_STEPS(gasPersonAwaitWork),			FOR_ALL,			TL_OUTDOORS },
+	{ "meeting up",									TASK_STEPS(gasPersonMeetUp),			FOR_ALL,			TL_OUTDOORS },
+	{ "getting back what they pawned",				TASK_STEPS(gasPersonRedeem),			FOR_GROWN,			TL_OUTDOORS },
+	{ "out buying something",						TASK_STEPS(gasPersonBuyThing),			FOR_GROWN,			TL_OUTDOORS },
+	{ "going to the bank",							TASK_STEPS(gasPersonBank),				FOR_GROWN,			TL_OUTDOORS },
+	{ "delivering",									TASK_STEPS(gasPersonDeliver),			FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER },
+	{ "collecting rubbish",							TASK_STEPS(gasPersonCollect),			FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER },
+	{ "patrolling by car",							TASK_STEPS(gasPersonPatrolFar),			FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER },
+	{ "driving a taxi",								TASK_STEPS(gasPersonDriveFares),		FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER | TL_FARE },
+	{ "driving an ambulance",						TASK_STEPS(gasPersonDriveAmbulance),	FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER | TL_FARE },
+	{ "waiting for a lift",							TASK_STEPS(gasPersonAwaitLift),			FOR_ALL,			TL_OUTDOORS },
+	{ "selling a car",								TASK_STEPS(gasPersonSellCar),			FOR_GROWN,			TL_OUTDOORS | TL_CAR },
+	{ "buying a car",								TASK_STEPS(gasPersonBuyCar),			FOR_GROWN,			TL_OUTDOORS | TL_CAR },
+	{ "taking what they found",						TASK_STEPS(gasPersonTakeFind),			FOR_ALL,			TL_OUTDOORS | TL_FIND },
+	{ "handing in what they found",					TASK_STEPS(gasPersonHandIn),			FOR_ALL,			TL_OUTDOORS | TL_FIND },
+	{ "getting back what they lost",				TASK_STEPS(gasPersonFetchLost),			FOR_ALL,			TL_OUTDOORS },
+	{ "throwing something out",						TASK_STEPS(gasPersonThrowOut),			FOR_ALL,			TL_OUTDOORS },
+	{ "taking something to somebody",				TASK_STEPS(gasPersonTakeThing),			FOR_ALL,			TL_OUTDOORS },
+	{ "borrowing something",						TASK_STEPS(gasPersonBorrowThing),		FOR_ALL,			TL_OUTDOORS },
+	{ "mending something",							TASK_STEPS(gasPersonMend),				FOR_ALL,			TL_OUTDOORS },
+	{ "waiting for an ambulance",					TASK_STEPS(gasPersonAwaitAmbulance),	FOR_ALL,			TL_UNDRESSED | TL_AMBULANCE },
+	{ "carried on a stretcher",						TASK_STEPS(gasPersonBeCarried),			FOR_ALL,			TL_UNDRESSED },
+	{ "calling an ambulance for somebody",			TASK_STEPS(gasPersonCallAmbulance),		FOR_ALL,			TL_UNDRESSED },
+	{ "calling an ambulance",						TASK_STEPS(gasPersonCallAndAwait),		FOR_ALL,			TL_UNDRESSED | TL_AMBULANCE },
+	{ "ready to help",								TASK_STEPS(gasPersonStandReady),		FOR_ALL,			TL_OUTDOORS | TL_WORK },
+	{ "badly hurt",									TASK_STEPS(gasPersonLieHurt),			FOR_ALL,			TL_UNDRESSED },
+	{ "giving first aid",							TASK_STEPS(gasPersonGiveAid),			FOR_ALL,			TL_OUTDOORS },
+	{ "healing in a tank",							TASK_STEPS(gasPersonBeHealed),			FOR_ALL,			TL_UNDRESSED },
+	{ "dead",										TASK_STEPS(gasPersonBeDead),			FOR_ALL,			TL_UNDRESSED },
+	{ "seeing to somebody who has died",			TASK_STEPS(gasPersonStandBy),			FOR_ALL,			TL_OUTDOORS },
+	{ "leaving the city",							TASK_STEPS(gasPersonLeaveTown),			FOR_ALL,			TL_UNDRESSED },
+	{ "seeing somebody off",						TASK_STEPS(gasPersonSeeOff),			FOR_ALL,			TL_OUTDOORS },
+	{ "coming to live here",						TASK_STEPS(gasPersonComeToLive),		FOR_ALL,			TL_OUTDOORS },
+	{ "with somebody who has died",					TASK_STEPS(gasPersonMourn),				FOR_ALL,			TL_OUTDOORS | TL_SACRED },
+	{ "holding somebody",							TASK_STEPS(gasPersonHold),				FOR_ALL,			TL_UNDRESSED | TL_SACRED },
+	{ "being held",									TASK_STEPS(gasPersonBeComforted),		FOR_ALL,			TL_UNDRESSED | TL_SACRED },
+	{ "grieving",									TASK_STEPS(gasPersonGrieve),			FOR_ALL,			0 },
+	{ "bringing somebody a meal",					TASK_STEPS(gasPersonBringMeal),			FOR_ALL,			TL_OUTDOORS },
+	{ "dressing to mourn",							TASK_STEPS(gasPersonDressToMourn),		FOR_ALL,			TL_UNDRESSED | TL_DRESS },
+	{ "saying farewell",							TASK_STEPS(gasPersonFarewell),			FOR_ALL,			TL_OUTDOORS | TL_SACRED },
+	{ "laying flowers",								TASK_STEPS(gasPersonLayFlowers),		FOR_ALL,			TL_OUTDOORS | TL_SACRED },
+	{ "remembering somebody",						TASK_STEPS(gasPersonRemember),			FOR_ALL,			TL_OUTDOORS | TL_SACRED },
+	{ "driving a bus",								TASK_STEPS(gasPersonDriveBus),			FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER },
+	{ "moving goods",								TASK_STEPS(gasPersonHaul),				FOR_ALL,			TL_OUTDOORS | TL_WORK },
+	{ "selling tickets",							TASK_STEPS(gasPersonAtStation),			FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_STATION },
+	{ "minding a platform",							TASK_STEPS(gasPersonAtStation),			FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_STATION },
+	{ "going home by train",						TASK_STEPS(gasPersonTakeTrain),			FOR_ALL,			TL_OUTDOORS },
+	{ "singing for coins",							TASK_STEPS(gasPersonBusk),				FOR_ALL,			TL_OUTDOORS },
+	{ "robbing somebody",							TASK_STEPS(gasPersonMug),				FOR_ALL,			TL_OUTDOORS | TL_CRIME },
+	{ "being robbed",								TASK_STEPS(gasPersonHandOver),			FOR_ALL,			0 },
+	{ "taking something from a shop",				TASK_STEPS(gasPersonShopTheft),			FOR_ALL,			TL_OUTDOORS | TL_CRIME },
+	{ "running after a thief",						TASK_STEPS(gasPersonRunAfter),			FOR_ALL,			TL_OUTDOORS },
+	{ "breaking in somewhere",						TASK_STEPS(gasPersonBurgle),			FOR_ALL,			TL_OUTDOORS | TL_CRIME },
+	{ "on the look-out",							TASK_STEPS(gasPersonLookOut),			FOR_ALL,			TL_OUTDOORS },
+	{ "selling what they stole",					TASK_STEPS(gasPersonSellStolen),		FOR_GROWN,			TL_OUTDOORS },
+	{ "asleep in prison",							TASK_STEPS(gasPersonPrisonSleep),		FOR_ALL,			TL_OUTDOORS },
+	{ "in their cell in prison",					TASK_STEPS(gasPersonInPrisonCell),		FOR_ALL,			TL_OUTDOORS },
+	{ "eating in prison",							TASK_STEPS(gasPersonPrisonEat),			FOR_ALL,			TL_OUTDOORS },
+	{ "in the prison yard",							TASK_STEPS(gasPersonPrisonYard),		FOR_ALL,			TL_OUTDOORS },
+	{ "talking with a visitor in prison",			TASK_STEPS(gasPersonPrisonVisited),		FOR_ALL,			TL_OUTDOORS },
+	{ "visiting somebody in prison",				TASK_STEPS(gasPersonVisitPrison),		FOR_ALL,			TL_OUTDOORS },
+	{ "stealing a car",								TASK_STEPS(gasPersonStealCar),			FOR_ALL,			TL_OUTDOORS | TL_CRIME },
+	{ "fetching their car",							TASK_STEPS(gasPersonFetchCar),			FOR_ALL,			TL_OUTDOORS },
+	{ "down, while somebody shoots",				TASK_STEPS(gasPersonGetDown),			FOR_ALL,			TL_UNDRESSED },
+	{ "pointing a gun at somebody",					TASK_STEPS(gasPersonAim),				FOR_ALL,			TL_UNDRESSED },
+	{ "knocked down",								TASK_STEPS(gasPersonStunned),			FOR_ALL,			TL_UNDRESSED },
+	{ "holding out against the police",				TASK_STEPS(gasPersonHoldOut),			FOR_ALL,			TL_UNDRESSED | TL_STAND },
+	{ "giving up to the police",					TASK_STEPS(gasPersonGiveUp),			FOR_ALL,			TL_UNDRESSED | TL_STAND },
+	{ "keeping back from somebody with a gun",		TASK_STEPS(gasPersonKeepBack),			FOR_ALL,			TL_OUTDOORS | TL_STAND },
+	{ "coming for somebody with a gun",				TASK_STEPS(gasPersonEnforce),			FOR_ALL,			TL_OUTDOORS | TL_STAND },
+	{ "about with their gang",						TASK_STEPS(gasPersonKeepStreets),		FOR_ALL,			TL_OUTDOORS },
+	{ "asking a shop for money",					TASK_STEPS(gasPersonProtection),		FOR_ALL,			TL_OUTDOORS | TL_CRIME },
+	{ "paying somebody back",						TASK_STEPS(gasPersonAvenge),			FOR_ALL,			TL_OUTDOORS | TL_CRIME },
+	{ "asking round",								TASK_STEPS(gasPersonAskRound),			FOR_ALL,			TL_OUTDOORS },
+	{ "robbing somewhere with others",				TASK_STEPS(gasPersonJob),				FOR_ALL,			TL_OUTDOORS | TL_CRIME | TL_JOB },
+	{ "looking out for the others",					TASK_STEPS(gasPersonJobOutside),		FOR_ALL,			TL_OUTDOORS | TL_CRIME | TL_JOB },
+	{ "waiting with a car",							TASK_STEPS(gasPersonJobDrive),			FOR_ALL,			TL_OUTDOORS | TL_CRIME | TL_JOB },
+	{ "held up",									TASK_STEPS(gasPersonHeldUp),			FOR_ALL,			TL_OUTDOORS },
+	{ "watching a bank",							TASK_STEPS(gasPersonJobWatch),			FOR_ALL,			TL_OUTDOORS },
+	{ "out with a parent",							TASK_STEPS(gasPersonGoAlong),			FOR_CHILDREN,		TL_OUTDOORS },
+	{ "eating what they sent for",					TASK_STEPS(gasPersonEatSent),			FOR_ALL,			0 },
+	{ "sitting with a parent",						TASK_STEPS(gasPersonSitAlong),			FOR_CHILDREN,		TL_OUTDOORS },
+	{ "eating lunch",								TASK_STEPS(gasPersonEatLunch),			FOR_ALL,			TL_OUTDOORS },
 };
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a post can be for.
+// What it's like.  One that isn't a person's or an animal's, such as a later layer's or none at all, is like nothing and for everybody.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsWorkTask(uint16 uiTask)
+static const STaskKind* GetLikeOf(uint16 uiTask)
 {
-	return (uiTask == PTA_Work) || (uiTask == PTA_WorkAtDesk) || (uiTask == PTA_Rounds) || (uiTask == PTA_Haul) || (uiTask == PTA_Patrol) || (uiTask == PTA_StandReady) || IsStationTask(uiTask) || IsDriverTask(uiTask);
-}
+	static const STaskKind	sNone = { "", NULL, 0, FOR_ALL, 0 };
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Out for most of the day with what they drive for their work.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsDriverTask(uint16 uiTask) { return (uiTask == PTA_Deliver) || (uiTask == PTA_Collect) || (uiTask == PTA_PatrolFar) || (uiTask == PTA_DriveBus) || IsFareTask(uiTask); }
-bool IsFareTask(uint16 uiTask) { return (uiTask == PTA_DriveTaxi) || (uiTask == PTA_DriveAmbulance); }
-bool IsStationTask(uint16 uiTask) { return (uiTask == PTA_SellTickets) || (uiTask == PTA_MindPlatform); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// At the wardrobe, before they do anything else.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsDressTask(uint16 uiTask) { return (uiTask == PTA_DressForHome) || (uiTask == PTA_DressForStreet) || (uiTask == PTA_DressForPost) || (uiTask == PTA_DressToMourn); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Nothing to do, on their feet or sitting about.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsTaskIdle(uint16 uiTask) { return (uiTask == CTA_Linger) || (uiTask == PTA_SitAbout); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Or lying on their bed: the three that somebody with nothing to do is given.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsTaskAtRest(uint16 uiTask) { return IsTaskIdle(uiTask) || (uiTask == PTA_RestInBed); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// By an officer, whichever way they go about it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsAwaitingAmbulanceTask(uint16 uiTask) { return (uiTask == PTA_AwaitAmbulance) || (uiTask == PTA_CallAndAwait); }
-bool IsArrestTask(uint16 uiTask) { return (uiTask == PTA_Arrest) || (uiTask == PTA_ArrestIdly); }
-bool IsStandTask(uint16 uiTask) { return (uiTask == PTA_HoldOut) || (uiTask == PTA_GiveUp) || (uiTask == PTA_KeepBack) || (uiTask == PTA_Enforce); }
-bool IsDressOfLaw(uint8 uiDress) { return (uiDress == PDR_Police) || (uiDress == PDR_Enforcer); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What's worn out of doors or at work, and not at home, for bed or for washing.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsDressForOut(uint8 uiDress) { return (uiDress < PDR_Home) || (uiDress >= PDR_Prisoner); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether it takes them out of doors, so that they dress for it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsTaskOutdoors(uint16 uiTask)
-{
-	switch (uiTask)
+	if (uiTask < CTA_Num)
 	{
-	case PTA_EatOut:
-	case PTA_EatLunch:
-	case PTA_Work:
-	case PTA_WorkAtDesk:
-	case PTA_Rounds:
-	case PTA_Haul:
-	case PTA_FindWork:
-	case PTA_Study:
-	case PTA_Escort:
-	case PTA_Fetch:
-	case PTA_Shop:
-	case PTA_Laundry:
-	case PTA_Drink:
-	case PTA_PlayCards:
-	case PTA_PlayMachine:
-	case PTA_Dance:
-	case PTA_Sing:
-	case PTA_BatheOut:
-	case PTA_ShowerOut:
-	case PTA_Haircut:
-	case PTA_SeeMedic:
-	case PTA_BuyMedicine:
-	case PTA_Pawn:
-	case PTA_SellStolen:
-	case PTA_BorrowMoney:
-	case PTA_HangAbout:
-	case PTA_LieInWard:
-	case PTA_Pray:
-	case PTA_TakeBaby:
-	case PTA_FetchBaby:
-	case PTA_Patrol:
-	case PTA_Arrest:
-	case PTA_ArrestIdly:
-	case PTA_BeHeld:
-	case PTA_SitOutside:
-	case PTA_Stroll:
-	case PTA_PlayOutside:
-	case PTA_EatAtStall:
-	case PTA_MoveHome:
-	case PTA_AwaitWork:
-	case PTA_MeetUp:
-	case PTA_Redeem:
-	case PTA_BuyThing:
-	case PTA_Bank:
-	case PTA_Deliver:
-	case PTA_Collect:
-	case PTA_PatrolFar:
-	case PTA_DriveTaxi:
-	case PTA_DriveAmbulance:
-	case PTA_AwaitLift:
-	case PTA_SellCar:
-	case PTA_BuyCar:
-	case PTA_TakeFind:
-	case PTA_HandIn:
-	case PTA_FetchLost:
-	case PTA_ThrowOut:
-	case PTA_TakeThing:
-	case PTA_BorrowThing:
-	case PTA_Mend:
-	case PTA_StandReady:
-	case PTA_GiveAid:
-	case PTA_StandBy:
-	case PTA_SeeOff:
-	case PTA_ComeToLive:
-	case PTA_Mourn:
-	case PTA_BringMeal:
-	case PTA_Farewell:
-	case PTA_LayFlowers:
-	case PTA_Remember:
-	case PTA_DriveBus:
-	case PTA_SellTickets:
-	case PTA_MindPlatform:
-	case PTA_TakeTrain:
-	case PTA_Busk:
-	case PTA_Mug:
-	case PTA_ShopTheft:
-	case PTA_RunAfter:
-	case PTA_Burgle:
-	case PTA_LookOut:
-	case PTA_PrisonSleep:
-	case PTA_InPrisonCell:
-	case PTA_PrisonEat:
-	case PTA_PrisonYard:
-	case PTA_PrisonVisited:
-	case PTA_VisitPrison:
-	case PTA_StealCar:
-	case PTA_FetchCar:
-	case PTA_KeepBack:
-	case PTA_Enforce:
-	case PTA_KeepStreets:
-	case PTA_Protection:
-	case PTA_Avenge:
-	case PTA_AskRound:
-	case PTA_Job:
-	case PTA_JobOutside:
-	case PTA_JobDrive:
-	case PTA_HeldUp:
-	case PTA_JobWatch:
-	case PTA_GoAlong:
-	case PTA_SitAlong:
-		return true;
-	default:
-		return false;
+		return &gasCreatureTasks[uiTask];
 	}
+	return ((uiTask >= CTA_Own) && (uiTask < PTA_End)) ? &gasPersonTasks[uiTask - CTA_Own] : &sNone;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's done as they are when they've come from bed or from washing.
+// Each is a bit of what the tables of tasks say that it's like.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsTaskUndressed(uint16 uiTask)
-{
-	switch (uiTask)
-	{
-	case PTA_GoToBed:
-	case PTA_RestInBed:
-	case PTA_AwaitAmbulance:
-	case PTA_BeCarried:
-	case PTA_CallAmbulance:
-	case PTA_CallAndAwait:
-	case PTA_LieHurt:
-	case PTA_GetDown:
-	case PTA_Aim:
-	case PTA_Stunned:
-	case PTA_HoldOut:
-	case PTA_GiveUp:
-	case PTA_BeHealed:
-	case PTA_BeDead:
-	case PTA_LeaveTown:
-	case PTA_Toilet:
-	case PTA_Shower:
-	case PTA_Bathe:
-	case PTA_DressForHome:
-	case PTA_DressForStreet:
-	case PTA_DressForPost:
-	case PTA_DressToMourn:
-	case PTA_Hold:
-	case PTA_BeComforted:
-	case CTA_Doze:
-	case CTA_Leave:
-	case CTA_Tend:
-		return true;
-	default:
-		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What's more fun with friends, and for those who like noise.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsTaskSocial(uint16 uiTask)
-{
-	switch (uiTask)
-	{
-	case PTA_Drink:
-	case PTA_PlayCards:
-	case PTA_PlayMachine:
-	case PTA_Dance:
-	case PTA_Sing:
-	case PTA_HangAbout:
-		return true;
-	default:
-		return false;
-	}
-}
+bool IsTaskOutdoors(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_OUTDOORS) != 0; }
+bool IsTaskUndressed(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_UNDRESSED) != 0; }
+bool IsTaskSocial(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_SOCIAL) != 0; }
+bool IsTaskSacred(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_SACRED) != 0; }
+bool IsTaskIdle(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_IDLE) != 0; }
+bool IsTaskAtRest(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_REST) != 0; }
+bool IsDressTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_DRESS) != 0; }
+bool IsWorkTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_WORK) != 0; }
+bool IsDriverTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_DRIVER) != 0; }
+bool IsFareTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_FARE) != 0; }
+bool IsStationTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_STATION) != 0; }
+bool IsArrestTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_ARREST) != 0; }
+bool IsStandTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_STAND) != 0; }
+bool IsAwaitingAmbulanceTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_AMBULANCE) != 0; }
+bool IsCrimeTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_CRIME) != 0; }
+bool IsJobTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_JOB) != 0; }
+bool IsCarTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_CAR) != 0; }
+bool IsFindTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_FIND) != 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1860,43 +1657,7 @@ bool IsTaskSocial(uint16 uiTask)
 // they live with.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
-{
-	switch (uiTask)
-	{
-	case PTA_HangAbout:
-		return uiAge == CAG_Teen;
-	case PTA_PlayOnFloor:
-	case PTA_PlayOutside:
-	case PTA_GoAlong:
-	case PTA_SitAlong:
-		return uiAge == CAG_Child;
-	case PTA_Drink:
-	case PTA_PlayCards:
-	case PTA_Dance:
-	case PTA_BatheOut:
-	case PTA_ShowerOut:
-	case PTA_Pawn:
-	case PTA_SellStolen:
-	case PTA_Redeem:
-	case PTA_BuyThing:
-	case PTA_Bank:
-	case PTA_SellCar:
-	case PTA_BuyCar:
-	case PTA_BorrowMoney:
-		return uiAge >= CAG_Grown;
-	case PTA_PlayMachine:
-	case PTA_Sing:
-	case PTA_Haircut:
-	case PTA_SeeMedic:
-	case PTA_BuyMedicine:
-	case PTA_LieInWard:
-	case PTA_Pray:
-		return uiAge >= CAG_Teen;
-	default:
-		return true;
-	}
-}
+bool IsTaskForAge(uint16 uiTask, uint8 uiAge) { return ((GetLikeOf(uiTask)->uiAges >> uiAge) & 1) != 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1905,25 +1666,13 @@ bool IsTaskForAge(uint16 uiTask, uint8 uiAge)
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 GetTaskOffered(uint16 uiTask) { return (uint16)(((uiTask == PTA_Redeem) || (uiTask == PTA_SellStolen)) ? (uint16)PTA_Pawn : ((uiTask == PTA_SellCar) ? (uint16)PTA_BuyCar : uiTask)); }
-bool IsCarTask(uint16 uiTask) { return (uiTask == PTA_SellCar) || (uiTask == PTA_BuyCar); }		//At a car dealer's.
-bool IsFindTask(uint16 uiTask) { return (uiTask == PTA_TakeFind) || (uiTask == PTA_HandIn); }		//Of something that they've seen lying.
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// By whoever's at something that the police would want them for, until they're away from it.
+// What's worn by whoever the law sends, and what's worn out of doors or at work, and not at home, for bed or for washing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsJobTask(uint16 uiTask) { return (uiTask == PTA_Job) || (uiTask == PTA_JobOutside) || (uiTask == PTA_JobDrive); }
-bool IsCrimeTask(uint16 uiTask) { return IsJobTask(uiTask) || (uiTask == PTA_Mug) || (uiTask == PTA_PickPocket) || (uiTask == PTA_ShopTheft) || (uiTask == PTA_Burgle) || (uiTask == PTA_StealCar) || (uiTask == PTA_Protection) || (uiTask == PTA_Avenge); }
+bool IsDressOfLaw(uint8 uiDress) { return (uiDress == PDR_Police) || (uiDress == PDR_Enforcer); }
+bool IsDressForOut(uint8 uiDress) { return (uiDress < PDR_Home) || (uiDress >= PDR_Prisoner); }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Prayer, and whatever's done for somebody who has died.  Nobody's robbed or hurt at it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsTaskSacred(uint16 uiTask)
-{
-	return (uiTask == PTA_Pray) || (uiTask == PTA_Mourn) || (uiTask == PTA_Hold) || (uiTask == PTA_BeComforted) || (uiTask == PTA_Farewell) || (uiTask == PTA_LayFlowers) || (uiTask == PTA_Remember);
-}

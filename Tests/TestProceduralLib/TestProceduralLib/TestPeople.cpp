@@ -35,6 +35,19 @@ static void TestPersonTasks(void)
 	AssertTrue(IsTaskAtRest(PTA_RestInBed));
 	AssertFalse(IsTaskAtRest(PTA_GoToBed));
 	AssertFalse(IsTaskAtRest(PTA_Television));
+
+	//Some are only for some ages.  What isn't a task is for everybody, and like nothing.
+	AssertTrue(IsTaskForAge(PTA_HangAbout, CAG_Teen));
+	AssertFalse(IsTaskForAge(PTA_HangAbout, CAG_Grown));
+	AssertTrue(IsTaskForAge(PTA_Drink, CAG_Old));
+	AssertFalse(IsTaskForAge(PTA_Drink, CAG_Teen));
+	AssertTrue(IsTaskForAge(PTA_Haircut, CAG_Teen));
+	AssertFalse(IsTaskForAge(PTA_Haircut, CAG_Child));
+	AssertTrue(IsTaskForAge(BEHAVIOUR_NONE, CAG_Baby));
+	AssertFalse(IsTaskOutdoors(BEHAVIOUR_NONE));
+	AssertFalse(IsTaskOutdoors(PTA_End));
+	AssertTrue(IsDriverTask(PTA_DriveAmbulance) && IsFareTask(PTA_DriveAmbulance) && IsWorkTask(PTA_DriveAmbulance));
+	AssertFalse(IsFareTask(PTA_DriveBus));
 }
 
 

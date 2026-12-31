@@ -21,6 +21,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CREATURE_TASKS_H__
 #define __CREATURE_TASKS_H__
 #include "BehaviourTask.h"
+#include "CreatureNeeds.h"
 
 
 //How a body is held.  The arms are a later layer's, over CREATURE_LEGS of a step's pose.
@@ -78,6 +79,19 @@ enum ECreatureAt
 	CAT_Them,				//Whom the task's about.
 	CAT_Own = AT_Own + 16,
 };
+
+
+//What a task is like: STaskKind's uiLike.
+#define TL_UNDRESSED	0x00001	//Done as they are when they've come from bed or from washing.
+#define TL_IDLE			0x00002	//Nothing to do, on their feet or sitting about.
+#define TL_REST			0x00004	//Or lying on their bed: the three that somebody with nothing to do is given.
+
+
+//Whom a task is for: STaskKind's uiAges.
+#define FOR_CHILDREN	(1 << CAG_Child)
+#define FOR_TEENS		(1 << CAG_Teen)
+#define FOR_GROWN		((1 << CAG_Grown) | (1 << CAG_Old))
+#define FOR_TEENS_UP	(FOR_TEENS | FOR_GROWN)
 
 
 extern const STaskKind gasCreatureTasks[CTA_Num];

@@ -69,13 +69,13 @@ static const STaskStep gasTestFollow[] =
 
 const STaskKind gasTestTasks[TT_Num] =
 {
-	{ "eat at home",	TASK_STEPS(gasTestEatAtHome) },
-	{ "eat out",		TASK_STEPS(gasTestEatOut) },
-	{ "sleep",			TASK_STEPS(gasTestSleep) },
-	{ "watch",			TASK_STEPS(gasTestWatch) },
-	{ "run",			TASK_STEPS(gasTestRun) },
-	{ "change",			TASK_STEPS(gasTestChange) },
-	{ "follow",			TASK_STEPS(gasTestFollow) },
+	{ "eat at home",	TASK_STEPS(gasTestEatAtHome), FOR_ALL, 0 },
+	{ "eat out",		TASK_STEPS(gasTestEatOut), FOR_ALL, 0 },
+	{ "sleep",			TASK_STEPS(gasTestSleep), FOR_ALL, 0 },
+	{ "watch",			TASK_STEPS(gasTestWatch), FOR_ALL, 0 },
+	{ "run",			TASK_STEPS(gasTestRun), FOR_ALL, 0 },
+	{ "change",			TASK_STEPS(gasTestChange), FOR_ALL, 0 },
+	{ "follow",			TASK_STEPS(gasTestFollow), FOR_ALL, 0 },
 };
 
 

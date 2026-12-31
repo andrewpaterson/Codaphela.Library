@@ -82,10 +82,13 @@ struct STaskKind
 	const char*			szName;
 	const STaskStep*	asSteps;
 	uint8				uiSteps;
+	uint8				uiAges;		//Whom it's for: a bit for each age, by a later layer's numbers.
+	uint32				uiLike;		//What it's like, by a later layer's bits.
 };
 
 
 #define TASK_STEPS(asSteps)	asSteps, (uint8)(sizeof(asSteps) / sizeof(STaskStep))
+#define FOR_ALL			0xff
 
 
 bool	IsTaskSound(const STaskKind* psTask);

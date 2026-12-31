@@ -145,6 +145,10 @@ static const STaskStep gasEatAtHome[] =
 
 [`IsTaskSound`] says whether every run of a task's steps comes to an end, for a test of a layer's tables.
 
+A task's row ([`STaskKind`]) also says whom it's for, a bit for each age, and what it's like, in bits that a layer names for
+itself. The people's are [`TL_OUTDOORS`], [`TL_CRIME`] and so on, and each has a function that asks it, such as
+[`IsTaskOutdoors`].
+
 ## Doing
 
 [`CStepQueue`] is a part of its world. It has what each of them is doing ([`SDoing`]) and takes it a step at a time. Someone who's free is given a

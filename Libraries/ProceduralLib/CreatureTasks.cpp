@@ -107,17 +107,17 @@ static const STaskStep gasCreatureLinger[] =
 
 const STaskKind gasCreatureTasks[CTA_Num] =
 {
-	{ "eating",	TASK_STEPS(gasCreatureEat) },
-	{ "sleeping",	TASK_STEPS(gasCreatureSleep) },
-	{ "dozing",	TASK_STEPS(gasCreatureDoze) },
-	{ "relieving themselves",	TASK_STEPS(gasCreatureRelieve) },
-	{ "washing",	TASK_STEPS(gasCreatureWash) },
-	{ "playing",	TASK_STEPS(gasCreaturePlay) },
-	{ "with someone",	TASK_STEPS(gasCreatureSeekOut) },
-	{ "looking after someone",	TASK_STEPS(gasCreatureTend) },
-	{ "getting away",	TASK_STEPS(gasCreatureLeave) },
-	{ "going home",	TASK_STEPS(gasCreatureGoHome) },
-	{ "staying in",	TASK_STEPS(gasCreatureStayIn) },
-	{ "doing nothing",	TASK_STEPS(gasCreatureLinger) },
+	{ "eating",					TASK_STEPS(gasCreatureEat),		FOR_ALL,			0 },
+	{ "sleeping",				TASK_STEPS(gasCreatureSleep),	FOR_ALL,			0 },
+	{ "dozing",					TASK_STEPS(gasCreatureDoze),	FOR_ALL,			TL_UNDRESSED },
+	{ "relieving themselves",	TASK_STEPS(gasCreatureRelieve),	FOR_ALL,			0 },
+	{ "washing",				TASK_STEPS(gasCreatureWash),	FOR_ALL,			0 },
+	{ "playing",				TASK_STEPS(gasCreaturePlay),	FOR_ALL,			0 },
+	{ "with someone",			TASK_STEPS(gasCreatureSeekOut),	FOR_ALL,			0 },
+	{ "looking after someone",	TASK_STEPS(gasCreatureTend),	FOR_ALL,			TL_UNDRESSED },
+	{ "getting away",			TASK_STEPS(gasCreatureLeave),	FOR_ALL,			TL_UNDRESSED },
+	{ "going home",				TASK_STEPS(gasCreatureGoHome),	FOR_ALL,			0 },
+	{ "staying in",				TASK_STEPS(gasCreatureStayIn),	FOR_ALL,			0 },
+	{ "doing nothing",			TASK_STEPS(gasCreatureLinger),	FOR_ALL,			TL_IDLE | TL_REST },
 };
 

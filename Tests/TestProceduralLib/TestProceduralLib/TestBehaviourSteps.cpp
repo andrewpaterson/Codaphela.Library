@@ -122,6 +122,8 @@ static void TestBehaviourTasksSound(void)
 	sTask.szName = "";
 	sTask.asSteps = asSteps;
 	sTask.uiSteps = 2;
+	sTask.uiAges = FOR_ALL;
+	sTask.uiLike = 0;
 	AssertTrue(IsTaskSound(&sTask));
 	asSteps[0].uiTidy = 2;
 	AssertFalse(IsTaskSound(&sTask));

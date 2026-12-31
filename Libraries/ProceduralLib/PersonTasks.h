@@ -400,6 +400,24 @@ enum EPersonDress
 };
 
 
+//What a person's task is like, over an animal's.
+#define TL_OUTDOORS		0x00008	//It takes them out of doors, so that they dress for it.
+#define TL_SOCIAL		0x00010	//More fun with friends, and for those who like noise.
+#define TL_SACRED		0x00020	//Prayer, and whatever's done for somebody who has died.  Nobody's robbed or hurt at it.
+#define TL_DRESS		0x00040	//At the wardrobe, before they do anything else.
+#define TL_WORK			0x00080	//What a post can be for.
+#define TL_DRIVER		0x00100	//Out for most of the day with what they drive for their work,
+#define TL_FARE			0x00200	//and with somebody in it.
+#define TL_STATION		0x00400	//At a post in a station.
+#define TL_ARREST		0x00800	//By an officer, whichever way they go about it.
+#define TL_STAND		0x01000	//By any of those in a stand-off.
+#define TL_AMBULANCE	0x02000	//Hurt, until one comes.
+#define TL_CRIME		0x04000	//At something that the police would want them for, until they're away from it.
+#define TL_JOB			0x08000	//A crime that several do together.
+#define TL_CAR			0x10000	//At a car dealer's.
+#define TL_FIND			0x20000	//Of something that they've seen lying.
+
+
 extern const STaskKind gasPersonTasks[PTA_Num];
 extern const STaskKind gsPersonSeekOut;			//CTA_SeekOut, as people do it: they sit down with them if there's somewhere to.
 
