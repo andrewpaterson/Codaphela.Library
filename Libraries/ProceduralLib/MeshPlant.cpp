@@ -28,7 +28,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MeshPlant.h"
 
 
-#define MESH_PLANT_DEGREES			(N_PI / 180.0f)
 #define MESH_PLANT_STRAIGHT			0.0001f	//A stem that bends less than this is straight.
 #define MESH_PLANT_COARSE			0.5f	//A coarse one's share of the sides,
 #define MESH_PLANT_COARSE_LEAVES	0.25f	//and of the leaves' faces.
@@ -188,8 +187,8 @@ void CMeshPlant::GetStem(SMeshPlantStem* psStem, int32 iStem)
 	psStem->iNumber = iStem;
 	psStem->sOut.Init(cosf(fAround), 0.0f, sinf(fAround));
 	psStem->sFoot.Zero();
-	psStem->fLean = Setting(MPS_Lean) * MESH_PLANT_DEGREES;
-	psStem->fBend = Setting(MPS_Bend) * MESH_PLANT_DEGREES;
+	psStem->fLean = Setting(MPS_Lean) * GENERATOR_RADIANS;
+	psStem->fBend = Setting(MPS_Bend) * GENERATOR_RADIANS;
 	psStem->fLength = Setting(MPS_Height) * Setting(MPS_Size);
 	if (WholeSetting(MPS_Stems) > 1)
 	{
@@ -283,14 +282,14 @@ void CMeshPlant::PlaceLeaf(SMeshLeaf* psDest, SMeshPlantStem* psStem, int32 iLea
 	fAlong = Setting(MPS_LeavesFrom) + (maxf(Setting(MPS_LeavesTo), Setting(MPS_LeavesFrom)) - Setting(MPS_LeavesFrom)) * fUp;
 	psStem->GetPlace(fAlong, &sPosition, &sDirection);
 
-	fTurn = 2.0f * N_PI * GeneratorRandom(uiSeed, MPR_LeafStart, psStem->iNumber) + iJoint * Setting(MPS_LeafTurn) * MESH_PLANT_DEGREES;
+	fTurn = 2.0f * N_PI * GeneratorRandom(uiSeed, MPR_LeafStart, psStem->iNumber) + iJoint * Setting(MPS_LeafTurn) * GENERATOR_RADIANS;
 	fTurn += 2.0f * N_PI * (iLeaf % iTogether) / iTogether + GeneratorRandomBetween(-0.2f, 0.2f, uiSeed, MPR_LeafTurn, psStem->iNumber, iLeaf);
 	sUp.Init(0.0f, 1.0f, 0.0f);
 	Float32Vec3Cross(&sAside, &sUp, &psStem->sOut);  //Across the plane the stem bends in, so across the stem all along it.
 	Float32Vec3RotateAboutNormalisedAxis(&sSide, sAside, fTurn, sDirection);
 
 	fAngle = Setting(MPS_LeafAngle) + (Setting(MPS_TopAngle) - Setting(MPS_LeafAngle)) * fUp;
-	fAngle *= MESH_PLANT_DEGREES * GeneratorRandomBetween(0.85f, 1.15f, uiSeed, MPR_LeafAngle, psStem->iNumber, iLeaf);
+	fAngle *= GENERATOR_RADIANS * GeneratorRandomBetween(0.85f, 1.15f, uiSeed, MPR_LeafAngle, psStem->iNumber, iLeaf);
 	psDest->sFoot = sPosition;
 	if (psStem->fLength > 0.0f)
 	{
@@ -374,12 +373,12 @@ float32 CMeshPlant::PlaceFlower(SMeshLeaf* psDest, SFloat32Vec3* psFrom, SMeshPl
 	psStem->GetPlace(fAlong, psFrom, &sDirection);
 	sUp.Init(0.0f, 1.0f, 0.0f);
 	Float32Vec3Cross(&sAside, &sUp, &psStem->sOut);
-	fTurn = iFlower * Setting(MPS_LeafTurn) * MESH_PLANT_DEGREES + 2.0f * N_PI * GeneratorRandom(uiSeed, MPR_FlowerTurn, psStem->iNumber);
+	fTurn = iFlower * Setting(MPS_LeafTurn) * GENERATOR_RADIANS + 2.0f * N_PI * GeneratorRandom(uiSeed, MPR_FlowerTurn, psStem->iNumber);
 	Float32Vec3RotateAboutNormalisedAxis(&sSide, sAside, fTurn, sDirection);
 	fAngle = 0.0f;
 	if (iFlower < WholeSetting(MPS_Flowers) - 1)
 	{
-		fAngle = Setting(MPS_FlowerAngle) * MESH_PLANT_DEGREES * GeneratorRandomBetween(0.85f, 1.15f, uiSeed, MPR_FlowerAngle, psStem->iNumber, iFlower);
+		fAngle = Setting(MPS_FlowerAngle) * GENERATOR_RADIANS * GeneratorRandomBetween(0.85f, 1.15f, uiSeed, MPR_FlowerAngle, psStem->iNumber, iFlower);
 	}
 	psDest->sAlong = sDirection * cosf(fAngle) + sSide * sinf(fAngle);
 	psDest->sFoot = *psFrom + psDest->sAlong * (Setting(MPS_FlowerStalk) * Setting(MPS_Size));

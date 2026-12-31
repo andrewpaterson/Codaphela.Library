@@ -26,7 +26,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define MESH_CLIMBER_TWIG		0.02f	//A thinnest stem's radius, in joints.
-#define MESH_CLIMBER_DEGREES	(N_PI / 180.0f)
 
 
 static const char* gaszMeshClimberSlots[PSL_NumSlots] = { "Stem", "Leaf", "Petal", "Centre" };
@@ -156,13 +155,13 @@ void CMeshClimber::GetGrowthSettings(SGrowth* psGrowth)
 	psGrowth->fThicken = Setting(MCS_Thicken);
 	psGrowth->fVigour = Setting(MCS_Growth);
 	psGrowth->fTrunk = Setting(MCS_Stem);
-	psGrowth->fAngle = Setting(MCS_Spread) * MESH_CLIMBER_DEGREES;
+	psGrowth->fAngle = Setting(MCS_Spread) * GENERATOR_RADIANS;
 	psGrowth->fLight = Setting(MCS_Light);
 	psGrowth->fWander = Setting(MCS_Wander);
 	psGrowth->fShade = Setting(MCS_Shade);
 	psGrowth->fShed = Setting(MCS_Shed);
 	psGrowth->iBudYears = WholeSetting(MCS_BudYears);
-	psGrowth->sSun.Point(Setting(MCS_SunAround) * MESH_CLIMBER_DEGREES, Setting(MCS_SunHeight) * MESH_CLIMBER_DEGREES, Setting(MCS_Sun));
+	psGrowth->sSun.Point(Setting(MCS_SunAround) * GENERATOR_RADIANS, Setting(MCS_SunHeight) * GENERATOR_RADIANS, Setting(MCS_Sun));
 	psGrowth->sClimb.bClimbs = true;
 	psGrowth->sClimb.fCling = Setting(MCS_Cling);
 	psGrowth->sClimb.fRise = Setting(MCS_Climb);

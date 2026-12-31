@@ -26,7 +26,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MeshFlowers.h"
 
 
-#define MESH_FLOWERS_DEGREES		(N_PI / 180.0f)
 #define MESH_FLOWERS_SIDES			8	//A centre's.
 #define MESH_FLOWERS_CORNERS		(MESH_FLOWERS_SIDES * 2 + 2)	//Its top, a ring, its edge, and its bottom.
 #define MESH_FLOWERS_CENTRE_FACES	(MESH_FLOWERS_SIDES * 4)
@@ -47,16 +46,16 @@ void GetMeshFlowerSettings(SFlower* psFlower, CMeshGenerator* pcGenerator, int32
 {
 	psFlower->iPetals = (int32)pcGenerator->GetParameterValue(iFirst + MFS_Petals);
 	psFlower->iRings = (int32)pcGenerator->GetParameterValue(iFirst + MFS_Rings);
-	psFlower->fOpen = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Open) * MESH_FLOWERS_DEGREES;
-	psFlower->fInnerOpen = (float32)pcGenerator->GetParameterValue(iFirst + MFS_InnerOpen) * MESH_FLOWERS_DEGREES;
+	psFlower->fOpen = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Open) * GENERATOR_RADIANS;
+	psFlower->fInnerOpen = (float32)pcGenerator->GetParameterValue(iFirst + MFS_InnerOpen) * GENERATOR_RADIANS;
 	psFlower->fInnerSize = (float32)pcGenerator->GetParameterValue(iFirst + MFS_InnerSize);
 	psFlower->fCentre = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Centre);
 	psFlower->sPetal.Init();
 	psFlower->sPetal.fWidth = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Width);
 	psFlower->sPetal.fWidest = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Widest);
 	psFlower->sPetal.fPoint = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Point);
-	psFlower->sPetal.fFold = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Fold) * MESH_FLOWERS_DEGREES;
-	psFlower->sPetal.fCurl = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Curl) * MESH_FLOWERS_DEGREES;
+	psFlower->sPetal.fFold = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Fold) * GENERATOR_RADIANS;
+	psFlower->sPetal.fCurl = (float32)pcGenerator->GetParameterValue(iFirst + MFS_Curl) * GENERATOR_RADIANS;
 	psFlower->sPetal.iRows = (int32)pcGenerator->GetParameterValue(iFirst + MFS_Rows);
 }
 
