@@ -239,6 +239,9 @@ void TestShapeStemsGrain(void)
 	SShapeStemPlace		asPlaces[4];
 	SFloat32Vec3		sPosition;
 	SFloat32Vec3		sNormal;
+	SFloat32Vec3		sMoved;
+	SFloat32Vec3		sXAxis;
+	SFloat32Vec3		sYAxis;
 	float32				fAcross;
 
 	TestShapeStemsLevel(&cStems);
@@ -258,6 +261,17 @@ void TestShapeStemsGrain(void)
 	AssertFloat(sFirst.sColour.x, sSecond.sColour.x, 4);
 	fAcross = sqrtf((sFirst.sColour.y - sSecond.sColour.y) * (sFirst.sColour.y - sSecond.sColour.y) + (sFirst.sColour.z - sSecond.sColour.z) * (sFirst.sColour.z - sSecond.sColour.z));
 	AssertFloat(0.1f * sqrtf(2.0f), fAcross, 4);
+
+	//Placed twice as large and elsewhere it's read on the same stems, which haven't moved, with grain twice as large.
+	pTexture->Sample(&sPosition, &sNormal, 0.0f, &sFirst);
+	sMoved.Init(3.0f, -1.0f, 2.0f);
+	sXAxis.Init(0.0f, 0.0f, 1.0f);
+	sYAxis.Init(0.0f, 1.0f, 0.0f);
+	pTexture->Place(&sMoved, &sXAxis, &sYAxis, 2.0f);
+	pTexture->Sample(&sPosition, &sNormal, 0.0f, &sSecond);
+	AssertFloat(sFirst.sColour.x * 0.5f, sSecond.sColour.x, 4);
+	AssertFloat(sFirst.sColour.y * 0.5f, sSecond.sColour.y, 4);
+	AssertFloat(sFirst.sColour.z * 0.5f, sSecond.sColour.z, 4);
 
 	sPosition.Init(-0.2f, 0.3f, 0.0f);
 	AssertInt(1, pShape->FindPlaces(&sPosition, asPlaces, 4));
