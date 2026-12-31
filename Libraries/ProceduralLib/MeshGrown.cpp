@@ -22,18 +22,11 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/MeshEditor.h"
 #include "MeshGrown.h"
 
 
-#define MESH_GROWN_COARSE			0.5f	//A coarse one's share of the sides,
-#define MESH_GROWN_COARSE_LEAVES	0.25f	//and of the leaves' faces.
 #define MESH_GROWN_BLOSSOM_ANGLE	50.0f
 #define MESH_GROWN_BLOSSOM_SHOOTS	0.4f	//The share of its young shoots, so its leaves show between them.
-#define MESH_GROWN_BLOSSOM_SEED		7919	//Its random numbers aren't the leaves'.
-
-
-static const int32 gaiMeshGrownSheetSlots[MGH_NumSheets] = { PSL_Stem, PSL_Leaf, PSL_Petal, PSL_Centre };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -43,7 +36,7 @@ static const int32 gaiMeshGrownSheetSlots[MGH_NumSheets] = { PSL_Stem, PSL_Leaf,
 void CMeshGrown::Init(void)
 {
 	PreInit();
-	CMeshGenerator::Init();
+	CMeshGreenery::Init();
 	InitGrown();
 	PostInit();
 }
@@ -69,7 +62,7 @@ void CMeshGrown::InitGrown(void)
 //noinspection RepeatedPattern: the fields described, as each class describes its own.
 void CMeshGrown::Class(void)
 {
-	CMeshGenerator::Class();
+	CMeshGreenery::Class();
 	M_Class();
 	U_Unknown(CGrowth, mcGrowth);
 	U_Unknown(CStems, mcStems);
@@ -80,7 +73,7 @@ void CMeshGrown::Class(void)
 
 bool CMeshGrown::Load(CObjectReader* pcFile)
 {
-	ReturnOnFalse(CMeshGenerator::Load(pcFile));
+	ReturnOnFalse(CMeshGreenery::Load(pcFile));
 	InitGrown();
 	return true;
 }
@@ -90,15 +83,11 @@ void CMeshGrown::Free(void)
 {
 	mcStems.Kill();
 	mcGrowth.Kill();
-	CMeshGenerator::Free();
+	CMeshGreenery::Free();
 }
 
 
 bool CMeshGrown::UsesSurroundings(void) { return true; }
-int32 CMeshGrown::NumSlots(void) { return PSL_NumSlots; }
-int32 CMeshGrown::NumSheets(void) { return MGH_NumSheets; }
-int32 CMeshGrown::GetSheetSlot(int32 iSheet) { return gaiMeshGrownSheetSlots[iSheet]; }
-bool CMeshGrown::IsSheetTwoSided(int32 iSheet) { return (iSheet == MGH_Leaves) || (iSheet == MGH_Petals); }
 CGrowth* CMeshGrown::GetGrowth(void) { return &mcGrowth; }
 CStems* CMeshGrown::GetStems(void) { return &mcStems; }
 
@@ -167,34 +156,16 @@ void CMeshGrown::MakeStems(void)
 }
 
 
+bool CMeshGrown::Prepare(void) { return Grow(); }
 void CMeshGrown::AddWood(CMeshWood* pcWood) { pcWood->AddTubes(&mcStems, 0.0f); }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshGrown::Generate(CMeshEditor* pcMeshEditor)
+float32 CMeshGrown::GetTwig(void)
 {
-	CMeshPart	cPart;
-	CMeshWood	cWood;
-	SMeshWood	sWood;
+	SGrowth	sGrowth;
 
-	if (!Grow())
-	{
-		return;
-	}
-	sWood.fTwig = mcGrowth.GetGrowth()->fTwig;
-	sWood.iSides = (int32)(WholeSetting(GetGrown()->iSides) * (IsCoarse() ? MESH_GROWN_COARSE : 1.0f));
-	sWood.iSolidSlot = PSL_Stem;
-	sWood.iTubeSlot = PSL_NumSlots + MGH_Twigs;
-	cPart.Init(pcMeshEditor);
-	cWood.Init(&cPart, &sWood);
-	AddWood(&cWood);
-	AddLeaves(&cPart);
-	AddFlowers(&cPart);
-	cPart.Finish();
-	cPart.Kill();
+	GetGrowthSettings(&sGrowth);
+	return sGrowth.fTwig;
 }
 
 
@@ -204,29 +175,21 @@ void CMeshGrown::Generate(CMeshEditor* pcMeshEditor)
 // leaves and is the same shape.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshGrown::AddLeaves(CMeshPart* pcPart)
+void CMeshGrown::PlaceLeaves(CMeshLeaves* pcLeaves, int32 iMostFaces)
 {
 	const SMeshGrown*	psGrown;
-	CMeshLeaves			cLeaves;
 	SMeshFoliage		sFoliage;
-	SLeaf				sLeaf;
-	int					iFace;
 
 	psGrown = GetGrown();
-	GetMeshLeafSettings(&sLeaf, this, psGrown->iLeaves + MGS_LeafWidth);
 	sFoliage.iPerJoint = WholeSetting(psGrown->iLeaves);
 	sFoliage.iYears = WholeSetting(psGrown->iLeaves + MGS_LeafYears);
 	sFoliage.fShoots = 1.0f;
 	sFoliage.fSize = Setting(psGrown->iLeaves + MGS_LeafSize) * Setting(psGrown->iJoint);
 	sFoliage.fAngle = Setting(psGrown->iLeaves + MGS_LeafAngle) * GENERATOR_RADIANS;
 	sFoliage.fDroop = Setting(psGrown->iLeaves + MGS_LeafDroop);
-	sFoliage.iMostFaces = (int32)(WholeSetting(psGrown->iLeaves + MGS_LeafFaces) * (IsCoarse() ? MESH_GROWN_COARSE_LEAVES : 1.0f));
-	sFoliage.uiSeed = (uint32)WholeSetting(psGrown->iSeed);
-	iFace = pcPart->GetMesh()->NumFaces();
-	cLeaves.Init(pcPart, &sLeaf, sFoliage.uiSeed);
-	cLeaves.AddFoliage(&mcGrowth, &sFoliage, mpiStop);
-	cLeaves.Kill();
-	GiveSlot(pcPart->GetEditor(), iFace, PSL_NumSlots + MGH_Leaves);
+	sFoliage.iMostFaces = iMostFaces;
+	sFoliage.uiSeed = GetSeed();
+	pcLeaves->AddFoliage(&mcGrowth, &sFoliage, mpiStop);
 }
 
 
@@ -236,55 +199,20 @@ void CMeshGrown::AddLeaves(CMeshPart* pcPart)
 // clusters with leaves between.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshGrown::AddFlowers(CMeshPart* pcPart)
+void CMeshGrown::PlaceFlowers(CMeshFlowers* pcFlowers, int32 iMostFaces)
 {
 	const SMeshGrown*	psGrown;
-	CMeshFlowers		cFlowers;
 	SMeshFoliage		sFoliage;
-	SFlower				sFlower;
 
 	psGrown = GetGrown();
-	if (WholeSetting(psGrown->iLeaves + MGS_Flowers) == 0)
-	{
-		return;
-	}
-	GetMeshFlowerSettings(&sFlower, this, psGrown->iLeaves + MGS_FlowerSize);
 	sFoliage.iPerJoint = WholeSetting(psGrown->iLeaves + MGS_Flowers);
 	sFoliage.iYears = WholeSetting(psGrown->iLeaves + MGS_LeafYears);
 	sFoliage.fShoots = MESH_GROWN_BLOSSOM_SHOOTS;
 	sFoliage.fSize = Setting(psGrown->iLeaves + MGS_FlowerSize) * Setting(psGrown->iJoint);
 	sFoliage.fAngle = MESH_GROWN_BLOSSOM_ANGLE * GENERATOR_RADIANS;
 	sFoliage.fDroop = 0.0f;
-	sFoliage.iMostFaces = (int32)(WholeSetting(psGrown->iLeaves + MGS_FlowerFaces) * (IsCoarse() ? MESH_GROWN_COARSE_LEAVES : 1.0f));
-	sFoliage.uiSeed = (uint32)WholeSetting(psGrown->iSeed) + MESH_GROWN_BLOSSOM_SEED;
-	cFlowers.Init(pcPart, &sFlower, sFoliage.uiSeed, PSL_NumSlots + MGH_Petals, PSL_NumSlots + MGH_Centres);
-	cFlowers.AddFoliage(&mcGrowth, &sFoliage, mpiStop);
-	cFlowers.Kill();
-}
-
-
-//The strips' thinnest is the wood's own.
-Ptr<CMeshSheet> CMeshGrown::MakeSheet(ELifetime eLifetime, int32 iSheet)
-{
-	const SMeshGrown*	psGrown;
-	SGrowth				sGrowth;
-	SLeaf				sLeaf;
-	SFlower				sFlower;
-
-	psGrown = GetGrown();
-	switch (iSheet)
-	{
-	case MGH_Leaves:
-		GetMeshLeafSettings(&sLeaf, this, psGrown->iLeaves + MGS_LeafWidth);
-		return CMeshLeaves::MakeSheet(eLifetime, &sLeaf, (uint32)WholeSetting(psGrown->iSeed));
-	case MGH_Petals:
-		GetMeshFlowerSettings(&sFlower, this, psGrown->iLeaves + MGS_FlowerSize);
-		return CMeshLeaves::MakeSheet(eLifetime, &sFlower.sPetal, (uint32)WholeSetting(psGrown->iSeed) + MESH_GROWN_BLOSSOM_SEED);
-	case MGH_Centres:
-		return CMeshFlowers::MakeCentreSheet(eLifetime);
-	default:
-		GetGrowthSettings(&sGrowth);
-		return CMeshWood::MakeSheet(eLifetime, sGrowth.fTwig);
-	}
+	sFoliage.iMostFaces = iMostFaces;
+	sFoliage.uiSeed = GetFlowerSeed();
+	pcFlowers->AddFoliage(&mcGrowth, &sFoliage, mpiStop);
 }
 

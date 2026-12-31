@@ -62,11 +62,11 @@ static STestMeshPlant TestMeshPlantMeasure(Ptr<CMeshPlant> pPlant)
 	}
 	for (i = 0; i < pMesh->NumFaces(); i++)
 	{
-		iSheet = pMesh->mcMaterials.mcFaces.GetValue(i) - MPL_NumSlots;
-		AssertTrue((iSheet >= 0) && (iSheet < MPH_NumSheets));
-		sMeasure.iStems += (iSheet == MPH_Stems) ? 1 : 0;
-		sMeasure.iLeaves += (iSheet == MPH_Leaves) ? 1 : 0;
-		sMeasure.iFlowers += (iSheet >= MPH_Petals) ? 1 : 0;
+		iSheet = pMesh->mcMaterials.mcFaces.GetValue(i) - PSL_NumSlots;
+		AssertTrue((iSheet >= 0) && (iSheet < MGH_NumSheets));
+		sMeasure.iStems += (iSheet == MGH_Twigs) ? 1 : 0;
+		sMeasure.iLeaves += (iSheet == MGH_Leaves) ? 1 : 0;
+		sMeasure.iFlowers += (iSheet >= MGH_Petals) ? 1 : 0;
 	}
 	return sMeasure;
 }
@@ -122,8 +122,8 @@ void TestMeshPlantKinds(void)
 	{
 		pPlant = TestMeshPlantKind(i);
 		AssertString(GetPlantKind(i)->szName, pPlant->GetPresetName(i));
-		AssertTrue(pPlant->MakePresetMaterial(LT_Persistent, i, MPL_Stem).IsNotNull());
-		AssertTrue(pPlant->MakePresetMaterial(LT_Persistent, i, MPL_Leaf).IsNotNull());
+		AssertTrue(pPlant->MakePresetMaterial(LT_Persistent, i, PSL_Stem).IsNotNull());
+		AssertTrue(pPlant->MakePresetMaterial(LT_Persistent, i, PSL_Leaf).IsNotNull());
 		sMeasure = TestMeshPlantMeasure(pPlant);
 		if (getenv("PLANT_REPORT") != NULL)
 		{

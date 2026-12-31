@@ -21,11 +21,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __MESH_GROWN_H__
 #define __MESH_GROWN_H__
 #include "Growth.h"
-#include "MeshGenerator.h"
-#include "MeshFlowers.h"
-#include "MeshLeaves.h"
-#include "MeshWood.h"
-#include "PlantSpecies.h"
+#include "MeshGreenery.h"
 
 
 #define MESH_GROWN_SETTINGS	32	//The most settings that aren't the leaves' or the flowers'.
@@ -43,9 +39,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 struct SMeshGrown
 {
 	int32	iAge;
-	int32	iSeed;
 	int32	iJoint;
-	int32	iSides;
 	int32	iLeaves;
 };
 
@@ -59,7 +53,7 @@ enum EMeshGrownSetting
 	MGS_LeafAngle,
 	MGS_LeafDroop,
 	MGS_LeafWidth,  //The first of MESH_LEAF_PARAMETERS.
-	MGS_LeafFaces = MGS_LeafWidth + MLS_NumSettings,
+	MGS_LeafFaces = MGS_LeafWidth + MLS_Faces,
 	MGS_Flowers,  //At each joint.
 	MGS_FlowerSize,  //The first of MESH_FLOWER_PARAMETERS.
 	MGS_FlowerFaces = MGS_FlowerSize + MFS_Faces,
@@ -68,24 +62,13 @@ enum EMeshGrownSetting
 };
 
 
-enum EMeshGrownSheet
-{
-	MGH_Twigs,
-	MGH_Leaves,
-	MGH_Petals,
-	MGH_Centres,
-
-	MGH_NumSheets,
-};
-
-
-//A plant that's grown (CGrowth): a tree, a climber.  It's made into wood (CMeshWood) with leaves on it (CMeshLeaves) and flowers
-//(CMeshFlowers).  Its slots are EPlantSlot's.  What's its own is how it grows (GetGrowthSettings), what's planted, and what its wood is.
+//A plant that's grown (CGrowth): a tree, a climber.  Its leaves and its flowers are on its youngest stems.  What's its own is how it grows
+//(GetGrowthSettings), what's planted, and what its wood is.
 //
 //What's grown is kept until a setting it's of changes, so its texture's place, and another kind of leaf, don't grow it again.  Coarse, it's grown
 //the same, and has fewer sides and fewer leaves.
 //Design page: Docs/libraries/procedurallib/wood.md
-class CMeshGrown : public CMeshGenerator
+class CMeshGrown : public CMeshGreenery
 {
 CONSTRUCTABLE(CMeshGrown);
 protected:
@@ -100,28 +83,24 @@ public:
 	void				Free(void) override;
 	bool				Load(CObjectReader* pcFile) override;
 
-	void				Generate(CMeshEditor* pcMeshEditor) override;
 	bool				UsesSurroundings(void) override;
-	int32				NumSlots(void) override;
-	int32				NumSheets(void) override;
-	int32				GetSheetSlot(int32 iSheet) override;
-	bool				IsSheetTwoSided(int32 iSheet) override;
-	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
 
 	bool				Grow(void);  //If it isn't.  False if it was stopped.
 	CGrowth*			GetGrowth(void);
 	CStems*				GetStems(void);
 
 protected:
+	bool				Prepare(void) override;
+	float32				GetTwig(void) override;
+	void				AddWood(CMeshWood* pcWood) override;
+	void				PlaceLeaves(CMeshLeaves* pcLeaves, int32 iMostFaces) override;
+	void				PlaceFlowers(CMeshFlowers* pcFlowers, int32 iMostFaces) override;
 	void				InitGrown(void);
 	int32				GetWoodSettings(float64* pafDest);  //How many there are.
 	virtual const SMeshGrown*	GetGrown(void) =0;
 	virtual void		GetGrowthSettings(SGrowth* psGrowth) =0;
 	virtual void		PlantAll(void) =0;
 	virtual void		MakeStems(void);
-	virtual void		AddWood(CMeshWood* pcWood);
-	void				AddLeaves(CMeshPart* pcPart);
-	void				AddFlowers(CMeshPart* pcPart);
 };
 
 

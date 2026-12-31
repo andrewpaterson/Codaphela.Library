@@ -201,28 +201,28 @@ void TestMeshFlowersPlant(void)
 	int32			iOne;
 
 	pPlant = OPMalloc<CMeshPlant>();
-	AssertInt(MPL_Petal, pPlant->GetSheetSlot(MPH_Petals));
-	AssertInt(MPL_Centre, pPlant->GetSheetSlot(MPH_Centres));
-	AssertTrue(pPlant->IsSheetTwoSided(MPH_Petals));
-	AssertTrue(pPlant->IsSheetTwoSided(MPH_Leaves));
-	AssertFalse(pPlant->IsSheetTwoSided(MPH_Centres));
-	AssertString("Petal", pPlant->GetSlotName(MPL_Petal));
-	AssertString("Centre", pPlant->GetSlotName(MPL_Centre));
+	AssertInt(PSL_Petal, pPlant->GetSheetSlot(MGH_Petals));
+	AssertInt(PSL_Centre, pPlant->GetSheetSlot(MGH_Centres));
+	AssertTrue(pPlant->IsSheetTwoSided(MGH_Petals));
+	AssertTrue(pPlant->IsSheetTwoSided(MGH_Leaves));
+	AssertFalse(pPlant->IsSheetTwoSided(MGH_Centres));
+	AssertString("Petal", pPlant->GetSlotName(PSL_Petal));
+	AssertString("Centre", pPlant->GetSlotName(PSL_Centre));
 	pPlant->SetParameterValue(MPS_Stems, 4);
 	pPlant->SetParameterValue(MPS_FlowerStalk, 0);
 	pPlain = MakeGeneratedMesh(pPlant);
-	AssertInt(0, CountMeshSlotFaces(&pPlain, MPL_NumSlots + MPH_Petals));
+	AssertInt(0, CountMeshSlotFaces(&pPlain, PSL_NumSlots + MGH_Petals));
 
 	pPlant = OPMalloc<CMeshPlant>();
 	pPlant->SetParameterValue(MPS_Stems, 4);
 	pPlant->SetParameterValue(MPS_FlowerStalk, 0);
 	pPlant->SetParameterValue(MPS_Flowers, 1);
 	pMesh = MakeGeneratedMesh(pPlant);
-	iOne = CountMeshSlotFaces(&pMesh, MPL_NumSlots + MPH_Petals);
-	AssertInt(4 * TEST_MESH_FLOWERS_DOME, CountMeshSlotFaces(&pMesh, MPL_NumSlots + MPH_Centres));
+	iOne = CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Petals);
+	AssertInt(4 * TEST_MESH_FLOWERS_DOME, CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Centres));
 	AssertInt(0, iOne % 20);  //Five petals each.
-	AssertInt(CountMeshSlotFaces(&pPlain, MPL_NumSlots + MPH_Leaves), CountMeshSlotFaces(&pMesh, MPL_NumSlots + MPH_Leaves));
-	AssertInt(CountMeshSlotFaces(&pPlain, MPL_NumSlots + MPH_Stems), CountMeshSlotFaces(&pMesh, MPL_NumSlots + MPH_Stems));
+	AssertInt(CountMeshSlotFaces(&pPlain, PSL_NumSlots + MGH_Leaves), CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Leaves));
+	AssertInt(CountMeshSlotFaces(&pPlain, PSL_NumSlots + MGH_Twigs), CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Twigs));
 
 	//A stalk takes it further on.
 	pPlant = OPMalloc<CMeshPlant>();
@@ -240,14 +240,14 @@ void TestMeshFlowersPlant(void)
 	pPlant->SetParameterValue(MPS_Stems, 4);
 	pPlant->SetParameterValue(MPS_Flowers, 12);
 	pMesh = MakeGeneratedMesh(pPlant);
-	iPetals = CountMeshSlotFaces(&pMesh, MPL_NumSlots + MPH_Petals);
+	iPetals = CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Petals);
 	AssertInt(iOne * 12, iPetals);
 	pPlant = OPMalloc<CMeshPlant>();
 	pPlant->SetParameterValue(MPS_Stems, 100);
 	pPlant->SetParameterValue(MPS_Flowers, 60);
 	pPlant->SetParameterValue(MPS_FlowerFaces, 50000);
 	pMesh = MakeGeneratedMesh(pPlant);
-	iPetals = CountMeshSlotFaces(&pMesh, MPL_NumSlots + MPH_Petals) + CountMeshSlotFaces(&pMesh, MPL_NumSlots + MPH_Centres);
+	iPetals = CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Petals) + CountMeshSlotFaces(&pMesh, PSL_NumSlots + MGH_Centres);
 	AssertTrue((iPetals > 40000) && (iPetals < 60000));
 }
 
@@ -355,8 +355,8 @@ void TestMeshFlowersMaterials(void)
 		pPlant = OPMalloc<CMeshPlant>();
 		pPlant->UsePreset(i);
 		bFlowers = pPlant->GetParameterValue(MPS_Flowers) > 0;
-		AssertBool(bFlowers, pPlant->MakePresetMaterial(LT_Persistent, i, MPL_Petal).IsNotNull());
-		AssertBool(bFlowers, pPlant->MakePresetMaterial(LT_Persistent, i, MPL_Centre).IsNotNull());
+		AssertBool(bFlowers, pPlant->MakePresetMaterial(LT_Persistent, i, PSL_Petal).IsNotNull());
+		AssertBool(bFlowers, pPlant->MakePresetMaterial(LT_Persistent, i, PSL_Centre).IsNotNull());
 	}
 	for (i = 0; i < NumTreeSpecies(); i++)
 	{

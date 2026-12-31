@@ -6,6 +6,7 @@
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshEditor.h"
+#include "ProceduralLib/ClimberKinds.h"
 #include "ProceduralLib/MeshTree.h"
 #include "ProceduralLib/PlantKinds.h"
 #include "ProceduralLib/TreeSpecies.h"
@@ -562,6 +563,32 @@ void TestTreeSpeciesFile(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestTreeSpeciesFind(void)
+{
+	int32	iGenerator;
+	int32	i;
+
+	for (iGenerator = 0; iGenerator < PGN_NumGenerators; iGenerator++)
+	{
+		AssertTrue(NumPlantSpecies((EPlantGenerator)iGenerator) > 0);
+		for (i = 0; i < NumPlantSpecies((EPlantGenerator)iGenerator); i++)
+		{
+			AssertInt(i, FindPlantSpecies((EPlantGenerator)iGenerator, GetPlantSpecies((EPlantGenerator)iGenerator, i)->szName));
+		}
+		AssertNull((void*)GetPlantSpecies((EPlantGenerator)iGenerator, i));
+		AssertInt(-1, FindPlantSpecies((EPlantGenerator)iGenerator, "Triffid"));
+	}
+	AssertPointer((void*)GetTreeSpecies(0), (void*)GetPlantSpecies(PGN_Tree, 0));
+	AssertPointer((void*)GetClimberKind(0), (void*)GetPlantSpecies(PGN_Climber, 0));
+	AssertPointer((void*)GetPlantKind(0), (void*)GetPlantSpecies(PGN_Plant, 0));
+	AssertInt(-1, FindPlantSpecies(PGN_Tree, "Ivy"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestTreeSpecies(void)
 {
 	BeginTests();
@@ -575,6 +602,7 @@ void TestTreeSpecies(void)
 	TestTreeSpeciesBarks();
 	TestTreeSpeciesHabitats();
 	TestTreeSpeciesBlossom();
+	TestTreeSpeciesFind();
 	if (getenv("SPECIES_FILE") != NULL)
 	{
 		TestTreeSpeciesFile();

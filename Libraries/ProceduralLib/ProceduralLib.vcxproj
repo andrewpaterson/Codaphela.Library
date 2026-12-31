@@ -46,6 +46,7 @@
     <ClCompile Include="MeshFlowers.cpp" />
     <ClCompile Include="MeshFoliage.cpp" />
     <ClCompile Include="MeshClimber.cpp" />
+    <ClCompile Include="MeshGreenery.cpp" />
     <ClCompile Include="MeshGrown.cpp" />
     <ClCompile Include="Leaf.cpp" />
     <ClCompile Include="MeshSheet.cpp" />
@@ -150,6 +151,7 @@
     <ClInclude Include="MeshFlowers.h" />
     <ClInclude Include="MeshFoliage.h" />
     <ClInclude Include="MeshClimber.h" />
+    <ClInclude Include="MeshGreenery.h" />
     <ClInclude Include="MeshGrown.h" />
     <ClInclude Include="Leaf.h" />
     <ClInclude Include="MeshSheet.h" />

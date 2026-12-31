@@ -28,8 +28,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 class CMeshGenerator;
 
 
-//The rows of a generator's table that say what its leaves are like, an SLeaf's fields in their order, for one that has leaves
-//(GetMeshLeafSettings).
+//The rows of a generator's table that say what its leaves are like, an SLeaf's fields in their order, and how many faces they may have, for
+//one that has leaves (GetMeshLeafSettings).
 #define MESH_LEAF_PARAMETERS \
 	{ "Leaf width",		MMPK_Float,	MMPU_None,		0.02,	2.0,						0.55,	NULL,	0,	true }, \
 	{ "Widest at",		MMPK_Float,	MMPU_None,		0.1,	0.9,						0.45,	NULL,	0,	true }, \
@@ -39,10 +39,26 @@ class CMeshGenerator;
 	{ "Leaflets",		MMPK_Whole,	MMPU_None,		0.0,	24.0,						0.0,	NULL,	0,	true }, \
 	{ "Fold",			MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						20.0,	NULL,	0,	true }, \
 	{ "Curl",			MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						35.0,	NULL,	0,	true }, \
-	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true },
+	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true }, \
+	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					50000.0,	NULL,	0,	true },
 
 
-#define MLS_NumSettings	9  //How many MESH_LEAF_PARAMETERS has.
+//Where each of MESH_LEAF_PARAMETERS is, from the first.
+enum EMeshLeafSetting
+{
+	MLS_Width,
+	MLS_Widest,
+	MLS_Point,
+	MLS_Lobes,
+	MLS_LobeDepth,
+	MLS_Leaflets,
+	MLS_Fold,
+	MLS_Curl,
+	MLS_Rows,
+	MLS_Faces,
+
+	MLS_NumSettings,
+};
 
 
 //Where each variant is in the sheet, in its length.

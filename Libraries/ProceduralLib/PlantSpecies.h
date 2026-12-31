@@ -60,6 +60,17 @@ enum EPlantSlot
 };
 
 
+//Which generator makes a plant.  Each has its own species to start one from.
+enum EPlantGenerator
+{
+	PGN_Tree,  //CMeshTree, and TreeSpecies.h has its species.
+	PGN_Climber,  //CMeshClimber, and ClimberKinds.h.
+	PGN_Plant,  //CMeshPlant, and PlantKinds.h.
+
+	PGN_NumGenerators,
+};
+
+
 //A kind of plant to start one from, a preset of its generator (CMeshGenerator::UsePreset): the settings of its shape that aren't the
 //generator's defaults, its needs, and its slots' materials.
 //Design page: Docs/libraries/procedurallib/plants.md
@@ -78,7 +89,10 @@ struct SPlantSpecies
 };
 
 
-Ptr<CSolidTexture>	MakePlantMaterial(ELifetime eLifetime, const SPlantSpecies* psSpecies, int32 iSlot, uint32 uiSeed);  //NULL for a flower's when it has none.
+int32					NumPlantSpecies(EPlantGenerator eGenerator);
+const SPlantSpecies*	GetPlantSpecies(EPlantGenerator eGenerator, int32 iSpecies);  //NULL past the last.
+int32					FindPlantSpecies(EPlantGenerator eGenerator, const char* szName);  //-1 for none of that name.
+Ptr<CSolidTexture>		MakePlantMaterial(ELifetime eLifetime, const SPlantSpecies* psSpecies, int32 iSlot, uint32 uiSeed);  //NULL for a flower's when it has none.
 
 
 #endif // __PLANT_SPECIES_H__

@@ -7,8 +7,9 @@ along every branch.
 - [`CShapeStems`] is the thick stems as one solid, each branch blended into the one it grows from.
 - [`CMeshWood`] makes the mesh: that solid as an isosurface, and a tube round every thinner stem.
 - [`CSolidStems`] reads a texture along the stems, so its grain follows them.
-- [`CMeshGrown`] is a [generator](generators.md) that puts them together, and [leaves](leaves.md) on them. It's what a
-  tree and a [climber](climbers.md) share.
+- [`CMeshGreenery`] is a [generator](generators.md) that puts wood, [leaves](leaves.md) and flowers together. It's what
+  everything green shares.
+- [`CMeshGrown`] is one whose wood is grown. It's what a tree and a [climber](climbers.md) share.
 - [`CMeshTree`] is the tree.
 
 ## Stems
@@ -94,8 +95,9 @@ The strips are baked from upright tubes of those thicknesses.
 | Leaf width to Leaf rows | a [leaf's outline](leaves.md#a-leafs-outline) and how it's bent |
 | Leaf faces | how many triangles all the leaves have at most |
 
-It has two slots, the bark and the leaf, and two sheets, the twigs' of the bark's material and the leaves' of the
-leaf's. No face is of the leaf slot itself.
+It has the four slots that all greenery has ([`EPlantSlot`]): the bark, the leaf, the petal and the flower's centre. It
+has a sheet of each one's material ([`EMeshGreenerySheet`]). Only the bark has faces that are of its slot itself, the
+solid's. The rest are all of a sheet.
 
 A row is along x with its middle where the tree is, and is how a hedge is planted. About as far apart as one plant goes
 out from its trunk, 6 to 10 lengths of stem for the bushes, they grow into each other. Those inside a row have less
@@ -105,6 +107,19 @@ sides, and one plant by itself is a block.
 What's grown is kept until a setting of the wood's, the row's or the clipping's changes. So placing a texture on the tree, or giving it another kind
 of leaf, doesn't grow it again. Coarse, it's grown the same and is tubes all through, with half as many sides and a
 quarter as many leaves.
+
+### What all greenery shares
+
+[`CMeshGreenery`] is the base of the tree, the [climber](climbers.md) and the [plant](plants.md). It has their slots,
+sheets and presets, and the order that they're made in: the wood, the leaves, then the flowers. Each says in an
+[`SMeshGreenery`] which of its settings are its seed, its sides, its leaves' and its flowers', and does these itself:
+
+- [`CMeshGreenery::Prepare`] is what it does before any of it is made. One that's grown grows.
+- [`CMeshGreenery::AddWood`] gives its stems to the wood.
+- [`CMeshGreenery::PlaceLeaves`] and [`CMeshGreenery::PlaceFlowers`] say where they go.
+
+A generator's presets are its species. [`GetPlantSpecies`] has them all by their generator ([`EPlantGenerator`]) and
+number, and [`FindPlantSpecies`] finds one by its name.
 
 ### Species
 

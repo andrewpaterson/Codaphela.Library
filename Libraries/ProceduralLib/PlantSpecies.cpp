@@ -18,7 +18,50 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
+#include "ClimberKinds.h"
+#include "PlantKinds.h"
 #include "PlantSpecies.h"
+#include "TreeSpecies.h"
+
+
+//One of the tables of species, a generator's.
+struct SPlantTable
+{
+	int32					(*fNum)(void);
+	const SPlantSpecies*	(*fGet)(int32);
+};
+
+
+static const SPlantTable	gasPlantTables[PGN_NumGenerators] =
+{
+	{ NumTreeSpecies,	GetTreeSpecies },
+	{ NumClimberKinds,	GetClimberKind },
+	{ NumPlantKinds,	GetPlantKind },
+};
+
+
+int32 NumPlantSpecies(EPlantGenerator eGenerator) { return gasPlantTables[eGenerator].fNum(); }
+const SPlantSpecies* GetPlantSpecies(EPlantGenerator eGenerator, int32 iSpecies) { return gasPlantTables[eGenerator].fGet(iSpecies); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 FindPlantSpecies(EPlantGenerator eGenerator, const char* szName)
+{
+	int32	i;
+
+	for (i = 0; i < NumPlantSpecies(eGenerator); i++)
+	{
+		if (StringCompare(GetPlantSpecies(eGenerator, i)->szName, szName) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

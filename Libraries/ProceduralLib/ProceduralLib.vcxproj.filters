@@ -198,6 +198,9 @@
     <ClCompile Include="MeshClimber.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="MeshGreenery.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="MeshGrown.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -507,6 +510,9 @@
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="MeshClimber.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshGreenery.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="MeshGrown.h">

@@ -23,7 +23,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SolidStems.h"
-#include "TreeSpecies.h"
 #include "GeneratorRandom.h"
 #include "MeshTree.h"
 
@@ -34,8 +33,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_TREE_PLACES		12		//How many places are tried for each tree of a stand.
 
 
-static const char* gaszMeshTreeSlots[PSL_NumSlots] = { "Bark", "Leaf", "Petal", "Centre" };
-static const SMeshGrown gsMeshTreeGrown = { MTS_Age, MTS_Seed, MTS_Joint, MTS_Sides, MTS_Leaves };
+static const SMeshGreenery gsMeshTreeGreenery = { PGN_Tree, "Species", "Bark", MTS_Seed, MTS_Sides, MTS_Shed, MTS_LeafWidth, MTS_Flowers, MTS_FlowerSize };
+static const SMeshGrown gsMeshTreeGrown = { MTS_Age, MTS_Joint, MTS_Leaves };
 
 
 static const SMeshModifierParameter gasMeshTreeParameters[] =
@@ -75,7 +74,6 @@ static const SMeshModifierParameter gasMeshTreeParameters[] =
 	{ "Leaf angle",		MMPK_Float,	MMPU_Degrees,	0.0,	120.0,						55.0,	NULL,	0,	true },
 	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.3,	NULL,	0,	true },
 	MESH_LEAF_PARAMETERS
-	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					50000.0,	NULL,	0,	true },
 
 	{ "Blossom",		MMPK_Whole,	MMPU_None,		0.0,	8.0,						0.0,	NULL,	0 },
 	MESH_FLOWER_PARAMETERS
@@ -117,14 +115,8 @@ const SMeshModifierParameter* CMeshTree::GetParameters(int32* piNumParameters)
 }
 
 
+const SMeshGreenery* CMeshTree::GetGreenery(void) { return &gsMeshTreeGreenery; }
 const SMeshGrown* CMeshTree::GetGrown(void) { return &gsMeshTreeGrown; }
-const char* CMeshTree::GetSlotName(int32 iSlot) { return gaszMeshTreeSlots[iSlot]; }
-const char* CMeshTree::GetPresetsName(void) { return "Species"; }
-int32 CMeshTree::NumPresets(void) { return NumTreeSpecies(); }
-const char* CMeshTree::GetPresetName(int32 iPreset) { return GetTreeSpecies(iPreset)->szName; }
-
-
-Ptr<CSolidTexture> CMeshTree::MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) { return MakePlantMaterial(eLifetime, GetTreeSpecies(iPreset), iSlot, iPreset); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -158,18 +150,6 @@ bool CMeshTree::KeepsSetting(int32 iSetting)
 }
 
 
-void CMeshTree::GivePreset(int32 iPreset)
-{
-	const SPlantSpecies*	psSpecies;
-
-	psSpecies = GetTreeSpecies(iPreset);
-	GiveValues(psSpecies->pasShape, psSpecies->iNumShape);
-	SetParameterValue(MTS_Shed, psSpecies->sNeeds.fLight);
-}
-
-
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A joint's length is what it's all measured by: a tree with longer
@@ -179,7 +159,7 @@ void CMeshTree::GivePreset(int32 iPreset)
 void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 {
 	psGrowth->Init();
-	psGrowth->uiSeed = (uint32)WholeSetting(MTS_Seed);
+	psGrowth->uiSeed = GetSeed();
 	psGrowth->fTwig *= Setting(MTS_Thickness) * Setting(MTS_Joint) / psGrowth->fLength;
 	psGrowth->fLength = Setting(MTS_Joint);
 	psGrowth->fThicken = Setting(MTS_Thicken);
@@ -312,7 +292,7 @@ bool CMeshTree::FindPlace(int32 iTree, SFloat32Vec3* psPosition)
 	lsize			u;
 	int32			i;
 
-	uiSeed = (uint32)WholeSetting(MTS_Seed);
+	uiSeed = GetSeed();
 	fBest = -1.0f;
 	for (i = 0; i < MESH_TREE_PLACES; i++)
 	{
@@ -352,7 +332,7 @@ void CMeshTree::MakeStems(void)
 	sRoots.iRoots = WholeSetting(MTS_Roots);
 	sRoots.fFlare = Setting(MTS_Flare);
 	sRoots.fReach = MESH_TREE_ROOT_REACH;
-	sRoots.uiSeed = (uint32)WholeSetting(MTS_Seed);
+	sRoots.uiSeed = GetSeed();
 	mcStems.Make(&mcGrowth, &sRoots);
 	if (Setting(MTS_Solid) > 0.0f)
 	{

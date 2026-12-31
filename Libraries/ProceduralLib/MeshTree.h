@@ -114,17 +114,12 @@ public:
 	void				Init(void);
 	void				Class(void) override;
 
-	const char*			GetSlotName(int32 iSlot) override;
-	const char*			GetPresetsName(void) override;
-	int32				NumPresets(void) override;
-	const char*			GetPresetName(int32 iPreset) override;
-	Ptr<CSolidTexture>	MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) override;
 	Ptr<CSolidTexture>	PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture) override;
 
 protected:
 	bool				KeepsSetting(int32 iSetting) override;
-	void				GivePreset(int32 iPreset) override;
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	const SMeshGreenery*	GetGreenery(void) override;
 	const SMeshGrown*	GetGrown(void) override;
 	void				GetGrowthSettings(SGrowth* psGrowth) override;
 	void				PlantAll(void) override;

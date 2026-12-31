@@ -22,25 +22,19 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/MeshEditor.h"
-#include "PlantKinds.h"
 #include "Stems.h"
 #include "GeneratorRandom.h"
 #include "MeshPlant.h"
 
 
 #define MESH_PLANT_STRAIGHT			0.0001f	//A stem that bends less than this is straight.
-#define MESH_PLANT_COARSE			0.5f	//A coarse one's share of the sides,
-#define MESH_PLANT_COARSE_LEAVES	0.25f	//and of the leaves' faces.
 #define MESH_PLANT_TOP_FLOWER		0.5f	//Of many flowers up a stem, the top one's share of the lowest one's size.
 #define MESH_PLANT_STALK			0.4f	//A stalk's radius, a share of its stem's where it is.
 #define MESH_PLANT_STALK_ROWS		3
-#define MESH_PLANT_FLOWER_SEED		7919	//The petals' variants aren't the leaves'.
 #define MESH_PLANT_FACE_IN			0.3f	//How far a leaf's face is turned from up towards its stem, so an upright one curls outwards.
 
 
-static const char* gaszMeshPlantSlots[MPL_NumSlots] = { "Stem", "Leaf", "Petal", "Centre" };
-static const int32 gaiMeshPlantSheetSlots[MPH_NumSheets] = { MPL_Stem, MPL_Leaf, MPL_Petal, MPL_Centre };
+static const SMeshGreenery gsMeshPlantGreenery = { PGN_Plant, "Kind", "Stem", MPS_Seed, MPS_Sides, -1, MPS_LeafWidth, MPS_Flowers, MPS_FlowerSize };
 
 
 static const SMeshModifierParameter gasMeshPlantParameters[] =
@@ -67,7 +61,6 @@ static const SMeshModifierParameter gasMeshPlantParameters[] =
 	{ "Leaf turn",		MMPK_Float,	MMPU_Degrees,	0.0,	180.0,						137.5,	NULL,	0,	true },
 	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.1,	NULL,	0,	true },
 	MESH_LEAF_PARAMETERS
-	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					50000.0,	NULL,	0,	true },
 
 	{ "Leaves to",		MMPK_Float,	MMPU_None,		0.0,	1.0,						1.0,	NULL,	0,	true },
 	{ "Flowers",		MMPK_Whole,	MMPU_None,		0.0,	80.0,						0.0,	NULL,	0 },
@@ -112,19 +105,16 @@ void SMeshPlantStem::GetPlace(float32 fAlong, SFloat32Vec3* psPosition, SFloat32
 void CMeshPlant::Init(void)
 {
 	PreInit();
-	CMeshGenerator::Init();
+	CMeshGreenery::Init();
 	PostInit();
 }
 
 
 void CMeshPlant::Class(void)
 {
-	CMeshGenerator::Class();
+	CMeshGreenery::Class();
 	M_Class();
 }
-
-
-void CMeshPlant::Free(void) { CMeshGenerator::Free(); }
 
 
 const SMeshModifierParameter* CMeshPlant::GetParameters(int32* piNumParameters)
@@ -134,19 +124,8 @@ const SMeshModifierParameter* CMeshPlant::GetParameters(int32* piNumParameters)
 }
 
 
-int32 CMeshPlant::NumSlots(void) { return MPL_NumSlots; }
-const char* CMeshPlant::GetSlotName(int32 iSlot) { return gaszMeshPlantSlots[iSlot]; }
-int32 CMeshPlant::NumSheets(void) { return MPH_NumSheets; }
-int32 CMeshPlant::GetSheetSlot(int32 iSheet) { return gaiMeshPlantSheetSlots[iSheet]; }
-bool CMeshPlant::IsSheetTwoSided(int32 iSheet) { return (iSheet == MPH_Leaves) || (iSheet == MPH_Petals); }
-const char* CMeshPlant::GetPresetsName(void) { return "Kind"; }
-int32 CMeshPlant::NumPresets(void) { return NumPlantKinds(); }
-const char* CMeshPlant::GetPresetName(int32 iPreset) { return GetPlantKind(iPreset)->szName; }
+const SMeshGreenery* CMeshPlant::GetGreenery(void) { return &gsMeshPlantGreenery; }
 bool CMeshPlant::KeepsSetting(int32 iSetting) { return (iSetting == MPS_Seed) || (iSetting == MPS_LeafFaces) || (iSetting == MPS_FlowerFaces); }
-void CMeshPlant::GivePreset(int32 iPreset) { GiveValues(GetPlantKind(iPreset)->pasShape, GetPlantKind(iPreset)->iNumShape); }
-
-
-Ptr<CSolidTexture> CMeshPlant::MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) { return MakePlantMaterial(eLifetime, GetPlantKind(iPreset), iSlot, iPreset); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -161,7 +140,7 @@ void CMeshPlant::GetStem(SMeshPlantStem* psStem, int32 iStem)
 	float32	fAround;
 	float32	fOut;
 
-	uiSeed = (uint32)WholeSetting(MPS_Seed);
+	uiSeed = GetSeed();
 	fAround = 2.0f * N_PI * GeneratorRandom(uiSeed, MPR_Around, iStem);
 	psStem->iNumber = iStem;
 	psStem->sOut.Init(cosf(fAround), 0.0f, sinf(fAround));
@@ -180,18 +159,16 @@ void CMeshPlant::GetStem(SMeshPlantStem* psStem, int32 iStem)
 
 
 float32 CMeshPlant::StemRadius(float32 fAlong) { return Setting(MPS_Thickness) * Setting(MPS_Size) * (1.0f + (Setting(MPS_Taper) - 1.0f) * fAlong); }
-float32 CMeshPlant::ThinnestStrip(void) { return StemRadius(0.0f) / (float32)(1 << (MESH_WOOD_STRIPS - 1)); }  //So the widest is a foot's.
+float32 CMeshPlant::GetTwig(void) { return StemRadius(0.0f) / (float32)(1 << (MESH_WOOD_STRIPS - 1)); }  //So the widest is a foot's.
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshPlant::AddStems(CMeshPart* pcPart)
+void CMeshPlant::AddWood(CMeshWood* pcWood)
 {
 	CStems			cStems;
-	CMeshWood		cWood;
-	SMeshWood		sWood;
 	SMeshPlantStem	sStem;
 	SStem*			psStem;
 	SFloat32Vec3	sPosition;
@@ -218,13 +195,7 @@ void CMeshPlant::AddStems(CMeshPart* pcPart)
 		}
 		AddStalks(&cStems, &sStem);
 	}
-	sWood.fTwig = ThinnestStrip();
-	sWood.iSides = (int32)(WholeSetting(MPS_Sides) * (IsCoarse() ? MESH_PLANT_COARSE : 1.0f));
-	sWood.iSides = (sWood.iSides < 3) ? 3 : sWood.iSides;
-	sWood.iSolidSlot = MPL_Stem;
-	sWood.iTubeSlot = MPL_NumSlots + MPH_Stems;
-	cWood.Init(pcPart, &sWood);
-	cWood.AddTubes(&cStems, 0.0f);
+	pcWood->AddTubes(&cStems, 0.0f);
 	cStems.Kill();
 }
 
@@ -253,7 +224,7 @@ void CMeshPlant::PlaceLeaf(SMeshLeaf* psDest, SMeshPlantStem* psStem, int32 iLea
 	int32			iJoints;
 	int32			iJoint;
 
-	uiSeed = (uint32)WholeSetting(MPS_Seed);
+	uiSeed = GetSeed();
 	iTogether = WholeSetting(MPS_Together);
 	iJoints = (WholeSetting(MPS_Leaves) + iTogether - 1) / iTogether;
 	iJoint = iLeaf / iTogether;
@@ -288,26 +259,18 @@ void CMeshPlant::PlaceLeaf(SMeshLeaf* psDest, SMeshPlantStem* psStem, int32 iLea
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshPlant::AddLeaves(CMeshPart* pcPart)
+void CMeshPlant::PlaceLeaves(CMeshLeaves* pcLeaves, int32 iMostFaces)
 {
-	CMeshLeaves		cLeaves;
-	SLeaf			sLeaf;
 	SMeshLeaf		sPlace;
 	SMeshPlantStem	sStem;
 	uint32			uiSeed;
 	float32			fKept;
 	float32			fLarger;
-	int32			iMostFaces;
 	int32			iStem;
 	int32			iLeaf;
-	int				iFace;
 
-	uiSeed = (uint32)WholeSetting(MPS_Seed);
-	GetMeshLeafSettings(&sLeaf, this, MPS_LeafWidth);
-	iFace = pcPart->GetMesh()->NumFaces();
-	cLeaves.Init(pcPart, &sLeaf, uiSeed);
-	iMostFaces = (int32)(WholeSetting(MPS_LeafFaces) * (IsCoarse() ? MESH_PLANT_COARSE_LEAVES : 1.0f));
-	fKept = cLeaves.ShareKept((int64)WholeSetting(MPS_Stems) * WholeSetting(MPS_Leaves), iMostFaces, &fLarger);
+	uiSeed = GetSeed();
+	fKept = pcLeaves->ShareKept((int64)WholeSetting(MPS_Stems) * WholeSetting(MPS_Leaves), iMostFaces, &fLarger);
 	for (iStem = 0; (iStem < WholeSetting(MPS_Stems)) && !IsStopped(); iStem++)
 	{
 		GetStem(&sStem, iStem);
@@ -317,12 +280,10 @@ void CMeshPlant::AddLeaves(CMeshPart* pcPart)
 			{
 				PlaceLeaf(&sPlace, &sStem, iLeaf);
 				sPlace.fSize *= fLarger;
-				cLeaves.AddLeaf(&sPlace);
+				pcLeaves->AddLeaf(&sPlace);
 			}
 		}
 	}
-	cLeaves.Kill();
-	GiveSlot(pcPart->GetEditor(), iFace, MPL_NumSlots + MPH_Leaves);
 }
 
 
@@ -346,7 +307,7 @@ float32 CMeshPlant::PlaceFlower(SMeshLeaf* psDest, SFloat32Vec3* psFrom, SMeshPl
 	float32			fTurn;
 	float32			fAngle;
 
-	uiSeed = (uint32)WholeSetting(MPS_Seed);
+	uiSeed = GetSeed();
 	fUp = (WholeSetting(MPS_Flowers) == 1) ? 1.0f : (float32)iFlower / (WholeSetting(MPS_Flowers) - 1);
 	fAlong = Setting(MPS_FlowersFrom) + (1.0f - Setting(MPS_FlowersFrom)) * fUp;
 	psStem->GetPlace(fAlong, psFrom, &sDirection);
@@ -403,29 +364,19 @@ void CMeshPlant::AddStalks(CStems* pcStems, SMeshPlantStem* psStem)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshPlant::AddFlowers(CMeshPart* pcPart)
+void CMeshPlant::PlaceFlowers(CMeshFlowers* pcFlowers, int32 iMostFaces)
 {
-	CMeshFlowers	cFlowers;
-	SFlower			sFlower;
 	SMeshLeaf		sPlace;
 	SMeshPlantStem	sStem;
 	SFloat32Vec3	sFrom;
 	uint32			uiSeed;
 	float32			fKept;
 	float32			fLarger;
-	int32			iMostFaces;
 	int32			iStem;
 	int32			iFlower;
 
-	if (WholeSetting(MPS_Flowers) == 0)
-	{
-		return;
-	}
-	uiSeed = (uint32)WholeSetting(MPS_Seed);
-	GetMeshFlowerSettings(&sFlower, this, MPS_FlowerSize);
-	cFlowers.Init(pcPart, &sFlower, uiSeed + MESH_PLANT_FLOWER_SEED, MPL_NumSlots + MPH_Petals, MPL_NumSlots + MPH_Centres);
-	iMostFaces = (int32)(WholeSetting(MPS_FlowerFaces) * (IsCoarse() ? MESH_PLANT_COARSE_LEAVES : 1.0f));
-	fKept = cFlowers.ShareKept((int64)WholeSetting(MPS_Stems) * WholeSetting(MPS_Flowers), iMostFaces, &fLarger);
+	uiSeed = GetSeed();
+	fKept = pcFlowers->ShareKept((int64)WholeSetting(MPS_Stems) * WholeSetting(MPS_Flowers), iMostFaces, &fLarger);
 	for (iStem = 0; (iStem < WholeSetting(MPS_Stems)) && !IsStopped(); iStem++)
 	{
 		GetStem(&sStem, iStem);
@@ -435,44 +386,9 @@ void CMeshPlant::AddFlowers(CMeshPart* pcPart)
 			{
 				PlaceFlower(&sPlace, &sFrom, &sStem, iFlower);
 				sPlace.fSize *= fLarger;
-				cFlowers.AddLeaf(&sPlace);
+				pcFlowers->AddLeaf(&sPlace);
 			}
 		}
-	}
-	cFlowers.Kill();
-}
-
-
-void CMeshPlant::Generate(CMeshEditor* pcMeshEditor)
-{
-	CMeshPart	cPart;
-
-	cPart.Init(pcMeshEditor);
-	AddStems(&cPart);
-	AddLeaves(&cPart);
-	AddFlowers(&cPart);
-	cPart.Finish();
-	cPart.Kill();
-}
-
-
-Ptr<CMeshSheet> CMeshPlant::MakeSheet(ELifetime eLifetime, int32 iSheet)
-{
-	SLeaf	sLeaf;
-	SFlower	sFlower;
-
-	switch (iSheet)
-	{
-	case MPH_Leaves:
-		GetMeshLeafSettings(&sLeaf, this, MPS_LeafWidth);
-		return CMeshLeaves::MakeSheet(eLifetime, &sLeaf, (uint32)WholeSetting(MPS_Seed));
-	case MPH_Petals:
-		GetMeshFlowerSettings(&sFlower, this, MPS_FlowerSize);
-		return CMeshLeaves::MakeSheet(eLifetime, &sFlower.sPetal, (uint32)WholeSetting(MPS_Seed) + MESH_PLANT_FLOWER_SEED);
-	case MPH_Centres:
-		return CMeshFlowers::MakeCentreSheet(eLifetime);
-	default:
-		return CMeshWood::MakeSheet(eLifetime, ThinnestStrip());
 	}
 }
 

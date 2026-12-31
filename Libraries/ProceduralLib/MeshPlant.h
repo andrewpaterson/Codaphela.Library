@@ -20,10 +20,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_PLANT_H__
 #define __MESH_PLANT_H__
-#include "MeshGenerator.h"
-#include "MeshFlowers.h"
-#include "MeshLeaves.h"
-#include "MeshWood.h"
+#include "MeshGreenery.h"
 
 
 //A plant's settings, in its table's order.  A holder keeps them by number: a new one goes at the end.
@@ -86,28 +83,6 @@ enum EMeshPlantSetting
 };
 
 
-enum EMeshPlantSlot
-{
-	MPL_Stem,
-	MPL_Leaf,
-	MPL_Petal,
-	MPL_Centre,
-
-	MPL_NumSlots,
-};
-
-
-enum EMeshPlantSheet
-{
-	MPH_Stems,
-	MPH_Leaves,
-	MPH_Petals,
-	MPH_Centres,
-
-	MPH_NumSheets,
-};
-
-
 //One of a plant's stems.  It's part of a circle, in the upright plane it leans out in.  Angles are in radians from upright.
 struct SMeshPlantStem
 {
@@ -127,41 +102,28 @@ struct SMeshPlantStem
 //its end, or many up it, each on a stalk.
 //
 //Nothing's grown: a stem is a curve and a leaf's place on it a formula, so it's quick to make and has no age.  It's all measured in its
-//size, so a larger one is the same plant.  Its stems are tubes (CMeshWood), its leaves CMeshLeaves' and its flowers CMeshFlowers'.
+//size, so a larger one is the same plant.  Its stems are tubes.
 //Design page: Docs/libraries/procedurallib/plants.md
-class CMeshPlant : public CMeshGenerator
+class CMeshPlant : public CMeshGreenery
 {
 CONSTRUCTABLE(CMeshPlant);
 DESTRUCTABLE(CMeshPlant);
 public:
 	void				Init(void);
 	void				Class(void) override;
-	void				Free(void) override;
-
-	void				Generate(CMeshEditor* pcMeshEditor) override;
-	int32				NumSlots(void) override;
-	const char*			GetSlotName(int32 iSlot) override;
-	const char*			GetPresetsName(void) override;
-	int32				NumPresets(void) override;
-	const char*			GetPresetName(int32 iPreset) override;
-	Ptr<CSolidTexture>	MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) override;
-	int32				NumSheets(void) override;
-	int32				GetSheetSlot(int32 iSheet) override;
-	bool				IsSheetTwoSided(int32 iSheet) override;
-	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
 
 	void				GetStem(SMeshPlantStem* psStem, int32 iStem);
 
 protected:
 	bool				KeepsSetting(int32 iSetting) override;
-	void				GivePreset(int32 iPreset) override;
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
 	float32				StemRadius(float32 fAlong);
-	float32				ThinnestStrip(void);
-	void				AddStems(CMeshPart* pcPart);
-	void				AddLeaves(CMeshPart* pcPart);
+	const SMeshGreenery*	GetGreenery(void) override;
+	float32				GetTwig(void) override;
+	void				AddWood(CMeshWood* pcWood) override;
+	void				PlaceLeaves(CMeshLeaves* pcLeaves, int32 iMostFaces) override;
+	void				PlaceFlowers(CMeshFlowers* pcFlowers, int32 iMostFaces) override;
 	void				PlaceLeaf(SMeshLeaf* psDest, SMeshPlantStem* psStem, int32 iLeaf);
-	void				AddFlowers(CMeshPart* pcPart);
 	float32				PlaceFlower(SMeshLeaf* psDest, SFloat32Vec3* psFrom, SMeshPlantStem* psStem, int32 iFlower);
 	void				AddStalks(CStems* pcStems, SMeshPlantStem* psStem);
 };

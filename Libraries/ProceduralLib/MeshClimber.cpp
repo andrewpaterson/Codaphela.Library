@@ -21,15 +21,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "ClimberKinds.h"
 #include "MeshClimber.h"
 
 
 #define MESH_CLIMBER_TWIG		0.02f	//A thinnest stem's radius, in joints.
 
 
-static const char* gaszMeshClimberSlots[PSL_NumSlots] = { "Stem", "Leaf", "Petal", "Centre" };
-static const SMeshGrown gsMeshClimberGrown = { MCS_Age, MCS_Seed, MCS_Joint, MCS_Sides, MCS_Leaves };
+static const SMeshGreenery gsMeshClimberGreenery = { PGN_Climber, "Kind", "Stem", MCS_Seed, MCS_Sides, MCS_Shed, MCS_LeafWidth, MCS_Flowers, MCS_FlowerSize };
+static const SMeshGrown gsMeshClimberGrown = { MCS_Age, MCS_Joint, MCS_Leaves };
 
 
 static const SMeshModifierParameter gasMeshClimberParameters[] =
@@ -64,7 +63,6 @@ static const SMeshModifierParameter gasMeshClimberParameters[] =
 	{ "Leaf angle",		MMPK_Float,	MMPU_Degrees,	0.0,	120.0,						70.0,	NULL,	0,	true },
 	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.6,	NULL,	0,	true },
 	MESH_LEAF_PARAMETERS
-	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					50000.0,	NULL,	0,	true },
 
 	{ "Blossom",		MMPK_Whole,	MMPU_None,		0.0,	8.0,						0.0,	NULL,	0 },
 	MESH_FLOWER_PARAMETERS
@@ -99,12 +97,8 @@ const SMeshModifierParameter* CMeshClimber::GetParameters(int32* piNumParameters
 }
 
 
+const SMeshGreenery* CMeshClimber::GetGreenery(void) { return &gsMeshClimberGreenery; }
 const SMeshGrown* CMeshClimber::GetGrown(void) { return &gsMeshClimberGrown; }
-const char* CMeshClimber::GetSlotName(int32 iSlot) { return gaszMeshClimberSlots[iSlot]; }
-const char* CMeshClimber::GetPresetsName(void) { return "Kind"; }
-int32 CMeshClimber::NumPresets(void) { return NumClimberKinds(); }
-const char* CMeshClimber::GetPresetName(int32 iPreset) { return GetClimberKind(iPreset)->szName; }
-Ptr<CSolidTexture> CMeshClimber::MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) { return MakePlantMaterial(eLifetime, GetClimberKind(iPreset), iSlot, iPreset); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -131,16 +125,6 @@ bool CMeshClimber::KeepsSetting(int32 iSetting)
 }
 
 
-void CMeshClimber::GivePreset(int32 iPreset)
-{
-	const SPlantSpecies*	psKind;
-
-	psKind = GetClimberKind(iPreset);
-	GiveValues(psKind->pasShape, psKind->iNumShape);
-	SetParameterValue(MCS_Shed, psKind->sNeeds.fLight);
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // As a tree's, a joint's length is what it's all measured by.
@@ -149,7 +133,7 @@ void CMeshClimber::GivePreset(int32 iPreset)
 void CMeshClimber::GetGrowthSettings(SGrowth* psGrowth)
 {
 	psGrowth->Init();
-	psGrowth->uiSeed = (uint32)WholeSetting(MCS_Seed);
+	psGrowth->uiSeed = GetSeed();
 	psGrowth->fLength = Setting(MCS_Joint);
 	psGrowth->fTwig = Setting(MCS_Thickness) * Setting(MCS_Joint) * MESH_CLIMBER_TWIG;
 	psGrowth->fThicken = Setting(MCS_Thicken);

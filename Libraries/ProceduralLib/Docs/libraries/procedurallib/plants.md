@@ -1,7 +1,8 @@
 # Plants
 
 [`CMeshPlant`] is the generator of a plant that isn't a tree: grass, reeds, a fern, a palm. It's a
-[generator](generators.md) as the tree is, with a slot each for its stems, leaves, petals and flowers' centres.
+[generator](generators.md) as the tree is, with a slot each for its stems, leaves, petals and flowers' centres
+([What all greenery shares](wood.md#what-all-greenery-shares)).
 
 Nothing in it is grown. Each stem is a curve and each leaf's place on it a formula, so it takes a few milliseconds and
 has no age.
@@ -26,8 +27,8 @@ What's random about a stem is by its number. A plant given more stems keeps thos
 
 ## Leaves
 
-Leaves are the tree's ([Leaves](leaves.md)), with the same nine settings for their shape
-([`MESH_LEAF_PARAMETERS`]). They're at joints up the stem, from one share of its height to another:
+Leaves are the tree's ([Leaves](leaves.md)), with the same settings for their shape
+and their limit of faces ([`MESH_LEAF_PARAMETERS`]). They're at joints up the stem, from one share of its height to another:
 
 - So many are at each joint, evenly round it. One is leaves by turns, and two is pairs.
 - Each joint is turned from the last. 137.5 degrees puts no leaf straight over another for many joints.
