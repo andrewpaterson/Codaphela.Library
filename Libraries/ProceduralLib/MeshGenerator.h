@@ -39,6 +39,12 @@ struct SGeneratorValue
 };
 
 
+//Straight after a generator's table (declared with no length): it has a row for each of its settings, and no more than there's room for.
+#define GENERATOR_TABLE(asParameters, iNumSettings) \
+	static_assert(sizeof(asParameters) / sizeof(SMeshModifierParameter) == (iNumSettings), "There's a row for each setting."); \
+	static_assert((iNumSettings) <= MESH_GENERATOR_SETTINGS, "MESH_GENERATOR_SETTINGS is the most a generator may have.")
+
+
 #define GENERATOR_VALUES(asValues)	asValues, (int32)(sizeof(asValues) / sizeof(SGeneratorValue))  //A table of them and how many.
 
 

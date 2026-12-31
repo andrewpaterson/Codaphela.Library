@@ -46,7 +46,7 @@ static const char* gaszMeshTreeSlots[PSL_NumSlots] = { "Bark", "Leaf", "Petal", 
 static const SMeshGrown gsMeshTreeGrown = { MTS_Age, MTS_Seed, MTS_Joint, MTS_Sides, MTS_Leaves };
 
 
-static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
+static const SMeshModifierParameter gasMeshTreeParameters[] =
 {
 	{ "Age",			MMPK_Whole,	MMPU_None,		1.0,	60.0,						18.0,	NULL,	0 },
 	{ "Growth",			MMPK_Float,	MMPU_None,		0.5,	4.0,						2.0,	NULL,	0 },
@@ -94,6 +94,8 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 	{ "Clip taper",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.0,	NULL,	0,	true },
 	{ "Clip round",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.0,	NULL,	0,	true },
 };
+GENERATOR_TABLE(gasMeshTreeParameters, MTS_NumSettings);
+MESH_GROWN_TABLE(MTS_Leaves, MTS_FlowerFaces, MTS_NumSettings);
 
 
 //////////////////////////////////////////////////////////////////////////

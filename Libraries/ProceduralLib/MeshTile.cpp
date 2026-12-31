@@ -28,13 +28,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 static const char* gaszMeshTileFacings[STF_NumFacings] = { "Up", "Front", "Side" };
 
 
-static const SMeshModifierParameter gasMeshTileParameters[MTL_NumSettings] =
+static const SMeshModifierParameter gasMeshTileParameters[] =
 {
 	{ "Size",			MMPK_Float,		MMPU_Length,	MESH_SHAPE_SMALLEST_LENGTH,		MESH_SHAPE_LARGEST_LENGTH,	1.0,		NULL,					0 },
 	{ "Facing",			MMPK_Choice,	MMPU_None,		0.0,	STF_NumFacings - 1,			STF_Front,	gaszMeshTileFacings,	STF_NumFacings },
 	{ "Depth",			MMPK_Float,		MMPU_Length,	-MESH_SHAPE_LARGEST_LENGTH,		MESH_SHAPE_LARGEST_LENGTH,	0.05,		NULL,					0 },
 	{ "Edge blend",		MMPK_Float,		MMPU_None,		0.0,	0.5,						0.1,		NULL,					0 },
 };
+GENERATOR_TABLE(gasMeshTileParameters, MTL_NumSettings);
 
 
 void CMeshTile::Class(void)

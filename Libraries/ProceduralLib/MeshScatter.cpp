@@ -50,7 +50,7 @@ enum EMeshScatterRandom
 };
 
 
-static const SMeshModifierParameter gasMeshScatterParameters[MSS_NumSettings] =
+static const SMeshModifierParameter gasMeshScatterParameters[] =
 {
 	{ "Number",			MMPK_Whole,	MMPU_None,		0.0,	20000.0,					100.0,	NULL,	0 },
 	{ "Seed",			MMPK_Whole,	MMPU_Seed,		0.0,	MESH_GENERATOR_LAST_SEED,	1.0,	NULL,	0 },
@@ -67,6 +67,7 @@ static const SMeshModifierParameter gasMeshScatterParameters[MSS_NumSettings] =
 	{ "Clump",			MMPK_Float,	MMPU_None,		0.0,	1.0,						0.0,	NULL,	0 },
 	{ "Clump size",		MMPK_Float,	MMPU_Length,	0.01,	10000.0,					5.0,	NULL,	0 },
 };
+GENERATOR_TABLE(gasMeshScatterParameters, MSS_NumSettings);
 
 
 //A face of the surface that isn't too flat or too steep.
