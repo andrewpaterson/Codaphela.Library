@@ -152,6 +152,9 @@ done.
 
 - What a step does is done at its end. A meal's in their hands after the minute it takes to get it out.
 - A need is met bit by bit over the minutes of the step that meets it, so half a night's sleep does half the good.
+- A step ends at a tick of a minute. One of up to 35 minutes is brief: it's 20 ticks to a minute of it, so it takes as long to
+  watch however long the world's own minutes are, and so does queueing. Anything longer goes by the clock ([`GetStepTicks`]).
+- Whoever isn't seen has only a turn a minute, so their next step begins at the tick the one before was over.
 - A step that can't be done, because the last meal's gone or there's no seat, breaks the task off.
 - A stronger want breaks in ([`CStepQueue::BreakIn`]). They stop at once if they're on their way, waiting, or at
   something long. Otherwise they finish the act they're in first. Then they tidy up, and are free to choose again.
@@ -174,7 +177,8 @@ it's asked every minute and says the same, and someone who's broken in on at wor
 
 ## The stepper
 
-[`CBehaviourStepper`] gives everyone their turns. A minute of the world's is 20 ticks. Each has one turn a minute
+[`CBehaviourStepper`] gives everyone their turns. A minute of the world's is 30 ticks ([`TICKS_IN_MINUTE`]), of which
+20 are a second to whoever's watching, so a day takes 36 minutes. Each has one turn a minute
 ([`CBehaviourWorld::TakeTurn`]), and they're spread evenly over the ticks, so that no tick has more work than another.
 Those who are seen have one every tick too ([`CBehaviourWorld::TakeSeenTurn`]). Who's seen isn't saved.
 
@@ -188,8 +192,8 @@ see to them. Each is 22 bytes ([`SCreature`]).
 
 There are seven needs ([`ECreatureNeed`]): hunger, tiredness, the toilet, dirt, company, fun and safety. Six fall with
 time, at a pace that changes with age and with what someone's like ([`GetCreatureFall`]). Asleep, they fall more slowly. The
-toilet is needed half as fast by whoever's holding on, which the world decides ([`CCreatureWorld::IsHoldingOn`]), such as
-whoever's at a farewell.
+toilet is needed half as fast by whoever's holding on, which the world decides ([`CCreatureWorld::IsHoldingOn`]), and
+nobody leaves a farewell for it.
 Nobody does anything about one that's less urgent than [`NEED_BOTHER`].
 
 Tiredness counts for more in someone's night and for much less in their day ([`GetTirednessUrgency`]), so they sleep at

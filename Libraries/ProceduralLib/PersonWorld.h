@@ -507,8 +507,8 @@ DATA_OF_FIXED_WIDTH(SLeftChild, 4);
 #define FIGHT_STRENGTH		220
 #define POLICE_STRENGTH		255		//Enough over the last to break in on it.
 #define FIGHT_RESENTED		-30
-#define FIGHT_LEAST			12		//Minutes that a fight lasts, with the one that it begins in,
-#define FIGHT_MOST			15		//at least and at most.
+#define FIGHT_LEAST			8		//Minutes that a fight lasts, with the one that it begins in,
+#define FIGHT_MOST			10		//at least and at most.
 
 
 //Two who are at each other.
@@ -955,7 +955,6 @@ public:
 	void				NextMinute(void) override;
 	bool				IsNight(uint16 uiWho) override;
 	uint8				GetUrgency(uint16 uiWho, uint8 uiNeed) override;
-	bool				IsHoldingOn(uint16 uiWho) override;
 	void				SpendTime(uint16 uiWho, uint16 uiOther) override;
 
 	int16				GetLiking(uint16 uiWho, uint32 uiOffer) override;

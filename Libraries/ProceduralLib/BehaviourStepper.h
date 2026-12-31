@@ -24,9 +24,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BehaviourWorld.h"
 
 
-#define TICKS_IN_MINUTE		20	//A minute of the world's is a second to whoever's watching.
-
-
 //Gives everyone their turns: once a minute each, spread evenly over its ticks, and for those who are seen every tick as
 //well.
 //Design page: Docs/libraries/procedurallib/behaviour.md

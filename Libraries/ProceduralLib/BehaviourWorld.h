@@ -26,7 +26,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BehaviourTask.h"
 
 
-#define MINUTES_IN_DAY	1440
+#define MINUTES_IN_DAY		1440
+#define TICKS_IN_MINUTE		30		//20 of them are a second to whoever's watching, so a day is 36 minutes.
 
 
 //Where a step of a task is done.
@@ -69,6 +70,7 @@ protected:
 	uint16					muiNow;
 	uint16					muiMinute;
 	uint16					muiDay;
+	uint8					muiTick;	//Of the minute, or 0 if they've only a turn a minute.
 
 public:
 	void						Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems, Ptr<COfferTable> pOffers);
@@ -87,6 +89,8 @@ public:
 	uint16						GetNow(void);
 	uint16						GetMinuteOfDay(void);
 	uint16						GetDay(void);
+	uint8						GetTick(void);
+	void						SetTick(uint8 uiTick);
 	void						SetTime(uint16 uiDay, uint16 uiMinute);
 	int16						Random(int16 iMin, int16 iMaxInclusive);
 	uint32						GetDaySeed(uint16 uiWho);

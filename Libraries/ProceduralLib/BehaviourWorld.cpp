@@ -40,6 +40,7 @@ void CBehaviourWorld::Init(uint16 uiWhos, uint32 uiSeed, Ptr<CItemStore> pItems,
 	muiSeed = HashMix32(uiSeed + 1);
 	memset(masChances, 0, sizeof(masChances));
 	SetTime(0, 0);
+	muiTick = 0;
 	PostInit();
 }
 
@@ -60,6 +61,7 @@ void CBehaviourWorld::Class(void)
 	U_UInt16(muiNow);
 	U_UInt16(muiMinute);
 	U_UInt16(muiDay);
+	U_UInt8(muiTick);
 }
 
 
@@ -128,6 +130,8 @@ void CBehaviourWorld::SetPlace(uint16 uiWho, SPlace sPlace) { *masPlaces.Get(uiW
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 CBehaviourWorld::GetNow(void) { return muiNow; }
+uint8 CBehaviourWorld::GetTick(void) { return muiTick; }
+void CBehaviourWorld::SetTick(uint8 uiTick) { muiTick = uiTick; }
 uint16 CBehaviourWorld::GetMinuteOfDay(void) { return muiMinute; }
 uint16 CBehaviourWorld::GetDay(void) { return muiDay; }
 

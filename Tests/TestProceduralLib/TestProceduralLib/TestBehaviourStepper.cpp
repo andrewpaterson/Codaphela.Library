@@ -67,7 +67,7 @@ static void TestBehaviourStepperSaved(void)
 	pStepper = OPNMalloc<CBehaviourStepper>(BEHAVIOUR_FILE_NAME);
 	ORoot()->Add(pStepper);
 	pStepper->SetSeen(3, true);
-	for (i = 0; i < 27; i++)
+	for (i = 0; i < TICKS_IN_MINUTE + 7; i++)
 	{
 		pStepper->Tick(&pWorld);
 	}

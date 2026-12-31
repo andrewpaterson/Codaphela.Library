@@ -418,13 +418,17 @@ bool CPersonWorld::IsSleepless(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whoever grieves eats less, and little's any fun.
+// Whoever grieves eats less, and little's any fun.  Nobody leaves a farewell for the toilet.
 //
 //////////////////////////////////////////////////////////////////////////
 uint8 CPersonWorld::GetUrgency(uint16 uiWho, uint8 uiNeed)
 {
 	uint8	uiUrgency;
 
+	if ((uiNeed == CN_Toilet) && (mpSteps->Get(uiWho)->sWant.uiTask == PTA_Farewell))
+	{
+		return 0;
+	}
 	uiUrgency = CCreatureWorld::GetUrgency(uiWho, uiNeed);
 	if ((GetSadness(uiWho) < SORROW_HEAVY) || ((uiNeed != CN_Hunger) && (uiNeed != CN_Fun)))
 	{
@@ -432,14 +436,6 @@ uint8 CPersonWorld::GetUrgency(uint16 uiWho, uint8 uiNeed)
 	}
 	return (uint8)((uiUrgency / 2 < NEED_BOTHER) ? 0 : uiUrgency / 2);
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Nobody leaves a farewell for the toilet if they can help it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPersonWorld::IsHoldingOn(uint16 uiWho) { return mpSteps->Get(uiWho)->sWant.uiTask == PTA_Farewell; }
 
 
 //////////////////////////////////////////////////////////////////////////

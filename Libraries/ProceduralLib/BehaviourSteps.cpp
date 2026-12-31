@@ -25,6 +25,17 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How long a step takes, where it isn't a way.  Somebody's always queued for as long to watch.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 GetStepTicks(const STaskStep* psStep)
+{
+	return (int32)psStep->uiMinutes * (((psStep->uiAct == TA_Wait) || (psStep->uiMinutes <= STEP_BRIEF_MOST)) ? STEP_BRIEF_TICKS : TICKS_IN_MINUTE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Free.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -39,7 +50,7 @@ void SDoing::Init(void)
 	uiStep = 0;
 	uiFlags = 0;
 	uiMet = 0;
-	uiPad = 0;
+	uiEndTick = 0;
 }
 
 
@@ -158,7 +169,7 @@ bool CStepQueue::Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWa
 	psDoing->uiFlags = uiSeen;
 	psDoing->sWant = *psWant;
 	psDoing->sPlace = pcWorld->GetPlace(uiWho);
-	if (!StartStep(pcWorld, uiWho, 0))
+	if (!StartStep(pcWorld, uiWho, 0, 0))
 	{
 		Finish(pcWorld, uiWho);
 		return false;
@@ -169,15 +180,17 @@ bool CStepQueue::Begin(CBehaviourWorld* pcWorld, uint16 uiWho, const SWant* psWa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// False if it can't be done: there's nowhere to do it, or the offer has been
-// lost to someone else.
+// It began so many ticks since, when the one before was over.  False if it
+// can't be done: there's nowhere to do it, or the offer has been lost to
+// someone else.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep)
+bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep, int32 iSince)
 {
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
 	uint16				uiMinutes;
+	int32				iTicks;
 
 	psDoing = Get(uiWho);
 	psDoing->uiStep = uiStep;
@@ -187,17 +200,23 @@ bool CStepQueue::StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep)
 	psStep = GetStep(pcWorld, uiWho);
 	ReturnOnFalse(FindPlace(pcWorld, uiWho, psStep));
 
-	uiMinutes = psStep->uiMinutes;
+	iTicks = GetStepTicks(psStep);
 	if (psStep->uiAct == TA_Go)
 	{
-		uiMinutes = pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace);
+		iTicks = (int32)pcWorld->GetDistance(uiWho, pcWorld->GetPlace(uiWho), psDoing->sPlace) * TICKS_IN_MINUTE;
+		if ((iTicks > 0) && (iSince >= iTicks))
+		{
+			iSince = iTicks - 1;  //It isn't over before anybody could have seen them go.
+		}
 	}
-	else if ((uiMinutes == 0) && (psStep->uiAct != TA_Wait) && ((psDoing->uiFlags & DOING_SEEN) != 0))
+	else if ((iTicks == 0) && (psStep->uiAct != TA_Wait) && ((psDoing->uiFlags & DOING_SEEN) != 0))
 	{
-		uiMinutes = 1;  //Long enough to be seen.
+		iTicks = STEP_BRIEF_TICKS;  //Long enough to be seen.
 	}
-	psDoing->uiEnds = (uint16)(psDoing->uiBegan + uiMinutes);
-	uiMinutes = (uint16)(uiMinutes + STEPS_LATE);
+	uiMinutes = (uint16)((iTicks + TICKS_IN_MINUTE - 1) / TICKS_IN_MINUTE + STEPS_LATE);
+	iTicks += (int32)pcWorld->GetTick() - iSince + TICKS_IN_MINUTE;
+	psDoing->uiEnds = (uint16)(psDoing->uiBegan + iTicks / TICKS_IN_MINUTE - 1);
+	psDoing->uiEndTick = (uint8)(iTicks % TICKS_IN_MINUTE);
 	if ((psDoing->uiFound != ITEM_NONE) && !pcWorld->GetOffers()->Keep(psDoing->uiFound, uiWho, psDoing->uiBegan, uiMinutes) && (psStep->uiAt == AT_Found))
 	{
 		return false;
@@ -305,6 +324,7 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 	const STaskStep*	psStep;
 	SDoing*				psDoing;
 	uint16				uiTask;
+	int32				iSince;
 	bool				bDone;
 
 	psDoing = Get(uiWho);
@@ -317,6 +337,12 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 			return ST_Doing;
 		}
 
+		//Whoever isn't seen has a turn a minute, and the next step begins when this one was over.
+		iSince = -GetTicksLeft(pcWorld, uiWho);
+		if ((iSince < 0) || (iSince > TICKS_IN_MINUTE) || ((psDoing->uiFlags & DOING_SEEN) != 0))
+		{
+			iSince = 0;
+		}
 		uiTask = psDoing->sWant.uiTask;
 		bDone = EndStep(pcWorld, uiWho, psStep);
 		if (psDoing->sWant.uiTask != uiTask)
@@ -330,7 +356,7 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 		if ((psDoing->uiFlags & DOING_TIDYING) != 0)
 		{
 			//What can't be done to tidy up is left.
-			while (((psStep->uiFlags & TS_LAST) == 0) && !StartStep(pcWorld, uiWho, (uint8)(psDoing->uiStep + 1)))
+			while (((psStep->uiFlags & TS_LAST) == 0) && !StartStep(pcWorld, uiWho, (uint8)(psDoing->uiStep + 1), iSince))
 			{
 				psStep = GetStep(pcWorld, uiWho);
 			}
@@ -353,7 +379,7 @@ EStepsTurn CStepQueue::TakeTurn(CBehaviourWorld* pcWorld, uint16 uiWho)
 		}
 		else if (bDone)
 		{
-			bDone = StartStep(pcWorld, uiWho, (uint8)(psDoing->uiStep + 1));
+			bDone = StartStep(pcWorld, uiWho, (uint8)(psDoing->uiStep + 1), iSince);
 		}
 		if (!bDone && !TidyUp(pcWorld, uiWho))
 		{
@@ -493,7 +519,7 @@ bool CStepQueue::TidyUp(CBehaviourWorld* pcWorld, uint16 uiWho)
 	{
 		return false;
 	}
-	while (!StartStep(pcWorld, uiWho, uiStep))
+	while (!StartStep(pcWorld, uiWho, uiStep, 0))
 	{
 		psStep = GetStep(pcWorld, uiWho);
 		if ((psStep->uiFlags & TS_LAST) != 0)
@@ -533,6 +559,20 @@ void CStepQueue::Finish(CBehaviourWorld* pcWorld, uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Until the step's minutes are over, or less than 0 if they have been for so long.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CStepQueue::GetTicksLeft(CBehaviourWorld* pcWorld, uint16 uiWho)
+{
+	SDoing*	psDoing;
+
+	psDoing = Get(uiWho);
+	return (int32)(int16)(psDoing->uiEnds - pcWorld->GetNow()) * TICKS_IN_MINUTE + psDoing->uiEndTick - pcWorld->GetTick();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -542,7 +582,7 @@ bool CStepQueue::IsStepOver(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskS
 	bool	bPast;
 
 	psDoing = Get(uiWho);
-	bPast = IsMinutePast(pcWorld->GetNow(), psDoing->uiEnds);
+	bPast = (GetTicksLeft(pcWorld, uiWho) <= 0);
 	if (psStep->uiAct == TA_Go)
 	{
 		return ((psDoing->uiFlags & DOING_ARRIVED) != 0) || (((psDoing->uiFlags & DOING_SEEN) == 0) && bPast);
@@ -643,7 +683,7 @@ bool CStepQueue::MoveItems(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 
 //////////////////////////////////////////////////////////////////////////
 //
-// So much of the offer's need as goes with the minutes they've been at it
+// So much of the offer's need as goes with the time they've been at it
 // (TS_MEETS), so that breaking off half way does half the good.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -651,7 +691,8 @@ void CStepQueue::MeetSoFar(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 {
 	SDoing*	psDoing;
 	SOffer*	psOffer;
-	uint16	uiMinutes;
+	int32	iAll;
+	int32	iSoFar;
 	uint8	uiMet;
 
 	psDoing = Get(uiWho);
@@ -660,8 +701,13 @@ void CStepQueue::MeetSoFar(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskSt
 		return;
 	}
 	psOffer = pcWorld->GetOffers()->Get(psDoing->sWant.uiOffer);
-	uiMinutes = (uint16)(pcWorld->GetNow() - psDoing->uiBegan);
-	uiMet = (uiMinutes >= psStep->uiMinutes) ? psOffer->uiAmount : (uint8)((uint32)psOffer->uiAmount * uiMinutes / psStep->uiMinutes);
+	iAll = GetStepTicks(psStep);
+	iSoFar = iAll - GetTicksLeft(pcWorld, uiWho);
+	if (iSoFar <= 0)
+	{
+		return;
+	}
+	uiMet = (iSoFar >= iAll) ? psOffer->uiAmount : (uint8)((int32)psOffer->uiAmount * iSoFar / iAll);
 	if (uiMet > psDoing->uiMet)
 	{
 		pcWorld->Meet(uiWho, psOffer->uiNeed, (uint8)(uiMet - psDoing->uiMet));

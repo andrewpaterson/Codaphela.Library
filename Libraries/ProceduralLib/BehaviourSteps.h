@@ -26,6 +26,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define STEPS_LATE		30		//How many minutes later than they should be someone can come to an offer and still have it.
 
+#define STEP_BRIEF_MOST	35		//Minutes.  A step of no more takes as long to watch however long the world's minutes are: longer ones, such as sleep and work, go by its clock.
+#define STEP_BRIEF_TICKS	20		//Of a minute of a brief one.
+
 #define DOING_SEEN		0x01
 #define DOING_LEAVING	0x02	//They break it off as soon as this step's done.
 #define DOING_TIDYING	0x04	//They have, and this is one that tidies up.
@@ -44,7 +47,7 @@ struct SDoing
 	uint8	uiStep;
 	uint8	uiFlags;	//DOING_...
 	uint8	uiMet;		//How much of the offer's need this step has met so far.
-	uint8	uiPad;
+	uint8	uiEndTick;	//Of the minute that it ends in.
 
 	void	Init(void);
 };
@@ -92,7 +95,8 @@ public:
 	const STaskStep*	GetStep(CBehaviourWorld* pcWorld, uint16 uiWho);
 
 protected:
-	bool				StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep);
+	bool				StartStep(CBehaviourWorld* pcWorld, uint16 uiWho, uint8 uiStep, int32 iSince);
+	int32				GetTicksLeft(CBehaviourWorld* pcWorld, uint16 uiWho);
 	bool				FindPlace(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
 	bool				IsStepOver(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
 	bool				EndStep(CBehaviourWorld* pcWorld, uint16 uiWho, const STaskStep* psStep);
@@ -102,6 +106,9 @@ protected:
 	bool				TidyUp(CBehaviourWorld* pcWorld, uint16 uiWho);
 	void				Finish(CBehaviourWorld* pcWorld, uint16 uiWho);
 };
+
+
+int32	GetStepTicks(const STaskStep* psStep);
 
 
 #endif // __BEHAVIOUR_STEPS_H__

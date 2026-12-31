@@ -671,7 +671,7 @@ static void TestPersonLunch(void)
 	uint16	uiMoney;
 
 	uiMinutes = GetLunchMinutes(false, 500, &uiMoney);
-	AssertTrue((uiMinutes >= 8) && (uiMinutes <= 12));
+	AssertTrue((uiMinutes >= 5) && (uiMinutes <= 8));
 	AssertInt(500 - PRICE_OF_MEAL, uiMoney);
 	AssertInt(0, GetLunchMinutes(false, PRICE_OF_MEAL - 1, &uiMoney));
 	AssertInt(PRICE_OF_MEAL - 1, uiMoney);
@@ -1562,7 +1562,7 @@ static uint16 PassFight(CPersonTestWorld* pcWorld, bool* pbParted)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A fight goes on for 10 to 15 minutes, which is as many seconds of somebody watching.  It ends with one of them running, often, unless
+// A fight goes on for 7 to 10 minutes, which is 10 to 15 seconds of somebody watching.  It ends with one of them running, often, unless
 // a friend who isn't timid has pulled them apart.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1582,7 +1582,7 @@ static void TestPersonFightsLast(void)
 	for (ui = 0; ui < 20; ui++)
 	{
 		uiMinutes = PassFight(&pWorld, &bParted);
-		AssertTrue((uiMinutes >= 10) && (uiMinutes <= 15));
+		AssertTrue((uiMinutes >= 7) && (uiMinutes <= 10));
 		AssertFalse(bParted);
 		uiRan += ((pWorld->GetTaskOf(0) == CTA_Leave) || (pWorld->GetTaskOf(4) == CTA_Leave)) ? 1 : 0;
 	}
@@ -1595,7 +1595,7 @@ static void TestPersonFightsLast(void)
 	for (ui = 0; ui < 5; ui++)
 	{
 		uiMinutes = PassFight(&pWorld, &bParted);
-		AssertTrue((uiMinutes >= 10) && (uiMinutes <= 15));
+		AssertTrue((uiMinutes >= 7) && (uiMinutes <= 10));
 		uiParted += bParted ? 1 : 0;
 		psDoing = pWorld->GetSteps()->Get(0);
 		AssertFalse(bParted && !pWorld->GetSteps()->IsFree(0) && (psDoing->sWant.uiTask == CTA_Leave));

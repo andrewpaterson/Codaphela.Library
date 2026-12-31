@@ -395,6 +395,7 @@ bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
 	uint16				uiMinutes;
 	uint16				uiThere;
 	uint16				uiBack;
+	int32				iTicks;
 	uint8				ui;
 	bool				bNoChoice;
 
@@ -410,10 +411,10 @@ bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
 		return !IsTimeToRise(uiWho);
 	}
 	psTask = GetTask(psOffer->uiTask);
-	uiMinutes = TIME_SPARE;
+	iTicks = 0;
 	for (ui = 0; ui < psTask->uiSteps; ui++)
 	{
-		uiMinutes = (uint16)(uiMinutes + ((psTask->asSteps[ui].uiAct == TA_Wait) ? psTask->asSteps[ui].uiMinutes / 2 : psTask->asSteps[ui].uiMinutes));
+		iTicks += (psTask->asSteps[ui].uiAct == TA_Wait) ? GetStepTicks(&psTask->asSteps[ui]) / 2 : GetStepTicks(&psTask->asSteps[ui]);
 		if ((psTask->asSteps[ui].uiFlags & TS_LAST) != 0)
 		{
 			break;
@@ -422,7 +423,7 @@ bool CPersonWorld::HasTimeFor(uint16 uiWho, uint32 uiOffer)
 	sPost = GetPost(GetPerson(uiWho)->uiPost)->sPlace;
 	uiBack = GetDistance(uiWho, psOffer->sPlace, sPost);
 	uiThere = GetDistance(uiWho, GetPlace(uiWho), psOffer->sPlace);
-	uiMinutes = (uint16)(uiMinutes + uiBack + ((IsAtPost(uiWho) && (uiBack > uiThere)) ? uiBack : uiThere));
+	uiMinutes = (uint16)(TIME_SPARE + iTicks / TICKS_IN_MINUTE + uiBack + ((IsAtPost(uiWho) && (uiBack > uiThere)) ? uiBack : uiThere));
 	if (bNoChoice)
 	{
 		return IsDue(uiWho, 0) ? (uiMinutes <= OUT_STARVING) : ((uiMinutes <= LATE_MOST) || !IsDue(uiWho, (uint16)(uiMinutes - LATE_MOST)));

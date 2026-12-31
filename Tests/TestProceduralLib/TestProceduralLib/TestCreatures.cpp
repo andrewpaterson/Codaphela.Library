@@ -245,6 +245,11 @@ static void TestCreatureCompany(void)
 
 	//A sleeper isn't sought out.
 	sWant.Init(CTA_Sleep, 200, 4, BL_Need, CN_Tiredness, BEHAVIOUR_NONE);
+	pWorld->SetTime(5, 60);
+	for (i = 0; i < CN_Num; i++)
+	{
+		pWorld->GetCreature(1)->auiLevels[i] = (uint8)((i == CN_Tiredness) ? 100 : NEED_MET);
+	}
 	AssertTrue(pWorld->CanSeekOut(0, 1));
 	AssertTrue(pWorld->GetSteps()->Begin(&pWorld, 1, &sWant));
 	pWorld->Pass(6);

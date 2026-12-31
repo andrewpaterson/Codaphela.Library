@@ -27,7 +27,7 @@ const SNeedKind gasCreatureNeeds[CN_Num] =
 {
 	{ "hungry",		13,	2,	230 },
 	{ "tired",		10,	3,	240 },
-	{ "bursting",	30,	3,	255 },
+	{ "bursting",	45,	3,	255 },		//As long to watch from one time to the next as at 20 ticks to a minute and 30 an hour.
 	{ "dirty",		10,	3,	130 },
 	{ "lonely",		11,	2,	120 },
 	{ "bored",		15,	2,	90 },
@@ -50,7 +50,7 @@ const char* const gaszCreatureAges[CAG_Num] = { "baby", "child", "teen", "grown"
 //In parts of 16 of a grown one's.
 static const uint8 gaauiAgeFalls[CAG_Num][CN_Num] =
 {
-	{ 32,	42,	24,	24,	20,	0,	0 },
+	{ 32,	42,	16,	24,	20,	0,	0 },		//Somebody else has to see to a baby, so that's by the clock.
 	{ 20,	26,	18,	16,	16,	28,	0 },
 	{ 20,	16,	16,	16,	26,	20,	0 },
 	{ 16,	16,	16,	16,	16,	16,	0 },

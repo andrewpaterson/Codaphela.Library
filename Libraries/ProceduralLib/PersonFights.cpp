@@ -33,10 +33,10 @@
 #define GOT_THEM_FAR		1		//The same: how near is near enough.
 #define FIGHT_RUNS			65		//Of 100, how often whoever comes off worse runs, when nobody parts them.
 #define HURT_MOST			4		//Days.
-#define DRAWS_AFTER			3		//Minutes until whoever has a weapon may show it,
-#define DRAWS				25		//and of 100, how often they do each minute from then on.
-#define PART_AFTER			2		//Minutes until anybody comes to part them,
-#define PART_BEFORE			2		//and how long before a fight could be over they get hold of them.
+#define DRAWS_AFTER			2		//Minutes until whoever has a weapon may show it,
+#define DRAWS				35		//and of 100, how often they do each minute from then on.
+#define PART_AFTER			1		//Minutes until anybody comes to part them,
+#define PART_BEFORE			1		//and how long before a fight could be over they get hold of them.
 #define PART_FRIEND_FAR		3		//from so far if they're a friend of one of the two,
 #define PART_OFFICER_FAR	8		//or so far if they're an officer.
 

@@ -91,6 +91,7 @@ void CBehaviourStepper::Tick(CBehaviourWorld* pcWorld)
 {
 	uint16	ui;
 
+	pcWorld->SetTick(muiTick);
 	if (muiTick == 0)
 	{
 		pcWorld->NextMinute();
