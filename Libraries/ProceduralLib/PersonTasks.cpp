@@ -281,18 +281,27 @@ static const STaskStep gasPersonRubbish[] =
 };
 
 
+//Into a washer and out of it, and then into a dryer where there's one: whoever finds none has done.
 static const STaskStep gasPersonLaundry[] =
 {
 	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ PAC_Gather,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
-	{ TA_Go,	PAT_Washer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
-	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	9,	0,	3 },
-	{ TA_Find,	PAT_Seat,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	9,	0,	0 },
-	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
-	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	9,	TS_LONG,	30 },
-	{ TA_Go,	PAT_Washer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
-	{ PAC_Washed,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	9,	TS_LAST,	2 },
-	{ PAC_Drop,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+	{ TA_Go,	PAT_Washer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_FillMachine,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	17,	0,	3 },
+	{ TA_Find,	PAT_Seat,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	17,	TS_LONG,	30 },
+	{ TA_Go,	PAT_Washer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_EmptyMachine,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	17,	0,	2 },
+	{ PAC_Washed,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	17,	0,	1 },
+	{ TA_Go,	PAT_Dryer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_FillMachine,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	17,	0,	2 },
+	{ TA_Find,	PAT_Seat,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ TA_Go,	AT_Found,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ TA_Do,	AT_Found,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	17,	TS_LONG,	20 },
+	{ TA_Go,	PAT_Dryer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	17,	0,	0 },
+	{ PAC_EmptyMachine,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	17,	0,	2 },
+	{ PAC_PutAwayWashing,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
 };
 
 

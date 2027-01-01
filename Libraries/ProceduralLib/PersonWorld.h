@@ -465,6 +465,9 @@ protected:
 	void				EatLunch(uint16 uiWho);
 	void				EatPicnic(uint16 uiWho);
 	void				WashClothes(uint16 uiWho);
+	void				FillMachine(uint16 uiWho);
+	void				EmptyMachine(uint16 uiWho);
+	void				PutAwayWashing(uint16 uiWho);
 };
 
 

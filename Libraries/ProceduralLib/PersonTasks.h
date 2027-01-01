@@ -311,6 +311,9 @@ enum EPersonAct
 	PAC_Throw,				//What they have for the bin's in it (CPersonWorld::Throw).
 	PAC_TakeCash,			//A bag of it, from a counter.
 	PAC_PayLoan,			//Off what's owed for their home.
+	PAC_FillMachine,		//With their washing, which lies in it until they take it out.
+	PAC_EmptyMachine,
+	PAC_PutAwayWashing,
 	PAC_Own = CAC_Own + 128,
 };
 
@@ -382,6 +385,7 @@ enum EPersonAt
 	PAT_Slip,			//Where they're going, something to write at first.
 	PAT_Counter,		//Where they work, by somebody who serves at one,
 	PAT_Vault,			//and where what's taken there is kept.  They're where they are if there's none of these.
+	PAT_Dryer,				//Nowhere if there's none.
 	PAT_Own = CAT_Own + 64,
 };
 

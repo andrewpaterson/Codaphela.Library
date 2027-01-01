@@ -1116,6 +1116,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Slip:
 	case PAT_Counter:
 	case PAT_Vault:
+	case PAT_Dryer:
 	case PAT_Phone:
 		psAt->sPlace = GetPlace(uiWho);
 		return true;
@@ -1236,6 +1237,15 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return mpItems->AddCarried(PIT_Washing, 0, uiWho) != ITEM_NONE;
 	case PAC_Washed:
 		WashClothes(uiWho);
+		return true;
+	case PAC_FillMachine:
+		FillMachine(uiWho);
+		return true;
+	case PAC_EmptyMachine:
+		EmptyMachine(uiWho);
+		return true;
+	case PAC_PutAwayWashing:
+		PutAwayWashing(uiWho);
 		return true;
 	case PAC_PickUp:
 		PickUpLitter(uiWho);
@@ -1780,17 +1790,70 @@ void CPersonWorld::WashClothes(uint16 uiWho)
 	uint32	uiItem;
 
 	PayFor(uiWho, GetWashPrice(uiWho));
-	uiItem = mpItems->FindCarried(uiWho, PIT_Washing);
-	if (uiItem != ITEM_NONE)
-	{
-		mpItems->Remove(uiItem);
-	}
 	for (uiItem = mpItems->GetFirstHeld(GetPerson(uiWho)->uiWardrobe); uiItem != ITEM_NONE; uiItem = mpItems->GetNext(uiItem))
 	{
 		if (mpItems->GetKind(uiItem) >= PIT_Own)
 		{
 			mpItems->SetState(uiItem, (uint8)(mpItems->GetState(uiItem) & ~CLOTHES_DIRTY));
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whatever's been left in the machine that they're at is taken out of it, and theirs is put in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FillMachine(uint16 uiWho)
+{
+	uint32	uiItem;
+	uint32	uiWashing;
+
+	for (uiItem = mpItems->FindLying(GetPlace(uiWho), PIT_Washing); uiItem != ITEM_NONE; uiItem = mpItems->FindLying(GetPlace(uiWho), PIT_Washing))
+	{
+		mpItems->Remove(uiItem);
+	}
+	uiWashing = mpItems->FindCarried(uiWho, PIT_Washing);
+	if (uiWashing != ITEM_NONE)
+	{
+		mpItems->PutDown(uiWashing, GetPlace(uiWho));
+		mpItems->SetOwner(uiWashing, uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Theirs, if it's still in the one that they're at.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::EmptyMachine(uint16 uiWho)
+{
+	uint32	uiItem;
+
+	uiItem = mpItems->FindLying(GetPlace(uiWho), PIT_Washing);
+	if ((uiItem != ITEM_NONE) && (mpItems->GetOwner(uiItem) == uiWho))
+	{
+		mpItems->SetOwner(uiItem, ITEM_NO_OWNER);
+		mpItems->PickUp(uiItem, uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they wear is in their wardrobe all along: the washing's only what's seen of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::PutAwayWashing(uint16 uiWho)
+{
+	uint32	uiItem;
+
+	uiItem = mpItems->FindCarried(uiWho, PIT_Washing);
+	if (uiItem != ITEM_NONE)
+	{
+		mpItems->Remove(uiItem);
 	}
 }
 

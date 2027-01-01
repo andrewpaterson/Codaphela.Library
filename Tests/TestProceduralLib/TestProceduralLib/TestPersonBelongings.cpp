@@ -556,6 +556,65 @@ static void TestCashBanked(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Their washing's in a washer while they wait, whatever was left in it having been taken out, and in a dryer after that.  None's left when
+// they've done, and all of theirs is clean.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWashing(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	CItemStore*				pcItems;
+	uint32					uiItem;
+	uint32					uiLeft;
+	uint16					ui;
+	uint8					uiStep;
+	int32					iLay;
+	int32					iCarried;
+	int32					iDirty;
+
+	pWorld = MakePersonTestWorld(3);
+	pcItems = pWorld->GetItems();
+	pWorld->SetTime(5, 14 * 60);
+	for (uiItem = pcItems->GetFirstHeld(pWorld->GetPerson(4)->uiWardrobe); uiItem != ITEM_NONE; uiItem = pcItems->GetNext(uiItem))
+	{
+		pcItems->SetState(uiItem, (uint8)(pcItems->GetState(uiItem) | ((pcItems->GetKind(uiItem) >= PIT_Own) ? CLOTHES_DIRTY : 0)));
+	}
+	uiLeft = pcItems->AddLying(PIT_Washing, 0, pWorld->GetPlace(4));
+	pcItems->SetOwner(uiLeft, 1);
+	AssertTrue(BeginTask(&pWorld, 4, PTA_Laundry, ITEM_NONE));
+	iLay = 0;
+	iCarried = 0;
+	uiStep = 0;
+	for (ui = 0; (ui < 200) && (pWorld->GetSteps()->Get(4)->sWant.uiTask == PTA_Laundry); ui++)
+	{
+		pWorld->NextMinute();
+		pWorld->GetSteps()->TakeTurn(4);
+		if (pWorld->GetSteps()->Get(4)->sWant.uiTask == PTA_Laundry)
+		{
+			uiStep = pWorld->GetSteps()->Get(4)->uiStep;
+			uiItem = pcItems->FindLying(pWorld->GetPlace(4), PIT_Washing);
+			iLay += ((uiItem != ITEM_NONE) && (pcItems->GetOwner(uiItem) == 4)) ? 1 : 0;
+			iCarried += (pcItems->FindCarried(4, PIT_Washing) != ITEM_NONE) ? 1 : 0;
+			AssertTrue((uiItem == ITEM_NONE) || (pcItems->FindCarried(4, PIT_Washing) == ITEM_NONE) || (pcItems->GetOwner(uiItem) == 1));
+		}
+	}
+	AssertTrue(uiStep >= 16);		//Taken out of the dryer.
+	AssertTrue(iLay >= 30);		//Brief steps take two thirds of their minutes.
+	AssertTrue(iCarried > 0);
+	AssertInt((int)ITEM_NONE, (int)pcItems->FindLying(pWorld->GetPlace(4), PIT_Washing));
+	AssertInt((int)ITEM_NONE, (int)pcItems->FindCarried(4, PIT_Washing));
+	iDirty = 0;
+	for (uiItem = pcItems->GetFirstHeld(pWorld->GetPerson(4)->uiWardrobe); uiItem != ITEM_NONE; uiItem = pcItems->GetNext(uiItem))
+	{
+		iDirty += ((pcItems->GetKind(uiItem) >= PIT_Own) && ((pcItems->GetState(uiItem) & CLOTHES_DIRTY) != 0)) ? 1 : 0;
+	}
+	AssertInt(0, iDirty);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The first of a household with more than they need to keep pays off some of what was lent for their home, in one hour of one day of the week.
 // Whoever's home is let to them only asks what they'd be lent.
 //
@@ -694,6 +753,7 @@ void TestPersonBelongings(void)
 	TestThingsShared();
 	TestThingsOfOnesOwn();
 	TestCashBanked();
+	TestWashing();
 	TestSeeingAboutLoan();
 	TestFoodMoney();
 	TestCars();
