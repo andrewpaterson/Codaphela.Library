@@ -536,6 +536,10 @@ every value is equally likely.  A greatest value not above the least returns the
 for.  [`CMersenneTwister::NextUnit`] returns a [`float64`] from 0 up to 1, and never 1, made from two numbers so that
 all 53 of its bits are random.
 
+**Saved and read again.**  [`CMersenneTwister::Write`] writes the whole state to a file, 2,500 bytes, and doesn't change
+the generator.  One that reads it with [`CMersenneTwister::Read`] gives the numbers that the first goes on to give, so a
+simulation that was saved goes on as it would have.  Read refuses a state that there can't be.
+
 [`CRandom`] is a wrapper of a [`CMersenneTwister`] with only the range form.  It gives the same numbers for the same
 seed.  The code outside the tests uses [`CRandom`], except that a memory chip fills itself at power up with a
 [`CMersenneTwister`] ([`CMemoryChip::FillPowerUp`]).

@@ -1,4 +1,7 @@
 #include <time.h>
+#include "ErrorTypes.h"
+#include "FileReader.h"
+#include "FileWriter.h"
 #include "MersenneTwister.h"
 
 
@@ -222,3 +225,37 @@ float64 CMersenneTwister::NextUnit(void)
 	return ((float64)uiHigh * 67108864.0 + (float64)uiLow) * (1.0 / 9007199254740992.0);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// All of its state, so that what reads it gives the numbers that this one
+// will.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMersenneTwister::Write(CFileWriter* pcFileWriter)
+{
+	ReturnOnFalse(pcFileWriter->WriteData(mauiState, sizeof(mauiState)));
+	return pcFileWriter->WriteInt32(muiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False if it isn't a state there can be: an index past the end, or noughts,
+// which would give nothing but noughts.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMersenneTwister::Read(CFileReader* pcFileReader)
+{
+	uint32	i;
+	uint32	uiAny;
+
+	ReturnOnFalse(pcFileReader->ReadData(mauiState, sizeof(mauiState)));
+	ReturnOnFalse(pcFileReader->ReadInt32(&muiIndex));
+	uiAny = 0;
+	for (i = 0; i < MERSENNE_TWISTER_STATE_SIZE; i++)
+	{
+		uiAny |= mauiState[i];
+	}
+	return (muiIndex <= MERSENNE_TWISTER_STATE_SIZE) && (uiAny != 0);
+}

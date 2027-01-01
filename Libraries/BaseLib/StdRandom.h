@@ -16,6 +16,9 @@ public:
 	void	Kill(void);
 
 	int32	Next(int32 iMin, int32 iMaxInclusive);
+
+	bool	Write(CFileWriter* pcFileWriter);
+	bool	Read(CFileReader* pcFileReader);
 };
 
 

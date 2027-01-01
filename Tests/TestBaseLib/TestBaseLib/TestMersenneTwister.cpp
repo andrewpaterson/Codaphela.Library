@@ -1,4 +1,7 @@
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/MersenneTwister.h"
+#include "BaseLib/StdRandom.h"
 #include "TestLib/Assert.h"
 
 
@@ -150,6 +153,84 @@ void TestMersenneTwisterRange(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Written in the middle of its words and read, both go on alike, and writing
+// it changes nothing.  What can't be a state is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMersenneTwisterSaved(void)
+{
+	CMersenneTwister	cRandom;
+	CMersenneTwister	cUnsaved;
+	CMersenneTwister	cRead;
+	CRandom				cRange;
+	CRandom				cRangeRead;
+	CMemoryFile			cMemory;
+	CFileBasic			cFile;
+	uint32				auiState[MERSENNE_TWISTER_STATE_SIZE + 1];
+	size				ui;
+	int32				iDifferent;
+
+	cRandom.Init(77);
+	cUnsaved.Init(77);
+	for (ui = 0; ui < 1000; ui++)
+	{
+		cRandom.Next();
+		cUnsaved.Next();
+	}
+	cRange.Init(5);
+	cRange.Next(0, 99);
+
+	cMemory.Init();
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cRandom.Write(&cFile));
+	AssertTrue(cRange.Write(&cFile));
+	AssertTrue(cFile.Seek(0));
+	AssertTrue(cRead.Read(&cFile));
+	AssertTrue(cRangeRead.Read(&cFile));
+	AssertFalse(cRead.Read(&cFile));		//There's no more.
+	AssertTrue(cFile.Seek(0));
+	AssertTrue(cRead.Read(&cFile));
+	iDifferent = 0;
+	for (ui = 0; ui < 2000; ui++)
+	{
+		iDifferent += (cRandom.Next() != cUnsaved.Next()) ? 1 : 0;
+		iDifferent += (cRange.Next(0, 99) != cRangeRead.Next(0, 99)) ? 1 : 0;
+	}
+	AssertInt(0, iDifferent);
+	cUnsaved.Init(77);
+	for (ui = 0; ui < 1000; ui++)
+	{
+		cUnsaved.Next();
+	}
+	for (ui = 0; ui < 2000; ui++)
+	{
+		iDifferent += (cRead.Next() != cUnsaved.Next()) ? 1 : 0;
+	}
+	AssertInt(0, iDifferent);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cMemory.Kill();
+
+	memset(auiState, 0, sizeof(auiState));
+	cMemory.Init(auiState, sizeof(auiState));
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_Read));
+	AssertFalse(cRead.Read(&cFile));
+	auiState[3] = 1;
+	AssertTrue(cFile.Seek(0));
+	AssertTrue(cRead.Read(&cFile));
+	auiState[MERSENNE_TWISTER_STATE_SIZE] = MERSENNE_TWISTER_STATE_SIZE + 1;
+	AssertTrue(cFile.Seek(0));
+	AssertFalse(cRead.Read(&cFile));
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -161,6 +242,7 @@ void TestMersenneTwister(void)
 	TestMersenneTwisterSeedWithWords();
 	TestMersenneTwisterUnitAndBits();
 	TestMersenneTwisterRange();
+	TestMersenneTwisterSaved();
 
 	TestStatistics();
 }

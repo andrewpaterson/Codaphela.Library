@@ -28,3 +28,16 @@ Returns the next number from iMin to iMaxInclusive, both included, each as likel
 ([`CMersenneTwister::Next`]).
 
 - `iMaxInclusive`: the greatest number wanted; if it isn't more than iMin, the answer is iMin.
+
+### [`CRandom::Write`]
+
+Writes the generator's whole state to a file and leaves it as it was ([`CMersenneTwister::Write`]).
+
+- `pcFileWriter`: the file, written from where it is.
+
+### [`CRandom::Read`]
+
+Reads a state that Write wrote, so that the numbers go on from there.  Returns false if it couldn't be read or isn't a
+state there can be ([`CMersenneTwister::Read`]).
+
+- `pcFileReader`: the file, read from where it is.

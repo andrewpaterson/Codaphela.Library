@@ -7,6 +7,10 @@
 #define MERSENNE_TWISTER_DEFAULT_SEED	5489
 
 
+class CFileReader;
+class CFileWriter;
+
+
 //MT19937, the 32 bit Mersenne Twister: a seed gives the same numbers anywhere.
 //Design page: Docs/libraries/baselib/numbers.md
 class CMersenneTwister
@@ -27,6 +31,9 @@ public:
 	int32	Next(int32 iMin, int32 iMaxInclusive);
 	uint32	NextBits(uint16 uiBits);
 	float64	NextUnit(void);
+
+	bool	Write(CFileWriter* pcFileWriter);
+	bool	Read(CFileReader* pcFileReader);
 };
 
 

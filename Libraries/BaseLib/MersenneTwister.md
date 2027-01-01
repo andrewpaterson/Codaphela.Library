@@ -73,3 +73,19 @@ number of the sequence.
 
 Returns a [`float64`] from 0 up to 1, and never 1.  It makes it from 27 bits of one number of the sequence and 26 of the
 next, so every one of a float64's 53 bits is random, as the reference implementation's genrand_res53 does.
+
+### [`CMersenneTwister::Write`]
+
+Writes the generator's whole state to a file: the 624 words and the index, 2,500 bytes.  The generator is left as it
+was, so saving doesn't change the numbers it goes on to give.  Returns false if the file can't be written.
+
+- `pcFileWriter`: the file, written from where it is.
+
+### [`CMersenneTwister::Read`]
+
+Reads a state that Write wrote.  The generator then gives the numbers that the one that was written would have given
+next.  Returns false if the file ends too soon, or if what it holds isn't a state there can be: an index of more than
+624, or words that are all 0, which would give nothing but 0.  The generator holds what was read all the same, and has
+to be seeded again before it's used.
+
+- `pcFileReader`: the file, read from where it is.
