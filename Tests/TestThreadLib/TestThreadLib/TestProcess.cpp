@@ -8,6 +8,8 @@
 #else
 #include <fcntl.h>
 #include <signal.h>
+#include <sys/mman.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 #include "BaseLib/NativeThread.h"
@@ -550,7 +552,7 @@ void TestProcessEnvironment(void)
 	AssertString("before", getenv("TEST_PROCESS_REPLACED"));
 	AssertNull(getenv("TEST_PROCESS_NEW"));
 
-	//Stopped with its group, asked as soon as it is started, before it may have made its session.
+	//Stopped with its group, asked as soon as it is started.
 	aszLines.ReInit();
 	aszArguments.ReInit();
 	aszArguments.Add("--test-process-output");
@@ -791,6 +793,123 @@ void TestProcessGroup(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The least time in microseconds it takes to start a program, of several
+// tries: the least is what starting one costs, the rest what else the
+// machine was doing.
+//
+//////////////////////////////////////////////////////////////////////////
+#ifdef LINUX_GNU
+static int64 TestProcessStartTime(void)
+{
+	CProcess		cProcess;
+	CArrayChars		aszLines;
+	struct timespec	sStart;
+	struct timespec	sEnd;
+	int64			iLeast;
+	int64			iTime;
+	int				i;
+
+	iLeast = 0;
+	aszLines.Init();
+	cProcess.Init();
+	for (i = 0; i < 10; i++)
+	{
+		clock_gettime(CLOCK_MONOTONIC, &sStart);
+		AssertTrue(cProcess.Start("true", NULL));
+		clock_gettime(CLOCK_MONOTONIC, &sEnd);
+		cProcess.Wait(&aszLines);
+		AssertInt(0, cProcess.GetExitCode());
+		iTime = (int64)(sEnd.tv_sec - sStart.tv_sec) * 1000000 + (sEnd.tv_nsec - sStart.tv_nsec) / 1000;
+		if ((i == 0) || (iTime < iLeast))
+		{
+			iLeast = iTime;
+		}
+	}
+	cProcess.Kill();
+	aszLines.Kill();
+	return iLeast;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Starting a program costs no more from a process that holds a lot of
+// memory: an IDE with its index starts a compiler for every file.  Forked,
+// its page tables were copied each time (5 ms for the 512 MB here, and
+// well over 50 ms for an IDE's gigabytes).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessLargeParent(void)
+{
+	char*	pcMemory;
+	size	uiSize;
+	size	ui;
+	int64	iTime;
+
+	uiSize = (size)512 * 1024 * 1024;
+	pcMemory = (char*)mmap(NULL, uiSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	AssertTrue(pcMemory != (char*)MAP_FAILED);
+	madvise(pcMemory, uiSize, MADV_NOHUGEPAGE);
+	for (ui = 0; ui < uiSize; ui += 4096)
+	{
+		pcMemory[ui] = 1;
+	}
+	iTime = TestProcessStartTime();
+	munmap(pcMemory, uiSize);
+	AssertTrue(iTime < 2500);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A program started hears the signals this process catches or this thread
+// holds back as any program does, and starting one changes neither here.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessSignals(void)
+{
+	CProcess			cProcess;
+	CArrayChars			aszArguments;
+	CArrayChars			aszLines;
+	struct sigaction	sCaught;
+	struct sigaction	sBefore;
+	struct sigaction	sAfter;
+	sigset_t			sHeld;
+	sigset_t			sSignals;
+
+	memset(&sCaught, 0, sizeof(sCaught));
+	sCaught.sa_handler = TestProcessAskedToStop;
+	sigemptyset(&sCaught.sa_mask);
+	sigaction(SIGUSR1, &sCaught, &sBefore);
+	sigemptyset(&sHeld);
+	sigaddset(&sHeld, SIGUSR2);
+	pthread_sigmask(SIG_BLOCK, &sHeld, &sSignals);
+
+	aszArguments.Init();
+	aszArguments.Add("-c");
+	aszArguments.Add("kill -USR1 $$; echo heard nothing");
+	aszLines.Init();
+	cProcess.Init();
+	AssertTrue(cProcess.Start("sh", &aszArguments));
+	cProcess.Wait(&aszLines);
+	AssertInt(128 + SIGUSR1, cProcess.GetExitCode());
+	AssertSize(0, aszLines.NumElements());
+	cProcess.Kill();
+
+	sigaction(SIGUSR1, NULL, &sAfter);
+	AssertTrue(sAfter.sa_handler == TestProcessAskedToStop);
+	sigaction(SIGUSR1, &sBefore, NULL);
+	pthread_sigmask(SIG_SETMASK, &sSignals, &sHeld);
+	AssertTrue(sigismember(&sHeld, SIGUSR2) == 1);
+	AssertTrue(sigismember(&sHeld, SIGUSR1) == 0);
+	aszLines.Kill();
+	aszArguments.Kill();
+}
+#endif // LINUX_GNU
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcess(void)
@@ -805,6 +924,10 @@ void TestProcess(void)
 	TestProcessEnvironment();
 	TestProcessCommandInterpreter();
 	TestProcessGroup();
+#ifdef LINUX_GNU
+	TestProcessLargeParent();
+	TestProcessSignals();
+#endif // LINUX_GNU
 
 	TestStatistics();
 }

@@ -37,13 +37,44 @@ extern char** environ;
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The signals of a program about to be run: what this process catches put
+// back to what the system does (exec does so too, but one waiting would
+// be caught first), then those this thread had let through let through
+// again.  What is ignored stays ignored, as exec leaves it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ResetSignals(const sigset_t* psSignals)
+{
+	struct sigaction	sAction;
+	int					iSignal;
+
+	for (iSignal = 1; iSignal < NSIG; iSignal++)
+	{
+		if ((sigaction(iSignal, NULL, &sAction) == 0) && (sAction.sa_handler != SIG_IGN) && (sAction.sa_handler != SIG_DFL))
+		{
+			sAction.sa_handler = SIG_DFL;
+			sAction.sa_flags = 0;
+			sigaction(iSignal, &sAction, NULL);
+		}
+	}
+	sigprocmask(SIG_SETMASK, psSignals, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The program writes its output and errors into one pipe this process
 // reads, or into a pipe each if they are captured, and reads its input
 // from /dev/null.  A program that can't be run exits with 127, as a
 // shell's does.  Given a group of its own it leads a process group of
-// its own, set in both processes so neither waits for the other.  A
-// session of its own is made in the program only, and makes it such a
-// leader too (made one before by this process, it couldn't).
+// its own; a session of its own makes it such a leader too.
+//
+// Started with vfork, not fork: fork copies this process's page tables,
+// which for an IDE holding gigabytes takes longer than compiling a small
+// file, every time.  Until the program is run the child shares this
+// process's memory and the thread that called vfork waits for it, so it
+// writes nothing but its own variables and takes no signals: one caught
+// there would run this process's handler on this process's memory.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments, const char* szWorkingDirectory, bool bCapture)
@@ -63,15 +94,19 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	bool			bOwnSession;
 	bool			bEndsWithThis;
 	pid_t			iThis;
+	sigset_t		sAllSignals;
+	sigset_t		sSignals;
 
-	if (pipe(aiPipe) != 0)
+	//Closed in every program run, this one's ends but for the copies dup2 makes: programs run side by side don't hold
+	//each other's pipes.
+	if (pipe2(aiPipe, O_CLOEXEC) != 0)
 	{
 		gcLogger.Error2(__METHOD__, "pipe failed [", LinuxErrorCodeToString(errno), "].", NULL);
 		return false;
 	}
 	aiErrors[0] = -1;
 	aiErrors[1] = -1;
-	if (bCapture && (pipe(aiErrors) != 0))
+	if (bCapture && (pipe2(aiErrors, O_CLOEXEC) != 0))
 	{
 		gcLogger.Error2(__METHOD__, "pipe failed [", LinuxErrorCodeToString(errno), "].", NULL);
 		close(aiPipe[0]);
@@ -116,7 +151,9 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	bOwnSession = mbOwnSession;
 	bEndsWithThis = mbEndsWithThis;
 	iThis = getpid();
-	iProcess = fork();
+	sigfillset(&sAllSignals);
+	pthread_sigmask(SIG_SETMASK, &sAllSignals, &sSignals);
+	iProcess = vfork();
 	if (iProcess == 0)
 	{
 		//The program: only what async signal safe calls can do until exec.
@@ -145,21 +182,15 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 		}
 		dup2(aiPipe[1], 1);
 		dup2(bCapture ? aiErrors[1] : aiPipe[1], 2);
-		close(aiPipe[0]);
-		close(aiPipe[1]);
-		if (bCapture)
-		{
-			close(aiErrors[0]);
-			close(aiErrors[1]);
-		}
 		if (szWorkingDirectory && (chdir(szWorkingDirectory) != 0))
 		{
 			_exit(127);
 		}
-		environ = aszEnvironment;
-		execvp(szExecutable, aszArguments);
+		ResetSignals(&sSignals);
+		execvpe(szExecutable, aszArguments, aszEnvironment);
 		_exit(127);
 	}
+	pthread_sigmask(SIG_SETMASK, &sSignals, NULL);
 	cEnvironment.Kill();
 	cArguments.Kill();
 	close(aiPipe[1]);
@@ -169,7 +200,7 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	}
 	if (iProcess < 0)
 	{
-		gcLogger.Error2(__METHOD__, "fork failed [", LinuxErrorCodeToString(errno), "].", NULL);
+		gcLogger.Error2(__METHOD__, "vfork failed [", LinuxErrorCodeToString(errno), "].", NULL);
 		close(aiPipe[0]);
 		if (bCapture)
 		{
@@ -182,10 +213,6 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	mpvGroup = NULL;
 	if (bOwnGroup)
 	{
-		if (!bOwnSession)
-		{
-			setpgid(iProcess, iProcess);
-		}
 		mpvGroup = (void*)(size_t)iProcess;
 	}
 	fcntl(aiPipe[0], F_SETFL, fcntl(aiPipe[0], F_GETFL) | O_NONBLOCK);
@@ -280,9 +307,8 @@ void CProcess::TerminateProcess(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // SIGTERM to the group: make deletes the target it was making, the gcc
-// driver its output.  A program that hasn't made its session yet has
-// started nothing, and is asked by itself.  False once the program has
-// been reaped (its group's id could be another's).
+// driver its output.  False once the program has been reaped (its group's
+// id could be another's).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::AskGroupToStop(void)
@@ -291,24 +317,20 @@ bool CProcess::AskGroupToStop(void)
 	{
 		return false;
 	}
-	return (kill(-(pid_t)(size_t)mpvGroup, SIGTERM) == 0) || (kill((pid_t)(size_t)mpvProcess, SIGTERM) == 0);
+	return kill(-(pid_t)(size_t)mpvGroup, SIGTERM) == 0;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// SIGKILL to the group, while the program isn't reaped, or to the program
-// alone if it hasn't made its session yet.
+// SIGKILL to the group, while the program isn't reaped.
 //
 //////////////////////////////////////////////////////////////////////////
 void CProcess::StopGroup(void)
 {
 	if (mpvProcess && mpvGroup)
 	{
-		if (kill(-(pid_t)(size_t)mpvGroup, SIGKILL) != 0)
-		{
-			kill((pid_t)(size_t)mpvProcess, SIGKILL);
-		}
+		kill(-(pid_t)(size_t)mpvGroup, SIGKILL);
 	}
 }
 
