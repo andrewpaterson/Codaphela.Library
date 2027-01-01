@@ -114,6 +114,7 @@ bool CPersonHomes::MoveTo(uint16 uiHousehold, uint16 uiDwelling)
 	mpcWorld->Settle(uiHousehold);
 	BringBabies(uiHousehold);
 	mpcWorld->LearnWays(uiHousehold);
+	mpcWorld->GetGangs()->HasMoved(uiHousehold);
 	return true;
 }
 
@@ -373,6 +374,7 @@ void CPersonHomes::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	mpcWorld->Settle(uiTo);
 	BringBabies(uiTo);
 	mpcWorld->LearnWays(uiTo);
+	mpcWorld->GetGangs()->HasMoved(uiTo);
 	if (psFrom->uiPeople != 0)
 	{
 		mpcWorld->LearnWays(uiFrom);

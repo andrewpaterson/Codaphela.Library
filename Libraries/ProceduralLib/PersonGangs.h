@@ -78,6 +78,8 @@ public:
 	uint32			GetStanding(uint16 uiWho);
 	uint16			FindRecruit(uint8 uiGang);
 	virtual bool	MayJoin(uint16 uiWho, uint8 uiGang);
+	virtual bool	MayStay(uint16 uiWho, uint8 uiGang);
+	void			HasMoved(uint16 uiHousehold);
 	int32			GetWage(uint8 uiGang);
 	void			PutIn(uint16 uiWho, uint8 uiGang);
 	void			Pass(void);
