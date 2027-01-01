@@ -381,6 +381,8 @@ public:
 	virtual void		EatSent(uint16 uiWho);
 	virtual void		SatAlong(uint16 uiWho);
 	virtual bool		Collect(uint16 uiWho);
+	virtual bool		HasBinNear(uint16 uiWho);
+	virtual void		Throw(uint16 uiWho);
 	virtual void		Unload(uint16 uiWho);
 	virtual uint8		GetShoppingMost(uint16 uiWho);
 	bool				IsMore(uint16 uiWho) override;

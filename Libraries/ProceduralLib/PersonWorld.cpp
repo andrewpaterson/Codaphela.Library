@@ -1099,6 +1099,7 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_Table:
 	case PAT_Plaything:
 	case PAT_NextPlant:
+	case PAT_LitterBin:
 	case PAT_NearPost:
 	case PAT_SeatNear:
 	case PAT_Phone:
@@ -1232,6 +1233,15 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return true;
 	case PAC_Unload:
 		Unload(uiWho);
+		return true;
+	case PAC_Wrapping:
+		if (HasBinNear(uiWho))
+		{
+			mpItems->AddCarried(PIT_Rubbish, 0, uiWho);
+		}
+		return true;
+	case PAC_Throw:
+		Throw(uiWho);
 		return true;
 	case PAC_Collect:
 		return Collect(uiWho);
@@ -1539,6 +1549,28 @@ void CPersonWorld::Unload(uint16 uiWho)
 	if (uiItem != ITEM_NONE)
 	{
 		mpItems->Remove(uiItem);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What they have for the bin is gone from their hands.  A town says where it goes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::HasBinNear(uint16 uiWho) { return false; }
+void CPersonWorld::Throw(uint16 uiWho)
+{
+	uint32	uiItem;
+	uint32	uiNext;
+
+	for (uiItem = mpItems->GetFirstCarried(uiWho); uiItem != ITEM_NONE; uiItem = uiNext)
+	{
+		uiNext = mpItems->GetNext(uiItem);
+		if ((mpItems->GetKind(uiItem) == PIT_Rubbish) || (mpItems->GetKind(uiItem) == PIT_Sack))
+		{
+			mpItems->Remove(uiItem);
+		}
 	}
 }
 

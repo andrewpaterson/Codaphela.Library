@@ -295,6 +295,8 @@ enum EPersonAct
 	PAC_EatenSent,			//It has filled them.
 	PAC_SatAlong,			//They've sat down with whoever they're out with (CPersonWorld::SatAlong).
 	PAC_BeginGame,			//With whoever's there for the same.  False if nobody is.
+	PAC_Wrapping,			//What they ate out of is in their hands, if there's a bin near for it.
+	PAC_Throw,				//What they have for the bin's in it (CPersonWorld::Throw).
 	PAC_Own = CAC_Own + 128,
 };
 
@@ -362,6 +364,7 @@ enum EPersonAt
 	PAT_NearPost,		//Somewhere to stand near where they wait to be sent for, another each time,
 	PAT_SeatNear,		//and somewhere to sit there, or where they are if there's nowhere.
 	PAT_Trolley,		//Where a shop has its trolleys.  If it has none, by its goods, or where they are once they've paid.
+	PAT_LitterBin,		//The nearest bin that has room, or where they are if there's none near.
 	PAT_Own = CAT_Own + 64,
 };
 
