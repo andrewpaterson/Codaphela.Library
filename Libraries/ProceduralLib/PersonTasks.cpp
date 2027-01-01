@@ -1565,6 +1565,13 @@ static const STaskStep gasPersonRemember[] =
 };
 
 
+static const STaskStep gasPersonLiftWeights[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LAST,	20 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",								TASK_STEPS(gasPersonEatAtHome),			FOR_ALL,			0 },
@@ -1723,6 +1730,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "gardening",									TASK_STEPS(gasPersonGarden),			FOR_TEENS_UP,		TL_OUTDOORS },
 	{ "keeping a park",								TASK_STEPS(gasPersonKeepPark),			FOR_ALL,			TL_OUTDOORS | TL_WORK },
 	{ "collecting rubbish with a driver",			TASK_STEPS(gasPersonCollectWith),		FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER },
+	{ "lifting weights",							TASK_STEPS(gasPersonLiftWeights),		FOR_TEENS_UP,		0 },
 };
 
 

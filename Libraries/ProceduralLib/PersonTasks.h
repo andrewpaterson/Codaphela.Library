@@ -199,6 +199,7 @@ enum EPersonTask
 	PTA_Garden,			//They see to flowers, planters and hedges near home, for the pleasure of it,
 	PTA_KeepPark,		//or for a wage, round their post.
 	PTA_CollectWith,	//As PTA_Collect, by a second one who goes along with whoever drives.
+	PTA_LiftWeights,	//Sitting on a bench, at home.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
