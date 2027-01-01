@@ -80,8 +80,9 @@ is under way, so that it can be shown.
 ## The world
 
 [`CBehaviourWorld`] is what those who decide share and what they ask about where they are. It has the clock, the items,
-the offers, where everyone is, and the one source of chance, so the same world always goes the same way. When it's saved
-chance begins again from a number that's saved with it, both there and in whatever reads it.
+the offers, where everyone is, and the one source of chance, so the same world always goes the same way. How far chance
+has got is saved with it ([`CRandom::Write`]): saving changes nothing in the world that's saved, and one that's read has
+the same chance from then on.
 
 What a world points to is read after the world itself. A world of people that has been read is therefore told to go on
 ([`CPersonWorld::GoOn`]), which works out what isn't saved from its households and its items.

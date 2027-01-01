@@ -192,12 +192,13 @@ static void TestBehaviourChooserCan(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The clock, and chance that goes the same way again from a saved world.
+// The clock, and chance that goes the same way from a saved world as in the one that was saved, and as if it never had been.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestBehaviourWorldSaved(void)
 {
 	Ptr<CBehaviourTestWorld>	pWorld;
+	Ptr<CBehaviourTestWorld>	pUnsaved;
 	int16						aiThrows[20];
 	uint32						uiDaySeed;
 	int							i;
@@ -220,15 +221,19 @@ static void TestBehaviourWorldSaved(void)
 	pWorld->SetPlace(5, StreetPlace(31));
 	pWorld->AddOffer(TT_Watch, TN_Fun, 9, 12, 1);
 	uiDaySeed = pWorld->GetDaySeed(3);
+	pUnsaved = OPMalloc<CBehaviourTestWorld>();
 	for (i = 0; i < 50; i++)
 	{
 		pWorld->Random(0, 99);
+		pUnsaved->Random(0, 99);
 	}
 	WriteBehaviourFile(pWorld);
 	for (i = 0; i < 20; i++)
 	{
 		aiThrows[i] = pWorld->Random(-1000, 1000);
+		AssertInt(aiThrows[i], pUnsaved->Random(-1000, 1000));
 	}
+	pUnsaved = NULL;
 	pWorld = NULL;
 	RestartObjects();
 

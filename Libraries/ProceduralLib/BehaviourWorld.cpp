@@ -79,18 +79,14 @@ void CBehaviourWorld::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Chance begins again from a number that's saved, here as in whatever reads
-// it, so both go on the same way.
+// Saving changes nothing here, and whatever reads it has the same chance from
+// then on.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBehaviourWorld::Save(CObjectWriter* pcFile)
 {
-	uint32	uiSeed;
-
-	uiSeed = ((uint32)(uint16)mcRandom.Next(0, 0x7fff) << 16) | (uint32)(uint16)mcRandom.Next(0, 0x7fff);
-	mcRandom.Init(uiSeed);
 	ReturnOnFalse(masPlaces.Write(pcFile));
-	return pcFile->WriteInt32(uiSeed);
+	return mcRandom.Write(pcFile);
 }
 
 
@@ -101,13 +97,9 @@ bool CBehaviourWorld::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CBehaviourWorld::Load(CObjectReader* pcFile)
 {
-	uint32	uiSeed;
-
 	memset(masChances, 0, sizeof(masChances));
 	ReturnOnFalse(masPlaces.Read(pcFile));
-	ReturnOnFalse(pcFile->ReadInt32(&uiSeed));
-	mcRandom.Init(uiSeed);
-	return true;
+	return mcRandom.Read(pcFile);
 }
 
 
