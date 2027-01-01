@@ -107,6 +107,7 @@ static void TestMovingIn(void)
 	AssertInt(1, pWorld->GetCouples()->GetMoveTo(5));
 	iMoney = pWorld->GetHouseholdOf(4)->iMoney + pWorld->GetHouseholdOf(5)->iMoney;
 	AssertTrue(pWorld->GetCouples()->MoveIn(5));
+	AssertInt(1 << 3, (int32)pWorld->muiLeft);
 	AssertInt(iMoney, pWorld->GetHouseholdOf(4)->iMoney);
 	AssertInt(40, pWorld->GetHouseholdOf(4)->uiDebt);
 	AssertInt(pWorld->GetPerson(4)->uiHousehold, pWorld->GetPerson(5)->uiHousehold);
@@ -129,6 +130,7 @@ static void TestMovingIn(void)
 	AssertSize(0, pWorld->GetCouples()->NumMoves());
 	AssertInt(5, pWorld->GetHouseholdOf(4)->uiDwelling);
 	AssertInt(5, pWorld->GetHouseholdOf(5)->uiDwelling);
+	AssertInt((1 << 1) | (1 << 3), (int32)pWorld->muiLeft);
 	AssertInt(CU_Together, pWorld->GetCouples()->Find(4)->uiState);
 	AssertInt(BEHAVIOUR_NONE, pWorld->GetCouples()->Find(4)->uiOwner);
 	AssertTrue(pWorld->GetMinutes(4, PTA_MoveHome) + pWorld->GetMinutes(5, PTA_MoveHome) > 0);

@@ -59,6 +59,7 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	muiHears = BEHAVIOUR_NONE;
 	muiMadeSafe = 0;
 	muiChanges = 0;
+	muiLeft = 0;
 	muiStop = BEHAVIOUR_NONE;
 	miMore = 0;
 	muiDelivered = 0;
@@ -219,6 +220,7 @@ void CPersonTestWorld::Class(void)
 	U_UInt16(muiHears);
 	U_UInt16(muiMadeSafe);
 	U_UInt16(muiChanges);
+	U_UInt32(muiLeft);
 	U_UInt16(muiCarHousehold);
 	U_UInt16(muiCarCost);
 	U_Bool(mbCarWanted);
@@ -591,6 +593,7 @@ uint8 CPersonTestBurglaries::FindWayIn(SCrime*) { return ((CPersonTestWorld*)mpc
 uint16 CPersonTestBurglaries::FindWhoHears(SCrime*) { return ((CPersonTestWorld*)mpcWorld)->muiHears; }
 void CPersonTestBurglaries::MakeSafe(uint16, uint16) { ((CPersonTestWorld*)mpcWorld)->muiMadeSafe++; }
 void CPersonTestBelongings::Changed(uint16 uiHousehold) { ((CPersonTestWorld*)mpcWorld)->muiChanges++; }
+void CPersonTestBelongings::HomeLeft(uint16 uiDwelling) { ((CPersonTestWorld*)mpcWorld)->muiLeft |= (uint32)1 << uiDwelling; }
 
 
 //////////////////////////////////////////////////////////////////////////

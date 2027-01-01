@@ -91,6 +91,7 @@ public:
 	uint32	FindShelf(SPlace sPlace) override;
 	uint32	FindShelfOf(uint16 uiShop) override;
 	void	Changed(uint16 uiHousehold) override;
+	void	HomeLeft(uint16 uiDwelling) override;
 };
 
 
@@ -128,6 +129,7 @@ public:
 	uint16	muiHomeWidth;						//Minutes from each home to the next, as they're found by who looks for one.
 	uint32	muiShelf;							//Of the shop, or ITEM_NONE.
 	uint16	muiChanges;							//How often anybody's things at home have.
+	uint32	muiLeft;							//The homes that have been, a bit for each.
 	uint16	muiStop;							//How far along the street the next thing's delivered to, or BEHAVIOUR_NONE.
 	uint16	muiDelivered;						//How many things have been.
 	int32	miMore;								//How many more places whoever's out goes to after the first.

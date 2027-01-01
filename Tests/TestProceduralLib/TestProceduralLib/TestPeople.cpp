@@ -479,6 +479,7 @@ static void TestPersonLeaving(void)
 {
 	Ptr<CPersonTestWorld>	pWorld;
 	uint16					uiHousehold;
+	uint16					uiLeft;
 
 	pWorld = MakePersonTestWorld(3);
 	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
@@ -509,6 +510,12 @@ static void TestPersonLeaving(void)
 	pWorld->GetHomes()->Repay(uiHousehold);
 	AssertInt(5000, pWorld->GetHouseholdOf(4)->iMoney);
 	AssertInt(PTI_Owes, pWorld->GetTies()->Find(4, 5)->uiKind);
+
+	uiLeft = pWorld->GetHouseholdOf(4)->uiDwelling;		//They live alone.
+	AssertInt(0, (int32)pWorld->muiLeft);
+	pWorld->GetEstate()->Forget(4);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetDwelling(uiLeft)->uiHousehold);
+	AssertInt(1 << uiLeft, (int32)pWorld->muiLeft);
 	ORoot()->RemoveAll();
 }
 
