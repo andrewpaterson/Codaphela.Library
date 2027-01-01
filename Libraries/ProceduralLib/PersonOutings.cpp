@@ -22,6 +22,7 @@
 // ** ------------------------------------------------------------------------
 //
 //////////////////////////////////////////////////////////////////////////
+#include "BaseLib/HashOf.h"
 #include "PersonWorld.h"
 
 
@@ -58,6 +59,10 @@
 #define FETCH_CAR_STRENGTH	74		//Of getting their own back from where it was left.
 #define CAR_ON_WAY			85		//With the car, or with the money for one.
 #define TIE_NEW				12
+
+
+//What's played for money, one as often as another.
+static const uint16	gauiGambles[] = {PTA_PlayCards, PTA_PlayCards, PTA_PlayRoulette, PTA_PlayBandit};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -117,8 +122,8 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A smoke by the door of where they live, a drink at a bar once a day, cards in a
-// back room every other one, a prayer at a shrine now and then, and once in a while
+// A smoke by the door of where they live, a drink at a bar once a day, cards or
+// another game in a back room every other one, a prayer at a shrine now and then, and once in a while
 // a haircut.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -126,6 +131,7 @@ void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
 {
 	SPerson*	psPerson;
 	SWant		sWant;
+	uint16		uiGame;
 
 	psPerson = GetPerson(uiWho);
 	if (((psPerson->uiHabits & HABIT_SMOKES) != 0) && IsMinutePast(muiNow, (uint16)(psPerson->uiSmoked + SMOKE_EACH)) && IsHome(uiWho) && !IsNight(uiWho))
@@ -143,7 +149,11 @@ void CPersonWorld::FindHabit(uint16 uiWho, SWant* psWant)
 	}
 	if (((psPerson->uiHabits & (HABIT_GAMBLES | HABIT_GAMBLED)) == HABIT_GAMBLES) && (((muiDay + uiWho) & 1) == 0))
 	{
-		WantOffer(uiWho, PTA_PlayCards, GAMBLE_STRENGTH, BL_Need, CN_Fun, psWant);
+		uiGame = gauiGambles[HashMix32(muiDay * 769 + uiWho) % (sizeof(gauiGambles) / sizeof(uint16))];
+		if (!WantOffer(uiWho, uiGame, GAMBLE_STRENGTH, BL_Need, CN_Fun, psWant) && (uiGame != PTA_PlayCards))
+		{
+			WantOffer(uiWho, PTA_PlayCards, GAMBLE_STRENGTH, BL_Need, CN_Fun, psWant);
+		}
 	}
 	GetHobbies()->FindWant(uiWho, psWant);
 	if (((psPerson->uiHabits & (HABIT_PRAYS | HABIT_PRAYED)) == HABIT_PRAYS) && ((uint16)(muiDay + uiWho) % PRAY_DAYS == 0))

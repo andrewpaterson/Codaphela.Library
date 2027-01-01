@@ -202,6 +202,10 @@ enum EPersonTask
 	PTA_LiftWeights,	//Sitting on a bench, at home.
 	PTA_Picnic,			//At a table out of doors, with what they bring from home, by whoever asks the others along.
 	PTA_JoinPicnic,
+	PTA_PlayPool,
+	PTA_PlayPinball,	//Where there's drink sold, by grown-ups.
+	PTA_PlayRoulette,	//For a stake, as PTA_PlayCards,
+	PTA_PlayBandit,		//and so's this.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,

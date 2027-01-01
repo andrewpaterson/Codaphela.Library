@@ -894,6 +894,82 @@ static void TestPersonShifts(void)
 // What people do in a town's shops: a drink with somebody, cards, a bath, a medic when they're ill.
 //
 //////////////////////////////////////////////////////////////////////////
+//
+// Over some days a gambler plays all there is to play for money, and only what they know of.  A game's played to its end, and its stake's lost or
+// won twice over.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonGambles(void)
+{
+	static const uint16		auiGames[] = {PTA_PlayCards, PTA_PlayRoulette, PTA_PlayBandit, PTA_PlayPool, PTA_PlayPinball};
+	Ptr<CPersonTestWorld>	pWorld;
+	SWant					sWant;
+	uint32					auiOffers[5];
+	int32					aiWanted[5];
+	int32					iMoney;
+	int32					iCosts;
+	uint16					uiDay;
+	size					ui;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->GetPerson(4)->uiHabits = HABIT_GAMBLES;
+	pWorld->GetPerson(4)->uiDress = PDR_Street;
+	pWorld->GetHouseholdOf(4)->iMoney = 300;
+	auiOffers[0] = pWorld->AddOffer(PTA_PlayCards, TEST_STREET, 48, CN_Fun, 100);
+	for (uiDay = 2; uiDay < 40; uiDay++)
+	{
+		pWorld->SetTime(uiDay, 19 * 60);
+		sWant.Init();
+		pWorld->FindHabit(4, &sWant);
+		AssertTrue((sWant.uiTask == PTA_PlayCards) || (sWant.uiTask == BEHAVIOUR_NONE));
+	}
+	for (ui = 1; ui < 5; ui++)
+	{
+		auiOffers[ui] = pWorld->AddOffer(auiGames[ui], TEST_STREET, 48, CN_Fun, 100);
+	}
+	memset(aiWanted, 0, sizeof(aiWanted));
+	for (uiDay = 2; uiDay < 80; uiDay++)
+	{
+		pWorld->SetTime(uiDay, 19 * 60);
+		sWant.Init();
+		pWorld->FindHabit(4, &sWant);
+		for (ui = 0; ui < 5; ui++)
+		{
+			aiWanted[ui] += (sWant.uiTask == auiGames[ui]) ? 1 : 0;
+		}
+	}
+	AssertTrue(aiWanted[0] > aiWanted[1]);
+	AssertTrue(aiWanted[1] > 2);
+	AssertTrue(aiWanted[2] > 2);
+	AssertInt(0, aiWanted[3]);		//They don't drink.
+
+	for (ui = 1; ui < 5; ui++)
+	{
+		pWorld->GetPerson(4)->uiHabits = HABIT_GAMBLES;
+		iMoney = pWorld->GetHouseholdOf(4)->iMoney;
+		iCosts = (ui < 3) ? TEST_TREAT_PRICE : 0;
+		AssertTrue(BeginTask(&pWorld, 4, auiGames[ui], auiOffers[ui]));
+		AssertTrue(PassUntilDone(&pWorld, 4, 200));
+		AssertTrue((pWorld->GetHouseholdOf(4)->iMoney == iMoney - iCosts) || (pWorld->GetHouseholdOf(4)->iMoney == iMoney + iCosts));
+		AssertInt((ui < 3) ? HABIT_GAMBLED : 0, pWorld->GetPerson(4)->uiHabits & HABIT_GAMBLED);
+	}
+
+	//Pool's for whoever drinks, at some hour of some days.
+	pWorld->GetPerson(4)->uiHabits = HABIT_DRINKS | HABIT_DRANK;
+	for (ui = 0; ui < 40 * 24; ui++)
+	{
+		pWorld->SetTime((uint16)(2 + ui / 24), (uint16)(ui % 24 * 60));
+		sWant.Init();
+		pWorld->FindHabit(4, &sWant);
+		aiWanted[3] += (sWant.uiTask == PTA_PlayPool) ? 1 : 0;
+	}
+	AssertTrue((aiWanted[3] > 3) && (aiWanted[3] < 30));
+	AssertFalse(pWorld->MayTake(2, auiOffers[2]));		//A child.
+	AssertFalse(pWorld->MayTake(2, auiOffers[4]));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 static void TestPersonOutings(void)
 {
 	Ptr<CPersonTestWorld>	pWorld;
@@ -1852,6 +1928,7 @@ void TestPeople(void)
 	TestPostPadding();
 	TestPersonShifts();
 	TestPersonOutings();
+	TestPersonGambles();
 	TestPersonWards();
 	TestPersonNursery();
 	TestNeededAtHome();

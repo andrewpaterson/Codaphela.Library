@@ -62,7 +62,7 @@ public:
 protected:
 	int32		GetWeight(uint16 uiWho, EPersonHobby eHobby);
 	void		Add(uint16 uiWho, uint32 uiChance);
-	bool		IsTimeForMachines(uint16 uiWho);
+	bool		IsHourFor(uint16 uiWho, uint32 uiFor, uint32 uiDays, uint32 uiFrom, uint32 uiUntil);
 };
 
 

@@ -372,6 +372,37 @@ static const STaskStep gasPersonPlayCards[] =
 };
 
 
+static const STaskStep gasPersonPlayPool[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS,	20 },
+	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	4 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	20 },
+};
+
+
+//A few spins of the wheel.
+static const STaskStep gasPersonPlayRoulette[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS,	12 },
+	{ PAC_Mix,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	12 },
+	{ PAC_Cards,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonPlayBandit[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_Pay,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	1 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_MEETS,	15 },
+	{ PAC_Cards,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
 static const STaskStep gasPersonPlayMachine[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1758,6 +1789,10 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "lifting weights",							TASK_STEPS(gasPersonLiftWeights),		FOR_TEENS_UP,		0 },
 	{ "having a picnic",							TASK_STEPS(gasPersonPicnic),			FOR_TEENS_UP,		TL_OUTDOORS },
 	{ "at a picnic",								TASK_STEPS(gasPersonJoinPicnic),		FOR_ALL,			TL_OUTDOORS },
+	{ "playing pool",								TASK_STEPS(gasPersonPlayPool),			FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
+	{ "playing pinball",							TASK_STEPS(gasPersonPlayMachine),		FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
+	{ "at roulette",								TASK_STEPS(gasPersonPlayRoulette),		FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
+	{ "at a one-armed bandit",						TASK_STEPS(gasPersonPlayBandit),		FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
 };
 
 

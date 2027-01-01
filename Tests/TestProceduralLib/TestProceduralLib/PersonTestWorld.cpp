@@ -352,6 +352,8 @@ uint16 CPersonTestWorld::GetPrice(uint32 uiOffer)
 		return TEST_MEAL_PRICE;
 	case PTA_Drink:
 	case PTA_PlayCards:
+	case PTA_PlayRoulette:
+	case PTA_PlayBandit:
 	case PTA_BatheOut:
 		return TEST_TREAT_PRICE;
 	case PTA_SeeMedic:

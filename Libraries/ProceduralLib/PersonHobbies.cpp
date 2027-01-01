@@ -28,6 +28,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MACHINES_DAYS		2		//One day in so many.
 #define MACHINES_FROM		10		//Hours that they'd go between.
 #define MACHINES_UNTIL		22
+#define POOL_DAYS			3		//The same, for pool.
+#define POOL_FROM			15
+#define POOL_UNTIL			24
 
 
 //Who has a hobby: how many of a hundred or so, and how many more of those who are to one side of a scale.
@@ -233,26 +236,34 @@ int16 CPersonHobbies::GetLiking(uint16 uiWho, uint16 uiTask)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An hour of every other day, one of their own.
+// An hour of one day in uiDays, one of their own.  uiFor tells one thing that it's for from another.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPersonHobbies::IsTimeForMachines(uint16 uiWho)
+bool CPersonHobbies::IsHourFor(uint16 uiWho, uint32 uiFor, uint32 uiDays, uint32 uiFrom, uint32 uiUntil)
 {
 	uint32	uiChance;
 
-	uiChance = HashMix32(HashMix32(mpcWorld->GetSeed() * 617 + uiWho) + mpcWorld->GetDay());
-	return (uiChance % MACHINES_DAYS == 0) && (mpcWorld->GetMinuteOfDay() / 60 == (int32)(MACHINES_FROM + (uiChance >> 8) % (MACHINES_UNTIL - MACHINES_FROM)));
+	uiChance = HashMix32(HashMix32(mpcWorld->GetSeed() * uiFor + uiWho) + mpcWorld->GetDay());
+	return (uiChance % uiDays == 0) && (mpcWorld->GetMinuteOfDay() / 60 == (int32)(uiFrom + (uiChance >> 8) % (uiUntil - uiFrom)));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A games hall, for whoever likes the machines.
+// A games hall, for whoever likes the machines, or pinball where they can have a drink with it, and pool for whoever likes a bar.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonHobbies::FindWant(uint16 uiWho, SWant* psWant)
 {
-	if (Has(uiWho, PHB_Arcade) && IsTimeForMachines(uiWho))
+	if (((mpcWorld->GetPerson(uiWho)->uiHabits & HABIT_DRINKS) != 0) && IsHourFor(uiWho, 1283, POOL_DAYS, POOL_FROM, POOL_UNTIL))
+	{
+		mpcWorld->WantOffer(uiWho, PTA_PlayPool, MACHINES_STRENGTH, BL_Need, CN_Fun, psWant);
+	}
+	if (!Has(uiWho, PHB_Arcade) || !IsHourFor(uiWho, 617, MACHINES_DAYS, MACHINES_FROM, MACHINES_UNTIL))
+	{
+		return;
+	}
+	if (((mpcWorld->GetDay() + uiWho) % 4 != 0) || !IsTaskForAge(PTA_PlayPinball, mpcWorld->GetCreature(uiWho)->uiAge) || !mpcWorld->WantOffer(uiWho, PTA_PlayPinball, MACHINES_STRENGTH, BL_Need, CN_Fun, psWant))
 	{
 		mpcWorld->WantOffer(uiWho, PTA_PlayMachine, MACHINES_STRENGTH, BL_Need, CN_Fun, psWant);
 	}
