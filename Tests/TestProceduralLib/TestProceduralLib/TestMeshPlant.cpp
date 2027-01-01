@@ -10,7 +10,7 @@
 #include "MeshMeasures.h"
 
 
-#define TEST_MESH_PLANT_KINDS	26
+#define TEST_MESH_PLANT_KINDS	28
 #define TEST_MESH_PLANT_HYDRANGEA	11
 #define TEST_MESH_PLANT_NEAR	0.15f	//How far from what they were, as a share, a kind's measures may be.
 
@@ -110,6 +110,8 @@ void TestMeshPlantKinds(void)
 		{ 0.07f, 0.30f, 7200, 48000, 0, 0.0 },  //Kentucky bluegrass.
 		{ 0.22f, 0.34f, 15080, 29120, 15600, 0.0 },  //Bermuda grass.
 		{ 0.15f, 0.36f, 5700, 14400, 0, 0.0 },  //St Augustine grass.
+		{ 1.70f, 0.54f, 106, 240, 0, 0.0 },  //Rubber plant.
+		{ 0.36f, 0.82f, 0, 4678, 0, 0.0 },  //Boston fern.
 	};
 	Ptr<CMeshPlant>	pPlant;
 	STestMeshPlant	sMeasure;

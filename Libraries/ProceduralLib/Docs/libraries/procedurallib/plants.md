@@ -53,7 +53,7 @@ left out, as there'd be too many faces, has no stalk.
 
 ## Kinds
 
-The generator's presets are 26 kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. 22 of them
+The generator's presets are 28 kinds ([`PlantKinds.h`]), each an [`SPlantSpecies`] as a tree's species is. 24 of them
 are species, with a Latin name, a habitat and a height. The grass, the fern, the leafy plant and the palm are general
 ones and have none of them. They were set by looking at the plants they make, the species beside photographs. With seed
 1, the faces counted once and not for a leaf's other side:
@@ -86,6 +86,8 @@ ones and have none of them. They were set by looking at the plants they make, th
 | Kentucky bluegrass | 0.07 | 0.3 | 55,200 |
 | Bermuda grass | 0.22 | 0.34 | 59,800 |
 | St Augustine grass | 0.15 | 0.36 | 20,100 |
+| Rubber plant | 1.7 | 0.54 | 346 |
+| Boston fern | 0.36 | 0.82 | 4,678 |
 
 The species' habitats and heights, as [the trees'](wood.md#species) are. The wheat's and the foxglove's heights are from
 the Royal Horticultural Society, the maize's from dimensions.com, and the daisy's and the St Augustine grass's are
@@ -115,6 +117,10 @@ estimates. A lawn grass's is of a lawn that's kept short:
 | Kentucky bluegrass | *Poa pratensis* | 0.09 m | Europe, north Asia and the mountains of north-west Africa | Cool and moist | Meadows and lawns, on fertile soil that drains well |
 | Bermuda grass | *Cynodon dactylon* | 0.15 m | Europe, Africa, Asia and Australia | Warm to tropical, in full sun, and brown in a cold or dry season | Lawns and bare ground, with roots to 2 m for a drought |
 | St Augustine grass | *Stenotaphrum secundatum* | 0.15 m | Both sides of the Atlantic Ocean | Tropical to subtropical | Most soils, from acid to limy, and warm lawns |
+| Rubber plant | *Ficus elastica* | 30 m | Nepal to south-west China, Java and Sumatra | Wet tropical, and it bears shade while it's young | Rainforest, often in the fork of another tree at first |
+| Boston fern | *Nephrolepis exaltata* | 0.9 m | Florida, the West Indies and Mexico to South America | Tropical to subtropical and humid, in part shade | Damp forests and swamps, on the ground or on a trunk |
+
+The rubber plant is a young one, as it's kept in a pot, though its height is a grown tree's.
 
 A grass with a plume has its blades round the foot of each stem and many small flowers up its end, without stalks. A
 hydrangea's ball is many small flowers on stalks of one length. A lawn grass is a round patch, with as many short

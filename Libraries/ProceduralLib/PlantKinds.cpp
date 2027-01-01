@@ -762,6 +762,53 @@ static const SGeneratorValue gasStAugustineGrassShape[] =
 	{ MPS_LeafRows,			5.0 },
 };
 
+//One upright stem that's never branched, as one in a pot is, with large oval leaves all the way up it.
+static const SGeneratorValue gasRubberPlantShape[] =
+{
+	{ MPS_Size,				1.6 },
+	{ MPS_Stems,			1.0 },
+	{ MPS_Height,			0.85 },
+	{ MPS_Thickness,		0.014 },
+	{ MPS_Lean,				3.0 },
+	{ MPS_Bend,				5.0 },
+	{ MPS_Steps,			8.0 },
+	{ MPS_Sides,			6.0 },
+	{ MPS_Leaves,			15.0 },
+	{ MPS_LeafSize,			0.3 },
+	{ MPS_LeafAngle,		80.0 },
+	{ MPS_TopAngle,			18.0 },
+	{ MPS_TopSize,			0.75 },
+	{ MPS_LeavesFrom,		0.14 },
+	{ MPS_LeafDroop,		0.15 },
+	{ MPS_LeafWidth,		0.48 },
+	{ MPS_LeafWidest,		0.48 },
+	{ MPS_LeafPoint,		0.9 },
+	{ MPS_LeafFold,			18.0 },
+	{ MPS_LeafCurl,			28.0 },
+	{ MPS_LeafRows,			5.0 },
+};
+
+//Many long narrow fronds from one point, which arch over until their ends hang.
+static const SGeneratorValue gasBostonFernShape[] =
+{
+	{ MPS_Size,				0.9 },
+	{ MPS_Stems,			1.0 },
+	{ MPS_Height,			0.0 },
+	{ MPS_Lean,				0.0 },
+	{ MPS_Leaves,			44.0 },
+	{ MPS_LeafSize,			0.9 },
+	{ MPS_LeafAngle,		66.0 },
+	{ MPS_TopAngle,			8.0 },
+	{ MPS_TopSize,			0.8 },
+	{ MPS_LeafDroop,		0.0 },
+	{ MPS_LeafWidth,		0.2 },
+	{ MPS_LeafWidest,		0.4 },
+	{ MPS_LeafPoint,		0.7 },
+	{ MPS_Leaflets,			24.0 },
+	{ MPS_LeafFold,			8.0 },
+	{ MPS_LeafCurl,			95.0 },
+};
+
 
 //What the barks are like that several have, and then those that only one has.
 static const SSolidBarkForm	gsStalk				= { { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f };  //Plain, a little lighter and darker along it.
@@ -824,6 +871,8 @@ static const SPlantHabitat gsFeatherGrassHabitat = { "Hungary and Slovakia to Mo
 static const SPlantHabitat gsKentuckyBluegrassHabitat = { "Europe, north Asia and the mountains of north-west Africa", "Cool and moist", "Meadows and lawns, on fertile soil that drains well" };
 static const SPlantHabitat gsBermudaGrassHabitat = { "Europe, Africa, Asia and Australia", "Warm to tropical, in full sun, and brown in a cold or dry season", "Lawns and bare ground, with roots to 2 m for a drought" };
 static const SPlantHabitat gsStAugustineGrassHabitat = { "Both sides of the Atlantic Ocean", "Tropical to subtropical", "Most soils, from acid to limy, and warm lawns" };
+static const SPlantHabitat gsRubberPlantHabitat = { "Nepal to south-west China, Java and Sumatra", "Wet tropical, and it bears shade while it's young", "Rainforest, often in the fork of another tree at first" };
+static const SPlantHabitat gsBostonFernHabitat = { "Florida, the West Indies and Mexico to South America", "Tropical to subtropical and humid, in part shade", "Damp forests and swamps, on the ground or on a trunk" };
 
 
 static const SPlantSpecies gasPlantKinds[] =
@@ -957,6 +1006,16 @@ static const SPlantSpecies gasPlantKinds[] =
 		"St Augustine grass", GENERATOR_VALUES(gasStAugustineGrassShape), { 0.35f },
 		{ { 142, 160, 88 }, { 116, 132, 70 }, &gsStalk },
 		{ { 66, 118, 50 }, { 112, 152, 80 }, 0.35f }, NULL, "Stenotaphrum secundatum", &gsStAugustineGrassHabitat, 0.15f,
+	},
+	{
+		"Rubber plant", GENERATOR_VALUES(gasRubberPlantShape), { 0.15f },
+		{ { 124, 108, 82 }, { 92, 78, 60 }, &gsStalk },
+		{ { 36, 84, 44 }, { 120, 148, 84 }, 0.4f }, NULL, "Ficus elastica", &gsRubberPlantHabitat, 30.0f,
+	},
+	{
+		"Boston fern", GENERATOR_VALUES(gasBostonFernShape), { 0.15f },
+		{ { 104, 112, 56 }, { 80, 76, 42 }, &gsShortStalk },
+		{ { 84, 142, 52 }, { 128, 152, 78 }, 0.3f }, NULL, "Nephrolepis exaltata", &gsBostonFernHabitat, 0.9f,
 	},
 };
 
