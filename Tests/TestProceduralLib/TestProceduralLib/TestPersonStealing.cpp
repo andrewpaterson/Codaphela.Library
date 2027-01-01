@@ -1,6 +1,7 @@
 #include <string.h>
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/Logger.h"
+#include "BehaviourFile.h"
 #include "PersonTestWorld.h"
 #include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
@@ -343,6 +344,49 @@ static void TestShopSentences(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever has something at home to sell when it's saved still does once it's read and goes on, though what they have and where they live are read
+// after them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLootSaved(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	uint32					uiWatch;
+	int32					i;
+
+	pWorld = OPNMalloc<CPersonTestWorld>(BEHAVIOUR_FILE_NAME, (uint32)3);
+	ORoot()->Add(pWorld);
+	pWorld->SetTime(1, 15 * 60);
+	uiWatch = ITEM_NONE;
+	for (i = 0; (i < STEAL_THINGS) && (pWorld->GetStealing()->FindLoot(STEAL_THIEF) == ITEM_NONE); i++)
+	{
+		uiWatch = pWorld->GetItems()->AddHeld(PIT_Valuable, STEAL_WATCH, pWorld->GetHouseholdOf(STEAL_THIEF)->uiThings);
+		pWorld->GetStealing()->Add(uiWatch, STEAL_THIEF, STEAL_KEEPER, BEHAVIOUR_NONE);
+		pWorld->GetStealing()->Find(uiWatch)->uiDay = (uint16)(pWorld->GetDay() - STEAL_KEPT_DAYS - i);
+	}
+	AssertTrue(uiWatch != ITEM_NONE);
+	AssertInt((int)uiWatch, (int)pWorld->GetStealing()->FindLoot(STEAL_THIEF));
+	WriteBehaviourFile(pWorld);
+	pWorld = NULL;
+	RestartObjects();
+
+	gcObjects.AddConstructor<CPersonTestWorld>();
+	gcObjects.AddConstructor<CHouseholds>();
+	gcObjects.AddConstructor<CItemStore>();
+	gcObjects.AddConstructor<COfferTable>();
+	gcObjects.AddConstructor<CTieTable>();
+	pWorld = ReadBehaviourFile();
+	pWorld->GoOn();
+	AssertInt((int)uiWatch, (int)pWorld->GetStealing()->FindLoot(STEAL_THIEF));
+	AssertTrue(pWorld->GetCrimes()->IsMarked(STEAL_THIEF, CMK_Loot));
+	AssertFalse(pWorld->GetCrimes()->IsMarked(STEAL_KEEPER, CMK_Loot));
+	pWorld = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -358,6 +402,7 @@ void TestPersonStealing(void)
 	TestSold();
 	TestForgotten();
 	TestShopSentences();
+	TestLootSaved();
 
 	ORoot()->RemoveAll();
 	ObjectsFlush();

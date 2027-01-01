@@ -83,6 +83,9 @@ is under way, so that it can be shown.
 the offers, where everyone is, and the one source of chance, so the same world always goes the same way. When it's saved
 chance begins again from a number that's saved with it, both there and in whatever reads it.
 
+What a world points to is read after the world itself. A world of people that has been read is therefore told to go on
+([`CPersonWorld::GoOn`]), which works out what isn't saved from its households and its items.
+
 Whoever's deciding has a chance of their own ([`CBehaviourWorld::Random`] gives it by itself), which comes from who they
 are, the day and the minute. So it makes no difference who else decides, or in what order, and deciding twice says the
 same.

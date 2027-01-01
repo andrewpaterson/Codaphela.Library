@@ -266,6 +266,7 @@ bool CPersonWorld::Save(CObjectWriter* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its households and its items are read after it, so what's worked out from them waits for GoOn.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPersonWorld::Load(CObjectReader* pcFile)
@@ -273,9 +274,18 @@ bool CPersonWorld::Load(CObjectReader* pcFile)
 	MakeTopics();
 	ReturnOnFalse(CCreatureWorld::Load(pcFile));
 	ReturnOnFalse(ReadTopics(pcFile));
-	ReturnOnFalse(masPeople.Read(pcFile));
+	return masPeople.Read(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From where it was when it was saved, once it and everything that it has are read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::GoOn(void)
+{
 	GetCrimes()->Start();
-	return true;
 }
 
 

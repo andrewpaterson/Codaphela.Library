@@ -1818,6 +1818,7 @@ static void TestPeopleSaved(void)
 	gcObjects.AddConstructor<COfferTable>();
 	gcObjects.AddConstructor<CTieTable>();
 	pWorld = ReadBehaviourFile();
+	pWorld->GoOn();
 	AssertInt(3, pWorld->GetHouseholds()->NumHouseholds());
 	AssertSize(1, pWorld->GetFights()->Num());
 	AssertTrue(pWorld->GetFights()->IsFighting(0) && pWorld->GetFights()->IsFighting(4));

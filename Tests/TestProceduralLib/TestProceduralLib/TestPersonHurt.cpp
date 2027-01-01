@@ -371,6 +371,7 @@ static void TestHurtWeeks(void)
 					gcObjects.AddConstructor<COfferTable>();
 					gcObjects.AddConstructor<CTieTable>();
 					pWorld = ReadBehaviourFile();
+					pWorld->GoOn();
 					for (ui = 0; ui < TEST_DWELLINGS; ui++)
 					{
 						pWorld->mauiLarders[ui] = auiLarders[ui];		//The street's own aren't in the file.

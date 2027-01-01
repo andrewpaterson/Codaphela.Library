@@ -312,6 +312,7 @@ public:
 
 	bool				Save(CObjectWriter* pcFile) override;
 	bool				Load(CObjectReader* pcFile) override;
+	void				GoOn(void);		//After it and everything that it has are read.
 
 	SPerson*			GetPerson(uint16 uiWho);
 	CHouseholds*		GetHouseholds(void);
