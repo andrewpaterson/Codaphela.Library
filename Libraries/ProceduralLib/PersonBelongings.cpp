@@ -220,7 +220,7 @@ bool CPersonBelongings::IsWanted(uint16 uiWho, uint8 uiThing, uint64 uiHas, int3
 {
 	SThingTerms	sTerms;
 
-	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && MayGetHome(uiWho, uiThing, sTerms.uiSize) && IsFor(uiWho, uiThing);
+	return ((uiHas & ((uint64)1 << uiThing)) == 0) && GetTerms(uiThing, &sTerms) && ((int32)sTerms.uiWorth <= iMost) && IsFor(uiWho, uiThing) && MayGetHome(uiWho, uiThing, sTerms.uiSize);
 }
 
 
