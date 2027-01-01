@@ -679,6 +679,20 @@ bool CHouseholds::PayLoan(uint16 uiHousehold)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What they can pay of it at once and have enough left to live on for some weeks.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CHouseholds::GetLoanToPayOff(uint16 uiHousehold)
+{
+	int32	iSpare;
+
+	iSpare = Get(uiHousehold)->iMoney - GetWeeksCost(uiHousehold) * LOAN_WEEKS_KEPT;
+	return (iSpare > 0) ? GetSmaller(Get(uiHousehold)->iLoan, iSpare) : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An empty home of a rung with beds for so many, the first there is from uiFrom
 // on of those with the fewest to spare, so that the bigger ones are left for
 // those who need them.  One that's bought is only for those with iMoney

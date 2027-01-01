@@ -556,6 +556,79 @@ static void TestCashBanked(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first of a household with more than they need to keep pays off some of what was lent for their home, in one hour of one day of the week.
+// Whoever's home is let to them only asks what they'd be lent.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSeeingAboutLoan(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	SHousehold*				psHousehold;
+	SWant					sWant;
+	uint32					uiDesk;
+	uint16					uiWho;
+	uint16					uiHousehold;
+	uint16					uiHour;
+	uint16					uiDay;
+	uint16					uiSecond;
+	int32					iKept;
+	int32					iTimes;
+	int32					iPass;
+
+	pWorld = MakePersonTestWorld(3);
+	uiDesk = pWorld->AddOffer(PTA_SeeAboutLoan, TEST_STREET, 46, NEED_NONE, 0);
+	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
+	psHousehold = pWorld->GetHouseholdOf(4);
+	uiWho = psHousehold->uiFirst;
+	uiSecond = pWorld->GetHouseholds()->GetNext(uiWho);
+	pWorld->GetHouseholds()->SetLoan(uiHousehold, HOME_LOAN_WEEKS * 10);
+	iKept = pWorld->GetHouseholds()->GetWeeksCost(uiHousehold) * LOAN_WEEKS_KEPT;
+	psHousehold->iMoney = iKept;
+	AssertInt(0, pWorld->GetHouseholds()->GetLoanToPayOff(uiHousehold));
+	psHousehold->iMoney = iKept + 45;
+	AssertInt(45, pWorld->GetHouseholds()->GetLoanToPayOff(uiHousehold));
+	psHousehold->iMoney = iKept + 100000;
+	AssertInt(HOME_LOAN_WEEKS * 10, pWorld->GetHouseholds()->GetLoanToPayOff(uiHousehold));
+
+	for (iPass = 0; iPass < 2; iPass++)
+	{
+		iTimes = 0;
+		for (uiDay = 1; uiDay <= 21; uiDay++)
+		{
+			for (uiHour = 8; uiHour < 20; uiHour++)
+			{
+				pWorld->SetTime(uiDay, uiHour * 60);
+				sWant.Init();
+				pWorld->FindLoan(uiWho, &sWant);
+				iTimes += (sWant.uiTask == PTA_SeeAboutLoan) ? 1 : 0;
+				sWant.Init();
+				pWorld->FindLoan(uiSecond, &sWant);
+				AssertInt(BEHAVIOUR_NONE, sWant.uiTask);
+			}
+		}
+		AssertInt((iPass == 0) ? 3 : 1, iTimes);		//Once a week, or in three of them.
+		if (iPass == 0)
+		{
+			psHousehold->iMoney = iKept + 45;
+			AssertTrue(BeginTask(&pWorld, uiWho, PTA_SeeAboutLoan, uiDesk));
+			AssertTrue(PassUntilDone(&pWorld, uiWho, 200));
+			AssertInt(HOME_LOAN_WEEKS * 10 - 45, psHousehold->iLoan);
+			AssertInt(iKept, psHousehold->iMoney);
+			pWorld->GetHouseholds()->SetLoan(uiHousehold, 0);
+			psHousehold->iMoney = pWorld->GetHouseholds()->GetWeeksCost(uiHousehold) * RENT_WEEKS_SAVED;
+		}
+	}
+	iKept = psHousehold->iMoney;
+	AssertTrue(BeginTask(&pWorld, uiWho, PTA_SeeAboutLoan, uiDesk));
+	AssertTrue(PassUntilDone(&pWorld, uiWho, 200));
+	AssertInt(iKept, psHousehold->iMoney);
+	AssertInt(0, psHousehold->iLoan);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A home with next to nothing is given enough for a week's plain food for each who isn't paid, and one that has some put by isn't.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -617,6 +690,7 @@ void TestPersonBelongings(void)
 	TestThingsShared();
 	TestThingsOfOnesOwn();
 	TestCashBanked();
+	TestSeeingAboutLoan();
 	TestFoodMoney();
 	TestCars();
 

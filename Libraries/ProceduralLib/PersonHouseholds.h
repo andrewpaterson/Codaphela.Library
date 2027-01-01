@@ -48,6 +48,7 @@ enum EPersonChore
 #define HOME_INTEREST		15		//Of 100 of what's lent, that's paid besides,
 #define HOME_LOAN_WEEKS		60		//in so many weeks.
 #define LOAN_WEEKS_MISSED	4		//How many weeks they can miss before they have to go.
+#define LOAN_WEEKS_KEPT		6		//How many weeks' cost of their home they keep when they pay off more than they've to.
 #define POCKET_LEAST		10		//With less cash than this on them they take some with them from home,
 #define POCKET_FILLED		25		//up to this,
 #define POCKET_MOST			60		//and with more than this they leave the rest there.
@@ -165,6 +166,7 @@ public:
 	int32		GetWeeksCost(uint16 uiHousehold);
 	void		SetLoan(uint16 uiHousehold, int32 iLoan);
 	bool		PayLoan(uint16 uiHousehold);
+	int32		GetLoanToPayOff(uint16 uiHousehold);
 
 	uint16		FindDwelling(uint8 uiRung, uint8 uiPeople, uint16 uiFrom, int32 iMoney = 0);
 	uint16		FindOnLadder(uint16 uiHousehold, bool bUp);

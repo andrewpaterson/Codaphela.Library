@@ -403,6 +403,31 @@ static const STaskStep gasPersonPlayBandit[] =
 };
 
 
+static const STaskStep gasPersonSeeAboutLoan[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	40 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	12 },
+	{ PAC_PayLoan,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	1 },
+};
+
+
+static const STaskStep gasPersonCarryCash[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_Round,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ TA_Go,	PAT_Counter,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_TakeCash,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	3 },
+	{ TA_Go,	PAT_Vault,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	10,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	10,	0,	4 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL | TS_LAST,	25 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonPlayMachine[] =
 {
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -622,6 +647,8 @@ static const STaskStep gasPersonBank[] =
 {
 	{ TA_Go,	PAT_Wardrobe,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_ARRIVES,	0 },
 	{ PAC_FetchCash,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	2 },
+	{ TA_Go,	PAT_Slip,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	2 },
 	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
 	{ TA_Wait,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	0,	25 },
 	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	2 },
@@ -1793,6 +1820,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "playing pinball",							TASK_STEPS(gasPersonPlayMachine),		FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
 	{ "at roulette",								TASK_STEPS(gasPersonPlayRoulette),		FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
 	{ "at a one-armed bandit",						TASK_STEPS(gasPersonPlayBandit),		FOR_GROWN,			TL_OUTDOORS | TL_SOCIAL },
+	{ "seeing about a loan",						TASK_STEPS(gasPersonSeeAboutLoan),		FOR_GROWN,			TL_OUTDOORS },
+	{ "guarding a bank",							TASK_STEPS(gasPersonCarryCash),			FOR_ALL,			TL_OUTDOORS | TL_WORK },
 };
 
 
@@ -1825,6 +1854,7 @@ bool IsTaskSacred(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_SACRED
 bool IsTaskIdle(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_IDLE) != 0; }
 bool IsTaskAtRest(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_REST) != 0; }
 bool IsDressTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_DRESS) != 0; }
+bool IsRoundsTask(uint16 uiTask) { return (uiTask == PTA_Rounds) || (uiTask == PTA_CarryCash); }
 bool IsWorkTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_WORK) != 0; }
 bool IsDriverTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_DRIVER) != 0; }
 bool IsFareTask(uint16 uiTask) { return (GetLikeOf(uiTask)->uiLike & TL_FARE) != 0; }

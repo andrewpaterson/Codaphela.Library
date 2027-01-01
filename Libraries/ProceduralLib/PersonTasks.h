@@ -206,6 +206,8 @@ enum EPersonTask
 	PTA_PlayPinball,	//Where there's drink sold, by grown-ups.
 	PTA_PlayRoulette,	//For a stake, as PTA_PlayCards,
 	PTA_PlayBandit,		//and so's this.
+	PTA_SeeAboutLoan,	//At a bank: to ask for one for a home, or to pay off more of theirs than they've to.
+	PTA_CarryCash,		//A bank guard's rounds, with what's been paid in to go to the vault.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -259,7 +261,7 @@ enum EPersonAct
 	PAC_PutAway,			//Among what their household owns.
 	PAC_Load,				//A crate, into their arms.
 	PAC_Deliver,			//What's in it is there from now on (CPersonWorld::Deliver).
-	PAC_Unload,				//They've no crate any more.
+	PAC_Unload,				//They've no crate any more, nor a bag of cash.
 	PAC_Lunch,				//Whoever's hungry eats what they brought with them.
 	PAC_PackPicnic,			//In a bag.
 	PAC_EatPicnic,			//It's paid for then, as PAC_Lunch is.
@@ -307,6 +309,8 @@ enum EPersonAct
 	PAC_BeginGame,			//With whoever's there for the same.  False if nobody is.
 	PAC_Wrapping,			//What they ate out of is in their hands, if there's a bin near for it.
 	PAC_Throw,				//What they have for the bin's in it (CPersonWorld::Throw).
+	PAC_TakeCash,			//A bag of it, from a counter.
+	PAC_PayLoan,			//Off what's owed for their home.
 	PAC_Own = CAC_Own + 128,
 };
 
@@ -375,6 +379,9 @@ enum EPersonAt
 	PAT_SeatNear,		//and somewhere to sit there, or where they are if there's nowhere.
 	PAT_Trolley,		//Where a shop has its trolleys.  If it has none, by its goods, or where they are once they've paid.
 	PAT_LitterBin,		//The nearest bin that has room, or where they are if there's none near.
+	PAT_Slip,			//Where they're going, something to write at first.
+	PAT_Counter,		//Where they work, by somebody who serves at one,
+	PAT_Vault,			//and where what's taken there is kept.  They're where they are if there's none of these.
 	PAT_Own = CAT_Own + 64,
 };
 
@@ -391,6 +398,7 @@ enum EPersonItem
 	PIT_Valuable,		//Something that's owned: its state says what, by the town's numbers.
 	PIT_Crate,
 	PIT_MedicBag,
+	PIT_CashBag,		//A bank's.
 	PIT_Own = 32,		//A town's own, its clothes among them.
 };
 
@@ -446,6 +454,7 @@ extern const STaskKind gasPersonTasks[PTA_Num];
 extern const STaskKind gsPersonSeekOut;			//CTA_SeekOut, as people do it: they sit down with them if there's somewhere to.
 
 
+bool	IsRoundsTask(uint16 uiTask);
 bool	IsWorkTask(uint16 uiTask);
 bool	IsDriverTask(uint16 uiTask);
 bool	IsFareTask(uint16 uiTask);

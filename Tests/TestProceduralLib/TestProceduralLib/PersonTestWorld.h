@@ -176,6 +176,7 @@ public:
 	using CPersonWorld::FindCare;
 	using CPersonWorld::FindMoney;
 	using CPersonWorld::FindBank;
+	using CPersonWorld::FindLoan;
 	using CPersonWorld::FindCar;
 	using CPersonWorld::muiDay;
 	using CPersonWorld::Buy;

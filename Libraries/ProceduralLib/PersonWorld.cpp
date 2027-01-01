@@ -567,6 +567,7 @@ void CPersonWorld::FindWant(uint16 uiWho, SWant* psWant)
 	FindCare(uiWho, psWant);
 	FindMoney(uiWho, psWant);
 	FindBank(uiWho, psWant);
+	FindLoan(uiWho, psWant);
 	FindCar(uiWho, psWant);
 	GetCouples()->FindMoving(uiWho, psWant);
 	GetLosing()->FindWant(uiWho, psWant);
@@ -1112,6 +1113,9 @@ bool CPersonWorld::FindAt(uint16 uiWho, uint8 uiAt, const STaskStep* psStep, SSt
 	case PAT_LitterBin:
 	case PAT_NearPost:
 	case PAT_SeatNear:
+	case PAT_Slip:
+	case PAT_Counter:
+	case PAT_Vault:
 	case PAT_Phone:
 		psAt->sPlace = GetPlace(uiWho);
 		return true;
@@ -1238,6 +1242,8 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		return true;
 	case PAC_Load:
 		return Load(uiWho);
+	case PAC_TakeCash:
+		return mpItems->AddCarried(PIT_CashBag, 0, uiWho) != ITEM_NONE;
 	case PAC_Deliver:
 		Deliver(uiWho);
 		return true;
@@ -1305,7 +1311,7 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 		GetHurt()->TakeAway(uiWho);
 		return true;
 	default:
-		if ((psStep->uiAct >= PAC_ServeDrink) && (psStep->uiAct <= PAC_Mix))
+		if (((psStep->uiAct >= PAC_ServeDrink) && (psStep->uiAct <= PAC_Mix)) || (psStep->uiAct == PAC_PayLoan))
 		{
 			return DoOuting(uiWho, psStep, uiOffer);
 		}
@@ -1561,6 +1567,7 @@ void CPersonWorld::Unload(uint16 uiWho)
 
 	uiItem = mpItems->FindCarried(uiWho, PIT_Crate);
 	uiItem = (uiItem != ITEM_NONE) ? uiItem : mpItems->FindCarried(uiWho, PIT_Sack);
+	uiItem = (uiItem != ITEM_NONE) ? uiItem : mpItems->FindCarried(uiWho, PIT_CashBag);
 	if (uiItem != ITEM_NONE)
 	{
 		mpItems->Remove(uiItem);

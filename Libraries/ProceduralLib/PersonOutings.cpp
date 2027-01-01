@@ -51,6 +51,9 @@
 #define BANK_KEENER			300		//by one for each of these at home.
 #define BANK_ON_WAY			85		//With all that money on them.
 #define BANK_FAR			180		//Minutes.  There aren't many.
+#define LOAN_FROM			9		//The hour that the first of them see about a loan,
+#define LOAN_HOURS			6		//and how many hours it is till the last do.
+#define LOAN_ASKED			21		//Days till they ask what they'd be lent again.
 #define DEALER_FAR			240		//Nor car dealers.
 #define SELL_CAR_STRENGTH	71		//Before anything's pawned.
 #define BUY_CAR_STRENGTH	31
@@ -108,7 +111,7 @@ bool CPersonWorld::WantOffer(uint16 uiWho, uint16 uiTask, uint8 uiStrength, EBeh
 		{
 			return false;
 		}
-		uiFar = (uint16)(IsCarTask(uiTask) ? DEALER_FAR : ((uiTask == PTA_Bank) ? BANK_FAR : HABIT_FAR));
+		uiFar = (uint16)(IsCarTask(uiTask) ? DEALER_FAR : (((uiTask == PTA_Bank) || (uiTask == PTA_SeeAboutLoan)) ? BANK_FAR : HABIT_FAR));
 		if (((uiStrength < MONEY_STRENGTH) || IsCarTask(uiTask)) && (GetDistance(uiWho, GetPlace(uiWho), mpOffers->Get(uiOffer)->sPlace) > uiFar))
 		{
 			return false;
@@ -299,6 +302,61 @@ void CPersonWorld::FindBank(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever a household's first is sees a bank about what was lent for their home on one day of the week, if they've more than they live on, and
+// pays off some of it.  Those who've saved as much as they'd need to move up from a home that's let to them go and ask what they'd be lent, now
+// and then.  It's within one hour of the day, so nobody's back home in time to go again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindLoan(uint16 uiWho, SWant* psWant)
+{
+	SHousehold*	psHousehold;
+	uint16		uiHousehold;
+	bool		bGoes;
+
+	uiHousehold = GetPerson(uiWho)->uiHousehold;
+	if ((uiHousehold == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiAge < CAG_Grown) || !IsFreeToGo(uiWho) || (muiMinute / 60 != LOAN_FROM + uiHousehold % LOAN_HOURS))
+	{
+		return;
+	}
+	psHousehold = GetHouseholdOf(uiWho);
+	if ((psHousehold->uiFirst != uiWho) || (psHousehold->uiDwelling == BEHAVIOUR_NONE))
+	{
+		return;
+	}
+	if (psHousehold->iLoan > 0)
+	{
+		bGoes = ((GetDay() + uiHousehold) % DAYS_IN_WEEK == 0) && (mpHouseholds->GetLoanToPayOff(uiHousehold) >= (int32)psHousehold->uiLoanWeek);
+	}
+	else
+	{
+		bGoes = ((GetDay() + uiHousehold) % LOAN_ASKED == 0) && (mpHouseholds->GetDwelling(psHousehold->uiDwelling)->iPrice == 0) && (psHousehold->iMoney >= (int32)mpHouseholds->GetDwelling(psHousehold->uiDwelling)->uiRent * RENT_WEEKS_SAVED);
+	}
+	if (bGoes)
+	{
+		WantOffer(uiWho, PTA_SeeAboutLoan, BANK_STRENGTH, BL_Duty, PDU_Bank, psWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::PayOffLoan(uint16 uiHousehold)
+{
+	int32	iPaid;
+
+	iPaid = mpHouseholds->GetLoanToPayOff(uiHousehold);
+	if ((iPaid > 0) && mpHouseholds->Spend(uiHousehold, iPaid))
+	{
+		mpHouseholds->Get(uiHousehold)->iLoan -= iPaid;
+		MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -iPaid, MW_Bank);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whoever of a household is free takes a car that they can't keep to a dealer, buys one that they need, or fetches theirs once it's been
 // found, one of them at a time.  Once they're on their way they see it through, until it's home.
 //
@@ -430,6 +488,9 @@ bool CPersonWorld::DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffe
 		return true;
 	case PAC_Bank:
 		mpHouseholds->Bank(psPerson->uiHousehold, uiWho);
+		return true;
+	case PAC_PayLoan:
+		PayOffLoan(psPerson->uiHousehold);
 		return true;
 	case PAC_Mix:
 		Mix(uiWho);

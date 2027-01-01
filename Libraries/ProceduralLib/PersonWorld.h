@@ -448,6 +448,8 @@ protected:
 	void				FindCare(uint16 uiWho, SWant* psWant);
 	void				FindMoney(uint16 uiWho, SWant* psWant);
 	void				FindBank(uint16 uiWho, SWant* psWant);
+	void				FindLoan(uint16 uiWho, SWant* psWant);
+	void				PayOffLoan(uint16 uiHousehold);
 	void				FindCar(uint16 uiWho, SWant* psWant);
 	bool				DoOuting(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer);
 	void				WantThing(uint16 uiWho, SWant* psWant);
