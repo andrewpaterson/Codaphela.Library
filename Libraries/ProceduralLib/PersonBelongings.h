@@ -68,6 +68,7 @@ public:
 	virtual bool	IsFor(uint16 uiWho, uint8 uiThing);
 	virtual uint32	FindShelf(SPlace sPlace);
 	virtual void	Changed(uint16 uiHousehold);
+	virtual void	HomeLeft(uint16 uiDwelling);
 	virtual bool	IsBroken(uint32 uiItem);
 	virtual bool	Mend(uint16 uiWho);
 	virtual bool	MayGetHome(uint16 uiWho, uint8 uiThing, uint8 uiSize);

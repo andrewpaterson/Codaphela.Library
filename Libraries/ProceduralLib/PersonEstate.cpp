@@ -354,10 +354,12 @@ void CPersonEstate::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 	uint32		uiItem;
 	uint32		uiNext;
 	int32		iSold;
+	uint16		uiLeft;
 	uint8		uiOut;
 	bool		bOut;
 
 	psHousehold = mpcWorld->GetHouseholds()->Get(uiHousehold);
+	uiLeft = psHousehold->uiDwelling;
 	mpcWorld->GetHomes()->Sell(uiHousehold);
 	mpcWorld->GetPrison()->ForgetLeftHome(uiHousehold);
 	if (uiInto != BEHAVIOUR_NONE)
@@ -365,6 +367,7 @@ void CPersonEstate::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 		mpcWorld->GetBelongings()->AddHolders(uiInto);
 		HandOver(uiHousehold, uiInto, 1);
 		mpcWorld->GetHouseholds()->Close(uiHousehold);
+		mpcWorld->GetBelongings()->HomeLeft(uiLeft);
 		return;
 	}
 	iSold = 0;
@@ -397,9 +400,9 @@ void CPersonEstate::EndHousehold(uint16 uiHousehold, uint16 uiInto)
 	{
 		mpcWorld->MoneyMoved(uiHousehold, BEHAVIOUR_NONE, -psHousehold->iMoney, MW_City);
 	}
-	mpcWorld->GetBelongings()->Changed(uiHousehold);
 	HouseholdEmptied(uiHousehold, BEHAVIOUR_NONE);
 	mpcWorld->GetHouseholds()->Close(uiHousehold);
+	mpcWorld->GetBelongings()->HomeLeft(uiLeft);
 }
 
 

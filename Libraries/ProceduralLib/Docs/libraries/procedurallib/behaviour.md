@@ -492,6 +492,7 @@ A world overrides these for this, and nobody owns anything in one that doesn't:
 * [`CPersonBelongings::IsFor`]: whether somebody would like one, for themself or for their home.
 * [`CPersonBelongings::FindShelf`]: the holder of what's sold at a place.
 * [`CPersonBelongings::Changed`]: something's come or gone at a household's home, which may be seen there.
+* [`CPersonBelongings::HomeLeft`]: nobody lives in a home any more, and nothing of theirs is left there to be seen.
 * [`CPersonEstate::HouseholdEmptied`]: the last of a household has gone to live in another, with whatever else was theirs, such as a car.
 
 ### Couples

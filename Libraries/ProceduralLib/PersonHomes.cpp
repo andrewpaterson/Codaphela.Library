@@ -101,12 +101,15 @@ void CPersonHomes::Sell(uint16 uiHousehold)
 bool CPersonHomes::MoveTo(uint16 uiHousehold, uint16 uiDwelling)
 {
 	uint16	uiWho;
+	uint16	uiLeft;
 
 	if (!Buy(uiHousehold, uiDwelling))
 	{
 		return false;
 	}
+	uiLeft = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiDwelling;
 	mpcWorld->GetHouseholds()->Move(uiHousehold, uiDwelling);
+	mpcWorld->GetBelongings()->HomeLeft(uiLeft);
 	for (uiWho = mpcWorld->GetHouseholds()->Get(uiHousehold)->uiFirst; uiWho != BEHAVIOUR_NONE; uiWho = mpcWorld->GetHouseholds()->GetNext(uiWho))
 	{
 		mpcWorld->GetCreature(uiWho)->uiHome = uiDwelling;
@@ -337,6 +340,7 @@ void CPersonHomes::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	uint16		uiTo;
 	uint16		uiOther;
 	uint16		uiNext;
+	uint16		uiLeft;
 	int32		iSharers;
 
 	uiFrom = mpcWorld->GetPerson(uiWho)->uiHousehold;
@@ -364,7 +368,9 @@ void CPersonHomes::ChangeHousehold(uint16 uiWho, uint16 uiDwelling, bool bChildr
 	if (psFrom->uiPeople == 0)
 	{
 		mpcWorld->GetPrison()->ForgetLeftHome(uiFrom);
+		uiLeft = psFrom->uiDwelling;
 		mpcWorld->GetHouseholds()->Close(uiFrom);
+		mpcWorld->GetBelongings()->HomeLeft(uiLeft);
 	}
 	else
 	{
