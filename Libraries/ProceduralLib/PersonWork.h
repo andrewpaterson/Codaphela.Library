@@ -93,7 +93,7 @@ protected:
 	void			FindMeal(uint16 uiWho, SWant* psWant);
 	bool			IsLunchBrought(uint16 uiWho);
 	bool			WasDue(uint16 uiWho, uint16 uiMinutesAgo);
-	uint16			GetSpare(uint16 uiWho);
+	virtual uint16	GetSpare(uint16 uiWho);
 	bool			IsMealBreak(uint16 uiWho);
 	void			SetHoursFor(uint16 uiWho);
 };
