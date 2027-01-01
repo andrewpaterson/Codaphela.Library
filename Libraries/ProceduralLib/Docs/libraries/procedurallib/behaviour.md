@@ -438,6 +438,8 @@ Some tasks are only begun by a town, which says when ([`EPersonTask`]):
   ([`CPersonWorld::Deliver`]). With no stop they stay at their post. Nobody loses the post while they're out on it. They eat a
   packed lunch at a stop if they're hungry (`PAC_Lunch`), and nobody with a baby takes such a post
   ([`CPersonWork::MayTake`]).
+- `PTA_CollectWith`: the work of a second one on a rubbish truck. They wait until whoever drives it goes, which the town says
+  ([`CPersonWorld::IsEnough`]), go along to where the town says (`PAT_Stop`), empty bins there and wait by the truck again.
 - `PTA_Collect`: the same with rubbish. At each of three stops they take a sack out of the bins ([`CPersonWorld::Collect`])
   to what they drive (`PAT_Vehicle`).
 - `PTA_PatrolFar`: an officer's `PTA_Patrol` by car, of three places farther off that the town picks (`PAT_FarBeat`).

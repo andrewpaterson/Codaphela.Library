@@ -1243,6 +1243,21 @@ static const STaskStep gasPersonCollect[] =
 };
 
 
+static const STaskStep gasPersonCollectWith[] =
+{
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_ClockOn,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_InPockets),	PIT_None,	0,	TIDY_NONE,	TS_LONG | TS_UNTIL,	480 },
+	{ TA_Go,	PAT_Stop,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Collect,	AT_Here,	PERSON_POSE(CPO_Crouching, PAR_Reaching),	PIT_None,	0,	9,	0,	3 },
+	{ TA_Go,	PAT_Vehicle,	PERSON_POSE(CPO_Walking, PAR_Forward),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	9,	0,	2 },
+	{ PAC_Lunch,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_ToHead),	PIT_None,	2,	9,	TS_AGAIN,	1 },
+	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	TS_LAST,	0 },
+	{ PAC_Unload,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+
+
 static const STaskStep gasPersonPatrolFar[] =
 {
 	{ TA_Go,	PAT_Post,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
@@ -1707,6 +1722,7 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "playing in a playground",					TASK_STEPS(gasPersonPlayOn),			FOR_CHILDREN | FOR_TEENS,	TL_OUTDOORS },
 	{ "gardening",									TASK_STEPS(gasPersonGarden),			FOR_TEENS_UP,		TL_OUTDOORS },
 	{ "keeping a park",								TASK_STEPS(gasPersonKeepPark),			FOR_ALL,			TL_OUTDOORS | TL_WORK },
+	{ "collecting rubbish with a driver",			TASK_STEPS(gasPersonCollectWith),		FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER },
 };
 
 

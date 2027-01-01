@@ -198,6 +198,7 @@ enum EPersonTask
 	PTA_PlayOn,			//Something in a playground, and then something else there.
 	PTA_Garden,			//They see to flowers, planters and hedges near home, for the pleasure of it,
 	PTA_KeepPark,		//or for a wage, round their post.
+	PTA_CollectWith,	//As PTA_Collect, by a second one who goes along with whoever drives.
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
