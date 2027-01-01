@@ -403,6 +403,8 @@ enum EPersonItem
 	PIT_Crate,
 	PIT_MedicBag,
 	PIT_CashBag,		//A bank's.
+	PIT_Meal,			//Something that sells them has one left.
+	PIT_Stock,			//What it has left of the first of the things that it sells, in its state.  The others follow it, by the town's numbers.
 	PIT_Own = 32,		//A town's own, its clothes among them.
 };
 
