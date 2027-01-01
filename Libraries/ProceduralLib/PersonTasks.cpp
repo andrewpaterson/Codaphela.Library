@@ -1572,6 +1572,31 @@ static const STaskStep gasPersonLiftWeights[] =
 };
 
 
+//The bag's on the table while they eat.
+static const STaskStep gasPersonPicnic[] =
+{
+	{ TA_Go,	PAT_Larder,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ PAC_PackPicnic,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	0,	4 },
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	10,	0,	0 },
+	{ TA_Use,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_Bag,	0,	10,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG,	25 },
+	{ PAC_EatPicnic,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG,	20 },
+	{ PAC_Wrapping,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Go,	PAT_LitterBin,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	9,	0,	0 },
+	{ PAC_Throw,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Reaching),	PIT_None,	0,	TIDY_NONE,	TS_LAST,	0 },
+	{ TA_Use,	AT_Here,	PERSON_POSE(CPO_Standing, PAR_Forward),	PIT_Bag,	0,	TIDY_NONE,	TS_LAST,	0 },
+};
+static const STaskStep gasPersonJoinPicnic[] =
+{
+	{ TA_Go,	AT_Offer,	PERSON_POSE(CPO_Walking, PAR_Down),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG,	6 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_ToHead),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG,	25 },
+	{ PAC_EatPicnic,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Forward),	PIT_None,	0,	TIDY_NONE,	0,	0 },
+	{ TA_Do,	AT_Offer,	PERSON_POSE(CPO_Sitting, PAR_Down),	PIT_None,	0,	TIDY_NONE,	TS_MEETS | TS_LONG | TS_LAST,	20 },
+};
+
+
 const STaskKind gasPersonTasks[PTA_Num] =
 {
 	{ "eating at home",								TASK_STEPS(gasPersonEatAtHome),			FOR_ALL,			0 },
@@ -1731,6 +1756,8 @@ const STaskKind gasPersonTasks[PTA_Num] =
 	{ "keeping a park",								TASK_STEPS(gasPersonKeepPark),			FOR_ALL,			TL_OUTDOORS | TL_WORK },
 	{ "collecting rubbish with a driver",			TASK_STEPS(gasPersonCollectWith),		FOR_ALL,			TL_OUTDOORS | TL_WORK | TL_DRIVER },
 	{ "lifting weights",							TASK_STEPS(gasPersonLiftWeights),		FOR_TEENS_UP,		0 },
+	{ "having a picnic",							TASK_STEPS(gasPersonPicnic),			FOR_TEENS_UP,		TL_OUTDOORS },
+	{ "at a picnic",								TASK_STEPS(gasPersonJoinPicnic),		FOR_ALL,			TL_OUTDOORS },
 };
 
 

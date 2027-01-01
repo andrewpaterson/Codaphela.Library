@@ -1265,6 +1265,11 @@ bool CPersonWorld::DoAct(uint16 uiWho, const STaskStep* psStep, uint32 uiOffer)
 	case PAC_Lunch:
 		EatLunch(uiWho);
 		return true;
+	case PAC_PackPicnic:
+		return mpItems->AddCarried(PIT_Bag, 0, uiWho) != ITEM_NONE;
+	case PAC_EatPicnic:
+		EatPicnic(uiWho);
+		return true;
 	case PAC_TakeSent:
 		return mpItems->AddCarried(PIT_Food, FOOD_COOKED, uiWho) != ITEM_NONE;
 	case PAC_EatenSent:
@@ -1722,6 +1727,20 @@ void CPersonWorld::MoneyMoved(uint16, uint16, int32, EMoneyWith)
 void CPersonWorld::EatLunch(uint16 uiWho)
 {
 	if ((GetCreature(uiWho)->auiLevels[CN_Hunger] < LUNCH_HUNGRY) && PayFor(uiWho, GetWork()->GetLunchPrice(uiWho), MW_Shops))
+	{
+		Meet(uiWho, CN_Hunger, LUNCH_FILLS);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// However hungry they were: they came for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::EatPicnic(uint16 uiWho)
+{
+	if (PayFor(uiWho, GetWork()->GetLunchPrice(uiWho), MW_Shops))
 	{
 		Meet(uiWho, CN_Hunger, LUNCH_FILLS);
 	}

@@ -200,6 +200,8 @@ enum EPersonTask
 	PTA_KeepPark,		//or for a wage, round their post.
 	PTA_CollectWith,	//As PTA_Collect, by a second one who goes along with whoever drives.
 	PTA_LiftWeights,	//Sitting on a bench, at home.
+	PTA_Picnic,			//At a table out of doors, with what they bring from home, by whoever asks the others along.
+	PTA_JoinPicnic,
 
 	PTA_End,
 	PTA_Num = PTA_End - CTA_Own,
@@ -255,6 +257,8 @@ enum EPersonAct
 	PAC_Deliver,			//What's in it is there from now on (CPersonWorld::Deliver).
 	PAC_Unload,				//They've no crate any more.
 	PAC_Lunch,				//Whoever's hungry eats what they brought with them.
+	PAC_PackPicnic,			//In a bag.
+	PAC_EatPicnic,			//It's paid for then, as PAC_Lunch is.
 	PAC_Collect,			//A sack of what's in the bins there (CPersonWorld::Collect).
 	PAC_TakeFare,			//Whoever's waiting for them comes along.  False if they aren't there.
 	PAC_PutDown,			//Whoever they've on a stretcher, where that's to be.

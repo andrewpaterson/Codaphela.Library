@@ -461,6 +461,7 @@ protected:
 	void				PickUpLitter(uint16 uiWho);
 	bool				EmptyBin(uint16 uiWho);
 	void				EatLunch(uint16 uiWho);
+	void				EatPicnic(uint16 uiWho);
 	void				WashClothes(uint16 uiWho);
 };
 
