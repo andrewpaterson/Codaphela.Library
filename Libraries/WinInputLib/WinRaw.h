@@ -165,6 +165,7 @@ public:
 	CInputDeviceDesc*		GetStandardMouseDesc(CInputDevices* pcDevices, size iNumButtons);
 	CInputDeviceDesc*		GetStandardKeyboardDesc(CInputDevices* pcDevices);
 	void					AddDevicesTo(CInputDevices* pcDevices);
+	void					AddInjectedDevice(CInputDevices* pcDevices, ERawDeviceType eType, CInputDeviceDesc* pcDeviceDesc);
 	void					Update(CInputDevices* pcDevices, size uiSequence);
 };
 

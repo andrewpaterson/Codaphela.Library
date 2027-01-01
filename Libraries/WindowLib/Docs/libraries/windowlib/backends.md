@@ -108,7 +108,9 @@ means ([`CComponentInput`]) is the same on every platform.
 gamepads; `Init(NULL, false)` is enough for keyboards and mice.  Raw input says which device each event came from by
 its handle ([`CWinRawInput::GetDetailForHandle`]).  Input injected by a virtual machine, remote desktop or KVM
 software has no handle (every event had none when it was first run on Windows, 2026-10-21); such input is given to the
-first device of its type.
+first device of its type.  A computer only used from afar may have no mouse or keyboard plugged in, so that there's no first
+one: a standard one is added then ([`CWinRawInput::AddInjectedDevice`]).  Without it every click and key that Sunshine sent
+such a computer was lost (2027-01-01), while the pointer, which doesn't come from raw input, still moved.
 
 WinGdiLib and WinInputLib are compiled on Linux with MinGW, compile only (CommonLibraries' `CLAUDE.md` has the
 command); they are run on Windows.

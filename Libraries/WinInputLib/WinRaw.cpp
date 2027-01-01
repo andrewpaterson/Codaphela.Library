@@ -485,7 +485,7 @@ CRawInputDeviceDetail* CWinRawInput::GetDetailForHandle(ERawDeviceType eType, HA
 	}
 
 	//Input that didn't come from a physical device (injected by a virtual machine, remote desktop or KVM software) has
-	//no device handle.  It is given to the first device of its type.
+	//no device handle.  It is given to the first device of its type, which AddInjectedDevice adds if there is none.
 	if (hDevice == NULL)
 	{
 		for (i = 0; i < masRIDeviceDetail.NumElements(); i++)
@@ -539,6 +539,36 @@ void CWinRawInput::AddDevicesTo(CInputDevices* pcDevices)
 			}
 		}
 	}
+	AddInjectedDevice(pcDevices, RDT_Mouse, GetStandardMouseDesc(pcDevices, 5));
+	AddInjectedDevice(pcDevices, RDT_Keyboard, GetStandardKeyboardDesc(pcDevices));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A computer that's only used from afar may have no mouse or keyboard of
+// its own, and what Sunshine and the like inject has no device (see
+// GetDetailForHandle).  With none of the type, one is added to take it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinRawInput::AddInjectedDevice(CInputDevices* pcDevices, ERawDeviceType eType, CInputDeviceDesc* pcDeviceDesc)
+{
+	CRawInputDeviceDetail*	pcDetail;
+	CGuidClass				cGuid;
+	URawID					uRawID;
+	char					szRegistryKey[] = "";
+	char					szFriendlyName[] = "Injected input";
+
+	if ((pcDeviceDesc == NULL) || (GetDetailForHandle(eType, NULL) != NULL))
+	{
+		return;
+	}
+
+	cGuid.Clear();
+	memset(&uRawID, 0, sizeof(URawID));
+	pcDetail = masRIDeviceDetail.Add();
+	pcDetail->Init(eType, &cGuid, NULL, szRegistryKey, szFriendlyName, &uRawID);
+	pcDetail->CreateDevice(pcDevices, pcDeviceDesc);
 }
 
 
