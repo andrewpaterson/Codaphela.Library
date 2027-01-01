@@ -580,7 +580,11 @@ static void TestSeeingAboutLoan(void)
 	uiHousehold = pWorld->GetPerson(4)->uiHousehold;
 	psHousehold = pWorld->GetHouseholdOf(4);
 	uiWho = psHousehold->uiFirst;
-	uiSecond = pWorld->GetHouseholds()->GetNext(uiWho);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetHouseholds()->GetNext(uiWho));
+	uiSecond = pWorld->GetHouseholds()->GetNext(pWorld->GetHouseholdOf(0)->uiFirst);		//Of another home, as they live alone.
+	AssertInt(pWorld->GetPerson(0)->uiHousehold, pWorld->GetPerson(uiSecond)->uiHousehold);
+	pWorld->GetHouseholds()->SetLoan(pWorld->GetPerson(0)->uiHousehold, HOME_LOAN_WEEKS * 10);
+	pWorld->GetHouseholdOf(0)->iMoney = 100000;
 	pWorld->GetHouseholds()->SetLoan(uiHousehold, HOME_LOAN_WEEKS * 10);
 	iKept = pWorld->GetHouseholds()->GetWeeksCost(uiHousehold) * LOAN_WEEKS_KEPT;
 	psHousehold->iMoney = iKept;
