@@ -1,5 +1,16 @@
 # Sounds with a Place
 
+<!-- cpp
+#include "SoundLib/SoundPlayer.h"
+Ptr<CSoundPlayer>		mpPlayer;
+Ptr<CSoundDefinition>	mpExplosion;
+Ptr<CSoundDefinition>	mpEngineSound;
+Ptr<CPlayingSound>		mpEngine;
+SFloat32Vec3			sCamera;
+SFloat32Vec3			sCameraRight;
+SFloat32Vec3			sShip;
+-->
+
 A sound may be somewhere in the game: an explosion to the left, a ship's engine going past.  How far away it is sets its
 volume, and which way it is sets its pan.
 

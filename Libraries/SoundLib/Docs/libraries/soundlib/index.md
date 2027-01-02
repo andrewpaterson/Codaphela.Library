@@ -1,5 +1,16 @@
 # SoundLib
 
+<!-- cpp
+#include "SoundLib/SoundBank.h"
+#include "SoundLib/SoundPlayer.h"
+#include "WindowLib/Window.h"
+Ptr<CWindow>			mpWindow;
+Ptr<CSoundBank>			mpBank;
+Ptr<CSoundPlayer>		mpPlayer;
+Ptr<CSoundDefinition>	mpExplosion;
+float64					fSeconds;
+-->
+
 SoundLib plays a game's sounds.  A game says what happened ("an explosion, here"), and SoundLib decides what is heard:
 which recording, how loud, and what stops to make room.  The mixing is WindowLib's
 ([Playing Sound](../windowlib/sound.md)), and the sounds and songs are SupportLib's ([Sound](../supportlib/sound.md)).
