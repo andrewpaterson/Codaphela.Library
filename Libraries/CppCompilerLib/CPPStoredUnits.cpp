@@ -27,21 +27,19 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPStoredUnits.h"
 
 
-//Changed when what the file has, or what it means, changes.
-#define CPP_STORED_UNITS_MAGIC		"CPPStoredUnits 1"
+//Changed when what the index has, or what it means, changes.
+#define CPP_STORED_UNITS_MAGIC		"CPPStoredUnits 2"
+#define CPP_STORED_UNITS_INDEX		"Units"
+#define CPP_STORED_UNITS_OBJECT		"o65"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SCPPStoredUnit::Init(void)
+void SCPPStoredCompile::Init(void)
 {
-	szName.Init();
-	ulliKey = 0;
-	ulliBefore = 0;
-	szFunctions.Init();
-	szWarnings.Init();
+	sTurn.Init();
 	aszMissing.Init();
 	aszTested.Init();
 	aszLayouts.Init();
@@ -52,14 +50,118 @@ void SCPPStoredUnit::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SCPPStoredUnit::Kill(void)
+void SCPPStoredCompile::Kill(void)
 {
 	aszLayouts.Kill();
 	aszTested.Kill();
 	aszMissing.Kill();
+	sTurn.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPStoredCompile::ReInit(void)
+{
+	Kill();
+	Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPStoredCompile::Write(CFileWriter* pcFile)
+{
+	return sTurn.Write(pcFile) && aszMissing.Write(pcFile) && aszTested.Write(pcFile) && aszLayouts.Write(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Into this, initialised.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPStoredCompile::Read(CFileReader* pcFile)
+{
+	return sTurn.Read(pcFile) && aszMissing.Read(pcFile) && aszTested.Read(pcFile) && aszLayouts.Read(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPStoredUnit::Init(void)
+{
+	int	i;
+
+	szName.Init();
+	ulliKey = 0;
+	szWarnings.Init();
+	for (i = 0; i < CPP_NUM_COMPILES; i++)
+	{
+		apsCompiles[i] = NULL;
+	}
+	ulliObject = 0;
+	sListing.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPStoredUnit::Kill(void)
+{
+	int	i;
+
+	for (i = 0; i < CPP_NUM_COMPILES; i++)
+	{
+		if (apsCompiles[i])
+		{
+			apsCompiles[i]->Kill();
+			free(apsCompiles[i]);
+			apsCompiles[i] = NULL;
+		}
+	}
 	szWarnings.Kill();
-	szFunctions.Kill();
 	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where what the unit's compile iCompile (CPP_COMPILE_) gives goes: empty.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPStoredCompile* SCPPStoredUnit::PutCompile(int iCompile)
+{
+	if (apsCompiles[iCompile])
+	{
+		apsCompiles[iCompile]->ReInit();
+	}
+	else
+	{
+		apsCompiles[iCompile] = NewMalloc<SCPPStoredCompile>();
+		apsCompiles[iCompile]->Init();
+	}
+	return apsCompiles[iCompile];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psFrom's compile iCompile, which it has, is this one's instead.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPStoredUnit::TakeCompile(SCPPStoredUnit* psFrom, int iCompile)
+{
+	apsCompiles[iCompile] = psFrom->apsCompiles[iCompile];
+	psFrom->apsCompiles[iCompile] = NULL;
 }
 
 
@@ -69,8 +171,16 @@ void SCPPStoredUnit::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool SCPPStoredUnit::Write(CFileWriter* pcFile)
 {
-	return szName.WriteString(pcFile) && pcFile->WriteInt64(ulliKey) && pcFile->WriteInt64(ulliBefore) && szFunctions.WriteString(pcFile) && szWarnings.WriteString(pcFile) &&
-		aszMissing.Write(pcFile) && aszTested.Write(pcFile) && aszLayouts.Write(pcFile);
+	int		i;
+	bool	bResult;
+
+	bResult = szName.WriteString(pcFile) && pcFile->WriteInt64(ulliKey) && szWarnings.WriteString(pcFile) && pcFile->WriteInt64(ulliObject) &&
+		pcFile->WriteInt64(sListing.iSize) && pcFile->WriteInt64(sListing.iWritten);
+	for (i = 0; bResult && (i < CPP_NUM_COMPILES); i++)
+	{
+		bResult = pcFile->WriteBool(apsCompiles[i] != NULL) && (!apsCompiles[i] || apsCompiles[i]->Write(pcFile));
+	}
+	return bResult;
 }
 
 
@@ -81,12 +191,20 @@ bool SCPPStoredUnit::Write(CFileWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool SCPPStoredUnit::Read(CFileReader* pcFile)
 {
-	//A text is read into one that isn't initialised, an array into one that is.
+	int		i;
+	bool	bResult;
+	bool	bCompile;
+
+	//A text is read into one that isn't initialised.
 	szWarnings.Kill();
-	szFunctions.Kill();
 	szName.Kill();
-	return szName.ReadString(pcFile) && pcFile->ReadInt64(&ulliKey) && pcFile->ReadInt64(&ulliBefore) && szFunctions.ReadString(pcFile) && szWarnings.ReadString(pcFile) &&
-		aszMissing.Read(pcFile) && aszTested.Read(pcFile) && aszLayouts.Read(pcFile);
+	bResult = szName.ReadString(pcFile) && pcFile->ReadInt64(&ulliKey) && szWarnings.ReadString(pcFile) && pcFile->ReadInt64(&ulliObject) &&
+		pcFile->ReadInt64(&sListing.iSize) && pcFile->ReadInt64(&sListing.iWritten);
+	for (i = 0; bResult && (i < CPP_NUM_COMPILES); i++)
+	{
+		bResult = pcFile->ReadBool(&bCompile) && (!bCompile || PutCompile(i)->Read(pcFile));
+	}
+	return bResult;
 }
 
 
@@ -96,6 +214,8 @@ bool SCPPStoredUnit::Read(CFileReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CCPPStoredUnits::Init(void)
 {
+	mszDirectory.Init();
+	mszMadeWith.Init();
 	mapsUnits.Init();
 	mmNames.Init();
 }
@@ -107,14 +227,30 @@ void CCPPStoredUnits::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CCPPStoredUnits::Kill(void)
 {
+	KillUnits();
+	mszMadeWith.Kill();
+	mszDirectory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each unit there is, and where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPStoredUnits::KillUnits(void)
+{
 	size			ui;
 	SCPPStoredUnit*	psUnit;
 
 	for (ui = 0; ui < mapsUnits.NumElements(); ui++)
 	{
 		psUnit = mapsUnits.GetPtr(ui);
-		psUnit->Kill();
-		free(psUnit);
+		if (psUnit)
+		{
+			psUnit->Kill();
+			free(psUnit);
+		}
 	}
 	mmNames.Kill();
 	mapsUnits.Kill();
@@ -125,10 +261,40 @@ void CCPPStoredUnits::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPStoredUnits::ReInit(void)
+void CCPPStoredUnits::SetDirectory(const char* szDirectory, const char* szMadeWith)
 {
-	Kill();
-	Init();
+	mszDirectory.Set(szDirectory);
+	mszMadeWith.Set(szMadeWith);
+}
+
+
+bool CCPPStoredUnits::HasDirectory(void) { return !mszDirectory.Empty(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before its files are written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPStoredUnits::MakeDirectory(void)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.TouchDir(mszDirectory.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Frees the units, but leaves their files: then those of a new build are
+// added.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPStoredUnits::RemoveAll(void)
+{
+	KillUnits();
+	mapsUnits.Init();
+	mmNames.Init();
 }
 
 
@@ -149,15 +315,34 @@ void CCPPStoredUnits::Add(SCPPStoredUnit* psUnit)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The unit added with the name szName, NULL if none was.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPPStoredUnit* CCPPStoredUnits::Get(const char* szName)
+bool CCPPStoredUnits::Has(const char* szName)
 {
-	size*	puiIndex;
+	return mmNames.HasKey(szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit with the name szName, which is the caller's from then on (the
+// object's file stays); NULL if there is none.  Several threads may take
+// units, but each its own.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPStoredUnit* CCPPStoredUnits::Take(const char* szName)
+{
+	size*			puiIndex;
+	SCPPStoredUnit*	psUnit;
 
 	puiIndex = mmNames.Get(szName);
-	return puiIndex ? mapsUnits.GetPtr(*puiIndex) : NULL;
+	if (!puiIndex)
+	{
+		return NULL;
+	}
+	psUnit = mapsUnits.GetPtr(*puiIndex);
+	mapsUnits.SetPtr(*puiIndex, NULL);
+	return psUnit;
 }
 
 
@@ -166,55 +351,140 @@ size CCPPStoredUnits::NumUnits(void) const { return mapsUnits.NumElements(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The units Write wrote to szFile.  None, and false, if it isn't there, isn't
-// whole or was made with something else than szMadeWith.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPStoredUnits::Read(const char* szFile, const char* szMadeWith)
+void CCPPStoredUnits::IndexPath(CChars* pszDest)
 {
-	CFileBasic		cFile;
-	CFileBasic		cMemory;
-	CArrayLargeChar	acBytes;
-	uint64			ulliHash;
-	lsize			uiLength;
-	bool			bResult;
-	CFileUtil		cFileUtil;
+	CFileUtil	cFileUtil;
 
-	ReInit();
-	if (!cFileUtil.Exists(szFile))
-	{
-		return false;
-	}
-	cFile.Init(DiskFile(szFile));
-	if (!cFile.Open(EFM_Read))
-	{
-		cFile.Kill();
-		return false;
-	}
+	pszDest->Append(mszDirectory);
+	cFileUtil.AppendToPath(pszDest, CPP_STORED_UNITS_INDEX);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file of psUnit's object: named after its source, for a person, and a
+// hash of its whole name, as two units' sources can have one name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPStoredUnits::ObjectPath(SCPPStoredUnit* psUnit, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+
+	szFile.Init(psUnit->szName);
+	cFileUtil.RemovePath(&szFile);
+	cFileUtil.RemoveExtension(&szFile);
+	szFile.Append('-')->AppendHex(FNVHash64(psUnit->szName.Text(), psUnit->szName.Length()), 16)->Append('.')->Append(CPP_STORED_UNITS_OBJECT);
+	pszDest->Append(mszDirectory);
+	cFileUtil.AppendToPath(pszDest, szFile.Text());
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psUnit's object, from its file into pcObject, which is empty.  False if
+// the file isn't the one the index was written with.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPStoredUnits::ReadObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
+{
+	CFileUtil	cFileUtil;
+	CChars		szPath;
+	void*		pvBytes;
+	size		uiLength;
+	bool		bResult;
+
+	szPath.Init();
+	ObjectPath(psUnit, &szPath);
+	pvBytes = cFileUtil.ReadAll(szPath.Text(), &uiLength);
+	szPath.Kill();
+	bResult = pvBytes && (FNVHash64(pvBytes, uiLength) == psUnit->ulliObject) && pcObject->ReadBytes(pvBytes, uiLength);
+	SafeFree(pvBytes);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes pcObject to the file of psUnit's object, in place of the one there,
+// and keeps its hash with the unit.  Several threads may, but each its own
+// unit's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPStoredUnits::WriteObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
+{
+	CArrayUint8	acBytes;
+	CChars		szPath;
+	CFileBasic	cFile;
+	bool		bResult;
+
 	acBytes.Init();
-	uiLength = (lsize)cFile.Size();
-	bResult = (uiLength > sizeof(uint64)) && cFile.ReadInt64(&ulliHash);
+	bResult = pcObject->WriteBytes(&acBytes);
 	if (bResult)
 	{
-		uiLength -= sizeof(uint64);
-		acBytes.Resize(uiLength);
-		bResult = (acBytes.NumElements() == uiLength) && cFile.ReadData(acBytes.GetData(), uiLength);
-		bResult = bResult && (FNVHash64(acBytes.GetData(), uiLength) == ulliHash);
+		szPath.Init();
+		ObjectPath(psUnit, &szPath);
+		cFile.Init(DiskFile(szPath.Text()));
+		bResult = cFile.Open(EFM_Write_Replace);
+		if (bResult)
+		{
+			bResult = cFile.WriteData(acBytes.GetData(), acBytes.NumElements());
+			bResult &= cFile.Close();
+		}
+		cFile.Kill();
+		szPath.Kill();
+		psUnit->ulliObject = FNVHash64(acBytes.GetData(), acBytes.NumElements());
 	}
-	cFile.Close();
-	cFile.Kill();
+	acBytes.Kill();
+	return bResult;
+}
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The units Write wrote to the folder's index.  None, and false, if it isn't
+// there, isn't whole or was made with something else.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPStoredUnits::Read(void)
+{
+	CFileUtil	cFileUtil;
+	CFileBasic	cMemory;
+	CChars		szPath;
+	uint8*		puiBytes;
+	uint64		ulliHash;
+	size		uiLength;
+	bool		bResult;
+
+	szPath.Init();
+	IndexPath(&szPath);
+	puiBytes = cFileUtil.Exists(szPath.Text()) ? (uint8*)cFileUtil.ReadAll(szPath.Text(), &uiLength) : NULL;
+	szPath.Kill();
+	if (!puiBytes)
+	{
+		return false;
+	}
+	bResult = uiLength > sizeof(uint64);
 	if (bResult)
 	{
-		cMemory.Init(MemoryFile(acBytes.GetData(), uiLength));
-		bResult = cMemory.Open(EFM_Read) && ReadUnits(&cMemory, szMadeWith);
+		memcpy(&ulliHash, puiBytes, sizeof(uint64));
+		uiLength -= sizeof(uint64);
+		bResult = FNVHash64(puiBytes + sizeof(uint64), uiLength) == ulliHash;
+	}
+	if (bResult)
+	{
+		cMemory.Init(MemoryFile(puiBytes + sizeof(uint64), uiLength));
+		bResult = cMemory.Open(EFM_Read) && ReadUnits(&cMemory);
 		cMemory.Close();
 		cMemory.Kill();
 	}
-	acBytes.Kill();
+	free(puiBytes);
 	if (!bResult)
 	{
-		ReInit();
+		RemoveAll();
 	}
 	return bResult;
 }
@@ -224,7 +494,7 @@ bool CCPPStoredUnits::Read(const char* szFile, const char* szMadeWith)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPStoredUnits::ReadUnits(CFileReader* pcFile, const char* szMadeWith)
+bool CCPPStoredUnits::ReadUnits(CFileReader* pcFile)
 {
 	CChars			szText;
 	SCPPStoredUnit*	psUnit;
@@ -238,7 +508,7 @@ bool CCPPStoredUnits::ReadUnits(CFileReader* pcFile, const char* szMadeWith)
 	{
 		return false;
 	}
-	bResult = szText.ReadString(pcFile) && szText.Equals(szMadeWith);
+	bResult = szText.ReadString(pcFile) && szText.Equals(mszMadeWith);
 	szText.Kill();
 	bResult = bResult && pcFile->ReadInt32(&uiUnits);
 	for (ui = 0; bResult && (ui < uiUnits); ui++)
@@ -262,43 +532,49 @@ bool CCPPStoredUnits::ReadUnits(CFileReader* pcFile, const char* szMadeWith)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes the units to szFile, in place of what it had: a hash of the rest,
-// what it is, what it was made with, and each unit.
-// False, with no file left, if it couldn't be written.
+// Writes the index, once every unit's object is written, in place of the one
+// there: a hash of the rest, what it is, what it was made with, and each
+// unit.  Objects of units there are no more are deleted.  False, with no
+// index left, if it couldn't be written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPStoredUnits::Write(const char* szFile, const char* szMadeWith)
+bool CCPPStoredUnits::Write(void)
 {
 	CFileBasic		cFile;
 	CMemoryFile*	pcMemoryFile;
 	CFileBasic		cMemory;
 	CFileUtil		cFileUtil;
+	CChars			szPath;
 	uint64			ulliHash;
 	lsize			uiLength;
 	bool			bResult;
 
 	pcMemoryFile = MemoryFile();
 	cMemory.Init(pcMemoryFile);
-	bResult = cMemory.Open(EFM_Write_Replace) && WriteUnits(&cMemory, szMadeWith);
+	bResult = cMemory.Open(EFM_Write_Replace) && WriteUnits(&cMemory);
 	if (bResult)
 	{
 		uiLength = pcMemoryFile->GetBufferSize();
 		ulliHash = FNVHash64(pcMemoryFile->GetBufferPointer(), uiLength);
-		cFile.Init(DiskFile(szFile));
+		szPath.Init();
+		IndexPath(&szPath);
+		cFile.Init(DiskFile(szPath.Text()));
 		bResult = cFile.Open(EFM_Write_Replace);
 		if (bResult)
 		{
-			bResult = cFile.WriteInt64(ulliHash) && cFile.WriteData(pcMemoryFile->GetBufferPointer(), uiLength);
+			bResult = cFile.WriteData(&ulliHash, sizeof(uint64)) && cFile.WriteData(pcMemoryFile->GetBufferPointer(), uiLength);
 			bResult &= cFile.Close();
 		}
 		cFile.Kill();
 		if (!bResult)
 		{
-			cFileUtil.Delete(szFile);
+			cFileUtil.Delete(szPath.Text());
 		}
+		szPath.Kill();
 	}
 	cMemory.Close();
 	cMemory.Kill();
+	DeleteOtherObjects();
 	return bResult;
 }
 
@@ -307,20 +583,70 @@ bool CCPPStoredUnits::Write(const char* szFile, const char* szMadeWith)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPStoredUnits::WriteUnits(CFileWriter* pcFile, const char* szMadeWith)
+bool CCPPStoredUnits::WriteUnits(CFileWriter* pcFile)
 {
 	CChars	szText;
 	bool	bResult;
 	size	ui;
 
 	szText.Init(CPP_STORED_UNITS_MAGIC);
-	bResult = szText.WriteString(pcFile);
-	szText.Set(szMadeWith);
-	bResult = bResult && szText.WriteString(pcFile) && pcFile->WriteInt32((uint32)mapsUnits.NumElements());
+	bResult = szText.WriteString(pcFile) && mszMadeWith.WriteString(pcFile) && pcFile->WriteInt32((uint32)mapsUnits.NumElements());
 	szText.Kill();
 	for (ui = 0; bResult && (ui < mapsUnits.NumElements()); ui++)
 	{
 		bResult = mapsUnits.GetPtr(ui)->Write(pcFile);
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Deletes the folder's objects that are no unit's here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPStoredUnits::DeleteOtherObjects(void)
+{
+	CFileUtil			cFileUtil;
+	CHashSetString<>	cKept;
+	CChars				szPath;
+	size				ui;
+
+	cKept.Init();
+	cKept.FindOrAddIndex(CPP_STORED_UNITS_INDEX);
+	for (ui = 0; ui < mapsUnits.NumElements(); ui++)
+	{
+		szPath.Init();
+		ObjectPath(mapsUnits.GetPtr(ui), &szPath);
+		cFileUtil.RemovePath(&szPath);
+		cKept.FindOrAddIndex(szPath.Text());
+		szPath.Kill();
+	}
+	DeleteOtherFiles(mszDirectory.Text(), &cKept);
+	cKept.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Deletes the files in szDirectory, not those in folders in it, whose names
+// aren't in pcKept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPStoredUnits::DeleteOtherFiles(const char* szDirectory, CHashSetString<>* pcKept)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+	size		ui;
+
+	aszFiles.Init();
+	cFileUtil.FindAllFiles(szDirectory, &aszFiles);
+	for (ui = 0; ui < aszFiles.NumElements(); ui++)
+	{
+		if (!pcKept->HasKey(FindPathFileName(aszFiles.GetText(ui))))
+		{
+			cFileUtil.Delete(aszFiles.GetText(ui));
+		}
+	}
+	aszFiles.Kill();
 }

@@ -119,7 +119,7 @@ protected:
 	CArrayTemplate<bool>	mabInLoop;					//Per caller block index.
 	CIRImports*				mpcImports;					//Other units' functions, NULL for none.
 	CArrayChars*			mpaszMissing;				//Named callees with no body here or in mpcImports, NULL to not keep.
-	CArrayChars*			mpaszNotImported;			//Every name looked for in mpcImports and not found, NULL to not keep.
+	CIRImportsUse*			mpcImportsUse;				//What is taken from mpcImports, NULL to not keep.
 	CIRModule*				mpcCalleeModule;			//The module of the callee being inlined when it isn't this one (its symbols are mapped by name).
 	uint32					muiImportSource;			//The call's source token + 1 when the callee is another unit's: its sources are that unit's tokens.
 	uint32					muiInline;					//The call being inlined, in the caller's inlines (CIRFunction::AddInline)...
@@ -146,7 +146,7 @@ public:
 	bool			InlinedRecursive(CIRFunction* pcCallee);
 	bool			CanInline(CIRFunction* pcCallee, bool bInLoop, CIRBlock* pcCallBlock = NULL, size uiCall = 0, size uiHotLimit = 0);
 	bool			InlineCalls(CIRFunction* pcCaller);
-	void			SetImports(CIRImports* pcImports, CArrayChars* paszMissing, CArrayChars* paszNotImported = NULL);
+	void			SetImports(CIRImports* pcImports, CArrayChars* paszMissing, CIRImportsUse* pcUse = NULL);
 	void			SetProfile(CIRInlineProfile* pcProfile, size uiHotInstructions);
 	void			SetForwardersJump(bool bForwardersJump);
 	static bool		IsForwarder(CIRFunction* pcFunction);
@@ -157,6 +157,7 @@ protected:
 	bool			InlineCallsReading(CIRFunction* pcCaller);
 	void			FindLoops(void);
 	CIRFunction*	Callee(SIRReference sSymbol, bool bMissing);
+	void			UseMarks(uint32 uiSymbol);
 	size			NumComparedConstants(CIRFunction* pcCallee, CIRBlock* pcCallBlock, size uiCall);
 	bool			GrowsWithin(CIRFunction* pcCallee, SIRReference sSymbol, size uiLimit);
 	size			NumCallsOf(SIRReference sSymbol);

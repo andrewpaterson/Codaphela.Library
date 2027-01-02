@@ -142,7 +142,7 @@ it is also written out as a `.lst` file with each C++ line as a comment.
 ## Building a program
 
 <!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
-TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments TestCPP65JobsUnitsFile -->
+TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments TestCPP65JobsUnitsDirectory -->
 
 A program compiled a unit at a time and one compiled by four threads are the same: the same map,
 errors, warnings and bytes, on both processors (`#!case TestCPP65JobsProject`,
@@ -155,10 +155,10 @@ pass has added to: a member template defined outside its class has by then its d
 arguments on its definition, marked as the declaration's so that they aren't taken for ones written
 there ([`CCPPInstantiator::DeclaredDefaultArguments`], `#!case TestCPP65JobsAgainDefaultArguments`).
 
-With a units file ([`CCPP65Builder::SetUnitsFile`]), what the units compiled twice exported the first
-time is kept for the next build.  A unit that hasn't changed then exports that, and is compiled only
-once, at the end.  The program, the listings and the warnings are the same as without the file, whatever
-has changed since it was written (`#!case TestCPP65JobsUnitsFile`).
+With a units directory ([`CCPP65Builder::SetUnitsDirectory`]), each unit's object is kept for the next
+build, which compiles only the units that changed and those that inlined something that changed.  The
+program, the listings and the warnings are the same as without the directory, whatever has changed since.
+An object or a listing that is damaged or gone is made again (`#!case TestCPP65JobsUnitsDirectory`).
 
 Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
 again (`#!case TestCPP65JobsUnitReports`).  A project's sources may be named relative to its

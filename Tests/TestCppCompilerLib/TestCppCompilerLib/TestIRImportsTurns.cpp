@@ -217,14 +217,14 @@ void TestIRImportsResumedOnce(void)
 	CIRImports				cImports;
 	STestIRImportsResumes	sResumes;
 	int						aiUnits[2];
-	CArrayChars				aszWatched;
+	CIRImportsUse			cUse;
 
 	TestIRImportsBegin(&cImports, &sResumes);
-	aszWatched.Init();
-	aszWatched.Add("Late");
+	cUse.Init();
+	cUse.maszNotFound.Add("Late");
 
 	AssertInt(IRA_Turn, cImports.Arrive(0, &aiUnits[0], NULL));
-	AssertInt(IRA_Parked, cImports.Arrive(1, &aiUnits[1], &aszWatched));
+	AssertInt(IRA_Parked, cImports.Arrive(1, &aiUnits[1], &cUse.maszNotFound));
 	cImports.EndTurn(0);
 	AssertSize(1, sResumes.uiNum);
 	AssertFalse(sResumes.abStale[0]);
@@ -235,19 +235,20 @@ void TestIRImportsResumedOnce(void)
 	AssertSize(0, cImports.NumStale());
 
 	//In its turn it finds it missed it (it is generated again).
-	AssertTrue(cImports.Missed(&aszWatched));
+	AssertTrue(cImports.Missed(&cUse));
 	AssertSize(1, cImports.NumMissed());
 	cImports.EndTurn(1);
 
-	aszWatched.Kill();
+	cUse.Kill();
 	cImports.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Missed: a name looked for and not found that has been exported since;
-// with SetForceMisses each turn misses once.
+// Missed: a name looked for and not found that has been exported since, or
+// a mark of a symbol learned since it was taken; with SetForceMisses each
+// turn misses once.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIRImportsMissed(void)
@@ -255,41 +256,49 @@ void TestIRImportsMissed(void)
 	CIRImports				cImports;
 	STestIRImportsResumes	sResumes;
 	int						iUnit;
-	CArrayChars				aszNotFound;
+	CIRImportsUse			cUse;
 
 	TestIRImportsBegin(&cImports, &sResumes);
-	aszNotFound.Init();
-	aszNotFound.Add("NotYet");
+	cUse.Init();
+	cUse.maszNotFound.Add("NotYet");
 
-	AssertInt(IRA_Turn, cImports.Arrive(0, &iUnit, &aszNotFound));
-	AssertFalse(cImports.Missed(&aszNotFound));
+	AssertInt(IRA_Turn, cImports.Arrive(0, &iUnit, &cUse.maszNotFound));
+	AssertFalse(cImports.Missed(&cUse));
 	TestIRImportsExport(&cImports, "NotYet");
 	cImports.EndTurn(0);
 
 	AssertInt(IRA_Turn, cImports.Arrive(1, &iUnit, NULL));
-	AssertTrue(cImports.Missed(&aszNotFound));
+	AssertTrue(cImports.Missed(&cUse));
 	cImports.EndTurn(1);
 
 	cImports.SetForceMisses(true);
 	AssertInt(IRA_Turn, cImports.Arrive(2, &iUnit, NULL));
-	aszNotFound.ReInit();
-	AssertTrue(cImports.Missed(&aszNotFound));
-	AssertFalse(cImports.Missed(&aszNotFound));
+	cUse.maszNotFound.ReInit();
+	AssertTrue(cImports.Missed(&cUse));
+	AssertFalse(cImports.Missed(&cUse));
 	cImports.EndTurn(2);
 	AssertSize(2, cImports.NumMissed());
+	cImports.SetForceMisses(false);
 
-	aszNotFound.Kill();
+	//Callee, known for nothing when it was taken, writes nothing as far as the next unit knows.
+	AssertInt(IRA_Turn, cImports.Arrive(3, &iUnit, NULL));
+	TestIRImportsExportCaller(&cImports, "First", false);
+	*cUse.mmMarks.Put("Callee") = 0;
+	AssertFalse(cImports.Missed(&cUse));
+	TestIRImportsExportCaller(&cImports, "Second", true);
+	AssertTrue(cImports.Missed(&cUse));
+
+	cUse.Kill();
 	cImports.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What two turns export is recorded, each with a hash of what was exported
-// before it, and replayed into other imports gives the same: the functions,
-// what is known of their symbols (one is learned in the second turn) and
-// what the turns record.  The same functions before a turn give the same
-// hash, others don't.
+// What two turns export is recorded, and replayed into other imports gives
+// the same: the functions, what is known of their symbols (one is learned
+// in the second turn) and their hashes.  A function another unit has
+// exported already is left out; what isn't a function gives an error.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIRImportsReplay(void)
@@ -297,96 +306,209 @@ void TestIRImportsReplay(void)
 	CIRImports				cFirst;
 	CIRImports				cSecond;
 	STestIRImportsResumes	sResumes;
-	SIRImportsTurn*			psTurn;
-	size					ui;
+	SIRImportsTurn			asTurns[2];
+	SIRImportsFunction*		psFunction;
+	uint64					ulliMarks;
+	size					uiPosition;
+	int						i;
 
+	asTurns[0].Init();
+	asTurns[1].Init();
 	TestIRImportsBegin(&cFirst, &sResumes);
-	cFirst.Record();
+	cFirst.Record(&asTurns[0], NULL);
 	TestIRImportsExportCaller(&cFirst, "First", false);
 	cFirst.EndTurn(0);
+	cFirst.Record(&asTurns[1], NULL);
 	TestIRImportsExportCaller(&cFirst, "Second", true);
 	cFirst.EndTurn(1);
+	TestIRImportsExport(&cFirst, "NotRecorded");
 	cFirst.EndTurn(2);
-	AssertFalse(strstr(cFirst.GetTurn(0)->szFunctions.Text(), "nowrites") != NULL);
-	AssertTrue(strstr(cFirst.GetTurn(1)->szFunctions.Text(), "nowrites @Callee\n") != NULL);
-	AssertString("", cFirst.GetTurn(2)->szFunctions.Text());
-	AssertFalse(cFirst.GetTurn(0)->ulliBefore == cFirst.GetTurn(1)->ulliBefore);
+	AssertSize(1, asTurns[0].asExported.NumElements());
+	AssertSize(0, asTurns[0].cKnown.NumNames());
+	AssertSize(1, asTurns[1].asExported.NumElements());
+	AssertString("Second", asTurns[1].asExported.Get(0)->szName.Text());
+	uiPosition = 0;
+	AssertString("Callee", asTurns[1].cKnown.Next(&uiPosition, &ulliMarks));
+	AssertInt(IRSA_NoWrites, (int)ulliMarks);
+	AssertNull((void*)asTurns[1].cKnown.Next(&uiPosition, &ulliMarks));
 
 	TestIRImportsBegin(&cSecond, &sResumes);
-	cSecond.Record();
-	for (ui = 0; ui < 3; ui++)
+	for (i = 0; i < 2; i++)
 	{
-		psTurn = cFirst.GetTurn(ui);
-		AssertTrue(cSecond.IsAsBefore(psTurn->ulliBefore));
-		AssertFalse(cSecond.IsAsBefore(psTurn->ulliBefore + 1));
-		AssertTrue(cSecond.Replay(psTurn->szFunctions.Text()));
-		cSecond.EndTurn(ui);
-		AssertString(psTurn->szFunctions.Text(), cSecond.GetTurn(ui)->szFunctions.Text());
-		AssertTrue(psTurn->ulliBefore == cSecond.GetTurn(ui)->ulliBefore);
+		AssertTrue(cSecond.IsAsFound(&asTurns[i]));
+		AssertTrue(cSecond.Replay(&asTurns[i]));
+		cSecond.EndTurn((size)i);
 	}
-	AssertNotNull(cSecond.Find("First"));
-	AssertNotNull(cSecond.Find("Second"));
 	AssertSize(2, cSecond.NumFunctions());
 	AssertTrue(cSecond.GetModule()->IsNoWrites((uint32)cSecond.GetModule()->FindSymbol("Callee")));
+	AssertTrue(cFirst.GetFunctionHash(cFirst.Find("First")) == cSecond.GetFunctionHash(cSecond.Find("First")));
+	AssertTrue(cSecond.GetFunctionHash(cSecond.Find("Second")) == asTurns[1].asExported.Get(0)->ulliHash);
+	AssertFalse(cSecond.GetFunctionHash(cSecond.Find("First")) == cSecond.GetFunctionHash(cSecond.Find("Second")));
 
-	//Started again there is nothing, and what the turns recorded can be replayed into it.
-	cSecond.StopRecording();
+	//Replayed again nothing is exported, as it is all there.
+	AssertTrue(cSecond.Replay(&asTurns[1]));
+	AssertSize(2, cSecond.NumFunctions());
+
+	//Started again there is nothing, and a turn can be replayed into it.
 	cSecond.Restart();
 	AssertNull(cSecond.Find("First"));
-	AssertTrue(cSecond.Replay(cSecond.GetTurn(0)->szFunctions.Text()));
-	cSecond.EndTurn(0);
+	AssertTrue(cSecond.Replay(&asTurns[0]));
 	AssertNotNull(cSecond.Find("First"));
 	AssertNull(cSecond.Find("Second"));
-	AssertFalse(cSecond.Replay("function void @Broken("));
+	psFunction = asTurns[1].asExported.Get(0);
+	psFunction->szText.Set("function void @Second(");
+	AssertFalse(cSecond.Replay(&asTurns[1]));
 
 	cSecond.Kill();
 	cFirst.Kill();
+	asTurns[1].Kill();
+	asTurns[0].Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Units that arrive to replay their functions wait for their turns; when one
-// finds other functions exported before it (StopReplaying) those waiting
-// are resumed, stale, and those that arrive later are stale at once, even in
-// their turn.  A unit waiting to be compiled goes on waiting.  Replaying a
-// function resumes a unit that looked for it.
+// IsAsFound: a unit that would take from the imports what it did when it was
+// recorded.  In its turn everything must be there; before it, what isn't yet
+// may still come.  Something else there, in place of a function it found or
+// where it found none, or a mark more, is another compile either way.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIRImportsStopReplaying(void)
+void TestIRImportsIsAsFound(void)
 {
 	CIRImports				cImports;
 	STestIRImportsResumes	sResumes;
-	CArrayChars				aszNotFound;
-	int						aiUnits[5];
+	SIRImportsTurn			sTurn;
+	CIRImportsUse			cUse;
 
 	TestIRImportsBegin(&cImports, &sResumes);
-	aszNotFound.Init("Wanted", NULL);
-	AssertInt(IRA_Turn, cImports.Arrive(0, &aiUnits[0], NULL, true));
-	AssertInt(IRA_Parked, cImports.Arrive(1, &aiUnits[1], NULL, true));
-	AssertInt(IRA_Parked, cImports.Arrive(2, &aiUnits[2], &aszNotFound));
-	AssertInt(IRA_Parked, cImports.Arrive(3, &aiUnits[3], NULL));
-	AssertTrue(cImports.Replay("function void @Wanted()\n{\nentry:\n\tret\n}\n"));
-	AssertInt(1, (int)sResumes.uiNum);
+	TestIRImportsExportCaller(&cImports, "Found", false);
+	cUse.Init();
+	*cUse.mmFound.Put("Found") = cImports.GetFunctionHash(cImports.Find("Found"));
+	*cUse.mmMarks.Put("Callee") = 0;
+	cUse.maszNotFound.Add("NotFound");
+	sTurn.Init();
+	sTurn.Took(&cUse);
+	AssertTrue(cImports.IsAsFound(&sTurn));
+
+	//Nothing there yet.
+	cImports.Restart();
+	AssertFalse(cImports.IsAsFound(&sTurn));
+	AssertTrue(cImports.IsAsFound(&sTurn, false));
+
+	//Another function of the name.
+	TestIRImportsExport(&cImports, "Found");
+	AssertFalse(cImports.IsAsFound(&sTurn));
+	AssertFalse(cImports.IsAsFound(&sTurn, false));
+
+	//The function it found, and then the one it didn't.
+	cImports.Restart();
+	TestIRImportsExportCaller(&cImports, "Found", false);
+	AssertTrue(cImports.IsAsFound(&sTurn));
+	TestIRImportsExport(&cImports, "NotFound");
+	AssertFalse(cImports.IsAsFound(&sTurn));
+	AssertFalse(cImports.IsAsFound(&sTurn, false));
+
+	//More known of a symbol it took.
+	cImports.Restart();
+	TestIRImportsExportCaller(&cImports, "Found", false);
+	TestIRImportsExportCaller(&cImports, "Other", true);
+	AssertFalse(cImports.IsAsFound(&sTurn));
+	AssertFalse(cImports.IsAsFound(&sTurn, false));
+
+	//One it would have exported, but that was there already.
+	cImports.Restart();
+	TestIRImportsExportCaller(&cImports, "Found", false);
+	sTurn.cPresent.Add("Present");
+	AssertFalse(cImports.IsAsFound(&sTurn));
+	AssertTrue(cImports.IsAsFound(&sTurn, false));
+	TestIRImportsExport(&cImports, "Present");
+	AssertTrue(cImports.IsAsFound(&sTurn));
+
+	sTurn.Kill();
+	cUse.Kill();
+	cImports.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Units that arrive to replay wait for their turns; when a unit before them
+// gives something else than it did (Record's psBefore) those that took it are
+// resumed, stale, and one that arrives later is stale at once.  Those that
+// took something else, and units waiting to be compiled, go on waiting.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIRImportsResumeChanged(void)
+{
+	CIRImports				cImports;
+	STestIRImportsResumes	sResumes;
+	SIRImportsTurn			sBefore;
+	SIRImportsTurn			sSame;
+	SIRImportsTurn			sNow;
+	SIRImportsTurn			sTookLost;
+	SIRImportsTurn			sTookKept;
+	CArrayChars				aszNotFound;
+	int						aiUnits[6];
+
+	sBefore.Init();
+	sSame.Init();
+	sNow.Init();
+	sTookLost.Init();
+	sTookKept.Init();
+	TestIRImportsBegin(&cImports, &sResumes);
+	cImports.Record(&sBefore, NULL);
+	TestIRImportsExport(&cImports, "Lost");
+	TestIRImportsExport(&cImports, "Kept");
+	sTookLost.cFound.Add("Lost", sBefore.asExported.Get(0)->ulliHash);
+	sTookKept.cFound.Add("Kept", sBefore.asExported.Get(1)->ulliHash);
+	cImports.EndTurn(0);
+
+	//The same again: those that wait do so until their turns.
+	cImports.Restart();
+	AssertInt(IRA_Parked, cImports.Arrive(1, &aiUnits[1], NULL, &sTookLost));
+	cImports.Record(&sSame, &sBefore);
+	TestIRImportsExport(&cImports, "Lost");
+	TestIRImportsExport(&cImports, "Kept");
+	AssertTrue(sSame.GivesAs(&sBefore));
+	cImports.EndTurn(0);
+	AssertSize(1, sResumes.uiNum);
+	AssertFalse(sResumes.abStale[0]);
+	cImports.EndTurn(1);
+
+	//Lost isn't exported any more.
+	sResumes.uiNum = 0;
+	cImports.Restart();
+	aszNotFound.Init("Elsewhere", NULL);
+	AssertInt(IRA_Parked, cImports.Arrive(2, &aiUnits[2], NULL, &sTookLost));
+	AssertInt(IRA_Parked, cImports.Arrive(3, &aiUnits[3], NULL, &sTookKept));
+	AssertInt(IRA_Parked, cImports.Arrive(4, &aiUnits[4], &aszNotFound));
+	cImports.Record(&sNow, &sBefore);
+	TestIRImportsExport(&cImports, "Kept");
+	AssertFalse(sNow.GivesAs(&sBefore));
+	AssertSize(0, sResumes.uiNum);
+	cImports.EndTurn(0);
+	AssertSize(1, sResumes.uiNum);
 	AssertTrue(sResumes.apvUnits[0] == &aiUnits[2]);
 	AssertTrue(sResumes.abStale[0]);
+	AssertInt(IRA_Stale, cImports.Arrive(5, &aiUnits[5], NULL, &sTookLost));
+	AssertInt(IRA_Parked, cImports.Arrive(5, &aiUnits[5], NULL, &sTookKept));
 
-	cImports.StopReplaying();
-	AssertInt(2, (int)sResumes.uiNum);
-	AssertTrue(sResumes.apvUnits[1] == &aiUnits[1]);
-	AssertTrue(sResumes.abStale[1]);
-	AssertInt(IRA_Stale, cImports.Arrive(4, &aiUnits[4], NULL, true));
-	AssertInt(IRA_Stale, cImports.Arrive(0, &aiUnits[0], NULL, true));
-	AssertInt(IRA_Turn, cImports.Arrive(0, &aiUnits[0], NULL));
-
-	cImports.EndTurn(0);
+	//A unit in its turn is told so: it looks for itself.
+	AssertInt(IRA_Turn, cImports.Arrive(1, &aiUnits[1], NULL, &sTookLost));
 	cImports.EndTurn(1);
 	cImports.EndTurn(2);
-	AssertInt(3, (int)sResumes.uiNum);
-	AssertTrue(sResumes.apvUnits[2] == &aiUnits[3]);
-	AssertFalse(sResumes.abStale[2]);
+	AssertSize(2, sResumes.uiNum);
+	AssertTrue(sResumes.apvUnits[1] == &aiUnits[3]);
+	AssertFalse(sResumes.abStale[1]);
+
 	aszNotFound.Kill();
 	cImports.Kill();
+	sTookKept.Kill();
+	sTookLost.Kill();
+	sNow.Kill();
+	sSame.Kill();
+	sBefore.Kill();
 }
 
 
@@ -403,7 +525,8 @@ void TestIRImportsTurns(void)
 	TestIRImportsResumedOnce();
 	TestIRImportsMissed();
 	TestIRImportsReplay();
-	TestIRImportsStopReplaying();
+	TestIRImportsIsAsFound();
+	TestIRImportsResumeChanged();
 
 	TestStatistics();
 }

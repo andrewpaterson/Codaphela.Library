@@ -517,7 +517,7 @@ a phi there.  It decides by size, with limits the target sets, then by the rules
 
 <!-- tests TestIRImportsCalls TestIRImportsRestrict TestIRImportsNoWrites TestIRImportsArriveInOrder
 TestIRImportsArriveStale TestIRImportsMissed TestIRImportsResumedOnce TestIRImportsReplay
-TestIRImportsStopReplaying -->
+TestIRImportsIsAsFound TestIRImportsResumeChanged -->
 
 Each unit exports copies of its small functions with external linkage once they are optimised, and
 another unit's inliner takes them by name.  A function that names its unit's own symbols isn't
@@ -531,15 +531,18 @@ Units compiled at the same time take turns, so each finds what it would if they 
 after another: a unit exports only in its turn, its place in the order the units are compiled.  A
 unit that arrives before its turn is parked, and resumed when the turn before it ends
 (`#!case TestIRImportsArriveInOrder`).  A unit may look for functions before its turn, keeping the
-names it didn't find.  When one of them is exported before the unit's turn, the unit is resumed to
-do its work again, and in its turn it does the work again only if one has been exported since
+names it didn't find, and what was known of the symbols of those it did.  When one it didn't find is
+exported before the unit's turn, the unit is resumed to do its work again.  In its turn it does the work
+again only if one has been exported since, or more is known of one of those symbols
 (`#!case TestIRImportsArriveStale`, `#!case TestIRImportsMissed`,
 `#!case TestIRImportsResumedOnce`).
 
-What each turn exports can be recorded and exported again by a later build without compiling the unit, as
-long as everything exported before the turn is the same (`#!case TestIRImportsReplay`).  Once something
-before it differs, the units still waiting to do so are compiled instead
-(`#!case TestIRImportsStopReplaying`).  [Building a program](inside.md#building-a-program) says what
+What a unit takes and what it exports can be recorded, and exported again by a later build without compiling
+the unit (`#!case TestIRImportsReplay`).  That is done only if, in its turn, the unit would take the same
+again: the same functions, none where it found none, and the same known of their symbols
+(`#!case TestIRImportsIsAsFound`).  When a unit before it exports something else than it did, those waiting
+that took it are compiled without waiting for their turns (`#!case TestIRImportsResumeChanged`).  [Building
+a program](inside.md#building-a-program) says what
 uses this.
 
 ## Profile-guided optimisation

@@ -351,6 +351,9 @@
     <ClCompile Include="IRImports.cpp">
       <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClCompile>
+    <ClCompile Include="IRImportsTurn.cpp">
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
+    </ClCompile>
     <ClCompile Include="IRInliner.cpp">
       <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClCompile>
@@ -742,6 +745,9 @@
       <Filter>Source\Preprocessor\Directives</Filter>
     </ClCompile>
     <ClCompile Include="NameSet.cpp">
+      <Filter>Source\Preprocessor\Names</Filter>
+    </ClCompile>
+    <ClCompile Include="NameValues.cpp">
       <Filter>Source\Preprocessor\Names</Filter>
     </ClCompile>
     <ClCompile Include="PPHeaderCache.cpp">
@@ -1217,6 +1223,9 @@
     <ClInclude Include="IRImports.h">
       <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClInclude>
+    <ClInclude Include="IRImportsTurn.h">
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
+    </ClInclude>
     <ClInclude Include="IRInliner.h">
       <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClInclude>
@@ -1611,6 +1620,9 @@
       <Filter>Source\Preprocessor\Directives</Filter>
     </ClInclude>
     <ClInclude Include="NameSet.h">
+      <Filter>Source\Preprocessor\Names</Filter>
+    </ClInclude>
+    <ClInclude Include="NameValues.h">
       <Filter>Source\Preprocessor\Names</Filter>
     </ClInclude>
     <ClInclude Include="PPHeaderCache.h">

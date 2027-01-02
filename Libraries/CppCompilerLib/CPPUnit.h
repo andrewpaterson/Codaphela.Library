@@ -77,6 +77,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCPPSymbol;
 class CCPPClass;
 class CIRImports;
+class CIRImportsUse;
 class CAsmProfile;
 class CCPPErrors;
 class CCPPCompileOptions;
@@ -295,7 +296,7 @@ public:
 	bool					GenerateBeforeTurn(void);
 	void					CheckContext(void);
 	bool					GenerateAfterTurn(CCPP65Assembly* pcDest);
-	CArrayChars*			GetNotImported(void) const;
+	CIRImportsUse*			GetImportsUse(void) const;
 	void					SetFrameProfile(CAsmProfile* pcProfile);
 	void					SetListing(bool bListing);
 	void					SetLayouts(bool bLayouts);

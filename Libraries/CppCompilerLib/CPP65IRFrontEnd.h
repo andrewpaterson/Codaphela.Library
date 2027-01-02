@@ -322,7 +322,7 @@ protected:
 	CArrayChars				maszUnitWeak;		//The unit's written functions' maszWeakRuntime: declared .weak by FinishUnit unless the unit needs them.
 	CArrayChars				maszTested;			//The functions called by name whose calls are tested for an exception (GetTestedCallees).
 	CArrayChars				maszMissing;		//Named callees with no body in the unit or the imports (GetMissingCallees).
-	CArrayChars				maszNotImported;	//Every name the inliner looked for in the imports and didn't find (CIRImports::Missed).
+	CIRImportsUse			mcImportsUse;		//What the inliner took from the imports, and looked for and didn't find (CIRImports::Missed).
 	CArrayUint8				mauiStringBytes;	//String literals, given to the generator if the function is written.
 	CArrayTemplate<size>	mauiStringLengths;
 	size					muiFirstString;		//The generator's number for the first of them.
@@ -357,7 +357,7 @@ public:
 	void			InlineUnit(void);
 	bool			FinishUnit(void);
 	void			CodeLost(SCPP65IRWritten* psWritten);
-	CArrayChars*	GetNotImported(void);
+	CIRImportsUse*	GetImportsUse(void);
 	size			NumUnitFunctions(void);
 	CIRFunction*	GetUnitFunction(size uiFunction);
 	void			InitOptimiser(CIROptimiser* pcOptimiser);

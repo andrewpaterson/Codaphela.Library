@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
+#include <string.h>
 #include "IRLoops.h"
 #include "IRInterprocedural.h"
 #include "IRInliner.h"
@@ -51,7 +52,7 @@ void CIRInliner::Init(CIRModule* pcModule, size uiMaxInstructions, size uiMaxLoo
 	msArguments = IRNone();
 	mpcImports = NULL;
 	mpaszMissing = NULL;
-	mpaszNotImported = NULL;
+	mpcImportsUse = NULL;
 	mpcCalleeModule = NULL;
 	muiImportSource = 0;
 	muiInline = IR_NO_INLINE;
@@ -267,6 +268,10 @@ bool CIRInliner::CanInline(CIRFunction* pcCallee, bool bInLoop, CIRBlock* pcCall
 //////////////////////////////////////////////////////////////////////////
 bool CIRInliner::CalleeNeverThrows(CIRFunction* pcCallee)
 {
+	if (mpcCalleeModule)
+	{
+		UseMarks(pcCallee->muiSymbol);
+	}
 	return (mpcCalleeModule ? mpcCalleeModule : mpcModule)->IsNoThrow(pcCallee->muiSymbol);
 }
 
@@ -744,7 +749,7 @@ bool CIRInliner::InlineCallsReading(CIRFunction* pcCaller)
 //
 // The function a call of sSymbol calls: the module's, else (with no body
 // here) another unit's from mpcImports, else NULL.  bMissing adds the name
-// of one in neither to mpaszMissing; mpaszNotImported gets it either way.
+// of one in neither to mpaszMissing.
 //
 //////////////////////////////////////////////////////////////////////////
 CIRFunction* CIRInliner::Callee(SIRReference sSymbol, bool bMissing)
@@ -757,9 +762,16 @@ CIRFunction* CIRInliner::Callee(SIRReference sSymbol, bool bMissing)
 		return pcCallee;
 	}
 	pcCallee = mpcImports->Find(mpcModule->GetSymbolName(sSymbol.Index()));
-	if (!pcCallee && mpaszNotImported)
+	if (mpcImportsUse)
 	{
-		mpaszNotImported->AddIfUnique(mpcModule->GetSymbolName(sSymbol.Index()));
+		if (pcCallee)
+		{
+			*mpcImportsUse->mmFound.Put(mpcModule->GetSymbolName(sSymbol.Index())) = mpcImports->GetFunctionHash(pcCallee);
+		}
+		else
+		{
+			mpcImportsUse->maszNotFound.AddIfUnique(mpcModule->GetSymbolName(sSymbol.Index()));
+		}
 	}
 	if (!pcCallee && bMissing && mpaszMissing)
 	{
@@ -771,17 +783,41 @@ CIRFunction* CIRInliner::Callee(SIRReference sSymbol, bool bMissing)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Callees with no body in the module are looked for in pcImports (other
-// units' functions); the names of those not there either are added to
-// paszMissing when it isn't NULL (if the inliner was told to look for them),
-// and to paszNotImported when it isn't NULL (always).
+// What the imports know of their symbol uiSymbol is about to be taken: it is
+// kept as it was the first time, as more may be known later.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIRInliner::SetImports(CIRImports* pcImports, CArrayChars* paszMissing, CArrayChars* paszNotImported)
+void CIRInliner::UseMarks(uint32 uiSymbol)
+{
+	const char*	szName;
+	uint8*		puiMarks;
+	bool		bAdded;
+
+	if (mpcImportsUse)
+	{
+		szName = mpcCalleeModule->GetSymbolName(uiSymbol);
+		puiMarks = mpcImportsUse->mmMarks.FindOrAdd(szName, strlen(szName), &bAdded);
+		if (bAdded)
+		{
+			*puiMarks = mpcCalleeModule->GetSymbolAttributes(uiSymbol) & IRSA_Carried;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Callees with no body in the module are looked for in pcImports (other
+// units' functions); the names of those not there either are added to
+// paszMissing when it isn't NULL (if the inliner was told to look for them).
+// What is taken from the imports is kept in pcUse when it isn't NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRInliner::SetImports(CIRImports* pcImports, CArrayChars* paszMissing, CIRImportsUse* pcUse)
 {
 	mpcImports = pcImports;
 	mpaszMissing = paszMissing;
-	mpaszNotImported = paszNotImported;
+	mpcImportsUse = pcUse;
 }
 
 
@@ -950,6 +986,7 @@ SIRReference CIRInliner::CopyValue(SIRReference sValue)
 	if (sValue.IsSymbol() && mpcCalleeModule)
 	{
 		//Another unit's function: its symbols are the same names here.
+		UseMarks(sValue.Index());
 		sSymbol = mpcModule->Symbol(mpcCalleeModule->GetSymbolName(sValue.Index()));
 		mpcModule->CopySymbolAttributes(sSymbol.Index(), mpcCalleeModule, sValue.Index(), IRSA_Carried);
 		return sSymbol;

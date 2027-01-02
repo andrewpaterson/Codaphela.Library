@@ -38,10 +38,10 @@ void CCPPUnitCompiler::Init(CCPPUnitSchedule* pcSchedule, SCPP65CompiledUnit* ps
 	mpsUnit = psUnit;
 	muiAttempts = 0;
 	mbFirst = bFirst;
+	mpsCompile = NULL;
 	mpcWorkspace = NULL;
 	mbResult = false;
 	mbGenerated = false;
-	mpsStored = NULL;
 	muiPreprocessWarnings = 0;
 }
 
@@ -59,16 +59,17 @@ SCPP65CompiledUnit* CCPPUnitCompiler::GetUnit(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Preprocesses the unit's file, then compiles its tokens (CompileTokens),
-// unless an earlier build kept what that would give (CCPPUnitSchedule::
-// SetUnitsFile): then it waits for its turn to export that (Replay).  Its
-// errors and warnings go to the unit's (the preprocessor's only the first
-// time).
+// unless the last build kept what that would give (CCPPUnitSchedule::
+// SetUnitsDirectory): then it waits for its turn to give that (Replay).
+// Its errors and warnings go to the unit's (the preprocessor's only the
+// first time).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitCompiler::Compile(void)
 {
-	char*		szConfiguration;
-	EIRArrival	eArrival;
+	char*				szConfiguration;
+	SCPPStoredCompile*	psCompile;
+	EIRArrival			eArrival;
 
 	mpcWorkspace = mpcSchedule->TakeWorkspace();
 	mpsUnit->pcFile->GetTokens()->SetMallocators(mpcWorkspace->GetPreprocessedTokensMallocators());
@@ -90,11 +91,12 @@ void CCPPUnitCompiler::Compile(void)
 	if (mbFirst && mbResult && mpcSchedule->KeepsUnits())
 	{
 		muiPreprocessWarnings = mpsUnit->szWarnings.Length();
-		mpsStored = mpcSchedule->FindStored(mpsUnit);
-		if (mpsStored)
+		mpcSchedule->FindStored(mpsUnit);
+		psCompile = mpcSchedule->StoredCompile(mpsUnit);
+		if (psCompile)
 		{
 			mpsUnit->eStage = CPP65US_Stored;
-			eArrival = mpcSchedule->mcImports.Arrive(mpsUnit->uiTurn, mpsUnit, NULL, true);
+			eArrival = mpcSchedule->mcImports.Arrive(mpsUnit->uiTurn, mpsUnit, NULL, &psCompile->sTurn);
 			if (eArrival == IRA_Parked)
 			{
 				return;
@@ -112,36 +114,18 @@ void CCPPUnitCompiler::Compile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In the unit's turn: it exports what it did in the earlier build, and has the
-// rest of what compiling it gave, if the units before it have exported
-// what they had then.  It is compiled once, later (CCPPUnitSchedule::
-// CompileUnits).  Otherwise it is compiled now, and no unit after it can
-// replay its functions either.
+// In the unit's turn: what the last build kept of its compile is used
+// (CCPPUnitSchedule::ReplayCompile), or if it can't be it is compiled now.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitCompiler::Replay(void)
 {
-	if (!mpcSchedule->mcImports.IsAsBefore(mpsStored->ulliBefore))
+	if (!mpcSchedule->ReplayCompile(mpsUnit))
 	{
-		mpcSchedule->mcImports.StopReplaying();
 		CompileTokens();
 		return;
 	}
-
-	if (!mpcSchedule->mcImports.Replay(mpsStored->szFunctions.Text()))
-	{
-		mpsUnit->szErrors.Append(mpsUnit->pcFile->ShortName());
-		mpsUnit->szErrors.Append(": the functions kept from the last build could not be read back (rebuild all)");
-		mpsUnit->szErrors.AppendNewLine();
-		mpsUnit->bResult = false;
-	}
-	mpcSchedule->mcImports.EndTurn(mpsUnit->uiTurn);
-	mpsUnit->bReplayed = true;
-	mpsUnit->aszMissing.Copy(&mpsStored->aszMissing);
-	mpsUnit->aszTested.Copy(&mpsStored->aszTested);
-	mpsUnit->aszLayouts.Copy(&mpsStored->aszLayouts);
-	mpsUnit->szWarnings.Append(mpsStored->szWarnings);
-	End();
+	End(false);
 }
 
 
@@ -156,6 +140,7 @@ void CCPPUnitCompiler::CompileTokens(void)
 {
 	bool	bResult;
 
+	mpcSchedule->ClearObject(mpsUnit);
 	bResult = mbResult;
 	if (mpsUnit->pcSpillStore == &mpsUnit->cSpillStore)
 	{
@@ -274,7 +259,7 @@ void CCPPUnitCompiler::StartGenerating(void)
 	}
 
 	mpsUnit->eStage = CPP65US_Generating;
-	eArrival = mpcSchedule->mcImports.Arrive(mpsUnit->uiTurn, mpsUnit, (muiAttempts < CPP65_STALE_ATTEMPTS) ? mcGenerator.GetNotImported() : NULL);
+	eArrival = mpcSchedule->mcImports.Arrive(mpsUnit->uiTurn, mpsUnit, (muiAttempts < CPP65_STALE_ATTEMPTS) ? &mcGenerator.GetImportsUse()->maszNotFound : NULL);
 	if (eArrival == IRA_Turn)
 	{
 		Continue();
@@ -314,6 +299,7 @@ void CCPPUnitCompiler::Continue(void)
 {
 	bool	bGenerated;
 
+	mpsCompile = mpcSchedule->PutCompile(mpsUnit);
 	bGenerated = mcGenerator.GenerateAfterTurn(&mcAssembly);
 	if (mcGenerator.MissedImports())
 	{
@@ -343,6 +329,14 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 	mcGenerator.GetMissingCallees(&mpsUnit->aszMissing);
 	mcGenerator.GetTestedCallees(&mpsUnit->aszTested);
 	mcGenerator.GetLayouts(&mpsUnit->aszLayouts);
+	if (mpsCompile)
+	{
+		//Kept for the next build.
+		mpsCompile->sTurn.Took(mcGenerator.GetImportsUse());
+		mcGenerator.GetMissingCallees(&mpsCompile->aszMissing);
+		mcGenerator.GetTestedCallees(&mpsCompile->aszTested);
+		mcGenerator.GetLayouts(&mpsCompile->aszLayouts);
+	}
 	mpsUnit->szErrors.Append(mcGenerator.GetErrors()->Text());
 	mpsUnit->szWarnings.Append(mcGenerator.GetWarnings()->Text());
 	mcGenerator.Kill();
@@ -384,17 +378,19 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 		mpsUnit->cSpillStore.Kill();
 	}
 	mpsUnit->bResult &= bResult;
-	End();
+	mpsUnit->uiCompiled++;
+	mpsUnit->bHasObject = true;
+	End(true);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The unit has been compiled, or has replayed its functions: what it was given
-// to do that is given back.
+// The unit has been compiled (bCompiled), or is as the last build compiled it:
+// what it was given to do that is given back.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPUnitCompiler::End(void)
+void CCPPUnitCompiler::End(bool bCompiled)
 {
 	if (mbFirst && mpsUnit->psStored)
 	{
@@ -405,7 +401,7 @@ void CCPPUnitCompiler::End(void)
 	mpsUnit->pcFile->GetTokens()->SetMallocators(NULL);
 	mpsUnit->pcFile->Unload();
 	mpcSchedule->GiveBackWorkspace(mpcWorkspace);
-	mpcSchedule->ReportUnit(mpsUnit, mbFirst);
+	mpcSchedule->ReportUnit(mpsUnit, mbFirst, bCompiled);
 	//The last thing it does: the schedule frees it.
 	mpcSchedule->Compiled(this);
 }
