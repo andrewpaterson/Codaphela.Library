@@ -1284,7 +1284,6 @@ The compiler accepts these, which C++14 refuses:
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
 - A friend that names a type without `typename` or its key, `friend T::X;`, and any other that names
   no type, `friend X;` ([class.friend] p3; tried).
-- A named object given for a function template's parameter `B<T>&&` ([dcl.init.ref] p5; tried).
 - A `static_assert` or other error in a class template instance named by a function template's
   type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
   only the immediate context's errors soft).

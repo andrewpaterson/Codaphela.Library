@@ -2578,8 +2578,9 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 		}
 		if (psParameter->IsReference())
 		{
+			//Overload resolution asks this of the functions it compares, but not of a template's one instance.
 			psType = Place(pcArgument);
-			if (!psType || !CanBind(psParameter, psType, pcArgument))
+			if (!psType || (psParameter->bRvalue && !BindsCategory(psParameter, pcArgument, pcArgument)) || !CanBind(psParameter, psType, pcArgument))
 			{
 				return false;
 			}
