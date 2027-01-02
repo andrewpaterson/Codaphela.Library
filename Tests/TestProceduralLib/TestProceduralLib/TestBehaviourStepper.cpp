@@ -79,8 +79,8 @@ static void TestBehaviourStepperSaved(void)
 	gcObjects.AddConstructor<CBehaviourStepper>();
 	pStepper = ReadBehaviourFile();
 	AssertInt(7, pStepper->GetTick());
-	AssertInt(0, pStepper->NumSeen());
-	AssertTrue(pStepper->SetSeen(3, true));
+	AssertInt(1, pStepper->NumSeen());
+	AssertInt(3, pStepper->GetSeen(0));
 }
 
 

@@ -61,12 +61,12 @@ void CBehaviourStepper::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Who's seen isn't kept: that's whoever's watching.
+// Who's seen is kept, as they go by every tick and the rest don't.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBehaviourStepper::Save(CObjectWriter* pcFile)
 {
-	return true;
+	return mauiSeen.Write(pcFile);
 }
 
 
@@ -77,8 +77,7 @@ bool CBehaviourStepper::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CBehaviourStepper::Load(CObjectReader* pcFile)
 {
-	mauiSeen.Init();
-	return true;
+	return mauiSeen.Read(pcFile);
 }
 
 

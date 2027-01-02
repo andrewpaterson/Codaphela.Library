@@ -193,7 +193,7 @@ it's asked every minute and says the same, and someone who's broken in on at wor
 [`CBehaviourStepper`] gives everyone their turns. A minute of the world's is 30 ticks ([`TICKS_IN_MINUTE`]), of which
 20 are a second to whoever's watching, so a day takes 36 minutes. Each has one turn a minute
 ([`CBehaviourWorld::TakeTurn`]), and they're spread evenly over the ticks, so that no tick has more work than another.
-Those who are seen have one every tick too ([`CBehaviourWorld::TakeSeenTurn`]). Who's seen isn't saved.
+Those who are seen have one every tick too ([`CBehaviourWorld::TakeSeenTurn`]). Who's seen is saved.
 
 Those of a tick take theirs together ([`CBehaviourWorld::TakeTurns`]), which is one after another unless a layer above
 does something else.
