@@ -38,6 +38,7 @@ void TestMergeView(void);
 void TestRichView(void);
 void TestLineZones(void);
 void TestScrollPane(void);
+void TestBusyBar(void);
 void TestProgressBar(void);
 void TestTagLabel(void);
 void TestNumberField(void);
@@ -247,6 +248,7 @@ int __cdecl main(void)
 		TestRichView();
 		TestLineZones();
 		TestScrollPane();
+		TestBusyBar();
 		TestProgressBar();
 		TestTagLabel();
 		TestNumberField();

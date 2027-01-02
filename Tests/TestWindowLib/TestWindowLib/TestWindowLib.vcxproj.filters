@@ -265,6 +265,9 @@
     <ClCompile Include="TestScrollPane.cpp">
       <Filter>Source\Component\Widgets\ScrollPane</Filter>
     </ClCompile>
+    <ClCompile Include="TestBusyBar.cpp">
+      <Filter>Source\Component\Widgets\ProgressBar</Filter>
+    </ClCompile>
     <ClCompile Include="TestProgressBar.cpp">
       <Filter>Source\Component\Widgets\ProgressBar</Filter>
     </ClCompile>

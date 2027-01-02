@@ -117,6 +117,8 @@
     <ClInclude Include="ScrollPane.h" />
     <ClInclude Include="Label.h" />
     <ClInclude Include="ClearCanvasDraw.h" />
+    <ClInclude Include="BusyBar.h" />
+    <ClInclude Include="BusyBarDraw.h" />
     <ClInclude Include="ProgressBar.h" />
     <ClInclude Include="BarContainer.h" />
     <ClInclude Include="Toolbar.h" />
@@ -360,6 +362,8 @@
     <ClCompile Include="LineZone.cpp" />
     <ClCompile Include="LineZones.cpp" />
     <ClCompile Include="ClearCanvasDraw.cpp" />
+    <ClCompile Include="BusyBar.cpp" />
+    <ClCompile Include="BusyBarDraw.cpp" />
     <ClCompile Include="ProgressBar.cpp" />
     <ClCompile Include="BarContainer.cpp" />
     <ClCompile Include="Toolbar.cpp" />
