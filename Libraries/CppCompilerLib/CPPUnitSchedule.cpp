@@ -668,8 +668,8 @@ bool CCPPUnitSchedule::KeepsUnits(void)
 // Whether units an earlier build compiled may be used (SetUnitsDirectory,
 // SetLibraryDirectory),
 // and their listings with them: who set the listings' directory then leaves
-// what is in it, where it would have emptied it, as what is no such unit's
-// is deleted (DeleteOtherListings).
+// the listings in it, where it would have deleted them, as those that are no
+// such unit's are (DeleteOtherListings).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnitSchedule::ReusesUnits(void)
@@ -692,8 +692,6 @@ void CCPPUnitSchedule::DeleteOtherListings(void)
 	CHashSetString<>	cKept;
 	CChars				szName;
 	CFileUtil			cFileUtil;
-	CArrayChars			aszFiles;
-	size				ui;
 
 	if (!mpcBuild->HasListingDirectory())
 	{
@@ -713,16 +711,7 @@ void CCPPUnitSchedule::DeleteOtherListings(void)
 		}
 		szName.Kill();
 	}
-	aszFiles.Init();
-	cFileUtil.FindFilesWithExtension(mpcBuild->GetListingDirectory(), CPP_LISTING_EXTENSION, &aszFiles, true);
-	for (ui = 0; ui < aszFiles.NumElements(); ui++)
-	{
-		if (!cKept.HasKey(aszFiles.GetText(ui)))
-		{
-			cFileUtil.Delete(aszFiles.GetText(ui));
-		}
-	}
-	aszFiles.Kill();
+	mpcBuild->DeleteListings(&cKept);
 	cKept.Kill();
 }
 

@@ -984,3 +984,32 @@ bool CCPPBuild::MakeListingDirectory(const char* szListing)
 	return bResult;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Deletes the listings (.lst) in the listings' directory and its folders, but
+// for those whose full paths are in pcKept (NULL for none).  Every other file
+// is left: the directory can be one the user keeps other things in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBuild::DeleteListings(CHashSetString<>* pcKept)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+	size		ui;
+
+	if (!HasListingDirectory())
+	{
+		return;
+	}
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(mszListings.Text(), CPP_LISTING_EXTENSION, &aszFiles, true);
+	for (ui = 0; ui < aszFiles.NumElements(); ui++)
+	{
+		if (!pcKept || !pcKept->HasKey(aszFiles.GetText(ui)))
+		{
+			cFileUtil.Delete(aszFiles.GetText(ui));
+		}
+	}
+	aszFiles.Kill();
+}

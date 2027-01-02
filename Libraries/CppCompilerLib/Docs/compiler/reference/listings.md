@@ -34,13 +34,10 @@ it is in the listing directory depends on how the unit reached the builder
 Two units of one folder whose names differ only in the extension, `Util.c` and `Util.cpp`, have one
 listing between them, the last one written.
 
-What was in the directory before is cleared in one of two ways:
-
-- A build that can use the last build's objects deletes the `.lst` files that are none of its
-  units', in the folders too, and leaves every other file.
-- Any other build by `hcp65build` or the IDE deletes the whole directory first, whatever is in it: a
-  solution's build with `-rebuild`, and a plain command line that compiles without linking a program.
-  So don't give `-listings` a directory that holds anything else.
+A build by `hcp65build` or the IDE deletes the `.lst` files an earlier build left in the directory and
+its folders, and leaves every other file.  One that can use the last build's objects keeps the
+listings of the units it doesn't compile.  A `.lst` file of anything else is deleted too, so don't
+give `-listings` a directory that holds some.
 
 Every way a unit reaches the builder is listed: a project's units, a source given as text, and a
 unit linked in with [`CCPP65Builder::LinkWith`].  These units have no listing:

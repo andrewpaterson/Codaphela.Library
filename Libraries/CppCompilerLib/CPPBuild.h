@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/HashSetString.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "CPPTarget.h"
 #include "CPPCompileOptions.h"
@@ -129,6 +130,7 @@ public:
 	bool					WriteListing(const char* szName, CChars* pszAssembly, CChars* pszErrors);
 	bool					WriteListing(const char* szListing, CCPP65Assembly* pcAssembly, CChars* pszErrors);
 	static bool				MakeListingDirectory(const char* szListing);
+	void					DeleteListings(CHashSetString<>* pcKept);
 	bool					WriteLayouts(CChars* pszErrors);
 	bool					WriteDump(const char* szUnit, CPreprocessedTokens* pcTokens, CCPPSyntaxTree* pcTree, CChars* pszErrors);
 
