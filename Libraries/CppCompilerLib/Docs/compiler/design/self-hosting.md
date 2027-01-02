@@ -34,7 +34,7 @@ Each change was checked by the output staying byte for byte the same: the whole 
 image's hash and its map compared before and after.
 
 - **The assembler reads its source a line at a time** ([`CAsmSource`], [`CAsmTextSource`],
-  [`CAsm65KeptTokens`]), and the unit's tree and C++ tokens are freed before it assembles.
+  [`CAsmFileSource`], [`CAsm65KeptTokens`]), and the unit's tree and C++ tokens are freed before it assembles.
 - **A spill store** ([`CSpillStore`]): keyed blobs of at most 64KB, in memory ([`CMemorySpillStore`]) or in an index
   tree file ([`CIndexTreeSpillStore`], records padded to 1KB size classes, committed after more than the cache size
   has been put).  A unit's assembly ([`CCPP65Assembly`]) keeps only its skeleton in memory, each function's code in

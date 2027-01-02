@@ -31,6 +31,7 @@ class CAsmSource
 public:
 	virtual void		Rewind(void) =0;
 	virtual const char*	NextLine(void) =0;	//NULL after the last line.
+	virtual bool		IsWhole(void) const;	//False once a line couldn't be given as it is: what was read isn't the source.
 };
 
 
