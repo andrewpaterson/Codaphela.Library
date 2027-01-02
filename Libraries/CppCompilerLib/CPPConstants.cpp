@@ -918,15 +918,23 @@ bool CCPPConstants::CheckVariable(CCPPVariable* pcVariable, CCPPSyntax* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// CheckVariable for the variable noted as szLabel.
+// CheckVariable for the variable noted as szLabel.  One with a part that its
+// constructor leaves without a value, as an instance's may (it is then not
+// constexpr), has none itself.  [dcl.constexpr] 4, 6, 9
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstants::CheckObject(const char* szLabel, CCPPSyntax* pcNode)
 {
 	CChars	szMessage;
+	uint32	uiObject;
 
 	ClearReason();
-	if ((ConstantObject(szLabel) != 0) || (meReason == CPPCR_NotWorkedOut))
+	uiObject = ConstantObject(szLabel);
+	if ((uiObject != 0) && !HasEveryValue(mcInterpreter.GetObject(uiObject), FindVariable(szLabel)->pcVariable->mpsType, 0))
+	{
+		return mpcDiagnostics->ReportError(pcNode, "A constexpr variable's initialiser must be a constant: its constructor leaves a member without a value");
+	}
+	if ((uiObject != 0) || (meReason == CPPCR_NotWorkedOut))
 	{
 		return true;
 	}
@@ -939,6 +947,62 @@ bool CCPPConstants::CheckObject(const char* szLabel, CCPPSyntax* pcNode)
 	mpcDiagnostics->ReportError(pcNode, szMessage.Text());
 	szMessage.Kill();
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether each part of an object psType that is at uiOffset in psObject has
+// a value: every element, base and field, and one of a union's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::HasEveryValue(SIRObject* psObject, SCPP65Type* psType, size uiOffset)
+{
+	CCPPClass*	pcClass;
+	SCPPField*	psField;
+	size		i;
+	bool		bHas;
+	bool		bMembers;
+
+	if (psType->IsArray())
+	{
+		for (i = 0; i < (size)psType->iCount; i++)
+		{
+			if (!HasEveryValue(psObject, psType->psBase, uiOffset + i * psType->psBase->iBytes))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+	if (!psType->IsClass())
+	{
+		return (uiOffset >= psObject->uiSize) || (psObject->pucWritten[uiOffset] != 0);
+	}
+	pcClass = psType->pcClass;
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		if (!pcClass->macBases.Get(i)->bVirtual && !HasEveryValue(psObject, pcClass->macBases.Get(i)->pcClass->mpsType, uiOffset + pcClass->macBases.Get(i)->iOffset))
+		{
+			return false;
+		}
+	}
+	bMembers = false;
+	for (i = 0; i < pcClass->macFields.NumElements(); i++)
+	{
+		psField = pcClass->macFields.Get(i);
+		if (!psField->pcSymbol && psField->IsBitField())
+		{
+			continue;
+		}
+		bMembers = true;
+		bHas = HasEveryValue(psObject, psField->psType, uiOffset + psField->iOffset);
+		if (bHas == pcClass->mbUnion)
+		{
+			return bHas;
+		}
+	}
+	return !pcClass->mbUnion || !bMembers;
 }
 
 
@@ -1206,8 +1270,9 @@ bool CCPPConstants::CheckBody(CCPPSyntax* pcNode)
 //////////////////////////////////////////////////////////////////////////
 //
 // True if a variable or member declared so, with no initialiser, is left
-// with no value: what isn't an object (whose constructor gives it one) or
-// an array of them.  False if its type can't be worked out here.
+// with no value: what isn't an object, or one with a part that is
+// (LeavesValueless), or an array of them.  False if its type can't be worked
+// out here.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstants::NeedsInitialiser(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode)
@@ -1221,15 +1286,69 @@ bool CCPPConstants::NeedsInitialiser(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCP
 	{
 		psType = psType->psBase;
 	}
-	return psType && !psType->IsClass() && !psType->IsReference();
+	return psType && (psType->IsClass() ? LeavesValueless(psType->pcClass, pcNode) : !psType->IsReference());
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A constexpr constructor initialises every member that needs a value:
-// with a member initialiser or its default one, and one of a union's, or of
-// each of the class's anonymous unions.  One that delegates to another of its
+// Whether the default constructor the compiler writes for the class leaves
+// a part of an object with no value: a number or a pointer with no default
+// member initialiser, an object of such a class, or all the members of a
+// union.  The constructors the program writes give what they do
+// (CheckConstructor).  [dcl.constexpr] 4, [class.ctor] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::LeavesValueless(CCPPClass* pcClass, CCPPSyntax* pcNode)
+{
+	SCPPField*	psField;
+	SCPP65Type*	psType;
+	size		i;
+	bool		bMembers;
+
+	if (pcClass->IsBeingMade() || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode) || (pcClass->mbConstructors && !pcClass->HasTrivialDefaultConstructor()))
+	{
+		return false;
+	}
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		if (LeavesValueless(pcClass->macBases.Get(i)->pcClass, pcNode))
+		{
+			return true;
+		}
+	}
+	bMembers = false;
+	for (i = 0; i < pcClass->macFields.NumElements(); i++)
+	{
+		psField = pcClass->macFields.Get(i);
+		if (!psField->pcSymbol && psField->IsBitField())
+		{
+			continue;
+		}
+		bMembers = true;
+		if (psField->pcInitialiser)
+		{
+			if (pcClass->mbUnion)
+			{
+				return false;
+			}
+			continue;
+		}
+		psType = psField->psType->InnermostElement();
+		if (!pcClass->mbUnion && (psType->IsClass() ? LeavesValueless(psType->pcClass, pcNode) : !psType->IsReference()))
+		{
+			return true;
+		}
+	}
+	return pcClass->mbUnion && bMembers;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A constexpr constructor initialises every base and member that needs a
+// value: with a member initialiser or its default one, and one of a union's,
+// or of each of the class's anonymous unions.  One that delegates to another of its
 // class's is left be.  [dcl.constexpr] 4
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1255,6 +1374,13 @@ bool CCPPConstants::CheckConstructor(CCPPFunction* pcFunction)
 	if (pcFunction->mpcClass->mbUnion)
 	{
 		return CheckUnionMember(pcDefinition, pcSpecifier);
+	}
+	for (i = 0; i < pcFunction->mpcClass->macBases.NumElements(); i++)
+	{
+		if (LeavesValueless(pcFunction->mpcClass->macBases.Get(i)->pcClass, pcDefinition) && !mpcUnit->GetFunctionDeclarer()->NamesBase(&pcDefinition->macpMemberInitializers, pcFunction->mpcClass->macBases.Get(i)->pcClass))
+		{
+			return mpcDiagnostics->ReportError(pcDefinition, "A constexpr constructor must initialise every base that is left without a value");
+		}
 	}
 	for (i = 0; i < pcSpecifier->macpMembers.NumElements(); i++)
 	{

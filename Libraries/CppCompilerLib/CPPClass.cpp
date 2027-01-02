@@ -824,6 +824,31 @@ bool CCPPClass::HasTrivialDefaultConstructor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether S() and S{} zero an object of the class before its constructor
+// is called: its default constructor isn't the program's, which one
+// declared = default in the class isn't.  [dcl.init] 8,
+// [dcl.fct.def.default] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::IsZeroedFirst(void)
+{
+	CCPPFunction*	pcFunction;
+	size			i;
+
+	for (i = 0; i < mapcMembers.NumElements(); i++)
+	{
+		pcFunction = mapcMembers.GetPtr(i);
+		if ((pcFunction->meKind == CPPFK_Constructor) && !pcFunction->mpcTemplate && !pcFunction->mpcInherited && (pcFunction->RequiredParameters() == 0))
+		{
+			return pcFunction->mbImplicit && !pcFunction->mbDefaultedAfter;
+		}
+	}
+	return !mbConstructors;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the class's destructor is virtual: declared so, or a base's is
 // (which makes the class's own virtual, written or not).  [class.dtor] 9
 //

@@ -577,7 +577,9 @@ CCPPSyntaxMemberInitializer* CCPP65IRFrontEnd::FieldInitialiser(CArraySyntax* pa
 // A base of the class whose constructor is being written, at sAddress: from
 // the member initialiser that names it (with an inherited constructor's
 // parameters, for the base it inherits from), or by default.  One with
-// virtual bases is made by its base version (mpcBaseObject).
+// virtual bases is made by its base version (mpcBaseObject).  B() and B{}
+// zero one without a default constructor of its own first, but not an empty
+// one, which takes no space.  [dcl.init] 8
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* pcBase, SIRReference sAddress)
@@ -623,6 +625,10 @@ bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* 
 	}
 	else
 	{
+		if (pcFound && (papcArguments->NumElements() == 0) && pcBase->IsZeroedFirst() && !pcBase->mbEmpty)
+		{
+			ZeroBytes(sAddress, pcBase->miOwnBytes);
+		}
 		bResult = ConstructClass(&sPlace, pcBase, papcArguments, bList);
 	}
 	mpcBaseObject = NULL;
@@ -1047,8 +1053,8 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 		}
 	}
 
-	//() and {} value initialise: an object without a constructor of its own is zeroed first.
-	if (bValueInitialise && !ElementType(psType)->pcClass->mbConstructors)
+	//() and {} value initialise: an object without a default constructor of its own is zeroed first.  [dcl.init] 8
+	if (bValueInitialise && ElementType(psType)->pcClass->IsZeroedFirst())
 	{
 		ZeroBytes(psPlace->sAddress, psType->iBytes);
 	}
@@ -1865,9 +1871,9 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 		//[class.temporary] 4
 		sIndex = BeginCountedLoop(&sLoop, sSize, mpcFunction->AddInteger(sSize, uiFirst), IRO_ULt, sTotal);
 		sElement.sAddress = mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sMemory, mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sIndex, mpcFunction->AddInteger(sSize, psMade->iBytes)));
-		if (bValue && psMade->IsClass() && !psMade->pcClass->mbConstructors)
+		if (bValue && psMade->IsClass() && psMade->pcClass->IsZeroedFirst())
 		{
-			//An object without a constructor of its own is zeroed first.  [dcl.init] 8
+			//An object without a default constructor of its own is zeroed first.  [dcl.init] 8
 			ZeroBytes(sElement.sAddress, psMade->iBytes);
 		}
 		uiTemporaries = mcCleanups.NumTemporaries();

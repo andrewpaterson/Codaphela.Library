@@ -1,5 +1,5 @@
-Status: in progress 2027-01-02 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B188, B190 to B192, B194 to B201, B203, C1-C3, D1 (freestanding headers) and E done; B189, B193 and B202, planned; B204 to B216 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B189, B193 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2027-01-02 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B188, B190 to B201, B203, C1-C3, D1 (freestanding headers) and E done; B189 and B202, planned; B204 to B217 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B189 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2999,12 +2999,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. As B66's c, and the solutions' run below.
       Built: CCPP65TypeChecker::ParameterArguments asks BindsCategory of a && parameter as it asks it of a & one.  Six
       cases in Clause14c.txt.
-  193. Planned (found 2026-12-27 building B166, and older than it): wrong code accepted.  A constexpr
-      constructor that leaves a member that is an object without a value: struct M { int v; }; struct S { M m; constexpr
-      S() { } };, and one that is a union with a name ([dcl.constexpr] 4).  And constexpr U<int> u; of a class
-      template's instance whose constructor leaves its T i without one is taken, unless the value is read.
+  193. Built 2027-01-02 (found 2026-12-27 building B166, and older than it): wrong code accepted.  A constexpr
+      constructor that leaves a member that is an object without a value: struct M { int v; }; struct S { M m;
+      constexpr S() { } };, and one that is a union with a name ([dcl.constexpr] 4).  And constexpr U<int> u; of a
+      class template's instance whose constructor leaves its T i without one is taken, unless the value is read.
         a. A member of a class that needs a value is asked for as a number is (CCPPConstants::NeedsInitialiser).
         b. As B66's c, and the solutions' run below.
+      Built: CCPPConstants::NeedsInitialiser asks a member's class for a part that its making leaves without a value
+      (LeavesValueless), CheckConstructor asks the bases as well, and CheckObject refuses a constexpr variable whose
+      constructor left one (HasEveryValue).  The check found two wrong results, mended with it as it would have
+      refused them: S() : M() { } left the members of an M with no constructor as the memory was, and M() and M{} did
+      so wherever M() = default is declared in the class ([dcl.init] 8).  CCPPClass::IsZeroedFirst is asked where each
+      is made, and CCPP65IRFrontEnd::ConstructBase zeroes a base.  Six cases in Clause07b.txt and two in
+      Clause12b.txt.  Found: B217.
   194. Built 2026-12-27 (found 2026-12-27 building B169, and older than it): a wrong result.  A class with a volatile
       member that is an object, whose class declares a copy constructor (an operator=) for a const object and another
       for a volatile one, is copied by the first: struct M { volatile V s; }; M n(m); calls V(const V&) and not
@@ -3166,6 +3173,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       std::initializer_list<T>, or a list object for any of them, does.
         a. CCPPDeduction::DeduceFromList deduces from each element's type as from an argument of the list's own.
         b. As B66's c.
+  217. For the user's word (found 2027-01-02 building B193, and older than it): wrong code accepted.  A constexpr
+      constructor that makes a member or a base by a constructor that isn't constexpr: struct M { int v; M() : v(0) { }
+      }; struct S { M m; constexpr S() { } };, and with m(), m(3) and a base too ([dcl.constexpr] 4).  A constexpr
+      variable made by it is refused.
+        a. CCPPConstants::CheckConstructor asks the constructor chosen for each part whether it is constexpr, in a class
+           that isn't a template's instance.
+        b. As B66's c, and the solutions' run below.
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries
   say.  In this order, with what each takes in beyond its entry:

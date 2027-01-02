@@ -72,6 +72,7 @@ SpecialDefaultConstructorConstRefused SpecialDefaultConstructorMemberRefused
 SpecialDefaultConstructorBaseRefused SpecialDefaultConstructorArrayMemberRefused
 SpecialDefaultConstructorInnerPartRefused SpecialDefaultConstructorDeletedMemberRefused
 SpecialDefaultConstructorPartsKept SpecialNoImplicitDefaultRefused SpecialDefaultedConstructor
+SpecialDefaultedConstructorZeroed
 SpecialConstexprImplicitConstructor TrivialConstructor* TrivialClassDefaulted TrivialClassDeleted
 SpecialPartDeletedDestructorNewRefused -->
 
@@ -85,7 +86,9 @@ the other members are zero ([dcl.init] p8, the same case).
 
 A class that declares any constructor gets no default constructor from the compiler, so `S s;` with
 only `S(int)` is refused (`#!case SpecialNoImplicitDefaultRefused`).  `S() = default;` asks for the
-compiler's one beside the program's others (`#!case SpecialDefaultedConstructor`).
+compiler's one beside the program's others (`#!case SpecialDefaultedConstructor`), so `S()` and `S{}` zero
+the object there too ([`CCPPClass::IsZeroedFirst`], `#!case SpecialDefaultedConstructorZeroed`).  One
+defined `= default` after the class is the program's ([dcl.fct.def.default] p5), and they don't.
 
 The compiler's default constructor is deleted, and making an object with it refused, when it
 couldn't make every part ([class.ctor] p4):
@@ -602,6 +605,7 @@ SpecialMemInitialiserTwiceRefused SpecialMemInitialiserOverDefault SpecialMemIni
 ParameterNamedAsMember SpecialReferenceMemberUninitialisedRefused
 SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember
 SpecialPackAndTypedefBaseInitialisers TestCPPSpecialBaseNamedTwoWays SpecialUncalled*
+SpecialMemInitialiserBaseZeroed
 SpecialInitAnonymousUnion* SpecialInitBaseAnonymousUnionRefused -->
 
 A constructor's definition may list, after `:`, initialisers of its direct bases, its virtual
@@ -613,7 +617,8 @@ own ([class.base.init] p7).
   direct or virtual base, or the class itself: `S() : b(1)` without a `b` is refused
   ([class.base.init] p2, `#!case SpecialMemInitialiserNotMemberRefused`).  A base may be named by a
   typedef of it, and `M(v)...` initialises each base of a pack expansion ([class.base.init] p3,
-  p16, `#!case SpecialPackAndTypedefBaseInitialisers`).
+  p16, `#!case SpecialPackAndTypedefBaseInitialisers`).  `M()` and `M{}` zero a base whose class has no
+  default constructor of its own ([dcl.init] p8, `#!case SpecialMemInitialiserBaseZeroed`).
 - A part named twice is refused ([class.base.init] p5, `#!case SpecialMemInitialiserTwiceRefused`).
   C++14 refuses a name that is both a direct base and a virtual base of a base ([class.base.init]
   p4); the compiler accepts it (`#!case TestCPPSpecialBaseNamedTwoWays`).
