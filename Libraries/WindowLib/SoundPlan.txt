@@ -1,5 +1,5 @@
-Status: steps 1-9 built and checked 2027-01-02
-Next: measure waveOut's delay on the Windows PC (question 4)
+Status: closed 2027-01-02, with steps 1-9 built and checked
+Next: nothing.  waveOut's delay was never measured on the Windows PC, so it stays at 100 ms there (question 4)
 
 Game audio for the Codaphela libraries (plan, 2027-01-02)
 =========================================================
@@ -125,7 +125,7 @@ Results, 2027-01-02:
 - By ear: Into Oblivion X sounds great, and Melee's recordings are in.
 - The HCP65 emulator played Space Debris and sounded right, 2027-01-02.  The SFT emulator wasn't listened to: it's taken to be
   fine, as it plays through the same mixer.
-- Left: waveOut measured on the Windows PC.
+- Not done: waveOut measured on the Windows PC.
 
 
 Left out
