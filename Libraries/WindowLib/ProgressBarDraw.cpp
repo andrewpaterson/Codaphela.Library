@@ -54,7 +54,7 @@ void CProgressBarDraw::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The track, then the bar over its left part.  DrawBox includes the
+// The track, then the bar over part of it.  DrawBox includes the
 // right and bottom edges of its rectangle.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -63,6 +63,7 @@ bool CProgressBarDraw::Draw(Ptr<CCanvas> pCanvas)
 	CInt32Rect	cRect;
 	SInt32Vec2	sSize;
 	int32		iBar;
+	int32		iLeft;
 
 	if (!pCanvas->IsValid())
 	{
@@ -79,7 +80,8 @@ bool CProgressBarDraw::Draw(Ptr<CCanvas> pCanvas)
 	iBar = GetBarWidth(sSize.x);
 	if (iBar > 0)
 	{
-		cRect.Init(0, 0, iBar - 1, sSize.y - 1);
+		iLeft = GetBarLeft(sSize.x);
+		cRect.Init(iLeft, 0, iLeft + iBar - 1, sSize.y - 1);
 		pCanvas->DrawBox(&cRect, true, msBar);
 	}
 	return true;
@@ -128,6 +130,7 @@ void CProgressBarDraw::SetFraction(float fFraction)
 }
 
 
+int32 CProgressBarDraw::GetBarLeft(int32 iWidth) { return 0; }
 float CProgressBarDraw::GetFraction(void) const { return mfFraction; }
 void CProgressBarDraw::SetBarColour(ARGB32 sBar) { msBar = sBar; }
 ARGB32 CProgressBarDraw::GetBarColour(void) const { return msBar; }

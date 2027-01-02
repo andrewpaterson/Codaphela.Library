@@ -190,6 +190,7 @@ public:
 	void						SetCheckLayoutCache(bool bCheckLayoutCache);
 	void						Tick(int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds);
 	void						Stop(void);
+	//noinspection UnusedLibraryFunction: SiberCity's window calls it.
 	void						TakeOffScreen(void);
 	void						MoveLoopStarted(CNativeWindow* pcMoving);
 	void						MoveLoopPass(void);

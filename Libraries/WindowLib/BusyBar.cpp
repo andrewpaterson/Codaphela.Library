@@ -49,6 +49,7 @@ void CBusyBar::Init(Ptr<CWindow> pWindow, ARGB32 sTrack, ARGB32 sBar, int32 iHei
 void CBusyBar::Class(void)
 {
 	CCanvas::Class();
+	//noinspection RepeatedExpression: each class declares its own fields.
 	M_Pointer(mpDraw);
 }
 

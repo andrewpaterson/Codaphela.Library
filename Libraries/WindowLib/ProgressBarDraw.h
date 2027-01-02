@@ -25,6 +25,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Draws a progress bar: the whole canvas in the track colour, then the part done, from the left, in the bar colour.
+//Where the bar is can be overridden (CBusyBarDraw).
 class CProgressBarDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CProgressBarDraw);
@@ -46,7 +47,8 @@ public:
 	ARGB32	GetBarColour(void) const;
 	void	SetTrackColour(ARGB32 sTrack);
 	ARGB32	GetTrackColour(void) const;
-	int32	GetBarWidth(int32 iWidth);
+	virtual	int32	GetBarWidth(int32 iWidth);
+	virtual	int32	GetBarLeft(int32 iWidth);
 };
 
 

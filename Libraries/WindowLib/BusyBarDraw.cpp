@@ -19,7 +19,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
-#include "Canvas.h"
 #include "BusyBarDraw.h"
 
 
@@ -31,9 +30,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 void CBusyBarDraw::Init(ARGB32 sTrack, ARGB32 sBar)
 {
 	PreInit();
-	CCanvasDraw::Init();
-	msTrack = sTrack;
-	msBar = sBar;
+	CProgressBarDraw::Init(sTrack, sBar);
 	miTime = 0;
 	PostInit();
 }
@@ -46,41 +43,8 @@ void CBusyBarDraw::Init(ARGB32 sTrack, ARGB32 sBar)
 //////////////////////////////////////////////////////////////////////////
 void CBusyBarDraw::Class(void)
 {
-	CCanvasDraw::Class();
-	U_UInt32(msTrack);
-	U_UInt32(msBar);
+	CProgressBarDraw::Class();
 	U_Int32(miTime);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The track, then the bar over part of it.  DrawBox includes the right and
-// bottom edges of its rectangle.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBusyBarDraw::Draw(Ptr<CCanvas> pCanvas)
-{
-	CInt32Rect	cRect;
-	SInt32Vec2	sSize;
-	int32		iLeft;
-
-	if (!pCanvas->IsValid())
-	{
-		return true;
-	}
-	sSize = pCanvas->GetActualSize();
-	if ((sSize.x <= 0) || (sSize.y <= 0))
-	{
-		return true;
-	}
-	cRect.Init(0, 0, sSize.x - 1, sSize.y - 1);
-	pCanvas->DrawBox(&cRect, true, msTrack);
-
-	iLeft = GetBarLeft(sSize.x);
-	cRect.Init(iLeft, 0, iLeft + GetBarWidth(sSize.x) - 1, sSize.y - 1);
-	pCanvas->DrawBox(&cRect, true, msBar);
-	return true;
 }
 
 
