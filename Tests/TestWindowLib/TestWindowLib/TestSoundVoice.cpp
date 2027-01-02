@@ -92,9 +92,9 @@ int CTestVoiceMixer::LargestStep(lsize uiFrames)
 	iLargest = 0;
 	for (i = (muiFirst > 0) ? 0 : 1; i < uiFrames; i++)
 	{
-		iStep = abs(mpcOutput->GetLeft(muiFirst + i) - mpcOutput->GetLeft(muiFirst + i - 1));
+		iStep = abs(Left(i) - Left(i - 1));
 		iLargest = (iStep > iLargest) ? iStep : iLargest;
-		iStep = abs(mpcOutput->GetRight(muiFirst + i) - mpcOutput->GetRight(muiFirst + i - 1));
+		iStep = abs(Right(i) - Right(i - 1));
 		iLargest = (iStep > iLargest) ? iStep : iLargest;
 	}
 	return iLargest;

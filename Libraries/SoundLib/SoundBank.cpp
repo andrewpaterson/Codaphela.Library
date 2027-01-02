@@ -21,7 +21,6 @@ along with Codaphela SoundLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <float.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLFile.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"

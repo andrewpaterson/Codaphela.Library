@@ -70,16 +70,21 @@ class CSoundVoice : public CObject
 CONSTRUCTABLE(CSoundVoice);
 DESTRUCTABLE(CSoundVoice);
 protected:
-	SSoundControls	msControls;			//Under mcControlsMutex.
-	CMutex			mcControlsMutex;	//Held only while the controls are set or copied, never while mixing.
-	Ptr<CSoundGroup>	mpGroup;		//NULL for none.
-	int32			miFinished;			//Read and written whole, by either thread.
+	SSoundControls		msControls;			//Under mcControlsMutex.
+	CMutex				mcControlsMutex;	//Held only while the controls are set or copied, never while mixing.
+	Ptr<CSoundGroup>	mpGroup;			//NULL for none.
+	int32				miFinished;			//Read and written whole, by either thread.
 
-	//The mixer's thread's.
+	//The thread's that plays it: the mixer's, or its player's own when there's no mixer.
+	//noinspection LockConsistency: only one thread plays a voice, the mixer's or its player's.
 	bool			mbStarted;
+	//noinspection LockConsistency: only one thread plays a voice, the mixer's or its player's.
 	float64			mfPlayingPitch;
+	//noinspection LockConsistency: only one thread plays a voice, the mixer's or its player's.
 	CSoundGlide		mcLeft;
+	//noinspection LockConsistency: only one thread plays a voice, the mixer's or its player's.
 	CSoundGlide		mcRight;
+	//noinspection LockConsistency: only one thread plays a voice, the mixer's or its player's.
 	CSoundGlide		mcFadeOut;
 
 public:
@@ -103,7 +108,6 @@ public:
 			void	SetPitch(float64 fPitch);
 			float64	GetPitch(void) const;
 			void	SetMono(bool bMono);
-			bool	IsMono(void) const;
 			void	SetPaused(bool bPaused);
 			bool	IsPaused(void) const;
 			void	SetGroup(Ptr<CSoundGroup> pGroup);  //Before it's added to a mixer, or under the mixer's lock.

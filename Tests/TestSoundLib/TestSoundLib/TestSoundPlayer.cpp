@@ -1,3 +1,4 @@
+#include "BaseLib/NativeThread.h"
 #include "StandardLib/Objects.h"
 #include "SoundLib/SoundPlayer.h"
 #include "TestLib/Assert.h"
@@ -400,6 +401,65 @@ void TestSoundPlayerSilent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As in a game: the mixer mixes on its own thread while sounds are
+// played, moved, faded and stopped and the songs change on this one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundPlayerThread(void)
+{
+	CTestPlayer				cTest;
+	Ptr<CSoundDefinition>	pShot;
+	Ptr<CSoundDefinition>	pEngineSound;
+	Ptr<CPlayingSound>		pEngine;
+	SFloat32Vec3			sPosition;
+	int						i;
+
+	cTest.Init();
+	pShot = MakeTestDefinition("Shot", TEST_PLAYER_LEVEL, TEST_PLAYER_RATE / 20);
+	pShot->GetSettings()->fRange = 100.0;
+	pShot->GetSettings()->fNear = 10.0;
+	pEngineSound = MakeTestDefinition("Engine", TEST_PLAYER_LEVEL, TEST_PLAYER_RATE / 10);
+	pEngineSound->GetSettings()->bLoop = true;
+	pEngineSound->GetSettings()->fRange = 100.0;
+	pEngineSound->GetSettings()->fNear = 10.0;
+
+	sPosition.Init(0.0f, 0.0f, 0.0f);
+	pEngine = cTest.mpPlayer->StartAt(pEngineSound, &sPosition);
+	AssertTrue(cTest.mpMixer->Start());
+	for (i = 0; i < 100; i++)
+	{
+		sPosition.x = (float32)(i * 2 - 50);
+		pEngine->SetPosition(&sPosition);
+		pEngine->SetPitch(1.0 + i / 100.0);
+		cTest.mpPlayer->PlayAt(pShot, &sPosition);
+		if (i == 30)
+		{
+			cTest.mpPlayer->FadeGroup(SK_Effects, 0.5, 0.05);
+		}
+		cTest.mpPlayer->GetMaster()->SetPaused((i >= 50) && (i < 60));
+		cTest.mpPlayer->Update(0.005);
+		ThreadSleep(2);
+	}
+	pEngine->Stop();
+	for (i = 0; (i < 1000) && (!pEngine->IsFinished() || (cTest.mpPlayer->NumPlaying() > 0)); i++)
+	{
+		cTest.mpPlayer->Update(0.005);
+		ThreadSleep(2);
+	}
+	cTest.mpMixer->Stop();
+	AssertSize(0, cTest.mpPlayer->NumPlaying());
+	AssertTrue(pEngine->IsFinished());
+	AssertTrue(cTest.mpcOutput->NumWrittenFrames() > 0);
+
+	pEngine = NULL;
+	pEngineSound = NULL;
+	pShot = NULL;
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSoundPlayer(void)
@@ -417,6 +477,7 @@ void TestSoundPlayer(void)
 	TestSoundPlayerGroups();
 	TestSoundPlayerVaries();
 	TestSoundPlayerSilent();
+	TestSoundPlayerThread();
 
 	ObjectsFlush();
 	ObjectsKill();

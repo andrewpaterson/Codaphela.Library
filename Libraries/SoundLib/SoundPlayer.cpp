@@ -477,6 +477,7 @@ bool CSoundPlayer::MakeRoom(CSoundDefinition* pcDefinition)
 // Which of pcDefinition's gives way to another of it, NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: FindLeast looks through them in the same way for something else.
 CPlayingSound* CSoundPlayer::FindToGiveWay(CSoundDefinition* pcDefinition, ESoundGivesWay eGivesWay)
 {
 	CPlayingSound*		pcPlaying;
@@ -510,6 +511,7 @@ CPlayingSound* CSoundPlayer::FindToGiveWay(CSoundDefinition* pcDefinition, ESoun
 // Of those of the lowest priority the quietest, and of those the oldest.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: see FindToGiveWay.
 CPlayingSound* CSoundPlayer::FindLeast(void)
 {
 	CPlayingSound*		pcPlaying;

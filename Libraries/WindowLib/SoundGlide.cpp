@@ -63,6 +63,7 @@ void CSoundGlide::SetTarget(float64 fTarget, lsize uiFrames)
 // The samples, one a frame, are multiplied by the gain as it goes.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: each is the mixer's inner loop, so the one thing they do differently isn't asked about in it.
 void CSoundGlide::Multiply(float64* pfSamples, lsize uiFrames)
 {
 	lsize	uiMoving;
@@ -90,6 +91,7 @@ void CSoundGlide::Multiply(float64* pfSamples, lsize uiFrames)
 // and added to the destination's.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: see Multiply.
 void CSoundGlide::Add(float64* pfDest, float64* pfSource, lsize uiFrames)
 {
 	lsize	uiMoving;

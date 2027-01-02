@@ -29,8 +29,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //What a group does to its voices, which the mixer's thread takes a copy of as it begins each one's block.
 struct SSoundGroupControls
 {
+	//noinspection LockConsistency: each thread fills in one of its own (GetControls).
 	float64		fVolume;
+	//noinspection LockConsistency: each thread fills in one of its own (GetControls).
 	float64		fFade;
+	//noinspection LockConsistency: each thread fills in one of its own (GetControls).
 	bool		bPaused;
 };
 

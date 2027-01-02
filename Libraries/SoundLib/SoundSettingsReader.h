@@ -22,7 +22,6 @@ along with Codaphela SoundLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SOUND_SETTINGS_READER_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/MarkupTag.h"
-#include "WindowLib/SoundVoice.h"
 #include "SoundDefinition.h"
 
 

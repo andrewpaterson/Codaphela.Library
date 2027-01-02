@@ -462,7 +462,6 @@ float64 CSoundVoice::GetFade(void) const { return msControls.fFade; }
 float64 CSoundVoice::GetPan(void) const { return msControls.fPan; }
 float64 CSoundVoice::GetPitch(void) const { return msControls.fPitch; }
 void CSoundVoice::SetMono(bool bMono) { SetControl(&msControls.bMono, bMono); }
-bool CSoundVoice::IsMono(void) const { return msControls.bMono; }
 void CSoundVoice::SetPaused(bool bPaused) { SetControl(&msControls.bPaused, bPaused); }
 bool CSoundVoice::IsPaused(void) const { return msControls.bPaused; }
 void CSoundVoice::SetGroup(Ptr<CSoundGroup> pGroup) { mpGroup = pGroup; }
