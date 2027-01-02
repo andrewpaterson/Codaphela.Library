@@ -118,6 +118,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 	ECPPBoundTemporary			eBound;
 	bool						bThread;
 	bool						bDestroyed;
+	bool						bMade;
 	bool						bShared;
 	bool						bDeclared;
 	CCPPSyntax*					pcPrevious;
@@ -351,6 +352,8 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		//GlobalInitialiser writes the constant data.  What isn't constant is worked out by the global's own R_Initialise,
 		//and an object is destroyed by its R_Finalise: the IR front end writes them (GlobalStartUpRoutines).
 		bDestroyed = psElement->IsClass() && (psElement->pcClass->mpcDestructor != NULL);
+		//S gs; with a trivial default constructor is zeros and nothing more: an R_Initialise would do nothing.
+		bMade = pcInitialiser || bDestroyed || !psElement->IsClass() || !psElement->pcClass->HasTrivialDefaultConstructor();
 		bReadOnly = false;
 		mpcContext->EnterNoThis();
 		if (bConstantData && mpcUnit->GetConstants()->AppendData(pcVariable, mpcData))
@@ -366,7 +369,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		else if (bBss)
 		{
 			mpcData->AppendSpace(psType->iBytes);
-			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, psElement->IsClass(), bDestroyed, bThread);
+			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, psElement->IsClass() && bMade, bDestroyed, bThread);
 		}
 		else if (!bThread && !psElement->IsClass() && !psType->IsReference())
 		{
@@ -405,7 +408,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		else
 		{
 			mpcData->AppendZeros(psType->iBytes);
-			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, true, bDestroyed, bThread);
+			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, bMade, bDestroyed, bThread);
 		}
 		if (bReadOnly && IsReadOnly(psType))
 		{

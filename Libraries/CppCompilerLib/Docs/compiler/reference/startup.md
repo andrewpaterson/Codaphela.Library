@@ -120,6 +120,13 @@ initialised in one of two ways ([basic.start.init] p2):
   `constexpr`, or reads a variable that isn't constant, or an object whose constructor isn't
   `constexpr`.  The variable is in the data as zeros until its routine in the init table makes it.
 
+A global with no initialiser and nothing to make it (`int g;`, or `S gs;` with a trivial default
+constructor and no destructor) is zeros, and has no routine (`#!case TestCPPOutputTrivialGlobals`).
+
+A program whose start-up doesn't run the init table, as a ROM's own may not, can have only globals
+that are constants or zeros.  The linker refuses one that needs a routine, and names it
+([Start up](../../65c64/linking.md#start-up)).
+
 So every constant initialisation is done before any dynamic one, and a dynamic initialiser that
 reads a global defined later in its unit reads its constant value if it has one, and zero if it
 doesn't.  In `#!case BasicStaticBeforeDynamicInitialisation`, `int a = ReadB();` comes before
