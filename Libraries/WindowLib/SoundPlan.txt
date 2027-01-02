@@ -1,5 +1,5 @@
-Status: in progress 2027-01-02 — step 1 built
-Next: step 2
+Status: in progress 2027-01-02 — steps 1-2 built
+Next: step 3
 
 Game audio for the Codaphela libraries (plan, 2027-01-02)
 =========================================================
@@ -39,6 +39,7 @@ Steps (each with its tests and doc pages)
    to share.
 2. Groups: music, effects, ambience and interface under a master, each with volume, pause and fade. Pausing the game
    pauses effects but not menu sounds.
+   Built 2027-01-02: CSoundGroup in WindowLib, each of which may be in another. SoundLib makes a game's five.
 3. Limiter in place of the hard clip. It turns the mix down at once when it passes full scale and lets it back up over
    about 100 ms, with no look-ahead, so it adds no delay.
 4. Latency: the mixer runs 100 ms ahead. SetLead exists already; the work is making 30-40 ms safe.

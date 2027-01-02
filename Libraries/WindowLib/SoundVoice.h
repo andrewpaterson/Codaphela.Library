@@ -25,6 +25,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "SupportLib/Sound.h"
 #include "SoundGlide.h"
+#include "SoundGroup.h"
 
 
 #define SOUND_VOICE_GLIDE_MS		5		//The least time a voice's gain takes to change.
@@ -57,7 +58,7 @@ struct SSoundControls
 //
 //The controls may be set at any time, on the window's thread, and are heard from the next block mixed: the gain glides
 //there over the block, and over at least SOUND_VOICE_GLIDE_MS.  A voice starts at the gain it was given before its
-//first block.  Stop is at once, which may click; FadeOut isn't.
+//first block.  Stop is at once, which may click; FadeOut isn't.  In a group, the group's gain multiplies the voice's.
 //
 //Play is called on the mixer's thread, under its lock (see CSoundMixer), so it mustn't make, copy or let go of a
 //Ptr, nor make or free objects: the object graph isn't safe to use from two threads.  It reads the voice's objects
@@ -70,6 +71,7 @@ DESTRUCTABLE(CSoundVoice);
 protected:
 	SSoundControls	msControls;			//Under mcControlsMutex.
 	CMutex			mcControlsMutex;	//Held only while the controls are set or copied, never while mixing.
+	Ptr<CSoundGroup>	mpGroup;		//NULL for none.
 	int32			miFinished;			//Read and written whole, by either thread.
 
 	//The mixer's thread's.
@@ -102,6 +104,8 @@ public:
 			bool	IsMono(void) const;
 			void	SetPaused(bool bPaused);
 			bool	IsPaused(void) const;
+			void	SetGroup(Ptr<CSoundGroup> pGroup);  //Before it's added to a mixer, or under the mixer's lock.
+			Ptr<CSoundGroup>	GetGroup(void) const;
 			void	FadeOut(uint32 uiMilliseconds);
 			bool	IsFadingOut(void) const;
 			void	Stop(void);

@@ -35,6 +35,7 @@
 #include "WindowLib/PromptPopup.h"
 #include "WindowLib/ScrollBarImages.h"
 #include "WindowLib/SettingsDialog.h"
+#include "WindowLib/SoundGroup.h"
 #include "WindowLib/SoundMixer.h"
 #include "WindowLib/SoundCelVoice.h"
 #include "WindowLib/TextAreaLayout.h"
@@ -110,6 +111,7 @@ void TestTransientClasses(void)
 	CheckTransientClass<CScrollBarImages>("CScrollBarImages", &szWrong);
 	CheckTransientClass<CSettingsDialog>("CSettingsDialog", &szWrong);
 	CheckTransientClass<CSettingsPage>("CSettingsPage", &szWrong);
+	CheckTransientClass<CSoundGroup>("CSoundGroup", &szWrong);
 	CheckTransientClass<CSoundMixer>("CSoundMixer", &szWrong);
 	CheckTransientClass<CSoundCelVoice>("CSoundCelVoice", &szWrong);  //CSoundVoice is abstract.
 	CheckTransientClass<CTextAreaLayout>("CTextAreaLayout", &szWrong);

@@ -186,6 +186,9 @@
     <ClInclude Include="SoundGlide.h">
       <Filter>Source\Sound</Filter>
     </ClInclude>
+    <ClInclude Include="SoundGroup.h">
+      <Filter>Source\Sound</Filter>
+    </ClInclude>
     <ClInclude Include="SoundVoice.h">
       <Filter>Source\Sound</Filter>
     </ClInclude>
@@ -705,6 +708,9 @@
       <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="SoundGlide.cpp">
+      <Filter>Source\Sound</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundGroup.cpp">
       <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="SoundVoice.cpp">

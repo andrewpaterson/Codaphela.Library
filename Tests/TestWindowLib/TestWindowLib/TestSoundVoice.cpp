@@ -491,6 +491,88 @@ void TestSoundVoiceFadeOut(Ptr<CWinRefSoundFactory> pSoundFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A group's gain multiplies its voices' own and glides; paused, its voices
+// hold where they are and the others go on.  A voice that starts in a
+// group that's turned down starts at its gain.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoiceGroup(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundGroup>		pMaster;
+	Ptr<CSoundGroup>		pEffects;
+	Ptr<CSoundCelVoice>		pVoice;
+	Ptr<CSoundCelVoice>		pCounting;
+	Ptr<CSoundCelVoice>		pOther;
+
+	cMixer.Init(pSoundFactory);
+	pEffects = OTMalloc<CSoundGroup>("Effects");
+	AssertString("Effects", pEffects->GetName());
+	pEffects->SetVolume(0.5);
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	pVoice->SetVolume(0.5);
+	pVoice->SetGroup(pEffects);
+	AssertTrue(pVoice->GetGroup() == pEffects);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(480);
+	AssertInt(2048, cMixer.Left(0));
+	AssertInt(2048, cMixer.Left(479));
+
+	pEffects->SetVolume(1.0);
+	pEffects->SetFade(0.25);
+	cMixer.Mix(480);
+	AssertInt(2048, cMixer.Left(0));
+	AssertTrue(cMixer.LargestStep(480) <= 3);
+	cMixer.Mix(10);
+	AssertInt(1024, cMixer.Left(0));
+	pEffects->SetFade(1.0);
+
+	pCounting = MakeCountingVoice(5000);
+	pCounting->SetGroup(pEffects);
+	pOther = MakeCountingVoice(5000);
+	cMixer.mpMixer->AddVoice(pCounting);
+	cMixer.mpMixer->AddVoice(pOther);
+	cMixer.Mix(480);
+	pEffects->SetPaused(true);
+	AssertFalse(pCounting->IsPaused());
+	cMixer.Mix(480);
+	cMixer.Mix(480);
+	AssertDouble(480.0 + TEST_SOUND_VOICE_GLIDE, pCounting->GetPosition(), 6);
+	AssertDouble(1440.0, pOther->GetPosition(), 6);
+	AssertInt(960, cMixer.Left(0));
+	pEffects->SetPaused(false);
+	cMixer.Mix(480);
+	AssertDouble(960.0 + TEST_SOUND_VOICE_GLIDE, pCounting->GetPosition(), 6);
+	cMixer.mpMixer->RemoveAllVoices();
+
+	//A group in another has what's done to that as well.
+	pMaster = OTMalloc<CSoundGroup>("Master");
+	pEffects = OTMalloc<CSoundGroup>("Effects", pMaster);
+	AssertTrue(pEffects->GetParent() == pMaster);
+	pMaster->SetVolume(0.5);
+	pEffects->SetVolume(0.5);
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	pVoice->SetGroup(pEffects);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(480);
+	AssertInt(2048, cMixer.Left(0));
+	pMaster->SetPaused(true);
+	AssertFalse(pEffects->IsPaused());
+	cMixer.Mix(480);
+	cMixer.Mix(10);
+	AssertInt(0, cMixer.Left(0));
+
+	pMaster = NULL;
+	pEffects = NULL;
+	pVoice = NULL;
+	pCounting = NULL;
+	pOther = NULL;
+	cMixer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // With no output on the host voices still play, unheard, and finish.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -538,6 +620,7 @@ void TestSoundVoice(void)
 	TestSoundVoicePitch(pSoundFactory);
 	TestSoundVoicePause(pSoundFactory);
 	TestSoundVoiceFadeOut(pSoundFactory);
+	TestSoundVoiceGroup(pSoundFactory);
 	pSoundFactory = NULL;
 	TestSoundVoiceNoOutput();
 

@@ -58,6 +58,7 @@ void CSoundVoice::Init(void)
 	PreInit();
 	msControls.Init();
 	mcControlsMutex.Init();
+	mpGroup = NULL;
 	miFinished = 0;
 	mbStarted = false;
 	mfPlayingPitch = 1.0;
@@ -77,6 +78,7 @@ void CSoundVoice::Class(void)
 	Transient();  //The UI is built by code: never saved.
 	U_Unknown(SSoundControls, msControls);
 	U_Unknown(CMutex, mcControlsMutex);
+	M_Pointer(mpGroup);
 	U_Int32(miFinished);
 	U_Bool(mbStarted);
 	U_Float64(mfPlayingPitch);
@@ -391,14 +393,24 @@ void CSoundVoice::SetControl(bool* pbControl, bool bValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A copy of them all, as they were at one moment.
+// On the mixer's thread: a copy of them all, as they were at one moment, with
+// what the voice's group does to them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSoundVoice::GetControls(SSoundControls* psControls)
 {
+	SSoundGroupControls		sGroup;
+
 	mcControlsMutex.Lock();
 	*psControls = msControls;
 	mcControlsMutex.Unlock();
+
+	if (mpGroup.IsNotNull())
+	{
+		mpGroup->GetControls(&sGroup);
+		psControls->fVolume *= sGroup.fVolume * sGroup.fFade;
+		psControls->bPaused |= sGroup.bPaused;
+	}
 }
 
 
@@ -420,6 +432,8 @@ void CSoundVoice::SetMono(bool bMono) { SetControl(&msControls.bMono, bMono); }
 bool CSoundVoice::IsMono(void) const { return msControls.bMono; }
 void CSoundVoice::SetPaused(bool bPaused) { SetControl(&msControls.bPaused, bPaused); }
 bool CSoundVoice::IsPaused(void) const { return msControls.bPaused; }
+void CSoundVoice::SetGroup(Ptr<CSoundGroup> pGroup) { mpGroup = pGroup; }
+Ptr<CSoundGroup> CSoundVoice::GetGroup(void) const { return mpGroup; }
 bool CSoundVoice::IsFadingOut(void) const { return msControls.bFadeOut; }
 void CSoundVoice::Stop(void) { SetFinished(); }
 void CSoundVoice::SetFinished(void) { AtomicStore(&miFinished, 1); }

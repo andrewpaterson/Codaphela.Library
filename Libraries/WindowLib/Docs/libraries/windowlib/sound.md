@@ -50,6 +50,13 @@ moves sets the distance.
 The controls are set on the window's thread and read on the mixer's.  The voice has a small lock over them, which the
 mixer's thread holds only to copy them as it begins a block, so setting one never waits for a mix.
 
+### Groups
+
+Voices in a [`CSoundGroup`] ([`CSoundVoice::SetGroup`]) are turned down, faded and paused together: a game's music, or its
+effects.  The group's gain multiplies each voice's own, and a voice is paused if it is or its group is, so a game that
+pauses its effects still has the sounds of its menu.  A group may be in another ([`CSoundGroup::GetParent`]), as a game's
+groups are all in its master.  A voice reads its group as it begins each block, so a group needs no list of its voices.
+
 ### No clicks
 
 A gain that jumps is heard as a click, so a change glides ([`CSoundGlide`]): the gain goes in a straight line to its new
@@ -104,6 +111,6 @@ before it goes on isn't left waiting.
 | Test | Covers |
 |---|---|
 | [`TestWindowLib/TestSoundMixer.cpp`] | the lead, cels, loops, streams, modules against their players' own renders, the thread, no output |
-| [`TestWindowLib/TestSoundVoice.cpp`] | the glide, volume, pan, pitch, pause and fading out |
+| [`TestWindowLib/TestSoundVoice.cpp`] | the glide, volume, pan, pitch, pause, fading out and groups |
 
 TestSoundVoice also runs on the 65C64 and the W65C816.
