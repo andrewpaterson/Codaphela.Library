@@ -16,6 +16,9 @@
     <Filter Include="Source\Screen">
       <UniqueIdentifier>{bdae7ea8-4dc0-4860-a560-e69fa424030b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Sound">
+      <UniqueIdentifier>{5d0a5b36-93ac-4c43-9a5d-3e1f2b7c8d41}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\Window">
       <UniqueIdentifier>{b98566f1-ac73-47f6-a81f-38e4ad314674}</UniqueIdentifier>
     </Filter>
@@ -35,6 +38,12 @@
     </ClInclude>
     <ClInclude Include="WinRefScreen.h">
       <Filter>Source\Screen</Filter>
+    </ClInclude>
+    <ClInclude Include="WinRefSoundFactory.h">
+      <Filter>Source\Sound</Filter>
+    </ClInclude>
+    <ClInclude Include="WinRefSoundMixer.h">
+      <Filter>Source\Sound</Filter>
     </ClInclude>
     <ClInclude Include="WinRefWindow.h">
       <Filter>Source\Window</Filter>
@@ -58,6 +67,12 @@
     </ClCompile>
     <ClCompile Include="WinRefScreen.cpp">
       <Filter>Source\Screen</Filter>
+    </ClCompile>
+    <ClCompile Include="WinRefSoundFactory.cpp">
+      <Filter>Source\Sound</Filter>
+    </ClCompile>
+    <ClCompile Include="WinRefSoundMixer.cpp">
+      <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="WinRefWindow.cpp">
       <Filter>Source\Window</Filter>

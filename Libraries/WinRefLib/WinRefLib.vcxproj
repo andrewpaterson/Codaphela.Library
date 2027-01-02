@@ -74,6 +74,8 @@
     <ClInclude Include="WinRefInput.h" />
     <ClInclude Include="WinRefPixels.h" />
     <ClInclude Include="WinRefScreen.h" />
+    <ClInclude Include="WinRefSoundFactory.h" />
+    <ClInclude Include="WinRefSoundMixer.h" />
     <ClInclude Include="WinRefWindow.h" />
     <ClInclude Include="WinRefWindowFactory.h" />
   </ItemGroup>
@@ -83,6 +85,8 @@
     <ClCompile Include="WinRefInput.cpp" />
     <ClCompile Include="WinRefPixels.cpp" />
     <ClCompile Include="WinRefScreen.cpp" />
+    <ClCompile Include="WinRefSoundFactory.cpp" />
+    <ClCompile Include="WinRefSoundMixer.cpp" />
     <ClCompile Include="WinRefWindow.cpp" />
     <ClCompile Include="WinRefWindowFactory.cpp" />
   </ItemGroup>
