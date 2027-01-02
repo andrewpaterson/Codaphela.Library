@@ -138,8 +138,8 @@ Questions, answered 2027-01-02
    Melee, as built.
 2. Where do Melee's sounds come from?  Built as sounds made in code out of tones and noise.
    ElevenLabs.  Built: Melee reads ten recordings from Data/Sounds/Sounds.xml, as Into Oblivion X does, and the code
-   that made the old ones has gone.  Data/Sounds/README.md has how each was described.  The ElevenLabs plan they were
-   made on has to allow them in a released game.
+   that made the old ones has gone.  Data/Sounds/README.md has how each was described.  ElevenLabs' licence allows them
+   in a released game.
 3. Are a game's effects varied enough, or too much?
    As built: up to 5% in volume and 3% in pitch each time one is played, which a sound can set for itself.
 4. Should the games run with less delay than 100 ms?
