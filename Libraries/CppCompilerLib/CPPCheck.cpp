@@ -1826,6 +1826,14 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 				//object by its copy constructor, which must be one that can be called there.  [class.copy] 32
 				return mpcUnit->GetTypeChecker()->Construct(psReturn->Unqualified(), NULL, pcReturn->mpcValue, pcReturn);
 			}
+			if (psValue && (mpcBinder->DefaultedCopier(psReturn->pcClass, false, false) || mpcBinder->DefaultedCopier(psReturn->pcClass, false, true)))
+			{
+				//A build asks it only of a class whose compiler's own copy has an access.  [class.access] 4
+				mpcDiagnostics->BeginLoud();
+				bResult = mpcUnit->GetTypeChecker()->Construct(psReturn->Unqualified(), NULL, pcReturn->mpcValue, pcReturn);
+				mpcDiagnostics->EndLoud();
+				return bResult;
+			}
 			return !psValue || (psValue->pcClass == psReturn->pcClass) || mpcBinder->HasOneBase(psValue->pcClass, psReturn->pcClass, pcReturn);
 		}
 	}
