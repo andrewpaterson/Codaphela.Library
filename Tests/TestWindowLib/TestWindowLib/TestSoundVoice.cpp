@@ -664,6 +664,54 @@ void TestSoundVoiceGroup(Ptr<CWinRefSoundFactory> pSoundFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A voice with no gain goes on without being mixed: it's where it should
+// be when it's heard again, round its loop, and ends when it would.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoiceSilent(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundCelVoice>		pVoice;
+	Ptr<CSoundCelVoice>		pLoop;
+
+	cMixer.Init(pSoundFactory);
+	pVoice = MakeCountingVoice(5000);
+	pVoice->SetDistance(0.0);
+	pLoop = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	pLoop->SetVolume(0.0);
+	pLoop->SetPitch(0.5);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.mpMixer->AddVoice(pLoop);
+	cMixer.Mix(1000);
+	AssertInt(0, cMixer.Left(999));
+	AssertDouble(1000.0, pVoice->GetPosition(), 6);
+	AssertDouble(0.0, pLoop->GetPosition(), 6);
+	cMixer.Mix(50);
+	AssertDouble(25.0, pLoop->GetPosition(), 6);
+
+	pVoice->SetDistance(1.0);
+	cMixer.Mix(480);
+	AssertInt(0, cMixer.Left(0));
+	cMixer.Mix(10);
+	AssertInt(1530, cMixer.Left(0));
+	pVoice->SetDistance(0.0);
+	cMixer.Mix(480);
+	cMixer.Mix(2970);
+	AssertFalse(pVoice->IsFinished());
+	cMixer.Mix(20);
+	AssertTrue(pVoice->IsFinished());
+	pLoop->FadeOut(1000);
+	cMixer.Mix(10);
+	AssertTrue(pLoop->IsFinished());
+
+	pVoice = NULL;
+	pLoop = NULL;
+	cMixer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // With no output on the host voices still play, unheard, and finish.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -714,6 +762,7 @@ void TestSoundVoice(void)
 	TestSoundVoiceFadeOut(pSoundFactory);
 	TestSoundVoiceGroup(pSoundFactory);
 	TestSoundVoiceLimited(pSoundFactory);
+	TestSoundVoiceSilent(pSoundFactory);
 	pSoundFactory = NULL;
 	TestSoundVoiceNoOutput();
 

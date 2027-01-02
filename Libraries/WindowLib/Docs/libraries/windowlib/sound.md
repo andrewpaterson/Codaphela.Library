@@ -79,6 +79,12 @@ Fading one side down as the other goes up in a straight line would be 3 dB quiet
 
 A stereo sound already has its two sides, so its pan is a balance: it turns the far side down and leaves the near one.
 
+### Voices that can't be heard
+
+A voice with no gain, as one out of range has, is moved on without being mixed ([`CSoundVoice::Skip`]).  A cel's position
+is all that changes, so it costs next to nothing and is at the right place when it's heard again.  A stream's frames still
+have to be made, and are thrown away.
+
 ### Streams
 
 A stream and the host's output have clocks of their own, so the frames waiting go up and down.  A stream starts once

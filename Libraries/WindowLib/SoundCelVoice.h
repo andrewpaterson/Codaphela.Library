@@ -43,6 +43,7 @@ public:
 	void			Free(void) override;
 
 	void			Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate) override;
+	void			Skip(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate) override;
 	bool			IsStereo(void) override;
 
 	Ptr<CSoundCel>	GetCel(void) const;
@@ -52,6 +53,7 @@ public:
 protected:
 	void			PrivateInit(Ptr<CSoundCel> pCel);
 	float64*		GetWork(lsize uiFrames);
+	void			MoveOn(float64 fFrames);
 };
 
 

@@ -142,7 +142,33 @@ void CSoundCelVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uin
 		pfRight[i] += Interpolate(pfWorkRight, fPosition);
 	}
 
-	mfPosition += (float64)uiFrames * fStep;
+	MoveOn((float64)uiFrames * fStep);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only the position moves: no frame is read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundCelVoice::Skip(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate)
+{
+	if (IsFinished() || (uiSampleRate == 0) || mpCel.IsNull() || !mpCel->IsValid())
+	{
+		return;
+	}
+	MoveOn(((float64)uiFrames * (float64)mpCel->UnsafeGetSourceSound()->GetSampleRate() * mfPlayingPitch) / (float64)uiSampleRate);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Round the loop, or finished past the end of a cel without one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundCelVoice::MoveOn(float64 fFrames)
+{
+	mfPosition += fFrames;
 	if (!CSoundCel::WrapPosition(&mfPosition, mpCel->GetNumFrames(), mpCel->GetLoopFrame()))
 	{
 		SetFinished();

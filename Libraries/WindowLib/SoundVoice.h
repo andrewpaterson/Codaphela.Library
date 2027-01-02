@@ -54,7 +54,8 @@ struct SSoundControls
 
 //One of the sounds a sound mixer plays, as a canvas draw is what a canvas shows.  Play adds the voice's next frames,
 //at the mixer's sample rate and the voice's pitch, to a block the mixer gives it; Mix then puts the block in the mix at
-//the voice's gain and pan, so every kind of voice has them.  A voice that has finished is taken out of the mixer.
+//the voice's gain and pan, so every kind of voice has them.  One that can't be heard is moved on by Skip instead, so it
+//costs little and is where it should be when it's heard again.  A voice that has finished is taken out of the mixer.
 //
 //The controls may be set at any time, on the window's thread, and are heard from the next block mixed: the gain glides
 //there over the block, and over at least SOUND_VOICE_GLIDE_MS.  A voice starts at the gain it was given before its
@@ -87,6 +88,7 @@ public:
 			void	Free(void) override;
 
 	virtual void	Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate) =0;
+	virtual void	Skip(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate);
 	virtual bool	IsStereo(void) =0;  //On the mixer's thread: whether its two sides are different.
 			void	Mix(float64* pfLeft, float64* pfRight, float64* pfBlock, lsize uiFrames, uint32 uiSampleRate);
 
@@ -120,6 +122,7 @@ protected:
 			void	SetControl(float64* pfControl, float64 fValue, float64 fMin, float64 fMax);
 			void	SetControl(bool* pbControl, bool bValue);
 			void	GetControls(SSoundControls* psControls);
+			bool	IsSilent(void) const;
 			lsize	Glide(SSoundControls* psControls, bool bStereo, lsize uiFrames, uint32 uiSampleRate);
 			void	MultiplyFadeOut(float64* pfLeft, float64* pfRight, lsize uiFrames);
 	static	void	FoldToMono(float64* pfLeft, float64* pfRight, lsize uiFrames);

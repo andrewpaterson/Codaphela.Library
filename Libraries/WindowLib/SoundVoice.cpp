@@ -129,6 +129,15 @@ void CSoundVoice::Mix(float64* pfLeft, float64* pfRight, float64* pfBlock, lsize
 		pfBlockRight = &pfBlock[uiPlayed];
 		mfPlayingPitch = sControls.fPitch;
 		memset(pfBlock, 0, uiPlayed * 2 * sizeof(float64));
+		if (IsSilent())
+		{
+			Skip(pfBlock, pfBlockRight, uiPlayed, uiSampleRate);
+			if (sControls.bFadeOut)
+			{
+				SetFinished();
+			}
+			return;
+		}
 		Play(pfBlock, pfBlockRight, uiPlayed, uiSampleRate);
 		if (sControls.bMono && bStereo)
 		{
@@ -145,6 +154,30 @@ void CSoundVoice::Mix(float64* pfLeft, float64* pfRight, float64* pfBlock, lsize
 	{
 		SetFinished();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Goes on as far as Play would, for a voice that isn't heard.  One that
+// can't without making its frames makes them, in a block that's then
+// thrown away.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundVoice::Skip(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate)
+{
+	Play(pfLeft, pfRight, uiFrames, uiSampleRate);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It has no gain, nor is on its way from or to any.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSoundVoice::IsSilent(void) const
+{
+	return (mcLeft.GetValue() == 0.0) && (mcLeft.GetTarget() == 0.0) && (mcRight.GetValue() == 0.0) && (mcRight.GetTarget() == 0.0);
 }
 
 
