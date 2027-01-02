@@ -341,7 +341,8 @@ subobject the `this` it expects, are on [Objects at Run Time](objects.md#virtual
 
 ### Overriding
 
-<!-- tests DerivedOverridesHiddenVirtual DerivedOverrideTopLevelConst DerivedPrivateOverrider -->
+<!-- tests DerivedOverridesHiddenVirtual DerivedOverrideTopLevelConst DerivedPrivateOverrider
+DerivedDeleted* DerivedOverridesDeletedRefused DerivedImplicitDestructorOverridesRefused -->
 
 A member function of a derived class with the same name, parameter types, `const` and `volatile`,
 and `&` or `&&` as a virtual function of a base overrides it, and is virtual whether or not it says
@@ -360,9 +361,14 @@ called through an `A*` (`#!case DerivedOverridesHiddenVirtual`).  Access plays n
 function overrides a private virtual one, and is called through the base's public function that
 calls it (`#!case DerivedPrivateOverrider`).
 
-C++14 refuses a deleted function that overrides one that isn't, and the other way round
-([class.virtual] p16).  The compiler takes both, and the deleted function's vtable entry then fails
-to link ([Objects at Run Time](objects.md#function-entries)).
+A deleted function that overrides one that isn't is refused, and so is the other way round
+([class.virtual] p16, [`CCPPClasses::CheckOverrides`], `#!case DerivedDeletedOverridesRefused`,
+`#!case DerivedOverridesDeletedRefused`), in a class template's instance too
+(`#!case DerivedDeletedOverridesInstanceRefused`).  A destructor is asked as well: over a virtual one,
+`~D() = delete;` is refused (`#!case DerivedDeletedDestructorOverridesRefused`), and so is a class whose
+own the compiler deletes, as it can't destroy a member
+(`#!case DerivedImplicitDestructorOverridesRefused`).  A deleted function may override a deleted one
+(`#!case DerivedDeletedOverridesDeleted`).
 
 The compiler differs here: it compares only the name and the parameters, so a function that
 differs from the virtual one only in its `const`, `volatile`, `&` or `&&` overrides it
@@ -587,8 +593,6 @@ The compiler accepts these, which C++14 refuses:
 - A covariant result whose class has the overridden's class as a base twice, or not accessibly,
   or whose class is defined only after the override is declared
   ([Covariant return types](#covariant-return-types)).
-- A function with a deleted definition overriding one without, or the other way round
-  ([class.virtual] p16, [Overriding](#overriding)).
 - A `static` member function declared `virtual` ([class.virtual] p10,
   [Virtual functions](#virtual-functions)).
 - A name that a class hides from its virtual base, used where the same base is also reached as

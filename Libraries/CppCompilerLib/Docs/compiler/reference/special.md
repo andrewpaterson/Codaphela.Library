@@ -1128,7 +1128,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     ([Classes](classes.md#members-with-constructors)).
   - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
     can't reach its base's (tried);
-  - a deleted virtual function overriding one that isn't, and the other way about (tried);
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting

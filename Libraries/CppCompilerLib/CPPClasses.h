@@ -113,6 +113,7 @@ protected:
 	bool					InjectedNameReached(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pcSpecifiers, SCPP65Type* psType, CCPPSyntax* pcNode);
 	bool					IsDeclaredAgainInClass(CCPPClass* pcClass, CCPPFunction* pcFunction, size uiMembers);
 	bool					CheckOverrides(CCPPClass* pcClass);
+	bool					IsDeleted(CCPPFunction* pcFunction);
 	bool					ReturnsCovariant(CCPPFunction* pcOverrider, CCPPFunction* pcOverridden);
 };
 
